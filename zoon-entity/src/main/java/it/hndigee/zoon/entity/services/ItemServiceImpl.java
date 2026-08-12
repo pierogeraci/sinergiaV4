@@ -1,0 +1,220 @@
+package it.hndigee.zoon.entity.services;
+
+import it.hndigee.zoon.entity.utils.ConstantsDoc;
+import it.hndigee.zoon.entity.utils.ConstantsMultilingual;
+import it.hndigee.zoon.entity.utils.ConstantsUrl;
+import it.hndigee.zoon.entity.utils.RestTemplateB2B;
+import it.hndigee.zoon.zoon_utils.utils.Multilingual;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.stereotype.Service;
+
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * {@value ConstantsDoc#DOC_CLASS_SERVICE_ITEM}
+ *
+ * @author {@value ConstantsDoc#OTHER_AUTHOR}
+ */
+@SuppressWarnings("unchecked")
+@Slf4j
+@Service
+public class ItemServiceImpl implements ItemService {
+
+    /**
+     * {@value ConstantsDoc#DOC_CONSTRUCTOR_DATA}
+     *
+     * @param mylog        {@value ConstantsDoc#DOC_USED_SERVICE}
+     * @param restTemplate {@value ConstantsDoc#DOC_USED_REST_TEMPLATE}
+     * @param queryService {@value ConstantsDoc#DOC_USED_SERVICE}
+     */
+    @Autowired
+    public ItemServiceImpl(LogService mylog, RestTemplateB2B restTemplate, QueryService queryService) {
+        this.mylog = mylog;
+        this.restTemplate = restTemplate;
+        this.queryService = queryService;
+    }
+
+    private final LogService mylog;
+
+    private final RestTemplateB2B restTemplate;
+
+    private final QueryService queryService;
+
+    @Override
+    public Object getEntityActions(String entityType) {
+        Map<String, Object> queryParams = new LinkedHashMap<>();
+        queryParams.put("entityType", entityType);
+        return restTemplate.getForObject(ConstantsUrl.Framework.GET_LIST_ENTITY_ACTION, new HttpHeaders(), null, queryParams, Object.class);
+    }
+
+    @Override
+    public Object executeEntityAction(String entityType, String actionName, Object parameters) {
+        Map<String, Object> queryParams = new LinkedHashMap<>();
+        queryParams.put("entityType", entityType);
+        queryParams.put("actionName", actionName);
+        return restTemplate.postForObject(ConstantsUrl.Framework.EXECUTE_ENTITY_ACTION, parameters, new HttpHeaders(), null, queryParams, Object.class);
+    }
+
+    @Override
+    public Object getItemById(String itemId, String collectionName) {
+        Object item = restTemplate.getForObject(ConstantsUrl.Framework.GET_ITEM_BY_JCRUUID.replace("{itemId}", itemId), new HttpHeaders(), Object.class);
+        LinkedHashMap<String, Object> itemForLog = queryService.getItemByIdForLog(itemId, collectionName);
+        mylog.saveLogUser(ConstantsMultilingual.MSG_LOG_GET_ITEM_DETAILS, ConstantsMultilingual.MSG_LOG_GET_ITEM_DETAILS, itemForLog);
+        return item;
+    }
+
+    @Override
+    public Object getNewItemByEntityType(String entityType, String containerId, String jcrUUIDOrigin, String textOrigin) {
+        Map<String, Object> queryParams = new LinkedHashMap<>();
+        queryParams.put("containerId", containerId);
+        queryParams.put("jcrUUIDOrigin", jcrUUIDOrigin);
+        queryParams.put("textOrigin", textOrigin);
+        return restTemplate.getForObject(ConstantsUrl.Framework.GET_NEW_ITEM.replace("{entityType}", entityType), new HttpHeaders(), null, queryParams, Object.class);
+    }
+
+    @Override
+    public Object searchPagedItems(String collectionName, Object query) {
+        Map<String, Object> queryParams = new LinkedHashMap<>();
+        queryParams.put("collectionName", collectionName);
+        return restTemplate.postForObject(ConstantsUrl.Framework.POST_QUERY, query, new HttpHeaders(), null, queryParams, Object.class);
+    }
+
+    @Override
+    public Object getItemVersions(String itemId, String collectionName) {
+        Map<String, Object> queryParams = new LinkedHashMap<>();
+        queryParams.put("itemId", itemId);
+        queryParams.put("collectionName", collectionName);
+        return restTemplate.getForObject(ConstantsUrl.Framework.GET_ASSET_VERSION, new HttpHeaders(), null, queryParams, Object.class);
+    }
+
+    @Override
+    public byte[] getWorkflowImage(String itemId, String collectionName) {
+        HttpHeaders requestHeaders = new HttpHeaders();
+        requestHeaders.setContentType(MediaType.IMAGE_PNG);
+        requestHeaders.setAccept(Collections.singletonList(MediaType.IMAGE_PNG));
+        Map<String, Object> queryParams = new LinkedHashMap<>();
+        queryParams.put("collectionName", collectionName);
+        return restTemplate.getForObject(ConstantsUrl.Framework.GET_WORKFLOW_IMAGE.replace("{itemId}", itemId), requestHeaders, null, queryParams, byte[].class);
+    }
+
+    @Override
+    public Object searchItemsWeakreference(String entityType, String propertyName, String search, String searchId, Object filters) {
+        Map<String, Object> queryParams = new LinkedHashMap<>();
+        queryParams.put("searchKey", searchId);
+        queryParams.put("entityType", entityType);
+        queryParams.put("propertyName", propertyName);
+        queryParams.put("charactersToSearch", search);
+        return restTemplate.postForObject(ConstantsUrl.Framework.SEARCH_WEAKREFERENCE, filters, new HttpHeaders(), null, queryParams, Object.class);
+    }
+
+    @Override
+    public Object getPropertiesAvailableValues(String entityType, String propertyNameList, String itemId, String collectionName) {
+        Map<String, Object> queryParams = new LinkedHashMap<>();
+        queryParams.put("itemId", itemId);
+        queryParams.put("propertyNameList", propertyNameList);
+        queryParams.put("entityType", entityType);
+        queryParams.put("collectionName", collectionName);
+        return restTemplate.getForObject(ConstantsUrl.Framework.GET_AVAILABLE_VALUES, new HttpHeaders(), null, queryParams, Object.class);
+    }
+
+    @Override
+    public Object download(String itemId, String version) {
+        Map<String, Object> queryParams = new LinkedHashMap<>();
+        queryParams.put("entityId", itemId);
+        queryParams.put("version", version);
+
+        return restTemplate.getForObject(ConstantsUrl.Framework.DOWNLOAD, new HttpHeaders(), null, queryParams, Object.class);
+    }
+
+    @Override
+    public Object downloadMultiFile(String itemIdList) {
+        Map<String, Object> queryParams = new LinkedHashMap<>();
+        queryParams.put("entityId", itemIdList);
+
+        return restTemplate.getForObject(ConstantsUrl.Framework.DOWNLOAD_MULTI, new HttpHeaders(), null, queryParams, Object.class);
+    }
+
+    @Override
+    public Object relatedItems(String itemId, String collectionName) {
+        Map<String, Object> queryParams = new LinkedHashMap<>();
+        queryParams.put("itemId", itemId);
+        queryParams.put("collectionName", collectionName);
+        return restTemplate.getForObject(ConstantsUrl.Framework.GET_RELATED_ITEMS, new HttpHeaders(), null, queryParams, Object.class);
+    }
+
+    @Override
+    public Boolean addFavorite(String itemId, String collectionName) {
+        Map<String, Object> queryParams = new LinkedHashMap<>();
+        queryParams.put("itemId", itemId);
+        queryParams.put("collectionName", collectionName);
+        return restTemplate.postForObject(ConstantsUrl.Framework.ITEM_ADD_FAVORITE, null, new HttpHeaders(), null, queryParams, Boolean.class);
+    }
+
+    @Override
+    public Boolean removeFavorite(String itemId, String collectionName) {
+        Map<String, Object> queryParams = new LinkedHashMap<>();
+        queryParams.put("itemId", itemId);
+        queryParams.put("collectionName", collectionName);
+        return restTemplate.deleteForObject(ConstantsUrl.Framework.ITEM_REMOVE_FAVORITE, new HttpHeaders(), null, queryParams, Boolean.class);
+    }
+
+    @Override
+    public List<Object> getCollaborators(String itemId, String collectionName) {
+        Map<String, Object> queryParams = new LinkedHashMap<>();
+        queryParams.put("itemId", itemId);
+        queryParams.put("collectionName", collectionName);
+        return restTemplate.getForObject(ConstantsUrl.Framework.GET_COLLABORATOR, new HttpHeaders(), null, queryParams, List.class);
+    }
+
+    @Override
+    public LinkedHashMap<String, Object> addCollaborator(String itemId, String profileJcrUUID, String permission, String collectionName) {
+        Map<String, Object> queryParams = new LinkedHashMap<>();
+        queryParams.put("itemId", itemId);
+        queryParams.put("profileId", profileJcrUUID);
+        queryParams.put("permission", permission);
+        LinkedHashMap<String, Object> response = (LinkedHashMap<String, Object>) restTemplate.postForObject(ConstantsUrl.Framework.POST_COLLABORATOR, null, new HttpHeaders(), null, queryParams, Object.class);
+        LinkedHashMap<String, Object> itemForLog = null;
+        if (response == null) {
+            response = new LinkedHashMap<>();
+        }
+        try {
+            itemForLog = queryService.getItemByIdForLog(itemId, collectionName);
+            LinkedHashMap<String, Object> profileToShare = (LinkedHashMap<String, Object>) response.get("data");
+
+            Multilingual descriptionMultilingual = ConstantsMultilingual.MSG_LOG_ADD_COLLABORATOR.build(new Multilingual(profileToShare));
+            mylog.saveLogUser(descriptionMultilingual, descriptionMultilingual, itemForLog);
+        } catch (Exception ex) {
+            log.error("error logging add collaborator", ex);
+        }
+        response.put("item", itemForLog);
+        return response;
+    }
+
+    @Override
+    public Boolean removeCollaborator(String itemId, String structuredId, String collectionName) {
+        Map<String, Object> queryParams = new LinkedHashMap<>();
+        queryParams.put("itemId", itemId);
+        queryParams.put("structureJcrUUID", structuredId);
+        LinkedHashMap<String, Object> response = (LinkedHashMap<String, Object>) restTemplate.deleteForObject(ConstantsUrl.Framework.DELETE_COLLABORATOR, new HttpHeaders(), null, queryParams, Object.class);
+        if (response == null) {
+            response = new LinkedHashMap<>();
+        }
+        try {
+            LinkedHashMap<String, Object> itemForLog = queryService.getItemByIdForLog(itemId, collectionName);
+            LinkedHashMap<String, Object> profileToShare = (LinkedHashMap<String, Object>) response.get("data");
+
+            Multilingual descriptionMultilingual = ConstantsMultilingual.MSG_LOG_REMOVE_COLLABORATOR.build(new Multilingual(profileToShare));
+            mylog.saveLogUser(descriptionMultilingual, descriptionMultilingual, itemForLog);
+        } catch (Exception ex) {
+            log.error("error logging remove collaborator", ex);
+        }
+        return (Boolean) response.get("response");
+    }
+
+}
