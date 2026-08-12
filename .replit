@@ -1,7 +1,50 @@
-modules = ["java-graalvm22.3", "nodejs-20", "web"]
+modules = ["java-graalvm22.3", "nodejs-20", "web", "postgresql-16"]
 
 [nix]
 channel = "stable-25_05"
 
 [agent]
 expertMode = true
+
+[userenv]
+
+[userenv.shared]
+CORS_URL = "http://localhost:4200"
+
+[workflows]
+runButton = "Project"
+
+[[workflows.workflow]]
+name = "Project"
+mode = "parallel"
+author = "agent"
+
+[[workflows.workflow.tasks]]
+task = "workflow.run"
+args = "log-manager"
+
+[[workflows.workflow.tasks]]
+task = "workflow.run"
+args = "communicator"
+
+[[workflows.workflow]]
+name = "log-manager"
+author = "agent"
+
+[workflows.workflow.metadata]
+outputType = "console"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "cd log-manager && mvn clean package -DskipTests -q && SERVER_PORT=8080 java -Dserver.address=127.0.0.1 -jar target/log-manager-1.6.0.jar"
+
+[[workflows.workflow]]
+name = "communicator"
+author = "agent"
+
+[workflows.workflow.metadata]
+outputType = "console"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "cd communicator && mvn clean package -DskipTests -q && SERVER_PORT=8099 MICROSERVICE_LOG_SYSMANAGER_URL=http://localhost:8080 java -Dserver.address=127.0.0.1 -jar target/communicator-1.7.0.jar"
