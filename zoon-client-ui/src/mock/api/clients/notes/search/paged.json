@@ -1,0 +1,130 @@
+{
+  "code": 200,
+  "messageMultilingual": null,
+  "data": {
+    "notes": [
+    {
+         "jcrUUID": 1,
+         "title": "nota1",
+         "favorite": "0",
+         "description": "testo della nota",
+         "lastModified": "2021-04-30T07:20:18.090Z",
+         "lastModifiedBy": {
+           "entityJcrName": "profile",
+           "entityLabelMultilingual": {"en": "Profile", "it": "Profilo"},
+           "jcrUUID": "aa462f8e-1261-46dc-a42c-ae75179d1cde",
+           "repr": {"en": "Virginia Schinzari - Tester", "it": "Virginia Schinzari - Tester"}
+         },
+         "items": [],
+         "pinned": "0"
+    },
+    {
+         "jcrUUID": 2,
+         "title": "nota2",
+         "favorite": "0",
+         "description": "testo della nota",
+         "lastModified": "2021-04-30T07:20:18.090Z",
+         "lastModifiedBy": {
+           "entityJcrName": "profile",
+           "entityLabelMultilingual": {"en": "Profile", "it": "Profilo"},
+           "jcrUUID": "aa462f8e-1261-46dc-a42c-ae75179d1cde",
+           "repr": {"en": "Virginia Schinzari - Tester", "it": "Virginia Schinzari - Tester"}
+         },
+         "items": [],
+         "pinned": "0"
+    },
+    {
+         "jcrUUID": 3,
+         "title": "nota3",
+         "favorite": "0",
+         "description": "testo della nota",
+         "lastModified": "2021-04-30T07:20:18.090Z",
+         "lastModifiedBy": {
+           "entityJcrName": "profile",
+           "entityLabelMultilingual": {"en": "Profile", "it": "Profilo"},
+           "jcrUUID": "aa462f8e-1261-46dc-a42c-ae75179d1cde",
+           "repr": {"en": "Virginia Schinzari - Tester", "it": "Virginia Schinzari - Tester"}
+         },
+         "items": [],
+         "pinned": "0"
+    },
+    {
+         "jcrUUID": 4,
+         "title": "nota4",
+         "favorite": "0",
+         "description": "testo della nota",
+         "lastModified": "2021-04-30T07:20:18.090Z",
+         "lastModifiedBy": {
+           "entityJcrName": "profile",
+           "entityLabelMultilingual": {"en": "Profile", "it": "Profilo"},
+           "jcrUUID": "aa462f8e-1261-46dc-a42c-ae75179d1cde",
+           "repr": {"en": "Virginia Schinzari - Tester", "it": "Virginia Schinzari - Tester"}
+         },
+         "items": [],
+         "pinned": "0"
+    },
+    {
+         "jcrUUID": 5,
+         "title": "nota5",
+         "favorite": "0",
+         "description": "testo della nota",
+         "lastModified": "2021-04-30T07:20:18.090Z",
+         "lastModifiedBy": {
+           "entityJcrName": "profile",
+           "entityLabelMultilingual": {"en": "Profile", "it": "Profilo"},
+           "jcrUUID": "aa462f8e-1261-46dc-a42c-ae75179d1cde",
+           "repr": {"en": "Virginia Schinzari - Tester", "it": "Virginia Schinzari - Tester"}
+         },
+         "items": [],
+         "pinned": "0"
+    },
+    {
+         "jcrUUID": 6,
+         "title": "nota6",
+         "favorite": "0",
+         "description": "testo della nota",
+         "lastModified": "2021-04-30T07:20:18.090Z",
+         "lastModifiedBy": {
+           "entityJcrName": "profile",
+           "entityLabelMultilingual": {"en": "Profile", "it": "Profilo"},
+           "jcrUUID": "aa462f8e-1261-46dc-a42c-ae75179d1cde",
+           "repr": {"en": "Virginia Schinzari - Tester", "it": "Virginia Schinzari - Tester"}
+         },
+         "items": [],
+         "pinned": "0"
+    },
+    {
+         "jcrUUID": 7,
+         "title": "nota7",
+         "favorite": "0",
+         "description": "testo della nota",
+         "lastModified": "2021-04-30T07:20:18.090Z",
+         "lastModifiedBy": {
+           "entityJcrName": "profile",
+           "entityLabelMultilingual": {"en": "Profile", "it": "Profilo"},
+           "jcrUUID": "aa462f8e-1261-46dc-a42c-ae75179d1cde",
+           "repr": {"en": "Virginia Schinzari - Tester", "it": "Virginia Schinzari - Tester"}
+         },
+         "items": [],
+         "pinned": "0"
+    },
+    {
+         "jcrUUID": 8,
+         "title": "nota8",
+         "favorite": "0",
+         "description": "testo della nota",
+         "lastModified": "2021-04-30T07:20:18.090Z",
+         "lastModifiedBy": {
+           "entityJcrName": "profile",
+           "entityLabelMultilingual": {"en": "Profile", "it": "Profilo"},
+           "jcrUUID": "aa462f8e-1261-46dc-a42c-ae75179d1cde",
+           "repr": {"en": "Virginia Schinzari - Tester", "it": "Virginia Schinzari - Tester"}
+         },
+         "items": [],
+         "pinned": "0"
+    }
+    ],
+    "searchId": ""
+    }
+}
+

@@ -1,0 +1,74 @@
+<!-- Template laptop -->
+<ng-container *ngIf="!matDialogRef">
+  <div class="w-100 d-flex justify-content-between" cdkOverlayOrigin>
+    <div role="search" class="float-start w-75">
+      <button role="button" mat-icon-button class="float-start my-1" [disabled]="searchedValue.length < minInputSearch"
+              attr.aria-label="{{'zoon-client.w-advanced-search.button-search' | translate}}"
+              (click)="searchPaged()">
+        <mat-icon class="zs-text-color--alluminium" matTooltip="{{'zoon-client.header.search-input.search-tooltip' | translate}}"
+                  attr.aria-label="{{'zoon-client.w-advanced-search.button-search' | translate}}">
+          search
+        </mat-icon>
+      </button>
+      <input type="search" role="searchbox" class="input-search zs-font-size--14"
+             placeholder="{{'zoon-client.search-input-placeholder' | translate}}"
+             [(ngModel)]="searchedValue"
+             (keydown.enter)="!!this.searchedValue && this.searchedValue.length >= minInputSearch ? searchPaged() : null"
+             (keydown.numpadEnter)="!!this.searchedValue && this.searchedValue.length >= minInputSearch ? searchPaged() : null">
+    </div>
+
+    <div class="d-flex">
+      <!-- icon for clear input search -->
+      <div [hidden]="clearIconHidden()">
+        <button role="button" mat-icon-button class="float-end m-1"
+                attr.aria-label="{{'zoon-item-info-assets.close' | translate}}"
+                aria-label="close">
+          <mat-icon (click)="clearInputSearch()">
+            close
+          </mat-icon>
+        </button>
+      </div>
+
+      <!-- icon for advanced search -->
+      <div class="d-flex justify-content-start">
+        <button role="button" mat-icon-button class="float-end m-1" (click)="viewAdvancedSearch()"
+                attr.aria-label="{{'zoon-client.header.search-input.filters-tooltip' | translate}}">
+          <mat-icon matTooltip="{{'zoon-client.header.search-input.filters-tooltip' | translate}}">
+            arrow_drop_down
+          </mat-icon>
+        </button>
+      </div>
+    </div>
+
+  </div>
+</ng-container>
+
+<!-- Template mobile-->
+<ng-container *ngIf="matDialogRef">
+  <div mat-dialog-content class="p-0 m-0 zs-bg-white w-100 d-flex" cdkOverlayOrigin>
+    <!-- icon for run search -->
+    <button role="button" mat-icon-button class="float-start m-1" [disabled]="searchedValue.length < minInputSearch"
+            attr.aria-label="{{'zoon-client.header.search-input.search-tooltip' | translate}}"
+            (click)="searchPaged()">
+      <mat-icon matTooltip="{{'zoon-client.header.search-input.search-tooltip' | translate}}">search</mat-icon>
+    </button>
+    <div class="zs-bg-white w-100">
+      <input type="text" class="zs-height--48 w-100 float-start border-0 p-0 m-0" placeholder="Search" [(ngModel)]="searchedValue"
+             (keydown.enter)="!!this.searchedValue && this.searchedValue.length >= minInputSearch ? searchPaged() : null"
+             (keydown.numpadEnter)="!!this.searchedValue && this.searchedValue.length >= minInputSearch ? searchPaged() : null">
+    </div>
+    <!-- icon for advanced search -->
+    <button role="button" mat-icon-button class="float-end m-1" attr.aria-label="{{'zoon-client.header.search-input.filters-tooltip' | translate}}">
+      <mat-icon matTooltip="{{'zoon-client.header.search-input.filters-tooltip' | translate}}"
+                (click)="viewAdvancedSearch()">arrow_drop_down
+      </mat-icon>
+    </button>
+    <!-- icon for clear input search -->
+    <div [hidden]="clearIconHidden()">
+      <button role="button" mat-icon-button class="float-end m-1"
+              attr.aria-label="{{'zoon-item-info-assets.close' | translate}}">
+        <mat-icon (click)="clearInputSearch()">close</mat-icon>
+      </button>
+    </div>
+  </div>
+</ng-container>

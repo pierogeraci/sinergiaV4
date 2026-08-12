@@ -1,0 +1,278 @@
+import {Component, OnDestroy, OnInit, Optional, ViewChild} from '@angular/core';
+import {CdkOverlayOrigin} from '@angular/cdk/overlay';
+import {MatDialog, MatDialogRef} from '@angular/material/dialog';
+
+// components
+import {ZoonWidgetAdvancedSearchComponent} from '../../../../components/zoon-widget-advanced-search/zoon-widget-advanced-search.component';
+
+// const
+import {
+  COND_SEARCH_MULTILINGUAL,
+  MIN_INPUT_SEARCH_LENGTH,
+  NAME_ENTITY_SEARCH_RESULT, SEARCH_ACTION,
+  ZOON_FILTER_GENERAL_ASSET_TYPE,
+  ZOON_FILTER_GENERAL_TAG_TYPE
+} from '../../../../config/config';
+import {DEFAULT_ENTITYS_FILTERS} from '../../../../../../config/config';
+
+// models
+import {IFilter, IMultilingual} from '../../../../../../models';
+
+// service
+import {ZoonStoreService} from '../../../../../../services/zoon-store.service';
+import {ZoonClientService} from '../../../../services';
+import {ZoonService} from '../../../../../../services/zoon.service';
+import {ZoonLocaleService} from '../../../../../../services/zoon-locale.service';
+import {ZoonOverlayService} from '../../../../../zoon-common/services/zoon-overlay.service';
+import {ZoonCommonService} from '../../../../../zoon-common/services/zoon-common.service';
+
+// ext lib
+import {cloneDeep, flattenDeep} from 'lodash';
+
+@Component({
+  selector: 'zoon-search-input',
+  templateUrl: './zoon-search-input.component.html',
+  styleUrls: ['./zoon-search-input.component.scss']
+})
+export class ZoonSearchInputComponent implements OnInit, OnDestroy {
+  // Overlay
+  @ViewChild(CdkOverlayOrigin, {static: false}) private _overlayOrigin: CdkOverlayOrigin;
+  // variable for input search
+  searchedValue: string;
+  // min length of searchedValue for search by mat-icon search
+  minInputSearch = MIN_INPUT_SEARCH_LENGTH;
+  // language
+  language: string;
+
+  /**
+   * search input mobile
+   * @constructor
+   * @param {MatDialogRef} matDialogRef
+   * @param {MatDialog} matDialog
+   * @param {ZoonStoreService} _zStoreSrv - Manage zoon store
+   * @param {ZoonClientService} _zClientSrv
+   * @param {ZoonService} _zoonSrv
+   * @param {ZoonLocaleService} _zLocaleSrv
+   * @param {ZoonOverlayService} _zOverlaySrv
+   * @param {ZoonCommonService} _zCommonSrv
+   */
+  constructor(@Optional() public matDialogRef: MatDialogRef<ZoonSearchInputComponent>,
+              private matDialog: MatDialog,
+              private _zStoreSrv: ZoonStoreService,
+              private _zClientSrv: ZoonClientService,
+              private _zoonSrv: ZoonService,
+              private _zLocaleSrv: ZoonLocaleService,
+              private _zOverlaySrv: ZoonOverlayService,
+              private _zCommonSrv: ZoonCommonService) {
+    // init variables
+    this.searchedValue = '' ;
+    this.language = this._zLocaleSrv.getCurrentLanguage();
+  }
+
+  // Lifecycle hooks - Angular  (start)
+  ngOnInit(): void { }
+
+  ngOnDestroy(): void { }
+  // Lifecycle hooks - Angular  (fine)
+
+  /**
+   * View Search Input on small screen
+   */
+  viewAdvancedSearch(): void {
+    const overlayAdvancedSearchRef = this._zOverlaySrv.open(this._overlayOrigin, ZoonWidgetAdvancedSearchComponent, {panelClass: ['shadow', 'zs-bg-white']}, this.searchedValue);
+
+    overlayAdvancedSearchRef.afterClosed()
+      .subscribe(response => {
+        if (response === SEARCH_ACTION) {
+          this.searchedValue = '';
+
+          if (!!this.matDialogRef) {
+            this.closeInputFilter();
+          }
+        }
+      })
+  }
+
+  /**
+   * Clear input search
+   */
+  clearInputSearch(): void {
+    this.searchedValue = '';
+  }
+
+  /**
+   * Hidden icon for clear input search
+   * @return boolean
+   */
+  clearIconHidden(): boolean {
+    return !this.searchedValue || this.searchedValue === '';
+  }
+
+  /**
+   * Close filter dialog
+   */
+  closeInputFilter(): void {
+    this.matDialogRef.close();
+  }
+
+  /**
+   * Execute input search
+   */
+  searchPaged(): void {
+    // store current
+    this._zStoreSrv.bufferCurrentState();
+
+    // const entities = this._zStoreSrv.getClientConfig('entities');
+    const entities = this._zStoreSrv.getClientInitConfig('entities');
+    const widgets = this._zStoreSrv.getClientConfig('widgets');
+    const filters = this._zStoreSrv.getClientConfig('research');
+
+    // set entityName and path for navigate
+    const entityName = NAME_ENTITY_SEARCH_RESULT;
+    const path = widgets[entityName].path;
+
+    // get updated id for myItems filters
+    const filtersEntitySelected = this._zStoreSrv.getEntitysState(entityName);
+    let idFilter = this._zClientSrv.generateIdFilter(!!filtersEntitySelected ? cloneDeep(filtersEntitySelected.search) : undefined);
+
+    // biuld filter for search
+    const filtersParameters = cloneDeep(DEFAULT_ENTITYS_FILTERS);
+    filtersParameters.search = [];
+    let search: IFilter;
+
+    const regex = /(==|!=|=gt=|=ge=|=le=|=lt=|=gle=|=\*=|=!\*=)/g;
+    for (const field of Object.keys(filters)) {
+      search = {} as IFilter;
+      // set filter for entity
+      if (field === 'entity') {
+        const entitiesFiters: Array<IFilter | string> = [];
+        for (const [index, entity] of entities.entries()) {
+          if (!!entity.path) {
+            search.id = idFilter;
+            search.type =  'system';
+            search.rsqlPF = filters.entity.rsql;
+            search.rsqlSF = entity.key;
+            search.operator = '==';
+
+            search.labelDataMultilingual = this.setLabelMultilingualFilter(
+              search.operator + search.rsqlSF,
+              filters.entity.labelMultilingual,
+              entity.labelMultilingual);
+            entitiesFiters.push(cloneDeep(search));
+
+            // add logic operator
+            if (index < entities.length - 1) {
+              entitiesFiters.push('OR');
+            }
+          }
+        }
+
+        if (filtersParameters.search.length > 0) {
+          filtersParameters.search = filtersParameters.search.concat(['AND', [entitiesFiters]]);
+        }
+        else {
+          filtersParameters.search = filtersParameters.search.concat([entitiesFiters]);
+        }
+      }
+      else if (filters[field].type === 'combobox') { // for others filter set default value
+
+        const valueDefault =
+          filters[field].filterDataList.filter(elem => elem.filterDataCatalog.selected === '1')[0];
+        if(!!valueDefault) {
+            const found = valueDefault.filterDataCatalog.rsql.match(regex)[0];
+            // set filters for others combobox element
+            search.id = ++idFilter;
+            search.type =  'system';
+            search.rsqlPF = filters[field].rsql;
+            search.rsqlSF = valueDefault.filterDataCatalog.rsql.split(found)[1];
+            search.operator = found;
+            search.labelDataMultilingual = this.setLabelMultilingualFilter(
+              search.operator + search.rsqlSF as string,
+              filters[field].labelMultilingual,
+              valueDefault.filterDataCatalog.labelDataMultilingual);
+
+            if (filtersParameters.search.length > 0) {
+              filtersParameters.search = filtersParameters.search.concat(['AND', search]);
+            }
+            else {
+              filtersParameters.search = filtersParameters.search.concat(search);
+            }
+        }
+      }
+    }
+
+    let generalSearch = [];
+    // set filter for input search
+    search = {} as IFilter;
+    search.id = ++idFilter;
+    search.type = 'general';
+    search.rsqlPF = 'general';
+    search.rsqlSF = this.searchedValue;
+    search.operator = '==';
+    search.labelDataMultilingual = {} as IMultilingual;
+    search.labelDataMultilingual.it = this.searchedValue;
+    search.labelDataMultilingual.en = this.searchedValue;
+
+    generalSearch.push(search);
+
+    const checkboxFilters = flattenDeep(
+      // @ts-ignore
+      Object.values(filters).filter(elem => elem.type === 'checkbox')
+        .map(elem => {
+          // @ts-ignore
+          return elem.filterDataList
+            .filter(voice => (voice.filterDataCatalog.rsql.includes(ZOON_FILTER_GENERAL_TAG_TYPE) ||
+                voice.filterDataCatalog.rsql.includes(ZOON_FILTER_GENERAL_ASSET_TYPE)) &&
+              voice.filterDataCatalog.selected === '1');
+        })
+    );
+
+    for (const generalDefaultFilter of checkboxFilters) {
+      // filters only filter with 'general...' into rsql
+      const found = generalDefaultFilter.filterDataCatalog.rsql.match(regex);
+      search = {} as IFilter;
+      search.id = idFilter;
+      search.type = 'general';
+      search.rsqlPF = generalDefaultFilter.filterDataCatalog.rsql.split(found)[0];
+      search.rsqlSF = this.searchedValue;
+      search.operator = found[0];
+      generalSearch = generalSearch.concat(['OR', search]);
+    }
+
+    if (filtersParameters.search.length > 0) {
+      filtersParameters.search = filtersParameters.search.concat(['AND', generalSearch]);
+    }
+    else {
+      filtersParameters.search = filtersParameters.search.concat(generalSearch);
+    }
+
+    // reset searchedValue
+    this.searchedValue = '';
+
+    // set entity id
+    this._zStoreSrv.setCurrentStateProperty('entityName', entityName);
+    // set entity's filters
+    this._zStoreSrv.setEntitysState(entityName, filtersParameters);
+    // navigate to entity
+    this._zoonSrv.executeNavigate(path);
+
+    this.closeInputFilter();
+  }
+
+  /**
+   * Method for set label multilingual of filters applied
+   * @param {string} rsqlSF
+   * @param {IMultilingual} mlFilter
+   * @param {IMultilingual} labelMultilingual
+   * @return {IMultilingual}
+   */
+  setLabelMultilingualFilter(rsqlSF: string, mlFilter: IMultilingual, labelMultilingual: IMultilingual): IMultilingual {
+    const label = {} as IMultilingual;
+    const regex = /(==|!=|=gt=|=ge=|=le=|=lt=|=gle=|=\*=|=!\*=)/g;
+    const found = rsqlSF.match(regex)[0];
+
+    label.it = mlFilter.it + COND_SEARCH_MULTILINGUAL[found][this.language] + labelMultilingual.it;
+    label.en = mlFilter.en + COND_SEARCH_MULTILINGUAL[found][this.language] + labelMultilingual.en;
+    return label;
+  }
+}

@@ -1,0 +1,103 @@
+<div role="main" class="container-fluid my-3 zoon__height-sidenv-container-workplace--sm zs-scrollbar">
+  <div class="row">
+    <div class="container-fluid">
+      <div class="row g-3">
+        <!-- Start - Contenitore di sinistra -->
+        <div class="col-12 col-xl-10 col-lg-10">
+          <div class="">
+
+            <!-- Start - Contenitore 3 col - My Profile - List - Favorite... -->
+            <div class="container-fluid p-0">
+              <div class="row g-3">
+                <div class="col-12 col-xl-8 col-lg-8 col-md-6">
+                  <div class="" >
+                    <!-- Start - Container 2 col  -->
+                    <div class="container-fluid p-0">
+                      <div class="row g-3">
+                        <!-- Start Container 2 col -->
+                        <div class="col-12 col-xl-4 col-lg-4">
+                          <div class="workplace__container-widget-height--smaller border rounded-3 zs-bg-white">
+                            <!-- profile-card -->
+                            <zoon-widget-my-profile></zoon-widget-my-profile>
+                          </div>
+                        </div>
+                        <!-- Le mie attività -->
+                        <div class="col-12 col-xl-8 col-lg-8">
+                          <div class="workplace__container-widget-height--smaller border rounded-3 zs-bg-white">
+                            <zoon-widget-todo-list></zoon-widget-todo-list>
+                          </div>
+                        </div>
+                        <!-- End Container 1 col -->
+                        <div class="col-12">
+                          <div class="workplace__container-widget-height--bigger border rounded-3 zs-bg-white">
+                            <!-- items-card -->
+                            <zoon-widget-workplace-entity [entityName]= "workplaceEntity.myItems"></zoon-widget-workplace-entity>
+                          </div>
+                        </div>
+                        <!-- Start Container 1 col -->
+
+                      </div>
+                    </div>
+                    <!-- Start - Container 2 col  -->
+
+                    <!-- End Container 1 col -->
+                  </div>
+                </div>
+
+                <div class="col-12 col-xl-4 col-lg-4 col-md-6">
+                  <div class="container-fluid p-0">
+                    <div class="row g-3">
+                      <!-- Start Container 1 col -->
+                      <div class="col-12">
+                        <div class="workplace__container-widget-height--bigger border rounded-3 zs-bg-white">
+                          <!-- Favourites-card -->
+                          <zoon-widget-workplace-entity [entityName]= "workplaceEntity.myFavoritesItems"></zoon-widget-workplace-entity>
+                        </div>
+                      </div>
+                       <div class="col-12">
+                        <div class="workplace__container-widget-height--smaller workplace__container-widget-height--resp-bigger border rounded-3 zs-bg-white">
+                          <!-- info-card -->
+                          <zoon-widget-news></zoon-widget-news>
+                        </div>
+                      </div>
+                      <!-- Start Container 1 col -->
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Start - Contenitore 3 col - My Profile - List - Favorite  -->
+
+          </div>
+        </div>
+        <!-- End - Contenitore di sinistra -->
+
+        <!-- Start - Contenitore di destra -->
+        <div class="col-12 col-xl-2 col-lg-2">
+          <div class="container-fluid p-0">
+            <div class="row g-3">
+              <!-- Start Container 1 col -->
+              <div class="col-12 col-lg-12 col-md-6">
+                <div class="workplace__container-widget-height--smaller border rounded-3 zs-bg-white">
+                  <!-- others people activities -->
+                  <zoon-widget-others-people-activities></zoon-widget-others-people-activities>
+                </div>
+              </div>
+              <div class="col-12 col-lg-12 col-md-6 mb-5 mb-md-0">
+                <div class="workplace__container-widget-height--bigger workplace__container-widget-height--resp-smaller border rounded-3 zs-bg-white zs-scrollbar">
+                  <!-- history-card -->
+                  <zoon-widget-history-my-activities></zoon-widget-history-my-activities>
+                </div>
+              </div>
+              <!-- Start Container 1 col -->
+            </div>
+          </div>
+        </div>
+        <!-- End - Contenitore di destra -->
+
+      </div>
+    </div>
+  </div>
+
+</div>

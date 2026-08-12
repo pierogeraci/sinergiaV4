@@ -1,0 +1,121 @@
+{
+  "code": 200,
+  "messageMultilingual": null,
+  "data": [
+    {
+      "id": 50,
+      "system": "zoon-entity",
+      "idOwner": 1,
+      "idUserProfile": 20,
+      "username": "v.schinzari@mail.it",
+      "creationDate": "2020-09-08T10:13:37.914",
+      "level": "INFO",
+      "flagDelete": "0",
+      "activityMultilingual": {
+        "it": "getItemByJcrUUID",
+        "en": "getItemByJcrUUID"
+      },
+      "descriptionMultilingual": {
+        "it": "Visualizzazione dati dell'Item",
+        "en": "Item data display"
+      },
+      "idDataAssociated": "2c5eb059-1d7e-43f1-ab79-523c0f6d41da",
+      "additionalData": {
+        "title": "Microservizio 10",
+        "entityJcrName": "microservizio"
+      },
+      "additionalDataMultilingual": {
+        "state": {
+          "it": "In Test",
+          "en": "Testing"
+        }
+      },
+      "additionalUserData": {
+        "nominative": "Virginia Schinzari"
+      },
+      "additionalUserDataMultilingual": {
+        "role": {
+          "it": "Tester",
+          "en": "Tester"
+        }
+      }
+    },
+    {
+      "id": 51,
+      "system": "zoon-entity",
+      "idOwner": 1,
+      "idUserProfile": 20,
+      "username": "v.schinzari@mail.it",
+      "creationDate": "2020-09-08T10:13:48.246",
+      "level": "INFO",
+      "flagDelete": "0",
+      "activityMultilingual": {
+        "it": "getItemByJcrUUID",
+        "en": "getItemByJcrUUID"
+      },
+      "descriptionMultilingual": {
+        "it": "Visualizzazione dati dell'Item",
+        "en": "Item data display"
+      },
+      "idDataAssociated": "2c5eb059-1d7e-43f1-ab79-523c0f6d41da",
+      "additionalData": {
+        "title": "Microservizio 10",
+        "entityJcrName": "microservizio"
+      },
+      "additionalDataMultilingual": {
+        "state": {
+          "it": "In Test",
+          "en": "Testing"
+        }
+      },
+      "additionalUserData": {
+        "nominative": "Virginia Schinzari"
+      },
+      "additionalUserDataMultilingual": {
+        "role": {
+          "it": "Tester",
+          "en": "Tester"
+        }
+      }
+    },
+    {
+      "id": 52,
+      "system": "zoon-entity",
+      "idOwner": 1,
+      "idUserProfile": 20,
+      "username": "v.schinzari@mail.it",
+      "creationDate": "2020-09-08T10:14:10.262",
+      "level": "INFO",
+      "flagDelete": "0",
+      "activityMultilingual": {
+        "it": "runAction",
+        "en": "runAction"
+      },
+      "descriptionMultilingual": {
+        "it": "Esecuzione Azione sull'Item",
+        "en": "Execution Action on the Item"
+      },
+      "idDataAssociated": "2c5eb059-1d7e-43f1-ab79-523c0f6d41da",
+      "additionalData": {
+        "title": "Microservizio 10",
+        "entityJcrName": "microservizio"
+      },
+      "additionalDataMultilingual": {
+        "state": {
+          "it": "BugFix",
+          "en": "BugFix"
+        }
+      },
+      "additionalUserData": {
+        "nominative": "Virginia Schinzari"
+      },
+      "additionalUserDataMultilingual": {
+        "role": {
+          "it": "Tester",
+          "en": "Tester"
+        }
+      }
+    }
+  ],
+  "timestamp": "2020-09-09T10:52:55.578"
+}

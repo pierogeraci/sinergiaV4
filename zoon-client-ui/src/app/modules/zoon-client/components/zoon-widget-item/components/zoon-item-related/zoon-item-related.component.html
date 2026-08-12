@@ -1,0 +1,43 @@
+<div class="container-fluid p-0">
+  <!-- Header Title -->
+  <div class="d-flex justify-content-between border-bottom p-0">
+    <div class="pt-3 px-3">
+      <h2 class="zs-font-size--16 zs-font-weight--700 zs-text-color--dark mb-1 zs-letter-spacing--025 zs-line-height--1_5 ">Items related</h2>
+    </div>
+    <div class="py-2">
+      <button role="button" mat-icon-button (click)="doCloseSideNav()"
+              attr.aria-label="{{'zoon-item-info-assets.close' | translate}}">
+        <mat-icon role="img">close</mat-icon>
+      </button>
+    </div>
+  </div>
+  <!-- End Header Title -->
+  <div class="border-0 py-2 px-2">
+    <!-- Accordion  -->
+    <mat-accordion class="border-bottom rounded-0 mt-3" multi>
+      <mat-expansion-panel *ngFor="let related of relatedList" class="mat-elevation-z0 border-bottom rounded-0" [expanded]="true">
+        <mat-expansion-panel-header>
+          <mat-panel-title>
+            <div>{{related.entityLabelMultilingual[language]}}</div>
+          </mat-panel-title>
+        </mat-expansion-panel-header>
+        <div *ngFor="let item of related.itemList">
+          <!--<mat-icon class="zoon_color-gray400 float-start zoon-mr-8">done</mat-icon>-->
+          <p class="text-truncate" matTooltip="{{item.repr[language]}}">{{item.repr[language]}}</p>
+        </div>
+        <!-- Buttons -->
+        <div class="d-flex justify-content-between mt-1 mb-1 float-end">
+          <button role="button" mat-button color="accent" class="letter-spacing--05 text-uppercase"
+                  matTooltip="{{'zoon-item-related.view-all.tooltip' | translate}}"
+                  attr.aria-label="{{'zoon-item-related.view-all.label' | translate}}"
+             (click)="doViewAllRelated(related)">
+            {{'zoon-item-related.view-all.label' | translate}}
+          </button>
+        </div>
+        <!-- Buttons -->
+      </mat-expansion-panel>
+      <!--<a class="text-link float-start mt-3" (click)="addRelated($event)">Add</a>-->
+    </mat-accordion>
+    <!-- Accordion  -->
+  </div>
+</div>

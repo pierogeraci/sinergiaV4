@@ -1,0 +1,75 @@
+<!--<div mat-dialog-title class="d-flex align-items-center zoon-widget-advanced-search__title">
+  <button mat-button mat-icon-button class="ms-auto  zs-size--48" (click)="closeFilter()">
+    <mat-icon>close</mat-icon>
+  </button>
+</div>-->
+<!-- Template Overlay-->
+<div mat-dialog-content class="zoon-widget-advanced-search__content mt-4">
+  <!-- Form-->
+  <form [formGroup]="zoonForm" autocomplete="off">
+    <div *ngFor="let field of getKeysFields() let i = index" [ngSwitch]="filters[field].type" class="px-0 px-lg-3">
+      <div class="container">
+        <div class="row px-0 px-md-2 px-lg-3 mb-3 mb-md-2">
+          <div class="d-flex justify-content-between align-items-center flex-wrap">
+            <!--  Col: labels -->
+            <div class="col-12 col-sm-12 col-md-3 col-lg-4 p-0">
+              <label
+                class="zs-font-weight--700 zs-text-color--carbongray">{{filters[field].labelMultilingual[language]}}</label>
+            </div>
+            <!--  Col: labels -->
+
+            <!--  Col: Fields -->
+            <!-- case combobox -->
+            <div *ngSwitchCase="'combobox'" class="col-12 col-sm-12 col-md-7 col-lg-8 p-0">
+              <zoon-select [language]="language" [formCtl]="zoonForm.get(field)" [config]="filters[field]" [optionsList]="optionList[field]"></zoon-select>
+
+              <!-- case additional value -->
+              <div *ngIf="doSetAdditionalField(field)" class="w-100" [hidden]="doViewAdditionalField(field)">
+                <div>
+                  <label class="zs-font-weight--700">{{additional[field].labelMultilingual[language]}}</label>
+                </div>
+                <!-- case type date additional -->
+                <div class="row gx-3">
+                  <div *ngFor="let record of this.additional[field].fields" class="col-md-6 col-sm-12"
+                       [ngSwitch]="record.type">
+                    <!-- Creo campo Date -->
+                    <!-- DateTimePicker -->
+                    <div *ngSwitchCase="'datetime'">
+                      <zoon-date-time-picker
+                        [formCtrl]="zoonForm.get(record.key)"
+                        [settings]="record"
+                        [extTimesList]="null">
+                      </zoon-date-time-picker>
+                    </div>
+                  </div>
+                </div>
+
+              </div>
+
+            </div>
+
+            <!-- case checkbox -->
+            <div *ngSwitchCase="'checkbox'" class="col-8 p-0 h-100 d-flex align-items-center py-2">
+              <zoon-checkbox class="zoon-widget-advanced-search__checkbox-field--width" *ngFor="let check of optionList[field]" (click)="doExclusiveChoice(field, check.key)"  [language]="language" [formCtl]="zoonForm.get(getFcnCheckbox(field, check.key))" [config]="check.key"></zoon-checkbox>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </form>
+  <!-- Form-->
+</div>
+
+<div mat-dialog-actions class="d-flex justify-content-end my-3 mx-3">
+
+  <button mat-stroked-button class="zs-border-darkblue text-uppercase zs-letter-spacing--05 me-1" (click)="resetFormFilter()"
+          matTooltip="{{'zoon-client.w-advanced-search.button-reset.tooltip' | translate}}">
+    {{'zoon-client.w-advanced-search.button-reset' | translate}}
+  </button>
+
+  <button mat-flat-button class="zs-bg-darkblue text-uppercase zs-text-color--white zs-letter-spacing--05 ms-1"
+          (click)="getEntitySearchPaged()"
+          matTooltip="{{'zoon-client.w-advanced-search.button-search.tooltip' | translate}}">
+    {{'zoon-client.w-advanced-search.button-search' | translate}}
+  </button>
+</div>

@@ -1,0 +1,32 @@
+<div role="main" class="h-100 w-100 mb-5 mb-lg-5">
+  <form [formGroup]="zoonForm" autocomplete="off">
+
+    <mat-accordion multi >
+      <!-- Extended panel-->
+      <mat-expansion-panel [expanded]=panel.expanded *ngFor="let panel of item.fieldsetList" class="mat-elevation-z0">
+
+        <mat-expansion-panel-header>
+          <mat-panel-title>
+            {{panel?.labelMultilingual[language]}}
+          </mat-panel-title>
+        </mat-expansion-panel-header>
+
+        <!-- content of expansion panel -->
+        <div class="m-0" *ngIf="!!item?.properties">
+          <zoon-form [id]="panel.id"
+                     [zoonForm]="zoonForm"
+                     [properties]="item.properties"
+                     [permissions]="itemData.permissions"
+                     [fieldsList]="panel.fields"
+                     [data]="{data: itemData.data, itemJCRUUID: itemData.data.jcrUUID, entityJcrName: itemData.data.entityJcrName}"
+                     (action)="executeFormActions($event)"
+                     class="row">
+          </zoon-form>
+        </div>
+
+      </mat-expansion-panel>
+
+    </mat-accordion>
+
+  </form>
+</div>

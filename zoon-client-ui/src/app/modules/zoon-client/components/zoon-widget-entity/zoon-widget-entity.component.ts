@@ -1,0 +1,1576 @@
+import {
+  AfterViewChecked,
+  Component,
+  Input,
+  OnChanges,
+  OnDestroy,
+  OnInit,
+  SimpleChanges,
+  ViewChild
+} from '@angular/core';
+import {Router} from '@angular/router';
+import {MatDialog} from "@angular/material/dialog";
+import {MatTable, MatTableDataSource} from "@angular/material/table";
+import {MatSelect, MatSelectChange} from "@angular/material/select";
+import {MatOptionSelectionChange} from "@angular/material/core";
+
+// services
+import {ZoonWidgetEntityHttpService} from './services/zoon-widget-entity-http.service';
+import {ZoonLocaleService} from '../../../../services/zoon-locale.service';
+import {ZoonCommonHttpService} from '../../../zoon-common/services/zoon-common-http.service';
+import {ZoonUtilitiesService} from '../../../zoon-common/services/zoon-utilities.service';
+import {ZoonStoreService} from '../../../../services/zoon-store.service';
+import {ZoonClientHttpService, ZoonClientService} from '../../services';
+import {ZoonCheckViewSpinnerFullPageService} from '../../../../services/zoon-check-view-spinner-full-page.service';
+import {ZoonService} from '../../../../services/zoon.service';
+import {ZoonSdkService} from '../../../zoon-common/services/zoon-sdk.service';
+import {ZoonWindowOnresizeService} from '../../../zoon-common/services/zoon-window-onresize.service';
+import {ZoonWidgetEntityService} from './services/zoon-widget-entity.service';
+
+// Models
+import {
+  IComponentConfig,
+  IConfigProperty,
+  IDataPaged,
+  IEntityComponent,
+  IEntityData,
+  IEntitysFilters,
+  IFilter,
+  IItem,
+  IItemAction,
+  ILabelFiltersApplied,
+  IMultilingual,
+  IPropertySelectionModelCollection,
+  ISubscriptionCollection,
+  ITableConfig,
+  IUncleanMode,
+  PropertySelectionModel
+} from '../../../../models';
+
+// const
+import {
+  COND_SEARCH_MULTILINGUAL,
+  CREATE_NEW_ACTION,
+  GENERAL_ENTITY_FILTER,
+  LABEL_FILTER_APPLIED_HOUR_AGO,
+  LABEL_FILTER_APPLIED_MIN_AGO,
+  LABEL_FILTER_APPLIED_SEC_AGO,
+  LABEL_FILTER_APPLIED_UPDATE,
+  NAME_ENTITY_SEARCH_RESULT,
+  ZOON_ENTITY_HEADER_CUSTOM_APPLIED,
+  ZOON_ENTITY_HEADER_FILTERS_APPLIED,
+  ZOON_ENTITY_HEADER_GENERAL_APPLIED,
+  ZOON_ENTITY_HEADER_GENERALENTITY_APPLIED,
+  ZOON_ENTITY_HEADER_ORDER_BY_APPLIED,
+  ZOON_ENTITY_HEADER_RECORDS_FOUND,
+  ZOON_FILTER_GENERAL_ASSET_TYPE,
+  ZOON_FILTER_GENERAL_TAG_TYPE,
+  ZW_ENTITY_ACTIONS_COL_CONFIG,
+  ZW_ENTITY_COMMON_ACTIONS_COL_CONFIG,
+  ZW_ENTITY_FAVORITE_COL_CONFIG,
+  ZW_WIDGET_ENTITY_NAME_COL_CONFIG,
+  ZW_WIDGET_MATCHING_SEARCH_COL_CONFIG,
+} from '../../config/config';
+import {
+  DEFAULT_ENTITYS_FILTERS,
+  DEFAULT_NOTES_FILTERS,
+  HOME_PATH,
+  ITEM_PATH,
+  PAGE_STEP,
+  SCROLL_BUFFER
+} from '../../../../config/config';
+import {FAIL_ERROR_EXECUTE_ACTIONS, SUCCESS_UPDATED_ITEMS_LIST} from '../../../zoon-common/config/config';
+
+// Exernal lib
+import {filter, finalize, startWith, switchMap} from 'rxjs/operators';
+import {cloneDeep, flattenDeep, intersectionBy, isEqual, keyBy} from 'lodash';
+import {noop, Observable, Subject, timer} from 'rxjs';
+import {differenceInHours, differenceInMinutes, differenceInSeconds} from 'date-fns';
+
+@Component({
+  selector: 'zoon-widget-entity',
+  templateUrl: './zoon-widget-entity.component.html',
+  styleUrls: ['./zoon-widget-entity.component.scss']
+})
+export class ZoonWidgetEntityComponent implements OnInit, OnDestroy, OnChanges, AfterViewChecked {
+  // Material table
+  @ViewChild('entityTable', {static: false}) entityTable: MatTable<any>;
+  @ViewChild('actionSelect') actionSelect: MatSelect;
+  @Input() uncleanMode: IUncleanMode;
+
+  // store all subscriptions to make .unsubscribe (subscriptionCollection.indexName.unsubscribe)
+  subscriptionCollection: ISubscriptionCollection;
+
+  // controls the view of the first 2 lines
+  reducedHeader: boolean;
+  // language used
+  language: string;
+
+  // id of the entity
+  entityName: string;
+  // config of the entity
+  entityConfig: IEntityData;
+
+  // table config
+  tableConfig: ITableConfig;
+  // cols to display
+  displayedColumns: string[];
+  // viewwed cosl in the table (selected cols in the select)
+  colsManager: IComponentConfig[];
+  // all selections are grouped in here
+  selectionGroup: IPropertySelectionModelCollection;
+  // array con gli azioni comuni ( tra item selezionati)
+  commonActions: IItemAction[];
+  // view common Action select
+  commonActionSelection: boolean;
+
+  // list of the items
+  itemsList: MatTableDataSource<any>;
+
+  // Info in the header
+  // filtered value input search
+  filteredValue: string;
+  // condition if entity = searchResult
+  searchResult: boolean;
+  // records filtered (number of items showed in the table)
+  recordsFiltered: number;
+  // count of length item list
+  countItemList: number;
+  // last page of list
+  lastPage: boolean;
+
+  // spinner flag
+  isLoading: boolean;
+  // global spinner flag
+  hideSpinner: boolean;
+
+  // show icon for clear icon
+  showClearFilters: boolean;
+
+  // filters for the paginations
+  appliedFilters: IEntitysFilters;
+  // params of the list - offset, limit, count
+  listParams: any;
+  lastScrollLeft: number;
+  // filter dialog ref
+  filterDialogRef: any;
+  private _reset = new Subject();
+  timer$: Observable<any>;
+  timestamp: Date;
+  // object label for filters applied
+  labelFilterApplied: ILabelFiltersApplied;
+  // flag View Notification
+  flagViewNotification: boolean;
+  // action button create new
+  actionNew: any;
+  // Hide sidenav
+  screenWidth: number;
+
+  // imported code
+  importedCode: any;
+  // var for importedCode to check execute action from entityTable
+  executeFromEntity = true;
+  // action of entity table
+  actions: any[];
+  // flag server config automatic search
+  flgAutomaticFilter: boolean;
+  // condition for view label in template
+  haveCustomFilters: boolean;
+
+  /**
+   * Widget Entity
+   * @constructor
+   * @param {ZoonWidgetEntityHttpService} zwEntityHttpSrv
+   * @param {ZoonLocaleService} zLocaleSrv
+   * @param {ZoonStoreService} _zStoreSrv
+   * @param {Router} router - Angular Router
+   * @param {ZoonWidgetEntityService} _zWEntitySrv
+   * @param {ZoonService} _zoonSrv
+   * @param {ZoonUtilitiesService} _zUtilitiesSrv
+   * @param {MatDialog} matDialog
+   * @param {ZoonClientService} zClientSrv
+   * @param {ZoonClientHttpService} _zClientHttpSrv
+   * @param {ZoonCommonHttpService} _zCommonHttpSrv
+   * @param {ZoonCheckViewSpinnerFullPageService} _zCheckViewSpinner
+   * @param {ZoonWindowOnresizeService} _zWindowOnResizeSrv
+   * @param {ZoonSdkService} _zSdkSrv
+   */
+  constructor(private zwEntityHttpSrv: ZoonWidgetEntityHttpService,
+              private zLocaleSrv: ZoonLocaleService,
+              private _zStoreSrv: ZoonStoreService,
+              private router: Router,
+              private _zWEntitySrv: ZoonWidgetEntityService,
+              private _zoonSrv: ZoonService,
+              private _zUtilitiesSrv: ZoonUtilitiesService,
+              private matDialog: MatDialog,
+              private zClientSrv: ZoonClientService,
+              private _zClientHttpSrv: ZoonClientHttpService,
+              private _zCommonHttpSrv: ZoonCommonHttpService,
+              private _zCheckViewSpinner: ZoonCheckViewSpinnerFullPageService,
+              private _zWindowOnResizeSrv: ZoonWindowOnresizeService,
+              private _zSdkSrv: ZoonSdkService) {
+    // get current language
+    this.language = this.zLocaleSrv.getCurrentLanguage();
+    // init variables
+    this.subscriptionCollection = {} as ISubscriptionCollection;
+    this.searchResult = undefined;
+    this.reducedHeader = false;
+    this.flagViewNotification = true;
+    this.lastPage = true;
+    this.actionNew = CREATE_NEW_ACTION;
+    this.actions = [];
+    this.timer$ = this._reset.pipe(
+      startWith(0),
+      switchMap(() => timer(0, 15000))
+    );
+    this.timestamp = new Date();
+
+    // table's config
+    this.tableConfig = {} as ITableConfig;
+    this.displayedColumns = [];
+    this.selectionGroup = {};
+    this.filteredValue = '';
+    this.commonActions = [];
+    this.commonActionSelection = false;
+    this.lastScrollLeft = 0;
+
+    // init imported code
+    this.importedCode = {};
+
+    // init label filters
+    this.labelFilterApplied = this._zUtilitiesSrv.resetLabelEntityFilter();
+
+    // init dataSource of the table
+    this.itemsList = new MatTableDataSource<any>();
+
+    this.countItemList = null;
+    this.recordsFiltered = null;
+
+    // list params
+    this.listParams = {
+      offset: 0,          // from
+      limit: PAGE_STEP,   // number of items required
+      sortActive: null,
+      sortDirection: null,
+    };
+
+    this.isLoading = false;
+    this.hideSpinner = true;
+
+    this.flgAutomaticFilter = this._zoonSrv.getAutomaticFilter();
+
+    // hide sidenav in mobile
+    this.screenWidth = window.innerWidth;
+    this.subscriptionCollection.windowOnResize =
+      this._zWindowOnResizeSrv.getWindowOnResize$()
+        .subscribe(responce => {
+          // set screenWidth on screen size change
+          this.screenWidth = window.innerWidth;
+        });
+  }
+
+  // Lifecycle hooks - Angular  (start)
+  ngOnInit(): void {
+    this.subscriptionCollection.fullPageSpinner =
+      this._zCheckViewSpinner.getViewSpinnerFullPage$()
+        .subscribe(responce => {
+          this.hideSpinner = !responce;
+        });
+
+    const entityName = this._zStoreSrv.getCurrentStateProperty('entityName') as string;
+
+    if (!!entityName) {
+      // get idEntity
+      this.entityName = entityName;
+
+      if (this.entityName !== NAME_ENTITY_SEARCH_RESULT) {
+        // get entity's actions
+        this._zClientHttpSrv.getEntitiesAction(this.entityName)
+          .subscribe({
+            next: (res: any) => {
+              this.actions = res;
+              for (let action of this.actions) {
+                // set preAction function
+                if (!!action.preAction) {
+                  if (!this.importedCode[action.name]) {
+                    this.importedCode[action.name] = {};
+                  }
+                  this.importedCode[action.name].preAction = new Function('args', action.preAction).bind(this);
+                }
+
+                // set postAction function
+                if (!!action.postAction) {
+                  if (!this.importedCode[action.name]) {
+                    this.importedCode[action.name] = {};
+                  }
+                  this.importedCode[action.name].postAction = new Function('args', action.postAction).bind(this);
+                }
+
+                // set hiddenIf function
+                if (!!action.hiddenIf) {
+                  if (!this.importedCode[action.name]) {
+                    this.importedCode[action.name] = {};
+                  }
+                  this.importedCode[action.name].hiddenIf = new Function('args', action.hiddenIf).bind(this);
+                }
+
+                // set disabledIf function
+                if (!!action.disabledIf) {
+                  if (!this.importedCode[action.name]) {
+                    this.importedCode[action.name] = {};
+                  }
+                  this.importedCode[action.name].disabledIf = new Function('args', action.disabledIf).bind(this);
+                }
+              }
+            }
+          });
+      }
+
+      // get entity config
+      const entityCnfg = this._zWEntitySrv.getEntityConfiguration(this.entityName);
+      if (!entityCnfg) {
+        // get missing entity config
+        this._zClientHttpSrv.getEntities(this.entityName)
+          .subscribe(
+            (missingEntities: IEntityData[]) => {
+
+              // set validator 'number' for type field long and double
+              for (const entity of missingEntities) {
+                entity.entityComponentList
+                  .filter(elem => !!elem.entityComponentFormConfig && (elem.type === 'long' || elem.type === 'double'))
+                  .map(elem => !!elem.entityComponentFormConfig.validator ?
+                    elem.entityComponentFormConfig.validator = elem.entityComponentFormConfig.validator + ',number' :
+                    elem.entityComponentFormConfig.validator = 'number'
+                  );
+              }
+
+              const entityConfig = missingEntities[0];
+              this._zStoreSrv.setEntityConfig(this.entityName, entityConfig);
+            });
+      }
+    }
+
+    // subscription at timer for header
+    this.subscriptionCollection.timer$ =
+      this.timer$
+        .subscribe(val => {
+          let result = differenceInSeconds(new Date(), this.timestamp);
+          if (!!result) {
+            if (result < 60) {
+              this.labelFilterApplied.labelPeriodUpdate = LABEL_FILTER_APPLIED_UPDATE[this.language] + '<strong>' + result + LABEL_FILTER_APPLIED_SEC_AGO[this.language] + '</strong>';
+            } else if (result < 3600) {
+              result = differenceInMinutes(new Date(), this.timestamp);
+              this.labelFilterApplied.labelPeriodUpdate = LABEL_FILTER_APPLIED_UPDATE[this.language] + '<strong>' + result + LABEL_FILTER_APPLIED_MIN_AGO[this.language] + '<strong>';
+            } else {
+              result = differenceInHours(new Date(), this.timestamp);
+              this.labelFilterApplied.labelPeriodUpdate = LABEL_FILTER_APPLIED_UPDATE[this.language] + '<strong>' + result + LABEL_FILTER_APPLIED_HOUR_AGO[this.language] + '</strong>';
+            }
+          }
+        });
+
+    // subscription to receive the config entities
+    this.subscriptionCollection.getConfigEntities =
+      this._zStoreSrv.getPropertySubject$(['clientConfig', 'entities', this.entityName])
+        .pipe(filter(value => value !== null))
+        .subscribe((response: IEntityData) => {
+          if (!!response) {
+            // set condition for view clear filers applied
+            this.showClearFilters = true;
+            this.setEntityConfiguration(response);
+          }
+        });
+
+    // subscription to receive the config widgets
+    this.subscriptionCollection.getConfigWidgets =
+      this._zStoreSrv.getPropertySubject$(['clientConfig', 'widgets', this.entityName])
+        .pipe(filter(value => value !== null))
+        .subscribe((response: IEntityData) => {
+          if (!!response) {
+            // set condition for not view clear filers applied
+            this.showClearFilters = false;
+
+            this.setEntityConfiguration(response);
+
+            if (this.entityName === NAME_ENTITY_SEARCH_RESULT) {
+              this.searchResult = true;
+            }
+          }
+        });
+
+    // subscription to receive the filters
+    this.subscriptionCollection.getFilters =
+      this._zStoreSrv.getPropertySubject$(['clientState', 'current', 'entitysState', this.entityName])
+        .pipe(filter(value => value !== null))
+        .subscribe((entitysFilters: IEntitysFilters) => {
+          if (!!entitysFilters) {
+            this.labelFilterApplied = this._zUtilitiesSrv.resetLabelEntityFilter();
+            this._zUtilitiesSrv.buildFilterLabel(cloneDeep(entitysFilters.search) as IFilter[], this.labelFilterApplied);
+            this.labelFilterApplied.labelPeriodUpdate = '';
+            this.timestamp = new Date();
+            this.refreshTimer();
+
+            this.receiveFilters(entitysFilters);
+          }
+        });
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes.uncleanMode !== undefined) {
+      if (!isEqual(changes.uncleanMode.previousValue, changes.uncleanMode.currentValue)) {
+        this.reducedHeader = true;
+        this.entityName = this.uncleanMode.entityName;
+      }
+    }
+  }
+
+  ngAfterViewChecked(): void {
+    // render sticky col style
+    this.entityTable.updateStickyColumnStyles();
+  }
+
+  ngOnDestroy(): void {
+    // delete cache search on framework
+    this.killSearchId();
+    // close all matDialog
+    this.matDialog.closeAll();
+
+    if (!!this.filterDialogRef) {
+      this.filterDialogRef.close();
+    }
+
+    for (const key of Object.keys(this.subscriptionCollection)) {
+      this.subscriptionCollection[key].unsubscribe();
+    }
+  }
+
+  // Lifecycle hooks - Angular  (fine)
+  //
+  // receiveOnlyFilters(filters: IEntitysFilters): void {
+  //   if (!filters) {
+  //     return;
+  //   }
+  //
+  //   this.appliedFilters = cloneDeep(filters);
+  //
+  //   // check matchingSearch
+  //   this.checkColumnMatchFilter();
+  //
+  //   // get general filter if exist
+  //   const general = this.zClientSrv.getGeneralFilteredValue(filters.search);
+  //   if (!!general) {
+  //     this.filteredValue = general;
+  //   } else {
+  //     this.filteredValue = '';
+  //   }
+  //
+  //   // set order of the filter
+  //   if (!!this.appliedFilters.orderBy && !!this.appliedFilters.type) {
+  //     this.listParams.sortActive = this.appliedFilters.orderBy.split('_')[0];
+  //     this.listParams.sortDirection = this.appliedFilters.type.toLocaleLowerCase();
+  //
+  //     // piece of the header info for order
+  //     if (!!this.tableConfig[this.appliedFilters.orderBy.split('_')[0]]) {
+  //       this.labelFilterApplied.recordsOrderBy = ZOON_ENTITY_HEADER_ORDER_BY_APPLIED[this.language]
+  //         + ' ' + '<strong>' + this.tableConfig[this.appliedFilters.orderBy.split('_')[0]].labelMultilingual[this.language]
+  //         + ' (' + this.appliedFilters.type + ')' + '</strong>';
+  //     }
+  //   }
+  // }
+
+  /**
+   * Receive filters fot Wsrest
+   * @param {IEntitysFilters} filters - filters of the specific entity type
+   */
+  receiveFilters(filters: IEntitysFilters): void {
+    if (!filters) {
+      return;
+    }
+
+    // set condition for view spinner
+    this.isLoading = true;
+
+    // kill serachId into cache framework
+    this.killSearchId();
+
+    this.appliedFilters = cloneDeep(filters);
+
+    // check matchingSearch
+    this.checkColumnMatchFilter();
+
+    // get general filter if exist
+    const general = this.zClientSrv.getGeneralFilteredValue(filters.search);
+    if (!!general) {
+      this.filteredValue = general;
+    } else {
+      this.filteredValue = '';
+    }
+
+    // set order of the filter
+    if (!!this.appliedFilters.orderBy && !!this.appliedFilters.type) {
+      this.listParams.sortActive = this.appliedFilters.orderBy.split('_')[0];
+      this.listParams.sortDirection = this.appliedFilters.type.toLocaleLowerCase();
+
+      // piece of the header info for order
+      if (!!this.tableConfig[this.appliedFilters.orderBy.split('_')[0]]) {
+        this.labelFilterApplied.recordsOrderBy = ZOON_ENTITY_HEADER_ORDER_BY_APPLIED[this.language]
+          + ' ' + '<strong>' + this.tableConfig[this.appliedFilters.orderBy.split('_')[0]].labelMultilingual[this.language]
+          + ' (' + this.appliedFilters.type + ')' + '</strong>';
+      }
+    }
+
+    // get searchId for get Count & listPaged
+    if (this.appliedFilters.searchId === null) {
+      // update info with .../n
+      this.recordsFiltered = null;
+      // update info with n/...
+      this.countItemList = null;
+
+      if (!this.flgAutomaticFilter &&
+        Array.isArray(filters.search) && filters.search.length === 3 &&
+        Array.isArray(filters.search[0]) && filters.search[0].length === 1
+      ) {
+        this.haveCustomFilters = false;
+        this.itemsList.data = [];
+        // set condition stop spinner
+        this.isLoading = false;
+
+        if(!!this.subscriptionCollection.getSearchPaged) {
+          this.subscriptionCollection.getSearchPaged.unsubscribe();
+        }
+      } else {
+        this.haveCustomFilters = true;
+        this.subscriptionCollection.getSearchPaged =
+          this.zwEntityHttpSrv.postSearchPaged(filters)
+            .subscribe((searchId: string) => {
+                // update searchId in the filters
+                this.appliedFilters.searchId = searchId;
+
+                // do rest for get count
+                this.subscriptionCollection.getSearchCount =
+                  this.zwEntityHttpSrv.getSearchCount(this.appliedFilters.searchId)
+                    .subscribe(result => {
+                      this.countItemList = result;
+                    });
+
+                // do rest for get list
+                this.getListPaged();
+              },
+              (err) => {
+                // set condition stop spinner
+                this.isLoading = false;
+              });
+      }
+    }
+  }
+
+  /**
+   * Get record of list
+   */
+  getListPaged(): void {
+    // set condition for view spinner
+    this.isLoading = true;
+
+    this.subscriptionCollection.getSearchPaged =
+      this.zwEntityHttpSrv.getSearchPaged(this.appliedFilters.searchId)
+        .subscribe((response: IDataPaged) => {
+            if (this.recordsFiltered === null) {
+              this.itemsList.data = response.items;
+              // set checkbox selections
+              this.clearSelectionMasterToogle();
+              // view success snackbar
+              if (!this.uncleanMode && !this.flagViewNotification) {
+                this._zUtilitiesSrv.viewSnackBar('done', SUCCESS_UPDATED_ITEMS_LIST);
+              }
+            } else {
+              this.itemsList.data = this.itemsList.data.concat(response.items);
+            }
+            // render rows
+            this.entityTable.renderRows();
+            // update searchId in the filters
+            this.lastPage = response.lastPage;
+            // set count of record filtered
+            this.recordsFiltered = this.itemsList.data.length;
+            // set condition stop spinner
+            this.isLoading = false;
+            // set value of flagViewNotification false
+            this.flagViewNotification = false;
+          },
+          (err) => {
+            // set condition stop spinner
+            this.isLoading = false;
+          });
+  }
+
+  // All for the table - start ////////////////////
+  /**
+   * Goto details of the selected item
+   * @param {IItem} item
+   */
+  viewItemDetails(item: IItem): void {
+    this._zStoreSrv.bufferCurrentState();
+
+    let path = '';
+    // check type of item's entityName
+    if (item.type === 'note') { // type entity is 'note'
+      // get path of entity by store
+      const entityPath = this._zStoreSrv.getClientInitConfig('entities').filter(elem => elem.key === item.data.entityJcrName).map(elem => elem.path)[0];
+
+      // create filter
+      const filtersParameters = cloneDeep(DEFAULT_NOTES_FILTERS);
+      let search: IFilter;
+      // all item filter
+      search = {} as IFilter;
+      search.id = 0;
+      search.type = 'system';
+      search.rsqlPF = 'jcrUUID';
+      search.rsqlSF = item.data.jcrUUID;
+      search.operator = '==';
+      filtersParameters.search = filtersParameters.search.concat([search]);
+
+      // set filter in store
+      this._zStoreSrv.setEntitysState(item.data.entityJcrName, filtersParameters);
+      // set entityName in store
+      this._zStoreSrv.setCurrentStateProperty('entityName', item.data.entityJcrName);
+      // set path
+      path = entityPath;
+    } else { // type entity is 'entity'
+      // set in the store id item & id entity to view
+      this._zStoreSrv.setItemState('id', item.data.jcrUUID);
+      // save entityName of Item in store
+      this._zStoreSrv.setItemState('entityName', item.data.entityJcrName);
+      // set path item
+      path = ITEM_PATH;
+    }
+
+    this._zoonSrv.executeNavigate(path);
+  }
+
+  /**
+   * Ordina la lista secondo una colonna
+   * @param {any} event
+   */
+  sortItemList(event: any): void {
+    if (!!event) {
+      if (!!event.active) {
+        // set value of flagViewNotification true
+        this.flagViewNotification = true;
+        // se la colonna ha valorizzata la property componentRelatedName effettuo ordinamento per name_componentRelatedName (ex. workflow_state)
+        this.appliedFilters.orderBy = !!this.tableConfig[event.active]?.componentRelatedName ?
+          this.tableConfig[event.active].name + '_' + this.tableConfig[event.active].componentRelatedName :
+          event.active;
+
+        if (!!event.direction) {
+          this.appliedFilters.type = event.direction.toUpperCase();
+          // piece of the header info
+          this.labelFilterApplied.recordsOrderBy = ZOON_ENTITY_HEADER_ORDER_BY_APPLIED[this.language]
+            + ' ' + this.tableConfig[event.active].labelMultilingual[this.language]
+            + ' (' + event.direction.toUpperCase() + ')';
+
+          this.updateListParams('order');
+        } else {
+          // order by default
+          this.updateListParams('orderDefault');
+        }
+      } else {
+        this.labelFilterApplied.recordsOrderBy = null;
+        this.updateListParams('orderDefault');
+      }
+
+      this._zStoreSrv.setEntitysState(this.entityName, this.appliedFilters);
+    }
+  }
+
+  /**
+   * Clear filter value of the table
+   */
+  doClearFilterValue(): void {
+    this.filteredValue = '';
+    this.applyFilter();
+  }
+
+  /**
+   * Hidden icon for clear input filter value
+   * @return boolean
+   */
+  doClearFilterIconHidden(): boolean {
+    return !this.filteredValue;
+  }
+
+  /**
+   * Apply the filter
+   */
+  applyFilter(): void {
+    // set value of flagViewNotification true
+    this.flagViewNotification = true;
+    this.appliedFilters.search = this.zClientSrv.delGeneralFilteredValue(this.appliedFilters.search) as any;
+    const idFilter = this.zClientSrv.generateIdFilter(!!this.appliedFilters.search ? cloneDeep(this.appliedFilters.search) : undefined);
+
+    if (this.filteredValue) {
+      const generalEntityFilter = {
+        id: idFilter,
+        type: GENERAL_ENTITY_FILTER,
+        rsqlPF: GENERAL_ENTITY_FILTER,
+        rsqlSF: this.filteredValue.trim(),
+        operator: '==',
+        labelDataMultilingual:
+          {
+            it: this.filteredValue.trim(),
+            en: this.filteredValue.trim()
+          }
+      };
+      this.appliedFilters.search = this.appliedFilters.search.concat(['AND', generalEntityFilter]);
+    }
+
+    this.updateListParams('start');
+    // set entity's filters
+    this._zStoreSrv.setEntitysState(this.entityName, this.appliedFilters);
+  }
+
+  /**
+   * View info in switchDefault case (simple string, string[], and obj with key title)
+   * @param {string} name - value of the item to show
+   * @param {any} value - value of the item to show
+   * @return {string|boolean|number}
+   */
+  doViewAsText(name: string, value: any): string | boolean | number {
+    if (this.tableConfig[name].componentRelatedName) {
+      return this._zUtilitiesSrv.getObjValue(value, (this.tableConfig[name].componentRelatedName));
+    }
+    return this._zUtilitiesSrv.getObjValue(value);
+  }
+
+  /**
+   * Update property viewed of tableConfig elements
+   * @param {MatSelectChange} eventMSC
+   */
+  updateTableCols(eventMSC: MatSelectChange): void {
+    const viewedCol = eventMSC.value.map(elem => elem.name);
+    const displayedColumnsTmp = [];
+    for (const elem of Object.values(this.tableConfig) as IComponentConfig[]) {
+      if (elem.hidden === '1') {
+        elem.visible = viewedCol.includes(elem.name) ? '1' : null;
+      }
+
+      if (elem.visible === '1') {
+        if (!this.uncleanMode) {
+          if (elem.fixedPosition === 'start') {
+            if (elem.name === 'entityLabelMultilingual') {
+              continue;
+            }
+            displayedColumnsTmp.unshift(elem.name);
+            if (elem.name === 'title' && !!this.searchResult) {
+              displayedColumnsTmp.push('entityLabelMultilingual');
+            }
+          } else {
+            displayedColumnsTmp.push(elem.name);
+          }
+        } else {
+          switch (elem.name) {
+            case 'entityLabelMultilingual':
+              break;
+            case 'title':
+              displayedColumnsTmp.push('entityLabelMultilingual');
+              displayedColumnsTmp.unshift(elem.name);
+              break;
+            case 'favorite':
+              displayedColumnsTmp.unshift(elem.name);
+              break;
+            default:
+              displayedColumnsTmp.push(elem.name);
+          }
+        }
+      }
+    }
+
+    this.displayedColumns = displayedColumnsTmp;
+  }
+
+  /**
+   * Compare column selected
+   * @param {IComponentConfig} listElem
+   * @param {IComponentConfig} selectedElem
+   * @return {boolean}
+   */
+  doTableColsCompare(listElem: IComponentConfig, selectedElem: IComponentConfig): boolean {
+    return listElem.name === selectedElem.name && selectedElem.visible === '1';
+  }
+
+  /* Metodi per la gestione delle colonne selezionati, item favoriti ( colonne di tipo SelectionModel) */
+  /**
+   * Whether the number of selected elements matches the total number of rows.
+   * @param {string} name
+   * @return boolean
+   */
+  doIsAllSelected(name: string): boolean {
+    if (!this.selectionGroup[name]) {
+      return false;
+    }
+    return this.itemsList.data.length !== 0 && this.itemsList.data.length === this.selectionGroup[name].selection.selected.length;
+  }
+
+  /**
+   * Selects all rows (by specific key), if they are not all selected; otherwise clear selection on specific col
+   * @param {string} name
+   */
+  doColMasterToggle(name: string): void {
+    this.doIsAllSelected(name) ?
+      this.selectionGroup[name].selection.clear() : this.itemsList.data.map(row => this.selectionGroup[name].selection.select(row));
+    this.findCommonActions(name);
+  }
+
+  /**
+   * Method that checks whether the specific selection has at least one element selected
+   * @param {string} name
+   * @return {boolean}
+   */
+  doVerifySelectionHasValue(name: string): boolean {
+    if (!!this.selectionGroup[name]) {
+      return this.selectionGroup[name].selection.hasValue() && !this.doIsAllSelected(name);
+    }
+    return false;
+  }
+
+  /**
+   * Verify if row is selected
+   * @param {string} name
+   * @param {IItem} item
+   * @return boolean
+   */
+  doIsRowSelected(name: string, item: IItem): boolean {
+    if (!!this.selectionGroup[name]) {
+      return this.selectionGroup[name].selection.isSelected(item);
+    }
+    return false;
+  }
+
+
+  /**
+   * clear selection master toogle
+   */
+  clearSelectionMasterToogle(): void {
+    (Object.values(this.tableConfig) as any)
+      // @ts-ignore
+      .filter(elem => elem.type === 'checkbox')
+      .map(elem => {
+        this.selectionGroup[elem.name] = new PropertySelectionModel(null, true);
+      });
+  }
+
+  /* ************************************************************************************************** */
+
+  // Actions
+  /**
+   * Method that finds the actions in common among the selected elements
+   * @param {string} name
+   * @param {any} row
+   */
+  findCommonActions(name: string, row?: any): void {
+    // check if selection exist
+    if (!this.selectionGroup[name]) {
+      return;
+    }
+    // toggle row
+    if (row) {
+      this.selectionGroup[name].selection.toggle(row);
+    }
+
+    // @ts-ignore
+    this.commonActions = intersectionBy(...this.selectionGroup[name].selection.selected.map(item => item.actions), 'name');
+  }
+
+  /**
+   * Execute selected common action
+   * @param {MatSelectChange} event
+   */
+  doExecuteSelectedCommonAction(event: MatSelectChange): void {
+    const action = event.value;
+    if (this._zWEntitySrv.executeActionValidity(this.selectionGroup.multipleSelection.selection.selected, action)) {
+      let jcrUUID = [];
+      // set item JCRUUID List
+      for (const item of this.selectionGroup.multipleSelection.selection.selected) {
+        jcrUUID.push(item.data.jcrUUID);
+      }
+
+      this.zwEntityHttpSrv.getEntitiesAction(action.name, jcrUUID)
+        .subscribe(response => {
+            this.commonActions = [];
+            this.doRefreshData();
+          },
+          error => {
+            // reset selected action
+            if (!!this.actionSelect) {
+              this.actionSelect.writeValue(undefined);
+            }
+          });
+    } else {
+      const errorMessage = cloneDeep(FAIL_ERROR_EXECUTE_ACTIONS);
+      errorMessage.it = errorMessage.it.replace('{action}', action.labelMultilingual.it);
+      errorMessage.en = errorMessage.it.replace('{action}', action.labelMultilingual.en);
+      this._zUtilitiesSrv.viewSnackBar('error', errorMessage);
+      // reset selected action
+      if (!!this.actionSelect) {
+        this.actionSelect.writeValue(undefined);
+      }
+    }
+  }
+
+  // All for the table - end////////////////////
+
+
+  /**
+   * Execute item's single action
+   * @param {MatOptionSelectionChange} $event
+   * @param {IItemAction} action
+   * @param {IItem} item
+   */
+  executeAction($event: MatOptionSelectionChange, action: IItemAction, item: IItem): void {
+    if ($event.isUserInput) {
+      if (this._zWEntitySrv.executeActionValidity([item], action)) {
+        // set condition for view spinner
+        this.isLoading = true;
+
+        // process imported code
+        const entityPreActionName = item.data.entityJcrName + '_' + action.name + '_preAction';
+        const entityPostActionName = item.data.entityJcrName + '_' + action.name + '_postAction';
+
+        if (!!action.preAction) {
+          if (!this.importedCode[entityPreActionName]) {
+            this.importedCode[entityPreActionName] = new Function('args', action.preAction).bind(this);
+          }
+        }
+
+        if (!!action.postAction) {
+          if (!this.importedCode[entityPostActionName]) {
+            this.importedCode[entityPostActionName] = new Function('args', action.postAction).bind(this);
+          }
+        }
+
+        // pre execute action. TODO NOTA!!! modificare con await/async, getEntitiesAction non deve partire finche non finisce preexecution
+        if (this.importedCode[entityPreActionName]) {
+          this.importedCode[entityPreActionName]();
+        }
+
+        this.zwEntityHttpSrv.getEntitiesAction(action.name, [item.data.jcrUUID])
+          .subscribe(
+            response => {
+              // emit event for refresh widget components
+              // set no view snackbar for insert/delete favorite
+              this.flagViewNotification = true;
+              this._zStoreSrv.generateEntitysFiltersEvent(); // generate event for all filters -> clientState - current - entitysState
+              this._zStoreSrv.generateEntitysStateEvent(); // generate event for entitysState -> clientState - current - entitysState
+
+              // post execute action
+              if (this.importedCode[entityPostActionName]) {
+                this.importedCode[entityPostActionName]([response]);
+              }
+            },
+            (err) => {
+              // set condition for stop spinner
+              this.isLoading = false;
+
+              // set in store executeSingleAction for required fields
+              this._zStoreSrv.setBuffer('executeSingleAction', action);
+              this.viewItemDetails(item);
+            }
+          );
+      } else {
+        const errorMessage = cloneDeep(FAIL_ERROR_EXECUTE_ACTIONS);
+        errorMessage.it = errorMessage.it.replace('{action}', action.labelMultilingual.it);
+        errorMessage.en = errorMessage.it.replace('{action}', action.labelMultilingual.en);
+        this._zUtilitiesSrv.viewSnackBar('error', errorMessage);
+
+        // set in store executeSingleAction for required fields
+        this._zStoreSrv.setBuffer('executeSingleAction', action);
+        this.viewItemDetails(item);
+      }
+    }
+  }
+
+  /**
+   * Execute entity action
+   * @param {any} action
+   */
+  doExecuteEntityAction(action: any): void {
+    if (!!action) {
+      if (action?.jcrRoute?.includes('/create')) {  // new button
+
+        this._zStoreSrv.bufferCurrentState();
+        // set store item = 'new'
+        this._zStoreSrv.setItemState('id', 'create_new');
+        // save entityName of Item in store
+        this._zStoreSrv.setItemState('entityName', this.entityName);
+        // navigate to item path
+        this._zoonSrv.executeNavigate(ITEM_PATH);
+      } else { // other action
+        this.executeEntityAction(action);
+      }
+    }
+  }
+
+  /**
+   * Remove/Add item  from favorite list
+   * @param {IItem} item
+   */
+  doSetFavorite(item: IItem): void {
+    // set no view snackbar for insert/delete favorite
+    this.flagViewNotification = true;
+
+    if (item.data.favorite === '0') {
+      this.subscriptionCollection.SetFavorite =
+        this._zCommonHttpSrv.postAddFavorites(item.data.jcrUUID)
+          .subscribe(response => {
+            this._zStoreSrv.generateEntitysFiltersEvent();
+          });
+    } else {
+      this.subscriptionCollection.SetFavorite =
+        this._zCommonHttpSrv.deleteRemoveFavorites(item.data.jcrUUID)
+          .subscribe(response => {
+            this._zStoreSrv.generateEntitysFiltersEvent();
+          });
+    }
+  }
+
+  /**
+   * Process entities/widget configuration
+   * @param {IEntityData} response
+   */
+  private setEntityConfiguration(response: IEntityData): void {
+    this.entityConfig = response;
+    if (this.entityConfig) {
+      this.tableConfig =
+        keyBy(this.entityConfig.entityComponentList
+          .filter(elem => elem.entityComponentTableConfig !== null && elem.entityComponentTableConfig.entityTableColumn === '1')
+          .map(
+            elem => {
+              const prop = {
+                name: elem.name
+              } as any;
+
+              // NOTA !!! Responsabilità di Alexandr
+              // Per le property visualizzate nella tabella veranno considerate ‘.type’ di ‘entityComponentTableConfig’,
+              // e non di ‘entityComponentWidget’, perche ultimi esprimono il tipo elemento html, non come visualizzare il dato nella tabella.
+              // Nella gestione del Form il type di  ‘entityComponentWidget’ prevarrà su ‘entityComponentFormConfig’,
+              // perche contiene ulteriori informazioni per form, necessarie , e che non sono presenti nel ‘entityComponentFormConfig’.
+              // Tutto questo casino, dovuto a 4 property ‘entityComponent……’, che gentilmente ci ritorna il BE tanto additato (WR)
+
+              // NOTA!!!
+              // esclusione: solo per il type date verra consultato 'entityComponentWidget' per prendere la property 'datePattern'
+              if (elem.type === 'datetime') {
+                if (elem.entityComponentWidget && elem.entityComponentWidget.datePattern) {
+                  prop.datePattern = elem.entityComponentWidget.datePattern;
+                } else {
+                  prop.datePatter = null;
+                }
+              }
+
+              // controll if elem has related elem
+              if (elem.idComponentRelated && !isNaN(elem.idComponentRelated)) {
+                prop.componentRelatedName = elem.name;
+                // get config of related property name
+                prop.name = (elem.entityComponentRelated as IEntityComponent).name;
+              }
+
+              return Object.assign(prop, elem.entityComponentTableConfig);
+            }), 'name');
+
+      this.displayedColumns =
+        (Object.values(this.tableConfig) as any).filter(elem => elem.visible === '1')
+          .map(elem => elem.name);
+
+      // check entity name column
+      if (this.entityConfig.showColumnEntityJcrName === '1') {
+        // upgrade table config (add entity name col)
+        this.tableConfig.entityLabelMultilingual = cloneDeep(ZW_WIDGET_ENTITY_NAME_COL_CONFIG);
+
+        // for entitys workplace not set sticky column
+        if (!!this.uncleanMode) {
+          this.tableConfig.entityLabelMultilingual.fixedPosition = null;
+        }
+
+        for (const [i, column] of Object.entries(this.displayedColumns)) {
+          if (column === 'title') {
+            this.displayedColumns.splice(Number(i + 1), 0, 'entityLabelMultilingual');
+          }
+        }
+      }
+
+      // check matchingSearch
+      this.checkColumnMatchFilter();
+
+      // check favorite column
+      if (this.entityConfig.showColumnFavorite === '1') {
+        // upgrade table config (add favorite col)
+        this.tableConfig.favorite = cloneDeep(ZW_ENTITY_FAVORITE_COL_CONFIG);
+
+        // for entitys workplace not set sticky column -
+        // Intervento del 8/04/2021 non ci tornano per le tabelle multientity colonne non sticky( favorite e tems req my action)
+        /*        if (!!this.uncleanMode) {
+                  this.tableConfig.favorite.fixedPosition = null;
+                }*/
+        this.displayedColumns.unshift('favorite');
+      }
+
+      // check common actions column
+      if (this.entityConfig.showColumnMultipleSelection === '1') {
+        // upgrade table config (add check col for common actions)
+        this.tableConfig.multipleSelection = ZW_ENTITY_COMMON_ACTIONS_COL_CONFIG;
+        this.displayedColumns.unshift('multipleSelection'); // commonAction
+      }
+
+      // column actions in always visible for entity component
+      // upgrade table config (add select col for actions)
+      if (this.entityConfig.showColumnAction === '1') {
+        this.tableConfig.actions = cloneDeep(ZW_ENTITY_ACTIONS_COL_CONFIG);
+        this.displayedColumns.push('actions');
+      }
+
+      // check common actions header select
+      if (this.entityConfig.showColumnMultipleSelection === '1' &&
+        this.entityConfig.showColumnAction === '1') {
+        // view common action select
+        this.commonActionSelection = true;
+      }
+
+      // set colsManager property hidden === '1' -> column hideaway
+      this.colsManager = (Object.values(this.tableConfig) as any).filter(elem => elem.hidden === '1'); // old persistent
+
+      // set checkbox selections
+      (Object.values(this.tableConfig) as any)
+        // @ts-ignore
+        .filter(elem => elem.type === 'checkbox')
+        .map(elem => {
+          this.selectionGroup[elem.name] = new PropertySelectionModel(null, true);
+        });
+    }
+  }
+
+  /**
+   * Refresh dataset of component
+   */
+  doRefreshData(): void {
+    // set value of flagViewNotification true
+    this.flagViewNotification = true;
+
+    // reset timer for update label
+    this.labelFilterApplied.labelPeriodUpdate = '';
+    this.timestamp = new Date();
+    this.refreshTimer();
+
+    this.updateListParams('refresh');
+    // // NOTA: verra effettuata in caso di neccessita di ricaricare non solo la prima pagina ma tutto
+    // this._zStoreSrv.setEntitysState(this.entityConfig.name, this.appliedFilters);
+    this.receiveFilters(this.appliedFilters);
+  }
+
+  /**
+   * Clear filters applied
+   */
+  doClearFilters(): void {
+    // get filters configuration
+    const filters = this._zStoreSrv.getClientConfig('research');
+    // set filter in the store
+    const filtersParameters: IEntitysFilters = cloneDeep(DEFAULT_ENTITYS_FILTERS);
+    filtersParameters.search = [];
+    const search = {} as IFilter;
+
+    search.id = this.zClientSrv.generateIdFilter(!!filtersParameters.search ? cloneDeep(filtersParameters.search) : undefined);
+    search.type = 'system';
+    search.rsqlPF = 'entity';
+    search.rsqlSF = this.entityConfig.name;
+    search.operator = '==';
+    search.labelDataMultilingual = {} as IMultilingual;
+    search.labelDataMultilingual.it = filters.entity.labelMultilingual.it + COND_SEARCH_MULTILINGUAL[search.operator].it + this.entityConfig.labelMultilingual.it;
+    search.labelDataMultilingual.en = filters.entity.labelMultilingual.en + COND_SEARCH_MULTILINGUAL[search.operator].en + this.entityConfig.labelMultilingual.en;
+    // @ts-ignore
+    filtersParameters.search.push([search]);
+    // set condition for view spinner
+    this.isLoading = true;
+    // clear itemList
+    this.itemsList.data = [];
+    // set filter in store
+    this._zStoreSrv.setEntitysState(this.entityConfig.name, filtersParameters);
+  }
+
+  /**
+   * Method invoked by the entity table's onScroll event. The next page in the list is requested
+   * @param {any} event
+   */
+  onTableScroll(event: any): void {
+    if (this.lastScrollLeft === event.target.scrollLeft) {
+      // if the whole list has been loaded, I will not make the call
+      if (!this.lastPage) {
+
+        const tableViewHeight = event.target.offsetHeight; // viewport
+        const tableScrollHeight = event.target.scrollHeight; // length of all table
+        const scrollLocation = event.target.scrollTop; // how far user scrolled
+
+        const bufferLimit = tableScrollHeight - tableViewHeight - SCROLL_BUFFER;
+        if (scrollLocation > bufferLimit && !this.isLoading) {
+          // this.updateListParams('next');
+          // // NOTA: verra effettuata in caso di neccessita di ricaricare non solo la prima pagina ma tutto
+          // this._zStoreSrv.setEntitysState(this.entityConfig.name, this.appliedFilters);
+
+          // call WRest ( this.updateListParams('next') non serve, invio solo searchId )
+          this.getListPaged();
+        }
+      }
+    } else {
+      this.lastScrollLeft = event.target.scrollLeft;
+    }
+  }
+
+  /**
+   * Update list params
+   * @param {'start' | 'order' | 'orderDefault'  | 'refresh'} option - operation to do
+   */
+  updateListParams(option: 'start' | 'order' | 'orderDefault' | 'refresh'): void {
+    // delete cache search on framework
+    this.killSearchId();
+
+    switch (option) {
+      case 'start':
+        this.listParams.searchId = null;
+        this.listParams.limit = PAGE_STEP;
+        break;
+      case 'order':
+        this.listParams.searchId = null;
+        this.listParams.limit = PAGE_STEP;
+        break;
+      case 'orderDefault':
+        this.listParams.searchId = null;
+        this.listParams.limit = PAGE_STEP;
+
+        this.appliedFilters.orderBy = 'creationDate';
+        this.appliedFilters.type = 'DESC';
+        break;
+      case 'refresh':
+        this.listParams.searchId = null;
+        this.listParams.limit = PAGE_STEP;
+        break;
+    }
+
+    this.appliedFilters.searchId = this.listParams.searchId;
+    this.appliedFilters.limit = this.listParams.limit.toString(10);
+  }
+
+  /**
+   * Save entity config (wsRest)
+   */
+  private saveUpdateEntityConfig(): void {
+    const configProperties: IConfigProperty[] = [];
+    for (const property of this.colsManager) {
+      const element = {} as IConfigProperty;
+      element.propertyName = !property.componentRelatedName ? property.name : property.componentRelatedName;
+      element.propertyRelatedName = !!property.componentRelatedName ? property.name : null;
+      configProperties.push(element);
+    }
+
+    const permanentProperty = this.entityConfig.entityComponentList.filter(elem => !!elem.entityComponentTableConfig && elem.entityComponentTableConfig.hidden === '0');
+    for (const property of permanentProperty) {
+      const element = {} as IConfigProperty;
+      element.propertyName = property.name;
+      // @ts-ignore
+      element.propertyRelatedName = !!property.entityComponentRelated ? property.entityComponentRelated.name : null;
+      configProperties.push(element);
+    }
+
+    this.zwEntityHttpSrv.getConfigProperties(configProperties, this.entityName)
+      .subscribe(response => {
+        this.updateEntityConfig();
+      });
+  }
+
+  /**
+   * Update entity config in store
+   */
+  private updateEntityConfig(): void {
+    this._zClientHttpSrv.getEntities(this.entityName)
+      .subscribe((entities: IEntityData[]) => {
+        // set validator 'number' for type field long and double
+        for (const entity of entities) {
+          entity.entityComponentList
+            .filter(elem => !!elem.entityComponentFormConfig && (elem.type === 'long' || elem.type === 'double'))
+            .map(elem => !!elem.entityComponentFormConfig.validator ?
+              elem.entityComponentFormConfig.validator = elem.entityComponentFormConfig.validator + ',number' :
+              elem.entityComponentFormConfig.validator = 'number'
+            );
+
+          this._zStoreSrv.setEntityConfig(entity.name, entity);
+        }
+      });
+  }
+
+  /**
+   * Refresh time sor label updated list
+   */
+  refreshTimer(): void {
+    this._reset.next(void 0);
+  }
+
+  /**
+   * Set header info for filter applied
+   * @return {string}
+   */
+  doFilterApplied(): string {
+    let tableStatus = '';
+
+    if (this.recordsFiltered !== null || this.countItemList !== null) {
+      tableStatus = ZOON_ENTITY_HEADER_RECORDS_FOUND[this.language] + (this.recordsFiltered === null ?
+        '...' :
+        '<strong>' + this.recordsFiltered.toString()) + '</strong>' + '/' + (this.countItemList === null ? '...' : '<strong>' + this.countItemList.toString() + '</strong>');
+    }
+
+    if (!!this.labelFilterApplied.labelPeriodUpdate) {
+      tableStatus += ' * ' + this.labelFilterApplied.labelPeriodUpdate;
+    }
+    if (!!this.labelFilterApplied.recordsOrderBy) {
+      tableStatus += ' * ' + this.labelFilterApplied.recordsOrderBy;
+    }
+    if (!!this.labelFilterApplied.system && !this.uncleanMode) {
+      tableStatus += ' * ' + ZOON_ENTITY_HEADER_FILTERS_APPLIED[this.language] + '<strong>' + this.labelFilterApplied.system + '</strong>';
+    }
+    if (!!this.labelFilterApplied.general) {
+      tableStatus += ' * ' + ZOON_ENTITY_HEADER_GENERAL_APPLIED[this.language] + '<strong>' + this.labelFilterApplied.general + '</strong>';
+    }
+    if (!!this.labelFilterApplied.generalEntity) {
+      tableStatus += ' * ' + ZOON_ENTITY_HEADER_GENERALENTITY_APPLIED[this.language] + '<strong>' + this.labelFilterApplied.generalEntity + '</strong>';
+    }
+    if (!!this.labelFilterApplied.custom) {
+      tableStatus += ' * ' + ZOON_ENTITY_HEADER_CUSTOM_APPLIED[this.language] + '<strong>' + this.labelFilterApplied.custom + '</strong>';
+    }
+
+    return tableStatus;
+  }
+
+  /**
+   * Send configuration
+   * @param {boolean} event
+   */
+  doSendConfiguration(event: boolean): void {
+    // if opened return or is not entities (send table config only for entities)
+    if (!!event || !!this.uncleanMode || !!this.searchResult) {
+      return;
+    }
+
+    // visible columns and permanent columns from config
+    const visibleColumnsConfig = this.entityConfig.entityComponentList // visibili o permanenti
+      .filter(elem => !!elem.entityComponentTableConfig && (elem.entityComponentTableConfig.visible === '1' || elem.entityComponentTableConfig.hidden === '0'))
+      .map(elem => elem.name);
+
+    const displayColumns = this.displayedColumns.filter(elem => elem !== 'multipleSelection' && elem !== 'favorite' && elem !== 'actions');
+    // compare length config whit displaycolumns
+    if (displayColumns.length !== visibleColumnsConfig.length) {
+      this.saveUpdateEntityConfig();
+      return;
+    }
+    // compare columns config whit displaycolumns
+    for (const field of visibleColumnsConfig) {
+      if (!displayColumns.includes(field)) {
+        this.saveUpdateEntityConfig();
+        break;
+      }
+    }
+  }
+
+  /**
+   * View tooltip text Without Html
+   * @param {string} name
+   * @param {any} data
+   * @return {any}
+   */
+  doViewWithoutHtml(name: string, data: any): any {
+    let value = '';
+    if (typeof this.doViewAsText(name, data) === 'string') {
+      value = this.doViewAsText(name, data) as string;
+    } else {
+      value = this.doViewAsText(name, data).toString();
+    }
+    return this.vievWithoutHTML(value);
+
+  }
+
+  /**
+   * ViewCithoutHTML
+   */
+  vievWithoutHTML(value: string): string {
+    const div = document.createElement('div');
+    div.innerHTML = value;
+    return div.innerText;
+  }
+
+
+  /**
+   * View match text
+   * @param {string} name
+   * @param {any} data
+   * @return {string[]}
+   */
+  doViewMatchText(name, data: any): string[] {
+    const value = this.doViewAsText(name, data) as string;
+
+    return !!value ? value.split(',') : null;
+  }
+
+  /**
+   * Kill searchId from chaching framework
+   */
+  private killSearchId(): void {
+    const token = this._zStoreSrv.getAuth('access_token');
+    if (this.appliedFilters?.searchId && token) {
+      this._zCommonHttpSrv.getDeleteSearchPaged(this.appliedFilters.searchId)
+        .subscribe(response => {
+        });
+    }
+  }
+
+  /**
+   * Check column matching filter
+   */
+  checkColumnMatchFilter(): void {
+    // sync dei filtri e di entityTable
+    if (!!this.appliedFilters && !!this.tableConfig) {
+      const generalTagAssetFilters =
+        flattenDeep(this.appliedFilters.search)
+          .filter(elem => !!elem.rsqlPF && (elem.rsqlPF === ZOON_FILTER_GENERAL_TAG_TYPE || elem.rsqlPF === ZOON_FILTER_GENERAL_ASSET_TYPE));
+      if (generalTagAssetFilters.length !== 0 && !this.displayedColumns.includes('matchingSearch')) {
+        // upgrade table config (add matchingSearch name col)
+        this.tableConfig.matchingSearch = cloneDeep(ZW_WIDGET_MATCHING_SEARCH_COL_CONFIG);
+
+        // for entitys workplace not set sticky column
+        if (!!this.uncleanMode) {
+          this.tableConfig.matchingSearch.fixedPosition = null;
+        }
+        let columnForInsert;
+        if (this.displayedColumns.includes('entityLabelMultilingual')) {
+          columnForInsert = 'entityLabelMultilingual';
+        } else {
+          columnForInsert = 'title';
+        }
+
+        for (let [i, column] of Object.entries(this.displayedColumns)) {
+          if (column === columnForInsert) {
+            this.displayedColumns.splice(Number(i) + 1, 0, 'matchingSearch');
+          }
+        }
+      } else if (generalTagAssetFilters.length === 0 && this.displayedColumns.includes('matchingSearch')) {
+        const index = this.displayedColumns.indexOf('matchingSearch');
+        this.displayedColumns.splice(index, 1);
+      }
+    }
+  }
+
+  /**
+   * To verify url in spinner
+   * @return boolean
+   */
+  thisRoute(): boolean {
+    return this.router.url.includes(HOME_PATH);
+  }
+
+  /**
+   * Execute entity action
+   * @param {IItemAction} action
+   */
+  async executeEntityAction(action: IItemAction): Promise<void> {
+    // set condition for view spinner
+    this.isLoading = true;
+    // init body for exeute action
+    let body = {};
+
+    /** preExecution action */
+    if (!!this.importedCode[action.name]) {
+      if (typeof this.importedCode[action.name]?.preAction === 'function') {
+        try {
+          body = await this.executeImportedCode(this.importedCode[action.name]?.preAction);
+        } catch (error) {
+          noop();
+        }
+      }
+    }
+
+    this._zClientHttpSrv.executeAction(this.entityName, action.name, body)
+      .pipe(
+        finalize(() => {
+          // stop view spinner
+          this.isLoading = false;
+        })
+      )
+      .subscribe(async res => {
+
+        /** postExecution action */
+        if (!!this.importedCode[action.name]) {
+          if (typeof this.importedCode[action.name]?.postAction === 'function') {
+            try {
+              await this.executeImportedCode(this.importedCode[action.name]?.postAction, res);
+            } catch (error) {
+              noop();
+            }
+          }
+        }
+
+        this._zStoreSrv.generateEntitysFiltersEvent(); // generate event for all filters -> clientState - current - entitysState
+        this._zStoreSrv.generateEntitysStateEvent(); // generate event for entitysState -> clientState - current - entitysState
+      });
+  }
+
+  /**
+   * Execute imported code
+   * @param action
+   * @param params
+   */
+  async executeImportedCode(action, params = null): Promise<any> {
+    try {
+      if (!!params) {
+        return await action(params);
+      } else {
+        return await action();
+      }
+    } catch (error) {
+      noop();
+    }
+  }
+
+  /**
+   * Set button hidden for individual action
+   * @param {IItemAction} action
+   * @return boolean
+   */
+  isIndividualActionButtonHidden(action: IItemAction): boolean {
+    // imported condition for disable
+    if (!!this.importedCode[action.name]) {
+      if (typeof this.importedCode[action.name].hiddenIf === 'function') {
+        try {
+          const condition = this.importedCode[action.name].hiddenIf();
+          if (condition) {
+            return true;
+          }
+        } catch (error) {
+          noop();
+        }
+      }
+    }
+    return false;
+  }
+
+  /**
+   * Set button disable for individual action
+   * @param {IItemAction} action
+   * @return boolean
+   */
+  isIdividualActionButtonDisabled(action: IItemAction): boolean {
+    // imported condition for disable
+    if (!!this.importedCode && !!this.importedCode[action.name]) {
+      if (typeof this.importedCode[action.name].disabledIf === 'function') {
+        try {
+          const condition = this.importedCode[action.name].disabledIf();
+          if (condition) {
+            return true;
+          }
+        } catch (error) {
+          noop();
+        }
+      }
+    }
+    return false;
+  }
+}

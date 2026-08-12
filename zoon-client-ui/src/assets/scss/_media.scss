@@ -1,0 +1,235 @@
+// Small devices (landscape phones, 576px and up)
+@media (min-width: 576px) { }
+
+// Medium devices (tablets, 768px and up)
+@media (min-width: 768px) { }
+
+// Large devices (desktops, 992px and up)
+@media (min-width: 992px) { }
+
+// Extra large devices (large desktops, 1200px and up)
+@media (min-width: 1200px) {
+
+  .zoon-container__router-outler {
+    padding: 0px !important;
+    height: calc(100vh - 166px);
+  }
+
+  @-moz-document url-prefix() {
+    .zoon-container__router-outler {
+      height: calc(100vh - 166px);
+    }
+  }
+
+  /* Use in sidenav - Item */
+  .zoon__height-sidenv-container-item {
+    height: calc(100vh - 290px) !important;
+  }
+
+  /* Use in sidenav - Loockup */
+  zoon-lookup-create-new .zoon-item-details__content-container {
+    height: calc(100vh - 255px) !important;
+  }
+
+}
+
+@media screen and (min-width: 375px) and (max-width: 575px) {
+  /* Use in sidenav - Item */
+  .zoon__height-sidenv-container-item {
+    height: calc(100vh - 550px) !important;
+  }
+
+  .zoon__height-sidenv-container-item-tag{
+    height: calc(100vh - 530px) !important;
+  }
+}
+
+
+@media screen and (min-width: 768px) and (max-width: 992px) {
+
+  .zoon-item-details__content-container {
+    height: calc(100vh - 320px) !important;
+  }
+
+  /* Use in sidenav - WorkPlace */
+  .zoon__height-sidenv-container-workplace--sm {
+    height: calc(100vh - 200px) !important;
+  }
+
+}
+
+@media screen and (min-width: 768px) and (max-width: 1199.98px) {
+  zoon-lookup-create-new .zoon-item-details__content-container {
+    height: calc(100vh - 325px) !important;
+  }
+
+  zoon-widget-item .zoon__height-sidenv-container {
+    height:calc(100% - 0px) !important;
+  }
+
+}
+
+
+@media screen and (min-width: 576px) and (max-width: 991.98px) {
+  /* Use in sidenav - Item */
+  .zoon__height-sidenv-container-item {
+    height: calc(100vh - 385px) !important;
+  }
+
+  .zoon__height-sidenv-container-item-tag{
+    height: calc(100vh - 470px) !important;
+  }
+
+  /* Use in sidenav - Item Create New */
+ .zoon__height-sidenv-container-lookup-new .zoon__height-sidenv-container-item {
+    height: calc(100vh - 316px) !important;
+  }
+
+  /* Use in chip autocomplete */
+  .zs-chip-max-width {
+    max-width: 90% !important;
+  }
+
+
+}
+
+// Large devices (desktops, less than 1200px)
+@media (max-width: 1199.98px) {
+
+  .zoon-container__router-outler {
+    padding: 0px !important;
+    height: calc( 100vh - 160px);
+  }
+
+ zoon-settings .zoon-container__router-outler {
+    padding: 0px !important;
+/*    height: calc( 100vh - 210px) !important;*/
+  }
+
+  .zs__height-container--note {
+    padding: 0!important;
+    height: calc(100vh - 210px);
+  }
+
+
+  /* Use in sidenav - Loockup */
+  zoon-lookup-create-new .zoon-item-details__content-container {
+    height: calc(100vh - 255px) !important;
+  }
+
+}
+
+
+// Medium devices (tablets, less than 992px)
+@media (max-width: 991.98px) {
+
+  /* Start Workplace */
+
+  .workplace__favorite-details--width {
+    max-width: calc(100% - 306px) !important;
+  }
+
+  .workplace__container-widget-height--resp-bigger {
+    height: 504px;
+  }
+
+  .workplace__container-widget-height--resp-smaller {
+    height: 264px;
+  }
+
+  /* End Workplace */
+
+  .zoon-container__router-outler {
+    padding: 0px !important;
+    height: calc( 100vh - 162px);
+  }
+
+  // todo da rimuovere classe zoon__height-sidenv-container e inserire quelle specifiche per  ogni componente
+  .zoon__height-sidenv-container {
+    height: calc(100% - 108px) !important;
+  }
+
+  // height entity component
+  .zoon__height-sidenv-container-entity {
+    height: calc(100% - 120px) !important;
+  }
+
+}
+
+@media (max-width: 767.98px) {
+
+  .workplace__container-widget-height--resp-bigger {
+    height: auto !important;
+  }
+
+  .workplace__container-widget-height--resp-smaller {
+    height: 264px;
+  }
+
+  /* Use in sidenav - WorkPlace */
+  .zoon__height-sidenv-container-workplace--sm {
+    height: calc(100vh - 200px) !important;
+  }
+
+  // todo da rimuovere classe zoon__height-sidenv-container e inserire quelle specifiche per  ogni componente
+  .zoon__height-sidenv-container {
+    height: calc(100% - 146px) !important;
+  }
+
+  // height entity component
+  .zoon__height-sidenv-container-entity {
+    height: calc(100% - 156px) !important;
+  }
+
+  .zoon-widget-item-assign-collaborator__container {
+    max-width: 450px!important;
+    width: 100%;
+  }
+
+}
+
+// Small devices (landscape phones, less than 615px)
+@media (max-width: 614.98px) { }
+
+
+@media (max-width: 575.98px) {
+  // todo da rimuovere classe zoon__height-sidenv-container e inserire quelle specifiche per  ogni componente
+  .zoon__height-sidenv-container {
+    height: calc(100% - 200px)!important;
+  }
+
+  // height entity component
+  .zoon__height-sidenv-container-entity {
+    height: calc(100% - 200px)!important;
+  }
+
+  /* width used for dialog app navigation */
+  .zs-dialog-width--s{
+    width: 100%;
+  }
+
+  /* width used for dialog app launcher */
+  .zs-dialog-width--m {
+    width: 100%;
+  }
+
+  /* Use in chip autocomplete */
+  .zs-chip-max-width {
+    max-width: 100% !important;
+  }
+
+  .zoon-widget-item-assign-collaborator__container {
+    width: 350px!important;
+    width: 100%;
+  }
+
+  .zoon-container__router-outler {
+    padding: 0!important;
+    height: calc(100vh - 160px);
+  }
+
+  zoon-widget-note .zoon__height-sidenv-container{
+    height: calc(100% - 50px) !important;
+  }
+
+}

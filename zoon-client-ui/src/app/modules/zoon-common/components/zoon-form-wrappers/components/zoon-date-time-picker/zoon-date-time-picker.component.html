@@ -1,0 +1,61 @@
+  <!-- Mat date Picker-->
+  <form [formGroup]="dateForm" [autocomplete]="'off'">
+
+      <div class="d-flex flex-wrap flex-lg-nowrap flex-sm-wrap justify-content-start">
+
+        <mat-form-field [color]="'accent'" appearance="fill" [hidden]="!this.localization?.datePattern?.date" class="text-truncate me-3">
+          <mat-label>
+            {{dateLabels?.input[localization.locale]}}
+          </mat-label>
+          <input type="text"
+                 matInput
+                 [matDatepicker]="picker"
+                 [formControlName]="'date'"
+                 [min]="dateValidation.minDate"
+                 [max]="dateValidation.maxDate"
+                 [disabled]="dateDisabled.input">
+
+          <!-- (dateChange)="dateChangeCallback($event)" -->
+
+          <!-- [disabled]="true" -> disabilita input, altri ereditano disabled dall'input (impostazione predefinita) -->
+
+
+          <mat-datepicker-toggle matSuffix [for]="picker"></mat-datepicker-toggle>
+
+          <mat-datepicker #picker
+                          [disabled]="dateDisabled.picker"
+                          [startView]="startView"
+                          (yearSelected)="chosenYearHandler($event, picker)"
+                          (monthSelected)="chosenMonthHandler($event, picker)">
+          </mat-datepicker>
+          <!--    [disabled]="true" -> disabilita icona -->
+
+          <mat-error [hidden]="isValid('date')">
+            {{dateLabels?.error[localization.locale]}}
+          </mat-error>
+        </mat-form-field>
+
+        <mat-form-field [color]="'accent'" appearance="fill" [hidden]="!this.localization.datePattern?.time" cdkOverlayOrigin
+                        class="h-auto zs-data-picker__input-w-120 text-truncate">
+
+          <mat-label>{{timeLabels.input[localization.locale]}}</mat-label>
+
+          <input matInput
+                 #timeInput
+                 [placeholder]="'hh:mm'"
+                 [formControlName]="'time'"
+                 (blur)="validateTimeInput(timeInput)"
+                 (keydown.enter)="validateTimeInput(timeInput)">
+
+          <button matSuffix mat-icon-button class="me-1" [disabled]="timeDisabled.picker" (click)="viewAvailableTimesList()">
+            <mat-icon [class.text-color--smokeygrey]="timeDisabled.picker" class="text-color--carbongray cursor--pointer">access_time</mat-icon>
+          </button>
+
+          <mat-error [hidden]="isValid('time')">
+            {{timeLabels.error[localization.locale]}}
+          </mat-error>
+        </mat-form-field>
+      </div>
+
+
+  </form>

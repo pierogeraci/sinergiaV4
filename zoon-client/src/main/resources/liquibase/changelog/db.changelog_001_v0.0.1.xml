@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <!-- Define schemaName property -->
+    <property name="schemaName" value="zoon_client"/>
+
+    <!-- Create schema with AUTHORIZATION zoon -->
+    <changeSet id="000-schema-zoon-user-manager" author="stefano.pirone">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="0">
+                SELECT COUNT(*) FROM information_schema.schemata WHERE schema_name = '${schemaName}';
+            </sqlCheck>
+        </preConditions>
+        <sql dbms="postgresql">
+            CREATE SCHEMA "${schemaName}" AUTHORIZATION "zoon";
+        </sql>
+    </changeSet>
+
+    <!-- Set search path (optional, included for consistency with original script) -->
+    <changeSet id="001-set-search-path" author="stefano.pirone">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="1">
+                SELECT COUNT(*) FROM information_schema.schemata WHERE schema_name = '${schemaName}';
+            </sqlCheck>
+        </preConditions>
+        <sql dbms="postgresql">
+            SET search_path TO ${schemaName};
+        </sql>
+    </changeSet>
+
+    <!-- Create user_login table -->
+    <changeSet id="002-create-user-login" author="stefano.pirone">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <tableExists schemaName="${schemaName}" tableName="user_login"/>
+            </not>
+        </preConditions>
+        <createTable schemaName="${schemaName}" tableName="user_login">
+            <column name="id" type="UUID">
+                <constraints primaryKey="true"/>
+            </column>
+            <column name="user_id" type="VARCHAR(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="username" type="VARCHAR(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="login_at" type="TIMESTAMPTZ">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+    </changeSet>
+
+</databaseChangeLog>

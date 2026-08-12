@@ -1,0 +1,282 @@
+@use '@angular/material' as mat;
+
+@import 'node_modules/bootstrap/scss/bootstrap';
+
+@import './zoon-ui';
+@import './custom';
+@import './variables';
+
+// CUSTOM Mat text field
+mat-form-field input, mat-form-field mat-error, mat-form-field label {
+  //padding: 0 12px 0 16px !important
+}
+
+// Manipulate initial background color
+.mdc-text-field--filled:not(.mdc-text-field--disabled) {
+  background-color: transparent !important;
+}
+
+input, button, a {
+  outline: none !important;
+}
+
+// set OUTLINE focus for link
+a:focus {
+  outline-width: 1px !important;
+  outline-style: solid;
+  outline-color: mat.get-color-from-palette(mat.$grey-palette, 600) !important;
+}
+
+table.zoon-table td {
+  height: 0 !important;
+}
+
+table.zoon-table td .mat-column-expandedDetail {
+  height: auto !important;
+  border-bottom-width: 0;
+}
+
+table.zoon-table th button {
+  text-transform: capitalize;
+  letter-spacing: 0.1px;
+}
+
+    /*
+    table.zoon-table td button {
+        height: 36px !important;
+    }
+    */
+
+table.zoon-table th.mat-header-cell.mat-column-iconAction_delete {
+  padding: 0 16px !important;
+}
+
+th.mat-header-cell.mat-column-iconAction_download {
+  padding: 0 16px !important;
+}
+
+table.zoon-table td button.zoon-zs-height--48 {
+  height: 48px !important;
+}
+
+td.mat-cell.mat-column-actions {
+  padding: 8px !important;
+}
+
+th.mat-column-actions .mat-sort-header-container {
+  float: right;
+  margin-right: 16px;
+}
+
+.mat-sort-header-content {
+  @extend .text-truncate;
+}
+
+.mat-column-multipleSelection .mat-sort-header-content {
+  overflow: inherit;
+}
+
+/* MATButton */
+button {
+  text-transform: initial;
+  letter-spacing: .25px;
+}
+
+span.mat-button-wrapper>div {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Toggle */
+
+zoon-asset .mat-button-toggle-appearance-standard .mat-button-toggle-label-content {
+  line-height: 1 !important;
+}
+
+zoon-asset table .zoon-table td .mat-button-toggle {
+  height: 32px !important;
+}
+
+zoon-asset table zoon-zoon-restore-version-dialog, .mat-button-toggle-checked {
+  background-color: $zs__color--blue;
+  color: $zs__color--whitesmoke !important;
+}
+
+zoon-asset .mat-menu-content:not(:empty) {
+  padding-top: 0px !important;
+  padding-bottom: 0px !important;;
+}
+
+
+zoon-item-assets .mat-button-toggle-appearance-standard .mat-button-toggle-label-content {
+  line-height: 1 !important;
+}
+
+zoon-item-asset table.zoon-table td .mat-button-toggle {
+  height: 32px !important;
+}
+
+zoon-item-assets .mat-button-toggle-checked {
+  background-color: $zs__color--blue;
+  color: $zs__color--whitesmoke !important;
+}
+
+zoon-item-assets .mat-menu-content:not(:empty) {
+  padding-top: 0px !important;
+  padding-bottom: 0px !important;;
+}
+
+
+/* DIALOG - version restore */
+
+zoon-zoon-restore-version-dialog .mat-button-toggle {
+  height: 32px !important;
+}
+
+zoon-zoon-restore-version-dialog .mat-button-toggle-appearance-standard .mat-button-toggle-label-content {
+  line-height: 32px !important;
+}
+
+
+/////////////
+
+// simple mat card
+.zoon-mat-card {
+  height: 72px;
+  box-shadow: unset !important;
+  border-radius: unset !important;
+}
+
+.zoon-mat-card__entity-header {
+  height: 62px !important;
+  padding: unset !important;
+  box-shadow: unset !important;
+  border-radius: unset !important;
+  background-color: mat.get-color-from-palette(mat.$grey-palette, 200) !important;
+}
+
+.zoon-mat-card__item-header {
+  padding: unset !important;
+  box-shadow: unset !important;
+  border-radius: unset !important;
+  background-color: mat.get-color-from-palette(mat.$grey-palette, 200);
+}
+
+.zoon-mat-card--lg {
+  height: 100%;
+  box-shadow: unset !important;
+  border-radius: unset !important;
+}
+
+.zoon-mat-card-content--no-actions {
+  height: calc(100% - 44px)
+}
+
+.mat-card-header-text {
+  width: calc(100% - 56px);
+}
+
+/* dialog */
+mat-dialog-container {
+  padding: 0 !important;
+}
+
+// mat button
+
+// modifica il colore del marker required in caso focused dal accent al primary
+.mat-focused .mat-form-field-required-marker {
+  color: mat.get-color-from-palette($zoon-app-primary);
+}
+
+// CUSTOM MAT-Input
+
+//Custom MAT-Checkbox
+    /*
+
+    mat-pseudo-checkbox.mat-option-pseudo-checkbox.mat-pseudo-checkbox.ng-star-inserted.mat-pseudo-checkbox-checked {
+      background: mat.get-color-from-palette($zoon-app-primary) !important;
+    }
+
+    */
+
+//.zoon-custom__mat-checkbox .mat-checkbox-inner-container{
+//  height: 18px;
+//  width: 18px;
+//}
+
+//.zoon-custom__mat-checkbox .mat-checkbox-layout{
+//  margin: 0 !important;
+//  padding: 11px !important;
+//}
+//Custom MAT-Checkbox
+
+// MAT Snackbar
+nav span, mat-tab-group .mat-tab-labels {
+  text-transform: uppercase;
+}
+/*
+ .mat-simple-snackbar-action button {
+   height: 36px;
+   width: 36px;
+   padding:0;
+    font-size: 24px;
+    border-radius: 50%;
+    color: mat-color($mat-grey, 900) !important;
+ }
+ */
+
+ // MAT Snackbar
+
+// mat form field & input
+mat-form-field.zoon-mat-input__minimalist div.mat-form-field-infix {
+  border-top: unset;
+}
+
+// pointer none for input disalbed
+.mat-input-element{
+  &:disabled {
+    pointer-events: none;
+  }
+}
+// hide underline for mat form field disabled
+.mat-form-field-disabled .mat-form-field-underline {
+ display: none;
+}
+
+// style datepicker for format year
+.zoon-year-date-picker .mat-calendar-period-button{
+  pointer-events: none;
+}
+
+// style datepicker for format year
+.zoon-year-date-picker .mat-calendar-arrow {
+  display: none;
+}
+
+// mat form field & input
+
+/* apply zoon scrollbar for all component */
+// style scroll for select
+div.mat-select-panel {
+  @extend .zs-scrollbar;
+}
+
+// style scroll for autocomplete
+div.mat-autocomplete-panel{
+  @extend .zs-scrollbar;
+}
+
+// Custom sidenav
+mat-sidenav {
+  width: 350px !important;
+  height: auto;
+}
+
+.mat-select__option-centering--bottom {
+  margin-top: 24px !important;
+}
+
+
+
+

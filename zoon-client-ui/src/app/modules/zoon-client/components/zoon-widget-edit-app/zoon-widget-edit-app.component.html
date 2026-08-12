@@ -1,0 +1,7 @@
+<div class="zs-dialog-width--s">
+  <!-- app entities -->
+  <zoon-app-entities [hidden]="!viewFlag" (action)="executeAction($event)" [appEntities]="appEntities" [hasListModified]="hasListModified" [asDefault]="asDefault"></zoon-app-entities>
+
+  <!-- available entities  list -->
+  <zoon-available-entities-list [hidden]="viewFlag" (action)="executeAction($event)" [availableEntities]="availableEntities"></zoon-available-entities-list>
+</div>

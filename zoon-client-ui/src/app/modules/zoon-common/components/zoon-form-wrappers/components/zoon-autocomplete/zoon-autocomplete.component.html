@@ -1,0 +1,90 @@
+<!-- Creo campo Autocomplete  Singolo-->
+<div class="zoon__chip-list">
+  <!-- mat chip lst for multeplicity == 1-->
+  <ng-container *ngIf="config?.multeplicity === 1">
+    <mat-form-field [color]="'accent'" class="w-100 input-chip">
+
+      <mat-label [ngClass]="{'zoon__error': !isValid()}">
+        {{config?.entityComponentFormConfig?.labelMultilingual[language]}}
+      </mat-label>
+
+      <mat-chip-grid role="listbox" #chipListSingleSelection [disabled]="!config.permissions.writable">
+        <mat-chip role="option" class="zs-chip-max-width d-flex justify-content-between"
+                  attr.aria-label="{{viewAsText(elem)}}"
+                  *ngFor="let elem of this.formCtl.value"
+                  [ngClass]="(!!elem?.value || !!elem?.repr) ? 'd-inline-block' : 'd-none'"
+                  [removable]="config.permissions.writable"
+                  (removed)="removeItemFormAutocomplete(elem)"
+                  matTooltip="{{viewAsText(elem)}}">
+          <div class="text-truncate">{{viewAsText(elem)}}</div>
+          <mat-icon matChipRemove *ngIf="config.permissions.writable">cancel</mat-icon>
+        </mat-chip>
+        <input type="text"
+               #inputFieldAutocomplete
+               [formControl]="autocompleteFormCtl"
+               #triggerAutocompleteInput ="matAutocompleteTrigger"
+               [disabled]="!config.permissions.writable"
+               [matChipInputFor]="chipListSingleSelection"
+               [matAutocomplete]="suggestedListGroup"
+               [matChipInputAddOnBlur]="true"
+               [matChipInputSeparatorKeyCodes]="separatorKeysCodes"
+               (matChipInputTokenEnd)="clearInputForMatChip(inputFieldAutocomplete)">
+      </mat-chip-grid>
+
+      <mat-autocomplete class="position-relative" #suggestedListGroup="matAutocomplete"
+                        (closed)="closeAutocomplete(inputFieldAutocomplete)"
+                        [displayWith]="displaySelectedValue">
+        <mat-option *ngFor="let option of autocompleteListToView" [value]="option.key"
+                    (onSelectionChange)="selectItemForAutocomplete($event, option)">
+          {{option.value[language]}}
+        </mat-option>
+      </mat-autocomplete>
+
+      <mat-hint class="zoon__error" *ngIf="!isValid()">{{'zoon-error.information.invalid' | translate}}</mat-hint>
+    </mat-form-field>
+  </ng-container>
+
+  <!-- mat chip lst for multeplicity > 1-->
+  <ng-container *ngIf="config?.multeplicity > 1">
+    <mat-form-field [color]="'accent'" class="w-100 input-chip">
+
+      <mat-label [ngClass]="{'zoon__error': !isValid()}">
+        {{config.entityComponentFormConfig.labelMultilingual[language]}}
+      </mat-label>
+
+      <mat-chip-grid role="listbox" #chipListMultipleSelection [disabled]="!config.permissions.addable && !config.permissions.removable">
+        <mat-chip class="zs-chip-max-width d-flex justify-content-between"
+                  attr.aria-label="{{viewAsText(elem)}}"
+                  *ngFor="let elem of this.formCtl.value"
+                  [ngClass]="(!!elem?.value || !!elem?.repr) ? 'd-inline-block' : 'd-none'"
+                  [removable]="!!elem.isNew || config.permissions.removable"
+                  (removed)="removeItemFormAutocomplete(elem)"
+                  matTooltip="{{viewAsText(elem)}}">
+          <div class="text-truncate">{{viewAsText(elem)}}</div>
+          <mat-icon matChipRemove *ngIf="!!elem.isNew || config.permissions.removable">cancel</mat-icon>
+        </mat-chip>
+        <input type="text"
+               #inputFieldAutocomplete
+               [formControl]="autocompleteFormCtl"
+               #triggerAutocompleteInput="matAutocompleteTrigger"
+               [matChipInputFor]="chipListMultipleSelection"
+               [matAutocomplete]="suggestedListGroup"
+               [disabled]="!config.permissions.addable"
+               [matChipInputAddOnBlur]="true"
+               [matChipInputSeparatorKeyCodes]="separatorKeysCodes"
+               (matChipInputTokenEnd)="clearInputForMatChip(inputFieldAutocomplete)">
+      </mat-chip-grid>
+
+      <mat-autocomplete class="position-relative" #suggestedListGroup="matAutocomplete"
+                        (closed)="closeAutocomplete(inputFieldAutocomplete)"
+                        [displayWith]="displaySelectedValue">
+        <mat-option *ngFor="let option of autocompleteListToView" [value]="option.key"
+                    (onSelectionChange)="selectItemForAutocomplete($event, option)">
+          {{option.value[language]}}
+        </mat-option>
+      </mat-autocomplete>
+
+      <mat-hint class="zoon__error" *ngIf="!isValid()">{{'zoon-error.information.invalid' | translate}}</mat-hint>
+    </mat-form-field>
+  </ng-container>
+</div>

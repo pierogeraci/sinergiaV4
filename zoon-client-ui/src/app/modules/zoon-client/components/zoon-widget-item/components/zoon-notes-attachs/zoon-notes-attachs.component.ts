@@ -1,0 +1,415 @@
+import {Component, ElementRef, EventEmitter, Input, OnChanges, OnDestroy, OnInit, Output, SimpleChanges, ViewChild} from '@angular/core';
+import {MatSidenav} from '@angular/material/sidenav';
+
+// models
+import {IItemsNotesAttachs, ISubscriptionCollection} from '../../../../../../models';
+
+// services
+import {ZoonNotesAttachsHttpService} from './services/zoon-notes-attachs-http.service';
+import {ZoonUtilitiesService} from '../../../../../zoon-common/services/zoon-utilities.service';
+import {ZoonLocaleService} from '../../../../../../services/zoon-locale.service';
+import {ZoonNotesAttachsService} from './services/zoon-notes-attachs.service';
+import {ZoonFormValidationService} from '../../../../../zoon-common/services/zoon-form-validation.service';
+
+// ext lib
+import {isEqual} from 'lodash';
+
+// const
+import {ERROR_MESSAGE_SIZE_NOTES_ACCEPTED, MAX_SIZE_NOTE, NAME_PERMISSION_ATTACHMENT_SYSTEM, NAME_PERMISSION_NOTES_SYSTEM} from '../../../../config/config';
+
+@Component({
+  selector: 'zoon-notes-attachs',
+  templateUrl: './zoon-notes-attachs.component.html',
+  styleUrls: ['./zoon-notes-attachs.component.scss']
+})
+export class ZoonNotesAttachsComponent implements OnInit, OnDestroy, OnChanges {
+  @ViewChild('fileInput', {static: false}) fileInput: ElementRef;
+  @ViewChild('anchorElement', {static: false}) anchor: ElementRef;
+  @ViewChild('sidenavNote') sidenav: MatSidenav;
+  @Input() item: any;
+  @Output() closeNoteSidenav: EventEmitter<any> = new EventEmitter();
+
+  // store all subscriptions to make .unsubscribe (subscriptionCollection.indexName.unsubscribe)
+  subscriptionCollection: ISubscriptionCollection;
+
+  // notes & attachs list
+  notesAttachsList: IItemsNotesAttachs[];
+  // files attached
+  files: any;
+
+  // spinner flag
+  isLoading: boolean;
+
+  // permission on structuredNotes addable, visible, removable
+  permissionStructuredNotes: any;
+  // permission on structuredFiles addable, visible, removable
+  permissionStructuredFiles: any;
+  // counter for id new note
+  counterIdDialog: number;
+
+  notesPopup: any[];
+
+  // view icon or button for delete filter
+  cancelButtonNoteAttach: any[];
+
+  /**
+   * @constructor
+   * @param {ZoonNotesAttachsHttpService} zNotesAttachsHttpSrv
+   * @param {ZoonUtilitiesService} _zUtilitiesSrv
+   * @param {ZoonFormValidationService} _zFormValidationSrv
+   * @param {ZoonNotesAttachsService} _zNotesAttachsSrv
+   * @param {ZoonLocaleService} zLocaleSrv
+   */
+  constructor(private zNotesAttachsHttpSrv: ZoonNotesAttachsHttpService,
+              private _zUtilitiesSrv: ZoonUtilitiesService,
+              private _zFormValidationSrv: ZoonFormValidationService,
+              private _zNotesAttachsSrv: ZoonNotesAttachsService,
+              private zLocaleSrv: ZoonLocaleService) {
+    // init variables
+    this.subscriptionCollection = {} as ISubscriptionCollection;
+    this.notesAttachsList = [];
+    this.counterIdDialog = 0;
+    this.notesPopup = [];
+    this.cancelButtonNoteAttach = [];
+    // default permission on StructuredNotes
+    this.permissionStructuredNotes = {
+      addable: false,
+      removable: false,
+      visible: false
+    };
+    // default permission on permissionStructuredFiles
+    this.permissionStructuredFiles = {
+      addable: false,
+      removable: false,
+      visible: false
+    };
+  }
+
+  // Lifecycle hooks - Angular  (start)
+  ngOnInit(): void {
+  }
+
+  ngOnDestroy(): void {
+    // effettuare .unsubscribe
+    for (const key of Object.keys(this.subscriptionCollection)) {
+      this.subscriptionCollection[key].unsubscribe();
+    }
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (!!changes.item) {
+      if (!isEqual(changes.item.previousValue, changes.item.currentValue)) {
+
+        // set permission on StructuredFiles
+        this.permissionStructuredNotes = this._zFormValidationSrv.setPropertyPermissions(NAME_PERMISSION_NOTES_SYSTEM, this.item.permissions);
+        // set permission on StructuredFiles
+        this.permissionStructuredFiles = this._zFormValidationSrv.setPropertyPermissions(NAME_PERMISSION_ATTACHMENT_SYSTEM, this.item.permissions);
+
+        // set condition start spinner
+        this.isLoading = true;
+        this.getNotesAttachs();
+      }
+    }
+  }
+  // Lifecycle hooks - Angular  (fine)
+
+
+  /**
+   * Get notes & attachs list
+   */
+  getNotesAttachs(): void {
+    // not permission visible for permissionStructuredFiles and permissionStructuredNotes
+    if ((!this.permissionStructuredFiles.visible && !this.permissionStructuredNotes.visible) || !this.item.data.jcrUUID) {
+      // set condition stop spinner
+      this.isLoading = false;
+      return;
+    }
+
+    const payload = {
+      itemJCRUUID: this.item.data.jcrUUID,
+      attachment: this.permissionStructuredFiles.visible.toString(),
+      note: this.permissionStructuredNotes.visible.toString()
+    };
+    this.subscriptionCollection.getNotesAttachs =
+      this.zNotesAttachsHttpSrv.getNotesAttachs(payload)
+        .subscribe(response => {
+            response = response.map(elem => {
+              elem.icon = elem.type === 'note' ? 'format_align_left' : this._zNotesAttachsSrv.getIconFromExtension(elem.fileExtension);
+              return elem;
+            });
+            this.notesAttachsList = response;
+            // set condition stop spinner
+            this.isLoading = false;
+
+            // reset button delete
+            this.cancelButtonNoteAttach = [];
+          },
+          error => {
+            // set condition stop spinner
+            this.isLoading = false;
+          });
+  }
+
+  /**
+   * Upload file
+   * @param event
+   */
+  doUploadFile(event): void {
+    this.files = event.target.files[0];
+
+    if (event.target.files[0].size > MAX_SIZE_NOTE) {
+      this._zUtilitiesSrv.viewSnackBar('error', ERROR_MESSAGE_SIZE_NOTES_ACCEPTED);
+      return;
+    }
+    if (!this.item) {
+      // error
+      return;
+    }
+    // set condition start spinner
+    this.isLoading = true;
+    const payload = {
+      itemJCRUUID: this.item.data.jcrUUID
+    };
+    this.subscriptionCollection.uploadItemsAttachs =
+      this.zNotesAttachsHttpSrv.uploadItemsAttachs(payload, this.files)
+        .subscribe(response => {
+          this.files = null;
+          this.fileInput.nativeElement.value = null;
+          // set condition start spinner
+          this.isLoading = true;
+          this.getNotesAttachs();
+          // set condition stop spinner
+          this.isLoading = false;
+        }, error => {
+          // set condition stop spinner
+          this.isLoading = false;
+
+        });
+  }
+
+  /**
+   * Metodo che verifica se il documento e l'eventuale form è valida
+   * @return boolean
+   */
+  doIsDisabledCondition(): boolean {
+    return !!this.files;
+  }
+
+  /**
+   * Insert new note
+   * @param {any} newNote
+   * @return any - payload
+   */
+  createPayloadNote(newNote: any): any {
+    const payload = {
+      itemJCRUUID: this.item.data.jcrUUID
+    };
+    if (!!newNote) {
+      for (const property of Object.keys(newNote)) {
+        payload[property] = newNote[property];
+      }
+    }
+    return payload;
+  }
+
+  /**
+   * Insert new note
+   * @param {string} jcrUUID
+   * @param {any} note
+   */
+  deleteItemsNotes(jcrUUID: string, note?: any): void {
+    const payload = {
+      itemJCRUUID: this.item.data.jcrUUID,
+      jcrUUID
+    };
+    this.subscriptionCollection.getDeleteItemsNotes =
+      this.zNotesAttachsHttpSrv.getDeleteItemsNotes(payload)
+        .subscribe(response => {
+          // set condition start spinner
+          this.isLoading = true;
+          // per la modalità modifica chiudere il popup dopo esecuzione azione di cancellazione della nota
+          if (!!note) {
+             this.closeNote(note);
+          }
+          // gat all notes and attach
+          this.getNotesAttachs();
+        });
+  }
+
+  /**
+   * Insert new note
+   * @param {IItemsNotesAttachs} attachment
+   */
+  deleteItemsAttachs(attachment: IItemsNotesAttachs): void {
+    const payload = {
+      itemJCRUUID: this.item.data.jcrUUID,
+      jcrUUID: attachment.jcrUUID
+    };
+    this.subscriptionCollection.getDeleteItemsAttachs =
+      this.zNotesAttachsHttpSrv.getDeleteItemsAttachs(payload)
+        .subscribe(response => {
+          // set condition start spinner
+          this.isLoading = true;
+          this.getNotesAttachs();
+        });
+  }
+
+  /**
+   * For confirm delete Notes & Attachs
+   * @param {number} JcrUUID
+   * @param {any} event
+   */
+  doConfirmRemoveNotesAttachs(JcrUUID: string, event: any): void {
+    // stop propagation
+    event.stopPropagation();
+    this.cancelButtonNoteAttach[JcrUUID] = true;
+  }
+
+  /**
+   * Remove element
+   * @param {IItemsNotesAttachs} option
+   * @param {any} event
+   */
+  doRemoveNotesAttachs(option: IItemsNotesAttachs, event: any): void {
+    // stop propagation
+    event.stopPropagation();
+    if (option.entityJcrName === 'zoonNote') {
+      let found;
+      if (this.notesPopup?.length !== 0 ) {
+        found = this.notesPopup
+          .find(element => element.record.jcrUUID === option.jcrUUID);
+      }
+      this.deleteItemsNotes(option.jcrUUID, !!found ? {id: found.id, value: found.record.jcrUUID} : null);
+    } else {
+      this.deleteItemsAttachs(option);
+    }
+  }
+
+  /**
+   * Download Attachment
+   * @param {IItemsNotesAttachs} attachment
+   */
+  doDownloadAttach(attachment: IItemsNotesAttachs): void {
+
+    this.zNotesAttachsHttpSrv.getDownloadItemsAttach(attachment.jcrUUID).subscribe(
+      data => {
+        const blob = new Blob([data], {type: 'application/octet-stream'});
+        const url = window.URL.createObjectURL(blob);
+        this.anchor.nativeElement.href = url;
+        this.anchor.nativeElement.target = '_blank';
+        this.anchor.nativeElement.download = attachment.originalFilename;
+        this.anchor.nativeElement.click();
+      },
+      err => {
+        console.error('Error loading file', err);
+        if (!!err.error.messageMultilingual && !!err.error.messageMultilingual[this.zLocaleSrv.getCurrentLanguage()]) {
+          this._zUtilitiesSrv.viewSnackBar('error', err.error.messageMultilingual);
+        }
+      });
+  }
+
+  /**
+   * Open dialog for new note
+   * @param {any} event
+   * @param {IItemsNotesAttachs} record
+   */
+  doOpenInsertNewNote(event: any, record?: IItemsNotesAttachs): void {
+    event.stopPropagation();
+    // nuova nota
+    if (!record) {
+      this.notesPopup.unshift({
+        id: 'note_' + this.counterIdDialog.toString(),
+        record: null,
+        expandedStatus: true
+      });
+      this.counterIdDialog++;
+    }
+    // se voglio modificare una nota esistenza verifico se esiste già il popup er la nota selezionata, in caso non aggiungo
+    else if (record.entityJcrName === 'zoonNote') {
+
+      for (const popupNote of this.notesPopup) {
+        if (popupNote?.record?.jcrUUID === record.jcrUUID) {
+          popupNote.expandedStatus =  true;
+          return;
+        }
+      }
+        // eseguito per non corrispondenza di jcruuid
+      this.notesPopup.unshift({
+        id: 'note_' + this.counterIdDialog.toString(),
+        record,
+        expandedStatus: true
+      });
+      this.counterIdDialog++;
+    }
+  }
+
+  /**
+   * Closes new note pop-up
+   * @param {any} note
+   */
+  closeNote(note: any): void {
+    for (const [ind, value] of this.notesPopup.entries()) {
+      if (value.id === note.id) {
+        this.notesPopup.splice(ind, 1);
+        break;
+      }
+    }
+  }
+
+  /**
+   * Event for save new note
+   * @param {any} note
+   */
+  createNote(note: any): void {
+    if (!!note.value) {
+      const payload = this.createPayloadNote(note.value);
+
+      this.subscriptionCollection.getNewItemsNotes =
+        this.zNotesAttachsHttpSrv.getInsertNewItemsNotes(payload)
+          .subscribe(response => {
+            // set condition start spinner
+            this.isLoading = true;
+            this.getNotesAttachs();
+
+            this.closeNote({id: note.id});
+          });
+    }
+  }
+
+  /**
+   * Event for save updated note
+   * @param {any} note
+   */
+  updateNote(note: any): void {
+    if (!!note.value) {
+      const payload = this.createPayloadNote(note.value);
+
+      this.subscriptionCollection.getUpdateItemsNotes =
+        this.zNotesAttachsHttpSrv.getUpdateItemsNotes(payload)
+          .subscribe(response => {
+            // set condition start spinner
+            this.isLoading = true;
+            this.getNotesAttachs();
+
+            this.closeNote({id: note.id});
+          });
+    }
+  }
+
+  /**
+   * Event for delete note from popup
+   * @param {any} event
+   */
+  deleteNotes(event: any): void {
+    this.deleteItemsNotes(event.value, event);
+  }
+
+  /**
+   * Event for close sidenav note
+   */
+  doCloseSideNav(): void {
+    this.closeNoteSidenav.emit(true);
+  }
+
+
+}

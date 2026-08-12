@@ -1,0 +1,87 @@
+<div class="container-fluid position-relative h-100">
+  <div class="row">
+    <!-- Container: Change language -->
+    <div class="container-fluid mt-5">
+      <p class="px-4 zs-font-size--14 zs-font-weight--700">
+        {{'zoon-settings.user-profile-settings.title' | translate}}
+      </p>
+    </div>
+
+      <div class="container-fluid mb-5 p-0">
+        <div class="row mt-md-4 d-flex align-items-center px-5">
+          <div class="col-12 col-lg-1 col-md-12 col-sm-12"></div>
+          <div class="col-12 col-lg-2 col-md-3 col-sm-8">
+            <p class="zs-font-size--14 zs-font-weight--700 mb-1">
+              {{'zoon-settings.user-profile-settings.change-image.title' | translate}}
+            </p>
+            <p>
+              {{'zoon-settings.user-profile-settings.change-image.description' | translate}}
+            </p>
+          </div>
+          <div class="col-12 col-lg-2 col-md-4 col-sm-8 d-flex align-items-center">
+            <section class="d-flex flex-column">
+              <!-- Profile with initials -->
+              <div *ngIf="!hasProfileImage" matTooltip="{{'zoon-client.header.profile-tooltip' | translate}}"
+                   class="zs-profile__circle-rounded--80 zs-bg-aluminium zs-text-color--white zs-align-items--center-o-v">
+
+                <h1 class="zs-font-size--24 zs-align-items--center-o-v m-0">
+                <span class="material-icons zs-font-size--48">
+                  person
+                  </span>
+                </h1>
+              </div>
+              <!-- Profile with image in background -->
+              <div *ngIf="hasProfileImage" matTooltip="{{'zoon-client.header.profile-tooltip' | translate}}"
+                   (keydown.enter)="uploadFile()"
+                   class="zs-profile__circle-rounded--80 zs-img__bg-size--cover zs-bg-silver zs-text-color--white zs-align-items--center-o-v mat-elevation-z0 "
+                   [style.background-image]="'url('+ img +')'">
+                  <span class="material-icons zs-font-size--64" [hidden]="hasProfileImage">
+                    account_circle
+                  </span>
+              </div>
+
+              <div
+                class="zs-width--40 zs-height--40 zs-borders__border-radius--50 zs-align-items--center-o-v zs-mt--less24 ms-5">
+
+                <button mat-mini-fab class="zs-bg-whitesmoke mat-elevation-z0" (click)="uploadFile()">
+                  <input type="file"
+                         [hidden]="true"
+                         #inputFile
+                         (change)="uploadAvatar($event)"
+                         type="file" accept=".JPG,.png, .jpeg"
+                         placeholder="Cambia Immagine">
+                  <mat-icon class="zs-text-color--carbongray">edit</mat-icon>
+                </button>
+              </div>
+
+            </section>
+          </div>
+          <!-- Actions -->
+          <div class="col-md-2 col-sm-12 mt-5 mt-lg-0">
+            <button mat-flat-button color="primary"
+                    class="text-uppercase zs-letter-spacing--05 ms-1"
+                    matTooltip="{{'zoon-settings.change-password-settings.save.button' | translate}}"
+                    [disabled]="!avatar"
+                    (click)="sendAvatar($event)">
+              {{'zoon-settings.change-password-settings.save.button' | translate}}
+            </button>
+          </div>
+        </div>
+      </div>
+      <!-- Container: Change language -->
+
+  </div>
+
+  <!-- New Spinner  -->
+  <div *ngIf="isLoading">
+    <div
+      class="position-absolute zs-position-top--50 zs-position-start--50 zs-position-translate--middle w-100 h-100 zs-bg-overlay">
+      <mat-progress-spinner strokeWidth="2" [diameter]="50"
+                            color="primary"
+                            mode="indeterminate"
+                            class="mx-auto position-absolute zs-position-top--50 zs-position-start--50 zs-position-translate--middle">
+      </mat-progress-spinner>
+    </div>
+  </div>
+
+</div>

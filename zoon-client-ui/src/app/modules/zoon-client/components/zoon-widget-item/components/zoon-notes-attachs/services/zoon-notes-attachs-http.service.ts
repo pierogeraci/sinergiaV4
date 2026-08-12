@@ -1,0 +1,232 @@
+import { Injectable } from '@angular/core';
+import {HttpClient, HttpHeaders} from '@angular/common/http';
+
+// services
+import {ZoonLocaleService} from '../../../../../../../services/zoon-locale.service';
+import {ZoonWidgetItemPathService} from '../../../services/zoon-widget-item-path.service';
+import {ZoonUtilitiesService} from '../../../../../../zoon-common/services/zoon-utilities.service';
+
+// extr libs
+import {Observable, throwError} from 'rxjs';
+import {catchError, map} from 'rxjs/operators';
+
+// models
+import {IResultResponse} from '../../../../../../../models';
+
+@Injectable()
+export class ZoonNotesAttachsHttpService {
+
+  /**
+   * Rest services of Zoon ItemsNotes Attachs
+   * @constructor
+   * @param {HttpClient} http
+   * @param {ZoonWidgetItemPathService} zwItemPathSrv
+   * @param {ZoonLocaleService} zLocaleSrv
+   * @param {ZoonUtilitiesService} _zUtilitiesSrv
+   */
+  constructor(private http: HttpClient,
+              private zwItemPathSrv: ZoonWidgetItemPathService,
+              private zLocaleSrv: ZoonLocaleService,
+              private _zUtilitiesSrv: ZoonUtilitiesService) { }
+
+  /**
+   * Upload Items Attachs
+   * @param {any} payload
+   * @param {any} file
+   * @return {Observable<any>} Observable rest of uploadItemsAttachs
+   */
+  uploadItemsAttachs(payload: any, file: any): Observable<any> {
+    const url = this.zwItemPathSrv.getItemsAttachs();
+
+    const formData: FormData = new FormData();
+    formData.append('file', file, file.name);
+
+    // add params to the header
+    let headers = new HttpHeaders();
+    for (const [key, value] of Object.entries(payload)) {
+      // @ts-ignore
+      headers = headers.append(key, value);
+    }
+
+    return this.http.post<any>(url, formData, {headers})
+      .pipe(
+        map((response: IResultResponse) => {
+          return response;
+        }),
+        catchError(err => {
+          if (!!err.error.messageMultilingual && !!err.error.messageMultilingual[this.zLocaleSrv.getCurrentLanguage()]) {
+            this._zUtilitiesSrv.viewSnackBar('error', err.error.messageMultilingual);
+          }
+          return throwError(err);
+        })
+      );
+  }
+
+  /**
+   * Upload Items Attachs
+   * @param {any} payload
+   * @return {Observable<any>} Observable rest of getNotesAttachs
+   */
+  getNotesAttachs(payload: any): Observable<any> {
+    const url = this.zwItemPathSrv.getItemNotesAttachs();
+
+    // add params to the header
+    let headers = new HttpHeaders();
+    for (const [key, value] of Object.entries(payload)) {
+      // @ts-ignore
+      headers = headers.append(key, value);
+    }
+
+    return this.http.get<any>(url, {headers})
+      .pipe(
+        map((response: IResultResponse) => {
+          return response.data;
+        }),
+        catchError(err => {
+          return throwError(err);
+        })
+      );
+  }
+
+  /**
+   * Insert Items Notes
+   * @param {any} payload
+   * @return {Observable<any>} Observable rest of getNewItemsNotes
+   */
+  getInsertNewItemsNotes(payload: any): Observable<any> {
+    const url = this.zwItemPathSrv.getItemNotes();
+    // add params to the header
+    let headers = new HttpHeaders();
+    headers = headers.append('itemJCRUUID', payload.itemJCRUUID);
+    delete payload.itemJCRUUID;
+
+    return this.http.post<any>(url,  payload, {headers})
+      .pipe(
+        map((response: IResultResponse) => {
+          return response;
+        }),
+        catchError(err => {
+          if (!!err.error && !!err.error.messageMultilingual[this.zLocaleSrv.getCurrentLanguage()]) {
+            this._zUtilitiesSrv.viewSnackBar('error', err.error.messageMultilingual);
+          }
+          return throwError(err);
+        })
+      );
+  }
+
+  /**
+   * Delete Items Notes
+   * @param {any} payload
+   * @return {Observable<any>} Observable rest of getDeleteItemsNotes
+   */
+  getDeleteItemsNotes(payload): Observable<any> {
+    const url = this.zwItemPathSrv.getItemNotes();
+
+    // add params to the header
+    let headers = new HttpHeaders();
+    for (const [key, value] of Object.entries(payload)) {
+      // @ts-ignore
+      headers = headers.append(key, value);
+    }
+
+    return this.http.delete<any>(url, {headers})
+      .pipe(
+        catchError(err => {
+          if (!!err.error.messageMultilingual && !!err.error.messageMultilingual[this.zLocaleSrv.getCurrentLanguage()]) {
+            this._zUtilitiesSrv.viewSnackBar('error', err.error.messageMultilingual);
+          }
+          return throwError(err.error);
+        })
+      );
+  }
+
+  /**
+   * Delete Items Notes
+   * @param {any} payload
+   * @return {Observable<any>} Observable rest of getDeleteItemsAttachs
+   */
+  getDeleteItemsAttachs(payload: any): Observable<any> {
+    const url = this.zwItemPathSrv.getItemsAttachs();
+
+    // add params to the header
+    let headers = new HttpHeaders();
+    for (const [key, value] of Object.entries(payload)) {
+      // @ts-ignore
+      headers = headers.append(key, value);
+    }
+
+    return this.http.delete<any>(url, {headers})
+      .pipe(
+        catchError(err => {
+          if (!!err.error.messageMultilingual && !!err.error.messageMultilingual[this.zLocaleSrv.getCurrentLanguage()]) {
+            this._zUtilitiesSrv.viewSnackBar('error', err.error.messageMultilingual);
+          }
+          return throwError(err.error);
+        })
+      );
+  }
+
+  /**
+   * Download Items Attachs
+   * @param {string} itemJCRUUID
+   * @return {Observable<any>} Observable rest of getDownloadItemsAttach
+   */
+  getDownloadItemsAttach(itemJCRUUID: string): Observable<any> {
+    const url = this.zwItemPathSrv.getDownloadItemsAttach();
+
+    // add params to the header
+    let headers = new HttpHeaders();
+    headers = headers.append('itemJCRUUID', itemJCRUUID);
+
+  // @ts-ignore
+    return this.http.get<any>(url, {headers, responseType: 'blob'})
+      .pipe(
+        catchError(
+          err => {
+            return new Promise((resolve, reject) => {
+              const reader = new FileReader();
+              reader.onload = () => {
+                // @ts-ignore
+                err.error = JSON.parse(reader.result);
+                resolve(Promise.reject(err));
+              };
+              reader.onerror = () => {
+                reject(err);
+              };
+              reader.readAsText(err.error);
+            });
+
+            return Promise.reject(err.error);
+          }
+        ));
+  }
+
+
+  /**
+   * Insert Items Notes
+   * @param {any} payload
+   * @return {Observable<any>} Observable rest of getNewItemsNotes
+   */
+  getUpdateItemsNotes(payload: any): Observable<any> {
+    const url = this.zwItemPathSrv.getItemNotes();
+    // add params to the header
+    let headers = new HttpHeaders();
+    headers = headers.append('itemJCRUUID', payload.itemJCRUUID);
+    delete payload.itemJCRUUID;
+    headers = headers.append('jcrUUID', payload.jcrUUID);
+    delete payload.jcrUUID;
+
+    return this.http.put<any>(url,  payload, {headers})
+      .pipe(
+        map((response: IResultResponse) => {
+          return response;
+        }),
+        catchError(err => {
+          if (!!err.error && !!err.error.messageMultilingual[this.zLocaleSrv.getCurrentLanguage()]) {
+            this._zUtilitiesSrv.viewSnackBar('error', err.error.messageMultilingual);
+          }
+          return throwError(err);
+        })
+      );
+  }
+}

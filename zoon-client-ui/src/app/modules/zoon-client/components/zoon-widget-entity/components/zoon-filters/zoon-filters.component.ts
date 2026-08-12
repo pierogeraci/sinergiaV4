@@ -1,0 +1,950 @@
+import {Component, EventEmitter, OnDestroy, OnInit, Output} from '@angular/core';
+import {UntypedFormGroup} from '@angular/forms';
+import {DatePipe} from '@angular/common';
+import {MatSelectChange} from "@angular/material/select";
+
+// services
+import {ZoonWidgetEntityHttpService} from '../../services/zoon-widget-entity-http.service';
+import {ZoonLocaleService} from '../../../../../../services/zoon-locale.service';
+import {ZoonStoreService} from '../../../../../../services/zoon-store.service';
+import {ZoonClientService} from '../../../../services';
+import {ZoonUtilitiesService} from '../../../../../zoon-common/services/zoon-utilities.service';
+import {ZoonCommonService} from '../../../../../zoon-common/services/zoon-common.service';
+import {ZoonCommonHttpService} from '../../../../../zoon-common/services/zoon-common-http.service';
+import {ZoonFormValidationService} from '../../../../../zoon-common/services/zoon-form-validation.service';
+
+// models
+import {
+  IFilter,
+  IFormControlNames,
+  IMultilingual,
+  IResearchConfig,
+  ISubscriptionCollection,
+  FilterTypes,
+  IEntityComponentCollection,
+  IEntitysFilters,
+  IEntityData
+} from '../../../../../../models';
+import {LOCALE_DATE_FORMATS} from '../../../../../../config/config';
+import {BOOLEAN_FILTER_COMBOBOX, COND_SEARCH_MULTILINGUAL, CUSTOM_FILTER_OPTIONS_LISTS, NAME_ENTITY_SEARCH_RESULT, NEW_CUSTOM_FILTER_FIELDS,
+  ONLY_VIEW_DATE, ZOON_ENTITIES_FILTERS_PERMANENT} from '../../../../config/config';
+import {FAIL_ERROR_ADD_NEW_CUSTOM_FILTER, SUCCESS_DELETE_FILTERS} from '../../../../../zoon-common/config/config';
+
+// ext libs
+import {keyBy, cloneDeep, flattenDeep} from 'lodash';
+import {filter} from 'rxjs/operators';
+
+@Component({
+  selector: 'zoon-filters',
+  templateUrl: './zoon-filters.component.html',
+  styleUrls: ['./zoon-filters.component.scss']
+})
+export class ZoonFiltersComponent implements OnInit, OnDestroy {
+  @Output() closeFilterSidenav: EventEmitter<any> = new EventEmitter();
+  // store all subscriptions to make .unsubscribe (subscriptionCollection.indexName.unsubscribe)
+  subscriptionCollection: ISubscriptionCollection;
+  // entity name
+  entityName: string;
+  // entity config
+  entityConfig: IEntityData;
+  // entity fields consfig
+  entityFieldsConfig: IEntityComponentCollection;
+  // From filter entity
+  entityFilterForm: UntypedFormGroup;
+  // Form new custom filter
+  newCustomFilterForm: UntypedFormGroup;
+  // fields of new custom filter form
+  newCustomFilterFields: any;
+  properties: IEntityComponentCollection;
+  // options list for custom filters fields form
+  customFilterOptionsList: any;
+  // filters list
+  filters: IResearchConfig;
+  // current language
+  language: string;
+  // array of field form
+  fields: string[];
+  // list of the custom filters
+  customFiltersList: any[];
+  // show/hide form new filter
+  hideNewFilterForm: boolean;
+  // view icon or button for delete filter
+  cancelButtonFilter: any[];
+  // indicate if page is entity or all related
+  isEntityFilter: boolean;
+  // filter applied
+  entitysFiltersApplied: IEntitysFilters;
+  // value for boolean filter
+  valueCombo = BOOLEAN_FILTER_COMBOBOX;
+  // filter id for edit mode
+  editModeFilterId: any;
+  // combobox field list
+  optionList: any;
+  // boolean combobox list
+  booleanList: any;
+
+  /**
+   * Filter component - visualizza i filtri, al click cerca effettua update in store dei filtri
+   * @constructor
+   * @param {ZoonStoreService} _zStoreSrv
+   * @param {ZoonUtilitiesService} _zViewSrv
+   * @param {ZoonFormValidationService} _zFormValidationSrv
+   * @param {ZoonClientService} _zClientSrv
+   * @param {ZoonLocaleService} _zLocaleSrv
+   * @param {ZoonWidgetEntityHttpService} _zwEntityHttpSrv
+   * @param {ZoonClientService} _zClientSrv
+   * @param {DatePipe} _datePipe
+   * @param {ZoonCommonService} _zCommonSvr
+   * @param {ZoonCommonHttpService} _zCommonHttpSvr
+   */
+  constructor(private _zStoreSrv: ZoonStoreService,
+              private _zViewSrv: ZoonUtilitiesService,
+              private _zFormValidationSrv: ZoonFormValidationService,
+              private _zClientSrv: ZoonClientService,
+              private _zLocaleSrv: ZoonLocaleService,
+              private _zwEntityHttpSrv: ZoonWidgetEntityHttpService,
+              private _datePipe: DatePipe,
+              private _zCommonSvr: ZoonCommonService,
+              private _zCommonHttpSvr: ZoonCommonHttpService) {
+
+    // init variables
+    this.optionList = {};
+    this.booleanList = {};
+    this.subscriptionCollection = {} as ISubscriptionCollection;
+    this.filters = {} as IResearchConfig;
+    this.fields = [];
+    this.customFiltersList = [];
+    this.customFilterOptionsList = {};
+    this.cancelButtonFilter = [];
+    this.entitysFiltersApplied = {} as IEntitysFilters;
+    this.newCustomFilterFields = cloneDeep(NEW_CUSTOM_FILTER_FIELDS);
+    this.properties = keyBy(this.newCustomFilterFields, 'name');
+    this.hideNewFilterForm = true;
+    this.isEntityFilter = true;
+    this.editModeFilterId = null;
+  }
+
+  // Lifecycle hooks - Angular  (start)
+  ngOnInit(): void {
+    // get current language
+    this.language = this._zLocaleSrv.getCurrentLanguage();
+    // reset button delete
+    this.cancelButtonFilter = [];
+
+    // get current idEntity from store current
+    // lookup - nameProp_itemNameEntity, multiplicity === 1 -> nameProp_entityName
+    // lookup - nameProp_itemNameEntity, multiplicity > 1 -> nameProp_searchResult
+    // Related - entityName_entityNameItem    ( entityName della property dell'item, entityNameItem - entityName del item visualizzato in itemDetails)
+    this.entityName = this._zStoreSrv.getCurrentStateProperty('entityName') as string;
+
+    this.subscriptionCollection.getPropertySubject =
+      this._zStoreSrv.getPropertySubject$(['clientState', 'current', 'entitysState', this.entityName])
+        .pipe(filter(value => !!value))
+        .subscribe((entitysFilters: IEntitysFilters) => {
+            // filters
+            this.entitysFiltersApplied = entitysFilters;
+
+            this.customFiltersList =
+            flattenDeep(entitysFilters.search)
+              .filter(elem => elem.type === 'custom');
+
+            if (!!this.entityConfig) {
+              return;
+            }
+
+            // get config
+            this.getConfiguration();
+
+          // get option list
+          this.getFieldList();
+          this.getBooleanValueList();
+          });
+  }
+
+  ngOnDestroy(): void {
+     for (const key of Object.keys(this.subscriptionCollection)) {
+        this.subscriptionCollection[key].unsubscribe();
+      }
+  }
+  // Lifecycle hooks - Angular  (fine)
+
+  /**
+   * Get configuration entity filter
+   */
+  getConfiguration(): void {
+    const entityNameParts = this.entityName.split('_');
+    let entityName = null;
+
+    if (entityNameParts.length === 1) { // is SearchResult or Entity
+      if (this.entityName === NAME_ENTITY_SEARCH_RESULT) {          // is SearchResult
+        // set system fitlers only for entity
+        // for rsql: entity='modulistica',entity='modEntrata'
+        this.filters['entity'] = this._zStoreSrv.getClientConfig('research')['entity'];
+
+        // get config from WidgetsConfig
+        this.entityConfig = this._zStoreSrv.getWidgetConfig(this.entityName);
+      }
+      else { // is Entity
+        this.entityConfig = this._zStoreSrv.getEntityConfig(this.entityName);
+      }
+      entityName = this.entityName;
+    }
+    else { // is Lookup or Related
+      this.isEntityFilter = false;
+
+      // get config
+      this.entityConfig = this._zStoreSrv.getEntityConfig(entityNameParts[0]);
+
+      if (!this.entityConfig) { // is lookup
+        if (entityNameParts[1] === NAME_ENTITY_SEARCH_RESULT) { // is searchresults
+          this.entityConfig = this._zStoreSrv.getWidgetConfig(NAME_ENTITY_SEARCH_RESULT);
+          entityName = NAME_ENTITY_SEARCH_RESULT;
+        }
+        else { // is entity
+          // entityName saved in the EntityState 'entity' filter
+          entityName =
+            flattenDeep(this.entitysFiltersApplied.search)
+              .filter(elem => elem.rsqlPF === 'entity')
+              .map(elem => elem.rsqlSF)[0];
+
+          this.entityConfig = this._zStoreSrv.getEntityConfig(entityName);
+        }
+      }
+      else { // is related
+        // this.entityConfig = this._zStoreSrv.getEntityConfig(entityNameParts[0]);
+        entityName = entityNameParts[0];
+      }
+    }
+
+    // get filters to view( item filters) from configuration
+    for (const filterPermanent of ZOON_ENTITIES_FILTERS_PERMANENT) {
+      this.filters[filterPermanent] = this._zStoreSrv.getClientConfig('research')[filterPermanent];
+      // add filter in fields list
+      this.fields.push(filterPermanent);
+    }
+
+    if (!this.subscriptionCollection.entityConfig) {
+      this.subscriptionCollection.entityConfig =
+        this._zStoreSrv.getPropertySubject$(['clientConfig', 'entities', entityName])
+          .pipe(
+            filter(response => !!response)
+          )
+          .subscribe((entityConfig: IEntityData) => {
+
+            this.entityConfig = entityConfig;
+
+            this.setEntityFilterConfig();
+
+            // set selected value for permanent filters
+            this.setSelectedValuePermanentFilter();
+
+            // subscribe and complete custom filter form
+            this.entityPropValueChanges();
+            this.operartorValueChange();
+          });
+    }
+
+    if (!this.subscriptionCollection.widgetConfig) {
+      this.subscriptionCollection.widgetConfig =
+        this._zStoreSrv.getPropertySubject$(['clientConfig', 'widgets', entityName])
+          .pipe(
+            filter(response => !!response)
+          )
+          .subscribe((entityConfig: IEntityData) => {
+
+            this.entityConfig = entityConfig;
+
+            this.setEntityFilterConfig();
+
+            // set selected value for permanent filters
+            this.setSelectedValuePermanentFilter();
+
+            // subscribe and complete custom filter form
+            this.entityPropValueChanges();
+            this.operartorValueChange();
+          });
+    }
+  }
+
+  /**
+   * set selected value for permanent filters
+   */
+  setSelectedValuePermanentFilter(): void {
+    if (!!this.entityConfig) {
+      for (const field of this.fields) {
+        // value of filter into store
+        const filterValue = flattenDeep(this.entitysFiltersApplied.search)
+          .filter(elem => elem.rsqlPF === field)[0];
+        // value to insert into form
+        const value = this.filters[field].filterDataList
+          .filter(elem => elem.filterDataCatalog.rsql === (filterValue.operator + filterValue.rsqlSF))[0];
+        this.entityFilterForm.get(field).setValue(value);
+      }
+    }
+  }
+
+  /**
+   * Metod for search item list
+   * @param {MatSelectChange} event
+   * @param {string} fieldChange
+   */
+  getEntitySearchPaged(event: MatSelectChange, fieldChange: string): void {
+    if (!event.value || event.value === '') {
+      return;
+    }
+
+    const filtersParameters = this._zStoreSrv.getEntitysState(this.entityName);
+    // get updated id for myItems filters
+    let idFilter = this._zClientSrv.generateIdFilter(!!filtersParameters ? cloneDeep(filtersParameters.search) : undefined);
+    const storedFilters: IFilter[] = flattenDeep(filtersParameters.search);
+
+    // create filters
+    const entityFilters: any[] = [];
+    // for (const field of Object.keys(this.filters)) {
+    const entityFilter = {} as IFilter;
+    const tmp = storedFilters.filter(elem => elem.rsqlPF === fieldChange)[0];
+
+    const regex = /(==|!=|=gt=|=ge=|=le=|=lt=|=gle=|=\*=|=!\*=)/g;
+    const found = event.value.filterDataCatalog.rsql.match(regex)[0];
+
+    if (fieldChange === 'entity') {
+      if (!!tmp) {
+        tmp.rsqlSF = event.value.filterDataCatalog.rsql.split(found)[1];
+        tmp.operator = found;
+        tmp.labelDataMultilingual =
+          this.setLabelMultilingualFilter(
+            tmp.operator,
+            this.filters[fieldChange].labelMultilingual,
+            event.value.filterDataCatalog.labelDataMultilingual
+          );
+      } else {
+        entityFilter.id = idFilter++;
+        entityFilter.type = 'system';
+        entityFilter.rsqlPF = fieldChange;
+        entityFilter.rsqlSF = event.value.filterDataCatalog.rsql.split(found)[1];
+        entityFilter.operator = found;
+        entityFilter.labelDataMultilingual =
+          this.setLabelMultilingualFilter(
+            entityFilter.operator,
+            this.filters[fieldChange].labelMultilingual,
+            event.value.filterDataCatalog.labelDataMultilingual
+          );
+        entityFilters.push([entityFilter]);
+      }
+    } else {
+      if (!!tmp) {
+        tmp.rsqlSF = event.value.filterDataCatalog.rsql.split(found)[1];
+        tmp.operator = found;
+        tmp.labelDataMultilingual =
+          this.setLabelMultilingualFilter(
+            tmp.operator,
+            this.filters[fieldChange].labelMultilingual,
+            event.value.filterDataCatalog.labelDataMultilingual
+          );
+      } else {
+        entityFilter.id = idFilter++;
+        entityFilter.type = 'system';
+        entityFilter.rsqlPF = fieldChange;
+        entityFilter.rsqlSF = event.value.filterDataCatalog.rsql.split(found)[1];
+        entityFilter.operator = found;
+        entityFilter.labelDataMultilingual =
+          this.setLabelMultilingualFilter(
+            entityFilter.operator,
+            this.filters[fieldChange].labelMultilingual,
+            event.value.filterDataCatalog.labelDataMultilingual
+          );
+        entityFilters.push([entityFilter]);
+      }
+    }
+
+    // add new filters to filtersParameters
+    filtersParameters.search.push(...entityFilters);
+
+    // set entity's filters
+    this._zStoreSrv.setEntitysState(this.entityName, filtersParameters);
+  }
+
+  /**
+   * Method for initialize filters forms
+   * @param {FilterTypes} type
+   */
+  initializeForm(type: FilterTypes): void {
+    switch (type) {
+      case 'general':
+        const formFields: IFormControlNames[] = [];
+        for (const field of Object.keys(this.filters)) {
+          formFields.push({
+            type: this.filters[field].type,
+            name: this.filters[field].filterName,
+            permissions: {writable: true},
+            entityComponentWidget: {type: this.filters[field].type},
+          });
+        }
+        this.entityFilterForm = this._zViewSrv.initializeFormGroup(formFields);
+        break;
+      case 'custom':
+        this.newCustomFilterForm = this._zViewSrv.initializeFormGroup(this.newCustomFilterFields);
+        break;
+    }
+  }
+
+  /**
+   * Method for set label multilingual of filters applied
+   * @param {string} operator
+   * @param {IMultilingual} field
+   * @param {IMultilingual} labelMultilingual
+   * @return {IMultilingual}
+   */
+  setLabelMultilingualFilter(operator: string, field: IMultilingual, labelMultilingual: IMultilingual): IMultilingual {
+    const label = {} as IMultilingual;
+    const regex = /(==|!=|=gt=|=ge=|=le=|=lt=|=gle=|=\*=|=!\*=)/g;
+    const found = operator.match(regex)[0];
+    label.it = field.it + COND_SEARCH_MULTILINGUAL[found].it + labelMultilingual.it;
+    label.en = field.en + COND_SEARCH_MULTILINGUAL[found].en + labelMultilingual.en;
+    return label;
+  }
+  /////////////////////////////////////////////////////////
+
+  // Custom Filters //////////////////////////////////////
+  /**
+   * Open form 'create new filter'
+   */
+  openNewCustomFilter(): void {
+    this.hideNewFilterForm = false;
+  }
+
+  /**
+   * Close custom filters from the list
+   */
+  closeNewCustomFilter(): void {
+    // hide secondValue field
+    // @ts-ignore
+    this.properties.secondValue.validators = [];
+    // reset form
+    this.properties.firstValue.permissions.visible = false;
+    this.properties.secondValue.permissions.visible = false;
+    this.customFilterOptionsList.operator = CUSTOM_FILTER_OPTIONS_LISTS.operator.concat();
+
+    // reset editModeFilterId
+    this.editModeFilterId = null;
+
+    this.newCustomFilterForm.reset();
+    this.hideNewFilterForm = true;
+  }
+
+  /**
+   * Remove custom filters from the list
+   * @param {string} searchedValue
+   */
+  removeCustomFilter(searchedValue: number): void {
+    const filtersEntity = this._zStoreSrv.getEntitysState(this.entityName);
+
+    this.delFilter(searchedValue, filtersEntity.search);
+    // reset button filter
+    this.cancelButtonFilter[searchedValue] = false;
+
+    // reset editModeFilterId
+    this.editModeFilterId = null;
+
+    // set filter in store
+    this._zStoreSrv.setEntitysState(this.entityName, filtersEntity);
+  }
+
+  /**
+   * Delete filter with type === generalEnity
+   * @param {number} idFilter
+   * @param {IFilter[]} filters - filters to analize
+   * @returns {IFilter[]} filters without general
+   */
+  delFilter(idFilter: number, filters: Array<IFilter | IFilter[] | string>): Array<IFilter | IFilter[] | string> {
+    for (let i = 0; i < filters.length; i++) {
+      if (filters.length === 0) {
+        break;
+      } else if (i < 0) {
+        i = 0;
+      }
+
+      if (Array.isArray(filters[i])) {
+        // @ts-ignore
+        filters[i] = this.delFilter(idFilter, filters[i]);
+
+        // @ts-ignore
+        if (filters[i].length === 0) {
+          if ((i + 2) < filters.length) {
+            filters.splice(i, 2);
+          } else {
+            filters.splice(--i, 2);
+          }
+          i--;
+        }
+      }
+      else {
+        if (typeof filters[i] !== 'string') {
+          if ((filters[i] as IFilter).id === idFilter) {
+            if (i + 1 === filters.length) {
+              filters.splice(i - 1, 2);
+            } else {
+              filters.splice(i, 2);
+            }
+            i = i - 2;
+          }
+        }
+      }
+    }
+
+    return filters;
+  }
+
+  /**
+   * Remove all custom filters from the list
+   */
+  removeAllCustomFilters(): void {
+    // buffer respective custom filters
+    this._zStoreSrv.setEntitysStateBuffer(this.entityName);
+
+    if (!!this.isEntityFilter) {
+      // store default filter
+      this._zClientSrv.generateDefaultEntitysFilter(this.entityName);
+    }
+    else {
+      const filters: IEntitysFilters = this._zStoreSrv.getEntitysState(this.entityName);
+      const flatFilters: IFilter[] = flattenDeep(filters.search);
+
+      // verify filter type to remove
+      const typesToRemove =
+        flatFilters
+          .filter(elem => elem.type !== 'base')
+          .map(elem => elem.type);
+
+      for (const type of typesToRemove) {
+        // remove filters non base
+        this._zCommonSvr.removeArrayElem(type, filters.search, 'type');
+      }
+
+      // add item default filter (all-item)
+      this._zClientSrv.generateDefaultFilterItem(filters);
+
+      // reset editModeFilterId
+      this.editModeFilterId = null;
+
+      this._zStoreSrv.setEntitysState(this.entityName, filters);
+    }
+
+    // view success snackbar
+    const actions = [];
+    actions.push({
+      color: null,
+      label: {
+        it: 'zoon-filters.custom.snack-bar.button.cancel',
+        en: 'zoon-filters.custom.snack-bar.button.cancel'
+      },
+      callback: this.restoreFilters.bind(this)
+    });
+
+    const snackBarNoticeRef = this._zViewSrv.viewSnackBar('done', SUCCESS_DELETE_FILTERS, actions);
+
+    this.subscriptionCollection.noticeSubstription =
+      snackBarNoticeRef
+        .subscribe(afterDismissed => {
+          this._zStoreSrv.setClientState('entitysStateBuffer', {});
+        });
+  }
+
+  /**
+   * Restore bufferezed filters (entitysState)
+   */
+  restoreFilters(): void {
+    this._zStoreSrv.restoreEntitysState(this.entityName);
+  }
+
+  /**
+   * Add new filter
+   */
+  saveNewCustomFilter(): void {
+    // set form as valid
+    this._zFormValidationSrv.setFormAsValid(this.newCustomFilterForm);
+
+    // required fields
+    const requiredFields =
+      this.newCustomFilterFields
+        .filter(elem => !!elem.entityComponentFormConfig.validator && elem.entityComponentFormConfig.validator.includes('required'))
+        .map(elem => elem.name);
+
+    // check validity of the specific fields
+    for(let field in this.newCustomFilterForm){
+      this._zFormValidationSrv.checkRequireValueValidity(field, this.newCustomFilterForm.get(field)?.value.name);
+    }
+
+    this._zFormValidationSrv.checkFormValidity(this.newCustomFilterForm, this.properties);
+
+    // check form is valid
+    if (!(this.newCustomFilterForm.valid || (!this.newCustomFilterForm.valid && !this.newCustomFilterForm.invalid))) {
+      // error
+      this._zViewSrv.viewSnackBar('error', FAIL_ERROR_ADD_NEW_CUSTOM_FILTER);
+      return;
+    }
+
+    // get fitlers from the store
+    const filters: IEntitysFilters = this._zStoreSrv.getEntitysState(this.entityName);
+    let idFilter = !!this.editModeFilterId ? this.editModeFilterId : this._zClientSrv.generateIdFilter(!!filters ? cloneDeep(filters.search) : undefined);
+
+    // get operator
+    const operator = this.newCustomFilterForm.controls.operator.value.name;
+    const customValuesFields = ['firstValue'];
+    if (operator === '=gle=') {
+      customValuesFields.push('secondValue');
+    }
+
+    // new filters
+    let newFilters: IFilter | string | Array<IFilter | string> = [];
+
+    for (const [index, cvField] of customValuesFields.entries()) {
+      const newCustomFilter = {} as IFilter;
+      newCustomFilter.id = idFilter;
+      newCustomFilter.type = 'custom';
+      newCustomFilter.rsqlPF = this.newCustomFilterForm.controls.entityProp.value.name;
+
+      // x operator
+      if (operator === '=gle=') {
+        if (index === 0) {
+          newCustomFilter.operator = '=ge=';
+        } else {
+          newCustomFilter.operator = '=le=';
+        }
+      } else {
+        newCustomFilter.operator = operator;
+      }
+
+      // x sf & label
+      // if field is date
+      if (this.entityFieldsConfig[this.newCustomFilterForm.controls[requiredFields[0]].value.name].type === 'datetime') {
+        newCustomFilter.rsqlSF = this._datePipe.transform(this.newCustomFilterForm.controls[cvField].value, LOCALE_DATE_FORMATS.uts);
+        newCustomFilter.labelDataMultilingual = this.setLabelMultilingualFilter(
+            newCustomFilter.operator,
+            this.entityFieldsConfig[this.newCustomFilterForm.controls[requiredFields[0]].value.name].entityComponentTableConfig.labelMultilingual,
+          {
+            it: this._zFormValidationSrv.getFieldValue( this._datePipe.transform(this.newCustomFilterForm.controls[cvField].value, LOCALE_DATE_FORMATS['it-IT'])) as string,
+            en: this._zFormValidationSrv.getFieldValue( this._datePipe.transform(this.newCustomFilterForm.controls[cvField].value, LOCALE_DATE_FORMATS['en-GB'])) as string
+          }
+        );
+      }
+      else {
+        newCustomFilter.rsqlSF = this.newCustomFilterForm.controls[cvField].value;
+        newCustomFilter.labelDataMultilingual = this.setLabelMultilingualFilter(
+            newCustomFilter.operator,
+            this.entityFieldsConfig[this.newCustomFilterForm.controls[requiredFields[0]].value.name].entityComponentTableConfig.labelMultilingual,
+            {
+              it: this._zFormValidationSrv.getFieldValue(this.newCustomFilterForm.controls[cvField].value) as string,
+              en: this._zFormValidationSrv.getFieldValue(this.newCustomFilterForm.controls[cvField].value) as string
+            }
+        );
+      }
+
+      newFilters.push(newCustomFilter);
+      // add logic operator
+      if (index < customValuesFields.length - 1) {
+        newFilters.push('AND');
+      }
+      // set idFilter when editModeFilterId is valorise -> get next available value for idFilter
+      if (!!this.editModeFilterId) {
+        idFilter = this._zClientSrv.generateIdFilter(!!filters ? cloneDeep(filters.search) : undefined);
+      } else { // default set next id
+        idFilter++;
+      }
+    }
+
+    // biuld filter
+    if (newFilters.length === 1) {
+      newFilters = newFilters[0];
+    }
+
+    if (filters.search.length > 0) {
+      if (!!this.editModeFilterId) {
+        // update filters -> replace filter based on id
+          this.updateFilters(filters.search, newFilters);
+      } else {
+        filters.search = filters.search.concat(['AND', newFilters]);
+      }
+    }
+    else {
+      if (!!this.editModeFilterId) {
+        // update filters -> replace filter based on id
+        this.updateFilters(filters.search, newFilters);
+      } else {
+        filters.search = filters.search.concat(newFilters);
+      }
+    }
+
+    // reset editModeFilterId
+    this.editModeFilterId = null;
+
+    // set filters in the store (only in the store) local list will be get list from the store bt subscribers
+    this._zStoreSrv.setEntitysState(this.entityName, filters);
+
+    // hide secondValue field
+    this.properties.firstValue.permissions.visible = false;
+    this.properties.secondValue.permissions.visible = false;
+    // @ts-ignore
+    this.properties.secondValue.validators = [];
+    // reset form
+    this.newCustomFilterForm.reset();
+  }
+
+  /**
+   * Checks if the new custom filter form field is valid
+   * @param {string} field
+   */
+  isValid(field: string): boolean {
+    if (!!this.newCustomFilterForm) {
+      return this.newCustomFilterForm.get(field).valid ||
+              (!this.newCustomFilterForm.get(field).valid && !this.newCustomFilterForm.get(field).invalid);
+    }
+    return true;
+  }
+
+  /**
+   * For confirm delete custom filter
+   * @param {number} id
+   */
+  confirmRemoveCustomFilter(id: number): void {
+    this.cancelButtonFilter[id] = true;
+  }
+
+  // Custom Filters //////////////////////////////////////////////////////
+  /**
+   * Method for combobox compareWith
+   * @param {any} listElem
+   * @param {any} selectedElem
+   */
+  comboboxCompareWith(listElem: any, selectedElem: any): boolean {
+    return listElem.filterDataCatalog.rsql === selectedElem?.filterDataCatalog?.rsql;
+  }
+
+  /**
+   * Set configuration for entity's filter
+   */
+  setEntityFilterConfig(): void {
+    this.customFilterOptionsList.operator = CUSTOM_FILTER_OPTIONS_LISTS.operator.concat();
+
+    const entityComponentList = cloneDeep(this.entityConfig.entityComponentList);
+    // view al properties with searchable === '1'
+    // da quanto definito nella call con L.DiRome e E. strada il 16/03/2022 eliminata la condizione su visible === '1' (vedere email FIP: stima requisito modifica filtro)
+    this.customFilterOptionsList.entityProp =
+      entityComponentList
+        .filter(elem =>
+          elem.entityComponentTableConfig !== null &&
+          elem.entityComponentTableConfig.entityTableColumn === '1' &&
+          elem.searchable === '1'
+        )
+        .map(elem => {
+          if (!!elem.entityComponentRelated) {
+            // @ts-ignore
+            elem.name = elem.entityComponentRelated.name + '_' + elem.name;
+          }
+          return elem;
+        });
+
+    this.entityFieldsConfig = keyBy(this.customFilterOptionsList.entityProp, 'name');
+
+    // init form on base of the filter's keys
+    this.initializeForm('general');
+    // init form for new custom filters
+    this.initializeForm('custom');
+  }
+
+  /**
+   * Event for close sidenav filters
+   */
+  closeSideNav(): void {
+    this.closeFilterSidenav.emit(true);
+  }
+
+  /**
+   * Open filter in update mode
+   * @param {IFilter} filter
+   */
+  updateFilter(filter: IFilter): void {
+    // set editModeFilterId with filter selected
+    this.editModeFilterId = filter.id;
+    // set flag for view form & initialize form
+    this.hideNewFilterForm = false;
+    this.newCustomFilterForm = this._zViewSrv.initializeFormGroup(this.newCustomFilterFields);
+
+    if (!!this.subscriptionCollection.entityProp){
+      this.subscriptionCollection.entityProp.unsubscribe();
+    }
+    // set subscription for entityProp valueChanges
+    this.entityPropValueChanges();
+
+    if (!!this.subscriptionCollection.operator) {
+      this.subscriptionCollection.operator.unsubscribe();
+    }
+    // set subscription for operator valueChanges
+    this.operartorValueChange();
+
+    // set entityProp by filter
+    this.newCustomFilterForm.get('entityProp').setValue(this.entityFieldsConfig[filter.rsqlPF]);
+
+    // set visible field firstValue
+    this.properties.firstValue.permissions.visible = true;
+
+    // set unvisible field secondValue and remove validators
+    // @ts-ignore
+    this.properties.secondValue.validators = [];
+    this.properties.secondValue.permissions.visible = false;
+
+    // update operators list by selected field type
+    const propType = this.entityFieldsConfig[filter.rsqlPF].type;
+    this.customFilterOptionsList.operator =
+      CUSTOM_FILTER_OPTIONS_LISTS.operator
+        .filter(operator => operator.types.includes(propType));
+
+    if (propType === 'datetime') {
+      this.properties.firstValue.entityComponentWidget = this.entityFieldsConfig[filter.rsqlPF].entityComponentWidget;
+      this.properties.secondValue.entityComponentWidget = this.entityFieldsConfig[filter.rsqlPF].entityComponentWidget;
+      this.properties.firstValue.entityComponentWidget.datePattern = ONLY_VIEW_DATE;
+      this.properties.secondValue.entityComponentWidget.datePattern = ONLY_VIEW_DATE;
+    }
+    else if (propType === 'boolean') { // use boolean for type checkbox and switch
+      this.properties.firstValue.entityComponentWidget = {type: 'boolean'};
+      this.properties.secondValue.entityComponentWidget = {type: 'boolean'};
+    }
+    else { // use texbox for all other types: lookup, autocomplete
+      this.properties.firstValue.entityComponentWidget = {type: 'textbox'};
+      this.properties.secondValue.entityComponentWidget = {type: 'textbox'};
+    }
+    // set operator by filter
+    this.newCustomFilterForm.get('operator').setValue(this.customFilterOptionsList.operator.filter(el => el.name === filter.operator)[0]);
+    // set firstValue by filter
+    this.newCustomFilterForm.get('firstValue').setValue(filter.rsqlSF);
+    this.getFieldList();
+  }
+
+  /**
+   * Replace filter based on id
+   * @param {any[]} filters
+   * @param {Array<IFilter | string> | IFilter | string} newFilters
+   * @return any[]
+   */
+  updateFilters(filters: any[], newFilters: Array<IFilter | string> | IFilter | string): any[] {
+    for (let i = 0; i < filters.length; i++) {
+      if (Array.isArray(filters[i])) {
+        filters[i] = this.updateFilters(filters[i], newFilters);
+      } else {
+        if (!!filters[i].id && filters[i].id === this.editModeFilterId) {
+          filters[i] = newFilters;
+        }
+      }
+    }
+    return filters;
+  }
+
+  /**
+   * Method to populate filed list combobox
+   */
+  getFieldList(): void {
+    for (let elem in this.customFilterOptionsList) {
+      this.optionList[elem] = [];
+
+      // get filterDataList of all fields
+      let array = this.customFilterOptionsList[elem];
+      for (let item in array) {
+      //   // populate list
+        this.optionList[elem].push({value: array[item].entityComponentTableConfig.labelMultilingual, key: array[item]})
+      }
+    }
+  }
+
+  /**
+   * Method to populate boolean combobox list
+   */
+  getBooleanValueList(): void {
+    this.booleanList = cloneDeep(this.valueCombo);
+    this.booleanList.map(elem => {
+      elem.value = elem.labelMultilingual;
+      delete elem.labelMultilingual;
+    });
+  }
+
+  /**
+   * Method to complete filter on entityProp field
+   */
+  entityPropValueChanges(): void {
+    // set subscription for entityProp valueChanges
+    this.subscriptionCollection.entityProp =
+    this.newCustomFilterForm?.get('entityProp')?.valueChanges
+      .subscribe({
+        next: (res) => {
+          if (!res) { // null selected
+            this.properties.firstValue.permissions.visible = false;
+            this.properties.secondValue.permissions.visible = false;
+            this.customFilterOptionsList.operator = CUSTOM_FILTER_OPTIONS_LISTS.operator.concat();
+          }
+          else {
+            this.properties.firstValue.permissions.visible = true;
+
+            // update operators list by selected field type
+            const propType = this.entityFieldsConfig[res.name].type;
+            this.customFilterOptionsList.operator =
+              CUSTOM_FILTER_OPTIONS_LISTS.operator
+                .filter(operator => operator.types.includes(propType));
+            this.getFieldList();
+
+
+            if (propType === 'datetime') {
+              this.properties.firstValue.entityComponentWidget = this.entityFieldsConfig[res.name].entityComponentWidget;
+              this.properties.secondValue.entityComponentWidget = this.entityFieldsConfig[res.name].entityComponentWidget;
+              this.properties.firstValue.entityComponentWidget.datePattern = ONLY_VIEW_DATE;
+              this.properties.secondValue.entityComponentWidget.datePattern = ONLY_VIEW_DATE;
+            }
+            else if (propType === 'boolean') { // use boolean for type checkbox and switch
+              this.properties.firstValue.entityComponentWidget = {type: 'boolean'};
+              this.properties.secondValue.entityComponentWidget = {type: 'boolean'};
+            }
+            else { // use texbox for all other types: lookup, autocomplete
+              this.properties.firstValue.entityComponentWidget = {type: 'textbox'};
+              this.properties.secondValue.entityComponentWidget = {type: 'textbox'};
+            }
+
+            let operatorValue = this.newCustomFilterForm.get('operator').value;
+            const operators = this.customFilterOptionsList.operator.map(operator => operator.name);
+            if (!operators.includes(operatorValue)) {
+              this.newCustomFilterForm.get('operator').setValue(null);
+              operatorValue = null;
+            }
+
+            if (operatorValue === '=gle=') {
+              this.properties.secondValue.permissions.visible = true;
+            }
+          }
+          this.properties.firstValue.multeplicity = 1;
+          this.properties.secondValue.multeplicity = 1;
+        }
+      })
+  }
+
+  /**
+   * Method to complete filter on operator field
+   */
+  operartorValueChange(): void {
+    // set subscription for operator valueChanges
+    this.subscriptionCollection.operator =
+    this.newCustomFilterForm.get('operator')?.valueChanges
+      .subscribe({
+        next: (res) => {
+          if (res) {
+            if (res.name === '=gle=') {
+              // visualizzo il campo epr il secondo valore
+              // @ts-ignore
+              this.properties.secondValue.validators = ['required'];
+              this.properties.secondValue.permissions.visible = true;
+            } else {
+              // @ts-ignore
+              this.properties.secondValue.validators = [];
+              this.properties.secondValue.permissions.visible = false;
+            }
+          }
+        }
+      })
+  }
+}
