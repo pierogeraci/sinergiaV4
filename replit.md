@@ -56,5 +56,6 @@ The communicator service has no authentication layer.
 
 ## User preferences
 
+- Rispondere sempre in italiano
 - Keep existing project structure (monorepo layout with one directory per service)
 - Do not migrate to a different build system
