@@ -1,0 +1,1311 @@
+package it.hndigee.zoonengine.domain.service;
+
+import io.micrometer.common.util.StringUtils;
+import it.hndigee.zoonengine.application.inputport.*;
+import it.hndigee.zoonengine.application.mapper.ZoonEntityToResponseMapper;
+import it.hndigee.zoonengine.application.outputport.EventHandler;
+import it.hndigee.zoonengine.application.outputport.MongoDbOutputPort;
+import it.hndigee.zoonengine.domain.ZoonPermission;
+import it.hndigee.zoonengine.domain.event.RegisterZoonEntityEvent;
+import it.hndigee.zoonengine.domain.exception.BusinessRuleViolationException;
+import it.hndigee.zoonengine.domain.exception.ResourceNotFoundBusinessException;
+import it.hndigee.zoonengine.domain.exception.TechnicalException;
+import it.hndigee.zoonengine.domain.model.*;
+import it.hndigee.zoonengine.domain.model.search.*;
+import it.hndigee.zoonengine.infrastructure.mapper.SearchCriteriaMapper;
+import it.hndigee.zoonengine.infrastructure.mapper.SearchCriteriaPageableMapper;
+import it.hndigee.zoonengine.infrastructure.mapper.ZoonEntityDocumentMapper;
+import it.hndigee.zoonengine.infrastructure.persistence.entity.ZoonEntityDocument;
+import it.hndigee.zoonengine.infrastructure.rest.data.request.admin.ZoonEntityResponseDTO;
+import it.hndigee.zoonengine.infrastructure.rest.data.response.admin.ComponentDTO;
+import it.hndigee.zoonengine.infrastructure.rest.data.response.search.SearchResults;
+import lombok.extern.slf4j.Slf4j;
+import org.bson.types.ObjectId;
+import org.springframework.beans.factory.annotation.Autowired;
+
+import java.time.Instant;
+import java.util.*;
+
+import static it.hndigee.zoonengine.domain.exception.BusinessExceptionErrorCode.*;
+import static it.hndigee.zoonengine.domain.model.ZoonEntity.ZoonEntityStatus.areNotValidStatusValues;
+
+@Slf4j
+public class ZoonEntityService implements ZoonEntityUseCase{
+
+    private final EventHandler eventOutputPort;
+    private final MongoDbOutputPort<ZoonEntityDocument> mongoDbOutputPort;
+    private final ZoonEntityHierarchyListUseCase zoonEntityHierarchyListUseCase;
+    private final ZoonApplicationRoleUseCase zoonApplicationRoleUseCase;
+    private final Property2EntityUseCase property2EntityUseCase;
+    private final Job2EntityUseCase job2EntityUseCase;
+    private final Action2EntityUseCase action2EntityUseCase;
+    private final Permission2EntityUseCase permission2EntityUseCase;
+    private final Content2EntityUseCase content2EntityUseCase;
+    private final Job2ApplicationRoleUseCase job2ApplicationRoleUseCase;
+    private final Workflow2EntityUseCase workflow2EntityUseCase;
+    private final Policy2EntityUseCase policy2EntityUseCase;
+    private final Layout2EntityUseCase layout2EntityUseCase;
+    //    TODO: Considerare di spostare la costante in una classe di configurazione o a db
+    private static final String COLLECTION_NAME = "ZoonEntityModel";
+
+    @Autowired
+    private SearchCriteriaMapper searchCriteria2QueryMapper;
+    @Autowired
+    private SearchCriteriaPageableMapper searchCriteriaPageableMapper;
+    @Autowired
+    private ZoonEntityDocumentMapper zoonEntityDocumentMapper;
+    @Autowired
+    private ZoonEntityToResponseMapper zoonEntityToResponseMapper;
+
+    public ZoonEntityService(EventHandler eventOutputPort, MongoDbOutputPort<ZoonEntityDocument> mongoDbOutputPort, ZoonEntityHierarchyListUseCase zoonEntityHierarchyListUseCase, ZoonApplicationRoleUseCase zoonApplicationRoleUseCase, Property2EntityUseCase property2EntityUseCase, Job2EntityUseCase job2EntityUseCase, Action2EntityUseCase action2EntityUseCase, Permission2EntityUseCase permission2EntityUseCase, Content2EntityUseCase content2EntityUseCase, Job2ApplicationRoleUseCase job2ApplicationRoleUseCase, Workflow2EntityUseCase workflow2EntityUseCase, Policy2EntityUseCase policy2EntityUseCase, Layout2EntityUseCase layout2EntityUseCase) {
+        this.eventOutputPort = eventOutputPort;
+        this.mongoDbOutputPort = mongoDbOutputPort;
+        this.zoonEntityHierarchyListUseCase = zoonEntityHierarchyListUseCase;
+        this.zoonApplicationRoleUseCase = zoonApplicationRoleUseCase;
+        this.property2EntityUseCase = property2EntityUseCase;
+        this.job2EntityUseCase = job2EntityUseCase;
+        this.action2EntityUseCase = action2EntityUseCase;
+        this.permission2EntityUseCase = permission2EntityUseCase;
+        this.content2EntityUseCase = content2EntityUseCase;
+        this.job2ApplicationRoleUseCase = job2ApplicationRoleUseCase;
+        this.workflow2EntityUseCase = workflow2EntityUseCase;
+        this.policy2EntityUseCase = policy2EntityUseCase;
+        this.layout2EntityUseCase = layout2EntityUseCase;
+    }
+
+    /**
+     * Crea una nuova ZoonEntity applicando le validazioni e i vincoli del dominio.
+     *
+     * Flusso principale:
+     * - valida input e unicità del nome all'interno del tenant;
+     * - imposta id e template ereditando dal parent se presente;
+     * - inizializza gerarchie e relazioni (properties, jobs, actions, ecc.);
+     * - persiste il documento Mongo e pubblica l'evento di creazione.
+     *
+     * @param zoonEntity    entità di dominio da creare
+     * @param tenantId      identificativo del tenant
+     * @param currentUser   utente che effettua l'operazione
+     * @return              entità creata (ultima versione)
+     * @throws BusinessRuleViolationException se violazioni di regole di business (es. workflow non valido)
+     * @throws TechnicalException             se il salvataggio fallisce
+     */
+    @Override
+    public ZoonEntity create(ZoonEntity zoonEntity, String tenantId, String currentUser) {
+        validateZoonEntityForCreation(zoonEntity);
+
+        checkEntityNameUniqueness(zoonEntity.getEntityName(), tenantId);
+
+        zoonEntity.setId(Optional.ofNullable(zoonEntity.getId()).orElse(new ObjectId()));
+
+        if (zoonEntity.getStatus().equals(ZoonEntity.ZoonEntityStatus.PUBLISHED)) {
+            checkWorkflowValidity(zoonEntity);
+        }
+
+        if (zoonEntity.getParentId() != null) {
+            inheritParentAttributes(zoonEntity, tenantId, currentUser);
+        } else if (zoonEntity.getTemplateHtml() == null) {
+            zoonEntity.setTemplateHtml(ZoonEntity.ZoonEntityTemplate.ENTITY);
+        }
+
+        initializeHierarchy(zoonEntity.getId(), tenantId, currentUser);
+        bindEntityRelations(zoonEntity, tenantId, currentUser);
+
+        ZoonEntityDocument document = buildZoonEntityDocument(zoonEntity, currentUser);
+        ZoonEntityDocument result = mongoDbOutputPort.save(document, tenantId, COLLECTION_NAME);
+
+        if (result == null || result.getId() == null) {
+            throw new TechnicalException("Failed to create ZoonEntity", FAILED_CREATE_ZOON_ENTITY_ERROR_CODE, new Exception("InsertOneResult is null"));
+        }
+
+        ZoonEntity createdZoonEntity = findById(result.getId(), tenantId);
+        publishEvent(createdZoonEntity, "/createZoonEntity", "ZoonEntityCreated", tenantId, currentUser);
+
+        return createdZoonEntity;
+    }
+
+    /**
+     * Aggiorna una ZoonEntity. Se lo stato è DRAFT esegue un semplice aggiornamento in-place;
+     * altrimenti crea una nuova versione e aggiorna gerarchie e associazioni correlate.
+     *
+     * @param zoonEntity  entità da aggiornare
+     * @param tenantId    tenant di riferimento
+     * @param currentUser utente che effettua l'operazione
+     * @return            entità aggiornata (ultima versione)
+     * @throws ResourceNotFoundBusinessException se l'entità non esiste
+     * @throws BusinessRuleViolationException    se la transizione di stato non è valida
+     */
+    @Override
+    public ZoonEntity update(ZoonEntity zoonEntity, String tenantId, String currentUser) {
+        if (zoonEntity.getStatus() == ZoonEntity.ZoonEntityStatus.DRAFT) {
+            return simpleUpdate(zoonEntity, tenantId, currentUser);
+        }
+
+        validateEntityForUpdate(zoonEntity, tenantId);
+
+        ZoonEntityDocument newDocument = prepareNewVersionDocument(zoonEntity, tenantId, currentUser);
+        ZoonEntityDocument oldDocument = zoonEntityDocumentMapper.domainObj2OutputObject(findById(zoonEntity.getId(), tenantId));
+
+        updateEntityHierarchy(zoonEntity, newDocument.getId(), tenantId, currentUser);
+        updateAssociations(zoonEntity, newDocument.getId(), tenantId, currentUser);
+        updateSubAssociations(newDocument, zoonEntity.getId(), newDocument.getId());
+
+        mongoDbOutputPort.update(oldDocument, tenantId, COLLECTION_NAME);
+        ZoonEntityDocument saved = mongoDbOutputPort.save(newDocument, tenantId, COLLECTION_NAME);
+
+        ZoonEntity updatedZoonEntity = findById(saved.getId(), tenantId);
+        publishEvent(updatedZoonEntity, "/updatedZoonEntity", "ZoonEntityUpdated", tenantId, currentUser);
+
+        return updatedZoonEntity;
+    }
+
+    /**
+     * Aggiornamento semplice in-place della ZoonEntity per lo stato DRAFT.
+     * Non crea una nuova versione; conserva dati di creazione, aggiorna metadata di modifica
+     * e riallinea le associazioni col nuovo contenuto.
+     *
+     * @param zoonEntity  entità da aggiornare
+     * @param tenantId    tenant di riferimento
+     * @param currentUser utente che effettua l'operazione
+     * @return            entità aggiornata
+     * @throws ResourceNotFoundBusinessException se l'entità non esiste
+     * @throws IllegalArgumentException          se l'id è nullo
+     */
+    @Override
+    public ZoonEntity simpleUpdate(ZoonEntity zoonEntity, String tenantId, String currentUser) {
+        if (zoonEntity == null || zoonEntity.getId() == null) {
+            throw new IllegalArgumentException(OBJECT_ID_NULL_ERROR_CODE);
+        }
+        Optional<ZoonEntityDocument> existingDocument = mongoDbOutputPort.findById(zoonEntity.getId(), tenantId, COLLECTION_NAME, ZoonEntityDocument.class);
+        if (existingDocument.isEmpty()) {
+            throw new ResourceNotFoundBusinessException("ZoonEntity not found with id: " + zoonEntity.getId(), RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE);
+        }
+
+        ZoonEntityDocument document = zoonEntityDocumentMapper.domainObj2OutputObject(zoonEntity);
+
+        if (zoonEntity.getParentId() != null) {
+            ZoonEntity zoonEntityParent = findById(zoonEntity.getParentId(), tenantId);
+            zoonEntity.setTemplateHtml(zoonEntityParent.getTemplateHtml());
+        } else if (zoonEntity.getTemplateHtml() == null) {
+            zoonEntity.setTemplateHtml(ZoonEntity.ZoonEntityTemplate.ENTITY);
+        }
+        document.setCreationDate(existingDocument.get().getCreationDate());
+        document.setCreationUser(existingDocument.get().getCreationUser());
+        document.setModificationUser(currentUser);
+        document.setModificationDate(Date.from(Instant.now()));
+        document.setLatestVersion(true);
+
+        updateAssociations(zoonEntity, document.getId(), tenantId, currentUser);
+
+        ZoonEntityDocument saved = mongoDbOutputPort.save(document, tenantId, COLLECTION_NAME);
+        ZoonEntity updatedZoonEntity = findById(saved.getId(), tenantId);
+
+//            TODO: Controllare type e sourceUri se passarli come parametri
+        eventOutputPort.publishAndPersist(new RegisterZoonEntityEvent(this, updatedZoonEntity, "/updatedZoonEntity", "ZoonEntityUpdated", tenantId, currentUser));
+
+        return updatedZoonEntity;
+    }
+
+    /**
+     * Recupera una ZoonEntity per id nel contesto del tenant.
+     * @param id       identificativo dell'entità
+     * @param tenantId tenant di riferimento
+     * @return entità di dominio trovata
+     * @throws ResourceNotFoundBusinessException se non esiste un'entità con l'id indicato
+     * @throws IllegalArgumentException          se l'id è nullo
+     */
+    @Override
+    public ZoonEntity findById(ObjectId id, String tenantId) {
+        if (id == null) {
+            throw new IllegalArgumentException("ZoonEntity ID cannot be null");
+        }
+        Optional<ZoonEntityDocument> document = mongoDbOutputPort.findById(id, tenantId, COLLECTION_NAME, ZoonEntityDocument.class);
+        if (document.isEmpty()) {
+            throw new ResourceNotFoundBusinessException("ZoonEntity not found with id: " + id, RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE);
+        }
+        return zoonEntityDocumentMapper.outputObj2DomainObj(document.get());
+    }
+
+    /**
+     * Trova l'entità associata a un layout dal suo nome nel contesto del tenant.
+     * @param layoutName nome del layout
+     * @param tenantId   tenant di riferimento
+     * @return entità associata al layout indicato
+     * @throws ResourceNotFoundBusinessException se nessuna entità è associata a quel layout
+     * @throws IllegalArgumentException          se layoutName è nullo
+     */
+    public ZoonEntity findByLayoutName(String layoutName, String tenantId) {
+        if (layoutName == null) {
+            throw new IllegalArgumentException("layoutName cannot be null");
+        }
+        List<ZoonEntityDocument> documents = mongoDbOutputPort.findByChild("layouts.name",layoutName,tenantId, COLLECTION_NAME, ZoonEntityDocument.class);
+        if (documents.isEmpty()) {
+            return null;
+        }
+        return zoonEntityDocumentMapper.outputObj2DomainObj(documents.get(0));
+    }
+
+    /**
+     * Trova l'entità per id e nome policy associata all'entità stessa.
+     * @param entityId   id dell'entità
+     * @param policyName nome della policy
+     * @param tenantId   tenant di riferimento
+     * @return entità se trovata, altrimenti null
+     * @throws IllegalArgumentException se policyName è nullo
+     */
+    public ZoonEntity findByPolicyNameAndEntity(String entityId,String policyName, String tenantId) {
+        if (policyName == null) {
+            throw new IllegalArgumentException("policyName cannot be null");
+        }
+
+
+        Optional<ZoonEntityDocument> documents = mongoDbOutputPort.findDocumentByMultiFieldEqualsTo("policies.name",policyName,"_id",entityId,tenantId, COLLECTION_NAME, ZoonEntityDocument.class);
+        if (documents.isEmpty()) {
+            return null;
+        }
+        return zoonEntityDocumentMapper.outputObj2DomainObj(documents.get());
+    }
+
+
+    /**
+     * Recupera una ZoonEntity non cancellata logicamente per id.
+     * @param id       identificativo dell'entità
+     * @param tenantId tenant di riferimento
+     * @return entità trovata
+     * @throws ResourceNotFoundBusinessException se non trovata
+     * @throws IllegalArgumentException          se id è nullo
+     */
+    public ZoonEntity findByIdNotDeleted(ObjectId id, String tenantId) {
+        if (id == null) {
+            throw new IllegalArgumentException("ZoonEntity ID cannot be null");
+        }
+        Optional<ZoonEntityDocument> document = mongoDbOutputPort.findByIdNotDeleted(id, tenantId, COLLECTION_NAME, ZoonEntityDocument.class);
+        if (document.isEmpty()) {
+            throw new ResourceNotFoundBusinessException("ZoonEntity not found with id: " + id, RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE);
+        }
+        return zoonEntityDocumentMapper.outputObj2DomainObj(document.get());
+    }
+
+    /**
+     * Esegue la cancellazione logica di una ZoonEntity e la rimozione di tutte le sue relazioni.
+     * Esegue anche la cancellazione ricorsiva dei figli nella gerarchia.
+     *
+     * @param id          id dell'entità da eliminare
+     * @param tenantId    tenant di riferimento
+     * @param currentUser utente che effettua l'operazione
+     * @throws ResourceNotFoundBusinessException se l'entità non esiste
+     */
+    @Override
+    public void deleteById(ObjectId id, String tenantId, String currentUser) {
+        validateZoonEntityExists(id, tenantId);
+
+        deleteAllChildrenRecursively(id, tenantId, currentUser);
+        removeEntityFromHierarchy(id, tenantId, currentUser);
+
+        ZoonEntity entity = findById(id, tenantId);
+
+        removeEntityFromProperties(entity, tenantId, currentUser);
+        removeEntityFromJobs(entity, tenantId, currentUser);
+        removeEntityFromActions(entity, tenantId, currentUser);
+        removeEntityFromPermissions(entity, tenantId, currentUser);
+        removeEntityFromContents(entity, tenantId, currentUser);
+        removeEntityFromWorkflows(entity, tenantId, currentUser);
+
+        mongoDbOutputPort.logicalDelete(id, tenantId, COLLECTION_NAME, currentUser);
+        publishEvent(entity, "/deletedZoonEntity", "ZoonEntityDeleted", tenantId, currentUser);
+    }
+
+
+    /**
+     * Restituisce una ZoonEntity per nome e versione specifica.
+     * @param name      nome logico dell'entità
+     * @param version   versione richiesta
+     * @param tenantId  tenant di riferimento
+     * @return entità corrispondente
+     * @throws ResourceNotFoundBusinessException se il nome non esiste nel tenant
+     */
+    @Override
+    public ZoonEntity findByNameAndVersion(String name, int version, String tenantId) {
+        List<ZoonEntityDocument> zoonEntityDocumentList = getZoonEntityDocumentList(name, tenantId);
+        ZoonEntityDocument zoonEntityDocument = zoonEntityDocumentList.stream().filter(Objects::nonNull).filter(doc -> doc.getVersion() == version).findFirst().orElseThrow();
+        return zoonEntityDocumentMapper.outputObj2DomainObj(zoonEntityDocument);
+    }
+
+    /**
+     * Restituisce l'elenco dei documenti Mongo per un nome di entità nel tenant.
+     * Utilizzato come base per le ricerche per versione/ultima versione.
+     * @param name     nome logico dell'entità
+     * @param tenantId tenant di riferimento
+     * @return lista dei documenti corrispondenti
+     * @throws ResourceNotFoundBusinessException se nessun documento è presente per il nome indicato
+     */
+    private List<ZoonEntityDocument> getZoonEntityDocumentList(String name, String tenantId) {
+        List<ZoonEntityDocument> entityName = mongoDbOutputPort.findDocumentListByFieldEqualsTo("entityName", name, tenantId, COLLECTION_NAME, ZoonEntityDocument.class);
+        if (entityName.isEmpty()) {
+            throw new ResourceNotFoundBusinessException("ZoonEntity not found with name: " + name, RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE);
+        }
+        return entityName;
+    }
+
+    /**
+     * Restituisce l'ultima versione PUBLISHED di una ZoonEntity dato il suo nome.
+     * @param name     nome logico dell'entità
+     * @param tenantId tenant di riferimento
+     * @return ultima versione pubblicata dell'entità
+     * @throws ResourceNotFoundBusinessException se l'entità non esiste o l'ultima versione è in DRAFT
+     */
+    @Override
+    public ZoonEntity findByNameLastVersion(String name, String tenantId) {
+        List<ZoonEntityDocument> zoonEntityDocumentList = getZoonEntityDocumentList(name, tenantId);
+        Optional<ZoonEntityDocument> zoonEntityDocumentOptional = zoonEntityDocumentList.stream().max(Comparator.comparingInt(ZoonEntityDocument::getVersion));
+        if (zoonEntityDocumentOptional.isEmpty()) {
+            throw new ResourceNotFoundBusinessException("ZoonEntity not found with name: " + name, RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE);
+        }
+        ZoonEntityDocument zoonEntityDocument = zoonEntityDocumentOptional.get();
+        if (zoonEntityDocument.getStatus().equals(ZoonEntity.ZoonEntityStatus.DRAFT)) {
+            throw new ResourceNotFoundBusinessException("ZoonEntity with name: " + name + " not in state PUBLISHED", RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE);
+        }
+        return zoonEntityDocumentMapper.outputObj2DomainObj(zoonEntityDocument);
+    }
+
+    /**
+     * Restituisce tutte le entità presenti nel tenant in formato di risposta per l'admin.
+     * Usa la gerarchia per determinare gli id delle entità radice e caricare i documenti.
+     * @param tenantId tenant di riferimento
+     * @return elenco di DTO di risposta
+     */
+    @Override
+    public List<ZoonEntityResponseDTO> findAll(String tenantId) {
+
+        List<ZoonEntityHierarchyList> entityHierarchyLists = zoonEntityHierarchyListUseCase.findAll(tenantId);
+
+        List<ObjectId> entityIds = entityHierarchyLists.stream().map(ZoonEntityHierarchyList::getEntityId).distinct().toList();
+
+        List<ZoonEntityDocument> entityDocuments = mongoDbOutputPort.findByIds(entityIds, tenantId, COLLECTION_NAME, ZoonEntityDocument.class);
+
+        if (entityDocuments.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        return entityDocuments.stream().map(zoonEntityDocumentMapper::outputObj2DomainObj).map(zoonEntityToResponseMapper::domainObj2InputRequestObj).toList();
+    }
+
+    /**
+     * Restituisce tutte le entità filtrate per stato.
+     * Se il filtro è vuoto o nullo restituisce tutte le entità.
+     * @param status   array di valori di stato ammessi
+     * @param tenantId tenant di riferimento
+     * @return elenco DTO filtrato per stato
+     * @throws IllegalArgumentException se uno degli stati non è valido
+     */
+    @Override
+    public List<ZoonEntityResponseDTO> findAllByStatus(int[] status, String tenantId) {
+        if (status == null || status.length == 0) {
+            return findAll(tenantId);
+        }
+        if (Arrays.stream(status).anyMatch(Objects::isNull) || areNotValidStatusValues(status)) {
+            throw new IllegalArgumentException("ZoonEntity status " + status + " is not valid");
+        }
+
+        List<Integer> statusList = Arrays.stream(status).boxed().toList();
+
+        List<ZoonEntityHierarchyList> entityHierarchyLists = zoonEntityHierarchyListUseCase.findAll(tenantId);
+
+        List<ObjectId> entityIds = entityHierarchyLists.stream().map(ZoonEntityHierarchyList::getEntityId).distinct().toList();
+
+        List<ZoonEntityDocument> entityDocuments = mongoDbOutputPort.findByIds(entityIds, tenantId, COLLECTION_NAME, ZoonEntityDocument.class);
+
+        if (entityDocuments.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        return entityDocuments.stream().filter(e -> statusList.contains(e.getStatus().getValue())).map(zoonEntityDocumentMapper::outputObj2DomainObj).map(entity -> {
+            ZoonEntityResponseDTO dto = new ZoonEntityResponseDTO();
+            dto.setId(entity.getId().toHexString());
+            dto.setEntityName(entity.getEntityName());
+            dto.setLabelSingleIT(entity.getLabelSingle().getIt());
+            dto.setLabelSingleEN(entity.getLabelSingle().getEn());
+            dto.setDeliveryStatus(entity.getStatus().getValue());
+            dto.setZoonEntity(entity.isZoonEntity());
+            dto.setZoonDoc(entity.isZoonDoc());
+            dto.setZoonNote(entity.isZoonNote());
+            dto.setSystemEntity(entity.isSystemEntity());
+            return dto;
+        }).toList();
+    }
+
+    /**
+     * Restituisce tutte le entità di dominio (model) del tenant, senza mapping a DTO.
+     * @param tenantId tenant di riferimento
+     * @return elenco di ZoonEntity
+     */
+    @Override
+    public List<ZoonEntity> findAllZoonEntityModel(String tenantId) {
+
+        SearchCriteria searchCriteria = new SearchCriteria();
+        searchCriteria.setFilters(Collections.emptyList());
+        String fieldName = "creationDate";
+        SearchSortDirection sortDirection = SearchSortDirection.DESC;
+        searchCriteria.setSortOrder(new SearchSortOrder(fieldName, sortDirection));
+        searchCriteria.setPageNumber(0);
+        searchCriteria.setPageSize(Integer.MAX_VALUE);
+        SearchResults<ZoonEntityDocument> searchResults = mongoDbOutputPort.search(searchCriteria, tenantId, COLLECTION_NAME, ZoonEntityDocument.class);
+        if (searchResults == null || searchResults.getItems().isEmpty()) {
+            return java.util.Collections.emptyList();
+        }
+        return searchResults.getItems().stream().map(zoonEntityDocumentMapper::outputObj2DomainObj).toList();
+    }
+
+    /**
+     * Esegue una ricerca paginata/filtrata delle ZoonEntity secondo i criteri forniti.
+     * @param criteria criteri di filtro e paginazione
+     * @param tenantId tenant di riferimento
+     * @return risultati di ricerca con totale e pagina corrente
+     */
+    @Override
+    public SearchResults<ZoonEntity> search(SearchCriteria criteria, String tenantId) {
+        if (StringUtils.isBlank(tenantId)) {
+            throw new IllegalArgumentException(TENANT_ID_NULL_ERROR_CODE);
+        }
+
+        ArrayList<SearchFilter> filters = new ArrayList<>(criteria.getFilters());
+        SearchFilter versionFilter = new SearchFilter("latestVersion", SearchOperationType.EQ, SearchLogicalCondition.AND, true);
+        filters.add(versionFilter);
+        criteria.setFilters(filters);
+
+        SearchResults<ZoonEntityDocument> searchResults = mongoDbOutputPort.search(criteria, tenantId, COLLECTION_NAME, ZoonEntityDocument.class);
+
+        SearchResults<ZoonEntity> results = new SearchResults<>();
+        results.setPageNumber(searchResults.getPageNumber());
+        results.setPageSize(searchResults.getPageSize());
+        results.setTotalElements(searchResults.getTotalElements());
+        results.setTotalPages(searchResults.getTotalPages());
+        results.setItems(searchResults.getItems().stream().map(zoonEntityDocumentMapper::outputObj2DomainObj).toList());
+
+        return results;
+    }
+
+    /**
+     * Restituisce il nome logico dell'entità a partire dal suo id.
+     * @param id       identificativo dell'entità
+     * @param tenantId tenant di riferimento
+     * @return nome dell'entità
+     * @throws ResourceNotFoundBusinessException se l'entità non esiste
+     */
+    @Override
+    public String getEntityNameById(ObjectId id, String tenantId) {
+        if (id == null) {
+            throw new IllegalArgumentException(OBJECT_ID_NULL_ERROR_CODE);
+        }
+        ZoonEntity zoonEntity = findById(id, tenantId);
+        return zoonEntity.getEntityName();
+    }
+
+    /**
+     * Elenca i componenti (proprietà semplici, proprietà strutturate e contenuti) associati a un'entità.
+     * Restituisce un elenco unificato ordinato per nome e sotto-nome.
+     * @param id       id dell'entità
+     * @param tenantId tenant di riferimento
+     * @return lista di componenti associati all'entità
+     */
+    @Override
+    public List<ComponentDTO> getComponentsByEntityId(ObjectId id, String tenantId) {
+        List<ComponentDTO> components = new ArrayList<>();
+
+        ZoonEntity zoonEntity = findById(id, tenantId);
+
+        if (zoonEntity.getProperties() != null) {
+            zoonEntity.getProperties().stream().filter(p -> p.getStructuredId() == null).forEach(property -> {
+                ComponentDTO componentDTO = new ComponentDTO();
+                componentDTO.setId(property.getId().toHexString());
+                componentDTO.setName(property.getPropertyName());
+                componentDTO.setEntityId(id.toHexString());
+                componentDTO.setContent(false);
+                componentDTO.setProperties(true);
+                componentDTO.setStructuredProperties(false);
+                components.add(componentDTO);
+            });
+        }
+
+        if (zoonEntity.getStructuredProperties() != null) {
+            zoonEntity.getStructuredProperties().forEach(structuredProperty -> {
+                ComponentDTO componentStructuredDTO = new ComponentDTO();
+                componentStructuredDTO.setId(structuredProperty.getId().toHexString());
+                componentStructuredDTO.setName(structuredProperty.getName());
+                componentStructuredDTO.setEntityId(id.toHexString());
+                componentStructuredDTO.setContent(false);
+                componentStructuredDTO.setProperties(false);
+                componentStructuredDTO.setStructuredProperties(true);
+                components.add(componentStructuredDTO);
+                structuredProperty.getProperties().forEach(property -> {
+                    ComponentDTO componentDTO = new ComponentDTO();
+                    componentDTO.setId(property.getId().toHexString());
+                    componentDTO.setName(property.getPropertyName());
+                    componentDTO.setEntityId(id.toHexString());
+                    componentDTO.setSubName(structuredProperty.getName());
+                    componentDTO.setStructuredPropertyParentId(structuredProperty.getId().toHexString());
+                    componentDTO.setContent(false);
+                    componentDTO.setProperties(false);
+                    componentDTO.setStructuredProperties(true);
+                    components.add(componentDTO);
+                });
+            });
+        }
+
+        if (zoonEntity.getContents() != null) {
+            zoonEntity.getContents().forEach(content -> {
+                ComponentDTO componentDTO = new ComponentDTO();
+                componentDTO.setId(content.getId().toHexString());
+                componentDTO.setName(content.getContent().getName());
+                componentDTO.setEntityId(id.toHexString());
+                componentDTO.setContent(true);
+                componentDTO.setProperties(false);
+                componentDTO.setStructuredProperties(false);
+                components.add(componentDTO);
+            });
+        }
+
+        components.sort(Comparator.comparing(ComponentDTO::getName, Comparator.nullsLast(String::compareTo)).thenComparing(ComponentDTO::getSubName, Comparator.nullsLast(String::compareTo)));
+
+        return components;
+    }
+
+    /**
+     * Elenca i componenti marcati come multipli (proprietà multiple e contenuti multipli) per una data entità.
+     * @param id       id dell'entità
+     * @param tenantId tenant di riferimento
+     * @return lista di componenti multipli
+     */
+    @Override
+    public List<ComponentDTO> getComponentsMultipleByEntityId(ObjectId id, String tenantId) {
+        List<ComponentDTO> components = new ArrayList<>();
+
+        ZoonEntity zoonEntity = findById(id, tenantId);
+
+        if (zoonEntity.getProperties() != null) {
+            zoonEntity.getProperties().stream().filter(p -> p.getMultiple().equals(Boolean.TRUE)).filter(p -> p.getStructuredId() == null).forEach(property -> {
+                ComponentDTO componentDTO = new ComponentDTO();
+                componentDTO.setId(property.getId().toHexString());
+                componentDTO.setName(property.getPropertyName());
+                componentDTO.setEntityId(id.toHexString());
+                componentDTO.setContent(false);
+                componentDTO.setProperties(true);
+                componentDTO.setStructuredProperties(false);
+                components.add(componentDTO);
+            });
+        }
+
+        if (zoonEntity.getStructuredProperties() != null) {
+            zoonEntity.getStructuredProperties().forEach(structuredProperty -> {
+                ComponentDTO componentStructuredDTO = new ComponentDTO();
+                componentStructuredDTO.setId(structuredProperty.getId().toHexString());
+                componentStructuredDTO.setName(structuredProperty.getName());
+                componentStructuredDTO.setEntityId(id.toHexString());
+                componentStructuredDTO.setContent(false);
+                componentStructuredDTO.setProperties(false);
+                componentStructuredDTO.setStructuredProperties(true);
+                components.add(componentStructuredDTO);
+                        structuredProperty.getProperties().stream().filter(p -> p.getMultiple().equals(Boolean.TRUE)).forEach(property -> {
+                            ComponentDTO componentDTO = new ComponentDTO();
+                            componentDTO.setId(property.getId().toHexString());
+                            componentDTO.setName(property.getPropertyName());
+                            componentDTO.setEntityId(id.toHexString());
+                            componentDTO.setSubName(structuredProperty.getName());
+                            componentDTO.setStructuredPropertyParentId(structuredProperty.getId().toHexString());
+                            componentDTO.setContent(false);
+                            componentDTO.setProperties(true);
+                            componentDTO.setStructuredProperties(false);
+                            components.add(componentDTO);
+                        });
+                    }
+            );
+        }
+
+        if (zoonEntity.getContents() != null) {
+            zoonEntity.getContents().stream().filter(c -> c.getMultiple().equals(Boolean.TRUE)).forEach(content -> {
+                ComponentDTO componentDTO = new ComponentDTO();
+                componentDTO.setId(content.getId().toHexString());
+                componentDTO.setName(content.getContent().getName());
+                componentDTO.setEntityId(id.toHexString());
+                componentDTO.setContent(true);
+                componentDTO.setProperties(false);
+                componentDTO.setStructuredProperties(false);
+                components.add(componentDTO);
+            });
+        }
+
+        components.sort(Comparator.comparing(ComponentDTO::getName, Comparator.nullsLast(String::compareTo)).thenComparing(ComponentDTO::getSubName, Comparator.nullsLast(String::compareTo)));
+
+        return components;
+    }
+
+    /**
+     * Restituisce l'elenco dei contenuti (Content) referenziati da tutte le entità nel tenant.
+     * Il risultato è in formato DTO per uso amministrativo.
+     * @param tenantId tenant di riferimento
+     * @return elenco dei contenuti presenti
+     */
+    @Override
+    public List<ZoonEntityResponseDTO> getContents(String tenantId) {
+        List<ZoonEntityHierarchyList> entityHierarchyLists = zoonEntityHierarchyListUseCase.findAll(tenantId);
+
+        List<ObjectId> entityIds = entityHierarchyLists.stream().map(ZoonEntityHierarchyList::getEntityId).distinct().toList();
+
+        List<ZoonEntityResponseDTO> entities = new ArrayList<>();
+        for (ObjectId entityId : entityIds) {
+            ZoonEntity zoonEntity = findById(entityId, tenantId);
+            if (zoonEntity.isZoonDoc()) {
+                ZoonEntityResponseDTO dto = new ZoonEntityResponseDTO();
+                dto.setId(zoonEntity.getId().toHexString());
+                dto.setEntityName(zoonEntity.getEntityName());
+                dto.setLabelSingleIT(zoonEntity.getLabelSingle().getIt());
+                dto.setLabelSingleEN(zoonEntity.getLabelSingle().getEn());
+                dto.setDeliveryStatus(zoonEntity.getStatus().getValue());
+                dto.setZoonEntity(zoonEntity.isZoonEntity());
+                dto.setZoonDoc(zoonEntity.isZoonDoc());
+                dto.setZoonNote(zoonEntity.isZoonNote());
+                dto.setSystemEntity(zoonEntity.isSystemEntity());
+                entities.add(dto);
+            }
+        }
+
+        return entities;
+    }
+
+    /**
+     * Aggiorna lo stato di una ZoonEntity eseguendo le verifiche di transizione e validità del workflow.
+     * @param id          id dell'entità
+     * @param status      nuovo stato (valore intero dell'enum)
+     * @param tenantId    tenant di riferimento
+     * @param currentUser utente che effettua l'operazione
+     * @return entità aggiornata con il nuovo stato
+     * @throws IllegalArgumentException        se id è nullo o lo stato non cambia
+     * @throws BusinessRuleViolationException  se la transizione non è ammessa o mancano i workflow
+     */
+    @Override
+    public ZoonEntity updateStatus(ObjectId id, Integer status, String tenantId, String currentUser) {
+        if (id == null) {
+            throw new IllegalArgumentException(OBJECT_ID_NULL_ERROR_CODE);
+        }
+        ZoonEntity zoonEntity = findById(id, tenantId);
+        ZoonEntity.ZoonEntityStatus currentStatus = zoonEntity.getStatus();
+        ZoonEntity.ZoonEntityStatus newStatus = ZoonEntity.ZoonEntityStatus.fromValue(status);
+
+        checkStatusTransition(currentStatus, newStatus);
+        checkWorkflowValidity(zoonEntity);
+
+        zoonEntity.setStatus(newStatus);
+
+        ZoonEntityDocument zoonEntityDocument = zoonEntityDocumentMapper.domainObj2OutputObject(zoonEntity);
+        zoonEntityDocument.setModificationUser(currentUser);
+        zoonEntityDocument.setModificationDate(Date.from(Instant.now()));
+        zoonEntityDocument.setLatestVersion(true);
+
+        ZoonEntityDocument saved = mongoDbOutputPort.save(zoonEntityDocument, tenantId, COLLECTION_NAME);
+        ZoonEntity updatedZoonEntity = findById(saved.getId(), tenantId);
+
+        eventOutputPort.publishAndPersist(new RegisterZoonEntityEvent(this, updatedZoonEntity, "/updatedZoonEntityStatus", "ZoonEntityStatusUpdated", tenantId, currentUser));
+
+        return updatedZoonEntity;
+    }
+
+    /**
+     * Verifica che la transizione di stato richiesta sia consentita secondo le regole di dominio.
+     * Consente solo DRAFT -> PUBLISHED e impedisce regressioni o set inutile allo stesso stato.
+     * @param currentStatus stato corrente
+     * @param newStatus     nuovo stato richiesto
+     * @throws IllegalArgumentException       se il nuovo stato è uguale al corrente
+     * @throws BusinessRuleViolationException se la transizione non è permessa
+     */
+    private void checkStatusTransition(ZoonEntity.ZoonEntityStatus currentStatus, ZoonEntity.ZoonEntityStatus newStatus) {
+        if (currentStatus == newStatus) {
+            throw new IllegalArgumentException("Zoon Entity Status already set to: " + newStatus); // No change needed
+        }
+
+        if (currentStatus == ZoonEntity.ZoonEntityStatus.DRAFT && newStatus == ZoonEntity.ZoonEntityStatus.PUBLISHED) {
+            return; // Valid transition from DRAFT to PUBLISHED
+        }
+
+        if (currentStatus == ZoonEntity.ZoonEntityStatus.PUBLISHED && newStatus == ZoonEntity.ZoonEntityStatus.DRAFT) {
+            throw new BusinessRuleViolationException("Invalid status transition from " + currentStatus + " to " + newStatus, INVALID_STATUS_TRANSITION_ERROR_CODE);
+        }
+    }
+
+    private void checkWorkflowValidity(ZoonEntity zoonEntity) {
+        if (zoonEntity.getWorkflows() == null || zoonEntity.getWorkflows().isEmpty()) {
+            throw new BusinessRuleViolationException("ZoonEntity must have at least one workflow", BUSINESS_RULE_VIOLATION_MISSING_WORKFLOW_ERROR_CODE);
+        }
+        if (zoonEntity.getDefaultWorkflowId() == null || zoonEntity.getWorkflows().stream().noneMatch(w -> w.getId().equals(zoonEntity.getDefaultWorkflowId()))) {
+            throw new BusinessRuleViolationException("ZoonEntity must have a valid default workflow", BUSINESS_RULE_VIOLATION_MISSING_DEFAULT_WORKFLOW_ERROR_CODE);
+        }
+    }
+
+    private void validateZoonEntityForCreation(ZoonEntity entity) {
+        if (entity == null) {
+            throw new IllegalArgumentException(OBJECT_PARAMETER_NULL_ERROR_CODE);
+        }
+    }
+
+    private void validateEntityForUpdate(ZoonEntity zoonEntity, String tenantId) {
+        if (zoonEntity == null || zoonEntity.getId() == null) {
+            throw new IllegalArgumentException("ZoonEntity and its ID cannot be null");
+        }
+
+        if (mongoDbOutputPort.findById(zoonEntity.getId(), tenantId, COLLECTION_NAME, ZoonEntityDocument.class).isEmpty()) {
+            throw new ResourceNotFoundBusinessException("ZoonEntity not found with id: " + zoonEntity.getId(), RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE);
+        }
+    }
+
+    private void validateZoonEntityExists(ObjectId id, String tenantId) {
+        if (id == null) {
+            throw new IllegalArgumentException("ZoonEntity ID cannot be null");
+        }
+        if (mongoDbOutputPort.findById(id, tenantId, COLLECTION_NAME, ZoonEntityDocument.class).isEmpty()) {
+            throw new ResourceNotFoundBusinessException("ZoonEntity not found with id: " + id, RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE);
+        }
+    }
+
+    private void checkEntityNameUniqueness(String name, String tenantId) {
+        mongoDbOutputPort.findDocumentByFieldEqualsTo("entityName", name, tenantId, COLLECTION_NAME, ZoonEntityDocument.class).ifPresent(e -> {
+            throw new BusinessRuleViolationException("ZoonEntity with name " + name + " already exists", ZOON_ENTITY_ALREADY_EXISTS_ERROR_CODE);
+        });
+    }
+
+
+    private void inheritParentAttributes(ZoonEntity entity, String tenantId, String currentUser) {
+        ZoonEntity parent = findById(entity.getParentId(), tenantId);
+        ZoonEntityHierarchyList parentHierarchy = zoonEntityHierarchyListUseCase.findByEntityId(parent.getId(), tenantId);
+
+        zoonEntityHierarchyListUseCase.addChild(parentHierarchy.getId(), entity.getId(), tenantId, currentUser);
+        zoonEntityHierarchyListUseCase.findByChildId(parent.getId(), tenantId).forEach(hierarchy -> zoonEntityHierarchyListUseCase.addChild(hierarchy.getId(), entity.getId(), tenantId, currentUser));
+
+        ArrayList<ZoonProperty> properties = new ArrayList<>(parent.getProperties());
+        properties.forEach(p -> p.setEntityId(entity.getId()));
+        entity.setProperties(properties);
+
+        // Inherit structured properties as well
+        if (parent.getStructuredProperties() != null) {
+            ArrayList<ZoonStructuredProperty> structured = new ArrayList<>(parent.getStructuredProperties());
+            structured.forEach(sp -> {
+                sp.setEntityId(entity.getId());
+                if (sp.getProperties() != null) {
+                    sp.getProperties().forEach(p -> p.setEntityId(entity.getId()));
+                }
+            });
+            entity.setStructuredProperties(structured);
+        } else {
+            entity.setStructuredProperties(null);
+        }
+
+        entity.setJobs(parent.getJobs());
+        entity.setActions(parent.getActions());
+        entity.setContents(parent.getContents());
+        entity.setLayouts(parent.getLayouts());
+        entity.setPermissions(parent.getPermissions());
+        entity.setPolicies(parent.getPolicies());
+        entity.setTasks(parent.getTasks());
+        entity.setTemplateHtml(parent.getTemplateHtml());
+    }
+
+    private void initializeHierarchy(ObjectId entityId, String tenantId, String currentUser) {
+        ZoonEntityHierarchyList hierarchy = new ZoonEntityHierarchyList();
+        hierarchy.setId(new ObjectId());
+        hierarchy.setEntityId(entityId);
+        hierarchy.setChildrenIds(new ArrayList<>());
+        zoonEntityHierarchyListUseCase.save(hierarchy, tenantId, currentUser);
+    }
+
+    private void bindEntityRelations(ZoonEntity entity, String tenantId, String currentUser) {
+        Optional.ofNullable(entity.getProperties()).ifPresent(properties -> properties.forEach(property -> {
+            ObjectId relationId = property2EntityUseCase.findByPropertyId(property.getId(), tenantId).getId();
+            property2EntityUseCase.addEntityToProperty(relationId, entity.getId(), tenantId, currentUser);
+        }));
+
+        Optional.ofNullable(entity.getJobs()).ifPresent(jobs -> jobs.forEach(job -> {
+            ObjectId relationId = job2EntityUseCase.findByJobId(job.getId(), tenantId).getId();
+            job2EntityUseCase.addEntityToJob(relationId, entity.getId(), tenantId, currentUser);
+        }));
+        Optional.ofNullable(entity.getActions()).ifPresent(actions -> actions.forEach(action -> {
+            ObjectId relationId = action2EntityUseCase.findByActionId(action.getId(), tenantId).getId();
+            action2EntityUseCase.addEntityToAction(relationId, entity.getId(), tenantId, currentUser);
+        }));
+        Optional.ofNullable(entity.getWorkflows()).ifPresent(workflows -> workflows.forEach(workflow -> {
+            ObjectId relationId = workflow2EntityUseCase.findByWorkflowId(workflow.getId(), tenantId).getId();
+            workflow2EntityUseCase.addChildToWorkflow(relationId, entity.getId(), tenantId, currentUser);
+        }));
+        Optional.ofNullable(entity.getPermissions()).ifPresent(permissions -> permissions.forEach(permission -> {
+            ObjectId relationId = permission2EntityUseCase.findByPermissionId(permission.getId(), tenantId).getId();
+            permission2EntityUseCase.addEntityToPermission(relationId, entity.getId(), tenantId, currentUser);
+        }));
+        Optional.ofNullable(entity.getContents()).ifPresent(contents -> contents.forEach(content -> {
+            ObjectId relationId = content2EntityUseCase.findByContentId(content.getId(), tenantId).getId();
+            content2EntityUseCase.addChildToContent(relationId, entity.getId(), tenantId, currentUser);
+        }));
+    }
+
+    private ZoonEntityDocument buildZoonEntityDocument(ZoonEntity entity, String user) {
+        ZoonEntityDocument document = zoonEntityDocumentMapper.domainObj2OutputObject(entity);
+        document.setVersion(0);
+        document.setCreationUser(user);
+
+        document.setCreationDate(Date.from(Instant.now()));
+        document.setModificationUser(user);
+        document.setModificationDate(Date.from(Instant.now()));
+        document.setLatestVersion(true);
+        return document;
+    }
+
+    private ZoonEntityDocument prepareNewVersionDocument(ZoonEntity zoonEntity, String tenantId, String currentUser) {
+        if (zoonEntity.getParentId() != null) {
+            ZoonEntity parent = findById(zoonEntity.getParentId(), tenantId);
+            zoonEntity.setTemplateHtml(parent.getTemplateHtml());
+        } else if (zoonEntity.getTemplateHtml() == null) {
+            zoonEntity.setTemplateHtml(ZoonEntity.ZoonEntityTemplate.ENTITY);
+        }
+
+        ZoonEntityDocument previous = zoonEntityDocumentMapper.domainObj2OutputObject(findById(zoonEntity.getId(), tenantId));
+        previous.setModificationUser(currentUser);
+        previous.setModificationDate(Date.from(Instant.now()));
+        previous.setLatestVersion(false);
+
+        ZoonEntityDocument document = zoonEntityDocumentMapper.domainObj2OutputObject(zoonEntity);
+        document.setId(new ObjectId());
+        document.setVersion(previous.getVersion() + 1);
+        document.setCreationUser(currentUser);
+        document.setCreationDate(Date.from(Instant.now()));
+        document.setModificationUser(currentUser);
+        document.setModificationDate(Date.from(Instant.now()));
+        document.setLatestVersion(true);
+
+        if (document.getProperties() != null) {
+            document.getProperties().forEach(property -> {
+                if (property.getEntityId() != null && property.getEntityId().equals(zoonEntity.getId())) {
+                    property.setEntityId(document.getId());
+                }
+            });
+        }
+        if (document.getStructuredProperties() != null) {
+            document.getStructuredProperties().forEach(property -> {
+                if (property.getEntityId() != null && property.getEntityId().equals(zoonEntity.getId())) {
+                    property.setEntityId(document.getId());
+                }
+                if (property.getProperties() != null) {
+                    property.getProperties().forEach(property2 -> {
+                        if (property2.getEntityId() != null && property2.getEntityId().equals(document.getId())) {
+                            property2.setEntityId(document.getId());
+                        }
+                    });
+                }
+            });
+        }
+
+        return document;
+    }
+
+
+    private void updateEntityHierarchy(ZoonEntity oldEntity, ObjectId newEntityId, String tenantId, String currentUser) {
+        List<ObjectId> children = zoonEntityHierarchyListUseCase.findByEntityId(oldEntity.getId(), tenantId).getChildrenIds();
+        for (ObjectId childId : children) {
+            ZoonEntity child = findById(childId, tenantId);
+            if (child.getParentId() != null && child.getParentId().equals(oldEntity.getId())) {
+                updateParentId(childId, newEntityId, tenantId, currentUser);
+            }
+        }
+
+        for (ZoonEntityHierarchyList list : zoonEntityHierarchyListUseCase.findByChildId(oldEntity.getId(), tenantId)) {
+            zoonEntityHierarchyListUseCase.removeChild(list.getId(), oldEntity.getId(), tenantId, currentUser);
+            zoonEntityHierarchyListUseCase.addChild(list.getId(), newEntityId, tenantId, currentUser);
+        }
+
+        ZoonEntityHierarchyList current = zoonEntityHierarchyListUseCase.findByEntityId(oldEntity.getId(), tenantId);
+        zoonEntityHierarchyListUseCase.updateEntityId(current.getId(), newEntityId, tenantId, currentUser);
+    }
+
+    private void updateAssociations(ZoonEntity oldEntity, ObjectId newEntityId, String tenantId, String currentUser) {
+        updateProperties(oldEntity, newEntityId, tenantId, currentUser);
+        updateStructuredProperties(oldEntity, newEntityId, tenantId, currentUser);
+        updateJobs(oldEntity, newEntityId, tenantId, currentUser);
+        updateActions(oldEntity, newEntityId, tenantId, currentUser);
+        updatePermissions(oldEntity, newEntityId, tenantId, currentUser);
+        updateWorkflows(oldEntity, newEntityId, tenantId, currentUser);
+        updateContents(oldEntity, newEntityId, tenantId, currentUser);
+        updatePolicies(oldEntity, newEntityId, tenantId, currentUser);
+        updateLayouts(oldEntity, newEntityId, tenantId, currentUser);
+    }
+
+    private void updateSubAssociations(ZoonEntityDocument oldEntity, ObjectId oldId ,ObjectId newId) {
+        if (oldEntity.getProperties() != null) {
+            oldEntity.getProperties().forEach(p -> {
+                if (p.getEntityId() != null) {
+                    p.setEntityId(newId);
+                }
+                    }
+            );
+        }
+        if (oldEntity.getStructuredProperties() != null) {
+            oldEntity.getStructuredProperties().forEach(p -> {
+                if (p.getEntityId() != null) {
+                    p.setEntityId(newId);
+                }
+                if (p.getProperties() != null) {
+                    p.getProperties().forEach(p2 -> {
+                        if (p2.getEntityId() != null) {
+                            p2.setEntityId(newId);
+                        }
+                    });
+                }
+            });
+        }
+        if (oldEntity.getWorkflows() != null) {
+            oldEntity.getWorkflows().forEach(p -> {
+                if (p.getEntityId() != null) {
+                    p.setEntityId(newId);
+                }
+            });
+        }
+        if (oldEntity.getContents() != null) {
+            oldEntity.getContents().forEach(p -> {
+                if (p.getEntityId() != null && p.getEntityId().equals(oldId)) {
+                    p.setEntityId(newId);
+                }
+            });
+        }
+        if (oldEntity.getJobs() != null) {
+            oldEntity.getJobs().forEach(p -> {
+                if (p.getEntityId() != null && p.getEntityId().equals(oldId)) {
+                    p.setEntityId(newId);
+                }
+            });
+        }
+        if (oldEntity.getPolicies() != null) {
+            oldEntity.getPolicies().forEach(p -> {
+                if (p.getEntityId() != null && p.getEntityId().equals(oldId)) {
+                    p.setEntityId(newId);
+                }
+            });
+        }
+        if (oldEntity.getPermissions() != null) {
+            oldEntity.getPermissions().forEach(p -> {
+                if (p.getEntityId() != null && p.getEntityId().equals(oldId)) {
+                    p.setEntityId(newId);
+                }
+            });
+        }
+        if (oldEntity.getLayouts() != null) {
+            oldEntity.getLayouts().forEach(p -> {
+                if (p.getEntityId() != null && p.getEntityId().equals(oldId)) {
+                    p.setEntityId(newId);
+                }
+            });
+        }
+    }
+
+    private void updateProperties(ZoonEntity oldEntity, ObjectId newId, String tenantId, String currentUser) {
+        if (oldEntity.getProperties() == null) return;
+
+        for (ZoonProperty property : oldEntity.getProperties()) {
+            Property2Entity relation = property2EntityUseCase.findByPropertyId(property.getId(), tenantId);
+            if (relation.getEntityIds().contains(oldEntity.getId()) && !oldEntity.getId().equals(newId)) {
+                property2EntityUseCase.removeEntityFromProperty(relation.getId(), oldEntity.getId(), tenantId, currentUser);
+            }
+            if (!relation.getEntityIds().contains(newId)) {
+                property2EntityUseCase.addEntityToProperty(relation.getId(), newId, tenantId, currentUser);
+            }
+        }
+    }
+
+    private void updateStructuredProperties(ZoonEntity oldEntity, ObjectId newId, String tenantId, String currentUser) {
+        if (oldEntity.getStructuredProperties() == null) return;
+
+        for (ZoonStructuredProperty structuredProperty : oldEntity.getStructuredProperties()) {
+            Property2Entity relation = property2EntityUseCase.findByPropertyId(structuredProperty.getId(), tenantId);
+            if (relation.getEntityIds().contains(oldEntity.getId()) && !oldEntity.getId().equals(newId)) {
+                property2EntityUseCase.removeEntityFromProperty(relation.getId(), oldEntity.getId(), tenantId, currentUser);
+            }
+            if (!relation.getEntityIds().contains(newId)) {
+                property2EntityUseCase.addEntityToProperty(relation.getId(), newId, tenantId, currentUser);
+            }
+        }
+    }
+
+    private void updateJobs(ZoonEntity oldEntity, ObjectId newId, String tenantId, String currentUser) {
+        if (oldEntity.getJobs() == null) return;
+
+        for (ZoonJob job : oldEntity.getJobs()) {
+            Job2Entity relation = job2EntityUseCase.findByJobId(job.getId(), tenantId);
+
+            if (relation.getChildrenIds().contains(oldEntity.getId()) && !oldEntity.getId().equals(newId)) {
+                job2EntityUseCase.removeEntityFromJob(relation.getId(), oldEntity.getId(), tenantId, currentUser);
+            }
+            if (!relation.getChildrenIds().contains(newId)) {
+                job2EntityUseCase.addEntityToJob(relation.getId(), newId, tenantId, currentUser);
+            }
+
+            Job2ApplicationRole j2a = job2ApplicationRoleUseCase.findByJobIdAndEntityId(job.getId(), oldEntity.getId(), tenantId);
+
+            if (j2a != null) {
+                j2a.setJobId(job.getId());
+                j2a.setEntityId(newId);
+                job2ApplicationRoleUseCase.update(j2a, tenantId, currentUser);
+            } else {
+                Job2ApplicationRole newRole = new Job2ApplicationRole(new ObjectId(), job.getId(), newId, new ArrayList<>());
+                job2ApplicationRoleUseCase.save(newRole, tenantId, currentUser);
+            }
+        }
+    }
+
+    private void updateActions(ZoonEntity oldEntity, ObjectId newId, String tenantId, String currentUser) {
+        if (oldEntity.getActions() == null) return;
+
+        for (ZoonAction action : oldEntity.getActions()) {
+            Action2Entity relation = action2EntityUseCase.findByActionId(action.getId(), tenantId);
+
+            if (relation.getEntityIds().contains(oldEntity.getId()) && !oldEntity.getId().equals(newId)) {
+                action2EntityUseCase.removeEntityFromAction(relation.getId(), oldEntity.getId(), tenantId, currentUser);
+            }
+            if (!relation.getEntityIds().contains(newId)) {
+                action2EntityUseCase.addEntityToAction(relation.getId(), newId, tenantId, currentUser);
+            }
+        }
+    }
+
+    private void updatePermissions(ZoonEntity oldEntity, ObjectId newId, String tenantId, String currentUser) {
+        if (oldEntity.getPermissions() == null) return;
+
+        for (ZoonPermission permission : oldEntity.getPermissions()) {
+            Permission2Entity relation = permission2EntityUseCase.findByPermissionId(permission.getId(), tenantId);
+
+            if (relation.getChildrenIds().contains(oldEntity.getId()) && !oldEntity.getId().equals(newId)) {
+                permission2EntityUseCase.removeEntityFromPermission(relation.getId(), oldEntity.getId(), tenantId, currentUser);
+            }
+            if (!relation.getChildrenIds().contains(newId)) {
+                permission2EntityUseCase.addEntityToPermission(relation.getId(), newId, tenantId, currentUser);
+            }
+        }
+    }
+
+    private void updateWorkflows(ZoonEntity oldEntity, ObjectId newId, String tenantId, String currentUser) {
+        if (oldEntity.getWorkflows() == null) return;
+
+        for (ZoonWorkflow workflow : oldEntity.getWorkflows()) {
+            Workflow2Entity relation = workflow2EntityUseCase.findByWorkflowId(workflow.getId(), tenantId);
+
+            if (relation.getChildrenIds().contains(oldEntity.getId()) && !oldEntity.getId().equals(newId)) {
+                workflow2EntityUseCase.removeChildFromWorkflow(relation.getId(), oldEntity.getId(), tenantId, currentUser);
+            }
+            if (!relation.getChildrenIds().contains(newId)) {
+                workflow2EntityUseCase.addChildToWorkflow(relation.getId(), newId, tenantId, currentUser);
+            }
+        }
+    }
+
+    private void updateContents(ZoonEntity oldEntity, ObjectId newId, String tenantId, String currentUser) {
+        if (oldEntity.getContents() == null) return;
+
+        for (ZoonContent content : oldEntity.getContents()) {
+            Content2Entity relation = content2EntityUseCase.findByContentId(content.getId(), tenantId);
+
+            if (relation.getChildrenIds().contains(oldEntity.getId()) && !oldEntity.getId().equals(newId)) {
+                content2EntityUseCase.removeChildFromContent(relation.getId(), oldEntity.getId(), tenantId, currentUser);
+            }
+            if (!relation.getChildrenIds().contains(newId)) {
+                content2EntityUseCase.addChildToContent(relation.getId(), newId, tenantId, currentUser);
+            }
+        }
+
+        List<Content2Entity> byReferenceId = content2EntityUseCase.findByReferenceId(newId, tenantId);
+        for (Content2Entity relation : byReferenceId) {
+            relation.getChildrenIds().forEach(relationId -> {
+                ZoonEntity zoonEntity = findById(relationId, tenantId);
+                zoonEntity.getContents()
+                        .stream()
+                        .filter(content ->
+                                content.getContent().getId().equals(oldEntity.getId()))
+                        .findFirst()
+                        .ifPresent(zoonContent -> {
+                            zoonContent.setContent(new Reference(newId, null, null, null, null));
+                            update(zoonEntity, tenantId, currentUser);
+                        });
+            });
+        }
+    }
+
+    private void updatePolicies(ZoonEntity oldEntity, ObjectId newId, String tenantId, String currentUser) {
+        if (oldEntity.getPolicies() == null) return;
+
+        for (ZoonPolicy policy : oldEntity.getPolicies()) {
+            Policy2Entity relation = policy2EntityUseCase.findByPolicyId(policy.getId(), tenantId);
+
+            if (relation.getChildrenIds().contains(oldEntity.getId()) && !oldEntity.getId().equals(newId)) {
+                policy2EntityUseCase.removeChildFromPolicy(relation.getId(), oldEntity.getId(), tenantId, currentUser);
+            }
+            if (!relation.getChildrenIds().contains(newId)) {
+                policy2EntityUseCase.addChildToPolicy(relation.getId(), newId, tenantId, currentUser);
+            }
+        }
+    }
+
+    private void updateLayouts(ZoonEntity oldEntity, ObjectId newId, String tenantId, String currentUser) {
+        if (oldEntity.getLayouts() == null) return;
+
+        for (ZoonLayout layout : oldEntity.getLayouts()) {
+            Layout2Entity relation;
+            try {
+                relation = layout2EntityUseCase.findByLayoutId(layout.getId(), tenantId);
+            } catch (ResourceNotFoundBusinessException ex) {
+                // If the relation does not exist yet, create it with no children and proceed
+                relation = layout2EntityUseCase.create(new Layout2Entity(new ObjectId(), layout.getId(), new ArrayList<>(0)), tenantId, currentUser);
+            }
+
+            if (relation.getChildrenIds().contains(oldEntity.getId()) && !oldEntity.getId().equals(newId)) {
+                layout2EntityUseCase.removeChildFromLayout(relation.getId(), oldEntity.getId(), tenantId, currentUser);
+            }
+            if (!relation.getChildrenIds().contains(newId)) {
+                layout2EntityUseCase.addChildToLayout(relation.getId(), newId, tenantId, currentUser);
+            }
+        }
+    }
+
+    public void updateParentId(ObjectId zoonEntityId, ObjectId newParentId, String tenantId, String currentUser) {
+
+        Optional<ZoonEntityDocument> existingDocument = mongoDbOutputPort.findById(zoonEntityId, tenantId, COLLECTION_NAME, ZoonEntityDocument.class);
+        if (existingDocument.isEmpty()) {
+            throw new ResourceNotFoundBusinessException("ZoonEntity not found with id: " + zoonEntityId, RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE);
+        }
+
+        ZoonEntityDocument document = existingDocument.get();
+
+        document.setParentId(newParentId);
+        document.setCreationDate(Date.from(Instant.now()));
+        document.setCreationUser(currentUser);
+        document.setModificationUser(currentUser);
+        document.setModificationDate(Date.from(Instant.now()));
+
+        mongoDbOutputPort.update(document, tenantId, COLLECTION_NAME);
+        ZoonEntityDocument saved = mongoDbOutputPort.save(document, tenantId, COLLECTION_NAME);
+        ZoonEntity updatedZoonEntity = findById(saved.getId(), tenantId);
+
+//            TODO: Controllare type e sourceUri se passarli come parametri
+        eventOutputPort.publishAndPersist(new RegisterZoonEntityEvent(this, updatedZoonEntity, "/updatedZoonEntity", "ZoonEntityUpdated", tenantId, currentUser));
+    }
+
+
+    private void deleteAllChildrenRecursively(ObjectId id, String tenantId, String currentUser) {
+
+        List<ObjectId> children = zoonEntityHierarchyListUseCase.findByEntityId(id, tenantId).getChildrenIds();
+
+        if (children!=null) {
+            while (!children.isEmpty()) {
+                for (ObjectId childId : children) {
+                    if (zoonEntityHierarchyListUseCase.findByEntityId(childId, tenantId).getChildrenIds().isEmpty()) {
+                        deleteById(childId, tenantId, currentUser);
+                        break;
+                    }
+                }
+                children = zoonEntityHierarchyListUseCase.findByEntityId(id, tenantId).getChildrenIds();
+            }
+        }
+
+
+    }
+
+    private void removeEntityFromHierarchy(ObjectId id, String tenantId, String currentUser) {
+        ObjectId hierarchyId = zoonEntityHierarchyListUseCase.findByEntityId(id, tenantId).getId();
+        zoonEntityHierarchyListUseCase.deleteById(hierarchyId, tenantId, currentUser);
+
+        zoonEntityHierarchyListUseCase.findByChildId(id, tenantId).forEach(list -> zoonEntityHierarchyListUseCase.removeChild(list.getId(), id, tenantId, currentUser));
+    }
+
+    private void removeEntityFromProperties(ZoonEntity entity, String tenantId, String currentUser) {
+        if (entity.getProperties() == null) return;
+
+        for (ZoonProperty property : entity.getProperties()) {
+            Property2Entity relation = property2EntityUseCase.findByPropertyId(property.getId(), tenantId);
+            if (relation.getEntityIds().contains(entity.getId())) {
+                property2EntityUseCase.removeEntityFromProperty(relation.getId(), entity.getId(), tenantId, currentUser);
+            }
+        }
+    }
+
+    private void removeEntityFromJobs(ZoonEntity entity, String tenantId, String currentUser) {
+        if (entity.getJobs() == null) return;
+
+        for (ZoonJob job : entity.getJobs()) {
+            Job2Entity relation = job2EntityUseCase.findByJobId(job.getId(), tenantId);
+            if (relation.getChildrenIds().contains(entity.getId())) {
+                job2EntityUseCase.removeEntityFromJob(relation.getId(), entity.getId(), tenantId, currentUser);
+            }
+
+            Job2ApplicationRole role = job2ApplicationRoleUseCase.findByJobIdAndEntityId(job.getId(), entity.getId(), tenantId);
+            if (role != null && role.getChildrenIds() !=null) {
+                for (ObjectId roleId : role.getChildrenIds()) {
+                    ZoonApplicationRole appRole = zoonApplicationRoleUseCase.findById(roleId, tenantId);
+                    appRole.getZoonJobs().removeIf(zj -> zj.getId().equals(job.getId()));
+                    appRole.setId(new ObjectId()); // Trigger versioning or cascade
+                    zoonApplicationRoleUseCase.update(appRole, tenantId, currentUser);
+                }
+                job2ApplicationRoleUseCase.deleteById(role.getId(), tenantId, currentUser);
+            }
+        }
+    }
+
+    private void removeEntityFromActions(ZoonEntity entity, String tenantId, String currentUser) {
+        if (entity.getActions() == null) return;
+
+        for (ZoonAction action : entity.getActions()) {
+            Action2Entity relation = action2EntityUseCase.findByActionId(action.getId(), tenantId);
+            if (relation.getEntityIds().contains(entity.getId())) {
+                action2EntityUseCase.removeEntityFromAction(relation.getId(), entity.getId(), tenantId, currentUser);
+            }
+        }
+    }
+
+    private void removeEntityFromPermissions(ZoonEntity entity, String tenantId, String currentUser) {
+        if (entity.getPermissions() == null) return;
+
+        for (ZoonPermission permission : entity.getPermissions()) {
+            Permission2Entity relation = permission2EntityUseCase.findByPermissionId(permission.getId(), tenantId);
+            if (relation.getChildrenIds().contains(entity.getId())) {
+                permission2EntityUseCase.removeEntityFromPermission(relation.getId(), entity.getId(), tenantId, currentUser);
+            }
+        }
+    }
+
+    private void removeEntityFromWorkflows(ZoonEntity entity, String tenantId, String currentUser) {
+        if (entity.getWorkflows() == null) return;
+
+        for (ZoonWorkflow workflow : entity.getWorkflows()) {
+            Workflow2Entity relation = workflow2EntityUseCase.findByWorkflowId(workflow.getId(), tenantId);
+            if (relation.getChildrenIds().contains(entity.getId())) {
+                workflow2EntityUseCase.removeChildFromWorkflow(relation.getId(), entity.getId(), tenantId, currentUser);
+            }
+        }
+    }
+
+    private void removeEntityFromContents(ZoonEntity entity, String tenantId, String currentUser) {
+        if (entity.getContents() == null) return;
+
+        for (ZoonContent content : entity.getContents()) {
+            Content2Entity relation = content2EntityUseCase.findByContentId(content.getId(), tenantId);
+            if (relation.getChildrenIds().contains(entity.getId())) {
+                content2EntityUseCase.removeChildFromContent(relation.getId(), entity.getId(), tenantId, currentUser);
+            }
+        }
+
+        List<Content2Entity> byReferenceId = content2EntityUseCase.findByReferenceId(entity.getId(), tenantId);
+        for (Content2Entity relation : byReferenceId) {
+            relation.getChildrenIds().forEach(relationId -> {
+                ZoonEntity zoonEntity = findById(relationId, tenantId);
+                boolean removed = zoonEntity.getContents().removeIf(content -> content.getId().equals(relation.getId()));
+                if (removed) {
+                    update(zoonEntity, tenantId, currentUser);
+                }
+            });
+        }
+    }
+
+
+    private void publishEvent(ZoonEntity entity, String path, String eventName, String tenantId, String user) {
+        eventOutputPort.publishAndPersist(new RegisterZoonEntityEvent(this, entity, path, eventName, tenantId, user));
+    }
+
+}

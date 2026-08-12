@@ -1,0 +1,859 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="
+       http://www.liquibase.org/xml/ns/dbchangelog
+       http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <!-- =========================================
+         PROPRIETÀ
+    ========================================== -->
+    <property name="schemaName" value="zoon_user_manager"/>
+
+    <!-- =========================================
+         SCHEMA
+    ========================================== -->
+    <changeSet id="000-schema" author="stefano.pirone" context="prod">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="0">
+                SELECT COUNT(*) FROM information_schema.schemata WHERE schema_name='${schemaName}'
+            </sqlCheck>
+        </preConditions>
+        <!-- create schema with owner via raw SQL to support AUTHORIZATION -->
+        <sql dbms="postgresql">
+            CREATE SCHEMA IF NOT EXISTS "${schemaName}" AUTHORIZATION "zoon";
+        </sql>
+    </changeSet>
+
+    <!-- =========================================
+         TABELLA: ana_ppo_tab
+    ========================================== -->
+    <changeSet id="010-ana_ppo_tab" author="stefano.pirone">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists schemaName="${schemaName}" tableName="ana_ppo_tab"/></not>
+        </preConditions>
+        <createTable schemaName="${schemaName}" tableName="ana_ppo_tab">
+            <column name="ide_ppo" type="INT" autoIncrement="true">
+                <constraints primaryKey="true" primaryKeyName="ana_ppo_pk" nullable="false"/>
+            </column>
+            <column name="nom_ppo" type="VARCHAR(250)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="idz_ppo" type="VARCHAR(250)"/>
+            <column name="num_tel" type="VARCHAR(20)"/>
+            <column name="idz_eml" type="VARCHAR(250)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="idz_pec" type="VARCHAR(250)"/>
+            <column name="sit_web" type="VARCHAR(250)"/>
+            <column name="ref_nom" type="VARCHAR(250)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="ref_num_tel" type="VARCHAR(20)"/>
+            <column name="ref_num_cel" type="VARCHAR(20)"/>
+            <column name="ref_idz_eml" type="VARCHAR(250)"/>
+            <column name="flg_att" type="CHAR(1)" defaultValue="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="ref_nom_int" type="VARCHAR(250)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="blb_fil_img" type="TEXT"/>
+        </createTable>
+    </changeSet>
+
+    <changeSet id="011-idx-ana_ppo_tab-nom_ppo" author="stefano.pirone">
+        <preConditions onFail="MARK_RAN">
+            <not><indexExists schemaName="${schemaName}" tableName="ana_ppo_tab" indexName="ana_ppo_idx"/></not>
+        </preConditions>
+        <createIndex indexName="ana_ppo_idx" schemaName="${schemaName}" tableName="ana_ppo_tab">
+            <column name="nom_ppo"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="012-idx-ana_ppo_tab-flg_att" author="stefano.pirone">
+        <preConditions onFail="MARK_RAN">
+            <not><indexExists schemaName="${schemaName}" tableName="ana_ppo_tab" indexName="ana_ppo_idx2"/></not>
+        </preConditions>
+        <createIndex indexName="ana_ppo_idx2" schemaName="${schemaName}" tableName="ana_ppo_tab">
+            <column name="flg_att"/>
+        </createIndex>
+    </changeSet>
+
+    <!-- =========================================
+         TABELLA: cfz_mnu_adm_tab
+    ========================================== -->
+    <changeSet id="020-cfz_mnu_adm_tab" author="stefano.pirone">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists schemaName="${schemaName}" tableName="cfz_mnu_adm_tab"/></not>
+        </preConditions>
+        <createTable schemaName="${schemaName}" tableName="cfz_mnu_adm_tab">
+            <column name="ide_mnu_adm" type="INT" autoIncrement="true">
+                <constraints primaryKey="true" primaryKeyName="cfz_mnu_adm_pk" nullable="false"/>
+            </column>
+            <column name="ide_mnu_adm_pad" type="INT"/>
+            <column name="ico" type="VARCHAR(59)"/>
+            <column name="flg_esr_pth" type="CHAR(1)" defaultValue="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="flg_fss" type="CHAR(1)" defaultValue="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="pth" type="VARCHAR(1000)"/>
+            <column name="ord_vsb" type="INT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="key" type="VARCHAR(50)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="cls" type="VARCHAR(100)"/>
+            <column name="lbl_mul_lng" type="TEXT">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+    </changeSet>
+
+    <!-- indici cfz_mnu_adm_tab -->
+    <changeSet id="021-idx-cfz_mnu_adm_tab-ide_mnu_adm" author="stefano.pirone">
+        <preConditions onFail="MARK_RAN">
+            <not><indexExists schemaName="${schemaName}" tableName="cfz_mnu_adm_tab" indexName="cfz_mnu_adm_idx1"/></not>
+        </preConditions>
+        <createIndex indexName="cfz_mnu_adm_idx1" schemaName="${schemaName}" tableName="cfz_mnu_adm_tab">
+            <column name="ide_mnu_adm"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="022-idx-cfz_mnu_adm_tab-ide_mnu_adm_pad" author="stefano.pirone">
+        <preConditions onFail="MARK_RAN">
+            <not><indexExists schemaName="${schemaName}" tableName="cfz_mnu_adm_tab" indexName="cfz_mnu_adm_idx2"/></not>
+        </preConditions>
+        <createIndex indexName="cfz_mnu_adm_idx2" schemaName="${schemaName}" tableName="cfz_mnu_adm_tab">
+            <column name="ide_mnu_adm_pad"/>
+        </createIndex>
+    </changeSet>
+
+    <!-- FK self-reference -->
+    <changeSet id="023-fk-cfz_mnu_adm_tab-self" author="stefano.pirone">
+        <preConditions onFail="MARK_RAN">
+            <not><foreignKeyConstraintExists foreignKeyName="fk_cfz_mnu_adm_pad"/></not>
+        </preConditions>
+        <addForeignKeyConstraint
+                baseTableSchemaName="${schemaName}"
+                baseTableName="cfz_mnu_adm_tab"
+                baseColumnNames="ide_mnu_adm_pad"
+                constraintName="fk_cfz_mnu_adm_pad"
+                referencedTableSchemaName="${schemaName}"
+                referencedTableName="cfz_mnu_adm_tab"
+                referencedColumnNames="ide_mnu_adm"
+                deferrable="false" initiallyDeferred="false" onDelete="SET NULL"/>
+    </changeSet>
+
+    <!-- =========================================
+         TABELLA: ana_utn_tab
+    ========================================== -->
+    <changeSet id="030-ana_utn_tab" author="stefano.pirone">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists schemaName="${schemaName}" tableName="ana_utn_tab"/></not>
+        </preConditions>
+        <createTable schemaName="${schemaName}" tableName="ana_utn_tab">
+            <column name="ide_utn" type="INT" autoIncrement="true">
+                <constraints primaryKey="true" primaryKeyName="ana_utn_pk" nullable="false"/>
+            </column>
+            <column name="ide_ppo" type="INT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="jcr_uuid" type="VARCHAR(50)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="usd_utn" type="VARCHAR(500)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="idz_eml" type="VARCHAR(500)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="blb_fil_img" type="TEXT"/>
+            <column name="nom_fil_img" type="VARCHAR(500)"/>
+            <column name="ets_fil_img" type="VARCHAR(10)"/>
+            <column name="ses_crm" type="VARCHAR(50)"/>
+        </createTable>
+    </changeSet>
+
+    <changeSet id="031-fk-ana_utn_tab-ide_ppo" author="stefano.pirone">
+        <preConditions onFail="MARK_RAN">
+            <not><foreignKeyConstraintExists foreignKeyName="fk_ana_utn_ide_ppo"/></not>
+        </preConditions>
+        <addForeignKeyConstraint
+                baseTableSchemaName="${schemaName}" baseTableName="ana_utn_tab" baseColumnNames="ide_ppo"
+                constraintName="fk_ana_utn_ide_ppo"
+                referencedTableSchemaName="${schemaName}" referencedTableName="ana_ppo_tab" referencedColumnNames="ide_ppo"/>
+    </changeSet>
+
+    <!-- indici ana_utn_tab -->
+    <changeSet id="032-idx-ana_utn_tab" author="stefano.pirone">
+        <preConditions onFail="MARK_RAN"><not><indexExists schemaName="${schemaName}" tableName="ana_utn_tab" indexName="ana_utn_idx"/></not></preConditions>
+        <createIndex indexName="ana_utn_idx" schemaName="${schemaName}" tableName="ana_utn_tab"><column name="ide_utn"/></createIndex>
+    </changeSet>
+    <changeSet id="033-idx-ana_utn_tab-ide_ppo" author="stefano.pirone">
+        <preConditions onFail="MARK_RAN"><not><indexExists schemaName="${schemaName}" tableName="ana_utn_tab" indexName="ana_utn_idx1"/></not></preConditions>
+        <createIndex indexName="ana_utn_idx1" schemaName="${schemaName}" tableName="ana_utn_tab"><column name="ide_ppo"/></createIndex>
+    </changeSet>
+    <changeSet id="034-idx-ana_utn_tab-jcr_uuid" author="stefano.pirone">
+        <preConditions onFail="MARK_RAN"><not><indexExists schemaName="${schemaName}" tableName="ana_utn_tab" indexName="ana_utn_idx2"/></not></preConditions>
+        <createIndex indexName="ana_utn_idx2" schemaName="${schemaName}" tableName="ana_utn_tab"><column name="jcr_uuid"/></createIndex>
+    </changeSet>
+    <changeSet id="035-idx-ana_utn_tab-usd_utn" author="stefano.pirone">
+        <preConditions onFail="MARK_RAN"><not><indexExists schemaName="${schemaName}" tableName="ana_utn_tab" indexName="ana_utn_idx3"/></not></preConditions>
+        <createIndex indexName="ana_utn_idx3" schemaName="${schemaName}" tableName="ana_utn_tab"><column name="usd_utn"/></createIndex>
+    </changeSet>
+    <changeSet id="036-idx-ana_utn_tab-idz_eml" author="stefano.pirone">
+        <preConditions onFail="MARK_RAN"><not><indexExists schemaName="${schemaName}" tableName="ana_utn_tab" indexName="ana_utn_idx4"/></not></preConditions>
+        <createIndex indexName="ana_utn_idx4" schemaName="${schemaName}" tableName="ana_utn_tab"><column name="idz_eml"/></createIndex>
+    </changeSet>
+    <changeSet id="037-idx-ana_utn_tab-ses_crm" author="stefano.pirone">
+        <preConditions onFail="MARK_RAN"><not><indexExists schemaName="${schemaName}" tableName="ana_utn_tab" indexName="ana_utn_idx5"/></not></preConditions>
+        <createIndex indexName="ana_utn_idx5" schemaName="${schemaName}" tableName="ana_utn_tab"><column name="ses_crm"/></createIndex>
+    </changeSet>
+
+    <!-- =========================================
+         TABELLA: ana_grp_tab
+    ========================================== -->
+    <changeSet id="040-ana_grp_tab" author="stefano.pirone">
+        <preConditions onFail="MARK_RAN"><not><tableExists schemaName="${schemaName}" tableName="ana_grp_tab"/></not></preConditions>
+        <createTable schemaName="${schemaName}" tableName="ana_grp_tab">
+            <column name="ide_grp" type="INT" autoIncrement="true">
+                <constraints primaryKey="true" primaryKeyName="ana_grp_pk" nullable="false"/>
+            </column>
+            <column name="ide_ppo" type="INT"><constraints nullable="false"/></column>
+            <column name="jcr_uuid" type="VARCHAR(50)"><constraints nullable="false"/></column>
+            <column name="ses_crm" type="VARCHAR(50)"/>
+        </createTable>
+    </changeSet>
+    <changeSet id="041-fk-ana_grp_tab-ide_ppo" author="stefano.pirone">
+        <preConditions onFail="MARK_RAN"><not><foreignKeyConstraintExists foreignKeyName="fk_ana_grp_ide_ppo"/></not></preConditions>
+        <addForeignKeyConstraint baseTableSchemaName="${schemaName}" baseTableName="ana_grp_tab" baseColumnNames="ide_ppo"
+                                 constraintName="fk_ana_grp_ide_ppo"
+                                 referencedTableSchemaName="${schemaName}" referencedTableName="ana_ppo_tab" referencedColumnNames="ide_ppo"/>
+    </changeSet>
+    <changeSet id="042-idx-ana_grp_tab" author="stefano.pirone">
+        <preConditions onFail="MARK_RAN"><not><indexExists schemaName="${schemaName}" tableName="ana_grp_tab" indexName="ana_grp_idx"/></not></preConditions>
+        <createIndex indexName="ana_grp_idx" schemaName="${schemaName}" tableName="ana_grp_tab"><column name="ide_grp"/></createIndex>
+    </changeSet>
+    <changeSet id="043-idx-ana_grp_tab-ide_ppo" author="stefano.pirone">
+        <preConditions onFail="MARK_RAN"><not><indexExists schemaName="${schemaName}" tableName="ana_grp_tab" indexName="ana_grp_idx2"/></not></preConditions>
+        <createIndex indexName="ana_grp_idx2" schemaName="${schemaName}" tableName="ana_grp_tab"><column name="ide_ppo"/></createIndex>
+    </changeSet>
+    <changeSet id="044-idx-ana_grp_tab-jcr_uuid" author="stefano.pirone">
+        <preConditions onFail="MARK_RAN"><not><indexExists schemaName="${schemaName}" tableName="ana_grp_tab" indexName="ana_grp_idx3"/></not></preConditions>
+        <createIndex indexName="ana_grp_idx3" schemaName="${schemaName}" tableName="ana_grp_tab"><column name="jcr_uuid"/></createIndex>
+    </changeSet>
+    <changeSet id="045-idx-ana_grp_tab-ses_crm" author="stefano.pirone">
+        <preConditions onFail="MARK_RAN"><not><indexExists schemaName="${schemaName}" tableName="ana_grp_tab" indexName="ana_grp_idx4"/></not></preConditions>
+        <createIndex indexName="ana_grp_idx4" schemaName="${schemaName}" tableName="ana_grp_tab"><column name="ses_crm"/></createIndex>
+    </changeSet>
+
+    <!-- =========================================
+         TABELLE: ana_rol_def_tab / ana_rol_def_adm_tab / rol_def_adm_mnu_tab
+    ========================================== -->
+    <changeSet id="050-ana_rol_def_tab" author="stefano.pirone">
+        <preConditions onFail="MARK_RAN"><not><tableExists schemaName="${schemaName}" tableName="ana_rol_def_tab"/></not></preConditions>
+        <createTable schemaName="${schemaName}" tableName="ana_rol_def_tab">
+            <column name="ide_rol_def" type="INT" autoIncrement="true">
+                <constraints primaryKey="true" primaryKeyName="ana_rol_def_pk" nullable="false"/>
+            </column>
+            <column name="ide_ppo" type="INT"><constraints nullable="false"/></column>
+            <column name="jcr_uuid" type="VARCHAR(50)"><constraints nullable="false"/></column>
+            <column name="ses_crm" type="VARCHAR(50)"/>
+        </createTable>
+    </changeSet>
+    <changeSet id="051-fk-ana_rol_def_tab-ide_ppo" author="stefano.pirone">
+        <preConditions onFail="MARK_RAN"><not><foreignKeyConstraintExists foreignKeyName="fk_ana_rol_def_ide_ppo"/></not></preConditions>
+        <addForeignKeyConstraint baseTableSchemaName="${schemaName}" baseTableName="ana_rol_def_tab" baseColumnNames="ide_ppo"
+                                 constraintName="fk_ana_rol_def_ide_ppo"
+                                 referencedTableSchemaName="${schemaName}" referencedTableName="ana_ppo_tab" referencedColumnNames="ide_ppo"/>
+    </changeSet>
+    <!-- indici -->
+    <changeSet id="052-idx-ana_rol_def_tab" author="stefano.pirone"><preConditions onFail="MARK_RAN"><not><indexExists schemaName="${schemaName}" tableName="ana_rol_def_tab" indexName="ana_rol_def_idx"/></not></preConditions><createIndex indexName="ana_rol_def_idx" schemaName="${schemaName}" tableName="ana_rol_def_tab"><column name="ide_rol_def"/></createIndex></changeSet>
+    <changeSet id="053-idx-ana_rol_def_tab-jcr_uuid" author="stefano.pirone"><preConditions onFail="MARK_RAN"><not><indexExists schemaName="${schemaName}" tableName="ana_rol_def_tab" indexName="ana_rol_def_idx1"/></not></preConditions><createIndex indexName="ana_rol_def_idx1" schemaName="${schemaName}" tableName="ana_rol_def_tab"><column name="jcr_uuid"/></createIndex></changeSet>
+    <changeSet id="054-idx-ana_rol_def_tab-ide_ppo" author="stefano.pirone"><preConditions onFail="MARK_RAN"><not><indexExists schemaName="${schemaName}" tableName="ana_rol_def_tab" indexName="ana_rol_def_idx2"/></not></preConditions><createIndex indexName="ana_rol_def_idx2" schemaName="${schemaName}" tableName="ana_rol_def_tab"><column name="ide_ppo"/></createIndex></changeSet>
+    <changeSet id="055-idx-ana_rol_def_tab-ses_crm" author="stefano.pirone"><preConditions onFail="MARK_RAN"><not><indexExists schemaName="${schemaName}" tableName="ana_rol_def_tab" indexName="ana_rol_def_idx3"/></not></preConditions><createIndex indexName="ana_rol_def_idx3" schemaName="${schemaName}" tableName="ana_rol_def_tab"><column name="ses_crm"/></createIndex></changeSet>
+
+    <changeSet id="060-ana_rol_def_adm_tab" author="stefano.pirone">
+        <preConditions onFail="MARK_RAN"><not><tableExists schemaName="${schemaName}" tableName="ana_rol_def_adm_tab"/></not></preConditions>
+        <createTable schemaName="${schemaName}" tableName="ana_rol_def_adm_tab">
+            <column name="ide_rol_def_adm" type="INT" autoIncrement="true">
+                <constraints primaryKey="true" primaryKeyName="ana_rol_def_adm_pk" nullable="false"/>
+            </column>
+            <column name="ide_ppo" type="INT"><constraints nullable="false"/></column>
+            <column name="jcr_uuid" type="VARCHAR(50)"><constraints nullable="false"/></column>
+            <column name="ses_crm" type="VARCHAR(50)"/>
+        </createTable>
+    </changeSet>
+    <changeSet id="061-fk-ana_rol_def_adm_tab-ide_ppo" author="stefano.pirone">
+        <preConditions onFail="MARK_RAN"><not><foreignKeyConstraintExists foreignKeyName="fk_ana_rol_def_adm_ide_ppo"/></not></preConditions>
+        <addForeignKeyConstraint baseTableSchemaName="${schemaName}" baseTableName="ana_rol_def_adm_tab" baseColumnNames="ide_ppo"
+                                 constraintName="fk_ana_rol_def_adm_ide_ppo"
+                                 referencedTableSchemaName="${schemaName}" referencedTableName="ana_ppo_tab" referencedColumnNames="ide_ppo"/>
+    </changeSet>
+    <!-- indici -->
+    <changeSet id="062-idx-ana_rol_def_adm_tab" author="stefano.pirone"><preConditions onFail="MARK_RAN"><not><indexExists schemaName="${schemaName}" tableName="ana_rol_def_adm_tab" indexName="ana_rol_def_adm_idx"/></not></preConditions><createIndex indexName="ana_rol_def_adm_idx" schemaName="${schemaName}" tableName="ana_rol_def_adm_tab"><column name="ide_rol_def_adm"/></createIndex></changeSet>
+    <changeSet id="063-idx-ana_rol_def_adm_tab-jcr_uuid" author="stefano.pirone"><preConditions onFail="MARK_RAN"><not><indexExists schemaName="${schemaName}" tableName="ana_rol_def_adm_tab" indexName="ana_rol_def_adm_idx1"/></not></preConditions><createIndex indexName="ana_rol_def_adm_idx1" schemaName="${schemaName}" tableName="ana_rol_def_adm_tab"><column name="jcr_uuid"/></createIndex></changeSet>
+    <changeSet id="064-idx-ana_rol_def_adm_tab-ide_ppo" author="stefano.pirone"><preConditions onFail="MARK_RAN"><not><indexExists schemaName="${schemaName}" tableName="ana_rol_def_adm_tab" indexName="ana_rol_def_adm_idx2"/></not></preConditions><createIndex indexName="ana_rol_def_adm_idx2" schemaName="${schemaName}" tableName="ana_rol_def_adm_tab"><column name="ide_ppo"/></createIndex></changeSet>
+    <changeSet id="065-idx-ana_rol_def_adm_tab-ses_crm" author="stefano.pirone"><preConditions onFail="MARK_RAN"><not><indexExists schemaName="${schemaName}" tableName="ana_rol_def_adm_tab" indexName="ana_rol_def_adm_idx3"/></not></preConditions><createIndex indexName="ana_rol_def_adm_idx3" schemaName="${schemaName}" tableName="ana_rol_def_adm_tab"><column name="ses_crm"/></createIndex></changeSet>
+
+    <changeSet id="070-rol_def_adm_mnu_tab" author="stefano.pirone">
+        <preConditions onFail="MARK_RAN"><not><tableExists schemaName="${schemaName}" tableName="rol_def_adm_mnu_tab"/></not></preConditions>
+        <createTable schemaName="${schemaName}" tableName="rol_def_adm_mnu_tab">
+            <column name="ide_rol_def_adm_mnu" type="INT" autoIncrement="true">
+                <constraints primaryKey="true" primaryKeyName="rol_def_adm_mnu_pk" nullable="false"/>
+            </column>
+            <column name="ide_mnu_adm" type="INT"><constraints nullable="false"/></column>
+            <column name="ide_rol_def_adm" type="INT"><constraints nullable="false"/></column>
+        </createTable>
+    </changeSet>
+    <changeSet id="071-fk-rol_def_adm_mnu_tab" author="stefano.pirone">
+        <preConditions onFail="MARK_RAN"><not><foreignKeyConstraintExists foreignKeyName="fk_rdam_mnu_mnu"/></not></preConditions>
+        <addForeignKeyConstraint baseTableSchemaName="${schemaName}" baseTableName="rol_def_adm_mnu_tab" baseColumnNames="ide_mnu_adm"
+                                 constraintName="fk_rdam_mnu_mnu"
+                                 referencedTableSchemaName="${schemaName}" referencedTableName="cfz_mnu_adm_tab" referencedColumnNames="ide_mnu_adm"/>
+    </changeSet>
+    <changeSet id="072-fk-rol_def_adm_mnu_tab2" author="stefano.pirone">
+        <preConditions onFail="MARK_RAN"><not><foreignKeyConstraintExists foreignKeyName="fk_rdam_mnu_adm"/></not></preConditions>
+        <addForeignKeyConstraint baseTableSchemaName="${schemaName}" baseTableName="rol_def_adm_mnu_tab" baseColumnNames="ide_rol_def_adm"
+                                 constraintName="fk_rdam_mnu_adm"
+                                 referencedTableSchemaName="${schemaName}" referencedTableName="ana_rol_def_adm_tab" referencedColumnNames="ide_rol_def_adm"/>
+    </changeSet>
+    <changeSet id="073-idx-rol_def_adm_mnu_tab" author="stefano.pirone">
+        <preConditions onFail="MARK_RAN"><not><indexExists schemaName="${schemaName}" tableName="rol_def_adm_mnu_tab" indexName="rol_def_adm_mnu_idx"/></not></preConditions>
+        <createIndex indexName="rol_def_adm_mnu_idx" schemaName="${schemaName}" tableName="rol_def_adm_mnu_tab">
+            <column name="ide_rol_def_adm_mnu"/>
+        </createIndex>
+    </changeSet>
+
+    <!-- =========================================
+         TABELLA: ana_rol_tab
+    ========================================== -->
+    <changeSet id="080-ana_rol_tab" author="stefano.pirone">
+        <preConditions onFail="MARK_RAN"><not><tableExists schemaName="${schemaName}" tableName="ana_rol_tab"/></not></preConditions>
+        <createTable schemaName="${schemaName}" tableName="ana_rol_tab">
+            <column name="ide_rol" type="INT" autoIncrement="true">
+                <constraints primaryKey="true" primaryKeyName="ana_rol_pk" nullable="false"/>
+            </column>
+            <column name="ide_ppo" type="INT"><constraints nullable="false"/></column>
+            <column name="jcr_uuid" type="VARCHAR(50)"><constraints nullable="false"/></column>
+            <column name="ses_crm" type="VARCHAR(50)"/>
+        </createTable>
+    </changeSet>
+    <changeSet id="081-fk-ana_rol_tab-ide_ppo" author="stefano.pirone">
+        <preConditions onFail="MARK_RAN"><not><foreignKeyConstraintExists foreignKeyName="fk_ana_rol_ide_ppo"/></not></preConditions>
+        <addForeignKeyConstraint baseTableSchemaName="${schemaName}" baseTableName="ana_rol_tab" baseColumnNames="ide_ppo"
+                                 constraintName="fk_ana_rol_ide_ppo"
+                                 referencedTableSchemaName="${schemaName}" referencedTableName="ana_ppo_tab" referencedColumnNames="ide_ppo"/>
+    </changeSet>
+    <!-- indici -->
+    <changeSet id="082-idx-ana_rol_tab" author="stefano.pirone"><preConditions onFail="MARK_RAN"><not><indexExists schemaName="${schemaName}" tableName="ana_rol_tab" indexName="ana_rol_idx"/></not></preConditions><createIndex indexName="ana_rol_idx" schemaName="${schemaName}" tableName="ana_rol_tab"><column name="ide_rol"/></createIndex></changeSet>
+    <changeSet id="083-idx-ana_rol_tab-jcr_uuid" author="stefano.pirone"><preConditions onFail="MARK_RAN"><not><indexExists schemaName="${schemaName}" tableName="ana_rol_tab" indexName="ana_rol_idx1"/></not></preConditions><createIndex indexName="ana_rol_idx1" schemaName="${schemaName}" tableName="ana_rol_tab"><column name="jcr_uuid"/></createIndex></changeSet>
+    <changeSet id="084-idx-ana_rol_tab-ide_ppo" author="stefano.pirone"><preConditions onFail="MARK_RAN"><not><indexExists schemaName="${schemaName}" tableName="ana_rol_tab" indexName="ana_rol_idx2"/></not></preConditions><createIndex indexName="ana_rol_idx2" schemaName="${schemaName}" tableName="ana_rol_tab"><column name="ide_ppo"/></createIndex></changeSet>
+    <changeSet id="085-idx-ana_rol_tab-ses_crm" author="stefano.pirone"><preConditions onFail="MARK_RAN"><not><indexExists schemaName="${schemaName}" tableName="ana_rol_tab" indexName="ana_rol_idx3"/></not></preConditions><createIndex indexName="ana_rol_idx3" schemaName="${schemaName}" tableName="ana_rol_tab"><column name="ses_crm"/></createIndex></changeSet>
+
+    <!-- =========================================
+         TABELLA: ana_pfl_utn_tab
+    ========================================== -->
+    <changeSet id="090-ana_pfl_utn_tab" author="stefano.pirone">
+        <preConditions onFail="MARK_RAN"><not><tableExists schemaName="${schemaName}" tableName="ana_pfl_utn_tab"/></not></preConditions>
+        <createTable schemaName="${schemaName}" tableName="ana_pfl_utn_tab">
+            <column name="ide_pfl_utn" type="INT" autoIncrement="true">
+                <constraints primaryKey="true" primaryKeyName="ana_pfl_utn_pk" nullable="false"/>
+            </column>
+            <column name="ide_ppo" type="INT"><constraints nullable="false"/></column>
+            <column name="jcr_uuid" type="VARCHAR(50)"><constraints nullable="false"/></column>
+            <column name="ses_crm" type="VARCHAR(50)"/>
+        </createTable>
+    </changeSet>
+    <changeSet id="091-fk-ana_pfl_utn_tab-ide_ppo" author="stefano.pirone">
+        <preConditions onFail="MARK_RAN"><not><foreignKeyConstraintExists foreignKeyName="fk_ana_pfl_utn_ide_ppo"/></not></preConditions>
+        <addForeignKeyConstraint baseTableSchemaName="${schemaName}" baseTableName="ana_pfl_utn_tab" baseColumnNames="ide_ppo"
+                                 constraintName="fk_ana_pfl_utn_ide_ppo"
+                                 referencedTableSchemaName="${schemaName}" referencedTableName="ana_ppo_tab" referencedColumnNames="ide_ppo"/>
+    </changeSet>
+    <!-- indici -->
+    <changeSet id="092-idx-ana_pfl_utn_tab" author="stefano.pirone"><preConditions onFail="MARK_RAN"><not><indexExists schemaName="${schemaName}" tableName="ana_pfl_utn_tab" indexName="ana_pfl_utn_idx"/></not></preConditions><createIndex indexName="ana_pfl_utn_idx" schemaName="${schemaName}" tableName="ana_pfl_utn_tab"><column name="ide_pfl_utn"/></createIndex></changeSet>
+    <changeSet id="093-idx-ana_pfl_utn_tab-ide_ppo" author="stefano.pirone"><preConditions onFail="MARK_RAN"><not><indexExists schemaName="${schemaName}" tableName="ana_pfl_utn_tab" indexName="ana_pfl_utn_idx1"/></not></preConditions><createIndex indexName="ana_pfl_utn_idx1" schemaName="${schemaName}" tableName="ana_pfl_utn_tab"><column name="ide_ppo"/></createIndex></changeSet>
+    <changeSet id="094-idx-ana_pfl_utn_tab-jcr_uuid" author="stefano.pirone"><preConditions onFail="MARK_RAN"><not><indexExists schemaName="${schemaName}" tableName="ana_pfl_utn_tab" indexName="ana_pfl_utn_idx2"/></not></preConditions><createIndex indexName="ana_pfl_utn_idx2" schemaName="${schemaName}" tableName="ana_pfl_utn_tab"><column name="jcr_uuid"/></createIndex></changeSet>
+    <changeSet id="095-idx-ana_pfl_utn_tab-ses_crm" author="stefano.pirone"><preConditions onFail="MARK_RAN"><not><indexExists schemaName="${schemaName}" tableName="ana_pfl_utn_tab" indexName="ana_pfl_utn_idx3"/></not></preConditions><createIndex indexName="ana_pfl_utn_idx3" schemaName="${schemaName}" tableName="ana_pfl_utn_tab"><column name="ses_crm"/></createIndex></changeSet>
+
+    <!-- =========================================
+         TABELLA: ana_utn_onl_tab
+    ========================================== -->
+    <changeSet id="100-ana_utn_onl_tab" author="stefano.pirone">
+        <preConditions onFail="MARK_RAN"><not><tableExists schemaName="${schemaName}" tableName="ana_utn_onl_tab"/></not></preConditions>
+        <createTable schemaName="${schemaName}" tableName="ana_utn_onl_tab">
+            <column name="ide_utn_onl" type="INT" autoIncrement="true">
+                <constraints primaryKey="true" primaryKeyName="ana_utn_onl_pk" nullable="false"/>
+            </column>
+            <column name="ide_utn" type="INT"><constraints nullable="false"/></column>
+            <column name="unc_key" type="VARCHAR(15)"><constraints nullable="false"/></column>
+            <column name="sis" type="VARCHAR(40)"><constraints nullable="false"/></column>
+            <column name="tms_ace" type="TIMESTAMP" defaultValueComputed="now()"><constraints nullable="false"/></column>
+            <column name="jcr_tkn" type="TEXT"><constraints nullable="false"/></column>
+            <column name="tkn" type="TEXT"><constraints nullable="false"/></column>
+        </createTable>
+    </changeSet>
+    <changeSet id="101-uk-ana_utn_onl_tab" author="stefano.pirone">
+        <preConditions onFail="MARK_RAN"><not><uniqueConstraintExists tableName="ana_utn_onl_tab" schemaName="${schemaName}" constraintName="unique_ana_utn_onl_tab"/></not></preConditions>
+        <addUniqueConstraint tableName="ana_utn_onl_tab" schemaName="${schemaName}"
+                             columnNames="ide_utn,sis" constraintName="unique_ana_utn_onl_tab"/>
+    </changeSet>
+    <changeSet id="102-fk-ana_utn_onl_tab-ide_utn" author="stefano.pirone">
+        <preConditions onFail="MARK_RAN"><not><foreignKeyConstraintExists foreignKeyName="fk_ana_utn_onl_ide_utn"/></not></preConditions>
+        <addForeignKeyConstraint baseTableSchemaName="${schemaName}" baseTableName="ana_utn_onl_tab" baseColumnNames="ide_utn"
+                                 constraintName="fk_ana_utn_onl_ide_utn"
+                                 referencedTableSchemaName="${schemaName}" referencedTableName="ana_utn_tab" referencedColumnNames="ide_utn"/>
+    </changeSet>
+    <!-- indici -->
+    <changeSet id="103-idx-ana_utn_onl_tab-ide_utn_onl" author="stefano.pirone"><preConditions onFail="MARK_RAN"><not><indexExists schemaName="${schemaName}" tableName="ana_utn_onl_tab" indexName="ana_utn_onl_idx1"/></not></preConditions><createIndex indexName="ana_utn_onl_idx1" schemaName="${schemaName}" tableName="ana_utn_onl_tab"><column name="ide_utn_onl"/></createIndex></changeSet>
+    <changeSet id="104-idx-ana_utn_onl_tab-ide_utn" author="stefano.pirone"><preConditions onFail="MARK_RAN"><not><indexExists schemaName="${schemaName}" tableName="ana_utn_onl_tab" indexName="ana_utn_onl_idx2"/></not></preConditions><createIndex indexName="ana_utn_onl_idx2" schemaName="${schemaName}" tableName="ana_utn_onl_tab"><column name="ide_utn"/></createIndex></changeSet>
+
+    <!-- =========================================
+         TABELLA: ana_ntf_tab
+    ========================================== -->
+    <changeSet id="110-ana_ntf_tab" author="stefano.pirone">
+        <preConditions onFail="MARK_RAN"><not><tableExists schemaName="${schemaName}" tableName="ana_ntf_tab"/></not></preConditions>
+        <createTable schemaName="${schemaName}" tableName="ana_ntf_tab">
+            <column name="ide_ntf" type="INT" autoIncrement="true">
+                <constraints primaryKey="true" primaryKeyName="ana_ntf_pk" nullable="false"/>
+            </column>
+            <column name="ide_utn_cre_ntf" type="INT"><constraints nullable="false"/></column>
+            <column name="ide_pfl_utn" type="INT"><constraints nullable="false"/></column>
+            <column name="msg_ntf" type="VARCHAR(1000)"><constraints nullable="false"/></column>
+            <column name="tms_cre" type="TIMESTAMP" defaultValueComputed="now()"><constraints nullable="false"/></column>
+            <column name="flg_ltt" type="CHAR(1)" defaultValue="0"><constraints nullable="false"/></column>
+            <column name="jcr_uuid_ite" type="VARCHAR(50)"/>
+            <column name="tit_ite" type="VARCHAR(1000)"/>
+            <column name="jcr_nom_ent" type="VARCHAR(1000)"/>
+            <column name="ent_cle" type="VARCHAR(10)"/>
+            <column name="jcr_nom_ent_mul_lng" type="TEXT"/>
+        </createTable>
+    </changeSet>
+    <changeSet id="111-fk-ana_ntf_tab" author="stefano.pirone">
+        <preConditions onFail="MARK_RAN"><not><foreignKeyConstraintExists foreignKeyName="fk_ana_ntf_utn"/></not></preConditions>
+        <addForeignKeyConstraint baseTableSchemaName="${schemaName}" baseTableName="ana_ntf_tab" baseColumnNames="ide_utn_cre_ntf"
+                                 constraintName="fk_ana_ntf_utn"
+                                 referencedTableSchemaName="${schemaName}" referencedTableName="ana_utn_tab" referencedColumnNames="ide_utn"/>
+    </changeSet>
+    <changeSet id="112-fk-ana_ntf_tab2" author="stefano.pirone">
+        <preConditions onFail="MARK_RAN"><not><foreignKeyConstraintExists foreignKeyName="fk_ana_ntf_pfl"/></not></preConditions>
+        <addForeignKeyConstraint baseTableSchemaName="${schemaName}" baseTableName="ana_ntf_tab" baseColumnNames="ide_pfl_utn"
+                                 constraintName="fk_ana_ntf_pfl"
+                                 referencedTableSchemaName="${schemaName}" referencedTableName="ana_pfl_utn_tab" referencedColumnNames="ide_pfl_utn"/>
+    </changeSet>
+    <!-- indici -->
+    <changeSet id="113-idx-ana_ntf_tab" author="stefano.pirone"><preConditions onFail="MARK_RAN"><not><indexExists schemaName="${schemaName}" tableName="ana_ntf_tab" indexName="ana_ntf_idx"/></not></preConditions><createIndex indexName="ana_ntf_idx" schemaName="${schemaName}" tableName="ana_ntf_tab"><column name="ide_utn_cre_ntf"/></createIndex></changeSet>
+    <changeSet id="114-idx-ana_ntf_tab-ide_pfl_utn" author="stefano.pirone"><preConditions onFail="MARK_RAN"><not><indexExists schemaName="${schemaName}" tableName="ana_ntf_tab" indexName="ana_ntf_idx2"/></not></preConditions><createIndex indexName="ana_ntf_idx2" schemaName="${schemaName}" tableName="ana_ntf_tab"><column name="ide_pfl_utn"/></createIndex></changeSet>
+    <changeSet id="115-idx-ana_ntf_tab-flg_ltt" author="stefano.pirone"><preConditions onFail="MARK_RAN"><not><indexExists schemaName="${schemaName}" tableName="ana_ntf_tab" indexName="ana_ntf_idx3"/></not></preConditions><createIndex indexName="ana_ntf_idx3" schemaName="${schemaName}" tableName="ana_ntf_tab"><column name="flg_ltt"/></createIndex></changeSet>
+    <changeSet id="116-idx-ana_ntf_tab-tms_cre" author="stefano.pirone"><preConditions onFail="MARK_RAN"><not><indexExists schemaName="${schemaName}" tableName="ana_ntf_tab" indexName="ana_ntf_idx4"/></not></preConditions><createIndex indexName="ana_ntf_idx4" schemaName="${schemaName}" tableName="ana_ntf_tab"><column name="tms_cre"/></createIndex></changeSet>
+
+    <!-- =========================================
+         TABELLA: prt_vsb_ent_tab
+    ========================================== -->
+    <changeSet id="120-prt_vsb_ent_tab" author="stefano.pirone">
+        <preConditions onFail="MARK_RAN"><not><tableExists schemaName="${schemaName}" tableName="prt_vsb_ent_tab"/></not></preConditions>
+        <createTable schemaName="${schemaName}" tableName="prt_vsb_ent_tab">
+            <column name="ide_prt_vsb_ent" type="INT" autoIncrement="true">
+                <constraints primaryKey="true" primaryKeyName="prt_vsb_ent_pk" nullable="false"/>
+            </column>
+            <column name="ide_pfl_utn" type="INT"/>
+            <column name="jcr_nom_ent" type="VARCHAR(1000)"/>
+            <column name="jcr_nom_prt_ent" type="VARCHAR(100)"><constraints nullable="false"/></column>
+            <column name="jcr_nom_prt_ent_pad" type="VARCHAR(100)"/>
+            <column name="ses_crm" type="VARCHAR(50)"/>
+        </createTable>
+    </changeSet>
+    <changeSet id="121-fk-prt_vsb_ent_tab-ide_pfl_utn" author="stefano.pirone">
+        <preConditions onFail="MARK_RAN"><not><foreignKeyConstraintExists foreignKeyName="fk_prt_vsb_ent_pfl"/></not></preConditions>
+        <addForeignKeyConstraint baseTableSchemaName="${schemaName}" baseTableName="prt_vsb_ent_tab" baseColumnNames="ide_pfl_utn"
+                                 constraintName="fk_prt_vsb_ent_pfl"
+                                 referencedTableSchemaName="${schemaName}" referencedTableName="ana_pfl_utn_tab" referencedColumnNames="ide_pfl_utn"/>
+    </changeSet>
+    <!-- indici -->
+    <changeSet id="122-idx-prt_vsb_ent_tab-ses_crm" author="stefano.pirone"><preConditions onFail="MARK_RAN"><not><indexExists schemaName="${schemaName}" tableName="prt_vsb_ent_tab" indexName="prt_vsb_ent_idx"/></not></preConditions><createIndex indexName="prt_vsb_ent_idx" schemaName="${schemaName}" tableName="prt_vsb_ent_tab"><column name="ses_crm"/></createIndex></changeSet>
+    <changeSet id="123-idx-prt_vsb_ent_tab-ide_pfl_utn" author="stefano.pirone"><preConditions onFail="MARK_RAN"><not><indexExists schemaName="${schemaName}" tableName="prt_vsb_ent_tab" indexName="prt_vsb_ent_idx2"/></not></preConditions><createIndex indexName="prt_vsb_ent_idx2" schemaName="${schemaName}" tableName="prt_vsb_ent_tab"><column name="ide_pfl_utn"/></createIndex></changeSet>
+    <changeSet id="124-idx-prt_vsb_ent_tab-jcr_nom_ent" author="stefano.pirone"><preConditions onFail="MARK_RAN"><not><indexExists schemaName="${schemaName}" tableName="prt_vsb_ent_tab" indexName="prt_vsb_ent_idx3"/></not></preConditions><createIndex indexName="prt_vsb_ent_idx3" schemaName="${schemaName}" tableName="prt_vsb_ent_tab"><column name="jcr_nom_ent"/></createIndex></changeSet>
+
+    <!-- =========================================
+         TABELLA: app_tab
+    ========================================== -->
+    <changeSet id="130-app_tab" author="stefano.pirone">
+        <preConditions onFail="MARK_RAN"><not><tableExists schemaName="${schemaName}" tableName="app_tab"/></not></preConditions>
+        <createTable schemaName="${schemaName}" tableName="app_tab">
+            <column name="ide_app" type="INT" autoIncrement="true"><constraints primaryKey="true" primaryKeyName="app_pk" nullable="false"/></column>
+            <column name="ide_ppo" type="INT"><constraints nullable="false"/></column>
+            <column name="nom_app_mul_lng" type="VARCHAR(100)"><constraints nullable="false"/></column>
+            <column name="des_app_mul_lng" type="TEXT"><constraints nullable="false"/></column>
+            <column name="cle" type="VARCHAR(10)"/>
+            <column name="img" type="TEXT"/>
+            <column name="cod" type="VARCHAR(50)"><constraints nullable="false"/></column>
+            <column name="tms_cre" type="TIMESTAMP" defaultValueComputed="now()"><constraints nullable="false"/></column>
+            <column name="tms_ult_mod_app" type="TIMESTAMP" defaultValueComputed="now()"><constraints nullable="false"/></column>
+            <column name="ide_utn_cre_app" type="INT"/>
+            <column name="ide_utn_ult_mod_app" type="INT"/>
+        </createTable>
+    </changeSet>
+    <changeSet id="131-fk-app_tab-ppo" author="stefano.pirone">
+        <preConditions onFail="MARK_RAN"><not><foreignKeyConstraintExists foreignKeyName="fk_app_ide_ppo"/></not></preConditions>
+        <addForeignKeyConstraint baseTableSchemaName="${schemaName}" baseTableName="app_tab" baseColumnNames="ide_ppo"
+                                 constraintName="fk_app_ide_ppo"
+                                 referencedTableSchemaName="${schemaName}" referencedTableName="ana_ppo_tab" referencedColumnNames="ide_ppo"/>
+    </changeSet>
+    <changeSet id="132-fk-app_tab-utn_cre" author="stefano.pirone">
+        <preConditions onFail="MARK_RAN"><not><foreignKeyConstraintExists foreignKeyName="fk_app_utn_cre"/></not></preConditions>
+        <addForeignKeyConstraint baseTableSchemaName="${schemaName}" baseTableName="app_tab" baseColumnNames="ide_utn_cre_app"
+                                 constraintName="fk_app_utn_cre"
+                                 referencedTableSchemaName="${schemaName}" referencedTableName="ana_utn_tab" referencedColumnNames="ide_utn"/>
+    </changeSet>
+    <changeSet id="133-fk-app_tab-utn_mod" author="stefano.pirone">
+        <preConditions onFail="MARK_RAN"><not><foreignKeyConstraintExists foreignKeyName="fk_app_utn_mod"/></not></preConditions>
+        <addForeignKeyConstraint baseTableSchemaName="${schemaName}" baseTableName="app_tab" baseColumnNames="ide_utn_ult_mod_app"
+                                 constraintName="fk_app_utn_mod"
+                                 referencedTableSchemaName="${schemaName}" referencedTableName="ana_utn_tab" referencedColumnNames="ide_utn"/>
+    </changeSet>
+    <!-- indici -->
+    <changeSet id="134-idx-app_tab" author="stefano.pirone"><preConditions onFail="MARK_RAN"><not><indexExists schemaName="${schemaName}" tableName="app_tab" indexName="app_idx"/></not></preConditions><createIndex indexName="app_idx" schemaName="${schemaName}" tableName="app_tab"><column name="ide_app"/></createIndex></changeSet>
+    <changeSet id="135-idx-app_tab-ide_ppo" author="stefano.pirone"><preConditions onFail="MARK_RAN"><not><indexExists schemaName="${schemaName}" tableName="app_tab" indexName="app_idx2"/></not></preConditions><createIndex indexName="app_idx2" schemaName="${schemaName}" tableName="app_tab"><column name="ide_ppo"/></createIndex></changeSet>
+    <changeSet id="136-idx-app_tab-ide_utn_cre_app" author="stefano.pirone"><preConditions onFail="MARK_RAN"><not><indexExists schemaName="${schemaName}" tableName="app_tab" indexName="app_idx3"/></not></preConditions><createIndex indexName="app_idx3" schemaName="${schemaName}" tableName="app_tab"><column name="ide_utn_cre_app"/></createIndex></changeSet>
+    <changeSet id="137-idx-app_tab-ide_utn_ult_mod_app" author="stefano.pirone"><preConditions onFail="MARK_RAN"><not><indexExists schemaName="${schemaName}" tableName="app_tab" indexName="app_idx4"/></not></preConditions><createIndex indexName="app_idx4" schemaName="${schemaName}" tableName="app_tab"><column name="ide_utn_ult_mod_app"/></createIndex></changeSet>
+    <changeSet id="138-idx-app_tab-cod" author="stefano.pirone"><preConditions onFail="MARK_RAN"><not><indexExists schemaName="${schemaName}" tableName="app_tab" indexName="app_idx5"/></not></preConditions><createIndex indexName="app_idx5" schemaName="${schemaName}" tableName="app_tab"><column name="cod"/></createIndex></changeSet>
+
+    <!-- =========================================
+         TABELLA: app_ent_tab
+    ========================================== -->
+    <changeSet id="140-app_ent_tab" author="stefano.pirone">
+        <preConditions onFail="MARK_RAN"><not><tableExists schemaName="${schemaName}" tableName="app_ent_tab"/></not></preConditions>
+        <createTable schemaName="${schemaName}" tableName="app_ent_tab">
+            <column name="ide_app_ent" type="INT" autoIncrement="true"><constraints primaryKey="true" primaryKeyName="app_ent_pk" nullable="false"/></column>
+            <column name="jcr_nom_ent" type="VARCHAR(1000)"/>
+            <column name="ord" type="INT"><constraints nullable="false"/></column>
+            <column name="ide_app" type="INT"><constraints nullable="false"/></column>
+            <column name="ide_pfl_utn" type="INT"/>
+        </createTable>
+    </changeSet>
+    <changeSet id="141-fk-app_ent_tab-app" author="stefano.pirone">
+        <preConditions onFail="MARK_RAN"><not><foreignKeyConstraintExists foreignKeyName="fk_app_ent_app"/></not></preConditions>
+        <addForeignKeyConstraint baseTableSchemaName="${schemaName}" baseTableName="app_ent_tab" baseColumnNames="ide_app"
+                                 constraintName="fk_app_ent_app"
+                                 referencedTableSchemaName="${schemaName}" referencedTableName="app_tab" referencedColumnNames="ide_app"/>
+    </changeSet>
+    <changeSet id="142-fk-app_ent_tab-pfl" author="stefano.pirone">
+        <preConditions onFail="MARK_RAN"><not><foreignKeyConstraintExists foreignKeyName="fk_app_ent_pfl"/></not></preConditions>
+        <addForeignKeyConstraint baseTableSchemaName="${schemaName}" baseTableName="app_ent_tab" baseColumnNames="ide_pfl_utn"
+                                 constraintName="fk_app_ent_pfl"
+                                 referencedTableSchemaName="${schemaName}" referencedTableName="ana_pfl_utn_tab" referencedColumnNames="ide_pfl_utn"/>
+    </changeSet>
+    <!-- indici -->
+    <changeSet id="143-idx-app_ent_tab" author="stefano.pirone"><preConditions onFail="MARK_RAN"><not><indexExists schemaName="${schemaName}" tableName="app_ent_tab" indexName="ana_ent_app_idx"/></not></preConditions><createIndex indexName="ana_ent_app_idx" schemaName="${schemaName}" tableName="app_ent_tab"><column name="ide_app_ent"/></createIndex></changeSet>
+    <changeSet id="144-idx-app_ent_tab-ide_app" author="stefano.pirone"><preConditions onFail="MARK_RAN"><not><indexExists schemaName="${schemaName}" tableName="app_ent_tab" indexName="ana_ent_app_idx2"/></not></preConditions><createIndex indexName="ana_ent_app_idx2" schemaName="${schemaName}" tableName="app_ent_tab"><column name="ide_app"/></createIndex></changeSet>
+    <changeSet id="145-idx-app_ent_tab-ide_pfl_utn" author="stefano.pirone"><preConditions onFail="MARK_RAN"><not><indexExists schemaName="${schemaName}" tableName="app_ent_tab" indexName="ana_ent_app_idx3"/></not></preConditions><createIndex indexName="ana_ent_app_idx3" schemaName="${schemaName}" tableName="app_ent_tab"><column name="ide_pfl_utn"/></createIndex></changeSet>
+
+    <!-- =========================================
+         TABELLA: app_rol_tab
+    ========================================== -->
+    <changeSet id="150-app_rol_tab" author="stefano.pirone">
+        <preConditions onFail="MARK_RAN"><not><tableExists schemaName="${schemaName}" tableName="app_rol_tab"/></not></preConditions>
+        <createTable schemaName="${schemaName}" tableName="app_rol_tab">
+            <column name="ide_app_rol" type="INT" autoIncrement="true"><constraints primaryKey="true" primaryKeyName="app_rol_pk" nullable="false"/></column>
+            <column name="ide_app" type="INT"><constraints nullable="false"/></column>
+            <column name="ide_rol" type="INT"><constraints nullable="false"/></column>
+        </createTable>
+    </changeSet>
+    <changeSet id="151-fk-app_rol_tab-app" author="stefano.pirone">
+        <preConditions onFail="MARK_RAN"><not><foreignKeyConstraintExists foreignKeyName="fk_app_rol_app"/></not></preConditions>
+        <addForeignKeyConstraint baseTableSchemaName="${schemaName}" baseTableName="app_rol_tab" baseColumnNames="ide_app"
+                                 constraintName="fk_app_rol_app"
+                                 referencedTableSchemaName="${schemaName}" referencedTableName="app_tab" referencedColumnNames="ide_app"/>
+    </changeSet>
+    <changeSet id="152-fk-app_rol_tab-rol" author="stefano.pirone">
+        <preConditions onFail="MARK_RAN"><not><foreignKeyConstraintExists foreignKeyName="fk_app_rol_rol"/></not></preConditions>
+        <addForeignKeyConstraint baseTableSchemaName="${schemaName}" baseTableName="app_rol_tab" baseColumnNames="ide_rol"
+                                 constraintName="fk_app_rol_rol"
+                                 referencedTableSchemaName="${schemaName}" referencedTableName="ana_rol_tab" referencedColumnNames="ide_rol"/>
+    </changeSet>
+    <!-- indici -->
+    <changeSet id="153-idx-app_rol_tab" author="stefano.pirone"><preConditions onFail="MARK_RAN"><not><indexExists schemaName="${schemaName}" tableName="app_rol_tab" indexName="app_rol_idx"/></not></preConditions><createIndex indexName="app_rol_idx" schemaName="${schemaName}" tableName="app_rol_tab"><column name="ide_app_rol"/></createIndex></changeSet>
+    <changeSet id="154-idx-app_rol_tab-ide_app" author="stefano.pirone"><preConditions onFail="MARK_RAN"><not><indexExists schemaName="${schemaName}" tableName="app_rol_tab" indexName="app_rol_idx2"/></not></preConditions><createIndex indexName="app_rol_idx2" schemaName="${schemaName}" tableName="app_rol_tab"><column name="ide_app"/></createIndex></changeSet>
+    <changeSet id="155-idx-app_rol_tab-ide_rol" author="stefano.pirone"><preConditions onFail="MARK_RAN"><not><indexExists schemaName="${schemaName}" tableName="app_rol_tab" indexName="app_rol_idx3"/></not></preConditions><createIndex indexName="app_rol_idx3" schemaName="${schemaName}" tableName="app_rol_tab"><column name="ide_rol"/></createIndex></changeSet>
+
+    <!-- =========================================
+         TABELLA: app_pfl_tab
+    ========================================== -->
+    <changeSet id="160-app_pfl_tab" author="stefano.pirone">
+        <preConditions onFail="MARK_RAN"><not><tableExists schemaName="${schemaName}" tableName="app_pfl_tab"/></not></preConditions>
+        <createTable schemaName="${schemaName}" tableName="app_pfl_tab">
+            <column name="ide_app_pfl" type="INT" autoIncrement="true"><constraints primaryKey="true" primaryKeyName="app_pfl_pk" nullable="false"/></column>
+            <column name="ide_pfl" type="INT"><constraints nullable="false"/></column>
+            <column name="ide_app_default" type="INT"/>
+            <column name="ide_app_last_open" type="INT"/>
+        </createTable>
+    </changeSet>
+    <changeSet id="161-fk-app_pfl_tab" author="stefano.pirone">
+        <preConditions onFail="MARK_RAN"><not><foreignKeyConstraintExists foreignKeyName="fk_app_pfl_pfl"/></not></preConditions>
+        <addForeignKeyConstraint baseTableSchemaName="${schemaName}" baseTableName="app_pfl_tab" baseColumnNames="ide_pfl"
+                                 constraintName="fk_app_pfl_pfl"
+                                 referencedTableSchemaName="${schemaName}" referencedTableName="ana_pfl_utn_tab" referencedColumnNames="ide_pfl_utn"/>
+    </changeSet>
+    <changeSet id="162-fk-app_pfl_tab-def" author="stefano.pirone">
+        <preConditions onFail="MARK_RAN"><not><foreignKeyConstraintExists foreignKeyName="fk_app_pfl_app_def"/></not></preConditions>
+        <addForeignKeyConstraint baseTableSchemaName="${schemaName}" baseTableName="app_pfl_tab" baseColumnNames="ide_app_default"
+                                 constraintName="fk_app_pfl_app_def"
+                                 referencedTableSchemaName="${schemaName}" referencedTableName="app_tab" referencedColumnNames="ide_app"/>
+    </changeSet>
+    <changeSet id="163-fk-app_pfl_tab-last" author="stefano.pirone">
+        <preConditions onFail="MARK_RAN"><not><foreignKeyConstraintExists foreignKeyName="fk_app_pfl_app_last"/></not></preConditions>
+        <addForeignKeyConstraint baseTableSchemaName="${schemaName}" baseTableName="app_pfl_tab" baseColumnNames="ide_app_last_open"
+                                 constraintName="fk_app_pfl_app_last"
+                                 referencedTableSchemaName="${schemaName}" referencedTableName="app_tab" referencedColumnNames="ide_app"/>
+    </changeSet>
+    <!-- indici -->
+    <changeSet id="164-idx-app_pfl_tab" author="stefano.pirone"><preConditions onFail="MARK_RAN"><not><indexExists schemaName="${schemaName}" tableName="app_pfl_tab" indexName="app_pfl_idx"/></not></preConditions><createIndex indexName="app_pfl_idx" schemaName="${schemaName}" tableName="app_pfl_tab"><column name="ide_app_pfl"/></createIndex></changeSet>
+    <changeSet id="165-idx-app_pfl_tab-ide_pfl" author="stefano.pirone"><preConditions onFail="MARK_RAN"><not><indexExists schemaName="${schemaName}" tableName="app_pfl_tab" indexName="app_pfl_idx2"/></not></preConditions><createIndex indexName="app_pfl_idx2" schemaName="${schemaName}" tableName="app_pfl_tab"><column name="ide_pfl"/></createIndex></changeSet>
+
+    <!-- =========================================
+         TABELLA: mnu_adm_usr_fav
+    ========================================== -->
+    <changeSet id="170-mnu_adm_usr_fav" author="stefano.pirone">
+        <preConditions onFail="MARK_RAN"><not><tableExists schemaName="${schemaName}" tableName="mnu_adm_usr_fav"/></not></preConditions>
+        <createTable schemaName="${schemaName}" tableName="mnu_adm_usr_fav">
+            <column name="ide_mnu_adm_usr_fav" type="INT" autoIncrement="true"><constraints primaryKey="true" primaryKeyName="mnu_adm_usr_fav_pk" nullable="false"/></column>
+            <column name="ide_usr" type="INT"><constraints nullable="false"/></column>
+            <column name="ide_cfz_mnu_adm" type="INT"><constraints nullable="false"/></column>
+        </createTable>
+    </changeSet>
+    <changeSet id="171-fk-mnu_adm_usr_fav-usr" author="stefano.pirone">
+        <preConditions onFail="MARK_RAN"><not><foreignKeyConstraintExists foreignKeyName="fk_mnu_adm_usr_fav_usr"/></not></preConditions>
+        <addForeignKeyConstraint baseTableSchemaName="${schemaName}" baseTableName="mnu_adm_usr_fav" baseColumnNames="ide_usr"
+                                 constraintName="fk_mnu_adm_usr_fav_usr"
+                                 referencedTableSchemaName="${schemaName}" referencedTableName="ana_utn_tab" referencedColumnNames="ide_utn"/>
+    </changeSet>
+    <changeSet id="172-fk-mnu_adm_usr_fav-mnu" author="stefano.pirone">
+        <preConditions onFail="MARK_RAN"><not><foreignKeyConstraintExists foreignKeyName="fk_mnu_adm_usr_fav_mnu"/></not></preConditions>
+        <addForeignKeyConstraint baseTableSchemaName="${schemaName}" baseTableName="mnu_adm_usr_fav" baseColumnNames="ide_cfz_mnu_adm"
+                                 constraintName="fk_mnu_adm_usr_fav_mnu"
+                                 referencedTableSchemaName="${schemaName}" referencedTableName="cfz_mnu_adm_tab" referencedColumnNames="ide_mnu_adm"/>
+    </changeSet>
+    <!-- indici -->
+    <changeSet id="173-idx-mnu_adm_usr_fav" author="stefano.pirone"><preConditions onFail="MARK_RAN"><not><indexExists schemaName="${schemaName}" tableName="mnu_adm_usr_fav" indexName="mnu_adm_usr_fav_idx"/></not></preConditions><createIndex indexName="mnu_adm_usr_fav_idx" schemaName="${schemaName}" tableName="mnu_adm_usr_fav"><column name="ide_mnu_adm_usr_fav"/></createIndex></changeSet>
+    <changeSet id="174-idx-mnu_adm_usr_fav-ide_usr" author="stefano.pirone"><preConditions onFail="MARK_RAN"><not><indexExists schemaName="${schemaName}" tableName="mnu_adm_usr_fav" indexName="mnu_adm_usr_fav_idx2"/></not></preConditions><createIndex indexName="mnu_adm_usr_fav_idx2" schemaName="${schemaName}" tableName="mnu_adm_usr_fav"><column name="ide_usr"/></createIndex></changeSet>
+    <changeSet id="175-idx-mnu_adm_usr_fav-ide_usr_dupe" author="stefano.pirone">
+        <preConditions onFail="MARK_RAN"><not><indexExists schemaName="${schemaName}" tableName="mnu_adm_usr_fav" indexName="mnu_adm_usr_fav_idx3"/></not></preConditions>
+        <createIndex indexName="mnu_adm_usr_fav_idx3" schemaName="${schemaName}" tableName="mnu_adm_usr_fav">
+            <column name="ide_usr"/>
+        </createIndex>
+    </changeSet>
+
+    <!-- =========================================
+         DATI DI DEFAULT
+         - Portati in SQL con precondizioni per evitare duplicati
+    ========================================== -->
+
+    <!-- CLIENTE (OWNER) - DEFAULT -->
+    <changeSet id="200-default-ana_ppo-tab" author="stefano.pirone" runOnChange="false" runAlways="false">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="0">
+                SELECT COUNT(*) FROM ${schemaName}.ana_ppo_tab
+                WHERE nom_ppo = 'Humanativa S.p.A.' AND idz_eml = 'piero.geraci@humanativaspa.it'
+            </sqlCheck>
+        </preConditions>
+        <insert schemaName="${schemaName}" tableName="ana_ppo_tab">
+            <column name="nom_ppo" value="Humanativa S.p.A."/>
+            <column name="idz_eml" value="piero.geraci@humanativaspa.it"/>
+            <column name="ref_nom" value="Piero Geraci"/>
+            <column name="flg_att" value="1"/>
+            <column name="ref_nom_int" value="Direttore Tecnico"/>
+        </insert>
+    </changeSet>
+
+    <!-- MENU ADMIN (voci root) -->
+    <changeSet id="210-default-mnu-root-1-home" author="stefano.pirone">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM ${schemaName}.cfz_mnu_adm_tab WHERE key='home'</sqlCheck>
+        </preConditions>
+        <insert schemaName="${schemaName}" tableName="cfz_mnu_adm_tab">
+            <column name="ord_vsb" valueNumeric="1"/>
+            <column name="ide_mnu_adm_pad" valueNumeric="NULL"/>
+            <column name="flg_esr_pth" value="0"/>
+            <column name="flg_fss" value="1"/>
+            <column name="pth" value="/home"/>
+            <column name="key" value="home"/>
+            <column name="ico" value="pie_chart_outline"/>
+            <column name="lbl_mul_lng" value='{"it": "Sintesi di progetto", "en": "Project summary"}'/>
+        </insert>
+    </changeSet>
+
+    <changeSet id="211-default-mnu-root-2-entity" author="stefano.pirone">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM ${schemaName}.cfz_mnu_adm_tab WHERE key='entity'</sqlCheck>
+        </preConditions>
+        <insert schemaName="${schemaName}" tableName="cfz_mnu_adm_tab">
+            <column name="ord_vsb" valueNumeric="2"/>
+            <column name="ide_mnu_adm_pad" valueNumeric="NULL"/>
+            <column name="flg_esr_pth" value="0"/>
+            <column name="flg_fss" value="0"/>
+            <column name="pth" value="/entity/entity-list"/>
+            <column name="key" value="entity"/>
+            <column name="ico" value="view_agenda"/>
+            <column name="lbl_mul_lng" value='{"it": "Entità", "en": "Entity"}'/>
+        </insert>
+    </changeSet>
+
+    <changeSet id="212-default-mnu-root-3-rules" author="stefano.pirone">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM ${schemaName}.cfz_mnu_adm_tab WHERE key='rules'</sqlCheck>
+        </preConditions>
+        <insert schemaName="${schemaName}" tableName="cfz_mnu_adm_tab">
+            <column name="ord_vsb" valueNumeric="3"/>
+            <column name="ide_mnu_adm_pad" valueNumeric="NULL"/>
+            <column name="flg_esr_pth" value="0"/>
+            <column name="flg_fss" value="0"/>
+            <column name="pth" value="/rules"/>
+            <column name="key" value="rules"/>
+            <column name="ico" value="rule"/>
+            <column name="lbl_mul_lng" value='{"it": "Regole", "en": "Rules"}'/>
+        </insert>
+    </changeSet>
+
+    <changeSet id="213-default-mnu-root-4-org-chart" author="stefano.pirone">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM ${schemaName}.cfz_mnu_adm_tab WHERE key='organization-chart'</sqlCheck>
+        </preConditions>
+        <insert schemaName="${schemaName}" tableName="cfz_mnu_adm_tab">
+            <column name="ord_vsb" valueNumeric="4"/>
+            <column name="ide_mnu_adm_pad" valueNumeric="NULL"/>
+            <column name="flg_esr_pth" value="0"/>
+            <column name="flg_fss" value="0"/>
+            <column name="pth" valueComputed="NULL"/>
+            <column name="key" value="organization-chart"/>
+            <column name="ico" value="schema"/>
+            <column name="lbl_mul_lng" value='{"it": "Organigramma", "en": "Organization chart"}'/>
+        </insert>
+    </changeSet>
+
+    <!-- MENU ADMIN (figli di organization-chart) -->
+    <changeSet id="220-default-mnu-child-5-roleDefinitionList" author="stefano.pirone">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM ${schemaName}.cfz_mnu_adm_tab WHERE key='roleDefinitionList'</sqlCheck>
+        </preConditions>
+        <sql dbms="postgresql">
+            INSERT INTO ${schemaName}.cfz_mnu_adm_tab(ord_vsb, ide_mnu_adm_pad, flg_esr_pth, flg_fss, pth, key, ico, lbl_mul_lng)
+            VALUES (5,
+            (SELECT ide_mnu_adm FROM ${schemaName}.cfz_mnu_adm_tab WHERE key='organization-chart'),
+            '0','0','/organization-chart/role-definition-list','roleDefinitionList', NULL,
+            '{"it": "Definizione ruoli", "en": "Role definition"}');
+        </sql>
+    </changeSet>
+
+    <changeSet id="221-default-mnu-child-6-adminRoleDefinition" author="stefano.pirone">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM ${schemaName}.cfz_mnu_adm_tab WHERE key='adminRoleDefinition'</sqlCheck>
+        </preConditions>
+        <sql dbms="postgresql">
+            INSERT INTO ${schemaName}.cfz_mnu_adm_tab(ord_vsb, ide_mnu_adm_pad, flg_esr_pth, flg_fss, pth, key, ico, lbl_mul_lng)
+            VALUES (6,
+            (SELECT ide_mnu_adm FROM ${schemaName}.cfz_mnu_adm_tab WHERE key='organization-chart'),
+            '0','0','/organization-chart/administrator-role-definition-list','adminRoleDefinition', NULL,
+            '{"it": "Definizione ruoli amministratore", "en": "Admin role definition"}');
+        </sql>
+    </changeSet>
+
+    <changeSet id="222-default-mnu-child-7-userManagement" author="stefano.pirone">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM ${schemaName}.cfz_mnu_adm_tab WHERE key='userManagement'</sqlCheck>
+        </preConditions>
+        <sql dbms="postgresql">
+            INSERT INTO ${schemaName}.cfz_mnu_adm_tab(ord_vsb, ide_mnu_adm_pad, flg_esr_pth, flg_fss, pth, key, ico, lbl_mul_lng)
+            VALUES (7,
+            (SELECT ide_mnu_adm FROM ${schemaName}.cfz_mnu_adm_tab WHERE key='organization-chart'),
+            '0','0','/organization-chart/user-management-list','userManagement', NULL,
+            '{"it": "Gestione utenti", "en": "User management"}');
+        </sql>
+    </changeSet>
+
+    <changeSet id="223-default-mnu-child-8-profileManagement" author="stefano.pirone">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM ${schemaName}.cfz_mnu_adm_tab WHERE key='profileManagement'</sqlCheck>
+        </preConditions>
+        <sql dbms="postgresql">
+            INSERT INTO ${schemaName}.cfz_mnu_adm_tab(ord_vsb, ide_mnu_adm_pad, flg_esr_pth, flg_fss, pth, key, ico, lbl_mul_lng)
+            VALUES (8,
+            (SELECT ide_mnu_adm FROM ${schemaName}.cfz_mnu_adm_tab WHERE key='organization-chart'),
+            '0','0','/organization-chart/profile-management','profileManagement', NULL,
+            '{"it": "Gestione profilo", "en": "Profile management"}');
+        </sql>
+    </changeSet>
+
+    <changeSet id="224-default-mnu-child-9-groupManagement" author="stefano.pirone">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM ${schemaName}.cfz_mnu_adm_tab WHERE key='groupManagement'</sqlCheck>
+        </preConditions>
+        <sql dbms="postgresql">
+            INSERT INTO ${schemaName}.cfz_mnu_adm_tab(ord_vsb, ide_mnu_adm_pad, flg_esr_pth, flg_fss, pth, key, ico, lbl_mul_lng)
+            VALUES (9,
+            (SELECT ide_mnu_adm FROM ${schemaName}.cfz_mnu_adm_tab WHERE key='organization-chart'),
+            '0','0','/organization-chart/group-management','groupManagement', NULL,
+            '{"it": "Gestione gruppi", "en": "Group management"}');
+        </sql>
+    </changeSet>
+
+    <changeSet id="225-default-mnu-child-10-organizationChartManagement" author="stefano.pirone">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM ${schemaName}.cfz_mnu_adm_tab WHERE key='organizationChartManagement'</sqlCheck>
+        </preConditions>
+        <sql dbms="postgresql">
+            INSERT INTO ${schemaName}.cfz_mnu_adm_tab(ord_vsb, ide_mnu_adm_pad, flg_esr_pth, flg_fss, pth, key, ico, lbl_mul_lng)
+            VALUES (10,
+            (SELECT ide_mnu_adm FROM ${schemaName}.cfz_mnu_adm_tab WHERE key='organization-chart'),
+            '0','0','/organization-chart/dashboard-organization-chart','organizationChartManagement', NULL,
+            '{"it": "Gestione organigramma", "en": "Group chart management"}');
+        </sql>
+    </changeSet>
+
+    <!-- MENU ADMIN (altre voci root) -->
+    <changeSet id="230-default-mnu-root-11-apps" author="stefano.pirone">
+        <preConditions onFail="MARK_RAN"><sqlCheck expectedResult="0">SELECT COUNT(*) FROM ${schemaName}.cfz_mnu_adm_tab WHERE key='apps'</sqlCheck></preConditions>
+        <insert schemaName="${schemaName}" tableName="cfz_mnu_adm_tab">
+            <column name="ord_vsb" valueNumeric="11"/><column name="ide_mnu_adm_pad" valueNumeric="NULL"/>
+            <column name="flg_esr_pth" value="0"/><column name="flg_fss" value="0"/><column name="pth" value="/apps"/>
+            <column name="key" value="apps"/><column name="ico" value="domain_verification"/>
+            <column name="lbl_mul_lng" value='{"it": "Applicazioni", "en": "Applications"}'/>
+        </insert>
+    </changeSet>
+
+    <changeSet id="231-default-mnu-root-12-related-item" author="stefano.pirone">
+        <preConditions onFail="MARK_RAN"><sqlCheck expectedResult="0">SELECT COUNT(*) FROM ${schemaName}.cfz_mnu_adm_tab WHERE key='item-related'</sqlCheck></preConditions>
+        <insert schemaName="${schemaName}" tableName="cfz_mnu_adm_tab">
+            <column name="ord_vsb" valueNumeric="12"/><column name="ide_mnu_adm_pad" valueNumeric="NULL"/>
+            <column name="flg_esr_pth" value="0"/><column name="flg_fss" value="0"/><column name="pth" value="/related-item"/>
+            <column name="key" value="item-related"/><column name="ico" value="category"/>
+            <column name="lbl_mul_lng" value='{"it": "Item Relazionati", "en": "Related Item"}'/>
+        </insert>
+    </changeSet>
+
+    <changeSet id="232-default-mnu-root-13-settings" author="stefano.pirone">
+        <preConditions onFail="MARK_RAN"><sqlCheck expectedResult="0">SELECT COUNT(*) FROM ${schemaName}.cfz_mnu_adm_tab WHERE key='settings'</sqlCheck></preConditions>
+        <insert schemaName="${schemaName}" tableName="cfz_mnu_adm_tab">
+            <column name="ord_vsb" valueNumeric="13"/><column name="ide_mnu_adm_pad" valueNumeric="NULL"/>
+            <column name="flg_esr_pth" value="0"/><column name="flg_fss" value="0"/><column name="pth" value="/settings"/>
+            <column name="key" value="settings"/><column name="ico" value="settings"/>
+            <column name="lbl_mul_lng" value='{"it": "Impostazioni", "en": "Settings"}'/>
+        </insert>
+    </changeSet>
+
+    <changeSet id="233-default-mnu-root-14-documentation" author="stefano.pirone">
+        <preConditions onFail="MARK_RAN"><sqlCheck expectedResult="0">SELECT COUNT(*) FROM ${schemaName}.cfz_mnu_adm_tab WHERE key='documentation'</sqlCheck></preConditions>
+        <insert schemaName="${schemaName}" tableName="cfz_mnu_adm_tab">
+            <column name="ord_vsb" valueNumeric="14"/><column name="ide_mnu_adm_pad" valueNumeric="NULL"/>
+            <column name="flg_esr_pth" value="0"/><column name="flg_fss" value="0"/><column name="pth" value="/documentation"/>
+            <column name="key" value="documentation"/><column name="ico" value="grading"/>
+            <column name="lbl_mul_lng" value='{"it": "Documentazione", "en": "Documentation"}'/>
+        </insert>
+    </changeSet>
+
+</databaseChangeLog>

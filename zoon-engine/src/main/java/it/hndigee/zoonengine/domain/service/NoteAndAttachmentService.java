@@ -1,0 +1,303 @@
+package it.hndigee.zoonengine.domain.service;
+
+import it.hndigee.zoonengine.application.inputport.*;
+import it.hndigee.zoonengine.application.outputport.MongoDbOutputPort;
+import it.hndigee.zoonengine.domain.model.FileModel;
+import it.hndigee.zoonengine.domain.model.Item;
+import it.hndigee.zoonengine.domain.model.Multilingual;
+import it.hndigee.zoonengine.domain.model.ZoonEntity;
+import it.hndigee.zoonengine.domain.model.search.SearchFilter;
+import it.hndigee.zoonengine.domain.model.search.SearchSortOrder;
+import it.hndigee.zoonengine.infrastructure.mapper.ItemDocumentMapper;
+import it.hndigee.zoonengine.infrastructure.persistence.entity.ItemDocument;
+import it.hndigee.zoonengine.infrastructure.rest.data.request.admin.ItemDTO;
+import it.hndigee.zoonengine.infrastructure.rest.data.request.search.SearchCriteriaDTO;
+import lombok.RequiredArgsConstructor;
+import org.bson.types.ObjectId;
+import org.springframework.beans.factory.annotation.Value;
+
+import java.util.*;
+
+import static it.hndigee.zoonengine.domain.model.search.SearchLogicalCondition.OR;
+import static it.hndigee.zoonengine.domain.model.search.SearchOperationType.CONTAINS;
+import static it.hndigee.zoonengine.domain.model.search.SearchSortDirection.DESC;
+import static it.hndigee.zoonengine.domain.model.search.SearchType.NORMAL;
+import static it.hndigee.zoonengine.domain.utils.ConstEntityProperty.*;
+import static it.hndigee.zoonengine.infrastructure.codengine.utils.ConstCodeEngine.CURRENT_PROFILE;
+import static it.hndigee.zoonengine.infrastructure.codengine.utils.ConstCodeEngine.CURRENT_USER;
+
+@RequiredArgsConstructor
+public class NoteAndAttachmentService implements NoteAndAttachmentUseCase {
+
+    private final ZoonSDKUseCase zoonSDKUseCase;
+    private final AssetUseCase assetUseCase;
+    private final MongoDbOutputPort<ItemDocument> mongoDbOutputPort;
+    private final ZoonEntityUseCase zoonEntityUseCase;
+    private final ItemUseCase itemUseCase;
+    private final ItemDocumentMapper itemDocumentMapper;
+
+    @Value("${zoonengine.config.search.page-size}")
+    private int pageSize;
+
+    @Value("${zoonengine.config.search.page-number}")
+    private int pageNumber;
+
+    @Value("${keycloak.username-claim-name}")
+    private String usernameClaimName;
+    private final String COLLECTION_NAME_NOTE = ZOON_NOTE + INSTANCES;
+
+    @Override
+    public Object createNote(String itemId, LinkedHashMap<String, Object> noteMap, String tenantId, Map<String, Object> currentUserInfo, String collectionName) {
+        Item note = new Item();
+        note.setTenantId(tenantId);
+        note.setCurrentUserInfo(currentUserInfo);
+        ItemDTO itemDTO = new ItemDTO();
+        LinkedHashMap<String, Object> noteData = createNoteData((String) currentUserInfo.get(CURRENT_USER), noteMap, itemId, collectionName);
+        itemDTO.setData(noteData);
+        note.setItemDTO(itemDTO);
+        Item itemNote = zoonSDKUseCase.createItem(note, Map.of());
+        return Map.of(PROPERTY_ITEM_ID, itemNote.getId());
+    }
+
+    private LinkedHashMap<String, Object> createNoteData(String creatorUser, LinkedHashMap<String, Object> noteMap, String itemId, String collectionName) {
+        LinkedHashMap<String, Object> data = new LinkedHashMap<>();
+        data.put(PROPERTY_ITEM_ID, null);
+        data.put(PROPERTY_FAVORITE, "0");
+        data.put(PROPERTY_HAS_COLLABORATOR, "0");
+        data.put(PROPERTY_IS_COLLABORATOR, "0");
+        data.put(PROPERTY_MATCHING_SEARCH, List.of());
+        data.put(PROPERTY_ENTITY_NAME, ZOON_NOTE);
+        data.put(PROPERTY_ENTITY_LABEL_MULTILINGUAL, new Multilingual(ZOON_NOTE_LABEL));
+        data.put(PROPERTY_REPR, new Multilingual(ZOON_NOTE_LABEL));
+        data.put(PROPERTY_TITLE, noteMap.get(PROPERTY_TITLE));
+        data.put(PROPERTY_DESCRIPTION, noteMap.get(PROPERTY_DESCRIPTION));
+        data.put(CREATOR_USER, creatorUser);
+        data.put(PROPERTY_TEXT, noteMap.get(PROPERTY_TEXT));
+        data.put(PROPERTY_PINNED, null);
+
+        data.put(PROPERTY_ITEMS, itemId != null ? List.of(getWeakReferenceMapByItemId(itemId, collectionName)) : List.of());
+        Map<String, Object> workflowMap = Map.of();
+        data.put(PROPERTY_WORKFLOW, List.of(workflowMap));
+        return data;
+    }
+
+    private LinkedHashMap<String, Object> getWeakReferenceMapByItemId(String itemId, String collectionName) {
+        LinkedHashMap<String, Object> weakReferenceMap = new LinkedHashMap();
+        weakReferenceMap.put(PROPERTY_ITEM_ID, itemId);
+        ItemDocument itemDocument = itemUseCase.getItemDocument(itemId, itemId, collectionName);
+        ZoonEntity zoonEntity = zoonEntityUseCase.findById(itemDocument.getZoonEntityModelId(), itemDocument.getTenantId());
+        weakReferenceMap.put(PROPERTY_ENTITY_NAME, zoonEntity.getEntityName());
+        weakReferenceMap.put(PROPERTY_ENTITY_LABEL_MULTILINGUAL, zoonEntity.getLabelSingle());
+        weakReferenceMap.put(PROPERTY_REPR, new Multilingual(itemDocument.getTitle()));
+        return weakReferenceMap;
+    }
+
+    @Override
+    public Object createNote(LinkedHashMap<String, Object> noteMap, String tenantId, Map<String, Object> currentUserInfo) {
+        return createNote(null, noteMap, tenantId, currentUserInfo, ZOON_NOTE + INSTANCES);
+    }
+
+    @Override
+    public Object getNoteById(String itemId, String tenantId) {
+        ItemDocument noteDocument = itemUseCase.getItemDocument(itemId, tenantId, COLLECTION_NAME_NOTE);
+        LinkedHashMap<String, Object> note = new LinkedHashMap<>();
+        note.put(PROPERTY_ITEM_ID, noteDocument.getId());
+        LinkedHashMap<String, Object> data = noteDocument.getData();
+        note.put(PROPERTY_TITLE, data.get(PROPERTY_TITLE));
+        note.put(PROPERTY_DESCRIPTION, data.get(PROPERTY_DESCRIPTION));
+        note.put(PROPERTY_LAST_MODIFIED, data.get(PROPERTY_LAST_MODIFIED));
+        note.put(PROPERTY_FAVORITE, data.get(PROPERTY_FAVORITE));
+        note.put(PROPERTY_PINNED, data.get(PROPERTY_PINNED));
+        note.put(PROPERTY_LAST_MODIFIED_BY, data.get(PROPERTY_LAST_MODIFIED_BY));
+        note.put(PROPERTY_ITEMS, data.get(PROPERTY_ITEMS));
+        return note;
+    }
+
+    @Override
+    public Object updateNote(String noteId, LinkedHashMap<String, Object> noteMap, String tenantId, Map<String, Object> currentUserInfo) {
+        ItemDocument noteDocument = itemUseCase.getItemDocument(noteId, tenantId, COLLECTION_NAME_NOTE);
+        LinkedHashMap<String, Object> data = noteDocument.getData();
+        data.put(PROPERTY_TITLE, noteMap.get(PROPERTY_TITLE));
+        data.put(PROPERTY_DESCRIPTION, noteMap.get(PROPERTY_DESCRIPTION));
+        data.put(PROPERTY_TEXT, noteMap.get(PROPERTY_TEXT));
+        data.put(PROPERTY_PINNED, noteMap.get(PROPERTY_PINNED));
+        data.put(PROPERTY_ITEMS, noteMap.get(PROPERTY_ITEMS));
+        Item note = itemDocumentMapper.outputObj2DomainObj(noteDocument);
+        note.setCurrentUserInfo(currentUserInfo);
+        zoonSDKUseCase.updateItem(note);
+        return Map.of(PROPERTY_ITEM_ID, noteId);
+    }
+
+    @Override
+    public Object removeNote(String itemId, String noteId, String tenantId) {
+        ItemDocument noteDocument = itemUseCase.getItemDocument(noteId, tenantId, COLLECTION_NAME_NOTE);
+        LinkedHashMap<String, Object> data = noteDocument.getData();
+        List<String> items = (List<String>) data.get(PROPERTY_ITEMS);
+        data.put(PROPERTY_ITEMS, items.stream().filter(elem -> elem.equals(itemId)).toList());
+        mongoDbOutputPort.upsert(noteDocument, noteDocument.getTenantId(), COLLECTION_NAME_NOTE);
+        return Boolean.TRUE;
+    }
+
+    @Override
+    public Boolean deleteNote(String itemId, String tenantId) {
+        return mongoDbOutputPort.deleteById(new ObjectId(itemId), tenantId, COLLECTION_NAME_NOTE);
+    }
+
+    @Override
+    public List<LinkedHashMap<String, Object>> getAllNote(SearchCriteriaDTO criteria, String tenantId, Map<String, Object> currentUserInfo) throws CloneNotSupportedException {
+        List<ItemDTO> searchResults = itemUseCase.search(criteria, tenantId, currentUserInfo);
+        List<LinkedHashMap<String, Object>> response = new ArrayList<>();
+        for (ItemDTO itemDTO : searchResults) {
+            LinkedHashMap<String, Object> note = new LinkedHashMap<>();
+            LinkedHashMap<String, Object> data = itemDTO.getData();
+            note.put(PROPERTY_ITEM_ID, data.get(PROPERTY_ITEM_ID));
+            note.put(PROPERTY_TITLE, itemDTO.getTitle());
+            note.put(PROPERTY_DESCRIPTION, data.get(PROPERTY_DESCRIPTION));
+            note.put(PROPERTY_LAST_MODIFIED, data.get(PROPERTY_LAST_MODIFIED));
+            note.put(PROPERTY_FAVORITE, data.get(PROPERTY_FAVORITE));
+            note.put(PROPERTY_PINNED, data.get(PROPERTY_PINNED));
+            note.put(PROPERTY_LAST_MODIFIED_BY, data.get(PROPERTY_LAST_MODIFIED_BY));
+            note.put(PROPERTY_ITEMS, data.get(PROPERTY_ITEMS));
+            response.add(note);
+        }
+        return response;
+    }
+
+    @Override
+    public Long countAllNotes(SearchCriteriaDTO criteria, String tenantId, Map<String, Object> currentUserInfo) throws CloneNotSupportedException {
+        List<ItemDTO> searchResults = itemUseCase.search(criteria, tenantId, currentUserInfo);
+        return (long) searchResults.size();
+    }
+
+    @Override
+    public List<LinkedHashMap<String, Object>> searchItems(String search, String tenantId, Map<String, Object> currentUserInfo) throws CloneNotSupportedException {
+        SearchCriteriaDTO searchCriteria = new SearchCriteriaDTO();
+        searchCriteria.setPageSize(pageSize);
+        searchCriteria.setPageNumber(pageNumber);
+        searchCriteria.setSortOrder(new SearchSortOrder(PROPERTY_TITLE, DESC));
+        searchCriteria.setEntityList(List.of(ZOON_NOTE));
+        searchCriteria.setSearchType(NORMAL);
+        SearchFilter searchFilter1 = new SearchFilter(DATA + PROPERTY_TITLE, CONTAINS, OR, search);
+        SearchFilter searchFilter2 = new SearchFilter(DATA + PROPERTY_DESCRIPTION, CONTAINS, OR, search);
+        SearchFilter searchFilter3 = new SearchFilter(DATA + PROPERTY_TEXT, CONTAINS, OR, search);
+        searchCriteria.setFilters(List.of(searchFilter1, searchFilter2, searchFilter3));
+        List<ItemDTO> searchResults = itemUseCase.search(searchCriteria, tenantId, currentUserInfo);
+        List<LinkedHashMap<String, Object>> response = new ArrayList<>();
+        for (ItemDTO itemDTO : searchResults) {
+            LinkedHashMap<String, Object> note = new LinkedHashMap<>();
+            LinkedHashMap<String, Object> data = itemDTO.getData();
+            note.put(PROPERTY_ITEM_ID, data.get(PROPERTY_ITEM_ID));
+            note.put(PROPERTY_TITLE, itemDTO.getTitle());
+            note.put(PROPERTY_DESCRIPTION, data.get(PROPERTY_DESCRIPTION));
+            note.put(PROPERTY_LAST_MODIFIED, data.get(PROPERTY_LAST_MODIFIED));
+            note.put(PROPERTY_FAVORITE, data.get(PROPERTY_FAVORITE));
+            note.put(PROPERTY_PINNED, data.get(PROPERTY_PINNED));
+            note.put(PROPERTY_LAST_MODIFIED_BY, data.get(PROPERTY_LAST_MODIFIED_BY));
+            note.put(PROPERTY_ITEMS, data.get(PROPERTY_ITEMS));
+        }
+        return response;
+    }
+
+    @Override
+    public Boolean addPinned(String itemId, String tenantId, Map<String, Object> currentUserInfo) {
+        ItemDocument noteDocument = itemUseCase.getItemDocument(itemId, tenantId, COLLECTION_NAME_NOTE);
+        List<LinkedHashMap<String, Object>> profileList = (List<LinkedHashMap<String, Object>>) noteDocument.getData().get(PROPERTY_PINNED);
+        profileList.add(getWeakReferenceMapByItemId((String) currentUserInfo.get(CURRENT_PROFILE), PROFILE_ENTITY_NAME + INSTANCES));
+        mongoDbOutputPort.upsert(noteDocument, tenantId, COLLECTION_NAME_NOTE);
+        return Boolean.TRUE;
+    }
+
+    @Override
+    public Boolean removePinned(String itemId, String tenantId, Map<String, Object> currentUserInfo) {
+        ItemDocument noteDocument = itemUseCase.getItemDocument(itemId, tenantId, COLLECTION_NAME_NOTE);
+        List<LinkedHashMap<String, Object>> profileList = (List<LinkedHashMap<String, Object>>) noteDocument.getData().get(PROPERTY_PINNED);
+        profileList.removeIf(profileWeakRef -> profileWeakRef.get(PROPERTY_ITEM_ID).equals(currentUserInfo.get(CURRENT_PROFILE)));
+        mongoDbOutputPort.upsert(noteDocument, tenantId, COLLECTION_NAME_NOTE);
+        return Boolean.TRUE;
+    }
+
+    @Override
+    public Boolean createAttachment(String itemId, FileModel fileModel, String tenantId, Map<String, Object> currentUserInfo, String collectionName) {
+        Item attachment = new Item();
+        attachment.setTenantId(tenantId);
+        attachment.setCurrentUserInfo(currentUserInfo);
+        ItemDTO itemDTO = new ItemDTO();
+        itemDTO.setData(createAttachmentData((String) currentUserInfo.get(CURRENT_USER)));
+        attachment.setItemDTO(itemDTO);
+        Item itemAttachment = zoonSDKUseCase.createItem(attachment, Map.of());
+        Item item = zoonSDKUseCase.getItemById(new ObjectId(itemId), collectionName, tenantId);
+        Map zoonFileAsset = (Map) item.getData().get(PROPERTY_ZOON_FILE_ASSET);
+        Map attachMap = (Map) zoonFileAsset.get(ZOON_ATTACHMENT);
+        if (attachMap != null) {
+            List<ItemDTO> assetList = (List<ItemDTO>) attachMap.get(PROPERTY_ASSET_LIST);
+            assetList.add(itemDTO);
+        } else {
+            Map newAttachMap = new HashMap<>();
+            newAttachMap.put(PROPERTY_ENTITY_NAME, ZOON_ATTACHMENT);
+            newAttachMap.put(PROPERTY_ENTITY_LABEL_MULTILINGUAL, new Multilingual(ZOON_ATTACHMENT_LABEL));
+            newAttachMap.put(PROPERTY_ASSET_LIST, List.of(itemDTO));
+            zoonFileAsset.put(ZOON_ATTACHMENT, newAttachMap);
+        }
+        zoonSDKUseCase.updateItem(item);
+        return assetUseCase.uploadAssetNewVersion(fileModel, itemAttachment.getCollectionName());
+    }
+
+    private LinkedHashMap<String, Object> createAttachmentData(String creatorUser) {
+        LinkedHashMap<String, Object> data = new LinkedHashMap<>();
+        data.put(PROPERTY_ITEM_ID, null);
+        data.put(PROPERTY_FAVORITE, "0");
+        data.put(PROPERTY_HAS_COLLABORATOR, "0");
+        data.put(PROPERTY_IS_COLLABORATOR, "0");
+        data.put(PROPERTY_MATCHING_SEARCH, List.of());
+        data.put(PROPERTY_ENTITY_NAME, ZOON_ATTACHMENT);
+        data.put(PROPERTY_ENTITY_LABEL_MULTILINGUAL, new Multilingual(ZOON_ATTACHMENT_LABEL));
+        data.put(PROPERTY_REPR, new Multilingual(ZOON_ATTACHMENT_LABEL));
+        data.put(CREATOR_USER, creatorUser);
+        Map<String, Object> workflowMap = Map.of();
+        data.put(PROPERTY_WORKFLOW, List.of(workflowMap));
+        return data;
+    }
+
+    @Override
+    public List<LinkedHashMap<String, Object>> getNotesAndAttachments(String itemId, Boolean note, Boolean attachment, String tenantId, String collectionName) {
+
+        ItemDocument itemDocument = itemUseCase.getItemDocument(itemId, tenantId, collectionName);
+        LinkedHashMap<String, Object> zoonFileAsset = (LinkedHashMap<String, Object>) itemDocument.getData().get(PROPERTY_ZOON_FILE_ASSET);
+        LinkedHashMap<String, Object> assetProperty = (LinkedHashMap<String, Object>) zoonFileAsset.get(ASSET);
+        List<LinkedHashMap<String, Object>> assetList = (List<LinkedHashMap<String, Object>>) assetProperty.get(PROPERTY_ASSET_LIST);
+
+        List<LinkedHashMap<String, Object>> response = new ArrayList<>();
+
+        if (note) {
+            List<LinkedHashMap<String, Object>> noteList = assetList.stream().filter(assetMap -> assetMap.get(PROPERTY_ENTITY_NAME).equals(ZOON_NOTE)).toList();
+            for (LinkedHashMap<String, Object> noteMap : noteList) {
+                LinkedHashMap<String, Object> noteItem = new LinkedHashMap<>();
+                noteItem.put(PROPERTY_ITEM_ID, noteMap.get(PROPERTY_ITEM_ID));
+                noteItem.put(PROPERTY_ENTITY_NAME, ZOON_NOTE);
+                noteItem.put(PROPERTY_CREATION_DATE, noteMap.get(PROPERTY_CREATION_DATE));
+                noteItem.put(PROPERTY_TITLE, noteMap.get(PROPERTY_TITLE));
+                noteItem.put(PROPERTY_DESCRIPTION, noteMap.get(PROPERTY_DESCRIPTION));
+                response.add(noteItem);
+            }
+        }
+
+        if (attachment) {
+            List<LinkedHashMap<String, Object>> attachmentList = assetList.stream().filter(assetMap -> assetMap.get(PROPERTY_ENTITY_NAME).equals(ZOON_ATTACHMENT)).toList();
+            for (LinkedHashMap<String, Object> attachmentMap : attachmentList) {
+                LinkedHashMap<String, Object> attachmentItem = new LinkedHashMap<>();
+                attachmentItem.put(PROPERTY_ITEM_ID, attachmentMap.get(PROPERTY_ITEM_ID));
+                attachmentItem.put(PROPERTY_ENTITY_NAME, ZOON_ATTACHMENT);
+                attachmentItem.put(PROPERTY_CREATION_DATE, attachmentMap.get(PROPERTY_CREATION_DATE));
+                LinkedHashMap<String, Object> resources = (LinkedHashMap<String, Object>) attachmentMap.get(RESOURCES);
+                attachmentItem.put(PROPERTY_ORIGINAL_FILE_NAME, resources.get(PROPERTY_ORIGINAL_FILE_NAME));
+                attachmentItem.put(PROPERTY_FILE_SIZE_USER_FRIENDLY, PROPERTY_FILE_SIZE_USER_FRIENDLY);
+                attachmentItem.put(PROPERTY_FILE_EXTENSION, PROPERTY_FILE_EXTENSION);
+                response.add(attachmentItem);
+            }
+        }
+
+        return response;
+    }
+
+
+}

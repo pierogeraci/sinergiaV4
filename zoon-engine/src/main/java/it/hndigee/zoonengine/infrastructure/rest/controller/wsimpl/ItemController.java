@@ -1,0 +1,166 @@
+package it.hndigee.zoonengine.infrastructure.rest.controller.wsimpl;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import it.hndigee.zoonengine.application.inputport.ItemUseCase;
+import it.hndigee.zoonengine.domain.exception.BusinessRuleViolationException;
+import it.hndigee.zoonengine.infrastructure.rest.data.request.admin.ItemDTO;
+import it.hndigee.zoonengine.infrastructure.rest.data.request.search.SearchCriteriaDTO;
+import it.hndigee.zoonengine.infrastructure.rest.data.response.wsimpl.InfoDTO;
+import it.hndigee.zoonengine.infrastructure.rest.data.response.wsimpl.RelatedItem;
+import it.hndigee.zoonengine.infrastructure.rest.data.response.wsimpl.SearchDTO;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.codehaus.commons.compiler.CompileException;
+import org.springframework.web.bind.annotation.*;
+
+import java.lang.reflect.InvocationTargetException;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import static it.hndigee.zoonengine.infrastructure.codengine.utils.ConstCodeEngine.*;
+import static it.hndigee.zoonengine.infrastructure.rest.controller.wsimpl.utils.ConstSwagger.*;
+
+@Slf4j
+@RestController
+@RequestMapping("/ws-impl")
+@Tag(name = "Item Controller", description = "Gestione degli Item e delle relative operazioni")
+@RequiredArgsConstructor
+public class ItemController {
+
+    private final ItemUseCase itemUseCase;
+
+    @PostMapping("/item/search/paged")
+    @Operation(summary = "Salva query paginata", description = "Salva una ricerca con paginazione")
+    @ApiResponses(value = {@ApiResponse(responseCode = CODE_201, description = "Query salvata", content = @Content(schema = @Schema(implementation = LinkedHashMap.class))), @ApiResponse(responseCode = CODE_409, description = DESCRIPTION_CODE_409, content = @Content(schema = @Schema(implementation = BusinessRuleViolationException.class)))})
+    public List<ItemDTO> search(
+            @RequestHeader(X_TENANT_ID) String tenantId,
+            @RequestHeader(X_GROUP_ID) String currentGroup,
+            @RequestHeader(X_ROLE_ID) String currentRole,
+            @RequestHeader(X_PROFILE_ID) String currentProfile,
+            @RequestHeader(X_USERNAME) String currentUser,
+            @RequestBody SearchCriteriaDTO criteria) throws CloneNotSupportedException {
+        Map<String, Object> currentUserInfo = createCurrentUserInfo(currentGroup, currentRole, currentProfile, currentUser);
+        return itemUseCase.search(criteria, tenantId, currentUserInfo);
+    }
+
+    @GetMapping("/search/weakReference")
+    @Operation(summary = "Esegui query weak reference", description = "Esegue una ricerca per riferimento debole su un'entità")
+    @ApiResponses(value = {@ApiResponse(responseCode = CODE_201, description = "Ricerca eseguita con successo", content = @Content(schema = @Schema(implementation = SearchDTO.class))), @ApiResponse(responseCode = CODE_409, description = DESCRIPTION_CODE_409, content = @Content(schema = @Schema(implementation = BusinessRuleViolationException.class)))})
+    public List<ItemDTO> searchWeakreference(
+            @RequestHeader(X_TENANT_ID) String tenantId,
+            @RequestHeader(X_GROUP_ID) String currentGroup,
+            @RequestHeader(X_ROLE_ID) String currentRole,
+            @RequestHeader(X_PROFILE_ID) String currentProfile,
+            @RequestHeader(X_USERNAME) String currentUser,
+            @RequestParam String entityType,
+            @RequestParam String propertyName,
+            @RequestParam String charactersToSearch) {
+        Map<String, Object> currentUserInfo = createCurrentUserInfo(currentGroup, currentRole, currentProfile, currentUser);
+        return itemUseCase.searchWeakreference(entityType, propertyName, charactersToSearch, tenantId, currentUserInfo);
+    }
+
+    @GetMapping("/item/related")
+    @Operation(summary = "Item correlati", description = "Recupera gli item correlati all'item specificato")
+    @ApiResponses(value = {@ApiResponse(responseCode = CODE_201, description = "Item correlati ottenuti", content = @Content(schema = @Schema(implementation = List.class))), @ApiResponse(responseCode = CODE_409, description = DESCRIPTION_CODE_409, content = @Content(schema = @Schema(implementation = BusinessRuleViolationException.class)))})
+    public List<RelatedItem> getRelatedItems(
+            @RequestHeader(X_TENANT_ID) String tenantId,
+            @RequestParam String itemId,
+            @RequestParam String collectionName) {
+        return itemUseCase.getRelatedItems(itemId, tenantId, collectionName);
+    }
+
+    @GetMapping("/item/properties/available/values")
+    @Operation(summary = "Valori disponibili proprietà", description = "Recupera i valori disponibili per una lista di proprietà")
+    @ApiResponses(value = {@ApiResponse(responseCode = CODE_201, description = "Valori disponibili ottenuti", content = @Content(schema = @Schema(implementation = LinkedHashMap.class))), @ApiResponse(responseCode = CODE_409, description = DESCRIPTION_CODE_409, content = @Content(schema = @Schema(implementation = BusinessRuleViolationException.class)))})
+    public LinkedHashMap<String, List<Object>> getPropertiesAvailableValues(
+            @RequestHeader(X_TENANT_ID) String tenantId,
+            @RequestHeader(X_GROUP_ID) String currentGroup,
+            @RequestHeader(X_ROLE_ID) String currentRole,
+            @RequestHeader(X_PROFILE_ID) String currentProfile,
+            @RequestHeader(X_USERNAME) String currentUser,
+            @RequestParam String entityType,
+            @RequestParam String propertyNameList,
+            @RequestParam String itemId,
+            @RequestParam String collectionName) throws CompileException, ClassNotFoundException, InvocationTargetException, NoSuchMethodException, InstantiationException, IllegalAccessException {
+        Map<String, Object> currentUserInfo = createCurrentUserInfo(currentGroup, currentRole, currentProfile, currentUser);
+        return itemUseCase.getPropertiesAvailableValues(entityType, propertyNameList.split(","), itemId, tenantId, collectionName, currentUserInfo);
+    }
+
+    @GetMapping("/entitiesForLog/{entityId}")
+    @Operation(summary = "Recupera entità per log", description = "Restituisce l'entità per visualizzazione nel log")
+    @ApiResponses(value = {@ApiResponse(responseCode = CODE_201, description = "Entità recuperata con successo", content = @Content(schema = @Schema)), @ApiResponse(responseCode = CODE_409, description = DESCRIPTION_CODE_409, content = @Content(schema = @Schema(implementation = BusinessRuleViolationException.class)))})
+    public Object getEntityForLog(
+            @RequestHeader(X_TENANT_ID) String tenantId,
+            @PathVariable("entityId") String entityId,
+            @RequestParam String collectionName) {
+        return itemUseCase.getEntityForLog(entityId, collectionName, tenantId);
+    }
+
+    @GetMapping("/entitiesCustomList/profile")
+    @Operation(summary = "Recupera entità personalizzate", description = "Restituisce la lista delle entità personalizzate del profilo")
+    @ApiResponses(value = {@ApiResponse(responseCode = CODE_201, description = "Entità recuperate con successo", content = @Content(schema = @Schema(implementation = LinkedHashMap.class))), @ApiResponse(responseCode = CODE_409, description = DESCRIPTION_CODE_409, content = @Content(schema = @Schema(implementation = BusinessRuleViolationException.class)))})
+    public List<LinkedHashMap<String, Object>> getAllCustomEntitiesForProfile(
+            @RequestHeader(X_TENANT_ID) String tenantId,
+            @RequestHeader(X_GROUP_ID) String currentGroup,
+            @RequestHeader(X_ROLE_ID) String currentRole,
+            @RequestHeader(X_PROFILE_ID) String currentProfile,
+            @RequestHeader(X_USERNAME) String currentUser) {
+        Map<String, Object> currentUserInfo = createCurrentUserInfo(currentGroup, currentRole, currentProfile, currentUser);
+        return itemUseCase.getAllCustomEntitiesForProfile(currentUserInfo, tenantId);
+    }
+
+    @GetMapping("/entitiesCustom/new/{entityType}")
+    @Operation(summary = "Crea nuova entità personalizzata", description = "Crea una nuova entità personalizzata del tipo specificato")
+    @ApiResponses(value = {@ApiResponse(responseCode = CODE_201, description = "Entità personalizzata creata con successo", content = @Content(schema = @Schema(implementation = ItemDTO.class))), @ApiResponse(responseCode = CODE_409, description = DESCRIPTION_CODE_409, content = @Content(schema = @Schema(implementation = BusinessRuleViolationException.class)))})
+    public ItemDTO getNewEntityCustom(
+            @RequestHeader(X_TENANT_ID) String tenantId,
+            @RequestHeader(X_GROUP_ID) String currentGroup,
+            @RequestHeader(X_ROLE_ID) String currentRole,
+            @RequestHeader(X_PROFILE_ID) String currentProfile,
+            @RequestHeader(X_USERNAME) String currentUser,
+            @PathVariable String entityType,
+            @RequestParam String containerId,
+            @RequestParam(required = false) String itemIdOrigin,
+            @RequestParam(required = false) String textOrigin) {
+        Map<String, Object> currentUserInfo = createCurrentUserInfo(currentGroup, currentRole, currentProfile, currentUser);
+        return itemUseCase.getNewEntityCustom(entityType, containerId, itemIdOrigin, textOrigin, tenantId, currentUserInfo);
+    }
+
+    @DeleteMapping("/contained")
+    @Operation(summary = "Elimina entità contenuta", description = "Elimina un'entità contenuta dato il containerId e l'itemId")
+    @ApiResponses(value = {@ApiResponse(responseCode = CODE_201, description = "Entità eliminata con successo", content = @Content(schema = @Schema(implementation = Boolean.class))), @ApiResponse(responseCode = CODE_409, description = DESCRIPTION_CODE_409, content = @Content(schema = @Schema(implementation = BusinessRuleViolationException.class)))})
+    public Boolean deleteContainedEntity(
+            @RequestHeader(X_TENANT_ID) String tenantId,
+            @RequestParam String containerId,
+            @RequestParam String itemId,
+            @RequestParam String collectionName) {
+        return itemUseCase.deleteContainedEntity(containerId, itemId, tenantId, collectionName);
+    }
+
+    @GetMapping("/auth/info")
+    @Operation(summary = "Recupera le info del progfilo", description = "Recupera le info del progfilo specificato")
+    @ApiResponses(value = {@ApiResponse(responseCode = CODE_201, description = "Info recuperate con successo", content = @Content(schema = @Schema(implementation = InfoDTO.class))), @ApiResponse(responseCode = CODE_409, description = DESCRIPTION_CODE_409, content = @Content(schema = @Schema(implementation = BusinessRuleViolationException.class)))})
+    public InfoDTO getInfo(
+            @RequestHeader(X_TENANT_ID) String tenantId,
+            @RequestHeader(X_USERID) String currentUserId) {
+        return itemUseCase.getInfo(currentUserId, tenantId);
+    }
+
+    //todo da centralizzare
+    public static Map<String, Object> createCurrentUserInfo(String currentGroup, String currentRole, String currentProfile, String currentUser) {
+        Map<String, Object> currentUserInfo = new HashMap<>();
+        currentUserInfo.put(CURRENT_GROUP, currentGroup);
+        currentUserInfo.put(CURRENT_ROLE, currentRole);
+        currentUserInfo.put(CURRENT_PROFILE, currentProfile);
+        currentUserInfo.put(CURRENT_USER, currentUser);
+        return currentUserInfo;
+    }
+
+}

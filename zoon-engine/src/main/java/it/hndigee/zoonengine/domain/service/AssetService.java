@@ -1,0 +1,517 @@
+package it.hndigee.zoonengine.domain.service;
+
+import com.mongodb.client.result.UpdateResult;
+import it.hndigee.zoonengine.application.inputport.AssetUseCase;
+import it.hndigee.zoonengine.application.inputport.ProfileManagementInterface;
+import it.hndigee.zoonengine.application.inputport.ZoonEntityUseCase;
+import it.hndigee.zoonengine.application.inputport.ZoonSDKUseCase;
+import it.hndigee.zoonengine.domain.ZoonPermission;
+import it.hndigee.zoonengine.domain.exception.ResourceNotFoundBusinessException;
+import it.hndigee.zoonengine.domain.exception.TechnicalException;
+import it.hndigee.zoonengine.domain.model.*;
+import it.hndigee.zoonengine.domain.model.search.SearchCriteria;
+import it.hndigee.zoonengine.domain.model.search.SearchFilter;
+import it.hndigee.zoonengine.domain.model.search.SearchLogicalCondition;
+import it.hndigee.zoonengine.domain.model.search.SearchOperationType;
+import it.hndigee.zoonengine.infrastructure.mapper.SearchCriteriaMapper;
+import it.hndigee.zoonengine.infrastructure.persistence.MongoDbAdapter;
+import it.hndigee.zoonengine.infrastructure.persistence.MongoDbFileManagementAdapter;
+import it.hndigee.zoonengine.infrastructure.persistence.entity.ItemDocument;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.bson.types.ObjectId;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.gridfs.GridFsResource;
+
+import java.io.IOException;
+import java.text.SimpleDateFormat;
+import java.util.*;
+import java.util.stream.Collectors;
+
+import static it.hndigee.zoonengine.domain.exception.BusinessExceptionErrorCode.*;
+import static it.hndigee.zoonengine.domain.utils.ConstEntityProperty.*;
+import static it.hndigee.zoonengine.domain.utils.ConstResponse.*;
+import static it.hndigee.zoonengine.infrastructure.codengine.utils.ConstCodeEngine.CURRENT_PROFILE;
+import static it.hndigee.zoonengine.infrastructure.persistence.ConstFileMetadataField.CREATION_PROFILE;
+import static it.hndigee.zoonengine.infrastructure.persistence.ConstFileMetadataField.MODIFICATION_PROFILE;
+
+@RequiredArgsConstructor
+@Slf4j
+public class AssetService implements AssetUseCase {
+
+    private final MongoDbFileManagementAdapter mongoDbFileManagementAdapter;
+
+    private final FileService fileService;
+
+    private final MongoDbAdapter<ItemDocument> mongoDbAdapter;
+
+    private final ZoonSDKUseCase zoonSDKUseCase;
+
+    private final ZoonEntityUseCase zoonEntityUseCase;
+
+    private final SearchCriteriaMapper searchCriteria2QueryMapper;
+    private final ProfileManagementInterface profileManagementInterface;
+
+    @Value("${file.content-types}")
+    private String contentTypes;
+
+
+    /**
+     * Carica una nuova versione dell'asset associato a un Item.
+     * Se increaseType è "major" o "minor" nel FileModel, calcola la nuova versione partendo
+     * dalla versione massima presente in GridFS per l'itemId indicato, aggiornando i metadati.
+     * Successivamente salva il file tramite FileService e aggiorna il campo data.resources dell'Item.
+     *
+     * Validazioni: fileModel non nullo; esistenza del file precedente per il calcolo della versione.
+     *
+     * @param fileModel      modello contenente stream, metadati (itemId, tenantId, increaseType, ecc.)
+     * @param collectionName nome della collezione Mongo in cui è salvato l'Item
+     * @return               true se l'Item è stato aggiornato correttamente, altrimenti false
+     * @throws IllegalArgumentException          se fileModel è nullo
+     * @throws ResourceNotFoundBusinessException se non esiste alcun file per l'itemId indicato
+     */
+    @Override
+    public Boolean uploadAssetNewVersion(FileModel fileModel, String collectionName) {
+        if (fileModel == null) {
+            throw new IllegalArgumentException(FILE_MODEL_NULL_ERROR_CODE);
+        }
+        String versionNumber = null;
+        if ("major".equalsIgnoreCase(fileModel.getIncreaseType())) {
+            Optional<GridFsResource> maxVersionFile = mongoDbFileManagementAdapter.getMaxVersionFileByItemId(fileModel.getItemId(), fileModel.getTenantId());
+            if (maxVersionFile.isEmpty()) {
+                throw new ResourceNotFoundBusinessException("FILE with ID " + fileModel.getItemId() + " not found", RESOURCE_FILE_NOT_FOUND_ERROR_CODE);
+            }
+            if (maxVersionFile.isPresent() && maxVersionFile.get().getGridFSFile().getMetadata().get(VERSION) != null) {
+                String currentVersion = (String) maxVersionFile.get().getGridFSFile().getMetadata().get(VERSION);
+                String[] parts = currentVersion.split("\\."); // dividi in major.minor
+                int major = Integer.parseInt(parts[0]);
+                major += 1; // incrementa la major
+                versionNumber = major + ".0"; // resetta la minor
+            }
+        } else if ("minor".equalsIgnoreCase(fileModel.getIncreaseType())) {
+            Optional<GridFsResource> maxVersionFile = mongoDbFileManagementAdapter.getMaxVersionFileByItemId(fileModel.getItemId(), fileModel.getTenantId());
+            if (maxVersionFile.isEmpty()) {
+                throw new ResourceNotFoundBusinessException("FILE with ID " + fileModel.getItemId() + " not found", RESOURCE_FILE_NOT_FOUND_ERROR_CODE);
+            }
+            if (maxVersionFile.isPresent() && maxVersionFile.get().getGridFSFile().getMetadata().get(VERSION) != null) {
+                String currentVersion = (String) maxVersionFile.get().getGridFSFile().getMetadata().get(VERSION);
+                String[] parts = currentVersion.split("\\."); // dividi in major.minor
+                int major = Integer.parseInt(parts[0]);
+                int minor = Integer.parseInt(parts[1]);
+                minor += 1; // incrementa la minor
+                versionNumber = major + "." + minor;
+            }
+        }
+        fileModel.setVersionNumber(versionNumber);
+        LinkedHashMap<String, Object> response = fileService.uploadFile(fileModel);
+        LinkedHashMap<String, Object> resources = new LinkedHashMap<>();
+        LinkedHashMap<String, Object> fileResources = (LinkedHashMap<String, Object>) response.get(RESOURCES);
+        LinkedHashMap<String, Object> upload = (LinkedHashMap<String, Object>) response.get(UPLOAD);
+        resources.put(PROPERTY_FILE_SIZE_USER_FRIENDLY, fileResources.get(PROPERTY_FILE_SIZE_USER_FRIENDLY));
+        resources.put(PROPERTY_ORIGINAL_FILE_NAME, fileModel.getFileName());
+        resources.put(PROPERTY_FILE_EXTENSION, fileResources.get(PROPERTY_FILE_EXTENSION));
+        resources.put(MIME_TYPE, upload.get(MIME_TYPE));
+        resources.put(PROPERTY_FILE_SIZE, fileResources.get(PROPERTY_FILE_SIZE));
+        resources.put(PROPERTY_ENCODING, upload.get(CONTENT_TYPE));
+        resources.put(PROPERTY_RESOURCES_ID, upload.get(ID));
+        resources.put(PROPERTY_DESCRIPTION, null);
+        resources.put(PROPERTY_EXTERNAL_LINK, null);
+
+        UpdateResult resp = mongoDbAdapter.replaceFieldValue(new ObjectId(fileModel.getItemId()), DATA + RESOURCES, resources, null, null, fileModel.getTenantId(), collectionName, fileModel.getCreationProfile());
+
+        if (resp != null && resp.getModifiedCount() > 0)
+            return Boolean.TRUE;
+        return Boolean.FALSE;
+    }
+
+    /**
+     * Restituisce tutte le versioni del file associate a un item.
+     * Per ciascuna versione popola informazioni di base e, se il content type è supportato,
+     * anche una preview base64 (thumbnail).
+     *
+     * Validazioni: itemId, collectionName e tenantId non nulli.
+     *
+     * @param itemId         id dell'item a cui sono associati i file in GridFS
+     * @param collectionName nome della collezione Mongo nella quale risiede l'item
+     * @param tenantId       identificativo del tenant
+     * @return               elenco ordinato di VersionDTO con metadati e, se applicabile, preview
+     * @throws IllegalArgumentException          se uno dei parametri obbligatori è nullo
+     * @throws ResourceNotFoundBusinessException se non esistono file per l'item indicato
+     * @throws TechnicalException                se la generazione della thumbnail fallisce
+     */
+    @Override
+    public List<VersionDTO> getItemVersions(String itemId, String collectionName, String tenantId) {
+        SimpleDateFormat formatter = new SimpleDateFormat("dd/MM/yyyy");
+
+        if (itemId == null) {
+            throw new IllegalArgumentException(ITEM_ID_NULL_ERROR_CODE);
+        }
+        if (collectionName == null) {
+            throw new IllegalArgumentException(COLLECTION_NAME_NULL_ERROR_CODE);
+        }
+        if (tenantId == null) {
+            throw new IllegalArgumentException(TENANT_ID_NULL_ERROR_CODE);
+        }
+
+        List<VersionDTO> itemVersions = new ArrayList<>();
+        SearchFilter filterItemId = new SearchFilter("metadata.itemId", SearchOperationType.EQ, SearchLogicalCondition.AND, itemId);
+        SearchCriteria searchCriteria = new SearchCriteria();
+        searchCriteria.setFilters(List.of(filterItemId));
+        Query query = searchCriteria2QueryMapper.domainObj2OutputObject(searchCriteria);
+        List<GridFsResource> itemFileList = mongoDbFileManagementAdapter.getFiles(query, tenantId);
+        if (itemFileList.isEmpty()) {
+            throw new ResourceNotFoundBusinessException("FILES with itemId " + itemId + " not founds", RESOURCE_FILE_NOT_FOUND_ERROR_CODE);
+        }
+
+        for (GridFsResource gridFsResource : itemFileList) {
+            VersionDTO versionDTO = new VersionDTO();
+            if (List.of(contentTypes.split(",")).contains(gridFsResource.getContentType())) {
+                //if(List.of("image/jpeg", "image/png", "image/gif", "image/bmp", "application/pdf").contains(gridFsResource.getContentType())) {
+                try {
+                    String preview = mongoDbFileManagementAdapter.getThumbnailAsBase64((ObjectId) gridFsResource.getGridFSFile().getMetadata().get("thumbnailId"), tenantId);
+                    versionDTO.setPreview(preview);
+                } catch (IOException e) {
+                    throw new TechnicalException("Failed generateThumbnail", FAILED_GENERATE_THUMBNAIL_ERROR_CODE, new Exception("Failed generateThumbnail"));
+                }
+            }
+            versionDTO.setVersion((String) gridFsResource.getGridFSFile().getMetadata().get(VERSION));
+            String lastUser = gridFsResource.getGridFSFile().getMetadata().get(MODIFICATION_PROFILE) == null ? (String) gridFsResource.getGridFSFile().getMetadata().get(CREATION_PROFILE) : (String) gridFsResource.getGridFSFile().getMetadata().get(MODIFICATION_PROFILE);
+            versionDTO.setLastModifiedBy(getWeakReferenceMapProfileById(lastUser, tenantId));
+            versionDTO.setLastModified(formatter.format((Date) gridFsResource.getGridFSFile().getMetadata().get("modificationDate")));
+            versionDTO.setOriginalFileName(gridFsResource.getFilename());
+            versionDTO.setRestoredFrom((String) gridFsResource.getGridFSFile().getMetadata().get("restoredFrom"));
+            itemVersions.add(versionDTO);
+        }
+
+
+        return itemVersions;
+    }
+
+    /**
+     * Ripristina una versione precedente del file associato all'item e aggiorna l'Item a puntare a tale versione.
+     * Dopo il ripristino, se specificato increaseType ("major"/"minor"), aggiorna anche il metadato VERSION
+     * del file ripristinato incrementandolo di conseguenza e valorizza il campo "restoredFrom".
+     *
+     * Validazioni: itemId, version, collectionName, tenantId, currentUser non nulli; esistenza del file richiesto.
+     *
+     * @param itemId         id dell'item proprietario del file
+     * @param version        versione da ripristinare (formato "x.y")
+     * @param increaseType   tipo di incremento da applicare alla versione ripristinata (major/minor), opzionale
+     * @param collectionName nome della collezione Mongo dell'item
+     * @param tenantId       identificativo del tenant
+     * @param currentUser    utente che effettua l'operazione (usato per audit)
+     * @return               true se l'operazione ha modificato l'Item con successo
+     * @throws IllegalArgumentException           se parametri obbligatori sono nulli
+     * @throws ResourceNotFoundBusinessException  se la versione richiesta non esiste
+     * @throws TechnicalException                 se l'update dell'Item o dei metadati fallisce
+     */
+    @Override
+    public Boolean restoreVersionAsset(String itemId, String version, String increaseType, String collectionName, String tenantId, String currentUser) {
+        if (itemId == null) {
+            throw new IllegalArgumentException(ITEM_ID_NULL_ERROR_CODE);
+        }
+        if (collectionName == null) {
+            throw new IllegalArgumentException(COLLECTION_NAME_NULL_ERROR_CODE);
+        }
+        if (tenantId == null) {
+            throw new IllegalArgumentException(TENANT_ID_NULL_ERROR_CODE);
+        }
+        if (version == null) {
+            throw new IllegalArgumentException(VERSION_NULL_ERROR_CODE);
+        }
+        if (currentUser == null) {
+            throw new IllegalArgumentException(USERNAME_NULL_ERROR_CODE);
+        }
+        Item item = zoonSDKUseCase.getItemById(new ObjectId(itemId), collectionName, tenantId);
+        SearchFilter filterItemId = new SearchFilter("metadata.itemId", SearchOperationType.EQ, SearchLogicalCondition.AND, itemId);
+        SearchFilter filterVersionNumber = new SearchFilter("metadata." + VERSION, SearchOperationType.EQ, SearchLogicalCondition.AND, version);
+        SearchCriteria searchCriteria = new SearchCriteria();
+        searchCriteria.setFilters(List.of(filterItemId, filterVersionNumber));
+        Query query = searchCriteria2QueryMapper.domainObj2OutputObject(searchCriteria);
+        List<GridFsResource> resultList = mongoDbFileManagementAdapter.getFiles(query, tenantId);
+        if (resultList.isEmpty()) {
+            throw new ResourceNotFoundBusinessException("FILE with itemId " + itemId + " and versionNumber " + version + " not found", RESOURCE_FILE_NOT_FOUND_ERROR_CODE);
+        }
+        GridFsResource fileToRestore = resultList.get(0);
+        LinkedHashMap<String, Object> resources = new LinkedHashMap<>();
+        resources.put(PROPERTY_FILE_SIZE_USER_FRIENDLY, fileToRestore.getGridFSFile().getLength());
+        resources.put(PROPERTY_ORIGINAL_FILE_NAME, fileToRestore.getFilename());
+        resources.put(PROPERTY_FILE_EXTENSION, fileToRestore.getGridFSFile().getMetadata().get("fileType"));
+        resources.put(MIME_TYPE, fileToRestore.getGridFSFile().getMetadata().get(MIME_TYPE));
+        resources.put(PROPERTY_FILE_SIZE, fileToRestore.getGridFSFile().getLength());
+        resources.put(PROPERTY_ENCODING, fileToRestore.getContentType());
+        resources.put(PROPERTY_RESOURCES_ID, fileToRestore.getGridFSFile().getObjectId());
+        resources.put(PROPERTY_DESCRIPTION, null);
+        resources.put(PROPERTY_EXTERNAL_LINK, null);
+        UpdateResult resp = mongoDbAdapter.replaceFieldValue(item.getId(), DATA + RESOURCES, resources, null, null, tenantId, collectionName, currentUser);
+        if (resp != null && resp.getModifiedCount() > 0)
+            log.info("version file " + version + " restored for item " + itemId);
+        else {
+            throw new TechnicalException("Failed to restore version file " + version + " for item " + itemId, FAILED_RESTORE_VERSION_ENTITY_ERROR_CODE, new Exception("Restore version failed"));
+        }
+        String newVersionNumber = version;
+        if ("major".equalsIgnoreCase(increaseType)) {
+            String[] parts = version.split("\\."); // dividi in major.minor
+            int major = Integer.parseInt(parts[0]);
+            major += 1; // incrementa la major
+            newVersionNumber = major + ".0"; // resetta la minor
+        } else if ("minor".equalsIgnoreCase(increaseType)) {
+            String[] parts = version.split("\\."); // dividi in major.minor
+            int major = Integer.parseInt(parts[0]);
+            int minor = Integer.parseInt(parts[1]);
+            minor += 1; // incrementa la minor
+            newVersionNumber = major + "." + minor;
+        }
+        mongoDbFileManagementAdapter.replaceMetadataFieldValue(fileToRestore.getGridFSFile().getObjectId(), VERSION, newVersionNumber, tenantId);
+        mongoDbFileManagementAdapter.replaceMetadataFieldValue(fileToRestore.getGridFSFile().getObjectId(), "restoredFrom", version, tenantId);
+
+        return Boolean.TRUE;
+    }
+
+    /**
+     * Elimina logicamente una specifica versione del file associato all'item.
+     * Se la versione eliminata coincide con quella attualmente referenziata dall'Item,
+     * aggiorna l'Item puntando alla versione più recente disponibile; in caso di errore, annulla la cancellazione.
+     *
+     * Vincoli: è necessario che esistano almeno due versioni per poter eliminare una versione (altrimenti errore).
+     *
+     * @param itemId         id dell'item proprietario
+     * @param version        versione da eliminare (formato "x.y")
+     * @param collectionName nome della collezione Mongo dell'item
+     * @param tenantId       identificativo del tenant
+     * @param currentUser    utente che esegue l'operazione
+     * @return               true se la versione è stata eliminata correttamente; false altrimenti
+     * @throws IllegalArgumentException           se parametri obbligatori sono nulli
+     * @throws ResourceNotFoundBusinessException  se la versione o l'item non esistono, o se esiste una sola versione
+     * @throws TechnicalException                 se il riallineamento dell'Item fallisce dopo l'eliminazione
+     */
+    @Override
+    public Boolean deleteItemVersion(String itemId, String version, String collectionName, String tenantId, String currentUser) {
+        if (itemId == null) {
+            throw new IllegalArgumentException(ITEM_ID_NULL_ERROR_CODE);
+        }
+        if (collectionName == null) {
+            throw new IllegalArgumentException(COLLECTION_NAME_NULL_ERROR_CODE);
+        }
+        if (tenantId == null) {
+            throw new IllegalArgumentException(TENANT_ID_NULL_ERROR_CODE);
+        }
+        if (version == null) {
+            throw new IllegalArgumentException(VERSION_NULL_ERROR_CODE);
+        }
+        if (currentUser == null) {
+            throw new IllegalArgumentException(USERNAME_NULL_ERROR_CODE);
+        }
+        boolean deleted = false;
+        Item item = zoonSDKUseCase.getItemById(new ObjectId(itemId), collectionName, tenantId);
+        ObjectId fileItemId = (ObjectId) ((LinkedHashMap<String, Object>) item.getItemDTO().getData().get(RESOURCES)).get(PROPERTY_RESOURCES_ID);
+        SearchFilter filterItemId = new SearchFilter("metadata.itemId", SearchOperationType.EQ, SearchLogicalCondition.AND, itemId);
+        SearchFilter filterVersionNumber = new SearchFilter("metadata." + VERSION, SearchOperationType.EQ, SearchLogicalCondition.AND, version);
+        SearchCriteria searchCriteria = new SearchCriteria();
+        searchCriteria.setFilters(List.of(filterItemId, filterVersionNumber));
+        Query query = searchCriteria2QueryMapper.domainObj2OutputObject(searchCriteria);
+        List<GridFsResource> resultList = mongoDbFileManagementAdapter.getFiles(query, tenantId);
+        if (resultList == null || resultList.isEmpty()) {
+            throw new ResourceNotFoundBusinessException("FILE with itemId " + itemId + " and versionNumber " + version + " not found", RESOURCE_FILE_NOT_FOUND_ERROR_CODE);
+        }
+        GridFsResource file = resultList.get(0);
+        SearchCriteria searchCriteriaControl = new SearchCriteria();
+        searchCriteriaControl.setFilters(List.of(filterItemId));
+        Query queryControl = searchCriteria2QueryMapper.domainObj2OutputObject(searchCriteriaControl);
+        List<GridFsResource> resultListControl = mongoDbFileManagementAdapter.getFiles(queryControl, tenantId);
+        if (resultListControl.size() < 2) {
+            throw new ResourceNotFoundBusinessException("Found only just one file version for itemid " + itemId + " Impossible delete current version file", ONLY_ONE_FILE_FOUND_IMPOSSIBLE_DELETE_ERROR_CODE);
+        }
+        deleted = mongoDbFileManagementAdapter.logicalDeleteFileById(file.getGridFSFile().getObjectId(), tenantId, currentUser);
+        if (deleted && fileItemId != null && file.getGridFSFile().getObjectId() != null && file.getGridFSFile().getObjectId().toString().equals(fileItemId.toString())) {
+            Optional<GridFsResource> maxVersionFile = mongoDbFileManagementAdapter.getMaxVersionFileByItemId(itemId, tenantId);
+            if (maxVersionFile.isEmpty()) {
+                mongoDbFileManagementAdapter.restoreDeletedFileById(file.getGridFSFile().getObjectId(), tenantId, currentUser);
+                throw new ResourceNotFoundBusinessException("FILE with item ID " + itemId + " not found", RESOURCE_FILE_NOT_FOUND_ERROR_CODE);
+            }
+            GridFsResource fileToRestore = maxVersionFile.get();
+            LinkedHashMap<String, Object> resources = new LinkedHashMap<>();
+            resources.put(PROPERTY_FILE_SIZE_USER_FRIENDLY, fileToRestore.getGridFSFile().getLength());
+            resources.put(PROPERTY_ORIGINAL_FILE_NAME, fileToRestore.getFilename());
+            resources.put(PROPERTY_FILE_EXTENSION, fileToRestore.getGridFSFile().getMetadata().get("fileType"));
+            resources.put(MIME_TYPE, file.getGridFSFile().getMetadata().get(MIME_TYPE));
+            resources.put(PROPERTY_FILE_SIZE, fileToRestore.getGridFSFile().getLength());
+            resources.put(PROPERTY_ENCODING, file.getContentType());
+            resources.put(PROPERTY_RESOURCES_ID, fileToRestore.getGridFSFile().getObjectId());
+            resources.put(PROPERTY_DESCRIPTION, null);
+            resources.put(PROPERTY_EXTERNAL_LINK, null);
+            UpdateResult resp = mongoDbAdapter.replaceFieldValue(item.getId(), DATA + RESOURCES, resources, null, null, tenantId, collectionName, currentUser);
+            if (resp != null && resp.getModifiedCount() > 0)
+                log.info("version file " + file.getGridFSFile().getMetadata().get(VERSION) + " restored for item " + itemId);
+            else {
+                mongoDbFileManagementAdapter.restoreDeletedFileById(file.getGridFSFile().getObjectId(), tenantId, currentUser);
+                throw new TechnicalException("Failed to restore version file " + file.getGridFSFile().getMetadata().get(VERSION) + " for item " + itemId, FAILED_RESTORE_VERSION_ENTITY_ERROR_CODE, new Exception("Restore version failed"));
+            }
+        }
+        return deleted;
+
+    }
+
+    /**
+     * Imposta il lock dell'asset versione-bile associato all'item, impedendo modifiche concorrenti lato UI/servizi.
+     * L'operazione aggiorna il campo data.locked dell'Item a true.
+     *
+     * @param itemId         id dell'item
+     * @param collectionName collezione Mongo in cui risiede l'item
+     * @param tenantId       identificativo del tenant
+     * @param currentUser    utente che effettua l'operazione
+     * @return               true se il campo locked è stato aggiornato correttamente
+     * @throws IllegalArgumentException se parametri obbligatori sono nulli
+     */
+    @Override
+    public Boolean lockVersionableAsset(String itemId, String collectionName, String tenantId, String currentUser) {
+        if (itemId == null) {
+            throw new IllegalArgumentException(ITEM_ID_NULL_ERROR_CODE);
+        }
+        if (collectionName == null) {
+            throw new IllegalArgumentException(COLLECTION_NAME_NULL_ERROR_CODE);
+        }
+        if (tenantId == null) {
+            throw new IllegalArgumentException(TENANT_ID_NULL_ERROR_CODE);
+        }
+        UpdateResult resp = mongoDbAdapter.replaceFieldValue(new ObjectId(itemId), DATA + PROPERTY_LOCKED, true, null, null, tenantId, collectionName, currentUser);
+
+//        Item item = zoonSDKUseCase.getItemById(new ObjectId(itemId),collectionName,tenantId);
+//        item.getItemDTO().getData().put(PROPERTY_LOCKED,true);
+//        Item updateItem = zoonSDKUseCase.updateItem(item);
+        return resp != null && resp.getModifiedCount() > 0;
+    }
+
+    /**
+     * Rimuove il lock dall'asset versione-bile associato all'item, consentendo nuovamente modifiche.
+     * L'operazione aggiorna il campo data.locked dell'Item a false.
+     *
+     * @param itemId         id dell'item
+     * @param collectionName collezione Mongo in cui risiede l'item
+     * @param tenantId       identificativo del tenant
+     * @param currentUser    utente che effettua l'operazione
+     * @return               true se il campo locked è stato aggiornato correttamente
+     * @throws IllegalArgumentException se parametri obbligatori sono nulli
+     */
+    @Override
+    public Boolean unlockVersionableAsset(String itemId, String collectionName, String tenantId, String currentUser) {
+
+        if (itemId == null) {
+            throw new IllegalArgumentException(ITEM_ID_NULL_ERROR_CODE);
+        }
+        if (collectionName == null) {
+            throw new IllegalArgumentException(COLLECTION_NAME_NULL_ERROR_CODE);
+        }
+        if (tenantId == null) {
+            throw new IllegalArgumentException(TENANT_ID_NULL_ERROR_CODE);
+        }
+        UpdateResult resp = mongoDbAdapter.replaceFieldValue(new ObjectId(itemId), DATA + PROPERTY_LOCKED, false, null, null, tenantId, collectionName, currentUser);
+
+        return resp != null && resp.getModifiedCount() > 0;
+    }
+
+    /**
+     * Costruisce la risposta "assets" per un Item, includendo la lista degli asset e i permessi sui componenti.
+     * Recupera l'Item, ricava le proprietà dell'entità correlata e compone per ciascun asset
+     * una mappa con i campi standard e i valori delle proprietà; aggiunge inoltre i permessi derivati dall'entità.
+     *
+     * @param itemId         id dell'item
+     * @param collectionName nome della collezione Mongo in cui risiede l'item
+     * @param tenantId       identificativo del tenant
+     * @return               mappa con chiavi "assetList" e "permissions" pronte per il front-end
+     * @throws IllegalArgumentException          se parametri obbligatori sono nulli
+     */
+    @Override
+    public LinkedHashMap<String, Object> getAssets(String itemId, String collectionName, String tenantId) {
+
+        if (itemId == null) {
+            throw new IllegalArgumentException(ITEM_ID_NULL_ERROR_CODE);
+        }
+        if (collectionName == null) {
+            throw new IllegalArgumentException(COLLECTION_NAME_NULL_ERROR_CODE);
+        }
+        if (tenantId == null) {
+            throw new IllegalArgumentException(TENANT_ID_NULL_ERROR_CODE);
+        }
+
+        LinkedHashMap<String, Object> assetsDTO = new LinkedHashMap<>();
+        List<LinkedHashMap<String, Object>> itemAssetList = new ArrayList<>();
+        Item item = zoonSDKUseCase.getItemById(new ObjectId(itemId), collectionName, tenantId);
+        LinkedHashMap<String, Object> zoonFileAsset = (LinkedHashMap<String, Object>) item.getItemDTO().getData().get(PROPERTY_ZOON_FILE_ASSET);
+        LinkedHashMap<String, Object> assetProperty = (LinkedHashMap<String, Object>) zoonFileAsset.get(ASSET);
+        List<LinkedHashMap<String, Object>> assetList = (List<LinkedHashMap<String, Object>>) assetProperty.get(ASSET_LIST);
+
+        ZoonEntity zoonEntity = zoonEntityUseCase.findById((ObjectId) item.getItemDTO().getData().get(ZOON_ENTITY_MODEL_ID), tenantId);
+        List<String> propertyNames = zoonEntity.getProperties().stream().map(ZoonProperty::getPropertyName).collect(Collectors.toList());
+
+        for (LinkedHashMap<String, Object> asset : assetList) {
+            itemAssetList.add(setItemAsset(asset, propertyNames, tenantId, String.valueOf(item.getCurrentUserInfo().get(CURRENT_PROFILE))));
+        }
+
+        assetsDTO.put(ASSET_LIST, itemAssetList);
+
+        List<ZoonPermission> permission = zoonEntity.getPermissions();
+
+        LinkedHashMap<String, ItemPermissionsDTO> assetsPermissions = new LinkedHashMap<>();
+        assetsPermissions.put("entityType", setPermissionsItemDTO(permission));
+        assetsDTO.put(PERMISSIONS, assetsPermissions);
+
+        return assetsDTO;
+    }
+
+    private LinkedHashMap<String, Object> getWeakReferenceMapProfileById(String profileId, String tenantId) {
+        ZoonProfileModel profile = profileManagementInterface.getProfileById(profileId, tenantId);
+        LinkedHashMap<String, Object> weakReferenceMap = new LinkedHashMap();
+        weakReferenceMap.put(PROPERTY_ITEM_ID, profileId);
+        weakReferenceMap.put(PROPERTY_ENTITY_NAME, PROFILE_ENTITY_NAME);
+        weakReferenceMap.put(PROPERTY_ENTITY_LABEL_MULTILINGUAL, PROFILE_ENTITY_NAME);
+        weakReferenceMap.put(PROPERTY_REPR, new Multilingual(profile.getLabel()));
+        return weakReferenceMap;
+    }
+
+    /**
+     * Costruisce la rappresentazione di un singolo asset dell'Item arricchendolo con i campi standard,
+     * le proprietà dell'entità e le informazioni sull'owner (profilo corrente) in forma di weak reference.
+     *
+     * @param asset         mappa dell'asset di partenza (contiene id, entityName, resources, version, ecc.)
+     * @param propertyNames elenco dei nomi di proprietà da riversare nell'asset
+     * @param tenantId      identificativo del tenant (per risolvere il profilo)
+     * @param profileId     id del profilo corrente, usato come owner
+     * @return              mappa asset arricchita pronta per la serializzazione verso il client
+     */
+    public LinkedHashMap<String, Object> setItemAsset(LinkedHashMap<String, Object> asset, List<String> propertyNames, String tenantId, String profileId) {
+        LinkedHashMap<String, Object> itemAsset = new LinkedHashMap<>();
+        itemAsset.put(PROPERTY_ITEM_ID, asset.get(PROPERTY_ITEM_ID));
+        itemAsset.put(PROPERTY_ENTITY_NAME, asset.get(PROPERTY_ENTITY_NAME));
+        itemAsset.put(PROPERTY_ENTITY_LABEL_MULTILINGUAL, asset.get(PROPERTY_ENTITY_LABEL_MULTILINGUAL));
+        itemAsset.put(PROPERTY_ZOON_ASSET_VERSION, asset.get(VERSION));
+        for (String name : propertyNames) {
+            itemAsset.put(name, asset.get(name));
+        }
+        itemAsset.put(RESOURCES, asset.get(RESOURCES));
+        LinkedHashMap<String, Object> owner = getWeakReferenceMapProfileById(profileId, tenantId);
+        owner.put(MY_PROFILE, Boolean.TRUE);
+        itemAsset.put(PROPERTY_OWNER, owner);
+
+        return itemAsset;
+    }
+
+    /**
+     * Aggrega i permessi a livello di componenti a partire dalla lista di ZoonPermission
+     * e costruisce un DTO con quattro insiemi: visible, writable, addable, removable.
+     *
+     * @param permissionList elenco dei permessi definiti sull'entità
+     * @return               DTO con le liste di componenti per ciascuna capacità
+     */
+    public ItemPermissionsDTO setPermissionsItemDTO(List<ZoonPermission> permissionList) {
+        ItemPermissionsDTO itemPermissionsDTO = new ItemPermissionsDTO();
+        for (ZoonPermission zoonPermission : permissionList) {
+            zoonPermission.getReadableComponent().stream().map(Component::getName).toList().forEach(itemPermissionsDTO::addVisible);
+            zoonPermission.getWritableComponent().stream().map(Component::getName).toList().forEach(itemPermissionsDTO::addWritable);
+            zoonPermission.getAddableComponent().stream().map(Component::getName).toList().forEach(itemPermissionsDTO::addAddable);
+            zoonPermission.getRemovableComponent().stream().map(Component::getName).toList().forEach(itemPermissionsDTO::addRemovable);
+        }
+        return itemPermissionsDTO;
+    }
+}

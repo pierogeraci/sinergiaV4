@@ -1,0 +1,111 @@
+package it.hndigee.zoonengine.domain.model;
+
+import it.hndigee.zoonengine.domain.ZoonPermission;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import org.bson.types.ObjectId;
+
+import java.util.*;
+import java.util.stream.Collectors;
+
+import static it.hndigee.zoonengine.domain.model.ZoonEntity.ZoonEntityStatus.PUBLISHED;
+
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class ZoonEntity {
+
+    private ObjectId id;
+    private String tenantId;
+    private ObjectId entityId;
+    private String entityName;
+    private ObjectId parentId;
+    private boolean custom;
+    private Multilingual labelSingle;
+    private Multilingual labelMulti;
+    private String icon;
+    private String color;
+    private boolean searchable;
+    private ObjectId validationRuleId;
+    private ObjectId securityRuleId;
+    private ObjectId titleRuleId;
+    private ZoonEntityTemplate templateHtml;
+    private String jsScript;
+    private ObjectId defaultLayoutId;
+    private ObjectId defaultWorkflowId;
+    private ArrayList<ZoonProperty> properties;
+    private ArrayList<ZoonStructuredProperty> structuredProperties;
+    private ArrayList<ZoonJob> jobs;
+    private ArrayList<ZoonContent> contents;
+    private ArrayList<ZoonPermission> permissions;
+    private ArrayList<ZoonAction> actions;
+    private ArrayList<Object> tasks;
+    private ArrayList<ZoonPolicy> policies;
+    private ArrayList<ZoonWorkflow> workflows;
+    private ArrayList<ZoonLayout> layouts;
+    private boolean zoonEntity;
+    private boolean zoonNote;
+    private boolean zoonDoc;
+    private boolean systemEntity;
+    private ZoonEntityStatus status;
+    private Date modificationDate;
+    private Date creationDate;
+    private String creationUser;
+    private String modificationUser;
+
+
+
+
+    public enum ZoonEntityTemplate {
+        NOTE,
+        ENTITY
+    }
+
+    public enum ZoonEntityStatus {
+        DRAFT(0),
+        PUBLISHED(1);
+
+        private final int value;
+
+        ZoonEntityStatus(int value) {
+            this.value = value;
+        }
+
+        public int getValue() {
+            return value;
+        }
+
+        public static ZoonEntityStatus fromValue(int value) {
+            for (ZoonEntityStatus zoonEntityStatus : ZoonEntityStatus.values()) {
+                if (zoonEntityStatus.value == value) return zoonEntityStatus;
+            }
+            throw new IllegalArgumentException("Unknown status value: " + value);
+        }
+
+        public static boolean areNotValidStatusValues(int[] values) {
+            Set<Integer> validValues = Arrays.stream(ZoonEntityStatus.values())
+                    .map(ZoonEntityStatus::getValue)
+                    .collect(Collectors.toSet());
+
+            for (int value : values) {
+                if (!validValues.contains(value)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+    }
+
+    public Optional<ZoonWorkflow> getDefaultWorkflow() {
+        if (this.status!=null && this.status.getValue() == PUBLISHED.getValue()) {
+            for (ZoonWorkflow workflow : workflows) {
+                if (workflow.getId().equals(this.getDefaultWorkflowId())) {
+                    return Optional.of(workflow);
+                }
+            }
+        }
+        return Optional.empty();
+    }
+
+}

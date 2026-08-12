@@ -1,0 +1,26 @@
+package it.hndigee.zoonengine.infrastructure.persistence.entity;
+
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.NoArgsConstructor;
+import org.bson.types.ObjectId;
+import org.springframework.data.mongodb.core.mapping.Document;
+
+@EqualsAndHashCode(callSuper = true)
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+@Document
+public class ZoonContentDocument extends BaseZoonDocument {
+
+    private ObjectId contentId;
+    private String contentName;
+    private ObjectId entityId;
+    private String entityName;
+    private String labelIT;
+    private String labelEN;
+    private String placeholderIT;
+    private String placeholderEN;
+    private Boolean multiple;
+}

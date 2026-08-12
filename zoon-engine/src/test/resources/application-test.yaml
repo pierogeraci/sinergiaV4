@@ -1,0 +1,76 @@
+
+spring:
+  security:
+    oauth2:
+      resource-server:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8000}/realms/${KEYCLOAK_REALM:master}
+  application:
+    name: zoon-engine
+  data:
+    mongodb:
+      uri: ${SPRING_DATA_MONGODB_URI:mongodb://localhost:27017/master?maxPoolSize=200&retryWrites=false}
+logging:
+  level:
+    root: ERROR
+    it.hndigee.zoonengine: ERROR
+    org.mongodb: ERROR
+    org.springframework: ERROR
+    org.keycloak: ERROR
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+  show-actuator: true
+management:
+  endpoints:
+    web:
+      exposure:
+        include: '*'
+server:
+  port: 8080
+zoonengine:
+  config:
+    bpmn:
+      kie-server-host: ${KIE_SERVER_HOST:http://localhost}
+      kie-server-port: ${KIE_SERVER_PORT:8180}
+      kie-server-path: /kie-server/services/rest/server
+      kie-server-user: ${KIE_SERVER_USER:admin}
+      kie-server-password: ${KIE_SERVER_PASSWORD:admin}
+      kie-query-page-size: 10
+      business-central-uri: ${BUSINESS_CENTRAL_URL:http://localhost:8081}/business-central/rest/users
+    search:
+      page-size: ${SEARCH_PAGE_SIZE:25}
+      page-number: ${SEARCH_PAGE_NUMBER:0}
+    workflow:
+      admin-user-id: ${WORKFLOW_ADMIN_USER_ID:admin}
+keycloak:
+  server-url: ${KEYCLOAK_SERVER_URL:http://localhost:8000}
+  realm: ${KEYCLOAK_REALM:master}
+  client-id: ${KEYCLOAK_CLIENT_ID:admin-cli}
+  username: ${KEYCLOAK_ADMIN_USER:admin}
+  password: ${KEYCLOAK_ADMIN_PASSWORD:admin}
+  realm-claim-name: realm
+  group-claim-name: groupMembership
+  role-claim-name: roles
+  keycloak-claim-name: sub
+  username-claim-name: preferred_username
+  fullname-claim-name: name
+  profile-roles-claim: profile-roles
+  email-claim-name: email
+mongock:
+  transactional: false # TODO - MongoDB does not support transactions unless using replica sets
+  migration-scan-package:
+    - it.hndigee.zoonengine.infrastructure.changelog
+microservice:
+  core: ${MICROSERVICE_CORE_URL:http://localhost:8088}
+  entity: ${MICROSERVICE_ENTITY_URL:http://localhost:8084}
+file:
+  width: 150
+  height: 150
+  content-types: image/jpeg,image/png,image/gif,image/bmp,application/pdf
+  dip: 100
+  outputFormat: jpg
+cors:
+  url: ${CORS_URL:http://localhost:4200}

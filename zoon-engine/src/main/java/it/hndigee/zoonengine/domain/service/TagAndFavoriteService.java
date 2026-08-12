@@ -1,0 +1,171 @@
+package it.hndigee.zoonengine.domain.service;
+
+import it.hndigee.zoonengine.application.inputport.*;
+import it.hndigee.zoonengine.application.outputport.MongoDbOutputPort;
+import it.hndigee.zoonengine.domain.model.Item;
+import it.hndigee.zoonengine.domain.model.Multilingual;
+import it.hndigee.zoonengine.domain.model.ZoonEntity;
+import it.hndigee.zoonengine.domain.model.ZoonProfileModel;
+import it.hndigee.zoonengine.domain.model.search.SearchCriteria;
+import it.hndigee.zoonengine.domain.model.search.SearchFilter;
+import it.hndigee.zoonengine.infrastructure.persistence.entity.ItemDocument;
+import it.hndigee.zoonengine.infrastructure.rest.data.request.admin.ItemDTO;
+import it.hndigee.zoonengine.infrastructure.rest.data.response.search.SearchResults;
+import lombok.RequiredArgsConstructor;
+import org.bson.types.ObjectId;
+
+import java.time.Instant;
+import java.util.*;
+
+import static it.hndigee.zoonengine.domain.model.search.SearchLogicalCondition.AND;
+import static it.hndigee.zoonengine.domain.model.search.SearchOperationType.EQ;
+import static it.hndigee.zoonengine.domain.utils.ConstEntityProperty.*;
+import static it.hndigee.zoonengine.infrastructure.codengine.utils.ConstCodeEngine.CURRENT_PROFILE;
+
+@RequiredArgsConstructor
+public class TagAndFavoriteService implements TagAndFavoriteUseCase {
+
+    private final ZoonSDKUseCase zoonSDKUseCase;
+    private final MongoDbOutputPort<ItemDocument> mongoDbOutputPort;
+    private final ZoonEntityUseCase zoonEntityUseCase;
+    private final ItemUseCase itemUseCase;
+    private final ProfileManagementInterface profileManagementInterface;
+    private final String COLLECTION_NAME_TAG = TAG + INSTANCES;
+
+    @Override
+    public LinkedHashMap<String, Object> createTag(String tagText, String itemId, String tenantId, Map<String, Object> currentUserInfo, String collectionName) {
+        Item tag = new Item();
+        tag.setTenantId(tenantId);
+        tag.setCurrentUserInfo(currentUserInfo);
+        ItemDTO itemDTO = new ItemDTO();
+        LinkedHashMap<String, Object> tagData = createTagData(tagText, currentUserInfo, itemId, collectionName, tenantId);
+        itemDTO.setData(tagData);
+        tag.setItemDTO(itemDTO);
+        Item itemTag = zoonSDKUseCase.createItem(tag, Map.of());
+        LinkedHashMap<String, Object> response = new LinkedHashMap<>();
+        response.put(PROPERTY_ITEM_ID, itemTag.getId());
+        return response;
+    }
+
+    private LinkedHashMap<String, Object> createTagData(String tagText, Map<String, Object> currentUserInfo, String itemId, String collectionName, String tenantId) {
+        LinkedHashMap<String, Object> data = new LinkedHashMap<>();
+        data.put(PROPERTY_ITEM_ID, null);
+        data.put(PROPERTY_FAVORITE, "0");
+        data.put(PROPERTY_HAS_COLLABORATOR, "0");
+        data.put(PROPERTY_IS_COLLABORATOR, "0");
+        data.put(PROPERTY_MATCHING_SEARCH, List.of());
+        data.put(PROPERTY_ENTITY_NAME, TAG);
+        data.put(PROPERTY_ENTITY_LABEL_MULTILINGUAL, new Multilingual(TAG));
+        data.put(PROPERTY_REPR, new Multilingual(TAG));
+        data.put(PROPERTY_NAME, tagText);
+
+        LinkedHashMap<String, Object> structuredProperty = new LinkedHashMap<>();
+        structuredProperty.put(PROPERTY_STRUCTURED_ID, new ObjectId());
+        structuredProperty.put(TAGGED_ENTITY, getWeakReferenceMapByItemId(itemId, tenantId, collectionName));
+        structuredProperty.put(ADDING_DATE, Date.from(Instant.now()));
+        structuredProperty.put(PROFILE, getWeakReferenceMapProfileById((String) currentUserInfo.get(CURRENT_PROFILE), tenantId));
+
+        data.put(PROPERTY_ENTRIES, List.of(structuredProperty));
+
+        return data;
+    }
+
+    private LinkedHashMap<String, Object> getWeakReferenceMapByItemId(String itemId, String tenantId, String collectionName) {
+        LinkedHashMap<String, Object> weakReferenceMap = new LinkedHashMap();
+        weakReferenceMap.put(PROPERTY_ITEM_ID, itemId);
+        ItemDocument itemDocument = itemUseCase.getItemDocument(itemId, tenantId, collectionName);
+        ZoonEntity zoonEntity = zoonEntityUseCase.findById(itemDocument.getZoonEntityModelId(), itemDocument.getTenantId());
+        weakReferenceMap.put(PROPERTY_ENTITY_NAME, zoonEntity.getEntityName());
+        weakReferenceMap.put(PROPERTY_ENTITY_LABEL_MULTILINGUAL, zoonEntity.getLabelSingle());
+        weakReferenceMap.put(PROPERTY_REPR, new Multilingual(itemDocument.getTitle()));
+        return weakReferenceMap;
+    }
+
+    private LinkedHashMap<String, Object> getWeakReferenceMapProfileById(String profileId, String tenantId) {
+        ZoonProfileModel profile = profileManagementInterface.getProfileById(profileId, tenantId);
+        LinkedHashMap<String, Object> weakReferenceMap = new LinkedHashMap();
+        weakReferenceMap.put(PROPERTY_ITEM_ID, profileId);
+        weakReferenceMap.put(PROPERTY_ENTITY_NAME, PROFILE_ENTITY_NAME);
+        weakReferenceMap.put(PROPERTY_ENTITY_LABEL_MULTILINGUAL, PROFILE_ENTITY_NAME);
+        weakReferenceMap.put(PROPERTY_REPR, new Multilingual(profile.getLabel()));
+        return weakReferenceMap;
+    }
+
+    @Override
+    public List<LinkedHashMap<String, Object>> getAllTagByProfile(String tenantId, Map<String, Object> currentUserInfo) {
+        SearchCriteria criteria = new SearchCriteria();
+        SearchFilter searchFilter1 = new SearchFilter(DATA + PROPERTY_ENTRIES + "." + PROFILE + "." + PROPERTY_ITEM_ID, EQ, AND, currentUserInfo.get(CURRENT_PROFILE));
+        criteria.setFilters(List.of(searchFilter1));
+        SearchResults<ItemDocument> searchResults = mongoDbOutputPort.search(criteria, tenantId, COLLECTION_NAME_TAG, ItemDocument.class);
+        return mapTagResponse(searchResults);
+    }
+
+    private List<LinkedHashMap<String, Object>> mapTagResponse(SearchResults<ItemDocument> searchResults) {
+        List<LinkedHashMap<String, Object>> response = new ArrayList<>();
+        for (ItemDocument tag : searchResults.getItems()) {
+            LinkedHashMap<String, Object> tagMap = new LinkedHashMap<>();
+            tagMap.put(PROPERTY_ITEM_ID, tag.getId());
+            LinkedHashMap<String, Object> data = tag.getData();
+            tagMap.put(PROPERTY_NAME, data.get(PROPERTY_NAME));
+            List<Object> entries = (List<Object>) data.get(PROPERTY_ENTRIES);
+            tagMap.put(PROPERTY_ITEM_COUNT, entries.size());
+            response.add(tagMap);
+        }
+        return response;
+    }
+
+    @Override
+    public Boolean deleteTag(String tagId, String tenantId) {
+        return mongoDbOutputPort.deleteById(new ObjectId(tagId), tenantId, COLLECTION_NAME_TAG);
+    }
+
+    @Override
+    public List<LinkedHashMap<String, Object>> getAllTagByProfileAndItem(String itemId, String tenantId, Map<String, Object> currentUserInfo) {
+        SearchCriteria criteria = new SearchCriteria();
+        SearchFilter searchFilter1 = new SearchFilter(DATA + PROPERTY_ENTRIES + "." + PROFILE + "." + PROPERTY_ITEM_ID, EQ, AND, currentUserInfo.get(CURRENT_PROFILE));
+        SearchFilter searchFilter2 = new SearchFilter(DATA + PROPERTY_ENTRIES + "." + TAGGED_ENTITY + "." + PROPERTY_ITEM_ID, EQ, AND, itemId);
+        criteria.setFilters(List.of(searchFilter1, searchFilter2));
+        SearchResults<ItemDocument> searchResults = mongoDbOutputPort.search(criteria, tenantId, COLLECTION_NAME_TAG, ItemDocument.class);
+        return mapTagResponse(searchResults);
+    }
+
+    @Override
+    public Boolean associateTagItem(String tagId, String itemId, String tenantId, Map<String, Object> currentUserInfo, String collectionName) {
+        ItemDocument tagDocument = itemUseCase.getItemDocument(tagId, tenantId, COLLECTION_NAME_TAG);
+        List<LinkedHashMap<String, Object>> entries = (List<LinkedHashMap<String, Object>>) tagDocument.getData().get(PROPERTY_ENTRIES);
+        LinkedHashMap<String, Object> structuredProperty = new LinkedHashMap<>();
+        structuredProperty.put(PROPERTY_STRUCTURED_ID, entries.size() + 1);
+        structuredProperty.put(TAGGED_ENTITY, getWeakReferenceMapByItemId(itemId, tenantId, collectionName));
+        structuredProperty.put(PROFILE, getWeakReferenceMapProfileById((String) currentUserInfo.get(CURRENT_PROFILE), tenantId));
+        entries.add(structuredProperty);
+        mongoDbOutputPort.update(tagDocument, tenantId, COLLECTION_NAME_TAG);
+        return Boolean.TRUE;
+    }
+
+    @Override
+    public Boolean removeAssociationTagItem(String tagId, String itemId, String tenantId) {
+        ItemDocument tagDocument = itemUseCase.getItemDocument(tagId, tenantId, COLLECTION_NAME_TAG);
+        List<LinkedHashMap<String, Object>> entries = (List<LinkedHashMap<String, Object>>) tagDocument.getData().get(PROPERTY_ENTRIES);
+        entries.removeIf(strPro -> ((Map) strPro.get(TAGGED_ENTITY)).get(PROPERTY_ITEM_ID).equals(itemId));
+        mongoDbOutputPort.update(tagDocument, tenantId, COLLECTION_NAME_TAG);
+        return Boolean.TRUE;
+    }
+
+    @Override
+    public Boolean addFavorite(String itemId, String tenantId, String collectionName, Map<String, Object> currentUserInfo) {
+        ItemDocument itemDocument = itemUseCase.getItemDocument(itemId, tenantId, collectionName);
+        List<Map> favorites = (List<Map>) itemDocument.getData().get(PROPERTY_FAVORITE);
+        favorites.add(getWeakReferenceMapProfileById((String) currentUserInfo.get(CURRENT_PROFILE), tenantId));
+        mongoDbOutputPort.update(itemDocument, tenantId, COLLECTION_NAME_TAG);
+        return Boolean.TRUE;
+    }
+
+    @Override
+    public Boolean removeFavorite(String itemId, String tenantId, String collectionName) {
+        ItemDocument itemDocument = itemUseCase.getItemDocument(itemId, tenantId, collectionName);
+        List<Map> favorites = (List<Map>) itemDocument.getData().get(PROPERTY_FAVORITE);
+        favorites.removeIf(weakRef -> weakRef.get(PROPERTY_ITEM_ID).equals(itemId));
+        mongoDbOutputPort.update(itemDocument, tenantId, COLLECTION_NAME_TAG);
+        return Boolean.TRUE;
+    }
+}

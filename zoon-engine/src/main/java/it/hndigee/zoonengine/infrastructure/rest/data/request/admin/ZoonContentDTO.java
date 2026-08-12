@@ -1,0 +1,26 @@
+package it.hndigee.zoonengine.infrastructure.rest.data.request.admin;
+
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+import java.util.Date;
+
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class ZoonContentDTO {
+
+    private String id;
+    private ReferenceDTO content;
+    private ReferenceDTO entity;
+    private String labelIT;
+    private String labelEN;
+    private String placeholderIT;
+    private String placeholderEN;
+    private Boolean multiple;
+    private Date creationDate;
+    private String creationUser;
+    private Date modificationDate;
+    private String modificationUser;
+}

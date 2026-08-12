@@ -1,0 +1,63 @@
+server:
+  port: 8088
+  servlet:
+    context-path: /zoon-core
+logging:
+  level:
+    org.springframework.web: OFF
+    it.hndigee.zoon.core: DEBUG
+  file:
+    name: logs/zoon-core.log
+springdoc:
+  swagger-ui:
+    enabled: true
+spring:
+  application:
+    name: zoon-core
+  profiles:
+    active: "dev"
+  jmx:
+    default-domain: zoon-core
+  freemarker:
+    check-template-location: false
+url:
+  userManager: ${MICROSERVICE_USER_MANAGER_URL:http://localhost:8082}/zoon-user-manager/
+  configurator: ${MICROSERVICE_CONFIGURATOR_URL:http://localhost:8087}/zoon-configurator/
+  entity: ${MICROSERVICE_ENTITY_URL:http://localhost:8084}/zoon-entity/
+  communicator: ${MICROSERVICE_COMMUNICATOR_URL:http://localhost:8085}/communicator/
+  logManager: ${MICROSERVICE_LOG_MANAGER_URL:http://localhost:8086}/log-manager/logs/
+
+---
+#DEV
+spring:
+  config:
+    activate:
+      on-profile: dev
+springdoc:
+  swagger-ui:
+    enabled: true
+cors:
+  url: ${CORS_URL:http://localhost:4200}
+
+---
+#PROD
+spring:
+  config:
+    activate:
+      on-profile: prod
+springdoc:
+  swagger-ui:
+    enabled: false
+cors:
+  url: ${CORS_URL:http://localhost:4200}
+
+---
+#HEADERS
+headers:
+  username: x-username
+  tenant: x-tenant-id
+  role: x-role-id
+  group: x-group-id
+  profile: x-profile-id
+  userid: x-user-id
+  traceid: x-trace-id

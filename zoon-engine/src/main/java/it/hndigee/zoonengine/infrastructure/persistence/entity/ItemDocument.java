@@ -1,0 +1,59 @@
+package it.hndigee.zoonengine.infrastructure.persistence.entity;
+
+import it.hndigee.zoonengine.domain.model.ItemActionDTO;
+import it.hndigee.zoonengine.domain.model.ItemPermissionsDTO;
+import it.hndigee.zoonengine.domain.model.Multilingual;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.NoArgsConstructor;
+import org.bson.types.ObjectId;
+import org.springframework.data.mongodb.core.mapping.Document;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import static it.hndigee.zoonengine.domain.utils.ConstEntityProperty.*;
+
+@EqualsAndHashCode(callSuper = true)
+@Data
+@NoArgsConstructor
+@Document
+public class ItemDocument extends BaseZoonDocument {
+
+    private String containerId;
+    private String processId;
+    private String type;
+    private LinkedHashMap<String, Object> data = new LinkedHashMap<>();
+    private ItemPermissionsDTO permissions = new ItemPermissionsDTO();
+    private List<ItemActionDTO> actions = new ArrayList<>();
+    private LinkedHashMap<String, List<String>> requiredAsset = new LinkedHashMap<>();
+    private Map<String, Object> currentUserInfo = new LinkedHashMap<>();
+    private ObjectId zoonEntityModelId;
+    private TaskSummaryDocument taskSummary;
+
+    public List<Map<String, Object>> getWorkflowPropertyList() {
+        return (List<Map<String, Object>>) this.data.get(PROPERTY_WORKFLOW);
+    }
+
+    public Map<String, Object> getWorkflow() {
+        return getWorkflowPropertyList().get(0);
+    }
+
+    public String getWorkflowInstanceId() {
+        return String.valueOf(getWorkflow().get(PROPERTY_INSTANCE_ID));
+    }
+
+    public String getWorkflowTaskId() {
+        return String.valueOf(getWorkflow().get(PROPERTY_TASK_ID));
+    }
+
+    public String getTitle() {
+        return (String) this.data.get(PROPERTY_TITLE);
+    }
+
+    public Multilingual getWorkflowStateMultilingualLabel() {
+        return (Multilingual) getWorkflow().get("state");
+    }
+}

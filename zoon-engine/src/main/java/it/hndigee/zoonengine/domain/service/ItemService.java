@@ -1,0 +1,620 @@
+package it.hndigee.zoonengine.domain.service;
+
+import io.micrometer.common.util.StringUtils;
+import it.hndigee.zoonengine.application.inputport.*;
+import it.hndigee.zoonengine.application.outputport.MongoDbOutputPort;
+import it.hndigee.zoonengine.domain.ZoonPermission;
+import it.hndigee.zoonengine.domain.exception.BusinessRuleViolationException;
+import it.hndigee.zoonengine.domain.exception.ResourceNotFoundBusinessException;
+import it.hndigee.zoonengine.domain.exception.TechnicalException;
+import it.hndigee.zoonengine.domain.model.*;
+import it.hndigee.zoonengine.domain.model.search.SearchCriteria;
+import it.hndigee.zoonengine.domain.model.search.SearchFilter;
+import it.hndigee.zoonengine.domain.model.search.SearchType;
+import it.hndigee.zoonengine.infrastructure.mapper.ItemDocumentMapper;
+import it.hndigee.zoonengine.infrastructure.persistence.entity.ItemDocument;
+import it.hndigee.zoonengine.infrastructure.persistence.entity.TaskSummaryDocument;
+import it.hndigee.zoonengine.infrastructure.persistence.entity.ZoonNodeDocument;
+import it.hndigee.zoonengine.infrastructure.rest.data.request.admin.ItemDTO;
+import it.hndigee.zoonengine.infrastructure.rest.data.request.search.SearchCriteriaDTO;
+import it.hndigee.zoonengine.infrastructure.rest.data.response.search.SearchResults;
+import it.hndigee.zoonengine.infrastructure.rest.data.response.wsimpl.*;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.bson.types.ObjectId;
+import org.codehaus.commons.compiler.CompileException;
+
+import java.lang.reflect.InvocationTargetException;
+import java.util.*;
+import java.util.stream.Collectors;
+
+import static it.hndigee.zoonengine.domain.exception.BusinessExceptionErrorCode.*;
+import static it.hndigee.zoonengine.domain.model.ZoonProperty.ZoonPropertyOption.RULE;
+import static it.hndigee.zoonengine.domain.model.ZoonProperty.ZoonPropertyOption.STRING;
+import static it.hndigee.zoonengine.domain.model.ZoonProperty.ZoonPropertyType.WEAKREFERENCE;
+import static it.hndigee.zoonengine.domain.model.ZoonProperty.ZoonPropertyWidget.AUTOCOMPLETE;
+import static it.hndigee.zoonengine.domain.model.ZoonProperty.ZoonPropertyWidget.COMBOBOX;
+import static it.hndigee.zoonengine.domain.model.search.SearchLogicalCondition.AND;
+import static it.hndigee.zoonengine.domain.model.search.SearchOperationType.CONTAINS;
+import static it.hndigee.zoonengine.domain.model.search.SearchOperationType.EQ;
+import static it.hndigee.zoonengine.domain.model.search.SearchType.ZOON_GENERAL_SEARCH;
+import static it.hndigee.zoonengine.domain.utils.ConstEntityProperty.*;
+import static it.hndigee.zoonengine.domain.utils.ConstResponse.*;
+import static it.hndigee.zoonengine.infrastructure.codengine.utils.ConstCodeEngine.*;
+
+@RequiredArgsConstructor
+@Slf4j
+public class ItemService implements ItemUseCase {
+
+    private final ZoonEntityUseCase zoonEntityUseCase;
+    private final MongoDbOutputPort<ItemDocument> mongoDbOutputPort;
+    private final RuleUseCase ruleUseCase;
+    private final ZoonSDKUseCase zoonSDKUseCase;
+    private final ItemDocumentMapper itemDocumentMapper;
+    private final ProfileManagementInterface profileManagementInterface;
+    private final RoleManagementInterface roleManagementInterface;
+    private final ZoonApplicationRoleUseCase zoonApplicationRoleUseCase;
+    private final GroupManagementInterface groupManagementInterface;
+    private final UserManagementInterface userManagementInterface;
+    private final ZoonPolicyUseCase zoonPolicyUseCase;
+    private final ZoonPropertyUseCase zoonPropertyUseCase;
+
+    @Override
+    public List<ItemDTO> search(SearchCriteriaDTO searchCriteriaDTO, String tenantId, Map<String, Object> currentUserInfo) throws CloneNotSupportedException {
+        if (StringUtils.isBlank(tenantId)) {
+            throw new IllegalArgumentException(TENANT_ID_NULL_ERROR_CODE);
+        }
+
+        SearchCriteria criteria = new SearchCriteria(searchCriteriaDTO);
+        List<SearchFilter> filters = criteria.getFilters();
+        List<String> entityList = searchCriteriaDTO.getEntityList();
+        List<ItemDocument> searchResults = new ArrayList<>();
+        SearchType searchType = searchCriteriaDTO.getSearchType();
+        switch (searchType) {
+
+            case NORMAL -> searchResultsForEntityList(tenantId, entityList, searchResults, criteria);
+
+            case MY_ITEMS -> {
+                filters.add(SearchFilter.searchFilterMyItems(CURRENT_PROFILE));
+                searchResultsForEntityList(tenantId, entityList, searchResults, criteria);
+            }
+
+            case OTHER_ITEMS -> {
+                GroupModel groupById = groupManagementInterface.getGroupById((String) currentUserInfo.get(CURRENT_GROUP), tenantId);
+                for (RoleModel roleModel : groupById.getChildrenRoles()) {
+                    String roleId = roleModel.getId();
+                    List<ZoonProfileModel> profileByRoleId = profileManagementInterface.getProfileByRoleId(roleId, tenantId);
+                    for (ZoonProfileModel profile : profileByRoleId) {
+                        filters.add(SearchFilter.searchFilterOtherItems(String.valueOf(profile.getId())));
+                    }
+                }
+                searchResultsForEntityList(tenantId, entityList, searchResults, criteria);
+            }
+
+            case FAVORITES -> {
+                filters.add(SearchFilter.searchFilterFavorites(CURRENT_PROFILE));
+                searchResultsForEntityList(tenantId, entityList, searchResults, criteria);
+            }
+
+            default ->
+                    throw new ResourceNotFoundBusinessException("SearchType not found", RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE);
+        }
+
+        List<ItemDTO> response = new ArrayList<>();
+
+
+        for (ItemDocument item : searchResults) {
+
+            TaskSummaryDocument taskSummary = item.getTaskSummary();
+            ZoonNodeDocument zoonNode = taskSummary.getZoonWorkflowNode();
+            ZoonPolicy zoonPolicy = zoonPolicyUseCase.findByIdAndEntityId(zoonNode.getPolicyId(), item.getZoonEntityModelId(), tenantId);
+            List<ZoonAce> aceListFromPolicyList = zoonPolicyUseCase.getAceListFromPolicyList(List.of(zoonPolicy), currentUserInfo, tenantId);
+            if (!aceListFromPolicyList.isEmpty()) {
+                response.add(itemDocumentMapper.outputObj2DomainObj(item).getItemDTO());
+            }
+        }
+
+        return response;
+    }
+
+    private List<SearchFilter> createZoonGeneralSearchFilter(String entityName, Object value, String tenantId) {
+        ZoonEntity zoonEntity = zoonEntityUseCase.findByNameLastVersion(entityName, tenantId);
+
+        List<String> propertyNameList = zoonEntity.getProperties().stream()
+                .filter(zoonProperty -> zoonProperty.isSearchable()
+                        && zoonProperty.isTableColumn()
+                        && zoonProperty.getType().equals(ZoonProperty.ZoonPropertyType.STRING))
+                .map(ZoonProperty::getPropertyName)
+                .toList();
+        List<String> fieldNameList = new ArrayList<>(propertyNameList);
+
+        List<String> struturepropertyNameList = zoonEntity.getStructuredProperties().stream()
+                .flatMap(zoonStructuredProperty -> zoonStructuredProperty.getProperties().stream())
+                .filter(zoonProperty -> zoonProperty.isSearchable()
+                        && zoonProperty.isTableColumn()
+                        && zoonProperty.getType().equals(ZoonProperty.ZoonPropertyType.STRING))
+                .map(ZoonProperty::getPropertyName)
+                .toList();
+        fieldNameList.addAll(struturepropertyNameList);
+
+        return SearchFilter.searchFilterZoonGeneralSearch(fieldNameList, value);
+    }
+
+    private void searchResultsForEntityList(String tenantId, List<String> entityList, List<ItemDocument> searchResults, SearchCriteria criteria) throws CloneNotSupportedException {
+
+        List<SearchFilter> filters = criteria.getFilters();
+        Object value = null;
+        for (SearchFilter searchFilter : filters) {
+            if (searchFilter.getFieldName().equals(ZOON_GENERAL_SEARCH.getCode())) {
+                value = searchFilter.getValue();
+                filters.remove(searchFilter);
+            }
+        }
+
+        SearchCriteria criteriaNew;
+        for (String entityName : entityList) {
+            if (value != null) {
+                criteriaNew = criteria.clone();
+                criteriaNew.getFilters().addAll(createZoonGeneralSearchFilter(entityName, value, tenantId));
+            } else {
+                criteriaNew = criteria;
+            }
+            searchResults.addAll(mongoDbOutputPort.search(criteriaNew, tenantId, entityName + INSTANCES, ItemDocument.class).getItems());
+        }
+    }
+
+    @Override
+    public List<RelatedItem> getRelatedItems(String itemId, String tenantId, String collectionName) {
+        ItemDocument itemDocument = getItemDocument(itemId, tenantId, collectionName);
+        LinkedHashMap<String, Object> itemDocumentData = itemDocument.getData();
+
+        ZoonEntity zoonEntity = zoonEntityUseCase.findById(itemDocument.getZoonEntityModelId(), tenantId);
+        ArrayList<ZoonProperty> propertyList = zoonEntity.getProperties();
+
+        List<ZoonProperty> zoonPropertyList = propertyList.stream().filter(property -> property.getType().equals(WEAKREFERENCE)).toList();
+
+        List<RelatedItem> response = new ArrayList<>();
+        for (ZoonProperty wekRefZoonProperty : zoonPropertyList) {
+
+            String wekRefPropertyName = wekRefZoonProperty.getPropertyName();
+            List<LinkedHashMap<String, Object>> weakRefValue = (List<LinkedHashMap<String, Object>>) itemDocumentData.get(wekRefPropertyName);
+
+            int size = weakRefValue.size();
+            if (size > 0) {
+                RelatedItem relatedItem = new RelatedItem();
+                for (Reference reference : wekRefZoonProperty.getEntityReferenceList()) {
+                    ZoonEntity wekRefZoonEntityType = zoonEntityUseCase.findById(reference.getId(), tenantId);
+                    relatedItem.setColor(wekRefZoonEntityType.getColor());
+                    relatedItem.setEntityLabelMultilingual(wekRefZoonEntityType.getLabelSingle());
+                    relatedItem.setEntityName(wekRefZoonEntityType.getEntityName());
+
+                    SearchCriteria criteria = new SearchCriteria();
+                    SearchFilter searchFilter = new SearchFilter("data", EQ, AND, wekRefPropertyName);
+                    criteria.setFilters(List.of(searchFilter));
+                    relatedItem.setFilters(criteria);
+
+                    List<LinkedHashMap<String, Object>> itemList = new ArrayList<>();
+                    int limit = size < 4 ? size : 3;
+                    for (int i = 0; i < limit; i++) {
+                        itemList.add(weakRefValue.get(i));
+                    }
+
+                    relatedItem.setItemList(itemList);
+
+                    response.add(relatedItem);
+                }
+            }
+        }
+
+        return response;
+    }
+
+    @Override
+    public ItemDocument getItemDocument(String itemId, String tenantId, String collectionName) {
+        Optional<ItemDocument> optionalItemDocument = mongoDbOutputPort.findById(new ObjectId(itemId), tenantId, collectionName, ItemDocument.class);
+        if (optionalItemDocument.isEmpty()) {
+            throw new ResourceNotFoundBusinessException("ItemDocument not found with id: " + itemId, RESOURCE_ITEM_NOT_FOUND_ERROR_CODE);
+        }
+        return optionalItemDocument.get();
+    }
+
+    @Override
+    public LinkedHashMap<String, List<Object>> getPropertiesAvailableValues(String entityType, String[] split, String itemId, String tenantId, String collectionName, Map<String, Object> currentUserInfo) throws CompileException, ClassNotFoundException, InvocationTargetException, NoSuchMethodException, InstantiationException, IllegalAccessException {
+        ItemDocument itemDocument = getItemDocument(itemId, tenantId, collectionName);
+        ZoonEntity zoonEntity = zoonEntityUseCase.findById(itemDocument.getZoonEntityModelId(), tenantId);
+
+        List<String> propertyListFromPermissionList = zoonPolicyUseCase.getPropertyListFromPolicyList(zoonEntity.getPolicies(), currentUserInfo, tenantId);
+
+        List<ZoonProperty> zoonPropertyList = propertyListFromPermissionList.stream().map(propertyName -> zoonPropertyUseCase.findByName(propertyName, zoonEntity.getId(), tenantId)).toList();
+
+        List<ZoonProperty> propertyList = zoonPropertyList.stream().filter(property -> property.getWidget().equals(COMBOBOX) || property.getWidget().equals(AUTOCOMPLETE)).toList();
+
+        LinkedHashMap<String, List<Object>> propertiesAvailableValuesMap = new LinkedHashMap<>();
+        for (ZoonProperty property : propertyList) {
+            ZoonProperty.ZoonPropertyOption propertyOption = property.getOption();
+            if (property.getType().equals(WEAKREFERENCE)) {
+                if (propertyOption.equals(RULE)) {
+                    List<Object> ruleResponse = getRuleResponse(tenantId, property);
+                    List<Object> itemMapList = new ArrayList<>();
+                    for (Object itemObj : ruleResponse) {
+                        Item item = (Item) itemObj;
+                        Map<String, Object> itemMap = new HashMap<>();
+                        Map<String, Object> weakRefMap = new HashMap<>();
+                        weakRefMap.put(PROPERTY_ITEM_ID, item.getId());
+                        ZoonEntity zoonEntityWeakRef = zoonEntityUseCase.findById(item.getZoonEntityModelId(), tenantId);
+                        weakRefMap.put(PROPERTY_ENTITY_NAME, zoonEntityWeakRef.getEntityName());
+                        weakRefMap.put(PROPERTY_ENTITY_LABEL_MULTILINGUAL, zoonEntityWeakRef.getLabelMulti());
+                        Multilingual value = new Multilingual((String) item.getPropertyValue(PROPERTY_DESCRIPTION));
+                        weakRefMap.put(PROPERTY_REPR, value);
+                        itemMap.put(KEY, weakRefMap);
+                        itemMap.put(VALUE, value);
+                        itemMapList.add(itemMap);
+                    }
+                    propertiesAvailableValuesMap.put(property.getPropertyName(), itemMapList);
+                }
+            } else {
+                if (propertyOption.equals(STRING)) {
+                    propertiesAvailableValuesMap.put(property.getPropertyName(), Arrays.stream(property.getStringValue().split(",")).map(String::trim).collect(Collectors.toList()));
+                } else if (propertyOption.equals(RULE)) {
+                    List<Object> ruleResponse = getRuleResponse(tenantId, property);
+                    propertiesAvailableValuesMap.put(property.getPropertyName(), ruleResponse);
+                }
+            }
+        }
+
+        return propertiesAvailableValuesMap;
+    }
+
+    private List<Object> getRuleResponse(String tenantId, ZoonProperty property) throws CompileException, ClassNotFoundException, InvocationTargetException, NoSuchMethodException, InstantiationException, IllegalAccessException {
+        Rule rule = ruleUseCase.findById(property.getRuleValueId(), tenantId);
+        Map<String, Object> params = new HashMap<>();
+        params.put(TENANT_ID, tenantId);
+        return (List<Object>) zoonSDKUseCase.executeRule(rule.getName(), params);
+    }
+
+    @Override
+    public List<ItemDTO> searchWeakreference(String entityType, String propertyName, String charactersToSearch, String tenantId, Map<String, Object> currentUserInfo) {
+        ZoonEntity zoonEntity = zoonEntityUseCase.findByNameLastVersion(entityType, tenantId);
+        ZoonProperty weakRefProperty = zoonEntity.getProperties().stream().filter(property -> property.getPropertyName().equals(propertyName)).findFirst().orElseThrow();
+
+        ArrayList<ItemDTO> result = new ArrayList<>();
+
+        for (Reference reference : weakRefProperty.getEntityReferenceList()) {
+            String weakRefEntityType = zoonEntityUseCase.findById(reference.getId(), tenantId).getEntityName();
+
+            SearchCriteria criteria = new SearchCriteria();
+            SearchFilter searchFilter = new SearchFilter(DATA + PROPERTY_TITLE, CONTAINS, AND, charactersToSearch);
+            criteria.setFilters(List.of(searchFilter));
+            SearchResults<ItemDocument> searchResults = mongoDbOutputPort.search(criteria, tenantId, weakRefEntityType, ItemDocument.class);
+
+            List<ItemDTO> response = new ArrayList<>();
+
+            for (ItemDocument item : searchResults.getItems()) {
+
+                TaskSummaryDocument taskSummary = item.getTaskSummary();
+                ZoonNodeDocument zoonNode = taskSummary.getZoonWorkflowNode();
+                ZoonPolicy zoonPolicy = zoonPolicyUseCase.findByIdAndEntityId(zoonNode.getPolicyId(), item.getZoonEntityModelId(), tenantId);
+                List<ZoonAce> aceListFromPolicyList = zoonPolicyUseCase.getAceListFromPolicyList(List.of(zoonPolicy), currentUserInfo, tenantId);
+                if (!aceListFromPolicyList.isEmpty()) {
+                    response.add(itemDocumentMapper.outputObj2DomainObj(item).getItemDTO());
+                }
+            }
+
+        }
+
+        return result;
+    }
+
+    @Override
+    public Object getEntityForLog(String itemId, String collectionName, String tenantId) {
+        ItemDocument itemDocument = getItemDocument(itemId, tenantId, collectionName);
+        LinkedHashMap<String, Object> entityForLog = new LinkedHashMap<>();
+        entityForLog.put(PROPERTY_ITEM_ID, itemId);
+        String title = itemDocument.getTitle();
+        entityForLog.put(PROPERTY_REPR, new Multilingual(title));
+        entityForLog.put(PROPERTY_ENTITY_NAME, collectionName);
+        entityForLog.put(PROPERTY_TITLE, title);
+        entityForLog.put(PROPERTY_WORKFLOW_PROPERTY_STATE, itemDocument.getWorkflowStateMultilingualLabel());
+        return entityForLog;
+    }
+
+    @Override
+    public List<LinkedHashMap<String, Object>> getAllCustomEntitiesForProfile(Map<String, Object> currentUserInfo, String tenantId) {
+        List<ZoonEntity> zoonEntityList = zoonEntityUseCase.findAllZoonEntityModel(tenantId);
+        List<LinkedHashMap<String, Object>> response = new ArrayList<>();
+        for (ZoonEntity zoonEntity : zoonEntityList) {
+            List<ZoonAce> aceListFromPolicyList = zoonPolicyUseCase.getAceListFromPolicyList(zoonEntity.getPolicies(), currentUserInfo, tenantId);
+            if (!aceListFromPolicyList.isEmpty()) {
+                LinkedHashMap<String, Object> customEntity = new LinkedHashMap<>();
+                customEntity.put(KEY, zoonEntity.getEntityName());
+                customEntity.put(TYPE, zoonEntity.getTemplateHtml().toString());
+                customEntity.put(LABEL_MULTILINGUAL, zoonEntity.getLabelMulti());
+                response.add(customEntity);
+            }
+        }
+        return response;
+    }
+
+    @Override
+    public ItemDTO getNewEntityCustom(String entityType, String containerId, String itemIdOrigin, String textOrigin, String tenantId, Map<String, Object> currentUserInfo) {
+        ZoonEntity zoonEntity = zoonEntityUseCase.findByNameLastVersion(entityType, tenantId);
+
+        ZoonWorkflow defaultWorkflow = zoonEntity.getDefaultWorkflow().orElseThrow(() -> new ResourceNotFoundBusinessException("Default workflow not found for entity: " + entityType, RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE));
+        List<ZoonNode> nodes = defaultWorkflow.getProcess().getNodes();
+
+        ZoonNode zoonNode = nodes.stream().filter(n -> "StartNode" .equals(n.getType())).findFirst().orElseThrow(() -> new ResourceNotFoundBusinessException("Start node not found for entity: " + entityType, RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE));
+
+        List<ZoonPolicy> policies = zoonPolicyUseCase.findByPolicyId(zoonNode.getPolicyId(), tenantId);
+        ZoonPolicy policyStart = policies.get(0);
+        List<ZoonJob> jobListFromAceList = zoonPolicyUseCase.getJobListFromAceList(policyStart.getAces(), currentUserInfo, tenantId);
+
+        List<ZoonPermission> permissionListFromJobList = zoonPolicyUseCase.getPermissionListFromJobList(jobListFromAceList);
+        ItemPermissionsDTO permissionsItemDTO = getPermissionsItemDTO(permissionListFromJobList);
+
+        List<String> propertyListFromPermissionList = zoonPolicyUseCase.getPropertyListFromPermissionList(permissionListFromJobList);
+        List<String> structuredPropertyListFromPermissionList = zoonPolicyUseCase.getStructuredPropertyListFromPermissionList(permissionListFromJobList);
+        LinkedHashMap<String, Object> data = getDataItemDTO(zoonEntity, currentUserInfo, propertyListFromPermissionList, structuredPropertyListFromPermissionList);
+
+        List<ZoonAction> actionListFromJobList = zoonPolicyUseCase.getActionListFromJobList(jobListFromAceList);
+        List<ItemActionDTO> actionsItemDTO = getActionsItemDTO(actionListFromJobList);
+
+        LinkedHashMap<String, List<String>> requiredAssetItemDTO = getRequiredAssetItemDTO(zoonEntity, currentUserInfo);
+
+        return new ItemDTO(data, permissionsItemDTO, actionsItemDTO, requiredAssetItemDTO, zoonEntity.getEntityName().equals(ZOON_NOTE) ? NOTE : ENTITY, zoonEntity.getId());
+    }
+
+    @Override
+    public Boolean deleteContainedEntity(String containerId, String itemId, String tenantId, String collectionName) {
+        return mongoDbOutputPort.deleteById(new ObjectId(itemId), tenantId, collectionName);
+    }
+
+    @Override
+    public InfoDTO getInfo(String currentUserId, String tenantId) {
+        InfoDTO infoDTO = new InfoDTO();
+        ZoonProfileModel  userProfile = null;
+        try{
+            InfoUserDTO userDTO = new InfoUserDTO();
+            UserModel user = userManagementInterface.getUserByKeycloakId(currentUserId, tenantId);
+            userDTO.setUserId(user.getId());
+            userDTO.setUsername(user.getUsername());
+            userDTO.setEmail(user.getEmail());
+            userDTO.setFirstName(user.getFirstName());
+            userDTO.setSurname(user.getLastName());
+            List<ZoonProfileModel> profileByUserIdList = profileManagementInterface.getProfileByUserId(user.getId(), tenantId);
+            List<String> profileIdList = new ArrayList<>();
+            profileByUserIdList.forEach(profile -> profileIdList.add(profile.getId().toString()));
+            userDTO.setProfileIdList(profileIdList);
+            //todo controllare -> da eliminare
+            userDTO.setEnabledChangePassword(false);
+
+            infoDTO.setUser(userDTO);
+
+            InfoProfileDTO infoProfileDTO = new InfoProfileDTO();
+
+            if(user.getDefaultProfile()!= null && user.getDefaultProfile().getEnabled()){
+
+                String profileId = user.getDefaultProfile().getId().toString();
+                userProfile = profileManagementInterface.getProfileById(profileId, tenantId);
+
+                infoProfileDTO.setProfileId(profileId);
+                infoProfileDTO.setName(userProfile.getName());
+                infoProfileDTO.setDescriptionMultilingual(new Multilingual(userProfile.getLabel()));
+                infoProfileDTO.setUserId(user.getId());
+                infoProfileDTO.setRoleId(String.valueOf(userProfile.getRoleId()));
+            }else{
+                for (String profileId : profileIdList) {
+
+                    ZoonProfileModel profileById = profileManagementInterface.getProfileById(profileId, tenantId);
+
+                    if (profileById.getEnabled()) {
+                        userProfile = profileById;
+                        infoProfileDTO.setProfileId(profileId);
+                        infoProfileDTO.setName(profileById.getName());
+                        infoProfileDTO.setDescriptionMultilingual(new Multilingual(profileById.getLabel()));
+                        infoProfileDTO.setUserId(user.getId());
+                        infoProfileDTO.setRoleId(String.valueOf(profileById.getRoleId()));
+                        break;
+                    }
+                }
+            }
+
+            infoDTO.setProfile(infoProfileDTO);
+
+            InfoRoleDTO infoRoleDTO = new InfoRoleDTO();
+            String roleId = null;
+
+            if (userProfile != null) {
+                roleId = userProfile.getRoleId().toHexString();
+            }else{
+                throw new BusinessRuleViolationException("No active profile found for user: " + user.getId() + " in tenant: " + tenantId, BUSINESS_RULE_VIOLATION_ERROR_CODE);
+            }
+
+            infoRoleDTO.setRoleId(roleId);
+            RoleModel role = roleManagementInterface.getRoleById(roleId, tenantId);
+            infoRoleDTO.setName(role.getName());
+            infoRoleDTO.setDescriptionMultilingual(new Multilingual(role.getLabel()));
+            String applicationRoleKey = role.getApplicationRoleKey();
+            infoRoleDTO.setRoleDefinitionId(applicationRoleKey);
+            infoRoleDTO.setGroupId(role.getAssociatedGroupName());
+            infoRoleDTO.setProfileIdList(profileIdList);
+
+            infoDTO.setRole(infoRoleDTO);
+
+            InfoRoleDefinitionDTO infoRoleDefinitionDTO = new InfoRoleDefinitionDTO();
+            infoRoleDefinitionDTO.setRoleDefinitionId(applicationRoleKey);
+            ZoonApplicationRole zoonApplicationRole = zoonApplicationRoleUseCase.findById(new ObjectId(applicationRoleKey), tenantId);
+            infoRoleDefinitionDTO.setName(zoonApplicationRole.getRoleName());
+            infoRoleDefinitionDTO.setDescriptionMultilingual(new Multilingual(zoonApplicationRole.getDescription()));
+
+            infoDTO.setRoleDefinition(infoRoleDefinitionDTO);
+
+            InfoGroupDTO infoGroupDTO = new InfoGroupDTO();
+            String groupId = role.getAssociatedGroupId();
+            infoGroupDTO.setGroupId(groupId);
+            GroupModel groupById = groupManagementInterface.getGroupById(groupId, tenantId);
+            infoGroupDTO.setName(groupById.getName());
+            infoGroupDTO.setDescriptionMultilingual(new Multilingual(groupById.getLabel()));
+            List<String> roleIdList = new ArrayList<>();
+            groupById.getChildrenRoles().stream().forEach(roleModel -> roleIdList.add(roleModel.getId()));
+            infoGroupDTO.setRoleIdList(roleIdList);
+            infoGroupDTO.setParentGroupId(groupById.getParentId());
+            List<String> childrenGroupIdList = new ArrayList<>();
+            groupById.getChildrenGroups().forEach(childrenGroup -> childrenGroupIdList.add(childrenGroup.getId()));
+            infoGroupDTO.setChildrenGroupIdList(childrenGroupIdList);
+
+            infoDTO.setGroup(infoGroupDTO);
+
+            //todo controllare -> da eliminare
+            InfoRoleDefinitionAdminDTO infoRoleDefinitionAdminDTO = new InfoRoleDefinitionAdminDTO();
+            //infoDTO.setRoleDefinitionAdmin(infoRoleDefinitionAdminDTO);
+            infoDTO.setUseActiveDirectory(false);
+            infoDTO.setSuperAdmin(false);
+        }catch (Exception e){
+            log.error("Error getting info", e);
+            throw new TechnicalException("Error getting info", TECHNICAL_ERROR_GETTING_USER_INFO, e);
+        }
+
+
+        return infoDTO;
+    }
+
+    private LinkedHashMap<String, Object> getDataItemDTO(ZoonEntity zoonEntity, Map<String, Object> currentUserInfo, List<String> propertyListFromPermissionList, List<String> structuredPropertyListFromPermissionList) {
+
+        LinkedHashMap<String, Object> data = new LinkedHashMap<>();
+        data.put(PROPERTY_ITEM_ID, null);
+        data.put(PROPERTY_FAVORITE, "0");
+        data.put(PROPERTY_HAS_COLLABORATOR, "0");
+        data.put(PROPERTY_IS_COLLABORATOR, "0");
+        data.put(PROPERTY_MATCHING_SEARCH, List.of());
+        data.put(PROPERTY_CONTAINER_ID, null);
+        data.put(PROPERTY_ENTITY_NAME, zoonEntity.getEntityName());
+        data.put(PROPERTY_ENTITY_LABEL_MULTILINGUAL, zoonEntity.getLabelSingle());
+        data.put(PROPERTY_TITLE, null);
+        data.put(PROPERTY_REPR, null);
+
+        //todo da verificare
+        data.put(PROPERTY_ROLE_ID, "entityContainerId");
+        data.put(PROPERTY_GROUP_ID, "entityContainerEntityContainerId");
+
+        propertyListFromPermissionList.forEach(property -> data.put(property, null));
+
+        structuredPropertyListFromPermissionList.forEach(strProp -> data.put(strProp, List.of()));
+
+        data.put(PROPERTY_WORKFLOW, List.of());
+
+        ArrayList<ZoonContent> contents = zoonEntity.getContents();
+        LinkedHashMap<String, Object> zoonFileAsset = new LinkedHashMap<>();
+        for (ZoonContent zoonContent : contents) {
+            Reference content = zoonContent.getContent();
+            String name = content.getName();
+            LinkedHashMap<String, Object> asset = new LinkedHashMap<>();
+            asset.put(PROPERTY_ENTITY_NAME, name);
+            asset.put(PROPERTY_ENTITY_LABEL_MULTILINGUAL, new LabelTranslationDTO(content.getLabelIT(), content.getLabelEN()));
+            LinkedHashMap<String, Object> itemAsset = getItemAsset(content, zoonEntity.getTenantId(), currentUserInfo);
+            asset.put(PROPERTY_ASSET_LIST, List.of(itemAsset));
+            zoonFileAsset.put(name, asset);
+        }
+        data.put(PROPERTY_ZOON_FILE_ASSET, zoonFileAsset);
+
+        return data;
+    }
+
+    public LinkedHashMap<String, Object> getItemAsset(Reference content, String tenantId, Map<String, Object> currentUserInfo) {
+        LinkedHashMap<String, Object> itemAsset = new LinkedHashMap<>();
+        String name = content.getName();
+        itemAsset.put(PROPERTY_ITEM_ID, content.getId());
+        itemAsset.put(PROPERTY_ENTITY_NAME, name);
+        itemAsset.put(PROPERTY_ENTITY_LABEL_MULTILINGUAL, new LabelTranslationDTO(content.getLabelIT(), content.getLabelEN()));  //la chiave è "entityLabelMultilingual"
+
+        ZoonEntity zoonEntityContent = zoonEntityUseCase.findById(content.getId(), tenantId);
+
+        List<String> propertyListFromPermissionList = zoonPolicyUseCase.getPropertyListFromPolicyList(zoonEntityContent.getPolicies(), currentUserInfo, tenantId);
+        propertyListFromPermissionList.forEach(property -> itemAsset.put(property, null));
+
+        List<String> structuredPropertyListFromPermissionList = zoonPolicyUseCase.getStructuredPropertyListFromPolicyList(zoonEntityContent.getPolicies(), currentUserInfo, tenantId);
+        structuredPropertyListFromPermissionList.forEach(strProp -> itemAsset.put(strProp, List.of()));
+
+        itemAsset.put(PROPERTY_OWNER, List.of());
+        itemAsset.put(PROPERTY_ZOON_ASSET_VERSION, "");
+        return itemAsset;
+    }
+
+    private LinkedHashMap<String, Object> getRecordStructuredProperty() {
+        LinkedHashMap<String, Object> record = new LinkedHashMap<>();
+        record.put(PROPERTY_STRUCTURED_ID, "structuredPropertyRecordId");
+        record.put("propertyDefinitionName1", "propertyDefinitionValue1");
+        record.put("propertyDefinitionName2", "propertyDefinitionValue2");
+        return record;
+    }
+
+    private ItemPermissionsDTO getPermissionsItemDTO(List<ZoonPermission> zoonPermissionList) {
+        ItemPermissionsDTO itemPermissionsDTO = new ItemPermissionsDTO();
+        for (ZoonPermission permission : zoonPermissionList) {
+            permission.getReadableComponent().forEach(elem -> itemPermissionsDTO.addVisible(elem.getName()));
+            permission.getWritableComponent().forEach(elem -> itemPermissionsDTO.addWritable(elem.getName()));
+            permission.getAddableComponent().forEach(elem -> itemPermissionsDTO.addAddable(elem.getName()));
+            permission.getRemovableComponent().forEach(elem -> itemPermissionsDTO.addRemovable(elem.getName()));
+        }
+        return itemPermissionsDTO;
+    }
+
+    private List<ItemActionDTO> getActionsItemDTO(List<ZoonAction> zoonActionList) {
+        List<ItemActionDTO> response = new ArrayList<>();
+        for (ZoonAction action : zoonActionList) {
+            ItemActionDTO itemActionDTO = new ItemActionDTO();
+            itemActionDTO.setName(action.getName());
+            itemActionDTO.setColor(action.getIconColor());
+            itemActionDTO.setIcon(action.getIcon());
+            itemActionDTO.setSystem(false);
+            itemActionDTO.setLabelMultilingual(action.getLabel());
+            itemActionDTO.setDisabledIf(action.getDisabledCondition());
+            itemActionDTO.setHiddenIf(action.getHidingCondition());
+            itemActionDTO.setPostAction(action.getPostExecutionScript());
+            itemActionDTO.setPreAction(action.getPreExecutionScript());
+            itemActionDTO.setActionType(action.getType().toString());
+            itemActionDTO.setRequired(action.getComponents().stream().map(Component::getName).toList());
+            response.add(itemActionDTO);
+        }
+        return response;
+    }
+
+    private LinkedHashMap<String, List<String>> getRequiredAssetItemDTO(ZoonEntity zoonEntity, Map<String, Object> currentUserInfo) {
+        ArrayList<ZoonContent> contentList = zoonEntity.getContents();
+        LinkedHashMap<String, List<String>> requiredAssets = new LinkedHashMap<>();
+        for (ZoonContent zoonContent : contentList) {
+            Reference content = zoonContent.getContent();
+            ZoonEntity entityNameById = zoonEntityUseCase.findById(content.getId(), zoonEntity.getTenantId());
+            String tenantId = entityNameById.getTenantId();
+            List<ZoonAction> actionList = zoonPolicyUseCase.getActionListFromPolicyList(entityNameById.getPolicies(), currentUserInfo, tenantId);
+            actionList.stream().map(ZoonAction::getComponents).forEach(contentsList -> requiredAssets.put(content.getName(), contentsList.stream().map(Component::getName).toList()));
+        }
+        return requiredAssets;
+    }
+    //MOK DI RIFERIMENTO NON ELIMINARE
+    public LinkedHashMap<String, Object> getWeakReferenceInfo(Item item, ZoonEntity zoonEntity) {
+        LinkedHashMap<String, Object> response = new LinkedHashMap();
+        response.put(PROPERTY_ITEM_ID, item.getId().toString());
+        response.put(PROPERTY_ENTITY_NAME, item.getEntityName());
+        response.put(PROPERTY_ENTITY_LABEL_MULTILINGUAL, zoonEntity.getLabelSingle());
+        response.put(PROPERTY_REPR, item.getTitle());
+        return response;
+    }
+
+    @Override
+    public void updateWorkflowInfo(ObjectId itemId, String tenantId, String collectionName, String assigneeProfileId, TaskSummaryDocument taskSummary) {
+
+        log.info("Update taskSummary for itemId: {}", itemId);
+
+        if (org.apache.commons.lang3.StringUtils.isEmpty(tenantId)) {
+            throw new IllegalArgumentException(DATABASE_NAME_NULL_ERROR_CODE);
+        }
+        if (org.apache.commons.lang3.StringUtils.isEmpty(collectionName)) {
+            throw new IllegalArgumentException(COLLECTION_NAME_NULL_ERROR_CODE);
+        }
+        if (itemId == null || itemId.toHexString().isEmpty()) {
+            throw new IllegalArgumentException(DOCUMENT_ID_NULL_ERROR_CODE);
+        }
+
+        mongoDbOutputPort.replaceFieldValue(itemId, "taskSummary", taskSummary, null, null, tenantId, collectionName, assigneeProfileId);
+    }
+}

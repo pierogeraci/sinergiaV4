@@ -1,0 +1,93 @@
+/*
+ * COPYRIGHT (C) 2006-2016 HNDigee S.r.l. All rights reserved.
+ */
+package it.hndigee.zoonengine.domain.model;
+
+import it.hndigee.zoonengine.infrastructure.persistence.entity.TaskSummaryDocument;
+import it.hndigee.zoonengine.infrastructure.rest.data.request.admin.ItemDTO;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import org.bson.types.ObjectId;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+import static it.hndigee.zoonengine.domain.utils.ConstEntityProperty.*;
+
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class Item {
+
+    private ItemDTO itemDTO;
+    private String tenantId;
+    private String containerId;
+    private String processId;
+    private ObjectId id;
+    private Map<String, Object> currentUserInfo;
+    private TaskSummaryDocument taskSummary;
+
+
+    public Item(ItemDTO itemDTO) {
+        this.itemDTO = itemDTO;
+        if (itemDTO != null) {
+            String itemId = (String) itemDTO.getData().get(PROPERTY_ITEM_ID);
+            if (itemId != null && !itemId.isEmpty()) {
+                this.id = new ObjectId(itemId);
+            }
+        }
+    }
+
+    public void setContexVariable(String tenantId, String containerId, String processId, Map<String, Object> currentUserInfo) {
+        this.tenantId = tenantId;
+        this.containerId = containerId;
+        this.processId = processId;
+        this.currentUserInfo = currentUserInfo;
+    }
+
+    public long getWorkflowInstanceId() {
+        return Long.parseLong(this.itemDTO.getWorkflowInstanceId());
+    }
+
+    public long getWorkflowTaskId() {
+        return Long.parseLong(this.itemDTO.getWorkflowTaskId());
+    }
+
+    public Object getPropertyValue(String propertyName) {
+        return this.itemDTO.getData().get(propertyName);
+    }
+
+    public void setPropertyValue(String propertyName, String propertyValue) {
+        this.itemDTO.getData().put(propertyName, propertyValue);
+    }
+
+    public String getCollectionName() {
+        return this.itemDTO.getData().get(PROPERTY_ENTITY_NAME) + INSTANCES;
+    }
+
+    public String getEntityName() {
+        return this.itemDTO.getEntityName();
+    }
+
+    public String getTitle() {
+        return this.itemDTO.getTitle();
+    }
+
+    public Map<String, Object> getWorkflow() {
+        return this.itemDTO.getWorkflow();
+    }
+
+    public Multilingual getWorkflowStateMultilingualLabel() {
+        return this.itemDTO.getWorkflowStateMultilingualLabel();
+    }
+
+    public LinkedHashMap<String, Object> getData() {
+        return this.itemDTO.getData();
+    }
+
+    public ObjectId getZoonEntityModelId() {
+        return this.itemDTO.getZoonEntityModelId();
+    }
+
+}

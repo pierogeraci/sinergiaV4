@@ -1,0 +1,195 @@
+package it.hndigee.zoonengine.infrastructure.rest.controller.admin;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import it.hndigee.zoonengine.application.inputport.ZoonEntityUseCase;
+import it.hndigee.zoonengine.application.mapper.ZoonEntityMapper;
+import it.hndigee.zoonengine.domain.exception.BusinessRuleViolationException;
+import it.hndigee.zoonengine.domain.model.ZoonEntity;
+import it.hndigee.zoonengine.domain.model.search.SearchCriteria;
+import it.hndigee.zoonengine.infrastructure.rest.data.request.admin.ZoonEntityDTO;
+import it.hndigee.zoonengine.infrastructure.rest.data.request.admin.ZoonEntityResponseDTO;
+import it.hndigee.zoonengine.infrastructure.rest.data.response.admin.ComponentDTO;
+import it.hndigee.zoonengine.infrastructure.rest.data.response.search.SearchResults;
+import it.hndigee.zoonengine.infrastructure.security.SecurityUtils;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.bson.types.ObjectId;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+import static it.hndigee.zoonengine.domain.exception.BusinessExceptionErrorCode.BUSINESS_RULE_VIOLATION_ID_NULL_DELETING_ZOON_ENTITY_ERROR_CODE;
+
+@Slf4j
+@RestController
+@RequestMapping("/api/zoonentity")
+@RequiredArgsConstructor
+@Tag(name = "ZoonEntity Controller", description = "Gestione CRUD delle entità Zoon")
+public class ZoonEntityController {
+
+    private final ZoonEntityUseCase zoonEntityUseCase;
+    private final ZoonEntityMapper zoonEntityMapper;
+    private final SecurityUtils securityUtils;
+
+    @PostMapping("/")
+    @Operation(summary = "Creazione zoonEntity", description = "Crea un'entità Zoon con i dati forniti")
+    @ApiResponses(value = {@ApiResponse(responseCode = "200", description = "Entità creata con successo", content = @Content(schema = @Schema(implementation = ZoonEntityDTO.class))), @ApiResponse(responseCode = "400", description = "Errore di validazione dei dati", content = @Content), @ApiResponse(responseCode = "500", description = "Errore interno del server", content = @Content)})
+    public ResponseEntity<ZoonEntityDTO> createZoonEntity(@RequestBody ZoonEntityDTO zoonEntityDTO) {
+        log.info("Creating Zoon Entity with DTO: {}", zoonEntityDTO);
+        ZoonEntity zoonEntity = zoonEntityMapper.inputRequestObj2DomainObj(zoonEntityDTO);
+
+        String currentUser = securityUtils.getCurrentUserInfo().get("preferred_username").toString();
+        String tenantId = securityUtils.getRealmNameFromToken();
+
+        ZoonEntityDTO createdZoonEntity = zoonEntityMapper.domainObj2InputRequestObj(zoonEntityUseCase.create(zoonEntity, tenantId, currentUser));
+        return ResponseEntity.ok(createdZoonEntity);
+    }
+
+    @GetMapping("/{id}")
+    @Operation(summary = "Ricerca zoonEntity per ID", description = "Recupera un'entità Zoon identificata da ID")
+    @ApiResponses(value = {@ApiResponse(responseCode = "200", description = "Entità trovata con successo", content = @Content(schema = @Schema(implementation = ZoonEntityDTO.class))), @ApiResponse(responseCode = "404", description = "Entità non trovata", content = @Content), @ApiResponse(responseCode = "500", description = "Errore interno del server", content = @Content)})
+    public ResponseEntity<ZoonEntityDTO> findZoonEntityById(@PathVariable ObjectId id) {
+        log.info("Finding Zoon Entity by ID: {}", id);
+        String tenantId = securityUtils.getRealmNameFromToken();
+
+        ZoonEntityDTO updatedZoonEntityDTO = zoonEntityMapper.domainObj2InputRequestObj(zoonEntityUseCase.findById(id, tenantId));
+        return ResponseEntity.ok(updatedZoonEntityDTO);
+    }
+
+    @PutMapping("/{id}")
+    @Operation(summary = "Aggiornamento zoonEntity", description = "Aggiorna un'entità Zoon con i dati forniti")
+    @ApiResponses(value = {@ApiResponse(responseCode = "200", description = "Entità aggiornata con successo", content = @Content(schema = @Schema(implementation = ZoonEntityDTO.class))), @ApiResponse(responseCode = "400", description = "Errore di validazione dei dati", content = @Content), @ApiResponse(responseCode = "500", description = "Errore interno del server", content = @Content)})
+    public ResponseEntity<ZoonEntityDTO> updateZoonEntity(@PathVariable ObjectId id, @RequestBody ZoonEntityDTO zoonEntityDTO) {
+        log.info("Updating Zoon Entity with DTO: {}", zoonEntityDTO);
+        ZoonEntity zoonEntity = zoonEntityMapper.inputRequestObj2DomainObj(zoonEntityDTO);
+
+        String currentUser = securityUtils.getCurrentUserInfo().get("preferred_username").toString();
+        String tenantId = securityUtils.getRealmNameFromToken();
+
+        ZoonEntityDTO updatedZoonEntityDTO = zoonEntityMapper.domainObj2InputRequestObj(zoonEntityUseCase.update(zoonEntity, tenantId, currentUser));
+        return ResponseEntity.ok(updatedZoonEntityDTO);
+    }
+
+    @DeleteMapping("/{id}")
+    @Operation(summary = "Cancellazione zoonEntity", description = "Cancella un'entità Zoon identificata da ID")
+    @ApiResponses(value = {@ApiResponse(responseCode = "200", description = "Entità cancellata con successo"), @ApiResponse(responseCode = "404", description = "Entità non trovata", content = @Content), @ApiResponse(responseCode = "500", description = "Errore interno del server", content = @Content)})
+    public ResponseEntity<Void> deleteZoonEntity(@PathVariable ObjectId id) {
+        log.info("Deleting Zoon Entity with ID: {}", id);
+
+        String currentUser = securityUtils.getCurrentUserInfo().get("preferred_username").toString();
+        String tenantId = securityUtils.getRealmNameFromToken();
+
+        if (id == null) {
+            throw new BusinessRuleViolationException("ID cannot be null", BUSINESS_RULE_VIOLATION_ID_NULL_DELETING_ZOON_ENTITY_ERROR_CODE);
+        }
+
+        zoonEntityUseCase.deleteById(id, tenantId, currentUser);
+
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/search")
+    @Operation(summary = "Recupero tutte le zoonEntity filtrate e paginate", description = "Recupera tutte le entità Zoon con filtri e paginazione")
+    @ApiResponses(value = {@ApiResponse(responseCode = "200", description = "Entità trovate con successo", content = @Content(schema = @Schema(implementation = ZoonEntityDTO.class))), @ApiResponse(responseCode = "404", description = "Nessuna entità trovata", content = @Content), @ApiResponse(responseCode = "500", description = "Errore interno del server", content = @Content)})
+    public ResponseEntity<SearchResults<ZoonEntityDTO>> searchZoonEntities(@RequestBody SearchCriteria criteria) {
+        String tenantId = securityUtils.getRealmNameFromToken();
+        SearchResults<ZoonEntity> searchResults = zoonEntityUseCase.search(criteria, tenantId);
+
+        SearchResults<ZoonEntityDTO> searchResultsDTO = new SearchResults<>();
+        searchResultsDTO.setPageNumber(searchResults.getPageNumber());
+        searchResultsDTO.setPageSize(searchResults.getPageSize());
+        searchResultsDTO.setTotalElements(searchResults.getTotalElements());
+        searchResultsDTO.setTotalPages(searchResults.getTotalPages());
+        searchResultsDTO.setItems(searchResults.getItems().stream().map(zoonEntityMapper::domainObj2InputRequestObj).toList());
+
+        return ResponseEntity.ok(searchResultsDTO);
+    }
+
+    @GetMapping("/")
+    @Operation(summary = "Recupero tutte le zoonEntity", description = "Recupera tutte le entità Zoon")
+    @ApiResponses(value = {@ApiResponse(responseCode = "200", description = "Entità trovate con successo", content = @Content(schema = @Schema(implementation = ZoonEntityDTO.class))), @ApiResponse(responseCode = "404", description = "Nessuna entità trovata", content = @Content), @ApiResponse(responseCode = "500", description = "Errore interno del server", content = @Content)})
+    public ResponseEntity<List<ZoonEntityResponseDTO>> findAllZoonEntities(@RequestParam(name = "deliveryStatus", required = false) int[] status) {
+        log.info("Finding all Zoon Entities");
+        String tenantId = securityUtils.getRealmNameFromToken();
+
+        List<ZoonEntityResponseDTO> zoonEntities = zoonEntityUseCase.findAllByStatus(status, tenantId);
+
+        return ResponseEntity.ok(zoonEntities);
+    }
+
+    @GetMapping("/{id}/")
+    @Operation(summary = "Recupero tutte le zoonEntity da ID", description = "Recupera tutte le entità Zoon escludendo ID")
+    @ApiResponses(value = {@ApiResponse(responseCode = "200", description = "Entità trovate con successo", content = @Content(schema = @Schema(implementation = ZoonEntityDTO.class))), @ApiResponse(responseCode = "404", description = "Nessuna entità trovata", content = @Content), @ApiResponse(responseCode = "500", description = "Errore interno del server", content = @Content)})
+    public ResponseEntity<List<ZoonEntityResponseDTO>> findAllZoonEntitiesById(@PathVariable ObjectId id, @RequestParam(name = "deliveryStatus", required = false) int[] status) {
+        log.info("Finding all Zoon Entities by ID: {}", id);
+        String tenantId = securityUtils.getRealmNameFromToken();
+
+        List<ZoonEntityResponseDTO> zoonEntities = zoonEntityUseCase.findAllByStatus(status, tenantId).stream().filter(entity -> !entity.getId().equals(id.toHexString())).toList();
+
+        return ResponseEntity.ok(zoonEntities);
+    }
+
+    @GetMapping("/{id}/components")
+    @Operation(summary = "Recupero i componenti di un'entità Zoon", description = "Recupera i componenti associati a un'entità Zoon identificata da ID")
+    @ApiResponses(value = {@ApiResponse(responseCode = "200", description = "Componenti trovati con successo", content = @Content(schema = @Schema(implementation = ComponentDTO.class))), @ApiResponse(responseCode = "404", description = "Nessun componente trovato per l'entità Zoon", content = @Content), @ApiResponse(responseCode = "500", description = "Errore interno del server", content = @Content)})
+    public ResponseEntity<List<ComponentDTO>> getComponentsByEntityId(@PathVariable ObjectId id) {
+        log.info("Retrieving components for Zoon Entity with ID: {}", id);
+        String tenantId = securityUtils.getRealmNameFromToken();
+        List<ComponentDTO> components = zoonEntityUseCase.getComponentsByEntityId(id, tenantId);
+
+        return ResponseEntity.ok(components);
+    }
+
+    @GetMapping("/contents")
+    @Operation(summary = "Recupero tutte le zoonEntity di tipo zoonDoc", description = "Recupera tutte le entità Zoon di tipo zoonDoc")
+    @ApiResponses(value = {@ApiResponse(responseCode = "200", description = "Entità trovate con successo", content = @Content(schema = @Schema(implementation = ZoonEntityResponseDTO.class))), @ApiResponse(responseCode = "404", description = "Nessuna entità trovata", content = @Content), @ApiResponse(responseCode = "500", description = "Errore interno del server", content = @Content)})
+    public ResponseEntity<List<ZoonEntityResponseDTO>> getContents() {
+        log.info("Retrieving all Zoon Entities of type zoonDoc");
+        String tenantId = securityUtils.getRealmNameFromToken();
+
+        List<ZoonEntityResponseDTO> contents = zoonEntityUseCase.getContents(tenantId);
+
+        if (contents.isEmpty()) {
+            throw new BusinessRuleViolationException("No contents found", "NO_CONTENTS_FOUND_ERROR_CODE");
+        }
+
+        return ResponseEntity.ok(contents);
+    }
+
+    @PutMapping({"/{id}/deliverystatus/{devStatus}"})
+    @Operation(summary = "Aggiorna lo stato di un'entità Zoon", description = "Aggiorna lo stato di un'entità Zoon identificata da ID")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Stato aggiornato con successo", content = @Content(schema = @Schema(implementation = ZoonEntityDTO.class))),
+            @ApiResponse(responseCode = "404", description = "Entità non trovata", content = @Content),
+            @ApiResponse(responseCode = "500", description = "Errore interno del server", content = @Content)
+    })
+    public ResponseEntity<ZoonEntityDTO> updateZoonEntityStatus(@PathVariable ObjectId id, @PathVariable("devStatus") int status) {
+        log.info("Updating Zoon Entity status for ID: {} to status: {}", id, status);
+
+        String currentUser = securityUtils.getCurrentUserInfo().get("preferred_username").toString();
+        String tenantId = securityUtils.getRealmNameFromToken();
+
+        ZoonEntity updatedZoonEntity = zoonEntityUseCase.updateStatus(id, status, tenantId, currentUser);
+        ZoonEntityDTO updatedZoonEntityDTO = zoonEntityMapper.domainObj2InputRequestObj(updatedZoonEntity);
+        return ResponseEntity.ok(updatedZoonEntityDTO);
+    }
+
+    @GetMapping("/{id}/components/multiple")
+    @Operation(summary = "Recupero i componenti con molteplicità maggiore di uno di un'entità Zoon", description = "Recupera i componenti con molteplicità maggiore di uno associati a un'entità Zoon identificata da ID")
+    @ApiResponses(value = {@ApiResponse(responseCode = "200", description = "Componenti trovati con successo", content = @Content(schema = @Schema(implementation = ComponentDTO.class))), @ApiResponse(responseCode = "404", description = "Nessun componente trovato per l'entità Zoon", content = @Content), @ApiResponse(responseCode = "500", description = "Errore interno del server", content = @Content)})
+    public ResponseEntity<List<ComponentDTO>> getComponentsMultipleByEntityId(@PathVariable ObjectId id) {
+        log.info("Retrieving components for Zoon Entity with ID: {}", id);
+        String tenantId = securityUtils.getRealmNameFromToken();
+        List<ComponentDTO> components = zoonEntityUseCase.getComponentsMultipleByEntityId(id, tenantId);
+
+        return ResponseEntity.ok(components);
+    }
+
+
+}

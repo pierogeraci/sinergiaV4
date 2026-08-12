@@ -1,0 +1,56 @@
+package it.hndigee.zoonengine.infrastructure.persistence.entity;
+
+import it.hndigee.zoonengine.domain.model.ZoonEntity;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.NoArgsConstructor;
+import org.bson.types.ObjectId;
+import org.springframework.data.mongodb.core.mapping.Document;
+
+import java.util.ArrayList;
+import java.util.Date;
+
+@EqualsAndHashCode(callSuper = true)
+@Data
+@NoArgsConstructor
+@Document
+public class ZoonEntityDocument extends BaseZoonDocument {
+
+    private String entityName;
+    private ObjectId parentId;
+    private boolean custom;
+    private String labelSingleIT;
+    private String labelMultiIT;
+    private String labelSingleEN;
+    private String labelMultiEN;
+    private String icon;
+    private String color;
+    private boolean searchable;
+    private ObjectId validationRuleId;
+    private ObjectId validationRuleName;
+    private ObjectId securityRuleId;
+    private ObjectId securityRuleName;
+    private ObjectId titleRuleId;
+    private ObjectId titleRuleName;
+    private String templateHtml;
+    private String jsScript;
+    private ObjectId defaultLayoutId;
+    private ObjectId defaultWorkflowId;
+    private ArrayList<ZoonPropertyDocument> properties;
+    private ArrayList<ZoonStructuredPropertyDocument> structuredProperties;
+    private ArrayList<ZoonJobDocument> jobs;
+    private ArrayList<ZoonContentDocument> contents;
+    private ArrayList<ZoonPermissionDocument> permissions;
+    private ArrayList<ZoonActionDocument> actions;
+    private ArrayList<Object> tasks;
+    private ArrayList<ZoonPolicyDocument> policies;
+    private ArrayList<ZoonWorkflowDocument> workflows;
+    private ArrayList<ZoonLayoutDocument> layouts;
+    private int version;
+    private boolean zoonEntity;
+    private boolean zoonNote;
+    private boolean zoonDoc;
+    private boolean systemEntity;
+    private boolean latestVersion;
+    private ZoonEntity.ZoonEntityStatus status;
+}
