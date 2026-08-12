@@ -36,9 +36,9 @@ spring:
           lob:
             non_contextual_creation: true
   datasource:
-    url: jdbc:postgresql://${POSTGRES_URI:localhost:5432}/postgres
-    username: ${POSTGRES_USER:zoon}
-    password: ${POSTGRES_PWD:z00n}
+    url: jdbc:postgresql://${PGHOST:localhost}:${PGPORT:5432}/${PGDATABASE:postgres}
+    username: ${PGUSER:zoon}
+    password: ${PGPASSWORD:z00n}
     driverClassName: org.postgresql.Driver
     hikari:
       minimumIdle: 1

@@ -10,6 +10,13 @@ expertMode = true
 
 [userenv.shared]
 CORS_URL = "http://localhost:4200"
+MICROSERVICE_COMMUNICATOR_URL = "http://localhost:8099"
+MICROSERVICE_LOG_MANAGER_URL = "http://localhost:8080"
+MICROSERVICE_LOG_SYSMANAGER_URL = "http://localhost:8080"
+MICROSERVICE_CONFIGURATOR_URL = "http://localhost:8087"
+MICROSERVICE_CORE_URL = "http://localhost:8088"
+MICROSERVICE_ENTITY_URL = "http://localhost:8084"
+MICROSERVICE_USER_MANAGER_URL = "http://localhost:8082"
 
 [workflows]
 runButton = "Project"
@@ -26,6 +33,26 @@ args = "log-manager"
 [[workflows.workflow.tasks]]
 task = "workflow.run"
 args = "communicator"
+
+[[workflows.workflow.tasks]]
+task = "workflow.run"
+args = "zoon-configurator"
+
+[[workflows.workflow.tasks]]
+task = "workflow.run"
+args = "zoon-entity"
+
+[[workflows.workflow.tasks]]
+task = "workflow.run"
+args = "zoon-client"
+
+[[workflows.workflow.tasks]]
+task = "workflow.run"
+args = "zoon-core"
+
+[[workflows.workflow.tasks]]
+task = "workflow.run"
+args = "zoon-api"
 
 [[workflows.workflow]]
 name = "log-manager"
@@ -48,3 +75,58 @@ outputType = "console"
 [[workflows.workflow.tasks]]
 task = "shell.exec"
 args = "cd communicator && mvn clean package -DskipTests -q && SERVER_PORT=8099 MICROSERVICE_LOG_SYSMANAGER_URL=http://localhost:8080 java -Dserver.address=127.0.0.1 -jar target/communicator-1.7.0.jar"
+
+[[workflows.workflow]]
+name = "zoon-configurator"
+author = "agent"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "cd zoon-configurator && mvn clean package -DskipTests -q && SERVER_PORT=8087 MICROSERVICE_LOG_SYSMANAGER_URL=http://localhost:8080 java -Dserver.address=127.0.0.1 -jar target/zoon-configurator-1.9.0.jar"
+
+[workflows.workflow.metadata]
+outputType = "console"
+
+[[workflows.workflow]]
+name = "zoon-entity"
+author = "agent"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "cd zoon-entity && mvn clean package -DskipTests -q && SERVER_PORT=8084 MICROSERVICE_LOG_MANAGER_URL=http://localhost:8080 java -Dserver.address=127.0.0.1 -jar target/zoon-entity-1.8.1.jar"
+
+[workflows.workflow.metadata]
+outputType = "console"
+
+[[workflows.workflow]]
+name = "zoon-client"
+author = "agent"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "cd zoon-client && mvn clean package -DskipTests -q && SERVER_PORT=8083 MICROSERVICE_CORE_URL=http://localhost:8088 MICROSERVICE_LOG_SYSMANAGER_URL=http://localhost:8080 java -Dserver.address=127.0.0.1 -jar target/zoon-client-1.9.1.jar"
+
+[workflows.workflow.metadata]
+outputType = "console"
+
+[[workflows.workflow]]
+name = "zoon-core"
+author = "agent"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "cd zoon-core && mvn clean package -DskipTests -q && SERVER_PORT=8088 MICROSERVICE_CONFIGURATOR_URL=http://localhost:8087 MICROSERVICE_ENTITY_URL=http://localhost:8084 MICROSERVICE_USER_MANAGER_URL=http://localhost:8082 MICROSERVICE_COMMUNICATOR_URL=http://localhost:8099 MICROSERVICE_LOG_MANAGER_URL=http://localhost:8080 java -Dserver.address=127.0.0.1 -jar target/zoon-core-1.9.1.jar"
+
+[workflows.workflow.metadata]
+outputType = "console"
+
+[[workflows.workflow]]
+name = "zoon-api"
+author = "agent"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "cd zoon-api && mvn clean package -DskipTests -q && SERVER_PORT=8090 PORT=8090 MICROSERVICE_CORE_URL=http://localhost:8088 MICROSERVICE_LOG_SYSMANAGER_URL=http://localhost:8080 java -Dserver.address=127.0.0.1 -jar target/zoon-api-1.9.0.jar"
+
+[workflows.workflow.metadata]
+outputType = "console"

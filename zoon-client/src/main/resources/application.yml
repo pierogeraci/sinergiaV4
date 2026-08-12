@@ -36,9 +36,9 @@ spring:
             non_contextual_creation: true
     open-in-view: true
   datasource:
-    url: jdbc:postgresql://${POSTGRES_URI:localhost:5432}/postgres
-    username: ${POSTGRES_USER:zoon}
-    password: ${POSTGRES_PWD:z00n}
+    url: jdbc:postgresql://${PGHOST:localhost}:${PGPORT:5432}/${PGDATABASE:postgres}
+    username: ${PGUSER:zoon}
+    password: ${PGPASSWORD:z00n}
     driverClassName: org.postgresql.Driver
     hikari:
       minimumIdle: 1
@@ -46,11 +46,7 @@ spring:
   sql:
     init:
       mode: never # Disable Spring's default SQL initialization
-  security:
-    oauth2:
-      resource-server:
-        jwt:
-          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8082}/realms/${KEYCLOAK_REALM:master}
+  # security.oauth2 disabilitato — nessun Keycloak disponibile in locale
 url:
   logManagerSystem: ${MICROSERVICE_LOG_SYSMANAGER_URL:http://localhost:8086}/log-manager/logs/system/
   core: ${MICROSERVICE_CORE_URL:http://localhost:8088}/zoon-core/
