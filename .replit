@@ -54,6 +54,10 @@ args = "zoon-core"
 task = "workflow.run"
 args = "zoon-api"
 
+[[workflows.workflow.tasks]]
+task = "workflow.run"
+args = "zoon-user-manager"
+
 [[workflows.workflow]]
 name = "log-manager"
 author = "agent"
@@ -127,6 +131,17 @@ author = "agent"
 [[workflows.workflow.tasks]]
 task = "shell.exec"
 args = "cd zoon-api && mvn clean package -DskipTests -q && SERVER_PORT=8090 PORT=8090 MICROSERVICE_CORE_URL=http://localhost:8088 MICROSERVICE_LOG_SYSMANAGER_URL=http://localhost:8080 java -Dserver.address=127.0.0.1 -jar target/zoon-api-1.9.0.jar"
+
+[workflows.workflow.metadata]
+outputType = "console"
+
+[[workflows.workflow]]
+name = "zoon-user-manager"
+author = "agent"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "cd zoon-user-manager && mvn clean package -DskipTests -q && SERVER_PORT=8082 MICROSERVICE_LOG_SYSMANAGER_URL=http://localhost:8080 java -Dserver.address=127.0.0.1 -jar target/zoon-user-manager-1.10.0-SNAPSHOT.jar"
 
 [workflows.workflow.metadata]
 outputType = "console"

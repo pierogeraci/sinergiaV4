@@ -1,5 +1,6 @@
 it/hndigee/zoon/zoon_utils/utils/RequestContext.class
 it/hndigee/zoon/zoon_utils/model/AuthInfoDTO.class
+it/hndigee/zoon/zoon_utils/exceptions/ExpiredSessionException.class
 it/hndigee/zoon/zoon_utils/utils/FaultResponse.class
 it/hndigee/zoon/zoon_utils/utils/BaseConstantsUrl.class
 it/hndigee/zoon/zoon_utils/utils/Multilingual.class

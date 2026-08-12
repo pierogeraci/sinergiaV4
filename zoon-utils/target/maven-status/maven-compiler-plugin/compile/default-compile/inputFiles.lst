@@ -17,5 +17,6 @@
 /home/runner/workspace/zoon-utils/src/main/java/it/hndigee/zoon/zoon_utils/model/UserChangePasswordDTO.java
 /home/runner/workspace/zoon-utils/src/main/java/it/hndigee/zoon/zoon_utils/utils/RequestContext.java
 /home/runner/workspace/zoon-utils/src/main/java/it/hndigee/zoon/zoon_utils/model/FrameworkServerConfigDTO.java
+/home/runner/workspace/zoon-utils/src/main/java/it/hndigee/zoon/zoon_utils/exceptions/ExpiredSessionException.java
 /home/runner/workspace/zoon-utils/src/main/java/it/hndigee/zoon/zoon_utils/exceptions/TechnicalException.java
 /home/runner/workspace/zoon-utils/src/main/java/it/hndigee/zoon/zoon_utils/utils/BaseUtils.java

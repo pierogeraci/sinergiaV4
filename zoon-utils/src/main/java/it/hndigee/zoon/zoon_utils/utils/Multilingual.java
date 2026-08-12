@@ -87,6 +87,31 @@ public class Multilingual {
         return new Multilingual(newIt, newEn);
     }
 
+    /**
+     * Deserializza una stringa JSON del tipo {"it":"...","en":"..."} in un oggetto Multilingual.
+     * Usato da servizi che leggono valori multilingual da DB come stringhe.
+     */
+    public static Multilingual mapFromJsonString(String json) {
+        if (json == null || json.isBlank()) return new Multilingual();
+        try {
+            // Parsing manuale minimale: {"it":"valore","en":"valore"}
+            String cleaned = json.trim().replaceAll("^\\{|\\}$", "");
+            Multilingual m = new Multilingual();
+            m.translations = new java.util.LinkedHashMap<>();
+            for (String entry : cleaned.split(",")) {
+                String[] kv = entry.split(":", 2);
+                if (kv.length == 2) {
+                    String key = kv[0].trim().replaceAll("\"", "");
+                    String val = kv[1].trim().replaceAll("^\"|\"$", "");
+                    m.translations.put(key, val);
+                }
+            }
+            return m;
+        } catch (Exception e) {
+            return new Multilingual(json, json);
+        }
+    }
+
     @Override
     public String toString() {
         return translations != null ? translations.toString() : "{}";

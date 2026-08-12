@@ -30,4 +30,7 @@ public interface BaseConstantsDoc {
     String FIELD_ITEM_JCR_UUID       = "Attribute indicating the jcrUUID of the item";
     String FIELD_ENTITY_TYPE         = "Attribute indicating the type of entity";
     String FIELD_PROPERTY_NAME       = "Attribute indicating the name of the property";
+    String FIELD_PASSWORD            = "Password field";
+    String FIELD_MAX_SIZE            = "Maximum size allowed";
+    String FIELD_ROLE_JCR_UUID       = "Attribute indicating the jcrUUID of the role";
 }

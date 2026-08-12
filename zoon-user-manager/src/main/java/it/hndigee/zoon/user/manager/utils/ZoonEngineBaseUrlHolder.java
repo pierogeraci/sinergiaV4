@@ -1,0 +1,32 @@
+package it.hndigee.zoon.user.manager.utils;
+
+import it.hndigee.zoon.user.manager.config.ConfigUrlProperties;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
+
+import javax.annotation.PostConstruct;
+
+@Component
+@RequiredArgsConstructor
+public class ZoonEngineBaseUrlHolder {
+
+    private final ConfigUrlProperties props;
+
+    // pubblica/sicura per il read dopo l’init
+    public static volatile String BASE_URL_FROM_YAML;
+
+    @PostConstruct
+    void init() {
+        // Adatta il getter al tuo ConfigUrlProperties
+        BASE_URL_FROM_YAML = props.getZoonEngineHost();
+    }
+
+    public static String getZoonEngineBaseUrl() {
+        if (StringUtils.hasText(BASE_URL_FROM_YAML)) {
+            return BASE_URL_FROM_YAML;
+        }
+
+        throw new IllegalStateException("ZoonEngine base URL non configurata correttamente.");
+    }
+}

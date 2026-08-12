@@ -7,12 +7,15 @@ public class BadRequestException extends BaseException {
 
     public BadRequestException() { super("Bad request"); }
 
-    /** Costruttore con solo il messaggio multilingue (RequestFilter) */
+    /** Costruttore con messaggio String semplice */
+    public BadRequestException(String message) { super(message != null ? message : "Bad request"); }
+
+    /** Costruttore con solo il messaggio multilingue */
     public BadRequestException(Multilingual multi) { super("Bad request"); }
 
     /**
-     * Costruttore generico a 4 argomenti: (code, cause, contextObj, message).
-     * Copre sia (null, ex, null, "message") che (code, null, Multilingual, null).
+     * Costruttore generico a 4 argomenti usato da ExceptionHandling:
+     * (code/null, cause, context/null, message/null)
      */
     public BadRequestException(Object code, Throwable cause, Object context, Object message) {
         super(message != null ? message.toString() : "Bad request", cause);

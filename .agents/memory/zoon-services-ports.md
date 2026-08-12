@@ -14,6 +14,7 @@ description: Mappa completa di porte, JAR, variabili d'ambiente e dipendenze int
 | zoon-client | 8083 | zoon-client-1.9.1.jar | ✅ zoon-client |
 | zoon-core | 8088 | zoon-core-1.9.1.jar | ✅ zoon-core |
 | zoon-api | 8090 | zoon-api-1.9.0.jar | ✅ zoon-api |
+| zoon-user-manager | 8082 | zoon-user-manager-1.10.0-SNAPSHOT.jar | ✅ zoon-user-manager |
 
 ## Variabili d'ambiente impostate (shared)
 
@@ -28,17 +29,35 @@ description: Mappa completa di porte, JAR, variabili d'ambiente e dipendenze int
 
 ## Dipendenze inter-servizio
 
-- `zoon-core` chiama: configurator (8087), entity (8084), user-manager (8082⚠️ non esiste), communicator (8099), log-manager (8080)
+- `zoon-core` chiama: configurator (8087), entity (8084), user-manager (8082), communicator (8099), log-manager (8080)
 - `zoon-client` chiama: core (8088), log-manager (8080)
 - `zoon-api` chiama: core (8088), log-manager (8080)
 - `zoon-entity` chiama: log-manager (8080)
 - `zoon-configurator` chiama: log-manager (8080)
+- `zoon-user-manager` chiama: log-manager (8080)
+
+## Fix applicati a zoon-user-manager
+
+- **Datasource**: variabili `POSTGRES_URI/USER/PWD` mappate su `PGHOST/PGPORT/PGDATABASE/PGUSER/PGPASSWORD`
+- **Circular reference**: `@Lazy` aggiunto su `UserProfileService` in `AppServiceImpl` per spezzare il ciclo
+  `UserProfileServiceImpl → UserServiceImpl → AppServiceImpl → UserProfileServiceImpl`
+- **`ExpiredSessionException`**: aggiunta come nuova classe nello stub `zoon-utils`
+
+## Fix allo stub zoon-utils per supportare zoon-user-manager
+
+- `AuthInfoDTO`: aggiunto `jcrUUIDGroup`, `jcrUUIDRoleDefinitionAdmin`, `jcrUUIDRole`, `jcrUUIDProfile`, `jcrUUIDRoleDefinition`, e relativi `idRole`, `idRoleDefinition`, `idRoleDefinitionAdmin`, `idGroup`
+- `UserChangePasswordDTO`: alias getter `getPasswordOld()` e `getPasswordNew()`
+- `BadRequestException`: aggiunto costruttore `(String message)`
+- `UnauthorizedException`: aggiunto costruttore `(int code, Throwable, Multilingual, Object)`
+- `TechnicalException`: aggiunto costruttore `(String message)` e overload `(Object, Throwable, Object, Object)`
+- `Multilingual`: aggiunto `mapFromJsonString(String json)` statico
+- `ExpiredSessionException`: classe nuova
+- `BaseConstantsDoc`: aggiunte costanti `FIELD_PASSWORD`, `FIELD_MAX_SIZE`, `FIELD_ROLE_JCR_UUID`
 
 ## Problemi noti / non risolti
 
-- **`zoon-user-manager`**: citato in wiki e chiamato da `zoon-core` su porta 8082, ma il sorgente **non esiste** nel repo. Le chiamate falliscono a runtime (connection refused).
 - **`zoon-engine`**: richiede Java 24 e MongoDB — entrambi non disponibili di default in Replit. Da affrontare separatamente.
 - **SecurityConfig**: Keycloak disabilitato su tutti i servizi che lo richiedevano (dev locale). `anyRequest().permitAll()` + CSRF disabled.
 - **Tutti i servizi legati a 127.0.0.1** per non esporre le API senza autenticazione.
 
-**Why:** Le porte dei servizi legacy non rientrano nei "Supported Ports" di Replit (lista: 3000-3003, 4200, 5000, 5173, 6000, 6800, 8000, 8008, 8080, 8099, 9000). Usare `outputType: "console"` senza `waitForPort` per le porte non supportate.
+**Why:** Le porte dei servizi legacy non rientrano tutte nei "Supported Ports" di Replit. Usare `outputType: "console"` senza `waitForPort` per le porte non supportate.

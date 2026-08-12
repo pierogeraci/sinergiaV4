@@ -11,4 +11,8 @@ public class UserChangePasswordDTO {
     private String newPassword;
     private String confirmPassword;
     private String username;
+
+    // Alias getter per compatibilità con codice che chiama getPasswordOld() / getPasswordNew()
+    public String getPasswordOld() { return oldPassword; }
+    public String getPasswordNew() { return newPassword; }
 }
