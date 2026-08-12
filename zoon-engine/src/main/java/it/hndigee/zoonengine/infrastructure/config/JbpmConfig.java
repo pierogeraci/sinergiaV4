@@ -7,6 +7,7 @@ import org.kie.server.client.KieServicesFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Lazy;
 
 @Configuration
 public class JbpmConfig {
@@ -27,6 +28,7 @@ public class JbpmConfig {
     private String password;
 
     @Bean
+    @Lazy
     public KieServicesClient kieServicesClient(){
 
         String serverUrl = serverHost + ":" + serverPort + serverPath;

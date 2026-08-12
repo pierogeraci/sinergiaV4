@@ -1,2 +1,3 @@
 - [zoon-utils stub](zoon-utils-stub.md) — libreria interna non pubblicata: sorgente stub creato in workspace/zoon-utils e installato via `mvn install` nel repo locale.
 - [Zoon microservizi porte e stato](zoon-services-ports.md) — mappa completa di porte, JAR e dipendenze inter-servizio.
+- [zoon-engine infra setup](zoon-engine-infra.md) — JDK24, MongoDB RS (directConnection), KIE Server (standalone-full.xml), JbpmConfig @Lazy.
