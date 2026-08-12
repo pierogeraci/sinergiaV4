@@ -1,0 +1,152 @@
+<div class="container-fluid ms-2 px-4 pt-4 zs-bg-white position-relative zs-height-container zs-scrollbar"
+     *ngIf="!isLoading">
+
+
+  <div class="row">
+    <div class="col-lg-7 col-md-6 col-sm-12 px-3">
+      <!-- Title -->
+      <ng-container *ngIf="!!idGroup">
+        <div class="zs-font-size--16 zs-font-weight--500 zs-text-color--dark zs-line-height--1_8">
+          {{ groupObj?.name }}
+        </div>
+      </ng-container>
+      <ng-container *ngIf="!idGroup">
+        <div class="zs-font-size--16 zs-font-weight--500 zs-text-color--orange zs-line-height--1_8">
+          {{ "form.group.new-title" | translate }}
+        </div>
+      </ng-container>
+      <!-- Subtitle -->
+      <p
+        class="zs-font-size--16 zs-text-color--warmgrey">{{ "form.group.title" | translate }}</p>
+    </div>
+    <ng-container *ngIf="!!idGroup">
+      <div class="col-lg-5 col-md-6 col-sm-12 zs-bg-whitesmoke d-flex align-items-center p-0">
+        <div class="p-3">
+          <p class="zs-font-size--14 zs-text-color--alluminium mb-0">
+            <strong>{{ 'form.creationDate-label' | translate }}</strong>
+            {{ groupObj?.creationDate | date : 'dd/MM/yyyy HH:mm' }}
+            <strong>{{ groupObj?.creationUser }}</strong>
+          </p>
+          <p class="zs-font-size--14 zs-text-color--alluminium mb-0">
+            <strong>{{ 'form.latModifiedDate-label' | translate }}</strong>
+            {{ groupObj?.modificationDate | date : 'dd/MM/yyyy HH:mm' }}
+            <strong>{{ groupObj?.modificationUser }}</strong>
+          </p>
+        </div>
+      </div>
+    </ng-container>
+
+    <form [formGroup]="groupForm" class="container-fluid mt-5">
+
+      <!--  Nome -->
+      <div class="row gx-5 mt-3">
+        <div class="col-lg-6 col-md-6 col-sm-12 d-flex align-items-center">
+          <mat-form-field appearance="fill" class="w-100">
+            <mat-label>{{ 'form.group.label.name' | translate }}</mat-label>
+            <input placeholder="{{'form.group.placeholder.name' | translate}}"
+                   matInput
+                   formControlName="name"
+            >
+            @if (groupForm.get('name')?.invalid && groupForm.get('name')?.touched) {
+              <mat-error>{{ 'form.invalid-value' | translate }}</mat-error>
+            }
+          </mat-form-field>
+        </div>
+        <!--  Etichetta      -->
+        <div class="col-lg-6 col-md-6 col-sm-12 d-flex align-items-center">
+          <mat-form-field appearance="fill" class="w-100">
+            <mat-label>{{ 'form.group.label.label' | translate }}</mat-label>
+            <input placeholder="{{'form.group.placeholder.label' | translate}}"
+                   matInput
+                   formControlName="label"
+            >
+            @if (groupForm.get('label')?.invalid && groupForm.get('label')?.touched) {
+              <mat-error>{{ 'form.invalid-value' | translate }}</mat-error>
+            }
+          </mat-form-field>
+        </div>
+      </div>
+
+      <!--   Searchable / enabled      -->
+      <div class="row gx-5 mt-3">
+        <div class="col-lg-6 col-md-6 col-sm-12 d-flex align-items-center">
+          <mat-slide-toggle
+            formControlName="enabled">
+            {{ 'form.group.label.enabled' | translate }}
+          </mat-slide-toggle>
+          @if (groupForm.get('enabled')?.invalid && groupForm.get('enabled')?.touched) {
+            <mat-error>{{ 'form.invalid-value' | translate }}</mat-error>
+          }
+        </div>
+        <div class="col-lg-6 col-md-6 col-sm-12 d-flex align-items-center">
+          <mat-slide-toggle
+            formControlName="searchable">
+            {{ 'form.group.label.searchable' | translate }}
+          </mat-slide-toggle>
+          @if (groupForm.get('searchable')?.invalid && groupForm.get('searchable')?.touched) {
+            <mat-error>{{ 'form.invalid-value' | translate }}</mat-error>
+          }
+        </div>
+      </div>
+
+      <!-- Gruppo Contenitore -->
+      <div class="row gx-5 mt-3">
+        <mat-form-field class="w-100">
+          <mat-label>{{ 'form.group.label.parentId' | translate }}</mat-label>
+          <mat-select formControlName="parentId"
+                      placeholder="{{'form.group.placeholder.parentId' | translate}}"
+                      [compareWith]="compareGroups">
+            @for (group of allGroups; track group) {
+              <mat-option [value]="group.id">
+                <div>{{ group.name }} {{ group.label }}
+                </div>
+              </mat-option>
+            }
+          </mat-select>
+          @if (groupForm.get('parentId')?.invalid && groupForm.get('parentId')?.touched) {
+            <mat-error>{{ 'form.invalid-value' | translate }}</mat-error>
+          }
+        </mat-form-field>
+      </div>
+
+      <!-- ACTION -->
+      <div class="d-flex justify-content-end mt-3">
+        <div class="col-md-12 mb-4">
+          <div class="d-flex justify-content-end flex-wrap m-0 sm-m-0 m-lg-2" [ngClass]="{'float-end': !idGroup}">
+            <button mat-stroked-button
+                    class="zs-border-darkblue zs-text-uppercase zs-letter-spacing--05 mb-sm-2 me-2 ms-lg-5 ms-md-4 ms-0 mb-2"
+                    matTooltip="{{'form.undo' | translate}}">
+              {{ 'form.undo' | translate }}
+            </button>
+
+            <button type="button" mat-flat-button [color]="'primary'"
+                    class="zs-text-uppercase zs-letter-spacing--05 mb-sm-2 me-2 mb-2"
+                    matTooltip="{{'form.save' | translate}}"
+                    [disabled]="groupForm.invalid"
+                    (click)="saveGroup()">
+              {{ 'form.save' | translate }}
+            </button>
+            <button *ngIf="!!idGroup" type="button" mat-flat-button [color]="'warn'"
+                    class="zs-text-uppercase zs-letter-spacing--05 me-sm-2 mb-2"
+                    (click)="deleteGroup()"
+                    matTooltip="{{'form.delete' | translate}}">
+              {{ 'form.delete' | translate }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Spinner -->
+<div *ngIf="isLoading">
+  <div
+    class="position-absolute zs-position-top--50 zs-position-start--50 zs-position-translate--middle w-100 h-100 zs-bg-overlay zs-zindex--999">
+    <mat-progress-spinner strokeWidth="2" [diameter]="50"
+                          color="primary"
+                          mode="indeterminate"
+                          class="mx-auto position-absolute zs-position-top--50 zs-position-start--50 zs-position-translate--middle">
+    </mat-progress-spinner>
+  </div>
+</div>

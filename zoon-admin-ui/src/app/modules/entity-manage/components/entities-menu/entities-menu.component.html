@@ -1,0 +1,117 @@
+<div class="zs-width--300">
+
+  <div *ngIf="!opened" class="pt-3 pe-2 float-end">
+    <div class="zs-bg-seashell zs-size--40 rounded-circle d-flex justify-content-center align-items-center zs-text-color--alluminium zs-cursor--pointer">
+      <mat-icon>account_tree</mat-icon>
+    </div>
+  </div>
+
+  <div *ngIf="opened" class="mb-5">
+
+    <div class="d-flex justify-content-start align-items-center p-3">
+      <div class="zs-size--40 zs-bg-mercury zs-borders__border-radius--50 zs-align-items--center-o-v">
+        <mat-icon class="zs-text-color--carbongray">account_tree</mat-icon>
+      </div>
+
+      <div class="mx-2">
+        <p class="zs-font-size--16 zs-font-weight--700 zs-text-color--dark mb-1">
+          {{'header.entity-menu.title' | translate}}
+        </p>
+        <p class="zs-font-size--14 zs-text-color--carbongray zs-font-weight--400 zs-line-height--1_2 mb-0">
+          {{'header.entity-menu.subtitle' | translate}}
+        </p>
+      </div>
+
+      <!-- Button close chart menu - window size < 767px -->
+      <button class="ms-auto zs-mr--less8" mat-icon-button *ngIf="buttonCloseChartMenu()" (click)="setMenu.emit()">
+        <mat-icon>close</mat-icon>
+      </button>
+
+    </div>
+
+    <!--menu-->
+    <ng-container *ngIf="menu.length !== 0">
+      <div class="px-0 py-1 zs-menu__admin text-truncate">
+        <mat-tree [dataSource]="dataSource" [treeControl]="treeControl">
+          <!-- This is the tree node template for leaf nodes -->
+          <mat-tree-node *matTreeNodeDef="let data" [matTreeNodePadding]="data.level"
+                         class="d-flex align-items-center zs-height--40 pe-1 zs-hover-bg-mercury"
+                         [ngClass]="{ 'zs-mat-tree-custom-draft-node' : data.node.deliveryStatus === draftDeliveryStatus}"
+                         [matTooltip]="'header.entity-menu.draft-entity' | translate"
+                         [matTooltipDisabled]="data.node.delivertStatus !== draftDeliveryStatus"
+                         (click)="$event.stopPropagation()">
+            <!-- use a disabled button to provide padding for tree leaf -->
+            <button mat-icon-button disabled>
+              <mat-icon class="mat-icon-rtl-mirror" disabled></mat-icon>
+            </button>
+            <!-- icon of voice -->
+            <mat-icon
+              class="zs-font-size--18 d-flex align-items-center opacity-75" [ngClass]="data.node.iconColor">{{data.node.icon}}</mat-icon>
+
+            <!-- label of voice -->
+            <div class="text-truncate text-capitalize zs-font-weight--500 zs-cursor--pointer">
+              <div class="zs-width--150 text-truncate" (click)="idSelectedNode !== data.node.id ? gotoSelectedMenuVoice(data.node): null">
+                {{data.node.name}}
+              </div>
+            </div>
+
+            <!-- icon actions-->
+            <ng-container
+              *ngIf="data.node.actions?.deleteAction && (!data.node.actions?.matMenuActions || data.node.actions?.matMenuActions.length === 0)">
+              <mat-icon
+                class="zs-cursor--pointer ms-auto d-flex align-items-center zs-text-color--carbongray zs-icon__size--20">
+                cancel
+              </mat-icon>
+            </ng-container>
+          </mat-tree-node>
+
+          <!-- This is the tree node template for expandable nodes -->
+          <mat-tree-node *matTreeNodeDef="let data; when: hasChild" [matTreeNodePadding]="data.level"
+                         class="d-flex zs-height--40 pe-1 zs-hover-bg-mercury"
+                         [ngClass]="{'zs-mat-tree-custom-selected-node' : idSelectedNode === data.node.id, 'zs-mat-tree-custom-draft-node' : data.node.deliveryStatus === draftDeliveryStatus}"
+                         [matTooltip]="'header.entity-menu.draft-entity' | translate"
+                         [matTooltipDisabled]="data.node.delivertStatus !== draftDeliveryStatus"
+                         (click)="$event.stopPropagation()">
+            <!-- Icon service -->
+            <button mat-icon-button matTreeNodeToggle
+                    [attr.aria-label]="'Toggle ' + data.node.name"
+                    (click)="!!data.node.hasChildToWsRest && treeControl.isExpanded(data) ? gotoSelectedMenuVoice(data.node): null">
+              <mat-icon class="mat-icon-rtl-mirror">
+                {{treeControl.isExpanded(data) ? 'expand_more' : 'chevron_right'}}
+              </mat-icon>
+            </button>
+            <!-- icon of voice -->
+            <div *ngIf="data.node.icon">
+              <mat-icon
+                class="zs-font-size--18 d-flex align-items-center opacity-75"
+                [ngClass]="!!data.node.iconColor && data.node.deliveryStatus != draftDeliveryStatus ? data.node.iconColor : 'zs-text-color--carbongray'">{{data.node.icon}}</mat-icon>
+            </div>
+            <!-- label of voice + button -->
+            <div class="text-truncate zs-font-weight--500 zs-cursor--pointer d-flex justify-content-between align-items-center w-100">
+              <div class="zs-width--150 text-truncate" (click)="idSelectedNode !== data.node.id ? gotoSelectedMenuVoice(data.node): null">
+                {{data.node.name | translate}}
+              </div>
+
+              <!-- Only show the button if this is a first-level (child) item and ! systemEntity-->
+              <ng-container *ngIf="((data.level === 1 || data.node.entityType === entityTypeChildrenTree.propertyStructured) && !data.node.systemEntity)">
+                <button mat-icon-button (click)="onAddChildClick(data.node)" class="ms-2">
+                  <mat-icon color="primary">add</mat-icon>
+                </button>
+              </ng-container>
+            </div>
+          </mat-tree-node>
+        </mat-tree>
+      </div>
+    </ng-container>
+
+    <ng-container *ngIf="this.menu.length === 0">
+      <div class="d-flex justify-content-center mx-2 my-2">
+        {{'header.entity-menu.label-no-element' | translate}}
+      </div>
+    </ng-container>
+
+  </div>
+
+</div>
+
+

@@ -1,0 +1,42 @@
+<div class="container position-relative p-0">
+  <!-- dialof title  -->
+  <div mat-dialog-title class="d-flex align-items-center px-3 py-3 mb-0 position-relative">
+    <!--Info User-->
+    <mat-card class="p-0 w-100 shadow-none">
+      <mat-card-content class="zs-align-items--center-o-v">
+
+        <!-- Profilo -->
+        <section class="d-flex flex-column">
+          <!-- Profile with initials -->
+          <div matTooltip="{{'dialog.profile-dialog.tooltip' | translate}}"
+               class="zs-profile__circle-rounded--72 zs-bg-darkblue zs-text-color--white zs-align-items--center-o-v text-uppercase">
+            <h1 class="zs-font-size--24 zs-align-items--center-o-v m-0">{{userInitials}}</h1>
+          </div>
+        </section>
+
+        <div class="float-start mx-2 zs-text-color--darkgray zs-font-size--14 text-truncate">
+          <p class="zs-font-weight--700 mb-0 lh-base">{{'dialog.profile-dialog.welcome' | translate}}</p>
+          <div class="text-truncate lh-base">
+            {{nameSurname}}
+          </div>
+          <div class="text-truncate zoon-widget-profile__title-email lh-base">{{email}}</div>
+        </div>
+      </mat-card-content>
+    </mat-card>
+    <!--Info User-->
+  </div>
+  <!-- dialog title  -->
+
+  <!-- dialog actions  -->
+  <div class="pt-4 pb-3 zs-align-items--center-o-v">
+    <button mat-flat-button class="zs-bg-darkblue zs-text-color--white text-uppercase zs-letter-spacing--05"
+            matTooltip="{{'dialog.profile-dialog.logout-tooltip' | translate}}"
+            (click)="doLogout()">
+      {{'dialog.profile-dialog.logout-button' | translate}}
+    </button>
+  </div>
+  <!-- dialog actions  -->
+
+</div>
+
+

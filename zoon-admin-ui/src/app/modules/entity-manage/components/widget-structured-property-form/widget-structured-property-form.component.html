@@ -1,0 +1,177 @@
+<div class="container-fluid ms-2 px-4 pt-4 zs-bg-white position-relative zs-height-container zs-scrollbar"
+     *ngIf="!isLoading">
+
+
+  <div class="row">
+    <div class="col-lg-7 col-md-6 col-sm-12 px-3">
+      <!-- Title -->
+      <ng-container *ngIf="!!idProperty">
+        <div class="zs-font-size--16 zs-font-weight--500 zs-text-color--dark zs-line-height--1_8">
+          {{ propertyObj?.name }}
+        </div>
+      </ng-container>
+      <!-- Main title -->
+      <ng-container *ngIf="!idProperty">
+        <div class="zs-font-size--16 zs-font-weight--500 zs-text-color--orange zs-line-height--1_8">
+          {{ 'form.structure.new-title' | translate }}
+        </div>
+      </ng-container>
+      <!-- Subtitle -->
+      <p class="zs-font-size--16 zs-text-color--warmgrey">{{ 'form.structure.title' | translate }}</p>
+
+    </div>
+    <ng-container *ngIf="!!idProperty">
+      <div class="col-lg-5 col-md-6 col-sm-12 zs-bg-whitesmoke d-flex align-items-center p-0">
+        <div class="p-3">
+          <p class="zs-font-size--14 zs-text-color--alluminium mb-0">
+            <strong>{{ 'form.creationDate-label' | translate }}</strong>
+            {{ propertyObj?.creationDate | date : 'dd/MM/yyyy HH:mm' }}
+            <strong>{{ propertyObj?.creationUser }}</strong>
+          </p>
+          <p class="zs-font-size--14 zs-text-color--alluminium mb-0">
+            <strong>{{ 'form.latModifiedDate-label' | translate }}</strong>
+            {{ propertyObj?.modificationDate | date : 'dd/MM/yyyy HH:mm' }}
+            <strong>{{ propertyObj?.modificationUser }}</strong>
+          </p>
+        </div>
+      </div>
+    </ng-container>
+
+    <form [formGroup]="structuredForm">
+      <!--name-->
+      <div class="row gx-5 mt-3">
+        <div class="col-lg-6 col-md-6 col-sm-12 d-flex align-items-center">
+          <mat-form-field class="w-100" appearance="fill">
+            <mat-label>{{ 'form.structure.label.name' | translate }}</mat-label>
+            <input matInput formControlName="name"
+                   placeholder="{{'form.structure.label.name' | translate}}"/>
+            @if (structuredForm.get('name')?.invalid && structuredForm.get('name')?.touched) {
+              <mat-error>{{ 'form.invalid-value' | translate }}</mat-error>
+            }
+          </mat-form-field>
+        </div>
+      </div>
+
+      <!--      labelIt/ labelEN-->
+      <div class="row gx-5 mt-3">
+        <div class="col-lg-6 col-md-6 col-sm-12 d-flex align-items-center">
+          <mat-form-field class="w-100" appearance="fill">
+            <mat-label>{{ 'form.structure.label.labelIT' | translate }}</mat-label>
+            <input matInput formControlName="labelIT"
+                   placeholder="{{'form.structure.label.labelIT' | translate}}"/>
+            @if (structuredForm.get('labelIT')?.invalid && structuredForm.get('labelIT')?.touched) {
+              <mat-error>{{ 'form.invalid-value' | translate }}</mat-error>
+            }
+          </mat-form-field>
+        </div>
+        <div class="col-lg-6 col-md-6 col-sm-12 d-flex align-items-center">
+          <mat-form-field class="w-100" appearance="fill">
+            <mat-label>{{ 'form.structure.label.labelEN' | translate }}</mat-label>
+            <input matInput formControlName="labelEN"
+                   placeholder="{{'form.structure.label.labelEN' | translate}}"/>
+            @if (structuredForm.get('labelEN')?.invalid && structuredForm.get('labelEN')?.touched) {
+              <mat-error>{{ 'form.invalid-value' | translate }}</mat-error>
+            }
+          </mat-form-field>
+        </div>
+      </div>
+
+      <!--      placeholderIt/ placeholderEN-->
+      <div class="row gx-5 mt-3">
+        <div class="col-lg-6 col-md-6 col-sm-12 d-flex align-items-center">
+          <mat-form-field class="w-100" appearance="fill">
+            <mat-label>{{ 'form.structure.label.placeholderIT' | translate }}</mat-label>
+            <input matInput formControlName="placeholderIT"
+                   placeholder="{{'form.structure.label.placeholderIT' | translate}}"/>
+            @if (structuredForm.get('placeholderIT')?.invalid && structuredForm.get('placeholderIT')?.touched) {
+              <mat-error>{{ 'form.invalid-value' | translate }}</mat-error>
+            }
+          </mat-form-field>
+        </div>
+        <div class="col-lg-6 col-md-6 col-sm-12 d-flex align-items-center">
+          <mat-form-field class="w-100" appearance="fill">
+            <mat-label>{{ 'form.structure.label.placeholderEN' | translate }}</mat-label>
+            <input matInput formControlName="placeholderEN"
+                   placeholder="{{'form.structure.label.placeholderEN' | translate}}"/>
+            @if (structuredForm.get('placeholderEN')?.invalid && structuredForm.get('placeholderEN')?.touched) {
+              <mat-error>{{ 'form.invalid-value' | translate }}</mat-error>
+            }
+          </mat-form-field>
+        </div>
+      </div>
+
+      <!--      add Row Listener -->
+      <div class="row gx-5 mt-3">
+        <div class="col-lg-12 col-md-12 col-sm-12 d-flex align-items-center">
+          <div class="w-100 mb-4">
+            <mat-label class="mb-1">{{ 'form.structure.label.addRowListener' | translate }}</mat-label>
+            <div class="zs-monaco-bordered p-1">
+              <ngx-monaco-editor
+                [options]="editorOptions"
+                formControlName="addRowListener"
+                style="height:300px; display:block;" class="w-100 zs-scrollbar">
+              </ngx-monaco-editor>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!--      remove Row Listener -->
+      <div class="row gx-5 mt-3">
+        <div class="col-lg-12 col-md-12 col-sm-12 d-flex align-items-center">
+          <div class="w-100 mb-4">
+            <mat-label class="mb-1">{{ 'form.structure.label.removeRowListener' | translate }}</mat-label>
+            <div class="zs-monaco-bordered p-1">
+              <ngx-monaco-editor
+                [options]="editorOptions"
+                formControlName="removeRowListener"
+                style="height:300px; display:block;" class="w-100 zs-scrollbar">
+              </ngx-monaco-editor>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- Action -->
+      <ng-container *ngIf="!systemEntityFlg">
+        <div class="d-flex justify-content-end mt-3">
+          <div class="col-md-12 mb-4">
+            <div class="d-flex justify-content-end flex-wrap m-0 sm-m-0 m-lg-2" [ngClass]="{'float-end': !idProperty}">
+              <button mat-stroked-button
+                      class="zs-border-darkblue zs-text-uppercase zs-letter-spacing--05 mb-sm-2 me-2 ms-lg-5 ms-md-4 ms-0 mb-2"
+                      matTooltip="{{'form.undo' | translate}}"
+                      type="button">
+                {{ 'form.undo' | translate }}
+              </button>
+              <button mat-flat-button color="primary"
+                      class="zs-text-uppercase zs-letter-spacing--05 mb-sm-2 me-2 mb-2"
+                      [disabled]="structuredForm.invalid"
+                      (click)="saveProperty()"
+                      matTooltip="{{'form.save' | translate}}">
+                {{ 'form.save' | translate }}
+              </button>
+              <button *ngIf="!!idProperty" mat-flat-button color="warn"
+                      class="zs-text-uppercase zs-letter-spacing--05 me-sm-2 mb-2" type="button"
+                      (click)="deleteProperty()"
+                      matTooltip="{{'form.delete' | translate}}">
+                {{ 'form.delete' | translate }}
+              </button>
+            </div>
+          </div>
+        </div>
+      </ng-container>
+
+    </form>
+  </div>
+</div>
+
+<!-- Spinner -->
+<div *ngIf="isLoading">
+  <div
+    class="position-absolute zs-position-top--50 zs-position-start--50 zs-position-translate--middle w-100 h-100 zs-bg-overlay zs-zindex--999">
+    <mat-progress-spinner strokeWidth="2" [diameter]="50"
+                          color="primary"
+                          mode="indeterminate"
+                          class="mx-auto position-absolute zs-position-top--50 zs-position-start--50 zs-position-translate--middle">
+    </mat-progress-spinner>
+  </div>
+</div>

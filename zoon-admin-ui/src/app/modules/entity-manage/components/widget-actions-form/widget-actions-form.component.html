@@ -1,0 +1,289 @@
+<div class="container-fluid ms-2 px-4 pt-4 zs-bg-white position-relative zs-height-container zs-scrollbar"
+     *ngIf="!isLoading">
+
+  <div class="row">
+    <div class="col-lg-7 col-md-6 col-sm-12 px-3">
+      <!-- Title -->
+      <ng-container *ngIf="!!idAction">
+        <div class="zs-font-size--16 zs-font-weight--500 zs-text-color--dark zs-line-height--1_8">
+          {{ actionObj?.name }}
+        </div>
+      </ng-container>
+      <ng-container *ngIf="!idAction">
+        <div class="zs-font-size--16 zs-font-weight--500 zs-text-color--orange zs-line-height--1_8">
+          {{ "form.action.new-title" | translate }}
+        </div>
+      </ng-container>
+      <!-- Subtitle -->
+      <p
+        class="zs-font-size--16 zs-text-color--warmgrey">{{ "form.action.title" | translate }}</p>
+    </div>
+    <ng-container *ngIf="!!idAction">
+      <div class="col-lg-5 col-md-6 col-sm-12 zs-bg-whitesmoke d-flex align-items-center p-0">
+        <div class="p-3">
+          <p class="zs-font-size--14 zs-text-color--alluminium mb-0">
+            <strong>{{ 'form.creationDate-label' | translate }}</strong>
+            {{ actionObj?.creationDate | date : 'dd/MM/yyyy HH:mm' }}
+            <strong>{{ actionObj?.creationUser }}</strong>
+          </p>
+          <p class="zs-font-size--14 zs-text-color--alluminium mb-0">
+            <strong>{{ 'form.latModifiedDate-label' | translate }}</strong>
+            {{ actionObj?.modificationDate | date : 'dd/MM/yyyy HH:mm' }}
+            <strong>{{ actionObj?.modificationUser }}</strong>
+          </p>
+        </div>
+      </div>
+    </ng-container>
+    <!-- Action form -->
+    <form [formGroup]="actionForm">
+
+      <!-- Name field -->
+      <div class="row gx-3">
+        <div class="col-md-6">
+          <mat-form-field appearance="fill" class="w-100">
+            <mat-label>{{ 'form.action.label.name' | translate }}</mat-label>
+            <input formControlName="name" matInput placeholder="{{ 'form.action.placeholder.name' | translate }}">
+            @if (actionForm.get('name')?.invalid && actionForm.get('name')?.touched) {
+              <mat-error>{{ 'form.invalid-value' | translate }}</mat-error>
+            }
+          </mat-form-field>
+        </div>
+      </div>
+
+      <!-- Multilingual inputs for Label and Suggestion -->
+      <div class="row gx-3 mt-3">
+        <!-- Left column: Italian -->
+        <div class="col-md-6">
+          <mat-form-field appearance="fill" class="w-100">
+            <mat-label>{{ 'form.action.label.labelIT' | translate }}</mat-label>
+            <input formControlName="labelIT" matInput placeholder="{{ 'form.action.placeholder.labelIT' | translate }}">
+            @if (actionForm.get('labelIT')?.invalid && actionForm.get('labelIT')?.touched) {
+              <mat-error>{{ 'form.invalid-value' | translate }}</mat-error>
+            }
+          </mat-form-field>
+        </div>
+        <!-- Right column: English -->
+        <div class="col-md-6">
+          <mat-form-field appearance="fill" class="w-100 ">
+            <mat-label>{{ 'form.action.label.labelEN' | translate }}</mat-label>
+            <input formControlName="labelEN" matInput placeholder="{{ 'form.action.placeholder.labelEN' | translate }}">
+            @if (actionForm.get('labelEN')?.invalid && actionForm.get('labelEN')?.touched) {
+              <mat-error>{{ 'form.invalid-value' | translate }}</mat-error>
+            }
+          </mat-form-field>
+        </div>
+      </div>
+      <!-- type / Rule selector -->
+      <div class="row gx-3 mt-3">
+        <!--type action-->
+        <div class="col-md-6">
+          <mat-form-field appearance="fill" class="w-100">
+            <mat-label>{{ 'form.action.label.type' | translate }}</mat-label>
+            <mat-select formControlName="type" placeholder="{{ 'form.action.placeholder.type' | translate }}">
+              <mat-option [value]="actionSave">{{ 'form.action.option.type.save' | translate }}</mat-option>
+              <mat-option [value]="actionDelete">{{ 'form.action.option.type.delete' | translate }}</mat-option>
+            </mat-select>
+          </mat-form-field>
+        </div>
+        <div class="col-md-6">
+          <mat-form-field appearance="fill" class="w-100">
+            <mat-label>{{ 'form.action.label.ruleId' | translate }}</mat-label>
+            <mat-select formControlName="ruleId" placeholder="{{'form.action.placeholder.ruleId' | translate}}">
+              <mat-option *ngFor="let rule of ruleList" [value]="rule.id">
+                {{ rule.name }}
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+        </div>
+      </div>
+
+      <!-- Required components selector -->
+      <div class="row gx-5 mt-3">
+        <div class="col-lg-6 col-md-12 col-sm-12 d-flex align-items-center">
+          <!-- Autocomplete Multi-selezione -->
+          <mat-form-field appearance="fill" class="w-100">
+            <mat-label>{{ 'form.action.label.components' | translate }}</mat-label>
+            <input type="text"
+                   matInput
+                   [formControl]="autocompleteControl"
+                   [matAutocomplete]="auto"
+                   placeholder="{{ 'form.action.placeholder.components' | translate }}"/>
+            <mat-autocomplete #auto="matAutocomplete" (optionSelected)="onSelect($event.option.value)">
+              <!-- Mostra opzioni filtrate -->
+              <mat-option *ngFor="let item of filteredComponents" [value]="item">
+                <!--                todo gestire multilingua-->
+                {{ item.name }}  {{ item.subName || '' }}
+              </mat-option>
+            </mat-autocomplete>
+          </mat-form-field>
+        </div>
+        <ng-container *ngIf="!!selectedComponents && selectedComponents.length >0">
+          <div class="col-lg-12 col-md-12 col-sm-12 d-flex flex-column">
+            <mat-label class="ps-1">{{ 'form.action.label.componentsSelected' | translate }}
+            </mat-label>
+            <div class="mt-3 selected-list-scroll">
+              <mat-list>
+                <mat-list-item class="list-item-vertical-align" *ngFor="let item of selectedComponents">
+                                    <span class="w-100 d-flex justify-content-between align-items-center">
+                                    <span class="item-name">
+                                      <!--                todo gestire multilingua-->
+                                      {{ item.name }}  {{ item.subName || '' }}
+                                    </span>
+                                    <mat-icon *ngIf="!systemEntityFlg" class="zs-cursor--pointer" (click)="removeSelected(item)">close</mat-icon>
+                                    </span>
+                </mat-list-item>
+              </mat-list>
+            </div>
+          </div>
+        </ng-container>
+      </div>
+
+      <!-- Pre-execution code editor -->
+      <div class="row gx-5 mt-3">
+        <div class="col-12 d-flex align-items-center">
+          <div class="w-100 mb-4">
+            <mat-label class="mb-1">{{ 'form.action.label.preExecutionScript' | translate }}</mat-label>
+            <div class="zs-monaco-bordered p-1">
+              <ngx-monaco-editor
+                [options]="editorOptions"
+                class="w-100 zs-scrollbar"
+                formControlName="preExecutionScript" style="height:250px; display:block;">
+              </ngx-monaco-editor>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Post-execution code editor -->
+      <div class="row gx-5 mt-3">
+        <div class="col-12 d-flex align-items-center">
+          <div class="w-100 mb-4">
+            <mat-label class="mb-1">{{ 'form.action.label.postExecutionScript' | translate }}</mat-label>
+            <div class="zs-monaco-bordered p-1">
+              <ngx-monaco-editor
+                [options]="editorOptions"
+                class="w-100 zs-scrollbar"
+                formControlName="postExecutionScript" style="height:250px; display:block;">
+              </ngx-monaco-editor>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Conditions to hide the action -->
+      <div class="row gx-5 mt-3">
+        <div class="col-12 d-flex align-items-center">
+          <div class="w-100 mb-4">
+            <mat-label class="mb-1">{{ 'form.action.label.hidingCondition' | translate }}</mat-label>
+            <div class="zs-monaco-bordered p-1">
+              <ngx-monaco-editor
+                [options]="editorOptions"
+                class="w-100 zs-scrollbar"
+                formControlName="hidingCondition" style="height:250px; display:block;">
+              </ngx-monaco-editor>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Conditions to disable the action -->
+      <div class="row gx-5 mt-3">
+        <div class="col-12 d-flex align-items-center">
+          <div class="w-100 mb-4">
+            <mat-label class="mb-1">{{ 'form.action.label.disabledCondition' | translate }}</mat-label>
+            <div class="zs-monaco-bordered p-1">
+              <ngx-monaco-editor
+                [options]="editorOptions"
+                class="w-100 zs-scrollbar"
+                formControlName="disabledCondition" style="height:250px; display:block;">
+              </ngx-monaco-editor>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Confirmation message -->
+      <div class="row gx-3 mt-3">
+        <div class="col-md-12">
+          <mat-form-field appearance="fill" class="w-100">
+            <mat-label>{{ 'form.action.label.confirmationMessage' | translate }}</mat-label>
+            <input formControlName="confirmationMessage" matInput
+                   placeholder="{{ 'form.action.placeholder.confirmationMessage' | translate }}"/>
+          </mat-form-field>
+        </div>
+      </div>
+
+      <!-- css class, Icon, and Icon color -->
+      <div class="row gx-3 mt-3">
+        <!-- CSS class input -->
+        <div class="col-md-4">
+          <mat-form-field appearance="fill" class="w-100">
+            <mat-label>{{ 'form.action.label.cssClass' | translate }}</mat-label>
+            <input formControlName="cssClass" matInput
+                   placeholder="{{ 'form.action.placeholder.cssClass' | translate }}">
+          </mat-form-field>
+        </div>
+        <!-- Icon input -->
+        <div class="col-md-4">
+          <mat-form-field appearance="fill" class="w-100">
+            <mat-label>{{ 'form.action.label.icon' | translate }}</mat-label>
+            <mat-icon class="zs-cursor--pointer zs-text-color--carbongray zs-icon__size--20"
+                      (click)="openInfoIcon($event)" matPrefix
+                      matTooltip=" {{'form.entity.label.infoTooltip' | translate}}">info
+            </mat-icon>
+            <input formControlName="icon" matInput placeholder="{{ 'form.action.placeholder.icon' | translate }}">
+          </mat-form-field>
+        </div>
+        <!-- Icon color input -->
+        <div class="col-md-4">
+          <mat-form-field appearance="fill" class="w-100">
+            <mat-label>{{ 'form.action.label.iconColor' | translate }}</mat-label>
+            <input formControlName="iconColor" matInput
+                   placeholder="{{ 'form.action.placeholder.iconColor' | translate }}">
+          </mat-form-field>
+        </div>
+      </div>
+
+      <!-- Action -->
+      <ng-container *ngIf="!systemEntityFlg">
+        <div class="d-flex justify-content-end mt-3">
+          <div class="col-md-12 mb-4">
+            <div class="d-flex justify-content-end flex-wrap m-0 sm-m-0 m-lg-2" [ngClass]="{'float-end': !idAction}">
+              <button mat-stroked-button
+                      class="zs-border-darkblue zs-text-uppercase zs-letter-spacing--05 mb-sm-2 me-2 ms-lg-5 ms-md-4 ms-0 mb-2"
+                      matTooltip="{{'form.undo' | translate}}">
+                {{ 'form.undo' | translate }}
+              </button>
+              <!--            [disabled]="entityForm.invalid"-->
+              <button type="button" mat-flat-button [color]="'primary'"
+                      class="zs-text-uppercase zs-letter-spacing--05 mb-sm-2 me-2 mb-2"
+                      matTooltip="{{'form.save' | translate}}"
+                      [disabled]="actionForm.invalid"
+                      (click)="saveAction()">
+                {{ 'form.save' | translate }}
+              </button>
+              <button *ngIf="!!idAction" type="button" mat-flat-button [color]="'warn'"
+                      class="zs-text-uppercase zs-letter-spacing--05 me-sm-2 mb-2"
+                      (click)="deleteAction()"
+                      matTooltip="{{'form.delete' | translate}}">
+                {{ 'form.delete' | translate }}
+              </button>
+            </div>
+          </div>
+        </div>
+      </ng-container>
+    </form>
+  </div>
+</div>
+
+<!-- Spinner -->
+<div *ngIf="isLoading">
+  <div
+    class="position-absolute zs-position-top--50 zs-position-start--50 zs-position-translate--middle w-100 h-100 zs-bg-overlay zs-zindex--999">
+    <mat-progress-spinner strokeWidth="2" [diameter]="50"
+                          color="primary"
+                          mode="indeterminate"
+                          class="mx-auto position-absolute zs-position-top--50 zs-position-start--50 zs-position-translate--middle">
+    </mat-progress-spinner>
+  </div>
+</div>

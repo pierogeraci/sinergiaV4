@@ -1,0 +1,161 @@
+<div class="container-fluid ms-2 px-4 pt-4 zs-bg-white position-relative zs-height-container zs-scrollbar"
+     *ngIf="!isLoading">
+
+
+  <div class="row">
+    <!-- Main title -->
+    <div class="col-lg-7 col-md-6 col-sm-12 px-3">
+      <ng-container *ngIf="!idContent">
+        <div class="zs-font-size--16 zs-font-weight--500 zs-text-color--orange zs-line-height--1_8">
+          {{ 'form.content.new-title' | translate }}
+        </div>
+      </ng-container>
+      <ng-container *ngIf="idContent">
+        <div class="zs-font-size--16 zs-font-weight--500 zs-text-color--dark zs-line-height--1_8">
+          {{ language === defaultLanguage ? contentObj?.labelIT : contentObj?.labelEN }}
+        </div>
+      </ng-container>
+      <p class="zs-font-size--16 zs-text-color--warmgrey">{{ 'form.content.title' | translate }}</p>
+    </div>
+
+    <!-- Metadata -->
+    <ng-container *ngIf="!!idContent">
+      <div class="col-lg-5 col-md-6 col-sm-12 zs-bg-whitesmoke d-flex align-items-center p-0">
+        <div class="p-3">
+          <p class="zs-font-size--14 zs-text-color--alluminium mb-0">
+            <strong>{{ 'form.creationDate-label' | translate }}</strong>
+            {{ contentObj?.creationDate | date : 'dd/MM/yyyy HH:mm' }}
+            <strong>{{ contentObj?.creationUser }}</strong>
+          </p>
+          <p class="zs-font-size--14 zs-text-color--alluminium mb-0">
+            <strong>{{ 'form.latModifiedDate-label' | translate }}</strong>
+            {{ contentObj?.modificationDate | date : 'dd/MM/yyyy HH:mm' }}
+            <strong>{{ contentObj?.modificationUser }}</strong>
+          </p>
+        </div>
+      </div>
+    </ng-container>
+
+    <form [formGroup]="contentForm">
+      <!--  Contents   -->
+      <div class="row gx-5 mt-3">
+        <div class="col-lg-12 col-md-12 col-sm-12 d-flex align-items-center">
+          <mat-form-field appearance="fill" class="w-100">
+            <mat-label>{{ 'form.content.label.content' | translate }}</mat-label>
+            <mat-select formControlName="content" placeholder="{{'form.content.placeholder.content' | translate}}"
+                        [compareWith]="contentsCompare">
+              <mat-option></mat-option>
+              @for (content of contentsList; track content) {
+                <mat-option
+                  [value]="content"> {{ content.name }} {{ language === defaultLanguage ? content?.labelIT : content?.labelEN }}
+                </mat-option>
+              }
+            </mat-select>
+            @if (contentForm.get('content')?.invalid && contentForm.get('content')?.touched) {
+              <mat-error>{{ 'form.invalid-value' | translate }}</mat-error>
+            }
+          </mat-form-field>
+        </div>
+      </div>
+      <!-- labelIT / LabelEN -->
+      <div class="row gx-5 mt-3">
+        <div class="col-lg-6 col-md-6 col-sm-12 d-flex align-items-center">
+          <mat-form-field appearance="fill" class="w-100">
+            <mat-label>{{ 'form.content.label.labelIT' | translate }}</mat-label>
+            <input formControlName="labelIT" matInput placeholder="{{ 'form.content.label.labelIT' | translate }}">
+            <mat-error *ngIf="contentForm.get('labelIT')?.touched && contentForm.get('labelIT')?.invalid">
+              {{ 'form.invalid-value' | translate }}
+            </mat-error>
+          </mat-form-field>
+        </div>
+
+        <div class="col-lg-6 col-md-6 col-sm-12 d-flex align-items-center">
+          <mat-form-field appearance="fill" class="w-100">
+            <mat-label>{{ 'form.content.label.labelEN' | translate }}</mat-label>
+            <input formControlName="labelEN" matInput placeholder="{{ 'form.content.label.labelEN' | translate }}">
+            <mat-error *ngIf="contentForm.get('labelEN')?.touched && contentForm.get('labelEN')?.invalid">
+              {{ 'form.invalid-value' | translate }}
+            </mat-error>
+          </mat-form-field>
+        </div>
+      </div>
+
+      <!-- placeholder -->
+      <div class="row gx-5 mt-3">
+        <div class="col-lg-6 col-md-6 col-sm-12 d-flex align-items-center">
+          <mat-form-field appearance="fill" class="w-100">
+            <mat-label>{{ 'form.content.label.placeholderIT' | translate }}</mat-label>
+            <input formControlName="placeholderIT" matInput
+                   placeholder="{{ 'form.content.label.placeholderIT' | translate }}">
+            <mat-error *ngIf="contentForm.get('placeholderIT')?.touched && contentForm.get('placeholderIT')?.invalid">
+              {{ 'form.invalid-value' | translate }}
+            </mat-error>
+          </mat-form-field>
+        </div>
+
+        <div class="col-lg-6 col-md-6 col-sm-12 d-flex align-items-center">
+          <mat-form-field appearance="fill" class="w-100">
+            <mat-label>{{ 'form.content.label.placeholderEN' | translate }}</mat-label>
+            <input formControlName="placeholderEN" matInput
+                   placeholder="{{ 'form.content.label.placeholderEN' | translate }}">
+            <mat-error *ngIf="contentForm.get('placeholderEN')?.touched && contentForm.get('placeholderEN')?.invalid">
+              {{ 'form.invalid-value' | translate }}
+            </mat-error>
+          </mat-form-field>
+        </div>
+      </div>
+
+      <!-- placeholder -->
+      <div class="row gx-5 mt-3">
+        <div class="col-lg-6 col-md-6 col-sm-12 d-flex align-items-center">
+          <mat-slide-toggle formControlName="multiple" class="me-3">
+            {{ 'form.content.label.multiple' | translate }}
+          </mat-slide-toggle>
+        </div>
+      </div>
+
+      <!-- Action buttons -->
+      <ng-container *ngIf="!systemEntityFlg">
+        <div class="d-flex justify-content-end mt-3">
+          <div class="col-md-12 mb-4">
+            <div [ngClass]="{'float-end': !idContent}" class="d-flex justify-content-end flex-wrap m-0 sm-m-0 m-lg-2">
+              <button mat-stroked-button
+                      class="zs-border-darkblue zs-text-uppercase zs-letter-spacing--05 mb-sm-2 me-2 ms-lg-5 ms-md-4 ms-0 mb-2"
+                      matTooltip="{{'form.undo' | translate}}">
+                {{ 'form.undo' | translate }}
+              </button>
+              <button (click)="saveContent()" [disabled]="contentForm.invalid"
+                      class="zs-text-uppercase zs-letter-spacing--05 mb-sm-2 me-2 mb-2"
+                      color="primary"
+                      mat-flat-button
+                      matTooltip="{{'form.save' | translate}}">
+                {{ 'form.save' | translate }}
+              </button>
+              <button (click)="deleteContent()" *ngIf="!!idContent"
+                      class="zs-text-uppercase zs-letter-spacing--05 me-sm-2 mb-2"
+                      color="warn"
+                      mat-flat-button
+                      matTooltip="{{'form.delete' | translate}}"
+                      type="button">
+                {{ 'form.delete' | translate }}
+              </button>
+            </div>
+          </div>
+        </div>
+      </ng-container>
+    </form>
+  </div>
+</div>
+
+<!-- Spinner -->
+<div *ngIf="isLoading">
+  <div
+    class="position-absolute zs-position-top--50 zs-position-start--50 zs-position-translate--middle w-100 h-100 zs-bg-overlay zs-zindex--999">
+    <mat-progress-spinner [diameter]="50"
+                          class="mx-auto position-absolute zs-position-top--50 zs-position-start--50 zs-position-translate--middle"
+                          color="primary"
+                          mode="indeterminate"
+                          strokeWidth="2">
+    </mat-progress-spinner>
+  </div>
+</div>

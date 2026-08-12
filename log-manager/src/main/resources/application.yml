@@ -1,0 +1,82 @@
+server:
+  port: 8086
+  servlet:
+    context-path: /log-manager
+logging:
+  level:
+    org.springframework.web: OFF
+    org.hibernate: ERROR
+    it.hndigee.zoon.log.manager: DEBUG
+    org.hibernate.type.descriptor.sql.BasicBinder: TRACE
+  file:
+    name: logs/log-manager.log
+springdoc:
+  swagger-ui:
+    enabled: true
+spring:
+  application:
+    name: log-manager
+  profiles:
+    active: "dev"
+  jmx:
+    default-domain: log-manager
+  liquibase:
+    change-log: classpath:liquibase/changelog/db.changelog-master.xml
+    enabled: true
+  jpa:
+    database: POSTGRESQL
+    show-sql: true
+    properties:
+      hibernate:
+        default_schema: log_manager
+        jdbc:
+          lob:
+            non_contextual_creation: true
+    open-in-view: true
+  datasource:
+    url: jdbc:postgresql://${POSTGRES_URI:localhost:5432}/postgres
+    username: ${POSTGRES_USER:zoon}
+    password: ${POSTGRES_PWD:z00n}
+    driverClassName: org.postgresql.Driver
+    hikari:
+      minimumIdle: 1
+      maximumPoolSize: 3
+  sql:
+    init:
+      platform: postgres
+
+---
+#DEV
+spring:
+  config:
+    activate:
+      on-profile: dev
+springdoc:
+  swagger-ui:
+    enabled: true
+cors:
+  url: ${CORS_URL:http://localhost:4200}
+
+---
+#PROD
+spring:
+  config:
+    activate:
+      on-profile: prod
+springdoc:
+  swagger-ui:
+    enabled: false
+cors:
+  url: ${CORS_URL:http://localhost:4200}
+
+
+---
+#KEYCLOAK
+keycloak:
+  realm-claim-name: realm
+  group-claim-name: groupMembership
+  role-claim-name: roles
+  keycloak-claim-name: sub
+  username-claim-name: preferred_username
+  fullname-claim-name: name
+  email-claim-name: email

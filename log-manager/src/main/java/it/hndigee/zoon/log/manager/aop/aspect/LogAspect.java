@@ -1,0 +1,33 @@
+package it.hndigee.zoon.log.manager.aop.aspect;
+
+import com.google.gson.Gson;
+import it.hndigee.zoon.log.manager.utils.ConstantsDoc;
+import lombok.extern.slf4j.Slf4j;
+import org.aspectj.lang.ProceedingJoinPoint;
+import org.aspectj.lang.Signature;
+import org.aspectj.lang.annotation.Around;
+import org.aspectj.lang.annotation.Aspect;
+import org.springframework.stereotype.Component;
+
+/**
+ * @author {@value ConstantsDoc#DOC_COPYRIGHT}
+ * @version {@value ConstantsDoc#DOC_VERSION}
+ */
+@Slf4j
+@Aspect
+@Component
+public class LogAspect {
+
+    @Around("execution(* it.hndigee.zoon.log.manager.controllers.*.*(..))")
+    public Object uuidAroundAdvice(ProceedingJoinPoint proceedingJoinPoint) throws Throwable {
+        Signature signature = proceedingJoinPoint.getSignature();
+        log.info("Request {}", signature);
+        Object[] args = proceedingJoinPoint.getArgs();
+        Gson gson = new Gson();
+        log.info("Parametri Request {}", gson.toJson(args));
+        Object value = proceedingJoinPoint.proceed();
+        log.info("Response {} ", value);
+        return value;
+    }
+
+}

@@ -1,0 +1,26 @@
+<div class="container-fluid">
+
+  <!-- Title -->
+  <div class="row">
+    <div class="col-12 pt-4 pb-2 px-4">
+      <div class="mat-title zs-font-size--16 zs-text-color--dark font-weight-600">
+        {{'dialog.property-type.title' | translate}}
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<mat-dialog-content>
+  <div class="button-container">
+    <button mat-stroked-button color="primary" (click)="onSelect(simpleProperty)">
+      <mat-icon>eco</mat-icon>
+      <span>{{'dialog.property-type.simple-property' | translate}}</span>
+    </button>
+
+    <button mat-stroked-button color="primary" (click)="onSelect(structuredProperty)">
+      <mat-icon>grass</mat-icon>
+      <span>{{'dialog.property-type.structured-property' | translate}}</span>
+    </button>
+  </div>
+</mat-dialog-content>

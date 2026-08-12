@@ -1,0 +1,254 @@
+<div class="container-fluid ms-2 px-4 pt-4 zs-bg-white position-relative zs-height-container overflow-y-auto zs-scrollbar"
+     *ngIf="!isLoading">
+
+    <div class="row">
+        <div class="col-lg-7 col-md-6 col-sm-12 px-3">
+            <!-- Title -->
+            <ng-container *ngIf="!!idLayout">
+                <div class="zs-font-size--16 zs-font-weight--500 zs-text-color--dark zs-line-height--1_8">
+                    {{ layoutObj?.name }}
+                </div>
+            </ng-container>
+            <!-- Main title -->
+            <ng-container *ngIf="!idLayout">
+                <div class="zs-font-size--16 zs-font-weight--500 zs-text-color--orange zs-line-height--1_8">
+                    {{ 'form.layout.new-title' | translate }}
+                </div>
+            </ng-container>
+            <!-- Subtitle -->
+            <p class="zs-font-size--16 zs-text-color--warmgrey">{{ 'form.layout.title' | translate }}</p>
+
+        </div>
+        <ng-container *ngIf="!!idLayout">
+            <div class="col-lg-5 col-md-6 col-sm-12 zs-bg-whitesmoke d-flex align-items-center p-0">
+                <div class="p-3">
+                    <p class="zs-font-size--14 zs-text-color--alluminium mb-0">
+                        <strong>{{ 'form.creationDate-label' | translate }}</strong>
+                        {{ layoutObj?.creationDate | date : 'dd/MM/yyyy HH:mm' }}
+                        <strong>{{ layoutObj?.creationUser }}</strong>
+                    </p>
+                    <p class="zs-font-size--14 zs-text-color--alluminium mb-0">
+                        <strong>{{ 'form.latModifiedDate-label' | translate }}</strong>
+                        {{ layoutObj?.modificationDate | date : 'dd/MM/yyyy HH:mm' }}
+                        <strong>{{ layoutObj?.modificationUser }}</strong>
+                    </p>
+                </div>
+            </div>
+        </ng-container>
+        <div class="row">
+            <div class="col-12">
+                <form [formGroup]="layoutForm" class="container-fluid mt-3">
+                    <!-- Nome Layout -->
+                    <div class="row gx-5 mt-3">
+                        <div class="col-12 d-flex align-items-center">
+                            <mat-form-field appearance="fill" class="w-100">
+                                <mat-label>{{ 'form.layout.label.name' | translate }}</mat-label>
+                                <input
+                                        placeholder="{{'form.layout.placeholder.name' | translate}}"
+                                        matInput
+                                        formControlName="name"
+                                />
+                                @if (layoutForm.get('name')?.invalid && layoutForm.get('name')?.touched) {
+                                    <mat-error>{{ 'form.invalid-value' | translate }}</mat-error>
+                                }
+                            </mat-form-field>
+                        </div>
+                    </div>
+
+                    <!-- Selettore dispositivi -->
+                    <div class="device-selector mb-3 mt-3">
+                        <button mat-stroked-button
+                                *ngFor="let d of objectKeys(devices)"
+                                class=" me-2 zs-border-sokeygrey zs-text-uppercase zs-letter-spacing--05"
+                                [class.active]="selectedDevice === d"
+                                [ngStyle]="{
+                                    'background-color': deviceColor[d],
+                                    'border-color': deviceColor[d]
+                                  }"
+                                (click)="setDevice(d)"
+                                type="button"
+                        >
+                            <mat-icon>{{ getDeviceIcon(devices[d]) }}</mat-icon>
+                            {{ devices[d] | uppercase }}
+
+
+                        </button>
+                    </div>
+
+                    <!-- Layout con griglia + sidebar -->
+                    <div class="row">
+                        <!-- Colonna principale -->
+                        <div class="col-9 col-xl-10 d-flex flex-column">
+                            <!-- Header con colonne -->
+                            <div class="grid-header d-flex">
+                                <div *ngFor="let idx of columnArray; let i = index"
+                                     class="px-2 border text-center flex-grow-1">
+                                    {{ i + 1 }}
+                                </div>
+                            </div>
+
+                            <!-- Accordion container -->
+                            <div class="accordion-container">
+                                <div class="accordion" *ngFor="let accordionCtrl of accordionControls; let ai = index">
+                                    <!-- Intestazione accordion -->
+                                    <div class="d-flex align-items-center justify-content-between mb-2">
+                                        <!-- Dati testuali: name, labelIT, labelEN -->
+                                        <div>
+                                            <strong>{{ 'dialog.new-accordion.name' | translate }} {{ accordionCtrl.get('name')?.value }}</strong>
+                                            {{ 'dialog.new-accordion.labelIT' | translate }} {{ accordionCtrl.get('labelIT')?.value }}
+                                            {{ 'dialog.new-accordion.labelEN' | translate }}{{ accordionCtrl.get('labelEN')?.value }}
+                                        </div>
+
+                                        <!-- Icon actions -->
+                                        <div class="d-flex gap-2">
+                                            <button
+                                                    *ngIf="ai > 0"
+                                                    mat-icon-button
+                                                    color="primary"
+                                                    (click)="moveAccordionUp(ai)"
+                                                    matTooltip="{{ 'form.layout.up-accordion-tooltip' | translate}}">
+                                                <mat-icon>arrow_upward</mat-icon>
+                                            </button>
+                                            <button
+                                                    *ngIf="ai < accordionControls.length - 1"
+                                                    mat-icon-button
+                                                    color="primary"
+                                                    (click)="moveAccordionDown(ai)"
+                                                    matTooltip="{{ 'form.layout.down-accordion-tooltip' | translate}}">
+                                                <mat-icon>arrow_downward</mat-icon>
+                                            </button>
+                                            <button
+                                                    mat-icon-button
+                                                    (click)="removeAccordion(ai)"
+                                                    matTooltip="{{ 'form.layout.delete-accordion-tooltip' | translate}}">
+                                                <mat-icon>delete</mat-icon>
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <!-- Righe -->
+                                    <div
+                                            class="row-drop row"
+                                            *ngFor="let row of getUniqueRows(accordionCtrl.get(devices[selectedDevice])?.value)"
+                                            cdkDropList
+                                            [id]="'accordion-' + ai + '-row-' + row"
+                                            [cdkDropListData]="getFieldsByRow(accordionCtrl.get(devices[selectedDevice])?.value, row)"
+                                            [cdkDropListConnectedTo]="['availableList']"
+                                            (cdkDropListDropped)="drop($event, accordionCtrl, row)"
+                                    >
+                                        <div
+                                                class="box"
+                                        *ngFor="let field of getFieldsByRow(accordionCtrl.get(devices[selectedDevice])?.value, row); let fi = index; trackBy: trackByFn"
+                                        cdkDrag
+                                        [cdkDragData]="field"
+                                        [ngClass]="getColumnClasses(field)"
+                                        [ngStyle]="{ 'background-color': deviceColor[selectedDevice] }">
+
+                                        {{ field.componentName }} - {{ field.row }} - {{ field.endingCol }} - {{ field.startingCol }}
+
+                                        <!-- Size buttons -->
+                                        <div class="d-flex justify-content-end align-items-center gap-1 mt-1">
+                                          <button mat-icon-button (click)="resizeField(accordionCtrl, field, -1)" matTooltip="Reduce">
+                                            <mat-icon>remove</mat-icon>
+                                          </button>
+                                          <button mat-icon-button (click)="resizeField(accordionCtrl, field, +1)" matTooltip="Add">
+                                            <mat-icon>add</mat-icon>
+                                          </button>
+
+                                        </div>
+                                      </div>
+
+                                    </div>
+
+                                    <!-- Drop vuoto -->
+                                    <div
+                                            class="row-drop empty"
+                                            *ngIf="getUniqueRows(accordionCtrl.get(devices[selectedDevice])?.value).length === 0"
+                                            cdkDropList
+                                            [id]="'accordion-' + ai + '-row-0'"
+                                            [cdkDropListData]="[]"
+                                            [cdkDropListConnectedTo]="['availableList']"
+                                            (cdkDropListDropped)="drop($event, accordionCtrl, 0)">
+                                        <span class="placeholder" [ngStyle]="{ 'background-color': deviceColor[selectedDevice] }">{{ 'form.layout.drop-field' | translate}}</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Aggiungi sezione -->
+                            <div class="my-3">
+                                <button mat-stroked-button color="primary" (click)="addSection()" type="button">
+                                    <mat-icon>add</mat-icon>
+                                    Aggiungi sezione
+                                </button>
+                            </div>
+
+                            <!-- ACTIONS -->
+                            <ng-container *ngIf="!systemEntityFlg">
+                                <div class="d-flex justify-content-end mt-3">
+                                    <div class="col-md-12 mb-4">
+                                        <div class="d-flex justify-content-end flex-wrap m-0 sm-m-0 m-lg-2"
+                                             [ngClass]="{'float-end': !idLayout}">
+                                            <button mat-stroked-button
+                                                    class="zs-border-darkblue zs-text-uppercase zs-letter-spacing--05 mb-sm-2 me-2 ms-lg-5 ms-md-4 ms-0 mb-2"
+                                                    matTooltip="{{'form.undo' | translate}}"
+                                                    type="button">
+                                                {{ 'form.undo' | translate }}
+                                            </button>
+                                            <button mat-flat-button color="primary"
+                                                    class="zs-text-uppercase zs-letter-spacing--05 mb-sm-2 me-2 mb-2"
+                                                    [disabled]="layoutForm.invalid"
+                                                    (click)="saveLayout()"
+                                                    matTooltip="{{'form.save' | translate}}">
+                                                {{ 'form.save' | translate }}
+                                            </button>
+                                            <button *ngIf="idLayout" mat-flat-button color="warn"
+                                                    class="zs-text-uppercase zs-letter-spacing--05 me-sm-2 mb-2"
+                                                    type="button" (click)="deleteLayout()"
+                                                    matTooltip="{{'form.delete' | translate}}">
+                                                {{ 'form.delete' | translate }}
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </ng-container>
+                        </div>
+
+                        <!-- Sidebar available -->
+                        <div class="col-3 col-xl-2 sidebar-fields h-100 d-flex flex-column">
+                            <div class="available-container">
+                                <h3>Available fields</h3>
+                                <div
+                                        cdkDropList
+                                        id="availableList"
+                                        [cdkDropListData]="allComponents"
+                                        [cdkDropListConnectedTo]="getConnectedDropLists()"
+                                        (cdkDropListDropped)="dropAvailable($event)"
+                                        class="available-list"
+                                >
+                                    <div class="box" *ngFor="let comp of allComponents" cdkDrag [cdkDragData]="comp">
+                                        {{ comp.name }}
+                                    </div>
+                                </div>
+                            </div>
+                            <hr/>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Spinner -->
+<div *ngIf="isLoading">
+    <div class="position-absolute w-100 h-100 zs-bg-overlay">
+        <mat-progress-spinner
+                strokeWidth="2"
+                [diameter]="50"
+                color="primary"
+                mode="indeterminate"
+                class="mx-auto position-absolute top-50 start-50 translate-middle"
+        >
+        </mat-progress-spinner>
+    </div>
+</div>

@@ -1,0 +1,245 @@
+<div class="container-fluid ms-2 px-4 pt-4 zs-bg-white position-relative zs-height-container zs-scrollbar"
+     *ngIf="!isLoading">
+
+  <div class="row">
+    <div class="col-lg-7 col-md-6 col-sm-12 px-3">
+      <!-- Title -->
+      <ng-container *ngIf="!!idPolicy">
+        <div class="zs-font-size--16 zs-font-weight--500 zs-text-color--dark zs-line-height--1_8">
+          {{ policyObj?.name }}
+        </div>
+      </ng-container>
+      <!-- Main title -->
+      <ng-container *ngIf="!idPolicy">
+        <div class="zs-font-size--16 zs-font-weight--500 zs-text-color--orange zs-line-height--1_8">
+          {{ 'form.policy.new-title' | translate }}
+        </div>
+      </ng-container>
+      <!-- Subtitle -->
+      <p class="zs-font-size--16 zs-text-color--warmgrey">{{ 'form.policy.title' | translate }}</p>
+    </div>
+
+    <ng-container *ngIf="!!idPolicy">
+      <div class="col-lg-5 col-md-6 col-sm-12 zs-bg-whitesmoke d-flex align-items-center p-0">
+        <div class="p-3">
+          <p class="zs-font-size--14 zs-text-color--alluminium mb-0">
+            <strong>{{ 'form.creationDate-label' | translate }}</strong>
+            {{ policyObj?.creationDate | date : 'dd/MM/yyyy HH:mm' }}
+            <strong>{{ policyObj?.creationUser }}</strong>
+          </p>
+          <p class="zs-font-size--14 zs-text-color--alluminium mb-0">
+            <strong>{{ 'form.latModifiedDate-label' | translate }}</strong>
+            {{ policyObj?.modificationDate | date : 'dd/MM/yyyy HH:mm' }}
+            <strong>{{ policyObj?.modificationUser }}</strong>
+          </p>
+        </div>
+      </div>
+    </ng-container>
+  </div>
+
+  <!-- FORM -->
+  <form [formGroup]="policyForm">
+    <!--name / label-->
+    <div class="row gx-5 mt-3">
+      <div class="col-lg-6 col-md-6 col-sm-12 d-flex align-items-center">
+        <mat-form-field class="w-100" appearance="fill">
+          <mat-label>{{ 'form.policy.label.name' | translate }}</mat-label>
+          <input matInput formControlName="name"
+                 placeholder="{{'form.policy.label.name' | translate}}"/>
+          @if (policyForm.get('name')?.invalid && policyForm.get('name')?.touched) {
+            <mat-error>{{ 'form.invalid-value' | translate }}</mat-error>
+          }
+        </mat-form-field>
+      </div>
+      <div class="col-lg-6 col-md-6 col-sm-12 d-flex align-items-center">
+        <mat-form-field class="w-100" appearance="fill">
+          <mat-label>{{ 'form.policy.label.label' | translate }}</mat-label>
+          <input matInput formControlName="label" placeholder="{{'form.policy.label.label' | translate}}"/>
+          @if (policyForm.get('label')?.invalid && policyForm.get('label')?.touched) {
+            <mat-error>{{ 'form.invalid-value' | translate }}</mat-error>
+          }
+        </mat-form-field>
+      </div>
+    </div>
+
+    <!-- ADD ACE BUTTON -->
+    <div class="mb-4 d-flex align-items-center" *ngIf="!systemEntityFlg">
+      <button mat-stroked-button color="primary" type="button" (click)="addAce()">
+        <mat-icon>add</mat-icon>
+        {{ 'form.policy.label.addAce' | translate }}
+      </button>
+    </div>
+
+    <!-- ACE LIST -->
+    <div formArrayName="aces" class="mt-1">
+      <div *ngFor="let aceForm of entityAceList.controls; let i = index"
+           [formGroupName]="i"
+           class="p-3 border rounded mb-4">
+
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h6 class="m-0"> {{ 'form.policy.label.ace' | translate }} {{ i + 1 }}</h6>
+          <ng-container *ngIf="!systemEntityFlg">
+            <button mat-icon-button type="button" (click)="removeAce(i)">
+              <mat-icon>close</mat-icon>
+            </button>
+          </ng-container>
+        </div>
+
+        <!--         form ace -->
+        <div class="row gx-5 mt-3">
+          <div class="col-md-6 col-sm-12">
+            <mat-form-field appearance="fill" class="w-100">
+              <mat-label>{{ 'form.policy.label.principalType' | translate }}</mat-label>
+              <mat-select formControlName="principalType"
+                          placeholder="{{'form.policy.placeholder.principalType' | translate}}">
+                <mat-option *ngFor="let principal of principalType" [value]="principal">
+                  {{ principal }}
+                </mat-option>
+              </mat-select>
+              @if (aceForm.get('principalType')?.invalid && aceForm.get('principalType')?.touched) {
+                <mat-error>{{ 'form.invalid-value' | translate }}</mat-error>
+              }
+            </mat-form-field>
+          </div>
+
+          <div class="col-md-6 col-sm-12" *ngIf="!!aceForm.get('principalType')?.value && aceForm.get('principalType')?.value !== principalTypeChiunque">
+            <mat-form-field appearance="fill" class="w-100">
+              <mat-label>{{ 'form.policy.label.principalSourceType' | translate }}</mat-label>
+              <mat-select formControlName="principalSourceType"
+                          placeholder="{{'form.policy.placeholder.principalSourceType' | translate}}">
+                <mat-option *ngFor="let source of sourceType" [value]="source">
+                  {{ source }}
+                </mat-option>
+              </mat-select>
+              @if (aceForm.get('principalSourceType')?.invalid && aceForm.get('principalSourceType')?.touched) {
+                <mat-error>{{ 'form.invalid-value' | translate }}</mat-error>
+              }
+            </mat-form-field>
+          </div>
+
+          <div class="col-12" *ngIf="!!aceForm.get('principalType')?.value && aceForm.get('principalType')?.value !== principalTypeChiunque">
+            <mat-form-field appearance="fill" class="w-100">
+              <mat-label>{{ 'form.policy.label.principalValueId' | translate }}</mat-label>
+              <input type="text"
+                     matInput
+                     [matAutocomplete]="autoRef"
+                     formControlName="principalValueId"
+                     [placeholder]="'form.policy.placeholder.principalValueId' | translate"
+                     (input)="filterReferences($event, i)"
+                     [disabled]="!!this.systemEntityFlg">
+              <mat-autocomplete #autoRef="matAutocomplete"
+                                [displayWith]="displayReference.bind(this)"
+                                (opened)="resetFilter(i)">
+                <mat-option *ngFor="let ref of filteredReferences[i]" [value]="ref">
+                  {{ ref.name }}
+                </mat-option>
+              </mat-autocomplete>
+
+              @if (aceForm.get('principalValueId')?.invalid && aceForm.get('principalValueId')?.touched) {
+                <mat-error>{{ 'form.invalid-value' | translate }}</mat-error>
+                }
+            </mat-form-field>
+          </div>
+        </div>
+
+        <!--    Jobs -->
+        <div class="row gx-5 mt-3">
+          <!-- Autocomplete Multi-selezione -->
+          <div class="col-lg-6 col-md-12 col-sm-12 d-flex align-items-center">
+            <mat-form-field appearance="fill" class="w-100">
+              <mat-label>{{ 'form.policy.label.jobs' | translate }}</mat-label>
+              <input
+                type="text"
+                matInput
+                [disabled]="!!systemEntityFlg"
+                [formControl]="jobAutocompleteControls[i]"
+                [matAutocomplete]="autoJob"
+                placeholder="{{ 'form.policy.placeholder.jobs' | translate }}"
+              />
+              <mat-autocomplete
+                #autoJob="matAutocomplete"
+                (optionSelected)="onSelectJob($event.option.value, i)"
+              >
+                <!-- Mostra opzioni filtrate -->
+                <mat-option *ngFor="let job of filteredJobs[i]" [value]="job">
+                  {{ job.jobName }} ({{ job.label || '' }})
+                </mat-option>
+              </mat-autocomplete>
+            </mat-form-field>
+          </div>
+
+          <!-- Lista selezionati -->
+          <ng-container *ngIf="aceForm.get('jobs')?.value?.length > 0">
+            <div class="col-lg-12 col-md-12 col-sm-12 d-flex flex-column">
+              <mat-label class="ps-1">{{ 'form.policy.label.jobsSelected' | translate }}</mat-label>
+              <div class="mt-3 selected-list-scroll">
+                <mat-list>
+                  <mat-list-item
+                    class="list-item-vertical-align"
+                    *ngFor="let job of aceForm.get('jobs')?.value"
+                  >
+            <span class="w-100 d-flex justify-content-between align-items-center">
+              <span class="item-name">
+                {{ job.jobName }} ({{ job.label || '' }})
+              </span>
+              <mat-icon
+                *ngIf="!systemEntityFlg"
+                class="zs-cursor--pointer"
+                (click)="removeSelectedJob(job, i)"
+              >
+                close
+              </mat-icon>
+            </span>
+                  </mat-list-item>
+                </mat-list>
+              </div>
+            </div>
+          </ng-container>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ACTIONS -->
+    <ng-container *ngIf="!systemEntityFlg">
+      <div class="d-flex justify-content-end mt-3">
+        <div class="col-md-12 mb-4">
+          <div class="d-flex justify-content-end flex-wrap m-0 sm-m-0 m-lg-2" [ngClass]="{'float-end': !idPolicy}">
+            <button mat-stroked-button
+                    class="zs-border-darkblue zs-text-uppercase zs-letter-spacing--05 mb-sm-2 me-2 ms-lg-5 ms-md-4 ms-0 mb-2"
+                    matTooltip="{{'form.undo' | translate}}"
+                    type="button">
+              {{ 'form.undo' | translate }}
+            </button>
+            <button mat-flat-button color="primary"
+                    class="zs-text-uppercase zs-letter-spacing--05 mb-sm-2 me-2 mb-2"
+                    [disabled]="policyForm.invalid"
+                    (click)="savePolicy()"
+                    matTooltip="{{'form.save' | translate}}"
+                    type="button">
+              {{ 'form.save' | translate }}
+            </button>
+            <button *ngIf="idPolicy" mat-flat-button color="warn"
+                    class="zs-text-uppercase zs-letter-spacing--05 me-sm-2 mb-2"
+                    type="button" (click)="deletePolicy()"
+                    matTooltip="{{'form.delete' | translate}}">
+              {{ 'form.delete' | translate }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </ng-container>
+  </form>
+</div>
+
+<!-- Spinner -->
+<div *ngIf="isLoading">
+  <div
+    class="position-absolute zs-position-top--50 zs-position-start--50 zs-position-translate--middle w-100 h-100 zs-bg-overlay zs-zindex--999">
+    <mat-progress-spinner strokeWidth="2" [diameter]="50"
+                          color="primary"
+                          mode="indeterminate"
+                          class="mx-auto position-absolute zs-position-top--50 zs-position-start--50 zs-position-translate--middle">
+    </mat-progress-spinner>
+  </div>
+</div>

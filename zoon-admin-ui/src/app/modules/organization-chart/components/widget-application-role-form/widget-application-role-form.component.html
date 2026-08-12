@@ -1,0 +1,168 @@
+<div class="container-fluid ms-2 px-4 pt-4 zs-bg-white position-relative zs-height-container zs-scrollbar"
+     *ngIf="!isLoading">
+
+  <div class="row">
+    <div class="col-lg-7 col-md-6 col-sm-12 px-3">
+      <!-- Title -->
+      <ng-container *ngIf="!!idApplicationRole">
+        <div class="zs-font-size--16 zs-font-weight--500 zs-text-color--dark zs-line-height--1_8">
+          <!--          {{ originProperty.repr[language] }}-->
+          {{ applicationRoleObj?.roleName }}
+        </div>
+      </ng-container>
+      <ng-container *ngIf="!idApplicationRole">
+        <div class="zs-font-size--16 zs-font-weight--500 zs-text-color--orange zs-line-height--1_8">
+          {{ "form.application-role.new-title" | translate }}
+        </div>
+      </ng-container>
+      <!-- Subtitle -->
+      <p
+        class="zs-font-size--16 zs-text-color--warmgrey">{{ "form.application-role.title" | translate }}</p>
+    </div>
+    <ng-container *ngIf="!!idApplicationRole">
+      <div class="col-lg-5 col-md-6 col-sm-12 zs-bg-whitesmoke d-flex align-items-center p-0">
+        <div class="p-3">
+          <p class="zs-font-size--14 zs-text-color--alluminium mb-0">
+            <strong>{{ 'form.creationDate-label' | translate }}</strong>
+            {{ applicationRoleObj?.creationDate | date : 'dd/MM/yyyy HH:mm' }}
+            <strong>{{ applicationRoleObj?.creationUser }}</strong>
+          </p>
+          <p class="zs-font-size--14 zs-text-color--alluminium mb-0">
+            <strong>{{ 'form.latModifiedDate-label' | translate }}</strong>
+            {{ applicationRoleObj?.modificationDate | date : 'dd/MM/yyyy HH:mm' }}
+            <strong>{{ applicationRoleObj?.modificationUser }}</strong>
+          </p>
+        </div>
+      </div>
+    </ng-container>
+
+    <form [formGroup]="applicationRoleForm" class="container-fluid mt-5">
+
+      <!--  Nome -->
+      <div class="row gx-5 mt-3">
+        <div class="col-lg-6 col-md-6 col-sm-12 d-flex align-items-center">
+          <mat-form-field appearance="fill" class="w-100">
+            <mat-label>{{ 'form.application-role.label.roleName' | translate }}</mat-label>
+            <input placeholder="{{'form.application-role.placeholder.roleName' | translate}}"
+                   matInput
+                   formControlName="roleName"
+            >
+            @if (applicationRoleForm.get('roleName')?.invalid && applicationRoleForm.get('roleName')?.touched) {
+              <mat-error>{{ 'form.invalid-value' | translate }}</mat-error>
+            }
+          </mat-form-field>
+        </div>
+        <!--  Etichetta      -->
+        <div class="col-lg-6 col-md-6 col-sm-12 d-flex align-items-center">
+          <mat-form-field appearance="fill" class="w-100">
+            <mat-label>{{ 'form.application-role.label.description' | translate }}</mat-label>
+            <input placeholder="{{'form.application-role.placeholder.description' | translate}}"
+                   matInput
+                   formControlName="description"
+            >
+            @if (applicationRoleForm.get('description')?.invalid && applicationRoleForm.get('description')?.touched) {
+              <mat-error>{{ 'form.invalid-value' | translate }}</mat-error>
+            }
+          </mat-form-field>
+        </div>
+      </div>
+
+      <!--   parentId      -->
+      <div class="row gx-5 mt-3">
+        <div class="col-lg-12 col-md-12 col-sm-12 d-flex align-items-center">
+          <mat-form-field class="w-100">
+            <mat-label>{{ 'form.application-role.label.parentId' | translate }}</mat-label>
+            <mat-select formControlName="parentId"
+                        placeholder="{{'form.application-role.placeholder.parentId' | translate}}"
+                        [compareWith]="compareApplicationRole">
+              @for (applicationRole of allApplicationRole; track applicationRole) {
+                <mat-option [value]="applicationRole">{{ applicationRole.roleName }}</mat-option>
+              }
+            </mat-select>
+            @if (applicationRoleForm.get('parentId')?.invalid && applicationRoleForm.get('parentId')?.touched) {
+              <mat-error>{{ 'form.invalid-value' | translate }}</mat-error>
+            }
+          </mat-form-field>
+        </div>
+      </div>
+
+
+      <!-- Jobs -->
+      <div class="row gx-5 mt-3">
+        <div class="col-lg-6 col-md-12 col-sm-12 d-flex align-items-center">
+          <!-- Autocomplete Multi-selezione -->
+          <mat-form-field appearance="fill" class="w-100">
+            <mat-label>{{ 'form.application-role.label.zoonJobs' | translate }}</mat-label>
+            <input type="text"
+                   matInput
+                   [formControl]="autocompleteControl"
+                   [matAutocomplete]="auto"
+                   placeholder="{{ 'form.application-role.placeholder.zoonJobs' | translate }}"/>
+            <mat-autocomplete #auto="matAutocomplete" (optionSelected)="onSelect($event.option.value)">
+              <!-- Mostra opzioni filtrate -->
+              <mat-option *ngFor="let item of filteredJobs" [value]="item">
+                {{ item.jobName }}
+              </mat-option>
+            </mat-autocomplete>
+          </mat-form-field>
+        </div>
+        <ng-container *ngIf="!!selectedJobs && selectedJobs.length >0">
+          <div class="col-lg-12 col-md-12 col-sm-12 d-flex flex-column">
+            <mat-label class="ps-1">{{ 'form.application-role.label.zoonJobsSelected' | translate }}
+            </mat-label>
+            <div class="mt-3 selected-list-scroll">
+              <mat-list>
+                <mat-list-item class="list-item-vertical-align" *ngFor="let item of selectedJobs">
+                                    <span class="w-100 d-flex justify-content-between align-items-center">
+                                    <span class="item-name">{{ item.jobName }}</span>
+                                    <mat-icon class="zs-cursor--pointer" (click)="removeSelected(item)">close</mat-icon>
+                                    </span>
+                </mat-list-item>
+              </mat-list>
+            </div>
+          </div>
+        </ng-container>
+      </div>
+
+      <!-- ACTION -->
+      <div class="d-flex justify-content-end mt-3">
+        <div class="col-md-12 mb-4">
+          <div class="d-flex justify-content-end flex-wrap m-0 sm-m-0 m-lg-2"
+               [ngClass]="{'float-end': !idApplicationRole}">
+            <button mat-stroked-button
+                    class="zs-border-darkblue zs-text-uppercase zs-letter-spacing--05 mb-sm-2 me-2 ms-lg-5 ms-md-4 ms-0 mb-2"
+                    matTooltip="{{'form.undo' | translate}}">
+              {{ 'form.undo' | translate }}
+            </button>
+
+            <button type="button" mat-flat-button [color]="'primary'"
+                    class="zs-text-uppercase zs-letter-spacing--05 me-sm-2 mb-2"
+                    matTooltip="{{'form.save' | translate}}"
+                    [disabled]="applicationRoleForm.invalid"
+                    (click)="saveApplicationRole()">
+              {{ 'form.save' | translate }}
+            </button>
+            <button *ngIf="!!idApplicationRole" type="button" mat-flat-button [color]="'warn'"
+                    class="zs-text-uppercase zs-letter-spacing--05 me-sm-2 mb-2"
+                    (click)="deleteApplicationRole()"
+                    matTooltip="{{'form.delete' | translate}}">
+              {{ 'form.delete' | translate }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Spinner -->
+<div *ngIf="isLoading">
+  <div
+    class="position-absolute zs-position-top--50 zs-position-start--50 zs-position-translate--middle w-100 h-100 zs-bg-overlay zs-zindex--999">
+    <mat-progress-spinner strokeWidth="2" [diameter]="50"
+                          color="primary"
+                          mode="indeterminate"
+                          class="mx-auto position-absolute zs-position-top--50 zs-position-start--50 zs-position-translate--middle">
+    </mat-progress-spinner>
+  </div>
+</div>
