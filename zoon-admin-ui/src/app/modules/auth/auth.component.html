@@ -40,8 +40,8 @@
         <input id="realm" type="text" [(ngModel)]="realm" name="realm" />
       </div>
 
-      <div class="auth-error" *ngIf="errorMessage">
-        <span>{{ errorMessage }}</span>
+      <div class="auth-error" *ngIf="errorMsg">
+        <span>{{ errorMsg }}</span>
       </div>
 
       <button type="submit" class="auth-btn" [disabled]="loading">

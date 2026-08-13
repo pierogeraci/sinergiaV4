@@ -46,5 +46,8 @@
     "karma-jasmine-html-reporter": "~2.1.0",
     "sass": "^1.88.0",
     "typescript": "~5.7.2"
+  },
+  "overrides": {
+    "tar": "^7.4.3"
   }
 }
