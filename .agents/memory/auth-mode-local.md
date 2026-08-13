@@ -49,3 +49,8 @@ Non usare `map.getOrDefault("key", "")` su `Map<?,?>` — usare `map.containsKey
 - **Adapter IDM locale non deve persistere domain model**: `MongoDbAdapter.update/save` accetta solo `BaseZoonDocument` — passargli un domain model (UserModel/GroupModel/RoleModel) lancia ClassCastException, e salvare il model crea doc spuri `_id:"null"` che rompono le GET. L'adapter locale deve solo assegnare keycloakId/mergiare campi e restituire il model; la persistenza dei *ZoonDocument* è dei Service. Per aggiornare un singolo campo usare `replaceFieldValue` (update parziale per _id).
 - **JbpmnAdapter in local mode**: Business Central (porta 8081) non esiste in locale — createUser/deleteUser verso BC vanno saltati con guard su `auth.mode=local`, altrimenti POST /api/users fallisce sempre.
 - **Mapper domain→document in create**: l'id del model è null in creazione; `new ObjectId(null)` esplode ("hexString can not be null") — generare un ObjectId nuovo se assente.
+
+## Ruoli admin
+- I controlli di autorizzazione admin usano il claim `profile-roles`, non `roles`; i due claim sono distinti e confonderli produce negazioni silenziose (400).
+- Il JWT locale concede il ruolo admin solo agli utenti in `local-auth.admin-users` (stessa property per entrambi gli emettitori di token).
+**Why:** un check per username o un claim mancante rende gli endpoint admin inutilizzabili o, peggio, scavalcabili.

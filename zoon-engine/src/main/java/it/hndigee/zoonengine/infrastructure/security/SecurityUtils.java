@@ -108,6 +108,22 @@ public class SecurityUtils {
 
     }
 
+    // FIX (Piero Geraci): getRoleListFromToken legge il claim "roles" (role-claim-name), non i
+    // ruoli di profilo. Questo metodo espone il claim configurato in profile-roles-claim
+    // ("profile-roles"), usato per i controlli di autorizzazione admin.
+    @SuppressWarnings("unchecked")
+    public List<String> getProfileRolesFromToken() {
+        JwtAuthenticationToken authToken = (JwtAuthenticationToken) SecurityContextHolder.getContext().getAuthentication();
+        if (authToken == null || authToken.getToken() == null) {
+            throw new IllegalStateException("Token JWT non disponibile!");
+        }
+        Object claim = authToken.getToken().getClaims().get(profileRolesClaim);
+        if (claim instanceof List) {
+            return ((List<Object>) claim).stream().map(String::valueOf).toList();
+        }
+        return List.of();
+    }
+
     public Map<String, Object> getCurrentUserInfo() {
         JwtAuthenticationToken authToken = (JwtAuthenticationToken) SecurityContextHolder.getContext().getAuthentication();
 

@@ -1106,6 +1106,12 @@ public class ZoonEntityService implements ZoonEntityUseCase{
         }
     }
 
+    // FIX (Piero Geraci): guardia anti-ricorsione per updateContents. Se un content referenzia
+    // la stessa entità (o esiste un ciclo tra entità), la cascata di update genera ad ogni giro
+    // un nuovo id (versionamento) e ricorre all'infinito (StackOverflow -> 500 su DELETE/PUT).
+    // Tracciamo per thread i nomi entità (stabili tra versioni) già in aggiornamento.
+    private static final ThreadLocal<Set<String>> CONTENTS_UPDATE_IN_PROGRESS = ThreadLocal.withInitial(HashSet::new);
+
     private void updateContents(ZoonEntity oldEntity, ObjectId newId, String tenantId, String currentUser) {
         if (oldEntity.getContents() == null) return;
 
@@ -1124,15 +1130,33 @@ public class ZoonEntityService implements ZoonEntityUseCase{
         for (Content2Entity relation : byReferenceId) {
             relation.getChildrenIds().forEach(relationId -> {
                 ZoonEntity zoonEntity = findById(relationId, tenantId);
-                zoonEntity.getContents()
-                        .stream()
-                        .filter(content ->
-                                content.getContent().getId().equals(oldEntity.getId()))
-                        .findFirst()
-                        .ifPresent(zoonContent -> {
-                            zoonContent.setContent(new Reference(newId, null, null, null, null));
-                            update(zoonEntity, tenantId, currentUser);
-                        });
+                if (zoonEntity == null || zoonEntity.getContents() == null) {
+                    return;
+                }
+                // FIX (Piero Geraci): salta le entità già in aggiornamento in questa catena
+                // (auto-referenza o ciclo) per evitare la ricorsione infinita.
+                if (!CONTENTS_UPDATE_IN_PROGRESS.get().add(zoonEntity.getEntityName())) {
+                    return;
+                }
+                try {
+                    zoonEntity.getContents()
+                            .stream()
+                            .filter(content ->
+                                    content.getContent().getId().equals(oldEntity.getId()))
+                            .findFirst()
+                            .ifPresent(zoonContent -> {
+                                zoonContent.setContent(new Reference(newId, null, null, null, null));
+                                update(zoonEntity, tenantId, currentUser);
+                            });
+                } finally {
+                    Set<String> inProgress = CONTENTS_UPDATE_IN_PROGRESS.get();
+                    inProgress.remove(zoonEntity.getEntityName());
+                    // FIX (Piero Geraci): pulizia del ThreadLocal a fine catena per non lasciare
+                    // stato residuo sui thread riusati dal pool.
+                    if (inProgress.isEmpty()) {
+                        CONTENTS_UPDATE_IN_PROGRESS.remove();
+                    }
+                }
             });
         }
     }

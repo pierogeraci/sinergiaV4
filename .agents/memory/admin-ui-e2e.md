@@ -11,3 +11,7 @@ description: Lezioni durevoli per testare l'admin UI Zoon da browser e cause di 
 - **Attenzione**: mutare entità direttamente in Mongo bypassa il versioning dell'engine e può causare 500 su PUT successivi dall'UI. I flussi puliti via UI funzionano; non trarre conclusioni di bug da entità mutate a mano.
 - **NG0100 (ExpressionChanged)**: causato da BehaviorSubject sottoscritti in `ngAfterViewInit`; fix = `observeOn(asyncScheduler)` nel getter del service condiviso.
 - Campi obbligatori non ovvi nei form: property e content richiedono anche i placeholder IT/EN (e il widget per le property).
+
+## Cascate di update tra entità
+- Le cascate di update tra entità collegate devono avere una guardia anti-ricorsione basata su una chiave stabile (entityName), perché il versionamento genera un nuovo id ad ogni update: senza guardia, auto-referenze e cicli producono ricorsione infinita (500).
+- Limite noto: nei cicli la propagazione si ferma dopo un livello; l'invariante "tutte le referenze puntano alla latest version" non è garantito (esiste follow-up).

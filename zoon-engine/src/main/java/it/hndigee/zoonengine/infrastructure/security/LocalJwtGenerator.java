@@ -40,6 +40,11 @@ public class LocalJwtGenerator implements InitializingBean {
 
     private RSAPrivateKey privateKey;
 
+    // FIX (Piero Geraci): elenco (configurabile) degli utenti locali con ruolo admin;
+    // evita di assegnare "admin" a qualsiasi utente che effettua il login locale.
+    @Value("${local-auth.admin-users:testadmin,admin}")
+    private List<String> localAdminUsers;
+
     @Override
     public void afterPropertiesSet() throws Exception {
         this.privateKey = loadPrivateKey(privateKeyPath);
@@ -62,6 +67,11 @@ public class LocalJwtGenerator implements InitializingBean {
                     .claim("realm", realm)
                     .claim("groupMembership", groups != null ? groups : List.of())
                     .claim("roles",           roles  != null ? roles  : List.of())
+                    // FIX (Piero Geraci): il claim "profile-roles" (keycloak.profile-roles-claim)
+                    // mancava nel JWT locale: gli endpoint che verificano il ruolo admin
+                    // (es. reset password) fallivano sempre. Il ruolo admin viene assegnato
+                    // SOLO agli utenti amministrativi locali configurati, non a tutti gli utenti.
+                    .claim("profile-roles",   localAdminUsers.contains(username) ? List.of("admin") : List.of())
                     .claim("name", username)
                     .build();
 

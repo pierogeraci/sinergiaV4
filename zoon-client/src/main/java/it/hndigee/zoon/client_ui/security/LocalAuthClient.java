@@ -46,6 +46,11 @@ public class LocalAuthClient implements AuthTokenClient, InitializingBean {
     @Value("${local.user-manager.url:http://localhost:8082}")
     private String userManagerUrl;
 
+    // FIX (Piero Geraci): elenco (configurabile) degli utenti locali con ruolo admin;
+    // evita di assegnare "admin" a qualsiasi utente che effettua il login locale.
+    @Value("${local-auth.admin-users:testadmin,admin}")
+    private List<String> localAdminUsers;
+
     private RSAPrivateKey privateKey;
     private final RestTemplate restTemplate = new RestTemplate();
 
@@ -125,6 +130,11 @@ public class LocalAuthClient implements AuthTokenClient, InitializingBean {
                     .claim("realm", "master")
                     .claim("groupMembership", List.of())
                     .claim("roles", List.of())
+                    // FIX (Piero Geraci): il claim "profile-roles" (configurato in zoon-engine come
+                    // keycloak.profile-roles-claim) mancava nel JWT locale: gli endpoint che
+                    // verificano il ruolo admin (es. reset password) fallivano sempre con 400.
+                    // Il ruolo admin è assegnato SOLO agli utenti amministrativi locali configurati.
+                    .claim("profile-roles", localAdminUsers.contains(username) ? List.of("admin") : List.of())
                     .claim("name", username)
                     .build();
 

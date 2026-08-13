@@ -122,7 +122,20 @@ public class UserManagementController {
                 securityUtils.getCurrentUserInfo().getOrDefault("preferred_username", "system")
         );
 
-        if (!Objects.equals(opUser, "admin")) {
+        // FIX (Piero Geraci): il controllo era sull'username letterale "admin": qualunque altro
+        // amministratore riceveva 400 e, viceversa, bastava chiamarsi "admin" per resettare
+        // password altrui. Ora l'autorizzazione è strettamente basata sul ruolo "admin"
+        // nel claim profile-roles del token (nessun fallback sull'username).
+        boolean isAdmin;
+        try {
+            List<String> roles = securityUtils.getProfileRolesFromToken();
+            isAdmin = roles != null && roles.stream()
+                    .anyMatch(r -> r != null && r.equalsIgnoreCase("admin"));
+        } catch (Exception e) {
+            // claim ruoli assente o token non disponibile: nega
+            isAdmin = false;
+        }
+        if (!isAdmin) {
             throw new IllegalArgumentException("Only admin can reset password");
         }
 
