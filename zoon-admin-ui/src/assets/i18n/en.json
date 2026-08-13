@@ -32,6 +32,8 @@
         "infoTooltip": "View icon list",
         "color": "Icon color",
         "searchable": "Searchable",
+        "zoonDoc": "Document (zoonDoc)",
+        "zoonDocTooltip": "Marks the entity as a document: it will appear in the contents catalog",
         "layout": "Layout",
         "validationRuleId": "Validation rule",
         "securityRuleId": "Creation rule",

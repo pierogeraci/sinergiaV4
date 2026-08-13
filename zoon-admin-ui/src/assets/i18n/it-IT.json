@@ -66,6 +66,8 @@
         "infoTooltip": "Visualizzare elenco icone",
         "color": "Colore icona",
         "searchable": "Cercabile",
+        "zoonDoc": "Documento (zoonDoc)",
+        "zoonDocTooltip": "Marca l'entità come documento: comparirà nel catalogo dei contenuti",
         "layout": "Layout",
         "validationRuleId": "Regola di validazione",
         "securityRuleId": "Regola di creazione",
