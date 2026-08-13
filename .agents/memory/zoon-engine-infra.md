@@ -35,6 +35,7 @@ MongoDB + Keycloak + KIE Server sono unificati nel workflow `infrastructure` (ba
 `SERVER_PORT=8085` — risponde 401 (OAuth2 JWT richiesto) quando avviato correttamente.
 
 ## Aggiornamenti (ago 2026)
+- **KIE pronto e testato**: con WildFly+kie-server.war installati e il documento KieServerConfig (db ZoonEngine) per il tenant, la pagina Workflow carica senza TECHNICAL_ERROR_FAILED_RETRIVE_ACTIVE_PROCESSES; lista container vuota è normale senza processi deployati.
 - **/home/runner/services può essere ripulito tra sessioni**: WildFly era sparito; reinstallare da https://github.com/wildfly/wildfly/releases (26.1.3.Final) + kie-server-7.74.1.Final-ee8.war da Maven Central in standalone/deployments.
 - **RAM limite (~8GB, 10 JVM attive)**: Business Central (~2-3GB heap) NON può girare insieme a tutti i microservizi → deployare solo kie-server.war. JAVA_OPTS in standalone.conf: -Xmx1g -XX:MaxMetaspaceSize=512m.
 - **Utente KIE**: add-user.sh -a -u <user> -p <password> -g kie-server,admin,rest-all (credenziali negli env del workflow zoon-engine).
@@ -42,4 +43,6 @@ MongoDB + Keycloak + KIE Server sono unificati nel workflow `infrastructure` (ba
 - **Download in background muoiono col termine della shell**: scaricare in foreground con timeout adeguato.
 - **Ripristino dopo reset del container**: `bash zoon-infra/scripts/bootstrap.sh` reinstalla JDK24/Keycloak, installa zoon-utils e ricopia infrastructure-start.sh in /home/runner/services; poi `zoon-infra/db/mongodb/init-mongo.sh` ricrea le collection. ATTENZIONE: il dbpath Mongo è sotto /home/runner/services → **i dati Mongo si perdono al reset** (i seed di test vanno ricreati); Postgres (helium, Replit-managed) invece sopravvive, incluso testadmin/pwd_hash. Il primo login può fallire finché zoon-user-manager non è completamente su.
 - **Post-merge**: script `scripts/post-merge.sh` configurato in .replit (no-op + install zoon-utils se manca); i workflow ricompilano da soli al riavvio.
-- **KIE pronto e testato**: con WildFly+kie-server.war installati e il documento KieServerConfig (db ZoonEngine) per il tenant, la pagina Workflow carica senza TECHNICAL_ERROR_FAILED_RETRIVE_ACTIVE_PROCESSES; lista container vuota è normale senza processi deployati.
+- **WildFly/KIE richiede JDK11, non JDK ≥17** (`Policy.setPolicy` rimosso): add-user.sh e l'avvio falliscono con JDK recenti. Il provisioning è automatizzato in bootstrap.sh/kie-provision.sh — non ripetere i passi a mano.
+- **BPMN per jBPM 7**: evitare ioSpecification/dataInput senza itemDefinition (NPE del parser).
+- **CORS: il browser dei test usa `http://127.0.0.1:5000`** (non localhost) → CORS_URL deve includere entrambi; dopo modifica riavviare TUTTI i servizi che leggono CORS_URL, non solo engine.

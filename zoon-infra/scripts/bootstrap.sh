@@ -78,17 +78,45 @@ else
     "https://repo1.maven.org/maven2/org/kie/server/kie-server/7.74.1.Final/kie-server-7.74.1.Final-ee8.war"
   echo "[OK] kie-server.war deployato"
 fi
-# Utente applicativo KIE (idempotente) — richiede JDK per add-user.sh
-JAVA_HOME="$JDK24_DIR" "$WF_DIR/bin/add-user.sh" -a -u "$KIE_USER" -p "$KIE_PASS" \
-  -g kie-server,admin,rest-all >/dev/null 2>&1 && echo "[OK] utente KIE '$KIE_USER' configurato" \
-  || echo "[WARN] add-user.sh fallito (verificare manualmente)"
-# Heap ridotto: ~8GB RAM condivisi con 10 JVM
+# JDK 11 per WildFly/add-user.sh — JDK24 NON è supportato (Policy.setPolicy rimosso)
+# Installazione deterministica sotto $SERVICES_DIR (nessuna dipendenza da hash Nix)
+JDK11_DIR="$SERVICES_DIR/jdk11"
+if [[ -x "$JDK11_DIR/bin/java" ]]; then
+  echo "[OK] JDK11 già presente: $($JDK11_DIR/bin/java -version 2>&1 | head -1)"
+else
+  echo "[INSTALL] Download JDK 11 (Temurin)..."
+  TMP_J11=$(mktemp -d)
+  curl -fsSL -o "$TMP_J11/jdk11.tar.gz" \
+    "https://github.com/adoptium/temurin11-binaries/releases/download/jdk-11.0.27%2B6/OpenJDK11U-jdk_x64_linux_hotspot_11.0.27_6.tar.gz"
+  mkdir -p "$JDK11_DIR"
+  tar -xzf "$TMP_J11/jdk11.tar.gz" --strip-components=1 -C "$JDK11_DIR"
+  rm -rf "$TMP_J11"
+fi
+if [[ ! -x "$JDK11_DIR/bin/java" ]]; then
+  echo "[ERROR] JDK 11 non disponibile: WildFly/KIE non può essere configurato" >&2
+  exit 1
+fi
+echo "[OK] JDK11 per WildFly: $JDK11_DIR"
+
+# Utente applicativo KIE (idempotente) — DEVE riuscire, altrimenti KIE non è autenticabile
+if ! JAVA_HOME="$JDK11_DIR" "$WF_DIR/bin/add-user.sh" -a -u "$KIE_USER" -p "$KIE_PASS" \
+    -g kie-server,admin,rest-all >/dev/null 2>&1; then
+  echo "[ERROR] add-user.sh fallito: utente KIE non configurato" >&2
+  exit 1
+fi
+echo "[OK] utente KIE '$KIE_USER' configurato"
+
+# Heap ridotto (~8GB RAM condivisi con 10 JVM) + JDK11 per l'avvio di WildFly
 if ! grep -q "MaxMetaspaceSize=512m" "$WF_DIR/bin/standalone.conf"; then
-  cat >> "$WF_DIR/bin/standalone.conf" <<'WFEOF'
+  cat >> "$WF_DIR/bin/standalone.conf" <<WFEOF
 JAVA_OPTS="-Xms256m -Xmx1g -XX:MaxMetaspaceSize=512m -Djava.net.preferIPv4Stack=true"
 WFEOF
   echo "[OK] JAVA_OPTS WildFly configurati"
 fi
+# JAVA_HOME sempre allineato al JDK11 gestito (sovrascrive eventuali path stantii)
+sed -i '/^JAVA_HOME=/d' "$WF_DIR/bin/standalone.conf"
+echo "JAVA_HOME=$JDK11_DIR" >> "$WF_DIR/bin/standalone.conf"
+echo "[OK] JAVA_HOME WildFly → $JDK11_DIR"
 
 # --------------------------------------------------------------------------
 # 4. zoon-utils (install nel repo Maven locale)

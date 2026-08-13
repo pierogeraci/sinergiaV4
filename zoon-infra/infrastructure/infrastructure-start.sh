@@ -81,24 +81,45 @@ fi
 # ---- KIE Server su WildFly con standalone-full.xml ----
 # NOTA: richiede standalone-full.xml (non standalone.xml)
 # Causa errore: jboss.ejb.default-resource-adapter-name-service not found
+# Credenziali KIE uniche per add-user (bootstrap), avvio WildFly e provisioning
+KIE_USER="${KIE_SERVER_USER:-admin}"
+KIE_PASS="${KIE_SERVER_PASSWORD:-admin1!}"
+WF=/home/runner/services/wildfly/wildfly-26.1.3.Final
 if pgrep -f "standalone" > /dev/null 2>&1; then
   echo "[infra] KIE Server già in esecuzione"
+elif [ -f "$WF/bin/standalone.sh" ]; then
+  $WF/bin/standalone.sh \
+    -c standalone-full.xml \
+    -b 127.0.0.1 \
+    -Djboss.http.port=8180 \
+    "-Dorg.kie.server.id=kie-server" \
+    "-Dorg.kie.server.user=$KIE_USER" \
+    "-Dorg.kie.server.pwd=$KIE_PASS" \
+    "-Dorg.kie.server.location=http://localhost:8180/kie-server/services/rest/server" \
+    "-Dorg.kie.server.bypass.auth.user=true" \
+    >> /tmp/wildfly.log 2>&1 &
+  echo "[infra] KIE Server avviato PID=$!"
 else
-  WF=/home/runner/services/wildfly/wildfly-26.1.3.Final
-  if [ -f "$WF/bin/standalone.sh" ]; then
-    $WF/bin/standalone.sh \
-      -c standalone-full.xml \
-      -b 127.0.0.1 \
-      -Djboss.http.port=8180 \
-      "-Dorg.kie.server.id=kie-server" \
-      "-Dorg.kie.server.user=admin" \
-      "-Dorg.kie.server.pwd=admin1!" \
-      "-Dorg.kie.server.location=http://localhost:8180/kie-server/services/rest/server" \
-      "-Dorg.kie.server.bypass.auth.user=true" \
-      >> /tmp/wildfly.log 2>&1 &
-    echo "[infra] KIE Server avviato PID=$!"
+  echo "[infra] ERRORE: WildFly non installato — eseguire zoon-infra/scripts/bootstrap.sh (modulo Workflow NON disponibile)"
+fi
+
+# ---- Provisioning contenuto KIE (kjar + container + seed Mongo) ----
+# Bloccante: attende readiness del KIE Server, deploya zoon-workflows e seedda
+# KieServerConfig in Mongo. Un fallimento è segnalato chiaramente nei log del
+# workflow e in /tmp/kie-provision.failed.
+if [ -f "$WF/bin/standalone.sh" ] && [ -f /home/runner/workspace/zoon-infra/scripts/kie-provision.sh ]; then
+  echo "[infra] KIE provisioning in corso (log: /tmp/kie-provision.log)..."
+  rm -f /tmp/kie-provision.failed
+  if KIE_SERVER_USER="$KIE_USER" KIE_SERVER_PASSWORD="$KIE_PASS" \
+      bash /home/runner/workspace/zoon-infra/scripts/kie-provision.sh > /tmp/kie-provision.log 2>&1; then
+    echo "[infra] KIE provisioning OK: container zoon-workflows_1.0.0 e KieServerConfig pronti"
   else
-    echo "[infra] WildFly non installato, salto (opzionale — zoon-engine usa @Lazy)"
+    touch /tmp/kie-provision.failed
+    echo "[infra] ############################################################"
+    echo "[infra] ERRORE: KIE provisioning FALLITO — il modulo Workflow NON funzionerà."
+    echo "[infra] Dettagli (ultime righe di /tmp/kie-provision.log):"
+    tail -5 /tmp/kie-provision.log | sed 's/^/[infra]   /'
+    echo "[infra] ############################################################"
   fi
 fi
 
