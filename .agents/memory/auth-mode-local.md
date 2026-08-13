@@ -52,7 +52,9 @@ Non usare `map.getOrDefault("key", "")` su `Map<?,?>` — usare `map.containsKey
 
 ## Ruoli admin
 - I controlli di autorizzazione admin usano il claim `profile-roles`, non `roles`; i due claim sono distinti e confonderli produce negazioni silenziose (400).
-- Il JWT locale concede il ruolo admin solo agli utenti in `local-auth.admin-users` (stessa property per entrambi gli emettitori di token).
-**Why:** un check per username o un claim mancante rende gli endpoint admin inutilizzabili o, peggio, scavalcabili.
+- I `profile-roles` del JWT locale derivano dai profili reali dell'utente in Mongo (roleName dei profili abilitati in UserCollection/ProfileCollection); `local-auth.admin-users` resta solo come fallback di bootstrap quando l'utente non ha profili applicativi.
+- Al login locale l'engine risolve l'utente per keycloakId (= userId del verify) via UserManagementInterface (fail-closed: errore operativo → lista vuota, mai fallback); il fallback bootstrap si applica solo se l'utente è assente dall'IDM locale.
+- zoon-client non ha accesso a Mongo: recupera i profile-roles dall'endpoint pubblico `/public/local-auth/profile-roles` di zoon-engine (property `local.engine.url`), con fallback sulla lista statica.
+- I profili/ruoli applicativi vivono SOLO in Mongo; le tabelle SQL di zoon-user-manager (ana_pfl_utn_tab, ana_rol_*_tab) sono solo indici di jcr_uuid senza nomi né FK utente→profilo.
 - **Utenti admin UI non fanno login locale**: la creazione utente (engine, Mongo UserCollection) NON propaga la riga in Postgres ana_utn_tab del user-manager; il verify locale cerca lì per username. Solo gli utenti seedati in Postgres possono autenticarsi.
-- **profile-roles derivati dai profili**: al login locale l'engine risolve l'utente per keycloakId (= userId del verify) e usa profileList.roleName/name come profile-roles; la lista local-auth.admin-users resta solo fallback di bootstrap per utenti senza profili.
+**Why:** un check per username o un claim mancante rende gli endpoint admin inutilizzabili o, peggio, scavalcabili; una lista statica non riflette gli utenti creati dall'admin UI.

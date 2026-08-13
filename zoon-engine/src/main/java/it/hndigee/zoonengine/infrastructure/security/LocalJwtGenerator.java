@@ -6,6 +6,7 @@ import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.InitializingBean;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
@@ -40,10 +41,15 @@ public class LocalJwtGenerator implements InitializingBean {
 
     private RSAPrivateKey privateKey;
 
-    // FIX (Piero Geraci): elenco (configurabile) degli utenti locali con ruolo admin;
-    // evita di assegnare "admin" a qualsiasi utente che effettua il login locale.
+    // FIX (Piero Geraci): elenco (configurabile) degli utenti locali con ruolo admin.
+    // Ora usato SOLO come fallback di bootstrap quando l'utente non esiste ancora
+    // nel DB applicativo (Mongo); altrimenti i profile-roles derivano dai profili reali.
     @Value("${local-auth.admin-users:testadmin,admin}")
     private List<String> localAdminUsers;
+
+    // Deriva i profile-roles dai profili applicativi persistiti dell'utente.
+    @Autowired
+    private LocalProfileRolesResolver profileRolesResolver;
 
     @Override
     public void afterPropertiesSet() throws Exception {
@@ -77,14 +83,14 @@ public class LocalJwtGenerator implements InitializingBean {
                     .claim("realm", realm)
                     .claim("groupMembership", groups != null ? groups : List.of())
                     .claim("roles",           roles  != null ? roles  : List.of())
-                    // FIX (Piero Geraci): il claim "profile-roles" (keycloak.profile-roles-claim)
-                    // mancava nel JWT locale. Ora è derivato dai profili reali dell'utente quando
-                    // disponibili; la lista configurata local-auth.admin-users resta solo come
-                    // fallback di bootstrap (utenti senza profili persistiti).
+                    // Il claim "profile-roles" (keycloak.profile-roles-claim) riflette i profili
+                    // applicativi reali dell'utente. Se il chiamante ha già risolto i profili
+                    // (lista, anche vuota = fail-closed) viene usata quella; se null, li deriva
+                    // qui da Mongo con fallback di bootstrap su local-auth.admin-users.
                     .claim("profile-roles",
                             profileRoles != null
                                     ? profileRoles
-                                    : (localAdminUsers.contains(username) ? List.of("admin") : List.of()))
+                                    : resolveProfileRoles(username, realm))
                     .claim("name", username)
                     .build();
 
@@ -95,6 +101,20 @@ public class LocalJwtGenerator implements InitializingBean {
         } catch (JOSEException e) {
             throw new RuntimeException("[LocalJwtGenerator] Errore firma JWT: " + e.getMessage(), e);
         }
+    }
+
+    /**
+     * profile-roles derivati dai profili reali dell'utente; se l'utente non è
+     * presente nel DB applicativo, fallback di bootstrap sulla lista statica.
+     */
+    public List<String> resolveProfileRoles(String username, String realm) {
+        List<String> derived = profileRolesResolver.resolveProfileRoles(username, realm)
+                .orElse(List.of());
+        if (!derived.isEmpty()) {
+            return derived;
+        }
+        // Bootstrap: utente senza profili applicativi (o non ancora presente in Mongo)
+        return localAdminUsers.contains(username) ? List.of("admin") : List.of();
     }
 
     private RSAPrivateKey loadPrivateKey(String path) throws Exception {

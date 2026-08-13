@@ -46,10 +46,16 @@ public class LocalAuthClient implements AuthTokenClient, InitializingBean {
     @Value("${local.user-manager.url:http://localhost:8082}")
     private String userManagerUrl;
 
-    // FIX (Piero Geraci): elenco (configurabile) degli utenti locali con ruolo admin;
-    // evita di assegnare "admin" a qualsiasi utente che effettua il login locale.
+    // FIX (Piero Geraci): elenco (configurabile) degli utenti locali con ruolo admin.
+    // Ora usato SOLO come fallback di bootstrap quando i profili reali dell'utente
+    // non sono recuperabili da zoon-engine (che li legge da Mongo).
     @Value("${local-auth.admin-users:testadmin,admin}")
     private List<String> localAdminUsers;
+
+    // zoon-engine espone /public/local-auth/profile-roles (solo auth.mode=local):
+    // deriva i profile-roles dai profili applicativi persistiti dell'utente.
+    @Value("${local.engine.url:http://localhost:8085}")
+    private String engineUrl;
 
     private RSAPrivateKey privateKey;
     private final RestTemplate restTemplate = new RestTemplate();
@@ -99,7 +105,8 @@ public class LocalAuthClient implements AuthTokenClient, InitializingBean {
         HttpEntity<Map<String, String>> req = new HttpEntity<>(body, headers);
         try {
             ResponseEntity<Map> resp = restTemplate.exchange(
-                    userManagerUrl + "/api/internal/local-auth/verify",
+                    // MICROSERVICE_*_URL è solo host:porta - serve il context path del servizio
+                    userManagerUrl + "/zoon-user-manager/api/internal/local-auth/verify",
                     HttpMethod.POST, req, Map.class);
             if (resp.getStatusCode().is2xxSuccessful() && resp.getBody() != null) {
                 return resp.getBody();
@@ -130,11 +137,10 @@ public class LocalAuthClient implements AuthTokenClient, InitializingBean {
                     .claim("realm", "master")
                     .claim("groupMembership", List.of())
                     .claim("roles", List.of())
-                    // FIX (Piero Geraci): zoon-client NON deve emettere token privilegiati:
-                    // non ha accesso ai profili reali dell'utente (Mongo dell'engine), quindi
-                    // il claim profile-roles resta sempre vuoto. Il login dell'admin UI passa
-                    // dal generatore dell'engine, che deriva i ruoli dai profili persistiti.
-                    .claim("profile-roles", List.of())
+                    // Il claim "profile-roles" riflette i profili applicativi reali dell'utente
+                    // (recuperati dall'endpoint local-auth di zoon-engine, che li legge da Mongo).
+                    // La lista statica local-auth.admin-users resta solo come fallback di bootstrap.
+                    .claim("profile-roles", resolveProfileRoles(username))
                     .claim("name", username)
                     .build();
 
@@ -145,6 +151,26 @@ public class LocalAuthClient implements AuthTokenClient, InitializingBean {
         } catch (JOSEException e) {
             throw new RuntimeException("[LocalAuthClient] Errore firma JWT: " + e.getMessage(), e);
         }
+    }
+
+    /**
+     * profile-roles derivati dai profili reali dell'utente via zoon-engine;
+     * fallback di bootstrap sulla lista statica se il lookup fallisce.
+     */
+    @SuppressWarnings("unchecked")
+    private List<String> resolveProfileRoles(String username) {
+        try {
+            ResponseEntity<List> resp = restTemplate.getForEntity(
+                    engineUrl + "/public/local-auth/profile-roles?username={u}&realm=master",
+                    List.class, username);
+            if (resp.getStatusCode().is2xxSuccessful() && resp.getBody() != null) {
+                return (List<String>) resp.getBody();
+            }
+        } catch (Exception e) {
+            log.warn("[LocalAuthClient] Lookup profile-roles fallito per {}: {} - fallback bootstrap",
+                    username, e.getMessage());
+        }
+        return localAdminUsers.contains(username) ? List.of("admin") : List.of();
     }
 
     private RSAPrivateKey loadPrivateKey(String path) throws Exception {

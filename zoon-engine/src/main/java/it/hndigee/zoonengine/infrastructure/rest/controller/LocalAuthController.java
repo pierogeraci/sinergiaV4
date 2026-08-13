@@ -152,4 +152,16 @@ public class LocalAuthController {
             return List.of();
         }
     }
+
+    /**
+     * Restituisce i profile-roles derivati dai profili reali dell'utente.
+     * Usato da zoon-client (che non ha accesso a Mongo) per popolare il claim
+     * "profile-roles" nel proprio JWT locale. Attivo solo in auth.mode=local.
+     */
+    @GetMapping("/profile-roles")
+    public ResponseEntity<List<String>> profileRoles(
+            @RequestParam String username,
+            @RequestParam(defaultValue = "master") String realm) {
+        return ResponseEntity.ok(jwtGenerator.resolveProfileRoles(username, realm));
+    }
 }
