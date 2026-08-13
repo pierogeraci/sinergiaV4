@@ -33,3 +33,10 @@ MongoDB + Keycloak + KIE Server sono unificati nel workflow `infrastructure` (ba
 
 ## zoo-engine porta
 `SERVER_PORT=8085` — risponde 401 (OAuth2 JWT richiesto) quando avviato correttamente.
+
+## Aggiornamenti (ago 2026)
+- **/home/runner/services può essere ripulito tra sessioni**: WildFly era sparito; reinstallare da https://github.com/wildfly/wildfly/releases (26.1.3.Final) + kie-server-7.74.1.Final-ee8.war da Maven Central in standalone/deployments.
+- **RAM limite (~8GB, 10 JVM attive)**: Business Central (~2-3GB heap) NON può girare insieme a tutti i microservizi → deployare solo kie-server.war. JAVA_OPTS in standalone.conf: -Xmx1g -XX:MaxMetaspaceSize=512m.
+- **Utente KIE**: add-user.sh -a -u <user> -p <password> -g kie-server,admin,rest-all (credenziali negli env del workflow zoon-engine).
+- **KieServerConfig per-tenant in Mongo** (db ZoonEngine, collection KieServerConfig): serve un documento per il tenant del JWT (es. "master") con url/username/password del KIE Server, altrimenti NO_KIE_CONFIG_FOR_TENANT.
+- **Download in background muoiono col termine della shell**: scaricare in foreground con timeout adeguato.

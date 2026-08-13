@@ -76,7 +76,7 @@ public class LocalAuthController {
             HttpEntity<Map<String, String>> req = new HttpEntity<>(body, headers);
 
             ResponseEntity<Map> resp = restTemplate.exchange(
-                    userManagerUrl + "/api/internal/local-auth/verify",
+                    userManagerUrl + "/zoon-user-manager/api/internal/local-auth/verify",
                     HttpMethod.POST, req, Map.class);
 
             if (resp.getStatusCode().is2xxSuccessful() && resp.getBody() != null) {

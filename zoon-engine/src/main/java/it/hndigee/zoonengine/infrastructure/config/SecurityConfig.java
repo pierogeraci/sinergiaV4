@@ -58,6 +58,7 @@ public class SecurityConfig {
                                                    ConcurrentUsersProperties props,
                                                    SecurityUtils securityUtils) throws Exception {
         http.cors(Customizer.withDefaults())
+                .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(authz -> authz
                         .requestMatchers("/public/**",
                                 "/v3/api-docs/**",

@@ -39,3 +39,10 @@ Non usare `map.getOrDefault("key", "")` su `Map<?,?>` — usare `map.containsKey
 **Why:** Keycloak non deve avviarsi in local mode — il workflow `infrastructure` e i bean Spring devono sapere quando saltarlo.
 
 **How to apply:** Passare `AUTH_MODE=local` come env var a `infrastructure`, `zoon-engine`, `zoon-client`, `zoon-user-manager`. In `keycloak` mode (o senza env var) tutto si comporta come prima.
+
+## Lezioni post-verifica (ago 2026)
+- **CSRF**: in Spring Security 6 un POST anonimo senza token CSRF finisce nell'entry point Bearer → 401 vuoto anche su path permitAll. Disabilitare csrf nella SecurityFilterChain dell'engine.
+- **spring-boot-starter-security transitivo da zoon-utils**: i servizi senza SecurityConfig propria (configurator, entity, core, user-manager) vengono bloccati dalla basic auth di default → serve SecurityConfig con csrf.disable + anyRequest().permitAll in ognuno.
+- **Context path nelle URL inter-servizio**: MICROSERVICE_*_URL è solo host:porta; i path devono includere il context (es. /zoon-user-manager/api/...). L'engine chiama il verify con /zoon-user-manager prefissato in codice.
+- **DTO set password user-manager**: PUT /api/internal/local-auth/password con {"jcrUuid","newPassword"} (non username/password).
+- Utente e2e di test: vedi DB (nessuna credenziale in memoria).
