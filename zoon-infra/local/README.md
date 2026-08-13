@@ -526,15 +526,49 @@ if len(parts) >= 2:
 
 ## 12. Script disponibili — riepilogo
 
+### Setup e infrastruttura
+
 | Script | Descrizione |
 |---|---|
 | `env.local.sh` | Variabili d'ambiente — caricare con `source` prima di tutto |
 | `install-wildfly.sh` | Installa WildFly 26.1.3 + kie-server WAR + utente KIE |
 | `db-init.sh` | Inizializza schemi PostgreSQL e collection MongoDB (prima volta) |
 | `seed-admin-user.sql` | SQL di seed dell'utente admin in PostgreSQL |
-| `build-all.sh` | Build Maven di tutti i microservizi + build Angular UI |
 | `start-local.sh` | Avvia tutti i servizi in background |
 | `stop-local.sh` | Ferma tutti i servizi |
+
+### Build — script collettivo
+
+| Script | Descrizione |
+|---|---|
+| `build-all.sh` | Build di tutti i moduli in sequenza (supporta `--service`, `--clean`, `--skip-tests`, `--parallel`) |
+
+### Build — script individuali per servizio
+
+Ogni script carica automaticamente `env.local.sh`, entra nella directory del modulo ed esegue `mvn clean package -DskipTests`.
+
+| Script | JAR prodotto | JDK |
+|---|---|---|
+| `build-zoon-utils.sh` | `~/.m2/.../zoon-utils-1.0.0.jar` (install) | 11 |
+| `build-log-manager.sh` | `log-manager/target/log-manager-1.6.0.jar` | 11 |
+| `build-communicator.sh` | `communicator/target/communicator-1.7.0.jar` | 11 |
+| `build-zoon-configurator.sh` | `zoon-configurator/target/zoon-configurator-1.9.0.jar` | 11 |
+| `build-zoon-entity.sh` | `zoon-entity/target/zoon-entity-1.8.1.jar` | 11 |
+| `build-zoon-user-manager.sh` | `zoon-user-manager/target/zoon-user-manager-1.10.0-SNAPSHOT.jar` | 11 |
+| `build-zoon-client.sh` | `zoon-client/target/zoon-client-1.9.1.jar` | 11 |
+| `build-zoon-core.sh` | `zoon-core/target/zoon-core-1.9.1.jar` | 11 |
+| `build-zoon-api.sh` | `zoon-api/target/zoon-api-1.9.0.jar` | 11 |
+| `build-zoon-engine.sh` | `zoon-engine/target/zoon-engine-*.jar` | **24** |
+| `build-zoon-kjar.sh` | `~/.m2/.../zoon-workflows-1.0.0.jar` (install) | 11 |
+| `build-admin-ui.sh` | `zoon-admin-ui/dist/` | Node.js |
+| `build-client-ui.sh` | `zoon-client-ui/dist/` | Node.js |
+
+Uso tipico — ricompilare solo un servizio dopo una modifica:
+
+```bash
+source zoon-infra/local/env.local.sh
+bash zoon-infra/local/build-zoon-engine.sh
+```
 
 ### Script esistenti in `zoon-infra/scripts/`
 
