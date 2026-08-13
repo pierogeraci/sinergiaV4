@@ -38,6 +38,8 @@ import static it.hndigee.zoonengine.infrastructure.persistence.PersistenceConsta
 
 @Component
 @Slf4j
+@org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(
+        name = "auth.mode", havingValue = "keycloak", matchIfMissing = true)
 public class IdentityManagementAdapter implements IdentiyManagementOutputPort {
 
     private final KeycloakClientFactory keycloakClientFactory;

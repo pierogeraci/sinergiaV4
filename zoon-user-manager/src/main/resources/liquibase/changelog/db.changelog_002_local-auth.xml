@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="
+       http://www.liquibase.org/xml/ns/dbchangelog
+       http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <property name="schemaName" value="zoon_user_manager"/>
+
+    <!-- =========================================
+         LOCAL AUTH: aggiunta colonna pwd_hash
+         Usata solo quando AUTH_MODE=local.
+         BCrypt hash (max 72 char), NULL per default
+         per non rompere utenti esistenti.
+    ========================================== -->
+    <changeSet id="900-ana_utn_tab-pwd_hash" author="local-auth">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <columnExists schemaName="${schemaName}" tableName="ana_utn_tab" columnName="pwd_hash"/>
+            </not>
+        </preConditions>
+        <addColumn schemaName="${schemaName}" tableName="ana_utn_tab">
+            <column name="pwd_hash" type="varchar(72)">
+                <constraints nullable="true"/>
+            </column>
+        </addColumn>
+    </changeSet>
+
+</databaseChangeLog>

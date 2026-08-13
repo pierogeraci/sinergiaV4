@@ -1,4 +1,14 @@
 
+auth:
+  mode: ${AUTH_MODE:keycloak}
+
+local:
+  jwt:
+    public-key-path: ${LOCAL_JWT_PUBLIC_KEY_PATH:/home/runner/workspace/zoon-infra/config/local-jwt/public.pem}
+    private-key-path: ${LOCAL_JWT_PRIVATE_KEY_PATH:/home/runner/workspace/zoon-infra/config/local-jwt/private_pkcs8.pem}
+    issuer: ${LOCAL_JWT_ISSUER:http://localhost:8085/local-auth}
+    expiry-seconds: ${LOCAL_JWT_EXPIRY_SECONDS:3600}
+
 spring:
   security:
     oauth2:
@@ -77,6 +87,7 @@ mongock:
 microservice:
   core: ${MICROSERVICE_CORE_URL:http://localhost:8088}
   entity: ${MICROSERVICE_ENTITY_URL:http://localhost:8084}
+  user-manager: ${MICROSERVICE_USER_MANAGER_URL:http://localhost:8082}
 file:
   width: 150
   height: 150

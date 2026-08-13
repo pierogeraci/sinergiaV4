@@ -1,7 +1,8 @@
 {
   "production": false,
-  "BASE_PATH_BE": "https://zoon-engine-dev.zoon.digital/",
-  "BASE_PATH_KEYCLOAK": "https://keycloak-dev.zoon.digital/",
-  "REALM_KEYCLOAK": "",
-  "CLIENT_KEYCLOAK": "zoon-admin-dev"
+  "AUTH_MODE": "local",
+  "BASE_PATH_BE": "http://localhost:8085",
+  "BASE_PATH_KEYCLOAK": "http://localhost:8000",
+  "REALM_KEYCLOAK": "master",
+  "CLIENT_KEYCLOAK": "admin-cli"
 }

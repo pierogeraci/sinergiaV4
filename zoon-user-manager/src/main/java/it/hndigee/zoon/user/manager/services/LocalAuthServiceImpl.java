@@ -1,0 +1,74 @@
+package it.hndigee.zoon.user.manager.services;
+
+import it.hndigee.zoon.user.manager.model.User;
+import it.hndigee.zoon.user.manager.model.localauth.LocalAuthRequest;
+import it.hndigee.zoon.user.manager.model.localauth.LocalAuthResponse;
+import it.hndigee.zoon.user.manager.repository.UserRepository;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import javax.persistence.EntityManager;
+import javax.persistence.PersistenceContext;
+import java.util.List;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+@ConditionalOnProperty(name = "auth.mode", havingValue = "local")
+public class LocalAuthServiceImpl implements LocalAuthService {
+
+    private final UserRepository userRepository;
+    private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
+
+    @PersistenceContext
+    private EntityManager entityManager;
+
+    @Override
+    public LocalAuthResponse verify(LocalAuthRequest request) {
+        if (request.getUsername() == null || request.getPassword() == null) {
+            return LocalAuthResponse.fail("Username o password mancante");
+        }
+
+        // Cerca l'utente per username (tra tutte le organizzazioni)
+        List<User> users = entityManager
+                .createQuery("SELECT u FROM User u WHERE u.username = :username", User.class)
+                .setParameter("username", request.getUsername())
+                .setMaxResults(1)
+                .getResultList();
+
+        if (users.isEmpty()) {
+            log.warn("[LocalAuth] Utente non trovato: {}", request.getUsername());
+            return LocalAuthResponse.fail("Credenziali non valide");
+        }
+
+        User user = users.get(0);
+
+        if (user.getPwdHash() == null || user.getPwdHash().isBlank()) {
+            log.warn("[LocalAuth] Utente {} non ha pwd_hash impostato", request.getUsername());
+            return LocalAuthResponse.fail("Password non configurata per questo utente. Contattare l'amministratore.");
+        }
+
+        if (!passwordEncoder.matches(request.getPassword(), user.getPwdHash())) {
+            log.warn("[LocalAuth] Password errata per utente: {}", request.getUsername());
+            return LocalAuthResponse.fail("Credenziali non valide");
+        }
+
+        log.info("[LocalAuth] Login OK per utente: {}", request.getUsername());
+        return LocalAuthResponse.ok(user.getJcrUUID(), user.getUsername(), user.getEmailAddress());
+    }
+
+    @Override
+    @Transactional
+    public void setPassword(String jcrUuid, String newPassword) {
+        entityManager.createQuery(
+                        "UPDATE User u SET u.pwdHash = :hash WHERE u.jcrUUID = :uuid")
+                .setParameter("hash", passwordEncoder.encode(newPassword))
+                .setParameter("uuid", jcrUuid)
+                .executeUpdate();
+        log.info("[LocalAuth] Password aggiornata per uuid: {}", jcrUuid);
+    }
+}

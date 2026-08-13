@@ -14,7 +14,9 @@ import org.springframework.web.client.RestTemplate;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class KeycloakAuthClient {
+@org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(
+        name = "auth.mode", havingValue = "keycloak", matchIfMissing = true)
+public class KeycloakAuthClient implements AuthTokenClient {
     private final KeycloakProperties props;
     private final RestTemplate keycloakRestTemplate;
 

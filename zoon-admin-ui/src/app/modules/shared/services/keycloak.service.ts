@@ -1,61 +1,63 @@
 import { Inject, Injectable } from '@angular/core';
 import Keycloak from 'keycloak-js';
 import { ENV } from '../../../../main';
+import { EnvironmentService } from './environment.service';
+import { Router } from '@angular/router';
 
-// services
-import {EnvironmentService} from './environment.service';
+const LOCAL_TOKEN_KEY = 'local_auth_token';
 
-@Injectable({
-  providedIn: 'root'
-})
+/**
+ * Facade di autenticazione.
+ * In auth.mode=keycloak: usa Keycloak.js (comportamento originale).
+ * In auth.mode=local: usa JWT in localStorage, nessuna connessione a Keycloak.
+ */
+@Injectable({ providedIn: 'root' })
 export class KeycloakService {
   private keycloak!: Keycloak;
-  private initPromise?: Promise<boolean>; // store init promise
+  private initPromise?: Promise<boolean>;
+  private localMode: boolean;
+
   basePathKeycloak: string;
   realmKeycloak: string;
   clientKeycloak: string;
 
-  /**
-   * Keycloack service
-   * @param env
-   * @param {EnvironmentService} _envSrv
-   */
-  constructor(@Inject(ENV) private env: any,
-              private _envSrv: EnvironmentService) {
-    // Initialize configuration from ENV token
-    this.basePathKeycloak = this._envSrv.basePathKeycloak;
-    this.realmKeycloak = this._envSrv.getTenant();
-    this.clientKeycloak = this._envSrv.clientKeycloak;
+  constructor(
+    @Inject(ENV) private env: any,
+    private _envSrv: EnvironmentService,
+    private router: Router
+  ) {
+    this.basePathKeycloak  = this._envSrv.basePathKeycloak;
+    this.realmKeycloak     = this._envSrv.getTenant();
+    this.clientKeycloak    = this._envSrv.clientKeycloak;
+    this.localMode         = (env.AUTH_MODE || '').toLowerCase() === 'local';
   }
 
-  /**
-   * Initialize Keycloak and handle post-login redirect
-   */
+  // ---------- public API (stesso contratto di prima) ----------
+
   init(): Promise<boolean> {
-    // If init already started, return the existing promise
-    if (this.initPromise) {
-      return this.initPromise;
+    if (this.localMode) {
+      // In local mode: non inizializzare Keycloak.
+      // L'app inizia direttamente; se non c'è token, main.ts reindirizza a /auth.
+      return Promise.resolve(this.isLoggedIn());
     }
 
-    // Check required configuration
+    if (this.initPromise) return this.initPromise;
+
     if (!this.basePathKeycloak || !this.clientKeycloak) {
-      console.error('Keycloak configuration missing in ENV token', this.env);
+      console.error('Keycloak configuration missing', this.env);
       return Promise.reject(new Error('Missing Keycloak configuration'));
     }
 
-    // Create Keycloak instance
     this.keycloak = new Keycloak({
-      url: this.basePathKeycloak,
-      realm:     this.realmKeycloak,
+      url:      this.basePathKeycloak,
+      realm:    this.realmKeycloak,
       clientId: this.clientKeycloak,
     });
 
-    // Initialize Keycloak and store promise
     this.initPromise = this.keycloak.init({
       onLoad: 'login-required',
       checkLoginIframe: false
     }).then(authenticated => {
-      // Store login flag and redirect once
       if (!sessionStorage.getItem('hasLoggedIn')) {
         sessionStorage.setItem('hasLoggedIn', 'true');
         window.location.href = '/client';
@@ -66,14 +68,17 @@ export class KeycloakService {
     return this.initPromise;
   }
 
-  /**
-   * Get current token, wait for Keycloak initialization
-   */
   async getValidToken(): Promise<string> {
-    // Wait until Keycloak is initialized
-    if (!this.keycloak) {
-      await this.init();
+    if (this.localMode) {
+      const token = localStorage.getItem(LOCAL_TOKEN_KEY);
+      if (!token || !this._isTokenValid(token)) {
+        this.router.navigate(['/auth']);
+        throw new Error('Non autenticato');
+      }
+      return token;
     }
+
+    if (!this.keycloak) await this.init();
 
     if (this.keycloak.isTokenExpired()) {
       try {
@@ -84,48 +89,82 @@ export class KeycloakService {
         throw error;
       }
     }
-
     return this.keycloak.token!;
   }
 
   getToken(): string | undefined {
+    if (this.localMode) {
+      return localStorage.getItem(LOCAL_TOKEN_KEY) ?? undefined;
+    }
     return this.keycloak?.token;
   }
 
-  /**
-   * Logout
-   */
   logout(): void {
-    this.keycloak.logout()
-      .then(() => {
-        // Success logout
-        sessionStorage.removeItem('hasLoggedIn');
-      })
-      .catch(err => {
-        console.error("Errore durante il logout", err);
-        // todo cosa fare?
-      });
-  }
-
-  getUsername(): string | undefined {
-    return this.keycloak?.tokenParsed?.['preferred_username'];
+    if (this.localMode) {
+      localStorage.removeItem(LOCAL_TOKEN_KEY);
+      sessionStorage.removeItem('hasLoggedIn');
+      this.router.navigate(['/auth']);
+      return;
+    }
+    this.keycloak?.logout()
+      .then(() => sessionStorage.removeItem('hasLoggedIn'))
+      .catch(err => console.error('Errore logout', err));
   }
 
   isLoggedIn(): boolean {
+    if (this.localMode) {
+      const token = localStorage.getItem(LOCAL_TOKEN_KEY);
+      return !!token && this._isTokenValid(token);
+    }
     return !!this.keycloak?.token;
   }
 
+  getUsername(): string | undefined {
+    if (this.localMode) {
+      const token = localStorage.getItem(LOCAL_TOKEN_KEY);
+      if (!token) return undefined;
+      try {
+        return JSON.parse(atob(token.split('.')[1])).preferred_username;
+      } catch { return undefined; }
+    }
+    return this.keycloak?.tokenParsed?.['preferred_username'];
+  }
+
   getUserInfo() {
-    if (this.keycloak && this.keycloak.tokenParsed) {
+    if (this.localMode) {
+      const token = localStorage.getItem(LOCAL_TOKEN_KEY);
+      if (!token) return null;
+      try {
+        const p = JSON.parse(atob(token.split('.')[1]));
+        return {
+          username: p.preferred_username,
+          email:    p.email,
+          name:     p.name,
+          roles:    p.roles || []
+        };
+      } catch { return null; }
+    }
+    if (this.keycloak?.tokenParsed) {
       return {
-        username: this.keycloak.tokenParsed.preferred_username,
-        email: this.keycloak.tokenParsed.email,
-        name: this.keycloak.tokenParsed.name,
-        given_name: this.keycloak.tokenParsed.given_name,
+        username:    this.keycloak.tokenParsed.preferred_username,
+        email:       this.keycloak.tokenParsed.email,
+        name:        this.keycloak.tokenParsed.name,
+        given_name:  this.keycloak.tokenParsed.given_name,
         family_name: this.keycloak.tokenParsed.family_name,
-        roles: this.keycloak.tokenParsed.realm_access?.roles || []
+        roles:       this.keycloak.tokenParsed.realm_access?.roles || []
       };
     }
     return null;
+  }
+
+  isLocalMode(): boolean { return this.localMode; }
+
+  // ---------- helpers ----------
+
+  private _isTokenValid(token: string): boolean {
+    try {
+      const payload = JSON.parse(atob(token.split('.')[1]));
+      return payload.exp * 1000 > Date.now();
+    } catch { return false; }
   }
 }

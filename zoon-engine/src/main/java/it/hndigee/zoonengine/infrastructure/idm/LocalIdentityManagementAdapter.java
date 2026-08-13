@@ -1,0 +1,236 @@
+package it.hndigee.zoonengine.infrastructure.idm;
+
+import it.hndigee.zoonengine.application.outputport.IdentiyManagementOutputPort;
+import it.hndigee.zoonengine.application.outputport.MongoDbOutputPort;
+import it.hndigee.zoonengine.domain.model.GroupModel;
+import it.hndigee.zoonengine.domain.model.RoleModel;
+import it.hndigee.zoonengine.domain.model.UserModel;
+import it.hndigee.zoonengine.infrastructure.persistence.PersistenceConstant;
+import lombok.extern.slf4j.Slf4j;
+import org.bson.types.ObjectId;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.stereotype.Component;
+
+import java.util.*;
+import java.util.stream.Collectors;
+
+/**
+ * Implementazione di IdentiyManagementOutputPort senza Keycloak (auth.mode=local).
+ * Legge e scrive direttamente su MongoDB — nessuna connessione a Keycloak.
+ */
+@Slf4j
+@Component
+@ConditionalOnProperty(name = "auth.mode", havingValue = "local")
+@SuppressWarnings({"unchecked", "rawtypes"})
+public class LocalIdentityManagementAdapter implements IdentiyManagementOutputPort {
+
+    @Autowired
+    private MongoDbOutputPort mongoDb;
+
+    // --- USERS ---
+
+    @Override
+    public Optional<UserModel> getUserById(String userId, String realm) {
+        return mongoDb.findDocumentByFieldEqualsTo(
+                "keycloakId", userId, realm, PersistenceConstant.ZOON_USER_COLLECTION, UserModel.class);
+    }
+
+    @Override
+    public List<UserModel> getAllUsers(String realm) {
+        return mongoDb.findAllNotDeleted(realm, PersistenceConstant.ZOON_USER_COLLECTION, UserModel.class);
+    }
+
+    @Override
+    public Optional<UserModel> createUser(UserModel user, String realm) {
+        user.setKeycloakId(UUID.randomUUID().toString());
+        UserModel saved = (UserModel) mongoDb.save(user, realm, PersistenceConstant.ZOON_USER_COLLECTION);
+        log.info("[LocalIDM] createUser: {} keycloakId={}", user.getUsername(), user.getKeycloakId());
+        return Optional.of(saved);
+    }
+
+    @Override
+    public Optional<UserModel> createUserWithTempPassword(UserModel userModel, String tenantId,
+                                                           String temporaryPassword, boolean temporary) {
+        Optional<UserModel> created = createUser(userModel, tenantId);
+        // In local mode la password viene impostata separatamente via /api/internal/local-auth/password
+        return created;
+    }
+
+    @Override
+    public UserModel updateUser(String userId, UserModel user, String realm) {
+        Optional<UserModel> existing = getUserById(userId, realm);
+        if (existing.isEmpty()) throw new RuntimeException("[LocalIDM] Utente non trovato: " + userId);
+        UserModel toUpdate = existing.get();
+        if (user.getFirstName()  != null) toUpdate.setFirstName(user.getFirstName());
+        if (user.getLastName()   != null) toUpdate.setLastName(user.getLastName());
+        if (user.getEmail()      != null) toUpdate.setEmail(user.getEmail());
+        if (user.getEnabled()    != null) toUpdate.setEnabled(user.getEnabled());
+        if (user.getUsername()   != null) toUpdate.setUsername(user.getUsername());
+        mongoDb.update(toUpdate, realm, PersistenceConstant.ZOON_USER_COLLECTION);
+        return toUpdate;
+    }
+
+    @Override
+    public boolean deleteUser(String userId, String realm) {
+        return getUserById(userId, realm)
+                .filter(u -> u.getId() != null)
+                .map(u -> mongoDb.logicalDelete(new ObjectId(u.getId()), realm,
+                        PersistenceConstant.ZOON_USER_COLLECTION, "system"))
+                .orElse(false);
+    }
+
+    @Override
+    public void resetUserPasswordTemporary(String realm, String keycloakUserId, String tempPassword) {
+        // Delegato a zoon-user-manager via endpoint /api/internal/local-auth/password
+        log.info("[LocalIDM] resetUserPasswordTemporary: uuid={} — operazione da completare via user-manager", keycloakUserId);
+    }
+
+    @Override
+    public void logoutUserSessions(String realm, String keycloakUserId) {
+        log.debug("[LocalIDM] logoutUserSessions: no-op in local mode");
+    }
+
+    // --- GROUPS ---
+
+    @Override
+    public Optional<GroupModel> getGroupById(String groupId, String realm) {
+        return mongoDb.findDocumentByFieldEqualsTo(
+                "keycloakId", groupId, realm, PersistenceConstant.ZOON_GROUP_COLLECTION, GroupModel.class);
+    }
+
+    @Override
+    public Optional<GroupModel> getGroupByName(String groupName, String realm) throws Exception {
+        return mongoDb.findDocumentByFieldEqualsTo(
+                "name", groupName, realm, PersistenceConstant.ZOON_GROUP_COLLECTION, GroupModel.class);
+    }
+
+    @Override
+    public List<GroupModel> getAllGroups(String realm) throws Exception {
+        return mongoDb.findAllNotDeleted(realm, PersistenceConstant.ZOON_GROUP_COLLECTION, GroupModel.class);
+    }
+
+    @Override
+    public Optional<GroupModel> createGroup(GroupModel group, String realm, String keycloakParentId) {
+        group.setKeycloakId(UUID.randomUUID().toString());
+        GroupModel saved = (GroupModel) mongoDb.save(group, realm, PersistenceConstant.ZOON_GROUP_COLLECTION);
+        log.info("[LocalIDM] createGroup: {} keycloakId={}", group.getName(), group.getKeycloakId());
+        return Optional.of(saved);
+    }
+
+    @Override
+    public GroupModel updateGroup(String groupId, GroupModel group, String realm, String keycloakParentId) {
+        Optional<GroupModel> existing = getGroupById(groupId, realm);
+        if (existing.isEmpty()) throw new RuntimeException("[LocalIDM] Gruppo non trovato: " + groupId);
+        GroupModel toUpdate = existing.get();
+        if (group.getName()     != null) toUpdate.setName(group.getName());
+        if (group.getLabel()    != null) toUpdate.setLabel(group.getLabel());
+        if (group.getParentId() != null) toUpdate.setParentId(group.getParentId());
+        mongoDb.update(toUpdate, realm, PersistenceConstant.ZOON_GROUP_COLLECTION);
+        return toUpdate;
+    }
+
+    @Override
+    public void deleteGroup(String groupId, String realm) throws Exception {
+        getGroupById(groupId, realm).filter(g -> g.getId() != null)
+                .ifPresent(g -> mongoDb.logicalDelete(new ObjectId(g.getId()),
+                        realm, PersistenceConstant.ZOON_GROUP_COLLECTION, "system"));
+    }
+
+    @Override
+    public List<GroupModel> getGroupsByUser(String userId, String realm) throws Exception {
+        return mongoDb.findDocumentListByFieldEqualsTo(
+                "userId", userId, realm, PersistenceConstant.ZOON_GROUP_COLLECTION, GroupModel.class);
+    }
+
+    @Override
+    public void addUserToGroup(String userId, String groupId, String realm) throws Exception {
+        log.info("[LocalIDM] addUserToGroup: user={} group={}", userId, groupId);
+    }
+
+    @Override
+    public void removeUserFromGroup(String userId, String groupId, String realm) throws Exception {
+        log.info("[LocalIDM] removeUserFromGroup: user={} group={}", userId, groupId);
+    }
+
+    @Override
+    public List<GroupModel> getAllRootGroups(String realm) throws Exception {
+        return mongoDb.findDocumentListByFieldEqualsTo(
+                "parentId", null, realm, PersistenceConstant.ZOON_GROUP_COLLECTION, GroupModel.class);
+    }
+
+    @Override
+    public List<GroupModel> getRootGroupsByUser(String userId, String realm) throws Exception {
+        return getGroupsByUser(userId, realm).stream()
+                .filter(g -> g.getParentId() == null)
+                .collect(Collectors.toList());
+    }
+
+    // --- ROLES ---
+
+    @Override
+    public Optional<RoleModel> getRoleByName(String roleName, String realm) {
+        return mongoDb.findDocumentByFieldEqualsTo(
+                "name", roleName, realm, PersistenceConstant.ZOON_ROLE_COLLECTION, RoleModel.class);
+    }
+
+    @Override
+    public List<RoleModel> getAllRoles(String realm) throws Exception {
+        return mongoDb.findAllNotDeleted(realm, PersistenceConstant.ZOON_ROLE_COLLECTION, RoleModel.class);
+    }
+
+    @Override
+    public List<RoleModel> getRolesByGroup(String groupId, String realm) throws Exception {
+        return mongoDb.findDocumentListByFieldEqualsTo(
+                "associatedGroupId", groupId, realm, PersistenceConstant.ZOON_ROLE_COLLECTION, RoleModel.class);
+    }
+
+    @Override
+    public Optional<RoleModel> createRole(RoleModel role, String realm) {
+        role.setKeycloakId(UUID.randomUUID().toString());
+        RoleModel saved = (RoleModel) mongoDb.save(role, realm, PersistenceConstant.ZOON_ROLE_COLLECTION);
+        log.info("[LocalIDM] createRole: {} keycloakId={}", role.getName(), role.getKeycloakId());
+        return Optional.of(saved);
+    }
+
+    @Override
+    public Optional<RoleModel> updateRole(String roleId, RoleModel role, String realm) {
+        return mongoDb.findDocumentByFieldEqualsTo(
+                        "keycloakId", roleId, realm, PersistenceConstant.ZOON_ROLE_COLLECTION, RoleModel.class)
+                .map(existingRaw -> {
+                    RoleModel existing = (RoleModel) existingRaw;
+                    if (role.getName()  != null) existing.setName(role.getName());
+                    if (role.getLabel() != null) existing.setLabel(role.getLabel());
+                    mongoDb.update(existing, realm, PersistenceConstant.ZOON_ROLE_COLLECTION);
+                    return existing;
+                });
+    }
+
+    @Override
+    public void deleteRole(String roleId, String realm) {
+        mongoDb.findDocumentByFieldEqualsTo(
+                        "keycloakId", roleId, realm, PersistenceConstant.ZOON_ROLE_COLLECTION, RoleModel.class)
+                .ifPresent(rRaw -> {
+                    RoleModel r = (RoleModel) rRaw;
+                    if (r.getId() != null)
+                        mongoDb.logicalDelete(new ObjectId(r.getId()),
+                                realm, PersistenceConstant.ZOON_ROLE_COLLECTION, "system");
+                });
+    }
+
+    @Override
+    public void assignRoleToGroup(String groupId, String roleName, String realm) throws Exception {
+        getRoleByName(roleName, realm).ifPresent(r -> {
+            r.setAssociatedGroupId(groupId);
+            mongoDb.update(r, realm, PersistenceConstant.ZOON_ROLE_COLLECTION);
+        });
+    }
+
+    @Override
+    public void removeRoleFromGroup(String groupId, String roleName, String realm) {
+        getRoleByName(roleName, realm).ifPresent(r -> {
+            r.setAssociatedGroupId(null);
+            mongoDb.update(r, realm, PersistenceConstant.ZOON_ROLE_COLLECTION);
+        });
+    }
+}

@@ -1,11 +1,13 @@
 package it.hndigee.zoonengine.infrastructure.config;
 
 import it.hndigee.zoonengine.infrastructure.security.JwtAuthConverter;
+import it.hndigee.zoonengine.infrastructure.security.LocalJwtDecoder;
 import it.hndigee.zoonengine.infrastructure.security.MultiTenantJwtDecoder;
 import it.hndigee.zoonengine.infrastructure.security.SecurityUtils;
 import it.hndigee.zoonengine.infrastructure.security.TenantConcurrentUsersFilter;
 import it.hndigee.zoonengine.infrastructure.security.TenantSessionsRegistry;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.Customizer;
@@ -29,9 +31,25 @@ public class SecurityConfig {
     @Value("${cors.url}")
     private String corsUrl;
 
+    /**
+     * JwtDecoder per auth.mode=keycloak (default).
+     * Valida i JWT interrogando il JWKS endpoint di Keycloak.
+     */
     @Bean
-    public JwtDecoder jwtDecoder() {
+    @ConditionalOnProperty(name = "auth.mode", havingValue = "keycloak", matchIfMissing = true)
+    public JwtDecoder keycloakJwtDecoder() {
         return new MultiTenantJwtDecoder();
+    }
+
+    /**
+     * JwtDecoder per auth.mode=local.
+     * Valida i JWT usando la chiave pubblica RSA locale (nessuna connessione a Keycloak).
+     */
+    @Bean
+    @ConditionalOnProperty(name = "auth.mode", havingValue = "local")
+    public JwtDecoder localJwtDecoder(
+            @Value("${local.jwt.public-key-path}") String publicKeyPath) throws Exception {
+        return new LocalJwtDecoder(publicKeyPath);
     }
 
     @Bean

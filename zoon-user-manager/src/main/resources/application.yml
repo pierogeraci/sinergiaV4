@@ -52,6 +52,11 @@ url:
   logManagerSystem: ${MICROSERVICE_LOG_SYSMANAGER_URL:http://localhost:8086}/log-manager/logs/system/
   zoonEngineHost: ${ZOON_ENGINE_WSIMPL_URL:http://localhost:8080}/ws-impl
 ---
+#AUTH MODE
+auth:
+  mode: ${AUTH_MODE:keycloak}
+
+---
 #DEV
 spring:
   config:

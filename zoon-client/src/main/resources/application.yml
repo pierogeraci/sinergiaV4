@@ -76,6 +76,19 @@ cors:
   url: ${CORS_URL:http://localhost:4200}
 
 ---
+#AUTH MODE
+auth:
+  mode: ${AUTH_MODE:keycloak}
+
+local:
+  jwt:
+    private-key-path: ${LOCAL_JWT_PRIVATE_KEY_PATH:/home/runner/workspace/zoon-infra/config/local-jwt/private_pkcs8.pem}
+    issuer: ${LOCAL_JWT_ISSUER:http://localhost:8083/local-auth}
+    expiry-seconds: ${LOCAL_JWT_EXPIRY_SECONDS:3600}
+  user-manager:
+    url: ${MICROSERVICE_USER_MANAGER_URL:http://localhost:8082}
+
+---
 #KEYCLOAK
 keycloak:
   server-url: ${KEYCLOAK_SERVER_URL:http://localhost:8082}

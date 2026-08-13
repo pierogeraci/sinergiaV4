@@ -39,7 +39,7 @@ public class AuthServiceImpl implements AuthService {
         this.restTemplate = restTemplate;
     }
     @Autowired
-    private KeycloakAuthClient keycloakAuthClient;
+    private it.hndigee.zoon.client_ui.security.AuthTokenClient keycloakAuthClient;
     @Autowired
     private final UserLoginService userLoginService;
 

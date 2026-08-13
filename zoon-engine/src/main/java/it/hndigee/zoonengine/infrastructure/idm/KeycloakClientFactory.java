@@ -13,6 +13,8 @@ import static it.hndigee.zoonengine.domain.exception.BusinessExceptionErrorCode.
 
 @Component
 @Slf4j
+@org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(
+        name = "auth.mode", havingValue = "keycloak", matchIfMissing = true)
 public class KeycloakClientFactory {
 
     @Value("${keycloak.server-url}")

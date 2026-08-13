@@ -72,6 +72,12 @@ public class User {
     private String syncSession;
 
     /**
+     * Hash BCrypt della password (usato solo in auth.mode=local).
+     */
+    @Column(name = "pwd_hash", length = 72)
+    private String pwdHash;
+
+    /**
      * {@value ConstantsDoc#DOC_CONSTRUCTOR}
      */
     public User() {
