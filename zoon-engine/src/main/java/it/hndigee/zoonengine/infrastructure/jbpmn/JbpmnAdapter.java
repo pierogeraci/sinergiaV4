@@ -27,12 +27,24 @@ public class JbpmnAdapter implements JbpmnOutputPort {
 
     private final BusinessCentralClientFactory businessCentralClientFactory;
 
+    // FIX (Piero Geraci): in modalità auth.mode=local Business Central non è disponibile
+    // (è presente solo il KIE Server); la sincronizzazione utenti verso BC va saltata,
+    // altrimenti POST /api/users fallisce sempre con TECHNICAL_ERROR_CREATING_USER.
+    @org.springframework.beans.factory.annotation.Value("${auth.mode:keycloak}")
+    private String authMode;
+
     public JbpmnAdapter(BusinessCentralClientFactory businessCentralClientFactory) {
         this.businessCentralClientFactory = businessCentralClientFactory;
     }
 
     @Override
     public void createUser(String newUserName, String tenantId) {
+
+        // FIX (Piero Geraci): skip in local mode — nessun Business Central a cui sincronizzare l'utente
+        if ("local".equalsIgnoreCase(authMode)) {
+            log.info("[LocalMode] createUser su Business Central saltato per utente: {}", newUserName);
+            return;
+        }
 
         try {
 
@@ -71,6 +83,11 @@ public class JbpmnAdapter implements JbpmnOutputPort {
     @Override
     public void deleteUser(String userToDelete, String tenantId) {
         log.info("Deleting user {} from JBPMN", userToDelete);
+        // FIX (Piero Geraci): skip in local mode — nessun Business Central (vedi createUser)
+        if ("local".equalsIgnoreCase(authMode)) {
+            log.info("[LocalMode] deleteUser su Business Central saltato per utente: {}", userToDelete);
+            return;
+        }
         try {
             HttpResponse<String> response;
 

@@ -46,3 +46,6 @@ Non usare `map.getOrDefault("key", "")` su `Map<?,?>` — usare `map.containsKey
 - **Context path nelle URL inter-servizio**: MICROSERVICE_*_URL è solo host:porta; i path devono includere il context (es. /zoon-user-manager/api/...). L'engine chiama il verify con /zoon-user-manager prefissato in codice.
 - **DTO set password user-manager**: PUT /api/internal/local-auth/password con {"jcrUuid","newPassword"} (non username/password).
 - Utente e2e di test: vedi DB (nessuna credenziale in memoria).
+- **Adapter IDM locale non deve persistere domain model**: `MongoDbAdapter.update/save` accetta solo `BaseZoonDocument` — passargli un domain model (UserModel/GroupModel/RoleModel) lancia ClassCastException, e salvare il model crea doc spuri `_id:"null"` che rompono le GET. L'adapter locale deve solo assegnare keycloakId/mergiare campi e restituire il model; la persistenza dei *ZoonDocument* è dei Service. Per aggiornare un singolo campo usare `replaceFieldValue` (update parziale per _id).
+- **JbpmnAdapter in local mode**: Business Central (porta 8081) non esiste in locale — createUser/deleteUser verso BC vanno saltati con guard su `auth.mode=local`, altrimenti POST /api/users fallisce sempre.
+- **Mapper domain→document in create**: l'id del model è null in creazione; `new ObjectId(null)` esplode ("hexString can not be null") — generare un ObjectId nuovo se assente.

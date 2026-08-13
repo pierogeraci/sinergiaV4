@@ -294,10 +294,13 @@ public class IdentityService implements IdentityManagement {
      */
     @Override
     public ZoonProfileModel assignUserToRole(ZoonProfileModel profile, String tenantId, String opUser, boolean testAssignUserIdentity) {
-        log.info("Linking user with id {} and role with id {}", profile.getUserId().toHexString(), profile.getRoleId().toHexString());
+        // FIX (Piero Geraci): il log dereferenziava userId/roleId PRIMA del controllo null,
+        // causando NullPointerException (500 generico) invece dell'errore applicativo previsto.
+        // Il controllo null va eseguito per primo, poi si può loggare in sicurezza.
         if (profile == null || profile.getRoleId() == null || profile.getUserId() == null) {
             throw new IllegalArgumentException(OBJECT_ID_NULL_ERROR_CODE);
         }
+        log.info("Linking user with id {} and role with id {}", profile.getUserId().toHexString(), profile.getRoleId().toHexString());
 
         String roleId = profile.getRoleId().toHexString();
         String userId = profile.getUserId().toHexString();

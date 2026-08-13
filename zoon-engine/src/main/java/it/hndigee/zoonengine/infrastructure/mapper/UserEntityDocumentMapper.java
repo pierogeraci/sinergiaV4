@@ -23,7 +23,10 @@ public class UserEntityDocumentMapper implements DomainObj2OutputObjMapper<UserM
     @Override
     public UserZoonDocument domainObj2OutputObject(UserModel domain) {
         UserZoonDocument document = new UserZoonDocument();
-        document.setId(new ObjectId(domain.getId()));
+        // FIX (Piero Geraci): in creazione l'id del domain model è null (viene generato da Mongo
+        // al salvataggio); new ObjectId(null) lanciava "hexString can not be null" bloccando
+        // la POST /api/users. Se assente, si genera qui un nuovo ObjectId.
+        document.setId(domain.getId() != null ? new ObjectId(domain.getId()) : new ObjectId());
         document.setKeycloakId(domain.getKeycloakId());
         document.setTenantId(domain.getTenantId());
         document.setSearchable(domain.getSearchable());

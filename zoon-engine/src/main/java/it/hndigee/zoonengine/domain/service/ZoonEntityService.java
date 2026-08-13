@@ -107,8 +107,11 @@ public class ZoonEntityService implements ZoonEntityUseCase{
             zoonEntity.setTemplateHtml(ZoonEntity.ZoonEntityTemplate.ENTITY);
         }
 
-        initializeHierarchy(zoonEntity.getId(), tenantId, currentUser);
+        // FIX (Piero Geraci): bindEntityRelations può fallire (es. riferimenti a workflow/property
+        // inesistenti); eseguirlo PRIMA di initializeHierarchy evita di lasciare in Mongo un
+        // record ZoonEntityHierarchy orfano che poi rompe getContents con RESOURCE_ZOON_ENTITY_NOT_FOUND.
         bindEntityRelations(zoonEntity, tenantId, currentUser);
+        initializeHierarchy(zoonEntity.getId(), tenantId, currentUser);
 
         ZoonEntityDocument document = buildZoonEntityDocument(zoonEntity, currentUser);
         ZoonEntityDocument result = mongoDbOutputPort.save(document, tenantId, COLLECTION_NAME);
@@ -467,7 +470,12 @@ public class ZoonEntityService implements ZoonEntityUseCase{
             throw new IllegalArgumentException(TENANT_ID_NULL_ERROR_CODE);
         }
 
-        ArrayList<SearchFilter> filters = new ArrayList<>(criteria.getFilters());
+        // FIX (Piero Geraci): null-safety sui filtri di ricerca.
+        // Se il client invia un body senza campo "filters" la chiamata falliva con
+        // NullPointerException (500). Ora un valore null viene trattato come lista vuota.
+        ArrayList<SearchFilter> filters = criteria.getFilters() == null
+                ? new ArrayList<>()
+                : new ArrayList<>(criteria.getFilters());
         SearchFilter versionFilter = new SearchFilter("latestVersion", SearchOperationType.EQ, SearchLogicalCondition.AND, true);
         filters.add(versionFilter);
         criteria.setFilters(filters);

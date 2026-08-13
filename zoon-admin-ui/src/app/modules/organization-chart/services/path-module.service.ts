@@ -126,9 +126,16 @@ export class PathModuleService {
 
   /**
    * Provide path to all groups exclude id
+   * FIX (Piero Geraci): se l'id non è valorizzato l'URL risultante ("…/exclude/")
+   * non corrisponde ad alcuna rotta del backend e produce un 500
+   * (NoResourceFoundException). In tal caso si usa la rotta di elenco gruppi.
    */
-  getAllGroupsExcludeId(): string {
-    return this._environmentSrv.basePath + this._EXCLUDE_GROUP_ID;
+  getAllGroupsExcludeId(id?: string): string {
+    // FIX (Piero Geraci): senza id valido si ricade sull'elenco completo dei gruppi.
+    if (!id) {
+      return this.getAllGroups();
+    }
+    return this._environmentSrv.basePath + this._EXCLUDE_GROUP_ID.replace('{id}', id);
   }
 
   /**

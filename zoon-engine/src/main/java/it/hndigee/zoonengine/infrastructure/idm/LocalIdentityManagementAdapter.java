@@ -43,10 +43,13 @@ public class LocalIdentityManagementAdapter implements IdentiyManagementOutputPo
 
     @Override
     public Optional<UserModel> createUser(UserModel user, String realm) {
+        // FIX (Piero Geraci): l'adapter locale simula Keycloak e deve solo assegnare il keycloakId.
+        // Il salvataggio del documento su Mongo è responsabilità di UserService (UserZoonDocument):
+        // persistere qui anche il domain model creava un secondo documento spurio (con _id "null")
+        // nella stessa collection, corrompendo le letture (ConversionFailedException String->ObjectId).
         user.setKeycloakId(UUID.randomUUID().toString());
-        UserModel saved = (UserModel) mongoDb.save(user, realm, PersistenceConstant.ZOON_USER_COLLECTION);
         log.info("[LocalIDM] createUser: {} keycloakId={}", user.getUsername(), user.getKeycloakId());
-        return Optional.of(saved);
+        return Optional.of(user);
     }
 
     @Override
@@ -67,7 +70,9 @@ public class LocalIdentityManagementAdapter implements IdentiyManagementOutputPo
         if (user.getEmail()      != null) toUpdate.setEmail(user.getEmail());
         if (user.getEnabled()    != null) toUpdate.setEnabled(user.getEnabled());
         if (user.getUsername()   != null) toUpdate.setUsername(user.getUsername());
-        mongoDb.update(toUpdate, realm, PersistenceConstant.ZOON_USER_COLLECTION);
+        // FIX (Piero Geraci): niente mongoDb.update con il domain model UserModel — accetta solo
+        // BaseZoonDocument e lanciava ClassCastException (500 su assegnazione ruolo a utente).
+        // La persistenza dello UserZoonDocument è già responsabilità dei Service chiamanti.
         return toUpdate;
     }
 
@@ -112,10 +117,11 @@ public class LocalIdentityManagementAdapter implements IdentiyManagementOutputPo
 
     @Override
     public Optional<GroupModel> createGroup(GroupModel group, String realm, String keycloakParentId) {
+        // FIX (Piero Geraci): come per createUser — solo assegnazione del keycloakId, nessuna
+        // persistenza: GroupService salva già il GroupZoonDocument nella stessa collection.
         group.setKeycloakId(UUID.randomUUID().toString());
-        GroupModel saved = (GroupModel) mongoDb.save(group, realm, PersistenceConstant.ZOON_GROUP_COLLECTION);
         log.info("[LocalIDM] createGroup: {} keycloakId={}", group.getName(), group.getKeycloakId());
-        return Optional.of(saved);
+        return Optional.of(group);
     }
 
     @Override
@@ -126,7 +132,11 @@ public class LocalIdentityManagementAdapter implements IdentiyManagementOutputPo
         if (group.getName()     != null) toUpdate.setName(group.getName());
         if (group.getLabel()    != null) toUpdate.setLabel(group.getLabel());
         if (group.getParentId() != null) toUpdate.setParentId(group.getParentId());
-        mongoDb.update(toUpdate, realm, PersistenceConstant.ZOON_GROUP_COLLECTION);
+        // FIX (Piero Geraci): non persistere qui il domain model — mongoDb.update si aspetta un
+        // BaseZoonDocument e lanciava ClassCastException (500 su assign role to group). Come per
+        // createUser/createGroup, la persistenza del GroupZoonDocument è responsabilità del Service.
+        if (group.getChildrenRoles()  != null) toUpdate.setChildrenRoles(group.getChildrenRoles());
+        if (group.getChildrenGroups() != null) toUpdate.setChildrenGroups(group.getChildrenGroups());
         return toUpdate;
     }
 
@@ -187,10 +197,11 @@ public class LocalIdentityManagementAdapter implements IdentiyManagementOutputPo
 
     @Override
     public Optional<RoleModel> createRole(RoleModel role, String realm) {
+        // FIX (Piero Geraci): come per createUser/createGroup — solo assegnazione del keycloakId,
+        // nessuna persistenza: RoleService salva già il RoleZoonDocument nella stessa collection.
         role.setKeycloakId(UUID.randomUUID().toString());
-        RoleModel saved = (RoleModel) mongoDb.save(role, realm, PersistenceConstant.ZOON_ROLE_COLLECTION);
         log.info("[LocalIDM] createRole: {} keycloakId={}", role.getName(), role.getKeycloakId());
-        return Optional.of(saved);
+        return Optional.of(role);
     }
 
     @Override
@@ -201,7 +212,8 @@ public class LocalIdentityManagementAdapter implements IdentiyManagementOutputPo
                     RoleModel existing = (RoleModel) existingRaw;
                     if (role.getName()  != null) existing.setName(role.getName());
                     if (role.getLabel() != null) existing.setLabel(role.getLabel());
-                    mongoDb.update(existing, realm, PersistenceConstant.ZOON_ROLE_COLLECTION);
+                    // FIX (Piero Geraci): niente mongoDb.update con il domain model (ClassCastException);
+                    // la persistenza del RoleZoonDocument è responsabilità del Service chiamante.
                     return existing;
                 });
     }
@@ -219,18 +231,32 @@ public class LocalIdentityManagementAdapter implements IdentiyManagementOutputPo
     }
 
     @Override
-    public void assignRoleToGroup(String groupId, String roleName, String realm) throws Exception {
-        getRoleByName(roleName, realm).ifPresent(r -> {
-            r.setAssociatedGroupId(groupId);
-            mongoDb.update(r, realm, PersistenceConstant.ZOON_ROLE_COLLECTION);
-        });
+    public void assignRoleToGroup(String groupKeycloakId, String roleName, String realm) throws Exception {
+        // FIX (Piero Geraci): mongoDb.update(...) accetta solo BaseZoonDocument e con il domain
+        // model RoleModel lanciava ClassCastException (500 su POST /api/identity/assign/group).
+        // NB: il chiamante (GroupService) passa il keycloakId del gruppo — va risolto nel suo
+        // id Mongo applicativo prima di persisterlo in associatedGroupId (che è un ObjectId),
+        // altrimenti getGroupByRoleId e le relazioni successive falliscono.
+        Optional<GroupModel> group = getGroupById(groupKeycloakId, realm); // getGroupById cerca per keycloakId
+        if (group.isEmpty() || group.get().getId() == null) {
+            log.warn("[LocalIDM] assignRoleToGroup: gruppo con keycloakId {} non trovato", groupKeycloakId);
+            return;
+        }
+        String groupMongoId = group.get().getId();
+        getRoleByName(roleName, realm)
+                .filter(r -> r.getId() != null)
+                .ifPresent(r -> mongoDb.replaceFieldValue(new ObjectId(r.getId()), "associatedGroupId",
+                        groupMongoId, null, null, realm, PersistenceConstant.ZOON_ROLE_COLLECTION, "system"));
     }
 
     @Override
-    public void removeRoleFromGroup(String groupId, String roleName, String realm) {
-        getRoleByName(roleName, realm).ifPresent(r -> {
-            r.setAssociatedGroupId(null);
-            mongoDb.update(r, realm, PersistenceConstant.ZOON_ROLE_COLLECTION);
-        });
+    public void removeRoleFromGroup(String groupKeycloakId, String roleName, String realm) {
+        // FIX (Piero Geraci): stesso problema di assignRoleToGroup — update parziale per _id.
+        // replaceFieldValue rifiuta i valori null: per "scollegare" il ruolo si usa stringa vuota,
+        // che non matcha mai un ObjectId nelle query per associatedGroupId ed è blank per i check.
+        getRoleByName(roleName, realm)
+                .filter(r -> r.getId() != null)
+                .ifPresent(r -> mongoDb.replaceFieldValue(new ObjectId(r.getId()), "associatedGroupId",
+                        "", null, null, realm, PersistenceConstant.ZOON_ROLE_COLLECTION, "system"));
     }
 }

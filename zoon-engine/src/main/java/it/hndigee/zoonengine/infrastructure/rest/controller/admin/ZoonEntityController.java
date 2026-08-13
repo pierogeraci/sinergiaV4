@@ -155,10 +155,12 @@ public class ZoonEntityController {
 
         List<ZoonEntityResponseDTO> contents = zoonEntityUseCase.getContents(tenantId);
 
-        if (contents.isEmpty()) {
-            throw new BusinessRuleViolationException("No contents found", "NO_CONTENTS_FOUND_ERROR_CODE");
-        }
-
+        // FIX (Piero Geraci): un elenco vuoto non è una violazione di regola di business.
+        // In precedenza veniva lanciata BusinessRuleViolationException (HTTP 409
+        // NO_CONTENTS_FOUND_ERROR_CODE) quando non esistevano contenuti, causando un
+        // errore in UI su database vuoto. Come da Linee Guida di Sviluppo ("restituisce
+        // dati sotto forma di oggetti, collezioni (anche vuote) o Optional") ora si
+        // restituisce HTTP 200 con lista vuota.
         return ResponseEntity.ok(contents);
     }
 
