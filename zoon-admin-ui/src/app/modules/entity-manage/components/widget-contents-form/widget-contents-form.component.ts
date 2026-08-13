@@ -144,8 +144,13 @@ export class WidgetContentsFormComponent implements OnInit {
       next: (response) => {
         this.isLoading = false;
 
+        // Versioning: save generates new ids for both entity and content.
+        // Update the local state immediately so actions (e.g. delete) work
+        // even before the route params re-emit after navigation.
         this.entityId = response.entity.id;
         const newContentId = response.id;
+        this.idContent = newContentId;
+        this.contentObj = response;
         this.refreshEntityMenu();
         this._router.navigate([
           ENTITY_MANAGE + `/${this.entityId}/content/${newContentId}`
@@ -162,6 +167,10 @@ export class WidgetContentsFormComponent implements OnInit {
    */
   deleteContent(): void {
     if (!this.idContent) return;
+    // Capture the current ids: they are kept in sync after each save
+    // (versioning changes both entity and content ids on every save).
+    const entityId = this.entityId;
+    const contentId = this.idContent;
     const config = {
       ...Z_CONFIRM_DIALOG_CONFIG,
       data: {
@@ -172,7 +181,7 @@ export class WidgetContentsFormComponent implements OnInit {
     dialogRef.afterClosed().subscribe(confirm => {
       if (confirm) {
         this.isLoading = true;
-        this._httpContentSrv.deleteContent(this.entityId, this.idContent).subscribe({
+        this._httpContentSrv.deleteContent(entityId, contentId).subscribe({
           next: () => {
             this.isLoading = false;
             this.refreshEntityMenu();
