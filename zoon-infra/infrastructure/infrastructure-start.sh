@@ -62,8 +62,10 @@ fi
 # RS init con retry
 cd /tmp/mongonode && node rs-init.js && echo "[infra] MongoDB + RS pronti"
 
-# ---- Keycloak (background) ----
-if pgrep -f "kc.sh" > /dev/null 2>&1; then
+# ---- Keycloak (background) — saltato in AUTH_MODE=local ----
+if [ "${AUTH_MODE:-keycloak}" = "local" ]; then
+  echo "[infra] AUTH_MODE=local — Keycloak non necessario, salto"
+elif pgrep -f "kc.sh" > /dev/null 2>&1; then
   echo "[infra] Keycloak già in esecuzione"
 else
   KC_HOME=/home/runner/services/keycloak/keycloak-24.0.4
@@ -98,6 +100,17 @@ else
   else
     echo "[infra] WildFly non installato, salto (opzionale — zoon-engine usa @Lazy)"
   fi
+fi
+
+# ---- Admin UI (Angular dev server su :5000) ----
+if lsof -i :5000 -sTCP:LISTEN -t >/dev/null 2>&1; then
+  echo "[infra] Admin UI già in ascolto su :5000"
+else
+  cd /home/runner/workspace/zoon-admin-ui
+  echo "[infra] Avvio Admin UI (ng serve :5000)..."
+  ./node_modules/.bin/ng serve --host 0.0.0.0 --port 5000 --disable-host-check \
+    --proxy-config proxy.conf.json >> /tmp/admin-ui.log 2>&1 &
+  echo "[infra] Admin UI PID=$!"
 fi
 
 # Mantieni processo vivo

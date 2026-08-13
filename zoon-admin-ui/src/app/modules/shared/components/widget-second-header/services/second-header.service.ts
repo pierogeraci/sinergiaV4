@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
-import {BehaviorSubject, Observable} from 'rxjs';
+import {BehaviorSubject, Observable, asyncScheduler} from 'rxjs';
+import {observeOn} from 'rxjs/operators';
 
 // interface
 import {ISecondLineHeader} from '../../../models/general-interface';
@@ -20,7 +21,9 @@ export class SecondHeaderService {
    */
   getDisplaySecondLineHeader$(): Observable<ISecondLineHeader> {
     // return observable
-    return this.displaySecondLineHeader$.asObservable();
+    // observeOn(asyncScheduler) evita NG0100 (ExpressionChangedAfterItHasBeenChecked)
+    // quando i componenti si sottoscrivono in ngAfterViewInit
+    return this.displaySecondLineHeader$.asObservable().pipe(observeOn(asyncScheduler));
   }
 
   /**

@@ -262,7 +262,7 @@
               <mat-select formControlName="defaultWorkflowId"
                           placeholder="{{'form.entity.placeholder.defaultWorkflowId' | translate}}">
                 <mat-option></mat-option>
-                @for (workflow of entityObj.workflows; track workflow) {
+                @for (workflow of entityObj?.workflows ?? []; track workflow) {
                   <mat-option [value]="workflow.id">{{ workflow.name }} ({{ workflow.label }})</mat-option>
                 }
               </mat-select>
