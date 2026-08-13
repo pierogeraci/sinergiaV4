@@ -47,6 +47,27 @@ public class CommonExceptionHandler {
         return new ResponseEntity<>(INTERNAL_SERVER_ERROR_CODE, HttpStatus.INTERNAL_SERVER_ERROR);
     }
 
+    // FIX (Piero Geraci): le eccezioni framework (parametro obbligatorio mancante, metodo HTTP
+    // non supportato, path variable non convertibile) finivano nel handler generico → 500
+    // INTERNAL_SERVER_ERROR; come da requisiti wiki devono produrre error-code con status corretto.
+    @ExceptionHandler(org.springframework.web.bind.MissingServletRequestParameterException.class)
+    public ResponseEntity<String> handleMissingParameter(org.springframework.web.bind.MissingServletRequestParameterException ex) {
+        log.error("Missing request parameter: {}", ex.getParameterName());
+        return new ResponseEntity<>("MISSING_REQUEST_PARAMETER", HttpStatus.BAD_REQUEST);
+    }
+
+    @ExceptionHandler(org.springframework.web.HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<String> handleMethodNotSupported(org.springframework.web.HttpRequestMethodNotSupportedException ex) {
+        log.error("HTTP method not supported: {}", ex.getMethod());
+        return new ResponseEntity<>("METHOD_NOT_ALLOWED", HttpStatus.METHOD_NOT_ALLOWED);
+    }
+
+    @ExceptionHandler(org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<String> handleTypeMismatch(org.springframework.web.method.annotation.MethodArgumentTypeMismatchException ex) {
+        log.error("Argument type mismatch on parameter '{}': {}", ex.getName(), ex.getMessage());
+        return new ResponseEntity<>("INVALID_PARAMETER_FORMAT", HttpStatus.BAD_REQUEST);
+    }
+
     @ExceptionHandler(TechnicalException.class)
     public ResponseEntity<String> handleTechnicalException(TechnicalException ex) {
         log.error("A technical error occurred: {}", ex.getErrorCode(), ex);

@@ -590,7 +590,7 @@ public class ZoonEntityService implements ZoonEntityUseCase{
         ZoonEntity zoonEntity = findById(id, tenantId);
 
         if (zoonEntity.getProperties() != null) {
-            zoonEntity.getProperties().stream().filter(p -> p.getMultiple().equals(Boolean.TRUE)).filter(p -> p.getStructuredId() == null).forEach(property -> {
+            zoonEntity.getProperties().stream().filter(p -> Boolean.TRUE.equals(p.getMultiple()) /* FIX (Piero Geraci): NPE se multiple null */).filter(p -> p.getStructuredId() == null).forEach(property -> {
                 ComponentDTO componentDTO = new ComponentDTO();
                 componentDTO.setId(property.getId().toHexString());
                 componentDTO.setName(property.getPropertyName());
@@ -612,7 +612,7 @@ public class ZoonEntityService implements ZoonEntityUseCase{
                 componentStructuredDTO.setProperties(false);
                 componentStructuredDTO.setStructuredProperties(true);
                 components.add(componentStructuredDTO);
-                        structuredProperty.getProperties().stream().filter(p -> p.getMultiple().equals(Boolean.TRUE)).forEach(property -> {
+                        structuredProperty.getProperties().stream().filter(p -> Boolean.TRUE.equals(p.getMultiple()) /* FIX (Piero Geraci): NPE se multiple null */).forEach(property -> {
                             ComponentDTO componentDTO = new ComponentDTO();
                             componentDTO.setId(property.getId().toHexString());
                             componentDTO.setName(property.getPropertyName());
@@ -629,7 +629,7 @@ public class ZoonEntityService implements ZoonEntityUseCase{
         }
 
         if (zoonEntity.getContents() != null) {
-            zoonEntity.getContents().stream().filter(c -> c.getMultiple().equals(Boolean.TRUE)).forEach(content -> {
+            zoonEntity.getContents().stream().filter(c -> Boolean.TRUE.equals(c.getMultiple()) /* FIX (Piero Geraci): NPE se multiple null */).forEach(content -> {
                 ComponentDTO componentDTO = new ComponentDTO();
                 componentDTO.setId(content.getId().toHexString());
                 componentDTO.setName(content.getContent().getName());

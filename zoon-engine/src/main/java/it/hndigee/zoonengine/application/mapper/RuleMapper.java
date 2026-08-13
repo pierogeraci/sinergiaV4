@@ -15,6 +15,11 @@ public class RuleMapper implements InputObj2DomainObjMapper<RuleDTO, Rule> {
         rule.setName(inputRequest.getName());
         rule.setCode(inputRequest.getCode());
         rule.setLanguage(inputRequest.getLanguage());
+        // FIX (Piero Geraci): usage null in input causava NPE → 500 generico; ora errore
+        // applicativo 400 gestito da @ControllerAdvice come da requisiti wiki.
+        if (inputRequest.getUsage() == null) {
+            throw new IllegalArgumentException("RULE_USAGE_NULL");
+        }
         rule.setUsage(Rule.ZoonRuleUsage.valueOf(inputRequest.getUsage().toUpperCase()));
         return rule;
     }
@@ -26,7 +31,8 @@ public class RuleMapper implements InputObj2DomainObjMapper<RuleDTO, Rule> {
         dto.setName(domain.getName());
         dto.setCode(domain.getCode());
         dto.setLanguage(domain.getLanguage());
-        dto.setUsage(domain.getUsage().name().toLowerCase());
+        // FIX (Piero Geraci): rule storiche senza usage causavano NPE → 500 su GET /api/rule/
+        dto.setUsage(domain.getUsage() != null ? domain.getUsage().name().toLowerCase() : null);
         dto.setCreationDate(domain.getCreationDate());
         dto.setCreationUser(domain.getCreationUser());
         dto.setModificationDate(domain.getModificationDate());

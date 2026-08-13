@@ -25,6 +25,17 @@ public class ZoonPropertyMapper implements InputObj2DomainObjMapper<ZoonProperty
         zoonProperty.setPropertyName(inputRequest.getPropertyName());
         zoonProperty.setLabel(new Multilingual(inputRequest.getLabelIT(), inputRequest.getLabelEN()));
         zoonProperty.setPlaceholder(new Multilingual(inputRequest.getPlaceholderIT(), inputRequest.getPlaceholderEN()));
+        // FIX (Piero Geraci): widget/option/type null in input causavano NPE → 500 generico su
+        // POST property e assign a structured property; ora errore applicativo 400 (@ControllerAdvice).
+        if (inputRequest.getWidget() == null) {
+            throw new IllegalArgumentException("PROPERTY_WIDGET_NULL");
+        }
+        if (inputRequest.getOption() == null) {
+            throw new IllegalArgumentException("PROPERTY_OPTION_NULL");
+        }
+        if (inputRequest.getType() == null) {
+            throw new IllegalArgumentException("PROPERTY_TYPE_NULL");
+        }
         zoonProperty.setWidget(ZoonProperty.ZoonPropertyWidget.valueOf(inputRequest.getWidget().toUpperCase()));
         zoonProperty.setOption(ZoonProperty.ZoonPropertyOption.valueOf(inputRequest.getOption().toUpperCase()));
         zoonProperty.setStringValue(inputRequest.getStringValue());
