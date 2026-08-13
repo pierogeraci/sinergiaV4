@@ -130,11 +130,11 @@ public class LocalAuthClient implements AuthTokenClient, InitializingBean {
                     .claim("realm", "master")
                     .claim("groupMembership", List.of())
                     .claim("roles", List.of())
-                    // FIX (Piero Geraci): il claim "profile-roles" (configurato in zoon-engine come
-                    // keycloak.profile-roles-claim) mancava nel JWT locale: gli endpoint che
-                    // verificano il ruolo admin (es. reset password) fallivano sempre con 400.
-                    // Il ruolo admin è assegnato SOLO agli utenti amministrativi locali configurati.
-                    .claim("profile-roles", localAdminUsers.contains(username) ? List.of("admin") : List.of())
+                    // FIX (Piero Geraci): zoon-client NON deve emettere token privilegiati:
+                    // non ha accesso ai profili reali dell'utente (Mongo dell'engine), quindi
+                    // il claim profile-roles resta sempre vuoto. Il login dell'admin UI passa
+                    // dal generatore dell'engine, che deriva i ruoli dai profili persistiti.
+                    .claim("profile-roles", List.of())
                     .claim("name", username)
                     .build();
 

@@ -1,9 +1,14 @@
 package it.hndigee.zoonengine.infrastructure.rest.controller;
 
+import it.hndigee.zoonengine.application.inputport.UserManagementInterface;
+import it.hndigee.zoonengine.domain.exception.ResourceNotFoundBusinessException;
+import it.hndigee.zoonengine.domain.model.UserModel;
+import it.hndigee.zoonengine.domain.model.ZoonProfileModel;
 import it.hndigee.zoonengine.infrastructure.security.LocalJwtGenerator;
 import lombok.Data;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.*;
@@ -28,6 +33,12 @@ public class LocalAuthController {
 
     @Autowired
     private RestTemplate restTemplate;
+
+    // FIX (Piero Geraci): serve per derivare i profile-roles dai profili reali dell'utente.
+    // Qualifier necessario: BeanConfig espone due bean UserManagementInterface.
+    @Autowired
+    @Qualifier("userServiceTXFacade")
+    private UserManagementInterface userManagementInterface;
 
     @Value("${microservice.user-manager:http://localhost:8082}")
     private String userManagerUrl;
@@ -84,8 +95,12 @@ public class LocalAuthController {
                 String userId     = (String) v.get("userId");
                 String username   = (String) v.get("username");
                 String email      = v.containsKey("email") ? (String) v.get("email") : "";
+                // FIX (Piero Geraci): i profile-roles vengono derivati dai profili reali
+                // dell'utente (Mongo, UserCollection.profileList → roleName/name) invece che
+                // da una lista fissa; il fallback configurato resta solo per il bootstrap.
+                List<String> profileRoles = resolveProfileRoles(userId, realm, username);
                 String token      = jwtGenerator.generate(userId, username, email,
-                        realm, List.of(), List.of());
+                        realm, List.of(), List.of(), profileRoles);
                 log.info("[LocalAuth] Login OK: {}", username);
                 return ResponseEntity.ok(LoginResponse.ok(token));
             }
@@ -95,5 +110,46 @@ public class LocalAuthController {
 
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                 .body(LoginResponse.fail("Credenziali non valide"));
+    }
+
+    // FIX (Piero Geraci): risolve i ruoli applicativi dell'utente dai profili persistiti.
+    // Il subject del token (userId del verify) è il keycloakId nel documento UserCollection:
+    // si risolve prima l'id Mongo e poi si leggono i profili embedded (roleName, fallback name).
+    // Semantica fail-closed:
+    //  - utente ASSENTE in Mongo → null = unico caso di bootstrap ammesso (il generatore può
+    //    applicare il fallback local-auth.admin-users, es. testadmin dopo un reset ambiente);
+    //  - errore operativo (Mongo giù, tenant errato, ecc.) → token SENZA privilegi (lista vuota),
+    //    mai elevazione tramite fallback.
+    private List<String> resolveProfileRoles(String keycloakId, String tenantId, String username) {
+        UserModel user;
+        try {
+            user = userManagementInterface.getUserByKeycloakId(keycloakId, tenantId);
+        } catch (ResourceNotFoundBusinessException e) {
+            // bootstrap: utente non ancora presente nell'IDM locale (unico caso di fallback)
+            return null;
+        } catch (Exception e) {
+            log.warn("[LocalAuth] Errore risoluzione utente {}: {} — token senza privilegi", username, e.getMessage());
+            return List.of();
+        }
+        if (user == null || user.getId() == null) {
+            // bootstrap: utente non ancora presente nell'IDM locale
+            return null;
+        }
+        try {
+            List<ZoonProfileModel> profiles =
+                    userManagementInterface.getProfilesById(user.getId().toString(), tenantId);
+            if (profiles == null) {
+                return List.of();
+            }
+            return profiles.stream()
+                    .map(p -> p.getRoleName() != null && !p.getRoleName().isBlank()
+                            ? p.getRoleName() : p.getName())
+                    .filter(r -> r != null && !r.isBlank())
+                    .distinct()
+                    .toList();
+        } catch (Exception e) {
+            log.warn("[LocalAuth] Errore lettura profili per {}: {} — token senza privilegi", username, e.getMessage());
+            return List.of();
+        }
     }
 }

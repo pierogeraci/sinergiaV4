@@ -102,6 +102,27 @@ else
   fi
 fi
 
+# ---- Seed idempotente KieServerConfig (tenant master) ----
+# Senza questo documento l'engine risponde NO_KIE_CONFIG_FOR_TENANT.
+KIE_USER="${KIE_SERVER_USER:-admin}"
+KIE_PASS="${KIE_SERVER_PASSWORD:-admin1!}"
+cat > /tmp/mongonode/seed-kie.js << 'JSEOF'
+const { MongoClient } = require('mongodb');
+(async () => {
+  const c = new MongoClient('mongodb://localhost:27017/?directConnection=true&serverSelectionTimeoutMS=5000');
+  await c.connect();
+  await c.db('ZoonEngine').collection('KieServerConfig').updateOne(
+    { tenantId: 'master' },
+    { $set: { tenantId: 'master', type: 'kie-server',
+              url: 'http://localhost:8180/kie-server/services/rest/server',
+              username: process.env.KIE_USER, password: process.env.KIE_PASS } },
+    { upsert: true });
+  console.log('[infra] KieServerConfig seed OK (tenant master)');
+  await c.close();
+})().catch(e => { console.error('[infra] KieServerConfig seed err:', e.message); process.exit(0); });
+JSEOF
+(cd /tmp/mongonode && KIE_USER="$KIE_USER" KIE_PASS="$KIE_PASS" node seed-kie.js)
+
 # ---- Admin UI (Angular dev server su :5000) ----
 if lsof -i :5000 -sTCP:LISTEN -t >/dev/null 2>&1; then
   echo "[infra] Admin UI già in ascolto su :5000"

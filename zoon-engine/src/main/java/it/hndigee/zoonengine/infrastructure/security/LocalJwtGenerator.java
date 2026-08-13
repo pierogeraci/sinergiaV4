@@ -53,6 +53,16 @@ public class LocalJwtGenerator implements InitializingBean {
 
     public String generate(String userId, String username, String email,
                            String realm, List<String> groups, List<String> roles) {
+        return generate(userId, username, email, realm, groups, roles, null);
+    }
+
+    // FIX (Piero Geraci): overload con profileRoles derivati dai profili reali dell'utente.
+    // Semantica: null = utente assente nell'IDM locale (bootstrap → fallback configurato
+    // local-auth.admin-users); lista (anche vuota) = profili risolti o errore operativo,
+    // il fallback NON si applica (fail-closed).
+    public String generate(String userId, String username, String email,
+                           String realm, List<String> groups, List<String> roles,
+                           List<String> profileRoles) {
         try {
             Date now    = new Date();
             Date expiry = new Date(now.getTime() + expirySeconds * 1000L);
@@ -68,10 +78,13 @@ public class LocalJwtGenerator implements InitializingBean {
                     .claim("groupMembership", groups != null ? groups : List.of())
                     .claim("roles",           roles  != null ? roles  : List.of())
                     // FIX (Piero Geraci): il claim "profile-roles" (keycloak.profile-roles-claim)
-                    // mancava nel JWT locale: gli endpoint che verificano il ruolo admin
-                    // (es. reset password) fallivano sempre. Il ruolo admin viene assegnato
-                    // SOLO agli utenti amministrativi locali configurati, non a tutti gli utenti.
-                    .claim("profile-roles",   localAdminUsers.contains(username) ? List.of("admin") : List.of())
+                    // mancava nel JWT locale. Ora è derivato dai profili reali dell'utente quando
+                    // disponibili; la lista configurata local-auth.admin-users resta solo come
+                    // fallback di bootstrap (utenti senza profili persistiti).
+                    .claim("profile-roles",
+                            profileRoles != null
+                                    ? profileRoles
+                                    : (localAdminUsers.contains(username) ? List.of("admin") : List.of()))
                     .claim("name", username)
                     .build();
 

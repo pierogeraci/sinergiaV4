@@ -52,6 +52,45 @@ else
 fi
 
 # --------------------------------------------------------------------------
+# 3b. WildFly 26.1.3 + KIE Server 7.74.1 (modulo Workflow)
+# Credenziali KIE da env (default allineati al workflow zoon-engine)
+# --------------------------------------------------------------------------
+WF_DIR="$SERVICES_DIR/wildfly/wildfly-26.1.3.Final"
+KIE_USER="${KIE_SERVER_USER:-admin}"
+KIE_PASS="${KIE_SERVER_PASSWORD:-admin1!}"
+if [[ -f "$WF_DIR/bin/standalone.sh" ]]; then
+  echo "[OK] WildFly già presente"
+else
+  echo "[INSTALL] Download WildFly 26.1.3.Final..."
+  mkdir -p "$SERVICES_DIR/wildfly"
+  TMP_WF=$(mktemp -d)
+  curl -fsSL -o "$TMP_WF/wf.tgz" \
+    "https://github.com/wildfly/wildfly/releases/download/26.1.3.Final/wildfly-26.1.3.Final.tar.gz"
+  tar -xzf "$TMP_WF/wf.tgz" -C "$SERVICES_DIR/wildfly"
+  rm -rf "$TMP_WF"
+  echo "[OK] WildFly installato"
+fi
+if [[ -f "$WF_DIR/standalone/deployments/kie-server.war" ]]; then
+  echo "[OK] kie-server.war già presente"
+else
+  echo "[INSTALL] Download kie-server 7.74.1.Final (ee8)..."
+  curl -fsSL -o "$WF_DIR/standalone/deployments/kie-server.war" \
+    "https://repo1.maven.org/maven2/org/kie/server/kie-server/7.74.1.Final/kie-server-7.74.1.Final-ee8.war"
+  echo "[OK] kie-server.war deployato"
+fi
+# Utente applicativo KIE (idempotente) — richiede JDK per add-user.sh
+JAVA_HOME="$JDK24_DIR" "$WF_DIR/bin/add-user.sh" -a -u "$KIE_USER" -p "$KIE_PASS" \
+  -g kie-server,admin,rest-all >/dev/null 2>&1 && echo "[OK] utente KIE '$KIE_USER' configurato" \
+  || echo "[WARN] add-user.sh fallito (verificare manualmente)"
+# Heap ridotto: ~8GB RAM condivisi con 10 JVM
+if ! grep -q "MaxMetaspaceSize=512m" "$WF_DIR/bin/standalone.conf"; then
+  cat >> "$WF_DIR/bin/standalone.conf" <<'WFEOF'
+JAVA_OPTS="-Xms256m -Xmx1g -XX:MaxMetaspaceSize=512m -Djava.net.preferIPv4Stack=true"
+WFEOF
+  echo "[OK] JAVA_OPTS WildFly configurati"
+fi
+
+# --------------------------------------------------------------------------
 # 4. zoon-utils (install nel repo Maven locale)
 # --------------------------------------------------------------------------
 UTILS_DIR="$WORKSPACE/zoon-utils"
