@@ -1,0 +1,104 @@
+#!/bin/bash
+# =============================================================================
+# infrastructure-start.sh — Avvia MongoDB (RS), Keycloak e KIE Server (WildFly)
+#
+# Questo file è la copia canonica dello script di infrastruttura.
+# bootstrap.sh lo copia automaticamente in /home/runner/services/ ad ogni reset.
+# Il workflow Replit 'infrastructure' punta a /home/runner/services/infrastructure-start.sh
+# =============================================================================
+
+# Path hardcoded — evita find /nix/store lento
+MONGOD_BIN=/nix/store/c3l5axlpfsvn0cj281si9dqvncai0r3n-mongodb-7.0.16/bin/mongod
+DBPATH=/home/runner/services/mongodb
+
+# ---- Setup Node.js per RS init ----
+mkdir -p /tmp/mongonode
+if [ ! -f /tmp/mongonode/node_modules/mongodb/package.json ]; then
+  cd /tmp/mongonode
+  echo '{"name":"rs-init","version":"1.0.0"}' > package.json
+  npm install mongodb --silent 2>/dev/null
+fi
+cat > /tmp/mongonode/rs-init.js << 'JSEOF'
+const { MongoClient } = require('mongodb');
+(async () => {
+  const uri = 'mongodb://localhost:27017/?directConnection=true&serverSelectionTimeoutMS=5000';
+  for (let i = 0; i < 20; i++) {
+    try {
+      const c = new MongoClient(uri);
+      await c.connect();
+      try {
+        const s = await c.db('admin').command({ replSetGetStatus: 1 });
+        console.log('[infra] RS OK: set=' + s.set + ' state=' + s.myState);
+        await c.close(); process.exit(0);
+      } catch(e) {
+        if (e.code === 94 || e.codeName === 'NotYetInitialized') {
+          await c.db('admin').command({ replSetInitiate: { _id:'rs0', members:[{_id:0,host:'localhost:27017'}] } });
+          console.log('[infra] RS initialized');
+          await c.close(); process.exit(0);
+        }
+        console.log('[infra] RS err:', e.message);
+      }
+      await c.close();
+    } catch(e) { process.stdout.write('.'); }
+    await new Promise(r => setTimeout(r, 2000));
+  }
+  console.error('[infra] RS init failed'); process.exit(1);
+})();
+JSEOF
+
+# ---- MongoDB: avvia solo se non già in esecuzione ----
+MONGOD_PID=$(pgrep -x mongod 2>/dev/null | head -1)
+if [ -n "$MONGOD_PID" ]; then
+  echo "[infra] MongoDB già in esecuzione (PID=$MONGOD_PID)"
+else
+  mkdir -p $DBPATH
+  $MONGOD_BIN --replSet rs0 --dbpath $DBPATH --bind_ip_all --port 27017 \
+    --logpath /tmp/mongod.log --logappend &
+  MONGOD_PID=$!
+  echo "[infra] MongoDB avviato PID=$MONGOD_PID"
+  sleep 4
+fi
+
+# RS init con retry
+cd /tmp/mongonode && node rs-init.js && echo "[infra] MongoDB + RS pronti"
+
+# ---- Keycloak (background) ----
+if pgrep -f "kc.sh" > /dev/null 2>&1; then
+  echo "[infra] Keycloak già in esecuzione"
+else
+  KC_HOME=/home/runner/services/keycloak/keycloak-24.0.4
+  if [ -f "$KC_HOME/bin/kc.sh" ]; then
+    KC_BOOTSTRAP_ADMIN_USERNAME=admin KC_BOOTSTRAP_ADMIN_PASSWORD=admin \
+      $KC_HOME/bin/kc.sh start-dev --http-port=8000 >> /tmp/keycloak.log 2>&1 &
+    echo "[infra] Keycloak avviato PID=$!"
+  else
+    echo "[infra] Keycloak non installato, salto (esegui bootstrap.sh)"
+  fi
+fi
+
+# ---- KIE Server su WildFly con standalone-full.xml ----
+# NOTA: richiede standalone-full.xml (non standalone.xml)
+# Causa errore: jboss.ejb.default-resource-adapter-name-service not found
+if pgrep -f "standalone" > /dev/null 2>&1; then
+  echo "[infra] KIE Server già in esecuzione"
+else
+  WF=/home/runner/services/wildfly/wildfly-26.1.3.Final
+  if [ -f "$WF/bin/standalone.sh" ]; then
+    $WF/bin/standalone.sh \
+      -c standalone-full.xml \
+      -b 127.0.0.1 \
+      -Djboss.http.port=8180 \
+      "-Dorg.kie.server.id=kie-server" \
+      "-Dorg.kie.server.user=admin" \
+      "-Dorg.kie.server.pwd=admin1!" \
+      "-Dorg.kie.server.location=http://localhost:8180/kie-server/services/rest/server" \
+      "-Dorg.kie.server.bypass.auth.user=true" \
+      >> /tmp/wildfly.log 2>&1 &
+    echo "[infra] KIE Server avviato PID=$!"
+  else
+    echo "[infra] WildFly non installato, salto (opzionale — zoon-engine usa @Lazy)"
+  fi
+fi
+
+# Mantieni processo vivo
+wait $MONGOD_PID 2>/dev/null || tail -f /tmp/mongod.log
