@@ -34,6 +34,8 @@ set LOCAL_JWT_PRIVATE_KEY_PATH=%ZOON_HOME%keys\private_pkcs8.pem
 set LOCAL_JWT_PUBLIC_KEY_PATH=%ZOON_HOME%keys\public.pem
 
 REM --- KIE Server (WildFly) ---
+REM Adatta WILDFLY_HOME alla tua installazione locale (cartella che contiene \bin\standalone.bat)
+set WILDFLY_HOME=C:\sinergia\wildfly\wildfly-26.1.3.Final
 set KIE_SERVER_HOST=http://localhost
 set KIE_SERVER_PORT=8180
 set KIE_SERVER_USER=admin
