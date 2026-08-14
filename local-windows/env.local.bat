@@ -1,0 +1,62 @@
+@echo off
+REM =============================================================================
+REM env.local.bat - Variabili d'ambiente per esecuzione locale di Zoon su Windows
+REM Richiamato automaticamente dagli altri script (call env.local.bat)
+REM Adatta i path alla tua installazione.
+REM =============================================================================
+
+REM --- Directory radice del pacchetto (cartella local-windows) ---
+set ZOON_HOME=%~dp0
+set BUILDS=%ZOON_HOME%builds
+
+REM --- Java: JDK 11 per tutti i servizi eccetto zoon-engine (JDK 24) ---
+set JAVA11_HOME=C:\Java\jdk-11
+set JAVA24_HOME=C:\Java\jdk-24
+
+REM --- PostgreSQL ---
+set PGHOST=localhost
+set PGPORT=5432
+set PGDATABASE=heliumdb
+set PGUSER=zoon
+set PGPASSWORD=zoon
+set POSTGRES_URI=jdbc:postgresql://%PGHOST%:%PGPORT%/%PGDATABASE%
+set POSTGRES_USER=%PGUSER%
+set POSTGRES_PWD=%PGPASSWORD%
+
+REM --- MongoDB (Replica Set rs0 obbligatorio) ---
+set SPRING_DATA_MONGODB_URI=mongodb://localhost:27017/master?maxPoolSize=200^&retryWrites=false
+
+REM --- Autenticazione: local = JWT locale senza Keycloak ---
+set AUTH_MODE=local
+
+REM --- KIE Server (WildFly) ---
+set KIE_SERVER_HOST=http://localhost
+set KIE_SERVER_PORT=8180
+set KIE_SERVER_USER=admin
+set KIE_SERVER_PASSWORD=admin1!
+set BUSINESS_CENTRAL_URL=http://localhost:8081
+
+REM --- Keycloak (usato solo se AUTH_MODE=keycloak) ---
+set KEYCLOAK_SERVER_URL=http://localhost:8000
+set KEYCLOAK_REALM=master
+set KEYCLOAK_ISSUER_URI=%KEYCLOAK_SERVER_URL%
+set KEYCLOAK_ADMIN_USER=admin
+set KEYCLOAK_ADMIN_PASSWORD=admin
+
+REM --- CORS: URL da cui il browser apre l'Admin UI ---
+set CORS_URL=http://localhost:5000
+
+REM --- URL inter-servizio ---
+set MICROSERVICE_LOG_SYSMANAGER_URL=http://localhost:8080
+set MICROSERVICE_LOG_MANAGER_URL=http://localhost:8080
+set MICROSERVICE_USER_MANAGER_URL=http://localhost:8082
+set MICROSERVICE_CORE_URL=http://localhost:8088
+set MICROSERVICE_CONFIGURATOR_URL=http://localhost:8087
+set MICROSERVICE_ENTITY_URL=http://localhost:8084
+set MICROSERVICE_COMMUNICATOR_URL=http://localhost:8099
+
+REM --- Directory log ---
+set LOG_DIR=%ZOON_HOME%logs
+if not exist "%LOG_DIR%" mkdir "%LOG_DIR%"
+
+echo [env] Variabili Zoon caricate. JAVA11=%JAVA11_HOME%  JAVA24=%JAVA24_HOME%
