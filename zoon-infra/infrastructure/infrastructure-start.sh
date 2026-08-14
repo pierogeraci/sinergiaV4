@@ -85,6 +85,20 @@ fi
 KIE_USER="${KIE_SERVER_USER:-admin}"
 KIE_PASS="${KIE_SERVER_PASSWORD:-admin1!}"
 WF=/home/runner/services/wildfly/wildfly-26.1.3.Final
+
+# Crea utente KIE direttamente nei file properties (add-user.sh non funziona con JDK 24)
+# Hash MD5 di admin:ApplicationRealm:admin1! calcolato una volta sola
+if [ -f "$WF/standalone/configuration/application-users.properties" ]; then
+  if ! grep -q "^${KIE_USER}=" "$WF/standalone/configuration/application-users.properties" 2>/dev/null; then
+    HASH=$(echo -n "${KIE_USER}:ApplicationRealm:${KIE_PASS}" | md5sum | cut -d' ' -f1)
+    echo "${KIE_USER}=${HASH}" >> "$WF/standalone/configuration/application-users.properties"
+    echo "${KIE_USER}=kie-server,admin,rest-all" >> "$WF/standalone/configuration/application-roles.properties"
+    echo "[infra] Utente KIE '${KIE_USER}' creato nei file WildFly"
+  else
+    echo "[infra] Utente KIE '${KIE_USER}' già presente"
+  fi
+fi
+
 if pgrep -f "standalone" > /dev/null 2>&1; then
   echo "[infra] KIE Server già in esecuzione"
 elif [ -f "$WF/bin/standalone.sh" ]; then

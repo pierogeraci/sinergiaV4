@@ -5,3 +5,5 @@
 - [Pacchetto installazione locale](local-install-package.md) — seed admin collaudato su DB pulito: colonne reali usd_utn/pwd_hash, hash Test1234! verificato, dump senza migrazioni V2.
 - [Admin UI e2e browser testing](admin-ui-e2e.md) — CORS_URL con :5000, catalogo contents = entità zoonDoc (seed Mongo), no mutazioni manuali Mongo (500 su PUT), fix NG0100.
 - [Replit infra bootstrap](replit-infra-bootstrap.md) — dopo ogni reset: copia script infra + scarica JDK24 manualmente; Admin UI usa ng serve con proxy /api+/public→8085.
+- [WildFly KIE user su Replit](wildfly-kie-user.md) — add-user.sh non funziona con JDK 24; scrivere direttamente in application-users.properties con hash MD5.
+- [Angular basePath slash](angular-basepath-fix.md) — INTERNAL_SERVER_ERROR locale: BASE_PATH_BE senza / finale rompe gli URL; EnvironmentService normalizza ora il valore.
