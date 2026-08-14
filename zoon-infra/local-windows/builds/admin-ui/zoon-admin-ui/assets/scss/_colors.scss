@@ -1,0 +1,315 @@
+/*
+   ██████╗ ██████╗ ██╗      ██████╗ ██████╗ ███████╗
+  ██╔════╝██╔═══██╗██║     ██╔═══██╗██╔══██╗██╔════╝
+  ██║     ██║   ██║██║     ██║   ██║██████╔╝███████╗
+  ██║     ██║   ██║██║     ██║   ██║██╔══██╗╚════██║
+  ╚██████╗╚██████╔╝███████╗╚██████╔╝██║  ██║███████║
+   ╚═════╝ ╚═════╝ ╚══════╝ ╚═════╝ ╚═╝  ╚═╝╚══════╝
+*/
+
+@use './variables' as variables;
+
+/********* COLORS BACKGROUND AND BUTOONS *********/
+
+.zs-bg-app--pink {
+  background-color: variables.$zs__color--pink !important;
+  color: variables.$zs__color--white !important;
+}
+
+.zs-bg-app--blue {
+  background-color: variables.$zs__color--blue !important;
+  color: variables.$zs__color--white !important;
+}
+
+.zs-bg-app--green {
+  background-color: variables.$zs__color--green !important;
+  color: variables.$zs__color--white !important;
+}
+
+.zs-bg-app-hover--green:hover {
+  background-color: variables.$zs__color--green !important;
+  color: variables.$zs__color--white !important;
+}
+
+.zs-bg-app--lightgreen {
+  background-color: variables.$zs__color--lightgreen !important;
+  color: variables.$zs__color--white !important;
+}
+
+.zs-bg-app--white {
+  background-color: variables.$zs__color--white !important;
+  color: variables.$zs__color--green !important;
+}
+
+.zs-bg-app--cyan {
+  background-color: variables.$zs__color--cyan !important;
+  color: variables.$zs__color--white !important;
+}
+
+.zs-bg-app--red {
+  background-color: variables.$zs__color-app--red !important;
+  color: variables.$zs__color--white !important;
+}
+
+.zs-bg-app--gray {
+  background-color: variables.$zs__color--gray !important;
+  color: variables.$zs__color--white !important;
+}
+
+.zs-bg-app--orange {
+  background-color: variables.$zs__color--orange !important;
+  color: variables.$zs__color--white !important;
+}
+
+
+/********* COLORS BACKGROUND AND BUTOONS *********/
+
+.zs-bg-purple {
+  background-color: variables.$zs__color--purple !important;
+}
+
+.zs-bg-red {
+  background-color: variables.$zs__color--red !important;
+}
+
+.zs-bg-cherry {
+  background-color: variables.$zs__color--cherry !important;
+}
+
+.zs-bg-orange {
+  background-color: variables.$zs__color-bg--orange !important;
+}
+
+.zs-bg-yellow {
+  background-color: variables.$zs__color--yellow !important;
+}
+
+.zs-bg-darkblue {
+  background-color: variables.$zs__color--darkblue !important;
+}
+
+.zs-bg-waterblue {
+  background-color: variables.$zs__color--waterblue !important;
+}
+
+.zs-bg-azure {
+  background-color: variables.$zs__color--azure !important;
+}
+
+.zs-bg-water {
+  background-color: variables.$zs__color--water !important;
+}
+
+.zs-bg-aquagreen {
+  background-color: variables.$zs__color--aquagreen !important;
+}
+
+
+/********* GRAY BACKGROUND AND BUTOONS *********/
+
+.zs-bg-carbongray {
+  background-color: variables.$zs__color--carbongray !important;
+}
+
+.zs-bg-granite {
+  background-color: variables.$zs__color--granite !important;
+}
+
+.zs-bg-aluminium {
+  background-color: variables.$zs__color--aluminium !important;
+}
+
+.zs-bg-silver {
+  background-color: variables.$zs__color--silver !important;
+}
+
+.zs-bg-platinum {
+  background-color: variables.$zs__color--platinum !important;
+}
+
+.zs-bg-pearl {
+  background-color: variables.$zs__color--pearl !important;
+}
+
+.zs-bg-mercury {
+  background-color: variables.$zs__color--mercury !important;
+}
+
+.zs-bg-warmgrey {
+  background-color: variables.$zs__color--warmgrey !important;;
+}
+
+.zs-bg-seashell {
+  background-color: variables.$zs__color--seashell !important;
+}
+
+.zs-bg-whitesmoke {
+  background-color: variables.$zs__color--whitesmoke;
+}
+
+.zs-bg-ghostwhite {
+  background-color: variables.$zs__color--ghostwhite !important;
+}
+
+.zs-bg-white {
+  background-color: variables.$zs__color--white !important;
+}
+
+.zs-bg-asphalt {
+  background-color: variables.$zs__color--asphalt !important;
+}
+
+.zs-bg-overlay {
+  background-color: variables.$zs__bg-color--overlay !important;
+}
+
+.zs-bg-transparent{
+  background-color: transparent !important;
+}
+
+/********* COLORS-GRADIENT BACKGROUND *********/
+
+.zs-bg-gradient--blue{
+  background: rgb(71,145,255);
+  background: -moz-linear-gradient(90deg, rgba(71,145,255,1) 0%, rgba(63,127,222,1) 100%);
+  background: -webkit-linear-gradient(90deg, rgba(71,145,255,1) 0%, rgba(63,127,222,1) 100%);
+  background: linear-gradient(90deg, rgba(71,145,255,1) 0%, rgba(63,127,222,1) 100%);
+  filter: progid:DXImageTransform.Microsoft.gradient(startColorstr="#4791ff",endColorstr="#3f7fde",GradientType=1);
+}
+
+.zs-bg-gradient--pink{
+  background: rgb(255,35,102);
+  background: -moz-linear-gradient(90deg, rgba(255,35,102,1) 0%, rgba(225,41,97,1) 100%);
+  background: -webkit-linear-gradient(90deg, rgba(255,35,102,1) 0%, rgba(225,41,97,1) 100%);
+  background: linear-gradient(90deg, rgba(255,35,102,1) 0%, rgba(225,41,97,1) 100%);
+  filter: progid:DXImageTransform.Microsoft.gradient(startColorstr="#ff2366",endColorstr="#e12961",GradientType=1);
+}
+
+.zs-bg-gradient--yellow{
+  background: rgb(235,192,23);
+  background: -moz-linear-gradient(90deg, rgba(235,192,23,1) 0%, rgba(236,158,1,1) 100%);
+  background: -webkit-linear-gradient(90deg, rgba(235,192,23,1) 0%, rgba(236,158,1,1) 100%);
+  background: linear-gradient(90deg, rgba(235,192,23,1) 0%, rgba(236,158,1,1) 100%);
+  filter: progid:DXImageTransform.Microsoft.gradient(startColorstr="#ebc017",endColorstr="#ec9e01",GradientType=1);
+}
+
+
+/********* TABLE EDGE COLORS AND BAR COLORS *********/
+
+.zs-border-fuscousgrey {
+  border-color: variables.$zs__color--fuscousgrey !important;
+}
+
+.zs-border-darkblue {
+  border-color: variables.$zs__color--darkblue !important;
+}
+
+.zs-border-sokeygrey {
+  border-color: variables.$zs__color--sokeygrey !important;
+}
+
+.zs-border-whitesmoke {
+  border-color: variables.$zs__color--whitesmoke !important;
+}
+
+.zs-border-platinum {
+  border-color: variables.$zs__color-bar--platinum !important;
+}
+
+.zs-border-white {
+  border-color: variables.$zs__color--white !important;
+}
+
+.zs-border-asphalt {
+  border-color: variables.$zs__color--asphalt !important;
+}
+
+.zs-border-azure{
+  border-color: variables.$zs__color--azure !important;
+}
+
+/********* TEXT COLOR *********/
+
+.zs-text-color--aquagreen {
+  color: variables.$zs__color--aquagreen !important;
+}
+
+.zs-text-color--lightgreen {
+  color: variables.$zs__color--lightgreen !important;
+}
+
+.zs-text-color--dark {
+  color: variables.$zs__color--dark !important;;
+}
+
+.zs-text-color--darkgray {
+  color: variables.$zs__color--darkgrey !important;
+}
+
+.zs-text-color--cloudygrey {
+  color: variables.$zs__color--cloudgrey !important;
+}
+
+.zs-text-color--carbongray {
+  color: variables.$zs__color--carbongray !important;
+}
+
+.zs-text-color--granite {
+  color: variables.$zs__color--granite !important;;
+}
+
+.zs-text-color--warmgrey {
+  color: variables.$zs__color--warmgrey !important;;
+}
+
+.zs-text-color--alluminium {
+  color: variables.$zs__color--smokegrey !important;
+}
+
+.zs-text-color--lightgray {
+  color: variables.$zs__color--lightgray !important;
+}
+
+.zs-text-color--white {
+  color: variables.$zs__color--white !important;
+}
+
+.zs-text-color--darkblue {
+  color: variables.$zs__color--darkblue !important;
+}
+
+.zs-text-color--electricblue {
+  color: variables.$zs__color--electricblue !important;
+}
+
+.zs-text-color--cyan {
+  color: variables.$zs__color-text--cyan !important;
+}
+
+.zs-text-color--waterblue {
+  color: variables.$zs__color--waterblue !important;
+}
+
+.zs-text-color--purple {
+  color: variables.$zs__color-text--purple !important;
+}
+
+.zs-text-color--red {
+  color: variables.$zs__color-text--red !important;
+}
+
+.zs-text-color--orange {
+  color: variables.$zs__color-bg--orange !important;
+}
+
+.zs-text-color--yellow {
+  color: variables.$zs__color--yellow !important;
+}
+
+.zs-text-color--asphalt {
+  color: variables.$zs__color--asphalt !important;
+}
+
+.zs-text-color--green {
+  color: variables.$zs__color--green !important;
+}

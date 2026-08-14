@@ -1,0 +1,135 @@
+// Small devices (landscape phones, 576px and up)
+@media (min-width: 576px) {}
+
+// Medium devices (tablets, 768px and up)
+@media (min-width: 768px) { }
+
+// Large devices (desktops, 992px and up)
+@media (min-width: 992px) { }
+
+// Extra large devices (large desktops, 1200px and up)
+@media (min-width: 1200px) {
+
+  .zs-height--content-list{
+    height: calc(100vh - 311px) !important;
+  }
+
+  .zs-height--sidenav{
+    height: calc(100vh - 95px)!important;
+  }
+
+  .zs-height--stepper{
+    height: calc(100vh - 100px)!important;
+  }
+
+}
+/******************************************************************/
+@media screen and (min-width:  374.99px) and (max-width: 431.98px) {
+  .zs-height--content-list{
+    height: calc(100vh - 372px) !important;
+  }
+}
+/******************************************************************/
+@media screen and (min-width:  431.99px) and (max-width: 575.97px) {
+  .zs-height--content-list{
+    height: calc(100vh - 357px) !important;
+  }
+}
+/******************************************************************/
+@media screen and (min-width: 768px) and (max-width: 992px) {}
+/******************************************************************/
+@media screen and (min-width: 768px) and (max-width: 1199.98px) {}
+/******************************************************************/
+@media screen and (min-width:  575.98px) and (max-width: 1199.98px) {
+  .zs-height--content-list{
+    height: calc(100vh - 311px) !important;
+  }
+}
+/******************************************************************/
+
+@media (max-width: 399.98px) {
+
+  .zs-height--sidenav {
+    height: calc(100vh - 100px) !important;
+  }
+
+  .zs-height--sidenav{
+    height: calc(100vh - 0px)!important;
+  }
+
+}
+
+@media (max-width: 575.98px) {
+  .zs-width-xs-full{
+    width: 100% !important;
+  }
+
+  .zs-height--sidenav{
+    height: calc(100vh - 88px)!important;
+  }
+
+  .zs-width-xs--100{
+    width: 100% !important;
+  }
+
+}
+
+// Small devices (landscape phones, less than 615px)
+@media (max-width: 614.98px) {}
+
+// Small devices (landscape phones, less than 768px)
+@media (max-width: 767.98px) {}
+
+// Medium devices (tablets, less than 992px)
+@media (max-width: 991.98px) {}
+
+/******************************************************************/
+@media only screen and (max-width: 1024px) {
+
+  mat-horizontal-stepper{
+    height: 100%;
+  }
+
+}
+
+// Large devices (desktops, less than 1200px)
+@media (max-width: 1199.98px) {
+
+  .zs-height--drawer-container{
+    height: calc(100vh - 128px) !important;
+  }
+
+  .zs-height--stepper{
+    height: calc(100vh - 150px)!important;
+  }
+
+}
+
+/*********************************/
+@media (max-width: 768px) {
+  .mat-expansion-panel-body {
+    padding: 0 !important;
+  }
+
+  .mat-menu-panel {
+    min-width: 75px !important;
+  }
+}
+
+/* SIDENAV */
+
+@media (min-width: 768px) {
+  .zs-sidenav--show-closed .mat-sidenav{
+    visibility: visible !important;
+    transform: translate3d(calc(56px - 100%) , 0,0);
+    display: block !important;
+  }
+  .zs-sidenav--show-closed .mat-sidenav-content {
+    margin-left: 56px;
+  }
+
+  /* Hide backdrop */
+  .zs-sidenav-remove-backdrop .mat-drawer-backdrop.mat-drawer-shown {
+    background-color: rgba(0, 0, 0, 0.0) !important;
+  }
+}
