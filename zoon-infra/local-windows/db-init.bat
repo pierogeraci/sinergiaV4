@@ -19,6 +19,26 @@ set PGPASSWORD_ZOON=%PGPASSWORD%
 
 echo === ZOON DB Init (Windows) ===
 
+REM --- Controllo prerequisiti ---
+where psql >nul 2>&1 || (
+  echo [ERR] psql non trovato nel PATH.
+  echo       Installa PostgreSQL e aggiungi la cartella bin al PATH.
+  echo       Es: C:\Program Files\PostgreSQL\16\bin
+  exit /b 1
+)
+where node >nul 2>&1
+if errorlevel 1 (
+  echo.
+  echo [ATTENZIONE] Node.js non trovato nel PATH.
+  echo   I passi [8] e [9] ^(inizializzazione MongoDB^) verranno saltati.
+  echo   Installa Node.js da https://nodejs.org/ ^(LTS^) e poi riesegui:
+  echo       db-init.bat  ^(senza --create-db: utente/DB gia' esistono^)
+  echo.
+  set SKIP_MONGO=1
+) else (
+  set SKIP_MONGO=0
+)
+
 REM --- 0. Creazione utente/database (opzionale) ---
 if "%1"=="--create-db" goto :create_db
 goto :schemas
@@ -62,11 +82,16 @@ echo [6] Schema zoon_client...
 psql -h %PGHOST% -p %PGPORT% -U %PGUSER% -d %PGDATABASE% -v ON_ERROR_STOP=1 -f "%SQL%\zoon-client-schema.sql"
 if errorlevel 1 goto :err
 
-echo [7] Seed utente admin (admin / Test1234!)...
+echo [7] Seed utente admin (admin / Test1234^^!)...
 psql -h %PGHOST% -p %PGPORT% -U %PGUSER% -d %PGDATABASE% -v ON_ERROR_STOP=1 -f "%SQL%\seed-admin-user.sql"
 if errorlevel 1 goto :err
 
 REM --- 8. MongoDB: collection + indici ZoonEngine ---
+if "%SKIP_MONGO%"=="1" (
+  echo [8] SALTATO - Node.js non disponibile ^(vedi avviso sopra^)
+  echo [9] SALTATO - Node.js non disponibile
+  goto :done
+)
 echo [8] Inizializzazione MongoDB ZoonEngine...
 if not exist "%TEMP%\mongonode\node_modules\mongodb" (
   mkdir "%TEMP%\mongonode" 2>nul
@@ -88,8 +113,17 @@ pushd "%TEMP%\mongonode"
 node -e "const{MongoClient}=require('mongodb');(async()=>{const c=new MongoClient('mongodb://localhost:27017/?directConnection=true');await c.connect();const db=c.db('ZoonEngine');await db.collection('KieServerConfig').updateOne({tenantId:'master'},{$set:{tenantId:'master',type:'KIE_SERVER',url:'http://localhost:8180/kie-server/services/rest/server',username:process.env.KIE_SERVER_USER,password:process.env.KIE_SERVER_PASSWORD}},{upsert:true});await db.collection('BusinessCentralServerConfig').updateOne({tenantId:'master'},{$set:{tenantId:'master',type:'BUSINESS_CENTRAL',url:process.env.BUSINESS_CENTRAL_URL,username:process.env.KIE_SERVER_USER,password:process.env.KIE_SERVER_PASSWORD}},{upsert:true});console.log('[OK] Seed KIE completato');await c.close();})().catch(e=>{console.error(e.message);process.exit(1)});"
 popd
 
+:done
 echo.
 echo === DB Init completato ===
+if "%SKIP_MONGO%"=="1" (
+  echo.
+  echo ATTENZIONE: MongoDB non inizializzato.
+  echo Dopo aver installato Node.js, riesegui:
+  echo   db-init.bat
+  echo ^(senza --create-db: utente e schemi PostgreSQL gia' presenti^)
+  echo.
+)
 echo Prossimo passo: start-all.bat
 goto :eof
 
