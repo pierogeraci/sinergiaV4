@@ -7,9 +7,9 @@ REM   - PostgreSQL avviato e psql nel PATH
 REM   - MongoDB avviato con Replica Set rs0 (vedi README, sezione MongoDB)
 REM   - Node.js nel PATH (per il seed MongoDB)
 REM
-REM Uso:  db-init.bat            (schemi + seed, DB gia' esistente)
-REM       db-init.bat --create-db (crea anche utente zoon e database heliumdb,
-REM                                richiede la password del superuser postgres)
+REM Uso:  db-init.bat --create-db  (prima installazione: crea utente/db + schemi + seed + MongoDB)
+REM       db-init.bat --mongo-only  (solo MongoDB: schemi PG gia' presenti, aggiunge Node.js era assente)
+REM       db-init.bat               (schemi + seed su DB vuoto gia' esistente)
 REM =============================================================================
 setlocal enabledelayedexpansion
 call "%~dp0env.local.bat"
@@ -39,8 +39,9 @@ if errorlevel 1 (
   set SKIP_MONGO=0
 )
 
-REM --- 0. Creazione utente/database (opzionale) ---
-if "%1"=="--create-db" goto :create_db
+REM --- Routing in base all'argomento ---
+if "%1"=="--create-db"  goto :create_db
+if "%1"=="--mongo-only" goto :mongo
 goto :schemas
 
 :create_db
@@ -86,6 +87,7 @@ echo [7] Seed utente admin (admin / Test1234^^!)...
 psql -h %PGHOST% -p %PGPORT% -U %PGUSER% -d %PGDATABASE% -v ON_ERROR_STOP=1 -f "%SQL%\seed-admin-user.sql"
 if errorlevel 1 goto :err
 
+:mongo
 REM --- 8. MongoDB: collection + indici ZoonEngine ---
 if "%SKIP_MONGO%"=="1" (
   echo [8] SALTATO - Node.js non disponibile ^(vedi avviso sopra^)
@@ -120,8 +122,8 @@ if "%SKIP_MONGO%"=="1" (
   echo.
   echo ATTENZIONE: MongoDB non inizializzato.
   echo Dopo aver installato Node.js, riesegui:
-  echo   db-init.bat
-  echo ^(senza --create-db: utente e schemi PostgreSQL gia' presenti^)
+  echo   db-init.bat --mongo-only
+  echo ^(utente e schemi PostgreSQL gia' presenti: verranno eseguiti solo i passi [8] e [9]^)
   echo.
 )
 echo Prossimo passo: start-all.bat
