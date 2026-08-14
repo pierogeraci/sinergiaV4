@@ -178,7 +178,7 @@ args = "SERVER_PORT=8085 AUTH_MODE=local JAVA_HOME=/home/runner/services/jdk24 K
 
 [[ports]]
 localPort = 5000
-externalPort = 5000
+externalPort = 80
 
 [[ports]]
 localPort = 8000

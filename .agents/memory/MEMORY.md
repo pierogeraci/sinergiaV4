@@ -4,3 +4,4 @@
 - [zoon-engine infra setup](zoon-engine-infra.md) — JDK24, MongoDB RS (directConnection), KIE Server (standalone-full.xml), JbpmConfig @Lazy.
 - [Pacchetto installazione locale](local-install-package.md) — seed admin collaudato su DB pulito: colonne reali usd_utn/pwd_hash, hash Test1234! verificato, dump senza migrazioni V2.
 - [Admin UI e2e browser testing](admin-ui-e2e.md) — CORS_URL con :5000, catalogo contents = entità zoonDoc (seed Mongo), no mutazioni manuali Mongo (500 su PUT), fix NG0100.
+- [Replit infra bootstrap](replit-infra-bootstrap.md) — dopo ogni reset: copia script infra + scarica JDK24 manualmente; Admin UI usa ng serve con proxy /api+/public→8085.
