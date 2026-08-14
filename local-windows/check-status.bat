@@ -3,7 +3,7 @@ REM ============================================================================
 REM check-status.bat - Verifica che tutti i servizi rispondano
 REM Richiede curl (incluso in Windows 10/11)
 REM =============================================================================
-setlocal enabledelayedexpansion
+setlocal
 call "%~dp0env.local.bat" >nul
 
 echo === ZOON Status ===

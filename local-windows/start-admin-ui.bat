@@ -18,4 +18,4 @@ if exist "%UI_DIR%\zoon-admin-ui\browser" set UI_DIR=%UI_DIR%\zoon-admin-ui\brow
 
 echo Avvio Admin UI da: %UI_DIR%
 start "zoon admin-ui :5000" cmd /k ^
-  "npx --yes http-server "%UI_DIR%" -p 5000 -c-1 --proxy http://localhost:5000?"
+  "npx --yes http-server "%UI_DIR%" -a 127.0.0.1 -p 5000 -c-1 --proxy http://localhost:5000?"

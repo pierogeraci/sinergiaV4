@@ -8,18 +8,23 @@
 --
 -- Il campo pwd_hash contiene l'hash BCrypt di "Test1234!" (cost 10).
 -- Per generare un hash diverso:
+--   Node:    node -e "console.log(require('bcryptjs').hashSync('TuaPassword',10))"
 --   Python3: python3 -c "import bcrypt; print(bcrypt.hashpw(b'TuaPassword', bcrypt.gensalt()).decode())"
---   Java:    org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder
 --
 -- IMPORTANTE: cambia la password al primo accesso in produzione.
 -- =============================================================================
+
+-- Colonna pwd_hash (normalmente aggiunta dalla migrazione V2 dello user-manager;
+-- idempotente, serve quando il seed gira prima del primo avvio del servizio)
+ALTER TABLE zoon_user_manager.ana_utn_tab
+    ADD COLUMN IF NOT EXISTS pwd_hash varchar(72) NULL;
 
 DO $$
 DECLARE
   v_ppo_id integer;
 BEGIN
 
-  -- 1. Profilo/Organizzazione placeholder (richiesto da FK su ana_utn_tab)
+  -- 1. Organizzazione di default (richiesta dalla FK ide_ppo su ana_utn_tab)
   INSERT INTO zoon_user_manager.ana_ppo_tab
     (nom_ppo, idz_eml, ref_nom, ref_nom_int, flg_att)
   SELECT 'Organizzazione Default', 'admin@localhost', 'Admin', 'Admin Interno', '1'
@@ -32,23 +37,18 @@ BEGIN
   WHERE nom_ppo = 'Organizzazione Default'
   LIMIT 1;
 
-  -- 2. Utente admin (jcr_uuid usato come keycloakId in AUTH_MODE=local)
+  -- 2. Utente admin (jcr_uuid usato come identificativo utente in AUTH_MODE=local)
   INSERT INTO zoon_user_manager.ana_utn_tab
-    (jcr_uuid, jcr_login, jcr_nom, jcr_cog, idz_eml, flg_ena,
-     pwd_hash, ide_ppo, jcr_flg_ena)
+    (ide_ppo, jcr_uuid, usd_utn, idz_eml, pwd_hash)
   SELECT
+    v_ppo_id,
     'local-admin-uuid-001',
     'admin',
-    'Admin',
-    'Locale',
     'admin@localhost',
-    '1',
     -- BCrypt hash di "Test1234!" (cost 10)
-    '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy',
-    v_ppo_id,
-    '1'
+    '$2b$10$XlZpOI1W5SXKaq2/uVwTxehPTArbMwLY5CoX2gg0jHImg8M1qXMD.'
   WHERE NOT EXISTS (
-    SELECT 1 FROM zoon_user_manager.ana_utn_tab WHERE jcr_login = 'admin'
+    SELECT 1 FROM zoon_user_manager.ana_utn_tab WHERE usd_utn = 'admin'
   );
 
   IF FOUND THEN
@@ -62,7 +62,7 @@ END $$;
 -- =============================================================================
 -- Verifica
 -- =============================================================================
-SELECT jcr_uuid, jcr_login, jcr_nom || ' ' || jcr_cog AS nominativo,
-       idz_eml, jcr_flg_ena AS attivo
+SELECT jcr_uuid, usd_utn AS username, idz_eml,
+       (pwd_hash IS NOT NULL) AS pwd_impostata
 FROM   zoon_user_manager.ana_utn_tab
-WHERE  jcr_login = 'admin';
+WHERE  usd_utn = 'admin';
