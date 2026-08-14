@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -52,7 +53,24 @@ public class SecurityConfig {
         return new LocalJwtDecoder(publicKeyPath);
     }
 
+    /**
+     * Filter chain ad alta priorità per gli endpoint pubblici (/public/**).
+     * NON include oauth2ResourceServer, quindi il BearerTokenAuthenticationFilter
+     * non viene aggiunto: qualsiasi Authorization header presente nella richiesta
+     * (es. token stale inviato dall'Angular interceptor) viene ignorato.
+     */
     @Bean
+    @Order(1)
+    public SecurityFilterChain publicFilterChain(HttpSecurity http) throws Exception {
+        http.securityMatcher("/public/**")
+                .cors(Customizer.withDefaults())
+                .csrf(csrf -> csrf.disable())
+                .authorizeHttpRequests(authz -> authz.anyRequest().permitAll());
+        return http.build();
+    }
+
+    @Bean
+    @Order(2)
     public SecurityFilterChain securityFilterChain(HttpSecurity http,
                                                    TenantSessionsRegistry registry,
                                                    ConcurrentUsersProperties props,
