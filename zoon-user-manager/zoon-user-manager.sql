@@ -724,3 +724,11 @@ values (14,
         'documentation',
         'grading',
         '{"it": "Documentazione", "en": "Documentation"}');
+
+
+-- V2: campo pwd_hash per autenticazione locale (auth.mode=local)
+ALTER TABLE zoon_user_manager.ana_utn_tab
+    ADD COLUMN IF NOT EXISTS pwd_hash varchar(72) NULL;
+
+COMMENT ON COLUMN zoon_user_manager.ana_utn_tab.pwd_hash
+    IS 'Hash BCrypt della password per autenticazione locale (auth.mode=local). NULL se autenticazione via Keycloak.';

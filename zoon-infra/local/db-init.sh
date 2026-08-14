@@ -56,7 +56,7 @@ pg_run_file() {
 
 if $CREATE_DB; then
   echo "[0] Creazione utente 'zoon' e database 'heliumdb' (richiede superuser '$PG_SUPERUSER')..."
-  PGPASSWORD="${PG_SUPERPASS:-}" psql -h "$PGHOST" -p "$PGPORT" -U "$PG_SUPERUSER" \
+  PGPASSWORD="${PG_SUPERPASS:-}" psql -h "$PGHOST" -p "$PGPORT" -U "$PG_SUPERUSER" -d postgres \
     -f "$INFRA_DB/postgres/00_create_db_user.sql"
   echo "    OK"
 fi

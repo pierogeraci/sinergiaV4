@@ -20,7 +20,7 @@ echo === ZOON DB Init (Windows) ===
 REM --- 0. Creazione utente/database (opzionale) ---
 if "%1"=="--create-db" (
   echo [0] Creazione utente 'zoon' e database 'heliumdb'...
-  psql -h %PGHOST% -p %PGPORT% -U postgres -f "%SQL%\00_create_db_user.sql"
+  psql -h %PGHOST% -p %PGPORT% -U postgres -d postgres -f "%SQL%\00_create_db_user.sql"
   if errorlevel 1 goto :err
 )
 

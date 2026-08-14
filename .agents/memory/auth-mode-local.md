@@ -58,3 +58,8 @@ Non usare `map.getOrDefault("key", "")` su `Map<?,?>` — usare `map.containsKey
 - I profili/ruoli applicativi vivono SOLO in Mongo; le tabelle SQL di zoon-user-manager (ana_pfl_utn_tab, ana_rol_*_tab) sono solo indici di jcr_uuid senza nomi né FK utente→profilo.
 - **Utenti admin UI non fanno login locale**: la creazione utente (engine, Mongo UserCollection) NON propaga la riga in Postgres ana_utn_tab del user-manager; il verify locale cerca lì per username. Solo gli utenti seedati in Postgres possono autenticarsi.
 **Why:** un check per username o un claim mancante rende gli endpoint admin inutilizzabili o, peggio, scavalcabili; una lista statica non riflette gli utenti creati dall'admin UI.
+
+## Pacchetto installazione locale (verificato su DB pulito, ago 2026)
+- I dump SQL manuali (zoon-user-manager.sql, copie in local-windows/sql) NON si aggiornano da soli: ogni nuova migrazione Flyway (es. pwd_hash) va replicata a mano in entrambi i dump, altrimenti il seed fallisce su DB pulito.
+- Gli script psql che creano il DB devono passare `-d postgres` esplicito: su macchine con PGDATABASE in ambiente psql prova a connettersi al DB non ancora esistente.
+- Attenzione all'ambiente Replit: PGUSER/PGDATABASE globali possono far girare db-init come postgres invece che zoon → oggetti con owner sbagliato; testare sempre con PGUSER=zoon esplicito.
