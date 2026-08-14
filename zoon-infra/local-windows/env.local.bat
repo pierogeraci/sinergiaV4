@@ -29,6 +29,10 @@ set SPRING_DATA_MONGODB_URI=mongodb://localhost:27017/master?maxPoolSize=200^&re
 REM --- Autenticazione: local = JWT locale senza Keycloak ---
 set AUTH_MODE=local
 
+REM --- Chiavi RSA per JWT locale (usate da zoon-client e zoon-engine) ---
+set LOCAL_JWT_PRIVATE_KEY_PATH=%ZOON_HOME%keys\private_pkcs8.pem
+set LOCAL_JWT_PUBLIC_KEY_PATH=%ZOON_HOME%keys\public.pem
+
 REM --- KIE Server (WildFly) ---
 set KIE_SERVER_HOST=http://localhost
 set KIE_SERVER_PORT=8180
