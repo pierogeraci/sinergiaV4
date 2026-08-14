@@ -1,6 +1,6 @@
 @echo off
 REM =============================================================================
-REM check-status.bat - Verifica che tutti i servizi rispondano
+REM check-status.bat - Verifica che tutti i servizi Zoon rispondano
 REM Richiede curl (incluso in Windows 10/11)
 REM =============================================================================
 setlocal
@@ -9,31 +9,52 @@ call "%~dp0env.local.bat" >nul
 echo === ZOON Status ===
 echo.
 
-for %%S in (
-  "log-manager;8080"
-  "user-manager;8082"
-  "zoon-client;8083"
-  "zoon-entity;8084"
-  "zoon-engine;8085"
-  "configurator;8087"
-  "zoon-core;8088"
-  "zoon-api;8090"
-  "communicator;8099"
-) do (
-  for /f "tokens=1,2 delims=;" %%a in (%%S) do (
-    for /f %%c in ('curl -s -o nul -w "%%{http_code}" http://localhost:%%b/v3/api-docs 2^>nul') do (
-      if "%%c"=="200" (echo   [OK ]  %%a  :%%b) else (echo   [!!!]  %%a  :%%b  ^(HTTP %%c^))
-    )
+REM helper: check_svc <label> <port> <path>
+REM (path include il context-path, es. /log-manager/v3/api-docs)
+
+call :check "log-manager     " 8080 /log-manager/v3/api-docs
+call :check "user-manager    " 8082 /zoon-user-manager/v3/api-docs
+call :check "zoon-client     " 8083 /zoon-client/v3/api-docs
+call :check "zoon-entity     " 8084 /zoon-entity/v3/api-docs
+call :check "zoon-engine     " 8085 /v3/api-docs
+call :check "configurator    " 8087 /zoon-configurator/v3/api-docs
+call :check "zoon-core       " 8088 /zoon-core/v3/api-docs
+call :check "zoon-api        " 8090 /zoon-api/v3/api-docs
+call :check "communicator    " 8099 /communicator/v3/api-docs
+
+echo.
+REM KIE Server (autenticazione basic)
+for /f %%c in ('curl -s -o nul -w "%%{http_code}" -u %KIE_SERVER_USER%:%KIE_SERVER_PASSWORD% http://localhost:8180/kie-server/services/rest/server 2^>nul') do (
+  if "%%c"=="200" (
+    echo   [OK ]  KIE Server      :8180
+  ) else if "%%c"=="000" (
+    echo   [-- ]  KIE Server      :8180  (non avviato - esegui start-kie.bat^)
+  ) else (
+    echo   [!!!]  KIE Server      :8180  (HTTP %%c^)
   )
 )
 
-for /f %%c in ('curl -s -o nul -w "%%{http_code}" -u %KIE_SERVER_USER%:%KIE_SERVER_PASSWORD% http://localhost:8180/kie-server/services/rest/server 2^>nul') do (
-  if "%%c"=="200" (echo   [OK ]  KIE Server :8180) else (echo   [!!!]  KIE Server :8180 ^(HTTP %%c^))
-)
-
+REM Admin UI
 for /f %%c in ('curl -s -o nul -w "%%{http_code}" http://localhost:5000 2^>nul') do (
-  if "%%c"=="200" (echo   [OK ]  Admin UI :5000) else (echo   [!!!]  Admin UI :5000 ^(HTTP %%c^))
+  if "%%c"=="200" (echo   [OK ]  Admin UI        :5000) else (echo   [!!!]  Admin UI        :5000  (HTTP %%c^))
 )
 
 echo.
 pause
+goto :eof
+
+REM --- subroutine ---
+:check
+set _lbl=%~1
+set _port=%~2
+set _path=%~3
+for /f %%c in ('curl -s -o nul -w "%%{http_code}" http://localhost:%_port%%_path% 2^>nul') do (
+  if "%%c"=="200" (
+    echo   [OK ]  %_lbl%  :%_port%
+  ) else if "%%c"=="000" (
+    echo   [-- ]  %_lbl%  :%_port%  (non avviato^)
+  ) else (
+    echo   [!!!]  %_lbl%  :%_port%  (HTTP %%c^)
+  )
+)
+goto :eof
