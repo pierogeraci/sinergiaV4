@@ -108,6 +108,16 @@ public class SecurityConfig {
                 .map(origin -> origin.endsWith("/") ? origin.substring(0, origin.length() - 1) : origin)
                 .collect(Collectors.toList());
 
+        // In ambiente Replit, REPLIT_DEV_DOMAIN cambia ad ogni sessione.
+        // Aggiunge automaticamente l'origin corrente e i pattern wildcard Replit
+        // così il CORS non deve essere riconfigurato manualmente ad ogni reset.
+        String replitDevDomain = System.getenv("REPLIT_DEV_DOMAIN");
+        if (replitDevDomain != null && !replitDevDomain.isEmpty()) {
+            allowedOriginPatterns.add("https://" + replitDevDomain);
+            allowedOriginPatterns.add("https://*.picard.replit.dev");
+            allowedOriginPatterns.add("https://*.replit.dev");
+        }
+
         config.setAllowedOriginPatterns(allowedOriginPatterns);
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("*"));

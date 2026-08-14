@@ -95,4 +95,4 @@ file:
   dip: 100
   outputFormat: jpg
 cors:
-  url: ${CORS_URL:http://localhost:4200}
+  url: ${CORS_URL:https://*.replit.dev,https://*.replit.app,http://localhost:5000,http://localhost:4200}
