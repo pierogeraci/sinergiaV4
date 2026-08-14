@@ -12,7 +12,12 @@ export class EnvironmentService {
    * Get Base path for Be
    */
   get basePath(): string {
-    return this.env.BASE_PATH_BE ?? '';
+    const path = this.env.BASE_PATH_BE ?? '';
+    // Garantisce sempre il '/' finale così le path-service possono concatenare
+    // direttamente 'api/...' senza preoccuparsi del separatore.
+    // Se path è vuoto (ng serve con proxy), lascia '' per non creare '/api/...' assoluto.
+    if (!path) return '';
+    return path.endsWith('/') ? path : path + '/';
   }
 
   /**
