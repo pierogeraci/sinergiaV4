@@ -81,6 +81,12 @@ public class LocalJwtGenerator implements InitializingBean {
                     .claim("preferred_username", username)
                     .claim("email", email)
                     .claim("realm", realm)
+                    // given_name / family_name: in local mode non abbiamo first/last name
+                    // distinti nel DB — usiamo lo username per entrambi così il widget
+                    // delle iniziali (given_name[0] + family_name[0]) non crasha.
+                    // Da aggiornare se in futuro si aggiunge nom/cognome alla tabella utente.
+                    .claim("given_name", username)
+                    .claim("family_name", username)
                     .claim("groupMembership", groups != null ? groups : List.of())
                     .claim("roles",           roles  != null ? roles  : List.of())
                     // Il claim "profile-roles" (keycloak.profile-roles-claim) riflette i profili

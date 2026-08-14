@@ -135,6 +135,10 @@ public class LocalAuthClient implements AuthTokenClient, InitializingBean {
                     .claim("preferred_username", username)
                     .claim("email", email)
                     .claim("realm", "master")
+                    // given_name / family_name: in local mode non abbiamo first/last name
+                    // distinti — usiamo lo username per entrambi (stessa logica di LocalJwtGenerator).
+                    .claim("given_name", username)
+                    .claim("family_name", username)
                     .claim("groupMembership", List.of())
                     .claim("roles", List.of())
                     // Il claim "profile-roles" riflette i profili applicativi reali dell'utente
