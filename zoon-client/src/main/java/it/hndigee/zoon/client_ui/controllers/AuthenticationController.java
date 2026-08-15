@@ -102,11 +102,28 @@ public class AuthenticationController {
     @TrackTime
     @PutMapping(value = "/clients/authenticate/password/change/")
     @Operation(description = ConstantsDoc.METHOD_CHANGE_PASSWORD)
-    public ResponseEntity<ResultResponse> userPasswordChange(HttpServletRequest request) {
+    public ResponseEntity<ResultResponse> userPasswordChange(HttpServletRequest request,
+            @RequestBody(required = false) UserChangePasswordDTO userChangePasswordDTO) {
+        if ("local".equalsIgnoreCase(authMode)) {
+            // In modalità locale il cambio password viene eseguito realmente
+            // lungo la catena core -> user-manager (hash BCrypt su Postgres).
+            if (userChangePasswordDTO == null) {
+                throw new it.hndigee.zoon.zoon_utils.exceptions.BadRequestException();
+            }
+            Boolean changed = service.userPasswordChange(userChangePasswordDTO);
+            if (!Boolean.TRUE.equals(changed)) {
+                // vecchia password errata o nuova password non conforme
+                throw new it.hndigee.zoon.zoon_utils.exceptions.BadRequestException();
+            }
+            return new ResponseEntity<>(new ResultResponse(Multilingual.MSG_OK_PASSWORD_CHANGE, Boolean.TRUE), HttpStatus.OK);
+        }
         String tenant = request.getParameter("tenant");
         String userId = request.getParameter("userId");
         return new ResponseEntity<>(new ResultResponse(Multilingual.MSG_OK_PASSWORD_CHANGE, service.userPasswordChangeUrl(tenant, userId)), HttpStatus.OK);
     }
+
+    @org.springframework.beans.factory.annotation.Value("${auth.mode:keycloak}")
+    private String authMode;
 
     /**
      * {@value ConstantsDoc#METHOD_CHANGE_EXPIRED_PASSWORD}

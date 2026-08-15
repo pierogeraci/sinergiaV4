@@ -51,6 +51,8 @@ public class RestTemplateB2B extends BaseRestTemplateB2B {
     private String headerUserId;
     @Value("${keycloak.keycloak-claim-name}")
     private String keycloakIdClaimName;
+    @Value("${keycloak.username-claim-name}")
+    private String usernameClaimName;
 
     private final RestTemplate restTemplate;
     private final BuildProperties buildProperties;
@@ -106,6 +108,13 @@ public class RestTemplateB2B extends BaseRestTemplateB2B {
 
         requestHeaders.set(headerUserId, (String)securityUtils.getCurrentUserInfo().get(keycloakIdClaimName));
         requestHeaders.set(headerTenant, (String)securityUtils.getRealmNameFromToken());
+
+        // Identità affidabile: x-username SEMPRE dal JWT verificato (sovrascrive
+        // qualsiasi header inviato dal browser), così i servizi a valle possono fidarsi.
+        Object jwtUsername = securityUtils.getCurrentUserInfo().get(usernameClaimName);
+        if (jwtUsername != null) {
+            requestHeaders.set(headerUsername, jwtUsername.toString());
+        }
 
         return requestHeaders;
     }

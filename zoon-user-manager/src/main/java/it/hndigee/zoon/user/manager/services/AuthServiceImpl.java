@@ -80,6 +80,55 @@ public class AuthServiceImpl implements AuthService {
 
     private final ConfigUrlProperties configUrlProperties;
 
+    /** Modalità di autenticazione: keycloak (default) o local */
+    @org.springframework.beans.factory.annotation.Value("${auth.mode:keycloak}")
+    private String authMode;
+
+    /** Presente solo con auth.mode=local */
+    @Autowired(required = false)
+    private LocalAuthService localAuthService;
+
+    @org.springframework.beans.factory.annotation.Value("${headers.username}")
+    private String headerUsername;
+
+    /** Regex della password locale (coerente con la policy del seed: min 8, maiuscola, minuscola, cifra, carattere speciale) */
+    private static final String LOCAL_PASSWORD_REGEX = "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[^A-Za-z0-9]).{8,}$";
+
+    private boolean isLocalAuth() {
+        return "local".equalsIgnoreCase(authMode) && localAuthService != null;
+    }
+
+    /** Ricava lo username corrente dall'header propagato dai servizi a monte. */
+    private String currentUsernameFromRequest() {
+        org.springframework.web.context.request.RequestAttributes attrs =
+                org.springframework.web.context.request.RequestContextHolder.getRequestAttributes();
+        if (attrs instanceof org.springframework.web.context.request.ServletRequestAttributes) {
+            return ((org.springframework.web.context.request.ServletRequestAttributes) attrs)
+                    .getRequest().getHeader(headerUsername);
+        }
+        return null;
+    }
+
+    /** Cambio password in modalità locale: verifica la vecchia password e aggiorna l'hash. */
+    private Boolean localPasswordChange(String username, String oldPassword, String newPassword) {
+        if (ObjectUtils.isEmpty(username) || ObjectUtils.isEmpty(oldPassword) || ObjectUtils.isEmpty(newPassword)) {
+            throw new BadRequestException();
+        }
+        if (!newPassword.matches(LOCAL_PASSWORD_REGEX)) {
+            throw new BadRequestException();
+        }
+        it.hndigee.zoon.user.manager.model.localauth.LocalAuthRequest verifyRequest =
+                new it.hndigee.zoon.user.manager.model.localauth.LocalAuthRequest();
+        verifyRequest.setUsername(username);
+        verifyRequest.setPassword(oldPassword);
+        it.hndigee.zoon.user.manager.model.localauth.LocalAuthResponse verify = localAuthService.verify(verifyRequest);
+        if (verify == null || !verify.isValid()) {
+            return Boolean.FALSE;
+        }
+        localAuthService.setPassword(verify.getUserId(), newPassword, username, verify.getEmail());
+        return Boolean.TRUE;
+    }
+
     @Override
     public String userLoginByCredentials(UserAuthDTO objectDTO, String keySession, String zoonClient) {
         if (objectDTO.getUsername() == null || objectDTO.getPassword() == null) {
@@ -260,6 +309,15 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public Boolean userPasswordChange(UserChangePasswordDTO userChangePasswordDTO) {
+        if (isLocalAuth()) {
+            // Identità dall'header propagato dal servizio autenticato (x-username),
+            // MAI dal payload del browser: impedisce di cambiare la password di un altro utente.
+            String username = currentUsernameFromRequest();
+            if (ObjectUtils.isEmpty(username)) {
+                throw new UnauthorizedException();
+            }
+            return localPasswordChange(username, userChangePasswordDTO.getPasswordOld(), userChangePasswordDTO.getPasswordNew());
+        }
         Map<String, Object> queryParams = new LinkedHashMap<>();
         queryParams.put("oldPassword", userChangePasswordDTO.getPasswordOld());
         queryParams.put("newPassword", userChangePasswordDTO.getPasswordNew());
@@ -268,6 +326,10 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public Boolean userPasswordExpired(UserChangePasswordDTO userChangePasswordDTO) {
+        if (isLocalAuth()) {
+            return localPasswordChange(userChangePasswordDTO.getUsername(),
+                    userChangePasswordDTO.getPasswordOld(), userChangePasswordDTO.getPasswordNew());
+        }
         Map<String, Object> queryParams = new LinkedHashMap<>();
         queryParams.put("username", userChangePasswordDTO.getUsername());
         queryParams.put("oldPassword", userChangePasswordDTO.getPasswordOld());
@@ -277,6 +339,13 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public Object getPasswordRegexInfo() {
+        if (isLocalAuth()) {
+            Map<String, Object> info = new LinkedHashMap<>();
+            info.put("regex", LOCAL_PASSWORD_REGEX);
+            info.put("it", "La password deve contenere almeno 8 caratteri, una lettera maiuscola, una minuscola, un numero e un carattere speciale.");
+            info.put("en", "The password must contain at least 8 characters, one uppercase letter, one lowercase letter, one number and one special character.");
+            return info;
+        }
         return restTemplate.getForObject(ConstantsUrl.Framework.GET_REGEX_PASSWORD, new HttpHeaders(), Object.class);
     }
 

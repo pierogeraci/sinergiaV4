@@ -78,3 +78,10 @@ Non usare `map.getOrDefault("key", "")` su `Map<?,?>` — usare `map.containsKey
 - Convenzione: `ana_utn_tab.jcr_uuid` = keycloakId (UUID random) del documento Mongo.
 - Attenzione: il workflow zoon-engine NON ricompila (lancia il jar direttamente);
   dopo modifiche al codice engine serve `JAVA_HOME=jdk24 mvn clean package` manuale.
+
+## Funzioni self-service in local mode (ago 2026)
+- Cambio password + regex info: gestiti LOCALMENTE in zoon-user-manager `AuthServiceImpl` (branch `isLocalAuth()` → LocalAuthService/BCrypt), NON via B2B verso il motore.
+- Lista profili + profilo corrente: implementati nel motore `wsimpl/AuthUserController` (`GET /ws-impl/auth/users/profiles`, `PUT /ws-impl/auth/profiles`) leggendo Mongo User/ProfileCollection.
+- **Identità nei B2B**: zoon-client `RestTemplateB2B` imposta SEMPRE `x-username` dal claim del JWT verificato (sovrascrive header del browser). Non fidarsi mai dello username nel payload: la UI invia `username = emailAddress` (sbagliato per il lookup) e sarebbe forgiabile.
+- UserChangePasswordDTO (zoon-utils stub): la UI invia chiavi `passwordOld`/`passwordNew` → servono alias SETTER oltre ai getter, altrimenti Jackson lascia i campi null.
+- Attenzione: engine `/ws-impl/**` è permitAll → header forgiabili da rete (task #35).

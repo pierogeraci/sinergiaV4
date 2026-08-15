@@ -15,4 +15,8 @@ public class UserChangePasswordDTO {
     // Alias getter per compatibilità con codice che chiama getPasswordOld() / getPasswordNew()
     public String getPasswordOld() { return oldPassword; }
     public String getPasswordNew() { return newPassword; }
+
+    // Alias setter: la Client UI invia il payload con chiavi passwordOld/passwordNew
+    public void setPasswordOld(String passwordOld) { this.oldPassword = passwordOld; }
+    public void setPasswordNew(String passwordNew) { this.newPassword = passwordNew; }
 }
