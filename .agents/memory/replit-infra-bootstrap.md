@@ -43,3 +43,9 @@ Ad ogni reset dell'ambiente Replit, `/home/runner/services/` è vuoto. Il workfl
 - `KieServerConfig` viene seedato in MongoDB anche senza WildFly (per non bloccare engine)
 
 **How to apply:** Prima di avviare i workflow dopo un reset, esegui i passi 1-2.
+
+## Aggiornamento (15 ago 2026) — passi extra dopo reset
+- Anche `~/.m2` sparisce → `cd zoon-utils && mvn install -DskipTests` PRIMA di riavviare i servizi (altrimenti tutti falliscono su zoon-utils:1.0.0).
+- Keycloak 26.0.7 va riscaricato: `curl -L https://github.com/keycloak/keycloak/releases/download/26.0.7/keycloak-26.0.7.tar.gz | tar xz -C /home/runner/services/`; il client zoon-app+mapper viene ricreato in automatico da keycloak-setup.sh (copiarlo in /home/runner/services insieme a infrastructure-start.sh).
+- MongoDB riparte VUOTO (dbpath in /home/runner/services): reinserire il doc admin in master.UserCollection (keycloakId `local-admin-uuid-001`, `_class` UserZoonDocument, roleList/profileList vuoti) — Postgres invece persiste.
+- I fat jar in target/ sopravvivono: zoon-engine non ricompila nel workflow, il jar esistente basta.
