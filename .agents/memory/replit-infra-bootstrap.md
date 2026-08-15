@@ -55,3 +55,7 @@ Ad ogni reset dell'ambiente Replit, `/home/runner/services/` è vuoto. Il workfl
 - **Why:** se l'engine parte con Mongo vuoto e ruolo/profilo vengono creati dopo, la cache resta vuota → 500 su tutti gli endpoint /ws-impl (bootstrap Workplace della Client UI fallisce con spinner infinito, ma il login riesce).
 - **How to apply:** dopo aver (ri)creato ruolo/profilo in Mongo, riavviare zoon-engine. Inoltre riallineare Postgres: `zoon_user_manager.ana_pfl_utn_tab.jcr_uuid` e `ana_rol_tab.jcr_uuid` devono contenere gli ObjectId Mongo correnti di profilo e ruolo.
 - Il 404 su POST /clients/users/profiles/items/rules/ (RESOURCE_RULE_NOT_FOUND) è atteso finché il catalogo zoonDoc (entità/app/regole) non viene ricreato: non esiste un dump/seed del catalogo Mongo nel repo.
+
+## CORS_URL e dominio replit.dev (15 ago 2026)
+- Il dominio di anteprima `$REPLIT_DEV_DOMAIN` cambia a ogni reset dell'ambiente; l'env condiviso `CORS_URL` (letto da zoon-client e altri servizi) resta col dominio vecchio → il login dalla preview esterna fallisce con **403 "Invalid CORS request"** (da localhost:4200 invece funziona).
+- **How to apply:** dopo un reset aggiornare CORS_URL includendo il dominio corrente **con le porte**: `https://$REPLIT_DEV_DOMAIN`, `...:4200`, `...:5000` (l'Origin del browser include la porta), poi riavviare zoon-client.
