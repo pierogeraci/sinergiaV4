@@ -49,3 +49,9 @@ Ad ogni reset dell'ambiente Replit, `/home/runner/services/` è vuoto. Il workfl
 - Keycloak 26.0.7 va riscaricato: `curl -L https://github.com/keycloak/keycloak/releases/download/26.0.7/keycloak-26.0.7.tar.gz | tar xz -C /home/runner/services/`; il client zoon-app+mapper viene ricreato in automatico da keycloak-setup.sh (copiarlo in /home/runner/services insieme a infrastructure-start.sh).
 - MongoDB riparte VUOTO (dbpath in /home/runner/services): reinserire il doc admin in master.UserCollection (keycloakId `local-admin-uuid-001`, `_class` UserZoonDocument, roleList/profileList vuoti) — Postgres invece persiste.
 - I fat jar in target/ sopravvivono: zoon-engine non ricompila nel workflow, il jar esistente basta.
+
+## Ordine di avvio dopo un reset Mongo (15 ago 2026)
+- In auth.mode=local, zoon-engine risolve gli header di contesto (x-role-id/x-group-id/x-profile-id) dal primo documento delle collection Mongo **una sola volta** e li cachea per tutta la vita del processo (LocalContextHeadersFilter).
+- **Why:** se l'engine parte con Mongo vuoto e ruolo/profilo vengono creati dopo, la cache resta vuota → 500 su tutti gli endpoint /ws-impl (bootstrap Workplace della Client UI fallisce con spinner infinito, ma il login riesce).
+- **How to apply:** dopo aver (ri)creato ruolo/profilo in Mongo, riavviare zoon-engine. Inoltre riallineare Postgres: `zoon_user_manager.ana_pfl_utn_tab.jcr_uuid` e `ana_rol_tab.jcr_uuid` devono contenere gli ObjectId Mongo correnti di profilo e ruolo.
+- Il 404 su POST /clients/users/profiles/items/rules/ (RESOURCE_RULE_NOT_FOUND) è atteso finché il catalogo zoonDoc (entità/app/regole) non viene ricreato: non esiste un dump/seed del catalogo Mongo nel repo.
