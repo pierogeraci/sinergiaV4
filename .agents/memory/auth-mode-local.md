@@ -70,3 +70,11 @@ Non usare `map.getOrDefault("key", "")` su `Map<?,?>` — usare `map.containsKey
 - I dump SQL manuali (zoon-user-manager.sql, copie in local-windows/sql) NON si aggiornano da soli: ogni nuova migrazione Flyway (es. pwd_hash) va replicata a mano in entrambi i dump, altrimenti il seed fallisce su DB pulito.
 - Gli script psql che creano il DB devono passare `-d postgres` esplicito: su macchine con PGDATABASE in ambiente psql prova a connettersi al DB non ancora esistente.
 - Attenzione all'ambiente Replit: PGUSER/PGDATABASE globali possono far girare db-init come postgres invece che zoon → oggetti con owner sbagliato; testare sempre con PGUSER=zoon esplicito.
+
+## Creazione utenti locali (fix ago 2026)
+- L'engine (LocalIdentityManagementAdapter) propaga ora la password a zoon-user-manager
+  `PUT /api/internal/local-auth/password` (upsert in ana_utn_tab, org = MIN(ide_ppo)).
+  L'endpoint accetta solo chiamate loopback e fallisce fail-fast (400) su dati mancanti.
+- Convenzione: `ana_utn_tab.jcr_uuid` = keycloakId (UUID random) del documento Mongo.
+- Attenzione: il workflow zoon-engine NON ricompila (lancia il jar direttamente);
+  dopo modifiche al codice engine serve `JAVA_HOME=jdk24 mvn clean package` manuale.

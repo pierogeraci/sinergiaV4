@@ -62,14 +62,15 @@ fi
 # RS init con retry
 cd /tmp/mongonode && node rs-init.js && echo "[infra] MongoDB + RS pronti"
 
-# ---- Keycloak (background) — saltato in AUTH_MODE=local ----
-if [ "${AUTH_MODE:-keycloak}" = "local" ]; then
-  echo "[infra] AUTH_MODE=local — Keycloak non necessario, salto"
-elif pgrep -f "kc.sh" > /dev/null 2>&1; then
+# ---- Keycloak (background) — avviato se installato, in qualsiasi AUTH_MODE ----
+# Serve anche in AUTH_MODE=local per poter testare/commutare la modalità keycloak.
+if pgrep -f "kc.sh\|quarkus-run.jar" > /dev/null 2>&1; then
   echo "[infra] Keycloak già in esecuzione"
 else
-  KC_HOME=/home/runner/services/keycloak/keycloak-24.0.4
+  KC_HOME=/home/runner/services/keycloak-26.0.7
   if [ -f "$KC_HOME/bin/kc.sh" ]; then
+    JAVA_HOME=/home/runner/services/jdk24 PATH=/home/runner/services/jdk24/bin:$PATH \
+    JAVA_OPTS_APPEND="-Dnet.bytebuddy.experimental=true" \
     KC_BOOTSTRAP_ADMIN_USERNAME=admin KC_BOOTSTRAP_ADMIN_PASSWORD=admin \
       $KC_HOME/bin/kc.sh start-dev --http-port=8000 >> /tmp/keycloak.log 2>&1 &
     echo "[infra] Keycloak avviato PID=$!"
@@ -77,6 +78,16 @@ else
     echo "[infra] Keycloak non installato, salto (esegui bootstrap.sh)"
   fi
 fi
+
+# Setup idempotente client zoon-app + mapper (in background, attende KC pronto)
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+for KC_SETUP in "$SCRIPT_DIR/keycloak-setup.sh" /home/runner/workspace/zoon-infra/infrastructure/keycloak-setup.sh; do
+  if [ -f "$KC_SETUP" ]; then
+    bash "$KC_SETUP" >> /tmp/keycloak-setup.log 2>&1 &
+    echo "[infra] keycloak-setup.sh lanciato in background"
+    break
+  fi
+done
 
 # ---- KIE Server su WildFly con standalone-full.xml ----
 # NOTA: richiede standalone-full.xml (non standalone.xml)

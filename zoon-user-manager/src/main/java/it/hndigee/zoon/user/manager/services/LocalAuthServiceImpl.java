@@ -63,13 +63,37 @@ public class LocalAuthServiceImpl implements LocalAuthService {
 
     @Override
     @Transactional
-    public void setPassword(String jcrUuid, String newPassword) {
-        entityManager.createQuery(
+    public void setPassword(String jcrUuid, String newPassword, String username, String email) {
+        int updated = entityManager.createQuery(
                         "UPDATE User u SET u.pwdHash = :hash WHERE u.jcrUUID = :uuid")
                 .setParameter("hash", passwordEncoder.encode(newPassword))
                 .setParameter("uuid", jcrUuid)
                 .executeUpdate();
-        log.info("[LocalAuth] Password aggiornata per uuid: {}", jcrUuid);
+        if (updated > 0) {
+            log.info("[LocalAuth] Password aggiornata per uuid: {}", jcrUuid);
+            return;
+        }
+        // Upsert: l'utente non esiste ancora in ana_utn_tab (creato da Admin UI
+        // in auth.mode=local) — lo creiamo con i dati minimi richiesti.
+        if (username == null || username.isBlank()) {
+            throw new IllegalArgumentException(
+                    "setPassword: uuid " + jcrUuid + " non trovato e username assente — impossibile creare l'utente");
+        }
+        Long orgId = entityManager
+                .createQuery("SELECT MIN(o.id) FROM Organization o", Long.class)
+                .getSingleResult();
+        if (orgId == null) {
+            throw new IllegalStateException(
+                    "setPassword: nessuna organizzazione presente — impossibile creare l'utente " + username);
+        }
+        User user = new User();
+        user.setIdOrganization(orgId);
+        user.setJcrUUID(jcrUuid);
+        user.setUsername(username);
+        user.setEmailAddress(email != null && !email.isBlank() ? email : username + "@localhost");
+        user.setPwdHash(passwordEncoder.encode(newPassword));
+        entityManager.persist(user);
+        log.info("[LocalAuth] Utente locale creato in ana_utn_tab: {} (uuid {})", username, jcrUuid);
     }
 
     @Override

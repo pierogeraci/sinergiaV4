@@ -9,8 +9,14 @@ import it.hndigee.zoonengine.infrastructure.persistence.PersistenceConstant;
 import lombok.extern.slf4j.Slf4j;
 import org.bson.types.ObjectId;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestTemplate;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -27,6 +33,39 @@ public class LocalIdentityManagementAdapter implements IdentiyManagementOutputPo
 
     @Autowired
     private MongoDbOutputPort mongoDb;
+
+    @Value("${microservice.user-manager}")
+    private String userManagerBaseUrl;
+
+    private final RestTemplate localAuthRestTemplate = new RestTemplate();
+
+    /**
+     * Propaga la password locale a zoon-user-manager (hash BCrypt su ana_utn_tab).
+     * Se la riga non esiste ancora, user-manager la crea (upsert) usando username/email.
+     */
+    private void pushLocalPassword(String jcrUuid, String password, String username, String email) {
+        if (password == null || password.isBlank()) {
+            log.warn("[LocalIDM] pushLocalPassword: password vuota per uuid {} — salto", jcrUuid);
+            return;
+        }
+        String url = userManagerBaseUrl.replaceAll("/+$", "")
+                + "/zoon-user-manager/api/internal/local-auth/password";
+        Map<String, String> body = new HashMap<>();
+        body.put("jcrUuid", jcrUuid);
+        body.put("newPassword", password);
+        if (username != null) body.put("username", username);
+        if (email != null) body.put("email", email);
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        try {
+            localAuthRestTemplate.exchange(url, HttpMethod.PUT, new HttpEntity<>(body, headers), Void.class);
+            log.info("[LocalIDM] Password locale impostata per uuid {} (user {})", jcrUuid, username);
+        } catch (Exception e) {
+            log.error("[LocalIDM] Impossibile impostare la password locale per uuid {}: {}", jcrUuid, e.getMessage());
+            throw new RuntimeException("Impostazione password locale fallita per l'utente "
+                    + (username != null ? username : jcrUuid), e);
+        }
+    }
 
     // --- USERS ---
 
@@ -56,7 +95,10 @@ public class LocalIdentityManagementAdapter implements IdentiyManagementOutputPo
     public Optional<UserModel> createUserWithTempPassword(UserModel userModel, String tenantId,
                                                            String temporaryPassword, boolean temporary) {
         Optional<UserModel> created = createUser(userModel, tenantId);
-        // In local mode la password viene impostata separatamente via /api/internal/local-auth/password
+        // Propaga la password a zoon-user-manager, altrimenti l'utente creato
+        // dall'Admin UI non potrebbe mai autenticarsi in auth.mode=local.
+        created.ifPresent(u -> pushLocalPassword(u.getKeycloakId(), temporaryPassword,
+                u.getUsername(), u.getEmail()));
         return created;
     }
 
@@ -87,8 +129,12 @@ public class LocalIdentityManagementAdapter implements IdentiyManagementOutputPo
 
     @Override
     public void resetUserPasswordTemporary(String realm, String keycloakUserId, String tempPassword) {
-        // Delegato a zoon-user-manager via endpoint /api/internal/local-auth/password
-        log.info("[LocalIDM] resetUserPasswordTemporary: uuid={} — operazione da completare via user-manager", keycloakUserId);
+        // Delegato a zoon-user-manager via endpoint /api/internal/local-auth/password.
+        // Recuperiamo username/email da Mongo per consentire l'upsert lato user-manager.
+        Optional<UserModel> user = getUserById(keycloakUserId, realm);
+        pushLocalPassword(keycloakUserId, tempPassword,
+                user.map(UserModel::getUsername).orElse(null),
+                user.map(UserModel::getEmail).orElse(null));
     }
 
     @Override

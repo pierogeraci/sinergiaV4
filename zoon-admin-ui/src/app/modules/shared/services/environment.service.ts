@@ -39,6 +39,9 @@ export class EnvironmentService {
    * @return {string}
    */
   getTenant(): string{
+    // Se REALM_KEYCLOAK è configurato esplicitamente, ha la precedenza
+    // sulla derivazione dal hostname (utile in locale/sviluppo).
+    if (this.env.REALM_KEYCLOAK) return this.env.REALM_KEYCLOAK;
     let hostname = window.location.hostname;
     if(hostname === 'localhost') hostname = 't1-zoon-admin';
     const firstPart = hostname.split('.')[0]; // "t1-blabla"

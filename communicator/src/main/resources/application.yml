@@ -1,5 +1,5 @@
 server:
-  port: 8085
+  port: ${SERVER_PORT:8099}
   servlet:
     context-path: /communicator
 logging:
@@ -47,7 +47,7 @@ spring:
     init:
       platform: postgres
 url:
-  logManagerSystem: ${MICROSERVICE_LOG_SYSMANAGER_URL:http://localhost:8086}/log-manager/logs/system/
+  logManagerSystem: ${MICROSERVICE_LOG_SYSMANAGER_URL:http://localhost:8080}/log-manager/logs/system/
 scheduler:
   interval: 5
 

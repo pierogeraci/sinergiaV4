@@ -52,10 +52,29 @@ public class LocalAuthController {
 
     /**
      * Imposta/aggiorna la password (hash BCrypt) per un utente.
+     * Guardia: accetta solo chiamate loopback (service-to-service sullo stesso host);
+     * il servizio è comunque bindato su 127.0.0.1 in sviluppo.
      */
     @PutMapping("/password")
-    public ResponseEntity<Void> setPassword(@RequestBody LocalPasswordRequest request) {
-        localAuthService.setPassword(request.getJcrUuid(), request.getNewPassword());
+    public ResponseEntity<Void> setPassword(@RequestBody LocalPasswordRequest request,
+                                            javax.servlet.http.HttpServletRequest httpRequest) {
+        String remote = httpRequest.getRemoteAddr();
+        if (!"127.0.0.1".equals(remote) && !"0:0:0:0:0:0:0:1".equals(remote) && !"::1".equals(remote)) {
+            log.warn("[LocalAuth] setPassword rifiutato da indirizzo non loopback: {}", remote);
+            return ResponseEntity.status(403).build();
+        }
+        if (request.getJcrUuid() == null || request.getJcrUuid().isBlank()
+                || request.getNewPassword() == null || request.getNewPassword().isBlank()) {
+            return ResponseEntity.badRequest().build();
+        }
+        localAuthService.setPassword(request.getJcrUuid(), request.getNewPassword(),
+                request.getUsername(), request.getEmail());
         return ResponseEntity.noContent().build();
+    }
+
+    @ExceptionHandler({IllegalArgumentException.class, IllegalStateException.class})
+    public ResponseEntity<String> handleBadRequest(RuntimeException e) {
+        log.warn("[LocalAuth] richiesta non valida: {}", e.getMessage());
+        return ResponseEntity.badRequest().body(e.getMessage());
     }
 }

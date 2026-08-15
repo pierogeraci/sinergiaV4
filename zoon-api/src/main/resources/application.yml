@@ -33,7 +33,7 @@ spring:
   freemarker:
     check-template-location: false
 url:
-  logManagerSystem: ${MICROSERVICE_LOG_SYSMANAGER_URL:http://localhost:8086}/log-manager/logs/system/
+  logManagerSystem: ${MICROSERVICE_LOG_SYSMANAGER_URL:http://localhost:8080}/log-manager/logs/system/
   core: ${MICROSERVICE_CORE_URL:http://localhost:8088}/zoon-core/
 mllp:
   port: 50019

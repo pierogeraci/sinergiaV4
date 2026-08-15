@@ -47,7 +47,7 @@ spring:
     init:
       platform: postgres
 url:
-  logManager: ${MICROSERVICE_LOG_MANAGER_URL:http://localhost:8086}/log-manager/logs/
+  logManager: ${MICROSERVICE_LOG_MANAGER_URL:http://localhost:8080}/log-manager/logs/
 
 ---
 #DEV

@@ -49,7 +49,7 @@ spring:
     init:
       platform: postgres
 url:
-  logManagerSystem: ${MICROSERVICE_LOG_SYSMANAGER_URL:http://localhost:8086}/log-manager/logs/system/
+  logManagerSystem: ${MICROSERVICE_LOG_SYSMANAGER_URL:http://localhost:8080}/log-manager/logs/system/
   zoonEngineHost: ${ZOON_ENGINE_WSIMPL_URL:http://localhost:8085}/ws-impl
 ---
 #AUTH MODE

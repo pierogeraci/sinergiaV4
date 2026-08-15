@@ -39,7 +39,7 @@ management:
       exposure:
         include: '*'
 server:
-  port: 8080
+  port: ${SERVER_PORT:8085}
 zoonengine:
   security:
     concurrent:
