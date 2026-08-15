@@ -9,4 +9,5 @@
 - [npm firewall workarounds](npm-firewall-workarounds.md) — pacchetti bloccati (403 CVE): vendor tgz + overrides con path assoluto; mirror Maven per repo.spring.io.
 - [Client UI su Replit](client-ui-replit.md) — ng serve :4200 dentro lo script infrastructure (limite 10 workflow), proxy /zoon-client→8083, tabella user_login da creare a mano.
 - [Angular basePath slash](angular-basepath-fix.md) — INTERNAL_SERVER_ERROR locale: BASE_PATH_BE senza / finale rompe gli URL; EnvironmentService normalizza ora il valore.
+- [Copertura Client UI](clientui-coverage.md) — test curl sintetici danno falsi negativi (header/DTO); gap reali: GET items/rules 404, search Angular TypeError, histories/paged crash JDK, restore collaudato.
 - [Keycloak dual-mode](keycloak-dual-mode.md) — KC26 admin-cli=token lightweight senza claim custom; client zoon-app+mapper, script idempotente, REALM_KEYCLOAK vince sull'hostname.
