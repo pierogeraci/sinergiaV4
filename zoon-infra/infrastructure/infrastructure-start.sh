@@ -169,5 +169,20 @@ else
   echo "[infra] Admin UI PID=$!"
 fi
 
+# ---- Client UI (Angular dev server su :4200) ----
+if lsof -i :4200 -sTCP:LISTEN -t >/dev/null 2>&1; then
+  echo "[infra] Client UI già in ascolto su :4200"
+else
+  cd /home/runner/workspace/zoon-client-ui
+  if [ -d node_modules ]; then
+    echo "[infra] Avvio Client UI (ng serve :4200)..."
+    ./node_modules/.bin/ng serve --host 0.0.0.0 --port 4200 --disable-host-check \
+      --proxy-config proxy.conf.json >> /tmp/client-ui.log 2>&1 &
+    echo "[infra] Client UI PID=$!"
+  else
+    echo "[infra] Client UI: node_modules mancante — eseguire npm install in zoon-client-ui"
+  fi
+fi
+
 # Mantieni processo vivo
 wait $MONGOD_PID 2>/dev/null || tail -f /tmp/mongod.log

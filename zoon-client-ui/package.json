@@ -55,5 +55,11 @@
     "karma-jasmine-html-reporter": "^1.5.0",
     "sonar-scanner": "^3.1.0",
     "typescript": "~5.3.3"
+  },
+  "overrides": {
+    "websocket-driver": "file:/home/runner/workspace/zoon-client-ui/vendor/websocket-driver-0.7.5.tgz",
+    "tar": "^7.5.22",
+    "shell-quote": "file:/home/runner/workspace/zoon-client-ui/vendor/shell-quote-1.10.0.tgz",
+    "handlebars": "file:/home/runner/workspace/zoon-client-ui/vendor/handlebars-4.7.8.tgz"
   }
 }
