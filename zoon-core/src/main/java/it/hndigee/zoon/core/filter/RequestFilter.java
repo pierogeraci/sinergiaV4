@@ -26,6 +26,9 @@ public class RequestFilter implements Filter {
 
     private List<FrameworkServerConfigDTO> frameworkServerConfigDTOList = new ArrayList<>();
 
+    @org.springframework.beans.factory.annotation.Value("${auth.mode:keycloak}")
+    private String authMode;
+
     @Override
     public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain)
             throws IOException, ServletException {
@@ -52,6 +55,11 @@ public class RequestFilter implements Filter {
             ConfigService configService = ApplicationContextUtils.getApplicationContext().getBean(ConfigService.class);
             frameworkServerConfigDTOList = configService.getAllFrameworkServerConfig();
             frameworkConfig = getFrameworkConfig(domainUrl, idOrganization);
+        }
+        if (frameworkConfig == null && "local".equalsIgnoreCase(authMode) && !frameworkServerConfigDTOList.isEmpty()) {
+            // In auth.mode=local non c'è un dominio pubblico che faccia match:
+            // si usa la prima configurazione disponibile.
+            frameworkConfig = frameworkServerConfigDTOList.get(0);
         }
         return frameworkConfig;
     }

@@ -77,9 +77,14 @@ public abstract class BaseUtils {
      * Usato da ConstantsUrl.Framework#getBaseUrl().
      */
     public static String getJcrURLFromFrameworkConfig(FrameworkServerConfigDTO config) {
-        if (config == null) return "http://localhost:8088/zoon";
+        if (config == null) return "http://localhost:8085/ws-impl";
         String host = config.getServerNameAddress() != null ? config.getServerNameAddress() : "localhost";
-        Integer port = config.getServerPort() != null ? config.getServerPort() : 8088;
-        return "http://" + host + ":" + port + "/zoon";
+        // La config può contenere lo schema nell'host (es. "http://localhost"): lo si rimuove.
+        host = host.replaceFirst("^https?://", "");
+        Integer port = config.getServerPort() != null ? config.getServerPort() : 8085;
+        // Path base del framework: preso da webUrl se valorizzato, altrimenti /ws-impl (zoon-engine).
+        String basePath = config.getWebUrl() != null && !config.getWebUrl().isBlank() ? config.getWebUrl() : "/ws-impl";
+        if (!basePath.startsWith("/")) basePath = "/" + basePath;
+        return "http://" + host + ":" + port + basePath;
     }
 }

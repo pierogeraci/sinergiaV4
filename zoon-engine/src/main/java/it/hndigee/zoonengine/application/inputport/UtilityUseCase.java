@@ -12,4 +12,6 @@ public interface UtilityUseCase {
     LocalizationsDescriptor getAllTranslations(String tenantId);
 
     List<OthersToDoChartDTO> getOthersToDoChart(String tenantId, Map<String, Object> currentUserInfo) throws CloneNotSupportedException;
+
+    List<OthersToDoChartDTO> getMyActionToDoChart(String tenantId, Map<String, Object> currentUserInfo) throws CloneNotSupportedException;
 }

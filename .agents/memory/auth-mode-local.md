@@ -59,6 +59,13 @@ Non usare `map.getOrDefault("key", "")` su `Map<?,?>` — usare `map.containsKey
 - **Utenti admin UI non fanno login locale**: la creazione utente (engine, Mongo UserCollection) NON propaga la riga in Postgres ana_utn_tab del user-manager; il verify locale cerca lì per username. Solo gli utenti seedati in Postgres possono autenticarsi.
 **Why:** un check per username o un claim mancante rende gli endpoint admin inutilizzabili o, peggio, scavalcabili; una lista statica non riflette gli utenti creati dall'admin UI.
 
+## Lezioni Client UI dashboard (ago 2026)
+- **Filtri creati con `new` in FilterRegistrationBean non ricevono `@Value`**: iniettare il bean del filtro, non istanziarlo a mano.
+- **In local il "framework JCR" = zoon-engine :8085 `/ws-impl`**: config in `cfz_sis_fwk_tab` (configurator) + stub `getJcrURLFromFrameworkConfig` in zoon-utils; l'engine richiede header di contesto (tenant/group/role/profile) → `LocalContextHeadersFilter` con default dal seed Mongo `master`.
+- **SearchCriteria dell'engine vuole una lista filtri mutabile e senza placeholder**: `List.of(new SearchFilter())` esplode (ItemService aggiunge filtri MY/OTHER_ITEMS) e un SearchFilter vuoto ha fieldName null → NPE. Usare `new ArrayList<>()`.
+- **Angular Material 15+**: `mat-tab-nav-bar` richiede `[tabPanel]` + `<mat-tab-nav-panel #tabPanel>` (avvolgere il router-outlet), altrimenti NG0nnn a runtime.
+- **Debito sicurezza noto (review architect)**: in local mode i servizi permit-all si fidano di header identità forniti dal chiamante (x-user-id, group/role/profile) e `/api/internal/local-auth/*` è raggiungibile pubblicamente → impersonation possibile. Coperto/da affrontare col task su hardening login locale.
+
 ## Pacchetto installazione locale (verificato su DB pulito, ago 2026)
 - I dump SQL manuali (zoon-user-manager.sql, copie in local-windows/sql) NON si aggiornano da soli: ogni nuova migrazione Flyway (es. pwd_hash) va replicata a mano in entrambi i dump, altrimenti il seed fallisce su DB pulito.
 - Gli script psql che creano il DB devono passare `-d postgres` esplicito: su macchine con PGDATABASE in ambiente psql prova a connettersi al DB non ancora esistente.

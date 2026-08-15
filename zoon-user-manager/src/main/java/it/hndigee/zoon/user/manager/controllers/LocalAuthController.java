@@ -37,6 +37,20 @@ public class LocalAuthController {
     }
 
     /**
+     * Restituisce le info di autenticazione (id DB, username) per l'utente
+     * identificato dal jcrUuid. Usato da zoon-core in auth.mode=local per
+     * popolare il RequestContext senza passare dal framework legacy.
+     */
+    @GetMapping("/auth-info")
+    public ResponseEntity<it.hndigee.zoon.zoon_utils.model.AuthInfoDTO> getAuthInfo(@RequestParam("jcrUuid") String jcrUuid) {
+        it.hndigee.zoon.zoon_utils.model.AuthInfoDTO dto = localAuthService.getAuthInfo(jcrUuid);
+        if (dto == null) {
+            return ResponseEntity.notFound().build();
+        }
+        return ResponseEntity.ok(dto);
+    }
+
+    /**
      * Imposta/aggiorna la password (hash BCrypt) per un utente.
      */
     @PutMapping("/password")

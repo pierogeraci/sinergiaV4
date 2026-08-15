@@ -44,7 +44,7 @@
 <div>
   <div class="ps-0 pe-0">
     <!-- Tabs di navigazione -->
-    <nav mat-tab-nav-bar role="navigation">
+    <nav mat-tab-nav-bar [tabPanel]="tabPanel" role="navigation">
       <span mat-tab-link
             *ngFor="let tab of tabs"
             [active]="isTabActive(tab)"
@@ -58,7 +58,9 @@
 
   <div class="zoon-container__router-outler zs-scrollbar">
     <!-- router-outlet -->
-    <router-outlet></router-outlet>
+    <mat-tab-nav-panel #tabPanel>
+      <router-outlet></router-outlet>
+    </mat-tab-nav-panel>
     <!-- router-outlet -->
   </div>
 

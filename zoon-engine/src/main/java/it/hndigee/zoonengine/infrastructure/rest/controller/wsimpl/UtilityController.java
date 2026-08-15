@@ -68,4 +68,20 @@ public class UtilityController {
         return utilityUseCase.getOthersToDoChart(tenantId, currentUserInfo);
     }
 
+    @GetMapping("/myActionToDoChart")
+    @Operation(summary = "ToDo chart personale", description = "Restituisce la lista di attività ToDo del profilo corrente")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "201", description = "Lista restituita con successo", content = @Content(schema = @Schema(implementation = OthersToDoChartDTO.class))),
+            @ApiResponse(responseCode = "409", description = "Errore durante l'elaborazione", content = @Content(schema = @Schema(implementation = BusinessRuleViolationException.class)))
+    })
+    public List<OthersToDoChartDTO> getMyActionToDoChart(
+            @RequestHeader(X_TENANT_ID) String tenantId,
+            @RequestHeader(X_GROUP_ID) String currentGroup,
+            @RequestHeader(X_ROLE_ID) String currentRole,
+            @RequestHeader(X_PROFILE_ID) String currentProfile,
+            @RequestHeader(X_USERNAME) String currentUser) throws CloneNotSupportedException {
+        Map<String, Object> currentUserInfo = createCurrentUserInfo(currentGroup, currentRole, currentProfile, currentUser);
+        return utilityUseCase.getMyActionToDoChart(tenantId, currentUserInfo);
+    }
+
 }

@@ -43,9 +43,9 @@ public class Application {
     }
 
     @Bean
-    public FilterRegistrationBean<RequestFilter> getPeticionFilter() {
+    public FilterRegistrationBean<RequestFilter> getPeticionFilter(RequestFilter requestFilter) {
         FilterRegistrationBean<RequestFilter> registration = new FilterRegistrationBean<>();
-        registration.setFilter(new RequestFilter());
+        registration.setFilter(requestFilter);
         registration.addUrlPatterns("/*");
         registration.setName("requestFilter");
         return registration;

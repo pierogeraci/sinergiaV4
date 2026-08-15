@@ -52,6 +52,11 @@ cors:
   url: ${CORS_URL:http://localhost:4200}
 
 ---
+#AUTH MODE
+auth:
+  mode: ${AUTH_MODE:keycloak}
+
+---
 #HEADERS
 headers:
   username: x-username

@@ -45,7 +45,7 @@ public abstract class BaseRestTemplateB2B {
                               Class<T> responseType) {
         HttpHeaders h = getHttpHeaders(headers != null ? headers : new HttpHeaders(), url);
         URI uri = buildUri(url.getFullUrl(), queryParams);
-        ResponseEntity<T> resp = restTemplate.exchange(uri, HttpMethod.GET, new HttpEntity<>(h), responseType);
+        ResponseEntity<T> resp = translate(() -> restTemplate.exchange(uri, HttpMethod.GET, new HttpEntity<>(h), responseType));
         return resp.getBody();
     }
 
@@ -70,7 +70,7 @@ public abstract class BaseRestTemplateB2B {
                                Class<T> responseType) {
         HttpHeaders h = getHttpHeaders(headers != null ? headers : new HttpHeaders(), url);
         URI uri = buildUri(url.getFullUrl(), queryParams);
-        ResponseEntity<T> resp = restTemplate.exchange(uri, HttpMethod.POST, new HttpEntity<>(body, h), responseType);
+        ResponseEntity<T> resp = translate(() -> restTemplate.exchange(uri, HttpMethod.POST, new HttpEntity<>(body, h), responseType));
         return resp.getBody();
     }
 
@@ -95,7 +95,7 @@ public abstract class BaseRestTemplateB2B {
                               Class<T> responseType) {
         HttpHeaders h = getHttpHeaders(headers != null ? headers : new HttpHeaders(), url);
         URI uri = buildUri(url.getFullUrl(), queryParams);
-        ResponseEntity<T> resp = restTemplate.exchange(uri, HttpMethod.PUT, new HttpEntity<>(body, h), responseType);
+        ResponseEntity<T> resp = translate(() -> restTemplate.exchange(uri, HttpMethod.PUT, new HttpEntity<>(body, h), responseType));
         return resp.getBody();
     }
 
@@ -121,7 +121,7 @@ public abstract class BaseRestTemplateB2B {
                                  Class<T> responseType) {
         HttpHeaders h = getHttpHeaders(headers != null ? headers : new HttpHeaders(), url);
         URI uri = buildUri(url.getFullUrl(), queryParams);
-        ResponseEntity<T> resp = restTemplate.exchange(uri, HttpMethod.DELETE, new HttpEntity<>(h), responseType);
+        ResponseEntity<T> resp = translate(() -> restTemplate.exchange(uri, HttpMethod.DELETE, new HttpEntity<>(h), responseType));
         return resp.getBody();
     }
 
@@ -136,7 +136,7 @@ public abstract class BaseRestTemplateB2B {
                                           BaseConstantsUrl constantsUrl,
                                           Object... uriVariables) {
         HttpHeaders h = getHttpHeaders(new HttpHeaders(), constantsUrl);
-        return restTemplate.exchange(url, method, new HttpEntity<>(body, h), responseType, uriVariables);
+        return translate(() -> restTemplate.exchange(url, method, new HttpEntity<>(body, h), responseType, uriVariables));
     }
 
     public <T> ResponseEntity<T> exchange(String url,
@@ -146,12 +146,38 @@ public abstract class BaseRestTemplateB2B {
                                           BaseConstantsUrl constantsUrl,
                                           Object... uriVariables) {
         HttpHeaders h = getHttpHeaders(new HttpHeaders(), constantsUrl);
-        return restTemplate.exchange(url, method, new HttpEntity<>(body, h), responseType, uriVariables);
+        return translate(() -> restTemplate.exchange(url, method, new HttpEntity<>(body, h), responseType, uriVariables));
     }
 
     // ═══════════════════════════════════════════════════════════════════
     // Utility
     // ═══════════════════════════════════════════════════════════════════
+
+    /**
+     * Traduce le eccezioni HTTP di RestTemplate nelle eccezioni Zoon,
+     * così i chiamanti possono fare catch di NotFoundException & co.
+     */
+    private <T> T translate(java.util.function.Supplier<T> call) {
+        try {
+            return call.get();
+        } catch (org.springframework.web.client.HttpStatusCodeException ex) {
+            switch (ex.getStatusCode()) {
+                case NOT_FOUND:
+                    throw new it.hndigee.zoon.zoon_utils.exceptions.NotFoundException(ex.getResponseBodyAsString());
+                case BAD_REQUEST:
+                    throw new it.hndigee.zoon.zoon_utils.exceptions.BadRequestException(ex.getResponseBodyAsString());
+                case UNAUTHORIZED:
+                case FORBIDDEN:
+                    throw new it.hndigee.zoon.zoon_utils.exceptions.UnauthorizedException(ex.getResponseBodyAsString());
+                case CONFLICT:
+                    throw new it.hndigee.zoon.zoon_utils.exceptions.ConflictException(ex.getResponseBodyAsString());
+                case PRECONDITION_FAILED:
+                    throw new it.hndigee.zoon.zoon_utils.exceptions.PreconditionFailedException(ex.getResponseBodyAsString());
+                default:
+                    throw ex;
+            }
+        }
+    }
 
     private URI buildUri(String baseUrl, Map<String, Object> queryParams) {
         UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(baseUrl);

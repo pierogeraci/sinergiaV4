@@ -83,6 +83,7 @@ auth:
 local:
   jwt:
     private-key-path: ${LOCAL_JWT_PRIVATE_KEY_PATH:/home/runner/workspace/zoon-infra/config/local-jwt/private_pkcs8.pem}
+    public-key-path: ${LOCAL_JWT_PUBLIC_KEY_PATH:/home/runner/workspace/zoon-infra/config/local-jwt/public.pem}
     issuer: ${LOCAL_JWT_ISSUER:http://localhost:8083/local-auth}
     expiry-seconds: ${LOCAL_JWT_EXPIRY_SECONDS:3600}
   user-manager:

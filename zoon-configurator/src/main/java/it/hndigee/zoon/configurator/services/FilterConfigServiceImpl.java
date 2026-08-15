@@ -63,7 +63,9 @@ public class FilterConfigServiceImpl implements FilterConfigService {
         if (filterConfigList != null) {
             for (FilterConfig filterConfig : filterConfigList) {
                 // Controllo se la tipologia è COMBOBOX che abbia un filtro con key=0 (Default) se no imposto uno di Default
-                if (filterConfig.getType().equalsIgnoreCase(ConstantsParameters.TYPE_COMBOBOX)) {
+                if (filterConfig.getType().equalsIgnoreCase(ConstantsParameters.TYPE_COMBOBOX)
+                        && filterConfig.getFilterDataList() != null
+                        && !filterConfig.getFilterDataList().isEmpty()) {
                     boolean foundDefault = Boolean.FALSE;
                     List<FilterData> filterDataList = filterConfig.getFilterDataList();
                     for (FilterData filterData : filterDataList) {

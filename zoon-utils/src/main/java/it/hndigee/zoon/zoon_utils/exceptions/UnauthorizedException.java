@@ -6,6 +6,7 @@ import org.springframework.http.HttpStatus;
 public class UnauthorizedException extends BaseException {
 
     public UnauthorizedException() { super("Unauthorized"); }
+    public UnauthorizedException(String message) { super(message); }
     public UnauthorizedException(Throwable cause) { super(cause); }
 
     /**

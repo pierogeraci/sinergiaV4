@@ -6,6 +6,7 @@ import org.springframework.http.HttpStatus;
 public class PreconditionFailedException extends BaseException {
 
     public PreconditionFailedException() { super("Precondition failed"); }
+    public PreconditionFailedException(String message) { super(message); }
     public PreconditionFailedException(Throwable cause) { super(cause); }
     public PreconditionFailedException(Object code, Multilingual multi) { super("Precondition failed"); }
 

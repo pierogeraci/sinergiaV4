@@ -6,4 +6,5 @@ import it.hndigee.zoon.user.manager.model.localauth.LocalAuthResponse;
 public interface LocalAuthService {
     LocalAuthResponse verify(LocalAuthRequest request);
     void setPassword(String jcrUuid, String newPassword);
+    it.hndigee.zoon.zoon_utils.model.AuthInfoDTO getAuthInfo(String jcrUuid);
 }

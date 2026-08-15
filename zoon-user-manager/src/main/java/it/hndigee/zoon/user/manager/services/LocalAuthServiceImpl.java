@@ -71,4 +71,37 @@ public class LocalAuthServiceImpl implements LocalAuthService {
                 .executeUpdate();
         log.info("[LocalAuth] Password aggiornata per uuid: {}", jcrUuid);
     }
+
+    @Override
+    public it.hndigee.zoon.zoon_utils.model.AuthInfoDTO getAuthInfo(String jcrUuid) {
+        List<User> users = entityManager
+                .createQuery("SELECT u FROM User u WHERE u.jcrUUID = :uuid", User.class)
+                .setParameter("uuid", jcrUuid)
+                .setMaxResults(1)
+                .getResultList();
+        if (users.isEmpty()) {
+            log.warn("[LocalAuth] getAuthInfo: utente non trovato per uuid {}", jcrUuid);
+            return null;
+        }
+        User user = users.get(0);
+        it.hndigee.zoon.zoon_utils.model.AuthInfoDTO dto = new it.hndigee.zoon.zoon_utils.model.AuthInfoDTO();
+        dto.setIdUser(user.getId());
+        dto.setJcrUUIDUser(user.getJcrUUID());
+        dto.setUsername(user.getUsername());
+        dto.setRealm("master");
+        dto.setTenantId("master");
+        // Risolve il profilo dell'utente: in local mode si usa il primo profilo
+        // della stessa organizzazione (setup mono-profilo).
+        List<it.hndigee.zoon.user.manager.model.UserProfile> profiles = entityManager
+                .createQuery("SELECT p FROM UserProfile p WHERE p.idOrganization = :org ORDER BY p.id",
+                        it.hndigee.zoon.user.manager.model.UserProfile.class)
+                .setParameter("org", user.getIdOrganization())
+                .setMaxResults(1)
+                .getResultList();
+        if (!profiles.isEmpty()) {
+            dto.setIdProfile(profiles.get(0).getId());
+            dto.setJcrUUIDProfile(profiles.get(0).getJcrUUID());
+        }
+        return dto;
+    }
 }

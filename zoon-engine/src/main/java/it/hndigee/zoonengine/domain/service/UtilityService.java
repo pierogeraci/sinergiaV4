@@ -18,6 +18,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 import static it.hndigee.zoonengine.domain.model.search.SearchSortDirection.DESC;
+import static it.hndigee.zoonengine.domain.model.search.SearchType.MY_ITEMS;
 import static it.hndigee.zoonengine.domain.model.search.SearchType.OTHER_ITEMS;
 import static it.hndigee.zoonengine.domain.utils.ConstEntityProperty.PROPERTY_TITLE;
 import static it.hndigee.zoonengine.domain.utils.ConstResponse.KEY;
@@ -136,6 +137,16 @@ public class UtilityService implements UtilityUseCase {
 
     @Override
     public List<OthersToDoChartDTO> getOthersToDoChart(String tenantId, Map<String, Object> currentUserInfo) throws CloneNotSupportedException {
+        return getToDoChart(tenantId, currentUserInfo, it.hndigee.zoonengine.domain.model.search.SearchType.OTHER_ITEMS);
+    }
+
+    @Override
+    public List<OthersToDoChartDTO> getMyActionToDoChart(String tenantId, Map<String, Object> currentUserInfo) throws CloneNotSupportedException {
+        return getToDoChart(tenantId, currentUserInfo, MY_ITEMS);
+    }
+
+    private List<OthersToDoChartDTO> getToDoChart(String tenantId, Map<String, Object> currentUserInfo,
+                                                  it.hndigee.zoonengine.domain.model.search.SearchType searchType) throws CloneNotSupportedException {
         SearchCriteriaDTO searchCriteria = new SearchCriteriaDTO();
         searchCriteria.setPageSize(pageSize);
         searchCriteria.setPageNumber(pageNumber);
@@ -144,8 +155,8 @@ public class UtilityService implements UtilityUseCase {
         List<String> allCustomEntitiesForProfile = itemUseCase.getAllCustomEntitiesForProfile(currentUserInfo, tenantId).stream()
                 .map(map -> (String) map.get(KEY)).toList();
         searchCriteria.setEntityList(allCustomEntitiesForProfile);
-        searchCriteria.setSearchType(OTHER_ITEMS);
-        searchCriteria.setFilters(List.of(new SearchFilter()));
+        searchCriteria.setSearchType(searchType);
+        searchCriteria.setFilters(new java.util.ArrayList<>());
 
         List<ItemDTO> itemDTOList = itemUseCase.search(searchCriteria, tenantId, currentUserInfo);
 
