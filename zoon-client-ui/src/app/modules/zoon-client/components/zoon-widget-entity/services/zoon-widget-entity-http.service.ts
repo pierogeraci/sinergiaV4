@@ -35,7 +35,7 @@ export class ZoonWidgetEntityHttpService {
    * @param {IEntitysFilters} parameters
    * @returns {Observable<any>} Observable del rest di postSearchPaged
    */
-  postSearchPaged(parameters: IEntitysFilters): Observable<any> {
+  postSearchPaged(parameters: IEntitysFilters, collectionName?: string): Observable<any> {
     // get path
     const url = this.zwEntityPathSrv.getSearchPaged();
 
@@ -51,6 +51,11 @@ export class ZoonWidgetEntityHttpService {
         }
         headers = headers.append(key, value);
       }
+    }
+
+    // add collectionName header (required by the backend)
+    if (collectionName) {
+      headers = headers.append('collectionName', collectionName);
     }
 
     return this.http.post<any>(url, {filters}, {headers})

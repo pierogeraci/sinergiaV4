@@ -379,7 +379,7 @@ export class ZoonItemAllrelatedComponent implements OnInit, OnDestroy {
 
 
       this.subscriptionCollection.getSearchPaged =
-        this._zwEntityHttpSrv.postSearchPaged(filters)
+        this._zwEntityHttpSrv.postSearchPaged(filters, this.entityName)
           .subscribe((searchId: string) => {
               // update searchId in the filters
               this.appliedFilters.searchId = searchId;

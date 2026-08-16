@@ -282,7 +282,7 @@ export class ZoonLookupAdvancedSearchComponent implements OnInit, OnDestroy {
       this.countItemList = null;
 
       this.subscriptionCollection.getSearchPaged =
-        this._zwEntityHttpSrv.postSearchPaged(filters)
+        this._zwEntityHttpSrv.postSearchPaged(filters, this.entityName as string)
           .subscribe((searchId: string) => {
               // update searchId in the filters
               this.appliedFilters.searchId = searchId;

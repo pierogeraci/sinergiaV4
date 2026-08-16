@@ -540,7 +540,7 @@ export class ZoonWidgetEntityComponent implements OnInit, OnDestroy, OnChanges, 
       } else {
         this.haveCustomFilters = true;
         this.subscriptionCollection.getSearchPaged =
-          this.zwEntityHttpSrv.postSearchPaged(filters)
+          this.zwEntityHttpSrv.postSearchPaged(filters, this.entityName)
             .subscribe((searchId: string) => {
                 // update searchId in the filters
                 this.appliedFilters.searchId = searchId;
