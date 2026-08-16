@@ -323,7 +323,11 @@ public class ItemService implements ItemUseCase {
         List<ZoonEntity> zoonEntityList = zoonEntityUseCase.findAllZoonEntityModel(tenantId);
         List<LinkedHashMap<String, Object>> response = new ArrayList<>();
         for (ZoonEntity zoonEntity : zoonEntityList) {
-            List<ZoonAce> aceListFromPolicyList = zoonPolicyUseCase.getAceListFromPolicyList(zoonEntity.getPolicies(), currentUserInfo, tenantId);
+            ArrayList<ZoonPolicy> entityPolicies = zoonEntity.getPolicies();
+            if (entityPolicies == null || entityPolicies.isEmpty()) {
+                continue;
+            }
+            List<ZoonAce> aceListFromPolicyList = zoonPolicyUseCase.getAceListFromPolicyList(entityPolicies, currentUserInfo, tenantId);
             if (!aceListFromPolicyList.isEmpty()) {
                 LinkedHashMap<String, Object> customEntity = new LinkedHashMap<>();
                 customEntity.put(KEY, zoonEntity.getEntityName());

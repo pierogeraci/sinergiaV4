@@ -800,6 +800,11 @@ public class ZoonPolicyService implements ZoonPolicyUseCase {
         currentUserInfo.get(CURRENT_PROFILE);
         currentUserInfo.get(CURRENT_USER);
 
+        // For EVERYONE type the principal reference is intentionally absent
+        if (zoonAce.getPrincipal() == null || zoonAce.getPrincipal().getId() == null) {
+            return principalType == ZoonPrincipalType.EVERYONE;
+        }
+
         final ObjectId principalId = zoonAce.getPrincipal().getId();
         switch (principalType) {
             case EVERYONE -> {

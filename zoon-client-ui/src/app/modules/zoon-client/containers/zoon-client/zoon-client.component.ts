@@ -817,7 +817,11 @@ export class ZoonClientComponent implements OnInit, OnDestroy {
               this._zStoreSrv.setItemState('id', response.navigation.jcrUUIDItem);
               this._zoonSrv.executeNavigate(ITEM_PATH);
             }
-        });
+          },
+          (_err) => {
+            // InitialRule not found or not configured — continue normally without initial navigation
+          }
+        );
   }
 }
 

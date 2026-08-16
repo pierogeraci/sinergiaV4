@@ -62,6 +62,38 @@ fi
 # RS init con retry
 cd /tmp/mongonode && node rs-init.js && echo "[infra] MongoDB + RS pronti"
 
+# ---- Auto-restore DB se i dati mancano (es. dopo reset ambiente) ----
+# Controlla se MongoDB (UserCollection) e PostgreSQL (ana_utn_tab) sono vuoti.
+# Se vuoti → ripristina automaticamente dall'ultimo snapshot in db-backup/snapshots/latest.
+DB_BACKUP_DIR=/home/runner/workspace/db-backup
+RESTORE_SCRIPT=$DB_BACKUP_DIR/restore-db.sh
+LATEST_SNAP=$DB_BACKUP_DIR/snapshots/latest
+
+if [ -f "$RESTORE_SCRIPT" ] && [ -d "$LATEST_SNAP" ]; then
+  MONGO_EMPTY=$(node -e "
+const {MongoClient}=require('mongodb');
+(async()=>{
+  const c=new MongoClient('mongodb://localhost:27017/?directConnection=true&serverSelectionTimeoutMS=3000');
+  try { await c.connect(); const n=await c.db('master').collection('UserCollection').countDocuments(); console.log(n); await c.close(); }
+  catch(e){ console.log(0); }
+})();" 2>/dev/null || echo "0")
+
+  PG_EMPTY=$(psql -U postgres -d heliumdb -t -A \
+    -c "SELECT count(*) FROM zoon_user_manager.ana_utn_tab" 2>/dev/null || echo "0")
+  PG_EMPTY=$(echo "$PG_EMPTY" | tr -d '[:space:]')
+
+  if [ "${MONGO_EMPTY:-0}" = "0" ] || [ "${PG_EMPTY:-0}" = "0" ]; then
+    echo "[infra] ⚠ DB vuoti (Mongo UserCollection=$MONGO_EMPTY, PG ana_utn_tab=$PG_EMPTY)"
+    echo "[infra] Avvio restore automatico da: $LATEST_SNAP"
+    bash "$RESTORE_SCRIPT" "$LATEST_SNAP" 2>&1 | sed 's/^/[infra] /'
+    echo "[infra] Restore completato"
+  else
+    echo "[infra] DB già popolati (Mongo UserCollection=$MONGO_EMPTY utenti, PG ana_utn_tab=$PG_EMPTY utenti) — restore non necessario"
+  fi
+else
+  echo "[infra] db-backup non trovato — salto restore automatico (esegui backup-db.sh per creare uno snapshot)"
+fi
+
 # ---- Keycloak (background) — avviato se installato, in qualsiasi AUTH_MODE ----
 # Serve anche in AUTH_MODE=local per poter testare/commutare la modalità keycloak.
 if pgrep -f "kc.sh\|quarkus-run.jar" > /dev/null 2>&1; then

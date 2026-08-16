@@ -12,3 +12,4 @@
 - [Copertura Client UI](clientui-coverage.md) — test curl sintetici danno falsi negativi (header/DTO); gap reali: GET items/rules 404, search Angular TypeError, histories/paged crash JDK, restore collaudato.
 - [Keycloak dual-mode](keycloak-dual-mode.md) — KC26 admin-cli=token lightweight senza claim custom; client zoon-app+mapper, script idempotente, REALM_KEYCLOAK vince sull'hostname.
 - [MongoDB seed post-reset](mongo-seed-post-reset.md) — ricetta completa per client login dopo reset: ZoonApplicationRoleModel→GroupCollection→RoleCollection→ProfileCollection→UserCollection (profileList embedded, searchable:true).
+- [Engine ACE null principal NPE](engine-ace-null-principal.md) — checkPrincipalType() NPE su getPrincipal() null per EVERYONE ACE; guard aggiunto + null-check entityPolicies in ItemService.
