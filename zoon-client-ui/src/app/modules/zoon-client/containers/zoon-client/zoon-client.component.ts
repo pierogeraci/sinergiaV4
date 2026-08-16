@@ -458,7 +458,7 @@ export class ZoonClientComponent implements OnInit, OnDestroy {
 
             // create filters for filter-select 'entities' which is in filters & advanced-search component
             for (const entity of entities) {
-              if (entity.type === 'entity') {
+              if (entity.type?.toLowerCase() === 'entity') {
                 // aggiunge le occorenze delle entity abbilitate alla configurazione del filtro (dal BE arrivano senza)
                 let idFilterConfig = null;
                 response.filter(elem => {

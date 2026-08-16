@@ -41,12 +41,14 @@ export class ZoonClientService {
         const childrenPaths = this._router.config[index]._loadedRoutes[0].children.map(elem => elem.path);
         for (const entity of entitiesInfo.filter(elem => elem.path)) {
           if (!childrenPaths.includes(entity.path)) {
+            const entityConfig = mapEntityComponent[entity.type?.toLowerCase()];
+            if (!entityConfig) { continue; }
             // @ts-ignore
             this._router.config[index]._loadedRoutes[0]
               .children.push(
               {
                 path: entity.path + '/:id',
-                component: mapEntityComponent[entity.type].component
+                component: entityConfig.component
               });
           }
         }
