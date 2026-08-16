@@ -44,8 +44,8 @@ export class ZoonNoteHttpService {
         filters = entitysFilters.search;
       }
       else {
-        if (value === null) {
-          value = '';
+        if (value == null) {   // also catches undefined (optional IEntitysFilters fields)
+          continue;
         }
         headers = headers.append(key, value);
       }

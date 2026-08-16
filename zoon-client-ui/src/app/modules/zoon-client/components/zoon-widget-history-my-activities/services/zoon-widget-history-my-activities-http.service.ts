@@ -39,7 +39,7 @@ export class ZoonWidgetHistoryMyActivitiesHttpService {
     // add params to the header
     let headers = new HttpHeaders();
     for (const [key, value] of Object.entries(httpheaderParam)) {
-      if (value === null) {
+      if (value == null) {   // also catches undefined (optional IEntitysFilters fields)
         continue;
       }
       headers = headers.append(key, value);

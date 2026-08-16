@@ -46,7 +46,7 @@ export class ZoonWidgetEntityHttpService {
       if (key === 'search') {
         filters = parameters.search;
       } else {
-        if (value === null) {
+        if (value == null) {
           continue;
         }
         headers = headers.append(key, value);
@@ -58,7 +58,30 @@ export class ZoonWidgetEntityHttpService {
       headers = headers.append('collectionName', collectionName);
     }
 
-    return this.http.post<any>(url, {filters}, {headers})
+    // Flatten and sanitize filters before sending to the backend.
+    // The Angular model allows IFilter[][] (grouped arrays) and mixes:
+    //   - string literals like "AND" / "OR" as logical-operator separators
+    //   - RSQL-format objects (with rsqlPF/rsqlSF/operator fields) representing
+    //     system/sidebar filters that are NOT compatible with the engine's SearchFilter
+    //     schema (which requires fieldName/operationType/logicalCondition/value).
+    // Only objects that carry a non-null "fieldName" are valid SearchFilter DTOs;
+    // everything else is dropped before sending to the backend to prevent NPE on
+    // SearchFilter.getFieldName().equals(...) in ItemService.
+    const flatFilters = (filters as any[]).reduce((acc: any[], item: any) => {
+      if (Array.isArray(item)) {
+        // Flatten nested group, keep only valid SearchFilter objects
+        return acc.concat(
+          item.filter((f: any) => f !== null && typeof f === 'object' && f.fieldName != null)
+        );
+      } else if (item !== null && typeof item === 'object' && item.fieldName != null) {
+        // Keep only valid SearchFilter objects (with fieldName)
+        return acc.concat([item]);
+      }
+      // Skip: string separators ("AND"/"OR") and RSQL-format UI-model objects
+      return acc;
+    }, []);
+
+    return this.http.post<any>(url, {filters: flatFilters}, {headers})
       .pipe(
         map((response: IResultResponse) => {
           return response.data.searchId;

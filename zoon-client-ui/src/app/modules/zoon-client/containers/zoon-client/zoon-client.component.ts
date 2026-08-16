@@ -501,8 +501,16 @@ export class ZoonClientComponent implements OnInit, OnDestroy {
         (response: IApp[]) => {
 
           // save image app
+          // Only store actual image URLs (data: or http/https/blob//).
+          // Icon class names like "folder" must NOT be used as <img src> — they
+          // cause a GET /folder → 404.  Store null for those so the *ngIf guard hides the <img>.
           this.imageApps = keyBy(response
-            .map(elem => ({code: elem.code, image: elem.image})), 'code');
+            .map(elem => ({
+              code: elem.code,
+              image: (elem.image && (elem.image.startsWith('data:') || elem.image.startsWith('http') || elem.image.startsWith('/')))
+                ? elem.image
+                : null
+            })), 'code');
 
           // remove image from app list
           response = response
@@ -809,7 +817,7 @@ export class ZoonClientComponent implements OnInit, OnDestroy {
       this._zClientHttpSrv.getExecuteRule(payload)
         .subscribe(
           (response) => {
-            if  (!response.validation && !!response.navigation) {
+            if  (response && !response.validation && !!response.navigation) {
               this._zStoreSrv.bufferCurrentState();
               // save entityName of Item in store
               this._zStoreSrv.setItemState('entityName', response.navigation.entityJcrName);
