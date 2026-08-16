@@ -90,6 +90,6 @@ export class ZoonAuthenticationComponent implements OnInit, OnDestroy {
    * Open in _blanck privacy-policy page of Humanativa s.p.a.
    */
   doViewPrivacy(): void {
-    window.open('https://humanativaspa.it/privacy-policy/', '_blank');
+    window.open('https://www.csadocuments.com/privacy-policy/', '_blank');
   }
 }
