@@ -445,7 +445,10 @@ public class ZoonEntityService implements ZoonEntityUseCase{
     public List<ZoonEntity> findAllZoonEntityModel(String tenantId) {
 
         SearchCriteria searchCriteria = new SearchCriteria();
-        searchCriteria.setFilters(Collections.emptyList());
+        // Filtra solo le versioni più recenti (latestVersion=true) per evitare duplicati
+        // quando la stessa entità ha più versioni salvate in MongoDB.
+        SearchFilter versionFilter = new SearchFilter("latestVersion", SearchOperationType.EQ, SearchLogicalCondition.AND, true);
+        searchCriteria.setFilters(new ArrayList<>(List.of(versionFilter)));
         String fieldName = "creationDate";
         SearchSortDirection sortDirection = SearchSortDirection.DESC;
         searchCriteria.setSortOrder(new SearchSortOrder(fieldName, sortDirection));
