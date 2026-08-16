@@ -96,6 +96,9 @@ public class ActionService implements ActionUseCase {
         List<LinkedHashMap<String, Object>> actionMapList = new ArrayList<>();
         for (ZoonAction action : actionList) {
             ObjectId ruleId = action.getRuleId();
+            if (ruleId == null) {
+                continue;  // azioni senza regola associata (es. tipo SALVA) non sono ENTITYACTION
+            }
             Rule rule = ruleUseCase.findById(ruleId, tenantId);
             if (rule.getUsage().equals(ENTITYACTION)) {
                 LinkedHashMap<String, Object> actionMap = new LinkedHashMap<>();
