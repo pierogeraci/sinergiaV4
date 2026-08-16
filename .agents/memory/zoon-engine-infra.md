@@ -5,6 +5,10 @@ description: Come avviare l'infrastruttura richiesta da zoon-engine su Replit
 
 # Infrastruttura zoon-engine su Replit
 
+## ⚠️ Rebuild obbligatorio dopo modifiche sorgenti
+Il workflow `zoon-engine` originariamente lanciava il JAR direttamente senza `mvn clean package`. Ora corretto nel `.replit`. Se le modifiche Java non hanno effetto, verificare che il JAR sia più recente dei sorgenti. Rebuild manuale: `cd /home/runner/workspace/zoon-engine && JAVA_HOME=/home/runner/services/jdk24 mvn clean package -DskipTests -q`.
+
+
 ## Percorsi installati (hardcoded — evitare find /nix/store che è lento)
 - **JDK 24**: `/home/runner/services/jdk24/bin/java`
 - **mongod**: `/nix/store/c3l5axlpfsvn0cj281si9dqvncai0r3n-mongodb-7.0.16/bin/mongod`

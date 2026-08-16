@@ -28,3 +28,6 @@ These blindly call `headers.append(key, value)` without any null/undefined check
 - `ZoonWidgetItemHttpService` — lines 163, 195
 
 These are triggered only when an ITEM is opened (not on the entity list), so they don't cause errors on the Documenti list page but WILL throw when a user opens a Documento item.
+
+## Related: searchId contract mismatch (entity list)
+The same `applyUpdate length` TypeError can come from a header appended with an undefined *value produced upstream*: `postSearchPaged` mapped `response.data.searchId`, but the engine-native search/paged returns `data` as a direct item array (no searchId) → `getSearchCount(undefined)` crashed. Fix: service returns `response.data` as-is; `zoon-widget-entity.component` branches — searchId present → count/paged flow; array → populate table directly; `getListPaged()` early-returns when `appliedFilters.searchId == null`.

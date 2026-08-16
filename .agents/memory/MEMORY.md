@@ -16,3 +16,4 @@
 - [Engine search entityList NPE fix](engine-search-entitylist-fix.md) — entityList null in search/paged: fix con @RequestParam collectionName in ItemController; items/rules 404 è falso positivo (gestito dal frontend).
 - [HttpHeaders undefined guard](httpheaders-undefined-guard.md) — tutti i loop Object.entries→headers.append devono usare value == null (non === null); servizi item-detail non ancora fixati.
 - [entity-creatable flg_cre](entity-creatable-flg-cre.md) — isCreatable() sovrascrive flg_cre in memoria se containerId è vuoto; fix guard + sync engine→PostgreSQL via evento.
+- [sync-engine-to-entity](sync-engine-to-entity.md) — sync PUT /sync/entity/: 3 bug (URL context path, mapEntity JCR 500, frameworkServerConfig null); fix try-catch + idOrg=1L fallback.

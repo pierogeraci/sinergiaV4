@@ -84,7 +84,11 @@ export class ZoonWidgetEntityHttpService {
     return this.http.post<any>(url, {filters: flatFilters}, {headers})
       .pipe(
         map((response: IResultResponse) => {
-          return response.data.searchId;
+          // Two backend contracts exist:
+          //  - JCR flow: data = { searchId } -> caller continues with count/paged by searchId
+          //  - engine-native flow: data = direct list of items (no searchId)
+          // Return data as-is; the caller distinguishes by presence of searchId.
+          return response ? response.data : null;
         }),
         catchError(err => {
           return throwError(err);

@@ -3,7 +3,7 @@
 ## Struttura
 
 ```
-db-backup/
+zoon-infra/db-backup/
 ├── backup-db.sh        # Crea uno snapshot di entrambi i DB
 ├── restore-db.sh       # Ripristina da uno snapshot
 ├── mongo-export.js     # Esporta tutte le collection MongoDB in EJSON
@@ -28,20 +28,20 @@ db-backup/
 ### Backup manuale
 ```bash
 # Snapshot con etichetta
-bash /home/runner/workspace/db-backup/backup-db.sh "dopo-configurazione"
+bash /home/runner/workspace/zoon-infra/db-backup/backup-db.sh "dopo-configurazione"
 
 # Snapshot senza etichetta
-bash /home/runner/workspace/db-backup/backup-db.sh
+bash /home/runner/workspace/zoon-infra/db-backup/backup-db.sh
 ```
 
 ### Restore manuale
 ```bash
 # Ripristina dall'ultimo snapshot
-bash /home/runner/workspace/db-backup/restore-db.sh
+bash /home/runner/workspace/zoon-infra/db-backup/restore-db.sh
 
 # Ripristina da uno snapshot specifico
-bash /home/runner/workspace/db-backup/restore-db.sh \
-  /home/runner/workspace/db-backup/snapshots/2026-08-16_09-50-12-baseline
+bash /home/runner/workspace/zoon-infra/db-backup/restore-db.sh \
+  /home/runner/workspace/zoon-infra/db-backup/snapshots/2026-08-16_09-50-12-baseline
 ```
 
 ## Associazioni MongoDB ↔ PostgreSQL
@@ -67,7 +67,7 @@ dallo snapshot `latest`.
 
 Per **aggiornare** lo snapshot "baseline" dopo una sessione di configurazione:
 ```bash
-bash /home/runner/workspace/db-backup/backup-db.sh "post-config"
+bash /home/runner/workspace/zoon-infra/db-backup/backup-db.sh "post-config"
 # poi aggiorna il symlink latest se vuoi usarlo come baseline di default
 ```
 

@@ -1,0 +1,30 @@
+[
+  {
+    "_id": {
+      "$oid": "6a81739d0bdc8b72ad5752b1"
+    },
+    "componentId": {
+      "$oid": "6a81739d0bdc8b72ad5752aa"
+    },
+    "childrenIds": [
+      {
+        "$oid": "6a8174890bdc8b72ad5752c2"
+      }
+    ],
+    "_class": "it.hndigee.zoonengine.infrastructure.persistence.entity.Component2LayoutDocument"
+  },
+  {
+    "_id": {
+      "$oid": "6a8173d00bdc8b72ad5752bd"
+    },
+    "componentId": {
+      "$oid": "6a8173d00bdc8b72ad5752b6"
+    },
+    "childrenIds": [
+      {
+        "$oid": "6a8174890bdc8b72ad5752c2"
+      }
+    ],
+    "_class": "it.hndigee.zoonengine.infrastructure.persistence.entity.Component2LayoutDocument"
+  }
+]

@@ -11,12 +11,15 @@ import it.hndigee.zoonengine.domain.event.RegisterZoonEntityEvent;
 import it.hndigee.zoonengine.domain.exception.BusinessRuleViolationException;
 import it.hndigee.zoonengine.domain.exception.TechnicalException;
 import it.hndigee.zoonengine.domain.model.ZoonEntity;
+import it.hndigee.zoonengine.domain.model.ZoonProperty;
 import it.hndigee.zoonengine.domain.utils.ConstEvent;
 import it.hndigee.zoonengine.infrastructure.rest.adapter.RestTemplateService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import static it.hndigee.zoonengine.domain.exception.BusinessExceptionErrorCode.BUSINESS_RULE_VIOLATION_INVALID_EVENT_TYPE_ERROR_CODE;
@@ -49,6 +52,10 @@ public class ZoonEntityListener implements ZoonAsyncEventListener<RegisterZoonEn
                     body.put(ENTITY_ID, zoonEntity.getId());
                     body.put(ENTITY_TYPE, zoonEntity.getEntityName());
                     body.put("creatable", zoonEntity.isCreatable());
+                    // Invia anche le definizioni delle proprietà: servono a zoon-entity per
+                    // costruire fieldset e componenti della form (le entità engine-native
+                    // non esistono nel JCR, quindi mapEntity non può recuperarle da lì).
+                    body.put("properties", buildPropertiesPayload(zoonEntity));
                     Map<String, String> header = new HashMap<>();
                     header.put(ID_ORGANIZATION, tenantId);
                     restTemplateService.put(constEvent.getUrlEntityZoonEntity(), header, body, Object.class);
@@ -66,10 +73,43 @@ public class ZoonEntityListener implements ZoonAsyncEventListener<RegisterZoonEn
 
             eventStoreAdapter.updateEventAsProcessed(cloudEvent.getId(), tenantId);
 
+
         } catch (Exception e) {
             log.error("Error procesando RegisterZoonEntityEvent: {}", e.getMessage(), e);
             eventStoreAdapter.updateEventAsInError(cloudEvent.getId(), tenantId);
             throw new TechnicalException("Error procesando RegisterZoonEntityEvent", TECHNICAL_ERROR_FAILED_CALLING_MICROSERVICE_ERROR_CODE, e);
         }
+    }
+
+    /**
+     * Costruisce il payload delle proprietà dell'entità da inviare a zoon-entity.
+     * Serve per creare fieldset e componenti della form per le entità engine-native,
+     * che non sono presenti nel JCR.
+     */
+    private List<Map<String, Object>> buildPropertiesPayload(ZoonEntity zoonEntity) {
+        List<Map<String, Object>> propertyList = new ArrayList<>();
+        if (zoonEntity.getProperties() == null) {
+            return propertyList;
+        }
+        for (ZoonProperty property : zoonEntity.getProperties()) {
+            // Le sotto-proprietà strutturate non sono gestite dal fallback
+            if (property == null || property.getStructuredId() != null) {
+                continue;
+            }
+            Map<String, Object> propertyMap = new HashMap<>();
+            propertyMap.put("name", property.getPropertyName());
+            propertyMap.put("labelIt", property.getLabel() != null && property.getLabel().getIt() != null ? property.getLabel().getIt() : property.getPropertyName());
+            propertyMap.put("labelEn", property.getLabel() != null && property.getLabel().getEn() != null ? property.getLabel().getEn() : property.getPropertyName());
+            propertyMap.put("placeholderIt", property.getPlaceholder() != null && property.getPlaceholder().getIt() != null ? property.getPlaceholder().getIt() : "");
+            propertyMap.put("placeholderEn", property.getPlaceholder() != null && property.getPlaceholder().getEn() != null ? property.getPlaceholder().getEn() : "");
+            propertyMap.put("type", property.getType() != null ? property.getType().name().toLowerCase() : "string");
+            propertyMap.put("widget", property.getWidget() != null ? property.getWidget().name().toLowerCase() : "textbox");
+            propertyMap.put("validator", property.getValidator());
+            propertyMap.put("datePattern", property.getDatePattern());
+            propertyMap.put("searchable", property.isSearchable());
+            propertyMap.put("multiple", Boolean.TRUE.equals(property.getMultiple()));
+            propertyList.add(propertyMap);
+        }
+        return propertyList;
     }
 }

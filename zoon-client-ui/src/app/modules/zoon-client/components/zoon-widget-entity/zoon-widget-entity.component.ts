@@ -541,19 +541,36 @@ export class ZoonWidgetEntityComponent implements OnInit, OnDestroy, OnChanges, 
         this.haveCustomFilters = true;
         this.subscriptionCollection.getSearchPaged =
           this.zwEntityHttpSrv.postSearchPaged(filters, this.entityName)
-            .subscribe((searchId: string) => {
-                // update searchId in the filters
-                this.appliedFilters.searchId = searchId;
+            .subscribe((data: any) => {
+                // Backend may respond in two shapes:
+                //  - JCR flow: { searchId } -> continue with count/paged rest calls
+                //  - engine-native flow: direct array of items (no searchId)
+                const searchId = data && !Array.isArray(data) ? data.searchId : null;
+                if (searchId) {
+                  // update searchId in the filters
+                  this.appliedFilters.searchId = searchId;
 
-                // do rest for get count
-                this.subscriptionCollection.getSearchCount =
-                  this.zwEntityHttpSrv.getSearchCount(this.appliedFilters.searchId)
-                    .subscribe(result => {
-                      this.countItemList = result;
-                    });
+                  // do rest for get count
+                  this.subscriptionCollection.getSearchCount =
+                    this.zwEntityHttpSrv.getSearchCount(this.appliedFilters.searchId)
+                      .subscribe(result => {
+                        this.countItemList = result;
+                      });
 
-                // do rest for get list
-                this.getListPaged();
+                  // do rest for get list
+                  this.getListPaged();
+                } else {
+                  // direct list response: populate the table without count/paged calls
+                  const items = Array.isArray(data) ? data : [];
+                  this.itemsList.data = items;
+                  this.countItemList = items.length;
+                  this.recordsFiltered = items.length;
+                  this.lastPage = true;
+                  this.clearSelectionMasterToogle();
+                  this.entityTable.renderRows();
+                  this.isLoading = false;
+                  this.flagViewNotification = false;
+                }
               },
               (err) => {
                 // set condition stop spinner
@@ -567,6 +584,11 @@ export class ZoonWidgetEntityComponent implements OnInit, OnDestroy, OnChanges, 
    * Get record of list
    */
   getListPaged(): void {
+    // engine-native flow: no searchId available, the full list was already loaded
+    if (!this.appliedFilters || this.appliedFilters.searchId == null) {
+      this.isLoading = false;
+      return;
+    }
     // set condition for view spinner
     this.isLoading = true;
 

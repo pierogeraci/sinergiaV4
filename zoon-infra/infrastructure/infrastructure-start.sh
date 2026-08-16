@@ -65,7 +65,7 @@ cd /tmp/mongonode && node rs-init.js && echo "[infra] MongoDB + RS pronti"
 # ---- Auto-restore DB se i dati mancano (es. dopo reset ambiente) ----
 # Controlla se MongoDB (UserCollection) e PostgreSQL (ana_utn_tab) sono vuoti.
 # Se vuoti → ripristina automaticamente dall'ultimo snapshot in db-backup/snapshots/latest.
-DB_BACKUP_DIR=/home/runner/workspace/db-backup
+DB_BACKUP_DIR=/home/runner/workspace/zoon-infra/db-backup
 RESTORE_SCRIPT=$DB_BACKUP_DIR/restore-db.sh
 LATEST_SNAP=$DB_BACKUP_DIR/snapshots/latest
 

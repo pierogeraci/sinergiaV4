@@ -144,9 +144,32 @@ public class SyncServiceImpl implements SyncService {
     @Override
     public JcrEntityDTO syncZoonEntityCustom(Map<String, Object> objectDTO) {
         FrameworkServerConfigDTO frameworkServerConfig = RequestContext.getContext().getFrameworkServerConfig();
-        Long idOrganization = frameworkServerConfig.getIdOrganization();
+        Long idOrganization;
+        if (frameworkServerConfig != null) {
+            idOrganization = frameworkServerConfig.getIdOrganization();
+        } else {
+            // Fallback per le chiamate sync provenienti dall'engine in modo asincrono:
+            // l'engine non invia l'header FrameworkServerConfigDTO → il context è null.
+            // In un sistema single-tenant l'organizzazione ha sempre id=1.
+            log.warn("syncZoonEntityCustom: frameworkServerConfig null (sync da engine). Uso idOrganization=1 (fallback single-tenant).");
+            idOrganization = 1L;
+        }
         String entityType = String.valueOf(objectDTO.get("entityType"));
-        JcrEntityDTO result = mapEntity(idOrganization, entityType, ConstantsParameters.ZOON_TYPE_ZOON_ENTITY_AND_CHILD, Constants.IS_ACTIVE.getValue(), Constants.IS_ACTIVE.getValue(), Constants.NOT_ACTIVE.getValue(), Constants.IS_ACTIVE.getValue(), false);
+        JcrEntityDTO result = null;
+        try {
+            result = mapEntity(idOrganization, entityType, ConstantsParameters.ZOON_TYPE_ZOON_ENTITY_AND_CHILD, Constants.IS_ACTIVE.getValue(), Constants.IS_ACTIVE.getValue(), Constants.NOT_ACTIVE.getValue(), Constants.IS_ACTIVE.getValue(), false);
+        } catch (Exception e) {
+            // Per le entità create dal motore (engine) il JCR non conosce l'entità:
+            // mapEntity fallisce perché la chiamata Framework /entity-types/{entityType} restituisce errore.
+            // Fallback: crea o lascia intatta la riga in ana_ent_tab senza passare per JCR.
+            log.warn("syncZoonEntityCustom: mapEntity fallito per '{}' (entità engine-native): {}. Fallback su upsert diretto.", entityType, e.getMessage());
+            Entity existing = entityService.getEntityByNameAndIdOwner(entityType, idOrganization);
+            if (existing == null) {
+                Entity newEntity = createMinimalEngineEntity(idOrganization, entityType);
+                entityService.saveEntity(newEntity);
+                log.info("syncZoonEntityCustom: creata riga minimale in ana_ent_tab per entità engine '{}'.", entityType);
+            }
+        }
         // Aggiorna flg_cre dalla preferenza salvata nel motore (engine MongoDB)
         Object creatableObj = objectDTO.get("creatable");
         if (creatableObj != null) {
@@ -156,7 +179,127 @@ public class SyncServiceImpl implements SyncService {
                 entityService.saveEntity(entity);
             }
         }
+        if (result == null) {
+            // Solo nel fallback engine-native: ricostruisce fieldset e componenti della form
+            // dalle definizioni delle proprietà inviate dall'engine nel body del sync.
+            Entity entity = entityService.getEntityByNameAndIdOwner(entityType, idOrganization);
+            if (entity != null) {
+                syncEngineEntityComponents(entity, objectDTO);
+            }
+        }
         return result;
+    }
+
+    /**
+     * Ricostruisce fieldset e componenti della form per un'entità engine-native
+     * a partire dalle definizioni delle proprietà inviate dall'engine nel body del sync.
+     * Ricostruzione idempotente: elimina e ricrea fieldset/componenti a ogni sync.
+     */
+    @SuppressWarnings("unchecked")
+    private void syncEngineEntityComponents(Entity entity, Map<String, Object> objectDTO) {
+        Object propertiesObj = objectDTO.get("properties");
+        if (!(propertiesObj instanceof List)) {
+            return;
+        }
+        List<Map<String, Object>> properties = (List<Map<String, Object>>) propertiesObj;
+        entityFieldsetService.deleteEntityFieldsetByIdEntity(entity.getId());
+        entityComponentService.deleteEntityRelatedComponentByIdEntity(entity.getId());
+        if (properties.isEmpty()) {
+            log.info("syncEngineEntityComponents: nessuna proprietà per '{}', fieldset rimossi.", entity.getName());
+            return;
+        }
+        EntityFieldset fieldset = new EntityFieldset();
+        fieldset.setIdEntity(entity.getId());
+        fieldset.setName("Dettagli");
+        fieldset.setLabelMultilingual(new Multilingual("Dettagli", "Details").toString());
+        fieldset.setOrder(0);
+        fieldset = entityFieldsetService.saveEntityFieldset(fieldset);
+        long componentOrder = 100L;
+        long formOrder = 0L;
+        for (Map<String, Object> property : properties) {
+            String name = stringOrDefault(property.get("name"), null);
+            if (name == null || name.isBlank()) {
+                log.warn("syncEngineEntityComponents: proprietà senza nome per '{}', ignorata.", entity.getName());
+                continue;
+            }
+            String labelJson = new Multilingual(stringOrDefault(property.get("labelIt"), name), stringOrDefault(property.get("labelEn"), name)).toString();
+            String placeholderJson = new Multilingual(stringOrDefault(property.get("placeholderIt"), ""), stringOrDefault(property.get("placeholderEn"), "")).toString();
+            String type = getPropertyType(stringOrDefault(property.get("type"), ConstantsParameters.PROPERTY_TYPE_STRING));
+            String widgetType = stringOrDefault(property.get("widget"), "textbox");
+            String validator = stringOrDefault(property.get("validator"), "");
+            boolean searchable = Boolean.TRUE.equals(property.get("searchable"));
+
+            EntityComponentFormConfig formConfig = new EntityComponentFormConfig();
+            formConfig.setOrder(formOrder);
+            formConfig.setType(type);
+            formConfig.setStyle("col-xs-12 col-sm-12 col-md-6 col-lg-6");
+            formConfig.setCreatableAction(Constants.NOT_ACTIVE.getValue());
+            formConfig.setValuesFromList(Constants.NOT_ACTIVE.getValue());
+            formConfig.setValidator(validator);
+            formConfig.setLabelMultilingual(labelJson);
+            formConfig.setPlaceholderMultilingual(placeholderJson);
+            formConfig = entityComponentFormConfigService.saveEntityComponentFormConfig(formConfig);
+
+            EntityComponentWidget widget = new EntityComponentWidget();
+            widget.setType(widgetType);
+            widget.setDatePattern(stringOrDefault(property.get("datePattern"), null));
+            widget = entityComponentWidgetService.saveEntityComponentWidget(widget);
+
+            EntityComponent component = new EntityComponent();
+            component.setIdEntity(entity.getId());
+            component.setOrder(componentOrder);
+            component.setName(name);
+            component.setLabelMultilingual(labelJson);
+            component.setComponentType(ConstantsParameters.COMPONENT_TYPE_PROPERTY);
+            component.setType(type);
+            component.setFilters(new ArrayList<>().toString());
+            component.setMulteplicity(Boolean.TRUE.equals(property.get("multiple")) ? 0L : 1L);
+            component.setSearchable(searchable ? Constants.IS_ACTIVE.getValue() : Constants.NOT_ACTIVE.getValue());
+            component.setIdEntityComponentFormConfig(formConfig.getId());
+            component.setIdEntityComponentWidget(widget.getId());
+            component = entityComponentService.saveEntityComponent(component);
+
+            saveFieldsetProperty(fieldset, component);
+            componentOrder++;
+            formOrder++;
+        }
+        log.info("syncEngineEntityComponents: creati fieldset 'Dettagli' e {} componenti per '{}'.", properties.size(), entity.getName());
+    }
+
+    private String stringOrDefault(Object value, String defaultValue) {
+        if (value == null || String.valueOf(value).isEmpty()) {
+            return defaultValue;
+        }
+        return String.valueOf(value);
+    }
+
+    /**
+     * Crea un'Entity minimale per le entità create dall'engine (non registrate nel JCR).
+     * Tutti i flag usano i valori di default analoghi a quelli impostati da mapEntity per le entità JCR standard.
+     */
+    private Entity createMinimalEngineEntity(Long idOrganization, String entityType) {
+        String label = "{\"it\":\"" + entityType + "\",\"en\":\"" + entityType + "\"}";
+        String pathValue = "-" + entityType.toLowerCase();
+        Entity entity = new Entity();
+        entity.setIdOwner(idOrganization);
+        entity.setName(entityType);
+        entity.setLabelMultilingual(label);
+        entity.setTitleMultilingual(label);
+        entity.setPath(pathValue);
+        entity.setColor("");
+        entity.setIcon("fa fa-file");
+        entity.setVersionable(Constants.NOT_ACTIVE.getValue());
+        entity.setZoonType(ConstantsParameters.ZOON_TYPE_ZOON_ENTITY_AND_CHILD);
+        entity.setCreatable(Constants.NOT_ACTIVE.getValue());
+        entity.setUseFilter(Constants.IS_ACTIVE.getValue());
+        entity.setHiddenFilter(Constants.NOT_ACTIVE.getValue());
+        entity.setOpenFilter(Constants.IS_ACTIVE.getValue());
+        entity.setShowColumnFavorite(Constants.IS_ACTIVE.getValue());
+        entity.setShowColumnMultipleSelection(Constants.IS_ACTIVE.getValue());
+        entity.setShowColumnentityName(Constants.NOT_ACTIVE.getValue());
+        entity.setShowColumnAction(Constants.IS_ACTIVE.getValue());
+        entity.setShowColumnMatchingSearch(Constants.NOT_ACTIVE.getValue());
+        return entity;
     }
 
     @Override
