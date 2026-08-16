@@ -189,6 +189,16 @@ localPort = 8000
 externalPort = 8000
 
 [[ports]]
+localPort = 8180
+externalPort = 3002
+exposeLocalhost = true
+
+[[ports]]
+localPort = 8443
+externalPort = 3003
+exposeLocalhost = true
+
+[[ports]]
 localPort = 27017
 externalPort = 3000
 
