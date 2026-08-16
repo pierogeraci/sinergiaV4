@@ -70,6 +70,9 @@ public class ItemService implements ItemUseCase {
         List<String> entityList = searchCriteriaDTO.getEntityList();
         List<ItemDocument> searchResults = new ArrayList<>();
         SearchType searchType = searchCriteriaDTO.getSearchType();
+        if (searchType == null) {
+            searchType = SearchType.NORMAL;
+        }
         switch (searchType) {
 
             case NORMAL -> searchResultsForEntityList(tenantId, entityList, searchResults, criteria);

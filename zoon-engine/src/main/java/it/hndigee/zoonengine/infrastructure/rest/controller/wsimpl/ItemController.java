@@ -23,6 +23,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.ArrayList;
 
 import static it.hndigee.zoonengine.infrastructure.codengine.utils.ConstCodeEngine.*;
 import static it.hndigee.zoonengine.infrastructure.rest.controller.wsimpl.utils.ConstSwagger.*;
@@ -45,7 +46,12 @@ public class ItemController {
             @RequestHeader(X_ROLE_ID) String currentRole,
             @RequestHeader(X_PROFILE_ID) String currentProfile,
             @RequestHeader(X_USERNAME) String currentUser,
+            @RequestParam(required = false) String collectionName,
             @RequestBody SearchCriteriaDTO criteria) throws CloneNotSupportedException {
+        // If entityList is not provided in the body, fall back to collectionName query param
+        if ((criteria.getEntityList() == null || criteria.getEntityList().isEmpty()) && collectionName != null && !collectionName.isBlank()) {
+            criteria.setEntityList(new ArrayList<>(List.of(collectionName)));
+        }
         Map<String, Object> currentUserInfo = createCurrentUserInfo(currentGroup, currentRole, currentProfile, currentUser);
         return itemUseCase.search(criteria, tenantId, currentUserInfo);
     }
