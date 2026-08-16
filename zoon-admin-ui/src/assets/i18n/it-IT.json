@@ -66,6 +66,8 @@
         "infoTooltip": "Visualizzare elenco icone",
         "color": "Colore icona",
         "searchable": "Cercabile",
+        "creatable": "Creabile",
+        "creatableTooltip": "Abilita il bottone 'Nuovo' nella lista documenti del Client UI",
         "zoonDoc": "Documento (zoonDoc)",
         "zoonDocTooltip": "Marca l'entità come documento: comparirà nel catalogo dei contenuti",
         "layout": "Layout",

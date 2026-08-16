@@ -38,6 +38,7 @@ public class ZoonEntityDTO {
     private String color;
     @NotNull(message = "NOT_NULL")
     private boolean searchable;
+    private boolean creatable;
     private String validationRuleId;
     private String validationRuleDisplayName;
     private String securityRuleId;

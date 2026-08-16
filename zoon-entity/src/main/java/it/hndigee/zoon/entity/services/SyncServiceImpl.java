@@ -145,7 +145,18 @@ public class SyncServiceImpl implements SyncService {
     public JcrEntityDTO syncZoonEntityCustom(Map<String, Object> objectDTO) {
         FrameworkServerConfigDTO frameworkServerConfig = RequestContext.getContext().getFrameworkServerConfig();
         Long idOrganization = frameworkServerConfig.getIdOrganization();
-        return mapEntity(idOrganization, String.valueOf(objectDTO.get("enityType")), ConstantsParameters.ZOON_TYPE_ZOON_ENTITY_AND_CHILD, Constants.IS_ACTIVE.getValue(), Constants.IS_ACTIVE.getValue(), Constants.NOT_ACTIVE.getValue(), Constants.IS_ACTIVE.getValue(), false);
+        String entityType = String.valueOf(objectDTO.get("entityType"));
+        JcrEntityDTO result = mapEntity(idOrganization, entityType, ConstantsParameters.ZOON_TYPE_ZOON_ENTITY_AND_CHILD, Constants.IS_ACTIVE.getValue(), Constants.IS_ACTIVE.getValue(), Constants.NOT_ACTIVE.getValue(), Constants.IS_ACTIVE.getValue(), false);
+        // Aggiorna flg_cre dalla preferenza salvata nel motore (engine MongoDB)
+        Object creatableObj = objectDTO.get("creatable");
+        if (creatableObj != null) {
+            Entity entity = entityService.getEntityByNameAndIdOwner(entityType, idOrganization);
+            if (entity != null) {
+                entity.setCreatable(Boolean.TRUE.equals(creatableObj) ? Constants.IS_ACTIVE.getValue() : Constants.NOT_ACTIVE.getValue());
+                entityService.saveEntity(entity);
+            }
+        }
+        return result;
     }
 
     @Override

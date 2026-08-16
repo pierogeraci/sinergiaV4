@@ -44,6 +44,7 @@ public class ZoonEntityMapper implements InputObj2DomainObjMapper<ZoonEntityDTO,
         zoonEntity.setIcon(inputRequest.getIcon());
         zoonEntity.setColor(inputRequest.getColor());
         zoonEntity.setSearchable(inputRequest.isSearchable());
+        zoonEntity.setCreatable(inputRequest.isCreatable());
         zoonEntity.setValidationRuleId(stringToObjectId(inputRequest.getValidationRuleId()));
         zoonEntity.setSecurityRuleId(stringToObjectId(inputRequest.getSecurityRuleId()));
         zoonEntity.setTitleRuleId(stringToObjectId(inputRequest.getTitleRuleId()));
@@ -168,6 +169,7 @@ public class ZoonEntityMapper implements InputObj2DomainObjMapper<ZoonEntityDTO,
         dto.setIcon(domainObject.getIcon());
         dto.setColor(domainObject.getColor());
         dto.setSearchable(domainObject.isSearchable());
+        dto.setCreatable(domainObject.isCreatable());
         dto.setValidationRuleId(objectIdToString(domainObject.getValidationRuleId()));
         dto.setSecurityRuleId(objectIdToString(domainObject.getSecurityRuleId()));
         dto.setTitleRuleId(objectIdToString(domainObject.getTitleRuleId()));

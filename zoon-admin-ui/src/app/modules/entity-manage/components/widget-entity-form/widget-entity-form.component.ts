@@ -135,7 +135,8 @@ export class WidgetEntityFormComponent implements OnInit {
       zoonDoc: [false],
       zoonEntity:[true],
       systemEntity: [false],
-      zoonNote:[false]
+      zoonNote:[false],
+      creatable: [false]
     });
 
     this._route.paramMap.subscribe(params => {
@@ -256,7 +257,8 @@ export class WidgetEntityFormComponent implements OnInit {
       systemEntity: this.entityForm.get('systemEntity').value,
       zoonDoc: this.entityForm.get('zoonDoc').value,
       zoonEntity: this.entityForm.get("zoonEntity").value,
-      zoonNote: this.entityForm.get("zoonNote").value
+      zoonNote: this.entityForm.get("zoonNote").value,
+      creatable: this.entityForm.get('creatable').value === true
     }
 
     if (this.idEntity) {
@@ -352,6 +354,7 @@ export class WidgetEntityFormComponent implements OnInit {
     this.entityForm.get('deliveryStatus').setValue(this.entityObj.deliveryStatus);
     this.entityForm.get('zoonDoc').setValue(this.entityObj.zoonDoc);
     this.entityForm.get('systemEntity').setValue(this.entityObj.systemEntity);
+    this.entityForm.get('creatable').setValue(this.entityObj.creatable === true);
 
     // disabled form if systemEntity
     if (this.entityObj.systemEntity) {

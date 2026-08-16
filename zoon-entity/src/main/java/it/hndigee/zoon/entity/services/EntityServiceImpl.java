@@ -70,7 +70,11 @@ public class EntityServiceImpl implements EntityService {
         if (entity == null) {
             throw new NotFoundException();
         }
-        entity.setCreatable(isCreatable(entityType, entity.getContainerId()) ? Constants.IS_ACTIVE.getValue() : Constants.NOT_ACTIVE.getValue());
+        // Per entità create via engine (containerId null/vuoto) si usa il valore salvato in DB (flg_cre).
+        // Per entità JCR (containerId valorizzato) si interroga il framework per la reale abilitazione.
+        if (entity.getContainerId() != null && !entity.getContainerId().isEmpty()) {
+            entity.setCreatable(isCreatable(entityType, entity.getContainerId()) ? Constants.IS_ACTIVE.getValue() : Constants.NOT_ACTIVE.getValue());
+        }
         // Personalizzazione visibilità colonne solo se il profilo ha una personalizzazione salvata, altrimenti restituite le colonne visibili di default per l'Entità in questione
         if (columnActiveDTOList != null && columnActiveDTOList.size() != 0) {
             for (EntityComponent entityComponent : entity.getEntityComponentList()) {

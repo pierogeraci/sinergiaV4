@@ -44,6 +44,7 @@ public class ZoonEntityDocumentMapper implements DomainObj2OutputObjMapper<ZoonE
         document.setLabelMultiIT(domain.getLabelMulti().getIt());
         document.setLabelMultiEN(domain.getLabelMulti().getEn());
         document.setSearchable(domain.isSearchable());
+        document.setCreatable(domain.isCreatable());
         document.setCustom(domain.isCustom());
         document.setIcon(domain.getIcon());
         document.setColor(domain.getColor());
@@ -127,6 +128,7 @@ public class ZoonEntityDocumentMapper implements DomainObj2OutputObjMapper<ZoonE
         zoonEntity.setLabelSingle(new Multilingual(entity.getLabelSingleIT(), entity.getLabelSingleEN()));
         zoonEntity.setLabelMulti(new Multilingual(entity.getLabelMultiIT(), entity.getLabelMultiEN()));
         zoonEntity.setSearchable(entity.isSearchable());
+        zoonEntity.setCreatable(entity.isCreatable());
         zoonEntity.setCustom(entity.isCustom());
         zoonEntity.setIcon(entity.getIcon());
         zoonEntity.setColor(entity.getColor());

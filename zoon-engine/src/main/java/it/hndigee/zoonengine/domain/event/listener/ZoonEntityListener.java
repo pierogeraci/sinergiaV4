@@ -48,6 +48,7 @@ public class ZoonEntityListener implements ZoonAsyncEventListener<RegisterZoonEn
                     Map<String, Object> body = new HashMap<>();
                     body.put(ENTITY_ID, zoonEntity.getId());
                     body.put(ENTITY_TYPE, zoonEntity.getEntityName());
+                    body.put("creatable", zoonEntity.isCreatable());
                     Map<String, String> header = new HashMap<>();
                     header.put(ID_ORGANIZATION, tenantId);
                     restTemplateService.put(constEvent.getUrlEntityZoonEntity(), header, body, Object.class);

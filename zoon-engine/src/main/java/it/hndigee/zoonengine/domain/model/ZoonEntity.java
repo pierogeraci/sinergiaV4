@@ -27,6 +27,7 @@ public class ZoonEntity {
     private String icon;
     private String color;
     private boolean searchable;
+    private boolean creatable;
     private ObjectId validationRuleId;
     private ObjectId securityRuleId;
     private ObjectId titleRuleId;
