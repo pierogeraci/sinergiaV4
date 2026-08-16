@@ -161,7 +161,13 @@ public class ActionService implements ActionUseCase {
      */
     @Override
     public Object executeRule(RuleBean ruleBean, String tenantId) throws CompileException, ClassNotFoundException, NoSuchMethodException, InvocationTargetException, InstantiationException, IllegalAccessException {
-        Rule rule = ruleUseCase.findByName(ruleBean.getName(), tenantId);
+        Rule rule;
+        try {
+            rule = ruleUseCase.findByName(ruleBean.getName(), tenantId);
+        } catch (ResourceNotFoundBusinessException e) {
+            log.debug("Rule '{}' not found — returning empty result (rule not configured)", ruleBean.getName());
+            return Collections.emptyMap();
+        }
         return codeEngineOutPort.executeRule(rule.getName(), rule.getCode(), ruleBean.getParameters());
     }
 
