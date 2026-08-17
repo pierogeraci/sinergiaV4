@@ -21,3 +21,4 @@
 - [mdc-css-migration](mdc-css-migration.md) — Angular Material 17 MDC: classi rinominate (mat-select-panel→mat-mdc-select-panel); panel nero = manca bg bianco sulla nuova classe.
 - [entity-sync-manual-trigger](entity-sync-manual-trigger.md) — dopo code fix a SyncServiceImpl: ritriggerare con PUT /zoon-entity/sync/entity/ (no auth); conferma da log "creati fieldset 'Dettagli'".
 - [item-getbyid-engine-fix](item-getbyid-engine-fix.md) — entità Documento 404: endpoint GET /ws-impl/entitiesCustom/{itemId} mancante in engine; aggiunto + entity fix collectionName + try-catch log.
+- [entity-sync-startup-runner](entity-sync-startup-runner.md) — ApplicationReadyEvent in zoon-engine ri-sincronizza automaticamente tutte le entità MongoDB verso zoon-entity al riavvio (no più curl manuale).
