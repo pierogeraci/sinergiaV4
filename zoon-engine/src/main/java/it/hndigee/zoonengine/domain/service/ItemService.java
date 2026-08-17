@@ -143,6 +143,7 @@ public class ItemService implements ItemUseCase {
             Map<String, Object> currentUserInfo, Map<String, ZoonEntity> latestEntityCache) {
         String entityName = dto.getEntityName();
         if (entityName == null || entityName.isBlank()) {
+            log.warn("overrideActionsFromLatestEntity: entityName nullo/vuoto nel DTO, skip");
             return;
         }
         try {
@@ -154,14 +155,37 @@ public class ItemService implements ItemUseCase {
                 }
             });
             if (latestEntity == null || latestEntity.getPolicies() == null) {
+                log.warn("overrideActionsFromLatestEntity: latest entity null o senza policy per '{}'", entityName);
                 return;
             }
             List<ZoonAction> freshActions = zoonPolicyUseCase.getActionListFromPolicyList(
                     latestEntity.getPolicies(), currentUserInfo, tenantId);
-            dto.setActions(getActionsItemDTO(freshActions));
+            if (freshActions == null) {
+                freshActions = List.of();
+            }
+            // Le copie embedded nelle ACE possono essere stantie (id/label di versioni
+            // precedenti): la lista entity.actions è la fonte autoritativa e funge da
+            // allow-list. Azioni non più presenti nell'entità vengono scartate; se
+            // nessuna ACE matcha l'utente, la lista risultante è vuota (niente azioni
+            // revocate mantenute dallo snapshot dell'item).
+            Map<String, ZoonAction> authoritativeByName = new HashMap<>();
+            if (latestEntity.getActions() != null) {
+                latestEntity.getActions().forEach(a -> {
+                    if (a.getName() != null) authoritativeByName.put(a.getName(), a);
+                });
+            }
+            List<ZoonAction> resolvedActions = freshActions.stream()
+                    .map(a -> a.getName() != null ? authoritativeByName.get(a.getName()) : null)
+                    .filter(Objects::nonNull)
+                    .toList();
+            dto.setActions(getActionsItemDTO(resolvedActions));
+            log.debug("overrideActionsFromLatestEntity: entity '{}' (id {}), {} azioni: {}",
+                    entityName, latestEntity.getId(), resolvedActions.size(),
+                    resolvedActions.stream().map(a -> a.getName() + "=" + a.getLabel()).toList());
         } catch (Exception e) {
             // Non bloccare il risultato se il ricalcolo fallisce: l'item viene restituito
             // con le azioni memorizzate (potenzialmente obsolete) piuttosto che con un errore.
+            log.warn("overrideActionsFromLatestEntity fallito per entity '{}': {}", entityName, e.toString(), e);
         }
     }
 

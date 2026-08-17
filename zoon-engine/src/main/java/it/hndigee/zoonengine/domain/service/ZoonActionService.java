@@ -213,8 +213,11 @@ public class ZoonActionService implements ZoonActionUseCase {
                                         aceJob.setId(updatedIds.get(aceJob.getId()));
                                     }
                                     // Replace the stale action with the updated one
-                                    if (aceJob.getActions() != null && aceJob.getActions().stream().anyMatch(a -> a.getId().equals(oldActionId))) {
-                                        aceJob.getActions().removeIf(a -> a.getId().equals(oldActionId));
+                                    // Match by ID or by name: the ACE-embedded copy may carry an
+                                    // action ID from an even older version (each update assigns a
+                                    // new ID), so the name is the only stable key.
+                                    if (aceJob.getActions() != null && aceJob.getActions().stream().anyMatch(a -> (a.getId() != null && a.getId().equals(oldActionId)) || (a.getName() != null && a.getName().equals(zoonAction.getName())))) {
+                                        aceJob.getActions().removeIf(a -> (a.getId() != null && a.getId().equals(oldActionId)) || (a.getName() != null && a.getName().equals(zoonAction.getName())));
                                         aceJob.getActions().add(zoonAction);
                                     }
                                 }

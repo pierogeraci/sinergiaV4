@@ -1,48 +1,21 @@
 ---
-name: Item action label stale in ItemDocument
-description: Le azioni (con i loro label) vengono serializzate nell'ItemDocument di ogni istanza. Non si aggiornano quando l'entità cambia.
+name: Item action label stale
+description: Perché i label delle azioni restano vecchi nel client UI e come è risolto in zoon-engine
 ---
 
-## Rule
-Le azioni visibili nel client UI su un item esistente NON vengono lette dall'entità (ZoonEntityModel)
-ma dall'**ItemDocument** nella collection `<EntityName>Instances` (es. `DocumentoInstances`).
+## Problema
+Le azioni (con label) sono serializzate in tre posti che possono divergere:
+1. `ItemDocument.actions[]` (snapshot alla creazione dell'item — mai aggiornato)
+2. `ZoonEntityModel.jobs[]/actions[]` (aggiornati dal save admin)
+3. `ZoonEntityModel.policies[].aces[].jobs[].actions[]` (copia embedded nelle ACE — **è il percorso letto da ItemService per le risposte item**)
 
-Quando il label di un'azione viene modificato in admin UI, gli ItemDocument già esistenti
-conservano il vecchio label finché non vengono aggiornati.
+## Cause radice
+- Ogni update azione assegna un **nuovo ObjectId** all'azione: la copia nelle ACE può contenere un id di due o più versioni fa, quindi un match "per id" nella propagazione non scatta mai. Il **nome azione è l'unica chiave stabile**.
+- `findByNameLastVersion` sceglie max(version) tra i doc `entityName+endDate:null` (ok), ma il label "fresco" veniva comunque preso dalla copia ACE stantia.
 
-**Why:**
-`ItemService.search()` usa `mapToItemDTOWithJcrUUID(item)` che mappa direttamente l'ItemDocument
-al DTO, leggendo `ItemDocument.actions` (lista di `ItemActionDTO` con `labelMultilingual`
-serializzati al momento della creazione dell'item). Il metodo `getEntityCustomById` chiama `search`.
+## Fix (zoon-engine)
+- `ZoonActionService.update`: propaga l'azione aggiornata in `policies[].aces[].jobs[]` con match per id **o per nome**.
+- `ItemService.overrideActionsFromLatestEntity` (chiamato in `search()`): ricalcola le azioni dalle policy dell'ultima versione entità e poi **sostituisce per nome ogni azione con la definizione autoritativa `entity.actions[]`** — self-healing anche con dati ACE stantii già in Mongo.
 
-**How to apply:**
-
-### Fix permanente (codice)
-`ItemService.search()` ora chiama `overrideActionsFromLatestEntity(dto, tenantId, currentUserInfo, cache)`
-dopo ogni `mapToItemDTOWithJcrUUID`. Questo metodo:
-1. Legge `dto.getEntityName()` (dal campo `entityName` nel data map)
-2. Carica la definizione più recente dell'entità via `findByNameLastVersion`
-3. Ricalcola le azioni dalla policy/aces/jobs dell'entità corrente per l'utente
-4. Sovrascrive `dto.setActions(freshActions)`
-
-Il risultato è che ogni lettura di item mostra sempre i label aggiornati, indipendentemente
-da cosa c'è nell'ItemDocument.
-
-### Fix dati (MongoDB one-time patch)
-Quando le azioni cambiano, aggiornare anche gli ItemDocument esistenti:
-```javascript
-db.DocumentoInstances.updateMany(
-  {'actions': {$elemMatch: {name: 'azionedoc'}}},
-  {$set: {'actions.$.labelMultilingual': {it: 'Salva', en: 'Salva'}}}
-)
-```
-
-### Fix entity update (ZoonActionService)
-`ZoonActionService.update()` ora propaga il nuovo label anche in
-`entity.policies[].aces[].jobs[].actions[]` (oltre a `entity.jobs[]` e `entity.actions[]`).
-Senza questo, la policy chain che `ItemService` usa per i calcoli delle azioni freschi
-restituiva ancora il vecchio label.
-
-## Pattern generale
-Qualunque entità con azioni SALVA/ENTITYACTION può avere questo problema.
-Il fix in `overrideActionsFromLatestEntity` è generico e si applica a tutte le entità.
+## Debug tip
+I log warn/info di `overrideActionsFromLatestEntity` stampano entity id e label freschi: se il label è sbagliato lì, il problema è nei dati Mongo (copia ACE), non nel mapping (i mapper labelIT/EN→Multilingual sono corretti in tutta la catena policy→ace→job→action).
