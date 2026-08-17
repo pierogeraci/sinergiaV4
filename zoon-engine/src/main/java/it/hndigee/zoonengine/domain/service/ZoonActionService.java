@@ -197,6 +197,33 @@ public class ZoonActionService implements ZoonActionUseCase {
                 });
             }
 
+            // Fix: propagate the updated action (label + new ID) also inside
+            // entity.policies[].aces[].jobs[].actions[], which is the path that
+            // ItemService.getActionsItemDTO traverses when building item responses.
+            // Without this, the client would continue to see the stale label even
+            // after the admin saves the action in the admin UI.
+            if (oldZoonEntity.getPolicies() != null) {
+                for (ZoonPolicy policy : oldZoonEntity.getPolicies()) {
+                    if (policy.getAces() != null) {
+                        for (ZoonAce ace : policy.getAces()) {
+                            if (ace.getJobs() != null) {
+                                for (ZoonJob aceJob : ace.getJobs()) {
+                                    // Sync the job ID to the new one assigned above
+                                    if (updatedIds.containsKey(aceJob.getId())) {
+                                        aceJob.setId(updatedIds.get(aceJob.getId()));
+                                    }
+                                    // Replace the stale action with the updated one
+                                    if (aceJob.getActions() != null && aceJob.getActions().stream().anyMatch(a -> a.getId().equals(oldActionId))) {
+                                        aceJob.getActions().removeIf(a -> a.getId().equals(oldActionId));
+                                        aceJob.getActions().add(zoonAction);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             if (oldZoonEntity.getId().equals(childId)) {
                 newEntityId = zoonEntityUseCase.update(oldZoonEntity, tenantId, currentUser).getId();
             } else {

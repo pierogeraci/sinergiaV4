@@ -23,3 +23,4 @@
 - [item-getbyid-engine-fix](item-getbyid-engine-fix.md) — entità Documento 404: endpoint GET /ws-impl/entitiesCustom/{itemId} mancante in engine; aggiunto + entity fix collectionName + try-catch log.
 - [entity-sync-startup-runner](entity-sync-startup-runner.md) — ApplicationReadyEvent in zoon-engine ri-sincronizza automaticamente tutte le entità MongoDB verso zoon-entity al riavvio (no più curl manuale).
 - [log-manager Gson HttpServletRequest cascade](log-manager-gson-httprequest.md) — LogAspect gson.toJson(args) su HttpServletRequest scatena cascata InaccessibleObjectException su Java 19; fix: filtrare ServletRequest/Response dagli args.
+- [Action label policy/ACE/jobs stale copy](action-label-policy-ace-jobs.md) — update label azione: ZoonActionService aggiorna entity.jobs[] ma NON entity.policies[].aces[].jobs[] che è il percorso usato da ItemService per le risposte item.
