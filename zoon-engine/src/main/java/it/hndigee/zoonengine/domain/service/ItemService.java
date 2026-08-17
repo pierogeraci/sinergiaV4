@@ -84,13 +84,18 @@ public class ItemService implements ItemUseCase {
 
             case OTHER_ITEMS -> {
                 GroupModel groupById = groupManagementInterface.getGroupById((String) currentUserInfo.get(CURRENT_GROUP), tenantId);
+                List<String> teamProfileIds = new ArrayList<>();
                 for (RoleModel roleModel : groupById.getChildrenRoles()) {
                     String roleId = roleModel.getId();
                     List<ZoonProfileModel> profileByRoleId = profileManagementInterface.getProfileByRoleId(roleId, tenantId);
                     for (ZoonProfileModel profile : profileByRoleId) {
-                        filters.add(SearchFilter.searchFilterOtherItems(String.valueOf(profile.getId())));
+                        teamProfileIds.add(String.valueOf(profile.getId()));
                     }
                 }
+                // Un unico filtro IN in AND: le alternative assignee NON devono finire nel
+                // blocco OR legacy, altrimenti bypassano gli altri filtri (testo, date, ...)
+                // per via della semantica AND-block ∪ OR-block del mapper.
+                filters.add(SearchFilter.searchFilterOtherItems(teamProfileIds));
                 searchResultsForEntityList(tenantId, entityList, searchResults, criteria);
             }
 
@@ -118,6 +123,7 @@ public class ItemService implements ItemUseCase {
                 // No workflow state → item is accessible without policy filtering
                 ItemDTO dto = mapToItemDTOWithJcrUUID(item);
                 overrideActionsFromLatestEntity(dto, tenantId, currentUserInfo, latestEntityCache);
+                fillTitleFallback(dto, tenantId, latestEntityCache);
                 response.add(dto);
                 continue;
             }
@@ -126,6 +132,7 @@ public class ItemService implements ItemUseCase {
             if (!aceListFromPolicyList.isEmpty()) {
                 ItemDTO dto = mapToItemDTOWithJcrUUID(item);
                 overrideActionsFromLatestEntity(dto, tenantId, currentUserInfo, latestEntityCache);
+                fillTitleFallback(dto, tenantId, latestEntityCache);
                 response.add(dto);
             }
         }
@@ -194,6 +201,49 @@ public class ItemService implements ItemUseCase {
      * se non già presente. Necessario per le entità engine-native (es. Documento) dove
      * jcrUUID non è persistito in MongoDB ma è usato dal Client UI per la navigazione al form di modifica.
      */
+    /**
+     * data.title viene inizializzato a null alla creazione dell'item e non è mai
+     * valorizzato per gli item esistenti: nella tabella dei risultati di ricerca
+     * globale (colonna "Titolo") le righe risulterebbero vuote. Se title è vuoto,
+     * usa la prima proprietà stringa ricercabile non vuota (es. "titolo").
+     */
+    private void fillTitleFallback(ItemDTO dto, String tenantId, Map<String, ZoonEntity> latestEntityCache) {
+        Map<String, Object> data = dto.getData();
+        if (data == null) {
+            return;
+        }
+        Object title = data.get(PROPERTY_TITLE);
+        if (title instanceof String s && !s.isBlank()) {
+            return;
+        }
+        if (title != null && !(title instanceof String)) {
+            return;
+        }
+        String entityName = dto.getEntityName();
+        if (entityName == null || entityName.isBlank()) {
+            return;
+        }
+        ZoonEntity latestEntity = latestEntityCache.computeIfAbsent(entityName, name -> {
+            try {
+                return zoonEntityUseCase.findByNameLastVersion(name, tenantId);
+            } catch (Exception e) {
+                return null;
+            }
+        });
+        if (latestEntity == null || latestEntity.getProperties() == null) {
+            return;
+        }
+        for (ZoonProperty property : latestEntity.getProperties()) {
+            if (property.isSearchable() && ZoonProperty.ZoonPropertyType.STRING.equals(property.getType())) {
+                Object value = data.get(property.getPropertyName());
+                if (value instanceof String s && !s.isBlank()) {
+                    data.put(PROPERTY_TITLE, s);
+                    return;
+                }
+            }
+        }
+    }
+
     private ItemDTO mapToItemDTOWithJcrUUID(ItemDocument document) {
         Item mapped = itemDocumentMapper.outputObj2DomainObj(document);
         ItemDTO dto = mapped.getItemDTO();
@@ -207,22 +257,34 @@ public class ItemService implements ItemUseCase {
     private List<SearchFilter> createZoonGeneralSearchFilter(String entityName, Object value, String tenantId) {
         ZoonEntity zoonEntity = zoonEntityUseCase.findByNameLastVersion(entityName, tenantId);
 
+        // Item data lives under the "data." sub-document, so field names must be prefixed.
+        // NOTE: tableColumn is not required — the seeded entities mark properties as
+        // searchable without flagging them as table columns.
         List<String> propertyNameList = zoonEntity.getProperties().stream()
                 .filter(zoonProperty -> zoonProperty.isSearchable()
-                        && zoonProperty.isTableColumn()
                         && zoonProperty.getType().equals(ZoonProperty.ZoonPropertyType.STRING))
-                .map(ZoonProperty::getPropertyName)
+                .map(zoonProperty -> DATA + zoonProperty.getPropertyName())
                 .toList();
         List<String> fieldNameList = new ArrayList<>(propertyNameList);
 
         List<String> struturepropertyNameList = zoonEntity.getStructuredProperties().stream()
                 .flatMap(zoonStructuredProperty -> zoonStructuredProperty.getProperties().stream())
                 .filter(zoonProperty -> zoonProperty.isSearchable()
-                        && zoonProperty.isTableColumn()
                         && zoonProperty.getType().equals(ZoonProperty.ZoonPropertyType.STRING))
-                .map(ZoonProperty::getPropertyName)
+                .map(zoonProperty -> DATA + zoonProperty.getPropertyName())
                 .toList();
         fieldNameList.addAll(struturepropertyNameList);
+
+        if (fieldNameList.isEmpty()) {
+            // No searchable string property: a free-text search must match nothing,
+            // not silently return the whole list.
+            SearchFilter neverMatch = new SearchFilter();
+            neverMatch.setFieldName("_id");
+            neverMatch.setOperationType(it.hndigee.zoonengine.domain.model.search.SearchOperationType.EQ);
+            neverMatch.setLogicalCondition(it.hndigee.zoonengine.domain.model.search.SearchLogicalCondition.AND);
+            neverMatch.setValue("__zoon_general_search_no_match__");
+            return List.of(neverMatch);
+        }
 
         return SearchFilter.searchFilterZoonGeneralSearch(fieldNameList, value);
     }
@@ -230,13 +292,15 @@ public class ItemService implements ItemUseCase {
     private void searchResultsForEntityList(String tenantId, List<String> entityList, List<ItemDocument> searchResults, SearchCriteria criteria) throws CloneNotSupportedException {
 
         List<SearchFilter> filters = criteria.getFilters();
-        Object value = null;
+        Object valueFound = null;
         for (SearchFilter searchFilter : filters) {
-            if (searchFilter.getFieldName().equals(ZOON_GENERAL_SEARCH.getCode())) {
-                value = searchFilter.getValue();
-                filters.remove(searchFilter);
+            if (ZOON_GENERAL_SEARCH.getCode().equals(searchFilter.getFieldName())) {
+                valueFound = searchFilter.getValue();
             }
         }
+        final Object value = valueFound;
+        // removeIf avoids ConcurrentModificationException (removal inside for-each above)
+        filters.removeIf(searchFilter -> ZOON_GENERAL_SEARCH.getCode().equals(searchFilter.getFieldName()));
 
         SearchCriteria criteriaNew;
         for (String entityName : entityList) {

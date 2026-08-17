@@ -29,14 +29,18 @@ public class SearchCriteriaMapper implements DomainObj2OutputObjMapper<SearchCri
             return query;
         }
 
-        // 1) separa in due gruppi: tutti gli AND e tutti gli OR
+        // 1) separa in tre gruppi: tutti gli AND, tutti gli OR (unione legacy)
+        //    e gli OR_GROUPED (gruppo di alternative da mettere in AND col resto)
         List<Criteria> andCriteriaList = new ArrayList<>();
         List<Criteria> orCriteriaList  = new ArrayList<>();
+        List<Criteria> orGroupedCriteriaList = new ArrayList<>();
 
         for (SearchFilter f : filters) {
             Criteria c = toCriteria(f);
             if (f.getLogicalCondition() == SearchLogicalCondition.OR) {
                 orCriteriaList.add(c);
+            } else if (f.getLogicalCondition() == SearchLogicalCondition.OR_GROUPED) {
+                orGroupedCriteriaList.add(c);
             } else {
                 andCriteriaList.add(c);
             }
@@ -56,16 +60,50 @@ public class SearchCriteriaMapper implements DomainObj2OutputObjMapper<SearchCri
             orBlock = new Criteria().orOperator(orCriteriaList.toArray(new Criteria[0]));   // $or
         }
 
-        // 3) combina con OR i due blocchi
+        Criteria orGroupedBlock = null;
+        if (!orGroupedCriteriaList.isEmpty()) {
+            orGroupedBlock = new Criteria().orOperator(orGroupedCriteriaList.toArray(new Criteria[0])); // $or
+        }
+
+        // 3) semantica legacy invariata: AND-block ∪ OR-block (unione).
+        //    Il blocco OR_GROUPED invece è un vincolo aggiuntivo obbligatorio e viene
+        //    combinato in $and col risultato (usato dalla ricerca generale su più campi:
+        //    endDate == null AND (campo1 ~ q OR campo2 ~ q)).
+        Criteria legacyBlock;
         if (andBlock != null && orBlock != null) {
-            query.addCriteria(new Criteria().orOperator(andBlock, orBlock));
+            legacyBlock = new Criteria().orOperator(andBlock, orBlock);
         } else if (andBlock != null) {
-            query.addCriteria(andBlock);
-        } else { // orBlock != null
-            query.addCriteria(orBlock);
+            legacyBlock = andBlock;
+        } else {
+            legacyBlock = orBlock; // può essere null se c'erano solo OR_GROUPED
+        }
+
+        if (legacyBlock != null && orGroupedBlock != null) {
+            query.addCriteria(new Criteria().andOperator(legacyBlock, orGroupedBlock));
+        } else if (legacyBlock != null) {
+            query.addCriteria(legacyBlock);
+        } else if (orGroupedBlock != null) {
+            query.addCriteria(orGroupedBlock);
         }
 
         return query;
+    }
+
+    /**
+     * I filtri arrivano via JSON, quindi le date sono stringhe ISO-8601, ma in Mongo
+     * creationDate/modificationDate sono BSON Date: senza conversione i confronti
+     * GT/GTE/LT/LTE non matcherebbero mai. Converte solo stringhe ISO complete
+     * (es. 2026-08-17T00:00:00.000Z); ogni altro valore passa invariato.
+     */
+    private Object coerceDate(Object value) {
+        if (value instanceof String s && s.matches("\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:?\\d{2})")) {
+            try {
+                return java.util.Date.from(java.time.OffsetDateTime.parse(s).toInstant());
+            } catch (java.time.format.DateTimeParseException ignored) {
+                return value;
+            }
+        }
+        return value;
     }
 
     private Criteria toCriteria(SearchFilter f) {
@@ -76,10 +114,10 @@ public class SearchCriteriaMapper implements DomainObj2OutputObjMapper<SearchCri
         switch (op) {
             case EQ:  return c.is(value);
             case NE:  return c.ne(value);
-            case GT:  return c.gt(value);
-            case GTE: return c.gte(value);
-            case LT:  return c.lt(value);
-            case LTE: return c.lte(value);
+            case GT:  return c.gt(coerceDate(value));
+            case GTE: return c.gte(coerceDate(value));
+            case LT:  return c.lt(coerceDate(value));
+            case LTE: return c.lte(coerceDate(value));
 
             case IN:
                 if (value instanceof Collection<?> col) {

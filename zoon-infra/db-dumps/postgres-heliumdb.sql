@@ -1811,6 +1811,7 @@ COPY zoon_configurator.dto_flt_tab (ide_cfz_flt, ide_dto_flt) FROM stdin;
 
 COPY zoon_entity.ana_ent_tab (ide_ent, ide_ppo, jcr_uuid_ent, con_jcr_uuid, flg_ver, jcr_nom_ent, lbl_ent_mul_lng, pth_ent, ent_cle, ent_ico, tit_ent_mul_lng, sti_ent_mul_lng, pma_crm_cod, tpl_ent, flg_cre, flg_flt_utz, flg_flt_nst, flg_flt_ape, flg_fav, flg_mul_sel, flg_ent, flg_azn, flg_rcc) FROM stdin;
 1	1	\N	\N	0	Documento	{"it":"Documento","en":"Document"}	-documento	do	fa fa-file	{"it":"Documento","en":"Document"}	{"it":"Documenti","en":"Documents"}	\N	0	1	1	0	1	1	1	0	1	0
+2	1	\N	\N	0	searchResults	{"it":"Risultati ricerca","en":"Search results"}	search-results	sr	fa fa-search	{"it":"Risultati ricerca","en":"Search results"}	{"it":"Risultati ricerca","en":"Search results"}	\N	2	0	0	0	0	0	0	1	0	0
 \.
 
 

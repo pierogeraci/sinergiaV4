@@ -30,13 +30,16 @@ public class SearchFilter {
         return searchFilterMyItems;
     }
 
-    public static SearchFilter searchFilterOtherItems(String profileId) {
-        SearchFilter searchFilterMyItems = new SearchFilter();
-        searchFilterMyItems.setFieldName(ASSIGNEE);
-        searchFilterMyItems.setOperationType(EQ);
-        searchFilterMyItems.setLogicalCondition(OR);
-        searchFilterMyItems.setValue(profileId);
-        return searchFilterMyItems;
+    public static SearchFilter searchFilterOtherItems(java.util.List<String> profileIds) {
+        SearchFilter searchFilterOtherItems = new SearchFilter();
+        searchFilterOtherItems.setFieldName(ASSIGNEE);
+        // IN in AND: vincolo obbligatorio (assignee ∈ team) che si combina con gli altri
+        // filtri, invece di N filtri OR che col mapper legacy diventerebbero alternative
+        // agli altri vincoli della query.
+        searchFilterOtherItems.setOperationType(SearchOperationType.IN);
+        searchFilterOtherItems.setLogicalCondition(AND);
+        searchFilterOtherItems.setValue(profileIds);
+        return searchFilterOtherItems;
     }
 
     public static SearchFilter searchFilterFavorites(String profileId) {
@@ -53,8 +56,8 @@ public class SearchFilter {
                 .map(propertyName -> {
                     SearchFilter filter = new SearchFilter();
                     filter.setFieldName(propertyName);
-                    filter.setOperationType(EQ);
-                    filter.setLogicalCondition(OR);
+                    filter.setOperationType(SearchOperationType.CONTAINS);
+                    filter.setLogicalCondition(SearchLogicalCondition.OR_GROUPED);
                     filter.setValue(value);
                     return filter;
                 })

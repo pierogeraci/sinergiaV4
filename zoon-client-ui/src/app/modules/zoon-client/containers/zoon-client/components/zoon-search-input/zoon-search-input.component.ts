@@ -112,7 +112,11 @@ export class ZoonSearchInputComponent implements OnInit, OnDestroy {
    * Close filter dialog
    */
   closeInputFilter(): void {
-    this.matDialogRef.close();
+    // the component can also be rendered outside a dialog (e.g. header search bar):
+    // in that case there is no dialog ref to close
+    if (this.matDialogRef) {
+      this.matDialogRef.close();
+    }
   }
 
   /**

@@ -1095,6 +1095,29 @@ export class ZoonWidgetEntityComponent implements OnInit, OnDestroy, OnChanges, 
               return Object.assign(prop, elem.entityComponentTableConfig);
             }), 'name');
 
+      // The searchResults system entity has no configured properties: without a
+      // fallback the table renders rows with no cells. Show at least the title.
+      if (this.entityName === NAME_ENTITY_SEARCH_RESULT && Object.keys(this.tableConfig).length === 0) {
+        this.tableConfig = {
+          title: {
+            id: null,
+            name: 'title',
+            labelMultilingual: {it: 'Titolo', en: 'Title'},
+            hidden: '0',
+            sortable: '0',
+            fixedPosition: 'start',
+            visible: '1',
+            entityTableColumn: '1',
+            searchable: '0',
+            style: 'zoon-col-lg',
+            // 'link' rende il titolo cliccabile: viewItemDetails() apre la form
+            // dell'item usando entityJcrName presente nei dati del risultato.
+            type: 'link',
+            order: 1
+          } as any
+        };
+      }
+
       this.displayedColumns =
         (Object.values(this.tableConfig) as any).filter(elem => elem.visible === '1')
           .map(elem => elem.name);

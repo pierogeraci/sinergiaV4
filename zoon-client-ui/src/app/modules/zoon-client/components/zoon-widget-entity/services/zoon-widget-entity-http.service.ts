@@ -58,6 +58,10 @@ export class ZoonWidgetEntityHttpService {
       headers = headers.append('collectionName', collectionName);
     }
 
+    // Collected while sanitizing: multi-entity global search support
+    const entityList: string[] = [];
+    let searchType: string | null = null;
+
     // Flatten and sanitize filters before sending to the backend.
     // The Angular model allows IFilter[][] (grouped arrays) and mixes:
     //   - string literals like "AND" / "OR" as logical-operator separators
@@ -67,21 +71,136 @@ export class ZoonWidgetEntityHttpService {
     // Only objects that carry a non-null "fieldName" are valid SearchFilter DTOs;
     // everything else is dropped before sending to the backend to prevent NPE on
     // SearchFilter.getFieldName().equals(...) in ItemService.
-    const flatFilters = (filters as any[]).reduce((acc: any[], item: any) => {
-      if (Array.isArray(item)) {
-        // Flatten nested group, keep only valid SearchFilter objects
-        return acc.concat(
-          item.filter((f: any) => f !== null && typeof f === 'object' && f.fieldName != null)
-        );
-      } else if (item !== null && typeof item === 'object' && item.fieldName != null) {
-        // Keep only valid SearchFilter objects (with fieldName)
-        return acc.concat([item]);
+    // The free-text search box produces a "generalEntity" RSQL-style filter:
+    // translate it into the engine's "zoonGeneralSearch" SearchFilter instead of dropping it.
+    const toSearchFilter = (f: any): any | null => {
+      if (f === null || typeof f !== 'object') {
+        return null; // string separators ("AND"/"OR")
       }
-      // Skip: string separators ("AND"/"OR") and RSQL-format UI-model objects
-      return acc;
+      if (f.fieldName != null) {
+        return f; // already a valid SearchFilter DTO
+      }
+      // Global-search system filters (produced by zoon-search-input / advanced search)
+      if (f.type === 'system' && typeof f.rsqlPF === 'string') {
+        // entity selection group -> engine entityList (multi-collection Mongo search)
+        if (f.rsqlPF === 'entity' && typeof f.rsqlSF === 'string' && f.rsqlSF !== '' && f.rsqlSF !== '0') {
+          if (entityList.indexOf(f.rsqlSF) === -1) {
+            entityList.push(f.rsqlSF);
+          }
+          return null;
+        }
+        // item scope combobox: 0=all, 1=my items, 2=team items, 3=favorites
+        if (f.rsqlPF === 'item' && typeof f.rsqlSF === 'string') {
+          const stMap: { [k: string]: string } = {'1': 'MY_ITEMS', '2': 'OTHER_ITEMS', '3': 'FAVORITES'};
+          searchType = stMap[f.rsqlSF] || null;
+          return null;
+        }
+        // date comboboxes / custom ranges on creationDate & lastModified
+        if (f.rsqlPF === 'creationDate' || f.rsqlPF === 'lastModified') {
+          const fieldName = f.rsqlPF === 'lastModified' ? 'modificationDate' : 'creationDate';
+          // NB: usare setDate() (confini di calendario locali), non aritmetica in ms:
+          // attraverso i cambi ora legale un giorno può durare 23/25 ore.
+          const startOfDayAgo = (days: number): Date => {
+            const d = new Date();
+            d.setHours(0, 0, 0, 0);
+            d.setDate(d.getDate() - days);
+            return d;
+          };
+          if (f.rsqlSF === 'ANY') {
+            return null;
+          }
+          if (f.rsqlSF === 'TODAY') {
+            return {fieldName, operationType: 'GTE', logicalCondition: 'AND', value: startOfDayAgo(0).toISOString()};
+          }
+          if (f.rsqlSF === 'YESTERDAY') {
+            return [
+              {fieldName, operationType: 'GTE', logicalCondition: 'AND', value: startOfDayAgo(1).toISOString()},
+              {fieldName, operationType: 'LT',  logicalCondition: 'AND', value: startOfDayAgo(0).toISOString()}
+            ];
+          }
+          if (f.rsqlSF === 'LASTWEEK') {
+            return {fieldName, operationType: 'GTE', logicalCondition: 'AND', value: startOfDayAgo(7).toISOString()};
+          }
+          // custom range: operator =ge= / =le= with a date value
+          const rangeOp = f.operator === '=ge=' ? 'GTE' : (f.operator === '=le=' ? 'LTE' : null);
+          if (rangeOp && f.rsqlSF) {
+            const d = new Date(f.rsqlSF as string);
+            if (!isNaN(d.getTime())) {
+              if (rangeOp === 'LTE') {
+                d.setHours(23, 59, 59, 999); // include the whole "to" day
+              }
+              return {fieldName, operationType: rangeOp, logicalCondition: 'AND', value: d.toISOString()};
+            }
+          }
+          return null;
+        }
+      }
+      // free-text from the global search input ("general"; TAG/ASSET variants search the same text)
+      if (f.type === 'general' && typeof f.rsqlSF === 'string' && f.rsqlSF.trim() !== '' && f.rsqlPF === 'general') {
+        return {
+          fieldName: 'zoonGeneralSearch',
+          operationType: 'EQ',
+          logicalCondition: 'AND',
+          value: f.rsqlSF.trim()
+        };
+      }
+      if (f.type === 'generalEntity' && typeof f.rsqlSF === 'string' && f.rsqlSF.trim() !== '') {
+        return {
+          fieldName: 'zoonGeneralSearch',
+          operationType: 'EQ',
+          logicalCondition: 'AND',
+          value: f.rsqlSF.trim()
+        };
+      }
+      // Sidebar/custom property filters: RSQL operator on a specific property.
+      // Skip system-level filters (e.g. rsqlPF === 'entity': the entity selection is
+      // already conveyed via the collectionName header / entityList).
+      if ((f.type === 'base' || f.type === 'custom') &&
+          typeof f.rsqlPF === 'string' && f.rsqlPF !== '' && f.rsqlPF !== 'entity' &&
+          f.rsqlSF !== undefined && f.rsqlSF !== null && f.rsqlSF !== '') {
+        const opMap: { [rsql: string]: string } = {
+          '==': 'EQ',
+          '!=': 'NE',
+          '=gt=': 'GT',
+          '=ge=': 'GTE',
+          '=lt=': 'LT',
+          '=le=': 'LTE',
+          '=*=': 'CONTAINS'
+        };
+        const operationType = Array.isArray(f.rsqlSF) ? 'IN' : opMap[f.operator];
+        if (operationType) {
+          return {
+            fieldName: 'data.' + f.rsqlPF, // item properties live under the "data." sub-document
+            operationType,
+            logicalCondition: 'AND',
+            value: f.rsqlSF
+          };
+        }
+      }
+      // RSQL-format UI-model objects not compatible with the engine schema
+      return null;
+    };
+
+    const flattenInput = (items: any[]): any[] => items.reduce((acc: any[], item: any) =>
+      acc.concat(Array.isArray(item) ? flattenInput(item) : [item]), []);
+
+    const flatFilters = flattenInput(filters as any[]).reduce((acc: any[], item: any) => {
+      const mapped = toSearchFilter(item);
+      if (mapped === null) {
+        return acc;
+      }
+      return acc.concat(Array.isArray(mapped) ? mapped : [mapped]);
     }, []);
 
-    return this.http.post<any>(url, {filters: flatFilters}, {headers})
+    const body: any = {filters: flatFilters};
+    if (entityList.length > 0) {
+      body.entityList = entityList; // multi-entity global search: overrides collectionName on the engine
+    }
+    if (searchType) {
+      body.searchType = searchType;
+    }
+
+    return this.http.post<any>(url, body, {headers})
       .pipe(
         map((response: IResultResponse) => {
           // Two backend contracts exist:

@@ -23,8 +23,16 @@ public class SearchCriteria {
         this.sortOrder = searchCriteriaDTO.getSortOrder();
     }
 
-    public SearchCriteria clone() throws CloneNotSupportedException {
-        return (SearchCriteria) super.clone();
+    public SearchCriteria clone() {
+        // super.clone() would throw CloneNotSupportedException (class is not Cloneable);
+        // build a copy manually, with a new mutable filters list so that per-entity
+        // additions (e.g. general-search filters) don't leak into the shared criteria.
+        SearchCriteria copy = new SearchCriteria();
+        copy.setFilters(this.filters != null ? new java.util.ArrayList<>(this.filters) : new java.util.ArrayList<>());
+        copy.setPageNumber(this.pageNumber);
+        copy.setPageSize(this.pageSize);
+        copy.setSortOrder(this.sortOrder);
+        return copy;
     }
 
 }
