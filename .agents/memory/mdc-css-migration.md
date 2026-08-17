@@ -1,0 +1,28 @@
+---
+name: Angular Material 17 MDC CSS migration
+description: In Angular Material v17, MDC-based components use new CSS class names; old rules no longer apply.
+---
+
+## Regola
+
+Angular Material 17 usa componenti MDC. Le classi CSS sono cambiate:
+
+| Componente | Classe v14 (old) | Classe v17 MDC (new) |
+|---|---|---|
+| Select panel | `.mat-select-panel` | `.mat-mdc-select-panel` |
+| Option | `.mat-option` | `.mat-mdc-option` |
+| Autocomplete | `.mat-autocomplete-panel` | `.mat-mdc-autocomplete-panel` |
+| Option text | (n/a) | `.mdc-list-item__primary-text` |
+
+**Sintomo:** dropdown/panel appare completamente nero (sfondo overlay non coperto da sfondo bianco dell'elemento).
+
+**Fix:** aggiungere regole esplicite per le nuove classi MDC in `_mat-custom.scss`:
+```scss
+.mat-mdc-select-panel { background-color: #ffffff !important; }
+.mat-mdc-option { background-color: #ffffff !important; color: rgba(0,0,0,0.87) !important; }
+.mat-mdc-option .mdc-list-item__primary-text { color: rgba(0,0,0,0.87) !important; }
+```
+
+**Why:** la migrazione MDC in Angular Material 15-17 ha rinominato quasi tutte le classi interne. Il progetto usa ancora il tema M2 (`mat.define-light-theme`) che è supportato, ma le classi CSS globali vanno aggiornate manualmente.
+
+**How to apply:** ogni volta che un componente Angular Material appare senza stile (sfondo errato, colori assenti), cercare se esiste una regola con il prefisso `mat-` da convertire in `mat-mdc-`.

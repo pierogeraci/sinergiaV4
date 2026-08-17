@@ -257,14 +257,53 @@ mat-form-field.zoon-mat-input__minimalist div.mat-form-field-infix {
 // mat form field & input
 
 /* apply zoon scrollbar for all component */
-// style scroll for select
+// style scroll for select (Angular Material legacy + MDC v17)
 div.mat-select-panel {
+  @extend .zs-scrollbar;
+}
+div.mat-mdc-select-panel {
   @extend .zs-scrollbar;
 }
 
 // style scroll for autocomplete
 div.mat-autocomplete-panel{
   @extend .zs-scrollbar;
+}
+
+// Angular Material 17 MDC: forza sfondo bianco e testo scuro
+// nei panel dropdown mat-select e nelle opzioni (cdk-overlay-container)
+.mat-mdc-select-panel {
+  background-color: #ffffff !important;
+}
+
+.mat-mdc-option {
+  background-color: #ffffff !important;
+  color: rgba(0, 0, 0, 0.87) !important;
+}
+
+.mat-mdc-option .mdc-list-item__primary-text {
+  color: rgba(0, 0, 0, 0.87) !important;
+}
+
+.mat-mdc-option:hover:not(.mdc-list-item--disabled),
+.mat-mdc-option.mat-mdc-option-active:not(.mdc-list-item--disabled) {
+  background-color: rgba(0, 0, 0, 0.04) !important;
+}
+
+.mat-mdc-option.mdc-list-item--selected:not(.mdc-list-item--disabled) {
+  background-color: rgba(0, 0, 0, 0.08) !important;
+  color: rgba(0, 0, 0, 0.87) !important;
+}
+
+// Fix autocomplete MDC panel
+.mat-mdc-autocomplete-panel {
+  background-color: #ffffff !important;
+}
+
+// Fix mat-select trigger text color
+.mat-mdc-select-value-text,
+.mat-mdc-select-placeholder {
+  color: rgba(0, 0, 0, 0.87) !important;
 }
 
 // Custom sidenav
