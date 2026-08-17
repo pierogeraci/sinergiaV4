@@ -24,6 +24,9 @@ spring:
   liquibase:
     change-log: classpath:liquibase/changelog/db.changelog-master.xml
     enabled: true
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
   jpa:
     database: POSTGRESQL
     show-sql: true
