@@ -877,6 +877,7 @@ public class ZoonEntityService implements ZoonEntityUseCase{
         previous.setModificationUser(currentUser);
         previous.setModificationDate(Date.from(Instant.now()));
         previous.setLatestVersion(false);
+        previous.setEndDate(Date.from(Instant.now())); // chiude la versione precedente: evita accumulo di duplicati con endDate=null
 
         ZoonEntityDocument document = zoonEntityDocumentMapper.domainObj2OutputObject(zoonEntity);
         document.setId(new ObjectId());
