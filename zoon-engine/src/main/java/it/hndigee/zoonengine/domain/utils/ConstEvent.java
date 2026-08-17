@@ -10,9 +10,9 @@ import org.springframework.stereotype.Component;
 @ConfigurationProperties(prefix = "microservice")
 public class ConstEvent {
 
-    @Value("microservice.core")
+    @Value("${microservice.core}")
     private String hostCore;
-    @Value("microservice.entity")
+    @Value("${microservice.entity}")
     private String hostEntity;
 
     public static final String ZOON_APPLICATION_ROLE_CREATED = "ZoonApplicationRoleCreated";

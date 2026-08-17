@@ -1,8 +1,9 @@
 package it.hndigee.zoonengine.domain.event.listener;
 
 
-import com.fasterxml.jackson.core.JsonParser;
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import io.cloudevents.CloudEvent;
 import io.cloudevents.CloudEventData;
 import it.hndigee.zoonengine.application.outputport.EventStoreOutputPort;
@@ -45,7 +46,12 @@ public class ZoonEntityListener implements ZoonAsyncEventListener<RegisterZoonEn
             String eventType = cloudEvent.getType();
             CloudEventData data = cloudEvent.getData();
             ObjectMapper objectMapper = new ObjectMapper();
-            ZoonEntity zoonEntity = objectMapper.readValue((JsonParser) data, ZoonEntity.class);
+            objectMapper.registerModule(new JavaTimeModule());
+            objectMapper.registerModule(new com.fasterxml.jackson.datatype.jdk8.Jdk8Module());
+            objectMapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+            // I dati del CloudEvent sono serializzati come byte JSON (vedi ZoonEvent):
+            // il cast a JsonParser fallirebbe sempre con ClassCastException a runtime.
+            ZoonEntity zoonEntity = objectMapper.readValue(data.toBytes(), ZoonEntity.class);
             switch (eventType) {
                 case ZOON_ENTITY_CREATED, ZOON_ENTITY_UPDATED -> {
                     Map<String, Object> body = new HashMap<>();

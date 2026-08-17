@@ -6,7 +6,9 @@ import it.hndigee.zoonengine.application.service.GroupRoleServiceTXFacade;
 import it.hndigee.zoonengine.application.service.GroupServiceTXFacade;
 import it.hndigee.zoonengine.application.service.RoleServiceTXFacade;
 import it.hndigee.zoonengine.application.service.UserServiceTXFacade;
+import it.hndigee.zoonengine.domain.event.listener.ZoonEntityListener;
 import it.hndigee.zoonengine.domain.service.*;
+import it.hndigee.zoonengine.domain.utils.ConstEvent;
 import it.hndigee.zoonengine.infrastructure.jbpmn.JbpmnAdapter;
 import it.hndigee.zoonengine.infrastructure.mapper.*;
 import it.hndigee.zoonengine.infrastructure.persistence.MongoDbAdapter;
@@ -308,6 +310,16 @@ public class BeanConfig {
     @Bean
     ZoonAppServiceUseCase zoonAppServiceUseCase(RestTemplateService restTemplateService) {
         return new ZoonAppService(restTemplateService);
+    }
+
+    /**
+     * Registra il listener degli eventi ZoonEntityCreated/Updated/Deleted come bean Spring.
+     * Senza questa registrazione gli eventi pubblicati a runtime (es. PUT /api/zoonentity/{id})
+     * non raggiungono mai il listener e il sync verso zoon-entity non parte.
+     */
+    @Bean
+    ZoonEntityListener zoonEntityListener(RestTemplateService restTemplateService, EventStoreOutputPort eventStoreOutputPort, ConstEvent constEvent) {
+        return new ZoonEntityListener(restTemplateService, eventStoreOutputPort, constEvent);
     }
 
 }
