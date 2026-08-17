@@ -124,6 +124,12 @@ export class WidgetActionsFormComponent implements OnInit, OnDestroy {
       entityId: ['']
     });
 
+    // When the action type changes, make ruleId required for all non-Salva types
+    this.subscriptionCollection.typeValueChanges =
+      this.actionForm.get('type')!.valueChanges.subscribe(type => {
+        this.updateRuleIdValidator(type);
+      });
+
     // Listen for route changes to refresh form data when parameters change (edit vs create)
     this.route.paramMap.subscribe(params => {
 
@@ -254,6 +260,23 @@ export class WidgetActionsFormComponent implements OnInit, OnDestroy {
   }
 
   /**
+   * Updates the ruleId validator based on the selected action type.
+   * ruleId is required for all non-Salva types (e.g. Elimina, custom actions)
+   * because those types execute a rule at runtime via ruleUseCase.findById().
+   * @param type the currently selected action type string
+   */
+  private updateRuleIdValidator(type: string): void {
+    const ruleIdControl = this.actionForm.get('ruleId');
+    if (!ruleIdControl) return;
+    if (type && type !== this.actionSave) {
+      ruleIdControl.setValidators([Validators.required]);
+    } else {
+      ruleIdControl.clearValidators();
+    }
+    ruleIdControl.updateValueAndValidity();
+  }
+
+  /**
    * Loads an existing action entity from backend and populates the form.
    * Uses the entityId and id captured from the route parameters.
    */
@@ -286,6 +309,10 @@ export class WidgetActionsFormComponent implements OnInit, OnDestroy {
             iconColor: this.actionObj.iconColor || '',
             entityId: this.entityId  // Set entityId as returned by backend
           });
+
+          // Re-apply the ruleId validator based on the loaded type
+          // (valueChanges does not fire for patchValue, so we call it explicitly)
+          this.updateRuleIdValidator(this.actionObj.type || '');
 
           // disabled form if systemEntity
           if (this.systemEntityFlg) {

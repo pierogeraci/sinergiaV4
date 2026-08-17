@@ -47,6 +47,12 @@ public class ZoonActionService implements ZoonActionUseCase {
         if (entityId == null) {
             throw new IllegalArgumentException(OBJECT_ID_NULL_ERROR_CODE);
         }
+        // Non-SALVA actions (e.g. ELIMINA, custom) must always have a ruleId:
+        // at execution time the engine does ruleUseCase.findById(action.getRuleId(), tenantId)
+        // which will NPE/404 if the ruleId is missing.
+        if (zoonAction.getType() != ZoonAction.ZoonActionType.SALVA && zoonAction.getRuleId() == null) {
+            throw new IllegalArgumentException("BUSINESS_RULE_VIOLATION_ACTION_RULE_ID_REQUIRED");
+        }
         if (zoonAction.getId() == null) {
             zoonAction.setId(new ObjectId());
             zoonAction.setCreationUser(currentUser);
@@ -111,6 +117,12 @@ public class ZoonActionService implements ZoonActionUseCase {
     public ZoonAction update(ZoonAction zoonAction, ObjectId entityId, String tenantId, String currentUser) {
         if (zoonAction == null) {
             throw new IllegalArgumentException("ZoonAction cannot be null");
+        }
+        // Non-SALVA actions (e.g. ELIMINA, custom) must always have a ruleId:
+        // at execution time the engine does ruleUseCase.findById(action.getRuleId(), tenantId)
+        // which will NPE/404 if the ruleId is missing.
+        if (zoonAction.getType() != ZoonAction.ZoonActionType.SALVA && zoonAction.getRuleId() == null) {
+            throw new IllegalArgumentException("BUSINESS_RULE_VIOLATION_ACTION_RULE_ID_REQUIRED");
         }
         if (entityId == null) {
             throw new IllegalArgumentException(OBJECT_ID_NULL_ERROR_CODE);

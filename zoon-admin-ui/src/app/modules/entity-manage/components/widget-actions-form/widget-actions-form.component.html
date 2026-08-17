@@ -94,6 +94,9 @@
                 {{ rule.name }}
               </mat-option>
             </mat-select>
+            @if (actionForm.get('ruleId')?.invalid && actionForm.get('ruleId')?.touched) {
+              <mat-error>{{ 'form.invalid-value' | translate }}</mat-error>
+            }
           </mat-form-field>
         </div>
       </div>
