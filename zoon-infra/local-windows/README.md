@@ -16,7 +16,8 @@ local-windows\
 ├── start-kie.bat           ← avvia WildFly/KIE Server
 ├── start-keycloak.bat      ← avvia Keycloak (opzionale)
 ├── start-all.bat           ← avvia tutti i microservizi + Admin UI
-├── start-admin-ui.bat      ← avvia solo l'Admin UI
+├── start-admin-ui.bat      ← avvia solo l'Admin UI (:5000)
+├── start-client-ui.bat     ← avvia solo la Client UI (:4200)
 ├── stop-all.bat            ← ferma tutti i servizi
 ├── check-status.bat        ← verifica che tutto risponda
 │
@@ -31,7 +32,11 @@ local-windows\
 │   ├── zoon-api-1.9.0.jar
 │   ├── zoon-engine-0.0.1-SNAPSHOT.jar     ← richiede JDK 24
 │   ├── zoon-workflows-1.0.0.jar           ← KJAR processi BPMN per il KIE Server
-│   └── admin-ui\                          ← build Angular pronta (statica)
+│   ├── admin-ui\                          ← build Angular Admin UI (statica, :5000)
+│   └── client-ui\                         ← build Angular Client UI (statica, :4200)
+│
+├── data-snapshot\          ← dati di esempio (dump PG + collection MongoDB in JSON
+│                             + mongo-import.js per importarle: node mongo-import.js <dir>)
 │
 └── sql\                    ← script di inizializzazione database
     ├── 00_create_db_user.sql
@@ -60,6 +65,7 @@ local-windows\
 | 8090 | zoon-api |
 | 8099 | communicator |
 | 5000 | Admin UI |
+| 4200 | Client UI |
 
 ### Requisiti RAM (32 GB: ampiamente sufficienti)
 
@@ -274,6 +280,7 @@ Ogni servizio parte in una **finestra separata** con i log visibili. Per fermare
 ### Accesso
 
 - **Admin UI**: [http://localhost:5000](http://localhost:5000)
+- **Client UI**: [http://localhost:4200](http://localhost:4200) — login `admin` / `Test1234!`
 - **Login**: `admin` / `Test1234!`
 
 ---
@@ -287,7 +294,7 @@ Ogni servizio parte in una **finestra separata** con i log visibili. Per fermare
 | KIE risponde 401/403 | Credenziali diverse da `add-user.bat` — rilancia il comando della sezione 5 punto 5 |
 | zoon-engine non parte | Verifica che `JAVA24_HOME` punti a un JDK **24** (`"%JAVA24_HOME%\bin\java" -version`) |
 | Porta occupata | `netstat -ano | findstr :8085` poi `taskkill /PID <pid> /F` |
-| Admin UI: errore CORS | `CORS_URL` in `env.local.bat` deve essere esattamente l'URL usato nel browser (`http://localhost:5000`) |
+| Admin/Client UI: errore CORS | `CORS_URL` in `env.local.bat` deve contenere gli URL usati nel browser, separati da virgola (`http://localhost:5000,http://localhost:4200`) |
 | Workflow: `NO_KIE_CONFIG_FOR_TENANT` | Riesegui il punto 9 di `db-init.bat` (seed KIE) |
 | Workflow: `FAILED_RETRIVE_ACTIVE_PROCESSES` | Container non deployato — vedi sezione 5, "Deploy del container" |
 | Firewall Windows chiede conferma | Consenti l'accesso alle reti private per java.exe e node.exe |

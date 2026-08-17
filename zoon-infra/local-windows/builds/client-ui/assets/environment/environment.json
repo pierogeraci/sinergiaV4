@@ -1,0 +1,7 @@
+{
+  "production": true,
+  "BASE_PATH_BE": "http://localhost:8083/zoon-client",
+  "BASE_PATH_KEYCLOAK": "http://localhost:8000",
+  "CLIENT_KEYCLOAK": "zoon-app",
+  "REALM_KEYCLOAK": "master"
+}

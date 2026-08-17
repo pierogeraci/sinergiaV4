@@ -49,8 +49,8 @@ set KEYCLOAK_ISSUER_URI=%KEYCLOAK_SERVER_URL%
 set KEYCLOAK_ADMIN_USER=admin
 set KEYCLOAK_ADMIN_PASSWORD=admin
 
-REM --- CORS: URL da cui il browser apre l'Admin UI ---
-set CORS_URL=http://localhost:5000
+REM --- CORS: URL da cui il browser apre Admin UI (:5000) e Client UI (:4200) ---
+set CORS_URL=http://localhost:5000,http://localhost:4200
 
 REM --- URL inter-servizio ---
 set MICROSERVICE_LOG_SYSMANAGER_URL=http://localhost:8080

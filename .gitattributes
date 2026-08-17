@@ -14,3 +14,4 @@ zoon-infra/local-windows/builds/zoon-configurator-1.9.0.jar filter=lfs diff=lfs 
 zoon-infra/local-windows/builds/zoon-engine-0.0.1-SNAPSHOT.jar filter=lfs diff=lfs merge=lfs -text
 zoon-infra/local-windows/builds/zoon-entity-1.8.1.jar filter=lfs diff=lfs merge=lfs -text
 zoon-infra/local-windows/builds/zoon-user-manager-1.10.0-SNAPSHOT.jar filter=lfs diff=lfs merge=lfs -text
+zoon-infra/zoon-local-package-2026-08-17.zip filter=lfs diff=lfs merge=lfs -text

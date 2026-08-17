@@ -1,0 +1,234 @@
+{
+  "httpStatusCode": "200",
+  "message": "Operazione eseguita con successo",
+  "data": [
+    {
+      "id": 1,
+      "filterName": "entity",
+      "labelMultilingual": "{\"it\":\"Entità\", \"en\":\"Entity\"}",
+      "active": "1",
+      "type": "combobox",
+      "rsql": "entity",
+      "filterDataList": [
+        {
+          "idFilterConfig": 1,
+          "filterDataCatalog": {
+            "id": 1,
+            "key": "0",
+            "labelDataMultilingual": "{\"it\":\"Tutte le Entità\", \"en\":\"All Entity\"}",
+            "active": "1",
+            "rsql": "==0"
+          }
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "filterName": "item",
+      "labelMultilingual": "{\"it\":\"Item\", \"en\":\"Item\"}",
+      "active": "1",
+      "type": "combobox",
+      "rsql": "item",
+      "filterDataList": [
+        {
+          "idFilterConfig": 2,
+          "filterDataCatalog": {
+            "id": 2,
+            "key": "0",
+            "labelDataMultilingual": "{\"it\":\"Tutti Items\", \"en\":\"All Items\"}",
+            "active": "1",
+            "rsql": "==0"
+          }
+        },
+        {
+          "idFilterConfig": 2,
+          "filterDataCatalog": {
+            "id": 3,
+            "key": "1",
+            "labelDataMultilingual": "{\"it\":\"Miei Items\", \"en\":\"My Items\"}",
+            "active": "1",
+            "rsql": "==1"
+          }
+        },
+        {
+          "idFilterConfig": 2,
+          "filterDataCatalog": {
+            "id": 4,
+            "key": "2",
+            "labelDataMultilingual": "{\"it\":\"Items del mio team\", \"en\":\"My team Items\"}",
+            "active": "1",
+            "rsql": "==2"
+          }
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "filterName": "Data creazione",
+      "labelMultilingual": "{\"it\":\"Data creazione\", \"en\":\"Creation date\"}",
+      "active": "1",
+      "type": "combobox",
+      "rsql": "creationDate",
+      "filterDataList": [
+        {
+          "idFilterConfig": 3,
+          "filterDataCatalog": {
+            "id": 5,
+            "key": "0",
+            "labelDataMultilingual": "{\"it\":\"In qualsiasi momento\", \"en\":\"At any time\"}",
+            "active": "1",
+            "rsql": "==0"
+          }
+        },
+        {
+          "idFilterConfig": 3,
+          "filterDataCatalog": {
+            "id": 6,
+            "key": "1",
+            "labelDataMultilingual": "{\"it\":\"Oggi\", \"en\":\"Today\"}",
+            "active": "1",
+            "rsql": "==1"
+          }
+        },
+        {
+          "idFilterConfig": 3,
+          "filterDataCatalog": {
+            "id": 7,
+            "key": "2",
+            "labelDataMultilingual": "{\"it\":\"Ieri\", \"en\":\"Yesterday\"}",
+            "active": "1",
+            "rsql": "==2"
+          }
+        },
+        {
+          "idFilterConfig": 3,
+          "filterDataCatalog": {
+            "id": 8,
+            "key": "3",
+            "labelDataMultilingual": "{\"it\":\"Ultimi 7 giorni\", \"en\":\"Last 7 days\"}",
+            "active": "1",
+            "rsql": "==3"
+          }
+        },
+        {
+          "idFilterConfig": 3,
+          "filterDataCatalog": {
+            "id": 9,
+            "key": "4",
+            "labelDataMultilingual": "{\"it\":\"Personalizzato\", \"en\":\"Custom\"}",
+            "active": "1",
+            "rsql": "rsqlFilter=ge=dateFrom;rsqlFilter=le=dateTo",
+            "additional": {
+              "labelMultilingual": {"it": "Tra", "en": "Between"},
+              "fields": [
+                {
+                  "type": "datetime",
+                  "key": "date_from",
+                  "labelMultilingual": {"it": "Da", "en": "From"}
+                },
+                {
+                  "type": "datetime",
+                  "key": "date_to",
+                  "labelMultilingual": {"it": "A", "en": "To"}
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "filterName": "Data aggiornamento",
+      "labelMultilingual": "{\"it\":\"Data aggiornamento\", \"en\":\"Update date\"}",
+      "active": "1",
+      "type": "combobox",
+      "rsql": "updateDate",
+      "filterDataList": [
+        {
+          "idFilterConfig": 4,
+          "filterDataCatalog": {
+            "id": 5,
+            "key": "0",
+            "labelDataMultilingual": "{\"it\":\"In qualsiasi momento\", \"en\":\"At any time\"}",
+            "active": "1",
+            "rsql": "==0"
+          }
+        },
+        {
+          "idFilterConfig": 4,
+          "filterDataCatalog": {
+            "id": 6,
+            "key": "1",
+            "labelDataMultilingual": "{\"it\":\"Oggi\", \"en\":\"Today\"}",
+            "active": "1",
+            "rsql": "==1"
+          }
+        },
+        {
+          "idFilterConfig": 4,
+          "filterDataCatalog": {
+            "id": 7,
+            "key": "2",
+            "labelDataMultilingual": "{\"it\":\"Ieri\", \"en\":\"Yesterday\"}",
+            "active": "1",
+            "rsql": "==2"
+          }
+        },
+        {
+          "idFilterConfig": 4,
+          "filterDataCatalog": {
+            "id": 8,
+            "key": "3",
+            "labelDataMultilingual": "{\"it\":\"Ultimi 7 giorni\", \"en\":\"Last 7 days\"}",
+            "active": "1",
+            "rsql": "==3"
+          }
+        },
+        {
+          "idFilterConfig": 4,
+          "filterDataCatalog": {
+            "id": 9,
+            "key": "4",
+            "labelDataMultilingual": "{\"it\":\"Personalizzato\", \"en\":\"Custom\"}",
+            "active": "1",
+            "rsql": "rsqlFilter=ge=dateFrom;rsqlFilter=le=dateTo",
+            "additional": {
+              "labelMultilingual": {"it": "Tra", "en": "Between"},
+              "fields": [
+                {
+                  "type": "datetime",
+                  "key": "date_from",
+                  "labelMultilingual": {"it": "Da", "en": "From"}
+                },
+                {
+                  "type": "date",
+                  "key": "date_to",
+                  "labelMultilingual": {"it": "A", "en": "To"}
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "filterName": "Aperto",
+      "labelMultilingual": "{\"it\":\"Aperto\", \"en\":\"Open\"}",
+      "active": "1",
+      "type": "checkbox",
+      "rsql": "openItem==1",
+      "filterDataList": []
+    },
+    {
+      "id": 6,
+      "filterName": "Chiuso",
+      "labelMultilingual": "{\"it\":\"Chiuso\", \"en\":\"Close\"}",
+      "active": "1",
+      "type": "checkbox",
+      "rsql": "closeItem==1",
+      "filterDataList": []
+    }
+  ]
+}

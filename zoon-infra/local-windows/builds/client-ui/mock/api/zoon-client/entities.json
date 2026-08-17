@@ -1,0 +1,594 @@
+{
+  "httpStatusCode": "200",
+  "message": "Operazione eseguita con successo",
+  "data": [
+    {
+      "id": "fe",
+      "path": "front-end",
+      "label": "FrontEnd",
+      "title": "FrontEnd",
+      "subtitle": "The best",
+      "icon": "insert_drive_file",
+      "color": "#008b8b",
+      "actions": [
+        {
+          "id": "acCreaSelezione",
+          "label": "Nuovo",
+          "icon": null,
+          "color": null
+        }
+      ],
+      "filter": {
+        "hidden": true,
+        "expanded": true,
+        "filters": ["da rivedere la struttura del singono filtro: dovro ancora lavorare con xpath?"]
+      },
+      "details": {
+        "properties": [
+          {
+            "key": "keyCheckbox",
+            "table": {
+              "type": "checkbox",
+              "label": null,
+              "sortable": false,
+              "persistent": true,
+              "sticky": "start",
+              "viewed": true,
+              "style": "min-width: 200px;"
+            },
+            "form": null
+          },
+          {
+            "key": "privacy",
+            "table": null,
+            "form": {
+              "type": "checkbox",
+              "addition": null,
+              "label": "Privacy",
+              "placeholder": null,
+              "class": "col-xs-12 col-sm-12 col-md-6 col-lg-6",
+              "validators": null
+            }
+          },
+          {
+            "key": "title",
+            "table": {
+              "type": "link",
+              "label": "Titolo",
+              "sortable": true,
+              "persistent": true,
+              "sticky": "start",
+              "viewed": true,
+              "style": "min-width: 200px;"
+            },
+            "form": {
+              "type": "input",
+              "addition": null,
+              "label": "Ragione Sociale",
+              "placeholder": "Ragione Sociale",
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-6 col-lg-6"
+            }
+          },
+          {
+            "key": "email",
+            "table": {
+              "type": "link",
+              "label": "Email",
+              "sortable": true,
+              "persistent": true,
+              "sticky": "start",
+              "viewed": true,
+              "style": "min-width: 200px;"
+            },
+            "form": {
+              "type": "input",
+              "addition": null,
+              "label": "Email",
+              "placeholder": "Email",
+              "validators": ["email"],
+              "class": "col-xs-12 col-sm-12 col-md-6 col-lg-6"
+            }
+          },
+          {
+            "key": "subtitle",
+            "table": {
+              "type": "text",
+              "label": "Sottotitolo",
+              "sortable": false,
+              "persistent": false,
+              "sticky": null,
+              "viewed": false,
+              "style": "min-width: 200px;"
+            },
+            "form": null
+          },
+          {
+            "key": "dataacc",
+            "table": {
+              "type": "datetime",
+              "label": "Data di Accettazione",
+              "sortable": true,
+              "persistent": false,
+              "sticky": null,
+              "viewed": true,
+              "style": "min-width: 200px;"
+            },
+            "form": {
+              "type": "datetime",
+              "addition": null,
+              "label": "Data di Accettazione",
+              "placeholder": "Data di Accettazione",
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-6 col-lg-6"
+            }
+          },
+          {
+            "key": "ragsoc",
+            "table": {
+              "type": "text",
+              "label": "Ragione sociale",
+              "sortable": false,
+              "persistent": false,
+              "sticky": null,
+              "viewed": true,
+              "style": "min-width: 200px;"
+            },
+            "form": {
+              "type": "input",
+              "addition": null,
+              "label": "Ragione Sociale",
+              "placeholder": "Ragione Sociale",
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-6 col-lg-6"
+            }
+          },
+          {
+            "key": "formag",
+            "table": null,
+            "form": {
+              "type": "select",
+              "addition": {
+                "parameter": "vedere meglio i parametri per getComboBox (per popolare la select)"
+              },
+              "label": "Forma Giuridica",
+              "placeholder": "Forma Giuridica",
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-6 col-lg-6"
+            }
+          },
+          {
+            "key": "maincat",
+            "table": {
+              "type": "text",
+              "label": "Categorie Principali",
+              "sortable": false,
+              "persistent": false,
+              "sticky": null,
+              "viewed": true,
+              "style": "min-width: 200px;"
+            },
+            "form": {
+              "type": "autocomplete",
+              "addition": {
+                "entity": "categoria",
+                "property": "title",
+                "formControlName": "lookupMaincat"
+              },
+              "label": "Categorie Principali",
+              "placeholder": "Categorie Principali",
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-6 col-lg-6"
+            }
+          }
+        ],
+        "sections": [
+          {
+            "title": "Sezione Azienda",
+            "fields": ["dataacc", "ragsoc", "formag"]
+          },
+          {
+            "title": "Sezione Azienda",
+            "fields": ["dataacc", "ragsoc", "formag"]
+          }
+        ],
+        "asset": [
+          {
+            "key": "key",
+            "table": {
+              "label": null,
+              "type": "checkbox",
+              "sortable": false,
+              "persistent": true,
+              "sticky": "start",
+              "viewed": true,
+              "style": "min-width: 200px;"
+            },
+            "form": null
+          },
+          {
+            "key": "desc",
+            "table": null,
+            "form": {
+              "type": "input",
+              "addition": null,
+              "label": "Descrizione",
+              "placeholder": "Descrizione",
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-6 col-lg-6"
+            }
+          },
+          {
+            "key": "datadiscadenza",
+            "table": null,
+            "form": {
+              "type": "datetime",
+              "addition": null,
+              "label": "Data scadenza",
+              "placeholder": "Data scadenza",
+              "validators": [
+                "minSysdate"
+              ],
+              "class": "col-xs-12 col-sm-12 col-md-6 col-lg-6"
+            }
+          },
+          {
+            "key": "desc",
+            "table": null,
+            "form": {
+              "type": "input",
+              "addition": null,
+              "label": "Descrizione",
+              "placeholder": "Descrizione",
+              "validators": [
+                "required"
+              ],
+              "class": "col-xs-12 col-sm-12 col-md-6 col-lg-6"
+            }
+          },
+          {
+            "key": "expiration_date",
+            "table": {
+              "label": "Data Scadenza",
+              "type": "datetime",
+              "sortable": false,
+              "persistent": true,
+              "sticky": "start",
+              "viewed": true,
+              "style": "min-width: 200px;"
+            },
+            "form": {
+              "type": "datetime",
+              "addition": null,
+              "label": "Data scadenza",
+              "placeholder": "Data scadenza",
+              "validators": [
+                "minSysdate"
+              ],
+              "class": "col-xs-12 col-sm-12 col-md-6 col-lg-6"
+            }
+          },
+          {
+            "key": "note",
+            "table": null,
+            "form": {
+              "type": "textarea",
+              "addition": null,
+              "label": "Note",
+              "placeholder": "Note",
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-6 col-lg-6"
+            }
+          },
+          {
+            "key": "actions",
+            "table": {
+              "label": "actions",
+              "type": "icon",
+              "sortable": false,
+              "persistent": true,
+              "sticky": "start",
+              "viewed": true,
+              "style": "min-width: 200px;"
+            },
+            "form": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "fe",
+      "path": "back-end",
+      "label": "BackEnd",
+      "title": "BackEnd",
+      "subtitle": "Without FE they don't exist",
+      "icon": "insert_drive_file",
+      "color": "#008b8b",
+      "actions": [
+        {
+          "id": "acCreaSelezione",
+          "label": "Nuovo",
+          "icon": null,
+          "color": null
+        }
+      ],
+      "filter": {
+        "hidden": true,
+        "expanded": true,
+        "filters": ["da rivedere la struttura del singono filtro: dovro ancora lavorare con xpath?"]
+      },
+      "details": {
+        "properties": [
+          {
+            "key": "keyCheckbox",
+            "table": {
+              "type": "checkbox",
+              "label": null,
+              "sortable": false,
+              "persistent": true,
+              "sticky": "start",
+              "viewed": true,
+              "style": "min-width: 200px;"
+            },
+            "form": null
+          },
+          {
+            "key": "privacy",
+            "table": null,
+            "form": {
+              "type": "checkbox",
+              "addition": null,
+              "label": "Privacy",
+              "placeholder": null,
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-6 col-lg-6"
+            }
+          },
+          {
+            "key": "title",
+            "table": {
+              "type": "link",
+              "label": "Titolo",
+              "sortable": true,
+              "persistent": true,
+              "sticky": "start",
+              "viewed": true,
+              "style": "min-width: 200px;"
+            },
+            "form": {
+              "type": "input",
+              "addition": null,
+              "label": "Ragione Sociale",
+              "placeholder": "Ragione Sociale",
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-6 col-lg-6"
+            }
+          },
+          {
+            "key": "email",
+            "table": {
+              "type": "link",
+              "label": "Email",
+              "sortable": true,
+              "persistent": true,
+              "sticky": "start",
+              "viewed": true,
+              "style": "min-width: 200px;"
+            },
+            "form": {
+              "type": "input",
+              "addition": null,
+              "label": "Email",
+              "placeholder": "Email",
+              "validators": ["email"],
+              "class": "col-xs-12 col-sm-12 col-md-6 col-lg-6"
+            }
+          },
+          {
+            "key": "subtitle",
+            "table": {
+              "type": "text",
+              "label": "Sottotitolo",
+              "sortable": false,
+              "persistent": false,
+              "sticky": null,
+              "viewed": false,
+              "style": "min-width: 200px;"
+            },
+            "form": null
+          },
+          {
+            "key": "dataacc",
+            "table": {
+              "type": "datetime",
+              "label": "Data di Accettazione",
+              "sortable": true,
+              "persistent": false,
+              "sticky": null,
+              "viewed": true,
+              "style": "min-width: 200px;"
+            },
+            "form": {
+              "type": "datetime",
+              "addition": null,
+              "label": "Data di Accettazione",
+              "placeholder": "Data di Accettazione",
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-6 col-lg-6"
+            }
+          },
+          {
+            "key": "ragsoc",
+            "table": {
+              "type": "text",
+              "label": "Ragione sociale",
+              "sortable": false,
+              "persistent": false,
+              "sticky": null,
+              "viewed": true,
+              "style": "min-width: 200px;"
+            },
+            "form": {
+              "type": "input",
+              "addition": null,
+              "label": "Ragione Sociale",
+              "placeholder": "Ragione Sociale",
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-6 col-lg-6"
+            }
+          },
+          {
+            "key": "formag",
+            "table": null,
+            "form": {
+              "type": "select",
+              "addition": {
+                "parameter": "vedere meglio i parametri per getComboBox (per popolare la select)"
+              },
+              "label": "Forma Giuridica",
+              "placeholder": "Forma Giuridica",
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-6 col-lg-6"
+            }
+          },
+          {
+            "key": "maincat",
+            "table": {
+              "type": "text",
+              "label": "Categorie Principali",
+              "sortable": false,
+              "persistent": false,
+              "sticky": null,
+              "viewed": true,
+              "style": "min-width: 200px;"
+            },
+            "form": {
+              "type": "autocomplete",
+              "addition": {
+                "entity": "categoria",
+                "property": "title",
+                "formControlName": "lookupMaincat"
+              },
+              "label": "Categorie Principali",
+              "placeholder": "Categorie Principali",
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-6 col-lg-6"
+            }
+          }
+        ],
+        "sections": [
+          {
+            "title": "Sezione Azienda",
+            "fields": ["dataacc", "ragsoc", "formag"]
+          },
+          {
+            "title": "Sezione Azienda",
+            "fields": ["dataacc", "ragsoc", "formag"]
+          }
+        ],
+        "asset": [
+          {
+            "key": "key",
+            "table": {
+              "label": null,
+              "type": "checkbox",
+              "sortable": false,
+              "persistent": true,
+              "sticky": "start",
+              "viewed": true,
+              "style": "min-width: 200px;"
+            },
+            "form": null
+          },
+          {
+            "key": "desc",
+            "table": null,
+            "form": {
+              "type": "input",
+              "addition": null,
+              "label": "Descrizione",
+              "placeholder": "Descrizione",
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-6 col-lg-6"
+            }
+          },
+          {
+            "key": "datadiscadenza",
+            "table": null,
+            "form": {
+              "type": "datetime",
+              "addition": null,
+              "label": "Data scadenza",
+              "placeholder": "Data scadenza",
+              "validators": [
+                "minSysdate"
+              ],
+              "class": "col-xs-12 col-sm-12 col-md-6 col-lg-6"
+            }
+          },
+          {
+            "key": "desc",
+            "table": null,
+            "form": {
+              "type": "input",
+              "addition": null,
+              "label": "Descrizione",
+              "placeholder": "Descrizione",
+              "validators": [
+                "required"
+              ],
+              "class": "col-xs-12 col-sm-12 col-md-6 col-lg-6"
+            }
+          },
+          {
+            "key": "expiration_date",
+            "table": {
+              "label": "Data Scadenza",
+              "type": "datetime",
+              "sortable": false,
+              "persistent": true,
+              "sticky": "start",
+              "viewed": true,
+              "style": "min-width: 200px;"
+            },
+            "form": {
+              "type": "datetime",
+              "addition": null,
+              "label": "Data scadenza",
+              "placeholder": "Data scadenza",
+              "validators": [
+                "minSysdate"
+              ],
+              "class": "col-xs-12 col-sm-12 col-md-6 col-lg-6"
+            }
+          },
+          {
+            "key": "note",
+            "table": null,
+            "form": {
+              "type": "textarea",
+              "addition": null,
+              "label": "Note",
+              "placeholder": "Note",
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-6 col-lg-6"
+            }
+          },
+          {
+            "key": "actions",
+            "table": {
+              "label": "actions",
+              "type": "icon",
+              "sortable": false,
+              "persistent": true,
+              "sticky": "start",
+              "viewed": true,
+              "style": "min-width: 200px;"
+            },
+            "form": null
+          }
+        ]
+      }
+    }
+  ]
+}

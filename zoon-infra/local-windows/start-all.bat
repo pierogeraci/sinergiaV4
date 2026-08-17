@@ -62,11 +62,13 @@ start "zoon engine :8085" cmd /k ^
 REM --- Admin UI ---
 echo [10/10] Admin UI :5000
 call "%~dp0start-admin-ui.bat"
+call "%~dp0start-client-ui.bat"
 
 echo.
 echo === Avvio lanciato: attendere ~2 minuti che tutti i servizi siano pronti ===
 echo.
 echo   Admin UI     : http://localhost:5000
+echo   Client UI    : http://localhost:4200
 echo   Engine       : http://localhost:8085/v3/api-docs
 echo   KIE Server   : http://localhost:8180/kie-server/services/rest/server
 echo.
