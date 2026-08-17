@@ -75,7 +75,7 @@ export class ZoonItemRelatedComponent implements OnInit, OnDestroy {
         )
         .subscribe( (response: any) => {
           this.itemId = response;
-          if (this.itemId !== 'create_new') {
+          if (this.itemId !== 'create_new' && this.entityName != null) {
             // get item related
             this.getItemRelated();
           }

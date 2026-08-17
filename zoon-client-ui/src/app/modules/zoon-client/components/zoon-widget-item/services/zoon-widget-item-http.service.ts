@@ -357,9 +357,8 @@ export class ZoonWidgetItemHttpService {
 
     // add params to the header
     let headers = new HttpHeaders();
-    headers = headers.append('itemId', itemJCRUUID);
-    headers = headers.append('collectionName', collectionName);
-
+    if (itemJCRUUID != null) headers = headers.append('itemId', itemJCRUUID);
+    if (collectionName != null) headers = headers.append('collectionName', collectionName);
 
     return this.http.get<any>(url, {headers})
       .pipe(
