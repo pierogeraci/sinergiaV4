@@ -300,6 +300,22 @@ div.mat-autocomplete-panel{
   background-color: #ffffff !important;
 }
 
+// Angular Material 17 MDC: il panel del mat-select è largo quanto il trigger,
+// troncando le label lunghe (es. dropdown Azioni). Lascia che il panel
+// si allarghi in base al contenuto come nella versione legacy.
+.cdk-overlay-pane:has(.mat-mdc-select-panel) {
+  width: auto !important;
+  min-width: fit-content;
+}
+
+.mat-mdc-select-panel {
+  min-width: fit-content !important;
+}
+
+.mat-mdc-option .mdc-list-item__primary-text {
+  white-space: nowrap;
+}
+
 // Fix mat-select trigger text color
 .mat-mdc-select-value-text,
 .mat-mdc-select-placeholder {

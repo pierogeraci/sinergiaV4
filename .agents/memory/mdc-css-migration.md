@@ -26,3 +26,6 @@ Angular Material 17 usa componenti MDC. Le classi CSS sono cambiate:
 **Why:** la migrazione MDC in Angular Material 15-17 ha rinominato quasi tutte le classi interne. Il progetto usa ancora il tema M2 (`mat.define-light-theme`) che è supportato, ma le classi CSS globali vanno aggiornate manualmente.
 
 **How to apply:** ogni volta che un componente Angular Material appare senza stile (sfondo errato, colori assenti), cercare se esiste una regola con il prefisso `mat-` da convertire in `mat-mdc-`.
+
+## Panel largo quanto il trigger (MDC)
+In Material 17 MDC il panel del mat-select è largo esattamente quanto il trigger → label troncate nei dropdown piccoli (es. Azioni per riga). Fix in `_mat-custom.scss`: `.cdk-overlay-pane:has(.mat-mdc-select-panel){width:auto!important;min-width:fit-content}` + `min-width:fit-content` sul panel + `white-space:nowrap` sul testo opzione.
