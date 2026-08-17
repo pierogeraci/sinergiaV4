@@ -112,17 +112,32 @@ public class ItemService implements ItemUseCase {
             ZoonNodeDocument zoonNode = taskSummary != null ? taskSummary.getZoonWorkflowNode() : null;
             if (zoonNode == null || zoonNode.getPolicyId() == null) {
                 // No workflow state → item is accessible without policy filtering
-                response.add(itemDocumentMapper.outputObj2DomainObj(item).getItemDTO());
+                response.add(mapToItemDTOWithJcrUUID(item));
                 continue;
             }
             ZoonPolicy zoonPolicy = zoonPolicyUseCase.findByIdAndEntityId(zoonNode.getPolicyId(), item.getZoonEntityModelId(), tenantId);
             List<ZoonAce> aceListFromPolicyList = zoonPolicyUseCase.getAceListFromPolicyList(List.of(zoonPolicy), currentUserInfo, tenantId);
             if (!aceListFromPolicyList.isEmpty()) {
-                response.add(itemDocumentMapper.outputObj2DomainObj(item).getItemDTO());
+                response.add(mapToItemDTOWithJcrUUID(item));
             }
         }
 
         return response;
+    }
+
+    /**
+     * Converte un ItemDocument in ItemDTO popolando jcrUUID con il MongoDB ObjectId hex
+     * se non già presente. Necessario per le entità engine-native (es. Documento) dove
+     * jcrUUID non è persistito in MongoDB ma è usato dal Client UI per la navigazione al form di modifica.
+     */
+    private ItemDTO mapToItemDTOWithJcrUUID(ItemDocument document) {
+        Item mapped = itemDocumentMapper.outputObj2DomainObj(document);
+        ItemDTO dto = mapped.getItemDTO();
+        if (dto != null && dto.getData() != null && document.getId() != null
+                && dto.getData().get("jcrUUID") == null) {
+            dto.getData().put("jcrUUID", document.getId().toHexString());
+        }
+        return dto;
     }
 
     private List<SearchFilter> createZoonGeneralSearchFilter(String entityName, Object value, String tenantId) {

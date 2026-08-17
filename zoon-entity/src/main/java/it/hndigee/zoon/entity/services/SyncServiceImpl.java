@@ -216,6 +216,7 @@ public class SyncServiceImpl implements SyncService {
         fieldset = entityFieldsetService.saveEntityFieldset(fieldset);
         long componentOrder = 100L;
         long formOrder = 0L;
+        boolean linkColumnAssigned = false; // prima colonna tableColumn=true diventa tipo 'link' (navigazione al form di dettaglio)
         for (Map<String, Object> property : properties) {
             String name = stringOrDefault(property.get("name"), null);
             if (name == null || name.isBlank()) {
@@ -249,16 +250,24 @@ public class SyncServiceImpl implements SyncService {
 
             EntityComponentTableConfig tableConfig = null;
             if (tableColumn) {
+                // La prima colonna tableColumn=true diventa tipo 'link': cliccando su di essa
+                // il Client UI naviga al form di dettaglio/modifica dell'item.
+                boolean isLinkColumn = !linkColumnAssigned;
+                if (isLinkColumn) {
+                    linkColumnAssigned = true;
+                }
+                String tableType = isLinkColumn ? ConstantsParameters.PROPERTY_TYPE_LINK : type;
                 tableConfig = new EntityComponentTableConfig();
                 tableConfig.setOrder(componentOrder);
-                tableConfig.setType(type);
+                tableConfig.setType(tableType);
                 tableConfig.setSortable(sortable ? Constants.IS_ACTIVE.getValue() : Constants.NOT_ACTIVE.getValue());
                 tableConfig.setEntityTableColumn(Constants.IS_ACTIVE.getValue());
                 tableConfig.setLookupTableColumn(Constants.NOT_ACTIVE.getValue());
                 tableConfig.setVisible(Constants.IS_ACTIVE.getValue());
                 tableConfig.setHidden(Constants.NOT_ACTIVE.getValue());
                 tableConfig.setLabelMultilingual(labelJson);
-                tableConfig.setStyle(getWidthColumnByType(type));
+                tableConfig.setStyle(isLinkColumn ? ConstantsParameters.DEFAULT_WIDTH_TABLE_TITLE : getWidthColumnByType(type));
+                tableConfig.setFixedPosition(isLinkColumn ? ConstantsParameters.DEFAULT_FIXED_POSITION_TITLE : null);
                 tableConfig = entityComponentTableConfigService.saveEntityComponentTableConfig(tableConfig);
             }
 

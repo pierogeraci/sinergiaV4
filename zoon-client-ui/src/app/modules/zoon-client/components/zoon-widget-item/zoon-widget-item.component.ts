@@ -614,7 +614,7 @@ export class ZoonWidgetItemComponent implements OnInit, OnDestroy {
 
     // do rest for results
     this.subscriptionCollection.getItemDetails =
-      this._zItemHttpSrv.getItemDetails(this.item.id)
+      this._zItemHttpSrv.getItemDetails(this.item.id, this.item.entityName)
         .subscribe((response: IItem) => {
             this.itemSync.item = response;
             this.synchronizeProcessing();

@@ -192,7 +192,24 @@ public class ZoonSDKService implements ZoonSDKUseCase {
         if (document.isEmpty()) {
             throw new ResourceNotFoundBusinessException("ItemDocument not found with id: " + id, RESOURCE_ITEM_NOT_FOUND_ERROR_CODE);
         }
-        return itemDocumentMapper.outputObj2DomainObj(document.get());
+        Item mapped = itemDocumentMapper.outputObj2DomainObj(document.get());
+        populateJcrUUID(mapped, id);
+        return mapped;
+    }
+
+    /**
+     * Popola jcrUUID nel data map dell'item con l'hex dell'ObjectId MongoDB
+     * se non è già presente. Necessario per le entità engine-native (es. Documento)
+     * dove jcrUUID non viene persistito in MongoDB ma è usato dal Client UI per la navigazione.
+     */
+    private void populateJcrUUID(Item item, ObjectId mongoId) {
+        if (item == null || item.getItemDTO() == null || item.getItemDTO().getData() == null || mongoId == null) {
+            return;
+        }
+        Object existing = item.getItemDTO().getData().get("jcrUUID");
+        if (existing == null) {
+            item.getItemDTO().getData().put("jcrUUID", mongoId.toHexString());
+        }
     }
 
     @Override
@@ -412,13 +429,17 @@ public class ZoonSDKService implements ZoonSDKUseCase {
             ZoonNodeDocument zoonNode = taskSummary != null ? taskSummary.getZoonWorkflowNode() : null;
             if (zoonNode == null || zoonNode.getPolicyId() == null) {
                 // No workflow state → item accessible without policy filtering
-                response.add(itemDocumentMapper.outputObj2DomainObj(item));
+                Item mapped = itemDocumentMapper.outputObj2DomainObj(item);
+                populateJcrUUID(mapped, item.getId());
+                response.add(mapped);
                 continue;
             }
             ZoonPolicy zoonPolicy = zoonPolicyUseCase.findByIdAndEntityId(zoonNode.getPolicyId(), item.getZoonEntityModelId(), tenantId);
             List<ZoonAce> aceListFromPolicyList = zoonPolicyUseCase.getAceListFromPolicyList(List.of(zoonPolicy), currentUserInfo, tenantId);
             if (!aceListFromPolicyList.isEmpty()) {
-                response.add(itemDocumentMapper.outputObj2DomainObj(item));
+                Item mapped = itemDocumentMapper.outputObj2DomainObj(item);
+                populateJcrUUID(mapped, item.getId());
+                response.add(mapped);
             }
         }
 

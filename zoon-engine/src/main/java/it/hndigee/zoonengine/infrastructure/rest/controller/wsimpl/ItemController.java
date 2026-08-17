@@ -8,6 +8,10 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import it.hndigee.zoonengine.application.inputport.ItemUseCase;
 import it.hndigee.zoonengine.domain.exception.BusinessRuleViolationException;
+import it.hndigee.zoonengine.domain.exception.ResourceNotFoundBusinessException;
+import it.hndigee.zoonengine.domain.model.search.SearchFilter;
+import it.hndigee.zoonengine.domain.model.search.SearchLogicalCondition;
+import it.hndigee.zoonengine.domain.model.search.SearchOperationType;
 import it.hndigee.zoonengine.infrastructure.rest.data.request.admin.ItemDTO;
 import it.hndigee.zoonengine.infrastructure.rest.data.request.search.SearchCriteriaDTO;
 import it.hndigee.zoonengine.infrastructure.rest.data.response.wsimpl.InfoDTO;
@@ -15,8 +19,11 @@ import it.hndigee.zoonengine.infrastructure.rest.data.response.wsimpl.RelatedIte
 import it.hndigee.zoonengine.infrastructure.rest.data.response.wsimpl.SearchDTO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.bson.types.ObjectId;
 import org.codehaus.commons.compiler.CompileException;
 import org.springframework.web.bind.annotation.*;
+
+import static it.hndigee.zoonengine.domain.exception.BusinessExceptionErrorCode.RESOURCE_ITEM_NOT_FOUND_ERROR_CODE;
 
 import java.lang.reflect.InvocationTargetException;
 import java.util.HashMap;
@@ -107,6 +114,35 @@ public class ItemController {
             @PathVariable("entityId") String entityId,
             @RequestParam String collectionName) {
         return itemUseCase.getEntityForLog(entityId, collectionName, tenantId);
+    }
+
+    @GetMapping("/entitiesCustom/{itemId}")
+    @Operation(summary = "Recupera entità personalizzata per ID", description = "Recupera un'entità personalizzata tramite il suo ID e collection name")
+    @ApiResponses(value = {@ApiResponse(responseCode = CODE_201, description = "Entità recuperata con successo", content = @Content(schema = @Schema(implementation = ItemDTO.class))), @ApiResponse(responseCode = CODE_409, description = DESCRIPTION_CODE_409, content = @Content(schema = @Schema(implementation = BusinessRuleViolationException.class)))})
+    public ItemDTO getEntityCustomById(
+            @RequestHeader(X_TENANT_ID) String tenantId,
+            @RequestHeader(X_GROUP_ID) String currentGroup,
+            @RequestHeader(X_ROLE_ID) String currentRole,
+            @RequestHeader(X_PROFILE_ID) String currentProfile,
+            @RequestHeader(X_USERNAME) String currentUser,
+            @PathVariable String itemId,
+            @RequestParam String collectionName) throws CloneNotSupportedException {
+        Map<String, Object> currentUserInfo = createCurrentUserInfo(currentGroup, currentRole, currentProfile, currentUser);
+        SearchCriteriaDTO criteria = new SearchCriteriaDTO();
+        criteria.setEntityList(new ArrayList<>(List.of(collectionName)));
+        criteria.setPageNumber(0);
+        criteria.setPageSize(1);
+        SearchFilter idFilter = new SearchFilter();
+        idFilter.setFieldName("_id");
+        idFilter.setOperationType(SearchOperationType.EQ);
+        idFilter.setLogicalCondition(SearchLogicalCondition.AND);
+        idFilter.setValue(new ObjectId(itemId));
+        criteria.setFilters(new ArrayList<>(List.of(idFilter)));
+        List<ItemDTO> items = itemUseCase.search(criteria, tenantId, currentUserInfo);
+        if (items == null || items.isEmpty()) {
+            throw new ResourceNotFoundBusinessException("Item not found with id: " + itemId, RESOURCE_ITEM_NOT_FOUND_ERROR_CODE);
+        }
+        return items.get(0);
     }
 
     @GetMapping("/entitiesCustomList/profile")

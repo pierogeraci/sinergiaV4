@@ -19,3 +19,5 @@
 - [sync-engine-to-entity](sync-engine-to-entity.md) — sync PUT /sync/entity/: 3 bug (URL context path, mapEntity JCR 500, frameworkServerConfig null); fix try-catch + idOrg=1L fallback.
 - [salva-action-engine-fix](salva-action-engine-fix.md) — SALVA action: usare path built-in (skip regola), guard su getTaskSummary/getWorkflowTaskId null per item nuovi.
 - [mdc-css-migration](mdc-css-migration.md) — Angular Material 17 MDC: classi rinominate (mat-select-panel→mat-mdc-select-panel); panel nero = manca bg bianco sulla nuova classe.
+- [entity-sync-manual-trigger](entity-sync-manual-trigger.md) — dopo code fix a SyncServiceImpl: ritriggerare con PUT /zoon-entity/sync/entity/ (no auth); conferma da log "creati fieldset 'Dettagli'".
+- [item-getbyid-engine-fix](item-getbyid-engine-fix.md) — entità Documento 404: endpoint GET /ws-impl/entitiesCustom/{itemId} mancante in engine; aggiunto + entity fix collectionName + try-catch log.

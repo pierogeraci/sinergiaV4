@@ -63,9 +63,15 @@ public class ItemServiceImpl implements ItemService {
 
     @Override
     public Object getItemById(String itemId, String collectionName) {
-        Object item = restTemplate.getForObject(ConstantsUrl.Framework.GET_ITEM_BY_JCRUUID.replace("{itemId}", itemId), new HttpHeaders(), Object.class);
-        LinkedHashMap<String, Object> itemForLog = queryService.getItemByIdForLog(itemId, collectionName);
-        mylog.saveLogUser(ConstantsMultilingual.MSG_LOG_GET_ITEM_DETAILS, ConstantsMultilingual.MSG_LOG_GET_ITEM_DETAILS, itemForLog);
+        Map<String, Object> queryParams = new LinkedHashMap<>();
+        queryParams.put("collectionName", collectionName);
+        Object item = restTemplate.getForObject(ConstantsUrl.Framework.GET_ITEM_BY_JCRUUID.replace("{itemId}", itemId), new HttpHeaders(), null, queryParams, Object.class);
+        try {
+            LinkedHashMap<String, Object> itemForLog = queryService.getItemByIdForLog(itemId, collectionName);
+            mylog.saveLogUser(ConstantsMultilingual.MSG_LOG_GET_ITEM_DETAILS, ConstantsMultilingual.MSG_LOG_GET_ITEM_DETAILS, itemForLog);
+        } catch (Exception e) {
+            log.warn("Impossibile salvare log per item {}: {}", itemId, e.getMessage());
+        }
         return item;
     }
 

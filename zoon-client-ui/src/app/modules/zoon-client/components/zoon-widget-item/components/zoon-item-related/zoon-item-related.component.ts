@@ -122,7 +122,7 @@ export class ZoonItemRelatedComponent implements OnInit, OnDestroy {
   getItemRelated(): void {
     //   // do rest for results
     this.subscriptionCollection.getItemRelated =
-      this._zwItemHttpSrv.getItemRelated(this.itemId)
+      this._zwItemHttpSrv.getItemRelated(this.itemId, this.entityName)
         .subscribe((response: IItemRelated[]) => {
           this.relatedList = response;
           // set view related section in parent
