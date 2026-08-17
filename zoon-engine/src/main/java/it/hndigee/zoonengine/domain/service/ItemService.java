@@ -106,23 +106,63 @@ public class ItemService implements ItemUseCase {
         List<ItemDTO> response = new ArrayList<>();
 
 
+        // Cache: entity name → latest ZoonEntity; populated lazily to avoid redundant DB lookups.
+        // Used to override stored action labels in ItemDocuments with the up-to-date definition.
+        Map<String, ZoonEntity> latestEntityCache = new HashMap<>();
+
         for (ItemDocument item : searchResults) {
 
             TaskSummaryDocument taskSummary = item.getTaskSummary();
             ZoonNodeDocument zoonNode = taskSummary != null ? taskSummary.getZoonWorkflowNode() : null;
             if (zoonNode == null || zoonNode.getPolicyId() == null) {
                 // No workflow state → item is accessible without policy filtering
-                response.add(mapToItemDTOWithJcrUUID(item));
+                ItemDTO dto = mapToItemDTOWithJcrUUID(item);
+                overrideActionsFromLatestEntity(dto, tenantId, currentUserInfo, latestEntityCache);
+                response.add(dto);
                 continue;
             }
             ZoonPolicy zoonPolicy = zoonPolicyUseCase.findByIdAndEntityId(zoonNode.getPolicyId(), item.getZoonEntityModelId(), tenantId);
             List<ZoonAce> aceListFromPolicyList = zoonPolicyUseCase.getAceListFromPolicyList(List.of(zoonPolicy), currentUserInfo, tenantId);
             if (!aceListFromPolicyList.isEmpty()) {
-                response.add(mapToItemDTOWithJcrUUID(item));
+                ItemDTO dto = mapToItemDTOWithJcrUUID(item);
+                overrideActionsFromLatestEntity(dto, tenantId, currentUserInfo, latestEntityCache);
+                response.add(dto);
             }
         }
 
         return response;
+    }
+
+    /**
+     * Sostituisce le azioni memorizzate nell'ItemDTO (provenienti dall'ItemDocument) con quelle
+     * calcolate a partire dalla definizione corrente (ultima versione) dell'entità.
+     * Questo è necessario perché i label delle azioni vengono salvati nell'ItemDocument al
+     * momento della creazione e non vengono aggiornati automaticamente quando l'entità cambia.
+     */
+    private void overrideActionsFromLatestEntity(ItemDTO dto, String tenantId,
+            Map<String, Object> currentUserInfo, Map<String, ZoonEntity> latestEntityCache) {
+        String entityName = dto.getEntityName();
+        if (entityName == null || entityName.isBlank()) {
+            return;
+        }
+        try {
+            ZoonEntity latestEntity = latestEntityCache.computeIfAbsent(entityName, name -> {
+                try {
+                    return zoonEntityUseCase.findByNameLastVersion(name, tenantId);
+                } catch (Exception e) {
+                    return null;
+                }
+            });
+            if (latestEntity == null || latestEntity.getPolicies() == null) {
+                return;
+            }
+            List<ZoonAction> freshActions = zoonPolicyUseCase.getActionListFromPolicyList(
+                    latestEntity.getPolicies(), currentUserInfo, tenantId);
+            dto.setActions(getActionsItemDTO(freshActions));
+        } catch (Exception e) {
+            // Non bloccare il risultato se il ricalcolo fallisce: l'item viene restituito
+            // con le azioni memorizzate (potenzialmente obsolete) piuttosto che con un errore.
+        }
     }
 
     /**
