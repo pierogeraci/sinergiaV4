@@ -143,7 +143,8 @@
       "option": {
         "type": {
           "save": "Salva",
-          "delete": "Elimina"
+          "delete": "Elimina",
+          "custom": "Custom (regola)"
         },
         "rule": {
           "none": "— Nessuna regola —"
@@ -457,7 +458,10 @@
       },
       "regola": "Regole",
       "nuovaregola": "",
-      "nomeregolasearching": "Cerca Regola"
+      "nomeregolasearching": "Cerca Regola",
+      "hint": {
+        "name": "(il nome della regola deve coincidere col nome della classe Java)"
+      }
     },
     "structure": {
       "title": "PROPRIETA' STRUTTURATA",

@@ -18,7 +18,7 @@ import {ISubscriptionCollection} from '../../../shared/models/general-interface'
 // settings
 import {ACTION_RULE} from '../../../client/models/settings';
 import {ENTITY_LIST_PATH, ENTITY_MANAGE, Z_CONFIRM_DIALOG_CONFIG} from '../../../shared/models/settings';
-import {ACTION_DELETE, ACTION_SAVE, SYSTEM_ACTION, ZW_INFO_ICON_DIALOG_CONFIG} from '../../models/settings';
+import {ACTION_CUSTOM, ACTION_DELETE, ACTION_SAVE, SYSTEM_ACTION, ZW_INFO_ICON_DIALOG_CONFIG} from '../../models/settings';
 
 // Components
 import {
@@ -52,6 +52,7 @@ export class WidgetActionsFormComponent implements OnInit, OnDestroy {
   //action type const
   actionSave = ACTION_SAVE;
   actionDelete = ACTION_DELETE;
+  actionCustom = ACTION_CUSTOM;
 
   // Configuration options for the Monaco code editor
   editorOptions = {

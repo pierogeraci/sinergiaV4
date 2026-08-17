@@ -24,40 +24,9 @@ public class JaninoCodeEngine implements CodeEngineOutPort {
     @Override
     public Object executeRule(String ruleName, String code, Map<String, Object> parameters) throws CompileException, ClassNotFoundException, NoSuchMethodException, InvocationTargetException, InstantiationException, IllegalAccessException {
 
-        code = """
-                import it.hndigee.zoonengine.application.outputport.ZoonSDK;
-                import it.hndigee.zoonengine.domain.model.Item;
-                import it.hndigee.zoonengine.domain.service.ZoonSDKImpl;
-                import org.slf4j.Logger;
-
-                import java.util.List;
-                import java.util.Map;
-
-                import static it.hndigee.zoonengine.infrastructure.codengine.utils.ConstCodeEngine.*;
-
-                public class RuleDefault {
-
-                    public ZoonSDK zoonSDK;
-                    public Item item;
-                    public Logger logger;
-
-                    void setParameters(Map parameters) {
-                        zoonSDK = (ZoonSDK) parameters.get(ZOON_SDK);
-                        item = (Item) ((List<Item>) parameters.get(ITEM_LIST)).get(0);
-                        logger = (Logger) parameters.get(RULE_LOGGER);
-                    }
-
-                    public Object run(Map parameters) {
-                        setParameters(parameters);
-                        String title = (String) item.getItemDTO().getData().get("title");
-                        logger.info("Test Log");
-                        logger.info("Test title: " + title);
-                        zoonSDK.signal(item);
-                        return "Test";
-                    }
-
-                }""";
-
+        if (code == null || code.isBlank()) {
+            throw new IllegalArgumentException("Rule '" + ruleName + "' has no code to execute");
+        }
 
         SimpleCompiler compiler = new SimpleCompiler();
         compiler.cook(code);

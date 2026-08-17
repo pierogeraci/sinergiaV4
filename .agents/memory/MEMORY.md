@@ -25,5 +25,6 @@
 - [log-manager Gson HttpServletRequest cascade](log-manager-gson-httprequest.md) — LogAspect gson.toJson(args) su HttpServletRequest scatena cascata InaccessibleObjectException su Java 19; fix: filtrare ServletRequest/Response dagli args.
 - [Action label policy/ACE/jobs stale copy](action-label-policy-ace-jobs.md) — update label azione: ZoonActionService aggiorna entity.jobs[] ma NON entity.policies[].aces[].jobs[] che è il percorso usato da ItemService per le risposte item.
 - [Item action label stale in ItemDocument](item-action-label-stale.md) — le azioni con label sono serializzate nell'ItemDocument; ItemService.search() ora ricalcola sempre i label dalla definizione corrente dell'entità via overrideActionsFromLatestEntity().
+- [Janino rule execution](janino-rule-execution.md) — regole eseguite via loadClass(rule.getName()); alias data.itemId/jcrUUID sempre riallineati all'ObjectId, mai fallback su jcrUUID stale.
 - [Ricerca free-text tabella](general-search-filter-table.md) — generalEntity→zoonGeneralSearch; mapper legacy AND∪OR intoccabile, usare OR_GROUPED per gruppi in AND.
 - [Filtri ricerca globale: workflow_ended, TAG, ASSET](search-filter-workflow-tag-asset.md) — toSearchFilter() in zoon-widget-entity-http.service.ts: workflow_ended→taskSummary.status IN/NIN; TAG/ASSET→zoonGeneralSearch.

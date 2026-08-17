@@ -90,6 +90,11 @@
       "option": {
         "rule": {
           "none": "— No rule —"
+        },
+        "type": {
+          "save": "Save",
+          "delete": "Delete",
+          "custom": "Custom (rule)"
         }
       }
     },
@@ -109,6 +114,11 @@
         "tabella": "Table",
         "albero": "Tree",
         "mappa": "Map"
+      }
+    },
+    "rules": {
+      "hint": {
+        "name": "(the rule name must match the Java class name)"
       }
     }
   },

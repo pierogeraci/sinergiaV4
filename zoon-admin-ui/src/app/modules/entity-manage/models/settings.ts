@@ -179,6 +179,7 @@ export const SECOND_LINE_HEADER_ENTITIES: ISecondLineHeader = {
 // action type
 export const ACTION_SAVE = 'Salva';
 export const ACTION_DELETE = 'Elimina';
+export const ACTION_CUSTOM = 'Custom';
 
 // default status for draft (not versionable) entity
 export const DRAFT_ENTITY_STATUS = 0;

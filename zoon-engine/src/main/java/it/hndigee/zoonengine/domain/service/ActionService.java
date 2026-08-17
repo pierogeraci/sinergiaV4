@@ -145,7 +145,7 @@ public class ActionService implements ActionUseCase {
         }
 
         Rule rule = ruleUseCase.findById(action.getRuleId(), tenantId);
-        Object ruleResponse = codeEngineOutPort.executeRule(actionName, rule.getCode(), getParametersFromItem(item));
+        Object ruleResponse = codeEngineOutPort.executeRule(rule.getName(), rule.getCode(), getParametersFromItem(item));
         return getActionResponse(item, zoonEntity.getColor(), action.getLabel(), false, ruleResponse);
     }
 
@@ -169,7 +169,7 @@ public class ActionService implements ActionUseCase {
         ZoonEntity zoonEntity = zoonEntityUseCase.findByNameLastVersion(entityType, tenantId);
         ZoonAction action = actionUseCase.findByName(actionName, zoonEntity.getId(), tenantId);
         Rule rule = ruleUseCase.findById(action.getRuleId(), tenantId);
-        return codeEngineOutPort.executeRule(actionName, rule.getCode(), parameters);
+        return codeEngineOutPort.executeRule(rule.getName(), rule.getCode(), parameters);
     }
 
     /**

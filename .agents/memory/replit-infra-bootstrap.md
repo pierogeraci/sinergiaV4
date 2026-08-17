@@ -59,3 +59,9 @@ Ad ogni reset dell'ambiente Replit, `/home/runner/services/` è vuoto. Il workfl
 ## CORS_URL e dominio replit.dev (15 ago 2026)
 - Il dominio di anteprima `$REPLIT_DEV_DOMAIN` cambia a ogni reset dell'ambiente; l'env condiviso `CORS_URL` (letto da zoon-client e altri servizi) resta col dominio vecchio → il login dalla preview esterna fallisce con **403 "Invalid CORS request"** (da localhost:4200 invece funziona).
 - **How to apply:** dopo un reset aggiornare CORS_URL includendo il dominio corrente **con le porte**: `https://$REPLIT_DEV_DOMAIN`, `...:4200`, `...:5000` (l'Origin del browser include la porta), poi riavviare zoon-client.
+
+## Backup/restore DB (verificato 17/08/2026 su reset reale)
+- Backup: `bash zoon-infra/db-backup/backup-db.sh [etichetta]` → snapshot in `zoon-infra/db-backup/snapshots/<ts>/` + aggiornare symlink `latest`.
+- Auto-restore: hook già in `infrastructure-start.sh` — se Mongo UserCollection o PG ana_utn_tab sono vuoti, ripristina da `snapshots/latest`. Funziona: dopo reset del 17/08 ha reimportato 25 collection senza intervento.
+- PG (helium) PERSISTE ai reset; solo Mongo (dbpath in /home/runner/services) va perso. Il symlink `latest` va aggiornato dopo ogni backup significativo, altrimenti il restore usa dati vecchi.
+- Dopo reset: `bash zoon-infra/scripts/bootstrap.sh` → riavvia workflow `infrastructure` (auto-restore) → riavvia gli altri workflow. Fallimenti Maven `.jar.part (No such file or directory)` al primo build sono transitori: basta riavviare il workflow.

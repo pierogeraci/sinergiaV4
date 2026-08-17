@@ -249,9 +249,13 @@ public class ItemService implements ItemUseCase {
     private ItemDTO mapToItemDTOWithJcrUUID(ItemDocument document) {
         Item mapped = itemDocumentMapper.outputObj2DomainObj(document);
         ItemDTO dto = mapped.getItemDTO();
-        if (dto != null && dto.getData() != null && document.getId() != null
-                && dto.getData().get("jcrUUID") == null) {
-            dto.getData().put("jcrUUID", document.getId().toHexString());
+        if (dto != null && dto.getData() != null && document.getId() != null) {
+            String idHex = document.getId().toHexString();
+            // itemId/jcrUUID sono alias di identità, non campi di business: vanno sempre
+            // riallineati all'id Mongo autoritativo. Valori stale persistiti in data
+            // causavano salvataggi su record sbagliati o duplicati al click su Salva.
+            dto.getData().put(PROPERTY_ITEM_ID, idHex);
+            dto.getData().put("jcrUUID", idHex);
         }
         return dto;
     }

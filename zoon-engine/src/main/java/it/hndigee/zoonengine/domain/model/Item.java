@@ -32,8 +32,10 @@ public class Item {
     public Item(ItemDTO itemDTO) {
         this.itemDTO = itemDTO;
         if (itemDTO != null) {
+            // NB: niente fallback su data.jcrUUID — nei documenti storici quel campo può
+            // contenere un id stale/di un'altra entità e causerebbe salvataggi sul record sbagliato.
             String itemId = (String) itemDTO.getData().get(PROPERTY_ITEM_ID);
-            if (itemId != null && !itemId.isEmpty()) {
+            if (itemId != null && !itemId.isEmpty() && ObjectId.isValid(itemId)) {
                 this.id = new ObjectId(itemId);
             }
         }

@@ -36,7 +36,8 @@ public class ZoonAction {
 
     public enum ZoonActionType {
         SALVA,
-        ELIMINA;
+        ELIMINA,
+        CUSTOM;
 
         @Override
         public String toString() {

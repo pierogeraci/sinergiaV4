@@ -45,6 +45,7 @@
                    matInput
                    formControlName="name"
             >
+            <mat-hint>{{ 'form.rules.hint.name' | translate }}</mat-hint>
             @if (rulesForm.get('name')?.invalid && rulesForm.get('name')?.touched) {
               <mat-error>{{ 'form.invalid-value' | translate }}</mat-error>
             }
