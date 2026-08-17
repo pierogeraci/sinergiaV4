@@ -86,6 +86,11 @@
         "classeCss": "CSS class",
         "icona": "Icon",
         "coloreIcona": "Icon color"
+      },
+      "option": {
+        "rule": {
+          "none": "— No rule —"
+        }
       }
     },
     "option": {
@@ -400,13 +405,12 @@
             "confirm": "CONFIRM"
           }
         },
-        "profile-dialog" :{
+        "profile-dialog": {
           "tooltip": "Profile",
           "welcome": "Welcome",
-          "logout-tooltip": "Signin out" ,
+          "logout-tooltip": "Signin out",
           "logout-button": "Logout"
         }
-
       }
     }
   },
@@ -591,9 +595,9 @@
   },
   "outcome": {
     "SUCCESS": "Azione effettuata con successo",
-    "PERMISSION_DELETED":"The permission was successfully deleted",
-    "PERMISSION_CREATED":"The permission was successfully created",
-    "PERMISSION_UPDATED":"The permission was successfully updated",
+    "PERMISSION_DELETED": "The permission was successfully deleted",
+    "PERMISSION_CREATED": "The permission was successfully created",
+    "PERMISSION_UPDATED": "The permission was successfully updated",
     "RESOURCE_NOT_FOUND": "RESOURCE_NOT_FOUND",
     "RESOURCE_NOT_FOUND_OR_DUPLICATE_CHILD": "RESOURCE_NOT_FOUND_OR_DUPLICATE_CHILD",
     "RESOURCE_ASSOCIATION_CONFIGURATION_NOT_FOUND": "RESOURCE_ASSOCIATION_CONFIGURATION_NOT_FOUND",

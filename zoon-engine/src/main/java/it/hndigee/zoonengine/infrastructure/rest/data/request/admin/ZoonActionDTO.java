@@ -23,9 +23,8 @@ public class ZoonActionDTO {
     @NotEmpty(message = "NOT_EMPTY")
     private String labelEN;
     private String entityId;
-    @NotEmpty(message = "NOT_EMPTY")
+    // ruleId/ruleDisplayName sono opzionali: le azioni di tipo Salva sono built-in e non usano regole
     private String ruleId;
-    @NotEmpty(message = "NOT_EMPTY")
     private String ruleDisplayName;
     private List<ComponentDTO> components;
     private String preExecutionScript;

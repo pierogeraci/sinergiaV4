@@ -89,6 +89,7 @@
           <mat-form-field appearance="fill" class="w-100">
             <mat-label>{{ 'form.action.label.ruleId' | translate }}</mat-label>
             <mat-select formControlName="ruleId" placeholder="{{'form.action.placeholder.ruleId' | translate}}">
+              <mat-option [value]="''">{{ 'form.action.option.rule.none' | translate }}</mat-option>
               <mat-option *ngFor="let rule of ruleList" [value]="rule.id">
                 {{ rule.name }}
               </mat-option>

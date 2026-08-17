@@ -144,6 +144,9 @@
         "type": {
           "save": "Salva",
           "delete": "Elimina"
+        },
+        "rule": {
+          "none": "— Nessuna regola —"
         }
       }
     },
@@ -596,10 +599,10 @@
         "confirm": "CONFERMA"
       }
     },
-    "profile-dialog" :{
+    "profile-dialog": {
       "tooltip": "Profilo",
       "welcome": "Salve",
-      "logout-tooltip": "Esci dall'applicazione" ,
+      "logout-tooltip": "Esci dall'applicazione",
       "logout-button": "Esci dall'account"
     }
   },
