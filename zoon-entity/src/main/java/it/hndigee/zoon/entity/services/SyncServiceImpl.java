@@ -228,6 +228,8 @@ public class SyncServiceImpl implements SyncService {
             String widgetType = stringOrDefault(property.get("widget"), "textbox");
             String validator = stringOrDefault(property.get("validator"), "");
             boolean searchable = Boolean.TRUE.equals(property.get("searchable"));
+            boolean tableColumn = Boolean.TRUE.equals(property.get("tableColumn"));
+            boolean sortable = Boolean.TRUE.equals(property.get("sortable"));
 
             EntityComponentFormConfig formConfig = new EntityComponentFormConfig();
             formConfig.setOrder(formOrder);
@@ -245,6 +247,21 @@ public class SyncServiceImpl implements SyncService {
             widget.setDatePattern(stringOrDefault(property.get("datePattern"), null));
             widget = entityComponentWidgetService.saveEntityComponentWidget(widget);
 
+            EntityComponentTableConfig tableConfig = null;
+            if (tableColumn) {
+                tableConfig = new EntityComponentTableConfig();
+                tableConfig.setOrder(componentOrder);
+                tableConfig.setType(type);
+                tableConfig.setSortable(sortable ? Constants.IS_ACTIVE.getValue() : Constants.NOT_ACTIVE.getValue());
+                tableConfig.setEntityTableColumn(Constants.IS_ACTIVE.getValue());
+                tableConfig.setLookupTableColumn(Constants.NOT_ACTIVE.getValue());
+                tableConfig.setVisible(Constants.IS_ACTIVE.getValue());
+                tableConfig.setHidden(Constants.NOT_ACTIVE.getValue());
+                tableConfig.setLabelMultilingual(labelJson);
+                tableConfig.setStyle(getWidthColumnByType(type));
+                tableConfig = entityComponentTableConfigService.saveEntityComponentTableConfig(tableConfig);
+            }
+
             EntityComponent component = new EntityComponent();
             component.setIdEntity(entity.getId());
             component.setOrder(componentOrder);
@@ -257,6 +274,9 @@ public class SyncServiceImpl implements SyncService {
             component.setSearchable(searchable ? Constants.IS_ACTIVE.getValue() : Constants.NOT_ACTIVE.getValue());
             component.setIdEntityComponentFormConfig(formConfig.getId());
             component.setIdEntityComponentWidget(widget.getId());
+            if (tableConfig != null) {
+                component.setIdEntityComponentTableConfig(tableConfig.getId());
+            }
             component = entityComponentService.saveEntityComponent(component);
 
             saveFieldsetProperty(fieldset, component);

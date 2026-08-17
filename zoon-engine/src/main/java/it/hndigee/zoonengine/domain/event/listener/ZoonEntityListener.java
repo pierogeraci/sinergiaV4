@@ -113,6 +113,8 @@ public class ZoonEntityListener implements ZoonAsyncEventListener<RegisterZoonEn
             propertyMap.put("validator", property.getValidator());
             propertyMap.put("datePattern", property.getDatePattern());
             propertyMap.put("searchable", property.isSearchable());
+            propertyMap.put("tableColumn", property.isTableColumn());
+            propertyMap.put("sortable", property.isSortable());
             propertyMap.put("multiple", Boolean.TRUE.equals(property.getMultiple()));
             propertyList.add(propertyMap);
         }
