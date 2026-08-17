@@ -2,6 +2,7 @@ import {Injectable} from '@angular/core';
 import {HttpClient, HttpHeaders} from '@angular/common/http';
 import {Observable, throwError} from 'rxjs';
 import {catchError, map} from 'rxjs/operators';
+import {buildDatePresetFilters} from './search-date-presets.util';
 
 // service
 import {ZoonWidgetEntityPathService} from './zoon-widget-entity-path.service';
@@ -98,28 +99,12 @@ export class ZoonWidgetEntityHttpService {
         // date comboboxes / custom ranges on creationDate & lastModified
         if (f.rsqlPF === 'creationDate' || f.rsqlPF === 'lastModified') {
           const fieldName = f.rsqlPF === 'lastModified' ? 'modificationDate' : 'creationDate';
-          // NB: usare setDate() (confini di calendario locali), non aritmetica in ms:
-          // attraverso i cambi ora legale un giorno può durare 23/25 ore.
-          const startOfDayAgo = (days: number): Date => {
-            const d = new Date();
-            d.setHours(0, 0, 0, 0);
-            d.setDate(d.getDate() - days);
-            return d;
-          };
           if (f.rsqlSF === 'ANY') {
             return null;
           }
-          if (f.rsqlSF === 'TODAY') {
-            return {fieldName, operationType: 'GTE', logicalCondition: 'AND', value: startOfDayAgo(0).toISOString()};
-          }
-          if (f.rsqlSF === 'YESTERDAY') {
-            return [
-              {fieldName, operationType: 'GTE', logicalCondition: 'AND', value: startOfDayAgo(1).toISOString()},
-              {fieldName, operationType: 'LT',  logicalCondition: 'AND', value: startOfDayAgo(0).toISOString()}
-            ];
-          }
-          if (f.rsqlSF === 'LASTWEEK') {
-            return {fieldName, operationType: 'GTE', logicalCondition: 'AND', value: startOfDayAgo(7).toISOString()};
+          if (f.rsqlSF === 'TODAY' || f.rsqlSF === 'YESTERDAY' || f.rsqlSF === 'LASTWEEK') {
+            const presetFilters = buildDatePresetFilters(f.rsqlSF, fieldName);
+            return presetFilters.length === 1 ? presetFilters[0] : presetFilters;
           }
           // custom range: operator =ge= / =le= with a date value
           const rangeOp = f.operator === '=ge=' ? 'GTE' : (f.operator === '=le=' ? 'LTE' : null);

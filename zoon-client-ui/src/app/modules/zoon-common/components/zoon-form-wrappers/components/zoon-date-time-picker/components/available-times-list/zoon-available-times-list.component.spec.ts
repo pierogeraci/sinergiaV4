@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { AvailableTimesListComponent } from './available-times-list.component';
+import { ZoonAvailableTimesListComponent as AvailableTimesListComponent } from './zoon-available-times-list.component';
 
 describe('AvailableTimesListComponent', () => {
   let component: AvailableTimesListComponent;
