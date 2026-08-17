@@ -1832,6 +1832,8 @@ COPY zoon_entity.cfz_frm_dto_tab (ide_cfz_frm_dto, ord_vsb, tpl, cls, lbl_mul_ln
 COPY zoon_entity.cfz_lis_dto_tab (ide_cfz_lis_dto, ord_vsb, tpl, flg_ord, flg_vsb, flg_nst, flg_ent_tab, flg_ref_tab, lbl_mul_lng, stl, pos_fss) FROM stdin;
 35	100	link	1	1	0	1	0	{"it":"Titolo","en":"Titolo"}	zoon-col-lg	start
 36	101	string	1	1	0	1	0	{"it":"Descrizione","en":"Descrizione"}	zoon-col-md	\N
+37	100	link	0	1	0	1	0	{"it":"Titolo","en":"Title"}	zoon-col-lg	start
+38	200	datetime	0	1	0	1	0	{"it":"Ultima modifica","en":"Last modified"}	zoon-col-md	\N
 \.
 
 
@@ -1852,6 +1854,8 @@ COPY zoon_entity.cpt_ent_rag_tab (ide_rag_cpt_ent, ide_cpt_ent) FROM stdin;
 COPY zoon_entity.cpt_ent_tab (ide_cpt_ent, ide_ent, ord_vsb, jcr_nom_cpt_ent, lbl_mul_lng, tpl_cpt, flt, tpl, max_mul, flg_dto_rif, flg_rcc, ide_cfz_lis_dto, ide_cfz_frm_dto, ide_wid_cpt_ent, ide_cpt_ent_pad) FROM stdin;
 59	1	100	titolo	{"it":"Titolo","en":"Titolo"}	property	[]	string	1	0	1	35	59	59	\N
 60	1	101	descrizione	{"it":"Descrizione","en":"Descrizione"}	property	[]	string	1	0	1	36	60	60	\N
+61	2	100	title	{"it":"Titolo","en":"Title"}	property	[]	string	1	0	0	37	\N	\N	\N
+62	2	200	modificationDate	{"it":"Ultima modifica","en":"Last modified"}	property	[]	string	1	0	0	38	\N	\N	\N
 \.
 
 
@@ -2163,14 +2167,14 @@ SELECT pg_catalog.setval('zoon_entity.cfz_frm_dto_tab_ide_cfz_frm_dto_seq', 60, 
 -- Name: cfz_lis_dto_tab_ide_cfz_lis_dto_seq; Type: SEQUENCE SET; Schema: zoon_entity; Owner: -
 --
 
-SELECT pg_catalog.setval('zoon_entity.cfz_lis_dto_tab_ide_cfz_lis_dto_seq', 36, true);
+SELECT pg_catalog.setval('zoon_entity.cfz_lis_dto_tab_ide_cfz_lis_dto_seq', 38, true);
 
 
 --
 -- Name: cpt_ent_tab_ide_cpt_ent_seq; Type: SEQUENCE SET; Schema: zoon_entity; Owner: -
 --
 
-SELECT pg_catalog.setval('zoon_entity.cpt_ent_tab_ide_cpt_ent_seq', 60, true);
+SELECT pg_catalog.setval('zoon_entity.cpt_ent_tab_ide_cpt_ent_seq', 62, true);
 
 
 --

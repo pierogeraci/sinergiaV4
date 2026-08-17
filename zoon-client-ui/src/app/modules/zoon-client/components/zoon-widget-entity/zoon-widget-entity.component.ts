@@ -1096,7 +1096,9 @@ export class ZoonWidgetEntityComponent implements OnInit, OnDestroy, OnChanges, 
             }), 'name');
 
       // The searchResults system entity has no configured properties: without a
-      // fallback the table renders rows with no cells. Show at least the title.
+      // fallback the table renders rows with no cells. Show title, entity and
+      // last-modified date columns. The seed configures these via cpt_ent_tab;
+      // this fallback is the safety net when running against an older DB.
       if (this.entityName === NAME_ENTITY_SEARCH_RESULT && Object.keys(this.tableConfig).length === 0) {
         this.tableConfig = {
           title: {
@@ -1114,6 +1116,20 @@ export class ZoonWidgetEntityComponent implements OnInit, OnDestroy, OnChanges, 
             // dell'item usando entityJcrName presente nei dati del risultato.
             type: 'link',
             order: 1
+          } as any,
+          modificationDate: {
+            id: null,
+            name: 'modificationDate',
+            labelMultilingual: {it: 'Ultima modifica', en: 'Last modified'},
+            hidden: '0',
+            sortable: '0',
+            fixedPosition: null,
+            visible: '1',
+            entityTableColumn: '1',
+            searchable: '0',
+            style: 'zoon-col-md',
+            type: 'datetime',
+            order: 2
           } as any
         };
       }
