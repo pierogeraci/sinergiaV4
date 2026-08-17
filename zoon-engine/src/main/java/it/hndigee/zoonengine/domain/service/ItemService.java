@@ -109,7 +109,12 @@ public class ItemService implements ItemUseCase {
         for (ItemDocument item : searchResults) {
 
             TaskSummaryDocument taskSummary = item.getTaskSummary();
-            ZoonNodeDocument zoonNode = taskSummary.getZoonWorkflowNode();
+            ZoonNodeDocument zoonNode = taskSummary != null ? taskSummary.getZoonWorkflowNode() : null;
+            if (zoonNode == null || zoonNode.getPolicyId() == null) {
+                // No workflow state → item is accessible without policy filtering
+                response.add(itemDocumentMapper.outputObj2DomainObj(item).getItemDTO());
+                continue;
+            }
             ZoonPolicy zoonPolicy = zoonPolicyUseCase.findByIdAndEntityId(zoonNode.getPolicyId(), item.getZoonEntityModelId(), tenantId);
             List<ZoonAce> aceListFromPolicyList = zoonPolicyUseCase.getAceListFromPolicyList(List.of(zoonPolicy), currentUserInfo, tenantId);
             if (!aceListFromPolicyList.isEmpty()) {
@@ -295,7 +300,11 @@ public class ItemService implements ItemUseCase {
             for (ItemDocument item : searchResults.getItems()) {
 
                 TaskSummaryDocument taskSummary = item.getTaskSummary();
-                ZoonNodeDocument zoonNode = taskSummary.getZoonWorkflowNode();
+                ZoonNodeDocument zoonNode = taskSummary != null ? taskSummary.getZoonWorkflowNode() : null;
+                if (zoonNode == null || zoonNode.getPolicyId() == null) {
+                    response.add(itemDocumentMapper.outputObj2DomainObj(item).getItemDTO());
+                    continue;
+                }
                 ZoonPolicy zoonPolicy = zoonPolicyUseCase.findByIdAndEntityId(zoonNode.getPolicyId(), item.getZoonEntityModelId(), tenantId);
                 List<ZoonAce> aceListFromPolicyList = zoonPolicyUseCase.getAceListFromPolicyList(List.of(zoonPolicy), currentUserInfo, tenantId);
                 if (!aceListFromPolicyList.isEmpty()) {

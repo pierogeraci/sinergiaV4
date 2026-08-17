@@ -31,6 +31,23 @@ prima di chiamare `getAceListFromPolicyList`.
 Questo previene crash anche se un'entità in MongoDB non ha il campo `policies` 
 inizializzato (restituisce null anziché lista vuota).
 
+## Terzo fix correlato: taskSummary null NPE in search/paged (2026-08-17)
+
+In `ItemService` (2 punti) e `ZoonSDKService` (1 punto), i loop su `ItemDocument` chiamavano `taskSummary.getZoonWorkflowNode()` senza null-check. Item salvati con azione SALVA (senza jBPM workflow) hanno `taskSummary == null` → NPE → 500 su tutta la catena search/paged.
+
+Fix pattern:
+```java
+ZoonNodeDocument zoonNode = taskSummary != null ? taskSummary.getZoonWorkflowNode() : null;
+if (zoonNode == null || zoonNode.getPolicyId() == null) {
+    response.add(...); // includi item senza filtro policy
+    continue;
+}
+```
+
+**Why:** Item senza workflow non hanno restrizioni di visibilità specifiche per nodo — vanno inclusi per default.
+
+**How to apply:** Ogni loop su `ItemDocument` che accede a `taskSummary` e poi a `zoonNode` deve usare questo pattern.
+
 ## Contesto
 
 - L'engine NON richiede una ricompilazione automatica nel workflow — il workflow esegue

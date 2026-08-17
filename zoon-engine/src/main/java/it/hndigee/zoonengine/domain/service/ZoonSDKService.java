@@ -409,7 +409,12 @@ public class ZoonSDKService implements ZoonSDKUseCase {
         for (ItemDocument item : searchResults.getItems()) {
 
             TaskSummaryDocument taskSummary = item.getTaskSummary();
-            ZoonNodeDocument zoonNode = taskSummary.getZoonWorkflowNode();
+            ZoonNodeDocument zoonNode = taskSummary != null ? taskSummary.getZoonWorkflowNode() : null;
+            if (zoonNode == null || zoonNode.getPolicyId() == null) {
+                // No workflow state → item accessible without policy filtering
+                response.add(itemDocumentMapper.outputObj2DomainObj(item));
+                continue;
+            }
             ZoonPolicy zoonPolicy = zoonPolicyUseCase.findByIdAndEntityId(zoonNode.getPolicyId(), item.getZoonEntityModelId(), tenantId);
             List<ZoonAce> aceListFromPolicyList = zoonPolicyUseCase.getAceListFromPolicyList(List.of(zoonPolicy), currentUserInfo, tenantId);
             if (!aceListFromPolicyList.isEmpty()) {
