@@ -17,3 +17,4 @@
 - [HttpHeaders undefined guard](httpheaders-undefined-guard.md) — tutti i loop Object.entries→headers.append devono usare value == null (non === null); servizi item-detail non ancora fixati.
 - [entity-creatable flg_cre](entity-creatable-flg-cre.md) — isCreatable() sovrascrive flg_cre in memoria se containerId è vuoto; fix guard + sync engine→PostgreSQL via evento.
 - [sync-engine-to-entity](sync-engine-to-entity.md) — sync PUT /sync/entity/: 3 bug (URL context path, mapEntity JCR 500, frameworkServerConfig null); fix try-catch + idOrg=1L fallback.
+- [salva-action-engine-fix](salva-action-engine-fix.md) — SALVA action: usare path built-in (skip regola), guard su getTaskSummary/getWorkflowTaskId null per item nuovi.

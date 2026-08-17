@@ -132,7 +132,7 @@ public class ItemController {
             @RequestHeader(X_PROFILE_ID) String currentProfile,
             @RequestHeader(X_USERNAME) String currentUser,
             @PathVariable String entityType,
-            @RequestParam String containerId,
+            @RequestParam(required = false) String containerId,
             @RequestParam(required = false) String itemIdOrigin,
             @RequestParam(required = false) String textOrigin) {
         Map<String, Object> currentUserInfo = createCurrentUserInfo(currentGroup, currentRole, currentProfile, currentUser);

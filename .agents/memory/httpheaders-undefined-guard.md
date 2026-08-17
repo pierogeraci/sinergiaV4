@@ -25,7 +25,10 @@ headers = headers.append(key, value);
 These blindly call `headers.append(key, value)` without any null/undefined check:
 - `ZoonNotesAttachsHttpService` — 4 methods (lines 46, 75, 127, 153)
 - `ZoonAssignHttpService` — line 42
-- `ZoonWidgetItemHttpService` — lines 163, 195
+
+## Services now guarded (item action save flow)
+- `ZoonWidgetItemHttpService.getItemsAction` ✅ (null containerJcrUUID was silently aborting the POST)
+- `ZoonWidgetItemHttpService.getItemHistory` ✅
 
 These are triggered only when an ITEM is opened (not on the entity list), so they don't cause errors on the Documenti list page but WILL throw when a user opens a Documento item.
 

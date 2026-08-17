@@ -714,10 +714,9 @@ public class ZoonPolicyService implements ZoonPolicyUseCase {
     public List<String> getPropertyListFromPermissionList(List<ZoonPermission> zoonPermissionList) {
         List<String> response = new ArrayList<>();
         for (ZoonPermission permission : zoonPermissionList) {
-            response.addAll(permission.getReadableComponent().stream().filter(Component::isProperties).map(Component::getName).toList());
-            response.addAll(permission.getWritableComponent().stream().filter(Component::isProperties).map(Component::getName).toList());
-            response.addAll(permission.getAddableComponent().stream().filter(Component::isProperties).map(Component::getName).toList());
-            response.addAll(permission.getReadableComponent().stream().filter(Component::isProperties).map(Component::getName).toList());
+            if (permission.getReadableComponent() != null) response.addAll(permission.getReadableComponent().stream().filter(Component::isProperties).map(Component::getName).toList());
+            if (permission.getWritableComponent() != null) response.addAll(permission.getWritableComponent().stream().filter(Component::isProperties).map(Component::getName).toList());
+            if (permission.getAddableComponent() != null) response.addAll(permission.getAddableComponent().stream().filter(Component::isProperties).map(Component::getName).toList());
         }
         return response;
     }
@@ -731,10 +730,9 @@ public class ZoonPolicyService implements ZoonPolicyUseCase {
     public List<String> getStructuredPropertyListFromPermissionList(List<ZoonPermission> zoonPermissionList) {
         List<String> response = new ArrayList<>();
         for (ZoonPermission permission : zoonPermissionList) {
-            response.addAll(permission.getReadableComponent().stream().filter(Component::isStructuredProperties).map(Component::getName).toList());
-            response.addAll(permission.getWritableComponent().stream().filter(Component::isStructuredProperties).map(Component::getName).toList());
-            response.addAll(permission.getAddableComponent().stream().filter(Component::isStructuredProperties).map(Component::getName).toList());
-            response.addAll(permission.getReadableComponent().stream().filter(Component::isStructuredProperties).map(Component::getName).toList());
+            if (permission.getReadableComponent() != null) response.addAll(permission.getReadableComponent().stream().filter(Component::isStructuredProperties).map(Component::getName).toList());
+            if (permission.getWritableComponent() != null) response.addAll(permission.getWritableComponent().stream().filter(Component::isStructuredProperties).map(Component::getName).toList());
+            if (permission.getAddableComponent() != null) response.addAll(permission.getAddableComponent().stream().filter(Component::isStructuredProperties).map(Component::getName).toList());
         }
         return response;
     }
@@ -748,10 +746,9 @@ public class ZoonPolicyService implements ZoonPolicyUseCase {
     private List<String> getContentListFromPermissionList(List<ZoonPermission> zoonPermissionList) {
         List<String> response = new ArrayList<>();
         for (ZoonPermission permission : zoonPermissionList) {
-            response.addAll(permission.getReadableComponent().stream().filter(Component::isContent).map(Component::getName).toList());
-            response.addAll(permission.getWritableComponent().stream().filter(Component::isContent).map(Component::getName).toList());
-            response.addAll(permission.getAddableComponent().stream().filter(Component::isContent).map(Component::getName).toList());
-            response.addAll(permission.getReadableComponent().stream().filter(Component::isContent).map(Component::getName).toList());
+            if (permission.getReadableComponent() != null) response.addAll(permission.getReadableComponent().stream().filter(Component::isContent).map(Component::getName).toList());
+            if (permission.getWritableComponent() != null) response.addAll(permission.getWritableComponent().stream().filter(Component::isContent).map(Component::getName).toList());
+            if (permission.getAddableComponent() != null) response.addAll(permission.getAddableComponent().stream().filter(Component::isContent).map(Component::getName).toList());
         }
         return response;
     }
@@ -762,7 +759,7 @@ public class ZoonPolicyService implements ZoonPolicyUseCase {
 
     @Override
     public List<ZoonPermission> getPermissionListFromJobList(List<ZoonJob> zoonJobList) {
-        return zoonJobList.stream().flatMap(job -> job.getPermissions().stream()).distinct().toList();
+        return zoonJobList.stream().filter(job -> job.getPermissions() != null).flatMap(job -> job.getPermissions().stream()).distinct().toList();
     }
 
     private List<ZoonPermission> getPermissionListFromPolicyList(List<ZoonPolicy> policyList, Map<String, Object> currentUserInfo, String tenantId) {
@@ -771,7 +768,7 @@ public class ZoonPolicyService implements ZoonPolicyUseCase {
 
     @Override
     public List<ZoonAction> getActionListFromJobList(List<ZoonJob> zoonJobList) {
-        return zoonJobList.stream().flatMap(job -> job.getActions().stream()).distinct().toList();
+        return zoonJobList.stream().filter(job -> job.getActions() != null).flatMap(job -> job.getActions().stream()).distinct().toList();
     }
 
     @Override
@@ -781,7 +778,7 @@ public class ZoonPolicyService implements ZoonPolicyUseCase {
 
     @Override
     public List<ZoonJob> getJobListFromAceList(List<ZoonAce> aceList, Map<String, Object> currentUserInfo, String tenantId) {
-        return aceList.stream().filter(ace -> checkPrincipalType(ace, currentUserInfo, tenantId)).flatMap(ace -> ace.getJobs().stream()).distinct().toList();
+        return aceList.stream().filter(ace -> checkPrincipalType(ace, currentUserInfo, tenantId)).filter(ace -> ace.getJobs() != null).flatMap(ace -> ace.getJobs().stream()).distinct().toList();
     }
 
     @Override

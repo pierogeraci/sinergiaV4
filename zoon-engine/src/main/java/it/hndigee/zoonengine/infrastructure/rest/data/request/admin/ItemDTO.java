@@ -38,15 +38,18 @@ public class ItemDTO {
     }
 
     public Map<String, Object> getWorkflow() {
-        return getWorkflowPropertyList().get(0);
+        List<Map<String, Object>> list = getWorkflowPropertyList();
+        return (list != null && !list.isEmpty()) ? list.get(0) : null;
     }
 
     public String getWorkflowInstanceId() {
-        return String.valueOf(getWorkflow().get(PROPERTY_INSTANCE_ID));
+        Map<String, Object> wf = getWorkflow();
+        return wf != null ? String.valueOf(wf.get(PROPERTY_INSTANCE_ID)) : null;
     }
 
     public String getWorkflowTaskId() {
-        return String.valueOf(getWorkflow().get(PROPERTY_TASK_ID));
+        Map<String, Object> wf = getWorkflow();
+        return wf != null ? String.valueOf(wf.get(PROPERTY_TASK_ID)) : null;
     }
 
     public String getTitle() {
@@ -54,7 +57,8 @@ public class ItemDTO {
     }
 
     public Multilingual getWorkflowStateMultilingualLabel() {
-        return (Multilingual) this.getWorkflow().get("state");
+        Map<String, Object> wf = this.getWorkflow();
+        return wf != null ? (Multilingual) wf.get("state") : null;
     }
 
     public String getEntityName() {

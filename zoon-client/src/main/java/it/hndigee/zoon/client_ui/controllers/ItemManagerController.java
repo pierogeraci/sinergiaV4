@@ -101,7 +101,7 @@ public class ItemManagerController {
     @GetMapping(value = "/{entityType}/new/")
     @Operation(description = ConstantsDoc.METHOD_GET_NEW_ITEM)
     public ResponseEntity<ResultResponse> getNewItemActionsPermissions(HttpServletRequest request, @Parameter(description = ConstantsDoc.FIELD_ENTITY_TYPE, required = true) @PathVariable() String entityType,
-                                                                       @Parameter(description = ConstantsDoc.FIELD_CONTAINER_ID, required = true) @RequestHeader() String containerId,
+                                                                       @Parameter(description = ConstantsDoc.FIELD_CONTAINER_ID, required = false) @RequestHeader(required = false) String containerId,
                                                                        @Parameter(description = ConstantsDoc.FIELD_JCR_UUID_ORIGIN) @RequestHeader(required = false) String jcrUUIDOrigin,
                                                                        @Parameter(description = ConstantsDoc.FIELD_TEXT_ORIGIN) @RequestHeader(required = false) String textOrigin) {
         return new ResponseEntity<>(new ResultResponse(null, service.getNewItemActionsPermissions(entityType, containerId, jcrUUIDOrigin, textOrigin)), HttpStatus.OK);
@@ -136,7 +136,7 @@ public class ItemManagerController {
     @Operation(description = ConstantsDoc.METHOD_EXECUTE_ITEM_ACTION)
     public ResponseEntity<ResultResponse> runActionOnItem(HttpServletRequest request, @Parameter(description = ConstantsDoc.FIELD_CONTAINER_ID) @RequestHeader(required = false) String containerId,
                                                           @Parameter(description = ConstantsDoc.FIELD_ACTION_NAME, required = true) @RequestHeader() String actionName,
-                                                          @Parameter(description = ConstantsDoc.PROCESS_ID, required = true) @RequestHeader() String processId,
+                                                          @Parameter(description = ConstantsDoc.PROCESS_ID, required = false) @RequestHeader(required = false, defaultValue = "") String processId,
                                                           @Parameter(description = ConstantsDoc.FIELD_GENERIC_OBJECT, required = true) @RequestBody Object dataItem) {
         return new ResponseEntity<>(new ResultResponse(Multilingual.MSG_RESULT_ACTION_OK, service.runActionOnItem(containerId, actionName, dataItem, processId)), HttpStatus.OK);
     }

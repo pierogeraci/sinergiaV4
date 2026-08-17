@@ -4,8 +4,10 @@ import it.hndigee.zoonengine.application.inputport.ActionUseCase;
 import it.hndigee.zoonengine.application.inputport.RuleUseCase;
 import it.hndigee.zoonengine.application.inputport.ZoonActionUseCase;
 import it.hndigee.zoonengine.application.inputport.ZoonEntityUseCase;
+import it.hndigee.zoonengine.application.inputport.ZoonPolicyUseCase;
 import it.hndigee.zoonengine.application.outputport.CodeEngineOutPort;
 import it.hndigee.zoonengine.application.outputport.MongoDbOutputPort;
+import it.hndigee.zoonengine.domain.exception.BusinessRuleViolationException;
 import it.hndigee.zoonengine.domain.exception.ResourceNotFoundBusinessException;
 import it.hndigee.zoonengine.domain.model.*;
 import it.hndigee.zoonengine.infrastructure.mapper.ItemDocumentMapper;
@@ -17,9 +19,16 @@ import org.bson.types.ObjectId;
 import org.codehaus.commons.compiler.CompileException;
 
 import java.lang.reflect.InvocationTargetException;
+import java.time.Instant;
 import java.util.*;
+import java.util.Date;
+
+import it.hndigee.zoonengine.infrastructure.persistence.entity.TaskSummaryDocument;
+import it.hndigee.zoonengine.infrastructure.persistence.entity.ZoonNodeDocument;
 
 import static it.hndigee.zoonengine.domain.exception.BusinessExceptionErrorCode.RESOURCE_ACTION_NOT_FOUND_ERROR_CODE;
+import static it.hndigee.zoonengine.domain.exception.BusinessExceptionErrorCode.RESOURCE_ACTION_ENTITY_NOT_FOUND_ERROR_CODE;
+import static it.hndigee.zoonengine.domain.exception.BusinessExceptionErrorCode.RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE;
 import static it.hndigee.zoonengine.domain.model.Rule.ZoonRuleUsage.ENTITYACTION;
 import static it.hndigee.zoonengine.domain.utils.ConstEntityProperty.*;
 import static it.hndigee.zoonengine.domain.utils.ConstResponse.*;
@@ -35,6 +44,7 @@ public class ActionService implements ActionUseCase {
     private final RuleUseCase ruleUseCase;
     private final ZoonActionUseCase actionUseCase;
     private final ZoonEntityUseCase zoonEntityUseCase;
+    private final ZoonPolicyUseCase zoonPolicyUseCase;
 
     /**
      * Esegue una singola azione su un Item risolvendo la regola associata all'azione.
@@ -54,6 +64,86 @@ public class ActionService implements ActionUseCase {
         String tenantId = item.getTenantId();
         ZoonEntity zoonEntity = zoonEntityUseCase.findByNameLastVersion(item.getEntityName(), tenantId);
         ZoonAction action = actionUseCase.findByName(actionName, zoonEntity.getId(), tenantId);
+
+        // Enforce server-side authorization using the workflow-context policy that governs this item.
+        // For a new item (no persisted MongoDB document yet, i.e. item.getId() == null) this is the
+        // start-node policy — the same scope used by getNewEntityCustom when it resolves which
+        // actions to display in the UI.  For an item that already exists in MongoDB (item.getId() != null),
+        // the persisted document is loaded and its taskSummary provides the current workflow-node policy.
+        // Entity-level policies are only consulted as a fallback when the start node has no ACEs at all.
+        //
+        // The persisted document is also cached here so the SALVA path can merge editable fields into
+        // it rather than replacing it wholesale (preserving taskSummary, creation metadata, etc.).
+        ItemDocument cachedPersistedDocument = null;
+        List<ZoonAction> permittedActions;
+        if (item.getId() == null) {
+            // New item (not yet persisted in MongoDB): use start-node policy — same scope as getNewEntityCustom
+            permittedActions = resolveStartNodeActions(zoonEntity, item.getCurrentUserInfo(), tenantId);
+        } else {
+            // Existing item: load the persisted document to obtain a trusted taskSummary.
+            // The request DTO never carries a populated taskSummary, so reading it from the DTO
+            // would silently fall back to entity-level policies — a broken access-control regression.
+            cachedPersistedDocument = mongoDbOutputPort
+                    .findByIdNotDeleted(item.getId(), tenantId, item.getCollectionName(), ItemDocument.class)
+                    .orElseThrow(() -> new ResourceNotFoundBusinessException(
+                            "Persisted item not found: " + item.getId(),
+                            RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE));
+            TaskSummaryDocument persistedSummary = cachedPersistedDocument.getTaskSummary();
+            ZoonNodeDocument workflowNode = persistedSummary != null ? persistedSummary.getZoonWorkflowNode() : null;
+            if (workflowNode != null && workflowNode.getPolicyId() != null) {
+                // Item is in a JBpm workflow: authorize via the current workflow-node policy
+                ZoonPolicy nodePolicy = zoonPolicyUseCase.findByIdAndEntityId(
+                        workflowNode.getPolicyId(), item.getZoonEntityModelId(), tenantId);
+                List<ZoonJob> nodeJobList = zoonPolicyUseCase.getJobListFromAceList(
+                        nodePolicy.getAces(), item.getCurrentUserInfo(), tenantId);
+                permittedActions = zoonPolicyUseCase.getActionListFromJobList(nodeJobList);
+            } else {
+                // Item was persisted via SALVA (no JBpm workflow state): re-authorize via start-node policy,
+                // which is the scope that originally governed its creation and any subsequent SALVA operations.
+                log.debug("No workflow-node policy for item '{}'; using start-node policy", item.getId());
+                permittedActions = resolveStartNodeActions(zoonEntity, item.getCurrentUserInfo(), tenantId);
+            }
+        }
+        boolean isPermitted = permittedActions.stream().anyMatch(a -> a.getName().equals(actionName));
+        if (!isPermitted) {
+            log.warn("Action '{}' not permitted for current user on entity '{}'", actionName, item.getEntityName());
+            throw new BusinessRuleViolationException(
+                    "Action '" + actionName + "' is not permitted for the current user on entity '" + item.getEntityName() + "'",
+                    RESOURCE_ACTION_ENTITY_NOT_FOUND_ERROR_CODE);
+        }
+
+        // SALVA actions — always use built-in MongoDB persistence (bypass rule execution)
+        if (action.getType() == ZoonAction.ZoonActionType.SALVA) {
+            log.debug("Action '{}' is SALVA type — using built-in save path", actionName);
+            String currentUser = (String) item.getCurrentUserInfo().get(CURRENT_USER);
+            final ItemDocument document;
+            if (cachedPersistedDocument != null) {
+                // Existing item: merge only the editable data fields from the request into the
+                // persisted document to preserve taskSummary, creation metadata, and other
+                // server-owned fields that the client DTO does not carry.
+                ItemDocument fromRequest = itemDocumentMapper.domainObj2OutputObject(item);
+                cachedPersistedDocument.getData().putAll(fromRequest.getData());
+                document = cachedPersistedDocument;
+            } else {
+                // New item: build the document from the DTO and set creation metadata
+                document = itemDocumentMapper.domainObj2OutputObject(item);
+                document.setCreationUser(currentUser);
+                document.setCreationDate(Date.from(Instant.now()));
+            }
+            document.setModificationUser(currentUser);
+            document.setModificationDate(Date.from(Instant.now()));
+            ItemDocument saved = mongoDbOutputPort.save(document, tenantId, item.getCollectionName());
+            // Rebuild item with saved id and populate jcrUUID/itemId aliases required by the client UI
+            Item savedItem = itemDocumentMapper.outputObj2DomainObj(saved);
+            if (saved.getId() != null) {
+                String savedIdHex = saved.getId().toHexString();
+                savedItem.getItemDTO().getData().put(PROPERTY_ITEM_ID, savedIdHex);
+                savedItem.getItemDTO().getData().put("jcrUUID", savedIdHex);
+            }
+            savedItem.setContexVariable(tenantId, item.getContainerId(), item.getProcessId(), item.getCurrentUserInfo());
+            return getActionResponse(savedItem, zoonEntity.getColor(), action.getLabel(), false, Collections.emptyMap());
+        }
+
         Rule rule = ruleUseCase.findById(action.getRuleId(), tenantId);
         Object ruleResponse = codeEngineOutPort.executeRule(actionName, rule.getCode(), getParametersFromItem(item));
         return getActionResponse(item, zoonEntity.getColor(), action.getLabel(), false, ruleResponse);
@@ -80,6 +170,35 @@ public class ActionService implements ActionUseCase {
         ZoonAction action = actionUseCase.findByName(actionName, zoonEntity.getId(), tenantId);
         Rule rule = ruleUseCase.findById(action.getRuleId(), tenantId);
         return codeEngineOutPort.executeRule(actionName, rule.getCode(), parameters);
+    }
+
+    /**
+     * Risolve le azioni permesse dall'utente corrente tramite la policy del nodo Start del workflow
+     * dell'entità (stessa scope di ItemService.getNewEntityCustom). Se il nodo Start non ha ACE
+     * configurate, cade back sulle policy a livello di entità (workflow non ancora configurato).
+     */
+    private List<ZoonAction> resolveStartNodeActions(ZoonEntity zoonEntity, Map<String, Object> currentUserInfo, String tenantId) {
+        ZoonWorkflow defaultWorkflow = zoonEntity.getDefaultWorkflow()
+                .orElseThrow(() -> new ResourceNotFoundBusinessException(
+                        "Default workflow not found for entity: " + zoonEntity.getEntityName(),
+                        RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE));
+        ZoonNode startNode = defaultWorkflow.getProcess().getNodes().stream()
+                .filter(n -> "StartNode".equals(n.getType()))
+                .findFirst()
+                .orElseThrow(() -> new ResourceNotFoundBusinessException(
+                        "Start node not found for entity: " + zoonEntity.getEntityName(),
+                        RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE));
+        List<ZoonPolicy> startPolicies = zoonPolicyUseCase.findByPolicyId(startNode.getPolicyId(), tenantId);
+        ZoonPolicy policyStart = startPolicies.get(0);
+        List<ZoonJob> startJobList = zoonPolicyUseCase.getJobListFromAceList(
+                policyStart.getAces(), currentUserInfo, tenantId);
+        List<ZoonAction> actions = zoonPolicyUseCase.getActionListFromJobList(startJobList);
+        // Fallback only when start node has no ACEs at all (workflow not yet configured)
+        if (actions.isEmpty() && policyStart.getAces().isEmpty()) {
+            actions = zoonPolicyUseCase.getActionListFromPolicyList(
+                    zoonEntity.getPolicies(), currentUserInfo, tenantId);
+        }
+        return actions;
     }
 
     /**
@@ -175,7 +294,10 @@ public class ActionService implements ActionUseCase {
         LinkedHashMap<String, Object> response = new LinkedHashMap<>();
         LinkedHashMap<String, Object> dataItem = item.getItemDTO().getData();
         String itemId = (String) dataItem.get(PROPERTY_ITEM_ID);
+        // Expose jcrUUID at the top level: the Angular component reads response.jcrUUID directly
+        String jcrUUID = (String) dataItem.get("jcrUUID");
         response.put(PROPERTY_ITEM_ID, itemId);
+        response.put("jcrUUID", jcrUUID != null ? jcrUUID : itemId);
         response.put(ITEM, item.getItemDTO());
         response.put(DELETED, deleteAction);
         LinkedHashMap<String, Object> log = new LinkedHashMap<>();

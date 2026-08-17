@@ -153,9 +153,9 @@ public class JcrEntityServiceImpl implements JcrEntityService {
     public Object getNewItemActionsPermissions(String entityType, String containerId, String jcrUUIDOrigin, String textOrigin) {
         HttpHeaders requestHeaders = new HttpHeaders();
         requestHeaders.set(ConstantsParameters.ENTITY_TYPE, entityType);
-        requestHeaders.set(ConstantsParameters.CONTAINER_JCRUUID, containerId);
-        requestHeaders.set(ConstantsParameters.JCRUUID_ORIGIN, jcrUUIDOrigin);
-        requestHeaders.set(ConstantsParameters.TEXT_ORIGIN, textOrigin);
+        if (containerId != null) requestHeaders.set(ConstantsParameters.CONTAINER_JCRUUID, containerId);
+        if (jcrUUIDOrigin != null) requestHeaders.set(ConstantsParameters.JCRUUID_ORIGIN, jcrUUIDOrigin);
+        if (textOrigin != null) requestHeaders.set(ConstantsParameters.TEXT_ORIGIN, textOrigin);
         return restTemplate.getForObject(ConstantsUrl.Entity.GET_NEW_ITEM, requestHeaders, Object.class);
     }
 

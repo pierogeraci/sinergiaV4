@@ -81,7 +81,8 @@ public class ZoonSDKService implements ZoonSDKUseCase {
             throw new IllegalArgumentException(PROCESS_ID_NULL_ERROR_CODE);
         }
 
-        if(item.getWorkflowTaskId() == 0L){
+        Long _wfTaskId = item.getWorkflowTaskId();
+        if(_wfTaskId == null || _wfTaskId == 0L){
             throw new IllegalArgumentException(TASK_ID_NULL_ERROR_CODE);
         }
 

@@ -980,8 +980,14 @@ export class ZoonWidgetItemComponent implements OnInit, OnDestroy {
       return;
     }
 
+    /** guard: item details may not yet be loaded (async) */
+    if (!this.item.details?.data) {
+      this.isLoading = false;
+      return;
+    }
+
     /** check validation */
-    const key = 'item_' + (!!this.item.details.data.jcrUUID ?  this.item.details.data.jcrUUID : this.item.details.data.entityJcrName);
+    const key = 'item_' + (this.item.details.data.jcrUUID || this.item.details.data.entityJcrName || '');
     const properties = this._zFormCollectionSrv.getConfig(key);
 
     this._zFormValidationSrv.setFormAsValid(this.zoonForm);
@@ -1080,7 +1086,7 @@ export class ZoonWidgetItemComponent implements OnInit, OnDestroy {
             if (!action.preAction && !action.postAction) {
 
               // unsubscribe del valueChanges di zoonForm
-              const itemFormSubKey = 'item_' + this.item.details.data.jcrUUID;
+              const itemFormSubKey = 'item_' + (this.item.details?.data?.jcrUUID ?? this.item.details?.data?.entityJcrName ?? '');
               this._zItemSrv.unsubscribeItemForm(itemFormSubKey);
 
               // set consultation default

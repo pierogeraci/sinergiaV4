@@ -363,6 +363,16 @@ public class ItemService implements ItemUseCase {
         LinkedHashMap<String, Object> data = getDataItemDTO(zoonEntity, currentUserInfo, propertyListFromPermissionList, structuredPropertyListFromPermissionList);
 
         List<ZoonAction> actionListFromJobList = zoonPolicyUseCase.getActionListFromJobList(jobListFromAceList);
+        // Fallback: only when the start node policy has NO ACEs configured at all (i.e. the workflow has
+        // not yet been set up), surface SALVA actions from the entity's own policies so the item can be
+        // created.  If the start node does have ACEs but none match the current user, we do NOT fall
+        // back — that is an intentional access-control decision and the user should see an empty action list.
+        if (actionListFromJobList.isEmpty() && policyStart.getAces().isEmpty()) {
+            actionListFromJobList = zoonPolicyUseCase.getActionListFromPolicyList(zoonEntity.getPolicies(), currentUserInfo, tenantId)
+                    .stream()
+                    .filter(a -> a.getType() == ZoonAction.ZoonActionType.SALVA)
+                    .collect(Collectors.toList());
+        }
         List<ItemActionDTO> actionsItemDTO = getActionsItemDTO(actionListFromJobList);
 
         LinkedHashMap<String, List<String>> requiredAssetItemDTO = getRequiredAssetItemDTO(zoonEntity, currentUserInfo);
@@ -489,12 +499,15 @@ public class ItemService implements ItemUseCase {
 
         LinkedHashMap<String, Object> data = new LinkedHashMap<>();
         data.put(PROPERTY_ITEM_ID, null);
+        data.put("jcrUUID", null);                          // Angular alias for itemId
         data.put(PROPERTY_FAVORITE, "0");
         data.put(PROPERTY_HAS_COLLABORATOR, "0");
         data.put(PROPERTY_IS_COLLABORATOR, "0");
         data.put(PROPERTY_MATCHING_SEARCH, List.of());
         data.put(PROPERTY_CONTAINER_ID, null);
+        data.put("containerJcrUUID", null);                 // Angular alias for containerId
         data.put(PROPERTY_ENTITY_NAME, zoonEntity.getEntityName());
+        data.put("entityJcrName", zoonEntity.getEntityName()); // Angular alias for entityName
         data.put(PROPERTY_ENTITY_LABEL_MULTILINGUAL, zoonEntity.getLabelSingle());
         data.put(PROPERTY_TITLE, null);
         data.put(PROPERTY_REPR, null);
@@ -557,10 +570,10 @@ public class ItemService implements ItemUseCase {
     private ItemPermissionsDTO getPermissionsItemDTO(List<ZoonPermission> zoonPermissionList) {
         ItemPermissionsDTO itemPermissionsDTO = new ItemPermissionsDTO();
         for (ZoonPermission permission : zoonPermissionList) {
-            permission.getReadableComponent().forEach(elem -> itemPermissionsDTO.addVisible(elem.getName()));
-            permission.getWritableComponent().forEach(elem -> itemPermissionsDTO.addWritable(elem.getName()));
-            permission.getAddableComponent().forEach(elem -> itemPermissionsDTO.addAddable(elem.getName()));
-            permission.getRemovableComponent().forEach(elem -> itemPermissionsDTO.addRemovable(elem.getName()));
+            if (permission.getReadableComponent() != null) permission.getReadableComponent().forEach(elem -> itemPermissionsDTO.addVisible(elem.getName()));
+            if (permission.getWritableComponent() != null) permission.getWritableComponent().forEach(elem -> itemPermissionsDTO.addWritable(elem.getName()));
+            if (permission.getAddableComponent() != null) permission.getAddableComponent().forEach(elem -> itemPermissionsDTO.addAddable(elem.getName()));
+            if (permission.getRemovableComponent() != null) permission.getRemovableComponent().forEach(elem -> itemPermissionsDTO.addRemovable(elem.getName()));
         }
         return itemPermissionsDTO;
     }
@@ -579,7 +592,7 @@ public class ItemService implements ItemUseCase {
             itemActionDTO.setPostAction(action.getPostExecutionScript());
             itemActionDTO.setPreAction(action.getPreExecutionScript());
             itemActionDTO.setActionType(action.getType().toString());
-            itemActionDTO.setRequired(action.getComponents().stream().map(Component::getName).toList());
+            itemActionDTO.setRequired(action.getComponents() != null ? action.getComponents().stream().map(Component::getName).toList() : List.of());
             response.add(itemActionDTO);
         }
         return response;

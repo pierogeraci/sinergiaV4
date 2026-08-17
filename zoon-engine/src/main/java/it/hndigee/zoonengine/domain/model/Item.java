@@ -46,12 +46,14 @@ public class Item {
         this.currentUserInfo = currentUserInfo;
     }
 
-    public long getWorkflowInstanceId() {
-        return Long.parseLong(this.itemDTO.getWorkflowInstanceId());
+    public Long getWorkflowInstanceId() {
+        String v = this.itemDTO.getWorkflowInstanceId();
+        return (v == null || v.isEmpty()) ? null : Long.parseLong(v);
     }
 
-    public long getWorkflowTaskId() {
-        return Long.parseLong(this.itemDTO.getWorkflowTaskId());
+    public Long getWorkflowTaskId() {
+        String v = this.itemDTO.getWorkflowTaskId();
+        return (v == null || v.isEmpty()) ? null : Long.parseLong(v);
     }
 
     public Object getPropertyValue(String propertyName) {

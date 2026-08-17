@@ -72,7 +72,7 @@ public class WorkflowActionManagerController {
     @Transactional
     public ResponseEntity<LinkedHashMap<String, Object>> runActionOnItemDetail(@Parameter(description = ConstantsDoc.DOC_USED_ACTION_NAME, required = true) @RequestHeader() String actionName,
                                                                                @Parameter(description = ConstantsDoc.DOC_USED_CONTAINER_ID, required = true) @RequestHeader() String containerId,
-                                                                               @Parameter(description = ConstantsDoc.PROCESS_ID, required = true) @RequestHeader() String processId,
+                                                                               @Parameter(description = ConstantsDoc.PROCESS_ID, required = false) @RequestHeader(required = false, defaultValue = "") String processId,
                                                                                @Parameter(description = ConstantsDoc.DOC_USED_ITEM, required = true) @RequestBody() Object item) {
         return new ResponseEntity<>(service.runActionOnItemDetail(actionName, item, containerId, processId), HttpStatus.OK);
     }

@@ -257,7 +257,7 @@ public class JcrEntityManagerController {
     @Operation(description = ConstantsDoc.METHOD_EXECUTE_ITEM_ACTION)
     public ResponseEntity<Object> runItemAction(@Parameter(description = ConstantsDoc.FIELD_ACTION_NAME, required = true) @RequestHeader() String actionName,
                                                 @Parameter(description = ConstantsDoc.FIELD_CONTAINER_JCR_UUID) @RequestHeader() String containerId,
-                                                @Parameter(description = ConstantsDoc.PROCESS_ID, required = true) @RequestHeader() String processId,
+                                                @Parameter(description = ConstantsDoc.PROCESS_ID, required = false) @RequestHeader(required = false, defaultValue = "") String processId,
                                                 @Parameter(description = ConstantsDoc.FIELD_GENERIC_OBJECT) @Valid @RequestBody Object dataItem) {
         return new ResponseEntity<>(service.runItemAction(dataItem, actionName, containerId, processId), HttpStatus.OK);
     }
@@ -313,9 +313,9 @@ public class JcrEntityManagerController {
     @GetMapping(value = "/users/profiles/items/{entityType}/new/")
     @Operation(description = ConstantsDoc.METHOD_GET_NEW_ITEM)
     public ResponseEntity<Object> getNewItemActionsPermissions(@Parameter(description = ConstantsDoc.FIELD_ENTITY_TYPE, required = true) @PathVariable() String entityType,
-                                                               @Parameter(description = ConstantsDoc.FIELD_CONTAINER_JCR_UUID, required = true) @RequestHeader() String containerId,
-                                                               @Parameter(description = ConstantsDoc.FIELD_JCR_UUID_ORIGIN) @RequestHeader() String jcrUUIDOrigin,
-                                                               @Parameter(description = ConstantsDoc.FIELD_TEXT_ORIGIN) @RequestHeader() String textOrigin) {
+                                                               @Parameter(description = ConstantsDoc.FIELD_CONTAINER_JCR_UUID, required = false) @RequestHeader(required = false) String containerId,
+                                                               @Parameter(description = ConstantsDoc.FIELD_JCR_UUID_ORIGIN) @RequestHeader(required = false) String jcrUUIDOrigin,
+                                                               @Parameter(description = ConstantsDoc.FIELD_TEXT_ORIGIN) @RequestHeader(required = false) String textOrigin) {
         return new ResponseEntity<>(service.getNewItemActionsPermissions(entityType, containerId, jcrUUIDOrigin, textOrigin), HttpStatus.OK);
     }
 

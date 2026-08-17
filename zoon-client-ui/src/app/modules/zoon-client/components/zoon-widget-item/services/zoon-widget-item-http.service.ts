@@ -161,6 +161,7 @@ export class ZoonWidgetItemHttpService {
     // add params to the header
     let headers = new HttpHeaders();
     for (const [key, value] of Object.entries(payload)) {
+      if (value == null) continue; // guard: skip null/undefined
       // @ts-ignore
       headers = headers.append(key, value);
     }
@@ -193,6 +194,7 @@ export class ZoonWidgetItemHttpService {
     // add params to the header
     let headers = new HttpHeaders();
     for (const [key, value] of Object.entries(headerPayload)) {
+      if (value == null) continue; // guard: skip null/undefined (headers.append throws on them)
       // @ts-ignore
       headers = headers.append(key, value);
     }
@@ -321,7 +323,9 @@ export class ZoonWidgetItemHttpService {
     url = url.replace('{entityType}', entityType);
 
     let headers = new HttpHeaders();
-    headers = headers.append('containerJcrUUID', containerJcrUUID);
+    if (!!containerJcrUUID) {
+      headers = headers.append('containerId', containerJcrUUID);
+    }
 
     if (!!headerParameterOrigin?.jcrUUIDOrigin) {
       headers = headers.append('jcrUUIDOrigin', headerParameterOrigin.jcrUUIDOrigin);

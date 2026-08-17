@@ -182,7 +182,7 @@ public class ItemController {
     @GetMapping(value = "/new/")
     @Operation(description = ConstantsSwagger.SWAGGER_GET_NEW_ITEM_ACTION)
     public ResponseEntity<Object> getNewItemActions(@Parameter(description = ConstantsDoc.DOC_USED_ENTITY_TYPE, required = true) @RequestHeader() String entityType,
-                                                    @Parameter(description = ConstantsDoc.DOC_USED_CONTAINER_ID, required = true) @RequestHeader() String containerId,
+                                                    @Parameter(description = ConstantsDoc.DOC_USED_CONTAINER_ID, required = false) @RequestHeader(required = false) String containerId,
                                                     @Parameter(description = ConstantsDoc.DOC_USED_FILTERS) @RequestHeader(required = false) String jcrUUIDOrigin,
                                                     @Parameter(description = ConstantsDoc.DOC_USED_FILTERS) @RequestHeader(required = false) String textOrigin) {
         return new ResponseEntity<>(service.getNewItemByEntityType(entityType, containerId, jcrUUIDOrigin, textOrigin), HttpStatus.OK);

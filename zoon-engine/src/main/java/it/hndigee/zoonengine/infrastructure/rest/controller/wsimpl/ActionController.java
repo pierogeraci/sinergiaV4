@@ -62,7 +62,7 @@ public class ActionController {
             @RequestHeader(X_USERNAME) String currentUser,
             @RequestParam String actionName,
             @RequestParam String containerId,
-            @RequestParam String processId,
+            @RequestParam(required = false, defaultValue = "") String processId,
             @RequestBody ItemDTO itemDTO) throws CompileException, ClassNotFoundException, InvocationTargetException, NoSuchMethodException, InstantiationException, IllegalAccessException {
         Map<String, Object> currentUserInfo = createCurrentUserInfo(currentGroup, currentRole, currentProfile, currentUser);
         Item item = itemDTO2ItemMapper.inputRequestObj2DomainObj(itemDTO);
