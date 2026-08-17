@@ -113,11 +113,7 @@ public class MyLogsUserController extends SearchAbstractController<MyLogUser, Lo
     @Operation(description = ConstantsSwagger.SWAGGER_SEARCH_LOG_USER)
     public ResponseEntity<List<MyLogUser>> getAllMyLogUserByDataAssociated(HttpServletRequest request, @Parameter(description = ConstantsDoc.DOC_USED_SEARCH_ID, required = true) @PathVariable(ConstantsParameters.IDDATAASSOCIATED) String idDataAssociated,
                                                                            @Parameter(description = ConstantsDoc.DOC_USED_FILTERS) @RequestHeader(value = ConstantsParameters.SEARCH_FILTERS, required = false) String search) {
-        String filters = "flagDelete==0;idDataAssociated==".concat(idDataAssociated);
-        if (search != null) {
-            filters = filters.concat(";").concat(search);
-        }
-        return new ResponseEntity<>((List<MyLogUser>) super.findByFilters("creationDate", ConstantsParameters.SEARCH_TYPE_DESC, filters, MyLogUser.class), HttpStatus.OK);
+        return new ResponseEntity<>(((MyLogUserRepository) getRepository()).findByIdDataAssociatedAndFlagDeleteOrderByCreationDateDesc(idDataAssociated, "0"), HttpStatus.OK);
     }
 
     /**

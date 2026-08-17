@@ -66,11 +66,17 @@ public class ItemServiceImpl implements ItemService {
         Map<String, Object> queryParams = new LinkedHashMap<>();
         queryParams.put("collectionName", collectionName);
         Object item = restTemplate.getForObject(ConstantsUrl.Framework.GET_ITEM_BY_JCRUUID.replace("{itemId}", itemId), new HttpHeaders(), null, queryParams, Object.class);
+        LinkedHashMap<String, Object> itemForLog;
         try {
-            LinkedHashMap<String, Object> itemForLog = queryService.getItemByIdForLog(itemId, collectionName);
+            itemForLog = queryService.getItemByIdForLog(itemId, collectionName);
+        } catch (Exception e) {
+            log.debug("getItemByIdForLog non disponibile per {}: {}", itemId, e.getMessage());
+            itemForLog = buildFallbackItemForLog(itemId, collectionName);
+        }
+        try {
             mylog.saveLogUser(ConstantsMultilingual.MSG_LOG_GET_ITEM_DETAILS, ConstantsMultilingual.MSG_LOG_GET_ITEM_DETAILS, itemForLog);
         } catch (Exception e) {
-            log.warn("Impossibile salvare log per item {}: {}", itemId, e.getMessage());
+            log.warn("saveLogUser fallito per item {}: {}", itemId, e.getMessage());
         }
         return item;
     }
@@ -185,14 +191,18 @@ public class ItemServiceImpl implements ItemService {
         queryParams.put("profileId", profileJcrUUID);
         queryParams.put("permission", permission);
         LinkedHashMap<String, Object> response = (LinkedHashMap<String, Object>) restTemplate.postForObject(ConstantsUrl.Framework.POST_COLLABORATOR, null, new HttpHeaders(), null, queryParams, Object.class);
-        LinkedHashMap<String, Object> itemForLog = null;
         if (response == null) {
             response = new LinkedHashMap<>();
         }
+        LinkedHashMap<String, Object> itemForLog;
         try {
             itemForLog = queryService.getItemByIdForLog(itemId, collectionName);
+        } catch (Exception e) {
+            log.debug("getItemByIdForLog non disponibile per {}: {}", itemId, e.getMessage());
+            itemForLog = buildFallbackItemForLog(itemId, collectionName);
+        }
+        try {
             LinkedHashMap<String, Object> profileToShare = (LinkedHashMap<String, Object>) response.get("data");
-
             Multilingual descriptionMultilingual = ConstantsMultilingual.MSG_LOG_ADD_COLLABORATOR.build(new Multilingual(profileToShare));
             mylog.saveLogUser(descriptionMultilingual, descriptionMultilingual, itemForLog);
         } catch (Exception ex) {
@@ -211,16 +221,33 @@ public class ItemServiceImpl implements ItemService {
         if (response == null) {
             response = new LinkedHashMap<>();
         }
+        LinkedHashMap<String, Object> itemForLog2;
         try {
-            LinkedHashMap<String, Object> itemForLog = queryService.getItemByIdForLog(itemId, collectionName);
+            itemForLog2 = queryService.getItemByIdForLog(itemId, collectionName);
+        } catch (Exception e) {
+            log.debug("getItemByIdForLog non disponibile per {}: {}", itemId, e.getMessage());
+            itemForLog2 = buildFallbackItemForLog(itemId, collectionName);
+        }
+        try {
             LinkedHashMap<String, Object> profileToShare = (LinkedHashMap<String, Object>) response.get("data");
-
             Multilingual descriptionMultilingual = ConstantsMultilingual.MSG_LOG_REMOVE_COLLABORATOR.build(new Multilingual(profileToShare));
-            mylog.saveLogUser(descriptionMultilingual, descriptionMultilingual, itemForLog);
+            mylog.saveLogUser(descriptionMultilingual, descriptionMultilingual, itemForLog2);
         } catch (Exception ex) {
             log.error("error logging remove collaborator", ex);
         }
         return (Boolean) response.get("response");
+    }
+
+    /**
+     * Costruisce una mappa minimale per il log quando getItemByIdForLog non è disponibile.
+     */
+    private LinkedHashMap<String, Object> buildFallbackItemForLog(String itemId, String collectionName) {
+        LinkedHashMap<String, Object> map = new LinkedHashMap<>();
+        map.put("itemId", itemId);
+        map.put("entityName", collectionName);
+        map.put("title", null);
+        map.put("state", new LinkedHashMap<>());
+        return map;
     }
 
 }

@@ -177,12 +177,13 @@ export class ZoonAssetHttpService {
    * @param {string} jcrUUID
    * @return {Observable<any>} Observable del rest di getAssetAll
    */
-  getAssetAll(jcrUUID: string): Observable<any> {
+  getAssetAll(jcrUUID: string, collectionName?: string): Observable<any> {
     const url = this._zAssetPathSrv.getAssetAll();
 
-    // set header parameter itemJCRUUID
+    // set header parameter itemId and collectionName
     let headers = new HttpHeaders();
-    headers = headers.append('itemJCRUUID', jcrUUID);
+    if (jcrUUID != null) headers = headers.append('itemId', jcrUUID);
+    if (collectionName != null) headers = headers.append('collectionName', collectionName);
 
     return this._http.get<any>(url, {headers})
       .pipe(

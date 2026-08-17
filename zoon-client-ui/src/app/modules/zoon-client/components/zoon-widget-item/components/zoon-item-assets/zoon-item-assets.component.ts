@@ -234,7 +234,7 @@ export class ZoonItemAssetsComponent implements OnInit, OnDestroy, AfterViewInit
 
     // do rest for results
     this.subscriptionCollection.getAssetAll =
-      this._zAssetHttpSrv.getAssetAll(this.item.data.jcrUUID)
+      this._zAssetHttpSrv.getAssetAll(this.item.data.jcrUUID, this.item.data.entityJcrName)
         .subscribe((response: any) => {
           // set condition stop view spinner
           this.isLoading = false;

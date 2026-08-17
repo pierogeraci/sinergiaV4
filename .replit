@@ -75,7 +75,7 @@ outputType = "console"
 
 [[workflows.workflow.tasks]]
 task = "shell.exec"
-args = "cd log-manager && mvn clean package -DskipTests -q && SERVER_PORT=8080 java -Dserver.address=127.0.0.1 -jar target/log-manager-1.6.0.jar"
+args = "cd log-manager && mvn clean package -DskipTests -q && SERVER_PORT=8080 java -Dserver.address=127.0.0.1 --add-opens java.base/java.nio.charset=ALL-UNNAMED --add-opens java.base/java.lang.reflect=ALL-UNNAMED --add-opens java.base/java.lang=ALL-UNNAMED --add-opens java.base/java.util=ALL-UNNAMED --add-opens java.management/javax.management=ALL-UNNAMED --add-opens java.base/java.text=ALL-UNNAMED --add-opens java.base/java.io=ALL-UNNAMED --add-opens java.base/java.nio=ALL-UNNAMED --add-opens java.base/java.lang.ref=ALL-UNNAMED -jar target/log-manager-1.6.0.jar"
 
 [[workflows.workflow]]
 name = "communicator"

@@ -26,6 +26,8 @@ public interface MyLogUserRepository extends BaseAbstractRepository<MyLogUser, L
      */
     List<MyLogUser> getAllByIdDataAssociatedEquals(String idDataAssociated);
 
+    List<MyLogUser> findByIdDataAssociatedAndFlagDeleteOrderByCreationDateDesc(String idDataAssociated, String flagDelete);
+
     /**
      * {@value ConstantsDoc#DOC_FIND_BY_FILTERS}
      *

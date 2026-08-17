@@ -19,6 +19,7 @@ spring:
   profiles:
     active: "dev"
   jmx:
+    enabled: false
     default-domain: log-manager
   liquibase:
     change-log: classpath:liquibase/changelog/db.changelog-master.xml
@@ -29,6 +30,9 @@ spring:
     properties:
       hibernate:
         default_schema: log_manager
+        generate_statistics: false
+        bytecode:
+          provider: none
         jdbc:
           lob:
             non_contextual_creation: true

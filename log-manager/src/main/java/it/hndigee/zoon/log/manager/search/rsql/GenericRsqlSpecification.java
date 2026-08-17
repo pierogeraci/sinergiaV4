@@ -1,7 +1,6 @@
 package it.hndigee.zoon.log.manager.search.rsql;
 
 import cz.jirutka.rsql.parser.ast.ComparisonOperator;
-import io.vavr.control.Try;
 import it.hndigee.zoon.log.manager.utils.ConstantsDoc;
 import org.springframework.data.jpa.domain.Specification;
 
@@ -163,10 +162,17 @@ public class GenericRsqlSpecification<T> implements Specification<T> {
                 }
                 return arg;
             } else if (type.equals(Date.class)) {
-                return Try.of(() -> new SimpleDateFormat("yyyy-MM-dd").parse(arg))
-                        .getOrElseThrow(x -> new IllegalArgumentException());
+                try {
+                    return new SimpleDateFormat("yyyy-MM-dd").parse(arg);
+                } catch (Exception e) {
+                    throw new IllegalArgumentException(e);
+                }
             } else if (type.equals(Timestamp.class)) {
-                return Try.of(() -> Date.from(Instant.parse(arg))).getOrElseThrow(x -> new IllegalArgumentException());
+                try {
+                    return Date.from(Instant.parse(arg));
+                } catch (Exception e) {
+                    throw new IllegalArgumentException(e);
+                }
             } else if (type.equals(Integer.class)) {
                 return Integer.parseInt(arg);
             } else if (type.equals(Long.class)) {

@@ -87,7 +87,7 @@ export class ZoonItemHistoryComponent implements OnInit, OnDestroy {
       this.historyList[period.key] = [];
       const payload = {} as any;
       payload.search = period.rsql;
-      payload.itemJCRUUID = this.item.data.jcrUUID;
+      payload.itemId = this.item.data.jcrUUID;
 
       // do rest for results
       this.subscriptionCollection.getItemDetails =
