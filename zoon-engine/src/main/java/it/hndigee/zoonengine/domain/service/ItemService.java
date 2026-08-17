@@ -35,8 +35,10 @@ import static it.hndigee.zoonengine.domain.model.ZoonProperty.ZoonPropertyType.W
 import static it.hndigee.zoonengine.domain.model.ZoonProperty.ZoonPropertyWidget.AUTOCOMPLETE;
 import static it.hndigee.zoonengine.domain.model.ZoonProperty.ZoonPropertyWidget.COMBOBOX;
 import static it.hndigee.zoonengine.domain.model.search.SearchLogicalCondition.AND;
+import static it.hndigee.zoonengine.domain.model.search.SearchLogicalCondition.OR_GROUPED;
 import static it.hndigee.zoonengine.domain.model.search.SearchOperationType.CONTAINS;
 import static it.hndigee.zoonengine.domain.model.search.SearchOperationType.EQ;
+import static it.hndigee.zoonengine.domain.model.search.SearchOperationType.IN;
 import static it.hndigee.zoonengine.domain.model.search.SearchType.ZOON_GENERAL_SEARCH;
 import static it.hndigee.zoonengine.domain.utils.ConstEntityProperty.*;
 import static it.hndigee.zoonengine.domain.utils.ConstResponse.*;
@@ -292,26 +294,154 @@ public class ItemService implements ItemUseCase {
     private void searchResultsForEntityList(String tenantId, List<String> entityList, List<ItemDocument> searchResults, SearchCriteria criteria) throws CloneNotSupportedException {
 
         List<SearchFilter> filters = criteria.getFilters();
-        Object valueFound = null;
-        for (SearchFilter searchFilter : filters) {
-            if (ZOON_GENERAL_SEARCH.getCode().equals(searchFilter.getFieldName())) {
-                valueFound = searchFilter.getValue();
+
+        // --- Extract zoonGeneralSearch (virtual field, expanded per-entity) ---
+        Object generalSearchValue = null;
+        for (SearchFilter sf : filters) {
+            if (ZOON_GENERAL_SEARCH.getCode().equals(sf.getFieldName())) {
+                generalSearchValue = sf.getValue();
             }
         }
-        final Object value = valueFound;
-        // removeIf avoids ConcurrentModificationException (removal inside for-each above)
-        filters.removeIf(searchFilter -> ZOON_GENERAL_SEARCH.getCode().equals(searchFilter.getFieldName()));
+        final Object generalValue = generalSearchValue;
+        filters.removeIf(sf -> ZOON_GENERAL_SEARCH.getCode().equals(sf.getFieldName()));
+
+        // --- Extract zoonTagSearch (virtual field: tag-name lookup → item-ID IN filter) ---
+        Object tagSearchValue = null;
+        for (SearchFilter sf : filters) {
+            if (VIRTUAL_FIELD_TAG_SEARCH.equals(sf.getFieldName())) {
+                tagSearchValue = sf.getValue();
+            }
+        }
+        final Object tagValue = tagSearchValue;
+        filters.removeIf(sf -> VIRTUAL_FIELD_TAG_SEARCH.equals(sf.getFieldName()));
+
+        // --- Extract zoonAssetSearch (virtual field, expanded to structured properties) ---
+        Object assetSearchValue = null;
+        for (SearchFilter sf : filters) {
+            if (VIRTUAL_FIELD_ASSET_SEARCH.equals(sf.getFieldName())) {
+                assetSearchValue = sf.getValue();
+            }
+        }
+        final Object assetValue = assetSearchValue;
+        filters.removeIf(sf -> VIRTUAL_FIELD_ASSET_SEARCH.equals(sf.getFieldName()));
+
+        // Tag search: resolve matching item IDs from tagInstances and add an IN filter on _id.
+        // This is done once (not per-entity) because tags reference items cross-entity.
+        if (tagValue != null) {
+            addTagSearchFilter(criteria, tenantId, String.valueOf(tagValue));
+        }
 
         SearchCriteria criteriaNew;
         for (String entityName : entityList) {
-            if (value != null) {
+            if (generalValue != null || assetValue != null) {
                 criteriaNew = criteria.clone();
-                criteriaNew.getFilters().addAll(createZoonGeneralSearchFilter(entityName, value, tenantId));
+                if (generalValue != null) {
+                    criteriaNew.getFilters().addAll(createZoonGeneralSearchFilter(entityName, generalValue, tenantId));
+                }
+                if (assetValue != null) {
+                    criteriaNew.getFilters().addAll(createZoonAssetSearchFilter(entityName, assetValue, tenantId));
+                }
             } else {
                 criteriaNew = criteria;
             }
             searchResults.addAll(mongoDbOutputPort.search(criteriaNew, tenantId, entityName + INSTANCES, ItemDocument.class).getItems());
         }
+    }
+
+    /**
+     * Queries the tagInstances collection for tags whose name contains {@code tagText},
+     * collects the linked item IDs and adds an IN filter on {@code _id} to the given criteria.
+     * If no matching tags are found, a never-match filter is added so that the search
+     * returns no results (instead of silently returning everything).
+     */
+    private void addTagSearchFilter(SearchCriteria criteria, String tenantId, String tagText) {
+        SearchCriteria tagCriteria = new SearchCriteria();
+        SearchFilter nameFilter = new SearchFilter(DATA + PROPERTY_NAME, CONTAINS, AND, tagText);
+        tagCriteria.setFilters(new ArrayList<>(List.of(nameFilter)));
+        // Use a very large page size so all matching tag documents are retrieved, not just the first 10.
+        tagCriteria.setPageNumber(0);
+        tagCriteria.setPageSize(Integer.MAX_VALUE);
+
+        Set<ObjectId> matchingItemIds = new HashSet<>();
+        try {
+            SearchResults<ItemDocument> tagResults =
+                    mongoDbOutputPort.search(tagCriteria, tenantId, TAG + INSTANCES, ItemDocument.class);
+
+            for (ItemDocument tagDoc : tagResults.getItems()) {
+                Object entriesObj = tagDoc.getData().get(PROPERTY_ENTRIES);
+                if (entriesObj instanceof List<?> entries) {
+                    for (Object entryObj : entries) {
+                        if (entryObj instanceof LinkedHashMap<?, ?> entry) {
+                            Object taggedEntityObj = entry.get(TAGGED_ENTITY);
+                            if (taggedEntityObj instanceof LinkedHashMap<?, ?> taggedEntity) {
+                                Object itemIdObj = taggedEntity.get(PROPERTY_ITEM_ID);
+                                if (itemIdObj instanceof String s && !s.isBlank()) {
+                                    try {
+                                        matchingItemIds.add(new ObjectId(s));
+                                    } catch (IllegalArgumentException ignored) {
+                                        log.debug("addTagSearchFilter: invalid ObjectId string in tag entry: {}", s);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (Exception e) {
+            log.warn("addTagSearchFilter: tag lookup failed for '{}': {}", tagText, e.getMessage());
+        }
+
+        // Use OR_GROUPED so this IN constraint is OR-ed with the general/asset text-search
+        // filters rather than AND-ed.  The intended semantics are: return items that match
+        // the search text in any normal property OR have a tag whose name matches the text.
+        SearchFilter idFilter = new SearchFilter();
+        idFilter.setFieldName("_id");
+        idFilter.setLogicalCondition(OR_GROUPED);
+        if (matchingItemIds.isEmpty()) {
+            // No tags match → this OR branch contributes nothing; other branches (general
+            // text, asset) still apply.
+            idFilter.setOperationType(EQ);
+            idFilter.setValue("__tag_search_no_match__");
+        } else {
+            idFilter.setOperationType(IN);
+            idFilter.setValue(new ArrayList<>(matchingItemIds));
+        }
+        criteria.getFilters().add(idFilter);
+    }
+
+    /**
+     * Returns CONTAINS filters for the entity's uploaded-attachment fields ({@code data.resources.*})
+     * and the entity's structured-property string fields (file names, extensions, etc.).
+     *
+     * <p>Uploaded assets are persisted under {@code data.resources} with keys such as
+     * {@code originalFilename}, {@code fileExtension}, {@code description}, and
+     * {@code externalLink}.  These fields are not part of the entity schema so they are
+     * always added.  Structured-property string fields are added on top if the entity
+     * defines any, so that both database-backed file metadata and model-defined file
+     * properties are covered.</p>
+     */
+    private List<SearchFilter> createZoonAssetSearchFilter(String entityName, Object value, String tenantId) {
+        // Core attachment fields stored under data.resources by AssetService
+        List<String> fieldNameList = new ArrayList<>(List.of(
+                DATA + RESOURCES + "." + PROPERTY_ORIGINAL_FILE_NAME,
+                DATA + RESOURCES + "." + PROPERTY_FILE_EXTENSION,
+                DATA + RESOURCES + "." + PROPERTY_DESCRIPTION,
+                DATA + RESOURCES + "." + PROPERTY_EXTERNAL_LINK
+        ));
+
+        // Also include entity-defined structured-property string fields (additional file metadata)
+        try {
+            ZoonEntity zoonEntity = zoonEntityUseCase.findByNameLastVersion(entityName, tenantId);
+            zoonEntity.getStructuredProperties().stream()
+                    .flatMap(sp -> sp.getProperties().stream())
+                    .filter(p -> p.isSearchable() && ZoonProperty.ZoonPropertyType.STRING.equals(p.getType()))
+                    .map(p -> DATA + p.getPropertyName())
+                    .forEach(fieldNameList::add);
+        } catch (Exception e) {
+            log.debug("createZoonAssetSearchFilter: could not load entity '{}': {}", entityName, e.getMessage());
+        }
+
+        return SearchFilter.searchFilterZoonGeneralSearch(fieldNameList, value);
     }
 
     @Override

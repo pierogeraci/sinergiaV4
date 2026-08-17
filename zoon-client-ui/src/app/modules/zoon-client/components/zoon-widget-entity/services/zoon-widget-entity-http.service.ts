@@ -96,6 +96,17 @@ export class ZoonWidgetEntityHttpService {
           searchType = stMap[f.rsqlSF] || null;
           return null;
         }
+        // workflow state: rsqlSF 'true' = ended (Completed/Aborted), 'false' = active (not ended).
+        // Items with no taskSummary are treated as active by MongoDB's NIN semantics (field absent → not in list).
+        if (f.rsqlPF === 'workflow_ended') {
+          const ended = String(f.rsqlSF) === 'true';
+          return {
+            fieldName: 'taskSummary.status',
+            operationType: ended ? 'IN' : 'NIN',
+            logicalCondition: 'AND',
+            value: ['Completed', 'Aborted']
+          };
+        }
         // date comboboxes / custom ranges on creationDate & lastModified
         if (f.rsqlPF === 'creationDate' || f.rsqlPF === 'lastModified') {
           const fieldName = f.rsqlPF === 'lastModified' ? 'modificationDate' : 'creationDate';
@@ -124,6 +135,29 @@ export class ZoonWidgetEntityHttpService {
       if (f.type === 'general' && typeof f.rsqlSF === 'string' && f.rsqlSF.trim() !== '' && f.rsqlPF === 'general') {
         return {
           fieldName: 'zoonGeneralSearch',
+          operationType: 'EQ',
+          logicalCondition: 'AND',
+          value: f.rsqlSF.trim()
+        };
+      }
+      // TAG filter: backend queries tagInstances for tags whose name contains the text,
+      // then returns only items linked to those tags (IN filter on _id).
+      if (f.type === 'general' && f.rsqlPF === 'generalTAG' &&
+          typeof f.rsqlSF === 'string' && f.rsqlSF.trim() !== '') {
+        return {
+          fieldName: 'zoonTagSearch',
+          operationType: 'EQ',
+          logicalCondition: 'AND',
+          value: f.rsqlSF.trim()
+        };
+      }
+      // ASSET filter: backend searches only in the entity's structured-property string fields
+      // (file names, extensions, and other asset sub-document properties) rather than all
+      // searchable properties, producing a narrower, asset-specific result set.
+      if (f.type === 'general' && f.rsqlPF === 'generalASSET' &&
+          typeof f.rsqlSF === 'string' && f.rsqlSF.trim() !== '') {
+        return {
+          fieldName: 'zoonAssetSearch',
           operationType: 'EQ',
           logicalCondition: 'AND',
           value: f.rsqlSF.trim()

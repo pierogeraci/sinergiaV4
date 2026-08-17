@@ -77,6 +77,22 @@ public class ConstEntityProperty {
     public static final String ASSIGNEE = "taskSummary.actualOwner";
     public static final String PROFILE = "profile";
 
+    /** Virtual filter field name: general free-text expanded per-entity to searchable string properties. */
+    public static final String VIRTUAL_FIELD_GENERAL_SEARCH = "zoonGeneralSearch";
 
+    /**
+     * Virtual filter field name for TAG search.
+     * When present in a SearchCriteria, ItemService queries the tagInstances collection
+     * for tags whose name contains the value, then restricts items to those linked item IDs.
+     */
+    public static final String VIRTUAL_FIELD_TAG_SEARCH = "zoonTagSearch";
+
+    /**
+     * Virtual filter field name for ASSET/file search.
+     * When present in a SearchCriteria, ItemService expands the value into CONTAINS filters
+     * against the entity's structured-property string fields (file names, extensions, etc.)
+     * rather than all searchable properties.
+     */
+    public static final String VIRTUAL_FIELD_ASSET_SEARCH = "zoonAssetSearch";
 
 }
