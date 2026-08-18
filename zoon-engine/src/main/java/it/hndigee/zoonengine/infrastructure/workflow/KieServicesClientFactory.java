@@ -36,10 +36,18 @@ public class KieServicesClientFactory {
     }
 
 
+    private static final String DEFAULT_KIE_TENANT_ID = "ZoonEngine";
+
     public KieServicesClient getClientForTenant(String tenantId) {
         return clientCache.computeIfAbsent(tenantId, id -> {
+            // Try the exact tenant first; fall back to the global "ZoonEngine" seed config
+            // (needed in local AUTH_MODE where JWT realm = "master" but MongoDB has tenantId = "ZoonEngine")
             JbpmServerConfigDocument config = workflowConfigService
                     .findKieServerConfigByTenantId(tenantId, MASTER_DB_NAME)
+                    .or(() -> {
+                        log.warn("KIE config non trovata per tenant '{}', fallback su '{}'", tenantId, DEFAULT_KIE_TENANT_ID);
+                        return workflowConfigService.findKieServerConfigByTenantId(DEFAULT_KIE_TENANT_ID, MASTER_DB_NAME);
+                    })
                     .orElseThrow(() -> new IllegalArgumentException(NO_KIE_CONFIG_FOR_TENANT_ERROR_CODE + " " + tenantId));
 
             KieServicesConfiguration conf = KieServicesFactory.newRestConfiguration(
