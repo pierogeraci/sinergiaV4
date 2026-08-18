@@ -24,7 +24,7 @@
                     <div class=" d-flex align-items-center">
                       <div class="d-flex flex-column flex-wrap">
                         <p class="mb-1 w-25">{{"zoon-client.item-history.item-state-label" | translate}}</p>
-                        <p class="fw-bold text-break">{{activity.additionalDataMultilingual.state[language]}}</p>
+                        <p class="fw-bold text-break">{{activity.additionalDataMultilingual.state[language] || activity.additionalDataMultilingual.state['it'] || activity.additionalDataMultilingual.state['en']}}</p>
                       </div>
                       <div class="d-flex align-items-center">
                         <p class="ps-3 zs-text-color--waterblue fw-bold">{{activity.activityMultilingual[language]}}</p>

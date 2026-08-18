@@ -85,7 +85,13 @@ public class LogServiceImpl implements LogService {
         myUserLogDTO.setActivityMultilingual(activity.toString());
         myUserLogDTO.setDescriptionMultilingual(description.toString());
         myUserLogDTO.setAdditionalData("{\"" + ConstantsParameters.PROPERTY_TITLE + "\":\"" + title + "\",\"" + ConstantsParameters.PROPERTY_ENTITY_JCR_NAME + "\":\"" + entityName + "\",\"" + ConstantsParameters.PROPERTY_ENTITY_COLOR + "\":\"" + entityColor + "\"}");
-        myUserLogDTO.setAdditionalDataMultilingual("{\"" + ConstantsParameters.PROPERTY_STATE + "\":" + workflowState.toString() + "}");
+        // Normalise: ensure both "it" and "en" keys are always present so the
+        // Angular Storia tab never gets undefined for the active language.
+        Multilingual normalisedState = new Multilingual(
+                workflowState.getIt() != null ? workflowState.getIt() : workflowState.getEn(),
+                workflowState.getEn() != null ? workflowState.getEn() : workflowState.getIt()
+        );
+        myUserLogDTO.setAdditionalDataMultilingual("{\"" + ConstantsParameters.PROPERTY_STATE + "\":" + normalisedState.toString() + "}");
         // TODO sostituire con titleUser
         String nominative = buildNominative(authInfo.getFirstname(), authInfo.getLastname(), authInfo.getUsername());
         myUserLogDTO.setAdditionalUserData("{\"" + ConstantsParameters.PROPERTY_NOMINATIVE + "\":\"" + nominative + "\"}");
