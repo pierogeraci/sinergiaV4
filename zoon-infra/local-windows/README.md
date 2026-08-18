@@ -16,6 +16,7 @@ local-windows\
 ├── start-kie.bat           ← avvia WildFly/KIE Server
 ├── start-keycloak.bat      ← avvia Keycloak (opzionale)
 ├── start-all.bat           ← avvia tutti i microservizi + Admin UI
+├── restore-db.bat          ← ripristina PostgreSQL + MongoDB dallo snapshot
 ├── start-admin-ui.bat      ← avvia solo l'Admin UI (:5000)
 ├── start-client-ui.bat     ← avvia solo la Client UI (:4200)
 ├── stop-all.bat            ← ferma tutti i servizi
@@ -303,3 +304,23 @@ Ogni servizio parte in una **finestra separata** con i log visibili. Per fermare
 
 - Gli utenti creati dall'Admin UI vengono salvati in MongoDB ma **non** in PostgreSQL: per farli accedere al login locale va inserita la riga corrispondente in `zoon_user_manager.ana_utn_tab` (limite noto della piattaforma).
 - I JAR sono già compilati: per aggiornarli dopo modifiche al codice, ricompila sull'ambiente di sviluppo (`zoon-infra/local/build-all.sh`) e sostituisci i file in `builds\`.
+
+---
+
+## Ripristino dei dati (restore da snapshot)
+
+Il pacchetto include uno snapshot dei DB in `data-snapshot/` (PostgreSQL dump + 25 collection MongoDB).  
+Per ripristinarlo usa:
+
+```bat
+restore-db.bat              ← ripristina entrambi
+restore-db.bat --pg-only    ← solo PostgreSQL
+restore-db.bat --mongo-only ← solo MongoDB
+```
+
+**Prerequisiti**: PostgreSQL e MongoDB in esecuzione, Node.js nel PATH.  
+**Attenzione**: i dati attuali vengono sovrascritti senza possibilità di annullare.
+
+Lo script installa automaticamente il modulo Node.js `mongodb` in `%TEMP%\mongonode` la prima volta.  
+Al termine: `start-kie.bat` → `start-all.bat` → login `admin / Test1234!`.
+
