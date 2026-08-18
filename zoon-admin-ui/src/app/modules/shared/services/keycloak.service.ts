@@ -136,11 +136,16 @@ export class KeycloakService {
       if (!token) return null;
       try {
         const p = JSON.parse(atob(token.split('.')[1]));
+        // Derive given_name / family_name from JWT claims or split name
+        const given_name  = p.given_name  || (p.name ? p.name.split(' ')[0] : '');
+        const family_name = p.family_name || (p.name ? p.name.split(' ').slice(1).join(' ') : '');
         return {
-          username: p.preferred_username,
-          email:    p.email,
-          name:     p.name,
-          roles:    p.roles || []
+          username:    p.preferred_username,
+          email:       p.email,
+          name:        p.name,
+          given_name,
+          family_name,
+          roles:       p.roles || []
         };
       } catch { return null; }
     }

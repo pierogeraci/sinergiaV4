@@ -45,9 +45,12 @@ export class WidgetProfileComponent {
    */
   private getUserData():void {
     const data = this._keycloakSrv.getUserInfo();
-    this.userInitials = data?.given_name[0] + data?.family_name[0];
-    this.nameSurname = data?.name;
-    this.email = data?.email;
+    if (!data) return;
+    const g = data.given_name  ?? '';
+    const f = data.family_name ?? '';
+    this.userInitials = (g[0] ?? '') + (f[0] ?? '');
+    this.nameSurname  = data.name ?? `${g} ${f}`.trim();
+    this.email        = data.email ?? '';
   }
 
   /**
