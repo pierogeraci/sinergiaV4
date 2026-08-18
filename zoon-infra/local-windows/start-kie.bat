@@ -18,23 +18,21 @@ if not exist "%WILDFLY_HOME%\bin\standalone.bat" (
 )
 
 REM =============================================================================
-REM 1) Installa il KJAR nel repository Maven locale (%USERPROFILE%\.m2)
-REM    Necessario affinche' KIE Server possa risolvere le dipendenze del container.
+REM 1) Organizza il KJAR dentro builds\kjar-repo\ con struttura Maven
+REM    KIE Server resolvera' le dipendenze da li' (vedi maven-settings.xml).
+REM    Il jar originale in builds\ non viene spostato ne' rinominato.
 REM =============================================================================
-echo [KIE] Installazione KJAR nel repository Maven locale...
-
-set M2_DIR=%USERPROFILE%\.m2\repository\it\hndigee\zoon\zoon-workflows\1.0.0
-if not exist "%M2_DIR%" mkdir "%M2_DIR%"
-
 set KJAR_SRC=%BUILDS%\zoon-workflows-1.0.0.jar
-if not exist "%KJAR_SRC%" (
-  echo [WARN] KJAR non trovato in %KJAR_SRC%
-  echo        Assicurati che il file sia presente nella cartella builds\.
-) else (
-  copy /Y "%KJAR_SRC%" "%M2_DIR%\zoon-workflows-1.0.0.jar" >NUL
+set KJAR_REPO=%BUILDS%\kjar-repo\it\hndigee\zoon\zoon-workflows\1.0.0
 
-  REM Genera POM minimo se non esiste gia'
-  if not exist "%M2_DIR%\zoon-workflows-1.0.0.pom" (
+if not exist "%KJAR_SRC%" (
+  echo [WARN] KJAR non trovato: %KJAR_SRC%
+  echo        Assicurati che builds\zoon-workflows-1.0.0.jar sia presente.
+) else (
+  if not exist "%KJAR_REPO%" mkdir "%KJAR_REPO%"
+  copy /Y "%KJAR_SRC%" "%KJAR_REPO%\zoon-workflows-1.0.0.jar" >NUL
+
+  if not exist "%KJAR_REPO%\zoon-workflows-1.0.0.pom" (
     (
       echo ^<?xml version="1.0" encoding="UTF-8"?^>
       echo ^<project^>
@@ -44,21 +42,41 @@ if not exist "%KJAR_SRC%" (
       echo   ^<version^>1.0.0^</version^>
       echo   ^<packaging^>jar^</packaging^>
       echo ^</project^>
-    ) > "%M2_DIR%\zoon-workflows-1.0.0.pom"
+    ) > "%KJAR_REPO%\zoon-workflows-1.0.0.pom"
   )
 
-  echo [KIE] KJAR installato in: %M2_DIR%
+  echo [KIE] KJAR pronto in: %KJAR_REPO%
 )
 
 REM =============================================================================
-REM 2) Pre-popola kie-server.xml con il container zoon-workflows_1.0.0
-REM    KIE Server legge questo file all'avvio e ricrea i container definiti.
-REM    Il file viene scritto solo se non esiste, per non sovrascrivere
-REM    configurazioni aggiuntive create dall'utente.
+REM 2) Crea maven-settings.xml dentro builds\ (una sola volta)
+REM    Dice a KIE Server di usare builds\kjar-repo\ come repository Maven locale,
+REM    senza toccare %USERPROFILE%\.m2.
+REM =============================================================================
+set MVN_SETTINGS=%BUILDS%\maven-settings.xml
+set KJAR_REPO_ROOT=%BUILDS%\kjar-repo
+
+if not exist "%MVN_SETTINGS%" (
+  echo [KIE] Creazione maven-settings.xml in builds\...
+  (
+    echo ^<?xml version="1.0" encoding="UTF-8"?^>
+    echo ^<settings xmlns="http://maven.apache.org/SETTINGS/1.0.0"^>
+    echo   ^<localRepository^>%KJAR_REPO_ROOT%^</localRepository^>
+    echo   ^<offline^>true^</offline^>
+    echo ^</settings^>
+  ) > "%MVN_SETTINGS%"
+  echo [KIE] maven-settings.xml creato: %MVN_SETTINGS%
+) else (
+  echo [KIE] maven-settings.xml gia' presente - mantenuto invariato.
+)
+
+REM =============================================================================
+REM 3) Pre-popola kie-server.xml per auto-deploy del container all'avvio
+REM    Viene creato solo se non esiste, per non sovrascrivere altri container
+REM    aggiunti manualmente dall'utente.
 REM =============================================================================
 set KIE_DATA_DIR=%WILDFLY_HOME%\standalone\data\kie
 if not exist "%KIE_DATA_DIR%" mkdir "%KIE_DATA_DIR%"
-
 set KIE_SERVER_XML=%KIE_DATA_DIR%\kie-server.xml
 
 if not exist "%KIE_SERVER_XML%" (
@@ -92,7 +110,7 @@ if not exist "%KIE_SERVER_XML%" (
 )
 
 REM =============================================================================
-REM 3) Avvia WildFly con KIE Server
+REM 4) Avvia WildFly con KIE Server
 REM =============================================================================
 echo.
 echo [KIE] Avvio WildFly da: %WILDFLY_HOME%

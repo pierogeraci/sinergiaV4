@@ -15,4 +15,5 @@ set JAVA_HOME=%JAVA11_HOME%
   -Dorg.kie.server.user=%KIE_SERVER_USER% ^
   -Dorg.kie.server.pwd=%KIE_SERVER_PASSWORD% ^
   -Dorg.kie.server.location=http://localhost:8180/kie-server/services/rest/server ^
-  -Dorg.kie.server.bypass.auth.user=true
+  -Dorg.kie.server.bypass.auth.user=true ^
+  -Dkie.maven.settings.custom=%BUILDS%\maven-settings.xml
