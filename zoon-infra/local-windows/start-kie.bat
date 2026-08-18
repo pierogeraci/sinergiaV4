@@ -71,54 +71,23 @@ if not exist "%MVN_SETTINGS%" (
 )
 
 REM =============================================================================
-REM 3) Pre-popola kie-server.xml per auto-deploy del container all'avvio
-REM    Viene creato solo se non esiste, per non sovrascrivere altri container
-REM    aggiunti manualmente dall'utente.
-REM =============================================================================
-set KIE_DATA_DIR=%WILDFLY_HOME%\standalone\data\kie
-if not exist "%KIE_DATA_DIR%" mkdir "%KIE_DATA_DIR%"
-set KIE_SERVER_XML=%KIE_DATA_DIR%\kie-server.xml
-
-if not exist "%KIE_SERVER_XML%" (
-  echo [KIE] Creazione kie-server.xml con container zoon-workflows_1.0.0...
-  (
-    echo ^<?xml version="1.0" encoding="UTF-8" standalone="yes"?^>
-    echo ^<kie-server-state^>
-    echo     ^<controllers/^>
-    echo     ^<configuration^>
-    echo         ^<configItems/^>
-    echo     ^</configuration^>
-    echo     ^<containers^>
-    echo         ^<container^>
-    echo             ^<containerId^>zoon-workflows_1.0.0^</containerId^>
-    echo             ^<releaseId^>
-    echo                 ^<groupId^>it.hndigee.zoon^</groupId^>
-    echo                 ^<artifactId^>zoon-workflows^</artifactId^>
-    echo                 ^<version^>1.0.0^</version^>
-    echo             ^</releaseId^>
-    echo             ^<status^>STARTED^</status^>
-    echo             ^<configItems/^>
-    echo             ^<messages/^>
-    echo         ^</container^>
-    echo     ^</containers^>
-    echo ^</kie-server-state^>
-  ) > "%KIE_SERVER_XML%"
-  echo [KIE] kie-server.xml creato in: %KIE_DATA_DIR%
-) else (
-  echo [KIE] kie-server.xml gia' presente - mantenuto invariato.
-  echo       Per forzare la ricreazione, elimina: %KIE_SERVER_XML%
-)
-
-REM =============================================================================
-REM 4) Avvia WildFly con KIE Server
+REM 3) Avvia WildFly con KIE Server
 REM =============================================================================
 echo.
 echo [KIE] Avvio WildFly da: %WILDFLY_HOME%
 start "KIE Server :8180 (WildFly)" cmd /k "%~dp0run-kie.bat"
 
+REM =============================================================================
+REM 4) Avvia in background il deploy del container
+REM    deploy-kie-container.bat attende che il server sia pronto (polling)
+REM    e poi crea il container via REST API se non gia' presente.
+REM    Funziona anche se kie-server.xml esisteva gia' senza il container.
+REM =============================================================================
+start "KIE Deploy container" cmd /c "%~dp0deploy-kie-container.bat"
+
 echo.
 echo KIE Server in avvio su http://localhost:8180 (attendere ~1-2 minuti)
-echo Container 'zoon-workflows_1.0.0' verra' avviato automaticamente.
+echo Il container 'zoon-workflows_1.0.0' verra' deployato automaticamente.
 echo.
-echo Verifica container:
-echo   curl -u %KIE_SERVER_USER%:%KIE_SERVER_PASSWORD% http://localhost:%KIE_SERVER_PORT%/kie-server/services/rest/server/containers
+echo Verifica container (da PowerShell usa curl.exe, non curl):
+echo   curl.exe -u %KIE_SERVER_USER%:%KIE_SERVER_PASSWORD% http://localhost:%KIE_SERVER_PORT%/kie-server/services/rest/server/containers
