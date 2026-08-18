@@ -732,3 +732,13 @@ ALTER TABLE zoon_user_manager.ana_utn_tab
 
 COMMENT ON COLUMN zoon_user_manager.ana_utn_tab.pwd_hash
     IS 'Hash BCrypt della password per autenticazione locale (auth.mode=local). NULL se autenticazione via Keycloak.';
+
+-- V3: campi first_name / last_name per visualizzare nome e cognome reali
+ALTER TABLE zoon_user_manager.ana_utn_tab
+    ADD COLUMN IF NOT EXISTS first_name varchar(250) NULL,
+    ADD COLUMN IF NOT EXISTS last_name  varchar(250) NULL;
+
+COMMENT ON COLUMN zoon_user_manager.ana_utn_tab.first_name
+    IS 'Nome dell''utente (opzionale).';
+COMMENT ON COLUMN zoon_user_manager.ana_utn_tab.last_name
+    IS 'Cognome dell''utente (opzionale).';

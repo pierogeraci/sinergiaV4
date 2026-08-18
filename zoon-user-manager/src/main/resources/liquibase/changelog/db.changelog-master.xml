@@ -4,4 +4,5 @@
                    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
     <include file="db.changelog_001_v0.0.1.xml" relativeToChangelogFile="true"/>
     <include file="db.changelog_002_local-auth.xml" relativeToChangelogFile="true"/>
+    <include file="db.changelog_003_first-last-name.xml" relativeToChangelogFile="true"/>
 </databaseChangeLog>
