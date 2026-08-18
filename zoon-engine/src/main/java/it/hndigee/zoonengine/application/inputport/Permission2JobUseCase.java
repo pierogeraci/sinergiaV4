@@ -4,6 +4,7 @@ import it.hndigee.zoonengine.domain.model.Permission2Job;
 import org.bson.types.ObjectId;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface Permission2JobUseCase {
 
@@ -14,6 +15,12 @@ public interface Permission2JobUseCase {
     Permission2Job findById(ObjectId id, String tenantId);
 
     Permission2Job findByPermissionId(ObjectId id, String tenantId);
+
+    /**
+     * Come findByPermissionId ma ritorna Optional.empty() invece di lanciare eccezione
+     * quando nessuna relazione Permission2Job esiste per il permesso indicato.
+     */
+    Optional<Permission2Job> findByPermissionIdOptional(ObjectId id, String tenantId);
 
     List<Permission2Job> findAll(String tenantId);
 

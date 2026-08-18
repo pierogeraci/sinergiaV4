@@ -139,7 +139,9 @@ public class ZoonPermissionService implements ZoonPermissionUseCase {
             oldZoonEntity.getPermissions().add(zoonPermission);
 
             if (oldZoonEntity.getJobs() != null) {
-                Permission2Job permission2Job = permission2JobUseCase.findByPermissionId(oldPermissionId, tenantId);
+                // Use Optional: the old permission might have no Permission2Job document
+                // (e.g. created before job-relation tracking, or without associated jobs).
+                Optional<Permission2Job> optOldPermission2Job = permission2JobUseCase.findByPermissionIdOptional(oldPermissionId, tenantId);
                 Permission2Job newPermission2Job = permission2JobUseCase.findByPermissionId(zoonPermission.getId(), tenantId);
                 oldZoonEntity.getJobs().forEach(job -> {
                     if (job.getPermissions() != null && job.getPermissions().stream().anyMatch(permission -> permission.getId().equals(oldPermissionId))) {
@@ -160,9 +162,12 @@ public class ZoonPermissionService implements ZoonPermissionUseCase {
                             job2EntityUseCase.removeEntityFromJob(oldJob2EntityId, childId, tenantId, currentUser);
                             job2EntityUseCase.addEntityToJob(newJob2EntityId, childId, tenantId, currentUser);
                         }
-                        if (permission2Job.getChildrenIds().contains(oldJobId)) {
-                            permission2JobUseCase.removeChildFromPermission(permission2Job.getId(), oldJobId, tenantId, currentUser);
-                        }
+                        // Only touch old Permission2Job relation if the document actually exists
+                        optOldPermission2Job.ifPresent(p2j -> {
+                            if (p2j.getChildrenIds().contains(oldJobId)) {
+                                permission2JobUseCase.removeChildFromPermission(p2j.getId(), oldJobId, tenantId, currentUser);
+                            }
+                        });
                         if (!newPermission2Job.getChildrenIds().contains(job.getId())) {
                             permission2JobUseCase.addChildToPermission(newPermission2Job.getId(), job.getId(), tenantId, currentUser);
                         }

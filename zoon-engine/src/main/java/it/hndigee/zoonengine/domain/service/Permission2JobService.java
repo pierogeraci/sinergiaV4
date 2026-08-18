@@ -165,6 +165,16 @@ public class Permission2JobService implements Permission2JobUseCase {
         return permission2JobToDocumentMapper.outputObj2DomainObj(existingRelation.get());
     }
 
+    @Override
+    public Optional<Permission2Job> findByPermissionIdOptional(ObjectId id, String tenantId) {
+        if (id == null) {
+            return Optional.empty();
+        }
+        return mongoDbOutputPort
+                .findDocumentByFieldEqualsTo("permissionId", id, tenantId, COLLECTION_NAME, Permission2JobDocument.class)
+                .map(permission2JobToDocumentMapper::outputObj2DomainObj);
+    }
+
     /**
      * Restituisce tutte le relazioni Permission2Job con almeno un figlio.
      *
