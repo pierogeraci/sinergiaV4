@@ -125,7 +125,7 @@ public class AuthServiceImpl implements AuthService {
         if (verify == null || !verify.isValid()) {
             return Boolean.FALSE;
         }
-        localAuthService.setPassword(verify.getUserId(), newPassword, username, verify.getEmail());
+        localAuthService.setPassword(verify.getUserId(), newPassword, username, verify.getEmail(), null, null);
         return Boolean.TRUE;
     }
 

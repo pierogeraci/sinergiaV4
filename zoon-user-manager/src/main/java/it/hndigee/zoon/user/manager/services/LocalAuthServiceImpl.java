@@ -63,16 +63,33 @@ public class LocalAuthServiceImpl implements LocalAuthService {
 
     @Override
     @Transactional
-    public void setPassword(String jcrUuid, String newPassword, String username, String email) {
-        int updated = entityManager.createQuery(
-                        "UPDATE User u SET u.pwdHash = :hash WHERE u.jcrUUID = :uuid")
-                .setParameter("hash", passwordEncoder.encode(newPassword))
+    public void setPassword(String jcrUuid, String newPassword, String username, String email,
+                            String firstName, String lastName) {
+        // Prova prima l'aggiornamento della password sull'utente esistente.
+        // Se firstName/lastName sono forniti, aggiorna anche quei campi quando
+        // sono ancora vuoti (backfill per utenti creati prima della V3 migration).
+        List<User> existing = entityManager
+                .createQuery("SELECT u FROM User u WHERE u.jcrUUID = :uuid", User.class)
                 .setParameter("uuid", jcrUuid)
-                .executeUpdate();
-        if (updated > 0) {
+                .setMaxResults(1)
+                .getResultList();
+
+        if (!existing.isEmpty()) {
+            User user = existing.get(0);
+            user.setPwdHash(passwordEncoder.encode(newPassword));
+            if (firstName != null && !firstName.isBlank()
+                    && (user.getFirstName() == null || user.getFirstName().isBlank())) {
+                user.setFirstName(firstName);
+            }
+            if (lastName != null && !lastName.isBlank()
+                    && (user.getLastName() == null || user.getLastName().isBlank())) {
+                user.setLastName(lastName);
+            }
+            entityManager.merge(user);
             log.info("[LocalAuth] Password aggiornata per uuid: {}", jcrUuid);
             return;
         }
+
         // Upsert: l'utente non esiste ancora in ana_utn_tab (creato da Admin UI
         // in auth.mode=local) — lo creiamo con i dati minimi richiesti.
         if (username == null || username.isBlank()) {
@@ -92,6 +109,12 @@ public class LocalAuthServiceImpl implements LocalAuthService {
         user.setUsername(username);
         user.setEmailAddress(email != null && !email.isBlank() ? email : username + "@localhost");
         user.setPwdHash(passwordEncoder.encode(newPassword));
+        if (firstName != null && !firstName.isBlank()) {
+            user.setFirstName(firstName);
+        }
+        if (lastName != null && !lastName.isBlank()) {
+            user.setLastName(lastName);
+        }
         entityManager.persist(user);
         log.info("[LocalAuth] Utente locale creato in ana_utn_tab: {} (uuid {})", username, jcrUuid);
     }

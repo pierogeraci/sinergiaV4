@@ -68,7 +68,8 @@ public class LocalAuthController {
             return ResponseEntity.badRequest().build();
         }
         localAuthService.setPassword(request.getJcrUuid(), request.getNewPassword(),
-                request.getUsername(), request.getEmail());
+                request.getUsername(), request.getEmail(),
+                request.getFirstName(), request.getLastName());
         return ResponseEntity.noContent().build();
     }
 
