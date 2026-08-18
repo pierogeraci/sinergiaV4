@@ -81,6 +81,8 @@ public class UserServiceImpl implements UserService {
         user.setEmailAddress(updateUserDTO.getEmailAddress());
         user.setIdOrganization(idOrganization);
         user.setSyncSession(syncSession);
+        user.setFirstName(updateUserDTO.getFirstName());
+        user.setLastName(updateUserDTO.getLastName());
         return repository.save(user);
     }
 

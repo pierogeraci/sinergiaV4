@@ -50,4 +50,18 @@ public class UpdateUserDTO {
     @Size(max = 250)
     private String emailAddress;
 
+    /**
+     * Nome dell'utente (opzionale – display name per la tab Storia).
+     */
+    @Schema(description = "First name of the user")
+    @Size(max = 250)
+    private String firstName;
+
+    /**
+     * Cognome dell'utente (opzionale – display name per la tab Storia).
+     */
+    @Schema(description = "Last name of the user")
+    @Size(max = 250)
+    private String lastName;
+
 }

@@ -112,9 +112,13 @@ public class LocalAuthServiceImpl implements LocalAuthService {
         dto.setIdUser(user.getId());
         dto.setJcrUUIDUser(user.getJcrUUID());
         dto.setUsername(user.getUsername());
-        // Local auth has no firstName/lastName in DB: use username as display name
-        dto.setFirstname(user.getUsername());
-        dto.setLastname("");
+        // Use real first/last name stored in ana_utn_tab; fall back to username when absent
+        String firstName = (user.getFirstName() != null && !user.getFirstName().isBlank())
+                ? user.getFirstName() : null;
+        String lastName = (user.getLastName() != null && !user.getLastName().isBlank())
+                ? user.getLastName() : null;
+        dto.setFirstname(firstName != null ? firstName : user.getUsername());
+        dto.setLastname(lastName != null ? lastName : "");
         dto.setRealm("master");
         dto.setTenantId("master");
         // Risolve il profilo dell'utente: in local mode si usa il primo profilo

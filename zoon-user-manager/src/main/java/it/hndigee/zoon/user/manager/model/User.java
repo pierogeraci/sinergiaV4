@@ -78,6 +78,18 @@ public class User {
     private String pwdHash;
 
     /**
+     * Nome dell'utente (display name per la tab Storia).
+     */
+    @Column(name = "first_name", length = 250)
+    private String firstName;
+
+    /**
+     * Cognome dell'utente (display name per la tab Storia).
+     */
+    @Column(name = "last_name", length = 250)
+    private String lastName;
+
+    /**
      * {@value ConstantsDoc#DOC_CONSTRUCTOR}
      */
     public User() {
