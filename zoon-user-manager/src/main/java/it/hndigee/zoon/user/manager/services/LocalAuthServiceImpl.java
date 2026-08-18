@@ -112,6 +112,9 @@ public class LocalAuthServiceImpl implements LocalAuthService {
         dto.setIdUser(user.getId());
         dto.setJcrUUIDUser(user.getJcrUUID());
         dto.setUsername(user.getUsername());
+        // Local auth has no firstName/lastName in DB: use username as display name
+        dto.setFirstname(user.getUsername());
+        dto.setLastname("");
         dto.setRealm("master");
         dto.setTenantId("master");
         // Risolve il profilo dell'utente: in local mode si usa il primo profilo

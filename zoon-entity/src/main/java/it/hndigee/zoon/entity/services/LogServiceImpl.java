@@ -87,7 +87,8 @@ public class LogServiceImpl implements LogService {
         myUserLogDTO.setAdditionalData("{\"" + ConstantsParameters.PROPERTY_TITLE + "\":\"" + title + "\",\"" + ConstantsParameters.PROPERTY_ENTITY_JCR_NAME + "\":\"" + entityName + "\",\"" + ConstantsParameters.PROPERTY_ENTITY_COLOR + "\":\"" + entityColor + "\"}");
         myUserLogDTO.setAdditionalDataMultilingual("{\"" + ConstantsParameters.PROPERTY_STATE + "\":" + workflowState.toString() + "}");
         // TODO sostituire con titleUser
-        myUserLogDTO.setAdditionalUserData("{\"" + ConstantsParameters.PROPERTY_NOMINATIVE + "\":\"" + authInfo.getFirstname() + " " + authInfo.getLastname() + "\"}");
+        String nominative = buildNominative(authInfo.getFirstname(), authInfo.getLastname(), authInfo.getUsername());
+        myUserLogDTO.setAdditionalUserData("{\"" + ConstantsParameters.PROPERTY_NOMINATIVE + "\":\"" + nominative + "\"}");
         myUserLogDTO.setAdditionalUserDataMultilingual("{\"" + ConstantsParameters.PROPERTY_ROLE + "\": \"" + authInfo.getTitleRole() + "\"}");
         myUserLogDTO.setIdDataAssociated(itemId);
         myUserLogDTO.setIdOwner(frameworkServerConfig.getIdOrganization());
@@ -102,6 +103,19 @@ public class LogServiceImpl implements LogService {
 
     private String getColorItemByentityName(String entityType, Long idOrganization) {
         return entityRepository.getByNameEqualsAndIdOwnerEquals(entityType, idOrganization).getColor();
+    }
+
+    /**
+     * Builds a display name from first/last name, falling back to username when either part is null.
+     */
+    private static String buildNominative(String firstname, String lastname, String username) {
+        String first = (firstname != null && !firstname.isBlank()) ? firstname.trim() : "";
+        String last  = (lastname  != null && !lastname.isBlank())  ? lastname.trim()  : "";
+        String full  = (first + " " + last).trim();
+        if (!full.isEmpty()) {
+            return full;
+        }
+        return (username != null && !username.isBlank()) ? username.trim() : "";
     }
 
 }
