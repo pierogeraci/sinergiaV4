@@ -16,6 +16,7 @@ public class ZoonEntityResponseDTO {
     private boolean zoonEntity;
     private boolean zoonDoc;
     private boolean zoonNote;
+    private boolean zoonAttachment;
     private boolean systemEntity;
     private int deliveryStatus;
 }

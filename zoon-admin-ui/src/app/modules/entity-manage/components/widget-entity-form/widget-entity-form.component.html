@@ -191,6 +191,21 @@
           </mat-slide-toggle>
         </div>
       </div>
+      <!--  zoonNote / zoonAttachment -->
+      <div class="row gx-5 mt-3">
+        <div class="col-lg-4 col-md-6 col-sm-12 d-flex align-items-center">
+          <mat-slide-toggle formControlName="zoonNote" class="me-3"
+                            matTooltip="{{ 'form.entity.label.zoonNoteTooltip' | translate }}">
+            {{ 'form.entity.label.zoonNote' | translate }}
+          </mat-slide-toggle>
+        </div>
+        <div class="col-lg-4 col-md-6 col-sm-12 d-flex align-items-center">
+          <mat-slide-toggle formControlName="zoonAttachment" class="me-3"
+                            matTooltip="{{ 'form.entity.label.zoonAttachmentTooltip' | translate }}">
+            {{ 'form.entity.label.zoonAttachment' | translate }}
+          </mat-slide-toggle>
+        </div>
+      </div>
       <!--  Layout   -->
       <div class="row gx-5 mt-3" *ngIf="!!idEntity">
         <div class="col-lg-12 col-md-12 col-sm-12 d-flex align-items-center">

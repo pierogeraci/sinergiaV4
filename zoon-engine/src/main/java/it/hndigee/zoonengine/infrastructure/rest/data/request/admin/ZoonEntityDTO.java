@@ -64,6 +64,7 @@ public class ZoonEntityDTO {
     private Integer deliveryStatus;
     private boolean zoonEntity;
     private boolean zoonNote;
+    private boolean zoonAttachment;
     private boolean zoonDoc;
     private boolean systemEntity;
     private Date creationDate;

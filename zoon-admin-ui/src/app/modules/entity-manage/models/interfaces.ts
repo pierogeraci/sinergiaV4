@@ -39,6 +39,7 @@ export interface IEntity extends baseZoonDocument{
   systemEntity: boolean; // flg entity is sistem (true) or custom (false)
   zoonEntity:boolean;
   zoonNote:boolean;
+  zoonAttachment: boolean; // flg entity enables attachment tab in Client UI
   creatable: boolean; // true = bottone Crea visibile nel Client UI, false = nascosto
 }
 

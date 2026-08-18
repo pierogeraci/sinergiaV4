@@ -47,6 +47,7 @@ public class ZoonEntity {
     private ArrayList<ZoonLayout> layouts;
     private boolean zoonEntity;
     private boolean zoonNote;
+    private boolean zoonAttachment;
     private boolean zoonDoc;
     private boolean systemEntity;
     private ZoonEntityStatus status;

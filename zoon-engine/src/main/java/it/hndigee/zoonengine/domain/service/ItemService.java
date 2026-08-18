@@ -643,6 +643,7 @@ public class ItemService implements ItemUseCase {
 
         List<ZoonPermission> permissionListFromJobList = zoonPolicyUseCase.getPermissionListFromJobList(jobListFromAceList);
         ItemPermissionsDTO permissionsItemDTO = getPermissionsItemDTO(permissionListFromJobList);
+        injectEntityFlagPermissions(permissionsItemDTO, zoonEntity);
 
         List<String> propertyListFromPermissionList = zoonPolicyUseCase.getPropertyListFromPermissionList(permissionListFromJobList);
         List<String> structuredPropertyListFromPermissionList = zoonPolicyUseCase.getStructuredPropertyListFromPermissionList(permissionListFromJobList);
@@ -851,6 +852,24 @@ public class ItemService implements ItemUseCase {
         record.put("propertyDefinitionName1", "propertyDefinitionValue1");
         record.put("propertyDefinitionName2", "propertyDefinitionValue2");
         return record;
+    }
+
+    /**
+     * Automatically injects 'zoonNote' and 'zoonAttachment' into the permissions DTO
+     * when the entity flags zoonNote/zoonAttachment are enabled, so that the Client UI
+     * shows the notes and attachments tabs without requiring manual MongoDB edits.
+     */
+    private void injectEntityFlagPermissions(ItemPermissionsDTO dto, ZoonEntity entity) {
+        if (entity.isZoonNote()) {
+            if (!dto.getVisible().contains("zoonNote"))  dto.addVisible("zoonNote");
+            if (!dto.getAddable().contains("zoonNote"))  dto.addAddable("zoonNote");
+            if (!dto.getRemovable().contains("zoonNote")) dto.addRemovable("zoonNote");
+        }
+        if (entity.isZoonAttachment()) {
+            if (!dto.getVisible().contains("zoonAttachment"))  dto.addVisible("zoonAttachment");
+            if (!dto.getAddable().contains("zoonAttachment"))  dto.addAddable("zoonAttachment");
+            if (!dto.getRemovable().contains("zoonAttachment")) dto.addRemovable("zoonAttachment");
+        }
     }
 
     private ItemPermissionsDTO getPermissionsItemDTO(List<ZoonPermission> zoonPermissionList) {

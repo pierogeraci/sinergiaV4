@@ -136,6 +136,7 @@ export class WidgetEntityFormComponent implements OnInit {
       zoonEntity:[true],
       systemEntity: [false],
       zoonNote:[false],
+      zoonAttachment: [false],
       creatable: [false]
     });
 
@@ -258,6 +259,7 @@ export class WidgetEntityFormComponent implements OnInit {
       zoonDoc: this.entityForm.get('zoonDoc').value,
       zoonEntity: this.entityForm.get("zoonEntity").value,
       zoonNote: this.entityForm.get("zoonNote").value,
+      zoonAttachment: this.entityForm.get("zoonAttachment").value,
       creatable: this.entityForm.get('creatable').value === true
     }
 
@@ -353,6 +355,8 @@ export class WidgetEntityFormComponent implements OnInit {
     this.entityForm.get('jobs').setValue(this.entityObj.jobs);
     this.entityForm.get('deliveryStatus').setValue(this.entityObj.deliveryStatus);
     this.entityForm.get('zoonDoc').setValue(this.entityObj.zoonDoc);
+    this.entityForm.get('zoonNote').setValue(this.entityObj.zoonNote === true);
+    this.entityForm.get('zoonAttachment').setValue(this.entityObj.zoonAttachment === true);
     this.entityForm.get('systemEntity').setValue(this.entityObj.systemEntity);
     this.entityForm.get('creatable').setValue(this.entityObj.creatable === true);
 

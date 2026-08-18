@@ -50,6 +50,7 @@ public class ZoonEntityDocument extends BaseZoonDocument {
     private int version;
     private boolean zoonEntity;
     private boolean zoonNote;
+    private boolean zoonAttachment;
     private boolean zoonDoc;
     private boolean systemEntity;
     private boolean latestVersion;
