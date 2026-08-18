@@ -513,6 +513,7 @@ xsi:schemaLocation="
          TEMPLATE E-mail “NEW_USER” (italiano) – DEFAULT
          ============================================================ -->
     <changeSet id="seed-ana_tmt-NEW_USER-it" author="stefano.pirone" >
+        <validCheckSum>ANY</validCheckSum>
         <preConditions onFail="MARK_RAN">
             <!-- evita duplicati -->
             <sqlCheck expectedResult="0">
@@ -555,6 +556,7 @@ xsi:schemaLocation="
          TEMPLATE “NEW_USER” – EN
          ============================================================ -->
     <changeSet id="seed-ana_tmt-NEW_USER-en" author="stefano.pirone" >
+        <validCheckSum>ANY</validCheckSum>
         <preConditions onFail="MARK_RAN">
             <sqlCheck expectedResult="0">
                 SELECT COUNT(*) FROM zoon_configurator.ana_tmt_tab
@@ -666,6 +668,7 @@ xsi:schemaLocation="
          TEMPLATE “RESET_PASSWORD_USER” – IT
          ============================================================ -->
     <changeSet id="seed-ana_tmt-RPU-it" author="stefano.pirone" >
+        <validCheckSum>ANY</validCheckSum>
         <preConditions onFail="MARK_RAN">
             <sqlCheck expectedResult="0">
                 SELECT COUNT(*) FROM zoon_configurator.ana_tmt_tab
@@ -706,6 +709,7 @@ xsi:schemaLocation="
          TEMPLATE “RESET_PASSWORD_USER” – EN
          ============================================================ -->
     <changeSet id="seed-ana_tmt-RPU-en" author="stefano.pirone" >
+        <validCheckSum>ANY</validCheckSum>
         <preConditions onFail="MARK_RAN">
             <sqlCheck expectedResult="0">
                 SELECT COUNT(*) FROM zoon_configurator.ana_tmt_tab
@@ -746,6 +750,7 @@ xsi:schemaLocation="
          TEMPLATE “ADMIN_CHANGE_PASSWORD” – IT
          ============================================================ -->
     <changeSet id="seed-ana_tmt-ACP-it" author="stefano.pirone" >
+        <validCheckSum>ANY</validCheckSum>
         <preConditions onFail="MARK_RAN">
             <sqlCheck expectedResult="0">
                 SELECT COUNT(*) FROM zoon_configurator.ana_tmt_tab
@@ -785,6 +790,7 @@ xsi:schemaLocation="
          TEMPLATE “ADMIN_CHANGE_PASSWORD” – EN
          ============================================================ -->
     <changeSet id="seed-ana_tmt-ACP-en" author="stefano.pirone" >
+        <validCheckSum>ANY</validCheckSum>
         <preConditions onFail="MARK_RAN">
             <sqlCheck expectedResult="0">
                 SELECT COUNT(*) FROM zoon_configurator.ana_tmt_tab
