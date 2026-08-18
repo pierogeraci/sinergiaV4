@@ -34,7 +34,7 @@
         "searchable": "Searchable",
         "creatable": "Creatable",
         "creatableTooltip": "Enables the 'New' button in the Client UI document list",
-        "zoonDoc": "Document (zoonDoc)",
+        "zoonDoc": "Document (SinergiaDoc)",
         "zoonDocTooltip": "Marks the entity as a document: it will appear in the contents catalog",
         "layout": "Layout",
         "validationRuleId": "Validation rule",
