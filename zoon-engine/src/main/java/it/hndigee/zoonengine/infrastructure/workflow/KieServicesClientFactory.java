@@ -25,6 +25,17 @@ public class KieServicesClientFactory {
     // Cache: tenantId -> KieServicesClient (thread-safe)
     private final ConcurrentMap<String, KieServicesClient> clientCache = new ConcurrentHashMap<>();
 
+
+    /**
+     * Invalida la cache dei client KIE per tutti i tenant, forzando la riconnessione
+     * al prossimo utilizzo. Utile dopo il deploy di nuovi container su KIE Server.
+     */
+    public void clearCache() {
+        log.info("KieServicesClientFactory: invalidazione cache client KIE ({} tenant rimossi)", clientCache.size());
+        clientCache.clear();
+    }
+
+
     public KieServicesClient getClientForTenant(String tenantId) {
         return clientCache.computeIfAbsent(tenantId, id -> {
             JbpmServerConfigDocument config = workflowConfigService

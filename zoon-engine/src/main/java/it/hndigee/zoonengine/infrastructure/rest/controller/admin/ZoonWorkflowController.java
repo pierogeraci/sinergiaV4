@@ -16,6 +16,7 @@ import it.hndigee.zoonengine.infrastructure.rest.data.response.admin.ContainerDe
 import it.hndigee.zoonengine.infrastructure.rest.data.response.admin.ProcessDefinitionDto;
 import it.hndigee.zoonengine.infrastructure.rest.data.response.admin.WorkflowNodeResponseDto;
 import it.hndigee.zoonengine.infrastructure.security.SecurityUtils;
+import it.hndigee.zoonengine.infrastructure.workflow.KieServicesClientFactory;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
@@ -36,6 +37,7 @@ public class ZoonWorkflowController {
     private final ProcessDefinitionDto2DomainProcess processDefinitionDto2DomainProcess;
     private final ContainerDefinitionDto2ModelMapper containerDefinitionDto2ModelMapper;
     private final SecurityUtils securityUtils;
+    private final KieServicesClientFactory kieServicesClientFactory;
 
     /*@PostMapping("/nodes")
     @Operation(summary = "Recupera i workflow nodes mock", description = "Recupera una lista mock di workflow nodes")
@@ -154,5 +156,22 @@ public class ZoonWorkflowController {
         log.info("Finding process image for container ID: {} and process ID: {}", request.getContainerId(), request.getProcessId());
         String tenantId = securityUtils.getRealmNameFromToken();
         return ResponseEntity.ok(zoonWorkflowUseCase.getProcessDefinitionImage(tenantId, request.getContainerId(), request.getProcessId()));
+    }
+
+    @DeleteMapping("/cache")
+    @Operation(
+        summary = "Invalida la cache dei client KIE",
+        description = "Svuota la cache in-memory dei client KIE Server per tutti i tenant, " +
+                      "forzando la riscoperta dei container al prossimo utilizzo. " +
+                      "Chiamare dopo il deploy di nuovi container su KIE Server."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "204", description = "Cache invalidata con successo", content = @Content),
+            @ApiResponse(responseCode = "500", description = "Errore interno del server", content = @Content)
+    })
+    public ResponseEntity<Void> refreshKieCache() {
+        log.info("Richiesta di invalidazione cache KIE da parte di: {}", securityUtils.getRealmNameFromToken());
+        kieServicesClientFactory.clearCache();
+        return ResponseEntity.noContent().build();
     }
 }
