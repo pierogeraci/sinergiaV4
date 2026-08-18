@@ -247,6 +247,29 @@ public class JbpmWorkflowEngine implements WorkflowEngineOutputPort {
 
 
     @Override
+    public Optional<List<String>> getRunningContainerIds(String tenantId) {
+        try {
+            KieServicesClient kieClient = kieServicesClientFactory.getClientForTenant(tenantId);
+            var response = kieClient.listContainers();
+            if (response == null || response.getResult() == null) {
+                log.warn("getRunningContainerIds: risposta KIE Server nulla per tenant '{}'", tenantId);
+                return Optional.of(List.of());
+            }
+            List<String> ids = response.getResult().getContainers().stream()
+                    .filter(c -> c.getStatus() != null &&
+                                 "STARTED".equalsIgnoreCase(c.getStatus().toString()))
+                    .map(c -> c.getContainerId())
+                    .distinct()
+                    .toList();
+            log.debug("getRunningContainerIds tenant '{}': {} container(s): {}", tenantId, ids.size(), ids);
+            return Optional.of(ids);
+        } catch (Exception ex) {
+            log.error("Errore recupero container KIE: {}", ex.getMessage(), ex);
+            return Optional.of(List.of());
+        }
+    }
+
+    @Override
     public Optional<List<ProcessDefinitionModel>> getDeployedProcesses(String tenantId) {
         try {
             KieServicesClient kieClient = kieServicesClientFactory.getClientForTenant(tenantId);

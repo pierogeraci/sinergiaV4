@@ -42,6 +42,12 @@ public interface WorkflowEngineOutputPort {
 
     Optional<List<ProcessDefinitionModel>> getDeployedProcesses(String tenantId);
 
+    /**
+     * Returns the IDs of all containers currently running on KIE Server.
+     * Uses the /containers endpoint directly — does not depend on process definitions.
+     */
+    Optional<List<String>> getRunningContainerIds(String tenantId);
+
     boolean isProcessInstanceCompleted(String containerId, Long processInstanceId, String tenantId);
 
     boolean isProcessInstanceAborted(String containerId, Long processInstanceId, String tenantId);

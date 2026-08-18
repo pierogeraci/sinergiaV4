@@ -348,10 +348,15 @@ public class ZoonWorkflowService implements ZoonWorkflowUseCase {
             throw new IllegalArgumentException(TENANT_ID_NULL_ERROR_CODE);
         }
 
-        Optional<List<ProcessDefinitionModel>> processDefinitions = workflowEngineOutputPort.getDeployedProcesses(tenantId);
-        return processDefinitions.map(processDefinitionModels -> processDefinitionModels.stream().map(processInstance -> new ContainerDefinitionModel(processInstance.getContainerId()))
-                .distinct()
-                .toList()).orElse(Collections.emptyList());
+        // Use the /containers endpoint directly instead of deriving from process definitions.
+        // findProcesses() requires QueryServicesClient which may not be available or may
+        // return empty if the container has no BPM queries registered yet; listContainers()
+        // is a base KIE Server operation that always reflects the actual running state.
+        Optional<List<String>> containerIds = workflowEngineOutputPort.getRunningContainerIds(tenantId);
+        return containerIds.map(ids -> ids.stream()
+                .map(ContainerDefinitionModel::new)
+                .toList())
+                .orElse(Collections.emptyList());
     }
 
     @Override
