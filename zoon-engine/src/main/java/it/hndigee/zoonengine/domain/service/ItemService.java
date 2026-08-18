@@ -126,6 +126,7 @@ public class ItemService implements ItemUseCase {
                 ItemDTO dto = mapToItemDTOWithJcrUUID(item);
                 overrideActionsFromLatestEntity(dto, tenantId, currentUserInfo, latestEntityCache);
                 fillTitleFallback(dto, tenantId, latestEntityCache);
+                injectEntityFlagPermissionsFromCache(dto, tenantId, latestEntityCache);
                 response.add(dto);
                 continue;
             }
@@ -135,6 +136,7 @@ public class ItemService implements ItemUseCase {
                 ItemDTO dto = mapToItemDTOWithJcrUUID(item);
                 overrideActionsFromLatestEntity(dto, tenantId, currentUserInfo, latestEntityCache);
                 fillTitleFallback(dto, tenantId, latestEntityCache);
+                injectEntityFlagPermissionsFromCache(dto, tenantId, latestEntityCache);
                 response.add(dto);
             }
         }
@@ -869,6 +871,32 @@ public class ItemService implements ItemUseCase {
             if (!dto.getVisible().contains("zoonAttachment"))  dto.addVisible("zoonAttachment");
             if (!dto.getAddable().contains("zoonAttachment"))  dto.addAddable("zoonAttachment");
             if (!dto.getRemovable().contains("zoonAttachment")) dto.addRemovable("zoonAttachment");
+        }
+    }
+
+    /**
+     * Variant used in the search() loop: resolves the entity from the shared latestEntityCache
+     * (same cache already used by overrideActionsFromLatestEntity) and delegates to
+     * injectEntityFlagPermissions so that zoonNote/zoonAttachment are honoured for existing items
+     * retrieved via GET /entitiesCustom/{itemId} or any search call.
+     */
+    private void injectEntityFlagPermissionsFromCache(ItemDTO dto, String tenantId,
+            Map<String, ZoonEntity> latestEntityCache) {
+        String entityName = dto.getEntityName();
+        if (entityName == null || entityName.isBlank()) return;
+        try {
+            ZoonEntity entity = latestEntityCache.computeIfAbsent(entityName, name -> {
+                try {
+                    return zoonEntityUseCase.findByNameLastVersion(name, tenantId);
+                } catch (Exception e) {
+                    return null;
+                }
+            });
+            if (entity != null) {
+                injectEntityFlagPermissions(dto.getPermissions(), entity);
+            }
+        } catch (Exception e) {
+            log.warn("injectEntityFlagPermissionsFromCache fallito per entity '{}': {}", entityName, e.toString());
         }
     }
 
