@@ -726,7 +726,14 @@ export class ZoonFiltersComponent implements OnInit, OnDestroy {
   setEntityFilterConfig(): void {
     this.customFilterOptionsList.operator = CUSTOM_FILTER_OPTIONS_LISTS.operator.concat();
 
-    const entityComponentList = cloneDeep(this.entityConfig.entityComponentList);
+    let entityComponentList = cloneDeep(this.entityConfig.entityComponentList);
+
+    // In global search mode, aggregate searchable fields from all known entities so
+    // that entity-specific fields (e.g. "titolo") appear in the filter panel.
+    if (this.entityName === NAME_ENTITY_SEARCH_RESULT) {
+      entityComponentList = this._mergeSearchableFieldsFromEntities(entityComponentList);
+    }
+
     // view al properties with searchable === '1'
     // da quanto definito nella call con L.DiRome e E. strada il 16/03/2022 eliminata la condizione su visible === '1' (vedere email FIP: stima requisito modifica filtro)
     this.customFilterOptionsList.entityProp =
@@ -750,6 +757,35 @@ export class ZoonFiltersComponent implements OnInit, OnDestroy {
     this.initializeForm('general');
     // init form for new custom filters
     this.initializeForm('custom');
+  }
+
+  /**
+   * Aggregates searchable table columns (entityTableColumn='1', searchable='1') from
+   * all entities known in the store and merges them into baseList, deduplicating by
+   * field name (first occurrence wins). Used in global search mode so that
+   * entity-specific fields (e.g. "titolo") appear as options in the filter panel.
+   */
+  private _mergeSearchableFieldsFromEntities(baseList: any[]): any[] {
+    const seenNames = new Set<string>(baseList.map(c => c.name));
+    const entityRefs: any[] = this._zStoreSrv.getClientInitConfig('entities') || [];
+
+    for (const entityRef of entityRefs) {
+      const config: IEntityData = this._zStoreSrv.getEntityConfig(entityRef.key);
+      if (!config?.entityComponentList) continue;
+
+      for (const comp of config.entityComponentList) {
+        if (
+          comp.entityComponentTableConfig?.entityTableColumn === '1' &&
+          comp.searchable === '1' &&
+          !seenNames.has(comp.name)
+        ) {
+          seenNames.add(comp.name);
+          baseList.push(cloneDeep(comp));
+        }
+      }
+    }
+
+    return baseList;
   }
 
   /**
