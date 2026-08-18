@@ -28,3 +28,4 @@
 - [Janino rule execution](janino-rule-execution.md) — regole eseguite via loadClass(rule.getName()); alias data.itemId/jcrUUID sempre riallineati all'ObjectId, mai fallback su jcrUUID stale.
 - [Ricerca free-text tabella](general-search-filter-table.md) — generalEntity→zoonGeneralSearch; mapper legacy AND∪OR intoccabile, usare OR_GROUPED per gruppi in AND.
 - [Filtri ricerca globale: workflow_ended, TAG, ASSET](search-filter-workflow-tag-asset.md) — toSearchFilter() in zoon-widget-entity-http.service.ts: workflow_ended→taskSummary.status IN/NIN; TAG/ASSET→zoonGeneralSearch.
+- [KIE container tenantId mismatch](kie-container-tenantid-mismatch.md) — config KIE salvata con "ZoonEngine", JWT locale ha realm="master"; fallback nel factory.
