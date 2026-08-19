@@ -20,3 +20,9 @@ Un errore nel recupero o salvataggio dello storico non deve trasformare in `500`
 **Why:** L'audit è un effetto secondario; se l'engine o il servizio di log non è temporaneamente disponibile, la UI deve comunque ricevere l'esito dell'operazione effettuata.
 
 **How to apply:** Eseguire il recupero dell'item padre e il salvataggio del log in modo isolato, tracciando l'errore senza rilanciarlo al chiamante dell'operazione principale.
+
+Per il widget Asset occorre invece la configurazione dell'entità di sistema `zoonDoc`, mentre la ZoonEntity dell'item padre deve esistere e restituire i permessi `zoonNote` e `zoonAttachment`.
+
+**Why:** `zoonDoc` fornisce alla UI le colonne/form dell'Asset; le note e gli allegati tecnici non hanno una ZoonEntity propria, ma l'item padre determina se possono essere letti, aggiunti o rimossi.
+
+**How to apply:** Dopo un reset, non creare a mano modelli `zoonNote`/`zoonAttachment`: verificare invece il sync di `zoonDoc`, la ZoonEntity dell'entità business e le rispettive policy. I tag fanno eccezione: sono creati dal percorso SDK e richiedono una ZoonEntity `tag` pubblicata con workflow predefinito.
