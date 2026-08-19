@@ -75,7 +75,7 @@ outputType = "console"
 
 [[workflows.workflow.tasks]]
 task = "shell.exec"
-args = "cd log-manager && mvn clean package -DskipTests -q && SERVER_PORT=8080 java -Dserver.address=127.0.0.1 --add-opens java.base/java.nio.charset=ALL-UNNAMED --add-opens java.base/java.lang.reflect=ALL-UNNAMED --add-opens java.base/java.lang=ALL-UNNAMED --add-opens java.base/java.util=ALL-UNNAMED --add-opens java.management/javax.management=ALL-UNNAMED --add-opens java.base/java.text=ALL-UNNAMED --add-opens java.base/java.io=ALL-UNNAMED --add-opens java.base/java.nio=ALL-UNNAMED --add-opens java.base/java.lang.ref=ALL-UNNAMED -jar target/log-manager-1.6.0.jar"
+args = "cd log-manager && mvn -s /home/runner/workspace/maven-settings.xml clean package -DskipTests -q && SERVER_PORT=8080 java -Dserver.address=127.0.0.1 --add-opens java.base/java.nio.charset=ALL-UNNAMED --add-opens java.base/java.lang.reflect=ALL-UNNAMED --add-opens java.base/java.lang=ALL-UNNAMED --add-opens java.base/java.util=ALL-UNNAMED --add-opens java.management/javax.management=ALL-UNNAMED --add-opens java.base/java.text=ALL-UNNAMED --add-opens java.base/java.io=ALL-UNNAMED --add-opens java.base/java.nio=ALL-UNNAMED --add-opens java.base/java.lang.ref=ALL-UNNAMED -jar target/log-manager-1.6.0.jar"
 
 [[workflows.workflow]]
 name = "communicator"
@@ -86,7 +86,7 @@ outputType = "console"
 
 [[workflows.workflow.tasks]]
 task = "shell.exec"
-args = "cd communicator && mvn clean package -DskipTests -q && SERVER_PORT=8099 MICROSERVICE_LOG_SYSMANAGER_URL=http://localhost:8080 java -Dserver.address=127.0.0.1 -jar target/communicator-1.7.0.jar"
+args = "cd communicator && mvn -s /home/runner/workspace/maven-settings.xml clean package -DskipTests -q && SERVER_PORT=8099 MICROSERVICE_LOG_SYSMANAGER_URL=http://localhost:8080 java -Dserver.address=127.0.0.1 -jar target/communicator-1.7.0.jar"
 
 [[workflows.workflow]]
 name = "zoon-configurator"
@@ -97,7 +97,7 @@ outputType = "console"
 
 [[workflows.workflow.tasks]]
 task = "shell.exec"
-args = "cd zoon-configurator && mvn clean package -DskipTests -q && SERVER_PORT=8087 AUTH_MODE=${AUTH_MODE:-local} MICROSERVICE_LOG_SYSMANAGER_URL=http://localhost:8080 java -Dserver.address=127.0.0.1 -jar target/zoon-configurator-1.9.0.jar"
+args = "cd zoon-configurator && mvn -s /home/runner/workspace/maven-settings.xml clean package -DskipTests -q && SERVER_PORT=8087 AUTH_MODE=${AUTH_MODE:-local} MICROSERVICE_LOG_SYSMANAGER_URL=http://localhost:8080 java -Dserver.address=127.0.0.1 -jar target/zoon-configurator-1.9.0.jar"
 
 [[workflows.workflow]]
 name = "zoon-entity"
@@ -108,7 +108,7 @@ outputType = "console"
 
 [[workflows.workflow.tasks]]
 task = "shell.exec"
-args = "cd zoon-entity && mvn clean package -DskipTests -q && SERVER_PORT=8084 AUTH_MODE=${AUTH_MODE:-local} MICROSERVICE_LOG_MANAGER_URL=http://localhost:8080 java -Dserver.address=127.0.0.1 -jar target/zoon-entity-1.8.1.jar"
+args = "cd zoon-entity && mvn -s /home/runner/workspace/maven-settings.xml clean package -DskipTests -q && SERVER_PORT=8084 AUTH_MODE=${AUTH_MODE:-local} MICROSERVICE_LOG_MANAGER_URL=http://localhost:8080 java -Dserver.address=127.0.0.1 -jar target/zoon-entity-1.8.1.jar"
 
 [[workflows.workflow]]
 name = "zoon-client"
@@ -119,7 +119,7 @@ outputType = "console"
 
 [[workflows.workflow.tasks]]
 task = "shell.exec"
-args = "cd zoon-client && mvn clean package -DskipTests -q && SERVER_PORT=8083 AUTH_MODE=${AUTH_MODE:-local} KEYCLOAK_SERVER_URL=http://localhost:8000 KEYCLOAK_REALM=master KEYCLOAK_CLIENT_ID=zoon-app MICROSERVICE_CORE_URL=http://localhost:8088 MICROSERVICE_LOG_SYSMANAGER_URL=http://localhost:8080 MICROSERVICE_USER_MANAGER_URL=http://localhost:8082 java -Dserver.address=127.0.0.1 -jar target/zoon-client-1.9.1.jar"
+args = "cd zoon-client && mvn -s /home/runner/workspace/maven-settings.xml clean package -DskipTests -q && SERVER_PORT=8083 AUTH_MODE=${AUTH_MODE:-local} KEYCLOAK_SERVER_URL=http://localhost:8000 KEYCLOAK_REALM=master KEYCLOAK_CLIENT_ID=zoon-app MICROSERVICE_CORE_URL=http://localhost:8088 MICROSERVICE_LOG_SYSMANAGER_URL=http://localhost:8080 MICROSERVICE_USER_MANAGER_URL=http://localhost:8082 java -Dserver.address=127.0.0.1 -jar target/zoon-client-1.9.1.jar"
 
 [[workflows.workflow]]
 name = "zoon-core"
@@ -130,7 +130,7 @@ outputType = "console"
 
 [[workflows.workflow.tasks]]
 task = "shell.exec"
-args = "cd zoon-core && mvn clean package -DskipTests -q && SERVER_PORT=8088 AUTH_MODE=${AUTH_MODE:-local} MICROSERVICE_CONFIGURATOR_URL=http://localhost:8087 MICROSERVICE_ENTITY_URL=http://localhost:8084 MICROSERVICE_USER_MANAGER_URL=http://localhost:8082 MICROSERVICE_COMMUNICATOR_URL=http://localhost:8099 MICROSERVICE_LOG_MANAGER_URL=http://localhost:8080 java -Dserver.address=127.0.0.1 -jar target/zoon-core-1.9.1.jar"
+args = "cd zoon-core && mvn -s /home/runner/workspace/maven-settings.xml clean package -DskipTests -q && SERVER_PORT=8088 AUTH_MODE=${AUTH_MODE:-local} MICROSERVICE_CONFIGURATOR_URL=http://localhost:8087 MICROSERVICE_ENTITY_URL=http://localhost:8084 MICROSERVICE_USER_MANAGER_URL=http://localhost:8082 MICROSERVICE_COMMUNICATOR_URL=http://localhost:8099 MICROSERVICE_LOG_MANAGER_URL=http://localhost:8080 java -Dserver.address=127.0.0.1 -jar target/zoon-core-1.9.1.jar"
 
 [[workflows.workflow]]
 name = "zoon-api"
@@ -138,7 +138,7 @@ author = "agent"
 
 [[workflows.workflow.tasks]]
 task = "shell.exec"
-args = "cd zoon-api && mvn clean package -DskipTests -q && SERVER_PORT=8090 PORT=8090 MICROSERVICE_CORE_URL=http://localhost:8088 MICROSERVICE_LOG_SYSMANAGER_URL=http://localhost:8080 java -Dserver.address=127.0.0.1 -jar target/zoon-api-1.9.0.jar"
+args = "cd zoon-api && mvn -s /home/runner/workspace/maven-settings.xml clean package -DskipTests -q && SERVER_PORT=8090 PORT=8090 MICROSERVICE_CORE_URL=http://localhost:8088 MICROSERVICE_LOG_SYSMANAGER_URL=http://localhost:8080 java -Dserver.address=127.0.0.1 -jar target/zoon-api-1.9.0.jar"
 
 [workflows.workflow.metadata]
 outputType = "console"
@@ -152,7 +152,7 @@ outputType = "console"
 
 [[workflows.workflow.tasks]]
 task = "shell.exec"
-args = "cd zoon-user-manager && mvn clean package -DskipTests -q && SERVER_PORT=8082 AUTH_MODE=${AUTH_MODE:-local} MICROSERVICE_LOG_SYSMANAGER_URL=http://localhost:8080 java -Dserver.address=127.0.0.1 -jar target/zoon-user-manager-1.10.0-SNAPSHOT.jar"
+args = "cd zoon-user-manager && mvn -s /home/runner/workspace/maven-settings.xml clean package -DskipTests -q && SERVER_PORT=8082 AUTH_MODE=${AUTH_MODE:-local} MICROSERVICE_LOG_SYSMANAGER_URL=http://localhost:8080 java -Dserver.address=127.0.0.1 -jar target/zoon-user-manager-1.10.0-SNAPSHOT.jar"
 
 [[workflows.workflow]]
 name = "infrastructure"
@@ -174,7 +174,7 @@ outputType = "console"
 
 [[workflows.workflow.tasks]]
 task = "shell.exec"
-args = "cd /home/runner/workspace/zoon-engine && JAVA_HOME=/home/runner/services/jdk24 mvn clean package -DskipTests -q && SERVER_PORT=8085 AUTH_MODE=${AUTH_MODE:-local} JAVA_HOME=/home/runner/services/jdk24 KEYCLOAK_ISSUER_URI=http://localhost:8000 KEYCLOAK_REALM=master KEYCLOAK_SERVER_URL=http://localhost:8000 KIE_SERVER_HOST=http://localhost KIE_SERVER_PORT=8180 KIE_SERVER_USER=admin KIE_SERVER_PASSWORD='admin1!' BUSINESS_CENTRAL_URL=http://localhost:8081 MICROSERVICE_CORE_URL=http://localhost:8088 MICROSERVICE_ENTITY_URL=http://localhost:8084/zoon-entity MICROSERVICE_USER_MANAGER_URL=http://localhost:8082 /home/runner/services/jdk24/bin/java -Dserver.address=127.0.0.1 -jar /home/runner/workspace/zoon-engine/target/zoon-engine-0.0.1-SNAPSHOT.jar"
+args = "cd /home/runner/workspace/zoon-engine && JAVA_HOME=/home/runner/services/jdk24 mvn -s /home/runner/workspace/maven-settings.xml clean package -DskipTests -q && SERVER_PORT=8085 AUTH_MODE=${AUTH_MODE:-local} JAVA_HOME=/home/runner/services/jdk24 KEYCLOAK_ISSUER_URI=http://localhost:8000 KEYCLOAK_REALM=master KEYCLOAK_SERVER_URL=http://localhost:8000 KIE_SERVER_HOST=http://localhost KIE_SERVER_PORT=8180 KIE_SERVER_USER=admin KIE_SERVER_PASSWORD='admin1!' BUSINESS_CENTRAL_URL=http://localhost:8081 MICROSERVICE_CORE_URL=http://localhost:8088 MICROSERVICE_ENTITY_URL=http://localhost:8084/zoon-entity MICROSERVICE_USER_MANAGER_URL=http://localhost:8082 /home/runner/services/jdk24/bin/java -Dserver.address=127.0.0.1 -jar /home/runner/workspace/zoon-engine/target/zoon-engine-0.0.1-SNAPSHOT.jar"
 
 [[ports]]
 localPort = 4200
