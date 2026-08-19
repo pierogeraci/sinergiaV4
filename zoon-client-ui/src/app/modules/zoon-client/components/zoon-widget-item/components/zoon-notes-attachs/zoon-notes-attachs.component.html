@@ -29,6 +29,7 @@
              [ngClass]="{'zoon-notes-attachs__disabled--container': !permissionStructuredFiles.addable || (!!item && !item.data.jcrUUID)}">
 
           <div class="w-100 zoon-item-asset-document__drag-drop--container text-center pt-3 pb-0 rounded" zoonDragDrop
+               (click)="fileInput.click()"
                (onFileDropped)="doUploadFile($event)">
             <h4 class="m-0 text-secondary">{{'zoon-item-assets-document.new-asset.drag-drop-file' | translate}}</h4>
 

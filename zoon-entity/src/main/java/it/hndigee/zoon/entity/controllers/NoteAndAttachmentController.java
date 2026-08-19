@@ -99,8 +99,9 @@ public class NoteAndAttachmentController {
     @PostMapping(value = "/attachments/")
     @Operation(description = ConstantsSwagger.SWAGGER_SAVE_ATTACHMENT)
     public ResponseEntity<Boolean> saveAttachment(@Parameter(description = ConstantsDoc.DOC_USED_JCR_UUID_ITEM, required = true) @RequestHeader() String itemId,
+                                                  @Parameter(description = ConstantsDoc.COLLECTION_NAME, required = true) @RequestHeader() String collectionName,
                                                   @Parameter(description = ConstantsDoc.DOC_USED_UPDATE_DATA, required = true) @RequestBody Object file) {
-        return new ResponseEntity<>(service.saveAttachment(itemId, file), HttpStatus.OK);
+        return new ResponseEntity<>(service.saveAttachment(itemId, collectionName, file), HttpStatus.OK);
     }
 
     /**
