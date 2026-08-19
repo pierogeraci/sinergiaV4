@@ -5,6 +5,17 @@
   overflow: visible;
 }
 
+// Angular Material MDC adds these wrappers around the template content.
+// Reset their single-line list-item layout so the card can own its layout.
+:host ::ng-deep .zoon-notes-attachs-card .mdc-list-item__content,
+:host ::ng-deep .zoon-notes-attachs-card .mdc-list-item__primary-text {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  white-space: normal;
+}
+
 .zoon-notes-attachs-card__content {
   position: relative;
   display: flex;
