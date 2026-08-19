@@ -483,17 +483,20 @@ export class ZoonDateTimePickerComponent implements OnInit, OnChanges, AfterView
           }
       }
 
-      let patterns = settings.datePattern.split(' ');
-
-      let dateP =
-        patterns
-          .filter(elem => DATE_PATTERNS.includes(elem));
+      const patterns = settings.datePattern.split(' ');
+      // Long Moment formats are expanded above (for example `llll` becomes
+      // `dddd,ll LT`). The date token can therefore have punctuation around
+      // it and is no longer an exact whitespace-separated value.
+      const dateP = DATE_PATTERNS
+        .slice()
+        .sort((first, second) => second.length - first.length)
+        .filter(pattern => settings.datePattern.includes(pattern));
 
       if (!!dateP && dateP.length > 0) {
         this.localization.datePattern.date = dateP[0];
       }
 
-      let timeP =
+      const timeP =
         patterns
           .filter(elem => TIME_PATTERNS.includes(elem));
 
