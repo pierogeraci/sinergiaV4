@@ -64,56 +64,73 @@
           <mat-list-item class="p-0 mx-1 border-bottom position-relative zoon-notes-attachs-card" *ngFor="let record of notesAttachsList" [ngSwitch]="record.entityJcrName"
                          (click)="doOpenInsertNewNote($event,record)"
                          [ngClass]="{'zoon-cursor--pointer' : record.entityJcrName === 'zoonNote'}">
-            <!-- icon type -->
-            <!--<mat-icon matListIcon>{{record.icon}}</mat-icon>-->
-            <p class="zs-font-size--14 zs-font-weight--600 zs-text-color--electricblue pt-2 pe-5 ps-0" mat-line *ngSwitchCase="'zoonNote'"
-               [tabindex]="0"
-               (keydown.enter)="doOpenInsertNewNote($event,record)">
-              {{record.title}}
-            </p>
-            <!--<p class="zs-font-size--14 zs-font-weight--600 zs-text-color--carbongray" mat-line>Nomec</p>-->
-            <!-- filename di attach-->
-            <a mat-line *ngSwitchCase="'zoonAttachment'"  class="pe-5 ps-0" href="javascript:void(0)" matTooltip="{{'zoon-item-assets.download.tooltip' | translate}}"
-               (click)="doDownloadAttach(record)">
-              {{ record.originalFilename}}
-            </a>
-            <!-- creation date -->
-            <p mat-line class="zs-font-size--12 zs-text-color--carbongray py-1 ps-0">{{record.creationDate | zoonDate: 'medium' : null : 'creationDate'}}</p>
+            <div class="zoon-notes-attachs-card__content">
+              <!-- icon type -->
+              <mat-icon class="zoon-notes-attachs-card__icon zs-text-color--carbongray">
+                {{record.icon || (record.entityJcrName === 'zoonNote' ? 'notes' : 'attach_file')}}
+              </mat-icon>
 
-            <!-- testo note -->
-            <div mat-line *ngSwitchCase="'zoonNote'" class="text-break">
-              <div class="d-flex ps-0" [innerHTML]="(record.description | slice:0:45) + ' ...' " (click)="$event.stopPropagation()"></div>
-            </div>
-            <div *ngSwitchCase="'zoonNote'">
-              <!-- button-icon delete-->
-              <button role="button" *ngIf="!!permissionStructuredNotes.removable && !!item && !!item.data.jcrUUID"
-                      [hidden]="!!cancelButtonNoteAttach[record.jcrUUID]"
-                      mat-icon-button class="position-absolute top-50 end-0 translate-middle-y m-1"
+              <div class="zoon-notes-attachs-card__body">
+                <!-- note title -->
+                <p class="zoon-notes-attachs-card__title zs-font-size--14 zs-font-weight--600 zs-text-color--electricblue"
+                   *ngSwitchCase="'zoonNote'"
+                   [tabindex]="0"
+                   (keydown.enter)="doOpenInsertNewNote($event,record)">
+                  {{record.title}}
+                </p>
+
+                <!-- attachment filename -->
+                <a *ngSwitchCase="'zoonAttachment'"
+                   class="zoon-notes-attachs-card__filename zs-font-size--14 zs-font-weight--600 zs-text-color--electricblue"
+                   href="javascript:void(0)"
+                   matTooltip="{{'zoon-item-assets.download.tooltip' | translate}}"
+                   (click)="doDownloadAttach(record)">
+                  {{record.originalFilename || record.title || 'Allegato'}}
+                </a>
+
+                <!-- creation date -->
+                <p class="zoon-notes-attachs-card__date zs-font-size--12 zs-text-color--carbongray">
+                  {{record.creationDate | zoonDate: 'medium' : null : 'creationDate'}}
+                </p>
+
+                <!-- note text -->
+                <div *ngSwitchCase="'zoonNote'" class="zoon-notes-attachs-card__description text-break"
+                     [innerHTML]="(record.description | slice:0:180) + (record.description?.length > 180 ? ' ...' : '')"
+                     (click)="$event.stopPropagation()"></div>
+              </div>
+
+              <!-- normal delete action -->
+              <button role="button"
+                      *ngIf="((record.entityJcrName === 'zoonNote' && permissionStructuredNotes.removable) ||
+                              (record.entityJcrName === 'zoonAttachment' && permissionStructuredFiles.removable)) &&
+                              !!item && !!item.data.jcrUUID && !cancelButtonNoteAttach[record.jcrUUID]"
+                      mat-icon-button
+                      class="zoon-notes-attachs-card__delete"
                       (click)="doConfirmRemoveNotesAttachs(record.jcrUUID,$event)"
-                      (keydown.delete)="doConfirmRemoveNotesAttachs(record.jcrUUID, $event)">
-                <mat-icon class="zs-text-color--carbongray" matTooltip="{{'zoon-item-assets.delete.tooltip' | translate}}">delete</mat-icon>
+                      (keydown.delete)="doConfirmRemoveNotesAttachs(record.jcrUUID, $event)"
+                      matTooltip="{{'zoon-item-assets.delete.tooltip' | translate}}"
+                      attr.aria-label="{{'zoon-item-assets.delete.tooltip' | translate}}">
+                <mat-icon class="zs-text-color--carbongray">delete</mat-icon>
               </button>
-            </div>
-            <div *ngSwitchCase="'zoonAttachment'" class="position-absolute top-50 end-0 translate-middle-y">
-              <!-- button-icon delete-->
-              <button role="button" *ngIf="!!permissionStructuredFiles.removable && !!item && !!item.data.jcrUUID"
-                      [hidden]="!!cancelButtonNoteAttach[record.jcrUUID]"
-                      mat-icon-button class="float-end m-1"
-                      (click)="doConfirmRemoveNotesAttachs(record.jcrUUID,$event)"
-                      (keydown.delete)="doConfirmRemoveNotesAttachs(record.jcrUUID, $event)">
-                <mat-icon class="zs-text-color--carbongray" matTooltip="{{'zoon-item-assets.delete.tooltip' | translate}}">delete</mat-icon>
-              </button>
-            </div>
-            <!-- button delete for confirm-->
-            <div>
-              <button role="button" type="button" mat-flat-button color="warn"
-                      class="float-end mx-2 text-uppercase zs-letter-spacing--05"
-                      (click)="doRemoveNotesAttachs(record,$event)"
-                      (keydown.delete)="doRemoveNotesAttachs(record,$event)"
-                      [hidden]="!cancelButtonNoteAttach[record.jcrUUID]"
-                      matTooltip="{{'zoon-notes&attach.button-delete' | translate}}">
-                {{'zoon-notes&attach.button-delete' | translate}}
-              </button>
+
+              <!-- visible confirmation actions -->
+              <div class="zoon-notes-attachs-card__confirm"
+                   *ngIf="cancelButtonNoteAttach[record.jcrUUID]"
+                   (click)="$event.stopPropagation()">
+                <button role="button" type="button" mat-stroked-button color="warn"
+                        (click)="doRemoveNotesAttachs(record,$event)"
+                        (keydown.enter)="doRemoveNotesAttachs(record,$event)"
+                        matTooltip="{{'zoon-notes&attach.button-delete' | translate}}">
+                  <mat-icon>delete</mat-icon>
+                  <span>{{'zoon-notes&attach.button-delete' | translate}}</span>
+                </button>
+                <button role="button" type="button" mat-icon-button
+                        class="zoon-notes-attachs-card__cancel"
+                        (click)="doCancelRemoveNotesAttachs(record.jcrUUID,$event)"
+                        attr.aria-label="{{'zoon-item-assets.cancel.tooltip' | translate}}">
+                  <mat-icon>close</mat-icon>
+                </button>
+              </div>
             </div>
           </mat-list-item>
         </mat-list>

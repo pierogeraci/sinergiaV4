@@ -289,6 +289,16 @@ export class ZoonNotesAttachsComponent implements OnInit, OnDestroy, OnChanges {
   }
 
   /**
+   * Cancel the inline delete confirmation.
+   * @param {string} JcrUUID
+   * @param {any} event
+   */
+  doCancelRemoveNotesAttachs(JcrUUID: string, event: any): void {
+    event.stopPropagation();
+    this.cancelButtonNoteAttach[JcrUUID] = false;
+  }
+
+  /**
    * Remove element
    * @param {IItemsNotesAttachs} option
    * @param {any} event
