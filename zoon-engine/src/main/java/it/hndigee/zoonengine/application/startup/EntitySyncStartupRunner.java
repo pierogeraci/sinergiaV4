@@ -1,6 +1,7 @@
 package it.hndigee.zoonengine.application.startup;
 
 import it.hndigee.zoonengine.application.inputport.ZoonEntityUseCase;
+import it.hndigee.zoonengine.domain.model.ZoonContent;
 import it.hndigee.zoonengine.domain.model.ZoonEntity;
 import it.hndigee.zoonengine.domain.model.ZoonProperty;
 import it.hndigee.zoonengine.domain.utils.ConstEvent;
@@ -108,6 +109,7 @@ public class EntitySyncStartupRunner {
         body.put(ENTITY_TYPE, entity.getEntityName());
         body.put("creatable", entity.isCreatable());
         body.put("properties", buildPropertiesPayload(entity));
+        body.put("assets", buildAssetsPayload(entity));
 
         Map<String, String> headers = new HashMap<>();
         headers.put(ID_ORGANIZATION, tenantId);
@@ -149,6 +151,32 @@ public class EntitySyncStartupRunner {
             propertyList.add(propertyMap);
         }
         return propertyList;
+    }
+
+    /**
+     * The legacy configuration endpoints are not available for Engine-native entities.
+     * Send their embedded resources explicitly so zoon-entity can build the form
+     * component together with the regular property components.
+     */
+    private List<Map<String, Object>> buildAssetsPayload(ZoonEntity entity) {
+        List<Map<String, Object>> assetList = new ArrayList<>();
+        if (entity.getContents() == null) {
+            return assetList;
+        }
+        for (ZoonContent content : entity.getContents()) {
+            if (content == null || content.getContent() == null || content.getContent().getName() == null) {
+                continue;
+            }
+            Map<String, Object> assetMap = new HashMap<>();
+            assetMap.put("name", content.getContent().getName());
+            assetMap.put("labelIt", content.getLabel() != null && content.getLabel().getIt() != null
+                    ? content.getLabel().getIt() : content.getContent().getLabelIT());
+            assetMap.put("labelEn", content.getLabel() != null && content.getLabel().getEn() != null
+                    ? content.getLabel().getEn() : content.getContent().getLabelEN());
+            assetMap.put("multiple", Boolean.TRUE.equals(content.getMultiple()));
+            assetList.add(assetMap);
+        }
+        return assetList;
     }
 
     private void sleep(long ms) {

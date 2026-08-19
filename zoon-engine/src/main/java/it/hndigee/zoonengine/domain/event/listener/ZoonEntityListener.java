@@ -11,6 +11,7 @@ import it.hndigee.zoonengine.application.outputport.ZoonAsyncEventListener;
 import it.hndigee.zoonengine.domain.event.RegisterZoonEntityEvent;
 import it.hndigee.zoonengine.domain.exception.BusinessRuleViolationException;
 import it.hndigee.zoonengine.domain.exception.TechnicalException;
+import it.hndigee.zoonengine.domain.model.ZoonContent;
 import it.hndigee.zoonengine.domain.model.ZoonEntity;
 import it.hndigee.zoonengine.domain.model.ZoonProperty;
 import it.hndigee.zoonengine.domain.utils.ConstEvent;
@@ -62,6 +63,7 @@ public class ZoonEntityListener implements ZoonAsyncEventListener<RegisterZoonEn
                     // costruire fieldset e componenti della form (le entità engine-native
                     // non esistono nel JCR, quindi mapEntity non può recuperarle da lì).
                     body.put("properties", buildPropertiesPayload(zoonEntity));
+                    body.put("assets", buildAssetsPayload(zoonEntity));
                     Map<String, String> header = new HashMap<>();
                     header.put(ID_ORGANIZATION, tenantId);
                     restTemplateService.put(constEvent.getUrlEntityZoonEntity(), header, body, Object.class);
@@ -119,5 +121,26 @@ public class ZoonEntityListener implements ZoonAsyncEventListener<RegisterZoonEn
             propertyList.add(propertyMap);
         }
         return propertyList;
+    }
+
+    private List<Map<String, Object>> buildAssetsPayload(ZoonEntity zoonEntity) {
+        List<Map<String, Object>> assetList = new ArrayList<>();
+        if (zoonEntity.getContents() == null) {
+            return assetList;
+        }
+        for (ZoonContent content : zoonEntity.getContents()) {
+            if (content == null || content.getContent() == null || content.getContent().getName() == null) {
+                continue;
+            }
+            Map<String, Object> assetMap = new HashMap<>();
+            assetMap.put("name", content.getContent().getName());
+            assetMap.put("labelIt", content.getLabel() != null && content.getLabel().getIt() != null
+                    ? content.getLabel().getIt() : content.getContent().getLabelIT());
+            assetMap.put("labelEn", content.getLabel() != null && content.getLabel().getEn() != null
+                    ? content.getLabel().getEn() : content.getContent().getLabelEN());
+            assetMap.put("multiple", Boolean.TRUE.equals(content.getMultiple()));
+            assetList.add(assetMap);
+        }
+        return assetList;
     }
 }

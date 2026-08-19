@@ -204,16 +204,15 @@ public class SyncServiceImpl implements SyncService {
         List<Map<String, Object>> properties = (List<Map<String, Object>>) propertiesObj;
         entityFieldsetService.deleteEntityFieldsetByIdEntity(entity.getId());
         entityComponentService.deleteEntityRelatedComponentByIdEntity(entity.getId());
-        if (properties.isEmpty()) {
-            log.info("syncEngineEntityComponents: nessuna proprietà per '{}', fieldset rimossi.", entity.getName());
-            return;
+        EntityFieldset fieldset = null;
+        if (!properties.isEmpty()) {
+            fieldset = new EntityFieldset();
+            fieldset.setIdEntity(entity.getId());
+            fieldset.setName("Dettagli");
+            fieldset.setLabelMultilingual(new Multilingual("Dettagli", "Details").toString());
+            fieldset.setOrder(0);
+            fieldset = entityFieldsetService.saveEntityFieldset(fieldset);
         }
-        EntityFieldset fieldset = new EntityFieldset();
-        fieldset.setIdEntity(entity.getId());
-        fieldset.setName("Dettagli");
-        fieldset.setLabelMultilingual(new Multilingual("Dettagli", "Details").toString());
-        fieldset.setOrder(0);
-        fieldset = entityFieldsetService.saveEntityFieldset(fieldset);
         long componentOrder = 100L;
         long formOrder = 0L;
         boolean linkColumnAssigned = false; // prima colonna tableColumn=true diventa tipo 'link' (navigazione al form di dettaglio)
@@ -288,11 +287,74 @@ public class SyncServiceImpl implements SyncService {
             }
             component = entityComponentService.saveEntityComponent(component);
 
-            saveFieldsetProperty(fieldset, component);
+            if (fieldset != null) {
+                saveFieldsetProperty(fieldset, component);
+            }
             componentOrder++;
             formOrder++;
         }
-        log.info("syncEngineEntityComponents: creati fieldset 'Dettagli' e {} componenti per '{}'.", properties.size(), entity.getName());
+        int assetCount = syncEngineAssetComponents(entity, objectDTO, componentOrder, formOrder);
+        log.info("syncEngineEntityComponents: creati fieldset e {} proprietà, {} asset per '{}'.",
+                properties.size(), assetCount, entity.getName());
+    }
+
+    @SuppressWarnings("unchecked")
+    private int syncEngineAssetComponents(Entity entity, Map<String, Object> objectDTO, long componentOrder, long formOrder) {
+        Object assetsObj = objectDTO.get("assets");
+        if (!(assetsObj instanceof List)) {
+            return 0;
+        }
+
+        List<Map<String, Object>> assets = (List<Map<String, Object>>) assetsObj;
+        if (assets.isEmpty()) {
+            return 0;
+        }
+
+        EntityFieldset assetFieldset = new EntityFieldset();
+        assetFieldset.setIdEntity(entity.getId());
+        assetFieldset.setName("Allegato");
+        assetFieldset.setLabelMultilingual(new Multilingual("Allegato", "Attachment").toString());
+        assetFieldset.setOrder(1);
+        assetFieldset = entityFieldsetService.saveEntityFieldset(assetFieldset);
+
+        int created = 0;
+        for (Map<String, Object> asset : assets) {
+            String name = stringOrDefault(asset.get("name"), null);
+            if (name == null || name.isBlank()) {
+                continue;
+            }
+
+            String labelJson = new Multilingual(
+                    stringOrDefault(asset.get("labelIt"), name),
+                    stringOrDefault(asset.get("labelEn"), name)
+            ).toString();
+
+            EntityComponentFormConfig formConfig = new EntityComponentFormConfig();
+            formConfig.setOrder(formOrder++);
+            formConfig.setType(ConstantsParameters.COMPONENT_TYPE_ASSET);
+            formConfig.setStyle("col-xs-12 col-sm-12 col-md-12 col-lg-12");
+            formConfig.setCreatableAction(Constants.NOT_ACTIVE.getValue());
+            formConfig.setValuesFromList(Constants.NOT_ACTIVE.getValue());
+            formConfig.setLabelMultilingual(labelJson);
+            formConfig = entityComponentFormConfigService.saveEntityComponentFormConfig(formConfig);
+
+            EntityComponent component = new EntityComponent();
+            component.setIdEntity(entity.getId());
+            component.setOrder(componentOrder++);
+            component.setName(name);
+            component.setLabelMultilingual(labelJson);
+            component.setComponentType(ConstantsParameters.COMPONENT_TYPE_CONTAINED_ENTITY);
+            component.setType(ConstantsParameters.COMPONENT_TYPE_ASSET);
+            // cpt_ent_tab validates max_mul as strictly positive. Use 9 as the
+            // legacy-compatible "multiple" value (the column itself is one digit).
+            component.setMulteplicity(Boolean.TRUE.equals(asset.get("multiple")) ? 9L : 1L);
+            component.setSearchable(Constants.NOT_ACTIVE.getValue());
+            component.setIdEntityComponentFormConfig(formConfig.getId());
+            component = entityComponentService.saveEntityComponent(component);
+            saveFieldsetProperty(assetFieldset, component);
+            created++;
+        }
+        return created;
     }
 
     private String stringOrDefault(Object value, String defaultValue) {
@@ -726,7 +788,7 @@ public class SyncServiceImpl implements SyncService {
         entityComponent.setLabelMultilingual(Utils.getLabelFromKey(translations, "et." + containedEntityTypeDTO.getName()).toString());
         entityComponent.setComponentType(ConstantsParameters.COMPONENT_TYPE_CONTAINED_ENTITY);
         entityComponent.setType(ConstantsParameters.COMPONENT_TYPE_ASSET);
-        entityComponent.setMulteplicity(containedEntityTypeDTO.getMultiplicity());
+        entityComponent.setMulteplicity(Math.max(1L, containedEntityTypeDTO.getMultiplicity()));
         entityComponent.setSearchable(Constants.NOT_ACTIVE.getValue());
         entityComponent.setIdEntityComponentFormConfig(idEntityPropertyFormConfig);
         return entityComponentService.saveEntityComponent(entityComponent);

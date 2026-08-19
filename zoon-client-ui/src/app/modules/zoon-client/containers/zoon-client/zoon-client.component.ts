@@ -44,6 +44,9 @@ import {MatTabNavPanel} from "@angular/material/tabs";
 })
 export class ZoonClientComponent implements OnInit, OnDestroy {
 
+  // Embedded resources are form components, not standalone navigation destinations.
+  private readonly embeddedAssetEntityKeys = new Set<string>(['DocumentoAsset']);
+
   @ViewChild('sidenav') appSidenav: MatSidenav;
 
   // store all subscriptions to make .unsubscribe (subscriptionCollection.indexName.unsubscribe)
@@ -565,6 +568,9 @@ export class ZoonClientComponent implements OnInit, OnDestroy {
     const tabs: ITab[] = [];
     // configuration processing
     for (const entity of appsKeyEntities) {
+      if (this.embeddedAssetEntityKeys.has(entity.key)) {
+        continue;
+      }
       const path = this._zCommonSrv.generateEntitysPath(entity.key);
       tabs.push({
         name: entity.key,
