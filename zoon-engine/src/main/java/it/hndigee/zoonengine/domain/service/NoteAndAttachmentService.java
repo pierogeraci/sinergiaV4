@@ -52,14 +52,14 @@ public class NoteAndAttachmentService implements NoteAndAttachmentUseCase {
         note.setTenantId(tenantId);
         note.setCurrentUserInfo(currentUserInfo);
         ItemDTO itemDTO = new ItemDTO();
-        LinkedHashMap<String, Object> noteData = createNoteData((String) currentUserInfo.get(CURRENT_USER), noteMap, itemId, collectionName);
+        LinkedHashMap<String, Object> noteData = createNoteData((String) currentUserInfo.get(CURRENT_USER), noteMap, itemId, tenantId, collectionName);
         itemDTO.setData(noteData);
         note.setItemDTO(itemDTO);
         Item itemNote = zoonSDKUseCase.createItem(note, Map.of());
         return Map.of(PROPERTY_ITEM_ID, itemNote.getId());
     }
 
-    private LinkedHashMap<String, Object> createNoteData(String creatorUser, LinkedHashMap<String, Object> noteMap, String itemId, String collectionName) {
+    private LinkedHashMap<String, Object> createNoteData(String creatorUser, LinkedHashMap<String, Object> noteMap, String itemId, String tenantId, String collectionName) {
         LinkedHashMap<String, Object> data = new LinkedHashMap<>();
         data.put(PROPERTY_ITEM_ID, null);
         data.put(PROPERTY_FAVORITE, "0");
@@ -75,16 +75,16 @@ public class NoteAndAttachmentService implements NoteAndAttachmentUseCase {
         data.put(PROPERTY_TEXT, noteMap.get(PROPERTY_TEXT));
         data.put(PROPERTY_PINNED, null);
 
-        data.put(PROPERTY_ITEMS, itemId != null ? List.of(getWeakReferenceMapByItemId(itemId, collectionName)) : List.of());
+        data.put(PROPERTY_ITEMS, itemId != null ? List.of(getWeakReferenceMapByItemId(itemId, tenantId, collectionName)) : List.of());
         Map<String, Object> workflowMap = Map.of();
         data.put(PROPERTY_WORKFLOW, List.of(workflowMap));
         return data;
     }
 
-    private LinkedHashMap<String, Object> getWeakReferenceMapByItemId(String itemId, String collectionName) {
+    private LinkedHashMap<String, Object> getWeakReferenceMapByItemId(String itemId, String tenantId, String collectionName) {
         LinkedHashMap<String, Object> weakReferenceMap = new LinkedHashMap();
         weakReferenceMap.put(PROPERTY_ITEM_ID, itemId);
-        ItemDocument itemDocument = itemUseCase.getItemDocument(itemId, itemId, collectionName);
+        ItemDocument itemDocument = itemUseCase.getItemDocument(itemId, tenantId, collectionName);
         ZoonEntity zoonEntity = zoonEntityUseCase.findById(itemDocument.getZoonEntityModelId(), itemDocument.getTenantId());
         weakReferenceMap.put(PROPERTY_ENTITY_NAME, zoonEntity.getEntityName());
         weakReferenceMap.put(PROPERTY_ENTITY_LABEL_MULTILINGUAL, zoonEntity.getLabelSingle());
@@ -202,7 +202,7 @@ public class NoteAndAttachmentService implements NoteAndAttachmentUseCase {
     public Boolean addPinned(String itemId, String tenantId, Map<String, Object> currentUserInfo) {
         ItemDocument noteDocument = itemUseCase.getItemDocument(itemId, tenantId, COLLECTION_NAME_NOTE);
         List<LinkedHashMap<String, Object>> profileList = (List<LinkedHashMap<String, Object>>) noteDocument.getData().get(PROPERTY_PINNED);
-        profileList.add(getWeakReferenceMapByItemId((String) currentUserInfo.get(CURRENT_PROFILE), PROFILE_ENTITY_NAME + INSTANCES));
+        profileList.add(getWeakReferenceMapByItemId((String) currentUserInfo.get(CURRENT_PROFILE), tenantId, PROFILE_ENTITY_NAME + INSTANCES));
         mongoDbOutputPort.upsert(noteDocument, tenantId, COLLECTION_NAME_NOTE);
         return Boolean.TRUE;
     }

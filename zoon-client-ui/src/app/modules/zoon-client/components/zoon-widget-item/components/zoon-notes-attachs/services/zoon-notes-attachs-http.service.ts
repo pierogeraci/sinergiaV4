@@ -106,7 +106,7 @@ export class ZoonNotesAttachsHttpService {
           return response;
         }),
         catchError(err => {
-          if (!!err.error && !!err.error.messageMultilingual[this.zLocaleSrv.getCurrentLanguage()]) {
+          if (!!err.error?.messageMultilingual?.[this.zLocaleSrv.getCurrentLanguage()]) {
             this._zUtilitiesSrv.viewSnackBar('error', err.error.messageMultilingual);
           }
           return throwError(err);
