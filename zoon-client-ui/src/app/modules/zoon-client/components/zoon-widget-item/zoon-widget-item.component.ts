@@ -247,16 +247,11 @@ export class ZoonWidgetItemComponent implements OnInit, OnDestroy {
 
           // current viene modificato al qualsiasi modifica dell'item (permissions compresi). Original modifico solo permissions & actions, non data.
           if (!!itemState?.current || !!itemState?.original) {
-
-            // set id item
             this.item.id = response;
-            // set itemsync with orginal
-            this.itemSync.item = cloneDeep(itemState?.original);
-
-            // get entity config
-            this.item.config = this._zStoreSrv.getEntityConfig(this.itemSync.item.data.entityJcrName);
-            this.itemSync.config = true;
-            this.synchronizeProcessing();
+            // Reload both the item response and the entity configuration. The store can
+            // contain an older snapshot of permissions/configuration after an entity update.
+            // loadItemFromItemState() still restores unsaved data for the same jcrUUID.
+            this.getItemConfig();
             return;
           }
 
@@ -548,7 +543,11 @@ export class ZoonWidgetItemComponent implements OnInit, OnDestroy {
 
     /* CONFIG */
 
-    // get item config
+    // Always refresh the entity configuration before rendering a persisted item.
+    // The initial client configuration is cached for the session and can otherwise
+    // omit fields or flags added after an item was created.
+    this.item.config = this._zStoreSrv.getEntityConfig(this.item.entityName);
+    await this.refreshCurrentEntityConfig();
     this.item.config = this._zStoreSrv.getEntityConfig(this.item.entityName);
 
     if (!this.item.config) {
@@ -1581,6 +1580,27 @@ export class ZoonWidgetItemComponent implements OnInit, OnDestroy {
             }
       })
       .catch(err => this._location.back());
+  }
+
+  /**
+   * Refresh the configuration of the entity being opened without interrupting an
+   * already usable item when the refresh request itself fails.
+   */
+  private async refreshCurrentEntityConfig(): Promise<void> {
+    try {
+      const configs = await this._zClientHttpSrv.getEntities(this.item.entityName).toPromise();
+      for (const config of configs) {
+        config.entityComponentList
+          .filter(elem => !!elem.entityComponentFormConfig && (elem.type === 'long' || elem.type === 'double'))
+          .map(elem => !!elem.entityComponentFormConfig.validator ?
+            elem.entityComponentFormConfig.validator = elem.entityComponentFormConfig.validator + ',number' :
+            elem.entityComponentFormConfig.validator = 'number'
+          );
+        this._zStoreSrv.setEntityConfig(config.name, config);
+      }
+    } catch (error) {
+      // Retain the cached configuration: item details can still be consulted.
+    }
   }
 
   /**

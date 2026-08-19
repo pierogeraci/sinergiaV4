@@ -9,6 +9,7 @@ import it.hndigee.zoonengine.infrastructure.rest.data.request.admin.ItemDTO;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 import static it.hndigee.zoonengine.domain.utils.ConstEntityProperty.*;
@@ -54,16 +55,22 @@ public class ItemDocumentMapper implements DomainObj2OutputObjMapper<Item, ItemD
         dto.setItemDTO(itemDto);
         dto.setTaskSummary(entity.getTaskSummary());
 
+        LinkedHashMap<String, Object> responseData = entity.getData() != null
+                ? new LinkedHashMap<>(entity.getData())
+                : new LinkedHashMap<>();
+        responseData.put(PROPERTY_CREATION_DATE, entity.getCreationDate());
+        responseData.put(PROPERTY_MODIFICATION_DATE, entity.getModificationDate());
+
         if (entity.getTaskSummary() != null) {
             Map<String, Object> workflowMap = Map.of(
                     PROPERTY_WORKFLOW_PROPERTY_STATE, entity.getTaskSummary().getName() != null ? entity.getTaskSummary().getName() : "",
                     PROPERTY_INSTANCE_ID, entity.getTaskSummary().getProcessInstanceId(),
                     PROPERTY_TASK_ID, entity.getTaskSummary().getTaskId()
             );
-            entity.getData().put(PROPERTY_WORKFLOW, List.of(workflowMap));
+            responseData.put(PROPERTY_WORKFLOW, List.of(workflowMap));
         }
 
-        itemDto.setData(entity.getData());
+        itemDto.setData(responseData);
 
         return dto;
     }

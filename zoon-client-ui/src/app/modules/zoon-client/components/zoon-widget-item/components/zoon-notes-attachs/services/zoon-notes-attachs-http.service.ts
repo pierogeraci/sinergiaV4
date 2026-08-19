@@ -95,12 +95,12 @@ export class ZoonNotesAttachsHttpService {
    */
   getInsertNewItemsNotes(payload: any): Observable<any> {
     const url = this.zwItemPathSrv.getItemNotes();
-    // add params to the header
     let headers = new HttpHeaders();
-    headers = headers.append('itemJCRUUID', payload.itemJCRUUID);
-    delete payload.itemJCRUUID;
+    headers = headers.append('itemId', payload.itemId);
+    headers = headers.append('collectionName', payload.collectionName);
+    const {itemId, collectionName, ...note} = payload;
 
-    return this.http.post<any>(url,  payload, {headers})
+    return this.http.post<any>(url, note, {headers})
       .pipe(
         map((response: IResultResponse) => {
           return response;
@@ -171,12 +171,12 @@ export class ZoonNotesAttachsHttpService {
    * @param {string} itemJCRUUID
    * @return {Observable<any>} Observable rest of getDownloadItemsAttach
    */
-  getDownloadItemsAttach(itemJCRUUID: string): Observable<any> {
+  getDownloadItemsAttach(itemId: string): Observable<any> {
     const url = this.zwItemPathSrv.getDownloadItemsAttach();
 
     // add params to the header
     let headers = new HttpHeaders();
-    headers = headers.append('itemJCRUUID', itemJCRUUID);
+    headers = headers.append('itemId', itemId);
 
   // @ts-ignore
     return this.http.get<any>(url, {headers, responseType: 'blob'})
@@ -209,14 +209,12 @@ export class ZoonNotesAttachsHttpService {
    */
   getUpdateItemsNotes(payload: any): Observable<any> {
     const url = this.zwItemPathSrv.getItemNotes();
-    // add params to the header
     let headers = new HttpHeaders();
-    headers = headers.append('itemJCRUUID', payload.itemJCRUUID);
-    delete payload.itemJCRUUID;
-    headers = headers.append('jcrUUID', payload.jcrUUID);
-    delete payload.jcrUUID;
+    headers = headers.append('itemId', payload.itemId);
+    headers = headers.append('noteId', payload.jcrUUID);
+    const {itemId, collectionName, jcrUUID, ...note} = payload;
 
-    return this.http.put<any>(url,  payload, {headers})
+    return this.http.put<any>(url, note, {headers})
       .pipe(
         map((response: IResultResponse) => {
           return response;

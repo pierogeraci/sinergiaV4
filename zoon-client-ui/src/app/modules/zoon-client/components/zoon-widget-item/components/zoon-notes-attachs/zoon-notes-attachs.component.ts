@@ -126,7 +126,8 @@ export class ZoonNotesAttachsComponent implements OnInit, OnDestroy, OnChanges {
     }
 
     const payload = {
-      itemJCRUUID: this.item.data.jcrUUID,
+      itemId: this.item.data.jcrUUID,
+      collectionName: this.getItemCollectionName(),
       attachment: this.permissionStructuredFiles.visible.toString(),
       note: this.permissionStructuredNotes.visible.toString()
     };
@@ -168,7 +169,7 @@ export class ZoonNotesAttachsComponent implements OnInit, OnDestroy, OnChanges {
     // set condition start spinner
     this.isLoading = true;
     const payload = {
-      itemJCRUUID: this.item.data.jcrUUID
+      itemId: this.item.data.jcrUUID
     };
     this.subscriptionCollection.uploadItemsAttachs =
       this.zNotesAttachsHttpSrv.uploadItemsAttachs(payload, this.files)
@@ -202,7 +203,8 @@ export class ZoonNotesAttachsComponent implements OnInit, OnDestroy, OnChanges {
    */
   createPayloadNote(newNote: any): any {
     const payload = {
-      itemJCRUUID: this.item.data.jcrUUID
+      itemId: this.item.data.jcrUUID,
+      collectionName: this.getItemCollectionName()
     };
     if (!!newNote) {
       for (const property of Object.keys(newNote)) {
@@ -219,8 +221,8 @@ export class ZoonNotesAttachsComponent implements OnInit, OnDestroy, OnChanges {
    */
   deleteItemsNotes(jcrUUID: string, note?: any): void {
     const payload = {
-      itemJCRUUID: this.item.data.jcrUUID,
-      jcrUUID
+      itemId: this.item.data.jcrUUID,
+      noteId: jcrUUID
     };
     this.subscriptionCollection.getDeleteItemsNotes =
       this.zNotesAttachsHttpSrv.getDeleteItemsNotes(payload)
@@ -242,8 +244,8 @@ export class ZoonNotesAttachsComponent implements OnInit, OnDestroy, OnChanges {
    */
   deleteItemsAttachs(attachment: IItemsNotesAttachs): void {
     const payload = {
-      itemJCRUUID: this.item.data.jcrUUID,
-      jcrUUID: attachment.jcrUUID
+      itemId: this.item.data.jcrUUID,
+      attachId: attachment.jcrUUID
     };
     this.subscriptionCollection.getDeleteItemsAttachs =
       this.zNotesAttachsHttpSrv.getDeleteItemsAttachs(payload)
@@ -411,5 +413,9 @@ export class ZoonNotesAttachsComponent implements OnInit, OnDestroy, OnChanges {
     this.closeNoteSidenav.emit(true);
   }
 
+  private getItemCollectionName(): string {
+    const entityName = this.item.data.entityJcrName;
+    return entityName.endsWith('Instances') ? entityName : `${entityName}Instances`;
+  }
 
 }

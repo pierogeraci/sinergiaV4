@@ -23,7 +23,7 @@
 - [item-getbyid-engine-fix](item-getbyid-engine-fix.md) — entità Documento 404: endpoint GET /ws-impl/entitiesCustom/{itemId} mancante in engine; aggiunto + entity fix collectionName + try-catch log.
 - [entity-sync-startup-runner](entity-sync-startup-runner.md) — ApplicationReadyEvent in zoon-engine ri-sincronizza automaticamente tutte le entità MongoDB verso zoon-entity al riavvio (no più curl manuale).
 - [log-manager Gson HttpServletRequest cascade](log-manager-gson-httprequest.md) — LogAspect gson.toJson(args) su HttpServletRequest scatena cascata InaccessibleObjectException su Java 19; fix: filtrare ServletRequest/Response dagli args.
-- [Action label policy/ACE/jobs stale copy](action-label-policy-ace-jobs.md) — update label azione: ZoonActionService aggiorna entity.jobs[] ma NON entity.policies[].aces[].jobs[] che è il percorso usato da ItemService per le risposte item.
+- [Snapshot autorizzativi annidati](action-label-policy-ace-jobs.md) — policy/job scelgono l’accesso, ma campi e label vanno risolti dalle definizioni correnti; se mancanti, negare.
 - [Item action label stale in ItemDocument](item-action-label-stale.md) — le azioni con label sono serializzate nell'ItemDocument; ItemService.search() ora ricalcola sempre i label dalla definizione corrente dell'entità via overrideActionsFromLatestEntity().
 - [Janino rule execution](janino-rule-execution.md) — regole eseguite via loadClass(rule.getName()); alias data.itemId/jcrUUID sempre riallineati all'ObjectId, mai fallback su jcrUUID stale.
 - [Ricerca free-text tabella](general-search-filter-table.md) — generalEntity→zoonGeneralSearch; mapper legacy AND∪OR intoccabile, usare OR_GROUPED per gruppi in AND.

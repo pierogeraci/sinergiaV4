@@ -120,25 +120,34 @@ public class ItemService implements ItemUseCase {
         for (ItemDocument item : searchResults) {
 
             TaskSummaryDocument taskSummary = item.getTaskSummary();
-            ZoonNodeDocument zoonNode = taskSummary != null ? taskSummary.getZoonWorkflowNode() : null;
-            if (zoonNode == null || zoonNode.getPolicyId() == null) {
+            if (taskSummary == null) {
                 // No workflow state → item is accessible without policy filtering
                 ItemDTO dto = mapToItemDTOWithJcrUUID(item);
                 overrideActionsFromLatestEntity(dto, tenantId, currentUserInfo, latestEntityCache);
                 fillTitleFallback(dto, tenantId, latestEntityCache);
-                injectEntityFlagPermissionsFromCache(dto, tenantId, latestEntityCache);
+                refreshPermissionsFromLatestEntity(dto, item, tenantId, currentUserInfo, latestEntityCache);
                 response.add(dto);
                 continue;
             }
-            ZoonPolicy zoonPolicy = zoonPolicyUseCase.findByIdAndEntityId(zoonNode.getPolicyId(), item.getZoonEntityModelId(), tenantId);
-            List<ZoonAce> aceListFromPolicyList = zoonPolicyUseCase.getAceListFromPolicyList(List.of(zoonPolicy), currentUserInfo, tenantId);
-            if (!aceListFromPolicyList.isEmpty()) {
-                ItemDTO dto = mapToItemDTOWithJcrUUID(item);
-                overrideActionsFromLatestEntity(dto, tenantId, currentUserInfo, latestEntityCache);
-                fillTitleFallback(dto, tenantId, latestEntityCache);
-                injectEntityFlagPermissionsFromCache(dto, tenantId, latestEntityCache);
-                response.add(dto);
+
+            Object entityName = item.getData() != null
+                    ? item.getData().get(PROPERTY_ENTITY_NAME)
+                    : null;
+            ZoonEntity latestEntity = getLatestEntity(entityName, tenantId, latestEntityCache);
+            List<ZoonPolicy> currentPolicies = latestEntity != null
+                    ? getCurrentPoliciesForItem(item, latestEntity)
+                    : List.of();
+            if (currentPolicies.isEmpty()
+                    || zoonPolicyUseCase.getAceListFromPolicyList(
+                            currentPolicies, currentUserInfo, tenantId).isEmpty()) {
+                continue;
             }
+
+            ItemDTO dto = mapToItemDTOWithJcrUUID(item);
+            overrideActionsFromLatestEntity(dto, tenantId, currentUserInfo, latestEntityCache);
+            fillTitleFallback(dto, tenantId, latestEntityCache);
+            refreshPermissionsFromLatestEntity(dto, item, tenantId, currentUserInfo, latestEntityCache);
+            response.add(dto);
         }
 
         return response;
@@ -875,29 +884,141 @@ public class ItemService implements ItemUseCase {
     }
 
     /**
-     * Variant used in the search() loop: resolves the entity from the shared latestEntityCache
-     * (same cache already used by overrideActionsFromLatestEntity) and delegates to
-     * injectEntityFlagPermissions so that zoonNote/zoonAttachment are honoured for existing items
-     * retrieved via GET /entitiesCustom/{itemId} or any search call.
+     * Rebuilds permissions for stored items from the latest entity definition and the
+     * policies applicable to the current user. ItemDocument contains only the snapshot
+     * produced when the item was created, which becomes stale after entity changes.
      */
-    private void injectEntityFlagPermissionsFromCache(ItemDTO dto, String tenantId,
-            Map<String, ZoonEntity> latestEntityCache) {
+    private void refreshPermissionsFromLatestEntity(ItemDTO dto, ItemDocument item, String tenantId,
+            Map<String, Object> currentUserInfo, Map<String, ZoonEntity> latestEntityCache) {
         String entityName = dto.getEntityName();
-        if (entityName == null || entityName.isBlank()) return;
-        try {
-            ZoonEntity entity = latestEntityCache.computeIfAbsent(entityName, name -> {
-                try {
-                    return zoonEntityUseCase.findByNameLastVersion(name, tenantId);
-                } catch (Exception e) {
-                    return null;
-                }
-            });
-            if (entity != null) {
-                injectEntityFlagPermissions(dto.getPermissions(), entity);
-            }
-        } catch (Exception e) {
-            log.warn("injectEntityFlagPermissionsFromCache fallito per entity '{}': {}", entityName, e.toString());
+        if (entityName == null || entityName.isBlank()) {
+            dto.setPermissions(new ItemPermissionsDTO());
+            return;
         }
+        try {
+            ZoonEntity entity = getLatestEntity(entityName, tenantId, latestEntityCache);
+            if (entity == null) {
+                dto.setPermissions(new ItemPermissionsDTO());
+                return;
+            }
+
+            List<ZoonPolicy> policies = getCurrentPoliciesForItem(item, entity);
+            List<ZoonJob> jobs = policies.isEmpty()
+                    ? List.of()
+                    : zoonPolicyUseCase.getJobListFromPolicyList(policies, currentUserInfo, tenantId);
+            List<ZoonPermission> selectedPermissions = jobs == null || jobs.isEmpty()
+                    ? List.of()
+                    : zoonPolicyUseCase.getPermissionListFromJobList(jobs);
+            List<ZoonPermission> permissions = resolveLatestPermissionDefinitions(
+                    selectedPermissions != null ? selectedPermissions : List.of(),
+                    entity);
+            ItemPermissionsDTO currentPermissions = getPermissionsItemDTO(
+                    permissions);
+
+            // Audit dates are exposed in data for display, but remain system-managed.
+            currentPermissions.getWritable().removeAll(List.of(
+                    PROPERTY_CREATION_DATE, PROPERTY_MODIFICATION_DATE));
+            currentPermissions.getAddable().removeAll(List.of(
+                    PROPERTY_CREATION_DATE, PROPERTY_MODIFICATION_DATE));
+            currentPermissions.getRemovable().removeAll(List.of(
+                    PROPERTY_CREATION_DATE, PROPERTY_MODIFICATION_DATE));
+
+            injectEntityFlagPermissions(currentPermissions, entity);
+            dto.setPermissions(currentPermissions);
+        } catch (Exception e) {
+            // Never expose stale permissions if the current policy cannot be evaluated.
+            dto.setPermissions(new ItemPermissionsDTO());
+            log.warn("refreshPermissionsFromLatestEntity fallito per entity '{}': {}", entityName, e.toString(), e);
+        }
+    }
+
+    /**
+     * Policies and jobs determine which permission names apply to the current user, but
+     * their embedded permission objects can belong to an older entity version. Resolve
+     * those selected permissions against the entity's current top-level definitions.
+     */
+    private List<ZoonPermission> resolveLatestPermissionDefinitions(
+            List<ZoonPermission> selectedPermissions, ZoonEntity entity) {
+        List<ZoonPermission> latestDefinitions =
+                entity.getPermissions() != null ? entity.getPermissions() : List.of();
+        if (selectedPermissions.isEmpty() || latestDefinitions.isEmpty()) {
+            return List.of();
+        }
+
+        List<ZoonPermission> resolved = new ArrayList<>();
+        for (ZoonPermission selected : selectedPermissions) {
+            if (selected == null) {
+                continue;
+            }
+            Optional<ZoonPermission> latestById = selected.getId() == null
+                    ? Optional.empty()
+                    : latestDefinitions.stream()
+                            .filter(Objects::nonNull)
+                            .filter(permission -> selected.getId().equals(permission.getId()))
+                            .findFirst();
+            Optional<ZoonPermission> latestByName =
+                    selected.getName() == null || selected.getName().isBlank()
+                            ? Optional.empty()
+                            : latestDefinitions.stream()
+                                    .filter(Objects::nonNull)
+                                    .filter(permission -> selected.getName().equals(permission.getName()))
+                                    .findFirst();
+
+            ZoonPermission latest = latestById.orElseGet(() -> latestByName.orElse(null));
+            if (latest != null && !resolved.contains(latest)) {
+                resolved.add(latest);
+            }
+        }
+        return resolved;
+    }
+
+    private ZoonEntity getLatestEntity(Object entityNameValue, String tenantId,
+            Map<String, ZoonEntity> latestEntityCache) {
+        if (!(entityNameValue instanceof String entityName) || entityName.isBlank()) {
+            return null;
+        }
+        return latestEntityCache.computeIfAbsent(entityName, name -> {
+            try {
+                return zoonEntityUseCase.findByNameLastVersion(name, tenantId);
+            } catch (Exception e) {
+                return null;
+            }
+        });
+    }
+
+    /**
+     * A workflow item must retain the policy of its current node. Looking at all entity
+     * policies would incorrectly merge permissions belonging to other workflow states.
+     * Policy ids can change with entity versioning, so the stable node policy name is
+     * used as a fallback when the persisted id is no longer present.
+     */
+    private List<ZoonPolicy> getCurrentPoliciesForItem(ItemDocument item, ZoonEntity entity) {
+        List<ZoonPolicy> entityPolicies = entity.getPolicies() != null ? entity.getPolicies() : List.of();
+        TaskSummaryDocument taskSummary = item.getTaskSummary();
+        ZoonNodeDocument node = taskSummary != null ? taskSummary.getZoonWorkflowNode() : null;
+        if (taskSummary == null) {
+            return entityPolicies;
+        }
+        if (node == null) {
+            return List.of();
+        }
+
+        if (node.getPolicyId() != null) {
+            Optional<ZoonPolicy> policyById = entityPolicies.stream()
+                    .filter(policy -> node.getPolicyId().equals(policy.getId()))
+                    .findFirst();
+            if (policyById.isPresent()) {
+                return List.of(policyById.get());
+            }
+        }
+        if (node.getPolicyName() == null || node.getPolicyName().isBlank()) {
+            return List.of();
+        }
+        return entityPolicies.stream()
+                .filter(policy -> node.getPolicyName().equals(policy.getName()))
+                .findFirst()
+                .map(List::of)
+                .orElseGet(List::of);
     }
 
     private ItemPermissionsDTO getPermissionsItemDTO(List<ZoonPermission> zoonPermissionList) {

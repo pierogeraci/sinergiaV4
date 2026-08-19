@@ -29,6 +29,7 @@ public class ConstEntityProperty {
     public static final String PROPERTY_LAST_MODIFIED_BY = "lastModifiedBy";
     public static final String PROPERTY_ITEMS = "items";
     public static final String PROPERTY_CREATION_DATE = "creationDate";
+    public static final String PROPERTY_MODIFICATION_DATE = "modificationDate";
     public static final String PROPERTY_ORIGINAL_FILE_NAME = "originalFilename";
     public static final String PROPERTY_FILE_SIZE_USER_FRIENDLY = "fileSizeUserFriendly";
     public static final String PROPERTY_FILE_EXTENSION = "fileExtension";

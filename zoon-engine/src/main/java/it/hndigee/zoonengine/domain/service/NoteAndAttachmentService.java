@@ -262,15 +262,32 @@ public class NoteAndAttachmentService implements NoteAndAttachmentUseCase {
     public List<LinkedHashMap<String, Object>> getNotesAndAttachments(String itemId, Boolean note, Boolean attachment, String tenantId, String collectionName) {
 
         ItemDocument itemDocument = itemUseCase.getItemDocument(itemId, tenantId, collectionName);
-        LinkedHashMap<String, Object> zoonFileAsset = (LinkedHashMap<String, Object>) itemDocument.getData().get(PROPERTY_ZOON_FILE_ASSET);
-        LinkedHashMap<String, Object> assetProperty = (LinkedHashMap<String, Object>) zoonFileAsset.get(ASSET);
-        List<LinkedHashMap<String, Object>> assetList = (List<LinkedHashMap<String, Object>>) assetProperty.get(PROPERTY_ASSET_LIST);
-
         List<LinkedHashMap<String, Object>> response = new ArrayList<>();
+        if (itemDocument.getData() == null) {
+            return response;
+        }
+
+        Object zoonFileAssetValue = itemDocument.getData().get(PROPERTY_ZOON_FILE_ASSET);
+        if (!(zoonFileAssetValue instanceof Map<?, ?> zoonFileAsset)) {
+            return response;
+        }
+
+        Object assetPropertyValue = zoonFileAsset.get(ASSET);
+        if (!(assetPropertyValue instanceof Map<?, ?> assetProperty)) {
+            return response;
+        }
+
+        Object assetListValue = assetProperty.get(PROPERTY_ASSET_LIST);
+        if (!(assetListValue instanceof List<?> assetList)) {
+            return response;
+        }
 
         if (note) {
-            List<LinkedHashMap<String, Object>> noteList = assetList.stream().filter(assetMap -> assetMap.get(PROPERTY_ENTITY_NAME).equals(ZOON_NOTE)).toList();
-            for (LinkedHashMap<String, Object> noteMap : noteList) {
+            for (Object assetValue : assetList) {
+                if (!(assetValue instanceof Map<?, ?> noteMap)
+                        || !ZOON_NOTE.equals(noteMap.get(PROPERTY_ENTITY_NAME))) {
+                    continue;
+                }
                 LinkedHashMap<String, Object> noteItem = new LinkedHashMap<>();
                 noteItem.put(PROPERTY_ITEM_ID, noteMap.get(PROPERTY_ITEM_ID));
                 noteItem.put(PROPERTY_ENTITY_NAME, ZOON_NOTE);
@@ -282,16 +299,21 @@ public class NoteAndAttachmentService implements NoteAndAttachmentUseCase {
         }
 
         if (attachment) {
-            List<LinkedHashMap<String, Object>> attachmentList = assetList.stream().filter(assetMap -> assetMap.get(PROPERTY_ENTITY_NAME).equals(ZOON_ATTACHMENT)).toList();
-            for (LinkedHashMap<String, Object> attachmentMap : attachmentList) {
+            for (Object assetValue : assetList) {
+                if (!(assetValue instanceof Map<?, ?> attachmentMap)
+                        || !ZOON_ATTACHMENT.equals(attachmentMap.get(PROPERTY_ENTITY_NAME))) {
+                    continue;
+                }
                 LinkedHashMap<String, Object> attachmentItem = new LinkedHashMap<>();
                 attachmentItem.put(PROPERTY_ITEM_ID, attachmentMap.get(PROPERTY_ITEM_ID));
                 attachmentItem.put(PROPERTY_ENTITY_NAME, ZOON_ATTACHMENT);
                 attachmentItem.put(PROPERTY_CREATION_DATE, attachmentMap.get(PROPERTY_CREATION_DATE));
-                LinkedHashMap<String, Object> resources = (LinkedHashMap<String, Object>) attachmentMap.get(RESOURCES);
-                attachmentItem.put(PROPERTY_ORIGINAL_FILE_NAME, resources.get(PROPERTY_ORIGINAL_FILE_NAME));
-                attachmentItem.put(PROPERTY_FILE_SIZE_USER_FRIENDLY, PROPERTY_FILE_SIZE_USER_FRIENDLY);
-                attachmentItem.put(PROPERTY_FILE_EXTENSION, PROPERTY_FILE_EXTENSION);
+                Object resourcesValue = attachmentMap.get(RESOURCES);
+                if (resourcesValue instanceof Map<?, ?> resources) {
+                    attachmentItem.put(PROPERTY_ORIGINAL_FILE_NAME, resources.get(PROPERTY_ORIGINAL_FILE_NAME));
+                    attachmentItem.put(PROPERTY_FILE_SIZE_USER_FRIENDLY, resources.get(PROPERTY_FILE_SIZE_USER_FRIENDLY));
+                    attachmentItem.put(PROPERTY_FILE_EXTENSION, resources.get(PROPERTY_FILE_EXTENSION));
+                }
                 response.add(attachmentItem);
             }
         }

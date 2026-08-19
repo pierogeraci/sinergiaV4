@@ -1,33 +1,11 @@
 ---
-name: Action label policy/ACE/jobs stale copy
-description: When an action label is updated in admin UI, the label embedded in entity.policies[].aces[].jobs[].actions[] is NOT updated — causing the client to see stale labels.
+name: Snapshot autorizzativi annidati
+description: Come trattare permessi e azioni copiati dentro policy, ACE e job quando l'entità evolve.
 ---
 
 ## Rule
-`ZoonActionService.update()` must propagate the new action (updated label + new ObjectId) into
-`entity.policies[].aces[].jobs[].actions[]`, in addition to `entity.jobs[]` and `entity.actions[]`.
+Le copie di permessi e azioni annidate in policy, ACE e job identificano ciò che l'utente ha selezionato, ma non sono la fonte corrente di campi, flag o label. Per costruire una risposta item, mantenere la selezione fatta dalle policy e risolvere ogni riferimento contro le definizioni top-level dell'entità corrente, prima per ID e poi per nome stabile. Se un riferimento non esiste più, non concederlo.
 
-**Why:**  
-`ItemService.getActionsItemDTO` (called when building any item response) reads actions through  
-`getJobListFromAceList(policyAces)` → `policy.getAces().forEach(ace -> ace.getJobs())`.  
-That is the `policies → aces → jobs → actions` path, NOT `entity.getJobs()`.  
-Before the fix, `entity.jobs[].actions[].labelIT` was updated but  
-`entity.policies[].aces[].jobs[].actions[].labelIT` still had the old value.  
-Result: every item GET returned the stale label to the client.
+**Why:** la creazione di nuove versioni dell'entità lascia copie profonde storiche nei percorsi annidati. Usarle direttamente rende invisibili nuovi campi e label; nel caso peggiore può conservare un permesso revocato. Il fail-closed evita che una definizione rimossa resti autorizzata tramite uno snapshot.
 
-**How to apply:**  
-After the `oldZoonEntity.getJobs().forEach(...)` loop in `ZoonActionService.update()`,  
-iterate `oldZoonEntity.getPolicies() → aces → jobs` and:
-1. Sync each ace-job ID to the new ID (using the `updatedIds` HashMap populated by the jobs loop).
-2. Replace the action with `oldActionId` with the new `zoonAction` object.
-
-**MongoDB one-time fix:**  
-If the stale data already exists in MongoDB, patch it directly:
-```javascript
-db.ZoonEntityModel.updateOne(
-  {_id: <entity v1 id>, latestVersion: true},
-  {$set: {'policies.0.aces.0.jobs.0.actions.0.labelIT': 'newLabel',
-          'policies.0.aces.0.jobs.0.actions.0.labelEN': 'newLabel'}}
-)
-```
-Or more robustly, copy from `entity.jobs[0].actions[0].labelIT`.
+**How to apply:** quando si leggono autorizzazioni o metadati per un item, usare policy/ACE/job solo per stabilire l'appartenenza dell'utente. Risolvere poi il contenuto dalla versione numericamente più alta dell'entità; usare i marker latest solo per distinguere duplicati della stessa versione. Aggiornare anche le copie annidate in scrittura quando il formato persistito lo richiede.

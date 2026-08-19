@@ -359,7 +359,31 @@ public class ZoonEntityService implements ZoonEntityUseCase{
     @Override
     public ZoonEntity findByNameLastVersion(String name, String tenantId) {
         List<ZoonEntityDocument> zoonEntityDocumentList = getZoonEntityDocumentList(name, tenantId);
-        Optional<ZoonEntityDocument> zoonEntityDocumentOptional = zoonEntityDocumentList.stream().max(Comparator.comparingInt(ZoonEntityDocument::getVersion));
+        List<ZoonEntityDocument> validDocuments = zoonEntityDocumentList.stream()
+                .filter(Objects::nonNull)
+                .toList();
+        OptionalInt highestVersion = validDocuments.stream()
+                .mapToInt(ZoonEntityDocument::getVersion)
+                .max();
+        if (highestVersion.isEmpty()) {
+            throw new ResourceNotFoundBusinessException("ZoonEntity not found with name: " + name, RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE);
+        }
+
+        List<ZoonEntityDocument> highestVersionDocuments = validDocuments.stream()
+                .filter(document -> document.getVersion() == highestVersion.getAsInt())
+                .toList();
+        Comparator<ZoonEntityDocument> deterministicDocumentComparator =
+                Comparator.comparing(
+                                ZoonEntityDocument::getModificationDate,
+                                Comparator.nullsFirst(Comparator.naturalOrder()))
+                        .thenComparing(
+                                ZoonEntityDocument::getId,
+                                Comparator.nullsFirst(Comparator.naturalOrder()));
+
+        Optional<ZoonEntityDocument> zoonEntityDocumentOptional = highestVersionDocuments.stream()
+                .filter(ZoonEntityDocument::isLatestVersion)
+                .max(deterministicDocumentComparator)
+                .or(() -> highestVersionDocuments.stream().max(deterministicDocumentComparator));
         if (zoonEntityDocumentOptional.isEmpty()) {
             throw new ResourceNotFoundBusinessException("ZoonEntity not found with name: " + name, RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE);
         }
