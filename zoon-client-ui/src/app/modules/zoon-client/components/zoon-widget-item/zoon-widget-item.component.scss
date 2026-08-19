@@ -44,3 +44,17 @@
   color: red;
 }
 
+// The notes/attachments sheet must own the vertical scroll area. Without
+// an explicit height, the MDC drawer can keep the inner container clipped.
+:host ::ng-deep .zoon-widget-item__notes-sidenav {
+  height: 100%;
+  min-height: 0;
+}
+
+:host ::ng-deep .zoon-widget-item__notes-sidenav .mat-drawer-inner-container {
+  height: 100%;
+  min-height: 0;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+}
+

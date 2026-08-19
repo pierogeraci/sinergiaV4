@@ -2,7 +2,8 @@
   <div class="d-flex h-100">
     <mat-sidenav-container class="flex-grow-1" [hasBackdrop]="false">
       <!-- Sidenav start -->
-      <mat-sidenav #sidenavNote mode="side" position="end" role="navigation" class="pt-1 px-3 zs-width-max--320"
+      <mat-sidenav #sidenavNote mode="side" position="end" role="navigation"
+                   class="pt-1 px-3 zs-width-max--320 zoon-widget-item__notes-sidenav"
                    [mode]="screenWidth > 1199 ? 'side' : 'over'">
         <!-- Note & Attachments -->
         <zoon-notes-attachs [item]="item.details"
