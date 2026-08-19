@@ -135,6 +135,12 @@ export class ZoonNotesAttachsComponent implements OnInit, OnDestroy, OnChanges {
       this.zNotesAttachsHttpSrv.getNotesAttachs(payload)
         .subscribe(response => {
             response = response.map(elem => {
+              // The technical notes/attachments endpoint returns the generic
+              // item names (`entityName` and `itemId`), while this widget
+              // historically consumes the item aliases used by the main
+              // item response.
+              elem.entityJcrName = elem.entityJcrName || elem.entityName;
+              elem.jcrUUID = elem.jcrUUID || elem.itemId;
               elem.icon = elem.type === 'note' ? 'format_align_left' : this._zNotesAttachsSrv.getIconFromExtension(elem.fileExtension);
               return elem;
             });
