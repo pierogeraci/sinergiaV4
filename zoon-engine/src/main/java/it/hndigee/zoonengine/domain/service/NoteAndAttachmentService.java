@@ -231,23 +231,24 @@ public class NoteAndAttachmentService implements NoteAndAttachmentUseCase {
 
     @Override
     public Boolean createAttachment(String itemId, FileModel fileModel, String tenantId, Map<String, Object> currentUserInfo, String collectionName) {
+        String attachmentCollectionName = ZOON_ATTACHMENT + INSTANCES;
         Item attachment = new Item();
         attachment.setTenantId(tenantId);
         attachment.setCurrentUserInfo(currentUserInfo);
         ItemDTO itemDTO = new ItemDTO();
         itemDTO.setData(createAttachmentData((String) currentUserInfo.get(CURRENT_USER)));
         attachment.setItemDTO(itemDTO);
-        Item itemAttachment = createTechnicalItem(attachment, ZOON_ATTACHMENT + INSTANCES);
-        appendTechnicalItemToParent(itemId, tenantId, collectionName, itemAttachment, ZOON_ATTACHMENT + INSTANCES);
+        Item itemAttachment = createTechnicalItem(attachment, attachmentCollectionName);
+        appendTechnicalItemToParent(itemId, tenantId, collectionName, itemAttachment, attachmentCollectionName);
 
         fileModel.setItemId(itemAttachment.getId().toHexString());
         fileModel.setTenantId(tenantId);
         fileModel.setCreationProfile((String) currentUserInfo.get(CURRENT_PROFILE));
         fileModel.setModificationProfile((String) currentUserInfo.get(CURRENT_PROFILE));
-        Boolean uploaded = assetUseCase.uploadAssetNewVersion(fileModel, itemAttachment.getCollectionName());
+        Boolean uploaded = assetUseCase.uploadAssetNewVersion(fileModel, attachmentCollectionName);
         if (Boolean.TRUE.equals(uploaded)) {
             Item refreshedAttachment = itemDocumentMapper.outputObj2DomainObj(
-                    itemUseCase.getItemDocument(itemAttachment.getId().toHexString(), tenantId, itemAttachment.getCollectionName()));
+                    itemUseCase.getItemDocument(itemAttachment.getId().toHexString(), tenantId, attachmentCollectionName));
             replaceTechnicalItemInParent(itemId, tenantId, collectionName, refreshedAttachment);
         }
         return uploaded;
