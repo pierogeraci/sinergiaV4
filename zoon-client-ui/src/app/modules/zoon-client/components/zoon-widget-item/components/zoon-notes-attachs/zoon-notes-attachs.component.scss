@@ -5,9 +5,19 @@
 }
 
 :host ::ng-deep .zoon-notes-attachs-card .mdc-list-item__content,
-:host ::ng-deep .zoon-notes-attachs-card .mdc-list-item__primary-text {
+:host ::ng-deep .zoon-notes-attachs-card .mdc-list-item__primary-text,
+:host ::ng-deep .zoon-notes-attachs-card .mdc-list-item__secondary-text,
+:host ::ng-deep .zoon-notes-attachs-card .mat-mdc-list-item-unscoped-content {
   min-width: 0;
-  white-space: normal;
+  width: auto;
+  max-width: none;
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+}
+
+:host ::ng-deep .zoon-notes-attachs-card .mdc-list-item__content {
+  flex: 1 1 auto;
 }
 
 .zoon-notes-attachs-card__title,
