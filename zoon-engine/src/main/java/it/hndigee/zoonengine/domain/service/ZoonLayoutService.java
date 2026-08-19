@@ -41,6 +41,7 @@ public class ZoonLayoutService implements ZoonLayoutUseCase {
             throw new IllegalArgumentException(OBJECT_ID_NULL_ERROR_CODE);
         }
 
+        entityId = resolveCurrentEntityId(entityId, tenantId);
         ZoonEntity entity = zoonEntityUseCase.findById(entityId, tenantId);
 
         return entity.getLayouts();
@@ -48,6 +49,7 @@ public class ZoonLayoutService implements ZoonLayoutUseCase {
 
     @Override
     public ZoonLayout create(ZoonLayout layout, ObjectId entityId, String tenantId, String currentUser) {
+        entityId = resolveCurrentEntityId(entityId, tenantId);
         validateLayoutForCreation(layout, entityId, tenantId,currentUser); // verifica e inizializza
 
         createNewLayout2EntityRelation(layout, tenantId, currentUser);
@@ -123,6 +125,7 @@ public class ZoonLayoutService implements ZoonLayoutUseCase {
             throw new IllegalArgumentException(OBJECT_ID_NULL_ERROR_CODE);
         }
 
+        entityId = resolveCurrentEntityId(entityId, tenantId);
         // Ensure the ZoonEntity exists and actually references this layout
         ZoonEntity entity = zoonEntityUseCase.findById(entityId, tenantId);
         boolean entityHasLayout = entity.getLayouts() != null && entity.getLayouts().stream().anyMatch(l -> id.equals(l.getId()));
@@ -163,6 +166,7 @@ public class ZoonLayoutService implements ZoonLayoutUseCase {
 
     @Override
     public ZoonLayout update(ZoonLayout layout, ObjectId entityId, String tenantId, String currentUser, boolean versioning) {
+        entityId = resolveCurrentEntityId(entityId, tenantId);
         validateLayoutForUpdate(layout, entityId, tenantId,currentUser);
 
         ObjectId oldLayoutId = layout.getId();
@@ -260,6 +264,7 @@ public class ZoonLayoutService implements ZoonLayoutUseCase {
 
     @Override
     public ObjectId deleteById(ObjectId id, ObjectId entityId, String tenantId, String currentUser) {
+        entityId = resolveCurrentEntityId(entityId, tenantId);
         validateLayoutForDeletion(id, entityId, tenantId);
 
         ZoonLayout zoonLayoutToDelete = findByIdAndEntityId(id, entityId, tenantId);
@@ -437,6 +442,29 @@ public class ZoonLayoutService implements ZoonLayoutUseCase {
 
     private List<ObjectId> findAllChildZoonEntityIds(ObjectId id, String tenantId) {
         return zoonEntityHierarchyListUseCase.findByEntityId(id, tenantId).getChildrenIds();
+    }
+
+    /**
+     * The Admin UI can keep an entity route open while another configuration
+     * form versions that same entity. Entity hierarchies intentionally move to
+     * the latest version, therefore an operation sent with the old route ID
+     * must target the latest version rather than fail with a hierarchy 404.
+     */
+    private ObjectId resolveCurrentEntityId(ObjectId entityId, String tenantId) {
+        ZoonEntity requestedEntity = zoonEntityUseCase.findById(entityId, tenantId);
+        try {
+            zoonEntityHierarchyListUseCase.findByEntityId(entityId, tenantId);
+            return entityId;
+        } catch (ResourceNotFoundBusinessException missingHierarchy) {
+            ZoonEntity currentEntity = zoonEntityUseCase.findByNameLastVersion(
+                    requestedEntity.getEntityName(),
+                    tenantId
+            );
+            if (!currentEntity.getId().equals(entityId)) {
+                return currentEntity.getId();
+            }
+            throw missingHierarchy;
+        }
     }
 
     private void publishCreateEvent(ZoonLayout createdZoonLayout, String tenantId, String currentUser) {
