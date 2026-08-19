@@ -83,8 +83,9 @@ public class NoteAndAttachmentController {
     public Object removeNote(
             @RequestHeader(X_TENANT_ID) String tenantId,
             @RequestParam("itemId") String itemId,
-            @RequestParam("noteId") String noteId) {
-        return noteAndAttachmentUseCase.removeNote(itemId, noteId, tenantId);
+            @RequestParam("noteId") String noteId,
+            @RequestParam String collectionName) {
+        return noteAndAttachmentUseCase.removeNote(itemId, noteId, tenantId, collectionName);
     }
 
     @PostMapping("/notes")

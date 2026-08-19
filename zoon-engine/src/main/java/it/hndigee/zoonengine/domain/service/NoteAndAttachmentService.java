@@ -133,12 +133,21 @@ public class NoteAndAttachmentService implements NoteAndAttachmentUseCase {
     }
 
     @Override
-    public Object removeNote(String itemId, String noteId, String tenantId) {
+    public Object removeNote(String itemId, String noteId, String tenantId, String collectionName) {
+        removeTechnicalItemFromParent(itemId, noteId, tenantId, collectionName);
+
         ItemDocument noteDocument = itemUseCase.getItemDocument(noteId, tenantId, COLLECTION_NAME_NOTE);
-        LinkedHashMap<String, Object> data = noteDocument.getData();
-        List<String> items = (List<String>) data.get(PROPERTY_ITEMS);
-        data.put(PROPERTY_ITEMS, items.stream().filter(elem -> elem.equals(itemId)).toList());
-        mongoDbOutputPort.upsert(noteDocument, noteDocument.getTenantId(), COLLECTION_NAME_NOTE);
+        List<Object> linkedItems = asList(noteDocument.getData().get(PROPERTY_ITEMS));
+        List<Object> remainingItems = linkedItems.stream()
+                .filter(reference -> !isReferenceToItem(reference, itemId))
+                .toList();
+
+        if (remainingItems.isEmpty()) {
+            mongoDbOutputPort.deleteById(new ObjectId(noteId), tenantId, COLLECTION_NAME_NOTE);
+        } else {
+            noteDocument.getData().put(PROPERTY_ITEMS, remainingItems);
+            mongoDbOutputPort.upsert(noteDocument, tenantId, COLLECTION_NAME_NOTE);
+        }
         return Boolean.TRUE;
     }
 
@@ -294,6 +303,19 @@ public class NoteAndAttachmentService implements NoteAndAttachmentUseCase {
         mongoDbOutputPort.upsert(parent, tenantId, parentCollectionName);
     }
 
+    private void removeTechnicalItemFromParent(String parentItemId, String technicalItemId, String tenantId,
+                                               String parentCollectionName) {
+        ItemDocument parent = itemUseCase.getItemDocument(parentItemId, tenantId, parentCollectionName);
+        LinkedHashMap<String, Object> zoonFileAsset = asLinkedMap(parent.getData().get(PROPERTY_ZOON_FILE_ASSET));
+        LinkedHashMap<String, Object> asset = asLinkedMap(zoonFileAsset.get(ASSET));
+        List<Object> assetList = asList(asset.get(PROPERTY_ASSET_LIST));
+        assetList.removeIf(assetItem -> isTechnicalItem(assetItem, technicalItemId));
+        asset.put(PROPERTY_ASSET_LIST, assetList);
+        zoonFileAsset.put(ASSET, asset);
+        parent.getData().put(PROPERTY_ZOON_FILE_ASSET, zoonFileAsset);
+        mongoDbOutputPort.upsert(parent, tenantId, parentCollectionName);
+    }
+
     private LinkedHashMap<String, Object> embeddedTechnicalItem(ItemDocument technicalDocument) {
         LinkedHashMap<String, Object> embedded = new LinkedHashMap<>(technicalDocument.getData());
         embedded.put(PROPERTY_CREATION_DATE, technicalDocument.getCreationDate());
@@ -310,8 +332,17 @@ public class NoteAndAttachmentService implements NoteAndAttachmentUseCase {
     }
 
     private boolean isTechnicalItem(Object candidate, ObjectId itemId) {
+        return isTechnicalItem(candidate, itemId.toHexString());
+    }
+
+    private boolean isTechnicalItem(Object candidate, String itemId) {
         return candidate instanceof Map<?, ?> item
-                && itemId.toHexString().equals(item.get(PROPERTY_ITEM_ID));
+                && itemId.equals(item.get(PROPERTY_ITEM_ID));
+    }
+
+    private boolean isReferenceToItem(Object candidate, String itemId) {
+        return candidate instanceof Map<?, ?> reference
+                && itemId.equals(reference.get(PROPERTY_ITEM_ID));
     }
 
     private LinkedHashMap<String, Object> createAttachmentData(String creatorUser) {

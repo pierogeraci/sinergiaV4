@@ -102,6 +102,7 @@ public class NoteAndAttachmentServiceImpl implements NoteAndAttachmentService {
         Map<String, Object> queryParams = new LinkedHashMap<>();
         queryParams.put("itemId", itemId);
         queryParams.put("noteId", noteId);
+        queryParams.put("collectionName", collectionName);
         restTemplate.deleteForObject(ConstantsUrl.Framework.DELETE_ITEM_NOTE, new HttpHeaders(), null, queryParams, Object.class);
         saveLogSafely(ConstantsMultilingual.MSG_LOG_DELETE_NOTE, itemId, collectionName);
         return Boolean.TRUE;

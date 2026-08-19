@@ -13,7 +13,7 @@ public interface NoteAndAttachmentUseCase {
 
     Object updateNote(String noteId, LinkedHashMap<String, Object> noteMap, String tenantId, Map<String, Object> currentUserInfo);
 
-    Object removeNote(String itemId, String noteId, String tenantId);
+    Object removeNote(String itemId, String noteId, String tenantId, String collectionName);
 
     Object getNoteById(String itemId, String tenantId);
 
