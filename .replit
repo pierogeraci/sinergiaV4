@@ -163,7 +163,7 @@ outputType = "console"
 
 [[workflows.workflow.tasks]]
 task = "shell.exec"
-args = "AUTH_MODE=${AUTH_MODE:-local} bash /home/runner/services/infrastructure-start.sh"
+args = "AUTH_MODE=local START_KEYCLOAK=false bash /home/runner/workspace/zoon-infra/infrastructure/infrastructure-start.sh"
 
 [[workflows.workflow]]
 name = "zoon-engine"

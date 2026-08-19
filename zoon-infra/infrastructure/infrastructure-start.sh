@@ -94,11 +94,13 @@ else
   echo "[infra] db-backup non trovato — salto restore automatico (esegui backup-db.sh per creare uno snapshot)"
 fi
 
-# ---- Keycloak (background) — avviato solo se WildFly (KIE Server) è installato ----
+# ---- Keycloak (background) — opzionale; disabilitato di default in AUTH_MODE=local ----
 # Senza KIE Server i servizi girano in AUTH_MODE=local e Keycloak non serve.
 WF=/home/runner/services/wildfly/wildfly-26.1.3.Final
-if [ ! -f "$WF/bin/standalone.sh" ]; then
-  echo "[infra] WildFly non installato — Keycloak saltato (AUTH_MODE=local sufficiente)"
+if [ "${START_KEYCLOAK:-false}" != "true" ]; then
+  echo "[infra] Keycloak saltato (START_KEYCLOAK=${START_KEYCLOAK:-false})"
+elif [ ! -f "$WF/bin/standalone.sh" ]; then
+  echo "[infra] WildFly non installato — Keycloak saltato"
 else
   if pgrep -f "kc.sh\|quarkus-run.jar" > /dev/null 2>&1; then
     echo "[infra] Keycloak già in esecuzione"
