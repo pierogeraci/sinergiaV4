@@ -122,7 +122,7 @@ public class ZoonPolicyService implements ZoonPolicyUseCase {
         }
 
         getAllJobsFromPolicy(policy).forEach(job -> {
-            Job2Policy j2p = job2PolicyUseCase.findByJobIdAndEntityId(job.getId(), job.getEntityId(), tenantId);
+            Job2Policy j2p = findOrCreateJob2Policy(job, tenantId, currentUser);
             if (!j2p.getChildrenIds().contains(policy.getId())) {
                 job2PolicyUseCase.addChildToPolicy(j2p.getId(), policy.getId(), tenantId, currentUser);
             }
@@ -350,7 +350,7 @@ public class ZoonPolicyService implements ZoonPolicyUseCase {
         });
 
         getAllJobsFromPolicy(policy).forEach(job -> {
-            Job2Policy j2p = job2PolicyUseCase.findByJobIdAndEntityId(job.getId(), job.getEntityId(), tenantId);
+            Job2Policy j2p = findOrCreateJob2Policy(job, tenantId, currentUser);
             if (!j2p.getChildrenIds().contains(newPolicyId)) {
                 job2PolicyUseCase.addChildToPolicy(j2p.getId(), newPolicyId, tenantId, currentUser);
             }
@@ -608,6 +608,33 @@ public class ZoonPolicyService implements ZoonPolicyUseCase {
             throw new IllegalArgumentException("Jobs cannot be null for ace: " + ace);
         }
         return ace.getJobs().stream();
+    }
+
+    /**
+     * Restituisce la relazione job-policy esistente oppure la crea quando un
+     * job storico non ha ancora una relazione persistita.
+     *
+     * Le policy vengono salvate anche su entità/seeding più vecchi, dove la
+     * relazione può mancare pur essendo presente il job nell'ACE. Il salvataggio
+     * della policy non deve fallire in questo caso: la relazione è una
+     * proiezione ricostruibile dal contenuto della policy.
+     */
+    private Job2Policy findOrCreateJob2Policy(ZoonJob job, String tenantId, String currentUser) {
+        if (job == null || job.getId() == null || job.getEntityId() == null) {
+            throw new IllegalArgumentException("Policy job must contain id and entityId");
+        }
+
+        try {
+            return job2PolicyUseCase.findByJobIdAndEntityId(job.getId(), job.getEntityId(), tenantId);
+        } catch (ResourceNotFoundBusinessException exception) {
+            Job2Policy relation = new Job2Policy(
+                    new ObjectId(),
+                    job.getId(),
+                    job.getEntityId(),
+                    new ArrayList<>()
+            );
+            return job2PolicyUseCase.create(relation, tenantId, currentUser);
+        }
     }
 
     private Set<ZoonJob> getAllJobsFromPolicy(ZoonPolicy policy) {
