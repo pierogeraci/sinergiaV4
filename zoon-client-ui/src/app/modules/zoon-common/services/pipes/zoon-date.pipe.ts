@@ -24,7 +24,12 @@ export class ZoonDatePipe implements PipeTransform {
       const checkTime = this.zViewSrv.checkDPNeedTime(datePattern);
       const checkYear = this.zViewSrv.checkDPNeedYear(datePattern);
       let tmpStr = '';
-      if (checkDate) {
+      // A datetime field must never lose its date just because its configured
+      // pattern contains only a time token (for example `LT`). Some existing
+      // entity configurations use that pattern, while the value still
+      // represents a complete date and time.
+      const showDate = checkDate || checkTime;
+      if (showDate) {
         // TODO future - assegnare patern in base al locale
         if (['creationDate', 'lastModified'].includes(fieldName)) {
           tmpStr = !!value ? datePipe.transform(value, pattern) : '';
