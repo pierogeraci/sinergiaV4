@@ -57,7 +57,7 @@ public class NoteAndAttachmentServiceImpl implements NoteAndAttachmentService {
         queryParams.put("itemId", itemId);
         queryParams.put("collectionName", collectionName);
         restTemplate.postForObject(ConstantsUrl.Framework.POST_ITEM_NOTE, note, new HttpHeaders(), null, queryParams, Object.class);
-        LinkedHashMap<String, Object> itemForLog = queryService.getItemByIdForLog(itemId, "zoonNoteInstances");
+        LinkedHashMap<String, Object> itemForLog = queryService.getItemByIdForLog(itemId, collectionName);
         mylog.saveLogUser(ConstantsMultilingual.MSG_LOG_POST_NOTE, ConstantsMultilingual.MSG_LOG_POST_NOTE, itemForLog);
         return Boolean.TRUE;
     }
