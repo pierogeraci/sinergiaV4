@@ -125,21 +125,24 @@ public class ZoonLayoutService implements ZoonLayoutUseCase {
             throw new IllegalArgumentException(OBJECT_ID_NULL_ERROR_CODE);
         }
 
+        ZoonEntity requestedEntity = zoonEntityUseCase.findById(entityId, tenantId);
+        ZoonLayout requestedLayout = findLayoutById(requestedEntity, id).orElse(null);
+
         entityId = resolveCurrentEntityId(entityId, tenantId);
         // Ensure the ZoonEntity exists and actually references this layout
         ZoonEntity entity = zoonEntityUseCase.findById(entityId, tenantId);
-        boolean entityHasLayout = entity.getLayouts() != null && entity.getLayouts().stream().anyMatch(l -> id.equals(l.getId()));
-        if (!entityHasLayout) {
+        ZoonLayout currentLayout = findLayoutById(entity, id).orElse(null);
+        if (currentLayout == null && requestedLayout != null && requestedLayout.getName() != null) {
+            currentLayout = findLayoutByName(entity, requestedLayout.getName()).orElse(null);
+        }
+        if (currentLayout == null) {
             throw new ResourceNotFoundBusinessException("Layout with ID " + id + " not found for entity ID " + entityId, RESOURCE_NOT_FOUND_ERROR_CODE);
         }
 
         // Ensure the Layout2Entity relation exists and contains the entityId
-        ensureLayout2EntityRelation(id, entityId, tenantId, null);
+        ensureLayout2EntityRelation(currentLayout.getId(), entityId, tenantId, null);
 
-        return entity.getLayouts().stream()
-                .filter(layout -> layout.getId().equals(id))
-                .findFirst()
-                .orElseThrow(() -> new ResourceNotFoundBusinessException("Layout with ID " + id + " not found", RESOURCE_NOT_FOUND_ERROR_CODE));
+        return currentLayout;
     }
 
     @Override
@@ -167,6 +170,7 @@ public class ZoonLayoutService implements ZoonLayoutUseCase {
     @Override
     public ZoonLayout update(ZoonLayout layout, ObjectId entityId, String tenantId, String currentUser, boolean versioning) {
         entityId = resolveCurrentEntityId(entityId, tenantId);
+        layout.setId(resolveCurrentLayoutId(layout, entityId, tenantId));
         validateLayoutForUpdate(layout, entityId, tenantId,currentUser);
 
         ObjectId oldLayoutId = layout.getId();
@@ -465,6 +469,48 @@ public class ZoonLayoutService implements ZoonLayoutUseCase {
             }
             throw missingHierarchy;
         }
+    }
+
+    /**
+     * Layouts are versioned with their entity. If a still-open Admin UI route
+     * submits an older layout ID, use the layout with the same unique name on
+     * the current entity version.
+     */
+    private ObjectId resolveCurrentLayoutId(ZoonLayout requestedLayout, ObjectId entityId, String tenantId) {
+        if (requestedLayout.getId() == null) {
+            return null;
+        }
+
+        ZoonEntity currentEntity = zoonEntityUseCase.findById(entityId, tenantId);
+        if (currentEntity.getLayouts() == null
+                || currentEntity.getLayouts().stream().anyMatch(layout -> requestedLayout.getId().equals(layout.getId()))
+                || requestedLayout.getName() == null) {
+            return requestedLayout.getId();
+        }
+
+        return currentEntity.getLayouts().stream()
+                .filter(layout -> requestedLayout.getName().equals(layout.getName()))
+                .map(ZoonLayout::getId)
+                .findFirst()
+                .orElse(requestedLayout.getId());
+    }
+
+    private Optional<ZoonLayout> findLayoutById(ZoonEntity entity, ObjectId layoutId) {
+        if (entity.getLayouts() == null) {
+            return Optional.empty();
+        }
+        return entity.getLayouts().stream()
+                .filter(layout -> layoutId.equals(layout.getId()))
+                .findFirst();
+    }
+
+    private Optional<ZoonLayout> findLayoutByName(ZoonEntity entity, String layoutName) {
+        if (entity.getLayouts() == null) {
+            return Optional.empty();
+        }
+        return entity.getLayouts().stream()
+                .filter(layout -> layoutName.equals(layout.getName()))
+                .findFirst();
     }
 
     private void publishCreateEvent(ZoonLayout createdZoonLayout, String tenantId, String currentUser) {
