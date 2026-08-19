@@ -14,17 +14,17 @@
           </div>
         </section>
 
-        <div class="float-start mx-2 zs-text-color--darkgray zs-font-size--14 text-truncate">
+        <div class="zoon-widget-profile__details mx-2 zs-text-color--darkgray zs-font-size--14">
           <p class="zs-font-weight--700 mb-0 lh-base">{{'dialog.profile-dialog.welcome' | translate}}</p>
-          <div class="text-truncate lh-base">
+          <div class="lh-base">
             {{nameSurname}}
           </div>
-          <div class="text-truncate zoon-widget-profile__title-email lh-base">{{email}}</div>
+          <div class="zoon-widget-profile__title-email lh-base">{{email}}</div>
            <div class="mt-2 lh-base">
              <strong>Profilo:</strong>
              {{activeProfile?.label || activeProfile?.name || 'Profilo predefinito non disponibile'}}
            </div>
-           <div class="text-truncate lh-base">
+            <div class="lh-base">
              <strong>Ruolo:</strong> {{activeProfile?.roleName || 'Ruolo non disponibile'}}
            </div>
            <div *ngIf="unavailable" class="mt-1 text-muted">

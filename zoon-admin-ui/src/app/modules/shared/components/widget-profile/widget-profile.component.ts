@@ -55,6 +55,12 @@ export class WidgetProfileComponent implements OnInit {
     this._currentUserContext.context$
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(context => this.setUserData(context));
+
+    // Il popup può essere aperto dopo un riavvio del backend o dopo una
+    // modifica dell'organigramma: rilegge sempre il contesto applicativo.
+    this._currentUserContext.refresh()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe();
   }
 
   /**

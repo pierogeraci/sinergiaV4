@@ -166,7 +166,8 @@ mat-tree-node[style*="padding-left: 240px"] { padding-left: 168px !important; }
 /** Dialog Container **/
 // container profile dialog
 .zoon-widget-profile__container {
-  max-width: 260px !important;
+  width: min(360px, calc(100vw - 32px)) !important;
+  max-width: 360px !important;
 
   @media screen and (max-width: 450px) {
     margin-right: auto !important;
