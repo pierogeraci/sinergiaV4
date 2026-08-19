@@ -668,7 +668,7 @@ public class ItemManagerController {
     @TrackTime
     @PostMapping(value = "/assets/upload/")
     @Operation(description = ConstantsDoc.METHOD_UPLOAD_TEMPORARY_FILE)
-    public ResponseEntity<ResultResponse> uploadFile(HttpServletRequest request, @Parameter(description = ConstantsDoc.FIELD_FILE, required = true) @RequestBody MultipartFile file) {
+    public ResponseEntity<ResultResponse> uploadFile(HttpServletRequest request, @Parameter(description = ConstantsDoc.FIELD_FILE, required = true) @RequestParam("file") MultipartFile file) {
         return new ResponseEntity<>(new ResultResponse(null, service.uploadFile(file)), HttpStatus.OK);
     }
 

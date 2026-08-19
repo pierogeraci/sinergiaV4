@@ -55,7 +55,8 @@ public class NoteAndAttachmentService implements NoteAndAttachmentUseCase {
         LinkedHashMap<String, Object> noteData = createNoteData((String) currentUserInfo.get(CURRENT_USER), noteMap, itemId, tenantId, collectionName);
         itemDTO.setData(noteData);
         note.setItemDTO(itemDTO);
-        Item itemNote = zoonSDKUseCase.createItem(note, Map.of());
+        Item itemNote = createTechnicalItem(note, COLLECTION_NAME_NOTE);
+        appendTechnicalItemToParent(itemId, tenantId, collectionName, itemNote, COLLECTION_NAME_NOTE);
         return Map.of(PROPERTY_ITEM_ID, itemNote.getId());
     }
 
@@ -227,22 +228,90 @@ public class NoteAndAttachmentService implements NoteAndAttachmentUseCase {
         ItemDTO itemDTO = new ItemDTO();
         itemDTO.setData(createAttachmentData((String) currentUserInfo.get(CURRENT_USER)));
         attachment.setItemDTO(itemDTO);
-        Item itemAttachment = zoonSDKUseCase.createItem(attachment, Map.of());
-        Item item = zoonSDKUseCase.getItemById(new ObjectId(itemId), collectionName, tenantId);
-        Map zoonFileAsset = (Map) item.getData().get(PROPERTY_ZOON_FILE_ASSET);
-        Map attachMap = (Map) zoonFileAsset.get(ZOON_ATTACHMENT);
-        if (attachMap != null) {
-            List<ItemDTO> assetList = (List<ItemDTO>) attachMap.get(PROPERTY_ASSET_LIST);
-            assetList.add(itemDTO);
-        } else {
-            Map newAttachMap = new HashMap<>();
-            newAttachMap.put(PROPERTY_ENTITY_NAME, ZOON_ATTACHMENT);
-            newAttachMap.put(PROPERTY_ENTITY_LABEL_MULTILINGUAL, new Multilingual(ZOON_ATTACHMENT_LABEL));
-            newAttachMap.put(PROPERTY_ASSET_LIST, List.of(itemDTO));
-            zoonFileAsset.put(ZOON_ATTACHMENT, newAttachMap);
+        Item itemAttachment = createTechnicalItem(attachment, ZOON_ATTACHMENT + INSTANCES);
+        appendTechnicalItemToParent(itemId, tenantId, collectionName, itemAttachment, ZOON_ATTACHMENT + INSTANCES);
+
+        fileModel.setItemId(itemAttachment.getId().toHexString());
+        fileModel.setTenantId(tenantId);
+        fileModel.setCreationProfile((String) currentUserInfo.get(CURRENT_PROFILE));
+        fileModel.setModificationProfile((String) currentUserInfo.get(CURRENT_PROFILE));
+        Boolean uploaded = assetUseCase.uploadAssetNewVersion(fileModel, itemAttachment.getCollectionName());
+        if (Boolean.TRUE.equals(uploaded)) {
+            Item refreshedAttachment = itemDocumentMapper.outputObj2DomainObj(
+                    itemUseCase.getItemDocument(itemAttachment.getId().toHexString(), tenantId, itemAttachment.getCollectionName()));
+            replaceTechnicalItemInParent(itemId, tenantId, collectionName, refreshedAttachment);
         }
-        zoonSDKUseCase.updateItem(item);
-        return assetUseCase.uploadAssetNewVersion(fileModel, itemAttachment.getCollectionName());
+        return uploaded;
+    }
+
+    /**
+     * Notes and attachments are internal resources. They deliberately do not require a
+     * configurable ZoonEntity or workflow, which may be absent after a local reset.
+     */
+    private Item createTechnicalItem(Item item, String collectionName) {
+        ItemDocument document = itemDocumentMapper.domainObj2OutputObject(item);
+        String creationProfile = (String) item.getCurrentUserInfo().get(CURRENT_PROFILE);
+        Date now = new Date();
+        document.setCreationUser(creationProfile);
+        document.setCreationDate(now);
+        document.setModificationUser(creationProfile);
+        document.setModificationDate(now);
+
+        ItemDocument saved = mongoDbOutputPort.save(document, item.getTenantId(), collectionName);
+        saved.getData().put(PROPERTY_ITEM_ID, saved.getId().toHexString());
+        saved = mongoDbOutputPort.save(saved, item.getTenantId(), collectionName);
+        return itemDocumentMapper.outputObj2DomainObj(saved);
+    }
+
+    private void appendTechnicalItemToParent(String parentItemId, String tenantId, String parentCollectionName,
+                                             Item technicalItem, String technicalCollectionName) {
+        ItemDocument parent = itemUseCase.getItemDocument(parentItemId, tenantId, parentCollectionName);
+        ItemDocument technicalDocument = itemUseCase.getItemDocument(
+                technicalItem.getId().toHexString(), tenantId, technicalCollectionName);
+
+        LinkedHashMap<String, Object> zoonFileAsset = asLinkedMap(parent.getData().get(PROPERTY_ZOON_FILE_ASSET));
+        LinkedHashMap<String, Object> asset = asLinkedMap(zoonFileAsset.get(ASSET));
+        List<Object> assetList = asList(asset.get(PROPERTY_ASSET_LIST));
+        assetList.add(embeddedTechnicalItem(technicalDocument));
+        asset.put(PROPERTY_ASSET_LIST, assetList);
+        zoonFileAsset.put(ASSET, asset);
+        parent.getData().put(PROPERTY_ZOON_FILE_ASSET, zoonFileAsset);
+        mongoDbOutputPort.upsert(parent, tenantId, parentCollectionName);
+    }
+
+    private void replaceTechnicalItemInParent(String parentItemId, String tenantId, String parentCollectionName,
+                                              Item technicalItem) {
+        ItemDocument parent = itemUseCase.getItemDocument(parentItemId, tenantId, parentCollectionName);
+        LinkedHashMap<String, Object> zoonFileAsset = asLinkedMap(parent.getData().get(PROPERTY_ZOON_FILE_ASSET));
+        LinkedHashMap<String, Object> asset = asLinkedMap(zoonFileAsset.get(ASSET));
+        List<Object> assetList = asList(asset.get(PROPERTY_ASSET_LIST));
+        assetList.replaceAll(assetItem -> isTechnicalItem(assetItem, technicalItem.getId())
+                ? new LinkedHashMap<>(technicalItem.getData())
+                : assetItem);
+        asset.put(PROPERTY_ASSET_LIST, assetList);
+        zoonFileAsset.put(ASSET, asset);
+        parent.getData().put(PROPERTY_ZOON_FILE_ASSET, zoonFileAsset);
+        mongoDbOutputPort.upsert(parent, tenantId, parentCollectionName);
+    }
+
+    private LinkedHashMap<String, Object> embeddedTechnicalItem(ItemDocument technicalDocument) {
+        LinkedHashMap<String, Object> embedded = new LinkedHashMap<>(technicalDocument.getData());
+        embedded.put(PROPERTY_CREATION_DATE, technicalDocument.getCreationDate());
+        embedded.put(PROPERTY_MODIFICATION_DATE, technicalDocument.getModificationDate());
+        return embedded;
+    }
+
+    private LinkedHashMap<String, Object> asLinkedMap(Object value) {
+        return value instanceof Map<?, ?> map ? new LinkedHashMap<>((Map<String, Object>) map) : new LinkedHashMap<>();
+    }
+
+    private List<Object> asList(Object value) {
+        return value instanceof List<?> list ? new ArrayList<>(list) : new ArrayList<>();
+    }
+
+    private boolean isTechnicalItem(Object candidate, ObjectId itemId) {
+        return candidate instanceof Map<?, ?> item
+                && itemId.toHexString().equals(item.get(PROPERTY_ITEM_ID));
     }
 
     private LinkedHashMap<String, Object> createAttachmentData(String creatorUser) {

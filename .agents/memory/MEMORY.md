@@ -31,3 +31,4 @@
 - [Filtri ricerca globale: workflow_ended, TAG, ASSET](search-filter-workflow-tag-asset.md) — toSearchFilter() in zoon-widget-entity-http.service.ts: workflow_ended→taskSummary.status IN/NIN; TAG/ASSET→zoonGeneralSearch.
 - [KIE container tenantId mismatch](kie-container-tenantid-mismatch.md) — config KIE salvata con "ZoonEngine", JWT locale ha realm="master"; fallback nel factory.
 - [Tenant nei weak reference](weak-reference-tenant.md) — nelle note e nei riferimenti Mongo il tenant va propagato esplicitamente, mai sostituito dall’ID dell’item.
+- [Note e allegati tecnici](technical-notes-attachments.md) — in reset locale, salvarli senza workflow e collegarli al Documento; file binari in GridFS.
