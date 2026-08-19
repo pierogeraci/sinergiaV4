@@ -1,5 +1,6 @@
 package it.hndigee.zoonengine.infrastructure.rest.controller.admin;
 
+import com.mongodb.client.result.UpdateResult;
 import it.hndigee.zoonengine.application.inputport.UserManagementInterface;
 import it.hndigee.zoonengine.application.mapper.ProfileDto2DomainProfileMapper;
 import it.hndigee.zoonengine.application.mapper.RoleDto2DomainRoleMapper;
@@ -7,18 +8,28 @@ import it.hndigee.zoonengine.application.mapper.UserDto2DomainUserMapper;
 import it.hndigee.zoonengine.domain.model.UserModel;
 import it.hndigee.zoonengine.domain.model.search.SearchCriteria;
 import it.hndigee.zoonengine.infrastructure.persistence.MongoDbAdapter;
+import it.hndigee.zoonengine.infrastructure.persistence.entity.ProfileDocument;
+import it.hndigee.zoonengine.infrastructure.persistence.entity.UserZoonDocument;
 import it.hndigee.zoonengine.infrastructure.rest.data.request.admin.ProfileDto;
 import it.hndigee.zoonengine.infrastructure.rest.data.request.admin.RoleDto;
 import it.hndigee.zoonengine.infrastructure.rest.data.request.admin.UserDto;
+import it.hndigee.zoonengine.infrastructure.rest.data.response.admin.CurrentUserContextDto;
 import it.hndigee.zoonengine.infrastructure.rest.data.response.search.SearchResults;
 import it.hndigee.zoonengine.infrastructure.security.SecurityUtils;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.io.IOException;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.stream.Collectors;
+
+import static it.hndigee.zoonengine.infrastructure.persistence.PersistenceConstant.ZOON_PROFILE_COLLECTION;
+import static it.hndigee.zoonengine.infrastructure.persistence.PersistenceConstant.ZOON_USER_COLLECTION;
 
 @RestController
 @RequestMapping("/api/users")
@@ -38,6 +49,35 @@ public class UserManagementController {
         this.profileDto2DomainProfileMapper = profileDto2DomainProfileMapper;
         this.securityUtils = securityUtils;
         this.mongoDbAdapter = mongoDbAdapter;
+    }
+
+    /**
+     * Dati applicativi dell'utente autenticato. Il token identifica il record,
+     * mentre anagrafica, profilo e ruolo provengono sempre dall'IDM.
+     */
+    @GetMapping("/current")
+    public ResponseEntity<CurrentUserContextDto> getCurrentUserContext() {
+        return ResponseEntity.ok(toCurrentUserContext(findCurrentApplicationUser()));
+    }
+
+    /**
+     * Imposta il profilo attivo senza un nuovo login. Il profilo deve essere
+     * abilitato e appartenere all'utente autenticato.
+     */
+    @PutMapping("/current/profile/{profileId}")
+    public ResponseEntity<CurrentUserContextDto> selectCurrentUserProfile(@PathVariable String profileId) {
+        UserZoonDocument user = findCurrentApplicationUser();
+        ProfileDocument selected = collectProfiles(user).stream()
+                .filter(profile -> profile.getId() != null && profile.getId().toHexString().equals(profileId))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Profilo non disponibile per l'utente autenticato"));
+        user.setDefaultProfile(selected);
+        UpdateResult updateResult = mongoDbAdapter.update(
+                user, securityUtils.getRealmNameFromToken(), ZOON_USER_COLLECTION);
+        if (updateResult.getMatchedCount() == 0) {
+            throw new IllegalStateException("Impossibile aggiornare il profilo dell'utente");
+        }
+        return ResponseEntity.ok(toCurrentUserContext(user));
     }
 
     @GetMapping("/{userId}")
@@ -154,6 +194,85 @@ public class UserManagementController {
 
         // 204 No Content
         return ResponseEntity.noContent().build();
+    }
+
+    private UserZoonDocument findCurrentApplicationUser() {
+        String tenantId = securityUtils.getRealmNameFromToken();
+        Optional<UserZoonDocument> user = mongoDbAdapter.findDocumentByFieldEqualsTo(
+                "keycloakId", securityUtils.getSubjectFromToken(), tenantId,
+                ZOON_USER_COLLECTION, UserZoonDocument.class);
+        if (user.isEmpty()) {
+            // Compatibilità per gli ambienti legacy: usa comunque solo il
+            // claim firmato del token, mai un valore ricevuto dal browser.
+            user = mongoDbAdapter.findDocumentByFieldEqualsTo(
+                    "username", securityUtils.getUsernameFromToken(), tenantId,
+                    ZOON_USER_COLLECTION, UserZoonDocument.class);
+        }
+        return user.orElseThrow(() -> new IllegalArgumentException(
+                "Utente autenticato non configurato nella gestione utenti"));
+    }
+
+    private CurrentUserContextDto toCurrentUserContext(UserZoonDocument user) {
+        List<ProfileDocument> profiles = collectProfiles(user);
+        String defaultId = profileId(user.getDefaultProfile());
+        CurrentUserContextDto.Profile defaultProfile = profileDto(user.getDefaultProfile(), false);
+        CurrentUserContextDto.Profile activeProfile = defaultId == null ? null : profiles.stream()
+                .filter(profile -> defaultId.equals(profileId(profile)))
+                .findFirst()
+                .map(profile -> profileDto(profile, true))
+                .orElse(null);
+        return new CurrentUserContextDto(
+                new CurrentUserContextDto.User(
+                        user.getId() != null ? user.getId().toHexString() : null,
+                        user.getFirstName(),
+                        user.getLastName(),
+                        user.getEmail()),
+                activeProfile,
+                defaultProfile,
+                profiles.stream()
+                        .map(profile -> profileDto(profile, Objects.equals(profileId(profile), defaultId)))
+                        .toList());
+    }
+
+    private List<ProfileDocument> collectProfiles(UserZoonDocument user) {
+        String tenantId = securityUtils.getRealmNameFromToken();
+        List<ProfileDocument> persistedProfiles = user.getId() == null
+                ? List.of()
+                : mongoDbAdapter.findDocumentListByFieldEqualsTo(
+                        "userId", user.getId(), tenantId, ZOON_PROFILE_COLLECTION, ProfileDocument.class);
+        Map<String, ProfileDocument> uniqueProfiles = new LinkedHashMap<>();
+        persistedProfiles.forEach(profile -> addEnabledProfile(uniqueProfiles, profile));
+        if (user.getProfileList() != null) {
+            user.getProfileList().forEach(profile -> addEnabledProfile(uniqueProfiles, profile));
+        }
+        return uniqueProfiles.values().stream()
+                .sorted(Comparator.comparing(profile -> profile.getLabel() != null
+                        ? profile.getLabel() : profile.getName(), Comparator.nullsLast(String::compareToIgnoreCase)))
+                .toList();
+    }
+
+    private void addEnabledProfile(Map<String, ProfileDocument> profiles, ProfileDocument profile) {
+        if (profile == null || Boolean.FALSE.equals(profile.getEnabled())) {
+            return;
+        }
+        String key = profileId(profile);
+        profiles.putIfAbsent(key != null ? key : "name:" + profile.getName(), profile);
+    }
+
+    private CurrentUserContextDto.Profile profileDto(ProfileDocument profile, boolean current) {
+        if (profile == null) {
+            return null;
+        }
+        return new CurrentUserContextDto.Profile(
+                profileId(profile),
+                profile.getName(),
+                profile.getLabel(),
+                profile.getRoleName(),
+                current);
+    }
+
+    private String profileId(ProfileDocument profile) {
+        return profile != null && profile.getId() != null ? profile.getId().toHexString() : null;
     }
 
 

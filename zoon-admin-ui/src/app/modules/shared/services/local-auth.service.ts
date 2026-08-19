@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { ENV } from '../../../../main';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
+import { CurrentUserContextService } from './current-user-context.service';
 
 const TOKEN_KEY = 'local_auth_token';
 
@@ -25,7 +26,8 @@ export class LocalAuthService {
   constructor(
     @Inject(ENV) private env: any,
     private http: HttpClient,
-    private router: Router
+    private router: Router,
+    private currentUserContext: CurrentUserContextService
   ) {
     this.basePath = env.BASE_PATH_BE || '';
     if (this.basePath.endsWith('/')) {
@@ -45,6 +47,7 @@ export class LocalAuthService {
       if (resp.success && resp.accessToken) {
         localStorage.setItem(TOKEN_KEY, resp.accessToken);
         sessionStorage.setItem('hasLoggedIn', 'true');
+        await firstValueFrom(this.currentUserContext.refresh());
         return true;
       }
       return false;
@@ -73,6 +76,7 @@ export class LocalAuthService {
 
   /** Cancella il token e reindirizza al form di login */
   logout(): void {
+    this.currentUserContext.clear();
     localStorage.removeItem(TOKEN_KEY);
     sessionStorage.removeItem('hasLoggedIn');
     this.router.navigate(['/auth']);

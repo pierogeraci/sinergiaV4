@@ -1,7 +1,13 @@
-import { Component } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 // service
 import {KeycloakService} from '../../services/keycloak.service';
+import {
+  ApplicationProfile,
+  CurrentUserContext,
+  CurrentUserContextService
+} from '../../services/current-user-context.service';
 
 // modules
 import {TranslateModule} from '@ngx-translate/core';
@@ -19,38 +25,63 @@ import {DEFAULT_IMPORTS} from '../../models/imports';
     ...DEFAULT_IMPORTS
   ],
 })
-export class WidgetProfileComponent {
+export class WidgetProfileComponent implements OnInit {
   userInitials: string;
   email: string;
   nameSurname: string;
+  activeProfile: ApplicationProfile | null = null;
+  profiles: ApplicationProfile[] = [];
+  unavailable = false;
+  isSelectingProfile = false;
+  private readonly destroyRef = inject(DestroyRef);
 
   /**
    * Widget Profile
    * @constructor
    * @param _keycloakSrv
    */
-  constructor(private _keycloakSrv: KeycloakService) {
+  constructor(
+    private _keycloakSrv: KeycloakService,
+    private _currentUserContext: CurrentUserContextService
+  ) {
     // init var
     this.userInitials = '';
     this.email = '';
     this.nameSurname = '';
 
-    // get user data
-    this.getUserData();
+  }
+
+  ngOnInit(): void {
+    this._currentUserContext.context$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(context => this.setUserData(context));
   }
 
   /**
    * Get user data
    * @private
    */
-  private getUserData():void {
-    const data = this._keycloakSrv.getUserInfo();
-    if (!data) return;
-    const g = data.given_name  ?? '';
-    const f = data.family_name ?? '';
-    this.userInitials = (g[0] ?? '') + (f[0] ?? '');
-    this.nameSurname  = data.name ?? `${g} ${f}`.trim();
-    this.email        = data.email ?? '';
+  private setUserData(context: CurrentUserContext): void {
+    const firstName = context.user?.firstName?.trim() ?? '';
+    const lastName = context.user?.lastName?.trim() ?? '';
+    this.userInitials = `${firstName[0] ?? ''}${lastName[0] ?? ''}` || '?';
+    this.nameSurname = `${firstName} ${lastName}`.trim() || 'Dati anagrafici non disponibili';
+    this.email = context.user?.email?.trim() || 'E-mail non disponibile';
+    this.activeProfile = context.activeProfile ?? context.defaultProfile;
+    this.profiles = context.profiles;
+    this.unavailable = context.unavailable;
+  }
+
+  selectProfile(profile: ApplicationProfile): void {
+    if (!profile.id || profile.current || this.isSelectingProfile) {
+      return;
+    }
+    this.isSelectingProfile = true;
+    this._currentUserContext.selectProfile(profile.id)
+      .subscribe({
+        error: () => this.isSelectingProfile = false,
+        complete: () => this.isSelectingProfile = false
+      });
   }
 
   /**

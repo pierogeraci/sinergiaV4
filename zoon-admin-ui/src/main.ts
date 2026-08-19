@@ -69,6 +69,8 @@ function bootstrapWithEnv(env: any) {
       if (keycloakService.isLoggedIn()) {
         // Token valido in localStorage → imposta flag sessione e lascia navigare
         sessionStorage.setItem('hasLoggedIn', 'true');
+        keycloakService.loadApplicationIdentity()
+          .catch(err => console.error('Application identity initialization error:', err));
       } else {
         // Nessun token → vai al form di login
         router.navigate(['/auth']);

@@ -57,6 +57,7 @@ export class AuthComponent implements OnInit {
       if (resp?.success && resp?.accessToken) {
         localStorage.setItem(LOCAL_TOKEN_KEY, resp.accessToken);
         sessionStorage.setItem('hasLoggedIn', 'true');
+        await this.keycloakService.loadApplicationIdentity();
         this.router.navigate(['/client']);
       } else {
         this.errorMsg = resp?.message || 'Credenziali non valide.';

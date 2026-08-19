@@ -1,7 +1,8 @@
-import {Component, EventEmitter, OnInit, Output} from '@angular/core';
+import {Component, DestroyRef, EventEmitter, OnInit, Output, inject} from '@angular/core';
 import {TranslateModule} from '@ngx-translate/core';
 import {Router} from '@angular/router';
 import {MatDialog} from '@angular/material/dialog';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 
 // settings
 import {DEFAULT_IMPORTS} from '../../models/imports';
@@ -10,8 +11,7 @@ import {CLIENT_PATH, HOME_PATH, ZW_PROFILE_DIALOG_CONFIG} from '../../models/set
 // component
 import {WidgetProfileComponent} from '../widget-profile/widget-profile.component';
 
-// services
-import {KeycloakService} from '../../services/keycloak.service';
+import {CurrentUserContextService} from '../../services/current-user-context.service';
 
 @Component({
   selector: 'app-widget-header',
@@ -33,21 +33,27 @@ export class WidgetHeaderComponent implements OnInit {
   // logo
   logo: string = '';
   // user initial
-  userInitials: string = 'VS';
+  userInitials: string = '?';
+  private readonly destroyRef = inject(DestroyRef);
 
   /**
    * Constructor componente header
    * @param {Router} _router
    * @param _matDialog
-   * @param _keycloakSrv
+   * @param _currentUserContext
    */
   constructor (private _router: Router,
                private _matDialog: MatDialog,
-               private _keycloakSrv: KeycloakService) { }
+                private _currentUserContext: CurrentUserContextService) { }
 
   // Lifecycle hooks - Angular  (start)
   ngOnInit(): void {
-    this.getUserInitial();
+    this._currentUserContext.context$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(context => {
+        const user = context.user;
+        this.userInitials = `${user?.firstName?.[0] ?? ''}${user?.lastName?.[0] ?? ''}` || '?';
+      });
   }
   // Lifecycle hooks - Angular  (end)
 
@@ -74,13 +80,4 @@ export class WidgetHeaderComponent implements OnInit {
     const profileDialogRef = this._matDialog.open(WidgetProfileComponent, ZW_PROFILE_DIALOG_CONFIG);
   }
 
-  /**
-   * Get user initial
-   * @private
-   */
-  private getUserInitial(): void {
-    const user = this._keycloakSrv.getUserInfo();
-    if (!user) return;
-    this.userInitials = `${user.given_name?.[0] ?? ''}${user.family_name?.[0] ?? ''}`;
-  }
 }

@@ -3,6 +3,8 @@ import Keycloak from 'keycloak-js';
 import { ENV } from '../../../../main';
 import { EnvironmentService } from './environment.service';
 import { Router } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+import { CurrentUserContextService } from './current-user-context.service';
 
 const LOCAL_TOKEN_KEY = 'local_auth_token';
 
@@ -24,7 +26,8 @@ export class KeycloakService {
   constructor(
     @Inject(ENV) private env: any,
     private _envSrv: EnvironmentService,
-    private router: Router
+    private router: Router,
+    private currentUserContext: CurrentUserContextService
   ) {
     this.basePathKeycloak  = this._envSrv.basePathKeycloak;
     this.realmKeycloak     = this._envSrv.getTenant();
@@ -38,7 +41,9 @@ export class KeycloakService {
     if (this.localMode) {
       // In local mode: non inizializzare Keycloak.
       // L'app inizia direttamente; se non c'è token, main.ts reindirizza a /auth.
-      return Promise.resolve(this.isLoggedIn());
+      return this.isLoggedIn()
+        ? this.loadApplicationIdentity().then(() => true)
+        : Promise.resolve(false);
     }
 
     if (this.initPromise) return this.initPromise;
@@ -62,7 +67,7 @@ export class KeycloakService {
         sessionStorage.setItem('hasLoggedIn', 'true');
         window.location.href = '/client';
       }
-      return authenticated;
+      return this.loadApplicationIdentity().then(() => authenticated);
     });
 
     return this.initPromise;
@@ -100,6 +105,7 @@ export class KeycloakService {
   }
 
   logout(): void {
+    this.currentUserContext.clear();
     if (this.localMode) {
       localStorage.removeItem(LOCAL_TOKEN_KEY);
       sessionStorage.removeItem('hasLoggedIn');
@@ -163,6 +169,14 @@ export class KeycloakService {
   }
 
   isLocalMode(): boolean { return this.localMode; }
+
+  /**
+   * Carica l'identità dall'IDM dopo che il token è disponibile. Un errore di
+   * lettura non interrompe il login: i widget mostrano un fallback esplicito.
+   */
+  async loadApplicationIdentity(): Promise<void> {
+    await firstValueFrom(this.currentUserContext.refresh());
+  }
 
   // ---------- helpers ----------
 

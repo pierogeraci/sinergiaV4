@@ -71,6 +71,19 @@ public class SecurityUtils {
         return value != null ? value.toString() : null;
     }
 
+    /**
+     * Identificativo stabile dell'utente autenticato. Per Keycloak e per il
+     * JWT locale corrisponde al valore persistito come keycloakId nell'IDM
+     * applicativo; non dipende quindi da nome, e-mail o claim facoltativi.
+     */
+    public String getSubjectFromToken() {
+        JwtAuthenticationToken authToken = (JwtAuthenticationToken) SecurityContextHolder.getContext().getAuthentication();
+        if (authToken == null || authToken.getToken() == null) {
+            throw new IllegalStateException("Token JWT non disponibile!");
+        }
+        return authToken.getToken().getSubject();
+    }
+
     public List<String> getGroupsListFromToken() {
         JwtAuthenticationToken authToken = (JwtAuthenticationToken) SecurityContextHolder.getContext().getAuthentication();
 
