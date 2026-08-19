@@ -246,7 +246,7 @@ public interface JcrEntityService {
      * @param fileDTO {@value ConstantsDoc#DOC_USED_POST_DATA}
      * @return Boolean
      */
-    Boolean saveAttachmentItem(String itemId, FileDTO fileDTO);
+    Boolean saveAttachmentItem(String itemId, String collectionName, FileDTO fileDTO);
 
     /**
      * {@value ConstantsDoc#METHOD_DELETE_ITEM_ATTACHMENT}

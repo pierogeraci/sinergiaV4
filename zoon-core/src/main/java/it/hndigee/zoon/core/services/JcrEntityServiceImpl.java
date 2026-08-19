@@ -262,9 +262,10 @@ public class JcrEntityServiceImpl implements JcrEntityService {
     }
 
     @Override
-    public Boolean saveAttachmentItem(String itemId, FileDTO fileDTO) {
+    public Boolean saveAttachmentItem(String itemId, String collectionName, FileDTO fileDTO) {
         HttpHeaders requestHeaders = new HttpHeaders();
         requestHeaders.set(ConstantsParameters.ITEM_ID, itemId);
+        requestHeaders.set(ConstantsParameters.COLLECTION_NAME, collectionName);
         return restTemplate.postForObject(ConstantsUrl.Entity.POST_ITEM_ATTACHMENT, fileDTO, requestHeaders, Boolean.class);
     }
 

@@ -163,10 +163,11 @@ public class ItemServiceImpl implements ItemService {
     }
 
     @Override
-    public Boolean saveItemAttach(String itemId, MultipartFile file) {
+    public Boolean saveItemAttach(String itemId, String collectionName, MultipartFile file) {
         if (Utils.validationFileSize(file) && Utils.validationFileType(file)) {
             HttpHeaders requestHeaders = new HttpHeaders();
             requestHeaders.set(ConstantsParameters.ITEM_JCRUUID, itemId);
+            requestHeaders.set(ConstantsParameters.COLLECTION_NAME, collectionName);
             FileDTO fileDTO = Utils.fromMultipartToFileDTO(file);
             return restTemplate.postForObject(ConstantsUrl.Core.POST_ATTACHMENT, fileDTO, requestHeaders, Boolean.class);
         }

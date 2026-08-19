@@ -75,9 +75,10 @@ public class NoteAndAttachmentServiceImpl implements NoteAndAttachmentService {
     }
 
     @Override
-    public Boolean saveAttachment(String itemId, Object file) {
+    public Boolean saveAttachment(String itemId, String collectionName, Object file) {
         Map<String, Object> queryParams = new LinkedHashMap<>();
         queryParams.put("itemId", itemId);
+        queryParams.put("collectionName", collectionName);
         restTemplate.postForObject(ConstantsUrl.Framework.POST_ITEM_ATTACHMENT, file, new HttpHeaders(), null, queryParams, Object.class);
 
         LinkedHashMap<String, Object> itemForLog = queryService.getItemByIdForLog(itemId, "zoonAttachmentInstances");

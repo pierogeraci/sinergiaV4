@@ -471,8 +471,9 @@ public class JcrEntityManagerController {
     @PostMapping(value = "/users/profiles/items/attachs/")
     @Operation(description = ConstantsDoc.METHOD_POST_ITEM_ATTACHMENT)
     public ResponseEntity<Boolean> saveAttachmentItem(@Parameter(description = ConstantsDoc.FIELD_ITEM_JCR_UUID, required = true) @RequestHeader() String itemId,
+                                                      @Parameter(description = ConstantsDoc.COLLECTION_NAME, required = true) @RequestHeader() String collectionName,
                                                       @Parameter(description = ConstantsDoc.DOC_USED_POST_DATA) @Valid @RequestBody FileDTO fileDTO) {
-        return new ResponseEntity<>(service.saveAttachmentItem(itemId, fileDTO), HttpStatus.OK);
+        return new ResponseEntity<>(service.saveAttachmentItem(itemId, collectionName, fileDTO), HttpStatus.OK);
     }
 
     /**

@@ -171,7 +171,7 @@ public interface ItemService {
      * @param file   {@value ConstantsDoc#FIELD_FILE}
      * @return Integer
      */
-    Boolean saveItemAttach(String itemId, MultipartFile file);
+    Boolean saveItemAttach(String itemId, String collectionName, MultipartFile file);
 
     /**
      * {@value ConstantsDoc#METHOD_DELETE_ITEM_ATTACHMENT}

@@ -310,8 +310,9 @@ public class ItemManagerController {
     @PostMapping(value = "/attachs/")
     @Operation(description = ConstantsDoc.METHOD_POST_ITEM_ATTACHMENT)
     public ResponseEntity<ResultResponse> saveItemAttach(HttpServletRequest request, @Parameter(description = ConstantsDoc.FIELD_ITEM_JCR_UUID, required = true) @RequestHeader() String itemId,
+                                                         @Parameter(description = ConstantsDoc.COLLECTION_NAME, required = true) @RequestHeader() String collectionName,
                                                          @Parameter(description = ConstantsDoc.FIELD_FILE, required = true) @RequestBody MultipartFile file) {
-        return new ResponseEntity<>(new ResultResponse(null, service.saveItemAttach(itemId, file)), HttpStatus.OK);
+        return new ResponseEntity<>(new ResultResponse(null, service.saveItemAttach(itemId, collectionName, file)), HttpStatus.OK);
     }
 
     /**

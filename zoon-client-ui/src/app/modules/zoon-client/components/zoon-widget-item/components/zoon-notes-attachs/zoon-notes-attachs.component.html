@@ -29,13 +29,22 @@
              [ngClass]="{'zoon-notes-attachs__disabled--container': !permissionStructuredFiles.addable || (!!item && !item.data.jcrUUID)}">
 
           <div class="w-100 zoon-item-asset-document__drag-drop--container text-center pt-3 pb-0 rounded" zoonDragDrop
-               (click)="fileInput.click()"
                (onFileDropped)="doUploadFile($event)">
             <h4 class="m-0 text-secondary">{{'zoon-item-assets-document.new-asset.drag-drop-file' | translate}}</h4>
 
             <mat-icon class="zs-text-color--orange zoon-item-asset-document__drag-drop--icon  p-0">cloud_upload</mat-icon>
             <div class="w-100 text-truncate mb-1">{{files ? files.name : ''}}</div>
-            <input hidden type="file" #fileInput (change)="doUploadFile($event)">
+            <button type="button"
+                    mat-stroked-button
+                    class="mt-2 mb-2"
+                    [disabled]="!permissionStructuredFiles.addable || !item?.data?.jcrUUID || isLoading"
+                    (click)="$event.stopPropagation(); fileInput.click()">
+              <mat-icon>attach_file</mat-icon>
+              {{'zoon-item-notes-attachements.attach-file' | translate}}
+            </button>
+            <input hidden type="file" #fileInput
+                   [disabled]="!permissionStructuredFiles.addable || !item?.data?.jcrUUID || isLoading"
+                   (change)="doUploadFile($event)">
           </div>
         </div>
         <!--  Contentitore drag & drop    -->

@@ -162,32 +162,46 @@ export class ZoonNotesAttachsComponent implements OnInit, OnDestroy, OnChanges {
    * @param event
    */
   doUploadFile(event): void {
-    this.files = event.target.files[0];
-
-    if (event.target.files[0].size > MAX_SIZE_NOTE) {
-      this._zUtilitiesSrv.viewSnackBar('error', ERROR_MESSAGE_SIZE_NOTES_ACCEPTED);
+    const selectedFiles = event?.target?.files || event?.files;
+    const selectedFile = selectedFiles?.[0];
+    if (!selectedFile) {
       return;
     }
-    if (!this.item) {
+    this.files = selectedFile;
+
+    if (selectedFile.size > MAX_SIZE_NOTE) {
+      this._zUtilitiesSrv.viewSnackBar('error', ERROR_MESSAGE_SIZE_NOTES_ACCEPTED);
+      this.files = null;
+      return;
+    }
+    if (!this.item?.data?.jcrUUID) {
       // error
+      this.files = null;
       return;
     }
     // set condition start spinner
     this.isLoading = true;
     const payload = {
-      itemId: this.item.data.jcrUUID
+      itemId: this.item.data.jcrUUID,
+      collectionName: this.getItemCollectionName()
     };
     this.subscriptionCollection.uploadItemsAttachs =
       this.zNotesAttachsHttpSrv.uploadItemsAttachs(payload, this.files)
         .subscribe(response => {
           this.files = null;
-          this.fileInput.nativeElement.value = null;
+          if (this.fileInput?.nativeElement) {
+            this.fileInput.nativeElement.value = null;
+          }
           // set condition start spinner
           this.isLoading = true;
           this.getNotesAttachs();
           // set condition stop spinner
           this.isLoading = false;
         }, error => {
+          this.files = null;
+          if (this.fileInput?.nativeElement) {
+            this.fileInput.nativeElement.value = null;
+          }
           // set condition stop spinner
           this.isLoading = false;
 
