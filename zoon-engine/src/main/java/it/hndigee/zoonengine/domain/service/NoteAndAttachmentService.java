@@ -85,7 +85,10 @@ public class NoteAndAttachmentService implements NoteAndAttachmentUseCase {
         LinkedHashMap<String, Object> weakReferenceMap = new LinkedHashMap();
         weakReferenceMap.put(PROPERTY_ITEM_ID, itemId);
         ItemDocument itemDocument = itemUseCase.getItemDocument(itemId, tenantId, collectionName);
-        ZoonEntity zoonEntity = zoonEntityUseCase.findById(itemDocument.getZoonEntityModelId(), itemDocument.getTenantId());
+        String entityName = (String) itemDocument.getData().get(PROPERTY_ENTITY_NAME);
+        ZoonEntity zoonEntity = entityName != null && !entityName.isBlank()
+                ? zoonEntityUseCase.findByNameLastVersion(entityName, tenantId)
+                : zoonEntityUseCase.findById(itemDocument.getZoonEntityModelId(), tenantId);
         weakReferenceMap.put(PROPERTY_ENTITY_NAME, zoonEntity.getEntityName());
         weakReferenceMap.put(PROPERTY_ENTITY_LABEL_MULTILINGUAL, zoonEntity.getLabelSingle());
         weakReferenceMap.put(PROPERTY_REPR, new Multilingual(itemDocument.getTitle()));

@@ -15,6 +15,7 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.verify;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 
@@ -37,7 +38,7 @@ class NoteAndAttachmentServiceTest {
     }
 
     @Test
-    void createNoteResolvesTheReferencedItemInItsTenant() {
+    void createNoteResolvesTheReferencedItemUsingItsCurrentLogicalEntity() {
         ZoonSDKUseCase zoonSDKUseCase = mock(ZoonSDKUseCase.class);
         ZoonEntityUseCase zoonEntityUseCase = mock(ZoonEntityUseCase.class);
         ItemUseCase itemUseCase = mock(ItemUseCase.class);
@@ -48,14 +49,16 @@ class NoteAndAttachmentServiceTest {
         ItemDocument referencedItem = new ItemDocument();
         referencedItem.setZoonEntityModelId(entityId);
         referencedItem.setTenantId("master");
-        referencedItem.setData(new LinkedHashMap<>(Map.of("title", "Documento di prova")));
+        referencedItem.setData(new LinkedHashMap<>(Map.of(
+                "entityName", "Documento",
+                "title", "Documento di prova")));
 
         ZoonEntity entity = mock(ZoonEntity.class);
         when(entity.getEntityName()).thenReturn("Documento");
         when(entity.getLabelSingle()).thenReturn(null);
         when(itemUseCase.getItemDocument("item-1", "master", "DocumentoInstances"))
                 .thenReturn(referencedItem);
-        when(zoonEntityUseCase.findById(entityId, "master")).thenReturn(entity);
+        when(zoonEntityUseCase.findByNameLastVersion("Documento", "master")).thenReturn(entity);
 
         Item createdNote = new Item();
         createdNote.setId(new ObjectId("64b64c3f1f2d4a0012345679"));
@@ -69,5 +72,6 @@ class NoteAndAttachmentServiceTest {
                 "DocumentoInstances");
 
         assertThat(result).isEqualTo(Map.of("itemId", createdNote.getId()));
+        verify(zoonEntityUseCase).findByNameLastVersion("Documento", "master");
     }
 }
