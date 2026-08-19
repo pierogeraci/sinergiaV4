@@ -4,6 +4,7 @@ import it.hndigee.zoon.entity.utils.ConstantsDoc;
 import it.hndigee.zoon.entity.utils.ConstantsMultilingual;
 import it.hndigee.zoon.entity.utils.ConstantsUrl;
 import it.hndigee.zoon.entity.utils.RestTemplateB2B;
+import it.hndigee.zoon.zoon_utils.utils.Multilingual;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
@@ -57,8 +58,7 @@ public class NoteAndAttachmentServiceImpl implements NoteAndAttachmentService {
         queryParams.put("itemId", itemId);
         queryParams.put("collectionName", collectionName);
         restTemplate.postForObject(ConstantsUrl.Framework.POST_ITEM_NOTE, note, new HttpHeaders(), null, queryParams, Object.class);
-        LinkedHashMap<String, Object> itemForLog = queryService.getItemByIdForLog(itemId, collectionName);
-        mylog.saveLogUser(ConstantsMultilingual.MSG_LOG_POST_NOTE, ConstantsMultilingual.MSG_LOG_POST_NOTE, itemForLog);
+        saveLogSafely(ConstantsMultilingual.MSG_LOG_POST_NOTE, itemId, collectionName);
         return Boolean.TRUE;
     }
 
@@ -98,15 +98,22 @@ public class NoteAndAttachmentServiceImpl implements NoteAndAttachmentService {
     }
 
     @Override
-    public Boolean deleteNote(String itemId, String noteId) {
+    public Boolean deleteNote(String itemId, String noteId, String collectionName) {
         Map<String, Object> queryParams = new LinkedHashMap<>();
         queryParams.put("itemId", itemId);
         queryParams.put("noteId", noteId);
         restTemplate.deleteForObject(ConstantsUrl.Framework.DELETE_ITEM_NOTE, new HttpHeaders(), null, queryParams, Object.class);
-
-        LinkedHashMap<String, Object> itemForLog = queryService.getItemByIdForLog(itemId, "zoonNoteInstances");
-        mylog.saveLogUser(ConstantsMultilingual.MSG_LOG_DELETE_NOTE, ConstantsMultilingual.MSG_LOG_DELETE_NOTE, itemForLog);
+        saveLogSafely(ConstantsMultilingual.MSG_LOG_DELETE_NOTE, itemId, collectionName);
         return Boolean.TRUE;
+    }
+
+    private void saveLogSafely(Multilingual message, String itemId, String collectionName) {
+        try {
+            LinkedHashMap<String, Object> itemForLog = queryService.getItemByIdForLog(itemId, collectionName);
+            mylog.saveLogUser(message, message, itemForLog);
+        } catch (RuntimeException exception) {
+            log.warn("Item technical resource operation completed, but its audit log could not be saved for item {}.", itemId, exception);
+        }
     }
 
 }

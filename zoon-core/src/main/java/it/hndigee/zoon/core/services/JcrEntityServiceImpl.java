@@ -253,10 +253,11 @@ public class JcrEntityServiceImpl implements JcrEntityService {
     }
 
     @Override
-    public Boolean deleteNoteItem(String itemId, String noteId) {
+    public Boolean deleteNoteItem(String itemId, String noteId, String collectionName) {
         HttpHeaders requestHeaders = new HttpHeaders();
         requestHeaders.set(ConstantsParameters.ITEM_ID, itemId);
         requestHeaders.set(ConstantsParameters.NOTE_ID, noteId);
+        requestHeaders.set(ConstantsParameters.COLLECTION_NAME, collectionName);
         return restTemplate.deleteForObject(ConstantsUrl.Entity.DELETE_ITEM_NOTE, requestHeaders, Boolean.class);
     }
 

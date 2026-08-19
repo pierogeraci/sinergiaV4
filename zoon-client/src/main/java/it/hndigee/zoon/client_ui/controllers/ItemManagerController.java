@@ -294,8 +294,9 @@ public class ItemManagerController {
     @Operation(description = ConstantsDoc.METHOD_REMOVE_ASSOCIATION_ITEM_NOTE)
     public ResponseEntity<ResultResponse> deleteItemNote(HttpServletRequest request, @Parameter(description = ConstantsDoc.FIELD_ITEM_JCR_UUID, required = true) @RequestHeader() String itemId,
                                                          // TODO rinominare itemId in noteJcrUUID
-                                                         @Parameter(description = ConstantsDoc.FIELD_NOTE_JCR_UUID, required = true) @RequestHeader() String noteId) {
-        return new ResponseEntity<>(new ResultResponse(null, service.deleteItemNote(itemId, noteId)), HttpStatus.OK);
+                                                         @Parameter(description = ConstantsDoc.FIELD_NOTE_JCR_UUID, required = true) @RequestHeader() String noteId,
+                                                         @Parameter(description = ConstantsDoc.COLLECTION_NAME, required = true) @RequestHeader() String collectionName) {
+        return new ResponseEntity<>(new ResultResponse(null, service.deleteItemNote(itemId, noteId, collectionName)), HttpStatus.OK);
     }
 
     /**

@@ -228,7 +228,8 @@ export class ZoonNotesAttachsComponent implements OnInit, OnDestroy, OnChanges {
   deleteItemsNotes(jcrUUID: string, note?: any): void {
     const payload = {
       itemId: this.item.data.jcrUUID,
-      noteId: jcrUUID
+      noteId: jcrUUID,
+      collectionName: this.getItemCollectionName()
     };
     this.subscriptionCollection.getDeleteItemsNotes =
       this.zNotesAttachsHttpSrv.getDeleteItemsNotes(payload)

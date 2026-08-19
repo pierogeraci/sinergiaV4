@@ -237,7 +237,7 @@ public interface JcrEntityService {
      * @param noteId {@value ConstantsDoc#FIELD_NOTE_JCR_UUID}
      * @return Boolean
      */
-    Boolean deleteNoteItem(String itemId, String noteId);
+    Boolean deleteNoteItem(String itemId, String noteId, String collectionName);
 
     /**
      * {@value ConstantsDoc#METHOD_POST_ITEM_ATTACHMENT}

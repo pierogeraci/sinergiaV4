@@ -455,8 +455,9 @@ public class JcrEntityManagerController {
     @DeleteMapping(value = "/users/profiles/items/notes/")
     @Operation(description = ConstantsDoc.METHOD_REMOVE_ASSOCIATION_ITEM_NOTE)
     public ResponseEntity<Boolean> deleteNoteItem(@Parameter(description = ConstantsDoc.FIELD_ITEM_JCR_UUID, required = true) @RequestHeader() String itemId,
-                                                  @Parameter(description = ConstantsDoc.FIELD_NOTE_JCR_UUID, required = true) @RequestHeader() String noteId) {
-        return new ResponseEntity<>(service.deleteNoteItem(itemId, noteId), HttpStatus.OK);
+                                                  @Parameter(description = ConstantsDoc.FIELD_NOTE_JCR_UUID, required = true) @RequestHeader() String noteId,
+                                                  @Parameter(description = ConstantsDoc.COLLECTION_NAME, required = true) @RequestHeader() String collectionName) {
+        return new ResponseEntity<>(service.deleteNoteItem(itemId, noteId, collectionName), HttpStatus.OK);
     }
 
     /**

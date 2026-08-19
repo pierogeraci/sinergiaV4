@@ -14,3 +14,9 @@ Lo storico di un’operazione su una risorsa tecnica deve recuperare i metadati 
 **Why:** L’ID passato allo storico è quello del Documento padre; cercarlo in `zoonNoteInstances` o `zoonAttachmentInstances` produce un `404` anche dopo che la risorsa è stata salvata correttamente.
 
 **How to apply:** Nei percorsi che ricevono `itemId` e `collectionName` del padre, mantenere insieme quei due valori per il recupero dei dati di audit.
+
+Un errore nel recupero o salvataggio dello storico non deve trasformare in `500` una creazione o cancellazione di nota/allegato già conclusa.
+
+**Why:** L'audit è un effetto secondario; se l'engine o il servizio di log non è temporaneamente disponibile, la UI deve comunque ricevere l'esito dell'operazione effettuata.
+
+**How to apply:** Eseguire il recupero dell'item padre e il salvataggio del log in modo isolato, tracciando l'errore senza rilanciarlo al chiamante dell'operazione principale.

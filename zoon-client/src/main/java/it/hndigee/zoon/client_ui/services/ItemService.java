@@ -162,7 +162,7 @@ public interface ItemService {
      * @param itemId {@value ConstantsDoc#FIELD_NOTE_JCR_UUID}
      * @return Boolean
      */
-    Boolean deleteItemNote(String itemId, String noteId);
+    Boolean deleteItemNote(String itemId, String noteId, String collectionName);
 
     /**
      * {@value ConstantsDoc#METHOD_POST_ITEM_ATTACHMENT}
