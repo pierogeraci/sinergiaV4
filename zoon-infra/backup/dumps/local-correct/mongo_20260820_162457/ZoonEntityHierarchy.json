@@ -1,0 +1,28 @@
+[
+  {
+    "_id": {
+      "$oid": "6a8173360bdc8b72ad5752a6"
+    },
+    "entityId": {
+      "$oid": "6a87230b0a68860a98353eed"
+    },
+    "childrenIds": [],
+    "_class": "it.hndigee.zoonengine.infrastructure.persistence.entity.ZoonEntityHierarchyListDocument",
+    "modificationDate": {
+      "$date": {
+        "$numberLong": "1787241227812"
+      }
+    },
+    "modificationUser": "admin"
+  },
+  {
+    "_id": {
+      "$oid": "6a8721f60a68860a98353ccd"
+    },
+    "entityId": {
+      "$oid": "6a8721f60a68860a98353ccb"
+    },
+    "childrenIds": [],
+    "_class": "it.hndigee.zoonengine.infrastructure.persistence.entity.ZoonEntityHierarchyListDocument"
+  }
+]
