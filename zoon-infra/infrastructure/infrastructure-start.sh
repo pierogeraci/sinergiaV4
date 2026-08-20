@@ -10,6 +10,8 @@
 # Path hardcoded — evita find /nix/store lento
 MONGOD_BIN=/nix/store/c3l5axlpfsvn0cj281si9dqvncai0r3n-mongodb-7.0.16/bin/mongod
 DBPATH=/home/runner/services/mongodb
+POSTGRES_BIN=/nix/store/bgwr5i8jf8jpgdw64w0a8q5bdmlzjvjd-apache-postgresql-16.10/bin
+PGDATA=/home/runner/services/postgresql
 
 # ---- Setup Node.js per RS init ----
 mkdir -p /tmp/mongonode
