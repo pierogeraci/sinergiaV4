@@ -242,7 +242,10 @@ export class ZoonFormComponent implements OnInit, OnChanges, OnDestroy {
           // asset type permissions
           this.collections.assetSettings[field].permissions.asset[key] =
             assetPermisisons[key]
-              .filter(elem => elem === field).length > 0;
+              // Depending on the permission source, an embedded component can
+              // be returned either as "DocumentoAsset" or as
+              // "Documento_DocumentoAsset". Both identify the same component.
+              .some(elem => elem === field || elem.endsWith('_' + field));
 
           // asset form permissions
           this.collections.assetSettings[field].permissions.form[key] =
