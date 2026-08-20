@@ -109,12 +109,13 @@ public class FileService implements FileUseCase {
             }
         }
 
+        String idHex = id.toHexString();
         upload.put(SIZE, file.getGridFSFile().getLength());
         upload.put(MIME_TYPE, file.getGridFSFile().getMetadata().get(MIME_TYPE));
         upload.put(CONTENT_TYPE, file.getContentType());
         upload.put(NAME, file.getFilename());
         upload.put(TEMP_FILE, file.getContent());
-        upload.put(ID, id);
+        upload.put(ID, idHex);
         response.put(UPLOAD, upload);
 
         LinkedHashMap<String, Object> resources = new LinkedHashMap<>();
@@ -124,7 +125,7 @@ public class FileService implements FileUseCase {
         resources.put(PROPERTY_FILE_SIZE, file.getGridFSFile().getLength());
         resources.put(PROPERTY_FILE_SIZE_USER_FRIENDLY, file.getGridFSFile().getLength());
         resources.put(PROPERTY_ORIGINAL_FILE_NAME, file.getFilename());
-        resources.put(ID, id);
+        resources.put(ID, idHex);
         resources.put(VERSION, file.getGridFSFile().getMetadata().get(VERSION));
 
         response.put(RESOURCES, resources);
@@ -151,6 +152,15 @@ public class FileService implements FileUseCase {
 
         if(StringUtils.isBlank(version)){
             Optional<GridFsResource> fileResult = mongoDbFileManagementAdapter.getMaxVersionFileByItemId(entityId, tenantId);
+            // Fallback: if no file found by metadata.itemId, try direct lookup by GridFS _id.
+            // This handles embedded assets where jcrUUID == GridFS _id hex (no itemId in metadata).
+            if ((fileResult == null || fileResult.isEmpty()) && ObjectId.isValid(entityId)) {
+                try {
+                    fileResult = mongoDbFileManagementAdapter.getFileById(new ObjectId(entityId), tenantId);
+                } catch (Exception ignored) {
+                    // Not a valid ObjectId or file not found — will throw below
+                }
+            }
             if(fileResult ==null || fileResult.isEmpty()){
                 throw new ResourceNotFoundBusinessException("FILE with itemId " + entityId + " and versionNumber " + version+ " not found", RESOURCE_FILE_NOT_FOUND_ERROR_CODE);
             }

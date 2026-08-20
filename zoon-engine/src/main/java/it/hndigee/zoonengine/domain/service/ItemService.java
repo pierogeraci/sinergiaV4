@@ -655,6 +655,7 @@ public class ItemService implements ItemUseCase {
         List<ZoonPermission> permissionListFromJobList = zoonPolicyUseCase.getPermissionListFromJobList(jobListFromAceList);
         ItemPermissionsDTO permissionsItemDTO = getPermissionsItemDTO(permissionListFromJobList);
         injectEntityFlagPermissions(permissionsItemDTO, zoonEntity);
+        injectContentEntityFieldPermissions(permissionsItemDTO, zoonEntity, tenantId, currentUserInfo);
 
         List<String> propertyListFromPermissionList = zoonPolicyUseCase.getPropertyListFromPermissionList(permissionListFromJobList);
         List<String> structuredPropertyListFromPermissionList = zoonPolicyUseCase.getStructuredPropertyListFromPermissionList(permissionListFromJobList);
@@ -866,6 +867,36 @@ public class ItemService implements ItemUseCase {
     }
 
     /**
+     * Per ogni contenuto embedded (asset) la cui chiave compare già nei permessi visibili del
+     * parent item, aggiunge i campi dell'entità contenuta con il prefisso {@code contentName_}
+     * (es. {@code documentoAsset_descrizione}).  Il Client UI li usa per costruire il form del
+     * pannello asset senza richiedere configurazione manuale dei permessi campo-per-campo.
+     */
+    private void injectContentEntityFieldPermissions(ItemPermissionsDTO dto, ZoonEntity entity,
+            String tenantId, Map<String, Object> currentUserInfo) {
+        ArrayList<ZoonContent> contents = entity.getContents();
+        if (contents == null || contents.isEmpty()) return;
+        for (ZoonContent zoonContent : contents) {
+            Reference content = zoonContent.getContent();
+            String contentName = content.getName();
+            if (!dto.getVisible().contains(contentName)) continue;
+            boolean isWritable = dto.getWritable().contains(contentName);
+            try {
+                ZoonEntity contentEntity = zoonEntityUseCase.findById(content.getId(), tenantId);
+                List<String> readableFields = zoonPolicyUseCase.getPropertyListFromPolicyList(
+                        contentEntity.getPolicies(), currentUserInfo, tenantId);
+                for (String field : readableFields) {
+                    String qualified = contentName + "_" + field;
+                    if (!dto.getVisible().contains(qualified)) dto.addVisible(qualified);
+                    if (isWritable && !dto.getWritable().contains(qualified)) dto.addWritable(qualified);
+                }
+            } catch (Exception e) {
+                log.warn("injectContentEntityFieldPermissions: impossibile caricare contenuto '{}': {}", contentName, e.getMessage());
+            }
+        }
+    }
+
+    /**
      * Automatically injects 'zoonNote' and 'zoonAttachment' into the permissions DTO
      * when the entity flags zoonNote/zoonAttachment are enabled, so that the Client UI
      * shows the notes and attachments tabs without requiring manual MongoDB edits.
@@ -924,6 +955,7 @@ public class ItemService implements ItemUseCase {
                     PROPERTY_CREATION_DATE, PROPERTY_MODIFICATION_DATE));
 
             injectEntityFlagPermissions(currentPermissions, entity);
+            injectContentEntityFieldPermissions(currentPermissions, entity, tenantId, currentUserInfo);
             dto.setPermissions(currentPermissions);
         } catch (Exception e) {
             // Never expose stale permissions if the current policy cannot be evaluated.

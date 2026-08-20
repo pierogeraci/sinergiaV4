@@ -132,6 +132,7 @@ public class ActionService implements ActionUseCase {
             }
             document.setModificationUser(currentUser);
             document.setModificationDate(Date.from(Instant.now()));
+            commitPendingZoonFileAssets(document.getData());
             ItemDocument saved = mongoDbOutputPort.save(document, tenantId, item.getCollectionName());
             // Rebuild item with saved id and populate jcrUUID/itemId aliases required by the client UI
             Item savedItem = itemDocumentMapper.outputObj2DomainObj(saved);
@@ -322,6 +323,79 @@ public class ActionService implements ActionUseCase {
         parameters.put(PROCESS_ID, item.getProcessId());
         parameters.put(CURRENT_USER_INFO, item.getCurrentUserInfo());
         return parameters;
+    }
+
+    /**
+     * Processa le voci di {@code zoonFileAsset} presenti nel documento prima del salvataggio.
+     * Per ogni asset con {@code modifyForServer.upload} estrae l'ID del file GridFS (hex string)
+     * e lo imposta come {@code jcrUUID} e {@code itemId}, rimuovendo {@code modifyForServer}.
+     * Le voci con {@code modifyForServer.delete=true} vengono eliminate dalla lista.
+     * Gli asset già committati (senza {@code modifyForServer}) sono lasciati invariati.
+     */
+    @SuppressWarnings("unchecked")
+    private void commitPendingZoonFileAssets(Map<String, Object> data) {
+        if (data == null) return;
+        Object rawFileAsset = data.get(PROPERTY_ZOON_FILE_ASSET);
+        if (!(rawFileAsset instanceof LinkedHashMap)) return;
+        LinkedHashMap<String, Object> zoonFileAsset = (LinkedHashMap<String, Object>) rawFileAsset;
+        for (Map.Entry<String, Object> entry : zoonFileAsset.entrySet()) {
+            if (!(entry.getValue() instanceof LinkedHashMap)) continue;
+            LinkedHashMap<String, Object> assetEntry = (LinkedHashMap<String, Object>) entry.getValue();
+            Object rawList = assetEntry.get(PROPERTY_ASSET_LIST);
+            if (!(rawList instanceof List)) continue;
+            List<Object> assetList = (List<Object>) rawList;
+            List<Object> committed = new ArrayList<>();
+            for (Object rawItem : assetList) {
+                if (!(rawItem instanceof LinkedHashMap)) {
+                    committed.add(rawItem);
+                    continue;
+                }
+                LinkedHashMap<String, Object> asset = (LinkedHashMap<String, Object>) rawItem;
+                Object modifyForServer = asset.get("modifyForServer");
+                if (!(modifyForServer instanceof LinkedHashMap)) {
+                    // Already committed or no modifyForServer — keep as-is
+                    committed.add(asset);
+                    continue;
+                }
+                LinkedHashMap<String, Object> mfs = (LinkedHashMap<String, Object>) modifyForServer;
+                // Delete request: remove from list
+                if (Boolean.TRUE.equals(mfs.get("delete"))) continue;
+                // Upload request: commit the temp file
+                String fileIdHex = extractAssetFileIdHex(asset);
+                if (fileIdHex == null) {
+                    log.warn("commitPendingZoonFileAssets: impossibile estrarre fileId per entry '{}', asset conservato invariato", entry.getKey());
+                    committed.add(asset);
+                    continue;
+                }
+                LinkedHashMap<String, Object> committedAsset = new LinkedHashMap<>(asset);
+                committedAsset.put("jcrUUID", fileIdHex);
+                committedAsset.put(PROPERTY_ITEM_ID, fileIdHex);
+                committedAsset.remove("modifyForServer");
+                log.debug("commitPendingZoonFileAssets: asset '{}' committed con jcrUUID={}", entry.getKey(), fileIdHex);
+                committed.add(committedAsset);
+            }
+            assetEntry.put(PROPERTY_ASSET_LIST, committed);
+        }
+    }
+
+    /**
+     * Estrae l'ID GridFS (hex string) dall'asset. Supporta sia il nuovo formato (String) sia
+     * il formato legacy (ObjectId serializzato come Map con campo 'timestamp').
+     * Restituisce {@code null} se l'ID non può essere determinato.
+     */
+    @SuppressWarnings("unchecked")
+    private String extractAssetFileIdHex(LinkedHashMap<String, Object> asset) {
+        Object rawResources = asset.get("resources");
+        if (rawResources instanceof LinkedHashMap) {
+            LinkedHashMap<?, ?> resources = (LinkedHashMap<?, ?>) rawResources;
+            Object idObj = resources.get("Id");
+            if (idObj == null) idObj = resources.get("id");
+            if (idObj instanceof String && !((String) idObj).isBlank()) return (String) idObj;
+        }
+        // Fallback: cerca un jcrUUID già presente sull'asset (upload precedente non ancora committato)
+        Object existing = asset.get("jcrUUID");
+        if (existing instanceof String && !((String) existing).isBlank()) return (String) existing;
+        return null;
     }
 
 }

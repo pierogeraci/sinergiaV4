@@ -1,0 +1,44 @@
+---
+name: Embedded asset panel — three root fixes
+description: Cause radici e fix dei tre bug del pannello DocumentoAsset embedded (tab vuoto, bottoni disabilitati, form senza campo descrizione).
+---
+
+## Cause radici
+
+### Bug A — Tab "Asset" sempre vuoto
+`AssetService.getAssets()` usava `zoonFileAsset.get(ASSET)` dove `ASSET = "asset"` (costante hardcoded).  
+La chiave reale in `zoonFileAsset` era `"documentoAsset"` → `assetProperty` sempre null → lista vuota.
+
+**Fix**: iterazione su tutti gli entry di `zoonFileAsset`; asset con `jcrUUID == null && itemId == null` (pending) vengono saltati.
+
+### Bug B — Bottoni download/preview/delete disabilitati nel pannello form
+SALVA salvava il raw form data incluso `modifyForServer` senza processarlo.  
+Il campo `jcrUUID` era assente dall'asset record → Angular disabilitava i bottoni.  
+La `resources.Id` era un `ObjectId` serializzato come Map `{timestamp, date}` (non stringa hex).
+
+**Fix**:
+1. `FileService.uploadFile`: restituisce `id.toHexString()` (stringa hex) invece dell'`ObjectId` grezzo, sia in `upload.Id` che in `resources.Id`.
+2. `ActionService` SALVA path: `commitPendingZoonFileAssets(document.getData())` chiamato prima di `mongoDbOutputPort.save(...)`. Itera `zoonFileAsset.*.assetList`, per ogni entry con `modifyForServer.upload`: estrae `resources.Id` (ora stringa hex), imposta `jcrUUID` e `itemId`, rimuove `modifyForServer`. Entry con `modifyForServer.delete=true` vengono rimosse dalla lista.
+3. `FileService.downloadFile`: fallback con `getFileById(new ObjectId(entityId))` quando `getMaxVersionFileByItemId` non trova nulla, così funziona anche quando `jcrUUID == GridFS _id hex` e `metadata.itemId` è null.
+4. `AssetService.setItemAsset`: espone `jcrUUID` nell'output (oltre a `itemId`) per le condizioni Angular.
+
+### Bug C — Campo `descrizione` non visibile nel form asset
+`getPermissionsItemDTO` aggiungeva solo il nome del contenuto (`documentoAsset`) ai permessi visibili, ma non i campi dell'entità contenuta (`documentoAsset_descrizione`).  
+`ZoonFormComponent.processConfig()` filtra con prefisso `contentName_` → nessun campo trovato.
+
+**Fix**: `ItemService.injectContentEntityFieldPermissions()`:
+- Itera `entity.getContents()`.
+- Per ogni content la cui chiave è in `dto.getVisible()`: carica l'entità contenuta, chiama `getPropertyListFromPolicyList(contentEntity.getPolicies(), currentUserInfo, tenantId)` per ottenere i campi accessibili, aggiunge `contentName_field` a visible (e a writable se `contentName` era writable).
+- Chiamato in `refreshPermissionsFromLatestEntity` (item esistenti) e in `getNewEntityCustom` (nuovi item).
+
+## MongoDB migration (dati legacy)
+Per `test2` (DocumentoInstances `6a82c3f85abce52a20370f42`) — salvato prima del fix:
+- `resources.Id` era `{timestamp:1787241937, date:...}` (non hex string) → `extractAssetFileIdHex` restituisce null per questo formato.
+- Fix manuale: set `jcrUUID = itemId = "6a8725d10a68860a98353f99"`, unset `modifyForServer`, set `fs.files.metadata.itemId = "6a8725d10a68860a98353f99"`.
+
+**Why**: il formato Map non permette la ricostruzione dell'ObjectId completo dal solo `timestamp` (4 byte su 12). Documenti futuri useranno direttamente la stringa hex.
+
+## How to apply
+- Documenti salvati prima del fix con `resources.Id` come Map: richiedono migrazione manuale o re-upload del file.
+- ZoonContent.getContent().getName() = chiave in zoonFileAsset (es. `"documentoAsset"`).
+- ZoonContent.getContent().getId() = ObjectId dell'entità contenuta (per `findById`).

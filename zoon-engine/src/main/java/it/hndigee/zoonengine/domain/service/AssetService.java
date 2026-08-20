@@ -439,14 +439,32 @@ public class AssetService implements AssetUseCase {
         List<LinkedHashMap<String, Object>> itemAssetList = new ArrayList<>();
         Item item = zoonSDKUseCase.getItemById(new ObjectId(itemId), collectionName, tenantId);
         LinkedHashMap<String, Object> zoonFileAsset = (LinkedHashMap<String, Object>) item.getItemDTO().getData().get(PROPERTY_ZOON_FILE_ASSET);
-        LinkedHashMap<String, Object> assetProperty = (LinkedHashMap<String, Object>) zoonFileAsset.get(ASSET);
-        List<LinkedHashMap<String, Object>> assetList = (List<LinkedHashMap<String, Object>>) assetProperty.get(ASSET_LIST);
 
         ZoonEntity zoonEntity = zoonEntityUseCase.findById((ObjectId) item.getItemDTO().getData().get(ZOON_ENTITY_MODEL_ID), tenantId);
         List<String> propertyNames = zoonEntity.getProperties().stream().map(ZoonProperty::getPropertyName).collect(Collectors.toList());
 
-        for (LinkedHashMap<String, Object> asset : assetList) {
-            itemAssetList.add(setItemAsset(asset, propertyNames, tenantId, String.valueOf(item.getCurrentUserInfo().get(CURRENT_PROFILE))));
+        // Iterate all asset-type entries in zoonFileAsset (e.g. "documentoAsset", "invoiceAsset"),
+        // not just the legacy hardcoded "asset" key.
+        if (zoonFileAsset != null) {
+            String profileId = String.valueOf(item.getCurrentUserInfo().get(CURRENT_PROFILE));
+            for (Map.Entry<String, Object> entry : zoonFileAsset.entrySet()) {
+                String assetEntityJcrName = entry.getKey();
+                if (!(entry.getValue() instanceof LinkedHashMap)) continue;
+                LinkedHashMap<String, Object> assetProperty = (LinkedHashMap<String, Object>) entry.getValue();
+                Object rawList = assetProperty.get(ASSET_LIST);
+                if (!(rawList instanceof List)) continue;
+                @SuppressWarnings("unchecked")
+                List<LinkedHashMap<String, Object>> assetList = (List<LinkedHashMap<String, Object>>) rawList;
+                Object entityLabel = assetProperty.get(PROPERTY_ENTITY_LABEL_MULTILINGUAL);
+                for (LinkedHashMap<String, Object> asset : assetList) {
+                    // Skip uncommitted (pending-upload) assets — they have no jcrUUID/itemId yet
+                    if (asset.get("jcrUUID") == null && asset.get(PROPERTY_ITEM_ID) == null) continue;
+                    LinkedHashMap<String, Object> itemAsset = setItemAsset(asset, propertyNames, tenantId, profileId);
+                    itemAsset.put("entityJcrName", assetEntityJcrName);
+                    if (entityLabel != null) itemAsset.put(PROPERTY_ENTITY_LABEL_MULTILINGUAL, entityLabel);
+                    itemAssetList.add(itemAsset);
+                }
+            }
         }
 
         assetsDTO.put(ASSET_LIST, itemAssetList);
@@ -482,7 +500,10 @@ public class AssetService implements AssetUseCase {
      */
     public LinkedHashMap<String, Object> setItemAsset(LinkedHashMap<String, Object> asset, List<String> propertyNames, String tenantId, String profileId) {
         LinkedHashMap<String, Object> itemAsset = new LinkedHashMap<>();
-        itemAsset.put(PROPERTY_ITEM_ID, asset.get(PROPERTY_ITEM_ID));
+        // Prefer jcrUUID field; fall back to itemId for backwards compatibility
+        Object id = asset.get("jcrUUID") != null ? asset.get("jcrUUID") : asset.get(PROPERTY_ITEM_ID);
+        itemAsset.put(PROPERTY_ITEM_ID, id);
+        itemAsset.put("jcrUUID", id);
         itemAsset.put(PROPERTY_ENTITY_NAME, asset.get(PROPERTY_ENTITY_NAME));
         itemAsset.put(PROPERTY_ENTITY_LABEL_MULTILINGUAL, asset.get(PROPERTY_ENTITY_LABEL_MULTILINGUAL));
         itemAsset.put(PROPERTY_ZOON_ASSET_VERSION, asset.get(VERSION));
