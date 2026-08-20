@@ -556,6 +556,9 @@ export class ZoonWidgetItemComponent implements OnInit, OnDestroy {
 
     // entityName referenced
     let missingEntities = [];
+    // configurations of the embedded assets: they are loaded apart because a failure
+    // must not prevent the item from being opened
+    const missingAssetEntities = [];
     for (let property of this.item.config.entityComponentList) {
       let entities = [];
       if (!!property.entityComponentWidget?.type
@@ -570,6 +573,16 @@ export class ZoonWidgetItemComponent implements OnInit, OnDestroy {
               .filter(entity => !missingEntities.includes(entity) && !this._zStoreSrv.getEntityConfig(entity))
           );
       }
+
+      // Embedded assets are contained entities: their own configuration drives the
+      // upload panel on the form and is not part of the widgets configuration.
+      if (property.componentType === 'containedEntity'
+            && property.type === 'asset'
+            && !missingAssetEntities.includes(property.name)
+            && !this._zStoreSrv.getEntityConfig(property.name)
+            && !this._zStoreSrv.getWidgetConfig(property.name)) {
+        missingAssetEntities.push(property.name);
+      }
     }
 
     if (!this.item.config) {
@@ -579,6 +592,10 @@ export class ZoonWidgetItemComponent implements OnInit, OnDestroy {
     if (missingEntities.length > 0) {
       // get missing entity
       await this.getMissingEntities(missingEntities);
+    }
+
+    if (missingAssetEntities.length > 0) {
+      await this.getMissingAssetEntities(missingAssetEntities);
     }
 
     this.itemSync.config = true;
@@ -1580,6 +1597,26 @@ export class ZoonWidgetItemComponent implements OnInit, OnDestroy {
             }
       })
       .catch(err => this._location.back());
+  }
+
+  /**
+   * Get the configurations of the embedded asset entities of the item.
+   * A failure here only leaves the asset panel unavailable: the item must remain
+   * accessible, so the error is not propagated.
+   * @param {string[]} assetEntities
+   */
+  private async getMissingAssetEntities(assetEntities: string[]): Promise<void> {
+    try {
+      const configs = await this._zClientHttpSrv.getEntities(assetEntities.join(',')).toPromise();
+      for (const config of configs) {
+        this._zStoreSrv.setEntityConfig(config.name, config);
+      }
+    } catch (error) {
+      // the form drops the asset panel when its configuration is missing: keep the item
+      // usable, but leave a technical trace so a backend/authorization failure is not
+      // mistaken for an item without assets
+      console.warn('Unable to load the configuration of the asset entities', assetEntities, error);
+    }
   }
 
   /**

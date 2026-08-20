@@ -65,7 +65,8 @@
 
   <!-- Asset -->
   <ng-container  *ngSwitchCase="'asset'">
-    <div class="container-fluid p-0">
+    <!-- without the asset entity configuration there are no settings: don't render the panel -->
+    <div class="container-fluid p-0" *ngIf="!!collections.assetSettings[prop]">
       <zoon-asset class="mb-4 zs-scrollbar"
                   [formCtrl]="zoonForm.get(prop)"
                   [settings]="collections.assetSettings[prop]"

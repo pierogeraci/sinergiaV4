@@ -226,8 +226,18 @@ export class ZoonFormComponent implements OnInit, OnChanges, OnDestroy {
 
         };
 
-        const assetConfig = this._zStoreSrv.getWidgetConfig(field);
-        const idsEntityComponent = assetConfig.entityFieldsetList.length !== 0 ? assetConfig.entityFieldsetList[0].entityFieldsetComponentList.map(elem => elem.idEntityComponent) : [];
+        // The configuration of the asset entity can be stored either among the widget
+        // configurations or among the entity ones, depending on how it was loaded.
+        const assetConfig = this._zStoreSrv.getWidgetConfig(field) || this._zStoreSrv.getEntityConfig(field);
+
+        // Without the asset entity configuration the panel cannot be built: drop it
+        // instead of rendering an empty and unusable section.
+        if (!assetConfig) {
+          delete this.collections.assetSettings[field];
+          continue;
+        }
+
+        const idsEntityComponent = assetConfig.entityFieldsetList?.length ? assetConfig.entityFieldsetList[0].entityFieldsetComponentList.map(elem => elem.idEntityComponent) : [];
 
         /** get asset permissions */
         const assetPermisisons = {} as IItemsPermissions;
@@ -329,12 +339,10 @@ export class ZoonFormComponent implements OnInit, OnChanges, OnDestroy {
       /** set form field's values only for first load */
       if(conditionSetValue) {
         if (fieldConfig.componentType === 'containedEntity') { // assets
-          if (!this.data?.data) {
-            this.zoonForm.controls[field].setValue([]);
-          }
-          else {
-            this.zoonForm.controls[field].setValue(cloneDeep(this.data.data.zoonFileAsset[field].assetList));
-          }
+          // An item saved before the asset existed (or with no file yet) has no entry
+          // in zoonFileAsset: the control must still start from an empty list.
+          const assetList = this.data?.data?.zoonFileAsset?.[field]?.assetList;
+          this.zoonForm.controls[field].setValue(Array.isArray(assetList) ? cloneDeep(assetList) : []);
         }
         else if(fieldConfig.entityComponentWidget.type === 'lookupSingleCopy') { // trasformare i record dell'array in oggetti {repr:, isNew} per conformità con la lookupSingle
           let value;

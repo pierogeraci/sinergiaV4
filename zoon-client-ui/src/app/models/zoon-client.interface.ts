@@ -411,7 +411,7 @@ export interface IItemData {
   workflow: any;
   hasCollaborator: string;
   isCollaborator: string;
-  zoonFileAsset: IFileAsset;
+  zoonFileAsset: IFileAssetCollection;
   entityLabelMultilingual: IMultilingual;
 }
 
