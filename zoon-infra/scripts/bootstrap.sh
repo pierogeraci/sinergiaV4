@@ -122,9 +122,22 @@ echo "[OK] JAVA_HOME WildFly → $JDK11_DIR"
 # 4. zoon-utils (install nel repo Maven locale)
 # --------------------------------------------------------------------------
 UTILS_DIR="$WORKSPACE/zoon-utils"
+MAVEN_SETTINGS="$WORKSPACE/maven-settings.xml"
+
+# Un download Maven interrotto può lasciare JAR vuoti: Maven li considera già
+# presenti e non tenta di scaricarli nuovamente. Eliminiamo soltanto questi
+# artefatti impossibili, che Maven recupererà al build successivo.
+if [[ -d "$HOME/.m2/repository" ]]; then
+  find "$HOME/.m2/repository" -type f -name '*.jar' -size 0 -print -delete
+fi
+
 if [[ -d "$UTILS_DIR" ]]; then
   echo "[INSTALL] zoon-utils → Maven local repo..."
-  (cd "$UTILS_DIR" && mvn install -q -DskipTests 2>&1 | tail -3)
+  if [[ -f "$MAVEN_SETTINGS" ]]; then
+    (cd "$UTILS_DIR" && mvn -s "$MAVEN_SETTINGS" install -q -DskipTests 2>&1 | tail -3)
+  else
+    (cd "$UTILS_DIR" && mvn install -q -DskipTests 2>&1 | tail -3)
+  fi
   echo "[OK] zoon-utils installato"
 else
   echo "[SKIP] zoon-utils non trovato in $UTILS_DIR"

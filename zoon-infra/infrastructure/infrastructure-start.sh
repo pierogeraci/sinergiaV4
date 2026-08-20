@@ -10,7 +10,7 @@
 # Path hardcoded — evita find /nix/store lento
 MONGOD_BIN=/nix/store/c3l5axlpfsvn0cj281si9dqvncai0r3n-mongodb-7.0.16/bin/mongod
 DBPATH=/home/runner/services/mongodb
-POSTGRES_BIN=/nix/store/bgwr5i8jf8jpgdw64w0a8q5bdmlzjvjd-apache-postgresql-16.10/bin
+POSTGRES_BIN=/nix/store/bgwr5i8jf8jpg75rr53rz3fqv5k8yrwp-postgresql-16.10/bin
 PGDATA=/home/runner/services/postgresql
 
 # ---- Setup Node.js per RS init ----
@@ -63,6 +63,36 @@ fi
 
 # RS init con retry
 cd /tmp/mongonode && node rs-init.js && echo "[infra] MongoDB + RS pronti"
+
+# ---- PostgreSQL locale -------------------------------------------------------
+# Il modulo PostgreSQL rende disponibili i binari ma non avvia un server. I dati
+# vivono sotto /home/runner/services, quindi il riavvio è idempotente.
+if "$POSTGRES_BIN/pg_ctl" -D "$PGDATA" status >/dev/null 2>&1; then
+  echo "[infra] PostgreSQL già in esecuzione"
+else
+  if [ ! -f "$PGDATA/PG_VERSION" ]; then
+    echo "[infra] Inizializzo PostgreSQL locale..."
+    mkdir -p "$PGDATA"
+    "$POSTGRES_BIN/initdb" -D "$PGDATA" --username=postgres --auth=trust --encoding=UTF8 --no-locale
+  fi
+
+  echo "[infra] Avvio PostgreSQL su :5432..."
+  "$POSTGRES_BIN/pg_ctl" -D "$PGDATA" -l /tmp/postgresql.log \
+    -o "-h 127.0.0.1 -p 5432" start
+fi
+
+for _ in $(seq 1 15); do
+  if "$POSTGRES_BIN/pg_isready" -h 127.0.0.1 -p 5432 -U postgres >/dev/null 2>&1; then
+    echo "[infra] PostgreSQL pronto"
+    break
+  fi
+  sleep 1
+done
+
+if ! "$POSTGRES_BIN/pg_isready" -h 127.0.0.1 -p 5432 -U postgres >/dev/null 2>&1; then
+  echo "[infra] ERRORE: PostgreSQL non disponibile su :5432"
+  exit 1
+fi
 
 # ---- Auto-restore DB se i dati mancano (es. dopo reset ambiente) ----
 # Controlla se MongoDB (UserCollection) e PostgreSQL (ana_utn_tab) sono vuoti.
