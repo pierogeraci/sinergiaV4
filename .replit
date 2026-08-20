@@ -10,6 +10,10 @@ expertMode = true
 
 [userenv.shared]
 CORS_URL = "http://localhost:4200,http://localhost:5000,http://127.0.0.1:5000,https://47cfc78b-c213-4284-abe2-54f698601067-00-2hcyw1tv3e72u.picard.replit.dev,https://47cfc78b-c213-4284-abe2-54f698601067-00-2hcyw1tv3e72u.picard.replit.dev:4200,https://47cfc78b-c213-4284-abe2-54f698601067-00-2hcyw1tv3e72u.picard.replit.dev:5000"
+PGHOST = "127.0.0.1"
+PGPORT = "5432"
+PGDATABASE = "heliumdb"
+PGUSER = "postgres"
 MICROSERVICE_COMMUNICATOR_URL = "http://localhost:8099"
 MICROSERVICE_LOG_MANAGER_URL = "http://localhost:8080"
 MICROSERVICE_LOG_SYSMANAGER_URL = "http://localhost:8080"

@@ -33,3 +33,4 @@
 - [Tenant nei weak reference](weak-reference-tenant.md) — nelle note e nei riferimenti Mongo il tenant va propagato esplicitamente, mai sostituito dall’ID dell’item.
 - [Note e allegati tecnici](technical-notes-attachments.md) — in reset locale, salvarli senza workflow e collegarli al Documento; file binari in GridFS.
 - [Riferimenti a configurazioni versionate](versioned-configuration-routes.md) — una rotta Admin può conservare ID storici; risolvere entità e layout correnti prima di scrivere.
+- [PostgreSQL locale su Replit](local-postgresql-recovery.md) — il modulo espone solo i binari: avvio persistente, socket in /tmp e restore via TCP devono essere gestiti dall’infrastruttura.

@@ -6,12 +6,17 @@
 # bootstrap.sh lo copia automaticamente in /home/runner/services/ ad ogni reset.
 # Il workflow Replit 'infrastructure' punta a /home/runner/services/infrastructure-start.sh
 # =============================================================================
+set -o pipefail
 
 # Path hardcoded — evita find /nix/store lento
 MONGOD_BIN=/nix/store/c3l5axlpfsvn0cj281si9dqvncai0r3n-mongodb-7.0.16/bin/mongod
 DBPATH=/home/runner/services/mongodb
 POSTGRES_BIN=/nix/store/bgwr5i8jf8jpg75rr53rz3fqv5k8yrwp-postgresql-16.10/bin
 PGDATA=/home/runner/services/postgresql
+export PGHOST=127.0.0.1
+export PGPORT=5432
+export PGUSER=postgres
+export PGDATABASE=postgres
 
 # ---- Setup Node.js per RS init ----
 mkdir -p /tmp/mongonode
@@ -78,7 +83,7 @@ else
 
   echo "[infra] Avvio PostgreSQL su :5432..."
   "$POSTGRES_BIN/pg_ctl" -D "$PGDATA" -l /tmp/postgresql.log \
-    -o "-h 127.0.0.1 -p 5432" start
+    -o "-h 127.0.0.1 -p 5432 -k /tmp" start
 fi
 
 for _ in $(seq 1 15); do
