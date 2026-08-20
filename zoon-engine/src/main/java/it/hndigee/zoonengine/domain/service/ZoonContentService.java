@@ -141,6 +141,12 @@ public class ZoonContentService implements ZoonContentUseCase {
             }
         }
 
+        // FIX (task #100): l'aggiornamento di un content crea un nuovo id di content con una nuova
+        // relazione Content2Entity; senza questa bonifica la relazione precedente resta a DB con le
+        // vecchie versioni dell'entità contenitore, e la cascata content→entity finiva per seguirle
+        // provando a riversionare entità non più correnti.
+        cleanupObsoleteContentRelation(existingRelation, affectedZoonEntityIds, tenantId, currentUser);
+
         ObjectId newEntityId = newEntity.getId();
         String newEntityName = newEntity.getEntityName();
         String newEntityLabelIT = newEntity.getLabelSingle().getIt();
@@ -242,6 +248,27 @@ public class ZoonContentService implements ZoonContentUseCase {
     private Content2Entity createNewContent2EntityRelation(ZoonContent zoonContent, String tenantId, String currentUser) {
         Content2Entity newRelation = new Content2Entity(new ObjectId(), zoonContent.getId(), zoonContent.getContent().getId(), new ArrayList<>());
         return content2EntityUseCase.create(newRelation, tenantId, currentUser);
+    }
+
+    /**
+     * FIX (task #100): stacca dalla relazione Content2Entity superata le entità appena riversionate
+     * e la elimina se non resta più alcun legame vivo. Evita l'accumulo di relazioni
+     * contenuto→entità obsolete che puntano a versioni non più correnti del contenitore.
+     */
+    private void cleanupObsoleteContentRelation(Content2Entity obsoleteRelation, List<ObjectId> affectedZoonEntityIds, String tenantId, String currentUser) {
+        if (obsoleteRelation == null) {
+            return;
+        }
+        for (ObjectId affectedZoonEntityId : affectedZoonEntityIds) {
+            Content2Entity current = content2EntityUseCase.findById(obsoleteRelation.getId(), tenantId);
+            if (current.getChildrenIds() != null && current.getChildrenIds().contains(affectedZoonEntityId)) {
+                content2EntityUseCase.removeChildFromContent(obsoleteRelation.getId(), affectedZoonEntityId, tenantId, currentUser);
+            }
+        }
+        Content2Entity current = content2EntityUseCase.findById(obsoleteRelation.getId(), tenantId);
+        if (current.getChildrenIds() == null || current.getChildrenIds().isEmpty()) {
+            content2EntityUseCase.deleteById(obsoleteRelation.getId(), tenantId, currentUser);
+        }
     }
 
     private void validateZoonContentForCreation(ZoonContent zoonContent, ObjectId zoonEntityId) {

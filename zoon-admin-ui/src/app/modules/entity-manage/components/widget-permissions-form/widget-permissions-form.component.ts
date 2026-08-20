@@ -172,16 +172,21 @@ export class WidgetPermissionsFormComponent implements OnInit, OnDestroy {
     request$.subscribe({
       next: (response) => {
         this.isLoading = false;
-        // Update internal state with new values
-        this.entityId = response.entityId;
-        this.idPermission = response.id;
+        // FIX (task #100): il salvataggio può riversionare l'entità, quindi si prosegue sempre con
+        // gli identificativi restituiti dal server e non con quelli caricati all'apertura della
+        // pagina; i valori precedenti restano solo come fallback difensivo.
+        this.entityId = response?.entityId || this.entityId;
+        this.idPermission = response?.id || this.idPermission;
 
         // Notify menu to refresh and navigate to new route with proper segments
         this.refreshEntityMenu();
         this.router.navigate([ENTITY_MANAGE, this.entityId, 'permission', this.idPermission]);
       },
-      error: () => {
+      error: (err) => {
         this.isLoading = false;
+        // FIX (task #100): il messaggio d'errore del backend viene mostrato dal service tramite
+        // snackbar; qui si traccia il dettaglio per la diagnosi senza perdere lo stato del form.
+        console.error('Salvataggio permesso non riuscito:', err);
       }
     });
   }

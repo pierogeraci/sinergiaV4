@@ -973,7 +973,7 @@ public class ZoonEntityService implements ZoonEntityUseCase{
 
 
     private void updateEntityHierarchy(ZoonEntity oldEntity, ObjectId newEntityId, String tenantId, String currentUser) {
-        List<ObjectId> children = zoonEntityHierarchyListUseCase.findByEntityId(oldEntity.getId(), tenantId).getChildrenIds();
+        List<ObjectId> children = resolveHierarchy(oldEntity, tenantId, currentUser).getChildrenIds();
         for (ObjectId childId : children) {
             ZoonEntity child = findById(childId, tenantId);
             if (child.getParentId() != null && child.getParentId().equals(oldEntity.getId())) {
@@ -986,8 +986,45 @@ public class ZoonEntityService implements ZoonEntityUseCase{
             zoonEntityHierarchyListUseCase.addChild(list.getId(), newEntityId, tenantId, currentUser);
         }
 
-        ZoonEntityHierarchyList current = zoonEntityHierarchyListUseCase.findByEntityId(oldEntity.getId(), tenantId);
+        ZoonEntityHierarchyList current = resolveHierarchy(oldEntity, tenantId, currentUser);
         zoonEntityHierarchyListUseCase.updateEntityId(current.getId(), newEntityId, tenantId, currentUser);
+    }
+
+    /**
+     * FIX (task #100): risoluzione robusta del record di gerarchia.
+     * Il record ZoonEntityHierarchy viene spostato sulla versione corrente a ogni riversionamento:
+     * per una versione storica non esiste più e la ricerca falliva con un 404 opaco
+     * (RESOURCE_ZOON_ENTITY_HIERARCHY_LIST_NOT_FOUND) sull'operazione richiesta dall'utente.
+     * Se l'entità da aggiornare è la versione corrente il record viene ricreato (residuo lecito);
+     * altrimenti si solleva un errore esplicito che indica entità e relazione mancante.
+     */
+    private ZoonEntityHierarchyList resolveHierarchy(ZoonEntity entity, String tenantId, String currentUser) {
+        try {
+            return zoonEntityHierarchyListUseCase.findByEntityId(entity.getId(), tenantId);
+        } catch (ResourceNotFoundBusinessException ex) {
+            if (isCurrentVersion(entity.getId(), tenantId)) {
+                log.warn("ZoonEntityHierarchy mancante per l'entità corrente '{}' (id {}): record ricreato",
+                        entity.getEntityName(), entity.getId());
+                initializeHierarchy(entity.getId(), tenantId, currentUser);
+                return zoonEntityHierarchyListUseCase.findByEntityId(entity.getId(), tenantId);
+            }
+            throw new BusinessRuleViolationException(
+                    "Cannot update ZoonEntity '" + entity.getEntityName() + "' (id " + entity.getId()
+                            + "): it is not the current version and its ZoonEntityHierarchy record no longer exists",
+                    BUSINESS_RULE_VIOLATION_STALE_ENTITY_VERSION_ERROR_CODE);
+        }
+    }
+
+    /**
+     * FIX (task #100): true solo se l'id indicato corrisponde alla versione attualmente in vigore
+     * dell'entità (latestVersion=true). Il modello di dominio non espone il flag, quindi va letto
+     * dal documento Mongo.
+     */
+    private boolean isCurrentVersion(ObjectId entityId, String tenantId) {
+        if (entityId == null) return false;
+        return mongoDbOutputPort.findById(entityId, tenantId, COLLECTION_NAME, ZoonEntityDocument.class)
+                .map(ZoonEntityDocument::isLatestVersion)
+                .orElse(false);
     }
 
     private void updateAssociations(ZoonEntity oldEntity, ObjectId newEntityId, String tenantId, String currentUser) {
@@ -1175,51 +1212,111 @@ public class ZoonEntityService implements ZoonEntityUseCase{
     private static final ThreadLocal<Set<String>> CONTENTS_UPDATE_IN_PROGRESS = ThreadLocal.withInitial(HashSet::new);
 
     private void updateContents(ZoonEntity oldEntity, ObjectId newId, String tenantId, String currentUser) {
-        if (oldEntity.getContents() == null) return;
+        if (oldEntity.getContents() != null) {
+            for (ZoonContent content : oldEntity.getContents()) {
+                Content2Entity relation = content2EntityUseCase.findByContentId(content.getId(), tenantId);
 
-        for (ZoonContent content : oldEntity.getContents()) {
-            Content2Entity relation = content2EntityUseCase.findByContentId(content.getId(), tenantId);
-
-            if (relation.getChildrenIds().contains(oldEntity.getId()) && !oldEntity.getId().equals(newId)) {
-                content2EntityUseCase.removeChildFromContent(relation.getId(), oldEntity.getId(), tenantId, currentUser);
-            }
-            if (!relation.getChildrenIds().contains(newId)) {
-                content2EntityUseCase.addChildToContent(relation.getId(), newId, tenantId, currentUser);
+                if (relation.getChildrenIds().contains(oldEntity.getId()) && !oldEntity.getId().equals(newId)) {
+                    content2EntityUseCase.removeChildFromContent(relation.getId(), oldEntity.getId(), tenantId, currentUser);
+                }
+                if (!relation.getChildrenIds().contains(newId)) {
+                    content2EntityUseCase.addChildToContent(relation.getId(), newId, tenantId, currentUser);
+                }
             }
         }
 
-        List<Content2Entity> byReferenceId = content2EntityUseCase.findByReferenceId(newId, tenantId);
-        for (Content2Entity relation : byReferenceId) {
-            relation.getChildrenIds().forEach(relationId -> {
-                ZoonEntity zoonEntity = findById(relationId, tenantId);
-                if (zoonEntity == null || zoonEntity.getContents() == null) {
-                    return;
+        // FIX (task #100): con l'aggiornamento in place (entità DRAFT) l'id non cambia, quindi non
+        // c'è nulla da ri-propagare alle entità contenitore: la cascata inversa va saltata del tutto.
+        // Prima veniva eseguita comunque e, seguendo relazioni contenuto→entità residue, provava a
+        // riversionare vecchie versioni del contenitore facendo fallire il salvataggio con un 404.
+        if (oldEntity.getId() == null || oldEntity.getId().equals(newId)) {
+            return;
+        }
+
+        propagateNewIdToContainerEntities(oldEntity.getId(), newId, tenantId, currentUser);
+    }
+
+    /**
+     * FIX (task #100): ri-propaga il nuovo id di un'entità contenuta verso le entità che la
+     * contengono come content/asset embedded.
+     * <p>
+     * Vincoli applicati:
+     * <ul>
+     *   <li>si parte dalle relazioni che puntano davvero al vecchio id (prima la ricerca usava il
+     *       nuovo id, che nessuna relazione poteva ancora avere);</li>
+     *   <li>vengono aggiornate solo le entità contenitore attualmente in vigore: una relazione che
+     *       punta a una versione superata non deve mai innescare un nuovo versionamento;</li>
+     *   <li>la relazione viene ri-puntata al nuovo id, così non restano riferimenti obsoleti.</li>
+     * </ul>
+     */
+    private void propagateNewIdToContainerEntities(ObjectId oldId, ObjectId newId, String tenantId, String currentUser) {
+        for (Content2Entity relation : content2EntityUseCase.findByReferenceId(oldId, tenantId)) {
+            boolean currentContainerUpdated = false;
+            for (ObjectId containerId : new ArrayList<>(relation.getChildrenIds())) {
+                if (!isCurrentVersion(containerId, tenantId)) {
+                    log.debug("Cascata content→entity ignorata: l'entità contenitore {} non è la versione corrente", containerId);
+                    continue;
                 }
-                // FIX (Piero Geraci): salta le entità già in aggiornamento in questa catena
-                // (auto-referenza o ciclo) per evitare la ricorsione infinita.
-                if (!CONTENTS_UPDATE_IN_PROGRESS.get().add(zoonEntity.getEntityName())) {
-                    return;
-                }
-                try {
-                    zoonEntity.getContents()
-                            .stream()
-                            .filter(content ->
-                                    content.getContent().getId().equals(oldEntity.getId()))
-                            .findFirst()
-                            .ifPresent(zoonContent -> {
-                                zoonContent.setContent(new Reference(newId, null, null, null, null));
-                                update(zoonEntity, tenantId, currentUser);
-                            });
-                } finally {
-                    Set<String> inProgress = CONTENTS_UPDATE_IN_PROGRESS.get();
-                    inProgress.remove(zoonEntity.getEntityName());
-                    // FIX (Piero Geraci): pulizia del ThreadLocal a fine catena per non lasciare
-                    // stato residuo sui thread riusati dal pool.
-                    if (inProgress.isEmpty()) {
-                        CONTENTS_UPDATE_IN_PROGRESS.remove();
-                    }
-                }
-            });
+                updateContainerContentReference(containerId, oldId, newId, tenantId, currentUser);
+                currentContainerUpdated = true;
+            }
+
+            // Relazione storica (nessun contenitore in vigore): resta com'è, la bonifica dei
+            // residui è demandata allo script una tantum e non deve avvenire in linea.
+            if (!currentContainerUpdated) {
+                continue;
+            }
+
+            // La relazione va riletta: l'aggiornamento del contenitore ha appena riallineato
+            // childrenIds alla nuova versione e la copia in memoria è ormai obsoleta.
+            Content2Entity refreshedRelation;
+            try {
+                refreshedRelation = content2EntityUseCase.findById(relation.getId(), tenantId);
+            } catch (ResourceNotFoundBusinessException ex) {
+                log.warn("Relazione content→entity {} non più presente durante la cascata: aggiornamento del riferimento saltato", relation.getId());
+                continue;
+            }
+
+            if (oldId.equals(refreshedRelation.getReferenceId())) {
+                refreshedRelation.setReferenceId(newId);
+                content2EntityUseCase.update(refreshedRelation, tenantId, currentUser);
+            }
+        }
+    }
+
+    private void updateContainerContentReference(ObjectId containerId, ObjectId oldId, ObjectId newId, String tenantId, String currentUser) {
+        ZoonEntity container;
+        try {
+            container = findById(containerId, tenantId);
+        } catch (ResourceNotFoundBusinessException ex) {
+            log.warn("Entità contenitore {} non trovata durante la cascata content→entity: relazione ignorata", containerId);
+            return;
+        }
+        if (container == null || container.getContents() == null) {
+            return;
+        }
+        // FIX (Piero Geraci): salta le entità già in aggiornamento in questa catena
+        // (auto-referenza o ciclo) per evitare la ricorsione infinita.
+        if (!CONTENTS_UPDATE_IN_PROGRESS.get().add(container.getEntityName())) {
+            return;
+        }
+        try {
+            container.getContents()
+                    .stream()
+                    .filter(content -> content.getContent() != null && oldId.equals(content.getContent().getId()))
+                    .findFirst()
+                    .ifPresent(zoonContent -> {
+                        zoonContent.setContent(new Reference(newId, null, null, null, null));
+                        update(container, tenantId, currentUser);
+                    });
+        } finally {
+            Set<String> inProgress = CONTENTS_UPDATE_IN_PROGRESS.get();
+            inProgress.remove(container.getEntityName());
+            // FIX (Piero Geraci): pulizia del ThreadLocal a fine catena per non lasciare
+            // stato residuo sui thread riusati dal pool.
+            if (inProgress.isEmpty()) {
+                CONTENTS_UPDATE_IN_PROGRESS.remove();
+            }
         }
     }
 
