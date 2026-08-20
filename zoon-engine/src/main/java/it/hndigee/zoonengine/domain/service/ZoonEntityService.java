@@ -537,6 +537,27 @@ public class ZoonEntityService implements ZoonEntityUseCase{
     }
 
     /**
+     * Risolve un'entità già caricata alla sua versione pubblicata più recente per nome,
+     * usata dalle letture di configurazione (elenco componenti) che non devono restituire
+     * dati di una versione superata. Se la risoluzione fallisce (es. ultima versione in
+     * DRAFT, o entità non trovata per nome) si ritorna l'entità originale, senza bloccare
+     * la lettura.
+     * @param zoonEntity entità già caricata (es. dalla route dell'Admin UI)
+     * @param tenantId   tenant di riferimento
+     * @return la versione pubblicata più recente, o l'entità originale come fallback
+     */
+    private ZoonEntity resolveLatestVersionForRead(ZoonEntity zoonEntity, String tenantId) {
+        if (zoonEntity == null || zoonEntity.getEntityName() == null) {
+            return zoonEntity;
+        }
+        try {
+            return findByNameLastVersion(zoonEntity.getEntityName(), tenantId);
+        } catch (Exception e) {
+            return zoonEntity;
+        }
+    }
+
+    /**
      * Elenca i componenti (proprietà semplici, proprietà strutturate e contenuti) associati a un'entità.
      * Restituisce un elenco unificato ordinato per nome e sotto-nome.
      * @param id       id dell'entità
@@ -547,14 +568,21 @@ public class ZoonEntityService implements ZoonEntityUseCase{
     public List<ComponentDTO> getComponentsByEntityId(ObjectId id, String tenantId) {
         List<ComponentDTO> components = new ArrayList<>();
 
-        ZoonEntity zoonEntity = findById(id, tenantId);
+        // FIX (Piero Geraci): il chiamante (es. form permessi Admin UI rimasto aperto)
+        // può inviare l'id di una versione dell'entità superata da un aggiornamento
+        // successivo (es. aggiunta di un contenuto embedded, che crea una nuova
+        // versione con id diverso). Si risolve sempre la versione pubblicata più
+        // recente per nome, cosi' i componenti restituiti (incluse le nuove entita'
+        // di tipo contenuto/asset) sono sempre aggiornati.
+        ZoonEntity zoonEntity = resolveLatestVersionForRead(findById(id, tenantId), tenantId);
+        final ObjectId resolvedId = zoonEntity.getId();
 
         if (zoonEntity.getProperties() != null) {
             zoonEntity.getProperties().stream().filter(p -> p.getStructuredId() == null).forEach(property -> {
                 ComponentDTO componentDTO = new ComponentDTO();
                 componentDTO.setId(property.getId().toHexString());
                 componentDTO.setName(property.getPropertyName());
-                componentDTO.setEntityId(id.toHexString());
+                componentDTO.setEntityId(resolvedId.toHexString());
                 componentDTO.setContent(false);
                 componentDTO.setProperties(true);
                 componentDTO.setStructuredProperties(false);
@@ -567,7 +595,7 @@ public class ZoonEntityService implements ZoonEntityUseCase{
                 ComponentDTO componentStructuredDTO = new ComponentDTO();
                 componentStructuredDTO.setId(structuredProperty.getId().toHexString());
                 componentStructuredDTO.setName(structuredProperty.getName());
-                componentStructuredDTO.setEntityId(id.toHexString());
+                componentStructuredDTO.setEntityId(resolvedId.toHexString());
                 componentStructuredDTO.setContent(false);
                 componentStructuredDTO.setProperties(false);
                 componentStructuredDTO.setStructuredProperties(true);
@@ -576,7 +604,7 @@ public class ZoonEntityService implements ZoonEntityUseCase{
                     ComponentDTO componentDTO = new ComponentDTO();
                     componentDTO.setId(property.getId().toHexString());
                     componentDTO.setName(property.getPropertyName());
-                    componentDTO.setEntityId(id.toHexString());
+                    componentDTO.setEntityId(resolvedId.toHexString());
                     componentDTO.setSubName(structuredProperty.getName());
                     componentDTO.setStructuredPropertyParentId(structuredProperty.getId().toHexString());
                     componentDTO.setContent(false);
@@ -592,7 +620,7 @@ public class ZoonEntityService implements ZoonEntityUseCase{
                 ComponentDTO componentDTO = new ComponentDTO();
                 componentDTO.setId(content.getId().toHexString());
                 componentDTO.setName(content.getContent().getName());
-                componentDTO.setEntityId(id.toHexString());
+                componentDTO.setEntityId(resolvedId.toHexString());
                 componentDTO.setContent(true);
                 componentDTO.setProperties(false);
                 componentDTO.setStructuredProperties(false);
@@ -615,14 +643,18 @@ public class ZoonEntityService implements ZoonEntityUseCase{
     public List<ComponentDTO> getComponentsMultipleByEntityId(ObjectId id, String tenantId) {
         List<ComponentDTO> components = new ArrayList<>();
 
-        ZoonEntity zoonEntity = findById(id, tenantId);
+        // FIX (Piero Geraci): stessa risoluzione alla versione pubblicata corrente
+        // usata in getComponentsByEntityId, per evitare che un id di versione
+        // superata nasconda contenuti/proprietà aggiunti di recente.
+        ZoonEntity zoonEntity = resolveLatestVersionForRead(findById(id, tenantId), tenantId);
+        final ObjectId resolvedId = zoonEntity.getId();
 
         if (zoonEntity.getProperties() != null) {
             zoonEntity.getProperties().stream().filter(p -> Boolean.TRUE.equals(p.getMultiple()) /* FIX (Piero Geraci): NPE se multiple null */).filter(p -> p.getStructuredId() == null).forEach(property -> {
                 ComponentDTO componentDTO = new ComponentDTO();
                 componentDTO.setId(property.getId().toHexString());
                 componentDTO.setName(property.getPropertyName());
-                componentDTO.setEntityId(id.toHexString());
+                componentDTO.setEntityId(resolvedId.toHexString());
                 componentDTO.setContent(false);
                 componentDTO.setProperties(true);
                 componentDTO.setStructuredProperties(false);
@@ -635,7 +667,7 @@ public class ZoonEntityService implements ZoonEntityUseCase{
                 ComponentDTO componentStructuredDTO = new ComponentDTO();
                 componentStructuredDTO.setId(structuredProperty.getId().toHexString());
                 componentStructuredDTO.setName(structuredProperty.getName());
-                componentStructuredDTO.setEntityId(id.toHexString());
+                componentStructuredDTO.setEntityId(resolvedId.toHexString());
                 componentStructuredDTO.setContent(false);
                 componentStructuredDTO.setProperties(false);
                 componentStructuredDTO.setStructuredProperties(true);
@@ -644,7 +676,7 @@ public class ZoonEntityService implements ZoonEntityUseCase{
                             ComponentDTO componentDTO = new ComponentDTO();
                             componentDTO.setId(property.getId().toHexString());
                             componentDTO.setName(property.getPropertyName());
-                            componentDTO.setEntityId(id.toHexString());
+                            componentDTO.setEntityId(resolvedId.toHexString());
                             componentDTO.setSubName(structuredProperty.getName());
                             componentDTO.setStructuredPropertyParentId(structuredProperty.getId().toHexString());
                             componentDTO.setContent(false);
@@ -661,7 +693,7 @@ public class ZoonEntityService implements ZoonEntityUseCase{
                 ComponentDTO componentDTO = new ComponentDTO();
                 componentDTO.setId(content.getId().toHexString());
                 componentDTO.setName(content.getContent().getName());
-                componentDTO.setEntityId(id.toHexString());
+                componentDTO.setEntityId(resolvedId.toHexString());
                 componentDTO.setContent(true);
                 componentDTO.setProperties(false);
                 componentDTO.setStructuredProperties(false);

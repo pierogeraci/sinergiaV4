@@ -97,4 +97,20 @@ public class EntityComponentServiceImpl implements EntityComponentService {
         return Boolean.TRUE;
     }
 
+    @Override
+    public Boolean deleteEntityRelatedComponentByIdEntityAndComponentType(Long idEntity, String componentType) {
+        // FIX (Piero Geraci): elimina solo i componenti di un certo componentType (es. "property"),
+        // così la ricostruzione della sync engine-native non cancella i componenti Asset embedded
+        // (componentType="containedEntity") gestiti separatamente in modo idempotente.
+        List<EntityComponent> entityComponentList = repository.getAllByIdEntityEqualsAndComponentTypeEquals(idEntity, componentType);
+        for (EntityComponent entityComponent : entityComponentList) {
+            entityComponent.setIdComponentRelated(null);
+            repository.save(entityComponent);
+        }
+        for (EntityComponent entityComponent : entityComponentList) {
+            this.deleteEntityComponent(entityComponent);
+        }
+        return Boolean.TRUE;
+    }
+
 }

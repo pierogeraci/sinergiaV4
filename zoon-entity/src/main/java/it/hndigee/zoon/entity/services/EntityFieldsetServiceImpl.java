@@ -38,6 +38,11 @@ public class EntityFieldsetServiceImpl implements EntityFieldsetService {
     private final EntityRepository entityRepository;
 
     @Override
+    public List<EntityFieldset> getAllByIdEntityEquals(Long idEntity) {
+        return repository.getAllByIdEntityEquals(idEntity);
+    }
+
+    @Override
     public EntityFieldset saveEntityFieldset(EntityFieldset objectBean) {
         // Controllo se l'Entità esiste
         Entity entity = entityRepository.findById(objectBean.getIdEntity()).orElse(null);
@@ -59,6 +64,19 @@ public class EntityFieldsetServiceImpl implements EntityFieldsetService {
         List<EntityFieldset> entityFieldsetList = repository.getAllByIdEntityEquals(idEntity);
         for (EntityFieldset entityFieldset : entityFieldsetList) {
             this.deleteEntityFieldset(entityFieldset);
+        }
+        return Boolean.TRUE;
+    }
+
+    @Override
+    public Boolean deleteEntityFieldsetByIdEntityAndName(Long idEntity, String name) {
+        // FIX (Piero Geraci): elimina solo il fieldset con questo nome (es. "Dettagli"),
+        // preservando il fieldset "Allegato" gestito in modo idempotente dalla sync Asset.
+        List<EntityFieldset> entityFieldsetList = repository.getAllByIdEntityEquals(idEntity);
+        for (EntityFieldset entityFieldset : entityFieldsetList) {
+            if (name.equals(entityFieldset.getName())) {
+                this.deleteEntityFieldset(entityFieldset);
+            }
         }
         return Boolean.TRUE;
     }

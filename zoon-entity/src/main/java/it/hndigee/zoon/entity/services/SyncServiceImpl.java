@@ -202,8 +202,12 @@ public class SyncServiceImpl implements SyncService {
             return;
         }
         List<Map<String, Object>> properties = (List<Map<String, Object>>) propertiesObj;
-        entityFieldsetService.deleteEntityFieldsetByIdEntity(entity.getId());
-        entityComponentService.deleteEntityRelatedComponentByIdEntity(entity.getId());
+        // FIX (Piero Geraci): la ricostruzione elimina e ricrea solo il fieldset "Dettagli" e i
+        // componenti di tipo "property". In precedenza veniva cancellata l'INTERA configurazione
+        // dell'entità (compreso il fieldset "Allegato" e i componenti Asset), rendendo inutile la
+        // logica di riuso/idempotenza in syncEngineAssetComponents perché la trovava sempre vuota.
+        entityFieldsetService.deleteEntityFieldsetByIdEntityAndName(entity.getId(), "Dettagli");
+        entityComponentService.deleteEntityRelatedComponentByIdEntityAndComponentType(entity.getId(), ConstantsParameters.COMPONENT_TYPE_PROPERTY);
         EntityFieldset fieldset = null;
         if (!properties.isEmpty()) {
             fieldset = new EntityFieldset();
@@ -310,12 +314,25 @@ public class SyncServiceImpl implements SyncService {
             return 0;
         }
 
-        EntityFieldset assetFieldset = new EntityFieldset();
+        // FIX (Piero Geraci): idempotenza della sincronizzazione Asset. In precedenza
+        // fieldset "Allegato" e componenti asset venivano ricreati da zero a ogni sync
+        // (es. ad ogni riavvio via EntitySyncStartupRunner), accumulando duplicati nel
+        // form del Client. Ora si riusa il fieldset e i componenti esistenti (stesso
+        // nome/entità), aggiornandoli in-place invece di inserirne di nuovi.
+        EntityFieldset assetFieldset = entityFieldsetService.getAllByIdEntityEquals(entity.getId()).stream()
+                .filter(f -> "Allegato".equals(f.getName()))
+                .findFirst()
+                .orElseGet(EntityFieldset::new);
         assetFieldset.setIdEntity(entity.getId());
         assetFieldset.setName("Allegato");
         assetFieldset.setLabelMultilingual(new Multilingual("Allegato", "Attachment").toString());
         assetFieldset.setOrder(1);
         assetFieldset = entityFieldsetService.saveEntityFieldset(assetFieldset);
+
+        Map<String, EntityComponent> existingAssetComponents = entityComponentService
+                .getAllByIdEntityAndComponentTypeAndType(entity.getId(), ConstantsParameters.COMPONENT_TYPE_CONTAINED_ENTITY, ConstantsParameters.COMPONENT_TYPE_ASSET)
+                .stream()
+                .collect(HashMap::new, (map, c) -> map.put(c.getName(), c), HashMap::putAll);
 
         int created = 0;
         for (Map<String, Object> asset : assets) {
@@ -329,7 +346,12 @@ public class SyncServiceImpl implements SyncService {
                     stringOrDefault(asset.get("labelEn"), name)
             ).toString();
 
+            EntityComponent existingComponent = existingAssetComponents.get(name);
+
             EntityComponentFormConfig formConfig = new EntityComponentFormConfig();
+            if (existingComponent != null && existingComponent.getIdEntityComponentFormConfig() != null) {
+                formConfig.setId(existingComponent.getIdEntityComponentFormConfig());
+            }
             formConfig.setOrder(formOrder++);
             formConfig.setType(ConstantsParameters.COMPONENT_TYPE_ASSET);
             formConfig.setStyle("col-xs-12 col-sm-12 col-md-12 col-lg-12");
@@ -338,7 +360,7 @@ public class SyncServiceImpl implements SyncService {
             formConfig.setLabelMultilingual(labelJson);
             formConfig = entityComponentFormConfigService.saveEntityComponentFormConfig(formConfig);
 
-            EntityComponent component = new EntityComponent();
+            EntityComponent component = existingComponent != null ? existingComponent : new EntityComponent();
             component.setIdEntity(entity.getId());
             component.setOrder(componentOrder++);
             component.setName(name);

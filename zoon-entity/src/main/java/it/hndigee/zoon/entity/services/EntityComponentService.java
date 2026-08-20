@@ -46,4 +46,13 @@ public interface EntityComponentService {
      */
     Boolean deleteEntityRelatedComponentByIdEntity(Long idEntity);
 
+    /**
+     * {@value ConstantsDoc#DOC_DELETE}
+     *
+     * @param idEntity      {@value ConstantsDoc#DOC_USED_ID_ENTITY}
+     * @param componentType {@value ConstantsDoc#DOC_USED_FILTERS}
+     * @return Boolean
+     */
+    Boolean deleteEntityRelatedComponentByIdEntityAndComponentType(Long idEntity, String componentType);
+
 }

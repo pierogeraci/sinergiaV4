@@ -3,12 +3,22 @@ package it.hndigee.zoon.entity.services;
 import it.hndigee.zoon.entity.model.EntityFieldset;
 import it.hndigee.zoon.entity.utils.ConstantsDoc;
 
+import java.util.List;
+
 /**
  * {@value ConstantsDoc#DOC_CLASS_ISERVICE_ENTITY_FIELDSET}
  *
  * @author {@value ConstantsDoc#OTHER_AUTHOR}
  */
 public interface EntityFieldsetService {
+
+    /**
+     * {@value ConstantsDoc#DOC_FIND_BY_FILTERS}
+     *
+     * @param idEntity {@value ConstantsDoc#DOC_USED_ID_ENTITY}
+     * @return List
+     */
+    List<EntityFieldset> getAllByIdEntityEquals(Long idEntity);
 
     /**
      * {@value ConstantsDoc#DOC_SAVE}
@@ -25,5 +35,14 @@ public interface EntityFieldsetService {
      * @return Boolean
      */
     Boolean deleteEntityFieldsetByIdEntity(Long idEntity);
+
+    /**
+     * {@value ConstantsDoc#DOC_DELETE}
+     *
+     * @param idEntity {@value ConstantsDoc#DOC_USED_ID_ENTITY}
+     * @param name     {@value ConstantsDoc#DOC_USED_FILTERS}
+     * @return Boolean
+     */
+    Boolean deleteEntityFieldsetByIdEntityAndName(Long idEntity, String name);
 
 }

@@ -38,4 +38,13 @@ public interface EntityComponentRepository extends BaseAbstractRepository<Entity
      */
     List<EntityComponent> getAllByIdEntityEqualsAndComponentTypeEqualsAndTypeEquals(Long idEntity, String componentType, String type);
 
+    /**
+     * {@value ConstantsDoc#DOC_FIND_BY_FILTERS}
+     *
+     * @param idEntity      {@value ConstantsDoc#DOC_USED_ID_ENTITY}
+     * @param componentType {@value ConstantsDoc#DOC_USED_FILTERS}
+     * @return List
+     */
+    List<EntityComponent> getAllByIdEntityEqualsAndComponentTypeEquals(Long idEntity, String componentType);
+
 }
