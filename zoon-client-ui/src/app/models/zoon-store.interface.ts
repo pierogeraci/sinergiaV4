@@ -150,10 +150,11 @@ export interface IItemState {
  * Interface asset preview
  */
 export interface IAssetState {
-  idAsset: string;        // id Asset
-  permissions: any;       // actions permissions
-  consultation: boolean;  // express status of the item change
-  assetChanged: boolean;  // change asset list from preview or tab asset
+  idAsset: string;           // id Asset
+  collectionName?: string;   // MongoDB collection of the parent item (e.g. DocumentoInstances)
+  permissions: any;          // actions permissions
+  consultation: boolean;     // express status of the item change
+  assetChanged: boolean;     // change asset list from preview or tab asset
 }
 
 /**

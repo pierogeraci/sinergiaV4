@@ -61,15 +61,19 @@ export class ZoonAssetHttpService {
    * @param {string} increaseType
    * @return {Observable<any>} Observable del rest di uploadItemAsset
    */
-  getUpdateVersionAsset(file: any, assetJcrUUID: string, increaseType: string): Observable<any> {
+  getUpdateVersionAsset(file: any, assetJcrUUID: string, increaseType: string, collectionName?: string): Observable<any> {
     const url = this._zAssetPathSrv.getUpdateVersionAsset();
 
     const formData: FormData = new FormData();
     formData.append('file', file, file.name);
 
+    // backend expects 'assetId', 'increaseType', 'collectionName'
     let headers = new HttpHeaders();
-    headers = headers.append('assetJcrUUID', assetJcrUUID);
+    headers = headers.append('assetId', assetJcrUUID);
     headers = headers.append('increaseType', increaseType);
+    if (collectionName) {
+      headers = headers.append('collectionName', collectionName);
+    }
 
     return this._http.post<any>(url, formData, {headers})
       .pipe(
@@ -96,7 +100,8 @@ export class ZoonAssetHttpService {
 
     // set header parameter multi asset
     let headers = new HttpHeaders();
-    headers = headers.append('itemJCRUUID', itemJCRUUID);
+    // backend expects 'itemId' (not 'itemJCRUUID')
+    headers = headers.append('itemId', itemJCRUUID);
     if (!!version) {
       headers = headers.append('version', !!version ? version : '');
     }
@@ -204,15 +209,19 @@ export class ZoonAssetHttpService {
    * Method that makes the call rest delete single asset
    * @param {any} asset
    * @param {string} itemJCRUUID
+   * @param {string} collectionName
    * @return {Observable<any>} Observable rest of getRemoveAssets
    */
-  getRemoveAssets(asset: any, itemJCRUUID: string): Observable<any> {
+  getRemoveAssets(asset: any, itemJCRUUID: string, collectionName?: string): Observable<any> {
     const url = this._zAssetPathSrv.getAssets();
-    // set header parameter multi asset
+    // set header parameter multi asset — backend expects 'assetId', 'itemId', 'collectionName'
     let headers = new HttpHeaders();
 
-    headers = headers.append('assetJcrUUID', asset.jcrUUID);
-    headers = headers.append('itemJCRUUID', itemJCRUUID);
+    headers = headers.append('assetId', asset.jcrUUID);
+    headers = headers.append('itemId', itemJCRUUID);
+    if (collectionName) {
+      headers = headers.append('collectionName', collectionName);
+    }
 
     return this._http.delete<any>(url, {headers})
       .pipe(
@@ -229,15 +238,19 @@ export class ZoonAssetHttpService {
    * Method that makes the call rest delete selected assets
    * @param {any} assetJcrUUIDList
    * @param {string} itemJCRUUID
+   * @param {string} collectionName
    * @return {Observable<any>} Observable rest of getRemoveAssetsMulti
    */
-  getRemoveAssetsMulti(assetJcrUUIDList: any, itemJCRUUID: string): Observable<any> {
+  getRemoveAssetsMulti(assetJcrUUIDList: any, itemJCRUUID: string, collectionName?: string): Observable<any> {
     const url = this._zAssetPathSrv.getAssetsMulti();
-    // set header parameter multi asset
+    // set header parameter multi asset — backend expects 'assetIdList', 'itemId', 'collectionName'
     let headers = new HttpHeaders();
 
-    headers = headers.append('assetJcrUUIDList', assetJcrUUIDList);
-    headers = headers.append('itemJCRUUID', itemJCRUUID);
+    headers = headers.append('assetIdList', assetJcrUUIDList);
+    headers = headers.append('itemId', itemJCRUUID);
+    if (collectionName) {
+      headers = headers.append('collectionName', collectionName);
+    }
 
     return this._http.delete<any>(url, {headers})
       .pipe(
@@ -265,7 +278,8 @@ export class ZoonAssetHttpService {
       itemJCRUUIDList = itemJCRUUIDList + asset.jcrUUID.toString() + ',';
     }
     itemJCRUUIDList = itemJCRUUIDList.slice(0, -1);
-    headers = headers.append('itemJCRUUIDList', itemJCRUUIDList);
+    // backend expects 'itemIdList' (not 'itemJCRUUIDList')
+    headers = headers.append('itemIdList', itemJCRUUIDList);
 
     // @ts-ignore
     return this._http.get<any>(url, {headers, responseType: 'blob'})
@@ -296,13 +310,16 @@ export class ZoonAssetHttpService {
    * @param {string} assetJcrUUID
    * @return {Observable<any>} Observable rest of getRemoveVersion
    */
-  getRemoveItemAssetVersions(version: string, assetJcrUUID: string): Observable<any> {
+  getRemoveItemAssetVersions(version: string, assetJcrUUID: string, collectionName?: string): Observable<any> {
     const url = this._zAssetPathSrv.getItemAssetVersionsRemove();
-    // set header parameter multi asset
+    // backend expects 'version', 'assetId', 'collectionName'
     let headers = new HttpHeaders();
 
     headers = headers.append('version', version);
-    headers = headers.append('assetJcrUUID', assetJcrUUID);
+    headers = headers.append('assetId', assetJcrUUID);
+    if (collectionName) {
+      headers = headers.append('collectionName', collectionName);
+    }
 
     return this._http.delete<any>(url, {headers})
       .pipe(
@@ -322,14 +339,17 @@ export class ZoonAssetHttpService {
    * @param {string} increaseType
    * @return {Observable<any>} Observable rest of getRestoreVersion
    */
-  getRestoreVersion(assetJcrUUID: string, version: string, increaseType: string): Observable<any> {
+  getRestoreVersion(assetJcrUUID: string, version: string, increaseType: string, collectionName?: string): Observable<any> {
     const url = this._zAssetPathSrv.getRestoreVersion();
-    // set header parameter multi asset
+    // backend expects 'version', 'assetId', 'increaseType', 'collectionName'
     let headers = new HttpHeaders();
 
     headers = headers.append('version', version);
-    headers = headers.append('assetJcrUUID', assetJcrUUID);
+    headers = headers.append('assetId', assetJcrUUID);
     headers = headers.append('increaseType', increaseType);
+    if (collectionName) {
+      headers = headers.append('collectionName', collectionName);
+    }
 
     return this._http.put<any>(url, null, {headers})
       .pipe(
@@ -347,10 +367,14 @@ export class ZoonAssetHttpService {
    * @param {string} itemJcrUUID
    * @return {Observable<any>} Observable rest of getNewItemPropertiesConfig
    */
-  getItemAssetVersions(itemJcrUUID: string): Observable<any> {
+  getItemAssetVersions(itemJcrUUID: string, collectionName?: string): Observable<any> {
     const url = this._zAssetPathSrv.getItemAssetVersions();
     let headers = new HttpHeaders();
-    headers = headers.append('itemJcrUUID', itemJcrUUID);
+    // backend expects 'itemId' (not 'itemJcrUUID') and 'collectionName'
+    headers = headers.append('itemId', itemJcrUUID);
+    if (collectionName) {
+      headers = headers.append('collectionName', collectionName);
+    }
 
     return this._http.get<any>(url, {headers})
       .pipe(

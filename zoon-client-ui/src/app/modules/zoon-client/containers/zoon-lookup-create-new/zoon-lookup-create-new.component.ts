@@ -37,14 +37,15 @@ export class ZoonLookupCreateNewComponent implements OnInit, OnDestroy {
               private zViewHeaderSvr: ZoonClientManageViewHeaderService,
               private zViewSrv: ZoonUtilitiesService) {
     this.subscriptionCollection = {} as ISubscriptionCollection;
-    // set configuration for not view header app
-    this.zViewHeaderSvr.setViewHeaderApp(false);
     // get used language
     this.language = this.zLocaleSrv.getCurrentLanguage();
   }
 
   // Lifecycle hooks - Angular  (start)
-  ngOnInit(): void { }
+  ngOnInit(): void {
+    // Defer header hide to avoid NG0100 (changing parent binding mid-CD cycle)
+    setTimeout(() => this.zViewHeaderSvr.setViewHeaderApp(false), 0);
+  }
 
   ngOnDestroy(): void {
     // set configuration for view header app

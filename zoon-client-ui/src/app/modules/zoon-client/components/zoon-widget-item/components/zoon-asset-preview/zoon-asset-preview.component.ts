@@ -79,13 +79,13 @@ export class ZoonAssetPreviewComponent implements OnInit, OnDestroy {
     // set language
     this.language = this.zLocaleSrv.getCurrentLanguage();
 
-    // set configuration for not view header app
-    this.zViewHeaderSvr.setViewHeaderApp(false);
-
   }
 
   // Lifecycle hooks - Angular  (start)
   ngOnInit(): void {
+    // Defer header hide to avoid NG0100 (changing parent binding mid-CD cycle)
+    setTimeout(() => this.zViewHeaderSvr.setViewHeaderApp(false), 0);
+
     // subscription for asset state
     this.subscriptionCollection.getassetState =
       this._zStoreSrv.getPropertySubject$(['clientState', 'current', 'assetState'])
@@ -133,7 +133,7 @@ export class ZoonAssetPreviewComponent implements OnInit, OnDestroy {
    */
   getAllVersion(): void {
     this.subscriptionCollection.getItemAssetVersions =
-      this._zAssetHttpSrv.getItemAssetVersions(this.assetConfig.idAsset)
+      this._zAssetHttpSrv.getItemAssetVersions(this.assetConfig.idAsset, this.assetConfig.collectionName)
         .subscribe((versions: IItemAssetVesions[]) => {
             this.assetVersions = versions;
 
@@ -166,7 +166,9 @@ export class ZoonAssetPreviewComponent implements OnInit, OnDestroy {
           (err) => {
             // set condition for stop spinner
             this.isLoading = false;
-            this.errorMessage = !!err.error.messageMultilingual ? err.error.messageMultilingual[this.language] : FAIL_ERROR_UNAUTHORIZED_GET_ITEM[this.language];
+            // err may already be the unwrapped response body (catchError in HTTP service does throwError(err.error))
+            const mlingual = err?.error?.messageMultilingual || err?.messageMultilingual;
+            this.errorMessage = !!mlingual ? mlingual[this.language] : FAIL_ERROR_UNAUTHORIZED_GET_ITEM[this.language];
           });
   }
 
@@ -239,7 +241,7 @@ export class ZoonAssetPreviewComponent implements OnInit, OnDestroy {
     confirmDialogRef.afterClosed().subscribe(result => {
       if (!!result) {
         this.subscriptionCollection.getRemoveAssets =
-          this._zAssetHttpSrv.getRemoveItemAssetVersions(selectedVersion.version, this.assetConfig.idAsset)
+          this._zAssetHttpSrv.getRemoveItemAssetVersions(selectedVersion.version, this.assetConfig.idAsset, this.assetConfig.collectionName)
             .subscribe((response: any) => {
               // set condition for view spinner
               this.isLoading = true;
@@ -287,7 +289,7 @@ export class ZoonAssetPreviewComponent implements OnInit, OnDestroy {
 
     confirmDialogRef.afterClosed().subscribe(increaseType => {
       if (!!increaseType) {
-        this._zAssetHttpSrv.getRestoreVersion(this.assetConfig.idAsset, asset.version, increaseType.toLowerCase())
+        this._zAssetHttpSrv.getRestoreVersion(this.assetConfig.idAsset, asset.version, increaseType.toLowerCase(), this.assetConfig.collectionName)
           .subscribe((response: any) => {
             // set condition for view spinner
             this.isLoading = true;

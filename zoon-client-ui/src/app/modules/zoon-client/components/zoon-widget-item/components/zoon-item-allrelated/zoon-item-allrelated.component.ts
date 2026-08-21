@@ -139,9 +139,6 @@ export class ZoonItemAllrelatedComponent implements OnInit, OnDestroy {
               private _zCommonHttpSrv: ZoonCommonHttpService,
               private _zWindowOnResizeSrv: ZoonWindowOnresizeService) {
 
-    // set configuration for not view header app
-    this._zViewHeaderSvr.setViewHeaderApp(false);
-
     // init variables
     this.subscriptionCollection = {} as ISubscriptionCollection;
     this.flagViewNotification = true;
@@ -198,6 +195,9 @@ export class ZoonItemAllrelatedComponent implements OnInit, OnDestroy {
 
   // Lifecycle hooks - Angular  (start)
   ngOnInit(): void {
+    // Defer header hide to avoid NG0100 (changing parent binding mid-CD cycle)
+    setTimeout(() => this._zViewHeaderSvr.setViewHeaderApp(false), 0);
+
     // get entity configuration -> in clientConfig//entities or clientConfig/widgets
     const entityCnfg = this._zwEntitySrv.getEntityConfiguration(this.entityName);
     // if not exists in store

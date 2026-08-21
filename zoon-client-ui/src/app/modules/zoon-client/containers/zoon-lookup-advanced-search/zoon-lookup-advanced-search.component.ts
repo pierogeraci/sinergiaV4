@@ -110,9 +110,6 @@ export class ZoonLookupAdvancedSearchComponent implements OnInit, OnDestroy {
               private _zCommonHttpSrv: ZoonCommonHttpService,
               private _zWindowOnResizeSrv: ZoonWindowOnresizeService) {
 
-    // set configuration for not view header app
-    this._zViewHeaderSvr.setViewHeaderApp(false);
-
     // init variables
     this.subscriptionCollection = {} as ISubscriptionCollection;
     this.flagViewNotification = true;
@@ -171,6 +168,9 @@ export class ZoonLookupAdvancedSearchComponent implements OnInit, OnDestroy {
 
   // Lifecycle hooks - Angular  (start)
   ngOnInit(): void {
+    // Defer header hide to avoid NG0100 (changing parent binding mid-CD cycle)
+    setTimeout(() => this._zViewHeaderSvr.setViewHeaderApp(false), 0);
+
     // subscription for entitysState/entitiesLookupName (filters)
     this.subscriptionCollection.getFilters =
       this._zStoreSrv.getPropertySubject$(['clientState', 'current', 'entitysState', this.entitiesLookupName])

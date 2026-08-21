@@ -270,8 +270,14 @@ export class ZoonAssetComponent implements OnChanges {
    * @param {IAsset} asset - data
    */
   viewAssetPreview(type: string, asset: IAsset): void {
+    // Derive the parent item's collection name from the current item state
+    const itemState = this._zStoreSrv.getCurrentStateProperty('itemState') as any;
+    const entityJcrName: string = itemState?.itemStore?.current?.data?.entityJcrName || '';
+    const collectionName = entityJcrName ? entityJcrName + 'Instances' : '';
+
     const assetState = {
         idAsset: asset.jcrUUID,
+        collectionName,
         permissions: this.settings.permissions.asset,
         consultation: !!this._zStoreSrv.getAssetsState('consultation'),
         assetChanged: false

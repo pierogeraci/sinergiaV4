@@ -149,8 +149,9 @@ export class ZoonItemAssetsComponent implements OnInit, OnDestroy, AfterViewInit
     // set current language
     this.language = this.zLocaleSrv.getCurrentLanguage();
 
-    // set zoonDoc config
-    this.entityConfig = this._zStoreSrv.getWidgetConfig(NAME_ENTITY_ZOONDOC_SYSTEM);
+    // set zoonDoc config — try widget store first, then entity store as fallback
+    this.entityConfig = this._zStoreSrv.getWidgetConfig(NAME_ENTITY_ZOONDOC_SYSTEM)
+                     || this._zStoreSrv.getEntityConfig(NAME_ENTITY_ZOONDOC_SYSTEM);
   }
 
   // Lifecycle hooks - Angular  (start)
@@ -191,8 +192,13 @@ export class ZoonItemAssetsComponent implements OnInit, OnDestroy, AfterViewInit
   }
 
   ngAfterViewChecked(): void {
-    // render sticky col style
-    this.assetTable.updateStickyColumnStyles();
+    // Guard: assetTable may be undefined when displayedColumns is still empty
+    // (i.e. before the first successful getAssetsAll → setConfigurationTable cycle).
+    // Without this guard, MatTable.updateStickyColumnStyles() would throw a TypeError
+    // that aborts Angular's change-detection and prevents the table from ever rendering.
+    if (this.assetTable) {
+      this.assetTable.updateStickyColumnStyles();
+    }
   }
 
   ngOnDestroy(): void {
@@ -439,7 +445,7 @@ export class ZoonItemAssetsComponent implements OnInit, OnDestroy, AfterViewInit
       .subscribe(result => {
         if (!!result) {
           this.subscriptionCollection.getRemoveAssets =
-            this._zAssetHttpSrv.getRemoveAssets(asset, this.item.data.jcrUUID)
+            this._zAssetHttpSrv.getRemoveAssets(asset, this.item.data.jcrUUID, (this.item?.data?.entityJcrName || '') + 'Instances')
               .subscribe((response: any) => {
                 // set condition for view spinner
                 this.isLoading = true;
@@ -487,7 +493,7 @@ export class ZoonItemAssetsComponent implements OnInit, OnDestroy, AfterViewInit
         assetJcrUUIDList = assetJcrUUIDList.slice(0, -1);
         if (!!assetJcrUUIDList) {
           this.subscriptionCollection.getRemoveAssetsMulti =
-            this._zAssetHttpSrv.getRemoveAssetsMulti(assetJcrUUIDList, this.item.data.jcrUUID)
+            this._zAssetHttpSrv.getRemoveAssetsMulti(assetJcrUUIDList, this.item.data.jcrUUID, (this.item?.data?.entityJcrName || '') + 'Instances')
               .subscribe((response: any) => {
                 // set condition for view spinner
                 this.isLoading = true;
@@ -566,6 +572,7 @@ export class ZoonItemAssetsComponent implements OnInit, OnDestroy, AfterViewInit
 
     const assetState = {
       idAsset: asset.jcrUUID,
+      collectionName: ((this.item?.data?.entityJcrName || '') + 'Instances') || '',
       permissions: asset.permissions,
       consultation: !!this._zStoreSrv.getAssetsState('consultation') || !!asset.owner,
       assetChanged: false
@@ -590,7 +597,7 @@ export class ZoonItemAssetsComponent implements OnInit, OnDestroy, AfterViewInit
     // set condition for view spinner
     this.isLoading = true;
 
-    this._zAssetHttpSrv.getUpdateVersionAsset(this.files, asset.jcrUUID, type)
+    this._zAssetHttpSrv.getUpdateVersionAsset(this.files, asset.jcrUUID, type, (this.item?.data?.entityJcrName || '') + 'Instances')
       .subscribe(response => {
         this.files = null;
         this.fileInputMajor.nativeElement.value = null;
@@ -622,11 +629,26 @@ export class ZoonItemAssetsComponent implements OnInit, OnDestroy, AfterViewInit
   }
 
   /**
-   * Method for set configuration
+   * Method for set configuration.
+   *
+   * Works in two modes:
+   * 1. Full mode (entityConfig available): data columns from the zoonDoc entity definition are added
+   *    together with the type label and action columns.
+   * 2. Fallback mode (entityConfig null): only the type-label column and the action columns are
+   *    added. This guarantees that assets are always visible even when the zoonDoc widget/entity
+   *    config has not been loaded into the store yet (setWidgetConfig is currently never called
+   *    from the application code; getEntityConfig is tried as a secondary fallback in the
+   *    constructor but may also be absent for the 'zoonDoc' system entity).
    */
   setConfigurationTable(): void {
-    // set table config Zoondoc
+    // Re-check entity config at call time: it may have been populated between construction and now
+    if (!this.entityConfig) {
+      this.entityConfig = this._zStoreSrv.getWidgetConfig(NAME_ENTITY_ZOONDOC_SYSTEM)
+                       || this._zStoreSrv.getEntityConfig(NAME_ENTITY_ZOONDOC_SYSTEM);
+    }
+
     if (this.entityConfig) {
+      // ── Full mode: build data columns from the entity component list ──────────
       this.tableConfig =
         keyBy(this.entityConfig.entityComponentList
           .filter(elem => elem.entityComponentTableConfig !== null && elem.entityComponentTableConfig.entityTableColumn === '1')
@@ -636,11 +658,11 @@ export class ZoonItemAssetsComponent implements OnInit, OnDestroy, AfterViewInit
                 name: elem.name
               } as any;
               // NOTA !!! Responsabilità di Alexandr
-              // Per le property visualizzate nella tabella veranno considerate ‘.type’ di ‘entityComponentTableConfig’,
-              // e non di ‘entityComponentWidget’, perche ultimi esprimono il tipo elemento html, non come visualizzare il dato nella tabella.
-              // Nella gestione del Form il type di  ‘entityComponentWidget’ prevarrà su ‘entityComponentFormConfig’,
-              // perche contiene ulteriori informazioni per form, necessarie , e che non sono presenti nel ‘entityComponentFormConfig’.
-              // Tutto questo casino, dovuto a 4 property ‘entityComponent……’, che gentilmente ci ritorna il BE tanto additato (WR)
+              // Per le property visualizzate nella tabella veranno considerate '.type' di 'entityComponentTableConfig',
+              // e non di 'entityComponentWidget', perche ultimi esprimono il tipo elemento html, non come visualizzare il dato nella tabella.
+              // Nella gestione del Form il type di  'entityComponentWidget' prevarrà su 'entityComponentFormConfig',
+              // perche contiene ulteriori informazioni per form, necessarie , e che non sono presenti nel 'entityComponentFormConfig'.
+              // Tutto questo casino, dovuto a 4 property 'entityComponent……', che gentilmente ci ritorna il BE tanto additato (WR)
 
               // NOTA!!!
               // esclusione: solo per il type date verra consultato 'entityComponentWidget' per prendere la property 'datePattern'
@@ -667,41 +689,44 @@ export class ZoonItemAssetsComponent implements OnInit, OnDestroy, AfterViewInit
           .filter(elem => elem.visible === '1')
           .map(elem => elem.name);
 
-      // entityLabelMultilingual column
-      this.tableConfig.entityLabelMultilingual = cloneDeep(ZW_WIDGET_ENTITY_NAME_COL_CONFIG);
-      this.tableConfig.entityLabelMultilingual.labelMultilingual =  {it: 'Tipologia', en: 'Type'};
-      this.displayedColumns.unshift('entityLabelMultilingual');
-
       // check common actions column
       if (this.entityConfig.showColumnMultipleSelection === '1') {
         // upgrade table config (add check col for common actions)
         this.tableConfig.multipleSelection = ZW_ENTITY_COMMON_ACTIONS_COL_CONFIG;
         this.displayedColumns.unshift('multipleSelection'); // commonAction
       }
+    } else {
+      // ── Fallback mode: no data columns, just the minimum needed to show assets ─
+      this.tableConfig = {};
+      this.displayedColumns = [];
+    }
 
+    // Always add the entity-type / label column (independent of entityConfig)
+    this.tableConfig.entityLabelMultilingual = cloneDeep(ZW_WIDGET_ENTITY_NAME_COL_CONFIG);
+    this.tableConfig.entityLabelMultilingual.labelMultilingual = {it: 'Tipologia', en: 'Type'};
+    this.displayedColumns.unshift('entityLabelMultilingual');
 
-      // set checkbox selections
-      (Object.values(this.tableConfig) as any)
-        // @ts-ignore
-        .filter(elem => elem.type === 'checkbox')
-        .map(elem => {
-          this.selectionGroup[elem.name] = new PropertySelectionModel(null, true);
-        });
+    // Set checkbox selections (may be empty in fallback mode)
+    (Object.values(this.tableConfig) as any)
+      // @ts-ignore
+      .filter(elem => elem.type === 'checkbox')
+      .map(elem => {
+        this.selectionGroup[elem.name] = new PropertySelectionModel(null, true);
+      });
 
-      if (!!this.item.data.jcrUUID) {
-        // update version col config
-        this.tableConfig.zoonAssetVersion = cloneDeep(ZW_UPDATE_ICON_ACTION_COL_CONFIG);
-        this.displayedColumns.push(ZW_UPDATE_ICON_ACTION_COL_CONFIG.name);
+    // Always add action columns for an existing item (independent of entityConfig)
+    if (!!this.item?.data?.jcrUUID) {
+      // update version col config
+      this.tableConfig.zoonAssetVersion = cloneDeep(ZW_UPDATE_ICON_ACTION_COL_CONFIG);
+      this.displayedColumns.push(ZW_UPDATE_ICON_ACTION_COL_CONFIG.name);
 
-        // check-in col config
-        this.tableConfig.check_in = cloneDeep(ZW_CHECKIN_ASSET_COL_CONFIG);
-        this.displayedColumns.push(ZW_CHECKIN_ASSET_COL_CONFIG.name);
+      // check-in col config
+      this.tableConfig.check_in = cloneDeep(ZW_CHECKIN_ASSET_COL_CONFIG);
+      this.displayedColumns.push(ZW_CHECKIN_ASSET_COL_CONFIG.name);
 
-
-        // actions col config
-        this.tableConfig.multiple_icon_actions = cloneDeep(ZW_ACTION_ASSET_COL_CONFIG);
-        this.displayedColumns.push(ZW_ACTION_ASSET_COL_CONFIG.name);
-      }
+      // actions col config
+      this.tableConfig.multiple_icon_actions = cloneDeep(ZW_ACTION_ASSET_COL_CONFIG);
+      this.displayedColumns.push(ZW_ACTION_ASSET_COL_CONFIG.name);
     }
   }
 
