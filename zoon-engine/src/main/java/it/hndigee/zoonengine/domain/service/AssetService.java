@@ -435,6 +435,12 @@ public class AssetService implements AssetUseCase {
             throw new IllegalArgumentException(TENANT_ID_NULL_ERROR_CODE);
         }
 
+        // Angular passes entityJcrName (e.g. "Documento") but MongoDB collections are named
+        // entityJcrName + "Instances" (e.g. "DocumentoInstances"). Normalise here so both work.
+        if (!collectionName.endsWith("Instances")) {
+            collectionName = collectionName + "Instances";
+        }
+
         LinkedHashMap<String, Object> assetsDTO = new LinkedHashMap<>();
         List<LinkedHashMap<String, Object>> itemAssetList = new ArrayList<>();
         Item item = zoonSDKUseCase.getItemById(new ObjectId(itemId), collectionName, tenantId);
