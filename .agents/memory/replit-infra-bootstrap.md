@@ -39,8 +39,9 @@ Ad ogni reset dell'ambiente Replit, `/home/runner/services/` è vuoto. Il workfl
 - Su Windows invece non c'è proxy → `BASE_PATH_BE` deve essere `http://localhost:8085`
 
 ## KIE Server
-- WildFly NON è installato nel Replit attuale → infra script lo salta automaticamente
-- `KieServerConfig` viene seedato in MongoDB anche senza WildFly (per non bloccare engine)
+- Bootstrap installa WildFly 26.1.3, KIE Server 7.74.1 e JDK 11 sotto `/home/runner/services`; `START_KEYCLOAK=false` lascia Keycloak spento.
+- Il controllo del processo WildFly deve cercare `standalone.sh` reale, non la stringa generica `standalone`, altrimenti lo script può saltare erroneamente l’avvio e bloccare il provisioning.
+- Il provisioning completo verifica container `zoon-workflows_1.0.0` e processo `zoon.ApprovalProcess`; `KieServerConfig` viene seedato in MongoDB per il tenant `master`.
 
 **How to apply:** Prima di avviare i workflow dopo un reset, esegui i passi 1-2.
 
