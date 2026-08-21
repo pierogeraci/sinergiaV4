@@ -885,6 +885,18 @@ public class ItemService implements ItemUseCase {
                 ZoonEntity contentEntity = zoonEntityUseCase.findById(content.getId(), tenantId);
                 List<String> readableFields = zoonPolicyUseCase.getPropertyListFromPolicyList(
                         contentEntity.getPolicies(), currentUserInfo, tenantId);
+                // Fallback: se l'entità contenuto non ha policy configurate, esponi tutti i suoi
+                // campi (propertyName). Questo evita che la sezione asset appaia vuota quando
+                // non è stata configurata una policy esplicita su documentoAsset o simili.
+                if (readableFields.isEmpty() &&
+                        (contentEntity.getPolicies() == null || contentEntity.getPolicies().isEmpty())) {
+                    readableFields = contentEntity.getProperties() == null
+                            ? List.of()
+                            : contentEntity.getProperties().stream()
+                                    .map(ZoonProperty::getPropertyName)
+                                    .filter(name -> name != null && !name.isBlank())
+                                    .collect(Collectors.toList());
+                }
                 for (String field : readableFields) {
                     String qualified = contentName + "_" + field;
                     if (!dto.getVisible().contains(qualified)) dto.addVisible(qualified);

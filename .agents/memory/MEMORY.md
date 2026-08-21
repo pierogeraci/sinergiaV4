@@ -34,7 +34,8 @@
 - [Note e allegati tecnici](technical-notes-attachments.md) — in reset locale, salvarli senza workflow e collegarli al Documento; file binari in GridFS.
 - [Riferimenti a configurazioni versionate](versioned-configuration-routes.md) — una rotta Admin può conservare ID storici; risolvere entità e layout correnti prima di scrivere.
 - [Pannello asset embedded](asset-embedded-panel.md) — la config dell'entità asset non arriva con i widget; item senza asset non hanno la voce in zoonFileAsset; upload automatico.
-- [Embedded asset fixes](embedded-asset-fixes.md) — 3 bug root: getAssets() chiave hardcoded, SALVA non committa modifyForServer, permessi campo-livello non iniettati.
+- [Embedded asset fixes](embedded-asset-fixes.md) — 4 bug root: getAssets() chiave hardcoded, SALVA non committa modifyForServer, permessi campo-livello non iniettati, jcrUUID null su asset pending.
+- [Asset embedded no-policy fallback](asset-no-policy-fallback.md) — documentoAsset ha 0 policy; injectContentEntityFieldPermissions ora usa entity.properties come fallback → documenta il motivo del fallback.
 - [Cascata content→entity](content-entity-cascade.md) — aggiornamenti in place senza cascata inversa; propagare solo alle versioni correnti e ritirare le relazioni superate.
 - [PostgreSQL locale su Replit](local-postgresql-recovery.md) — il modulo espone solo i binari: avvio persistente, socket in /tmp e restore via TCP devono essere gestiti dall’infrastruttura.
 - [Backup runtime configuration](backup-runtime-config.md) — gli helper legacy leggono host/credenziali PostgreSQL stantii da env.conf; lo snapshot unificato è la fonte affidabile per il restore.
