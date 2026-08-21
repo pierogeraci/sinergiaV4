@@ -42,7 +42,6 @@ import {
 import {INFO_MESSAGE_VERSION_COLUMN, Z_CONFIRM_DIALOG_CONFIG} from '../../../../../zoon-common/config/config';
 import {
   ERROR_MESSAGE_DELETE_MULTI_ASSET_NO_PERMISSION,
-  NAME_ENTITY_ZOONDOC_SYSTEM,
   WARNING_MESSAGE_DELETE_MULTI_ASSET,
   Z_INFO_ASSET_DIALOG_CONFIG,
   ZW_ENTITY_COMMON_ACTIONS_COL_CONFIG,
@@ -149,9 +148,6 @@ export class ZoonItemAssetsComponent implements OnInit, OnDestroy, AfterViewInit
     // set current language
     this.language = this.zLocaleSrv.getCurrentLanguage();
 
-    // set zoonDoc config — try widget store first, then entity store as fallback
-    this.entityConfig = this._zStoreSrv.getWidgetConfig(NAME_ENTITY_ZOONDOC_SYSTEM)
-                     || this._zStoreSrv.getEntityConfig(NAME_ENTITY_ZOONDOC_SYSTEM);
   }
 
   // Lifecycle hooks - Angular  (start)
@@ -255,11 +251,59 @@ export class ZoonItemAssetsComponent implements OnInit, OnDestroy, AfterViewInit
           }
 
 
+          this.resolveAssetEntityConfig(response);
           this.setConfigurationTable();
           // this.assetTable.renderRows();
         }, (err) => {
           this.isLoading = false;
         });
+  }
+
+  /**
+   * Resolve the configuration of the entity that represents the assets in the
+   * current item. Asset definitions are contained entities (for example
+   * `documentoAsset`), not the `zoonDoc` flag on the parent Documento entity.
+   */
+  private resolveAssetEntityConfig(response?: any): void {
+    const entityNames: string[] = [];
+
+    const addEntityName = (name: string): void => {
+      if (!!name && !entityNames.includes(name)) {
+        entityNames.push(name);
+      }
+    };
+
+    // The response normally identifies the entity on each asset.
+    for (const asset of (response?.assetList || this.assetList.data || [])) {
+      addEntityName(asset?.entityJcrName);
+    }
+
+    // Permissions are keyed by asset entity and are available even for an
+    // empty list after a previous upload/delete operation.
+    for (const entityName of Object.keys(response?.permissions || {})) {
+      addEntityName(entityName);
+    }
+
+    // The parent configuration is the reliable source for an asset that was
+    // just created and therefore has not yet appeared in the endpoint result.
+    const parentEntityName = this.item?.data?.entityJcrName;
+    const parentConfig = this._zStoreSrv.getEntityConfig(parentEntityName)
+      || this._zStoreSrv.getWidgetConfig(parentEntityName);
+    for (const property of (parentConfig?.entityComponentList || [])) {
+      if (property.componentType === 'containedEntity' && property.type === 'asset') {
+        addEntityName(property.name);
+      }
+    }
+
+    this.entityConfig = undefined;
+    for (const entityName of entityNames) {
+      const config = this._zStoreSrv.getEntityConfig(entityName)
+        || this._zStoreSrv.getWidgetConfig(entityName);
+      if (!!config) {
+        this.entityConfig = config;
+        return;
+      }
+    }
   }
 
   /**
@@ -641,11 +685,9 @@ export class ZoonItemAssetsComponent implements OnInit, OnDestroy, AfterViewInit
    *    constructor but may also be absent for the 'zoonDoc' system entity).
    */
   setConfigurationTable(): void {
-    // Re-check entity config at call time: it may have been populated between construction and now
-    if (!this.entityConfig) {
-      this.entityConfig = this._zStoreSrv.getWidgetConfig(NAME_ENTITY_ZOONDOC_SYSTEM)
-                       || this._zStoreSrv.getEntityConfig(NAME_ENTITY_ZOONDOC_SYSTEM);
-    }
+    // Re-check at call time because the contained asset configuration is
+    // loaded asynchronously while the parent item is being opened.
+    this.resolveAssetEntityConfig();
 
     if (this.entityConfig) {
       // ── Full mode: build data columns from the entity component list ──────────
