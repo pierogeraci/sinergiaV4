@@ -137,5 +137,22 @@ public class AssetController {
         return assetUseCase.getAssets(itemId, collectionName, tenantId);
     }
 
+    /**
+     * Endpoint richiamato dal core tramite GET_ITEM_ASSETS per ottenere tutti gli asset di un item.
+     * itemId e collectionName arrivano come header HTTP (impostati da RestTemplateB2B nel core).
+     */
+    @GetMapping("/jcr/entities/users/profiles/items/assets/all/")
+    @Operation(summary = "Tutti gli asset dell'item", description = "Restituisce tutti gli asset committati di un item con i relativi permessi per entità asset")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = CODE_201, description = "Asset restituiti con successo", content = @Content(schema = @Schema(implementation = LinkedHashMap.class))),
+            @ApiResponse(responseCode = CODE_409, description = DESCRIPTION_CODE_409, content = @Content(schema = @Schema(implementation = BusinessRuleViolationException.class)))
+    })
+    public LinkedHashMap<String, Object> getAllItemAssets(
+            @RequestHeader(X_TENANT_ID) String tenantId,
+            @RequestHeader("itemId") String itemId,
+            @RequestHeader("collectionName") String collectionName) {
+        return assetUseCase.getAssets(itemId, collectionName, tenantId);
+    }
+
 
 }

@@ -879,17 +879,23 @@ public class ItemService implements ItemUseCase {
         for (ZoonContent zoonContent : contents) {
             Reference content = zoonContent.getContent();
             String contentName = content.getName();
-            if (!dto.getVisible().contains(contentName)) continue;
-            boolean isWritable = dto.getWritable().contains(contentName);
+            boolean isVisibleByPolicy  = dto.getVisible().contains(contentName);
+            boolean isWritableByPolicy = dto.getWritable().contains(contentName);
             try {
                 ZoonEntity contentEntity = zoonEntityUseCase.findById(content.getId(), tenantId);
+                boolean hasNoPolicies = contentEntity.getPolicies() == null || contentEntity.getPolicies().isEmpty();
+
+                // Skip only when the entity HAS explicit policies but none granted this user access.
+                // When there are no policies at all we fall back to full visibility so the embedded
+                // asset panel and its dedicated tab are not silently hidden.
+                if (!isVisibleByPolicy && !hasNoPolicies) continue;
+
                 List<String> readableFields = zoonPolicyUseCase.getPropertyListFromPolicyList(
                         contentEntity.getPolicies(), currentUserInfo, tenantId);
                 // Fallback: se l'entità contenuto non ha policy configurate, esponi tutti i suoi
                 // campi (propertyName). Questo evita che la sezione asset appaia vuota quando
                 // non è stata configurata una policy esplicita su documentoAsset o simili.
-                if (readableFields.isEmpty() &&
-                        (contentEntity.getPolicies() == null || contentEntity.getPolicies().isEmpty())) {
+                if (readableFields.isEmpty() && hasNoPolicies) {
                     readableFields = contentEntity.getProperties() == null
                             ? List.of()
                             : contentEntity.getProperties().stream()
@@ -897,6 +903,16 @@ public class ItemService implements ItemUseCase {
                                     .filter(name -> name != null && !name.isBlank())
                                     .collect(Collectors.toList());
                 }
+
+                // Grant the content entity name itself at the top-level permissions so that the
+                // dedicated asset tab (ZoonItemAssetsComponent) can enable action buttons.
+                // The tab checks item.permissions.visible.includes(entityJcrName) as its first gate.
+                boolean isWritable = isWritableByPolicy || hasNoPolicies;
+                if (!dto.getVisible().contains(contentName))   dto.addVisible(contentName);
+                if (!dto.getAddable().contains(contentName))   dto.addAddable(contentName);
+                if (!dto.getRemovable().contains(contentName)) dto.addRemovable(contentName);
+                if (isWritable && !dto.getWritable().contains(contentName)) dto.addWritable(contentName);
+
                 for (String field : readableFields) {
                     String qualified = contentName + "_" + field;
                     if (!dto.getVisible().contains(qualified)) dto.addVisible(qualified);

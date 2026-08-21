@@ -440,8 +440,14 @@ public class AssetService implements AssetUseCase {
         Item item = zoonSDKUseCase.getItemById(new ObjectId(itemId), collectionName, tenantId);
         LinkedHashMap<String, Object> zoonFileAsset = (LinkedHashMap<String, Object>) item.getItemDTO().getData().get(PROPERTY_ZOON_FILE_ASSET);
 
-        ZoonEntity zoonEntity = zoonEntityUseCase.findById((ObjectId) item.getItemDTO().getData().get(ZOON_ENTITY_MODEL_ID), tenantId);
+        // zoonEntityModelId is stored as a top-level ItemDocument field, not inside the data map.
+        // Prefer looking up the entity by its JCR name (which IS in data) so we don't depend on
+        // the runtime-injected ZOON_ENTITY_MODEL_ID key that is absent in documents loaded from MongoDB.
+        ZoonEntity zoonEntity = zoonEntityUseCase.findByNameLastVersion(item.getItemDTO().getEntityName(), tenantId);
         List<String> propertyNames = zoonEntity.getProperties().stream().map(ZoonProperty::getPropertyName).collect(Collectors.toList());
+
+        // Collect the distinct asset-entity names found in zoonFileAsset to build correct permissions later.
+        Set<String> foundAssetEntityNames = new LinkedHashSet<>();
 
         // Iterate all asset-type entries in zoonFileAsset (e.g. "documentoAsset", "invoiceAsset"),
         // not just the legacy hardcoded "asset" key.
@@ -456,6 +462,7 @@ public class AssetService implements AssetUseCase {
                 @SuppressWarnings("unchecked")
                 List<LinkedHashMap<String, Object>> assetList = (List<LinkedHashMap<String, Object>>) rawList;
                 Object entityLabel = assetProperty.get(PROPERTY_ENTITY_LABEL_MULTILINGUAL);
+                boolean hasCommittedAsset = false;
                 for (LinkedHashMap<String, Object> asset : assetList) {
                     // Skip uncommitted (pending-upload) assets — they have no jcrUUID/itemId yet
                     if (asset.get("jcrUUID") == null && asset.get(PROPERTY_ITEM_ID) == null) continue;
@@ -463,16 +470,50 @@ public class AssetService implements AssetUseCase {
                     itemAsset.put("entityJcrName", assetEntityJcrName);
                     if (entityLabel != null) itemAsset.put(PROPERTY_ENTITY_LABEL_MULTILINGUAL, entityLabel);
                     itemAssetList.add(itemAsset);
+                    hasCommittedAsset = true;
+                }
+                // Track the entity name so permissions are built per asset-entity, not globally.
+                if (hasCommittedAsset) {
+                    foundAssetEntityNames.add(assetEntityJcrName);
                 }
             }
         }
 
         assetsDTO.put(ASSET_LIST, itemAssetList);
 
-        List<ZoonPermission> permission = zoonEntity.getPermissions();
+        List<ZoonPermission> entityPermissions = zoonEntity.getPermissions();
 
+        // Build one permissions entry per asset-entity found in this item.
+        // When an asset entity has no policies (empty list) we fall back to granting the entity name
+        // in every permission list, consistent with injectContentEntityFieldPermissions() in ItemService.
+        // This lets the parent item's own permissions remain the effective gate for access.
         LinkedHashMap<String, ItemPermissionsDTO> assetsPermissions = new LinkedHashMap<>();
-        assetsPermissions.put("entityType", setPermissionsItemDTO(permission));
+        for (String entityName : foundAssetEntityNames) {
+            // Use the ASSET entity's own policies to decide access, not the parent entity's.
+            // When documentoAsset (or similar) has no policies configured, fall back to
+            // granting full access so the UI buttons (download / preview / delete) are enabled.
+            List<ZoonPermission> assetEntityPermissions;
+            try {
+                ZoonEntity assetEntity = zoonEntityUseCase.findByNameLastVersion(entityName, tenantId);
+                assetEntityPermissions = assetEntity.getPermissions() != null ? assetEntity.getPermissions() : List.of();
+            } catch (Exception e) {
+                log.warn("getAssets: impossibile caricare entità asset '{}': {}", entityName, e.getMessage());
+                assetEntityPermissions = List.of();
+            }
+            ItemPermissionsDTO dto = setPermissionsItemDTO(assetEntityPermissions);
+            if (assetEntityPermissions.isEmpty()) {
+                dto.addVisible(entityName);
+                dto.addWritable(entityName);
+                dto.addAddable(entityName);
+                dto.addRemovable(entityName);
+            }
+            assetsPermissions.put(entityName, dto);
+        }
+        // Fallback for items with no committed assets: keep backward-compatible key so the
+        // frontend receives a well-formed (empty) permissions object.
+        if (assetsPermissions.isEmpty()) {
+            assetsPermissions.put("entityType", setPermissionsItemDTO(entityPermissions));
+        }
         assetsDTO.put(PERMISSIONS, assetsPermissions);
 
         return assetsDTO;
@@ -528,10 +569,10 @@ public class AssetService implements AssetUseCase {
     public ItemPermissionsDTO setPermissionsItemDTO(List<ZoonPermission> permissionList) {
         ItemPermissionsDTO itemPermissionsDTO = new ItemPermissionsDTO();
         for (ZoonPermission zoonPermission : permissionList) {
-            zoonPermission.getReadableComponent().stream().map(Component::getName).toList().forEach(itemPermissionsDTO::addVisible);
-            zoonPermission.getWritableComponent().stream().map(Component::getName).toList().forEach(itemPermissionsDTO::addWritable);
-            zoonPermission.getAddableComponent().stream().map(Component::getName).toList().forEach(itemPermissionsDTO::addAddable);
-            zoonPermission.getRemovableComponent().stream().map(Component::getName).toList().forEach(itemPermissionsDTO::addRemovable);
+            if (zoonPermission.getReadableComponent()  != null) zoonPermission.getReadableComponent().stream().map(Component::getName).toList().forEach(itemPermissionsDTO::addVisible);
+            if (zoonPermission.getWritableComponent()  != null) zoonPermission.getWritableComponent().stream().map(Component::getName).toList().forEach(itemPermissionsDTO::addWritable);
+            if (zoonPermission.getAddableComponent()   != null) zoonPermission.getAddableComponent().stream().map(Component::getName).toList().forEach(itemPermissionsDTO::addAddable);
+            if (zoonPermission.getRemovableComponent() != null) zoonPermission.getRemovableComponent().stream().map(Component::getName).toList().forEach(itemPermissionsDTO::addRemovable);
         }
         return itemPermissionsDTO;
     }
