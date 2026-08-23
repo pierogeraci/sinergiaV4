@@ -182,6 +182,27 @@ public class AssetService implements AssetUseCase {
         searchCriteria.setFilters(List.of(filterItemId));
         Query query = searchCriteria2QueryMapper.domainObj2OutputObject(searchCriteria);
         List<GridFsResource> itemFileList = mongoDbFileManagementAdapter.getFiles(query, tenantId);
+
+        // Fallback per asset embedded legacy: metadata.itemId non valorizzato,
+        // ma il loro jcrUUID coincide con l'ID GridFS del file originale.
+        // Lo includiamo sempre in fondo alla lista (è la versione più vecchia / pre-versionamento),
+        // evitando duplicati nel caso in cui fosse già presente (id GridFS corrisponde).
+        try {
+            Optional<GridFsResource> legacyOpt = mongoDbFileManagementAdapter.getFileById(new ObjectId(itemId), tenantId);
+            if (legacyOpt.isPresent()) {
+                ObjectId legacyId = legacyOpt.get().getGridFSFile().getObjectId();
+                boolean alreadyInList = itemFileList.stream()
+                        .anyMatch(r -> r.getGridFSFile().getObjectId().equals(legacyId));
+                if (!alreadyInList) {
+                    List<GridFsResource> merged = new ArrayList<>(itemFileList);
+                    merged.add(legacyOpt.get()); // file originale in fondo (più vecchio)
+                    itemFileList = merged;
+                }
+            }
+        } catch (Exception e) {
+            log.debug("getItemVersions: fallback legacy non ha trovato file per ID={}: {}", itemId, e.getMessage());
+        }
+
         if (itemFileList.isEmpty()) {
             throw new ResourceNotFoundBusinessException("FILES with itemId " + itemId + " not founds", RESOURCE_FILE_NOT_FOUND_ERROR_CODE);
         }

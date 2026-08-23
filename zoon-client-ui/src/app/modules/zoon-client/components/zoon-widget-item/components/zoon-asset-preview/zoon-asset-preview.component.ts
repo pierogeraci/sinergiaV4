@@ -196,12 +196,31 @@ export class ZoonAssetPreviewComponent implements OnInit, OnDestroy {
     this.img = '';
     this.errorMessage = '';
     if (!!version.preview) {
-      this.img = 'data:image/gif;base64,' + version.preview;
+      // Il backend genera sempre thumbnail JPEG (PDFBox + Thumbnailator → jpg).
+      // Rilevare il formato dal prefisso Base64 per essere robusti a eventuali future
+      // variazioni (es. PNG per certi tipi immagine).
+      const mimeType = this.detectPreviewMimeType(version.preview);
+      this.img = `data:${mimeType};base64,` + version.preview;
     }
     else {
       this.errorMessage = FAIL_ERROR_UNAUTHORIZED_GET_ITEM[this.language];
     }
     this.selected = version;
+  }
+
+  /**
+   * Detect image MIME type from Base64 prefix.
+   * Thumbnails generated server-side are always JPEG; this guard
+   * handles any future format change without requiring a backend deploy.
+   * @param {string} base64
+   * @return {string} MIME type string
+   */
+  private detectPreviewMimeType(base64: string): string {
+    if (base64.startsWith('/9j/'))   return 'image/jpeg'; // JPEG (FF D8 FF)
+    if (base64.startsWith('iVBOR')) return 'image/png';  // PNG
+    if (base64.startsWith('R0lG'))  return 'image/gif';  // GIF
+    if (base64.startsWith('Qk'))    return 'image/bmp';  // BMP
+    return 'image/jpeg'; // default: thumbnails are always JPEG
   }
 
   /**
