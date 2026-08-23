@@ -2,6 +2,10 @@ package it.hndigee.zoonengine.infrastructure.persistence;
 
 
 import com.mongodb.BasicDBObject;
+import com.mongodb.client.MongoCollection;
+import com.mongodb.client.model.Filters;
+import com.mongodb.client.model.UpdateOptions;
+import com.mongodb.client.model.Updates;
 import com.mongodb.client.result.UpdateResult;
 import it.hndigee.zoonengine.application.outputport.MongoDbOutputPort;
 import it.hndigee.zoonengine.domain.exception.BusinessExceptionErrorCode;
@@ -1186,6 +1190,72 @@ public class MongoDbAdapter<T> implements MongoDbOutputPort<T> {
                     String.format("Field '%s' non è una Collection in %s",
                             fieldName, rootEntityClass.getSimpleName()));
         }
+    }
+
+    /**
+     * Aggiorna il campo {@code resources} dell'asset embedded identificato da {@code assetJcrUUID}
+     * all'interno di {@code data.zoonFileAsset.<entityName>.assetList}.
+     * <p>
+     * Poiché la chiave dell'entità asset (es. "documentoAsset") non è nota a priori, viene usata
+     * un'aggregazione con {@code $objectToArray} per trovarla, seguita da un aggiornamento con
+     * {@code arrayFilters} che modifica soltanto l'elemento dell'array con il jcrUUID corrispondente.
+     *
+     * @param assetJcrUUID   jcrUUID dell'asset da aggiornare
+     * @param newResources   nuova mappa resources (nome file, dimensione, versione, ID GridFS…)
+     * @param databaseName   nome del database (tenant)
+     * @param collectionName nome della collezione Mongo del documento genitore
+     * @return               UpdateResult del driver MongoDB, o {@code null} se l'asset non è stato trovato
+     */
+    public UpdateResult updateEmbeddedAssetResources(String assetJcrUUID, Object newResources,
+                                                     String databaseName, String collectionName) {
+        // --- Step 1: find the parent document and the assetEntityName ---
+        // $addFields adds _zfaArr = $objectToArray of data.zoonFileAsset so we can unwind
+        // all entries regardless of their key name.
+        AggregationOperation toArray = ctx -> new Document("$addFields",
+                new Document("_zfaArr", new Document("$objectToArray", "$data.zoonFileAsset")));
+        AggregationOperation unwindArr    = Aggregation.unwind("_zfaArr");
+        AggregationOperation unwindAssets = Aggregation.unwind("_zfaArr.v.assetList");
+        AggregationOperation matchAsset   = Aggregation.match(
+                Criteria.where("_zfaArr.v.assetList.jcrUUID").is(assetJcrUUID));
+        AggregationOperation project      = Aggregation.project("_id")
+                .and("_zfaArr.k").as("assetEntityName");
+        Aggregation agg = Aggregation.newAggregation(toArray, unwindArr, unwindAssets, matchAsset, project);
+
+        List<Document> hits = inDb(databaseName,
+                () -> mongoTemplate.aggregate(agg, collectionName, Document.class).getMappedResults());
+        if (hits.isEmpty()) {
+            log.warn("updateEmbeddedAssetResources: nessun documento padre trovato per assetJcrUUID={} in {}", assetJcrUUID, collectionName);
+            return null;
+        }
+
+        ObjectId parentId       = hits.get(0).getObjectId("_id");
+        String assetEntityName  = hits.get(0).getString("assetEntityName");
+
+        // --- Step 2: update only that array element using arrayFilters ---
+        String fieldPath = "data.zoonFileAsset." + assetEntityName + ".assetList.$[elem].resources";
+        Document resourcesDoc = (newResources instanceof Document d)
+                ? d
+                : new Document((java.util.Map<String, Object>) newResources);
+
+        UpdateOptions opts = new UpdateOptions().arrayFilters(
+                List.of(new Document("elem.jcrUUID", assetJcrUUID)));
+
+        UpdateResult result = inDb(databaseName, () -> {
+            MongoCollection<Document> coll = mongoTemplate.getCollection(collectionName);
+            return coll.updateOne(
+                    Filters.eq("_id", parentId),
+                    Updates.set(fieldPath, resourcesDoc),
+                    opts);
+        });
+
+        if (result.getModifiedCount() > 0) {
+            log.info("updateEmbeddedAssetResources: resources aggiornato per assetJcrUUID={} (parent={}, entity={})",
+                    assetJcrUUID, parentId.toHexString(), assetEntityName);
+        } else {
+            log.warn("updateEmbeddedAssetResources: nessuna modifica per assetJcrUUID={} (parent={}, entity={})",
+                    assetJcrUUID, parentId.toHexString(), assetEntityName);
+        }
+        return result;
     }
 
 }

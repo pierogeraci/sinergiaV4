@@ -118,8 +118,19 @@ public class AssetService implements AssetUseCase {
 
         UpdateResult resp = mongoDbAdapter.replaceFieldValue(new ObjectId(fileModel.getItemId()), DATA + RESOURCES, resources, null, null, fileModel.getTenantId(), collectionName, fileModel.getCreationProfile());
 
-        if (resp != null && resp.getModifiedCount() > 0)
+        if (resp != null && resp.getModifiedCount() > 0) {
             return Boolean.TRUE;
+        }
+
+        // Fallback per asset embedded: il jcrUUID non corrisponde a nessun documento di primo livello
+        // nella collezione, ma l'asset è annidato in data.zoonFileAsset.<entityName>.assetList[].
+        // Aggiorniamo il campo resources dell'elemento corretto tramite arrayFilters.
+        log.info("uploadAssetNewVersion: nessun documento top-level aggiornato per assetId={}; provo fallback embedded.", fileModel.getItemId());
+        UpdateResult embeddedResp = mongoDbAdapter.updateEmbeddedAssetResources(
+                fileModel.getItemId(), resources, fileModel.getTenantId(), collectionName);
+        if (embeddedResp != null && embeddedResp.getModifiedCount() > 0) {
+            return Boolean.TRUE;
+        }
         return Boolean.FALSE;
     }
 
