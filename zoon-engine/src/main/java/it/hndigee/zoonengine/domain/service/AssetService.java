@@ -77,30 +77,27 @@ public class AssetService implements AssetUseCase {
             throw new IllegalArgumentException(FILE_MODEL_NULL_ERROR_CODE);
         }
         String versionNumber = null;
-        if ("major".equalsIgnoreCase(fileModel.getIncreaseType())) {
-            Optional<GridFsResource> maxVersionFile = mongoDbFileManagementAdapter.getMaxVersionFileByItemId(fileModel.getItemId(), fileModel.getTenantId());
+        boolean isMajorVersion = "major".equalsIgnoreCase(fileModel.getIncreaseType());
+        boolean isMinorVersion = "minor".equalsIgnoreCase(fileModel.getIncreaseType());
+        if (isMajorVersion || isMinorVersion) {
+            Optional<GridFsResource> maxVersionFile = getMaxVersionFile(fileModel.getItemId(), fileModel.getTenantId());
             if (maxVersionFile.isEmpty()) {
                 throw new ResourceNotFoundBusinessException("FILE with ID " + fileModel.getItemId() + " not found", RESOURCE_FILE_NOT_FOUND_ERROR_CODE);
             }
-            if (maxVersionFile.isPresent() && maxVersionFile.get().getGridFSFile().getMetadata().get(VERSION) != null) {
-                String currentVersion = (String) maxVersionFile.get().getGridFSFile().getMetadata().get(VERSION);
+            String currentVersion = maxVersionFile.get().getGridFSFile().getMetadata().getString(VERSION);
+            if (currentVersion != null && !currentVersion.isBlank()) {
                 String[] parts = currentVersion.split("\\."); // dividi in major.minor
                 int major = Integer.parseInt(parts[0]);
-                major += 1; // incrementa la major
-                versionNumber = major + ".0"; // resetta la minor
-            }
-        } else if ("minor".equalsIgnoreCase(fileModel.getIncreaseType())) {
-            Optional<GridFsResource> maxVersionFile = mongoDbFileManagementAdapter.getMaxVersionFileByItemId(fileModel.getItemId(), fileModel.getTenantId());
-            if (maxVersionFile.isEmpty()) {
-                throw new ResourceNotFoundBusinessException("FILE with ID " + fileModel.getItemId() + " not found", RESOURCE_FILE_NOT_FOUND_ERROR_CODE);
-            }
-            if (maxVersionFile.isPresent() && maxVersionFile.get().getGridFSFile().getMetadata().get(VERSION) != null) {
-                String currentVersion = (String) maxVersionFile.get().getGridFSFile().getMetadata().get(VERSION);
-                String[] parts = currentVersion.split("\\."); // dividi in major.minor
-                int major = Integer.parseInt(parts[0]);
-                int minor = Integer.parseInt(parts[1]);
-                minor += 1; // incrementa la minor
-                versionNumber = major + "." + minor;
+                if (isMajorVersion) {
+                    versionNumber = (major + 1) + ".0";
+                } else {
+                    int minor = parts.length > 1 ? Integer.parseInt(parts[1]) : 0;
+                    versionNumber = major + "." + (minor + 1);
+                }
+            } else {
+                // Gli asset creati prima del versionamento non hanno metadata.itemId/version.
+                // La prima sostituzione li porta esplicitamente alla versione iniziale.
+                versionNumber = "1.0";
             }
         }
         fileModel.setVersionNumber(versionNumber);
@@ -115,6 +112,7 @@ public class AssetService implements AssetUseCase {
         resources.put(PROPERTY_FILE_SIZE, fileResources.get(PROPERTY_FILE_SIZE));
         resources.put(PROPERTY_ENCODING, upload.get(CONTENT_TYPE));
         resources.put(PROPERTY_RESOURCES_ID, upload.get(ID));
+        resources.put(VERSION, fileResources.get(VERSION));
         resources.put(PROPERTY_DESCRIPTION, null);
         resources.put(PROPERTY_EXTERNAL_LINK, null);
 
@@ -123,6 +121,19 @@ public class AssetService implements AssetUseCase {
         if (resp != null && resp.getModifiedCount() > 0)
             return Boolean.TRUE;
         return Boolean.FALSE;
+    }
+
+    /**
+     * Gli asset embedded creati dalle versioni precedenti non hanno metadata.itemId:
+     * in quel caso il loro jcrUUID coincide con l'identificativo GridFS.
+     */
+    private Optional<GridFsResource> getMaxVersionFile(String itemId, String tenantId) {
+        Optional<GridFsResource> versionFile =
+                mongoDbFileManagementAdapter.getMaxVersionFileByItemId(itemId, tenantId);
+        if (versionFile.isEmpty() && ObjectId.isValid(itemId)) {
+            return mongoDbFileManagementAdapter.getFileById(new ObjectId(itemId), tenantId);
+        }
+        return versionFile;
     }
 
     /**
