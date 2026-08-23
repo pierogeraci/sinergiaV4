@@ -47,6 +47,7 @@ Ad ogni reset dell'ambiente Replit, `/home/runner/services/` è vuoto. Il workfl
 
 ## Aggiornamento (15 ago 2026) — passi extra dopo reset
 - Anche `~/.m2` sparisce → `cd zoon-utils && mvn install -DskipTests` PRIMA di riavviare i servizi (altrimenti tutti falliscono su zoon-utils:1.0.0).
+- Dopo un reset può restare un JAR Maven vuoto/corrotto con errore `ZipException`; rimuovere quel JAR e i relativi `.lastUpdated` prima del build.
 - Keycloak 26.0.7 va riscaricato: `curl -L https://github.com/keycloak/keycloak/releases/download/26.0.7/keycloak-26.0.7.tar.gz | tar xz -C /home/runner/services/`; il client zoon-app+mapper viene ricreato in automatico da keycloak-setup.sh (copiarlo in /home/runner/services insieme a infrastructure-start.sh).
 - MongoDB riparte VUOTO (dbpath in /home/runner/services): eseguire il seed completo da **`mongo-seed-post-reset.md`** (ZoonApplicationRoleModel → GroupCollection → RoleCollection → ProfileCollection → UserCollection con profileList embedded e searchable:true). Postgres invece persiste.
 - I fat jar in target/ sopravvivono: zoon-engine non ricompila nel workflow, il jar esistente basta.
