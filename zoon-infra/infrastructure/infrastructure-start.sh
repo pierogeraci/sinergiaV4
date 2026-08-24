@@ -266,8 +266,11 @@ else
   cd /home/runner/workspace/zoon-client-ui
   if [ -d node_modules ]; then
     echo "[infra] Avvio Client UI (ng serve :4200)..."
-    ./node_modules/.bin/ng serve --host 0.0.0.0 --port 4200 --disable-host-check \
-      --proxy-config proxy.conf.json >> /tmp/client-ui.log 2>&1 &
+    # Angular può terminare se avviato direttamente come figlio del workflow
+    # durante il bootstrap parallelo dei microservizi. setsid/nohup separano
+    # il dev server dal terminale, mantenendolo attivo per tutta la sessione.
+    nohup setsid ./node_modules/.bin/ng serve --host 0.0.0.0 --port 4200 --disable-host-check \
+      --proxy-config proxy.conf.json >> /tmp/client-ui.log 2>&1 < /dev/null &
     echo "[infra] Client UI PID=$!"
   else
     echo "[infra] Client UI: node_modules mancante — eseguire npm install in zoon-client-ui"
