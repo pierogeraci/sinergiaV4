@@ -122,7 +122,14 @@
     },
     "rules": {
       "hint": {
-        "name": "(the rule name must match the Java class name)"
+        "name": "(the rule name must match the Java class name)",
+        "description": "(optional description, shown in the rules list)"
+      },
+      "label": {
+        "description": "Description"
+      },
+      "placeholder": {
+        "description": "Rule description"
       }
     }
   },
@@ -589,7 +596,8 @@
       "action": "Action Type",
       "name": "Name",
       "usage": "Usage",
-      "language": "Language"
+      "language": "Language",
+      "description": "Description"
     }
   },
   "dialog": {

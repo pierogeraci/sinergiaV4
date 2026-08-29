@@ -69,6 +69,7 @@ export class WidgetRulesFormComponent implements OnInit {
 
     this.rulesForm = this.fb.group({
       name: [{value: '', disabled: !!this.idRule}, Validators.required],
+      description: [''],
       language: ['', Validators.required],
       usage: ['', Validators.required],
       code: ['']
@@ -157,6 +158,7 @@ export class WidgetRulesFormComponent implements OnInit {
     const rulePayload: IRule = {
       id: this.ruleObj?.id || null,
       name: this.rulesForm.get('name')?.value,
+      description: this.rulesForm.get('description')?.value,
       language: this.rulesForm.get('language')?.value,
       usage: this.rulesForm.get('usage')?.value,
       code: this.rulesForm.get('code')?.value
@@ -216,6 +218,7 @@ export class WidgetRulesFormComponent implements OnInit {
    */
   private setFormField(): void {
     this.rulesForm.get('name').setValue(this.ruleObj.name);
+    this.rulesForm.get('description').setValue(this.ruleObj.description || '');
     this.rulesForm.get('language').setValue(this.ruleObj.language);
     this.rulesForm.get('code').setValue(this.ruleObj.code);
     this.rulesForm.get('usage').setValue(this.ruleObj.usage);

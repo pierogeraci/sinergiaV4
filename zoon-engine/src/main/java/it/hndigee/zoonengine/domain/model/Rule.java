@@ -14,6 +14,7 @@ public class Rule {
 
     private ObjectId id;
     private String name;
+    private String description;
     private String code;
     private String language;
     private ZoonRuleUsage usage;

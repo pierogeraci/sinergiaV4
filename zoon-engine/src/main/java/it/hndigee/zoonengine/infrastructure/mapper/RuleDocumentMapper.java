@@ -12,6 +12,7 @@ public class RuleDocumentMapper implements DomainObj2OutputObjMapper<Rule, RuleD
         RuleDocument document = new RuleDocument();
         document.setId(domain.getId());
         document.setName(domain.getName());
+        document.setDescription(domain.getDescription());
         document.setCode(domain.getCode());
         document.setLanguage(domain.getLanguage());
         document.setUsage(domain.getUsage().name().toLowerCase());
@@ -25,6 +26,7 @@ public class RuleDocumentMapper implements DomainObj2OutputObjMapper<Rule, RuleD
         Rule domain = new Rule();
         domain.setId(document.getId());
         domain.setName(document.getName());
+        domain.setDescription(document.getDescription());
         domain.setCode(document.getCode());
         domain.setLanguage(document.getLanguage());
         domain.setUsage(Rule.ZoonRuleUsage.valueOf(document.getUsage().toUpperCase()));

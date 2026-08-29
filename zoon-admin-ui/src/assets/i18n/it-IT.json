@@ -452,19 +452,22 @@
         "language": "Lingua",
         "tipoRegola": "Tipo di Regola",
         "code": "Codice",
-        "usage": "Tipo di regola"
+        "usage": "Tipo di regola",
+        "description": "Descrizione"
       },
       "placeholder": {
         "name": "Nome",
         "language": "Lingua",
         "code": "Codice",
-        "usage": "Tipo di regola"
+        "usage": "Tipo di regola",
+        "description": "Descrizione della regola"
       },
       "regola": "Regole",
       "nuovaregola": "",
       "nomeregolasearching": "Cerca Regola",
       "hint": {
-        "name": "(il nome della regola deve coincidere col nome della classe Java)"
+        "name": "(il nome della regola deve coincidere col nome della classe Java)",
+        "description": "(descrizione facoltativa, visibile nella lista delle regole)"
       }
     },
     "structure": {
@@ -541,7 +544,8 @@
       "name": "Nome",
       "usage": "Tipo Regola",
       "language": "Linguaggio",
-      "nuova-regola": "Nuova Regola"
+      "nuova-regola": "Nuova Regola",
+      "description": "Descrizione"
     },
     "application-role": {
       "title": "Elenco definizione di ruolo",

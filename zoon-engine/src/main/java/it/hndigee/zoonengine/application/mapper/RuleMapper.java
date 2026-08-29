@@ -13,6 +13,7 @@ public class RuleMapper implements InputObj2DomainObjMapper<RuleDTO, Rule> {
         Rule rule = new Rule();
         rule.setId(stringToObjectId(inputRequest.getId()));
         rule.setName(inputRequest.getName());
+        rule.setDescription(inputRequest.getDescription());
         rule.setCode(inputRequest.getCode());
         rule.setLanguage(inputRequest.getLanguage());
         // FIX (Piero Geraci): usage null in input causava NPE → 500 generico; ora errore
@@ -29,6 +30,7 @@ public class RuleMapper implements InputObj2DomainObjMapper<RuleDTO, Rule> {
         RuleDTO dto = new RuleDTO();
         dto.setId(objectIdToString(domain.getId()));
         dto.setName(domain.getName());
+        dto.setDescription(domain.getDescription());
         dto.setCode(domain.getCode());
         dto.setLanguage(domain.getLanguage());
         // FIX (Piero Geraci): rule storiche senza usage causavano NPE → 500 su GET /api/rule/

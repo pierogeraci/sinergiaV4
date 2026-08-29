@@ -53,6 +53,21 @@
         </div>
       </div>
 
+      <!--  description -->
+      <div class="row gx-5 mt-3">
+        <div class="col-12 d-flex align-items-center">
+          <mat-form-field appearance="fill" class="w-100">
+            <mat-label>{{ 'form.rules.label.description' | translate }}</mat-label>
+            <textarea placeholder="{{'form.rules.placeholder.description' | translate}}"
+                      matInput
+                      rows="3"
+                      formControlName="description">
+            </textarea>
+            <mat-hint>{{ 'form.rules.hint.description' | translate }}</mat-hint>
+          </mat-form-field>
+        </div>
+      </div>
+
       <!-- language / type -->
       <div class="row gx-5 mt-3">
         <div class="col-lg-6 col-md-6 col-sm-12 d-flex align-items-center">

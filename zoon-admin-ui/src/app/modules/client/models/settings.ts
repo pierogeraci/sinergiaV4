@@ -36,6 +36,13 @@ export const RULE_TABLE_CONFIG: TableConfig  = {
     style: '',
     formType: 'string'
   },
+  description: {
+    type: 'string',
+    label: 'table.rules.description',
+    sortable: false,
+    style: '',
+    formType: 'string'
+  },
   usage: {
     type: 'string',
     label: 'table.rules.usage',

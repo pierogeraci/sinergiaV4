@@ -16,6 +16,8 @@ public class RuleDTO {
     private String id;
     @NotEmpty(message = "NOT_EMPTY")
     private String name;
+    // Campo facoltativo: descrizione libera della regola, mostrata anche nella lista regole
+    private String description;
     @NotEmpty(message = "NOT_EMPTY")
     private String code;
     @NotEmpty(message = "NOT_EMPTY")

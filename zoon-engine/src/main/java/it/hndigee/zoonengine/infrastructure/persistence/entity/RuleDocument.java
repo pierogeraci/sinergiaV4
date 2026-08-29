@@ -12,6 +12,7 @@ import org.springframework.data.mongodb.core.mapping.Document;
 public class RuleDocument extends BaseZoonDocument {
 
     private String name;
+    private String description;
     private String code;
     private String language;
     private String usage;

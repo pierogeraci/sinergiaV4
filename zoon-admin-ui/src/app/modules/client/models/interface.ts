@@ -23,6 +23,7 @@ export interface IEntityMenuVoice {
 export interface IRule extends baseZoonDocument {
   id?: string;
   name: string;
+  description?: string;
   code: string;
   language: string;
   usage: string;
