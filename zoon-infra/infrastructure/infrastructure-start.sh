@@ -189,7 +189,10 @@ fi
 # Match the actual WildFly launcher only. Matching the generic word
 # "standalone" also matches this script's own source/command line and can
 # incorrectly skip the KIE Server startup.
-if pgrep -f '[s]tandalone\.sh' > /dev/null 2>&1; then
+# Inspect the actual process arguments. Avoid pgrep -f here: the workflow
+# wrapper can contain the search expression itself and cause a false positive,
+# which would skip WildFly startup and leave KIE provisioning waiting forever.
+if ps -eo args= | grep -E '/bin/standalone\.sh( |$)' | grep -v '/bin/grep' > /dev/null 2>&1; then
   echo "[infra] KIE Server già in esecuzione"
 elif [ -f "$WF/bin/standalone.sh" ]; then
   $WF/bin/standalone.sh \
