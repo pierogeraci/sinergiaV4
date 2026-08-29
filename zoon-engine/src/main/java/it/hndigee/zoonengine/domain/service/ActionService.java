@@ -1,6 +1,7 @@
 package it.hndigee.zoonengine.domain.service;
 
 import it.hndigee.zoonengine.application.inputport.ActionUseCase;
+import it.hndigee.zoonengine.application.inputport.ItemValidationUseCase;
 import it.hndigee.zoonengine.application.inputport.RuleUseCase;
 import it.hndigee.zoonengine.application.inputport.ZoonActionUseCase;
 import it.hndigee.zoonengine.application.inputport.ZoonEntityUseCase;
@@ -45,6 +46,7 @@ public class ActionService implements ActionUseCase {
     private final ZoonActionUseCase actionUseCase;
     private final ZoonEntityUseCase zoonEntityUseCase;
     private final ZoonPolicyUseCase zoonPolicyUseCase;
+    private final ItemValidationUseCase itemValidationUseCase;
 
     /**
      * Esegue una singola azione su un Item risolvendo la regola associata all'azione.
@@ -115,6 +117,9 @@ public class ActionService implements ActionUseCase {
         // SALVA actions — always use built-in MongoDB persistence (bypass rule execution)
         if (action.getType() == ZoonAction.ZoonActionType.SALVA) {
             log.debug("Action '{}' is SALVA type — using built-in save path", actionName);
+            // La regola di validazione configurata sull'entità viene eseguita prima di qualunque
+            // scrittura: se produce messaggi di errore il salvataggio non avviene affatto.
+            itemValidationUseCase.validate(zoonEntity, item);
             String currentUser = (String) item.getCurrentUserInfo().get(CURRENT_USER);
             final ItemDocument document;
             if (cachedPersistedDocument != null) {

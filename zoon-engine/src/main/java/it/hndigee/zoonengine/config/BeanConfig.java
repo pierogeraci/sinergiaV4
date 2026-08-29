@@ -89,8 +89,17 @@ public class BeanConfig {
     }
 
     @Bean
-    ActionService actionService(CodeEngineOutPort codeEngineOutPort, MongoDbOutputPort<ItemDocument> mongoDbOutputPort, ItemDocumentMapper itemDocumentMapper, RuleUseCase ruleUseCase, ZoonActionUseCase actionUseCase, ZoonEntityUseCase zoonEntityUseCase, ZoonPolicyUseCase zoonPolicyUseCase) {
-        return new ActionService(codeEngineOutPort, mongoDbOutputPort, itemDocumentMapper, ruleUseCase, actionUseCase, zoonEntityUseCase, zoonPolicyUseCase);
+    ActionService actionService(CodeEngineOutPort codeEngineOutPort, MongoDbOutputPort<ItemDocument> mongoDbOutputPort, ItemDocumentMapper itemDocumentMapper, RuleUseCase ruleUseCase, ZoonActionUseCase actionUseCase, ZoonEntityUseCase zoonEntityUseCase, ZoonPolicyUseCase zoonPolicyUseCase, ItemValidationUseCase itemValidationUseCase) {
+        return new ActionService(codeEngineOutPort, mongoDbOutputPort, itemDocumentMapper, ruleUseCase, actionUseCase, zoonEntityUseCase, zoonPolicyUseCase, itemValidationUseCase);
+    }
+
+    /**
+     * Esecutore della regola di validazione configurata sull'entità (validationRuleId).
+     * Usato da ActionService (salvataggio via azione SALVA) e da ZoonSDKService (create/update item).
+     */
+    @Bean
+    ItemValidationService itemValidationService(RuleUseCase ruleUseCase, ZoonEntityUseCase zoonEntityUseCase, CodeEngineOutPort codeEngineOutPort) {
+        return new ItemValidationService(ruleUseCase, zoonEntityUseCase, codeEngineOutPort);
     }
 
     @Bean
@@ -298,8 +307,11 @@ public class BeanConfig {
     }
 
     @Bean
-    ZoonSDKService zoonSDKService(ZoonWorkflowUseCase zoonWorkflowUseCase, MongoDbOutputPort<ItemDocument> mongoDbOutputPort, ItemDocumentMapper itemDocumentMapper, CommunicationOutputPort communicationOutputPort, UserManagementInterface userService, GroupServiceTXFacade groupManagementInterface, RoleManagementInterface roleServiceTXFacade, ZoonApplicationRoleUseCase zoonApplicationRoleUseCase, RuleUseCase ruleUseCase, ZoonEntityUseCase zoonEntityUseCase, ProfileManagementInterface profileManagementInterface, ZoonPolicyUseCase zoonPolicyUseCase) {
-        return new ZoonSDKService(zoonWorkflowUseCase, mongoDbOutputPort, itemDocumentMapper, communicationOutputPort, userService, groupManagementInterface, roleServiceTXFacade, zoonApplicationRoleUseCase, ruleUseCase, zoonEntityUseCase, profileManagementInterface, zoonPolicyUseCase);
+    ZoonSDKService zoonSDKService(ZoonWorkflowUseCase zoonWorkflowUseCase, MongoDbOutputPort<ItemDocument> mongoDbOutputPort, ItemDocumentMapper itemDocumentMapper, CommunicationOutputPort communicationOutputPort, UserManagementInterface userService, GroupServiceTXFacade groupManagementInterface, RoleManagementInterface roleServiceTXFacade, ZoonApplicationRoleUseCase zoonApplicationRoleUseCase, RuleUseCase ruleUseCase, ZoonEntityUseCase zoonEntityUseCase, ProfileManagementInterface profileManagementInterface, ZoonPolicyUseCase zoonPolicyUseCase,
+                                  // @Lazy: ItemValidationService -> CodeEngineOutPort -> ZoonSDK -> ZoonSDKUseCase chiuderebbe
+                                  // un ciclo di dipendenze su questo stesso bean; il proxy lo spezza.
+                                  @org.springframework.context.annotation.Lazy ItemValidationUseCase itemValidationUseCase) {
+        return new ZoonSDKService(zoonWorkflowUseCase, mongoDbOutputPort, itemDocumentMapper, communicationOutputPort, userService, groupManagementInterface, roleServiceTXFacade, zoonApplicationRoleUseCase, ruleUseCase, zoonEntityUseCase, profileManagementInterface, zoonPolicyUseCase, itemValidationUseCase);
     }
 
     @Bean

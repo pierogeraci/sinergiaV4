@@ -1,6 +1,7 @@
 package it.hndigee.zoonengine.infrastructure.exception;
 
 import it.hndigee.zoonengine.domain.exception.BusinessRuleViolationException;
+import it.hndigee.zoonengine.domain.exception.ItemValidationException;
 import it.hndigee.zoonengine.domain.exception.ResourceNotFoundBusinessException;
 import it.hndigee.zoonengine.domain.exception.TechnicalException;
 import lombok.extern.slf4j.Slf4j;
@@ -33,6 +34,21 @@ public class CommonExceptionHandler {
     public ResponseEntity<String> handleBusinessRuleViolation(BusinessRuleViolationException ex) {
         log.error("Business rule violation: {}", ex.getErrorCode(), ex);
         return new ResponseEntity<>(ex.getErrorCode(), HttpStatus.CONFLICT);
+    }
+
+    /**
+     * La validazione item è l'unico caso in cui il corpo della risposta non è un error-code ma il
+     * testo prodotto dalla regola: sono messaggi scritti per l'utente finale e devono arrivare
+     * inalterati al client.
+     */
+    @ExceptionHandler(ItemValidationException.class)
+    public ResponseEntity<Map<String, Object>> handleItemValidation(ItemValidationException ex) {
+        log.info("Item validation failed: {}", ex.getValidationMessages());
+        Map<String, Object> body = new HashMap<>();
+        body.put("errorCode", ex.getErrorCode());
+        body.put("messages", ex.getValidationMessages());
+        body.put("message", String.join(" ", ex.getValidationMessages()));
+        return new ResponseEntity<>(body, HttpStatus.CONFLICT);
     }
 
     @ExceptionHandler(AuthorizationDeniedException.class)

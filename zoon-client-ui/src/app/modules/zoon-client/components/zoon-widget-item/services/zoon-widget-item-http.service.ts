@@ -212,6 +212,9 @@ export class ZoonWidgetItemHttpService {
           // view snackbar for error
           if (!!err.error.messageMultilingual && !!err.error.messageMultilingual[this.zLocaleSrv.getCurrentLanguage()]) {
             this._zUtilitiesSrv.viewSnackBar('error', err.error.messageMultilingual);
+          } else {
+            // regola di validazione dell'entità: il messaggio arriva annidato nel corpo dell'errore
+            this._zUtilitiesSrv.viewValidationErrors(err.error);
           }
           return throwError(err);
         })

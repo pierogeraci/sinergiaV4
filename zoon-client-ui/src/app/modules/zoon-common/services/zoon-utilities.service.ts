@@ -362,6 +362,67 @@ export class ZoonUtilitiesService {
   }
 
   /**
+   * Estrae i messaggi della regola di validazione item da una risposta di errore.
+   *
+   * Il backend restituisce {errorCode, messages[]}, ma ogni microservizio attraversato
+   * (engine -> core -> client) reincapsula il corpo della risposta come stringa dentro
+   * il proprio campo `message`: il payload che arriva qui è quindi JSON annidato su più
+   * livelli. Questo metodo scende nell'annidamento finché non trova l'array `messages`.
+   *
+   * @param {any} error - corpo dell'errore HTTP (err.error)
+   * @return {string[]} messaggi di validazione, array vuoto se l'errore è di altra natura
+   */
+  extractValidationMessages(error: any): string[] {
+    const MAX_DEPTH = 8;
+    let current: any = error;
+
+    for (let depth = 0; depth < MAX_DEPTH; depth++) {
+      if (current == null) {
+        return [];
+      }
+
+      if (typeof current === 'string') {
+        const trimmed = current.trim();
+        if (!trimmed.startsWith('{') && !trimmed.startsWith('[')) {
+          return [];
+        }
+        try {
+          current = JSON.parse(trimmed);
+        } catch (e) {
+          return [];
+        }
+        continue;
+      }
+
+      if (Array.isArray(current.messages) && current.messages.length > 0) {
+        return current.messages.filter((message: any) => typeof message === 'string' && !!message.trim());
+      }
+
+      // scendi nel livello successivo dell'incapsulamento
+      current = current.message ?? current.systemMessage ?? null;
+    }
+
+    return [];
+  }
+
+  /**
+   * Mostra in snackbar gli eventuali messaggi della regola di validazione item.
+   *
+   * @param {any} error - corpo dell'errore HTTP (err.error)
+   * @return {boolean} true se è stato mostrato almeno un messaggio
+   */
+  viewValidationErrors(error: any): boolean {
+    const messages = this.extractValidationMessages(error);
+    if (messages.length === 0) {
+      return false;
+    }
+
+    const text = messages.join(' ');
+    this.viewSnackBar('error', {it: text, en: text});
+    return true;
+  }
+
+  /**
    * Reset Label entity Filter Applied
    * @return {ILabelFiltersApplied} labelFilterApplied
    */

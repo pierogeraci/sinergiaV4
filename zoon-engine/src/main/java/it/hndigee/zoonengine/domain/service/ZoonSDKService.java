@@ -49,6 +49,7 @@ public class ZoonSDKService implements ZoonSDKUseCase {
     private final ZoonEntityUseCase zoonEntityUseCase;
     private final ProfileManagementInterface profileManagementInterface;
     private final ZoonPolicyUseCase zoonPolicyUseCase;
+    private final ItemValidationUseCase itemValidationUseCase;
 
     @Override
     public void signal(Item item, String profileId, Map<String, Object> params) {
@@ -150,6 +151,8 @@ public class ZoonSDKService implements ZoonSDKUseCase {
     public Item createItem(Item item, Map<String, Object> parameters) {
         String tenantId = item.getTenantId();
         ZoonEntity zoonEntity = zoonEntityUseCase.findByNameLastVersion(item.getEntityName(), tenantId);
+        // La regola di validazione dell'entità deve girare prima di qualsiasi scrittura su MongoDB.
+        itemValidationUseCase.validate(zoonEntity, item);
         item.getData().put(ZOON_ENTITY_MODEL_ID, zoonEntity.getId());
 
         ItemDocument document = itemDocumentMapper.domainObj2OutputObject(item);
@@ -223,12 +226,35 @@ public class ZoonSDKService implements ZoonSDKUseCase {
             throw new ResourceNotFoundBusinessException("ItemDocument not found with id: " + document.getId(), RESOURCE_ITEM_NOT_FOUND_ERROR_CODE);
         }
 
+        // La regola di validazione dell'entità deve girare prima di qualsiasi scrittura su MongoDB.
+        validateBeforeUpdate(item, existingDocument.get());
+
         String currentUser = (String) item.getCurrentUserInfo().get(CURRENT_USER);
         document.setModificationUser(currentUser);
         document.setModificationDate(Date.from(Instant.now()));
 
         mongoDbOutputPort.upsert(document, document.getTenantId(), item.getCollectionName());
         return getItemById(document.getId(), item.getCollectionName(), tenantId);
+    }
+
+    /**
+     * Applica la regola di validazione dell'entità prima di sovrascrivere un item esistente.
+     *
+     * <p>L'entità viene risolta dal documento già persistito, non dal payload: il chiamante
+     * potrebbe omettere o alterare {@code entityName} e aggirare così la regola configurata
+     * sull'entità reale dell'item.</p>
+     *
+     * <p>Gli item che non rappresentano un'entità (note, allegati, tag e altri nodi tecnici)
+     * non hanno una definizione di entità e quindi nessuna regola applicabile.</p>
+     */
+    private void validateBeforeUpdate(Item item, ItemDocument existingDocument) {
+        if (!ENTITY.equals(existingDocument.getType())) {
+            log.debug("Item {} has type '{}': no entity validation rule applies", existingDocument.getId(), existingDocument.getType());
+            return;
+        }
+        Object persistedEntityName = existingDocument.getData() != null ? existingDocument.getData().get(PROPERTY_ENTITY_NAME) : null;
+        String entityName = persistedEntityName instanceof String name && !name.isBlank() ? name : item.getEntityName();
+        itemValidationUseCase.validateByEntityName(item, entityName);
     }
 
 

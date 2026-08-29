@@ -1,0 +1,143 @@
+package it.hndigee.zoonengine.domain.service;
+
+import it.hndigee.zoonengine.application.inputport.ItemValidationUseCase;
+import it.hndigee.zoonengine.application.inputport.RuleUseCase;
+import it.hndigee.zoonengine.application.inputport.ZoonEntityUseCase;
+import it.hndigee.zoonengine.application.outputport.CodeEngineOutPort;
+import it.hndigee.zoonengine.domain.exception.ItemValidationException;
+import it.hndigee.zoonengine.domain.exception.ResourceNotFoundBusinessException;
+import it.hndigee.zoonengine.domain.exception.TechnicalException;
+import it.hndigee.zoonengine.domain.model.Item;
+import it.hndigee.zoonengine.domain.model.Rule;
+import it.hndigee.zoonengine.domain.model.ZoonEntity;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.bson.types.ObjectId;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import static it.hndigee.zoonengine.domain.exception.BusinessExceptionErrorCode.BUSINESS_RULE_VIOLATION_ITEM_VALIDATION_ERROR_CODE;
+import static it.hndigee.zoonengine.domain.exception.BusinessExceptionErrorCode.TECHNICAL_ERROR_ITEM_VALIDATION_RULE_ERROR_CODE;
+import static it.hndigee.zoonengine.domain.utils.ConstEntityProperty.PROPERTY_INSTANCE_ID;
+import static it.hndigee.zoonengine.domain.utils.ConstEntityProperty.PROPERTY_TASK_ID;
+import static it.hndigee.zoonengine.infrastructure.codengine.utils.ConstCodeEngine.*;
+
+/**
+ * Esegue la regola di validazione configurata sull'entità (campo {@code validationRuleId})
+ * prima di qualunque scrittura dell'item su MongoDB.
+ *
+ * <p>La regola viene invocata con gli stessi parametri usati per le regole di azione
+ * ({@code itemList}, {@code tenantId}, {@code containerId}, ...) e deve restituire una
+ * lista di messaggi di errore: lista vuota o {@code null} significa item valido.</p>
+ *
+ * <p>Errori tecnici (regola inesistente, non compilabile, risultato di tipo inatteso) non
+ * vengono mai degradati a "item valido": in quel caso il salvataggio fallisce esplicitamente.</p>
+ */
+@Slf4j
+@RequiredArgsConstructor
+public class ItemValidationService implements ItemValidationUseCase {
+
+    private final RuleUseCase ruleUseCase;
+    private final ZoonEntityUseCase zoonEntityUseCase;
+    private final CodeEngineOutPort codeEngineOutPort;
+
+    @Override
+    public void validateByEntityName(Item item, String entityName) {
+        if (item == null) {
+            return;
+        }
+        if (entityName == null || entityName.isBlank()) {
+            throw new TechnicalException(
+                    "Cannot validate item " + item.getId() + ": entity name is missing",
+                    TECHNICAL_ERROR_ITEM_VALIDATION_RULE_ERROR_CODE, null);
+        }
+        ZoonEntity zoonEntity;
+        try {
+            zoonEntity = zoonEntityUseCase.findByNameLastVersion(entityName, item.getTenantId());
+        } catch (ResourceNotFoundBusinessException e) {
+            // fail-closed: senza definizione non si può escludere che una regola sia configurata
+            throw new TechnicalException(
+                    "Cannot validate item " + item.getId() + ": entity '" + entityName + "' is not resolvable",
+                    TECHNICAL_ERROR_ITEM_VALIDATION_RULE_ERROR_CODE, e);
+        }
+        validate(zoonEntity, item);
+    }
+
+    @Override
+    public void validate(ZoonEntity zoonEntity, Item item) {
+        if (zoonEntity == null || item == null) {
+            return;
+        }
+        ObjectId validationRuleId = zoonEntity.getValidationRuleId();
+        if (validationRuleId == null) {
+            return;
+        }
+
+        String tenantId = item.getTenantId() != null ? item.getTenantId() : zoonEntity.getTenantId();
+        Rule rule = ruleUseCase.findById(validationRuleId, tenantId);
+
+        Object ruleResponse;
+        try {
+            ruleResponse = codeEngineOutPort.executeRule(rule.getName(), rule.getCode(), buildParameters(item, tenantId));
+        } catch (Exception e) {
+            throw new TechnicalException(
+                    "Validation rule '" + rule.getName() + "' failed to execute for entity '" + zoonEntity.getEntityName() + "'",
+                    TECHNICAL_ERROR_ITEM_VALIDATION_RULE_ERROR_CODE, e);
+        }
+
+        List<String> messages = toMessages(ruleResponse, rule.getName());
+        if (!messages.isEmpty()) {
+            log.info("Validation rule '{}' rejected item of entity '{}': {}", rule.getName(), zoonEntity.getEntityName(), messages);
+            throw new ItemValidationException(messages, BUSINESS_RULE_VIOLATION_ITEM_VALIDATION_ERROR_CODE);
+        }
+    }
+
+    private Map<String, Object> buildParameters(Item item, String tenantId) {
+        Map<String, Object> parameters = new HashMap<>();
+        parameters.put(ITEM_LIST, List.of(item));
+        parameters.put(PROPERTY_TASK_ID, item.getWorkflowTaskId());
+        parameters.put(PROPERTY_INSTANCE_ID, item.getWorkflowInstanceId());
+        parameters.put(TENANT_ID, tenantId);
+        parameters.put(CONTAINER_ID, item.getContainerId());
+        parameters.put(PROCESS_ID, item.getProcessId());
+        parameters.put(CURRENT_USER_INFO, item.getCurrentUserInfo());
+        return parameters;
+    }
+
+    /**
+     * Normalizza il valore restituito dalla regola in una lista di messaggi.
+     * Un risultato non interpretabile è un errore tecnico, non un item valido.
+     */
+    private List<String> toMessages(Object ruleResponse, String ruleName) {
+        List<String> messages = new ArrayList<>();
+        if (ruleResponse == null) {
+            return messages;
+        }
+        if (!(ruleResponse instanceof List<?> rawMessages)) {
+            throw new TechnicalException(
+                    "Validation rule '" + ruleName + "' returned " + ruleResponse.getClass().getName() + " instead of a list of messages",
+                    TECHNICAL_ERROR_ITEM_VALIDATION_RULE_ERROR_CODE, null);
+        }
+        for (Object rawMessage : rawMessages) {
+            if (rawMessage == null) {
+                continue;
+            }
+            if (!(rawMessage instanceof String rawText)) {
+                // un elemento non testuale indica una regola scritta male: non trasformarlo
+                // in un messaggio mostrato all'utente
+                throw new TechnicalException(
+                        "Validation rule '" + ruleName + "' returned a message of type " + rawMessage.getClass().getName()
+                                + " instead of a string",
+                        TECHNICAL_ERROR_ITEM_VALIDATION_RULE_ERROR_CODE, null);
+            }
+            String message = rawText.trim();
+            if (!message.isEmpty()) {
+                messages.add(message);
+            }
+        }
+        return messages;
+    }
+}
