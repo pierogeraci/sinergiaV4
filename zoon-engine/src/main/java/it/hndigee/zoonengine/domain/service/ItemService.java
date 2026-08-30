@@ -124,7 +124,7 @@ public class ItemService implements ItemUseCase {
             if (taskSummary == null) {
                 // No workflow state → item is accessible without policy filtering
                 ItemDTO dto = mapToItemDTOWithJcrUUID(item);
-                overrideActionsFromLatestEntity(dto, tenantId, currentUserInfo, latestEntityCache);
+                overrideActionsFromLatestEntity(dto, item, tenantId, currentUserInfo, latestEntityCache);
                 fillTitleFallback(dto, tenantId, latestEntityCache);
                 refreshPermissionsFromLatestEntity(dto, item, tenantId, currentUserInfo, latestEntityCache);
                 response.add(dto);
@@ -145,7 +145,7 @@ public class ItemService implements ItemUseCase {
             }
 
             ItemDTO dto = mapToItemDTOWithJcrUUID(item);
-            overrideActionsFromLatestEntity(dto, tenantId, currentUserInfo, latestEntityCache);
+            overrideActionsFromLatestEntity(dto, item, tenantId, currentUserInfo, latestEntityCache);
             fillTitleFallback(dto, tenantId, latestEntityCache);
             refreshPermissionsFromLatestEntity(dto, item, tenantId, currentUserInfo, latestEntityCache);
             response.add(dto);
@@ -160,7 +160,7 @@ public class ItemService implements ItemUseCase {
      * Questo è necessario perché i label delle azioni vengono salvati nell'ItemDocument al
      * momento della creazione e non vengono aggiornati automaticamente quando l'entità cambia.
      */
-    private void overrideActionsFromLatestEntity(ItemDTO dto, String tenantId,
+    private void overrideActionsFromLatestEntity(ItemDTO dto, ItemDocument item, String tenantId,
             Map<String, Object> currentUserInfo, Map<String, ZoonEntity> latestEntityCache) {
         String entityName = dto.getEntityName();
         if (entityName == null || entityName.isBlank()) {
@@ -179,8 +179,17 @@ public class ItemService implements ItemUseCase {
                 log.warn("overrideActionsFromLatestEntity: latest entity null o senza policy per '{}'", entityName);
                 return;
             }
-            List<ZoonAction> freshActions = zoonPolicyUseCase.getActionListFromPolicyList(
-                    latestEntity.getPolicies(), currentUserInfo, tenantId);
+            // Stesso scope usato dall'esecuzione (ActionService autorizza sulla policy del nodo di
+            // workflow corrente): usare tutte le policy dell'entità mostrerebbe azioni appartenenti
+            // ad altri stati del workflow, che poi verrebbero rifiutate al momento del click.
+            List<ZoonPolicy> currentPolicies = getCurrentPoliciesForItem(item, latestEntity);
+            // I job incorporati nelle ACE sono fotografie storiche: vanno riallineati alla
+            // definizione corrente dell'entità, altrimenti un'azione aggiunta a un job dopo il
+            // salvataggio della policy non raggiunge mai il client.
+            List<ZoonJob> policyJobs = zoonPolicyUseCase.resolveJobsAgainstEntityDefinition(
+                    zoonPolicyUseCase.getJobListFromPolicyList(currentPolicies, currentUserInfo, tenantId),
+                    latestEntity);
+            List<ZoonAction> freshActions = zoonPolicyUseCase.getActionListFromJobList(policyJobs);
             if (freshActions == null) {
                 freshActions = List.of();
             }
@@ -637,7 +646,11 @@ public class ItemService implements ItemUseCase {
 
         List<ZoonPolicy> policies = zoonPolicyUseCase.findByPolicyId(zoonNode.getPolicyId(), tenantId);
         ZoonPolicy policyStart = policies.get(0);
-        List<ZoonJob> jobListFromAceList = zoonPolicyUseCase.getJobListFromAceList(policyStart.getAces(), currentUserInfo, tenantId);
+        // Riallineamento alla definizione corrente dei job dell'entità: le copie incorporate nelle
+        // ACE restano ferme alla versione presente quando la policy è stata salvata.
+        List<ZoonJob> jobListFromAceList = zoonPolicyUseCase.resolveJobsAgainstEntityDefinition(
+                zoonPolicyUseCase.getJobListFromAceList(policyStart.getAces(), currentUserInfo, tenantId),
+                zoonEntity);
 
         List<ZoonPermission> permissionListFromJobList = zoonPolicyUseCase.getPermissionListFromJobList(jobListFromAceList);
         ItemPermissionsDTO permissionsItemDTO = getPermissionsItemDTO(permissionListFromJobList);
@@ -654,7 +667,10 @@ public class ItemService implements ItemUseCase {
         // created.  If the start node does have ACEs but none match the current user, we do NOT fall
         // back — that is an intentional access-control decision and the user should see an empty action list.
         if (actionListFromJobList.isEmpty() && policyStart.getAces().isEmpty()) {
-            actionListFromJobList = zoonPolicyUseCase.getActionListFromPolicyList(zoonEntity.getPolicies(), currentUserInfo, tenantId)
+            actionListFromJobList = zoonPolicyUseCase.getActionListFromJobList(
+                            zoonPolicyUseCase.resolveJobsAgainstEntityDefinition(
+                                    zoonPolicyUseCase.getJobListFromPolicyList(zoonEntity.getPolicies(), currentUserInfo, tenantId),
+                                    zoonEntity))
                     .stream()
                     .filter(a -> a.getType() == ZoonAction.ZoonActionType.SALVA)
                     .collect(Collectors.toList());
@@ -954,7 +970,9 @@ public class ItemService implements ItemUseCase {
             List<ZoonPolicy> policies = getCurrentPoliciesForItem(item, entity);
             List<ZoonJob> jobs = policies.isEmpty()
                     ? List.of()
-                    : zoonPolicyUseCase.getJobListFromPolicyList(policies, currentUserInfo, tenantId);
+                    : zoonPolicyUseCase.resolveJobsAgainstEntityDefinition(
+                            zoonPolicyUseCase.getJobListFromPolicyList(policies, currentUserInfo, tenantId),
+                            entity);
             List<ZoonPermission> selectedPermissions = jobs == null || jobs.isEmpty()
                     ? List.of()
                     : zoonPolicyUseCase.getPermissionListFromJobList(jobs);
@@ -1111,7 +1129,10 @@ public class ItemService implements ItemUseCase {
             // tenantId sull'entità di dominio, quindi leggerlo dall'entità (padre o contenuta)
             // restituirebbe null e la query fallirebbe con DATABASE_NAME_NULL.
             ZoonEntity entityNameById = zoonEntityUseCase.findById(content.getId(), tenantId);
-            List<ZoonAction> actionList = zoonPolicyUseCase.getActionListFromPolicyList(entityNameById.getPolicies(), currentUserInfo, tenantId);
+            List<ZoonAction> actionList = zoonPolicyUseCase.getActionListFromJobList(
+                    zoonPolicyUseCase.resolveJobsAgainstEntityDefinition(
+                            zoonPolicyUseCase.getJobListFromPolicyList(entityNameById.getPolicies(), currentUserInfo, tenantId),
+                            entityNameById));
             actionList.stream().map(ZoonAction::getComponents).forEach(contentsList -> requiredAssets.put(content.getName(), contentsList.stream().map(Component::getName).toList()));
         }
         return requiredAssets;

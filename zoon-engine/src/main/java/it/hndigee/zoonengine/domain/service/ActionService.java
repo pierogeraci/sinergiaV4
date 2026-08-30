@@ -94,8 +94,10 @@ public class ActionService implements ActionUseCase {
                 // Item is in a JBpm workflow: authorize via the current workflow-node policy
                 ZoonPolicy nodePolicy = zoonPolicyUseCase.findByIdAndEntityId(
                         workflowNode.getPolicyId(), item.getZoonEntityModelId(), tenantId);
-                List<ZoonJob> nodeJobList = zoonPolicyUseCase.getJobListFromAceList(
-                        nodePolicy.getAces(), item.getCurrentUserInfo(), tenantId);
+                List<ZoonJob> nodeJobList = zoonPolicyUseCase.resolveJobsAgainstEntityDefinition(
+                        zoonPolicyUseCase.getJobListFromAceList(
+                                nodePolicy.getAces(), item.getCurrentUserInfo(), tenantId),
+                        zoonEntity);
                 permittedActions = zoonPolicyUseCase.getActionListFromJobList(nodeJobList);
             } else {
                 // Item was persisted via SALVA (no JBpm workflow state): re-authorize via start-node policy,
@@ -221,13 +223,17 @@ public class ActionService implements ActionUseCase {
                         RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE));
         List<ZoonPolicy> startPolicies = zoonPolicyUseCase.findByPolicyId(startNode.getPolicyId(), tenantId);
         ZoonPolicy policyStart = startPolicies.get(0);
-        List<ZoonJob> startJobList = zoonPolicyUseCase.getJobListFromAceList(
-                policyStart.getAces(), currentUserInfo, tenantId);
+        List<ZoonJob> startJobList = zoonPolicyUseCase.resolveJobsAgainstEntityDefinition(
+                zoonPolicyUseCase.getJobListFromAceList(policyStart.getAces(), currentUserInfo, tenantId),
+                zoonEntity);
         List<ZoonAction> actions = zoonPolicyUseCase.getActionListFromJobList(startJobList);
         // Fallback only when start node has no ACEs at all (workflow not yet configured)
         if (actions.isEmpty() && policyStart.getAces().isEmpty()) {
-            actions = zoonPolicyUseCase.getActionListFromPolicyList(
-                    zoonEntity.getPolicies(), currentUserInfo, tenantId);
+            actions = zoonPolicyUseCase.getActionListFromJobList(
+                    zoonPolicyUseCase.resolveJobsAgainstEntityDefinition(
+                            zoonPolicyUseCase.getJobListFromPolicyList(
+                                    zoonEntity.getPolicies(), currentUserInfo, tenantId),
+                            zoonEntity));
         }
         return actions;
     }

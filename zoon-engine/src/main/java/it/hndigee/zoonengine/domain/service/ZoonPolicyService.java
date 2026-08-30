@@ -9,6 +9,7 @@ import it.hndigee.zoonengine.domain.exception.BusinessRuleViolationException;
 import it.hndigee.zoonengine.domain.exception.ResourceNotFoundBusinessException;
 import it.hndigee.zoonengine.domain.model.*;
 import it.hndigee.zoonengine.infrastructure.rest.data.response.admin.ReferenceResponseDTO;
+import lombok.extern.slf4j.Slf4j;
 import org.bson.types.ObjectId;
 
 import java.time.Instant;
@@ -30,6 +31,7 @@ import static it.hndigee.zoonengine.infrastructure.codengine.utils.ConstCodeEngi
  *
  * Tutti i metodi validano gli input e sollevano eccezioni di dominio in caso di violazioni o risorse mancanti.
  */
+@Slf4j
 public class ZoonPolicyService implements ZoonPolicyUseCase {
 
     private final ZoonEntityUseCase zoonEntityUseCase;
@@ -811,6 +813,59 @@ public class ZoonPolicyService implements ZoonPolicyUseCase {
     @Override
     public List<ZoonJob> getJobListFromPolicyList(List<ZoonPolicy> policyList, Map<String, Object> currentUserInfo, String tenantId) {
         return getJobListFromAceList(getAceListFromPolicyList(policyList, currentUserInfo, tenantId), currentUserInfo, tenantId);
+    }
+
+    @Override
+    public List<ZoonJob> resolveJobsAgainstEntityDefinition(List<ZoonJob> jobList, ZoonEntity zoonEntity) {
+        if (jobList == null || jobList.isEmpty()) {
+            return List.of();
+        }
+        if (zoonEntity == null || zoonEntity.getJobs() == null || zoonEntity.getJobs().isEmpty()) {
+            // Nessuna definizione corrente con cui confrontarsi: si conserva quanto incorporato
+            // nell'ACE, che resta l'unica descrizione disponibile del job.
+            return jobList;
+        }
+
+        Map<ObjectId, ZoonJob> currentById = new HashMap<>();
+        Map<String, ZoonJob> currentByName = new HashMap<>();
+        Set<String> ambiguousNames = new HashSet<>();
+        for (ZoonJob current : zoonEntity.getJobs()) {
+            if (current == null) {
+                continue;
+            }
+            if (current.getId() != null) {
+                currentById.putIfAbsent(current.getId(), current);
+            }
+            if (current.getJobName() != null && currentByName.putIfAbsent(current.getJobName(), current) != null) {
+                // Più job con lo stesso nome sull'entità: il nome non è più una chiave affidabile.
+                ambiguousNames.add(current.getJobName());
+            }
+        }
+
+        List<ZoonJob> resolved = new ArrayList<>(jobList.size());
+        for (ZoonJob embedded : jobList) {
+            if (embedded == null) {
+                continue;
+            }
+            // Prima per identificativo; poi per nome, perché la creazione di una nuova versione
+            // dell'entità rigenera gli id dei job annidati e il nome resta l'unica chiave stabile.
+            ZoonJob current = embedded.getId() != null ? currentById.get(embedded.getId()) : null;
+            if (current == null && embedded.getJobName() != null && !ambiguousNames.contains(embedded.getJobName())) {
+                current = currentByName.get(embedded.getJobName());
+            }
+            if (current == null) {
+                // Il job non esiste più nella definizione corrente dell'entità (rimosso, rinominato
+                // o con nome duplicato quindi non risolvibile). La copia incorporata nell'ACE è
+                // l'unica traccia rimasta e non rispecchia più alcuna configurazione approvata:
+                // conservarla continuerebbe a concedere azioni e permessi di un job cancellato,
+                // quindi si scarta.
+                log.warn("Job '{}' (id {}) referenced by a policy ACE has no current definition on entity '{}': dropping it from the authorization set",
+                        embedded.getJobName(), embedded.getId(), zoonEntity.getEntityName());
+            } else {
+                resolved.add(current);
+            }
+        }
+        return resolved.stream().distinct().toList();
     }
 
     @Override

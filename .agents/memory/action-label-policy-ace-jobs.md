@@ -16,3 +16,10 @@ Aggiungere un'azione a un job e non vederla comparire nell'item non è un proble
 **Come diagnosticarlo:** confrontare l'identificativo del job nella definizione top-level dell'entità con quello del job copiato dentro l'ACE. Se differiscono, la policy è agganciata a una versione superata. L'elenco azioni top-level dell'entità può contenere l'azione nuova e trarre in inganno: serve solo come allow-list, non basta a farla comparire.
 
 **Attenzione:** la stessa asimmetria vale per permessi e componenti annidati nel job, non solo per le azioni.
+
+## Come risolvere: a lettura, per ID poi per nome, fail-closed
+Conviene riallineare in lettura anziché riscrivere le copie annidate: si sistemano anche i dati già disallineati, senza migrazioni. La corrispondenza va tentata prima per identificativo e poi per nome del job, perché una nuova versione dell'entità rigenera gli ID annidati e il nome resta l'unica chiave stabile. Con nomi duplicati sull'entità il nome non identifica più nulla: il riferimento va trattato come irrisolvibile invece di sceglierne uno a caso.
+
+**Fail-closed, ma solo quando esiste un termine di paragone:** se l'entità espone la definizione corrente dei job e il riferimento non si risolve, il job è stato rimosso o rinominato e va scartato — conservare la copia annidata continuerebbe a concedere azioni e permessi di una configurazione cancellata. Se invece l'entità non espone alcun job, la lista va restituita invariata: non c'è nulla con cui confrontarla, e scartare tutto sarebbe una revoca arbitraria.
+
+**Lo scope di lettura deve coincidere con quello di esecuzione.** Se l'esecuzione autorizza sulla policy del nodo di workflow corrente, la lista mostrata deve nascere dalla stessa policy: costruirla da tutte le policy dell'entità fa comparire azioni di altri stati, che poi vengono rifiutate al click. Risolvere gli snapshot senza allineare lo scope rende questo disallineamento molto più visibile, perché arrivano al client più azioni di prima.
