@@ -42,7 +42,7 @@
         "zoonAttachmentTooltip": "Enables the Attachments section on items of this entity in the Client UI",
         "layout": "Layout",
         "validationRuleId": "Validation rule",
-        "securityRuleId": "Creation rule",
+        "securityRuleId": "Security rule",
         "titleRuleId": "Title rule",
         "templateHtml": "HTML template",
         "jsScript": "Preload code",
@@ -66,7 +66,7 @@
         "searchable": "Searchable",
         "layout": "Layout",
         "validationRuleId": "Validation rule",
-        "securityRuleId": "Creation rule",
+        "securityRuleId": "Security rule",
         "titleRuleId": "Title rule",
         "templateHtml": "HTML template",
         "jsScript": "Preload code"
