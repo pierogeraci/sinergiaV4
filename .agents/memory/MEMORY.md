@@ -43,3 +43,5 @@
 - [Messaggi errore fra microservizi](error-message-nesting-microservices.md) — ogni hop reincapsula il corpo come stringa in `message`: l'Angular riceve JSON annidato e non mostra nulla.
 - [Validazione item fail-closed](item-validation-fail-closed.md) — l'entità va risolta dal documento persistito, mai dal payload; entità non risolvibile = scrittura bloccata.
 - [Versionamento asset embedded](asset-versioning-embedded.md) — asset GridFS legacy embedded possono non avere metadata.itemId: il versionamento deve risolverli anche per ObjectId.
+- [Regola che sostituisce il salvataggio](save-rule-substitution.md) — la regola dell'entità salva al posto del built-in; logica condivisa, nessun fallback, campo riusato.
+- [tenantId assente sull'entità](entity-tenantid-not-populated.md) — il servizio non popola il tenant sul dominio: propagarlo sempre dal contesto della richiesta.
