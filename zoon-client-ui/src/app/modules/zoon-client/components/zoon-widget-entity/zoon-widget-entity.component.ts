@@ -904,9 +904,19 @@ export class ZoonWidgetEntityComponent implements OnInit, OnDestroy, OnChanges, 
    * Execute selected common action
    * @param {MatSelectChange} event
    */
-  doExecuteSelectedCommonAction(event: MatSelectChange): void {
+  async doExecuteSelectedCommonAction(event: MatSelectChange): Promise<void> {
     const action = event.value;
     if (this._zWEntitySrv.executeActionValidity(this.selectionGroup.multipleSelection.selection.selected, action)) {
+      // La conferma vale anche sulla selezione multipla: qui l'azione colpisce più item
+      // contemporaneamente, quindi saltarla sarebbe ancora più dannoso.
+      if (!await this.confirmActionIfRequired(action)) {
+        // reset selected action
+        if (!!this.actionSelect) {
+          this.actionSelect.writeValue(undefined);
+        }
+        return;
+      }
+
       let jcrUUID = [];
       // set item JCRUUID List
       for (const item of this.selectionGroup.multipleSelection.selection.selected) {
@@ -945,9 +955,18 @@ export class ZoonWidgetEntityComponent implements OnInit, OnDestroy, OnChanges, 
    * @param {IItemAction} action
    * @param {IItem} item
    */
-  executeAction($event: MatOptionSelectionChange, action: IItemAction, item: IItem): void {
+  async executeAction($event: MatOptionSelectionChange, action: IItemAction, item: IItem): Promise<void> {
     if ($event.isUserInput) {
       if (this._zWEntitySrv.executeActionValidity([item], action)) {
+        // La conferma precede lo spinner: altrimenti girerebbe dietro la finestra di dialogo.
+        if (!await this.confirmActionIfRequired(action)) {
+          // reset selected action
+          if (!!this.actionSelect) {
+            this.actionSelect.writeValue(undefined);
+          }
+          return;
+        }
+
         // set condition for view spinner
         this.isLoading = true;
 
@@ -1533,6 +1552,10 @@ export class ZoonWidgetEntityComponent implements OnInit, OnDestroy, OnChanges, 
    * @param {IItemAction} action
    */
   async executeEntityAction(action: IItemAction): Promise<void> {
+    if (!await this.confirmActionIfRequired(action)) {
+      return;
+    }
+
     // init body for exeute action
     let body = {};
 
@@ -1581,6 +1604,32 @@ export class ZoonWidgetEntityComponent implements OnInit, OnDestroy, OnChanges, 
         this._zStoreSrv.generateEntitysFiltersEvent(); // generate event for all filters -> clientState - current - entitysState
         this._zStoreSrv.generateEntitysStateEvent(); // generate event for entitysState -> clientState - current - entitysState
       });
+  }
+
+  /**
+   * Chiede all'utente la conferma configurata sull'azione in Admin UI
+   * (campo "Messaggio di conferma"). Se il campo è vuoto l'azione procede senza chiedere nulla.
+   *
+   * @param {IItemAction} action azione che si sta per eseguire
+   * @return {Promise<boolean>} true se l'azione può proseguire
+   */
+  private async confirmActionIfRequired(action: IItemAction): Promise<boolean> {
+    if (!action || !action.confirmationMessage || action.confirmationMessage.trim() === '') {
+      return true;
+    }
+
+    try {
+      return await this._zSdkSrv.openConfirmDialog(
+        'zoon-client.widget-item.title-confirm',
+        action.confirmationMessage as any,
+        'zs-bg-red'
+      );
+    } catch (error) {
+      // Se la conferma non può essere mostrata l'azione non parte: su un'operazione
+      // potenzialmente distruttiva è preferibile bloccare piuttosto che procedere
+      // senza il consenso dell'utente.
+      return false;
+    }
   }
 
   /**

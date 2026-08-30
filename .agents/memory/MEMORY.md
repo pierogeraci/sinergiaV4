@@ -48,3 +48,4 @@
 - [Titolo item calcolo e persistenza](item-title-never-persisted.md) — titolo derivato ma persistito: ricalcolarlo sempre in scrittura, chi vince fra regola e proprietà, bonifiche all'avvio.
 - [Limite processi container](replit-pid-ceiling.md) — pids.max ~1024: con tutto avviato non parte una nuova JVM; l'errore mente parlando di memoria.
 - [Regola invocata dal client](client-invoked-rule-parameters.md) — l'endpoint regole esegue per nome con parametri del chiamante: canale per regole a fasi senza toccare i 4 microservizi.
+- [Campi di configurazione morti](dead-configuration-fields.md) — campo in Admin UI salvato ma mai messo nel DTO: cercarlo prima di costruire aggiramenti; attivarlo cambia i dati esistenti.

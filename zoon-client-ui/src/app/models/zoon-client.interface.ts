@@ -375,6 +375,11 @@ export interface IItemAction {
   hidden?: boolean;
   preAction?: string;
   postAction?: string;
+  /**
+   * Testo della richiesta di conferma configurato sull'azione in Admin UI.
+   * Se valorizzato, l'azione chiede conferma all'utente prima di essere eseguita.
+   */
+  confirmationMessage?: string;
   disabledIf?: string;
   hiddenIf?: string;
 }

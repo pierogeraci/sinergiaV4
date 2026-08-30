@@ -266,6 +266,9 @@ public class ActionService implements ActionUseCase {
                 actionMap.put(PROPERTY_HIDDEN_IF, action.getHidingCondition());
                 actionMap.put(PROPERTY_POST_ACTION, action.getPostExecutionScript());
                 actionMap.put(PROPERTY_PRE_ACTION, action.getPreExecutionScript());
+                // Senza questo campo un'azione distruttiva configurata con richiesta di
+                // conferma verrebbe eseguita senza chiederla dalle azioni di entità.
+                actionMap.put(PROPERTY_CONFIRMATION_MESSAGE, action.getConfirmationMessage());
                 actionMapList.add(actionMap);
             }
         }

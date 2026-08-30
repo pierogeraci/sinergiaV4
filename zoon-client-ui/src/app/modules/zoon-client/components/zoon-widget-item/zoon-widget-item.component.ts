@@ -1041,6 +1041,35 @@ export class ZoonWidgetItemComponent implements OnInit, OnDestroy {
       return;
     }
 
+    /**
+     * Richiesta di conferma configurata sull'azione in Admin UI ("Messaggio di conferma").
+     * Viene chiesta prima del preAction: se l'utente rinuncia non ha senso eseguire
+     * alcuna preparazione.
+     */
+    if (!!action.confirmationMessage && action.confirmationMessage.trim() !== '') {
+      let confermato = false;
+      try {
+        confermato = await this._zSdkSrv.openConfirmDialog(
+          'zoon-client.widget-item.title-confirm',
+          action.confirmationMessage as any,
+          'zs-bg-red'
+        );
+      } catch (error) {
+        // Se la conferma non può essere mostrata l'azione non parte: su un'operazione
+        // potenzialmente distruttiva è preferibile bloccare piuttosto che procedere
+        // senza il consenso dell'utente.
+        confermato = false;
+      }
+
+      if (!confermato) {
+        // reset selected action
+        if (!!this.actionSelect) {
+          this.actionSelect.writeValue(undefined);
+        }
+        return;
+      }
+    }
+
     /** preExecution action */
     if (!!this.importedCode[action.name]) {
       if (typeof this.importedCode[action.name].preAction === 'function') {
@@ -1651,6 +1680,32 @@ export class ZoonWidgetItemComponent implements OnInit, OnDestroy {
       }
     } catch (error) {
       // Retain the cached configuration: item details can still be consulted.
+    }
+  }
+
+  /**
+   * Chiede all'utente la conferma configurata sull'azione in Admin UI
+   * (campo "Messaggio di conferma"). Se il campo è vuoto l'azione procede senza chiedere nulla.
+   *
+   * @param {IItemAction} action azione che si sta per eseguire
+   * @return {Promise<boolean>} true se l'azione può proseguire
+   */
+  private async confirmActionIfRequired(action: IItemAction): Promise<boolean> {
+    if (!action || !action.confirmationMessage || action.confirmationMessage.trim() === '') {
+      return true;
+    }
+
+    try {
+      return await this._zSdkSrv.openConfirmDialog(
+        'zoon-client.widget-item.title-confirm',
+        action.confirmationMessage as any,
+        'zs-bg-red'
+      );
+    } catch (error) {
+      // Se la conferma non può essere mostrata l'azione non parte: su un'operazione
+      // potenzialmente distruttiva è preferibile bloccare piuttosto che procedere
+      // senza il consenso dell'utente.
+      return false;
     }
   }
 

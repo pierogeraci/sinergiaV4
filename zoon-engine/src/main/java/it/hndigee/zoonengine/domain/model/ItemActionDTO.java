@@ -23,6 +23,12 @@ public class ItemActionDTO {
     private String hiddenIf;
     private String postAction;
     private String preAction;
+    /**
+     * Testo della richiesta di conferma da mostrare prima di eseguire l'azione.
+     * Se valorizzato, il client chiede conferma all'utente e non invia la richiesta
+     * finché non la ottiene. Vuoto o assente significa nessuna conferma.
+     */
+    private String confirmationMessage;
     private String actionType;
     private boolean system;
     private List<String> required = new ArrayList<>();

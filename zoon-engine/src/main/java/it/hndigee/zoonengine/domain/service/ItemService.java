@@ -1113,6 +1113,7 @@ public class ItemService implements ItemUseCase {
             itemActionDTO.setHiddenIf(action.getHidingCondition());
             itemActionDTO.setPostAction(action.getPostExecutionScript());
             itemActionDTO.setPreAction(action.getPreExecutionScript());
+            itemActionDTO.setConfirmationMessage(action.getConfirmationMessage());
             itemActionDTO.setActionType(action.getType().toString());
             itemActionDTO.setRequired(action.getComponents() != null ? action.getComponents().stream().map(Component::getName).toList() : List.of());
             response.add(itemActionDTO);

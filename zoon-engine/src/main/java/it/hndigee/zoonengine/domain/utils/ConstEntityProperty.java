@@ -43,6 +43,7 @@ public class ConstEntityProperty {
     public static final String PROPERTY_HIDDEN_IF = "hiddenIf";
     public static final String PROPERTY_POST_ACTION = "postAction";
     public static final String PROPERTY_PRE_ACTION = "preAction";
+    public static final String PROPERTY_CONFIRMATION_MESSAGE = "confirmationMessage";
     public static final String PROPERTY_TASK_ID = "taskId";
     public static final String PROPERTY_INSTANCE_ID = "instanceId";
     public static final String PROPERTY_FILE_SIZE = "fileSize";
