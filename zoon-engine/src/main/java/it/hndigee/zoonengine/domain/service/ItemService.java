@@ -461,40 +461,64 @@ public class ItemService implements ItemUseCase {
         LinkedHashMap<String, Object> itemDocumentData = itemDocument.getData();
 
         ZoonEntity zoonEntity = zoonEntityUseCase.findById(itemDocument.getZoonEntityModelId(), tenantId);
+        if (zoonEntity == null || zoonEntity.getProperties() == null || itemDocumentData == null) {
+            return new ArrayList<>();
+        }
         ArrayList<ZoonProperty> propertyList = zoonEntity.getProperties();
 
-        List<ZoonProperty> zoonPropertyList = propertyList.stream().filter(property -> property.getType().equals(WEAKREFERENCE)).toList();
+        List<ZoonProperty> zoonPropertyList = propertyList.stream()
+                .filter(property -> property != null && property.getType() == WEAKREFERENCE)
+                .toList();
 
         List<RelatedItem> response = new ArrayList<>();
         for (ZoonProperty wekRefZoonProperty : zoonPropertyList) {
 
             String wekRefPropertyName = wekRefZoonProperty.getPropertyName();
-            List<LinkedHashMap<String, Object>> weakRefValue = (List<LinkedHashMap<String, Object>>) itemDocumentData.get(wekRefPropertyName);
+            Object rawWeakRefValue = itemDocumentData.get(wekRefPropertyName);
+            if (!(rawWeakRefValue instanceof List<?>)) {
+                continue;
+            }
 
-            int size = weakRefValue.size();
-            if (size > 0) {
-                RelatedItem relatedItem = new RelatedItem();
-                for (Reference reference : wekRefZoonProperty.getEntityReferenceList()) {
-                    ZoonEntity wekRefZoonEntityType = zoonEntityUseCase.findById(reference.getId(), tenantId);
-                    relatedItem.setColor(wekRefZoonEntityType.getColor());
-                    relatedItem.setEntityLabelMultilingual(wekRefZoonEntityType.getLabelSingle());
-                    relatedItem.setEntityName(wekRefZoonEntityType.getEntityName());
-
-                    SearchCriteria criteria = new SearchCriteria();
-                    SearchFilter searchFilter = new SearchFilter("data", EQ, AND, wekRefPropertyName);
-                    criteria.setFilters(List.of(searchFilter));
-                    relatedItem.setFilters(criteria);
-
-                    List<LinkedHashMap<String, Object>> itemList = new ArrayList<>();
-                    int limit = size < 4 ? size : 3;
-                    for (int i = 0; i < limit; i++) {
-                        itemList.add(weakRefValue.get(i));
-                    }
-
-                    relatedItem.setItemList(itemList);
-
-                    response.add(relatedItem);
+            List<LinkedHashMap<String, Object>> weakRefValue = new ArrayList<>();
+            for (Object weakReferenceValue : (List<?>) rawWeakRefValue) {
+                if (weakReferenceValue instanceof LinkedHashMap<?, ?>) {
+                    weakRefValue.add((LinkedHashMap<String, Object>) weakReferenceValue);
                 }
+            }
+            int size = weakRefValue.size();
+            ArrayList<Reference> entityReferenceList = wekRefZoonProperty.getEntityReferenceList();
+            if (size == 0 || entityReferenceList == null) {
+                continue;
+            }
+
+            for (Reference reference : entityReferenceList) {
+                if (reference == null || reference.getId() == null) {
+                    continue;
+                }
+                ZoonEntity wekRefZoonEntityType = zoonEntityUseCase.findById(reference.getId(), tenantId);
+                if (wekRefZoonEntityType == null) {
+                    continue;
+                }
+
+                RelatedItem relatedItem = new RelatedItem();
+                relatedItem.setColor(wekRefZoonEntityType.getColor());
+                relatedItem.setEntityLabelMultilingual(wekRefZoonEntityType.getLabelSingle());
+                relatedItem.setEntityName(wekRefZoonEntityType.getEntityName());
+
+                SearchCriteria criteria = new SearchCriteria();
+                SearchFilter searchFilter = new SearchFilter("data", EQ, AND, wekRefPropertyName);
+                criteria.setFilters(List.of(searchFilter));
+                relatedItem.setFilters(criteria);
+
+                List<LinkedHashMap<String, Object>> itemList = new ArrayList<>();
+                int limit = size < 4 ? size : 3;
+                for (int i = 0; i < limit; i++) {
+                    itemList.add(weakRefValue.get(i));
+                }
+
+                relatedItem.setItemList(itemList);
+
+                response.add(relatedItem);
             }
         }
 
@@ -503,7 +527,12 @@ public class ItemService implements ItemUseCase {
 
     @Override
     public ItemDocument getItemDocument(String itemId, String tenantId, String collectionName) {
-        Optional<ItemDocument> optionalItemDocument = mongoDbOutputPort.findById(new ObjectId(itemId), tenantId, collectionName, ItemDocument.class);
+        String normalizedCollectionName = collectionName;
+        if (normalizedCollectionName != null && !normalizedCollectionName.endsWith(INSTANCES)) {
+            normalizedCollectionName = normalizedCollectionName + INSTANCES;
+        }
+        Optional<ItemDocument> optionalItemDocument = mongoDbOutputPort.findById(
+                new ObjectId(itemId), tenantId, normalizedCollectionName, ItemDocument.class);
         if (optionalItemDocument.isEmpty()) {
             throw new ResourceNotFoundBusinessException("ItemDocument not found with id: " + itemId, RESOURCE_ITEM_NOT_FOUND_ERROR_CODE);
         }
