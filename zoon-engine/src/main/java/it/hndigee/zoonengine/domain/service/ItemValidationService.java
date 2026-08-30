@@ -82,6 +82,7 @@ public class ItemValidationService implements ItemValidationUseCase {
         Rule rule = ruleUseCase.findById(validationRuleId, tenantId);
 
         Map<String, Object> data = item.getItemDTO() != null ? item.getItemDTO().getData() : null;
+        boolean titleWasPresent = data != null && data.containsKey(PROPERTY_TITLE);
         Object previousTitle = data != null ? data.get(PROPERTY_TITLE) : null;
         boolean titleInjected = injectResolvedTitle(data, zoonEntity);
 
@@ -94,7 +95,13 @@ public class ItemValidationService implements ItemValidationUseCase {
                     TECHNICAL_ERROR_ITEM_VALIDATION_RULE_ERROR_CODE, e);
         } finally {
             if (titleInjected) {
-                data.put(PROPERTY_TITLE, previousTitle);
+                // se la chiave non c'era, va tolta: rimetterla a null aggiungerebbe ai dati
+                // persistiti un campo che il chiamante non aveva inviato
+                if (titleWasPresent) {
+                    data.put(PROPERTY_TITLE, previousTitle);
+                } else {
+                    data.remove(PROPERTY_TITLE);
+                }
             }
         }
 
@@ -149,7 +156,13 @@ public class ItemValidationService implements ItemValidationUseCase {
 
     /**
      * Normalizza il valore restituito dalla regola in una lista di messaggi.
-     * Un risultato non interpretabile è un errore tecnico, non un item valido.
+     *
+     * <p>I messaggi vengono riportati alla lettera: sono testi scritti dall'autore della regola
+     * e mostrati all'utente, quindi il servizio non li riformatta.</p>
+     *
+     * <p>Un risultato non interpretabile è un errore tecnico, non un item valido. Vale anche per
+     * un elemento nullo o vuoto: la regola ha voluto segnalare qualcosa ma non ha detto cosa,
+     * e scartarlo silenziosamente salverebbe un item che la regola intendeva rifiutare.</p>
      */
     private List<String> toMessages(Object ruleResponse, String ruleName) {
         List<String> messages = new ArrayList<>();
@@ -163,7 +176,9 @@ public class ItemValidationService implements ItemValidationUseCase {
         }
         for (Object rawMessage : rawMessages) {
             if (rawMessage == null) {
-                continue;
+                throw new TechnicalException(
+                        "Validation rule '" + ruleName + "' returned a null message",
+                        TECHNICAL_ERROR_ITEM_VALIDATION_RULE_ERROR_CODE, null);
             }
             if (!(rawMessage instanceof String rawText)) {
                 // un elemento non testuale indica una regola scritta male: non trasformarlo
@@ -173,10 +188,12 @@ public class ItemValidationService implements ItemValidationUseCase {
                                 + " instead of a string",
                         TECHNICAL_ERROR_ITEM_VALIDATION_RULE_ERROR_CODE, null);
             }
-            String message = rawText.trim();
-            if (!message.isEmpty()) {
-                messages.add(message);
+            if (rawText.isBlank()) {
+                throw new TechnicalException(
+                        "Validation rule '" + ruleName + "' returned an empty message",
+                        TECHNICAL_ERROR_ITEM_VALIDATION_RULE_ERROR_CODE, null);
             }
+            messages.add(rawText);
         }
         return messages;
     }

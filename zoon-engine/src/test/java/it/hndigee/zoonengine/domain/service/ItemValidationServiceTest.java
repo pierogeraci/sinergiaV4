@@ -128,16 +128,38 @@ class ItemValidationServiceTest {
     }
 
     @Test
-    @DisplayName("Messaggi vuoti o null vengono ignorati")
-    void should_ignore_blank_messages() throws Exception {
+    @DisplayName("Messaggio vuoto o null: errore tecnico, l'item non viene considerato valido")
+    void should_fail_closed_on_blank_messages() throws Exception {
         ObjectId ruleId = new ObjectId();
         when(ruleUseCase.findById(eq(ruleId), eq(TENANT_ID))).thenReturn(rule());
-        java.util.List<Object> messages = new java.util.ArrayList<>();
-        messages.add(null);
-        messages.add("   ");
-        when(codeEngineOutPort.executeRule(anyString(), anyString(), anyMap())).thenReturn(messages);
+        ZoonEntity zoonEntity = entityWithRule(ruleId);
 
-        service.validate(entityWithRule(ruleId), item());
+        java.util.List<Object> withNull = new java.util.ArrayList<>();
+        withNull.add(null);
+        when(codeEngineOutPort.executeRule(anyString(), anyString(), anyMap())).thenReturn(withNull);
+        assertThatThrownBy(() -> service.validate(zoonEntity, item()))
+                .isInstanceOf(TechnicalException.class);
+
+        when(codeEngineOutPort.executeRule(anyString(), anyString(), anyMap())).thenReturn(List.of("   "));
+        assertThatThrownBy(() -> service.validate(zoonEntity, item()))
+                .isInstanceOf(TechnicalException.class);
+    }
+
+    @Test
+    @DisplayName("Il messaggio della regola arriva all'utente alla lettera, senza riformattazioni")
+    void should_keep_rule_message_verbatim() throws Exception {
+        ObjectId ruleId = new ObjectId();
+        String paddedMessage = "  Titolo non valido.  ";
+        when(ruleUseCase.findById(eq(ruleId), eq(TENANT_ID))).thenReturn(rule());
+        when(codeEngineOutPort.executeRule(anyString(), anyString(), anyMap())).thenReturn(List.of(paddedMessage));
+
+        ZoonEntity zoonEntity = entityWithRule(ruleId);
+        Item item = item();
+
+        assertThatThrownBy(() -> service.validate(zoonEntity, item))
+                .isInstanceOf(ItemValidationException.class)
+                .satisfies(thrown -> assertThat(((ItemValidationException) thrown).getValidationMessages())
+                        .containsExactly(paddedMessage));
     }
 
     @Test
@@ -249,6 +271,29 @@ class ItemValidationServiceTest {
         assertThat(titleSeenByRule.get()).isEqualTo("VAL test conforme");
         // il titolo risolto non deve restare nella mappa che viene poi persistita
         assertThat(data.get("title")).isNull();
+    }
+
+    @Test
+    @DisplayName("Titolo: se la chiave non c'era non viene aggiunta, nemmeno quando la regola fallisce")
+    void should_not_add_the_title_key_when_it_was_absent() throws Exception {
+        ObjectId ruleId = new ObjectId();
+        when(ruleUseCase.findById(eq(ruleId), eq(TENANT_ID))).thenReturn(rule());
+
+        LinkedHashMap<String, Object> data = new LinkedHashMap<>();
+        data.put("titolo", "VAL test conforme");
+        Item item = itemWithData(data);
+
+        ZoonEntity zoonEntity = entityWithRule(ruleId);
+        zoonEntity.setProperties(new ArrayList<>(List.of(searchableStringProperty("titolo"))));
+
+        when(codeEngineOutPort.executeRule(anyString(), anyString(), anyMap()))
+                .thenThrow(new IllegalStateException("regola esplosa"));
+
+        assertThatThrownBy(() -> service.validate(zoonEntity, item))
+                .isInstanceOf(TechnicalException.class);
+
+        // nemmeno con "title" a null: sarebbe un campo mai inviato dal chiamante che finirebbe salvato
+        assertThat(data).doesNotContainKey("title");
     }
 
     @Test
