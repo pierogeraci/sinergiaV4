@@ -9,13 +9,18 @@ import it.hndigee.zoonengine.domain.exception.TechnicalException;
 import it.hndigee.zoonengine.domain.model.Item;
 import it.hndigee.zoonengine.domain.model.Rule;
 import it.hndigee.zoonengine.domain.model.ZoonEntity;
+import it.hndigee.zoonengine.domain.model.ZoonProperty;
+import it.hndigee.zoonengine.infrastructure.rest.data.request.admin.ItemDTO;
 import org.bson.types.ObjectId;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -217,6 +222,76 @@ class ItemValidationServiceTest {
         assertThatThrownBy(() -> service.validateByEntityName(item, ENTITY_NAME))
                 .isInstanceOf(TechnicalException.class);
         verifyNoInteractions(codeEngineOutPort);
+    }
+
+    @Test
+    @DisplayName("Titolo: la regola lo legge risolto dalle proprietà, ma non finisce nei dati salvati")
+    void should_expose_resolved_title_to_the_rule_without_persisting_it() throws Exception {
+        ObjectId ruleId = new ObjectId();
+        when(ruleUseCase.findById(eq(ruleId), eq(TENANT_ID))).thenReturn(rule());
+
+        LinkedHashMap<String, Object> data = new LinkedHashMap<>();
+        data.put("title", null);
+        data.put("titolo", "VAL test conforme");
+        Item item = itemWithData(data);
+
+        ZoonEntity zoonEntity = entityWithRule(ruleId);
+        zoonEntity.setProperties(new ArrayList<>(List.of(searchableStringProperty("titolo"))));
+
+        AtomicReference<Object> titleSeenByRule = new AtomicReference<>();
+        when(codeEngineOutPort.executeRule(anyString(), anyString(), anyMap())).thenAnswer(invocation -> {
+            titleSeenByRule.set(data.get("title"));
+            return List.of();
+        });
+
+        service.validate(zoonEntity, item);
+
+        assertThat(titleSeenByRule.get()).isEqualTo("VAL test conforme");
+        // il titolo risolto non deve restare nella mappa che viene poi persistita
+        assertThat(data.get("title")).isNull();
+    }
+
+    @Test
+    @DisplayName("Titolo già valorizzato: resta quello, anche se la regola solleva errori")
+    void should_keep_existing_title() throws Exception {
+        ObjectId ruleId = new ObjectId();
+        when(ruleUseCase.findById(eq(ruleId), eq(TENANT_ID))).thenReturn(rule());
+
+        LinkedHashMap<String, Object> data = new LinkedHashMap<>();
+        data.put("title", "titolo esplicito");
+        data.put("titolo", "altro valore");
+        Item item = itemWithData(data);
+
+        ZoonEntity zoonEntity = entityWithRule(ruleId);
+        zoonEntity.setProperties(new ArrayList<>(List.of(searchableStringProperty("titolo"))));
+
+        AtomicReference<Object> titleSeenByRule = new AtomicReference<>();
+        when(codeEngineOutPort.executeRule(anyString(), anyString(), anyMap())).thenAnswer(invocation -> {
+            titleSeenByRule.set(data.get("title"));
+            return List.of(ERROR_MESSAGE);
+        });
+
+        assertThatThrownBy(() -> service.validate(zoonEntity, item))
+                .isInstanceOf(ItemValidationException.class);
+
+        assertThat(titleSeenByRule.get()).isEqualTo("titolo esplicito");
+        assertThat(data.get("title")).isEqualTo("titolo esplicito");
+    }
+
+    private Item itemWithData(LinkedHashMap<String, Object> data) {
+        ItemDTO itemDTO = new ItemDTO();
+        itemDTO.setData(data);
+        Item item = item();
+        when(item.getItemDTO()).thenReturn(itemDTO);
+        return item;
+    }
+
+    private ZoonProperty searchableStringProperty(String propertyName) {
+        ZoonProperty property = new ZoonProperty();
+        property.setPropertyName(propertyName);
+        property.setSearchable(true);
+        property.setType(ZoonProperty.ZoonPropertyType.STRING);
+        return property;
     }
 
     @Test

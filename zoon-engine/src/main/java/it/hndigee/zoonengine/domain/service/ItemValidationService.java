@@ -10,6 +10,7 @@ import it.hndigee.zoonengine.domain.exception.TechnicalException;
 import it.hndigee.zoonengine.domain.model.Item;
 import it.hndigee.zoonengine.domain.model.Rule;
 import it.hndigee.zoonengine.domain.model.ZoonEntity;
+import it.hndigee.zoonengine.domain.utils.ItemTitleResolver;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.bson.types.ObjectId;
@@ -23,6 +24,7 @@ import static it.hndigee.zoonengine.domain.exception.BusinessExceptionErrorCode.
 import static it.hndigee.zoonengine.domain.exception.BusinessExceptionErrorCode.TECHNICAL_ERROR_ITEM_VALIDATION_RULE_ERROR_CODE;
 import static it.hndigee.zoonengine.domain.utils.ConstEntityProperty.PROPERTY_INSTANCE_ID;
 import static it.hndigee.zoonengine.domain.utils.ConstEntityProperty.PROPERTY_TASK_ID;
+import static it.hndigee.zoonengine.domain.utils.ConstEntityProperty.PROPERTY_TITLE;
 import static it.hndigee.zoonengine.infrastructure.codengine.utils.ConstCodeEngine.*;
 
 /**
@@ -79,6 +81,10 @@ public class ItemValidationService implements ItemValidationUseCase {
         String tenantId = item.getTenantId() != null ? item.getTenantId() : zoonEntity.getTenantId();
         Rule rule = ruleUseCase.findById(validationRuleId, tenantId);
 
+        Map<String, Object> data = item.getItemDTO() != null ? item.getItemDTO().getData() : null;
+        Object previousTitle = data != null ? data.get(PROPERTY_TITLE) : null;
+        boolean titleInjected = injectResolvedTitle(data, zoonEntity);
+
         Object ruleResponse;
         try {
             ruleResponse = codeEngineOutPort.executeRule(rule.getName(), rule.getCode(), buildParameters(item, tenantId));
@@ -86,6 +92,10 @@ public class ItemValidationService implements ItemValidationUseCase {
             throw new TechnicalException(
                     "Validation rule '" + rule.getName() + "' failed to execute for entity '" + zoonEntity.getEntityName() + "'",
                     TECHNICAL_ERROR_ITEM_VALIDATION_RULE_ERROR_CODE, e);
+        } finally {
+            if (titleInjected) {
+                data.put(PROPERTY_TITLE, previousTitle);
+            }
         }
 
         List<String> messages = toMessages(ruleResponse, rule.getName());
@@ -93,6 +103,36 @@ public class ItemValidationService implements ItemValidationUseCase {
             log.info("Validation rule '{}' rejected item of entity '{}': {}", rule.getName(), zoonEntity.getEntityName(), messages);
             throw new ItemValidationException(messages, BUSINESS_RULE_VIOLATION_ITEM_VALIDATION_ERROR_CODE);
         }
+    }
+
+    /**
+     * Valorizza temporaneamente {@code data.title} con il titolo risolto dalle proprietà
+     * dell'entità, così che una regola possa leggere il titolo dell'item.
+     *
+     * <p>Serve perché nessun percorso di salvataggio popola {@code data.title}: alla validazione
+     * il campo è sempre nullo e una regola che lo legge rifiuterebbe qualunque item. Il valore
+     * risolto è lo stesso che l'utente vede nella colonna "Titolo" dei risultati di ricerca.</p>
+     *
+     * <p>Il valore NON deve essere persistito: {@code data} è la stessa mappa che finisce su
+     * MongoDB e un titolo copiato lì diventerebbe stantio al primo rename. Il chiamante ripristina
+     * il valore precedente in un blocco {@code finally}.</p>
+     *
+     * @return true se il titolo è stato iniettato e va ripristinato dal chiamante
+     */
+    private boolean injectResolvedTitle(Map<String, Object> data, ZoonEntity zoonEntity) {
+        if (data == null) {
+            return false;
+        }
+        Object currentTitle = data.get(PROPERTY_TITLE);
+        if (currentTitle instanceof String text && !text.isBlank()) {
+            return false;
+        }
+        String resolvedTitle = ItemTitleResolver.resolve(data, zoonEntity);
+        if (resolvedTitle == null) {
+            return false;
+        }
+        data.put(PROPERTY_TITLE, resolvedTitle);
+        return true;
     }
 
     private Map<String, Object> buildParameters(Item item, String tenantId) {

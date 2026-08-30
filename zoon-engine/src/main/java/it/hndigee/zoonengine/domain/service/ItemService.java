@@ -8,6 +8,7 @@ import it.hndigee.zoonengine.domain.exception.BusinessRuleViolationException;
 import it.hndigee.zoonengine.domain.exception.ResourceNotFoundBusinessException;
 import it.hndigee.zoonengine.domain.exception.TechnicalException;
 import it.hndigee.zoonengine.domain.model.*;
+import it.hndigee.zoonengine.domain.utils.ItemTitleResolver;
 import it.hndigee.zoonengine.domain.model.search.SearchCriteria;
 import it.hndigee.zoonengine.domain.model.search.SearchFilter;
 import it.hndigee.zoonengine.domain.model.search.SearchType;
@@ -225,13 +226,6 @@ public class ItemService implements ItemUseCase {
         if (data == null) {
             return;
         }
-        Object title = data.get(PROPERTY_TITLE);
-        if (title instanceof String s && !s.isBlank()) {
-            return;
-        }
-        if (title != null && !(title instanceof String)) {
-            return;
-        }
         String entityName = dto.getEntityName();
         if (entityName == null || entityName.isBlank()) {
             return;
@@ -243,17 +237,9 @@ public class ItemService implements ItemUseCase {
                 return null;
             }
         });
-        if (latestEntity == null || latestEntity.getProperties() == null) {
-            return;
-        }
-        for (ZoonProperty property : latestEntity.getProperties()) {
-            if (property.isSearchable() && ZoonProperty.ZoonPropertyType.STRING.equals(property.getType())) {
-                Object value = data.get(property.getPropertyName());
-                if (value instanceof String s && !s.isBlank()) {
-                    data.put(PROPERTY_TITLE, s);
-                    return;
-                }
-            }
+        String title = ItemTitleResolver.resolve(data, latestEntity);
+        if (title != null) {
+            data.put(PROPERTY_TITLE, title);
         }
     }
 
