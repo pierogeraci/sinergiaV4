@@ -50,3 +50,4 @@
 - [Regola invocata dal client](client-invoked-rule-parameters.md) — l'endpoint regole esegue per nome con parametri del chiamante: canale per regole a fasi senza toccare i 4 microservizi.
 - [Template che svuota UI non correlate](angular-cd-abort-blank-ui.md) — un'eccezione di template ferma il change detection: dialoghi vuoti con dati corretti; liste vuote sono "vere".
 - [Campi di configurazione morti](dead-configuration-fields.md) — campo in Admin UI salvato ma mai messo nel DTO: cercarlo prima di costruire aggiramenti; attivarlo cambia i dati esistenti.
+- [Catena notifiche interne](notification-chain-contract.md) — il nome del campo item è il contratto fra i tre hop; header sensibili mai come parametri dei controller (aspect di log).

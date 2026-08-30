@@ -12,6 +12,7 @@ import it.hndigee.zoon.core.services.JcrSyncService;
 import it.hndigee.zoon.core.services.UserService;
 import it.hndigee.zoon.core.utils.ConstantsDoc;
 import it.hndigee.zoon.core.utils.ConstantsSwagger;
+import it.hndigee.zoon.core.utils.InternalApiKeyValidator;
 import it.hndigee.zoon.core.utils.RestTemplateB2B;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -50,13 +51,16 @@ public class CoreController {
      * @param jcrSyncService {@value ConstantsDoc#OTHER_PARAM_SERVICE}
      */
     @Autowired
-    public CoreController(EmailService emailService, UserService userService, ConfigService configService, JcrSyncService jcrSyncService, RestTemplateB2B restTemplateB2B) {
+    public CoreController(EmailService emailService, UserService userService, ConfigService configService, JcrSyncService jcrSyncService, RestTemplateB2B restTemplateB2B, InternalApiKeyValidator internalApiKeyValidator) {
         this.emailService = emailService;
         this.userService = userService;
         this.configService = configService;
         this.jcrSyncService = jcrSyncService;
         this.restTemplateB2B = restTemplateB2B;
+        this.internalApiKeyValidator = internalApiKeyValidator;
     }
+
+    private final InternalApiKeyValidator internalApiKeyValidator;
 
     private final UserService userService;
 
@@ -110,6 +114,9 @@ public class CoreController {
     @PostMapping(value = "/notifications/")
     @Operation(description = ConstantsSwagger.SWAGGER_SAVE_USER_PROFILE_NOTIFICATION)
     public ResponseEntity<Boolean> createUserProfileNotification(@Parameter(description = ConstantsDoc.DOC_USED_POST_DATA) @Valid @RequestBody UserProfileNotificationDTO userProfileNotificationDTO) {
+        // La chiave interna viene letta dalla richiesta e non passata come parametro:
+        // LogAspect serializza a log tutti gli argomenti dei controller.
+        internalApiKeyValidator.validateCurrentRequest("POST /core/notifications/");
         return new ResponseEntity<>(userService.saveUserProfileNotification(userProfileNotificationDTO), HttpStatus.OK);
     }
 

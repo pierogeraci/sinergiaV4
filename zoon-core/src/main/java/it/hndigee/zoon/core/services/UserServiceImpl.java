@@ -92,7 +92,20 @@ public class UserServiceImpl implements UserService {
             }
         }
         HttpHeaders requestHeaders = new HttpHeaders();
-        restTemplate.postForObject(ConstantsUrl.UserManager.POST_NOTIFICATION, userProfileNotificationDTO, requestHeaders, Object.class);
+        try {
+            restTemplate.postForObject(ConstantsUrl.UserManager.POST_NOTIFICATION, userProfileNotificationDTO, requestHeaders, Object.class);
+        } catch (RuntimeException ex) {
+            log.error("[Notify] Salvataggio notifica fallito su zoon-user-manager - mittente={} destinatario={} item={}: {}",
+                    userProfileNotificationDTO.getUserJcrUUIDNotificationSender(),
+                    userProfileNotificationDTO.getUserProfileJcrUUID(),
+                    userProfileNotificationDTO.getItemJcrUUID(),
+                    ex.getMessage(), ex);
+            throw ex;
+        }
+        log.info("[Notify] Notifica salvata - destinatario={} item={} entita={}",
+                userProfileNotificationDTO.getUserProfileJcrUUID(),
+                userProfileNotificationDTO.getItemJcrUUID(),
+                userProfileNotificationDTO.getEntityJcrName());
         return Boolean.TRUE;
     }
 

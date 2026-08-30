@@ -6,6 +6,7 @@ import it.hndigee.zoonengine.application.outputport.CommunicationOutputPort;
 import it.hndigee.zoonengine.application.outputport.RestTemplateOutputPort;
 import it.hndigee.zoonengine.domain.model.UserProfileNotificationDTO;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -13,13 +14,37 @@ import java.util.HashMap;
 import java.util.Map;
 
 
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class CommunicationAdapter implements CommunicationOutputPort {
 
-    @Value("microservice.core")
+    /**
+     * Header condiviso con zoon-core per riconoscere le chiamate interne fra microservizi.
+     */
+    public static final String INTERNAL_API_KEY_HEADER = "x-internal-api-key";
+
+    @Value("${microservice.core}")
     private String hostCore;
+
+    /**
+     * Chiave interna B2B: se valorizzata viene inviata a zoon-core sugli endpoint interni.
+     */
+    @Value("${security.internal.api-key:}")
+    private String internalApiKey;
+
     private final RestTemplateOutputPort restTemplateOutputPort;
+
+    /**
+     * Costruisce l'URL di zoon-core evitando doppie barre quando la proprietà termina con "/".
+     */
+    private String coreUrl(String path) {
+        String base = hostCore == null ? "" : hostCore.trim();
+        while (base.endsWith("/")) {
+            base = base.substring(0, base.length() - 1);
+        }
+        return base + path;
+    }
 
     @Override
     public void sendFullMail(String emailAddress, String language, String templateName, Map<String, Object> mapTemplateMail, String cc, String bcc, String subject, String tpl_inv_cfz, Map<String, Object> objectMap) {
@@ -32,7 +57,7 @@ public class CommunicationAdapter implements CommunicationOutputPort {
         headers.put("tpl_inv_cfz", tpl_inv_cfz);
         headers.put("templateName", templateName);
         // headers.put("idOrganization", Configuration.getIdOrganization().toString());
-        restTemplateOutputPort.post(hostCore + "/core/fullMail/", headers, objectMap, Boolean.class);
+        restTemplateOutputPort.post(coreUrl("/core/fullMail/"), headers, objectMap, Boolean.class);
     }
 
 
@@ -82,14 +107,37 @@ public class CommunicationAdapter implements CommunicationOutputPort {
 
     @Override
     public void notify(String userSenderId, String profileReceiverId, String text) {
-        UserProfileNotificationDTO UserProfileNotificationDTO = new UserProfileNotificationDTO(userSenderId, profileReceiverId, text);
-        sendRestTemplateNotify(UserProfileNotificationDTO);
+        validateNotificationInput(userSenderId, profileReceiverId, text);
+        sendRestTemplateNotify(new UserProfileNotificationDTO(userSenderId, profileReceiverId, text));
     }
 
     @Override
     public void notifyLinkItem(String userSenderId, String profileReceiverId, String text, String itemId, String itemTitle, String itemEntityType) {
-        UserProfileNotificationDTO UserProfileNotificationDTO = new UserProfileNotificationDTO(userSenderId, profileReceiverId, text, itemId, itemTitle, itemEntityType);
-        sendRestTemplateNotify(UserProfileNotificationDTO);
+        validateNotificationInput(userSenderId, profileReceiverId, text);
+        if (isBlank(itemId)) {
+            throw new IllegalArgumentException("notifyLinkItem: itemId obbligatorio per collegare la notifica a un item");
+        }
+        sendRestTemplateNotify(new UserProfileNotificationDTO(userSenderId, profileReceiverId, text, itemId, itemTitle, itemEntityType));
+    }
+
+    /**
+     * Fallisce subito con un messaggio chiaro invece di lasciare che zoon-user-manager
+     * risponda con un 412 incapsulato in più livelli di errore fra i microservizi.
+     */
+    private void validateNotificationInput(String userSenderId, String profileReceiverId, String text) {
+        if (isBlank(userSenderId)) {
+            throw new IllegalArgumentException("notify: userSenderId (jcrUUID utente mittente) obbligatorio");
+        }
+        if (isBlank(profileReceiverId)) {
+            throw new IllegalArgumentException("notify: profileReceiverId (jcrUUID profilo destinatario) obbligatorio");
+        }
+        if (isBlank(text)) {
+            throw new IllegalArgumentException("notify: il testo della notifica non può essere vuoto");
+        }
+    }
+
+    private boolean isBlank(String value) {
+        return value == null || value.trim().isEmpty();
     }
 
     @Override
@@ -107,8 +155,26 @@ public class CommunicationAdapter implements CommunicationOutputPort {
         Map<String, String> headers = new HashMap<>();
         headers.put("Content-Type", "application/json");
         headers.put("Accept", "application/json");
+        if (!isBlank(internalApiKey)) {
+            headers.put(INTERNAL_API_KEY_HEADER, internalApiKey);
+        }
         // headers.put("idOrganization", String.valueOf(Configuration.getIdOrganization()));
-        restTemplateOutputPort.post(hostCore + "/core/notifications/", headers, userProfileNotificationDTO, Boolean.class);
+        String url = coreUrl("/core/notifications/");
+        try {
+            restTemplateOutputPort.post(url, headers, userProfileNotificationDTO, Boolean.class);
+            log.info("[Notify] Notifica inviata a zoon-core: destinatario={} item={} entita={}",
+                    userProfileNotificationDTO.getUserProfileJcrUUID(),
+                    userProfileNotificationDTO.getItemJcrUUID(),
+                    userProfileNotificationDTO.getEntityJcrName());
+        } catch (RuntimeException ex) {
+            log.error("[Notify] Invio notifica fallito su {} - mittente={} destinatario={} item={}: {}",
+                    url,
+                    userProfileNotificationDTO.getUserJcrUUIDNotificationSender(),
+                    userProfileNotificationDTO.getUserProfileJcrUUID(),
+                    userProfileNotificationDTO.getItemJcrUUID(),
+                    ex.getMessage(), ex);
+            throw ex;
+        }
     }
 
 
@@ -119,7 +185,7 @@ public class CommunicationAdapter implements CommunicationOutputPort {
         headers.put("templateName", templateName);
         // headers.put("idOrganization", Configuration.getIdOrganization().toString());
 
-        restTemplateOutputPort.post(hostCore + "/core/mail/", headers, mapTemplateMail, Boolean.class);
+        restTemplateOutputPort.post(coreUrl("/core/mail/"), headers, mapTemplateMail, Boolean.class);
     }
 
 }

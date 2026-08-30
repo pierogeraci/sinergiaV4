@@ -427,7 +427,7 @@ public class JcrEntityServiceImpl implements JcrEntityService {
                     UserProfileNotificationDTO userProfileNotificationDTO = new UserProfileNotificationDTO();
                     userProfileNotificationDTO.setUserJcrUUIDNotificationSender(authInfo.getJcrUUIDUser());
                     userProfileNotificationDTO.setUserProfileJcrUUID(profileJcrUUID);
-                    userProfileNotificationDTO.setItemId(itemId);
+                    userProfileNotificationDTO.setItemJcrUUID(itemId);
                     userProfileNotificationDTO.setItemTitle((String) item.get("title"));
                     userProfileNotificationDTO.setEntityJcrName((String) item.get("entityJcrName"));
                     userProfileNotificationDTO.setMessage(!StringUtils.isEmpty(text) ? text : language.equals(Multilingual.IT) ? ConstantsMultilingual.MSG_NOTIFY_ADD_COLLABORATOR.getIt() : ConstantsMultilingual.MSG_NOTIFY_ADD_COLLABORATOR.getEn());

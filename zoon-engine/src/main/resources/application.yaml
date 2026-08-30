@@ -88,6 +88,11 @@ microservice:
   core: ${MICROSERVICE_CORE_URL:http://localhost:8088}
   entity: ${MICROSERVICE_ENTITY_URL:http://localhost:8084}
   user-manager: ${MICROSERVICE_USER_MANAGER_URL:http://localhost:8082}
+security:
+  internal:
+    # Chiave condivisa per le chiamate B2B verso gli endpoint interni di zoon-core.
+    # Se vuota, le chiamate restano non autenticate (comportamento storico) e zoon-core lo segnala a log.
+    api-key: ${INTERNAL_API_KEY:}
 file:
   width: 150
   height: 150
