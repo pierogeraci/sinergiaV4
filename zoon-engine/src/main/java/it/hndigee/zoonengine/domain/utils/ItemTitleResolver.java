@@ -8,17 +8,16 @@ import java.util.Map;
 import static it.hndigee.zoonengine.domain.utils.ConstEntityProperty.PROPERTY_TITLE;
 
 /**
- * Risolve il titolo di un item.
+ * Risolve il titolo di un item dalle proprietà dell'entità.
  *
- * <p>{@code data.title} viene inizializzato a null alla creazione dell'item e non è mai
- * valorizzato in scrittura: nessun percorso di salvataggio lo popola. Chi ha bisogno di un
- * titolo (la colonna "Titolo" dei risultati di ricerca, le regole di validazione) deve quindi
- * ricavarlo dalla prima proprietà stringa ricercabile non vuota dell'entità, tipicamente
- * {@code titolo}.</p>
+ * <p>Il titolo generico dell'item ({@code data.title}) non ha un campo dedicato nella form:
+ * è la prima proprietà stringa ricercabile non vuota dell'entità, tipicamente {@code titolo}.
+ * Il salvataggio lo ricalcola e lo persiste ad ogni scrittura, così che ordinamento e ricerca
+ * per titolo lavorino su un campo realmente valorizzato.</p>
  *
- * <p>La logica sta qui, e non duplicata nei singoli servizi, perché lettura e validazione
- * devono mostrare all'utente lo stesso titolo: se divergessero, una regola potrebbe rifiutare
- * un titolo diverso da quello che l'utente vede in elenco.</p>
+ * <p>La logica sta qui, e non duplicata nei singoli servizi, perché scrittura, lettura e
+ * validazione devono mostrare all'utente lo stesso titolo: se divergessero, una regola potrebbe
+ * rifiutare un titolo diverso da quello che l'utente vede in elenco.</p>
  */
 public final class ItemTitleResolver {
 
@@ -26,6 +25,16 @@ public final class ItemTitleResolver {
     }
 
     /**
+     * Titolo da mostrare in lettura.
+     *
+     * <p>Se l'entità ha una regola del titolo, il titolo salvato è quello prodotto dalla regola e
+     * vince: qui la regola non è eseguibile e ricavarlo dalle proprietà mostrerebbe in elenco un
+     * titolo diverso da quello persistito, su cui invece lavorano ordinamento e ricerca.</p>
+     *
+     * <p>Negli altri casi vincono le proprietà: sugli item scritti da percorsi che non calcolano il
+     * titolo, il valore in {@code data.title} può essere il residuo di un salvataggio precedente e
+     * non riflettere quello che l'utente ha appena scritto nel form.</p>
+     *
      * @return il titolo ricavato dalle proprietà dell'entità, altrimenti quello eventualmente
      * presente in {@code data}, oppure {@code null} se non è possibile ricavarne uno.
      */
@@ -33,22 +42,22 @@ public final class ItemTitleResolver {
         if (data == null) {
             return null;
         }
-        String titleFromProperties = resolveFromProperties(data, zoonEntity);
-        if (titleFromProperties != null) {
-            return titleFromProperties;
-        }
         Object title = data.get(PROPERTY_TITLE);
-        return title instanceof String text && !text.isBlank() ? text : null;
+        String storedTitle = title instanceof String text && !text.isBlank() ? text : null;
+        if (storedTitle != null && zoonEntity != null && zoonEntity.getTitleRuleId() != null) {
+            return storedTitle;
+        }
+        String titleFromProperties = resolveFromProperties(data, zoonEntity);
+        return titleFromProperties != null ? titleFromProperties : storedTitle;
     }
 
     /**
      * Ricava il titolo dalla prima proprietà stringa ricercabile non vuota dell'entità,
      * ignorando il valore eventualmente presente in {@code data.title}.
      *
-     * <p>Le proprietà hanno la precedenza sul campo {@code title} perché quest'ultimo non viene
-     * mai aggiornato in scrittura: un valore trovato lì è il residuo di un salvataggio precedente
-     * e non riflette quello che l'utente ha appena scritto nel form. Darvi retta significherebbe,
-     * per esempio, validare il titolo vecchio invece di quello nuovo.</p>
+     * <p>È la variante da usare in scrittura: il titolo persistito è una copia derivata e va
+     * ricalcolato ad ogni salvataggio, altrimenti al primo rename resterebbe quello vecchio
+     * (il client rimanda indietro il titolo che ha ricevuto in lettura).</p>
      *
      * @return il titolo ricavato dalle proprietà, oppure {@code null} se nessuna è valorizzata.
      */

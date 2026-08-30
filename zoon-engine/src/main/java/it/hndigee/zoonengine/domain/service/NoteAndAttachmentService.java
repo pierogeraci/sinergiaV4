@@ -187,7 +187,9 @@ public class NoteAndAttachmentService implements NoteAndAttachmentUseCase {
         SearchCriteriaDTO searchCriteria = new SearchCriteriaDTO();
         searchCriteria.setPageSize(pageSize);
         searchCriteria.setPageNumber(pageNumber);
-        searchCriteria.setSortOrder(new SearchSortOrder(PROPERTY_TITLE, DESC));
+        // il titolo è un campo dentro data: ordinare su "title" ordinerebbe su un campo
+        // inesistente nei documenti, lasciando i risultati nell'ordine naturale di Mongo
+        searchCriteria.setSortOrder(new SearchSortOrder(DATA + PROPERTY_TITLE, DESC));
         searchCriteria.setEntityList(List.of(ZOON_NOTE));
         searchCriteria.setSearchType(NORMAL);
         SearchFilter searchFilter1 = new SearchFilter(DATA + PROPERTY_TITLE, CONTAINS, OR, search);

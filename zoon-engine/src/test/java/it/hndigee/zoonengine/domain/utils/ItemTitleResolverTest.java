@@ -2,6 +2,7 @@ package it.hndigee.zoonengine.domain.utils;
 
 import it.hndigee.zoonengine.domain.model.ZoonEntity;
 import it.hndigee.zoonengine.domain.model.ZoonProperty;
+import org.bson.types.ObjectId;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -14,8 +15,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Verifica la precedenza fra il titolo ricavato dalle proprietà dell'entità e il campo
- * {@code data.title}, che nessun percorso di salvataggio aggiorna e che quindi può contenere
- * il residuo di un salvataggio precedente.
+ * {@code data.title}, che i percorsi di salvataggio esterni al built-in non aggiornano e che
+ * quindi può contenere il residuo di un salvataggio precedente.
  */
 class ItemTitleResolverTest {
 
@@ -62,6 +63,33 @@ class ItemTitleResolverTest {
 
         assertThat(ItemTitleResolver.resolve(data, entityWithProperties("titolo", "descrizione")))
                 .isEqualTo("descrizione valorizzata");
+    }
+
+    @Test
+    @DisplayName("Entità con regola del titolo: vince il titolo salvato, non la proprietà")
+    void should_prefer_the_stored_title_when_a_title_rule_is_configured() {
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("title", "DOC-001 Contratto");
+        data.put("titolo", "Contratto");
+
+        ZoonEntity zoonEntity = entityWithProperties("titolo");
+        zoonEntity.setTitleRuleId(new ObjectId());
+
+        // il titolo salvato è quello prodotto dalla regola: qui non è rieseguibile e mostrarne
+        // un altro scollegherebbe l'elenco da ordinamento e ricerca
+        assertThat(ItemTitleResolver.resolve(data, zoonEntity)).isEqualTo("DOC-001 Contratto");
+    }
+
+    @Test
+    @DisplayName("Entità con regola del titolo ma titolo non ancora salvato: si ricade sulla proprietà")
+    void should_fall_back_to_the_property_when_the_rule_title_is_missing() {
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("titolo", "Contratto");
+
+        ZoonEntity zoonEntity = entityWithProperties("titolo");
+        zoonEntity.setTitleRuleId(new ObjectId());
+
+        assertThat(ItemTitleResolver.resolve(data, zoonEntity)).isEqualTo("Contratto");
     }
 
     @Test

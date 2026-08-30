@@ -1,6 +1,7 @@
 package it.hndigee.zoonengine.domain.service;
 
 import it.hndigee.zoonengine.application.inputport.ItemSaveUseCase;
+import it.hndigee.zoonengine.application.inputport.ItemTitleUseCase;
 import it.hndigee.zoonengine.application.inputport.ItemValidationUseCase;
 import it.hndigee.zoonengine.application.inputport.ZoonEntityUseCase;
 import it.hndigee.zoonengine.application.outputport.MongoDbOutputPort;
@@ -22,6 +23,7 @@ import java.util.Map;
 import static it.hndigee.zoonengine.domain.exception.BusinessExceptionErrorCode.RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE;
 import static it.hndigee.zoonengine.domain.utils.ConstEntityProperty.PROPERTY_ASSET_LIST;
 import static it.hndigee.zoonengine.domain.utils.ConstEntityProperty.PROPERTY_ITEM_ID;
+import static it.hndigee.zoonengine.domain.utils.ConstEntityProperty.PROPERTY_TITLE;
 import static it.hndigee.zoonengine.domain.utils.ConstEntityProperty.PROPERTY_ZOON_FILE_ASSET;
 import static it.hndigee.zoonengine.infrastructure.codengine.utils.ConstCodeEngine.CURRENT_USER;
 
@@ -30,6 +32,8 @@ import static it.hndigee.zoonengine.infrastructure.codengine.utils.ConstCodeEngi
  *
  * <p>I passi eseguiti, nell'ordine, sono:</p>
  * <ol>
+ *     <li>calcolo del titolo generico dell'item ({@code data.title}), così che la regola di
+ *         validazione veda lo stesso titolo che verrà salvato;</li>
  *     <li>regola di validazione dell'entità (blocca la scrittura se produce errori);</li>
  *     <li>per un item esistente, merge dei soli campi dati provenienti dalla richiesta nel documento
  *         già persistito, così da preservare {@code taskSummary}, metadati di creazione e ogni altro
@@ -50,6 +54,7 @@ public class ItemSaveService implements ItemSaveUseCase {
     private final ItemDocumentMapper itemDocumentMapper;
     private final ZoonEntityUseCase zoonEntityUseCase;
     private final ItemValidationUseCase itemValidationUseCase;
+    private final ItemTitleUseCase itemTitleUseCase;
 
     @Override
     public Item save(Item item) {
@@ -60,6 +65,10 @@ public class ItemSaveService implements ItemSaveUseCase {
     @Override
     public Item save(ZoonEntity zoonEntity, Item item) {
         String tenantId = item.getTenantId();
+
+        // Il titolo generico viene calcolato prima della validazione, così che una regola che lo
+        // legge veda esattamente il valore che verrà persistito.
+        applyResolvedTitle(zoonEntity, item);
 
         // La regola di validazione configurata sull'entità viene eseguita prima di qualunque
         // scrittura: se produce messaggi di errore il salvataggio non avviene affatto.
@@ -98,6 +107,25 @@ public class ItemSaveService implements ItemSaveUseCase {
         }
         savedItem.setContexVariable(tenantId, item.getContainerId(), item.getProcessId(), item.getCurrentUserInfo());
         return savedItem;
+    }
+
+    /**
+     * Scrive nei dati dell'item il titolo generico ({@code data.title}) che verrà persistito.
+     *
+     * <p>Il valore viene sempre ricalcolato e sovrascrive quello in arrivo dalla richiesta: il
+     * client rimanda indietro il titolo che ha ricevuto in lettura, quindi fidarsene lascerebbe
+     * il vecchio titolo dopo un rename.</p>
+     *
+     * <p>Quando non è possibile ricavare un titolo la chiave viene messa a {@code null} invece di
+     * essere lasciata com'era: un titolo precedente rimasto lì punterebbe a un valore che l'item
+     * non ha più, facendolo comparire nelle ricerche sbagliate.</p>
+     */
+    private void applyResolvedTitle(ZoonEntity zoonEntity, Item item) {
+        if (item.getItemDTO() == null || item.getItemDTO().getData() == null) {
+            return;
+        }
+        String resolvedTitle = itemTitleUseCase.resolveTitle(zoonEntity, item);
+        item.getItemDTO().getData().put(PROPERTY_TITLE, resolvedTitle);
     }
 
     private void putIdentifiers(Item item, String idHex) {

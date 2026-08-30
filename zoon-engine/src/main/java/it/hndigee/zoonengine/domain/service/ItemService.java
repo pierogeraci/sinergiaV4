@@ -216,10 +216,13 @@ public class ItemService implements ItemUseCase {
      * jcrUUID non è persistito in MongoDB ma è usato dal Client UI per la navigazione al form di modifica.
      */
     /**
-     * data.title viene inizializzato a null alla creazione dell'item e non è mai
-     * valorizzato per gli item esistenti: nella tabella dei risultati di ricerca
-     * globale (colonna "Titolo") le righe risulterebbero vuote. Se title è vuoto,
-     * usa la prima proprietà stringa ricercabile non vuota (es. "titolo").
+     * Riempie {@code data.title} in lettura quando il documento non lo ha valorizzato.
+     *
+     * <p>Il salvataggio persiste il titolo, ma restano i documenti scritti prima e quelli che
+     * il backfill non ha ancora raggiunto: senza questo ripiego la colonna "Titolo" dei
+     * risultati di ricerca resterebbe vuota per quelle righe. Usa la stessa risoluzione del
+     * salvataggio (prima proprietà stringa ricercabile non vuota, es. "titolo"), così il
+     * titolo mostrato non cambia quando il documento viene poi riscritto.</p>
      */
     private void fillTitleFallback(ItemDTO dto, String tenantId, Map<String, ZoonEntity> latestEntityCache) {
         Map<String, Object> data = dto.getData();
@@ -270,6 +273,12 @@ public class ItemService implements ItemUseCase {
                 .toList();
         List<String> fieldNameList = new ArrayList<>(propertyNameList);
 
+        // Il titolo persistito è un campo a sé: quando l'entità ha una regola del titolo può
+        // contenere testo che nessuna proprietà riporta (un codice, un prefisso), ed è comunque
+        // il valore mostrato in elenco. Cercarlo qui evita che l'utente non trovi un item
+        // digitando esattamente il titolo che ha davanti.
+        fieldNameList.add(DATA + PROPERTY_TITLE);
+
         List<String> struturepropertyNameList = zoonEntity.getStructuredProperties().stream()
                 .flatMap(zoonStructuredProperty -> zoonStructuredProperty.getProperties().stream())
                 .filter(zoonProperty -> zoonProperty.isSearchable()
@@ -278,17 +287,9 @@ public class ItemService implements ItemUseCase {
                 .toList();
         fieldNameList.addAll(struturepropertyNameList);
 
-        if (fieldNameList.isEmpty()) {
-            // No searchable string property: a free-text search must match nothing,
-            // not silently return the whole list.
-            SearchFilter neverMatch = new SearchFilter();
-            neverMatch.setFieldName("_id");
-            neverMatch.setOperationType(it.hndigee.zoonengine.domain.model.search.SearchOperationType.EQ);
-            neverMatch.setLogicalCondition(it.hndigee.zoonengine.domain.model.search.SearchLogicalCondition.AND);
-            neverMatch.setValue("__zoon_general_search_no_match__");
-            return List.of(neverMatch);
-        }
-
+        // La lista non è mai vuota (il titolo c'è sempre): un'entità senza proprietà stringa
+        // ricercabili resta cercabile per titolo invece di ricadere in una ricerca che, senza
+        // alcun campo su cui filtrare, restituirebbe l'intero elenco.
         return SearchFilter.searchFilterZoonGeneralSearch(fieldNameList, value);
     }
 

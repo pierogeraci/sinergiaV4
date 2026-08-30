@@ -97,12 +97,21 @@ public class BeanConfig {
      * Persistenza built-in dell'azione SALVA, condivisa fra ActionService (quando l'entità non ha
      * una regola di creazione/salvataggio) e ZoonSDK.saveItem (usato dalla regola che la sostituisce).
      *
-     * <p>@Lazy su ItemValidationUseCase: ItemValidationService -> CodeEngineOutPort -> ZoonSDK ->
-     * ItemSaveUseCase chiuderebbe un ciclo di dipendenze fra bean.</p>
+     * <p>@Lazy su ItemValidationUseCase e ItemTitleUseCase: entrambi passano da CodeEngineOutPort ->
+     * ZoonSDK -> ItemSaveUseCase e chiuderebbero un ciclo di dipendenze fra bean.</p>
      */
     @Bean
-    ItemSaveService itemSaveService(MongoDbOutputPort<ItemDocument> mongoDbOutputPort, ItemDocumentMapper itemDocumentMapper, ZoonEntityUseCase zoonEntityUseCase, @org.springframework.context.annotation.Lazy ItemValidationUseCase itemValidationUseCase) {
-        return new ItemSaveService(mongoDbOutputPort, itemDocumentMapper, zoonEntityUseCase, itemValidationUseCase);
+    ItemSaveService itemSaveService(MongoDbOutputPort<ItemDocument> mongoDbOutputPort, ItemDocumentMapper itemDocumentMapper, ZoonEntityUseCase zoonEntityUseCase, @org.springframework.context.annotation.Lazy ItemValidationUseCase itemValidationUseCase, @org.springframework.context.annotation.Lazy ItemTitleUseCase itemTitleUseCase) {
+        return new ItemSaveService(mongoDbOutputPort, itemDocumentMapper, zoonEntityUseCase, itemValidationUseCase, itemTitleUseCase);
+    }
+
+    /**
+     * Calcolo del titolo generico dell'item persistito ad ogni salvataggio, con eventuale
+     * esecuzione della regola del titolo configurata sull'entità (titleRuleId).
+     */
+    @Bean
+    ItemTitleService itemTitleService(RuleUseCase ruleUseCase, CodeEngineOutPort codeEngineOutPort) {
+        return new ItemTitleService(ruleUseCase, codeEngineOutPort);
     }
 
     /**

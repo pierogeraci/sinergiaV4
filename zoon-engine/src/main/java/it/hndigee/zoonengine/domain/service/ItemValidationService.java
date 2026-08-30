@@ -117,27 +117,32 @@ public class ItemValidationService implements ItemValidationUseCase {
      * Valorizza temporaneamente {@code data.title} con il titolo risolto dalle proprietà
      * dell'entità, così che una regola possa leggere il titolo dell'item.
      *
-     * <p>Serve perché nessun percorso di salvataggio popola {@code data.title}: alla validazione
-     * il campo è nullo sugli item nuovi e una regola che lo legge rifiuterebbe qualunque item.</p>
+     * <p>Il salvataggio built-in calcola il titolo prima di chiamare la validazione, quindi lì il
+     * campo è già allineato. Serve per i percorsi che validano un item senza passarci
+     * (create/update via ZoonSDK): lì il campo sarebbe nullo o residuo di un salvataggio
+     * precedente, e una regola che lo legge rifiuterebbe qualunque item o controllerebbe il titolo
+     * vecchio invece di quello appena scritto dall'utente.</p>
      *
      * <p>Il titolo ricavato dalle proprietà ha la precedenza anche quando {@code data.title} è già
-     * valorizzato: su un item esistente quel valore è il residuo di un salvataggio precedente, e
-     * validarlo significherebbe controllare il titolo vecchio invece di quello appena scritto
-     * dall'utente. Per lo stesso motivo, se l'utente ha svuotato il titolo la regola deve vedere
-     * un titolo vuoto e poterlo rifiutare, non ereditare il residuo.</p>
+     * valorizzato, e viene iniettato anche quando risulta vuoto: se l'utente ha svuotato la
+     * proprietà-titolo la regola deve vedere il vuoto e poterlo rifiutare, non ereditare il
+     * residuo.</p>
      *
-     * <p>Se l'entità non ha alcuna proprietà da cui ricavare un titolo non c'è nulla da iniettare
-     * e i dati restano come sono: sopprimere il campo lì significherebbe nascondere alla regola
-     * l'unico titolo disponibile.</p>
+     * <p>Due eccezioni, in cui i dati restano come sono. Se l'entità non ha alcuna proprietà da cui
+     * ricavare un titolo non c'è nulla da iniettare, e sopprimere il campo nasconderebbe alla
+     * regola l'unico titolo disponibile. Se l'entità ha una regola del titolo, il titolo non si
+     * deriva dalle proprietà: derivarlo qui mostrerebbe alla regola di validazione un titolo
+     * diverso da quello che verrà salvato.</p>
      *
-     * <p>Il valore NON deve essere persistito: {@code data} è la stessa mappa che finisce su
-     * MongoDB e un titolo copiato lì diventerebbe stantio al primo rename. Il chiamante ripristina
-     * il valore precedente in un blocco {@code finally}.</p>
+     * <p>Il valore iniettato qui NON deve essere persistito: {@code data} è la stessa mappa che
+     * finisce su MongoDB e scriverci un titolo senza passare dal calcolo del salvataggio lo
+     * renderebbe stantio al primo rename. Il chiamante ripristina il valore precedente in un
+     * blocco {@code finally}.</p>
      *
      * @return true se il titolo è stato iniettato e va ripristinato dal chiamante
      */
     private boolean injectResolvedTitle(Map<String, Object> data, ZoonEntity zoonEntity) {
-        if (data == null || !ItemTitleResolver.hasTitleProperty(zoonEntity)) {
+        if (data == null || !ItemTitleResolver.hasTitleProperty(zoonEntity) || zoonEntity.getTitleRuleId() != null) {
             return false;
         }
         String resolvedTitle = ItemTitleResolver.resolveFromProperties(data, zoonEntity);

@@ -20,6 +20,7 @@ import java.util.stream.Collectors;
 import static it.hndigee.zoonengine.domain.model.search.SearchSortDirection.DESC;
 import static it.hndigee.zoonengine.domain.model.search.SearchType.MY_ITEMS;
 import static it.hndigee.zoonengine.domain.model.search.SearchType.OTHER_ITEMS;
+import static it.hndigee.zoonengine.domain.utils.ConstEntityProperty.DATA;
 import static it.hndigee.zoonengine.domain.utils.ConstEntityProperty.PROPERTY_TITLE;
 import static it.hndigee.zoonengine.domain.utils.ConstResponse.KEY;
 
@@ -150,7 +151,9 @@ public class UtilityService implements UtilityUseCase {
         SearchCriteriaDTO searchCriteria = new SearchCriteriaDTO();
         searchCriteria.setPageSize(pageSize);
         searchCriteria.setPageNumber(pageNumber);
-        searchCriteria.setSortOrder(new SearchSortOrder(PROPERTY_TITLE, DESC));
+        // il titolo è un campo dentro data: ordinare su "title" ordinerebbe su un campo
+        // inesistente nei documenti, lasciando i risultati nell'ordine naturale di Mongo
+        searchCriteria.setSortOrder(new SearchSortOrder(DATA + PROPERTY_TITLE, DESC));
 
         List<String> allCustomEntitiesForProfile = itemUseCase.getAllCustomEntitiesForProfile(currentUserInfo, tenantId).stream()
                 .map(map -> (String) map.get(KEY)).toList();
