@@ -40,7 +40,7 @@ class RuleControllerTest {
         originalParameters.put("name", "Mario");
         RuleTestRequest request = new RuleTestRequest("EchoRule", "public class EchoRule {}", originalParameters);
 
-        when(codeEngineOutPort.executeRule(eq("EchoRule"), eq(request.getCode()), anyMap()))
+        when(codeEngineOutPort.executeRuleForTest(eq("EchoRule"), eq(request.getCode()), anyMap()))
                 .thenAnswer(invocation -> {
                     Map<String, Object> runtimeParameters = invocation.getArgument(2);
                     runtimeParameters.put("zoonSDK", "runtime-only");
@@ -62,7 +62,7 @@ class RuleControllerTest {
                 "BrokenRule",
                 "public class BrokenRule {}",
                 new LinkedHashMap<>());
-        when(codeEngineOutPort.executeRule(anyString(), anyString(), anyMap()))
+        when(codeEngineOutPort.executeRuleForTest(anyString(), anyString(), anyMap()))
                 .thenThrow(new IllegalStateException("errore controllato"));
 
         RuleTestResponse response = controller.testRule(request).getBody();

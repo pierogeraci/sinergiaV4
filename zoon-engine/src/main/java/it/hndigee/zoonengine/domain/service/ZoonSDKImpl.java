@@ -14,6 +14,7 @@ import org.springframework.stereotype.Component;
 
 import java.lang.reflect.InvocationTargetException;
 import java.util.List;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.stream.Collectors;
 
@@ -25,9 +26,27 @@ public class ZoonSDKImpl implements ZoonSDK {
 
     private final ZoonSDKUseCase zoonSDKUseCase;
     private final ItemSaveUseCase itemSaveUseCase;
+    private boolean readOnly;
+
+    /**
+     * Creates a copy that preserves read access to the SDK while rejecting
+     * operations with persistent or external side effects.
+     */
+    public ZoonSDKImpl readOnlyCopy() {
+        ZoonSDKImpl copy = new ZoonSDKImpl(zoonSDKUseCase, itemSaveUseCase);
+        copy.readOnly = true;
+        return copy;
+    }
+
+    private void ensureWritable(String operation) {
+        if (readOnly) {
+            throw new IllegalStateException(String.format(READ_ONLY_TEST_ERROR_PREFIX, operation));
+        }
+    }
 
     @Override
     public Item save(Item item, Map<String, Object> parameters) {
+        ensureWritable("save");
         if (item.getId() == null) {
             return zoonSDKUseCase.createItem(item, parameters);
         } else {
@@ -37,6 +56,7 @@ public class ZoonSDKImpl implements ZoonSDK {
 
     @Override
     public Item saveItem(Item item) {
+        ensureWritable("saveItem");
         return itemSaveUseCase.save(item);
     }
 
@@ -47,27 +67,32 @@ public class ZoonSDKImpl implements ZoonSDK {
 
     @Override
     public boolean deleteItemById(String itemId, String collectionName, Map<String, Object> parameters) {
+        ensureWritable("deleteItemById");
         return zoonSDKUseCase.deleteItemById(new ObjectId(itemId), collectionName, (String) parameters.get(TENANT_ID), (Map<String, Object>) parameters.get(CURRENT_USER_INFO));
     }
 
     @Override
     public boolean deleteItem(Item item) {
+        ensureWritable("deleteItem");
         return zoonSDKUseCase.deleteItem(item, item.getCurrentUserInfo());
     }
 
     @Override
     public void deleteItems(List<Item> items, Map<String, Object> parameters) {
+        ensureWritable("deleteItems");
         zoonSDKUseCase.deleteItems(items, (String) parameters.get(TENANT_ID), (Map<String, Object>) parameters.get(CURRENT_USER_INFO));
     }
 
     @Override
     public void deleteItemsByIds(List<String> listIds, String collectionName, Map<String, Object> parameters) {
+        ensureWritable("deleteItemsByIds");
         zoonSDKUseCase.deleteItemByIdS(listIds.stream().map(ObjectId::new).collect(Collectors.toList()), collectionName,
                 (String) parameters.get(TENANT_ID), (Map<String, Object>) parameters.get(CURRENT_USER_INFO));
     }
 
     @Override
     public void signal(Item item) {
+        ensureWritable("signal");
 
         if (item.getCurrentUserInfo().get(CURRENT_PROFILE) == null) {
             throw new IllegalArgumentException("Current profile info is required to signal a task");
@@ -80,6 +105,7 @@ public class ZoonSDKImpl implements ZoonSDK {
 
     @Override
     public void signal(Item item, Map<String, Object> workflowParams) {
+        ensureWritable("signal");
 
         if (item.getCurrentUserInfo().get(CURRENT_PROFILE) == null) {
             throw new IllegalArgumentException("Current profile info is required to signal a task");
@@ -93,66 +119,84 @@ public class ZoonSDKImpl implements ZoonSDK {
 
     @Override
     public void assignTask(Item item, String profileId) {
+        ensureWritable("assignTask");
         zoonSDKUseCase.assignTask(item, profileId, item.getTenantId());
     }
 
     @Override
     public Object executeRule(String name, Map<String, Object> params) throws CompileException, ClassNotFoundException, InvocationTargetException, NoSuchMethodException, InstantiationException, IllegalAccessException {
-        return zoonSDKUseCase.executeRule(name, params);
+        if (!readOnly) {
+            return zoonSDKUseCase.executeRule(name, params);
+        }
+
+        Map<String, Object> safeParameters = new LinkedHashMap<>(params);
+        safeParameters.put(ZOON_SDK, this);
+        return zoonSDKUseCase.executeRule(name, safeParameters);
     }
 
     @Override
     public Object executeAction(String name, Item item, Map<String, Object> parameters) throws CompileException, ClassNotFoundException, InvocationTargetException, NoSuchMethodException, InstantiationException, IllegalAccessException {
+        ensureWritable("executeAction");
         return zoonSDKUseCase.executeAction(name, item, parameters);
     }
 
     @Override
     public void sendFullMail(String emailAddress, String language, String templateName, Map<String, Object> mapTemplateMail, String cc, String bcc, String subject, String tpl_inv_cfz, List<Asset> attachments) {
+        ensureWritable("sendFullMail");
         zoonSDKUseCase.sendFullMail(emailAddress, language, templateName, mapTemplateMail, cc, bcc, subject, tpl_inv_cfz, attachments);
     }
 
     @Override
     public void notify(String userSenderId, String profileReceiverId, String text) {
+        ensureWritable("notify");
         zoonSDKUseCase.notify(userSenderId, profileReceiverId, text);
     }
 
     @Override
     public void notifyLinkItem(String userSenderId, String profileReceiverId, String text, Item item) {
+        ensureWritable("notifyLinkItem");
         zoonSDKUseCase.notifyLinkItem(userSenderId, profileReceiverId, text, item);
     }
 
     @Override
     public void sendGenericMail(UserModel userReciver, String testo) {
+        ensureWritable("sendGenericMail");
         zoonSDKUseCase.sendGenericMail(userReciver, testo);
     }
 
     @Override
     public void sendMailTextAndTemplate(UserModel userReciver, String testo, String templateName) {
+        ensureWritable("sendMailTextAndTemplate");
         zoonSDKUseCase.sendMailTextAndTemplate(userReciver, testo, templateName);
     }
 
     @Override
     public void sendMailTextAndTemplate(String emailReciver, String testo, String templateName) {
+        ensureWritable("sendMailTextAndTemplate");
         zoonSDKUseCase.sendMailTextAndTemplate(emailReciver, testo, templateName);
     }
 
     @Override
     public void sendMailTemplate(UserModel userReciver, String templateName) {
+        ensureWritable("sendMailTemplate");
         zoonSDKUseCase.sendMailTemplate(userReciver, templateName);
     }
 
     @Override
     public void sendMailTemplate(String emailReciver, String templateName) {
+        ensureWritable("sendMailTemplate");
         zoonSDKUseCase.sendMailTemplate(emailReciver, templateName);
     }
 
     @Override
     public void sendApprovalMail(UserModel userSender, UserModel userReciver, String entityName) {
+        ensureWritable("sendApprovalMail");
         zoonSDKUseCase.sendApprovalMail(userSender, userReciver, entityName);
     }
 
     @Override
     public void sendMailMapTemplate(UserModel userReciver, String templateName, Map<String, Object> mapTemplate) {
+        ensureWritable("sendMailMapTemplate");
         zoonSDKUseCase.sendMailMapTemplate(userReciver, templateName, mapTemplate);
     }
 

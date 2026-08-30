@@ -11,6 +11,8 @@ import java.util.Map;
 
 public interface ZoonSDK {
 
+    String READ_ONLY_TEST_ERROR_PREFIX = "Janino rule test is read-only: operation '%s' was blocked; no data was changed.";
+
     Item save(Item item, Map<String, Object> parameters);
 
     /**

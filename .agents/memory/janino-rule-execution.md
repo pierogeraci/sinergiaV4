@@ -2,6 +2,7 @@
 name: Janino rule execution
 description: Come l'engine compila/esegue le regole Java salvate e le trappole (template fisso, nome classe, alias itemId).
 ---
+- Le prove interattive devono usare un SDK in sola lettura distinto dal percorso operativo; la protezione va propagata anche alle regole annidate, mantenendo disponibili le sole operazioni di lettura.
 - `JaninoCodeEngine.executeRule(name, code, params)` compila `code` e fa `loadClass(name)` + invoca `run(Map)`. Il nome classe nel sorgente DEVE coincidere col **nome della regola**, non col nome dell'azione: ActionService deve passare `rule.getName()`.
 - Il codice salvato NON deve dichiarare `package rules;` (i template di RuleConfiguration lo fanno): con il package la classe è `rules.X` mentre `loadClass` cerca `X` → ClassNotFoundException. Verificato compilando/eseguendo una regola reale con SimpleCompiler.
 - Janino accetta bene raw types, `instanceof`, try/catch e costanti statiche; evitare comunque generics dichiarati, lambda e stream nelle regole.

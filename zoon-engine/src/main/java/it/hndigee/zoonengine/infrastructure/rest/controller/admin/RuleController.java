@@ -79,7 +79,7 @@ public class RuleController {
                 : new LinkedHashMap<>(request.getParameters());
 
         try {
-            Object result = codeEngineOutPort.executeRule(request.getName(), request.getCode(), parameters);
+            Object result = codeEngineOutPort.executeRuleForTest(request.getName(), request.getCode(), parameters);
             return ResponseEntity.ok(RuleTestResponse.success(result));
         } catch (CompileException | ClassNotFoundException | NoSuchMethodException
                  | InstantiationException | IllegalAccessException e) {
