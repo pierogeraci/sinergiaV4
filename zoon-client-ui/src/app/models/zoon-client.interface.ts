@@ -309,8 +309,10 @@ export interface IChangePasswordPayload {
  * Interface input of Confirm dialog
  */
 export interface IConfirmDialog {
-  title: string;
-  message: string;
+  /** Chiave di traduzione oppure testo già pronto per lingua */
+  title: string | IMultilingual;
+  /** Chiave di traduzione oppure testo già pronto per lingua */
+  message: string | IMultilingual;
   labelButtonConfim: string;
   styleButtonConfim: string;
 }

@@ -1,4 +1,4 @@
-import {Injectable} from '@angular/core';
+import {Injectable, NgZone} from '@angular/core';
 import {HttpClient, HttpHeaders} from '@angular/common/http';
 import {UntypedFormGroup} from '@angular/forms';
 import {Location} from '@angular/common';
@@ -69,6 +69,7 @@ export class ZoonSdkService {
               private _zClientHttpSrv: ZoonClientHttpService,
               private _zCommonPathSrv: ZoonCommonPathService,
               private _location: Location,
+              private _ngZone: NgZone,
               private _matDialog: MatDialog) {
     this._of = of;
     this._filter = filter;
@@ -561,7 +562,7 @@ export class ZoonSdkService {
       'zs-bg-darkblue'
    ).then(result => {console.log( result);});
    **/
-  async openConfirmDialog(title: string | IMultilingual, message: IMultilingual, styleButtonConfim = 'zs-bg-darkblue'): Promise<boolean> {
+  async openConfirmDialog(title: string | IMultilingual, message: string | IMultilingual, styleButtonConfim = 'zs-bg-darkblue'): Promise<boolean> {
     const config = Z_CONFIRM_DIALOG_CONFIG;
 
     config.data = {
@@ -571,7 +572,11 @@ export class ZoonSdkService {
       styleButtonConfim
     };
 
-    const confirmDialogRef = this._matDialog.open(ZoonWidgetConfirmDialogComponent, config);
+    // Il dialogo va aperto dentro la zona Angular. Se la chiamata arriva da un
+    // contesto esterno (per esempio codice dell'azione eseguito dinamicamente),
+    // la finestra viene creata ma il suo contenuto non viene mai aggiornato:
+    // testi e pulsanti resterebbero vuoti.
+    const confirmDialogRef = this._ngZone.run(() => this._matDialog.open(ZoonWidgetConfirmDialogComponent, config));
     return await confirmDialogRef.afterClosed()
       .toPromise()
       .then(result => {

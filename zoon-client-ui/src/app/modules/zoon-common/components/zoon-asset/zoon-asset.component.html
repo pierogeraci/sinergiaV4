@@ -106,7 +106,12 @@
           <!-- Lock asset (check-in) -->
           <div *ngSwitchCase="'check_in'" class="text-truncate">
             <!-- lock asset by my profile-->
-            <div *ngIf="!!assetData?.owner">
+            <!-- Il lucchetto va mostrato solo quando c'è davvero chi tiene bloccato
+                 l'asset: il servizio restituisce owner come lista vuota quando non è
+                 bloccato, e una lista vuota risulta comunque "valorizzata". Senza
+                 questo controllo la lettura di repr solleva un errore che interrompe
+                 l'aggiornamento dell'intera pagina. -->
+            <div *ngIf="!!assetData?.owner?.repr">
               <!-- lock document when form is not modified AND is just locked-->
               <mat-icon class="zs-size--48 zoon-zs-height--48 zs-text-color--carbongray d-flex align-items-center zoon-cursor--default"
                         matTooltip="{{'zoon-client.item-asset-item.lock-asset.tooltip' | translate}} {{assetData?.owner?.repr[language]}}">lock</mat-icon>

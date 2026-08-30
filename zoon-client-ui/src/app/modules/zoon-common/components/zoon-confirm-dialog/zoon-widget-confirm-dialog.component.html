@@ -4,13 +4,13 @@
   <div class="row">
     <div class="col-12 pt-4 pb-2 px-4">
       <div class="zs-font-size--16 zs-font-weight--700 zs-text-color--dark mb-1 zs-letter-spacing--025 zs-line-height--1_5    zs-font-size--16 zs-text-color--dark font-weight-600">
-        {{!!data.title[language] ? data.title[language] : data.title | translate}}
+        {{titleText}}
       </div>
     </div>
 
     <div class="col-12 px-4 mb-4">
       <!--  Message -->
-      <div class="d-flex" [innerHTML]="!!data.message[language] ? data.message[language] : data.message | translate">
+      <div class="d-flex" [innerHTML]="messageText">
       </div>
     </div>
 
@@ -22,14 +22,14 @@
 
   <button mat-stroked-button class="zs-border-darkblue text-uppercase zs-letter-spacing--05 me-1"
           (click)="doRejectDialog()"
-          matTooltip="{{'zoon-confirm-dialog.reject.label' | translate}}">
-    {{'zoon-confirm-dialog.reject.label' | translate}}
+          matTooltip="{{labelReject}}">
+    {{labelReject}}
   </button>
 
   <button mat-flat-button class="zs-bg-red text-uppercase zs-text-color--white zs-letter-spacing--05 ms-1"
           [ngClass]="data.styleButtonConfim"
           (click)="doAcceptDialog()"
-          matTooltip="{{data.labelButtonConfim | translate}}">
-    {{data.labelButtonConfim | translate}}
+          matTooltip="{{labelConfirm}}">
+    {{labelConfirm}}
   </button>
 </div>

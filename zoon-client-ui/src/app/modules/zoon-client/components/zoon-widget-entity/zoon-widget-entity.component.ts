@@ -1619,9 +1619,13 @@ export class ZoonWidgetEntityComponent implements OnInit, OnDestroy, OnChanges, 
     }
 
     try {
+      // Testo già pronto: passato per lingua così il dialogo non lo scambia per
+      // una chiave di traduzione.
+      const messaggio: IMultilingual = {it: action.confirmationMessage, en: action.confirmationMessage};
+
       return await this._zSdkSrv.openConfirmDialog(
         'zoon-client.widget-item.title-confirm',
-        action.confirmationMessage as any,
+        messaggio,
         'zs-bg-red'
       );
     } catch (error) {
