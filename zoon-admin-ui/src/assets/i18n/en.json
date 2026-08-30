@@ -130,6 +130,9 @@
       },
       "placeholder": {
         "description": "Rule description"
+      },
+      "usage-option": {
+        "creation": "security"
       }
     }
   },

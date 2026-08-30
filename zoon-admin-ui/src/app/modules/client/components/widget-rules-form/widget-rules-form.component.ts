@@ -14,6 +14,7 @@ import {
 } from '../../../shared/components/widget-confirm-dialog/widget-confirm-dialog.component';
 
 // services
+import {TranslateService} from '@ngx-translate/core';
 import {HttpRuleService} from '../../services/http-rule.service';
 
 // interfaces
@@ -52,6 +53,7 @@ export class WidgetRulesFormComponent implements OnInit {
    */
   constructor(private fb: FormBuilder,
               private _httpRuleSrv: HttpRuleService,
+              private _translateSrv: TranslateService,
               private _router: Router,
               private _route: ActivatedRoute,
               private _matDialog: MatDialog) {
@@ -109,6 +111,22 @@ export class WidgetRulesFormComponent implements OnInit {
    * Get config rule by language
    * @param {string} language
    */
+  /**
+   * Etichetta da mostrare per un tipo di regola.
+   * Il valore inviato al backend resta invariato: qui si traduce solo cio' che legge l'utente.
+   * Se per il tipo non esiste una traduzione si mostra il valore cosi' come arriva.
+   * @param {string} type tipo di regola restituito dal backend
+   * @return {string} etichetta da mostrare
+   */
+  usageLabel(type: string): string {
+    if (!type) {
+      return type;
+    }
+    const key = 'form.rules.usage-option.' + type.toLowerCase();
+    const label = this._translateSrv.instant(key);
+    return label === key ? type : label;
+  }
+
   async getConfigRuleByLanaguage(language: string): Promise<void> {
     try {
       const response = await firstValueFrom(this._httpRuleSrv.getConfigurationRuleByLanguage(language));

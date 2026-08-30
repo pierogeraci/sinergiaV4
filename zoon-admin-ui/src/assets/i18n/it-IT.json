@@ -468,6 +468,9 @@
       "hint": {
         "name": "(il nome della regola deve coincidere col nome della classe Java)",
         "description": "(descrizione facoltativa, visibile nella lista delle regole)"
+      },
+      "usage-option": {
+        "creation": "sicurezza"
       }
     },
     "structure": {

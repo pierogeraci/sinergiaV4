@@ -93,7 +93,7 @@
                         (selectionChange)="changeType($event)">
               <option></option>
               <mat-option *ngFor="let type of typesRule" [value]="type">
-                {{ type }}
+                {{ usageLabel(type) }}
               </mat-option>
             </mat-select>
             @if (rulesForm.get('usage')?.invalid && rulesForm.get('usage')?.touched) {
