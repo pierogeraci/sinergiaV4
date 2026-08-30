@@ -1,7 +1,7 @@
 package it.hndigee.zoonengine.domain.service;
 
 import it.hndigee.zoonengine.application.inputport.ActionUseCase;
-import it.hndigee.zoonengine.application.inputport.ItemValidationUseCase;
+import it.hndigee.zoonengine.application.inputport.ItemSaveUseCase;
 import it.hndigee.zoonengine.application.inputport.RuleUseCase;
 import it.hndigee.zoonengine.application.inputport.ZoonActionUseCase;
 import it.hndigee.zoonengine.application.inputport.ZoonEntityUseCase;
@@ -20,9 +20,7 @@ import org.bson.types.ObjectId;
 import org.codehaus.commons.compiler.CompileException;
 
 import java.lang.reflect.InvocationTargetException;
-import java.time.Instant;
 import java.util.*;
-import java.util.Date;
 
 import it.hndigee.zoonengine.infrastructure.persistence.entity.TaskSummaryDocument;
 import it.hndigee.zoonengine.infrastructure.persistence.entity.ZoonNodeDocument;
@@ -46,7 +44,7 @@ public class ActionService implements ActionUseCase {
     private final ZoonActionUseCase actionUseCase;
     private final ZoonEntityUseCase zoonEntityUseCase;
     private final ZoonPolicyUseCase zoonPolicyUseCase;
-    private final ItemValidationUseCase itemValidationUseCase;
+    private final ItemSaveUseCase itemSaveUseCase;
 
     /**
      * Esegue una singola azione su un Item risolvendo la regola associata all'azione.
@@ -114,44 +112,58 @@ public class ActionService implements ActionUseCase {
                     RESOURCE_ACTION_ENTITY_NOT_FOUND_ERROR_CODE);
         }
 
-        // SALVA actions — always use built-in MongoDB persistence (bypass rule execution)
         if (action.getType() == ZoonAction.ZoonActionType.SALVA) {
+            // Regola di creazione/salvataggio: quando è configurata sull'entità sostituisce
+            // integralmente la persistenza built-in. L'autorizzazione (policy/ACE del nodo di
+            // workflow) resta quella verificata sopra: la regola decide come salvare, non se
+            // l'utente è abilitato all'azione.
+            // Nota: il campo persistito si chiama ancora securityRuleId; il nome è storico e non
+            // viene rinominato per non invalidare le configurazioni di entità già salvate.
+            if (zoonEntity.getSecurityRuleId() != null) {
+                return executeSaveRule(zoonEntity, action, item, tenantId);
+            }
             log.debug("Action '{}' is SALVA type — using built-in save path", actionName);
-            // La regola di validazione configurata sull'entità viene eseguita prima di qualunque
-            // scrittura: se produce messaggi di errore il salvataggio non avviene affatto.
-            itemValidationUseCase.validate(zoonEntity, item);
-            String currentUser = (String) item.getCurrentUserInfo().get(CURRENT_USER);
-            final ItemDocument document;
-            if (cachedPersistedDocument != null) {
-                // Existing item: merge only the editable data fields from the request into the
-                // persisted document to preserve taskSummary, creation metadata, and other
-                // server-owned fields that the client DTO does not carry.
-                ItemDocument fromRequest = itemDocumentMapper.domainObj2OutputObject(item);
-                cachedPersistedDocument.getData().putAll(fromRequest.getData());
-                document = cachedPersistedDocument;
-            } else {
-                // New item: build the document from the DTO and set creation metadata
-                document = itemDocumentMapper.domainObj2OutputObject(item);
-                document.setCreationUser(currentUser);
-                document.setCreationDate(Date.from(Instant.now()));
-            }
-            document.setModificationUser(currentUser);
-            document.setModificationDate(Date.from(Instant.now()));
-            commitPendingZoonFileAssets(document.getData());
-            ItemDocument saved = mongoDbOutputPort.save(document, tenantId, item.getCollectionName());
-            // Rebuild item with saved id and populate jcrUUID/itemId aliases required by the client UI
-            Item savedItem = itemDocumentMapper.outputObj2DomainObj(saved);
-            if (saved.getId() != null) {
-                String savedIdHex = saved.getId().toHexString();
-                savedItem.getItemDTO().getData().put(PROPERTY_ITEM_ID, savedIdHex);
-                savedItem.getItemDTO().getData().put("jcrUUID", savedIdHex);
-            }
-            savedItem.setContexVariable(tenantId, item.getContainerId(), item.getProcessId(), item.getCurrentUserInfo());
+            Item savedItem = itemSaveUseCase.save(zoonEntity, item);
             return getActionResponse(savedItem, zoonEntity.getColor(), action.getLabel(), false, Collections.emptyMap());
         }
 
         Rule rule = ruleUseCase.findById(action.getRuleId(), tenantId);
         Object ruleResponse = codeEngineOutPort.executeRule(rule.getName(), rule.getCode(), getParametersFromItem(item));
+        return getActionResponse(item, zoonEntity.getColor(), action.getLabel(), false, ruleResponse);
+    }
+
+    /**
+     * Esegue la regola di creazione/salvataggio dell'entità al posto della persistenza built-in.
+     *
+     * <p>Contratto atteso dalla regola:</p>
+     * <ul>
+     *     <li>riceve gli stessi parametri di una qualunque regola di azione, quindi l'item da salvare
+     *         in {@code itemList};</li>
+     *     <li>per salvare invoca {@code zoonSDK.saveItem(item)}, che esegue esattamente i passi del
+     *         percorso built-in (validazione, merge dei soli campi editabili, conferma degli asset in
+     *         sospeso, metadati, allineamento degli identificativi);</li>
+     *     <li>può restituire l'{@link Item} salvato — che diventa allora l'item della risposta — oppure
+     *         un valore qualsiasi, che finisce nel campo {@code RESPONSE} come per le altre azioni.</li>
+     * </ul>
+     *
+     * <p>La regola può legittimamente decidere di non salvare (ad esempio per bloccare l'operazione):
+     * in quel caso l'assenza di identificativi sull'item viene solo segnalata a log, perché la
+     * risposta di rifiuto è responsabilità della regola stessa.</p>
+     */
+    private Object executeSaveRule(ZoonEntity zoonEntity, ZoonAction action, Item item, String tenantId)
+            throws CompileException, ClassNotFoundException, InvocationTargetException, NoSuchMethodException, InstantiationException, IllegalAccessException {
+        Rule saveRule = ruleUseCase.findById(zoonEntity.getSecurityRuleId(), tenantId);
+        log.debug("Action '{}' is SALVA type — built-in save replaced by rule '{}'", action.getName(), saveRule.getName());
+        Object ruleResponse = codeEngineOutPort.executeRule(saveRule.getName(), saveRule.getCode(), getParametersFromItem(item));
+
+        if (ruleResponse instanceof Item savedItem) {
+            return getActionResponse(savedItem, zoonEntity.getColor(), action.getLabel(), false, Collections.emptyMap());
+        }
+        if (item.getItemDTO() != null && item.getItemDTO().getData() != null
+                && item.getItemDTO().getData().get(PROPERTY_ITEM_ID) == null) {
+            log.warn("Save rule '{}' on entity '{}' did not persist the item: no itemId available for the response",
+                    saveRule.getName(), zoonEntity.getEntityName());
+        }
         return getActionResponse(item, zoonEntity.getColor(), action.getLabel(), false, ruleResponse);
     }
 
@@ -330,77 +342,5 @@ public class ActionService implements ActionUseCase {
         return parameters;
     }
 
-    /**
-     * Processa le voci di {@code zoonFileAsset} presenti nel documento prima del salvataggio.
-     * Per ogni asset con {@code modifyForServer.upload} estrae l'ID del file GridFS (hex string)
-     * e lo imposta come {@code jcrUUID} e {@code itemId}, rimuovendo {@code modifyForServer}.
-     * Le voci con {@code modifyForServer.delete=true} vengono eliminate dalla lista.
-     * Gli asset già committati (senza {@code modifyForServer}) sono lasciati invariati.
-     */
-    @SuppressWarnings("unchecked")
-    private void commitPendingZoonFileAssets(Map<String, Object> data) {
-        if (data == null) return;
-        Object rawFileAsset = data.get(PROPERTY_ZOON_FILE_ASSET);
-        if (!(rawFileAsset instanceof LinkedHashMap)) return;
-        LinkedHashMap<String, Object> zoonFileAsset = (LinkedHashMap<String, Object>) rawFileAsset;
-        for (Map.Entry<String, Object> entry : zoonFileAsset.entrySet()) {
-            if (!(entry.getValue() instanceof LinkedHashMap)) continue;
-            LinkedHashMap<String, Object> assetEntry = (LinkedHashMap<String, Object>) entry.getValue();
-            Object rawList = assetEntry.get(PROPERTY_ASSET_LIST);
-            if (!(rawList instanceof List)) continue;
-            List<Object> assetList = (List<Object>) rawList;
-            List<Object> committed = new ArrayList<>();
-            for (Object rawItem : assetList) {
-                if (!(rawItem instanceof LinkedHashMap)) {
-                    committed.add(rawItem);
-                    continue;
-                }
-                LinkedHashMap<String, Object> asset = (LinkedHashMap<String, Object>) rawItem;
-                Object modifyForServer = asset.get("modifyForServer");
-                if (!(modifyForServer instanceof LinkedHashMap)) {
-                    // Already committed or no modifyForServer — keep as-is
-                    committed.add(asset);
-                    continue;
-                }
-                LinkedHashMap<String, Object> mfs = (LinkedHashMap<String, Object>) modifyForServer;
-                // Delete request: remove from list
-                if (Boolean.TRUE.equals(mfs.get("delete"))) continue;
-                // Upload request: commit the temp file
-                String fileIdHex = extractAssetFileIdHex(asset);
-                if (fileIdHex == null) {
-                    log.warn("commitPendingZoonFileAssets: impossibile estrarre fileId per entry '{}', asset conservato invariato", entry.getKey());
-                    committed.add(asset);
-                    continue;
-                }
-                LinkedHashMap<String, Object> committedAsset = new LinkedHashMap<>(asset);
-                committedAsset.put("jcrUUID", fileIdHex);
-                committedAsset.put(PROPERTY_ITEM_ID, fileIdHex);
-                committedAsset.remove("modifyForServer");
-                log.debug("commitPendingZoonFileAssets: asset '{}' committed con jcrUUID={}", entry.getKey(), fileIdHex);
-                committed.add(committedAsset);
-            }
-            assetEntry.put(PROPERTY_ASSET_LIST, committed);
-        }
-    }
-
-    /**
-     * Estrae l'ID GridFS (hex string) dall'asset. Supporta sia il nuovo formato (String) sia
-     * il formato legacy (ObjectId serializzato come Map con campo 'timestamp').
-     * Restituisce {@code null} se l'ID non può essere determinato.
-     */
-    @SuppressWarnings("unchecked")
-    private String extractAssetFileIdHex(LinkedHashMap<String, Object> asset) {
-        Object rawResources = asset.get("resources");
-        if (rawResources instanceof LinkedHashMap) {
-            LinkedHashMap<?, ?> resources = (LinkedHashMap<?, ?>) rawResources;
-            Object idObj = resources.get("Id");
-            if (idObj == null) idObj = resources.get("id");
-            if (idObj instanceof String && !((String) idObj).isBlank()) return (String) idObj;
-        }
-        // Fallback: cerca un jcrUUID già presente sull'asset (upload precedente non ancora committato)
-        Object existing = asset.get("jcrUUID");
-        if (existing instanceof String && !((String) existing).isBlank()) return (String) existing;
-        return null;
-    }
 
 }

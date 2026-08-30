@@ -89,13 +89,25 @@ public class BeanConfig {
     }
 
     @Bean
-    ActionService actionService(CodeEngineOutPort codeEngineOutPort, MongoDbOutputPort<ItemDocument> mongoDbOutputPort, ItemDocumentMapper itemDocumentMapper, RuleUseCase ruleUseCase, ZoonActionUseCase actionUseCase, ZoonEntityUseCase zoonEntityUseCase, ZoonPolicyUseCase zoonPolicyUseCase, ItemValidationUseCase itemValidationUseCase) {
-        return new ActionService(codeEngineOutPort, mongoDbOutputPort, itemDocumentMapper, ruleUseCase, actionUseCase, zoonEntityUseCase, zoonPolicyUseCase, itemValidationUseCase);
+    ActionService actionService(CodeEngineOutPort codeEngineOutPort, MongoDbOutputPort<ItemDocument> mongoDbOutputPort, ItemDocumentMapper itemDocumentMapper, RuleUseCase ruleUseCase, ZoonActionUseCase actionUseCase, ZoonEntityUseCase zoonEntityUseCase, ZoonPolicyUseCase zoonPolicyUseCase, ItemSaveUseCase itemSaveUseCase) {
+        return new ActionService(codeEngineOutPort, mongoDbOutputPort, itemDocumentMapper, ruleUseCase, actionUseCase, zoonEntityUseCase, zoonPolicyUseCase, itemSaveUseCase);
+    }
+
+    /**
+     * Persistenza built-in dell'azione SALVA, condivisa fra ActionService (quando l'entità non ha
+     * una regola di creazione/salvataggio) e ZoonSDK.saveItem (usato dalla regola che la sostituisce).
+     *
+     * <p>@Lazy su ItemValidationUseCase: ItemValidationService -> CodeEngineOutPort -> ZoonSDK ->
+     * ItemSaveUseCase chiuderebbe un ciclo di dipendenze fra bean.</p>
+     */
+    @Bean
+    ItemSaveService itemSaveService(MongoDbOutputPort<ItemDocument> mongoDbOutputPort, ItemDocumentMapper itemDocumentMapper, ZoonEntityUseCase zoonEntityUseCase, @org.springframework.context.annotation.Lazy ItemValidationUseCase itemValidationUseCase) {
+        return new ItemSaveService(mongoDbOutputPort, itemDocumentMapper, zoonEntityUseCase, itemValidationUseCase);
     }
 
     /**
      * Esecutore della regola di validazione configurata sull'entità (validationRuleId).
-     * Usato da ActionService (salvataggio via azione SALVA) e da ZoonSDKService (create/update item).
+     * Usato da ItemSaveService (salvataggio via azione SALVA) e da ZoonSDKService (create/update item).
      */
     @Bean
     ItemValidationService itemValidationService(RuleUseCase ruleUseCase, ZoonEntityUseCase zoonEntityUseCase, CodeEngineOutPort codeEngineOutPort) {

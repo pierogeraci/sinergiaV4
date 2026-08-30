@@ -13,6 +13,21 @@ public interface ZoonSDK {
 
     Item save(Item item, Map<String, Object> parameters);
 
+    /**
+     * Salva l'item eseguendo esattamente i passi della persistenza built-in dell'azione SALVA:
+     * regola di validazione, merge dei soli campi editabili sul documento persistito (preserva
+     * {@code taskSummary} e metadati), conferma degli asset caricati e non ancora committati,
+     * utente/data di modifica e allineamento di {@code itemId} / {@code jcrUUID}.
+     *
+     * <p>È il metodo da usare in una regola di creazione/salvataggio che sostituisce il
+     * salvataggio built-in: a differenza di {@link #save(Item, Map)} non avvia il workflow e
+     * non sovrascrive il documento persistito con il solo payload della richiesta.</p>
+     *
+     * @param item item da salvare (nuovo se privo di id, altrimenti aggiornamento)
+     * @return item come risulta dopo la scrittura
+     */
+    Item saveItem(Item item);
+
     Item getItemById(String itemId, String collectionName, Map<String, Object> parameters);
 
     boolean deleteItemById(String itemId, String collectionName, Map<String, Object> parameters);

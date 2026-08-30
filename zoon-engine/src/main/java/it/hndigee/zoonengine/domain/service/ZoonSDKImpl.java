@@ -1,6 +1,7 @@
 package it.hndigee.zoonengine.domain.service;
 
 
+import it.hndigee.zoonengine.application.inputport.ItemSaveUseCase;
 import it.hndigee.zoonengine.application.inputport.ZoonSDKUseCase;
 import it.hndigee.zoonengine.application.outputport.ZoonSDK;
 import it.hndigee.zoonengine.domain.model.*;
@@ -23,6 +24,7 @@ import static it.hndigee.zoonengine.infrastructure.codengine.utils.ConstCodeEngi
 public class ZoonSDKImpl implements ZoonSDK {
 
     private final ZoonSDKUseCase zoonSDKUseCase;
+    private final ItemSaveUseCase itemSaveUseCase;
 
     @Override
     public Item save(Item item, Map<String, Object> parameters) {
@@ -31,6 +33,11 @@ public class ZoonSDKImpl implements ZoonSDK {
         } else {
             return zoonSDKUseCase.updateItem(item);
         }
+    }
+
+    @Override
+    public Item saveItem(Item item) {
+        return itemSaveUseCase.save(item);
     }
 
     @Override

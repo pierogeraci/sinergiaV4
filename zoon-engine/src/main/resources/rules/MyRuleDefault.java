@@ -18,7 +18,7 @@ public class MyRuleDefault {
 
     void setParameters(Map parameters) {
         zoonSDK = (ZoonSDKImpl) parameters.get(ZOON_SDK);
-        item = ((List<Item>) parameters.get(ITEM_LIST)).get(0);
+        item = (Item) ((List) parameters.get(ITEM_LIST)).get(0);
         logger = (Logger) parameters.get(RULE_LOGGER);
     }
 

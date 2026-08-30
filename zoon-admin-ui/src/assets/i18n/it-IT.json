@@ -76,7 +76,7 @@
         "zoonAttachmentTooltip": "Abilita la sezione Allegati sugli item di questa entità nel Client UI",
         "layout": "Layout",
         "validationRuleId": "Regola di validazione",
-        "securityRuleId": "Regola di sicurezza",
+        "securityRuleId": "Regola di creazione/salvataggio",
         "titleRuleId": "Regola di titolo",
         "templateHtml": "Template HTML",
         "defaultWorkflowId": "Workflow di default",
@@ -101,7 +101,7 @@
         "searchable": "Cercabile",
         "layout": "Layout",
         "validationRuleId": "Regola di validazione",
-        "securityRuleId": "Regola di sicurezza",
+        "securityRuleId": "Regola di creazione/salvataggio",
         "titleRuleId": "Regola di titolo",
         "templateHtml": "Template HTML",
         "defaultWorkflowId": "Seleziona un workflow",
@@ -470,7 +470,7 @@
         "description": "(descrizione facoltativa, visibile nella lista delle regole)"
       },
       "usage-option": {
-        "creation": "sicurezza"
+        "creation": "creazione/salvataggio"
       }
     },
     "structure": {
