@@ -297,14 +297,14 @@ class ItemValidationServiceTest {
     }
 
     @Test
-    @DisplayName("Titolo già valorizzato: resta quello, anche se la regola solleva errori")
-    void should_keep_existing_title() throws Exception {
+    @DisplayName("Titolo vecchio nei dati: la regola valida quello appena scritto, non il residuo")
+    void should_prefer_the_title_typed_by_the_user_over_the_stale_one() throws Exception {
         ObjectId ruleId = new ObjectId();
         when(ruleUseCase.findById(eq(ruleId), eq(TENANT_ID))).thenReturn(rule());
 
         LinkedHashMap<String, Object> data = new LinkedHashMap<>();
-        data.put("title", "titolo esplicito");
-        data.put("titolo", "altro valore");
+        data.put("title", "titolo del salvataggio precedente");
+        data.put("titolo", "titolo appena scritto");
         Item item = itemWithData(data);
 
         ZoonEntity zoonEntity = entityWithRule(ruleId);
@@ -319,8 +319,62 @@ class ItemValidationServiceTest {
         assertThatThrownBy(() -> service.validate(zoonEntity, item))
                 .isInstanceOf(ItemValidationException.class);
 
-        assertThat(titleSeenByRule.get()).isEqualTo("titolo esplicito");
-        assertThat(data.get("title")).isEqualTo("titolo esplicito");
+        assertThat(titleSeenByRule.get()).isEqualTo("titolo appena scritto");
+        // il valore preesistente non viene comunque riscritto dalla validazione
+        assertThat(data.get("title")).isEqualTo("titolo del salvataggio precedente");
+    }
+
+    @Test
+    @DisplayName("Titolo svuotato dall'utente: la regola lo vede vuoto e può rifiutarlo")
+    void should_show_an_empty_title_to_the_rule_when_the_user_cleared_it() throws Exception {
+        ObjectId ruleId = new ObjectId();
+        when(ruleUseCase.findById(eq(ruleId), eq(TENANT_ID))).thenReturn(rule());
+
+        LinkedHashMap<String, Object> data = new LinkedHashMap<>();
+        data.put("title", "titolo del salvataggio precedente");
+        data.put("titolo", "   ");
+        Item item = itemWithData(data);
+
+        ZoonEntity zoonEntity = entityWithRule(ruleId);
+        zoonEntity.setProperties(new ArrayList<>(List.of(searchableStringProperty("titolo"))));
+
+        AtomicReference<Object> titleSeenByRule = new AtomicReference<>("non invocata");
+        when(codeEngineOutPort.executeRule(anyString(), anyString(), anyMap())).thenAnswer(invocation -> {
+            titleSeenByRule.set(data.get("title"));
+            return List.of(ERROR_MESSAGE);
+        });
+
+        assertThatThrownBy(() -> service.validate(zoonEntity, item))
+                .isInstanceOf(ItemValidationException.class);
+
+        // il residuo non deve mascherare un titolo che l'utente ha cancellato
+        assertThat(titleSeenByRule.get()).isNull();
+        assertThat(data.get("title")).isEqualTo("titolo del salvataggio precedente");
+    }
+
+    @Test
+    @DisplayName("Entità senza proprietà da cui ricavare il titolo: i dati restano intatti")
+    void should_leave_data_untouched_when_the_entity_has_no_title_property() throws Exception {
+        ObjectId ruleId = new ObjectId();
+        when(ruleUseCase.findById(eq(ruleId), eq(TENANT_ID))).thenReturn(rule());
+
+        LinkedHashMap<String, Object> data = new LinkedHashMap<>();
+        data.put("title", "unico titolo disponibile");
+        Item item = itemWithData(data);
+
+        ZoonEntity zoonEntity = entityWithRule(ruleId);
+        zoonEntity.setProperties(new ArrayList<>());
+
+        AtomicReference<Object> titleSeenByRule = new AtomicReference<>();
+        when(codeEngineOutPort.executeRule(anyString(), anyString(), anyMap())).thenAnswer(invocation -> {
+            titleSeenByRule.set(data.get("title"));
+            return List.of();
+        });
+
+        service.validate(zoonEntity, item);
+
+        assertThat(titleSeenByRule.get()).isEqualTo("unico titolo disponibile");
+        assertThat(data.get("title")).isEqualTo("unico titolo disponibile");
     }
 
     private Item itemWithData(LinkedHashMap<String, Object> data) {

@@ -19,6 +19,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 import static it.hndigee.zoonengine.domain.exception.BusinessExceptionErrorCode.BUSINESS_RULE_VIOLATION_ITEM_VALIDATION_ERROR_CODE;
 import static it.hndigee.zoonengine.domain.exception.BusinessExceptionErrorCode.TECHNICAL_ERROR_ITEM_VALIDATION_RULE_ERROR_CODE;
@@ -117,8 +118,17 @@ public class ItemValidationService implements ItemValidationUseCase {
      * dell'entità, così che una regola possa leggere il titolo dell'item.
      *
      * <p>Serve perché nessun percorso di salvataggio popola {@code data.title}: alla validazione
-     * il campo è sempre nullo e una regola che lo legge rifiuterebbe qualunque item. Il valore
-     * risolto è lo stesso che l'utente vede nella colonna "Titolo" dei risultati di ricerca.</p>
+     * il campo è nullo sugli item nuovi e una regola che lo legge rifiuterebbe qualunque item.</p>
+     *
+     * <p>Il titolo ricavato dalle proprietà ha la precedenza anche quando {@code data.title} è già
+     * valorizzato: su un item esistente quel valore è il residuo di un salvataggio precedente, e
+     * validarlo significherebbe controllare il titolo vecchio invece di quello appena scritto
+     * dall'utente. Per lo stesso motivo, se l'utente ha svuotato il titolo la regola deve vedere
+     * un titolo vuoto e poterlo rifiutare, non ereditare il residuo.</p>
+     *
+     * <p>Se l'entità non ha alcuna proprietà da cui ricavare un titolo non c'è nulla da iniettare
+     * e i dati restano come sono: sopprimere il campo lì significherebbe nascondere alla regola
+     * l'unico titolo disponibile.</p>
      *
      * <p>Il valore NON deve essere persistito: {@code data} è la stessa mappa che finisce su
      * MongoDB e un titolo copiato lì diventerebbe stantio al primo rename. Il chiamante ripristina
@@ -127,17 +137,14 @@ public class ItemValidationService implements ItemValidationUseCase {
      * @return true se il titolo è stato iniettato e va ripristinato dal chiamante
      */
     private boolean injectResolvedTitle(Map<String, Object> data, ZoonEntity zoonEntity) {
-        if (data == null) {
+        if (data == null || !ItemTitleResolver.hasTitleProperty(zoonEntity)) {
             return false;
         }
-        Object currentTitle = data.get(PROPERTY_TITLE);
-        if (currentTitle instanceof String text && !text.isBlank()) {
+        String resolvedTitle = ItemTitleResolver.resolveFromProperties(data, zoonEntity);
+        if (Objects.equals(resolvedTitle, data.get(PROPERTY_TITLE))) {
             return false;
         }
-        String resolvedTitle = ItemTitleResolver.resolve(data, zoonEntity);
-        if (resolvedTitle == null) {
-            return false;
-        }
+        // resolvedTitle può essere null: l'utente ha svuotato il titolo e la regola deve vederlo vuoto
         data.put(PROPERTY_TITLE, resolvedTitle);
         return true;
     }
