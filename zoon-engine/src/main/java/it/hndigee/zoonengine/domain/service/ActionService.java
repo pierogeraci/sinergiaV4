@@ -157,14 +157,27 @@ public class ActionService implements ActionUseCase {
         Object ruleResponse = codeEngineOutPort.executeRule(saveRule.getName(), saveRule.getCode(), getParametersFromItem(item));
 
         if (ruleResponse instanceof Item savedItem) {
+            warnIfNotPersisted(savedItem, saveRule, zoonEntity);
             return getActionResponse(savedItem, zoonEntity.getColor(), action.getLabel(), false, Collections.emptyMap());
         }
-        if (item.getItemDTO() != null && item.getItemDTO().getData() != null
-                && item.getItemDTO().getData().get(PROPERTY_ITEM_ID) == null) {
+        warnIfNotPersisted(item, saveRule, zoonEntity);
+        return getActionResponse(item, zoonEntity.getColor(), action.getLabel(), false, ruleResponse);
+    }
+
+    /**
+     * Segnala a log quando, al termine di una regola di creazione/salvataggio, l'item non risulta
+     * persistito. Il controllo vale anche quando la regola restituisce un {@link Item}: restituirlo
+     * non implica averlo salvato, e senza identificativi la risposta risulterebbe priva di
+     * {@code itemId} senza alcuna traccia del motivo.
+     */
+    private void warnIfNotPersisted(Item item, Rule saveRule, ZoonEntity zoonEntity) {
+        boolean hasId = item.getId() != null
+                || (item.getItemDTO() != null && item.getItemDTO().getData() != null
+                && item.getItemDTO().getData().get(PROPERTY_ITEM_ID) != null);
+        if (!hasId) {
             log.warn("Save rule '{}' on entity '{}' did not persist the item: no itemId available for the response",
                     saveRule.getName(), zoonEntity.getEntityName());
         }
-        return getActionResponse(item, zoonEntity.getColor(), action.getLabel(), false, ruleResponse);
     }
 
     /**

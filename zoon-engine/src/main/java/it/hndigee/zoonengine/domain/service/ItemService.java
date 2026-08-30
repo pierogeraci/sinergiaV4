@@ -659,7 +659,7 @@ public class ItemService implements ItemUseCase {
 
         List<String> propertyListFromPermissionList = zoonPolicyUseCase.getPropertyListFromPermissionList(permissionListFromJobList);
         List<String> structuredPropertyListFromPermissionList = zoonPolicyUseCase.getStructuredPropertyListFromPermissionList(permissionListFromJobList);
-        LinkedHashMap<String, Object> data = getDataItemDTO(zoonEntity, currentUserInfo, propertyListFromPermissionList, structuredPropertyListFromPermissionList);
+        LinkedHashMap<String, Object> data = getDataItemDTO(zoonEntity, tenantId, currentUserInfo, propertyListFromPermissionList, structuredPropertyListFromPermissionList);
 
         List<ZoonAction> actionListFromJobList = zoonPolicyUseCase.getActionListFromJobList(jobListFromAceList);
         // Fallback: only when the start node policy has NO ACEs configured at all (i.e. the workflow has
@@ -674,7 +674,7 @@ public class ItemService implements ItemUseCase {
         }
         List<ItemActionDTO> actionsItemDTO = getActionsItemDTO(actionListFromJobList);
 
-        LinkedHashMap<String, List<String>> requiredAssetItemDTO = getRequiredAssetItemDTO(zoonEntity, currentUserInfo);
+        LinkedHashMap<String, List<String>> requiredAssetItemDTO = getRequiredAssetItemDTO(zoonEntity, tenantId, currentUserInfo);
 
         return new ItemDTO(data, permissionsItemDTO, actionsItemDTO, requiredAssetItemDTO, zoonEntity.getEntityName().equals(ZOON_NOTE) ? NOTE : ENTITY, zoonEntity.getId());
     }
@@ -794,7 +794,7 @@ public class ItemService implements ItemUseCase {
         return infoDTO;
     }
 
-    private LinkedHashMap<String, Object> getDataItemDTO(ZoonEntity zoonEntity, Map<String, Object> currentUserInfo, List<String> propertyListFromPermissionList, List<String> structuredPropertyListFromPermissionList) {
+    private LinkedHashMap<String, Object> getDataItemDTO(ZoonEntity zoonEntity, String tenantId, Map<String, Object> currentUserInfo, List<String> propertyListFromPermissionList, List<String> structuredPropertyListFromPermissionList) {
 
         LinkedHashMap<String, Object> data = new LinkedHashMap<>();
         data.put(PROPERTY_ITEM_ID, null);
@@ -829,7 +829,10 @@ public class ItemService implements ItemUseCase {
             LinkedHashMap<String, Object> asset = new LinkedHashMap<>();
             asset.put(PROPERTY_ENTITY_NAME, name);
             asset.put(PROPERTY_ENTITY_LABEL_MULTILINGUAL, new LabelTranslationDTO(content.getLabelIT(), content.getLabelEN()));
-            LinkedHashMap<String, Object> itemAsset = getItemAsset(content, zoonEntity.getTenantId(), currentUserInfo);
+            // Il tenant va preso dal contesto della richiesta: ZoonEntityService.findById non
+            // popola tenantId sull'entità di dominio, quindi zoonEntity.getTenantId() qui è sempre
+            // null e la lettura dell'entità contenuta fallirebbe con DATABASE_NAME_NULL.
+            LinkedHashMap<String, Object> itemAsset = getItemAsset(content, tenantId, currentUserInfo);
             asset.put(PROPERTY_ASSET_LIST, List.of(itemAsset));
             zoonFileAsset.put(name, asset);
         }
@@ -1112,13 +1115,15 @@ public class ItemService implements ItemUseCase {
         return response;
     }
 
-    private LinkedHashMap<String, List<String>> getRequiredAssetItemDTO(ZoonEntity zoonEntity, Map<String, Object> currentUserInfo) {
+    private LinkedHashMap<String, List<String>> getRequiredAssetItemDTO(ZoonEntity zoonEntity, String tenantId, Map<String, Object> currentUserInfo) {
         ArrayList<ZoonContent> contentList = zoonEntity.getContents();
         LinkedHashMap<String, List<String>> requiredAssets = new LinkedHashMap<>();
         for (ZoonContent zoonContent : contentList) {
             Reference content = zoonContent.getContent();
-            ZoonEntity entityNameById = zoonEntityUseCase.findById(content.getId(), zoonEntity.getTenantId());
-            String tenantId = entityNameById.getTenantId();
+            // Il tenant arriva dal contesto della richiesta: ZoonEntityService.findById non popola
+            // tenantId sull'entità di dominio, quindi leggerlo dall'entità (padre o contenuta)
+            // restituirebbe null e la query fallirebbe con DATABASE_NAME_NULL.
+            ZoonEntity entityNameById = zoonEntityUseCase.findById(content.getId(), tenantId);
             List<ZoonAction> actionList = zoonPolicyUseCase.getActionListFromPolicyList(entityNameById.getPolicies(), currentUserInfo, tenantId);
             actionList.stream().map(ZoonAction::getComponents).forEach(contentsList -> requiredAssets.put(content.getName(), contentsList.stream().map(Component::getName).toList()));
         }
