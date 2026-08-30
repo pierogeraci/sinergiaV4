@@ -27,6 +27,7 @@ export class PathRuleService {
     private _UPDATE_RULE = this._baseRule + this._id;
     private _DELETE_RULE = this._baseRule + this._id;
     private _SEARCH_RULE = this._baseRule + this._search;
+    private _TEST_RULE = this._baseRule + '/test';
 
     /**
      * Provide path to configuration rule by language
@@ -89,5 +90,12 @@ export class PathRuleService {
    */
     searchRules(): string {
         return this._environmentSrv.basePath + this._SEARCH_RULE;
+    }
+
+    /**
+     * Path to execute the rule currently being edited without saving it.
+     */
+    testRule(): string {
+        return this._environmentSrv.basePath + this._TEST_RULE;
     }
 }

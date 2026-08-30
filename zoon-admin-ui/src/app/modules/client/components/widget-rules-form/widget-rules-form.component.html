@@ -128,6 +128,13 @@
               {{ 'form.undo' | translate }}
             </button>
             <!-- save button-->
+            <button type="button" mat-stroked-button
+                    (click)="testRule()"
+                    [disabled]="!canTestRule()"
+                    class="zs-border-darkblue zs-text-uppercase zs-letter-spacing--05 mb-sm-2 me-2 mb-2"
+                    matTooltip="{{'dialog.rule-test.run' | translate}}">
+              {{ 'dialog.rule-test.run' | translate }}
+            </button>
             <button type="button" mat-flat-button [color]="'primary'"
                     (click)="saveRule()"
                     [disabled]="rulesForm.invalid"

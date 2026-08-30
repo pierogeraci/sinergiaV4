@@ -7,7 +7,7 @@ import {SnackbarService} from '../../shared/components/widget-snackbar/services/
 import {PathRuleService} from './path-rule.service';
 
 // interface
-import {IRule, IRuleConfigurationResponse} from '../models/interface';
+import {IRule, IRuleConfigurationResponse, IRuleTestRequest, IRuleTestResponse} from '../models/interface';
 import {ISearchCriteria, SearchResults} from '../../shared/models/general-interface';
 
 @Injectable({
@@ -184,6 +184,17 @@ export class HttpRuleService {
     searchRules(searchCriteria: ISearchCriteria): Observable<SearchResults<IRule>> {
         const url = this._pathRuleSrv.searchRules();
         return this._http.post<SearchResults<IRule>>(url, searchCriteria).pipe(
+            map(response => response),
+            catchError(err => this.handleError(err))
+        );
+    }
+
+    /**
+     * Executes the rule code supplied by the form without persisting it.
+     */
+    executeRuleTest(payload: IRuleTestRequest): Observable<IRuleTestResponse> {
+        const url = this._pathRuleSrv.testRule();
+        return this._http.post<IRuleTestResponse>(url, payload).pipe(
             map(response => response),
             catchError(err => this.handleError(err))
         );

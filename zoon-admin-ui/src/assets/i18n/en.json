@@ -604,6 +604,19 @@
     }
   },
   "dialog": {
+    "rule-test": {
+      "title": "Test Janino rule",
+      "description": "Enter a JSON object with the parameters the rule should receive. The code currently in the editor is executed without saving it.",
+      "rule-label": "Rule",
+      "parameters-label": "Input parameters (JSON)",
+      "parameters-hint": "Use a JSON object, for example {\"name\": \"Mario\", \"amount\": 10}.",
+      "result-label": "Result",
+      "run": "Test rule",
+      "close": "Close",
+      "invalid-json": "The parameters are not valid JSON.",
+      "parameters-object-required": "The parameters must be a JSON object.",
+      "unknown-error": "The rule returned an error without a description."
+    },
     "confirm-dialog": {
       "accept-label": "Conferma",
       "reject-label": "Annulla",

@@ -19,6 +19,7 @@ import {WidgetSecondHeaderComponent} from '../shared/components/widget-second-he
 import { WidgetRulesFormComponent } from './components/widget-rules-form/widget-rules-form.component';
 import { WidgetRulesComponent } from './components/widget-rules-list/widget-rules-list.component';
 import { WidgetFilterSearchComponent } from '../shared/components/widget-filter-search/widget-filter-search.component';
+import { WidgetRuleTestDialogComponent } from './components/widget-rule-test-dialog/widget-rule-test-dialog.component';
 
 
 
@@ -28,7 +29,8 @@ import { WidgetFilterSearchComponent } from '../shared/components/widget-filter-
     WidgetHomeComponent,
     WidgetAppsListComponent,
     WidgetRulesFormComponent,
-    WidgetRulesComponent
+    WidgetRulesComponent,
+    WidgetRuleTestDialogComponent
   ],
   imports: [
     ClientRoutingModule,

@@ -12,6 +12,7 @@ import {Z_CONFIRM_DIALOG_CONFIG} from '../../../shared/models/settings';
 import {
   WidgetConfirmDialogComponent
 } from '../../../shared/components/widget-confirm-dialog/widget-confirm-dialog.component';
+import {WidgetRuleTestDialogComponent} from '../widget-rule-test-dialog/widget-rule-test-dialog.component';
 
 // services
 import {TranslateService} from '@ngx-translate/core';
@@ -228,6 +229,32 @@ export class WidgetRulesFormComponent implements OnInit {
         });
       }
     });
+  }
+
+  /**
+   * Opens a dialog that executes the current, possibly unsaved, rule code.
+   */
+  testRule(): void {
+    const name = this.rulesForm.get('name')?.value?.trim();
+    const code = this.rulesForm.get('code')?.value;
+    if (!name || !code?.trim()) {
+      this.rulesForm.get('name')?.markAsTouched();
+      this.rulesForm.get('code')?.markAsTouched();
+      return;
+    }
+
+    this._matDialog.open(WidgetRuleTestDialogComponent, {
+      width: '760px',
+      maxWidth: '95vw',
+      data: {name, code}
+    });
+  }
+
+  canTestRule(): boolean {
+    const name = this.rulesForm.get('name')?.value;
+    const code = this.rulesForm.get('code')?.value;
+    return typeof name === 'string' && !!name.trim()
+      && typeof code === 'string' && !!code.trim();
   }
 
   /**

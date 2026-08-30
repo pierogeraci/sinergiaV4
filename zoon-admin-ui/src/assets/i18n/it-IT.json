@@ -573,6 +573,19 @@
     }
   },
   "dialog": {
+    "rule-test": {
+      "title": "Test della regola Janino",
+      "description": "Inserisci un oggetto JSON con i parametri che la regola deve ricevere. Viene eseguito il codice attualmente presente nell'editor, senza salvarlo.",
+      "rule-label": "Regola",
+      "parameters-label": "Parametri di ingresso (JSON)",
+      "parameters-hint": "Usa un oggetto JSON, ad esempio {\"nome\": \"Mario\", \"importo\": 10}.",
+      "result-label": "Risultato",
+      "run": "Testa regola",
+      "close": "Chiudi",
+      "invalid-json": "I parametri non sono un JSON valido.",
+      "parameters-object-required": "I parametri devono essere un oggetto JSON.",
+      "unknown-error": "La regola ha restituito un errore senza descrizione."
+    },
     "confirm-dialog": {
       "accept-label": "Conferma",
       "reject-label": "Annulla",

@@ -9,27 +9,38 @@ import it.hndigee.zoonengine.application.mapper.RuleMapper;
 import it.hndigee.zoonengine.domain.model.Rule;
 import it.hndigee.zoonengine.domain.model.search.SearchCriteria;
 import it.hndigee.zoonengine.infrastructure.rest.data.request.admin.RuleDTO;
+import it.hndigee.zoonengine.infrastructure.rest.data.request.admin.RuleTestRequest;
 import it.hndigee.zoonengine.infrastructure.rest.data.response.search.SearchResults;
+import it.hndigee.zoonengine.infrastructure.rest.data.response.admin.RuleTestResponse;
+import it.hndigee.zoonengine.application.outputport.CodeEngineOutPort;
 import it.hndigee.zoonengine.infrastructure.security.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.bson.types.ObjectId;
+import org.codehaus.commons.compiler.CompileException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
+import jakarta.validation.Valid;
+import java.lang.reflect.InvocationTargetException;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 @Slf4j
 @RestController
 @RequestMapping("/api/rule")
 @RequiredArgsConstructor
 @Tag(name = "Rule", description = "Gestione CRUD delle regole")
+@Validated
 public class RuleController {
 
     private final RuleUseCase ruleUseCase;
     private final RuleMapper ruleMapper;
     private final SecurityUtils securityUtils;
+    private final CodeEngineOutPort codeEngineOutPort;
 
     @PostMapping("/")
     @Operation(summary = "Creazione Rule",
@@ -53,6 +64,41 @@ public class RuleController {
 
         RuleDTO responseDto = ruleMapper.domainObj2InputRequestObj(ruleUseCase.create(rule, tenantId, currentUser));
         return ResponseEntity.ok(responseDto);
+    }
+
+    @PostMapping("/test")
+    @Operation(summary = "Prova una regola Janino",
+            description = "Esegue nome, codice e parametri ricevuti senza salvare la regola.")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Test eseguito; il corpo indica successo o errore della regola"),
+            @ApiResponse(responseCode = "400", description = "Nome, codice o parametri non validi")
+    })
+    public ResponseEntity<RuleTestResponse> testRule(@Valid @RequestBody RuleTestRequest request) {
+        Map<String, Object> parameters = request.getParameters() == null
+                ? new LinkedHashMap<>()
+                : new LinkedHashMap<>(request.getParameters());
+
+        try {
+            Object result = codeEngineOutPort.executeRule(request.getName(), request.getCode(), parameters);
+            return ResponseEntity.ok(RuleTestResponse.success(result));
+        } catch (CompileException | ClassNotFoundException | NoSuchMethodException
+                 | InstantiationException | IllegalAccessException e) {
+            log.info("Test regola '{}' non compilato o non invocabile: {}", request.getName(), e.getMessage());
+            return ResponseEntity.ok(RuleTestResponse.failure("COMPILATION_ERROR", safeMessage(e)));
+        } catch (InvocationTargetException e) {
+            Throwable cause = e.getCause() == null ? e : e.getCause();
+            log.info("Test regola '{}' fallito durante l'esecuzione: {}", request.getName(), cause.getMessage());
+            return ResponseEntity.ok(RuleTestResponse.failure("RUNTIME_ERROR", safeMessage(cause)));
+        } catch (RuntimeException e) {
+            log.info("Test regola '{}' fallito: {}", request.getName(), e.getMessage());
+            return ResponseEntity.ok(RuleTestResponse.failure("RUNTIME_ERROR", safeMessage(e)));
+        }
+    }
+
+    private String safeMessage(Throwable throwable) {
+        return throwable.getMessage() == null || throwable.getMessage().isBlank()
+                ? throwable.getClass().getSimpleName()
+                : throwable.getMessage();
     }
 
     @GetMapping("/{id}")
