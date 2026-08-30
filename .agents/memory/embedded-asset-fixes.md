@@ -38,6 +38,18 @@ Per `test2` (DocumentoInstances `6a82c3f85abce52a20370f42`) — salvato prima de
 
 **Why**: il formato Map non permette la ricostruzione dell'ObjectId completo dal solo `timestamp` (4 byte su 12). Documenti futuri useranno direttamente la stringa hex.
 
+## Riga asset vuota sui nuovi item
+Il DTO del nuovo item non deve contenere elementi segnaposto in `zoonFileAsset.*.assetList`: la lista parte vuota.
+Il contenitore `zoonFileAsset` e la voce per ogni entità contenuta restano invece presenti.
+
+**Why**: l'upload nel Client UI accoda sempre una nuova voce e non riusa il segnaposto, quindi il segnaposto restava
+come riga vuota non eliminabile e il primo file caricato compariva come seconda riga. Il form di upload si costruisce
+dalla configurazione dell'entità contenuta (permessi `contentName_campo`), non dalla riga segnaposto, quindi la lista
+vuota non toglie nulla al primo caricamento.
+
+**How to apply**: vale per ogni punto che costruisce il DTO di un item nuovo; gli item salvati prima di questa scelta
+conservano il segnaposto persistito e vanno bonificati a parte.
+
 ## How to apply
 - Documenti salvati prima del fix con `resources.Id` come Map: richiedono migrazione manuale o re-upload del file.
 - ZoonContent.getContent().getName() = chiave in zoonFileAsset (es. `"documentoAsset"`).

@@ -832,11 +832,13 @@ public class ItemService implements ItemUseCase {
             LinkedHashMap<String, Object> asset = new LinkedHashMap<>();
             asset.put(PROPERTY_ENTITY_NAME, name);
             asset.put(PROPERTY_ENTITY_LABEL_MULTILINGUAL, new LabelTranslationDTO(content.getLabelIT(), content.getLabelEN()));
-            // Il tenant va preso dal contesto della richiesta: ZoonEntityService.findById non
-            // popola tenantId sull'entità di dominio, quindi zoonEntity.getTenantId() qui è sempre
-            // null e la lettura dell'entità contenuta fallirebbe con DATABASE_NAME_NULL.
-            LinkedHashMap<String, Object> itemAsset = getItemAsset(content, tenantId, currentUserInfo);
-            asset.put(PROPERTY_ASSET_LIST, List.of(itemAsset));
+            // Un item nuovo non ha ancora nessun allegato: la lista parte vuota.
+            // Inserire qui un elemento segnaposto (getItemAsset) produceva nel Client UI una riga
+            // Asset vuota, non eliminabile e mai riusata dall'upload (che accoda sempre una nuova
+            // voce), quindi il primo file caricato compariva come seconda riga.
+            // Il contenitore zoonFileAsset e la voce per ogni entità contenuta restano presenti:
+            // il form di upload si costruisce dalla configurazione dell'entità, non dal segnaposto.
+            asset.put(PROPERTY_ASSET_LIST, List.of());
             zoonFileAsset.put(name, asset);
         }
         data.put(PROPERTY_ZOON_FILE_ASSET, zoonFileAsset);
