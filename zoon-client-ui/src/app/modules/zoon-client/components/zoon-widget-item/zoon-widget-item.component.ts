@@ -1041,23 +1041,37 @@ export class ZoonWidgetItemComponent implements OnInit, OnDestroy {
       return;
     }
 
-    // set condition for view spinner
-    this.isLoading = true;
-
-    /** Biuld payload for execute action */
-    const itemPayload = this._zStoreSrv.getItemStore('current');
-    const headerPayload = {} as any;
-
     /** preExecution action */
     if (!!this.importedCode[action.name]) {
       if (typeof this.importedCode[action.name].preAction === 'function') {
         try {
-          await this.executeImportedCode(this.importedCode[action.name].preAction);
+          const preActionOutcome = await this.executeImportedCode(this.importedCode[action.name].preAction);
+          // Un preAction che restituisce esattamente false annulla l'azione: è così che una
+          // richiesta di conferma (openConfirmDialog) può fermare un'operazione distruttiva
+          // prima che parta la chiamata al backend. Solo il valore false blocca, così i
+          // preAction esistenti - che non restituiscono nulla o restituiscono dati - non cambiano
+          // comportamento.
+          if (preActionOutcome === false) {
+            // reset selected action
+            if (!!this.actionSelect) {
+              this.actionSelect.writeValue(undefined);
+            }
+            return;
+          }
         } catch (error) {
           noop();
         }
       }
     }
+
+    // set condition for view spinner
+    // Impostato dopo il preAction: se questo apre un dialog di conferma, lo spinner non deve
+    // restare acceso dietro la finestra mentre l'utente decide.
+    this.isLoading = true;
+
+    /** Biuld payload for execute action */
+    const itemPayload = this._zStoreSrv.getItemStore('current');
+    const headerPayload = {} as any;
 
     this._zFormValidationSrv.processPayloadData(properties, itemPayload.data);
 
@@ -1645,7 +1659,7 @@ export class ZoonWidgetItemComponent implements OnInit, OnDestroy {
    * @param action
    * @param params
    */
-  async executeImportedCode(action, params = null): Promise<void> {
+  async executeImportedCode(action, params = null): Promise<any> {
     try {
       if (!!params) {
         return await action(params);

@@ -1533,8 +1533,6 @@ export class ZoonWidgetEntityComponent implements OnInit, OnDestroy, OnChanges, 
    * @param {IItemAction} action
    */
   async executeEntityAction(action: IItemAction): Promise<void> {
-    // set condition for view spinner
-    this.isLoading = true;
     // init body for exeute action
     let body = {};
 
@@ -1542,12 +1540,23 @@ export class ZoonWidgetEntityComponent implements OnInit, OnDestroy, OnChanges, 
     if (!!this.importedCode[action.name]) {
       if (typeof this.importedCode[action.name]?.preAction === 'function') {
         try {
-          body = await this.executeImportedCode(this.importedCode[action.name]?.preAction);
+          const preActionOutcome = await this.executeImportedCode(this.importedCode[action.name]?.preAction);
+          // Come nel dettaglio item: false annulla l'azione (conferma rifiutata dall'utente).
+          // Negli altri casi il valore resta il body della richiesta, come prima.
+          if (preActionOutcome === false) {
+            return;
+          }
+          body = preActionOutcome;
         } catch (error) {
           noop();
         }
       }
     }
+
+    // set condition for view spinner
+    // Impostato dopo il preAction, così un eventuale dialog di conferma non ha lo spinner acceso
+    // alle spalle mentre l'utente decide.
+    this.isLoading = true;
 
     this._zClientHttpSrv.executeAction(this.entityName, action.name, body)
       .pipe(
