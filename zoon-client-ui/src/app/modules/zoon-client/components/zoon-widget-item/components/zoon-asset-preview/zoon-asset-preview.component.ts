@@ -1,6 +1,8 @@
 import {Component, ElementRef, OnDestroy, OnInit, ViewChild} from '@angular/core';
 import {Location} from '@angular/common';
 import {MatDialog} from '@angular/material/dialog';
+import {DomSanitizer, SafeResourceUrl} from '@angular/platform-browser';
+import {HttpResponse} from '@angular/common/http';
 
 // models
 import {IAssetState, IItemAssetVesions, ISubscriptionCollection} from '../../../../../../models';
@@ -35,8 +37,18 @@ export class ZoonAssetPreviewComponent implements OnInit, OnDestroy {
   subscriptionCollection: ISubscriptionCollection;
   // versions list
   assetVersions: IItemAssetVesions[];
-  // img to show for version
+  // thumbnail (fallback) to show for version
   img: string;
+  // kind of viewer to render for the selected version
+  previewKind: 'image' | 'pdf' | 'thumbnail' | 'none';
+  // object URL of the original image content
+  imageSrc: string;
+  // sanitized object URL of the original PDF content
+  pdfSrc: SafeResourceUrl | null;
+  // object URL currently allocated for the preview (to be revoked)
+  private objectUrl: string | null;
+  // progressive id used to discard responses of superseded versions
+  private previewRequestId: number;
   // config
   assetConfig: IAssetState;
   // selected version
@@ -67,12 +79,18 @@ export class ZoonAssetPreviewComponent implements OnInit, OnDestroy {
               private zLocaleSrv: ZoonLocaleService,
               private matDialog: MatDialog,
               private location: Location,
-              private _zAssetHttpSrv: ZoonAssetHttpService) {
+              private _zAssetHttpSrv: ZoonAssetHttpService,
+              private _sanitizer: DomSanitizer) {
 
     // init var
     this.subscriptionCollection = {} as ISubscriptionCollection;
     this.assetConfig = {} as IAssetState;
     this.img = '';
+    this.previewKind = 'none';
+    this.imageSrc = '';
+    this.pdfSrc = null;
+    this.objectUrl = null;
+    this.previewRequestId = 0;
     this.errorMessage = '';
     this.selected = {} as IItemAssetVesions;
 
@@ -121,9 +139,12 @@ export class ZoonAssetPreviewComponent implements OnInit, OnDestroy {
     // set configuration for view header app
     this.zViewHeaderSvr.setViewHeaderApp(true);
 
+    // release the temporary browser resource allocated for the preview
+    this.releaseObjectUrl();
+
     // effettuare .unsubscribe
     for (const key of Object.keys(this.subscriptionCollection)) {
-      this.subscriptionCollection[key].unsubscribe();
+      this.subscriptionCollection[key]?.unsubscribe();
     }
   }
   // Lifecycle hooks - Angular  (fine)
@@ -189,23 +210,131 @@ export class ZoonAssetPreviewComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * Change version selected
+   * Change version selected: reset the current preview, show the thumbnail as
+   * immediate feedback and then load the original content of the version.
    * @param {IItemAssetVesions} version
    */
   doChangeVersion(version: IItemAssetVesions): void {
+    // any in-flight request refers to the previous version: discard its response
+    this.previewRequestId++;
+    this.subscriptionCollection.getPreviewAssetFile?.unsubscribe();
+    this.releaseObjectUrl();
+
     this.img = '';
+    this.imageSrc = '';
+    this.pdfSrc = null;
+    this.previewKind = 'none';
     this.errorMessage = '';
+
+    if (!version) {
+      return;
+    }
+    this.selected = version;
+
     if (!!version.preview) {
       // Il backend genera sempre thumbnail JPEG (PDFBox + Thumbnailator → jpg).
       // Rilevare il formato dal prefisso Base64 per essere robusti a eventuali future
       // variazioni (es. PNG per certi tipi immagine).
       const mimeType = this.detectPreviewMimeType(version.preview);
       this.img = `data:${mimeType};base64,` + version.preview;
+      this.previewKind = 'thumbnail';
     }
-    else {
-      this.errorMessage = FAIL_ERROR_UNAUTHORIZED_GET_ITEM[this.language];
+
+    this.loadOriginalContent(version);
+  }
+
+  /**
+   * Load the original content of the selected version and choose the viewer
+   * according to the MIME type returned by the backend.
+   * @param {IItemAssetVesions} version
+   */
+  private loadOriginalContent(version: IItemAssetVesions): void {
+    // the original content is served through the same path used by the download:
+    // without the visibility permission we can only rely on the thumbnail
+    if (!this.assetConfig?.permissions?.visible) {
+      this.applyFallbackPreview();
+      return;
     }
-    this.selected = version;
+
+    const requestId = this.previewRequestId;
+
+    this.subscriptionCollection.getPreviewAssetFile =
+      this._zAssetHttpSrv.getPreviewAssetFile(this.assetConfig.idAsset, version.version)
+        .subscribe((response: HttpResponse<Blob>) => {
+            // a different version has been selected in the meantime
+            if (requestId !== this.previewRequestId) {
+              return;
+            }
+            this.applyOriginalContent(response);
+          },
+          () => {
+            if (requestId !== this.previewRequestId) {
+              return;
+            }
+            // the original file is not retrievable: keep the thumbnail, if any
+            this.applyFallbackPreview();
+          });
+  }
+
+  /**
+   * Render the original content when the format is supported by the browser.
+   * @param {HttpResponse<Blob>} response
+   */
+  private applyOriginalContent(response: HttpResponse<Blob>): void {
+    const body = response?.body;
+    const contentType = (response?.headers?.get('content-type') || '').split(';')[0].trim().toLowerCase();
+
+    if (!body || !body.size) {
+      this.applyFallbackPreview();
+      return;
+    }
+
+    if (contentType.startsWith('image/')) {
+      this.objectUrl = window.URL.createObjectURL(body);
+      this.imageSrc = this.objectUrl;
+      this.previewKind = 'image';
+      this.errorMessage = '';
+      return;
+    }
+
+    if (contentType === 'application/pdf') {
+      this.objectUrl = window.URL.createObjectURL(body);
+      this.pdfSrc = this._sanitizer.bypassSecurityTrustResourceUrl(this.objectUrl);
+      this.previewKind = 'pdf';
+      this.errorMessage = '';
+      return;
+    }
+
+    // format not viewable in the browser (download stays available)
+    this.applyFallbackPreview();
+  }
+
+  /**
+   * Fall back to the thumbnail, or show the unsupported format message.
+   */
+  private applyFallbackPreview(): void {
+    this.releaseObjectUrl();
+    this.imageSrc = '';
+    this.pdfSrc = null;
+
+    if (!!this.img) {
+      this.previewKind = 'thumbnail';
+      this.errorMessage = '';
+      return;
+    }
+
+    this.previewKind = 'none';
+    this.errorMessage = FAIL_ERROR_UNAUTHORIZED_GET_ITEM[this.language];
+  }
+
+  /**
+   * Release the object URL allocated for the current preview.
+   */
+  private releaseObjectUrl(): void {
+    if (!!this.objectUrl) {
+      window.URL.revokeObjectURL(this.objectUrl);
+      this.objectUrl = null;
+    }
   }
 
   /**

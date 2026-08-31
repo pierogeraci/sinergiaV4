@@ -176,9 +176,18 @@ public class FileService implements FileUseCase {
 
             List<GridFsResource> resultList = mongoDbFileManagementAdapter.getFiles(query, tenantId);
             if(resultList ==null || resultList.isEmpty()){
-                throw new ResourceNotFoundBusinessException("FILE with itemId " + entityId + " and versionNumber " + version+ " not found", RESOURCE_FILE_NOT_FOUND_ERROR_CODE);
+                // Fallback per asset embedded legacy: metadata.itemId non è valorizzato con l'id
+                // dell'asset (il jcrUUID coincide con l'id GridFS del file). La versione richiesta
+                // viene restituita solo se coincide con quella del file, per non servire un
+                // contenuto diverso da quello selezionato dall'utente.
+                GridFsResource legacyFile = findLegacyFileByVersion(entityId, version, tenantId);
+                if (legacyFile == null) {
+                    throw new ResourceNotFoundBusinessException("FILE with itemId " + entityId + " and versionNumber " + version+ " not found", RESOURCE_FILE_NOT_FOUND_ERROR_CODE);
+                }
+                file = legacyFile;
+            } else {
+                file= resultList.get(0);
             }
-            file= resultList.get(0);
         }
 
         try {
@@ -186,6 +195,46 @@ public class FileService implements FileUseCase {
         } catch (IOException e) {
             throw new TechnicalException("Failed read file content" , FAILED_READ_FILE_CONTENT_ERROR_CODE, new Exception("Failed read File Content"));
         }
+    }
+
+    /**
+     * Recupera un asset embedded legacy a partire dal suo id GridFS, verificando che la versione
+     * memorizzata coincida con quella richiesta: gli asset creati dalle versioni precedenti non
+     * hanno metadata.itemId valorizzato, quindi la ricerca per itemId + versione non li trova.
+     *
+     * @param entityId id dell'asset (per gli asset legacy coincide con l'id GridFS)
+     * @param version  versione richiesta dal chiamante
+     * @param tenantId identificativo del tenant
+     * @return la risorsa GridFS se esiste e la versione coincide, altrimenti null
+     */
+    private GridFsResource findLegacyFileByVersion(String entityId, String version, String tenantId) {
+        if (!ObjectId.isValid(entityId)) {
+            return null;
+        }
+
+        Optional<GridFsResource> legacyFile;
+        try {
+            legacyFile = mongoDbFileManagementAdapter.getFileById(new ObjectId(entityId), tenantId);
+        } catch (Exception e) {
+            log.debug("downloadFile: fallback legacy non ha trovato file per ID={}: {}", entityId, e.getMessage());
+            return null;
+        }
+
+        if (legacyFile == null || legacyFile.isEmpty()) {
+            return null;
+        }
+
+        GridFsResource resource = legacyFile.get();
+        Object storedVersion = resource.getGridFSFile().getMetadata() == null
+                ? null
+                : resource.getGridFSFile().getMetadata().get(VERSION);
+
+        // versione assente = file pre-versionamento: è l'unico contenuto disponibile
+        if (storedVersion == null || version.equals(String.valueOf(storedVersion))) {
+            return resource;
+        }
+
+        return null;
     }
 
     /**

@@ -3,6 +3,7 @@ package it.hndigee.zoon.client_ui.utils;
 import it.hndigee.zoon.zoon_utils.exceptions.TechnicalException;
 import it.hndigee.zoon.zoon_utils.utils.BaseUtils;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.util.MimeTypeUtils;
 import org.springframework.web.multipart.MultipartFile;
@@ -34,6 +35,71 @@ public class Utils extends BaseUtils {
 
     public static boolean validationFileSize(MultipartFile file) {
         return file.getSize() <= 25 * 1024 * 1024;
+    }
+
+    /**
+     * Build the file name used in the Content-Disposition header, appending the extension
+     * only when the name does not already carry it (the engine returns the full GridFS
+     * file name, extension included).
+     *
+     * @param name      file name; may be null
+     * @param extension file extension; may be null
+     * @return the file name to expose to the browser
+     */
+    public static String buildFileName(String name, String extension) {
+        String safeName = name == null ? "" : name.trim();
+
+        if (extension == null || extension.isBlank()) {
+            return safeName;
+        }
+
+        String suffix = extension.trim().startsWith(".") ? extension.trim() : "." + extension.trim();
+        if (safeName.toLowerCase().endsWith(suffix.toLowerCase())) {
+            return safeName;
+        }
+
+        return safeName + suffix;
+    }
+
+    /**
+     * Resolve the media type used to serve an asset inline, starting from the file extension
+     * stored with the asset (GridFS metadata `fileType`).
+     * <p>
+     * Only the formats a browser can safely render inline are mapped: everything else
+     * (including SVG, which can carry active content) falls back to
+     * {@code application/octet-stream} so the client shows the unsupported-format fallback
+     * instead of rendering it.
+     *
+     * @param extension file extension, with or without the leading dot; may be null
+     * @return the media type to use for the inline response, never null
+     */
+    public static MediaType resolveInlineMediaType(String extension) {
+        if (extension == null || extension.isBlank()) {
+            return MediaType.APPLICATION_OCTET_STREAM;
+        }
+
+        String normalized = extension.trim().toLowerCase();
+        if (normalized.startsWith(".")) {
+            normalized = normalized.substring(1);
+        }
+
+        switch (normalized) {
+            case "pdf":
+                return MediaType.APPLICATION_PDF;
+            case "jpg":
+            case "jpeg":
+                return MediaType.IMAGE_JPEG;
+            case "png":
+                return MediaType.IMAGE_PNG;
+            case "gif":
+                return MediaType.IMAGE_GIF;
+            case "bmp":
+                return MediaType.parseMediaType("image/bmp");
+            case "webp":
+                return MediaType.parseMediaType("image/webp");
+            default:
+                return MediaType.APPLICATION_OCTET_STREAM;
+        }
     }
 
     public static byte[] resizeAvatar(byte[] content, String contentType) {

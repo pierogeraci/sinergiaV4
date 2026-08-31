@@ -12,6 +12,7 @@ export class ZoonAssetPathService {
   uploadItemAssetPath = '/clients/users/profiles/items/assets/upload';
   updateVersionPath = '/clients/users/profiles/items/assets/update/version';
   itemFilePath = '/clients/users/profiles/items/files/download';
+  itemFilePreviewPath = '/clients/users/profiles/items/files/preview';
   lockAssetPath = '/clients/users/profiles/items/assets/lock';
   unlockAssetPath = '/clients/users/profiles/items/assets/unlock';
   itemAssetsAllPath = '/clients/users/profiles/items/assets/all';
@@ -27,6 +28,7 @@ export class ZoonAssetPathService {
   private _UPLOAD_ITEM_ASSET = (CONFIG.MOCK.uploadItemAsset ? CONFIG.ZOON_MOCK_PATH : this._zoonSvr.getBuildCongif().zoonBasePath) + this.uploadItemAssetPath + (CONFIG.MOCK.uploadItemAsset ? '.json' : '/');
   private _UPDATE_VERSION_ASSET = (CONFIG.MOCK.uploadItemAsset ? CONFIG.ZOON_MOCK_PATH : this._zoonSvr.getBuildCongif().zoonBasePath) + this.updateVersionPath + (CONFIG.MOCK.uploadItemAsset ? '.json' : '/');
   private _ITEM_FILE = (CONFIG.MOCK.itemAsset ? CONFIG.ZOON_MOCK_PATH : this._zoonSvr.getBuildCongif().zoonBasePath) + this.itemFilePath + (CONFIG.MOCK.itemAsset ? '.json' : '/');
+  private _ITEM_FILE_PREVIEW = (CONFIG.MOCK.itemAsset ? CONFIG.ZOON_MOCK_PATH : this._zoonSvr.getBuildCongif().zoonBasePath) + this.itemFilePreviewPath + (CONFIG.MOCK.itemAsset ? '.json' : '/');
   private _LOCK_ASSET = (CONFIG.MOCK.itemAsset ? CONFIG.ZOON_MOCK_PATH : this._zoonSvr.getBuildCongif().zoonBasePath) + this.lockAssetPath + (CONFIG.MOCK.itemAsset ? '.json' : '/');
   private _UNLOCK_ASSET = (CONFIG.MOCK.itemAsset ? CONFIG.ZOON_MOCK_PATH : this._zoonSvr.getBuildCongif().zoonBasePath) + this.unlockAssetPath + (CONFIG.MOCK.itemAsset ? '.json' : '/');
   private _ITEM_ASSET = (CONFIG.MOCK.itemAsset ? CONFIG.ZOON_MOCK_PATH : this._zoonSvr.getBuildCongif().zoonBasePath) + this.itemAssetsPath + (CONFIG.MOCK.itemAsset ? '.json' : '/');
@@ -64,6 +66,14 @@ export class ZoonAssetPathService {
    */
   getDownloadAssets(): string {
     return this._ITEM_FILE;
+  }
+
+  /**
+   * Provide path to retrieve the original asset content for the inline preview
+   * @return {string} return path
+   */
+  getPreviewAsset(): string {
+    return this._ITEM_FILE_PREVIEW;
   }
 
   /**

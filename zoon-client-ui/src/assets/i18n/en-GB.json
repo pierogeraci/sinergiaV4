@@ -204,7 +204,7 @@
   "zoon-widget-my-profile.change-role.label": "Change role",
   "zoon-widget.select-action.label": "Select action",
   "zoon-widget.select-form-default.label": "Select",
-  "zoon-asset-preview.error-massage.subtitle": "Only files with JPG and PDF format are previewed",
+  "zoon-asset-preview.error-massage.subtitle": "Preview is available for images and PDF files: the file can still be downloaded from the version menu.",
   "zoon-asset-preview.chronology.label": "Chronology",
   "zoon-asset-preview.version.label": "VERSION",
   "zoon-asset-preview.version.current-version": "Current version",

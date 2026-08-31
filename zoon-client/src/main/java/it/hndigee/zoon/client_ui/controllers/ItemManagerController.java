@@ -6,6 +6,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import it.hndigee.zoon.client_ui.aop.annotations.TrackTime;
 import it.hndigee.zoon.client_ui.services.ItemService;
 import it.hndigee.zoon.client_ui.utils.ConstantsDoc;
+import it.hndigee.zoon.client_ui.utils.Utils;
 import it.hndigee.zoon.zoon_utils.exceptions.NotFoundException;
 import it.hndigee.zoon.zoon_utils.model.FileDTO;
 import it.hndigee.zoon.zoon_utils.utils.Multilingual;
@@ -426,6 +427,37 @@ public class ItemManagerController {
         }
         throw new NotFoundException();
 
+    }
+
+    /**
+     * {@value ConstantsDoc#METHOD_ASSET_PREVIEW}
+     * <p>
+     * Same retrieval path (and therefore same permissions) used by the download endpoint,
+     * but the content is served inline with its real media type so the client can render
+     * images and PDFs instead of the reduced thumbnail.
+     *
+     * @param itemId  {@value ConstantsDoc#FIELD_ASSET_JCR_UUID}
+     * @param version {@value ConstantsDoc#FIELD_ASSET_VERSION}
+     * @return ResponseEntity
+     */
+    @TrackTime
+    @GetMapping(value = "/files/preview/")
+    @Operation(description = ConstantsDoc.METHOD_ASSET_PREVIEW)
+    public ResponseEntity<byte[]> previewFile(HttpServletRequest request, @Parameter(description = ConstantsDoc.FIELD_ASSET_JCR_UUID, required = true) @RequestHeader() String itemId,
+                                              @Parameter(description = ConstantsDoc.FIELD_ASSET_VERSION) @RequestHeader(required = false) String version) {
+
+        FileDTO fileDTO = service.downloadFile(itemId, version);
+        if (fileDTO == null || fileDTO.getFileContent() == null) {
+            throw new NotFoundException();
+        }
+
+        HttpHeaders responseHeaders = new HttpHeaders();
+        responseHeaders.setContentType(Utils.resolveInlineMediaType(fileDTO.getExtension()));
+        responseHeaders.setContentLength(fileDTO.getFileContent().length);
+        responseHeaders.set(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + Utils.buildFileName(fileDTO.getName(), fileDTO.getExtension()) + "\"");
+        // The preview must never be cached by intermediaries: content depends on the caller permissions.
+        responseHeaders.setCacheControl("private, no-store");
+        return new ResponseEntity<>(fileDTO.getFileContent(), responseHeaders, HttpStatus.OK);
     }
 
     /**

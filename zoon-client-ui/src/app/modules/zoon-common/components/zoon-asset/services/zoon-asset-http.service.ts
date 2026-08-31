@@ -1,5 +1,5 @@
 import {Injectable} from '@angular/core';
-import {HttpClient, HttpHeaders} from '@angular/common/http';
+import {HttpClient, HttpHeaders, HttpResponse} from '@angular/common/http';
 
 // sevices
 import {ZoonLocaleService} from '../../../../../services/zoon-locale.service';
@@ -125,6 +125,26 @@ export class ZoonAssetHttpService {
             });
           }
         ));
+  }
+
+  /**
+   * Method that retrieves the original asset content of a version for the inline preview.
+   * The response is observed in full so the caller can read the real MIME type
+   * returned by the backend and choose the right viewer.
+   * @param {string} itemId
+   * @param {string} version
+   * @return {Observable<HttpResponse<Blob>>} Observable rest of getPreviewAssetFile
+   */
+  getPreviewAssetFile(itemId: string, version?: string): Observable<HttpResponse<Blob>> {
+    const url = this._zAssetPathSrv.getPreviewAsset();
+
+    let headers = new HttpHeaders();
+    headers = headers.append('itemId', itemId);
+    if (!!version) {
+      headers = headers.append('version', version);
+    }
+
+    return this._http.get(url, {headers, responseType: 'blob', observe: 'response'});
   }
 
   /**

@@ -26,8 +26,16 @@
               <mat-icon>print</mat-icon>
             </div>
           </div>
-          <div class="py-3 px-3 text-center zs-scrollbar">
-            <img *ngIf="!!img" [src]="img" class="img-fluid">
+          <div class="py-3 px-3 text-center zs-scrollbar zoon-widget-preview__viewer-container">
+            <!-- original image content -->
+            <img *ngIf="previewKind === 'image'" [src]="imageSrc" class="img-fluid"
+                 attr.alt="{{selected?.originalFileName}}">
+            <!-- original PDF content (browser embedded viewer) -->
+            <iframe *ngIf="previewKind === 'pdf'" [src]="pdfSrc" class="zoon-widget-preview__pdf-viewer"
+                    title="{{selected?.originalFileName}}"></iframe>
+            <!-- fallback: first page thumbnail generated server side -->
+            <img *ngIf="previewKind === 'thumbnail'" [src]="img" class="img-fluid"
+                 attr.alt="{{selected?.originalFileName}}">
             <ng-container *ngIf="errorMessage">
                 <div class="mb-3 mt-5">
                   <mat-icon class="zs-text-color-alluminium zs-icon__size--xxl">description</mat-icon>

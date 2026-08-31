@@ -49,6 +49,7 @@
 - [Limite processi container](replit-pid-ceiling.md) — pids.max ~1024: con tutto avviato non parte una nuova JVM; l'errore mente parlando di memoria.
 - [Regola invocata dal client](client-invoked-rule-parameters.md) — l'endpoint regole esegue per nome con parametri del chiamante: canale per regole a fasi senza toccare i 4 microservizi.
 - [Template che svuota UI non correlate](angular-cd-abort-blank-ui.md) — un'eccezione di template ferma il change detection: dialoghi vuoti con dati corretti; liste vuote sono "vere".
+- [Ciclo di import spec Angular](angular-spec-import-cycle.md) — errore TDZ nelle spec che importano file profondi: mettere zoon.module come primo import.
 - [Campi di configurazione morti](dead-configuration-fields.md) — campo in Admin UI salvato ma mai messo nel DTO: cercarlo prima di costruire aggiramenti; attivarlo cambia i dati esistenti.
 - [Preferiti server-owned](favorites-server-owned.md) — lista per-profilo persistita, flag scalare esposto: ogni save generico deve ripristinare il valore persistito o cancella i preferiti altrui.
 - [Catena notifiche interne](notification-chain-contract.md) — il nome del campo item è il contratto fra i tre hop; header sensibili mai come parametri dei controller (aspect di log).

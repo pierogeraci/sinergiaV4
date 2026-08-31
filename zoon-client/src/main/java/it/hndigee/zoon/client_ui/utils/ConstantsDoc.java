@@ -122,6 +122,7 @@ public interface ConstantsDoc extends BaseConstantsDoc {
     String METHOD_ASSET_LOCK = "Lock the identified asset";
     String METHOD_ASSET_UNLOCK = "Unlock the identified asset";
     String METHOD_ASSET_DOWNLOAD = "Download the identified asset";
+   String METHOD_ASSET_PREVIEW = "Retrieve the identified asset content for inline preview";
     String METHOD_ASSET_MULTI_DOWNLOAD = "Download all identified assets";
     String METHOD_DELETE_ASSET = "Delete the identified asset";
     String METHOD_DELETE_MULTI_ASSET = "Delete all identified assets";

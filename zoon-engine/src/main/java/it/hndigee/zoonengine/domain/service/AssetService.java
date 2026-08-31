@@ -209,19 +209,25 @@ public class AssetService implements AssetUseCase {
 
         for (GridFsResource gridFsResource : itemFileList) {
             VersionDTO versionDTO = new VersionDTO();
-            if (List.of(contentTypes.split(",")).contains(gridFsResource.getContentType())) {
+            Object thumbnailId = gridFsResource.getGridFSFile().getMetadata().get("thumbnailId");
+            if (thumbnailId != null && List.of(contentTypes.split(",")).contains(gridFsResource.getContentType())) {
                 //if(List.of("image/jpeg", "image/png", "image/gif", "image/bmp", "application/pdf").contains(gridFsResource.getContentType())) {
                 try {
-                    String preview = mongoDbFileManagementAdapter.getThumbnailAsBase64((ObjectId) gridFsResource.getGridFSFile().getMetadata().get("thumbnailId"), tenantId);
+                    String preview = mongoDbFileManagementAdapter.getThumbnailAsBase64((ObjectId) thumbnailId, tenantId);
                     versionDTO.setPreview(preview);
                 } catch (IOException e) {
                     throw new TechnicalException("Failed generateThumbnail", FAILED_GENERATE_THUMBNAIL_ERROR_CODE, new Exception("Failed generateThumbnail"));
+                } catch (ResourceNotFoundBusinessException e) {
+                    // thumbnail assente o non più recuperabile: la versione resta comunque
+                    // consultabile, l'anteprima userà il contenuto originale del file
+                    log.debug("getItemVersions: thumbnail {} non trovata per il file {}: {}", thumbnailId, gridFsResource.getFilename(), e.getMessage());
                 }
             }
             versionDTO.setVersion((String) gridFsResource.getGridFSFile().getMetadata().get(VERSION));
             String lastUser = gridFsResource.getGridFSFile().getMetadata().get(MODIFICATION_PROFILE) == null ? (String) gridFsResource.getGridFSFile().getMetadata().get(CREATION_PROFILE) : (String) gridFsResource.getGridFSFile().getMetadata().get(MODIFICATION_PROFILE);
             versionDTO.setLastModifiedBy(getWeakReferenceMapProfileById(lastUser, tenantId));
-            versionDTO.setLastModified(formatter.format((Date) gridFsResource.getGridFSFile().getMetadata().get("modificationDate")));
+            Date modificationDate = (Date) gridFsResource.getGridFSFile().getMetadata().get("modificationDate");
+            versionDTO.setLastModified(modificationDate == null ? null : formatter.format(modificationDate));
             versionDTO.setOriginalFileName(gridFsResource.getFilename());
             versionDTO.setRestoredFrom((String) gridFsResource.getGridFSFile().getMetadata().get("restoredFrom"));
             itemVersions.add(versionDTO);
