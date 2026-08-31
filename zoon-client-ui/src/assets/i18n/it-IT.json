@@ -292,9 +292,7 @@
   "zoon-client.title-tag-dialog": "Inserisci tag",
   "zoon-client.tag-dialog.add-label": "Inserisci",
   "zoon-client.search-input-placeholder": "Cerca",
-  "zoon-info-dialog.close": "Chiudi"
-}
-
+  "zoon-info-dialog.close": "Chiudi",
   "zoon-client.w-notification.label-action-error": "Impossibile aggiornare la notifica. Riprova.",
-
-  "zoon-client.w-notification.button-retry": "Riprova",
+  "zoon-client.w-notification.button-retry": "Riprova"
+}
