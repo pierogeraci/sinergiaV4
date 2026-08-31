@@ -53,11 +53,8 @@ export class ZoonWidgetNotificationsHttpService {
           return response.data;
         }),
         catchError(err => {
-          // view snackbar for error
-          if (!!err.error.messageMultilingual && !!err.error.messageMultilingual[this.zLocaleSrv.getCurrentLanguage()]) {
-            this._zUtilitiesSrv.viewSnackBar('error', err.error.messageMultilingual);
-          }
-          return throwError(err);
+          this.viewErrorSnackBar(err);
+          return throwError(() => err);
         })
       );
   }
@@ -73,11 +70,8 @@ export class ZoonWidgetNotificationsHttpService {
       .pipe(
         catchError(
           err => {
-            // view snackbar for error
-            if (!!err.error.messageMultilingual && !!err.error.messageMultilingual[this.zLocaleSrv.getCurrentLanguage()]) {
-              this._zUtilitiesSrv.viewSnackBar('error', err.error.messageMultilingual);
-            }
-            return throwError(err.error);
+            this.viewErrorSnackBar(err);
+            return throwError(() => err);
           }
         )
       );
@@ -98,11 +92,8 @@ export class ZoonWidgetNotificationsHttpService {
       .pipe(
         catchError(
           err => {
-            // view snackbar for error
-            if (!!err.error.messageMultilingual && !!err.error.messageMultilingual[this.zLocaleSrv.getCurrentLanguage()]) {
-              this._zUtilitiesSrv.viewSnackBar('error', err.error.messageMultilingual);
-            }
-            return throwError(err.error);
+            this.viewErrorSnackBar(err);
+            return throwError(() => err);
           }
         )
       );
@@ -123,13 +114,22 @@ export class ZoonWidgetNotificationsHttpService {
       .pipe(
         catchError(
           err => {
-            // view snackbar for error
-            if (!!err.error.messageMultilingual && !!err.error.messageMultilingual[this.zLocaleSrv.getCurrentLanguage()]) {
-              this._zUtilitiesSrv.viewSnackBar('error', err.error.messageMultilingual);
-            }
-            return throwError(err.error);
+            this.viewErrorSnackBar(err);
+            return throwError(() => err);
           }
         )
       );
+  }
+
+  /**
+   * The notification endpoints can fail without a response body. Keep the
+   * snackbar best-effort and let the component show its persistent error state.
+   */
+  private viewErrorSnackBar(err: any): void {
+    const messageMultilingual = err?.error?.messageMultilingual;
+    const language = this.zLocaleSrv.getCurrentLanguage();
+    if (!!messageMultilingual && !!messageMultilingual[language]) {
+      this._zUtilitiesSrv.viewSnackBar('error', messageMultilingual);
+    }
   }
 }

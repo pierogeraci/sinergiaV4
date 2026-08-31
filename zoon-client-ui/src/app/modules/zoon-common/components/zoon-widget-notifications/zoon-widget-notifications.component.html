@@ -82,9 +82,26 @@
         <!-- Notification's details  -->
     <!-- List notification container -->
 
+  <!-- Request error -->
+  <div *ngIf="loadError && !isLoading" class="text-center py-3 px-3 zs-text-color--carbongray">
+    <mat-icon class="align-middle me-1">error_outline</mat-icon>
+    <div>{{'zoon-client.w-notification.label-load-error' | translate}}</div>
+    <button mat-stroked-button color="primary" class="mt-2" type="button" (click)="getNotificationsPaged()">
+      {{'zoon-client.w-notification.button-retry' | translate}}
+    </button>
+  </div>
+
+  <!-- Notification action error -->
+  <div *ngIf="actionError && !isLoading" class="text-center py-3 px-3 zs-text-color--carbongray">
+    <mat-icon class="align-middle me-1">error_outline</mat-icon>
+    <div>{{'zoon-client.w-notification.label-action-error' | translate}}</div>
+    <button mat-stroked-button color="primary" class="mt-2" type="button" (click)="retryLastAction()">
+      {{'zoon-client.w-notification.button-retry' | translate}}
+    </button>
+  </div>
 
   <!-- No notification message  -->
-  <div *ngIf="notifications.length === 0 && !isLoading" class="text-center pt-3">
+  <div *ngIf="!loadError && !actionError && notifications.length === 0 && !isLoading" class="text-center pt-3">
     <span>{{'zoon-client.w-to-do-list.label-no-element' | translate}}</span>
   </div>
 

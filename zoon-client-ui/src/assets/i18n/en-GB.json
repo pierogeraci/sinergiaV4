@@ -42,6 +42,8 @@
   "zoon-client.w-notification.setting.tooltip" : "Setting",
   "zoon-client.w-notification.mark-as-read.tooltip" : "Mark as read",
   "zoon-client.w-notification.mark-as-unread.tooltip" : "Mark ad unread",
+
+  "zoon-client.w-notification.label-load-error": "Unable to load notifications. Try again.",
   "zoon-client.w-profile.label-welcome":"Welcome",
   "zoon-client.w-profile.label-active-profile":"User profile",
   "zoon-client.w-profile.button-configuration":"Configuration",
@@ -292,3 +294,7 @@
   "zoon-client.search-input-placeholder": "Search",
   "zoon-info-dialog.close": "Close"
 }
+
+  "zoon-client.w-notification.label-action-error": "Unable to update the notification. Try again.",
+
+  "zoon-client.w-notification.button-retry": "Try again",

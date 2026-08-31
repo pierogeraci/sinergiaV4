@@ -10,7 +10,7 @@ import {ZoonStoreService} from '../../../../services/zoon-store.service';
 import {ZoonService} from '../../../../services/zoon.service';
 
 // models
-import {IEntitysFilters, INotification, ISubscriptionCollection, IUserState} from '../../../../models';
+import {IEntitysFilters, INotification, ISubscriptionCollection} from '../../../../models';
 
 // const
 import {DEFAULT_WIDGET_HEADER, ITEM_PATH, PAGE_STEP, SCROLL_BUFFER, SETTINGS_NOTIFICATIONS_PATH, SETTINGS_PATH} from '../../../../config/config';
@@ -32,6 +32,11 @@ export class ZoonWidgetNotificationsComponent implements OnInit, OnDestroy {
   language: string;
   // spinner flag
   isLoading: boolean;
+  // request state
+  loadError: boolean;
+  actionError: boolean;
+  private lastAction: 'notification' | 'all' | null;
+  private lastNotificationAction: INotification;
   // pagination
   // last scroll left
   lastScrollLeft: number;
@@ -63,6 +68,10 @@ export class ZoonWidgetNotificationsComponent implements OnInit, OnDestroy {
     this.subscriptionCollection = {} as ISubscriptionCollection;
     this.notifications = [];
     this.isSettings = false;
+    this.loadError = false;
+    this.actionError = false;
+    this.lastAction = null;
+    this.lastNotificationAction = null;
     // set current language
     this.language = this.zLocaleSrv.getCurrentLanguage();
 
@@ -102,6 +111,7 @@ export class ZoonWidgetNotificationsComponent implements OnInit, OnDestroy {
   getNotificationsPaged(): void {
     // set condition for view spinner
     this.isLoading = true;
+    this.loadError = false;
     this.subscriptionCollection.getNotificationsPaged =
       this.zwNotificationsHttpSrv.getNotificationsPaged(this.entitysState)
         .subscribe(
@@ -132,10 +142,12 @@ export class ZoonWidgetNotificationsComponent implements OnInit, OnDestroy {
             }
             // set condition for stop spinner
             this.isLoading = false;
+            this.loadError = false;
           },
           (err) => {
             // set condition for stop spinner
             this.isLoading = false;
+            this.loadError = true;
           });
   }
 
@@ -185,6 +197,10 @@ export class ZoonWidgetNotificationsComponent implements OnInit, OnDestroy {
    * @param {INotification} notification
    */
   doMarkNotification(notification: INotification): void {
+    this.actionError = false;
+    this.lastAction = 'notification';
+    this.lastNotificationAction = notification;
+
     // set as unread notification.read = '1'
     if (notification.read === '1') {
       this.subscriptionCollection.getNotificationUnread =
@@ -194,6 +210,9 @@ export class ZoonWidgetNotificationsComponent implements OnInit, OnDestroy {
               this.updateListParams('refresh');
               // call wsRest
               this.getNotificationsPaged();
+            },
+            (err) => {
+              this.actionError = true;
             }
           );
     }
@@ -206,6 +225,9 @@ export class ZoonWidgetNotificationsComponent implements OnInit, OnDestroy {
               this.updateListParams('refresh');
               // call wsRest
               this.getNotificationsPaged();
+            },
+            (err) => {
+              this.actionError = true;
             }
           );
     }
@@ -215,7 +237,10 @@ export class ZoonWidgetNotificationsComponent implements OnInit, OnDestroy {
    * Method that mark all notifications already load as read
    */
   doMarkAllNotifications(): void {
-    const user = (this._zStoreSrv.getAuth('user') as IUserState);
+    this.actionError = false;
+    this.lastAction = 'all';
+    this.lastNotificationAction = null;
+
     this.subscriptionCollection.getNotificationsReadsAll =
       this.zwNotificationsHttpSrv.getNotificationsReadsAll()
         .subscribe(
@@ -223,8 +248,22 @@ export class ZoonWidgetNotificationsComponent implements OnInit, OnDestroy {
             this.updateListParams('refresh');
             // call wsRest
             this.getNotificationsPaged();
-          }
+            },
+            (err) => {
+              this.actionError = true;
+            }
         );
+  }
+
+  /**
+   * Retry the last notification action after an error.
+   */
+  retryLastAction(): void {
+    if (this.lastAction === 'notification' && !!this.lastNotificationAction) {
+      this.doMarkNotification(this.lastNotificationAction);
+    } else if (this.lastAction === 'all') {
+      this.doMarkAllNotifications();
+    }
   }
 
   /**

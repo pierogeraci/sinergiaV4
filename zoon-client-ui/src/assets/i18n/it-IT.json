@@ -42,6 +42,8 @@
   "zoon-client.w-notification.setting.tooltip" : "Setting",
   "zoon-client.w-notification.mark-as-read.tooltip" : "Segna come non letto",
   "zoon-client.w-notification.mark-as-unread.tooltip" : "Segna come letto",
+
+  "zoon-client.w-notification.label-load-error": "Impossibile caricare le notifiche. Riprova.",
   "zoon-client.w-profile.label-welcome":"Salve",
   "zoon-client.w-profile.label-active-profile":"Profilo utente",
   "zoon-client.w-profile.button-configuration":"Configurazione",
@@ -292,3 +294,7 @@
   "zoon-client.search-input-placeholder": "Cerca",
   "zoon-info-dialog.close": "Chiudi"
 }
+
+  "zoon-client.w-notification.label-action-error": "Impossibile aggiornare la notifica. Riprova.",
+
+  "zoon-client.w-notification.button-retry": "Riprova",
