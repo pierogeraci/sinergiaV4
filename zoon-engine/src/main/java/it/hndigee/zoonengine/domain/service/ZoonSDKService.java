@@ -233,6 +233,12 @@ public class ZoonSDKService implements ZoonSDKUseCase {
         document.setModificationUser(currentUser);
         document.setModificationDate(Date.from(Instant.now()));
 
+        // L'upsert riscrive il documento con quanto arriva dal chiamante: i preferiti, che sono
+        // per-profilo e appartengono al server, vanno ripresi dal documento persistito. Senza
+        // questo ripristino l'aggiornamento sostituirebbe la lista dei profili con il flag
+        // scalare esposto al client, perdendo i preferiti di tutti gli utenti.
+        preservePersistedFavorite(document, existingDocument.get());
+
         mongoDbOutputPort.upsert(document, document.getTenantId(), item.getCollectionName());
         return getItemById(document.getId(), item.getCollectionName(), tenantId);
     }
@@ -247,6 +253,21 @@ public class ZoonSDKService implements ZoonSDKUseCase {
      * <p>Gli item che non rappresentano un'entità (note, allegati, tag e altri nodi tecnici)
      * non hanno una definizione di entità e quindi nessuna regola applicabile.</p>
      */
+    /**
+     * Riporta sul documento in scrittura il valore di {@code data.favorite} già persistito.
+     *
+     * <p>I preferiti sono per-profilo: la lista dei riferimenti ai profili che hanno marcato
+     * l'item vive sul documento condiviso, mentre al chiamante viene esposto solo il flag
+     * scalare del proprio profilo. Solo le operazioni dedicate di aggiunta/rimozione possono
+     * modificare quella lista, quindi qualunque altro aggiornamento deve conservarla.</p>
+     */
+    private void preservePersistedFavorite(ItemDocument document, ItemDocument existingDocument) {
+        if (document.getData() == null || existingDocument.getData() == null) {
+            return;
+        }
+        document.getData().put(PROPERTY_FAVORITE, existingDocument.getData().get(PROPERTY_FAVORITE));
+    }
+
     private void validateBeforeUpdate(Item item, ItemDocument existingDocument) {
         if (!ENTITY.equals(existingDocument.getType())) {
             log.debug("Item {} has type '{}': no entity validation rule applies", existingDocument.getId(), existingDocument.getType());

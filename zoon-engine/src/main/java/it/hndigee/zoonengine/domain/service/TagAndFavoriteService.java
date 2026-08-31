@@ -153,19 +153,48 @@ public class TagAndFavoriteService implements TagAndFavoriteUseCase {
 
     @Override
     public Boolean addFavorite(String itemId, String tenantId, String collectionName, Map<String, Object> currentUserInfo) {
+        String profileId = (String) currentUserInfo.get(CURRENT_PROFILE);
         ItemDocument itemDocument = itemUseCase.getItemDocument(itemId, tenantId, collectionName);
-        List<Map> favorites = (List<Map>) itemDocument.getData().get(PROPERTY_FAVORITE);
-        favorites.add(getWeakReferenceMapProfileById((String) currentUserInfo.get(CURRENT_PROFILE), tenantId));
-        mongoDbOutputPort.update(itemDocument, tenantId, COLLECTION_NAME_TAG);
+        List<Map<String, Object>> favorites = readFavorites(itemDocument);
+        boolean alreadyFavorite = favorites.stream()
+                .anyMatch(weakRef -> profileId.equals(weakRef.get(PROPERTY_ITEM_ID)));
+        if (!alreadyFavorite) {
+            favorites.add(getWeakReferenceMapProfileById(profileId, tenantId));
+        }
+        itemDocument.getData().put(PROPERTY_FAVORITE, favorites);
+        itemUseCase.updateItemDocument(itemDocument, tenantId, collectionName);
         return Boolean.TRUE;
     }
 
     @Override
-    public Boolean removeFavorite(String itemId, String tenantId, String collectionName) {
+    public Boolean removeFavorite(String itemId, String tenantId, String collectionName, Map<String, Object> currentUserInfo) {
+        String profileId = (String) currentUserInfo.get(CURRENT_PROFILE);
         ItemDocument itemDocument = itemUseCase.getItemDocument(itemId, tenantId, collectionName);
-        List<Map> favorites = (List<Map>) itemDocument.getData().get(PROPERTY_FAVORITE);
-        favorites.removeIf(weakRef -> weakRef.get(PROPERTY_ITEM_ID).equals(itemId));
-        mongoDbOutputPort.update(itemDocument, tenantId, COLLECTION_NAME_TAG);
+        List<Map<String, Object>> favorites = readFavorites(itemDocument);
+        // Il riferimento debole punta al profilo, quindi il confronto va fatto con l'id del
+        // profilo corrente: confrontarlo con l'id dell'item non rimuoveva mai nulla.
+        favorites.removeIf(weakRef -> profileId.equals(weakRef.get(PROPERTY_ITEM_ID)));
+        itemDocument.getData().put(PROPERTY_FAVORITE, favorites);
+        itemUseCase.updateItemDocument(itemDocument, tenantId, collectionName);
         return Boolean.TRUE;
+    }
+
+    /**
+     * data.favorite nasce come stringa "0" alla creazione dell'item e diventa la lista dei
+     * profili che l'hanno messo tra i preferiti solo al primo click sulla stella. Va quindi
+     * letto in modo difensivo: sui documenti mai marcati il valore è ancora scalare.
+     */
+    private List<Map<String, Object>> readFavorites(ItemDocument itemDocument) {
+        Object storedFavorite = itemDocument.getData().get(PROPERTY_FAVORITE);
+        if (!(storedFavorite instanceof List<?> storedList)) {
+            return new ArrayList<>();
+        }
+        List<Map<String, Object>> favorites = new ArrayList<>();
+        for (Object entry : storedList) {
+            if (entry instanceof Map<?, ?> weakRef) {
+                favorites.add((Map<String, Object>) weakRef);
+            }
+        }
+        return favorites;
     }
 }

@@ -124,11 +124,34 @@ const {MongoClient}=require('mongodb');
     echo "[infra] Avvio restore automatico da: $LATEST_SNAP"
     bash "$RESTORE_SCRIPT" "$LATEST_SNAP" 2>&1 | sed 's/^/[infra] /'
     echo "[infra] Restore completato"
+    NEEDS_WIDGET_SEED=true
   else
     echo "[infra] DB già popolati (Mongo UserCollection=$MONGO_EMPTY utenti, PG ana_utn_tab=$PG_EMPTY utenti) — restore non necessario"
   fi
 else
   echo "[infra] db-backup non trovato — salto restore automatico (esegui backup-db.sh per creare uno snapshot)"
+fi
+
+# ---- Seed entità widget della workplace ----
+# In produzione le crea zoon-entity via PUT /sync/entities/config/, ma quella
+# rotta apre prima una sessione sul Documentale (JCR/WildFly) che qui non c'è.
+# Senza queste righe la workplace non ha configurazione e i box dinamici
+# (myItems, myFavoritesItems, ...) restano vuoti. Lo script è idempotente.
+WIDGET_SEED=/home/runner/workspace/zoon-infra/local/seed-workplace-widgets.sql
+if [ -f "$WIDGET_SEED" ]; then
+  WIDGET_COUNT=$(psql -U postgres -d heliumdb -t -A \
+    -c "SELECT count(*) FROM zoon_entity.ana_ent_tab WHERE tpl_ent = '1'" 2>/dev/null || echo "0")
+  WIDGET_COUNT=$(echo "$WIDGET_COUNT" | tr -d '[:space:]')
+  if [ "${NEEDS_WIDGET_SEED:-false}" = "true" ] || [ "${WIDGET_COUNT:-0}" = "0" ]; then
+    echo "[infra] Seed entità widget workplace (presenti: ${WIDGET_COUNT:-0})..."
+    if psql -U postgres -d heliumdb -q -f "$WIDGET_SEED" >/dev/null 2>&1; then
+      echo "[infra] Seed widget workplace OK"
+    else
+      echo "[infra] ⚠ Seed widget workplace fallito — la workplace resterà senza box dinamici"
+    fi
+  else
+    echo "[infra] Entità widget workplace già presenti ($WIDGET_COUNT) — seed non necessario"
+  fi
 fi
 
 # ---- Keycloak (background) — opzionale; disabilitato di default in AUTH_MODE=local ----

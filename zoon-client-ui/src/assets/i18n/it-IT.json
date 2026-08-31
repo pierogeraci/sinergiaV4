@@ -51,6 +51,8 @@
   "zoon-client.w-to-do-list.subtitle":"Qui sono presenti tutti gli Items a mio carico",
   "zoon-client.w-to-do-list.label-no-element":"Non ci sono elementi da visualizzare.",
   "zoon-client.w-to-do-list.label-need-filter":"Prima di effettuare la tua ricerca imposta i filtri.",
+  "zoon-client.w-entity.label-load-error": "Caricamento non riuscito. Riprova o contatta l’assistenza.",
+  "zoon-client.w-workplace-entity.label-missing-config": "Configurazione del riquadro non disponibile.",
   "zoon-client.header.search-input.search-tooltip" : "Cerca",
   "zoon-client.header.search-input.filters-tooltip" : "Filtri",
   "zoon-client.header.logo-tooltip" : "Home Page",

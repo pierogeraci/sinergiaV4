@@ -22,6 +22,8 @@ public interface ItemUseCase {
 
     ItemDocument getItemDocument(String itemId, String tenantId, String collectionName);
 
+    void updateItemDocument(ItemDocument itemDocument, String tenantId, String collectionName);
+
     LinkedHashMap<String, List<Object>> getPropertiesAvailableValues(String entityType, String[] split, String itemId, String tenantId, String collectionName, Map<String, Object> currentUserInfo) throws CompileException, ClassNotFoundException, InvocationTargetException, NoSuchMethodException, InstantiationException, IllegalAccessException;
 
     List<ItemDTO> searchWeakreference(String entityType, String propertyName, String charactersToSearch, String tenantId, Map<String, Object> currentUserInfo);

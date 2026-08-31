@@ -28,8 +28,12 @@
         <div class="overflow-hidden" [hidden]="hideChart" #pieChart></div>
         <!-- Chart -->
 
+        <!-- Message : load failed -->
+        <div [hidden]="!(loadError && !isLoading)" class="text-center pt-3 zs-text-color--carbongray">
+          {{'zoon-client.w-entity.label-load-error' | translate}}
+        </div>
         <!-- Message : Nothings to view -->
-        <div [hidden]="!(hideChart && !isLoading)" class="text-center pt-3">{{'zoon-client.w-to-do-list.label-no-element' | translate}}</div>
+        <div [hidden]="!(hideChart && !loadError && !isLoading)" class="text-center pt-3">{{'zoon-client.w-to-do-list.label-no-element' | translate}}</div>
         <!-- Message : Nothings to view -->
 
       </div>

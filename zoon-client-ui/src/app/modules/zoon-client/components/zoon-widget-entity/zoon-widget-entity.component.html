@@ -398,12 +398,18 @@
 
         <!-- Mat-Table -->
 
+        <!-- Request error: the search call failed, this is NOT an empty result -->
+        <div class="text-center py-3 zs-text-color--carbongray" *ngIf="!!loadError && !isLoading">
+          <mat-icon class="align-middle me-1">error_outline</mat-icon>
+          <span>{{'zoon-client.w-entity.label-load-error' | translate}}</span>
+        </div>
+
         <!-- Empty list -->
-        <div class="text-center py-3" *ngIf="itemsList.data.length === 0 && !!haveCustomFilters && !isLoading">
+        <div class="text-center py-3" *ngIf="!loadError && itemsList.data.length === 0 && !!haveCustomFilters && !isLoading">
           <span>{{'zoon-client.w-to-do-list.label-no-element' | translate}}</span>
         </div>
 
-        <div class="text-center py-3" *ngIf="!haveCustomFilters && !isLoading">
+        <div class="text-center py-3" *ngIf="!loadError && !haveCustomFilters && !isLoading">
           <span>{{'zoon-client.w-to-do-list.label-need-filter' | translate}}</span>
         </div>
 

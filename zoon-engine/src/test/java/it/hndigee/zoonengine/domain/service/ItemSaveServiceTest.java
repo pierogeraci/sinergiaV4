@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
@@ -113,6 +114,54 @@ class ItemSaveServiceTest {
         service.save(new ZoonEntity(), item(data));
 
         assertThat(savedDocument().getData().get("title")).isNull();
+    }
+
+    @Test
+    @DisplayName("Salvataggio: i preferiti degli altri profili sopravvivono al flag inviato dal client")
+    void should_not_let_the_client_flag_overwrite_the_stored_favorites() {
+        ObjectId itemId = new ObjectId();
+        // Due profili diversi hanno marcato l'item come preferito.
+        Map<String, Object> profileA = Map.of("itemId", "profileA", "entityName", "profile");
+        Map<String, Object> profileB = Map.of("itemId", "profileB", "entityName", "profile");
+        List<Map<String, Object>> storedFavorites = List.of(profileA, profileB);
+
+        ItemDocument persisted = new ItemDocument();
+        persisted.setId(itemId);
+        persisted.getData().put("favorite", storedFavorites);
+        when(mongoDbOutputPort.findByIdNotDeleted(eq(itemId), eq(TENANT_ID), eq(COLLECTION_NAME), eq(ItemDocument.class)))
+                .thenReturn(Optional.of(persisted));
+        when(itemTitleUseCase.resolveTitle(any(), any())).thenReturn("Contratto 2026");
+
+        // Il client rimanda il solo flag scalare del proprio profilo, come lo ha ricevuto dalla search.
+        LinkedHashMap<String, Object> data = new LinkedHashMap<>();
+        data.put("itemId", itemId.toHexString());
+        data.put("favorite", "1");
+        data.put("descrizione", "campo modificato dall'utente");
+        service.save(new ZoonEntity(), item(data));
+
+        ItemDocument saved = savedDocument();
+        assertThat(saved.getData().get("favorite")).isEqualTo(storedFavorites);
+        // Il resto del payload deve comunque essere salvato.
+        assertThat(saved.getData().get("descrizione")).isEqualTo("campo modificato dall'utente");
+    }
+
+    @Test
+    @DisplayName("Salvataggio: un item senza preferiti resta senza preferiti, non prende il flag del client")
+    void should_ignore_the_client_flag_when_nothing_was_stored() {
+        ObjectId itemId = new ObjectId();
+        ItemDocument persisted = new ItemDocument();
+        persisted.setId(itemId);
+        persisted.getData().put("favorite", "0");
+        when(mongoDbOutputPort.findByIdNotDeleted(eq(itemId), eq(TENANT_ID), eq(COLLECTION_NAME), eq(ItemDocument.class)))
+                .thenReturn(Optional.of(persisted));
+        when(itemTitleUseCase.resolveTitle(any(), any())).thenReturn("Contratto 2026");
+
+        LinkedHashMap<String, Object> data = new LinkedHashMap<>();
+        data.put("itemId", itemId.toHexString());
+        data.put("favorite", "1");
+        service.save(new ZoonEntity(), item(data));
+
+        assertThat(savedDocument().getData().get("favorite")).isEqualTo("0");
     }
 
     @Test

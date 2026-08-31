@@ -1,3 +1,12 @@
 <div class="h-100 w-100">
   <zoon-widget-entity *ngIf="!!uncleanModeConfig" [uncleanMode]="uncleanModeConfig"></zoon-widget-entity>
+
+  <!-- The widget configuration was loaded but this box is not part of it: explain it
+       instead of leaving a blank panel that looks like a rendering failure. -->
+  <div *ngIf="!uncleanModeConfig && !!configError"
+       class="h-100 w-100 d-flex flex-column align-items-center justify-content-center text-center p-3 zs-text-color--carbongray">
+    <mat-icon class="zs-font-size--32">error_outline</mat-icon>
+    <span class="zs-font-size--14 mt-2">{{'zoon-client.w-workplace-entity.label-missing-config' | translate}}</span>
+    <span class="zs-font-size--12 mt-1">{{entityName}}</span>
+  </div>
 </div>

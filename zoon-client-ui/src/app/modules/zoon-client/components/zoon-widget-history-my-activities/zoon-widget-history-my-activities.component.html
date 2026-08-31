@@ -49,8 +49,13 @@
         </div>
         <!-- Lista activities -->
 
+        <!-- Request error -->
+        <div *ngIf="!!loadError && !isLoading" class="pt-3 text-center zs-text-color--carbongray">
+          {{'zoon-client.w-entity.label-load-error' | translate}}
+        </div>
+
         <!-- Empty list -->
-        <div *ngIf="activities.length === 0 && !isLoading" class="pt-3 text-center">
+        <div *ngIf="!loadError && activities.length === 0 && !isLoading" class="pt-3 text-center">
           {{'zoon-client.w-to-do-list.label-no-element' | translate}}
         </div>
       </div>

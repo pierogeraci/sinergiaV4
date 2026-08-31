@@ -50,6 +50,8 @@ export class ZoonWidgetHistoryMyActivitiesComponent implements OnInit, OnDestroy
   isLoading: boolean;
   // global spinner flag
   hideSpinner: boolean;
+  // true when the last paged request failed: "empty" must depend on totalElements, not on a failure
+  loadError: boolean;
 
   // const color default for icon
   colorDefault = '#777';
@@ -83,6 +85,7 @@ export class ZoonWidgetHistoryMyActivitiesComponent implements OnInit, OnDestroy
     this.entityName = 'userHistory';
     this.isLoading = false;
     this.hideSpinner = true;
+    this.loadError = false;
 
     // get current language
     this.language = this.zLocaleSrv.getCurrentLanguage();
@@ -148,6 +151,7 @@ export class ZoonWidgetHistoryMyActivitiesComponent implements OnInit, OnDestroy
     if (this.config && this.entitysState) {
       // set condition for view spinner
       this.isLoading = true;
+      this.loadError = false;
       this.subscriptionCollection.getStoryList =
         this.zwHistoryMyActHttpSrv.getHistoriesPaged(this.entitysState)
           .subscribe(
@@ -159,6 +163,8 @@ export class ZoonWidgetHistoryMyActivitiesComponent implements OnInit, OnDestroy
               this.isLoading = false;
             },
             (err) => {
+              // request failed: the list is not "empty", the history could not be read
+              this.loadError = true;
               // set condition for stop spinner
               this.isLoading = false;
             });

@@ -52,8 +52,11 @@ public class ConstantsUrl {
         public final static Framework GET_NEW_ITEM = new Framework("/entitiesCustom/new/{entityType}");
         public final static Framework POST_QUERY = new Framework("/item/search/paged");
         public final static Framework GET_ASSET_VERSION = new Framework("/item/asset/versions");
-        public final static Framework ITEM_ADD_FAVORITE = new Framework("/favorite");
-        public final static Framework ITEM_REMOVE_FAVORITE = new Framework("/favorite");
+        // I preferiti sono esposti dall'engine su /ws-impl/tag/favorite (TagAndFavoriteController),
+        // non sulla radice: con "/favorite" ogni add/remove falliva con 404 → 500 lungo la catena
+        // client → core → entity → engine e il box "Preferiti" della workplace restava sempre vuoto.
+        public final static Framework ITEM_ADD_FAVORITE = new Framework("/tag/favorite");
+        public final static Framework ITEM_REMOVE_FAVORITE = new Framework("/tag/favorite");
         public final static Framework SEARCH_WEAKREFERENCE = new Framework("/search/weakReference");
         public final static Framework GET_AVAILABLE_VALUES = new Framework("/item/properties/available/values");
         public final static Framework DOWNLOAD = new Framework("/download");

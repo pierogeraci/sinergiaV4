@@ -20,5 +20,5 @@ public interface TagAndFavoriteUseCase {
 
     Boolean addFavorite(String itemId, String tenantId, String collectionName, Map<String, Object> currentUserInfo);
 
-    Boolean removeFavorite(String itemId, String tenantId, String collectionName);
+    Boolean removeFavorite(String itemId, String tenantId, String collectionName, Map<String, Object> currentUserInfo);
 }

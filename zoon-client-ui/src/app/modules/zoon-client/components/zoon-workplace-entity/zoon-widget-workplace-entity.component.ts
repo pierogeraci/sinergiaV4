@@ -37,6 +37,10 @@ export class ZoonWidgetWorkplaceEntityComponent implements OnInit, OnDestroy {
   // Configuration of the My Favorite part of the workplace
   uncleanModeConfig: IUncleanMode;
 
+  // true when the widget configuration has been loaded but this box is missing from it:
+  // renders an explicit diagnostic instead of a blank panel
+  configError: boolean;
+
   // current language
   language: string;
 
@@ -52,6 +56,7 @@ export class ZoonWidgetWorkplaceEntityComponent implements OnInit, OnDestroy {
               private zClientSrv: ZoonClientService) {
     // init variables
     this.subscriptionCollection = {} as ISubscriptionCollection;
+    this.configError = false;
 
     // get current language
     this.language = this.zLocaleSrv.getCurrentLanguage();
@@ -64,6 +69,7 @@ export class ZoonWidgetWorkplaceEntityComponent implements OnInit, OnDestroy {
       this._zStoreSrv.getPropertySubject$(['clientConfig', 'widgets', this.entityName])
         .pipe(filter(value => value !== null))
         .subscribe((response: IEntityData) => {
+          this.configError = false;
           this.uncleanModeConfig = {
             entityName: this.entityName,
             icon: response.icon,
@@ -71,6 +77,17 @@ export class ZoonWidgetWorkplaceEntityComponent implements OnInit, OnDestroy {
             title: response.titleMultilingual[this.language],
             subtitle: response.subtitleMultilingual[this.language]
           };
+        });
+
+    // the widget configuration as a whole has been loaded: if this box is not part of it,
+    // the panel would stay blank forever. Surface the missing configuration instead.
+    this.subscriptionCollection.getAllWidgetsConfig =
+      this._zStoreSrv.getPropertySubject$(['clientConfig', 'widgets'])
+        .pipe(filter(value => value !== null))
+        .subscribe(() => {
+          if (!this.uncleanModeConfig && !this._zStoreSrv.getWidgetConfig(this.entityName)) {
+            this.configError = true;
+          }
         });
 
     // subscription to receive the config entities

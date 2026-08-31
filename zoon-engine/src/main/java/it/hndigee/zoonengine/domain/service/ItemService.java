@@ -81,7 +81,10 @@ public class ItemService implements ItemUseCase {
             case NORMAL -> searchResultsForEntityList(tenantId, entityList, searchResults, criteria);
 
             case MY_ITEMS -> {
-                filters.add(SearchFilter.searchFilterMyItems(CURRENT_PROFILE));
+                // CURRENT_PROFILE è la chiave della mappa, non il valore: passandola direttamente
+                // il filtro cercava l'assegnatario letterale "currentProfile" e la lista tornava
+                // sempre vuota.
+                filters.add(SearchFilter.searchFilterMyItems((String) currentUserInfo.get(CURRENT_PROFILE)));
                 searchResultsForEntityList(tenantId, entityList, searchResults, criteria);
             }
 
@@ -103,7 +106,8 @@ public class ItemService implements ItemUseCase {
             }
 
             case FAVORITES -> {
-                filters.add(SearchFilter.searchFilterFavorites(CURRENT_PROFILE));
+                // Stesso difetto di MY_ITEMS: serve l'id del profilo chiamante, non la chiave.
+                filters.add(SearchFilter.searchFilterFavorites((String) currentUserInfo.get(CURRENT_PROFILE)));
                 searchResultsForEntityList(tenantId, entityList, searchResults, criteria);
             }
 
@@ -123,7 +127,7 @@ public class ItemService implements ItemUseCase {
             TaskSummaryDocument taskSummary = item.getTaskSummary();
             if (taskSummary == null) {
                 // No workflow state → item is accessible without policy filtering
-                ItemDTO dto = mapToItemDTOWithJcrUUID(item);
+                ItemDTO dto = mapToItemDTOWithJcrUUID(item, currentUserInfo);
                 overrideActionsFromLatestEntity(dto, item, tenantId, currentUserInfo, latestEntityCache);
                 fillTitleFallback(dto, tenantId, latestEntityCache);
                 refreshPermissionsFromLatestEntity(dto, item, tenantId, currentUserInfo, latestEntityCache);
@@ -144,7 +148,7 @@ public class ItemService implements ItemUseCase {
                 continue;
             }
 
-            ItemDTO dto = mapToItemDTOWithJcrUUID(item);
+            ItemDTO dto = mapToItemDTOWithJcrUUID(item, currentUserInfo);
             overrideActionsFromLatestEntity(dto, item, tenantId, currentUserInfo, latestEntityCache);
             fillTitleFallback(dto, tenantId, latestEntityCache);
             refreshPermissionsFromLatestEntity(dto, item, tenantId, currentUserInfo, latestEntityCache);
@@ -255,7 +259,7 @@ public class ItemService implements ItemUseCase {
         }
     }
 
-    private ItemDTO mapToItemDTOWithJcrUUID(ItemDocument document) {
+    private ItemDTO mapToItemDTOWithJcrUUID(ItemDocument document, Map<String, Object> currentUserInfo) {
         Item mapped = itemDocumentMapper.outputObj2DomainObj(document);
         ItemDTO dto = mapped.getItemDTO();
         if (dto != null && dto.getData() != null && document.getId() != null) {
@@ -266,7 +270,37 @@ public class ItemService implements ItemUseCase {
             dto.getData().put(PROPERTY_ITEM_ID, idHex);
             dto.getData().put("jcrUUID", idHex);
         }
+        collapseFavoriteForCurrentProfile(dto, currentUserInfo);
         return dto;
+    }
+
+    /**
+     * Il preferito è persistito come lista dei profili che hanno marcato l'item, perché lo stesso
+     * documento è condiviso fra tutti gli utenti. Il client invece legge un flag scalare
+     * ("0" / "1"): qui la lista viene ridotta al punto di vista del profilo chiamante, così la
+     * stella resta personale senza cambiare il contratto verso l'interfaccia.
+     */
+    private void collapseFavoriteForCurrentProfile(ItemDTO dto, Map<String, Object> currentUserInfo) {
+        if (dto == null || dto.getData() == null) {
+            return;
+        }
+        String currentProfile = currentUserInfo != null
+                ? (String) currentUserInfo.get(CURRENT_PROFILE)
+                : null;
+        dto.getData().put(PROPERTY_FAVORITE,
+                isFavoriteOfProfile(dto.getData().get(PROPERTY_FAVORITE), currentProfile) ? "1" : "0");
+    }
+
+    private boolean isFavoriteOfProfile(Object storedFavorite, String profileId) {
+        if (profileId == null || !(storedFavorite instanceof List<?> favorites)) {
+            // Documenti legacy: data.favorite è ancora la stringa "0" e non ha mai
+            // rappresentato un preferito di nessuno.
+            return false;
+        }
+        return favorites.stream()
+                .filter(Map.class::isInstance)
+                .map(Map.class::cast)
+                .anyMatch(weakRef -> profileId.equals(weakRef.get(PROPERTY_ITEM_ID)));
     }
 
     private List<SearchFilter> createZoonGeneralSearchFilter(String entityName, Object value, String tenantId) {
@@ -527,16 +561,30 @@ public class ItemService implements ItemUseCase {
 
     @Override
     public ItemDocument getItemDocument(String itemId, String tenantId, String collectionName) {
-        String normalizedCollectionName = collectionName;
-        if (normalizedCollectionName != null && !normalizedCollectionName.endsWith(INSTANCES)) {
-            normalizedCollectionName = normalizedCollectionName + INSTANCES;
-        }
         Optional<ItemDocument> optionalItemDocument = mongoDbOutputPort.findById(
-                new ObjectId(itemId), tenantId, normalizedCollectionName, ItemDocument.class);
+                new ObjectId(itemId), tenantId, normalizeCollectionName(collectionName), ItemDocument.class);
         if (optionalItemDocument.isEmpty()) {
             throw new ResourceNotFoundBusinessException("ItemDocument not found with id: " + itemId, RESOURCE_ITEM_NOT_FOUND_ERROR_CODE);
         }
         return optionalItemDocument.get();
+    }
+
+    @Override
+    public void updateItemDocument(ItemDocument itemDocument, String tenantId, String collectionName) {
+        mongoDbOutputPort.update(itemDocument, tenantId, normalizeCollectionName(collectionName));
+    }
+
+    /**
+     * I chiamanti passano il nome dell'entità ("Documento"), mentre le istanze vivono nella
+     * collection omonima con suffisso "Instances". La normalizzazione deve stare in un unico
+     * punto: quando lettura e scrittura la applicavano in modo diverso, l'update finiva su una
+     * collection inesistente e falliva in silenzio restituendo comunque esito positivo.
+     */
+    private String normalizeCollectionName(String collectionName) {
+        if (collectionName == null || collectionName.endsWith(INSTANCES)) {
+            return collectionName;
+        }
+        return collectionName + INSTANCES;
     }
 
     @Override

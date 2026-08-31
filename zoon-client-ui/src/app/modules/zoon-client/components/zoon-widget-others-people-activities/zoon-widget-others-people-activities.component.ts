@@ -53,6 +53,8 @@ export class ZoonWidgetOthersPeopleActivitiesComponent implements OnInit, OnDest
   isLoading: boolean;
   // global spinner flag
   hideSpinner: boolean;
+  // true when the last chart request failed: distinguishes "no items" from "load failed"
+  loadError: boolean;
 
   // entity config
   entities: IEntity[];
@@ -79,6 +81,7 @@ export class ZoonWidgetOthersPeopleActivitiesComponent implements OnInit, OnDest
 
     this.isLoading = false;
     this.hideSpinner = true;
+    this.loadError = false;
   }
 
   // Lifecycle hooks - Angular  (start)
@@ -131,6 +134,7 @@ export class ZoonWidgetOthersPeopleActivitiesComponent implements OnInit, OnDest
   loadChart(): void {
     // set condition for view spinner
     this.isLoading = true;
+    this.loadError = false;
     google.charts.load('current', {packages: ['corechart']});
 
     this.subscriptionCollection.getOtherPeopleActivities =
@@ -154,6 +158,9 @@ export class ZoonWidgetOthersPeopleActivitiesComponent implements OnInit, OnDest
             this.hideChart = true;
           }
         }, (err) => {
+            // request failed: show the error message, not the "no items" one
+            this.loadError = true;
+            this.hideChart = true;
             // set condition for stop spinner
             this.isLoading = false;
           });

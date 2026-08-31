@@ -22,6 +22,7 @@ import java.util.Map;
 
 import static it.hndigee.zoonengine.domain.exception.BusinessExceptionErrorCode.RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE;
 import static it.hndigee.zoonengine.domain.utils.ConstEntityProperty.PROPERTY_ASSET_LIST;
+import static it.hndigee.zoonengine.domain.utils.ConstEntityProperty.PROPERTY_FAVORITE;
 import static it.hndigee.zoonengine.domain.utils.ConstEntityProperty.PROPERTY_ITEM_ID;
 import static it.hndigee.zoonengine.domain.utils.ConstEntityProperty.PROPERTY_TITLE;
 import static it.hndigee.zoonengine.domain.utils.ConstEntityProperty.PROPERTY_ZOON_FILE_ASSET;
@@ -84,7 +85,14 @@ public class ItemSaveService implements ItemSaveUseCase {
                             "Persisted item not found: " + item.getId(),
                             RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE));
             ItemDocument fromRequest = itemDocumentMapper.domainObj2OutputObject(item);
+            // I preferiti sono di proprietà del server: il documento è condiviso fra tutti i
+            // profili e data.favorite contiene la lista di chi lo ha marcato, mentre al client
+            // viene esposto il solo flag "0"/"1" del profilo chiamante. Fondere il payload senza
+            // questa protezione riscriverebbe quel flag sopra la lista, cancellando i preferiti
+            // di tutti gli altri utenti a ogni salvataggio di un campo qualsiasi.
+            Object persistedFavorite = persisted.getData().get(PROPERTY_FAVORITE);
             persisted.getData().putAll(fromRequest.getData());
+            persisted.getData().put(PROPERTY_FAVORITE, persistedFavorite);
             document = persisted;
         } else {
             document = itemDocumentMapper.domainObj2OutputObject(item);

@@ -176,6 +176,8 @@ export class ZoonWidgetEntityComponent implements OnInit, OnDestroy, OnChanges, 
   flgAutomaticFilter: boolean;
   // condition for view label in template
   haveCustomFilters: boolean;
+  // true when the last search request failed: distinguishes "empty result" from "request error"
+  loadError: boolean;
 
   /**
    * Widget Entity
@@ -256,6 +258,7 @@ export class ZoonWidgetEntityComponent implements OnInit, OnDestroy, OnChanges, 
 
     this.isLoading = false;
     this.hideSpinner = true;
+    this.loadError = false;
 
     this.flgAutomaticFilter = this._zoonSrv.getAutomaticFilter();
 
@@ -277,13 +280,21 @@ export class ZoonWidgetEntityComponent implements OnInit, OnDestroy, OnChanges, 
           this.hideSpinner = !responce;
         });
 
-    const entityName = this._zStoreSrv.getCurrentStateProperty('entityName') as string;
+    // In "unclean mode" (workplace boxes, embedded widgets) the entity name is supplied by the
+    // parent through the @Input and identifies a system widget (myItems / myFavoritesItems / ...).
+    // It must NEVER be replaced by clientState.current.entityName, which holds the entity the user
+    // last visited: doing so resolves config, filters, actions and search calls for the wrong entity.
+    const entityName = !!this.uncleanMode
+      ? this.uncleanMode.entityName
+      : this._zStoreSrv.getCurrentStateProperty('entityName') as string;
 
     if (!!entityName) {
       // get idEntity
       this.entityName = entityName;
 
-      if (this.entityName !== NAME_ENTITY_SEARCH_RESULT) {
+      // System widgets have no entity-level actions and no entity configuration to fetch:
+      // their configuration comes from clientConfig.widgets, subscribed below.
+      if (!this.uncleanMode && this.entityName !== NAME_ENTITY_SEARCH_RESULT) {
         // get entity's actions
         this._zClientHttpSrv.getEntitiesAction(this.entityName)
           .subscribe({
@@ -327,7 +338,7 @@ export class ZoonWidgetEntityComponent implements OnInit, OnDestroy, OnChanges, 
       }
 
       // get entity config
-      const entityCnfg = this._zWEntitySrv.getEntityConfiguration(this.entityName);
+      const entityCnfg = !this.uncleanMode ? this._zWEntitySrv.getEntityConfiguration(this.entityName) : true;
       if (!entityCnfg) {
         // get missing entity config
         this._zClientHttpSrv.getEntities(this.entityName)
@@ -425,7 +436,11 @@ export class ZoonWidgetEntityComponent implements OnInit, OnDestroy, OnChanges, 
 
   ngAfterViewChecked(): void {
     // render sticky col style
-    this.entityTable.updateStickyColumnStyles();
+    // the table is rendered conditionally (widgets are created/destroyed with the workplace grid),
+    // so the ViewChild may not exist yet or may already be gone
+    if (!!this.entityTable) {
+      this.entityTable.updateStickyColumnStyles();
+    }
   }
 
   ngOnDestroy(): void {
@@ -488,6 +503,8 @@ export class ZoonWidgetEntityComponent implements OnInit, OnDestroy, OnChanges, 
 
     // set condition for view spinner
     this.isLoading = true;
+    // a new request starts: clear the previous error state
+    this.loadError = false;
 
     // kill serachId into cache framework
     this.killSearchId();
@@ -567,12 +584,17 @@ export class ZoonWidgetEntityComponent implements OnInit, OnDestroy, OnChanges, 
                   this.recordsFiltered = items.length;
                   this.lastPage = true;
                   this.clearSelectionMasterToogle();
-                  this.entityTable.renderRows();
+                  this.renderTableRows();
                   this.isLoading = false;
                   this.flagViewNotification = false;
                 }
               },
               (err) => {
+                // request failed: show the error state instead of an empty table
+                this.itemsList.data = [];
+                this.recordsFiltered = null;
+                this.countItemList = null;
+                this.loadError = true;
                 // set condition stop spinner
                 this.isLoading = false;
               });
@@ -607,7 +629,7 @@ export class ZoonWidgetEntityComponent implements OnInit, OnDestroy, OnChanges, 
               this.itemsList.data = this.itemsList.data.concat(response.items);
             }
             // render rows
-            this.entityTable.renderRows();
+            this.renderTableRows();
             // update searchId in the filters
             this.lastPage = response.lastPage;
             // set count of record filtered
@@ -618,9 +640,21 @@ export class ZoonWidgetEntityComponent implements OnInit, OnDestroy, OnChanges, 
             this.flagViewNotification = false;
           },
           (err) => {
+            // request failed: keep whatever was already loaded but signal the failure
+            this.loadError = true;
             // set condition stop spinner
             this.isLoading = false;
           });
+  }
+
+  /**
+   * Render the rows of the material table, if the table is currently in the view.
+   * The table lives inside conditional blocks, so the ViewChild can legitimately be undefined.
+   */
+  private renderTableRows(): void {
+    if (!!this.entityTable) {
+      this.entityTable.renderRows();
+    }
   }
 
   // All for the table - start ////////////////////
@@ -1158,7 +1192,7 @@ export class ZoonWidgetEntityComponent implements OnInit, OnDestroy, OnChanges, 
           .map(elem => elem.name);
 
       // check entity name column
-      if (this.entityConfig.showColumnEntityJcrName === '1') {
+      if (this.entityConfig.showColumnentityName === '1') {
         // upgrade table config (add entity name col)
         this.tableConfig.entityLabelMultilingual = cloneDeep(ZW_WIDGET_ENTITY_NAME_COL_CONFIG);
 

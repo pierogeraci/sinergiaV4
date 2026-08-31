@@ -167,7 +167,10 @@ export interface IEntityData {
   showColumnFavorite: string;
   showColumnAction: string;
   showColumnMultipleSelection: string;
-  showColumnEntityJcrName: string;
+  // Il backend serializza questo flag come 'showColumnentityName' (Entity.flg_ent).
+  // Il nome precedente 'showColumnEntityJcrName' non esisteva nel payload, quindi
+  // la colonna con il nome dell'entità non veniva mai aggiunta alla tabella.
+  showColumnentityName: string;
   showColumnMatchingSearch: string;
   entityComponentList: IEntityComponent[];
   entityFieldsetList: any[];

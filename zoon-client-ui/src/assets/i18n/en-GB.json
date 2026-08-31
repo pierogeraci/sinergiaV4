@@ -51,6 +51,8 @@
   "zoon-client.w-to-do-list.subtitle":"Here are all the items against me",
   "zoon-client.w-to-do-list.label-no-element":"There are no items to display.",
   "zoon-client.w-to-do-list.label-need-filter":"Before searching, set filters.",
+  "zoon-client.w-entity.label-load-error": "Loading failed. Try again or contact support.",
+  "zoon-client.w-workplace-entity.label-missing-config": "Widget configuration is not available.",
   "zoon-client.header.search-input.search-tooltip" : "Search",
   "zoon-client.header.search-input.filters-tooltip" : "Filters",
   "zoon-client.header.logo-tooltip" : "Home Page",

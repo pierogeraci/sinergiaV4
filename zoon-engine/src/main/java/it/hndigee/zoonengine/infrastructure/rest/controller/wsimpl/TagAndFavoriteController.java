@@ -153,9 +153,14 @@ public class TagAndFavoriteController {
     })
     public Boolean removeFavorite(
             @RequestHeader(X_TENANT_ID) String tenantId,
+            @RequestHeader(X_GROUP_ID) String currentGroup,
+            @RequestHeader(X_ROLE_ID) String currentRole,
+            @RequestHeader(X_PROFILE_ID) String currentProfile,
+            @RequestHeader(X_USERNAME) String currentUser,
             @RequestParam String itemId,
             @RequestParam String collectionName) {
-        return tagAndFavoriteUseCase.removeFavorite(itemId, tenantId, collectionName);
+        Map<String, Object> currentUserInfo = createCurrentUserInfo(currentGroup, currentRole, currentProfile, currentUser);
+        return tagAndFavoriteUseCase.removeFavorite(itemId, tenantId, collectionName, currentUserInfo);
     }
 
 }

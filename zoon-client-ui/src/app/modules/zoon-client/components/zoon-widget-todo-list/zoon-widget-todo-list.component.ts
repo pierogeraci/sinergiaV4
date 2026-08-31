@@ -73,6 +73,8 @@ export class ZoonWidgetTodoListComponent implements OnInit, OnDestroy {
   entities: IEntity[];
   // filter for chart
   filter: string;
+  // true when the last chart request failed: distinguishes "no items" from "load failed"
+  loadError: boolean;
 
   /**
    * Widget To-do List
@@ -106,6 +108,7 @@ export class ZoonWidgetTodoListComponent implements OnInit, OnDestroy {
 
     this.isLoading = false;
     this.hideSpinner = true;
+    this.loadError = false;
   }
 
   // Lifecycle hooks - Angular  (start)
@@ -160,6 +163,7 @@ export class ZoonWidgetTodoListComponent implements OnInit, OnDestroy {
     this.todoList = [];
     this.colorSeries = {};
     this.hideChart = false;
+    this.loadError = false;
 
     this.filter = this.entities.map(elem => elem.key).toString();
 
@@ -194,6 +198,10 @@ export class ZoonWidgetTodoListComponent implements OnInit, OnDestroy {
           }
         },
         (err) => {
+          // request failed: show the error message, not the "no items" one
+          this.loadError = true;
+          this.hideChart = true;
+          this.totalItems = 0;
           // set condition for stop spinner
           this.isLoading = false;
         },

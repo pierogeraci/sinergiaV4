@@ -96,6 +96,17 @@ export class ZoonWidgetEntityHttpService {
           searchType = stMap[f.rsqlSF] || null;
           return null;
         }
+        // workplace system widgets: the box itself defines the scope of the search.
+        // Without this translation the engine falls back to SearchType.NORMAL and the
+        // "Miei item" / "Preferiti" boxes would list every accessible item instead.
+        if (f.rsqlPF === 'widget' && typeof f.rsqlSF === 'string') {
+          const widgetMap: { [k: string]: string } = {
+            myItems: 'MY_ITEMS',
+            myFavoritesItems: 'FAVORITES'
+          };
+          searchType = widgetMap[f.rsqlSF] || searchType;
+          return null;
+        }
         // workflow state: rsqlSF 'true' = ended (Completed/Aborted), 'false' = active (not ended).
         // Items with no taskSummary are treated as active by MongoDB's NIN semantics (field absent → not in list).
         if (f.rsqlPF === 'workflow_ended') {

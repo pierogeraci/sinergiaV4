@@ -44,7 +44,11 @@ public class SearchFilter {
 
     public static SearchFilter searchFilterFavorites(String profileId) {
         SearchFilter searchFilterFavorites = new SearchFilter();
-        searchFilterFavorites.setFieldName(DATA + PROPERTY_FAVORITE);
+        // I preferiti sono per-profilo: data.favorite è la lista dei riferimenti deboli ai
+        // profili che hanno messo l'item tra i preferiti, quindi il confronto va fatto
+        // sull'itemId del riferimento (Mongo attraversa l'array da solo), non sul campo
+        // radice — che sui documenti legacy vale ancora la stringa "0".
+        searchFilterFavorites.setFieldName(DATA + PROPERTY_FAVORITE + "." + PROPERTY_ITEM_ID);
         searchFilterFavorites.setOperationType(EQ);
         searchFilterFavorites.setLogicalCondition(AND);
         searchFilterFavorites.setValue(profileId);
