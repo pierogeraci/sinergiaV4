@@ -101,12 +101,14 @@ export class ZoonCommonHttpService {
   /**
    * Method that remove favorite from list
    * @param {string} itemJCRUUID
+   * @param {string} collectionName
    * @returns {Observable<any>} Observable del rest di removeFavorites
    */
-  deleteRemoveFavorites(itemJCRUUID: string): Observable<any> {
-    // set header parameter itemJCRUUID
+  deleteRemoveFavorites(itemJCRUUID: string, collectionName: string): Observable<any> {
+    // The client and core controllers expose this value as the itemId header.
     let headers = new HttpHeaders();
-    headers = headers.append('itemJCRUUID', itemJCRUUID);
+    headers = headers.append('itemId', itemJCRUUID);
+    headers = headers.append('collectionName', collectionName);
     // get path
     const url = this._zCommonPathSrv.getFavorite();
 
@@ -125,12 +127,14 @@ export class ZoonCommonHttpService {
   /**
    * Method that insert favorite from list
    * @param {string} itemJCRUUID
+   * @param {string} collectionName
    * @returns {Observable<any>} Observable del rest di removeFavorites
    */
-  postAddFavorites(itemJCRUUID: string): Observable<any> {
-    // set header parameter itemJCRUUID
+  postAddFavorites(itemJCRUUID: string, collectionName: string): Observable<any> {
+    // The client and core controllers expose this value as the itemId header.
     let headers = new HttpHeaders();
-    headers = headers.append('itemJCRUUID', itemJCRUUID);
+    headers = headers.append('itemId', itemJCRUUID);
+    headers = headers.append('collectionName', collectionName);
 
     // get path
     const url = this._zCommonPathSrv.getFavorite();

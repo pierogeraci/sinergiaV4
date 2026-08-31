@@ -33,3 +33,15 @@ in forma collassata.
 - Letture e scritture devono normalizzare allo stesso modo il nome della
   collection ricevuto dal chiamante. Se la normalizzazione manca in scrittura,
   l'update non trova il documento **e restituisce comunque successo**.
+- La rotta Client UI per aggiungere o rimuovere un preferito richiede gli
+  header `itemId` e `collectionName`; il nome Angular `itemJCRUUID` è solo il
+  nome dell'argomento locale.
+
+**Why:** gli endpoint Java risolvono `itemId` dall'header per nome del
+parametro, mentre le chiamate Angular storiche usavano `itemJCRUUID`; senza
+allineamento Spring risponde con errore prima di raggiungere il motore.
+
+**How to apply:** quando si aggiungono nuovi chiamanti alla rotta dei
+preferiti, inviare l'UUID come `itemId` e la collection normalizzata come
+`collectionName`; una richiesta senza autenticazione deve fallire dopo il
+binding degli header, nella fase di sicurezza.

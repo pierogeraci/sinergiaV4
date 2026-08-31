@@ -316,12 +316,12 @@ export class ZoonNoteEditorComponent implements OnInit, OnChanges {
   setFavorite(): void {
     if (!!this.note.jcrUUID) {
       if (this.note.favorite === '0') {
-        this._zCommonHttpSrv.postAddFavorites(this.note.jcrUUID)
+        this._zCommonHttpSrv.postAddFavorites(this.note.jcrUUID, 'zoonNoteInstances')
           .subscribe(response => {
             this.note.favorite = '1';
           });
       } else {
-        this._zCommonHttpSrv.deleteRemoveFavorites(this.note.jcrUUID)
+        this._zCommonHttpSrv.deleteRemoveFavorites(this.note.jcrUUID, 'zoonNoteInstances')
           .subscribe(response => {
             this.note.favorite = '0';
           });

@@ -1200,15 +1200,17 @@ export class ZoonWidgetItemComponent implements OnInit, OnDestroy {
    */
   setFavorite(): void {
     if (this.item.id !== 'create_new') {
+      const entityJcrName = this.item.details.data.entityJcrName;
+      const collectionName = entityJcrName.endsWith('Instances') ? entityJcrName : `${entityJcrName}Instances`;
       if (this.item.details.data.favorite === '0') {
         this.subscriptionCollection.setFavorite =
-          this._zCommonHttpSrv.postAddFavorites(this.item.details.data.jcrUUID)
+          this._zCommonHttpSrv.postAddFavorites(this.item.details.data.jcrUUID, collectionName)
             .subscribe(response => {
               this.changeFavorite('1');
             });
       } else {
         this.subscriptionCollection.setFavorite =
-          this._zCommonHttpSrv.deleteRemoveFavorites(this.item.details.data.jcrUUID)
+          this._zCommonHttpSrv.deleteRemoveFavorites(this.item.details.data.jcrUUID, collectionName)
             .subscribe(response => {
               this.changeFavorite('0');
             });

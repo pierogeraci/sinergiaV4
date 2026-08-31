@@ -1089,16 +1089,17 @@ export class ZoonWidgetEntityComponent implements OnInit, OnDestroy, OnChanges, 
   doSetFavorite(item: IItem): void {
     // set no view snackbar for insert/delete favorite
     this.flagViewNotification = true;
+    const collectionName = this.entityName.endsWith('Instances') ? this.entityName : `${this.entityName}Instances`;
 
     if (item.data.favorite === '0') {
       this.subscriptionCollection.SetFavorite =
-        this._zCommonHttpSrv.postAddFavorites(item.data.jcrUUID)
+        this._zCommonHttpSrv.postAddFavorites(item.data.jcrUUID, collectionName)
           .subscribe(response => {
             this._zStoreSrv.generateEntitysFiltersEvent();
           });
     } else {
       this.subscriptionCollection.SetFavorite =
-        this._zCommonHttpSrv.deleteRemoveFavorites(item.data.jcrUUID)
+        this._zCommonHttpSrv.deleteRemoveFavorites(item.data.jcrUUID, collectionName)
           .subscribe(response => {
             this._zStoreSrv.generateEntitysFiltersEvent();
           });
