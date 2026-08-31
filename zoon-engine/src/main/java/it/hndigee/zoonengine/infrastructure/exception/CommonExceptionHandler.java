@@ -5,6 +5,7 @@ import it.hndigee.zoonengine.domain.exception.ItemValidationException;
 import it.hndigee.zoonengine.domain.exception.ResourceNotFoundBusinessException;
 import it.hndigee.zoonengine.domain.exception.TechnicalException;
 import lombok.extern.slf4j.Slf4j;
+import org.codehaus.commons.compiler.CompileException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authorization.AuthorizationDeniedException;
@@ -55,6 +56,17 @@ public class CommonExceptionHandler {
     public ResponseEntity<String> handleAccessDeniedException(AuthorizationDeniedException e){
         log.error("Access denied: {}", e.getMessage(), e);
         return new ResponseEntity<>(FORBIDDEN_ERROR_CODE, HttpStatus.FORBIDDEN);
+    }
+
+    /**
+     * Una regola Janino non compila: restituisce 422 con un messaggio che identifica la regola
+     * e la posizione dell'errore. Il client può mostrare questo testo direttamente all'utente
+     * invece del generico INTERNAL_SERVER_ERROR.
+     */
+    @ExceptionHandler(CompileException.class)
+    public ResponseEntity<String> handleCompileException(CompileException ex) {
+        log.error("Rule compile error: {}", ex.getMessage());
+        return new ResponseEntity<>(ex.getMessage(), HttpStatus.UNPROCESSABLE_ENTITY);
     }
 
     @ExceptionHandler(Exception.class)

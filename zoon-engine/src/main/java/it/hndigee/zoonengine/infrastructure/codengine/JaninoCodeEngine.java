@@ -38,7 +38,15 @@ public class JaninoCodeEngine implements CodeEngineOutPort {
         }
 
         SimpleCompiler compiler = new SimpleCompiler();
-        compiler.cook(code);
+        try {
+            compiler.cook(code);
+        } catch (CompileException ce) {
+            // Re-throw enriched with the rule name so the exception handler can produce a
+            // meaningful error message for the client instead of a generic 500.
+            throw new CompileException(
+                    "Compile error in rule '" + ruleName + "': " + ce.getMessage(),
+                    ce.getLocation());
+        }
         Class<?> generatedClass = compiler.getClassLoader().loadClass(ruleName);
         Object instance = generatedClass.getDeclaredConstructor().newInstance();
         Method runMethod = generatedClass.getMethod(RUN_METHOD, Map.class);
