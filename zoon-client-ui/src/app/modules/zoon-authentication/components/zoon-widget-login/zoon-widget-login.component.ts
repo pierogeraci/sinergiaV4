@@ -165,12 +165,15 @@ export class ZoonWidgetLoginComponent  implements OnInit, OnDestroy {
               }
           },
           (err) => {
+            // l'errore arriva normalizzato dal servizio: `code` è sempre valorizzato.
+            // Per gli altri codici (es. 401 credenziali errate) lo snackbar è già stato
+            // mostrato dal servizio e l'utente resta sul form di login.
             // error code 409 open dialog for confirm  new authentication: User authenticated in another Client!
-            if (err.code === ERROR_CODE.code409) {
+            if (err?.code === ERROR_CODE.code409) {
               this.openConfirmNewAuthentication(authData);
             }
             // error code 403 go to change password for expired password
-            if (err.code === ERROR_CODE.code403) {
+            if (err?.code === ERROR_CODE.code403) {
               let user = {} as IUserState;
               user.emailAddress = this.zoonForm.value.email;
               // save token in the store

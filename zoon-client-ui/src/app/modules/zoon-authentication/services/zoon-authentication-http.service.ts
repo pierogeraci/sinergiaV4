@@ -16,6 +16,9 @@ import {ERROR_CODE} from '../../zoon-common/config/config';
 // models
 import {IAuthenticationPayload, IChangePasswordPayload, ILoginResponse, IResultResponse} from '../../../models';
 
+// utils
+import {ILoginError, normalizeLoginError} from '../utils/login-error.util';
+
 @Injectable()
 export class ZoonAuthenticationHttpService {
 
@@ -49,13 +52,15 @@ export class ZoonAuthenticationHttpService {
           return response;
         }),
         catchError(err => {
-          // if generic error view snackbar
-          if (err.status !== (ERROR_CODE.code409) &&
-              err.status !== (ERROR_CODE.code403) &&
-              !!err.error.messageMultilingual[this.zLocaleSrv.getCurrentLanguage()]) {
-            this._zUtilitiesSrv.viewSnackBar('error', err.error.messageMultilingual);
+          // il corpo dell'errore può essere assente o non strutturato (es. 401 senza body):
+          // viene normalizzato per avere sempre codice e messaggio localizzato
+          const loginError: ILoginError = normalizeLoginError(err, this.zLocaleSrv.getCurrentLanguage());
+
+          // 409 (sessione concorrente) e 403 (password scaduta) sono gestiti dal componente di login
+          if (loginError.code !== ERROR_CODE.code409 && loginError.code !== ERROR_CODE.code403) {
+            this._zUtilitiesSrv.viewSnackBar('error', loginError.messageMultilingual);
           }
-          return throwError(err.error);
+          return throwError(loginError);
         })
       );
   }

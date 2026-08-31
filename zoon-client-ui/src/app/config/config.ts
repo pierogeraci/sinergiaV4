@@ -33,6 +33,9 @@ export const SETTINGS_TAG_PATH = 'settings/tag';
 export const AUTH_LOGIN_PATH = 'authentication/login';
 export const AUTH_CHANGE_PASSW_PATH = 'authentication/change-password';
 
+/** Backend endpoint of the login request (no session token involved) */
+export const AUTH_LOGIN_ENDPOINT = '/authenticate/login';
+
 /** Route config paths */
 export const HOME_PATH_ID = 'workplace/:id';
 export const HOME_PATH_APP_ID = 'workplace/:app/:id';

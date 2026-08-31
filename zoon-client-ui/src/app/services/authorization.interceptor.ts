@@ -17,7 +17,7 @@ import {ZoonCheckViewSpinnerFullPageService} from './zoon-check-view-spinner-ful
 import {ZoonService} from './zoon.service';
 
 // settings
-import {AUTH_LOGIN_PATH} from "../config/config";
+import {AUTH_LOGIN_ENDPOINT, AUTH_LOGIN_PATH} from "../config/config";
 
 @Injectable({providedIn: 'root'})
 export class AuthorizationInterceptor implements HttpInterceptor {
@@ -64,8 +64,19 @@ export class AuthorizationInterceptor implements HttpInterceptor {
         return request.clone({headers});
     }
 
+    /**
+     * Login request: it authenticates the user, it does not consume an existing session.
+     * A 401 here means wrong credentials and is handled by the login form.
+     */
+    private isLoginRequest(request: HttpRequest<any>): boolean {
+        return !!request.url && request.url.includes(AUTH_LOGIN_ENDPOINT);
+    }
+
     intercept(request: HttpRequest<any>, next: HttpHandler): Observable<HttpEvent<any>> {
         const accessToken = this._zStoreSrv.getAuth('access_token');
+
+        // Login attempt → no token, no session cleanup on 401 (wrong credentials)
+        if (this.isLoginRequest(request)) return next.handle(request);
 
         // No token → send request as is
         if (!accessToken) return next.handle(request);

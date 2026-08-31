@@ -9,7 +9,7 @@ import {ZoonService} from '../../../services/zoon.service';
 @Injectable()
 export class ZoonAuthenticationPathService {
 
-  loginPath = '/authenticate/login';
+  loginPath = CONFIG.AUTH_LOGIN_ENDPOINT;
   logoutPath = '/authenticate/logout';
   passwordRecoveryPath = '/authenticate/password/recovery/request';
   confirmPasswordRecoveryPath = '/authenticate/password/recovery';
