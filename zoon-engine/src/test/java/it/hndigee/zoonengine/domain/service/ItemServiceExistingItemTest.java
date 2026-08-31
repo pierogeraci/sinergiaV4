@@ -28,6 +28,7 @@ import it.hndigee.zoonengine.infrastructure.rest.data.request.search.SearchCrite
 import it.hndigee.zoonengine.infrastructure.rest.data.response.search.SearchResults;
 import org.bson.types.ObjectId;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -39,7 +40,9 @@ import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
+import static it.hndigee.zoonengine.domain.utils.ConstEntityProperty.INSTANCES;
 import static it.hndigee.zoonengine.domain.utils.ConstEntityProperty.PROPERTY_CREATION_DATE;
 import static it.hndigee.zoonengine.domain.utils.ConstEntityProperty.PROPERTY_ENTITY_NAME;
 import static it.hndigee.zoonengine.domain.utils.ConstEntityProperty.PROPERTY_MODIFICATION_DATE;
@@ -47,6 +50,7 @@ import static it.hndigee.zoonengine.domain.utils.ConstEntityProperty.PROPERTY_TI
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -136,12 +140,14 @@ class ItemServiceExistingItemTest {
                 eq(ENTITY_NAME + "Instances"),
                 eq(ItemDocument.class))).thenReturn(storedResults);
         when(zoonEntityUseCase.findByNameLastVersion(ENTITY_NAME, TENANT_ID)).thenReturn(currentEntity);
-        when(zoonPolicyUseCase.getActionListFromPolicyList(
-                currentEntity.getPolicies(), CURRENT_USER_INFO, TENANT_ID)).thenReturn(List.of());
         when(zoonPolicyUseCase.getJobListFromPolicyList(
                 currentEntity.getPolicies(), CURRENT_USER_INFO, TENANT_ID)).thenReturn(List.of(currentJob));
         when(zoonPolicyUseCase.getPermissionListFromJobList(List.of(currentJob)))
                 .thenReturn(List.of(staleEmbeddedPermission));
+        // resolveJobsAgainstEntityDefinition was added after this test was first written.
+        // Pass jobs through unchanged so the permission-resolution chain works as intended.
+        when(zoonPolicyUseCase.resolveJobsAgainstEntityDefinition(anyList(), any()))
+                .thenAnswer(inv -> inv.getArgument(0));
 
         SearchCriteriaDTO criteria = new SearchCriteriaDTO();
         criteria.setFilters(new ArrayList<>());
@@ -232,8 +238,6 @@ class ItemServiceExistingItemTest {
         when(zoonEntityUseCase.findByNameLastVersion(ENTITY_NAME, TENANT_ID)).thenReturn(currentEntity);
         when(zoonPolicyUseCase.getAceListFromPolicyList(
                 List.of(readOnlyPolicy), CURRENT_USER_INFO, TENANT_ID)).thenReturn(List.of(new ZoonAce()));
-        when(zoonPolicyUseCase.getActionListFromPolicyList(
-                currentEntity.getPolicies(), CURRENT_USER_INFO, TENANT_ID)).thenReturn(List.of());
         when(zoonPolicyUseCase.getJobListFromPolicyList(
                 anyList(), eq(CURRENT_USER_INFO), eq(TENANT_ID))).thenAnswer(invocation -> {
                     List<ZoonPolicy> policies = invocation.getArgument(0);
@@ -247,6 +251,10 @@ class ItemServiceExistingItemTest {
                     ? List.of(readOnlyPermission)
                     : List.of(editPermission);
         });
+        // resolveJobsAgainstEntityDefinition was added after this test was first written.
+        // Pass jobs through unchanged so only the workflow-node policy's jobs apply.
+        when(zoonPolicyUseCase.resolveJobsAgainstEntityDefinition(anyList(), any()))
+                .thenAnswer(inv -> inv.getArgument(0));
 
         SearchCriteriaDTO criteria = new SearchCriteriaDTO();
         criteria.setFilters(new ArrayList<>());
@@ -312,10 +320,13 @@ class ItemServiceExistingItemTest {
         when(zoonEntityUseCase.findByNameLastVersion(ENTITY_NAME, TENANT_ID)).thenReturn(currentEntity);
         when(zoonPolicyUseCase.getAceListFromPolicyList(
                 List.of(latestPolicy), CURRENT_USER_INFO, TENANT_ID)).thenReturn(List.of(new ZoonAce()));
-        when(zoonPolicyUseCase.getActionListFromPolicyList(
-                currentEntity.getPolicies(), CURRENT_USER_INFO, TENANT_ID)).thenReturn(List.of());
-        when(zoonPolicyUseCase.getJobListFromPolicyList(
-                currentEntity.getPolicies(), CURRENT_USER_INFO, TENANT_ID)).thenReturn(List.of());
+        // anyList() avoids lo strict-stub mismatch: getCurrentPoliciesForItem restituisce
+        // List.of(latestPolicy) (immutabile), non la stessa ArrayList usata dalla entity.
+        when(zoonPolicyUseCase.getJobListFromPolicyList(anyList(), any(), anyString()))
+                .thenReturn(List.of());
+        // resolveJobsAgainstEntityDefinition aggiunto dopo la scrittura del test: pass-through.
+        when(zoonPolicyUseCase.resolveJobsAgainstEntityDefinition(anyList(), any()))
+                .thenAnswer(inv -> inv.getArgument(0));
 
         List<ItemDTO> result = itemService.search(searchCriteria(), TENANT_ID, CURRENT_USER_INFO);
 
@@ -391,5 +402,67 @@ class ItemServiceExistingItemTest {
         component.setName(name);
         component.setProperties(true);
         return component;
+    }
+
+    // -----------------------------------------------------------------------
+    // Test: normalizzazione del collectionName in getItemDocument / updateItemDocument
+    //
+    // Bug storico: addFavorite/removeFavorite passavano "Documento" (nome entità) invece
+    // di "DocumentoInstances" (collection reale). Il documento non veniva trovato né
+    // aggiornato, ma la chiamata tornava 200. La normalizzazione è centralizzata qui.
+    // -----------------------------------------------------------------------
+
+    @Test
+    @DisplayName("getItemDocument: 'Documento' viene normalizzato in 'DocumentoInstances' prima di accedere al DB")
+    void getItemDocument_normalizes_raw_entity_name_to_collection_name() {
+        ObjectId itemId = new ObjectId();
+        ItemDocument expected = new ItemDocument();
+        expected.setId(itemId);
+        when(mongoDbOutputPort.findById(eq(itemId), eq(TENANT_ID), eq(ENTITY_NAME + INSTANCES), eq(ItemDocument.class)))
+                .thenReturn(Optional.of(expected));
+
+        ItemDocument result = itemService.getItemDocument(itemId.toHexString(), TENANT_ID, ENTITY_NAME);
+
+        assertThat(result).isSameAs(expected);
+        verify(mongoDbOutputPort).findById(eq(itemId), eq(TENANT_ID), eq(ENTITY_NAME + INSTANCES), eq(ItemDocument.class));
+    }
+
+    @Test
+    @DisplayName("getItemDocument: 'DocumentoInstances' già normalizzato non viene riscritto in 'DocumentoInstancesInstances'")
+    void getItemDocument_already_normalized_name_is_not_double_suffixed() {
+        ObjectId itemId = new ObjectId();
+        ItemDocument expected = new ItemDocument();
+        expected.setId(itemId);
+        String alreadyNormalized = ENTITY_NAME + INSTANCES;
+        when(mongoDbOutputPort.findById(eq(itemId), eq(TENANT_ID), eq(alreadyNormalized), eq(ItemDocument.class)))
+                .thenReturn(Optional.of(expected));
+
+        ItemDocument result = itemService.getItemDocument(itemId.toHexString(), TENANT_ID, alreadyNormalized);
+
+        assertThat(result).isSameAs(expected);
+        verify(mongoDbOutputPort).findById(eq(itemId), eq(TENANT_ID), eq(alreadyNormalized), eq(ItemDocument.class));
+    }
+
+    @Test
+    @DisplayName("updateItemDocument: 'Documento' viene normalizzato in 'DocumentoInstances' prima di aggiornare il DB")
+    void updateItemDocument_normalizes_raw_entity_name_to_collection_name() {
+        ItemDocument doc = new ItemDocument();
+        doc.setId(new ObjectId());
+
+        itemService.updateItemDocument(doc, TENANT_ID, ENTITY_NAME);
+
+        verify(mongoDbOutputPort).update(eq(doc), eq(TENANT_ID), eq(ENTITY_NAME + INSTANCES));
+    }
+
+    @Test
+    @DisplayName("updateItemDocument: 'DocumentoInstances' già normalizzato non produce doppio suffisso")
+    void updateItemDocument_already_normalized_name_is_not_double_suffixed() {
+        ItemDocument doc = new ItemDocument();
+        doc.setId(new ObjectId());
+        String alreadyNormalized = ENTITY_NAME + INSTANCES;
+
+        itemService.updateItemDocument(doc, TENANT_ID, alreadyNormalized);
+
+        verify(mongoDbOutputPort).update(eq(doc), eq(TENANT_ID), eq(alreadyNormalized));
     }
 }
