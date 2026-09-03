@@ -239,7 +239,13 @@ export class ZoonWidgetItemHttpService {
     // Il controller Java legge gli header 'itemId'/'tagId'.
     let headers = new HttpHeaders();
     headers = headers.append('itemId', itemJCRUUID);
-    headers = headers.append('tagId', tag.jcrUUID);
+    // tag.jcrUUID è valorizzato dal dialog di selezione; tag.itemId (hex string) arriva
+    // dalla risposta di getItemAllTags che usa mapTagResponse nel motore.
+    const tagId = tag.jcrUUID || (tag as any).itemId;
+    if (!tagId) {
+      return throwError('Tag identifier not available');
+    }
+    headers = headers.append('tagId', tagId);
 
     return this.http.delete<any>(url, {headers})
       .pipe(
@@ -247,7 +253,7 @@ export class ZoonWidgetItemHttpService {
           if (!!err?.error?.messageMultilingual && !!err.error.messageMultilingual[this.zLocaleSrv.getCurrentLanguage()]) {
             this._zUtilitiesSrv.viewSnackBar('error', err.error.messageMultilingual);
           }
-          return throwError(err.error);
+          return throwError(err);
         })
       );
   }

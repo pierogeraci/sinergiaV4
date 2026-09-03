@@ -203,7 +203,7 @@ public class TagAndFavoriteService implements TagAndFavoriteUseCase {
         List<LinkedHashMap<String, Object>> response = new ArrayList<>();
         for (ItemDocument tag : searchResults.getItems()) {
             LinkedHashMap<String, Object> tagMap = new LinkedHashMap<>();
-            tagMap.put(PROPERTY_ITEM_ID, tag.getId());
+            tagMap.put(PROPERTY_ITEM_ID, tag.getId().toHexString());
             LinkedHashMap<String, Object> data = tag.getData();
             tagMap.put(PROPERTY_NAME, data.get(PROPERTY_NAME));
             List<Object> entries = (List<Object>) data.get(PROPERTY_ENTRIES);

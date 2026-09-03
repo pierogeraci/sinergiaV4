@@ -467,6 +467,8 @@ export interface IAsset {
 export interface ITag {
   checked: any;
   jcrUUID: string;
+  /** Presente nella risposta di getItemAllTags (mapTagResponse nel motore) come hex string dell'ObjectId. */
+  itemId?: string;
   name: string;
 }
 

@@ -1241,9 +1241,15 @@ export class ZoonWidgetItemComponent implements OnInit, OnDestroy {
   removeItemTag(tag: ITag): void {
     this.subscriptionCollection.deleteItemTag =
       this._zItemHttpSrv.deleteItemTag(tag, this.item.details.data.jcrUUID)
-        .subscribe((response: any) => {
-          this.getItemAllTags();
-        });
+        .subscribe(
+          (response: any) => {
+            this.getItemAllTags();
+          },
+          (err: any) => {
+            // l'errore è già mostrato come snackbar dal service; non propagare
+            console.error('removeItemTag error:', err);
+          }
+        );
   }
 
   /**
