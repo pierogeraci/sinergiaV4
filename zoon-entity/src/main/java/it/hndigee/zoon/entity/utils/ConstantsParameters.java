@@ -29,6 +29,7 @@ public class ConstantsParameters {
     // Mapping - Nomi delle Proprietà aggiungti di Default
     public static final String ITEM_ID = "itemId";
     public static final String JCR_TOKEN = "jcrToken";
+    public static final String PROPERTY_DATA = "data";
     public static final String PROPERTY_TITLE = "title";
     public static final String PROPERTY_ENTITY_JCR_NAME = "entityName";
     public static final String PROPERTY_ENTITY_COLOR = "color";

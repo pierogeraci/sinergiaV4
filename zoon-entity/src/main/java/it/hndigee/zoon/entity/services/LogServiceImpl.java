@@ -1,5 +1,7 @@
 package it.hndigee.zoon.entity.services;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import it.hndigee.zoon.entity.config.ConfigUrlProperties;
 import it.hndigee.zoon.entity.model.dto.MyUserLogDTO;
 import it.hndigee.zoon.entity.repository.EntityRepository;
@@ -21,6 +23,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 
 import java.util.LinkedHashMap;
+import java.util.Map;
 
 /**
  * {@value ConstantsDoc#DOC_CLASS_SERVICE_LOG}
@@ -53,11 +56,13 @@ public class LogServiceImpl implements LogService {
 
     private final BuildProperties buildProperties;
 
+    private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
+
     @Override
     public void saveLogUser(Multilingual activity, Multilingual description, LinkedHashMap<String, Object> item) {
         try {
-            String entityColor = this.getColorItemByentityName((String) item.get("entityName"), RequestContext.getContext().getFrameworkServerConfig().getIdOrganization());
-            saveLogUser(activity, description, (String) item.get(ConstantsParameters.ITEM_ID), (String) item.get(ConstantsParameters.PROPERTY_TITLE), (String) item.get(ConstantsParameters.PROPERTY_ENTITY_JCR_NAME), entityColor, new Multilingual((LinkedHashMap<String, Object>) item.get(ConstantsParameters.PROPERTY_STATE)));
+            String entityColor = this.getColorItemByentityName((String) item.get(ConstantsParameters.PROPERTY_ENTITY_JCR_NAME), RequestContext.getContext().getFrameworkServerConfig().getIdOrganization());
+            saveLogUser(activity, description, (String) item.get(ConstantsParameters.ITEM_ID), (String) item.get(ConstantsParameters.PROPERTY_TITLE), (String) item.get(ConstantsParameters.PROPERTY_ENTITY_JCR_NAME), entityColor, toMultilingual(item.get(ConstantsParameters.PROPERTY_STATE)));
         } catch (Exception ex) {
             log.error("Error in saving user logs", ex);
         }
@@ -67,9 +72,9 @@ public class LogServiceImpl implements LogService {
     public void saveLogUserAction(LinkedHashMap<String, Object> logMap) {
         try {
             Multilingual activity = ConstantsMultilingual.MSG_LOG_GENERIC_ACTION_SUCCESS;
-            Multilingual description = ConstantsMultilingual.MSG_LOG_ACTION_SUCCESS.build(new Multilingual((LinkedHashMap<String, Object>) logMap.get("actionNameMultilingual")));
+            Multilingual description = ConstantsMultilingual.MSG_LOG_ACTION_SUCCESS.build(toMultilingual(logMap.get("actionNameMultilingual")));
 
-            saveLogUser(activity, description, (String) logMap.get("itemId"), (String) logMap.get("title"), (String) logMap.get("entityName"), (String) logMap.get("entityColor"), new Multilingual((LinkedHashMap<String, Object>) logMap.get("stateMultilingual")));
+            saveLogUser(activity, description, (String) logMap.get(ConstantsParameters.ITEM_ID), (String) logMap.get(ConstantsParameters.PROPERTY_TITLE), (String) logMap.get(ConstantsParameters.PROPERTY_ENTITY_JCR_NAME), (String) logMap.get("entityColor"), toMultilingual(logMap.get("stateMultilingual")));
         } catch (Exception ex) {
             log.error("Error in saving user logs", ex);
         }
@@ -84,7 +89,16 @@ public class LogServiceImpl implements LogService {
         myUserLogDTO.setSystem(buildProperties.getName());
         myUserLogDTO.setActivityMultilingual(activity.toString());
         myUserLogDTO.setDescriptionMultilingual(description.toString());
-        myUserLogDTO.setAdditionalData("{\"" + ConstantsParameters.PROPERTY_TITLE + "\":\"" + title + "\",\"" + ConstantsParameters.PROPERTY_ENTITY_JCR_NAME + "\":\"" + entityName + "\",\"" + ConstantsParameters.PROPERTY_ENTITY_COLOR + "\":\"" + entityColor + "\"}");
+        if (title == null || title.isBlank()) {
+            // Il titolo mostrato nella Storia arriva solo da qui: se manca la voce resta muta,
+            // quindi va segnalato invece di finire nel log come valore vuoto silenzioso.
+            log.warn("Log utente senza titolo per l'item {} (entity {})", itemId, entityName);
+        }
+        LinkedHashMap<String, Object> additionalData = new LinkedHashMap<>();
+        additionalData.put(ConstantsParameters.PROPERTY_TITLE, blankToNull(title));
+        additionalData.put(ConstantsParameters.PROPERTY_ENTITY_JCR_NAME, blankToNull(entityName));
+        additionalData.put(ConstantsParameters.PROPERTY_ENTITY_COLOR, blankToNull(entityColor));
+        myUserLogDTO.setAdditionalData(toJsonObject(additionalData));
         // Normalise: ensure both "it" and "en" keys are always present so the
         // Angular Storia tab never gets undefined for the active language.
         Multilingual normalisedState = new Multilingual(
@@ -94,13 +108,63 @@ public class LogServiceImpl implements LogService {
         myUserLogDTO.setAdditionalDataMultilingual("{\"" + ConstantsParameters.PROPERTY_STATE + "\":" + normalisedState.toString() + "}");
         // TODO sostituire con titleUser
         String nominative = buildNominative(authInfo.getFirstname(), authInfo.getLastname(), authInfo.getUsername());
-        myUserLogDTO.setAdditionalUserData("{\"" + ConstantsParameters.PROPERTY_NOMINATIVE + "\":\"" + nominative + "\"}");
-        myUserLogDTO.setAdditionalUserDataMultilingual("{\"" + ConstantsParameters.PROPERTY_ROLE + "\": \"" + authInfo.getTitleRole() + "\"}");
+        LinkedHashMap<String, Object> additionalUserData = new LinkedHashMap<>();
+        additionalUserData.put(ConstantsParameters.PROPERTY_NOMINATIVE, blankToNull(nominative));
+        myUserLogDTO.setAdditionalUserData(toJsonObject(additionalUserData));
+        LinkedHashMap<String, Object> additionalUserDataMultilingual = new LinkedHashMap<>();
+        additionalUserDataMultilingual.put(ConstantsParameters.PROPERTY_ROLE, blankToNull(authInfo.getTitleRole()));
+        myUserLogDTO.setAdditionalUserDataMultilingual(toJsonObject(additionalUserDataMultilingual));
         myUserLogDTO.setIdDataAssociated(itemId);
         myUserLogDTO.setIdOwner(frameworkServerConfig.getIdOrganization());
         myUserLogDTO.setIdUserProfile(authInfo.getIdProfile());
         myUserLogDTO.setUsername(authInfo.getUsername());
         this.saveUserLogManager(myUserLogDTO);
+    }
+
+    /**
+     * Converte in {@link Multilingual} un valore multilingua arrivato da un altro microservizio,
+     * che può mancare del tutto (item senza workflow, azione senza etichetta).
+     *
+     * <p>Senza questa conversione un valore assente faceva fallire l'intera registrazione del log,
+     * e l'attività dell'utente spariva dalla Storia.</p>
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static Multilingual toMultilingual(Object value) {
+        if (value instanceof LinkedHashMap) {
+            return new Multilingual((LinkedHashMap) value);
+        }
+        if (value instanceof Map) {
+            return new Multilingual(new LinkedHashMap<>((Map<String, Object>) value));
+        }
+        if (value instanceof String) {
+            return Multilingual.mapFromJsonString((String) value);
+        }
+        return new Multilingual();
+    }
+
+    /**
+     * Serializza una mappa in un oggetto JSON valido.
+     *
+     * <p>La concatenazione manuale usata in precedenza trasformava un valore nullo nella stringa
+     * {@code "null"} — è così che nella Storia compariva un titolo "null" — e rompeva il JSON al
+     * primo apice doppio in un titolo, facendo rifiutare l'intero log dal log-manager.</p>
+     */
+    private static String toJsonObject(Map<String, Object> values) {
+        try {
+            return OBJECT_MAPPER.writeValueAsString(values);
+        } catch (JsonProcessingException ex) {
+            // Non deve mai accadere: la mappa contiene solo stringhe e null.
+            log.error("Error serializing log additional data", ex);
+            return "{}";
+        }
+    }
+
+    /**
+     * @return la stringa se valorizzata, altrimenti {@code null}, così che il campo venga
+     * serializzato come {@code null} JSON e non come testo vuoto o come la stringa "null".
+     */
+    private static String blankToNull(String value) {
+        return (value != null && !value.isBlank()) ? value : null;
     }
 
     private void saveUserLogManager(MyUserLogDTO myUserLogDTO) {

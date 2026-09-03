@@ -11,6 +11,7 @@ import it.hndigee.zoonengine.application.outputport.MongoDbOutputPort;
 import it.hndigee.zoonengine.domain.exception.BusinessRuleViolationException;
 import it.hndigee.zoonengine.domain.exception.ResourceNotFoundBusinessException;
 import it.hndigee.zoonengine.domain.model.*;
+import it.hndigee.zoonengine.domain.utils.ItemTitleResolver;
 import it.hndigee.zoonengine.infrastructure.mapper.ItemDocumentMapper;
 import it.hndigee.zoonengine.infrastructure.persistence.entity.ItemDocument;
 import it.hndigee.zoonengine.infrastructure.rest.data.request.wsimpl.RuleBean;
@@ -126,12 +127,12 @@ public class ActionService implements ActionUseCase {
             }
             log.debug("Action '{}' is SALVA type — using built-in save path", actionName);
             Item savedItem = itemSaveUseCase.save(zoonEntity, item);
-            return getActionResponse(savedItem, zoonEntity.getColor(), action.getLabel(), false, Collections.emptyMap());
+            return getActionResponse(savedItem, zoonEntity, action.getLabel(), false, Collections.emptyMap());
         }
 
         Rule rule = ruleUseCase.findById(action.getRuleId(), tenantId);
         Object ruleResponse = codeEngineOutPort.executeRule(rule.getName(), rule.getCode(), getParametersFromItem(item));
-        return getActionResponse(item, zoonEntity.getColor(), action.getLabel(), false, ruleResponse);
+        return getActionResponse(item, zoonEntity, action.getLabel(), false, ruleResponse);
     }
 
     /**
@@ -160,10 +161,10 @@ public class ActionService implements ActionUseCase {
 
         if (ruleResponse instanceof Item savedItem) {
             warnIfNotPersisted(savedItem, saveRule, zoonEntity);
-            return getActionResponse(savedItem, zoonEntity.getColor(), action.getLabel(), false, Collections.emptyMap());
+            return getActionResponse(savedItem, zoonEntity, action.getLabel(), false, Collections.emptyMap());
         }
         warnIfNotPersisted(item, saveRule, zoonEntity);
-        return getActionResponse(item, zoonEntity.getColor(), action.getLabel(), false, ruleResponse);
+        return getActionResponse(item, zoonEntity, action.getLabel(), false, ruleResponse);
     }
 
     /**
@@ -330,7 +331,7 @@ public class ActionService implements ActionUseCase {
         return codeEngineOutPort.executeRule(rule.getName(), rule.getCode(), ruleBean.getParameters());
     }
 
-    private LinkedHashMap<String, Object> getActionResponse(Item item, String zoonEntityColor, Multilingual actionMultilingualLabel, boolean deleteAction, Object ruleResponse) {
+    private LinkedHashMap<String, Object> getActionResponse(Item item, ZoonEntity zoonEntity, Multilingual actionMultilingualLabel, boolean deleteAction, Object ruleResponse) {
         LinkedHashMap<String, Object> response = new LinkedHashMap<>();
         LinkedHashMap<String, Object> dataItem = item.getItemDTO().getData();
         String itemId = (String) dataItem.get(PROPERTY_ITEM_ID);
@@ -342,9 +343,12 @@ public class ActionService implements ActionUseCase {
         response.put(DELETED, deleteAction);
         LinkedHashMap<String, Object> log = new LinkedHashMap<>();
         log.put(PROPERTY_ITEM_ID, itemId);
-        log.put(PROPERTY_TITLE, dataItem.get(PROPERTY_TITLE));
+        // Il titolo va risolto come in lettura: le azioni che non passano dal salvataggio built-in
+        // lavorano sui dati inviati dal client, dove il titolo derivato può non essere presente,
+        // e la voce finirebbe nella Storia senza titolo.
+        log.put(PROPERTY_TITLE, ItemTitleResolver.resolve(dataItem, zoonEntity));
         log.put(PROPERTY_ENTITY_NAME, dataItem.get(PROPERTY_ENTITY_NAME));
-        log.put(ENTITY_COLOR, zoonEntityColor);
+        log.put(ENTITY_COLOR, zoonEntity != null ? zoonEntity.getColor() : null);
         log.put(ACTION_NAME_MULTILINGUAL, actionMultilingualLabel);
         log.put(STATE_MULTILINGUAL, item.getWorkflowStateMultilingualLabel());
         response.put(LOG, log);

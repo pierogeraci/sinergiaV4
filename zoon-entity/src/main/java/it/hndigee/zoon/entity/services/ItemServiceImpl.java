@@ -2,6 +2,7 @@ package it.hndigee.zoon.entity.services;
 
 import it.hndigee.zoon.entity.utils.ConstantsDoc;
 import it.hndigee.zoon.entity.utils.ConstantsMultilingual;
+import it.hndigee.zoon.entity.utils.ConstantsParameters;
 import it.hndigee.zoon.entity.utils.ConstantsUrl;
 import it.hndigee.zoon.entity.utils.RestTemplateB2B;
 import it.hndigee.zoon.zoon_utils.utils.Multilingual;
@@ -71,8 +72,15 @@ public class ItemServiceImpl implements ItemService {
             itemForLog = queryService.getItemByIdForLog(itemId, collectionName);
         } catch (Exception e) {
             log.debug("getItemByIdForLog non disponibile per {}: {}", itemId, e.getMessage());
+            itemForLog = null;
+        }
+        if (itemForLog == null) {
             itemForLog = buildFallbackItemForLog(itemId, collectionName);
         }
+        // Il titolo mostrato nella Storia deve essere quello dell'item appena letto: quando il
+        // recupero dei dati per il log fallisce (o l'item è stato scritto senza titolo persistito)
+        // la rappresentazione effettiva dell'item è comunque disponibile qui.
+        applyTitleFromItem(itemForLog, item);
         try {
             mylog.saveLogUser(ConstantsMultilingual.MSG_LOG_GET_ITEM_DETAILS, ConstantsMultilingual.MSG_LOG_GET_ITEM_DETAILS, itemForLog);
         } catch (Exception e) {
@@ -240,14 +248,57 @@ public class ItemServiceImpl implements ItemService {
 
     /**
      * Costruisce una mappa minimale per il log quando getItemByIdForLog non è disponibile.
+     *
+     * <p>Il titolo resta non valorizzato: viene riempito da {@link #applyTitleFromItem} con quello
+     * dell'item effettivamente letto, che è l'unica fonte disponibile su questo percorso.</p>
      */
     private LinkedHashMap<String, Object> buildFallbackItemForLog(String itemId, String collectionName) {
         LinkedHashMap<String, Object> map = new LinkedHashMap<>();
-        map.put("itemId", itemId);
-        map.put("entityName", collectionName);
-        map.put("title", null);
-        map.put("state", new LinkedHashMap<>());
+        map.put(ConstantsParameters.ITEM_ID, itemId);
+        map.put(ConstantsParameters.PROPERTY_ENTITY_JCR_NAME, collectionName);
+        map.put(ConstantsParameters.PROPERTY_TITLE, null);
+        map.put(ConstantsParameters.PROPERTY_STATE, new LinkedHashMap<>());
         return map;
+    }
+
+    /**
+     * Valorizza il titolo dei dati di log con quello dell'item restituito al client, quando i dati
+     * di log non ne portano uno.
+     *
+     * <p>Il titolo mostrato nella Storia deve essere lo stesso che l'utente ha davanti: prendere
+     * quello dell'item letto evita che un recupero secondario mancato lasci la voce senza titolo.
+     * Se nemmeno l'item ha un titolo, il valore resta nullo: non va sostituito da un ripiego
+     * inventato.</p>
+     */
+    private void applyTitleFromItem(LinkedHashMap<String, Object> itemForLog, Object item) {
+        if (itemForLog == null) {
+            return;
+        }
+        Object currentTitle = itemForLog.get(ConstantsParameters.PROPERTY_TITLE);
+        if (currentTitle instanceof String && !((String) currentTitle).trim().isEmpty()) {
+            return;
+        }
+        String titleFromItem = extractTitle(item);
+        if (titleFromItem != null) {
+            itemForLog.put(ConstantsParameters.PROPERTY_TITLE, titleFromItem);
+        }
+    }
+
+    /**
+     * Legge {@code data.title} dalla rappresentazione dell'item restituita dal framework.
+     *
+     * @return il titolo, oppure {@code null} se la risposta non ne contiene uno valorizzato.
+     */
+    private String extractTitle(Object item) {
+        if (!(item instanceof Map)) {
+            return null;
+        }
+        Object data = ((Map<?, ?>) item).get(ConstantsParameters.PROPERTY_DATA);
+        if (!(data instanceof Map)) {
+            return null;
+        }
+        Object title = ((Map<?, ?>) data).get(ConstantsParameters.PROPERTY_TITLE);
+        return (title instanceof String && !((String) title).trim().isEmpty()) ? (String) title : null;
     }
 
 }

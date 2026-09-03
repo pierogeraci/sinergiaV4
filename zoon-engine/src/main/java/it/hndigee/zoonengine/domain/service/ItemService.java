@@ -683,12 +683,69 @@ public class ItemService implements ItemUseCase {
         ItemDocument itemDocument = getItemDocument(itemId, tenantId, collectionName);
         LinkedHashMap<String, Object> entityForLog = new LinkedHashMap<>();
         entityForLog.put(PROPERTY_ITEM_ID, itemId);
-        String title = itemDocument.getTitle();
+        String title = resolveTitleForLog(itemDocument, tenantId);
         entityForLog.put(PROPERTY_REPR, new Multilingual(title));
         entityForLog.put(PROPERTY_ENTITY_NAME, collectionName);
         entityForLog.put(PROPERTY_TITLE, title);
-        entityForLog.put(PROPERTY_WORKFLOW_PROPERTY_STATE, itemDocument.getWorkflowStateMultilingualLabel());
+        entityForLog.put(PROPERTY_WORKFLOW_PROPERTY_STATE, workflowStateForLog(itemDocument));
         return entityForLog;
+    }
+
+    /**
+     * Titolo da registrare nel log dell'attività utente.
+     *
+     * <p>Usa la stessa risoluzione della lettura ({@link ItemTitleResolver}) e non il solo campo
+     * persistito: gli item scritti prima che il titolo venisse salvato, o da percorsi che non lo
+     * calcolano, hanno {@code data.title} vuoto e finirebbero nella Storia senza titolo.</p>
+     */
+    private String resolveTitleForLog(ItemDocument itemDocument, String tenantId) {
+        LinkedHashMap<String, Object> data = itemDocument.getData();
+        if (data == null) {
+            return null;
+        }
+        return ItemTitleResolver.resolve(data, findEntityForItem(itemDocument, tenantId));
+    }
+
+    /**
+     * Definizione corrente dell'entità dell'item, risolta per nome e, se il documento non lo
+     * riporta, per id del modello. Restituisce {@code null} quando non è recuperabile: il titolo
+     * ripiega allora sul valore persistito, senza far fallire la registrazione del log.
+     */
+    private ZoonEntity findEntityForItem(ItemDocument itemDocument, String tenantId) {
+        LinkedHashMap<String, Object> data = itemDocument.getData();
+        Object entityName = data != null ? data.get(PROPERTY_ENTITY_NAME) : null;
+        if (entityName instanceof String name && !name.isBlank()) {
+            try {
+                return zoonEntityUseCase.findByNameLastVersion(name, tenantId);
+            } catch (Exception e) {
+                log.debug("findEntityForItem: entità '{}' non risolvibile per nome: {}", name, e.getMessage());
+            }
+        }
+        if (itemDocument.getZoonEntityModelId() != null) {
+            try {
+                return zoonEntityUseCase.findById(itemDocument.getZoonEntityModelId(), tenantId);
+            } catch (Exception e) {
+                log.debug("findEntityForItem: entità {} non risolvibile per id: {}",
+                        itemDocument.getZoonEntityModelId(), e.getMessage());
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Stato di workflow da registrare nel log, vuoto quando l'item non ha un workflow.
+     *
+     * <p>Senza questo ripiego l'intera lettura dei dati per il log fallirebbe per gli item senza
+     * workflow, e il chiamante userebbe un ripiego privo di titolo.</p>
+     */
+    private Multilingual workflowStateForLog(ItemDocument itemDocument) {
+        try {
+            Multilingual state = itemDocument.getWorkflowStateMultilingualLabel();
+            return state != null ? state : new Multilingual();
+        } catch (Exception e) {
+            log.debug("workflowStateForLog: stato workflow non disponibile: {}", e.getMessage());
+            return new Multilingual();
+        }
     }
 
     @Override
