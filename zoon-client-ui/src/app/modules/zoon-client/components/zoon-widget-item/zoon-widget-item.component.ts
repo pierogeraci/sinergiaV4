@@ -1429,7 +1429,16 @@ export class ZoonWidgetItemComponent implements OnInit, OnDestroy {
    */
   viewTags(): void {
     const config = cloneDeep(Z_ITEM_TAGS_DIALOG_CONFIG);
-    config.data = this.item.details.data.jcrUUID;
+    // Il dialog riceve anche i permessi effettivi del tag ('tag' in item.permissions):
+    // senza di essi potrebbe rimuovere associazioni a un utente che ha il solo permesso
+    // di aggiunta (e viceversa).
+    config.data = {
+      itemId: this.item.details.data.jcrUUID,
+      permissions: {
+        addable: !!this.permissionTags?.addable,
+        removable: !!this.permissionTags?.removable
+      }
+    };
     //get coordinates of header
     let datas = this.itemContainer.nativeElement.getBoundingClientRect();
 

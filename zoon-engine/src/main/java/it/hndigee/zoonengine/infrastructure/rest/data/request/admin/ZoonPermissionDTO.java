@@ -22,6 +22,9 @@ public class ZoonPermissionDTO {
     private List<ComponentDTO> writableComponent;
     private List<ComponentDTO> addableComponent;
     private List<ComponentDTO> removableComponent;
+    /** Permesso virtuale "tag": aggiunta/associazione e rimozione dei tag sull'item. */
+    private boolean tagAddable;
+    private boolean tagRemovable;
     private String creationUser;
     private String modificationUser;
     private Date modificationDate;

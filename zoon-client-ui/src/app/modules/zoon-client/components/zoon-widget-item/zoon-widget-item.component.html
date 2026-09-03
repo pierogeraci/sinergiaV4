@@ -222,7 +222,7 @@
                             <button role="button" mat-icon-button
                                     class="zs-text-color--carbongray zs-size--48 position-relative" (click)="viewTags()"
                                     attr.aria-label="{{'zoon-client-w-item.header.tag-tooltip' | translate}}"
-                                    [disabled]="!permissionTags?.addable || !item?.details?.data?.jcrUUID">
+                                    [disabled]="(!permissionTags?.addable && !permissionTags?.removable) || !item?.details?.data?.jcrUUID">
                               <mat-icon [matTooltip]= "screenWidth > 840 ? ('zoon-client-w-item.header.tag-tooltip' | translate) : null">local_offer</mat-icon>
                             </button>
                             <!-- MeRelated button open/close sidenavnu  -->

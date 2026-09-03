@@ -57,6 +57,8 @@ public class ZoonPermissionMapper implements InputObj2DomainObjMapper<ZoonPermis
         } else {
             zoonPermission.setRemovableComponent(null);
         }
+        zoonPermission.setTagAddable(inputRequest.isTagAddable());
+        zoonPermission.setTagRemovable(inputRequest.isTagRemovable());
 
         return zoonPermission;
     }
@@ -104,6 +106,8 @@ public class ZoonPermissionMapper implements InputObj2DomainObjMapper<ZoonPermis
         } else {
             dto.setRemovableComponent(null);
         }
+        dto.setTagAddable(domainObject.isTagAddable());
+        dto.setTagRemovable(domainObject.isTagRemovable());
 
         dto.setCreationUser(domainObject.getCreationUser());
         dto.setCreationDate(domainObject.getCreationDate());

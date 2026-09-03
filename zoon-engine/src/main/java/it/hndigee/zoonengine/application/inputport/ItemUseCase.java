@@ -1,5 +1,6 @@
 package it.hndigee.zoonengine.application.inputport;
 
+import it.hndigee.zoonengine.domain.model.ItemPermissionsDTO;
 import it.hndigee.zoonengine.infrastructure.persistence.entity.ItemDocument;
 import it.hndigee.zoonengine.infrastructure.persistence.entity.TaskSummaryDocument;
 import it.hndigee.zoonengine.infrastructure.rest.data.request.admin.ItemDTO;
@@ -21,6 +22,14 @@ public interface ItemUseCase {
     List<RelatedItem> getRelatedItems(String itemId, String tenantId, String collectionName);
 
     ItemDocument getItemDocument(String itemId, String tenantId, String collectionName);
+
+    /**
+     * Permessi effettivi dell'utente corrente su un item già persistito, risolti dalla definizione
+     * corrente dell'entità dopo Policy, ACE e Job. Serve alle operazioni di scrittura che devono
+     * autorizzarsi da sole: è fail-closed, se qualcosa non è risolvibile restituisce permessi vuoti.
+     */
+    ItemPermissionsDTO getEffectiveItemPermissions(String itemId, String tenantId, String collectionName,
+            Map<String, Object> currentUserInfo);
 
     void updateItemDocument(ItemDocument itemDocument, String tenantId, String collectionName);
 

@@ -151,6 +151,10 @@ export interface IPermission extends baseZoonDocument {
   writableProperties: IComponents[];
   addableProperties: IComponents[];
   removableProperties: IComponents[];
+  // Permesso virtuale "tag": i tag non sono componenti dell'entità, quindi non compaiono
+  // nelle liste di componenti ma come flag dedicati sul permesso.
+  tagAddable?: boolean;   // consente di aggiungere/associare tag all'item
+  tagRemovable?: boolean; // consente di rimuovere i tag dall'item
 }
 
 export interface IWorkflow extends baseZoonDocument {

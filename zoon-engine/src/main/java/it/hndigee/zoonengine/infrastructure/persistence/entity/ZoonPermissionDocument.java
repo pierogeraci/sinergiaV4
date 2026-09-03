@@ -21,4 +21,10 @@ public class ZoonPermissionDocument extends BaseZoonDocument {
     private List<ComponentDocument> writableComponent;
     private List<ComponentDocument> addableComponent;
     private List<ComponentDocument> removableComponent;
+    /**
+     * Permesso virtuale "tag". Assente nei documenti creati prima dell'introduzione del flag:
+     * il tipo primitivo garantisce il default false (nessun permesso concesso retroattivamente).
+     */
+    private boolean tagAddable;
+    private boolean tagRemovable;
 }

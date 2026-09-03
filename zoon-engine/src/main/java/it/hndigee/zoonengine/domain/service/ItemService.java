@@ -569,6 +569,21 @@ public class ItemService implements ItemUseCase {
         return optionalItemDocument.get();
     }
 
+    /**
+     * Permessi effettivi sull'item per l'utente corrente, calcolati con la stessa catena usata dalla
+     * ricerca (definizione corrente dell'entità → Policy → ACE/Job → permessi). Le operazioni di
+     * scrittura la usano per autorizzarsi lato server, senza fidarsi di quanto deciso dal client.
+     */
+    @Override
+    public ItemPermissionsDTO getEffectiveItemPermissions(String itemId, String tenantId, String collectionName,
+            Map<String, Object> currentUserInfo) {
+        ItemDocument item = getItemDocument(itemId, tenantId, collectionName);
+        ItemDTO dto = new ItemDTO();
+        dto.setData(item.getData() != null ? item.getData() : new LinkedHashMap<>());
+        refreshPermissionsFromLatestEntity(dto, item, tenantId, currentUserInfo, new HashMap<>());
+        return dto.getPermissions() != null ? dto.getPermissions() : new ItemPermissionsDTO();
+    }
+
     @Override
     public void updateItemDocument(ItemDocument itemDocument, String tenantId, String collectionName) {
         mongoDbOutputPort.update(itemDocument, tenantId, normalizeCollectionName(collectionName));
@@ -1232,6 +1247,17 @@ public class ItemService implements ItemUseCase {
             if (permission.getWritableComponent() != null) permission.getWritableComponent().forEach(elem -> itemPermissionsDTO.addWritable(elem.getName()));
             if (permission.getAddableComponent() != null) permission.getAddableComponent().forEach(elem -> itemPermissionsDTO.addAddable(elem.getName()));
             if (permission.getRemovableComponent() != null) permission.getRemovableComponent().forEach(elem -> itemPermissionsDTO.addRemovable(elem.getName()));
+            // Permesso virtuale "tag": non è un componente dell'entità, quindi viene tradotto qui
+            // nei nomi che il Client UI verifica (item.permissions.*.includes('tag')).
+            if (permission.isTagAddable() || permission.isTagRemovable()) {
+                if (!itemPermissionsDTO.getVisible().contains(TAG)) itemPermissionsDTO.addVisible(TAG);
+            }
+            if (permission.isTagAddable() && !itemPermissionsDTO.getAddable().contains(TAG)) {
+                itemPermissionsDTO.addAddable(TAG);
+            }
+            if (permission.isTagRemovable() && !itemPermissionsDTO.getRemovable().contains(TAG)) {
+                itemPermissionsDTO.addRemovable(TAG);
+            }
         }
         return itemPermissionsDTO;
     }

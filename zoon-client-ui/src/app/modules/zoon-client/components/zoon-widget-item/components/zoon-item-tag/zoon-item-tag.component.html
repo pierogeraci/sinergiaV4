@@ -15,7 +15,10 @@
       <div *ngIf="!isLoading && getTagList().length !== 0"
            class="overflow-y-scroll zs-scrollbar zoon-item-tag__list-container">
         <div *ngFor="let tag of getTagList()" role="checkbox">
+          <!-- Un tag già associato si può togliere solo con il permesso di rimozione,
+               uno non associato si può spuntare solo con il permesso di aggiunta. -->
           <mat-checkbox type="checkbox" [checked]="tag.checked" color="accent"
+                        [disabled]="!canToggleTag(tag)"
                         (change)="tag.checked = !tag.checked"
 
                         class="zoon-pb-16">{{tag.name}}</mat-checkbox>
@@ -38,7 +41,7 @@
 
   <!-- Nuovo tag -->
   <div class="w-100">
-    <mat-list *ngIf="this.searchedValue && tagListLoop()" role="list" class="pt-0 border-top"
+    <mat-list *ngIf="canAddTag && this.searchedValue && tagListLoop()" role="list" class="pt-0 border-top"
                         (keydown.enter)="insertTag()" (click)="insertTag()">
       <mat-list-item role="listitem">
         <div class="d-flex ps-4">

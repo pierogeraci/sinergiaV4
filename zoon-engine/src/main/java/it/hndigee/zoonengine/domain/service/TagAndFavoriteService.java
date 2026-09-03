@@ -2,7 +2,9 @@ package it.hndigee.zoonengine.domain.service;
 
 import it.hndigee.zoonengine.application.inputport.*;
 import it.hndigee.zoonengine.application.outputport.MongoDbOutputPort;
+import it.hndigee.zoonengine.domain.exception.AccessDeniedBusinessException;
 import it.hndigee.zoonengine.domain.model.Item;
+import it.hndigee.zoonengine.domain.model.ItemPermissionsDTO;
 import it.hndigee.zoonengine.domain.model.Multilingual;
 import it.hndigee.zoonengine.domain.model.ZoonEntity;
 import it.hndigee.zoonengine.domain.model.ZoonProfileModel;
@@ -17,6 +19,7 @@ import org.bson.types.ObjectId;
 import java.time.Instant;
 import java.util.*;
 
+import static it.hndigee.zoonengine.domain.exception.BusinessExceptionErrorCode.FORBIDDEN_ERROR_CODE;
 import static it.hndigee.zoonengine.domain.model.search.SearchLogicalCondition.AND;
 import static it.hndigee.zoonengine.domain.model.search.SearchOperationType.EQ;
 import static it.hndigee.zoonengine.domain.utils.ConstEntityProperty.*;
@@ -32,8 +35,49 @@ public class TagAndFavoriteService implements TagAndFavoriteUseCase {
     private final ProfileManagementInterface profileManagementInterface;
     private final String COLLECTION_NAME_TAG = TAG + INSTANCES;
 
+    /**
+     * Autorizza una scrittura sui tag di un item. Il permesso virtuale "tag" viene risolto dai
+     * permessi effettivi dell'item (definizione corrente dell'entità dopo Policy, ACE e Job): il
+     * client non è una fonte attendibile, disabilitare il pulsante non è un controllo di accesso.
+     * Fail-closed: se i permessi non sono risolvibili, l'operazione viene negata.
+     */
+    private void checkTagPermission(String itemId, String tenantId, String collectionName,
+            Map<String, Object> currentUserInfo, boolean removal) {
+        ItemPermissionsDTO permissions =
+                itemUseCase.getEffectiveItemPermissions(itemId, tenantId, collectionName, currentUserInfo);
+        List<String> granted = removal ? permissions.getRemovable() : permissions.getAddable();
+        if (granted == null || !granted.contains(TAG)) {
+            throw new AccessDeniedBusinessException(
+                    "Permesso tag " + (removal ? "removable" : "addable") + " non concesso sull'item " + itemId,
+                    FORBIDDEN_ERROR_CODE);
+        }
+    }
+
+    /**
+     * Il nome della collection non arriva su tutti gli hop della rimozione, ma l'associazione da
+     * cancellare conserva un riferimento debole all'item taggato con il nome della sua entità:
+     * è da lì che si risale alla collection su cui verificare i permessi.
+     */
+    private String resolveTaggedItemCollectionName(ItemDocument tagDocument, String itemId) {
+        List<LinkedHashMap<String, Object>> entries =
+                (List<LinkedHashMap<String, Object>>) tagDocument.getData().get(PROPERTY_ENTRIES);
+        if (entries == null) {
+            return null;
+        }
+        return entries.stream()
+                .map(entry -> (Map<String, Object>) entry.get(TAGGED_ENTITY))
+                .filter(Objects::nonNull)
+                .filter(taggedEntity -> itemId.equals(taggedEntity.get(PROPERTY_ITEM_ID)))
+                .map(taggedEntity -> (String) taggedEntity.get(PROPERTY_ENTITY_NAME))
+                .filter(entityName -> entityName != null && !entityName.isBlank())
+                .findFirst()
+                .map(entityName -> entityName + INSTANCES)
+                .orElse(null);
+    }
+
     @Override
     public LinkedHashMap<String, Object> createTag(String tagText, String itemId, String tenantId, Map<String, Object> currentUserInfo, String collectionName) {
+        checkTagPermission(itemId, tenantId, collectionName, currentUserInfo, false);
         Item tag = new Item();
         tag.setTenantId(tenantId);
         tag.setCurrentUserInfo(currentUserInfo);
@@ -131,6 +175,7 @@ public class TagAndFavoriteService implements TagAndFavoriteUseCase {
 
     @Override
     public Boolean associateTagItem(String tagId, String itemId, String tenantId, Map<String, Object> currentUserInfo, String collectionName) {
+        checkTagPermission(itemId, tenantId, collectionName, currentUserInfo, false);
         ItemDocument tagDocument = itemUseCase.getItemDocument(tagId, tenantId, COLLECTION_NAME_TAG);
         List<LinkedHashMap<String, Object>> entries = (List<LinkedHashMap<String, Object>>) tagDocument.getData().get(PROPERTY_ENTRIES);
         LinkedHashMap<String, Object> structuredProperty = new LinkedHashMap<>();
@@ -143,8 +188,16 @@ public class TagAndFavoriteService implements TagAndFavoriteUseCase {
     }
 
     @Override
-    public Boolean removeAssociationTagItem(String tagId, String itemId, String tenantId) {
+    public Boolean removeAssociationTagItem(String tagId, String itemId, String tenantId, Map<String, Object> currentUserInfo) {
         ItemDocument tagDocument = itemUseCase.getItemDocument(tagId, tenantId, COLLECTION_NAME_TAG);
+        String collectionName = resolveTaggedItemCollectionName(tagDocument, itemId);
+        if (collectionName == null) {
+            // Nessuna associazione da rimuovere per questo item: senza item non c'è nulla su cui
+            // verificare i permessi, quindi la richiesta va respinta invece di risultare riuscita.
+            throw new AccessDeniedBusinessException(
+                    "Associazione tag " + tagId + " - item " + itemId + " non presente", FORBIDDEN_ERROR_CODE);
+        }
+        checkTagPermission(itemId, tenantId, collectionName, currentUserInfo, true);
         List<LinkedHashMap<String, Object>> entries = (List<LinkedHashMap<String, Object>>) tagDocument.getData().get(PROPERTY_ENTRIES);
         entries.removeIf(strPro -> ((Map) strPro.get(TAGGED_ENTITY)).get(PROPERTY_ITEM_ID).equals(itemId));
         mongoDbOutputPort.update(tagDocument, tenantId, COLLECTION_NAME_TAG);

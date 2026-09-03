@@ -1,5 +1,6 @@
 package it.hndigee.zoonengine.infrastructure.exception;
 
+import it.hndigee.zoonengine.domain.exception.AccessDeniedBusinessException;
 import it.hndigee.zoonengine.domain.exception.BusinessRuleViolationException;
 import it.hndigee.zoonengine.domain.exception.ItemValidationException;
 import it.hndigee.zoonengine.domain.exception.ResourceNotFoundBusinessException;
@@ -50,6 +51,12 @@ public class CommonExceptionHandler {
         body.put("messages", ex.getValidationMessages());
         body.put("message", String.join(" ", ex.getValidationMessages()));
         return new ResponseEntity<>(body, HttpStatus.CONFLICT);
+    }
+
+    @ExceptionHandler(AccessDeniedBusinessException.class)
+    public ResponseEntity<String> handleAccessDeniedBusiness(AccessDeniedBusinessException ex) {
+        log.warn("Access denied: {} - {}", ex.getErrorCode(), ex.getMessage());
+        return new ResponseEntity<>(ex.getErrorCode(), HttpStatus.FORBIDDEN);
     }
 
     @ExceptionHandler(AuthorizationDeniedException.class)

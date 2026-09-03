@@ -105,6 +105,10 @@ export class WidgetPermissionsFormComponent implements OnInit, OnDestroy {
       writableComponent: [[]],
       addableComponent: [[]],
       removableComponent: [[]],
+      // Permesso virtuale "tag" (task #150): i tag non sono componenti dell'entità, quindi
+      // non possono essere selezionati dagli autocomplete e sono esposti come flag dedicati.
+      tagAddable: [false],
+      tagRemovable: [false],
       entityId: ['']
     });
 
@@ -122,7 +126,9 @@ export class WidgetPermissionsFormComponent implements OnInit, OnDestroy {
         this.getPermission();
       } else {
         this.permissionForm.reset();
-        this.permissionForm.patchValue({entityId: this.entityId});
+        // reset() azzera a null anche i flag booleani: si ripristinano i default espliciti
+        // per non inviare al backend un permesso tag indeterminato.
+        this.permissionForm.patchValue({entityId: this.entityId, tagAddable: false, tagRemovable: false});
       }
     });
 

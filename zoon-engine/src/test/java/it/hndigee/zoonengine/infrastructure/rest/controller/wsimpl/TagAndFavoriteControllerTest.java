@@ -5,6 +5,11 @@ import it.hndigee.zoonengine.application.inputport.ProfileManagementInterface;
 import it.hndigee.zoonengine.application.inputport.ZoonEntityUseCase;
 import it.hndigee.zoonengine.application.inputport.ZoonSDKUseCase;
 import it.hndigee.zoonengine.application.outputport.MongoDbOutputPort;
+import it.hndigee.zoonengine.domain.exception.AccessDeniedBusinessException;
+import it.hndigee.zoonengine.domain.model.Item;
+import it.hndigee.zoonengine.domain.model.ItemPermissionsDTO;
+import it.hndigee.zoonengine.domain.model.Multilingual;
+import it.hndigee.zoonengine.domain.model.ZoonEntity;
 import it.hndigee.zoonengine.domain.model.ZoonProfileModel;
 import it.hndigee.zoonengine.domain.service.TagAndFavoriteService;
 import it.hndigee.zoonengine.infrastructure.persistence.entity.ItemDocument;
@@ -20,9 +25,15 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import static it.hndigee.zoonengine.domain.utils.ConstEntityProperty.INSTANCES;
+import static it.hndigee.zoonengine.domain.utils.ConstEntityProperty.PROPERTY_ENTITY_NAME;
+import static it.hndigee.zoonengine.domain.utils.ConstEntityProperty.PROPERTY_ENTRIES;
 import static it.hndigee.zoonengine.domain.utils.ConstEntityProperty.PROPERTY_FAVORITE;
 import static it.hndigee.zoonengine.domain.utils.ConstEntityProperty.PROPERTY_ITEM_ID;
+import static it.hndigee.zoonengine.domain.utils.ConstEntityProperty.TAG;
+import static it.hndigee.zoonengine.domain.utils.ConstEntityProperty.TAGGED_ENTITY;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
@@ -58,11 +69,17 @@ class TagAndFavoriteControllerTest {
     private static final String PROFILE_B = new ObjectId().toHexString();
 
     private ItemUseCase itemUseCase;
+    private ZoonSDKUseCase zoonSDKUseCase;
+    private ZoonEntityUseCase zoonEntityUseCase;
+    private MongoDbOutputPort<ItemDocument> mongoDbOutputPort;
     private TagAndFavoriteController controller;
 
     @BeforeEach
     void setUp() {
         itemUseCase = mock(ItemUseCase.class);
+        zoonSDKUseCase = mock(ZoonSDKUseCase.class);
+        zoonEntityUseCase = mock(ZoonEntityUseCase.class);
+        mongoDbOutputPort = mock(MongoDbOutputPort.class);
 
         ProfileManagementInterface profiles = mock(ProfileManagementInterface.class);
         when(profiles.getProfileById(anyString(), anyString()))
@@ -74,9 +91,9 @@ class TagAndFavoriteControllerTest {
                 });
 
         TagAndFavoriteService service = new TagAndFavoriteService(
-                mock(ZoonSDKUseCase.class),
-                mock(MongoDbOutputPort.class),
-                mock(ZoonEntityUseCase.class),
+                zoonSDKUseCase,
+                mongoDbOutputPort,
+                zoonEntityUseCase,
                 itemUseCase,
                 profiles
         );
@@ -106,6 +123,175 @@ class TagAndFavoriteControllerTest {
                 .as("Il collectionName propagato al servizio deve essere quello ricevuto dal controller")
                 .isEqualTo(COLL_RAW);
         return docCap.getValue();
+    }
+
+    // -----------------------------------------------------------------------
+    // Autorizzazione dei tag: il permesso virtuale "tag" deve essere verificato
+    // lato server, non solo disabilitando il comando nel Client UI.
+    // -----------------------------------------------------------------------
+
+    private static final String TAG_COLLECTION = TAG + INSTANCES;
+
+    /** Permessi effettivi restituiti per l'item taggato, sulla collection indicata. */
+    private void stubEffectivePermissions(String itemId, String collectionName,
+            boolean addable, boolean removable) {
+        ItemPermissionsDTO permissions = new ItemPermissionsDTO();
+        if (addable || removable) permissions.addVisible(TAG);
+        if (addable) permissions.addAddable(TAG);
+        if (removable) permissions.addRemovable(TAG);
+        when(itemUseCase.getEffectiveItemPermissions(eq(itemId), eq(TENANT), eq(collectionName), anyMap()))
+                .thenReturn(permissions);
+    }
+
+    /** Item taggabile: documento + entità, necessari a costruire il riferimento debole. */
+    private void stubTaggedItem(String itemId) {
+        ItemDocument doc = new ItemDocument();
+        doc.setId(new ObjectId(itemId));
+        doc.setTenantId(TENANT);
+        doc.setZoonEntityModelId(new ObjectId());
+        when(itemUseCase.getItemDocument(eq(itemId), eq(TENANT), eq(COLL_RAW))).thenReturn(doc);
+
+        ZoonEntity entity = new ZoonEntity();
+        entity.setEntityName(COLL_RAW);
+        entity.setLabelSingle(new Multilingual(COLL_RAW));
+        when(zoonEntityUseCase.findById(any(ObjectId.class), eq(TENANT))).thenReturn(entity);
+    }
+
+    /** Tag già esistente, con una associazione verso l'item indicato. */
+    private String stubTagWithAssociationTo(String itemId) {
+        String tagId = new ObjectId().toHexString();
+        LinkedHashMap<String, Object> taggedEntity = new LinkedHashMap<>();
+        taggedEntity.put(PROPERTY_ITEM_ID, itemId);
+        taggedEntity.put(PROPERTY_ENTITY_NAME, COLL_RAW);
+        LinkedHashMap<String, Object> entry = new LinkedHashMap<>();
+        entry.put(TAGGED_ENTITY, taggedEntity);
+
+        ItemDocument tagDoc = new ItemDocument();
+        tagDoc.setId(new ObjectId(tagId));
+        tagDoc.getData().put(PROPERTY_ENTRIES, new ArrayList<>(List.of(entry)));
+        when(itemUseCase.getItemDocument(eq(tagId), eq(TENANT), eq(TAG_COLLECTION))).thenReturn(tagDoc);
+        return tagId;
+    }
+
+    /** Tag esistente senza associazioni: usato per l'associazione di un tag già creato. */
+    private String stubEmptyTag() {
+        String tagId = new ObjectId().toHexString();
+        ItemDocument tagDoc = new ItemDocument();
+        tagDoc.setId(new ObjectId(tagId));
+        tagDoc.getData().put(PROPERTY_ENTRIES, new ArrayList<LinkedHashMap<String, Object>>());
+        when(itemUseCase.getItemDocument(eq(tagId), eq(TENANT), eq(TAG_COLLECTION))).thenReturn(tagDoc);
+        return tagId;
+    }
+
+    @Test
+    @DisplayName("createTag: utente senza permesso di aggiunta riceve 403 e nessun tag viene creato")
+    void createTag_denied_without_addable_permission() {
+        String itemId = new ObjectId().toHexString();
+        stubTaggedItem(itemId);
+        stubEffectivePermissions(itemId, COLL_RAW, false, true); // può solo rimuovere
+
+        assertThatThrownBy(() -> controller.createTag(
+                TENANT, GROUP, ROLE, PROFILE_A, USERNAME, "urgente", itemId, COLL_RAW))
+                .isInstanceOf(AccessDeniedBusinessException.class);
+
+        verify(zoonSDKUseCase, never()).createItem(any(), anyMap());
+    }
+
+    @Test
+    @DisplayName("createTag: utente con permesso di aggiunta crea il tag")
+    void createTag_allowed_with_addable_permission() {
+        String itemId = new ObjectId().toHexString();
+        stubTaggedItem(itemId);
+        stubEffectivePermissions(itemId, COLL_RAW, true, false);
+
+        Item created = new Item();
+        created.setId(new ObjectId());
+        when(zoonSDKUseCase.createItem(any(), anyMap())).thenReturn(created);
+
+        LinkedHashMap<String, Object> response = controller.createTag(
+                TENANT, GROUP, ROLE, PROFILE_A, USERNAME, "urgente", itemId, COLL_RAW);
+
+        assertThat(response.get(PROPERTY_ITEM_ID)).isEqualTo(created.getId());
+        verify(zoonSDKUseCase).createItem(any(), anyMap());
+    }
+
+    @Test
+    @DisplayName("associateTagItem: utente con il solo permesso di rimozione riceve 403 e nulla viene scritto")
+    void associateTag_denied_for_remove_only_user() {
+        String itemId = new ObjectId().toHexString();
+        stubTaggedItem(itemId);
+        String tagId = stubEmptyTag();
+        stubEffectivePermissions(itemId, COLL_RAW, false, true);
+
+        assertThatThrownBy(() -> controller.associateTagItem(
+                TENANT, GROUP, ROLE, PROFILE_A, USERNAME, tagId, itemId, COLL_RAW))
+                .isInstanceOf(AccessDeniedBusinessException.class);
+
+        verify(mongoDbOutputPort, never()).update(any(), anyString(), anyString());
+    }
+
+    @Test
+    @DisplayName("associateTagItem: utente con permesso di aggiunta associa il tag all'item")
+    void associateTag_allowed_for_add_only_user() {
+        String itemId = new ObjectId().toHexString();
+        stubTaggedItem(itemId);
+        String tagId = stubEmptyTag();
+        stubEffectivePermissions(itemId, COLL_RAW, true, false);
+
+        Boolean result = controller.associateTagItem(
+                TENANT, GROUP, ROLE, PROFILE_A, USERNAME, tagId, itemId, COLL_RAW);
+
+        assertThat(result).isTrue();
+        verify(mongoDbOutputPort).update(any(), eq(TENANT), eq(TAG_COLLECTION));
+    }
+
+    @Test
+    @DisplayName("removeAssociationTagItem: utente con il solo permesso di aggiunta riceve 403 e l'associazione resta")
+    void removeTag_denied_for_add_only_user() {
+        String itemId = new ObjectId().toHexString();
+        String tagId = stubTagWithAssociationTo(itemId);
+        // La collection dell'item si ricava dal riferimento debole dell'associazione.
+        stubEffectivePermissions(itemId, COLL_RAW + INSTANCES, true, false);
+
+        assertThatThrownBy(() -> controller.removeAssociationTagItem(
+                TENANT, GROUP, ROLE, PROFILE_A, USERNAME, tagId, itemId))
+                .isInstanceOf(AccessDeniedBusinessException.class);
+
+        verify(mongoDbOutputPort, never()).update(any(), anyString(), anyString());
+    }
+
+    @Test
+    @DisplayName("removeAssociationTagItem: utente con permesso di rimozione elimina l'associazione")
+    void removeTag_allowed_for_remove_only_user() {
+        String itemId = new ObjectId().toHexString();
+        String tagId = stubTagWithAssociationTo(itemId);
+        stubEffectivePermissions(itemId, COLL_RAW + INSTANCES, false, true);
+
+        Boolean result = controller.removeAssociationTagItem(
+                TENANT, GROUP, ROLE, PROFILE_A, USERNAME, tagId, itemId);
+
+        assertThat(result).isTrue();
+        ArgumentCaptor<ItemDocument> docCap = ArgumentCaptor.forClass(ItemDocument.class);
+        verify(mongoDbOutputPort).update(docCap.capture(), eq(TENANT), eq(TAG_COLLECTION));
+        assertThat((List<?>) docCap.getValue().getData().get(PROPERTY_ENTRIES))
+                .as("L'associazione rimossa non deve più comparire nel tag")
+                .isEmpty();
+    }
+
+    @Test
+    @DisplayName("Permessi non risolvibili: la scrittura sui tag è negata (fail-closed)")
+    void tag_write_denied_when_permissions_cannot_be_resolved() {
+        String itemId = new ObjectId().toHexString();
+        stubTaggedItem(itemId);
+        // Nessuno stub sui permessi effettivi: il servizio riceve permessi vuoti.
+        when(itemUseCase.getEffectiveItemPermissions(anyString(), anyString(), anyString(), anyMap()))
+                .thenReturn(new ItemPermissionsDTO());
+
+        assertThatThrownBy(() -> controller.createTag(
+                TENANT, GROUP, ROLE, PROFILE_A, USERNAME, "urgente", itemId, COLL_RAW))
+                .isInstanceOf(AccessDeniedBusinessException.class);
+
+        verify(zoonSDKUseCase, never()).createItem(any(), anyMap());
     }
 
     // -----------------------------------------------------------------------

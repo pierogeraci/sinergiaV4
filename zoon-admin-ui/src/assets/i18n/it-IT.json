@@ -184,7 +184,13 @@
         "componentsSelectedReadable": "Componenti selezionati leggibili:",
         "componentsSelectedWritable": "Componenti selezionati scrivibili:",
         "componentsSelectedAddable": "Componenti selezionati aggiungibili:",
-        "componentsSelectedRemovable": "Componenti selezionati rimovibili:"
+        "componentsSelectedRemovable": "Componenti selezionati rimovibili:",
+        "tag": "Tag",
+        "tagAddable": "Consenti di aggiungere/associare tag",
+        "tagRemovable": "Consenti di rimuovere tag"
+      },
+      "hint": {
+        "tag": "I tag non sono componenti dell'entità: abilitali qui per consentire la gestione dei tag agli utenti a cui è assegnato questo permesso."
       },
       "placeholder": {
         "component": "Scegli componente..."

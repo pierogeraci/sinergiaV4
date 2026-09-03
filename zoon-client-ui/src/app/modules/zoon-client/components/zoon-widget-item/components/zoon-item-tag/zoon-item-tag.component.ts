@@ -2,7 +2,7 @@ import {Component, Inject, OnChanges, OnDestroy, OnInit, SimpleChanges} from '@a
 import {MAT_DIALOG_DATA, MatDialog, MatDialogRef} from '@angular/material/dialog';
 
 // models
-import {IResultResponse, ISubscriptionCollection, ITag} from '../../../../../../models';
+import {IPermissions, IResultResponse, ISubscriptionCollection, ITag} from '../../../../../../models';
 
 // service
 import {ZoonUtilitiesService} from '../../../../../zoon-common/services/zoon-utilities.service';
@@ -35,6 +35,11 @@ export class ZoonItemTagComponent implements OnInit, OnDestroy {
   hasListModified: boolean;
   // checked tag
   tagListChecked: any;
+  // id (jcrUUID) of the item the tags belong to
+  itemId: string;
+  // effective 'tag' permissions resolved by the engine for the current user
+  canAddTag: boolean;
+  canRemoveTag: boolean;
 
 
     /**
@@ -49,7 +54,7 @@ export class ZoonItemTagComponent implements OnInit, OnDestroy {
  * @param {MatDialog} _matDialog
  */
   constructor(private matDialogRef: MatDialogRef<ZoonItemTagComponent>,
-              @Inject(MAT_DIALOG_DATA) public data: string,
+              @Inject(MAT_DIALOG_DATA) public data: string | { itemId: string, permissions?: IPermissions },
               private zViewSrv: ZoonUtilitiesService,
               private zwItemHttpSrv: ZoonWidgetItemHttpService,
               private zTagsListManageSrv: ZoonTagsListsManageService,
@@ -59,6 +64,19 @@ export class ZoonItemTagComponent implements OnInit, OnDestroy {
     this.searchedValue = '' ;
     this.tagList = [];
     this.tagListChecked = 0;
+
+    // The dialog used to receive only the item id. It now also receives the effective
+    // 'tag' permissions so that add and remove can be gated independently; the plain
+    // string form is still accepted and grants nothing until permissions are provided.
+    if (typeof this.data === 'string') {
+      this.itemId = this.data;
+      this.canAddTag = false;
+      this.canRemoveTag = false;
+    } else {
+      this.itemId = this.data?.itemId;
+      this.canAddTag = !!this.data?.permissions?.addable;
+      this.canRemoveTag = !!this.data?.permissions?.removable;
+    }
 
       // set condition for view spinner
     this.isLoading = true;
@@ -82,11 +100,13 @@ export class ZoonItemTagComponent implements OnInit, OnDestroy {
    * Insert tag
    */
   insertTag(): void {
+    // Creating a tag is an add operation: refuse it without the 'tag' addable permission.
+    if (!this.canAddTag) return;
     if (!!this.searchedValue) {
       // set condition for view spinner
       this.isLoading = true;
       this.subscriptionCollection.getNewItemsTags =
-        this.zwItemHttpSrv.getNewItemsTags(this.searchedValue, this.data)
+        this.zwItemHttpSrv.getNewItemsTags(this.searchedValue, this.itemId)
           .subscribe((response: IResultResponse) => {
             this.zTagsListManageSrv.setItemTagsList();
             this.searchedValue = '';
@@ -143,7 +163,7 @@ export class ZoonItemTagComponent implements OnInit, OnDestroy {
   getItemAllTags(): void {
     //   // do rest for results
     this.subscriptionCollection.getItemAllTags =
-      this.zwItemHttpSrv.getItemAllTags(this.data)
+      this.zwItemHttpSrv.getItemAllTags(this.itemId)
         .pipe(
           finalize(()=> {
             // set condition stop spinner
@@ -165,10 +185,11 @@ export class ZoonItemTagComponent implements OnInit, OnDestroy {
    * @param {ITag} tag
    */
   associateItemTag(tag: ITag): void {
+    if (!this.canAddTag) return;
     // set condition for view spinner
     this.isLoading = true;
     this.subscriptionCollection.getAssociateItemTag =
-      this.zwItemHttpSrv.getAssociateItemTag(tag, this.data)
+      this.zwItemHttpSrv.getAssociateItemTag(tag, this.itemId)
         .subscribe((response: any) => {
           this.zTagsListManageSrv.setItemTagsList();
           this.getTagsAll();
@@ -183,11 +204,12 @@ export class ZoonItemTagComponent implements OnInit, OnDestroy {
    * @param {ITag} tag
    */
   removeItemTag(tag: ITag): void {
+    if (!this.canRemoveTag) return;
     // set condition for view spinner
     this.isLoading = true;
 
     this.subscriptionCollection.deleteItemTag =
-      this.zwItemHttpSrv.deleteItemTag(tag, this.data)
+      this.zwItemHttpSrv.deleteItemTag(tag, this.itemId)
         .subscribe((response: IResultResponse) => {
           this.zTagsListManageSrv.setItemTagsList();
           this.getTagsAll();
@@ -209,6 +231,15 @@ export class ZoonItemTagComponent implements OnInit, OnDestroy {
       }
     })
     this.hasListModified = false;
+  }
+
+  /**
+   * Define if the checkbox of a tag can be toggled by the current user:
+   * checking an unassociated tag is an add, unchecking an associated one is a remove.
+   * @param {ITag} tag
+   */
+  canToggleTag(tag: ITag): boolean {
+    return tag.checked ? this.canRemoveTag : this.canAddTag;
   }
 
   /**

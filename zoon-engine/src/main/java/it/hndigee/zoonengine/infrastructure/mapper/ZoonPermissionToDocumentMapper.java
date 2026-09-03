@@ -40,6 +40,8 @@ public class ZoonPermissionToDocumentMapper implements DomainObj2OutputObjMapper
         } else {
             zoonPermissionDocument.setRemovableComponent(null);
         }
+        zoonPermissionDocument.setTagAddable(domain.isTagAddable());
+        zoonPermissionDocument.setTagRemovable(domain.isTagRemovable());
         return zoonPermissionDocument;
     }
 
@@ -70,6 +72,8 @@ public class ZoonPermissionToDocumentMapper implements DomainObj2OutputObjMapper
         } else {
             zoonPermission.setRemovableComponent(null);
         }
+        zoonPermission.setTagAddable(entity.isTagAddable());
+        zoonPermission.setTagRemovable(entity.isTagRemovable());
         return zoonPermission;
     }
 }

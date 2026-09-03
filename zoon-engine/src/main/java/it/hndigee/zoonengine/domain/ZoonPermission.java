@@ -22,6 +22,13 @@ public class ZoonPermission {
     private List<Component> writableComponent;
     private List<Component> addableComponent;
     private List<Component> removableComponent;
+    /**
+     * Permesso virtuale "tag": non è un componente dell'entità (non ha id/entityId e non
+     * partecipa alle relazioni Component2Permission), quindi è modellato come flag dedicato.
+     * tagAddable abilita l'associazione/creazione di tag sull'item, tagRemovable la rimozione.
+     */
+    private boolean tagAddable;
+    private boolean tagRemovable;
     private String creationUser;
     private String modificationUser;
     private Date creationDate;

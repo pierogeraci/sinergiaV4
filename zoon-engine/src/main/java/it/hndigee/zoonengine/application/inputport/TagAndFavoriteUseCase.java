@@ -16,7 +16,7 @@ public interface TagAndFavoriteUseCase {
 
     Boolean associateTagItem(String tagId, String itemId, String tenantId, Map<String, Object> currentUserInfo, String collectionName);
 
-    Boolean removeAssociationTagItem(String tagId, String itemId, String tenantId);
+    Boolean removeAssociationTagItem(String tagId, String itemId, String tenantId, Map<String, Object> currentUserInfo);
 
     Boolean addFavorite(String itemId, String tenantId, String collectionName, Map<String, Object> currentUserInfo);
 

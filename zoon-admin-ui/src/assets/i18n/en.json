@@ -120,6 +120,16 @@
         "mappa": "Map"
       }
     },
+    "permission": {
+      "label": {
+        "tag": "Tag",
+        "tagAddable": "Allow adding/associating tags",
+        "tagRemovable": "Allow removing tags"
+      },
+      "hint": {
+        "tag": "Tags are not entity components: enable them here to let the users holding this permission manage tags."
+      }
+    },
     "rules": {
       "hint": {
         "name": "(the rule name must match the Java class name)",

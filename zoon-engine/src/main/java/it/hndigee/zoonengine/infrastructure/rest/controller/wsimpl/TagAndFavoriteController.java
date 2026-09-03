@@ -122,9 +122,16 @@ public class TagAndFavoriteController {
     })
     public Boolean removeAssociationTagItem(
             @RequestHeader(X_TENANT_ID) String tenantId,
+            @RequestHeader(X_GROUP_ID) String currentGroup,
+            @RequestHeader(X_ROLE_ID) String currentRole,
+            @RequestHeader(X_PROFILE_ID) String currentProfile,
+            @RequestHeader(X_USERNAME) String currentUser,
             @RequestParam("tagId") String tagId,
             @RequestParam("itemId") String itemId) {
-        return tagAndFavoriteUseCase.removeAssociationTagItem(tagId, itemId, tenantId);
+        // L'identità del chiamante serve a risolvere il permesso di rimozione tag sull'item:
+        // senza di essa la rimozione non sarebbe autorizzabile lato server.
+        Map<String, Object> currentUserInfo = createCurrentUserInfo(currentGroup, currentRole, currentProfile, currentUser);
+        return tagAndFavoriteUseCase.removeAssociationTagItem(tagId, itemId, tenantId, currentUserInfo);
     }
 
     @PostMapping("/favorite")

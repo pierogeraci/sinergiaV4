@@ -465,4 +465,106 @@ class ItemServiceExistingItemTest {
 
         verify(mongoDbOutputPort).update(eq(doc), eq(TENANT_ID), eq(alreadyNormalized));
     }
+
+    // -----------------------------------------------------------------------
+    // Permesso virtuale "tag": i tag non sono componenti dell'entità, quindi il permesso
+    // è modellato con due flag sul ZoonPermission. Questi test verificano che i flag
+    // configurati in Admin UI arrivino all'item DTO dopo la risoluzione di Policy/Job,
+    // anche per item già esistenti (il cui snapshot non contiene 'tag').
+    // -----------------------------------------------------------------------
+
+    @Test
+    @DisplayName("search: tagAddable/tagRemovable del permesso corrente diventano il permesso 'tag' dell'item")
+    void searchExposesTagPermissionWhenBothFlagsAreEnabled() throws Exception {
+        ItemPermissionsDTO permissions = searchPermissionsWithTagFlags(true, true);
+
+        assertThat(permissions.getVisible()).contains("tag");
+        assertThat(permissions.getAddable()).contains("tag");
+        assertThat(permissions.getRemovable()).contains("tag");
+    }
+
+    @Test
+    @DisplayName("search: con il solo tagAddable l'item può associare tag ma non rimuoverli")
+    void searchExposesOnlyAddableTagPermission() throws Exception {
+        ItemPermissionsDTO permissions = searchPermissionsWithTagFlags(true, false);
+
+        assertThat(permissions.getVisible()).contains("tag");
+        assertThat(permissions.getAddable()).contains("tag");
+        assertThat(permissions.getRemovable()).doesNotContain("tag");
+    }
+
+    @Test
+    @DisplayName("search: con il solo tagRemovable l'item può rimuovere tag ma non associarli")
+    void searchExposesOnlyRemovableTagPermission() throws Exception {
+        ItemPermissionsDTO permissions = searchPermissionsWithTagFlags(false, true);
+
+        assertThat(permissions.getVisible()).contains("tag");
+        assertThat(permissions.getAddable()).doesNotContain("tag");
+        assertThat(permissions.getRemovable()).contains("tag");
+    }
+
+    @Test
+    @DisplayName("search: senza i flag tag il permesso 'tag' non viene concesso a un item preesistente")
+    void searchDoesNotExposeTagPermissionWhenFlagsAreDisabled() throws Exception {
+        ItemPermissionsDTO permissions = searchPermissionsWithTagFlags(false, false);
+
+        assertThat(permissions.getVisible()).doesNotContain("tag");
+        assertThat(permissions.getAddable()).doesNotContain("tag");
+        assertThat(permissions.getRemovable()).doesNotContain("tag");
+    }
+
+    /**
+     * Esegue una search su un item esistente il cui snapshot non contiene alcun permesso 'tag'
+     * e la cui catena Policy -> Job -> Permission espone un permesso con i flag tag indicati.
+     */
+    private ItemPermissionsDTO searchPermissionsWithTagFlags(boolean tagAddable, boolean tagRemovable)
+            throws Exception {
+        ItemDocument storedItem = oldItem(
+                Date.from(Instant.parse("2025-01-02T10:15:30Z")),
+                Date.from(Instant.parse("2025-03-04T12:30:00Z")));
+        SearchResults<ItemDocument> storedResults = new SearchResults<>();
+        storedResults.setItems(List.of(storedItem));
+
+        ZoonPermission currentPermission = currentPermission();
+        currentPermission.setId(new ObjectId("64b64c3f1f2d4a001234568a"));
+        currentPermission.setName("permessi_documento");
+        currentPermission.setTagAddable(tagAddable);
+        currentPermission.setTagRemovable(tagRemovable);
+
+        // Il job incorpora una copia del permesso salvata prima dell'attivazione dei flag:
+        // deve prevalere la definizione corrente dell'entità.
+        ZoonPermission staleEmbeddedPermission = new ZoonPermission();
+        staleEmbeddedPermission.setId(currentPermission.getId());
+        staleEmbeddedPermission.setName("permessi_documento");
+        staleEmbeddedPermission.setReadableComponent(List.of(component(PROPERTY_TITLE)));
+        staleEmbeddedPermission.setWritableComponent(List.of());
+        staleEmbeddedPermission.setAddableComponent(List.of());
+        staleEmbeddedPermission.setRemovableComponent(List.of());
+
+        ZoonJob currentJob = new ZoonJob();
+        currentJob.setPermissions(new ArrayList<>(List.of(staleEmbeddedPermission)));
+
+        ZoonPolicy currentPolicy = new ZoonPolicy();
+        ZoonEntity currentEntity = new ZoonEntity();
+        currentEntity.setEntityName(ENTITY_NAME);
+        currentEntity.setPolicies(new ArrayList<>(List.of(currentPolicy)));
+        currentEntity.setPermissions(new ArrayList<>(List.of(currentPermission)));
+        currentEntity.setActions(new ArrayList<>());
+
+        when(mongoDbOutputPort.search(
+                any(SearchCriteria.class),
+                eq(TENANT_ID),
+                eq(ENTITY_NAME + INSTANCES),
+                eq(ItemDocument.class))).thenReturn(storedResults);
+        when(zoonEntityUseCase.findByNameLastVersion(ENTITY_NAME, TENANT_ID)).thenReturn(currentEntity);
+        when(zoonPolicyUseCase.getJobListFromPolicyList(
+                currentEntity.getPolicies(), CURRENT_USER_INFO, TENANT_ID)).thenReturn(List.of(currentJob));
+        when(zoonPolicyUseCase.getPermissionListFromJobList(List.of(currentJob)))
+                .thenReturn(List.of(staleEmbeddedPermission));
+        when(zoonPolicyUseCase.resolveJobsAgainstEntityDefinition(anyList(), any()))
+                .thenAnswer(inv -> inv.getArgument(0));
+
+        ItemDTO result = itemService.search(searchCriteria(), TENANT_ID, CURRENT_USER_INFO).get(0);
+        return result.getPermissions();
+    }
 }
