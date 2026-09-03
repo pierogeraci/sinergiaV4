@@ -123,11 +123,21 @@ export class ZoonItemRelatedComponent implements OnInit, OnDestroy {
     //   // do rest for results
     this.subscriptionCollection.getItemRelated =
       this._zwItemHttpSrv.getItemRelated(this.itemId, this.entityName)
-        .subscribe((response: IItemRelated[]) => {
-          this.relatedList = response;
-          // set view related section in parent
-          this.existRelated.emit(this.relatedList?.length !== 0);
-          });
+        .subscribe({
+          next: (response: IItemRelated[]) => {
+            this.relatedList = response ?? [];
+            // set view related section in parent
+            this.existRelated.emit(this.relatedList?.length !== 0);
+          },
+          // il pannello dei correlati è accessorio: se la chiamata fallisce (item non ancora
+          // indicizzato, definizione dell'entità non risolvibile) la scheda item deve restare
+          // utilizzabile, quindi si degrada a stato vuoto invece di propagare l'errore.
+          error: (error: any) => {
+            console.warn('[zoon-item-related] elementi correlati non disponibili', error);
+            this.relatedList = [];
+            this.existRelated.emit(false);
+          }
+        });
   }
 
   /**

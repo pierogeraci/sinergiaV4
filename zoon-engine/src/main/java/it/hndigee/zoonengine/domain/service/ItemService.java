@@ -491,10 +491,13 @@ public class ItemService implements ItemUseCase {
 
     @Override
     public List<RelatedItem> getRelatedItems(String itemId, String tenantId, String collectionName) {
+        if (itemId == null || !ObjectId.isValid(itemId)) {
+            throw new ResourceNotFoundBusinessException("ItemDocument not found with id: " + itemId, RESOURCE_ITEM_NOT_FOUND_ERROR_CODE);
+        }
         ItemDocument itemDocument = getItemDocument(itemId, tenantId, collectionName);
         LinkedHashMap<String, Object> itemDocumentData = itemDocument.getData();
 
-        ZoonEntity zoonEntity = zoonEntityUseCase.findById(itemDocument.getZoonEntityModelId(), tenantId);
+        ZoonEntity zoonEntity = resolveEntityForRelatedItems(itemDocument, tenantId, collectionName);
         if (zoonEntity == null || zoonEntity.getProperties() == null || itemDocumentData == null) {
             return new ArrayList<>();
         }
@@ -529,7 +532,7 @@ public class ItemService implements ItemUseCase {
                 if (reference == null || reference.getId() == null) {
                     continue;
                 }
-                ZoonEntity wekRefZoonEntityType = zoonEntityUseCase.findById(reference.getId(), tenantId);
+                ZoonEntity wekRefZoonEntityType = findEntityByIdOrNull(reference.getId(), tenantId);
                 if (wekRefZoonEntityType == null) {
                     continue;
                 }
@@ -557,6 +560,71 @@ public class ItemService implements ItemUseCase {
         }
 
         return response;
+    }
+
+    /**
+     * L'item conserva l'id della versione dell'entità con cui è stato creato: quando quella versione
+     * viene ritirata, la ricerca per id fallisce e il pannello degli elementi correlati rispondeva 404
+     * su un Documento perfettamente valido. Si ricade quindi sulla definizione corrente dell'entità,
+     * risolta per nome, che è la sola fonte attendibile delle proprietà weak reference da mostrare.
+     * Se nemmeno quella è risolvibile l'item esiste comunque: non ci sono correlati da elencare e il
+     * chiamante riceve una lista vuota, non un "risorsa non trovata".
+     */
+    private ZoonEntity resolveEntityForRelatedItems(ItemDocument itemDocument, String tenantId, String collectionName) {
+        ZoonEntity zoonEntity = findEntityByIdOrNull(itemDocument.getZoonEntityModelId(), tenantId);
+        if (zoonEntity != null) {
+            return zoonEntity;
+        }
+        String entityName = resolveEntityName(itemDocument, collectionName);
+        if (StringUtils.isBlank(entityName)) {
+            return null;
+        }
+        try {
+            return zoonEntityUseCase.findByNameLastVersion(entityName, tenantId);
+        } catch (ResourceNotFoundBusinessException | IllegalArgumentException e) {
+            log.warn("getRelatedItems: nessuna definizione corrente per l'entità '{}': {}", entityName, e.getMessage());
+            return null;
+        }
+    }
+
+    /**
+     * Le entità referenziate dalle weak reference possono essere state ritirate a loro volta:
+     * un riferimento non più risolvibile va saltato, non fatto esplodere in un 404.
+     */
+    private ZoonEntity findEntityByIdOrNull(ObjectId zoonEntityModelId, String tenantId) {
+        if (zoonEntityModelId == null) {
+            return null;
+        }
+        try {
+            return zoonEntityUseCase.findById(zoonEntityModelId, tenantId);
+        } catch (ResourceNotFoundBusinessException | IllegalArgumentException e) {
+            log.debug("getRelatedItems: entità '{}' non più presente: {}", zoonEntityModelId, e.getMessage());
+            return null;
+        }
+    }
+
+    /**
+     * Il nome dell'entità va letto dai dati dell'item; la collection ("DocumentoInstances") resta
+     * l'ultima risorsa perché il chiamante può già averla normalizzata con il suffisso.
+     */
+    private String resolveEntityName(ItemDocument itemDocument, String collectionName) {
+        LinkedHashMap<String, Object> data = itemDocument.getData();
+        if (data != null) {
+            Object entityName = data.get(PROPERTY_ENTITY_NAME);
+            if (entityName instanceof String value && StringUtils.isNotBlank(value)) {
+                return value;
+            }
+            Object entityJcrName = data.get("entityJcrName");
+            if (entityJcrName instanceof String value && StringUtils.isNotBlank(value)) {
+                return value;
+            }
+        }
+        if (StringUtils.isBlank(collectionName)) {
+            return null;
+        }
+        return collectionName.endsWith(INSTANCES)
+                ? collectionName.substring(0, collectionName.length() - INSTANCES.length())
+                : collectionName;
     }
 
     @Override

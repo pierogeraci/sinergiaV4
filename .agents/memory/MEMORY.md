@@ -54,5 +54,6 @@
 - [Campi di configurazione morti](dead-configuration-fields.md) — campo in Admin UI salvato ma mai messo nel DTO: cercarlo prima di costruire aggiramenti; attivarlo cambia i dati esistenti.
 - [Preferiti server-owned](favorites-server-owned.md) — lista per-profilo persistita, flag scalare esposto: ogni save generico deve ripristinare il valore persistito o cancella i preferiti altrui.
 - [Permessi virtuali (tag)](virtual-permissions-tag.md) — nomi che il Client cerca ma non sono componenti: flag sul permesso, risolti dopo Policy/ACE e applicati anche in scrittura.
+- [Versione entità ritirata](retired-entity-version-resolution.md) — l'id definizione salvato sull'item può non risolvere: ricadere sul nome, lista vuota invece di 404; lookup che lanciano vanificano i null-guard.
 - [Catena notifiche interne](notification-chain-contract.md) — il nome del campo item è il contratto fra i tre hop; header sensibili mai come parametri dei controller (aspect di log).
 - [Contratto titolo nei log](log-title-contract.md) — risolvere il titolo dall’item prima della serializzazione e usare JSON null, mai la stringa sentinel `"null"`.
