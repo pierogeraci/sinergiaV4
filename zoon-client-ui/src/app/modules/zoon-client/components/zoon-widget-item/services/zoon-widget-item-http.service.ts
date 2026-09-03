@@ -61,7 +61,7 @@ export class ZoonWidgetItemHttpService {
             // view snackbar for error into create new lookup
             this._zUtilitiesSrv.viewSnackBar('error', FAIL_ERROR_UNAUTHORIZED_GET_ITEM_NEW_LOOKUP);
           }
-          else if (!!err.error.messageMultilingual && !!err.error.messageMultilingual[this.zLocaleSrv.getCurrentLanguage()]) {
+          else if (!!err?.error?.messageMultilingual && !!err.error.messageMultilingual[this.zLocaleSrv.getCurrentLanguage()]) {
             // view snackbar for other error
             this._zUtilitiesSrv.viewSnackBar('error', err.error.messageMultilingual);
           }
@@ -89,7 +89,7 @@ export class ZoonWidgetItemHttpService {
         }),
         catchError(err => {
           // view snackbar for error
-          if (!!err.error.messageMultilingual && !!err.error.messageMultilingual[this.zLocaleSrv.getCurrentLanguage()]) {
+          if (!!err?.error?.messageMultilingual && !!err.error.messageMultilingual[this.zLocaleSrv.getCurrentLanguage()]) {
             this._zUtilitiesSrv.viewSnackBar('error', err.error.messageMultilingual);
           }
           return throwError(err);
@@ -119,7 +119,7 @@ export class ZoonWidgetItemHttpService {
       .pipe(
         catchError(err => {
           // view snackbar for error
-          if (!!err.error.messageMultilingual && !!err.error.messageMultilingual[this.zLocaleSrv.getCurrentLanguage()]) {
+          if (!!err?.error?.messageMultilingual && !!err.error.messageMultilingual[this.zLocaleSrv.getCurrentLanguage()]) {
             this._zUtilitiesSrv.viewSnackBar('error', err.error.messageMultilingual);
           }
           return throwError(err);
@@ -148,7 +148,7 @@ export class ZoonWidgetItemHttpService {
       .pipe(
         catchError(err => {
           // view snackbar for error
-          if (!!err.error.messageMultilingual && !!err.error.messageMultilingual[this.zLocaleSrv.getCurrentLanguage()]) {
+          if (!!err?.error?.messageMultilingual && !!err.error.messageMultilingual[this.zLocaleSrv.getCurrentLanguage()]) {
             this._zUtilitiesSrv.viewSnackBar('error', err.error.messageMultilingual);
           }
           return throwError(err);
@@ -179,7 +179,7 @@ export class ZoonWidgetItemHttpService {
         }),
         catchError(err => {
           // view snackbar for error
-          if (!!err.error.messageMultilingual && !!err.error.messageMultilingual[this.zLocaleSrv.getCurrentLanguage()]) {
+          if (!!err?.error?.messageMultilingual && !!err.error.messageMultilingual[this.zLocaleSrv.getCurrentLanguage()]) {
             this._zUtilitiesSrv.viewSnackBar('error', err.error.messageMultilingual);
           }
           return throwError(err);
@@ -215,7 +215,7 @@ export class ZoonWidgetItemHttpService {
         }),
         catchError(err => {
           // view snackbar for error
-          if (!!err.error.messageMultilingual && !!err.error.messageMultilingual[this.zLocaleSrv.getCurrentLanguage()]) {
+          if (!!err?.error?.messageMultilingual && !!err.error.messageMultilingual[this.zLocaleSrv.getCurrentLanguage()]) {
             this._zUtilitiesSrv.viewSnackBar('error', err.error.messageMultilingual);
           } else {
             // regola di validazione dell'entità: il messaggio arriva annidato nel corpo dell'errore
@@ -244,7 +244,7 @@ export class ZoonWidgetItemHttpService {
     return this.http.delete<any>(url, {headers})
       .pipe(
         catchError(err => {
-          if (!!err.error.messageMultilingual && !!err.error.messageMultilingual[this.zLocaleSrv.getCurrentLanguage()]) {
+          if (!!err?.error?.messageMultilingual && !!err.error.messageMultilingual[this.zLocaleSrv.getCurrentLanguage()]) {
             this._zUtilitiesSrv.viewSnackBar('error', err.error.messageMultilingual);
           }
           return throwError(err.error);
