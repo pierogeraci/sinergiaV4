@@ -142,7 +142,17 @@ public class TagAndFavoriteService implements TagAndFavoriteUseCase {
             if (entityName == null) {
                 throw e;
             }
-            return zoonEntityUseCase.findByNameLastVersion(entityName, tenantId);
+            try {
+                ZoonEntity currentEntity = zoonEntityUseCase.findByNameLastVersion(entityName, tenantId);
+                if (currentEntity == null) {
+                    throw e;
+                }
+                return currentEntity;
+            } catch (ResourceNotFoundBusinessException | IllegalArgumentException fallbackException) {
+                // Il fallback non deve nascondere il motivo originale né inventare una
+                // definizione: se anche la versione corrente manca, propaga l'errore iniziale.
+                throw e;
+            }
         }
     }
 

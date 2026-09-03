@@ -2,6 +2,11 @@ package it.hndigee.zoonengine.domain.service;
 
 import it.hndigee.zoonengine.application.inputport.*;
 import it.hndigee.zoonengine.application.outputport.MongoDbOutputPort;
+import it.hndigee.zoonengine.domain.exception.ResourceNotFoundBusinessException;
+import it.hndigee.zoonengine.domain.model.Item;
+import it.hndigee.zoonengine.domain.model.ItemPermissionsDTO;
+import it.hndigee.zoonengine.domain.model.Multilingual;
+import it.hndigee.zoonengine.domain.model.ZoonEntity;
 import it.hndigee.zoonengine.domain.model.ZoonProfileModel;
 import it.hndigee.zoonengine.infrastructure.persistence.entity.ItemDocument;
 import org.bson.types.ObjectId;
@@ -15,6 +20,7 @@ import java.util.*;
 import static it.hndigee.zoonengine.domain.utils.ConstEntityProperty.*;
 import static it.hndigee.zoonengine.infrastructure.codengine.utils.ConstCodeEngine.CURRENT_PROFILE;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
@@ -45,6 +51,8 @@ class TagAndFavoriteServiceTest {
     private static final String PROFILE_B = new ObjectId().toHexString();
 
     private ItemUseCase itemUseCase;
+    private ZoonSDKUseCase zoonSDKUseCase;
+    private ZoonEntityUseCase zoonEntityUseCase;
     private ProfileManagementInterface profileManagementInterface;
     private TagAndFavoriteService favoriteService;
 
@@ -61,10 +69,12 @@ class TagAndFavoriteServiceTest {
                     return p;
                 });
 
+        zoonSDKUseCase = mock(ZoonSDKUseCase.class);
+        zoonEntityUseCase = mock(ZoonEntityUseCase.class);
         favoriteService = new TagAndFavoriteService(
-                mock(ZoonSDKUseCase.class),
+                zoonSDKUseCase,
                 mock(MongoDbOutputPort.class),
-                mock(ZoonEntityUseCase.class),
+                zoonEntityUseCase,
                 itemUseCase,
                 profileManagementInterface
         );
@@ -112,6 +122,30 @@ class TagAndFavoriteServiceTest {
         Map<String, Object> info = new HashMap<>();
         info.put(CURRENT_PROFILE, profileId);
         return info;
+    }
+
+    private ItemPermissionsDTO tagAddablePermissions() {
+        ItemPermissionsDTO permissions = new ItemPermissionsDTO();
+        permissions.addAddable(TAG);
+        return permissions;
+    }
+
+    private ItemDocument itemWithRetiredEntity(ObjectId itemId, ObjectId retiredEntityId,
+            String entityName) {
+        ItemDocument item = new ItemDocument();
+        item.setId(itemId);
+        item.setTenantId(TENANT);
+        item.setZoonEntityModelId(retiredEntityId);
+        item.getData().put(PROPERTY_ENTITY_NAME, entityName);
+        item.getData().put(PROPERTY_TITLE, "Item legacy");
+        return item;
+    }
+
+    private ZoonEntity currentEntity(String entityName) {
+        ZoonEntity entity = new ZoonEntity();
+        entity.setEntityName(entityName);
+        entity.setLabelSingle(new Multilingual(entityName));
+        return entity;
     }
 
     // -----------------------------------------------------------------------
@@ -277,5 +311,114 @@ class TagAndFavoriteServiceTest {
         assertThat(((List<?>) afterRemove.getData().get(PROPERTY_FAVORITE)))
                 .as("Dopo add+remove la lista preferiti deve essere vuota")
                 .isEmpty();
+    }
+
+    // -----------------------------------------------------------------------
+    // Test: tag su item creato con una versione ritirata dell'entità
+    // -----------------------------------------------------------------------
+
+    @Test
+    @DisplayName("createTag: se la versione salvata è ritirata, usa la versione corrente per nome")
+    void createTag_fallsBackToCurrentEntityWhenStoredVersionIsRetired() {
+        ObjectId itemId = new ObjectId();
+        ObjectId retiredEntityId = new ObjectId();
+        ItemDocument item = itemWithRetiredEntity(itemId, retiredEntityId, ENTITY_NAME_RAW);
+        ZoonEntity currentEntity = currentEntity(ENTITY_NAME_RAW);
+        ResourceNotFoundBusinessException originalException = new ResourceNotFoundBusinessException(
+                "ZoonEntity not found with id: " + retiredEntityId,
+                "RESOURCE_ZOON_ENTITY_NOT_FOUND");
+
+        when(itemUseCase.getEffectiveItemPermissions(
+                eq(itemId.toHexString()), eq(TENANT), eq(ENTITY_NAME_RAW), anyMap()))
+                .thenReturn(tagAddablePermissions());
+        when(itemUseCase.getItemDocument(
+                eq(itemId.toHexString()), eq(TENANT), eq(ENTITY_NAME_RAW)))
+                .thenReturn(item);
+        when(zoonEntityUseCase.findById(eq(retiredEntityId), eq(TENANT)))
+                .thenThrow(originalException);
+        when(zoonEntityUseCase.findByNameLastVersion(eq(ENTITY_NAME_RAW), eq(TENANT)))
+                .thenReturn(currentEntity);
+
+        Item createdTag = new Item();
+        ObjectId createdTagId = new ObjectId();
+        createdTag.setId(createdTagId);
+        when(zoonSDKUseCase.createItem(any(Item.class), eq(Map.of()))).thenReturn(createdTag);
+
+        LinkedHashMap<String, Object> response = favoriteService.createTag(
+                "urgente", itemId.toHexString(), TENANT, userInfoFor(PROFILE_A), ENTITY_NAME_RAW);
+
+        assertThat(response).containsEntry(PROPERTY_ITEM_ID, createdTagId);
+        ArgumentCaptor<Item> tagCaptor = ArgumentCaptor.forClass(Item.class);
+        verify(zoonSDKUseCase).createItem(tagCaptor.capture(), eq(Map.of()));
+
+        Item tag = tagCaptor.getValue();
+        List<LinkedHashMap<String, Object>> entries =
+                (List<LinkedHashMap<String, Object>>) tag.getItemDTO().getData().get(PROPERTY_ENTRIES);
+        Map<String, Object> taggedEntity =
+                (Map<String, Object>) entries.get(0).get(TAGGED_ENTITY);
+        assertThat(taggedEntity)
+                .containsEntry(PROPERTY_ITEM_ID, itemId.toHexString())
+                .containsEntry(PROPERTY_ENTITY_NAME, ENTITY_NAME_RAW);
+        assertThat(taggedEntity.get(PROPERTY_ENTITY_LABEL_MULTILINGUAL))
+                .isEqualTo(currentEntity.getLabelSingle());
+        verify(zoonEntityUseCase).findByNameLastVersion(ENTITY_NAME_RAW, TENANT);
+    }
+
+    @Test
+    @DisplayName("createTag: se non è risolvibile nemmeno la versione corrente, propaga l'errore originale")
+    void createTag_propagatesOriginalErrorWhenCurrentEntityCannotBeResolved() {
+        ObjectId itemId = new ObjectId();
+        ObjectId retiredEntityId = new ObjectId();
+        ItemDocument item = itemWithRetiredEntity(itemId, retiredEntityId, ENTITY_NAME_RAW);
+        ResourceNotFoundBusinessException originalException = new ResourceNotFoundBusinessException(
+                "ZoonEntity not found with id: " + retiredEntityId,
+                "RESOURCE_ZOON_ENTITY_NOT_FOUND");
+
+        when(itemUseCase.getEffectiveItemPermissions(
+                eq(itemId.toHexString()), eq(TENANT), eq(ENTITY_NAME_RAW), anyMap()))
+                .thenReturn(tagAddablePermissions());
+        when(itemUseCase.getItemDocument(
+                eq(itemId.toHexString()), eq(TENANT), eq(ENTITY_NAME_RAW)))
+                .thenReturn(item);
+        when(zoonEntityUseCase.findById(eq(retiredEntityId), eq(TENANT)))
+                .thenThrow(originalException);
+        when(zoonEntityUseCase.findByNameLastVersion(eq(ENTITY_NAME_RAW), eq(TENANT)))
+                .thenThrow(new ResourceNotFoundBusinessException(
+                        "ZoonEntity not found with name: " + ENTITY_NAME_RAW,
+                        "RESOURCE_ZOON_ENTITY_NOT_FOUND"));
+
+        assertThatThrownBy(() -> favoriteService.createTag(
+                "urgente", itemId.toHexString(), TENANT, userInfoFor(PROFILE_A), ENTITY_NAME_RAW))
+                .isSameAs(originalException);
+
+        verify(zoonEntityUseCase).findByNameLastVersion(ENTITY_NAME_RAW, TENANT);
+        verify(zoonSDKUseCase, never()).createItem(any(Item.class), anyMap());
+    }
+
+    @Test
+    @DisplayName("createTag: se non può ricavare il nome dell'entità, propaga l'errore originale")
+    void createTag_propagatesOriginalErrorWhenEntityNameCannotBeDetermined() {
+        ObjectId itemId = new ObjectId();
+        ObjectId retiredEntityId = new ObjectId();
+        ItemDocument item = itemWithRetiredEntity(itemId, retiredEntityId, null);
+        ResourceNotFoundBusinessException originalException = new ResourceNotFoundBusinessException(
+                "ZoonEntity not found with id: " + retiredEntityId,
+                "RESOURCE_ZOON_ENTITY_NOT_FOUND");
+
+        when(itemUseCase.getEffectiveItemPermissions(
+                eq(itemId.toHexString()), eq(TENANT), isNull(), anyMap()))
+                .thenReturn(tagAddablePermissions());
+        when(itemUseCase.getItemDocument(
+                eq(itemId.toHexString()), eq(TENANT), isNull()))
+                .thenReturn(item);
+        when(zoonEntityUseCase.findById(eq(retiredEntityId), eq(TENANT)))
+                .thenThrow(originalException);
+
+        assertThatThrownBy(() -> favoriteService.createTag(
+                "urgente", itemId.toHexString(), TENANT, userInfoFor(PROFILE_A), null))
+                .isSameAs(originalException);
+
+        verify(zoonEntityUseCase, never()).findByNameLastVersion(anyString(), eq(TENANT));
+        verify(zoonSDKUseCase, never()).createItem(any(Item.class), anyMap());
     }
 }
