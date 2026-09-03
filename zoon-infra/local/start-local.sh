@@ -329,6 +329,16 @@ else
   do_start zoon-api
   do_start zoon-engine
 
+  if [[ "${SEED_TAG_ENTITY:-true}" != "false" ]]; then
+    echo ""
+    echo "── Seed entità tag ────────────────────────────────────"
+    (
+      node "$WORKSPACE/zoon-infra/scripts/seed-tag-entity.js" \
+        > "$LOG_DIR/tag-seed.log" 2>&1
+    ) &
+    echo "    Seed avviato in background (log: $LOG_DIR/tag-seed.log)"
+  fi
+
   # Admin UI
   do_start admin-ui
 

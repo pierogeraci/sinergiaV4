@@ -59,3 +59,4 @@
 - [Contratto titolo nei log](log-title-contract.md) — risolvere il titolo dall’item prima della serializzazione e usare JSON null, mai la stringa sentinel `"null"`.
 - [Contratto header impliciti](implicit-request-header-contract.md) — `@RequestHeader()` senza nome: l'header atteso è il nome del parametro Java; se manca esce 500, non 400.
 - [I tag sono item](tag-as-item-entity.md) — il tag è un item dell'entità `"tag"` (minuscolo): se la definizione manca nel tenant, la creazione dà 404 pur con permessi corretti.
+- [Seed entità tag](tag-entity-seed.md) — la definizione va creata via API, completata con workflow/default e pubblicata prima di creare gli item tag.

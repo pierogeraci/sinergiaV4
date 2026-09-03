@@ -303,5 +303,15 @@ else
   fi
 fi
 
+# L'engine è avviato da un workflow separato in Replit. Il seed riprova finché
+# l'engine e l'utente admin sono disponibili, senza mutare Mongo direttamente.
+if [[ "${AUTH_MODE:-local}" == "local" && "${SEED_TAG_ENTITY:-true}" != "false" \
+      && -f /home/runner/workspace/zoon-infra/scripts/seed-tag-entity.js ]]; then
+  echo "[infra] Avvio seed API entità tag (log: /tmp/tag-seed.log)..."
+  nohup node /home/runner/workspace/zoon-infra/scripts/seed-tag-entity.js \
+    >> /tmp/tag-seed.log 2>&1 < /dev/null &
+  echo "[infra] Tag seed PID=$!"
+fi
+
 # Mantieni processo vivo
 wait $MONGOD_PID 2>/dev/null || tail -f /tmp/mongod.log
