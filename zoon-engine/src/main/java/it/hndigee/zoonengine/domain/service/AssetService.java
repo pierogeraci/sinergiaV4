@@ -19,6 +19,7 @@ import it.hndigee.zoonengine.infrastructure.persistence.MongoDbFileManagementAda
 import it.hndigee.zoonengine.infrastructure.persistence.entity.ItemDocument;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.bson.Document;
 import org.bson.types.ObjectId;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.mongodb.core.query.Query;
@@ -209,32 +210,73 @@ public class AssetService implements AssetUseCase {
 
         for (GridFsResource gridFsResource : itemFileList) {
             VersionDTO versionDTO = new VersionDTO();
-            Object thumbnailId = gridFsResource.getGridFSFile().getMetadata().get("thumbnailId");
-            if (thumbnailId != null && List.of(contentTypes.split(",")).contains(gridFsResource.getContentType())) {
-                //if(List.of("image/jpeg", "image/png", "image/gif", "image/bmp", "application/pdf").contains(gridFsResource.getContentType())) {
-                try {
-                    String preview = mongoDbFileManagementAdapter.getThumbnailAsBase64((ObjectId) thumbnailId, tenantId);
-                    versionDTO.setPreview(preview);
-                } catch (IOException e) {
-                    throw new TechnicalException("Failed generateThumbnail", FAILED_GENERATE_THUMBNAIL_ERROR_CODE, new Exception("Failed generateThumbnail"));
-                } catch (ResourceNotFoundBusinessException e) {
-                    // thumbnail assente o non più recuperabile: la versione resta comunque
-                    // consultabile, l'anteprima userà il contenuto originale del file
-                    log.debug("getItemVersions: thumbnail {} non trovata per il file {}: {}", thumbnailId, gridFsResource.getFilename(), e.getMessage());
-                }
-            }
-            versionDTO.setVersion((String) gridFsResource.getGridFSFile().getMetadata().get(VERSION));
-            String lastUser = gridFsResource.getGridFSFile().getMetadata().get(MODIFICATION_PROFILE) == null ? (String) gridFsResource.getGridFSFile().getMetadata().get(CREATION_PROFILE) : (String) gridFsResource.getGridFSFile().getMetadata().get(MODIFICATION_PROFILE);
+            Document metadata = gridFsResource.getGridFSFile().getMetadata();
+            populateVersionPreview(versionDTO, gridFsResource, metadata, tenantId);
+            versionDTO.setVersion(metadata == null ? null : (String) metadata.get(VERSION));
+            String lastUser = metadata == null
+                    ? null
+                    : metadata.get(MODIFICATION_PROFILE) == null
+                    ? (String) metadata.get(CREATION_PROFILE)
+                    : (String) metadata.get(MODIFICATION_PROFILE);
             versionDTO.setLastModifiedBy(getWeakReferenceMapProfileById(lastUser, tenantId));
-            Date modificationDate = (Date) gridFsResource.getGridFSFile().getMetadata().get("modificationDate");
+            Date modificationDate = metadata == null ? null : (Date) metadata.get("modificationDate");
             versionDTO.setLastModified(modificationDate == null ? null : formatter.format(modificationDate));
             versionDTO.setOriginalFileName(gridFsResource.getFilename());
-            versionDTO.setRestoredFrom((String) gridFsResource.getGridFSFile().getMetadata().get("restoredFrom"));
+            versionDTO.setRestoredFrom(metadata == null ? null : (String) metadata.get("restoredFrom"));
             itemVersions.add(versionDTO);
         }
 
 
         return itemVersions;
+    }
+
+    /**
+     * La thumbnail è un arricchimento della versione, non la versione stessa.
+     * Un riferimento obsoleto, un formato inatteso o un errore di lettura non devono
+     * rendere inutilizzabile l'intera cronologia.
+     */
+    private void populateVersionPreview(VersionDTO versionDTO,
+                                        GridFsResource gridFsResource,
+                                        Document metadata,
+                                        String tenantId) {
+        if (metadata == null
+                || !List.of(contentTypes.split(",")).contains(gridFsResource.getContentType())) {
+            return;
+        }
+
+        Object thumbnailReference = metadata.get("thumbnailId");
+        if (thumbnailReference == null) {
+            return;
+        }
+
+        ObjectId thumbnailId = toObjectId(thumbnailReference);
+        if (thumbnailId == null) {
+            log.debug("getItemVersions: riferimento thumbnail non valido per il file {}: {}",
+                    gridFsResource.getFilename(), thumbnailReference);
+            return;
+        }
+
+        try {
+            versionDTO.setPreview(mongoDbFileManagementAdapter.getThumbnailAsBase64(thumbnailId, tenantId));
+        } catch (IOException | ResourceNotFoundBusinessException e) {
+            log.debug("getItemVersions: thumbnail {} non recuperabile per il file {}: {}",
+                    thumbnailId, gridFsResource.getFilename(), e.getMessage());
+        } catch (RuntimeException e) {
+            // Anche un errore tecnico di una risorsa accessoria non deve bloccare
+            // la visualizzazione dei metadati delle altre versioni.
+            log.warn("getItemVersions: errore nel recupero della thumbnail {} per il file {}",
+                    thumbnailId, gridFsResource.getFilename(), e);
+        }
+    }
+
+    private ObjectId toObjectId(Object thumbnailReference) {
+        if (thumbnailReference instanceof ObjectId objectId) {
+            return objectId;
+        }
+        if (thumbnailReference instanceof String reference && ObjectId.isValid(reference)) {
+            return new ObjectId(reference);
+        }
+        return null;
     }
 
     /**
