@@ -45,6 +45,8 @@ export class ZoonAssetPreviewComponent implements OnInit, OnDestroy {
   imageSrc: string;
   // sanitized object URL of the original PDF content
   pdfSrc: SafeResourceUrl | null;
+  // object URL used by the fallback download link when the PDF viewer is unavailable
+  pdfDownloadSrc: string | null;
   // object URL currently allocated for the preview (to be revoked)
   private objectUrl: string | null;
   // progressive id used to discard responses of superseded versions
@@ -89,6 +91,7 @@ export class ZoonAssetPreviewComponent implements OnInit, OnDestroy {
     this.previewKind = 'none';
     this.imageSrc = '';
     this.pdfSrc = null;
+    this.pdfDownloadSrc = null;
     this.objectUrl = null;
     this.previewRequestId = 0;
     this.errorMessage = '';
@@ -223,6 +226,7 @@ export class ZoonAssetPreviewComponent implements OnInit, OnDestroy {
     this.img = '';
     this.imageSrc = '';
     this.pdfSrc = null;
+    this.pdfDownloadSrc = null;
     this.previewKind = 'none';
     this.errorMessage = '';
 
@@ -299,6 +303,7 @@ export class ZoonAssetPreviewComponent implements OnInit, OnDestroy {
 
     if (contentType === 'application/pdf') {
       this.objectUrl = window.URL.createObjectURL(body);
+      this.pdfDownloadSrc = this.objectUrl;
       this.pdfSrc = this._sanitizer.bypassSecurityTrustResourceUrl(this.objectUrl);
       this.previewKind = 'pdf';
       this.errorMessage = '';
@@ -335,6 +340,7 @@ export class ZoonAssetPreviewComponent implements OnInit, OnDestroy {
       window.URL.revokeObjectURL(this.objectUrl);
       this.objectUrl = null;
     }
+    this.pdfDownloadSrc = null;
   }
 
   /**

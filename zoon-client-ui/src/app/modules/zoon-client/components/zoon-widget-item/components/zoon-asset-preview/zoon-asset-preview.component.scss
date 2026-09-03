@@ -10,3 +10,15 @@
   min-height: 480px;
   border: 0;
 }
+
+/* Native <object> fallback for browsers that do not provide an embedded PDF viewer */
+.zoon-widget-preview__pdf-fallback {
+  min-height: 480px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+  background: #f8f9fa;
+}

@@ -9,8 +9,9 @@ import {IItemAssetVesions} from '../../../../../../models';
  *
  * The component must render the original content of the selected version
  * (image or PDF), fall back to the server side thumbnail when the format is
- * not viewable, and release the temporary object URLs when the version changes
- * or the component is destroyed.
+ * not viewable, expose a download URL for browsers without a PDF viewer, and
+ * release the temporary object URLs when the version changes or the component
+ * is destroyed.
  */
 describe('ZoonAssetPreviewComponent', () => {
 
@@ -70,6 +71,7 @@ describe('ZoonAssetPreviewComponent', () => {
     expect(assetHttpSrvStub.getPreviewAssetFile).toHaveBeenCalledWith('item-1', '1.1');
     expect(component.previewKind).toBe('pdf');
     expect(component.pdfSrc).toBe('blob:first' as any);
+    expect(component.pdfDownloadSrc).toBe('blob:first');
     expect(component.errorMessage).toBe('');
   });
 
@@ -134,6 +136,7 @@ describe('ZoonAssetPreviewComponent', () => {
 
     expect(revokeObjectUrlSpy).toHaveBeenCalledWith('blob:first');
     expect(component.pdfSrc).toBe('blob:second' as any);
+    expect(component.pdfDownloadSrc).toBe('blob:second');
   });
 
   it('discards the response of a superseded version', () => {
@@ -160,6 +163,7 @@ describe('ZoonAssetPreviewComponent', () => {
     component.ngOnDestroy();
 
     expect(revokeObjectUrlSpy).toHaveBeenCalledWith('blob:first');
+    expect(component.pdfDownloadSrc).toBeNull();
     expect(createObjectUrlSpy).toHaveBeenCalled();
   });
 });
