@@ -120,10 +120,11 @@
                                       (removed)="removeItemTag(tag)"
                                       [removable]="!!this.permissionTags.removable && !!this.item.details?.data?.jcrUUID">
                               <div class="text-truncate">{{tag.name}}</div>
-                              <mat-icon matChipRemove
-                                        *ngIf="!!this.permissionTags.removable && !!this.item.details?.data?.jcrUUID">
-                                cancel
-                              </mat-icon>
+                              <button matChipRemove type="button"
+                                      *ngIf="!!this.permissionTags.removable && !!this.item.details?.data?.jcrUUID"
+                                      [attr.aria-label]="'Remove tag ' + tag.name">
+                                <mat-icon aria-hidden="true">cancel</mat-icon>
+                              </button>
                             </mat-chip>
                           </mat-chip-set>
 
@@ -309,10 +310,11 @@
                                           (removed)="removeItemTag(tag)"
                                           [removable]="!!this.permissionTags.removable && !!this.item.details?.data?.jcrUUID">
                                   <div class="text-truncate">{{tag.name}}</div>
-                                  <mat-icon matChipRemove
-                                            *ngIf="!!this.permissionTags.removable && !!this.item.details?.data?.jcrUUID">
-                                    cancel
-                                  </mat-icon>
+                                  <button matChipRemove type="button"
+                                          *ngIf="!!this.permissionTags.removable && !!this.item.details?.data?.jcrUUID"
+                                          [attr.aria-label]="'Remove tag ' + tag.name">
+                                    <mat-icon aria-hidden="true">cancel</mat-icon>
+                                  </button>
                                 </mat-chip>
                               </mat-chip-grid>
                             </div>
