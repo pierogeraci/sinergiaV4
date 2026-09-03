@@ -103,7 +103,7 @@ export class ZoonWidgetItemHttpService {
    * @param {string} itemJCRUUID
    * @returns {Observable<any>} Observable del rest di getNewItemsTags
    */
-  getNewItemsTags(tag: string, itemJCRUUID: string): Observable<any> {
+  getNewItemsTags(tag: string, itemJCRUUID: string, collectionName?: string): Observable<any> {
     // get path
     const url = this.zwItemPathSrv.getItemTags();
 
@@ -111,6 +111,7 @@ export class ZoonWidgetItemHttpService {
     let headers = new HttpHeaders();
     headers = headers.append('itemJCRUUID', itemJCRUUID);
     headers = headers.append('tag', tag);
+    if (collectionName != null) headers = headers.append('collectionName', collectionName);
 
     return this.http.post<any>(url, null, {headers})
       .pipe(
@@ -130,7 +131,7 @@ export class ZoonWidgetItemHttpService {
    * @param {string} itemJCRUUID
    * @returns {Observable<any>} Observable del rest di getAssociateItemTag
    */
-  getAssociateItemTag(tag: ITag, itemJCRUUID: string): Observable<any> {
+  getAssociateItemTag(tag: ITag, itemJCRUUID: string, collectionName?: string): Observable<any> {
     // get path
     const url = this.zwItemPathSrv.getItemTags();
 
@@ -138,6 +139,7 @@ export class ZoonWidgetItemHttpService {
     let headers = new HttpHeaders();
     headers = headers.append('itemJCRUUID', itemJCRUUID);
     headers = headers.append('tagJcrUUID', tag.jcrUUID);
+    if (collectionName != null) headers = headers.append('collectionName', collectionName);
 
     return this.http.put<any>(url, null, {headers})
       .pipe(

@@ -1434,6 +1434,7 @@ export class ZoonWidgetItemComponent implements OnInit, OnDestroy {
     // di aggiunta (e viceversa).
     config.data = {
       itemId: this.item.details.data.jcrUUID,
+      collectionName: this.item.entityName,
       permissions: {
         addable: !!this.permissionTags?.addable,
         removable: !!this.permissionTags?.removable
