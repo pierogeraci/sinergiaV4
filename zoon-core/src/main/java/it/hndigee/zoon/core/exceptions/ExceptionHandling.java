@@ -13,6 +13,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 
@@ -52,6 +53,13 @@ public class ExceptionHandling {
             builder.append("(").append(error.getField()).append(": ").append(error.getDefaultMessage()).append(") ");
         }
         return baseException(new BadRequestException(null, ex, null, builder.toString()));
+    }
+
+    @ExceptionHandler(MissingRequestHeaderException.class)
+    public ResponseEntity<FaultResponse> exception(MissingRequestHeaderException ex) {
+        return baseException(new BadRequestException(
+                null, ex, null,
+                "Required request header '" + ex.getHeaderName() + "' is missing"));
     }
 
     @ExceptionHandler(Exception.class)

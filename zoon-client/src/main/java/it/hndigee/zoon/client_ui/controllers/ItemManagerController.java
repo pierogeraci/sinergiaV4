@@ -6,6 +6,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import it.hndigee.zoon.client_ui.aop.annotations.TrackTime;
 import it.hndigee.zoon.client_ui.services.ItemService;
 import it.hndigee.zoon.client_ui.utils.ConstantsDoc;
+import it.hndigee.zoon.client_ui.utils.ConstantsParameters;
 import it.hndigee.zoon.client_ui.utils.Utils;
 import it.hndigee.zoon.zoon_utils.exceptions.NotFoundException;
 import it.hndigee.zoon.zoon_utils.model.FileDTO;
@@ -151,7 +152,7 @@ public class ItemManagerController {
     @TrackTime
     @GetMapping(value = "/tags/all/")
     @Operation(description = ConstantsDoc.METHOD_GET_ITEM_TAG_LIST)
-    public ResponseEntity<ResultResponse> getAllItemTags(HttpServletRequest request, @Parameter(description = ConstantsDoc.FIELD_ITEM_JCR_UUID, required = true) @RequestHeader() String itemId) {
+    public ResponseEntity<ResultResponse> getAllItemTags(HttpServletRequest request, @Parameter(description = ConstantsDoc.FIELD_ITEM_JCR_UUID, required = true) @RequestHeader(ConstantsParameters.ITEM_JCRUUID) String itemId) {
         return new ResponseEntity<>(new ResultResponse(null, service.getAllItemTags(itemId)), HttpStatus.OK);
     }
 
@@ -165,9 +166,9 @@ public class ItemManagerController {
     @TrackTime
     @PutMapping(value = "/tags/")
     @Operation(description = ConstantsDoc.METHOD_ASSOCIATE_ITEM_TAG)
-    public ResponseEntity<ResultResponse> associateItemTag(HttpServletRequest request, @Parameter(description = ConstantsDoc.FIELD_ITEM_JCR_UUID, required = true) @RequestHeader() String itemId,
-                                                           @Parameter(description = ConstantsDoc.FIELD_TAG_JCR_UUID, required = true) @RequestHeader() String tagId,
-                                                           @Parameter(description = ConstantsDoc.COLLECTION_NAME, required = true) @RequestHeader() String collectionName) {
+    public ResponseEntity<ResultResponse> associateItemTag(HttpServletRequest request, @Parameter(description = ConstantsDoc.FIELD_ITEM_JCR_UUID, required = true) @RequestHeader(ConstantsParameters.ITEM_JCRUUID) String itemId,
+                                                           @Parameter(description = ConstantsDoc.FIELD_TAG_JCR_UUID, required = true) @RequestHeader(ConstantsParameters.TAG_JCRUUID) String tagId,
+                                                           @Parameter(description = ConstantsDoc.COLLECTION_NAME, required = true) @RequestHeader(ConstantsParameters.COLLECTION_NAME) String collectionName) {
         return new ResponseEntity<>(new ResultResponse(null, service.associateItemTag(itemId, tagId, collectionName)), HttpStatus.OK);
     }
 
@@ -181,9 +182,9 @@ public class ItemManagerController {
     @TrackTime
     @PostMapping(value = "/tags/")
     @Operation(description = ConstantsDoc.METHOD_POST_ITEM_TAG)
-    public ResponseEntity<ResultResponse> saveItemTag(HttpServletRequest request, @Parameter(description = ConstantsDoc.FIELD_ITEM_JCR_UUID, required = true) @RequestHeader() String itemId,
-                                                      @Parameter(description = ConstantsDoc.FIELD_TAG, required = true) @RequestHeader() String tag,
-                                                      @Parameter(description = ConstantsDoc.COLLECTION_NAME, required = true) @RequestHeader() String collectionName) {
+    public ResponseEntity<ResultResponse> saveItemTag(HttpServletRequest request, @Parameter(description = ConstantsDoc.FIELD_ITEM_JCR_UUID, required = true) @RequestHeader(ConstantsParameters.ITEM_JCRUUID) String itemId,
+                                                      @Parameter(description = ConstantsDoc.FIELD_TAG, required = true) @RequestHeader(ConstantsParameters.TAG) String tag,
+                                                      @Parameter(description = ConstantsDoc.COLLECTION_NAME, required = true) @RequestHeader(ConstantsParameters.COLLECTION_NAME) String collectionName) {
         return new ResponseEntity<>(new ResultResponse(null, service.saveItemTag(itemId, tag, collectionName)), HttpStatus.OK);
     }
 
@@ -197,8 +198,8 @@ public class ItemManagerController {
     @TrackTime
     @DeleteMapping(value = "/tags/")
     @Operation(description = ConstantsDoc.METHOD_REMOVE_ASSOCIATION_ITEM_TAG)
-    public ResponseEntity<ResultResponse> deleteItemTag(HttpServletRequest request, @Parameter(description = ConstantsDoc.FIELD_ITEM_JCR_UUID, required = true) @RequestHeader() String itemId,
-                                                        @Parameter(description = ConstantsDoc.FIELD_TAG_JCR_UUID, required = true) @RequestHeader() String tagId) {
+    public ResponseEntity<ResultResponse> deleteItemTag(HttpServletRequest request, @Parameter(description = ConstantsDoc.FIELD_ITEM_JCR_UUID, required = true) @RequestHeader(ConstantsParameters.ITEM_JCRUUID) String itemId,
+                                                        @Parameter(description = ConstantsDoc.FIELD_TAG_JCR_UUID, required = true) @RequestHeader(ConstantsParameters.TAG_JCRUUID) String tagId) {
         return new ResponseEntity<>(new ResultResponse(null, service.deleteItemTag(itemId, tagId)), HttpStatus.OK);
     }
 
@@ -242,10 +243,10 @@ public class ItemManagerController {
     @TrackTime
     @GetMapping(value = "/notesAttachs/all/")
     @Operation(description = ConstantsDoc.METHOD_GET_ITEM_NOTE_AND_ATTACHMENT)
-    public ResponseEntity<ResultResponse> getAllItemNotesAttachs(HttpServletRequest request, @Parameter(description = ConstantsDoc.FIELD_ITEM_JCR_UUID, required = true) @RequestHeader() String itemId,
-                                                                 @Parameter(description = ConstantsDoc.FIELD_ACTIVE_NOTES, required = true) @RequestHeader() Boolean note,
-                                                                 @Parameter(description = ConstantsDoc.FIELD_ACTIVE_ATTACHMENTS, required = true) @RequestHeader() Boolean attachment,
-                                                                 @Parameter(description = ConstantsDoc.COLLECTION_NAME, required = true) @RequestHeader() String collectionName) {
+    public ResponseEntity<ResultResponse> getAllItemNotesAttachs(HttpServletRequest request, @Parameter(description = ConstantsDoc.FIELD_ITEM_JCR_UUID, required = true) @RequestHeader(ConstantsParameters.ITEM_JCRUUID) String itemId,
+                                                                 @Parameter(description = ConstantsDoc.FIELD_ACTIVE_NOTES, required = true) @RequestHeader(ConstantsParameters.NOTE) Boolean note,
+                                                                 @Parameter(description = ConstantsDoc.FIELD_ACTIVE_ATTACHMENTS, required = true) @RequestHeader(ConstantsParameters.ATTACHMENT) Boolean attachment,
+                                                                 @Parameter(description = ConstantsDoc.COLLECTION_NAME, required = true) @RequestHeader(ConstantsParameters.COLLECTION_NAME) String collectionName) {
         return new ResponseEntity<>(new ResultResponse(null, service.getAllItemNotesAttachs(itemId, note, attachment, collectionName)), HttpStatus.OK);
     }
 
@@ -259,9 +260,9 @@ public class ItemManagerController {
     @TrackTime
     @PostMapping(value = "/notes/")
     @Operation(description = ConstantsDoc.METHOD_POST_ITEM_NOTE)
-    public ResponseEntity<ResultResponse> createItemNote(HttpServletRequest request, @Parameter(description = ConstantsDoc.FIELD_ITEM_JCR_UUID, required = true) @RequestHeader() String itemId,
+    public ResponseEntity<ResultResponse> createItemNote(HttpServletRequest request, @Parameter(description = ConstantsDoc.FIELD_ITEM_JCR_UUID, required = true) @RequestHeader(ConstantsParameters.ITEM_JCRUUID) String itemId,
                                                          @Parameter(description = ConstantsDoc.FIELD_NOTE, required = true) @RequestBody Object note,
-                                                         @Parameter(description = ConstantsDoc.COLLECTION_NAME, required = true) @RequestHeader() String collectionName) {
+                                                         @Parameter(description = ConstantsDoc.COLLECTION_NAME, required = true) @RequestHeader(ConstantsParameters.COLLECTION_NAME) String collectionName) {
         return new ResponseEntity<>(new ResultResponse(null, service.createItemNote(itemId, note, collectionName)), HttpStatus.OK);
     }
 
@@ -276,9 +277,9 @@ public class ItemManagerController {
     @TrackTime
     @PutMapping(value = "/notes/")
     @Operation(description = ConstantsDoc.METHOD_PUT_ITEM_NOTE)
-    public ResponseEntity<ResultResponse> updateItemNote(HttpServletRequest request, @Parameter(description = ConstantsDoc.FIELD_ITEM_JCR_UUID, required = true) @RequestHeader() String itemId,
+    public ResponseEntity<ResultResponse> updateItemNote(HttpServletRequest request, @Parameter(description = ConstantsDoc.FIELD_ITEM_JCR_UUID, required = true) @RequestHeader(ConstantsParameters.ITEM_JCRUUID) String itemId,
                                                          // TODO rinominare itemId in noteJcrUUID
-                                                         @Parameter(description = ConstantsDoc.FIELD_NOTE_JCR_UUID, required = true) @RequestHeader() String noteId,
+                                                         @Parameter(description = ConstantsDoc.FIELD_NOTE_JCR_UUID, required = true) @RequestHeader(ConstantsParameters.NOTE_ID) String noteId,
                                                          @Parameter(description = ConstantsDoc.FIELD_NOTE, required = true) @RequestBody Object note) {
         return new ResponseEntity<>(new ResultResponse(null, service.updateItemNote(itemId, noteId, note)), HttpStatus.OK);
     }
@@ -293,10 +294,10 @@ public class ItemManagerController {
     @TrackTime
     @DeleteMapping(value = "/notes/")
     @Operation(description = ConstantsDoc.METHOD_REMOVE_ASSOCIATION_ITEM_NOTE)
-    public ResponseEntity<ResultResponse> deleteItemNote(HttpServletRequest request, @Parameter(description = ConstantsDoc.FIELD_ITEM_JCR_UUID, required = true) @RequestHeader() String itemId,
+    public ResponseEntity<ResultResponse> deleteItemNote(HttpServletRequest request, @Parameter(description = ConstantsDoc.FIELD_ITEM_JCR_UUID, required = true) @RequestHeader(ConstantsParameters.ITEM_JCRUUID) String itemId,
                                                          // TODO rinominare itemId in noteJcrUUID
-                                                         @Parameter(description = ConstantsDoc.FIELD_NOTE_JCR_UUID, required = true) @RequestHeader() String noteId,
-                                                         @Parameter(description = ConstantsDoc.COLLECTION_NAME, required = true) @RequestHeader() String collectionName) {
+                                                         @Parameter(description = ConstantsDoc.FIELD_NOTE_JCR_UUID, required = true) @RequestHeader(ConstantsParameters.NOTE_ID) String noteId,
+                                                         @Parameter(description = ConstantsDoc.COLLECTION_NAME, required = true) @RequestHeader(ConstantsParameters.COLLECTION_NAME) String collectionName) {
         return new ResponseEntity<>(new ResultResponse(null, service.deleteItemNote(itemId, noteId, collectionName)), HttpStatus.OK);
     }
 
@@ -310,8 +311,8 @@ public class ItemManagerController {
     @TrackTime
     @PostMapping(value = "/attachs/")
     @Operation(description = ConstantsDoc.METHOD_POST_ITEM_ATTACHMENT)
-    public ResponseEntity<ResultResponse> saveItemAttach(HttpServletRequest request, @Parameter(description = ConstantsDoc.FIELD_ITEM_JCR_UUID, required = true) @RequestHeader() String itemId,
-                                                         @Parameter(description = ConstantsDoc.COLLECTION_NAME, required = true) @RequestHeader() String collectionName,
+    public ResponseEntity<ResultResponse> saveItemAttach(HttpServletRequest request, @Parameter(description = ConstantsDoc.FIELD_ITEM_JCR_UUID, required = true) @RequestHeader(ConstantsParameters.ITEM_JCRUUID) String itemId,
+                                                         @Parameter(description = ConstantsDoc.COLLECTION_NAME, required = true) @RequestHeader(ConstantsParameters.COLLECTION_NAME) String collectionName,
                                                          @Parameter(description = ConstantsDoc.FIELD_FILE, required = true) @RequestPart("file") MultipartFile file) {
         return new ResponseEntity<>(new ResultResponse(null, service.saveItemAttach(itemId, collectionName, file)), HttpStatus.OK);
     }
@@ -326,9 +327,9 @@ public class ItemManagerController {
     @TrackTime
     @DeleteMapping(value = "/attachs/")
     @Operation(description = ConstantsDoc.METHOD_DELETE_ITEM_ATTACHMENT)
-    public ResponseEntity<ResultResponse> deleteItemAttach(HttpServletRequest request, @Parameter(description = ConstantsDoc.FIELD_ITEM_JCR_UUID, required = true) @RequestHeader() String itemId,
+    public ResponseEntity<ResultResponse> deleteItemAttach(HttpServletRequest request, @Parameter(description = ConstantsDoc.FIELD_ITEM_JCR_UUID, required = true) @RequestHeader(ConstantsParameters.ITEM_JCRUUID) String itemId,
                                                            // TODO rinominare itemId in attachmentJcrUUID
-                                                           @Parameter(description = ConstantsDoc.FIELD_ATTACHMENT_JCR_UUID, required = true) @RequestHeader() String attachId) {
+                                                           @Parameter(description = ConstantsDoc.FIELD_ATTACHMENT_JCR_UUID, required = true) @RequestHeader(ConstantsParameters.NOTE_ID) String attachId) {
         return new ResponseEntity<>(new ResultResponse(null, service.deleteItemAttach(itemId, attachId)), HttpStatus.OK);
     }
 
