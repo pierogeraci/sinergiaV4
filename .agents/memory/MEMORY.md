@@ -57,3 +57,5 @@
 - [Versione entità ritirata](retired-entity-version-resolution.md) — l'id definizione salvato sull'item può non risolvere: ricadere sul nome, lista vuota invece di 404; lookup che lanciano vanificano i null-guard.
 - [Catena notifiche interne](notification-chain-contract.md) — il nome del campo item è il contratto fra i tre hop; header sensibili mai come parametri dei controller (aspect di log).
 - [Contratto titolo nei log](log-title-contract.md) — risolvere il titolo dall’item prima della serializzazione e usare JSON null, mai la stringa sentinel `"null"`.
+- [Contratto header impliciti](implicit-request-header-contract.md) — `@RequestHeader()` senza nome: l'header atteso è il nome del parametro Java; se manca esce 500, non 400.
+- [I tag sono item](tag-as-item-entity.md) — il tag è un item dell'entità `"tag"` (minuscolo): se la definizione manca nel tenant, la creazione dà 404 pur con permessi corretti.

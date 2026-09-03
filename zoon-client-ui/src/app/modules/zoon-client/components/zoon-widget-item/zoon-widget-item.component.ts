@@ -1432,9 +1432,14 @@ export class ZoonWidgetItemComponent implements OnInit, OnDestroy {
     // Il dialog riceve anche i permessi effettivi del tag ('tag' in item.permissions):
     // senza di essi potrebbe rimuovere associazioni a un utente che ha il solo permesso
     // di aggiunta (e viceversa).
+    // Il server risolve l'item sulla collection delle istanze (es. 'DocumentoInstances'),
+    // non sul nome dell'entità: stessa derivazione usata da setFavorite().
+    const entityJcrName = this.item.details.data.entityJcrName;
     config.data = {
       itemId: this.item.details.data.jcrUUID,
-      collectionName: this.item.entityName,
+      collectionName: !entityJcrName
+        ? undefined
+        : (entityJcrName.endsWith('Instances') ? entityJcrName : `${entityJcrName}Instances`),
       permissions: {
         addable: !!this.permissionTags?.addable,
         removable: !!this.permissionTags?.removable

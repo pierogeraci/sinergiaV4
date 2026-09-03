@@ -3,6 +3,7 @@ package it.hndigee.zoonengine.domain.service;
 import it.hndigee.zoonengine.application.inputport.*;
 import it.hndigee.zoonengine.application.outputport.MongoDbOutputPort;
 import it.hndigee.zoonengine.domain.exception.AccessDeniedBusinessException;
+import it.hndigee.zoonengine.domain.exception.ResourceNotFoundBusinessException;
 import it.hndigee.zoonengine.domain.model.Item;
 import it.hndigee.zoonengine.domain.model.ItemPermissionsDTO;
 import it.hndigee.zoonengine.domain.model.Multilingual;
@@ -118,11 +119,55 @@ public class TagAndFavoriteService implements TagAndFavoriteUseCase {
         LinkedHashMap<String, Object> weakReferenceMap = new LinkedHashMap();
         weakReferenceMap.put(PROPERTY_ITEM_ID, itemId);
         ItemDocument itemDocument = itemUseCase.getItemDocument(itemId, tenantId, collectionName);
-        ZoonEntity zoonEntity = zoonEntityUseCase.findById(itemDocument.getZoonEntityModelId(), itemDocument.getTenantId());
+        ZoonEntity zoonEntity = resolveEntityForItem(itemDocument, collectionName);
         weakReferenceMap.put(PROPERTY_ENTITY_NAME, zoonEntity.getEntityName());
         weakReferenceMap.put(PROPERTY_ENTITY_LABEL_MULTILINGUAL, zoonEntity.getLabelSingle());
         weakReferenceMap.put(PROPERTY_REPR, new Multilingual(itemDocument.getTitle()));
         return weakReferenceMap;
+    }
+
+    /**
+     * L'id di definizione salvato sull'item punta alla versione dell'entità in uso quando l'item è
+     * stato creato: appena quella versione viene ritirata (ogni modifica in Admin ne genera una
+     * nuova) findById non risolve più e l'operazione sui tag falliva con un 404, pur essendo già
+     * stata autorizzata. Il nome dell'entità è stabile fra le versioni, quindi si ricade
+     * sull'ultima versione per nome, la stessa usata per calcolare i permessi.
+     */
+    private ZoonEntity resolveEntityForItem(ItemDocument itemDocument, String collectionName) {
+        String tenantId = itemDocument.getTenantId();
+        try {
+            return zoonEntityUseCase.findById(itemDocument.getZoonEntityModelId(), tenantId);
+        } catch (ResourceNotFoundBusinessException | IllegalArgumentException e) {
+            String entityName = resolveEntityName(itemDocument, collectionName);
+            if (entityName == null) {
+                throw e;
+            }
+            return zoonEntityUseCase.findByNameLastVersion(entityName, tenantId);
+        }
+    }
+
+    /**
+     * Il nome dell'entità va letto dai dati dell'item; la collection ("DocumentoInstances") resta
+     * l'ultima risorsa perché il chiamante può già averla normalizzata con il suffisso.
+     */
+    private String resolveEntityName(ItemDocument itemDocument, String collectionName) {
+        LinkedHashMap<String, Object> data = itemDocument.getData();
+        if (data != null) {
+            Object entityName = data.get(PROPERTY_ENTITY_NAME);
+            if (entityName instanceof String value && !value.isBlank()) {
+                return value;
+            }
+            Object entityJcrName = data.get("entityJcrName");
+            if (entityJcrName instanceof String value && !value.isBlank()) {
+                return value;
+            }
+        }
+        if (collectionName == null || collectionName.isBlank()) {
+            return null;
+        }
+        return collectionName.endsWith(INSTANCES)
+                ? collectionName.substring(0, collectionName.length() - INSTANCES.length())
+                : collectionName;
     }
 
     private LinkedHashMap<String, Object> getWeakReferenceMapProfileById(String profileId, String tenantId) {

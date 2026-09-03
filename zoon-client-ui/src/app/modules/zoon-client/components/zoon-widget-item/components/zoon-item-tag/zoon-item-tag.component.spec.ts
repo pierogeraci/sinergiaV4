@@ -12,6 +12,8 @@ import {of} from 'rxjs';
  */
 describe('ZoonItemTagComponent - permessi tag', () => {
   const ITEM_ID = 'jcr-uuid-1';
+  // Il server risolve l'item sulla collection delle istanze, non sul nome dell'entità.
+  const COLLECTION_NAME = 'DocumentoInstances';
 
   let httpSpy: any;
   let tagsListManageSpy: any;
@@ -34,7 +36,7 @@ describe('ZoonItemTagComponent - permessi tag', () => {
 
     const data = permissions === undefined
       ? ITEM_ID
-      : {itemId: ITEM_ID, permissions};
+      : {itemId: ITEM_ID, collectionName: COLLECTION_NAME, permissions};
 
     const component = new ZoonItemTagComponent(
       {close: () => undefined} as any,
@@ -94,7 +96,16 @@ describe('ZoonItemTagComponent - permessi tag', () => {
 
     component.insertTag();
 
-    expect(httpSpy.getNewItemsTags).toHaveBeenCalledWith('nuovo-tag', ITEM_ID);
+    // La collection va propagata: senza di essa il server rifiuta la creazione del tag.
+    expect(httpSpy.getNewItemsTags).toHaveBeenCalledWith('nuovo-tag', ITEM_ID, COLLECTION_NAME);
+  });
+
+  it('propaga la collection anche quando associa un tag esistente', () => {
+    const component = buildComponent({addable: true, removable: false});
+
+    component.associateItemTag(component.tagList[1]);
+
+    expect(httpSpy.getAssociateItemTag).toHaveBeenCalledWith(component.tagList[1], ITEM_ID, COLLECTION_NAME);
   });
 
   it('la checkbox è abilitata solo per l\'operazione consentita dal permesso', () => {

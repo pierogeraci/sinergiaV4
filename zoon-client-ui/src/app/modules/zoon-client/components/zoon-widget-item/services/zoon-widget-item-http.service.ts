@@ -108,8 +108,10 @@ export class ZoonWidgetItemHttpService {
     const url = this.zwItemPathSrv.getItemTags();
 
     // add params to the header
+    // Il controller Java legge gli header 'itemId'/'tag'/'collectionName':
+    // usare 'itemJCRUUID' faceva fallire la richiesta prima di entrare nel metodo.
     let headers = new HttpHeaders();
-    headers = headers.append('itemJCRUUID', itemJCRUUID);
+    headers = headers.append('itemId', itemJCRUUID);
     headers = headers.append('tag', tag);
     if (collectionName != null) headers = headers.append('collectionName', collectionName);
 
@@ -136,9 +138,10 @@ export class ZoonWidgetItemHttpService {
     const url = this.zwItemPathSrv.getItemTags();
 
     // add params to the header
+    // Il controller Java legge gli header 'itemId'/'tagId'/'collectionName'.
     let headers = new HttpHeaders();
-    headers = headers.append('itemJCRUUID', itemJCRUUID);
-    headers = headers.append('tagJcrUUID', tag.jcrUUID);
+    headers = headers.append('itemId', itemJCRUUID);
+    headers = headers.append('tagId', tag.jcrUUID);
     if (collectionName != null) headers = headers.append('collectionName', collectionName);
 
     return this.http.put<any>(url, null, {headers})
@@ -233,9 +236,10 @@ export class ZoonWidgetItemHttpService {
 
     const url = this.zwItemPathSrv.getItemTags();
     // set header parameter tag
+    // Il controller Java legge gli header 'itemId'/'tagId'.
     let headers = new HttpHeaders();
-    headers = headers.append('itemJCRUUID', itemJCRUUID);
-    headers = headers.append('tagJcrUUID', tag.jcrUUID);
+    headers = headers.append('itemId', itemJCRUUID);
+    headers = headers.append('tagId', tag.jcrUUID);
 
     return this.http.delete<any>(url, {headers})
       .pipe(
