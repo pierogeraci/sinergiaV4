@@ -168,7 +168,7 @@ public class ItemManagerController {
     @Operation(description = ConstantsDoc.METHOD_ASSOCIATE_ITEM_TAG)
     public ResponseEntity<ResultResponse> associateItemTag(HttpServletRequest request, @Parameter(description = ConstantsDoc.FIELD_ITEM_JCR_UUID, required = true) @RequestHeader(ConstantsParameters.ITEM_JCRUUID) String itemId,
                                                            @Parameter(description = ConstantsDoc.FIELD_TAG_JCR_UUID, required = true) @RequestHeader(ConstantsParameters.TAG_JCRUUID) String tagId,
-                                                           @Parameter(description = ConstantsDoc.COLLECTION_NAME, required = true) @RequestHeader(ConstantsParameters.COLLECTION_NAME) String collectionName) {
+                                                           @Parameter(description = ConstantsDoc.COLLECTION_NAME, required = false) @RequestHeader(value = ConstantsParameters.COLLECTION_NAME, required = false) String collectionName) {
         return new ResponseEntity<>(new ResultResponse(null, service.associateItemTag(itemId, tagId, collectionName)), HttpStatus.OK);
     }
 
@@ -184,7 +184,7 @@ public class ItemManagerController {
     @Operation(description = ConstantsDoc.METHOD_POST_ITEM_TAG)
     public ResponseEntity<ResultResponse> saveItemTag(HttpServletRequest request, @Parameter(description = ConstantsDoc.FIELD_ITEM_JCR_UUID, required = true) @RequestHeader(ConstantsParameters.ITEM_JCRUUID) String itemId,
                                                       @Parameter(description = ConstantsDoc.FIELD_TAG, required = true) @RequestHeader(ConstantsParameters.TAG) String tag,
-                                                      @Parameter(description = ConstantsDoc.COLLECTION_NAME, required = true) @RequestHeader(ConstantsParameters.COLLECTION_NAME) String collectionName) {
+                                                      @Parameter(description = ConstantsDoc.COLLECTION_NAME, required = false) @RequestHeader(value = ConstantsParameters.COLLECTION_NAME, required = false) String collectionName) {
         return new ResponseEntity<>(new ResultResponse(null, service.saveItemTag(itemId, tag, collectionName)), HttpStatus.OK);
     }
 

@@ -26,8 +26,10 @@ import org.springframework.web.client.RestTemplate;
 public class BeanConfig {
 
     @Bean
-    TagAndFavoriteService tagService(ZoonSDKUseCase zoonSDKUseCase, MongoDbOutputPort<ItemDocument> mongoDbOutputPort, ZoonEntityUseCase zoonEntityUseCase, ItemUseCase itemUseCase, ProfileManagementInterface profileManagementInterface) {
-        return new TagAndFavoriteService(zoonSDKUseCase, mongoDbOutputPort, zoonEntityUseCase, itemUseCase, profileManagementInterface);
+    TagAndFavoriteService tagService(MongoDbOutputPort<ItemDocument> mongoDbOutputPort, ZoonEntityUseCase zoonEntityUseCase, ItemUseCase itemUseCase, ProfileManagementInterface profileManagementInterface,
+                                     // @Lazy per la stessa ragione di ZoonSDKService: ItemValidationService -> CodeEngineOutPort -> ZoonSDK chiuderebbe il ciclo di dipendenze.
+                                     @org.springframework.context.annotation.Lazy ItemValidationUseCase itemValidationUseCase, ItemDocumentMapper itemDocumentMapper) {
+        return new TagAndFavoriteService(mongoDbOutputPort, zoonEntityUseCase, itemUseCase, profileManagementInterface, itemValidationUseCase, itemDocumentMapper);
     }
 
     @Bean

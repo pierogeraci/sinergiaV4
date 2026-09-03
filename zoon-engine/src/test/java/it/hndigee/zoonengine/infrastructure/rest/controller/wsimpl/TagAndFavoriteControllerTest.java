@@ -1,7 +1,9 @@
 package it.hndigee.zoonengine.infrastructure.rest.controller.wsimpl;
 
 import it.hndigee.zoonengine.application.inputport.ItemUseCase;
+import it.hndigee.zoonengine.application.inputport.ItemValidationUseCase;
 import it.hndigee.zoonengine.application.inputport.ProfileManagementInterface;
+import it.hndigee.zoonengine.infrastructure.mapper.ItemDocumentMapper;
 import it.hndigee.zoonengine.application.inputport.ZoonEntityUseCase;
 import it.hndigee.zoonengine.application.inputport.ZoonSDKUseCase;
 import it.hndigee.zoonengine.application.outputport.MongoDbOutputPort;
@@ -91,11 +93,12 @@ class TagAndFavoriteControllerTest {
                 });
 
         TagAndFavoriteService service = new TagAndFavoriteService(
-                zoonSDKUseCase,
                 mongoDbOutputPort,
                 zoonEntityUseCase,
                 itemUseCase,
-                profiles
+                profiles,
+                mock(ItemValidationUseCase.class),
+                new ItemDocumentMapper()
         );
 
         controller = new TagAndFavoriteController(service, mock(SecurityUtils.class));
@@ -133,6 +136,20 @@ class TagAndFavoriteControllerTest {
     private static final String TAG_COLLECTION = TAG + INSTANCES;
 
     /** Permessi effettivi restituiti per l'item taggato, sulla collection indicata. */
+    /**
+     * Il tag è una risorsa interna scritta direttamente su Mongo, senza workflow: servono la
+     * definizione dell'entità "tag" e un salvataggio che restituisca il documento ricevuto.
+     */
+    private void stubTagEntity() {
+        ZoonEntity tagEntity = new ZoonEntity();
+        tagEntity.setId(new ObjectId());
+        tagEntity.setEntityName(TAG);
+        tagEntity.setLabelSingle(new Multilingual(TAG));
+        when(zoonEntityUseCase.findByNameLastVersion(eq(TAG), eq(TENANT))).thenReturn(tagEntity);
+        when(mongoDbOutputPort.save(any(ItemDocument.class), eq(TENANT), eq(TAG + INSTANCES)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+    }
+
     private void stubEffectivePermissions(String itemId, String collectionName,
             boolean addable, boolean removable) {
         ItemPermissionsDTO permissions = new ItemPermissionsDTO();
@@ -194,7 +211,7 @@ class TagAndFavoriteControllerTest {
                 TENANT, GROUP, ROLE, PROFILE_A, USERNAME, "urgente", itemId, COLL_RAW))
                 .isInstanceOf(AccessDeniedBusinessException.class);
 
-        verify(zoonSDKUseCase, never()).createItem(any(), anyMap());
+        verify(mongoDbOutputPort, never()).save(any(ItemDocument.class), anyString(), eq(TAG + INSTANCES));
     }
 
     @Test
@@ -203,16 +220,18 @@ class TagAndFavoriteControllerTest {
         String itemId = new ObjectId().toHexString();
         stubTaggedItem(itemId);
         stubEffectivePermissions(itemId, COLL_RAW, true, false);
-
-        Item created = new Item();
-        created.setId(new ObjectId());
-        when(zoonSDKUseCase.createItem(any(), anyMap())).thenReturn(created);
+        stubTagEntity();
 
         LinkedHashMap<String, Object> response = controller.createTag(
                 TENANT, GROUP, ROLE, PROFILE_A, USERNAME, "urgente", itemId, COLL_RAW);
 
-        assertThat(response.get(PROPERTY_ITEM_ID)).isEqualTo(created.getId());
-        verify(zoonSDKUseCase).createItem(any(), anyMap());
+        ArgumentCaptor<ItemDocument> tagCaptor = ArgumentCaptor.forClass(ItemDocument.class);
+        verify(mongoDbOutputPort, times(1)).save(tagCaptor.capture(), eq(TENANT), eq(TAG + INSTANCES));
+
+        ItemDocument savedTag = tagCaptor.getValue();
+        // L'id deve tornare come stringa esadecimale: il client lo rimanda come header per
+        // associare o rimuovere il tag, e un ObjectId serializzato non è utilizzabile.
+        assertThat(response.get(PROPERTY_ITEM_ID)).isEqualTo(savedTag.getId().toHexString());
     }
 
     @Test
@@ -291,7 +310,7 @@ class TagAndFavoriteControllerTest {
                 TENANT, GROUP, ROLE, PROFILE_A, USERNAME, "urgente", itemId, COLL_RAW))
                 .isInstanceOf(AccessDeniedBusinessException.class);
 
-        verify(zoonSDKUseCase, never()).createItem(any(), anyMap());
+        verify(mongoDbOutputPort, never()).save(any(ItemDocument.class), anyString(), eq(TAG + INSTANCES));
     }
 
     // -----------------------------------------------------------------------

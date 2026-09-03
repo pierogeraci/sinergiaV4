@@ -61,3 +61,4 @@
 - [I tag sono item](tag-as-item-entity.md) — il tag è un item dell'entità `"tag"` (minuscolo): se la definizione manca nel tenant, la creazione dà 404 pur con permessi corretti.
 - [Seed entità tag](tag-entity-seed.md) — la definizione va creata via API, completata con workflow/default e pubblicata prima di creare gli item tag.
 - [mapTagResponse ObjectId hex](map-tag-response-hex.md) — mapTagResponse deve usare toHexString() su tag.getId(); senza, Angular riceve un oggetto e l'header tagId è undefined.
+- [Risorse interne senza workflow](tag-associate-fix.md) — "errore ma il dato c'è dopo il refresh": creazione generica che salva e poi apre un workflow inesistente; ogni retry lascia un orfano.

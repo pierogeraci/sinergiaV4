@@ -289,7 +289,7 @@ public class JcrEntityServiceImpl implements JcrEntityService {
         HttpHeaders requestHeaders = new HttpHeaders();
         requestHeaders.set(ConstantsParameters.ITEM_ID, itemId);
         requestHeaders.set(ConstantsParameters.TAG, tag);
-        requestHeaders.set(ConstantsParameters.COLLECTION_NAME, collectionName);
+        if (collectionName != null) requestHeaders.set(ConstantsParameters.COLLECTION_NAME, collectionName);
         return restTemplate.postForObject(ConstantsUrl.Entity.POST_ITEM_TAG, null, requestHeaders, Object.class);
     }
 
@@ -298,7 +298,7 @@ public class JcrEntityServiceImpl implements JcrEntityService {
         HttpHeaders requestHeaders = new HttpHeaders();
         requestHeaders.set(ConstantsParameters.ITEM_ID, itemId);
         requestHeaders.set(ConstantsParameters.TAG_JCRUUID, tagId);
-        requestHeaders.set(ConstantsParameters.COLLECTION_NAME, collectionName);
+        if (collectionName != null) requestHeaders.set(ConstantsParameters.COLLECTION_NAME, collectionName);
         return restTemplate.putForObject(ConstantsUrl.Entity.ASSOCIATE_ITEM_TAG, null, requestHeaders, Boolean.class);
     }
 

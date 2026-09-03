@@ -1,0 +1,67 @@
+[
+  {
+    "_id": "6a99b39ca408a856a1296885",
+    "data": {
+      "itemId": "6a99b39ca408a856a1296885",
+      "favorite": "0",
+      "hasCollaborator": "0",
+      "isCollaborator": "0",
+      "matchingSearch": [],
+      "entityName": "zoonNote",
+      "entityLabelMultilingual": {
+        "it": "Zoon Note",
+        "en": "Zoon Note",
+        "_class": "it.hndigee.zoonengine.domain.model.Multilingual"
+      },
+      "repr": {
+        "it": "Zoon Note",
+        "en": "Zoon Note",
+        "_class": "it.hndigee.zoonengine.domain.model.Multilingual"
+      },
+      "title": "una nota di prova",
+      "description": "<p>nota di prova</p>",
+      "creatorUser": "admin",
+      "text": null,
+      "pinned": null,
+      "items": [
+        {
+          "itemId": "6a82c3f85abce52a20370f42",
+          "entityName": "Documento",
+          "entityLabelMultilingual": {
+            "it": "Documento",
+            "en": "Documento",
+            "_class": "it.hndigee.zoonengine.domain.model.Multilingual"
+          },
+          "repr": {
+            "it": "test2",
+            "en": "test2",
+            "_class": "it.hndigee.zoonengine.domain.model.Multilingual"
+          }
+        }
+      ],
+      "workflow": [
+        {}
+      ]
+    },
+    "permissions": {
+      "visible": [],
+      "writable": [],
+      "addable": [],
+      "removable": []
+    },
+    "actions": [],
+    "requiredAsset": {},
+    "currentUserInfo": {
+      "currentUser": "admin",
+      "currentRole": "6a805cc58540b645f1c08b42",
+      "currentProfile": "6a805ce18540b645f1c08b45",
+      "currentGroup": "6a8169cbfc04f6e702e614a9"
+    },
+    "creationUser": "6a805ce18540b645f1c08b45",
+    "creationDate": "2026-09-03T17:51:24.815Z",
+    "modificationUser": "6a805ce18540b645f1c08b45",
+    "modificationDate": "2026-09-03T17:51:24.815Z",
+    "tenantId": "master",
+    "_class": "it.hndigee.zoonengine.infrastructure.persistence.entity.ItemDocument"
+  }
+]

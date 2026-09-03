@@ -139,9 +139,15 @@ export class ZoonWidgetItemHttpService {
 
     // add params to the header
     // Il controller Java legge gli header 'itemId'/'tagId'/'collectionName'.
+    // tag.jcrUUID è undefined per i tag restituiti da mapTagResponse (che usa itemId come chiave);
+    // usare lo stesso fallback applicato in deleteItemTag.
+    const tagId = tag.jcrUUID || (tag as any).itemId;
+    if (!tagId) {
+      return throwError('tagId non disponibile: impossibile associare il tag');
+    }
     let headers = new HttpHeaders();
     headers = headers.append('itemId', itemJCRUUID);
-    headers = headers.append('tagId', tag.jcrUUID);
+    headers = headers.append('tagId', tagId);
     if (collectionName != null) headers = headers.append('collectionName', collectionName);
 
     return this.http.put<any>(url, null, {headers})

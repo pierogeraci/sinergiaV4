@@ -90,7 +90,7 @@ public class ItemServiceImpl implements ItemService {
         HttpHeaders requestHeaders = new HttpHeaders();
         requestHeaders.set(ConstantsParameters.ITEM_JCRUUID, itemId);
         requestHeaders.set(ConstantsParameters.TAG_JCRUUID, tagId);
-        requestHeaders.set(ConstantsParameters.COLLECTION_NAME, collectionName);
+        if (collectionName != null) requestHeaders.set(ConstantsParameters.COLLECTION_NAME, collectionName);
         return restTemplate.putForObject(ConstantsUrl.Core.ASSOCIATE_ITEM_TAG, null, requestHeaders, Object.class);
     }
 
@@ -99,7 +99,7 @@ public class ItemServiceImpl implements ItemService {
         HttpHeaders requestHeaders = new HttpHeaders();
         requestHeaders.set(ConstantsParameters.ITEM_JCRUUID, itemId);
         requestHeaders.set(ConstantsParameters.TAG, tag);
-        requestHeaders.set(ConstantsParameters.COLLECTION_NAME, collectionName);
+        if (collectionName != null) requestHeaders.set(ConstantsParameters.COLLECTION_NAME, collectionName);
         return restTemplate.postForObject(ConstantsUrl.Core.CREATE_ITEM_TAG, null, requestHeaders, Object.class);
     }
 

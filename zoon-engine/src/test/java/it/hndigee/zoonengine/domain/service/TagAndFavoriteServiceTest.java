@@ -1,6 +1,7 @@
 package it.hndigee.zoonengine.domain.service;
 
 import it.hndigee.zoonengine.application.inputport.*;
+import it.hndigee.zoonengine.infrastructure.mapper.ItemDocumentMapper;
 import it.hndigee.zoonengine.application.outputport.MongoDbOutputPort;
 import it.hndigee.zoonengine.domain.exception.ResourceNotFoundBusinessException;
 import it.hndigee.zoonengine.domain.model.Item;
@@ -51,7 +52,7 @@ class TagAndFavoriteServiceTest {
     private static final String PROFILE_B = new ObjectId().toHexString();
 
     private ItemUseCase itemUseCase;
-    private ZoonSDKUseCase zoonSDKUseCase;
+    private MongoDbOutputPort<ItemDocument> mongoDbOutputPort;
     private ZoonEntityUseCase zoonEntityUseCase;
     private ProfileManagementInterface profileManagementInterface;
     private TagAndFavoriteService favoriteService;
@@ -69,14 +70,15 @@ class TagAndFavoriteServiceTest {
                     return p;
                 });
 
-        zoonSDKUseCase = mock(ZoonSDKUseCase.class);
+        mongoDbOutputPort = mock(MongoDbOutputPort.class);
         zoonEntityUseCase = mock(ZoonEntityUseCase.class);
         favoriteService = new TagAndFavoriteService(
-                zoonSDKUseCase,
-                mock(MongoDbOutputPort.class),
+                mongoDbOutputPort,
                 zoonEntityUseCase,
                 itemUseCase,
-                profileManagementInterface
+                profileManagementInterface,
+                mock(ItemValidationUseCase.class),
+                new ItemDocumentMapper()
         );
     }
 
@@ -339,21 +341,29 @@ class TagAndFavoriteServiceTest {
         when(zoonEntityUseCase.findByNameLastVersion(eq(ENTITY_NAME_RAW), eq(TENANT)))
                 .thenReturn(currentEntity);
 
-        Item createdTag = new Item();
-        ObjectId createdTagId = new ObjectId();
-        createdTag.setId(createdTagId);
-        when(zoonSDKUseCase.createItem(any(Item.class), eq(Map.of()))).thenReturn(createdTag);
+        when(zoonEntityUseCase.findByNameLastVersion(eq(TAG), eq(TENANT)))
+                .thenReturn(currentEntity(TAG));
+        when(mongoDbOutputPort.save(any(ItemDocument.class), eq(TENANT), eq(TAG + INSTANCES)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
 
         LinkedHashMap<String, Object> response = favoriteService.createTag(
                 "urgente", itemId.toHexString(), TENANT, userInfoFor(PROFILE_A), ENTITY_NAME_RAW);
 
-        assertThat(response).containsEntry(PROPERTY_ITEM_ID, createdTagId);
-        ArgumentCaptor<Item> tagCaptor = ArgumentCaptor.forClass(Item.class);
-        verify(zoonSDKUseCase).createItem(tagCaptor.capture(), eq(Map.of()));
+        ArgumentCaptor<ItemDocument> tagCaptor = ArgumentCaptor.forClass(ItemDocument.class);
+        // Una sola scrittura: il tag deve arrivare su Mongo già completo di data.itemId, altrimenti
+        // un errore fra due salvataggi lascerebbe di nuovo un tag orfano senza identificativo.
+        verify(mongoDbOutputPort, times(1)).save(tagCaptor.capture(), eq(TENANT), eq(TAG + INSTANCES));
 
-        Item tag = tagCaptor.getValue();
+        ItemDocument savedTag = tagCaptor.getValue();
+        // Il tag è una risorsa interna: nessun workflow, quindi nessun container/processo.
+        assertThat(savedTag.getContainerId()).isNull();
+        assertThat(savedTag.getProcessId()).isNull();
+        // L'id torna al client come stringa esadecimale, non come ObjectId serializzato.
+        assertThat(response).containsEntry(PROPERTY_ITEM_ID, savedTag.getId().toHexString());
+        assertThat(savedTag.getData()).containsEntry(PROPERTY_ITEM_ID, savedTag.getId().toHexString());
+
         List<LinkedHashMap<String, Object>> entries =
-                (List<LinkedHashMap<String, Object>>) tag.getItemDTO().getData().get(PROPERTY_ENTRIES);
+                (List<LinkedHashMap<String, Object>>) savedTag.getData().get(PROPERTY_ENTRIES);
         Map<String, Object> taggedEntity =
                 (Map<String, Object>) entries.get(0).get(TAGGED_ENTITY);
         assertThat(taggedEntity)
@@ -392,7 +402,7 @@ class TagAndFavoriteServiceTest {
                 .isSameAs(originalException);
 
         verify(zoonEntityUseCase).findByNameLastVersion(ENTITY_NAME_RAW, TENANT);
-        verify(zoonSDKUseCase, never()).createItem(any(Item.class), anyMap());
+        verify(mongoDbOutputPort, never()).save(any(ItemDocument.class), anyString(), anyString());
     }
 
     @Test
@@ -419,6 +429,6 @@ class TagAndFavoriteServiceTest {
                 .isSameAs(originalException);
 
         verify(zoonEntityUseCase, never()).findByNameLastVersion(anyString(), eq(TENANT));
-        verify(zoonSDKUseCase, never()).createItem(any(Item.class), anyMap());
+        verify(mongoDbOutputPort, never()).save(any(ItemDocument.class), anyString(), anyString());
     }
 }

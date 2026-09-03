@@ -1,0 +1,144 @@
+[
+  {
+    "_id": "6a998ee6c9b51454eccac83d",
+    "type": "STRING",
+    "values": {
+      "STRING": [
+        "combobox",
+        "autocomplete"
+      ],
+      "RULE": [
+        "combobox",
+        "autocomplete"
+      ],
+      "NONE": [
+        "textbox",
+        "password",
+        "textarea"
+      ]
+    },
+    "placeholder": true,
+    "entityType": false,
+    "multipleLookup": false,
+    "actionCreation": false,
+    "multiple": false,
+    "filters": false,
+    "_class": "it.hndigee.zoonengine.infrastructure.persistence.entity.AssociationConfigDocument"
+  },
+  {
+    "_id": "6a998ee6c9b51454eccac83e",
+    "type": "LONG",
+    "values": {
+      "STRING": [
+        "combobox",
+        "autocomplete"
+      ],
+      "RULE": [
+        "combobox",
+        "autocomplete"
+      ],
+      "NONE": [
+        "textbox"
+      ]
+    },
+    "placeholder": true,
+    "entityType": false,
+    "multipleLookup": false,
+    "actionCreation": false,
+    "multiple": false,
+    "filters": false,
+    "_class": "it.hndigee.zoonengine.infrastructure.persistence.entity.AssociationConfigDocument"
+  },
+  {
+    "_id": "6a998ee6c9b51454eccac83f",
+    "type": "DOUBLE",
+    "values": {
+      "STRING": [
+        "combobox",
+        "autocomplete"
+      ],
+      "RULE": [
+        "combobox",
+        "autocomplete"
+      ],
+      "NONE": [
+        "textbox"
+      ]
+    },
+    "placeholder": true,
+    "entityType": false,
+    "multipleLookup": false,
+    "actionCreation": false,
+    "multiple": false,
+    "filters": false,
+    "_class": "it.hndigee.zoonengine.infrastructure.persistence.entity.AssociationConfigDocument"
+  },
+  {
+    "_id": "6a998ee6c9b51454eccac840",
+    "type": "DATE",
+    "values": {
+      "RULE": [
+        "datetime"
+      ],
+      "NONE": [
+        "datetime"
+      ]
+    },
+    "placeholder": true,
+    "entityType": false,
+    "multipleLookup": false,
+    "actionCreation": false,
+    "multiple": false,
+    "filters": false,
+    "patterndate": {
+      "LL": "3/2/1976",
+      "ll": "3/2/1976",
+      "llll": "Mar, 2 mar 1976 14:45",
+      "LLLL": "Martedì, 2 marzo 1976 14:45",
+      "LT": "2:45:00 PM",
+      "LTS": "2:45:44 PM",
+      "L": "3/2/1976",
+      "l": "3/2/1976",
+      "LLL": "3/2/1976  2:45:00 PM",
+      "lll": "3/2/1976  2:45:00 PM"
+    },
+    "_class": "it.hndigee.zoonengine.infrastructure.persistence.entity.AssociationConfigDocument"
+  },
+  {
+    "_id": "6a998ee6c9b51454eccac841",
+    "type": "WEAKREFERENCE",
+    "values": {
+      "RULE": [
+        "combobox",
+        "autocomplete"
+      ],
+      "NONE": [
+        "autocomplete"
+      ]
+    },
+    "placeholder": true,
+    "entityType": true,
+    "multipleLookup": true,
+    "actionCreation": true,
+    "multiple": true,
+    "filters": true,
+    "_class": "it.hndigee.zoonengine.infrastructure.persistence.entity.AssociationConfigDocument"
+  },
+  {
+    "_id": "6a998ee6c9b51454eccac842",
+    "type": "BOOLEAN",
+    "values": {
+      "NONE": [
+        "switch",
+        "checkbox"
+      ]
+    },
+    "placeholder": true,
+    "entityType": false,
+    "multipleLookup": false,
+    "actionCreation": false,
+    "multiple": false,
+    "filters": false,
+    "_class": "it.hndigee.zoonengine.infrastructure.persistence.entity.AssociationConfigDocument"
+  }
+]

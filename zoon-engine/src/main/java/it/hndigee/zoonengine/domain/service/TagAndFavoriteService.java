@@ -11,6 +11,7 @@ import it.hndigee.zoonengine.domain.model.ZoonEntity;
 import it.hndigee.zoonengine.domain.model.ZoonProfileModel;
 import it.hndigee.zoonengine.domain.model.search.SearchCriteria;
 import it.hndigee.zoonengine.domain.model.search.SearchFilter;
+import it.hndigee.zoonengine.infrastructure.mapper.ItemDocumentMapper;
 import it.hndigee.zoonengine.infrastructure.persistence.entity.ItemDocument;
 import it.hndigee.zoonengine.infrastructure.rest.data.request.admin.ItemDTO;
 import it.hndigee.zoonengine.infrastructure.rest.data.response.search.SearchResults;
@@ -29,11 +30,12 @@ import static it.hndigee.zoonengine.infrastructure.codengine.utils.ConstCodeEngi
 @RequiredArgsConstructor
 public class TagAndFavoriteService implements TagAndFavoriteUseCase {
 
-    private final ZoonSDKUseCase zoonSDKUseCase;
     private final MongoDbOutputPort<ItemDocument> mongoDbOutputPort;
     private final ZoonEntityUseCase zoonEntityUseCase;
     private final ItemUseCase itemUseCase;
     private final ProfileManagementInterface profileManagementInterface;
+    private final ItemValidationUseCase itemValidationUseCase;
+    private final ItemDocumentMapper itemDocumentMapper;
     private final String COLLECTION_NAME_TAG = TAG + INSTANCES;
 
     /**
@@ -86,10 +88,50 @@ public class TagAndFavoriteService implements TagAndFavoriteUseCase {
         LinkedHashMap<String, Object> tagData = createTagData(tagText, currentUserInfo, itemId, collectionName, tenantId);
         itemDTO.setData(tagData);
         tag.setItemDTO(itemDTO);
-        Item itemTag = zoonSDKUseCase.createItem(tag, Map.of());
+        Item itemTag = persistTagItem(tag, tenantId);
         LinkedHashMap<String, Object> response = new LinkedHashMap<>();
-        response.put(PROPERTY_ITEM_ID, itemTag.getId());
+        response.put(PROPERTY_ITEM_ID, itemTag.getId().toHexString());
         return response;
+    }
+
+    /**
+     * Il tag è una risorsa interna, come note e allegati: non ha un processo jBPM proprio e la sua
+     * entità porta un workflow segnaposto senza nodi, che non corrisponde ad alcun container KIE.
+     *
+     * <p>Passare da {@code ZoonSDKUseCase.createItem} lo trattava invece come un item di business:
+     * quel percorso scrive su MongoDB e subito dopo apre il workflow con {@code signal}, che
+     * falliva su containerId assente. Il documento era già stato salvato, quindi il tag compariva
+     * comunque nell'elenco al ricaricamento della pagina mentre il chiamante riceveva un 400, e
+     * ogni tentativo ripetuto lasciava un duplicato orfano.</p>
+     *
+     * <p>La scrittura resta quindi diretta e senza workflow, ma conserva i due passaggi che
+     * servono al resto della catena: {@code zoonEntityModelId}, usato per risolvere la definizione
+     * dell'entità, e {@code data.itemId} valorizzato con l'hex dell'ObjectId dopo il salvataggio,
+     * senza il quale il client non ha un identificativo con cui associare o rimuovere il tag.</p>
+     */
+    private Item persistTagItem(Item tag, String tenantId) {
+        ZoonEntity tagEntity = zoonEntityUseCase.findByNameLastVersion(TAG, tenantId);
+        itemValidationUseCase.validate(tagEntity, tag);
+        tag.getData().put(ZOON_ENTITY_MODEL_ID, tagEntity.getId());
+
+        // L'ObjectId è assegnato qui e non lasciato generare a MongoDB: data.itemId deve contenere
+        // l'id del documento stesso, e conoscerlo in anticipo permette di scrivere il tag completo
+        // in un solo salvataggio. Con due scritture in sequenza un errore sulla seconda lascerebbe
+        // di nuovo un tag orfano, privo dell'identificativo con cui il client lo associa o rimuove.
+        ObjectId tagId = new ObjectId();
+        tag.setId(tagId);
+        tag.getData().put(PROPERTY_ITEM_ID, tagId.toHexString());
+
+        ItemDocument document = itemDocumentMapper.domainObj2OutputObject(tag);
+        String creationProfile = (String) tag.getCurrentUserInfo().get(CURRENT_PROFILE);
+        Date now = Date.from(Instant.now());
+        document.setCreationUser(creationProfile);
+        document.setCreationDate(now);
+        document.setModificationUser(creationProfile);
+        document.setModificationDate(now);
+
+        ItemDocument saved = mongoDbOutputPort.save(document, tenantId, COLLECTION_NAME_TAG);
+        return itemDocumentMapper.outputObj2DomainObj(saved);
     }
 
     private LinkedHashMap<String, Object> createTagData(String tagText, Map<String, Object> currentUserInfo, String itemId, String collectionName, String tenantId) {

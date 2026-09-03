@@ -345,7 +345,7 @@ public class JcrEntityManagerController {
     @Operation(description = ConstantsDoc.METHOD_POST_ITEM_TAG)
     public ResponseEntity<Object> createTagItem(@Parameter(description = ConstantsDoc.FIELD_ITEM_JCR_UUID, required = true) @RequestHeader(ConstantsParameters.ITEM_ID) String itemId,
                                                 @Parameter(description = ConstantsDoc.FIELD_TAG, required = true) @RequestHeader(ConstantsParameters.TAG) String tag,
-                                                @Parameter(description = ConstantsDoc.COLLECTION_NAME, required = true) @RequestHeader(ConstantsParameters.COLLECTION_NAME) String collectionName) {
+                                                @Parameter(description = ConstantsDoc.COLLECTION_NAME, required = false) @RequestHeader(value = ConstantsParameters.COLLECTION_NAME, required = false) String collectionName) {
         return new ResponseEntity<>(service.createTagItem(itemId, tag, collectionName), HttpStatus.OK);
     }
 
@@ -376,7 +376,7 @@ public class JcrEntityManagerController {
     @Operation(description = ConstantsDoc.METHOD_ASSOCIATE_ITEM_TAG)
     public ResponseEntity<Object> associateTagItem(@Parameter(description = ConstantsDoc.FIELD_ITEM_JCR_UUID, required = true) @RequestHeader(ConstantsParameters.ITEM_ID) String itemId,
                                                    @Parameter(description = ConstantsDoc.FIELD_TAG_JCR_UUID, required = true) @RequestHeader(ConstantsParameters.TAG_JCRUUID) String tagId,
-                                                   @Parameter(description = ConstantsDoc.COLLECTION_NAME, required = true) @RequestHeader(ConstantsParameters.COLLECTION_NAME) String collectionName) {
+                                                   @Parameter(description = ConstantsDoc.COLLECTION_NAME, required = false) @RequestHeader(value = ConstantsParameters.COLLECTION_NAME, required = false) String collectionName) {
         return new ResponseEntity<>(service.associateTagItem(itemId, tagId, collectionName), HttpStatus.OK);
     }
 
