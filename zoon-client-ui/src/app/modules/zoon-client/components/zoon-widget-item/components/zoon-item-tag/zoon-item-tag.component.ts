@@ -225,16 +225,28 @@ export class ZoonItemTagComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * Add tag from list
+   * Add tag from list.
+   *
+   * Only operates on tags whose state has actually changed with respect to the
+   * currently associated list (itemTagsList):
+   *  - associate only tags that are now checked AND were NOT already associated
+   *  - remove only tags that are now unchecked AND WERE already associated
+   *
+   * This prevents silent data loss when the API call fails mid-way: re-associating
+   * tags that are already present or removing ones that are not there would leave the
+   * item in an inconsistent state.
    */
   addTagToList(): void {
+    const alreadyAssociatedNames = new Set((this.itemTagsList || []).map(t => t.name));
+
     this.tagList.forEach(el => {
-      if(el.checked) {
+      const isAlreadyAssociated = alreadyAssociatedNames.has(el.name);
+      if (el.checked && !isAlreadyAssociated) {
         this.associateItemTag(el);
-      }else {
+      } else if (!el.checked && isAlreadyAssociated) {
         this.removeItemTag(el);
       }
-    })
+    });
     this.hasListModified = false;
   }
 

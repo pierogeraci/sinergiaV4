@@ -67,8 +67,11 @@ describe('ZoonItemTagComponent - permessi tag', () => {
 
   it('con solo removable rimuove i tag deselezionati e non ne associa di nuovi', () => {
     const component = buildComponent({addable: false, removable: true});
-    component.tagList[0].checked = true;
-    component.tagList[1].checked = false;
+    // 'archiviato' è già associato all'item: il delta lo rimuove perché deselezionato.
+    // 'urgente' è spuntato ma addable=false: il guard di permesso blocca l'aggiunta.
+    component.itemTagsList = [{name: 'archiviato'} as any];
+    component.tagList[0].checked = true;   // urgente – non associato, addable=false → nessuna chiamata
+    component.tagList[1].checked = false;  // archiviato – associato, deselezionato → va rimosso
 
     component.addTagToList();
 
@@ -124,5 +127,52 @@ describe('ZoonItemTagComponent - permessi tag', () => {
     expect(component.itemId).toBe(ITEM_ID);
     expect(component.canAddTag).toBeFalse();
     expect(component.canRemoveTag).toBeFalse();
+  });
+
+  // -----------------------------------------------------------------------
+  // Diff logic: addTagToList deve operare solo sui delta rispetto allo stato
+  // corrente, non su tutti i tag della lista.
+  // -----------------------------------------------------------------------
+
+  it('non re-associa i tag già presenti nell\'item anche se spuntati', () => {
+    const component = buildComponent({addable: true, removable: true});
+    // 'urgente' è già associato all'item
+    component.itemTagsList = [{name: 'urgente'} as any];
+    component.tagList[0].checked = true;   // urgente – già associato, rimane spuntato
+    component.tagList[1].checked = false;  // archiviato – non associato, rimane deselezionato
+
+    component.addTagToList();
+
+    // Nessuna modifica: nessun delta
+    expect(httpSpy.getAssociateItemTag).not.toHaveBeenCalled();
+    expect(httpSpy.deleteItemTag).not.toHaveBeenCalled();
+  });
+
+  it('non rimuove tag non associati all\'item anche se deselezionati', () => {
+    const component = buildComponent({addable: true, removable: true});
+    // L'item non ha tag
+    component.itemTagsList = [];
+    component.tagList[0].checked = false;
+    component.tagList[1].checked = false;
+
+    component.addTagToList();
+
+    expect(httpSpy.deleteItemTag).not.toHaveBeenCalled();
+    expect(httpSpy.getAssociateItemTag).not.toHaveBeenCalled();
+  });
+
+  it('associa solo i tag nuovi e rimuove solo quelli dismessi', () => {
+    const component = buildComponent({addable: true, removable: true});
+    // 'urgente' era già associato; 'archiviato' è nuovo
+    component.itemTagsList = [{name: 'urgente'} as any];
+    component.tagList[0].checked = false;  // urgente – va rimosso
+    component.tagList[1].checked = true;   // archiviato – va aggiunto
+
+    component.addTagToList();
+
+    expect(httpSpy.deleteItemTag).toHaveBeenCalledTimes(1);
+    expect(httpSpy.deleteItemTag).toHaveBeenCalledWith(component.tagList[0], ITEM_ID);
+    expect(httpSpy.getAssociateItemTag).toHaveBeenCalledTimes(1);
+    expect(httpSpy.getAssociateItemTag).toHaveBeenCalledWith(component.tagList[1], ITEM_ID, COLLECTION_NAME);
   });
 });
