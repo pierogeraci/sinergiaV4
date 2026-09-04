@@ -19,11 +19,20 @@ qualsiasi per superare il controllo sposta solo il fallimento più avanti, all'a
 processo.
 
 **How to apply:** quando un'entità è una risorsa interna, non riusare la creazione item
-generica. Replica solo i passaggi che il resto della catena si aspetta — risoluzione e
-validazione della definizione dell'entità, id del modello, metadati di creazione — e salta
-il workflow. Il campo che espone l'id dell'item deve contenere l'id del documento stesso:
+generica e non richiedere una `ZoonEntity` tecnica. Costruisci direttamente il documento
+tecnico con tenant, profilo, metadati e riferimento all'item padre, senza validazione di
+schema, id del modello o workflow. Il campo che espone l'id dell'item deve contenere l'id del documento stesso:
 assegna l'ObjectId in anticipo e scrivi una volta sola, perché due salvataggi in sequenza
 riaprono la stessa finestra di orfani se il secondo fallisce.
+
+La disponibilità dei tag è una caratteristica dell'entità business padre, configurata con
+un checkbox accanto a note e allegati. Non è un permesso configurabile: i campi dedicati
+add/remove vanno ritirati dall'Admin UI e il runtime deve derivare la capability dal flag
+dell'ultima versione corrente dell'entità.
+
+**Why:** una risorsa tecnica non deve smettere di funzionare dopo un reset solo perché manca
+una definizione configurabile; inoltre il punto di configurazione deve essere unico e coerente
+con note e allegati.
 
 ## Insidia collegata: forma dell'id nelle risposte
 

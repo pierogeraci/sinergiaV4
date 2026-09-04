@@ -25,4 +25,4 @@ Per il widget Asset occorre invece la configurazione dell'entità di sistema `zo
 
 **Why:** `zoonDoc` fornisce alla UI le colonne/form dell'Asset; le note e gli allegati tecnici non hanno una ZoonEntity propria, ma l'item padre determina se possono essere letti, aggiunti o rimossi.
 
-**How to apply:** Dopo un reset, non creare a mano modelli `zoonNote`/`zoonAttachment`: verificare invece il sync di `zoonDoc`, la ZoonEntity dell'entità business e le rispettive policy. I tag fanno eccezione: sono creati dal percorso SDK e richiedono una ZoonEntity `tag` pubblicata con workflow predefinito.
+**How to apply:** Dopo un reset, non creare modelli tecnici `zoonNote`, `zoonAttachment` o `tag`: verificare invece la ZoonEntity dell'entità business e i relativi flag. Anche i tag sono risorse tecniche persistite direttamente, senza definizione propria o workflow.
