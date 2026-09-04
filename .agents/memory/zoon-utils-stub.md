@@ -7,10 +7,13 @@ Il sorgente originale di `zoon-utils` si trova sul GitLab privato `git.humanativ
 
 **Soluzione applicata:** Creato un progetto Maven stub in `workspace/zoon-utils/` con tutte le classi necessarie derivate dall'analisi degli import nei 5 servizi legacy.
 
-**Come rigenerarlo dopo un reset:**
+**Regola per ogni riavvio dei microservizi:**
 ```bash
 cd /home/runner/workspace/zoon-utils && mvn clean install -DskipTests -q
 ```
+Installare `zoon-utils` nel repository Maven locale prima di avviare o riavviare i workflow che dipendono da essa; altrimenti Maven tenta inutilmente di scaricarla da Maven Central e il build fallisce.
+
+**Why:** `zoon-utils` è una libreria interna non pubblicata su Maven Central, quindi i microservizi non possono compilare da un repository pulito finché lo stub non è installato localmente.
 
 **Classi stub create:**
 - `exceptions/`: BaseException, BadRequestException, ConflictException, NotFoundException, PreconditionFailedException, TechnicalException, UnauthorizedException
