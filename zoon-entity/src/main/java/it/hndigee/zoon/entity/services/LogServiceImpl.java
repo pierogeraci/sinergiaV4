@@ -112,7 +112,13 @@ public class LogServiceImpl implements LogService {
         additionalUserData.put(ConstantsParameters.PROPERTY_NOMINATIVE, blankToNull(nominative));
         myUserLogDTO.setAdditionalUserData(toJsonObject(additionalUserData));
         LinkedHashMap<String, Object> additionalUserDataMultilingual = new LinkedHashMap<>();
-        additionalUserDataMultilingual.put(ConstantsParameters.PROPERTY_ROLE, blankToNull(authInfo.getTitleRole()));
+        // titleRole è assente in modalità local (nessun campo label nel DB dei ruoli):
+        // si aggiunge la chiave solo quando il valore è presente per evitare role:null
+        // nei log, che causerebbe TypeError nel template Angular durante la storia.
+        String titleRole = blankToNull(authInfo.getTitleRole());
+        if (titleRole != null) {
+            additionalUserDataMultilingual.put(ConstantsParameters.PROPERTY_ROLE, titleRole);
+        }
         myUserLogDTO.setAdditionalUserDataMultilingual(toJsonObject(additionalUserDataMultilingual));
         myUserLogDTO.setIdDataAssociated(itemId);
         myUserLogDTO.setIdOwner(frameworkServerConfig.getIdOrganization());

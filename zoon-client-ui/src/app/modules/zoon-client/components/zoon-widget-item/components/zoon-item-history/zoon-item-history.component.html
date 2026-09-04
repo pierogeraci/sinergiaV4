@@ -17,7 +17,7 @@
               <div class="container px-0">
                 <div class="row d-flex flex-wrap gap-3">
                   <div class="col-md-2 border-end">
-                    <p class="mb-1">{{activity.additionalUserDataMultilingual.role[language]}}</p>
+                    <p class="mb-1">{{activity.additionalUserDataMultilingual?.role?.[language] || ''}}</p>
                     <p class="zs-font-weight--500">{{activity.additionalUserData.nominative}}</p>
                   </div>
                   <div class="col-md-5">
