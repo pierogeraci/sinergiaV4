@@ -59,14 +59,6 @@ echo [9/10] zoon-engine :8085 (JDK 24)
 start "zoon engine :8085" cmd /k ^
   "set SERVER_PORT=8085&& "%JAVA24_HOME%\bin\java" -Dserver.address=127.0.0.1 -jar "%BUILDS%\zoon-engine-0.0.1-SNAPSHOT.jar""
 
-REM Il seed usa esclusivamente le API amministrative e ritenta finche' engine
-REM e user-manager sono disponibili. Il log resta in %TEMP% per diagnosi.
-if /I not "%SEED_TAG_ENTITY%"=="false" (
-  echo [seed] Entita' tag in background (log: %TEMP%\zoon-tag-seed.log)
-  start "zoon tag seed" /b cmd /c ^
-    ""node" "%~dp0..\scripts\seed-tag-entity.js" > "%TEMP%\zoon-tag-seed.log" 2>&1"
-)
-
 REM --- Admin UI ---
 echo [10/10] Admin UI :5000
 call "%~dp0start-admin-ui.bat"

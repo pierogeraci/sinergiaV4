@@ -93,11 +93,5 @@ while IFS='|' read -r name port jar extra || [[ -n "$name" ]]; do
   start_service "$name" "$port" "$jar" "${extra:-}"
 done < <(grep -v '^#' "$CONF" | grep -v '^[[:space:]]*$')
 
-if $WAIT_MODE && [[ "${SEED_TAG_ENTITY:-true}" != "false" ]]; then
-  echo ""
-  echo "=== Seed entità tag tramite API amministrative ==="
-  node "$SCRIPT_DIR/seed-tag-entity.js"
-fi
-
 echo ""
 echo "=== Avvio completato. Usa 'bash zoon-infra/scripts/status.sh' per verificare ==="
