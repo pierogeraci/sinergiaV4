@@ -58,7 +58,7 @@
 - [Catena notifiche interne](notification-chain-contract.md) — il nome del campo item è il contratto fra i tre hop; header sensibili mai come parametri dei controller (aspect di log).
 - [Contratto titolo nei log](log-title-contract.md) — risolvere il titolo dall’item prima della serializzazione e usare JSON null, mai la stringa sentinel `"null"`.
 - [Contratto header impliciti](implicit-request-header-contract.md) — `@RequestHeader()` senza nome: l'header atteso è il nome del parametro Java; se manca esce 500, non 400.
-- [I tag sono item](tag-as-item-entity.md) — il tag è un item dell'entità `"tag"` (minuscolo): se la definizione manca nel tenant, la creazione dà 404 pur con permessi corretti.
-- [Seed entità tag](tag-entity-seed.md) — la definizione va creata via API, completata con workflow/default e pubblicata prima di creare gli item tag.
+- [Tag come risorsa tecnica](tag-as-item-entity.md) — il tag non richiede ZoonEntity "tag"; zoonTag sul dominio abilita la capability; tagAddable/tagRemovable rimossi dal form permessi.
+- [Seed entità tag](tag-entity-seed.md) — OBSOLETO dopo il refactoring tag-come-risorsa-tecnica; seed-tag-entity.js va rimosso dall'infrastruttura.
 - [mapTagResponse ObjectId hex](map-tag-response-hex.md) — mapTagResponse deve usare toHexString() su tag.getId(); senza, Angular riceve un oggetto e l'header tagId è undefined.
 - [Risorse interne senza workflow](tag-associate-fix.md) — "errore ma il dato c'è dopo il refresh": creazione generica che salva e poi apre un workflow inesistente; ogni retry lascia un orfano.

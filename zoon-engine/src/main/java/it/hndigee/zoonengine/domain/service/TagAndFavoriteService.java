@@ -34,7 +34,6 @@ public class TagAndFavoriteService implements TagAndFavoriteUseCase {
     private final ZoonEntityUseCase zoonEntityUseCase;
     private final ItemUseCase itemUseCase;
     private final ProfileManagementInterface profileManagementInterface;
-    private final ItemValidationUseCase itemValidationUseCase;
     private final ItemDocumentMapper itemDocumentMapper;
     private final String COLLECTION_NAME_TAG = TAG + INSTANCES;
 
@@ -110,9 +109,6 @@ public class TagAndFavoriteService implements TagAndFavoriteUseCase {
      * senza il quale il client non ha un identificativo con cui associare o rimuovere il tag.</p>
      */
     private Item persistTagItem(Item tag, String tenantId) {
-        ZoonEntity tagEntity = zoonEntityUseCase.findByNameLastVersion(TAG, tenantId);
-        itemValidationUseCase.validate(tagEntity, tag);
-        tag.getData().put(ZOON_ENTITY_MODEL_ID, tagEntity.getId());
 
         // L'ObjectId è assegnato qui e non lasciato generare a MongoDB: data.itemId deve contenere
         // l'id del documento stesso, e conoscerlo in anticipo permette di scrivere il tag completo

@@ -1165,6 +1165,14 @@ public class ItemService implements ItemUseCase {
             if (!dto.getAddable().contains("zoonAttachment"))  dto.addAddable("zoonAttachment");
             if (!dto.getRemovable().contains("zoonAttachment")) dto.addRemovable("zoonAttachment");
         }
+        // Il flag zoonTag sull'entità abilita la gestione tag, come note e allegati.
+        // La capability virtuale "tag" viene derivata automaticamente da questo flag,
+        // senza richiedere la configurazione di tagAddable/tagRemovable nei permessi.
+        if (entity.isZoonTag()) {
+            if (!dto.getVisible().contains(TAG))  dto.addVisible(TAG);
+            if (!dto.getAddable().contains(TAG))  dto.addAddable(TAG);
+            if (!dto.getRemovable().contains(TAG)) dto.addRemovable(TAG);
+        }
     }
 
     /**
@@ -1315,8 +1323,9 @@ public class ItemService implements ItemUseCase {
             if (permission.getWritableComponent() != null) permission.getWritableComponent().forEach(elem -> itemPermissionsDTO.addWritable(elem.getName()));
             if (permission.getAddableComponent() != null) permission.getAddableComponent().forEach(elem -> itemPermissionsDTO.addAddable(elem.getName()));
             if (permission.getRemovableComponent() != null) permission.getRemovableComponent().forEach(elem -> itemPermissionsDTO.addRemovable(elem.getName()));
-            // Permesso virtuale "tag": non è un componente dell'entità, quindi viene tradotto qui
-            // nei nomi che il Client UI verifica (item.permissions.*.includes('tag')).
+            // tagAddable/tagRemovable sui permessi sono stati sostituiti dal flag zoonTag
+            // sull'entità. I valori legacy vengono ancora letti per compatibilità con entità
+            // esistenti non ancora migrate, ma la fonte primaria è injectEntityFlagPermissions().
             if (permission.isTagAddable() || permission.isTagRemovable()) {
                 if (!itemPermissionsDTO.getVisible().contains(TAG)) itemPermissionsDTO.addVisible(TAG);
             }

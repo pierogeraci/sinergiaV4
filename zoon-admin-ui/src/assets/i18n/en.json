@@ -40,6 +40,8 @@
         "zoonNoteTooltip": "Enables the Notes section on items of this entity in the Client UI",
         "zoonAttachment": "Enable Attachments",
         "zoonAttachmentTooltip": "Enables the Attachments section on items of this entity in the Client UI",
+        "zoonTag": "Enable Tags",
+        "zoonTagTooltip": "Enables tag management on items of this entity in the Client UI",
         "layout": "Layout",
         "validationRuleId": "Validation rule",
         "securityRuleId": "Creation/save rule",

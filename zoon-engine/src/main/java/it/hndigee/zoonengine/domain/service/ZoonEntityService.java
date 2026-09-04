@@ -456,6 +456,7 @@ public class ZoonEntityService implements ZoonEntityUseCase{
             dto.setZoonDoc(entity.isZoonDoc());
             dto.setZoonNote(entity.isZoonNote());
             dto.setZoonAttachment(entity.isZoonAttachment());
+            dto.setZoonTag(entity.isZoonTag());
             dto.setSystemEntity(entity.isSystemEntity());
             return dto;
         }).toList();
@@ -732,6 +733,7 @@ public class ZoonEntityService implements ZoonEntityUseCase{
                 dto.setZoonDoc(zoonEntity.isZoonDoc());
                 dto.setZoonNote(zoonEntity.isZoonNote());
                 dto.setZoonAttachment(zoonEntity.isZoonAttachment());
+                dto.setZoonTag(zoonEntity.isZoonTag());
                 dto.setSystemEntity(zoonEntity.isSystemEntity());
                 entities.add(dto);
             }

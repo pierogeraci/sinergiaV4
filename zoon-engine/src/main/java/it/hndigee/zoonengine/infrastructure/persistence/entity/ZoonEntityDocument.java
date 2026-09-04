@@ -51,6 +51,8 @@ public class ZoonEntityDocument extends BaseZoonDocument {
     private boolean zoonEntity;
     private boolean zoonNote;
     private boolean zoonAttachment;
+    /** Abilita la gestione tag sull'entità. Default false per documenti esistenti senza campo. */
+    private boolean zoonTag;
     private boolean zoonDoc;
     private boolean systemEntity;
     private boolean latestVersion;

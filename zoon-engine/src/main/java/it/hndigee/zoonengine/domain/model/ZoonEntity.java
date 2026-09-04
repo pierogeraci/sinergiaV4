@@ -48,6 +48,8 @@ public class ZoonEntity {
     private boolean zoonEntity;
     private boolean zoonNote;
     private boolean zoonAttachment;
+    /** Abilita la gestione tag sull'entità. Sostituisce tagAddable/tagRemovable nei permessi. */
+    private boolean zoonTag;
     private boolean zoonDoc;
     private boolean systemEntity;
     private ZoonEntityStatus status;

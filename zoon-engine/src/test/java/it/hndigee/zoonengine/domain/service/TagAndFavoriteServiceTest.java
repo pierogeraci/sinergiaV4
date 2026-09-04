@@ -77,7 +77,6 @@ class TagAndFavoriteServiceTest {
                 zoonEntityUseCase,
                 itemUseCase,
                 profileManagementInterface,
-                mock(ItemValidationUseCase.class),
                 new ItemDocumentMapper()
         );
     }
@@ -341,8 +340,6 @@ class TagAndFavoriteServiceTest {
         when(zoonEntityUseCase.findByNameLastVersion(eq(ENTITY_NAME_RAW), eq(TENANT)))
                 .thenReturn(currentEntity);
 
-        when(zoonEntityUseCase.findByNameLastVersion(eq(TAG), eq(TENANT)))
-                .thenReturn(currentEntity(TAG));
         when(mongoDbOutputPort.save(any(ItemDocument.class), eq(TENANT), eq(TAG + INSTANCES)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 

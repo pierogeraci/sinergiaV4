@@ -65,6 +65,8 @@ public class ZoonEntityDTO {
     private boolean zoonEntity;
     private boolean zoonNote;
     private boolean zoonAttachment;
+    /** Abilita la gestione tag (checkbox entità, sostituisce tagAddable/tagRemovable nei permessi). */
+    private boolean zoonTag;
     private boolean zoonDoc;
     private boolean systemEntity;
     private Date creationDate;

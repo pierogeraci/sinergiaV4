@@ -139,6 +139,7 @@ public class ZoonEntityMapper implements InputObj2DomainObjMapper<ZoonEntityDTO,
         zoonEntity.setZoonEntity(inputRequest.isZoonEntity());
         zoonEntity.setZoonNote(inputRequest.isZoonNote());
         zoonEntity.setZoonAttachment(inputRequest.isZoonAttachment());
+        zoonEntity.setZoonTag(inputRequest.isZoonTag());
         zoonEntity.setZoonDoc(inputRequest.isZoonDoc());
         zoonEntity.setSystemEntity(inputRequest.isSystemEntity());
         zoonEntity.setStatus(
@@ -265,6 +266,7 @@ public class ZoonEntityMapper implements InputObj2DomainObjMapper<ZoonEntityDTO,
         dto.setZoonEntity(domainObject.isZoonEntity());
         dto.setZoonNote(domainObject.isZoonNote());
         dto.setZoonAttachment(domainObject.isZoonAttachment());
+        dto.setZoonTag(domainObject.isZoonTag());
         dto.setZoonDoc(domainObject.isZoonDoc());
         dto.setSystemEntity(domainObject.isSystemEntity());
         dto.setDeliveryStatus(domainObject.getStatus().getValue());

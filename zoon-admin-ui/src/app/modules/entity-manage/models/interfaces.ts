@@ -40,6 +40,7 @@ export interface IEntity extends baseZoonDocument{
   zoonEntity:boolean;
   zoonNote:boolean;
   zoonAttachment: boolean; // flg entity enables attachment tab in Client UI
+  zoonTag: boolean; // flg entity enables tag management in Client UI (replaces tagAddable/tagRemovable)
   creatable: boolean; // true = bottone Crea visibile nel Client UI, false = nascosto
 }
 
@@ -151,10 +152,12 @@ export interface IPermission extends baseZoonDocument {
   writableProperties: IComponents[];
   addableProperties: IComponents[];
   removableProperties: IComponents[];
-  // Permesso virtuale "tag": i tag non sono componenti dell'entità, quindi non compaiono
-  // nelle liste di componenti ma come flag dedicati sul permesso.
-  tagAddable?: boolean;   // consente di aggiungere/associare tag all'item
-  tagRemovable?: boolean; // consente di rimuovere i tag dall'item
+  // tagAddable/tagRemovable sono stati sostituiti dal flag zoonTag sull'entità.
+  // Mantenuti opzionali per compatibilità con dati legacy.
+  /** @deprecated usa zoonTag sull'entità */
+  tagAddable?: boolean;
+  /** @deprecated usa zoonTag sull'entità */
+  tagRemovable?: boolean;
 }
 
 export interface IWorkflow extends baseZoonDocument {

@@ -67,37 +67,31 @@ describe('WidgetPermissionsFormComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('exposes the virtual tag permission as two independent controls', async () => {
+  // I tag non sono più configurabili nei permessi: la capability "tag" deriva dal flag
+  // zoonTag sull'entità. Il form permessi non espone più tagAddable/tagRemovable.
+
+  it('does not expose tag controls in the permission form', async () => {
     await setup(null);
 
-    expect(component.permissionForm.get('tagAddable')).toBeTruthy();
-    expect(component.permissionForm.get('tagRemovable')).toBeTruthy();
+    expect(component.permissionForm.get('tagAddable')).toBeNull();
+    expect(component.permissionForm.get('tagRemovable')).toBeNull();
   });
 
-  it('denies the tag permission by default on a new permission', async () => {
-    await setup(null);
-
-    expect(component.permissionForm.get('tagAddable')?.value).toBeFalse();
-    expect(component.permissionForm.get('tagRemovable')?.value).toBeFalse();
-  });
-
-  it('sends the tag flags to the backend when creating a permission', async () => {
+  it('saves a new permission with name and label', async () => {
     await setup(null);
 
     component.permissionForm.patchValue({
       name: 'permessi_documento',
-      label: 'Permessi Documento',
-      tagAddable: true,
-      tagRemovable: false
+      label: 'Permessi Documento'
     });
     component.savePermission();
 
     const payload = permissionServiceSpy.saveNewPermission.calls.mostRecent().args[1] as any;
-    expect(payload.tagAddable).toBeTrue();
-    expect(payload.tagRemovable).toBeFalse();
+    expect(payload.name).toBe('permessi_documento');
+    expect(payload.label).toBe('Permessi Documento');
   });
 
-  it('reloads the tag flags of an existing permission into the form', async () => {
+  it('loads an existing permission into the form', async () => {
     await setup('permission-1', {
       id: 'permission-1',
       name: 'permessi_documento',
@@ -106,29 +100,23 @@ describe('WidgetPermissionsFormComponent', () => {
       readableComponent: [],
       writableComponent: [],
       addableComponent: [],
-      removableComponent: [],
-      tagAddable: true,
-      tagRemovable: true
+      removableComponent: []
     });
 
-    expect(component.permissionForm.get('tagAddable')?.value).toBeTrue();
-    expect(component.permissionForm.get('tagRemovable')?.value).toBeTrue();
+    expect(component.permissionForm.get('name')?.value).toBe('permessi_documento');
+    expect(component.permissionForm.get('label')?.value).toBe('Permessi Documento');
   });
 
-  it('keeps the tag flags when updating an existing permission', async () => {
+  it('updates an existing permission', async () => {
     await setup('permission-1', {
       id: 'permission-1',
       name: 'permessi_documento',
       label: 'Permessi Documento',
-      entityId: ENTITY_ID,
-      tagAddable: false,
-      tagRemovable: true
+      entityId: ENTITY_ID
     });
 
     component.savePermission();
 
-    const payload = permissionServiceSpy.updatePermission.calls.mostRecent().args[2] as any;
-    expect(payload.tagAddable).toBeFalse();
-    expect(payload.tagRemovable).toBeTrue();
+    expect(permissionServiceSpy.updatePermission).toHaveBeenCalled();
   });
 });

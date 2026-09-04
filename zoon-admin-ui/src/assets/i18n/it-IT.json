@@ -74,6 +74,8 @@
         "zoonNoteTooltip": "Abilita la sezione Note sugli item di questa entità nel Client UI",
         "zoonAttachment": "Abilita Allegati",
         "zoonAttachmentTooltip": "Abilita la sezione Allegati sugli item di questa entità nel Client UI",
+        "zoonTag": "Abilita Tag",
+        "zoonTagTooltip": "Abilita la gestione tag sugli item di questa entità nel Client UI",
         "layout": "Layout",
         "validationRuleId": "Regola di validazione",
         "securityRuleId": "Regola di creazione/salvataggio",

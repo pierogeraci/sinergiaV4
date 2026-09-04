@@ -240,26 +240,6 @@
         </ng-container>
       </div>
 
-      <!-- Tag (permesso virtuale): i tag non sono componenti dell'entità, quindi si abilitano
-           con due flag dedicati invece che dagli autocomplete dei componenti. -->
-      <div class="row gx-5 mt-3">
-        <div class="col-lg-12 col-md-12 col-sm-12">
-          <mat-label class="ps-1">{{ 'form.permission.label.tag' | translate }}</mat-label>
-        </div>
-        <div class="col-lg-6 col-md-6 col-sm-12 d-flex align-items-center mt-2">
-          <mat-slide-toggle formControlName="tagAddable" class="me-3"
-                            matTooltip="{{ 'form.permission.hint.tag' | translate }}">
-            {{ 'form.permission.label.tagAddable' | translate }}
-          </mat-slide-toggle>
-        </div>
-        <div class="col-lg-6 col-md-6 col-sm-12 d-flex align-items-center mt-2">
-          <mat-slide-toggle formControlName="tagRemovable" class="me-3"
-                            matTooltip="{{ 'form.permission.hint.tag' | translate }}">
-            {{ 'form.permission.label.tagRemovable' | translate }}
-          </mat-slide-toggle>
-        </div>
-      </div>
-
       <!-- Action buttons -->
       <ng-container *ngIf="!systemEntityFlg">
         <div class="d-flex justify-content-end mt-3">

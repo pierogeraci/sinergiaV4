@@ -1,7 +1,6 @@
 package it.hndigee.zoonengine.infrastructure.rest.controller.wsimpl;
 
 import it.hndigee.zoonengine.application.inputport.ItemUseCase;
-import it.hndigee.zoonengine.application.inputport.ItemValidationUseCase;
 import it.hndigee.zoonengine.application.inputport.ProfileManagementInterface;
 import it.hndigee.zoonengine.infrastructure.mapper.ItemDocumentMapper;
 import it.hndigee.zoonengine.application.inputport.ZoonEntityUseCase;
@@ -97,7 +96,6 @@ class TagAndFavoriteControllerTest {
                 zoonEntityUseCase,
                 itemUseCase,
                 profiles,
-                mock(ItemValidationUseCase.class),
                 new ItemDocumentMapper()
         );
 
@@ -137,15 +135,10 @@ class TagAndFavoriteControllerTest {
 
     /** Permessi effettivi restituiti per l'item taggato, sulla collection indicata. */
     /**
-     * Il tag è una risorsa interna scritta direttamente su Mongo, senza workflow: servono la
-     * definizione dell'entità "tag" e un salvataggio che restituisca il documento ricevuto.
+     * Il tag è una risorsa tecnica interna (come note e allegati): non richiede una ZoonEntity
+     * "tag" in Mongo. L'unico stub necessario è il salvataggio su mongoDbOutputPort.
      */
     private void stubTagEntity() {
-        ZoonEntity tagEntity = new ZoonEntity();
-        tagEntity.setId(new ObjectId());
-        tagEntity.setEntityName(TAG);
-        tagEntity.setLabelSingle(new Multilingual(TAG));
-        when(zoonEntityUseCase.findByNameLastVersion(eq(TAG), eq(TENANT))).thenReturn(tagEntity);
         when(mongoDbOutputPort.save(any(ItemDocument.class), eq(TENANT), eq(TAG + INSTANCES)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
     }
