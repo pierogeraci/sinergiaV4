@@ -1,7 +1,7 @@
 import {IEntitysFilters, SnackbarPositionTypes} from '../models';
 
 /** Version */
-export const ZOON_CLIENT_UI_VERSION = '1.9.4';
+export const ZOON_CLIENT_UI_VERSION = '1.0.0';
 
 export const ZOON_MOCK_PATH = 'mock/api';
 
