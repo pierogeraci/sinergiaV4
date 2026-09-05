@@ -102,8 +102,9 @@ public class BeanConfig {
      * ZoonSDK -> ItemSaveUseCase e chiuderebbero un ciclo di dipendenze fra bean.</p>
      */
     @Bean
-    ItemSaveService itemSaveService(MongoDbOutputPort<ItemDocument> mongoDbOutputPort, ItemDocumentMapper itemDocumentMapper, ZoonEntityUseCase zoonEntityUseCase, @org.springframework.context.annotation.Lazy ItemValidationUseCase itemValidationUseCase, @org.springframework.context.annotation.Lazy ItemTitleUseCase itemTitleUseCase) {
-        return new ItemSaveService(mongoDbOutputPort, itemDocumentMapper, zoonEntityUseCase, itemValidationUseCase, itemTitleUseCase);
+    @SuppressWarnings("rawtypes")
+    ItemSaveService itemSaveService(MongoDbOutputPort<ItemDocument> mongoDbOutputPort, ItemDocumentMapper itemDocumentMapper, ZoonEntityUseCase zoonEntityUseCase, @org.springframework.context.annotation.Lazy ItemValidationUseCase itemValidationUseCase, @org.springframework.context.annotation.Lazy ItemTitleUseCase itemTitleUseCase, MongoDbFileManagementOutputPort fileManagementPort) {
+        return new ItemSaveService(mongoDbOutputPort, itemDocumentMapper, zoonEntityUseCase, itemValidationUseCase, itemTitleUseCase, fileManagementPort);
     }
 
     /**

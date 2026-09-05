@@ -3,6 +3,7 @@ package it.hndigee.zoonengine.domain.service;
 import it.hndigee.zoonengine.application.inputport.ItemTitleUseCase;
 import it.hndigee.zoonengine.application.inputport.ItemValidationUseCase;
 import it.hndigee.zoonengine.application.inputport.ZoonEntityUseCase;
+import it.hndigee.zoonengine.application.outputport.MongoDbFileManagementOutputPort;
 import it.hndigee.zoonengine.application.outputport.MongoDbOutputPort;
 import it.hndigee.zoonengine.domain.model.Item;
 import it.hndigee.zoonengine.domain.model.ZoonEntity;
@@ -51,7 +52,8 @@ class ItemSaveServiceTest {
         when(mongoDbOutputPort.save(any(), anyString(), anyString()))
                 .thenAnswer(invocation -> invocation.getArgument(0));
         service = new ItemSaveService(mongoDbOutputPort, new ItemDocumentMapper(),
-                mock(ZoonEntityUseCase.class), itemValidationUseCase, itemTitleUseCase);
+                mock(ZoonEntityUseCase.class), itemValidationUseCase, itemTitleUseCase,
+                mock(MongoDbFileManagementOutputPort.class));
     }
 
     private Item item(LinkedHashMap<String, Object> data) {

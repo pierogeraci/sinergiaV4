@@ -289,8 +289,9 @@ export class ZoonAssetComponent implements OnChanges {
     // set in the store id asset selected
     this._zStoreSrv.setCurrentStateProperty('assetState', assetState);
 
-    // navigate to asset preview path
-    this._zoonSrv.executeNavigate(ASSET_PREVIEW_PATH);
+    // navigate to asset preview path; pass jcrUUID as :id and collectionName as query param
+    // so the URL is bookmarkable and shareable
+    this._zoonSrv.executeNavigateToPreview(ASSET_PREVIEW_PATH, asset.jcrUUID, { collectionName });
   }
 
   /**

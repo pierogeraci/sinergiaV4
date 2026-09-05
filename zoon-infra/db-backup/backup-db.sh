@@ -25,6 +25,10 @@ MONGO_DIR="$SNAP_DIR/mongo"
 
 PG_DUMP=/nix/store/bgwr5i8jf8jpg75rr53rz3fqv5k8yrwp-postgresql-16.10/bin/pg_dump
 NODE_BIN=$(which node 2>/dev/null || echo "node")
+PG_HOST="${PGHOST:-127.0.0.1}"
+PG_PORT="${PGPORT:-5432}"
+PG_USER="${PGUSER:-postgres}"
+PG_DATABASE="${PGDATABASE:-heliumdb}"
 
 echo "=== BACKUP DB ==="
 echo "Snapshot: $SNAP_DIR"
@@ -36,8 +40,10 @@ mkdir -p "$SNAP_DIR" "$MONGO_DIR"
 echo ""
 echo "[PG] Dump heliumdb..."
 $PG_DUMP \
-  -U postgres \
-  -d heliumdb \
+  -h "$PG_HOST" \
+  -p "$PG_PORT" \
+  -U "$PG_USER" \
+  -d "$PG_DATABASE" \
   --format=custom \
   --no-password \
   -f "$SNAP_DIR/pg-heliumdb.dump"
@@ -57,23 +63,23 @@ echo "[PG] Documentazione associazioni PG↔Mongo..."
   echo "Le colonne jcr_uuid in PG corrispondono al campo _id (come stringa esadecimale o UUID) nelle collection MongoDB."
   echo ""
   echo "--- utenti (ana_utn_tab.jcr_uuid ↔ UserCollection._id) ---"
-  psql -U postgres -d heliumdb -t -A -F'|' \
+  psql -h "$PG_HOST" -p "$PG_PORT" -U "$PG_USER" -d "$PG_DATABASE" -t -A -F'|' \
     -c "SELECT ide_utn, usd_utn, jcr_uuid FROM zoon_user_manager.ana_utn_tab ORDER BY ide_utn;" 2>/dev/null || echo "N/A"
   echo ""
   echo "--- profili (ana_pfl_utn_tab.jcr_uuid ↔ ProfileCollection._id) ---"
-  psql -U postgres -d heliumdb -t -A -F'|' \
+  psql -h "$PG_HOST" -p "$PG_PORT" -U "$PG_USER" -d "$PG_DATABASE" -t -A -F'|' \
     -c "SELECT ide_pfl_utn, jcr_uuid FROM zoon_user_manager.ana_pfl_utn_tab ORDER BY ide_pfl_utn;" 2>/dev/null || echo "N/A"
   echo ""
   echo "--- ruoli (ana_rol_tab.jcr_uuid ↔ RoleCollection._id) ---"
-  psql -U postgres -d heliumdb -t -A -F'|' \
+  psql -h "$PG_HOST" -p "$PG_PORT" -U "$PG_USER" -d "$PG_DATABASE" -t -A -F'|' \
     -c "SELECT ide_rol, ide_rol_def, jcr_uuid FROM zoon_user_manager.ana_rol_tab ORDER BY ide_rol;" 2>/dev/null || echo "N/A"
   echo ""
   echo "--- gruppi (ana_grp_tab.jcr_uuid ↔ GroupCollection._id) ---"
-  psql -U postgres -d heliumdb -t -A -F'|' \
+  psql -h "$PG_HOST" -p "$PG_PORT" -U "$PG_USER" -d "$PG_DATABASE" -t -A -F'|' \
     -c "SELECT ide_grp, nom_grp, jcr_uuid FROM zoon_user_manager.ana_grp_tab ORDER BY ide_grp;" 2>/dev/null || echo "N/A"
   echo ""
   echo "=== VERSIONI ==="
-  psql -U postgres -c "SELECT version();" 2>/dev/null | head -3 || echo "N/A"
+  psql -h "$PG_HOST" -p "$PG_PORT" -U "$PG_USER" -d "$PG_DATABASE" -c "SELECT version();" 2>/dev/null | head -3 || echo "N/A"
   $NODE_BIN --version 2>/dev/null || echo "node: N/A"
 } > "$SNAP_DIR/info.txt"
 echo "[PG] info.txt scritto"

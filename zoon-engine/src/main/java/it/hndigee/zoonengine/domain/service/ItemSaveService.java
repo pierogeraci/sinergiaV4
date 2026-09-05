@@ -4,6 +4,7 @@ import it.hndigee.zoonengine.application.inputport.ItemSaveUseCase;
 import it.hndigee.zoonengine.application.inputport.ItemTitleUseCase;
 import it.hndigee.zoonengine.application.inputport.ItemValidationUseCase;
 import it.hndigee.zoonengine.application.inputport.ZoonEntityUseCase;
+import it.hndigee.zoonengine.application.outputport.MongoDbFileManagementOutputPort;
 import it.hndigee.zoonengine.application.outputport.MongoDbOutputPort;
 import it.hndigee.zoonengine.domain.exception.ResourceNotFoundBusinessException;
 import it.hndigee.zoonengine.domain.model.Item;
@@ -12,6 +13,7 @@ import it.hndigee.zoonengine.infrastructure.mapper.ItemDocumentMapper;
 import it.hndigee.zoonengine.infrastructure.persistence.entity.ItemDocument;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.bson.types.ObjectId;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -56,6 +58,9 @@ public class ItemSaveService implements ItemSaveUseCase {
     private final ZoonEntityUseCase zoonEntityUseCase;
     private final ItemValidationUseCase itemValidationUseCase;
     private final ItemTitleUseCase itemTitleUseCase;
+    /** Usato per allineare metadata.itemId in GridFS dopo il commit di asset pending. */
+    @SuppressWarnings("rawtypes")
+    private final MongoDbFileManagementOutputPort fileManagementPort;
 
     @Override
     public Item save(Item item) {
@@ -101,7 +106,7 @@ public class ItemSaveService implements ItemSaveUseCase {
         }
         document.setModificationUser(currentUser);
         document.setModificationDate(Date.from(Instant.now()));
-        commitPendingZoonFileAssets(document.getData());
+        commitPendingZoonFileAssets(document.getData(), tenantId);
 
         ItemDocument saved = mongoDbOutputPort.save(document, tenantId, item.getCollectionName());
         Item savedItem = itemDocumentMapper.outputObj2DomainObj(saved);
@@ -146,13 +151,17 @@ public class ItemSaveService implements ItemSaveUseCase {
 
     /**
      * Processa le voci di {@code zoonFileAsset} presenti nel documento prima del salvataggio.
-     * Per ogni asset con {@code modifyForServer.upload} estrae l'ID del file GridFS (hex string)
-     * e lo imposta come {@code jcrUUID} e {@code itemId}, rimuovendo {@code modifyForServer}.
+     * Per ogni asset con {@code modifyForServer.upload} estrae l'ID del file GridFS (hex string),
+     * lo imposta come {@code jcrUUID} e {@code itemId} sul documento, rimuove {@code modifyForServer},
+     * e aggiorna anche il campo {@code metadata.itemId} del file in GridFS così che non resti orfano.
      * Le voci con {@code modifyForServer.delete=true} vengono eliminate dalla lista.
      * Gli asset già committati (senza {@code modifyForServer}) sono lasciati invariati.
+     *
+     * @param data     mappa {@code data} del documento item
+     * @param tenantId usato come nome del database MongoDB per il file management
      */
     @SuppressWarnings("unchecked")
-    private void commitPendingZoonFileAssets(Map<String, Object> data) {
+    private void commitPendingZoonFileAssets(Map<String, Object> data, String tenantId) {
         if (data == null) return;
         Object rawFileAsset = data.get(PROPERTY_ZOON_FILE_ASSET);
         if (!(rawFileAsset instanceof LinkedHashMap)) return;
@@ -192,6 +201,21 @@ public class ItemSaveService implements ItemSaveUseCase {
                 committedAsset.remove("modifyForServer");
                 log.debug("commitPendingZoonFileAssets: asset '{}' committed con jcrUUID={}", entry.getKey(), fileIdHex);
                 committed.add(committedAsset);
+                // Allinea metadata.itemId nel file GridFS: senza questo aggiornamento il file
+                // resta orfano (metadata.itemId = null) e il versionamento non lo trova tramite
+                // la query primaria per itemId.
+                if (ObjectId.isValid(fileIdHex)) {
+                    try {
+                        fileManagementPort.replaceMetadataFieldValue(
+                                new ObjectId(fileIdHex), "itemId", fileIdHex, tenantId);
+                        log.debug("commitPendingZoonFileAssets: metadata.itemId aggiornato su GridFS per file {}", fileIdHex);
+                    } catch (Exception e) {
+                        // Non-fatal: il fallback per ObjectId in AssetService garantisce il funzionamento
+                        // anche senza metadata.itemId, ma logghiamo l'anomalia per diagnostica.
+                        log.warn("commitPendingZoonFileAssets: impossibile aggiornare metadata.itemId su GridFS per file {}: {}",
+                                fileIdHex, e.getMessage());
+                    }
+                }
             }
             assetEntry.put(PROPERTY_ASSET_LIST, committed);
         }

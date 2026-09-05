@@ -13,7 +13,6 @@ const fs   = require('fs');
 const path = require('path');
 
 const MONGO_URI = 'mongodb://localhost:27017/?directConnection=true';
-const DB_NAME   = 'master';
 const inDir     = process.argv[2] || '/tmp/mongo-backup';
 
 // Ordine di import rispetta dipendenze tra collection
@@ -52,39 +51,51 @@ const IMPORT_ORDER = [
 
   const client = new MongoClient(MONGO_URI);
   await client.connect();
-  const db = client.db(DB_NAME);
+  // I nuovi snapshot hanno una directory per database. Manteniamo anche il
+  // formato storico piatto, interpretandolo come database master.
+  const databaseDirs = fs.readdirSync(inDir, { withFileTypes: true })
+    .filter(entry => entry.isDirectory())
+    .map(entry => entry.name);
+  const databases = databaseDirs.length > 0 ? databaseDirs : ['master'];
 
-  // Leggi tutti i file .json disponibili nella dir
-  const files = fs.readdirSync(inDir).filter(f => f.endsWith('.json'));
-  const available = new Set(files.map(f => path.basename(f, '.json')));
+  for (const dbName of databases) {
+    const db = client.db(dbName);
+    const dbDir = databaseDirs.length > 0 ? path.join(inDir, dbName) : inDir;
+    const files = fs.readdirSync(dbDir).filter(f => f.endsWith('.json'));
+    const available = new Set(files.map(f => path.basename(f, '.json')));
 
-  // Prima importa nell'ordine specificato, poi le eventuali rimanenti
-  const ordered   = IMPORT_ORDER.filter(c => available.has(c));
-  const remaining = [...available].filter(c => !IMPORT_ORDER.includes(c));
-  const toImport  = [...ordered, ...remaining];
+    // Prima importa master nell'ordine delle dipendenze, poi le eventuali
+    // collection rimanenti. ZoonEngine non ha dipendenze applicative.
+    const ordered = dbName === 'master'
+      ? IMPORT_ORDER.filter(c => available.has(c))
+      : [];
+    const remaining = [...available].filter(c => !IMPORT_ORDER.includes(c));
+    const toImport = [...ordered, ...remaining];
 
-  // Deduplica (Action2Entity appare due volte nell'ordine per errore storico)
-  const seen = new Set();
-  const deduped = toImport.filter(c => { if (seen.has(c)) return false; seen.add(c); return true; });
+    const seen = new Set();
+    const deduped = toImport.filter(c => {
+      if (seen.has(c)) return false;
+      seen.add(c);
+      return true;
+    });
 
-  console.log(`[mongo-import] DB: ${DB_NAME}  file trovati: ${files.length}`);
+    console.log(`[mongo-import] DB: ${dbName}  file trovati: ${files.length}`);
 
-  for (const name of deduped) {
-    const inFile = path.join(inDir, `${name}.json`);
-    if (!fs.existsSync(inFile)) { console.log(`[mongo-import]   ${name}: file mancante, salto`); continue; }
+    for (const name of deduped) {
+      const inFile = path.join(dbDir, `${name}.json`);
+      const raw = fs.readFileSync(inFile, 'utf8');
+      const docs = EJSON.parse(raw);
 
-    const raw  = fs.readFileSync(inFile, 'utf8');
-    const docs = EJSON.parse(raw);
+      if (!Array.isArray(docs) || docs.length === 0) {
+        console.log(`[mongo-import]   ${dbName}.${name}: vuoto, salto`);
+        continue;
+      }
 
-    if (!Array.isArray(docs) || docs.length === 0) {
-      console.log(`[mongo-import]   ${name}: vuoto, salto`);
-      continue;
+      const col = db.collection(name);
+      await col.deleteMany({});
+      await col.insertMany(docs, { ordered: false });
+      console.log(`[mongo-import]   ${dbName}.${name}: ${docs.length} documenti inseriti`);
     }
-
-    const col = db.collection(name);
-    await col.deleteMany({});                  // svuota
-    await col.insertMany(docs, { ordered: false });
-    console.log(`[mongo-import]   ${name}: ${docs.length} documenti inseriti`);
   }
 
   await client.close();

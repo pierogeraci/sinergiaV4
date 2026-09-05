@@ -1,5 +1,6 @@
 import {Component, ElementRef, OnDestroy, OnInit, ViewChild} from '@angular/core';
 import {Location} from '@angular/common';
+import {ActivatedRoute} from '@angular/router';
 import {MatDialog} from '@angular/material/dialog';
 import {DomSanitizer, SafeResourceUrl} from '@angular/platform-browser';
 import {HttpResponse} from '@angular/common/http';
@@ -82,7 +83,8 @@ export class ZoonAssetPreviewComponent implements OnInit, OnDestroy {
               private matDialog: MatDialog,
               private location: Location,
               private _zAssetHttpSrv: ZoonAssetHttpService,
-              private _sanitizer: DomSanitizer) {
+              private _sanitizer: DomSanitizer,
+              private _route: ActivatedRoute) {
 
     // init var
     this.subscriptionCollection = {} as ISubscriptionCollection;
@@ -107,7 +109,7 @@ export class ZoonAssetPreviewComponent implements OnInit, OnDestroy {
     // Defer header hide to avoid NG0100 (changing parent binding mid-CD cycle)
     setTimeout(() => this.zViewHeaderSvr.setViewHeaderApp(false), 0);
 
-    // subscription for asset state
+    // subscription for asset state (in-app navigation: store populated before route change)
     this.subscriptionCollection.getassetState =
       this._zStoreSrv.getPropertySubject$(['clientState', 'current', 'assetState'])
         .pipe(
@@ -136,6 +138,32 @@ export class ZoonAssetPreviewComponent implements OnInit, OnDestroy {
           this.getAllVersion();
         });
 
+    // Fallback per navigazione diretta (bookmark / link condiviso):
+    // se dopo un macrotask lo store è ancora vuoto, recupera idAsset e collectionName dalla URL.
+    // La store subscription sopra si è già eseguita in modo sincrono se lo store aveva dati:
+    // in quel caso this.assetConfig.idAsset è già valorizzato e il fallback non fa nulla.
+    setTimeout(() => {
+      if (this.assetConfig?.idAsset) {
+        return; // store già valorizzato dalla navigazione in-app
+      }
+      const snapshot = this._route.snapshot;
+      const idAsset = snapshot.paramMap.get('id');
+      const collectionName = snapshot.queryParamMap.get('collectionName') ?? '';
+      if (!idAsset) {
+        return; // URL non contiene :id, niente da fare
+      }
+      this.assetConfig = {
+        idAsset,
+        collectionName,
+        // Permessi di default: il backend applica la propria autorizzazione
+        permissions: {visible: true},
+        consultation: false,
+        assetChanged: false,
+      } as IAssetState;
+      this.consultation = false;
+      this.isLoading = true;
+      this.getAllVersion();
+    }, 0);
   }
 
   ngOnDestroy(): void {

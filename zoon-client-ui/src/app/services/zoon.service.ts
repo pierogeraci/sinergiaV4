@@ -53,6 +53,20 @@ export class ZoonService {
   }
 
   /**
+   * Navigate to a parametric route using an explicit id segment and optional query params.
+   * Use this instead of executeNavigate when the route id must survive a bookmark or a shared link.
+   *
+   * @param {string} basePath  – base route without trailing id (e.g. 'item/asset_preview')
+   * @param {string} id        – the id that fills the ':id' segment (e.g. asset.jcrUUID)
+   * @param {Record<string,string>} queryParams – additional query parameters (e.g. { collectionName: '...' })
+   */
+  executeNavigateToPreview(basePath: string, id: string, queryParams: Record<string, string> = {}): void {
+    const completedPath = basePath + '/' + id;
+    this._zStoreSrv.setCurrentStateProperty('activePath', completedPath);
+    this._router.navigate([completedPath], { queryParams });
+  }
+
+  /**
    * Generate Domain url
    * @return string
    */
