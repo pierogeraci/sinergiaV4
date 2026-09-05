@@ -3,7 +3,8 @@
   height: calc(100% - 56px);
 }
 
-/* Embedded PDF viewer: fills the preview area so the document is readable */
+/* Embedded PDF viewer (<iframe>): fills the preview area so the document is readable.
+   Works in Chrome 105+, Firefox and Safari. border:0 removes the default iframe border. */
 .zoon-widget-preview__pdf-viewer {
   width: 100%;
   height: 100%;
@@ -11,14 +12,9 @@
   border: 0;
 }
 
-/* Native <object> fallback for browsers that do not provide an embedded PDF viewer */
-.zoon-widget-preview__pdf-fallback {
-  min-height: 480px;
-  height: 100%;
+/* Download strip shown below the iframe so the user can always save the PDF */
+.zoon-widget-preview__pdf-download-strip {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 2rem;
-  background: #f8f9fa;
+  justify-content: flex-end;
+  padding: 0.5rem 0.25rem 0;
 }

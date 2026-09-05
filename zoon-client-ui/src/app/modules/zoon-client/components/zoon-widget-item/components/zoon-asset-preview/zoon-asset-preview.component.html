@@ -30,22 +30,23 @@
             <!-- original image content -->
             <img *ngIf="previewKind === 'image'" [src]="imageSrc" class="img-fluid"
                  attr.alt="{{selected?.originalFileName}}">
-            <!-- original PDF content; object fallback is shown when the browser has no PDF viewer -->
-            <object *ngIf="previewKind === 'pdf'" [data]="pdfSrc" type="application/pdf"
-                    class="zoon-widget-preview__pdf-viewer"
-                    attr.aria-label="{{selected?.originalFileName}}">
-              <div class="zoon-widget-preview__pdf-fallback">
-                <mat-icon class="zs-text-color-alluminium zs-icon__size--xxl">picture_as_pdf</mat-icon>
-                <strong>{{'zoon-asset-preview.pdf-viewer-unavailable' | translate}}</strong>
-                <p class="mt-2 mb-3">{{'zoon-asset-preview.pdf-download-prompt' | translate}}</p>
-                <a class="btn btn-primary d-inline-flex align-items-center"
+            <!-- original PDF content rendered via iframe (works in Chrome 105+, Firefox, Safari) -->
+            <ng-container *ngIf="previewKind === 'pdf'">
+              <iframe [src]="pdfSrc"
+                      class="zoon-widget-preview__pdf-viewer"
+                      attr.title="{{selected?.originalFileName}}"
+                      attr.aria-label="{{selected?.originalFileName}}">
+              </iframe>
+              <!-- download strip: always visible so the user can save the file regardless of the browser's built-in PDF viewer -->
+              <div class="zoon-widget-preview__pdf-download-strip">
+                <a class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center"
                    [href]="pdfDownloadSrc"
                    [download]="selected?.originalFileName">
-                  <mat-icon class="me-2">download</mat-icon>
+                  <mat-icon class="me-1 zs-icon__size--sm">download</mat-icon>
                   {{'zoon-asset-preview.pdf-download' | translate}}
                 </a>
               </div>
-            </object>
+            </ng-container>
             <!-- fallback: first page thumbnail generated server side -->
             <img *ngIf="previewKind === 'thumbnail'" [src]="img" class="img-fluid"
                  attr.alt="{{selected?.originalFileName}}">
