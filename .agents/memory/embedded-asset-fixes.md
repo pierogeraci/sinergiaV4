@@ -50,6 +50,16 @@ vuota non toglie nulla al primo caricamento.
 **How to apply**: vale per ogni punto che costruisce il DTO di un item nuovo; gli item salvati prima di questa scelta
 conservano il segnaposto persistito e vanno bonificati a parte.
 
+## Lock/unlock dell'asset embedded
+Il lock non agisce sull'asset ma sul **documento item padre**: il motore imposta `data.locked` sull'item
+identificato dall'id ricevuto, nella collection ricevuta. Il `jcrUUID` esposto per un asset embedded è l'id
+del file GridFS e non corrisponde a nessun `_id` della collection degli item, quindi inviarlo non aggiorna nulla.
+
+**Why**: gli asset non sono documenti di primo livello; l'unico ObjectId risolvibile nella collection è quello dell'item padre.
+
+**How to apply**: ogni chiamata asset-level (versioni, preview, lock/unlock) va risolta con id e collection dell'item padre.
+Attenzione: un id che non risolve non produce errore, l'update torna semplicemente `modifiedCount = 0`.
+
 ## How to apply
 - Documenti salvati prima del fix con `resources.Id` come Map: richiedono migrazione manuale o re-upload del file.
 - ZoonContent.getContent().getName() = chiave in zoonFileAsset (es. `"documentoAsset"`).

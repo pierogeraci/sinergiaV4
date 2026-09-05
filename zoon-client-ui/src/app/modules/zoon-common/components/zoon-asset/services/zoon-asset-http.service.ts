@@ -149,16 +149,23 @@ export class ZoonAssetHttpService {
 
   /**
    * Lock asset document
-   * @param {string} jcrUUID
+   * The backend (`PUT /clients/users/profiles/items/assets/lock/`) declares `@RequestHeader()`
+   * without an explicit name, so the header names must match the Java parameter names:
+   * `assetId` and `collectionName`. Sending `jcrUUID` made the request fail binding.
+   * Assets are embedded in the parent item, so `itemId` is the parent item id and
+   * `collectionName` its Mongo collection: the engine sets `data.locked` on that document.
+   * @param {string} itemId - id of the item owning the asset
+   * @param {string} collectionName - Mongo collection of the item
    * @return {Observable<any>} Observable del rest di getAssetLock
    */
-  getAssetLock(jcrUUID: string): Observable<any> {
+  getAssetLock(itemId: string, collectionName: string): Observable<any> {
     // get path
     const url = this._zAssetPathSrv.getAssetLock();
 
     // add params to the header
     let headers = new HttpHeaders();
-    headers = headers.append('jcrUUID', jcrUUID);
+    headers = headers.append('assetId', itemId);
+    headers = headers.append('collectionName', collectionName);
 
     return this._http.put<any>(url, null, {headers})
       .pipe(
@@ -174,16 +181,19 @@ export class ZoonAssetHttpService {
 
   /**
    * Unlock asset document
-   * @param {string} jcrUUID
+   * Same header contract as {@link getAssetLock}: `assetId` + `collectionName`.
+   * @param {string} itemId - id of the item owning the asset
+   * @param {string} collectionName - Mongo collection of the item
    * @return {Observable<any>} Observable del rest di getAssetUnlock
    */
-  getAssetUnlock(jcrUUID: string): Observable<any> {
+  getAssetUnlock(itemId: string, collectionName: string): Observable<any> {
     // get path
     const url = this._zAssetPathSrv.getAssetUnlock();
 
     // add params to the header
     let headers = new HttpHeaders();
-    headers = headers.append('jcrUUID', jcrUUID);
+    headers = headers.append('assetId', itemId);
+    headers = headers.append('collectionName', collectionName);
 
     return this._http.put<any>(url, null, {headers})
       .pipe(

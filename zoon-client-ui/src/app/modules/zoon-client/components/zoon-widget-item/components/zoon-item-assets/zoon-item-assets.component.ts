@@ -616,7 +616,7 @@ export class ZoonItemAssetsComponent implements OnInit, OnDestroy, AfterViewInit
 
     const assetState = {
       idAsset: asset.jcrUUID,
-      collectionName: ((this.item?.data?.entityJcrName || '') + 'Instances') || '',
+      collectionName: this.getItemCollectionName(),
       permissions: asset.permissions,
       consultation: !!this._zStoreSrv.getAssetsState('consultation') || !!asset.owner,
       assetChanged: false
@@ -795,6 +795,26 @@ export class ZoonItemAssetsComponent implements OnInit, OnDestroy, AfterViewInit
   }
 
   /**
+   * Mongo collection of the item that owns the assets.
+   * Assets are embedded in the item document, so every asset-level call
+   * (versions, preview, lock/unlock) is resolved against this collection.
+   * @return {string} collection name of the parent item
+   */
+  getItemCollectionName(): string {
+    return (this.item?.data?.entityJcrName || '') + 'Instances';
+  }
+
+  /**
+   * True when the parent item context (id + entity name) is available.
+   * Lock/unlock target the parent item document, so without it the request
+   * would be sent with an empty id or the bare 'Instances' collection and fail server side.
+   * @return {boolean} whether the parent item context can be used
+   */
+  hasItemContext(): boolean {
+    return !!this.item?.data?.jcrUUID && !!this.item?.data?.entityJcrName;
+  }
+
+  /**
    * Verify permission for action
    * @param {string} entityJcrName
    * @param {string} permission
@@ -810,7 +830,13 @@ export class ZoonItemAssetsComponent implements OnInit, OnDestroy, AfterViewInit
    * @param asset
    */
   getLockAsset(asset: IAsset): void {
-    this._zAssetHttpSrv.getAssetLock(asset.jcrUUID)
+    // no parent item context: nothing to lock, avoid an invalid request
+    if (!this.hasItemContext()) {
+      this.isLoading = false;
+      return;
+    }
+
+    this._zAssetHttpSrv.getAssetLock(this.item.data.jcrUUID, this.getItemCollectionName())
       .subscribe(response => {
 
           // view snackbar success
@@ -833,7 +859,13 @@ export class ZoonItemAssetsComponent implements OnInit, OnDestroy, AfterViewInit
    * @param {IAsset} asset
    */
   getAssetUnlock(asset: IAsset): void {
-    this._zAssetHttpSrv.getAssetUnlock(asset.jcrUUID)
+    // no parent item context: nothing to unlock, avoid an invalid request
+    if (!this.hasItemContext()) {
+      this.isLoading = false;
+      return;
+    }
+
+    this._zAssetHttpSrv.getAssetUnlock(this.item.data.jcrUUID, this.getItemCollectionName())
       .subscribe(response => {
 
           // reset itemState
