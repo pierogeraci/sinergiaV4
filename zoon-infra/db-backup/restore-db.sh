@@ -1,6 +1,6 @@
 #!/bin/bash
 # =============================================================================
-# restore-db.sh — Ripristina PostgreSQL (heliumdb) + MongoDB (master) da snapshot
+# restore-db.sh — Ripristina PostgreSQL (heliumdb) + MongoDB da snapshot
 #
 # Uso:  bash restore-db.sh [snapshot-dir]
 #       Se snapshot-dir è omesso usa db-backup/snapshots/latest

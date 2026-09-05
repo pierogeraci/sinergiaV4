@@ -14,12 +14,13 @@ zoon-infra/db-backup/
     └── YYYY-MM-DD_HH-MM-SS[-etichetta]/
         ├── pg-heliumdb.dump    # Dump PostgreSQL (formato custom)
         ├── mongo/              # Collection MongoDB in EJSON
-        │   ├── UserCollection.json
-        │   ├── ProfileCollection.json
-        │   ├── RoleCollection.json
-        │   ├── GroupCollection.json
-        │   ├── ZoonEntityModel.json
-        │   └── ...
+        │   ├── master/
+        │   │   ├── UserCollection.json
+        │   │   ├── ProfileCollection.json
+        │   │   └── ...
+        │   └── ZoonEngine/
+        │       ├── KieServerConfig.json
+        │       └── ...
         └── info.txt            # Metadati e associazioni PG↔MongoDB
 ```
 
@@ -82,7 +83,7 @@ bash /home/runner/workspace/zoon-infra/db-backup/backup-db.sh "post-config"
 - **`zoon_client`**: sessioni client
 - **`public`**: tabelle Flyway/Liquibase
 
-### MongoDB (`master`)
+### MongoDB (`master` e `ZoonEngine`)
 - **Entity model**: `ZoonEntityModel`, `ZoonEntityHierarchy`
 - **Identity**: `UserCollection`, `ProfileCollection`, `RoleCollection`, `GroupCollection`, `ZoonApplicationRoleModel`
 - **Struttura entità**: `Property2Entity`, `Property2Structured`, `Layout2Entity`, `Component2Layout`, `Component2Permission`

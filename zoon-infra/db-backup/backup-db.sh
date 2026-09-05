@@ -1,11 +1,11 @@
 #!/bin/bash
 # =============================================================================
-# backup-db.sh — Snapshot completo di PostgreSQL (heliumdb) + MongoDB (master)
+# backup-db.sh — Snapshot completo di PostgreSQL (heliumdb) + MongoDB
 #
 # Uso:      bash backup-db.sh [etichetta]
 # Output:   db-backup/snapshots/<timestamp>[-etichetta]/
 #             pg-heliumdb.dump   — dump custom PostgreSQL (pg_restore compatibile)
-#             mongo/<collection>.json — ogni collection in EJSON
+#             mongo/<database>/<collection>.json — ogni collection in EJSON
 #             info.txt           — metadati e associazioni PG↔Mongo
 #
 # Le associazioni tra i due DB vengono documentate in info.txt:
@@ -99,7 +99,7 @@ if [ ! -f /tmp/mongonode/node_modules/mongodb/package.json ]; then
 fi
 
 $NODE_BIN "$SCRIPT_DIR/mongo-export.js" "$MONGO_DIR"
-MONGO_COUNT=$(ls "$MONGO_DIR"/*.json 2>/dev/null | wc -l)
+MONGO_COUNT=$(find "$MONGO_DIR" -type f -name '*.json' | wc -l)
 echo "[Mongo] OK — $MONGO_COUNT file JSON in $MONGO_DIR"
 
 # ---------------------------------------------------------------------------
