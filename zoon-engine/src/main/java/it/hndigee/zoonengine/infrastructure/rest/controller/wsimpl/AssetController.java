@@ -132,9 +132,10 @@ public class AssetController {
     })
     public LinkedHashMap<String, Object> getAssets(
             @RequestHeader(X_TENANT_ID) String tenantId,
+            @RequestHeader(X_PROFILE_ID) String currentProfile,
             @RequestParam("itemId") String itemId,
             @RequestParam("collectionName") String collectionName) {
-        return assetUseCase.getAssets(itemId, collectionName, tenantId);
+        return assetUseCase.getAssets(itemId, collectionName, tenantId, currentProfile);
     }
 
     /**
@@ -149,9 +150,10 @@ public class AssetController {
     })
     public LinkedHashMap<String, Object> getAllItemAssets(
             @RequestHeader(X_TENANT_ID) String tenantId,
+            @RequestHeader(X_PROFILE_ID) String currentProfile,
             @RequestHeader("itemId") String itemId,
             @RequestHeader("collectionName") String collectionName) {
-        return assetUseCase.getAssets(itemId, collectionName, tenantId);
+        return assetUseCase.getAssets(itemId, collectionName, tenantId, currentProfile);
     }
 
 

@@ -19,5 +19,9 @@ public interface AssetUseCase {
 
     Object unlockVersionableAsset(String jcrUUID, String collectionName, String tenantId, String currentUser);
 
-    LinkedHashMap<String, Object> getAssets(String itemId, String collectionName, String tenantId);
+    LinkedHashMap<String, Object> getAssets(
+            String itemId,
+            String collectionName,
+            String tenantId,
+            String currentProfileId);
 }

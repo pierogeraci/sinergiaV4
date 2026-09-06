@@ -6,6 +6,7 @@ import it.hndigee.zoonengine.application.inputport.ProfileManagementInterface;
 import it.hndigee.zoonengine.application.inputport.ZoonEntityUseCase;
 import it.hndigee.zoonengine.application.inputport.ZoonSDKUseCase;
 import it.hndigee.zoonengine.domain.ZoonPermission;
+import it.hndigee.zoonengine.domain.exception.BusinessRuleViolationException;
 import it.hndigee.zoonengine.domain.exception.ResourceNotFoundBusinessException;
 import it.hndigee.zoonengine.domain.exception.TechnicalException;
 import it.hndigee.zoonengine.domain.model.*;
@@ -466,12 +467,32 @@ public class AssetService implements AssetUseCase {
         if (tenantId == null) {
             throw new IllegalArgumentException(TENANT_ID_NULL_ERROR_CODE);
         }
-        UpdateResult resp = mongoDbAdapter.replaceFieldValue(new ObjectId(itemId), DATA + PROPERTY_LOCKED, true, null, null, tenantId, collectionName, currentUser);
+        if (currentUser == null || currentUser.isBlank()) {
+            throw new IllegalArgumentException(PROFILE_ID_NULL_ERROR_CODE);
+        }
 
-//        Item item = zoonSDKUseCase.getItemById(new ObjectId(itemId),collectionName,tenantId);
-//        item.getItemDTO().getData().put(PROPERTY_LOCKED,true);
-//        Item updateItem = zoonSDKUseCase.updateItem(item);
-        return resp != null && resp.getModifiedCount() > 0;
+        Item item = zoonSDKUseCase.getItemById(new ObjectId(itemId), collectionName, tenantId);
+        Object lockOwner = item.getItemDTO().getData().get(PROPERTY_LOCK_OWNER_PROFILE_ID);
+        boolean alreadyLocked = Boolean.TRUE.equals(item.getItemDTO().getData().get(PROPERTY_LOCKED));
+
+        if (alreadyLocked && lockOwner != null && !currentUser.equals(String.valueOf(lockOwner))) {
+            throw new BusinessRuleViolationException(
+                    "Asset already locked by another profile",
+                    BUSINESS_RULE_VIOLATION_ERROR_CODE);
+        }
+        if (alreadyLocked && currentUser.equals(String.valueOf(lockOwner))) {
+            return true;
+        }
+
+        UpdateResult lockResult = mongoDbAdapter.updateAssetLock(
+                new ObjectId(itemId), true, currentUser, tenantId, collectionName);
+
+        if (lockResult == null || lockResult.getModifiedCount() == 0) {
+            throw new BusinessRuleViolationException(
+                    "Asset lock did not update the parent item",
+                    BUSINESS_RULE_VIOLATION_ERROR_CODE);
+        }
+        return true;
     }
 
     /**
@@ -497,9 +518,34 @@ public class AssetService implements AssetUseCase {
         if (tenantId == null) {
             throw new IllegalArgumentException(TENANT_ID_NULL_ERROR_CODE);
         }
-        UpdateResult resp = mongoDbAdapter.replaceFieldValue(new ObjectId(itemId), DATA + PROPERTY_LOCKED, false, null, null, tenantId, collectionName, currentUser);
+        if (currentUser == null || currentUser.isBlank()) {
+            throw new IllegalArgumentException(PROFILE_ID_NULL_ERROR_CODE);
+        }
 
-        return resp != null && resp.getModifiedCount() > 0;
+        Item item = zoonSDKUseCase.getItemById(new ObjectId(itemId), collectionName, tenantId);
+        boolean locked = Boolean.TRUE.equals(item.getItemDTO().getData().get(PROPERTY_LOCKED));
+        Object lockOwner = item.getItemDTO().getData().get(PROPERTY_LOCK_OWNER_PROFILE_ID);
+
+        if (!locked) {
+            throw new BusinessRuleViolationException(
+                    "Asset is not locked",
+                    BUSINESS_RULE_VIOLATION_ERROR_CODE);
+        }
+        if (lockOwner != null && !currentUser.equals(String.valueOf(lockOwner))) {
+            throw new BusinessRuleViolationException(
+                    "Asset is locked by another profile",
+                    BUSINESS_RULE_VIOLATION_ERROR_CODE);
+        }
+
+        UpdateResult unlockResult = mongoDbAdapter.updateAssetLock(
+                new ObjectId(itemId), false, currentUser, tenantId, collectionName);
+
+        if (unlockResult == null || unlockResult.getModifiedCount() == 0) {
+            throw new BusinessRuleViolationException(
+                    "Asset unlock did not update the parent item",
+                    BUSINESS_RULE_VIOLATION_ERROR_CODE);
+        }
+        return true;
     }
 
     /**
@@ -514,7 +560,11 @@ public class AssetService implements AssetUseCase {
      * @throws IllegalArgumentException          se parametri obbligatori sono nulli
      */
     @Override
-    public LinkedHashMap<String, Object> getAssets(String itemId, String collectionName, String tenantId) {
+    public LinkedHashMap<String, Object> getAssets(
+            String itemId,
+            String collectionName,
+            String tenantId,
+            String currentProfileId) {
 
         if (itemId == null) {
             throw new IllegalArgumentException(ITEM_ID_NULL_ERROR_CODE);
@@ -536,6 +586,12 @@ public class AssetService implements AssetUseCase {
         List<LinkedHashMap<String, Object>> itemAssetList = new ArrayList<>();
         Item item = zoonSDKUseCase.getItemById(new ObjectId(itemId), collectionName, tenantId);
         LinkedHashMap<String, Object> zoonFileAsset = (LinkedHashMap<String, Object>) item.getItemDTO().getData().get(PROPERTY_ZOON_FILE_ASSET);
+        boolean locked = Boolean.TRUE.equals(item.getItemDTO().getData().get(PROPERTY_LOCKED));
+        Object rawLockOwnerProfileId = item.getItemDTO().getData().get(PROPERTY_LOCK_OWNER_PROFILE_ID);
+        String lockOwnerProfileId = locked && rawLockOwnerProfileId != null
+                && !String.valueOf(rawLockOwnerProfileId).isBlank()
+                ? String.valueOf(rawLockOwnerProfileId)
+                : null;
 
         // zoonEntityModelId is stored as a top-level ItemDocument field, not inside the data map.
         // Prefer looking up the entity by its JCR name (which IS in data) so we don't depend on
@@ -549,7 +605,6 @@ public class AssetService implements AssetUseCase {
         // Iterate all asset-type entries in zoonFileAsset (e.g. "documentoAsset", "invoiceAsset"),
         // not just the legacy hardcoded "asset" key.
         if (zoonFileAsset != null) {
-            String profileId = String.valueOf(item.getCurrentUserInfo().get(CURRENT_PROFILE));
             for (Map.Entry<String, Object> entry : zoonFileAsset.entrySet()) {
                 String assetEntityJcrName = entry.getKey();
                 if (!(entry.getValue() instanceof LinkedHashMap)) continue;
@@ -563,7 +618,8 @@ public class AssetService implements AssetUseCase {
                 for (LinkedHashMap<String, Object> asset : assetList) {
                     // Skip uncommitted (pending-upload) assets — they have no jcrUUID/itemId yet
                     if (asset.get("jcrUUID") == null && asset.get(PROPERTY_ITEM_ID) == null) continue;
-                    LinkedHashMap<String, Object> itemAsset = setItemAsset(asset, propertyNames, tenantId, profileId);
+                    LinkedHashMap<String, Object> itemAsset = setItemAsset(
+                            asset, propertyNames, tenantId, lockOwnerProfileId, currentProfileId);
                     itemAsset.put("entityJcrName", assetEntityJcrName);
                     if (entityLabel != null) itemAsset.put(PROPERTY_ENTITY_LABEL_MULTILINGUAL, entityLabel);
                     itemAssetList.add(itemAsset);
@@ -616,6 +672,17 @@ public class AssetService implements AssetUseCase {
         return assetsDTO;
     }
 
+    /**
+     * Legacy overload retained for direct service callers. Without a request
+     * profile, no owner is marked as belonging to the current profile.
+     */
+    public LinkedHashMap<String, Object> getAssets(
+            String itemId,
+            String collectionName,
+            String tenantId) {
+        return getAssets(itemId, collectionName, tenantId, null);
+    }
+
     private LinkedHashMap<String, Object> getWeakReferenceMapProfileById(String profileId, String tenantId) {
         ZoonProfileModel profile = profileManagementInterface.getProfileById(profileId, tenantId);
         LinkedHashMap<String, Object> weakReferenceMap = new LinkedHashMap();
@@ -633,10 +700,16 @@ public class AssetService implements AssetUseCase {
      * @param asset         mappa dell'asset di partenza (contiene id, entityName, resources, version, ecc.)
      * @param propertyNames elenco dei nomi di proprietà da riversare nell'asset
      * @param tenantId      identificativo del tenant (per risolvere il profilo)
-     * @param profileId     id del profilo corrente, usato come owner
+     * @param lockOwnerProfileId id del profilo che ha acquisito il lock, null se l'item è libero
+     * @param currentProfileId   id del profilo corrente, usato per valorizzare myProfile
      * @return              mappa asset arricchita pronta per la serializzazione verso il client
      */
-    public LinkedHashMap<String, Object> setItemAsset(LinkedHashMap<String, Object> asset, List<String> propertyNames, String tenantId, String profileId) {
+    public LinkedHashMap<String, Object> setItemAsset(
+            LinkedHashMap<String, Object> asset,
+            List<String> propertyNames,
+            String tenantId,
+            String lockOwnerProfileId,
+            String currentProfileId) {
         LinkedHashMap<String, Object> itemAsset = new LinkedHashMap<>();
         // Prefer jcrUUID field; fall back to itemId for backwards compatibility
         Object id = asset.get("jcrUUID") != null ? asset.get("jcrUUID") : asset.get(PROPERTY_ITEM_ID);
@@ -649,9 +722,11 @@ public class AssetService implements AssetUseCase {
             itemAsset.put(name, asset.get(name));
         }
         itemAsset.put(RESOURCES, asset.get(RESOURCES));
-        LinkedHashMap<String, Object> owner = getWeakReferenceMapProfileById(profileId, tenantId);
-        owner.put(MY_PROFILE, Boolean.TRUE);
-        itemAsset.put(PROPERTY_OWNER, owner);
+        if (lockOwnerProfileId != null) {
+            LinkedHashMap<String, Object> owner = getWeakReferenceMapProfileById(lockOwnerProfileId, tenantId);
+            owner.put(MY_PROFILE, lockOwnerProfileId.equals(currentProfileId));
+            itemAsset.put(PROPERTY_OWNER, owner);
+        }
 
         return itemAsset;
     }

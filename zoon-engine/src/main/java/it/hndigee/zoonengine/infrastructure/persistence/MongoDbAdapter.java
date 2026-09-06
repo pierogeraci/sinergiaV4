@@ -41,6 +41,9 @@ import java.util.Optional;
 import java.util.function.Supplier;
 
 import static it.hndigee.zoonengine.domain.exception.BusinessExceptionErrorCode.*;
+import static it.hndigee.zoonengine.domain.utils.ConstEntityProperty.DATA;
+import static it.hndigee.zoonengine.domain.utils.ConstEntityProperty.PROPERTY_LOCKED;
+import static it.hndigee.zoonengine.domain.utils.ConstEntityProperty.PROPERTY_LOCK_OWNER_PROFILE_ID;
 
 
 @Slf4j
@@ -785,6 +788,66 @@ public class MongoDbAdapter<T> implements MongoDbOutputPort<T> {
             log.warn("No document found with id: {} and field: {} to replace oldId: {} with newId: {} in collection: {}", id, fieldName, newFieldValue, collectionName);
         }
 
+        return result;
+    }
+
+    /**
+     * Atomically updates the lock state and its owner on an item document.
+     * A lock can only be acquired when the item is unlocked (or when a legacy
+     * locked item has no owner); an unlock can only be performed by the owner
+     * (or on a legacy lock without owner).
+     */
+    public UpdateResult updateAssetLock(
+            ObjectId id,
+            boolean locked,
+            String profileId,
+            String databaseName,
+            String collectionName) {
+        if (StringUtils.isEmpty(databaseName)) {
+            throw new IllegalArgumentException(DATABASE_NAME_NULL_ERROR_CODE);
+        }
+        if (StringUtils.isEmpty(collectionName)) {
+            throw new IllegalArgumentException(COLLECTION_NAME_NULL_ERROR_CODE);
+        }
+        if (id == null || id.toHexString().isEmpty()) {
+            throw new IllegalArgumentException(DOCUMENT_ID_NULL_ERROR_CODE);
+        }
+        if (StringUtils.isEmpty(profileId)) {
+            throw new IllegalArgumentException(PROFILE_ID_NULL_ERROR_CODE);
+        }
+
+        Criteria ownerMissing = new Criteria().orOperator(
+                Criteria.where(DATA + PROPERTY_LOCK_OWNER_PROFILE_ID).exists(false),
+                Criteria.where(DATA + PROPERTY_LOCK_OWNER_PROFILE_ID).is(null),
+                Criteria.where(DATA + PROPERTY_LOCK_OWNER_PROFILE_ID).is(""));
+
+        Criteria stateCriteria;
+        Update update = new Update().set(DATA + PROPERTY_LOCKED, locked);
+        if (locked) {
+            stateCriteria = new Criteria().orOperator(
+                    Criteria.where(DATA + PROPERTY_LOCKED).ne(true),
+                    ownerMissing);
+            update.set(DATA + PROPERTY_LOCK_OWNER_PROFILE_ID, profileId);
+        } else {
+            stateCriteria = new Criteria().andOperator(
+                    Criteria.where(DATA + PROPERTY_LOCKED).is(true),
+                    new Criteria().orOperator(
+                            Criteria.where(DATA + PROPERTY_LOCK_OWNER_PROFILE_ID).is(profileId),
+                            ownerMissing));
+            update.unset(DATA + PROPERTY_LOCK_OWNER_PROFILE_ID);
+        }
+
+        Query query = new Query(new Criteria().andOperator(
+                Criteria.where("_id").is(id),
+                Criteria.where("endDate").is(null),
+                stateCriteria));
+
+        UpdateResult result = inDb(
+                databaseName,
+                () -> mongoTemplate.updateFirst(query, update, collectionName));
+        if (result.getModifiedCount() == 0) {
+            log.warn("Asset lock update rejected for item {} in collection {}", id, collectionName);
+        }
         return result;
     }
 

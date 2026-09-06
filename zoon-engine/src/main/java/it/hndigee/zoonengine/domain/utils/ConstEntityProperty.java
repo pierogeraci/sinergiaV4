@@ -62,6 +62,7 @@ public class ConstEntityProperty {
     public static final String INSTANCES = "Instances";
     public static final String ZOON_ENTITY_MODEL_ID = "zoonEntityModelId";
     public static final String PROPERTY_LOCKED = "locked";
+    public static final String PROPERTY_LOCK_OWNER_PROFILE_ID = "lockOwnerProfileId";
     public static final String RESOURCES = "resources";
     public static final String ZOON_ATTACHMENT = "zoonAttachment";
     public static final String ZOON_ATTACHMENT_LABEL = "Zoon Attachment";

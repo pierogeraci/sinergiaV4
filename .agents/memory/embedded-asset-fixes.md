@@ -60,6 +60,16 @@ del file GridFS e non corrisponde a nessun `_id` della collection degli item, qu
 **How to apply**: ogni chiamata asset-level (versioni, preview, lock/unlock) va risolta con id e collection dell'item padre.
 Attenzione: un id che non risolve non produce errore, l'update torna semplicemente `modifiedCount = 0`.
 
+Il proprietario del lock va persistito insieme allo stato con un unico update Mongo condizionale. L’acquisizione è
+consentita solo se libero (o lock legacy senza owner); il rilascio solo all’owner (o lock legacy senza owner).
+La lettura deve ricevere esplicitamente il profilo della richiesta per calcolare `myProfile`: non ricavarlo dall’item.
+
+**Why:** due update separati permettono a richieste concorrenti di sovrascrivere l’owner; il profilo conservato
+nell’item non identifica necessariamente l’utente che sta leggendo.
+
+**How to apply:** stato lock e owner sono un’unica transizione atomica server-owned; `modifiedCount = 0` è un
+conflitto esplicito, non un successo. L’owner è assente dalla risposta quando l’item è sbloccato.
+
 ## How to apply
 - Documenti salvati prima del fix con `resources.Id` come Map: richiedono migrazione manuale o re-upload del file.
 - ZoonContent.getContent().getName() = chiave in zoonFileAsset (es. `"documentoAsset"`).

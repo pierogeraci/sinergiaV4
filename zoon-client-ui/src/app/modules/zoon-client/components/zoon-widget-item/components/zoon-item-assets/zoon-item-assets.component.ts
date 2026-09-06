@@ -838,15 +838,20 @@ export class ZoonItemAssetsComponent implements OnInit, OnDestroy, AfterViewInit
 
     this._zAssetHttpSrv.getAssetLock(this.item.data.jcrUUID, this.getItemCollectionName())
       .subscribe(response => {
+          if (response?.data !== true) {
+            this.isLoading = false;
+            this._zUtilitiesSrv.viewSnackBar('error', {
+              it: 'Il blocco dell’asset non è stato applicato',
+              en: 'The asset lock was not applied'
+            });
+            return;
+          }
 
           // view snackbar success
           if (!!response.messageMultilingual) {
             this._zUtilitiesSrv.viewSnackBar('done', response.messageMultilingual);
           }
-          // set itemState undefined
-          this._zStoreSrv.resetItemStore();
-          this._zStoreSrv.setItemState('entityName', this.item.data.entityJcrName);
-          this._zStoreSrv.setItemState('id', this.item.data.jcrUUID);
+          this.getAssetsAll();
         },
         error => {
           // set condition for stop spinner
@@ -867,11 +872,16 @@ export class ZoonItemAssetsComponent implements OnInit, OnDestroy, AfterViewInit
 
     this._zAssetHttpSrv.getAssetUnlock(this.item.data.jcrUUID, this.getItemCollectionName())
       .subscribe(response => {
+          if (response?.data !== true) {
+            this.isLoading = false;
+            this._zUtilitiesSrv.viewSnackBar('error', {
+              it: 'Lo sblocco dell’asset non è stato applicato',
+              en: 'The asset unlock was not applied'
+            });
+            return;
+          }
 
-          // reset itemState
-          this._zStoreSrv.resetItemStore();
-          this._zStoreSrv.setItemState('entityName', this.item.data.entityJcrName);
-          this._zStoreSrv.setItemState('id', this.item.data.jcrUUID);
+          this.getAssetsAll();
           // view snackbar success
           if (!!response.messageMultilingual) {
             this._zUtilitiesSrv.viewSnackBar('done', response.messageMultilingual);
