@@ -1,0 +1,16 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "hF2KhIkypH8Ei7ACv3449"
+uri = "file://deliverables/MIMIT_Capitolo_3_Archivio_Implementativo.docx"
+type = "word_document"
+title = "Specifica implementativa Archivio — MIMIT Docs"
+description = "Documento Word in italiano per la configurazione dell’Archivio Generale e delle cinque tipologie documentali su Sinergia/Zoon, con matrici, autorizzazioni, workflow, regole Janino, gap e checklist di collaudo."
+logical_id = "08c96d08-1a98-4f42-a95c-3c024e8a5b61"
+content_hash = "sha256:f2261111f9437d6ee2c276f911f89ac24c01540777158db2006bd10f6676147d"
+size = 69825
+mtime_ms = 1788787086890
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:47cfc78b-c213-4284-abe2-54f698601067/08c96d08-1a98-4f42-a95c-3c024e8a5b61/dced1c82-5a13-4122-8178-f6a127d4054d"
+storage_version_token = "1788787106576365"
+content_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
