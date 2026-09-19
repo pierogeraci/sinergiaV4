@@ -108,6 +108,7 @@ public class ZoonEntityDocumentMapper implements DomainObj2OutputObjMapper<ZoonE
         document.setZoonAttachment(domain.isZoonAttachment());
         document.setZoonTag(domain.isZoonTag());
         document.setZoonDoc(domain.isZoonDoc());
+        document.setZoonFolder(domain.isZoonFolder());
         document.setSystemEntity(domain.isSystemEntity());
         document.setStatus(domain.getStatus());
         document.setModificationUser(domain.getModificationUser());
@@ -195,6 +196,7 @@ public class ZoonEntityDocumentMapper implements DomainObj2OutputObjMapper<ZoonE
         zoonEntity.setZoonAttachment(entity.isZoonAttachment());
         zoonEntity.setZoonTag(entity.isZoonTag());
         zoonEntity.setZoonDoc(entity.isZoonDoc());
+        zoonEntity.setZoonFolder(entity.isZoonFolder());
         zoonEntity.setSystemEntity(entity.isSystemEntity());
         zoonEntity.setStatus(entity.getStatus());
         zoonEntity.setModificationUser(entity.getModificationUser());

@@ -42,6 +42,8 @@
         "zoonAttachmentTooltip": "Enables the Attachments section on items of this entity in the Client UI",
         "zoonTag": "Enable Tags",
         "zoonTagTooltip": "Enables tag management on items of this entity in the Client UI",
+        "zoonFolder": "Folder entity",
+        "zoonFolderTooltip": "Items of this entity can be used as navigable containers",
         "layout": "Layout",
         "validationRuleId": "Validation rule",
         "securityRuleId": "Creation/save rule",

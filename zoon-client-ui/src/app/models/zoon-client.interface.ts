@@ -176,6 +176,9 @@ export interface IEntityData {
   entityFieldsetList: any[];
   preLoadingCode: string;
   versionable?: string;
+  // Marca l'entità come contenitore navigabile (cartella). Opzionale: risposte legacy/mock potrebbero non averlo ancora.
+  // Non introduce ancora navigazione/breadcrumb; valutare sempre con === true, mai con la sola presenza del campo.
+  zoonFolder?: boolean;
 }
 
 /**

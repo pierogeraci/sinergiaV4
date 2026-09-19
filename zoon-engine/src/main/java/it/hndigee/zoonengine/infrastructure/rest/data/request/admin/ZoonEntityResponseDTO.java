@@ -18,6 +18,8 @@ public class ZoonEntityResponseDTO {
     private boolean zoonNote;
     private boolean zoonAttachment;
     private boolean zoonTag;
+    /** Marca l'entità come contenitore navigabile (cartella) lato Client. */
+    private boolean zoonFolder;
     private boolean systemEntity;
     private int deliveryStatus;
 }

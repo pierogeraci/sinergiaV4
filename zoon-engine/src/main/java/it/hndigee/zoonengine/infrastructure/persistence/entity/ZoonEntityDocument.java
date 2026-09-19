@@ -54,6 +54,8 @@ public class ZoonEntityDocument extends BaseZoonDocument {
     /** Abilita la gestione tag sull'entità. Default false per documenti esistenti senza campo. */
     private boolean zoonTag;
     private boolean zoonDoc;
+    /** Marca l'entità come contenitore navigabile (cartella). Default false per documenti esistenti senza campo. */
+    private boolean zoonFolder;
     private boolean systemEntity;
     private boolean latestVersion;
     private ZoonEntity.ZoonEntityStatus status;

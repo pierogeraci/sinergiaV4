@@ -76,6 +76,8 @@
         "zoonAttachmentTooltip": "Abilita la sezione Allegati sugli item di questa entità nel Client UI",
         "zoonTag": "Abilita Tag",
         "zoonTagTooltip": "Abilita la gestione tag sugli item di questa entità nel Client UI",
+        "zoonFolder": "Entità cartella",
+        "zoonFolderTooltip": "Gli item di questa entità possono essere utilizzati come contenitori navigabili",
         "layout": "Layout",
         "validationRuleId": "Regola di validazione",
         "securityRuleId": "Regola di creazione/salvataggio",

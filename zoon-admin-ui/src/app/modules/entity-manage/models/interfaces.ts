@@ -41,6 +41,7 @@ export interface IEntity extends baseZoonDocument{
   zoonNote:boolean;
   zoonAttachment: boolean; // flg entity enables attachment tab in Client UI
   zoonTag: boolean; // flg entity enables tag management in Client UI (replaces tagAddable/tagRemovable)
+  zoonFolder: boolean; // flg entity marks items as navigable containers (folders) in Client UI
   creatable: boolean; // true = bottone Crea visibile nel Client UI, false = nascosto
 }
 

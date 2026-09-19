@@ -51,6 +51,8 @@ public class ZoonEntity {
     /** Abilita la gestione tag sull'entità. Sostituisce tagAddable/tagRemovable nei permessi. */
     private boolean zoonTag;
     private boolean zoonDoc;
+    /** Marca l'entità come contenitore navigabile (cartella) lato Client. Non implica ancora una relazione runtime tra item. */
+    private boolean zoonFolder;
     private boolean systemEntity;
     private ZoonEntityStatus status;
     private Date modificationDate;

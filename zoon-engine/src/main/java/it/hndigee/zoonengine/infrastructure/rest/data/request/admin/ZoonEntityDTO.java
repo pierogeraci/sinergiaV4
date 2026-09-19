@@ -68,6 +68,8 @@ public class ZoonEntityDTO {
     /** Abilita la gestione tag (checkbox entità, sostituisce tagAddable/tagRemovable nei permessi). */
     private boolean zoonTag;
     private boolean zoonDoc;
+    /** Marca l'entità come contenitore navigabile (cartella) lato Client. */
+    private boolean zoonFolder;
     private boolean systemEntity;
     private Date creationDate;
     private String creationUser;
