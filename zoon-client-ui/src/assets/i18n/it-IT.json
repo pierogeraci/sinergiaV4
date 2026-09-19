@@ -125,6 +125,7 @@
   "zoon-widget-item.header.asegnee.label": "Assegnatario",
   "zoon-widget-item.header.other_assegnees.label": "Altri Assegnatari",
   "zoon-widget-item.header.favorite.icon": "Aggiungi questo item ai preferiti",
+  "zoon-widget-item.header.folder.tooltip": "Questa entità è una cartella",
   "zoon-widget-item.header.state.label": "Stato",
   "zoon-widget-item.action.placeholder": "Azioni",
   "zoon-widget-item.tab-details.label": "Dettagli",

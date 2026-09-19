@@ -44,6 +44,11 @@
                               </div>
 
                               <div class="float-start zoon-item-header__input--subtitle-container text-secondary">
+                                <mat-icon *ngIf="isFolderEntity"
+                                          class="zoon-item-header__folder-icon"
+                                          matTooltip="{{'zoon-widget-item.header.folder.tooltip' | translate}}"
+                                          attr.aria-label="{{'zoon-widget-item.header.folder.tooltip' | translate}}">folder
+                                </mat-icon>
                                 <label>{{item?.config?.labelMultilingual[language]}}</label>
                               </div>
                               <!--</form>-->

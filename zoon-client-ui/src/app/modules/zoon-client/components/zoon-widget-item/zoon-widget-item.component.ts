@@ -651,6 +651,16 @@ export class ZoonWidgetItemComponent implements OnInit, OnDestroy {
   /**
    * Process/get item configuration for item header (form & actions)
    */
+  /**
+   * True when the item's entity is marked as a navigable container (folder) in Admin UI.
+   * Purely declarative for now: it only drives the visual distinction in the header,
+   * no runtime relation/navigation between items is implemented yet.
+   * Always compared with === true: legacy/mock entity configs may not carry the field at all.
+   */
+  get isFolderEntity(): boolean {
+    return this.item?.config?.zoonFolder === true;
+  }
+
   processItemConfig(): void {
     // set  item header fields
     this.itemHeaderFields = ITEM_HEADER_FIELDS;

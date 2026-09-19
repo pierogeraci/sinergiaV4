@@ -38,6 +38,16 @@
   display: none !important;
 }
 
+// icon that marks the entity subtitle as a navigable container (folder) entity
+.zoon-item-header__folder-icon {
+  font-size: 16px;
+  height: 16px;
+  width: 16px;
+  line-height: 16px;
+  vertical-align: text-bottom;
+  margin-right: 4px;
+}
+
 
 [aria-label=custom] {
   background-color: #5473a1;
