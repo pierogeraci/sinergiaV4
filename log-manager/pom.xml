@@ -20,7 +20,7 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
         <java.version>11</java.version>
-        <spring.cloud-starter-sleuth.version>3.1.2</spring.cloud-starter-sleuth.version>
+        <spring-cloud-starter-sleuth.version>3.1.2</spring-cloud-starter-sleuth.version>
         <springdoc.version>1.6.8</springdoc.version>
         <json.version>20220320</json.version>
         <jackson.version>2.13.2</jackson.version>
@@ -44,7 +44,7 @@
         <dependency>
             <groupId>org.springframework.cloud</groupId>
             <artifactId>spring-cloud-starter-sleuth</artifactId>
-            <version>${spring.cloud-starter-sleuth.version}</version>
+            <version>${spring-cloud-starter-sleuth.version}</version>
         </dependency>
 
         <!-- Spring -->
