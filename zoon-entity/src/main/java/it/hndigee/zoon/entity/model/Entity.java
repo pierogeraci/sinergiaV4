@@ -2,6 +2,7 @@ package it.hndigee.zoon.entity.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonRawValue;
+import it.hndigee.zoon.entity.utils.Constants;
 import it.hndigee.zoon.entity.utils.ConstantsDoc;
 import lombok.Data;
 
@@ -117,6 +118,24 @@ public class Entity {
     @Pattern(regexp = "[01]", flags = Pattern.Flag.CASE_INSENSITIVE, message = ConstantsDoc.DOC_DATA_FORMAT)
     @Column(name = "flg_cre", nullable = false, length = 1)
     private String creatable;
+
+    /**
+     * Flag "entità di tipo cartella" (gerarchia a cartelle, Fase 8): propagato dall'engine via
+     * sync, indica se l'entità va instradata alla pagina cartelle del Client invece che alla
+     * lista standard.
+     */
+    @Pattern(regexp = "[01]", flags = Pattern.Flag.CASE_INSENSITIVE, message = ConstantsDoc.DOC_DATA_FORMAT)
+    @Column(name = "flg_folder", nullable = false, length = 1)
+    private String folder;
+
+    /**
+     * Vista booleana di {@link #folder} esposta come "zoonFolder" nel JSON: il Client Angular
+     * instrada le entità cartella confrontando questo campo con {@code === true}, coerentemente
+     * con il flag booleano già presente su ZoonEntity (engine).
+     */
+    public boolean isZoonFolder() {
+        return Constants.IS_ACTIVE.getValue().equals(this.folder);
+    }
 
     /**
      * {@value ConstantsDoc#DOC_FIELD_ATTRIBUTE} useFilter {@value ConstantsDoc#DOC_FIELD_ENTITY}

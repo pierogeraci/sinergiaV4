@@ -297,4 +297,19 @@
                                  constraintName="fk_cpt_ent_rag_cpt"/>
     </changeSet>
 
+    <!-- =========================================
+         Gerarchia a cartelle (Fase 8): flag "entità di tipo cartella"
+         propagato dall'engine, applicabile senza reset del DB.
+    ========================================== -->
+    <changeSet id="090-ana_ent_tab-flg_folder" author="hierarchy-fase8">
+        <preConditions onFail="MARK_RAN">
+            <not><columnExists schemaName="${schemaName}" tableName="ana_ent_tab" columnName="flg_folder"/></not>
+        </preConditions>
+        <addColumn schemaName="${schemaName}" tableName="ana_ent_tab">
+            <column name="flg_folder" type="CHAR(1)" defaultValue="0">
+                <constraints nullable="false"/>
+            </column>
+        </addColumn>
+    </changeSet>
+
 </databaseChangeLog>

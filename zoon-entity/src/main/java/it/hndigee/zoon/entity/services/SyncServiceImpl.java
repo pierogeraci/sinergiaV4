@@ -179,6 +179,16 @@ public class SyncServiceImpl implements SyncService {
                 entityService.saveEntity(entity);
             }
         }
+        // Aggiorna flg_folder dal flag "entità di tipo cartella" salvato nel motore (gerarchia a
+        // cartelle, Fase 8). Stessa logica di creatable: propagato ad ogni sync entità.
+        Object zoonFolderObj = objectDTO.get("zoonFolder");
+        if (zoonFolderObj != null) {
+            Entity entity = entityService.getEntityByNameAndIdOwner(entityType, idOrganization);
+            if (entity != null) {
+                entity.setFolder(Boolean.TRUE.equals(zoonFolderObj) ? Constants.IS_ACTIVE.getValue() : Constants.NOT_ACTIVE.getValue());
+                entityService.saveEntity(entity);
+            }
+        }
         if (result == null) {
             // Solo nel fallback engine-native: ricostruisce fieldset e componenti della form
             // dalle definizioni delle proprietà inviate dall'engine nel body del sync.

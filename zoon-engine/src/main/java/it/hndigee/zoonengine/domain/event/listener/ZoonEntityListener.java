@@ -59,6 +59,9 @@ public class ZoonEntityListener implements ZoonAsyncEventListener<RegisterZoonEn
                     body.put(ENTITY_ID, zoonEntity.getId());
                     body.put(ENTITY_TYPE, zoonEntity.getEntityName());
                     body.put("creatable", zoonEntity.isCreatable());
+                    // Gerarchia a cartelle (Fase 8): il Client instrada le entità cartella verso
+                    // una pagina dedicata invece della lista standard.
+                    body.put("zoonFolder", zoonEntity.isZoonFolder());
                     // Invia anche le definizioni delle proprietà: servono a zoon-entity per
                     // costruire fieldset e componenti della form (le entità engine-native
                     // non esistono nel JCR, quindi mapEntity non può recuperarle da lì).
