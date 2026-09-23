@@ -474,4 +474,7 @@ public interface BusinessExceptionErrorCode {
     /** Fase 5 gerarchia a cartelle: il nuovo padre coincide col nodo stesso o con un suo discendente. */
     String BUSINESS_RULE_VIOLATION_HIERARCHY_CYCLE_DETECTED_ERROR_CODE = "BUSINESS_RULE_VIOLATION_HIERARCHY_CYCLE_DETECTED";
 
+    /** Fase 6 gerarchia a cartelle: cancellazione di un contenitore che ha ancora figli, senza cascade esplicito. */
+    String BUSINESS_RULE_VIOLATION_HIERARCHY_CONTAINER_NOT_EMPTY_ERROR_CODE = "BUSINESS_RULE_VIOLATION_HIERARCHY_CONTAINER_NOT_EMPTY";
+
 }

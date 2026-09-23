@@ -110,7 +110,7 @@ Nessun impatto da `zoonAncestors`.
 
 ---
 
-## Fase 6 — Integrità: cancellazione, ritiro, orfani
+## Fase 6 — Integrità: cancellazione, ritiro, orfani *(completata)*
 
 **Obiettivo.** Nessun nodo orfano, nessuna cancellazione che nasconda contenuto.
 

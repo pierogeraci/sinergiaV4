@@ -25,6 +25,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
+import static it.hndigee.zoonengine.domain.exception.BusinessExceptionErrorCode.BUSINESS_RULE_VIOLATION_HIERARCHY_CONTAINER_NOT_EMPTY_ERROR_CODE;
 import static it.hndigee.zoonengine.domain.exception.BusinessExceptionErrorCode.BUSINESS_RULE_VIOLATION_HIERARCHY_CONTENT_TYPE_NOT_ADMITTED_ERROR_CODE;
 import static it.hndigee.zoonengine.domain.exception.BusinessExceptionErrorCode.BUSINESS_RULE_VIOLATION_HIERARCHY_CYCLE_DETECTED_ERROR_CODE;
 import static it.hndigee.zoonengine.domain.exception.BusinessExceptionErrorCode.BUSINESS_RULE_VIOLATION_HIERARCHY_MAX_DEPTH_EXCEEDED_ERROR_CODE;
@@ -246,6 +247,46 @@ public class ItemHierarchyMoveService implements ItemHierarchyMoveUseCase {
         log.info("ItemHierarchyMoveService: riparazione catene completata (tenant={}, ispezionati={}, riparati={}, orfani={}).",
                 tenantId, result.getInspected(), result.getRepaired(), result.getOrphanedItemIds().size());
         return result;
+    }
+
+    @Override
+    public int deleteItemHierarchy(String itemId, boolean cascade, String tenantId, Map<String, Object> currentUserInfo) {
+        if (itemId == null || !ObjectId.isValid(itemId)) {
+            throw new ResourceNotFoundBusinessException("ItemDocument not found with id: " + itemId, RESOURCE_ITEM_NOT_FOUND_ERROR_CODE);
+        }
+        List<String> candidateCollections = resolveCandidateCollections(tenantId);
+        ObjectId sourceId = new ObjectId(itemId);
+        ResolvedItem source = findAcrossCollections(sourceId, tenantId, candidateCollections);
+        if (source == null) {
+            throw new BusinessRuleViolationException(
+                    "Hierarchy delete source not found: " + itemId,
+                    BUSINESS_RULE_VIOLATION_HIERARCHY_SOURCE_NOT_FOUND_ERROR_CODE);
+        }
+
+        // Discendenti selezionati in un colpo solo via zoonAncestors, senza filtro ACE: chi non
+        // vede un figlio per ACE non deve comunque riuscire a cancellare il padre nascondendolo.
+        List<ResolvedItem> descendants = findDescendantsAcrossCollections(sourceId, tenantId, candidateCollections);
+        if (!descendants.isEmpty() && !cascade) {
+            throw new BusinessRuleViolationException(
+                    "Cannot delete item " + itemId + ": it still has " + descendants.size()
+                            + " descendant(s); pass cascade=true to delete the whole subtree",
+                    BUSINESS_RULE_VIOLATION_HIERARCHY_CONTAINER_NOT_EMPTY_ERROR_CODE);
+        }
+
+        String currentUser = currentUserInfo != null ? (String) currentUserInfo.get(CURRENT_USER) : null;
+        int deletedCount = 0;
+        // Discendenti prima del nodo radice: irrilevante per la cancellazione logica (nessun
+        // vincolo referenziale fra loro), ma tiene l'ordine coerente con una futura cascata fisica.
+        for (ResolvedItem descendant : descendants) {
+            mongoDbOutputPort.logicalDelete(descendant.document().getId(), tenantId, descendant.collectionName(), currentUser);
+            deletedCount++;
+        }
+        mongoDbOutputPort.logicalDelete(sourceId, tenantId, source.collectionName(), currentUser);
+        deletedCount++;
+
+        log.info("ItemHierarchyMoveService: item {} cancellato (cascade={}, discendenti cancellati: {}).",
+                itemId, cascade, descendants.size());
+        return deletedCount;
     }
 
     /**

@@ -6,10 +6,12 @@ import it.hndigee.zoonengine.application.inputport.*;
 import it.hndigee.zoonengine.application.outputport.CommunicationOutputPort;
 import it.hndigee.zoonengine.application.outputport.MongoDbOutputPort;
 import it.hndigee.zoonengine.application.service.GroupServiceTXFacade;
+import it.hndigee.zoonengine.domain.exception.BusinessRuleViolationException;
 import it.hndigee.zoonengine.domain.exception.ResourceNotFoundBusinessException;
 import it.hndigee.zoonengine.domain.exception.TechnicalException;
 import it.hndigee.zoonengine.domain.model.*;
 import it.hndigee.zoonengine.domain.model.search.SearchCriteria;
+import it.hndigee.zoonengine.domain.model.search.SearchFilter;
 import it.hndigee.zoonengine.infrastructure.mapper.ItemDocumentMapper;
 import it.hndigee.zoonengine.infrastructure.persistence.entity.ItemDocument;
 import it.hndigee.zoonengine.infrastructure.persistence.entity.TaskSummaryDocument;
@@ -285,6 +287,7 @@ public class ZoonSDKService implements ZoonSDKUseCase {
         if (document.isEmpty()) {
             throw new ResourceNotFoundBusinessException("ItemDocument not found with id: " + id, RESOURCE_ITEM_NOT_FOUND_ERROR_CODE);
         }
+        assertHierarchyContainerEmpty(id, tenantId);
         return mongoDbOutputPort.logicalDelete(id, tenantId, collectionName, (String) currentUserInfo.get(CURRENT_USER));
     }
 
@@ -297,6 +300,7 @@ public class ZoonSDKService implements ZoonSDKUseCase {
         if (document.isEmpty()) {
             throw new ResourceNotFoundBusinessException("ItemDocument not found with id: " + id, RESOURCE_ITEM_NOT_FOUND_ERROR_CODE);
         }
+        assertHierarchyContainerEmpty(id, tenantId);
         return mongoDbOutputPort.logicalDelete(id, tenantId, collectionName, (String) currentUserInfo.get(CURRENT_USER));
     }
 
@@ -305,8 +309,10 @@ public class ZoonSDKService implements ZoonSDKUseCase {
         for (ObjectId id : ids) {
             Optional<ItemDocument> document = mongoDbOutputPort.findById(id, tenantId, collectionName, ItemDocument.class);
             if (document.isEmpty()) log.error("ItemDocument not found with id: " + id);
-            else
+            else {
+                assertHierarchyContainerEmpty(id, tenantId);
                 mongoDbOutputPort.logicalDelete(id, tenantId, collectionName, (String) currentUserInfo.get(CURRENT_USER));
+            }
         }
     }
 
@@ -316,8 +322,47 @@ public class ZoonSDKService implements ZoonSDKUseCase {
             Optional<ItemDocument> document = mongoDbOutputPort.findById(item.getId(), tenantId, item.getCollectionName(), ItemDocument.class);
             if (document.isEmpty())
                 log.error("ItemDocument not found with id: " + item.getId());
-            else
+            else {
+                assertHierarchyContainerEmpty(item.getId(), tenantId);
                 mongoDbOutputPort.logicalDelete(item.getId(), tenantId, item.getCollectionName(), (String) currentUserInfo.get(CURRENT_USER));
+            }
+        }
+    }
+
+    /**
+     * Fase 6 gerarchia a cartelle: nessuna cancellazione (built-in ELIMINA, SDK, cancellazione
+     * multipla) può nascondere contenuto. Verifica, senza filtro ACE e su tutte le collection delle
+     * entità applicative, che nessun item abbia {@code zoonParentId == id}: chi non vede i figli per
+     * ACE non deve comunque riuscire a cancellare il padre. La cancellazione a cascata dell'intero
+     * sottoalbero è un'operazione esplicita separata (vedi {@code ItemHierarchyMoveUseCase}), mai un
+     * effetto collaterale implicito di questi metodi generici.
+     */
+    private void assertHierarchyContainerEmpty(ObjectId id, String tenantId) {
+        List<ZoonEntity> entities = zoonEntityUseCase.findAllZoonEntityModel(tenantId);
+        if (entities == null) {
+            return;
+        }
+        for (ZoonEntity entity : entities) {
+            if (entity.isSystemEntity()) {
+                continue;
+            }
+            String candidateCollectionName = entity.getEntityName() + INSTANCES;
+            SearchCriteria criteria = new SearchCriteria();
+            criteria.setPageNumber(0);
+            criteria.setPageSize(1);
+            SearchFilter filter = new SearchFilter();
+            filter.setFieldName(FIELD_ZOON_PARENT_ID);
+            filter.setOperationType(it.hndigee.zoonengine.domain.model.search.SearchOperationType.EQ);
+            filter.setLogicalCondition(it.hndigee.zoonengine.domain.model.search.SearchLogicalCondition.AND);
+            filter.setValue(id);
+            criteria.setFilters(new ArrayList<>(List.of(filter)));
+            List<ItemDocument> found = mongoDbOutputPort
+                    .search(criteria, tenantId, candidateCollectionName, ItemDocument.class).getItems();
+            if (found != null && !found.isEmpty()) {
+                throw new BusinessRuleViolationException(
+                        "Cannot delete item " + id + ": it still has children (e.g. in " + candidateCollectionName + ")",
+                        BUSINESS_RULE_VIOLATION_HIERARCHY_CONTAINER_NOT_EMPTY_ERROR_CODE);
+            }
         }
     }
 

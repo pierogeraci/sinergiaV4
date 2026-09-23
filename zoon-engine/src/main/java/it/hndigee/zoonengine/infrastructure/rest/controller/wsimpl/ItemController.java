@@ -262,6 +262,21 @@ public class ItemController {
         return itemHierarchyMoveUseCase.repairHierarchyChains(tenantId);
     }
 
+    @DeleteMapping("/item/hierarchy/{itemId}")
+    @Operation(summary = "Cancella un item della gerarchia", description = "Cancella logicamente un item; senza cascade=true viene respinta se l'item ha ancora figli, con cascade=true cancella l'intero sottoalbero")
+    @ApiResponses(value = {@ApiResponse(responseCode = CODE_201, description = "Item cancellato", content = @Content(schema = @Schema(implementation = Integer.class))), @ApiResponse(responseCode = CODE_409, description = DESCRIPTION_CODE_409, content = @Content(schema = @Schema(implementation = BusinessRuleViolationException.class)))})
+    public int deleteItemHierarchy(
+            @RequestHeader(X_TENANT_ID) String tenantId,
+            @RequestHeader(X_GROUP_ID) String currentGroup,
+            @RequestHeader(X_ROLE_ID) String currentRole,
+            @RequestHeader(X_PROFILE_ID) String currentProfile,
+            @RequestHeader(X_USERNAME) String currentUser,
+            @PathVariable String itemId,
+            @RequestParam(defaultValue = "false") boolean cascade) {
+        Map<String, Object> currentUserInfo = createCurrentUserInfo(currentGroup, currentRole, currentProfile, currentUser);
+        return itemHierarchyMoveUseCase.deleteItemHierarchy(itemId, cascade, tenantId, currentUserInfo);
+    }
+
     @GetMapping("/auth/info")
     @Operation(summary = "Recupera le info del progfilo", description = "Recupera le info del progfilo specificato")
     @ApiResponses(value = {@ApiResponse(responseCode = CODE_201, description = "Info recuperate con successo", content = @Content(schema = @Schema(implementation = InfoDTO.class))), @ApiResponse(responseCode = CODE_409, description = DESCRIPTION_CODE_409, content = @Content(schema = @Schema(implementation = BusinessRuleViolationException.class)))})

@@ -46,4 +46,19 @@ public interface ItemHierarchyMoveUseCase {
      * @return conteggio di item ispezionati, riparati e segnalati come orfani
      */
     ItemHierarchyRepairResult repairHierarchyChains(String tenantId);
+
+    /**
+     * Cancellazione (Fase 6 del piano). Senza {@code cascade}, blocca la cancellazione se
+     * {@code itemId} ha almeno un figlio diretto (stesso controllo, senza filtro ACE, usato dalle
+     * cancellazioni generiche in {@code ZoonSDKUseCase}): nessuna cancellazione può nascondere
+     * contenuto. Con {@code cascade=true}, cancella logicamente l'intero sottoalbero (selezionato
+     * in un colpo solo via {@code zoonAncestors}) e infine il nodo stesso.
+     *
+     * @param itemId          id dell'item da cancellare
+     * @param cascade         se {@code true}, cancella anche l'intero sottoalbero
+     * @param tenantId        tenant corrente
+     * @param currentUserInfo utente corrente, per l'audit della cancellazione logica
+     * @return numero di item cancellati (1 se non cascade, 1 + discendenti se cascade)
+     */
+    int deleteItemHierarchy(String itemId, boolean cascade, String tenantId, Map<String, Object> currentUserInfo);
 }
