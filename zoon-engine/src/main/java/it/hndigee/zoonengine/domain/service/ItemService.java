@@ -958,8 +958,17 @@ public class ItemService implements ItemUseCase {
     @Override
     public List<LinkedHashMap<String, Object>> getAllCustomEntitiesForProfile(Map<String, Object> currentUserInfo, String tenantId) {
         List<ZoonEntity> zoonEntityList = zoonEntityUseCase.findAllZoonEntityModel(tenantId);
+        // Un'entità usata come "contents" di un'altra (embedded asset come DocumentoAsset,
+        // o figlio di gerarchia a cartelle come Fascicolo dentro Archivio) non è un'entità di
+        // primo livello: si raggiunge solo navigando dal genitore, mai come tab autonomo.
+        // Prima di questo fix, abilitare permessi/ACE sull'entità figlia (es. per la policy
+        // "permessi_cartella" di Archivio) la faceva comparire anche come tab indipendente.
+        Set<String> contentOnlyEntityNames = collectContentEntityNames(zoonEntityList);
         List<LinkedHashMap<String, Object>> response = new ArrayList<>();
         for (ZoonEntity zoonEntity : zoonEntityList) {
+            if (contentOnlyEntityNames.contains(zoonEntity.getEntityName())) {
+                continue;
+            }
             ArrayList<ZoonPolicy> entityPolicies = zoonEntity.getPolicies();
             if (entityPolicies == null || entityPolicies.isEmpty()) {
                 continue;
@@ -974,6 +983,25 @@ public class ItemService implements ItemUseCase {
             }
         }
         return response;
+    }
+
+    /**
+     * Nomi delle entità referenziate come "contents" da qualunque altra entità (embedded o
+     * byReference): non devono comparire come tab di primo livello, si aprono solo dal genitore.
+     */
+    private Set<String> collectContentEntityNames(List<ZoonEntity> zoonEntityList) {
+        Set<String> contentEntityNames = new HashSet<>();
+        for (ZoonEntity zoonEntity : zoonEntityList) {
+            if (zoonEntity.getContents() == null) {
+                continue;
+            }
+            for (ZoonContent content : zoonEntity.getContents()) {
+                if (content != null && content.getContent() != null && content.getContent().getName() != null) {
+                    contentEntityNames.add(content.getContent().getName());
+                }
+            }
+        }
+        return contentEntityNames;
     }
 
     @Override
