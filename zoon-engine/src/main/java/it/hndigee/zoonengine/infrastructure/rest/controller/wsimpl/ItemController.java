@@ -6,12 +6,16 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import it.hndigee.zoonengine.application.inputport.ItemHierarchyMoveUseCase;
 import it.hndigee.zoonengine.application.inputport.ItemUseCase;
 import it.hndigee.zoonengine.domain.exception.BusinessRuleViolationException;
 import it.hndigee.zoonengine.domain.exception.ResourceNotFoundBusinessException;
+import it.hndigee.zoonengine.domain.model.Item;
+import it.hndigee.zoonengine.domain.model.ItemHierarchyRepairResult;
 import it.hndigee.zoonengine.domain.model.search.SearchFilter;
 import it.hndigee.zoonengine.domain.model.search.SearchLogicalCondition;
 import it.hndigee.zoonengine.domain.model.search.SearchOperationType;
+import it.hndigee.zoonengine.infrastructure.mapper.ItemDocumentMapper;
 import it.hndigee.zoonengine.infrastructure.rest.data.request.admin.ItemDTO;
 import it.hndigee.zoonengine.infrastructure.rest.data.request.search.SearchCriteriaDTO;
 import it.hndigee.zoonengine.infrastructure.rest.data.response.wsimpl.BreadcrumbEntryDTO;
@@ -44,6 +48,8 @@ import static it.hndigee.zoonengine.infrastructure.rest.controller.wsimpl.utils.
 public class ItemController {
 
     private final ItemUseCase itemUseCase;
+    private final ItemHierarchyMoveUseCase itemHierarchyMoveUseCase;
+    private final ItemDocumentMapper itemDocumentMapper;
 
     @PostMapping("/item/search/paged")
     @Operation(summary = "Salva query paginata", description = "Salva una ricerca con paginazione")
@@ -231,6 +237,29 @@ public class ItemController {
             @PathVariable String itemId) throws CloneNotSupportedException {
         Map<String, Object> currentUserInfo = createCurrentUserInfo(currentGroup, currentRole, currentProfile, currentUser);
         return itemUseCase.getBreadcrumb(itemId, tenantId, currentUserInfo);
+    }
+
+    @PostMapping("/item/hierarchy/move/{itemId}")
+    @Operation(summary = "Sposta un item", description = "Cambia il padre di un item nella gerarchia a cartelle e riallinea l'intero sottoalbero. Senza newParentId, sposta l'item alla radice.")
+    @ApiResponses(value = {@ApiResponse(responseCode = CODE_201, description = "Item spostato", content = @Content(schema = @Schema(implementation = ItemDTO.class))), @ApiResponse(responseCode = CODE_409, description = DESCRIPTION_CODE_409, content = @Content(schema = @Schema(implementation = BusinessRuleViolationException.class)))})
+    public ItemDTO moveItem(
+            @RequestHeader(X_TENANT_ID) String tenantId,
+            @RequestHeader(X_GROUP_ID) String currentGroup,
+            @RequestHeader(X_ROLE_ID) String currentRole,
+            @RequestHeader(X_PROFILE_ID) String currentProfile,
+            @RequestHeader(X_USERNAME) String currentUser,
+            @PathVariable String itemId,
+            @RequestParam(required = false) String newParentId) {
+        Map<String, Object> currentUserInfo = createCurrentUserInfo(currentGroup, currentRole, currentProfile, currentUser);
+        Item moved = itemHierarchyMoveUseCase.moveItem(itemId, newParentId, tenantId, currentUserInfo);
+        return moved.getItemDTO();
+    }
+
+    @PostMapping("/item/hierarchy/repair")
+    @Operation(summary = "Ripara le catene della gerarchia", description = "Ricalcola zoonAncestors di ogni item dalla catena zoonParentId; idempotente, da usare dopo un'operazione interrotta o dati corrotti manualmente")
+    @ApiResponses(value = {@ApiResponse(responseCode = CODE_201, description = "Riparazione completata", content = @Content(schema = @Schema(implementation = ItemHierarchyRepairResult.class)))})
+    public ItemHierarchyRepairResult repairHierarchy(@RequestHeader(X_TENANT_ID) String tenantId) {
+        return itemHierarchyMoveUseCase.repairHierarchyChains(tenantId);
     }
 
     @GetMapping("/auth/info")

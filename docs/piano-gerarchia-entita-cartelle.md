@@ -94,7 +94,7 @@ Nessun impatto da `zoonAncestors`.
 
 ---
 
-## Fase 5 — Spostamento con propagazione ai discendenti
+## Fase 5 — Spostamento con propagazione ai discendenti *(completata)*
 
 **Obiettivo.** Cambiare il padre di un nodo e riallineare l'intero sottoalbero.
 

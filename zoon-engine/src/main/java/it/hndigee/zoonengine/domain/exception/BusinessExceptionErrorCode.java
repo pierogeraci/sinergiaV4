@@ -468,4 +468,10 @@ public interface BusinessExceptionErrorCode {
     /** Fase 4 gerarchia a cartelle: profondità massima dell'albero superata. */
     String BUSINESS_RULE_VIOLATION_HIERARCHY_MAX_DEPTH_EXCEEDED_ERROR_CODE = "BUSINESS_RULE_VIOLATION_HIERARCHY_MAX_DEPTH_EXCEEDED";
 
+    /** Fase 5 gerarchia a cartelle: item da spostare non risolvibile. */
+    String BUSINESS_RULE_VIOLATION_HIERARCHY_SOURCE_NOT_FOUND_ERROR_CODE = "BUSINESS_RULE_VIOLATION_HIERARCHY_SOURCE_NOT_FOUND";
+
+    /** Fase 5 gerarchia a cartelle: il nuovo padre coincide col nodo stesso o con un suo discendente. */
+    String BUSINESS_RULE_VIOLATION_HIERARCHY_CYCLE_DETECTED_ERROR_CODE = "BUSINESS_RULE_VIOLATION_HIERARCHY_CYCLE_DETECTED";
+
 }

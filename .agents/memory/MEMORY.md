@@ -64,3 +64,4 @@
 - [Risorse interne senza workflow](tag-associate-fix.md) — "errore ma il dato c'è dopo il refresh": creazione generica che salva e poi apre un workflow inesistente; ogni retry lascia un orfano.
 - [Storage item e gerarchia](item-hierarchy-storage-model.md) — containerId non è un padre (è KIE), item non versionati, collection per entità, ACE post-filtro rompe count e regole di integrità.
 - [Creazione con padre esplicito (Fase 4 gerarchia)](hierarchy-create-with-parent.md) — zoonAncestors mai dal client, ammissibilità via contents byReference, nessuna entità reale ha ancora questo content configurato.
+- [Spostamento gerarchia e riparazione (Fase 5)](hierarchy-move-repair.md) — validazione totale prima di scrivere, prefisso discendenti sostituito via search raw, schema reale ZoonContentDocument per testare byReference.

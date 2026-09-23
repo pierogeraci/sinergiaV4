@@ -108,6 +108,15 @@ public class BeanConfig {
     }
 
     /**
+     * Spostamento nella gerarchia a cartelle (Fase 5) e riparazione delle catene
+     * {@code zoonAncestors}. Stesso pattern di risoluzione fail-closed di {@link #itemSaveService}.
+     */
+    @Bean
+    ItemHierarchyMoveService itemHierarchyMoveService(MongoDbOutputPort<ItemDocument> mongoDbOutputPort, ItemDocumentMapper itemDocumentMapper, ZoonEntityUseCase zoonEntityUseCase) {
+        return new ItemHierarchyMoveService(mongoDbOutputPort, itemDocumentMapper, zoonEntityUseCase);
+    }
+
+    /**
      * Calcolo del titolo generico dell'item persistito ad ogni salvataggio, con eventuale
      * esecuzione della regola del titolo configurata sull'entità (titleRuleId).
      */
