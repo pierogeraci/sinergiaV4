@@ -5,6 +5,7 @@ import it.hndigee.zoonengine.infrastructure.persistence.entity.ItemDocument;
 import it.hndigee.zoonengine.infrastructure.persistence.entity.TaskSummaryDocument;
 import it.hndigee.zoonengine.infrastructure.rest.data.request.admin.ItemDTO;
 import it.hndigee.zoonengine.infrastructure.rest.data.request.search.SearchCriteriaDTO;
+import it.hndigee.zoonengine.infrastructure.rest.data.response.wsimpl.BreadcrumbEntryDTO;
 import it.hndigee.zoonengine.infrastructure.rest.data.response.wsimpl.InfoDTO;
 import it.hndigee.zoonengine.infrastructure.rest.data.response.wsimpl.RelatedItem;
 import org.bson.types.ObjectId;
@@ -48,6 +49,28 @@ public interface ItemUseCase {
     InfoDTO getInfo(String currentUserId, String tenantId);
 
     void updateWorkflowInfo(ObjectId itemId, String tenantId, String collectionName, String username, TaskSummaryDocument taskSummary);
+
+    /**
+     * Figli diretti di {@code parentId} nella gerarchia a cartelle (Fase 3): item con
+     * {@code zoonParentId == parentId}, fan-out su tutte le entità applicative candidate.
+     */
+    List<ItemDTO> getChildren(String parentId, String tenantId, Map<String, Object> currentUserInfo,
+            int pageNumber, int pageSize) throws CloneNotSupportedException;
+
+    /**
+     * Sottoalbero completo radicato in {@code nodeId} (Fase 3, esclude {@code nodeId} stesso):
+     * item con {@code nodeId} presente in {@code zoonAncestors}, in un solo passaggio senza
+     * ricorsione applicativa.
+     */
+    List<ItemDTO> getSubtree(String nodeId, String tenantId, Map<String, Object> currentUserInfo,
+            int pageNumber, int pageSize) throws CloneNotSupportedException;
+
+    /**
+     * Breadcrumb di {@code itemId} dalla radice fino all'item stesso incluso (Fase 3).
+     * Percorso parziale se un antenato non è risolvibile o non autorizzato per l'utente corrente.
+     */
+    List<BreadcrumbEntryDTO> getBreadcrumb(String itemId, String tenantId, Map<String, Object> currentUserInfo)
+            throws CloneNotSupportedException;
 }
 
 

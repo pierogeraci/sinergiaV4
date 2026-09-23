@@ -98,4 +98,13 @@ public class ConstEntityProperty {
      */
     public static final String VIRTUAL_FIELD_ASSET_SEARCH = "zoonAssetSearch";
 
+    /**
+     * Campi di primo livello (non sotto {@code data.}) della gerarchia a cartelle.
+     * Sono campi reali dell'{@code ItemDocument} (Fase 1), non virtuali: un filtro
+     * {@code EQ} su {@link #FIELD_ZOON_ANCESTORS} sfrutta la semantica MongoDB "il valore
+     * è contenuto nell'array" per selezionare l'intero sottoalbero in una sola query.
+     */
+    public static final String FIELD_ZOON_PARENT_ID = "zoonParentId";
+    public static final String FIELD_ZOON_ANCESTORS = "zoonAncestors";
+
 }

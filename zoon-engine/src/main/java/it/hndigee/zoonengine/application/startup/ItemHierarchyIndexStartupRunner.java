@@ -15,6 +15,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static it.hndigee.zoonengine.domain.utils.ConstEntityProperty.INSTANCES;
+import static it.hndigee.zoonengine.domain.utils.ConstEntityProperty.FIELD_ZOON_PARENT_ID;
+import static it.hndigee.zoonengine.domain.utils.ConstEntityProperty.FIELD_ZOON_ANCESTORS;
 
 /**
  * Crea, ad ogni riavvio, gli indici Mongo che rendono interrogabile la gerarchia a cartelle
@@ -34,9 +36,6 @@ public class ItemHierarchyIndexStartupRunner {
 
     private static final int MAX_RETRY = 10;
     private static final long RETRY_DELAY_MS = 6_000L;
-
-    private static final String FIELD_ZOON_PARENT_ID = "zoonParentId";
-    private static final String FIELD_ZOON_ANCESTORS = "zoonAncestors";
 
     private final ZoonEntityUseCase zoonEntityUseCase;
     private final MongoDbOutputPort<ItemDocument> mongoDbOutputPort;

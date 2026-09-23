@@ -11,6 +11,7 @@ import it.hndigee.zoonengine.domain.model.*;
 import it.hndigee.zoonengine.domain.utils.ItemTitleResolver;
 import it.hndigee.zoonengine.domain.model.search.SearchCriteria;
 import it.hndigee.zoonengine.domain.model.search.SearchFilter;
+import it.hndigee.zoonengine.domain.model.search.SearchOperationType;
 import it.hndigee.zoonengine.domain.model.search.SearchType;
 import it.hndigee.zoonengine.infrastructure.mapper.ItemDocumentMapper;
 import it.hndigee.zoonengine.infrastructure.persistence.entity.ItemDocument;
@@ -301,6 +302,129 @@ public class ItemService implements ItemUseCase {
                 .filter(Map.class::isInstance)
                 .map(Map.class::cast)
                 .anyMatch(weakRef -> profileId.equals(weakRef.get(PROPERTY_ITEM_ID)));
+    }
+
+    /**
+     * Entità applicative candidate per le letture della gerarchia a cartelle (Fase 3): stesso
+     * criterio (non di sistema) usato da {@code ItemHierarchyIndexStartupRunner} per creare gli
+     * indici su {@code zoonParentId}/{@code zoonAncestors}. Nodo aperto del piano risolto per
+     * fan-out (niente collection indice denormalizzata): con poche entità candidate evita una
+     * seconda fonte di verità da mantenere allineata.
+     */
+    private List<String> resolveHierarchyCandidateEntities(String tenantId) {
+        List<ZoonEntity> entities = zoonEntityUseCase.findAllZoonEntityModel(tenantId);
+        if (entities == null) {
+            return List.of();
+        }
+        return entities.stream()
+                .filter(e -> !e.isSystemEntity())
+                .map(ZoonEntity::getEntityName)
+                .distinct()
+                .toList();
+    }
+
+    private SearchFilter hierarchyFieldFilter(String fieldName, SearchOperationType operationType, Object value) {
+        SearchFilter filter = new SearchFilter();
+        filter.setFieldName(fieldName);
+        filter.setOperationType(operationType);
+        filter.setLogicalCondition(AND);
+        filter.setValue(value);
+        return filter;
+    }
+
+    @Override
+    public List<ItemDTO> getChildren(String parentId, String tenantId, Map<String, Object> currentUserInfo,
+            int pageNumber, int pageSize) throws CloneNotSupportedException {
+        if (parentId == null || !ObjectId.isValid(parentId)) {
+            throw new ResourceNotFoundBusinessException("ItemDocument not found with id: " + parentId, RESOURCE_ITEM_NOT_FOUND_ERROR_CODE);
+        }
+        SearchCriteriaDTO criteria = new SearchCriteriaDTO();
+        criteria.setEntityList(resolveHierarchyCandidateEntities(tenantId));
+        criteria.setPageNumber(pageNumber);
+        criteria.setPageSize(pageSize);
+        criteria.setFilters(new ArrayList<>(List.of(
+                hierarchyFieldFilter(FIELD_ZOON_PARENT_ID, EQ, new ObjectId(parentId)))));
+        return search(criteria, tenantId, currentUserInfo);
+    }
+
+    @Override
+    public List<ItemDTO> getSubtree(String nodeId, String tenantId, Map<String, Object> currentUserInfo,
+            int pageNumber, int pageSize) throws CloneNotSupportedException {
+        if (nodeId == null || !ObjectId.isValid(nodeId)) {
+            throw new ResourceNotFoundBusinessException("ItemDocument not found with id: " + nodeId, RESOURCE_ITEM_NOT_FOUND_ERROR_CODE);
+        }
+        SearchCriteriaDTO criteria = new SearchCriteriaDTO();
+        criteria.setEntityList(resolveHierarchyCandidateEntities(tenantId));
+        criteria.setPageNumber(pageNumber);
+        criteria.setPageSize(pageSize);
+        // EQ su un campo array Mongo (zoonAncestors) seleziona i documenti che lo contengono:
+        // un solo passaggio per l'intero sottoalbero, nessuna ricorsione applicativa.
+        criteria.setFilters(new ArrayList<>(List.of(
+                hierarchyFieldFilter(FIELD_ZOON_ANCESTORS, EQ, new ObjectId(nodeId)))));
+        return search(criteria, tenantId, currentUserInfo);
+    }
+
+    /**
+     * Cerca un item per {@code _id} nelle collection delle entità candidate, senza sapere a
+     * priori in quale si trova (fan-out, coerente con {@link #resolveHierarchyCandidateEntities}).
+     */
+    private ItemDTO findItemByIdAcrossEntities(String itemId, String tenantId, Map<String, Object> currentUserInfo,
+            List<String> candidateEntities) throws CloneNotSupportedException {
+        SearchCriteriaDTO criteria = new SearchCriteriaDTO();
+        criteria.setEntityList(candidateEntities);
+        criteria.setPageNumber(0);
+        criteria.setPageSize(1);
+        criteria.setFilters(new ArrayList<>(List.of(
+                hierarchyFieldFilter("_id", EQ, new ObjectId(itemId)))));
+        List<ItemDTO> items = search(criteria, tenantId, currentUserInfo);
+        return items.isEmpty() ? null : items.get(0);
+    }
+
+    @Override
+    public List<BreadcrumbEntryDTO> getBreadcrumb(String itemId, String tenantId, Map<String, Object> currentUserInfo)
+            throws CloneNotSupportedException {
+        if (itemId == null || !ObjectId.isValid(itemId)) {
+            throw new ResourceNotFoundBusinessException("ItemDocument not found with id: " + itemId, RESOURCE_ITEM_NOT_FOUND_ERROR_CODE);
+        }
+        List<String> candidateEntities = resolveHierarchyCandidateEntities(tenantId);
+        ItemDTO self = findItemByIdAcrossEntities(itemId, tenantId, currentUserInfo, candidateEntities);
+        if (self == null) {
+            throw new ResourceNotFoundBusinessException("ItemDocument not found with id: " + itemId, RESOURCE_ITEM_NOT_FOUND_ERROR_CODE);
+        }
+
+        List<ObjectId> ancestorIds = self.getZoonAncestors();
+        List<BreadcrumbEntryDTO> breadcrumb = new ArrayList<>();
+
+        if (ancestorIds != null && !ancestorIds.isEmpty()) {
+            SearchCriteriaDTO ancestorsCriteria = new SearchCriteriaDTO();
+            ancestorsCriteria.setEntityList(candidateEntities);
+            ancestorsCriteria.setPageNumber(0);
+            ancestorsCriteria.setPageSize(ancestorIds.size());
+            ancestorsCriteria.setFilters(new ArrayList<>(List.of(
+                    hierarchyFieldFilter("_id", IN, new ArrayList<>(ancestorIds)))));
+            List<ItemDTO> ancestorDtos = search(ancestorsCriteria, tenantId, currentUserInfo);
+
+            Map<String, ItemDTO> byId = new HashMap<>();
+            for (ItemDTO dto : ancestorDtos) {
+                Object idValue = dto.getData() != null ? dto.getData().get(PROPERTY_ITEM_ID) : null;
+                if (idValue != null) {
+                    byId.put(String.valueOf(idValue), dto);
+                }
+            }
+
+            // Percorso parziale al primo antenato non risolvibile o non autorizzato per
+            // l'utente corrente: default sicuro (Fase 7), nessun titolo non autorizzato esposto.
+            for (ObjectId ancestorId : ancestorIds) {
+                ItemDTO dto = byId.get(ancestorId.toHexString());
+                if (dto == null) {
+                    break;
+                }
+                breadcrumb.add(new BreadcrumbEntryDTO(ancestorId.toHexString(), dto.getEntityName(), dto.getTitle()));
+            }
+        }
+
+        breadcrumb.add(new BreadcrumbEntryDTO(itemId, self.getEntityName(), self.getTitle()));
+        return breadcrumb;
     }
 
     private List<SearchFilter> createZoonGeneralSearchFilter(String entityName, Object value, String tenantId) {
