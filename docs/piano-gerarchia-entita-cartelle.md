@@ -80,7 +80,7 @@ Nessun impatto da `zoonAncestors`.
 
 ---
 
-## Fase 4 — Scrittura: creazione di un item dentro un contenitore
+## Fase 4 — Scrittura: creazione di un item dentro un contenitore *(completata)*
 
 **Obiettivo.** Creare un item con padre esplicito e catena antenati coerente.
 

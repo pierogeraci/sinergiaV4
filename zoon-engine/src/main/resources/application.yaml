@@ -66,6 +66,8 @@ zoonengine:
       page-number: ${SEARCH_PAGE_NUMBER:0}
     workflow:
       admin-user-id: ${WORKFLOW_ADMIN_USER_ID:admin}
+    hierarchy:
+      max-depth: ${HIERARCHY_MAX_DEPTH:20}
 keycloak:
   server-url: ${KEYCLOAK_SERVER_URL:http://localhost:8000}
   realm: ${KEYCLOAK_REALM:master}

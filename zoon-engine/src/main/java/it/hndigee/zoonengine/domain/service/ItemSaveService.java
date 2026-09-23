@@ -6,14 +6,17 @@ import it.hndigee.zoonengine.application.inputport.ItemValidationUseCase;
 import it.hndigee.zoonengine.application.inputport.ZoonEntityUseCase;
 import it.hndigee.zoonengine.application.outputport.MongoDbFileManagementOutputPort;
 import it.hndigee.zoonengine.application.outputport.MongoDbOutputPort;
+import it.hndigee.zoonengine.domain.exception.BusinessRuleViolationException;
 import it.hndigee.zoonengine.domain.exception.ResourceNotFoundBusinessException;
 import it.hndigee.zoonengine.domain.model.Item;
+import it.hndigee.zoonengine.domain.model.ZoonContent;
 import it.hndigee.zoonengine.domain.model.ZoonEntity;
 import it.hndigee.zoonengine.infrastructure.mapper.ItemDocumentMapper;
 import it.hndigee.zoonengine.infrastructure.persistence.entity.ItemDocument;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.bson.types.ObjectId;
+import org.springframework.beans.factory.annotation.Value;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -22,8 +25,13 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import static it.hndigee.zoonengine.domain.exception.BusinessExceptionErrorCode.BUSINESS_RULE_VIOLATION_HIERARCHY_CONTENT_TYPE_NOT_ADMITTED_ERROR_CODE;
+import static it.hndigee.zoonengine.domain.exception.BusinessExceptionErrorCode.BUSINESS_RULE_VIOLATION_HIERARCHY_MAX_DEPTH_EXCEEDED_ERROR_CODE;
+import static it.hndigee.zoonengine.domain.exception.BusinessExceptionErrorCode.BUSINESS_RULE_VIOLATION_HIERARCHY_PARENT_NOT_FOUND_ERROR_CODE;
 import static it.hndigee.zoonengine.domain.exception.BusinessExceptionErrorCode.RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE;
+import static it.hndigee.zoonengine.domain.utils.ConstEntityProperty.INSTANCES;
 import static it.hndigee.zoonengine.domain.utils.ConstEntityProperty.PROPERTY_ASSET_LIST;
+import static it.hndigee.zoonengine.domain.utils.ConstEntityProperty.PROPERTY_ENTITY_NAME;
 import static it.hndigee.zoonengine.domain.utils.ConstEntityProperty.PROPERTY_FAVORITE;
 import static it.hndigee.zoonengine.domain.utils.ConstEntityProperty.PROPERTY_ITEM_ID;
 import static it.hndigee.zoonengine.domain.utils.ConstEntityProperty.PROPERTY_TITLE;
@@ -61,6 +69,14 @@ public class ItemSaveService implements ItemSaveUseCase {
     /** Usato per allineare metadata.itemId in GridFS dopo il commit di asset pending. */
     @SuppressWarnings("rawtypes")
     private final MongoDbFileManagementOutputPort fileManagementPort;
+
+    /**
+     * Profondità massima ammessa nella gerarchia a cartelle (Fase 4 del piano):
+     * {@code zoonAncestors.size()} di un item non può superarla. Configurabile perché il limite
+     * dipende dal caso d'uso del tenant, non è un vincolo tecnico fisso.
+     */
+    @Value("${zoonengine.config.hierarchy.max-depth}")
+    private int hierarchyMaxDepth;
 
     @Override
     public Item save(Item item) {
@@ -103,6 +119,11 @@ public class ItemSaveService implements ItemSaveUseCase {
             document = itemDocumentMapper.domainObj2OutputObject(item);
             document.setCreationUser(currentUser);
             document.setCreationDate(Date.from(Instant.now()));
+            // Fase 4 gerarchia a cartelle: il padre indicato dal client è solo zoonParentId (un
+            // riferimento diretto). La catena zoonAncestors non arriva mai dal client — qui viene
+            // sempre ricalcolata dal padre risolto server-side, fail-closed se non risolvibile o
+            // non ammesso.
+            applyHierarchyOnCreate(zoonEntity, document, tenantId);
         }
         document.setModificationUser(currentUser);
         document.setModificationDate(Date.from(Instant.now()));
@@ -120,6 +141,90 @@ public class ItemSaveService implements ItemSaveUseCase {
         }
         savedItem.setContexVariable(tenantId, item.getContainerId(), item.getProcessId(), item.getCurrentUserInfo());
         return savedItem;
+    }
+
+    /**
+     * Risolve e valida il padre della gerarchia a cartelle (Fase 4) per un item in creazione, poi
+     * scrive {@code zoonParentId}/{@code zoonAncestors} sul documento — sovrascrivendo qualunque
+     * valore arrivato dal client tramite il mapper. Nessuna eccezione silenziosa: un padre non
+     * risolvibile, un tipo non ammesso o una profondità eccessiva bloccano la creazione (fail-closed),
+     * coerentemente con la validazione dell'entità in {@link #save(ZoonEntity, Item)}.
+     */
+    private void applyHierarchyOnCreate(ZoonEntity zoonEntity, ItemDocument document, String tenantId) {
+        ObjectId requestedParentId = document.getZoonParentId();
+        if (requestedParentId == null) {
+            document.setZoonParentId(null);
+            document.setZoonAncestors(new ArrayList<>());
+            return;
+        }
+
+        ItemDocument parentDocument = findItemDocumentById(requestedParentId, tenantId);
+        if (parentDocument == null) {
+            throw new BusinessRuleViolationException(
+                    "Hierarchy parent not found: " + requestedParentId,
+                    BUSINESS_RULE_VIOLATION_HIERARCHY_PARENT_NOT_FOUND_ERROR_CODE);
+        }
+
+        Object parentEntityNameObj = parentDocument.getData() != null
+                ? parentDocument.getData().get(PROPERTY_ENTITY_NAME) : null;
+        String parentEntityName = parentEntityNameObj != null ? String.valueOf(parentEntityNameObj) : null;
+        ZoonEntity parentEntity = parentEntityName != null
+                ? zoonEntityUseCase.findByNameLastVersion(parentEntityName, tenantId) : null;
+        if (parentEntity == null) {
+            throw new BusinessRuleViolationException(
+                    "Hierarchy parent entity not resolvable for item: " + requestedParentId,
+                    BUSINESS_RULE_VIOLATION_HIERARCHY_PARENT_NOT_FOUND_ERROR_CODE);
+        }
+
+        boolean admitted = parentEntity.getContents() != null && parentEntity.getContents().stream()
+                .filter(content -> Boolean.TRUE.equals(content.getByReference()))
+                .map(ZoonContent::getContent)
+                .filter(java.util.Objects::nonNull)
+                .anyMatch(content -> zoonEntity.getEntityName().equals(content.getName()));
+        if (!admitted) {
+            throw new BusinessRuleViolationException(
+                    "Entity '" + zoonEntity.getEntityName() + "' is not an admitted byReference content of parent entity '"
+                            + parentEntityName + "'",
+                    BUSINESS_RULE_VIOLATION_HIERARCHY_CONTENT_TYPE_NOT_ADMITTED_ERROR_CODE);
+        }
+
+        List<ObjectId> parentAncestors = parentDocument.getZoonAncestors() != null
+                ? parentDocument.getZoonAncestors() : new ArrayList<>();
+        List<ObjectId> ancestors = new ArrayList<>(parentAncestors);
+        ancestors.add(requestedParentId);
+        if (ancestors.size() > hierarchyMaxDepth) {
+            throw new BusinessRuleViolationException(
+                    "Hierarchy max depth (" + hierarchyMaxDepth + ") exceeded for parent: " + requestedParentId,
+                    BUSINESS_RULE_VIOLATION_HIERARCHY_MAX_DEPTH_EXCEEDED_ERROR_CODE);
+        }
+
+        document.setZoonParentId(requestedParentId);
+        document.setZoonAncestors(ancestors);
+    }
+
+    /**
+     * Cerca un {@link ItemDocument} per {@code _id} nelle collection delle entità applicative non
+     * di sistema (fan-out), senza sapere a priori a quale entità appartenga — stesso criterio usato
+     * dalle letture della gerarchia in {@code ItemService} (Fase 3).
+     */
+    private ItemDocument findItemDocumentById(ObjectId id, String tenantId) {
+        List<ZoonEntity> entities = zoonEntityUseCase.findAllZoonEntityModel(tenantId);
+        if (entities == null) {
+            return null;
+        }
+        for (ZoonEntity entity : entities) {
+            if (entity.isSystemEntity()) {
+                continue;
+            }
+            String collectionName = entity.getEntityName() + INSTANCES;
+            ItemDocument found = mongoDbOutputPort
+                    .findByIdNotDeleted(id, tenantId, collectionName, ItemDocument.class)
+                    .orElse(null);
+            if (found != null) {
+                return found;
+            }
+        }
+        return null;
     }
 
     /**

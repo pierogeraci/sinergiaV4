@@ -459,6 +459,13 @@ public interface BusinessExceptionErrorCode {
 
     String ENTITY_NAME_NULL_ERROR_CODE = "ENTITY_NAME_NULL";
 
+    /** Fase 4 gerarchia a cartelle: zoonParentId indicato in creazione non risolvibile. */
+    String BUSINESS_RULE_VIOLATION_HIERARCHY_PARENT_NOT_FOUND_ERROR_CODE = "BUSINESS_RULE_VIOLATION_HIERARCHY_PARENT_NOT_FOUND";
 
+    /** Fase 4 gerarchia a cartelle: l'entità del figlio non è fra i contents byReference del padre. */
+    String BUSINESS_RULE_VIOLATION_HIERARCHY_CONTENT_TYPE_NOT_ADMITTED_ERROR_CODE = "BUSINESS_RULE_VIOLATION_HIERARCHY_CONTENT_TYPE_NOT_ADMITTED";
+
+    /** Fase 4 gerarchia a cartelle: profondità massima dell'albero superata. */
+    String BUSINESS_RULE_VIOLATION_HIERARCHY_MAX_DEPTH_EXCEEDED_ERROR_CODE = "BUSINESS_RULE_VIOLATION_HIERARCHY_MAX_DEPTH_EXCEEDED";
 
 }
