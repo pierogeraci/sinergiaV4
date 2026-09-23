@@ -23,4 +23,6 @@ public class ZoonContentDocument extends BaseZoonDocument {
     private String placeholderIT;
     private String placeholderEN;
     private Boolean multiple;
+    /** Vedi ZoonContent.byReference: default false per i documenti persistiti senza il campo. */
+    private Boolean byReference;
 }

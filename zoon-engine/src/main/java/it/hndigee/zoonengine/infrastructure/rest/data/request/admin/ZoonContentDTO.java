@@ -19,6 +19,8 @@ public class ZoonContentDTO {
     private String placeholderIT;
     private String placeholderEN;
     private Boolean multiple;
+    /** Vedi ZoonContent.byReference. */
+    private Boolean byReference;
     private Date creationDate;
     private String creationUser;
     private Date modificationDate;

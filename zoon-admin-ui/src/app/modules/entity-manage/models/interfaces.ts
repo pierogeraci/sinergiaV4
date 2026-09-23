@@ -251,6 +251,9 @@ export interface IContent extends baseZoonDocument {
   placeholderIT: string;
   placeholderEN: string;
   multiple: boolean;
+  // Se true, il contenuto è un riferimento a un'istanza distinta (item con id proprio,
+  // usato per la navigazione a cartelle) invece di un asset embedded nel padre.
+  byReference?: boolean;
 }
 
 export  interface IReference {

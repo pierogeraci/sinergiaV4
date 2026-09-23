@@ -31,6 +31,10 @@ public class ItemDTO {
     private LinkedHashMap<String, List<String>> requiredAsset = new LinkedHashMap<>();
     private String type;
     private ObjectId zoonEntityModelId;
+    /** Padre diretto nella gerarchia a cartelle. {@code null} alla radice. Vedi {@link ItemDocument}. */
+    private ObjectId zoonParentId;
+    /** Catena antenati dalla radice al padre diretto. Vuota alla radice, mai {@code null}. */
+    private List<ObjectId> zoonAncestors = new ArrayList<>();
 
     public List<Map<String, Object>> getWorkflowPropertyList() {
         LinkedHashMap<String, Object> data = this.getData();

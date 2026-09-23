@@ -722,7 +722,13 @@ public class ZoonEntityService implements ZoonEntityUseCase{
         List<ZoonEntityResponseDTO> entities = new ArrayList<>();
         for (ObjectId entityId : entityIds) {
             ZoonEntity zoonEntity = findById(entityId, tenantId);
-            if (zoonEntity.isZoonDoc()) {
+            // La tendina "Tipo di contenuto" deve proporre qualunque entità applicativa, non solo
+            // quelle marcate zoonDoc/zoonFolder: zoonDoc non è un requisito affidabile (entità come
+            // Documento non lo hanno impostato pur essendo candidati validi, sia come asset embedded
+            // sia, soprattutto, come content "per riferimento" verso una sotto-cartella o un item
+            // navigabile). Restano escluse solo le entità di sistema (risorse tecniche non pensate
+            // per essere referenziate come content, es. Tag/User/Role).
+            if (!zoonEntity.isSystemEntity()) {
                 ZoonEntityResponseDTO dto = new ZoonEntityResponseDTO();
                 dto.setId(zoonEntity.getId().toHexString());
                 dto.setEntityName(zoonEntity.getEntityName());

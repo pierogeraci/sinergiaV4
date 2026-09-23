@@ -32,6 +32,7 @@ public class ZoonContentMapper implements InputObj2DomainObjMapper<ZoonContentDT
         zoonContent.setLabel(new Multilingual(inputRequest.getLabelIT(), inputRequest.getLabelEN()));
         zoonContent.setPlaceholder(new Multilingual(inputRequest.getPlaceholderIT(), inputRequest.getPlaceholderEN()));
         zoonContent.setMultiple(inputRequest.getMultiple());
+        zoonContent.setByReference(inputRequest.getByReference());
 
         return zoonContent;
     }
@@ -57,6 +58,7 @@ public class ZoonContentMapper implements InputObj2DomainObjMapper<ZoonContentDT
         dto.setPlaceholderIT(domainObject.getPlaceholder().getIt());
         dto.setPlaceholderEN(domainObject.getPlaceholder().getEn());
         dto.setMultiple(domainObject.getMultiple());
+        dto.setByReference(domainObject.getByReference());
         dto.setCreationUser(domainObject.getCreationUser());
         dto.setCreationDate(domainObject.getCreationDate());
         dto.setModificationUser(domainObject.getModificationUser());

@@ -21,6 +21,7 @@ public class ZoonContentToDocumentMapper implements DomainObj2OutputObjMapper<Zo
         document.setPlaceholderIT(domain.getPlaceholder().getIt());
         document.setPlaceholderEN(domain.getPlaceholder().getEn());
         document.setMultiple(domain.getMultiple());
+        document.setByReference(domain.getByReference());
 
         return document;
     }
@@ -34,6 +35,7 @@ public class ZoonContentToDocumentMapper implements DomainObj2OutputObjMapper<Zo
         zoonContent.setLabel(new Multilingual(entity.getLabelIT(), entity.getLabelEN()));
         zoonContent.setPlaceholder(new Multilingual(entity.getPlaceholderIT(), entity.getPlaceholderEN()));
         zoonContent.setMultiple(entity.getMultiple());
+        zoonContent.setByReference(entity.getByReference());
 
         return zoonContent;
     }

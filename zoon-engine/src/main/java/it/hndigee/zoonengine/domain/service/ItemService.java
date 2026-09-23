@@ -896,7 +896,7 @@ public class ItemService implements ItemUseCase {
 
         LinkedHashMap<String, List<String>> requiredAssetItemDTO = getRequiredAssetItemDTO(zoonEntity, tenantId, currentUserInfo);
 
-        return new ItemDTO(data, permissionsItemDTO, actionsItemDTO, requiredAssetItemDTO, zoonEntity.getEntityName().equals(ZOON_NOTE) ? NOTE : ENTITY, zoonEntity.getId());
+        return new ItemDTO(data, permissionsItemDTO, actionsItemDTO, requiredAssetItemDTO, zoonEntity.getEntityName().equals(ZOON_NOTE) ? NOTE : ENTITY, zoonEntity.getId(), null, new ArrayList<>());
     }
 
     @Override
@@ -1044,6 +1044,9 @@ public class ItemService implements ItemUseCase {
         ArrayList<ZoonContent> contents = zoonEntity.getContents();
         LinkedHashMap<String, Object> zoonFileAsset = new LinkedHashMap<>();
         for (ZoonContent zoonContent : contents) {
+            // Contenuto per riferimento (navigazione a cartelle): l'item figlio ha identità
+            // propria e non va materializzato come asset embedded nel padre.
+            if (Boolean.TRUE.equals(zoonContent.getByReference())) continue;
             Reference content = zoonContent.getContent();
             String name = content.getName();
             LinkedHashMap<String, Object> asset = new LinkedHashMap<>();
@@ -1102,6 +1105,9 @@ public class ItemService implements ItemUseCase {
         ArrayList<ZoonContent> contents = entity.getContents();
         if (contents == null || contents.isEmpty()) return;
         for (ZoonContent zoonContent : contents) {
+            // Contenuto per riferimento: nessuno scheletro asset è stato creato per lui,
+            // quindi non ha senso iniettare permessi campo-livello prefissati contentName_campo.
+            if (Boolean.TRUE.equals(zoonContent.getByReference())) continue;
             Reference content = zoonContent.getContent();
             String contentName = content.getName();
             boolean isVisibleByPolicy  = dto.getVisible().contains(contentName);
@@ -1364,6 +1370,9 @@ public class ItemService implements ItemUseCase {
         ArrayList<ZoonContent> contentList = zoonEntity.getContents();
         LinkedHashMap<String, List<String>> requiredAssets = new LinkedHashMap<>();
         for (ZoonContent zoonContent : contentList) {
+            // Contenuto per riferimento: nessun asset embedded da salvare, quindi nessun
+            // requiredAsset da calcolare per lui.
+            if (Boolean.TRUE.equals(zoonContent.getByReference())) continue;
             Reference content = zoonContent.getContent();
             // Il tenant arriva dal contesto della richiesta: ZoonEntityService.findById non popola
             // tenantId sull'entità di dominio, quindi leggerlo dall'entità (padre o contenuta)

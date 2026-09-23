@@ -209,7 +209,9 @@
         "labelEN": "Label inglese",
         "placeholderIT": "Placeholder italiano",
         "placeholderEN": "Placeholder inglese",
-        "multiple": "Multiplo"
+        "multiple": "Multiplo",
+        "byReference": "Contenuto per riferimento",
+        "byReferenceTooltip": "Se attivo, il contenuto è un'istanza distinta (item con id proprio, usata per la navigazione a cartelle) invece di un asset incorporato nel padre"
       },
       "placeholder": {
         "content": "Scegli tipo di contenuto",

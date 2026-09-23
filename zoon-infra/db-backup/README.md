@@ -21,7 +21,8 @@ zoon-infra/db-backup/
         │   └── ZoonEngine/
         │       ├── KieServerConfig.json
         │       └── ...
-        └── info.txt            # Metadati e associazioni PG↔MongoDB
+        ├── info.txt            # Metadati e associazioni PG↔MongoDB
+        └── SHA256SUMS          # Checksum dei file dello snapshot
 ```
 
 ## Utilizzo
@@ -59,6 +60,9 @@ che corrisponde al campo `_id` (ObjectId hex o UUID string) in MongoDB.
 
 Lo snapshot ripristina entrambi i DB dallo stesso punto nel tempo, quindi le associazioni
 sono sempre consistenti.
+
+Prima del restore viene verificato `SHA256SUMS` quando presente; uno snapshot alterato o
+incompleto blocca il ripristino.
 
 ## Restore automatico al riavvio
 

@@ -122,8 +122,12 @@ const {MongoClient}=require('mongodb');
   if [ "${MONGO_EMPTY:-0}" = "0" ] || [ "${PG_EMPTY:-0}" = "0" ]; then
     echo "[infra] ⚠ DB vuoti (Mongo UserCollection=$MONGO_EMPTY, PG ana_utn_tab=$PG_EMPTY)"
     echo "[infra] Avvio restore automatico da: $LATEST_SNAP"
-    bash "$RESTORE_SCRIPT" "$LATEST_SNAP" 2>&1 | sed 's/^/[infra] /'
-    echo "[infra] Restore completato"
+    if bash "$RESTORE_SCRIPT" "$LATEST_SNAP" 2>&1 | sed 's/^/[infra] /'; then
+      echo "[infra] Restore completato"
+    else
+      echo "[infra] ERRORE: restore automatico fallito; infrastruttura interrotta per evitare dati parziali"
+      exit 1
+    fi
     NEEDS_WIDGET_SEED=true
   else
     echo "[infra] DB già popolati (Mongo UserCollection=$MONGO_EMPTY utenti, PG ana_utn_tab=$PG_EMPTY utenti) — restore non necessario"

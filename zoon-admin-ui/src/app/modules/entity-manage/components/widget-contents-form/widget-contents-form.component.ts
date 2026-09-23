@@ -89,7 +89,8 @@ export class WidgetContentsFormComponent implements OnInit {
       labelEN: ['', Validators.required],
       placeholderIT: ['', Validators.required],
       placeholderEN: ['', Validators.required],
-      multiple: [false]
+      multiple: [false],
+      byReference: [false]
     });
 
     // Listen for route changes to refresh form data when parameters change (edit vs create)
@@ -130,7 +131,8 @@ export class WidgetContentsFormComponent implements OnInit {
       labelEN: this.contentForm.get('labelEN').value,
       placeholderIT: this.contentForm.get('placeholderIT').value,
       placeholderEN: this.contentForm.get('placeholderEN').value,
-      multiple: !!this.contentForm.get('multiple')?.value
+      multiple: !!this.contentForm.get('multiple')?.value,
+      byReference: !!this.contentForm.get('byReference')?.value
     }
     const id = this.idContent;
 
@@ -252,6 +254,7 @@ export class WidgetContentsFormComponent implements OnInit {
     this.contentForm.get('placeholderIT').setValue(this.contentObj.placeholderIT);
     this.contentForm.get('placeholderEN').setValue(this.contentObj.placeholderEN);
     this.contentForm.get('multiple').setValue(this.contentObj.multiple);
+    this.contentForm.get('byReference').setValue(!!this.contentObj.byReference);
 
     // disabled form if systemEntity
     if (this.systemEntityFlg) {

@@ -94,4 +94,15 @@ public class Item {
         return this.itemDTO.getZoonEntityModelId();
     }
 
+    /** Padre diretto nella gerarchia a cartelle. {@code null} alla radice. */
+    public ObjectId getZoonParentId() {
+        return this.itemDTO.getZoonParentId();
+    }
+
+    /** Catena antenati dalla radice al padre diretto. Vuota alla radice, mai {@code null}. */
+    public java.util.List<ObjectId> getZoonAncestors() {
+        java.util.List<ObjectId> ancestors = this.itemDTO.getZoonAncestors();
+        return ancestors != null ? ancestors : new java.util.ArrayList<>();
+    }
+
 }

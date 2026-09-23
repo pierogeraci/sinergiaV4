@@ -65,4 +65,11 @@ public interface MongoDbOutputPort<T> {
     <E> UpdateResult removeChildDocumentFromList(ObjectId id, E childEl, String fieldName, String databaseName, String collectionName, Class<T> rootEntityClass, String username);
 
     UpdateResult updateSubItemById(ObjectId documentId, String arrayField, String subItemIdField, ObjectId subItemId, String fieldToUpdate, Object newValue, String databaseName, String collectionName);
+
+    /**
+     * Crea (se assente) un indice ascendente su un singolo campo. Idempotente: MongoDB non
+     * duplica un indice già esistente con la stessa definizione. Usato per gli indici di
+     * navigazione della gerarchia a cartelle (zoonParentId, zoonAncestors).
+     */
+    void ensureAscendingIndex(String fieldName, String databaseName, String collectionName);
 }

@@ -82,6 +82,14 @@ public class MongoDbAdapter<T> implements MongoDbOutputPort<T> {
     }
 
     @Override
+    public void ensureAscendingIndex(String fieldName, String databaseName, String collectionName) {
+        inDbVoid(databaseName, () -> mongoTemplate.indexOps(collectionName)
+                .ensureIndex(new org.springframework.data.mongodb.core.index.Index()
+                        .on(fieldName, Sort.Direction.ASC)
+                        .named(fieldName + "_idx")));
+    }
+
+    @Override
     public T save(T entity, String databaseName, String collectionName) {
 
         if (StringUtils.isEmpty(databaseName)) {

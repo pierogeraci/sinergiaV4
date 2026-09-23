@@ -103,7 +103,15 @@ MONGO_COUNT=$(find "$MONGO_DIR" -type f -name '*.json' | wc -l)
 echo "[Mongo] OK — $MONGO_COUNT file JSON in $MONGO_DIR"
 
 # ---------------------------------------------------------------------------
-# 4. Riepilogo e symlink "latest"
+# 4. Checksum dei file dello snapshot
+# ---------------------------------------------------------------------------
+echo ""
+echo "[verifica] Calcolo checksum snapshot..."
+(cd "$SNAP_DIR" && find . -type f ! -name 'SHA256SUMS' -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+echo "[verifica] SHA256SUMS scritto"
+
+# ---------------------------------------------------------------------------
+# 5. Riepilogo e symlink "latest"
 # ---------------------------------------------------------------------------
 LATEST_LINK="$SCRIPT_DIR/snapshots/latest"
 rm -f "$LATEST_LINK"

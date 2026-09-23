@@ -32,6 +32,17 @@ public class ItemDocument extends BaseZoonDocument {
     private Map<String, Object> currentUserInfo = new LinkedHashMap<>();
     private ObjectId zoonEntityModelId;
     private TaskSummaryDocument taskSummary;
+    /**
+     * Padre diretto nella gerarchia a cartelle. {@code null} alla radice. Fonte di verità:
+     * {@code zoonAncestors} è derivato da questo campo e ricostruibile in caso di incoerenza.
+     * Non va mai confuso con {@code containerId}, che è l'id del container KIE/jBPM.
+     */
+    private ObjectId zoonParentId;
+    /**
+     * Catena ordinata degli antenati, dalla radice al padre diretto (ultimo elemento).
+     * Vuota alla radice, mai {@code null}. Non contiene l'id dell'item stesso.
+     */
+    private List<ObjectId> zoonAncestors = new ArrayList<>();
 
     public List<Map<String, Object>> getWorkflowPropertyList() {
         return (List<Map<String, Object>>) this.data.get(PROPERTY_WORKFLOW);
