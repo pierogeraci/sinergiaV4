@@ -39,6 +39,44 @@ public interface ItemService {
     Object getItemById(String itemId, String collectionName);
 
     /**
+     * Item di primo livello (senza padre) di una entità cartella: punto di ingresso dell'albero.
+     *
+     * @param entityName nome dell'entità cartella (es. Archivio)
+     * @param pageNumber pagina richiesta
+     * @param pageSize   dimensione pagina
+     * @return Object
+     */
+    Object getHierarchyRoots(String entityName, int pageNumber, int pageSize);
+
+    /**
+     * Figli diretti di un item nella gerarchia a cartelle.
+     *
+     * @param parentId   id dell'item padre
+     * @param pageNumber pagina richiesta
+     * @param pageSize   dimensione pagina
+     * @return Object
+     */
+    Object getHierarchyChildren(String parentId, int pageNumber, int pageSize);
+
+    /**
+     * Intero sottoalbero radicato in un item della gerarchia a cartelle.
+     *
+     * @param nodeId     id del nodo radice
+     * @param pageNumber pagina richiesta
+     * @param pageSize   dimensione pagina
+     * @return Object
+     */
+    Object getHierarchySubtree(String nodeId, int pageNumber, int pageSize);
+
+    /**
+     * Percorso dalla radice all'item (breadcrumb), con i titoli risolti in ordine.
+     *
+     * @param itemId id dell'item di cui risolvere il breadcrumb
+     * @return Object
+     */
+    Object getHierarchyBreadcrumb(String itemId);
+
+    /**
      * {@value ConstantsDoc#METHOD_GET_NEW_ITEM}
      *
      * @param entityType       {@value ConstantsDoc#FIELD_ENTITY_TYPE}

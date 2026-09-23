@@ -316,4 +316,80 @@ export class ZoonClientHttpService {
         })
       );
   }
+
+  /**
+   * Method call WsRest for get root items (no parent) of a folder entity
+   * @param {string} entityName
+   * @return {Observable<any>} Observable rest of getHierarchyRoots
+   */
+  getHierarchyRoots(entityName: string): Observable<any> {
+    const url = this._zcPathSrv.getHierarchyRoots(entityName);
+
+    return this._http.get<any>(url)
+      .pipe(
+        map((response: any) => {
+          return response.data;
+        }),
+        catchError(err => {
+          return throwError(err.error);
+        })
+      );
+  }
+
+  /**
+   * Method call WsRest for get direct children of an item in the folder hierarchy
+   * @param {string} parentId
+   * @return {Observable<any>} Observable rest of getHierarchyChildren
+   */
+  getHierarchyChildren(parentId: string): Observable<any> {
+    const url = this._zcPathSrv.getHierarchyChildren(parentId);
+
+    return this._http.get<any>(url)
+      .pipe(
+        map((response: any) => {
+          return response.data;
+        }),
+        catchError(err => {
+          return throwError(err.error);
+        })
+      );
+  }
+
+  /**
+   * Method call WsRest for get the whole subtree rooted at an item in the folder hierarchy
+   * @param {string} nodeId
+   * @return {Observable<any>} Observable rest of getHierarchySubtree
+   */
+  getHierarchySubtree(nodeId: string): Observable<any> {
+    const url = this._zcPathSrv.getHierarchySubtree(nodeId);
+
+    return this._http.get<any>(url)
+      .pipe(
+        map((response: any) => {
+          return response.data;
+        }),
+        catchError(err => {
+          return throwError(err.error);
+        })
+      );
+  }
+
+  /**
+   * Method call WsRest for get the breadcrumb (root to item) of an item in the folder hierarchy
+   * @param {string} itemId
+   * @return {Observable<any>} Observable rest of getHierarchyBreadcrumb
+   */
+  getHierarchyBreadcrumb(itemId: string): Observable<any> {
+    const url = this._zcPathSrv.getHierarchyBreadcrumb(itemId);
+
+    return this._http.get<any>(url)
+      .pipe(
+        map((response: any) => {
+          return response.data;
+        }),
+        catchError(err => {
+          return throwError(err.error);
+        })
+      );
+  }
 }

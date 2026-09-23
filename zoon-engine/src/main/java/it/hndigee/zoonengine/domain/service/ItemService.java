@@ -332,8 +332,32 @@ public class ItemService implements ItemUseCase {
         return filter;
     }
 
+    /**
+     * Mappa nome-entità -> {@code zoonFolder}, usata per marcare i nodi restituiti dagli endpoint
+     * di navigazione gerarchica (roots/children/subtree) senza che il client debba risolvere la
+     * configurazione dell'entità per distinguere una cartella da una foglia.
+     */
+    private Map<String, Boolean> buildEntityFolderFlagMap(String tenantId) {
+        List<ZoonEntity> entities = zoonEntityUseCase.findAllZoonEntityModel(tenantId);
+        if (entities == null) {
+            return Map.of();
+        }
+        Map<String, Boolean> folderFlagByEntityName = new HashMap<>();
+        for (ZoonEntity entity : entities) {
+            folderFlagByEntityName.put(entity.getEntityName(), entity.isZoonFolder());
+        }
+        return folderFlagByEntityName;
+    }
+
+    private HierarchyNodeDTO toHierarchyNode(ItemDTO item, Map<String, Boolean> folderFlagByEntityName) {
+        boolean zoonFolder = Boolean.TRUE.equals(folderFlagByEntityName.get(item.getEntityName()));
+        Object idValue = item.getData() != null ? item.getData().get(PROPERTY_ITEM_ID) : null;
+        String id = idValue != null ? String.valueOf(idValue) : null;
+        return new HierarchyNodeDTO(id, item.getEntityName(), item.getTitle(), zoonFolder);
+    }
+
     @Override
-    public List<ItemDTO> getChildren(String parentId, String tenantId, Map<String, Object> currentUserInfo,
+    public List<HierarchyNodeDTO> getChildren(String parentId, String tenantId, Map<String, Object> currentUserInfo,
             int pageNumber, int pageSize) throws CloneNotSupportedException {
         if (parentId == null || !ObjectId.isValid(parentId)) {
             throw new ResourceNotFoundBusinessException("ItemDocument not found with id: " + parentId, RESOURCE_ITEM_NOT_FOUND_ERROR_CODE);
@@ -344,11 +368,36 @@ public class ItemService implements ItemUseCase {
         criteria.setPageSize(pageSize);
         criteria.setFilters(new ArrayList<>(List.of(
                 hierarchyFieldFilter(FIELD_ZOON_PARENT_ID, EQ, new ObjectId(parentId)))));
-        return search(criteria, tenantId, currentUserInfo);
+        List<ItemDTO> children = search(criteria, tenantId, currentUserInfo);
+        Map<String, Boolean> folderFlagByEntityName = buildEntityFolderFlagMap(tenantId);
+        return children.stream().map(item -> toHierarchyNode(item, folderFlagByEntityName)).toList();
     }
 
     @Override
-    public List<ItemDTO> getSubtree(String nodeId, String tenantId, Map<String, Object> currentUserInfo,
+    public List<HierarchyNodeDTO> getRoots(String entityName, String tenantId, Map<String, Object> currentUserInfo,
+            int pageNumber, int pageSize) throws CloneNotSupportedException {
+        if (entityName == null || entityName.isBlank()) {
+            throw new ResourceNotFoundBusinessException("Entity name is required", RESOURCE_ITEM_NOT_FOUND_ERROR_CODE);
+        }
+        // Nessun operatore "campo assente" nel motore di ricerca (Fase 3): si cerca la pagina
+        // richiesta sull'intera entità e si filtrano in memoria gli item privi di zoonParentId.
+        // Le entità radice di una gerarchia a cartelle (es. Archivio) non sono mai numerose,
+        // quindi il fan-out di pagina resta accettabile senza un indice/operatore dedicato.
+        SearchCriteriaDTO criteria = new SearchCriteriaDTO();
+        criteria.setEntityList(new ArrayList<>(List.of(entityName)));
+        criteria.setFilters(new ArrayList<>());
+        criteria.setPageNumber(pageNumber);
+        criteria.setPageSize(pageSize);
+        List<ItemDTO> items = search(criteria, tenantId, currentUserInfo);
+        Map<String, Boolean> folderFlagByEntityName = buildEntityFolderFlagMap(tenantId);
+        return items.stream()
+                .filter(item -> item.getZoonParentId() == null)
+                .map(item -> toHierarchyNode(item, folderFlagByEntityName))
+                .toList();
+    }
+
+    @Override
+    public List<HierarchyNodeDTO> getSubtree(String nodeId, String tenantId, Map<String, Object> currentUserInfo,
             int pageNumber, int pageSize) throws CloneNotSupportedException {
         if (nodeId == null || !ObjectId.isValid(nodeId)) {
             throw new ResourceNotFoundBusinessException("ItemDocument not found with id: " + nodeId, RESOURCE_ITEM_NOT_FOUND_ERROR_CODE);
@@ -361,7 +410,9 @@ public class ItemService implements ItemUseCase {
         // un solo passaggio per l'intero sottoalbero, nessuna ricorsione applicativa.
         criteria.setFilters(new ArrayList<>(List.of(
                 hierarchyFieldFilter(FIELD_ZOON_ANCESTORS, EQ, new ObjectId(nodeId)))));
-        return search(criteria, tenantId, currentUserInfo);
+        List<ItemDTO> subtree = search(criteria, tenantId, currentUserInfo);
+        Map<String, Boolean> folderFlagByEntityName = buildEntityFolderFlagMap(tenantId);
+        return subtree.stream().map(item -> toHierarchyNode(item, folderFlagByEntityName)).toList();
     }
 
     /**
@@ -981,6 +1032,10 @@ public class ItemService implements ItemUseCase {
                 customEntity.put(KEY, zoonEntity.getEntityName());
                 customEntity.put(TYPE, zoonEntity.getTemplateHtml().toString());
                 customEntity.put(LABEL_MULTILINGUAL, zoonEntity.getLabelMulti());
+                // Il Client usa questo flag per instradare il tab verso la vista di navigazione
+                // gerarchica a cartelle (albero + lista foglie) invece della tabella di ricerca
+                // generica: senza, non ha modo di distinguere un'entità cartella da una qualunque.
+                customEntity.put(ZOON_FOLDER, zoonEntity.isZoonFolder());
                 response.add(customEntity);
             }
         }

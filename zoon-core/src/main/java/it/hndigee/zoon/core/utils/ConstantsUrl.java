@@ -132,6 +132,7 @@ public class ConstantsUrl {
         public final static Entity ASSET_LOCK = new Entity("jcr/entities/users/profiles/items/assets/lock/");
         public final static Entity ASSET_UNLOCK = new Entity("jcr/entities/users/profiles/items/assets/unlock/");
         public final static Entity GET_RELATED_ITEMS = new Entity("jcr/entities/items/relatedItems/");
+        public final static Entity GET_HIERARCHY_ROOTS = new Entity("jcr/entities/items/hierarchy/roots/{entityName}");
         public final static Entity GET_HIERARCHY_CHILDREN = new Entity("jcr/entities/items/hierarchy/children/{parentId}");
         public final static Entity GET_HIERARCHY_SUBTREE = new Entity("jcr/entities/items/hierarchy/subtree/{nodeId}");
         public final static Entity GET_HIERARCHY_BREADCRUMB = new Entity("jcr/entities/items/hierarchy/breadcrumb/{itemId}");

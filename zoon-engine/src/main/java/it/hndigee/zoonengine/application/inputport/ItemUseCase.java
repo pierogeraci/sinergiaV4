@@ -6,6 +6,7 @@ import it.hndigee.zoonengine.infrastructure.persistence.entity.TaskSummaryDocume
 import it.hndigee.zoonengine.infrastructure.rest.data.request.admin.ItemDTO;
 import it.hndigee.zoonengine.infrastructure.rest.data.request.search.SearchCriteriaDTO;
 import it.hndigee.zoonengine.infrastructure.rest.data.response.wsimpl.BreadcrumbEntryDTO;
+import it.hndigee.zoonengine.infrastructure.rest.data.response.wsimpl.HierarchyNodeDTO;
 import it.hndigee.zoonengine.infrastructure.rest.data.response.wsimpl.InfoDTO;
 import it.hndigee.zoonengine.infrastructure.rest.data.response.wsimpl.RelatedItem;
 import org.bson.types.ObjectId;
@@ -62,7 +63,15 @@ public interface ItemUseCase {
      * (anche vuota) del richiesto pur non essendo l'ultima. Il chiamante non deve trattare una
      * pagina corta come fine lista.</p>
      */
-    List<ItemDTO> getChildren(String parentId, String tenantId, Map<String, Object> currentUserInfo,
+    List<HierarchyNodeDTO> getChildren(String parentId, String tenantId, Map<String, Object> currentUserInfo,
+            int pageNumber, int pageSize) throws CloneNotSupportedException;
+
+    /**
+     * Item di primo livello (radice) di una specifica entità cartella: quelli privi di {@code
+     * zoonParentId}. Punto di ingresso dell'albero per una entità come Archivio, che non è mai
+     * content di nessun'altra e quindi è sempre radice della propria gerarchia.
+     */
+    List<HierarchyNodeDTO> getRoots(String entityName, String tenantId, Map<String, Object> currentUserInfo,
             int pageNumber, int pageSize) throws CloneNotSupportedException;
 
     /**
@@ -74,7 +83,7 @@ public interface ItemUseCase {
      * #getChildren}: un discendente intermedio non autorizzato semplicemente non compare, i suoi
      * eventuali discendenti autorizzati restano visibili (il filtro è per-item, non per ramo).</p>
      */
-    List<ItemDTO> getSubtree(String nodeId, String tenantId, Map<String, Object> currentUserInfo,
+    List<HierarchyNodeDTO> getSubtree(String nodeId, String tenantId, Map<String, Object> currentUserInfo,
             int pageNumber, int pageSize) throws CloneNotSupportedException;
 
     /**

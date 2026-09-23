@@ -19,6 +19,7 @@ import it.hndigee.zoonengine.infrastructure.mapper.ItemDocumentMapper;
 import it.hndigee.zoonengine.infrastructure.rest.data.request.admin.ItemDTO;
 import it.hndigee.zoonengine.infrastructure.rest.data.request.search.SearchCriteriaDTO;
 import it.hndigee.zoonengine.infrastructure.rest.data.response.wsimpl.BreadcrumbEntryDTO;
+import it.hndigee.zoonengine.infrastructure.rest.data.response.wsimpl.HierarchyNodeDTO;
 import it.hndigee.zoonengine.infrastructure.rest.data.response.wsimpl.InfoDTO;
 import it.hndigee.zoonengine.infrastructure.rest.data.response.wsimpl.RelatedItem;
 import it.hndigee.zoonengine.infrastructure.rest.data.response.wsimpl.SearchDTO;
@@ -196,7 +197,7 @@ public class ItemController {
     @GetMapping("/item/hierarchy/children/{parentId}")
     @Operation(summary = "Figli diretti", description = "Restituisce i figli diretti di un item nella gerarchia a cartelle")
     @ApiResponses(value = {@ApiResponse(responseCode = CODE_201, description = "Figli diretti ottenuti", content = @Content(schema = @Schema(implementation = List.class))), @ApiResponse(responseCode = CODE_409, description = DESCRIPTION_CODE_409, content = @Content(schema = @Schema(implementation = BusinessRuleViolationException.class)))})
-    public List<ItemDTO> getChildren(
+    public List<HierarchyNodeDTO> getChildren(
             @RequestHeader(X_TENANT_ID) String tenantId,
             @RequestHeader(X_GROUP_ID) String currentGroup,
             @RequestHeader(X_ROLE_ID) String currentRole,
@@ -209,10 +210,26 @@ public class ItemController {
         return itemUseCase.getChildren(parentId, tenantId, currentUserInfo, pageNumber, pageSize);
     }
 
+    @GetMapping("/item/hierarchy/roots/{entityName}")
+    @Operation(summary = "Radici della gerarchia", description = "Restituisce gli item di primo livello (senza padre) di una entità cartella, punto di ingresso dell'albero")
+    @ApiResponses(value = {@ApiResponse(responseCode = CODE_201, description = "Radici ottenute", content = @Content(schema = @Schema(implementation = List.class))), @ApiResponse(responseCode = CODE_409, description = DESCRIPTION_CODE_409, content = @Content(schema = @Schema(implementation = BusinessRuleViolationException.class)))})
+    public List<HierarchyNodeDTO> getRoots(
+            @RequestHeader(X_TENANT_ID) String tenantId,
+            @RequestHeader(X_GROUP_ID) String currentGroup,
+            @RequestHeader(X_ROLE_ID) String currentRole,
+            @RequestHeader(X_PROFILE_ID) String currentProfile,
+            @RequestHeader(X_USERNAME) String currentUser,
+            @PathVariable String entityName,
+            @RequestParam(defaultValue = "0") int pageNumber,
+            @RequestParam(defaultValue = "50") int pageSize) throws CloneNotSupportedException {
+        Map<String, Object> currentUserInfo = createCurrentUserInfo(currentGroup, currentRole, currentProfile, currentUser);
+        return itemUseCase.getRoots(entityName, tenantId, currentUserInfo, pageNumber, pageSize);
+    }
+
     @GetMapping("/item/hierarchy/subtree/{nodeId}")
     @Operation(summary = "Sottoalbero", description = "Restituisce l'intero sottoalbero radicato in un item della gerarchia a cartelle")
     @ApiResponses(value = {@ApiResponse(responseCode = CODE_201, description = "Sottoalbero ottenuto", content = @Content(schema = @Schema(implementation = List.class))), @ApiResponse(responseCode = CODE_409, description = DESCRIPTION_CODE_409, content = @Content(schema = @Schema(implementation = BusinessRuleViolationException.class)))})
-    public List<ItemDTO> getSubtree(
+    public List<HierarchyNodeDTO> getSubtree(
             @RequestHeader(X_TENANT_ID) String tenantId,
             @RequestHeader(X_GROUP_ID) String currentGroup,
             @RequestHeader(X_ROLE_ID) String currentRole,

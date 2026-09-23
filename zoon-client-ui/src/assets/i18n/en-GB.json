@@ -298,5 +298,12 @@
   "zoon-client.search-input-placeholder": "Search",
   "zoon-info-dialog.close": "Close",
   "zoon-client.w-notification.label-action-error": "Unable to update the notification. Try again.",
-  "zoon-client.w-notification.button-retry": "Try again"
+  "zoon-client.w-notification.button-retry": "Try again",
+  "HIERARCHY_BROWSER.FILTERS": "Filters",
+  "HIERARCHY_BROWSER.FILTER_TITLE": "Title",
+  "HIERARCHY_BROWSER.DIRECT": "Direct",
+  "HIERARCHY_BROWSER.RECURSIVE": "All descendants",
+  "HIERARCHY_BROWSER.TITLE": "Title",
+  "HIERARCHY_BROWSER.ENTITY": "Type",
+  "HIERARCHY_BROWSER.NO_ITEMS": "No items found"
 }

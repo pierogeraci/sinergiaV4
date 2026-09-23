@@ -91,6 +91,64 @@ public class ItemManagerController {
     }
 
     /**
+     * Item di primo livello (senza padre) di una entità cartella: punto di ingresso dell'albero.
+     *
+     * @param entityName nome dell'entità cartella (es. Archivio)
+     * @return ResponseEntity
+     */
+    @TrackTime
+    @GetMapping(value = "/hierarchy/roots/{entityName}")
+    @Operation(description = "Restituisce gli item di primo livello (senza padre) di una entità cartella")
+    public ResponseEntity<ResultResponse> getHierarchyRoots(HttpServletRequest request, @PathVariable String entityName,
+                                                             @RequestParam(defaultValue = "0") int pageNumber,
+                                                             @RequestParam(defaultValue = "50") int pageSize) {
+        return new ResponseEntity<>(new ResultResponse(null, service.getHierarchyRoots(entityName, pageNumber, pageSize)), HttpStatus.OK);
+    }
+
+    /**
+     * Figli diretti di un item nella gerarchia a cartelle.
+     *
+     * @param parentId id dell'item padre
+     * @return ResponseEntity
+     */
+    @TrackTime
+    @GetMapping(value = "/hierarchy/children/{parentId}")
+    @Operation(description = "Restituisce i figli diretti di un item nella gerarchia a cartelle")
+    public ResponseEntity<ResultResponse> getHierarchyChildren(HttpServletRequest request, @PathVariable String parentId,
+                                                                @RequestParam(defaultValue = "0") int pageNumber,
+                                                                @RequestParam(defaultValue = "50") int pageSize) {
+        return new ResponseEntity<>(new ResultResponse(null, service.getHierarchyChildren(parentId, pageNumber, pageSize)), HttpStatus.OK);
+    }
+
+    /**
+     * Intero sottoalbero radicato in un item della gerarchia a cartelle.
+     *
+     * @param nodeId id del nodo radice
+     * @return ResponseEntity
+     */
+    @TrackTime
+    @GetMapping(value = "/hierarchy/subtree/{nodeId}")
+    @Operation(description = "Restituisce l'intero sottoalbero radicato in un item della gerarchia a cartelle")
+    public ResponseEntity<ResultResponse> getHierarchySubtree(HttpServletRequest request, @PathVariable String nodeId,
+                                                               @RequestParam(defaultValue = "0") int pageNumber,
+                                                               @RequestParam(defaultValue = "50") int pageSize) {
+        return new ResponseEntity<>(new ResultResponse(null, service.getHierarchySubtree(nodeId, pageNumber, pageSize)), HttpStatus.OK);
+    }
+
+    /**
+     * Breadcrumb dalla radice all'item, con i titoli risolti in ordine.
+     *
+     * @param itemId id dell'item
+     * @return ResponseEntity
+     */
+    @TrackTime
+    @GetMapping(value = "/hierarchy/breadcrumb/{itemId}")
+    @Operation(description = "Restituisce il percorso dalla radice all'item, con i titoli risolti in ordine")
+    public ResponseEntity<ResultResponse> getHierarchyBreadcrumb(HttpServletRequest request, @PathVariable String itemId) {
+        return new ResponseEntity<>(new ResultResponse(null, service.getHierarchyBreadcrumb(itemId)), HttpStatus.OK);
+    }
+
+    /**
      * {@value ConstantsDoc#METHOD_GET_NEW_ITEM}
      *
      * @param entityType    {@value ConstantsDoc#FIELD_ENTITY_TYPE}

@@ -20,6 +20,10 @@ export class ZoonClientPathService {
   entitiesActionsPath = '/clients/users/profiles/items/entity/actions';
   entitiesActionExecutePath = '/clients/users/profiles/items/entity/actions/execute';
   executionRulePath = '/clients/users/profiles/items/rules';
+  hierarchyRootsPath = '/clients/users/profiles/items/hierarchy/roots';
+  hierarchyChildrenPath = '/clients/users/profiles/items/hierarchy/children';
+  hierarchySubtreePath = '/clients/users/profiles/items/hierarchy/subtree';
+  hierarchyBreadcrumbPath = '/clients/users/profiles/items/hierarchy/breadcrumb';
 
   /**
    * Provides paths for rest services for ZoonClient app
@@ -42,6 +46,10 @@ export class ZoonClientPathService {
   private _ENTITIES_ACTION = (CONFIG.MOCK.entities ?              CONFIG.ZOON_MOCK_PATH : this._zoonSvr.getBuildCongif().zoonBasePath) + this.entitiesActionsPath + (CONFIG.MOCK.entities ? '.json' : '/');
   private _ENTITIES_ACTION_EXECUTE = (CONFIG.MOCK.entities ?      CONFIG.ZOON_MOCK_PATH : this._zoonSvr.getBuildCongif().zoonBasePath) + this.entitiesActionExecutePath + (CONFIG.MOCK.entities ? '.json' : '/');
   private _EXECUTE_RULE = (CONFIG.MOCK.entities ?             CONFIG.ZOON_MOCK_PATH : this._zoonSvr.getBuildCongif().zoonBasePath) + this.executionRulePath + (CONFIG.MOCK.entities ? '.json' : '/');
+  private _HIERARCHY_ROOTS = this._zoonSvr.getBuildCongif().zoonBasePath + this.hierarchyRootsPath;
+  private _HIERARCHY_CHILDREN = this._zoonSvr.getBuildCongif().zoonBasePath + this.hierarchyChildrenPath;
+  private _HIERARCHY_SUBTREE = this._zoonSvr.getBuildCongif().zoonBasePath + this.hierarchySubtreePath;
+  private _HIERARCHY_BREADCRUMB = this._zoonSvr.getBuildCongif().zoonBasePath + this.hierarchyBreadcrumbPath;
   // private _TRASLATIONS =    (CONFIG.MOCK.traslations ?    CONFIG.ZOON_MOCK_PATH + CONFIG.CLIENT : this._zoonSvr.getBuildCongif().zoonBasePath) + '/gui/traslations' + (CONFIG.MOCK.traslations ? '{var}.json' : '?lang=it');
 
   /**
@@ -137,6 +145,38 @@ export class ZoonClientPathService {
    */
   getExecuteRule(): string {
     return this._EXECUTE_RULE;
+  }
+
+  /**
+   * Provide path to hierarchy roots of a folder entity
+   * @return {string} return path
+   */
+  getHierarchyRoots(entityName: string): string {
+    return `${this._HIERARCHY_ROOTS}/${entityName}`;
+  }
+
+  /**
+   * Provide path to hierarchy direct children of an item
+   * @return {string} return path
+   */
+  getHierarchyChildren(parentId: string): string {
+    return `${this._HIERARCHY_CHILDREN}/${parentId}`;
+  }
+
+  /**
+   * Provide path to hierarchy subtree rooted at an item
+   * @return {string} return path
+   */
+  getHierarchySubtree(nodeId: string): string {
+    return `${this._HIERARCHY_SUBTREE}/${nodeId}`;
+  }
+
+  /**
+   * Provide path to hierarchy breadcrumb of an item
+   * @return {string} return path
+   */
+  getHierarchyBreadcrumb(itemId: string): string {
+    return `${this._HIERARCHY_BREADCRUMB}/${itemId}`;
   }
 
 }

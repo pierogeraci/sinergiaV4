@@ -56,6 +56,10 @@ public class ConstantsUrl {
         public final static Core GET_CHART_TODOLIST_OTHERS = new Core("jcr/entities/users/profiles/todolist/others/");
         public final static Core PUT_CONFIG_VISIBLE_COLUMN = new Core("config/users/profiles/entities/properties/");
         public final static Core POST_QUERY = new Core("jcr/entities/users/profiles/search/paged/");
+        public final static Core GET_HIERARCHY_ROOTS = new Core("jcr/entities/users/profiles/items/hierarchy/roots/{entityName}");
+        public final static Core GET_HIERARCHY_CHILDREN = new Core("jcr/entities/users/profiles/items/hierarchy/children/{parentId}");
+        public final static Core GET_HIERARCHY_SUBTREE = new Core("jcr/entities/users/profiles/items/hierarchy/subtree/{nodeId}");
+        public final static Core GET_HIERARCHY_BREADCRUMB = new Core("jcr/entities/users/profiles/items/hierarchy/breadcrumb/{itemId}");
         public final static Core GET_LIST_ENTITY_ACTION = new Core("jcr/entities/actions/");
         public final static Core EXECUTE_ENTITY_ACTION = new Core("jcr/entities/actions/execute/");
         public final static Core EXECUTE_ITEM_MULTI_ACTION = new Core("jcr/entities/users/profiles/actions/");

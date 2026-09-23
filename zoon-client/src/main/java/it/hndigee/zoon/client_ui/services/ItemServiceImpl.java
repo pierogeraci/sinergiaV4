@@ -53,6 +53,39 @@ public class ItemServiceImpl implements ItemService {
     }
 
     @Override
+    public Object getHierarchyRoots(String entityName, int pageNumber, int pageSize) {
+        HttpHeaders requestHeaders = new HttpHeaders();
+        java.util.Map<String, Object> queryParams = new java.util.LinkedHashMap<>();
+        queryParams.put("pageNumber", pageNumber);
+        queryParams.put("pageSize", pageSize);
+        return restTemplate.getForObject(ConstantsUrl.Core.GET_HIERARCHY_ROOTS.replace("{entityName}", entityName), requestHeaders, null, queryParams, Object.class);
+    }
+
+    @Override
+    public Object getHierarchyChildren(String parentId, int pageNumber, int pageSize) {
+        HttpHeaders requestHeaders = new HttpHeaders();
+        java.util.Map<String, Object> queryParams = new java.util.LinkedHashMap<>();
+        queryParams.put("pageNumber", pageNumber);
+        queryParams.put("pageSize", pageSize);
+        return restTemplate.getForObject(ConstantsUrl.Core.GET_HIERARCHY_CHILDREN.replace("{parentId}", parentId), requestHeaders, null, queryParams, Object.class);
+    }
+
+    @Override
+    public Object getHierarchySubtree(String nodeId, int pageNumber, int pageSize) {
+        HttpHeaders requestHeaders = new HttpHeaders();
+        java.util.Map<String, Object> queryParams = new java.util.LinkedHashMap<>();
+        queryParams.put("pageNumber", pageNumber);
+        queryParams.put("pageSize", pageSize);
+        return restTemplate.getForObject(ConstantsUrl.Core.GET_HIERARCHY_SUBTREE.replace("{nodeId}", nodeId), requestHeaders, null, queryParams, Object.class);
+    }
+
+    @Override
+    public Object getHierarchyBreadcrumb(String itemId) {
+        HttpHeaders requestHeaders = new HttpHeaders();
+        return restTemplate.getForObject(ConstantsUrl.Core.GET_HIERARCHY_BREADCRUMB.replace("{itemId}", itemId), requestHeaders, null, java.util.Collections.emptyMap(), Object.class);
+    }
+
+    @Override
     public Object getNewItemActionsPermissions(String entityType, String containerId, String jcrUUIDOrigin, String textOrigin) {
         HttpHeaders requestHeaders = new HttpHeaders();
         if (containerId != null) requestHeaders.set(ConstantsParameters.CONTAINER_JCRUUID, containerId);

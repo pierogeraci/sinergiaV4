@@ -743,6 +743,17 @@ export interface IEntity {
   path?: string;                    // path to entity
   type: string;                     // type of the entity (required to set the navigation and filters). Types currently managed 'entity', 'note'.
   checked?: boolean;                // status of the checkbox. Needed for enable/disable add to item button
+  zoonFolder?: boolean;             // if true, the entity is browsable via the hierarchical folder view instead of the generic search results
+}
+
+/**
+ * Single node of the folder hierarchy (root/child/subtree item), returned by the hierarchy endpoints
+ */
+export interface IHierarchyNode {
+  id: string;           // item id (jcrUUID)
+  entityName: string;    // real entity of the item (a folder node's children can be of a different entity)
+  title: string;         // resolved item title
+  zoonFolder: boolean;   // true if this node is itself a folder (can have children), false if it's a leaf
 }
 
 /**

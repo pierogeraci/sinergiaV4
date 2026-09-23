@@ -116,6 +116,21 @@ public class ItemController {
     }
 
     /**
+     * Item di primo livello (senza padre) di una entità cartella: punto di ingresso dell'albero.
+     *
+     * @param entityName nome dell'entità cartella (es. Archivio)
+     * @return ResponseEntity
+     */
+    @TrackTime
+    @GetMapping(value = "/hierarchy/roots/{entityName}")
+    @Operation(description = "Restituisce gli item di primo livello (senza padre) di una entità cartella")
+    public ResponseEntity<Object> getHierarchyRoots(@PathVariable String entityName,
+                                                     @RequestParam(defaultValue = "0") int pageNumber,
+                                                     @RequestParam(defaultValue = "50") int pageSize) {
+        return new ResponseEntity<>(service.getHierarchyRoots(entityName, pageNumber, pageSize), HttpStatus.OK);
+    }
+
+    /**
      * Sottoalbero radicato in un item della gerarchia a cartelle (Fase 3).
      *
      * @param nodeId id del nodo radice

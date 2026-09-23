@@ -29,7 +29,7 @@ import {ISubscriptionCollection, ITab, IUserState, IEntitysFilters, IApp, IEntit
 // consts
 import {COUNT_TIMER, DEFAULT_TAB} from '../../config/config';
 import {ZW_NOTIFICATIONS_DIALOG_CONFIG, ZW_SEARCH_INPUT_DIALOG_CONFIG, ZW_PROFILE_DIALOG_CONFIG} from '../../config/config';
-import {HOME_PATH, ITEM_PATH, ROOT_PATH, SETTINGS_GENERAL_PATH} from '../../../../config/config';
+import {HIERARCHY_BROWSER_PATH, HOME_PATH, ITEM_PATH, ROOT_PATH, SETTINGS_GENERAL_PATH} from '../../../../config/config';
 
 // ext lib
 import {keyBy, isEqual} from 'lodash';
@@ -540,9 +540,11 @@ export class ZoonClientComponent implements OnInit, OnDestroy {
     this._zClientHttpSrv.getAllEntities()
       .subscribe(
         (response: IEntity[]) => {
-            // add path to entity
+            // add path to entity: folder entities (zoonFolder) are browsed via the hierarchical
+            // folder view instead of the generic search-results widget
             for (const entity of response) {
-              entity.path = this._zCommonSrv.generateEntitysPath(entity.key);
+              const entityPath = this._zCommonSrv.generateEntitysPath(entity.key);
+              entity.path = entity.zoonFolder ? HIERARCHY_BROWSER_PATH + '/' + entityPath : entityPath;
             }
 
             // set all entities in store
@@ -571,7 +573,10 @@ export class ZoonClientComponent implements OnInit, OnDestroy {
       if (this.embeddedAssetEntityKeys.has(entity.key)) {
         continue;
       }
-      const path = this._zCommonSrv.generateEntitysPath(entity.key);
+      // folder entities (zoonFolder) are browsed via the hierarchical folder view
+      // instead of the generic search-results widget
+      const entityPath = this._zCommonSrv.generateEntitysPath(entity.key);
+      const path = entity.zoonFolder ? HIERARCHY_BROWSER_PATH + '/' + entityPath : entityPath;
       tabs.push({
         name: entity.key,
         labelMultilingual: entity.labelMultilingual,

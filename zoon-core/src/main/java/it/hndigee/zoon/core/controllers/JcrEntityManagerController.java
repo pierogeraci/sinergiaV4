@@ -664,6 +664,21 @@ public class JcrEntityManagerController {
      * @param parentId id dell'item padre
      * @return ResponseEntity
      */
+    /**
+     * Item di primo livello (senza padre) di una entità cartella: punto di ingresso dell'albero.
+     *
+     * @param entityName nome dell'entità cartella (es. Archivio)
+     * @return ResponseEntity
+     */
+    @TrackTime
+    @GetMapping(value = "/users/profiles/items/hierarchy/roots/{entityName}")
+    @Operation(description = "Restituisce gli item di primo livello (senza padre) di una entità cartella")
+    public ResponseEntity<Object> getHierarchyRoots(@PathVariable String entityName,
+                                                     @RequestParam(defaultValue = "0") int pageNumber,
+                                                     @RequestParam(defaultValue = "50") int pageSize) {
+        return new ResponseEntity<>(service.getHierarchyRoots(entityName, pageNumber, pageSize), HttpStatus.OK);
+    }
+
     @TrackTime
     @GetMapping(value = "/users/profiles/items/hierarchy/children/{parentId}")
     @Operation(description = "Restituisce i figli diretti di un item nella gerarchia a cartelle")

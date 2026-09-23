@@ -95,6 +95,8 @@ public interface JcrEntityService {
      * @param pageSize   dimensione pagina
      * @return Object lista di item figli
      */
+    Object getHierarchyRoots(String entityName, int pageNumber, int pageSize);
+
     Object getHierarchyChildren(String parentId, int pageNumber, int pageSize);
 
     /**
