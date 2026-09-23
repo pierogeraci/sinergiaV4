@@ -103,8 +103,8 @@ public class BeanConfig {
      */
     @Bean
     @SuppressWarnings("rawtypes")
-    ItemSaveService itemSaveService(MongoDbOutputPort<ItemDocument> mongoDbOutputPort, ItemDocumentMapper itemDocumentMapper, ZoonEntityUseCase zoonEntityUseCase, @org.springframework.context.annotation.Lazy ItemValidationUseCase itemValidationUseCase, @org.springframework.context.annotation.Lazy ItemTitleUseCase itemTitleUseCase, MongoDbFileManagementOutputPort fileManagementPort) {
-        return new ItemSaveService(mongoDbOutputPort, itemDocumentMapper, zoonEntityUseCase, itemValidationUseCase, itemTitleUseCase, fileManagementPort);
+    ItemSaveService itemSaveService(MongoDbOutputPort<ItemDocument> mongoDbOutputPort, ItemDocumentMapper itemDocumentMapper, ZoonEntityUseCase zoonEntityUseCase, @org.springframework.context.annotation.Lazy ItemValidationUseCase itemValidationUseCase, @org.springframework.context.annotation.Lazy ItemTitleUseCase itemTitleUseCase, MongoDbFileManagementOutputPort fileManagementPort, @org.springframework.context.annotation.Lazy ItemUseCase itemUseCase) {
+        return new ItemSaveService(mongoDbOutputPort, itemDocumentMapper, zoonEntityUseCase, itemValidationUseCase, itemTitleUseCase, fileManagementPort, itemUseCase);
     }
 
     /**
@@ -112,8 +112,8 @@ public class BeanConfig {
      * {@code zoonAncestors}. Stesso pattern di risoluzione fail-closed di {@link #itemSaveService}.
      */
     @Bean
-    ItemHierarchyMoveService itemHierarchyMoveService(MongoDbOutputPort<ItemDocument> mongoDbOutputPort, ItemDocumentMapper itemDocumentMapper, ZoonEntityUseCase zoonEntityUseCase) {
-        return new ItemHierarchyMoveService(mongoDbOutputPort, itemDocumentMapper, zoonEntityUseCase);
+    ItemHierarchyMoveService itemHierarchyMoveService(MongoDbOutputPort<ItemDocument> mongoDbOutputPort, ItemDocumentMapper itemDocumentMapper, ZoonEntityUseCase zoonEntityUseCase, @org.springframework.context.annotation.Lazy ItemUseCase itemUseCase) {
+        return new ItemHierarchyMoveService(mongoDbOutputPort, itemDocumentMapper, zoonEntityUseCase, itemUseCase);
     }
 
     /**
@@ -342,8 +342,11 @@ public class BeanConfig {
     ZoonSDKService zoonSDKService(ZoonWorkflowUseCase zoonWorkflowUseCase, MongoDbOutputPort<ItemDocument> mongoDbOutputPort, ItemDocumentMapper itemDocumentMapper, CommunicationOutputPort communicationOutputPort, UserManagementInterface userService, GroupServiceTXFacade groupManagementInterface, RoleManagementInterface roleServiceTXFacade, ZoonApplicationRoleUseCase zoonApplicationRoleUseCase, RuleUseCase ruleUseCase, ZoonEntityUseCase zoonEntityUseCase, ProfileManagementInterface profileManagementInterface, ZoonPolicyUseCase zoonPolicyUseCase,
                                   // @Lazy: ItemValidationService -> CodeEngineOutPort -> ZoonSDK -> ZoonSDKUseCase chiuderebbe
                                   // un ciclo di dipendenze su questo stesso bean; il proxy lo spezza.
-                                  @org.springframework.context.annotation.Lazy ItemValidationUseCase itemValidationUseCase) {
-        return new ZoonSDKService(zoonWorkflowUseCase, mongoDbOutputPort, itemDocumentMapper, communicationOutputPort, userService, groupManagementInterface, roleServiceTXFacade, zoonApplicationRoleUseCase, ruleUseCase, zoonEntityUseCase, profileManagementInterface, zoonPolicyUseCase, itemValidationUseCase);
+                                  @org.springframework.context.annotation.Lazy ItemValidationUseCase itemValidationUseCase,
+                                  // @Lazy: ItemService (= ItemUseCase) dipende da ZoonSDKUseCase, quindi iniettarlo diretto
+                                  // qui chiuderebbe lo stesso tipo di ciclo.
+                                  @org.springframework.context.annotation.Lazy ItemUseCase itemUseCase) {
+        return new ZoonSDKService(zoonWorkflowUseCase, mongoDbOutputPort, itemDocumentMapper, communicationOutputPort, userService, groupManagementInterface, roleServiceTXFacade, zoonApplicationRoleUseCase, ruleUseCase, zoonEntityUseCase, profileManagementInterface, zoonPolicyUseCase, itemValidationUseCase, itemUseCase);
     }
 
     @Bean

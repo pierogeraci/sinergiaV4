@@ -477,4 +477,17 @@ public interface BusinessExceptionErrorCode {
     /** Fase 6 gerarchia a cartelle: cancellazione di un contenitore che ha ancora figli, senza cascade esplicito. */
     String BUSINESS_RULE_VIOLATION_HIERARCHY_CONTAINER_NOT_EMPTY_ERROR_CODE = "BUSINESS_RULE_VIOLATION_HIERARCHY_CONTAINER_NOT_EMPTY";
 
+    /**
+     * Fase 8 gerarchia a cartelle: l'utente corrente non ha il permesso "addable" per il tipo di
+     * contenuto sul contenitore padre/destinazione. Fail-closed: nessuna policy che lo conceda
+     * esplicitamente significa creazione/spostamento negato, mai un fallback permissivo.
+     */
+    String BUSINESS_RULE_VIOLATION_HIERARCHY_CONTENT_NOT_ADDABLE_ERROR_CODE = "BUSINESS_RULE_VIOLATION_HIERARCHY_CONTENT_NOT_ADDABLE";
+
+    /**
+     * Fase 8 gerarchia a cartelle: l'utente corrente non ha il permesso "removable" per il tipo di
+     * contenuto sul contenitore padre di origine (spostamento) o sul padre (cancellazione).
+     */
+    String BUSINESS_RULE_VIOLATION_HIERARCHY_CONTENT_NOT_REMOVABLE_ERROR_CODE = "BUSINESS_RULE_VIOLATION_HIERARCHY_CONTENT_NOT_REMOVABLE";
+
 }

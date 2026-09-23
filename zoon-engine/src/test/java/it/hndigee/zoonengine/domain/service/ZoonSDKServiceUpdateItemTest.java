@@ -1,5 +1,6 @@
 package it.hndigee.zoonengine.domain.service;
 
+import it.hndigee.zoonengine.application.inputport.ItemUseCase;
 import it.hndigee.zoonengine.application.inputport.ItemValidationUseCase;
 import it.hndigee.zoonengine.application.inputport.ProfileManagementInterface;
 import it.hndigee.zoonengine.application.inputport.RoleManagementInterface;
@@ -68,7 +69,8 @@ class ZoonSDKServiceUpdateItemTest {
                 mock(ZoonEntityUseCase.class),
                 mock(ProfileManagementInterface.class),
                 mock(ZoonPolicyUseCase.class),
-                mock(ItemValidationUseCase.class));
+                mock(ItemValidationUseCase.class),
+                mock(ItemUseCase.class));
     }
 
     private Item item(ObjectId itemId, Object favorite) {

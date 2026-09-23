@@ -88,6 +88,44 @@ public interface JcrEntityService {
     Object getItemsVersions(String itemId, String collectionName);
 
     /**
+     * Figli diretti di un item nella gerarchia a cartelle (Fase 3).
+     *
+     * @param parentId   id dell'item padre
+     * @param pageNumber pagina richiesta
+     * @param pageSize   dimensione pagina
+     * @return Object lista di item figli
+     */
+    Object getHierarchyChildren(String parentId, int pageNumber, int pageSize);
+
+    /**
+     * Intero sottoalbero radicato in un item della gerarchia a cartelle (Fase 3).
+     *
+     * @param nodeId     id del nodo radice del sottoalbero
+     * @param pageNumber pagina richiesta
+     * @param pageSize   dimensione pagina
+     * @return Object lista di item del sottoalbero
+     */
+    Object getHierarchySubtree(String nodeId, int pageNumber, int pageSize);
+
+    /**
+     * Percorso dalla radice all'item (breadcrumb), con i titoli risolti in ordine (Fase 3).
+     *
+     * @param itemId id dell'item di cui risolvere il breadcrumb
+     * @return Object lista ordinata delle voci del breadcrumb
+     */
+    Object getHierarchyBreadcrumb(String itemId);
+
+    /**
+     * Sposta un item nella gerarchia a cartelle sotto un nuovo padre (o alla radice se assente).
+     *
+     * @param itemId         id dell'item da spostare
+     * @param newParentId    id del nuovo padre, null/assente per spostare alla radice
+     * @param collectionName nome della collection dell'item
+     * @return Object l'item spostato
+     */
+    Object moveHierarchyItem(String itemId, String newParentId, String collectionName);
+
+    /**
      * {@value ConstantsDoc#METHOD_EXECUTE_MULTI_ITEM_ACTION}
      *
      * @param actionName     {@value ConstantsDoc#FIELD_ACTION_NAME}

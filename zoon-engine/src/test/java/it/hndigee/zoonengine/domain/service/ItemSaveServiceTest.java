@@ -1,11 +1,13 @@
 package it.hndigee.zoonengine.domain.service;
 
 import it.hndigee.zoonengine.application.inputport.ItemTitleUseCase;
+import it.hndigee.zoonengine.application.inputport.ItemUseCase;
 import it.hndigee.zoonengine.application.inputport.ItemValidationUseCase;
 import it.hndigee.zoonengine.application.inputport.ZoonEntityUseCase;
 import it.hndigee.zoonengine.application.outputport.MongoDbFileManagementOutputPort;
 import it.hndigee.zoonengine.application.outputport.MongoDbOutputPort;
 import it.hndigee.zoonengine.domain.model.Item;
+import it.hndigee.zoonengine.domain.model.ItemPermissionsDTO;
 import it.hndigee.zoonengine.domain.model.ZoonEntity;
 import it.hndigee.zoonengine.infrastructure.mapper.ItemDocumentMapper;
 import it.hndigee.zoonengine.infrastructure.persistence.entity.ItemDocument;
@@ -41,6 +43,7 @@ class ItemSaveServiceTest {
     private MongoDbOutputPort<ItemDocument> mongoDbOutputPort;
     private ItemValidationUseCase itemValidationUseCase;
     private ItemTitleUseCase itemTitleUseCase;
+    private ItemUseCase itemUseCase;
     private ItemSaveService service;
 
     @SuppressWarnings("unchecked")
@@ -49,11 +52,12 @@ class ItemSaveServiceTest {
         mongoDbOutputPort = mock(MongoDbOutputPort.class);
         itemValidationUseCase = mock(ItemValidationUseCase.class);
         itemTitleUseCase = mock(ItemTitleUseCase.class);
+        itemUseCase = mock(ItemUseCase.class);
         when(mongoDbOutputPort.save(any(), anyString(), anyString()))
                 .thenAnswer(invocation -> invocation.getArgument(0));
         service = new ItemSaveService(mongoDbOutputPort, new ItemDocumentMapper(),
                 mock(ZoonEntityUseCase.class), itemValidationUseCase, itemTitleUseCase,
-                mock(MongoDbFileManagementOutputPort.class));
+                mock(MongoDbFileManagementOutputPort.class), itemUseCase);
     }
 
     private Item item(LinkedHashMap<String, Object> data) {

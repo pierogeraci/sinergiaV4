@@ -2,6 +2,7 @@ package it.hndigee.zoonengine.domain.service;
 
 import it.hndigee.zoonengine.application.inputport.ItemSaveUseCase;
 import it.hndigee.zoonengine.application.inputport.ItemTitleUseCase;
+import it.hndigee.zoonengine.application.inputport.ItemUseCase;
 import it.hndigee.zoonengine.application.inputport.ItemValidationUseCase;
 import it.hndigee.zoonengine.application.inputport.ZoonEntityUseCase;
 import it.hndigee.zoonengine.application.outputport.MongoDbFileManagementOutputPort;
@@ -9,6 +10,7 @@ import it.hndigee.zoonengine.application.outputport.MongoDbOutputPort;
 import it.hndigee.zoonengine.domain.exception.BusinessRuleViolationException;
 import it.hndigee.zoonengine.domain.exception.ResourceNotFoundBusinessException;
 import it.hndigee.zoonengine.domain.model.Item;
+import it.hndigee.zoonengine.domain.model.ItemPermissionsDTO;
 import it.hndigee.zoonengine.domain.model.ZoonContent;
 import it.hndigee.zoonengine.domain.model.ZoonEntity;
 import it.hndigee.zoonengine.infrastructure.mapper.ItemDocumentMapper;
@@ -25,6 +27,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import static it.hndigee.zoonengine.domain.exception.BusinessExceptionErrorCode.BUSINESS_RULE_VIOLATION_HIERARCHY_CONTENT_NOT_ADDABLE_ERROR_CODE;
 import static it.hndigee.zoonengine.domain.exception.BusinessExceptionErrorCode.BUSINESS_RULE_VIOLATION_HIERARCHY_CONTENT_TYPE_NOT_ADMITTED_ERROR_CODE;
 import static it.hndigee.zoonengine.domain.exception.BusinessExceptionErrorCode.BUSINESS_RULE_VIOLATION_HIERARCHY_MAX_DEPTH_EXCEEDED_ERROR_CODE;
 import static it.hndigee.zoonengine.domain.exception.BusinessExceptionErrorCode.BUSINESS_RULE_VIOLATION_HIERARCHY_PARENT_NOT_FOUND_ERROR_CODE;
@@ -69,6 +72,13 @@ public class ItemSaveService implements ItemSaveUseCase {
     /** Usato per allineare metadata.itemId in GridFS dopo il commit di asset pending. */
     @SuppressWarnings("rawtypes")
     private final MongoDbFileManagementOutputPort fileManagementPort;
+    /**
+     * Usato solo per calcolare i permessi effettivi (addable) del padre in
+     * {@link #applyHierarchyOnCreate}. Iniettato lazy: {@code ItemService} non dipende da
+     * {@code ItemSaveUseCase}, quindi non c'è un ciclo, ma resta coerente con lo stile già usato
+     * per {@code itemValidationUseCase}/{@code itemTitleUseCase} in questa classe.
+     */
+    private final ItemUseCase itemUseCase;
 
     /**
      * Profondità massima ammessa nella gerarchia a cartelle (Fase 4 del piano):
@@ -123,7 +133,7 @@ public class ItemSaveService implements ItemSaveUseCase {
             // riferimento diretto). La catena zoonAncestors non arriva mai dal client — qui viene
             // sempre ricalcolata dal padre risolto server-side, fail-closed se non risolvibile o
             // non ammesso.
-            applyHierarchyOnCreate(zoonEntity, document, tenantId);
+            applyHierarchyOnCreate(zoonEntity, document, tenantId, item.getCurrentUserInfo());
         }
         document.setModificationUser(currentUser);
         document.setModificationDate(Date.from(Instant.now()));
@@ -150,7 +160,8 @@ public class ItemSaveService implements ItemSaveUseCase {
      * risolvibile, un tipo non ammesso o una profondità eccessiva bloccano la creazione (fail-closed),
      * coerentemente con la validazione dell'entità in {@link #save(ZoonEntity, Item)}.
      */
-    private void applyHierarchyOnCreate(ZoonEntity zoonEntity, ItemDocument document, String tenantId) {
+    private void applyHierarchyOnCreate(ZoonEntity zoonEntity, ItemDocument document, String tenantId,
+            Map<String, Object> currentUserInfo) {
         ObjectId requestedParentId = document.getZoonParentId();
         if (requestedParentId == null) {
             document.setZoonParentId(null);
@@ -186,6 +197,20 @@ public class ItemSaveService implements ItemSaveUseCase {
                     "Entity '" + zoonEntity.getEntityName() + "' is not an admitted byReference content of parent entity '"
                             + parentEntityName + "'",
                     BUSINESS_RULE_VIOLATION_HIERARCHY_CONTENT_TYPE_NOT_ADMITTED_ERROR_CODE);
+        }
+
+        // Il tipo è strutturalmente ammesso, ma questo da solo non autorizza QUESTO utente a
+        // creare QUESTO tipo di contenuto in QUESTO padre: serve verificare i permessi effettivi
+        // (addable) calcolati sulla stessa catena Policy/ACE della ricerca. Fail-closed: nessuna
+        // policy che lo conceda esplicitamente equivale a permesso negato, mai a un fallback
+        // permissivo come accade invece per gli asset embedded senza policy.
+        ItemPermissionsDTO parentPermissions = itemUseCase.getEffectiveItemPermissions(
+                requestedParentId.toHexString(), tenantId, parentEntityName + INSTANCES, currentUserInfo);
+        if (parentPermissions.getAddable() == null || !parentPermissions.getAddable().contains(zoonEntity.getEntityName())) {
+            throw new BusinessRuleViolationException(
+                    "Content type '" + zoonEntity.getEntityName() + "' is not addable by the current user on parent '"
+                            + requestedParentId + "'",
+                    BUSINESS_RULE_VIOLATION_HIERARCHY_CONTENT_NOT_ADDABLE_ERROR_CODE);
         }
 
         List<ObjectId> parentAncestors = parentDocument.getZoonAncestors() != null

@@ -1,12 +1,14 @@
 package it.hndigee.zoonengine.domain.service;
 
 import it.hndigee.zoonengine.application.inputport.ItemHierarchyMoveUseCase;
+import it.hndigee.zoonengine.application.inputport.ItemUseCase;
 import it.hndigee.zoonengine.application.inputport.ZoonEntityUseCase;
 import it.hndigee.zoonengine.application.outputport.MongoDbOutputPort;
 import it.hndigee.zoonengine.domain.exception.BusinessRuleViolationException;
 import it.hndigee.zoonengine.domain.exception.ResourceNotFoundBusinessException;
 import it.hndigee.zoonengine.domain.model.Item;
 import it.hndigee.zoonengine.domain.model.ItemHierarchyRepairResult;
+import it.hndigee.zoonengine.domain.model.ItemPermissionsDTO;
 import it.hndigee.zoonengine.domain.model.ZoonContent;
 import it.hndigee.zoonengine.domain.model.ZoonEntity;
 import it.hndigee.zoonengine.domain.model.search.SearchCriteria;
@@ -26,6 +28,8 @@ import java.util.Map;
 import java.util.Objects;
 
 import static it.hndigee.zoonengine.domain.exception.BusinessExceptionErrorCode.BUSINESS_RULE_VIOLATION_HIERARCHY_CONTAINER_NOT_EMPTY_ERROR_CODE;
+import static it.hndigee.zoonengine.domain.exception.BusinessExceptionErrorCode.BUSINESS_RULE_VIOLATION_HIERARCHY_CONTENT_NOT_ADDABLE_ERROR_CODE;
+import static it.hndigee.zoonengine.domain.exception.BusinessExceptionErrorCode.BUSINESS_RULE_VIOLATION_HIERARCHY_CONTENT_NOT_REMOVABLE_ERROR_CODE;
 import static it.hndigee.zoonengine.domain.exception.BusinessExceptionErrorCode.BUSINESS_RULE_VIOLATION_HIERARCHY_CONTENT_TYPE_NOT_ADMITTED_ERROR_CODE;
 import static it.hndigee.zoonengine.domain.exception.BusinessExceptionErrorCode.BUSINESS_RULE_VIOLATION_HIERARCHY_CYCLE_DETECTED_ERROR_CODE;
 import static it.hndigee.zoonengine.domain.exception.BusinessExceptionErrorCode.BUSINESS_RULE_VIOLATION_HIERARCHY_MAX_DEPTH_EXCEEDED_ERROR_CODE;
@@ -55,6 +59,8 @@ public class ItemHierarchyMoveService implements ItemHierarchyMoveUseCase {
     private final MongoDbOutputPort<ItemDocument> mongoDbOutputPort;
     private final ItemDocumentMapper itemDocumentMapper;
     private final ZoonEntityUseCase zoonEntityUseCase;
+    /** Permessi effettivi (addable/removable) sui contenitori coinvolti nello spostamento. */
+    private final ItemUseCase itemUseCase;
 
     /** Stessa property configurabile della Fase 4: {@code zoonengine.config.hierarchy.max-depth}. */
     @Value("${zoonengine.config.hierarchy.max-depth}")
@@ -131,8 +137,42 @@ public class ItemHierarchyMoveService implements ItemHierarchyMoveUseCase {
                         BUSINESS_RULE_VIOLATION_HIERARCHY_CONTENT_TYPE_NOT_ADMITTED_ERROR_CODE);
             }
 
+            // Ammissibilità strutturale verificata: resta da verificare se QUESTO utente può
+            // aggiungere QUESTO tipo sul contenitore destinazione. Fail-closed, stessa logica di
+            // ItemSaveService#applyHierarchyOnCreate.
+            ItemPermissionsDTO targetPermissions = itemUseCase.getEffectiveItemPermissions(
+                    newParentId, tenantId, targetEntityName + INSTANCES, currentUserInfo);
+            if (targetPermissions.getAddable() == null || !targetPermissions.getAddable().contains(sourceEntityName)) {
+                throw new BusinessRuleViolationException(
+                        "Content type '" + sourceEntityName + "' is not addable by the current user on target parent '"
+                                + newParentId + "'",
+                        BUSINESS_RULE_VIOLATION_HIERARCHY_CONTENT_NOT_ADDABLE_ERROR_CODE);
+            }
+
             newAncestors = new ArrayList<>(targetAncestors);
             newAncestors.add(newParentObjectId);
+        }
+
+        // Se il nodo aveva già un padre, spostarlo via richiede il permesso "removable" su quel
+        // padre per il tipo del nodo: altrimenti chi non può rimuovere un contenuto potrebbe
+        // comunque farlo sparire dalla cartella spostandolo altrove.
+        ObjectId existingParentId = source.document().getZoonParentId();
+        if (existingParentId != null) {
+            ResolvedItem existingParent = findAcrossCollections(existingParentId, tenantId, candidateCollections);
+            if (existingParent != null) {
+                String existingParentEntityName = resolveEntityName(existingParent.document());
+                if (existingParentEntityName != null) {
+                    String movedEntityName = resolveEntityName(source.document());
+                    ItemPermissionsDTO oldParentPermissions = itemUseCase.getEffectiveItemPermissions(
+                            existingParentId.toHexString(), tenantId, existingParentEntityName + INSTANCES, currentUserInfo);
+                    if (oldParentPermissions.getRemovable() == null || !oldParentPermissions.getRemovable().contains(movedEntityName)) {
+                        throw new BusinessRuleViolationException(
+                                "Content type '" + movedEntityName + "' is not removable by the current user from its current parent '"
+                                        + existingParentId + "'",
+                                BUSINESS_RULE_VIOLATION_HIERARCHY_CONTENT_NOT_REMOVABLE_ERROR_CODE);
+                    }
+                }
+            }
         }
 
         List<ObjectId> oldAncestors = source.document().getZoonAncestors() != null

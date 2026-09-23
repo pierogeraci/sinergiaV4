@@ -52,6 +52,14 @@ public class ZoonSDKService implements ZoonSDKUseCase {
     private final ProfileManagementInterface profileManagementInterface;
     private final ZoonPolicyUseCase zoonPolicyUseCase;
     private final ItemValidationUseCase itemValidationUseCase;
+    /**
+     * Usato solo per calcolare i permessi effettivi (removable) del padre prima di una
+     * cancellazione (Fase 8). Iniettato lazy: {@code ItemService} dipende da
+     * {@code ZoonSDKUseCase}, quindi iniettarlo diretto qui chiuderebbe un ciclo di dipendenze fra
+     * bean, stesso motivo per cui {@code itemValidationUseCase}/{@code itemTitleUseCase} sono lazy
+     * in {@code ItemSaveService}.
+     */
+    private final ItemUseCase itemUseCase;
 
     @Override
     public void signal(Item item, String profileId, Map<String, Object> params) {
@@ -288,6 +296,7 @@ public class ZoonSDKService implements ZoonSDKUseCase {
             throw new ResourceNotFoundBusinessException("ItemDocument not found with id: " + id, RESOURCE_ITEM_NOT_FOUND_ERROR_CODE);
         }
         assertHierarchyContainerEmpty(id, tenantId);
+        assertHierarchyDeleteRemovable(document.get(), tenantId, currentUserInfo);
         return mongoDbOutputPort.logicalDelete(id, tenantId, collectionName, (String) currentUserInfo.get(CURRENT_USER));
     }
 
@@ -301,6 +310,7 @@ public class ZoonSDKService implements ZoonSDKUseCase {
             throw new ResourceNotFoundBusinessException("ItemDocument not found with id: " + id, RESOURCE_ITEM_NOT_FOUND_ERROR_CODE);
         }
         assertHierarchyContainerEmpty(id, tenantId);
+        assertHierarchyDeleteRemovable(document.get(), tenantId, currentUserInfo);
         return mongoDbOutputPort.logicalDelete(id, tenantId, collectionName, (String) currentUserInfo.get(CURRENT_USER));
     }
 
@@ -311,6 +321,7 @@ public class ZoonSDKService implements ZoonSDKUseCase {
             if (document.isEmpty()) log.error("ItemDocument not found with id: " + id);
             else {
                 assertHierarchyContainerEmpty(id, tenantId);
+                assertHierarchyDeleteRemovable(document.get(), tenantId, currentUserInfo);
                 mongoDbOutputPort.logicalDelete(id, tenantId, collectionName, (String) currentUserInfo.get(CURRENT_USER));
             }
         }
@@ -324,9 +335,70 @@ public class ZoonSDKService implements ZoonSDKUseCase {
                 log.error("ItemDocument not found with id: " + item.getId());
             else {
                 assertHierarchyContainerEmpty(item.getId(), tenantId);
+                assertHierarchyDeleteRemovable(document.get(), tenantId, currentUserInfo);
                 mongoDbOutputPort.logicalDelete(item.getId(), tenantId, item.getCollectionName(), (String) currentUserInfo.get(CURRENT_USER));
             }
         }
+    }
+
+    /**
+     * Fase 8 gerarchia a cartelle: cancellare un item con padre richiede il permesso "removable"
+     * su quel padre per il tipo dell'item, calcolato sulla stessa catena Policy/ACE della ricerca.
+     * Fail-closed: item senza padre (radice) non sono soggetti a questo controllo, item con padre
+     * non risolvibile o senza permesso removable bloccano la cancellazione.
+     */
+    private void assertHierarchyDeleteRemovable(ItemDocument document, String tenantId, Map<String, Object> currentUserInfo) {
+        ObjectId parentId = document.getZoonParentId();
+        if (parentId == null) {
+            return;
+        }
+        ItemDocument parentDocument = findItemDocumentAcrossCollections(parentId, tenantId);
+        if (parentDocument == null) {
+            // Padre non risolvibile: coerente con la riparazione della Fase 5/6, non blocca qui
+            // la cancellazione di un nodo già orfano (altrimenti diventerebbe inamovibile).
+            return;
+        }
+        Object parentEntityNameObj = parentDocument.getData() != null
+                ? parentDocument.getData().get(PROPERTY_ENTITY_NAME) : null;
+        String parentEntityName = parentEntityNameObj != null ? String.valueOf(parentEntityNameObj) : null;
+        if (parentEntityName == null) {
+            return;
+        }
+        Object childEntityNameObj = document.getData() != null ? document.getData().get(PROPERTY_ENTITY_NAME) : null;
+        String childEntityName = childEntityNameObj != null ? String.valueOf(childEntityNameObj) : null;
+        ItemPermissionsDTO parentPermissions = itemUseCase.getEffectiveItemPermissions(
+                parentId.toHexString(), tenantId, parentEntityName + INSTANCES, currentUserInfo);
+        if (parentPermissions.getRemovable() == null || !parentPermissions.getRemovable().contains(childEntityName)) {
+            throw new BusinessRuleViolationException(
+                    "Content type '" + childEntityName + "' is not removable by the current user from its parent '"
+                            + parentId + "'",
+                    BUSINESS_RULE_VIOLATION_HIERARCHY_CONTENT_NOT_REMOVABLE_ERROR_CODE);
+        }
+    }
+
+    /**
+     * Cerca un {@link ItemDocument} per {@code _id} nelle collection delle entità applicative non
+     * di sistema (fan-out), stesso criterio usato da {@code ItemSaveService}/{@code
+     * ItemHierarchyMoveService} per risolvere un item senza conoscerne a priori l'entità.
+     */
+    private ItemDocument findItemDocumentAcrossCollections(ObjectId id, String tenantId) {
+        List<ZoonEntity> entities = zoonEntityUseCase.findAllZoonEntityModel(tenantId);
+        if (entities == null) {
+            return null;
+        }
+        for (ZoonEntity entity : entities) {
+            if (entity.isSystemEntity()) {
+                continue;
+            }
+            String candidateCollectionName = entity.getEntityName() + INSTANCES;
+            ItemDocument found = mongoDbOutputPort
+                    .findByIdNotDeleted(id, tenantId, candidateCollectionName, ItemDocument.class)
+                    .orElse(null);
+            if (found != null) {
+                return found;
+            }
+        }
+        return null;
     }
 
     /**

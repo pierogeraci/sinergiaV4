@@ -106,6 +106,37 @@ public class ItemServiceImpl implements ItemService {
     }
 
     @Override
+    public Object getHierarchyChildren(String parentId, int pageNumber, int pageSize) {
+        Map<String, Object> queryParams = new LinkedHashMap<>();
+        queryParams.put("pageNumber", pageNumber);
+        queryParams.put("pageSize", pageSize);
+        return restTemplate.getForObject(ConstantsUrl.Framework.GET_HIERARCHY_CHILDREN.replace("{parentId}", parentId), new HttpHeaders(), null, queryParams, Object.class);
+    }
+
+    @Override
+    public Object getHierarchySubtree(String nodeId, int pageNumber, int pageSize) {
+        Map<String, Object> queryParams = new LinkedHashMap<>();
+        queryParams.put("pageNumber", pageNumber);
+        queryParams.put("pageSize", pageSize);
+        return restTemplate.getForObject(ConstantsUrl.Framework.GET_HIERARCHY_SUBTREE.replace("{nodeId}", nodeId), new HttpHeaders(), null, queryParams, Object.class);
+    }
+
+    @Override
+    public Object getHierarchyBreadcrumb(String itemId) {
+        return restTemplate.getForObject(ConstantsUrl.Framework.GET_HIERARCHY_BREADCRUMB.replace("{itemId}", itemId), new HttpHeaders(), null, Collections.emptyMap(), Object.class);
+    }
+
+    @Override
+    public Object moveHierarchyItem(String itemId, String newParentId, String collectionName) {
+        Map<String, Object> queryParams = new LinkedHashMap<>();
+        queryParams.put("collectionName", collectionName);
+        if (newParentId != null && !newParentId.isBlank()) {
+            queryParams.put("newParentId", newParentId);
+        }
+        return restTemplate.postForObject(ConstantsUrl.Framework.MOVE_HIERARCHY_ITEM.replace("{itemId}", itemId), null, new HttpHeaders(), null, queryParams, Object.class);
+    }
+
+    @Override
     public Object getItemVersions(String itemId, String collectionName) {
         Map<String, Object> queryParams = new LinkedHashMap<>();
         queryParams.put("itemId", itemId);

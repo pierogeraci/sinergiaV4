@@ -50,6 +50,10 @@ public class ConstantsUrl {
         public final static Framework EXECUTE_RULE = new Framework("/rules");
         public final static Framework GET_ITEM_BY_JCRUUID = new Framework("/entitiesCustom/{itemId}");
         public final static Framework GET_NEW_ITEM = new Framework("/entitiesCustom/new/{entityType}");
+        public final static Framework GET_HIERARCHY_CHILDREN = new Framework("/item/hierarchy/children/{parentId}");
+        public final static Framework GET_HIERARCHY_SUBTREE = new Framework("/item/hierarchy/subtree/{nodeId}");
+        public final static Framework GET_HIERARCHY_BREADCRUMB = new Framework("/item/hierarchy/breadcrumb/{itemId}");
+        public final static Framework MOVE_HIERARCHY_ITEM = new Framework("/item/hierarchy/move/{itemId}");
         public final static Framework POST_QUERY = new Framework("/item/search/paged");
         public final static Framework GET_ASSET_VERSION = new Framework("/item/asset/versions");
         // I preferiti sono esposti dall'engine su /ws-impl/tag/favorite (TagAndFavoriteController),

@@ -124,6 +124,41 @@ public class JcrEntityServiceImpl implements JcrEntityService {
     }
 
     @Override
+    public Object getHierarchyChildren(String parentId, int pageNumber, int pageSize) {
+        HttpHeaders requestHeaders = new HttpHeaders();
+        Map<String, Object> queryParams = new LinkedHashMap<>();
+        queryParams.put("pageNumber", pageNumber);
+        queryParams.put("pageSize", pageSize);
+        return restTemplate.getForObject(ConstantsUrl.Entity.GET_HIERARCHY_CHILDREN.replace("{parentId}", parentId), requestHeaders, null, queryParams, Object.class);
+    }
+
+    @Override
+    public Object getHierarchySubtree(String nodeId, int pageNumber, int pageSize) {
+        HttpHeaders requestHeaders = new HttpHeaders();
+        Map<String, Object> queryParams = new LinkedHashMap<>();
+        queryParams.put("pageNumber", pageNumber);
+        queryParams.put("pageSize", pageSize);
+        return restTemplate.getForObject(ConstantsUrl.Entity.GET_HIERARCHY_SUBTREE.replace("{nodeId}", nodeId), requestHeaders, null, queryParams, Object.class);
+    }
+
+    @Override
+    public Object getHierarchyBreadcrumb(String itemId) {
+        HttpHeaders requestHeaders = new HttpHeaders();
+        return restTemplate.getForObject(ConstantsUrl.Entity.GET_HIERARCHY_BREADCRUMB.replace("{itemId}", itemId), requestHeaders, null, Collections.emptyMap(), Object.class);
+    }
+
+    @Override
+    public Object moveHierarchyItem(String itemId, String newParentId, String collectionName) {
+        HttpHeaders requestHeaders = new HttpHeaders();
+        requestHeaders.set(ConstantsParameters.COLLECTION_NAME, collectionName);
+        Map<String, Object> queryParams = new LinkedHashMap<>();
+        if (newParentId != null && !newParentId.isBlank()) {
+            queryParams.put("newParentId", newParentId);
+        }
+        return restTemplate.postForObject(ConstantsUrl.Entity.MOVE_HIERARCHY_ITEM.replace("{itemId}", itemId), null, requestHeaders, null, queryParams, Object.class);
+    }
+
+    @Override
     public Object getItemsVersions(String itemId, String collectionName) {
         HttpHeaders requestHeaders = new HttpHeaders();
         requestHeaders.set(ConstantsParameters.ITEM_ID, itemId);

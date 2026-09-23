@@ -101,6 +101,64 @@ public class ItemController {
     }
 
     /**
+     * Figli diretti di un item nella gerarchia a cartelle (Fase 3).
+     *
+     * @param parentId id dell'item padre
+     * @return ResponseEntity
+     */
+    @TrackTime
+    @GetMapping(value = "/hierarchy/children/{parentId}")
+    @Operation(description = "Restituisce i figli diretti di un item nella gerarchia a cartelle")
+    public ResponseEntity<Object> getHierarchyChildren(@PathVariable String parentId,
+                                                       @RequestParam(defaultValue = "0") int pageNumber,
+                                                       @RequestParam(defaultValue = "50") int pageSize) {
+        return new ResponseEntity<>(service.getHierarchyChildren(parentId, pageNumber, pageSize), HttpStatus.OK);
+    }
+
+    /**
+     * Sottoalbero radicato in un item della gerarchia a cartelle (Fase 3).
+     *
+     * @param nodeId id del nodo radice
+     * @return ResponseEntity
+     */
+    @TrackTime
+    @GetMapping(value = "/hierarchy/subtree/{nodeId}")
+    @Operation(description = "Restituisce l'intero sottoalbero radicato in un item della gerarchia a cartelle")
+    public ResponseEntity<Object> getHierarchySubtree(@PathVariable String nodeId,
+                                                      @RequestParam(defaultValue = "0") int pageNumber,
+                                                      @RequestParam(defaultValue = "50") int pageSize) {
+        return new ResponseEntity<>(service.getHierarchySubtree(nodeId, pageNumber, pageSize), HttpStatus.OK);
+    }
+
+    /**
+     * Breadcrumb dalla radice all'item, con i titoli risolti in ordine (Fase 3).
+     *
+     * @param itemId id dell'item
+     * @return ResponseEntity
+     */
+    @TrackTime
+    @GetMapping(value = "/hierarchy/breadcrumb/{itemId}")
+    @Operation(description = "Restituisce il percorso dalla radice all'item, con i titoli risolti in ordine")
+    public ResponseEntity<Object> getHierarchyBreadcrumb(@PathVariable String itemId) {
+        return new ResponseEntity<>(service.getHierarchyBreadcrumb(itemId), HttpStatus.OK);
+    }
+
+    /**
+     * Sposta un item nella gerarchia a cartelle sotto un nuovo padre (o alla radice se assente).
+     *
+     * @param itemId id dell'item da spostare
+     * @return ResponseEntity
+     */
+    @TrackTime
+    @PostMapping(value = "/hierarchy/move/{itemId}")
+    @Operation(description = "Sposta un item nella gerarchia a cartelle sotto un nuovo padre, o alla radice se newParentId è assente")
+    public ResponseEntity<Object> moveHierarchyItem(@PathVariable String itemId,
+                                                    @RequestParam(required = false) String newParentId,
+                                                    @Parameter(description = ConstantsDoc.COLLECTION_NAME, required = true) @RequestHeader() String collectionName) {
+        return new ResponseEntity<>(service.moveHierarchyItem(itemId, newParentId, collectionName), HttpStatus.OK);
+    }
+
+    /**
      * {@value ConstantsDoc#DOC_GET_ITEMS_VERSIONS}
      *
      * @param itemId {@value ConstantsDoc#DOC_USED_JCR_UUID_ITEM}
