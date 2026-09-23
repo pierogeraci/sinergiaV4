@@ -124,7 +124,7 @@ Nessun impatto da `zoonAncestors`.
 
 ---
 
-## Fase 7 — Autorizzazioni e visibilità nell'albero
+## Fase 7 — Autorizzazioni e visibilità nell'albero *(completata)*
 
 **Obiettivo.** Definire cosa vede un utente che ha accesso a un nodo ma non ai suoi antenati o discendenti.
 

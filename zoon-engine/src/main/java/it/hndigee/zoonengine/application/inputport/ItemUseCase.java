@@ -53,6 +53,14 @@ public interface ItemUseCase {
     /**
      * Figli diretti di {@code parentId} nella gerarchia a cartelle (Fase 3): item con
      * {@code zoonParentId == parentId}, fan-out su tutte le entità applicative candidate.
+     *
+     * <p><b>Fase 7 — nessuna eredità implicita di permessi.</b> Ogni figlio è filtrato dalle ACE
+     * della propria policy corrente, esattamente come in qualunque altra ricerca: {@code
+     * zoonAncestors}/{@code zoonParentId} sono solo un indice di navigazione, mai un canale
+     * autorizzativo. Il post-filtro ACE avviene dopo la paginazione Mongo: {@code pageSize} conta i
+     * documenti letti dal DB, non i risultati restituiti, quindi una pagina può tornare più corta
+     * (anche vuota) del richiesto pur non essendo l'ultima. Il chiamante non deve trattare una
+     * pagina corta come fine lista.</p>
      */
     List<ItemDTO> getChildren(String parentId, String tenantId, Map<String, Object> currentUserInfo,
             int pageNumber, int pageSize) throws CloneNotSupportedException;
@@ -61,13 +69,21 @@ public interface ItemUseCase {
      * Sottoalbero completo radicato in {@code nodeId} (Fase 3, esclude {@code nodeId} stesso):
      * item con {@code nodeId} presente in {@code zoonAncestors}, in un solo passaggio senza
      * ricorsione applicativa.
+     *
+     * <p><b>Fase 7</b> — stesso post-filtro ACE e stessa avvertenza sulla paginazione di {@link
+     * #getChildren}: un discendente intermedio non autorizzato semplicemente non compare, i suoi
+     * eventuali discendenti autorizzati restano visibili (il filtro è per-item, non per ramo).</p>
      */
     List<ItemDTO> getSubtree(String nodeId, String tenantId, Map<String, Object> currentUserInfo,
             int pageNumber, int pageSize) throws CloneNotSupportedException;
 
     /**
      * Breadcrumb di {@code itemId} dalla radice fino all'item stesso incluso (Fase 3).
-     * Percorso parziale se un antenato non è risolvibile o non autorizzato per l'utente corrente.
+     *
+     * <p><b>Fase 7</b> — percorso parziale (default sicuro) se un antenato non è risolvibile o non
+     * autorizzato per l'utente corrente: quell'antenato viene omesso invece di esporne il titolo,
+     * la catena di antenati mostrata si interrompe a quel punto, ma l'item richiesto è comunque
+     * l'ultima voce del breadcrumb.</p>
      */
     List<BreadcrumbEntryDTO> getBreadcrumb(String itemId, String tenantId, Map<String, Object> currentUserInfo)
             throws CloneNotSupportedException;
