@@ -14,8 +14,10 @@ policy tipo "permessi_cartella" sul genitore) l'entità figlia iniziava a soddis
 condizione policy+ACE e compariva come tab a sé stante, anche se semanticamente "non pubblica"
 (non un'entità di primo livello).
 
-**Come si applica**: prima di aggiungere un'entità alla lista tab/profilo, verificare che il suo
-nome non compaia tra i `contents[].content.name` di nessun'altra `ZoonEntity` (fix aggiunto in
-`ItemService.collectContentEntityNames()`). Il vecchio filtro lato Angular (Set hardcoded con solo
-`DocumentoAsset` in `ZoonClientComponent.embeddedAssetEntityKeys`) era manuale e non copriva i
-nuovi content byReference: la fonte di verità va tenuta lato backend, generica per nome contenuto.
+**Come si applica**: non basta essere referenziata come `contents` di un'altra entità per essere
+esclusa dai tab — un'entità può essere sia content di un genitore sia autonoma (es. Documento è
+content di Fascicolo ma resta ricercabile/creabile e deve mantenere il proprio tab). Il criterio
+corretto è: escludere un'entità-content solo se `searchable == false && creatable == false` sulla
+sua stessa definizione (fix in `ItemService.collectContentOnlyEntityNames()`). Un primo tentativo
+che escludeva chiunque fosse "contents di qualcosa" ha rotto il tab di Documento: verificare sempre
+i flag searchable/creatable dell'entità content prima di escluderla, non solo la relazione.

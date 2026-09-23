@@ -958,12 +958,14 @@ public class ItemService implements ItemUseCase {
     @Override
     public List<LinkedHashMap<String, Object>> getAllCustomEntitiesForProfile(Map<String, Object> currentUserInfo, String tenantId) {
         List<ZoonEntity> zoonEntityList = zoonEntityUseCase.findAllZoonEntityModel(tenantId);
-        // Un'entità usata come "contents" di un'altra (embedded asset come DocumentoAsset,
-        // o figlio di gerarchia a cartelle come Fascicolo dentro Archivio) non è un'entità di
-        // primo livello: si raggiunge solo navigando dal genitore, mai come tab autonomo.
+        // Un'entità usata come "contents" di un'altra E priva di ricerca/creazione autonoma
+        // (embedded asset come DocumentoAsset, o contenitore di gerarchia come Fascicolo/Archivio)
+        // non è un'entità di primo livello: si raggiunge solo navigando dal genitore, mai come tab
+        // autonomo. Non basta essere "contents" di un'altra entità: Documento è contenuto in
+        // Fascicolo ma resta ricercabile/creabile in autonomia, quindi deve restare un tab.
         // Prima di questo fix, abilitare permessi/ACE sull'entità figlia (es. per la policy
         // "permessi_cartella" di Archivio) la faceva comparire anche come tab indipendente.
-        Set<String> contentOnlyEntityNames = collectContentEntityNames(zoonEntityList);
+        Set<String> contentOnlyEntityNames = collectContentOnlyEntityNames(zoonEntityList);
         List<LinkedHashMap<String, Object>> response = new ArrayList<>();
         for (ZoonEntity zoonEntity : zoonEntityList) {
             if (contentOnlyEntityNames.contains(zoonEntity.getEntityName())) {
@@ -987,21 +989,37 @@ public class ItemService implements ItemUseCase {
 
     /**
      * Nomi delle entità referenziate come "contents" da qualunque altra entità (embedded o
-     * byReference): non devono comparire come tab di primo livello, si aprono solo dal genitore.
+     * byReference) E che non sono ricercabili né creabili in autonomia: solo queste non devono
+     * comparire come tab di primo livello, perché si aprono esclusivamente dal genitore.
+     * Un'entità content-riferita ma searchable/creatable (es. Documento dentro Fascicolo) resta
+     * un'entità di primo livello a tutti gli effetti e mantiene il proprio tab.
      */
-    private Set<String> collectContentEntityNames(List<ZoonEntity> zoonEntityList) {
-        Set<String> contentEntityNames = new HashSet<>();
+    private Set<String> collectContentOnlyEntityNames(List<ZoonEntity> zoonEntityList) {
+        Map<String, ZoonEntity> entityByName = new HashMap<>();
+        for (ZoonEntity zoonEntity : zoonEntityList) {
+            entityByName.put(zoonEntity.getEntityName(), zoonEntity);
+        }
+
+        Set<String> referencedContentNames = new HashSet<>();
         for (ZoonEntity zoonEntity : zoonEntityList) {
             if (zoonEntity.getContents() == null) {
                 continue;
             }
             for (ZoonContent content : zoonEntity.getContents()) {
                 if (content != null && content.getContent() != null && content.getContent().getName() != null) {
-                    contentEntityNames.add(content.getContent().getName());
+                    referencedContentNames.add(content.getContent().getName());
                 }
             }
         }
-        return contentEntityNames;
+
+        Set<String> contentOnlyEntityNames = new HashSet<>();
+        for (String contentName : referencedContentNames) {
+            ZoonEntity contentEntity = entityByName.get(contentName);
+            if (contentEntity != null && !contentEntity.isSearchable() && !contentEntity.isCreatable()) {
+                contentOnlyEntityNames.add(contentName);
+            }
+        }
+        return contentOnlyEntityNames;
     }
 
     @Override
