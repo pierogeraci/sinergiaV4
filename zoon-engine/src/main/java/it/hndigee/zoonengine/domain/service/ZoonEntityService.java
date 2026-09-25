@@ -139,6 +139,7 @@ public class ZoonEntityService implements ZoonEntityUseCase{
      */
     @Override
     public ZoonEntity update(ZoonEntity zoonEntity, String tenantId, String currentUser) {
+        preservePersistedClientCatalogFlag(zoonEntity, tenantId);
         if (zoonEntity.getStatus() == ZoonEntity.ZoonEntityStatus.DRAFT) {
             return simpleUpdate(zoonEntity, tenantId, currentUser);
         }
@@ -182,6 +183,9 @@ public class ZoonEntityService implements ZoonEntityUseCase{
         if (existingDocument.isEmpty()) {
             throw new ResourceNotFoundBusinessException("ZoonEntity not found with id: " + zoonEntity.getId(), RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE);
         }
+        if (zoonEntity.getShowInClientCatalog() == null) {
+            zoonEntity.setShowInClientCatalog(existingDocument.get().getShowInClientCatalog());
+        }
 
         ZoonEntityDocument document = zoonEntityDocumentMapper.domainObj2OutputObject(zoonEntity);
 
@@ -206,6 +210,21 @@ public class ZoonEntityService implements ZoonEntityUseCase{
         eventOutputPort.publishAndPersist(new RegisterZoonEntityEvent(this, updatedZoonEntity, "/updatedZoonEntity", "ZoonEntityUpdated", tenantId, currentUser));
 
         return updatedZoonEntity;
+    }
+
+    /**
+     * Conserva il flag di catalogo già salvato quando la richiesta di aggiornamento non lo invia.
+     * Un chiamante che non conosce il campo (script di seed, client non aggiornato) non deve
+     * riportare l'entità nel catalogo: "non specificato" significa "lascia com'era".
+     * @param zoonEntity entità in aggiornamento
+     * @param tenantId   tenant di riferimento
+     */
+    private void preservePersistedClientCatalogFlag(ZoonEntity zoonEntity, String tenantId) {
+        if (zoonEntity == null || zoonEntity.getId() == null || zoonEntity.getShowInClientCatalog() != null) {
+            return;
+        }
+        mongoDbOutputPort.findById(zoonEntity.getId(), tenantId, COLLECTION_NAME, ZoonEntityDocument.class)
+                .ifPresent(existing -> zoonEntity.setShowInClientCatalog(existing.getShowInClientCatalog()));
     }
 
     /**
@@ -457,6 +476,7 @@ public class ZoonEntityService implements ZoonEntityUseCase{
             dto.setZoonNote(entity.isZoonNote());
             dto.setZoonAttachment(entity.isZoonAttachment());
             dto.setZoonTag(entity.isZoonTag());
+            dto.setShowInClientCatalog(entity.isShownInClientCatalog());
             dto.setSystemEntity(entity.isSystemEntity());
             return dto;
         }).toList();

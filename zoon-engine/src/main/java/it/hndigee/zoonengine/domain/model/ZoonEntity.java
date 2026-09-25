@@ -53,6 +53,15 @@ public class ZoonEntity {
     private boolean zoonDoc;
     /** Marca l'entità come contenitore navigabile (cartella) lato Client. Non implica ancora una relazione runtime tra item. */
     private boolean zoonFolder;
+    /**
+     * Rende l'entità disponibile come tab nel catalogo del Client. Indipendente dalla
+     * pubblicazione: un'entità pubblicata ma non inclusa nel catalogo resta utilizzabile come
+     * contenuto di un'altra (creazione dentro una cartella), semplicemente non ha un tab proprio.
+     * <p>Nullable di proposito: null significa "non specificato" e vale come visibile, sia per le
+     * definizioni salvate prima dell'introduzione del campo sia per le richieste che non lo
+     * inviano. In aggiornamento il valore persistito va preservato, non riportato al default.</p>
+     */
+    private Boolean showInClientCatalog;
     private boolean systemEntity;
     private ZoonEntityStatus status;
     private Date modificationDate;
@@ -101,6 +110,14 @@ public class ZoonEntity {
             }
             return false;
         }
+    }
+
+    /**
+     * Valore effettivo del flag di catalogo: solo un false esplicito esclude l'entità dai tab.
+     * @return true se l'entità può comparire nel catalogo del Client
+     */
+    public boolean isShownInClientCatalog() {
+        return !Boolean.FALSE.equals(this.showInClientCatalog);
     }
 
     public Optional<ZoonWorkflow> getDefaultWorkflow() {

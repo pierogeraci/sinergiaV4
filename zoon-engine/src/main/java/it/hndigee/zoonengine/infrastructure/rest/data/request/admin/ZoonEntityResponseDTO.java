@@ -20,6 +20,8 @@ public class ZoonEntityResponseDTO {
     private boolean zoonTag;
     /** Marca l'entità come contenitore navigabile (cartella) lato Client. */
     private boolean zoonFolder;
+    /** Inclusione nel catalogo dei tab del Client. Null in ingresso = visibile (retrocompatibilità). */
+    private Boolean showInClientCatalog;
     private boolean systemEntity;
     private int deliveryStatus;
 }

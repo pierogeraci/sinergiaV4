@@ -78,6 +78,8 @@
         "zoonTagTooltip": "Abilita la gestione tag sugli item di questa entità nel Client UI",
         "zoonFolder": "Entità cartella",
         "zoonFolderTooltip": "Gli item di questa entità possono essere utilizzati come contenitori navigabili",
+        "showInClientCatalog": "Visibile nel catalogo Client",
+        "showInClientCatalogTooltip": "Se attivo, l'entità pubblicata può comparire come tab nel Client. Se disattivo resta utilizzabile solo come contenuto di un'altra entità (es. creazione dentro una cartella). Non sostituisce i permessi",
         "layout": "Layout",
         "validationRuleId": "Regola di validazione",
         "securityRuleId": "Regola di creazione/salvataggio",

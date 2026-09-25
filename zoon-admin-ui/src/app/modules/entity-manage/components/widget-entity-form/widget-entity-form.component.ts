@@ -139,6 +139,9 @@ export class WidgetEntityFormComponent implements OnInit {
       zoonAttachment: [false],
       zoonTag: [false],
       zoonFolder: [false],
+      // Default attivo: una nuova entità nasce raggiungibile dal Client, come prima
+      // dell'introduzione del flag. Va spento solo per le entità usate come contenuto.
+      showInClientCatalog: [true],
       creatable: [false]
     });
 
@@ -264,6 +267,7 @@ export class WidgetEntityFormComponent implements OnInit {
       zoonAttachment: this.entityForm.get("zoonAttachment").value,
       zoonTag: this.entityForm.get("zoonTag").value,
       zoonFolder: this.entityForm.get('zoonFolder').value === true,
+      showInClientCatalog: this.entityForm.get('showInClientCatalog').value === true,
       creatable: this.entityForm.get('creatable').value === true
     }
 
@@ -363,6 +367,8 @@ export class WidgetEntityFormComponent implements OnInit {
     this.entityForm.get('zoonAttachment').setValue(this.entityObj.zoonAttachment === true);
     this.entityForm.get('zoonTag').setValue(this.entityObj.zoonTag === true);
     this.entityForm.get('zoonFolder').setValue(this.entityObj.zoonFolder === true);
+    // Entità salvate prima del flag non hanno il campo: assente significa visibile.
+    this.entityForm.get('showInClientCatalog').setValue(this.entityObj.showInClientCatalog !== false);
     this.entityForm.get('systemEntity').setValue(this.entityObj.systemEntity);
     this.entityForm.get('creatable').setValue(this.entityObj.creatable === true);
 

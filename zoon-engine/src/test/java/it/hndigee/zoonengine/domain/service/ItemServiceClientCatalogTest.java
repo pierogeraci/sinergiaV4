@@ -1,0 +1,152 @@
+package it.hndigee.zoonengine.domain.service;
+
+import it.hndigee.zoonengine.application.inputport.GroupManagementInterface;
+import it.hndigee.zoonengine.application.inputport.ProfileManagementInterface;
+import it.hndigee.zoonengine.application.inputport.RoleManagementInterface;
+import it.hndigee.zoonengine.application.inputport.RuleUseCase;
+import it.hndigee.zoonengine.application.inputport.UserManagementInterface;
+import it.hndigee.zoonengine.application.inputport.ZoonApplicationRoleUseCase;
+import it.hndigee.zoonengine.application.inputport.ZoonEntityUseCase;
+import it.hndigee.zoonengine.application.inputport.ZoonPolicyUseCase;
+import it.hndigee.zoonengine.application.inputport.ZoonPropertyUseCase;
+import it.hndigee.zoonengine.application.outputport.MongoDbOutputPort;
+import it.hndigee.zoonengine.domain.model.Multilingual;
+import it.hndigee.zoonengine.domain.model.ZoonAce;
+import it.hndigee.zoonengine.domain.model.ZoonEntity;
+import it.hndigee.zoonengine.domain.model.ZoonPolicy;
+import it.hndigee.zoonengine.infrastructure.mapper.ItemDocumentMapper;
+import it.hndigee.zoonengine.infrastructure.persistence.entity.ItemDocument;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.when;
+
+/**
+ * Catalogo delle entità esposte al profilo nel Client (i tab della Workplace).
+ *
+ * <p>Pubblicazione e presenza nel catalogo sono due decisioni distinte: un'entità pubblicata è
+ * una definizione stabile e versionata, utilizzabile a runtime anche come contenuto di un'altra
+ * (creazione dentro una cartella), ma non deve necessariamente avere un tab proprio. Il flag
+ * {@code showInClientCatalog} governa solo il tab e non sostituisce i permessi.</p>
+ *
+ * <p>Le entità salvate prima dell'introduzione del flag non hanno il campo: devono continuare a
+ * comparire, altrimenti un semplice aggiornamento farebbe sparire tutti i tab esistenti.</p>
+ */
+@ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
+class ItemServiceClientCatalogTest {
+
+    private static final String TENANT_ID = "tenant";
+
+    @Mock
+    private ZoonEntityUseCase zoonEntityUseCase;
+    @Mock
+    private MongoDbOutputPort<ItemDocument> mongoDbOutputPort;
+    @Mock
+    private RuleUseCase ruleUseCase;
+    @Mock
+    private it.hndigee.zoonengine.application.inputport.ZoonSDKUseCase zoonSDKUseCase;
+    @Mock
+    private ProfileManagementInterface profileManagementInterface;
+    @Mock
+    private RoleManagementInterface roleManagementInterface;
+    @Mock
+    private ZoonApplicationRoleUseCase zoonApplicationRoleUseCase;
+    @Mock
+    private GroupManagementInterface groupManagementInterface;
+    @Mock
+    private UserManagementInterface userManagementInterface;
+    @Mock
+    private ZoonPolicyUseCase zoonPolicyUseCase;
+    @Mock
+    private ZoonPropertyUseCase zoonPropertyUseCase;
+
+    private ItemService itemService;
+
+    @BeforeEach
+    void setUp() {
+        itemService = new ItemService(
+                zoonEntityUseCase,
+                mongoDbOutputPort,
+                ruleUseCase,
+                zoonSDKUseCase,
+                new ItemDocumentMapper(),
+                profileManagementInterface,
+                roleManagementInterface,
+                zoonApplicationRoleUseCase,
+                groupManagementInterface,
+                userManagementInterface,
+                zoonPolicyUseCase,
+                zoonPropertyUseCase);
+        when(zoonPolicyUseCase.getAceListFromPolicyList(any(), any(), anyString()))
+                .thenReturn(List.of(new ZoonAce()));
+    }
+
+    private ZoonEntity publishedEntity(String entityName) {
+        ZoonEntity zoonEntity = new ZoonEntity();
+        zoonEntity.setEntityName(entityName);
+        zoonEntity.setLabelMulti(new Multilingual(entityName, entityName));
+        zoonEntity.setTemplateHtml(ZoonEntity.ZoonEntityTemplate.ENTITY);
+        zoonEntity.setStatus(ZoonEntity.ZoonEntityStatus.PUBLISHED);
+        zoonEntity.setPolicies(new ArrayList<>(List.of(new ZoonPolicy())));
+        // L'entità è ricercabile/creabile in autonomia: non ricade nel filtro "solo contenuto".
+        zoonEntity.setSearchable(true);
+        zoonEntity.setCreatable(true);
+        return zoonEntity;
+    }
+
+    private List<String> catalogKeys() {
+        Map<String, Object> currentUserInfo = new LinkedHashMap<>();
+        return itemService.getAllCustomEntitiesForProfile(currentUserInfo, TENANT_ID).stream()
+                .map(entity -> (String) entity.get("key"))
+                .toList();
+    }
+
+    @Test
+    @DisplayName("Un'entità pubblicata esclusa dal catalogo non compare fra i tab")
+    void publishedEntityExcludedFromCatalogHasNoTab() {
+        ZoonEntity visible = publishedEntity("Documento");
+        ZoonEntity hidden = publishedEntity("Fascicolo");
+        hidden.setShowInClientCatalog(false);
+        when(zoonEntityUseCase.findAllZoonEntityModel(TENANT_ID)).thenReturn(List.of(visible, hidden));
+
+        assertThat(catalogKeys()).containsExactly("Documento");
+    }
+
+    @Test
+    @DisplayName("Un'entità priva del flag resta visibile: il default non nasconde i tab esistenti")
+    void entityWithoutFlagStaysVisible() {
+        // new ZoonEntity() rappresenta una definizione letta da un documento privo del campo.
+        ZoonEntity legacy = publishedEntity("Documento");
+        when(zoonEntityUseCase.findAllZoonEntityModel(TENANT_ID)).thenReturn(List.of(legacy));
+
+        assertThat(legacy.getShowInClientCatalog()).isNull();
+        assertThat(legacy.isShownInClientCatalog()).isTrue();
+        assertThat(catalogKeys()).containsExactly("Documento");
+    }
+
+    @Test
+    @DisplayName("Il flag attivo non basta: una bozza resta fuori dal catalogo")
+    void draftEntityStaysOutOfCatalogEvenWhenFlagged() {
+        ZoonEntity draft = publishedEntity("Fascicolo");
+        draft.setStatus(ZoonEntity.ZoonEntityStatus.DRAFT);
+        draft.setShowInClientCatalog(true);
+        when(zoonEntityUseCase.findAllZoonEntityModel(TENANT_ID)).thenReturn(List.of(draft));
+
+        assertThat(catalogKeys()).isEmpty();
+    }
+}

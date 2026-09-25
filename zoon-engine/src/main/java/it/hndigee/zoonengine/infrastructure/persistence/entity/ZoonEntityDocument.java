@@ -56,6 +56,12 @@ public class ZoonEntityDocument extends BaseZoonDocument {
     private boolean zoonDoc;
     /** Marca l'entità come contenitore navigabile (cartella). Default false per documenti esistenti senza campo. */
     private boolean zoonFolder;
+    /**
+     * Inclusione nel catalogo dei tab del Client. Wrapper e non primitivo: i documenti salvati
+     * prima dell'introduzione del campo hanno valore null e devono essere letti come "visibile",
+     * altrimenti tutti i tab esistenti sparirebbero al primo avvio.
+     */
+    private Boolean showInClientCatalog;
     private boolean systemEntity;
     private boolean latestVersion;
     private ZoonEntity.ZoonEntityStatus status;

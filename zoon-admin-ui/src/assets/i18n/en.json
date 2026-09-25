@@ -44,6 +44,8 @@
         "zoonTagTooltip": "Enables tag management on items of this entity in the Client UI",
         "zoonFolder": "Folder entity",
         "zoonFolderTooltip": "Items of this entity can be used as navigable containers",
+        "showInClientCatalog": "Visible in Client catalog",
+        "showInClientCatalogTooltip": "When on, the published entity can appear as a tab in the Client. When off it stays usable only as content of another entity (e.g. created inside a folder). It does not replace permissions",
         "layout": "Layout",
         "validationRuleId": "Validation rule",
         "securityRuleId": "Creation/save rule",

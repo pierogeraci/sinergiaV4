@@ -109,6 +109,8 @@ public class ZoonEntityDocumentMapper implements DomainObj2OutputObjMapper<ZoonE
         document.setZoonTag(domain.isZoonTag());
         document.setZoonDoc(domain.isZoonDoc());
         document.setZoonFolder(domain.isZoonFolder());
+        // Pass-through: null resta null sul documento e vale come visibile in lettura.
+        document.setShowInClientCatalog(domain.getShowInClientCatalog());
         document.setSystemEntity(domain.isSystemEntity());
         document.setStatus(domain.getStatus());
         document.setModificationUser(domain.getModificationUser());
@@ -197,6 +199,8 @@ public class ZoonEntityDocumentMapper implements DomainObj2OutputObjMapper<ZoonE
         zoonEntity.setZoonTag(entity.isZoonTag());
         zoonEntity.setZoonDoc(entity.isZoonDoc());
         zoonEntity.setZoonFolder(entity.isZoonFolder());
+        // Documenti salvati prima del flag: null resta null e vale come visibile (isShownInClientCatalog).
+        zoonEntity.setShowInClientCatalog(entity.getShowInClientCatalog());
         zoonEntity.setSystemEntity(entity.isSystemEntity());
         zoonEntity.setStatus(entity.getStatus());
         zoonEntity.setModificationUser(entity.getModificationUser());

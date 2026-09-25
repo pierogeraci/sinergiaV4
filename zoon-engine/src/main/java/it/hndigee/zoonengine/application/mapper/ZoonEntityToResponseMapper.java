@@ -21,6 +21,8 @@ public class ZoonEntityToResponseMapper implements InputObj2DomainObjMapper<Zoon
         zoonEntity.setZoonAttachment(inputRequest.isZoonAttachment());
         zoonEntity.setZoonTag(inputRequest.isZoonTag());
         zoonEntity.setZoonFolder(inputRequest.isZoonFolder());
+        // Null = non specificato: resta null nel dominio e vale come visibile.
+        zoonEntity.setShowInClientCatalog(inputRequest.getShowInClientCatalog());
         zoonEntity.setSystemEntity(inputRequest.isSystemEntity());
         zoonEntity.setStatus(ZoonEntity.ZoonEntityStatus.fromValue(inputRequest.getDeliveryStatus()));
         return zoonEntity;
@@ -39,6 +41,7 @@ public class ZoonEntityToResponseMapper implements InputObj2DomainObjMapper<Zoon
         response.setZoonAttachment(domainObject.isZoonAttachment());
         response.setZoonTag(domainObject.isZoonTag());
         response.setZoonFolder(domainObject.isZoonFolder());
+        response.setShowInClientCatalog(domainObject.isShownInClientCatalog());
         response.setSystemEntity(domainObject.isSystemEntity());
         response.setDeliveryStatus(domainObject.getStatus().getValue());
         return response;

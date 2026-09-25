@@ -70,6 +70,11 @@ public class ZoonEntityDTO {
     private boolean zoonDoc;
     /** Marca l'entità come contenitore navigabile (cartella) lato Client. */
     private boolean zoonFolder;
+    /**
+     * Inclusione nel catalogo dei tab del Client. Wrapper e non primitivo: un chiamante che non
+     * invia il campo (script di seed, client non aggiornato) non deve nascondere l'entità.
+     */
+    private Boolean showInClientCatalog;
     private boolean systemEntity;
     private Date creationDate;
     private String creationUser;

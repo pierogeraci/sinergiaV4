@@ -142,6 +142,9 @@ public class ZoonEntityMapper implements InputObj2DomainObjMapper<ZoonEntityDTO,
         zoonEntity.setZoonTag(inputRequest.isZoonTag());
         zoonEntity.setZoonDoc(inputRequest.isZoonDoc());
         zoonEntity.setZoonFolder(inputRequest.isZoonFolder());
+        // Null passa così com'è: il servizio distingue "non inviato" (valore persistito da
+        // conservare in aggiornamento) da un false esplicito, che nasconde il tab.
+        zoonEntity.setShowInClientCatalog(inputRequest.getShowInClientCatalog());
         zoonEntity.setSystemEntity(inputRequest.isSystemEntity());
         zoonEntity.setStatus(
                 ZoonEntity.ZoonEntityStatus.fromValue(
@@ -270,6 +273,8 @@ public class ZoonEntityMapper implements InputObj2DomainObjMapper<ZoonEntityDTO,
         dto.setZoonTag(domainObject.isZoonTag());
         dto.setZoonDoc(domainObject.isZoonDoc());
         dto.setZoonFolder(domainObject.isZoonFolder());
+        // In uscita si espone il valore effettivo: l'Admin UI mostra un interruttore, non un null.
+        dto.setShowInClientCatalog(domainObject.isShownInClientCatalog());
         dto.setSystemEntity(domainObject.isSystemEntity());
         dto.setDeliveryStatus(domainObject.getStatus().getValue());
         dto.setModificationDate(domainObject.getModificationDate());

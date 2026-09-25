@@ -155,7 +155,10 @@ public class UtilityService implements UtilityUseCase {
         // inesistente nei documenti, lasciando i risultati nell'ordine naturale di Mongo
         searchCriteria.setSortOrder(new SearchSortOrder(DATA + PROPERTY_TITLE, DESC));
 
-        List<String> allCustomEntitiesForProfile = itemUseCase.getAllCustomEntitiesForProfile(currentUserInfo, tenantId).stream()
+        // Ambito di ricerca dei grafici: tutte le entità accessibili al profilo, comprese quelle
+        // escluse dal catalogo dei tab. Un'entità senza tab resta raggiungibile dal suo genitore,
+        // quindi le sue attività devono continuare a comparire nei conteggi.
+        List<String> allCustomEntitiesForProfile = itemUseCase.getAllAccessibleEntitiesForProfile(currentUserInfo, tenantId).stream()
                 .map(map -> (String) map.get(KEY)).toList();
         searchCriteria.setEntityList(allCustomEntitiesForProfile);
         searchCriteria.setSearchType(searchType);
