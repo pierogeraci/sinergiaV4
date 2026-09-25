@@ -34,6 +34,7 @@ import java.util.stream.Collectors;
 import static it.hndigee.zoonengine.domain.exception.BusinessExceptionErrorCode.*;
 import static it.hndigee.zoonengine.domain.model.ZoonProperty.ZoonPropertyOption.RULE;
 import static it.hndigee.zoonengine.domain.model.ZoonProperty.ZoonPropertyOption.STRING;
+import static it.hndigee.zoonengine.domain.model.ZoonEntity.ZoonEntityStatus.PUBLISHED;
 import static it.hndigee.zoonengine.domain.model.ZoonProperty.ZoonPropertyType.WEAKREFERENCE;
 import static it.hndigee.zoonengine.domain.model.ZoonProperty.ZoonPropertyWidget.AUTOCOMPLETE;
 import static it.hndigee.zoonengine.domain.model.ZoonProperty.ZoonPropertyWidget.COMBOBOX;
@@ -1126,6 +1127,11 @@ public class ItemService implements ItemUseCase {
         Set<String> contentOnlyEntityNames = collectContentOnlyEntityNames(zoonEntityList);
         List<LinkedHashMap<String, Object>> response = new ArrayList<>();
         for (ZoonEntity zoonEntity : zoonEntityList) {
+            // I permessi non rendono pubblica una bozza: nel Client devono apparire solo le
+            // entità effettivamente pubblicate. L'assenza dello stato non dà accesso.
+            if (zoonEntity.getStatus() != PUBLISHED) {
+                continue;
+            }
             if (contentOnlyEntityNames.contains(zoonEntity.getEntityName())) {
                 continue;
             }

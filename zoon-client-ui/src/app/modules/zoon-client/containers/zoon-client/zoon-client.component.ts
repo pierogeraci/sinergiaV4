@@ -548,6 +548,9 @@ export class ZoonClientComponent implements OnInit, OnDestroy {
 
             // set all entities in store
             this._zStoreSrv.setClientInitConfig('entities', response);
+            // The selected app may already contain entities saved before publication was
+            // revoked. Rebuild tabs once the published, permitted catalog has arrived.
+            this.refreshTabs();
             // filters/config
             this.getFiltersConfig(response);
 
@@ -563,13 +566,16 @@ export class ZoonClientComponent implements OnInit, OnDestroy {
     // init tabs
     this.initTab();
 
-    // key of apps entities
-    const appsKeyEntities = (this._zStoreSrv.getCurrentStateProperty('app') as IApp).entityList;
+    // App entityList is persisted separately and may still refer to drafts/unpublished
+    // entities. The server-owned catalog is the source of truth for visible tabs.
+    const availableEntities = this._zStoreSrv.getClientInitConfig('entities') as IEntity[];
+    const publishedEntityKeys = new Set((availableEntities || []).map(entity => entity.key));
+    const appsKeyEntities = (this._zStoreSrv.getCurrentStateProperty('app') as IApp)?.entityList || [];
 
     const tabs: ITab[] = [];
     // configuration processing
     for (const entity of appsKeyEntities) {
-      if (this.embeddedAssetEntityKeys.has(entity.key)) {
+      if (this.embeddedAssetEntityKeys.has(entity.key) || !publishedEntityKeys.has(entity.key)) {
         continue;
       }
       const path = this._zCommonSrv.generateEntitysPath(entity.key);
