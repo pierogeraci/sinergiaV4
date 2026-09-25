@@ -314,9 +314,11 @@ export class ZoonWidgetItemComponent implements OnInit, OnDestroy {
         const jcrUUIDOrigin = this._zStoreSrv.getItemStateParentItem('jcrUUIDOrigin');
         // get textOrigin of item from which I come, if exist
         const textOrigin = this._zStoreSrv.getItemStateParentItem('textOrigin');
+        // get zoonParentId of the hierarchy folder this item is being created into, if exist
+        const zoonParentId = this._zStoreSrv.getItemStateParentItem('zoonParentId');
 
         // this answer gives us permissions and item new actions, data has property with values null
-        this._zItemHttpSrv.getNewItemPropertiesConfig(this.item.entityName, this.item.config.containerJcrUUID, {jcrUUIDOrigin, textOrigin})
+        this._zItemHttpSrv.getNewItemPropertiesConfig(this.item.entityName, this.item.config.containerJcrUUID, {jcrUUIDOrigin, textOrigin, zoonParentId})
           .subscribe((item: IItem) => {
               // set item buffer
               this.item.buffer = item;

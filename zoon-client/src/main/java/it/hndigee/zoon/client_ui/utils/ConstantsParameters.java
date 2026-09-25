@@ -26,6 +26,7 @@ public interface ConstantsParameters {
     String CONTAINER_JCRUUID = "containerId";
     String JCRUUID_ORIGIN = "jcrUUIDOrigin";
     String TEXT_ORIGIN = "textOrigin";
+    String PARENT_ID = "parentId";
     String TAG_JCRUUID = "tagId";
     String ACTION_NAME = "actionName";
     String TAG = "tag";

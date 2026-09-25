@@ -136,6 +136,7 @@ public class ConstantsUrl {
         public final static Entity GET_HIERARCHY_CHILDREN = new Entity("jcr/entities/items/hierarchy/children/{parentId}");
         public final static Entity GET_HIERARCHY_SUBTREE = new Entity("jcr/entities/items/hierarchy/subtree/{nodeId}");
         public final static Entity GET_HIERARCHY_BREADCRUMB = new Entity("jcr/entities/items/hierarchy/breadcrumb/{itemId}");
+        public final static Entity GET_HIERARCHY_CREATION_OPTIONS = new Entity("jcr/entities/items/hierarchy/creationOptions/{parentId}");
         public final static Entity MOVE_HIERARCHY_ITEM = new Entity("jcr/entities/items/hierarchy/move/{itemId}");
         public final static Entity ITEM_ADD_FAVORITE = new Entity("jcr/entities/items/favorite/");
         public final static Entity ITEM_REMOVE_FAVORITE = new Entity("jcr/entities/items/favorite/");

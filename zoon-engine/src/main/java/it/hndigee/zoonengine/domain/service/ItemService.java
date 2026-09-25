@@ -432,6 +432,59 @@ public class ItemService implements ItemUseCase {
     }
 
     @Override
+    public List<HierarchyCreationOptionDTO> getHierarchyCreationOptions(String parentId, String tenantId,
+            Map<String, Object> currentUserInfo) {
+        if (parentId == null || !ObjectId.isValid(parentId)) {
+            return List.of();
+        }
+        ItemDTO parent;
+        try {
+            parent = findItemByIdAcrossEntities(parentId, tenantId, currentUserInfo, resolveHierarchyCandidateEntities(tenantId));
+        } catch (CloneNotSupportedException e) {
+            return List.of();
+        }
+        if (parent == null || parent.getEntityName() == null) {
+            return List.of();
+        }
+
+        ZoonEntity parentEntity = zoonEntityUseCase.findByNameLastVersion(parent.getEntityName(), tenantId);
+        if (parentEntity == null || parentEntity.getContents() == null) {
+            return List.of();
+        }
+
+        // Stessa doppia verifica applicata in scrittura da ItemSaveService.applyHierarchyOnCreate:
+        // ammissibilità strutturale (contenuto byReference configurato sul padre) e permesso
+        // effettivo (addable) dell'utente su QUESTO item padre. Fail-closed su ognuna delle due.
+        ItemPermissionsDTO parentPermissions = getEffectiveItemPermissions(
+                parentId, tenantId, parent.getEntityName() + INSTANCES, currentUserInfo);
+        Set<String> addable = parentPermissions.getAddable() != null
+                ? new HashSet<>(parentPermissions.getAddable()) : Set.of();
+        if (addable.isEmpty()) {
+            return List.of();
+        }
+
+        List<HierarchyCreationOptionDTO> options = new ArrayList<>();
+        for (ZoonContent content : parentEntity.getContents()) {
+            if (!Boolean.TRUE.equals(content.getByReference()) || content.getContent() == null) {
+                continue;
+            }
+            String contentEntityName = content.getContent().getName();
+            if (contentEntityName == null || !addable.contains(contentEntityName)) {
+                continue;
+            }
+            ZoonEntity contentEntity = zoonEntityUseCase.findByNameLastVersion(contentEntityName, tenantId);
+            if (contentEntity == null) {
+                continue;
+            }
+            Multilingual label = content.getLabel();
+            String labelIT = label != null && label.getIt() != null ? label.getIt() : contentEntityName;
+            String labelEN = label != null && label.getEn() != null ? label.getEn() : contentEntityName;
+            options.add(new HierarchyCreationOptionDTO(contentEntityName, labelIT, labelEN, contentEntity.isZoonFolder()));
+        }
+        return options;
+    }
+
+    @Override
     public List<BreadcrumbEntryDTO> getBreadcrumb(String itemId, String tenantId, Map<String, Object> currentUserInfo)
             throws CloneNotSupportedException {
         if (itemId == null || !ObjectId.isValid(itemId)) {
@@ -1078,7 +1131,7 @@ public class ItemService implements ItemUseCase {
     }
 
     @Override
-    public ItemDTO getNewEntityCustom(String entityType, String containerId, String itemIdOrigin, String textOrigin, String tenantId, Map<String, Object> currentUserInfo) {
+    public ItemDTO getNewEntityCustom(String entityType, String containerId, String itemIdOrigin, String textOrigin, String parentId, String tenantId, Map<String, Object> currentUserInfo) {
         ZoonEntity zoonEntity = zoonEntityUseCase.findByNameLastVersion(entityType, tenantId);
 
         ZoonWorkflow defaultWorkflow = zoonEntity.getDefaultWorkflow().orElseThrow(() -> new ResourceNotFoundBusinessException("Default workflow not found for entity: " + entityType, RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE));
@@ -1121,7 +1174,16 @@ public class ItemService implements ItemUseCase {
 
         LinkedHashMap<String, List<String>> requiredAssetItemDTO = getRequiredAssetItemDTO(zoonEntity, tenantId, currentUserInfo);
 
-        return new ItemDTO(data, permissionsItemDTO, actionsItemDTO, requiredAssetItemDTO, zoonEntity.getEntityName().equals(ZOON_NOTE) ? NOTE : ENTITY, zoonEntity.getId(), null, new ArrayList<>());
+        ItemDTO itemDTO = new ItemDTO(data, permissionsItemDTO, actionsItemDTO, requiredAssetItemDTO, zoonEntity.getEntityName().equals(ZOON_NOTE) ? NOTE : ENTITY, zoonEntity.getId(), null, new ArrayList<>());
+        // Fase gerarchia a cartelle: il padre scelto dall'utente in fase di creazione (via la
+        // creationOptions/UI del browser gerarchico) viene solo "proposto" qui, cosi il client lo
+        // riporta indietro invariato sull'ItemDTO al momento del salvataggio. La validazione reale
+        // (ammissibilità del tipo, permesso addable, profondità) avviene sempre e soltanto in
+        // ItemSaveService.applyHierarchyOnCreate, mai qui: nessuna scrittura avviene in questa chiamata.
+        if (parentId != null && ObjectId.isValid(parentId)) {
+            itemDTO.setZoonParentId(new ObjectId(parentId));
+        }
+        return itemDTO;
     }
 
     @Override

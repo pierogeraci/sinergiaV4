@@ -118,6 +118,15 @@ public interface JcrEntityService {
     Object getHierarchyBreadcrumb(String itemId);
 
     /**
+     * Tipi di entità che l'utente corrente può creare come figli diretti di un item nella
+     * gerarchia a cartelle (contenuti byReference ammessi e effettivamente addable).
+     *
+     * @param parentId id dell'item padre
+     * @return Object lista delle opzioni di creazione ammesse
+     */
+    Object getHierarchyCreationOptions(String parentId);
+
+    /**
      * Sposta un item nella gerarchia a cartelle sotto un nuovo padre (o alla radice se assente).
      *
      * @param itemId         id dell'item da spostare
@@ -194,7 +203,7 @@ public interface JcrEntityService {
      * @param textOrigin    {@value ConstantsDoc#FIELD_TEXT_ORIGIN}
      * @return Object
      */
-    Object getNewItemActionsPermissions(String entityType, String containerId, String jcrUUIDOrigin, String textOrigin);
+    Object getNewItemActionsPermissions(String entityType, String containerId, String jcrUUIDOrigin, String textOrigin, String parentId);
 
     /**
      * {@value ConstantsDoc#METHOD_GET_WORKFLOW_IMAGE}

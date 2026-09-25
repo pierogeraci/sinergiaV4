@@ -43,7 +43,7 @@ public interface ItemUseCase {
 
     List<LinkedHashMap<String, Object>> getAllCustomEntitiesForProfile(Map<String, Object> currentUserInfo, String tenantId);
 
-    ItemDTO getNewEntityCustom(String entityType, String containerId, String itemIdOrigin, String textOrigin, String tenantId, Map<String, Object> currentUserInfo);
+    ItemDTO getNewEntityCustom(String entityType, String containerId, String itemIdOrigin, String textOrigin, String parentId, String tenantId, Map<String, Object> currentUserInfo);
 
     Boolean deleteContainedEntity(String containerId, String itemId, String tenantId, String collectionName);
 
@@ -96,6 +96,17 @@ public interface ItemUseCase {
      */
     List<BreadcrumbEntryDTO> getBreadcrumb(String itemId, String tenantId, Map<String, Object> currentUserInfo)
             throws CloneNotSupportedException;
+
+    /**
+     * Tipi di entità che l'utente corrente può creare come figli diretti di {@code parentId} nella
+     * gerarchia a cartelle: intersezione fra i contenuti {@code byReference} configurati
+     * sull'entità del padre e i permessi effettivi (addable) dell'utente su quello specifico item
+     * padre, la stessa doppia verifica applicata in scrittura da {@code ItemSaveService}. Fail-closed:
+     * lista vuota se il padre non è risolvibile o non ha contenuti ammessi/permessi, mai un
+     * fallback permissivo.
+     */
+    List<it.hndigee.zoonengine.infrastructure.rest.data.response.wsimpl.HierarchyCreationOptionDTO> getHierarchyCreationOptions(
+            String parentId, String tenantId, Map<String, Object> currentUserInfo);
 }
 
 

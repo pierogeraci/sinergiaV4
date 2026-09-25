@@ -392,4 +392,24 @@ export class ZoonClientHttpService {
         })
       );
   }
+
+  /**
+   * Method call WsRest for get the entity types the current user can create as direct children
+   * of an item in the folder hierarchy
+   * @param {string} parentId
+   * @return {Observable<any>} Observable rest of getHierarchyCreationOptions
+   */
+  getHierarchyCreationOptions(parentId: string): Observable<any> {
+    const url = this._zcPathSrv.getHierarchyCreationOptions(parentId);
+
+    return this._http.get<any>(url)
+      .pipe(
+        map((response: any) => {
+          return response.data;
+        }),
+        catchError(err => {
+          return throwError(err.error);
+        })
+      );
+  }
 }

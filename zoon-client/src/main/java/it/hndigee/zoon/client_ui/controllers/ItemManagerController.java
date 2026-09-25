@@ -149,6 +149,20 @@ public class ItemManagerController {
     }
 
     /**
+     * Tipi di entità che l'utente corrente può creare come figli diretti di un item nella
+     * gerarchia a cartelle.
+     *
+     * @param parentId id dell'item padre
+     * @return ResponseEntity
+     */
+    @TrackTime
+    @GetMapping(value = "/hierarchy/creationOptions/{parentId}")
+    @Operation(description = "Restituisce i tipi di entità che l'utente corrente può creare come figli diretti di un item nella gerarchia a cartelle")
+    public ResponseEntity<ResultResponse> getHierarchyCreationOptions(HttpServletRequest request, @PathVariable String parentId) {
+        return new ResponseEntity<>(new ResultResponse(null, service.getHierarchyCreationOptions(parentId)), HttpStatus.OK);
+    }
+
+    /**
      * {@value ConstantsDoc#METHOD_GET_NEW_ITEM}
      *
      * @param entityType    {@value ConstantsDoc#FIELD_ENTITY_TYPE}
@@ -163,8 +177,9 @@ public class ItemManagerController {
     public ResponseEntity<ResultResponse> getNewItemActionsPermissions(HttpServletRequest request, @Parameter(description = ConstantsDoc.FIELD_ENTITY_TYPE, required = true) @PathVariable() String entityType,
                                                                        @Parameter(description = ConstantsDoc.FIELD_CONTAINER_ID, required = false) @RequestHeader(required = false) String containerId,
                                                                        @Parameter(description = ConstantsDoc.FIELD_JCR_UUID_ORIGIN) @RequestHeader(required = false) String jcrUUIDOrigin,
-                                                                       @Parameter(description = ConstantsDoc.FIELD_TEXT_ORIGIN) @RequestHeader(required = false) String textOrigin) {
-        return new ResponseEntity<>(new ResultResponse(null, service.getNewItemActionsPermissions(entityType, containerId, jcrUUIDOrigin, textOrigin)), HttpStatus.OK);
+                                                                       @Parameter(description = ConstantsDoc.FIELD_TEXT_ORIGIN) @RequestHeader(required = false) String textOrigin,
+                                                                       @Parameter(description = "Id dell'item padre nella gerarchia a cartelle") @RequestHeader(required = false) String parentId) {
+        return new ResponseEntity<>(new ResultResponse(null, service.getNewItemActionsPermissions(entityType, containerId, jcrUUIDOrigin, textOrigin, parentId)), HttpStatus.OK);
 
     }
 

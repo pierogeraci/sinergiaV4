@@ -157,6 +157,12 @@ public class JcrEntityServiceImpl implements JcrEntityService {
     }
 
     @Override
+    public Object getHierarchyCreationOptions(String parentId) {
+        HttpHeaders requestHeaders = new HttpHeaders();
+        return restTemplate.getForObject(ConstantsUrl.Entity.GET_HIERARCHY_CREATION_OPTIONS.replace("{parentId}", parentId), requestHeaders, null, Collections.emptyMap(), Object.class);
+    }
+
+    @Override
     public Object moveHierarchyItem(String itemId, String newParentId, String collectionName) {
         HttpHeaders requestHeaders = new HttpHeaders();
         requestHeaders.set(ConstantsParameters.COLLECTION_NAME, collectionName);
@@ -194,12 +200,13 @@ public class JcrEntityServiceImpl implements JcrEntityService {
     }
 
     @Override
-    public Object getNewItemActionsPermissions(String entityType, String containerId, String jcrUUIDOrigin, String textOrigin) {
+    public Object getNewItemActionsPermissions(String entityType, String containerId, String jcrUUIDOrigin, String textOrigin, String parentId) {
         HttpHeaders requestHeaders = new HttpHeaders();
         requestHeaders.set(ConstantsParameters.ENTITY_TYPE, entityType);
         if (containerId != null) requestHeaders.set(ConstantsParameters.CONTAINER_JCRUUID, containerId);
         if (jcrUUIDOrigin != null) requestHeaders.set(ConstantsParameters.JCRUUID_ORIGIN, jcrUUIDOrigin);
         if (textOrigin != null) requestHeaders.set(ConstantsParameters.TEXT_ORIGIN, textOrigin);
+        if (parentId != null) requestHeaders.set(ConstantsParameters.PARENT_ID, parentId);
         return restTemplate.getForObject(ConstantsUrl.Entity.GET_NEW_ITEM, requestHeaders, Object.class);
     }
 

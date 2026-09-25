@@ -15,6 +15,18 @@ import {IHierarchyNode} from '../../../../models';
 import {ITEM_PATH} from '../../../../config/config';
 
 /**
+ * Entity type creatable as direct child of a folder (or, at the root, as a top-level entry of
+ * the browsed entity itself), as returned by the creationOptions endpoint / derived from the
+ * root entity config.
+ */
+export interface ICreationOption {
+  entityName: string;
+  labelIT: string;
+  labelEN: string;
+  zoonFolder: boolean;
+}
+
+/**
  * Client-side extension of IHierarchyNode used by the folder tree: it caches loaded children
  * and load status so the mat-tree can lazy-load a node's children only once, on first expand.
  */
@@ -59,6 +71,11 @@ export class ZoonHierarchyBrowserComponent implements OnInit {
   // right pane (filters)
   filterTitle = '';
 
+  // creation (permission-driven, resolved server-side)
+  rootCreationOptions: ICreationOption[] = [];
+  nodeCreationOptions: ICreationOption[] = [];
+  creationOptionsLoading = false;
+
   constructor(private _zClientHttpSrv: ZoonClientHttpService,
               private _zStoreSrv: ZoonStoreService,
               private _zUtilitiesSrv: ZoonUtilitiesService,
@@ -70,6 +87,58 @@ export class ZoonHierarchyBrowserComponent implements OnInit {
   ngOnInit(): void {
     this.entityName = this._zStoreSrv.getCurrentStateProperty('entityName') as string;
     this.loadRoots();
+    this.loadRootCreationOptions();
+  }
+
+  /**
+   * Root-level creation reuses the same permission flag already used elsewhere in the app
+   * (entityConfig.creatable) for the browsed entity itself: no parent is involved, so the
+   * dedicated hierarchy creationOptions endpoint (which needs a parent item) does not apply here.
+   */
+  loadRootCreationOptions(): void {
+    const entityConfig = this._zStoreSrv.getEntityConfig(this.entityName);
+    this.rootCreationOptions = (entityConfig && entityConfig.creatable === '1')
+      ? [{
+        entityName: this.entityName,
+        labelIT: entityConfig.labelMultilingual?.it,
+        labelEN: entityConfig.labelMultilingual?.en,
+        zoonFolder: true
+      }]
+      : [];
+  }
+
+  /**
+   * Load the entity types the current user can create as direct children of a folder node,
+   * resolved server-side (fail-closed: any resolution failure yields an empty list).
+   * @param {IHierarchyTreeNode} node
+   */
+  loadNodeCreationOptions(node: IHierarchyTreeNode): void {
+    this.creationOptionsLoading = true;
+    this._zClientHttpSrv.getHierarchyCreationOptions(node.id)
+      .subscribe({
+        next: (response: ICreationOption[]) => {
+          this.nodeCreationOptions = response || [];
+        },
+        error: () => {
+          this.nodeCreationOptions = [];
+          this._zUtilitiesSrv.viewSnackBar('error', null);
+        },
+        complete: () => {
+          this.creationOptionsLoading = false;
+        }
+      });
+  }
+
+  /**
+   * Start the creation flow for an entity type, either at the root (no parent) or as a child of
+   * the given parent item, then navigate to the item detail view in creation mode.
+   * @param {ICreationOption} option
+   * @param {string} parentId - null when creating at the root
+   */
+  createNew(option: ICreationOption, parentId: string | null): void {
+    this._zStoreSrv.setItemState('entityName', option.entityName);
+    this._zStoreSrv.setItemStateParentItem('zoonParentId', parentId || undefined);
+    this._router.navigate([ITEM_PATH, 'create_new'], {queryParams: {entityName: option.entityName}});
   }
 
   /**

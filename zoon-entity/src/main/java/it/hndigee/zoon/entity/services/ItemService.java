@@ -48,7 +48,7 @@ public interface ItemService {
      * @param textOrigin    {@value ConstantsDoc#DOC_USED_FILTERS}
      * @return ItemDTO
      */
-    Object getNewItemByEntityType(String entityType, String containerId, String jcrUUIDOrigin, String textOrigin);
+    Object getNewItemByEntityType(String entityType, String containerId, String jcrUUIDOrigin, String textOrigin, String parentId);
 
     /**
      * {@value ConstantsDoc#DOC_SEARCH_ITEMS}
@@ -98,6 +98,15 @@ public interface ItemService {
      * @return Object l'item spostato
      */
     Object moveHierarchyItem(String itemId, String newParentId, String collectionName);
+
+    /**
+     * Tipi di entità che l'utente corrente può creare come figli diretti di un item nella
+     * gerarchia a cartelle (contenuti byReference ammessi e effettivamente addable).
+     *
+     * @param parentId id dell'item padre
+     * @return Object lista delle opzioni di creazione ammesse
+     */
+    Object getHierarchyCreationOptions(String parentId);
 
     /**
      * {@value ConstantsDoc#DOC_GET_ITEMS_VERSIONS}

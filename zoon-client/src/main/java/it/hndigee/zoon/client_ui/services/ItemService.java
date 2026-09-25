@@ -77,6 +77,15 @@ public interface ItemService {
     Object getHierarchyBreadcrumb(String itemId);
 
     /**
+     * Tipi di entità che l'utente corrente può creare come figli diretti di un item nella
+     * gerarchia a cartelle (contenuti byReference ammessi e effettivamente addable).
+     *
+     * @param parentId id dell'item padre
+     * @return Object
+     */
+    Object getHierarchyCreationOptions(String parentId);
+
+    /**
      * {@value ConstantsDoc#METHOD_GET_NEW_ITEM}
      *
      * @param entityType       {@value ConstantsDoc#FIELD_ENTITY_TYPE}
@@ -85,7 +94,7 @@ public interface ItemService {
      * @param textOrigin       {@value ConstantsDoc#FIELD_TEXT_ORIGIN}
      * @return Object
      */
-    Object getNewItemActionsPermissions(String entityType, String containerId, String jcrUUIDOrigin, String textOrigin);
+    Object getNewItemActionsPermissions(String entityType, String containerId, String jcrUUIDOrigin, String textOrigin, String parentId);
 
     /**
      * {@value ConstantsDoc#METHOD_GET_ASSET_VERSION_LIST}

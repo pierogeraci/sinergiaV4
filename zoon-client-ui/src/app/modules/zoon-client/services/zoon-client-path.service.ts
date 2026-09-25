@@ -24,6 +24,7 @@ export class ZoonClientPathService {
   hierarchyChildrenPath = '/clients/users/profiles/items/hierarchy/children';
   hierarchySubtreePath = '/clients/users/profiles/items/hierarchy/subtree';
   hierarchyBreadcrumbPath = '/clients/users/profiles/items/hierarchy/breadcrumb';
+  hierarchyCreationOptionsPath = '/clients/users/profiles/items/hierarchy/creationOptions';
 
   /**
    * Provides paths for rest services for ZoonClient app
@@ -50,6 +51,7 @@ export class ZoonClientPathService {
   private _HIERARCHY_CHILDREN = this._zoonSvr.getBuildCongif().zoonBasePath + this.hierarchyChildrenPath;
   private _HIERARCHY_SUBTREE = this._zoonSvr.getBuildCongif().zoonBasePath + this.hierarchySubtreePath;
   private _HIERARCHY_BREADCRUMB = this._zoonSvr.getBuildCongif().zoonBasePath + this.hierarchyBreadcrumbPath;
+  private _HIERARCHY_CREATION_OPTIONS = this._zoonSvr.getBuildCongif().zoonBasePath + this.hierarchyCreationOptionsPath;
   // private _TRASLATIONS =    (CONFIG.MOCK.traslations ?    CONFIG.ZOON_MOCK_PATH + CONFIG.CLIENT : this._zoonSvr.getBuildCongif().zoonBasePath) + '/gui/traslations' + (CONFIG.MOCK.traslations ? '{var}.json' : '?lang=it');
 
   /**
@@ -177,6 +179,14 @@ export class ZoonClientPathService {
    */
   getHierarchyBreadcrumb(itemId: string): string {
     return `${this._HIERARCHY_BREADCRUMB}/${itemId}`;
+  }
+
+  /**
+   * Provide path to hierarchy creation options for a parent item
+   * @return {string} return path
+   */
+  getHierarchyCreationOptions(parentId: string): string {
+    return `${this._HIERARCHY_CREATION_OPTIONS}/${parentId}`;
   }
 
 }

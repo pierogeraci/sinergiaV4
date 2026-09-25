@@ -19,6 +19,7 @@ import it.hndigee.zoonengine.infrastructure.mapper.ItemDocumentMapper;
 import it.hndigee.zoonengine.infrastructure.rest.data.request.admin.ItemDTO;
 import it.hndigee.zoonengine.infrastructure.rest.data.request.search.SearchCriteriaDTO;
 import it.hndigee.zoonengine.infrastructure.rest.data.response.wsimpl.BreadcrumbEntryDTO;
+import it.hndigee.zoonengine.infrastructure.rest.data.response.wsimpl.HierarchyCreationOptionDTO;
 import it.hndigee.zoonengine.infrastructure.rest.data.response.wsimpl.HierarchyNodeDTO;
 import it.hndigee.zoonengine.infrastructure.rest.data.response.wsimpl.InfoDTO;
 import it.hndigee.zoonengine.infrastructure.rest.data.response.wsimpl.RelatedItem;
@@ -178,9 +179,10 @@ public class ItemController {
             @PathVariable String entityType,
             @RequestParam(required = false) String containerId,
             @RequestParam(required = false) String itemIdOrigin,
-            @RequestParam(required = false) String textOrigin) {
+            @RequestParam(required = false) String textOrigin,
+            @RequestParam(required = false) String parentId) {
         Map<String, Object> currentUserInfo = createCurrentUserInfo(currentGroup, currentRole, currentProfile, currentUser);
-        return itemUseCase.getNewEntityCustom(entityType, containerId, itemIdOrigin, textOrigin, tenantId, currentUserInfo);
+        return itemUseCase.getNewEntityCustom(entityType, containerId, itemIdOrigin, textOrigin, parentId, tenantId, currentUserInfo);
     }
 
     @DeleteMapping("/contained")
@@ -240,6 +242,20 @@ public class ItemController {
             @RequestParam(defaultValue = "50") int pageSize) throws CloneNotSupportedException {
         Map<String, Object> currentUserInfo = createCurrentUserInfo(currentGroup, currentRole, currentProfile, currentUser);
         return itemUseCase.getSubtree(nodeId, tenantId, currentUserInfo, pageNumber, pageSize);
+    }
+
+    @GetMapping("/item/hierarchy/creationOptions/{parentId}")
+    @Operation(summary = "Opzioni di creazione", description = "Restituisce i tipi di entità che l'utente corrente può creare come figli diretti di un item nella gerarchia a cartelle")
+    @ApiResponses(value = {@ApiResponse(responseCode = CODE_201, description = "Opzioni di creazione ottenute", content = @Content(schema = @Schema(implementation = List.class))), @ApiResponse(responseCode = CODE_409, description = DESCRIPTION_CODE_409, content = @Content(schema = @Schema(implementation = BusinessRuleViolationException.class)))})
+    public List<HierarchyCreationOptionDTO> getHierarchyCreationOptions(
+            @RequestHeader(X_TENANT_ID) String tenantId,
+            @RequestHeader(X_GROUP_ID) String currentGroup,
+            @RequestHeader(X_ROLE_ID) String currentRole,
+            @RequestHeader(X_PROFILE_ID) String currentProfile,
+            @RequestHeader(X_USERNAME) String currentUser,
+            @PathVariable String parentId) {
+        Map<String, Object> currentUserInfo = createCurrentUserInfo(currentGroup, currentRole, currentProfile, currentUser);
+        return itemUseCase.getHierarchyCreationOptions(parentId, tenantId, currentUserInfo);
     }
 
     @GetMapping("/item/hierarchy/breadcrumb/{itemId}")

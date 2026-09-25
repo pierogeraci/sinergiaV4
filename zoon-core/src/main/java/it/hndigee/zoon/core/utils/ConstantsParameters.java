@@ -34,6 +34,7 @@ public interface ConstantsParameters {
     String CONTAINER_JCRUUID = "containerId";
     String JCRUUID_ORIGIN = "jcrUUIDOrigin";
     String TEXT_ORIGIN = "textOrigin";
+    String PARENT_ID = "parentId";
     String ITEM_JCRUUID_LIST = "itemJCRUUIDList";
     String ID_ORGANIZATION = "idOrganization";
     String PASSWORD = "password";

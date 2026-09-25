@@ -26,15 +26,45 @@
              (click)="selectNode(null)">
           <mat-icon>home</mat-icon>
           <span>{{ entityName }}</span>
+          <button *ngIf="rootCreationOptions.length"
+                  mat-icon-button
+                  [matMenuTriggerFor]="rootCreateMenu"
+                  [matTooltip]="'HIERARCHY_BROWSER.CREATE' | translate"
+                  (click)="$event.stopPropagation()">
+            <mat-icon>add</mat-icon>
+          </button>
+          <mat-menu #rootCreateMenu="matMenu">
+            <button mat-menu-item *ngFor="let option of rootCreationOptions" (click)="createNew(option, null)">
+              <mat-icon>{{ option.zoonFolder ? 'create_new_folder' : 'note_add' }}</mat-icon>
+              <span>{{ option.labelIT || option.entityName }}</span>
+            </button>
+          </mat-menu>
         </div>
 
         <mat-tree [dataSource]="treeDataSource" [treeControl]="treeControl">
           <mat-tree-node *matTreeNodeDef="let node" matTreeNodeToggle matTreeNodePadding>
             <div class="hierarchy-browser__tree-node hierarchy-browser__tree-node--leaf"
-                 [class.hierarchy-browser__tree-node--selected]="selectedNode?.id === node.id"
-                 (click)="selectNode(node)">
-              <mat-icon>folder</mat-icon>
-              <span>{{ node.title }}</span>
+                 [class.hierarchy-browser__tree-node--selected]="selectedNode?.id === node.id">
+              <mat-icon (click)="selectNode(node)">folder</mat-icon>
+              <span (click)="selectNode(node)">{{ node.title }}</span>
+              <button mat-icon-button
+                      [matMenuTriggerFor]="nodeCreateMenu"
+                      [matTooltip]="'HIERARCHY_BROWSER.CREATE' | translate"
+                      (click)="$event.stopPropagation(); loadNodeCreationOptions(node)">
+                <mat-icon>add</mat-icon>
+              </button>
+              <mat-menu #nodeCreateMenu="matMenu">
+                <button mat-menu-item *ngIf="creationOptionsLoading" disabled>
+                  <mat-icon>hourglass_empty</mat-icon>
+                </button>
+                <button mat-menu-item *ngIf="!creationOptionsLoading && nodeCreationOptions.length === 0" disabled>
+                  <span>{{ 'HIERARCHY_BROWSER.NO_CREATION_OPTIONS' | translate }}</span>
+                </button>
+                <button mat-menu-item *ngFor="let option of nodeCreationOptions" (click)="createNew(option, node.id)">
+                  <mat-icon>{{ option.zoonFolder ? 'create_new_folder' : 'note_add' }}</mat-icon>
+                  <span>{{ option.labelIT || option.entityName }}</span>
+                </button>
+              </mat-menu>
             </div>
           </mat-tree-node>
 
@@ -47,6 +77,24 @@
               <mat-icon (click)="selectNode(node)">folder</mat-icon>
               <span (click)="selectNode(node)">{{ node.title }}</span>
               <mat-icon *ngIf="node.loading" class="hierarchy-browser__tree-node-spinner">hourglass_empty</mat-icon>
+              <button mat-icon-button
+                      [matMenuTriggerFor]="nodeCreateMenu"
+                      [matTooltip]="'HIERARCHY_BROWSER.CREATE' | translate"
+                      (click)="$event.stopPropagation(); loadNodeCreationOptions(node)">
+                <mat-icon>add</mat-icon>
+              </button>
+              <mat-menu #nodeCreateMenu="matMenu">
+                <button mat-menu-item *ngIf="creationOptionsLoading" disabled>
+                  <mat-icon>hourglass_empty</mat-icon>
+                </button>
+                <button mat-menu-item *ngIf="!creationOptionsLoading && nodeCreationOptions.length === 0" disabled>
+                  <span>{{ 'HIERARCHY_BROWSER.NO_CREATION_OPTIONS' | translate }}</span>
+                </button>
+                <button mat-menu-item *ngFor="let option of nodeCreationOptions" (click)="createNew(option, node.id)">
+                  <mat-icon>{{ option.zoonFolder ? 'create_new_folder' : 'note_add' }}</mat-icon>
+                  <span>{{ option.labelIT || option.entityName }}</span>
+                </button>
+              </mat-menu>
             </div>
           </mat-tree-node>
         </mat-tree>

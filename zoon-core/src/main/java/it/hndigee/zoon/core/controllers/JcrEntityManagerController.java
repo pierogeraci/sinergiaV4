@@ -316,8 +316,9 @@ public class JcrEntityManagerController {
     public ResponseEntity<Object> getNewItemActionsPermissions(@Parameter(description = ConstantsDoc.FIELD_ENTITY_TYPE, required = true) @PathVariable() String entityType,
                                                                @Parameter(description = ConstantsDoc.FIELD_CONTAINER_JCR_UUID, required = false) @RequestHeader(required = false) String containerId,
                                                                @Parameter(description = ConstantsDoc.FIELD_JCR_UUID_ORIGIN) @RequestHeader(required = false) String jcrUUIDOrigin,
-                                                               @Parameter(description = ConstantsDoc.FIELD_TEXT_ORIGIN) @RequestHeader(required = false) String textOrigin) {
-        return new ResponseEntity<>(service.getNewItemActionsPermissions(entityType, containerId, jcrUUIDOrigin, textOrigin), HttpStatus.OK);
+                                                               @Parameter(description = ConstantsDoc.FIELD_TEXT_ORIGIN) @RequestHeader(required = false) String textOrigin,
+                                                               @Parameter(description = "Id dell'item padre nella gerarchia a cartelle") @RequestHeader(required = false) String parentId) {
+        return new ResponseEntity<>(service.getNewItemActionsPermissions(entityType, containerId, jcrUUIDOrigin, textOrigin, parentId), HttpStatus.OK);
     }
 
     /**
@@ -714,6 +715,12 @@ public class JcrEntityManagerController {
     @Operation(description = "Restituisce il percorso dalla radice all'item, con i titoli risolti in ordine")
     public ResponseEntity<Object> getHierarchyBreadcrumb(@PathVariable String itemId) {
         return new ResponseEntity<>(service.getHierarchyBreadcrumb(itemId), HttpStatus.OK);
+    }
+
+    @GetMapping(value = "/users/profiles/items/hierarchy/creationOptions/{parentId}")
+    @Operation(description = "Restituisce i tipi di entità che l'utente corrente può creare come figli diretti di un item nella gerarchia a cartelle")
+    public ResponseEntity<Object> getHierarchyCreationOptions(@PathVariable String parentId) {
+        return new ResponseEntity<>(service.getHierarchyCreationOptions(parentId), HttpStatus.OK);
     }
 
     /**

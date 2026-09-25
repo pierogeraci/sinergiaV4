@@ -336,7 +336,7 @@ export class ZoonWidgetItemHttpService {
    * Get configuration for create new Item
    * @param {string} entityType
    * @param {string} containerJcrUUID
-   * @param {any} headerParameterOrigin - jcrUUIDOrigin: id item origin (for new item lookup); textOrigin: text insert into input field
+   * @param {any} headerParameterOrigin - jcrUUIDOrigin: id item origin (for new item lookup); textOrigin: text insert into input field; zoonParentId: id item padre nella gerarchia a cartelle
    * @return {Observable<any>} Observable rest of getNewItemPropertiesConfig
    */
   getNewItemPropertiesConfig(entityType: string, containerJcrUUID: string, headerParameterOrigin: any): Observable<any> {
@@ -355,6 +355,10 @@ export class ZoonWidgetItemHttpService {
 
     if (!!headerParameterOrigin?.textOrigin) {
       headers = headers.append('textOrigin', headerParameterOrigin.textOrigin);
+    }
+
+    if (!!headerParameterOrigin?.zoonParentId) {
+      headers = headers.append('parentId', headerParameterOrigin.zoonParentId);
     }
 
     return this.http.get<any>(url, {headers})

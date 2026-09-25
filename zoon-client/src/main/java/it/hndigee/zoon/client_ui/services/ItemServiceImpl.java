@@ -86,11 +86,18 @@ public class ItemServiceImpl implements ItemService {
     }
 
     @Override
-    public Object getNewItemActionsPermissions(String entityType, String containerId, String jcrUUIDOrigin, String textOrigin) {
+    public Object getHierarchyCreationOptions(String parentId) {
+        HttpHeaders requestHeaders = new HttpHeaders();
+        return restTemplate.getForObject(ConstantsUrl.Core.GET_HIERARCHY_CREATION_OPTIONS.replace("{parentId}", parentId), requestHeaders, null, java.util.Collections.emptyMap(), Object.class);
+    }
+
+    @Override
+    public Object getNewItemActionsPermissions(String entityType, String containerId, String jcrUUIDOrigin, String textOrigin, String parentId) {
         HttpHeaders requestHeaders = new HttpHeaders();
         if (containerId != null) requestHeaders.set(ConstantsParameters.CONTAINER_JCRUUID, containerId);
         if (jcrUUIDOrigin != null) requestHeaders.set(ConstantsParameters.JCRUUID_ORIGIN, jcrUUIDOrigin);
         if (textOrigin != null) requestHeaders.set(ConstantsParameters.TEXT_ORIGIN, textOrigin);
+        if (parentId != null) requestHeaders.set(ConstantsParameters.PARENT_ID, parentId);
         return restTemplate.getForObject(ConstantsUrl.Core.GET_NEW_ITEM.replace("{entityType}", entityType), requestHeaders, Object.class);
     }
 

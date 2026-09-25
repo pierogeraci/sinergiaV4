@@ -305,5 +305,7 @@
   "HIERARCHY_BROWSER.RECURSIVE": "Tutti i discendenti",
   "HIERARCHY_BROWSER.TITLE": "Titolo",
   "HIERARCHY_BROWSER.ENTITY": "Tipo",
-  "HIERARCHY_BROWSER.NO_ITEMS": "Nessun elemento trovato"
+  "HIERARCHY_BROWSER.NO_ITEMS": "Nessun elemento trovato",
+  "HIERARCHY_BROWSER.CREATE": "Crea nuovo",
+  "HIERARCHY_BROWSER.NO_CREATION_OPTIONS": "Nessun elemento creabile qui"
 }

@@ -159,6 +159,20 @@ public class ItemController {
     }
 
     /**
+     * Tipi di entità che l'utente corrente può creare come figli diretti di un item nella
+     * gerarchia a cartelle.
+     *
+     * @param parentId id dell'item padre
+     * @return ResponseEntity
+     */
+    @TrackTime
+    @GetMapping(value = "/hierarchy/creationOptions/{parentId}")
+    @Operation(description = "Restituisce i tipi di entità che l'utente corrente può creare come figli diretti di un item nella gerarchia a cartelle")
+    public ResponseEntity<Object> getHierarchyCreationOptions(@PathVariable String parentId) {
+        return new ResponseEntity<>(service.getHierarchyCreationOptions(parentId), HttpStatus.OK);
+    }
+
+    /**
      * Sposta un item nella gerarchia a cartelle sotto un nuovo padre (o alla radice se assente).
      *
      * @param itemId id dell'item da spostare
@@ -257,8 +271,9 @@ public class ItemController {
     public ResponseEntity<Object> getNewItemActions(@Parameter(description = ConstantsDoc.DOC_USED_ENTITY_TYPE, required = true) @RequestHeader() String entityType,
                                                     @Parameter(description = ConstantsDoc.DOC_USED_CONTAINER_ID, required = false) @RequestHeader(required = false) String containerId,
                                                     @Parameter(description = ConstantsDoc.DOC_USED_FILTERS) @RequestHeader(required = false) String jcrUUIDOrigin,
-                                                    @Parameter(description = ConstantsDoc.DOC_USED_FILTERS) @RequestHeader(required = false) String textOrigin) {
-        return new ResponseEntity<>(service.getNewItemByEntityType(entityType, containerId, jcrUUIDOrigin, textOrigin), HttpStatus.OK);
+                                                    @Parameter(description = ConstantsDoc.DOC_USED_FILTERS) @RequestHeader(required = false) String textOrigin,
+                                                    @Parameter(description = "Id dell'item padre nella gerarchia a cartelle") @RequestHeader(required = false) String parentId) {
+        return new ResponseEntity<>(service.getNewItemByEntityType(entityType, containerId, jcrUUIDOrigin, textOrigin, parentId), HttpStatus.OK);
     }
 
     /**

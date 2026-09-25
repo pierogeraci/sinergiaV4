@@ -90,11 +90,12 @@ public class ItemServiceImpl implements ItemService {
     }
 
     @Override
-    public Object getNewItemByEntityType(String entityType, String containerId, String jcrUUIDOrigin, String textOrigin) {
+    public Object getNewItemByEntityType(String entityType, String containerId, String jcrUUIDOrigin, String textOrigin, String parentId) {
         Map<String, Object> queryParams = new LinkedHashMap<>();
         queryParams.put("containerId", containerId);
         queryParams.put("jcrUUIDOrigin", jcrUUIDOrigin);
         queryParams.put("textOrigin", textOrigin);
+        queryParams.put("parentId", parentId);
         return restTemplate.getForObject(ConstantsUrl.Framework.GET_NEW_ITEM.replace("{entityType}", entityType), new HttpHeaders(), null, queryParams, Object.class);
     }
 
@@ -142,6 +143,11 @@ public class ItemServiceImpl implements ItemService {
             queryParams.put("newParentId", newParentId);
         }
         return restTemplate.postForObject(ConstantsUrl.Framework.MOVE_HIERARCHY_ITEM.replace("{itemId}", itemId), null, new HttpHeaders(), null, queryParams, Object.class);
+    }
+
+    @Override
+    public Object getHierarchyCreationOptions(String parentId) {
+        return restTemplate.getForObject(ConstantsUrl.Framework.GET_HIERARCHY_CREATION_OPTIONS.replace("{parentId}", parentId), new HttpHeaders(), null, Collections.emptyMap(), Object.class);
     }
 
     @Override
