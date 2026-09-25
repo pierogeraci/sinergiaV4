@@ -132,7 +132,9 @@ public class ZoonEntityListener implements ZoonAsyncEventListener<RegisterZoonEn
             return assetList;
         }
         for (ZoonContent content : zoonEntity.getContents()) {
-            if (content == null || content.getContent() == null || content.getContent().getName() == null) {
+            // Referenced contents belong to the hierarchy, never to the embedded-file form.
+            if (content == null || Boolean.TRUE.equals(content.getByReference())
+                    || content.getContent() == null || content.getContent().getName() == null) {
                 continue;
             }
             Map<String, Object> assetMap = new HashMap<>();

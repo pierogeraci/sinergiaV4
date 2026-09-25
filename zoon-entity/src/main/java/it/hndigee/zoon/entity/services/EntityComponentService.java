@@ -29,6 +29,7 @@ public interface EntityComponentService {
      * @return List
      */
     List<EntityComponent> getAllByIdEntityAndComponentTypeAndType(Long idEntity, String componentType, String type);
+    Boolean deleteEntityComponentById(Long id);
 
     /**
      * {@value ConstantsDoc#DOC_SAVE}

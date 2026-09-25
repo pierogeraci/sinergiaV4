@@ -42,6 +42,11 @@ public class EntityFieldsetComponentServiceImpl implements EntityFieldsetCompone
     private final EntityFieldsetRepository entityFieldsetRepository;
 
     @Override
+    public void deleteByEntityComponentId(Long idEntityComponent) {
+        repository.deleteAll(repository.findAllByIdEntityComponent(idEntityComponent));
+    }
+
+    @Override
     public EntityFieldsetComponent saveEntityFieldsetComponent(EntityFieldsetComponent objectBean) {
         // Controllo se l'Entità e la Proprietà sono già registrate
         EntityFieldset entityFieldset = entityFieldsetRepository.findById(objectBean.getIdEntityFieldset()).orElse(null);

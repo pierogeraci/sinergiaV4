@@ -77,6 +77,11 @@ public class EntityComponentServiceImpl implements EntityComponentService {
         return Boolean.TRUE;
     }
 
+    @Override
+    public Boolean deleteEntityComponentById(Long id) {
+        return repository.findById(id).map(this::deleteEntityComponent).orElse(Boolean.FALSE);
+    }
+
     private Boolean deleteEntityComponentByIdEntity(Long idEntity) {
         List<EntityComponent> entityComponentList = repository.getAllByIdEntityEquals(idEntity);
         for (EntityComponent entityComponent : entityComponentList) {

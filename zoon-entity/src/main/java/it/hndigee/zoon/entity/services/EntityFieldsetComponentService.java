@@ -18,4 +18,6 @@ public interface EntityFieldsetComponentService {
      */
     EntityFieldsetComponent saveEntityFieldsetComponent(EntityFieldsetComponent objectBean);
 
+    void deleteByEntityComponentId(Long idEntityComponent);
+
 }

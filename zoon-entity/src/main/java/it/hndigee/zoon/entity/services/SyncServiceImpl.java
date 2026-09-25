@@ -17,6 +17,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
+import java.util.stream.Collectors;
 
 /**
  * {@value ConstantsDoc#DOC_CLASS_SERVICE_ENTITY_CONFIG_SYNC}
@@ -320,7 +321,24 @@ public class SyncServiceImpl implements SyncService {
         }
 
         List<Map<String, Object>> assets = (List<Map<String, Object>>) assetsObj;
-        if (assets.isEmpty()) {
+        // The payload is authoritative for Engine-native embedded assets. Remove only stale
+        // contained-asset components: byReference contents must never become upload fields.
+        // An absent "assets" key above is not authoritative and leaves existing config intact.
+        Set<String> assetNames = assets.stream()
+                .map(asset -> stringOrDefault(asset.get("name"), null))
+                .filter(name -> name != null && !name.isBlank())
+                .collect(Collectors.toSet());
+        List<EntityComponent> existingAssets = entityComponentService
+                .getAllByIdEntityAndComponentTypeAndType(entity.getId(),
+                        ConstantsParameters.COMPONENT_TYPE_CONTAINED_ENTITY, ConstantsParameters.COMPONENT_TYPE_ASSET);
+        for (EntityComponent existing : existingAssets) {
+            if (!assetNames.contains(existing.getName())) {
+                entityFieldsetComponentService.deleteByEntityComponentId(existing.getId());
+                entityComponentService.deleteEntityComponentById(existing.getId());
+            }
+        }
+        if (assetNames.isEmpty()) {
+            entityFieldsetService.deleteEntityFieldsetByIdEntityAndName(entity.getId(), "Allegato");
             return 0;
         }
 
@@ -339,9 +357,8 @@ public class SyncServiceImpl implements SyncService {
         assetFieldset.setOrder(1);
         assetFieldset = entityFieldsetService.saveEntityFieldset(assetFieldset);
 
-        Map<String, EntityComponent> existingAssetComponents = entityComponentService
-                .getAllByIdEntityAndComponentTypeAndType(entity.getId(), ConstantsParameters.COMPONENT_TYPE_CONTAINED_ENTITY, ConstantsParameters.COMPONENT_TYPE_ASSET)
-                .stream()
+        Map<String, EntityComponent> existingAssetComponents = existingAssets.stream()
+                .filter(component -> assetNames.contains(component.getName()))
                 .collect(HashMap::new, (map, c) -> map.put(c.getName(), c), HashMap::putAll);
 
         int created = 0;

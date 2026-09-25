@@ -33,3 +33,15 @@ salvataggio dell'item.
   allegato dell'item, non un asset, e fa sembrare l'upload "riuscito ma invisibile".
 - Il confronto dei permessi va fatto tollerando sia il nome nudo dell'asset sia il nome con
   prefisso dell'entità contenitore: entrambe le forme arrivano a seconda della sorgente.
+
+## Contenuti referenziati e sincronizzazione
+Un contenuto `byReference=true` rappresenta un item separato nella gerarchia, non un file
+embedded: non deve entrare nella lista degli asset inviata alla sincronizzazione, sia al
+salvataggio dell'entità sia all'avvio. Il valore assente/false mantiene gli asset legacy.
+**Why:** se viene inviato come asset, il servizio entità genera un upload modificabile
+nel form della cartella. Le configurazioni già generate richiedono una riconciliazione
+dei componenti rispetto all'elenco asset corrente; cancellare il solo componente prima
+dell'associazione col fieldset viola la foreign key.
+**How to apply:** quando cambi la classificazione degli asset, verifica entrambe le
+sorgenti di sync e la rimozione delle associazioni dei componenti obsoleti; conserva
+gli asset che restano nel payload.

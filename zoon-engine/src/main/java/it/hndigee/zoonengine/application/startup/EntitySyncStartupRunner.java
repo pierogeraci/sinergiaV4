@@ -164,7 +164,9 @@ public class EntitySyncStartupRunner {
             return assetList;
         }
         for (ZoonContent content : entity.getContents()) {
-            if (content == null || content.getContent() == null || content.getContent().getName() == null) {
+            // Referenced contents are separate items in the folder hierarchy, not embedded files.
+            if (content == null || Boolean.TRUE.equals(content.getByReference())
+                    || content.getContent() == null || content.getContent().getName() == null) {
                 continue;
             }
             Map<String, Object> assetMap = new HashMap<>();

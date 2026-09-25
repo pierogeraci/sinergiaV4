@@ -128,6 +128,25 @@ class SyncServiceImplAssetIdempotencyTest {
                 "Il fieldset Allegato deve sopravvivere alla ricostruzione del fieldset Dettagli");
     }
 
+    @Test
+    void syncRemovesOnlyObsoleteUploadFieldsAndKeepsRealAssets() {
+        Map<String, Object> initial = buildObjectDTO();
+        ((List<Map<String, Object>>) initial.get("assets")).add(Map.of("name", "fascicoli"));
+        syncService.syncZoonEntityCustom(initial);
+
+        syncService.syncZoonEntityCustom(buildObjectDTO());
+        List<EntityComponent> components = entityComponentService.getComponentsByIdEntity(documento.getId());
+        assertEquals(1, components.size());
+        assertEquals("DocumentoAsset", components.get(0).getName());
+        assertEquals(1, entityFieldsetService.getAllByIdEntityEquals(documento.getId()).size());
+
+        Map<String, Object> noAssets = buildObjectDTO();
+        noAssets.put("assets", List.of());
+        syncService.syncZoonEntityCustom(noAssets);
+        assertTrue(entityComponentService.getComponentsByIdEntity(documento.getId()).isEmpty());
+        assertTrue(entityFieldsetService.getAllByIdEntityEquals(documento.getId()).isEmpty());
+    }
+
     // ---- Fakes in-memory ----
 
     private class InMemoryEntityService implements EntityService {
@@ -228,6 +247,11 @@ class SyncServiceImplAssetIdempotencyTest {
         }
 
         @Override
+        public Boolean deleteEntityComponentById(Long id) {
+            return byId.remove(id) != null;
+        }
+
+        @Override
         public EntityComponent saveEntityComponent(EntityComponent objectBean) {
             if (objectBean.getId() == null) {
                 objectBean.setId(sequence.getAndIncrement());
@@ -293,6 +317,11 @@ class SyncServiceImplAssetIdempotencyTest {
         @Override
         public EntityFieldsetComponent saveEntityFieldsetComponent(EntityFieldsetComponent objectBean) {
             return objectBean;
+        }
+
+        @Override
+        public void deleteByEntityComponentId(Long idEntityComponent) {
+            // In-memory tests inspect the surviving components and fieldsets directly.
         }
     }
 
