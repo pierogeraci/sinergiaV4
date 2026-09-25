@@ -26,7 +26,7 @@ import {ZoonService} from '../../../../services/zoon.service';
 import {ZoonSdkService} from '../../../zoon-common/services/zoon-sdk.service';
 import {ZoonWindowOnresizeService} from '../../../zoon-common/services/zoon-window-onresize.service';
 import {ZoonWidgetEntityService} from './services/zoon-widget-entity.service';
-import {IFolderCreateRequest} from './components/zoon-folder-tree/zoon-folder-tree.component';
+import {ICreationOption, IFolderCreateRequest} from './components/zoon-folder-tree/zoon-folder-tree.component';
 
 // Models
 import {
@@ -186,6 +186,17 @@ export class ZoonWidgetEntityComponent implements OnInit, OnDestroy, OnChanges, 
   showFolderTree = false;
   // id of the folder selected in the tree; null/undefined = no folder filter (whole entity list)
   selectedFolderId: string = null;
+  // Only non-folder contents that the user may add to the selected folder belong in the header.
+  selectedNormalCreationOptions: ICreationOption[] = [];
+
+  get newActionLabel(): string {
+    if (!this.showFolderTree || this.selectedNormalCreationOptions.length !== 1) {
+      return this.actionNew.labelMultilingual[this.language];
+    }
+    const option = this.selectedNormalCreationOptions[0];
+    const label = this.language === 'en' ? option.labelEN : option.labelIT;
+    return `${this.actionNew.labelMultilingual[this.language]} ${label || option.entityName}`;
+  }
 
   /**
    * Widget Entity
@@ -1134,6 +1145,7 @@ export class ZoonWidgetEntityComponent implements OnInit, OnDestroy, OnChanges, 
     this.showFolderTree = !this.uncleanMode && !!this.entityConfig && this.entityConfig.zoonFolder === true;
     if (!this.showFolderTree) {
       this.selectedFolderId = null;
+      this.selectedNormalCreationOptions = [];
     }
 
     if (this.entityConfig) {
@@ -1312,6 +1324,24 @@ export class ZoonWidgetEntityComponent implements OnInit, OnDestroy, OnChanges, 
       return;
     }
     this.selectedFolderId = folderId;
+    this.selectedNormalCreationOptions = [];
+    this.subscriptionCollection.folderCreationOptions?.unsubscribe();
+    if (folderId) {
+      this.subscriptionCollection.folderCreationOptions =
+        this._zClientHttpSrv.getHierarchyCreationOptions(folderId)
+          .subscribe({
+            next: (options: ICreationOption[]) => {
+              if (this.selectedFolderId === folderId) {
+                this.selectedNormalCreationOptions = (options || []).filter(option => option.zoonFolder === false);
+              }
+            },
+            error: () => {
+              if (this.selectedFolderId === folderId) {
+                this._zUtilitiesSrv.viewSnackBar('error', null);
+              }
+            }
+          });
+    }
 
     // a different folder is a different result set: restart from the first page
     this.updateListParams('start');

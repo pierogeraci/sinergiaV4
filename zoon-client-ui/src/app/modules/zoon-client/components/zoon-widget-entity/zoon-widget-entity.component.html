@@ -96,26 +96,34 @@
         </div>
 
         <!-- create action -->
-        <div *ngIf="entityConfig?.creatable === '1'" class="ms-2">
+        <div *ngIf="showFolderTree ? !!selectedFolderId && selectedNormalCreationOptions.length > 0 : entityConfig?.creatable === '1'" class="ms-2">
           <button role="button" mat-flat-button color="accent" class="text-uppercase zs-letter-spacing--05 d-none d-sm-block"
-                  (click)="doExecuteEntityAction(actionNew)"
-                  attr.aria-label="{{actionNew.labelMultilingual[language]}}{{showFolderTree ? ' ' + (entityConfig?.labelMultilingual?.[language] || entityName) : ''}}"
-                  matTooltip="{{actionNew.labelMultilingual[language]}}{{showFolderTree ? ' ' + (entityConfig?.labelMultilingual?.[language] || entityName) : ''}}">
-            {{actionNew.labelMultilingual[language]}}{{showFolderTree ? ' ' + (entityConfig?.labelMultilingual?.[language] || entityName) : ''}}
+                  [matMenuTriggerFor]="showFolderTree ? normalCreateMenu : null"
+                  (click)="!showFolderTree && doExecuteEntityAction(actionNew)"
+                  [attr.aria-label]="newActionLabel"
+                  [matTooltip]="newActionLabel">
+            {{newActionLabel}}
           </button>
 
           <button role="button" mat-mini-fab
                   class="mat-icon-button d-block d-sm-none ms-2 mt-1"
-                  attr.aria-label="{{actionNew.labelMultilingual[language]}}{{showFolderTree ? ' ' + (entityConfig?.labelMultilingual?.[language] || entityName) : ''}}"
+                  [attr.aria-label]="newActionLabel"
                   [class.zs-text-color--darkblue]="actionNew.class"
                   color="accent"
                   [disabled] = "isIdividualActionButtonDisabled(actionNew)"
                   [hidden] = "isIndividualActionButtonHidden(actionNew)"
                   [ngStyle]="!isIdividualActionButtonDisabled(actionNew) ? {'background-color':  actionNew.color} : null"
-                  (click)="doExecuteEntityAction(actionNew)"
-                  matTooltip="{{actionNew.labelMultilingual[language]}}{{showFolderTree ? ' ' + (entityConfig?.labelMultilingual?.[language] || entityName) : ''}}">
+                  [matMenuTriggerFor]="showFolderTree ? normalCreateMenu : null"
+                  (click)="!showFolderTree && doExecuteEntityAction(actionNew)"
+                  [matTooltip]="newActionLabel">
             <mat-icon class="zoon-mx-4">{{actionNew.icon}}</mat-icon>
           </button>
+          <mat-menu #normalCreateMenu="matMenu">
+            <button mat-menu-item *ngFor="let option of selectedNormalCreationOptions"
+                    (click)="onFolderCreateRequested({entityName: option.entityName, parentId: selectedFolderId})">
+              {{language === 'en' ? (option.labelEN || option.entityName) : (option.labelIT || option.entityName)}}
+            </button>
+          </mat-menu>
         </div>
       </div>
     </div>

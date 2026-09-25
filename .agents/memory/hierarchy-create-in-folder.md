@@ -8,6 +8,9 @@ description: Come funziona la creazione di cartelle/entità dentro un nodo della
 ## Due percorsi di creazione, due sorgenti di permesso
 - **Root** (nessun padre): riusa `entityConfig.creatable` già esistente, nessun nuovo endpoint. Il bottone "+" alla radice dell'albero appare solo se l'entità sfogliata è creatable.
 - **Dentro una cartella**: nuovo endpoint `GET .../hierarchy/creationOptions/{parentId}` (presente identico in zoon-engine, zoon-entity, zoon-core, zoon-client). Fail-closed: parentId inesistente o non risolvibile → lista vuota, mai errore 500.
+- **Azione nell'intestazione della lista**: per le entità cartella, non dedurre la creazione del contenuto dal flag `creatable` dell'entità sfogliata. Mostrarla solo dopo la selezione di una cartella con almeno un contenuto **non cartella** fra le opzioni autorizzate del suo item; nasconderla alla radice e se ci sono solo sottocartelle. Se sono ammessi più tipi normali, offrire la scelta e mantenere il padre selezionato.
+
+**Why:** `creatable` descrive la creazione della cartella alla radice, non i suoi possibili contenuti. Riutilizzarlo per il pulsante della lista avvia un nuovo item del tipo sbagliato e senza padre.
 
 ## Propagazione del padre alla creazione
 - Il flusso esistente "nuovo item" (`GET .../items/{entityType}/new/`) accetta ora un header opzionale `parentId`, propagato per tutti e 4 i layer (stesso pattern di `containerId`/`jcrUUIDOrigin`).
