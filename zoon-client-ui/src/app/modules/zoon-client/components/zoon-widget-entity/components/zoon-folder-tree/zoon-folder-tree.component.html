@@ -1,9 +1,9 @@
-<!-- header: same contract as the filters panel (title + close button) -->
-<div class="zoon-folder-tree__title d-flex align-items-center justify-content-between border-bottom">
-  <span class="zs-font-size--16 zs-font-weight--700 zs-text-color--dark">
+<!-- Header aligned with the filters panel -->
+<div class="d-flex justify-content-between align-items-center border-bottom py-1 position-relative">
+  <h2 class="zs-font-size--16 zs-font-weight--500 zs-text-color--dark zs-letter-spacing--025 zs-line-height--1_5 mb-0 mx-2">
     {{ 'zoon-folder-tree.title' | translate }}
-  </span>
-  <button role="button" mat-icon-button class="zs-text-color--carbongray"
+  </h2>
+  <button role="button" mat-icon-button
           attr.aria-label="{{'zoon-folder-tree.close' | translate}}"
           (click)="closeSideNav()">
     <mat-icon>close</mat-icon>
