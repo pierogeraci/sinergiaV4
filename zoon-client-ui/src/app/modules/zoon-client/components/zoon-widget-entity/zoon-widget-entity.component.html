@@ -238,7 +238,7 @@
     </mat-sidenav>
 
     <!-- mat sidenav - filter component-->
-    <mat-sidenav #sidenav mode="side" position="end" [opened]="screenWidth > 840 && entityConfig?.hiddenFilter !== '1'" [mode]="screenWidth > 840 ? 'side' : 'over'">
+    <mat-sidenav #sidenav position="end" [mode]="screenWidth > 840 ? 'side' : 'over'">
       <zoon-filters *ngIf="!!entityConfig && entityConfig.hiddenFilter !== '1'"
                     (closeFilterSidenav)="sidenav.close()">
       </zoon-filters>
