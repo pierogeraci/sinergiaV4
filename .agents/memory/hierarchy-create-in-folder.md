@@ -12,6 +12,11 @@ description: Come funziona la creazione di cartelle/entità dentro un nodo della
 ## Propagazione del padre alla creazione
 - Il flusso esistente "nuovo item" (`GET .../items/{entityType}/new/`) accetta ora un header opzionale `parentId`, propagato per tutti e 4 i layer (stesso pattern di `containerId`/`jcrUUIDOrigin`).
 - In zoon-engine, `ItemService.getNewEntityCustom` si limita a "proporre" il padre: se `parentId` è un ObjectId valido lo mette su `ItemDTO.zoonParentId`, senza validarlo né scriverlo. La validazione reale (ammissibilità del content, permesso addable, profondità) avviene solo al salvataggio in `ItemSaveService.applyHierarchyOnCreate` — mai qui.
+- Aprire l'URL dell'editor da solo **non** avvia una nuova creazione: il Client legge `itemState.id` dallo store, non l'id nella rotta. L'azione nell'albero deve seguire il flusso standard della lista (buffer dello stato corrente, `id = create_new`, `entityName` del tipo scelto, `zoonParentId` solo per i figli, poi navigazione). Altrimenti l'editor può rimanere sul vecchio item o non inizializzarsi.
+
+**Why:** il Client usa l'identificativo della rotta per la navigazione, ma i dati e la modalità dell'editor vengono dallo store; sembrano ridondanti finché non si apre una nuova creazione dall'albero.
+
+**How to apply:** nuovi ingressi alla creazione devono riutilizzare il flusso dello stato della lista, non fare solo `router.navigate` su `/item/create_new`.
 
 ## Testare via curl bypassando l'UI (login locale)
 Il login via Angular UI (`/`) fa scattare spesso il flusso "password scaduta" con reCAPTCHA che fallisce su localhost (`Localhost is not in the list of supported domains`), bloccando ogni test e2e con testing subagent. Per bypassare:

@@ -26,6 +26,7 @@ import {ZoonService} from '../../../../services/zoon.service';
 import {ZoonSdkService} from '../../../zoon-common/services/zoon-sdk.service';
 import {ZoonWindowOnresizeService} from '../../../zoon-common/services/zoon-window-onresize.service';
 import {ZoonWidgetEntityService} from './services/zoon-widget-entity.service';
+import {IFolderCreateRequest} from './components/zoon-folder-tree/zoon-folder-tree.component';
 
 // Models
 import {
@@ -1314,6 +1315,21 @@ export class ZoonWidgetEntityComponent implements OnInit, OnDestroy, OnChanges, 
     // a different folder is a different result set: restart from the first page
     this.updateListParams('start');
     this.receiveFilters(this.appliedFilters);
+  }
+
+  /**
+   * Use the same new-item state and navigation as the normal list's Create action.
+   * The optional parent is only proposed here; the server checks content and addable
+   * permissions again when the new item is saved.
+   */
+  onFolderCreateRequested(request: IFolderCreateRequest): void {
+    this._zStoreSrv.bufferCurrentState();
+    this._zStoreSrv.setItemState('id', 'create_new');
+    this._zStoreSrv.setItemState('entityName', request.entityName);
+    if (request.parentId !== null) {
+      this._zStoreSrv.setItemStateParentItem('zoonParentId', request.parentId);
+    }
+    this._zoonSrv.executeNavigate(ITEM_PATH);
   }
 
   /**

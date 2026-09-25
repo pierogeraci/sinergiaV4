@@ -1,7 +1,6 @@
 import {Component, EventEmitter, Input, OnDestroy, OnInit, Output} from '@angular/core';
 import {NestedTreeControl} from '@angular/cdk/tree';
 import {MatTreeNestedDataSource} from '@angular/material/tree';
-import {Router} from '@angular/router';
 import {Subject} from 'rxjs';
 import {finalize, takeUntil} from 'rxjs/operators';
 
@@ -15,7 +14,6 @@ import {ZoonUtilitiesService} from '../../../../../zoon-common/services/zoon-uti
 import {IHierarchyNode} from '../../../../../../models';
 
 // const
-import {ITEM_PATH} from '../../../../../../config/config';
 
 /**
  * Entity type creatable inside a folder (or, at the root, as a top-level entry of the browsed
@@ -26,6 +24,11 @@ export interface ICreationOption {
   labelIT: string;
   labelEN: string;
   zoonFolder: boolean;
+}
+
+export interface IFolderCreateRequest {
+  entityName: string;
+  parentId: string | null;
 }
 
 /**
@@ -63,6 +66,9 @@ export class ZoonFolderTreeComponent implements OnInit, OnDestroy {
   /** Request to close the panel (same contract as the filters panel) */
   @Output() closeFolderSidenav = new EventEmitter<boolean>();
 
+  /** Let the list page start the normal new-item flow, including its navigation state. */
+  @Output() createRequested = new EventEmitter<IFolderCreateRequest>();
+
   // current language, for the creation-option labels
   language: string;
 
@@ -82,8 +88,7 @@ export class ZoonFolderTreeComponent implements OnInit, OnDestroy {
   constructor(private _zClientHttpSrv: ZoonClientHttpService,
               private _zStoreSrv: ZoonStoreService,
               private _zLocaleSrv: ZoonLocaleService,
-              private _zUtilitiesSrv: ZoonUtilitiesService,
-              private _router: Router) {
+               private _zUtilitiesSrv: ZoonUtilitiesService) {
   }
 
   hasChild = (_: number, node: IFolderTreeNode) => node.zoonFolder;
@@ -164,9 +169,7 @@ export class ZoonFolderTreeComponent implements OnInit, OnDestroy {
    * @param {string} parentId - null when creating at the root
    */
   createNew(option: ICreationOption, parentId: string | null): void {
-    this._zStoreSrv.setItemState('entityName', option.entityName);
-    this._zStoreSrv.setItemStateParentItem('zoonParentId', parentId || undefined);
-    this._router.navigate([ITEM_PATH, 'create_new'], {queryParams: {entityName: option.entityName}});
+    this.createRequested.emit({entityName: option.entityName, parentId});
   }
 
   /**

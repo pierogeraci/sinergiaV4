@@ -33,6 +33,10 @@
   white-space: nowrap;
 }
 
+.zoon-folder-tree__children {
+  padding-left: 24px;
+}
+
 // leaf nodes have no expand button: keep their label aligned with the expandable ones
 .zoon-folder-tree__node-spacer {
   display: inline-block;
