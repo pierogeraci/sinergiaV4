@@ -1,0 +1,240 @@
+import {Component, EventEmitter, Input, OnDestroy, OnInit, Output} from '@angular/core';
+import {NestedTreeControl} from '@angular/cdk/tree';
+import {MatTreeNestedDataSource} from '@angular/material/tree';
+import {Router} from '@angular/router';
+import {Subject} from 'rxjs';
+import {finalize, takeUntil} from 'rxjs/operators';
+
+// services
+import {ZoonClientHttpService} from '../../../../services';
+import {ZoonStoreService} from '../../../../../../services/zoon-store.service';
+import {ZoonLocaleService} from '../../../../../../services/zoon-locale.service';
+import {ZoonUtilitiesService} from '../../../../../zoon-common/services/zoon-utilities.service';
+
+// models
+import {IHierarchyNode} from '../../../../../../models';
+
+// const
+import {ITEM_PATH} from '../../../../../../config/config';
+
+/**
+ * Entity type creatable inside a folder (or, at the root, as a top-level entry of the browsed
+ * entity itself), as returned by the creationOptions endpoint / derived from the entity config.
+ */
+export interface ICreationOption {
+  entityName: string;
+  labelIT: string;
+  labelEN: string;
+  zoonFolder: boolean;
+}
+
+/**
+ * Client-side extension of IHierarchyNode used by the tree: children and load flags let the
+ * mat-tree lazy-load a node's children only once, on first expand. Creation options are kept
+ * per node (not in a single shared field) so that opening the "+" menu of one node never shows
+ * the options resolved for another one.
+ */
+interface IFolderTreeNode extends IHierarchyNode {
+  children?: IFolderTreeNode[];
+  loaded?: boolean;
+  loading?: boolean;
+  creationOptions?: ICreationOption[];
+  creationOptionsLoading?: boolean;
+}
+
+/**
+ * Folder tree shown in the left slide-out panel of the entity list page, for entities marked
+ * as folders (zoonFolder). It only lists folder nodes: the leaf items of the selected folder
+ * are shown by the list itself, which is the standard entity table.
+ */
+@Component({
+  selector: 'zoon-folder-tree',
+  templateUrl: './zoon-folder-tree.component.html',
+  styleUrls: ['./zoon-folder-tree.component.scss']
+})
+export class ZoonFolderTreeComponent implements OnInit, OnDestroy {
+
+  /** Entity browsed by the list page: defines the root level of the tree */
+  @Input() entityName: string;
+
+  /** Folder selected by the user; null means "no folder selected" (the whole entity list) */
+  @Output() folderSelected = new EventEmitter<IHierarchyNode | null>();
+
+  /** Request to close the panel (same contract as the filters panel) */
+  @Output() closeFolderSidenav = new EventEmitter<boolean>();
+
+  // current language, for the creation-option labels
+  language: string;
+
+  treeControl = new NestedTreeControl<IFolderTreeNode>(node => node.children);
+  treeDataSource = new MatTreeNestedDataSource<IFolderTreeNode>();
+  treeLoading = false;
+
+  // null = root level selected (the list shows every item of the entity)
+  selectedNode: IFolderTreeNode | null = null;
+
+  // creation at root level (no parent involved)
+  rootCreationOptions: ICreationOption[] = [];
+
+  // closes every pending hierarchy request when the panel is destroyed
+  private destroy$ = new Subject<void>();
+
+  constructor(private _zClientHttpSrv: ZoonClientHttpService,
+              private _zStoreSrv: ZoonStoreService,
+              private _zLocaleSrv: ZoonLocaleService,
+              private _zUtilitiesSrv: ZoonUtilitiesService,
+              private _router: Router) {
+  }
+
+  hasChild = (_: number, node: IFolderTreeNode) => node.zoonFolder;
+
+  ngOnInit(): void {
+    this.language = this._zLocaleSrv.getCurrentLanguage();
+
+    if (!this.entityName) {
+      this.entityName = this._zStoreSrv.getCurrentStateProperty('entityName') as string;
+    }
+
+    this.loadRoots();
+    this.loadRootCreationOptions();
+  }
+
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
+  }
+
+  /**
+   * Label of a creation option in the current language, with the entity name as last resort
+   * @param {ICreationOption} option
+   * @returns {string}
+   */
+  optionLabel(option: ICreationOption): string {
+    const label = this.language === 'en' ? option.labelEN : option.labelIT;
+    return label || option.labelIT || option.labelEN || option.entityName;
+  }
+
+  /**
+   * Root-level creation reuses the permission flag already used by the list page
+   * (entityConfig.creatable) for the browsed entity itself: no parent is involved, so the
+   * creationOptions endpoint - which resolves what fits inside a given folder - does not apply.
+   */
+  loadRootCreationOptions(): void {
+    const entityConfig = this._zStoreSrv.getEntityConfig(this.entityName);
+    this.rootCreationOptions = (!!entityConfig && entityConfig.creatable === '1')
+      ? [{
+        entityName: this.entityName,
+        labelIT: entityConfig.labelMultilingual ? entityConfig.labelMultilingual.it : null,
+        labelEN: entityConfig.labelMultilingual ? entityConfig.labelMultilingual.en : null,
+        zoonFolder: true
+      }]
+      : [];
+  }
+
+  /**
+   * Load the entity types the current user can create inside a folder, resolved server-side.
+   * Fail-closed: any resolution failure leaves the node with no creation option.
+   * @param {IFolderTreeNode} node
+   */
+  loadNodeCreationOptions(node: IFolderTreeNode): void {
+    node.creationOptionsLoading = true;
+    this._zClientHttpSrv.getHierarchyCreationOptions(node.id)
+      .pipe(
+        takeUntil(this.destroy$),
+        // finalize and not complete: on error RxJS never calls complete, and the node would
+        // stay stuck on "loading" with no way to retry
+        finalize(() => node.creationOptionsLoading = false)
+      )
+      .subscribe({
+        next: (response: ICreationOption[]) => {
+          node.creationOptions = response || [];
+        },
+        error: () => {
+          node.creationOptions = [];
+          this._zUtilitiesSrv.viewSnackBar('error', null);
+        }
+      });
+  }
+
+  /**
+   * Start the creation of a new folder/item, at the root or inside the given folder, and open
+   * the item editor. The parent travels as zoonParentId: the ancestor chain is always computed
+   * server-side from the parent, never sent by the client.
+   * @param {ICreationOption} option
+   * @param {string} parentId - null when creating at the root
+   */
+  createNew(option: ICreationOption, parentId: string | null): void {
+    this._zStoreSrv.setItemState('entityName', option.entityName);
+    this._zStoreSrv.setItemStateParentItem('zoonParentId', parentId || undefined);
+    this._router.navigate([ITEM_PATH, 'create_new'], {queryParams: {entityName: option.entityName}});
+  }
+
+  /**
+   * Load the top-level folders of the browsed entity
+   */
+  loadRoots(): void {
+    this.treeLoading = true;
+    this._zClientHttpSrv.getHierarchyRoots(this.entityName)
+      .pipe(
+        takeUntil(this.destroy$),
+        finalize(() => this.treeLoading = false)
+      )
+      .subscribe({
+        next: (response: IFolderTreeNode[]) => {
+          this.treeDataSource.data = (response || []).filter(node => node.zoonFolder);
+        },
+        error: () => {
+          this._zUtilitiesSrv.viewSnackBar('error', null);
+        }
+      });
+  }
+
+  /**
+   * Lazy-load the sub-folders of a folder the first time it is expanded
+   * @param {IFolderTreeNode} node
+   */
+  onNodeToggle(node: IFolderTreeNode): void {
+    if (!this.treeControl.isExpanded(node) || node.loaded || node.loading) {
+      return;
+    }
+
+    node.loading = true;
+    this._zClientHttpSrv.getHierarchyChildren(node.id)
+      .pipe(
+        takeUntil(this.destroy$),
+        finalize(() => node.loading = false)
+      )
+      .subscribe({
+        next: (response: IFolderTreeNode[]) => {
+          node.children = (response || []).filter(child => child.zoonFolder);
+          node.loaded = true;
+          // reassign the data source so mat-tree picks up the new children
+          const data = this.treeDataSource.data;
+          this.treeDataSource.data = null;
+          this.treeDataSource.data = data;
+        },
+        error: () => {
+          this._zUtilitiesSrv.viewSnackBar('error', null);
+        },
+        complete: () => {
+          node.loading = false;
+        }
+      });
+  }
+
+  /**
+   * Select a folder (or the root) and let the list page reload accordingly
+   * @param {IFolderTreeNode} node - null for the root level
+   */
+  selectNode(node: IFolderTreeNode | null): void {
+    this.selectedNode = node;
+    this.folderSelected.emit(node);
+  }
+
+  /**
+   * Close the panel
+   */
+  closeSideNav(): void {
+    this.closeFolderSidenav.emit(true);
+  }
+}

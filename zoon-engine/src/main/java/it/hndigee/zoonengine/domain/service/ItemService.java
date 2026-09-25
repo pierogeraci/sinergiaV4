@@ -11,6 +11,7 @@ import it.hndigee.zoonengine.domain.model.*;
 import it.hndigee.zoonengine.domain.utils.ItemTitleResolver;
 import it.hndigee.zoonengine.domain.model.search.SearchCriteria;
 import it.hndigee.zoonengine.domain.model.search.SearchFilter;
+import it.hndigee.zoonengine.domain.model.search.SearchLogicalCondition;
 import it.hndigee.zoonengine.domain.model.search.SearchOperationType;
 import it.hndigee.zoonengine.domain.model.search.SearchType;
 import it.hndigee.zoonengine.infrastructure.mapper.ItemDocumentMapper;
@@ -37,6 +38,7 @@ import static it.hndigee.zoonengine.domain.model.ZoonProperty.ZoonPropertyType.W
 import static it.hndigee.zoonengine.domain.model.ZoonProperty.ZoonPropertyWidget.AUTOCOMPLETE;
 import static it.hndigee.zoonengine.domain.model.ZoonProperty.ZoonPropertyWidget.COMBOBOX;
 import static it.hndigee.zoonengine.domain.model.search.SearchLogicalCondition.AND;
+import static it.hndigee.zoonengine.domain.model.search.SearchLogicalCondition.AND_MANDATORY;
 import static it.hndigee.zoonengine.domain.model.search.SearchLogicalCondition.OR_GROUPED;
 import static it.hndigee.zoonengine.domain.model.search.SearchOperationType.CONTAINS;
 import static it.hndigee.zoonengine.domain.model.search.SearchOperationType.EQ;
@@ -72,6 +74,19 @@ public class ItemService implements ItemUseCase {
         SearchCriteria criteria = new SearchCriteria(searchCriteriaDTO);
         List<SearchFilter> filters = criteria.getFilters();
         List<String> entityList = searchCriteriaDTO.getEntityList();
+
+        // Gerarchia a cartelle: il filtro virtuale zoonParentSearch restringe la ricerca al
+        // contenuto diretto di una cartella. Il contenuto è cross-entità, quindi la lista di
+        // entità richiesta dal chiamante viene sostituita con quelle candidate della gerarchia.
+        ObjectId parentSearchId = extractParentSearchFilter(filters);
+        if (parentSearchId != null) {
+            // AND_MANDATORY e non AND: il mapper unisce (OR) il blocco AND con quello OR del
+            // chiamante, quindi un filtro AND normale sarebbe aggirabile da un ramo OR e la
+            // cartella mostrerebbe anche item che non le appartengono.
+            filters.add(hierarchyFieldFilter(FIELD_ZOON_PARENT_ID, EQ, parentSearchId, AND_MANDATORY));
+            entityList = resolveHierarchyCandidateEntities(tenantId);
+        }
+
         List<ItemDocument> searchResults = new ArrayList<>();
         SearchType searchType = searchCriteriaDTO.getSearchType();
         if (searchType == null) {
@@ -323,11 +338,50 @@ public class ItemService implements ItemUseCase {
                 .toList();
     }
 
+    /**
+     * Estrae (e rimuove) il filtro virtuale {@code zoonParentSearch} dai filtri della ricerca,
+     * restituendo l'id del nodo padre di cui elencare il contenuto diretto.
+     *
+     * <p>Fail-closed: un valore assente o non risolvibile come {@code ObjectId} fa fallire la
+     * ricerca. Ricadere su "nessun filtro" mostrerebbe l'intero elenco al posto del contenuto
+     * di una cartella, cioè esattamente il contrario di quanto chiesto.</p>
+     *
+     * @param filters filtri della ricerca, modificati in place
+     * @return l'id del padre, oppure {@code null} se il filtro virtuale non è presente
+     */
+    private ObjectId extractParentSearchFilter(List<SearchFilter> filters) {
+        if (filters == null) {
+            return null;
+        }
+        SearchFilter parentFilter = null;
+        for (SearchFilter sf : filters) {
+            if (VIRTUAL_FIELD_PARENT_SEARCH.equals(sf.getFieldName())) {
+                parentFilter = sf;
+            }
+        }
+        if (parentFilter == null) {
+            return null;
+        }
+        filters.removeIf(sf -> VIRTUAL_FIELD_PARENT_SEARCH.equals(sf.getFieldName()));
+
+        Object value = parentFilter.getValue();
+        String parentId = value != null ? String.valueOf(value) : null;
+        if (parentId == null || !ObjectId.isValid(parentId)) {
+            throw new ResourceNotFoundBusinessException("ItemDocument not found with id: " + parentId, RESOURCE_ITEM_NOT_FOUND_ERROR_CODE);
+        }
+        return new ObjectId(parentId);
+    }
+
     private SearchFilter hierarchyFieldFilter(String fieldName, SearchOperationType operationType, Object value) {
+        return hierarchyFieldFilter(fieldName, operationType, value, AND);
+    }
+
+    private SearchFilter hierarchyFieldFilter(String fieldName, SearchOperationType operationType, Object value,
+            SearchLogicalCondition logicalCondition) {
         SearchFilter filter = new SearchFilter();
         filter.setFieldName(fieldName);
         filter.setOperationType(operationType);
-        filter.setLogicalCondition(AND);
+        filter.setLogicalCondition(logicalCondition);
         filter.setValue(value);
         return filter;
     }

@@ -8,7 +8,6 @@ import {ZoonLookupCreateNewComponent} from './containers/zoon-lookup-create-new/
 
 // components
 import {ZoonWidgetEntityComponent} from './components/zoon-widget-entity/zoon-widget-entity.component';
-import {ZoonHierarchyBrowserComponent} from './components/zoon-hierarchy-browser/zoon-hierarchy-browser.component';
 import {ZoonAssetPreviewComponent} from './components/zoon-widget-item/components/zoon-asset-preview/zoon-asset-preview.component';
 import {ZoonItemAllrelatedComponent} from './components/zoon-widget-item/components/zoon-item-allrelated/zoon-item-allrelated.component';
 import {ZoonLookupAdvancedSearchComponent} from './containers/zoon-lookup-advanced-search/zoon-lookup-advanced-search.component';
@@ -22,7 +21,6 @@ import {CanLeaveItemGuard} from './services/guards/can-leave-item.guard';
 // const
 import {
   ASSET_PREVIEW_PATH_ID,
-  HIERARCHY_BROWSER_PATH_ID,
   HOME_PATH_APP_ID,
   HOME_PATH_ID,
   ITEM_PATH_ID,
@@ -41,7 +39,6 @@ const routes: Routes = [
       {path: HOME_PATH_ID,                    component: ZoonWorkplaceComponent, runGuardsAndResolvers: 'always'},
       {path: HOME_PATH_APP_ID,                component: ZoonWorkplaceComponent, runGuardsAndResolvers: 'always'},
       {path: SEARCH_PATH_ID,                  component: ZoonWidgetEntityComponent, runGuardsAndResolvers: 'always'},
-      {path: HIERARCHY_BROWSER_PATH_ID,       component: ZoonHierarchyBrowserComponent, runGuardsAndResolvers: 'always'},
       {path: ASSET_PREVIEW_PATH_ID,           component: ZoonAssetPreviewComponent, runGuardsAndResolvers: 'always'},
       {path: LOOKUP_ADVANCED_SEARCH_PATH_ID,  component: ZoonLookupAdvancedSearchComponent, runGuardsAndResolvers: 'always'},
       {path: LOOKUP_CREATE_NEW_PATH_ID,       component: ZoonLookupCreateNewComponent, runGuardsAndResolvers: 'always'},

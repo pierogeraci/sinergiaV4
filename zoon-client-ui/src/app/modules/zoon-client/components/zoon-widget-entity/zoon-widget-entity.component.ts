@@ -36,6 +36,7 @@ import {
   IEntityData,
   IEntitysFilters,
   IFilter,
+  IHierarchyNode,
   IItem,
   IItemAction,
   ILabelFiltersApplied,
@@ -178,6 +179,12 @@ export class ZoonWidgetEntityComponent implements OnInit, OnDestroy, OnChanges, 
   haveCustomFilters: boolean;
   // true when the last search request failed: distinguishes "empty result" from "request error"
   loadError: boolean;
+
+  // folder hierarchy: the left panel with the folder tree is shown only for folder entities
+  // (zoonFolder) and never inside workplace boxes (unclean mode)
+  showFolderTree = false;
+  // id of the folder selected in the tree; null/undefined = no folder filter (whole entity list)
+  selectedFolderId: string = null;
 
   /**
    * Widget Entity
@@ -556,8 +563,15 @@ export class ZoonWidgetEntityComponent implements OnInit, OnDestroy, OnChanges, 
         }
       } else {
         this.haveCustomFilters = true;
+
+        // drop the previous search: switching folder (or filters) quickly would otherwise let
+        // an older, slower response overwrite the table with the content of the previous one
+        if (!!this.subscriptionCollection.getSearchPaged) {
+          this.subscriptionCollection.getSearchPaged.unsubscribe();
+        }
+
         this.subscriptionCollection.getSearchPaged =
-          this.zwEntityHttpSrv.postSearchPaged(filters, this.entityName)
+          this.zwEntityHttpSrv.postSearchPaged(filters, this.entityName, this.selectedFolderId)
             .subscribe((data: any) => {
                 // Backend may respond in two shapes:
                 //  - JCR flow: { searchId } -> continue with count/paged rest calls
@@ -1112,6 +1126,14 @@ export class ZoonWidgetEntityComponent implements OnInit, OnDestroy, OnChanges, 
    */
   private setEntityConfiguration(response: IEntityData): void {
     this.entityConfig = response;
+
+    // Folder entities get the folder tree in a left slide-out panel. Checked with === true:
+    // legacy/mock configurations may not carry the flag at all.
+    this.showFolderTree = !this.uncleanMode && !!this.entityConfig && this.entityConfig.zoonFolder === true;
+    if (!this.showFolderTree) {
+      this.selectedFolderId = null;
+    }
+
     if (this.entityConfig) {
       this.tableConfig =
         keyBy(this.entityConfig.entityComponentList
@@ -1274,6 +1296,23 @@ export class ZoonWidgetEntityComponent implements OnInit, OnDestroy, OnChanges, 
     this.updateListParams('refresh');
     // // NOTA: verra effettuata in caso di neccessita di ricaricare non solo la prima pagina ma tutto
     // this._zStoreSrv.setEntitysState(this.entityConfig.name, this.appliedFilters);
+    this.receiveFilters(this.appliedFilters);
+  }
+
+  /**
+   * A folder has been selected in the left tree panel: restrict the list to its direct content.
+   * The user filters of the page stay applied, so the two selections combine.
+   * @param {IHierarchyNode} node - null when the root ("all items") is selected
+   */
+  onFolderSelected(node: IHierarchyNode | null): void {
+    const folderId = node ? node.id : null;
+    if (this.selectedFolderId === folderId) {
+      return;
+    }
+    this.selectedFolderId = folderId;
+
+    // a different folder is a different result set: restart from the first page
+    this.updateListParams('start');
     this.receiveFilters(this.appliedFilters);
   }
 

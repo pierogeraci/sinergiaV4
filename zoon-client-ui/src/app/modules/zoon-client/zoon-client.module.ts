@@ -33,6 +33,7 @@ import {ZoonWidgetNoteComponent} from './components/zoon-widget-note/zoon-widget
 import {ZoonAssetPreviewComponent} from './components/zoon-widget-item/components/zoon-asset-preview/zoon-asset-preview.component';
 import {ZoonCreateNewNoteComponent} from './components/zoon-widget-item/components/zoon-create-new-note/zoon-create-new-note.component';
 import {ZoonFiltersComponent} from './components/zoon-widget-entity/components/zoon-filters/zoon-filters.component';
+import {ZoonFolderTreeComponent} from './components/zoon-widget-entity/components/zoon-folder-tree/zoon-folder-tree.component';
 import {ZoonItemDetailsComponent} from './components/zoon-widget-item/components/zoon-item-details/zoon-item-details.component';
 import {ZoonItemAssetsComponent} from './components/zoon-widget-item/components/zoon-item-assets/zoon-item-assets.component';
 import {ZoonItemInfoAssetComponent} from './components/zoon-widget-item/components/zoon-item-info-asset/zoon-item-info-asset.component';
@@ -51,7 +52,6 @@ import {ZoonNoteEditorComponent} from './components/zoon-widget-note/components/
 import {ZoonAddToItemComponent} from './components/zoon-widget-note/components/zoon-add-to-item/zoon-add-to-item.component';
 import {ZoonRestoreVersionDialogComponent} from './components/zoon-widget-item/components/zoon-asset-preview/components/zoon-restore-version-dialog/zoon-restore-version-dialog.component';
 import {ZoonWidgetNotePreviewComponent} from './components/zoon-widget-note/components/zoon-widget-note-preview/zoon-widget-note-preview.component';
-import {ZoonHierarchyBrowserComponent} from './components/zoon-hierarchy-browser/zoon-hierarchy-browser.component';
 
 // services
 import {ZoonChartsRedrawService, ZoonClientHttpService, ZoonClientManageViewHeaderService, ZoonClientPathService, ZoonClientService} from './services';
@@ -87,6 +87,7 @@ import {MatChipsModule} from "@angular/material/chips";
     ZoonClientComponent,
     ZoonCreateNewNoteComponent,
     ZoonFiltersComponent,
+    ZoonFolderTreeComponent,
     ZoonItemAllrelatedComponent,
     ZoonItemAssetsComponent,
     ZoonItemDetailsComponent,
@@ -122,8 +123,7 @@ import {MatChipsModule} from "@angular/material/chips";
     ZoonNoteEditorComponent,
     ZoonAddToItemComponent,
     ZoonWidgetNotePreviewComponent,
-    ZoonRestoreVersionDialogComponent,
-    ZoonHierarchyBrowserComponent
+    ZoonRestoreVersionDialogComponent
   ],
   exports: [
     ZoonEntityColsPipe

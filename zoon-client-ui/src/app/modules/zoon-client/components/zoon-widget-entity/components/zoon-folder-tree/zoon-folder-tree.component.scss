@@ -1,0 +1,40 @@
+.zoon-folder-tree__title {
+  margin: 0;
+  padding: 0 8px 0 24px;
+  height: 56px;
+}
+
+.zoon-folder-tree__content {
+  margin: 0;
+  padding: 0 8px;
+}
+
+.zoon-folder-tree__node {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  border-radius: 4px;
+  cursor: pointer;
+
+  &:hover {
+    background-color: rgba(0, 0, 0, 0.04);
+  }
+}
+
+.zoon-folder-tree__node--selected {
+  background-color: rgba(0, 0, 0, 0.08);
+  font-weight: 700;
+}
+
+.zoon-folder-tree__node-label {
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// leaf nodes have no expand button: keep their label aligned with the expandable ones
+.zoon-folder-tree__node-spacer {
+  display: inline-block;
+  width: 40px;
+}

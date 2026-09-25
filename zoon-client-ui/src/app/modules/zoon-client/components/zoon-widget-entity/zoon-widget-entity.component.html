@@ -195,6 +195,15 @@
             <mat-icon matTooltip="{{'zoon-widget-entity.icon-refresh.tooltip' | translate}}">update</mat-icon>
           </button>
 
+          <!--  button folder tree: only for folder entities (zoonFolder) -->
+          <div class="button-filter" *ngIf="showFolderTree">
+            <button role="button" mat-icon-button (click)="folderSidenav.toggle()" class="zs-text-color--carbongray zs-size--48"
+                    attr.aria-label="{{'zoon-widget-entity.icon-folder-tree.tooltip' | translate}}">
+              <mat-icon class="zs-text-color--carbongray"
+                        matTooltip="{{'zoon-widget-entity.icon-folder-tree.tooltip' | translate}}">folder_open</mat-icon>
+            </button>
+          </div>
+
           <!--  button filters -->
           <div class="button-filter">
             <!-- button filter show in mobile -->
@@ -217,6 +226,15 @@
   <!-- header: end -->
 
   <mat-sidenav-container role="main" [ngClass]="{'zoon__height-sidenv-container-entity': !uncleanMode}" class=" zoon__height-sidenv-container zs-bg-white" [hasBackdrop]="false">
+    <!-- mat sidenav - folder tree (folder entities only) -->
+    <mat-sidenav #folderSidenav position="start" [opened]="showFolderTree && screenWidth > 840" [mode]="screenWidth > 840 ? 'side' : 'over'">
+      <zoon-folder-tree *ngIf="showFolderTree"
+                        [entityName]="entityName"
+                        (folderSelected)="onFolderSelected($event)"
+                        (closeFolderSidenav)="folderSidenav.close()">
+      </zoon-folder-tree>
+    </mat-sidenav>
+
     <!-- mat sidenav - filter component-->
     <mat-sidenav #sidenav mode="side" position="end" [opened]="screenWidth > 840 && entityConfig?.hiddenFilter !== '1'" [mode]="screenWidth > 840 ? 'side' : 'over'">
       <zoon-filters *ngIf="!!entityConfig && entityConfig.hiddenFilter !== '1'"

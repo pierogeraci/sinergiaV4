@@ -1,0 +1,114 @@
+<!-- header: same contract as the filters panel (title + close button) -->
+<div class="zoon-folder-tree__title d-flex align-items-center justify-content-between border-bottom">
+  <span class="zs-font-size--16 zs-font-weight--700 zs-text-color--dark">
+    {{ 'zoon-folder-tree.title' | translate }}
+  </span>
+  <button role="button" mat-icon-button class="zs-text-color--carbongray"
+          attr.aria-label="{{'zoon-folder-tree.close' | translate}}"
+          (click)="closeSideNav()">
+    <mat-icon>close</mat-icon>
+  </button>
+</div>
+
+<div class="zoon-folder-tree__content zs-scrollbar pt-2">
+
+  <!-- root level: no folder selected, the list shows every item of the entity -->
+  <div class="zoon-folder-tree__node px-2"
+       [class.zoon-folder-tree__node--selected]="!selectedNode"
+       (click)="selectNode(null)">
+    <span class="zoon-folder-tree__node-spacer"></span>
+    <mat-icon class="zs-text-color--carbongray me-2">home</mat-icon>
+    <span class="zoon-folder-tree__node-label">{{ 'zoon-folder-tree.root' | translate }}</span>
+
+    <button *ngIf="rootCreationOptions.length" role="button" mat-icon-button
+            [matMenuTriggerFor]="rootCreateMenu"
+            matTooltip="{{'zoon-folder-tree.create' | translate}}"
+            attr.aria-label="{{'zoon-folder-tree.create' | translate}}"
+            (click)="$event.stopPropagation()">
+      <mat-icon>add</mat-icon>
+    </button>
+    <mat-menu #rootCreateMenu="matMenu">
+      <button mat-menu-item *ngFor="let option of rootCreationOptions" (click)="createNew(option, null)">
+        <mat-icon>{{ option.zoonFolder ? 'create_new_folder' : 'note_add' }}</mat-icon>
+        <span>{{ optionLabel(option) }}</span>
+      </button>
+    </mat-menu>
+  </div>
+
+  <mat-tree [dataSource]="treeDataSource" [treeControl]="treeControl">
+
+    <!-- folder without sub-folders -->
+    <mat-tree-node *matTreeNodeDef="let node" matTreeNodePadding>
+      <div class="zoon-folder-tree__node px-2 w-100"
+           [class.zoon-folder-tree__node--selected]="selectedNode?.id === node.id">
+        <span class="zoon-folder-tree__node-spacer"></span>
+        <mat-icon class="zs-text-color--carbongray me-2" (click)="selectNode(node)">folder</mat-icon>
+        <span class="zoon-folder-tree__node-label" (click)="selectNode(node)">{{ node.title }}</span>
+
+        <button role="button" mat-icon-button
+                [matMenuTriggerFor]="leafCreateMenu"
+                matTooltip="{{'zoon-folder-tree.create' | translate}}"
+                attr.aria-label="{{'zoon-folder-tree.create' | translate}}"
+                (click)="$event.stopPropagation(); loadNodeCreationOptions(node)">
+          <mat-icon>add</mat-icon>
+        </button>
+        <mat-menu #leafCreateMenu="matMenu">
+          <button mat-menu-item *ngIf="node.creationOptionsLoading" disabled>
+            <span>{{ 'zoon-folder-tree.loading' | translate }}</span>
+          </button>
+          <button mat-menu-item
+                  *ngIf="!node.creationOptionsLoading && node.creationOptions && node.creationOptions.length === 0"
+                  disabled>
+            <span>{{ 'zoon-folder-tree.no-creation-options' | translate }}</span>
+          </button>
+          <button mat-menu-item *ngFor="let option of node.creationOptions" (click)="createNew(option, node.id)">
+            <mat-icon>{{ option.zoonFolder ? 'create_new_folder' : 'note_add' }}</mat-icon>
+            <span>{{ optionLabel(option) }}</span>
+          </button>
+        </mat-menu>
+      </div>
+    </mat-tree-node>
+
+    <!-- expandable folder -->
+    <mat-tree-node *matTreeNodeDef="let node; when: hasChild" matTreeNodePadding>
+      <div class="zoon-folder-tree__node px-2 w-100"
+           [class.zoon-folder-tree__node--selected]="selectedNode?.id === node.id">
+        <button role="button" mat-icon-button matTreeNodeToggle
+                attr.aria-label="{{'zoon-folder-tree.expand' | translate}}"
+                (click)="onNodeToggle(node)">
+          <mat-icon>{{ treeControl.isExpanded(node) ? 'expand_more' : 'chevron_right' }}</mat-icon>
+        </button>
+        <mat-icon class="zs-text-color--carbongray me-2" (click)="selectNode(node)">folder</mat-icon>
+        <span class="zoon-folder-tree__node-label" (click)="selectNode(node)">{{ node.title }}</span>
+
+        <mat-spinner *ngIf="node.loading" [diameter]="16" class="me-2"></mat-spinner>
+
+        <button role="button" mat-icon-button
+                [matMenuTriggerFor]="nodeCreateMenu"
+                matTooltip="{{'zoon-folder-tree.create' | translate}}"
+                attr.aria-label="{{'zoon-folder-tree.create' | translate}}"
+                (click)="$event.stopPropagation(); loadNodeCreationOptions(node)">
+          <mat-icon>add</mat-icon>
+        </button>
+        <mat-menu #nodeCreateMenu="matMenu">
+          <button mat-menu-item *ngIf="node.creationOptionsLoading" disabled>
+            <span>{{ 'zoon-folder-tree.loading' | translate }}</span>
+          </button>
+          <button mat-menu-item
+                  *ngIf="!node.creationOptionsLoading && node.creationOptions && node.creationOptions.length === 0"
+                  disabled>
+            <span>{{ 'zoon-folder-tree.no-creation-options' | translate }}</span>
+          </button>
+          <button mat-menu-item *ngFor="let option of node.creationOptions" (click)="createNew(option, node.id)">
+            <mat-icon>{{ option.zoonFolder ? 'create_new_folder' : 'note_add' }}</mat-icon>
+            <span>{{ optionLabel(option) }}</span>
+          </button>
+        </mat-menu>
+      </div>
+    </mat-tree-node>
+  </mat-tree>
+
+  <div *ngIf="!treeLoading && treeDataSource.data?.length === 0" class="px-3 py-2 zs-text-color--carbongray">
+    {{ 'zoon-folder-tree.empty' | translate }}
+  </div>
+</div>

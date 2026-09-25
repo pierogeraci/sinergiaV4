@@ -12,5 +12,12 @@ public enum SearchLogicalCondition {
      * query (es. ricerca generale su più campi + endDate == null). A differenza di
      * OR, non partecipa all'unione legacy AND-block ∪ OR-block.
      */
-    OR_GROUPED
+    OR_GROUPED,
+    /**
+     * Vincolo obbligatorio: il filtro viene messo in $and con tutto il resto della query,
+     * senza partecipare né all'unione legacy AND-block ∪ OR-block né al gruppo OR_GROUPED.
+     * Serve ai filtri che restringono l'ambito della ricerca e non possono essere aggirati
+     * da un ramo OR del chiamante (es. il contenuto di una cartella nella gerarchia).
+     */
+    AND_MANDATORY
 }

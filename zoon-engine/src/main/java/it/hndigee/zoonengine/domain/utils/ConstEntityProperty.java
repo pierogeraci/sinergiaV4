@@ -99,6 +99,17 @@ public class ConstEntityProperty {
     public static final String VIRTUAL_FIELD_ASSET_SEARCH = "zoonAssetSearch";
 
     /**
+     * Campo di filtro virtuale per il contenuto di una cartella (gerarchia a cartelle).
+     * Quando è presente in una SearchCriteria, {@code ItemService} lo traduce in un filtro
+     * {@code EQ} su {@link #FIELD_ZOON_PARENT_ID} e allarga la ricerca a tutte le entità
+     * candidate della gerarchia: il contenuto di una cartella è cross-entità (dentro un
+     * Archivio possono stare Fascicoli e Documenti), quindi la sola entità sfogliata non
+     * basta. Il valore è l'id esadecimale del nodo padre; un valore non risolvibile fa
+     * fallire la ricerca invece di restituire l'intero elenco.
+     */
+    public static final String VIRTUAL_FIELD_PARENT_SEARCH = "zoonParentSearch";
+
+    /**
      * Campi di primo livello (non sotto {@code data.}) della gerarchia a cartelle.
      * Sono campi reali dell'{@code ItemDocument} (Fase 1), non virtuali: un filtro
      * {@code EQ} su {@link #FIELD_ZOON_ANCESTORS} sfrutta la semantica MongoDB "il valore

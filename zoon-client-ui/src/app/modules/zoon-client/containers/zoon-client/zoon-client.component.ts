@@ -29,7 +29,7 @@ import {ISubscriptionCollection, ITab, IUserState, IEntitysFilters, IApp, IEntit
 // consts
 import {COUNT_TIMER, DEFAULT_TAB} from '../../config/config';
 import {ZW_NOTIFICATIONS_DIALOG_CONFIG, ZW_SEARCH_INPUT_DIALOG_CONFIG, ZW_PROFILE_DIALOG_CONFIG} from '../../config/config';
-import {HIERARCHY_BROWSER_PATH, HOME_PATH, ITEM_PATH, ROOT_PATH, SETTINGS_GENERAL_PATH} from '../../../../config/config';
+import {HOME_PATH, ITEM_PATH, ROOT_PATH, SETTINGS_GENERAL_PATH} from '../../../../config/config';
 
 // ext lib
 import {keyBy, isEqual} from 'lodash';
@@ -540,11 +540,10 @@ export class ZoonClientComponent implements OnInit, OnDestroy {
     this._zClientHttpSrv.getAllEntities()
       .subscribe(
         (response: IEntity[]) => {
-            // add path to entity: folder entities (zoonFolder) are browsed via the hierarchical
-            // folder view instead of the generic search-results widget
+            // add path to entity: folder entities (zoonFolder) use the same list page as any
+            // other entity, with the folder tree in a side panel
             for (const entity of response) {
-              const entityPath = this._zCommonSrv.generateEntitysPath(entity.key);
-              entity.path = entity.zoonFolder ? HIERARCHY_BROWSER_PATH + '/' + entityPath : entityPath;
+              entity.path = this._zCommonSrv.generateEntitysPath(entity.key);
             }
 
             // set all entities in store
@@ -573,10 +572,7 @@ export class ZoonClientComponent implements OnInit, OnDestroy {
       if (this.embeddedAssetEntityKeys.has(entity.key)) {
         continue;
       }
-      // folder entities (zoonFolder) are browsed via the hierarchical folder view
-      // instead of the generic search-results widget
-      const entityPath = this._zCommonSrv.generateEntitysPath(entity.key);
-      const path = entity.zoonFolder ? HIERARCHY_BROWSER_PATH + '/' + entityPath : entityPath;
+      const path = this._zCommonSrv.generateEntitysPath(entity.key);
       tabs.push({
         name: entity.key,
         labelMultilingual: entity.labelMultilingual,

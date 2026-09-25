@@ -34,6 +34,7 @@ public class SearchCriteriaMapper implements DomainObj2OutputObjMapper<SearchCri
         List<Criteria> andCriteriaList = new ArrayList<>();
         List<Criteria> orCriteriaList  = new ArrayList<>();
         List<Criteria> orGroupedCriteriaList = new ArrayList<>();
+        List<Criteria> mandatoryCriteriaList = new ArrayList<>();
 
         for (SearchFilter f : filters) {
             Criteria c = toCriteria(f);
@@ -41,6 +42,8 @@ public class SearchCriteriaMapper implements DomainObj2OutputObjMapper<SearchCri
                 orCriteriaList.add(c);
             } else if (f.getLogicalCondition() == SearchLogicalCondition.OR_GROUPED) {
                 orGroupedCriteriaList.add(c);
+            } else if (f.getLogicalCondition() == SearchLogicalCondition.AND_MANDATORY) {
+                mandatoryCriteriaList.add(c);
             } else {
                 andCriteriaList.add(c);
             }
@@ -78,12 +81,22 @@ public class SearchCriteriaMapper implements DomainObj2OutputObjMapper<SearchCri
             legacyBlock = orBlock; // può essere null se c'erano solo OR_GROUPED
         }
 
-        if (legacyBlock != null && orGroupedBlock != null) {
-            query.addCriteria(new Criteria().andOperator(legacyBlock, orGroupedBlock));
-        } else if (legacyBlock != null) {
-            query.addCriteria(legacyBlock);
-        } else if (orGroupedBlock != null) {
-            query.addCriteria(orGroupedBlock);
+        // 4) i vincoli AND_MANDATORY restringono sempre l'ambito: vanno in $and con tutto il
+        //    resto, così un ramo OR del chiamante non può riportare dentro documenti fuori
+        //    ambito (es. item che non appartengono alla cartella selezionata).
+        List<Criteria> blocks = new ArrayList<>();
+        if (legacyBlock != null) {
+            blocks.add(legacyBlock);
+        }
+        if (orGroupedBlock != null) {
+            blocks.add(orGroupedBlock);
+        }
+        blocks.addAll(mandatoryCriteriaList);
+
+        if (blocks.size() == 1) {
+            query.addCriteria(blocks.get(0));
+        } else if (blocks.size() > 1) {
+            query.addCriteria(new Criteria().andOperator(blocks.toArray(new Criteria[0])));
         }
 
         return query;

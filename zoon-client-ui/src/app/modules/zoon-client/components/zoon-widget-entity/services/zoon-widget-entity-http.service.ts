@@ -34,9 +34,12 @@ export class ZoonWidgetEntityHttpService {
 
   /** Method that makes the rest call to read the items according to the filters passed
    * @param {IEntitysFilters} parameters
+   * @param {string} collectionName
+   * @param {string} parentId - id of the folder selected in the folder tree: restricts the
+   *                            result to that folder's direct content (folder entities only)
    * @returns {Observable<any>} Observable del rest di postSearchPaged
    */
-  postSearchPaged(parameters: IEntitysFilters, collectionName?: string): Observable<any> {
+  postSearchPaged(parameters: IEntitysFilters, collectionName?: string, parentId?: string): Observable<any> {
     // get path
     const url = this.zwEntityPathSrv.getSearchPaged();
 
@@ -221,6 +224,22 @@ export class ZoonWidgetEntityHttpService {
       }
       return acc.concat(Array.isArray(mapped) ? mapped : [mapped]);
     }, []);
+
+    // Folder hierarchy: when a folder is selected in the tree panel the list must show that
+    // folder's direct content. The engine expands 'zoonParentSearch' into a filter on the
+    // item's parent and widens the search to every entity that can live inside a folder,
+    // so the filter is added here instead of being modelled as a sidebar/property filter.
+    // Checked against null/undefined, not truthiness: an empty id means "a folder is selected
+    // but its id is unusable", and it must reach the engine to be rejected there (fail-closed)
+    // instead of silently turning into "no folder filter", i.e. the whole list.
+    if (parentId !== null && parentId !== undefined) {
+      flatFilters.push({
+        fieldName: 'zoonParentSearch',
+        operationType: 'EQ',
+        logicalCondition: 'AND',
+        value: parentId
+      });
+    }
 
     const body: any = {filters: flatFilters};
     if (entityList.length > 0) {
