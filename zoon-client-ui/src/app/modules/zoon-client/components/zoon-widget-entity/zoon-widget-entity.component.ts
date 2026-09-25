@@ -347,8 +347,9 @@ export class ZoonWidgetEntityComponent implements OnInit, OnDestroy, OnChanges, 
 
       // get entity config
       const entityCnfg = !this.uncleanMode ? this._zWEntitySrv.getEntityConfiguration(this.entityName) : true;
-      if (!entityCnfg) {
-        // get missing entity config
+      // The entity may have been published or made creatable since this session loaded.
+      // Refresh normal entity pages even when a cached configuration is present.
+      if (!entityCnfg || (!this.uncleanMode && this.entityName !== NAME_ENTITY_SEARCH_RESULT)) {
         this._zClientHttpSrv.getEntities(this.entityName)
           .subscribe(
             (missingEntities: IEntityData[]) => {

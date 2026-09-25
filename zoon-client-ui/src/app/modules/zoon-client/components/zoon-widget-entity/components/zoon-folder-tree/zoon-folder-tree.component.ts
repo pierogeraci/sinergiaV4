@@ -1,4 +1,4 @@
-import {Component, EventEmitter, Input, OnDestroy, OnInit, Output} from '@angular/core';
+import {Component, EventEmitter, Input, OnChanges, OnDestroy, OnInit, Output} from '@angular/core';
 import {NestedTreeControl} from '@angular/cdk/tree';
 import {MatTreeNestedDataSource} from '@angular/material/tree';
 import {Subject} from 'rxjs';
@@ -11,7 +11,7 @@ import {ZoonLocaleService} from '../../../../../../services/zoon-locale.service'
 import {ZoonUtilitiesService} from '../../../../../zoon-common/services/zoon-utilities.service';
 
 // models
-import {IHierarchyNode} from '../../../../../../models';
+import {IEntityData, IHierarchyNode} from '../../../../../../models';
 
 // const
 
@@ -55,10 +55,11 @@ interface IFolderTreeNode extends IHierarchyNode {
   templateUrl: './zoon-folder-tree.component.html',
   styleUrls: ['./zoon-folder-tree.component.scss']
 })
-export class ZoonFolderTreeComponent implements OnInit, OnDestroy {
+export class ZoonFolderTreeComponent implements OnInit, OnChanges, OnDestroy {
 
   /** Entity browsed by the list page: defines the root level of the tree */
   @Input() entityName: string;
+  @Input() entityConfig: IEntityData;
 
   /** Folder selected by the user; null means "no folder selected" (the whole entity list) */
   @Output() folderSelected = new EventEmitter<IHierarchyNode | null>();
@@ -104,6 +105,12 @@ export class ZoonFolderTreeComponent implements OnInit, OnDestroy {
     this.loadRootCreationOptions();
   }
 
+  ngOnChanges(): void {
+    if (this.entityName) {
+      this.loadRootCreationOptions();
+    }
+  }
+
   ngOnDestroy(): void {
     this.destroy$.next();
     this.destroy$.complete();
@@ -125,7 +132,7 @@ export class ZoonFolderTreeComponent implements OnInit, OnDestroy {
    * creationOptions endpoint - which resolves what fits inside a given folder - does not apply.
    */
   loadRootCreationOptions(): void {
-    const entityConfig = this._zStoreSrv.getEntityConfig(this.entityName);
+    const entityConfig = this.entityConfig;
     this.rootCreationOptions = (!!entityConfig && entityConfig.creatable === '1')
       ? [{
         entityName: this.entityName,

@@ -99,21 +99,21 @@
         <div *ngIf="entityConfig?.creatable === '1'" class="ms-2">
           <button role="button" mat-flat-button color="accent" class="text-uppercase zs-letter-spacing--05 d-none d-sm-block"
                   (click)="doExecuteEntityAction(actionNew)"
-                  attr.aria-label="{{actionNew.labelMultilingual[language]}}"
-                  matTooltip="{{actionNew.labelMultilingual[language]}}">
-            {{actionNew.labelMultilingual[language]}}
+                  attr.aria-label="{{actionNew.labelMultilingual[language]}}{{showFolderTree ? ' ' + (entityConfig?.labelMultilingual?.[language] || entityName) : ''}}"
+                  matTooltip="{{actionNew.labelMultilingual[language]}}{{showFolderTree ? ' ' + (entityConfig?.labelMultilingual?.[language] || entityName) : ''}}">
+            {{actionNew.labelMultilingual[language]}}{{showFolderTree ? ' ' + (entityConfig?.labelMultilingual?.[language] || entityName) : ''}}
           </button>
 
           <button role="button" mat-mini-fab
                   class="mat-icon-button d-block d-sm-none ms-2 mt-1"
-                  attr.aria-label="{{actionNew.labelMultilingual[language]}}"
+                  attr.aria-label="{{actionNew.labelMultilingual[language]}}{{showFolderTree ? ' ' + (entityConfig?.labelMultilingual?.[language] || entityName) : ''}}"
                   [class.zs-text-color--darkblue]="actionNew.class"
                   color="accent"
                   [disabled] = "isIdividualActionButtonDisabled(actionNew)"
                   [hidden] = "isIndividualActionButtonHidden(actionNew)"
                   [ngStyle]="!isIdividualActionButtonDisabled(actionNew) ? {'background-color':  actionNew.color} : null"
                   (click)="doExecuteEntityAction(actionNew)"
-                  matTooltip="{{actionNew.labelMultilingual[language]}}">
+                  matTooltip="{{actionNew.labelMultilingual[language]}}{{showFolderTree ? ' ' + (entityConfig?.labelMultilingual?.[language] || entityName) : ''}}">
             <mat-icon class="zoon-mx-4">{{actionNew.icon}}</mat-icon>
           </button>
         </div>
@@ -230,6 +230,7 @@
     <mat-sidenav #folderSidenav position="start" [opened]="showFolderTree && screenWidth > 840" [mode]="screenWidth > 840 ? 'side' : 'over'">
       <zoon-folder-tree *ngIf="showFolderTree"
                         [entityName]="entityName"
+                         [entityConfig]="entityConfig"
                         (folderSelected)="onFolderSelected($event)"
                          (createRequested)="onFolderCreateRequested($event)"
                         (closeFolderSidenav)="folderSidenav.close()">
