@@ -527,7 +527,13 @@ public class ItemService implements ItemUseCase {
             if (contentEntityName == null || !addable.contains(contentEntityName)) {
                 continue;
             }
-            ZoonEntity contentEntity = zoonEntityUseCase.findByNameLastVersion(contentEntityName, tenantId);
+            ZoonEntity contentEntity;
+            try {
+                contentEntity = zoonEntityUseCase.findByNameLastVersion(contentEntityName, tenantId);
+            } catch (ResourceNotFoundBusinessException e) {
+                // Un contenuto configurato ma ancora in bozza non è creabile.
+                continue;
+            }
             if (contentEntity == null) {
                 continue;
             }

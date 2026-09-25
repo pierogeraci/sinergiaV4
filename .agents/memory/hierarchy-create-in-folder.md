@@ -6,6 +6,11 @@ description: Come funziona la creazione di cartelle/entità dentro un nodo della
 # Creazione in gerarchia a cartelle
 
 ## Due percorsi di creazione, due sorgenti di permesso
+- Prima di attribuire il menu vuoto a un difetto del calcolo permessi, confrontare risposta HTTP reale, permessi correnti della policy e stato pubblicato dell'entità figlia. Un permesso corretto può far emergere un secondo blocco: se il figlio è ancora Bozza, la risoluzione per nome fallisce; non aggirare la pubblicazione.
+
+**Why:** un'ipotesi basata sul solo snapshot `addable` dell'item ha nascosto la configurazione mancante; dopo averla aggiornata tramite API, il controllo successivo ha rivelato che il figlio non era pubblicato.
+
+**How to apply:** nei problemi di creazione gerarchica, verificare ogni vincolo in sequenza prima di modificare codice o concedere permessi.
 - **Root** (nessun padre): riusa `entityConfig.creatable` già esistente, nessun nuovo endpoint. Il bottone "+" alla radice dell'albero appare solo se l'entità sfogliata è creatable.
 - **Dentro una cartella**: nuovo endpoint `GET .../hierarchy/creationOptions/{parentId}` (presente identico in zoon-engine, zoon-entity, zoon-core, zoon-client). Fail-closed: parentId inesistente o non risolvibile → lista vuota, mai errore 500.
 - **Azione nell'intestazione della lista**: per le entità cartella, non dedurre la creazione del contenuto dal flag `creatable` dell'entità sfogliata. Mostrarla solo dopo la selezione di una cartella con almeno un contenuto **non cartella** fra le opzioni autorizzate del suo item; nasconderla alla radice e se ci sono solo sottocartelle. Se sono ammessi più tipi normali, offrire la scelta e mantenere il padre selezionato.
