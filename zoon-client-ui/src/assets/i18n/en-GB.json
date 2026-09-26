@@ -188,7 +188,6 @@
   "zoon-folder-tree.collapse": "Collapse",
   "zoon-folder-tree.close": "Close",
   "zoon-folder-tree.empty": "No folder yet",
-  "zoon-folder-tree.no-children": "No subfolders",
   "zoon-folder-tree.load-error": "Could not load folders.",
   "zoon-folder-tree.retry": "Retry",
   "zoon-filters.title": "Filters",

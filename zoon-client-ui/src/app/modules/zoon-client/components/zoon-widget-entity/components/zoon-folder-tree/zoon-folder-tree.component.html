@@ -120,9 +120,6 @@
       </div>
       <div *ngIf="treeControl.isExpanded(node)" class="zoon-folder-tree__children">
         <ng-container matTreeNodeOutlet></ng-container>
-        <div *ngIf="node.loaded && !node.children?.length" class="zoon-folder-tree__feedback">
-          {{ 'zoon-folder-tree.no-children' | translate }}
-        </div>
         <div *ngIf="node.loadError" class="zoon-folder-tree__feedback" role="alert">
           {{ 'zoon-folder-tree.load-error' | translate }}
           <button type="button" mat-button (click)="onNodeToggle(node)">
