@@ -3,6 +3,9 @@
  */
 package it.hndigee.zoonengine.infrastructure.rest.data.request.admin;
 
+import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
+import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
 import it.hndigee.zoonengine.domain.model.ItemActionDTO;
 import it.hndigee.zoonengine.domain.model.ItemPermissionsDTO;
 import it.hndigee.zoonengine.domain.model.LabelTranslationDTO;
@@ -32,8 +35,12 @@ public class ItemDTO {
     private String type;
     private ObjectId zoonEntityModelId;
     /** Padre diretto nella gerarchia a cartelle. {@code null} alla radice. Vedi {@link ItemDocument}. */
+    @JsonSerialize(using = ToStringSerializer.class)
+    @JsonDeserialize(using = ObjectIdHexDeserializer.class)
     private ObjectId zoonParentId;
     /** Catena antenati dalla radice al padre diretto. Vuota alla radice, mai {@code null}. */
+    @JsonSerialize(contentUsing = ToStringSerializer.class)
+    @JsonDeserialize(contentUsing = ObjectIdHexDeserializer.class)
     private List<ObjectId> zoonAncestors = new ArrayList<>();
 
     public List<Map<String, Object>> getWorkflowPropertyList() {

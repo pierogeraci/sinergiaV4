@@ -1357,9 +1357,9 @@ export class ZoonWidgetEntityComponent implements OnInit, OnDestroy, OnChanges, 
     this._zStoreSrv.bufferCurrentState();
     this._zStoreSrv.setItemState('id', 'create_new');
     this._zStoreSrv.setItemState('entityName', request.entityName);
-    if (request.parentId !== null) {
-      this._zStoreSrv.setItemStateParentItem('zoonParentId', request.parentId);
-    }
+    // Explicitly clear any previous folder when creating at the root. The same
+    // path is used by folder options and by leaf-entity options in the list header.
+    this._zStoreSrv.setItemStateParentItem('zoonParentId', request.parentId ?? null);
     this._zoonSrv.executeNavigate(ITEM_PATH);
   }
 
