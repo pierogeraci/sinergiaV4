@@ -3,8 +3,8 @@
 .zoon-folder-tree-sidenav {
   width: 370px !important; // shared mat-sidenav width is 350px !important
   max-width: calc(100vw - 20px);
-  margin: 10px 0;
-  height: calc(100% - 20px) !important;
+  margin: 0;
+  height: 100% !important;
   border: 0;
   border-radius: 10px;
   background: #fff;
@@ -13,18 +13,6 @@
 
 zoon-folder-tree {
   display: block;
-
-  .zoon-folder-tree__header {
-    height: 56px;
-    box-sizing: border-box;
-    padding: 0 8px;
-    border-bottom: 1px solid #e7ecf2;
-  }
-
-  .zoon-folder-tree__heading {
-    color: #243a5c;
-    font-weight: 700;
-  }
 
   .zoon-folder-tree__content {
     margin: 0;
