@@ -46,6 +46,8 @@
   box-sizing: border-box;
   min-height: 72px;
   height: auto !important;
+  padding-top: 8px !important;
+  padding-bottom: 8px !important;
   overflow: visible;
 }
 
@@ -75,11 +77,24 @@
 :host ::ng-deep .zoon-notes-attachs-card .mdc-list-item__secondary-text {
   display: block !important;
   max-height: none !important;
+  margin: 0 !important;
+  line-height: 1.35 !important;
   white-space: normal !important;
   overflow: visible !important;
   text-overflow: clip !important;
   -webkit-line-clamp: unset !important;
   -webkit-box-orient: initial !important;
+}
+
+:host ::ng-deep .zoon-notes-attachs-card .mdc-list-item__primary-text,
+:host ::ng-deep .zoon-notes-attachs-card .mdc-list-item__secondary-text {
+  margin: 0 !important;
+}
+
+:host ::ng-deep .zoon-notes-attachs-card .mdc-list-item__primary-text::before,
+:host ::ng-deep .zoon-notes-attachs-card .mdc-list-item__primary-text::after,
+:host ::ng-deep .zoon-notes-attachs-card .mdc-list-item__secondary-text::before {
+  display: none !important;
 }
 
 .zoon-notes-attachs-card__title,
