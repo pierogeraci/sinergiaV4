@@ -19,3 +19,11 @@ La lookup "ultima versione per nome" usata ovunque nel motore **rifiuta le defin
 **Why:** in ambienti reali le entità asset possono restare in Bozza; con la sola lookup pubblicata l'asset vero spariva dalla lista mentre il contenuto non-asset restava.
 
 **How to apply:** usare la variante any-status solo per la classificazione. Il percorso dei permessi resta sulla lookup pubblicata, così il fallback esistente (nessuna policy → accesso pieno sul nome dell'entità) non cambia comportamento. La lookup pubblicata deve richiedere esplicitamente PUBLISHED, non limitarsi a escludere la Bozza, altrimenti uno stato nullo passerebbe.
+
+## Visibilità della scheda Documenti
+
+Mostrare la scheda di un item solo quando la definizione dell'entità contenitore ha almeno un contenuto embedded (`byReference` diverso da true) la cui **entità referenziata** ha `zoonDoc=true`. Questo è diverso dal filtrare le righe degli asset già salvati: la scheda deve poter apparire anche quando l'item non ha ancora file.
+
+**Why:** i componenti del form sincronizzati come `type=asset` derivano dai contenuti embedded, ma la loro generazione non verifica il flag della definizione referenziata. Quindi la sola configurazione del form non dimostra che il contenuto sia davvero un Asset. Inoltre i contenuti `byReference` sono item indipendenti della gerarchia, non file del pannello Documenti.
+
+**How to apply:** risolvere la definizione referenziata nel motore indipendentemente dallo stato di pubblicazione e trasmettere alla configurazione Client un booleano derivato; non inferirlo da nome, label, flag del padre, componenti del form o asset già caricati. Le entità JCR legacy prive di definizione Mongo non devono far fallire il caricamento della configurazione: per questa condizione il valore è false. Il tab centrale cambia gli indici numerici memorizzati; azzerare o riallineare la selezione quando appare/scompare.

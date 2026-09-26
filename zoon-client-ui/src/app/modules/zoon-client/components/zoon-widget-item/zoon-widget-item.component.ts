@@ -84,6 +84,7 @@ export class ZoonWidgetItemComponent implements OnInit, OnDestroy {
   hideSpinner: boolean;
   // seleted tab
   selectedTab: number;
+  showDocumentsTab = false;
 
   // item header form
   zoonForm: UntypedFormGroup;
@@ -522,6 +523,8 @@ export class ZoonWidgetItemComponent implements OnInit, OnDestroy {
    * Process item config
    */
   async getItemConfig(): Promise<void> {
+    const wasDocumentsTabVisible = this.showDocumentsTab;
+    this.showDocumentsTab = false;
     // case of the create new
     if (this.item.id === 'create_new') {
 
@@ -598,6 +601,16 @@ export class ZoonWidgetItemComponent implements OnInit, OnDestroy {
 
     if (missingAssetEntities.length > 0) {
       await this.getMissingAssetEntities(missingAssetEntities);
+    }
+
+    const hasDocuments = this.item.config?.hasEmbeddedZoonDocContent === true;
+    this.showDocumentsTab = hasDocuments;
+    // The selected tab is stored as a numeric index. When the middle tab appears
+    // or disappears, an old index would select another tab (or no tab at all).
+    if ((wasDocumentsTabVisible !== hasDocuments && this.selectedTab > 0)
+          || (!hasDocuments && this.selectedTab > 1)) {
+      this.selectedTab = 0;
+      this._zItemSrv.setselectedTab$(0);
     }
 
     this.itemSync.config = true;

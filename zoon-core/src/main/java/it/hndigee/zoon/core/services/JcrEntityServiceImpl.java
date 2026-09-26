@@ -108,7 +108,20 @@ public class JcrEntityServiceImpl implements JcrEntityService {
             requestHeaders.set(ConstantsParameters.ENTITY_TYPE, entityName);
             var entity = restTemplate.putForObject(ConstantsUrl.Entity.GET_PUT_ENTITIES_CONFIG, propertyVisibleList, requestHeaders, Object.class);
             if (entity != null) {
-                entitiesConfig.add(entity);
+                if (!(entity instanceof Map)) {
+                    throw new IllegalStateException("Invalid entity configuration for " + entityName);
+                }
+                Map<String, Object> enrichedConfig = new LinkedHashMap<>();
+                ((Map<?, ?>) entity).forEach((key, value) -> enrichedConfig.put(String.valueOf(key), value));
+                HttpHeaders assetHeaders = new HttpHeaders();
+                assetHeaders.set("entityName", entityName);
+                Boolean hasAssetContent = restTemplate.getForObject(
+                        ConstantsUrl.Engine.HAS_EMBEDDED_ZOONDOC_CONTENT, assetHeaders, Boolean.class);
+                if (hasAssetContent == null) {
+                    throw new IllegalStateException("Missing asset-content classification for " + entityName);
+                }
+                enrichedConfig.put("hasEmbeddedZoonDocContent", hasAssetContent);
+                entitiesConfig.add(enrichedConfig);
             } else {
                 throw new NotFoundException();
             }

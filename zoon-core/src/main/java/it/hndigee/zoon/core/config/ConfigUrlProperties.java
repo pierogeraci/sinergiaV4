@@ -32,6 +32,9 @@ public class ConfigUrlProperties {
     private String entity;
 
     @NotBlank
+    private String engine;
+
+    @NotBlank
     private String communicator;
 
 }

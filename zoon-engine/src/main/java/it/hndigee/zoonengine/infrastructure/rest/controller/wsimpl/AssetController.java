@@ -31,6 +31,14 @@ public class AssetController {
     private final AssetUseCase assetUseCase;
     private final FileDto2DomainFileMapper fileDto2DomainFileMapper;
 
+    @GetMapping("/jcr/entities/asset-content/")
+    @Operation(summary = "Disponibilità tab Documenti", description = "Verifica se l'entità contiene un documento/asset embedded")
+    public boolean hasEmbeddedZoonDocContent(
+            @RequestHeader(X_TENANT_ID) String tenantId,
+            @RequestHeader("entityName") String entityName) {
+        return assetUseCase.hasEmbeddedZoonDocContent(entityName, tenantId);
+    }
+
     @PutMapping("/item/asset/version/new")
     @Operation(summary = "Nuova versione asset", description = "Crea una nuova versione di un asset")
     @ApiResponses(value = {

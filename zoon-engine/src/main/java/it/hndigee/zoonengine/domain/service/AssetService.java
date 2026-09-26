@@ -58,6 +58,38 @@ public class AssetService implements AssetUseCase {
     @Value("${file.content-types}")
     private String contentTypes;
 
+    /**
+     * La scheda Documenti dipende dai contenuti configurati sull'entità, non dagli
+     * asset già caricati nell'item. I riferimenti byReference sono item separati.
+     */
+    @Override
+    public boolean hasEmbeddedZoonDocContent(String entityName, String tenantId) {
+        ZoonEntity parent;
+        try {
+            parent = zoonEntityUseCase.findByNameLastVersionAnyStatus(entityName, tenantId);
+        } catch (ResourceNotFoundBusinessException e) {
+            // Le entità legacy/JCR hanno una config Client ma non una definizione Mongo.
+            log.debug("Nessuna definizione Mongo per '{}': tab Documenti non configurato.", entityName);
+            return false;
+        }
+        if (parent.getContents() == null) {
+            return false;
+        }
+        Map<String, Boolean> assetEntityFlagCache = new HashMap<>();
+        for (ZoonContent content : parent.getContents()) {
+            if (content == null || Boolean.TRUE.equals(content.getByReference())
+                    || content.getContent() == null) {
+                continue;
+            }
+            String containedName = HierarchyContentResolver.name(
+                    content.getContent(), tenantId, zoonEntityUseCase);
+            if (isAssetEntity(containedName, tenantId, assetEntityFlagCache)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
 
     /**
      * Carica una nuova versione dell'asset associato a un Item.

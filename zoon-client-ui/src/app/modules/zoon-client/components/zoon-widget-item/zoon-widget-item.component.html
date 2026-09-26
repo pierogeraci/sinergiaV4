@@ -337,7 +337,7 @@
                             </div>
                             <!-- Details -->
                           </mat-tab>
-                          <mat-tab role="tab" label="{{'zoon-widget-item.tab-asset.label' | translate}}">
+                          <mat-tab *ngIf="showDocumentsTab" role="tab" label="{{'zoon-widget-item.tab-asset.label' | translate}}">
                             <!-- Asset -->
                             <div class="m-2 pb-md-3 pb-sm-5">
                               <zoon-item-assets class="h-100" [item]="item.details" [selectedAssetTab]="selectedTab === 1"></zoon-item-assets>

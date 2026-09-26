@@ -29,6 +29,7 @@ url:
   userManager: ${MICROSERVICE_USER_MANAGER_URL:http://localhost:8082}/zoon-user-manager/
   configurator: ${MICROSERVICE_CONFIGURATOR_URL:http://localhost:8087}/zoon-configurator/
   entity: ${MICROSERVICE_ENTITY_URL:http://localhost:8084}/zoon-entity/
+  engine: ${MICROSERVICE_ENGINE_URL:http://localhost:8085}/ws-impl/
   communicator: ${MICROSERVICE_COMMUNICATOR_URL:http://localhost:8099}/communicator/
   logManager: ${MICROSERVICE_LOG_MANAGER_URL:http://localhost:8080}/log-manager/logs/
 

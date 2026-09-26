@@ -179,6 +179,8 @@ export interface IEntityData {
   // Marca l'entità come contenitore navigabile (cartella). Opzionale: risposte legacy/mock potrebbero non averlo ancora.
   // Non introduce ancora navigazione/breadcrumb; valutare sempre con === true, mai con la sola presenza del campo.
   zoonFolder?: boolean;
+  // Calcolato dal motore sui Contenuti dell'entità, non sugli asset presenti nell'item.
+  hasEmbeddedZoonDocContent?: boolean;
 }
 
 /**

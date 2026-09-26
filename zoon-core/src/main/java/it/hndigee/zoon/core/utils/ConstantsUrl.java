@@ -180,6 +180,19 @@ public class ConstantsUrl {
         public static final Entity EXECUTE_ENTITY_ACTION = new Entity("jcr/entities/items/entity/actions/execute/");
     }
 
+    public static class Engine extends BaseConstantsUrl {
+        private Engine(String value) {
+            super(value);
+        }
+
+        @Override
+        public String getBaseUrl() {
+            return ApplicationContextUtils.getApplicationContext().getBean(ConfigUrlProperties.class).getEngine();
+        }
+
+        public static final Engine HAS_EMBEDDED_ZOONDOC_CONTENT = new Engine("jcr/entities/asset-content/");
+    }
+
     public static class Configurator extends BaseConstantsUrl {
 
         private Configurator(String value) {
