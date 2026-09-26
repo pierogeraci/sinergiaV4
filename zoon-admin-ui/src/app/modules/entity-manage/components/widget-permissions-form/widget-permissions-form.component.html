@@ -76,7 +76,7 @@
               <!-- Mostra opzioni filtrate -->
               <mat-option *ngFor="let item of filteredReadableComponents" [value]="item">
                 <!--                todo gestire multilingua-->
-                {{ item.name }}  {{ item.subName || '' }}
+                {{ componentDisplayName(item) }}
               </mat-option>
             </mat-autocomplete>
           </mat-form-field>
@@ -93,7 +93,7 @@
                                     <span class="w-100 d-flex justify-content-between align-items-center">
                                     <span class="item-name">
                                       <!--                todo gestire multilingua-->
-                                      {{ item.name }}  {{ item.subName || '' }}
+                                      {{ componentDisplayName(item) }}
                                     </span>
                                     <mat-icon class="zs-cursor--pointer" *ngIf="!systemEntityFlg"
                                               (click)="removeSelected(item, 'readableComponent')">close</mat-icon>
@@ -121,7 +121,7 @@
               <!-- Mostra opzioni filtrate -->
               <mat-option *ngFor="let item of filteredWritableComponents" [value]="item">
                 <!--                todo gestire multilingua-->
-                {{ item.name }}  {{ item.subName || '' }}
+                {{ componentDisplayName(item) }}
               </mat-option>
             </mat-autocomplete>
           </mat-form-field>
@@ -138,7 +138,7 @@
                                     <span class="w-100 d-flex justify-content-between align-items-center">
                                     <span class="item-name">
                                       <!--                todo gestire multilingua-->
-                                      {{ item.name }}  {{ item.subName || '' }}
+                                      {{ componentDisplayName(item) }}
                                     </span>
                                     <mat-icon class="zs-cursor--pointer" *ngIf="!systemEntityFlg"
                                               (click)="removeSelected(item, 'writableComponent')">close</mat-icon>
@@ -166,7 +166,7 @@
               <!-- Mostra opzioni filtrate -->
               <mat-option *ngFor="let item of filteredAddableComponents" [value]="item">
                 <!--                todo gestire multilingua-->
-                {{ item.name }}  {{ item.subName || '' }}
+                {{ componentDisplayName(item) }}
               </mat-option>
             </mat-autocomplete>
           </mat-form-field>
@@ -183,7 +183,7 @@
                                     <span class="w-100 d-flex justify-content-between align-items-center">
                                     <span class="item-name">
                                       <!--                todo gestire multilingua-->
-                                      {{ item.name }}  {{ item.subName || '' }}
+                                      {{ componentDisplayName(item) }}
                                     </span>
                                     <mat-icon class="zs-cursor--pointer" *ngIf="!systemEntityFlg"
                                               (click)="removeSelected(item, 'addableComponent')">close</mat-icon>
@@ -211,7 +211,7 @@
               <!-- Mostra opzioni filtrate -->
               <mat-option *ngFor="let item of filteredRemovableComponents" [value]="item">
                 <!--                todo gestire multilingua-->
-                {{ item.name }}  {{ item.subName || '' }}
+                {{ componentDisplayName(item) }}
               </mat-option>
             </mat-autocomplete>
           </mat-form-field>
@@ -228,7 +228,7 @@
                                     <span class="w-100 d-flex justify-content-between align-items-center">
                                     <span class="item-name">
                                       <!--                todo gestire multilingua-->
-                                      {{ item.name }}  {{ item.subName || '' }}
+                                      {{ componentDisplayName(item) }}
                                     </span>
                                     <mat-icon class="zs-cursor--pointer" *ngIf="!systemEntityFlg"
                                               (click)="removeSelected(item, 'removableComponent')">close</mat-icon>

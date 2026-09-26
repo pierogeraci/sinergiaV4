@@ -71,3 +71,4 @@
 - [Tab Client: pubblicazione, catalogo, permessi](client-tab-publication.md) — tre condizioni distinte; flag nuovo nullable = "non specificato", in update conserva il persistito.
 - [Creazione in gerarchia (Fase 8): endpoint e test diretto](hierarchy-create-in-folder.md) — creationOptions fail-closed, parentId propagato via header su tutta la catena new-item, e come bypassare l'UI (login/recaptcha) per testare via curl.
 - [Liste facoltative nei permessi](optional-permission-lists.md) — permessi persistiti possono omettere addable/removable; aggiornare contenuti senza dereferenziare liste nulle.
+- [Nomi dei contenuti nei permessi](content-permission-display-names.md) — il contenuto può essere multiplo ma sparire dal menu se il riferimento ha name nullo.

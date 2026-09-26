@@ -640,7 +640,7 @@ public class ZoonEntityService implements ZoonEntityUseCase{
             zoonEntity.getContents().forEach(content -> {
                 ComponentDTO componentDTO = new ComponentDTO();
                 componentDTO.setId(content.getId().toHexString());
-                componentDTO.setName(content.getContent().getName());
+                componentDTO.setName(contentComponentName(content, tenantId));
                 componentDTO.setEntityId(resolvedId.toHexString());
                 componentDTO.setContent(true);
                 componentDTO.setProperties(false);
@@ -713,7 +713,7 @@ public class ZoonEntityService implements ZoonEntityUseCase{
             zoonEntity.getContents().stream().filter(c -> Boolean.TRUE.equals(c.getMultiple()) /* FIX (Piero Geraci): NPE se multiple null */).forEach(content -> {
                 ComponentDTO componentDTO = new ComponentDTO();
                 componentDTO.setId(content.getId().toHexString());
-                componentDTO.setName(content.getContent().getName());
+                componentDTO.setName(contentComponentName(content, tenantId));
                 componentDTO.setEntityId(resolvedId.toHexString());
                 componentDTO.setContent(true);
                 componentDTO.setProperties(false);
@@ -725,6 +725,35 @@ public class ZoonEntityService implements ZoonEntityUseCase{
         components.sort(Comparator.comparing(ComponentDTO::getName, Comparator.nullsLast(String::compareTo)).thenComparing(ComponentDTO::getSubName, Comparator.nullsLast(String::compareTo)));
 
         return components;
+    }
+
+    /**
+     * I riferimenti a contenuti storici possono avere name nullo: in tal caso
+     * recupera il nome dell'entità referenziata senza modificare il contenuto.
+     */
+    private String contentComponentName(ZoonContent content, String tenantId) {
+        Reference reference = content.getContent();
+        if (reference != null && reference.getName() != null && !reference.getName().isBlank()) {
+            return reference.getName();
+        }
+        if (reference != null && reference.getId() != null) {
+            try {
+                String entityName = findById(reference.getId(), tenantId).getEntityName();
+                if (entityName != null && !entityName.isBlank()) {
+                    return entityName;
+                }
+            } catch (ResourceNotFoundBusinessException e) {
+                // La versione referenziata può essere stata ritirata: usa l'etichetta salvata.
+            }
+        }
+        if (content.getLabel() != null && content.getLabel().getIt() != null
+                && !content.getLabel().getIt().isBlank()) {
+            return content.getLabel().getIt();
+        }
+        if (reference != null && reference.getLabelIT() != null && !reference.getLabelIT().isBlank()) {
+            return reference.getLabelIT();
+        }
+        return content.getId().toHexString();
     }
 
     /**

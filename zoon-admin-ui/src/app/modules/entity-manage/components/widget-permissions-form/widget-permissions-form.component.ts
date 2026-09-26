@@ -380,41 +380,27 @@ export class WidgetPermissionsFormComponent implements OnInit, OnDestroy {
   filterAutocomplete(search: string, fcn: string): void {
     const query = typeof search === 'string' ? (search).toLowerCase() : '';
     const selectedIds = this.getSelectedComponents(fcn).map(item => item.id);
-    console.log('selected', selectedIds, ' fcn ', fcn)
+    const matches = (item: IComponents) =>
+      !selectedIds.includes(item.id) && this.componentDisplayName(item).toLowerCase().includes(query);
     switch (fcn) {
       case 'readableComponent':
-        this.filteredReadableComponents = this.allComponentsReadWrite.filter(item =>
-            !selectedIds.includes(item.id) && (
-              item.name?.toLowerCase().includes(query) ||
-              (item.subName?.toLowerCase().includes(query) ?? false) // todo gestire piu lingue
-            )
-        );
+        this.filteredReadableComponents = this.allComponentsReadWrite.filter(matches);
         break;
       case 'writableComponent':
-        this.filteredWritableComponents = this.allComponentsReadWrite.filter(item =>
-            !selectedIds.includes(item.id) && (
-              item.name?.toLowerCase().includes(query) ||
-              (item.subName?.toLowerCase().includes(query) ?? false) // todo gestire piu lingue
-            )
-        );
+        this.filteredWritableComponents = this.allComponentsReadWrite.filter(matches);
         break;
       case 'addableComponent':
-        this.filteredAddableComponents = this.allComponentsAddRem.filter(item =>
-            !selectedIds.includes(item.id) && (
-              item.name?.toLowerCase().includes(query) ||
-              (item.subName?.toLowerCase().includes(query) ?? false) // todo gestire piu lingue
-            )
-        );
+        this.filteredAddableComponents = this.allComponentsAddRem.filter(matches);
         break;
       case 'removableComponent':
-        this.filteredRemovableComponents = this.allComponentsAddRem.filter(item =>
-            !selectedIds.includes(item.id) && (
-              item.name?.toLowerCase().includes(query) ||
-              (item.subName?.toLowerCase().includes(query) ?? false) // todo gestire piu lingue
-            )
-        );
+        this.filteredRemovableComponents = this.allComponentsAddRem.filter(matches);
         break;
     }
+  }
+
+  componentDisplayName(item: IComponents): string {
+    const name = item.name?.trim() || item.enLabel?.trim() || item.subName?.trim() || item.id;
+    return item.subName && name !== item.subName ? `${name} ${item.subName}` : name;
   }
 
   /**

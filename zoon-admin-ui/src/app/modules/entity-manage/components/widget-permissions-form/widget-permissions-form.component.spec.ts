@@ -107,6 +107,31 @@ describe('WidgetPermissionsFormComponent', () => {
     expect(component.permissionForm.get('label')?.value).toBe('Permessi Documento');
   });
 
+  it('shows and selects a multiple content even if the API omits its name', async () => {
+    await setup('permission-1', {
+      id: 'permission-1',
+      entityId: ENTITY_ID,
+      addableComponent: null
+    });
+    const fascicolo = {
+      id: 'content-1',
+      content: true,
+      properties: false,
+      structuredProperties: false,
+      name: null,
+      subName: null,
+      enLabel: 'Fascicolo'
+    } as any;
+    component.allComponentsAddRem = [fascicolo];
+    component.filterAutocomplete('', 'addableComponent');
+    expect(component.filteredAddableComponents).toEqual([fascicolo]);
+    expect(component.componentDisplayName(fascicolo)).toBe('Fascicolo');
+
+    component.onSelect(fascicolo, 'addableComponent');
+    expect(component.getSelectedComponents('addableComponent')).toEqual([fascicolo]);
+    expect(component.filteredAddableComponents).toEqual([]);
+  });
+
   it('updates an existing permission', async () => {
     await setup('permission-1', {
       id: 'permission-1',
