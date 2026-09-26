@@ -34,6 +34,7 @@ public class EventHandlerAdapter implements EventHandler {
         EventDocument eventDocument = eventMapper.domainObj2OutputObject(event);
         eventDocument.setCreationDate(new Date());
         eventDocument.setCreationUser(event.getUsername());
+        eventDocument.setStatus(EventDocument.EventStatus.PENDING);
 
         eventStoreAdapter.persistEvent(eventDocument, event.getTenantId());
         events.publishEvent(event);

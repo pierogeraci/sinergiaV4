@@ -15,6 +15,8 @@ public class EventDocument extends BaseZoonDocument {
     private Object data;
     private EventStatus status;
     private String type;
+    private String entityId;
+    private String errorMessage;
 
     public enum EventStatus {
         PENDING,

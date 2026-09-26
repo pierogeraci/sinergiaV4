@@ -1,6 +1,7 @@
 package it.hndigee.zoonengine.infrastructure.mapper;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import it.hndigee.zoonengine.domain.event.RegisterZoonEntityEvent;
 import it.hndigee.zoonengine.domain.event.ZoonEvent;
 import it.hndigee.zoonengine.domain.exception.TechnicalException;
 import it.hndigee.zoonengine.infrastructure.persistence.entity.EventDocument;
@@ -19,6 +20,9 @@ public class EventMapper implements DomainObj2OutputObjMapper<ZoonEvent, EventDo
             eventDocument.setCloudEventId(zoonEvent.getCloudEvent().getId());
             eventDocument.setTenantId(zoonEvent.getTenantId());
             eventDocument.setType(zoonEvent.getCloudEvent().getType());
+            if (zoonEvent instanceof RegisterZoonEntityEvent entityEvent) {
+                eventDocument.setEntityId(entityEvent.getEntityId());
+            }
             if (zoonEvent.getCloudEvent().getData() != null) {
                 eventDocument.setData(objectMapper.readValue(zoonEvent.getCloudEvent().getData().toBytes(), Object.class));
             } else {

@@ -8,6 +8,10 @@ import it.hndigee.zoonengine.infrastructure.persistence.entity.EventDocument;
 import org.springframework.stereotype.Component;
 
 import java.util.Date;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static it.hndigee.zoonengine.domain.exception.BusinessExceptionErrorCode.*;
@@ -29,6 +33,8 @@ public class EventStoreService implements EventStoreOutputPort {
     private static final String COLLECTION_NAME = "Events";
     private static final String EVENT_ID_FIELD = "cloudEventId";
     private static final String MODIFICATION_USER = "EventStoreAdapter";
+    private static final String ZOON_ENTITY_CREATED = "ZoonEntityCreated";
+    private static final String ZOON_ENTITY_UPDATED = "ZoonEntityUpdated";
 
     /**
      * Costruttore del service di Event Store.
@@ -74,6 +80,79 @@ public class EventStoreService implements EventStoreOutputPort {
         }
     }
 
+    @Override
+    public Optional<EventDocument> findLatestZoonEntityEvent(
+            org.bson.types.ObjectId entityId, String entityName, String databaseName) {
+        try {
+            List<EventDocument> events = mongoDbAdapter.findDocumentListByFieldEqualsTo(
+                    "entityId", entityId.toHexString(), databaseName, COLLECTION_NAME, EventDocument.class);
+            events = events.stream()
+                    .filter(this::isZoonEntitySyncEvent)
+                    .toList();
+            // Before entity IDs were recorded explicitly, ObjectId was serialized into
+            // a lossy JSON object. A unique entity name is the safe legacy lookup.
+            if (events.isEmpty() && entityName != null) {
+                events = mongoDbAdapter.findDocumentListByFieldEqualsTo(
+                        "data.entityName", entityName, databaseName, COLLECTION_NAME, EventDocument.class);
+                events = events.stream()
+                        .filter(this::isZoonEntitySyncEvent)
+                        .toList();
+            }
+            return events.stream()
+                    .max(Comparator.comparing(EventDocument::getCreationDate,
+                                    Comparator.nullsFirst(Date::compareTo))
+                            .thenComparing(EventDocument::getId,
+                                    Comparator.nullsFirst(org.bson.types.ObjectId::compareTo)));
+        } catch (Exception e) {
+            throw new TechnicalException("Technical error while finding latest entity sync event: "
+                    + e.getMessage(), ERROR_FINDING_ZOON_EVENT_ERROR_CODE, e);
+        }
+    }
+
+    private boolean isZoonEntitySyncEvent(EventDocument event) {
+        return ZOON_ENTITY_CREATED.equals(event.getType()) || ZOON_ENTITY_UPDATED.equals(event.getType());
+    }
+
+    @Override
+    public Optional<EventDocument> claimZoonEntityEventForRetry(
+            String eventId, String entityId, String databaseName) {
+        Optional<EventDocument> optionalEvent = findEventByCloudEventId(eventId, databaseName);
+        if (optionalEvent.isEmpty()) {
+            return Optional.empty();
+        }
+
+        EventDocument event = optionalEvent.get();
+        if (event.getStatus() != EventDocument.EventStatus.ERROR
+                || !(ZOON_ENTITY_CREATED.equals(event.getType()) || ZOON_ENTITY_UPDATED.equals(event.getType()))) {
+            return Optional.empty();
+        }
+
+        Date now = new Date();
+        Map<String, Object> fieldsToUpdate = new HashMap<>();
+        fieldsToUpdate.put("status", EventDocument.EventStatus.PENDING.name());
+        fieldsToUpdate.put("modificationDate", now);
+        fieldsToUpdate.put("modificationUser", MODIFICATION_USER);
+        fieldsToUpdate.put("errorMessage", null);
+        fieldsToUpdate.put("entityId", entityId);
+        boolean claimed = mongoDbAdapter.updateFieldsIfFieldEqualsTo(
+                event.getId(),
+                "status",
+                EventDocument.EventStatus.ERROR.name(),
+                fieldsToUpdate,
+                databaseName,
+                COLLECTION_NAME
+        );
+        if (!claimed) {
+            return Optional.empty();
+        }
+
+        event.setStatus(EventDocument.EventStatus.PENDING);
+        event.setModificationDate(now);
+        event.setModificationUser(MODIFICATION_USER);
+        event.setErrorMessage(null);
+        return Optional.of(event);
+    }
+
     /**
      * Aggiorna lo stato di un evento a PROCESSED impostando utente e data di modifica.
      *
@@ -94,6 +173,7 @@ public class EventStoreService implements EventStoreOutputPort {
         event.setModificationDate(new Date());
         event.setModificationUser(MODIFICATION_USER);
         event.setStatus(EventDocument.EventStatus.PROCESSED);
+        event.setErrorMessage(null);
         mongoDbAdapter.update(event, databaseName, COLLECTION_NAME);
 
     }
@@ -107,7 +187,11 @@ public class EventStoreService implements EventStoreOutputPort {
      */
     @Override
     public void updateEventAsInError(String eventId, String databaseName) {
+        updateEventAsInError(eventId, databaseName, null);
+    }
 
+    @Override
+    public void updateEventAsInError(String eventId, String databaseName, String errorMessage) {
             Optional<EventDocument> optionalEvent = findEventByCloudEventId(eventId, databaseName);
 
             if (optionalEvent.isEmpty()) {
@@ -118,6 +202,7 @@ public class EventStoreService implements EventStoreOutputPort {
             event.setModificationDate(new Date());
             event.setModificationUser(MODIFICATION_USER);
             event.setStatus(EventDocument.EventStatus.ERROR);
+            event.setErrorMessage(errorMessage);
             mongoDbAdapter.update(event, databaseName, COLLECTION_NAME);
 
     }

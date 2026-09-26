@@ -1,4 +1,4 @@
-import {Component, OnInit} from '@angular/core';
+import {Component, OnDestroy, OnInit} from '@angular/core';
 import {FormBuilder, FormGroup, Validators} from '@angular/forms';
 import {MatDialog} from '@angular/material/dialog';
 import {ActivatedRoute, Router} from '@angular/router';
@@ -21,9 +21,10 @@ import {SecondHeaderService} from '../../../shared/components/widget-second-head
 import {ManageEntityMenuService} from '../../services/manage-entity-menu.service';
 import {HttpRuleService} from '../../../client/services/http-rule.service';
 import {MatSelectChange} from '@angular/material/select'; // todo rimuovere da qui
+import {EMPTY, expand, Subscription, switchMap, timer} from 'rxjs';
 
 // interfaces
-import {IEntity} from '../../models/interfaces';
+import {IEntity, IEntitySyncStatus} from '../../models/interfaces';
 import {IRule} from '../../../client/models/interface';
 
 // settings
@@ -35,7 +36,7 @@ import {CREATION_RULE, TITLE_RULE, VALIDATION_RULE} from '../../../client/models
   templateUrl: './widget-entity-form.component.html',
   styleUrls: ['./widget-entity-form.component.scss']
 })
-export class WidgetEntityFormComponent implements OnInit {
+export class WidgetEntityFormComponent implements OnInit, OnDestroy {
   // Entity's FormGroup
   entityForm: FormGroup;
   // check if is loading
@@ -46,6 +47,8 @@ export class WidgetEntityFormComponent implements OnInit {
   idEntity: string;
   // entity Obj
   entityObj: IEntity;
+  entitySyncStatus: IEntitySyncStatus | null = null;
+  private syncStatusSubscription?: Subscription;
 
   editorOptions = {
     theme: 'vs-light',
@@ -156,6 +159,10 @@ export class WidgetEntityFormComponent implements OnInit {
       }
     });
   }
+
+  ngOnDestroy(): void {
+    this.syncStatusSubscription?.unsubscribe();
+  }
   // Lifecycle hooks - Angular  (end)
 
   /**
@@ -163,11 +170,13 @@ export class WidgetEntityFormComponent implements OnInit {
    */
   initEntity(): void {
     this.isLoading = true;
+    this.entitySyncStatus = null;
     this._httpEntitySrv.getEntity(this.idEntity)
       .subscribe({
         next: (response: IEntity) => {
           this.entityObj = response;
           this.setFormField();
+          this.watchEntitySyncStatus(response.id ?? this.idEntity);
           this.isLoading = false;
         },
         error: (error: any) => {
@@ -454,6 +463,47 @@ export class WidgetEntityFormComponent implements OnInit {
         error: (error: any) => {
           this.isLoading = false;
           // visualizzazione errore gestito nel service
+        }
+      });
+  }
+
+  retryEntitySync(): void {
+    if (!this.idEntity || this.entitySyncStatus?.status !== 'ERROR') {
+      return;
+    }
+    this._httpEntitySrv.retryEntitySync(this.idEntity)
+      .subscribe({
+        next: status => {
+          this.entitySyncStatus = status;
+          this.watchEntitySyncStatus(this.idEntity);
+        },
+        error: () => {
+          // L'errore è già mostrato dal servizio HTTP.
+        }
+      });
+  }
+
+  private watchEntitySyncStatus(entityId: string): void {
+    if (!entityId) {
+      return;
+    }
+    this.syncStatusSubscription?.unsubscribe();
+    this.syncStatusSubscription = this._httpEntitySrv.getEntitySyncStatus(entityId)
+      .pipe(
+        expand(status => status.status === 'PENDING'
+          ? timer(1000).pipe(switchMap(() => this._httpEntitySrv.getEntitySyncStatus(entityId)))
+          : EMPTY)
+      )
+      .subscribe({
+        next: status => {
+          if (this.idEntity === entityId) {
+            this.entitySyncStatus = status;
+          }
+        },
+        error: () => {
+          if (this.idEntity === entityId) {
+            this.entitySyncStatus = {status: 'UNKNOWN'};
+          }
         }
       });
   }

@@ -18,6 +18,7 @@ import it.hndigee.zoonengine.domain.utils.ConstEvent;
 import it.hndigee.zoonengine.infrastructure.rest.adapter.RestTemplateService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.bson.types.ObjectId;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -52,7 +53,11 @@ public class ZoonEntityListener implements ZoonAsyncEventListener<RegisterZoonEn
             objectMapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
             // I dati del CloudEvent sono serializzati come byte JSON (vedi ZoonEvent):
             // il cast a JsonParser fallirebbe sempre con ClassCastException a runtime.
-            ZoonEntity zoonEntity = objectMapper.readValue(data.toBytes(), ZoonEntity.class);
+            com.fasterxml.jackson.databind.JsonNode eventData = objectMapper.readTree(data.toBytes());
+            ZoonEntity zoonEntity = objectMapper.treeToValue(eventData, ZoonEntity.class);
+            if (eventData.hasNonNull("syncEntityId")) {
+                zoonEntity.setId(new ObjectId(eventData.get("syncEntityId").asText()));
+            }
             switch (eventType) {
                 case ZOON_ENTITY_CREATED, ZOON_ENTITY_UPDATED -> {
                     Map<String, Object> body = new HashMap<>();
@@ -87,7 +92,12 @@ public class ZoonEntityListener implements ZoonAsyncEventListener<RegisterZoonEn
 
         } catch (Exception e) {
             log.error("Error procesando RegisterZoonEntityEvent: {}", e.getMessage(), e);
-            eventStoreAdapter.updateEventAsInError(cloudEvent.getId(), tenantId);
+            String errorMessage = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+            errorMessage = errorMessage.replaceAll("[\\r\\n]+", " ");
+            if (errorMessage.length() > 300) {
+                errorMessage = errorMessage.substring(0, 300);
+            }
+            eventStoreAdapter.updateEventAsInError(cloudEvent.getId(), tenantId, errorMessage);
             throw new TechnicalException("Error procesando RegisterZoonEntityEvent", TECHNICAL_ERROR_FAILED_CALLING_MICROSERVICE_ERROR_CODE, e);
         }
     }

@@ -44,6 +44,26 @@
         </div>
       </div>
     </ng-container>
+    <div class="col-12 mt-2" *ngIf="!!idEntity && entitySyncStatus as sync">
+      <div class="d-flex align-items-center gap-2" aria-live="polite"
+           [ngClass]="{'text-danger': sync.status === 'ERROR'}">
+        <mat-icon aria-hidden="true">
+          {{ sync.status === 'PROCESSED' ? 'cloud_done' : sync.status === 'ERROR' ? 'cloud_off' : 'cloud_sync' }}
+        </mat-icon>
+        <strong>{{ 'form.entity.sync.label' | translate }}</strong>
+        <span>{{ ('form.entity.sync.' + sync.status) | translate }}</span>
+        <span *ngIf="sync.lastAttemptDate">
+          {{ sync.lastAttemptDate | date : 'dd/MM/yyyy HH:mm' }}
+        </span>
+        <button *ngIf="sync.status === 'ERROR'" type="button" mat-stroked-button
+                (click)="retryEntitySync()">
+          {{ 'form.entity.sync.retry' | translate }}
+        </button>
+      </div>
+      <p *ngIf="sync.status === 'ERROR' && sync.errorMessage" class="mb-0 mt-1" role="alert">
+        {{ 'form.entity.sync.errorDetail' | translate }}: {{ sync.errorMessage }}
+      </p>
+    </div>
 
     <form [formGroup]="entityForm" class="container-fluid">
 

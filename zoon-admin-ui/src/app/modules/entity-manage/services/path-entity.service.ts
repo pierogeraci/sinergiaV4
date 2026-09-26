@@ -9,6 +9,8 @@ export class PathEntityService {
   private _entity = 'api/zoonentity';
   private _search = '/search';
   private _deliveryStatusEntity = '/{id}/deliverystatus/{devStatus}';
+  private _syncStatusEntity = '/{id}/sync-status';
+  private _retryEntitySync = '/{id}/sync/retry';
   private _components = '/components';
   private _multiple_components = '/{id}/components/multiple';
 
@@ -21,6 +23,8 @@ export class PathEntityService {
   private _ALL_ENTITIES = this._entity + '/';
   private _ALL_ENTITIES_EXCLUDING_ID = this._entity + this._id + '/';
   private _DELIVERY_STATUS = this._entity + this._deliveryStatusEntity;
+  private _SYNC_STATUS = this._entity + this._syncStatusEntity;
+  private _RETRY_SYNC = this._entity + this._retryEntitySync;
   private _ALL_COMPONENTS  = this._entity + this._id + this._components;
   private _MULTIPLE_COMPONENTS  = this._entity + this._multiple_components;
 
@@ -66,6 +70,14 @@ export class PathEntityService {
    */
   deliveryStatusEntity(): string {
     return this._environmentSrv.basePath + this._DELIVERY_STATUS;
+  }
+
+  syncStatusEntity(): string {
+    return this._environmentSrv.basePath + this._SYNC_STATUS;
+  }
+
+  retryEntitySync(): string {
+    return this._environmentSrv.basePath + this._RETRY_SYNC;
   }
 
   /**

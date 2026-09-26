@@ -8,12 +8,14 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import it.hndigee.zoonengine.application.inputport.ZoonEntityUseCase;
 import it.hndigee.zoonengine.application.mapper.ZoonEntityMapper;
+import it.hndigee.zoonengine.domain.service.ZoonEntitySyncService;
 import it.hndigee.zoonengine.domain.exception.BusinessRuleViolationException;
 import it.hndigee.zoonengine.domain.model.ZoonEntity;
 import it.hndigee.zoonengine.domain.model.search.SearchCriteria;
 import it.hndigee.zoonengine.infrastructure.rest.data.request.admin.ZoonEntityDTO;
 import it.hndigee.zoonengine.infrastructure.rest.data.request.admin.ZoonEntityResponseDTO;
 import it.hndigee.zoonengine.infrastructure.rest.data.response.admin.ComponentDTO;
+import it.hndigee.zoonengine.infrastructure.rest.data.response.admin.ZoonEntitySyncStatusDTO;
 import it.hndigee.zoonengine.infrastructure.rest.data.response.search.SearchResults;
 import it.hndigee.zoonengine.infrastructure.security.SecurityUtils;
 import lombok.RequiredArgsConstructor;
@@ -36,6 +38,7 @@ public class ZoonEntityController {
     private final ZoonEntityUseCase zoonEntityUseCase;
     private final ZoonEntityMapper zoonEntityMapper;
     private final SecurityUtils securityUtils;
+    private final ZoonEntitySyncService zoonEntitySyncService;
 
     @PostMapping("/")
     @Operation(summary = "Creazione zoonEntity", description = "Crea un'entità Zoon con i dati forniti")
@@ -60,6 +63,26 @@ public class ZoonEntityController {
 
         ZoonEntityDTO updatedZoonEntityDTO = zoonEntityMapper.domainObj2InputRequestObj(zoonEntityUseCase.findById(id, tenantId));
         return ResponseEntity.ok(updatedZoonEntityDTO);
+    }
+
+    @GetMapping("/{id}/sync-status")
+    @Operation(summary = "Recupera lo stato di sincronizzazione dell'entità")
+    public ResponseEntity<ZoonEntitySyncStatusDTO> getEntitySyncStatus(@PathVariable ObjectId id) {
+        String tenantId = securityUtils.getRealmNameFromToken();
+        // Verifica che l'ID appartenga a una versione attuale e accessibile.
+        ZoonEntity entity = zoonEntityUseCase.findById(id, tenantId);
+        return ResponseEntity.ok(zoonEntitySyncService.getStatus(id, entity.getEntityName(), tenantId));
+    }
+
+    @PutMapping("/{id}/sync/retry")
+    @Operation(summary = "Riprova la sincronizzazione fallita dell'entità")
+    public ResponseEntity<ZoonEntitySyncStatusDTO> retryEntitySync(@PathVariable ObjectId id) {
+        String tenantId = securityUtils.getRealmNameFromToken();
+        String currentUser = securityUtils.getCurrentUserInfo().get("preferred_username").toString();
+        // Il retry accetta solo l'ID della versione corrente e non riscrive l'entità.
+        ZoonEntity entity = zoonEntityUseCase.findById(id, tenantId);
+        return ResponseEntity.ok(zoonEntitySyncService.retry(
+                id, entity.getEntityName(), tenantId, currentUser));
     }
 
     @PutMapping("/{id}")

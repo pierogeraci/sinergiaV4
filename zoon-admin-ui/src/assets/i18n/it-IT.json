@@ -54,6 +54,15 @@
       "title": "ENTITY",
       "new-title": "Nuovo tipo di entità",
       "draw-title": "L'entità non risulta pubblicata. Si ricorda di cliccare sulla funzionalità 'Pubblica' per renderla visibile sul client.",
+      "sync": {
+        "label": "Sincronizzazione Client",
+        "UNKNOWN": "Stato non disponibile",
+        "PENDING": "Sincronizzazione in corso",
+        "PROCESSED": "Disponibile nel Client",
+        "ERROR": "Sincronizzazione non riuscita: le modifiche non sono arrivate al Client",
+        "retry": "Riprova sincronizzazione",
+        "errorDetail": "Errore"
+      },
       "label": {
         "entityName": "Nome",
         "parentId": "Tipo Base",

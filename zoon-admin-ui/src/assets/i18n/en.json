@@ -20,6 +20,15 @@
     "entity": {
       "title": "ENTITY",
       "new-title": "New entity type",
+      "sync": {
+        "label": "Client synchronization",
+        "UNKNOWN": "Status not available",
+        "PENDING": "Synchronization in progress",
+        "PROCESSED": "Available in the Client",
+        "ERROR": "Synchronization failed; changes have not reached the Client",
+        "retry": "Retry synchronization",
+        "errorDetail": "Error"
+      },
       "label": {
         "entityName": "Name",
         "parentId": "Base type",

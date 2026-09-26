@@ -8,7 +8,7 @@ import {catchError, map, Observable, throwError} from 'rxjs';
 import {PathEntityService} from "./path-entity.service";
 import {SnackbarService} from "../../shared/components/widget-snackbar/services/snackbar.service";
 // interfaces
-import {IComponents, IEntity} from '../models/interfaces';
+import {IComponents, IEntity, IEntitySyncStatus} from '../models/interfaces';
 import {SearchResults} from '../../shared/models/general-interface';
 
 @Injectable({
@@ -43,6 +43,26 @@ export class HttpEntityService {
            return throwError(() => err);
         })
       );
+  }
+
+  getEntitySyncStatus(idEntity: string): Observable<IEntitySyncStatus> {
+    const url = this._pathEntitySrv.syncStatusEntity().replace('{id}', idEntity);
+    return this._http.get<IEntitySyncStatus>(url).pipe(
+      catchError(err => {
+        this._snackbarSrv.viewNotice('error', err.error || 'INTERNAL_SERVER_ERROR');
+        return throwError(() => err);
+      })
+    );
+  }
+
+  retryEntitySync(idEntity: string): Observable<IEntitySyncStatus> {
+    const url = this._pathEntitySrv.retryEntitySync().replace('{id}', idEntity);
+    return this._http.put<IEntitySyncStatus>(url, null).pipe(
+      catchError(err => {
+        this._snackbarSrv.viewNotice('error', err.error || 'INTERNAL_SERVER_ERROR');
+        return throwError(() => err);
+      })
+    );
   }
 
     /**

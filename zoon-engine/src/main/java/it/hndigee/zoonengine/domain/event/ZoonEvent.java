@@ -52,4 +52,17 @@ public class ZoonEvent<T> extends ApplicationEvent {
         this.tenantId = tenantId;
         this.username = username;
     }
+
+    public ZoonEvent(Object source, CloudEvent cloudEvent, String tenantId, String username) {
+        super(source);
+        if (tenantId == null) {
+            throw new IllegalArgumentException(TENANT_ID_NULL_ERROR_CODE);
+        }
+        if (username == null) {
+            throw new IllegalArgumentException(USERNAME_NULL_ERROR_CODE);
+        }
+        this.cloudEvent = cloudEvent;
+        this.tenantId = tenantId;
+        this.username = username;
+    }
 }

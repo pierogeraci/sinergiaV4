@@ -37,6 +37,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.Supplier;
 
@@ -396,6 +397,33 @@ public class MongoDbAdapter<T> implements MongoDbOutputPort<T> {
 
         log.info("Document found with {}: {} in collection: {}", fieldName, fieldValue, collectionName);
         return doc;
+    }
+
+    /**
+     * Aggiorna un documento solo se un suo campo ha ancora il valore atteso.
+     * Usato per acquisire in modo atomico un evento ERROR prima di ritentarlo,
+     * evitando che due richieste concorrenti lo pubblichino entrambe.
+     */
+    public boolean updateFieldsIfFieldEqualsTo(ObjectId id, String conditionField, Object expectedValue,
+                                                Map<String, Object> fieldsToUpdate, String databaseName,
+                                                String collectionName) {
+        if (id == null || StringUtils.isEmpty(conditionField)) {
+            throw new IllegalArgumentException(FIELD_NAME_NULL_ERROR_CODE);
+        }
+        if (StringUtils.isEmpty(databaseName) || StringUtils.isEmpty(collectionName)) {
+            throw new IllegalArgumentException(DATABASE_NAME_NULL_ERROR_CODE);
+        }
+
+        Query query = new Query(new Criteria().andOperator(
+                Criteria.where("_id").is(id),
+                Criteria.where(conditionField).is(expectedValue),
+                Criteria.where("endDate").is(null)
+        ));
+        Update update = new Update();
+        fieldsToUpdate.forEach(update::set);
+        UpdateResult result = inDb(databaseName,
+                () -> mongoTemplate.updateFirst(query, update, collectionName));
+        return result.getModifiedCount() > 0;
     }
 
     @Override

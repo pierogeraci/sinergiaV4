@@ -46,6 +46,13 @@ export interface IEntity extends baseZoonDocument{
   creatable: boolean; // true = bottone Crea visibile nel Client UI, false = nascosto
 }
 
+export interface IEntitySyncStatus {
+  status: 'UNKNOWN' | 'PENDING' | 'PROCESSED' | 'ERROR';
+  eventId?: string | null;
+  lastAttemptDate?: string | Date | null;
+  errorMessage?: string | null;
+}
+
 // property interface
 export interface IProperty extends baseZoonDocument {
   id?: string;
