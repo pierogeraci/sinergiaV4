@@ -56,6 +56,19 @@ public class ZoonContentService implements ZoonContentUseCase {
         Content2Entity relation = new Content2Entity(new ObjectId(), zoonContent.getId(), zoonContent.getContent().getId(), new ArrayList<>(List.of(entityId)));
         relation = content2EntityUseCase.create(relation, tenantId, currentUser);
 
+        // FIX: resolve the content reference's name/labels BEFORE the ZoonContent is added to the
+        // entity and persisted. Previously this enrichment happened only on the object returned to
+        // the caller, after zoonEntityUseCase.update() had already persisted the entity with the raw
+        // request's Reference (id only, name null) — leaving contentName permanently missing in Mongo
+        // and breaking any consumer (e.g. hierarchy creation options) that matches by content name
+        // instead of re-resolving it from contentId.
+        ObjectId contentReferenceId = contentReference.getId();
+        String contentReferenceName = contentReference.getEntityName();
+        String contentReferenceLabelIT = contentReference.getLabelSingle().getIt();
+        String contentReferenceLabelEN = contentReference.getLabelSingle().getEn();
+        zoonContent.setContent(new Reference(contentReferenceId, contentReferenceName, contentReferenceLabelIT, contentReferenceLabelEN,
+                zoonContent.getContent().getIncludeDescendants()));
+
         // Operate only on the target entity for creation (no propagation to children)
         ZoonEntity affectedEntity = targetEntity;
         if (affectedEntity.getContents().stream().anyMatch(content -> content.getContent().getName().equals(zoonContent.getContent().getName()))) {
@@ -78,14 +91,8 @@ public class ZoonContentService implements ZoonContentUseCase {
         String newEntityLabelIT = newEntity.getLabelSingle().getIt();
         String newEntityLabelEN = newEntity.getLabelSingle().getEn();
 
-        ObjectId contentReferenceId = contentReference.getId();
-        String contentReferenceName = contentReference.getEntityName();
-        String contentReferenceLabelIT = contentReference.getLabelSingle().getIt();
-        String contentReferenceLabelEN = contentReference.getLabelSingle().getEn();
-
         ZoonContent createdContent = findByIdAndEntityId(zoonContent.getId(), newEntityId, tenantId);
         createdContent.setEntity(new Reference(newEntityId, newEntityName, newEntityLabelIT, newEntityLabelEN, null));
-        createdContent.setContent(new Reference(contentReferenceId, contentReferenceName, contentReferenceLabelIT, contentReferenceLabelEN, null));
 
         publishCreateEvent(createdContent, tenantId, currentUser);
 
@@ -104,6 +111,15 @@ public class ZoonContentService implements ZoonContentUseCase {
         ObjectId oldContentId = zoonContent.getId();
         zoonContent.setId(new ObjectId());
         ObjectId newContentId = zoonContent.getId();
+
+        // FIX: resolve the content reference's name/labels BEFORE the ZoonContent is persisted into
+        // the entity's contents (see the matching fix in create()). Without this, the entity was
+        // persisted with the raw request's Reference (id only, name null), leaving contentName
+        // permanently missing in Mongo for updated contents too.
+        ZoonEntity contentReferenceForEnrichment = zoonEntityUseCase.findById(zoonContent.getContent().getId(), tenantId);
+        zoonContent.setContent(new Reference(contentReferenceForEnrichment.getId(), contentReferenceForEnrichment.getEntityName(),
+                contentReferenceForEnrichment.getLabelSingle().getIt(), contentReferenceForEnrichment.getLabelSingle().getEn(),
+                zoonContent.getContent().getIncludeDescendants()));
 
         createNewContent2EntityRelation(zoonContent, tenantId, currentUser);
 

@@ -1589,6 +1589,9 @@ public class ItemService implements ItemUseCase {
             List<ZoonPermission> permissions = resolveLatestPermissionDefinitions(
                     selectedPermissions != null ? selectedPermissions : List.of(),
                     entity);
+            log.warn("DEBUG_FASCICOLO entity={} policies={} jobs={} selectedPermissions={} resolvedPermissions={} addableComponents={}",
+                    entityName, policies.size(), jobs.size(), selectedPermissions.size(), permissions.size(),
+                    permissions.stream().map(p -> p.getName() + ":" + (p.getAddableComponent() == null ? "null" : p.getAddableComponent().stream().map(Component::getName).toList())).toList());
             ItemPermissionsDTO currentPermissions = getPermissionsItemDTO(
                     permissions);
 
