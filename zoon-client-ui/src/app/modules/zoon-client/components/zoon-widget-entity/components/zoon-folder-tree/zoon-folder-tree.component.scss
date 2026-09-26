@@ -2,9 +2,19 @@
   display: block;
 }
 
+.zoon-folder-tree__header {
+  padding: 9px 13px;
+  border-bottom: 1px solid #e7ecf2;
+}
+
+.zoon-folder-tree__heading {
+  color: #243a5c;
+  font-weight: 700;
+}
+
 .zoon-folder-tree__content {
   margin: 0;
-  padding: 8px 10px;
+  padding: 12px 10px;
 }
 
 mat-tree {
