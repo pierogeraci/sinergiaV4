@@ -1,0 +1,70 @@
+[
+  {
+    "_id": {
+      "$oid": "6a8173360bdc8b72ad5752a6"
+    },
+    "entityId": {
+      "$oid": "6a9b6a69fdc2ce716ae035a1"
+    },
+    "childrenIds": [],
+    "_class": "it.hndigee.zoonengine.infrastructure.persistence.entity.ZoonEntityHierarchyListDocument",
+    "modificationDate": {
+      "$date": {
+        "$numberLong": "1788570217489"
+      }
+    },
+    "modificationUser": "admin"
+  },
+  {
+    "_id": {
+      "$oid": "6a8721f60a68860a98353ccd"
+    },
+    "entityId": {
+      "$oid": "6a8721f60a68860a98353ccb"
+    },
+    "childrenIds": [],
+    "_class": "it.hndigee.zoonengine.infrastructure.persistence.entity.ZoonEntityHierarchyListDocument"
+  },
+  {
+    "_id": {
+      "$oid": "6ab2fc690df5e57bf9fc2999"
+    },
+    "entityId": {
+      "$oid": "6ab7cb8bbb2c6077dc7aaf5f"
+    },
+    "childrenIds": [],
+    "_class": "it.hndigee.zoonengine.infrastructure.persistence.entity.ZoonEntityHierarchyListDocument",
+    "modificationDate": {
+      "$date": {
+        "$numberLong": "1790430091417"
+      }
+    },
+    "modificationUser": "admin"
+  },
+  {
+    "_id": {
+      "$oid": "6ab2fceb0df5e57bf9fc29b1"
+    },
+    "entityId": {
+      "$oid": "6ab7cb8bbb2c6077dc7aaf50"
+    },
+    "childrenIds": [],
+    "_class": "it.hndigee.zoonengine.infrastructure.persistence.entity.ZoonEntityHierarchyListDocument",
+    "modificationDate": {
+      "$date": {
+        "$numberLong": "1790430091242"
+      }
+    },
+    "modificationUser": "admin"
+  },
+  {
+    "_id": {
+      "$oid": "6ab7c8f6bb2c6077dc7aa929"
+    },
+    "entityId": {
+      "$oid": "6ab7c8f6bb2c6077dc7aa928"
+    },
+    "childrenIds": [],
+    "_class": "it.hndigee.zoonengine.infrastructure.persistence.entity.ZoonEntityHierarchyListDocument"
+  }
+]
