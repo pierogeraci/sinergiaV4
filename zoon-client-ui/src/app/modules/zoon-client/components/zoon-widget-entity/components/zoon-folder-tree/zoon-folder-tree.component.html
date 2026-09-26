@@ -81,10 +81,10 @@
     <mat-nested-tree-node *matTreeNodeDef="let node; when: hasChild">
       <div class="zoon-folder-tree__node"
            [class.zoon-folder-tree__node--selected]="selectedNode?.id === node.id">
-        <button type="button" mat-icon-button matTreeNodeToggle class="zoon-folder-tree__toggle"
+        <button type="button" mat-icon-button class="zoon-folder-tree__toggle"
                 [attr.aria-label]="((treeControl.isExpanded(node) ? 'zoon-folder-tree.collapse' : 'zoon-folder-tree.expand') | translate) + ' ' + node.title"
                 [attr.aria-expanded]="treeControl.isExpanded(node)"
-                (click)="onNodeToggle(node)">
+                (click)="toggleNode(node)">
           <mat-icon>{{ treeControl.isExpanded(node) ? 'expand_more' : 'chevron_right' }}</mat-icon>
         </button>
         <button type="button" class="zoon-folder-tree__select"

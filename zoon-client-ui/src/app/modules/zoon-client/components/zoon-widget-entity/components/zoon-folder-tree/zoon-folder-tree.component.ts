@@ -268,6 +268,21 @@ export class ZoonFolderTreeComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   /**
+   * Toggle the expansion state of a node and load its children on first expand.
+   * Deliberately not using the matTreeNodeToggle directive on this button: pairing it with
+   * our own (click) handler on the same element made the two handlers race, so the chevron
+   * would rotate (treeControl already toggled) while onNodeToggle still read the pre-toggle
+   * state and bailed out - the branch never loaded even though the arrow looked "open".
+   * Toggling here, before loading, keeps state changes and side effects in one deterministic
+   * order.
+   * @param {IFolderTreeNode} node
+   */
+  toggleNode(node: IFolderTreeNode): void {
+    this.treeControl.toggle(node);
+    this.onNodeToggle(node);
+  }
+
+  /**
    * Close the panel
    */
   closeSideNav(): void {
