@@ -90,8 +90,21 @@ public class BeanConfig {
     }
 
     @Bean
-    ActionService actionService(CodeEngineOutPort codeEngineOutPort, MongoDbOutputPort<ItemDocument> mongoDbOutputPort, ItemDocumentMapper itemDocumentMapper, RuleUseCase ruleUseCase, ZoonActionUseCase actionUseCase, ZoonEntityUseCase zoonEntityUseCase, ZoonPolicyUseCase zoonPolicyUseCase, ItemSaveUseCase itemSaveUseCase) {
-        return new ActionService(codeEngineOutPort, mongoDbOutputPort, itemDocumentMapper, ruleUseCase, actionUseCase, zoonEntityUseCase, zoonPolicyUseCase, itemSaveUseCase);
+    ActionService actionService(CodeEngineOutPort codeEngineOutPort, MongoDbOutputPort<ItemDocument> mongoDbOutputPort, ItemDocumentMapper itemDocumentMapper, RuleUseCase ruleUseCase, ZoonActionUseCase actionUseCase, ZoonEntityUseCase zoonEntityUseCase, ZoonPolicyUseCase zoonPolicyUseCase, ItemSaveUseCase itemSaveUseCase, ItemDeleteUseCase itemDeleteUseCase) {
+        return new ActionService(codeEngineOutPort, mongoDbOutputPort, itemDocumentMapper, ruleUseCase, actionUseCase, zoonEntityUseCase, zoonPolicyUseCase, itemSaveUseCase, itemDeleteUseCase);
+    }
+
+    /**
+     * Cancellazione built-in dell'azione ELIMINA senza regola: item più versioni dei file,
+     * asset embedded, allegati e note collegate.
+     *
+     * <p>@Lazy su ZoonSDKUseCase: ZoonSDK passa da CodeEngineOutPort e chiuderebbe un ciclo
+     * di dipendenze fra bean, come già avviene per {@link #itemSaveService}.</p>
+     */
+    @Bean
+    @SuppressWarnings("rawtypes")
+    ItemDeleteService itemDeleteService(@org.springframework.context.annotation.Lazy ZoonSDKUseCase zoonSDKUseCase, MongoDbOutputPort<ItemDocument> mongoDbOutputPort, MongoDbFileManagementOutputPort fileManagementPort) {
+        return new ItemDeleteService(zoonSDKUseCase, mongoDbOutputPort, fileManagementPort);
     }
 
     /**

@@ -33,6 +33,8 @@ public interface MongoDbFileManagementOutputPort<T> {
 
     boolean deleteFileById(ObjectId id, String databaseName);
 
+    int deleteAllFilesByItemId(String itemId, String databaseName);
+
     ObjectId updateFile(ObjectId id, FileModel fileModel, String databaseName);
 
     ObjectId replaceMetadataFieldValue(ObjectId id, String fieldName, String newFieldValue, String databaseName);

@@ -125,7 +125,7 @@ export class WidgetActionsFormComponent implements OnInit, OnDestroy {
       entityId: ['']
     });
 
-    // When the action type changes, make ruleId required for all non-Salva types
+    // When the action type changes, make ruleId required only for custom actions
     this.subscriptionCollection.typeValueChanges =
       this.actionForm.get('type')!.valueChanges.subscribe(type => {
         this.updateRuleIdValidator(type);
@@ -262,14 +262,15 @@ export class WidgetActionsFormComponent implements OnInit, OnDestroy {
 
   /**
    * Updates the ruleId validator based on the selected action type.
-   * ruleId is required for all non-Salva types (e.g. Elimina, custom actions)
-   * because those types execute a rule at runtime via ruleUseCase.findById().
+   * The rule is only mandatory for custom actions: they have no built-in behaviour, so without
+   * a rule they would do nothing at runtime. Save and Delete run their built-in behaviour when
+   * no rule is selected, and the selected rule instead of it when one is.
    * @param type the currently selected action type string
    */
   private updateRuleIdValidator(type: string): void {
     const ruleIdControl = this.actionForm.get('ruleId');
     if (!ruleIdControl) return;
-    if (type && type !== this.actionSave) {
+    if (type === this.actionCustom) {
       ruleIdControl.setValidators([Validators.required]);
     } else {
       ruleIdControl.clearValidators();

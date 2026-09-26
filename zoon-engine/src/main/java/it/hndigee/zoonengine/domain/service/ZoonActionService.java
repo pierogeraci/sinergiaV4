@@ -38,6 +38,18 @@ public class ZoonActionService implements ZoonActionUseCase {
     }
 
 
+    /**
+     * La regola è obbligatoria solo per le azioni CUSTOM: sono l'unico tipo che non ha un
+     * comportamento built-in e che quindi, senza regola, non eseguirebbe nulla in runtime.
+     * SALVA ed ELIMINA eseguono il percorso built-in quando la regola non è configurata,
+     * e la regola scelta sull'azione quando c'è.
+     */
+    private void assertRuleIdConsistentWithType(ZoonAction zoonAction) {
+        if (zoonAction.getType() == ZoonAction.ZoonActionType.CUSTOM && zoonAction.getRuleId() == null) {
+            throw new IllegalArgumentException("BUSINESS_RULE_VIOLATION_ACTION_RULE_ID_REQUIRED");
+        }
+    }
+
     @Override
     public ZoonAction save(ZoonAction zoonAction, ObjectId entityId, String tenantId, String currentUser) {
 
@@ -47,12 +59,7 @@ public class ZoonActionService implements ZoonActionUseCase {
         if (entityId == null) {
             throw new IllegalArgumentException(OBJECT_ID_NULL_ERROR_CODE);
         }
-        // Non-SALVA actions (e.g. ELIMINA, custom) must always have a ruleId:
-        // at execution time the engine does ruleUseCase.findById(action.getRuleId(), tenantId)
-        // which will NPE/404 if the ruleId is missing.
-        if (zoonAction.getType() != ZoonAction.ZoonActionType.SALVA && zoonAction.getRuleId() == null) {
-            throw new IllegalArgumentException("BUSINESS_RULE_VIOLATION_ACTION_RULE_ID_REQUIRED");
-        }
+        assertRuleIdConsistentWithType(zoonAction);
         if (zoonAction.getId() == null) {
             zoonAction.setId(new ObjectId());
             zoonAction.setCreationUser(currentUser);
@@ -118,12 +125,7 @@ public class ZoonActionService implements ZoonActionUseCase {
         if (zoonAction == null) {
             throw new IllegalArgumentException("ZoonAction cannot be null");
         }
-        // Non-SALVA actions (e.g. ELIMINA, custom) must always have a ruleId:
-        // at execution time the engine does ruleUseCase.findById(action.getRuleId(), tenantId)
-        // which will NPE/404 if the ruleId is missing.
-        if (zoonAction.getType() != ZoonAction.ZoonActionType.SALVA && zoonAction.getRuleId() == null) {
-            throw new IllegalArgumentException("BUSINESS_RULE_VIOLATION_ACTION_RULE_ID_REQUIRED");
-        }
+        assertRuleIdConsistentWithType(zoonAction);
         if (entityId == null) {
             throw new IllegalArgumentException(OBJECT_ID_NULL_ERROR_CODE);
         }

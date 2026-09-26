@@ -447,6 +447,87 @@ public class MongoDbFileManagementAdapter<T> implements MongoDbFileManagementOut
         return true;
     }
 
+    /**
+     * Cancella fisicamente tutti i file GridFS collegati a un item: ogni versione (anche quelle
+     * già cancellate logicamente, che altrimenti resterebbero come chunk orfani) e le relative
+     * thumbnail. Include il file legacy il cui {@code _id} coincide con l'id dell'item, usato
+     * dagli asset embedded creati prima dell'introduzione di {@code metadata.itemId}.
+     *
+     * @param itemId       id dell'item proprietario dei file
+     * @param databaseName tenant/database su cui operare
+     * @return             numero di file GridFS effettivamente cancellati
+     */
+    @Override
+    public int deleteAllFilesByItemId(String itemId, String databaseName) {
+        if (StringUtils.isEmpty(itemId)) {
+            throw new IllegalArgumentException(ITEM_ID_NULL_ERROR_CODE);
+        }
+        if (StringUtils.isEmpty(databaseName)) {
+            throw new IllegalArgumentException(DATABASE_NAME_NULL_ERROR_CODE);
+        }
+
+        GridFsTemplate gridFsTemplate = getGridFsTemplate(databaseName);
+
+        // Nessun filtro su metadata.endDate: vanno rimosse anche le versioni cancellate
+        // logicamente, altrimenti resterebbero in GridFS dopo la cancellazione dell'item.
+        List<Criteria> ownershipCriteria = new ArrayList<>();
+        ownershipCriteria.add(Criteria.where(METADATA_FIELD + ITEM_ID).is(itemId));
+        if (ObjectId.isValid(itemId)) {
+            ownershipCriteria.add(Criteria.where("_id").is(new ObjectId(itemId)));
+        }
+        Query query = Query.query(new Criteria().orOperator(ownershipCriteria.toArray(new Criteria[0])));
+
+        List<GridFSFile> files = StreamSupport
+                .stream(gridFsTemplate.find(query).spliterator(), false)
+                .toList();
+        if (files.isEmpty()) {
+            log.debug("Nessun file GridFS collegato all'item {} nel database {}", itemId, databaseName);
+            return 0;
+        }
+
+        Set<ObjectId> fileIdsToDelete = new LinkedHashSet<>();
+        for (GridFSFile file : files) {
+            fileIdsToDelete.add(file.getObjectId());
+            Document metadata = file.getMetadata();
+            Object thumbnailReference = metadata == null ? null : metadata.get(THUMBNAIL_ID);
+            // La thumbnail è un accessorio della versione: se il riferimento non è valido non
+            // deve impedire la cancellazione del file principale.
+            if (thumbnailReference instanceof ObjectId thumbnailId) {
+                fileIdsToDelete.add(thumbnailId);
+            } else if (thumbnailReference != null && ObjectId.isValid(thumbnailReference.toString())) {
+                fileIdsToDelete.add(new ObjectId(thumbnailReference.toString()));
+            } else if (thumbnailReference != null) {
+                log.warn("Riferimento thumbnail non valido ({}) sul file {} dell'item {}",
+                        thumbnailReference, file.getObjectId(), itemId);
+            }
+        }
+
+        int deleted = 0;
+        List<String> failures = new ArrayList<>();
+        for (ObjectId fileId : fileIdsToDelete) {
+            try {
+                withEnsureRetry(databaseName,
+                        () -> { gridFsTemplate.delete(Query.query(Criteria.where("_id").is(fileId))); return true; });
+                deleted++;
+            } catch (RuntimeException e) {
+                // Una singola cancellazione fallita non deve fermare le altre: si prosegue e
+                // l'esito parziale viene segnalato al chiamante al termine del ciclo.
+                log.error("Cancellazione del file GridFS {} dell'item {} fallita: {}", fileId, itemId, e.getMessage());
+                failures.add(fileId + ": " + e.getMessage());
+            }
+        }
+        if (!failures.isEmpty()) {
+            // Restituire solo il conteggio dei successi farebbe passare per completata una
+            // pulizia che ha lasciato file orfani in GridFS.
+            throw new TechnicalException(
+                    "Deletion of GridFS files for item " + itemId + " partially failed: " + String.join("; ", failures),
+                    TECHNICAL_ERROR_ERROR_CODE,
+                    new Exception("GridFS cleanup failed"));
+        }
+        log.info("Cancellati {} file GridFS collegati all'item {} nel database {}", deleted, itemId, databaseName);
+        return deleted;
+    }
+
     @Override
     public ObjectId updateFile(ObjectId id, FileModel fileModel, String databaseName) {
 

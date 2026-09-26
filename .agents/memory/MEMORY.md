@@ -79,3 +79,4 @@
 - [Figli asincroni nell'albero CDK](angular-cdk-nested-tree-lazy.md) — i nodi annidati CDK non vedono un array figli assegnato dopo il caricamento; serve un flusso per nodo.
 - [Avvio workflow Maven](maven-workflow-readiness.md) — un restart riuscito può precedere l'apertura della porta Java; attendere anche la fine della sincronizzazione di avvio.
 - [Classificazione lista asset](asset-list-entity-classification.md) — solo entità con flag documento/asset; classificare riga per riga e con lookup indipendente dallo stato di pubblicazione.
+- [Azioni: built-in o regola](action-builtin-vs-rule.md) — Salva/Elimina senza regola eseguono il built-in, Custom la esige; cancellazione a cascata: ordine, note multi-parent, pulizia parziale = errore.

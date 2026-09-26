@@ -1,6 +1,7 @@
 package it.hndigee.zoonengine.domain.service;
 
 import it.hndigee.zoonengine.application.inputport.ActionUseCase;
+import it.hndigee.zoonengine.application.inputport.ItemDeleteUseCase;
 import it.hndigee.zoonengine.application.inputport.ItemSaveUseCase;
 import it.hndigee.zoonengine.application.inputport.RuleUseCase;
 import it.hndigee.zoonengine.application.inputport.ZoonActionUseCase;
@@ -46,6 +47,7 @@ public class ActionService implements ActionUseCase {
     private final ZoonEntityUseCase zoonEntityUseCase;
     private final ZoonPolicyUseCase zoonPolicyUseCase;
     private final ItemSaveUseCase itemSaveUseCase;
+    private final ItemDeleteUseCase itemDeleteUseCase;
 
     /**
      * Esegue una singola azione su un Item risolvendo la regola associata all'azione.
@@ -116,23 +118,58 @@ public class ActionService implements ActionUseCase {
         }
 
         if (action.getType() == ZoonAction.ZoonActionType.SALVA) {
-            // Regola di creazione/salvataggio: quando è configurata sull'entità sostituisce
+            // La regola scelta sull'azione ha la precedenza: è la configurazione più specifica,
+            // ed è quella che l'utente vede nel form dell'azione. In sua assenza vale ancora la
+            // regola di creazione/salvataggio configurata sull'entità, che sostituisce
             // integralmente la persistenza built-in. L'autorizzazione (policy/ACE del nodo di
             // workflow) resta quella verificata sopra: la regola decide come salvare, non se
             // l'utente è abilitato all'azione.
-            // Nota: il campo persistito si chiama ancora securityRuleId; il nome è storico e non
-            // viene rinominato per non invalidare le configurazioni di entità già salvate.
+            // Nota: il campo persistito sull'entità si chiama ancora securityRuleId; il nome è
+            // storico e non viene rinominato per non invalidare le configurazioni già salvate.
+            if (action.getRuleId() != null) {
+                return executeSaveRule(ruleUseCase.findById(action.getRuleId(), tenantId), zoonEntity, action, item);
+            }
             if (zoonEntity.getSecurityRuleId() != null) {
-                return executeSaveRule(zoonEntity, action, item, tenantId);
+                return executeSaveRule(ruleUseCase.findById(zoonEntity.getSecurityRuleId(), tenantId), zoonEntity, action, item);
             }
             log.debug("Action '{}' is SALVA type — using built-in save path", actionName);
             Item savedItem = itemSaveUseCase.save(zoonEntity, item);
             return getActionResponse(savedItem, zoonEntity, action.getLabel(), false, Collections.emptyMap());
         }
 
+        if (action.getType() == ZoonAction.ZoonActionType.ELIMINA && action.getRuleId() == null) {
+            // Cancellazione built-in: l'item e le risorse tecniche che vivono solo insieme a lui
+            // (versioni dei file, asset embedded, allegati e note). I controlli di ammissibilità
+            // sono quelli standard della cancellazione, eseguiti dentro il percorso built-in.
+            log.debug("Action '{}' is ELIMINA type without rule — using built-in delete path", actionName);
+            // Il flag inviato al client segue l'esito reale: dichiarare cancellato un item
+            // ancora presente farebbe uscire il Client dal dettaglio senza motivo.
+            boolean deleted = itemDeleteUseCase.deleteItemWithLinkedResources(item, item.getCurrentUserInfo());
+            if (!deleted) {
+                log.warn("Built-in delete of item '{}' did not remove it", item.getId());
+            }
+            return getActionResponse(item, zoonEntity, action.getLabel(), deleted, Collections.emptyMap());
+        }
+
         Rule rule = ruleUseCase.findById(action.getRuleId(), tenantId);
         Object ruleResponse = codeEngineOutPort.executeRule(rule.getName(), rule.getCode(), getParametersFromItem(item));
-        return getActionResponse(item, zoonEntity, action.getLabel(), false, ruleResponse);
+        // Un'azione ELIMINA con regola cancella solo se la regola lo fa davvero: il flag inviato al
+        // client viene dedotto dallo stato dell'item, non dal tipo dichiarato dell'azione.
+        boolean deleted = action.getType() == ZoonAction.ZoonActionType.ELIMINA && isNoLongerPersisted(item);
+        return getActionResponse(item, zoonEntity, action.getLabel(), deleted, ruleResponse);
+    }
+
+    /**
+     * Verifica se l'item non è più leggibile dal percorso standard (cancellato logicamente o
+     * rimosso). Un item mai persistito non è considerato cancellato: non c'era nulla da eliminare.
+     */
+    private boolean isNoLongerPersisted(Item item) {
+        if (item.getId() == null) {
+            return false;
+        }
+        return mongoDbOutputPort
+                .findByIdNotDeleted(item.getId(), item.getTenantId(), item.getCollectionName(), ItemDocument.class)
+                .isEmpty();
     }
 
     /**
@@ -153,9 +190,8 @@ public class ActionService implements ActionUseCase {
      * in quel caso l'assenza di identificativi sull'item viene solo segnalata a log, perché la
      * risposta di rifiuto è responsabilità della regola stessa.</p>
      */
-    private Object executeSaveRule(ZoonEntity zoonEntity, ZoonAction action, Item item, String tenantId)
+    private Object executeSaveRule(Rule saveRule, ZoonEntity zoonEntity, ZoonAction action, Item item)
             throws CompileException, ClassNotFoundException, InvocationTargetException, NoSuchMethodException, InstantiationException, IllegalAccessException {
-        Rule saveRule = ruleUseCase.findById(zoonEntity.getSecurityRuleId(), tenantId);
         log.debug("Action '{}' is SALVA type — built-in save replaced by rule '{}'", action.getName(), saveRule.getName());
         Object ruleResponse = codeEngineOutPort.executeRule(saveRule.getName(), saveRule.getCode(), getParametersFromItem(item));
 
