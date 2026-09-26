@@ -114,24 +114,6 @@
             </div>
             <!-- End Icon open tab -->
 
-            <!-- Open app -->
-            <div class="tab-app px-2 zs-font-size--14 zs-font-weight--500 zs-text-capitalize zs-text-color--white"
-                 [ngStyle]="{ 'background-color': selectedApp.color+(30)}">
-              <!-- The color is set by the admin? -->
-              <div class="zs-width--40 zs-height--40 zs-align-items--center-o-v zs-borders__border-radius--50"
-                   [ngStyle]="{ 'background-color': selectedApp.color}">
-                <img *ngIf="!!imageApps[selectedApp.code]?.image"
-                     class="zs-size--36 zs-borders__border-radius--50 zoon-cursor--default"
-                     [src]="imageApps[selectedApp.code].image">
-              </div>
-
-              <span *ngIf="screenWidth >= 768"
-                    class="ms-2 zs-font-condesed app-text--truncate zs-font-weight--700 zs-font-size--16"
-                    [ngStyle]="{ 'color': selectedApp.color}">
-                {{ !!selectedApp?.nameMultilingual ? selectedApp?.nameMultilingual[language] : '' }}
-              </span>
-            </div>
-            <!-- Open app -->
           </div>
           <!-- End Icon app and name app -->
 
