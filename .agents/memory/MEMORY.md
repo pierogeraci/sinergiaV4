@@ -72,4 +72,4 @@
 - [Creazione in gerarchia (Fase 8): endpoint e test diretto](hierarchy-create-in-folder.md) — creationOptions fail-closed, parentId propagato via header su tutta la catena new-item, e come bypassare l'UI (login/recaptcha) per testare via curl.
 - [Liste facoltative nei permessi](optional-permission-lists.md) — permessi persistiti possono omettere addable/removable; aggiornare contenuti senza dereferenziare liste nulle.
 - [Nomi dei contenuti nei permessi](content-permission-display-names.md) — il contenuto può essere multiplo ma sparire dal menu se il riferimento ha name nullo.
-- [Reference persistito prima dell'arricchimento](content-reference-persisted-before-enrichment.md) — contentName mancava su Mongo perché risolto dopo il save, non prima; rompe i match per nome (es. creationOptions).
+- [Nomi dei riferimenti ai contenuti](content-reference-persisted-before-enrichment.md) — arricchire prima del save e preservare i metadati durante la cascata di versionamento; gli storici richiedono lookup per ID.

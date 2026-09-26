@@ -1,10 +1,14 @@
 ---
 name: Reference persistito prima dell'arricchimento del nome
-description: ZoonContent con contentName mancante su Mongo perché il nome viene risolto dopo il salvataggio, non prima.
+description: Il nome del contenuto può sparire sia al salvataggio iniziale sia quando si propaga una nuova versione dell'entità contenuta.
 ---
 
 In `ZoonContentService.create()`/`update()`, il `ZoonContent` veniva aggiunto ai `contents` dell'entità e persistito su Mongo usando il `Reference` grezzo della richiesta (solo `contentId`, senza `name`/label). Il `Reference` arricchito con nome ed etichette risolte dall'entità target veniva costruito solo DOPO il salvataggio, sull'oggetto restituito al chiamante — quindi il documento Mongo restava con `contentName` assente per sempre, anche se la risposta HTTP mostrava il nome corretto.
 
 **Why:** qualunque consumer che confronta per nome del content (es. `getHierarchyCreationOptions` che verifica `addable.contains(contentEntityName)`) falliva silenziosamente per contenuti byReference creati/modificati prima della fix, anche con permessi (`addableComponent`) corretti e job/policy risolti bene. Il sintomo osservabile era "Nessun elemento creabile qui" nonostante il dropdown Admin UI mostrasse l'opzione come selezionabile.
 
-**How to apply:** quando un servizio costruisce un `Reference`/oggetto denormalizzato risolvendo id→nome da un'altra entità, l'arricchimento deve avvenire PRIMA di aggiungere l'oggetto alla struttura che viene persistita, non dopo. Se si sospetta questo pattern altrove, cercare codice che fa `entity.getX().add(rawInput)` seguito da un `update()`/save, e solo più avanti costruisce un `Reference` "corretto" sull'oggetto di ritorno. Bonifica dati esistenti: ri-salvare via API legittima (PUT update), mai mutazione Mongo manuale.
+Un secondo percorso può vanificare anche il salvataggio corretto: la cascata di versionamento dell'entità contenuta sostituiva il riferimento dentro l'entità contenitore con un nuovo ID e tutti gli altri campi null. Così una versione di Archivio con `contentName` presente è tornata a non averlo dopo tre versionamenti successivi di Fascicolo.
+
+**Why:** correggere solo la creazione/aggiornamento del contenuto ha dato un successo temporaneo; i successivi versionamenti hanno riprodotto lo stesso menu vuoto. Le versioni già salvate senza nome rimangono comunque in uso.
+
+**How to apply:** quando si sostituisce l'ID di un riferimento, conservare nome, etichette e flag non-ID, risolvendoli dalla nuova entità se lo snapshot è incompleto. Nei percorsi gerarchici, se il nome denormalizzato è assente, risolverlo dal `contentId` con il tenant corrente e fallire chiuso se l'entità non esiste; la sola presenza di un nome non concede mai il permesso addable. Per bonificare dati esistenti tramite scrittura usare solo API legittime, mai mutazioni Mongo manuali.

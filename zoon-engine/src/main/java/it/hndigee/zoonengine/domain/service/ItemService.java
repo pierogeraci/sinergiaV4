@@ -523,7 +523,8 @@ public class ItemService implements ItemUseCase {
             if (!Boolean.TRUE.equals(content.getByReference()) || content.getContent() == null) {
                 continue;
             }
-            String contentEntityName = content.getContent().getName();
+            String contentEntityName = HierarchyContentResolver.name(
+                    content.getContent(), tenantId, zoonEntityUseCase);
             if (contentEntityName == null || !addable.contains(contentEntityName)) {
                 continue;
             }
@@ -1589,9 +1590,6 @@ public class ItemService implements ItemUseCase {
             List<ZoonPermission> permissions = resolveLatestPermissionDefinitions(
                     selectedPermissions != null ? selectedPermissions : List.of(),
                     entity);
-            log.warn("DEBUG_FASCICOLO entity={} policies={} jobs={} selectedPermissions={} resolvedPermissions={} addableComponents={}",
-                    entityName, policies.size(), jobs.size(), selectedPermissions.size(), permissions.size(),
-                    permissions.stream().map(p -> p.getName() + ":" + (p.getAddableComponent() == null ? "null" : p.getAddableComponent().stream().map(Component::getName).toList())).toList());
             ItemPermissionsDTO currentPermissions = getPermissionsItemDTO(
                     permissions);
 

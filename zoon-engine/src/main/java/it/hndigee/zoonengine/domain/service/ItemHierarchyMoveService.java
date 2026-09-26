@@ -129,7 +129,8 @@ public class ItemHierarchyMoveService implements ItemHierarchyMoveUseCase {
                     .filter(content -> Boolean.TRUE.equals(content.getByReference()))
                     .map(ZoonContent::getContent)
                     .filter(Objects::nonNull)
-                    .anyMatch(content -> content.getName().equals(sourceEntityName));
+                    .anyMatch(content -> Objects.equals(
+                            HierarchyContentResolver.name(content, tenantId, zoonEntityUseCase), sourceEntityName));
             if (!admitted) {
                 throw new BusinessRuleViolationException(
                         "Entity '" + sourceEntityName + "' is not an admitted byReference content of parent entity '"

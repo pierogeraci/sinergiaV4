@@ -1363,7 +1363,17 @@ public class ZoonEntityService implements ZoonEntityUseCase{
                     .filter(content -> content.getContent() != null && oldId.equals(content.getContent().getId()))
                     .findFirst()
                     .ifPresent(zoonContent -> {
-                        zoonContent.setContent(new Reference(newId, null, null, null, null));
+                        // A content reference is also used by hierarchy creation and permissions:
+                        // replacing it with an id-only reference loses the content name on every
+                        // version of the contained entity.
+                        ZoonEntity referencedEntity = findById(newId, tenantId);
+                        Reference previous = zoonContent.getContent();
+                        Multilingual label = referencedEntity.getLabelSingle();
+                        zoonContent.setContent(new Reference(
+                                newId, referencedEntity.getEntityName(),
+                                label != null ? label.getIt() : previous.getLabelIT(),
+                                label != null ? label.getEn() : previous.getLabelEN(),
+                                previous.getIncludeDescendants()));
                         update(container, tenantId, currentUser);
                     });
         } finally {

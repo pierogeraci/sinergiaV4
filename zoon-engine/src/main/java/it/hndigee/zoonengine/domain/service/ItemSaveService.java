@@ -191,7 +191,8 @@ public class ItemSaveService implements ItemSaveUseCase {
                 .filter(content -> Boolean.TRUE.equals(content.getByReference()))
                 .map(ZoonContent::getContent)
                 .filter(java.util.Objects::nonNull)
-                .anyMatch(content -> zoonEntity.getEntityName().equals(content.getName()));
+                .anyMatch(content -> zoonEntity.getEntityName().equals(
+                        HierarchyContentResolver.name(content, tenantId, zoonEntityUseCase)));
         if (!admitted) {
             throw new BusinessRuleViolationException(
                     "Entity '" + zoonEntity.getEntityName() + "' is not an admitted byReference content of parent entity '"
