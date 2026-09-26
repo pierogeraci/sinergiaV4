@@ -362,18 +362,36 @@ public class ZoonContentService implements ZoonContentUseCase {
     }
 
     private ZoonPermission removeComponentIdInPermission(ZoonPermission permission, ObjectId componentId) {
-        removeComponentList(permission.getReadableComponent().stream().filter(Component::isContent).toList(), componentId, permission::setReadableComponent);
-        removeComponentList(permission.getWritableComponent().stream().filter(Component::isContent).toList(), componentId, permission::setWritableComponent);
-        removeComponentList(permission.getAddableComponent().stream().filter(Component::isContent).toList(), componentId, permission::setAddableComponent);
-        removeComponentList(permission.getRemovableComponent().stream().filter(Component::isContent).toList(), componentId, permission::setRemovableComponent);
+        // FIX: le liste vanno passate intere. Il valore riscritto sul permesso è quello che
+        // resta dopo la rimozione: filtrando qui i soli componenti di tipo content si
+        // cancellerebbero dal permesso le proprietà, che non c'entrano con il content eliminato.
+        removeComponentList(permission.getReadableComponent(), componentId, permission::setReadableComponent);
+        removeComponentList(permission.getWritableComponent(), componentId, permission::setWritableComponent);
+        removeComponentList(permission.getAddableComponent(), componentId, permission::setAddableComponent);
+        removeComponentList(permission.getRemovableComponent(), componentId, permission::setRemovableComponent);
         return permission;
+    }
+
+    /**
+     * FIX: un permesso persistito può non avere affatto una delle quattro liste di componenti
+     * (tipicamente aggiungibili e rimovibili, mai valorizzate nel form dei permessi). Le liste
+     * assenti vanno attraversate come tali: restituisce null quando la lista manca, così i
+     * chiamanti la saltano invece di dereferenziarla o di sostituirla con una lista vuota.
+     */
+    private List<Component> contentComponentsOrNull(List<Component> components) {
+        if (components == null) return null;
+
+        return components.stream()
+                .filter(Objects::nonNull)
+                .filter(Component::isContent)
+                .toList();
     }
 
     private void removeComponentList(List<Component> components, ObjectId componentId, Consumer<List<Component>> setter) {
         if (components == null) return;
 
         List<Component> modifiableList = new ArrayList<>(components);
-        modifiableList.removeIf(component -> component != null && componentId.equals(component.getId()));
+        modifiableList.removeIf(component -> component != null && component.isContent() && componentId.equals(component.getId()));
         setter.accept(modifiableList);
     }
 
@@ -585,10 +603,10 @@ public class ZoonContentService implements ZoonContentUseCase {
     }
 
     private ZoonPermission updateContentIdInPermission(ZoonPermission permission, ObjectId oldContentId, ObjectId newContentId) {
-        updateContentList(permission.getReadableComponent().stream().filter(Component::isContent).toList(), oldContentId, newContentId);
-        updateContentList(permission.getWritableComponent().stream().filter(Component::isContent).toList(), oldContentId, newContentId);
-        updateContentList(permission.getAddableComponent().stream().filter(Component::isContent).toList(), oldContentId, newContentId);
-        updateContentList(permission.getRemovableComponent().stream().filter(Component::isContent).toList(), oldContentId, newContentId);
+        updateContentList(contentComponentsOrNull(permission.getReadableComponent()), oldContentId, newContentId);
+        updateContentList(contentComponentsOrNull(permission.getWritableComponent()), oldContentId, newContentId);
+        updateContentList(contentComponentsOrNull(permission.getAddableComponent()), oldContentId, newContentId);
+        updateContentList(contentComponentsOrNull(permission.getRemovableComponent()), oldContentId, newContentId);
 
         return permission;
     }
