@@ -57,8 +57,8 @@ zoon-folder-tree {
   }
 
   .zoon-folder-tree__node--selected {
-    background-color: #3673c6;
-    color: #fff;
+    background-color: #eaf1fc;
+    color: #1c4d91;
     font-weight: 600;
 
     &::after {
@@ -69,11 +69,11 @@ zoon-folder-tree {
       bottom: 8px;
       width: 3px;
       border-radius: 3px;
-      background-color: #fff;
+      background-color: #3673c6;
     }
 
     .zoon-folder-tree__select mat-icon {
-      color: #fff;
+      color: #3673c6;
     }
   }
 
