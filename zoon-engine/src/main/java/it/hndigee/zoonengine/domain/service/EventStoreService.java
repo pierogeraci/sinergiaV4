@@ -13,6 +13,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 import static it.hndigee.zoonengine.domain.exception.BusinessExceptionErrorCode.*;
 
@@ -35,6 +36,51 @@ public class EventStoreService implements EventStoreOutputPort {
     private static final String MODIFICATION_USER = "EventStoreAdapter";
     private static final String ZOON_ENTITY_CREATED = "ZoonEntityCreated";
     private static final String ZOON_ENTITY_UPDATED = "ZoonEntityUpdated";
+
+    private static final Comparator<EventDocument> EVENT_ORDER =
+            Comparator.comparing(EventDocument::getCreationDate, Comparator.nullsFirst(Date::compareTo))
+                    .thenComparing(EventDocument::getId,
+                            Comparator.nullsFirst(org.bson.types.ObjectId::compareTo));
+
+    @Override
+    public Map<String, EventDocument> findLatestZoonEntityEvents(
+            Map<String, String> entityNamesById, String databaseName) {
+        if (entityNamesById.isEmpty()) {
+            return Map.of();
+        }
+        try {
+            Map<String, EventDocument> byId = new HashMap<>();
+            Map<String, EventDocument> byName = new HashMap<>();
+            ObjectMapper mapper = new ObjectMapper();
+            for (String type : List.of(ZOON_ENTITY_CREATED, ZOON_ENTITY_UPDATED)) {
+                List<EventDocument> events = mongoDbAdapter.findDocumentListByFieldEqualsTo(
+                        "type", type, databaseName, COLLECTION_NAME, EventDocument.class);
+                for (EventDocument event : events) {
+                    if (event.getEntityId() != null && entityNamesById.containsKey(event.getEntityId())) {
+                        byId.merge(event.getEntityId(), event, (a, b) -> EVENT_ORDER.compare(a, b) >= 0 ? a : b);
+                    }
+                    String name = mapper.valueToTree(event.getData()).path("entityName").asText(null);
+                    if (name != null && entityNamesById.containsValue(name)) {
+                        byName.merge(name, event, (a, b) -> EVENT_ORDER.compare(a, b) >= 0 ? a : b);
+                    }
+                }
+            }
+            Map<String, EventDocument> result = new HashMap<>();
+            entityNamesById.forEach((id, name) -> {
+                EventDocument latest = byId.get(id);
+                if (latest == null) {
+                    latest = byName.get(name);
+                }
+                if (latest != null) {
+                    result.put(id, latest);
+                }
+            });
+            return result;
+        } catch (Exception e) {
+            throw new TechnicalException("Technical error while finding entity sync events: "
+                    + e.getMessage(), ERROR_FINDING_ZOON_EVENT_ERROR_CODE, e);
+        }
+    }
 
     /**
      * Costruttore del service di Event Store.

@@ -142,6 +142,7 @@ public class ZoonEntityController {
         String tenantId = securityUtils.getRealmNameFromToken();
 
         List<ZoonEntityResponseDTO> zoonEntities = zoonEntityUseCase.findAllByStatus(status, tenantId);
+        zoonEntitySyncService.attachStatuses(zoonEntities, tenantId);
 
         return ResponseEntity.ok(zoonEntities);
     }

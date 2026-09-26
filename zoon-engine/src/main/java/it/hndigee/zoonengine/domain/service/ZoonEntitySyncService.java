@@ -15,6 +15,10 @@ import org.springframework.stereotype.Service;
 import java.net.URI;
 import java.util.Date;
 import java.util.Optional;
+import java.util.Map;
+import java.util.stream.Collectors;
+import it.hndigee.zoonengine.infrastructure.rest.data.request.admin.ZoonEntityResponseDTO;
+import java.util.List;
 
 import static it.hndigee.zoonengine.domain.exception.BusinessExceptionErrorCode.BUSINESS_RULE_VIOLATION_ERROR_CODE;
 
@@ -40,6 +44,14 @@ public class ZoonEntitySyncService {
 
     public ZoonEntitySyncStatusDTO getStatus(ObjectId entityId, String entityName, String tenantId) {
         return toStatus(eventStore.findLatestZoonEntityEvent(entityId, entityName, tenantId));
+    }
+
+    public void attachStatuses(List<ZoonEntityResponseDTO> entities, String tenantId) {
+        Map<String, String> names = entities.stream().collect(Collectors.toMap(
+                ZoonEntityResponseDTO::getId, ZoonEntityResponseDTO::getEntityName, (a, b) -> a));
+        Map<String, EventDocument> events = eventStore.findLatestZoonEntityEvents(names, tenantId);
+        entities.forEach(entity -> entity.setSyncStatus(
+                toStatus(Optional.ofNullable(events.get(entity.getId()))).status()));
     }
 
     public ZoonEntitySyncStatusDTO retry(

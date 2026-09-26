@@ -29,6 +29,31 @@ class EventStoreServiceSyncRetryTest {
     private MongoDbAdapter<EventDocument> mongoDbAdapter;
 
     @Test
+    void loadsMenuStatusesInTwoQueriesAndPrefersCurrentVersionOverLegacyName() {
+        EventDocument legacy = event("legacy", "ZoonEntityCreated",
+                EventDocument.EventStatus.ERROR, new Date(3_000));
+        legacy.setEntityId(null);
+        legacy.setData(Map.of("entityName", "Fascicolo"));
+        EventDocument current = event("current", "ZoonEntityUpdated",
+                EventDocument.EventStatus.PENDING, new Date(2_000));
+        current.setEntityId(ENTITY_ID.toHexString());
+        current.setData(Map.of("entityName", "Fascicolo"));
+        when(mongoDbAdapter.findDocumentListByFieldEqualsTo(
+                "type", "ZoonEntityCreated", DATABASE, "Events", EventDocument.class))
+                .thenReturn(List.of(legacy));
+        when(mongoDbAdapter.findDocumentListByFieldEqualsTo(
+                "type", "ZoonEntityUpdated", DATABASE, "Events", EventDocument.class))
+                .thenReturn(List.of(current));
+
+        Map<String, EventDocument> result = new EventStoreService(mongoDbAdapter)
+                .findLatestZoonEntityEvents(Map.of(ENTITY_ID.toHexString(), "Fascicolo",
+                        "000000000000000000000002", "Altra"), DATABASE);
+
+        assertThat(result).containsOnlyKeys(ENTITY_ID.toHexString());
+        assertThat(result.get(ENTITY_ID.toHexString())).isSameAs(current);
+    }
+
+    @Test
     void findsNewestEntitySyncEventRatherThanAnOlderError() {
         EventDocument oldEvent = event("old-event", "ZoonEntityUpdated", EventDocument.EventStatus.ERROR,
                 new Date(1_000));

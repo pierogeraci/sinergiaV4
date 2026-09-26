@@ -24,4 +24,5 @@ public class ZoonEntityResponseDTO {
     private Boolean showInClientCatalog;
     private boolean systemEntity;
     private int deliveryStatus;
+    private String syncStatus;
 }

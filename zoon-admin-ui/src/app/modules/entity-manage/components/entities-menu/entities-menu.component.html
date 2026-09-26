@@ -91,6 +91,14 @@
               <div class="zs-width--150 text-truncate" (click)="idSelectedNode !== data.node.id ? gotoSelectedMenuVoice(data.node): null">
                 {{data.node.name | translate}}
               </div>
+              <mat-icon *ngIf="data.node.entityType === 'entity' && (data.node.syncStatus === 'ERROR' || data.node.syncStatus === 'PENDING')"
+                        class="sync-indicator ms-1"
+                        [class.text-danger]="data.node.syncStatus === 'ERROR'"
+                        [class.text-warning]="data.node.syncStatus === 'PENDING'"
+                        [matTooltip]="('form.entity.sync.' + data.node.syncStatus) | translate"
+                        [attr.aria-label]="('form.entity.sync.' + data.node.syncStatus) | translate">
+                {{data.node.syncStatus === 'ERROR' ? 'cloud_off' : 'cloud_sync'}}
+              </mat-icon>
 
               <!-- Only show the button if this is a first-level (child) item and ! systemEntity-->
               <ng-container *ngIf="((data.level === 1 || data.node.entityType === entityTypeChildrenTree.propertyStructured) && !data.node.systemEntity)">

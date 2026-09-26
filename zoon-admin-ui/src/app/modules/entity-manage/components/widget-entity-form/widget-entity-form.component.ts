@@ -475,6 +475,7 @@ export class WidgetEntityFormComponent implements OnInit, OnDestroy {
       .subscribe({
         next: status => {
           this.entitySyncStatus = status;
+          this.refreshEntityMenu();
           this.watchEntitySyncStatus(this.idEntity);
         },
         error: () => {
@@ -497,7 +498,11 @@ export class WidgetEntityFormComponent implements OnInit, OnDestroy {
       .subscribe({
         next: status => {
           if (this.idEntity === entityId) {
+            const wasPending = this.entitySyncStatus?.status === 'PENDING';
             this.entitySyncStatus = status;
+            if (wasPending && status.status !== 'PENDING') {
+              this.refreshEntityMenu();
+            }
           }
         },
         error: () => {

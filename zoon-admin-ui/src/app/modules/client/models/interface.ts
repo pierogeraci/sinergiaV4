@@ -12,6 +12,7 @@ export interface IEntityMenuVoice {
   entityType: string;
   parentNode?: string | null;
   state: string;
+  syncStatus?: 'UNKNOWN' | 'PENDING' | 'PROCESSED' | 'ERROR';
   icon?: string;
   iconColor?: string;
   children: any[] | null;
