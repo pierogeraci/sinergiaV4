@@ -20,3 +20,14 @@ memoria libera invece è sufficiente.
   riesce più nemmeno a partire e il workspace si riavvia portandosi giù tutti i workflow. Il recupero
   richiede di far ripartire l'infrastruttura e poi ogni servizio, poche alla volta.
 - Committare il lavoro **prima** di operazioni al limite delle risorse.
+
+## Mitigazione per WildFly nello stack completo
+Limitare i processori visibili alla JVM di WildFly con `-XX:ActiveProcessorCount=2` nelle sue
+`JAVA_OPTS` prima di avviare l'infrastruttura.
+
+**Why:** con tutti i servizi e KIE attivi lo stack era arrivato a circa 973/1024 thread/processi e
+un successivo reset ha lasciato i workflow falliti. Dopo il ripristino con questo limite, lo stack
+completo si è attestato a circa 741/1024; è una mitigazione osservata, non una garanzia assoluta.
+
+**How to apply:** dopo ogni reinstallazione di WildFly sotto `/home/runner/services`, aggiungere
+il flag a `standalone.conf` prima di avviare KIE; verificare comunque `pids.current` a stack completo.
