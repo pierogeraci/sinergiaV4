@@ -1,0 +1,18 @@
+[
+  {
+    "_id": {
+      "$oid": "6a805cc58540b645f1c08b42"
+    },
+    "name": "ADMIN",
+    "description": "Amministratore",
+    "_class": "RoleZoonDocument",
+    "applicationRoleKey": "6a8169cbfc04f6e702e614aa",
+    "applicationRoleName": "ADMIN",
+    "associatedGroupId": "6a8169cbfc04f6e702e614a9",
+    "associatedGroupName": "DEFAULT_GROUP",
+    "enabled": true,
+    "label": "Amministratore",
+    "searchable": true,
+    "tenantId": "master"
+  }
+]
