@@ -1,0 +1,118 @@
+[
+  {
+    "_id": {
+      "$oid": "6ab7e66b561a562ab75937b1"
+    },
+    "containerId": "",
+    "processId": "",
+    "type": "entity",
+    "data": {
+      "itemId": null,
+      "jcrUUID": null,
+      "favorite": "0",
+      "hasCollaborator": "0",
+      "isCollaborator": "0",
+      "matchingSearch": [],
+      "containerId": null,
+      "containerJcrUUID": null,
+      "entityName": "progetto",
+      "entityJcrName": "progetto",
+      "entityLabelMultilingual": {
+        "it": "Progetto",
+        "en": "Progetto"
+      },
+      "title": "progetto 1",
+      "repr": null,
+      "roleId": "entityContainerId",
+      "groupId": "entityContainerEntityContainerId",
+      "dataFine": "2026-09-30T00:00:00.000Z",
+      "dataInizio": "2026-09-01T00:00:00.000Z",
+      "descrizione": "progetto",
+      "titolo": "progetto 1",
+      "workflow": [],
+      "zoonFileAsset": {}
+    },
+    "permissions": {
+      "visible": [
+        "dataFine",
+        "dataInizio",
+        "descrizione",
+        "titolo",
+        "zoonNote",
+        "zoonAttachment",
+        "tag"
+      ],
+      "writable": [
+        "dataFine",
+        "dataInizio",
+        "descrizione",
+        "titolo"
+      ],
+      "addable": [
+        "zoonNote",
+        "zoonAttachment",
+        "tag"
+      ],
+      "removable": [
+        "zoonNote",
+        "zoonAttachment",
+        "tag"
+      ]
+    },
+    "actions": [
+      {
+        "name": "salva",
+        "labelMultilingual": {
+          "it": "Salva",
+          "en": "Salva"
+        },
+        "disabledIf": "",
+        "hiddenIf": "",
+        "postAction": "",
+        "preAction": "",
+        "actionType": "Salva",
+        "system": false,
+        "required": [
+          "titolo",
+          "dataFine",
+          "dataInizio"
+        ]
+      }
+    ],
+    "requiredAsset": {},
+    "currentUserInfo": {
+      "currentUser": "admin",
+      "currentRole": "6a805cc58540b645f1c08b42",
+      "currentProfile": "6a805ce18540b645f1c08b45",
+      "currentGroup": "6a8169cbfc04f6e702e614a9"
+    },
+    "zoonEntityModelId": {
+      "$oid": "6ab7e64f561a562ab75937b0"
+    },
+    "zoonParentId": {
+      "$oid": "6ab7bf6111cfa20a6e5a8a67"
+    },
+    "zoonAncestors": [
+      {
+        "$oid": "6ab7bb0811cfa20a6e5a845d"
+      },
+      {
+        "$oid": "6ab7bf6111cfa20a6e5a8a67"
+      }
+    ],
+    "creationUser": "admin",
+    "creationDate": {
+      "$date": {
+        "$numberLong": "1790436971611"
+      }
+    },
+    "modificationUser": "admin",
+    "modificationDate": {
+      "$date": {
+        "$numberLong": "1790436971784"
+      }
+    },
+    "tenantId": "master",
+    "_class": "it.hndigee.zoonengine.infrastructure.persistence.entity.ItemDocument"
+  }
+]

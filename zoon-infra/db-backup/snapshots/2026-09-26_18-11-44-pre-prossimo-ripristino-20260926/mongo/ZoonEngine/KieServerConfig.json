@@ -1,0 +1,22 @@
+[
+  {
+    "_id": {
+      "$oid": "6a9b5d7cb6e4623d70cbd8f5"
+    },
+    "tenantId": "master",
+    "password": "admin1!",
+    "type": "kie-server",
+    "url": "http://localhost:8180/kie-server/services/rest/server",
+    "username": "admin"
+  },
+  {
+    "_id": {
+      "$oid": "6a9b5e2dfdc2ce716ae034fe"
+    },
+    "tenantId": "ZoonEngine",
+    "url": "http://localhost:8180/kie-server/services/rest/server",
+    "username": "admin",
+    "password": "admin1!",
+    "_class": "it.hndigee.zoonengine.infrastructure.persistence.entity.JbpmServerConfigDocument"
+  }
+]
