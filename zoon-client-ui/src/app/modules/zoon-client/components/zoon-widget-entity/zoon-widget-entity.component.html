@@ -235,7 +235,7 @@
 
   <mat-sidenav-container role="main" [ngClass]="{'zoon__height-sidenv-container-entity': !uncleanMode}" class=" zoon__height-sidenv-container zs-bg-white" [hasBackdrop]="false">
     <!-- mat sidenav - folder tree (folder entities only) -->
-    <mat-sidenav #folderSidenav position="start" [opened]="showFolderTree && screenWidth > 840" [mode]="screenWidth > 840 ? 'side' : 'over'">
+    <mat-sidenav #folderSidenav class="zoon-folder-tree-sidenav" position="start" [opened]="showFolderTree && screenWidth > 840" [mode]="screenWidth > 840 ? 'side' : 'over'">
       <zoon-folder-tree *ngIf="showFolderTree"
                         [entityName]="entityName"
                          [entityConfig]="entityConfig"
