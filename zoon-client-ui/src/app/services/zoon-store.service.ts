@@ -18,6 +18,7 @@ import {
   StateBuffer,
   IAssetState,
   IEntitiesConfig,
+  IEntity,
   IEntityData,
   IApp,
 } from '../models';
@@ -375,20 +376,26 @@ export class ZoonStoreService {
   /**
    * Update selected app entities list
    */
-  updateCurrentAppEntitiesList(entityName: string, action: string): void {
+  updateCurrentAppEntitiesList(entityName: string, action: string, externalEntity?: IEntity): void {
     const selectedApp = (this.getCurrentStateProperty('app') as IApp);
     let updatedList;
 
     switch (action) {
       case 'add':
-        const entities = this.getClientInitConfig('entities');
-        const newEntity = entities.filter(elem => elem.key === entityName)[0];
+        if (!selectedApp?.entityList) {
+          return;
+        }
+        const entities = this.getClientInitConfig('entities') as IEntity[];
+        // A child entity opened from a folder may not belong to the initial app catalog.
+        // Use the navigation metadata supplied by the caller in that case.
+        const newEntity = externalEntity ?? entities?.find(elem => elem.key === entityName);
+        if (!newEntity) {
+          throw new Error(`No navigation metadata available for entity ${entityName}`);
+        }
 
         // add external entity
         if (!selectedApp.entityList.map(elem => elem.key).includes(entityName)) {
-          // set entity as external
-          newEntity.external = true;
-          updatedList = selectedApp.entityList.concat([newEntity]);
+          updatedList = selectedApp.entityList.concat([{...newEntity, external: true}]);
           // save selected app updated in the store
           this.setStoreData(updatedList, ['clientState', 'current', 'app', 'entityList']);
 

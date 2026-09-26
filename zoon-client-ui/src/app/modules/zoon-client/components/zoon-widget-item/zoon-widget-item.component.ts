@@ -610,14 +610,18 @@ export class ZoonWidgetItemComponent implements OnInit, OnDestroy {
    * Add entity on tab
    */
   addEntityOnTab(): void {
-    // get entities list by store
-    const initEntitiesList = this._zStoreSrv.getClientInitConfig('entities');
+    // Folder children may be absent from the initial app catalog. Their entity
+    // configuration has already been loaded before this method is called.
+    const initEntity = this._zStoreSrv.getClientInitConfig('entities')
+      ?.find(elem => elem.key === this.item.entityName);
+    const entityConfig = this.item.config;
 
     // check if the entity is 'temporary' and must be added on tab
     this._zClientSrv.addExternalEntity({
         key: this.item.entityName,
-        labelMultilingual: initEntitiesList.filter(elem => elem.key === this.item.entityName).map(entity => entity.labelMultilingual)[0],
-        type: initEntitiesList.filter(elem => elem.key === this.item.entityName).map(entity => entity.type)[0]
+        labelMultilingual: initEntity?.labelMultilingual ?? entityConfig.labelMultilingual,
+        type: initEntity?.type ?? 'entity',
+        zoonFolder: initEntity?.zoonFolder ?? entityConfig.zoonFolder
       }
     );
   }

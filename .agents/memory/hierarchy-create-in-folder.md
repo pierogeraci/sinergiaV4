@@ -26,6 +26,13 @@ description: Come funziona la creazione di cartelle/entità dentro un nodo della
 
 **How to apply:** nuovi ingressi alla creazione devono riutilizzare il flusso dello stato della lista, non fare solo `router.navigate` su `/item/create_new`.
 
+## Schede delle entità figlie
+L'elenco iniziale delle entità dell'app non è un catalogo completo delle entità apribili: una cartella può consentire di creare un tipo figlio assente da quell'elenco. Per la scheda del figlio usare la configurazione dell'entità caricata all'apertura, non presumere che il tipo sia presente nell'elenco iniziale.
+
+**Why:** all'apertura di un nuovo Fascicolo da Archivio, la ricerca del tipo nell'elenco iniziale restituiva `undefined`; l'aggiunta della scheda falliva prima che il form finisse di inizializzarsi.
+
+**How to apply:** i nuovi ingressi all'editor che aggiungono schede esterne devono passare allo store i metadati dell'entità aperta (nome, etichetta e tipo), anche quando non fa parte delle entità iniziali dell'app.
+
 ## Testare via curl bypassando l'UI (login locale)
 Il login via Angular UI (`/`) fa scattare spesso il flusso "password scaduta" con reCAPTCHA che fallisce su localhost (`Localhost is not in the list of supported domains`), bloccando ogni test e2e con testing subagent. Per bypassare:
 ```

@@ -311,7 +311,7 @@ export class ZoonClientService {
    */
   addExternalEntity(entity: IEntity): void {
     if (!!entity?.key) {
-      this._zStoreSrv.updateCurrentAppEntitiesList(entity.key, 'add');
+      this._zStoreSrv.updateCurrentAppEntitiesList(entity.key, 'add', entity);
     }
   }
 }
