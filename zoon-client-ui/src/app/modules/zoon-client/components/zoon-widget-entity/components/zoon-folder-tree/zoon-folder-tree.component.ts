@@ -11,7 +11,7 @@ import {ZoonLocaleService} from '../../../../../../services/zoon-locale.service'
 import {ZoonUtilitiesService} from '../../../../../zoon-common/services/zoon-utilities.service';
 
 // models
-import {IEntityData, IHierarchyNode} from '../../../../../../models';
+import {IEntity, IEntityData, IHierarchyNode} from '../../../../../../models';
 
 // const
 
@@ -41,6 +41,7 @@ interface IFolderTreeNode extends IHierarchyNode {
   children?: IFolderTreeNode[];
   loaded?: boolean;
   loading?: boolean;
+  loadError?: boolean;
   creationOptions?: ICreationOption[];
   creationOptionsLoading?: boolean;
 }
@@ -76,6 +77,7 @@ export class ZoonFolderTreeComponent implements OnInit, OnChanges, OnDestroy {
   treeControl = new NestedTreeControl<IFolderTreeNode>(node => node.children);
   treeDataSource = new MatTreeNestedDataSource<IFolderTreeNode>();
   treeLoading = false;
+  rootsLoadError = false;
 
   // null = root level selected (the list shows every item of the entity)
   selectedNode: IFolderTreeNode | null = null;
@@ -124,6 +126,15 @@ export class ZoonFolderTreeComponent implements OnInit, OnChanges, OnDestroy {
   optionLabel(option: ICreationOption): string {
     const label = this.language === 'en' ? option.labelEN : option.labelIT;
     return label || option.labelIT || option.labelEN || option.entityName;
+  }
+
+  /** The catalog label is plural; the full entity configuration carries the singular label. */
+  rootLabel(): string {
+    const entities = this._zStoreSrv.getClientInitConfig('entities') as IEntity[];
+    const labels = entities?.find(entity => entity.key === this.entityName)?.labelMultilingual;
+    const language = this.language || this._zLocaleSrv.getCurrentLanguage();
+    return (language === 'en' ? labels?.en : labels?.it)
+      || labels?.it || labels?.en || this.entityName || '';
   }
 
   /**
@@ -183,6 +194,7 @@ export class ZoonFolderTreeComponent implements OnInit, OnChanges, OnDestroy {
    * Load the top-level folders of the browsed entity
    */
   loadRoots(): void {
+    this.rootsLoadError = false;
     this.treeLoading = true;
     this._zClientHttpSrv.getHierarchyRoots(this.entityName)
       .pipe(
@@ -194,6 +206,8 @@ export class ZoonFolderTreeComponent implements OnInit, OnChanges, OnDestroy {
           this.treeDataSource.data = (response || []).filter(node => node.zoonFolder);
         },
         error: () => {
+          this.treeDataSource.data = [];
+          this.rootsLoadError = true;
           this._zUtilitiesSrv.viewSnackBar('error', null);
         }
       });
@@ -208,6 +222,7 @@ export class ZoonFolderTreeComponent implements OnInit, OnChanges, OnDestroy {
       return;
     }
 
+    node.loadError = false;
     node.loading = true;
     this._zClientHttpSrv.getHierarchyChildren(node.id)
       .pipe(
@@ -219,11 +234,10 @@ export class ZoonFolderTreeComponent implements OnInit, OnChanges, OnDestroy {
           node.children = (response || []).filter(child => child.zoonFolder);
           node.loaded = true;
           // reassign the data source so mat-tree picks up the new children
-          const data = this.treeDataSource.data;
-          this.treeDataSource.data = null;
-          this.treeDataSource.data = data;
+          this.treeDataSource.data = [...this.treeDataSource.data];
         },
         error: () => {
+          node.loadError = true;
           this._zUtilitiesSrv.viewSnackBar('error', null);
         },
         complete: () => {
