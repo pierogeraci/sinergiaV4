@@ -405,7 +405,7 @@
 
               <!-- case matchingSearch-->
               <div *ngSwitchCase="'matchingSearch'" class="zoon-col-md d-inline-block text-truncate zoon__preview-desc">
-                <div mat-chip class="mr-2" *ngFor="let match of doViewMatchText(name, item.data[name])">
+                <div mat-chip class="mr-2" *ngFor="let match of (showFolderTree ? folderLocationMatches(item) : doViewMatchText(name, item.data[name]))">
                   {{match}}
                 </div>
               </div>

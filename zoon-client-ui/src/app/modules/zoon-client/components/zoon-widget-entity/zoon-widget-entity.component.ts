@@ -84,9 +84,9 @@ import {
 import {FAIL_ERROR_EXECUTE_ACTIONS, SUCCESS_UPDATED_ITEMS_LIST} from '../../../zoon-common/config/config';
 
 // Exernal lib
-import {filter, finalize, startWith, switchMap} from 'rxjs/operators';
+import {catchError, filter, finalize, map, mergeMap, startWith, switchMap} from 'rxjs/operators';
 import {cloneDeep, flattenDeep, intersectionBy, isEqual, keyBy} from 'lodash';
-import {noop, Observable, Subject, timer} from 'rxjs';
+import {from, noop, Observable, of, Subject, Subscription, timer} from 'rxjs';
 import {differenceInHours, differenceInMinutes, differenceInSeconds} from 'date-fns';
 
 @Component({
@@ -186,6 +186,10 @@ export class ZoonWidgetEntityComponent implements OnInit, OnDestroy, OnChanges, 
   showFolderTree = false;
   // id of the folder selected in the tree; null/undefined = no folder filter (whole entity list)
   selectedFolderId: string = null;
+  // Parent titles are only fetched for the folder list. A missing/inaccessible parent
+  // stays blank rather than exposing an id or a title from an unfiltered lookup.
+  private folderLocations = new Map<string, string>();
+  private folderLocationRequests = new Subscription();
   // Only non-folder contents that the user may add to the selected folder belong in the header.
   selectedNormalCreationOptions: ICreationOption[] = [];
 
@@ -470,6 +474,7 @@ export class ZoonWidgetEntityComponent implements OnInit, OnDestroy, OnChanges, 
   }
 
   ngOnDestroy(): void {
+    this.folderLocationRequests.unsubscribe();
     // delete cache search on framework
     this.killSearchId();
     // close all matDialog
@@ -588,6 +593,9 @@ export class ZoonWidgetEntityComponent implements OnInit, OnDestroy, OnChanges, 
         if (!!this.subscriptionCollection.getSearchPaged) {
           this.subscriptionCollection.getSearchPaged.unsubscribe();
         }
+        this.folderLocationRequests.unsubscribe();
+        this.folderLocationRequests = new Subscription();
+        this.folderLocations.clear();
 
         this.subscriptionCollection.getSearchPaged =
           this.zwEntityHttpSrv.postSearchPaged(filters, this.entityName, this.selectedFolderId)
@@ -613,6 +621,7 @@ export class ZoonWidgetEntityComponent implements OnInit, OnDestroy, OnChanges, 
                   // direct list response: populate the table without count/paged calls
                   const items = Array.isArray(data) ? data : [];
                   this.itemsList.data = items;
+                  this.resolveFolderLocations(items);
                   this.countItemList = items.length;
                   this.recordsFiltered = items.length;
                   this.lastPage = true;
@@ -652,6 +661,7 @@ export class ZoonWidgetEntityComponent implements OnInit, OnDestroy, OnChanges, 
         .subscribe((response: IDataPaged) => {
             if (this.recordsFiltered === null) {
               this.itemsList.data = response.items;
+              this.resolveFolderLocations(response.items);
               // set checkbox selections
               this.clearSelectionMasterToogle();
               // view success snackbar
@@ -660,6 +670,7 @@ export class ZoonWidgetEntityComponent implements OnInit, OnDestroy, OnChanges, 
               }
             } else {
               this.itemsList.data = this.itemsList.data.concat(response.items);
+              this.resolveFolderLocations(response.items);
             }
             // render rows
             this.renderTableRows();
@@ -688,6 +699,41 @@ export class ZoonWidgetEntityComponent implements OnInit, OnDestroy, OnChanges, 
     if (!!this.entityTable) {
       this.entityTable.renderRows();
     }
+  }
+
+  /** Resolve each distinct parent once per result set, with bounded parallel requests. */
+  private resolveFolderLocations(items: any[]): void {
+    if (!this.showFolderTree || !Array.isArray(items)) {
+      return;
+    }
+    const parentIds = items.map(item => item.zoonParentId as string)
+      .filter(id => typeof id === 'string' && !!id && !this.folderLocations.has(id));
+    const distinctIds = Array.from(new Set(parentIds));
+    distinctIds.forEach(id => this.folderLocations.set(id, ''));
+    this.folderLocationRequests.add(from(distinctIds).pipe(
+      mergeMap(id => this._zClientHttpSrv.getHierarchyBreadcrumb(id).pipe(
+        map((path: {id: string; title: string}[]) => {
+          const parent = Array.isArray(path) ? path.find(entry => entry.id === id) : null;
+          return {id, title: parent && typeof parent.title === 'string' ? parent.title : ''};
+        }),
+        catchError(() => of({id, title: ''}))
+      ), 4)
+    ).subscribe(({id, title}) => {
+      this.folderLocations.set(id, title);
+    }));
+  }
+
+  folderLocationFor(item: any): string {
+    if (!item.zoonParentId) {
+      const label = item.data && item.data.entityLabelMultilingual;
+      return label ? String(this._zUtilitiesSrv.getObjValue(label)) : '';
+    }
+    return this.folderLocations.get(item.zoonParentId) || '';
+  }
+
+  folderLocationMatches(item: any): string[] {
+    const location = this.folderLocationFor(item);
+    return location ? [location] : [];
   }
 
   // All for the table - start ////////////////////
