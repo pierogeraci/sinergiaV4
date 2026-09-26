@@ -1290,7 +1290,9 @@ public class ZoonEntityService implements ZoonEntityUseCase{
             return;
         }
 
-        propagateNewIdToContainerEntities(oldEntity.getId(), newId, tenantId, currentUser);
+        // The new version is saved only after updateAssociations returns. Pass the entity
+        // being versioned rather than looking up newId before it exists in Mongo.
+        propagateNewIdToContainerEntities(oldEntity, newId, tenantId, currentUser);
     }
 
     /**
@@ -1306,7 +1308,8 @@ public class ZoonEntityService implements ZoonEntityUseCase{
      *   <li>la relazione viene ri-puntata al nuovo id, così non restano riferimenti obsoleti.</li>
      * </ul>
      */
-    private void propagateNewIdToContainerEntities(ObjectId oldId, ObjectId newId, String tenantId, String currentUser) {
+    private void propagateNewIdToContainerEntities(ZoonEntity referencedEntity, ObjectId newId, String tenantId, String currentUser) {
+        ObjectId oldId = referencedEntity.getId();
         for (Content2Entity relation : content2EntityUseCase.findByReferenceId(oldId, tenantId)) {
             boolean currentContainerUpdated = false;
             for (ObjectId containerId : new ArrayList<>(relation.getChildrenIds())) {
@@ -1314,7 +1317,7 @@ public class ZoonEntityService implements ZoonEntityUseCase{
                     log.debug("Cascata content→entity ignorata: l'entità contenitore {} non è la versione corrente", containerId);
                     continue;
                 }
-                updateContainerContentReference(containerId, oldId, newId, tenantId, currentUser);
+                updateContainerContentReference(containerId, referencedEntity, newId, tenantId, currentUser);
                 currentContainerUpdated = true;
             }
 
@@ -1341,7 +1344,8 @@ public class ZoonEntityService implements ZoonEntityUseCase{
         }
     }
 
-    private void updateContainerContentReference(ObjectId containerId, ObjectId oldId, ObjectId newId, String tenantId, String currentUser) {
+    private void updateContainerContentReference(ObjectId containerId, ZoonEntity referencedEntity, ObjectId newId, String tenantId, String currentUser) {
+        ObjectId oldId = referencedEntity.getId();
         ZoonEntity container;
         try {
             container = findById(containerId, tenantId);
@@ -1366,7 +1370,6 @@ public class ZoonEntityService implements ZoonEntityUseCase{
                         // A content reference is also used by hierarchy creation and permissions:
                         // replacing it with an id-only reference loses the content name on every
                         // version of the contained entity.
-                        ZoonEntity referencedEntity = findById(newId, tenantId);
                         Reference previous = zoonContent.getContent();
                         Multilingual label = referencedEntity.getLabelSingle();
                         zoonContent.setContent(new Reference(

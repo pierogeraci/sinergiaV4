@@ -12,3 +12,9 @@ Un secondo percorso può vanificare anche il salvataggio corretto: la cascata di
 **Why:** correggere solo la creazione/aggiornamento del contenuto ha dato un successo temporaneo; i successivi versionamenti hanno riprodotto lo stesso menu vuoto. Le versioni già salvate senza nome rimangono comunque in uso.
 
 **How to apply:** quando si sostituisce l'ID di un riferimento, conservare nome, etichette e flag non-ID, risolvendoli dalla nuova entità se lo snapshot è incompleto. Nei percorsi gerarchici, se il nome denormalizzato è assente, risolverlo dal `contentId` con il tenant corrente e fallire chiuso se l'entità non esiste; la sola presenza di un nome non concede mai il permesso addable. Per bonificare dati esistenti tramite scrittura usare solo API legittime, mai mutazioni Mongo manuali.
+
+Durante il versionamento, la cascata delle associazioni avviene prima del salvataggio del documento della nuova versione. I dati dell'entità in aggiornamento sono già disponibili in memoria; l'ID nuovo invece non è ancora interrogabile.
+
+**Why:** leggere subito la nuova versione per recuperare nome/etichette ha fatto fallire l'edit dell'entità contenuta con “ZoonEntity not found”; prima dell'errore alcune associazioni erano già state scritte e sono rimaste con un riferimento orfano.
+
+**How to apply:** propagare i metadati dall'oggetto in aggiornamento, non fare un lookup del nuovo ID nella fase precedente al save. Se si deve rendere atomico il versionamento, includere anche le scritture delle associazioni nella stessa unità di commit; una semplice gestione dell'eccezione non ripara gli orfani già creati.
