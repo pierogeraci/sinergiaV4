@@ -377,6 +377,25 @@ public class ZoonEntityService implements ZoonEntityUseCase{
      */
     @Override
     public ZoonEntity findByNameLastVersion(String name, String tenantId) {
+        ZoonEntity zoonEntity = findByNameLastVersionAnyStatus(name, tenantId);
+        if (!ZoonEntity.ZoonEntityStatus.PUBLISHED.equals(zoonEntity.getStatus())) {
+            throw new ResourceNotFoundBusinessException("ZoonEntity with name: " + name + " not in state PUBLISHED", RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE);
+        }
+        return zoonEntity;
+    }
+
+    /**
+     * Restituisce l'ultima versione di una ZoonEntity dato il nome, qualunque sia il suo stato.
+     * Serve quando conta la classificazione dell'entità (per esempio se è un documento/asset) e
+     * non la sua disponibilità operativa: una definizione ancora in Bozza descrive comunque
+     * il tipo dei contenuti già presenti negli item.
+     * @param name     nome logico dell'entità
+     * @param tenantId tenant di riferimento
+     * @return ultima versione dell'entità, anche in stato DRAFT
+     * @throws ResourceNotFoundBusinessException se l'entità non esiste
+     */
+    @Override
+    public ZoonEntity findByNameLastVersionAnyStatus(String name, String tenantId) {
         List<ZoonEntityDocument> zoonEntityDocumentList = getZoonEntityDocumentList(name, tenantId);
         List<ZoonEntityDocument> validDocuments = zoonEntityDocumentList.stream()
                 .filter(Objects::nonNull)
@@ -406,11 +425,7 @@ public class ZoonEntityService implements ZoonEntityUseCase{
         if (zoonEntityDocumentOptional.isEmpty()) {
             throw new ResourceNotFoundBusinessException("ZoonEntity not found with name: " + name, RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE);
         }
-        ZoonEntityDocument zoonEntityDocument = zoonEntityDocumentOptional.get();
-        if (zoonEntityDocument.getStatus().equals(ZoonEntity.ZoonEntityStatus.DRAFT)) {
-            throw new ResourceNotFoundBusinessException("ZoonEntity with name: " + name + " not in state PUBLISHED", RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE);
-        }
-        return zoonEntityDocumentMapper.outputObj2DomainObj(zoonEntityDocument);
+        return zoonEntityDocumentMapper.outputObj2DomainObj(zoonEntityDocumentOptional.get());
     }
 
     /**

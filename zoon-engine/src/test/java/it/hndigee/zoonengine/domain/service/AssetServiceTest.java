@@ -64,6 +64,10 @@ class AssetServiceTest extends TestContainersManager {
     private static final String PROCESS_ID = "ZoonPOC.HolidayReq";
     private static final String ENTITY_NAME = "AssetTestEntity";
     private static final String COLLECTION_NAME = "AssetTestEntityInstances";
+    /** Entità marcata come documento/asset (zoonDoc): i suoi contenuti compaiono nella lista asset. */
+    private static final String ASSET_ENTITY_NAME = "AssetTestFileEntity";
+    /** Entità di nota: embedded nello stesso zoonFileAsset ma esclusa dalla lista asset. */
+    private static final String NOTE_ENTITY_NAME = "AssetTestNoteEntity";
     private static final String PREFERRED_USERNAME = "preferred_username";
     public static final String currentUser = "testUser";
 
@@ -464,6 +468,20 @@ class AssetServiceTest extends TestContainersManager {
 
         ZoonEntity savedEntity = zoonEntityService.create(zoonEntity, TENANT_ID, currentUser);
         zoonEntityModelId = savedEntity.getId();
+
+        // La lista asset accetta solo contenuti la cui entità è marcata come documento/asset.
+        // Servono quindi due definizioni distinte: una asset e una nota.
+        // Entità in Bozza di proposito: la classificazione non dipende dalla pubblicazione e la
+        // creazione di un'entità PUBLISHED richiederebbe un workflow, qui non necessario.
+        ZoonEntity assetEntity = createBaseEntity(ASSET_ENTITY_NAME, new ArrayList<>());
+        assetEntity.setStatus(ZoonEntity.ZoonEntityStatus.DRAFT);
+        assetEntity.setZoonDoc(true);
+        zoonEntityService.create(assetEntity, TENANT_ID, currentUser);
+
+        ZoonEntity noteEntity = createBaseEntity(NOTE_ENTITY_NAME, new ArrayList<>());
+        noteEntity.setStatus(ZoonEntity.ZoonEntityStatus.DRAFT);
+        noteEntity.setZoonNote(true);
+        zoonEntityService.create(noteEntity, TENANT_ID, currentUser);
     }
 
     // ============= TESTS =============
@@ -1197,7 +1215,8 @@ class AssetServiceTest extends TestContainersManager {
         try {
             LinkedHashMap<String, Object> asset = new LinkedHashMap<>();
             asset.put("entityId", "13427f86-145a-41f9-b14a-108984eddbed");
-            asset.put("entityType", ASSET);
+            asset.put(PROPERTY_ITEM_ID, "13427f86-145a-41f9-b14a-108984eddbed");
+            asset.put(PROPERTY_ENTITY_NAME, ASSET_ENTITY_NAME);
             asset.put("entityLabelMultilingual", new LabelTranslationDTO("et.entityType"));
             asset.put(VERSION, "1.1");
             asset.put("name1", "prop1");
@@ -1216,7 +1235,8 @@ class AssetServiceTest extends TestContainersManager {
             LinkedHashMap<String, Object> zoonFileAsset = new LinkedHashMap<>();
             LinkedHashMap<String, Object> assetProperty = new LinkedHashMap<>();
             assetProperty.put(ASSET_LIST, assetList);
-            zoonFileAsset.put(ASSET, assetProperty);
+            assetProperty.put("entityJcrName", ASSET_ENTITY_NAME);
+            zoonFileAsset.put(ASSET_ENTITY_NAME, assetProperty);
 
             Item save = createAndSaveTestItem(new ItemBuilder()
                     .withEntityName(ENTITY_NAME)
@@ -1236,7 +1256,7 @@ class AssetServiceTest extends TestContainersManager {
             assertThat(itemAssetList).isNotEmpty();
             LinkedHashMap<String, Object> itemAsset = itemAssetList.get(0);
             assertThat(itemAsset.get(PROPERTY_ITEM_ID)).isEqualTo("13427f86-145a-41f9-b14a-108984eddbed");
-            assertThat(itemAsset.get(PROPERTY_ENTITY_NAME)).isEqualTo(ASSET);
+            assertThat(itemAsset.get(PROPERTY_ENTITY_NAME)).isEqualTo(ASSET_ENTITY_NAME);
             assertThat(itemAsset.get(PROPERTY_ENTITY_LABEL_MULTILINGUAL)).isNotNull();
             assertThat(itemAsset.get(PROPERTY_ZOON_ASSET_VERSION)).isEqualTo("1.1");
             assertThat(itemAsset.get("name1")).isEqualTo("prop1");
@@ -1248,6 +1268,62 @@ class AssetServiceTest extends TestContainersManager {
             assertThat(resourcesAsset.get(PROPERTY_FILE_EXTENSION)).isEqualTo("txt");
             assertThat(resourcesAsset.get(MIME_TYPE)).isEqualTo("text");
 
+        } catch (Exception e) {
+            log.error(e.getMessage(), e);
+            assertThat(false).isTrue();
+        }
+    }
+
+    @Test
+    void getAssets_excludesEmbeddedContentsThatAreNotAssets() {
+        try {
+            // Contenuto asset: entità con flag documento/asset.
+            LinkedHashMap<String, Object> assetRow = new LinkedHashMap<>();
+            assetRow.put(PROPERTY_ITEM_ID, "6ab7e969561a562ab7593701");
+            assetRow.put(PROPERTY_ENTITY_NAME, ASSET_ENTITY_NAME);
+            LinkedHashMap<String, Object> assetBucket = new LinkedHashMap<>();
+            assetBucket.put(ASSET_LIST, new ArrayList<>(List.of(assetRow)));
+            assetBucket.put("entityJcrName", ASSET_ENTITY_NAME);
+
+            // Bucket legacy "asset" misto: la chiave della mappa non dice nulla sull'entità
+            // realmente memorizzata, che è dichiarata sulla riga. La nota va esclusa, l'asset
+            // va incluso e va esposto e autorizzato con la propria entità, non con la chiave.
+            LinkedHashMap<String, Object> noteRow = new LinkedHashMap<>();
+            noteRow.put(PROPERTY_ITEM_ID, "6ab7e969561a562ab7593702");
+            noteRow.put(PROPERTY_ENTITY_NAME, NOTE_ENTITY_NAME);
+            LinkedHashMap<String, Object> legacyAssetRow = new LinkedHashMap<>();
+            legacyAssetRow.put(PROPERTY_ITEM_ID, "6ab7e969561a562ab7593703");
+            legacyAssetRow.put(PROPERTY_ENTITY_NAME, ASSET_ENTITY_NAME);
+            LinkedHashMap<String, Object> noteBucket = new LinkedHashMap<>();
+            noteBucket.put(ASSET_LIST, new ArrayList<>(List.of(noteRow, legacyAssetRow)));
+
+            LinkedHashMap<String, Object> zoonFileAsset = new LinkedHashMap<>();
+            zoonFileAsset.put(ASSET_ENTITY_NAME, assetBucket);
+            zoonFileAsset.put(ASSET, noteBucket);
+
+            Item save = createAndSaveTestItem(new ItemBuilder()
+                    .withEntityName(ENTITY_NAME)
+                    .withData("zoonEntityModelId", zoonEntityModelId)
+                    .withData(PROPERTY_ZOON_FILE_ASSET, zoonFileAsset)
+                    .addUserInfoEntry(CURRENT_USER, "testUser")
+                    .addUserInfoEntry(CURRENT_PROFILE, zoonProfile.getId().toHexString())
+            );
+
+            LinkedHashMap<String, Object> assets = assetService.getAssets(
+                    save.getId().toString(), COLLECTION_NAME, TENANT_ID);
+
+            List<LinkedHashMap<String, Object>> itemAssetList =
+                    (List<LinkedHashMap<String, Object>>) assets.get(ASSET_LIST);
+            assertThat(itemAssetList).hasSize(2);
+            assertThat(itemAssetList).allSatisfy(row -> {
+                assertThat(row.get(PROPERTY_ENTITY_NAME)).isEqualTo(ASSET_ENTITY_NAME);
+                assertThat(row.get("entityJcrName")).isEqualTo(ASSET_ENTITY_NAME);
+            });
+
+            Map<String, Object> permissions = (Map<String, Object>) assets.get("permissions");
+            assertThat(permissions).containsKey(ASSET_ENTITY_NAME);
+            assertThat(permissions).doesNotContainKey(ASSET);
+            assertThat(permissions).doesNotContainKey(NOTE_ENTITY_NAME);
         } catch (Exception e) {
             log.error(e.getMessage(), e);
             assertThat(false).isTrue();

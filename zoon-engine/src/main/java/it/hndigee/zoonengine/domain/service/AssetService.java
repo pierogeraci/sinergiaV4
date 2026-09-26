@@ -602,6 +602,12 @@ public class AssetService implements AssetUseCase {
         // Collect the distinct asset-entity names found in zoonFileAsset to build correct permissions later.
         Set<String> foundAssetEntityNames = new LinkedHashSet<>();
 
+        // zoonFileAsset also stores embedded contents that are not assets (for example the notes
+        // written under the legacy "asset" key). The tab must list assets only, so each entry is
+        // classified through its own entity definition and kept only when that definition carries
+        // the asset flag (zoonDoc). Cached per name: the same definition is reused for permissions.
+        Map<String, Boolean> assetEntityFlagCache = new HashMap<>();
+
         // Iterate all asset-type entries in zoonFileAsset (e.g. "documentoAsset", "invoiceAsset"),
         // not just the legacy hardcoded "asset" key.
         if (zoonFileAsset != null) {
@@ -614,20 +620,31 @@ public class AssetService implements AssetUseCase {
                 @SuppressWarnings("unchecked")
                 List<LinkedHashMap<String, Object>> assetList = (List<LinkedHashMap<String, Object>>) rawList;
                 Object entityLabel = assetProperty.get(PROPERTY_ENTITY_LABEL_MULTILINGUAL);
-                boolean hasCommittedAsset = false;
+                Object bucketEntityName = assetProperty.get("entityJcrName");
                 for (LinkedHashMap<String, Object> asset : assetList) {
                     // Skip uncommitted (pending-upload) assets — they have no jcrUUID/itemId yet
                     if (asset.get("jcrUUID") == null && asset.get(PROPERTY_ITEM_ID) == null) continue;
+                    // The row itself declares the entity it belongs to in the legacy bucket, where
+                    // the map key ("asset") says nothing about the content actually stored.
+                    String rowEntityName = firstNonBlank(
+                            asset.get(PROPERTY_ENTITY_NAME), bucketEntityName, assetEntityJcrName);
+                    if (!isAssetEntity(rowEntityName, tenantId, assetEntityFlagCache)) {
+                        log.debug("getAssets: escluso contenuto non asset '{}' nell'item {}.", rowEntityName, itemId);
+                        continue;
+                    }
                     LinkedHashMap<String, Object> itemAsset = setItemAsset(
                             asset, propertyNames, tenantId, lockOwnerProfileId, currentProfileId);
-                    itemAsset.put("entityJcrName", assetEntityJcrName);
-                    if (entityLabel != null) itemAsset.put(PROPERTY_ENTITY_LABEL_MULTILINGUAL, entityLabel);
+                    // La riga viene esposta e autorizzata con l'entità che la classifica, non con la
+                    // chiave del bucket: in un bucket legacy misto le due cose possono divergere e
+                    // i permessi finirebbero su un'entità diversa da quella del contenuto.
+                    itemAsset.put("entityJcrName", rowEntityName);
+                    Object rowLabel = asset.get(PROPERTY_ENTITY_LABEL_MULTILINGUAL);
+                    Object labelToUse = rowLabel != null ? rowLabel
+                            : (rowEntityName.equals(assetEntityJcrName) ? entityLabel : null);
+                    if (labelToUse != null) itemAsset.put(PROPERTY_ENTITY_LABEL_MULTILINGUAL, labelToUse);
                     itemAssetList.add(itemAsset);
-                    hasCommittedAsset = true;
-                }
-                // Track the entity name so permissions are built per asset-entity, not globally.
-                if (hasCommittedAsset) {
-                    foundAssetEntityNames.add(assetEntityJcrName);
+                    // Track the entity name so permissions are built per asset-entity, not globally.
+                    foundAssetEntityNames.add(rowEntityName);
                 }
             }
         }
@@ -670,6 +687,41 @@ public class AssetService implements AssetUseCase {
         assetsDTO.put(PERMISSIONS, assetsPermissions);
 
         return assetsDTO;
+    }
+
+    /**
+     * Restituisce il primo valore valorizzato fra quelli indicati, come stringa non vuota.
+     * Serve a risolvere il nome dell'entità di un asset quando la riga, il bucket o la chiave
+     * della mappa lo dichiarano in punti diversi.
+     */
+    private String firstNonBlank(Object... candidates) {
+        for (Object candidate : candidates) {
+            if (candidate == null) continue;
+            String value = String.valueOf(candidate).trim();
+            if (!value.isEmpty()) return value;
+        }
+        return null;
+    }
+
+    /**
+     * Un contenuto embedded appartiene alla lista asset solo se la sua definizione è marcata
+     * come documento/asset (flag {@code zoonDoc}). La verifica è fail-closed: se la definizione
+     * non è risolvibile il contenuto resta fuori, perché non è possibile dimostrare che sia un asset.
+     */
+    private boolean isAssetEntity(String entityName, String tenantId, Map<String, Boolean> cache) {
+        if (entityName == null) return false;
+        return cache.computeIfAbsent(entityName, name -> {
+            try {
+                // Lo stato di pubblicazione non cambia il tipo del contenuto già salvato:
+                // una definizione in Bozza resta la fonte per classificarlo.
+                ZoonEntity entity = zoonEntityUseCase.findByNameLastVersionAnyStatus(name, tenantId);
+                return entity != null && entity.isZoonDoc();
+            } catch (Exception e) {
+                log.warn("getAssets: definizione '{}' non risolvibile, contenuto escluso dalla lista asset: {}",
+                        name, e.getMessage());
+                return Boolean.FALSE;
+            }
+        });
     }
 
     /**

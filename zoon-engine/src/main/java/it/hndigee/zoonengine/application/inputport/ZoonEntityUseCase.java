@@ -30,6 +30,8 @@ public interface ZoonEntityUseCase {
 
     ZoonEntity findByNameLastVersion(String name, String tenantId);
 
+    ZoonEntity findByNameLastVersionAnyStatus(String name, String tenantId);
+
     List<ZoonEntityResponseDTO> findAll(String tenantId);
 
     List<ZoonEntityResponseDTO> findAllByStatus(int[] status, String tenantId);
