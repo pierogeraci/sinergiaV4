@@ -15,7 +15,9 @@ zoon-folder-tree {
   display: block;
 
   .zoon-folder-tree__header {
-    padding: 9px 13px;
+    height: 56px;
+    box-sizing: border-box;
+    padding: 0 8px;
     border-bottom: 1px solid #e7ecf2;
   }
 

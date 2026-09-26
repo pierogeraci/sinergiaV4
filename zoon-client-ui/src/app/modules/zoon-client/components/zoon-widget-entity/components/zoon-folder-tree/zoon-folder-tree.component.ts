@@ -255,6 +255,19 @@ export class ZoonFolderTreeComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   /**
+   * Selecting an expandable folder also opens it so its child folders are visible.
+   * The dedicated chevron remains responsible for collapsing an open branch.
+   */
+  selectAndExpandNode(node: IFolderTreeNode): void {
+    this.selectNode(node);
+
+    if (!this.treeControl.isExpanded(node)) {
+      this.treeControl.expand(node);
+      this.onNodeToggle(node);
+    }
+  }
+
+  /**
    * Close the panel
    */
   closeSideNav(): void {

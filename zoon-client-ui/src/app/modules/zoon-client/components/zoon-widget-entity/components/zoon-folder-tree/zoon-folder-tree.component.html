@@ -89,7 +89,7 @@
         </button>
         <button type="button" class="zoon-folder-tree__select"
                 [attr.aria-current]="selectedNode?.id === node.id ? 'true' : null"
-                [title]="node.title" (click)="selectNode(node)">
+                [title]="node.title" (click)="selectAndExpandNode(node)">
           <mat-icon aria-hidden="true">{{ selectedNode?.id === node.id ? 'folder_open' : 'folder' }}</mat-icon>
           <span class="zoon-folder-tree__node-label">{{ node.title }}</span>
         </button>
