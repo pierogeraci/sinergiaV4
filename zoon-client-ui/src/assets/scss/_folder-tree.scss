@@ -144,6 +144,14 @@ zoon-folder-tree {
     border-left: 1px solid #d8e2ee;
   }
 
+  .zoon-folder-tree__children .zoon-folder-tree__node {
+    color: #1c4d91;
+
+    .zoon-folder-tree__select mat-icon {
+      color: #1c4d91;
+    }
+  }
+
   .zoon-folder-tree__children > mat-nested-tree-node,
   .zoon-folder-tree__children > mat-tree-node {
     position: relative;
