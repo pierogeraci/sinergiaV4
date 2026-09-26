@@ -2,15 +2,3 @@
   border-left: 12px;
   border-left-style: solid;
 }
-
-/* Keep the folder tree's proposed card styling scoped to its own sidenav. */
-.zoon-folder-tree-sidenav {
-  width: 370px !important; // override the shared 350px width for all other sidenavs
-  max-width: calc(100vw - 20px);
-  margin: 10px 0;
-  height: calc(100% - 20px) !important;
-  border: 0;
-  border-radius: 10px;
-  background: #fff;
-  box-shadow: 0 6px 28px rgba(26, 36, 58, .13);
-}

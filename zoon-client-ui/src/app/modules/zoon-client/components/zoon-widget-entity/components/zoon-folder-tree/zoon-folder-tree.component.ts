@@ -53,8 +53,7 @@ interface IFolderTreeNode extends IHierarchyNode {
  */
 @Component({
   selector: 'zoon-folder-tree',
-  templateUrl: './zoon-folder-tree.component.html',
-  styleUrls: ['./zoon-folder-tree.component.scss']
+  templateUrl: './zoon-folder-tree.component.html'
 })
 export class ZoonFolderTreeComponent implements OnInit, OnChanges, OnDestroy {
 

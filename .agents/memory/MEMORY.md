@@ -75,3 +75,4 @@
 - [Nomi dei riferimenti ai contenuti](content-reference-persisted-before-enrichment.md) — arricchire prima del save e preservare i metadati durante la cascata di versionamento; gli storici richiedono lookup per ID.
 - [ObjectId della gerarchia via JSON](hierarchy-objectid-json.md) — il bean BSON perde i byte dell'ID nel round-trip HTTP: scambiare padre e antenati solo come hex completo.
 - [Etichette catalogo vs configurazione](catalog-vs-config-labels.md) — il catalogo Client ha il plurale, la config completa il singolare, pur usando la stessa proprietà.
+- [Stili dell'albero Angular](angular-tree-style-delivery.md) — JS compilato non basta: controllare CSS servito e schermata autenticata se l'albero sembra non stilizzato.
