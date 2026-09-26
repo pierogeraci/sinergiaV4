@@ -1185,11 +1185,11 @@ export class ZoonWidgetEntityComponent implements OnInit, OnDestroy, OnChanges, 
               return Object.assign(prop, elem.entityComponentTableConfig);
             }), 'name');
 
-      // The searchResults system entity has no configured properties: without a
-      // fallback the table renders rows with no cells. Show title, entity and
-      // last-modified date columns. The seed configures these via cpt_ent_tab;
-      // this fallback is the safety net when running against an older DB.
-      if (this.entityName === NAME_ENTITY_SEARCH_RESULT && Object.keys(this.tableConfig).length === 0) {
+      // Folder contents can contain different entity types, so their columns must
+      // describe each result rather than properties of the folder entity.
+      // searchResults uses the same columns when its system config is missing.
+      if (this.showFolderTree ||
+        (this.entityName === NAME_ENTITY_SEARCH_RESULT && Object.keys(this.tableConfig).length === 0)) {
         this.tableConfig = {
           title: {
             id: null,
@@ -1229,7 +1229,7 @@ export class ZoonWidgetEntityComponent implements OnInit, OnDestroy, OnChanges, 
           .map(elem => elem.name);
 
       // check entity name column
-      if (this.entityConfig.showColumnentityName === '1') {
+      if (this.showFolderTree || this.entityConfig.showColumnentityName === '1') {
         // upgrade table config (add entity name col)
         this.tableConfig.entityLabelMultilingual = cloneDeep(ZW_WIDGET_ENTITY_NAME_COL_CONFIG);
 
@@ -1243,6 +1243,11 @@ export class ZoonWidgetEntityComponent implements OnInit, OnDestroy, OnChanges, 
             this.displayedColumns.splice(Number(i + 1), 0, 'entityLabelMultilingual');
           }
         }
+      }
+
+      if (this.showFolderTree) {
+        this.tableConfig.matchingSearch = cloneDeep(ZW_WIDGET_MATCHING_SEARCH_COL_CONFIG);
+        this.displayedColumns.splice(this.displayedColumns.indexOf('entityLabelMultilingual') + 1, 0, 'matchingSearch');
       }
 
       // check matchingSearch
@@ -1653,7 +1658,7 @@ export class ZoonWidgetEntityComponent implements OnInit, OnDestroy, OnChanges, 
             this.displayedColumns.splice(Number(i) + 1, 0, 'matchingSearch');
           }
         }
-      } else if (generalTagAssetFilters.length === 0 && this.displayedColumns.includes('matchingSearch')) {
+      } else if (generalTagAssetFilters.length === 0 && !this.showFolderTree && this.displayedColumns.includes('matchingSearch')) {
         const index = this.displayedColumns.indexOf('matchingSearch');
         this.displayedColumns.splice(index, 1);
       }
