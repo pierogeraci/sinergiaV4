@@ -1,7 +1,7 @@
 import {Component, EventEmitter, Input, OnChanges, OnDestroy, OnInit, Output} from '@angular/core';
 import {NestedTreeControl} from '@angular/cdk/tree';
 import {MatTreeNestedDataSource} from '@angular/material/tree';
-import {Subject} from 'rxjs';
+import {BehaviorSubject, Subject} from 'rxjs';
 import {finalize, takeUntil} from 'rxjs/operators';
 
 // services
@@ -39,6 +39,7 @@ export interface IFolderCreateRequest {
  */
 interface IFolderTreeNode extends IHierarchyNode {
   children?: IFolderTreeNode[];
+  children$?: BehaviorSubject<IFolderTreeNode[]>;
   loaded?: boolean;
   loading?: boolean;
   loadError?: boolean;
@@ -73,7 +74,15 @@ export class ZoonFolderTreeComponent implements OnInit, OnChanges, OnDestroy {
   // current language, for the creation-option labels
   language: string;
 
-  treeControl = new NestedTreeControl<IFolderTreeNode>(node => node.children);
+  // CDK reads getChildren when the nested node is created. An array assigned
+  // later by the HTTP response does not notify its outlet; an observable does.
+  treeControl = new NestedTreeControl<IFolderTreeNode>(node => this.childrenOf(node));
+  private childrenOf(node: IFolderTreeNode): BehaviorSubject<IFolderTreeNode[]> {
+    if (!node.children$) {
+      node.children$ = new BehaviorSubject<IFolderTreeNode[]>(node.children || []);
+    }
+    return node.children$;
+  }
   treeDataSource = new MatTreeNestedDataSource<IFolderTreeNode>();
   treeLoading = false;
   rootsLoadError = false;
@@ -232,8 +241,7 @@ export class ZoonFolderTreeComponent implements OnInit, OnChanges, OnDestroy {
         next: (response: IFolderTreeNode[]) => {
           node.children = (response || []).filter(child => child.zoonFolder);
           node.loaded = true;
-          // reassign the data source so mat-tree picks up the new children
-          this.treeDataSource.data = [...this.treeDataSource.data];
+          this.childrenOf(node).next(node.children);
         },
         error: () => {
           node.loadError = true;
