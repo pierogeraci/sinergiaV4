@@ -431,6 +431,9 @@ public class SyncServiceImpl implements SyncService {
         entity.setVersionable(Constants.NOT_ACTIVE.getValue());
         entity.setZoonType(ConstantsParameters.ZOON_TYPE_ZOON_ENTITY_AND_CHILD);
         entity.setCreatable(Constants.NOT_ACTIVE.getValue());
+        // flg_folder is NOT NULL: the first insert happens before the incoming
+        // zoonFolder value is applied in syncZoonEntityCustom.
+        entity.setFolder(Constants.NOT_ACTIVE.getValue());
         entity.setUseFilter(Constants.IS_ACTIVE.getValue());
         entity.setHiddenFilter(Constants.NOT_ACTIVE.getValue());
         entity.setOpenFilter(Constants.IS_ACTIVE.getValue());

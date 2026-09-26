@@ -7,6 +7,7 @@ import it.hndigee.zoon.entity.model.jcr.framework.JcrEntityDTO;
 import it.hndigee.zoon.entity.model.jcr.framework.LayoutDTO;
 import it.hndigee.zoon.entity.model.jcr.framework.PropertiesDTO;
 import it.hndigee.zoon.entity.model.jcr.framework.PropertyDTO;
+import it.hndigee.zoon.entity.utils.Constants;
 import it.hndigee.zoon.entity.utils.ConstantsParameters;
 import it.hndigee.zoon.zoon_utils.utils.Multilingual;
 import org.junit.jupiter.api.BeforeEach;
@@ -68,6 +69,25 @@ class SyncServiceImplAssetIdempotencyTest {
         assets.add(asset);
         objectDTO.put("assets", assets);
         return objectDTO;
+    }
+
+    @Test
+    void firstSyncSetsFolderDefaultBeforeInsertAndThenUsesTheIncomingFlag() {
+        Map<String, Object> progetto = buildObjectDTO();
+        progetto.put("entityType", "progetto");
+        progetto.put("zoonFolder", Boolean.FALSE);
+        progetto.put("assets", List.of());
+        syncService.syncZoonEntityCustom(progetto);
+        assertEquals(Constants.NOT_ACTIVE.getValue(),
+                entityService.getEntityByNameAndIdOwner("progetto", 1L).getFolder());
+
+        Map<String, Object> cartella = buildObjectDTO();
+        cartella.put("entityType", "cartella");
+        cartella.put("zoonFolder", Boolean.TRUE);
+        cartella.put("assets", List.of());
+        syncService.syncZoonEntityCustom(cartella);
+        assertEquals(Constants.IS_ACTIVE.getValue(),
+                entityService.getEntityByNameAndIdOwner("cartella", 1L).getFolder());
     }
 
     @Test
@@ -151,6 +171,7 @@ class SyncServiceImplAssetIdempotencyTest {
 
     private class InMemoryEntityService implements EntityService {
         private final Map<Long, Entity> byId = new LinkedHashMap<>();
+        private final AtomicLong sequence = new AtomicLong(2);
 
         void save(Entity e) {
             byId.put(e.getId(), e);
@@ -184,6 +205,11 @@ class SyncServiceImplAssetIdempotencyTest {
 
         @Override
         public Entity saveEntity(Entity objectBean) {
+            if (objectBean.getId() == null) {
+                assertEquals(Constants.NOT_ACTIVE.getValue(), objectBean.getFolder(),
+                        "A newly created engine entity must have a non-null folder flag before its first insert");
+                objectBean.setId(sequence.getAndIncrement());
+            }
             byId.put(objectBean.getId(), objectBean);
             return objectBean;
         }

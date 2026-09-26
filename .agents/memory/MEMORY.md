@@ -77,3 +77,4 @@
 - [Etichette catalogo vs configurazione](catalog-vs-config-labels.md) — il catalogo Client ha il plurale, la config completa il singolare, pur usando la stessa proprietà.
 - [Stili dell'albero Angular](angular-tree-style-delivery.md) — JS compilato non basta: controllare CSS servito e schermata autenticata se l'albero sembra non stilizzato.
 - [Figli asincroni nell'albero CDK](angular-cdk-nested-tree-lazy.md) — i nodi annidati CDK non vedono un array figli assegnato dopo il caricamento; serve un flusso per nodo.
+- [Avvio workflow Maven](maven-workflow-readiness.md) — un restart riuscito può precedere l'apertura della porta Java; attendere anche la fine della sincronizzazione di avvio.
