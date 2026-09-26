@@ -23,7 +23,7 @@
     <div class="d-flex flex-column mx-2">
       <!-- Initials Profile -->
       <button role="button" *ngIf="!hasProfileImage" matTooltip="{{'zoon-client.header.profile-tooltip' | translate}}" (click)="doOpenProfile($event)"
-              mat-mini-fab class="zs-bg-darkblue zs-align-items--center-o-v mat-elevation-z0 zs-img__bg-size--cover">
+              mat-mini-fab class="zoon-settings__profile-initials zs-align-items--center-o-v mat-elevation-z0 zs-img__bg-size--cover">
         <h1 class="zs-font-size--18 zs-align-items--center-o-v m-0">
           {{userInitials}}
         </h1>
