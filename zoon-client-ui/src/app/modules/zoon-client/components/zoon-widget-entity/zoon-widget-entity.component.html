@@ -239,6 +239,7 @@
       <zoon-folder-tree *ngIf="showFolderTree"
                         [entityName]="entityName"
                          [entityConfig]="entityConfig"
+                         [selectedFolderId]="selectedFolderId"
                         (folderSelected)="onFolderSelected($event)"
                          (createRequested)="onFolderCreateRequested($event)"
                         (closeFolderSidenav)="folderSidenav.close()">

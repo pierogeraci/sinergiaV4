@@ -1,8 +1,8 @@
-import {Component, EventEmitter, Input, OnChanges, OnDestroy, OnInit, Output} from '@angular/core';
+import {Component, EventEmitter, Input, OnChanges, OnDestroy, OnInit, Output, SimpleChanges} from '@angular/core';
 import {NestedTreeControl} from '@angular/cdk/tree';
 import {MatTreeNestedDataSource} from '@angular/material/tree';
 import {BehaviorSubject, Subject} from 'rxjs';
-import {finalize, takeUntil} from 'rxjs/operators';
+import {filter, finalize, take, takeUntil} from 'rxjs/operators';
 
 // services
 import {ZoonClientHttpService} from '../../../../services';
@@ -61,6 +61,7 @@ export class ZoonFolderTreeComponent implements OnInit, OnChanges, OnDestroy {
   /** Entity browsed by the list page: defines the root level of the tree */
   @Input() entityName: string;
   @Input() entityConfig: IEntityData;
+  @Input() selectedFolderId: string | null = null;
 
   /** Folder selected by the user; null means "no folder selected" (the whole entity list) */
   @Output() folderSelected = new EventEmitter<IHierarchyNode | null>();
@@ -115,9 +116,16 @@ export class ZoonFolderTreeComponent implements OnInit, OnChanges, OnDestroy {
     this.loadRootCreationOptions();
   }
 
-  ngOnChanges(): void {
+  ngOnChanges(changes: SimpleChanges): void {
     if (this.entityName) {
       this.loadRootCreationOptions();
+    }
+    if (changes.selectedFolderId) {
+      if (!this.selectedFolderId) {
+        this.selectedNode = null;
+      } else if (this.selectedNode?.id !== this.selectedFolderId && this.treeDataSource.data.length) {
+        this.restoreSelectedFolder();
+      }
     }
   }
 
@@ -212,6 +220,7 @@ export class ZoonFolderTreeComponent implements OnInit, OnChanges, OnDestroy {
       .subscribe({
         next: (response: IFolderTreeNode[]) => {
           this.treeDataSource.data = (response || []).filter(node => node.zoonFolder);
+          this.restoreSelectedFolder();
         },
         error: () => {
           this.treeDataSource.data = [];
@@ -219,6 +228,47 @@ export class ZoonFolderTreeComponent implements OnInit, OnChanges, OnDestroy {
           this._zUtilitiesSrv.viewSnackBar('error', null);
         }
       });
+  }
+
+  /** Expand the saved path so that a return from an item highlights its containing folder. */
+  private restoreSelectedFolder(): void {
+    const folderId = this.selectedFolderId;
+    if (!folderId || this.selectedNode?.id === folderId || !this.treeDataSource.data.length) {
+      return;
+    }
+    this._zClientHttpSrv.getHierarchyBreadcrumb(folderId)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (path: {id: string}[]) => {
+          if (this.selectedFolderId === folderId && Array.isArray(path) && path.length) {
+            this.selectFolderPath(path, 0, this.treeDataSource.data, folderId);
+          }
+        },
+        error: () => this._zUtilitiesSrv.viewSnackBar('error', null)
+      });
+  }
+
+  private selectFolderPath(path: {id: string}[], index: number, nodes: IFolderTreeNode[], folderId: string): void {
+    if (this.selectedFolderId !== folderId) {
+      return;
+    }
+    const node = nodes.find(candidate => candidate.id === path[index].id);
+    if (!node) {
+      return;
+    }
+    if (index === path.length - 1) {
+      this.selectedNode = node;
+      return;
+    }
+    this.treeControl.expand(node);
+    if (node.loaded) {
+      this.selectFolderPath(path, index + 1, node.children || [], folderId);
+    } else {
+      this.childrenOf(node)
+        .pipe(filter(() => node.loaded), take(1), takeUntil(this.destroy$))
+        .subscribe(children => this.selectFolderPath(path, index + 1, children, folderId));
+      this.onNodeToggle(node);
+    }
   }
 
   /**

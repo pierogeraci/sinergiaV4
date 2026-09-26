@@ -38,7 +38,7 @@ import {
 import {IMPORTED_ACTIONS_TYPE, IMPORTED_ACTIONS_TYPE_POST_ACTION, IMPORTED_ACTIONS_TYPE_PRE_ACTION, ITEM_HEADER_FIELDS, NAME_ENTITY_SEARCH_RESULT, NAME_PERMISSION_TAG_SYSTEM, Z_INFO_WORKFLOW_CHART_DIALOG_CONFIG,
   Z_ITEM_ASSIGN_COLLABORATOR_DIALOG_CONFIG, Z_ITEM_TAGS_DIALOG_CONFIG} from '../../config/config';
 import {ERROR_MESSAGE_DISCREPANCY_DATA, FAIL_ERROR_EXECUTE_ACTIONS, FAIL_ERROR_PERMISSION_ITEM} from '../../../zoon-common/config/config';
-import {LOOKUP_CREATE_NEW_PATH, Z_BUTTON_CANCEL, Z_BUTTON_RESET_ITEM} from '../../../../config/config';
+import {LOOKUP_CREATE_NEW_PATH, Z_BUTTON_BACK_ITEM} from '../../../../config/config';
 
 // ext lib
 import {keyBy, cloneDeep, isEqual} from 'lodash';
@@ -721,14 +721,7 @@ export class ZoonWidgetItemComponent implements OnInit, OnDestroy {
       this.item.details.actions
         .filter(elem => !elem.system);
 
-    // 'creation new case'
-    if (this.item.id === 'create_new') {
-      this.itemActions.individuals.splice(0, 0, Z_BUTTON_CANCEL);
-
-    }
-    else {
-      this.itemActions.individuals.splice(0, 0, Z_BUTTON_RESET_ITEM);
-    }
+    this.itemActions.individuals.splice(0, 0, Z_BUTTON_BACK_ITEM);
 
     // set permission on Tags
     this.permissionTags = this._zFormValidationSrv.setPropertyPermissions(NAME_PERMISSION_TAG_SYSTEM, this.item.details.permissions);
@@ -984,6 +977,7 @@ export class ZoonWidgetItemComponent implements OnInit, OnDestroy {
     // check if action is zoon-client's
     if (action.system === undefined) {
       switch (action.name) {
+        case 'back':
         case 'cancel':
           // set configuration for view header app
           this._zViewHeaderSvr.setViewHeaderApp(true);
@@ -1522,13 +1516,7 @@ export class ZoonWidgetItemComponent implements OnInit, OnDestroy {
     this.setImportedCodeAction();
 
     this.itemActions.individuals = this.item.details.actions.filter(elem => elem.system);
-    // 'creation new case'
-    if (this.item.id === 'create_new') {
-      this.itemActions.individuals.splice(0,0, Z_BUTTON_CANCEL);
-    }
-    else {
-      this.itemActions.individuals.splice(0, 0, Z_BUTTON_RESET_ITEM);
-    }
+    this.itemActions.individuals.splice(0, 0, Z_BUTTON_BACK_ITEM);
     this.itemActions.generals = this.item.details.actions.filter(elem => !elem.system);
   }
 

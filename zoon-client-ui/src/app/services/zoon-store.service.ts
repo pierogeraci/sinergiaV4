@@ -52,6 +52,8 @@ export class ZoonStoreService {
   store: IZoonStore;
   storeSubscribers: ZoonStoreSubscribers;
   buffer: IBuffer;
+  /** One-time folder origin for returning from an item page to its list. */
+  private returnFolderSelection: {entityName: string; folderId: string | null} | null = null;
 
   /**
    * @constructor
@@ -103,6 +105,7 @@ export class ZoonStoreService {
    * Init of the store
    */
   initStore(): void {
+    this.returnFolderSelection = null;
     this.store = new ZoonStore();
 
     this.initStoreSubscribers();
@@ -443,6 +446,20 @@ export class ZoonStoreService {
       return this.getStoreData(['clientState', 'current', 'entitysState',  key]);
     }
     return undefined;
+  }
+
+  rememberReturnFolderSelection(entityName: string, folderId: string | null): void {
+    this.returnFolderSelection = {entityName, folderId};
+  }
+
+  /** Undefined means there was no folder-list origin; null means the list root was selected. */
+  consumeReturnFolderSelection(entityName: string): string | null | undefined {
+    if (this.returnFolderSelection?.entityName !== entityName) {
+      return undefined;
+    }
+    const folderId = this.returnFolderSelection.folderId;
+    this.returnFolderSelection = null;
+    return folderId;
   }
 
   /**

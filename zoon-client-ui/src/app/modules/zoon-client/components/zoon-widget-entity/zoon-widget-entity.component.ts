@@ -310,6 +310,12 @@ export class ZoonWidgetEntityComponent implements OnInit, OnDestroy, OnChanges, 
     if (!!entityName) {
       // get idEntity
       this.entityName = entityName;
+      if (!this.uncleanMode) {
+        const returnFolderId = this._zStoreSrv.consumeReturnFolderSelection(entityName);
+        if (returnFolderId !== undefined) {
+          this.selectedFolderId = returnFolderId;
+        }
+      }
 
       // System widgets have no entity-level actions and no entity configuration to fetch:
       // their configuration comes from clientConfig.widgets, subscribed below.
@@ -690,6 +696,9 @@ export class ZoonWidgetEntityComponent implements OnInit, OnDestroy, OnChanges, 
    * @param {IItem} item
    */
   viewItemDetails(item: IItem): void {
+    if (this.showFolderTree && item.type !== 'note') {
+      this._zStoreSrv.rememberReturnFolderSelection(this.entityName, this.selectedFolderId);
+    }
     this._zStoreSrv.bufferCurrentState();
 
     let path = '';
@@ -1146,6 +1155,8 @@ export class ZoonWidgetEntityComponent implements OnInit, OnDestroy, OnChanges, 
     if (!this.showFolderTree) {
       this.selectedFolderId = null;
       this.selectedNormalCreationOptions = [];
+    } else if (this.selectedFolderId) {
+      this.loadFolderCreationOptions(this.selectedFolderId);
     }
 
     if (this.entityConfig) {
@@ -1329,6 +1340,14 @@ export class ZoonWidgetEntityComponent implements OnInit, OnDestroy, OnChanges, 
       return;
     }
     this.selectedFolderId = folderId;
+    this.loadFolderCreationOptions(folderId);
+
+    // a different folder is a different result set: restart from the first page
+    this.updateListParams('start');
+    this.receiveFilters(this.appliedFilters);
+  }
+
+  private loadFolderCreationOptions(folderId: string | null): void {
     this.selectedNormalCreationOptions = [];
     this.subscriptionCollection.folderCreationOptions?.unsubscribe();
     if (folderId) {
@@ -1347,10 +1366,6 @@ export class ZoonWidgetEntityComponent implements OnInit, OnDestroy, OnChanges, 
             }
           });
     }
-
-    // a different folder is a different result set: restart from the first page
-    this.updateListParams('start');
-    this.receiveFilters(this.appliedFilters);
   }
 
   /**
@@ -1359,6 +1374,8 @@ export class ZoonWidgetEntityComponent implements OnInit, OnDestroy, OnChanges, 
    * permissions again when the new item is saved.
    */
   onFolderCreateRequested(request: IFolderCreateRequest): void {
+    // The "+" menu can belong to a different folder than the one currently selected.
+    this._zStoreSrv.rememberReturnFolderSelection(this.entityName, request.parentId ?? null);
     this._zStoreSrv.bufferCurrentState();
     this._zStoreSrv.setItemState('id', 'create_new');
     this._zStoreSrv.setItemState('entityName', request.entityName);

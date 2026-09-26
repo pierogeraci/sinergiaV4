@@ -278,27 +278,14 @@ export const ZW_ACTION_ASSET_COL_CONFIG = {
   multi: '0'
 };
 
-export const Z_BUTTON_CANCEL = {
+export const Z_BUTTON_BACK_ITEM = {
   color: '#ffffff',
   class: 'zs-text-color--darkblue zs-border-darkblue',
-  icon: 'undo',
-  labelMultilingual: {en: 'Cancel', it: 'Annulla'},
-  name: 'cancel',
+  icon: 'arrow_back',
+  labelMultilingual: {en: 'Back', it: 'Indietro'},
+  name: 'back',
   required: [],
-  system: undefined,
-  hidden: true
-};
-
-export const Z_BUTTON_RESET_ITEM = {
-  color: '#ffffff',
-  class: 'zs-text-color--darkblue  zs-bg-seashell',
-  icon: 'refresh',
-  labelMultilingual: {en: 'Reset', it: 'Ripristina'},
-  name: 'reset',
-  required: [],
-  system: undefined,
-  disabled: true,
-  hidden: true
+  system: undefined
 };
 
 // Config for preview asset delete action

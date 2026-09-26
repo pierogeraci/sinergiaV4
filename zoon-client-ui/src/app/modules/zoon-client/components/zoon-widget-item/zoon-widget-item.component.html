@@ -203,6 +203,7 @@
 
                             <button role="button" mat-mini-fab *ngFor="let action of itemActions.individuals"
                                     class="mat-icon-button zoon-item-header__icon-action--visibility ms-2 mt-1"
+                                    [attr.aria-label]="action.labelMultilingual[language]"
                                     [class.zs-text-color--darkblue]="action.class"
                                     [disabled] = "isIdividualActionButtonDisabled(action)"
                                     [hidden] = "isIndividualActionButtonHidden(action)"

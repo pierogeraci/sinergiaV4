@@ -37,3 +37,16 @@ va marcato come vincolo obbligatorio, mai come AND semplice.
   non esiste un operatore "campo assente", quindi la paginazione avviene **prima** del filtro.
 - Roots/children sono paginati con un default fisso e l'albero non ha continuazione: oltre quella
   soglia i nodi non compaiono.
+
+## Ritorno dalla scheda item
+Al ritorno alla lista, ripristinare la cartella selezionata **quando si è aperta la scheda**, non
+dedurla soltanto dal padre persistito dell'item.
+
+**Why:** la selezione dell'albero è il contesto di navigazione dell'utente e la lista può mostrare
+contenuti di entità diverse. La creazione riceve un parentId, ma non è un sostituto generale del
+contesto di provenienza. Selezione della radice e selezione di una cartella sono stati distinti.
+
+**How to apply:** conservare una sola volta l'ID della cartella di provenienza (null esplicito per
+la radice), ripristinare il filtro prima della prima ricerca e usare il breadcrumb della cartella
+per espandere ed evidenziare un nodo annidato. Se la cartella non si risolve, non rimuovere
+silenziosamente il filtro: mostrerebbe l'intero elenco al posto del contenuto richiesto.
