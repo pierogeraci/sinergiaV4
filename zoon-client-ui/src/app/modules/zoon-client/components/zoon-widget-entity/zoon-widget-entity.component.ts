@@ -452,6 +452,14 @@ export class ZoonWidgetEntityComponent implements OnInit, OnDestroy, OnChanges, 
         .pipe(filter(value => value !== null))
         .subscribe((entitysFilters: IEntitysFilters) => {
           if (!!entitysFilters) {
+            // Earlier advanced searches wrote their text filters into the selected
+            // entity's tab. They can survive in session storage after navigation.
+            // Text searches now belong only to the shared search-results page.
+            const restoredFilters = this.removeLeakedSearchFromEntityTab(entitysFilters);
+            if (restoredFilters) {
+              this._zStoreSrv.setEntitysState(this.entityName, restoredFilters);
+              return;
+            }
             this.labelFilterApplied = this._zUtilitiesSrv.resetLabelEntityFilter();
             this._zUtilitiesSrv.buildFilterLabel(cloneDeep(entitysFilters.search) as IFilter[], this.labelFilterApplied);
             this.labelFilterApplied.labelPeriodUpdate = '';
@@ -461,6 +469,29 @@ export class ZoonWidgetEntityComponent implements OnInit, OnDestroy, OnChanges, 
             this.receiveFilters(entitysFilters);
           }
         });
+  }
+
+  private removeLeakedSearchFromEntityTab(filters: IEntitysFilters): IEntitysFilters | null {
+    if (this.uncleanMode || this.entityName === NAME_ENTITY_SEARCH_RESULT || !Array.isArray(filters.search)) {
+      return null;
+    }
+    const groupIndex = filters.search.findIndex(entry =>
+      Array.isArray(entry) && flattenDeep(entry).some(value =>
+        value && typeof value === 'object' && value.type === 'general'
+      )
+    );
+    if (groupIndex < 0) {
+      return null;
+    }
+    const restored = cloneDeep(filters);
+    restored.search.splice(groupIndex, 1);
+    if (typeof restored.search[groupIndex - 1] === 'string') {
+      restored.search.splice(groupIndex - 1, 1);
+    } else if (typeof restored.search[groupIndex] === 'string') {
+      restored.search.splice(groupIndex, 1);
+    }
+    restored.searchId = null;
+    return restored;
   }
 
   ngOnChanges(changes: SimpleChanges): void {

@@ -58,7 +58,10 @@ La selezione di una singola entità nella ricerca avanzata restringe i risultati
 non cambia la destinazione: anche per le entità cartella si apre «Risultati ricerca».
 
 **Why:** usare la pagina specifica dell'entità trasformava la ricerca di Fascicolo
-in navigazione delle cartelle, perdendo l'elenco omogeneo dei risultati.
+in navigazione delle cartelle, perdendo l'elenco omogeneo dei risultati. Inoltre
+lo stato dei filtri per-entità vive in sessionStorage: i termini della ricerca
+avanzata rimasti lì possono far apparire l'albero delle cartelle popolato ma la
+tabella vuota anche dopo che la navigazione è stata corretta.
 
 **How to apply:** mantenere il filtro di entità nella query e lo stato della ricerca
 nel contenitore comune dei risultati; non creare un tab esterno solo per aver
