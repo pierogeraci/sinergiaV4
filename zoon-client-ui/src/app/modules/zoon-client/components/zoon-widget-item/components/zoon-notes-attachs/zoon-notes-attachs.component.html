@@ -64,43 +64,42 @@
              role="region"
              tabindex="0"
              [attr.aria-label]="'zoon-client.w-note.title' | translate">
-          <mat-list class="py-0" role="list" *ngIf="!isLoading">
-            <mat-list-item role="listitem" class="p-0 mx-1 border-bottom zoon-notes-attachs-card" *ngFor="let record of notesAttachsList"
-                           [lines]="record.entityJcrName === 'zoonNote' && record.description ? 3 : 2"
-                           (click)="doOpenInsertNewNote($event,record)"
-                           [ngClass]="{'zoon-cursor--pointer' : record.entityJcrName === 'zoonNote'}">
-            <mat-icon matListItemIcon class="zs-text-color--carbongray">
+          <div role="list" *ngIf="!isLoading">
+            <div role="listitem" class="mx-1 border-bottom zoon-notes-attachs-card" *ngFor="let record of notesAttachsList"
+                 (click)="doOpenInsertNewNote($event,record)"
+                 [ngClass]="{'zoon-cursor--pointer' : record.entityJcrName === 'zoonNote'}">
+            <mat-icon aria-hidden="true" class="zs-text-color--carbongray zoon-notes-attachs-card__icon">
               {{record.icon || (record.entityJcrName === 'zoonNote' ? 'notes' : 'attach_file')}}
             </mat-icon>
 
-            <div matListItemTitle
-                 class="zoon-notes-attachs-card__title zs-font-size--14 zs-font-weight--600 zs-text-color--electricblue"
-                 [tabindex]="record.entityJcrName === 'zoonNote' ? 0 : -1"
-                 (keydown.enter)="record.entityJcrName === 'zoonNote' && doOpenInsertNewNote($event,record)">
-              <ng-container *ngIf="record.entityJcrName === 'zoonNote'; else attachmentTitle">
-                {{record.title}}
-              </ng-container>
-              <ng-template #attachmentTitle>
-                <a class="zoon-notes-attachs-card__filename"
-                   href="javascript:void(0)"
-                   matTooltip="{{'zoon-item-assets.download.tooltip' | translate}}"
-                   (click)="doDownloadAttach(record)">
-                  {{record.originalFilename || record.title || 'Allegato'}}
-                </a>
-              </ng-template>
-            </div>
+            <div class="zoon-notes-attachs-card__body">
+              <div class="zoon-notes-attachs-card__title zs-font-size--14 zs-font-weight--600 zs-text-color--electricblue"
+                   [tabindex]="record.entityJcrName === 'zoonNote' ? 0 : -1"
+                   (keydown.enter)="record.entityJcrName === 'zoonNote' && doOpenInsertNewNote($event,record)">
+                <ng-container *ngIf="record.entityJcrName === 'zoonNote'; else attachmentTitle">
+                  {{record.title}}
+                </ng-container>
+                <ng-template #attachmentTitle>
+                  <a class="zoon-notes-attachs-card__filename"
+                     href="javascript:void(0)"
+                     matTooltip="{{'zoon-item-assets.download.tooltip' | translate}}"
+                     (click)="doDownloadAttach(record)">
+                    {{record.originalFilename || record.title || 'Allegato'}}
+                  </a>
+                </ng-template>
+              </div>
 
-              <span *ngIf="record.entityJcrName === 'zoonNote'" matListItemLine
+              <span *ngIf="record.entityJcrName === 'zoonNote'"
                     class="zoon-notes-attachs-card__description text-break"
                     [innerHTML]="record.description"
                     (click)="$event.stopPropagation()"></span>
 
-            <span matListItemLine class="zoon-notes-attachs-card__date zs-font-size--12 zs-text-color--carbongray">
-              {{record.creationDate | zoonDate: 'medium' : null : 'creationDate'}}
-            </span>
+              <span class="zoon-notes-attachs-card__date zs-font-size--12 zs-text-color--carbongray">
+                {{record.creationDate | zoonDate: 'medium' : null : 'creationDate'}}
+              </span>
+            </div>
 
             <div *ngIf="cancelButtonNoteAttach[record.jcrUUID]; else deleteAction"
-                 matListItemMeta
                  class="zoon-notes-attachs-card__confirm"
                  (click)="$event.stopPropagation()">
               <button role="button" type="button" mat-stroked-button color="warn"
@@ -124,7 +123,6 @@
                               (record.entityJcrName === 'zoonAttachment' && permissionStructuredFiles.removable)) &&
                               !!item && !!item.data.jcrUUID"
                       mat-icon-button
-                      matListItemMeta
                       (click)="doConfirmRemoveNotesAttachs(record.jcrUUID,$event)"
                       (keydown.delete)="doConfirmRemoveNotesAttachs(record.jcrUUID, $event)"
                       matTooltip="{{'zoon-item-assets.delete.tooltip' | translate}}"
@@ -132,8 +130,8 @@
                 <mat-icon class="zs-text-color--carbongray">delete</mat-icon>
               </button>
             </ng-template>
-            </mat-list-item>
-          </mat-list>
+            </div>
+          </div>
           <div *ngIf="notesAttachsList.length === 0 && !isLoading" class="text-center pt-3">{{'zoon-client.w-to-do-list.label-no-element' | translate}}</div>
         </div>
         <!-- notes list -->

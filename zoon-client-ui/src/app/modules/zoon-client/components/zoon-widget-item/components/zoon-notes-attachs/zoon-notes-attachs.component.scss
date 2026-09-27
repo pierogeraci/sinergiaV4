@@ -17,58 +17,21 @@
 }
 
 .zoon-notes-attachs-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
   box-sizing: border-box;
   min-height: 72px;
-  height: auto !important;
-  padding-top: 8px !important;
-  padding-bottom: 8px !important;
-  overflow: visible;
+  padding: 12px 4px;
 }
 
-:host ::ng-deep .zoon-notes-attachs-card .mdc-list-item__content,
-:host ::ng-deep .zoon-notes-attachs-card .mdc-list-item__primary-text,
-:host ::ng-deep .zoon-notes-attachs-card .mdc-list-item__secondary-text,
-:host ::ng-deep .zoon-notes-attachs-card .mat-mdc-list-item-unscoped-content {
-  min-width: 0;
-  width: auto;
-  max-width: none;
-  white-space: normal !important;
-  overflow: visible !important;
-  text-overflow: clip !important;
+.zoon-notes-attachs-card__icon {
+  flex: 0 0 24px;
 }
 
-:host ::ng-deep .zoon-notes-attachs-card .mdc-list-item__content {
-  display: flex !important;
+.zoon-notes-attachs-card__body {
   flex: 1 1 auto;
-  flex-direction: column;
-  justify-content: center;
-  align-self: stretch;
-  height: auto !important;
-  overflow: visible !important;
-}
-
-:host ::ng-deep .zoon-notes-attachs-card .mat-mdc-list-item-line,
-:host ::ng-deep .zoon-notes-attachs-card .mdc-list-item__secondary-text {
-  display: block !important;
-  max-height: none !important;
-  margin: 0 !important;
-  line-height: 1.35 !important;
-  white-space: normal !important;
-  overflow: visible !important;
-  text-overflow: clip !important;
-  -webkit-line-clamp: unset !important;
-  -webkit-box-orient: initial !important;
-}
-
-:host ::ng-deep .zoon-notes-attachs-card .mdc-list-item__primary-text,
-:host ::ng-deep .zoon-notes-attachs-card .mdc-list-item__secondary-text {
-  margin: 0 !important;
-}
-
-:host ::ng-deep .zoon-notes-attachs-card .mdc-list-item__primary-text::before,
-:host ::ng-deep .zoon-notes-attachs-card .mdc-list-item__primary-text::after,
-:host ::ng-deep .zoon-notes-attachs-card .mdc-list-item__secondary-text::before {
-  display: none !important;
+  min-width: 0;
 }
 
 .zoon-notes-attachs-card__title,
@@ -110,6 +73,7 @@
 
 .zoon-notes-attachs-card__confirm {
   display: flex;
+  flex: 0 0 auto;
   align-items: center;
   gap: 2px;
   padding: 2px;
