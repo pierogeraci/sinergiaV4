@@ -36,6 +36,11 @@ export interface IFolderContentType {
   labelIT: string;
   labelEN: string;
   count: number;
+  // Configuration of the entity, resolved by the list component and carried here on purpose:
+  // it must NOT be published in the shared entity store, or the global search filter panel
+  // (which builds its own field list from that store) would change just because a folder
+  // was visited.
+  entityConfig?: IEntityData;
 }
 
 export interface IFolderCreateRequest {

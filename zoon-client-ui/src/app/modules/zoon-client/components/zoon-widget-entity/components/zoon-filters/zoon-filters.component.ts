@@ -798,22 +798,31 @@ export class ZoonFiltersComponent implements OnInit, OnDestroy, OnChanges {
    * empty result with no explanation. The permanent/system filters are never touched.
    */
   private _invalidateFiltersOutOfFolderScope(): void {
+    // A null scope means the content of the folder could not be resolved, an empty one that the
+    // folder has no children: neither says that a field the user filtered on is illegitimate here,
+    // so in both cases the applied filters are left alone.
+    if (!this.folderContentTypes?.length) {
+      return;
+    }
+
     const filters: IEntitysFilters = this._zStoreSrv.getEntitysState(this.entityName);
     if (!filters?.search) {
       return;
     }
 
     const flatFilters: IFilter[] = flattenDeep(filters.search);
-    const obsoleteTypes = flatFilters
-      .filter(elem => elem.type === 'custom' && !this.entityFieldsConfig[elem.rsqlPF])
-      .map(elem => elem.type);
+    const obsoleteIds = flatFilters
+      .filter(elem => typeof elem !== 'string' && elem.type === 'custom' && !this.entityFieldsConfig[elem.rsqlPF])
+      .map(elem => elem.id);
 
-    if (obsoleteTypes.length === 0) {
+    if (obsoleteIds.length === 0) {
       return;
     }
 
-    for (const type of obsoleteTypes) {
-      this._zCommonSvr.removeArrayElem(type, filters.search, 'type');
+    // one filter at a time, by id: removing them by type would also delete the custom filters that
+    // are still valid here, and would leave the AND/OR separators of the deleted ones behind
+    for (const id of obsoleteIds) {
+      this.delFilter(id, filters.search);
     }
 
     this._zStoreSrv.setEntitysState(this.entityName, filters);
@@ -842,7 +851,9 @@ export class ZoonFiltersComponent implements OnInit, OnDestroy, OnChanges {
     const merged: any[] = [...baseList];
 
     for (const contentType of this.folderContentTypes) {
-      const config: IEntityData = this._zStoreSrv.getEntityConfig(contentType.entityName);
+      // the configuration travels with the content type: it is resolved by the list component and
+      // deliberately kept out of the shared entity store (see IFolderContentType)
+      const config: IEntityData = contentType.entityConfig || this._zStoreSrv.getEntityConfig(contentType.entityName);
       if (!config?.entityComponentList) continue;
 
       for (const comp of config.entityComponentList) {

@@ -28,6 +28,34 @@ altrimenti la ricerca torna silenziosamente vuota senza spiegazione.
 `tableColumn=false` sui propri campi, e che `contents`/permessi creazione non coincidono col
 contenuto reale (cartelle con contenuto storico o aggiunto dopo la configurazione).
 
+## Ambito sconosciuto ≠ ambito vuoto
+
+La risoluzione dell'ambito della cartella può fallire (errore HTTP sui tipi di contenuto o su una
+delle configurazioni delle entità contenute). In quel caso l'ambito è **sconosciuto**, non vuoto:
+pubblicare una lista vuota o parziale farebbe cancellare filtri ancora legittimi. Se anche una sola
+configurazione non si risolve, si pubblica `null` e il pannello Filtri resta com'è; l'invalidazione
+dei filtri custom scatta solo con un ambito risolto e non vuoto.
+
+## Le config delle entità contenute non vanno nello store condiviso
+
+Il pannello Filtri della ricerca globale costruisce le sue colonne dalle configurazioni presenti
+nello store. Precaricare lì le entità figlie di una cartella cambierebbe il dropdown della ricerca
+globale solo perché l'utente ha visitato una cartella. Le configurazioni risolte per la cartella
+vanno tenute in una cache locale alla pagina e trasportate insieme al tipo di contenuto.
+
+## Rimozione dei filtri: per id, mai per tipo
+
+`removeArrayElem(type, filters.search, 'type')` cancella **tutti** i filtri di quel tipo e lascia
+orfani i separatori `AND`/`OR`. Per togliere solo i filtri non più validi si usa `delFilter(id, ...)`
+una volta per id, che gestisce anche i separatori.
+
+## Bundle stale nel browser
+
+Se webpack-dev-server stampa "Errors while compiling. Reload prevented.", la scheda dell'utente
+continua a eseguire il bundle precedente anche dopo il fix. Prima di cercare il bug nel codice,
+verificare nei log dei microservizi **quali endpoint sono stati realmente chiamati** al momento
+della prova: l'assenza della chiamata nuova dimostra il bundle vecchio e serve solo un hard refresh.
+
 **How to apply:** qualunque nuova superficie che deve descrivere "cosa c'è davvero" sotto un nodo
 gerarchico (non "cosa si può creare") deve riusare `search()` + `zoonParentSearch`, mai la config
 `contents` o i permessi di creazione. Il branch che merge i campi va isolato con un guard esplicito

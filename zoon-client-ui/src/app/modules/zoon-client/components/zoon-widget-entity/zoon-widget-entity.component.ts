@@ -86,7 +86,7 @@ import {FAIL_ERROR_EXECUTE_ACTIONS, SUCCESS_UPDATED_ITEMS_LIST} from '../../../z
 // Exernal lib
 import {catchError, filter, finalize, map, mergeMap, startWith, switchMap} from 'rxjs/operators';
 import {cloneDeep, flattenDeep, intersectionBy, isEqual, keyBy} from 'lodash';
-import {from, noop, Observable, of, Subject, Subscription, timer} from 'rxjs';
+import {forkJoin, from, noop, Observable, of, Subject, Subscription, timer} from 'rxjs';
 import {differenceInHours, differenceInMinutes, differenceInSeconds} from 'date-fns';
 
 @Component({
@@ -196,6 +196,10 @@ export class ZoonWidgetEntityComponent implements OnInit, OnDestroy, OnChanges, 
   // Used only by the filter panel (zoon-filters) to propose the right columns for a folder-tree
   // list, since the folder entity's own searchable/table-column fields are often empty.
   selectedFolderContentTypes: IFolderContentType[] = null;
+  // Configurations of the entities contained in the browsed folders, cached for this page only.
+  // Never written to the shared entity store, so the global search filter panel keeps building
+  // its field list exactly as before.
+  private folderContentEntityConfigs: {[entityName: string]: IEntityData} = {};
 
   get newActionLabel(): string {
     if (!this.showFolderTree || this.selectedNormalCreationOptions.length !== 1) {
@@ -1411,19 +1415,75 @@ export class ZoonWidgetEntityComponent implements OnInit, OnDestroy, OnChanges, 
     if (folderId) {
       this.subscriptionCollection.folderContentTypes =
         this._zClientHttpSrv.getHierarchyContentTypes(folderId)
+          .pipe(
+            // The fields of the contained entities are unknown to this page (the store only holds
+            // the configuration of the entity being browsed, i.e. the folder), so resolve them
+            // before publishing the content types.
+            switchMap((contentTypes: IFolderContentType[]) =>
+              this.resolveFolderContentConfigs(contentTypes || []))
+          )
           .subscribe({
-            next: (contentTypes: IFolderContentType[]) => {
+            next: (contentTypes: IFolderContentType[] | null) => {
               if (this.selectedFolderId === folderId) {
-                this.selectedFolderContentTypes = contentTypes || [];
+                this.selectedFolderContentTypes = contentTypes;
               }
             },
             error: () => {
+              // Scope unknown, not empty: leave it null so the filter panel keeps the fields it
+              // already has and never drops filters on the basis of a failed lookup.
               if (this.selectedFolderId === folderId) {
-                this.selectedFolderContentTypes = [];
+                this.selectedFolderContentTypes = null;
               }
             }
           });
     }
+  }
+
+  /**
+   * Resolves the configuration of every entity present in the folder and attaches it to the
+   * corresponding content type. Emits null when at least one configuration cannot be resolved:
+   * a partial field set is not a smaller scope, it is an unknown one, and acting on it would drop
+   * filters that are still legitimate for this folder.
+   */
+  private resolveFolderContentConfigs(contentTypes: IFolderContentType[]): Observable<IFolderContentType[] | null> {
+    if (contentTypes.length === 0) {
+      return of(contentTypes);
+    }
+
+    return forkJoin(
+      contentTypes.map(contentType => this.getFolderContentEntityConfig(contentType.entityName))
+    ).pipe(
+      map((configs: IEntityData[]) =>
+        configs.some(config => !config)
+          ? null
+          : contentTypes.map((contentType, index) => ({...contentType, entityConfig: configs[index]}))),
+      catchError(() => of(null))
+    );
+  }
+
+  /**
+   * Configuration of an entity contained in a folder, from the page cache, from the store when the
+   * entity is the one being browsed, or from the server. A configuration fetched here is
+   * deliberately NOT written to the shared entity store: the global search filter panel builds its
+   * field list from that store and must not change because a folder was visited.
+   */
+  private getFolderContentEntityConfig(entityName: string): Observable<IEntityData> {
+    const known = this.folderContentEntityConfigs[entityName] || this._zStoreSrv.getEntityConfig(entityName);
+    if (known) {
+      return of(known);
+    }
+
+    return this._zClientHttpSrv.getEntities(entityName)
+      .pipe(
+        map((entities: IEntityData[]) => {
+          const config = (entities || [])[0] || null;
+          if (config) {
+            this.folderContentEntityConfigs[entityName] = config;
+          }
+          return config;
+        }),
+        catchError(() => of(null))
+      );
   }
 
   private loadFolderCreationOptions(folderId: string | null): void {
