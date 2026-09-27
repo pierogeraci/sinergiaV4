@@ -13,6 +13,17 @@
 
 zoon-folder-tree {
   display: block;
+  color: #33395d;
+
+  mat-icon {
+    color: #33395d;
+  }
+
+  .zoon-folder-tree__header,
+  .zoon-folder-tree__header h2,
+  .zoon-folder-tree__header mat-icon {
+    color: #33395d;
+  }
 
   .zoon-folder-tree__content {
     margin: 0;
@@ -34,20 +45,20 @@ zoon-folder-tree {
     margin: 2px 0;
     padding: 2px 4px;
     border-radius: 7px;
-    color: #374861;
+    color: #33395d;
 
     &:hover {
-      background-color: #f2f6fb;
+      background-color: #eeeeee;
     }
 
     &:focus-within {
-      outline: 2px solid #8fb2e2;
+      outline: 2px solid #33395d;
       outline-offset: -2px;
     }
   }
 
   .zoon-folder-tree__node--selected {
-    background-color: #eaf1fc;
+    background-color: #eeeeee;
     color: #33395d;
     font-weight: 600;
 
@@ -95,7 +106,6 @@ zoon-folder-tree {
 
     mat-icon {
       flex: 0 0 24px;
-      color: #788aa1;
     }
   }
 
@@ -116,11 +126,11 @@ zoon-folder-tree {
     width: 36px;
     height: 36px;
     padding: 6px;
-    color: #60728a;
+    color: #33395d;
 
     &:hover {
-      background-color: rgba(27, 78, 145, 0.09);
-      color: #1d4f94;
+      background-color: #eeeeee;
+      color: #33395d;
     }
   }
 
@@ -136,10 +146,6 @@ zoon-folder-tree {
 
   .zoon-folder-tree__children .zoon-folder-tree__node {
     color: #33395d;
-
-    .zoon-folder-tree__select mat-icon {
-      color: #33395d;
-    }
   }
 
   .zoon-folder-tree__children > mat-nested-tree-node,
@@ -175,6 +181,19 @@ zoon-folder-tree {
     align-items: center;
     gap: 8px;
     padding: 10px 14px;
-    color: #58677b;
+    color: #33395d;
+  }
+}
+
+.zoon-folder-tree-create-menu {
+  .mat-mdc-menu-item,
+  .mat-mdc-menu-item .mat-icon {
+    color: #33395d;
+  }
+
+  .mat-mdc-menu-item:not([disabled]):hover,
+  .mat-mdc-menu-item.cdk-focused,
+  .mat-mdc-menu-item.cdk-program-focused {
+    background-color: #eeeeee;
   }
 }

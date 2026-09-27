@@ -31,7 +31,7 @@
             [attr.aria-label]="'zoon-folder-tree.create-in' | translate:{name: rootLabel()}">
       <mat-icon>add</mat-icon>
     </button>
-    <mat-menu #rootCreateMenu="matMenu">
+    <mat-menu #rootCreateMenu="matMenu" panelClass="zoon-folder-tree-create-menu">
       <button mat-menu-item *ngFor="let option of rootCreationOptions" (click)="createNew(option, null)">
         <mat-icon>{{ option.zoonFolder ? 'create_new_folder' : 'note_add' }}</mat-icon>
         <span>{{ optionLabel(option) }}</span>
@@ -60,7 +60,7 @@
                 (click)="loadNodeCreationOptions(node)">
           <mat-icon>add</mat-icon>
         </button>
-        <mat-menu #leafCreateMenu="matMenu">
+        <mat-menu #leafCreateMenu="matMenu" panelClass="zoon-folder-tree-create-menu">
           <button mat-menu-item *ngIf="node.creationOptionsLoading" disabled>
             <span>{{ 'zoon-folder-tree.loading' | translate }}</span>
           </button>
@@ -103,7 +103,7 @@
                 (click)="loadNodeCreationOptions(node)">
           <mat-icon>add</mat-icon>
         </button>
-        <mat-menu #nodeCreateMenu="matMenu">
+        <mat-menu #nodeCreateMenu="matMenu" panelClass="zoon-folder-tree-create-menu">
           <button mat-menu-item *ngIf="node.creationOptionsLoading" disabled>
             <span>{{ 'zoon-folder-tree.loading' | translate }}</span>
           </button>
