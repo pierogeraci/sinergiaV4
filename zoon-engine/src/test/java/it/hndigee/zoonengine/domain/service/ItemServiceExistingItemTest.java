@@ -19,6 +19,7 @@ import it.hndigee.zoonengine.domain.model.ZoonAce;
 import it.hndigee.zoonengine.domain.model.ZoonEntity;
 import it.hndigee.zoonengine.domain.model.ZoonJob;
 import it.hndigee.zoonengine.domain.model.ZoonPolicy;
+import it.hndigee.zoonengine.domain.model.ZoonProperty;
 import it.hndigee.zoonengine.domain.model.search.SearchCriteria;
 import it.hndigee.zoonengine.domain.model.search.SearchFilter;
 import it.hndigee.zoonengine.infrastructure.mapper.ItemDocumentMapper;
@@ -149,6 +150,82 @@ class ItemServiceExistingItemTest {
         assertThat(taggedItem.getData().get(PROPERTY_MATCHING_SEARCH)).isEqualTo(List.of());
         List<ItemDTO> nextSearch = itemService.search(searchCriteria(), TENANT_ID, CURRENT_USER_INFO);
         assertThat(nextSearch.get(0).getData().get(PROPERTY_MATCHING_SEARCH)).isEqualTo(List.of());
+    }
+
+    @Test
+    void searchShowsReadableMatchingFieldsAndTagOnlyOnTheReturnedItems() throws Exception {
+        ItemDocument taggedItem = oldItem(new Date(), new Date());
+        taggedItem.getData().put(PROPERTY_TITLE, "test2");
+        taggedItem.getData().put("titolo", "test2");
+        taggedItem.getData().put("descrizione", "Una prova");
+        taggedItem.getData().put("riservato", "prova");
+        taggedItem.getData().put(PROPERTY_MATCHING_SEARCH, List.of());
+        ItemDocument titleMatch = oldItem(new Date(), new Date());
+        titleMatch.setId(new ObjectId("64b64c3f1f2d4a0012345679"));
+        titleMatch.getData().put(PROPERTY_TITLE, "prova");
+        titleMatch.getData().put("titolo", "prova");
+        titleMatch.getData().put(PROPERTY_MATCHING_SEARCH, List.of());
+
+        ItemDocument matchingTag = new ItemDocument();
+        matchingTag.setData(new LinkedHashMap<>(Map.of(
+                "entries", List.of(new LinkedHashMap<>(Map.of(
+                        "taggedEntity", new LinkedHashMap<>(Map.of(
+                                "itemId", taggedItem.getId().toHexString()))))))));
+        SearchResults<ItemDocument> tagResults = new SearchResults<>();
+        tagResults.setItems(List.of(matchingTag));
+        SearchResults<ItemDocument> itemResults = new SearchResults<>();
+        itemResults.setItems(List.of(taggedItem, titleMatch));
+        when(mongoDbOutputPort.search(any(SearchCriteria.class), eq(TENANT_ID),
+                eq("tagInstances"), eq(ItemDocument.class))).thenReturn(tagResults);
+        when(mongoDbOutputPort.search(any(SearchCriteria.class), eq(TENANT_ID),
+                eq(ENTITY_NAME + INSTANCES), eq(ItemDocument.class))).thenReturn(itemResults);
+
+        ZoonProperty titolo = searchableProperty("titolo");
+        ZoonProperty descrizione = searchableProperty("descrizione");
+        titolo.setLabel(new Multilingual("Titolo", "Titolo"));
+        descrizione.setLabel(new Multilingual("Descrizione", "Descrizione"));
+        ZoonProperty riservato = searchableProperty("riservato");
+        ZoonEntity entity = new ZoonEntity();
+        entity.setEntityName(ENTITY_NAME);
+        entity.setProperties(new ArrayList<>(List.of(titolo, descrizione, riservato)));
+        entity.setStructuredProperties(new ArrayList<>());
+        entity.setActions(new ArrayList<>());
+        ZoonPolicy policy = new ZoonPolicy();
+        entity.setPolicies(new ArrayList<>(List.of(policy)));
+        ZoonPermission permission = currentPermission();
+        permission.setId(new ObjectId("64b64c3f1f2d4a0012345688"));
+        permission.setName("lettura");
+        permission.setReadableComponent(List.of(component("titolo"), component("descrizione")));
+        entity.setPermissions(new ArrayList<>(List.of(permission)));
+        ZoonJob job = new ZoonJob();
+        job.setPermissions(new ArrayList<>(List.of(permission)));
+
+        when(zoonEntityUseCase.findByNameLastVersion(ENTITY_NAME, TENANT_ID)).thenReturn(entity);
+        when(zoonPolicyUseCase.getJobListFromPolicyList(anyList(), eq(CURRENT_USER_INFO), eq(TENANT_ID)))
+                .thenReturn(List.of(job));
+        when(zoonPolicyUseCase.resolveJobsAgainstEntityDefinition(anyList(), eq(entity)))
+                .thenAnswer(inv -> inv.getArgument(0));
+        when(zoonPolicyUseCase.getPermissionListFromJobList(anyList())).thenReturn(List.of(permission));
+
+        SearchCriteriaDTO criteria = searchCriteria();
+        criteria.getFilters().add(new SearchFilter("zoonGeneralSearch", EQ, AND, "prova"));
+        criteria.getFilters().add(new SearchFilter("zoonTagSearch", EQ, AND, "prova"));
+        List<ItemDTO> response = itemService.search(criteria, TENANT_ID, CURRENT_USER_INFO);
+
+        assertThat(response).hasSize(2);
+        assertThat(response.get(0).getData().get(PROPERTY_MATCHING_SEARCH))
+                .isEqualTo(List.of(new Multilingual("Descrizione", "Description"), new Multilingual("Tag")));
+        assertThat(response.get(1).getData().get(PROPERTY_MATCHING_SEARCH))
+                .isEqualTo(List.of(new Multilingual("Titolo", "Title")));
+        assertThat(taggedItem.getData().get(PROPERTY_MATCHING_SEARCH)).isEqualTo(List.of());
+    }
+
+    private ZoonProperty searchableProperty(String name) {
+        ZoonProperty property = new ZoonProperty();
+        property.setPropertyName(name);
+        property.setType(ZoonProperty.ZoonPropertyType.STRING);
+        property.setSearchable(true);
+        return property;
     }
 
     @Test

@@ -29,6 +29,7 @@ import org.codehaus.commons.compiler.CompileException;
 
 import java.lang.reflect.InvocationTargetException;
 import java.util.*;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import static it.hndigee.zoonengine.domain.exception.BusinessExceptionErrorCode.*;
@@ -52,6 +53,12 @@ import static it.hndigee.zoonengine.infrastructure.codengine.utils.ConstCodeEngi
 @RequiredArgsConstructor
 @Slf4j
 public class ItemService implements ItemUseCase {
+
+    private static final class SearchMatchContext {
+        private final Set<ObjectId> tagMatchedItemIds = new HashSet<>();
+        private final Map<String, List<SearchMatchFieldLabels.Field>> searchableFieldsByEntity = new HashMap<>();
+        private String queryText;
+    }
 
     private final ZoonEntityUseCase zoonEntityUseCase;
     private final MongoDbOutputPort<ItemDocument> mongoDbOutputPort;
@@ -89,21 +96,21 @@ public class ItemService implements ItemUseCase {
         }
 
         List<ItemDocument> searchResults = new ArrayList<>();
-        Set<ObjectId> tagMatchedItemIds = new HashSet<>();
+        SearchMatchContext matchContext = new SearchMatchContext();
         SearchType searchType = searchCriteriaDTO.getSearchType();
         if (searchType == null) {
             searchType = SearchType.NORMAL;
         }
         switch (searchType) {
 
-            case NORMAL -> searchResultsForEntityList(tenantId, entityList, searchResults, criteria, tagMatchedItemIds);
+            case NORMAL -> searchResultsForEntityList(tenantId, entityList, searchResults, criteria, matchContext);
 
             case MY_ITEMS -> {
                 // CURRENT_PROFILE è la chiave della mappa, non il valore: passandola direttamente
                 // il filtro cercava l'assegnatario letterale "currentProfile" e la lista tornava
                 // sempre vuota.
                 filters.add(SearchFilter.searchFilterMyItems((String) currentUserInfo.get(CURRENT_PROFILE)));
-                searchResultsForEntityList(tenantId, entityList, searchResults, criteria, tagMatchedItemIds);
+                searchResultsForEntityList(tenantId, entityList, searchResults, criteria, matchContext);
             }
 
             case OTHER_ITEMS -> {
@@ -120,13 +127,13 @@ public class ItemService implements ItemUseCase {
                 // blocco OR legacy, altrimenti bypassano gli altri filtri (testo, date, ...)
                 // per via della semantica AND-block ∪ OR-block del mapper.
                 filters.add(SearchFilter.searchFilterOtherItems(teamProfileIds));
-                searchResultsForEntityList(tenantId, entityList, searchResults, criteria, tagMatchedItemIds);
+                searchResultsForEntityList(tenantId, entityList, searchResults, criteria, matchContext);
             }
 
             case FAVORITES -> {
                 // Stesso difetto di MY_ITEMS: serve l'id del profilo chiamante, non la chiave.
                 filters.add(SearchFilter.searchFilterFavorites((String) currentUserInfo.get(CURRENT_PROFILE)));
-                searchResultsForEntityList(tenantId, entityList, searchResults, criteria, tagMatchedItemIds);
+                searchResultsForEntityList(tenantId, entityList, searchResults, criteria, matchContext);
             }
 
             default ->
@@ -173,17 +180,30 @@ public class ItemService implements ItemUseCase {
             response.add(dto);
         }
 
-        // "Trovato in" is response-only metadata. The tag lookup already knows which items
-        // matched the tag branch; never persist this label on the item, where it would become
-        // stale after a different search or a tag change.
-        if (!tagMatchedItemIds.isEmpty()) {
-            Set<String> matchedIds = tagMatchedItemIds.stream()
-                    .map(ObjectId::toHexString).collect(Collectors.toSet());
-            for (ItemDTO dto : response) {
-                if (matchedIds.contains(dto.getData().get(PROPERTY_ITEM_ID))) {
-                    dto.getData().put(PROPERTY_MATCHING_SEARCH, List.of(new Multilingual("Tag")));
-                }
+        // Calculate provenance only for the returned, authorized rows. Reuse the property
+        // definitions loaded while building the Mongo filters; no per-item database reads.
+        Pattern searchPattern = matchContext.queryText == null ? null
+                : Pattern.compile(Pattern.quote(matchContext.queryText), Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+        Map<String, Map<String, Object>> originalDataById = new HashMap<>();
+        for (ItemDocument item : searchResults) {
+            if (item.getId() != null) {
+                originalDataById.put(item.getId().toHexString(), item.getData());
             }
+        }
+        Set<String> tagMatchedIds = matchContext.tagMatchedItemIds.stream()
+                .map(ObjectId::toHexString).collect(Collectors.toSet());
+        for (ItemDTO dto : response) {
+            String id = (String) dto.getData().get(PROPERTY_ITEM_ID);
+            List<Multilingual> labels = new ArrayList<>(SearchMatchFieldLabels.matchingFields(
+                    originalDataById.get(id),
+                    dto.getPermissions() != null ? dto.getPermissions().getVisible() : null,
+                    matchContext.searchableFieldsByEntity.get(dto.getEntityName()),
+                    searchPattern));
+            if (tagMatchedIds.contains(id)) {
+                labels.add(new Multilingual("Tag"));
+            }
+            // Never persist this query-specific value on the item.
+            dto.getData().put(PROPERTY_MATCHING_SEARCH, labels);
         }
         return response;
     }
@@ -652,41 +672,48 @@ public class ItemService implements ItemUseCase {
         return breadcrumb;
     }
 
-    private List<SearchFilter> createZoonGeneralSearchFilter(String entityName, Object value, String tenantId) {
+    private List<SearchFilter> createZoonGeneralSearchFilter(String entityName, Object value, String tenantId,
+                                                             SearchMatchContext matchContext) {
         ZoonEntity zoonEntity = zoonEntityUseCase.findByNameLastVersion(entityName, tenantId);
 
         // Item data lives under the "data." sub-document, so field names must be prefixed.
         // NOTE: tableColumn is not required — the seeded entities mark properties as
         // searchable without flagging them as table columns.
-        List<String> propertyNameList = zoonEntity.getProperties().stream()
+        List<SearchMatchFieldLabels.Field> fields = new ArrayList<>();
+        zoonEntity.getProperties().stream()
                 .filter(zoonProperty -> zoonProperty.isSearchable()
-                        && zoonProperty.getType().equals(ZoonProperty.ZoonPropertyType.STRING))
-                .map(zoonProperty -> DATA + zoonProperty.getPropertyName())
-                .toList();
-        List<String> fieldNameList = new ArrayList<>(propertyNameList);
+                        && zoonProperty.getType().equals(ZoonProperty.ZoonPropertyType.STRING)
+                        && zoonProperty.getPropertyName() != null
+                        && !zoonProperty.getPropertyName().isBlank())
+                .map(SearchMatchFieldLabels::fromProperty)
+                .forEach(fields::add);
 
         // Il titolo persistito è un campo a sé: quando l'entità ha una regola del titolo può
         // contenere testo che nessuna proprietà riporta (un codice, un prefisso), ed è comunque
         // il valore mostrato in elenco. Cercarlo qui evita che l'utente non trovi un item
         // digitando esattamente il titolo che ha davanti.
-        fieldNameList.add(DATA + PROPERTY_TITLE);
+        fields.add(new SearchMatchFieldLabels.Field(PROPERTY_TITLE, new Multilingual("Titolo", "Title")));
 
-        List<String> struturepropertyNameList = zoonEntity.getStructuredProperties().stream()
+        zoonEntity.getStructuredProperties().stream()
                 .flatMap(zoonStructuredProperty -> zoonStructuredProperty.getProperties().stream())
                 .filter(zoonProperty -> zoonProperty.isSearchable()
-                        && zoonProperty.getType().equals(ZoonProperty.ZoonPropertyType.STRING))
-                .map(zoonProperty -> DATA + zoonProperty.getPropertyName())
-                .toList();
-        fieldNameList.addAll(struturepropertyNameList);
+                        && zoonProperty.getType().equals(ZoonProperty.ZoonPropertyType.STRING)
+                        && zoonProperty.getPropertyName() != null
+                        && !zoonProperty.getPropertyName().isBlank())
+                .map(SearchMatchFieldLabels::fromProperty)
+                .forEach(fields::add);
 
         // La lista non è mai vuota (il titolo c'è sempre): un'entità senza proprietà stringa
         // ricercabili resta cercabile per titolo invece di ricadere in una ricerca che, senza
         // alcun campo su cui filtrare, restituirebbe l'intero elenco.
-        return SearchFilter.searchFilterZoonGeneralSearch(fieldNameList, value);
+        matchContext.queryText = String.valueOf(value);
+        matchContext.searchableFieldsByEntity.put(entityName, fields);
+        return SearchFilter.searchFilterZoonGeneralSearch(
+                fields.stream().map(field -> DATA + field.name()).toList(), value);
     }
 
     private void searchResultsForEntityList(String tenantId, List<String> entityList, List<ItemDocument> searchResults,
-                                            SearchCriteria criteria, Set<ObjectId> tagMatchedItemIds) throws CloneNotSupportedException {
+                                            SearchCriteria criteria, SearchMatchContext matchContext) throws CloneNotSupportedException {
 
         List<SearchFilter> filters = criteria.getFilters();
 
@@ -723,7 +750,7 @@ public class ItemService implements ItemUseCase {
         // Tag search: resolve matching item IDs from tagInstances and add an IN filter on _id.
         // This is done once (not per-entity) because tags reference items cross-entity.
         if (tagValue != null) {
-            tagMatchedItemIds.addAll(addTagSearchFilter(criteria, tenantId, String.valueOf(tagValue)));
+            matchContext.tagMatchedItemIds.addAll(addTagSearchFilter(criteria, tenantId, String.valueOf(tagValue)));
         }
 
         SearchCriteria criteriaNew;
@@ -731,7 +758,7 @@ public class ItemService implements ItemUseCase {
             if (generalValue != null || assetValue != null) {
                 criteriaNew = criteria.clone();
                 if (generalValue != null) {
-                    criteriaNew.getFilters().addAll(createZoonGeneralSearchFilter(entityName, generalValue, tenantId));
+                    criteriaNew.getFilters().addAll(createZoonGeneralSearchFilter(entityName, generalValue, tenantId, matchContext));
                 }
                 if (assetValue != null) {
                     criteriaNew.getFilters().addAll(createZoonAssetSearchFilter(entityName, assetValue, tenantId));

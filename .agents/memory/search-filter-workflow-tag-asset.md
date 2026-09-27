@@ -56,4 +56,8 @@ successive con criteri diversi, quindi una provenienza salvata diventerebbe fals
 
 **How to apply:** per eventuali nuove origini (come asset), mantenere i match per origine
 durante la ricerca e comporre l'etichetta solo dopo il filtraggio dei risultati visibili,
-senza aggiornare i documenti persistiti.
+senza aggiornare i documenti persistiti. Per i campi testuali riutilizzare le definizioni
+ricercabili già caricate per la query, confrontare i valori originali dei soli risultati
+restituiti (non il titolo di fallback) e indicare soltanto i campi leggibili dall'utente.
+Un titolo ricostruito dopo la query non dimostra che Mongo abbia trovato il testo in `title`;
+il nome di un campo nascosto potrebbe rivelare informazioni non autorizzate.
