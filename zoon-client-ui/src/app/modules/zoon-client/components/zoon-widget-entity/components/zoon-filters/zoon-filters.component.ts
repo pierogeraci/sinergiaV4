@@ -184,7 +184,7 @@ export class ZoonFiltersComponent implements OnInit, OnDestroy, OnChanges {
     // this input is always null, so this branch never runs for the normal/searchResults filters.
     if (changes.folderContentTypes && !changes.folderContentTypes.firstChange
         && this.entityConfig?.zoonFolder === true) {
-      this.setEntityFilterConfig();
+      this._refreshFolderFilterableFields();
       this._invalidateFiltersOutOfFolderScope();
     }
   }
@@ -746,6 +746,20 @@ export class ZoonFiltersComponent implements OnInit, OnDestroy, OnChanges {
    * Set configuration for entity's filter
    */
   setEntityFilterConfig(): void {
+    this._buildFilterableFieldSet();
+
+    // init form on base of the filter's keys
+    this.initializeForm('general');
+    // init form for new custom filters
+    this.initializeForm('custom');
+  }
+
+  /**
+   * Builds the list of fields the user can filter on ("Colonna" dropdown) and the lookup used to
+   * resolve the type/widget of the selected one. Kept separate from {@link setEntityFilterConfig}
+   * because it can be re-run on its own, without re-creating the forms.
+   */
+  private _buildFilterableFieldSet(): void {
     this.customFilterOptionsList.operator = CUSTOM_FILTER_OPTIONS_LISTS.operator.concat();
 
     let entityComponentList = cloneDeep(this.entityConfig.entityComponentList);
@@ -783,11 +797,40 @@ export class ZoonFiltersComponent implements OnInit, OnDestroy, OnChanges {
         });
 
     this.entityFieldsConfig = keyBy(this.customFilterOptionsList.entityProp, 'name');
+  }
 
-    // init form on base of the filter's keys
-    this.initializeForm('general');
-    // init form for new custom filters
-    this.initializeForm('custom');
+  /**
+   * Folder-tree list only. Rebuilds the filterable field set after a folder change WITHOUT
+   * re-creating the forms: the valueChanges subscriptions that reveal the "Valore" field (and
+   * restrict the operator list) are bound to the current FormGroup instance, are set up only
+   * when the entity configuration is (re)published, and this component survives the navigation
+   * between pages. Re-creating the form here would therefore leave the new-filter form
+   * unresponsive for the rest of the session, on this page and on the other entity pages too.
+   */
+  private _refreshFolderFilterableFields(): void {
+    const selectedField = this.newCustomFilterForm?.get('entityProp')?.value;
+
+    this._buildFilterableFieldSet();
+
+    if (!selectedField) {
+      return;
+    }
+
+    const stillAvailable = this.entityFieldsConfig[selectedField.name];
+    if (!stillAvailable) {
+      // the column being used in the form does not exist in this folder: clear the half-written
+      // filter instead of leaving a selection that resolves to nothing
+      this.newCustomFilterForm.reset();
+      this.properties.firstValue.permissions.visible = false;
+      this.properties.secondValue.permissions.visible = false;
+      return;
+    }
+
+    // the selection survives: restore the operator list restricted to its type, which
+    // _buildFilterableFieldSet has just reset to the full one
+    this.customFilterOptionsList.operator =
+      CUSTOM_FILTER_OPTIONS_LISTS.operator
+        .filter(operator => operator.types.includes(stillAvailable.type));
   }
 
   /**

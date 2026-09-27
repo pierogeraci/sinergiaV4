@@ -49,6 +49,21 @@ vanno tenute in una cache locale alla pagina e trasportate insieme al tipo di co
 orfani i separatori `AND`/`OR`. Per togliere solo i filtri non più validi si usa `delFilter(id, ...)`
 una volta per id, che gestisce anche i separatori.
 
+## Ricostruire i campi non deve ricreare il form
+
+Nel pannello Filtri le sottoscrizioni `valueChanges` (quelle che, scelta la colonna, mostrano il
+campo "Valore" e restringono la lista operatori) vengono create **una sola volta**, subito dopo la
+pubblicazione della configurazione dell'entità, e puntano all'istanza corrente del FormGroup.
+Qualsiasi ricostruzione successiva del set di campi filtrabili deve quindi evitare
+`initializeForm('custom')`: ricreare il FormGroup lascia le sottoscrizioni agganciate all'istanza
+vecchia e il form del nuovo filtro smette di rispondere. Chi deve ricreare il form (es. apertura in
+modifica di un filtro esistente) deve anche disiscriversi e risottoscrivere, come già fa quel flusso.
+
+**Why:** il componente Filtri sopravvive alla navigazione fra pagine, quindi il form "morto" si
+porta dietro il guasto anche sulle liste normali non alberate, non solo sulla cartella dove è
+avvenuta la ricostruzione. Sintomo osservato: Colonna e Operatore selezionabili, campo "Valore" mai
+visibile, per tutta la sessione fino al reload completo.
+
 ## Bundle stale nel browser
 
 Se webpack-dev-server stampa "Errors while compiling. Reload prevented.", la scheda dell'utente
