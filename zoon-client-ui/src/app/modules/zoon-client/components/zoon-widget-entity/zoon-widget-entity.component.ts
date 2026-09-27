@@ -26,7 +26,7 @@ import {ZoonService} from '../../../../services/zoon.service';
 import {ZoonSdkService} from '../../../zoon-common/services/zoon-sdk.service';
 import {ZoonWindowOnresizeService} from '../../../zoon-common/services/zoon-window-onresize.service';
 import {ZoonWidgetEntityService} from './services/zoon-widget-entity.service';
-import {ICreationOption, IFolderCreateRequest} from './components/zoon-folder-tree/zoon-folder-tree.component';
+import {ICreationOption, IFolderContentType, IFolderCreateRequest} from './components/zoon-folder-tree/zoon-folder-tree.component';
 
 // Models
 import {
@@ -192,6 +192,10 @@ export class ZoonWidgetEntityComponent implements OnInit, OnDestroy, OnChanges, 
   private folderLocationRequests = new Subscription();
   // Only non-folder contents that the user may add to the selected folder belong in the header.
   selectedNormalCreationOptions: ICreationOption[] = [];
+  // Entity types actually present among the selected folder's direct children, with counts.
+  // Used only by the filter panel (zoon-filters) to propose the right columns for a folder-tree
+  // list, since the folder entity's own searchable/table-column fields are often empty.
+  selectedFolderContentTypes: IFolderContentType[] = null;
 
   get newActionLabel(): string {
     if (!this.showFolderTree || this.selectedNormalCreationOptions.length !== 1) {
@@ -1201,8 +1205,10 @@ export class ZoonWidgetEntityComponent implements OnInit, OnDestroy, OnChanges, 
     if (!this.showFolderTree) {
       this.selectedFolderId = null;
       this.selectedNormalCreationOptions = [];
+      this.selectedFolderContentTypes = null;
     } else if (this.selectedFolderId) {
       this.loadFolderCreationOptions(this.selectedFolderId);
+      this.loadFolderContentTypes(this.selectedFolderId);
     }
 
     if (this.entityConfig) {
@@ -1387,10 +1393,37 @@ export class ZoonWidgetEntityComponent implements OnInit, OnDestroy, OnChanges, 
     }
     this.selectedFolderId = folderId;
     this.loadFolderCreationOptions(folderId);
+    this.loadFolderContentTypes(folderId);
 
     // a different folder is a different result set: restart from the first page
     this.updateListParams('start');
     this.receiveFilters(this.appliedFilters);
+  }
+
+  /**
+   * Fetches the entity types actually present among the direct children of the selected folder,
+   * so the filter panel (zoon-filters) can propose the right columns instead of relying on the
+   * folder entity's own (often empty) searchable/table-column fields. Folder-tree list only.
+   */
+  private loadFolderContentTypes(folderId: string | null): void {
+    this.selectedFolderContentTypes = null;
+    this.subscriptionCollection.folderContentTypes?.unsubscribe();
+    if (folderId) {
+      this.subscriptionCollection.folderContentTypes =
+        this._zClientHttpSrv.getHierarchyContentTypes(folderId)
+          .subscribe({
+            next: (contentTypes: IFolderContentType[]) => {
+              if (this.selectedFolderId === folderId) {
+                this.selectedFolderContentTypes = contentTypes || [];
+              }
+            },
+            error: () => {
+              if (this.selectedFolderId === folderId) {
+                this.selectedFolderContentTypes = [];
+              }
+            }
+          });
+    }
   }
 
   private loadFolderCreationOptions(folderId: string | null): void {

@@ -151,6 +151,11 @@ public class ItemServiceImpl implements ItemService {
     }
 
     @Override
+    public Object getHierarchyContentTypes(String parentId) {
+        return restTemplate.getForObject(ConstantsUrl.Framework.GET_HIERARCHY_CONTENT_TYPES.replace("{parentId}", parentId), new HttpHeaders(), null, Collections.emptyMap(), Object.class);
+    }
+
+    @Override
     public Object getItemVersions(String itemId, String collectionName) {
         Map<String, Object> queryParams = new LinkedHashMap<>();
         queryParams.put("itemId", itemId);

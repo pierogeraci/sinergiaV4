@@ -130,6 +130,13 @@ export const SUCCESS_DELETE_FILTERS = {
   en: 'Filters removed successfully.'
 };
 
+// notice shown when changing folder removes a custom filter that does not apply to the newly
+// selected folder's content (folder-tree list only)
+export const NOTICE_FILTERS_REMOVED_ON_FOLDER_CHANGE = {
+  it: 'Alcuni filtri non applicabili al contenuto della cartella selezionata sono stati rimossi.',
+  en: 'Some filters that do not apply to the selected folder\'s content have been removed.'
+};
+
 // value for success message for new custom filter
 export const SUCCESS_UPDATED_ITEMS_LIST = {
   it: 'Lista aggiornata.',

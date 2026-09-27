@@ -249,6 +249,7 @@
     <!-- mat sidenav - filter component-->
     <mat-sidenav #sidenav position="end" [mode]="screenWidth > 840 ? 'side' : 'over'">
       <zoon-filters *ngIf="!!entityConfig && entityConfig.hiddenFilter !== '1'"
+                    [folderContentTypes]="selectedFolderContentTypes"
                     (closeFilterSidenav)="sidenav.close()">
       </zoon-filters>
     </mat-sidenav>

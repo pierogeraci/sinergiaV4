@@ -85,6 +85,8 @@ public interface ItemService {
      */
     Object getHierarchyCreationOptions(String parentId);
 
+    Object getHierarchyContentTypes(String parentId);
+
     /**
      * {@value ConstantsDoc#METHOD_GET_NEW_ITEM}
      *

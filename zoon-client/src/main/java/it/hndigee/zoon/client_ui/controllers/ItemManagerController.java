@@ -163,6 +163,20 @@ public class ItemManagerController {
     }
 
     /**
+     * Tipi di entità effettivamente presenti fra i figli diretti di una cartella, con conteggio.
+     * Usato SOLO dal pannello Filtri della vista a cartelle del client.
+     *
+     * @param parentId id dell'item padre
+     * @return ResponseEntity
+     */
+    @TrackTime
+    @GetMapping(value = "/hierarchy/contentTypes/{parentId}")
+    @Operation(description = "Restituisce i tipi di entità effettivamente presenti (con conteggio) fra i figli diretti di una cartella")
+    public ResponseEntity<ResultResponse> getHierarchyContentTypes(HttpServletRequest request, @PathVariable String parentId) {
+        return new ResponseEntity<>(new ResultResponse(null, service.getHierarchyContentTypes(parentId)), HttpStatus.OK);
+    }
+
+    /**
      * {@value ConstantsDoc#METHOD_GET_NEW_ITEM}
      *
      * @param entityType    {@value ConstantsDoc#FIELD_ENTITY_TYPE}

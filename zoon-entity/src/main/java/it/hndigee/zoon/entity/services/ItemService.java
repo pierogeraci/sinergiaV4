@@ -108,6 +108,8 @@ public interface ItemService {
      */
     Object getHierarchyCreationOptions(String parentId);
 
+    Object getHierarchyContentTypes(String parentId);
+
     /**
      * {@value ConstantsDoc#DOC_GET_ITEMS_VERSIONS}
      *

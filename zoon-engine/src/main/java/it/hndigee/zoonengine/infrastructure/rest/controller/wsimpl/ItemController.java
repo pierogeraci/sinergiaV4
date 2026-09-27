@@ -19,6 +19,7 @@ import it.hndigee.zoonengine.infrastructure.mapper.ItemDocumentMapper;
 import it.hndigee.zoonengine.infrastructure.rest.data.request.admin.ItemDTO;
 import it.hndigee.zoonengine.infrastructure.rest.data.request.search.SearchCriteriaDTO;
 import it.hndigee.zoonengine.infrastructure.rest.data.response.wsimpl.BreadcrumbEntryDTO;
+import it.hndigee.zoonengine.infrastructure.rest.data.response.wsimpl.HierarchyContentTypeDTO;
 import it.hndigee.zoonengine.infrastructure.rest.data.response.wsimpl.HierarchyCreationOptionDTO;
 import it.hndigee.zoonengine.infrastructure.rest.data.response.wsimpl.HierarchyNodeDTO;
 import it.hndigee.zoonengine.infrastructure.rest.data.response.wsimpl.InfoDTO;
@@ -256,6 +257,20 @@ public class ItemController {
             @PathVariable String parentId) {
         Map<String, Object> currentUserInfo = createCurrentUserInfo(currentGroup, currentRole, currentProfile, currentUser);
         return itemUseCase.getHierarchyCreationOptions(parentId, tenantId, currentUserInfo);
+    }
+
+    @GetMapping("/item/hierarchy/contentTypes/{parentId}")
+    @Operation(summary = "Tipi di contenuto presenti", description = "Restituisce i tipi di entità effettivamente presenti (con conteggio) fra i figli diretti di una cartella, per il pannello Filtri della vista a cartelle")
+    @ApiResponses(value = {@ApiResponse(responseCode = CODE_201, description = "Tipi di contenuto ottenuti", content = @Content(schema = @Schema(implementation = List.class))), @ApiResponse(responseCode = CODE_409, description = DESCRIPTION_CODE_409, content = @Content(schema = @Schema(implementation = BusinessRuleViolationException.class)))})
+    public List<HierarchyContentTypeDTO> getHierarchyContentTypes(
+            @RequestHeader(X_TENANT_ID) String tenantId,
+            @RequestHeader(X_GROUP_ID) String currentGroup,
+            @RequestHeader(X_ROLE_ID) String currentRole,
+            @RequestHeader(X_PROFILE_ID) String currentProfile,
+            @RequestHeader(X_USERNAME) String currentUser,
+            @PathVariable String parentId) throws CloneNotSupportedException {
+        Map<String, Object> currentUserInfo = createCurrentUserInfo(currentGroup, currentRole, currentProfile, currentUser);
+        return itemUseCase.getHierarchyContentTypes(parentId, tenantId, currentUserInfo);
     }
 
     @GetMapping("/item/hierarchy/breadcrumb/{itemId}")

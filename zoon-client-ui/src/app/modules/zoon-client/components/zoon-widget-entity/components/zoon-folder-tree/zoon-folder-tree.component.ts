@@ -26,6 +26,18 @@ export interface ICreationOption {
   zoonFolder: boolean;
 }
 
+/**
+ * Entity type actually present among the direct children of a folder, with a count. Used only
+ * by the folder-tree list's filter panel to know which columns/fields to propose, since the
+ * folder entity's own configuration may not reflect what is really contained.
+ */
+export interface IFolderContentType {
+  entityName: string;
+  labelIT: string;
+  labelEN: string;
+  count: number;
+}
+
 export interface IFolderCreateRequest {
   entityName: string;
   parentId: string | null;

@@ -724,6 +724,12 @@ public class JcrEntityManagerController {
         return new ResponseEntity<>(service.getHierarchyCreationOptions(parentId), HttpStatus.OK);
     }
 
+    @GetMapping(value = "/users/profiles/items/hierarchy/contentTypes/{parentId}")
+    @Operation(description = "Restituisce i tipi di entità effettivamente presenti (con conteggio) fra i figli diretti di una cartella")
+    public ResponseEntity<Object> getHierarchyContentTypes(@PathVariable String parentId) {
+        return new ResponseEntity<>(service.getHierarchyContentTypes(parentId), HttpStatus.OK);
+    }
+
     /**
      * Sposta un item nella gerarchia a cartelle sotto un nuovo padre (o alla radice se assente).
      *

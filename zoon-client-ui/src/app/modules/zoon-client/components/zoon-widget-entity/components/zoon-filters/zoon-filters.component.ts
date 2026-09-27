@@ -1,4 +1,4 @@
-import {Component, EventEmitter, OnDestroy, OnInit, Output} from '@angular/core';
+import {Component, EventEmitter, Input, OnChanges, OnDestroy, OnInit, Output, SimpleChanges} from '@angular/core';
 import {UntypedFormGroup} from '@angular/forms';
 import {DatePipe} from '@angular/common';
 import {MatSelectChange} from "@angular/material/select";
@@ -28,7 +28,12 @@ import {
 import {LOCALE_DATE_FORMATS} from '../../../../../../config/config';
 import {BOOLEAN_FILTER_COMBOBOX, COND_SEARCH_MULTILINGUAL, CUSTOM_FILTER_OPTIONS_LISTS, NAME_ENTITY_SEARCH_RESULT, NEW_CUSTOM_FILTER_FIELDS,
   ONLY_VIEW_DATE, ZOON_ENTITIES_FILTERS_PERMANENT} from '../../../../config/config';
-import {FAIL_ERROR_ADD_NEW_CUSTOM_FILTER, SUCCESS_DELETE_FILTERS} from '../../../../../zoon-common/config/config';
+import {
+  FAIL_ERROR_ADD_NEW_CUSTOM_FILTER,
+  NOTICE_FILTERS_REMOVED_ON_FOLDER_CHANGE,
+  SUCCESS_DELETE_FILTERS
+} from '../../../../../zoon-common/config/config';
+import {IFolderContentType} from '../zoon-folder-tree/zoon-folder-tree.component';
 
 // ext libs
 import {keyBy, cloneDeep, flattenDeep} from 'lodash';
@@ -39,8 +44,13 @@ import {filter} from 'rxjs/operators';
   templateUrl: './zoon-filters.component.html',
   styleUrls: ['./zoon-filters.component.scss']
 })
-export class ZoonFiltersComponent implements OnInit, OnDestroy {
+export class ZoonFiltersComponent implements OnInit, OnDestroy, OnChanges {
   @Output() closeFilterSidenav: EventEmitter<any> = new EventEmitter();
+  // Entity types actually present among the selected folder's direct children (folder-tree list
+  // only). Used to propose the right filterable columns when the folder entity itself has none.
+  // Always null/undefined outside the folder-tree list, so the normal entity/searchResults
+  // filter behavior is completely unaffected.
+  @Input() folderContentTypes: IFolderContentType[] = null;
   // store all subscriptions to make .unsubscribe (subscriptionCollection.indexName.unsubscribe)
   subscriptionCollection: ISubscriptionCollection;
   // entity name
@@ -165,6 +175,18 @@ export class ZoonFiltersComponent implements OnInit, OnDestroy {
      for (const key of Object.keys(this.subscriptionCollection)) {
         this.subscriptionCollection[key].unsubscribe();
       }
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    // Folder-tree list only: folderContentTypes arrives asynchronously from the parent (after
+    // its own HTTP call), possibly after this component already built its filter config from
+    // the (typically empty) folder entity fields. Rebuild only when in folder mode: elsewhere
+    // this input is always null, so this branch never runs for the normal/searchResults filters.
+    if (changes.folderContentTypes && !changes.folderContentTypes.firstChange
+        && this.entityConfig?.zoonFolder === true) {
+      this.setEntityFilterConfig();
+      this._invalidateFiltersOutOfFolderScope();
+    }
   }
   // Lifecycle hooks - Angular  (fine)
 
@@ -733,6 +755,15 @@ export class ZoonFiltersComponent implements OnInit, OnDestroy {
     if (this.entityName === NAME_ENTITY_SEARCH_RESULT) {
       entityComponentList = this._mergeSearchableFieldsFromEntities(entityComponentList);
     }
+    // Folder-tree list only: the folder entity itself (e.g. "Archivio") rarely has any
+    // filterable field of its own, so the dropdown would otherwise be empty. Merge in the
+    // searchable columns of the entity types actually found under the SELECTED folder, scoped
+    // to that folder's real content (never its `contents` config, which can be stale/partial).
+    // This branch never runs outside folder mode, so normal entity/searchResults filters are
+    // completely unaffected.
+    else if (this.entityConfig?.zoonFolder === true) {
+      entityComponentList = this._mergeSearchableFieldsFromFolderContent(entityComponentList);
+    }
 
     // view al properties with searchable === '1'
     // da quanto definito nella call con L.DiRome e E. strada il 16/03/2022 eliminata la condizione su visible === '1' (vedere email FIP: stima requisito modifica filtro)
@@ -757,6 +788,76 @@ export class ZoonFiltersComponent implements OnInit, OnDestroy {
     this.initializeForm('general');
     // init form for new custom filters
     this.initializeForm('custom');
+  }
+
+  /**
+   * Folder-tree list only. After a folder change rebuilds the filterable field set, drops any
+   * currently applied CUSTOM filter whose field no longer belongs to that set: a filter valid
+   * for one folder's content (e.g. "descrizione" of a Documento) must never silently keep
+   * applying to a different folder whose items don't have that field, which would just return an
+   * empty result with no explanation. The permanent/system filters are never touched.
+   */
+  private _invalidateFiltersOutOfFolderScope(): void {
+    const filters: IEntitysFilters = this._zStoreSrv.getEntitysState(this.entityName);
+    if (!filters?.search) {
+      return;
+    }
+
+    const flatFilters: IFilter[] = flattenDeep(filters.search);
+    const obsoleteTypes = flatFilters
+      .filter(elem => elem.type === 'custom' && !this.entityFieldsConfig[elem.rsqlPF])
+      .map(elem => elem.type);
+
+    if (obsoleteTypes.length === 0) {
+      return;
+    }
+
+    for (const type of obsoleteTypes) {
+      this._zCommonSvr.removeArrayElem(type, filters.search, 'type');
+    }
+
+    this._zStoreSrv.setEntitysState(this.entityName, filters);
+    this._zViewSrv.viewSnackBar('done', NOTICE_FILTERS_REMOVED_ON_FOLDER_CHANGE, []);
+  }
+
+  /**
+   * Folder-tree list only. Aggregates searchable table columns (entityTableColumn='1',
+   * searchable='1') from the entity types actually present under the currently selected folder
+   * ({@link folderContentTypes}, resolved server-side from the same scope used to build the
+   * table rows) and merges them into baseList (the folder entity's own, typically empty, fields),
+   * deduplicating by field name (first occurrence wins) exactly like
+   * {@link _mergeSearchableFieldsFromEntities} does for global search.
+   *
+   * The field name is kept as-is, never namespaced by entity: the engine applies a filter's field
+   * name literally (as {@code data.<field>}) to every entity collection in the folder's fan-out
+   * scope, matching whichever of them happen to have that field. Renaming it here would make the
+   * engine look for a field that exists nowhere, silently breaking the filter.
+   */
+  private _mergeSearchableFieldsFromFolderContent(baseList: any[]): any[] {
+    if (!this.folderContentTypes?.length) {
+      return baseList;
+    }
+
+    const seenNames = new Set<string>(baseList.map(c => c.name));
+    const merged: any[] = [...baseList];
+
+    for (const contentType of this.folderContentTypes) {
+      const config: IEntityData = this._zStoreSrv.getEntityConfig(contentType.entityName);
+      if (!config?.entityComponentList) continue;
+
+      for (const comp of config.entityComponentList) {
+        if (
+          comp.entityComponentTableConfig?.entityTableColumn === '1' &&
+          comp.searchable === '1' &&
+          !seenNames.has(comp.name)
+        ) {
+          seenNames.add(comp.name);
+          merged.push(cloneDeep(comp));
+        }
+      }
+    }
+
+    return merged;
   }
 
   /**

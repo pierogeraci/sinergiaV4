@@ -92,6 +92,12 @@ public class ItemServiceImpl implements ItemService {
     }
 
     @Override
+    public Object getHierarchyContentTypes(String parentId) {
+        HttpHeaders requestHeaders = new HttpHeaders();
+        return restTemplate.getForObject(ConstantsUrl.Core.GET_HIERARCHY_CONTENT_TYPES.replace("{parentId}", parentId), requestHeaders, null, java.util.Collections.emptyMap(), Object.class);
+    }
+
+    @Override
     public Object getNewItemActionsPermissions(String entityType, String containerId, String jcrUUIDOrigin, String textOrigin, String parentId) {
         HttpHeaders requestHeaders = new HttpHeaders();
         if (containerId != null) requestHeaders.set(ConstantsParameters.CONTAINER_JCRUUID, containerId);

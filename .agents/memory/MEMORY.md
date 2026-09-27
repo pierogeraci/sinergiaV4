@@ -83,3 +83,4 @@
 - [Avvio workflow Maven](maven-workflow-readiness.md) — un restart riuscito può precedere l'apertura della porta Java; attendere anche la fine della sincronizzazione di avvio.
 - [Classificazione lista asset](asset-list-entity-classification.md) — solo entità con flag documento/asset; classificare riga per riga e con lookup indipendente dallo stato di pubblicazione.
 - [Azioni: built-in o regola](action-builtin-vs-rule.md) — Salva/Elimina senza regola eseguono il built-in, Custom la esige; cancellazione a cascata: ordine, note multi-parent, pulizia parziale = errore.
+- [Pannello Filtri per liste a cartelle](folder-filter-field-aggregation.md) — colonne filtrabili derivate dal contenuto reale (search+zoonParentSearch), mai da `contents`/permessi; invalidare i filtri custom fuori scope al cambio cartella.

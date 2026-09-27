@@ -176,6 +176,12 @@ public class JcrEntityServiceImpl implements JcrEntityService {
     }
 
     @Override
+    public Object getHierarchyContentTypes(String parentId) {
+        HttpHeaders requestHeaders = new HttpHeaders();
+        return restTemplate.getForObject(ConstantsUrl.Entity.GET_HIERARCHY_CONTENT_TYPES.replace("{parentId}", parentId), requestHeaders, null, Collections.emptyMap(), Object.class);
+    }
+
+    @Override
     public Object moveHierarchyItem(String itemId, String newParentId, String collectionName) {
         HttpHeaders requestHeaders = new HttpHeaders();
         requestHeaders.set(ConstantsParameters.COLLECTION_NAME, collectionName);

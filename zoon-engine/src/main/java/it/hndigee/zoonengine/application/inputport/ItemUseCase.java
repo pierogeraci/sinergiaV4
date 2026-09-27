@@ -109,6 +109,16 @@ public interface ItemUseCase {
      */
     List<it.hndigee.zoonengine.infrastructure.rest.data.response.wsimpl.HierarchyCreationOptionDTO> getHierarchyCreationOptions(
             String parentId, String tenantId, Map<String, Object> currentUserInfo);
+
+    /**
+     * Tipi di entità effettivamente presenti fra i figli diretti di {@code parentId}, con
+     * conteggio. Usato SOLO dal pannello Filtri della vista a cartelle del client, per proporre
+     * le colonne filtrabili delle entità realmente contenute invece di quelle configurate o
+     * creabili. Riusa lo stesso scope della ricerca in cartella (candidati di gerarchia +
+     * {@code zoonParentSearch}), quindi coincide sempre con quanto mostrato in tabella.
+     */
+    List<it.hndigee.zoonengine.infrastructure.rest.data.response.wsimpl.HierarchyContentTypeDTO> getHierarchyContentTypes(
+            String parentId, String tenantId, Map<String, Object> currentUserInfo) throws CloneNotSupportedException;
 }
 
 

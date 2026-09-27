@@ -546,6 +546,52 @@ public class ItemService implements ItemUseCase {
         return options;
     }
 
+    /**
+     * Tipi di entità EFFETTIVAMENTE presenti fra i figli diretti di {@code parentId}, con
+     * conteggio, usati dal client (solo pannello Filtri della vista a cartelle) per proporre le
+     * colonne filtrabili giuste. A differenza di {@link #getHierarchyCreationOptions}, che
+     * descrive cosa si può creare (config {@code contents} + permessi {@code addable}), qui si
+     * riusa lo stesso identico scope che produce le righe mostrate in tabella — stessa
+     * risoluzione dei candidati ({@link #resolveHierarchyCandidateEntities}), stesso filtro
+     * {@code zoonParentSearch} — cosi il risultato coincide sempre con il contenuto reale, anche
+     * quando la configurazione dell'entità cartella è incompleta o non aggiornata.
+     */
+    @Override
+    public List<HierarchyContentTypeDTO> getHierarchyContentTypes(String parentId, String tenantId,
+            Map<String, Object> currentUserInfo) throws CloneNotSupportedException {
+        if (parentId == null || !ObjectId.isValid(parentId)) {
+            return List.of();
+        }
+
+        SearchCriteriaDTO criteria = new SearchCriteriaDTO();
+        criteria.setPageNumber(0);
+        criteria.setPageSize(Integer.MAX_VALUE);
+        criteria.setFilters(new ArrayList<>(List.of(
+                hierarchyFieldFilter(VIRTUAL_FIELD_PARENT_SEARCH, EQ, new ObjectId(parentId)))));
+
+        List<ItemDTO> children = search(criteria, tenantId, currentUserInfo);
+
+        Map<String, Long> countByEntityName = new LinkedHashMap<>();
+        for (ItemDTO child : children) {
+            String entityName = child.getEntityName();
+            if (entityName == null) {
+                continue;
+            }
+            countByEntityName.merge(entityName, 1L, Long::sum);
+        }
+
+        List<HierarchyContentTypeDTO> contentTypes = new ArrayList<>();
+        for (Map.Entry<String, Long> entry : countByEntityName.entrySet()) {
+            String entityName = entry.getKey();
+            ZoonEntity entity = zoonEntityUseCase.findByNameLastVersion(entityName, tenantId);
+            Multilingual label = entity != null ? entity.getLabelSingle() : null;
+            String labelIT = label != null && label.getIt() != null ? label.getIt() : entityName;
+            String labelEN = label != null && label.getEn() != null ? label.getEn() : entityName;
+            contentTypes.add(new HierarchyContentTypeDTO(entityName, labelIT, labelEN, entry.getValue()));
+        }
+        return contentTypes;
+    }
+
     @Override
     public List<BreadcrumbEntryDTO> getBreadcrumb(String itemId, String tenantId, Map<String, Object> currentUserInfo)
             throws CloneNotSupportedException {

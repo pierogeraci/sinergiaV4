@@ -412,4 +412,26 @@ export class ZoonClientHttpService {
         })
       );
   }
+
+  /**
+   * Method call WsRest for get the entity types actually present among the direct children
+   * of a folder, with counts. Used only by the folder-tree list's filter panel, to know which
+   * columns/fields to propose instead of relying on the folder entity's own (often empty)
+   * filterable fields.
+   * @param {string} parentId
+   * @return {Observable<any>} Observable rest of getHierarchyContentTypes
+   */
+  getHierarchyContentTypes(parentId: string): Observable<any> {
+    const url = this._zcPathSrv.getHierarchyContentTypes(parentId);
+
+    return this._http.get<any>(url)
+      .pipe(
+        map((response: any) => {
+          return response.data;
+        }),
+        catchError(err => {
+          return throwError(err.error);
+        })
+      );
+  }
 }

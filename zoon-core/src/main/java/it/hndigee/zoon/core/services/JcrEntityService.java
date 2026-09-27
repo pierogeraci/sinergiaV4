@@ -126,6 +126,8 @@ public interface JcrEntityService {
      */
     Object getHierarchyCreationOptions(String parentId);
 
+    Object getHierarchyContentTypes(String parentId);
+
     /**
      * Sposta un item nella gerarchia a cartelle sotto un nuovo padre (o alla radice se assente).
      *

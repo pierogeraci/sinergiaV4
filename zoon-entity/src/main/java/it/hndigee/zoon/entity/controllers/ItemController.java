@@ -173,6 +173,20 @@ public class ItemController {
     }
 
     /**
+     * Tipi di entità effettivamente presenti fra i figli diretti di una cartella, con conteggio.
+     * Usato SOLO dal pannello Filtri della vista a cartelle del client.
+     *
+     * @param parentId id dell'item padre
+     * @return ResponseEntity
+     */
+    @TrackTime
+    @GetMapping(value = "/hierarchy/contentTypes/{parentId}")
+    @Operation(description = "Restituisce i tipi di entità effettivamente presenti (con conteggio) fra i figli diretti di una cartella")
+    public ResponseEntity<Object> getHierarchyContentTypes(@PathVariable String parentId) {
+        return new ResponseEntity<>(service.getHierarchyContentTypes(parentId), HttpStatus.OK);
+    }
+
+    /**
      * Sposta un item nella gerarchia a cartelle sotto un nuovo padre (o alla radice se assente).
      *
      * @param itemId id dell'item da spostare

@@ -61,6 +61,7 @@ public class ConstantsUrl {
         public final static Core GET_HIERARCHY_SUBTREE = new Core("jcr/entities/users/profiles/items/hierarchy/subtree/{nodeId}");
         public final static Core GET_HIERARCHY_BREADCRUMB = new Core("jcr/entities/users/profiles/items/hierarchy/breadcrumb/{itemId}");
         public final static Core GET_HIERARCHY_CREATION_OPTIONS = new Core("jcr/entities/users/profiles/items/hierarchy/creationOptions/{parentId}");
+        public final static Core GET_HIERARCHY_CONTENT_TYPES = new Core("jcr/entities/users/profiles/items/hierarchy/contentTypes/{parentId}");
         public final static Core GET_LIST_ENTITY_ACTION = new Core("jcr/entities/actions/");
         public final static Core EXECUTE_ENTITY_ACTION = new Core("jcr/entities/actions/execute/");
         public final static Core EXECUTE_ITEM_MULTI_ACTION = new Core("jcr/entities/users/profiles/actions/");
