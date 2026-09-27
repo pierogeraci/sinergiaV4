@@ -38,7 +38,7 @@ public interface NoteAndAttachmentService {
      * @param note   {@value ConstantsDoc#DOC_USED_NOTE}
      * @return Boolean
      */
-    Boolean updateNote(String itemId, String noteId, Object note);
+    Boolean updateNote(String itemId, String noteId, Object note, String collectionName);
 
     /**
      * {@value ConstantsDoc#DOC_SAVE_ATTACHMENT}

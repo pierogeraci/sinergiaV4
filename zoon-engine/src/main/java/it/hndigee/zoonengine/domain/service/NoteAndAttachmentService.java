@@ -118,7 +118,7 @@ public class NoteAndAttachmentService implements NoteAndAttachmentUseCase {
     }
 
     @Override
-    public Object updateNote(String noteId, LinkedHashMap<String, Object> noteMap, String tenantId, Map<String, Object> currentUserInfo) {
+    public Object updateNote(String noteId, LinkedHashMap<String, Object> noteMap, String tenantId, Map<String, Object> currentUserInfo, String parentItemId, String parentCollectionName) {
         ItemDocument noteDocument = itemUseCase.getItemDocument(noteId, tenantId, COLLECTION_NAME_NOTE);
         LinkedHashMap<String, Object> data = noteDocument.getData();
         data.put(PROPERTY_TITLE, noteMap.get(PROPERTY_TITLE));
@@ -135,7 +135,7 @@ public class NoteAndAttachmentService implements NoteAndAttachmentUseCase {
         Item note = itemDocumentMapper.outputObj2DomainObj(noteDocument);
         note.setCurrentUserInfo(currentUserInfo);
         Item updatedNote = zoonSDKUseCase.updateItem(note);
-        syncTechnicalItemToParents(updatedNote, tenantId);
+        syncTechnicalItemToParents(updatedNote, tenantId, parentItemId, parentCollectionName);
         return Map.of(PROPERTY_ITEM_ID, noteId);
     }
 
@@ -145,19 +145,31 @@ public class NoteAndAttachmentService implements NoteAndAttachmentUseCase {
      * not from the technical item's own collection. A field update on the note or attachment
      * must be propagated to every parent that embeds it, or the UI keeps showing the
      * pre-update values even though the underlying document was saved correctly.
+     * <p>
+     * The note's own {@code items} back-reference is the primary source of parents to sync,
+     * but it can be null on notes created/edited before that link was preserved correctly.
+     * When the caller (the panel the user is editing from) knows which parent item it is
+     * editing the note from, it passes that itemId/collectionName directly so the sync still
+     * reaches the parent the user is looking at, even if the note's own backlink is broken.
      */
-    private void syncTechnicalItemToParents(Item technicalItem, String tenantId) {
+    private void syncTechnicalItemToParents(Item technicalItem, String tenantId, String parentItemId, String parentCollectionName) {
+        Set<String> syncedParentIds = new HashSet<>();
         Object itemsValue = technicalItem.getItemDTO().getData().get(PROPERTY_ITEMS);
         for (Object reference : asList(itemsValue)) {
             if (!(reference instanceof Map<?, ?> referenceMap)) {
                 continue;
             }
-            Object parentItemId = referenceMap.get(PROPERTY_ITEM_ID);
+            Object refParentItemId = referenceMap.get(PROPERTY_ITEM_ID);
             Object parentEntityName = referenceMap.get(PROPERTY_ENTITY_NAME);
-            if (!(parentItemId instanceof String parentId) || !(parentEntityName instanceof String entityName) || entityName.isBlank()) {
+            if (!(refParentItemId instanceof String parentId) || !(parentEntityName instanceof String entityName) || entityName.isBlank()) {
                 continue;
             }
             replaceTechnicalItemInParent(parentId, tenantId, entityName + INSTANCES, technicalItem);
+            syncedParentIds.add(parentId);
+        }
+        if (parentItemId != null && !parentItemId.isBlank() && parentCollectionName != null && !parentCollectionName.isBlank()
+                && !syncedParentIds.contains(parentItemId)) {
+            replaceTechnicalItemInParent(parentItemId, tenantId, parentCollectionName, technicalItem);
         }
     }
 

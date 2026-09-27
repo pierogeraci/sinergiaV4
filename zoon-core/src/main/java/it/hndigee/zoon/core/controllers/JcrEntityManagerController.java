@@ -442,8 +442,9 @@ public class JcrEntityManagerController {
     @Operation(description = ConstantsDoc.METHOD_PUT_ITEM_NOTE)
     public ResponseEntity<Boolean> updateItemNote(@Parameter(description = ConstantsDoc.FIELD_ITEM_JCR_UUID, required = true) @RequestHeader(ConstantsParameters.ITEM_ID) String itemId,
                                                   @Parameter(description = ConstantsDoc.FIELD_NOTE_JCR_UUID, required = true) @RequestHeader(ConstantsParameters.NOTE_ID) String noteId,
-                                                  @Parameter(description = ConstantsDoc.FIELD_NOTE, required = true) @RequestBody Object note) {
-        return new ResponseEntity<>(service.updateItemNote(itemId, noteId, note), HttpStatus.OK);
+                                                  @Parameter(description = ConstantsDoc.FIELD_NOTE, required = true) @RequestBody Object note,
+                                                  @Parameter(description = ConstantsDoc.COLLECTION_NAME) @RequestHeader(value = ConstantsParameters.COLLECTION_NAME, required = false) String collectionName) {
+        return new ResponseEntity<>(service.updateItemNote(itemId, noteId, note, collectionName), HttpStatus.OK);
     }
 
     /**

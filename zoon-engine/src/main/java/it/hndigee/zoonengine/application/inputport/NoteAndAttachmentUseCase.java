@@ -11,7 +11,7 @@ public interface NoteAndAttachmentUseCase {
 
     Object createNote(String itemId, LinkedHashMap<String, Object> noteMap, String tenantId, Map<String, Object> currentUserInfo, String collectionName);
 
-    Object updateNote(String noteId, LinkedHashMap<String, Object> noteMap, String tenantId, Map<String, Object> currentUserInfo);
+    Object updateNote(String noteId, LinkedHashMap<String, Object> noteMap, String tenantId, Map<String, Object> currentUserInfo, String parentItemId, String parentCollectionName);
 
     Object removeNote(String itemId, String noteId, String tenantId, String collectionName);
 

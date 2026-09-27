@@ -353,8 +353,9 @@ public class ItemManagerController {
     public ResponseEntity<ResultResponse> updateItemNote(HttpServletRequest request, @Parameter(description = ConstantsDoc.FIELD_ITEM_JCR_UUID, required = true) @RequestHeader(ConstantsParameters.ITEM_JCRUUID) String itemId,
                                                          // TODO rinominare itemId in noteJcrUUID
                                                          @Parameter(description = ConstantsDoc.FIELD_NOTE_JCR_UUID, required = true) @RequestHeader(ConstantsParameters.NOTE_ID) String noteId,
-                                                         @Parameter(description = ConstantsDoc.FIELD_NOTE, required = true) @RequestBody Object note) {
-        return new ResponseEntity<>(new ResultResponse(null, service.updateItemNote(itemId, noteId, note)), HttpStatus.OK);
+                                                         @Parameter(description = ConstantsDoc.FIELD_NOTE, required = true) @RequestBody Object note,
+                                                         @Parameter(description = ConstantsDoc.COLLECTION_NAME) @RequestHeader(value = ConstantsParameters.COLLECTION_NAME, required = false) String collectionName) {
+        return new ResponseEntity<>(new ResultResponse(null, service.updateItemNote(itemId, noteId, note, collectionName)), HttpStatus.OK);
     }
 
     /**

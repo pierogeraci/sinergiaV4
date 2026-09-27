@@ -212,6 +212,7 @@ export class ZoonNotesAttachsHttpService {
     let headers = new HttpHeaders();
     headers = headers.append('itemId', payload.itemId);
     headers = headers.append('noteId', payload.jcrUUID);
+    headers = headers.append('collectionName', payload.collectionName);
     const {itemId, collectionName, jcrUUID, ...note} = payload;
 
     return this.http.put<any>(url, note, {headers})

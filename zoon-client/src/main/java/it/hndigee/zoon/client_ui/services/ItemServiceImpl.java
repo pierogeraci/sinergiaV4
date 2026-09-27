@@ -186,10 +186,13 @@ public class ItemServiceImpl implements ItemService {
     }
 
     @Override
-    public Boolean updateItemNote(String itemId, String noteId, Object note) {
+    public Boolean updateItemNote(String itemId, String noteId, Object note, String collectionName) {
         HttpHeaders requestHeaders = new HttpHeaders();
         requestHeaders.set(ConstantsParameters.ITEM_JCRUUID, itemId);
         requestHeaders.set(ConstantsParameters.NOTE_ID, noteId);
+        if (collectionName != null) {
+            requestHeaders.set(ConstantsParameters.COLLECTION_NAME, collectionName);
+        }
         return restTemplate.putForObject(ConstantsUrl.Core.PUT_ITEM_NOTE, note, requestHeaders, Boolean.class);
     }
 

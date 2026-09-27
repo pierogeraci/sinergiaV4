@@ -200,7 +200,7 @@ public interface ItemService {
      * @param note   {@value ConstantsDoc#FIELD_NOTE}
      * @return Boolean
      */
-    Boolean updateItemNote(String itemId, String noteId, Object note);
+    Boolean updateItemNote(String itemId, String noteId, Object note, String collectionName);
 
     /**
      * {@value ConstantsDoc#METHOD_REMOVE_ASSOCIATION_ITEM_NOTE}

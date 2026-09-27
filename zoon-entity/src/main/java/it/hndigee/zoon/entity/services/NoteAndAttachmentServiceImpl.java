@@ -63,10 +63,13 @@ public class NoteAndAttachmentServiceImpl implements NoteAndAttachmentService {
     }
 
     @Override
-    public Boolean updateNote(String itemId, String noteId, Object note) {
+    public Boolean updateNote(String itemId, String noteId, Object note, String collectionName) {
         Map<String, Object> queryParams = new LinkedHashMap<>();
         queryParams.put("itemId", itemId);
         queryParams.put("noteId", noteId);
+        if (collectionName != null) {
+            queryParams.put("collectionName", collectionName);
+        }
         restTemplate.putForObject(ConstantsUrl.Framework.PUT_ITEM_NOTE, note, new HttpHeaders(), null, queryParams, Object.class);
 
         saveLogSafely(ConstantsMultilingual.MSG_LOG_PUT_NOTE, itemId, "zoonNoteInstances");

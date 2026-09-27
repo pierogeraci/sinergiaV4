@@ -69,9 +69,11 @@ public class NoteAndAttachmentController {
             @RequestHeader(X_PROFILE_ID) String currentProfile,
             @RequestHeader(X_USERNAME) String currentUser,
             @RequestParam("noteId") String noteId,
+            @RequestParam(value = "itemId", required = false) String itemId,
+            @RequestParam(value = "collectionName", required = false) String collectionName,
             @RequestBody LinkedHashMap<String, Object> note) {
         Map<String, Object> currentUserInfo = createCurrentUserInfo(currentGroup, currentRole, currentProfile, currentUser);
-        return noteAndAttachmentUseCase.updateNote(noteId, note, tenantId, currentUserInfo);
+        return noteAndAttachmentUseCase.updateNote(noteId, note, tenantId, currentUserInfo, itemId, collectionName);
     }
 
     @DeleteMapping("/note")
@@ -123,7 +125,7 @@ public class NoteAndAttachmentController {
             @RequestParam("itemId") String itemId,
             @RequestBody LinkedHashMap<String, Object> note) {
         Map<String, Object> currentUserInfo = createCurrentUserInfo(currentGroup, currentRole, currentProfile, currentUser);
-        return noteAndAttachmentUseCase.updateNote(itemId, note, tenantId, currentUserInfo);
+        return noteAndAttachmentUseCase.updateNote(itemId, note, tenantId, currentUserInfo, null, null);
     }
 
     @DeleteMapping("/notes")

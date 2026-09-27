@@ -85,8 +85,9 @@ public class NoteAndAttachmentController {
     @Operation(description = ConstantsSwagger.SWAGGER_SAVE_NOTE)
     public ResponseEntity<Boolean> updateNote(@Parameter(description = ConstantsDoc.DOC_USED_JCR_UUID_ITEM, required = true) @RequestHeader() String itemId,
                                               @Parameter(description = ConstantsDoc.DOC_USED_JCR_UUID_ITEM, required = true) @RequestHeader() String noteId,
-                                              @Parameter(description = ConstantsDoc.DOC_USED_NOTE, required = true) @RequestBody Object note) {
-        return new ResponseEntity<>(service.updateNote(itemId, noteId, note), HttpStatus.OK);
+                                              @Parameter(description = ConstantsDoc.DOC_USED_NOTE, required = true) @RequestBody Object note,
+                                              @Parameter(description = ConstantsDoc.COLLECTION_NAME) @RequestHeader(required = false) String collectionName) {
+        return new ResponseEntity<>(service.updateNote(itemId, noteId, note, collectionName), HttpStatus.OK);
     }
 
     /**
