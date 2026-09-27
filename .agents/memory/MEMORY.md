@@ -76,6 +76,8 @@
 - [ObjectId BSON via JSON](objectid-json-boundaries.md) — Jackson può ridurre l'ObjectId a timestamp/data; ai confini HTTP e CloudEvent usare sempre l'hex completo.
 - [Etichette catalogo vs configurazione](catalog-vs-config-labels.md) — il catalogo Client ha il plurale, la config completa il singolare, pur usando la stessa proprietà.
 - [Stili dell'albero Angular](angular-tree-style-delivery.md) — JS compilato non basta: controllare CSS servito e schermata autenticata se l'albero sembra non stilizzato.
+- [APP_ID rompe gli stili dei componenti](app-id-breaks-component-styles.md) — APP_ID con `.`/`:` genera selettori di attributo invalidi: il browser scarta tutti i CSS con incapsulamento emulato.
+- [Ispezione headless Client UI](client-ui-headless-inspection.md) — iniettare il JWT in sessionStorage per saltare il login, poi misurare la catena di altezze invece di aggiungere CSS a tentativi.
 - [Selettore host senza incapsulamento](angular-host-no-encapsulation.md) — con ViewEncapsulation.None, `:host` può restare letterale nel CSS e non selezionare il drawer.
 - [Figli asincroni nell'albero CDK](angular-cdk-nested-tree-lazy.md) — i nodi annidati CDK non vedono un array figli assegnato dopo il caricamento; serve un flusso per nodo.
 - [Avvio workflow Maven](maven-workflow-readiness.md) — un restart riuscito può precedere l'apertura della porta Java; attendere anche la fine della sincronizzazione di avvio.

@@ -70,7 +70,15 @@ registerLocaleData(localeIt, LANGUAGES_AVAILABLE[0]);
         if (url.indexOf('://') > -1) {
           url = url.split('://')[1];
         }
-        return url.split('/')[0];
+        const host = url.split('/')[0];
+
+        // L'APP_ID finisce nei nomi degli attributi generati da Angular per
+        // l'incapsulamento dei componenti (`_ngcontent-<APP_ID>-cNNN`).
+        // I caratteri non ammessi in un identificatore CSS - per esempio il `.`
+        // e il `:` di "host:porta" - rendono invalido il selettore di attributo
+        // e il browser scarta silenziosamente TUTTE le regole del foglio di
+        // stile del componente. Va quindi normalizzato.
+        return 'zoon-' + host.replace(/[^a-zA-Z0-9_-]/g, '-');
 
       }
     },
