@@ -76,6 +76,7 @@
 - [ObjectId BSON via JSON](objectid-json-boundaries.md) — Jackson può ridurre l'ObjectId a timestamp/data; ai confini HTTP e CloudEvent usare sempre l'hex completo.
 - [Etichette catalogo vs configurazione](catalog-vs-config-labels.md) — il catalogo Client ha il plurale, la config completa il singolare, pur usando la stessa proprietà.
 - [Stili dell'albero Angular](angular-tree-style-delivery.md) — JS compilato non basta: controllare CSS servito e schermata autenticata se l'albero sembra non stilizzato.
+- [Selettore host senza incapsulamento](angular-host-no-encapsulation.md) — con ViewEncapsulation.None, `:host` può restare letterale nel CSS e non selezionare il drawer.
 - [Figli asincroni nell'albero CDK](angular-cdk-nested-tree-lazy.md) — i nodi annidati CDK non vedono un array figli assegnato dopo il caricamento; serve un flusso per nodo.
 - [Avvio workflow Maven](maven-workflow-readiness.md) — un restart riuscito può precedere l'apertura della porta Java; attendere anche la fine della sincronizzazione di avvio.
 - [Classificazione lista asset](asset-list-entity-classification.md) — solo entità con flag documento/asset; classificare riga per riga e con lookup indipendente dallo stato di pubblicazione.

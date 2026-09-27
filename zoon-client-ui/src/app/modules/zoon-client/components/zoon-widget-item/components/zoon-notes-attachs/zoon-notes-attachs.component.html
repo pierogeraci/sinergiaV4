@@ -65,14 +65,14 @@
              tabindex="0"
              [attr.aria-label]="'zoon-client.w-note.title' | translate">
           <div role="list" *ngIf="!isLoading">
-            <div role="listitem" class="mx-1 border-bottom zoon-notes-attachs-card" *ngFor="let record of notesAttachsList"
+            <div role="listitem" class="mx-1 border-bottom d-flex align-items-start gap-2 zoon-notes-attachs-card" *ngFor="let record of notesAttachsList"
                  (click)="doOpenInsertNewNote($event,record)"
                  [ngClass]="{'zoon-cursor--pointer' : record.entityJcrName === 'zoonNote'}">
-            <mat-icon aria-hidden="true" class="zs-text-color--carbongray zoon-notes-attachs-card__icon">
+            <mat-icon aria-hidden="true" class="zs-text-color--carbongray flex-shrink-0 zoon-notes-attachs-card__icon">
               {{record.icon || (record.entityJcrName === 'zoonNote' ? 'notes' : 'attach_file')}}
             </mat-icon>
 
-            <div class="zoon-notes-attachs-card__body">
+            <div class="zoon-notes-attachs-card__body flex-grow-1">
               <div class="zoon-notes-attachs-card__title zs-font-size--14 zs-font-weight--600 zs-text-color--electricblue"
                    [tabindex]="record.entityJcrName === 'zoonNote' ? 0 : -1"
                    (keydown.enter)="record.entityJcrName === 'zoonNote' && doOpenInsertNewNote($event,record)">
@@ -100,7 +100,7 @@
             </div>
 
             <div *ngIf="cancelButtonNoteAttach[record.jcrUUID]; else deleteAction"
-                 class="zoon-notes-attachs-card__confirm"
+                 class="zoon-notes-attachs-card__confirm ms-auto align-self-start"
                  (click)="$event.stopPropagation()">
               <button role="button" type="button" mat-stroked-button color="warn"
                       (click)="doRemoveNotesAttachs(record,$event)"
@@ -123,6 +123,7 @@
                               (record.entityJcrName === 'zoonAttachment' && permissionStructuredFiles.removable)) &&
                               !!item && !!item.data.jcrUUID"
                       mat-icon-button
+                       class="ms-auto align-self-start flex-shrink-0"
                       (click)="doConfirmRemoveNotesAttachs(record.jcrUUID,$event)"
                       (keydown.delete)="doConfirmRemoveNotesAttachs(record.jcrUUID, $event)"
                       matTooltip="{{'zoon-item-assets.delete.tooltip' | translate}}"

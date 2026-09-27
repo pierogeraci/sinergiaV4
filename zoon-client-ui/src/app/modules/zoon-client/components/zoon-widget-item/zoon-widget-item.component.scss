@@ -54,7 +54,7 @@
   color: red;
 }
 
-:host ::ng-deep .zoon-widget-item__notes-sidenav .mat-drawer-inner-container {
+.zoon-widget-item__notes-sidenav .mat-drawer-inner-container {
   overflow-x: hidden !important;
   overflow-y: auto !important;
 }
