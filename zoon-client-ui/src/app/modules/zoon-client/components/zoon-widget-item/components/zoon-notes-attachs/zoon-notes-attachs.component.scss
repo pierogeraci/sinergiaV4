@@ -1,45 +1,19 @@
 .zoon-notes-attachs {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  min-height: 0;
+  height: auto;
 }
 
 .zoon-notes-attachs > .zoon-widget-container {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  min-height: 0;
-  overflow: hidden;
-}
-
-.zoon-notes-attachs > .zoon-widget-container > mat-card {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  min-height: 0;
-  overflow: hidden;
+  // Override the global widget rule that forces a viewport-sized minimum height.
+  min-height: 0 !important;
+  height: auto !important;
 }
 
 .zoon-notes-attachs__content {
-  display: flex;
-  flex-direction: column;
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow: hidden !important;
-}
-
-.zoon-notes-attachs__upload,
-.zoon-notes-attachs__create {
-  flex: 0 0 auto;
+  overflow: visible !important;
 }
 
 .zoon-notes-attachs__list-container {
-  flex: 1 1 0;
-  min-height: 0;
-  overflow-x: hidden;
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  overflow: visible;
 }
 
 .zoon-notes-attachs-card {
