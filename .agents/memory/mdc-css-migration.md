@@ -27,5 +27,13 @@ Angular Material 17 usa componenti MDC. Le classi CSS sono cambiate:
 
 **How to apply:** ogni volta che un componente Angular Material appare senza stile (sfondo errato, colori assenti), cercare se esiste una regola con il prefisso `mat-` da convertire in `mat-mdc-`.
 
+## Classi dei menu nel contenitore overlay
+
+Per stilizzare un menu Material dall'esterno, assegnare la classe al suo elemento host con `class`, non con un attributo letterale `panelClass`. In questa versione la proprietà interna `panelClass` ha come alias di input `class`; un attributo `panelClass` può compilare senza attivare il setter. Gli elementi del menu vengono poi spostati nell'overlay, fuori dall'albero del componente originario.
+
+**Why:** un CSS globale compilato correttamente non produce alcun effetto se la classe non arriva al pannello del menu.
+
+**How to apply:** controllare gli alias degli input Material nella versione installata e usare selettori globali circoscritti alla classe del menu, verificando sia markup sia CSS generato.
+
 ## Panel largo quanto il trigger (MDC)
 In Material 17 MDC il panel del mat-select è largo esattamente quanto il trigger → label troncate nei dropdown piccoli (es. Azioni per riga). Fix in `_mat-custom.scss`: `.cdk-overlay-pane:has(.mat-mdc-select-panel){width:auto!important;min-width:fit-content}` + `min-width:fit-content` sul panel + `white-space:nowrap` sul testo opzione.

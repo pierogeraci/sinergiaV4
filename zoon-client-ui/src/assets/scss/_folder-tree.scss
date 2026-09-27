@@ -182,6 +182,14 @@ zoon-folder-tree {
     gap: 8px;
     padding: 10px 14px;
     color: #33395d;
+
+    button {
+      color: #33395d;
+    }
+  }
+
+  .zoon-folder-tree__content [mat-stroked-button] {
+    color: #33395d;
   }
 }
 
