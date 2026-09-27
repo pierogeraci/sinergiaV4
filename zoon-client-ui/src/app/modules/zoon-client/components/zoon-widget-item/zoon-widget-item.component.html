@@ -1,4 +1,11 @@
-<div class="container-fluid p-0 position-relative vh-100">
+<!-- h-100, non vh-100: questo div non parte dal bordo della viewport (è annidato
+     sotto l'header dell'app e dentro l'area router-outlet, già alta esattamente
+     lo spazio disponibile). vh-100 lo rendeva alto quanto l'intera viewport pur
+     partendo più in basso, facendolo traboccare oltre il fondo visibile (sotto
+     la barra fissa dell'app): la gerarchia annidata (sidenav Note, pannello,
+     lista) ereditava quel riferimento sbagliato e l'ultima riga finiva
+     fisicamente fuori dallo schermo. -->
+<div class="container-fluid p-0 position-relative h-100">
   <div class="d-flex h-100">
     <mat-sidenav-container class="flex-grow-1" [hasBackdrop]="false">
       <!-- Sidenav start -->
