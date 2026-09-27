@@ -109,9 +109,14 @@ echo "[OK] utente KIE '$KIE_USER' configurato"
 # Heap ridotto (~8GB RAM condivisi con 10 JVM) + JDK11 per l'avvio di WildFly
 if ! grep -q "MaxMetaspaceSize=512m" "$WF_DIR/bin/standalone.conf"; then
   cat >> "$WF_DIR/bin/standalone.conf" <<WFEOF
-JAVA_OPTS="-Xms256m -Xmx1g -XX:MaxMetaspaceSize=512m -Djava.net.preferIPv4Stack=true"
+JAVA_OPTS="-Xms256m -Xmx1g -XX:MaxMetaspaceSize=512m -XX:ActiveProcessorCount=2 -Djava.net.preferIPv4Stack=true"
 WFEOF
   echo "[OK] JAVA_OPTS WildFly configurati"
+fi
+# Keep WildFly thread counts bounded when KIE runs alongside all microservices.
+if ! grep -q "ActiveProcessorCount=2" "$WF_DIR/bin/standalone.conf"; then
+  sed -i '/^JAVA_OPTS=/s/"$/ -XX:ActiveProcessorCount=2"/' "$WF_DIR/bin/standalone.conf"
+  echo "[OK] WildFly CPU/thread limit configurato"
 fi
 # JAVA_HOME sempre allineato al JDK11 gestito (sovrascrive eventuali path stantii)
 sed -i '/^JAVA_HOME=/d' "$WF_DIR/bin/standalone.conf"
