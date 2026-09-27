@@ -51,6 +51,7 @@
 - [Regola invocata dal client](client-invoked-rule-parameters.md) — l'endpoint regole esegue per nome con parametri del chiamante: canale per regole a fasi senza toccare i 4 microservizi.
 - [Template che svuota UI non correlate](angular-cd-abort-blank-ui.md) — un'eccezione di template ferma il change detection: dialoghi vuoti con dati corretti; liste vuote sono "vere".
 - [Ciclo di import spec Angular](angular-spec-import-cycle.md) — errore TDZ nelle spec che importano file profondi: mettere zoon.module come primo import.
+- [Spec Admin UI e bootstrap](admin-ui-spec-bootstrap.md) — test Karma: import circolari e bootstrap implicito dell'app possono fallire prima delle assertion, anche se il build passa.
 - [Campi di configurazione morti](dead-configuration-fields.md) — campo in Admin UI salvato ma mai messo nel DTO: cercarlo prima di costruire aggiramenti; attivarlo cambia i dati esistenti.
 - [Preferiti server-owned](favorites-server-owned.md) — lista per-profilo persistita, flag scalare esposto: ogni save generico deve ripristinare il valore persistito o cancella i preferiti altrui.
 - [Permessi virtuali (tag)](virtual-permissions-tag.md) — nomi che il Client cerca ma non sono componenti: flag sul permesso, risolti dopo Policy/ACE e applicati anche in scrittura.

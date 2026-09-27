@@ -1,5 +1,7 @@
 import { Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { MatDialogRef } from '@angular/material/dialog';
+import { take } from 'rxjs';
 
 // service
 import {KeycloakService} from '../../services/keycloak.service';
@@ -42,7 +44,8 @@ export class WidgetProfileComponent implements OnInit {
    */
   constructor(
     private _keycloakSrv: KeycloakService,
-    private _currentUserContext: CurrentUserContextService
+    private _currentUserContext: CurrentUserContextService,
+    private _dialogRef: MatDialogRef<WidgetProfileComponent>
   ) {
     // init var
     this.userInitials = '';
@@ -93,7 +96,11 @@ export class WidgetProfileComponent implements OnInit {
   /**
    * Logout
    */
-  doLogout():void {
-    this._keycloakSrv.logout();
+  doLogout(): void {
+    // Wait for the exit animation before clearing the user context, so the
+    // still-visible dialog never renders the signed-out placeholder fields.
+    this._dialogRef.afterClosed().pipe(take(1))
+      .subscribe(() => this._keycloakSrv.logout());
+    this._dialogRef.close();
   }
 }
