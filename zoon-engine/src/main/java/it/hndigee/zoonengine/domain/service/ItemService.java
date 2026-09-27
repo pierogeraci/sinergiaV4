@@ -89,20 +89,21 @@ public class ItemService implements ItemUseCase {
         }
 
         List<ItemDocument> searchResults = new ArrayList<>();
+        Set<ObjectId> tagMatchedItemIds = new HashSet<>();
         SearchType searchType = searchCriteriaDTO.getSearchType();
         if (searchType == null) {
             searchType = SearchType.NORMAL;
         }
         switch (searchType) {
 
-            case NORMAL -> searchResultsForEntityList(tenantId, entityList, searchResults, criteria);
+            case NORMAL -> searchResultsForEntityList(tenantId, entityList, searchResults, criteria, tagMatchedItemIds);
 
             case MY_ITEMS -> {
                 // CURRENT_PROFILE è la chiave della mappa, non il valore: passandola direttamente
                 // il filtro cercava l'assegnatario letterale "currentProfile" e la lista tornava
                 // sempre vuota.
                 filters.add(SearchFilter.searchFilterMyItems((String) currentUserInfo.get(CURRENT_PROFILE)));
-                searchResultsForEntityList(tenantId, entityList, searchResults, criteria);
+                searchResultsForEntityList(tenantId, entityList, searchResults, criteria, tagMatchedItemIds);
             }
 
             case OTHER_ITEMS -> {
@@ -119,13 +120,13 @@ public class ItemService implements ItemUseCase {
                 // blocco OR legacy, altrimenti bypassano gli altri filtri (testo, date, ...)
                 // per via della semantica AND-block ∪ OR-block del mapper.
                 filters.add(SearchFilter.searchFilterOtherItems(teamProfileIds));
-                searchResultsForEntityList(tenantId, entityList, searchResults, criteria);
+                searchResultsForEntityList(tenantId, entityList, searchResults, criteria, tagMatchedItemIds);
             }
 
             case FAVORITES -> {
                 // Stesso difetto di MY_ITEMS: serve l'id del profilo chiamante, non la chiave.
                 filters.add(SearchFilter.searchFilterFavorites((String) currentUserInfo.get(CURRENT_PROFILE)));
-                searchResultsForEntityList(tenantId, entityList, searchResults, criteria);
+                searchResultsForEntityList(tenantId, entityList, searchResults, criteria, tagMatchedItemIds);
             }
 
             default ->
@@ -172,6 +173,18 @@ public class ItemService implements ItemUseCase {
             response.add(dto);
         }
 
+        // "Trovato in" is response-only metadata. The tag lookup already knows which items
+        // matched the tag branch; never persist this label on the item, where it would become
+        // stale after a different search or a tag change.
+        if (!tagMatchedItemIds.isEmpty()) {
+            Set<String> matchedIds = tagMatchedItemIds.stream()
+                    .map(ObjectId::toHexString).collect(Collectors.toSet());
+            for (ItemDTO dto : response) {
+                if (matchedIds.contains(dto.getData().get(PROPERTY_ITEM_ID))) {
+                    dto.getData().put(PROPERTY_MATCHING_SEARCH, List.of(new Multilingual("Tag")));
+                }
+            }
+        }
         return response;
     }
 
@@ -672,7 +685,8 @@ public class ItemService implements ItemUseCase {
         return SearchFilter.searchFilterZoonGeneralSearch(fieldNameList, value);
     }
 
-    private void searchResultsForEntityList(String tenantId, List<String> entityList, List<ItemDocument> searchResults, SearchCriteria criteria) throws CloneNotSupportedException {
+    private void searchResultsForEntityList(String tenantId, List<String> entityList, List<ItemDocument> searchResults,
+                                            SearchCriteria criteria, Set<ObjectId> tagMatchedItemIds) throws CloneNotSupportedException {
 
         List<SearchFilter> filters = criteria.getFilters();
 
@@ -709,7 +723,7 @@ public class ItemService implements ItemUseCase {
         // Tag search: resolve matching item IDs from tagInstances and add an IN filter on _id.
         // This is done once (not per-entity) because tags reference items cross-entity.
         if (tagValue != null) {
-            addTagSearchFilter(criteria, tenantId, String.valueOf(tagValue));
+            tagMatchedItemIds.addAll(addTagSearchFilter(criteria, tenantId, String.valueOf(tagValue)));
         }
 
         SearchCriteria criteriaNew;
@@ -735,7 +749,7 @@ public class ItemService implements ItemUseCase {
      * If no matching tags are found, a never-match filter is added so that the search
      * returns no results (instead of silently returning everything).
      */
-    private void addTagSearchFilter(SearchCriteria criteria, String tenantId, String tagText) {
+    private Set<ObjectId> addTagSearchFilter(SearchCriteria criteria, String tenantId, String tagText) {
         SearchCriteria tagCriteria = new SearchCriteria();
         SearchFilter nameFilter = new SearchFilter(DATA + PROPERTY_NAME, CONTAINS, AND, tagText);
         tagCriteria.setFilters(new ArrayList<>(List.of(nameFilter)));
@@ -788,6 +802,7 @@ public class ItemService implements ItemUseCase {
             idFilter.setValue(new ArrayList<>(matchingItemIds));
         }
         criteria.getFilters().add(idFilter);
+        return matchingItemIds;
     }
 
     /**

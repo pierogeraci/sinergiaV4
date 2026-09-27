@@ -43,3 +43,17 @@ description: Semantica e implementazione dei filtri workflow state, TAG e ASSET 
 **Why:** TAG e ASSET sono alternative OR al general text search nella UI; traslarli come AND-filter restringerebbe i risultati richiedendo che un item soddisfi sia il testo che il tag. OR_GROUPED preserva la semantica intesa: un item appare se soddisfa ALMENO uno dei criteri (testo O tag O asset).
 
 **How to apply:** Qualsiasi nuovo filtro che è alternativa OR alla ricerca testuale va aggiunto con `OR_GROUPED`; solo i vincoli obbligatori di sistema (scope, stato workflow, date) vanno con `AND`.
+
+## Provenienza del risultato nella colonna "Trovato in"
+
+La provenienza dalla ricerca per tag è un'informazione della **singola risposta di ricerca**:
+annotare solo i risultati il cui ID è presente fra quelli trovati dal ramo tag. Non salvare
+la provenienza nell'item né contrassegnare come "Tag" tutti i risultati della ricerca combinata.
+
+**Why:** la ricerca unisce con OR testo e tag; un risultato che corrisponde solo al titolo
+non è un risultato trovato nel tag. Inoltre la stessa riga può essere trovata da ricerche
+successive con criteri diversi, quindi una provenienza salvata diventerebbe falsa.
+
+**How to apply:** per eventuali nuove origini (come asset), mantenere i match per origine
+durante la ricerca e comporre l'etichetta solo dopo il filtraggio dei risultati visibili,
+senza aggiornare i documenti persistiti.

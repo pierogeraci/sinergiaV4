@@ -14,11 +14,13 @@ import it.hndigee.zoonengine.application.outputport.MongoDbOutputPort;
 import it.hndigee.zoonengine.domain.ZoonPermission;
 import it.hndigee.zoonengine.domain.model.Component;
 import it.hndigee.zoonengine.domain.model.ItemPermissionsDTO;
+import it.hndigee.zoonengine.domain.model.Multilingual;
 import it.hndigee.zoonengine.domain.model.ZoonAce;
 import it.hndigee.zoonengine.domain.model.ZoonEntity;
 import it.hndigee.zoonengine.domain.model.ZoonJob;
 import it.hndigee.zoonengine.domain.model.ZoonPolicy;
 import it.hndigee.zoonengine.domain.model.search.SearchCriteria;
+import it.hndigee.zoonengine.domain.model.search.SearchFilter;
 import it.hndigee.zoonengine.infrastructure.mapper.ItemDocumentMapper;
 import it.hndigee.zoonengine.infrastructure.persistence.entity.ItemDocument;
 import it.hndigee.zoonengine.infrastructure.persistence.entity.TaskSummaryDocument;
@@ -45,8 +47,11 @@ import java.util.Optional;
 import static it.hndigee.zoonengine.domain.utils.ConstEntityProperty.INSTANCES;
 import static it.hndigee.zoonengine.domain.utils.ConstEntityProperty.PROPERTY_CREATION_DATE;
 import static it.hndigee.zoonengine.domain.utils.ConstEntityProperty.PROPERTY_ENTITY_NAME;
+import static it.hndigee.zoonengine.domain.utils.ConstEntityProperty.PROPERTY_MATCHING_SEARCH;
 import static it.hndigee.zoonengine.domain.utils.ConstEntityProperty.PROPERTY_MODIFICATION_DATE;
 import static it.hndigee.zoonengine.domain.utils.ConstEntityProperty.PROPERTY_TITLE;
+import static it.hndigee.zoonengine.domain.model.search.SearchLogicalCondition.AND;
+import static it.hndigee.zoonengine.domain.model.search.SearchOperationType.EQ;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
@@ -103,6 +108,47 @@ class ItemServiceExistingItemTest {
                 userManagementInterface,
                 zoonPolicyUseCase,
                 zoonPropertyUseCase);
+    }
+
+    @Test
+    void searchLabelsOnlyTagMatchedItemsWithoutPersistingTheLabel() throws Exception {
+        ItemDocument taggedItem = oldItem(new Date(), new Date());
+        taggedItem.getData().put(PROPERTY_TITLE, "test2");
+        taggedItem.getData().put(PROPERTY_MATCHING_SEARCH, List.of());
+        ItemDocument titleMatch = oldItem(new Date(), new Date());
+        titleMatch.setId(new ObjectId("64b64c3f1f2d4a0012345679"));
+        titleMatch.getData().put(PROPERTY_TITLE, "prova");
+        titleMatch.getData().put(PROPERTY_MATCHING_SEARCH, List.of());
+
+        ItemDocument matchingTag = new ItemDocument();
+        matchingTag.setData(new LinkedHashMap<>(Map.of(
+                "name", "prova",
+                "entries", List.of(new LinkedHashMap<>(Map.of(
+                        "taggedEntity", new LinkedHashMap<>(Map.of(
+                                "itemId", taggedItem.getId().toHexString()))))))));
+
+        SearchResults<ItemDocument> tagResults = new SearchResults<>();
+        tagResults.setItems(List.of(matchingTag));
+        SearchResults<ItemDocument> itemResults = new SearchResults<>();
+        itemResults.setItems(List.of(taggedItem, titleMatch));
+        when(mongoDbOutputPort.search(any(SearchCriteria.class), eq(TENANT_ID),
+                eq("tagInstances"), eq(ItemDocument.class))).thenReturn(tagResults);
+        when(mongoDbOutputPort.search(any(SearchCriteria.class), eq(TENANT_ID),
+                eq(ENTITY_NAME + INSTANCES), eq(ItemDocument.class))).thenReturn(itemResults);
+
+        SearchCriteriaDTO criteria = searchCriteria();
+        criteria.getFilters().add(new SearchFilter("zoonTagSearch", EQ, AND, "prova"));
+        List<ItemDTO> taggedSearch = itemService.search(criteria, TENANT_ID, CURRENT_USER_INFO);
+
+        assertThat(taggedSearch).hasSize(2);
+        assertThat(taggedSearch.get(0).getData().get(PROPERTY_MATCHING_SEARCH))
+                .isEqualTo(List.of(new Multilingual("Tag")));
+        assertThat(taggedSearch.get(1).getData().get(PROPERTY_MATCHING_SEARCH))
+                .isEqualTo(List.of());
+        // The label belongs to this response, not the stored item or a later search.
+        assertThat(taggedItem.getData().get(PROPERTY_MATCHING_SEARCH)).isEqualTo(List.of());
+        List<ItemDTO> nextSearch = itemService.search(searchCriteria(), TENANT_ID, CURRENT_USER_INFO);
+        assertThat(nextSearch.get(0).getData().get(PROPERTY_MATCHING_SEARCH)).isEqualTo(List.of());
     }
 
     @Test
