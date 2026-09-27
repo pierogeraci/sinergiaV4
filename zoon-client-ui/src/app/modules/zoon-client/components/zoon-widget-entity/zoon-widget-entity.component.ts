@@ -775,6 +775,11 @@ export class ZoonWidgetEntityComponent implements OnInit, OnDestroy, OnChanges, 
     return location ? [location] : [];
   }
 
+  foundInMatches(item: any, name: string): string[] {
+    const origins = this.doViewMatchText(name, item.data[name]) || [];
+    return this.showFolderTree ? [...this.folderLocationMatches(item), ...origins] : origins;
+  }
+
   // All for the table - start ////////////////////
   /**
    * Goto details of the selected item

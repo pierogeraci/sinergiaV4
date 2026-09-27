@@ -52,11 +52,13 @@ import static it.hndigee.zoonengine.domain.utils.ConstEntityProperty.PROPERTY_MA
 import static it.hndigee.zoonengine.domain.utils.ConstEntityProperty.PROPERTY_MODIFICATION_DATE;
 import static it.hndigee.zoonengine.domain.utils.ConstEntityProperty.PROPERTY_TITLE;
 import static it.hndigee.zoonengine.domain.model.search.SearchLogicalCondition.AND;
+import static it.hndigee.zoonengine.domain.model.search.SearchLogicalCondition.AND_MANDATORY;
 import static it.hndigee.zoonengine.domain.model.search.SearchOperationType.EQ;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -226,6 +228,75 @@ class ItemServiceExistingItemTest {
         property.setType(ZoonProperty.ZoonPropertyType.STRING);
         property.setSearchable(true);
         return property;
+    }
+
+    @Test
+    void searchLabelsOnlyActualAssetMatchesInCombinedSearchWithoutPersistingThem() throws Exception {
+        ItemDocument taggedAndAsset = oldItem(new Date(), new Date());
+        taggedAndAsset.getData().put(PROPERTY_MATCHING_SEARCH, List.of());
+        ItemDocument textOnly = oldItem(new Date(), new Date());
+        textOnly.setId(new ObjectId("64b64c3f1f2d4a0012345679"));
+        textOnly.getData().put(PROPERTY_MATCHING_SEARCH, List.of());
+        ItemDocument assetOnly = oldItem(new Date(), new Date());
+        assetOnly.setId(new ObjectId("64b64c3f1f2d4a0012345680"));
+        assetOnly.getData().put(PROPERTY_MATCHING_SEARCH, List.of());
+        ItemDocument hiddenAsset = workflowItem(new ObjectId("64b64c3f1f2d4a0012345683"), "revisione");
+        hiddenAsset.setId(new ObjectId("64b64c3f1f2d4a0012345682"));
+        hiddenAsset.getData().put(PROPERTY_MATCHING_SEARCH, List.of());
+
+        ZoonEntity entity = new ZoonEntity();
+        entity.setProperties(new ArrayList<>());
+        entity.setStructuredProperties(new ArrayList<>());
+        entity.setPolicies(new ArrayList<>());
+        when(zoonEntityUseCase.findByNameLastVersion(ENTITY_NAME, TENANT_ID)).thenReturn(entity);
+
+        ItemDocument matchingTag = new ItemDocument();
+        matchingTag.setData(new LinkedHashMap<>(Map.of(
+                "entries", List.of(new LinkedHashMap<>(Map.of(
+                        "taggedEntity", new LinkedHashMap<>(Map.of(
+                                "itemId", taggedAndAsset.getId().toHexString()))))))));
+        SearchResults<ItemDocument> tags = new SearchResults<>();
+        tags.setItems(List.of(matchingTag));
+        SearchResults<ItemDocument> items = new SearchResults<>();
+        items.setItems(List.of(taggedAndAsset, textOnly, assetOnly, hiddenAsset));
+        SearchResults<ItemDocument> assetMatches = new SearchResults<>();
+        assetMatches.setItems(List.of(taggedAndAsset, assetOnly, hiddenAsset));
+        when(mongoDbOutputPort.search(any(SearchCriteria.class), eq(TENANT_ID),
+                eq("tagInstances"), eq(ItemDocument.class))).thenReturn(tags);
+        when(mongoDbOutputPort.search(argThat(c -> c != null && c.getFilters().stream()
+                        .anyMatch(f -> f.getLogicalCondition() == AND_MANDATORY
+                                && "_id".equals(f.getFieldName()))),
+                eq(TENANT_ID), eq(ENTITY_NAME + INSTANCES), eq(ItemDocument.class)))
+                .thenReturn(assetMatches);
+        when(mongoDbOutputPort.search(argThat(c -> c != null && c.getFilters().stream()
+                        .noneMatch(f -> f.getLogicalCondition() == AND_MANDATORY
+                                && "_id".equals(f.getFieldName()))),
+                eq(TENANT_ID), eq(ENTITY_NAME + INSTANCES), eq(ItemDocument.class)))
+                .thenReturn(items);
+
+        SearchCriteriaDTO criteria = searchCriteria();
+        criteria.getFilters().add(new SearchFilter("zoonGeneralSearch", EQ, AND, "prova"));
+        criteria.getFilters().add(new SearchFilter("zoonTagSearch", EQ, AND, "prova"));
+        criteria.getFilters().add(new SearchFilter("zoonAssetSearch", EQ, AND, "prova"));
+        List<ItemDTO> result = itemService.search(criteria, TENANT_ID, CURRENT_USER_INFO);
+
+        assertThat(result).hasSize(3);
+        assertThat(result.get(0).getData().get(PROPERTY_MATCHING_SEARCH))
+                .isEqualTo(List.of(new Multilingual("Tag"), new Multilingual("Asset")));
+        assertThat(result.get(1).getData().get(PROPERTY_MATCHING_SEARCH)).isEqualTo(List.of());
+        assertThat(result.get(2).getData().get(PROPERTY_MATCHING_SEARCH))
+                .isEqualTo(List.of(new Multilingual("Asset")));
+        verify(mongoDbOutputPort).search(argThat(c -> c != null && c.getPageSize() == 4
+                        && c.getFilters().stream().anyMatch(f -> "_id".equals(f.getFieldName())
+                                && f.getLogicalCondition() == AND_MANDATORY)
+                        && c.getFilters().stream().anyMatch(f -> "data.resources.originalFilename".equals(f.getFieldName()))
+                        && c.getFilters().stream().noneMatch(f -> "data.title".equals(f.getFieldName()))),
+                eq(TENANT_ID), eq(ENTITY_NAME + INSTANCES), eq(ItemDocument.class));
+        for (ItemDocument item : List.of(taggedAndAsset, textOnly, assetOnly, hiddenAsset)) {
+            assertThat(item.getData().get(PROPERTY_MATCHING_SEARCH)).isEqualTo(List.of());
+        }
+        assertThat(itemService.search(searchCriteria(), TENANT_ID, CURRENT_USER_INFO).get(0)
+                .getData().get(PROPERTY_MATCHING_SEARCH)).isEqualTo(List.of());
     }
 
     @Test

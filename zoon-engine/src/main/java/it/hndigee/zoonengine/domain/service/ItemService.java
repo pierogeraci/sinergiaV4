@@ -56,6 +56,7 @@ public class ItemService implements ItemUseCase {
 
     private static final class SearchMatchContext {
         private final Set<ObjectId> tagMatchedItemIds = new HashSet<>();
+        private final Set<ObjectId> assetMatchedItemIds = new HashSet<>();
         private final Map<String, List<SearchMatchFieldLabels.Field>> searchableFieldsByEntity = new HashMap<>();
         private String queryText;
     }
@@ -201,6 +202,10 @@ public class ItemService implements ItemUseCase {
                     searchPattern));
             if (tagMatchedIds.contains(id)) {
                 labels.add(new Multilingual("Tag"));
+            }
+            if (id != null && ObjectId.isValid(id)
+                    && matchContext.assetMatchedItemIds.contains(new ObjectId(id))) {
+                labels.add(new Multilingual("Asset"));
             }
             // Never persist this query-specific value on the item.
             dto.getData().put(PROPERTY_MATCHING_SEARCH, labels);
@@ -755,18 +760,38 @@ public class ItemService implements ItemUseCase {
 
         SearchCriteria criteriaNew;
         for (String entityName : entityList) {
+            List<SearchFilter> assetFilters = assetValue != null
+                    ? createZoonAssetSearchFilter(entityName, assetValue, tenantId) : List.of();
             if (generalValue != null || assetValue != null) {
                 criteriaNew = criteria.clone();
                 if (generalValue != null) {
                     criteriaNew.getFilters().addAll(createZoonGeneralSearchFilter(entityName, generalValue, tenantId, matchContext));
                 }
-                if (assetValue != null) {
-                    criteriaNew.getFilters().addAll(createZoonAssetSearchFilter(entityName, assetValue, tenantId));
-                }
+                criteriaNew.getFilters().addAll(assetFilters);
             } else {
                 criteriaNew = criteria;
             }
-            searchResults.addAll(mongoDbOutputPort.search(criteriaNew, tenantId, entityName + INSTANCES, ItemDocument.class).getItems());
+            List<ItemDocument> entityResults = mongoDbOutputPort.search(
+                    criteriaNew, tenantId, entityName + INSTANCES, ItemDocument.class).getItems();
+            searchResults.addAll(entityResults);
+
+            if (!assetFilters.isEmpty() && !entityResults.isEmpty()) {
+                List<ObjectId> resultIds = entityResults.stream().map(ItemDocument::getId)
+                        .filter(Objects::nonNull).distinct().toList();
+                if (!resultIds.isEmpty()) {
+                    // Probe only returned IDs using the exact asset branch filters. The ID is
+                    // mandatory, so other OR branches cannot label unrelated documents.
+                    SearchCriteria assetCriteria = new SearchCriteria();
+                    assetCriteria.setPageNumber(0);
+                    assetCriteria.setPageSize(resultIds.size());
+                    List<SearchFilter> probeFilters = new ArrayList<>(assetFilters);
+                    probeFilters.add(new SearchFilter("_id", IN, AND_MANDATORY, resultIds));
+                    assetCriteria.setFilters(probeFilters);
+                    mongoDbOutputPort.search(assetCriteria, tenantId, entityName + INSTANCES, ItemDocument.class)
+                            .getItems().stream().map(ItemDocument::getId)
+                            .filter(Objects::nonNull).forEach(matchContext.assetMatchedItemIds::add);
+                }
+            }
         }
     }
 
