@@ -125,11 +125,40 @@ public class NoteAndAttachmentService implements NoteAndAttachmentUseCase {
         data.put(PROPERTY_DESCRIPTION, noteMap.get(PROPERTY_DESCRIPTION));
         data.put(PROPERTY_TEXT, noteMap.get(PROPERTY_TEXT));
         data.put(PROPERTY_PINNED, noteMap.get(PROPERTY_PINNED));
-        data.put(PROPERTY_ITEMS, noteMap.get(PROPERTY_ITEMS));
+        // The note edit form never sends "items": it is the note's own back-reference to the
+        // parent item(s) it is attached to, set only at creation/attach time. Overwriting it with
+        // the client's (absent) value would silently sever the link used by syncTechnicalItemToParents
+        // and by any future re-attachment, so it is only replaced when the caller explicitly sends it.
+        if (noteMap.containsKey(PROPERTY_ITEMS)) {
+            data.put(PROPERTY_ITEMS, noteMap.get(PROPERTY_ITEMS));
+        }
         Item note = itemDocumentMapper.outputObj2DomainObj(noteDocument);
         note.setCurrentUserInfo(currentUserInfo);
-        zoonSDKUseCase.updateItem(note);
+        Item updatedNote = zoonSDKUseCase.updateItem(note);
+        syncTechnicalItemToParents(updatedNote, tenantId);
         return Map.of(PROPERTY_ITEM_ID, noteId);
+    }
+
+    /**
+     * The notes/attachments list ({@link #getNotesAndAttachments}) is rendered from a
+     * denormalized copy embedded in each parent item's data.zoonFileAsset.asset.assetList,
+     * not from the technical item's own collection. A field update on the note or attachment
+     * must be propagated to every parent that embeds it, or the UI keeps showing the
+     * pre-update values even though the underlying document was saved correctly.
+     */
+    private void syncTechnicalItemToParents(Item technicalItem, String tenantId) {
+        Object itemsValue = technicalItem.getItemDTO().getData().get(PROPERTY_ITEMS);
+        for (Object reference : asList(itemsValue)) {
+            if (!(reference instanceof Map<?, ?> referenceMap)) {
+                continue;
+            }
+            Object parentItemId = referenceMap.get(PROPERTY_ITEM_ID);
+            Object parentEntityName = referenceMap.get(PROPERTY_ENTITY_NAME);
+            if (!(parentItemId instanceof String parentId) || !(parentEntityName instanceof String entityName) || entityName.isBlank()) {
+                continue;
+            }
+            replaceTechnicalItemInParent(parentId, tenantId, entityName + INSTANCES, technicalItem);
+        }
     }
 
     @Override
