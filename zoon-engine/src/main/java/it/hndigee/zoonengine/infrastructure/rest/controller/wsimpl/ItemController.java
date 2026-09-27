@@ -168,6 +168,18 @@ public class ItemController {
         return itemUseCase.getAllCustomEntitiesForProfile(currentUserInfo, tenantId);
     }
 
+    @GetMapping("/entities/searchable/profile")
+    @Operation(summary = "Recupera entità ricercabili", description = "Restituisce le entità ricercabili autorizzate per il profilo")
+    public List<LinkedHashMap<String, Object>> getAllSearchableEntitiesForProfile(
+            @RequestHeader(X_TENANT_ID) String tenantId,
+            @RequestHeader(X_GROUP_ID) String currentGroup,
+            @RequestHeader(X_ROLE_ID) String currentRole,
+            @RequestHeader(X_PROFILE_ID) String currentProfile,
+            @RequestHeader(X_USERNAME) String currentUser) {
+        Map<String, Object> currentUserInfo = createCurrentUserInfo(currentGroup, currentRole, currentProfile, currentUser);
+        return itemUseCase.getAllSearchableEntitiesForProfile(currentUserInfo, tenantId);
+    }
+
     @GetMapping("/entitiesCustom/new/{entityType}")
     @Operation(summary = "Crea nuova entità personalizzata", description = "Crea una nuova entità personalizzata del tipo specificato")
     @ApiResponses(value = {@ApiResponse(responseCode = CODE_201, description = "Entità personalizzata creata con successo", content = @Content(schema = @Schema(implementation = ItemDTO.class))), @ApiResponse(responseCode = CODE_409, description = DESCRIPTION_CODE_409, content = @Content(schema = @Schema(implementation = BusinessRuleViolationException.class)))})

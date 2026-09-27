@@ -32,4 +32,24 @@ describe('ZoonStoreService', () => {
     ]);
     expect((fascicolo as any).external).toBeUndefined();
   });
+
+  it('keeps active search filters unchanged when buffering navigation state', () => {
+    const appliedSearch = [
+      {type: 'generalEntity', rsqlPF: 'general', rsqlSF: 'term'},
+      {type: 'system', rsqlPF: 'state', rsqlSF: 'published'}
+    ];
+    service.setCurrentStateProperty('entityName', 'SearchResult');
+    service.setEntitysState('SearchResult', {
+      limit: '20',
+      searchId: null,
+      search: appliedSearch
+    });
+
+    service.bufferCurrentState();
+
+    expect(service.getEntitysState('SearchResult').search).toEqual(appliedSearch);
+    expect(service.getClientState('stateBuffer').state.entitysState.SearchResult.search).toEqual([
+      {type: 'system', rsqlPF: 'state', rsqlSF: 'published'}
+    ]);
+  });
 });

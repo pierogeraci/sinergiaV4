@@ -43,6 +43,8 @@ public interface ItemUseCase {
 
     List<LinkedHashMap<String, Object>> getAllCustomEntitiesForProfile(Map<String, Object> currentUserInfo, String tenantId);
 
+    List<LinkedHashMap<String, Object>> getAllSearchableEntitiesForProfile(Map<String, Object> currentUserInfo, String tenantId);
+
     List<LinkedHashMap<String, Object>> getAllAccessibleEntitiesForProfile(Map<String, Object> currentUserInfo, String tenantId);
 
     ItemDTO getNewEntityCustom(String entityType, String containerId, String itemIdOrigin, String textOrigin, String parentId, String tenantId, Map<String, Object> currentUserInfo);

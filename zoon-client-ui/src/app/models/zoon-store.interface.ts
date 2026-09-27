@@ -62,7 +62,8 @@ export interface IClientConfig {
   research: IResearch;          // configurazione dei filtri scaricati dal BE (visualizzati nell'advanced search)
   initConfig: {                 // configurazione (lista apps e lista entities collegata al profilo)
     apps: IAppsCollection,
-    entities: IEntity[]
+    entities: IEntity[],
+    searchableEntities: IEntity[]
   };
   app: IApp;                    // selected app
   entities: IEntitiesConfig;    // configurazione delle entità
@@ -199,7 +200,8 @@ export class ClientConfig implements IClientConfig {
   research: IResearch;
   initConfig: {
     apps: IAppsCollection,
-    entities: IEntity[]
+    entities: IEntity[],
+    searchableEntities: IEntity[]
   };
   app: IApp;
   entities: IEntitiesConfig;
@@ -211,7 +213,8 @@ export class ClientConfig implements IClientConfig {
     this.research = undefined;
     this.initConfig = {
       apps: {} as IAppsCollection,
-      entities: []
+      entities: [],
+      searchableEntities: []
     };
     this.app = {} as IApp;
     this.entities = {} as IEntitiesConfig;

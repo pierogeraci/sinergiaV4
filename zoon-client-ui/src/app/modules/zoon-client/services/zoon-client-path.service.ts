@@ -14,6 +14,7 @@ export class ZoonClientPathService {
   usedProfilesPath = '/clients/users/profiles/currentlyUsed';
   filtersConfigPath = '/clients/config/researches/filters';
   allEntitiesPath = '/clients/users/profiles/entities';
+  searchableEntitiesPath = '/clients/users/profiles/entities/searchable';
   allAppsPath = '/clients/apps';
   appsPath = '/clients/users/profiles/apps';
   lastAppOpen = '/clients/users/profiles/apps/last/open';
@@ -42,6 +43,7 @@ export class ZoonClientPathService {
   private _USED_PROFILE =    (CONFIG.MOCK.userProfile ?           CONFIG.ZOON_MOCK_PATH : this._zoonSvr.getBuildCongif().zoonBasePath) + this.usedProfilesPath + (CONFIG.MOCK.userProfile ? '.json' : '/');
   private _FILTERS_CONFIG =  (CONFIG.MOCK.advancedFilter ?        CONFIG.ZOON_MOCK_PATH : this._zoonSvr.getBuildCongif().zoonBasePath) + this.filtersConfigPath + (CONFIG.MOCK.advancedFilter ? '.json' : '/');
   private _ALL_ENTITIES =    (CONFIG.MOCK.allEntities ?           CONFIG.ZOON_MOCK_PATH : this._zoonSvr.getBuildCongif().zoonBasePath) + this.allEntitiesPath + (CONFIG.MOCK.allEntities ? '.json' : '/');
+  private _SEARCHABLE_ENTITIES = (CONFIG.MOCK.allEntities ?       CONFIG.ZOON_MOCK_PATH : this._zoonSvr.getBuildCongif().zoonBasePath) + this.searchableEntitiesPath + (CONFIG.MOCK.allEntities ? '.json' : '/');
   private _ALL_APPS =        (CONFIG.MOCK.allApps ?               CONFIG.ZOON_MOCK_PATH : this._zoonSvr.getBuildCongif().zoonBasePath) + this.allAppsPath + (CONFIG.MOCK.allApps ? '.json' : '/');
   private _APPS =            (CONFIG.MOCK.apps ?                  CONFIG.ZOON_MOCK_PATH : this._zoonSvr.getBuildCongif().zoonBasePath) + this.appsPath + (CONFIG.MOCK.apps ? '.json' : '/');
   private _LAST_APPS_OPEN =  (CONFIG.MOCK.lastAppOpen ?           CONFIG.ZOON_MOCK_PATH : this._zoonSvr.getBuildCongif().zoonBasePath) + this.lastAppOpen + (CONFIG.MOCK.lastAppOpen ? '.json' : '/');
@@ -101,6 +103,14 @@ export class ZoonClientPathService {
    */
   getAllEntities(): string {
     return this._ALL_ENTITIES;
+  }
+
+  /**
+   * Provide path to entities available for searching
+   * @return {string} return path
+   */
+  getSearchableEntities(): string {
+    return this._SEARCHABLE_ENTITIES;
   }
 
   /**

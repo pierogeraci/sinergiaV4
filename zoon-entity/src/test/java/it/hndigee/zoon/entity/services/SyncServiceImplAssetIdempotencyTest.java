@@ -223,6 +223,11 @@ class SyncServiceImplAssetIdempotencyTest {
         public Object getEntitiesCustomListForProfile() {
             return null;
         }
+
+        @Override
+        public Object getSearchableEntitiesForProfile() {
+            return null;
+        }
     }
 
     private static class InMemoryEntityFieldsetService implements EntityFieldsetService {

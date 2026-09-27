@@ -35,7 +35,7 @@ export type storeKeys = 'auth' | 'clientConfig' | 'clientState';
 // properties
 export type authKeys = 'access_token' | 'refresh_token' | 'user' | 'profiles' | 'keySession';
 export type clientConfigKeys = 'locale' | 'logo' | 'research' | 'initConfig' | 'app' | 'entities' | 'widgets';
-export type clientConfigInitKeys = 'apps' | 'entities';
+export type clientConfigInitKeys = 'apps' | 'entities' | 'searchableEntities';
 export type clientStateKeys = 'current' | 'queue' | 'stateBuffer' | 'entitysStateBuffer';
 export type currentStateKeys = 'entityName' | 'activePath' | 'entitysState' | 'itemState' | 'assetState' | 'app' | 'returnUuidStateFromSettings';
 export type itemStateKeys = 'id' | 'entityName' | 'lookupEntityName' | 'formPermissions' | 'formActions' | 'itemStore' | 'structureErrors' | 'parentItem';
@@ -54,6 +54,8 @@ export class ZoonStoreService {
   buffer: IBuffer;
   /** One-time folder origin for returning from an item page to its list. */
   private returnFolderSelection: {entityName: string; folderId: string | null} | null = null;
+  /** Applied advanced-search form values, kept for the header search and panel. */
+  private advancedSearchSettings: {[entityName: string]: any} = {};
 
   /**
    * @constructor
@@ -106,6 +108,7 @@ export class ZoonStoreService {
    */
   initStore(): void {
     this.returnFolderSelection = null;
+    this.advancedSearchSettings = {};
     this.store = new ZoonStore();
 
     this.initStoreSubscribers();
@@ -685,8 +688,9 @@ export class ZoonStoreService {
   bufferCurrentState(): void {
     const current = this.getClientState('current');
     if (!!current) {
+      const bufferedState = cloneDeep(current);
       // remove general entity type filters
-      for (const [entity, filters] of Object.entries(current.entitysState)) {
+      for (const [entity, filters] of Object.entries(bufferedState.entitysState)) {
         if (Array.isArray((filters as IEntitysFilters).search)) {
           this.zCommonSrv.removeArrayElem(GENERAL_ENTITY_FILTER, (filters as IEntitysFilters).search, 'type');
         }
@@ -696,7 +700,7 @@ export class ZoonStoreService {
         }
       }
 
-      this.store.clientState.stateBuffer.state = current;
+      this.store.clientState.stateBuffer.state = bufferedState;
 
       const newCurrentState = new CurrentState();
       // mantengo nello store i filtri applicati
@@ -941,6 +945,26 @@ export class ZoonStoreService {
       delete this.store.buffer[session];
     }
     return responce;
+  }
+
+  /**
+   * Keep the advanced-search selections available to the header search and
+   * subsequent openings of the advanced-search panel.
+   */
+  setAdvancedSearchSettings(entityName: string, settings: any): void {
+    if (entityName) {
+      this.advancedSearchSettings[entityName] = cloneDeep(settings);
+    }
+  }
+
+  getAdvancedSearchSettings(entityName: string): any {
+    return entityName ? cloneDeep(this.advancedSearchSettings[entityName]) : undefined;
+  }
+
+  clearAdvancedSearchSettings(entityName: string): void {
+    if (entityName) {
+      delete this.advancedSearchSettings[entityName];
+    }
   }
 
   /**

@@ -1214,7 +1214,12 @@ public class ItemService implements ItemUseCase {
      */
     @Override
     public List<LinkedHashMap<String, Object>> getAllCustomEntitiesForProfile(Map<String, Object> currentUserInfo, String tenantId) {
-        return collectCustomEntitiesForProfile(currentUserInfo, tenantId, true);
+        return collectCustomEntitiesForProfile(currentUserInfo, tenantId, true, false);
+    }
+
+    @Override
+    public List<LinkedHashMap<String, Object>> getAllSearchableEntitiesForProfile(Map<String, Object> currentUserInfo, String tenantId) {
+        return collectCustomEntitiesForProfile(currentUserInfo, tenantId, false, true);
     }
 
     /**
@@ -1224,10 +1229,11 @@ public class ItemService implements ItemUseCase {
      */
     @Override
     public List<LinkedHashMap<String, Object>> getAllAccessibleEntitiesForProfile(Map<String, Object> currentUserInfo, String tenantId) {
-        return collectCustomEntitiesForProfile(currentUserInfo, tenantId, false);
+        return collectCustomEntitiesForProfile(currentUserInfo, tenantId, false, false);
     }
 
-    private List<LinkedHashMap<String, Object>> collectCustomEntitiesForProfile(Map<String, Object> currentUserInfo, String tenantId, boolean onlyClientCatalog) {
+    private List<LinkedHashMap<String, Object>> collectCustomEntitiesForProfile(Map<String, Object> currentUserInfo, String tenantId,
+            boolean onlyClientCatalog, boolean searchableOnly) {
         List<ZoonEntity> zoonEntityList = zoonEntityUseCase.findAllZoonEntityModel(tenantId);
         // Un'entità usata come "contents" di un'altra E priva di ricerca/creazione autonoma
         // (embedded asset come DocumentoAsset, o contenitore di gerarchia come Fascicolo/Archivio)
@@ -1249,6 +1255,9 @@ public class ItemService implements ItemUseCase {
             // creabile dentro una cartella) senza avere un tab proprio nel Client. Il flag non
             // sostituisce i permessi: toglierlo nasconde il tab, non concede nulla.
             if (onlyClientCatalog && !zoonEntity.isShownInClientCatalog()) {
+                continue;
+            }
+            if (searchableOnly && !zoonEntity.isSearchable()) {
                 continue;
             }
             if (contentOnlyEntityNames.contains(zoonEntity.getEntityName())) {

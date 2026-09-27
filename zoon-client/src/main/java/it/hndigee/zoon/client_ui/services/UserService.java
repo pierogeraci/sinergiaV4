@@ -19,6 +19,8 @@ public interface UserService {
      */
     Object getEntitiesUsersProfiles();
 
+    Object getSearchableEntities();
+
     /**
      * {@value ConstantsDoc#METHOD_GET_ALL_USER_PROFILE_ACTIVE}
      *

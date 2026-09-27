@@ -73,4 +73,6 @@ public interface EntityService {
      */
     Object getEntitiesCustomListForProfile();
 
+    Object getSearchableEntitiesForProfile();
+
 }

@@ -168,6 +168,22 @@ export class ZoonClientHttpService {
   }
 
   /**
+   * Method call WsRest for get entities searchable by the logged profile
+   * @return {Observable<any>} Observable rest of getSearchableEntities
+   */
+  getSearchableEntities(): Observable<any> {
+    const url = this._zcPathSrv.getSearchableEntities();
+
+    return this._http.get<any>(url)
+      .pipe(
+        map((response: any) => response.data),
+        catchError(err => {
+          return throwError(err.error);
+        })
+      );
+  }
+
+  /**
    * Method call WsRest for get all apps for logged profile
    * @return {Observable<any>} Observable rest of getAllApps
    */

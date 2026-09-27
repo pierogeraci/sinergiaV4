@@ -96,6 +96,13 @@ public class JcrEntityManagerController {
         return new ResponseEntity<>(service.getEntitiesCustomDefinitionForProfile(), HttpStatus.OK);
     }
 
+    @TrackTime
+    @GetMapping(value = "/users/profiles/searchable/")
+    @Operation(description = "Recupera le entità ricercabili autorizzate per il profilo")
+    public ResponseEntity<Object> getSearchableEntitiesForProfile() {
+        return new ResponseEntity<>(service.getSearchableEntitiesForProfile(), HttpStatus.OK);
+    }
+
     /**
      * {@value ConstantsDoc#METHOD_GET_ALL_USER_TAG}
      *

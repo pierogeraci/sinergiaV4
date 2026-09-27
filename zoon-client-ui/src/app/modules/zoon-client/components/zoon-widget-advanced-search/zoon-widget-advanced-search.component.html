@@ -7,6 +7,22 @@
 <div mat-dialog-content class="zoon-widget-advanced-search__content mt-4">
   <!-- Form-->
   <form [formGroup]="zoonForm" autocomplete="off">
+    <div class="container px-0 px-lg-3">
+      <div class="row px-0 px-md-2 px-lg-3 mb-3 mb-md-2">
+        <div class="col-12 col-md-3 col-lg-4 p-0">
+          <label for="advanced-search-text" class="zs-font-weight--700 zs-text-color--carbongray">
+            {{'zoon-client.search-input-placeholder' | translate}}
+          </label>
+        </div>
+        <div class="col-12 col-md-7 col-lg-8 p-0">
+          <mat-form-field class="w-100" appearance="outline">
+            <input matInput id="advanced-search-text" type="search" formControlName="searchText"
+                   [placeholder]="'zoon-client.search-input-placeholder' | translate"
+                   (keydown.enter)="getEntitySearchPaged(); $event.preventDefault()">
+          </mat-form-field>
+        </div>
+      </div>
+    </div>
     <div *ngFor="let field of getKeysFields() let i = index" [ngSwitch]="filters[field].type" class="px-0 px-lg-3">
       <div class="container">
         <div class="row px-0 px-md-2 px-lg-3 mb-3 mb-md-2">

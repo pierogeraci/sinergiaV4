@@ -30,3 +30,26 @@ inutilizzabile come contenuto. Il flag separa le due cose senza indebolire la pu
   salvata quando un'entità sparisce dal catalogo — può tornare visibile.
 - Attenzione: l'elenco entità dell'Admin costruisce il DTO a mano in un punto diverso dai
   mapper; un campo nuovo va aggiunto anche lì o arriva null solo su quella lista.
+
+La ricerca globale e avanzata richiede un catalogo distinto dai tab: entità pubblicate,
+ricercabili e autorizzate dal profilo, anche se escluse dal catalogo del Client. L'elenco
+dei tab conserva invece il vincolo di inclusione nel catalogo; i conteggi delle attività
+possono richiedere un terzo ambito accessibile che non implica ricercabilità.
+
+**Why:** un'entità ricercabile ma raggiungibile solo tramite una cartella poteva essere
+esclusa dal menu Entità perché la ricerca riutilizzava l'elenco dei tab. Rendere il tab
+visibile o allargare il catalogo dei tab avrebbe cambiato la navigazione senza motivo.
+
+**How to apply:** per menu Entità, ricerca testuale e opzione «tutte», usare il catalogo
+ricercabile; per i tab usare quello del Client. Non sostituire mai il controllo di
+pubblicazione e policy/ACE con il solo flag `searchable`.
+
+Il servizio di configurazione dei filtri può restituire il filtro Entità con elenco
+opzioni vuoto; l'opzione «Tutte le entità» non è garantita dal backend.
+
+**Why:** nel database locale il menu avanzato appariva vuoto nonostante il catalogo
+ricercabile fosse caricato; senza una scelta predefinita, la ricerca dalla maschera
+non poteva partire anche se l'utente scriveva testo.
+
+**How to apply:** costruire «Tutte» e le singole opzioni dal catalogo ricercabile
+autorizzato; se manca quel catalogo, segnalare l'errore anziché cercare senza ambito.

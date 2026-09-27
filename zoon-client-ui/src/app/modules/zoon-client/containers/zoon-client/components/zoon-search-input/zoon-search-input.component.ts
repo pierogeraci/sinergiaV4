@@ -123,11 +123,25 @@ export class ZoonSearchInputComponent implements OnInit, OnDestroy {
    * Execute input search
    */
   searchPaged(): void {
+    // Keep the applied search before buffering the current page state. The
+    // navigation buffer intentionally strips some filters, while an active
+    // search must remain intact for the next header search.
+    const currentEntityName = this._zStoreSrv.getCurrentStateProperty('entityName') as string;
+    const currentEntityFilters = currentEntityName === NAME_ENTITY_SEARCH_RESULT
+      ? this._zStoreSrv.getEntitysState(currentEntityName)
+      : undefined;
+    const currentAdvancedSettings = currentEntityName === NAME_ENTITY_SEARCH_RESULT
+      ? this._zStoreSrv.getAdvancedSearchSettings(currentEntityName)
+      : undefined;
+    const reusableFilters = currentEntityFilters?.search?.length
+      ? cloneDeep(currentEntityFilters)
+      : undefined;
+
     // store current
     this._zStoreSrv.bufferCurrentState();
 
     // const entities = this._zStoreSrv.getClientConfig('entities');
-    const entities = this._zStoreSrv.getClientInitConfig('entities');
+    const entities = this._zStoreSrv.getClientInitConfig('searchableEntities');
     const widgets = this._zStoreSrv.getClientConfig('widgets');
     const filters = this._zStoreSrv.getClientConfig('research');
 
@@ -137,7 +151,11 @@ export class ZoonSearchInputComponent implements OnInit, OnDestroy {
 
     // get updated id for myItems filters
     const filtersEntitySelected = this._zStoreSrv.getEntitysState(entityName);
-    let idFilter = this._zClientSrv.generateIdFilter(!!filtersEntitySelected ? cloneDeep(filtersEntitySelected.search) : undefined);
+    let idFilter = this._zClientSrv.generateIdFilter(
+      reusableFilters
+        ? cloneDeep(reusableFilters.search)
+        : (!!filtersEntitySelected ? cloneDeep(filtersEntitySelected.search) : undefined)
+    );
 
     // biuld filter for search
     const filtersParameters = cloneDeep(DEFAULT_ENTITYS_FILTERS);
@@ -145,6 +163,11 @@ export class ZoonSearchInputComponent implements OnInit, OnDestroy {
     let search: IFilter;
 
     const regex = /(==|!=|=gt=|=ge=|=le=|=lt=|=gle=|=\*=|=!\*=)/g;
+    if (reusableFilters) {
+      Object.assign(filtersParameters, reusableFilters);
+      filtersParameters.search = cloneDeep(reusableFilters.search);
+      this.replaceGeneralSearch(filtersParameters.search, idFilter);
+    } else {
     for (const field of Object.keys(filters)) {
       search = {} as IFilter;
       // set filter for entity
@@ -249,6 +272,7 @@ export class ZoonSearchInputComponent implements OnInit, OnDestroy {
     else {
       filtersParameters.search = filtersParameters.search.concat(generalSearch);
     }
+    }
 
     // reset searchedValue
     this.searchedValue = '';
@@ -257,10 +281,52 @@ export class ZoonSearchInputComponent implements OnInit, OnDestroy {
     this._zStoreSrv.setCurrentStateProperty('entityName', entityName);
     // set entity's filters
     this._zStoreSrv.setEntitysState(entityName, filtersParameters);
+    if (currentAdvancedSettings) {
+      this._zStoreSrv.setAdvancedSearchSettings(entityName, currentAdvancedSettings);
+    } else {
+      this._zStoreSrv.clearAdvancedSearchSettings(entityName);
+    }
     // navigate to entity
     this._zoonSrv.executeNavigate(path);
 
     this.closeInputFilter();
+  }
+
+  /**
+   * Replace only general text terms in a saved advanced-search expression.
+   * The existing nested groups and their connectors are deliberately retained.
+   */
+  private replaceGeneralSearch(searchFilters: any[], idFilter: number): void {
+    const generalFilters = flattenDeep(searchFilters)
+      .filter((filter: any) => !!filter && typeof filter === 'object' && filter.type === 'general') as IFilter[];
+
+    if (generalFilters.length > 0) {
+      for (const filter of generalFilters) {
+        filter.rsqlSF = this.searchedValue;
+        filter.labelDataMultilingual = {
+          it: this.searchedValue,
+          en: this.searchedValue
+        };
+      }
+      return;
+    }
+
+    const generalFilter: IFilter = {
+      id: idFilter,
+      type: 'general',
+      rsqlPF: 'general',
+      rsqlSF: this.searchedValue,
+      operator: '==',
+      labelDataMultilingual: {
+        it: this.searchedValue,
+        en: this.searchedValue
+      }
+    };
+    if (searchFilters.length > 0) {
+      searchFilters.push('AND', [generalFilter]);
+    } else {
+      searchFilters.push(generalFilter);
+    }
   }
 
   /**

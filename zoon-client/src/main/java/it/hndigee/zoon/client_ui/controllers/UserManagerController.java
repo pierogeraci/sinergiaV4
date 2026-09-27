@@ -91,6 +91,13 @@ public class UserManagerController {
         return new ResponseEntity<>(new ResultResponse(null, service.getEntitiesUsersProfiles()), HttpStatus.OK);
     }
 
+    @TrackTime
+    @GetMapping(value = "/entities/searchable/")
+    @Operation(description = "Recupera le entità ricercabili autorizzate per il profilo")
+    public ResponseEntity<ResultResponse> getSearchableEntities() {
+        return new ResponseEntity<>(new ResultResponse(null, service.getSearchableEntities()), HttpStatus.OK);
+    }
+
     /**
      * {@value ConstantsDoc#METHOD_GET_HISTORY_PROFILE_PAGED}
      *

@@ -555,6 +555,11 @@ public class JcrEntityServiceImpl implements JcrEntityService {
     }
 
     @Override
+    public Object getSearchableEntitiesForProfile() {
+        return restTemplate.getForObject(ConstantsUrl.Entity.GET_SEARCHABLE_ENTITIES_FOR_PROFILE, new HttpHeaders(), Object.class);
+    }
+
+    @Override
     public Object lockAsset(String itemId, String collectionName) {
         HttpHeaders requestHeaders = new HttpHeaders();
         requestHeaders.set(ConstantsParameters.ITEM_ID, itemId);

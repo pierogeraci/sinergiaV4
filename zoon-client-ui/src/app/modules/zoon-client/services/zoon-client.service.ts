@@ -40,7 +40,7 @@ export class ZoonClientService {
         // @ts-ignore
         const childrenPaths = this._router.config[index]._loadedRoutes[0].children.map(elem => elem.path);
         for (const entity of entitiesInfo.filter(elem => elem.path)) {
-          if (!childrenPaths.includes(entity.path)) {
+          if (!childrenPaths.includes(entity.path + '/:id')) {
             const entityConfig = mapEntityComponent[entity.type?.toLowerCase()];
             if (!entityConfig) { continue; }
             // @ts-ignore
@@ -164,7 +164,7 @@ export class ZoonClientService {
   generateDefaultEntitysFilter(entityName: string): void {
     let entities = [];
     if (entityName === NAME_ENTITY_SEARCH_RESULT) {
-      entities = this._zStoreSrv.getClientInitConfig('entities');
+      entities = this._zStoreSrv.getClientInitConfig('searchableEntities');
     } else {
       entities = this._zStoreSrv.getClientInitConfig('entities').filter(elem => elem.key === entityName);
     }

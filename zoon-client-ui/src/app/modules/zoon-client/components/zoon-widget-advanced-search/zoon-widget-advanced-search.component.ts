@@ -111,7 +111,7 @@ export class ZoonWidgetAdvancedSearchComponent implements OnInit, OnDestroy {
     this._adapter.setLocale(this.language);
 
     // get entities on path config
-    this.entities = this._zStoreSrv.getClientInitConfig('entities');
+    this.entities = this._zStoreSrv.getClientInitConfig('searchableEntities');
     this.widgets = this._zStoreSrv.getClientConfig('widgets');
 
     // read the list of filters
@@ -137,7 +137,7 @@ export class ZoonWidgetAdvancedSearchComponent implements OnInit, OnDestroy {
    */
   getFilterList(): void {
     // get filters configuration
-    this.filters = this._zStoreSrv.getClientConfig('research');
+    this.filters = cloneDeep(this._zStoreSrv.getClientConfig('research'));
 
     // additional field for range date
     for (const elem of Object.keys(this.filters)) {
@@ -165,7 +165,7 @@ export class ZoonWidgetAdvancedSearchComponent implements OnInit, OnDestroy {
   /**
    * Method for initialize Form
    */
-  initializeForm(): void {
+  initializeForm(restoreAppliedFilters: boolean = true): void {
     const formFields: IFormControlNames[] = [];
     for (const field of this.fields) {
       formFields.push({
@@ -185,6 +185,7 @@ export class ZoonWidgetAdvancedSearchComponent implements OnInit, OnDestroy {
     }
 
     this.zoonForm = this._zUtilitiesSrv.initializeFormGroup(formFields);
+    this.zoonForm.addControl('searchText', this.fb.control(''));
     // set default selected element [0] for combobox
     for (const field of Object.keys(this.filters)) {
       if (this.filters[field].type === 'checkbox') {
@@ -196,8 +197,121 @@ export class ZoonWidgetAdvancedSearchComponent implements OnInit, OnDestroy {
           }
       }
       else {
-        const valueDefault = this.filters[field].filterDataList.filter(elem => elem.filterDataCatalog.selected === '1')[0];
+        const valueDefault = this.filters[field].filterDataList.find(elem => elem.filterDataCatalog.selected === '1')
+          || (field === 'entity'
+            ? this.filters[field].filterDataList.find(elem => elem.filterDataCatalog.rsql === '==0')
+            : undefined);
         this.zoonForm.get(this.filters[field].filterName).setValue(valueDefault);
+      }
+    }
+
+    if (restoreAppliedFilters) {
+      const entityName = this._zStoreSrv.getCurrentStateProperty('entityName') as string;
+      const savedSettings = entityName === NAME_ENTITY_SEARCH_RESULT
+        ? this._zStoreSrv.getAdvancedSearchSettings(entityName)
+        : undefined;
+      if (savedSettings) {
+        this.zoonForm.patchValue(savedSettings);
+      } else {
+        this.restoreAppliedFilterValues();
+      }
+      const currentFilters = entityName ? this._zStoreSrv.getEntitysState(entityName) : undefined;
+      const appliedText = this.zClientSrv.getGeneralFilteredValue(currentFilters?.search);
+      const headerText = typeof this.data === 'string' ? this.data.trim() : '';
+      this.zoonForm.get('searchText').setValue(
+        headerText || appliedText || this.zoonForm.get('searchText').value || ''
+      );
+    }
+  }
+
+  /**
+   * Restore controls from the currently applied search where its query can be
+   * mapped back to configured options. The saved query remains authoritative;
+   * this only makes the advanced-search UI reflect it.
+   */
+  private restoreAppliedFilterValues(): void {
+    const entityName = this._zStoreSrv.getCurrentStateProperty('entityName') as string;
+    if (entityName !== NAME_ENTITY_SEARCH_RESULT) {
+      return;
+    }
+    const entityFilters = entityName ? this._zStoreSrv.getEntitysState(entityName) : undefined;
+    if (!entityFilters?.search?.length) {
+      return;
+    }
+
+    const appliedFilters = flattenDeep(entityFilters.search)
+      .filter((filter: any) => !!filter && typeof filter === 'object') as IFilter[];
+    const regex = /(==|!=|=gt=|=ge=|=le=|=lt=|=gle=|=\*=|=!\*=)/g;
+
+    for (const field of Object.keys(this.filters)) {
+      const filter = this.filters[field];
+      const options = filter.filterDataList as any[];
+      if (filter.type === 'checkbox') {
+        for (const option of options) {
+          const catalog = option.filterDataCatalog;
+          const found = catalog.rsql.match(regex);
+          const prefix = catalog.rsql.split(found[0])[0];
+          const isGeneral = catalog.rsql.includes(ZOON_FILTER_GENERAL_TAG_TYPE) ||
+            catalog.rsql.includes(ZOON_FILTER_GENERAL_ASSET_TYPE);
+          const selected = appliedFilters.some(applied =>
+            isGeneral
+              ? applied.type === 'general' && applied.rsqlPF === prefix && applied.operator === found[0]
+              : applied.type === 'system' && applied.rsqlPF === filter.rsql &&
+                applied.operator === found[0] && applied.rsqlSF === catalog.rsql.split(found[0])[1]
+          );
+          this.zoonForm.get(this.getFcnCheckbox(field, option)).setValue(selected);
+        }
+        continue;
+      }
+
+      const matchingOption = options.find(option => {
+        const catalog = option.filterDataCatalog;
+        const found = catalog.rsql.match(regex);
+        if (!found) {
+          return false;
+        }
+        const suffix = catalog.rsql.split(found[0])[1];
+        return appliedFilters.some(applied =>
+          applied.type === 'system' && applied.rsqlPF === filter.rsql &&
+          applied.operator === found[0] && applied.rsqlSF === suffix
+        );
+      });
+
+      let selectedOption = matchingOption;
+      const dateOptions = this.additional[field]?.fields;
+      if (!selectedOption && dateOptions) {
+        const appliedDates = dateOptions.map(dateField => appliedFilters.find(applied =>
+          applied.type === 'system' && applied.rsqlPF === filter.rsql &&
+          applied.operator === dateField.operator
+        ));
+        if (appliedDates.every(date => !!date)) {
+          selectedOption = options.find(option =>
+            option.filterDataCatalog.rsql.includes('dateFrom') &&
+            option.filterDataCatalog.rsql.includes('dateTo')
+          );
+          if (selectedOption) {
+            for (let index = 0; index < dateOptions.length; index++) {
+              const dateValue = appliedDates[index].rsqlSF;
+              this.zoonForm.get(dateOptions[index].key).setValue(`${dateValue}T00:00:00.000Z`);
+            }
+          }
+        }
+      }
+
+      // The all-entities option is represented by an OR group of individual
+      // entity filters, rather than by the option's ==0 query itself.
+      if (field === 'entity' && entityName === NAME_ENTITY_SEARCH_RESULT && this.entities?.length) {
+        const includesEveryEntity = this.entities.every(entity => appliedFilters.some(applied =>
+          applied.type === 'system' && applied.rsqlPF === filter.rsql &&
+          applied.operator === '==' && applied.rsqlSF === entity.key
+        ));
+        if (includesEveryEntity) {
+          selectedOption = options.find(option => option.filterDataCatalog.rsql === '==0') || selectedOption;
+        }
+      }
+
+      if (selectedOption) {
+        this.zoonForm.get(filter.filterName).setValue(selectedOption);
       }
     }
   }
@@ -233,13 +347,20 @@ export class ZoonWidgetAdvancedSearchComponent implements OnInit, OnDestroy {
    * Reset search Filter Form
    */
   resetFormFilter(): void {
-    this.initializeForm();
+    this.initializeForm(false);
   }
 
   /**
    * Metod for set filters for search
    */
   getEntitySearchPaged(): void {
+    if (!this.zoonForm.get('entity')?.value?.filterDataCatalog || !this.entities?.length) {
+      this._zUtilitiesSrv.viewSnackBar('error', {
+        it: 'Seleziona un’entità prima di avviare la ricerca.',
+        en: 'Select an entity before searching.'
+      });
+      return;
+    }
     // store current
     this._zStoreSrv.bufferCurrentState();
 
@@ -389,18 +510,20 @@ export class ZoonWidgetAdvancedSearchComponent implements OnInit, OnDestroy {
       ++idFilter;
     }
 
-    // set filter for input search
+    // The dialog has its own text field because the header is not editable while
+    // the overlay is open. Text is optional: advanced filters work on their own.
     let generalSearch = [];
-    if (!!this.data) {
+    const searchText = (this.zoonForm.get('searchText').value || '').trim();
+    if (searchText) {
       let search = {} as IFilter;
       search.id = idFilter;
       search.type =  'general';
       search.rsqlPF = 'general';
-      search.rsqlSF = this.data;
+      search.rsqlSF = searchText;
       search.operator = '==';
       search.labelDataMultilingual = {} as IMultilingual;
-      search.labelDataMultilingual.it = this.data;
-      search.labelDataMultilingual.en = this.data;
+      search.labelDataMultilingual.it = searchText;
+      search.labelDataMultilingual.en = searchText;
       generalSearch.push(search);
 
       const checkboxGeneralFilters =  flattenDeep(
@@ -424,7 +547,7 @@ export class ZoonWidgetAdvancedSearchComponent implements OnInit, OnDestroy {
             search.id = idFilter;
             search.type = 'general';
             search.rsqlPF = field.filterDataCatalog.rsql.split(found)[0];
-            search.rsqlSF = this.data;
+            search.rsqlSF = searchText;
             search.operator = found[0];
             generalSearch = generalSearch.concat(['OR', search]);
           }
@@ -435,6 +558,13 @@ export class ZoonWidgetAdvancedSearchComponent implements OnInit, OnDestroy {
       else {
         filtersParameters.search = filtersParameters.search.concat(generalSearch);
       }
+    }
+
+    // Keep the applied selections available if the user opens the panel again.
+    if (entityName === NAME_ENTITY_SEARCH_RESULT) {
+      this._zStoreSrv.setAdvancedSearchSettings(entityName, this.zoonForm.getRawValue());
+    } else {
+      this._zStoreSrv.clearAdvancedSearchSettings(NAME_ENTITY_SEARCH_RESULT);
     }
 
     // set entity's filters

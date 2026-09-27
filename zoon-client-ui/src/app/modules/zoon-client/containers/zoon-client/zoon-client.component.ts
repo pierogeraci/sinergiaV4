@@ -458,17 +458,34 @@ export class ZoonClientComponent implements OnInit, OnDestroy {
       this._zClientHttpSrv.getFiltersConfig()
         .subscribe(
           (response: any) => {
+            const entityFilter = response.find(elem => elem.filterName === 'entity');
+            if (!entityFilter) {
+              this._zUtilitiesSrv.viewSnackBar('error', {
+                it: 'Configurazione del filtro Entità non disponibile.',
+                en: 'Entity filter configuration is unavailable.'
+              });
+              return;
+            }
+            entityFilter.filterDataList = entityFilter.filterDataList || [];
 
-            // create filters for filter-select 'entities' which is in filters & advanced-search component
-            for (const entity of entities) {
-              if (entity.type?.toLowerCase() === 'entity') {
-                // aggiunge le occorenze delle entity abbilitate alla configurazione del filtro (dal BE arrivano senza)
-                let idFilterConfig = null;
-                response.filter(elem => {
-                  idFilterConfig = elem.id;
-                  return elem.filterName === 'entity';
-                })[0].filterDataList.push({
-                  idFilterConfig,
+            // The server can return an empty entity list. All searchable entities
+            // must remain selectable without requiring a separate tab in the app.
+            if (!entityFilter.filterDataList.some(option => option.filterDataCatalog?.rsql === '==0')) {
+              entityFilter.filterDataList.unshift({
+                idFilterConfig: entityFilter.id,
+                filterDataCatalog: {
+                  key: '0',
+                  labelDataMultilingual: {it: 'Tutte le entità', en: 'All entities'},
+                  active: '1',
+                  selected: entityFilter.filterDataList.some(option => option.filterDataCatalog?.selected === '1') ? '0' : '1',
+                  rsql: '==0'
+                }
+              });
+            }
+            for (const entity of entities.filter(value => value.type?.toLowerCase() === 'entity')) {
+              if (!entityFilter.filterDataList.some(option => option.filterDataCatalog?.key === entity.key)) {
+                entityFilter.filterDataList.push({
+                  idFilterConfig: entityFilter.id,
                   filterDataCatalog: {
                     key: entity.key,
                     labelDataMultilingual: entity.labelMultilingual,
@@ -551,12 +568,36 @@ export class ZoonClientComponent implements OnInit, OnDestroy {
             // The selected app may already contain entities saved before publication was
             // revoked. Rebuild tabs once the published, permitted catalog has arrived.
             this.refreshTabs();
-            // filters/config
-            this.getFiltersConfig(response);
-
             // add paths to added tabs. ROOT_PATH specifies which module to add
             this._zClientSrv.addChildrenPath(ROOT_PATH, response);
+          },
+          (error) => {
+            this._zUtilitiesSrv.viewSnackBar('error', error?.messageMultilingual || {
+              it: 'Impossibile caricare il catalogo delle entità del profilo.',
+              en: 'Unable to load the profile entity catalog.'
+            });
           });
+
+    this._zClientHttpSrv.getSearchableEntities()
+      .subscribe(
+        (response: IEntity[]) => {
+          for (const entity of response) {
+            entity.path = this._zCommonSrv.generateEntitysPath(entity.key);
+          }
+
+          this._zStoreSrv.setClientInitConfig('searchableEntities', response);
+          this.getFiltersConfig(response);
+          this._zClientSrv.addChildrenPath(ROOT_PATH, response);
+        },
+        (error) => {
+          // The searchable catalog is required for global and advanced search; do not
+          // silently substitute the smaller tab catalog if this request fails.
+          this._zUtilitiesSrv.viewSnackBar('error', error?.messageMultilingual || {
+            it: 'Impossibile caricare il catalogo delle entità ricercabili.',
+            en: 'Unable to load the searchable entity catalog.'
+          });
+        }
+      );
   }
 
   /**

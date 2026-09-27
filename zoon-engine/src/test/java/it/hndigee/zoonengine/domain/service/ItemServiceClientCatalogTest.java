@@ -33,6 +33,7 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.when;
 
 /**
@@ -116,6 +117,13 @@ class ItemServiceClientCatalogTest {
                 .toList();
     }
 
+    private List<String> searchableKeys() {
+        Map<String, Object> currentUserInfo = new LinkedHashMap<>();
+        return itemService.getAllSearchableEntitiesForProfile(currentUserInfo, TENANT_ID).stream()
+                .map(entity -> (String) entity.get("key"))
+                .toList();
+    }
+
     @Test
     @DisplayName("Un'entità pubblicata esclusa dal catalogo non compare fra i tab")
     void publishedEntityExcludedFromCatalogHasNoTab() {
@@ -148,5 +156,26 @@ class ItemServiceClientCatalogTest {
         when(zoonEntityUseCase.findAllZoonEntityModel(TENANT_ID)).thenReturn(List.of(draft));
 
         assertThat(catalogKeys()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("La ricerca include le entità ricercabili autorizzate anche senza tab")
+    void searchableCatalogIgnoresClientTabFlagAndExcludesNonSearchableEntities() {
+        ZoonEntity searchableWithoutTab = publishedEntity("RicercaAvanzata");
+        searchableWithoutTab.setShowInClientCatalog(false);
+        ZoonEntity notSearchable = publishedEntity("Contenuto");
+        notSearchable.setSearchable(false);
+        notSearchable.setCreatable(false);
+        ZoonEntity draftSearchable = publishedEntity("Bozza");
+        draftSearchable.setStatus(ZoonEntity.ZoonEntityStatus.DRAFT);
+        ZoonEntity unauthorized = publishedEntity("SenzaPermessi");
+        when(zoonPolicyUseCase.getAceListFromPolicyList(same(unauthorized.getPolicies()), any(), anyString()))
+                .thenReturn(List.of());
+        when(zoonEntityUseCase.findAllZoonEntityModel(TENANT_ID))
+                .thenReturn(List.of(searchableWithoutTab, notSearchable, draftSearchable, unauthorized));
+
+        assertThat(searchableKeys()).containsExactly("RicercaAvanzata");
+        // La lista dei tab rimane governata solo dal proprio flag, non dalla ricercabilità.
+        assertThat(catalogKeys()).containsExactly("Contenuto");
     }
 }

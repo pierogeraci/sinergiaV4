@@ -496,6 +496,8 @@ public interface JcrEntityService {
      */
     Object getEntitiesCustomDefinitionForProfile();
 
+    Object getSearchableEntitiesForProfile();
+
     /**
      * {@value ConstantsDoc#METHOD_ASSET_LOCK}
      *
