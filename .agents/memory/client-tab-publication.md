@@ -53,3 +53,13 @@ non poteva partire anche se l'utente scriveva testo.
 
 **How to apply:** costruire «Tutte» e le singole opzioni dal catalogo ricercabile
 autorizzato; se manca quel catalogo, segnalare l'errore anziché cercare senza ambito.
+
+La selezione di una singola entità nella ricerca avanzata restringe i risultati, ma
+non cambia la destinazione: anche per le entità cartella si apre «Risultati ricerca».
+
+**Why:** usare la pagina specifica dell'entità trasformava la ricerca di Fascicolo
+in navigazione delle cartelle, perdendo l'elenco omogeneo dei risultati.
+
+**How to apply:** mantenere il filtro di entità nella query e lo stato della ricerca
+nel contenitore comune dei risultati; non creare un tab esterno solo per aver
+selezionato un'entità nel filtro.

@@ -367,16 +367,10 @@ export class ZoonWidgetAdvancedSearchComponent implements OnInit, OnDestroy {
     const filtersParameters = cloneDeep(DEFAULT_ENTITYS_FILTERS);
     filtersParameters.search = [];
 
-    // set entityName and path for navigate
-    let entityName;
-    let path = '';
-    if (this.zoonForm.get('entity').value.filterDataCatalog.rsql === '==0') {
-      entityName = NAME_ENTITY_SEARCH_RESULT;
-      path = this.widgets[entityName].path;
-    } else {
-      entityName = this.zoonForm.get('entity').value.filterDataCatalog.key;
-      path = this._zCommonSrv.generateEntitysPath(entityName);
-    }
+    // The selected entity limits the query; it never changes the destination.
+    // Folder and ordinary entity pages are navigation views, not search results.
+    const entityName = NAME_ENTITY_SEARCH_RESULT;
+    const path = this.widgets[entityName].path;
 
     // get updated id for myItems filters
     const filtersEntitySelected = this._zStoreSrv.getEntitysState(entityName);
@@ -561,11 +555,7 @@ export class ZoonWidgetAdvancedSearchComponent implements OnInit, OnDestroy {
     }
 
     // Keep the applied selections available if the user opens the panel again.
-    if (entityName === NAME_ENTITY_SEARCH_RESULT) {
-      this._zStoreSrv.setAdvancedSearchSettings(entityName, this.zoonForm.getRawValue());
-    } else {
-      this._zStoreSrv.clearAdvancedSearchSettings(NAME_ENTITY_SEARCH_RESULT);
-    }
+    this._zStoreSrv.setAdvancedSearchSettings(entityName, this.zoonForm.getRawValue());
 
     // set entity's filters
     this._zStoreSrv.setEntitysState(entityName, filtersParameters);
@@ -573,20 +563,10 @@ export class ZoonWidgetAdvancedSearchComponent implements OnInit, OnDestroy {
     // set entity name
     this._zStoreSrv.setCurrentStateProperty('entityName', entityName);
 
-    // Aggiungo entity tab al nav tab, se quella non fa parte dell'app
-    if (this.zoonForm.get('entity').value.filterDataCatalog.rsql !== '==0') {
-      // call to add external entity
-      this.zClientSrv.addExternalEntity({
-        key: entityName,
-        labelMultilingual: this.zoonForm.get('entity').value.filterDataCatalog.labelDataMultilingual,
-        type: 'entity'
-      });
-    }
-
     // close dialog
     this.closeFilter();
 
-    // navigate to entity
+    // navigate to the shared results list
     this._zoonSrv.executeNavigate(path);
   }
 
