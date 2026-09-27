@@ -1,19 +1,62 @@
+:host {
+  display: block;
+  height: 100%;
+  min-height: 0;
+}
+
 .zoon-notes-attachs {
-  height: auto;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.zoon-notes-attachs > .d-flex {
+  flex: 0 0 auto;
 }
 
 .zoon-notes-attachs > .zoon-widget-container {
-  // Override the global widget rule that forces a viewport-sized minimum height.
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  // The global widget rule forces a viewport-sized minimum height.
   min-height: 0 !important;
   height: auto !important;
+  overflow: hidden;
+}
+
+.zoon-notes-attachs > .zoon-widget-container > mat-card {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .zoon-notes-attachs__content {
-  overflow: visible !important;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden !important;
+}
+
+.zoon-notes-attachs__upload,
+.zoon-notes-attachs__create {
+  flex: 0 0 auto;
+}
+
+.zoon-notes-attachs__upload.zoon-notes-attachs__disabled--container,
+.zoon-notes-attachs__create.zoon-notes-attachs__disabled--container {
+  height: auto;
 }
 
 .zoon-notes-attachs__list-container {
-  overflow: visible;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .zoon-notes-attachs-card {
