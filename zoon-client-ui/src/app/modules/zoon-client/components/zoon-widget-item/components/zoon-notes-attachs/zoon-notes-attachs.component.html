@@ -140,7 +140,7 @@
       </mat-card-content>
     </mat-card>
 
-    <div class="position-fixed bottom-0 end-0 d-flex zs-zindex__1010">
+    <div class="position-fixed end-0 d-flex zs-zindex__1010 zoon-notes-attachs__popup-container">
       <div *ngFor="let note of notesPopup" class="bottomright align-self-end">
         <zoon-create-new-note [data]="note"
                               (closeNote)=closeNote($event)

@@ -59,6 +59,12 @@
   overscroll-behavior: contain;
 }
 
+// The app footer is position-fixed, 48px tall, at the bottom of the viewport.
+// Anchoring the note popup at bottom: 0 lets its action buttons sit under the footer.
+.zoon-notes-attachs__popup-container {
+  bottom: 48px;
+}
+
 .zoon-notes-attachs-card {
   display: flex;
   align-items: flex-start;
