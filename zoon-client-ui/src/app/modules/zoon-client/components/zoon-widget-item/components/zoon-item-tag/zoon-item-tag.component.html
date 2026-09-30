@@ -1,0 +1,69 @@
+<div class="container py-2 px-0 zoon--tag-dialog__width">
+  <div class="d-flex justify-content-between align-items-center px-3 pt-4">
+    <h2 class="zs-font-size--16 zs-font-weight--700 zs-text-color--dark mb-1 zs-letter-spacing--025 zs-line-height--1_5 ">{{'zoon-client.title-tag-dialog' | translate}}</h2>
+  </div>
+
+  <div mat-dialog-content class="zoon--item-tag__content">
+
+    <!-- Campo input di ricerca -->
+      <mat-form-field [color]="'accent'" appearance="fill" class="w-100">
+        <input matInput [(ngModel)]="searchedValue">
+        <mat-icon class="zs-text-color--alluminium" matSuffix>search</mat-icon>
+      </mat-form-field>
+
+      <!--Lista tag-->
+      <div *ngIf="!isLoading && getTagList().length !== 0"
+           class="overflow-y-scroll zs-scrollbar zoon-item-tag__list-container">
+        <div *ngFor="let tag of getTagList()" role="checkbox">
+          <!-- Un tag già associato si può togliere solo con il permesso di rimozione,
+               uno non associato si può spuntare solo con il permesso di aggiunta. -->
+          <mat-checkbox type="checkbox" [checked]="tag.checked" color="accent"
+                        [disabled]="!canToggleTag(tag)"
+                        (change)="tag.checked = !tag.checked"
+
+                        class="zoon-pb-16">{{tag.name}}</mat-checkbox>
+        </div>
+      </div>
+
+
+    <!-- New Spinner  -->
+    <div *ngIf="isLoading">
+      <div
+        class="position-absolute zs-position-top--50 zs-position-start--50 zs-position-translate--middle w-100 h-100 zs-bg-overlay">
+        <mat-progress-spinner strokeWidth="2" [diameter]="50"
+                              color="primary"
+                              mode="indeterminate"
+                              class="mx-auto position-absolute zs-position-top--50 zs-position-start--50 zs-position-translate--middle">
+        </mat-progress-spinner>
+      </div>
+    </div>
+  </div>
+
+  <!-- Nuovo tag -->
+  <div class="w-100">
+    <mat-list *ngIf="canAddTag && this.searchedValue && tagListLoop()" role="list" class="pt-0 border-top"
+                        (keydown.enter)="insertTag()" (click)="insertTag()">
+      <mat-list-item role="listitem">
+        <div class="d-flex ps-4">
+          <p class="zs-font-weight--500 me-1">"{{searchedValue}}"</p>
+          <p *ngIf="searchedValue">{{'zoon-client.tag-dialog.add-label' | translate}}</p>
+        </div>
+      </mat-list-item>
+    </mat-list>
+  </div>
+
+  <!-- Buttons -->
+  <div class="text-end py-2 me-2">
+    <button matTooltip="{{'zoon-client.tag-dialog.undo-tag' | translate}}" mat-stroked-button
+            class="zs-border-darkblue zs-letter-spacing--05 text-uppercase mx-2"
+            (click)="clearNewInputSearch()">
+            {{'zoon-client.tag-dialog.undo-tag' | translate}}
+    </button>
+  <button color="primary" matTooltip="{{'zoon-client.tag-dialog.add-tag' | translate}}" mat-flat-button [disabled]="getTagList().length === 0 || enableAddTagButton()"
+            class="zs-letter-spacing--05 text-uppercase"
+            (click)="addTagToList()">
+            {{'zoon-client.tag-dialog.add-tag' | translate}}
+    </button>
+  </div>
+
+</div>

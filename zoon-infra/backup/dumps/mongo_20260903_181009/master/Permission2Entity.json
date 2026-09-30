@@ -1,0 +1,88 @@
+[
+  {
+    "_id": "6a8183850bdc8b72ad5752e1",
+    "permissionId": "6a8183850bdc8b72ad5752e0",
+    "childrenIds": [
+      "6a8210f8388b6f49c9c807ff"
+    ],
+    "_class": "it.hndigee.zoonengine.infrastructure.persistence.entity.Permission2EntityDocument"
+  },
+  {
+    "_id": "6a82b9c0d33e427a55c1170c",
+    "permissionId": "6a82b9c0d33e427a55c1170b",
+    "childrenIds": [
+      "6a82b9c1d33e427a55c11730"
+    ],
+    "_class": "it.hndigee.zoonengine.infrastructure.persistence.entity.Permission2EntityDocument"
+  },
+  {
+    "_id": "6a82b9f5d33e427a55c11801",
+    "permissionId": "6a82b9f5d33e427a55c11800",
+    "childrenIds": [
+      "6a82b9f5d33e427a55c11805"
+    ],
+    "_class": "it.hndigee.zoonengine.infrastructure.persistence.entity.Permission2EntityDocument"
+  },
+  {
+    "_id": "6a82bac2d33e427a55c118d5",
+    "permissionId": "6a82bac2d33e427a55c118d4",
+    "childrenIds": [
+      "6a82bac2d33e427a55c118d9"
+    ],
+    "_class": "it.hndigee.zoonengine.infrastructure.persistence.entity.Permission2EntityDocument"
+  },
+  {
+    "_id": "6a82bacad33e427a55c119a9",
+    "permissionId": "6a82bacad33e427a55c119a8",
+    "childrenIds": [
+      "6a8722c30a68860a98353dee"
+    ],
+    "_class": "it.hndigee.zoonengine.infrastructure.persistence.entity.Permission2EntityDocument"
+  },
+  {
+    "_id": "6a82bb06d33e427a55c11a7d",
+    "permissionId": "6a82bb06d33e427a55c11a7c",
+    "childrenIds": [],
+    "_class": "it.hndigee.zoonengine.infrastructure.persistence.entity.Permission2EntityDocument"
+  },
+  {
+    "_id": "6a8722470a68860a98353cec",
+    "permissionId": "6a8722470a68860a98353ceb",
+    "childrenIds": [
+      "6a8721f60a68860a98353ccb"
+    ],
+    "_class": "it.hndigee.zoonengine.infrastructure.persistence.entity.Permission2EntityDocument"
+  },
+  {
+    "_id": "6a8722d50a68860a98353e67",
+    "permissionId": "6a8722d50a68860a98353e65",
+    "childrenIds": [
+      "6a87230b0a68860a98353eed"
+    ],
+    "_class": "it.hndigee.zoonengine.infrastructure.persistence.entity.Permission2EntityDocument"
+  },
+  {
+    "_id": "6a8723490a68860a98353f85",
+    "permissionId": "6a8723490a68860a98353f84",
+    "childrenIds": [
+      "6a8721f60a68860a98353ccb"
+    ],
+    "_class": "it.hndigee.zoonengine.infrastructure.persistence.entity.Permission2EntityDocument"
+  },
+  {
+    "_id": "6a999d4cc9b51454eccac84b",
+    "permissionId": "6a999d4cc9b51454eccac84a",
+    "childrenIds": [
+      "6a999d4dc9b51454eccac84f"
+    ],
+    "_class": "it.hndigee.zoonengine.infrastructure.persistence.entity.Permission2EntityDocument"
+  },
+  {
+    "_id": "6a999e96c9b51454eccac8d6",
+    "permissionId": "6a999e96c9b51454eccac8d5",
+    "childrenIds": [
+      "6a999e96c9b51454eccac8da"
+    ],
+    "_class": "it.hndigee.zoonengine.infrastructure.persistence.entity.Permission2EntityDocument"
+  }
+]

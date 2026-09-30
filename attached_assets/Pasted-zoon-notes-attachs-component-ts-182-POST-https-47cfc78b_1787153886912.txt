@@ -1,0 +1,42 @@
+zoon-notes-attachs.component.ts:182 
+ POST https://47cfc78b-c213-4284-abe2-54f698601067-00-2hcyw1tv3e72u.picard.replit.dev:4200/zoon-client/clients/users/profiles/items/attachs/ 400 (Bad Request)
+ZoonNotesAttachsComponent.doUploadFile	@	zoon-notes-attachs.component.ts:182
+(anonymous)	@	zoon-notes-attachs.component.html:38
+Zone - HTMLInputElement.addEventListener:change		
+(anonymous)	@	zoon-notes-attachs.component.html:38
+Zone - Promise.then		
+ZoonService.executeNavigate	@	zoon.service.ts:52
+ZoonWidgetEntityComponent.viewItemDetails	@	zoon-widget-entity.component.ts:667
+(anonymous)	@	zoon-widget-entity.component.html:317
+Zone - HTMLAnchorElement.addEventListener:click		
+(anonymous)	@	zoon-widget-entity.component.html:317
+(anonymous)	@	zoon-widget-entity.component.html:329
+XMLHttpRequest.send		
+ZoonWidgetEntityComponent.receiveFilters	@	zoon-widget-entity.component.ts:544
+anonymousCallbackTo: this._zStoreSrv.getPropertySubject$(['clientState', 'current', 'entitysState', this.entityName]) .pipe(filter(value => value !== null)).subscribe	@	zoon-widget-entity.component.ts:412
+ZoonWidgetEntityComponent.ngOnInit	@	zoon-widget-entity.component.ts:404
+XMLHttpRequest.send		
+ZoonClientComponent.getAllApps	@	zoon-client.component.ts:500
+ZoonClientComponent.initConfig	@	zoon-client.component.ts:419
+anonymousCallbackTo: this._zStoreSrv.getPropertySubject$(['auth', 'user']) .pipe( filter(value => value !== null) ).subscribe	@	zoon-client.component.ts:250
+ZoonStoreService.emitUpdatedData	@	zoon-store.service.ts:816
+ZoonStoreService.manageUpdate	@	zoon-store.service.ts:801
+ZoonStoreService.setAuth	@	zoon-store.service.ts:188
+anonymousCallbackTo: this._zClientHttpSrv.getUsedProfile().subscribe	@	zoon-client.component.ts:402
+Zone - XMLHttpRequest.addEventListener:load		
+ZoonClientComponent.getUsedProfile	@	zoon-client.component.ts:399
+ZoonClientComponent.ngOnInit	@	zoon-client.component.ts:151
+Promise.then		
+(anonymous)	@	default-src_app_modu…ient_module_ts.js:1
+PendingScript		
+loadChildren	@	zoon-routing.module.ts:9
+Zone - Promise.then		
+ngOnInit	@	zoon.component.ts:99
+Promise.then		
+(anonymous)	@	main.ts:26
+__webpack_exec__	@	main.js:21604
+(anonymous)	@	main.js:21605
+(anonymous)	@	main.js:21606
+(anonymous)	@	main.js:1
+﻿
+

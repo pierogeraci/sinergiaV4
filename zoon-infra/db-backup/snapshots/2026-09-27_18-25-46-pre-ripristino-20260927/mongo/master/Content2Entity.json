@@ -1,0 +1,100 @@
+[
+  {
+    "_id": {
+      "$oid": "6a8722c30a68860a98353dec"
+    },
+    "contentId": {
+      "$oid": "6a8722c30a68860a98353deb"
+    },
+    "referenceId": {
+      "$oid": "6a8721f60a68860a98353ccb"
+    },
+    "childrenIds": [
+      {
+        "$oid": "6ab80b22044d7f05fa3f7eab"
+      }
+    ],
+    "creationUser": "admin",
+    "creationDate": {
+      "$date": {
+        "$numberLong": "1787241155321"
+      }
+    },
+    "modificationUser": "admin",
+    "modificationDate": {
+      "$date": {
+        "$numberLong": "1787241155321"
+      }
+    },
+    "_class": "it.hndigee.zoonengine.infrastructure.persistence.entity.Content2EntityDocument"
+  },
+  {
+    "_id": {
+      "$oid": "6ab7b88211cfa20a6e5a8089"
+    },
+    "contentId": {
+      "$oid": "6ab7b88211cfa20a6e5a8088"
+    },
+    "referenceId": {
+      "$oid": "6ab80b22044d7f05fa3f7eab"
+    },
+    "childrenIds": [
+      {
+        "$oid": "6ab95f2017dd72425f5b69c8"
+      }
+    ],
+    "modificationUser": "admin",
+    "modificationDate": {
+      "$date": {
+        "$numberLong": "1790446371608"
+      }
+    },
+    "_class": "it.hndigee.zoonengine.infrastructure.persistence.entity.Content2EntityDocument"
+  },
+  {
+    "_id": {
+      "$oid": "6ab7ba8911cfa20a6e5a82b1"
+    },
+    "contentId": {
+      "$oid": "6ab7ba8911cfa20a6e5a82b0"
+    },
+    "referenceId": {
+      "$oid": "6ab95f2017dd72425f5b69c8"
+    },
+    "childrenIds": [
+      {
+        "$oid": "6ab95f3d17dd72425f5b6d7b"
+      }
+    ],
+    "modificationUser": "admin",
+    "modificationDate": {
+      "$date": {
+        "$numberLong": "1790533409095"
+      }
+    },
+    "_class": "it.hndigee.zoonengine.infrastructure.persistence.entity.Content2EntityDocument"
+  },
+  {
+    "_id": {
+      "$oid": "6ab7cb8bbb2c6077dc7aaf47"
+    },
+    "contentId": {
+      "$oid": "6ab7cb8bbb2c6077dc7aaf46"
+    },
+    "referenceId": {
+      "$oid": "6ab95f2017dd72425f5b69b4"
+    },
+    "childrenIds": [
+      {
+        "$oid": "6ab95f2017dd72425f5b69c8"
+      }
+    ],
+    "modificationUser": "admin",
+    "modificationDate": {
+      "$date": {
+        "$numberLong": "1790533409187"
+      }
+    },
+    "_class": "it.hndigee.zoonengine.infrastructure.persistence.entity.Content2EntityDocument"
+  }
+]

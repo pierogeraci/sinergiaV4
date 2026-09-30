@@ -1,0 +1,169 @@
+Spring Boot ::                (v2.6.6)
+
+2026-08-18 16:53:35.257  INFO [zoon-configurator,,] 31144 --- [           main] i.hndigee.zoon.configurator.Application  : Starting Application v1.9.0 using Java 11.0.32 on NB-GERACI with PID 31144 (C:\Piero\sinergia\local-windows\builds\zoon-configurator-1.9.0.jar started by p.geraci in C:\Piero\sinergia\local-windows)
+2026-08-18 16:53:35.261 DEBUG [zoon-configurator,,] 31144 --- [           main] i.hndigee.zoon.configurator.Application  : Running with Spring Boot v2.6.6, Spring v5.3.18
+2026-08-18 16:53:35.262  INFO [zoon-configurator,,] 31144 --- [           main] i.hndigee.zoon.configurator.Application  : The following 1 profile is active: "dev"
+2026-08-18 16:53:36.564  INFO [zoon-configurator,,] 31144 --- [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-08-18 16:53:36.700  INFO [zoon-configurator,,] 31144 --- [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 119 ms. Found 8 JPA repository interfaces.
+2026-08-18 16:53:37.149  INFO [zoon-configurator,,] 31144 --- [           main] o.s.cloud.context.scope.GenericScope     : BeanFactory id=c7a88288-c7b6-3cba-b5ff-e6c547b7a434
+2026-08-18 16:53:38.356  INFO [zoon-configurator,,] 31144 --- [           main] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat initialized with port(s): 8087 (http)
+2026-08-18 16:53:38.369  INFO [zoon-configurator,,] 31144 --- [           main] o.apache.catalina.core.StandardService   : Starting service [Tomcat]
+2026-08-18 16:53:38.370  INFO [zoon-configurator,,] 31144 --- [           main] org.apache.catalina.core.StandardEngine  : Starting Servlet engine: [Apache Tomcat/9.0.60]
+2026-08-18 16:53:38.460  INFO [zoon-configurator,,] 31144 --- [           main] o.a.c.c.C.[.[.[/zoon-configurator]       : Initializing Spring embedded WebApplicationContext
+2026-08-18 16:53:38.461  INFO [zoon-configurator,,] 31144 --- [           main] w.s.c.ServletWebServerApplicationContext : Root WebApplicationContext: initialization completed in 3130 ms
+2026-08-18 16:53:38.509  INFO [zoon-configurator,,] 31144 --- [           main] i.h.z.configurator.aop.aspect.LogAspect  : Request FilterRegistrationBean it.hndigee.zoon.configurator.Application.getPeticionFilter()
+2026-08-18 16:53:38.600  INFO [zoon-configurator,,] 31144 --- [           main] i.h.z.configurator.aop.aspect.LogAspect  : Parametri Request []
+2026-08-18 16:53:38.617  INFO [zoon-configurator,,] 31144 --- [           main] i.h.z.configurator.aop.aspect.LogAspect  : Response requestFilter urls=[/*] order=2147483647
+2026-08-18 16:53:39.395  INFO [zoon-configurator,,] 31144 --- [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...
+2026-08-18 16:53:39.646  INFO [zoon-configurator,,] 31144 --- [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.
+2026-08-18 16:53:39.858  INFO [zoon-configurator,,] 31144 --- [           main] liquibase.database                       : Set default schema name to public
+2026-08-18 16:53:40.510  INFO [zoon-configurator,,] 31144 --- [           main] liquibase.changelog                      : Reading from public.databasechangelog
+2026-08-18 16:53:40.535  INFO [zoon-configurator,,] 31144 --- [           main] liquibase.executor                       : Changelog query completed.
+2026-08-18 16:53:40.650  INFO [zoon-configurator,,] 31144 --- [           main] liquibase.changelog                      : Change failed validation!
+2026-08-18 16:53:40.657  WARN [zoon-configurator,,] 31144 --- [           main] ConfigServletWebServerApplicationContext : Exception encountered during context initialization - cancelling refresh attempt: org.springframework.beans.factory.BeanCreationException: Error creating bean with name 'liquibase' defined in class path resource [org/springframework/boot/autoconfigure/liquibase/LiquibaseAutoConfiguration$LiquibaseConfiguration.class]: Invocation of init method failed; nested exception is liquibase.exception.ValidationFailedException: Validation Failed:
+     6 changesets check sum
+          liquibase/changelog/db.changelog_001_v0.0.1.xml::seed-ana_tmt-NEW_USER-it::stefano.pirone was: 8:058a686b1f66ccdd67219e5677a67f16 but is now: 8:9d7122206b598b53b98b6acf884e114c
+          liquibase/changelog/db.changelog_001_v0.0.1.xml::seed-ana_tmt-NEW_USER-en::stefano.pirone was: 8:62690ea5fdd2d09d942aef6e40f6d8fa but is now: 8:d21a73696632a21b9c0fc8035b4e6e15
+          liquibase/changelog/db.changelog_001_v0.0.1.xml::seed-ana_tmt-RPU-it::stefano.pirone was: 8:14f2831dfb7fb5c7cbf271b367a63ca5 but is now: 8:e599d42f735860411c1751782c2627f7
+          liquibase/changelog/db.changelog_001_v0.0.1.xml::seed-ana_tmt-RPU-en::stefano.pirone was: 8:a7a7f2c08107e1c7da430647253e971b but is now: 8:cbe5062b0ed17f64a20770d85b25eb7f
+          liquibase/changelog/db.changelog_001_v0.0.1.xml::seed-ana_tmt-ACP-it::stefano.pirone was: 8:115fb88b8efe1959a8ca7cc12e7a5fff but is now: 8:cbf30334ea61ba26aafa1e33f018abb8
+          liquibase/changelog/db.changelog_001_v0.0.1.xml::seed-ana_tmt-ACP-en::stefano.pirone was: 8:ced5df4187ab9aff17c882667746a150 but is now: 8:8f59876df85e7e5a8416f4b417b3280b
+
+2026-08-18 16:53:40.657  INFO [zoon-configurator,,] 31144 --- [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Shutdown initiated...
+2026-08-18 16:53:40.662  INFO [zoon-configurator,,] 31144 --- [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Shutdown completed.
+2026-08-18 16:53:40.667  INFO [zoon-configurator,,] 31144 --- [           main] o.apache.catalina.core.StandardService   : Stopping service [Tomcat]
+2026-08-18 16:53:40.684  INFO [zoon-configurator,,] 31144 --- [           main] ConditionEvaluationReportLoggingListener :
+
+Error starting ApplicationContext. To display the conditions report re-run your application with 'debug' enabled.
+2026-08-18 16:53:40.715 ERROR [zoon-configurator,,] 31144 --- [           main] o.s.boot.SpringApplication               : Application run failed
+
+org.springframework.beans.factory.BeanCreationException: Error creating bean with name 'liquibase' defined in class path resource [org/springframework/boot/autoconfigure/liquibase/LiquibaseAutoConfiguration$LiquibaseConfiguration.class]: Invocation of init method failed; nested exception is liquibase.exception.ValidationFailedException: Validation Failed:
+     6 changesets check sum
+          liquibase/changelog/db.changelog_001_v0.0.1.xml::seed-ana_tmt-NEW_USER-it::stefano.pirone was: 8:058a686b1f66ccdd67219e5677a67f16 but is now: 8:9d7122206b598b53b98b6acf884e114c
+          liquibase/changelog/db.changelog_001_v0.0.1.xml::seed-ana_tmt-NEW_USER-en::stefano.pirone was: 8:62690ea5fdd2d09d942aef6e40f6d8fa but is now: 8:d21a73696632a21b9c0fc8035b4e6e15
+          liquibase/changelog/db.changelog_001_v0.0.1.xml::seed-ana_tmt-RPU-it::stefano.pirone was: 8:14f2831dfb7fb5c7cbf271b367a63ca5 but is now: 8:e599d42f735860411c1751782c2627f7
+          liquibase/changelog/db.changelog_001_v0.0.1.xml::seed-ana_tmt-RPU-en::stefano.pirone was: 8:a7a7f2c08107e1c7da430647253e971b but is now: 8:cbe5062b0ed17f64a20770d85b25eb7f
+          liquibase/changelog/db.changelog_001_v0.0.1.xml::seed-ana_tmt-ACP-it::stefano.pirone was: 8:115fb88b8efe1959a8ca7cc12e7a5fff but is now: 8:cbf30334ea61ba26aafa1e33f018abb8
+          liquibase/changelog/db.changelog_001_v0.0.1.xml::seed-ana_tmt-ACP-en::stefano.pirone was: 8:ced5df4187ab9aff17c882667746a150 but is now: 8:8f59876df85e7e5a8416f4b417b3280b
+
+        at org.springframework.beans.factory.support.AbstractAutowireCapableBeanFactory.initializeBean(AbstractAutowireCapableBeanFactory.java:1804) ~[spring-beans-5.3.18.jar!/:5.3.18]
+        at org.springframework.beans.factory.support.AbstractAutowireCapableBeanFactory.doCreateBean(AbstractAutowireCapableBeanFactory.java:620) ~[spring-beans-5.3.18.jar!/:5.3.18]
+        at org.springframework.beans.factory.support.AbstractAutowireCapableBeanFactory.createBean(AbstractAutowireCapableBeanFactory.java:542) ~[spring-beans-5.3.18.jar!/:5.3.18]
+        at org.springframework.beans.factory.support.AbstractBeanFactory.lambda$doGetBean$0(AbstractBeanFactory.java:335) ~[spring-beans-5.3.18.jar!/:5.3.18]
+        at org.springframework.beans.factory.support.DefaultSingletonBeanRegistry.getSingleton(DefaultSingletonBeanRegistry.java:234) ~[spring-beans-5.3.18.jar!/:5.3.18]
+        at org.springframework.beans.factory.support.AbstractBeanFactory.doGetBean(AbstractBeanFactory.java:333) ~[spring-beans-5.3.18.jar!/:5.3.18]
+        at org.springframework.beans.factory.support.AbstractBeanFactory.getBean(AbstractBeanFactory.java:208) ~[spring-beans-5.3.18.jar!/:5.3.18]
+        at org.springframework.beans.factory.support.AbstractBeanFactory.doGetBean(AbstractBeanFactory.java:322) ~[spring-beans-5.3.18.jar!/:5.3.18]
+        at org.springframework.beans.factory.support.AbstractBeanFactory.getBean(AbstractBeanFactory.java:208) ~[spring-beans-5.3.18.jar!/:5.3.18]
+        at org.springframework.context.support.AbstractApplicationContext.getBean(AbstractApplicationContext.java:1154) ~[spring-context-5.3.18.jar!/:5.3.18]
+        at org.springframework.context.support.AbstractApplicationContext.finishBeanFactoryInitialization(AbstractApplicationContext.java:908) ~[spring-context-5.3.18.jar!/:5.3.18]
+        at org.springframework.context.support.AbstractApplicationContext.refresh(AbstractApplicationContext.java:583) ~[spring-context-5.3.18.jar!/:5.3.18]
+        at org.springframework.boot.web.servlet.context.ServletWebServerApplicationContext.refresh(ServletWebServerApplicationContext.java:145) ~[spring-boot-2.6.6.jar!/:2.6.6]
+        at org.springframework.boot.SpringApplication.refresh(SpringApplication.java:740) ~[spring-boot-2.6.6.jar!/:2.6.6]
+        at org.springframework.boot.SpringApplication.refreshContext(SpringApplication.java:415) ~[spring-boot-2.6.6.jar!/:2.6.6]
+        at org.springframework.boot.SpringApplication.run(SpringApplication.java:303) ~[spring-boot-2.6.6.jar!/:2.6.6]
+        at org.springframework.boot.SpringApplication.run(SpringApplication.java:1312) ~[spring-boot-2.6.6.jar!/:2.6.6]
+        at org.springframework.boot.SpringApplication.run(SpringApplication.java:1301) ~[spring-boot-2.6.6.jar!/:2.6.6]
+        at it.hndigee.zoon.configurator.Application.main(Application.java:26) ~[classes!/:1.9.0]
+        at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method) ~[na:na]
+        at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:62) ~[na:na]
+        at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43) ~[na:na]
+        at java.base/java.lang.reflect.Method.invoke(Method.java:566) ~[na:na]
+        at org.springframework.boot.loader.MainMethodRunner.run(MainMethodRunner.java:49) ~[zoon-configurator-1.9.0.jar:1.9.0]
+        at org.springframework.boot.loader.Launcher.launch(Launcher.java:108) ~[zoon-configurator-1.9.0.jar:1.9.0]
+        at org.springframework.boot.loader.Launcher.launch(Launcher.java:58) ~[zoon-configurator-1.9.0.jar:1.9.0]
+        at org.springframework.boot.loader.JarLauncher.main(JarLauncher.java:88) ~[zoon-configurator-1.9.0.jar:1.9.0]
+Caused by: liquibase.exception.ValidationFailedException: Validation Failed:
+     6 changesets check sum
+          liquibase/changelog/db.changelog_001_v0.0.1.xml::seed-ana_tmt-NEW_USER-it::stefano.pirone was: 8:058a686b1f66ccdd67219e5677a67f16 but is now: 8:9d7122206b598b53b98b6acf884e114c
+          liquibase/changelog/db.changelog_001_v0.0.1.xml::seed-ana_tmt-NEW_USER-en::stefano.pirone was: 8:62690ea5fdd2d09d942aef6e40f6d8fa but is now: 8:d21a73696632a21b9c0fc8035b4e6e15
+          liquibase/changelog/db.changelog_001_v0.0.1.xml::seed-ana_tmt-RPU-it::stefano.pirone was: 8:14f2831dfb7fb5c7cbf271b367a63ca5 but is now: 8:e599d42f735860411c1751782c2627f7
+          liquibase/changelog/db.changelog_001_v0.0.1.xml::seed-ana_tmt-RPU-en::stefano.pirone was: 8:a7a7f2c08107e1c7da430647253e971b but is now: 8:cbe5062b0ed17f64a20770d85b25eb7f
+          liquibase/changelog/db.changelog_001_v0.0.1.xml::seed-ana_tmt-ACP-it::stefano.pirone was: 8:115fb88b8efe1959a8ca7cc12e7a5fff but is now: 8:cbf30334ea61ba26aafa1e33f018abb8
+          liquibase/changelog/db.changelog_001_v0.0.1.xml::seed-ana_tmt-ACP-en::stefano.pirone was: 8:ced5df4187ab9aff17c882667746a150 but is now: 8:8f59876df85e7e5a8416f4b417b3280b
+
+        at liquibase.changelog.DatabaseChangeLog.validate(DatabaseChangeLog.java:357) ~[liquibase-core-4.20.0.jar!/:na]
+        at liquibase.Liquibase$16.run(Liquibase.java:2296) ~[liquibase-core-4.20.0.jar!/:na]
+        at liquibase.Scope.lambda$child$0(Scope.java:187) ~[liquibase-core-4.20.0.jar!/:na]
+        at liquibase.Scope.child(Scope.java:196) ~[liquibase-core-4.20.0.jar!/:na]
+        at liquibase.Scope.child(Scope.java:186) ~[liquibase-core-4.20.0.jar!/:na]
+        at liquibase.Scope.child(Scope.java:165) ~[liquibase-core-4.20.0.jar!/:na]
+        at liquibase.Liquibase.runInScope(Liquibase.java:2639) ~[liquibase-core-4.20.0.jar!/:na]
+        at liquibase.Liquibase.listUnrunChangeSets(Liquibase.java:2286) ~[liquibase-core-4.20.0.jar!/:na]
+        at liquibase.Liquibase.isUpToDateFastCheck(Liquibase.java:506) ~[liquibase-core-4.20.0.jar!/:na]
+        at liquibase.Liquibase.lambda$update$1(Liquibase.java:237) ~[liquibase-core-4.20.0.jar!/:na]
+        at liquibase.Scope.lambda$child$0(Scope.java:187) ~[liquibase-core-4.20.0.jar!/:na]
+        at liquibase.Scope.child(Scope.java:196) ~[liquibase-core-4.20.0.jar!/:na]
+        at liquibase.Scope.child(Scope.java:186) ~[liquibase-core-4.20.0.jar!/:na]
+        at liquibase.Scope.child(Scope.java:165) ~[liquibase-core-4.20.0.jar!/:na]
+        at liquibase.Liquibase.runInScope(Liquibase.java:2639) ~[liquibase-core-4.20.0.jar!/:na]
+        at liquibase.Liquibase.update(Liquibase.java:236) ~[liquibase-core-4.20.0.jar!/:na]
+        at liquibase.Liquibase.update(Liquibase.java:221) ~[liquibase-core-4.20.0.jar!/:na]
+        at liquibase.integration.spring.SpringLiquibase.performUpdate(SpringLiquibase.java:329) ~[liquibase-core-4.20.0.jar!/:na]
+        at liquibase.integration.spring.SpringLiquibase.afterPropertiesSet(SpringLiquibase.java:284) ~[liquibase-core-4.20.0.jar!/:na]
+        at org.springframework.beans.factory.support.AbstractAutowireCapableBeanFactory.invokeInitMethods(AbstractAutowireCapableBeanFactory.java:1863) ~[spring-beans-5.3.18.jar!/:5.3.18]
+        at org.springframework.beans.factory.support.AbstractAutowireCapableBeanFactory.initializeBean(AbstractAutowireCapableBeanFactory.java:1800) ~[spring-beans-5.3.18.jar!/:5.3.18]
+        ... 26 common frames omitted
+
+
+C:\Piero\sinergia\local-windows>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

@@ -1,0 +1,65 @@
+<div class="h-100 w-100 position-relative">
+  <mat-accordion multi>
+    <mat-expansion-panel *ngFor="let period of historyPeriods; let i = index" (opened)="getItemHistory(period)"
+                         class="mat-elevation-z0">
+      <mat-expansion-panel-header>
+        <mat-panel-title>
+          {{period.descriptionMultilingual[language] | translate}}
+        </mat-panel-title>
+      </mat-expansion-panel-header>
+
+      <!-- Lista storia -->
+      <div class="border-top width-super zs-ml--less16">
+        <div *ngFor="let activity of historyList[period.key], let isLast = last"
+             class="container-fluid ms-4 pe-5 border-bottom py-3" [ngClass]="{'border-bottom-0': isLast}">
+          <div class="row">
+            <div class="col-12 px-0">
+              <div class="container px-0">
+                <div class="row d-flex flex-wrap gap-3">
+                  <div class="col-md-2 border-end">
+                    <p class="mb-1">{{activity.additionalUserDataMultilingual?.role?.[language] || ''}}</p>
+                    <p class="zs-font-weight--500">{{activity.additionalUserData.nominative}}</p>
+                  </div>
+                  <div class="col-md-5">
+                    <div class=" d-flex align-items-center">
+                      <div class="d-flex flex-column flex-wrap">
+                        <p class="mb-1 w-25">{{"zoon-client.item-history.item-state-label" | translate}}</p>
+                        <p class="fw-bold text-break">{{activity.additionalDataMultilingual.state[language] || activity.additionalDataMultilingual.state['it'] || activity.additionalDataMultilingual.state['en']}}</p>
+                      </div>
+                      <div class="d-flex align-items-center">
+                        <p class="ps-3 zs-text-color--waterblue fw-bold">{{activity.activityMultilingual[language]}}</p>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="col-md-3 d-flex justify-content-start align-items-md-center">
+                    <p class="pe-5 text-end">{{activity.creationDate | zoonDate:'medium' : null : 'creationDate'}}</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Spinner -->
+
+      <div *ngIf="isLoading[period.key]">
+        <div
+          class="position-absolute zs-position-top--50 zs-position-start--50 zs-position-translate--middle w-100 h-100 zs-bg-overlay zs-zindex__999">
+          <mat-progress-spinner strokeWidth="2" [diameter]="50"
+                                color="primary"
+                                mode="indeterminate"
+                                class="mx-auto position-absolute zs-position-top--50 zs-position-start--50 zs-position-translate--middle">
+          </mat-progress-spinner>
+        </div>
+      </div>
+
+      <!-- Empty list -->
+      <div
+        *ngIf="!!historyList && !!historyList[period.key] && historyList[period.key].length === 0 && !isLoading[period.key]"
+        class="text-center pt-3">
+        <span>{{'zoon-client.w-to-do-list.label-no-element' | translate}}</span>
+      </div>
+    </mat-expansion-panel>
+  </mat-accordion>
+</div>

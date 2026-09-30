@@ -1,0 +1,764 @@
+package it.hndigee.zoonengine.domain.service;
+
+import it.hndigee.zoonengine.application.inputport.GroupManagementInterface;
+import it.hndigee.zoonengine.application.inputport.ProfileManagementInterface;
+import it.hndigee.zoonengine.application.inputport.RoleManagementInterface;
+import it.hndigee.zoonengine.application.inputport.RuleUseCase;
+import it.hndigee.zoonengine.application.inputport.UserManagementInterface;
+import it.hndigee.zoonengine.application.inputport.ZoonApplicationRoleUseCase;
+import it.hndigee.zoonengine.application.inputport.ZoonEntityUseCase;
+import it.hndigee.zoonengine.application.inputport.ZoonPolicyUseCase;
+import it.hndigee.zoonengine.application.inputport.ZoonPropertyUseCase;
+import it.hndigee.zoonengine.application.inputport.ZoonSDKUseCase;
+import it.hndigee.zoonengine.application.outputport.MongoDbOutputPort;
+import it.hndigee.zoonengine.domain.ZoonPermission;
+import it.hndigee.zoonengine.domain.model.Component;
+import it.hndigee.zoonengine.domain.model.ItemPermissionsDTO;
+import it.hndigee.zoonengine.domain.model.Multilingual;
+import it.hndigee.zoonengine.domain.model.ZoonAce;
+import it.hndigee.zoonengine.domain.model.ZoonEntity;
+import it.hndigee.zoonengine.domain.model.ZoonJob;
+import it.hndigee.zoonengine.domain.model.ZoonPolicy;
+import it.hndigee.zoonengine.domain.model.ZoonProperty;
+import it.hndigee.zoonengine.domain.model.search.SearchCriteria;
+import it.hndigee.zoonengine.domain.model.search.SearchFilter;
+import it.hndigee.zoonengine.infrastructure.mapper.ItemDocumentMapper;
+import it.hndigee.zoonengine.infrastructure.persistence.entity.ItemDocument;
+import it.hndigee.zoonengine.infrastructure.persistence.entity.TaskSummaryDocument;
+import it.hndigee.zoonengine.infrastructure.persistence.entity.ZoonNodeDocument;
+import it.hndigee.zoonengine.infrastructure.rest.data.request.admin.ItemDTO;
+import it.hndigee.zoonengine.infrastructure.rest.data.request.search.SearchCriteriaDTO;
+import it.hndigee.zoonengine.infrastructure.rest.data.response.search.SearchResults;
+import org.bson.types.ObjectId;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+import static it.hndigee.zoonengine.domain.utils.ConstEntityProperty.INSTANCES;
+import static it.hndigee.zoonengine.domain.utils.ConstEntityProperty.PROPERTY_CREATION_DATE;
+import static it.hndigee.zoonengine.domain.utils.ConstEntityProperty.PROPERTY_ENTITY_NAME;
+import static it.hndigee.zoonengine.domain.utils.ConstEntityProperty.PROPERTY_MATCHING_SEARCH;
+import static it.hndigee.zoonengine.domain.utils.ConstEntityProperty.PROPERTY_MODIFICATION_DATE;
+import static it.hndigee.zoonengine.domain.utils.ConstEntityProperty.PROPERTY_TITLE;
+import static it.hndigee.zoonengine.domain.model.search.SearchLogicalCondition.AND;
+import static it.hndigee.zoonengine.domain.model.search.SearchLogicalCondition.AND_MANDATORY;
+import static it.hndigee.zoonengine.domain.model.search.SearchOperationType.EQ;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class ItemServiceExistingItemTest {
+
+    private static final String TENANT_ID = "tenant";
+    private static final String ENTITY_NAME = "Documento";
+    private static final Map<String, Object> CURRENT_USER_INFO = Map.of("currentProfile", "profile-1");
+
+    @Mock
+    private ZoonEntityUseCase zoonEntityUseCase;
+    @Mock
+    private MongoDbOutputPort<ItemDocument> mongoDbOutputPort;
+    @Mock
+    private RuleUseCase ruleUseCase;
+    @Mock
+    private ZoonSDKUseCase zoonSDKUseCase;
+    @Mock
+    private ProfileManagementInterface profileManagementInterface;
+    @Mock
+    private RoleManagementInterface roleManagementInterface;
+    @Mock
+    private ZoonApplicationRoleUseCase zoonApplicationRoleUseCase;
+    @Mock
+    private GroupManagementInterface groupManagementInterface;
+    @Mock
+    private UserManagementInterface userManagementInterface;
+    @Mock
+    private ZoonPolicyUseCase zoonPolicyUseCase;
+    @Mock
+    private ZoonPropertyUseCase zoonPropertyUseCase;
+
+    private ItemService itemService;
+
+    @BeforeEach
+    void setUp() {
+        itemService = new ItemService(
+                zoonEntityUseCase,
+                mongoDbOutputPort,
+                ruleUseCase,
+                zoonSDKUseCase,
+                new ItemDocumentMapper(),
+                profileManagementInterface,
+                roleManagementInterface,
+                zoonApplicationRoleUseCase,
+                groupManagementInterface,
+                userManagementInterface,
+                zoonPolicyUseCase,
+                zoonPropertyUseCase);
+    }
+
+    @Test
+    void searchLabelsOnlyTagMatchedItemsWithoutPersistingTheLabel() throws Exception {
+        ItemDocument taggedItem = oldItem(new Date(), new Date());
+        taggedItem.getData().put(PROPERTY_TITLE, "test2");
+        taggedItem.getData().put(PROPERTY_MATCHING_SEARCH, List.of());
+        ItemDocument titleMatch = oldItem(new Date(), new Date());
+        titleMatch.setId(new ObjectId("64b64c3f1f2d4a0012345679"));
+        titleMatch.getData().put(PROPERTY_TITLE, "prova");
+        titleMatch.getData().put(PROPERTY_MATCHING_SEARCH, List.of());
+
+        ItemDocument matchingTag = new ItemDocument();
+        matchingTag.setData(new LinkedHashMap<>(Map.of(
+                "name", "prova",
+                "entries", List.of(new LinkedHashMap<>(Map.of(
+                        "taggedEntity", new LinkedHashMap<>(Map.of(
+                                "itemId", taggedItem.getId().toHexString()))))))));
+
+        SearchResults<ItemDocument> tagResults = new SearchResults<>();
+        tagResults.setItems(List.of(matchingTag));
+        SearchResults<ItemDocument> itemResults = new SearchResults<>();
+        itemResults.setItems(List.of(taggedItem, titleMatch));
+        when(mongoDbOutputPort.search(any(SearchCriteria.class), eq(TENANT_ID),
+                eq("tagInstances"), eq(ItemDocument.class))).thenReturn(tagResults);
+        when(mongoDbOutputPort.search(any(SearchCriteria.class), eq(TENANT_ID),
+                eq(ENTITY_NAME + INSTANCES), eq(ItemDocument.class))).thenReturn(itemResults);
+
+        SearchCriteriaDTO criteria = searchCriteria();
+        criteria.getFilters().add(new SearchFilter("zoonTagSearch", EQ, AND, "prova"));
+        List<ItemDTO> taggedSearch = itemService.search(criteria, TENANT_ID, CURRENT_USER_INFO);
+
+        assertThat(taggedSearch).hasSize(2);
+        assertThat(taggedSearch.get(0).getData().get(PROPERTY_MATCHING_SEARCH))
+                .isEqualTo(List.of(new Multilingual("Tag")));
+        assertThat(taggedSearch.get(1).getData().get(PROPERTY_MATCHING_SEARCH))
+                .isEqualTo(List.of());
+        // The label belongs to this response, not the stored item or a later search.
+        assertThat(taggedItem.getData().get(PROPERTY_MATCHING_SEARCH)).isEqualTo(List.of());
+        List<ItemDTO> nextSearch = itemService.search(searchCriteria(), TENANT_ID, CURRENT_USER_INFO);
+        assertThat(nextSearch.get(0).getData().get(PROPERTY_MATCHING_SEARCH)).isEqualTo(List.of());
+    }
+
+    @Test
+    void searchShowsReadableMatchingFieldsAndTagOnlyOnTheReturnedItems() throws Exception {
+        ItemDocument taggedItem = oldItem(new Date(), new Date());
+        taggedItem.getData().put(PROPERTY_TITLE, "test2");
+        taggedItem.getData().put("titolo", "test2");
+        taggedItem.getData().put("descrizione", "Una prova");
+        taggedItem.getData().put("riservato", "prova");
+        taggedItem.getData().put(PROPERTY_MATCHING_SEARCH, List.of());
+        ItemDocument titleMatch = oldItem(new Date(), new Date());
+        titleMatch.setId(new ObjectId("64b64c3f1f2d4a0012345679"));
+        titleMatch.getData().put(PROPERTY_TITLE, "prova");
+        titleMatch.getData().put("titolo", "prova");
+        titleMatch.getData().put(PROPERTY_MATCHING_SEARCH, List.of());
+
+        ItemDocument matchingTag = new ItemDocument();
+        matchingTag.setData(new LinkedHashMap<>(Map.of(
+                "entries", List.of(new LinkedHashMap<>(Map.of(
+                        "taggedEntity", new LinkedHashMap<>(Map.of(
+                                "itemId", taggedItem.getId().toHexString()))))))));
+        SearchResults<ItemDocument> tagResults = new SearchResults<>();
+        tagResults.setItems(List.of(matchingTag));
+        SearchResults<ItemDocument> itemResults = new SearchResults<>();
+        itemResults.setItems(List.of(taggedItem, titleMatch));
+        when(mongoDbOutputPort.search(any(SearchCriteria.class), eq(TENANT_ID),
+                eq("tagInstances"), eq(ItemDocument.class))).thenReturn(tagResults);
+        when(mongoDbOutputPort.search(any(SearchCriteria.class), eq(TENANT_ID),
+                eq(ENTITY_NAME + INSTANCES), eq(ItemDocument.class))).thenReturn(itemResults);
+
+        ZoonProperty titolo = searchableProperty("titolo");
+        ZoonProperty descrizione = searchableProperty("descrizione");
+        titolo.setLabel(new Multilingual("Titolo", "Titolo"));
+        descrizione.setLabel(new Multilingual("Descrizione", "Descrizione"));
+        ZoonProperty riservato = searchableProperty("riservato");
+        ZoonEntity entity = new ZoonEntity();
+        entity.setEntityName(ENTITY_NAME);
+        entity.setProperties(new ArrayList<>(List.of(titolo, descrizione, riservato)));
+        entity.setStructuredProperties(new ArrayList<>());
+        entity.setActions(new ArrayList<>());
+        ZoonPolicy policy = new ZoonPolicy();
+        entity.setPolicies(new ArrayList<>(List.of(policy)));
+        ZoonPermission permission = currentPermission();
+        permission.setId(new ObjectId("64b64c3f1f2d4a0012345688"));
+        permission.setName("lettura");
+        permission.setReadableComponent(List.of(component("titolo"), component("descrizione")));
+        entity.setPermissions(new ArrayList<>(List.of(permission)));
+        ZoonJob job = new ZoonJob();
+        job.setPermissions(new ArrayList<>(List.of(permission)));
+
+        when(zoonEntityUseCase.findByNameLastVersion(ENTITY_NAME, TENANT_ID)).thenReturn(entity);
+        when(zoonPolicyUseCase.getJobListFromPolicyList(anyList(), eq(CURRENT_USER_INFO), eq(TENANT_ID)))
+                .thenReturn(List.of(job));
+        when(zoonPolicyUseCase.resolveJobsAgainstEntityDefinition(anyList(), eq(entity)))
+                .thenAnswer(inv -> inv.getArgument(0));
+        when(zoonPolicyUseCase.getPermissionListFromJobList(anyList())).thenReturn(List.of(permission));
+
+        SearchCriteriaDTO criteria = searchCriteria();
+        criteria.getFilters().add(new SearchFilter("zoonGeneralSearch", EQ, AND, "prova"));
+        criteria.getFilters().add(new SearchFilter("zoonTagSearch", EQ, AND, "prova"));
+        List<ItemDTO> response = itemService.search(criteria, TENANT_ID, CURRENT_USER_INFO);
+
+        assertThat(response).hasSize(2);
+        assertThat(response.get(0).getData().get(PROPERTY_MATCHING_SEARCH))
+                .isEqualTo(List.of(new Multilingual("Descrizione", "Description"), new Multilingual("Tag")));
+        assertThat(response.get(1).getData().get(PROPERTY_MATCHING_SEARCH))
+                .isEqualTo(List.of(new Multilingual("Titolo", "Title")));
+        assertThat(taggedItem.getData().get(PROPERTY_MATCHING_SEARCH)).isEqualTo(List.of());
+    }
+
+    private ZoonProperty searchableProperty(String name) {
+        ZoonProperty property = new ZoonProperty();
+        property.setPropertyName(name);
+        property.setType(ZoonProperty.ZoonPropertyType.STRING);
+        property.setSearchable(true);
+        return property;
+    }
+
+    @Test
+    void searchLabelsOnlyActualAssetMatchesInCombinedSearchWithoutPersistingThem() throws Exception {
+        ItemDocument taggedAndAsset = oldItem(new Date(), new Date());
+        taggedAndAsset.getData().put(PROPERTY_MATCHING_SEARCH, List.of());
+        ItemDocument textOnly = oldItem(new Date(), new Date());
+        textOnly.setId(new ObjectId("64b64c3f1f2d4a0012345679"));
+        textOnly.getData().put(PROPERTY_MATCHING_SEARCH, List.of());
+        ItemDocument assetOnly = oldItem(new Date(), new Date());
+        assetOnly.setId(new ObjectId("64b64c3f1f2d4a0012345680"));
+        assetOnly.getData().put(PROPERTY_MATCHING_SEARCH, List.of());
+        ItemDocument hiddenAsset = workflowItem(new ObjectId("64b64c3f1f2d4a0012345683"), "revisione");
+        hiddenAsset.setId(new ObjectId("64b64c3f1f2d4a0012345682"));
+        hiddenAsset.getData().put(PROPERTY_MATCHING_SEARCH, List.of());
+
+        ZoonEntity entity = new ZoonEntity();
+        entity.setProperties(new ArrayList<>());
+        entity.setStructuredProperties(new ArrayList<>());
+        entity.setPolicies(new ArrayList<>());
+        when(zoonEntityUseCase.findByNameLastVersion(ENTITY_NAME, TENANT_ID)).thenReturn(entity);
+
+        ItemDocument matchingTag = new ItemDocument();
+        matchingTag.setData(new LinkedHashMap<>(Map.of(
+                "entries", List.of(new LinkedHashMap<>(Map.of(
+                        "taggedEntity", new LinkedHashMap<>(Map.of(
+                                "itemId", taggedAndAsset.getId().toHexString()))))))));
+        SearchResults<ItemDocument> tags = new SearchResults<>();
+        tags.setItems(List.of(matchingTag));
+        SearchResults<ItemDocument> items = new SearchResults<>();
+        items.setItems(List.of(taggedAndAsset, textOnly, assetOnly, hiddenAsset));
+        SearchResults<ItemDocument> assetMatches = new SearchResults<>();
+        assetMatches.setItems(List.of(taggedAndAsset, assetOnly, hiddenAsset));
+        when(mongoDbOutputPort.search(any(SearchCriteria.class), eq(TENANT_ID),
+                eq("tagInstances"), eq(ItemDocument.class))).thenReturn(tags);
+        when(mongoDbOutputPort.search(argThat(c -> c != null && c.getFilters().stream()
+                        .anyMatch(f -> f.getLogicalCondition() == AND_MANDATORY
+                                && "_id".equals(f.getFieldName()))),
+                eq(TENANT_ID), eq(ENTITY_NAME + INSTANCES), eq(ItemDocument.class)))
+                .thenReturn(assetMatches);
+        when(mongoDbOutputPort.search(argThat(c -> c != null && c.getFilters().stream()
+                        .noneMatch(f -> f.getLogicalCondition() == AND_MANDATORY
+                                && "_id".equals(f.getFieldName()))),
+                eq(TENANT_ID), eq(ENTITY_NAME + INSTANCES), eq(ItemDocument.class)))
+                .thenReturn(items);
+
+        SearchCriteriaDTO criteria = searchCriteria();
+        criteria.getFilters().add(new SearchFilter("zoonGeneralSearch", EQ, AND, "prova"));
+        criteria.getFilters().add(new SearchFilter("zoonTagSearch", EQ, AND, "prova"));
+        criteria.getFilters().add(new SearchFilter("zoonAssetSearch", EQ, AND, "prova"));
+        List<ItemDTO> result = itemService.search(criteria, TENANT_ID, CURRENT_USER_INFO);
+
+        assertThat(result).hasSize(3);
+        assertThat(result.get(0).getData().get(PROPERTY_MATCHING_SEARCH))
+                .isEqualTo(List.of(new Multilingual("Tag"), new Multilingual("Asset")));
+        assertThat(result.get(1).getData().get(PROPERTY_MATCHING_SEARCH)).isEqualTo(List.of());
+        assertThat(result.get(2).getData().get(PROPERTY_MATCHING_SEARCH))
+                .isEqualTo(List.of(new Multilingual("Asset")));
+        verify(mongoDbOutputPort).search(argThat(c -> c != null && c.getPageSize() == 4
+                        && c.getFilters().stream().anyMatch(f -> "_id".equals(f.getFieldName())
+                                && f.getLogicalCondition() == AND_MANDATORY)
+                        && c.getFilters().stream().anyMatch(f -> "data.resources.originalFilename".equals(f.getFieldName()))
+                        && c.getFilters().stream().noneMatch(f -> "data.title".equals(f.getFieldName()))),
+                eq(TENANT_ID), eq(ENTITY_NAME + INSTANCES), eq(ItemDocument.class));
+        for (ItemDocument item : List.of(taggedAndAsset, textOnly, assetOnly, hiddenAsset)) {
+            assertThat(item.getData().get(PROPERTY_MATCHING_SEARCH)).isEqualTo(List.of());
+        }
+        assertThat(itemService.search(searchCriteria(), TENANT_ID, CURRENT_USER_INFO).get(0)
+                .getData().get(PROPERTY_MATCHING_SEARCH)).isEqualTo(List.of());
+    }
+
+    @Test
+    void searchEnrichesAnItemCreatedWithAnOldEntityVersion() throws Exception {
+        Date creationDate = Date.from(Instant.parse("2025-01-02T10:15:30Z"));
+        Date modificationDate = Date.from(Instant.parse("2025-03-04T12:30:00Z"));
+        ItemDocument oldItem = oldItem(creationDate, modificationDate);
+        SearchResults<ItemDocument> storedResults = new SearchResults<>();
+        storedResults.setItems(List.of(oldItem));
+
+        ZoonPolicy currentPolicy = new ZoonPolicy();
+        ZoonPermission currentPermission = currentPermission();
+        currentPermission.setId(new ObjectId("64b64c3f1f2d4a0012345688"));
+        currentPermission.setName("permessi_documento");
+        ZoonPermission staleEmbeddedPermission = new ZoonPermission();
+        staleEmbeddedPermission.setId(new ObjectId("64b64c3f1f2d4a0012345689"));
+        staleEmbeddedPermission.setName("permessi_documento");
+        staleEmbeddedPermission.setReadableComponent(List.of(component(PROPERTY_TITLE)));
+        staleEmbeddedPermission.setWritableComponent(List.of(component(PROPERTY_TITLE)));
+        staleEmbeddedPermission.setAddableComponent(List.of());
+        staleEmbeddedPermission.setRemovableComponent(List.of());
+        ZoonJob currentJob = new ZoonJob();
+        currentJob.setPermissions(new ArrayList<>(List.of(staleEmbeddedPermission)));
+        ZoonEntity currentEntity = new ZoonEntity();
+        currentEntity.setEntityName(ENTITY_NAME);
+        currentEntity.setPolicies(new ArrayList<>(List.of(currentPolicy)));
+        currentEntity.setPermissions(new ArrayList<>(List.of(currentPermission)));
+        currentEntity.setActions(new ArrayList<>());
+        currentEntity.setZoonNote(true);
+        currentEntity.setZoonAttachment(true);
+
+        when(mongoDbOutputPort.search(
+                any(SearchCriteria.class),
+                eq(TENANT_ID),
+                eq(ENTITY_NAME + "Instances"),
+                eq(ItemDocument.class))).thenReturn(storedResults);
+        when(zoonEntityUseCase.findByNameLastVersion(ENTITY_NAME, TENANT_ID)).thenReturn(currentEntity);
+        when(zoonPolicyUseCase.getJobListFromPolicyList(
+                currentEntity.getPolicies(), CURRENT_USER_INFO, TENANT_ID)).thenReturn(List.of(currentJob));
+        when(zoonPolicyUseCase.getPermissionListFromJobList(List.of(currentJob)))
+                .thenReturn(List.of(staleEmbeddedPermission));
+        // resolveJobsAgainstEntityDefinition was added after this test was first written.
+        // Pass jobs through unchanged so the permission-resolution chain works as intended.
+        when(zoonPolicyUseCase.resolveJobsAgainstEntityDefinition(anyList(), any()))
+                .thenAnswer(inv -> inv.getArgument(0));
+
+        SearchCriteriaDTO criteria = new SearchCriteriaDTO();
+        criteria.setFilters(new ArrayList<>());
+        criteria.setEntityList(List.of(ENTITY_NAME));
+
+        ItemDTO result = itemService.search(criteria, TENANT_ID, CURRENT_USER_INFO).get(0);
+
+        assertThat(result.getData())
+                .containsEntry(PROPERTY_CREATION_DATE, creationDate)
+                .containsEntry(PROPERTY_MODIFICATION_DATE, modificationDate)
+                .containsEntry(PROPERTY_TITLE, "Documento precedente");
+        assertThat(oldItem.getData())
+                .doesNotContainKeys(PROPERTY_CREATION_DATE, PROPERTY_MODIFICATION_DATE);
+
+        assertThat(result.getPermissions().getVisible())
+                .containsExactlyInAnyOrder(
+                        PROPERTY_TITLE,
+                        PROPERTY_CREATION_DATE,
+                        PROPERTY_MODIFICATION_DATE,
+                        "zoonNote",
+                        "zoonAttachment")
+                .doesNotContain("description");
+        assertThat(result.getPermissions().getWritable())
+                .containsExactly(PROPERTY_TITLE)
+                .doesNotContain(PROPERTY_CREATION_DATE, PROPERTY_MODIFICATION_DATE);
+        assertThat(result.getPermissions().getAddable())
+                .containsExactlyInAnyOrder("zoonNote", "zoonAttachment")
+                .doesNotContain(PROPERTY_CREATION_DATE, PROPERTY_MODIFICATION_DATE);
+        assertThat(result.getPermissions().getRemovable())
+                .containsExactlyInAnyOrder("zoonNote", "zoonAttachment")
+                .doesNotContain(PROPERTY_CREATION_DATE, PROPERTY_MODIFICATION_DATE);
+    }
+
+    @Test
+    void searchUsesOnlyTheCurrentWorkflowNodePolicyForPermissions() throws Exception {
+        ItemDocument workflowItem = oldItem(
+                Date.from(Instant.parse("2025-01-02T10:15:30Z")),
+                Date.from(Instant.parse("2025-03-04T12:30:00Z")));
+        ObjectId oldReadOnlyPolicyId = new ObjectId("64b64c3f1f2d4a0012345679");
+        ZoonNodeDocument node = new ZoonNodeDocument();
+        node.setPolicyId(oldReadOnlyPolicyId);
+        node.setPolicyName("lettura");
+        TaskSummaryDocument taskSummary = new TaskSummaryDocument();
+        taskSummary.setTaskId(101L);
+        taskSummary.setProcessInstanceId(201L);
+        taskSummary.setName("Revisione");
+        taskSummary.setZoonWorkflowNode(node);
+        workflowItem.setTaskSummary(taskSummary);
+        workflowItem.setZoonEntityModelId(new ObjectId("64b64c3f1f2d4a0012345680"));
+
+        SearchResults<ItemDocument> storedResults = new SearchResults<>();
+        storedResults.setItems(List.of(workflowItem));
+
+        ZoonPolicy readOnlyPolicy = new ZoonPolicy();
+        readOnlyPolicy.setId(new ObjectId("64b64c3f1f2d4a0012345682"));
+        readOnlyPolicy.setName("lettura");
+        ZoonPolicy otherStateEditPolicy = new ZoonPolicy();
+        otherStateEditPolicy.setId(new ObjectId("64b64c3f1f2d4a0012345681"));
+        otherStateEditPolicy.setName("modifica");
+
+        ZoonPermission readOnlyPermission = new ZoonPermission();
+        readOnlyPermission.setId(new ObjectId("64b64c3f1f2d4a001234568a"));
+        readOnlyPermission.setName("lettura");
+        readOnlyPermission.setReadableComponent(List.of(component(PROPERTY_TITLE)));
+        ZoonJob readOnlyJob = new ZoonJob();
+        readOnlyJob.setPermissions(new ArrayList<>(List.of(readOnlyPermission)));
+
+        ZoonPermission editPermission = new ZoonPermission();
+        editPermission.setId(new ObjectId("64b64c3f1f2d4a001234568b"));
+        editPermission.setName("modifica");
+        editPermission.setWritableComponent(List.of(component("description")));
+        editPermission.setAddableComponent(List.of(component("description")));
+        editPermission.setRemovableComponent(List.of(component("description")));
+        ZoonJob editJob = new ZoonJob();
+        editJob.setPermissions(new ArrayList<>(List.of(editPermission)));
+
+        ZoonEntity currentEntity = new ZoonEntity();
+        currentEntity.setEntityName(ENTITY_NAME);
+        currentEntity.setPolicies(new ArrayList<>(List.of(readOnlyPolicy, otherStateEditPolicy)));
+        currentEntity.setPermissions(new ArrayList<>(List.of(readOnlyPermission, editPermission)));
+        currentEntity.setActions(new ArrayList<>());
+
+        when(mongoDbOutputPort.search(
+                any(SearchCriteria.class),
+                eq(TENANT_ID),
+                eq(ENTITY_NAME + "Instances"),
+                eq(ItemDocument.class))).thenReturn(storedResults);
+        when(zoonEntityUseCase.findByNameLastVersion(ENTITY_NAME, TENANT_ID)).thenReturn(currentEntity);
+        when(zoonPolicyUseCase.getAceListFromPolicyList(
+                List.of(readOnlyPolicy), CURRENT_USER_INFO, TENANT_ID)).thenReturn(List.of(new ZoonAce()));
+        when(zoonPolicyUseCase.getJobListFromPolicyList(
+                anyList(), eq(CURRENT_USER_INFO), eq(TENANT_ID))).thenAnswer(invocation -> {
+                    List<ZoonPolicy> policies = invocation.getArgument(0);
+                    return policies.size() == 1 && policies.contains(readOnlyPolicy)
+                            ? List.of(readOnlyJob)
+                            : List.of(editJob);
+                });
+        when(zoonPolicyUseCase.getPermissionListFromJobList(anyList())).thenAnswer(invocation -> {
+            List<ZoonJob> jobs = invocation.getArgument(0);
+            return jobs.contains(readOnlyJob)
+                    ? List.of(readOnlyPermission)
+                    : List.of(editPermission);
+        });
+        // resolveJobsAgainstEntityDefinition was added after this test was first written.
+        // Pass jobs through unchanged so only the workflow-node policy's jobs apply.
+        when(zoonPolicyUseCase.resolveJobsAgainstEntityDefinition(anyList(), any()))
+                .thenAnswer(inv -> inv.getArgument(0));
+
+        SearchCriteriaDTO criteria = new SearchCriteriaDTO();
+        criteria.setFilters(new ArrayList<>());
+        criteria.setEntityList(List.of(ENTITY_NAME));
+
+        ItemDTO result = itemService.search(criteria, TENANT_ID, CURRENT_USER_INFO).get(0);
+
+        assertThat(result.getPermissions().getVisible()).containsExactly(PROPERTY_TITLE);
+        assertThat(result.getPermissions().getWritable()).isEmpty();
+        assertThat(result.getPermissions().getAddable()).isEmpty();
+        assertThat(result.getPermissions().getRemovable()).isEmpty();
+    }
+
+    @Test
+    void searchRejectsWorkflowItemWhenLatestPolicyRevokesAccess() throws Exception {
+        ObjectId oldPolicyId = new ObjectId("64b64c3f1f2d4a0012345683");
+        ItemDocument workflowItem = workflowItem(oldPolicyId, "revisione");
+        SearchResults<ItemDocument> storedResults = new SearchResults<>();
+        storedResults.setItems(List.of(workflowItem));
+
+        ZoonPolicy latestPolicy = new ZoonPolicy();
+        latestPolicy.setId(new ObjectId("64b64c3f1f2d4a0012345684"));
+        latestPolicy.setName("revisione");
+        ZoonEntity currentEntity = new ZoonEntity();
+        currentEntity.setEntityName(ENTITY_NAME);
+        currentEntity.setPolicies(new ArrayList<>(List.of(latestPolicy)));
+
+        when(mongoDbOutputPort.search(
+                any(SearchCriteria.class),
+                eq(TENANT_ID),
+                eq(ENTITY_NAME + "Instances"),
+                eq(ItemDocument.class))).thenReturn(storedResults);
+        when(zoonEntityUseCase.findByNameLastVersion(ENTITY_NAME, TENANT_ID)).thenReturn(currentEntity);
+        when(zoonPolicyUseCase.getAceListFromPolicyList(
+                List.of(latestPolicy), CURRENT_USER_INFO, TENANT_ID)).thenReturn(List.of());
+
+        List<ItemDTO> result = itemService.search(searchCriteria(), TENANT_ID, CURRENT_USER_INFO);
+
+        assertThat(result).isEmpty();
+        verify(zoonPolicyUseCase, never()).findByIdAndEntityId(any(), any(), eq(TENANT_ID));
+    }
+
+    @Test
+    void searchReturnsWorkflowItemWhenLatestPolicyGrantsAccess() throws Exception {
+        ObjectId oldPolicyId = new ObjectId("64b64c3f1f2d4a0012345685");
+        ItemDocument workflowItem = workflowItem(oldPolicyId, "approvazione");
+        SearchResults<ItemDocument> storedResults = new SearchResults<>();
+        storedResults.setItems(List.of(workflowItem));
+
+        ZoonPolicy latestPolicy = new ZoonPolicy();
+        latestPolicy.setId(new ObjectId("64b64c3f1f2d4a0012345686"));
+        latestPolicy.setName("approvazione");
+        ZoonEntity currentEntity = new ZoonEntity();
+        currentEntity.setEntityName(ENTITY_NAME);
+        currentEntity.setPolicies(new ArrayList<>(List.of(latestPolicy)));
+        currentEntity.setActions(new ArrayList<>());
+
+        when(mongoDbOutputPort.search(
+                any(SearchCriteria.class),
+                eq(TENANT_ID),
+                eq(ENTITY_NAME + "Instances"),
+                eq(ItemDocument.class))).thenReturn(storedResults);
+        when(zoonEntityUseCase.findByNameLastVersion(ENTITY_NAME, TENANT_ID)).thenReturn(currentEntity);
+        when(zoonPolicyUseCase.getAceListFromPolicyList(
+                List.of(latestPolicy), CURRENT_USER_INFO, TENANT_ID)).thenReturn(List.of(new ZoonAce()));
+        // anyList() avoids lo strict-stub mismatch: getCurrentPoliciesForItem restituisce
+        // List.of(latestPolicy) (immutabile), non la stessa ArrayList usata dalla entity.
+        when(zoonPolicyUseCase.getJobListFromPolicyList(anyList(), any(), anyString()))
+                .thenReturn(List.of());
+        // resolveJobsAgainstEntityDefinition aggiunto dopo la scrittura del test: pass-through.
+        when(zoonPolicyUseCase.resolveJobsAgainstEntityDefinition(anyList(), any()))
+                .thenAnswer(inv -> inv.getArgument(0));
+
+        List<ItemDTO> result = itemService.search(searchCriteria(), TENANT_ID, CURRENT_USER_INFO);
+
+        assertThat(result).singleElement()
+                .extracting(item -> item.getData().get(PROPERTY_TITLE))
+                .isEqualTo("Documento precedente");
+        verify(zoonPolicyUseCase, never()).findByIdAndEntityId(any(), any(), eq(TENANT_ID));
+    }
+
+    private ItemDocument oldItem(Date creationDate, Date modificationDate) {
+        ItemDocument item = new ItemDocument();
+        item.setId(new ObjectId("64b64c3f1f2d4a0012345678"));
+        item.setCreationDate(creationDate);
+        item.setModificationDate(modificationDate);
+        item.setData(new LinkedHashMap<>(Map.of(
+                PROPERTY_ENTITY_NAME, ENTITY_NAME,
+                PROPERTY_TITLE, "Documento precedente",
+                "description", "Descrizione precedente")));
+        ItemPermissionsDTO stalePermissions = new ItemPermissionsDTO();
+        stalePermissions.setVisible(new ArrayList<>(List.of(PROPERTY_TITLE, "description")));
+        stalePermissions.setWritable(new ArrayList<>(List.of("description")));
+        stalePermissions.setAddable(new ArrayList<>(List.of("description")));
+        stalePermissions.setRemovable(new ArrayList<>(List.of("description")));
+        item.setPermissions(stalePermissions);
+        return item;
+    }
+
+    private ItemDocument workflowItem(ObjectId policyId, String policyName) {
+        ItemDocument item = oldItem(
+                Date.from(Instant.parse("2025-01-02T10:15:30Z")),
+                Date.from(Instant.parse("2025-03-04T12:30:00Z")));
+        ZoonNodeDocument node = new ZoonNodeDocument();
+        node.setPolicyId(policyId);
+        node.setPolicyName(policyName);
+        TaskSummaryDocument taskSummary = new TaskSummaryDocument();
+        taskSummary.setTaskId(101L);
+        taskSummary.setProcessInstanceId(201L);
+        taskSummary.setName("Revisione");
+        taskSummary.setZoonWorkflowNode(node);
+        item.setTaskSummary(taskSummary);
+        item.setZoonEntityModelId(new ObjectId("64b64c3f1f2d4a0012345687"));
+        return item;
+    }
+
+    private SearchCriteriaDTO searchCriteria() {
+        SearchCriteriaDTO criteria = new SearchCriteriaDTO();
+        criteria.setFilters(new ArrayList<>());
+        criteria.setEntityList(List.of(ENTITY_NAME));
+        return criteria;
+    }
+
+    private ZoonPermission currentPermission() {
+        ZoonPermission permission = new ZoonPermission();
+        permission.setReadableComponent(List.of(
+                component(PROPERTY_TITLE),
+                component(PROPERTY_CREATION_DATE),
+                component(PROPERTY_MODIFICATION_DATE)));
+        permission.setWritableComponent(List.of(
+                component(PROPERTY_TITLE),
+                component(PROPERTY_CREATION_DATE),
+                component(PROPERTY_MODIFICATION_DATE)));
+        permission.setAddableComponent(List.of(
+                component(PROPERTY_CREATION_DATE),
+                component(PROPERTY_MODIFICATION_DATE)));
+        permission.setRemovableComponent(List.of(
+                component(PROPERTY_CREATION_DATE),
+                component(PROPERTY_MODIFICATION_DATE)));
+        return permission;
+    }
+
+    private Component component(String name) {
+        Component component = new Component();
+        component.setName(name);
+        component.setProperties(true);
+        return component;
+    }
+
+    // -----------------------------------------------------------------------
+    // Test: normalizzazione del collectionName in getItemDocument / updateItemDocument
+    //
+    // Bug storico: addFavorite/removeFavorite passavano "Documento" (nome entità) invece
+    // di "DocumentoInstances" (collection reale). Il documento non veniva trovato né
+    // aggiornato, ma la chiamata tornava 200. La normalizzazione è centralizzata qui.
+    // -----------------------------------------------------------------------
+
+    @Test
+    @DisplayName("getItemDocument: 'Documento' viene normalizzato in 'DocumentoInstances' prima di accedere al DB")
+    void getItemDocument_normalizes_raw_entity_name_to_collection_name() {
+        ObjectId itemId = new ObjectId();
+        ItemDocument expected = new ItemDocument();
+        expected.setId(itemId);
+        when(mongoDbOutputPort.findById(eq(itemId), eq(TENANT_ID), eq(ENTITY_NAME + INSTANCES), eq(ItemDocument.class)))
+                .thenReturn(Optional.of(expected));
+
+        ItemDocument result = itemService.getItemDocument(itemId.toHexString(), TENANT_ID, ENTITY_NAME);
+
+        assertThat(result).isSameAs(expected);
+        verify(mongoDbOutputPort).findById(eq(itemId), eq(TENANT_ID), eq(ENTITY_NAME + INSTANCES), eq(ItemDocument.class));
+    }
+
+    @Test
+    @DisplayName("getItemDocument: 'DocumentoInstances' già normalizzato non viene riscritto in 'DocumentoInstancesInstances'")
+    void getItemDocument_already_normalized_name_is_not_double_suffixed() {
+        ObjectId itemId = new ObjectId();
+        ItemDocument expected = new ItemDocument();
+        expected.setId(itemId);
+        String alreadyNormalized = ENTITY_NAME + INSTANCES;
+        when(mongoDbOutputPort.findById(eq(itemId), eq(TENANT_ID), eq(alreadyNormalized), eq(ItemDocument.class)))
+                .thenReturn(Optional.of(expected));
+
+        ItemDocument result = itemService.getItemDocument(itemId.toHexString(), TENANT_ID, alreadyNormalized);
+
+        assertThat(result).isSameAs(expected);
+        verify(mongoDbOutputPort).findById(eq(itemId), eq(TENANT_ID), eq(alreadyNormalized), eq(ItemDocument.class));
+    }
+
+    @Test
+    @DisplayName("updateItemDocument: 'Documento' viene normalizzato in 'DocumentoInstances' prima di aggiornare il DB")
+    void updateItemDocument_normalizes_raw_entity_name_to_collection_name() {
+        ItemDocument doc = new ItemDocument();
+        doc.setId(new ObjectId());
+
+        itemService.updateItemDocument(doc, TENANT_ID, ENTITY_NAME);
+
+        verify(mongoDbOutputPort).update(eq(doc), eq(TENANT_ID), eq(ENTITY_NAME + INSTANCES));
+    }
+
+    @Test
+    @DisplayName("updateItemDocument: 'DocumentoInstances' già normalizzato non produce doppio suffisso")
+    void updateItemDocument_already_normalized_name_is_not_double_suffixed() {
+        ItemDocument doc = new ItemDocument();
+        doc.setId(new ObjectId());
+        String alreadyNormalized = ENTITY_NAME + INSTANCES;
+
+        itemService.updateItemDocument(doc, TENANT_ID, alreadyNormalized);
+
+        verify(mongoDbOutputPort).update(eq(doc), eq(TENANT_ID), eq(alreadyNormalized));
+    }
+
+    // -----------------------------------------------------------------------
+    // Permesso virtuale "tag": i tag non sono componenti dell'entità, quindi il permesso
+    // è modellato con due flag sul ZoonPermission. Questi test verificano che i flag
+    // configurati in Admin UI arrivino all'item DTO dopo la risoluzione di Policy/Job,
+    // anche per item già esistenti (il cui snapshot non contiene 'tag').
+    // -----------------------------------------------------------------------
+
+    @Test
+    @DisplayName("search: tagAddable/tagRemovable del permesso corrente diventano il permesso 'tag' dell'item")
+    void searchExposesTagPermissionWhenBothFlagsAreEnabled() throws Exception {
+        ItemPermissionsDTO permissions = searchPermissionsWithTagFlags(true, true);
+
+        assertThat(permissions.getVisible()).contains("tag");
+        assertThat(permissions.getAddable()).contains("tag");
+        assertThat(permissions.getRemovable()).contains("tag");
+    }
+
+    @Test
+    @DisplayName("search: con il solo tagAddable l'item può associare tag ma non rimuoverli")
+    void searchExposesOnlyAddableTagPermission() throws Exception {
+        ItemPermissionsDTO permissions = searchPermissionsWithTagFlags(true, false);
+
+        assertThat(permissions.getVisible()).contains("tag");
+        assertThat(permissions.getAddable()).contains("tag");
+        assertThat(permissions.getRemovable()).doesNotContain("tag");
+    }
+
+    @Test
+    @DisplayName("search: con il solo tagRemovable l'item può rimuovere tag ma non associarli")
+    void searchExposesOnlyRemovableTagPermission() throws Exception {
+        ItemPermissionsDTO permissions = searchPermissionsWithTagFlags(false, true);
+
+        assertThat(permissions.getVisible()).contains("tag");
+        assertThat(permissions.getAddable()).doesNotContain("tag");
+        assertThat(permissions.getRemovable()).contains("tag");
+    }
+
+    @Test
+    @DisplayName("search: senza i flag tag il permesso 'tag' non viene concesso a un item preesistente")
+    void searchDoesNotExposeTagPermissionWhenFlagsAreDisabled() throws Exception {
+        ItemPermissionsDTO permissions = searchPermissionsWithTagFlags(false, false);
+
+        assertThat(permissions.getVisible()).doesNotContain("tag");
+        assertThat(permissions.getAddable()).doesNotContain("tag");
+        assertThat(permissions.getRemovable()).doesNotContain("tag");
+    }
+
+    /**
+     * Esegue una search su un item esistente il cui snapshot non contiene alcun permesso 'tag'
+     * e la cui catena Policy -> Job -> Permission espone un permesso con i flag tag indicati.
+     */
+    private ItemPermissionsDTO searchPermissionsWithTagFlags(boolean tagAddable, boolean tagRemovable)
+            throws Exception {
+        ItemDocument storedItem = oldItem(
+                Date.from(Instant.parse("2025-01-02T10:15:30Z")),
+                Date.from(Instant.parse("2025-03-04T12:30:00Z")));
+        SearchResults<ItemDocument> storedResults = new SearchResults<>();
+        storedResults.setItems(List.of(storedItem));
+
+        ZoonPermission currentPermission = currentPermission();
+        currentPermission.setId(new ObjectId("64b64c3f1f2d4a001234568a"));
+        currentPermission.setName("permessi_documento");
+        currentPermission.setTagAddable(tagAddable);
+        currentPermission.setTagRemovable(tagRemovable);
+
+        // Il job incorpora una copia del permesso salvata prima dell'attivazione dei flag:
+        // deve prevalere la definizione corrente dell'entità.
+        ZoonPermission staleEmbeddedPermission = new ZoonPermission();
+        staleEmbeddedPermission.setId(currentPermission.getId());
+        staleEmbeddedPermission.setName("permessi_documento");
+        staleEmbeddedPermission.setReadableComponent(List.of(component(PROPERTY_TITLE)));
+        staleEmbeddedPermission.setWritableComponent(List.of());
+        staleEmbeddedPermission.setAddableComponent(List.of());
+        staleEmbeddedPermission.setRemovableComponent(List.of());
+
+        ZoonJob currentJob = new ZoonJob();
+        currentJob.setPermissions(new ArrayList<>(List.of(staleEmbeddedPermission)));
+
+        ZoonPolicy currentPolicy = new ZoonPolicy();
+        ZoonEntity currentEntity = new ZoonEntity();
+        currentEntity.setEntityName(ENTITY_NAME);
+        currentEntity.setPolicies(new ArrayList<>(List.of(currentPolicy)));
+        currentEntity.setPermissions(new ArrayList<>(List.of(currentPermission)));
+        currentEntity.setActions(new ArrayList<>());
+
+        when(mongoDbOutputPort.search(
+                any(SearchCriteria.class),
+                eq(TENANT_ID),
+                eq(ENTITY_NAME + INSTANCES),
+                eq(ItemDocument.class))).thenReturn(storedResults);
+        when(zoonEntityUseCase.findByNameLastVersion(ENTITY_NAME, TENANT_ID)).thenReturn(currentEntity);
+        when(zoonPolicyUseCase.getJobListFromPolicyList(
+                currentEntity.getPolicies(), CURRENT_USER_INFO, TENANT_ID)).thenReturn(List.of(currentJob));
+        when(zoonPolicyUseCase.getPermissionListFromJobList(List.of(currentJob)))
+                .thenReturn(List.of(staleEmbeddedPermission));
+        when(zoonPolicyUseCase.resolveJobsAgainstEntityDefinition(anyList(), any()))
+                .thenAnswer(inv -> inv.getArgument(0));
+
+        ItemDTO result = itemService.search(searchCriteria(), TENANT_ID, CURRENT_USER_INFO).get(0);
+        return result.getPermissions();
+    }
+}

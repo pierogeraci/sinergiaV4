@@ -1,0 +1,33 @@
+{
+  "code": 200,
+  "messageMultilingual": null,
+  "data":     {
+    "jcrUUID": 1,
+    "title": "nota1",
+    "favorite": "1",
+    "description": "testo della nota",
+    "lastModified": "2021-04-30T07:20:18.090Z",
+    "lastModifiedBy": {
+      "entityJcrName": "profile",
+      "entityLabelMultilingual": {"en": "Profile", "it": "Profilo"},
+      "jcrUUID": "aa462f8e-1261-46dc-a42c-ae75179d1cde",
+      "repr": {"en": "Virginia Schinzari - Tester", "it": "Virginia Schinzari - Tester"}
+    },
+    "items": [
+      {
+      "entityJcrName": "entity1",
+      "entityLabelMultilingual": {"en": "Entity1", "it": "Entity1"},
+      "jcrUUID": "7ce113c4-8b83-4a47-9c8f-1f542cd544c8",
+      "repr": {"en": "Item1", "it": "BLABLABLABLABLABLALBLALVLALSLFN"}
+    },
+    {
+      "entityJcrName": "entity2",
+      "entityLabelMultilingual": {"en": "Entity2", "it": "Entity2"},
+      "jcrUUID": "49eb37dc-cdd5-41ec-b5a7-d778fcc98684",
+      "repr": {"en": "Item2", "it": "DRKGSDKRGNKJASN<ELD<FLKNSMEMKGLMLZKDRNMGLKZDRGLK"}
+    }
+    ],
+    "pinned": "0"
+  },
+  "timestamp": "2020-07-13T14:44:53.199"
+}

@@ -1,0 +1,191 @@
+// The live Client showed unstyled folder controls even with component styles
+// in its JS bundle. Keep these rules in the loaded stylesheet, scoped here.
+.zoon-folder-tree-sidenav {
+  width: 370px !important; // shared mat-sidenav width is 350px !important
+  max-width: calc(100vw - 20px);
+  margin: 0;
+  height: 100% !important;
+  border: 0;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 6px 28px rgba(26, 36, 58, .13);
+}
+
+zoon-folder-tree {
+  display: block;
+  color: #33395d;
+
+  mat-icon {
+    color: #33395d;
+  }
+
+  .zoon-folder-tree__header,
+  .zoon-folder-tree__header h2,
+  .zoon-folder-tree__header mat-icon {
+    color: #33395d;
+  }
+
+  .zoon-folder-tree__content {
+    margin: 0;
+    padding: 12px 10px;
+  }
+
+  mat-tree {
+    background: transparent;
+  }
+
+  .zoon-folder-tree__node {
+    position: relative;
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    margin: 2px 0;
+    padding: 2px 4px;
+    border-radius: 7px;
+    color: #33395d;
+
+    &:hover {
+      background-color: #eeeeee;
+    }
+  }
+
+  .zoon-folder-tree__node--selected {
+    background-color: #eeeeee;
+    color: #33395d;
+    font-weight: 600;
+
+    .zoon-folder-tree__select {
+      color: #33395d;
+    }
+
+    .zoon-folder-tree__select mat-icon {
+      color: #33395d;
+    }
+  }
+
+  .zoon-folder-tree__root {
+    margin-bottom: 9px;
+    border-bottom: 1px solid #edf0f4;
+    border-radius: 7px 7px 0 0;
+    font-weight: 600;
+  }
+
+  .zoon-folder-tree__select {
+    display: inline-flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+    min-height: 36px;
+    padding: 0 3px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    text-align: left;
+    font: inherit;
+    cursor: pointer;
+
+    mat-icon {
+      flex: 0 0 24px;
+    }
+  }
+
+  .zoon-folder-tree__node-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .zoon-folder-tree__node-spacer {
+    flex: 0 0 36px;
+  }
+
+  .zoon-folder-tree__toggle,
+  .zoon-folder-tree__create {
+    flex: 0 0 36px;
+    width: 36px;
+    height: 36px;
+    padding: 6px;
+    color: #33395d;
+
+    &:hover {
+      background-color: #eeeeee;
+      color: #33395d;
+    }
+  }
+
+  .zoon-folder-tree__create mat-icon {
+    font-size: 20px;
+  }
+
+  .zoon-folder-tree__children {
+    margin-left: 22px;
+    padding-left: 15px;
+    border-left: 1px solid #d8e2ee;
+  }
+
+  .zoon-folder-tree__children .zoon-folder-tree__node {
+    color: #33395d;
+  }
+
+  .zoon-folder-tree__children > mat-nested-tree-node,
+  .zoon-folder-tree__children > mat-tree-node {
+    position: relative;
+  }
+
+  .zoon-folder-tree__children > mat-nested-tree-node > .zoon-folder-tree__node::before,
+  .zoon-folder-tree__children > mat-tree-node > .zoon-folder-tree__node::before {
+    content: '';
+    position: absolute;
+    left: -15px;
+    top: 24px;
+    width: 14px;
+    border-top: 1px solid #d8e2ee;
+  }
+
+  .zoon-folder-tree__children > mat-nested-tree-node:last-child::after,
+  .zoon-folder-tree__children > mat-tree-node:last-child::after {
+    content: '';
+    position: absolute;
+    z-index: 1;
+    left: -16px;
+    top: 25px;
+    bottom: 0;
+    width: 2px;
+    background: #fff;
+    pointer-events: none;
+  }
+
+  .zoon-folder-tree__feedback {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    color: #33395d;
+
+    button {
+      color: #33395d;
+    }
+  }
+
+  .zoon-folder-tree__content [mat-stroked-button] {
+    color: #33395d;
+  }
+}
+
+.zoon-folder-tree-create-menu {
+  .mat-mdc-menu-item,
+  .mat-mdc-menu-item .mat-icon {
+    color: #33395d;
+  }
+
+  .mat-mdc-menu-item:not([disabled]):hover,
+  .mat-mdc-menu-item.cdk-focused,
+  .mat-mdc-menu-item.cdk-program-focused {
+    background-color: #eeeeee;
+  }
+}

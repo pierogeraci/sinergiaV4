@@ -1,0 +1,1 @@
+[{"_id":{"$oid":"6a805cac8540b645f1c08b3f"},"applicationRoleId":{"$oid":"6a805cac8540b645f1c08b3e"},"childrenIds":[],"_class":"it.hndigee.zoonengine.infrastructure.persistence.entity.ZoonApplicationRoleHierarchyListDocument"}]

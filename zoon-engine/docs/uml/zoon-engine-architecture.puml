@@ -1,0 +1,100 @@
+@startuml
+' High-level architecture for zoon-engine (Hexagonal / Clean Architecture)
+' Render with PlantUML. See docs/uml/README.md.
+
+skinparam componentStyle rectangle
+skinparam packageStyle rectangle
+skinparam ArrowColor #777777
+skinparam RectangleFontColor #1F2937
+skinparam defaultTextAlignment center
+
+title Zoon Engine - High Level Architecture
+
+package "Application (Use Case Ports)" as APP {
+  [ZoonEntityUseCase]
+  [ZoonContentUseCase]
+  [ZoonPolicyUseCase]
+  [ZoonPermissionUseCase]
+  [ZoonJobUseCase]
+  [Content2EntityUseCase]
+  [Permission2EntityUseCase]
+  [Component2PermissionUseCase]
+  [Component2LayoutUseCase]
+  [Layout2EntityUseCase]
+  [ZoonEntityHierarchyListUseCase]
+  [MongoDbOutputPort]
+  [EventHandler]
+}
+
+package "Domain" as DOMAIN {
+  package "Services (Use Case Implementations)" as SERVICES {
+    [ZoonEntityService]
+    [ZoonContentService]
+    [ZoonPolicyService]
+    [ZoonJobService]
+    [ZoonEntityHierarchyListService]
+  }
+  package "Model" as MODEL {
+    [ZoonEntity]
+    [ZoonContent]
+    [ZoonPolicy]
+    [ZoonPermission]
+    [ZoonJob]
+    [ZoonAce]
+    [ZoonAction]
+    [Reference]
+  }
+  package "Exceptions" as EXC {
+    [BusinessRuleViolationException]
+    [ResourceNotFoundBusinessException]
+  }
+}
+
+package "Infrastructure (Adapters)" as INFRA {
+  package "Persistence (MongoDB)" as PERSISTENCE {
+    [MongoDbAdapter]
+    [Zoon*Repository]
+    [*Document]
+    [ZoonPolicyToDocumentMapper]
+    [ZoonJobDocumentMapper]
+  }
+  package "REST API" as REST {
+    [Controller *]
+    [DTO Request/Response]
+  }
+  package "External Systems" as EXT {
+    [KIE Server Client]
+    [Keycloak Admin Client]
+    [CloudEvents Publisher]
+  }
+}
+
+' Core flow
+APP --> SERVICES : calls
+SERVICES --> MODEL : uses
+SERVICES --> EXC : throws
+
+' Outbound ports used by services
+SERVICES --> APP : uses EventHandler / Output Ports
+
+' Infrastructure implements ports
+INFRA ..> APP : implements adapters
+
+' Persistence implements output ports
+PERSISTENCE ..> [MongoDbOutputPort] : implements
+
+' External systems used by Infrastructure
+EXT --> PERSISTENCE : runtime dependency
+EXT --> REST : authentication/authorization
+
+' Data stores and runtimes
+node "MongoDB" as MONGO
+PERSISTENCE --> MONGO
+
+node "KIE Server" as KIE
+EXT --> KIE
+
+node "Keycloak" as KC
+EXT --> KC
+
+@enduml

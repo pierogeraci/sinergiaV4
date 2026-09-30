@@ -1,0 +1,54 @@
+<div class="container-fluid p-0 h-100 position-relative">
+  <div class="row">
+
+    <!-- Contenitore Form-->
+    <div class="col-12" *ngIf="!!properties" [hidden]="config?.fields.length === 0">
+      <zoon-form [zoonForm]="zoonForm"
+                 [properties]="properties"
+                 [permissions]="{}"
+                 [fieldsList]="formFields"
+                 [parentField]="config.name"
+                 [data]="{data: null, itemJCRUUID: data.data.jcrUUID, entityJcrName: data.data.entityJcrName}"
+                 [assetForm]="true"
+                  class="row">
+      </zoon-form>
+    </div>
+  </div>
+</div>
+
+<!--  Contentitore drag & drop    -->
+<div class="col-12 mt-3 position-relative" [ngClass]="{'col-md-12 col-lg-12' : config?.fields.length === 0}">
+  <div class="w-100 zoon-item-asset-document__drag-drop--container zs-bg-whitesmoke text-center rounded" zoonDragDrop
+       (click)="fileInput.click()"
+       (onFileDropped)="uploadAsset($event)">
+    <h3 class="m-0">{{'zoon-item-assets-document.new-asset.drag-drop-file' | translate}}</h3>
+    <mat-icon class="zs-text-color--orange zoon-item-asset-document__drag-drop--icon  p-0">cloud_upload</mat-icon>
+    <div class="w-100 zoon-text__truncate-long">{{files ? files.name : ''}}</div>
+    <input hidden type="file" #fileInput (change)="uploadAsset($event.target.files)">
+  </div>
+
+  <!-- Bottoni -->
+  <div class="w-100 text-end p-2" [hidden]="config?.fields.length === 0">
+    <button role="button" type="button" mat-button color="primary" class="text-uppercase" (click)="undoUpload($event)"
+            matTooltip="{{'zoon-item-assets.cancel.tooltip' | translate}}">
+      {{'zoon-item-assets.cancel.button' | translate}}
+    </button>
+    <button role="button" type="button" mat-flat-button color="accent" class="text-uppercase float-end ms-2" (click)="saveAsset($event)"
+            matTooltip="{{'zoon-item-assets.send.tooltip' | translate}}"
+            [disabled]="!isDisabledSent()">
+      {{'zoon-item-assets.send.button' | translate}}
+    </button>
+  </div>
+
+  <!-- New Spinner  -->
+  <div *ngIf="isLoading">
+    <div class="position-absolute zs-position-top--50 zs-position-start--50 zs-position-translate--middle w-100 h-100 zs-bg-overlay">
+      <mat-progress-spinner strokeWidth="2" [diameter]="50"
+                            color="primary"
+                            mode="indeterminate"
+                            class="mx-auto position-absolute zs-position-top--50 zs-position-start--50 zs-position-translate--middle">
+      </mat-progress-spinner>
+    </div>
+  </div>
+
+</div>

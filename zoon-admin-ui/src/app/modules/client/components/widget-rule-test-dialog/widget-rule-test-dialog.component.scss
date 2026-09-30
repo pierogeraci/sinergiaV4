@@ -1,0 +1,24 @@
+.rule-test-content {
+  min-width: min(680px, 80vw);
+}
+
+.rule-test-result {
+  max-height: 280px;
+  overflow: auto;
+  padding: 12px;
+  border-radius: 4px;
+  background: #f4f6f8;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.rule-test-error-message {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 600px) {
+  .rule-test-content {
+    min-width: auto;
+  }
+}

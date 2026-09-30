@@ -1,0 +1,51 @@
+{
+  "httpStatusCode": "200",
+  "message": "Operazione eseguita con successo",
+  "data": [
+    {
+      "id": "1",
+      "actions": null,
+      "describer": null,
+      "properties": [
+        {
+          "key": "desc",
+          "value": "tag 1"
+        }
+      ]
+    },
+    {
+      "id": "2",
+      "actions": null,
+      "describer": null,
+      "properties": [
+        {
+          "key": "desc",
+          "value": "tag 2"
+        }
+      ]
+    },
+    {
+      "id": "3",
+      "actions": null,
+      "describer": null,
+      "properties": [
+        {
+          "key": "desc",
+          "value": "tag 3"
+        }
+      ]
+    },
+    {
+      "id": "4",
+      "actions": null,
+      "describer": null,
+      "properties": [
+        {
+          "key": "desc",
+          "value": "tag 4"
+        }
+      ]
+    }
+  ]
+}
+

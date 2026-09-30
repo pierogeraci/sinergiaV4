@@ -1,0 +1,1916 @@
+package it.hndigee.zoonengine.domain.service;
+
+import io.micrometer.common.util.StringUtils;
+import it.hndigee.zoonengine.application.inputport.*;
+import it.hndigee.zoonengine.application.outputport.MongoDbOutputPort;
+import it.hndigee.zoonengine.domain.ZoonPermission;
+import it.hndigee.zoonengine.domain.exception.BusinessRuleViolationException;
+import it.hndigee.zoonengine.domain.exception.ResourceNotFoundBusinessException;
+import it.hndigee.zoonengine.domain.exception.TechnicalException;
+import it.hndigee.zoonengine.domain.model.*;
+import it.hndigee.zoonengine.domain.utils.ItemTitleResolver;
+import it.hndigee.zoonengine.domain.model.search.SearchCriteria;
+import it.hndigee.zoonengine.domain.model.search.SearchFilter;
+import it.hndigee.zoonengine.domain.model.search.SearchLogicalCondition;
+import it.hndigee.zoonengine.domain.model.search.SearchOperationType;
+import it.hndigee.zoonengine.domain.model.search.SearchType;
+import it.hndigee.zoonengine.infrastructure.mapper.ItemDocumentMapper;
+import it.hndigee.zoonengine.infrastructure.persistence.entity.ItemDocument;
+import it.hndigee.zoonengine.infrastructure.persistence.entity.TaskSummaryDocument;
+import it.hndigee.zoonengine.infrastructure.persistence.entity.ZoonNodeDocument;
+import it.hndigee.zoonengine.infrastructure.rest.data.request.admin.ItemDTO;
+import it.hndigee.zoonengine.infrastructure.rest.data.request.search.SearchCriteriaDTO;
+import it.hndigee.zoonengine.infrastructure.rest.data.response.search.SearchResults;
+import it.hndigee.zoonengine.infrastructure.rest.data.response.wsimpl.*;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.bson.types.ObjectId;
+import org.codehaus.commons.compiler.CompileException;
+
+import java.lang.reflect.InvocationTargetException;
+import java.util.*;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+
+import static it.hndigee.zoonengine.domain.exception.BusinessExceptionErrorCode.*;
+import static it.hndigee.zoonengine.domain.model.ZoonProperty.ZoonPropertyOption.RULE;
+import static it.hndigee.zoonengine.domain.model.ZoonProperty.ZoonPropertyOption.STRING;
+import static it.hndigee.zoonengine.domain.model.ZoonEntity.ZoonEntityStatus.PUBLISHED;
+import static it.hndigee.zoonengine.domain.model.ZoonProperty.ZoonPropertyType.WEAKREFERENCE;
+import static it.hndigee.zoonengine.domain.model.ZoonProperty.ZoonPropertyWidget.AUTOCOMPLETE;
+import static it.hndigee.zoonengine.domain.model.ZoonProperty.ZoonPropertyWidget.COMBOBOX;
+import static it.hndigee.zoonengine.domain.model.search.SearchLogicalCondition.AND;
+import static it.hndigee.zoonengine.domain.model.search.SearchLogicalCondition.AND_MANDATORY;
+import static it.hndigee.zoonengine.domain.model.search.SearchLogicalCondition.OR_GROUPED;
+import static it.hndigee.zoonengine.domain.model.search.SearchOperationType.CONTAINS;
+import static it.hndigee.zoonengine.domain.model.search.SearchOperationType.EQ;
+import static it.hndigee.zoonengine.domain.model.search.SearchOperationType.IN;
+import static it.hndigee.zoonengine.domain.model.search.SearchType.ZOON_GENERAL_SEARCH;
+import static it.hndigee.zoonengine.domain.utils.ConstEntityProperty.*;
+import static it.hndigee.zoonengine.domain.utils.ConstResponse.*;
+import static it.hndigee.zoonengine.infrastructure.codengine.utils.ConstCodeEngine.*;
+
+@RequiredArgsConstructor
+@Slf4j
+public class ItemService implements ItemUseCase {
+
+    private static final class SearchMatchContext {
+        private final Set<ObjectId> tagMatchedItemIds = new HashSet<>();
+        private final Set<ObjectId> assetMatchedItemIds = new HashSet<>();
+        private final Map<String, List<SearchMatchFieldLabels.Field>> searchableFieldsByEntity = new HashMap<>();
+        private String queryText;
+    }
+
+    private final ZoonEntityUseCase zoonEntityUseCase;
+    private final MongoDbOutputPort<ItemDocument> mongoDbOutputPort;
+    private final RuleUseCase ruleUseCase;
+    private final ZoonSDKUseCase zoonSDKUseCase;
+    private final ItemDocumentMapper itemDocumentMapper;
+    private final ProfileManagementInterface profileManagementInterface;
+    private final RoleManagementInterface roleManagementInterface;
+    private final ZoonApplicationRoleUseCase zoonApplicationRoleUseCase;
+    private final GroupManagementInterface groupManagementInterface;
+    private final UserManagementInterface userManagementInterface;
+    private final ZoonPolicyUseCase zoonPolicyUseCase;
+    private final ZoonPropertyUseCase zoonPropertyUseCase;
+
+    @Override
+    public List<ItemDTO> search(SearchCriteriaDTO searchCriteriaDTO, String tenantId, Map<String, Object> currentUserInfo) throws CloneNotSupportedException {
+        if (StringUtils.isBlank(tenantId)) {
+            throw new IllegalArgumentException(TENANT_ID_NULL_ERROR_CODE);
+        }
+
+        SearchCriteria criteria = new SearchCriteria(searchCriteriaDTO);
+        List<SearchFilter> filters = criteria.getFilters();
+        List<String> entityList = searchCriteriaDTO.getEntityList();
+
+        // Gerarchia a cartelle: il filtro virtuale zoonParentSearch restringe la ricerca al
+        // contenuto diretto di una cartella. Il contenuto è cross-entità, quindi la lista di
+        // entità richiesta dal chiamante viene sostituita con quelle candidate della gerarchia.
+        ObjectId parentSearchId = extractParentSearchFilter(filters);
+        if (parentSearchId != null) {
+            // AND_MANDATORY e non AND: il mapper unisce (OR) il blocco AND con quello OR del
+            // chiamante, quindi un filtro AND normale sarebbe aggirabile da un ramo OR e la
+            // cartella mostrerebbe anche item che non le appartengono.
+            filters.add(hierarchyFieldFilter(FIELD_ZOON_PARENT_ID, EQ, parentSearchId, AND_MANDATORY));
+            entityList = resolveHierarchyCandidateEntities(tenantId);
+        }
+
+        List<ItemDocument> searchResults = new ArrayList<>();
+        SearchMatchContext matchContext = new SearchMatchContext();
+        SearchType searchType = searchCriteriaDTO.getSearchType();
+        if (searchType == null) {
+            searchType = SearchType.NORMAL;
+        }
+        switch (searchType) {
+
+            case NORMAL -> searchResultsForEntityList(tenantId, entityList, searchResults, criteria, matchContext);
+
+            case MY_ITEMS -> {
+                // CURRENT_PROFILE è la chiave della mappa, non il valore: passandola direttamente
+                // il filtro cercava l'assegnatario letterale "currentProfile" e la lista tornava
+                // sempre vuota.
+                filters.add(SearchFilter.searchFilterMyItems((String) currentUserInfo.get(CURRENT_PROFILE)));
+                searchResultsForEntityList(tenantId, entityList, searchResults, criteria, matchContext);
+            }
+
+            case OTHER_ITEMS -> {
+                GroupModel groupById = groupManagementInterface.getGroupById((String) currentUserInfo.get(CURRENT_GROUP), tenantId);
+                List<String> teamProfileIds = new ArrayList<>();
+                for (RoleModel roleModel : groupById.getChildrenRoles()) {
+                    String roleId = roleModel.getId();
+                    List<ZoonProfileModel> profileByRoleId = profileManagementInterface.getProfileByRoleId(roleId, tenantId);
+                    for (ZoonProfileModel profile : profileByRoleId) {
+                        teamProfileIds.add(String.valueOf(profile.getId()));
+                    }
+                }
+                // Un unico filtro IN in AND: le alternative assignee NON devono finire nel
+                // blocco OR legacy, altrimenti bypassano gli altri filtri (testo, date, ...)
+                // per via della semantica AND-block ∪ OR-block del mapper.
+                filters.add(SearchFilter.searchFilterOtherItems(teamProfileIds));
+                searchResultsForEntityList(tenantId, entityList, searchResults, criteria, matchContext);
+            }
+
+            case FAVORITES -> {
+                // Stesso difetto di MY_ITEMS: serve l'id del profilo chiamante, non la chiave.
+                filters.add(SearchFilter.searchFilterFavorites((String) currentUserInfo.get(CURRENT_PROFILE)));
+                searchResultsForEntityList(tenantId, entityList, searchResults, criteria, matchContext);
+            }
+
+            default ->
+                    throw new ResourceNotFoundBusinessException("SearchType not found", RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE);
+        }
+
+        List<ItemDTO> response = new ArrayList<>();
+
+
+        // Cache: entity name → latest ZoonEntity; populated lazily to avoid redundant DB lookups.
+        // Used to override stored action labels in ItemDocuments with the up-to-date definition.
+        Map<String, ZoonEntity> latestEntityCache = new HashMap<>();
+
+        for (ItemDocument item : searchResults) {
+
+            TaskSummaryDocument taskSummary = item.getTaskSummary();
+            if (taskSummary == null) {
+                // No workflow state → item is accessible without policy filtering
+                ItemDTO dto = mapToItemDTOWithJcrUUID(item, currentUserInfo);
+                overrideActionsFromLatestEntity(dto, item, tenantId, currentUserInfo, latestEntityCache);
+                fillTitleFallback(dto, tenantId, latestEntityCache);
+                refreshPermissionsFromLatestEntity(dto, item, tenantId, currentUserInfo, latestEntityCache);
+                response.add(dto);
+                continue;
+            }
+
+            Object entityName = item.getData() != null
+                    ? item.getData().get(PROPERTY_ENTITY_NAME)
+                    : null;
+            ZoonEntity latestEntity = getLatestEntity(entityName, tenantId, latestEntityCache);
+            List<ZoonPolicy> currentPolicies = latestEntity != null
+                    ? getCurrentPoliciesForItem(item, latestEntity)
+                    : List.of();
+            if (currentPolicies.isEmpty()
+                    || zoonPolicyUseCase.getAceListFromPolicyList(
+                            currentPolicies, currentUserInfo, tenantId).isEmpty()) {
+                continue;
+            }
+
+            ItemDTO dto = mapToItemDTOWithJcrUUID(item, currentUserInfo);
+            overrideActionsFromLatestEntity(dto, item, tenantId, currentUserInfo, latestEntityCache);
+            fillTitleFallback(dto, tenantId, latestEntityCache);
+            refreshPermissionsFromLatestEntity(dto, item, tenantId, currentUserInfo, latestEntityCache);
+            response.add(dto);
+        }
+
+        // Calculate provenance only for the returned, authorized rows. Reuse the property
+        // definitions loaded while building the Mongo filters; no per-item database reads.
+        Pattern searchPattern = matchContext.queryText == null ? null
+                : Pattern.compile(Pattern.quote(matchContext.queryText), Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+        Map<String, Map<String, Object>> originalDataById = new HashMap<>();
+        for (ItemDocument item : searchResults) {
+            if (item.getId() != null) {
+                originalDataById.put(item.getId().toHexString(), item.getData());
+            }
+        }
+        Set<String> tagMatchedIds = matchContext.tagMatchedItemIds.stream()
+                .map(ObjectId::toHexString).collect(Collectors.toSet());
+        for (ItemDTO dto : response) {
+            String id = (String) dto.getData().get(PROPERTY_ITEM_ID);
+            List<Multilingual> labels = new ArrayList<>(SearchMatchFieldLabels.matchingFields(
+                    originalDataById.get(id),
+                    dto.getPermissions() != null ? dto.getPermissions().getVisible() : null,
+                    matchContext.searchableFieldsByEntity.get(dto.getEntityName()),
+                    searchPattern));
+            if (tagMatchedIds.contains(id)) {
+                labels.add(new Multilingual("Tag"));
+            }
+            if (id != null && ObjectId.isValid(id)
+                    && matchContext.assetMatchedItemIds.contains(new ObjectId(id))) {
+                labels.add(new Multilingual("Asset"));
+            }
+            // Never persist this query-specific value on the item.
+            dto.getData().put(PROPERTY_MATCHING_SEARCH, labels);
+        }
+        return response;
+    }
+
+    /**
+     * Sostituisce le azioni memorizzate nell'ItemDTO (provenienti dall'ItemDocument) con quelle
+     * calcolate a partire dalla definizione corrente (ultima versione) dell'entità.
+     * Questo è necessario perché i label delle azioni vengono salvati nell'ItemDocument al
+     * momento della creazione e non vengono aggiornati automaticamente quando l'entità cambia.
+     */
+    private void overrideActionsFromLatestEntity(ItemDTO dto, ItemDocument item, String tenantId,
+            Map<String, Object> currentUserInfo, Map<String, ZoonEntity> latestEntityCache) {
+        String entityName = dto.getEntityName();
+        if (entityName == null || entityName.isBlank()) {
+            log.warn("overrideActionsFromLatestEntity: entityName nullo/vuoto nel DTO, skip");
+            return;
+        }
+        try {
+            ZoonEntity latestEntity = latestEntityCache.computeIfAbsent(entityName, name -> {
+                try {
+                    return zoonEntityUseCase.findByNameLastVersion(name, tenantId);
+                } catch (Exception e) {
+                    return null;
+                }
+            });
+            if (latestEntity == null || latestEntity.getPolicies() == null) {
+                log.warn("overrideActionsFromLatestEntity: latest entity null o senza policy per '{}'", entityName);
+                return;
+            }
+            // Stesso scope usato dall'esecuzione (ActionService autorizza sulla policy del nodo di
+            // workflow corrente): usare tutte le policy dell'entità mostrerebbe azioni appartenenti
+            // ad altri stati del workflow, che poi verrebbero rifiutate al momento del click.
+            List<ZoonPolicy> currentPolicies = getCurrentPoliciesForItem(item, latestEntity);
+            // I job incorporati nelle ACE sono fotografie storiche: vanno riallineati alla
+            // definizione corrente dell'entità, altrimenti un'azione aggiunta a un job dopo il
+            // salvataggio della policy non raggiunge mai il client.
+            List<ZoonJob> policyJobs = zoonPolicyUseCase.resolveJobsAgainstEntityDefinition(
+                    zoonPolicyUseCase.getJobListFromPolicyList(currentPolicies, currentUserInfo, tenantId),
+                    latestEntity);
+            List<ZoonAction> freshActions = zoonPolicyUseCase.getActionListFromJobList(policyJobs);
+            if (freshActions == null) {
+                freshActions = List.of();
+            }
+            // Le copie embedded nelle ACE possono essere stantie (id/label di versioni
+            // precedenti): la lista entity.actions è la fonte autoritativa e funge da
+            // allow-list. Azioni non più presenti nell'entità vengono scartate; se
+            // nessuna ACE matcha l'utente, la lista risultante è vuota (niente azioni
+            // revocate mantenute dallo snapshot dell'item).
+            Map<String, ZoonAction> authoritativeByName = new HashMap<>();
+            if (latestEntity.getActions() != null) {
+                latestEntity.getActions().forEach(a -> {
+                    if (a.getName() != null) authoritativeByName.put(a.getName(), a);
+                });
+            }
+            List<ZoonAction> resolvedActions = freshActions.stream()
+                    .map(a -> a.getName() != null ? authoritativeByName.get(a.getName()) : null)
+                    .filter(Objects::nonNull)
+                    .toList();
+            dto.setActions(getActionsItemDTO(resolvedActions));
+            log.debug("overrideActionsFromLatestEntity: entity '{}' (id {}), {} azioni: {}",
+                    entityName, latestEntity.getId(), resolvedActions.size(),
+                    resolvedActions.stream().map(a -> a.getName() + "=" + a.getLabel()).toList());
+        } catch (Exception e) {
+            // Non bloccare il risultato se il ricalcolo fallisce: l'item viene restituito
+            // con le azioni memorizzate (potenzialmente obsolete) piuttosto che con un errore.
+            log.warn("overrideActionsFromLatestEntity fallito per entity '{}': {}", entityName, e.toString(), e);
+        }
+    }
+
+    /**
+     * Converte un ItemDocument in ItemDTO popolando jcrUUID con il MongoDB ObjectId hex
+     * se non già presente. Necessario per le entità engine-native (es. Documento) dove
+     * jcrUUID non è persistito in MongoDB ma è usato dal Client UI per la navigazione al form di modifica.
+     */
+    /**
+     * Riempie {@code data.title} in lettura quando il documento non lo ha valorizzato.
+     *
+     * <p>Il salvataggio persiste il titolo, ma restano i documenti scritti prima e quelli che
+     * il backfill non ha ancora raggiunto: senza questo ripiego la colonna "Titolo" dei
+     * risultati di ricerca resterebbe vuota per quelle righe. Usa la stessa risoluzione del
+     * salvataggio (prima proprietà stringa ricercabile non vuota, es. "titolo"), così il
+     * titolo mostrato non cambia quando il documento viene poi riscritto.</p>
+     */
+    private void fillTitleFallback(ItemDTO dto, String tenantId, Map<String, ZoonEntity> latestEntityCache) {
+        Map<String, Object> data = dto.getData();
+        if (data == null) {
+            return;
+        }
+        String entityName = dto.getEntityName();
+        if (entityName == null || entityName.isBlank()) {
+            return;
+        }
+        ZoonEntity latestEntity = latestEntityCache.computeIfAbsent(entityName, name -> {
+            try {
+                return zoonEntityUseCase.findByNameLastVersion(name, tenantId);
+            } catch (Exception e) {
+                return null;
+            }
+        });
+        String title = ItemTitleResolver.resolve(data, latestEntity);
+        if (title != null) {
+            data.put(PROPERTY_TITLE, title);
+        }
+    }
+
+    private ItemDTO mapToItemDTOWithJcrUUID(ItemDocument document, Map<String, Object> currentUserInfo) {
+        Item mapped = itemDocumentMapper.outputObj2DomainObj(document);
+        ItemDTO dto = mapped.getItemDTO();
+        if (dto != null && dto.getData() != null && document.getId() != null) {
+            String idHex = document.getId().toHexString();
+            // itemId/jcrUUID sono alias di identità, non campi di business: vanno sempre
+            // riallineati all'id Mongo autoritativo. Valori stale persistiti in data
+            // causavano salvataggi su record sbagliati o duplicati al click su Salva.
+            dto.getData().put(PROPERTY_ITEM_ID, idHex);
+            dto.getData().put("jcrUUID", idHex);
+        }
+        collapseFavoriteForCurrentProfile(dto, currentUserInfo);
+        return dto;
+    }
+
+    /**
+     * Il preferito è persistito come lista dei profili che hanno marcato l'item, perché lo stesso
+     * documento è condiviso fra tutti gli utenti. Il client invece legge un flag scalare
+     * ("0" / "1"): qui la lista viene ridotta al punto di vista del profilo chiamante, così la
+     * stella resta personale senza cambiare il contratto verso l'interfaccia.
+     */
+    private void collapseFavoriteForCurrentProfile(ItemDTO dto, Map<String, Object> currentUserInfo) {
+        if (dto == null || dto.getData() == null) {
+            return;
+        }
+        String currentProfile = currentUserInfo != null
+                ? (String) currentUserInfo.get(CURRENT_PROFILE)
+                : null;
+        dto.getData().put(PROPERTY_FAVORITE,
+                isFavoriteOfProfile(dto.getData().get(PROPERTY_FAVORITE), currentProfile) ? "1" : "0");
+    }
+
+    private boolean isFavoriteOfProfile(Object storedFavorite, String profileId) {
+        if (profileId == null || !(storedFavorite instanceof List<?> favorites)) {
+            // Documenti legacy: data.favorite è ancora la stringa "0" e non ha mai
+            // rappresentato un preferito di nessuno.
+            return false;
+        }
+        return favorites.stream()
+                .filter(Map.class::isInstance)
+                .map(Map.class::cast)
+                .anyMatch(weakRef -> profileId.equals(weakRef.get(PROPERTY_ITEM_ID)));
+    }
+
+    /**
+     * Entità applicative candidate per le letture della gerarchia a cartelle (Fase 3): stesso
+     * criterio (non di sistema) usato da {@code ItemHierarchyIndexStartupRunner} per creare gli
+     * indici su {@code zoonParentId}/{@code zoonAncestors}. Nodo aperto del piano risolto per
+     * fan-out (niente collection indice denormalizzata): con poche entità candidate evita una
+     * seconda fonte di verità da mantenere allineata.
+     */
+    private List<String> resolveHierarchyCandidateEntities(String tenantId) {
+        List<ZoonEntity> entities = zoonEntityUseCase.findAllZoonEntityModel(tenantId);
+        if (entities == null) {
+            return List.of();
+        }
+        return entities.stream()
+                .filter(e -> !e.isSystemEntity())
+                .map(ZoonEntity::getEntityName)
+                .distinct()
+                .toList();
+    }
+
+    /**
+     * Estrae (e rimuove) il filtro virtuale {@code zoonParentSearch} dai filtri della ricerca,
+     * restituendo l'id del nodo padre di cui elencare il contenuto diretto.
+     *
+     * <p>Fail-closed: un valore assente o non risolvibile come {@code ObjectId} fa fallire la
+     * ricerca. Ricadere su "nessun filtro" mostrerebbe l'intero elenco al posto del contenuto
+     * di una cartella, cioè esattamente il contrario di quanto chiesto.</p>
+     *
+     * @param filters filtri della ricerca, modificati in place
+     * @return l'id del padre, oppure {@code null} se il filtro virtuale non è presente
+     */
+    private ObjectId extractParentSearchFilter(List<SearchFilter> filters) {
+        if (filters == null) {
+            return null;
+        }
+        SearchFilter parentFilter = null;
+        for (SearchFilter sf : filters) {
+            if (VIRTUAL_FIELD_PARENT_SEARCH.equals(sf.getFieldName())) {
+                parentFilter = sf;
+            }
+        }
+        if (parentFilter == null) {
+            return null;
+        }
+        filters.removeIf(sf -> VIRTUAL_FIELD_PARENT_SEARCH.equals(sf.getFieldName()));
+
+        Object value = parentFilter.getValue();
+        String parentId = value != null ? String.valueOf(value) : null;
+        if (parentId == null || !ObjectId.isValid(parentId)) {
+            throw new ResourceNotFoundBusinessException("ItemDocument not found with id: " + parentId, RESOURCE_ITEM_NOT_FOUND_ERROR_CODE);
+        }
+        return new ObjectId(parentId);
+    }
+
+    private SearchFilter hierarchyFieldFilter(String fieldName, SearchOperationType operationType, Object value) {
+        return hierarchyFieldFilter(fieldName, operationType, value, AND);
+    }
+
+    private SearchFilter hierarchyFieldFilter(String fieldName, SearchOperationType operationType, Object value,
+            SearchLogicalCondition logicalCondition) {
+        SearchFilter filter = new SearchFilter();
+        filter.setFieldName(fieldName);
+        filter.setOperationType(operationType);
+        filter.setLogicalCondition(logicalCondition);
+        filter.setValue(value);
+        return filter;
+    }
+
+    /**
+     * Mappa nome-entità -> {@code zoonFolder}, usata per marcare i nodi restituiti dagli endpoint
+     * di navigazione gerarchica (roots/children/subtree) senza che il client debba risolvere la
+     * configurazione dell'entità per distinguere una cartella da una foglia.
+     */
+    private Map<String, Boolean> buildEntityFolderFlagMap(String tenantId) {
+        List<ZoonEntity> entities = zoonEntityUseCase.findAllZoonEntityModel(tenantId);
+        if (entities == null) {
+            return Map.of();
+        }
+        Map<String, Boolean> folderFlagByEntityName = new HashMap<>();
+        for (ZoonEntity entity : entities) {
+            folderFlagByEntityName.put(entity.getEntityName(), entity.isZoonFolder());
+        }
+        return folderFlagByEntityName;
+    }
+
+    private HierarchyNodeDTO toHierarchyNode(ItemDTO item, Map<String, Boolean> folderFlagByEntityName) {
+        boolean zoonFolder = Boolean.TRUE.equals(folderFlagByEntityName.get(item.getEntityName()));
+        Object idValue = item.getData() != null ? item.getData().get(PROPERTY_ITEM_ID) : null;
+        String id = idValue != null ? String.valueOf(idValue) : null;
+        return new HierarchyNodeDTO(id, item.getEntityName(), item.getTitle(), zoonFolder);
+    }
+
+    @Override
+    public List<HierarchyNodeDTO> getChildren(String parentId, String tenantId, Map<String, Object> currentUserInfo,
+            int pageNumber, int pageSize) throws CloneNotSupportedException {
+        if (parentId == null || !ObjectId.isValid(parentId)) {
+            throw new ResourceNotFoundBusinessException("ItemDocument not found with id: " + parentId, RESOURCE_ITEM_NOT_FOUND_ERROR_CODE);
+        }
+        SearchCriteriaDTO criteria = new SearchCriteriaDTO();
+        criteria.setEntityList(resolveHierarchyCandidateEntities(tenantId));
+        criteria.setPageNumber(pageNumber);
+        criteria.setPageSize(pageSize);
+        criteria.setFilters(new ArrayList<>(List.of(
+                hierarchyFieldFilter(FIELD_ZOON_PARENT_ID, EQ, new ObjectId(parentId)))));
+        List<ItemDTO> children = search(criteria, tenantId, currentUserInfo);
+        Map<String, Boolean> folderFlagByEntityName = buildEntityFolderFlagMap(tenantId);
+        return children.stream().map(item -> toHierarchyNode(item, folderFlagByEntityName)).toList();
+    }
+
+    @Override
+    public List<HierarchyNodeDTO> getRoots(String entityName, String tenantId, Map<String, Object> currentUserInfo,
+            int pageNumber, int pageSize) throws CloneNotSupportedException {
+        if (entityName == null || entityName.isBlank()) {
+            throw new ResourceNotFoundBusinessException("Entity name is required", RESOURCE_ITEM_NOT_FOUND_ERROR_CODE);
+        }
+        // Nessun operatore "campo assente" nel motore di ricerca (Fase 3): si cerca la pagina
+        // richiesta sull'intera entità e si filtrano in memoria gli item privi di zoonParentId.
+        // Le entità radice di una gerarchia a cartelle (es. Archivio) non sono mai numerose,
+        // quindi il fan-out di pagina resta accettabile senza un indice/operatore dedicato.
+        SearchCriteriaDTO criteria = new SearchCriteriaDTO();
+        criteria.setEntityList(new ArrayList<>(List.of(entityName)));
+        criteria.setFilters(new ArrayList<>());
+        criteria.setPageNumber(pageNumber);
+        criteria.setPageSize(pageSize);
+        List<ItemDTO> items = search(criteria, tenantId, currentUserInfo);
+        Map<String, Boolean> folderFlagByEntityName = buildEntityFolderFlagMap(tenantId);
+        return items.stream()
+                .filter(item -> item.getZoonParentId() == null)
+                .map(item -> toHierarchyNode(item, folderFlagByEntityName))
+                .toList();
+    }
+
+    @Override
+    public List<HierarchyNodeDTO> getSubtree(String nodeId, String tenantId, Map<String, Object> currentUserInfo,
+            int pageNumber, int pageSize) throws CloneNotSupportedException {
+        if (nodeId == null || !ObjectId.isValid(nodeId)) {
+            throw new ResourceNotFoundBusinessException("ItemDocument not found with id: " + nodeId, RESOURCE_ITEM_NOT_FOUND_ERROR_CODE);
+        }
+        SearchCriteriaDTO criteria = new SearchCriteriaDTO();
+        criteria.setEntityList(resolveHierarchyCandidateEntities(tenantId));
+        criteria.setPageNumber(pageNumber);
+        criteria.setPageSize(pageSize);
+        // EQ su un campo array Mongo (zoonAncestors) seleziona i documenti che lo contengono:
+        // un solo passaggio per l'intero sottoalbero, nessuna ricorsione applicativa.
+        criteria.setFilters(new ArrayList<>(List.of(
+                hierarchyFieldFilter(FIELD_ZOON_ANCESTORS, EQ, new ObjectId(nodeId)))));
+        List<ItemDTO> subtree = search(criteria, tenantId, currentUserInfo);
+        Map<String, Boolean> folderFlagByEntityName = buildEntityFolderFlagMap(tenantId);
+        return subtree.stream().map(item -> toHierarchyNode(item, folderFlagByEntityName)).toList();
+    }
+
+    /**
+     * Cerca un item per {@code _id} nelle collection delle entità candidate, senza sapere a
+     * priori in quale si trova (fan-out, coerente con {@link #resolveHierarchyCandidateEntities}).
+     */
+    private ItemDTO findItemByIdAcrossEntities(String itemId, String tenantId, Map<String, Object> currentUserInfo,
+            List<String> candidateEntities) throws CloneNotSupportedException {
+        SearchCriteriaDTO criteria = new SearchCriteriaDTO();
+        criteria.setEntityList(candidateEntities);
+        criteria.setPageNumber(0);
+        criteria.setPageSize(1);
+        criteria.setFilters(new ArrayList<>(List.of(
+                hierarchyFieldFilter("_id", EQ, new ObjectId(itemId)))));
+        List<ItemDTO> items = search(criteria, tenantId, currentUserInfo);
+        return items.isEmpty() ? null : items.get(0);
+    }
+
+    @Override
+    public List<HierarchyCreationOptionDTO> getHierarchyCreationOptions(String parentId, String tenantId,
+            Map<String, Object> currentUserInfo) {
+        if (parentId == null || !ObjectId.isValid(parentId)) {
+            return List.of();
+        }
+        ItemDTO parent;
+        try {
+            parent = findItemByIdAcrossEntities(parentId, tenantId, currentUserInfo, resolveHierarchyCandidateEntities(tenantId));
+        } catch (CloneNotSupportedException e) {
+            return List.of();
+        }
+        if (parent == null || parent.getEntityName() == null) {
+            return List.of();
+        }
+
+        ZoonEntity parentEntity = zoonEntityUseCase.findByNameLastVersion(parent.getEntityName(), tenantId);
+        if (parentEntity == null || parentEntity.getContents() == null) {
+            return List.of();
+        }
+
+        // Stessa doppia verifica applicata in scrittura da ItemSaveService.applyHierarchyOnCreate:
+        // ammissibilità strutturale (contenuto byReference configurato sul padre) e permesso
+        // effettivo (addable) dell'utente su QUESTO item padre. Fail-closed su ognuna delle due.
+        ItemPermissionsDTO parentPermissions = getEffectiveItemPermissions(
+                parentId, tenantId, parent.getEntityName() + INSTANCES, currentUserInfo);
+        Set<String> addable = parentPermissions.getAddable() != null
+                ? new HashSet<>(parentPermissions.getAddable()) : Set.of();
+        if (addable.isEmpty()) {
+            return List.of();
+        }
+
+        List<HierarchyCreationOptionDTO> options = new ArrayList<>();
+        for (ZoonContent content : parentEntity.getContents()) {
+            if (!Boolean.TRUE.equals(content.getByReference()) || content.getContent() == null) {
+                continue;
+            }
+            String contentEntityName = HierarchyContentResolver.name(
+                    content.getContent(), tenantId, zoonEntityUseCase);
+            if (contentEntityName == null || !addable.contains(contentEntityName)) {
+                continue;
+            }
+            ZoonEntity contentEntity;
+            try {
+                contentEntity = zoonEntityUseCase.findByNameLastVersion(contentEntityName, tenantId);
+            } catch (ResourceNotFoundBusinessException e) {
+                // Un contenuto configurato ma ancora in bozza non è creabile.
+                continue;
+            }
+            if (contentEntity == null) {
+                continue;
+            }
+            Multilingual label = content.getLabel();
+            String labelIT = label != null && label.getIt() != null ? label.getIt() : contentEntityName;
+            String labelEN = label != null && label.getEn() != null ? label.getEn() : contentEntityName;
+            options.add(new HierarchyCreationOptionDTO(contentEntityName, labelIT, labelEN, contentEntity.isZoonFolder()));
+        }
+        return options;
+    }
+
+    /**
+     * Tipi di entità EFFETTIVAMENTE presenti fra i figli diretti di {@code parentId}, con
+     * conteggio, usati dal client (solo pannello Filtri della vista a cartelle) per proporre le
+     * colonne filtrabili giuste. A differenza di {@link #getHierarchyCreationOptions}, che
+     * descrive cosa si può creare (config {@code contents} + permessi {@code addable}), qui si
+     * riusa lo stesso identico scope che produce le righe mostrate in tabella — stessa
+     * risoluzione dei candidati ({@link #resolveHierarchyCandidateEntities}), stesso filtro
+     * {@code zoonParentSearch} — cosi il risultato coincide sempre con il contenuto reale, anche
+     * quando la configurazione dell'entità cartella è incompleta o non aggiornata.
+     */
+    @Override
+    public List<HierarchyContentTypeDTO> getHierarchyContentTypes(String parentId, String tenantId,
+            Map<String, Object> currentUserInfo) throws CloneNotSupportedException {
+        if (parentId == null || !ObjectId.isValid(parentId)) {
+            return List.of();
+        }
+
+        SearchCriteriaDTO criteria = new SearchCriteriaDTO();
+        criteria.setPageNumber(0);
+        criteria.setPageSize(Integer.MAX_VALUE);
+        criteria.setFilters(new ArrayList<>(List.of(
+                hierarchyFieldFilter(VIRTUAL_FIELD_PARENT_SEARCH, EQ, new ObjectId(parentId)))));
+
+        List<ItemDTO> children = search(criteria, tenantId, currentUserInfo);
+
+        Map<String, Long> countByEntityName = new LinkedHashMap<>();
+        for (ItemDTO child : children) {
+            String entityName = child.getEntityName();
+            if (entityName == null) {
+                continue;
+            }
+            countByEntityName.merge(entityName, 1L, Long::sum);
+        }
+
+        List<HierarchyContentTypeDTO> contentTypes = new ArrayList<>();
+        for (Map.Entry<String, Long> entry : countByEntityName.entrySet()) {
+            String entityName = entry.getKey();
+            ZoonEntity entity = zoonEntityUseCase.findByNameLastVersion(entityName, tenantId);
+            Multilingual label = entity != null ? entity.getLabelSingle() : null;
+            String labelIT = label != null && label.getIt() != null ? label.getIt() : entityName;
+            String labelEN = label != null && label.getEn() != null ? label.getEn() : entityName;
+            contentTypes.add(new HierarchyContentTypeDTO(entityName, labelIT, labelEN, entry.getValue()));
+        }
+        return contentTypes;
+    }
+
+    @Override
+    public List<BreadcrumbEntryDTO> getBreadcrumb(String itemId, String tenantId, Map<String, Object> currentUserInfo)
+            throws CloneNotSupportedException {
+        if (itemId == null || !ObjectId.isValid(itemId)) {
+            throw new ResourceNotFoundBusinessException("ItemDocument not found with id: " + itemId, RESOURCE_ITEM_NOT_FOUND_ERROR_CODE);
+        }
+        List<String> candidateEntities = resolveHierarchyCandidateEntities(tenantId);
+        ItemDTO self = findItemByIdAcrossEntities(itemId, tenantId, currentUserInfo, candidateEntities);
+        if (self == null) {
+            throw new ResourceNotFoundBusinessException("ItemDocument not found with id: " + itemId, RESOURCE_ITEM_NOT_FOUND_ERROR_CODE);
+        }
+
+        List<ObjectId> ancestorIds = self.getZoonAncestors();
+        List<BreadcrumbEntryDTO> breadcrumb = new ArrayList<>();
+
+        if (ancestorIds != null && !ancestorIds.isEmpty()) {
+            SearchCriteriaDTO ancestorsCriteria = new SearchCriteriaDTO();
+            ancestorsCriteria.setEntityList(candidateEntities);
+            ancestorsCriteria.setPageNumber(0);
+            ancestorsCriteria.setPageSize(ancestorIds.size());
+            ancestorsCriteria.setFilters(new ArrayList<>(List.of(
+                    hierarchyFieldFilter("_id", IN, new ArrayList<>(ancestorIds)))));
+            List<ItemDTO> ancestorDtos = search(ancestorsCriteria, tenantId, currentUserInfo);
+
+            Map<String, ItemDTO> byId = new HashMap<>();
+            for (ItemDTO dto : ancestorDtos) {
+                Object idValue = dto.getData() != null ? dto.getData().get(PROPERTY_ITEM_ID) : null;
+                if (idValue != null) {
+                    byId.put(String.valueOf(idValue), dto);
+                }
+            }
+
+            // Percorso parziale al primo antenato non risolvibile o non autorizzato per
+            // l'utente corrente: default sicuro (Fase 7), nessun titolo non autorizzato esposto.
+            for (ObjectId ancestorId : ancestorIds) {
+                ItemDTO dto = byId.get(ancestorId.toHexString());
+                if (dto == null) {
+                    break;
+                }
+                breadcrumb.add(new BreadcrumbEntryDTO(ancestorId.toHexString(), dto.getEntityName(), dto.getTitle()));
+            }
+        }
+
+        breadcrumb.add(new BreadcrumbEntryDTO(itemId, self.getEntityName(), self.getTitle()));
+        return breadcrumb;
+    }
+
+    private List<SearchFilter> createZoonGeneralSearchFilter(String entityName, Object value, String tenantId,
+                                                             SearchMatchContext matchContext) {
+        ZoonEntity zoonEntity = zoonEntityUseCase.findByNameLastVersion(entityName, tenantId);
+
+        // Item data lives under the "data." sub-document, so field names must be prefixed.
+        // NOTE: tableColumn is not required — the seeded entities mark properties as
+        // searchable without flagging them as table columns.
+        List<SearchMatchFieldLabels.Field> fields = new ArrayList<>();
+        zoonEntity.getProperties().stream()
+                .filter(zoonProperty -> zoonProperty.isSearchable()
+                        && zoonProperty.getType().equals(ZoonProperty.ZoonPropertyType.STRING)
+                        && zoonProperty.getPropertyName() != null
+                        && !zoonProperty.getPropertyName().isBlank())
+                .map(SearchMatchFieldLabels::fromProperty)
+                .forEach(fields::add);
+
+        // Il titolo persistito è un campo a sé: quando l'entità ha una regola del titolo può
+        // contenere testo che nessuna proprietà riporta (un codice, un prefisso), ed è comunque
+        // il valore mostrato in elenco. Cercarlo qui evita che l'utente non trovi un item
+        // digitando esattamente il titolo che ha davanti.
+        fields.add(new SearchMatchFieldLabels.Field(PROPERTY_TITLE, new Multilingual("Titolo", "Title")));
+
+        zoonEntity.getStructuredProperties().stream()
+                .flatMap(zoonStructuredProperty -> zoonStructuredProperty.getProperties().stream())
+                .filter(zoonProperty -> zoonProperty.isSearchable()
+                        && zoonProperty.getType().equals(ZoonProperty.ZoonPropertyType.STRING)
+                        && zoonProperty.getPropertyName() != null
+                        && !zoonProperty.getPropertyName().isBlank())
+                .map(SearchMatchFieldLabels::fromProperty)
+                .forEach(fields::add);
+
+        // La lista non è mai vuota (il titolo c'è sempre): un'entità senza proprietà stringa
+        // ricercabili resta cercabile per titolo invece di ricadere in una ricerca che, senza
+        // alcun campo su cui filtrare, restituirebbe l'intero elenco.
+        matchContext.queryText = String.valueOf(value);
+        matchContext.searchableFieldsByEntity.put(entityName, fields);
+        return SearchFilter.searchFilterZoonGeneralSearch(
+                fields.stream().map(field -> DATA + field.name()).toList(), value);
+    }
+
+    private void searchResultsForEntityList(String tenantId, List<String> entityList, List<ItemDocument> searchResults,
+                                            SearchCriteria criteria, SearchMatchContext matchContext) throws CloneNotSupportedException {
+
+        List<SearchFilter> filters = criteria.getFilters();
+
+        // --- Extract zoonGeneralSearch (virtual field, expanded per-entity) ---
+        Object generalSearchValue = null;
+        for (SearchFilter sf : filters) {
+            if (ZOON_GENERAL_SEARCH.getCode().equals(sf.getFieldName())) {
+                generalSearchValue = sf.getValue();
+            }
+        }
+        final Object generalValue = generalSearchValue;
+        filters.removeIf(sf -> ZOON_GENERAL_SEARCH.getCode().equals(sf.getFieldName()));
+
+        // --- Extract zoonTagSearch (virtual field: tag-name lookup → item-ID IN filter) ---
+        Object tagSearchValue = null;
+        for (SearchFilter sf : filters) {
+            if (VIRTUAL_FIELD_TAG_SEARCH.equals(sf.getFieldName())) {
+                tagSearchValue = sf.getValue();
+            }
+        }
+        final Object tagValue = tagSearchValue;
+        filters.removeIf(sf -> VIRTUAL_FIELD_TAG_SEARCH.equals(sf.getFieldName()));
+
+        // --- Extract zoonAssetSearch (virtual field, expanded to structured properties) ---
+        Object assetSearchValue = null;
+        for (SearchFilter sf : filters) {
+            if (VIRTUAL_FIELD_ASSET_SEARCH.equals(sf.getFieldName())) {
+                assetSearchValue = sf.getValue();
+            }
+        }
+        final Object assetValue = assetSearchValue;
+        filters.removeIf(sf -> VIRTUAL_FIELD_ASSET_SEARCH.equals(sf.getFieldName()));
+
+        // Tag search: resolve matching item IDs from tagInstances and add an IN filter on _id.
+        // This is done once (not per-entity) because tags reference items cross-entity.
+        if (tagValue != null) {
+            matchContext.tagMatchedItemIds.addAll(addTagSearchFilter(criteria, tenantId, String.valueOf(tagValue)));
+        }
+
+        SearchCriteria criteriaNew;
+        for (String entityName : entityList) {
+            List<SearchFilter> assetFilters = assetValue != null
+                    ? createZoonAssetSearchFilter(entityName, assetValue, tenantId) : List.of();
+            if (generalValue != null || assetValue != null) {
+                criteriaNew = criteria.clone();
+                if (generalValue != null) {
+                    criteriaNew.getFilters().addAll(createZoonGeneralSearchFilter(entityName, generalValue, tenantId, matchContext));
+                }
+                criteriaNew.getFilters().addAll(assetFilters);
+            } else {
+                criteriaNew = criteria;
+            }
+            List<ItemDocument> entityResults = mongoDbOutputPort.search(
+                    criteriaNew, tenantId, entityName + INSTANCES, ItemDocument.class).getItems();
+            searchResults.addAll(entityResults);
+
+            if (!assetFilters.isEmpty() && !entityResults.isEmpty()) {
+                List<ObjectId> resultIds = entityResults.stream().map(ItemDocument::getId)
+                        .filter(Objects::nonNull).distinct().toList();
+                if (!resultIds.isEmpty()) {
+                    // Probe only returned IDs using the exact asset branch filters. The ID is
+                    // mandatory, so other OR branches cannot label unrelated documents.
+                    SearchCriteria assetCriteria = new SearchCriteria();
+                    assetCriteria.setPageNumber(0);
+                    assetCriteria.setPageSize(resultIds.size());
+                    List<SearchFilter> probeFilters = new ArrayList<>(assetFilters);
+                    probeFilters.add(new SearchFilter("_id", IN, AND_MANDATORY, resultIds));
+                    assetCriteria.setFilters(probeFilters);
+                    mongoDbOutputPort.search(assetCriteria, tenantId, entityName + INSTANCES, ItemDocument.class)
+                            .getItems().stream().map(ItemDocument::getId)
+                            .filter(Objects::nonNull).forEach(matchContext.assetMatchedItemIds::add);
+                }
+            }
+        }
+    }
+
+    /**
+     * Queries the tagInstances collection for tags whose name contains {@code tagText},
+     * collects the linked item IDs and adds an IN filter on {@code _id} to the given criteria.
+     * If no matching tags are found, a never-match filter is added so that the search
+     * returns no results (instead of silently returning everything).
+     */
+    private Set<ObjectId> addTagSearchFilter(SearchCriteria criteria, String tenantId, String tagText) {
+        SearchCriteria tagCriteria = new SearchCriteria();
+        SearchFilter nameFilter = new SearchFilter(DATA + PROPERTY_NAME, CONTAINS, AND, tagText);
+        tagCriteria.setFilters(new ArrayList<>(List.of(nameFilter)));
+        // Use a very large page size so all matching tag documents are retrieved, not just the first 10.
+        tagCriteria.setPageNumber(0);
+        tagCriteria.setPageSize(Integer.MAX_VALUE);
+
+        Set<ObjectId> matchingItemIds = new HashSet<>();
+        try {
+            SearchResults<ItemDocument> tagResults =
+                    mongoDbOutputPort.search(tagCriteria, tenantId, TAG + INSTANCES, ItemDocument.class);
+
+            for (ItemDocument tagDoc : tagResults.getItems()) {
+                Object entriesObj = tagDoc.getData().get(PROPERTY_ENTRIES);
+                if (entriesObj instanceof List<?> entries) {
+                    for (Object entryObj : entries) {
+                        if (entryObj instanceof LinkedHashMap<?, ?> entry) {
+                            Object taggedEntityObj = entry.get(TAGGED_ENTITY);
+                            if (taggedEntityObj instanceof LinkedHashMap<?, ?> taggedEntity) {
+                                Object itemIdObj = taggedEntity.get(PROPERTY_ITEM_ID);
+                                if (itemIdObj instanceof String s && !s.isBlank()) {
+                                    try {
+                                        matchingItemIds.add(new ObjectId(s));
+                                    } catch (IllegalArgumentException ignored) {
+                                        log.debug("addTagSearchFilter: invalid ObjectId string in tag entry: {}", s);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (Exception e) {
+            log.warn("addTagSearchFilter: tag lookup failed for '{}': {}", tagText, e.getMessage());
+        }
+
+        // Use OR_GROUPED so this IN constraint is OR-ed with the general/asset text-search
+        // filters rather than AND-ed.  The intended semantics are: return items that match
+        // the search text in any normal property OR have a tag whose name matches the text.
+        SearchFilter idFilter = new SearchFilter();
+        idFilter.setFieldName("_id");
+        idFilter.setLogicalCondition(OR_GROUPED);
+        if (matchingItemIds.isEmpty()) {
+            // No tags match → this OR branch contributes nothing; other branches (general
+            // text, asset) still apply.
+            idFilter.setOperationType(EQ);
+            idFilter.setValue("__tag_search_no_match__");
+        } else {
+            idFilter.setOperationType(IN);
+            idFilter.setValue(new ArrayList<>(matchingItemIds));
+        }
+        criteria.getFilters().add(idFilter);
+        return matchingItemIds;
+    }
+
+    /**
+     * Returns CONTAINS filters for the entity's uploaded-attachment fields ({@code data.resources.*})
+     * and the entity's structured-property string fields (file names, extensions, etc.).
+     *
+     * <p>Uploaded assets are persisted under {@code data.resources} with keys such as
+     * {@code originalFilename}, {@code fileExtension}, {@code description}, and
+     * {@code externalLink}.  These fields are not part of the entity schema so they are
+     * always added.  Structured-property string fields are added on top if the entity
+     * defines any, so that both database-backed file metadata and model-defined file
+     * properties are covered.</p>
+     */
+    private List<SearchFilter> createZoonAssetSearchFilter(String entityName, Object value, String tenantId) {
+        // Core attachment fields stored under data.resources by AssetService
+        List<String> fieldNameList = new ArrayList<>(List.of(
+                DATA + RESOURCES + "." + PROPERTY_ORIGINAL_FILE_NAME,
+                DATA + RESOURCES + "." + PROPERTY_FILE_EXTENSION,
+                DATA + RESOURCES + "." + PROPERTY_DESCRIPTION,
+                DATA + RESOURCES + "." + PROPERTY_EXTERNAL_LINK
+        ));
+
+        // Also include entity-defined structured-property string fields (additional file metadata)
+        try {
+            ZoonEntity zoonEntity = zoonEntityUseCase.findByNameLastVersion(entityName, tenantId);
+            zoonEntity.getStructuredProperties().stream()
+                    .flatMap(sp -> sp.getProperties().stream())
+                    .filter(p -> p.isSearchable() && ZoonProperty.ZoonPropertyType.STRING.equals(p.getType()))
+                    .map(p -> DATA + p.getPropertyName())
+                    .forEach(fieldNameList::add);
+        } catch (Exception e) {
+            log.debug("createZoonAssetSearchFilter: could not load entity '{}': {}", entityName, e.getMessage());
+        }
+
+        return SearchFilter.searchFilterZoonGeneralSearch(fieldNameList, value);
+    }
+
+    @Override
+    public List<RelatedItem> getRelatedItems(String itemId, String tenantId, String collectionName) {
+        if (itemId == null || !ObjectId.isValid(itemId)) {
+            throw new ResourceNotFoundBusinessException("ItemDocument not found with id: " + itemId, RESOURCE_ITEM_NOT_FOUND_ERROR_CODE);
+        }
+        ItemDocument itemDocument = getItemDocument(itemId, tenantId, collectionName);
+        LinkedHashMap<String, Object> itemDocumentData = itemDocument.getData();
+
+        ZoonEntity zoonEntity = resolveEntityForRelatedItems(itemDocument, tenantId, collectionName);
+        if (zoonEntity == null || zoonEntity.getProperties() == null || itemDocumentData == null) {
+            return new ArrayList<>();
+        }
+        ArrayList<ZoonProperty> propertyList = zoonEntity.getProperties();
+
+        List<ZoonProperty> zoonPropertyList = propertyList.stream()
+                .filter(property -> property != null && property.getType() == WEAKREFERENCE)
+                .toList();
+
+        List<RelatedItem> response = new ArrayList<>();
+        for (ZoonProperty wekRefZoonProperty : zoonPropertyList) {
+
+            String wekRefPropertyName = wekRefZoonProperty.getPropertyName();
+            Object rawWeakRefValue = itemDocumentData.get(wekRefPropertyName);
+            if (!(rawWeakRefValue instanceof List<?>)) {
+                continue;
+            }
+
+            List<LinkedHashMap<String, Object>> weakRefValue = new ArrayList<>();
+            for (Object weakReferenceValue : (List<?>) rawWeakRefValue) {
+                if (weakReferenceValue instanceof LinkedHashMap<?, ?>) {
+                    weakRefValue.add((LinkedHashMap<String, Object>) weakReferenceValue);
+                }
+            }
+            int size = weakRefValue.size();
+            ArrayList<Reference> entityReferenceList = wekRefZoonProperty.getEntityReferenceList();
+            if (size == 0 || entityReferenceList == null) {
+                continue;
+            }
+
+            for (Reference reference : entityReferenceList) {
+                if (reference == null || reference.getId() == null) {
+                    continue;
+                }
+                ZoonEntity wekRefZoonEntityType = findEntityByIdOrNull(reference.getId(), tenantId);
+                if (wekRefZoonEntityType == null) {
+                    continue;
+                }
+
+                RelatedItem relatedItem = new RelatedItem();
+                relatedItem.setColor(wekRefZoonEntityType.getColor());
+                relatedItem.setEntityLabelMultilingual(wekRefZoonEntityType.getLabelSingle());
+                relatedItem.setEntityName(wekRefZoonEntityType.getEntityName());
+
+                SearchCriteria criteria = new SearchCriteria();
+                SearchFilter searchFilter = new SearchFilter("data", EQ, AND, wekRefPropertyName);
+                criteria.setFilters(List.of(searchFilter));
+                relatedItem.setFilters(criteria);
+
+                List<LinkedHashMap<String, Object>> itemList = new ArrayList<>();
+                int limit = size < 4 ? size : 3;
+                for (int i = 0; i < limit; i++) {
+                    itemList.add(weakRefValue.get(i));
+                }
+
+                relatedItem.setItemList(itemList);
+
+                response.add(relatedItem);
+            }
+        }
+
+        return response;
+    }
+
+    /**
+     * L'item conserva l'id della versione dell'entità con cui è stato creato: quando quella versione
+     * viene ritirata, la ricerca per id fallisce e il pannello degli elementi correlati rispondeva 404
+     * su un Documento perfettamente valido. Si ricade quindi sulla definizione corrente dell'entità,
+     * risolta per nome, che è la sola fonte attendibile delle proprietà weak reference da mostrare.
+     * Se nemmeno quella è risolvibile l'item esiste comunque: non ci sono correlati da elencare e il
+     * chiamante riceve una lista vuota, non un "risorsa non trovata".
+     */
+    private ZoonEntity resolveEntityForRelatedItems(ItemDocument itemDocument, String tenantId, String collectionName) {
+        ZoonEntity zoonEntity = findEntityByIdOrNull(itemDocument.getZoonEntityModelId(), tenantId);
+        if (zoonEntity != null) {
+            return zoonEntity;
+        }
+        String entityName = resolveEntityName(itemDocument, collectionName);
+        if (StringUtils.isBlank(entityName)) {
+            return null;
+        }
+        try {
+            return zoonEntityUseCase.findByNameLastVersion(entityName, tenantId);
+        } catch (ResourceNotFoundBusinessException | IllegalArgumentException e) {
+            log.warn("getRelatedItems: nessuna definizione corrente per l'entità '{}': {}", entityName, e.getMessage());
+            return null;
+        }
+    }
+
+    /**
+     * Le entità referenziate dalle weak reference possono essere state ritirate a loro volta:
+     * un riferimento non più risolvibile va saltato, non fatto esplodere in un 404.
+     */
+    private ZoonEntity findEntityByIdOrNull(ObjectId zoonEntityModelId, String tenantId) {
+        if (zoonEntityModelId == null) {
+            return null;
+        }
+        try {
+            return zoonEntityUseCase.findById(zoonEntityModelId, tenantId);
+        } catch (ResourceNotFoundBusinessException | IllegalArgumentException e) {
+            log.debug("getRelatedItems: entità '{}' non più presente: {}", zoonEntityModelId, e.getMessage());
+            return null;
+        }
+    }
+
+    /**
+     * Il nome dell'entità va letto dai dati dell'item; la collection ("DocumentoInstances") resta
+     * l'ultima risorsa perché il chiamante può già averla normalizzata con il suffisso.
+     */
+    private String resolveEntityName(ItemDocument itemDocument, String collectionName) {
+        LinkedHashMap<String, Object> data = itemDocument.getData();
+        if (data != null) {
+            Object entityName = data.get(PROPERTY_ENTITY_NAME);
+            if (entityName instanceof String value && StringUtils.isNotBlank(value)) {
+                return value;
+            }
+            Object entityJcrName = data.get("entityJcrName");
+            if (entityJcrName instanceof String value && StringUtils.isNotBlank(value)) {
+                return value;
+            }
+        }
+        if (StringUtils.isBlank(collectionName)) {
+            return null;
+        }
+        return collectionName.endsWith(INSTANCES)
+                ? collectionName.substring(0, collectionName.length() - INSTANCES.length())
+                : collectionName;
+    }
+
+    @Override
+    public ItemDocument getItemDocument(String itemId, String tenantId, String collectionName) {
+        Optional<ItemDocument> optionalItemDocument = mongoDbOutputPort.findById(
+                new ObjectId(itemId), tenantId, normalizeCollectionName(collectionName), ItemDocument.class);
+        if (optionalItemDocument.isEmpty()) {
+            throw new ResourceNotFoundBusinessException("ItemDocument not found with id: " + itemId, RESOURCE_ITEM_NOT_FOUND_ERROR_CODE);
+        }
+        return optionalItemDocument.get();
+    }
+
+    /**
+     * Permessi effettivi sull'item per l'utente corrente, calcolati con la stessa catena usata dalla
+     * ricerca (definizione corrente dell'entità → Policy → ACE/Job → permessi). Le operazioni di
+     * scrittura la usano per autorizzarsi lato server, senza fidarsi di quanto deciso dal client.
+     */
+    @Override
+    public ItemPermissionsDTO getEffectiveItemPermissions(String itemId, String tenantId, String collectionName,
+            Map<String, Object> currentUserInfo) {
+        ItemDocument item = getItemDocument(itemId, tenantId, collectionName);
+        ItemDTO dto = new ItemDTO();
+        dto.setData(item.getData() != null ? item.getData() : new LinkedHashMap<>());
+        refreshPermissionsFromLatestEntity(dto, item, tenantId, currentUserInfo, new HashMap<>());
+        return dto.getPermissions() != null ? dto.getPermissions() : new ItemPermissionsDTO();
+    }
+
+    @Override
+    public void updateItemDocument(ItemDocument itemDocument, String tenantId, String collectionName) {
+        mongoDbOutputPort.update(itemDocument, tenantId, normalizeCollectionName(collectionName));
+    }
+
+    /**
+     * I chiamanti passano il nome dell'entità ("Documento"), mentre le istanze vivono nella
+     * collection omonima con suffisso "Instances". La normalizzazione deve stare in un unico
+     * punto: quando lettura e scrittura la applicavano in modo diverso, l'update finiva su una
+     * collection inesistente e falliva in silenzio restituendo comunque esito positivo.
+     */
+    private String normalizeCollectionName(String collectionName) {
+        if (collectionName == null || collectionName.endsWith(INSTANCES)) {
+            return collectionName;
+        }
+        return collectionName + INSTANCES;
+    }
+
+    @Override
+    public LinkedHashMap<String, List<Object>> getPropertiesAvailableValues(String entityType, String[] split, String itemId, String tenantId, String collectionName, Map<String, Object> currentUserInfo) throws CompileException, ClassNotFoundException, InvocationTargetException, NoSuchMethodException, InstantiationException, IllegalAccessException {
+        ItemDocument itemDocument = getItemDocument(itemId, tenantId, collectionName);
+        ZoonEntity zoonEntity = zoonEntityUseCase.findById(itemDocument.getZoonEntityModelId(), tenantId);
+
+        List<String> propertyListFromPermissionList = zoonPolicyUseCase.getPropertyListFromPolicyList(zoonEntity.getPolicies(), currentUserInfo, tenantId);
+
+        List<ZoonProperty> zoonPropertyList = propertyListFromPermissionList.stream().map(propertyName -> zoonPropertyUseCase.findByName(propertyName, zoonEntity.getId(), tenantId)).toList();
+
+        List<ZoonProperty> propertyList = zoonPropertyList.stream().filter(property -> property.getWidget().equals(COMBOBOX) || property.getWidget().equals(AUTOCOMPLETE)).toList();
+
+        LinkedHashMap<String, List<Object>> propertiesAvailableValuesMap = new LinkedHashMap<>();
+        for (ZoonProperty property : propertyList) {
+            ZoonProperty.ZoonPropertyOption propertyOption = property.getOption();
+            if (property.getType().equals(WEAKREFERENCE)) {
+                if (propertyOption.equals(RULE)) {
+                    List<Object> ruleResponse = getRuleResponse(tenantId, property);
+                    List<Object> itemMapList = new ArrayList<>();
+                    for (Object itemObj : ruleResponse) {
+                        Item item = (Item) itemObj;
+                        Map<String, Object> itemMap = new HashMap<>();
+                        Map<String, Object> weakRefMap = new HashMap<>();
+                        weakRefMap.put(PROPERTY_ITEM_ID, item.getId());
+                        ZoonEntity zoonEntityWeakRef = zoonEntityUseCase.findById(item.getZoonEntityModelId(), tenantId);
+                        weakRefMap.put(PROPERTY_ENTITY_NAME, zoonEntityWeakRef.getEntityName());
+                        weakRefMap.put(PROPERTY_ENTITY_LABEL_MULTILINGUAL, zoonEntityWeakRef.getLabelMulti());
+                        Multilingual value = new Multilingual((String) item.getPropertyValue(PROPERTY_DESCRIPTION));
+                        weakRefMap.put(PROPERTY_REPR, value);
+                        itemMap.put(KEY, weakRefMap);
+                        itemMap.put(VALUE, value);
+                        itemMapList.add(itemMap);
+                    }
+                    propertiesAvailableValuesMap.put(property.getPropertyName(), itemMapList);
+                }
+            } else {
+                if (propertyOption.equals(STRING)) {
+                    propertiesAvailableValuesMap.put(property.getPropertyName(), Arrays.stream(property.getStringValue().split(",")).map(String::trim).collect(Collectors.toList()));
+                } else if (propertyOption.equals(RULE)) {
+                    List<Object> ruleResponse = getRuleResponse(tenantId, property);
+                    propertiesAvailableValuesMap.put(property.getPropertyName(), ruleResponse);
+                }
+            }
+        }
+
+        return propertiesAvailableValuesMap;
+    }
+
+    private List<Object> getRuleResponse(String tenantId, ZoonProperty property) throws CompileException, ClassNotFoundException, InvocationTargetException, NoSuchMethodException, InstantiationException, IllegalAccessException {
+        Rule rule = ruleUseCase.findById(property.getRuleValueId(), tenantId);
+        Map<String, Object> params = new HashMap<>();
+        params.put(TENANT_ID, tenantId);
+        return (List<Object>) zoonSDKUseCase.executeRule(rule.getName(), params);
+    }
+
+    @Override
+    public List<ItemDTO> searchWeakreference(String entityType, String propertyName, String charactersToSearch, String tenantId, Map<String, Object> currentUserInfo) {
+        ZoonEntity zoonEntity = zoonEntityUseCase.findByNameLastVersion(entityType, tenantId);
+        ZoonProperty weakRefProperty = zoonEntity.getProperties().stream().filter(property -> property.getPropertyName().equals(propertyName)).findFirst().orElseThrow();
+
+        ArrayList<ItemDTO> result = new ArrayList<>();
+
+        for (Reference reference : weakRefProperty.getEntityReferenceList()) {
+            String weakRefEntityType = zoonEntityUseCase.findById(reference.getId(), tenantId).getEntityName();
+
+            SearchCriteria criteria = new SearchCriteria();
+            SearchFilter searchFilter = new SearchFilter(DATA + PROPERTY_TITLE, CONTAINS, AND, charactersToSearch);
+            criteria.setFilters(List.of(searchFilter));
+            SearchResults<ItemDocument> searchResults = mongoDbOutputPort.search(criteria, tenantId, weakRefEntityType, ItemDocument.class);
+
+            List<ItemDTO> response = new ArrayList<>();
+
+            for (ItemDocument item : searchResults.getItems()) {
+
+                TaskSummaryDocument taskSummary = item.getTaskSummary();
+                ZoonNodeDocument zoonNode = taskSummary != null ? taskSummary.getZoonWorkflowNode() : null;
+                if (zoonNode == null || zoonNode.getPolicyId() == null) {
+                    response.add(itemDocumentMapper.outputObj2DomainObj(item).getItemDTO());
+                    continue;
+                }
+                ZoonPolicy zoonPolicy = zoonPolicyUseCase.findByIdAndEntityId(zoonNode.getPolicyId(), item.getZoonEntityModelId(), tenantId);
+                List<ZoonAce> aceListFromPolicyList = zoonPolicyUseCase.getAceListFromPolicyList(List.of(zoonPolicy), currentUserInfo, tenantId);
+                if (!aceListFromPolicyList.isEmpty()) {
+                    response.add(itemDocumentMapper.outputObj2DomainObj(item).getItemDTO());
+                }
+            }
+
+        }
+
+        return result;
+    }
+
+    @Override
+    public Object getEntityForLog(String itemId, String collectionName, String tenantId) {
+        ItemDocument itemDocument = getItemDocument(itemId, tenantId, collectionName);
+        LinkedHashMap<String, Object> entityForLog = new LinkedHashMap<>();
+        entityForLog.put(PROPERTY_ITEM_ID, itemId);
+        String title = resolveTitleForLog(itemDocument, tenantId);
+        entityForLog.put(PROPERTY_REPR, new Multilingual(title));
+        entityForLog.put(PROPERTY_ENTITY_NAME, collectionName);
+        entityForLog.put(PROPERTY_TITLE, title);
+        entityForLog.put(PROPERTY_WORKFLOW_PROPERTY_STATE, workflowStateForLog(itemDocument));
+        return entityForLog;
+    }
+
+    /**
+     * Titolo da registrare nel log dell'attività utente.
+     *
+     * <p>Usa la stessa risoluzione della lettura ({@link ItemTitleResolver}) e non il solo campo
+     * persistito: gli item scritti prima che il titolo venisse salvato, o da percorsi che non lo
+     * calcolano, hanno {@code data.title} vuoto e finirebbero nella Storia senza titolo.</p>
+     */
+    private String resolveTitleForLog(ItemDocument itemDocument, String tenantId) {
+        LinkedHashMap<String, Object> data = itemDocument.getData();
+        if (data == null) {
+            return null;
+        }
+        return ItemTitleResolver.resolve(data, findEntityForItem(itemDocument, tenantId));
+    }
+
+    /**
+     * Definizione corrente dell'entità dell'item, risolta per nome e, se il documento non lo
+     * riporta, per id del modello. Restituisce {@code null} quando non è recuperabile: il titolo
+     * ripiega allora sul valore persistito, senza far fallire la registrazione del log.
+     */
+    private ZoonEntity findEntityForItem(ItemDocument itemDocument, String tenantId) {
+        LinkedHashMap<String, Object> data = itemDocument.getData();
+        Object entityName = data != null ? data.get(PROPERTY_ENTITY_NAME) : null;
+        if (entityName instanceof String name && !name.isBlank()) {
+            try {
+                return zoonEntityUseCase.findByNameLastVersion(name, tenantId);
+            } catch (Exception e) {
+                log.debug("findEntityForItem: entità '{}' non risolvibile per nome: {}", name, e.getMessage());
+            }
+        }
+        if (itemDocument.getZoonEntityModelId() != null) {
+            try {
+                return zoonEntityUseCase.findById(itemDocument.getZoonEntityModelId(), tenantId);
+            } catch (Exception e) {
+                log.debug("findEntityForItem: entità {} non risolvibile per id: {}",
+                        itemDocument.getZoonEntityModelId(), e.getMessage());
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Stato di workflow da registrare nel log, vuoto quando l'item non ha un workflow.
+     *
+     * <p>Senza questo ripiego l'intera lettura dei dati per il log fallirebbe per gli item senza
+     * workflow, e il chiamante userebbe un ripiego privo di titolo.</p>
+     */
+    private Multilingual workflowStateForLog(ItemDocument itemDocument) {
+        try {
+            Multilingual state = itemDocument.getWorkflowStateMultilingualLabel();
+            return state != null ? state : new Multilingual();
+        } catch (Exception e) {
+            log.debug("workflowStateForLog: stato workflow non disponibile: {}", e.getMessage());
+            return new Multilingual();
+        }
+    }
+
+    /**
+     * Catalogo dei tab del Client: solo le entità che l'utente può aprire come tab autonomo.
+     */
+    @Override
+    public List<LinkedHashMap<String, Object>> getAllCustomEntitiesForProfile(Map<String, Object> currentUserInfo, String tenantId) {
+        return collectCustomEntitiesForProfile(currentUserInfo, tenantId, true, false);
+    }
+
+    @Override
+    public List<LinkedHashMap<String, Object>> getAllSearchableEntitiesForProfile(Map<String, Object> currentUserInfo, String tenantId) {
+        return collectCustomEntitiesForProfile(currentUserInfo, tenantId, false, true);
+    }
+
+    /**
+     * Entità di primo livello accessibili al profilo a prescindere dalla presenza nel catalogo.
+     * Serve a chi deve coprire tutti gli item visibili all'utente (per esempio l'ambito di ricerca
+     * dei grafici delle attività): nascondere un tab non deve far sparire i suoi item dai conteggi.
+     */
+    @Override
+    public List<LinkedHashMap<String, Object>> getAllAccessibleEntitiesForProfile(Map<String, Object> currentUserInfo, String tenantId) {
+        return collectCustomEntitiesForProfile(currentUserInfo, tenantId, false, false);
+    }
+
+    private List<LinkedHashMap<String, Object>> collectCustomEntitiesForProfile(Map<String, Object> currentUserInfo, String tenantId,
+            boolean onlyClientCatalog, boolean searchableOnly) {
+        List<ZoonEntity> zoonEntityList = zoonEntityUseCase.findAllZoonEntityModel(tenantId);
+        // Un'entità usata come "contents" di un'altra E priva di ricerca/creazione autonoma
+        // (embedded asset come DocumentoAsset, o contenitore di gerarchia come Fascicolo/Archivio)
+        // non è un'entità di primo livello: si raggiunge solo navigando dal genitore, mai come tab
+        // autonomo. Non basta essere "contents" di un'altra entità: Documento è contenuto in
+        // Fascicolo ma resta ricercabile/creabile in autonomia, quindi deve restare un tab.
+        // Prima di questo fix, abilitare permessi/ACE sull'entità figlia (es. per la policy
+        // "permessi_cartella" di Archivio) la faceva comparire anche come tab indipendente.
+        Set<String> contentOnlyEntityNames = collectContentOnlyEntityNames(zoonEntityList);
+        List<LinkedHashMap<String, Object>> response = new ArrayList<>();
+        for (ZoonEntity zoonEntity : zoonEntityList) {
+            // I permessi non rendono pubblica una bozza: nel Client devono apparire solo le
+            // entità effettivamente pubblicate. L'assenza dello stato non dà accesso.
+            if (zoonEntity.getStatus() != PUBLISHED) {
+                continue;
+            }
+            // Pubblicazione e presenza nel catalogo sono due decisioni distinte: un'entità può
+            // essere pubblicata (quindi definizione stabile, versionata, utilizzabile a runtime e
+            // creabile dentro una cartella) senza avere un tab proprio nel Client. Il flag non
+            // sostituisce i permessi: toglierlo nasconde il tab, non concede nulla.
+            if (onlyClientCatalog && !zoonEntity.isShownInClientCatalog()) {
+                continue;
+            }
+            if (searchableOnly && !zoonEntity.isSearchable()) {
+                continue;
+            }
+            if (contentOnlyEntityNames.contains(zoonEntity.getEntityName())) {
+                continue;
+            }
+            ArrayList<ZoonPolicy> entityPolicies = zoonEntity.getPolicies();
+            if (entityPolicies == null || entityPolicies.isEmpty()) {
+                continue;
+            }
+            List<ZoonAce> aceListFromPolicyList = zoonPolicyUseCase.getAceListFromPolicyList(entityPolicies, currentUserInfo, tenantId);
+            if (!aceListFromPolicyList.isEmpty()) {
+                LinkedHashMap<String, Object> customEntity = new LinkedHashMap<>();
+                customEntity.put(KEY, zoonEntity.getEntityName());
+                customEntity.put(TYPE, zoonEntity.getTemplateHtml().toString());
+                customEntity.put(LABEL_MULTILINGUAL, zoonEntity.getLabelMulti());
+                // Il Client usa questo flag per instradare il tab verso la vista di navigazione
+                // gerarchica a cartelle (albero + lista foglie) invece della tabella di ricerca
+                // generica: senza, non ha modo di distinguere un'entità cartella da una qualunque.
+                customEntity.put(ZOON_FOLDER, zoonEntity.isZoonFolder());
+                response.add(customEntity);
+            }
+        }
+        return response;
+    }
+
+    /**
+     * Nomi delle entità referenziate come "contents" da qualunque altra entità (embedded o
+     * byReference) E che non sono ricercabili né creabili in autonomia: solo queste non devono
+     * comparire come tab di primo livello, perché si aprono esclusivamente dal genitore.
+     * Un'entità content-riferita ma searchable/creatable (es. Documento dentro Fascicolo) resta
+     * un'entità di primo livello a tutti gli effetti e mantiene il proprio tab.
+     */
+    private Set<String> collectContentOnlyEntityNames(List<ZoonEntity> zoonEntityList) {
+        Map<String, ZoonEntity> entityByName = new HashMap<>();
+        for (ZoonEntity zoonEntity : zoonEntityList) {
+            entityByName.put(zoonEntity.getEntityName(), zoonEntity);
+        }
+
+        Set<String> referencedContentNames = new HashSet<>();
+        for (ZoonEntity zoonEntity : zoonEntityList) {
+            if (zoonEntity.getContents() == null) {
+                continue;
+            }
+            for (ZoonContent content : zoonEntity.getContents()) {
+                if (content != null && content.getContent() != null && content.getContent().getName() != null) {
+                    referencedContentNames.add(content.getContent().getName());
+                }
+            }
+        }
+
+        Set<String> contentOnlyEntityNames = new HashSet<>();
+        for (String contentName : referencedContentNames) {
+            ZoonEntity contentEntity = entityByName.get(contentName);
+            if (contentEntity != null && !contentEntity.isSearchable() && !contentEntity.isCreatable()) {
+                contentOnlyEntityNames.add(contentName);
+            }
+        }
+        return contentOnlyEntityNames;
+    }
+
+    @Override
+    public ItemDTO getNewEntityCustom(String entityType, String containerId, String itemIdOrigin, String textOrigin, String parentId, String tenantId, Map<String, Object> currentUserInfo) {
+        ZoonEntity zoonEntity = zoonEntityUseCase.findByNameLastVersion(entityType, tenantId);
+
+        ZoonWorkflow defaultWorkflow = zoonEntity.getDefaultWorkflow().orElseThrow(() -> new ResourceNotFoundBusinessException("Default workflow not found for entity: " + entityType, RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE));
+        List<ZoonNode> nodes = defaultWorkflow.getProcess().getNodes();
+
+        ZoonNode zoonNode = nodes.stream().filter(n -> "StartNode" .equals(n.getType())).findFirst().orElseThrow(() -> new ResourceNotFoundBusinessException("Start node not found for entity: " + entityType, RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE));
+
+        List<ZoonPolicy> policies = zoonPolicyUseCase.findByPolicyId(zoonNode.getPolicyId(), tenantId);
+        ZoonPolicy policyStart = policies.get(0);
+        // Riallineamento alla definizione corrente dei job dell'entità: le copie incorporate nelle
+        // ACE restano ferme alla versione presente quando la policy è stata salvata.
+        List<ZoonJob> jobListFromAceList = zoonPolicyUseCase.resolveJobsAgainstEntityDefinition(
+                zoonPolicyUseCase.getJobListFromAceList(policyStart.getAces(), currentUserInfo, tenantId),
+                zoonEntity);
+
+        List<ZoonPermission> permissionListFromJobList = zoonPolicyUseCase.getPermissionListFromJobList(jobListFromAceList);
+        ItemPermissionsDTO permissionsItemDTO = getPermissionsItemDTO(permissionListFromJobList);
+        injectEntityFlagPermissions(permissionsItemDTO, zoonEntity);
+        injectContentEntityFieldPermissions(permissionsItemDTO, zoonEntity, tenantId, currentUserInfo);
+
+        List<String> propertyListFromPermissionList = zoonPolicyUseCase.getPropertyListFromPermissionList(permissionListFromJobList);
+        List<String> structuredPropertyListFromPermissionList = zoonPolicyUseCase.getStructuredPropertyListFromPermissionList(permissionListFromJobList);
+        LinkedHashMap<String, Object> data = getDataItemDTO(zoonEntity, tenantId, currentUserInfo, propertyListFromPermissionList, structuredPropertyListFromPermissionList);
+
+        List<ZoonAction> actionListFromJobList = zoonPolicyUseCase.getActionListFromJobList(jobListFromAceList);
+        // Fallback: only when the start node policy has NO ACEs configured at all (i.e. the workflow has
+        // not yet been set up), surface SALVA actions from the entity's own policies so the item can be
+        // created.  If the start node does have ACEs but none match the current user, we do NOT fall
+        // back — that is an intentional access-control decision and the user should see an empty action list.
+        if (actionListFromJobList.isEmpty() && policyStart.getAces().isEmpty()) {
+            actionListFromJobList = zoonPolicyUseCase.getActionListFromJobList(
+                            zoonPolicyUseCase.resolveJobsAgainstEntityDefinition(
+                                    zoonPolicyUseCase.getJobListFromPolicyList(zoonEntity.getPolicies(), currentUserInfo, tenantId),
+                                    zoonEntity))
+                    .stream()
+                    .filter(a -> a.getType() == ZoonAction.ZoonActionType.SALVA)
+                    .collect(Collectors.toList());
+        }
+        List<ItemActionDTO> actionsItemDTO = getActionsItemDTO(actionListFromJobList);
+
+        LinkedHashMap<String, List<String>> requiredAssetItemDTO = getRequiredAssetItemDTO(zoonEntity, tenantId, currentUserInfo);
+
+        ItemDTO itemDTO = new ItemDTO(data, permissionsItemDTO, actionsItemDTO, requiredAssetItemDTO, zoonEntity.getEntityName().equals(ZOON_NOTE) ? NOTE : ENTITY, zoonEntity.getId(), null, new ArrayList<>());
+        // Fase gerarchia a cartelle: il padre scelto dall'utente in fase di creazione (via la
+        // creationOptions/UI del browser gerarchico) viene solo "proposto" qui, cosi il client lo
+        // riporta indietro invariato sull'ItemDTO al momento del salvataggio. La validazione reale
+        // (ammissibilità del tipo, permesso addable, profondità) avviene sempre e soltanto in
+        // ItemSaveService.applyHierarchyOnCreate, mai qui: nessuna scrittura avviene in questa chiamata.
+        if (parentId != null && ObjectId.isValid(parentId)) {
+            itemDTO.setZoonParentId(new ObjectId(parentId));
+        }
+        return itemDTO;
+    }
+
+    @Override
+    public Boolean deleteContainedEntity(String containerId, String itemId, String tenantId, String collectionName) {
+        return mongoDbOutputPort.deleteById(new ObjectId(itemId), tenantId, collectionName);
+    }
+
+    @Override
+    public InfoDTO getInfo(String currentUserId, String tenantId) {
+        InfoDTO infoDTO = new InfoDTO();
+        ZoonProfileModel  userProfile = null;
+        try{
+            InfoUserDTO userDTO = new InfoUserDTO();
+            UserModel user = userManagementInterface.getUserByKeycloakId(currentUserId, tenantId);
+            userDTO.setUserId(user.getId());
+            userDTO.setUsername(user.getUsername());
+            userDTO.setEmail(user.getEmail());
+            userDTO.setFirstName(user.getFirstName());
+            userDTO.setSurname(user.getLastName());
+            List<ZoonProfileModel> profileByUserIdList = profileManagementInterface.getProfileByUserId(user.getId(), tenantId);
+            List<String> profileIdList = new ArrayList<>();
+            profileByUserIdList.forEach(profile -> profileIdList.add(profile.getId().toString()));
+            userDTO.setProfileIdList(profileIdList);
+            //todo controllare -> da eliminare
+            userDTO.setEnabledChangePassword(false);
+
+            infoDTO.setUser(userDTO);
+
+            InfoProfileDTO infoProfileDTO = new InfoProfileDTO();
+
+            if(user.getDefaultProfile()!= null && user.getDefaultProfile().getEnabled()){
+
+                String profileId = user.getDefaultProfile().getId().toString();
+                userProfile = profileManagementInterface.getProfileById(profileId, tenantId);
+
+                infoProfileDTO.setProfileId(profileId);
+                infoProfileDTO.setName(userProfile.getName());
+                infoProfileDTO.setDescriptionMultilingual(new Multilingual(userProfile.getLabel()));
+                infoProfileDTO.setUserId(user.getId());
+                infoProfileDTO.setRoleId(String.valueOf(userProfile.getRoleId()));
+            }else{
+                for (String profileId : profileIdList) {
+
+                    ZoonProfileModel profileById = profileManagementInterface.getProfileById(profileId, tenantId);
+
+                    if (profileById.getEnabled()) {
+                        userProfile = profileById;
+                        infoProfileDTO.setProfileId(profileId);
+                        infoProfileDTO.setName(profileById.getName());
+                        infoProfileDTO.setDescriptionMultilingual(new Multilingual(profileById.getLabel()));
+                        infoProfileDTO.setUserId(user.getId());
+                        infoProfileDTO.setRoleId(String.valueOf(profileById.getRoleId()));
+                        break;
+                    }
+                }
+            }
+
+            infoDTO.setProfile(infoProfileDTO);
+
+            InfoRoleDTO infoRoleDTO = new InfoRoleDTO();
+            String roleId = null;
+
+            if (userProfile != null) {
+                roleId = userProfile.getRoleId().toHexString();
+            }else{
+                throw new BusinessRuleViolationException("No active profile found for user: " + user.getId() + " in tenant: " + tenantId, BUSINESS_RULE_VIOLATION_ERROR_CODE);
+            }
+
+            infoRoleDTO.setRoleId(roleId);
+            RoleModel role = roleManagementInterface.getRoleById(roleId, tenantId);
+            infoRoleDTO.setName(role.getName());
+            infoRoleDTO.setDescriptionMultilingual(new Multilingual(role.getLabel()));
+            String applicationRoleKey = role.getApplicationRoleKey();
+            infoRoleDTO.setRoleDefinitionId(applicationRoleKey);
+            infoRoleDTO.setGroupId(role.getAssociatedGroupName());
+            infoRoleDTO.setProfileIdList(profileIdList);
+
+            infoDTO.setRole(infoRoleDTO);
+
+            InfoRoleDefinitionDTO infoRoleDefinitionDTO = new InfoRoleDefinitionDTO();
+            infoRoleDefinitionDTO.setRoleDefinitionId(applicationRoleKey);
+            ZoonApplicationRole zoonApplicationRole = zoonApplicationRoleUseCase.findById(new ObjectId(applicationRoleKey), tenantId);
+            infoRoleDefinitionDTO.setName(zoonApplicationRole.getRoleName());
+            infoRoleDefinitionDTO.setDescriptionMultilingual(new Multilingual(zoonApplicationRole.getDescription()));
+
+            infoDTO.setRoleDefinition(infoRoleDefinitionDTO);
+
+            InfoGroupDTO infoGroupDTO = new InfoGroupDTO();
+            String groupId = role.getAssociatedGroupId();
+            infoGroupDTO.setGroupId(groupId);
+            GroupModel groupById = groupManagementInterface.getGroupById(groupId, tenantId);
+            infoGroupDTO.setName(groupById.getName());
+            infoGroupDTO.setDescriptionMultilingual(new Multilingual(groupById.getLabel()));
+            List<String> roleIdList = new ArrayList<>();
+            groupById.getChildrenRoles().stream().forEach(roleModel -> roleIdList.add(roleModel.getId()));
+            infoGroupDTO.setRoleIdList(roleIdList);
+            infoGroupDTO.setParentGroupId(groupById.getParentId());
+            List<String> childrenGroupIdList = new ArrayList<>();
+            groupById.getChildrenGroups().forEach(childrenGroup -> childrenGroupIdList.add(childrenGroup.getId()));
+            infoGroupDTO.setChildrenGroupIdList(childrenGroupIdList);
+
+            infoDTO.setGroup(infoGroupDTO);
+
+            //todo controllare -> da eliminare
+            InfoRoleDefinitionAdminDTO infoRoleDefinitionAdminDTO = new InfoRoleDefinitionAdminDTO();
+            //infoDTO.setRoleDefinitionAdmin(infoRoleDefinitionAdminDTO);
+            infoDTO.setUseActiveDirectory(false);
+            infoDTO.setSuperAdmin(false);
+        }catch (Exception e){
+            log.error("Error getting info", e);
+            throw new TechnicalException("Error getting info", TECHNICAL_ERROR_GETTING_USER_INFO, e);
+        }
+
+
+        return infoDTO;
+    }
+
+    private LinkedHashMap<String, Object> getDataItemDTO(ZoonEntity zoonEntity, String tenantId, Map<String, Object> currentUserInfo, List<String> propertyListFromPermissionList, List<String> structuredPropertyListFromPermissionList) {
+
+        LinkedHashMap<String, Object> data = new LinkedHashMap<>();
+        data.put(PROPERTY_ITEM_ID, null);
+        data.put("jcrUUID", null);                          // Angular alias for itemId
+        data.put(PROPERTY_FAVORITE, "0");
+        data.put(PROPERTY_HAS_COLLABORATOR, "0");
+        data.put(PROPERTY_IS_COLLABORATOR, "0");
+        data.put(PROPERTY_MATCHING_SEARCH, List.of());
+        data.put(PROPERTY_CONTAINER_ID, null);
+        data.put("containerJcrUUID", null);                 // Angular alias for containerId
+        data.put(PROPERTY_ENTITY_NAME, zoonEntity.getEntityName());
+        data.put("entityJcrName", zoonEntity.getEntityName()); // Angular alias for entityName
+        data.put(PROPERTY_ENTITY_LABEL_MULTILINGUAL, zoonEntity.getLabelSingle());
+        data.put(PROPERTY_TITLE, null);
+        data.put(PROPERTY_REPR, null);
+
+        //todo da verificare
+        data.put(PROPERTY_ROLE_ID, "entityContainerId");
+        data.put(PROPERTY_GROUP_ID, "entityContainerEntityContainerId");
+
+        propertyListFromPermissionList.forEach(property -> data.put(property, null));
+
+        structuredPropertyListFromPermissionList.forEach(strProp -> data.put(strProp, List.of()));
+
+        data.put(PROPERTY_WORKFLOW, List.of());
+
+        ArrayList<ZoonContent> contents = zoonEntity.getContents();
+        LinkedHashMap<String, Object> zoonFileAsset = new LinkedHashMap<>();
+        for (ZoonContent zoonContent : contents) {
+            // Contenuto per riferimento (navigazione a cartelle): l'item figlio ha identità
+            // propria e non va materializzato come asset embedded nel padre.
+            if (Boolean.TRUE.equals(zoonContent.getByReference())) continue;
+            Reference content = zoonContent.getContent();
+            String name = content.getName();
+            LinkedHashMap<String, Object> asset = new LinkedHashMap<>();
+            asset.put(PROPERTY_ENTITY_NAME, name);
+            asset.put(PROPERTY_ENTITY_LABEL_MULTILINGUAL, new LabelTranslationDTO(content.getLabelIT(), content.getLabelEN()));
+            // Un item nuovo non ha ancora nessun allegato: la lista parte vuota.
+            // Inserire qui un elemento segnaposto (getItemAsset) produceva nel Client UI una riga
+            // Asset vuota, non eliminabile e mai riusata dall'upload (che accoda sempre una nuova
+            // voce), quindi il primo file caricato compariva come seconda riga.
+            // Il contenitore zoonFileAsset e la voce per ogni entità contenuta restano presenti:
+            // il form di upload si costruisce dalla configurazione dell'entità, non dal segnaposto.
+            asset.put(PROPERTY_ASSET_LIST, List.of());
+            zoonFileAsset.put(name, asset);
+        }
+        data.put(PROPERTY_ZOON_FILE_ASSET, zoonFileAsset);
+
+        return data;
+    }
+
+    public LinkedHashMap<String, Object> getItemAsset(Reference content, String tenantId, Map<String, Object> currentUserInfo) {
+        LinkedHashMap<String, Object> itemAsset = new LinkedHashMap<>();
+        String name = content.getName();
+        itemAsset.put(PROPERTY_ITEM_ID, content.getId());
+        itemAsset.put(PROPERTY_ENTITY_NAME, name);
+        itemAsset.put(PROPERTY_ENTITY_LABEL_MULTILINGUAL, new LabelTranslationDTO(content.getLabelIT(), content.getLabelEN()));  //la chiave è "entityLabelMultilingual"
+
+        ZoonEntity zoonEntityContent = zoonEntityUseCase.findById(content.getId(), tenantId);
+
+        List<String> propertyListFromPermissionList = zoonPolicyUseCase.getPropertyListFromPolicyList(zoonEntityContent.getPolicies(), currentUserInfo, tenantId);
+        propertyListFromPermissionList.forEach(property -> itemAsset.put(property, null));
+
+        List<String> structuredPropertyListFromPermissionList = zoonPolicyUseCase.getStructuredPropertyListFromPolicyList(zoonEntityContent.getPolicies(), currentUserInfo, tenantId);
+        structuredPropertyListFromPermissionList.forEach(strProp -> itemAsset.put(strProp, List.of()));
+
+        itemAsset.put(PROPERTY_OWNER, List.of());
+        itemAsset.put(PROPERTY_ZOON_ASSET_VERSION, "");
+        return itemAsset;
+    }
+
+    private LinkedHashMap<String, Object> getRecordStructuredProperty() {
+        LinkedHashMap<String, Object> record = new LinkedHashMap<>();
+        record.put(PROPERTY_STRUCTURED_ID, "structuredPropertyRecordId");
+        record.put("propertyDefinitionName1", "propertyDefinitionValue1");
+        record.put("propertyDefinitionName2", "propertyDefinitionValue2");
+        return record;
+    }
+
+    /**
+     * Per ogni contenuto embedded (asset) la cui chiave compare già nei permessi visibili del
+     * parent item, aggiunge i campi dell'entità contenuta con il prefisso {@code contentName_}
+     * (es. {@code documentoAsset_descrizione}).  Il Client UI li usa per costruire il form del
+     * pannello asset senza richiedere configurazione manuale dei permessi campo-per-campo.
+     */
+    private void injectContentEntityFieldPermissions(ItemPermissionsDTO dto, ZoonEntity entity,
+            String tenantId, Map<String, Object> currentUserInfo) {
+        ArrayList<ZoonContent> contents = entity.getContents();
+        if (contents == null || contents.isEmpty()) return;
+        for (ZoonContent zoonContent : contents) {
+            // Contenuto per riferimento: nessuno scheletro asset è stato creato per lui,
+            // quindi non ha senso iniettare permessi campo-livello prefissati contentName_campo.
+            if (Boolean.TRUE.equals(zoonContent.getByReference())) continue;
+            Reference content = zoonContent.getContent();
+            String contentName = content.getName();
+            boolean isVisibleByPolicy  = dto.getVisible().contains(contentName);
+            boolean isWritableByPolicy = dto.getWritable().contains(contentName);
+            try {
+                ZoonEntity contentEntity = zoonEntityUseCase.findById(content.getId(), tenantId);
+                boolean hasNoPolicies = contentEntity.getPolicies() == null || contentEntity.getPolicies().isEmpty();
+
+                // Skip only when the entity HAS explicit policies but none granted this user access.
+                // When there are no policies at all we fall back to full visibility so the embedded
+                // asset panel and its dedicated tab are not silently hidden.
+                if (!isVisibleByPolicy && !hasNoPolicies) continue;
+
+                List<String> readableFields = zoonPolicyUseCase.getPropertyListFromPolicyList(
+                        contentEntity.getPolicies(), currentUserInfo, tenantId);
+                // Fallback: se l'entità contenuto non ha policy configurate, esponi tutti i suoi
+                // campi (propertyName). Questo evita che la sezione asset appaia vuota quando
+                // non è stata configurata una policy esplicita su documentoAsset o simili.
+                if (readableFields.isEmpty() && hasNoPolicies) {
+                    readableFields = contentEntity.getProperties() == null
+                            ? List.of()
+                            : contentEntity.getProperties().stream()
+                                    .map(ZoonProperty::getPropertyName)
+                                    .filter(name -> name != null && !name.isBlank())
+                                    .collect(Collectors.toList());
+                }
+
+                // Grant the content entity name itself at the top-level permissions so that the
+                // dedicated asset tab (ZoonItemAssetsComponent) can enable action buttons.
+                // The tab checks item.permissions.visible.includes(entityJcrName) as its first gate.
+                boolean isWritable = isWritableByPolicy || hasNoPolicies;
+                if (!dto.getVisible().contains(contentName))   dto.addVisible(contentName);
+                if (!dto.getAddable().contains(contentName))   dto.addAddable(contentName);
+                if (!dto.getRemovable().contains(contentName)) dto.addRemovable(contentName);
+                if (isWritable && !dto.getWritable().contains(contentName)) dto.addWritable(contentName);
+
+                for (String field : readableFields) {
+                    String qualified = contentName + "_" + field;
+                    if (!dto.getVisible().contains(qualified)) dto.addVisible(qualified);
+                    if (isWritable && !dto.getWritable().contains(qualified)) dto.addWritable(qualified);
+                }
+            } catch (Exception e) {
+                log.warn("injectContentEntityFieldPermissions: impossibile caricare contenuto '{}': {}", contentName, e.getMessage());
+            }
+        }
+    }
+
+    /**
+     * Automatically injects 'zoonNote' and 'zoonAttachment' into the permissions DTO
+     * when the entity flags zoonNote/zoonAttachment are enabled, so that the Client UI
+     * shows the notes and attachments tabs without requiring manual MongoDB edits.
+     */
+    private void injectEntityFlagPermissions(ItemPermissionsDTO dto, ZoonEntity entity) {
+        if (entity.isZoonNote()) {
+            if (!dto.getVisible().contains("zoonNote"))  dto.addVisible("zoonNote");
+            if (!dto.getAddable().contains("zoonNote"))  dto.addAddable("zoonNote");
+            if (!dto.getRemovable().contains("zoonNote")) dto.addRemovable("zoonNote");
+        }
+        if (entity.isZoonAttachment()) {
+            if (!dto.getVisible().contains("zoonAttachment"))  dto.addVisible("zoonAttachment");
+            if (!dto.getAddable().contains("zoonAttachment"))  dto.addAddable("zoonAttachment");
+            if (!dto.getRemovable().contains("zoonAttachment")) dto.addRemovable("zoonAttachment");
+        }
+        // Il flag zoonTag sull'entità abilita la gestione tag, come note e allegati.
+        // La capability virtuale "tag" viene derivata automaticamente da questo flag,
+        // senza richiedere la configurazione di tagAddable/tagRemovable nei permessi.
+        if (entity.isZoonTag()) {
+            if (!dto.getVisible().contains(TAG))  dto.addVisible(TAG);
+            if (!dto.getAddable().contains(TAG))  dto.addAddable(TAG);
+            if (!dto.getRemovable().contains(TAG)) dto.addRemovable(TAG);
+        }
+    }
+
+    /**
+     * Rebuilds permissions for stored items from the latest entity definition and the
+     * policies applicable to the current user. ItemDocument contains only the snapshot
+     * produced when the item was created, which becomes stale after entity changes.
+     */
+    private void refreshPermissionsFromLatestEntity(ItemDTO dto, ItemDocument item, String tenantId,
+            Map<String, Object> currentUserInfo, Map<String, ZoonEntity> latestEntityCache) {
+        String entityName = dto.getEntityName();
+        if (entityName == null || entityName.isBlank()) {
+            dto.setPermissions(new ItemPermissionsDTO());
+            return;
+        }
+        try {
+            ZoonEntity entity = getLatestEntity(entityName, tenantId, latestEntityCache);
+            if (entity == null) {
+                dto.setPermissions(new ItemPermissionsDTO());
+                return;
+            }
+
+            List<ZoonPolicy> policies = getCurrentPoliciesForItem(item, entity);
+            List<ZoonJob> jobs = policies.isEmpty()
+                    ? List.of()
+                    : zoonPolicyUseCase.resolveJobsAgainstEntityDefinition(
+                            zoonPolicyUseCase.getJobListFromPolicyList(policies, currentUserInfo, tenantId),
+                            entity);
+            List<ZoonPermission> selectedPermissions = jobs == null || jobs.isEmpty()
+                    ? List.of()
+                    : zoonPolicyUseCase.getPermissionListFromJobList(jobs);
+            List<ZoonPermission> permissions = resolveLatestPermissionDefinitions(
+                    selectedPermissions != null ? selectedPermissions : List.of(),
+                    entity);
+            ItemPermissionsDTO currentPermissions = getPermissionsItemDTO(
+                    permissions);
+
+            // Audit dates are exposed in data for display, but remain system-managed.
+            currentPermissions.getWritable().removeAll(List.of(
+                    PROPERTY_CREATION_DATE, PROPERTY_MODIFICATION_DATE));
+            currentPermissions.getAddable().removeAll(List.of(
+                    PROPERTY_CREATION_DATE, PROPERTY_MODIFICATION_DATE));
+            currentPermissions.getRemovable().removeAll(List.of(
+                    PROPERTY_CREATION_DATE, PROPERTY_MODIFICATION_DATE));
+
+            injectEntityFlagPermissions(currentPermissions, entity);
+            injectContentEntityFieldPermissions(currentPermissions, entity, tenantId, currentUserInfo);
+            dto.setPermissions(currentPermissions);
+        } catch (Exception e) {
+            // Never expose stale permissions if the current policy cannot be evaluated.
+            dto.setPermissions(new ItemPermissionsDTO());
+            log.warn("refreshPermissionsFromLatestEntity fallito per entity '{}': {}", entityName, e.toString(), e);
+        }
+    }
+
+    /**
+     * Policies and jobs determine which permission names apply to the current user, but
+     * their embedded permission objects can belong to an older entity version. Resolve
+     * those selected permissions against the entity's current top-level definitions.
+     */
+    private List<ZoonPermission> resolveLatestPermissionDefinitions(
+            List<ZoonPermission> selectedPermissions, ZoonEntity entity) {
+        List<ZoonPermission> latestDefinitions =
+                entity.getPermissions() != null ? entity.getPermissions() : List.of();
+        if (selectedPermissions.isEmpty() || latestDefinitions.isEmpty()) {
+            return List.of();
+        }
+
+        List<ZoonPermission> resolved = new ArrayList<>();
+        for (ZoonPermission selected : selectedPermissions) {
+            if (selected == null) {
+                continue;
+            }
+            Optional<ZoonPermission> latestById = selected.getId() == null
+                    ? Optional.empty()
+                    : latestDefinitions.stream()
+                            .filter(Objects::nonNull)
+                            .filter(permission -> selected.getId().equals(permission.getId()))
+                            .findFirst();
+            Optional<ZoonPermission> latestByName =
+                    selected.getName() == null || selected.getName().isBlank()
+                            ? Optional.empty()
+                            : latestDefinitions.stream()
+                                    .filter(Objects::nonNull)
+                                    .filter(permission -> selected.getName().equals(permission.getName()))
+                                    .findFirst();
+
+            ZoonPermission latest = latestById.orElseGet(() -> latestByName.orElse(null));
+            if (latest != null && !resolved.contains(latest)) {
+                resolved.add(latest);
+            }
+        }
+        return resolved;
+    }
+
+    private ZoonEntity getLatestEntity(Object entityNameValue, String tenantId,
+            Map<String, ZoonEntity> latestEntityCache) {
+        if (!(entityNameValue instanceof String entityName) || entityName.isBlank()) {
+            return null;
+        }
+        return latestEntityCache.computeIfAbsent(entityName, name -> {
+            try {
+                return zoonEntityUseCase.findByNameLastVersion(name, tenantId);
+            } catch (Exception e) {
+                return null;
+            }
+        });
+    }
+
+    /**
+     * A workflow item must retain the policy of its current node. Looking at all entity
+     * policies would incorrectly merge permissions belonging to other workflow states.
+     * Policy ids can change with entity versioning, so the stable node policy name is
+     * used as a fallback when the persisted id is no longer present.
+     */
+    private List<ZoonPolicy> getCurrentPoliciesForItem(ItemDocument item, ZoonEntity entity) {
+        List<ZoonPolicy> entityPolicies = entity.getPolicies() != null ? entity.getPolicies() : List.of();
+        TaskSummaryDocument taskSummary = item.getTaskSummary();
+        ZoonNodeDocument node = taskSummary != null ? taskSummary.getZoonWorkflowNode() : null;
+        if (taskSummary == null) {
+            return entityPolicies;
+        }
+        if (node == null) {
+            return List.of();
+        }
+
+        if (node.getPolicyId() != null) {
+            Optional<ZoonPolicy> policyById = entityPolicies.stream()
+                    .filter(policy -> node.getPolicyId().equals(policy.getId()))
+                    .findFirst();
+            if (policyById.isPresent()) {
+                return List.of(policyById.get());
+            }
+        }
+        if (node.getPolicyName() == null || node.getPolicyName().isBlank()) {
+            return List.of();
+        }
+        return entityPolicies.stream()
+                .filter(policy -> node.getPolicyName().equals(policy.getName()))
+                .findFirst()
+                .map(List::of)
+                .orElseGet(List::of);
+    }
+
+    private ItemPermissionsDTO getPermissionsItemDTO(List<ZoonPermission> zoonPermissionList) {
+        ItemPermissionsDTO itemPermissionsDTO = new ItemPermissionsDTO();
+        for (ZoonPermission permission : zoonPermissionList) {
+            if (permission.getReadableComponent() != null) permission.getReadableComponent().forEach(elem -> itemPermissionsDTO.addVisible(elem.getName()));
+            if (permission.getWritableComponent() != null) permission.getWritableComponent().forEach(elem -> itemPermissionsDTO.addWritable(elem.getName()));
+            if (permission.getAddableComponent() != null) permission.getAddableComponent().forEach(elem -> itemPermissionsDTO.addAddable(elem.getName()));
+            if (permission.getRemovableComponent() != null) permission.getRemovableComponent().forEach(elem -> itemPermissionsDTO.addRemovable(elem.getName()));
+            // tagAddable/tagRemovable sui permessi sono stati sostituiti dal flag zoonTag
+            // sull'entità. I valori legacy vengono ancora letti per compatibilità con entità
+            // esistenti non ancora migrate, ma la fonte primaria è injectEntityFlagPermissions().
+            if (permission.isTagAddable() || permission.isTagRemovable()) {
+                if (!itemPermissionsDTO.getVisible().contains(TAG)) itemPermissionsDTO.addVisible(TAG);
+            }
+            if (permission.isTagAddable() && !itemPermissionsDTO.getAddable().contains(TAG)) {
+                itemPermissionsDTO.addAddable(TAG);
+            }
+            if (permission.isTagRemovable() && !itemPermissionsDTO.getRemovable().contains(TAG)) {
+                itemPermissionsDTO.addRemovable(TAG);
+            }
+        }
+        return itemPermissionsDTO;
+    }
+
+    private List<ItemActionDTO> getActionsItemDTO(List<ZoonAction> zoonActionList) {
+        List<ItemActionDTO> response = new ArrayList<>();
+        for (ZoonAction action : zoonActionList) {
+            ItemActionDTO itemActionDTO = new ItemActionDTO();
+            itemActionDTO.setName(action.getName());
+            itemActionDTO.setColor(action.getIconColor());
+            itemActionDTO.setIcon(action.getIcon());
+            itemActionDTO.setSystem(false);
+            itemActionDTO.setLabelMultilingual(action.getLabel());
+            itemActionDTO.setDisabledIf(action.getDisabledCondition());
+            itemActionDTO.setHiddenIf(action.getHidingCondition());
+            itemActionDTO.setPostAction(action.getPostExecutionScript());
+            itemActionDTO.setPreAction(action.getPreExecutionScript());
+            itemActionDTO.setConfirmationMessage(action.getConfirmationMessage());
+            itemActionDTO.setActionType(action.getType().toString());
+            itemActionDTO.setRequired(action.getComponents() != null ? action.getComponents().stream().map(Component::getName).toList() : List.of());
+            response.add(itemActionDTO);
+        }
+        return response;
+    }
+
+    private LinkedHashMap<String, List<String>> getRequiredAssetItemDTO(ZoonEntity zoonEntity, String tenantId, Map<String, Object> currentUserInfo) {
+        ArrayList<ZoonContent> contentList = zoonEntity.getContents();
+        LinkedHashMap<String, List<String>> requiredAssets = new LinkedHashMap<>();
+        for (ZoonContent zoonContent : contentList) {
+            // Contenuto per riferimento: nessun asset embedded da salvare, quindi nessun
+            // requiredAsset da calcolare per lui.
+            if (Boolean.TRUE.equals(zoonContent.getByReference())) continue;
+            Reference content = zoonContent.getContent();
+            // Il tenant arriva dal contesto della richiesta: ZoonEntityService.findById non popola
+            // tenantId sull'entità di dominio, quindi leggerlo dall'entità (padre o contenuta)
+            // restituirebbe null e la query fallirebbe con DATABASE_NAME_NULL.
+            ZoonEntity entityNameById = zoonEntityUseCase.findById(content.getId(), tenantId);
+            List<ZoonAction> actionList = zoonPolicyUseCase.getActionListFromJobList(
+                    zoonPolicyUseCase.resolveJobsAgainstEntityDefinition(
+                            zoonPolicyUseCase.getJobListFromPolicyList(entityNameById.getPolicies(), currentUserInfo, tenantId),
+                            entityNameById));
+            actionList.stream().map(ZoonAction::getComponents).forEach(contentsList -> requiredAssets.put(content.getName(), contentsList.stream().map(Component::getName).toList()));
+        }
+        return requiredAssets;
+    }
+    //MOK DI RIFERIMENTO NON ELIMINARE
+    public LinkedHashMap<String, Object> getWeakReferenceInfo(Item item, ZoonEntity zoonEntity) {
+        LinkedHashMap<String, Object> response = new LinkedHashMap();
+        response.put(PROPERTY_ITEM_ID, item.getId().toString());
+        response.put(PROPERTY_ENTITY_NAME, item.getEntityName());
+        response.put(PROPERTY_ENTITY_LABEL_MULTILINGUAL, zoonEntity.getLabelSingle());
+        response.put(PROPERTY_REPR, item.getTitle());
+        return response;
+    }
+
+    @Override
+    public void updateWorkflowInfo(ObjectId itemId, String tenantId, String collectionName, String assigneeProfileId, TaskSummaryDocument taskSummary) {
+
+        log.info("Update taskSummary for itemId: {}", itemId);
+
+        if (org.apache.commons.lang3.StringUtils.isEmpty(tenantId)) {
+            throw new IllegalArgumentException(DATABASE_NAME_NULL_ERROR_CODE);
+        }
+        if (org.apache.commons.lang3.StringUtils.isEmpty(collectionName)) {
+            throw new IllegalArgumentException(COLLECTION_NAME_NULL_ERROR_CODE);
+        }
+        if (itemId == null || itemId.toHexString().isEmpty()) {
+            throw new IllegalArgumentException(DOCUMENT_ID_NULL_ERROR_CODE);
+        }
+
+        mongoDbOutputPort.replaceFieldValue(itemId, "taskSummary", taskSummary, null, null, tenantId, collectionName, assigneeProfileId);
+    }
+}

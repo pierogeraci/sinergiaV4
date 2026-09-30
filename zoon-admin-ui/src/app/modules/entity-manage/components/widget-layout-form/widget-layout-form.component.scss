@@ -1,0 +1,176 @@
+:host {
+  display: block;
+  box-sizing: border-box;
+  max-height:calc(100vh - 122px);
+}
+
+/* Se usi una classe già presente nel template */
+.zs-height-container {
+  height:100vh;
+  box-sizing: border-box;
+  overflow: auto;
+}
+
+/* Contenitore principale (non sovrascrive bootstrap) */
+.container-fluid {
+  width: 100%;
+  padding-right: 1rem;
+  padding-left: 1rem;
+}
+
+/* Header della griglia con numeri colonna */
+.grid-header {
+  display: flex;
+  width: 100%;
+  margin-bottom: 0.5rem;
+
+  > div {
+    flex: 1 1 0;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 500;
+    color: #555;
+    border: 1px solid #ddd;
+    padding: 2px 0;
+    background: #f9f9f9;
+    box-sizing: border-box;
+  }
+}
+
+/* Selettore dispositivi */
+.device-selector {
+  margin-bottom: 1rem;
+
+  button {
+    //border: 1px solid #ccc;
+    //border-radius: 6px;
+    ////background: #fff;
+    //transition: all 0.15s;
+    //padding: 6px 10px;
+    //display: inline-flex;
+    //align-items: center;
+
+    &.active {
+    //  background: #1976d2;
+    //  color: #fff;
+      border-color: red;//#1976d2;
+    }
+  }
+}
+
+/* Accordion */
+mat-expansion-panel {
+  margin-bottom: 10px;
+  width: 100%;
+
+  mat-expansion-panel-header {
+    background: #fff;
+    border-bottom: 1px solid #eee;
+    mat-panel-title { font-weight: 600; }
+  }
+}
+
+/* Wrapper delle colonne dei field:
+   non impostare width:100% qui, lascia gestire Bootstrap */
+.field-wrapper {
+  padding: 0.25rem;
+  box-sizing: border-box;
+}
+
+/* Card dei campi */
+.field-card {
+  border-radius: 8px;
+  border: 1px solid #e0e0e0;
+  box-shadow: none;
+  transition: transform 0.12s ease;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 0.6rem;
+
+  &:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 6px 18px rgba(0,0,0,0.06);
+  }
+
+  strong { display: block; font-size: 14px; }
+  small { font-size: 12px; color: #666; }
+}
+
+/* Sidebar campi disponibili */
+.sidebar-fields {
+  background: #fafafa;
+  border-left: 1px solid #eee;
+  padding: 0.75rem;
+  min-height: 100%;
+
+  h6 { font-weight: 600; margin-bottom: 0.5rem; }
+
+  mat-list-item {
+    font-size: 13px;
+    padding: 6px 0;
+    cursor: pointer;
+
+    &:hover { background: #eef7ff; }
+  }
+}
+
+/* assicura che le righe bootstrap non abbiano overflow laterale dovuto a padding dei children */
+.row > [class^="col-"] {
+  display: block;
+}
+
+.cdk-drag-preview {
+  background: white;
+  border: 1px solid #ccc;
+  padding: 4px 8px;
+  border-radius: 4px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+}
+
+.cdk-drag-placeholder {
+  opacity: 0.3;
+}
+
+.sidebar-fields mat-list-item {
+  cursor: grab;
+}
+
+.cdk-drop-list {
+  min-height: 40px;
+  display: block;
+  border: 1px dashed #ccc;
+  padding: 5px;
+  background: #fafafa;
+}
+
+.cdk-drag {
+  cursor: move;
+}
+
+.cdk-drag-preview {
+  box-sizing: border-box;
+  border-radius: 4px;
+  box-shadow: 0 5px 5px -3px rgba(0,0,0,.2),
+  0 8px 10px 1px rgba(0,0,0,.14),
+  0 3px 14px 2px rgba(0,0,0,.12);
+}
+
+.cdk-drag-placeholder {
+  opacity: 0;
+}
+
+.row-drop {
+  display: flex;
+  flex-wrap: wrap;
+  width: 100%;
+  margin-bottom: 8px;
+
+  // 👇 Questo permette al layout a griglia di funzionare correttamente
+  > .box {
+    padding: 4px;
+  }
+}
+
+

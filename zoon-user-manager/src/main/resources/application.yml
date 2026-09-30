@@ -1,0 +1,91 @@
+server:
+  port: 8082
+  servlet:
+    context-path: /zoon-user-manager
+logging:
+  level:
+    org.springframework.web: OFF
+    org.hibernate: ERROR
+    it.hndigee.zoon.user: DEBUG
+    org.hibernate.type.descriptor.sql.BasicBinder: TRACE
+  file:
+    name: logs/zoon-user-manager.log
+springdoc:
+  swagger-ui:
+    enabled: true
+spring:
+  application:
+    name: zoon-user-manager
+  profiles:
+    active: "dev"
+  main:
+    allow-circular-references: true
+  jmx:
+    default-domain: zoon-user-manager
+  freemarker:
+    check-template-location: false
+  liquibase:
+    change-log: classpath:liquibase/changelog/db.changelog-master.xml
+    enabled: true
+  jpa:
+    database: POSTGRESQL
+    show-sql: true
+    properties:
+      hibernate:
+        default_schema: zoon_user_manager
+        jdbc:
+          lob:
+            non_contextual_creation: true
+    open-in-view: true
+  datasource:
+    url: ${POSTGRES_URI:jdbc:postgresql://${PGHOST}:${PGPORT}/${PGDATABASE}}
+    username: ${POSTGRES_USER:${PGUSER}}
+    password: ${POSTGRES_PWD:${PGPASSWORD}}
+    driverClassName: org.postgresql.Driver
+    hikari:
+      minimumIdle: 1
+      maximumPoolSize: 3
+  sql:
+    init:
+      platform: postgres
+url:
+  logManagerSystem: ${MICROSERVICE_LOG_SYSMANAGER_URL:http://localhost:8080}/log-manager/logs/system/
+  zoonEngineHost: ${ZOON_ENGINE_WSIMPL_URL:http://localhost:8085}/ws-impl
+---
+#AUTH MODE
+auth:
+  mode: ${AUTH_MODE:keycloak}
+
+---
+#DEV
+spring:
+  config:
+    activate:
+      on-profile: dev
+springdoc:
+  swagger-ui:
+    enabled: true
+cors:
+
+
+---
+#PROD
+spring:
+  config:
+    activate:
+      on-profile: prod
+springdoc:
+  swagger-ui:
+    enabled: false
+cors:
+
+---
+#HEADERS
+headers:
+  username: x-username
+  tenant: x-tenant-id
+  role: x-role-id
+  group: x-group-id
+  profile: x-profile-id
+  userid: x-user-id
+  traceid: x-trace-id

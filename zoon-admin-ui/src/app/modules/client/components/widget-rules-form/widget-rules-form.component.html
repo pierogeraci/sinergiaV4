@@ -1,0 +1,168 @@
+<div class="container-fluid ms-2 px-4 pt-4 zs-bg-white position-relative zs-height-container zs-scrollbar"
+     *ngIf="!isLoading">
+  <div class="row">
+    <div class="col-lg-7 col-md-6 col-sm-12 px-3">
+      <!-- Title -->
+      <ng-container *ngIf="!!idRule">
+        <div class="zs-font-size--16 zs-font-weight--500 zs-text-color--dark zs-line-height--1_8">
+          {{ ruleObj?.name }}
+        </div>
+      </ng-container>
+      <ng-container *ngIf="!idRule">
+        <div class="zs-font-size--16 zs-font-weight--500 zs-text-color--orange zs-line-height--1_8">
+          {{ "form.rules.new-title" | translate }}
+        </div>
+      </ng-container>
+      <!-- Subtitle -->
+      <p
+        class="zs-font-size--16 zs-text-color--warmgrey">{{ "form.rules.title" | translate }}</p>
+    </div>
+    <ng-container *ngIf="!!idRule">
+      <div class="col-lg-5 col-md-6 col-sm-12 zs-bg-whitesmoke d-flex align-items-center p-0">
+        <div class="p-3">
+          <p class="zs-font-size--14 zs-text-color--alluminium mb-0">
+            <strong>{{ 'form.creationDate-label' | translate }}</strong>
+            {{ ruleObj?.creationDate | date : 'dd/MM/yyyy HH:mm' }}
+            <strong>{{ ruleObj?.creationUser }}</strong>
+          </p>
+          <p class="zs-font-size--14 zs-text-color--alluminium mb-0">
+            <strong>{{ 'form.latModifiedDate-label' | translate }}</strong>
+            {{ ruleObj?.modificationDate | date : 'dd/MM/yyyy HH:mm' }}
+            <strong>{{ ruleObj?.modificationUser }}</strong>
+          </p>
+        </div>
+      </div>
+    </ng-container>
+
+    <form [formGroup]="rulesForm" class="container-fluid mt-5">
+
+      <!--  name -->
+      <div class="row gx-5 mt-3">
+        <div class="col-lg-6 col-md-6 col-sm-12 d-flex align-items-center">
+          <mat-form-field appearance="fill" class="w-100">
+            <mat-label>{{ 'form.rules.label.name' | translate }}</mat-label>
+            <input placeholder="{{'form.rules.placeholder.name' | translate}}"
+                   matInput
+                   formControlName="name"
+            >
+            <mat-hint>{{ 'form.rules.hint.name' | translate }}</mat-hint>
+            @if (rulesForm.get('name')?.invalid && rulesForm.get('name')?.touched) {
+              <mat-error>{{ 'form.invalid-value' | translate }}</mat-error>
+            }
+          </mat-form-field>
+        </div>
+      </div>
+
+      <!--  description -->
+      <div class="row gx-5 mt-3">
+        <div class="col-12 d-flex align-items-center">
+          <mat-form-field appearance="fill" class="w-100">
+            <mat-label>{{ 'form.rules.label.description' | translate }}</mat-label>
+            <textarea placeholder="{{'form.rules.placeholder.description' | translate}}"
+                      matInput
+                      rows="3"
+                      formControlName="description">
+            </textarea>
+            <mat-hint>{{ 'form.rules.hint.description' | translate }}</mat-hint>
+          </mat-form-field>
+        </div>
+      </div>
+
+      <!-- language / type -->
+      <div class="row gx-5 mt-3">
+        <div class="col-lg-6 col-md-6 col-sm-12 d-flex align-items-center">
+          <mat-form-field class="w-100" appearance="fill">
+            <mat-label>{{ 'form.rules.label.language' | translate }}</mat-label>
+            <mat-select formControlName="language" placeholder="{{'form.rules.placeholder.language' | translate}}"
+                        (selectionChange)="changeLanguage($event)">
+              <option></option>
+              <mat-option *ngFor="let lang of languageOption" [value]="lang">
+                {{ lang }}
+              </mat-option>
+            </mat-select>
+            @if (rulesForm.get('language')?.invalid && rulesForm.get('language')?.touched) {
+              <mat-error>{{ 'form.invalid-value' | translate }}</mat-error>
+            }
+          </mat-form-field>
+        </div>
+
+        <div class="col-lg-6 col-md-6 col-sm-12 d-flex align-items-center">
+          <mat-form-field class="w-100" appearance="fill">
+            <mat-label>{{ 'form.rules.label.usage' | translate }}</mat-label>
+            <mat-select formControlName="usage" placeholder="{{'form.rules.placeholder.usage' | translate}}"
+                        (selectionChange)="changeType($event)">
+              <option></option>
+              <mat-option *ngFor="let type of typesRule" [value]="type">
+                {{ usageLabel(type) }}
+              </mat-option>
+            </mat-select>
+            @if (rulesForm.get('usage')?.invalid && rulesForm.get('usage')?.touched) {
+              <mat-error>{{ 'form.invalid-value' | translate }}</mat-error>
+            }
+          </mat-form-field>
+        </div>
+      </div>
+      <!-- Rule code -->
+      <div class="row gx-5 mt-3">
+        <div class="col-12 d-flex align-items-center">
+          <div class="w-100 mb-4">
+            <label class="mb-1 d-block">{{ 'form.rules.label.code' | translate }}</label>
+            <div class="zs-monaco-bordered p-1">
+              <ngx-monaco-editor
+                [options]="editorOptions"
+                formControlName="code"
+                style="height:300px; display:block;" class="w-100 zs-scrollbar">
+              </ngx-monaco-editor>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ACTION -->
+      <div class="d-flex justify-content-end mt-3">
+        <div class="col-md-12 mb-4">
+          <div class="d-flex justify-content-end flex-wrap m-0 sm-m-0 m-lg-2" [ngClass]="{'float-end': !idRule}">
+            <button mat-stroked-button
+                    class="zs-border-darkblue zs-text-uppercase zs-letter-spacing--05 mb-sm-2 me-2 ms-lg-5 ms-md-4 ms-0 mb-2"
+                    matTooltip="{{'form.undo' | translate}}">
+              {{ 'form.undo' | translate }}
+            </button>
+            <!-- save button-->
+            <button type="button" mat-stroked-button
+                    (click)="testRule()"
+                    [disabled]="!canTestRule()"
+                    class="zs-border-darkblue zs-text-uppercase zs-letter-spacing--05 mb-sm-2 me-2 mb-2"
+                    matTooltip="{{'dialog.rule-test.run' | translate}}">
+              {{ 'dialog.rule-test.run' | translate }}
+            </button>
+            <button type="button" mat-flat-button [color]="'primary'"
+                    (click)="saveRule()"
+                    [disabled]="rulesForm.invalid"
+                    class="zs-text-uppercase zs-letter-spacing--05 mb-sm-2 me-2 mb-2"
+                    matTooltip="{{'form.save' | translate}}">
+              {{ 'form.save' | translate }}
+            </button>
+            <button *ngIf="!!idRule" type="button" mat-flat-button [color]="'warn'"
+                    class="zs-text-uppercase zs-letter-spacing--05 me-sm-2 mb-2"
+                    (click)="deleteRule()"
+                    matTooltip="{{'form.delete' | translate}}">
+              {{ 'form.delete' | translate }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Spinner -->
+<div *ngIf="isLoading">
+  <div
+    class="position-absolute zs-position-top--50 zs-position-start--50 zs-position-translate--middle w-100 h-100 zs-bg-overlay zs-zindex--999">
+    <mat-progress-spinner strokeWidth="2" [diameter]="50"
+                          color="primary"
+                          mode="indeterminate"
+                          class="mx-auto position-absolute zs-position-top--50 zs-position-start--50 zs-position-translate--middle">
+    </mat-progress-spinner>
+  </div>
+</div>

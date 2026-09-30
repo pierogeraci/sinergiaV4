@@ -1,0 +1,82 @@
+server:
+  port: ${PORT:8090}
+  servlet:
+    context-path: /zoon-api
+
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+logging:
+  level:
+    org.springframework.web: OFF
+    it.hndigee.zoon.api: DEBUG
+  file:
+    name: logs/zoon-api.log
+springdoc:
+  swagger-ui:
+    enabled: true
+spring:
+  application:
+    name: zoon-api
+  profiles:
+    active: "dev"
+  jmx:
+    default-domain: zoon-api
+  freemarker:
+    check-template-location: false
+url:
+  logManagerSystem: ${MICROSERVICE_LOG_SYSMANAGER_URL:http://localhost:8080}/log-manager/logs/system/
+  core: ${MICROSERVICE_CORE_URL:http://localhost:8088}/zoon-core/
+mllp:
+  port: 50019
+---
+#DEV
+spring:
+  config:
+    activate:
+      on-profile: dev
+springdoc:
+  swagger-ui:
+    enabled: true
+cors:
+  url: ${CORS_URL:http://localhost:4200}
+
+---
+#PROD
+spring:
+  config:
+    activate:
+      on-profile: prod
+springdoc:
+  swagger-ui:
+    enabled: false
+cors:
+  url: ${CORS_URL:http://localhost:4200}
+
+---
+#KEYCLOAK
+keycloak:
+  realm-claim-name: realm
+  group-claim-name: groupMembership
+  role-claim-name: roles
+  keycloak-claim-name: sub
+  username-claim-name: preferred_username
+  fullname-claim-name: name
+  email-claim-name: email
+
+---
+#HEADERS
+headers:
+  username: x-username
+  tenant: x-tenant-id
+  role: x-role-id
+  group: x-group-id
+  profile: x-profile-id

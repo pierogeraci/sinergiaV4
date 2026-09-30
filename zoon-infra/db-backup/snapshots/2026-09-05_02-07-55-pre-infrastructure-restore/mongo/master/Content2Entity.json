@@ -1,0 +1,31 @@
+[
+  {
+    "_id": {
+      "$oid": "6a8722c30a68860a98353dec"
+    },
+    "contentId": {
+      "$oid": "6a8722c30a68860a98353deb"
+    },
+    "referenceId": {
+      "$oid": "6a8721f60a68860a98353ccb"
+    },
+    "childrenIds": [
+      {
+        "$oid": "6a9b6a69fdc2ce716ae035a1"
+      }
+    ],
+    "creationUser": "admin",
+    "creationDate": {
+      "$date": {
+        "$numberLong": "1787241155321"
+      }
+    },
+    "modificationUser": "admin",
+    "modificationDate": {
+      "$date": {
+        "$numberLong": "1787241155321"
+      }
+    },
+    "_class": "it.hndigee.zoonengine.infrastructure.persistence.entity.Content2EntityDocument"
+  }
+]

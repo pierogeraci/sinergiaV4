@@ -1,0 +1,157 @@
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+ :: Spring Boot ::                (v2.6.6)
+
+2026-08-14 12:06:08.040  INFO [log-manager,,] 13684 --- [           main] it.hndigee.zoon.log.manager.Application  : Starting Application v1.6.0 using Java 11.0.32 on NB-GERACI with PID 13684 (C:\Piero\sinergia\local-windows\builds\log-manager-1.6.0.jar started by p.geraci in C:\Piero\sinergia\local-windows)
+2026-08-14 12:06:08.042 DEBUG [log-manager,,] 13684 --- [           main] it.hndigee.zoon.log.manager.Application  : Running with Spring Boot v2.6.6, Spring v5.3.18
+2026-08-14 12:06:08.043  INFO [log-manager,,] 13684 --- [           main] it.hndigee.zoon.log.manager.Application  : The following 1 profile is active: "dev"
+2026-08-14 12:06:09.174  INFO [log-manager,,] 13684 --- [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-08-14 12:06:09.300  INFO [log-manager,,] 13684 --- [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 115 ms. Found 5 JPA repository interfaces.
+2026-08-14 12:06:09.705  INFO [log-manager,,] 13684 --- [           main] o.s.cloud.context.scope.GenericScope     : BeanFactory id=3b6886d7-24aa-3781-bd56-804ca6130041
+2026-08-14 12:06:10.953  INFO [log-manager,,] 13684 --- [           main] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat initialized with port(s): 8080 (http)
+2026-08-14 12:06:10.968  INFO [log-manager,,] 13684 --- [           main] o.apache.catalina.core.StandardService   : Starting service [Tomcat]
+2026-08-14 12:06:10.969  INFO [log-manager,,] 13684 --- [           main] org.apache.catalina.core.StandardEngine  : Starting Servlet engine: [Apache Tomcat/9.0.60]
+2026-08-14 12:06:11.059  INFO [log-manager,,] 13684 --- [           main] o.a.c.c.C.[.[localhost].[/log-manager]   : Initializing Spring embedded WebApplicationContext
+2026-08-14 12:06:11.060  INFO [log-manager,,] 13684 --- [           main] w.s.c.ServletWebServerApplicationContext : Root WebApplicationContext: initialization completed in 2956 ms
+2026-08-14 12:06:11.762  INFO [log-manager,,] 13684 --- [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...
+2026-08-14 12:06:12.022  INFO [log-manager,,] 13684 --- [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.
+2026-08-14 12:06:12.262  INFO [log-manager,,] 13684 --- [           main] liquibase.database                       : Set default schema name to public
+2026-08-14 12:06:13.108  INFO [log-manager,,] 13684 --- [           main] liquibase.executor                       : Changelog query completed.
+2026-08-14 12:06:13.112  INFO [log-manager,,] 13684 --- [           main] liquibase.executor                       : Changelog query completed.
+2026-08-14 12:06:13.116  INFO [log-manager,,] 13684 --- [           main] liquibase.executor                       : Changelog query completed.
+2026-08-14 12:06:13.118  INFO [log-manager,,] 13684 --- [           main] liquibase.executor                       : Changelog query completed.
+2026-08-14 12:06:13.123  INFO [log-manager,,] 13684 --- [           main] liquibase.executor                       : Changelog query completed.
+2026-08-14 12:06:13.124  INFO [log-manager,,] 13684 --- [           main] liquibase.lockservice                    : Successfully acquired change log lock
+2026-08-14 12:06:13.147  INFO [log-manager,,] 13684 --- [           main] liquibase.changelog                      : Creating database history table with name: public.databasechangelog
+2026-08-14 12:06:13.155  INFO [log-manager,,] 13684 --- [           main] liquibase.executor                       : Changelog query completed.
+2026-08-14 12:06:13.157  INFO [log-manager,,] 13684 --- [           main] liquibase.changelog                      : Reading from public.databasechangelog
+2026-08-14 12:06:13.160  INFO [log-manager,,] 13684 --- [           main] liquibase.executor                       : Changelog query completed.
+2026-08-14 12:06:13.162  INFO [log-manager,,] 13684 --- [           main] liquibase.executor                       : Changelog query completed.
+Running Changeset: liquibase/changelog/db.changelog_001_v0.0.1.xml::000-log_manager-schema::stefano.pirone
+2026-08-14 12:06:13.283  INFO [log-manager,,] 13684 --- [           main] liquibase.changelog                      : Marking ChangeSet: "liquibase/changelog/db.changelog_001_v0.0.1.xml::000-log_manager-schema::stefano.pirone" as ran despite precondition failure due to onFail='MARK_RAN':
+          liquibase/changelog/db.changelog-master.xml : SQL Precondition failed.  Expected '0' got '1'
+
+2026-08-14 12:06:13.287  INFO [log-manager,,] 13684 --- [           main] liquibase.executor                       : Changelog query completed.
+2026-08-14 12:06:13.290  INFO [log-manager,,] 13684 --- [           main] liquibase.executor                       : Changelog query completed.
+Running Changeset: liquibase/changelog/db.changelog_001_v0.0.1.xml::010-ana_log_utn_tab::stefano.pirone
+2026-08-14 12:06:13.309  INFO [log-manager,,] 13684 --- [           main] liquibase.changelog                      : Marking ChangeSet: "liquibase/changelog/db.changelog_001_v0.0.1.xml::010-ana_log_utn_tab::stefano.pirone" as ran despite precondition failure due to onFail='MARK_RAN':
+          liquibase/changelog/db.changelog-master.xml : Not precondition failed
+
+2026-08-14 12:06:13.311  INFO [log-manager,,] 13684 --- [           main] liquibase.executor                       : Changelog query completed.
+Running Changeset: liquibase/changelog/db.changelog_001_v0.0.1.xml::011-idx-ana_log_utn_tab-ide_ppo::stefano.pirone
+2026-08-14 12:06:13.328 ERROR [log-manager,,] 13684 --- [           main] liquibase.changelog                      : ChangeSet liquibase/changelog/db.changelog_001_v0.0.1.xml::011-idx-ana_log_utn_tab-ide_ppo::stefano.pirone encountered an exception.
+2026-08-14 12:06:13.329  INFO [log-manager,,] 13684 --- [           main] liquibase                                : Update command encountered an exception.
+2026-08-14 12:06:13.332  INFO [log-manager,,] 13684 --- [           main] liquibase.executor                       : Changelog query completed.
+2026-08-14 12:06:13.332  INFO [log-manager,,] 13684 --- [           main] liquibase.lockservice                    : Successfully released change log lock
+2026-08-14 12:06:13.333  WARN [log-manager,,] 13684 --- [           main] ConfigServletWebServerApplicationContext : Exception encountered during context initialization - cancelling refresh attempt: org.springframework.beans.factory.BeanCreationException: Error creating bean with name 'liquibase' defined in class path resource [org/springframework/boot/autoconfigure/liquibase/LiquibaseAutoConfiguration$LiquibaseConfiguration.class]: Invocation of init method failed; nested exception is liquibase.exception.LiquibaseException: liquibase.exception.MigrationFailedException: Migration failed for changeset liquibase/changelog/db.changelog_001_v0.0.1.xml::011-idx-ana_log_utn_tab-ide_ppo::stefano.pirone:
+     Reason: liquibase.exception.DatabaseException: ERROR: relation "ana_log_utn_idx" already exists [Failed SQL: (0) CREATE INDEX ana_log_utn_idx ON log_manager.ana_log_utn_tab(ide_ppo)]
+2026-08-14 12:06:13.334  INFO [log-manager,,] 13684 --- [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Shutdown initiated...
+2026-08-14 12:06:13.339  INFO [log-manager,,] 13684 --- [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Shutdown completed.
+2026-08-14 12:06:13.344  INFO [log-manager,,] 13684 --- [           main] o.apache.catalina.core.StandardService   : Stopping service [Tomcat]
+2026-08-14 12:06:13.360  INFO [log-manager,,] 13684 --- [           main] ConditionEvaluationReportLoggingListener :
+
+Error starting ApplicationContext. To display the conditions report re-run your application with 'debug' enabled.
+2026-08-14 12:06:13.390 ERROR [log-manager,,] 13684 --- [           main] o.s.boot.SpringApplication               : Application run failed
+
+org.springframework.beans.factory.BeanCreationException: Error creating bean with name 'liquibase' defined in class path resource [org/springframework/boot/autoconfigure/liquibase/LiquibaseAutoConfiguration$LiquibaseConfiguration.class]: Invocation of init method failed; nested exception is liquibase.exception.LiquibaseException: liquibase.exception.MigrationFailedException: Migration failed for changeset liquibase/changelog/db.changelog_001_v0.0.1.xml::011-idx-ana_log_utn_tab-ide_ppo::stefano.pirone:
+     Reason: liquibase.exception.DatabaseException: ERROR: relation "ana_log_utn_idx" already exists [Failed SQL: (0) CREATE INDEX ana_log_utn_idx ON log_manager.ana_log_utn_tab(ide_ppo)]
+        at org.springframework.beans.factory.support.AbstractAutowireCapableBeanFactory.initializeBean(AbstractAutowireCapableBeanFactory.java:1804) ~[spring-beans-5.3.18.jar!/:5.3.18]
+        at org.springframework.beans.factory.support.AbstractAutowireCapableBeanFactory.doCreateBean(AbstractAutowireCapableBeanFactory.java:620) ~[spring-beans-5.3.18.jar!/:5.3.18]
+        at org.springframework.beans.factory.support.AbstractAutowireCapableBeanFactory.createBean(AbstractAutowireCapableBeanFactory.java:542) ~[spring-beans-5.3.18.jar!/:5.3.18]
+        at org.springframework.beans.factory.support.AbstractBeanFactory.lambda$doGetBean$0(AbstractBeanFactory.java:335) ~[spring-beans-5.3.18.jar!/:5.3.18]
+        at org.springframework.beans.factory.support.DefaultSingletonBeanRegistry.getSingleton(DefaultSingletonBeanRegistry.java:234) ~[spring-beans-5.3.18.jar!/:5.3.18]
+        at org.springframework.beans.factory.support.AbstractBeanFactory.doGetBean(AbstractBeanFactory.java:333) ~[spring-beans-5.3.18.jar!/:5.3.18]
+        at org.springframework.beans.factory.support.AbstractBeanFactory.getBean(AbstractBeanFactory.java:208) ~[spring-beans-5.3.18.jar!/:5.3.18]
+        at org.springframework.beans.factory.support.AbstractBeanFactory.doGetBean(AbstractBeanFactory.java:322) ~[spring-beans-5.3.18.jar!/:5.3.18]
+        at org.springframework.beans.factory.support.AbstractBeanFactory.getBean(AbstractBeanFactory.java:208) ~[spring-beans-5.3.18.jar!/:5.3.18]
+        at org.springframework.context.support.AbstractApplicationContext.getBean(AbstractApplicationContext.java:1154) ~[spring-context-5.3.18.jar!/:5.3.18]
+        at org.springframework.context.support.AbstractApplicationContext.finishBeanFactoryInitialization(AbstractApplicationContext.java:908) ~[spring-context-5.3.18.jar!/:5.3.18]
+        at org.springframework.context.support.AbstractApplicationContext.refresh(AbstractApplicationContext.java:583) ~[spring-context-5.3.18.jar!/:5.3.18]
+        at org.springframework.boot.web.servlet.context.ServletWebServerApplicationContext.refresh(ServletWebServerApplicationContext.java:145) ~[spring-boot-2.6.6.jar!/:2.6.6]
+        at org.springframework.boot.SpringApplication.refresh(SpringApplication.java:740) ~[spring-boot-2.6.6.jar!/:2.6.6]
+        at org.springframework.boot.SpringApplication.refreshContext(SpringApplication.java:415) ~[spring-boot-2.6.6.jar!/:2.6.6]
+        at org.springframework.boot.SpringApplication.run(SpringApplication.java:303) ~[spring-boot-2.6.6.jar!/:2.6.6]
+        at org.springframework.boot.SpringApplication.run(SpringApplication.java:1312) ~[spring-boot-2.6.6.jar!/:2.6.6]
+        at org.springframework.boot.SpringApplication.run(SpringApplication.java:1301) ~[spring-boot-2.6.6.jar!/:2.6.6]
+        at it.hndigee.zoon.log.manager.Application.main(Application.java:38) ~[classes!/:1.6.0]
+        at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method) ~[na:na]
+        at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:62) ~[na:na]
+        at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43) ~[na:na]
+        at java.base/java.lang.reflect.Method.invoke(Method.java:566) ~[na:na]
+        at org.springframework.boot.loader.MainMethodRunner.run(MainMethodRunner.java:49) ~[log-manager-1.6.0.jar:1.6.0]
+        at org.springframework.boot.loader.Launcher.launch(Launcher.java:108) ~[log-manager-1.6.0.jar:1.6.0]
+        at org.springframework.boot.loader.Launcher.launch(Launcher.java:58) ~[log-manager-1.6.0.jar:1.6.0]
+        at org.springframework.boot.loader.JarLauncher.main(JarLauncher.java:88) ~[log-manager-1.6.0.jar:1.6.0]
+Caused by: liquibase.exception.LiquibaseException: liquibase.exception.MigrationFailedException: Migration failed for changeset liquibase/changelog/db.changelog_001_v0.0.1.xml::011-idx-ana_log_utn_tab-ide_ppo::stefano.pirone:
+     Reason: liquibase.exception.DatabaseException: ERROR: relation "ana_log_utn_idx" already exists [Failed SQL: (0) CREATE INDEX ana_log_utn_idx ON log_manager.ana_log_utn_tab(ide_ppo)]
+        at liquibase.changelog.ChangeLogIterator.run(ChangeLogIterator.java:136) ~[liquibase-core-4.20.0.jar!/:na]
+        at liquibase.Liquibase.lambda$null$0(Liquibase.java:297) ~[liquibase-core-4.20.0.jar!/:na]
+        at liquibase.Scope.lambda$child$0(Scope.java:187) ~[liquibase-core-4.20.0.jar!/:na]
+        at liquibase.Scope.child(Scope.java:196) ~[liquibase-core-4.20.0.jar!/:na]
+        at liquibase.Scope.child(Scope.java:186) ~[liquibase-core-4.20.0.jar!/:na]
+        at liquibase.Scope.child(Scope.java:165) ~[liquibase-core-4.20.0.jar!/:na]
+        at liquibase.Scope.child(Scope.java:256) ~[liquibase-core-4.20.0.jar!/:na]
+        at liquibase.Liquibase.lambda$update$1(Liquibase.java:295) ~[liquibase-core-4.20.0.jar!/:na]
+        at liquibase.Scope.lambda$child$0(Scope.java:187) ~[liquibase-core-4.20.0.jar!/:na]
+        at liquibase.Scope.child(Scope.java:196) ~[liquibase-core-4.20.0.jar!/:na]
+        at liquibase.Scope.child(Scope.java:186) ~[liquibase-core-4.20.0.jar!/:na]
+        at liquibase.Scope.child(Scope.java:165) ~[liquibase-core-4.20.0.jar!/:na]
+        at liquibase.Liquibase.runInScope(Liquibase.java:2639) ~[liquibase-core-4.20.0.jar!/:na]
+        at liquibase.Liquibase.update(Liquibase.java:236) ~[liquibase-core-4.20.0.jar!/:na]
+        at liquibase.Liquibase.update(Liquibase.java:221) ~[liquibase-core-4.20.0.jar!/:na]
+        at liquibase.integration.spring.SpringLiquibase.performUpdate(SpringLiquibase.java:329) ~[liquibase-core-4.20.0.jar!/:na]
+        at liquibase.integration.spring.SpringLiquibase.afterPropertiesSet(SpringLiquibase.java:284) ~[liquibase-core-4.20.0.jar!/:na]
+        at org.springframework.beans.factory.support.AbstractAutowireCapableBeanFactory.invokeInitMethods(AbstractAutowireCapableBeanFactory.java:1863) ~[spring-beans-5.3.18.jar!/:5.3.18]
+        at org.springframework.beans.factory.support.AbstractAutowireCapableBeanFactory.initializeBean(AbstractAutowireCapableBeanFactory.java:1800) ~[spring-beans-5.3.18.jar!/:5.3.18]
+        ... 26 common frames omitted
+Caused by: liquibase.exception.MigrationFailedException: Migration failed for changeset liquibase/changelog/db.changelog_001_v0.0.1.xml::011-idx-ana_log_utn_tab-ide_ppo::stefano.pirone:
+     Reason: liquibase.exception.DatabaseException: ERROR: relation "ana_log_utn_idx" already exists [Failed SQL: (0) CREATE INDEX ana_log_utn_idx ON log_manager.ana_log_utn_tab(ide_ppo)]
+        at liquibase.changelog.ChangeSet.execute(ChangeSet.java:744) ~[liquibase-core-4.20.0.jar!/:na]
+        at liquibase.changelog.visitor.UpdateVisitor.visit(UpdateVisitor.java:59) ~[liquibase-core-4.20.0.jar!/:na]
+        at liquibase.changelog.ChangeLogIterator$2.lambda$null$0(ChangeLogIterator.java:124) ~[liquibase-core-4.20.0.jar!/:na]
+        at liquibase.Scope.lambda$child$0(Scope.java:187) ~[liquibase-core-4.20.0.jar!/:na]
+        at liquibase.Scope.child(Scope.java:196) ~[liquibase-core-4.20.0.jar!/:na]
+        at liquibase.Scope.child(Scope.java:186) ~[liquibase-core-4.20.0.jar!/:na]
+        at liquibase.Scope.child(Scope.java:165) ~[liquibase-core-4.20.0.jar!/:na]
+        at liquibase.changelog.ChangeLogIterator$2.lambda$run$1(ChangeLogIterator.java:124) ~[liquibase-core-4.20.0.jar!/:na]
+        at liquibase.Scope.lambda$child$0(Scope.java:187) ~[liquibase-core-4.20.0.jar!/:na]
+        at liquibase.Scope.child(Scope.java:196) ~[liquibase-core-4.20.0.jar!/:na]
+        at liquibase.Scope.child(Scope.java:186) ~[liquibase-core-4.20.0.jar!/:na]
+        at liquibase.Scope.child(Scope.java:165) ~[liquibase-core-4.20.0.jar!/:na]
+        at liquibase.Scope.child(Scope.java:256) ~[liquibase-core-4.20.0.jar!/:na]
+        at liquibase.changelog.ChangeLogIterator$2.run(ChangeLogIterator.java:105) ~[liquibase-core-4.20.0.jar!/:na]
+        at liquibase.Scope.lambda$child$0(Scope.java:187) ~[liquibase-core-4.20.0.jar!/:na]
+        at liquibase.Scope.child(Scope.java:196) ~[liquibase-core-4.20.0.jar!/:na]
+        at liquibase.Scope.child(Scope.java:186) ~[liquibase-core-4.20.0.jar!/:na]
+        at liquibase.Scope.child(Scope.java:165) ~[liquibase-core-4.20.0.jar!/:na]
+        at liquibase.Scope.child(Scope.java:256) ~[liquibase-core-4.20.0.jar!/:na]
+        at liquibase.Scope.child(Scope.java:260) ~[liquibase-core-4.20.0.jar!/:na]
+        at liquibase.changelog.ChangeLogIterator.run(ChangeLogIterator.java:75) ~[liquibase-core-4.20.0.jar!/:na]
+        ... 44 common frames omitted
+Caused by: liquibase.exception.DatabaseException: ERROR: relation "ana_log_utn_idx" already exists [Failed SQL: (0) CREATE INDEX ana_log_utn_idx ON log_manager.ana_log_utn_tab(ide_ppo)]
+        at liquibase.executor.jvm.JdbcExecutor$ExecuteStatementCallback.doInStatement(JdbcExecutor.java:445) ~[liquibase-core-4.20.0.jar!/:na]
+        at liquibase.executor.jvm.JdbcExecutor.execute(JdbcExecutor.java:77) ~[liquibase-core-4.20.0.jar!/:na]
+        at liquibase.executor.jvm.JdbcExecutor.execute(JdbcExecutor.java:160) ~[liquibase-core-4.20.0.jar!/:na]
+        at liquibase.database.AbstractJdbcDatabase.execute(AbstractJdbcDatabase.java:1270) ~[liquibase-core-4.20.0.jar!/:na]
+        at liquibase.database.AbstractJdbcDatabase.executeStatements(AbstractJdbcDatabase.java:1252) ~[liquibase-core-4.20.0.jar!/:na]
+        at liquibase.changelog.ChangeSet.execute(ChangeSet.java:702) ~[liquibase-core-4.20.0.jar!/:na]
+        ... 64 common frames omitted
+Caused by: org.postgresql.util.PSQLException: ERROR: relation "ana_log_utn_idx" already exists
+        at org.postgresql.core.v3.QueryExecutorImpl.receiveErrorResponse(QueryExecutorImpl.java:2675) ~[postgresql-42.3.3.jar!/:42.3.3]
+        at org.postgresql.core.v3.QueryExecutorImpl.processResults(QueryExecutorImpl.java:2365) ~[postgresql-42.3.3.jar!/:42.3.3]
+        at org.postgresql.core.v3.QueryExecutorImpl.execute(QueryExecutorImpl.java:355) ~[postgresql-42.3.3.jar!/:42.3.3]
+        at org.postgresql.jdbc.PgStatement.executeInternal(PgStatement.java:490) ~[postgresql-42.3.3.jar!/:42.3.3]
+        at org.postgresql.jdbc.PgStatement.execute(PgStatement.java:408) ~[postgresql-42.3.3.jar!/:42.3.3]
+        at org.postgresql.jdbc.PgStatement.executeWithFlags(PgStatement.java:329) ~[postgresql-42.3.3.jar!/:42.3.3]
+        at org.postgresql.jdbc.PgStatement.executeCachedSql(PgStatement.java:315) ~[postgresql-42.3.3.jar!/:42.3.3]
+        at org.postgresql.jdbc.PgStatement.executeWithFlags(PgStatement.java:291) ~[postgresql-42.3.3.jar!/:42.3.3]
+        at org.postgresql.jdbc.PgStatement.execute(PgStatement.java:286) ~[postgresql-42.3.3.jar!/:42.3.3]
+        at com.zaxxer.hikari.pool.ProxyStatement.execute(ProxyStatement.java:94) ~[HikariCP-4.0.3.jar!/:na]
+        at com.zaxxer.hikari.pool.HikariProxyStatement.execute(HikariProxyStatement.java) ~[HikariCP-4.0.3.jar!/:na]
+        at liquibase.executor.jvm.JdbcExecutor$ExecuteStatementCallback.doInStatement(JdbcExecutor.java:441) ~[liquibase-core-4.20.0.jar!/:na]
+        ... 69 common frames omitted

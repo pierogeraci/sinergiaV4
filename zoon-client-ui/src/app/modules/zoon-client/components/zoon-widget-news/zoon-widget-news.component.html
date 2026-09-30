@@ -1,0 +1,27 @@
+<div class="h-100 w-100 position-relative zs-scrollbar">
+  <mat-card>
+    <mat-card-header class="d-flex align-items-center">
+      <div mat-card-avatar>
+          <mat-icon class="material-icons-outlined zs-bg-darkblue p-1 zs-borders__border-radius--50 zs-box-sizing--unset zs-text-color--white"
+                    [ngStyle]="{color: (!!config && config.color) ? config.color : ''}">
+            {{(!!config && config.icon) ? config.icon : ''}}
+          </mat-icon>
+      </div>
+      <mat-card-title class="zs-text-color--dark zs-font-size--16 zs-font-weight--700  zs-letter-spacing--025 text-truncate  pt-1">
+        {{(!!config && config.titleMultilingual[language] ? config.titleMultilingual[language] : '')}}
+      </mat-card-title>
+      <mat-card-subtitle class="zs-text-color--darkgray zs-font-size--16 zs-font-weight--400 text-truncate">
+        {{(!!config && config.subtitleMultilingual[language]) ? config.subtitleMultilingual[language] : ''}}
+      </mat-card-subtitle>
+    </mat-card-header>
+
+    <!-- sostituisco la classe zoon-pr-8 con pe-3 -->
+    <mat-card-content class="text-start">
+      <!-- Elimino la classe text-justify -->
+      <div class="mb-5 zs-height-min--118">
+        {{'zoon-client.w-news.content' | translate}}
+      </div>
+    </mat-card-content>
+
+  </mat-card>
+</div>

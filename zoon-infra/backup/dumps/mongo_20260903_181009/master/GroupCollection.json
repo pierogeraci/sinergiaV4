@@ -1,0 +1,16 @@
+[
+  {
+    "_id": "6a8169cbfc04f6e702e614a9",
+    "tenantId": "master",
+    "groupName": "DEFAULT_GROUP",
+    "label": "Default Group",
+    "enabled": true,
+    "searchable": true,
+    "containerGroup": null,
+    "parentId": null,
+    "childrenGroups": [],
+    "childrenRoles": [],
+    "creationUser": "admin",
+    "creationDate": "2026-08-16T07:42:03.184Z"
+  }
+]

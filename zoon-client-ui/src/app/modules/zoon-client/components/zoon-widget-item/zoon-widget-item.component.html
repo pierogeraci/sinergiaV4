@@ -1,0 +1,407 @@
+<!-- h-100, non vh-100: questo div non parte dal bordo della viewport (è annidato
+     sotto l'header dell'app e dentro l'area router-outlet, già alta esattamente
+     lo spazio disponibile). vh-100 lo rendeva alto quanto l'intera viewport pur
+     partendo più in basso, facendolo traboccare oltre il fondo visibile (sotto
+     la barra fissa dell'app): la gerarchia annidata (sidenav Note, pannello,
+     lista) ereditava quel riferimento sbagliato e l'ultima riga finiva
+     fisicamente fuori dallo schermo. -->
+<div class="container-fluid p-0 position-relative h-100">
+  <div class="d-flex h-100">
+    <mat-sidenav-container class="flex-grow-1" [hasBackdrop]="false">
+      <!-- Sidenav start -->
+      <mat-sidenav #sidenavNote mode="side" position="end" role="navigation"
+                   class="pt-1 px-3 zs-width-max--320 zoon-widget-item__notes-sidenav"
+                   [mode]="screenWidth > 1199 ? 'side' : 'over'">
+        <!-- Note & Attachments -->
+        <zoon-notes-attachs [item]="item.details"
+                            (closeNoteSidenav)="sidenavNote.close()">
+        </zoon-notes-attachs>
+      </mat-sidenav>
+
+      <mat-sidenav-content class="overflow-hidden">
+        <div class="container-fluid p-0">
+          <div class="row p-0 m-0 h-100 overflow-hidden">
+
+            <!-- header: start -->
+            <div class="m-0 pt-2 pb-1 px-3 zoon-widget-entity__border-left position-relative zs-bg-seashell"
+                 [ngStyle]="{'border-left-color': !!item?.config?.color ? item.config.color : ''}">
+              <!-- Line 1: start-->
+              <div class="container-fluid p-0">
+                <div class="row m-0 p-0">
+
+                  <!-- Input Title -->
+                  <div class="col-lg-3 p-0" [ngClass]="{'pt-0': itemHeaderFields.length < 2 }">
+                    <div class="container-fluid p-0">
+                      <div class="row">
+
+                        <div class="col-12">
+                          <div class="d-flex justify-content-start mb-2">
+                            <div class="w-100">
+                              <div *ngIf="!!titleFormControl"
+                                   class="custom-form-field-title float-start zoon-item-header__input--title-container"
+                                   matTooltip="{{zoonForm.get(itemHeaderFields[0])?.value}}">
+                                <mat-form-field [color]="'accent'" floatLabel="never"  class="w-100">
+                                  <input matInput
+                                         class="zs-font-size--16 zs-font-weight--700 zs-width-max--320 text-truncate"
+                                         type="text"
+                                         placeholder="{{getPlaceholderHeader()}}"
+                                         [formControl]="titleFormControl"
+                                         [ngClass]="{'zoon__error': !isValid(itemHeaderFields[0])}">
+                                </mat-form-field>
+                              </div>
+
+                              <div class="float-start zoon-item-header__input--subtitle-container text-secondary">
+                                <mat-icon *ngIf="isFolderEntity"
+                                          class="zoon-item-header__folder-icon"
+                                          matTooltip="{{'zoon-widget-item.header.folder.tooltip' | translate}}"
+                                          attr.aria-label="{{'zoon-widget-item.header.folder.tooltip' | translate}}">folder
+                                </mat-icon>
+                                <label>{{item?.config?.labelMultilingual[language]}}</label>
+                              </div>
+                              <!--</form>-->
+                            </div>
+
+                            <!--Icon favorite -->
+                            <div class="ps-2 pe-2 bd-highlight">
+                              <div class="zoon-item-header__icon-container d-flex align-items-center zs-mt--less4" aria-hidden="true">
+                                <mat-icon class="zoon__color--light zoon-cursor--pointer"
+                                          [tabindex]="item.id === 'create_new' ? -1 : 0"
+                                          [ngClass]="{'zoon-icon__orange': isItemFavorite(), 'zoon-cursor--default': item.id === 'create_new'}"
+                                          (keydown.enter)="setFavorite()"
+                                          attr.aria-label="{{'zoon-widget-item.header.favorite.icon' | translate}}"
+                                          (click)="setFavorite()">star
+                                </mat-icon>
+                              </div>
+                            </div>
+                            <!--Icon favorite -->
+
+                          </div>
+                        </div>
+
+                        <div class="col-12 py-1 py-md-3 text-truncate">
+
+                          <!-- Dati riguardanti Item: start -->
+                          <div class="d-flex flex-wrap align-items-start">
+                            <!-- Assignee  -->
+                            <div class="h-100 float-start me-3 w-auto">
+                              <div
+                                class=" mb-0 text-truncate">{{'zoon-widget-item.header.asegnee.label' | translate}}</div>
+                              <div class=" mb-0 text-truncate" matTooltip="{{getAssignee()}}">{{getAssignee()}}</div>
+                            </div>
+                            <!-- Assignee  -->
+
+                            <!-- Other Assignee  -->
+                            <div class="h-100 float-start me-3 zs-width--200">
+                              <div class=" mb-0 text-truncate">
+                                {{'zoon-widget-item.header.other_assegnees.label' | translate}}
+                              </div>
+                              <div class="mb-0 text-truncate"
+                                   matTooltip="{{getOtherAssignee()}}">{{getOtherAssignee()}}</div>
+                            </div>
+                            <!-- Other Assignee  -->
+
+                            <!-- Item State -->
+                            <div class="h-100 float-start me-3 w-auto">
+                              <div class="mb-0 text-truncate">{{'zoon-widget-item.header.state.label' | translate}}</div>
+                              <a class="mb-0 text-truncate" href="javascript:void(0)" (click)="showWorkflowChart()"
+                                 [tabindex]="getHeaderStateTabIndex()">{{getWorkflowState()}}</a>
+                            </div>
+                            <!-- Item State -->
+
+                          </div>
+                          <!-- Dati riguardanti Item: end -->
+
+                        </div>
+
+                      </div>
+                    </div>
+
+                  </div>
+                  <!-- Input Title -->
+
+                  <!-- Header's tags -->
+                  <div class="col-lg-5">
+                    <div class="container-fluid p-0">
+                      <div class="row">
+                        <div class="col-lg-12 px-3 zs-height-max--72 text-truncate">
+
+                          <!-- chip list for tag-->
+                          <mat-chip-set role="listbox" aria-label="tag list">
+                            <mat-chip role="option" matTooltip="{{tag.name}}" class="zs-width-max--120" *ngFor="let tag of item.tags | slice:0:16" color="primary"
+                                      attr.aria-label="{{tag.name}}"
+                                      (removed)="removeItemTag(tag)"
+                                      [removable]="!!this.permissionTags.removable && !!this.item.details?.data?.jcrUUID">
+                              <div class="text-truncate">{{tag.name}}</div>
+                              <button matChipRemove type="button"
+                                      *ngIf="!!this.permissionTags.removable && !!this.item.details?.data?.jcrUUID"
+                                      [attr.aria-label]="'Remove tag ' + tag.name">
+                                <mat-icon aria-hidden="true">cancel</mat-icon>
+                              </button>
+                            </mat-chip>
+                          </mat-chip-set>
+
+                        </div>
+                        <!-- Assign chip -->
+                        <div class="col-lg-12 px-3" [class.pt-2]="item?.tags?.length > 0">
+                          <!-- chip for shared item-->
+                          <mat-chip class="zs-bg-carbongray zs-text-color--white"
+                                    attr.aria-label="{{'zoon-item.item-is-shared.label' | translate}}"
+                                    *ngIf="item?.details?.data?.hasCollaborator === '1'">
+                            {{'zoon-item.item-is-shared.label' | translate}}
+                            <mat-icon class="ps-2 pe-4">people</mat-icon>
+                          </mat-chip>
+                        </div>
+                        <!-- Assign chip -->
+                      </div>
+                    </div>
+
+                  </div>
+                  <!-- Header's tags -->
+
+                  <!-- Action button -->
+                  <div class="col-lg-4 p-0 d-flex justify-content-end">
+                    <div class="container-fluid p-0">
+                      <div class="row">
+
+                        <div class="col-12 pt-lg-4 pt-sm-0"></div>
+
+                        <div class="col-12 mt-2">
+                          <!--  common actions: start    -->
+                          <div class="d-flex justify-content-end">
+                            <!-- mode read only -->
+                            <div *ngIf="!!isVerifyModifyMode()">
+                              <span class="zoon__error">{{'zoon-client.widget-item.read-only-mode.label' | translate}}</span>
+                              <button role="button" mat-flat-button
+                                      class="ms-2 mt-1 text-uppercase" color="primary"
+                                      (click)="enableOriginalPermissions()"
+                                      matTooltip="{{'zoon-client.widget-item.read-only-mode.tooltip' | translate}}">
+                                {{'zoon-client.widget-item.read-only-mode.button' | translate}}
+                              </button>
+                            </div>
+
+                            <button role="button" *ngIf="!!itemActions.generals && itemActions.generals.length !== 0"
+                                    type="button" mat-stroked-button color="primary"
+                                    class="zs-width--200 zoon__button-select-item" [tabindex]="-1">
+                              <mat-select #actionSelect
+                                          placeholder="{{'zoon-widget-item.action.placeholder' | translate}}"
+                                          (selectionChange)="executeAction($event)">
+
+                                <mat-option class="px-3 py-2 zs-font-weight--700 zs-bg-white">
+                                  {{'zoon-widget.select-action.label' | translate}}</mat-option>
+
+                                <!-- <mat-option disabled>{{'zoon-widget.select-action.label' | translate}}</mat-option>-->
+                                <mat-option *ngFor="let action of itemActions.generals" [value]="action"
+                                            [disabled]="isIdividualActionButtonDisabled(action)"
+                                            [hidden]="isIndividualActionButtonHidden(action)">
+                                  {{action.labelMultilingual[language]}}
+                                </mat-option>
+                              </mat-select>
+                            </button>
+
+                            <button role="button" *ngFor="let action of itemActions.individuals" mat-stroked-button color="primary"
+                                    class="ms-2 zs-text-color--white zoon-item-header__button-action--visibility text-uppercase zs-letter-spacing--05"
+                                    [class.zs-text-color--darkblue]="action.class"
+                                    [disabled] = "isIdividualActionButtonDisabled(action)"
+                                    [hidden] = "isIndividualActionButtonHidden(action)"
+                                    [ngStyle]="!isIdividualActionButtonDisabled(action) ? {'background-color':  action.color} : null"
+                                    (click)="executeAction(action)">
+                              <div>{{action.labelMultilingual[language]}}</div>
+                            </button>
+
+                            <button role="button" mat-mini-fab *ngFor="let action of itemActions.individuals"
+                                    class="mat-icon-button zoon-item-header__icon-action--visibility ms-2 mt-1"
+                                    [attr.aria-label]="action.labelMultilingual[language]"
+                                    [class.zs-text-color--darkblue]="action.class"
+                                    [disabled] = "isIdividualActionButtonDisabled(action)"
+                                    [hidden] = "isIndividualActionButtonHidden(action)"
+                                    [ngStyle]="!isIdividualActionButtonDisabled(action) ? {'background-color':  action.color} : null"
+                                    (click)="executeAction(action)"
+                                    matTooltip="{{action.labelMultilingual[language]}}">
+                              <mat-icon class="mx-1">{{action.icon}}</mat-icon>
+                            </button>
+                          </div>
+                          <!--  common actions: start    -->
+                        </div>
+
+                        <div class="col-12 mt-2 p-0">
+                          <!--  actions: ICON Button start    -->
+                          <div class="zoon-details__header--trd-line-right zoon-details__flex--end d-flex align-items-center">
+                            <!-- Assign collaborator button-->
+                            <button role="button" mat-icon-button class="zs-text-color--carbongray" (click)="assignCollaborator()"
+                                    attr.aria-label="{{'zoon-client-w-item.header.add-collaborator-tooltip' | translate}}"
+                                    [disabled]="disabledAssignCollaboratorButton()">
+                              <mat-icon [matTooltip]= "screenWidth > 840 ? ('zoon-client-w-item.header.add-collaborator-tooltip' | translate) : null">group_add</mat-icon>
+                            </button>
+                            <!-- Tag button-->
+                            <button role="button" mat-icon-button
+                                    class="zs-text-color--carbongray zs-size--48 position-relative" (click)="viewTags()"
+                                    attr.aria-label="{{'zoon-client-w-item.header.tag-tooltip' | translate}}"
+                                    [disabled]="(!permissionTags?.addable && !permissionTags?.removable) || !item?.details?.data?.jcrUUID">
+                              <mat-icon [matTooltip]= "screenWidth > 840 ? ('zoon-client-w-item.header.tag-tooltip' | translate) : null">local_offer</mat-icon>
+                            </button>
+                            <!-- MeRelated button open/close sidenavnu  -->
+                            <div class="ps-2">
+                              <button role="button" *ngIf="!!isViewSidenavRelated" mat-icon-button
+                                      class="zoon-icon__color--gray zoon-icon-button__medium zs-text-color--carbongray"
+                                      attr.aria-label="{{'zoon-client-w-item.header.related-entities-tooltip' | translate}}"
+                                      (click)="sidenavNote.close();sidenavRelated.toggle()">
+                                <mat-icon
+                                  [matTooltip]= "screenWidth > 840 ? ('zoon-client-w-item.header.related-entities-tooltip' | translate) : null">list
+                                </mat-icon>
+                              </button>
+
+                              <!-- Menu button show in mobile -->
+<!--                              <button *ngIf="!!isViewSidenavRelated" mat-icon-button-->
+<!--                                      (click)="sidenavNote.close();sidenavRelated.toggle()"-->
+<!--                                      [ngStyle]="{ display: screenWidth > 840 ? 'none' : 'block' }"-->
+<!--                                      class="zs-text-color&#45;&#45;carbongray">-->
+<!--                                <mat-icon>list</mat-icon>-->
+<!--                              </button>-->
+                            </div>
+
+                          </div>
+                          <!--  actions: ICON Button  -->
+                        </div>
+
+                      </div>
+                    </div>
+
+                  </div>
+
+                </div>
+              </div>
+
+              <!-- Button toggle - ACCORDION -->
+
+              <div *ngIf="item?.tags?.length > 13">
+                <div class="d-flex justify-content-center zs-mt--less32">
+                  <p class="zs-text-color--carbongray zs-font-size--12 pb-1">{{'zoon-client-w-item.header.view-all-tags' | translate}}</p>
+                </div>
+                <div class="position-absolute top-100 start-50 translate-middle zs-zindex__999">
+                  <button role="button" (click)="rotate(); accordionTag = !accordionTag" [@rotatedState]='state'
+                          attr.aria-label="{{'zoon-client-w-item.header.view-all-tags' | translate}}"
+                          mat-mini-fab class="zs-bg-pearl zs-text-color--carbongray mat-elevation-z0">
+                    <mat-icon>keyboard_arrow_down</mat-icon>
+                  </button>
+                </div>
+              </div>
+
+            </div>
+            <!-- header: end -->
+
+            <!-- contenitore item: start  -->
+            <div class="zoon-item-details__content-container position-relative" #itemContainer>
+              <div class="row p-0 m-0 h-100">
+
+                <mat-sidenav-container class="zs-scrollbar zoon__height-sidenv-container p-0" [hasBackdrop]="false">
+
+                  <!-- Sidenav start -->
+                  <mat-sidenav  #sidenavRelated mode="side" position="end" role="navigation"
+                                class="p-0 zs-width--320" [opened]="screenWidth > 1199 && !!isViewSidenavRelated"
+                                [mode]="screenWidth > 1199 ? 'side' : 'over'">
+                    <!-- Related item -->
+                    <zoon-item-related [entityName]="item.details?.data?.entityJcrName"
+                                       (existRelated)="existRelated($event)"
+                                       (closeRelatedSidenav)="sidenavRelated.close()">
+                    </zoon-item-related>
+                    <!-- Related item -->
+                  </mat-sidenav>
+
+                  <mat-sidenav-content class="zoon__height-sidenv-container-item" [ngClass]="{'zoon__height-sidenv-container-item-tag': item?.tags?.length > 3}">
+                    <!-- Item details container -->
+                    <div class="zs-scrollbar">
+                      <div class="col-lg-12 col-md-12 p-0 mb-lg-5 mb-sm-2">
+
+                        <!-- ACCORDION ALL TAGS -->
+                        <mat-accordion  *ngIf="item?.tags?.length > 13" multi>
+                          <mat-expansion-panel [(expanded)]="accordionTag" class="border-0 zs-bg-whitesmoke">
+                            <div class="pt-5">
+                              <!-- chip list for tag-->
+                              <mat-chip-grid role="listbox">
+                                <mat-chip role="option" matTooltip="{{tag.name}}" class="zs-width-max--120" *ngFor="let tag of item.tags" color="primary"
+                                          attr.aria-label="{{tag.name}}"
+                                          (removed)="removeItemTag(tag)"
+                                          [removable]="!!this.permissionTags.removable && !!this.item.details?.data?.jcrUUID">
+                                  <div class="text-truncate">{{tag.name}}</div>
+                                  <button matChipRemove type="button"
+                                          *ngIf="!!this.permissionTags.removable && !!this.item.details?.data?.jcrUUID"
+                                          [attr.aria-label]="'Remove tag ' + tag.name">
+                                    <mat-icon aria-hidden="true">cancel</mat-icon>
+                                  </button>
+                                </mat-chip>
+                              </mat-chip-grid>
+                            </div>
+                          </mat-expansion-panel>
+                        </mat-accordion>
+
+                        <mat-tab-group #tabGroup class="zoon-details__mat-tab h-100 overflow-hidden"
+                                       [selectedIndex]="selectedTab"
+                                       (selectedIndexChange)="setActiveTab($event)">
+                          <mat-tab role="tab" label="{{'zoon-widget-item.tab-details.label' | translate}}">
+                            <!-- Details -->
+                            <div class="m-2 pb-md-3 pb-sm-5">
+                              <zoon-item-details [itemData]="item.details" [zoonForm]="zoonForm"></zoon-item-details>
+                            </div>
+                            <!-- Details -->
+                          </mat-tab>
+                          <mat-tab *ngIf="showDocumentsTab" role="tab" label="{{'zoon-widget-item.tab-asset.label' | translate}}">
+                            <!-- Asset -->
+                            <div class="m-2 pb-md-3 pb-sm-5">
+                              <zoon-item-assets class="h-100" [item]="item.details" [selectedAssetTab]="selectedTab === 1"></zoon-item-assets>
+                            </div>
+                            <!-- Asset -->
+                          </mat-tab>
+                          <mat-tab role="tab" label="{{'zoon-widget-item.tab-history.label' | translate}}">
+                            <!-- History -->
+                            <div class="m-2 pb-md-3 pb-sm-5">
+                              <zoon-item-history [item]="item.details"></zoon-item-history>
+                            </div>
+                            <!-- History -->
+                          </mat-tab>
+                        </mat-tab-group>
+                      </div>
+                    </div>
+                    <!-- Item details container -->
+                  </mat-sidenav-content>
+
+                </mat-sidenav-container>
+                <!-- Sidenv related end -->
+              </div>
+
+            </div>
+
+          </div>
+        </div>
+
+
+
+        <!-- contenitore tabella: end  -->
+      </mat-sidenav-content>
+
+    </mat-sidenav-container>
+
+    <div class="d-flex">
+      <!-- Sidenv note -->
+      <div class="col ms-auto border-start h-10 bg-white end-0 overflow-hidden zs-width--64 px-2 pt-2">
+        <button role="button" mat-icon-button class="zs-size--48" (click)="sidenavRelated.close();sidenavNote.toggle();"
+                attr.aria-label="{{'zoon-client.w-note.title' | translate}}">
+          <mat-icon class="zs-text-color--carbongray">sticky_note_2</mat-icon>
+        </button>
+      </div>
+      <!-- Sidenv note end -->
+    </div>
+
+    <!-- Spinner -->
+    <div *ngIf="hideSpinner && isLoading && selectedTab === 0">
+      <div class="position-absolute zs-position-top--50 zs-position-start--50 zs-position-translate--middle w-100 h-100 zs-bg-overlay zs-zindex__999">
+        <mat-progress-spinner strokeWidth="2" [diameter]="50"
+                              color="primary"
+                              mode="indeterminate"
+                              class="mx-auto position-absolute zs-position-top--50 zs-position-start--50 zs-position-translate--middle">
+        </mat-progress-spinner>
+      </div>
+    </div>
+
+  </div>
+
+</div>

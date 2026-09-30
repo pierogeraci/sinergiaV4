@@ -1,0 +1,26 @@
+=== BACKUP INFO ===
+Timestamp: 2026-09-27_18-35-02
+Label: pre-ripristino-20260927
+
+=== ASSOCIAZIONI PostgreSQL ↔ MongoDB ===
+Le colonne jcr_uuid in PG corrispondono al campo _id (come stringa esadecimale o UUID) nelle collection MongoDB.
+
+--- utenti (ana_utn_tab.jcr_uuid ↔ UserCollection._id) ---
+1|testadmin|local-test-uuid-001
+2|admin|local-admin-uuid-001
+3|e2euser-QlSe|ffe16281-17a0-412a-b757-add3421f1c24
+
+--- profili (ana_pfl_utn_tab.jcr_uuid ↔ ProfileCollection._id) ---
+1|6a805ce18540b645f1c08b45
+
+--- ruoli (ana_rol_tab.jcr_uuid ↔ RoleCollection._id) ---
+N/A
+
+--- gruppi (ana_grp_tab.jcr_uuid ↔ GroupCollection._id) ---
+N/A
+
+=== VERSIONI ===
+                                      version                                      
+-----------------------------------------------------------------------------------
+ PostgreSQL 16.10 on x86_64-pc-linux-gnu, compiled by clang version 19.1.7, 64-bit
+v20.20.0

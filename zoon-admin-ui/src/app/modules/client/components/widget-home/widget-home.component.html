@@ -1,0 +1,80 @@
+<div class="container-fluid p-3 mx-2 zs-bg-whitesmoke position-relative">
+  <div class="row mt-4">
+    <div class="col-lg-12">
+      <div class="row">
+        <!-- Title -->
+        <div class="col-12 d-flex justify-content-center p-0 my-5">
+          <div class="zs-bg-white rounded-3 mb-3 d-flex justify-content-end align-items-center px-5 py-3">
+            <h1 class="zs-font-condesed zs-font-size--32 zs-text-color--darkblue text-uppercase mb-0">
+              {{ 'home.client.title' | translate }}
+            </h1>
+          </div>
+        </div>
+
+        <!-- Welcome Message -->
+        <div class="col-12">
+          <div class="zs-bg-white rounded-3 p-4 mx-2">
+            <p class="zs-font-size--16 mb-4 zs-text-color--carbongray">
+              {{ 'home.client.subtitle' | translate }}
+            </p>
+
+            <!-- Shortcut Boxes -->
+            <div class="row g-3">
+              <!-- Box 1: Entità -->
+              <div class="col-md-4 col-12">
+                <div class="border rounded-3 p-3 h-100 d-flex align-items-start gap-3 zs-hover-card zs-cursor--pointer" (click)="goToEntityList()">
+                  <div class=" d-flex align-items-center justify-content-center">
+                    <mat-icon class="zs-text-color--carbongray zs-font-size--24">view_agenda</mat-icon>
+                  </div>
+                  <div>
+                    <div class="zs-font-weight--700">
+                      {{ 'home.client.manage-entity' | translate }}
+                    </div>
+                    <small class="zs-text-color--carbongray d-block">
+                      {{ 'home.client.manage-entity-sub' | translate }}
+                    </small>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Box 2: Organigramma -->
+              <div class="col-md-4 col-12">
+                <div class="border rounded-3 p-3 h-100 d-flex align-items-start gap-3 zs-hover-card zs-cursor--pointer" (click)="goToOrganizationChart()">
+                  <div class=" d-flex align-items-center justify-content-center">
+                    <mat-icon class="zs-text-color--carbongray zs-font-size--24">schema</mat-icon>
+                  </div>
+                  <div>
+                    <div class="zs-font-weight--700">
+                      {{ 'home.client.manage-organization-chart' | translate }}
+                    </div>
+                    <small class="zs-text-color--carbongray d-block">
+                      {{ 'home.client.manage-organization-chart-sub' | translate }}
+                    </small>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Box 3: Regole -->
+              <div class="col-md-4 col-12">
+                <div class="border rounded-3 p-3 h-100 d-flex align-items-start gap-3 zs-hover-card zs-cursor--pointer" (click)="goToRuleList()">
+                  <div class=" d-flex align-items-center justify-content-center">
+                    <mat-icon class="zs-text-color--carbongray zs-font-size--24">rule</mat-icon>
+                  </div>
+                  <div>
+                    <div class="zs-font-weight--700">
+                      {{ 'home.client.manage-rule' | translate }}
+                    </div>
+                    <small class="zs-text-color--carbongray d-block">
+                      {{ 'home.client.manage-rule-sub' | translate }}
+                    </small>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <!-- End Boxes -->
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,138 @@
+<div class="container-fluid p-0 position-relative">
+<!-- dialof title  -->
+<div class="d-flex align-items-center py-3 px-3 border-bottom">
+  <div class="float-start text-truncate zs-font-size--16 zs-font-weight--700">
+    {{'zoon-client.w-notification.title' | translate}}
+  </div>
+  <div  class="float-end ms-auto me-0 text-truncate zs-font-weight--400">
+    <a class="text-decoration-none" href="javascript:void(0)" (click)="doMarkAllNotifications()">{{'zoon-client.w-notification.mark-all-as-read' | translate}}</a>
+  </div>
+</div>
+<!-- dialog title  -->
+
+<!-- dialog content  -->
+<div class="" (scroll)="onTableScroll($event)">
+  <div class="container p-0 zs-height-max--496 zs-scrollbar">
+    <!-- List notification container -->
+    <div *ngFor="let notification of notifications"
+         class="d-flex border-bottom py-2 px-3" [ngClass]="{'zs-bg-water zoon-widget-notifications__line--unread': notification.read === '0'}">
+
+        <!-- Avatar  -->
+        <div class="zs-align-items--center-o-v">
+          <img *ngIf="!!notification.userNotificationSender.fileAvatar" [src]="notification.userNotificationSender.fileAvatar" class="zs-size--48 rounded-circle">
+          <div *ngIf="!notification.userNotificationSender.fileAvatar"
+               class="zs-size--48 rounded-circle d-flex justify-content-center align-items-center zs-bg-darkblue"
+               matTooltip="{{notification.userNotificationSender.username}}"
+               matTooltipPosition="right">
+            <mat-icon class="zs-bg-darkblue zs-borders__border-radius--50 zs-box-sizing--unset zs-text-color--white zoon-cursor--default">
+              person_outline
+            </mat-icon>
+          </div>
+        </div>
+        <!-- Avatar  -->
+
+        <!-- Notification's details  -->
+              <div class="ps-2 pe-0 text-truncate">
+                <a class="text-decoration-none" href="javascript:void(0)"
+                   (click)="doViewItemDetails(notification)"
+                   matTooltip="{{notification.itemTitle}}">
+                  {{notification.itemTitle}}</a>
+
+                <!-- line 1 : message + state icon -->
+                <div class="text-truncate zs-text-color--carbongray zoon-cursor--pointer"
+                     [ngClass]="{'zoon-text__not-truncate-long' : notification.fullText, 'fw-normal': notification.read === '0'}"
+                     (click)="doSetFullTextMessage(notification)">
+                  {{notification.message}}
+                </div>
+
+                <!-- line 2 : type -->
+                <div class="text-uppercase text-truncate p-0 zs-text-color--darkgray">
+                     <!--
+                      DA VERIFICARE
+                      [ngStyle]="{'color':  !!notification.entityColor ? notification.entityColor : '#777'}" -->
+                  {{!!notification.entityLabelMultilingual ? notification.entityLabelMultilingual[language] : ''}}
+                </div>
+                <!-- line 3 : type -->
+
+              </div>
+
+              <!-- Date and icon done -->
+
+              <div class="ms-auto">
+
+                <!-- Date -->
+                <div class="text-truncate zs-font-size--12 zs-font-weight--400 zs-align-items--center-o-v">
+                  {{notification.creationDate | zoonDate:'shortDate' : null : 'creationDate'}}
+                </div>
+                <!-- Date -->
+
+                <!-- Check -->
+                <div class="pt-2 zs-align-items--center-o-v">
+                  <mat-icon class="mx-auto zoon-widget-notification__icon-unread" [tabindex]="0"
+                            [ngClass]="{'zs-text-color--aquagreen': notification.read === '1'}"
+                            (click)="doMarkNotification(notification)"
+                            (keydown.enter)="doMarkNotification(notification)"
+                            matTooltip="{{ notification.tooltip | translate}}">done</mat-icon>
+                </div>
+                <!-- Check -->
+
+              </div>
+            </div>
+
+        <!-- Notification's details  -->
+    <!-- List notification container -->
+
+  <!-- Request error -->
+  <div *ngIf="loadError && !isLoading" class="text-center py-3 px-3 zs-text-color--carbongray">
+    <mat-icon class="align-middle me-1">error_outline</mat-icon>
+    <div>{{'zoon-client.w-notification.label-load-error' | translate}}</div>
+    <button mat-stroked-button color="primary" class="mt-2" type="button" (click)="getNotificationsPaged()">
+      {{'zoon-client.w-notification.button-retry' | translate}}
+    </button>
+  </div>
+
+  <!-- Notification action error -->
+  <div *ngIf="actionError && !isLoading" class="text-center py-3 px-3 zs-text-color--carbongray">
+    <mat-icon class="align-middle me-1">error_outline</mat-icon>
+    <div>{{'zoon-client.w-notification.label-action-error' | translate}}</div>
+    <button mat-stroked-button color="primary" class="mt-2" type="button" (click)="retryLastAction()">
+      {{'zoon-client.w-notification.button-retry' | translate}}
+    </button>
+  </div>
+
+  <!-- No notification message  -->
+  <div *ngIf="!loadError && !actionError && notifications.length === 0 && !isLoading" class="text-center pt-3">
+    <span>{{'zoon-client.w-to-do-list.label-no-element' | translate}}</span>
+  </div>
+
+</div>
+<!-- dialog content -->
+
+<!-- Row setting icon -->
+<div *ngIf="!isSettings" class="d-flex justify-content-end zs-align-items--center-o-v py-1 px-1">
+  <div class="text-truncate mx-1">
+    {{'zoon-client.w-notification.notification-settings' | translate}}
+  </div>
+  <button role="button" mat-icon-button class="zs-text-color--carbongray zs-size--48" (click)="doViewSettings()"
+          attr.aria-label="{{'zoon-client.header.setting-tooltip' | translate}}">
+    <mat-icon matTooltip="{{'zoon-client.header.setting-tooltip' | translate}}">settings</mat-icon>
+  </button>
+</div>
+
+</div>
+  <!-- dialog content -->
+
+  <!-- No notification message  -->
+
+  <!-- New Spinner  -->
+  <div *ngIf="isLoading">
+    <div class="position-absolute zs-position-top--50 zs-position-start--50 zs-position-translate--middle w-100 h-100 zs-bg-overlay">
+      <mat-progress-spinner strokeWidth="2" [diameter]="50"
+                            color="primary"
+                            mode="indeterminate"
+                            class="mx-auto position-absolute zs-position-top--50 zs-position-start--50 zs-position-translate--middle">
+      </mat-progress-spinner>
+    </div>
+  </div>
+
+</div>

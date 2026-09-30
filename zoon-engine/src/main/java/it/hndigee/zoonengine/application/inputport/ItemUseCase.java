@@ -1,0 +1,127 @@
+package it.hndigee.zoonengine.application.inputport;
+
+import it.hndigee.zoonengine.domain.model.ItemPermissionsDTO;
+import it.hndigee.zoonengine.infrastructure.persistence.entity.ItemDocument;
+import it.hndigee.zoonengine.infrastructure.persistence.entity.TaskSummaryDocument;
+import it.hndigee.zoonengine.infrastructure.rest.data.request.admin.ItemDTO;
+import it.hndigee.zoonengine.infrastructure.rest.data.request.search.SearchCriteriaDTO;
+import it.hndigee.zoonengine.infrastructure.rest.data.response.wsimpl.BreadcrumbEntryDTO;
+import it.hndigee.zoonengine.infrastructure.rest.data.response.wsimpl.HierarchyNodeDTO;
+import it.hndigee.zoonengine.infrastructure.rest.data.response.wsimpl.InfoDTO;
+import it.hndigee.zoonengine.infrastructure.rest.data.response.wsimpl.RelatedItem;
+import org.bson.types.ObjectId;
+import org.codehaus.commons.compiler.CompileException;
+
+import java.lang.reflect.InvocationTargetException;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+public interface ItemUseCase {
+
+    List<ItemDTO> search(SearchCriteriaDTO criteria, String tenantId, Map<String, Object> currentUserInfo) throws CloneNotSupportedException;
+
+    List<RelatedItem> getRelatedItems(String itemId, String tenantId, String collectionName);
+
+    ItemDocument getItemDocument(String itemId, String tenantId, String collectionName);
+
+    /**
+     * Permessi effettivi dell'utente corrente su un item già persistito, risolti dalla definizione
+     * corrente dell'entità dopo Policy, ACE e Job. Serve alle operazioni di scrittura che devono
+     * autorizzarsi da sole: è fail-closed, se qualcosa non è risolvibile restituisce permessi vuoti.
+     */
+    ItemPermissionsDTO getEffectiveItemPermissions(String itemId, String tenantId, String collectionName,
+            Map<String, Object> currentUserInfo);
+
+    void updateItemDocument(ItemDocument itemDocument, String tenantId, String collectionName);
+
+    LinkedHashMap<String, List<Object>> getPropertiesAvailableValues(String entityType, String[] split, String itemId, String tenantId, String collectionName, Map<String, Object> currentUserInfo) throws CompileException, ClassNotFoundException, InvocationTargetException, NoSuchMethodException, InstantiationException, IllegalAccessException;
+
+    List<ItemDTO> searchWeakreference(String entityType, String propertyName, String charactersToSearch, String tenantId, Map<String, Object> currentUserInfo);
+
+    Object getEntityForLog(String itemId, String collectionName, String tenantId);
+
+    List<LinkedHashMap<String, Object>> getAllCustomEntitiesForProfile(Map<String, Object> currentUserInfo, String tenantId);
+
+    List<LinkedHashMap<String, Object>> getAllSearchableEntitiesForProfile(Map<String, Object> currentUserInfo, String tenantId);
+
+    List<LinkedHashMap<String, Object>> getAllAccessibleEntitiesForProfile(Map<String, Object> currentUserInfo, String tenantId);
+
+    ItemDTO getNewEntityCustom(String entityType, String containerId, String itemIdOrigin, String textOrigin, String parentId, String tenantId, Map<String, Object> currentUserInfo);
+
+    Boolean deleteContainedEntity(String containerId, String itemId, String tenantId, String collectionName);
+
+    InfoDTO getInfo(String currentUserId, String tenantId);
+
+    void updateWorkflowInfo(ObjectId itemId, String tenantId, String collectionName, String username, TaskSummaryDocument taskSummary);
+
+    /**
+     * Figli diretti di {@code parentId} nella gerarchia a cartelle (Fase 3): item con
+     * {@code zoonParentId == parentId}, fan-out su tutte le entità applicative candidate.
+     *
+     * <p><b>Fase 7 — nessuna eredità implicita di permessi.</b> Ogni figlio è filtrato dalle ACE
+     * della propria policy corrente, esattamente come in qualunque altra ricerca: {@code
+     * zoonAncestors}/{@code zoonParentId} sono solo un indice di navigazione, mai un canale
+     * autorizzativo. Il post-filtro ACE avviene dopo la paginazione Mongo: {@code pageSize} conta i
+     * documenti letti dal DB, non i risultati restituiti, quindi una pagina può tornare più corta
+     * (anche vuota) del richiesto pur non essendo l'ultima. Il chiamante non deve trattare una
+     * pagina corta come fine lista.</p>
+     */
+    List<HierarchyNodeDTO> getChildren(String parentId, String tenantId, Map<String, Object> currentUserInfo,
+            int pageNumber, int pageSize) throws CloneNotSupportedException;
+
+    /**
+     * Item di primo livello (radice) di una specifica entità cartella: quelli privi di {@code
+     * zoonParentId}. Punto di ingresso dell'albero per una entità come Archivio, che non è mai
+     * content di nessun'altra e quindi è sempre radice della propria gerarchia.
+     */
+    List<HierarchyNodeDTO> getRoots(String entityName, String tenantId, Map<String, Object> currentUserInfo,
+            int pageNumber, int pageSize) throws CloneNotSupportedException;
+
+    /**
+     * Sottoalbero completo radicato in {@code nodeId} (Fase 3, esclude {@code nodeId} stesso):
+     * item con {@code nodeId} presente in {@code zoonAncestors}, in un solo passaggio senza
+     * ricorsione applicativa.
+     *
+     * <p><b>Fase 7</b> — stesso post-filtro ACE e stessa avvertenza sulla paginazione di {@link
+     * #getChildren}: un discendente intermedio non autorizzato semplicemente non compare, i suoi
+     * eventuali discendenti autorizzati restano visibili (il filtro è per-item, non per ramo).</p>
+     */
+    List<HierarchyNodeDTO> getSubtree(String nodeId, String tenantId, Map<String, Object> currentUserInfo,
+            int pageNumber, int pageSize) throws CloneNotSupportedException;
+
+    /**
+     * Breadcrumb di {@code itemId} dalla radice fino all'item stesso incluso (Fase 3).
+     *
+     * <p><b>Fase 7</b> — percorso parziale (default sicuro) se un antenato non è risolvibile o non
+     * autorizzato per l'utente corrente: quell'antenato viene omesso invece di esporne il titolo,
+     * la catena di antenati mostrata si interrompe a quel punto, ma l'item richiesto è comunque
+     * l'ultima voce del breadcrumb.</p>
+     */
+    List<BreadcrumbEntryDTO> getBreadcrumb(String itemId, String tenantId, Map<String, Object> currentUserInfo)
+            throws CloneNotSupportedException;
+
+    /**
+     * Tipi di entità che l'utente corrente può creare come figli diretti di {@code parentId} nella
+     * gerarchia a cartelle: intersezione fra i contenuti {@code byReference} configurati
+     * sull'entità del padre e i permessi effettivi (addable) dell'utente su quello specifico item
+     * padre, la stessa doppia verifica applicata in scrittura da {@code ItemSaveService}. Fail-closed:
+     * lista vuota se il padre non è risolvibile o non ha contenuti ammessi/permessi, mai un
+     * fallback permissivo.
+     */
+    List<it.hndigee.zoonengine.infrastructure.rest.data.response.wsimpl.HierarchyCreationOptionDTO> getHierarchyCreationOptions(
+            String parentId, String tenantId, Map<String, Object> currentUserInfo);
+
+    /**
+     * Tipi di entità effettivamente presenti fra i figli diretti di {@code parentId}, con
+     * conteggio. Usato SOLO dal pannello Filtri della vista a cartelle del client, per proporre
+     * le colonne filtrabili delle entità realmente contenute invece di quelle configurate o
+     * creabili. Riusa lo stesso scope della ricerca in cartella (candidati di gerarchia +
+     * {@code zoonParentSearch}), quindi coincide sempre con quanto mostrato in tabella.
+     */
+    List<it.hndigee.zoonengine.infrastructure.rest.data.response.wsimpl.HierarchyContentTypeDTO> getHierarchyContentTypes(
+            String parentId, String tenantId, Map<String, Object> currentUserInfo) throws CloneNotSupportedException;
+}
+
+
+

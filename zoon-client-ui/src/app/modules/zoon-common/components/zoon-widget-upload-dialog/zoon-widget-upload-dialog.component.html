@@ -1,0 +1,45 @@
+<div class="container-fluid">
+
+  <!-- Title -->
+  <div class="row">
+    <div class="col-12 pt-4 pb-2 px-4">
+      <div class="zs-font-size--16 zs-font-weight--700 zs-text-color--dark mb-1 zs-letter-spacing--025 zs-line-height--1_5    zs-font-size--16 zs-text-color--dark font-weight-600">
+        {{!!data.title[language] ? data.title[language] : data.title | translate}}
+      </div>
+    </div>
+
+        <div *ngIf="!!data.message" class="col-12 px-4 mb-4">
+          <!--  Message -->
+          <div class="d-flex" [innerHTML]="!!data.message[language] ? data.message[language] : data.message | translate">
+          </div>
+        </div>
+
+    <div class="w-100 zoon-item-asset-document__drag-drop--container zs-bg-whitesmoke text-center rounded" zoonDragDrop
+         (click)="fileInput.click()"
+         (onFileDropped)="doUploadFile($event)">
+      <h3 class="m-0">{{'zoon-item-assets-document.new-asset.drag-drop-file' | translate}}</h3>
+      <mat-icon class="material-icons  zs-text-color--orange zoon-item-asset-document__drag-drop--icon  p-0">cloud_upload</mat-icon>
+      <div class="w-100 zoon-text__truncate-long">{{file ? file.name : ''}}</div>
+      <input hidden type="file" #fileInput (change)="doUploadFile($event.target.files)">
+    </div>
+
+  </div>
+</div>
+
+<!-- Action -->
+<div class="d-flex justify-content-end m-2">
+
+  <button mat-stroked-button class="zs-border-darkblue text-uppercase zs-letter-spacing--05 me-1"
+          (click)="doCloseDialog()"
+          matTooltip="{{'zoon-confirm-dialog.reject.label' | translate}}">
+    {{'zoon-confirm-dialog.reject.label' | translate}}
+  </button>
+
+  <button mat-flat-button class="zs-bg-darkblue text-uppercase zs-text-color--white zs-letter-spacing--05 ms-1"
+          [ngClass]="data.styleButtonConfim"
+          [disabled]="!file"
+          (click)="doAcceptDialog()"
+          matTooltip="{{!!data.labelButtonConfim[language] ? data.labelButtonConfim[language] : data.labelButtonConfim | translate}}">
+    {{!!data.labelButtonConfim[language] ? data.labelButtonConfim[language] : data.labelButtonConfim | translate}}
+  </button>
+</div>

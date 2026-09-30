@@ -1,0 +1,129 @@
+[
+  {
+    "_id": {
+      "$oid": "6a8183af0bdc8b72ad5752f7"
+    },
+    "jobId": {
+      "$oid": "6a8183af0bdc8b72ad5752f4"
+    },
+    "entityId": {
+      "$oid": "6a8184290bdc8b72ad575355"
+    },
+    "_class": "it.hndigee.zoonengine.infrastructure.persistence.entity.Job2ApplicationRoleDocument"
+  },
+  {
+    "_id": {
+      "$oid": "6a8204fefe5d275780ad6b70"
+    },
+    "jobId": {
+      "$oid": "6a8204fdfe5d275780ad6b5f"
+    },
+    "entityId": {
+      "$oid": "6a82c020f60cc15304085f76"
+    },
+    "childrenIds": [],
+    "_class": "it.hndigee.zoonengine.infrastructure.persistence.entity.Job2ApplicationRoleDocument"
+  },
+  {
+    "_id": {
+      "$oid": "6a82dd12db64dc101822d73a"
+    },
+    "jobId": {
+      "$oid": "6a82dd12db64dc101822d729"
+    },
+    "entityId": {
+      "$oid": "6a82dd12db64dc101822d732"
+    },
+    "childrenIds": [],
+    "_class": "it.hndigee.zoonengine.infrastructure.persistence.entity.Job2ApplicationRoleDocument"
+  },
+  {
+    "_id": {
+      "$oid": "6a82de08db64dc101822d7b7"
+    },
+    "jobId": {
+      "$oid": "6a82de07db64dc101822d7a6"
+    },
+    "entityId": {
+      "$oid": "6a82de07db64dc101822d7af"
+    },
+    "childrenIds": [],
+    "_class": "it.hndigee.zoonengine.infrastructure.persistence.entity.Job2ApplicationRoleDocument"
+  },
+  {
+    "_id": {
+      "$oid": "6a82e37ecd3de203831f0642"
+    },
+    "jobId": {
+      "$oid": "6a82e37dcd3de203831f0631"
+    },
+    "entityId": {
+      "$oid": "6a82e3fecd3de203831f071b"
+    },
+    "childrenIds": [],
+    "_class": "it.hndigee.zoonengine.infrastructure.persistence.entity.Job2ApplicationRoleDocument"
+  },
+  {
+    "_id": {
+      "$oid": "6a82e7f1cadcbd5c61de12ea"
+    },
+    "jobId": {
+      "$oid": "6a82e7f1cadcbd5c61de12d9"
+    },
+    "entityId": {
+      "$oid": "6a9b6a28fdc2ce716ae03512"
+    },
+    "childrenIds": [],
+    "_class": "it.hndigee.zoonengine.infrastructure.persistence.entity.Job2ApplicationRoleDocument"
+  },
+  {
+    "_id": {
+      "$oid": "6a9b6a69fdc2ce716ae035a9"
+    },
+    "jobId": {
+      "$oid": "6a9b6a69fdc2ce716ae03598"
+    },
+    "entityId": {
+      "$oid": "6a9b6a69fdc2ce716ae035a1"
+    },
+    "childrenIds": [],
+    "_class": "it.hndigee.zoonengine.infrastructure.persistence.entity.Job2ApplicationRoleDocument"
+  },
+  {
+    "_id": {
+      "$oid": "6ab656e1239ff66632f938f2"
+    },
+    "jobId": {
+      "$oid": "6ab656e1239ff66632f938ef"
+    },
+    "entityId": {
+      "$oid": "6ab6da4ae2b6ba7b57b76917"
+    },
+    "_class": "it.hndigee.zoonengine.infrastructure.persistence.entity.Job2ApplicationRoleDocument"
+  },
+  {
+    "_id": {
+      "$oid": "6ab6da8ae2b6ba7b57b76981"
+    },
+    "jobId": {
+      "$oid": "6ab6da89e2b6ba7b57b76972"
+    },
+    "entityId": {
+      "$oid": "6ab7bf5211cfa20a6e5a89a3"
+    },
+    "childrenIds": [],
+    "_class": "it.hndigee.zoonengine.infrastructure.persistence.entity.Job2ApplicationRoleDocument"
+  },
+  {
+    "_id": {
+      "$oid": "6ab7bf3c11cfa20a6e5a87e6"
+    },
+    "jobId": {
+      "$oid": "6ab7bf3c11cfa20a6e5a87e3"
+    },
+    "entityId": {
+      "$oid": "6ab7bf5111cfa20a6e5a8995"
+    },
+    "_class": "it.hndigee.zoonengine.infrastructure.persistence.entity.Job2ApplicationRoleDocument"
+  }
+]

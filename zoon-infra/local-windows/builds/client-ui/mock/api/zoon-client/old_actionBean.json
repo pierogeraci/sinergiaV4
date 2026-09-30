@@ -1,0 +1,136 @@
+//
+////{
+////  ...
+//"actionBeans": [
+//{
+//"name": "",
+//"description": "",
+//"state": "Rifiutato",
+//"relatedEntityTypeName": "fornitore",
+//"containerEntityId": "52e959f4-996f-4df4-a7fa-b72a47d9eea6",
+//"fields": [
+//{
+//"key": "citta",
+//"validators": [],
+//"readOnly": true,
+//"visible": false
+//},
+//{
+//"key": "codfis",
+//"validators": [],
+//"readOnly": true
+//},
+//{
+//"key": "codfisleg",
+//"validators": [],
+//"readOnly": true
+//},
+//{
+//"key": "cognome",
+//"validators": [],
+//"readOnly": true
+//},
+//{
+//"key": "dataacc",
+//"validators": [],
+//"readOnly": true
+//},
+//{
+//"key": "datafine",
+//"validators": [],
+//"readOnly": true
+//},
+//{
+//"key": "datanas",
+//"validators": [],
+//"readOnly": true
+//},
+//{
+//"key": "email",
+//"validators": [],
+//"readOnly": true
+//},
+//{
+//"key": "formag",
+//"validators": [],
+//"readOnly": true
+//},
+//{
+//"key": "indirizzo",
+//"validators": [],
+//"readOnly": true
+//},
+//{
+//"key": "maincat",
+//"validators": [],
+//"readOnly": true
+//},
+//{
+//"key": "nome",
+//"validators": [],
+//"readOnly": true
+//},
+//{
+//"key": "note",
+//"validators": [],
+//"readOnly": true
+//},
+//{
+//"key": "othcat1",
+//"validators": [],
+//"readOnly": true
+//},
+//{
+//"key": "pec",
+//"validators": [],
+//"readOnly": true
+//},
+//{
+//"key": "piva",
+//"validators": [],
+//"readOnly": true
+//},
+//{
+//"key": "prestxt",
+//"validators": [],
+//"readOnly": true
+//},
+//{
+//"key": "provincia",
+//"validators": [],
+//"readOnly": true
+//},
+//{
+//"key": "ragsoc",
+//"validators": [],
+//"readOnly": true
+//},
+//{
+//"key": "rating",
+//"validators": [],
+//"readOnly": true
+//},
+//{
+//"key": "regione",
+//"validators": [],
+//"readOnly": true
+//},
+//{
+//"key": "ruolo",
+//"validators": [],
+//"readOnly": true
+//},
+//{
+//"key": "telefono",
+//"validators": [],
+//"readOnly": true
+//}
+//],
+//"configItemParts": {
+//"disabledAssets": true,
+//"disabledNotesAttachment": true
+//}
+//},
+//...
+//]
+////}

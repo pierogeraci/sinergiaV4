@@ -1,0 +1,73 @@
+<div class="container-fluid zs-height-max--600 zs-scrollbar"
+     attr.aria-label="{{'zoon-client.add-to-item.title' | translate}}">
+  <div class="container ps-0 pe-0 pt-1 pb-1 d-flex justify-content-between">
+<!--    <div class="col-11 pt-2">-->
+<!--        <mat-card-title class="mb-0 d-flex align-items-center">{{'zoon-client.add-to-item.title' |  translate}}</mat-card-title>-->
+<!--      </div>-->
+    <div class="col-1 text-end">
+    </div>
+  </div>
+  <div class="col-12 p-0">
+    <!-- Search input -->
+    <div class="container-fluid mt-2">
+      <h2 class="zs-font-size--16 zs-font-weight--700 zs-text-color--dark mb-1 zs-letter-spacing--025 zs-line-height--1_5 ">{{'zoon-client.add-to-item.title' |  translate}}</h2>
+
+      <p>{{'zoon-client.add-to-item.subtitle' | translate}}</p>
+     <div class="sticky">
+       <form *ngIf="zoonForm" [formGroup]="zoonForm" autocomplete="off">
+         <!-- Autocomplete per selezione item-->
+         <mat-form-field [color]="'accent'" class="w-100">
+           <mat-label>{{config.item.entityComponentFormConfig?.labelMultilingual[language]}}</mat-label>
+           <input matInput type="text"
+                  [formControlName]="config.item.name"
+                  [placeholder]="config.item?.entityComponentFormConfig?.placeholderMultilingual[language]"
+                  [matAutocomplete]="list">
+           <mat-icon matSuffix class="zs-text-color--alluminium pt-5">search</mat-icon>
+           <mat-autocomplete class="position-relative" #list="matAutocomplete">
+             <mat-option *ngFor="let option of suggestedList.list$ | async" [value]="option"
+                         (onSelectionChange)="selectOptionAutocomplete($event, option)"
+                         [disabled]="option.addable !== '1'">
+               {{option.repr[language]}}
+             </mat-option>
+           </mat-autocomplete>
+         </mat-form-field>
+
+<!--         <zoon-input [language]="language" [formCtl]="zoonForm.get(config.item.name)" [config]="config.item" [attributes]="null"></zoon-input>-->
+<!--         <zoon-autocomplete [language]="language" [formCtl]="zoonForm.get(config.item.name)" [config]="config.item" [suggestedList]="config.item"></zoon-autocomplete>-->
+
+       </form>
+     </div>
+      <div class="container ps-0 pe-0 pt-2">
+        <div class="col-12 p-0">
+          <h2 class="zs-font-size--16 zs-font-weight--700 zs-text-color--dark mb-1 zs-letter-spacing--025 zs-line-height--1_5 ">{{'zoon-client.add-to-item.item-list' | translate}}</h2>
+        </div>
+      </div>
+      <div class="container p-0 zs-height-max--220 zs-scrollbar">
+        <mat-list role="list" *ngFor="let item of listItems" #item class="border-bottom d-flex align-content-between zs-align-items--center-o-v pe-3">
+          <mat-list-item role="listitem">{{item.repr[language]}}</mat-list-item>
+          <mat-icon class="zoon-cursor--pointer" [tabIndex]="0" (click)="removeItem(item)">close</mat-icon>
+        </mat-list>
+      </div>
+      <div class="container mt-5 p-0">
+        <!-- Action button -->
+        <div class="d-flex justify-content-end pb-2 zs-mr--less16">
+
+            <button role="button" mat-stroked-button class="zs-border-darkblue text-uppercase letter-spacing--05 me-1"
+                    (click)="closeDialogAddItem()"
+                    matTooltip="{{'zoon-client.add-to-item.undo.button' | translate}}">
+              {{'zoon-client.add-to-item.undo.button' | translate}}
+            </button>
+
+            <button role="button" mat-flat-button class="text-uppercase letter-spacing--05" [disabled]="listItems.length === 0"
+                    [ngClass]="{'zs-bg-darkblue zs-text-color--white' : listItems.length > 0}"
+                    (click)="addItem()"
+                    matTooltip="{{'zoon-client.apps.available-entities-list.button.add' | translate}}">
+              {{'zoon-client.apps.available-entities-list.button.add' | translate}}
+            </button>
+
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+

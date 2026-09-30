@@ -1,0 +1,16 @@
+[
+  {
+    "_id": {
+      "$oid": "6a8183850bdc8b72ad5752e1"
+    },
+    "permissionId": {
+      "$oid": "6a8183850bdc8b72ad5752e0"
+    },
+    "childrenIds": [
+      {
+        "$oid": "6a8210f8388b6f49c9c807ff"
+      }
+    ],
+    "_class": "it.hndigee.zoonengine.infrastructure.persistence.entity.Permission2EntityDocument"
+  }
+]
