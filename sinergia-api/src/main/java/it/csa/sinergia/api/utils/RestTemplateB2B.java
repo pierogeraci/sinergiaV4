@@ -57,6 +57,12 @@ public class RestTemplateB2B extends BaseRestTemplateB2B {
             requestHeaders = new HttpHeaders();
         }
         RequestContext context = RequestContext.getContext();
+        var authentication = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        if (authentication instanceof org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken) {
+            requestHeaders.setBearerAuth(
+                    ((org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken) authentication)
+                            .getToken().getTokenValue());
+        }
         requestHeaders.set(ConstantsParameters.TOKEN, context.getHeaderParameter(ConstantsParameters.TOKEN));
         requestHeaders.set(ConstantsParameters.KEY_SESSION, context.getHeaderParameter(ConstantsParameters.KEY_SESSION));
         requestHeaders.set(ConstantsParameters.BASE_URL, context.getHeaderParameter(ConstantsParameters.BASE_URL));

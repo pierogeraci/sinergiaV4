@@ -96,3 +96,4 @@
 - [Favicon dei front-end](frontend-favicon-source.md) — usare in entrambi i front-end l'asset `assets/ico/sinergia-icon.ico`, come richiesto dall'utente.
 - [Welcome login Client](client-login-welcome-art.md) — sfondo illustrato e scritta PNG devono apparire nella login, inclusi nella build anche su mobile.
 - [UI della preview](default-preview-ui.md) — la preview deve mostrare il Client UI; mantenere l'Admin accessibile separatamente.
+- [Ruolo dell’API esterna](external-api-role.md) — sinergia-api è destinato all’interfaccia verso sistemi esterni; trattarlo come confine non fidato.

@@ -94,6 +94,7 @@ public class NotificationIdentityController {
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN, "PROFILE_ROLE_UNAVAILABLE"));
             require(Boolean.TRUE.equals(role.getEnabled()), HttpStatus.FORBIDDEN, "PROFILE_ROLE_DISABLED");
             result.put("roleId", profile.getRoleId().toHexString());
+            if (role.getAssociatedGroupId() != null) result.put("groupId", role.getAssociatedGroupId());
         }
         if (actor.getUsername() != null) result.put("username", actor.getUsername());
         return result;

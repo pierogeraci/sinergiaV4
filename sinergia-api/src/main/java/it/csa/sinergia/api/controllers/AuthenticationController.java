@@ -51,7 +51,8 @@ public class AuthenticationController {
     @TrackTime
     @PostMapping(value = "/authenticate/login/")
     @Operation(description = ConstantsDoc.METHOD_LOGIN_BY_CREDENTIALS)
-    public ResponseEntity<ResultResponse> userLogin(@Parameter(description = ConstantsDoc.FIELD_DOMAIN_URL, required = true) @RequestHeader() String domainUrl,
+    @io.swagger.v3.oas.annotations.security.SecurityRequirements
+    public ResponseEntity<ResultResponse> userLogin(@Parameter(description = "Tenant applicativo richiesto", required = true) @RequestHeader("x-tenant-id") String domainUrl,
                                                     @Parameter(description = ConstantsDoc.FIELD_GENERIC_OBJECT) @Valid @RequestBody() UserAuthDTO userAuthDTO) {
 
         return new ResponseEntity<>(new ResultResponse(null, service.userLogin(userAuthDTO, domainUrl)), HttpStatus.OK);
@@ -79,7 +80,7 @@ public class AuthenticationController {
     @TrackTime
     @PutMapping(value = "/authenticate/logout/")
     @Operation(description = ConstantsDoc.METHOD_LOGOUT_BY_CREDENTIALS)
-    public ResponseEntity<ResultResponse> userLogout(@Parameter(description = ConstantsDoc.FIELD_DOMAIN_URL, required = true) @RequestHeader() String domainUrl,
+    public ResponseEntity<ResultResponse> userLogout(@Parameter(description = "Tenant autenticato", required = true) @RequestHeader("x-tenant-id") String domainUrl,
                                                      @Parameter(description = ConstantsDoc.FIELD_GENERIC_OBJECT) @Valid @RequestBody() UserAuthDTO userAuthDTO) {
         return new ResponseEntity<>(new ResultResponse(null, service.userLogout(userAuthDTO, domainUrl)), HttpStatus.OK);
     }

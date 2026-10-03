@@ -2,6 +2,13 @@
 
 ## Manuali principali
 
+* [Manuale dei servizi REST](manuale-servizi-rest.md) — guida all'integrazione,
+  catalogo completo e utilizzo di Swagger.
+* [Specifica OpenAPI JSON](sinergia-api.openapi.json) — importabile nei client API.
+
+* [Autenticazione dell’API esterna](api-esterna-autenticazione.md) — JWT locale,
+  tenant/profili, contratto di login e limiti della prima fase.
+
 * [Storico delle attività](storico-attivita.md) — identità engine, paginazione,
   installazione e gestione degli errori del widget Storia.
 

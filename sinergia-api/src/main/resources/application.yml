@@ -3,6 +3,18 @@ server:
   servlet:
     context-path: /sinergia-api
 
+auth:
+  mode: ${AUTH_MODE:local}
+local:
+  jwt:
+    public-key-path: ${LOCAL_JWT_PUBLIC_KEY_PATH:/home/runner/workspace/sinergia-infra/config/local-jwt/public.pem}
+    allowed-issuers: ${LOCAL_JWT_ISSUER:http://localhost:8085/local-auth},${LOCAL_CLIENT_JWT_ISSUER:http://localhost:8083/local-auth}
+api:
+  identity:
+    engine-url: ${SINERGIA_ENGINE_API_URL:http://127.0.0.1:8085}
+    connect-timeout-ms: 3000
+    read-timeout-ms: 10000
+
 management:
   endpoint:
     health:

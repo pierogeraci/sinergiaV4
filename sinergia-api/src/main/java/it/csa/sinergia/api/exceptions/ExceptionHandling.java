@@ -25,6 +25,27 @@ import java.util.List;
 @ControllerAdvice
 public class ExceptionHandling {
 
+    @ExceptionHandler(it.csa.sinergia.api.security.ApiAccessFailure.class)
+    public ResponseEntity<java.util.Map<String, Object>> accessFailure(
+            it.csa.sinergia.api.security.ApiAccessFailure ex) {
+        java.util.Map<String, Object> body = new java.util.LinkedHashMap<>();
+        body.put("message", ex.getMessage());
+        body.put("data", null);
+        return ResponseEntity.status(ex.getStatus()).header("Cache-Control", "no-store").body(body);
+    }
+
+    @ExceptionHandler({
+            org.springframework.web.bind.MissingRequestHeaderException.class,
+            org.springframework.web.bind.MissingServletRequestParameterException.class,
+            org.springframework.http.converter.HttpMessageNotReadableException.class
+    })
+    public ResponseEntity<java.util.Map<String, Object>> invalidRequest(Exception ex) {
+        java.util.Map<String, Object> body = new java.util.LinkedHashMap<>();
+        body.put("message", "INVALID_REQUEST");
+        body.put("data", null);
+        return ResponseEntity.badRequest().body(body);
+    }
+
     @ExceptionHandler(BaseException.class)
     public ResponseEntity<ResultResponse> baseException(BaseException ex) {
         log.error(ex.getSystemMessage(), ex);

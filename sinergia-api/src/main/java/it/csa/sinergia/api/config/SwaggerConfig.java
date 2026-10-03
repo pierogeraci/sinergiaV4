@@ -34,53 +34,68 @@ public class SwaggerConfig {
         return new OpenAPI()
                 .addSecurityItem(new SecurityRequirement()
                         .addList(ConstantsParameters.HEADER_TOKEN)
-                        .addList(ConstantsParameters.DOMAIN_URL)
-                        .addList(ConstantsParameters.KEY_API)
-                        .addList(ConstantsParameters.HEADER_KEY_SESSION)
                 )
                 .components(
                         new Components()
                                 .addSecuritySchemes(ConstantsParameters.HEADER_TOKEN,
                                         new SecurityScheme()
                                                 .name(ConstantsParameters.HEADER_TOKEN)
-                                                .description(ConstantsDoc.TODO_FAB)
-                                                .type(SecurityScheme.Type.APIKEY)
-                                                .in(SecurityScheme.In.HEADER)
-                                )
-                                .addSecuritySchemes(ConstantsParameters.DOMAIN_URL,
-                                        new SecurityScheme()
-                                                .name(ConstantsParameters.DOMAIN_URL)
-                                                .description(ConstantsDoc.FIELD_DOMAIN_URL)
-                                                .type(SecurityScheme.Type.APIKEY)
-                                                .in(SecurityScheme.In.HEADER)
-                                )
-                                .addSecuritySchemes(ConstantsParameters.KEY_API,
-                                        new SecurityScheme()
-                                                .name(ConstantsParameters.KEY_API)
-                                                .description(ConstantsDoc.TODO_FAB)
-                                                .type(SecurityScheme.Type.APIKEY)
-                                                .in(SecurityScheme.In.HEADER)
-                                )
-                                .addSecuritySchemes(ConstantsParameters.HEADER_KEY_SESSION,
-                                        new SecurityScheme()
-                                                .name(ConstantsParameters.HEADER_KEY_SESSION)
-                                                .description(ConstantsDoc.TODO_FAB)
-                                                .type(SecurityScheme.Type.APIKEY)
-                                                .in(SecurityScheme.In.HEADER)
+                                                .description("JWT locale firmato. Identità e tenant verificati; keyApi e KeySession non autenticano.")
+                                                .type(SecurityScheme.Type.HTTP)
+                                                .scheme("bearer")
+                                                .bearerFormat("JWT")
                                 )
                 )
                 .info(new Info()
-                        .title(ConstantsSwagger.SWAGGER_TITLE)
+                        .title("Sinergia — API REST per sistemi esterni")
                         .version(buildProperties.getVersion())
-                        .description(ConstantsSwagger.SWAGGER_DES)
+                        .description("Autenticazione JWT locale. Login pubblico con username/password e header x-tenant-id; "
+                                + "usare poi Authorize con il JWT, senza scrivere il prefisso Bearer. "
+                                + "Il profilo facoltativo x-profile-id viene verificato sull'Engine. "
+                                + "keyApi e KeySession non autenticano. Il canale TCP HL7/MLLP non fa parte di questa specifica. "
+                                + "I payload item/regole dipendono dalla configurazione dell'entità. "
+                                + "Try it out esegue richieste reali: le operazioni di scrittura modificano dati. "
+                                + "Logging invariato: evitare dati sensibili nei collaudi.")
                         .license(new License()
                                 .name(ConstantsDoc.OTHER_AUTHOR)
                                 .url("https://humanativaspa.it/")
                         )
                 )
-                .externalDocs(new ExternalDocumentation()
-                        .description("Product Zoon")
-                        .url("https://zoon.digital/")
-                );
+                .servers(java.util.List.of(new io.swagger.v3.oas.models.servers.Server()
+                        .url("/sinergia-api").description("Stessa origine del servizio API")));
+    }
+
+    @Bean
+    public org.springdoc.core.customizers.OpenApiCustomiser externalContract() {
+        return api -> api.getPaths().forEach((path, item) -> item.readOperationsMap().forEach((method, op) -> {
+            boolean login = path.equals("/v1/api/authenticate/login/") && method.name().equals("POST");
+            if (login) op.setSecurity(java.util.List.of());
+            if (op.getSummary() == null && op.getDescription() != null)
+                op.setSummary(op.getDescription().replaceAll("<[^>]*>", "").split("[\\r\\n]")[0]);
+            if (!login) {
+                boolean present = op.getParameters() != null && op.getParameters().stream()
+                        .anyMatch(p -> "x-profile-id".equals(p.getName()));
+                if (!present) op.addParametersItem(new io.swagger.v3.oas.models.parameters.HeaderParameter()
+                        .name("x-profile-id").required(false)
+                        .description("Profilo attivo appartenente all'utente autenticato. Se omesso, risoluzione del profilo predefinito sull'Engine.")
+                        .schema(new io.swagger.v3.oas.models.media.StringSchema()));
+            }
+            java.util.Map<String, String> errors = java.util.Map.of(
+                    "400", "Richiesta non valida: header obbligatori mancanti o JSON non leggibile.",
+                    "401", "Credenziali assenti, token non valido/scaduto o autenticazione rifiutata.",
+                    "403", "Tenant/identità discordante, utente disabilitato o profilo non ammesso.",
+                    "503", "Servizio di verifica identità non disponibile; accesso negato senza fallback.");
+            errors.forEach((status, description) -> op.getResponses().addApiResponse(status,
+                    new io.swagger.v3.oas.models.responses.ApiResponse().description(description)
+                            .content(new io.swagger.v3.oas.models.media.Content().addMediaType("application/json",
+                                    new io.swagger.v3.oas.models.media.MediaType()
+                                            .schema(new io.swagger.v3.oas.models.media.ObjectSchema()
+                                                    .addProperties("message", new io.swagger.v3.oas.models.media.StringSchema())
+                                                    .addProperties("data", new io.swagger.v3.oas.models.media.Schema<>().nullable(true)))
+                                            .example(java.util.Collections.singletonMap("message",
+                                                    status.equals("401") ? "AUTHENTICATION_REQUIRED" :
+                                                    status.equals("403") ? "IDENTITY_NOT_ALLOWED" :
+                                                    status.equals("400") ? "INVALID_REQUEST" : "IDENTITY_SERVICE_UNAVAILABLE"))))));
+        }));
     }
 }

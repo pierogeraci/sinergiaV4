@@ -23,22 +23,27 @@ public class AuthServiceImpl implements AuthService {
      * @param restTemplate {@value ConstantsDoc#OTHER_PARAM_REST_TEMPLATE}
      */
     @Autowired
-    public AuthServiceImpl(RestTemplateB2B restTemplate) {
+    public AuthServiceImpl(RestTemplateB2B restTemplate,
+                           it.csa.sinergia.api.security.ExternalIdentityService identity) {
         this.restTemplate = restTemplate;
+        this.identity = identity;
     }
 
     private final RestTemplateB2B restTemplate;
+    private final it.csa.sinergia.api.security.ExternalIdentityService identity;
     
     @Override
     public String userLogin(UserAuthDTO userAuthDTO, String domainUrl) {
-        HttpHeaders requestHeaders = new HttpHeaders();
-        requestHeaders.set(ConstantsParameters.DOMAIN_URL, domainUrl);
-        return restTemplate.postForObject(ConstantsUrl.Core.LOGIN_BY_CREDENTIALS, userAuthDTO, requestHeaders, String.class);
+        return identity.login(userAuthDTO, domainUrl);
     }
     
     @Override
     public String userLoginByToken() {
-        return restTemplate.postForObject(ConstantsUrl.Core.LOGIN_BY_TOKEN, null, new HttpHeaders(), String.class);
+        var auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        if (!(auth instanceof org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken))
+            throw new it.csa.sinergia.api.security.ApiAccessFailure(401, "AUTHENTICATION_REQUIRED");
+        return ((org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken) auth)
+                .getToken().getTokenValue();
     }
     
     @Override
