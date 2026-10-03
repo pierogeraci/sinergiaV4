@@ -9,7 +9,7 @@ import it.csa.sinergia.engine.infrastructure.persistence.entity.JbpmServerConfig
 import static it.csa.sinergia.engine.infrastructure.persistence.PersistenceConstant.BUSINESS_CENTRAL_CONFIG_COLLECTION;
 import static it.csa.sinergia.engine.infrastructure.persistence.PersistenceConstant.MASTER_DB_NAME;
 
-@ChangeUnit(id="business-central-tenant-config", order = "008", author = "spirone")
+// Legacy migration: not registered for new installations. KIE provisioning is explicit.
 public class BusinessCentralTenantConfig {
 
     private final MongoDbOutputPort<JbpmServerConfigDocument> mongoDbOutputPort;

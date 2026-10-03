@@ -21,7 +21,7 @@ import static it.csa.sinergia.engine.infrastructure.persistence.PersistenceConst
  * seed inconsistency: if no "master" document exists yet it creates one by copying the values
  * from the legacy "SinergiaEngine" document (falling back to sensible defaults when that is also absent).
  */
-@ChangeUnit(id = "kie-server-tenant-config-v2", order = "016", author = "spirone")
+// Legacy migration: not registered for new installations. KIE provisioning is explicit.
 @Slf4j
 public class KieServerTenantConfigV2 {
 

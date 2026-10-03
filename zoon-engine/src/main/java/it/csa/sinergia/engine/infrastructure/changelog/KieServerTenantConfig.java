@@ -9,7 +9,7 @@ import it.csa.sinergia.engine.infrastructure.persistence.entity.JbpmServerConfig
 import static it.csa.sinergia.engine.infrastructure.persistence.PersistenceConstant.KIE_SERVER_CONFIG_COLLECTION;
 import static it.csa.sinergia.engine.infrastructure.persistence.PersistenceConstant.MASTER_DB_NAME;
 
-@ChangeUnit(id="kie-server-tenant-config", order = "001", author = "spirone")
+// Legacy migration: not registered for new installations. KIE provisioning is explicit.
 public class KieServerTenantConfig {
 
     private final MongoDbOutputPort<JbpmServerConfigDocument> mongoDbOutputPort;
