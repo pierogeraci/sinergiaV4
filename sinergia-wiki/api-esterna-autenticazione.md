@@ -64,8 +64,8 @@ richiedono autenticazione. OpenAPI dichiara HTTP Bearer JWT e il login pubblico.
 - REST HL7 restituisce un ACK codificato in `data`: AA, AE o AR.
 - Il logging è rimasto invariato per richiesta dell'utente; può ancora contenere
   credenziali e token. Questa fase non rende l'intero servizio pronto alla pubblicazione.
-- Revoca anticipata dei JWT, limiti generali di upload/richiesta, rate limiting e
-  normalizzazione completa degli errori downstream non sono inclusi.
+- La revoca anticipata dei JWT non è inclusa. Limiti e comportamento degli errori
+  sono descritti in [Limiti ed errori dell'API](api-esterna-limiti.md).
 
 ## Verifiche
 

@@ -90,7 +90,8 @@ Anche una risposta 200 va interpretata secondo il risultato applicativo.
 Esempio: `{"message":"IDENTITY_HEADER_MISMATCH","data":null}`.
 Non ritentare automaticamente una scrittura senza conoscerne l'esito: non è
 documentata una garanzia generale di idempotenza. La normalizzazione degli errori
-downstream e i limiti generali di upload/richiesta devono ancora essere completati.
+downstream e i limiti configurabili sono descritti in
+[Limiti ed errori dell'API](api-esterna-limiti.md).
 
 ## HL7 e vincoli di sicurezza
 
@@ -123,7 +124,7 @@ invocare endpoint di business.
 
 Riferimento generato dalla specifica del servizio. I percorsi sotto sono relativi a `/sinergia-api`.
 
-Le risposte 400/401/403/503 documentate riguardano il confine API. Gli errori dei servizi a valle non sono ancora tutti normalizzati. `Object` o schema generico non implica accettazione di qualsiasi payload.
+Gli errori HTTP downstream mantengono lo status con un codice stabile, senza esporre il corpo interno. Timeout e limiti sono descritti in [Limiti ed errori](api-esterna-limiti.md). `Object` o schema generico non implica accettazione di qualsiasi payload.
 
 
 ### Application Access Management
@@ -144,10 +145,15 @@ Login a user through their credentials
 
 **Risposte dichiarate:**
 - **200** — OK (*/*: ResultResponse)
-- **503** — Servizio di verifica identità non disponibile; accesso negato senza fallback. (application/json: object)
-- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
-- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **504** — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- **429** — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
 - **400** — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **413** — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- **502** — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- **503** — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- **default** — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.
 
 #### `POST /v1/api/authenticate/login/token/`
 
@@ -161,10 +167,15 @@ Login a user through their token
 
 **Risposte dichiarate:**
 - **200** — OK (*/*: ResultResponse)
-- **503** — Servizio di verifica identità non disponibile; accesso negato senza fallback. (application/json: object)
-- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
-- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **504** — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- **429** — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
 - **400** — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **413** — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- **502** — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- **503** — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- **default** — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.
 
 #### `PUT /v1/api/authenticate/logout/`
 
@@ -182,10 +193,15 @@ Logout a user through their credentials
 
 **Risposte dichiarate:**
 - **200** — OK (*/*: ResultResponse)
-- **503** — Servizio di verifica identità non disponibile; accesso negato senza fallback. (application/json: object)
-- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
-- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **504** — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- **429** — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
 - **400** — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **413** — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- **502** — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- **503** — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- **default** — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.
 
 #### `PUT /v1/api/authenticate/logout/token/`
 
@@ -199,10 +215,15 @@ Logout a user through their token
 
 **Risposte dichiarate:**
 - **200** — OK (*/*: ResultResponse)
-- **503** — Servizio di verifica identità non disponibile; accesso negato senza fallback. (application/json: object)
-- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
-- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **504** — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- **429** — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
 - **400** — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **413** — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- **502** — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- **503** — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- **default** — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.
 
 #### `PUT /v1/api/authenticate/password/change/`
 
@@ -219,10 +240,15 @@ Change your password
 
 **Risposte dichiarate:**
 - **200** — OK (*/*: ResultResponse)
-- **503** — Servizio di verifica identità non disponibile; accesso negato senza fallback. (application/json: object)
-- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
-- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **504** — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- **429** — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
 - **400** — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **413** — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- **502** — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- **503** — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- **default** — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.
 
 ### HL7 Management
 
@@ -242,10 +268,15 @@ HL7 v2.5 ADT A01/A04/A08, un messaggio ER7 con segmenti separati da CR. data con
 
 **Risposte dichiarate:**
 - **200** — OK (*/*: ResultResponse)
-- **503** — Servizio di verifica identità non disponibile; accesso negato senza fallback. (application/json: object)
-- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
-- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **504** — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- **429** — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
 - **400** — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **413** — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- **502** — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- **503** — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- **default** — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.
 
 ### Item Management
 
@@ -263,10 +294,15 @@ Retrieve the identified Item
 
 **Risposte dichiarate:**
 - **200** — OK (*/*: ResultResponse)
-- **503** — Servizio di verifica identità non disponibile; accesso negato senza fallback. (application/json: object)
-- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
-- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **504** — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- **429** — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
 - **400** — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **413** — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- **502** — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- **503** — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- **default** — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.
 
 #### `POST /v1/api/users/profiles/items/actions/`
 
@@ -285,10 +321,15 @@ Perform action on Item
 
 **Risposte dichiarate:**
 - **200** — OK (*/*: ResultResponse)
-- **503** — Servizio di verifica identità non disponibile; accesso negato senza fallback. (application/json: object)
-- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
-- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **504** — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- **429** — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
 - **400** — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **413** — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- **502** — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- **503** — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- **default** — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.
 
 #### `DELETE /v1/api/users/profiles/items/assets/`
 
@@ -304,10 +345,15 @@ Delete the identified asset
 
 **Risposte dichiarate:**
 - **200** — OK (*/*: ResultResponse)
-- **503** — Servizio di verifica identità non disponibile; accesso negato senza fallback. (application/json: object)
-- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
-- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **504** — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- **429** — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
 - **400** — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **413** — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- **502** — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- **503** — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- **default** — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.
 
 #### `GET /v1/api/users/profiles/items/assets/`
 
@@ -322,10 +368,15 @@ Retrieve the list of assets associated with the identified Item
 
 **Risposte dichiarate:**
 - **200** — OK (*/*: ResultResponse)
-- **503** — Servizio di verifica identità non disponibile; accesso negato senza fallback. (application/json: object)
-- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
-- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **504** — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- **429** — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
 - **400** — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **413** — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- **502** — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- **503** — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- **default** — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.
 
 #### `POST /v1/api/users/profiles/items/assets/actions/`
 
@@ -346,10 +397,15 @@ Method that load files and performs the Action with updated Item data
 
 **Risposte dichiarate:**
 - **200** — OK (*/*: ResultResponse)
-- **503** — Servizio di verifica identità non disponibile; accesso negato senza fallback. (application/json: object)
-- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
-- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **504** — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- **429** — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
 - **400** — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **413** — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- **502** — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- **503** — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- **default** — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.
 
 #### `PUT /v1/api/users/profiles/items/assets/lock/`
 
@@ -364,10 +420,15 @@ Lock the identified asset
 
 **Risposte dichiarate:**
 - **200** — OK (*/*: ResultResponse)
-- **503** — Servizio di verifica identità non disponibile; accesso negato senza fallback. (application/json: object)
-- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
-- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **504** — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- **429** — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
 - **400** — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **413** — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- **502** — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- **503** — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- **default** — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.
 
 #### `DELETE /v1/api/users/profiles/items/assets/multi/`
 
@@ -383,10 +444,15 @@ Delete all identified assets
 
 **Risposte dichiarate:**
 - **200** — OK (*/*: ResultResponse)
-- **503** — Servizio di verifica identità non disponibile; accesso negato senza fallback. (application/json: object)
-- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
-- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **504** — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- **429** — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
 - **400** — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **413** — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- **502** — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- **503** — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- **default** — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.
 
 #### `PUT /v1/api/users/profiles/items/assets/restore/version/`
 
@@ -403,10 +469,15 @@ Restore the identified asset version
 
 **Risposte dichiarate:**
 - **200** — OK (*/*: ResultResponse)
-- **503** — Servizio di verifica identità non disponibile; accesso negato senza fallback. (application/json: object)
-- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
-- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **504** — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- **429** — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
 - **400** — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **413** — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- **502** — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- **503** — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- **default** — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.
 
 #### `PUT /v1/api/users/profiles/items/assets/unlock/`
 
@@ -421,10 +492,15 @@ Unlock the identified asset
 
 **Risposte dichiarate:**
 - **200** — OK (*/*: ResultResponse)
-- **503** — Servizio di verifica identità non disponibile; accesso negato senza fallback. (application/json: object)
-- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
-- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **504** — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- **429** — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
 - **400** — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **413** — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- **502** — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- **503** — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- **default** — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.
 
 #### `POST /v1/api/users/profiles/items/assets/update/version/`
 
@@ -443,10 +519,15 @@ Update the version of the identified asset
 
 **Risposte dichiarate:**
 - **200** — OK (*/*: ResultResponse)
-- **503** — Servizio di verifica identità non disponibile; accesso negato senza fallback. (application/json: object)
-- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
-- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **504** — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- **429** — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
 - **400** — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **413** — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- **502** — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- **503** — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- **default** — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.
 
 #### `POST /v1/api/users/profiles/items/assets/upload/`
 
@@ -464,10 +545,15 @@ Load a temporary document into the framework
 
 **Risposte dichiarate:**
 - **200** — OK (*/*: ResultResponse)
-- **503** — Servizio di verifica identità non disponibile; accesso negato senza fallback. (application/json: object)
-- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
-- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **504** — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- **429** — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
 - **400** — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **413** — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- **502** — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- **503** — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- **default** — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.
 
 #### `DELETE /v1/api/users/profiles/items/assets/version/`
 
@@ -483,10 +569,15 @@ Delete the identified asset version
 
 **Risposte dichiarate:**
 - **200** — OK (*/*: ResultResponse)
-- **503** — Servizio di verifica identità non disponibile; accesso negato senza fallback. (application/json: object)
-- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
-- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **504** — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- **429** — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
 - **400** — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **413** — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- **502** — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- **503** — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- **default** — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.
 
 #### `DELETE /v1/api/users/profiles/items/attachs/`
 
@@ -502,10 +593,15 @@ Delete the identified attachment
 
 **Risposte dichiarate:**
 - **200** — OK (*/*: ResultResponse)
-- **503** — Servizio di verifica identità non disponibile; accesso negato senza fallback. (application/json: object)
-- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
-- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **504** — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- **429** — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
 - **400** — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **413** — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- **502** — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- **503** — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- **default** — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.
 
 #### `POST /v1/api/users/profiles/items/attachs/`
 
@@ -524,10 +620,15 @@ Create an attachment
 
 **Risposte dichiarate:**
 - **200** — OK (*/*: ResultResponse)
-- **503** — Servizio di verifica identità non disponibile; accesso negato senza fallback. (application/json: object)
-- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
-- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **504** — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- **429** — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
 - **400** — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **413** — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- **502** — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- **503** — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- **default** — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.
 
 #### `DELETE /v1/api/users/profiles/items/collaborators/`
 
@@ -543,10 +644,15 @@ Delete collaborator to the identified Item
 
 **Risposte dichiarate:**
 - **200** — OK (*/*: ResultResponse)
-- **503** — Servizio di verifica identità non disponibile; accesso negato senza fallback. (application/json: object)
-- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
-- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **504** — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- **429** — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
 - **400** — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **413** — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- **502** — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- **503** — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- **default** — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.
 
 #### `GET /v1/api/users/profiles/items/collaborators/`
 
@@ -561,10 +667,15 @@ Retrieve the list of collaborators for the identified Item
 
 **Risposte dichiarate:**
 - **200** — OK (*/*: ResultResponse)
-- **503** — Servizio di verifica identità non disponibile; accesso negato senza fallback. (application/json: object)
-- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
-- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **504** — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- **429** — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
 - **400** — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **413** — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- **502** — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- **503** — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- **default** — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.
 
 #### `POST /v1/api/users/profiles/items/collaborators/`
 
@@ -583,10 +694,15 @@ Add collaborators to the identified Item
 
 **Risposte dichiarate:**
 - **200** — OK (*/*: ResultResponse)
-- **503** — Servizio di verifica identità non disponibile; accesso negato senza fallback. (application/json: object)
-- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
-- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **504** — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- **429** — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
 - **400** — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **413** — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- **502** — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- **503** — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- **default** — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.
 
 #### `DELETE /v1/api/users/profiles/items/favorites/`
 
@@ -601,10 +717,15 @@ Remove the identified Item from favorites for the authenticated user
 
 **Risposte dichiarate:**
 - **200** — OK (*/*: ResultResponse)
-- **503** — Servizio di verifica identità non disponibile; accesso negato senza fallback. (application/json: object)
-- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
-- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **504** — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- **429** — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
 - **400** — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **413** — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- **502** — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- **503** — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- **default** — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.
 
 #### `POST /v1/api/users/profiles/items/favorites/`
 
@@ -619,10 +740,15 @@ Add the identified Item for the authenticated user
 
 **Risposte dichiarate:**
 - **200** — OK (*/*: ResultResponse)
-- **503** — Servizio di verifica identità non disponibile; accesso negato senza fallback. (application/json: object)
-- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
-- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **504** — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- **429** — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
 - **400** — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **413** — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- **502** — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- **503** — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- **default** — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.
 
 #### `GET /v1/api/users/profiles/items/files/download/`
 
@@ -638,10 +764,15 @@ Download the identified asset
 
 **Risposte dichiarate:**
 - **200** — OK (*/*: array di string/byte)
-- **503** — Servizio di verifica identità non disponibile; accesso negato senza fallback. (application/json: object)
-- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
-- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **504** — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- **429** — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
 - **400** — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **413** — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- **502** — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- **503** — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- **default** — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.
 
 #### `GET /v1/api/users/profiles/items/files/download/multi/`
 
@@ -656,10 +787,15 @@ Download all identified assets
 
 **Risposte dichiarate:**
 - **200** — OK (*/*: array di string/byte)
-- **503** — Servizio di verifica identità non disponibile; accesso negato senza fallback. (application/json: object)
-- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
-- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **504** — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- **429** — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
 - **400** — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **413** — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- **502** — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- **503** — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- **default** — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.
 
 #### `GET /v1/api/users/profiles/items/histories/`
 
@@ -675,10 +811,15 @@ Retrieve the history of actions performed for the identified Item
 
 **Risposte dichiarate:**
 - **200** — OK (*/*: ResultResponse)
-- **503** — Servizio di verifica identità non disponibile; accesso negato senza fallback. (application/json: object)
-- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
-- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **504** — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- **429** — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
 - **400** — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **413** — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- **502** — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- **503** — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- **default** — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.
 
 #### `DELETE /v1/api/users/profiles/items/notes/`
 
@@ -694,10 +835,15 @@ Remove the association between the identified note and the identified Item
 
 **Risposte dichiarate:**
 - **200** — OK (*/*: ResultResponse)
-- **503** — Servizio di verifica identità non disponibile; accesso negato senza fallback. (application/json: object)
-- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
-- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **504** — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- **429** — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
 - **400** — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **413** — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- **502** — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- **503** — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- **default** — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.
 
 #### `POST /v1/api/users/profiles/items/notes/`
 
@@ -715,10 +861,15 @@ Create a note and associate with the identified Item
 
 **Risposte dichiarate:**
 - **200** — OK (*/*: ResultResponse)
-- **503** — Servizio di verifica identità non disponibile; accesso negato senza fallback. (application/json: object)
-- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
-- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **504** — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- **429** — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
 - **400** — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **413** — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- **502** — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- **503** — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- **default** — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.
 
 #### `PUT /v1/api/users/profiles/items/notes/`
 
@@ -737,10 +888,15 @@ Update the identified note
 
 **Risposte dichiarate:**
 - **200** — OK (*/*: ResultResponse)
-- **503** — Servizio di verifica identità non disponibile; accesso negato senza fallback. (application/json: object)
-- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
-- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **504** — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- **429** — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
 - **400** — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **413** — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- **502** — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- **503** — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- **default** — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.
 
 #### `GET /v1/api/users/profiles/items/notesAttachs/all/`
 
@@ -757,10 +913,15 @@ Retrieve the list of notes and attachments for the identified Item
 
 **Risposte dichiarate:**
 - **200** — OK (*/*: ResultResponse)
-- **503** — Servizio di verifica identità non disponibile; accesso negato senza fallback. (application/json: object)
-- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
-- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **504** — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- **429** — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
 - **400** — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **413** — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- **502** — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- **503** — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- **default** — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.
 
 #### `GET /v1/api/users/profiles/items/properties/available/values/`
 
@@ -777,10 +938,15 @@ Retrieves the list of values that can be associated with the identified property
 
 **Risposte dichiarate:**
 - **200** — OK (*/*: ResultResponse)
-- **503** — Servizio di verifica identità non disponibile; accesso negato senza fallback. (application/json: object)
-- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
-- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **504** — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- **429** — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
 - **400** — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **413** — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- **502** — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- **503** — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- **default** — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.
 
 #### `POST /v1/api/users/profiles/items/reference/search/`
 
@@ -802,10 +968,15 @@ Retrieves the paginated list of the Items that can be associated, such as weakre
 
 **Risposte dichiarate:**
 - **200** — OK (*/*: ResultResponse)
-- **503** — Servizio di verifica identità non disponibile; accesso negato senza fallback. (application/json: object)
-- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
-- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **504** — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- **429** — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
 - **400** — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **413** — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- **502** — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- **503** — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- **default** — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.
 
 #### `GET /v1/api/users/profiles/items/relatedItems/`
 
@@ -820,10 +991,15 @@ Retrieve the list of items related to the identified Item
 
 **Risposte dichiarate:**
 - **200** — OK (*/*: ResultResponse)
-- **503** — Servizio di verifica identità non disponibile; accesso negato senza fallback. (application/json: object)
-- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
-- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **504** — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- **429** — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
 - **400** — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **413** — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- **502** — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- **503** — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- **default** — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.
 
 #### `POST /v1/api/users/profiles/items/rules/`
 
@@ -840,10 +1016,15 @@ Execute the identified rule
 
 **Risposte dichiarate:**
 - **200** — OK (*/*: ResultResponse)
-- **503** — Servizio di verifica identità non disponibile; accesso negato senza fallback. (application/json: object)
-- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
-- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **504** — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- **429** — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
 - **400** — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **413** — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- **502** — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- **503** — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- **default** — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.
 
 #### `DELETE /v1/api/users/profiles/items/tags/`
 
@@ -859,10 +1040,15 @@ Remove association between tag and Item
 
 **Risposte dichiarate:**
 - **200** — OK (*/*: ResultResponse)
-- **503** — Servizio di verifica identità non disponibile; accesso negato senza fallback. (application/json: object)
-- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
-- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **504** — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- **429** — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
 - **400** — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **413** — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- **502** — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- **503** — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- **default** — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.
 
 #### `GET /v1/api/users/profiles/items/tags/`
 
@@ -877,10 +1063,15 @@ Retrieve the tag list of an Item
 
 **Risposte dichiarate:**
 - **200** — OK (*/*: ResultResponse)
-- **503** — Servizio di verifica identità non disponibile; accesso negato senza fallback. (application/json: object)
-- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
-- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **504** — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- **429** — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
 - **400** — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **413** — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- **502** — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- **503** — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- **default** — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.
 
 #### `POST /v1/api/users/profiles/items/tags/`
 
@@ -896,10 +1087,15 @@ Create a tag and associate it with an Item
 
 **Risposte dichiarate:**
 - **200** — OK (*/*: ResultResponse)
-- **503** — Servizio di verifica identità non disponibile; accesso negato senza fallback. (application/json: object)
-- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
-- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **504** — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- **429** — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
 - **400** — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **413** — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- **502** — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- **503** — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- **default** — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.
 
 #### `PUT /v1/api/users/profiles/items/tags/`
 
@@ -915,10 +1111,15 @@ Associate a tag with an Item
 
 **Risposte dichiarate:**
 - **200** — OK (*/*: ResultResponse)
-- **503** — Servizio di verifica identità non disponibile; accesso negato senza fallback. (application/json: object)
-- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
-- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **504** — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- **429** — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
 - **400** — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **413** — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- **502** — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- **503** — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- **default** — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.
 
 #### `GET /v1/api/users/profiles/items/versions/`
 
@@ -933,10 +1134,15 @@ Retrieve the list of versions of an asset
 
 **Risposte dichiarate:**
 - **200** — OK (*/*: object)
-- **503** — Servizio di verifica identità non disponibile; accesso negato senza fallback. (application/json: object)
-- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
-- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **504** — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- **429** — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
 - **400** — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **413** — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- **502** — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- **503** — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- **default** — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.
 
 #### `GET /v1/api/users/profiles/items/workflow/`
 
@@ -951,10 +1157,15 @@ Retrieve the workflow image of the identified Item
 
 **Risposte dichiarate:**
 - **200** — OK (*/*: ResultResponse)
-- **503** — Servizio di verifica identità non disponibile; accesso negato senza fallback. (application/json: object)
-- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
-- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **504** — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- **429** — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
 - **400** — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **413** — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- **502** — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- **503** — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- **default** — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.
 
 #### `GET /v1/api/users/profiles/items/{entityType}/new/`
 
@@ -972,10 +1183,15 @@ Retrieve the structure of a new Item
 
 **Risposte dichiarate:**
 - **200** — OK (*/*: ResultResponse)
-- **503** — Servizio di verifica identità non disponibile; accesso negato senza fallback. (application/json: object)
-- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
-- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **504** — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- **429** — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
 - **400** — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **413** — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- **502** — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- **503** — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- **default** — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.
 
 ### User Management
 
@@ -992,10 +1208,15 @@ Retrieve the list of Active Profiles of the Authenticated User
 
 **Risposte dichiarate:**
 - **200** — OK (*/*: ResultResponse)
-- **503** — Servizio di verifica identità non disponibile; accesso negato senza fallback. (application/json: object)
-- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
-- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **504** — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- **429** — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
 - **400** — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **413** — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- **502** — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- **503** — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- **default** — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.
 
 #### `GET /v1/api/users/profiles/currentlyUsed/`
 
@@ -1009,10 +1230,15 @@ Retrieve the profile Currently in Use by the Authenticated User
 
 **Risposte dichiarate:**
 - **200** — OK (*/*: ResultResponse)
-- **503** — Servizio di verifica identità non disponibile; accesso negato senza fallback. (application/json: object)
-- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
-- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **504** — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- **429** — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
 - **400** — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **413** — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- **502** — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- **503** — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- **default** — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.
 
 #### `PUT /v1/api/users/profiles/currentlyUsed/`
 
@@ -1027,10 +1253,15 @@ Set the Profile Currently in Use by the Authenticated User
 
 **Risposte dichiarate:**
 - **200** — OK (*/*: ResultResponse)
-- **503** — Servizio di verifica identità non disponibile; accesso negato senza fallback. (application/json: object)
-- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
-- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **504** — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- **429** — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
 - **400** — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **413** — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- **502** — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- **503** — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- **default** — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.
 
 #### `GET /v1/api/users/profiles/entities/`
 
@@ -1044,10 +1275,15 @@ Retrieve the list of entities visible to the authenticated user profile
 
 **Risposte dichiarate:**
 - **200** — OK (*/*: ResultResponse)
-- **503** — Servizio di verifica identità non disponibile; accesso negato senza fallback. (application/json: object)
-- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
-- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **504** — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- **429** — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
 - **400** — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **413** — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- **502** — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- **503** — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- **default** — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.
 
 #### `GET /v1/api/users/profiles/entities/config/`
 
@@ -1062,10 +1298,15 @@ Retrieve the configurations of the identified entities
 
 **Risposte dichiarate:**
 - **200** — OK (*/*: object)
-- **503** — Servizio di verifica identità non disponibile; accesso negato senza fallback. (application/json: object)
-- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
-- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **504** — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- **429** — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
 - **400** — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **413** — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- **502** — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- **503** — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- **default** — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.
 
 #### `GET /v1/api/users/profiles/entities/config/widgets/`
 
@@ -1079,10 +1320,15 @@ Retrieve the Workplace Widgets Configuration
 
 **Risposte dichiarate:**
 - **200** — OK (*/*: ResultResponse)
-- **503** — Servizio di verifica identità non disponibile; accesso negato senza fallback. (application/json: object)
-- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
-- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **504** — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- **429** — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
 - **400** — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **413** — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- **502** — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- **503** — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- **default** — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.
 
 #### `GET /v1/api/users/profiles/entities/search/count/`
 
@@ -1097,10 +1343,15 @@ Retrieve the number of total items of the search previously performed through it
 
 **Risposte dichiarate:**
 - **200** — OK (*/*: ResultResponse)
-- **503** — Servizio di verifica identità non disponibile; accesso negato senza fallback. (application/json: object)
-- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
-- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **504** — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- **429** — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
 - **400** — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **413** — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- **502** — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- **503** — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- **default** — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.
 
 #### `DELETE /v1/api/users/profiles/entities/search/paged/`
 
@@ -1115,10 +1366,15 @@ Delete the search previously performed through its identifying attribute
 
 **Risposte dichiarate:**
 - **200** — OK (*/*: ResultResponse)
-- **503** — Servizio di verifica identità non disponibile; accesso negato senza fallback. (application/json: object)
-- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
-- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **504** — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- **429** — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
 - **400** — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **413** — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- **502** — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- **503** — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- **default** — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.
 
 #### `GET /v1/api/users/profiles/entities/search/paged/`
 
@@ -1133,10 +1389,15 @@ Retrieve the next page of the previously performed search through its identifyin
 
 **Risposte dichiarate:**
 - **200** — OK (*/*: ResultResponse)
-- **503** — Servizio di verifica identità non disponibile; accesso negato senza fallback. (application/json: object)
-- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
-- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **504** — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- **429** — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
 - **400** — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **413** — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- **502** — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- **503** — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- **default** — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.
 
 #### `POST /v1/api/users/profiles/entities/search/paged/`
 
@@ -1156,10 +1417,15 @@ Perform a search on the items of the documentary
 
 **Risposte dichiarate:**
 - **200** — OK (*/*: ResultResponse)
-- **503** — Servizio di verifica identità non disponibile; accesso negato senza fallback. (application/json: object)
-- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
-- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **504** — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- **429** — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
 - **400** — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **413** — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- **502** — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- **503** — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- **default** — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.
 
 #### `GET /v1/api/users/profiles/notifications/paged/`
 
@@ -1177,10 +1443,15 @@ Retrieve the notification page list for the authenticated user profile
 
 **Risposte dichiarate:**
 - **200** — OK (*/*: ResultResponse)
-- **503** — Servizio di verifica identità non disponibile; accesso negato senza fallback. (application/json: object)
-- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
-- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **504** — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- **429** — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
 - **400** — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **413** — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- **502** — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- **503** — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- **default** — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.
 
 #### `PUT /v1/api/users/profiles/notifications/reads/`
 
@@ -1195,10 +1466,15 @@ Mark the identified notification as read
 
 **Risposte dichiarate:**
 - **200** — OK (*/*: ResultResponse)
-- **503** — Servizio di verifica identità non disponibile; accesso negato senza fallback. (application/json: object)
-- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
-- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **504** — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- **429** — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
 - **400** — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **413** — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- **502** — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- **503** — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- **default** — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.
 
 #### `PUT /v1/api/users/profiles/notifications/reads/all/`
 
@@ -1212,10 +1488,15 @@ Mark all notifications of the authenticated user profile as read
 
 **Risposte dichiarate:**
 - **200** — OK (*/*: ResultResponse)
-- **503** — Servizio di verifica identità non disponibile; accesso negato senza fallback. (application/json: object)
-- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
-- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **504** — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- **429** — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
 - **400** — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **413** — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- **502** — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- **503** — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- **default** — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.
 
 #### `GET /v1/api/users/profiles/notifications/unreads/count/`
 
@@ -1229,10 +1510,15 @@ Counts all unread notifications of the authenticated user profile
 
 **Risposte dichiarate:**
 - **200** — OK (*/*: ResultResponse)
-- **503** — Servizio di verifica identità non disponibile; accesso negato senza fallback. (application/json: object)
-- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
-- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **504** — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- **429** — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
 - **400** — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- **401** — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- **413** — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- **403** — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- **502** — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- **503** — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- **default** — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.
 
 ## Modelli dichiarati
 

@@ -47,6 +47,7 @@ public class RestTemplateB2B extends BaseRestTemplateB2B {
         super();
         this.buildProperties = buildProperties;
         this.restTemplate = restTemplate;
+        super.restTemplate = restTemplate;
     }
 
     private final BuildProperties buildProperties;

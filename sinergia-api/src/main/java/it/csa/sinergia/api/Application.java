@@ -28,8 +28,10 @@ public class Application {
     }
 
     @Bean
-    public RestTemplate restTemplate() {
-        RestTemplate restTemplate = new RestTemplate();
+    public RestTemplate restTemplate(
+            @org.springframework.beans.factory.annotation.Value("${api.transport.connect-timeout-ms:3000}") int connectTimeout,
+            @org.springframework.beans.factory.annotation.Value("${api.transport.read-timeout-ms:30000}") int readTimeout) {
+        RestTemplate restTemplate = new it.csa.sinergia.api.utils.ExternalRestTemplate(connectTimeout, readTimeout);
         List<ClientHttpRequestInterceptor> interceptors = restTemplate.getInterceptors();
         if (CollectionUtils.isEmpty(interceptors)) {
             interceptors = new ArrayList<>();
@@ -39,11 +41,22 @@ public class Application {
         return restTemplate;
     }
 
-    @Bean
-    public CustomCommonsMultipartResolver commonsMultipartResolver() {
+    @Bean(name = "multipartResolver")
+    public CustomCommonsMultipartResolver commonsMultipartResolver(it.csa.sinergia.api.config.ApiLimits limits) {
         CustomCommonsMultipartResolver multipartResolver = new CustomCommonsMultipartResolver();
-        multipartResolver.setMaxUploadSize(-1);
+        multipartResolver.setMaxUploadSize(limits.getRequestBytes());
+        multipartResolver.setMaxUploadSizePerFile(limits.getFileBytes());
         return multipartResolver;
+    }
+
+    @Bean
+    public FilterRegistrationBean<it.csa.sinergia.api.filter.ApiLimitsFilter> apiLimitsFilter(
+            it.csa.sinergia.api.config.ApiLimits limits) {
+        FilterRegistrationBean<it.csa.sinergia.api.filter.ApiLimitsFilter> bean = new FilterRegistrationBean<>();
+        bean.setFilter(new it.csa.sinergia.api.filter.ApiLimitsFilter(limits));
+        bean.setOrder(org.springframework.core.Ordered.HIGHEST_PRECEDENCE + 10);
+        bean.addUrlPatterns("/*");
+        return bean;
     }
 
     @Bean

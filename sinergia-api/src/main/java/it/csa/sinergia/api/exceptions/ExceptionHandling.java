@@ -37,6 +37,11 @@ public class ExceptionHandling {
     @ExceptionHandler({
             org.springframework.web.bind.MissingRequestHeaderException.class,
             org.springframework.web.bind.MissingServletRequestParameterException.class,
+            org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class,
+            org.springframework.web.multipart.support.MissingServletRequestPartException.class,
+            org.springframework.validation.BindException.class,
+            javax.validation.ConstraintViolationException.class,
+            ca.uhn.hl7v2.HL7Exception.class,
             org.springframework.http.converter.HttpMessageNotReadableException.class
     })
     public ResponseEntity<java.util.Map<String, Object>> invalidRequest(Exception ex) {
@@ -44,6 +49,26 @@ public class ExceptionHandling {
         body.put("message", "INVALID_REQUEST");
         body.put("data", null);
         return ResponseEntity.badRequest().body(body);
+    }
+
+    @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
+    public ResponseEntity<java.util.Map<String, Object>> uploadTooLarge(Exception ex) {
+        return accessFailure(new it.csa.sinergia.api.security.ApiAccessFailure(413, "UPLOAD_TOO_LARGE"));
+    }
+
+    @ExceptionHandler(org.springframework.web.multipart.MultipartException.class)
+    public ResponseEntity<java.util.Map<String, Object>> invalidMultipart(Exception ex) {
+        return invalidRequest(ex);
+    }
+
+    @ExceptionHandler(org.springframework.web.HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<java.util.Map<String, Object>> invalidMethod(Exception ex) {
+        return accessFailure(new it.csa.sinergia.api.security.ApiAccessFailure(405, "METHOD_NOT_ALLOWED"));
+    }
+
+    @ExceptionHandler(org.springframework.web.HttpMediaTypeNotSupportedException.class)
+    public ResponseEntity<java.util.Map<String, Object>> invalidMedia(Exception ex) {
+        return accessFailure(new it.csa.sinergia.api.security.ApiAccessFailure(415, "UNSUPPORTED_MEDIA_TYPE"));
     }
 
     @ExceptionHandler(BaseException.class)

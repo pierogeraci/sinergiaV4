@@ -26,8 +26,9 @@ def schema_text(schema):
 intro = (root / "api-esterna-guida.md").read_text()
 lines = [intro, "\n## Catalogo completo delle operazioni\n",
          "Riferimento generato dalla specifica del servizio. I percorsi sotto sono relativi a `/sinergia-api`.\n",
-         "Le risposte 400/401/403/503 documentate riguardano il confine API. Gli errori dei servizi a valle "
-         "non sono ancora tutti normalizzati. `Object` o schema generico non implica accettazione di qualsiasi payload.\n"]
+         "Gli errori HTTP downstream mantengono lo status con un codice stabile, senza esporre il corpo interno. "
+         "Timeout e limiti sono descritti in [Limiti ed errori](api-esterna-limiti.md). "
+         "`Object` o schema generico non implica accettazione di qualsiasi payload.\n"]
 operations = []
 for path, methods in spec["paths"].items():
     for method, operation in methods.items():

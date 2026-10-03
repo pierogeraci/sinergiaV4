@@ -91,7 +91,11 @@ public class SwaggerConfig {
                     "400", "Richiesta non valida: header obbligatori mancanti o JSON non leggibile.",
                     "401", "Credenziali assenti, token non valido/scaduto o autenticazione rifiutata.",
                     "403", "Tenant/identità discordante, utente disabilitato o profilo non ammesso.",
-                    "503", "Servizio di verifica identità non disponibile; accesso negato senza fallback.");
+                    "413", "REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato.",
+                    "429", "RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi.",
+                    "502", "DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect.",
+                    "503", "DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED.",
+                    "504", "DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo.");
             errors.forEach((status, description) -> op.getResponses().addApiResponse(status,
                     new io.swagger.v3.oas.models.responses.ApiResponse().description(description)
                             .content(new io.swagger.v3.oas.models.media.Content().addMediaType("application/json",
@@ -99,10 +103,14 @@ public class SwaggerConfig {
                                             .schema(new io.swagger.v3.oas.models.media.ObjectSchema()
                                                     .addProperties("message", new io.swagger.v3.oas.models.media.StringSchema())
                                                     .addProperties("data", new io.swagger.v3.oas.models.media.Schema<>().nullable(true)))
-                                            .example(java.util.Collections.singletonMap("message",
-                                                    status.equals("401") ? "AUTHENTICATION_REQUIRED" :
-                                                    status.equals("403") ? "IDENTITY_NOT_ALLOWED" :
-                                                    status.equals("400") ? "INVALID_REQUEST" : "IDENTITY_SERVICE_UNAVAILABLE"))))));
+                                            .example(java.util.Collections.singletonMap("message", description.split(":")[0]))))));
+            op.getResponses().addApiResponse("default", new io.swagger.v3.oas.models.responses.ApiResponse()
+                    .description("Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_<status> e data=null; corpo e header interni non sono esposti."));
+            for (String status : java.util.List.of("429", "503")) {
+                op.getResponses().get(status).addHeaderObject("Retry-After",
+                        new io.swagger.v3.oas.models.headers.Header().description("Secondi prima di riprovare; presente per limiti locali.")
+                                .schema(new io.swagger.v3.oas.models.media.StringSchema()));
+            }
         }));
     }
 }

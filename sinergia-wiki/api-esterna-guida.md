@@ -90,7 +90,8 @@ Anche una risposta 200 va interpretata secondo il risultato applicativo.
 Esempio: `{"message":"IDENTITY_HEADER_MISMATCH","data":null}`.
 Non ritentare automaticamente una scrittura senza conoscerne l'esito: non è
 documentata una garanzia generale di idempotenza. La normalizzazione degli errori
-downstream e i limiti generali di upload/richiesta devono ancora essere completati.
+downstream e i limiti configurabili sono descritti in
+[Limiti ed errori dell'API](api-esterna-limiti.md).
 
 ## HL7 e vincoli di sicurezza
 

@@ -82,6 +82,10 @@ public class ExternalIdentityService {
                 throw new ApiAccessFailure(403, "IDENTITY_NOT_ALLOWED");
             throw new ApiAccessFailure(503, "IDENTITY_SERVICE_UNAVAILABLE");
         } catch (RestClientException ex) {
+            for (Throwable cause = ex; cause != null; cause = cause.getCause()) {
+                if (cause instanceof java.net.SocketTimeoutException)
+                    throw new ApiAccessFailure(504, "IDENTITY_SERVICE_TIMEOUT");
+            }
             throw new ApiAccessFailure(503, "IDENTITY_SERVICE_UNAVAILABLE");
         }
     }
