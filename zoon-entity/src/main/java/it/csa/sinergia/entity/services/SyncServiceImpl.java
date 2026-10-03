@@ -1,0 +1,1072 @@
+package it.csa.sinergia.entity.services;
+
+import it.csa.sinergia.entity.model.*;
+import it.csa.sinergia.entity.model.jcr.ContainedEntityTypeDTO;
+import it.csa.sinergia.entity.model.jcr.SinergiaFormFieldsetDTO;
+import it.csa.sinergia.entity.model.jcr.framework.*;
+import it.csa.sinergia.entity.utils.Constants;
+import it.csa.sinergia.entity.utils.ConstantsDoc;
+import it.csa.sinergia.entity.utils.ConstantsParameters;
+import it.csa.sinergia.entity.utils.Utils;
+import it.csa.sinergia.utils.model.AuthInfoDTO;
+import it.csa.sinergia.utils.model.FrameworkServerConfigDTO;
+import it.csa.sinergia.utils.utils.Multilingual;
+import it.csa.sinergia.utils.utils.RequestContext;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import java.util.*;
+import java.util.stream.Collectors;
+
+/**
+ * {@value ConstantsDoc#DOC_CLASS_SERVICE_ENTITY_CONFIG_SYNC}
+ *
+ * @author {@value ConstantsDoc#OTHER_AUTHOR}
+ */
+@Slf4j
+@Service
+public class SyncServiceImpl implements SyncService {
+
+    /**
+     * {@value ConstantsDoc#DOC_CONSTRUCTOR_DATA}
+     *
+     * @param jcrAuthService                    {@value ConstantsDoc#DOC_USED_SERVICE}
+     * @param jcrGetConfigurationService        {@value ConstantsDoc#DOC_USED_SERVICE}
+     * @param entityService                     {@value ConstantsDoc#DOC_USED_SERVICE}
+     * @param entityComponentService            {@value ConstantsDoc#DOC_USED_SERVICE}
+     * @param entityComponentFormConfigService  {@value ConstantsDoc#DOC_USED_SERVICE}
+     * @param entityComponentTableConfigService {@value ConstantsDoc#DOC_USED_SERVICE}
+     * @param entityComponentWidgetService      {@value ConstantsDoc#DOC_USED_SERVICE}
+     * @param entityFieldsetService             {@value ConstantsDoc#DOC_USED_SERVICE}
+     * @param entityFieldsetComponentService    {@value ConstantsDoc#DOC_USED_SERVICE}
+     * @param labelTranslationService           {@value ConstantsDoc#DOC_USED_SERVICE}
+     */
+    @Autowired
+    public SyncServiceImpl(JcrAuthService jcrAuthService, JcrGetConfigurationService jcrGetConfigurationService,
+                           EntityService entityService, EntityComponentService entityComponentService,
+                           EntityComponentFormConfigService entityComponentFormConfigService, EntityComponentTableConfigService entityComponentTableConfigService,
+                           EntityComponentWidgetService entityComponentWidgetService, EntityFieldsetService entityFieldsetService,
+                           EntityFieldsetComponentService entityFieldsetComponentService, LabelTranslationService labelTranslationService) {
+        this.jcrAuthService = jcrAuthService;
+        this.jcrGetConfigurationService = jcrGetConfigurationService;
+        this.entityService = entityService;
+        this.entityComponentService = entityComponentService;
+        this.entityComponentFormConfigService = entityComponentFormConfigService;
+        this.entityComponentTableConfigService = entityComponentTableConfigService;
+        this.entityComponentWidgetService = entityComponentWidgetService;
+        this.entityFieldsetService = entityFieldsetService;
+        this.entityFieldsetComponentService = entityFieldsetComponentService;
+        this.labelTranslationService = labelTranslationService;
+    }
+
+    private final JcrAuthService jcrAuthService;
+
+    private final JcrGetConfigurationService jcrGetConfigurationService;
+
+    private final EntityService entityService;
+
+    private final EntityComponentService entityComponentService;
+
+    private final EntityComponentFormConfigService entityComponentFormConfigService;
+
+    private final EntityComponentTableConfigService entityComponentTableConfigService;
+
+    private final EntityComponentWidgetService entityComponentWidgetService;
+
+    private final EntityFieldsetService entityFieldsetService;
+
+    private final EntityFieldsetComponentService entityFieldsetComponentService;
+
+    private List<EntityFieldset> entityFieldsetList;
+
+    private final LabelTranslationService labelTranslationService;
+
+    private Long order;
+
+    private LinkedHashMap<String, Multilingual> translations;
+
+    @Override
+    public LinkedHashMap<String, Boolean> syncJcrEntity(Boolean activeSyncOrganization, Boolean activeSyncWidgets, Boolean activeSyncEntity) {
+        FrameworkServerConfigDTO frameworkServerConfig = RequestContext.getContext().getFrameworkServerConfig();
+        Long idOrganization = frameworkServerConfig.getIdOrganization();
+        String usernameAdmin = frameworkServerConfig.getUsernameAdmin();
+        String passwordAdmin = frameworkServerConfig.getPasswordAdmin();
+        LinkedHashMap<String, Boolean> response = new LinkedHashMap<>();
+        // Connessione al Documentale
+        String token = jcrAuthService.loginJcrAuth(usernameAdmin, passwordAdmin);
+        AuthInfoDTO authInfoDTO = new AuthInfoDTO();
+        authInfoDTO.setJcrToken(token);
+        RequestContext.getContext().setAuthInfo(authInfoDTO);
+        this.translations = labelTranslationService.getLabelTranslation();
+        if (activeSyncOrganization) {
+            // Sincronizzazione dell'Entità del tipo (3) Organizzatione
+            if (entityService.deleteEntityByOwnerAndZoonType(idOrganization, ConstantsParameters.ZOON_TYPE_ORGANIZATION_ENTITY)) {
+                try {
+                    syncOrganizationEntity(idOrganization);
+                    response.put("syncOrganization", Boolean.TRUE);
+                } catch (Exception ex) {
+                    response.put("syncOrganization", Boolean.FALSE);
+                    log.error(ConstantsDoc.DOC_SYNC_CONFIG_ENTITY + "'SyncOrganization'");
+                }
+            }
+        }
+        if (activeSyncEntity) {
+            // Sincronizzazione dell'Entità del tipo (0) Sistema e (2) SinergiaEntity e Figli (Entità personalizzate per ogni Organizzazione/Cliente)
+            if (entityService.deleteEntityByOwnerAndZoonType(idOrganization, ConstantsParameters.ZOON_TYPE_SYSTEM_ENTITY) && entityService.deleteEntityByOwnerAndZoonType(idOrganization, ConstantsParameters.ZOON_TYPE_ZOON_ENTITY_AND_CHILD)) {
+                try {
+                    syncZoonDocAndChildrenEntity(idOrganization);
+                    syncZoonEntityAndChildrenEntity(idOrganization);
+                    response.put("syncEntity", Boolean.TRUE);
+                } catch (Exception ex) {
+                    response.put("syncEntity", Boolean.FALSE);
+                    log.error(ConstantsDoc.DOC_SYNC_CONFIG_ENTITY + "'SyncEntity'");
+                }
+            }
+        }
+        if (activeSyncWidgets) {
+            // Sincronizzazione dell'Entità del tipo (1) Widgets
+            if (entityService.deleteEntityByOwnerAndZoonType(idOrganization, ConstantsParameters.ZOON_TYPE_WIDGET_ENTITY)) {
+                try {
+                    syncWidgets(idOrganization);
+                    response.put("syncWidgets", Boolean.TRUE);
+                } catch (Exception ex) {
+                    response.put("syncWidgets", Boolean.FALSE);
+                    log.error(ConstantsDoc.DOC_SYNC_CONFIG_ENTITY + "'SyncWidgets'");
+                }
+            }
+        }
+        // Disconnessione al Documentale
+        jcrAuthService.logoutJcrAuth();
+        RequestContext.getContext().setAuthInfo(null);
+        return response;
+    }
+
+    @Override
+    public JcrEntityDTO syncZoonEntityCustom(Map<String, Object> objectDTO) {
+        FrameworkServerConfigDTO frameworkServerConfig = RequestContext.getContext().getFrameworkServerConfig();
+        Long idOrganization;
+        if (frameworkServerConfig != null) {
+            idOrganization = frameworkServerConfig.getIdOrganization();
+        } else {
+            // Fallback per le chiamate sync provenienti dall'engine in modo asincrono:
+            // l'engine non invia l'header FrameworkServerConfigDTO → il context è null.
+            // In un sistema single-tenant l'organizzazione ha sempre id=1.
+            log.warn("syncZoonEntityCustom: frameworkServerConfig null (sync da engine). Uso idOrganization=1 (fallback single-tenant).");
+            idOrganization = 1L;
+        }
+        String entityType = String.valueOf(objectDTO.get("entityType"));
+        JcrEntityDTO result = null;
+        try {
+            result = mapEntity(idOrganization, entityType, ConstantsParameters.ZOON_TYPE_ZOON_ENTITY_AND_CHILD, Constants.IS_ACTIVE.getValue(), Constants.IS_ACTIVE.getValue(), Constants.NOT_ACTIVE.getValue(), Constants.IS_ACTIVE.getValue(), false);
+        } catch (Exception e) {
+            // Per le entità create dal motore (engine) il JCR non conosce l'entità:
+            // mapEntity fallisce perché la chiamata Framework /entity-types/{entityType} restituisce errore.
+            // Fallback: crea o lascia intatta la riga in ana_ent_tab senza passare per JCR.
+            log.warn("syncZoonEntityCustom: mapEntity fallito per '{}' (entità engine-native): {}. Fallback su upsert diretto.", entityType, e.getMessage());
+            Entity existing = entityService.getEntityByNameAndIdOwner(entityType, idOrganization);
+            if (existing == null) {
+                Entity newEntity = createMinimalEngineEntity(idOrganization, entityType);
+                entityService.saveEntity(newEntity);
+                log.info("syncZoonEntityCustom: creata riga minimale in ana_ent_tab per entità engine '{}'.", entityType);
+            }
+        }
+        // Aggiorna flg_cre dalla preferenza salvata nel motore (engine MongoDB)
+        Object creatableObj = objectDTO.get("creatable");
+        if (creatableObj != null) {
+            Entity entity = entityService.getEntityByNameAndIdOwner(entityType, idOrganization);
+            if (entity != null) {
+                entity.setCreatable(Boolean.TRUE.equals(creatableObj) ? Constants.IS_ACTIVE.getValue() : Constants.NOT_ACTIVE.getValue());
+                entityService.saveEntity(entity);
+            }
+        }
+        // Aggiorna flg_folder dal flag "entità di tipo cartella" salvato nel motore (gerarchia a
+        // cartelle, Fase 8). Stessa logica di creatable: propagato ad ogni sync entità.
+        Object zoonFolderObj = objectDTO.get("zoonFolder");
+        if (zoonFolderObj != null) {
+            Entity entity = entityService.getEntityByNameAndIdOwner(entityType, idOrganization);
+            if (entity != null) {
+                entity.setFolder(Boolean.TRUE.equals(zoonFolderObj) ? Constants.IS_ACTIVE.getValue() : Constants.NOT_ACTIVE.getValue());
+                entityService.saveEntity(entity);
+            }
+        }
+        if (result == null) {
+            // Solo nel fallback engine-native: ricostruisce fieldset e componenti della form
+            // dalle definizioni delle proprietà inviate dall'engine nel body del sync.
+            Entity entity = entityService.getEntityByNameAndIdOwner(entityType, idOrganization);
+            if (entity != null) {
+                syncEngineEntityComponents(entity, objectDTO);
+            }
+        }
+        return result;
+    }
+
+    /**
+     * Ricostruisce fieldset e componenti della form per un'entità engine-native
+     * a partire dalle definizioni delle proprietà inviate dall'engine nel body del sync.
+     * Ricostruzione idempotente: elimina e ricrea fieldset/componenti a ogni sync.
+     */
+    @SuppressWarnings("unchecked")
+    private void syncEngineEntityComponents(Entity entity, Map<String, Object> objectDTO) {
+        Object propertiesObj = objectDTO.get("properties");
+        if (!(propertiesObj instanceof List)) {
+            return;
+        }
+        List<Map<String, Object>> properties = (List<Map<String, Object>>) propertiesObj;
+        // FIX (Piero Geraci): la ricostruzione elimina e ricrea solo il fieldset "Dettagli" e i
+        // componenti di tipo "property". In precedenza veniva cancellata l'INTERA configurazione
+        // dell'entità (compreso il fieldset "Allegato" e i componenti Asset), rendendo inutile la
+        // logica di riuso/idempotenza in syncEngineAssetComponents perché la trovava sempre vuota.
+        entityFieldsetService.deleteEntityFieldsetByIdEntityAndName(entity.getId(), "Dettagli");
+        entityComponentService.deleteEntityRelatedComponentByIdEntityAndComponentType(entity.getId(), ConstantsParameters.COMPONENT_TYPE_PROPERTY);
+        EntityFieldset fieldset = null;
+        if (!properties.isEmpty()) {
+            fieldset = new EntityFieldset();
+            fieldset.setIdEntity(entity.getId());
+            fieldset.setName("Dettagli");
+            fieldset.setLabelMultilingual(new Multilingual("Dettagli", "Details").toString());
+            fieldset.setOrder(0);
+            fieldset = entityFieldsetService.saveEntityFieldset(fieldset);
+        }
+        long componentOrder = 100L;
+        long formOrder = 0L;
+        boolean linkColumnAssigned = false; // prima colonna tableColumn=true diventa tipo 'link' (navigazione al form di dettaglio)
+        for (Map<String, Object> property : properties) {
+            String name = stringOrDefault(property.get("name"), null);
+            if (name == null || name.isBlank()) {
+                log.warn("syncEngineEntityComponents: proprietà senza nome per '{}', ignorata.", entity.getName());
+                continue;
+            }
+            String labelJson = new Multilingual(stringOrDefault(property.get("labelIt"), name), stringOrDefault(property.get("labelEn"), name)).toString();
+            String placeholderJson = new Multilingual(stringOrDefault(property.get("placeholderIt"), ""), stringOrDefault(property.get("placeholderEn"), "")).toString();
+            String type = getPropertyType(stringOrDefault(property.get("type"), ConstantsParameters.PROPERTY_TYPE_STRING));
+            String widgetType = stringOrDefault(property.get("widget"), "textbox");
+            String validator = stringOrDefault(property.get("validator"), "");
+            boolean searchable = Boolean.TRUE.equals(property.get("searchable"));
+            boolean tableColumn = Boolean.TRUE.equals(property.get("tableColumn"));
+            boolean sortable = Boolean.TRUE.equals(property.get("sortable"));
+
+            EntityComponentFormConfig formConfig = new EntityComponentFormConfig();
+            formConfig.setOrder(formOrder);
+            formConfig.setType(type);
+            formConfig.setStyle("col-xs-12 col-sm-12 col-md-6 col-lg-6");
+            formConfig.setCreatableAction(Constants.NOT_ACTIVE.getValue());
+            formConfig.setValuesFromList(Constants.NOT_ACTIVE.getValue());
+            formConfig.setValidator(validator);
+            formConfig.setLabelMultilingual(labelJson);
+            formConfig.setPlaceholderMultilingual(placeholderJson);
+            formConfig = entityComponentFormConfigService.saveEntityComponentFormConfig(formConfig);
+
+            EntityComponentWidget widget = new EntityComponentWidget();
+            widget.setType(widgetType);
+            widget.setDatePattern(stringOrDefault(property.get("datePattern"), null));
+            widget = entityComponentWidgetService.saveEntityComponentWidget(widget);
+
+            EntityComponentTableConfig tableConfig = null;
+            if (tableColumn) {
+                // La prima colonna tableColumn=true diventa tipo 'link': cliccando su di essa
+                // il Client UI naviga al form di dettaglio/modifica dell'item.
+                boolean isLinkColumn = !linkColumnAssigned;
+                if (isLinkColumn) {
+                    linkColumnAssigned = true;
+                }
+                String tableType = isLinkColumn ? ConstantsParameters.PROPERTY_TYPE_LINK : type;
+                tableConfig = new EntityComponentTableConfig();
+                tableConfig.setOrder(componentOrder);
+                tableConfig.setType(tableType);
+                tableConfig.setSortable(sortable ? Constants.IS_ACTIVE.getValue() : Constants.NOT_ACTIVE.getValue());
+                tableConfig.setEntityTableColumn(Constants.IS_ACTIVE.getValue());
+                tableConfig.setLookupTableColumn(Constants.NOT_ACTIVE.getValue());
+                tableConfig.setVisible(Constants.IS_ACTIVE.getValue());
+                tableConfig.setHidden(Constants.NOT_ACTIVE.getValue());
+                tableConfig.setLabelMultilingual(labelJson);
+                tableConfig.setStyle(isLinkColumn ? ConstantsParameters.DEFAULT_WIDTH_TABLE_TITLE : getWidthColumnByType(type));
+                tableConfig.setFixedPosition(isLinkColumn ? ConstantsParameters.DEFAULT_FIXED_POSITION_TITLE : null);
+                tableConfig = entityComponentTableConfigService.saveEntityComponentTableConfig(tableConfig);
+            }
+
+            EntityComponent component = new EntityComponent();
+            component.setIdEntity(entity.getId());
+            component.setOrder(componentOrder);
+            component.setName(name);
+            component.setLabelMultilingual(labelJson);
+            component.setComponentType(ConstantsParameters.COMPONENT_TYPE_PROPERTY);
+            component.setType(type);
+            component.setFilters(new ArrayList<>().toString());
+            component.setMulteplicity(Boolean.TRUE.equals(property.get("multiple")) ? 0L : 1L);
+            component.setSearchable(searchable ? Constants.IS_ACTIVE.getValue() : Constants.NOT_ACTIVE.getValue());
+            component.setIdEntityComponentFormConfig(formConfig.getId());
+            component.setIdEntityComponentWidget(widget.getId());
+            if (tableConfig != null) {
+                component.setIdEntityComponentTableConfig(tableConfig.getId());
+            }
+            component = entityComponentService.saveEntityComponent(component);
+
+            if (fieldset != null) {
+                saveFieldsetProperty(fieldset, component);
+            }
+            componentOrder++;
+            formOrder++;
+        }
+        int assetCount = syncEngineAssetComponents(entity, objectDTO, componentOrder, formOrder);
+        log.info("syncEngineEntityComponents: creati fieldset e {} proprietà, {} asset per '{}'.",
+                properties.size(), assetCount, entity.getName());
+    }
+
+    @SuppressWarnings("unchecked")
+    private int syncEngineAssetComponents(Entity entity, Map<String, Object> objectDTO, long componentOrder, long formOrder) {
+        Object assetsObj = objectDTO.get("assets");
+        if (!(assetsObj instanceof List)) {
+            return 0;
+        }
+
+        List<Map<String, Object>> assets = (List<Map<String, Object>>) assetsObj;
+        // The payload is authoritative for Engine-native embedded assets. Remove only stale
+        // contained-asset components: byReference contents must never become upload fields.
+        // An absent "assets" key above is not authoritative and leaves existing config intact.
+        Set<String> assetNames = assets.stream()
+                .map(asset -> stringOrDefault(asset.get("name"), null))
+                .filter(name -> name != null && !name.isBlank())
+                .collect(Collectors.toSet());
+        List<EntityComponent> existingAssets = entityComponentService
+                .getAllByIdEntityAndComponentTypeAndType(entity.getId(),
+                        ConstantsParameters.COMPONENT_TYPE_CONTAINED_ENTITY, ConstantsParameters.COMPONENT_TYPE_ASSET);
+        for (EntityComponent existing : existingAssets) {
+            if (!assetNames.contains(existing.getName())) {
+                entityFieldsetComponentService.deleteByEntityComponentId(existing.getId());
+                entityComponentService.deleteEntityComponentById(existing.getId());
+            }
+        }
+        if (assetNames.isEmpty()) {
+            entityFieldsetService.deleteEntityFieldsetByIdEntityAndName(entity.getId(), "Allegato");
+            return 0;
+        }
+
+        // FIX (Piero Geraci): idempotenza della sincronizzazione Asset. In precedenza
+        // fieldset "Allegato" e componenti asset venivano ricreati da zero a ogni sync
+        // (es. ad ogni riavvio via EntitySyncStartupRunner), accumulando duplicati nel
+        // form del Client. Ora si riusa il fieldset e i componenti esistenti (stesso
+        // nome/entità), aggiornandoli in-place invece di inserirne di nuovi.
+        EntityFieldset assetFieldset = entityFieldsetService.getAllByIdEntityEquals(entity.getId()).stream()
+                .filter(f -> "Allegato".equals(f.getName()))
+                .findFirst()
+                .orElseGet(EntityFieldset::new);
+        assetFieldset.setIdEntity(entity.getId());
+        assetFieldset.setName("Allegato");
+        assetFieldset.setLabelMultilingual(new Multilingual("Allegato", "Attachment").toString());
+        assetFieldset.setOrder(1);
+        assetFieldset = entityFieldsetService.saveEntityFieldset(assetFieldset);
+
+        Map<String, EntityComponent> existingAssetComponents = existingAssets.stream()
+                .filter(component -> assetNames.contains(component.getName()))
+                .collect(HashMap::new, (map, c) -> map.put(c.getName(), c), HashMap::putAll);
+
+        int created = 0;
+        for (Map<String, Object> asset : assets) {
+            String name = stringOrDefault(asset.get("name"), null);
+            if (name == null || name.isBlank()) {
+                continue;
+            }
+
+            String labelJson = new Multilingual(
+                    stringOrDefault(asset.get("labelIt"), name),
+                    stringOrDefault(asset.get("labelEn"), name)
+            ).toString();
+
+            EntityComponent existingComponent = existingAssetComponents.get(name);
+
+            EntityComponentFormConfig formConfig = new EntityComponentFormConfig();
+            if (existingComponent != null && existingComponent.getIdEntityComponentFormConfig() != null) {
+                formConfig.setId(existingComponent.getIdEntityComponentFormConfig());
+            }
+            formConfig.setOrder(formOrder++);
+            formConfig.setType(ConstantsParameters.COMPONENT_TYPE_ASSET);
+            formConfig.setStyle("col-xs-12 col-sm-12 col-md-12 col-lg-12");
+            formConfig.setCreatableAction(Constants.NOT_ACTIVE.getValue());
+            formConfig.setValuesFromList(Constants.NOT_ACTIVE.getValue());
+            formConfig.setLabelMultilingual(labelJson);
+            formConfig = entityComponentFormConfigService.saveEntityComponentFormConfig(formConfig);
+
+            EntityComponent component = existingComponent != null ? existingComponent : new EntityComponent();
+            component.setIdEntity(entity.getId());
+            component.setOrder(componentOrder++);
+            component.setName(name);
+            component.setLabelMultilingual(labelJson);
+            component.setComponentType(ConstantsParameters.COMPONENT_TYPE_CONTAINED_ENTITY);
+            component.setType(ConstantsParameters.COMPONENT_TYPE_ASSET);
+            // cpt_ent_tab validates max_mul as strictly positive. Use 9 as the
+            // legacy-compatible "multiple" value (the column itself is one digit).
+            component.setMulteplicity(Boolean.TRUE.equals(asset.get("multiple")) ? 9L : 1L);
+            component.setSearchable(Constants.NOT_ACTIVE.getValue());
+            component.setIdEntityComponentFormConfig(formConfig.getId());
+            component = entityComponentService.saveEntityComponent(component);
+            saveFieldsetProperty(assetFieldset, component);
+            created++;
+        }
+        return created;
+    }
+
+    private String stringOrDefault(Object value, String defaultValue) {
+        if (value == null || String.valueOf(value).isEmpty()) {
+            return defaultValue;
+        }
+        return String.valueOf(value);
+    }
+
+    /**
+     * Crea un'Entity minimale per le entità create dall'engine (non registrate nel JCR).
+     * Tutti i flag usano i valori di default analoghi a quelli impostati da mapEntity per le entità JCR standard.
+     */
+    private Entity createMinimalEngineEntity(Long idOrganization, String entityType) {
+        String label = "{\"it\":\"" + entityType + "\",\"en\":\"" + entityType + "\"}";
+        String pathValue = "-" + entityType.toLowerCase();
+        Entity entity = new Entity();
+        entity.setIdOwner(idOrganization);
+        entity.setName(entityType);
+        entity.setLabelMultilingual(label);
+        entity.setTitleMultilingual(label);
+        entity.setPath(pathValue);
+        entity.setColor("");
+        entity.setIcon("fa fa-file");
+        entity.setVersionable(Constants.NOT_ACTIVE.getValue());
+        entity.setZoonType(ConstantsParameters.ZOON_TYPE_ZOON_ENTITY_AND_CHILD);
+        entity.setCreatable(Constants.NOT_ACTIVE.getValue());
+        // flg_folder is NOT NULL: the first insert happens before the incoming
+        // zoonFolder value is applied in syncZoonEntityCustom.
+        entity.setFolder(Constants.NOT_ACTIVE.getValue());
+        entity.setUseFilter(Constants.IS_ACTIVE.getValue());
+        entity.setHiddenFilter(Constants.NOT_ACTIVE.getValue());
+        entity.setOpenFilter(Constants.IS_ACTIVE.getValue());
+        entity.setShowColumnFavorite(Constants.IS_ACTIVE.getValue());
+        entity.setShowColumnMultipleSelection(Constants.IS_ACTIVE.getValue());
+        entity.setShowColumnentityName(Constants.NOT_ACTIVE.getValue());
+        entity.setShowColumnAction(Constants.IS_ACTIVE.getValue());
+        entity.setShowColumnMatchingSearch(Constants.NOT_ACTIVE.getValue());
+        return entity;
+    }
+
+    @Override
+    public Boolean deleteEntityCustom(String entityType) {
+        FrameworkServerConfigDTO frameworkServerConfig = RequestContext.getContext().getFrameworkServerConfig();
+        Long idOrganization = frameworkServerConfig.getIdOrganization();
+        Entity entity = entityService.getEntityByNameAndIdOwner(entityType, idOrganization);
+        return entityService.deleteEntity(entity);
+    }
+
+
+    private void syncWidgets(Long idOrganization) {
+        List<LinkedHashMap<String, Object>> zoonEntityProperty = loadZoonEntityProperty(idOrganization);
+        saveWidgetMyProfile(idOrganization);
+        saveWidgetMyToDoList(idOrganization);
+        saveWidgetOtherActivities(idOrganization);
+        saveWidgetInfo(idOrganization);
+        saveWidgetUserHistory(idOrganization);
+        saveWidgetMyFavoritesItems(idOrganization, zoonEntityProperty);
+        saveWidgetMyItems(idOrganization, zoonEntityProperty);
+        saveWidgetCommonSearch(idOrganization, zoonEntityProperty);
+
+    }
+
+    private void syncOrganizationEntity(Long idOrganization) {
+        mapEntity(idOrganization, ConstantsParameters.ENTITY_USER, ConstantsParameters.ZOON_TYPE_ORGANIZATION_ENTITY, Constants.NOT_ACTIVE.getValue(), Constants.NOT_ACTIVE.getValue(), Constants.NOT_ACTIVE.getValue(), Constants.NOT_ACTIVE.getValue(), false);
+        mapEntity(idOrganization, ConstantsParameters.ENTITY_ROLE, ConstantsParameters.ZOON_TYPE_ORGANIZATION_ENTITY, Constants.NOT_ACTIVE.getValue(), Constants.NOT_ACTIVE.getValue(), Constants.NOT_ACTIVE.getValue(), Constants.NOT_ACTIVE.getValue(), false);
+        mapEntity(idOrganization, ConstantsParameters.ENTITY_PROFILE, ConstantsParameters.ZOON_TYPE_ORGANIZATION_ENTITY, Constants.NOT_ACTIVE.getValue(), Constants.NOT_ACTIVE.getValue(), Constants.NOT_ACTIVE.getValue(), Constants.NOT_ACTIVE.getValue(), false);
+        mapEntity(idOrganization, ConstantsParameters.ENTITY_ROLE_DEFINITION, ConstantsParameters.ZOON_TYPE_ORGANIZATION_ENTITY, Constants.NOT_ACTIVE.getValue(), Constants.NOT_ACTIVE.getValue(), Constants.NOT_ACTIVE.getValue(), Constants.NOT_ACTIVE.getValue(), false);
+        mapEntity(idOrganization, ConstantsParameters.ENTITY_SIMPLE_GROUP, ConstantsParameters.ZOON_TYPE_ORGANIZATION_ENTITY, Constants.NOT_ACTIVE.getValue(), Constants.NOT_ACTIVE.getValue(), Constants.NOT_ACTIVE.getValue(), Constants.NOT_ACTIVE.getValue(), false);
+        mapEntity(idOrganization, ConstantsParameters.ENTITY_ORGANIZATION_GROUP, ConstantsParameters.ZOON_TYPE_ORGANIZATION_ENTITY, Constants.NOT_ACTIVE.getValue(), Constants.NOT_ACTIVE.getValue(), Constants.NOT_ACTIVE.getValue(), Constants.NOT_ACTIVE.getValue(), false);
+    }
+
+    private void syncZoonEntityAndChildrenEntity(Long idOrganization) {
+        JcrEntityDTO zoonJcrEntityDTO = mapEntity(idOrganization, ConstantsParameters.ENTITY_ZOON_ENTITY, ConstantsParameters.ZOON_TYPE_SYSTEM_ENTITY, Constants.NOT_ACTIVE.getValue(), Constants.NOT_ACTIVE.getValue(), Constants.IS_ACTIVE.getValue(), Constants.NOT_ACTIVE.getValue(), true);
+        for (NameDTO childrenNode : zoonJcrEntityDTO.getChildrenNodes()) {
+            String entityType = childrenNode.getName();
+            mapEntity(idOrganization, entityType, ConstantsParameters.ZOON_TYPE_ZOON_ENTITY_AND_CHILD, Constants.IS_ACTIVE.getValue(), Constants.IS_ACTIVE.getValue(), Constants.NOT_ACTIVE.getValue(), Constants.IS_ACTIVE.getValue(), false);
+        }
+    }
+
+    private void syncZoonDocAndChildrenEntity(Long idOrganization) {
+        JcrEntityDTO zoonJcrEntityDTO = mapEntity(idOrganization, ConstantsParameters.ENTITY_ZOON_DOC, ConstantsParameters.ZOON_TYPE_SYSTEM_ENTITY, Constants.IS_ACTIVE.getValue(), Constants.NOT_ACTIVE.getValue(), Constants.IS_ACTIVE.getValue(), Constants.NOT_ACTIVE.getValue(), true);
+        for (NameDTO childrenNode : zoonJcrEntityDTO.getChildrenNodes()) {
+            String entityType = childrenNode.getName();
+            mapEntity(idOrganization, entityType, ConstantsParameters.ZOON_TYPE_SYSTEM_ENTITY, Constants.IS_ACTIVE.getValue(), Constants.NOT_ACTIVE.getValue(), Constants.IS_ACTIVE.getValue(), Constants.NOT_ACTIVE.getValue(), true);
+        }
+    }
+
+    private JcrEntityDTO mapEntity(Long idOrganization, String entityType, String zoonType, String showColumnMultipleSelection, String showColumnFavorite, String showColumnentityName, String showColumnAction, boolean systemPath) {
+        entityFieldsetList = new ArrayList<>();
+        JcrEntityDTO jcrEntityDTO = jcrGetConfigurationService.getEntity(entityType);
+        String containerId = jcrGetConfigurationService.getcontainerId(entityType);
+        Entity entity = saveEntity(idOrganization, jcrEntityDTO, containerId, zoonType, showColumnFavorite, showColumnMultipleSelection, showColumnentityName, showColumnAction, systemPath);
+        PropertiesDTO[] propertiesDTOArray = jcrGetConfigurationService.getProperties(entityType);
+        String layoutName = jcrEntityDTO.getDetailTemplateLayoutNode() != null ? jcrEntityDTO.getDetailTemplateLayoutNode().getName() : null;
+        LayoutDTO layoutDTO = jcrGetConfigurationService.getLayout(entity, layoutName);
+        order = 0L;
+        for (PropertiesDTO propertiesDTO : propertiesDTOArray) {
+            if (propertiesDTO.getType().equals(ConstantsParameters.TYPE_PROPERTY)) {
+                mapProperty(propertiesDTO, entity, layoutDTO, null);
+            }
+            if (propertiesDTO.getType().equals(ConstantsParameters.TYPE_STRUCTURED_PROPERTY)) {
+                mapStructuredProperty(propertiesDTO, entity, layoutDTO);
+            }
+        }
+        ContainedEntityTypeDTO[] containedEntityTypeDTOArray = jcrGetConfigurationService.getContainedEntityType(entityType, "resource");
+        for (ContainedEntityTypeDTO containedEntityTypeDTO : containedEntityTypeDTOArray) {
+            mapComponentAsset(entity, layoutDTO, containedEntityTypeDTO);
+        }
+        return jcrEntityDTO;
+    }
+
+    private EntityComponent mapProperty(PropertiesDTO propertiesDTO, Entity entity, LayoutDTO layoutDTO, EntityComponent propertyRelated) {
+        String propertyName = propertiesDTO.getName();
+        if (propertyName.contains(":")) {
+            return null;
+        }
+        PropertyDTO propertyDTO;
+        Long idPropertyRelated = null;
+        if (propertyRelated == null) {
+            propertyDTO = jcrGetConfigurationService.getProperty(entity.getName(), propertyName);
+        } else {
+            propertyDTO = jcrGetConfigurationService.getStructuredProperty(entity.getName(), propertyName, propertyRelated.getName());
+            idPropertyRelated = propertyRelated.getId();
+        }
+        if (propertyDTO.getValueType().equals("binary")) {
+            return null;
+        }
+        setOrder(propertyRelated);
+        EntityComponentTableConfig entityComponentTableConfig = new EntityComponentTableConfig();
+        SinergiaFormFieldsetDTO zoonFormFieldsetDTO = savePropertyFormConfigAndEntityFieldset(propertyDTO, layoutDTO, entity, propertyRelated);
+        if (propertyDTO.isCanBeTableColumn() || propertyDTO.isCanBeLookupTableColumn() || propertyRelated != null) {
+            entityComponentTableConfig = savePropertyTableConfig(propertyDTO);
+        }
+        EntityComponentWidget entityComponentWidget = savePropertyWidget(propertyDTO);
+        EntityComponent entityComponent = saveProperty(propertyDTO, entity, idPropertyRelated, zoonFormFieldsetDTO.getEntityComponentFormConfig().getId(), entityComponentTableConfig.getId(), entityComponentWidget.getId());
+        if (zoonFormFieldsetDTO.getEntityFieldset().getId() != null) {
+            saveFieldsetProperty(zoonFormFieldsetDTO.getEntityFieldset(), entityComponent);
+        }
+        return entityComponent;
+    }
+
+    private void mapComponentAsset(Entity entity, LayoutDTO layoutDTO, ContainedEntityTypeDTO containedEntityTypeDTO) {
+        setOrder(null);
+        SinergiaFormFieldsetDTO zoonFormFieldsetDTO = saveAssetFormConfigAndEntityFieldset(containedEntityTypeDTO, layoutDTO, entity);
+        EntityComponent entityComponent = saveComponentAsset(entity, containedEntityTypeDTO, zoonFormFieldsetDTO.getEntityComponentFormConfig().getId());
+        if (zoonFormFieldsetDTO.getEntityFieldset().getId() != null) {
+            saveFieldsetProperty(zoonFormFieldsetDTO.getEntityFieldset(), entityComponent);
+        }
+    }
+
+    private void setOrder(EntityComponent propertyRelated) {
+        if (propertyRelated == null) {
+            order += 100 - (order % 100);
+        } else {
+            order = order + 1;
+        }
+    }
+
+    private void mapStructuredProperty(PropertiesDTO propertiesDTO, Entity entity, LayoutDTO layoutDTO) {
+        EntityComponent propertyRelated = mapProperty(propertiesDTO, entity, layoutDTO, null);
+        PropertiesDTO[] structuredProperties = jcrGetConfigurationService.getSubPropertyStructuredProperties(entity.getName(), propertyRelated.getName());
+        for (PropertiesDTO subPropertiesDTO : structuredProperties) {
+            mapProperty(subPropertiesDTO, entity, layoutDTO, propertyRelated);
+        }
+    }
+
+    private Entity saveEntity(Long idOrganization, JcrEntityDTO jcrEntityDTO, String containerId, String zoonType, String showColumnFavorite, String showColumnMultipleSelection, String showColumnentityName, String showColumnAction, boolean systemPath) {
+        Entity entity = new Entity();
+        entity.setIdOwner(idOrganization);
+        entity.setItemId(jcrEntityDTO.getItemId());
+        entity.setContainerId(containerId);
+        entity.setCreatable(Constants.NOT_ACTIVE.getValue());
+        entity.setName(jcrEntityDTO.getName());
+        entity.setLabelMultilingual(jcrEntityDTO.getlabelTranslations().toString());
+        if (systemPath) {
+            entity.setPath(Utils.getPathFromEntityType(ConstantsParameters.DEFAULT_PATH_ZOON_SYSTEM));
+        } else {
+            entity.setPath(Utils.getPathFromEntityType(jcrEntityDTO.getName()));
+        }
+        entity.setVersionable(jcrGetConfigurationService.isEntityVersionable(jcrEntityDTO.getName()) ? Constants.IS_ACTIVE.getValue() : Constants.NOT_ACTIVE.getValue());
+        entity.setColor(jcrEntityDTO.getColor());
+        entity.setIcon(jcrEntityDTO.getIcon());
+        entity.setTitleMultilingual(jcrEntityDTO.getlabelTranslations().toString());
+        entity.setSubtitleMultilingual(jcrEntityDTO.getLabelPluralTranslations().toString());
+        entity.setPreLoadingCode(jcrEntityDTO.getPreLoadingCode());
+        entity.setZoonType(zoonType);
+        entity.setUseFilter(Constants.IS_ACTIVE.getValue());
+        entity.setHiddenFilter(Constants.NOT_ACTIVE.getValue());
+        entity.setOpenFilter(Constants.IS_ACTIVE.getValue());
+        entity.setShowColumnFavorite(showColumnFavorite);
+        entity.setShowColumnMultipleSelection(showColumnMultipleSelection);
+        entity.setShowColumnentityName(showColumnentityName);
+        entity.setShowColumnAction(showColumnAction);
+        entity.setShowColumnMatchingSearch(Constants.NOT_ACTIVE.getValue());
+        return entityService.saveEntity(entity);
+    }
+
+    private SinergiaFormFieldsetDTO savePropertyFormConfigAndEntityFieldset(PropertyDTO propertyDTO, LayoutDTO layoutDTO, Entity entity, EntityComponent propertyRelated) {
+        if (layoutDTO == null) {
+            return new SinergiaFormFieldsetDTO();
+        }
+        if (propertyRelated != null && propertyRelated.getIdEntityComponentFormConfig() != null) {
+            // Creo configurazione di una Proprietà figlia di una Proprietà Strutturata quando visualizzata in una form, inserito in un metodo differente perchè non supportato da WR
+            return savePropertyFormConfigSubStructuredProperty(propertyDTO);
+        }
+        LayoutTabRowDTO layoutTabRowDTO = null;
+        int order = 0;
+        try {
+            for (LayoutTabRowDTO rowDTO : layoutDTO.getTabs().get(0).getRows()) {
+                if (rowDTO.getColumns().stream().anyMatch(layoutTabRowColumn -> layoutTabRowColumn.getComponent().getName().equals(propertyDTO.getName()))) {
+                    layoutTabRowDTO = rowDTO;
+                    break;
+                }
+                order++;
+            }
+        } catch (Exception ignored) {
+        }
+        if (layoutTabRowDTO == null) {
+            return new SinergiaFormFieldsetDTO();
+        }
+        EntityFieldset entityFieldsetNew = new EntityFieldset();
+        entityFieldsetNew.setIdEntity(entity.getId());
+        entityFieldsetNew.setName(layoutTabRowDTO.getLabel());
+        entityFieldsetNew.setLabelMultilingual(layoutTabRowDTO.getlabelTranslations().toString());
+        entityFieldsetNew.setOrder(order);
+        EntityFieldset entityFieldset = checkIfEntityFieldsetExist(entityFieldsetNew);
+        if (entityFieldset == null) {
+            entityFieldset = entityFieldsetService.saveEntityFieldset(entityFieldsetNew);
+            entityFieldsetList.add(entityFieldset);
+        }
+        LayoutTabRowColumn layoutTabRowColumn = layoutTabRowDTO.getColumns().stream().filter(element -> element.getComponent().getName().equals(propertyDTO.getName())).findFirst().orElse(null);
+        assert layoutTabRowColumn != null;
+        String style = "col-xs-" + layoutTabRowColumn.getXs().getWidth() + " col-sm-" + layoutTabRowColumn.getSm().getWidth() + " col-md-" + layoutTabRowColumn.getMd().getWidth() + " col-lg-" + layoutTabRowColumn.getLg().getWidth();
+        EntityComponentFormConfig entityComponentFormConfig = new EntityComponentFormConfig();
+        entityComponentFormConfig.setOrder(layoutTabRowColumn.getIndex());
+        entityComponentFormConfig.setType(getPropertyType(propertyDTO.getValueType()));
+        entityComponentFormConfig.setStyle(style);
+        entityComponentFormConfig.setCreatableAction(propertyDTO.isCreatableAction() ? Constants.IS_ACTIVE.getValue() : Constants.NOT_ACTIVE.getValue());
+        entityComponentFormConfig.setValuesFromList(propertyDTO.isValueFromList() ? Constants.IS_ACTIVE.getValue() : Constants.NOT_ACTIVE.getValue());
+        entityComponentFormConfig.setValidator(propertyDTO.getValidators());
+        entityComponentFormConfig.setLabelMultilingual(propertyDTO.getlabelTranslations().toString());
+        entityComponentFormConfig.setPlaceholderMultilingual(Utils.getLabelFromKey(translations, propertyDTO.getLabelPlaceholder()).toString());
+        entityComponentFormConfig.setChangeEventListenerCode(propertyDTO.getChangeEventListener());
+        entityComponentFormConfig.setAdditionalData(getEntityTypeWeakreference(propertyDTO));
+        entityComponentFormConfig = entityComponentFormConfigService.saveEntityComponentFormConfig(entityComponentFormConfig);
+        return new SinergiaFormFieldsetDTO(entityComponentFormConfig, entityFieldset);
+    }
+
+    private SinergiaFormFieldsetDTO saveAssetFormConfigAndEntityFieldset(ContainedEntityTypeDTO containedEntityTypeDTO, LayoutDTO layoutDTO, Entity entity) {
+        String componentName = containedEntityTypeDTO.getName();
+        if (layoutDTO == null) {
+            return new SinergiaFormFieldsetDTO();
+        }
+        LayoutTabRowDTO layoutTabRowDTO = null;
+        int order = 0;
+        try {
+            for (LayoutTabRowDTO rowDTO : layoutDTO.getTabs().get(0).getRows()) {
+                if (rowDTO.getColumns().stream().anyMatch(layoutTabRowColumn -> layoutTabRowColumn.getComponent().getName().equals(componentName))) {
+                    layoutTabRowDTO = rowDTO;
+                    break;
+                }
+                order++;
+            }
+        } catch (Exception ignored) {
+        }
+        if (layoutTabRowDTO == null) {
+            return new SinergiaFormFieldsetDTO();
+        }
+        EntityFieldset entityFieldsetNew = new EntityFieldset();
+        entityFieldsetNew.setIdEntity(entity.getId());
+        entityFieldsetNew.setName(layoutTabRowDTO.getLabel());
+        entityFieldsetNew.setLabelMultilingual(layoutTabRowDTO.getlabelTranslations().toString());
+        entityFieldsetNew.setOrder(order);
+        EntityFieldset entityFieldset = checkIfEntityFieldsetExist(entityFieldsetNew);
+        if (entityFieldset == null) {
+            entityFieldset = entityFieldsetService.saveEntityFieldset(entityFieldsetNew);
+            entityFieldsetList.add(entityFieldset);
+        }
+        LayoutTabRowColumn layoutTabRowColumn = layoutTabRowDTO.getColumns().stream().filter(element -> element.getComponent().getName().equals(componentName) && element.getComponent().getType().equals("containedEntities")).findFirst().orElse(null);
+        assert layoutTabRowColumn != null;
+        String style = "col-xs-" + layoutTabRowColumn.getXs().getWidth() + " col-sm-" + layoutTabRowColumn.getSm().getWidth() + " col-md-" + layoutTabRowColumn.getMd().getWidth() + " col-lg-" + layoutTabRowColumn.getLg().getWidth();
+        EntityComponentFormConfig entityComponentFormConfig = new EntityComponentFormConfig();
+        entityComponentFormConfig.setOrder(layoutTabRowColumn.getIndex());
+        entityComponentFormConfig.setType("asset");
+        entityComponentFormConfig.setCreatableAction(Constants.NOT_ACTIVE.getValue());
+        entityComponentFormConfig.setValuesFromList(Constants.NOT_ACTIVE.getValue());
+        entityComponentFormConfig.setStyle(style);
+        entityComponentFormConfig.setLabelMultilingual(Utils.getLabelFromKey(translations, "et." + componentName).toString());
+        entityComponentFormConfig = entityComponentFormConfigService.saveEntityComponentFormConfig(entityComponentFormConfig);
+        return new SinergiaFormFieldsetDTO(entityComponentFormConfig, entityFieldset);
+    }
+
+    private String getEntityTypeWeakreference(PropertyDTO propertyDTO) {
+        StringBuilder additionalData = new StringBuilder();
+        Iterator<ReferenceTypeDTO> propertyIterator = propertyDTO.getReferenceTypes().iterator();
+        while (propertyIterator.hasNext()) {
+            additionalData.append(propertyIterator.next().getNode().getName());
+            if (propertyIterator.hasNext()) {
+                additionalData.append(",");
+            }
+        }
+        return additionalData.toString();
+    }
+
+    private String getPropertyType(String propertyType) {
+        if (propertyType.equalsIgnoreCase(ConstantsParameters.PROPERTY_TYPE_DATE) || propertyType.equalsIgnoreCase(ConstantsParameters.PROPERTY_TYPE_DATETIME) || propertyType.equalsIgnoreCase(ConstantsParameters.PROPERTY_TYPE_TIME)) {
+            // Richiesto dal FE per evitare molteplicità dati
+            return ConstantsParameters.PROPERTY_TYPE_DATETIME;
+        } else {
+            return propertyType;
+        }
+    }
+
+    private String getPropertyTypeWidget(PropertyDTO propertyDTO) {
+        String propertyType = propertyDTO.getValueType();
+        if (propertyType.equals(ConstantsParameters.PROPERTY_TYPE_DATE) || propertyType.equals(ConstantsParameters.PROPERTY_TYPE_DATETIME) || propertyType.equals(ConstantsParameters.PROPERTY_TYPE_TIME)) {
+            // Richiesto dal FE per evitare molteplicità dati
+            return ConstantsParameters.PROPERTY_TYPE_DATETIME;
+        } else if (propertyType.equals(ConstantsParameters.PROPERTY_TYPE_WEAKREFERENCE)) {
+            if (propertyDTO.getWidget() != null && propertyDTO.getWidget().getType().equals(ConstantsParameters.PROPERTY_TYPE_COMBOBOX)) {
+                return propertyDTO.getWidget().getType();
+            }
+            if (propertyDTO.isLookupMultiple()) {
+                return ConstantsParameters.PROPERTY_TYPE_LOOKUP_MULTIPLE;
+            }
+            if (propertyDTO.getWidget().getAvailableValuesType() == null) {
+                return ConstantsParameters.PROPERTY_TYPE_LOOKUP_SINGLE;
+            } else return propertyDTO.getWidget().getType();
+        } else if (propertyType.equals(ConstantsParameters.PROPERTY_TYPE_STRING) && propertyDTO.getWidget().getType().equals(ConstantsParameters.PROPERTY_TYPE_VALUE_REFERENCE)) {
+            return ConstantsParameters.PROPERTY_TYPE_LOOKUP_SINGLE_COPY;
+        } else if (propertyType.equals(ConstantsParameters.PROPERTY_TYPE_STRUCTURED) && propertyDTO.getReferenceTypes().size() != 0) {
+            return ConstantsParameters.PROPERTY_TYPE_LOOKUP_MULTIPLE_COPY;
+        } else {
+            return propertyDTO.getWidget().getType();
+        }
+    }
+
+    private SinergiaFormFieldsetDTO savePropertyFormConfigSubStructuredProperty(PropertyDTO propertyDTO) {
+        EntityComponentFormConfig entityComponentFormConfig = new EntityComponentFormConfig();
+        entityComponentFormConfig.setOrder(order);
+        entityComponentFormConfig.setType(getPropertyType(propertyDTO.getValueType()));
+        entityComponentFormConfig.setCreatableAction(propertyDTO.isCreatableAction() ? Constants.IS_ACTIVE.getValue() : Constants.NOT_ACTIVE.getValue());
+        entityComponentFormConfig.setValuesFromList(propertyDTO.isValueFromList() ? Constants.IS_ACTIVE.getValue() : Constants.NOT_ACTIVE.getValue());
+        entityComponentFormConfig.setValidator(propertyDTO.getValidators());
+        entityComponentFormConfig.setLabelMultilingual(propertyDTO.getlabelTranslations().toString());
+        entityComponentFormConfig.setPlaceholderMultilingual(Utils.getLabelFromKey(translations, propertyDTO.getLabelPlaceholder()).toString());
+        entityComponentFormConfig.setChangeEventListenerCode(propertyDTO.getPreLoadingCode());
+        entityComponentFormConfig.setAdditionalData(propertyDTO.getReferenceProperty());
+        entityComponentFormConfig = entityComponentFormConfigService.saveEntityComponentFormConfig(entityComponentFormConfig);
+        return new SinergiaFormFieldsetDTO(entityComponentFormConfig, null);
+    }
+
+    private EntityComponentTableConfig savePropertyTableConfig(PropertyDTO propertyDTO) {
+        String widthColumn = getWidthColumnByType(propertyDTO.getValueType());
+        String fixedPosition = null;
+        String type = propertyDTO.getValueType();
+        String hidden = Constants.IS_ACTIVE.getValue();
+        if (propertyDTO.getName().equals(ConstantsParameters.PROPERTY_TITLE)) {
+            widthColumn = ConstantsParameters.DEFAULT_WIDTH_TABLE_TITLE;
+            fixedPosition = ConstantsParameters.DEFAULT_FIXED_POSITION_TITLE;
+            hidden = Constants.NOT_ACTIVE.getValue();
+            type = ConstantsParameters.PROPERTY_TYPE_LINK;
+        }
+        if (propertyDTO.getWidthColumn() != null) {
+            widthColumn = propertyDTO.getWidthColumn();
+        }
+        EntityComponentTableConfig entityComponentTableConfig = new EntityComponentTableConfig();
+        entityComponentTableConfig.setOrder(order);
+        entityComponentTableConfig.setType(getPropertyType(type));
+        entityComponentTableConfig.setSortable(propertyDTO.isOrderableBy() ? Constants.IS_ACTIVE.getValue() : Constants.NOT_ACTIVE.getValue());
+        entityComponentTableConfig.setEntityTableColumn(propertyDTO.isCanBeTableColumn() ? Constants.IS_ACTIVE.getValue() : Constants.NOT_ACTIVE.getValue());
+        entityComponentTableConfig.setLookupTableColumn(propertyDTO.isCanBeLookupTableColumn() ? Constants.IS_ACTIVE.getValue() : Constants.NOT_ACTIVE.getValue());
+        entityComponentTableConfig.setVisible(Constants.IS_ACTIVE.getValue());
+        entityComponentTableConfig.setHidden(hidden);
+        entityComponentTableConfig.setLabelMultilingual(propertyDTO.getlabelTranslations().toString());
+        entityComponentTableConfig.setStyle(widthColumn);
+        entityComponentTableConfig.setFixedPosition(fixedPosition);
+        return entityComponentTableConfigService.saveEntityComponentTableConfig(entityComponentTableConfig);
+    }
+
+    private EntityComponentWidget savePropertyWidget(PropertyDTO propertyDTO) {
+        WidgetDTO widgetDTO = propertyDTO.getWidget();
+        EntityComponentWidget entityComponentWidget = new EntityComponentWidget();
+        String propertyTypeWidget = getPropertyTypeWidget(propertyDTO);
+        if (propertyTypeWidget == null) {
+            return new EntityComponentWidget();
+        }
+        entityComponentWidget.setType(propertyTypeWidget);
+        entityComponentWidget.setAvailableValuesType(widgetDTO.getAvailableValuesType());
+        entityComponentWidget.setAvailableValuesString(widgetDTO.getAvailableValuesString());
+        entityComponentWidget.setMaxLength(widgetDTO.getMaxLength());
+        entityComponentWidget.setDecimalDigits(widgetDTO.getDecimalDigits());
+        entityComponentWidget.setMinValue(widgetDTO.getMinValue());
+        entityComponentWidget.setMaxValue(widgetDTO.getMaxValue());
+        entityComponentWidget.setRows(widgetDTO.getRows());
+        entityComponentWidget.setCols(widgetDTO.getCols());
+        entityComponentWidget.setRichtextControls(widgetDTO.getRichtextControls());
+        entityComponentWidget.setMinQueryLengthForAutocomplete(widgetDTO.getMinQueryLengthForAutocomplete());
+        entityComponentWidget.setDatePattern(widgetDTO.getDatePattern());
+        entityComponentWidget.setMapHeight(widgetDTO.getMapHeight());
+        entityComponentWidget.setCustomMarkerIconUrl(widgetDTO.getCustomMarkerIconUrl());
+        entityComponentWidget.setEnablePathToMarker(widgetDTO.isEnablePathToMarker() ? Constants.IS_ACTIVE.getValue() : Constants.NOT_ACTIVE.getValue());
+        return entityComponentWidgetService.saveEntityComponentWidget(entityComponentWidget);
+    }
+
+    private EntityComponent saveProperty(PropertyDTO propertyDTO, Entity entity, Long idPropertyRelated, Long idEntityPropertyFormConfig, Long idEntityPropertyTableConfig, Long idEntityPropertyWidget) {
+        String propertyName = propertyDTO.getName();
+        if (idPropertyRelated != null) {
+            propertyName = propertyDTO.getName().split("_")[1];
+        }
+        EntityComponent entityComponent = new EntityComponent();
+        entityComponent.setIdEntity(entity.getId());
+        entityComponent.setIdComponentRelated(idPropertyRelated);
+        entityComponent.setOrder(order);
+        entityComponent.setName(propertyName);
+        entityComponent.setLabelMultilingual(propertyDTO.getlabelTranslations().toString());
+        entityComponent.setComponentType(ConstantsParameters.COMPONENT_TYPE_PROPERTY);
+        entityComponent.setType(getPropertyType(propertyDTO.getValueType()));
+        entityComponent.setFilters(Utils.isValidJSON(propertyDTO.getFilters()) ? propertyDTO.getFilters() : new ArrayList<>().toString());
+        entityComponent.setMulteplicity((long) propertyDTO.getMultiplicity());
+        entityComponent.setSearchable(propertyDTO.isSearchable() ? Constants.IS_ACTIVE.getValue() : Constants.NOT_ACTIVE.getValue());
+        entityComponent.setIdEntityComponentFormConfig(idEntityPropertyFormConfig);
+        entityComponent.setIdEntityComponentTableConfig(idEntityPropertyTableConfig);
+        entityComponent.setIdEntityComponentWidget(idEntityPropertyWidget);
+        return entityComponentService.saveEntityComponent(entityComponent);
+    }
+
+    private EntityComponent saveComponentAsset(Entity entity, ContainedEntityTypeDTO containedEntityTypeDTO, Long idEntityPropertyFormConfig) {
+        EntityComponent entityComponent = new EntityComponent();
+        entityComponent.setIdEntity(entity.getId());
+        entityComponent.setOrder(order);
+        entityComponent.setName(containedEntityTypeDTO.getName());
+        entityComponent.setLabelMultilingual(Utils.getLabelFromKey(translations, "et." + containedEntityTypeDTO.getName()).toString());
+        entityComponent.setComponentType(ConstantsParameters.COMPONENT_TYPE_CONTAINED_ENTITY);
+        entityComponent.setType(ConstantsParameters.COMPONENT_TYPE_ASSET);
+        entityComponent.setMulteplicity(Math.max(1L, containedEntityTypeDTO.getMultiplicity()));
+        entityComponent.setSearchable(Constants.NOT_ACTIVE.getValue());
+        entityComponent.setIdEntityComponentFormConfig(idEntityPropertyFormConfig);
+        return entityComponentService.saveEntityComponent(entityComponent);
+    }
+
+    private void saveFieldsetProperty(EntityFieldset entityFieldset, EntityComponent property) {
+        EntityFieldsetComponent entityFieldsetComponent = new EntityFieldsetComponent();
+        entityFieldsetComponent.setIdEntityFieldset(entityFieldset.getId());
+        entityFieldsetComponent.setIdEntityComponent(property.getId());
+        entityFieldsetComponentService.saveEntityFieldsetComponent(entityFieldsetComponent);
+    }
+
+    private String getWidthColumnByType(String propertyType) {
+        switch (propertyType) {
+            case ConstantsParameters.PROPERTY_TYPE_STRING:
+                return ConstantsParameters.DEFAULT_WIDTH_TABLE_STRING;
+            case ConstantsParameters.PROPERTY_TYPE_BOOLEAN:
+                return ConstantsParameters.DEFAULT_WIDTH_TABLE_BOOLEAN;
+            case ConstantsParameters.PROPERTY_TYPE_DATETIME:
+                return ConstantsParameters.DEFAULT_WIDTH_TABLE_DATE;
+            case ConstantsParameters.PROPERTY_TYPE_WEAKREFERENCE:
+                return ConstantsParameters.DEFAULT_WIDTH_TABLE_WEAKREFERENCE;
+            default:
+                return ConstantsParameters.DEFAULT_WIDTH_TABLE;
+        }
+    }
+
+    private EntityFieldset checkIfEntityFieldsetExist(EntityFieldset entityFieldset) {
+        return entityFieldsetList.stream().filter(element -> element.getName().equals(entityFieldset.getName())).findFirst().orElse(null);
+    }
+
+    private void saveWidgetMyProfile(Long idOrganization) {
+        Entity entity = initializeEntityWidget(idOrganization);
+        entity.setCreatable(Constants.NOT_ACTIVE.getValue());
+        entity.setLabelMultilingual(new Multilingual("Mio Profilo", "My Profile view").toString());
+        entity.setName("myProfile");
+        entity.setPath(Utils.getPathFromEntityType("myProfile"));
+        entity.setIcon(ConstantsParameters.ENTITY_ICON_PERSON_OUTLINE);
+        entity.setTitleMultilingual(new Multilingual("Mio Profilo", "My Profile view").toString());
+        entity.setSubtitleMultilingual(new Multilingual("Miei dati", "Information data").toString());
+        entityService.saveEntity(entity);
+    }
+
+    private void saveWidgetMyToDoList(Long idOrganization) {
+        Entity entity = initializeEntityWidget(idOrganization);
+        entity.setCreatable(Constants.NOT_ACTIVE.getValue());
+        entity.setLabelMultilingual(new Multilingual("Le Mie Attività", "My To-Do List").toString());
+        entity.setName("myToDoList");
+        entity.setPath(Utils.getPathFromEntityType("myToDoList"));
+        entity.setIcon(ConstantsParameters.ENTITY_ICON_RULE);
+        entity.setTitleMultilingual(new Multilingual("Le Mie Attività", "My To-Do List").toString());
+        entity.setSubtitleMultilingual(new Multilingual("Qui sono presenti tutti gli Items a mio carico", "Here are summarized all your required action").toString());
+        entityService.saveEntity(entity);
+    }
+
+    private void saveWidgetOtherActivities(Long idOrganization) {
+        Entity entity = initializeEntityWidget(idOrganization);
+        entity.setCreatable(Constants.NOT_ACTIVE.getValue());
+        entity.setLabelMultilingual(new Multilingual("Attività Altri Colleghi", "Others People Activities").toString());
+        entity.setName("otherActivities");
+        entity.setPath(Utils.getPathFromEntityType("otherActivities"));
+        entity.setIcon(ConstantsParameters.ENTITY_ICON_GROUP);
+        entity.setTitleMultilingual(new Multilingual("Attività Altri Colleghi", "Others People Activities").toString());
+        entity.setSubtitleMultilingual(new Multilingual("Items che altri hanno in carico", "What people have in charge").toString());
+        entityService.saveEntity(entity);
+    }
+
+    private void saveWidgetInfo(Long idOrganization) {
+        Entity entity = initializeEntityWidget(idOrganization);
+        entity.setCreatable(Constants.NOT_ACTIVE.getValue());
+        entity.setLabelMultilingual(new Multilingual("Info", "Info").toString());
+        entity.setName("info");
+        entity.setPath(Utils.getPathFromEntityType("info"));
+        entity.setIcon(ConstantsParameters.ENTITY_ICON_INFO);
+        entity.setTitleMultilingual(new Multilingual("Info", "Info").toString());
+        entity.setSubtitleMultilingual(new Multilingual("Info", "Info").toString());
+        entityService.saveEntity(entity);
+    }
+
+    private void saveWidgetUserHistory(Long idOrganization) {
+        Entity entity = initializeEntityWidget(idOrganization);
+        entity.setCreatable(Constants.NOT_ACTIVE.getValue());
+        entity.setLabelMultilingual(new Multilingual("Storia", "My History").toString());
+        entity.setName("userHistory");
+        entity.setPath(Utils.getPathFromEntityType("userHistory"));
+        entity.setIcon(ConstantsParameters.ENTITY_ICON_RESTORE);
+        entity.setTitleMultilingual(new Multilingual("Storia", "My History").toString());
+        entity.setSubtitleMultilingual(new Multilingual("Storia", "My History").toString());
+        entityService.saveEntity(entity);
+    }
+
+    private void saveWidgetMyFavoritesItems(Long idOrganization, List<LinkedHashMap<String, Object>> zoonEntityProperty) {
+        Entity entity = initializeEntityWidget(idOrganization);
+        entity.setCreatable(Constants.NOT_ACTIVE.getValue());
+        entity.setLabelMultilingual(new Multilingual("Favoriti", "My Favorites").toString());
+        entity.setName("myFavoritesItems");
+        entity.setPath(Utils.getPathFromEntityType("myFavoritesItems"));
+        entity.setIcon(ConstantsParameters.ENTITY_ICON_STAR);
+        entity.setTitleMultilingual(new Multilingual("Favoriti", "My Favorites").toString());
+        entity.setSubtitleMultilingual(new Multilingual("Miei items preferiti", "Starred item").toString());
+        entity.setHiddenFilter(Constants.IS_ACTIVE.getValue());
+        entity.setShowColumnFavorite(Constants.IS_ACTIVE.getValue());
+        entity.setShowColumnentityName(Constants.IS_ACTIVE.getValue());
+        entity = entityService.saveEntity(entity);
+
+        saveZoonEntityPropertyInWidget(entity, zoonEntityProperty);
+    }
+
+    private void saveWidgetMyItems(Long idOrganization, List<LinkedHashMap<String, Object>> zoonEntity) {
+        Entity entity = initializeEntityWidget(idOrganization);
+        entity.setCreatable(Constants.NOT_ACTIVE.getValue());
+        entity.setLabelMultilingual(new Multilingual("Items in Evidenza", "Featured Items").toString());
+        entity.setName("myItems");
+        entity.setPath(Utils.getPathFromEntityType("myItems"));
+        entity.setIcon(ConstantsParameters.ENTITY_ICON_RULE);
+        entity.setTitleMultilingual(new Multilingual("Items in Evidenza", "Featured Items").toString());
+        entity.setSubtitleMultilingual(new Multilingual("Qui sono presenti tutti gli items che richiedono la mia attenzione", "Here are summarized all your required action").toString());
+        entity.setUseFilter(Constants.IS_ACTIVE.getValue());
+        entity.setHiddenFilter(Constants.IS_ACTIVE.getValue());
+        entity.setShowColumnFavorite(Constants.NOT_ACTIVE.getValue());
+        entity.setShowColumnentityName(Constants.IS_ACTIVE.getValue());
+        entity.setShowColumnAction(Constants.IS_ACTIVE.getValue());
+        entity = entityService.saveEntity(entity);
+
+        saveZoonEntityPropertyInWidget(entity, zoonEntity);
+    }
+
+    private void saveWidgetCommonSearch(Long idOrganization, List<LinkedHashMap<String, Object>> zoonEntity) {
+        Entity entity = initializeEntityWidget(idOrganization);
+        entity.setCreatable(Constants.NOT_ACTIVE.getValue());
+        entity.setLabelMultilingual(new Multilingual("Risultati della ricerca", "Search results").toString());
+        entity.setName("searchResults");
+        entity.setPath(Utils.getPathFromEntityType("searchResults"));
+        entity.setIcon(ConstantsParameters.ENTITY_ICON_RULE);
+        entity.setTitleMultilingual(new Multilingual("Risultati della ricerca", "Search results").toString());
+        entity.setSubtitleMultilingual(new Multilingual("Items individuati", "Items identified").toString());
+        entity.setUseFilter(Constants.IS_ACTIVE.getValue());
+        entity.setOpenFilter(Constants.IS_ACTIVE.getValue());
+        entity.setShowColumnFavorite(Constants.IS_ACTIVE.getValue());
+        entity.setShowColumnentityName(Constants.IS_ACTIVE.getValue());
+        entity.setShowColumnAction(Constants.IS_ACTIVE.getValue());
+        entity.setShowColumnMatchingSearch(Constants.IS_ACTIVE.getValue());
+        entity = entityService.saveEntity(entity);
+
+        saveZoonEntityPropertyInWidget(entity, zoonEntity);
+    }
+
+    private List<LinkedHashMap<String, Object>> loadZoonEntityProperty(Long idOrganization) {
+        Entity entity = entityService.getEntityByNameAndIdOwner(ConstantsParameters.ENTITY_ZOON_ENTITY, idOrganization);
+        List<LinkedHashMap<String, Object>> zoonEntityPropertyList = new ArrayList<>();
+        List<EntityComponent> propertyList = entityComponentService.getComponentsByIdEntity(entity.getId());
+        for (EntityComponent entityComponentD : propertyList) {
+            LinkedHashMap<String, Object> zoonEntityProperty = new LinkedHashMap<>();
+            EntityComponent entityComponent = new EntityComponent(entityComponentD);
+            entityComponent.setIdEntity(null);
+            entityComponent.setIdEntityComponentFormConfig(null);
+            zoonEntityProperty.put(EntityComponent.class.toString(), entityComponent);
+            EntityComponentTableConfig entityComponentTableConfig = null;
+            if (entityComponent.getIdEntityComponentTableConfig() != null) {
+                entityComponentTableConfig = new EntityComponentTableConfig(entityComponentTableConfigService.getByPK(entityComponent.getIdEntityComponentTableConfig()));
+                entityComponentTableConfig.setId(null);
+                entityComponent.setIdEntityComponentTableConfig(null);
+            }
+            zoonEntityProperty.put(EntityComponentTableConfig.class.toString(), entityComponentTableConfig);
+            EntityComponentWidget entityComponentWidget = null;
+            if (entityComponent.getIdEntityComponentWidget() != null) {
+                entityComponentWidget = new EntityComponentWidget(entityComponentWidgetService.getByPK(entityComponent.getIdEntityComponentWidget()));
+                entityComponentWidget.setId(null);
+                entityComponent.setIdEntityComponentWidget(null);
+            }
+            zoonEntityProperty.put(EntityComponentWidget.class.toString(), entityComponentWidget);
+            zoonEntityPropertyList.add(zoonEntityProperty);
+        }
+        return zoonEntityPropertyList;
+    }
+
+    private void saveZoonEntityPropertyInWidget(Entity entity, List<LinkedHashMap<String, Object>> zoonEntityPropertyList) {
+        LinkedHashMap<Long, Long> oldAndNewId = new LinkedHashMap<>();
+        for (LinkedHashMap<String, Object> zoonEntityProperty : zoonEntityPropertyList) {
+            EntityComponent entityComponent = new EntityComponent((EntityComponent) zoonEntityProperty.get(EntityComponent.class.toString()));
+            Long oldId = entityComponent.getId();
+            entityComponent.setId(null);
+            Long idPropertyRelated = entityComponent.getIdComponentRelated();
+            if (idPropertyRelated != null) {
+                entityComponent.setIdComponentRelated(oldAndNewId.get(idPropertyRelated));
+            }
+            entityComponent.setIdEntity(entity.getId());
+            EntityComponentWidget entityComponentWidget = (EntityComponentWidget) zoonEntityProperty.get(EntityComponentWidget.class.toString());
+            if (entityComponentWidget != null) {
+                EntityComponentWidget entityComponentWidgetCopy = new EntityComponentWidget(entityComponentWidget);
+                entityComponentWidgetCopy = entityComponentWidgetService.saveEntityComponentWidget(entityComponentWidgetCopy);
+                entityComponent.setIdEntityComponentWidget(entityComponentWidgetCopy.getId());
+            }
+            EntityComponentTableConfig entityComponentTableConfig = (EntityComponentTableConfig) zoonEntityProperty.get(EntityComponentTableConfig.class.toString());
+            if (entityComponentTableConfig != null) {
+                EntityComponentTableConfig entityComponentTableConfigCopy = new EntityComponentTableConfig(entityComponentTableConfig);
+                entityComponentTableConfigCopy.setVisible(Constants.NOT_ACTIVE.getValue());
+                if (ConstantsParameters.PROPERTIES_ZOON_ENTITY_VISIBLE_TABLE.contains(entityComponent.getName()) && entityComponent.getIdComponentRelated() == null) {
+                    entityComponentTableConfigCopy.setVisible(Constants.IS_ACTIVE.getValue());
+                }
+                if (entityComponent.getName().equalsIgnoreCase(ConstantsParameters.PROPERTY_STATE)) {
+                    entityComponentTableConfigCopy.setVisible(Constants.IS_ACTIVE.getValue());
+                }
+                entityComponentTableConfigCopy = entityComponentTableConfigService.saveEntityComponentTableConfig(entityComponentTableConfigCopy);
+                entityComponent.setIdEntityComponentTableConfig(entityComponentTableConfigCopy.getId());
+            }
+            EntityComponent newEntityComponent = entityComponentService.saveEntityComponent(entityComponent);
+            Long newId = newEntityComponent.getId();
+            oldAndNewId.put(oldId, newId);
+        }
+    }
+
+    private Entity initializeEntityWidget(Long idOrganization) {
+        Entity entity = new Entity();
+        entity.setIdOwner(idOrganization);
+        entity.setColor(ConstantsParameters.WIDGET_COLOR);
+        entity.setVersionable(Constants.NOT_ACTIVE.getValue());
+        entity.setZoonType(ConstantsParameters.ZOON_TYPE_WIDGET_ENTITY);
+        entity.setUseFilter(Constants.NOT_ACTIVE.getValue());
+        entity.setHiddenFilter(Constants.NOT_ACTIVE.getValue());
+        entity.setOpenFilter(Constants.NOT_ACTIVE.getValue());
+        entity.setShowColumnFavorite(Constants.NOT_ACTIVE.getValue());
+        entity.setShowColumnMultipleSelection(Constants.NOT_ACTIVE.getValue());
+        entity.setShowColumnentityName(Constants.NOT_ACTIVE.getValue());
+        entity.setShowColumnAction(Constants.NOT_ACTIVE.getValue());
+        entity.setShowColumnMatchingSearch(Constants.NOT_ACTIVE.getValue());
+        return entity;
+    }
+}

@@ -84,14 +84,14 @@ build_kjar() {
 
 build_utils() {
   echo ""
-  echo "── Build: zoon-utils (JDK 11, install) ────────────"
-  if [ -d "$WORKSPACE/zoon-utils" ]; then
+  echo "── Build: sinergia-utils (JDK 11, install) ────────────"
+  if [ -d "$WORKSPACE/sinergia-utils" ]; then
     (
-      cd "$WORKSPACE/zoon-utils"
+      cd "$WORKSPACE/sinergia-utils"
       JAVA_HOME="$JAVA11_HOME" "$MVN" ${CLEAN_GOAL:-} install $SKIP_TESTS -q 2>&1
-    ) && ok "zoon-utils" || fail "zoon-utils"
+    ) && ok "sinergia-utils" || fail "sinergia-utils"
   else
-    echo "  [SKIP] zoon-utils non trovato (non è necessario se già nel repo Maven locale)"
+    echo "  [SKIP] sinergia-utils non trovato (non è necessario se già nel repo Maven locale)"
   fi
 }
 
@@ -136,7 +136,7 @@ if [ -n "$ONLY_SERVICE" ]; then
       build_java11 "$ONLY_SERVICE" ;;
     zoon-engine)
       build_java24 "zoon-engine" ;;
-    zoon-utils)
+    sinergia-utils)
       build_utils ;;
     zoon-kjar|kie|kjar)
       build_kjar ;;
@@ -149,7 +149,7 @@ if [ -n "$ONLY_SERVICE" ]; then
       echo "      Valori validi: log-manager communicator zoon-configurator"
       echo "                     zoon-entity zoon-client zoon-core zoon-api"
       echo "                     zoon-user-manager zoon-engine"
-      echo "                     zoon-utils kie admin-ui client-ui"
+      echo "                     sinergia-utils kie admin-ui client-ui"
       exit 1 ;;
   esac
 else

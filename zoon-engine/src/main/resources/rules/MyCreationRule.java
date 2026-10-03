@@ -1,28 +1,28 @@
 package rules;
 
-import it.hndigee.zoonengine.application.outputport.ZoonSDK;
-import it.hndigee.zoonengine.domain.model.Item;
-import it.hndigee.zoonengine.domain.service.ZoonSDKImpl;
+import it.csa.sinergia.engine.application.outputport.SinergiaSDK;
+import it.csa.sinergia.engine.domain.model.Item;
+import it.csa.sinergia.engine.domain.service.SinergiaSDKImpl;
 import org.slf4j.Logger;
 
 import java.util.List;
 import java.util.Map;
 
-import static it.hndigee.zoonengine.infrastructure.codengine.utils.ConstCodeEngine.*;
+import static it.csa.sinergia.engine.infrastructure.codengine.utils.ConstCodeEngine.*;
 
 /**
  * TODO: Rename class to match the same rule name
  */
 public class MyCreationRule {
 
-    public ZoonSDK zoonSDK;
+    public SinergiaSDK zoonSDK;
     public Item item;
     public Logger logger;
     Item entityOrigin;    // Optional: entity is not empty if it comes from a lookup, in this case the field is populated with the item of origin
     String textOrigin;      // Optional: any text written in the lookup by the user before making the creation
 
     void setParameters(Map parameters) {
-        zoonSDK = (ZoonSDKImpl) parameters.get(ZOON_SDK);
+        zoonSDK = (SinergiaSDKImpl) parameters.get(ZOON_SDK);
         item = (Item) ((List) parameters.get(ITEM_LIST)).get(0);
         logger = (Logger) parameters.get(RULE_LOGGER);
         entityOrigin = (Item) parameters.get(ENTITY_ORIGIN);

@@ -1,4 +1,4 @@
-import it.hndigee.zoonengine.domain.model.Item;
+import it.csa.sinergia.engine.domain.model.Item;
 
 import org.slf4j.Logger;
 

@@ -1,0 +1,373 @@
+package it.csa.sinergia.engine.domain.service;
+
+import it.csa.sinergia.engine.application.inputport.ItemSaveUseCase;
+import it.csa.sinergia.engine.application.inputport.ItemTitleUseCase;
+import it.csa.sinergia.engine.application.inputport.ItemUseCase;
+import it.csa.sinergia.engine.application.inputport.ItemValidationUseCase;
+import it.csa.sinergia.engine.application.inputport.SinergiaEntityUseCase;
+import it.csa.sinergia.engine.application.outputport.MongoDbFileManagementOutputPort;
+import it.csa.sinergia.engine.application.outputport.MongoDbOutputPort;
+import it.csa.sinergia.engine.domain.exception.BusinessRuleViolationException;
+import it.csa.sinergia.engine.domain.exception.ResourceNotFoundBusinessException;
+import it.csa.sinergia.engine.domain.model.Item;
+import it.csa.sinergia.engine.domain.model.ItemPermissionsDTO;
+import it.csa.sinergia.engine.domain.model.SinergiaContent;
+import it.csa.sinergia.engine.domain.model.SinergiaEntity;
+import it.csa.sinergia.engine.infrastructure.mapper.ItemDocumentMapper;
+import it.csa.sinergia.engine.infrastructure.persistence.entity.ItemDocument;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.bson.types.ObjectId;
+import org.springframework.beans.factory.annotation.Value;
+
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import static it.csa.sinergia.engine.domain.exception.BusinessExceptionErrorCode.BUSINESS_RULE_VIOLATION_HIERARCHY_CONTENT_NOT_ADDABLE_ERROR_CODE;
+import static it.csa.sinergia.engine.domain.exception.BusinessExceptionErrorCode.BUSINESS_RULE_VIOLATION_HIERARCHY_CONTENT_TYPE_NOT_ADMITTED_ERROR_CODE;
+import static it.csa.sinergia.engine.domain.exception.BusinessExceptionErrorCode.BUSINESS_RULE_VIOLATION_HIERARCHY_MAX_DEPTH_EXCEEDED_ERROR_CODE;
+import static it.csa.sinergia.engine.domain.exception.BusinessExceptionErrorCode.BUSINESS_RULE_VIOLATION_HIERARCHY_PARENT_NOT_FOUND_ERROR_CODE;
+import static it.csa.sinergia.engine.domain.exception.BusinessExceptionErrorCode.RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE;
+import static it.csa.sinergia.engine.domain.utils.ConstEntityProperty.INSTANCES;
+import static it.csa.sinergia.engine.domain.utils.ConstEntityProperty.PROPERTY_ASSET_LIST;
+import static it.csa.sinergia.engine.domain.utils.ConstEntityProperty.PROPERTY_ENTITY_NAME;
+import static it.csa.sinergia.engine.domain.utils.ConstEntityProperty.PROPERTY_FAVORITE;
+import static it.csa.sinergia.engine.domain.utils.ConstEntityProperty.PROPERTY_ITEM_ID;
+import static it.csa.sinergia.engine.domain.utils.ConstEntityProperty.PROPERTY_TITLE;
+import static it.csa.sinergia.engine.domain.utils.ConstEntityProperty.PROPERTY_ZOON_FILE_ASSET;
+import static it.csa.sinergia.engine.infrastructure.codengine.utils.ConstCodeEngine.CURRENT_USER;
+
+/**
+ * Implementazione della persistenza built-in dell'azione SALVA.
+ *
+ * <p>I passi eseguiti, nell'ordine, sono:</p>
+ * <ol>
+ *     <li>calcolo del titolo generico dell'item ({@code data.title}), così che la regola di
+ *         validazione veda lo stesso titolo che verrà salvato;</li>
+ *     <li>regola di validazione dell'entità (blocca la scrittura se produce errori);</li>
+ *     <li>per un item esistente, merge dei soli campi dati provenienti dalla richiesta nel documento
+ *         già persistito, così da preservare {@code taskSummary}, metadati di creazione e ogni altro
+ *         campo di competenza del server che il DTO del client non trasporta;</li>
+ *     <li>per un item nuovo, creazione del documento con utente e data di creazione;</li>
+ *     <li>utente e data di modifica;</li>
+ *     <li>conferma degli asset caricati ma non ancora committati;</li>
+ *     <li>scrittura su MongoDB e allineamento di {@code itemId} / {@code jcrUUID}.</li>
+ * </ol>
+ */
+@Slf4j
+@RequiredArgsConstructor
+public class ItemSaveService implements ItemSaveUseCase {
+
+    private static final String PROPERTY_JCR_UUID = "jcrUUID";
+
+    private final MongoDbOutputPort<ItemDocument> mongoDbOutputPort;
+    private final ItemDocumentMapper itemDocumentMapper;
+    private final SinergiaEntityUseCase zoonEntityUseCase;
+    private final ItemValidationUseCase itemValidationUseCase;
+    private final ItemTitleUseCase itemTitleUseCase;
+    /** Usato per allineare metadata.itemId in GridFS dopo il commit di asset pending. */
+    @SuppressWarnings("rawtypes")
+    private final MongoDbFileManagementOutputPort fileManagementPort;
+    /**
+     * Usato solo per calcolare i permessi effettivi (addable) del padre in
+     * {@link #applyHierarchyOnCreate}. Iniettato lazy: {@code ItemService} non dipende da
+     * {@code ItemSaveUseCase}, quindi non c'è un ciclo, ma resta coerente con lo stile già usato
+     * per {@code itemValidationUseCase}/{@code itemTitleUseCase} in questa classe.
+     */
+    private final ItemUseCase itemUseCase;
+
+    /**
+     * Profondità massima ammessa nella gerarchia a cartelle (Fase 4 del piano):
+     * {@code zoonAncestors.size()} di un item non può superarla. Configurabile perché il limite
+     * dipende dal caso d'uso del tenant, non è un vincolo tecnico fisso.
+     */
+    @Value("${zoonengine.config.hierarchy.max-depth}")
+    private int hierarchyMaxDepth;
+
+    @Override
+    public Item save(Item item) {
+        SinergiaEntity zoonEntity = zoonEntityUseCase.findByNameLastVersion(item.getEntityName(), item.getTenantId());
+        return save(zoonEntity, item);
+    }
+
+    @Override
+    public Item save(SinergiaEntity zoonEntity, Item item) {
+        String tenantId = item.getTenantId();
+
+        // Il titolo generico viene calcolato prima della validazione, così che una regola che lo
+        // legge veda esattamente il valore che verrà persistito.
+        applyResolvedTitle(zoonEntity, item);
+
+        // La regola di validazione configurata sull'entità viene eseguita prima di qualunque
+        // scrittura: se produce messaggi di errore il salvataggio non avviene affatto.
+        itemValidationUseCase.validate(zoonEntity, item);
+
+        String currentUser = (String) item.getCurrentUserInfo().get(CURRENT_USER);
+        final ItemDocument document;
+        if (item.getId() != null) {
+            // Item esistente: si fondono nel documento persistito i soli campi dati della richiesta.
+            ItemDocument persisted = mongoDbOutputPort
+                    .findByIdNotDeleted(item.getId(), tenantId, item.getCollectionName(), ItemDocument.class)
+                    .orElseThrow(() -> new ResourceNotFoundBusinessException(
+                            "Persisted item not found: " + item.getId(),
+                            RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE));
+            ItemDocument fromRequest = itemDocumentMapper.domainObj2OutputObject(item);
+            // I preferiti sono di proprietà del server: il documento è condiviso fra tutti i
+            // profili e data.favorite contiene la lista di chi lo ha marcato, mentre al client
+            // viene esposto il solo flag "0"/"1" del profilo chiamante. Fondere il payload senza
+            // questa protezione riscriverebbe quel flag sopra la lista, cancellando i preferiti
+            // di tutti gli altri utenti a ogni salvataggio di un campo qualsiasi.
+            Object persistedFavorite = persisted.getData().get(PROPERTY_FAVORITE);
+            persisted.getData().putAll(fromRequest.getData());
+            persisted.getData().put(PROPERTY_FAVORITE, persistedFavorite);
+            document = persisted;
+        } else {
+            document = itemDocumentMapper.domainObj2OutputObject(item);
+            document.setCreationUser(currentUser);
+            document.setCreationDate(Date.from(Instant.now()));
+            // Fase 4 gerarchia a cartelle: il padre indicato dal client è solo zoonParentId (un
+            // riferimento diretto). La catena zoonAncestors non arriva mai dal client — qui viene
+            // sempre ricalcolata dal padre risolto server-side, fail-closed se non risolvibile o
+            // non ammesso.
+            applyHierarchyOnCreate(zoonEntity, document, tenantId, item.getCurrentUserInfo());
+        }
+        document.setModificationUser(currentUser);
+        document.setModificationDate(Date.from(Instant.now()));
+        commitPendingZoonFileAssets(document.getData(), tenantId);
+
+        ItemDocument saved = mongoDbOutputPort.save(document, tenantId, item.getCollectionName());
+        Item savedItem = itemDocumentMapper.outputObj2DomainObj(saved);
+        if (saved.getId() != null) {
+            String savedIdHex = saved.getId().toHexString();
+            putIdentifiers(savedItem, savedIdHex);
+            // Gli identificativi vengono riportati anche sull'item passato dal chiamante: una regola
+            // di creazione/salvataggio riceve l'item nei parametri e la risposta dell'azione viene
+            // costruita a partire da quell'istanza, che altrimenti resterebbe senza itemId.
+            putIdentifiers(item, savedIdHex);
+        }
+        savedItem.setContexVariable(tenantId, item.getContainerId(), item.getProcessId(), item.getCurrentUserInfo());
+        return savedItem;
+    }
+
+    /**
+     * Risolve e valida il padre della gerarchia a cartelle (Fase 4) per un item in creazione, poi
+     * scrive {@code zoonParentId}/{@code zoonAncestors} sul documento — sovrascrivendo qualunque
+     * valore arrivato dal client tramite il mapper. Nessuna eccezione silenziosa: un padre non
+     * risolvibile, un tipo non ammesso o una profondità eccessiva bloccano la creazione (fail-closed),
+     * coerentemente con la validazione dell'entità in {@link #save(SinergiaEntity, Item)}.
+     */
+    private void applyHierarchyOnCreate(SinergiaEntity zoonEntity, ItemDocument document, String tenantId,
+            Map<String, Object> currentUserInfo) {
+        ObjectId requestedParentId = document.getZoonParentId();
+        if (requestedParentId == null) {
+            document.setZoonParentId(null);
+            document.setZoonAncestors(new ArrayList<>());
+            return;
+        }
+
+        ItemDocument parentDocument = findItemDocumentById(requestedParentId, tenantId);
+        if (parentDocument == null) {
+            throw new BusinessRuleViolationException(
+                    "Hierarchy parent not found: " + requestedParentId,
+                    BUSINESS_RULE_VIOLATION_HIERARCHY_PARENT_NOT_FOUND_ERROR_CODE);
+        }
+
+        Object parentEntityNameObj = parentDocument.getData() != null
+                ? parentDocument.getData().get(PROPERTY_ENTITY_NAME) : null;
+        String parentEntityName = parentEntityNameObj != null ? String.valueOf(parentEntityNameObj) : null;
+        SinergiaEntity parentEntity = parentEntityName != null
+                ? zoonEntityUseCase.findByNameLastVersion(parentEntityName, tenantId) : null;
+        if (parentEntity == null) {
+            throw new BusinessRuleViolationException(
+                    "Hierarchy parent entity not resolvable for item: " + requestedParentId,
+                    BUSINESS_RULE_VIOLATION_HIERARCHY_PARENT_NOT_FOUND_ERROR_CODE);
+        }
+
+        boolean admitted = parentEntity.getContents() != null && parentEntity.getContents().stream()
+                .filter(content -> Boolean.TRUE.equals(content.getByReference()))
+                .map(SinergiaContent::getContent)
+                .filter(java.util.Objects::nonNull)
+                .anyMatch(content -> zoonEntity.getEntityName().equals(
+                        HierarchyContentResolver.name(content, tenantId, zoonEntityUseCase)));
+        if (!admitted) {
+            throw new BusinessRuleViolationException(
+                    "Entity '" + zoonEntity.getEntityName() + "' is not an admitted byReference content of parent entity '"
+                            + parentEntityName + "'",
+                    BUSINESS_RULE_VIOLATION_HIERARCHY_CONTENT_TYPE_NOT_ADMITTED_ERROR_CODE);
+        }
+
+        // Il tipo è strutturalmente ammesso, ma questo da solo non autorizza QUESTO utente a
+        // creare QUESTO tipo di contenuto in QUESTO padre: serve verificare i permessi effettivi
+        // (addable) calcolati sulla stessa catena Policy/ACE della ricerca. Fail-closed: nessuna
+        // policy che lo conceda esplicitamente equivale a permesso negato, mai a un fallback
+        // permissivo come accade invece per gli asset embedded senza policy.
+        ItemPermissionsDTO parentPermissions = itemUseCase.getEffectiveItemPermissions(
+                requestedParentId.toHexString(), tenantId, parentEntityName + INSTANCES, currentUserInfo);
+        if (parentPermissions.getAddable() == null || !parentPermissions.getAddable().contains(zoonEntity.getEntityName())) {
+            throw new BusinessRuleViolationException(
+                    "Content type '" + zoonEntity.getEntityName() + "' is not addable by the current user on parent '"
+                            + requestedParentId + "'",
+                    BUSINESS_RULE_VIOLATION_HIERARCHY_CONTENT_NOT_ADDABLE_ERROR_CODE);
+        }
+
+        List<ObjectId> parentAncestors = parentDocument.getZoonAncestors() != null
+                ? parentDocument.getZoonAncestors() : new ArrayList<>();
+        List<ObjectId> ancestors = new ArrayList<>(parentAncestors);
+        ancestors.add(requestedParentId);
+        if (ancestors.size() > hierarchyMaxDepth) {
+            throw new BusinessRuleViolationException(
+                    "Hierarchy max depth (" + hierarchyMaxDepth + ") exceeded for parent: " + requestedParentId,
+                    BUSINESS_RULE_VIOLATION_HIERARCHY_MAX_DEPTH_EXCEEDED_ERROR_CODE);
+        }
+
+        document.setZoonParentId(requestedParentId);
+        document.setZoonAncestors(ancestors);
+    }
+
+    /**
+     * Cerca un {@link ItemDocument} per {@code _id} nelle collection delle entità applicative non
+     * di sistema (fan-out), senza sapere a priori a quale entità appartenga — stesso criterio usato
+     * dalle letture della gerarchia in {@code ItemService} (Fase 3).
+     */
+    private ItemDocument findItemDocumentById(ObjectId id, String tenantId) {
+        List<SinergiaEntity> entities = zoonEntityUseCase.findAllZoonEntityModel(tenantId);
+        if (entities == null) {
+            return null;
+        }
+        for (SinergiaEntity entity : entities) {
+            if (entity.isSystemEntity()) {
+                continue;
+            }
+            String collectionName = entity.getEntityName() + INSTANCES;
+            ItemDocument found = mongoDbOutputPort
+                    .findByIdNotDeleted(id, tenantId, collectionName, ItemDocument.class)
+                    .orElse(null);
+            if (found != null) {
+                return found;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Scrive nei dati dell'item il titolo generico ({@code data.title}) che verrà persistito.
+     *
+     * <p>Il valore viene sempre ricalcolato e sovrascrive quello in arrivo dalla richiesta: il
+     * client rimanda indietro il titolo che ha ricevuto in lettura, quindi fidarsene lascerebbe
+     * il vecchio titolo dopo un rename.</p>
+     *
+     * <p>Quando non è possibile ricavare un titolo la chiave viene messa a {@code null} invece di
+     * essere lasciata com'era: un titolo precedente rimasto lì punterebbe a un valore che l'item
+     * non ha più, facendolo comparire nelle ricerche sbagliate.</p>
+     */
+    private void applyResolvedTitle(SinergiaEntity zoonEntity, Item item) {
+        if (item.getItemDTO() == null || item.getItemDTO().getData() == null) {
+            return;
+        }
+        String resolvedTitle = itemTitleUseCase.resolveTitle(zoonEntity, item);
+        item.getItemDTO().getData().put(PROPERTY_TITLE, resolvedTitle);
+    }
+
+    private void putIdentifiers(Item item, String idHex) {
+        if (item == null || item.getItemDTO() == null || item.getItemDTO().getData() == null) {
+            return;
+        }
+        item.getItemDTO().getData().put(PROPERTY_ITEM_ID, idHex);
+        item.getItemDTO().getData().put(PROPERTY_JCR_UUID, idHex);
+    }
+
+    /**
+     * Processa le voci di {@code zoonFileAsset} presenti nel documento prima del salvataggio.
+     * Per ogni asset con {@code modifyForServer.upload} estrae l'ID del file GridFS (hex string),
+     * lo imposta come {@code jcrUUID} e {@code itemId} sul documento, rimuove {@code modifyForServer},
+     * e aggiorna anche il campo {@code metadata.itemId} del file in GridFS così che non resti orfano.
+     * Le voci con {@code modifyForServer.delete=true} vengono eliminate dalla lista.
+     * Gli asset già committati (senza {@code modifyForServer}) sono lasciati invariati.
+     *
+     * @param data     mappa {@code data} del documento item
+     * @param tenantId usato come nome del database MongoDB per il file management
+     */
+    @SuppressWarnings("unchecked")
+    private void commitPendingZoonFileAssets(Map<String, Object> data, String tenantId) {
+        if (data == null) return;
+        Object rawFileAsset = data.get(PROPERTY_ZOON_FILE_ASSET);
+        if (!(rawFileAsset instanceof LinkedHashMap)) return;
+        LinkedHashMap<String, Object> zoonFileAsset = (LinkedHashMap<String, Object>) rawFileAsset;
+        for (Map.Entry<String, Object> entry : zoonFileAsset.entrySet()) {
+            if (!(entry.getValue() instanceof LinkedHashMap)) continue;
+            LinkedHashMap<String, Object> assetEntry = (LinkedHashMap<String, Object>) entry.getValue();
+            Object rawList = assetEntry.get(PROPERTY_ASSET_LIST);
+            if (!(rawList instanceof List)) continue;
+            List<Object> assetList = (List<Object>) rawList;
+            List<Object> committed = new ArrayList<>();
+            for (Object rawItem : assetList) {
+                if (!(rawItem instanceof LinkedHashMap)) {
+                    committed.add(rawItem);
+                    continue;
+                }
+                LinkedHashMap<String, Object> asset = (LinkedHashMap<String, Object>) rawItem;
+                Object modifyForServer = asset.get("modifyForServer");
+                if (!(modifyForServer instanceof LinkedHashMap)) {
+                    // Already committed or no modifyForServer — keep as-is
+                    committed.add(asset);
+                    continue;
+                }
+                LinkedHashMap<String, Object> mfs = (LinkedHashMap<String, Object>) modifyForServer;
+                // Delete request: remove from list
+                if (Boolean.TRUE.equals(mfs.get("delete"))) continue;
+                // Upload request: commit the temp file
+                String fileIdHex = extractAssetFileIdHex(asset);
+                if (fileIdHex == null) {
+                    log.warn("commitPendingZoonFileAssets: impossibile estrarre fileId per entry '{}', asset conservato invariato", entry.getKey());
+                    committed.add(asset);
+                    continue;
+                }
+                LinkedHashMap<String, Object> committedAsset = new LinkedHashMap<>(asset);
+                committedAsset.put(PROPERTY_JCR_UUID, fileIdHex);
+                committedAsset.put(PROPERTY_ITEM_ID, fileIdHex);
+                committedAsset.remove("modifyForServer");
+                log.debug("commitPendingZoonFileAssets: asset '{}' committed con jcrUUID={}", entry.getKey(), fileIdHex);
+                committed.add(committedAsset);
+                // Allinea metadata.itemId nel file GridFS: senza questo aggiornamento il file
+                // resta orfano (metadata.itemId = null) e il versionamento non lo trova tramite
+                // la query primaria per itemId.
+                if (ObjectId.isValid(fileIdHex)) {
+                    try {
+                        fileManagementPort.replaceMetadataFieldValue(
+                                new ObjectId(fileIdHex), "itemId", fileIdHex, tenantId);
+                        log.debug("commitPendingZoonFileAssets: metadata.itemId aggiornato su GridFS per file {}", fileIdHex);
+                    } catch (Exception e) {
+                        // Non-fatal: il fallback per ObjectId in AssetService garantisce il funzionamento
+                        // anche senza metadata.itemId, ma logghiamo l'anomalia per diagnostica.
+                        log.warn("commitPendingZoonFileAssets: impossibile aggiornare metadata.itemId su GridFS per file {}: {}",
+                                fileIdHex, e.getMessage());
+                    }
+                }
+            }
+            assetEntry.put(PROPERTY_ASSET_LIST, committed);
+        }
+    }
+
+    /**
+     * Estrae l'ID GridFS (hex string) dall'asset. Supporta sia il nuovo formato (String) sia
+     * il formato legacy (ObjectId serializzato come Map con campo 'timestamp').
+     * Restituisce {@code null} se l'ID non può essere determinato.
+     */
+    private String extractAssetFileIdHex(LinkedHashMap<String, Object> asset) {
+        Object rawResources = asset.get("resources");
+        if (rawResources instanceof LinkedHashMap) {
+            LinkedHashMap<?, ?> resources = (LinkedHashMap<?, ?>) rawResources;
+            Object idObj = resources.get("Id");
+            if (idObj == null) idObj = resources.get("id");
+            if (idObj instanceof String && !((String) idObj).isBlank()) return (String) idObj;
+        }
+        // Fallback: cerca un jcrUUID già presente sull'asset (upload precedente non ancora committato)
+        Object jcrUUID = asset.get(PROPERTY_JCR_UUID);
+        if (jcrUUID instanceof String && !((String) jcrUUID).isBlank()) return (String) jcrUUID;
+        return null;
+    }
+}

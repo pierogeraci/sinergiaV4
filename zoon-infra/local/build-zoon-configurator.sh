@@ -7,4 +7,4 @@ WORKSPACE="$(cd "$SCRIPT_DIR/../.." && pwd)"
 echo "=== Build zoon-configurator ==="
 cd "$WORKSPACE/zoon-configurator"
 JAVA_HOME="$JAVA11_HOME" "$MVN" clean package -DskipTests -q
-echo "[OK] target/zoon-configurator-1.9.0.jar"
+echo "[OK] target/sinergia-configurator-1.9.0.jar"

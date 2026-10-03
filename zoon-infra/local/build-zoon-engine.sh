@@ -7,5 +7,5 @@ WORKSPACE="$(cd "$SCRIPT_DIR/../.." && pwd)"
 echo "=== Build zoon-engine (JDK 24) ==="
 cd "$WORKSPACE/zoon-engine"
 JAVA_HOME="$JAVA24_HOME" "$MVN" clean package -DskipTests -q
-JAR=$(ls target/zoon-engine-*.jar 2>/dev/null | head -1)
+JAR=$(ls target/sinergia-engine-*.jar 2>/dev/null | head -1)
 echo "[OK] $JAR"

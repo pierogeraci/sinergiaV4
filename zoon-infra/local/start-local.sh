@@ -190,7 +190,7 @@ do_start() {
 
     zoon-configurator)
       start_service "zoon-configurator" 8087 \
-        "$WORKSPACE/zoon-configurator/target/zoon-configurator-1.9.0.jar" \
+        "$WORKSPACE/zoon-configurator/target/sinergia-configurator-1.9.0.jar" \
         "SERVER_PORT=8087" "AUTH_MODE=$AUTH_MODE" \
         "PGHOST=$PGHOST" "PGPORT=$PGPORT" \
         "PGDATABASE=$PGDATABASE" "PGUSER=$PGUSER" "PGPASSWORD=$PGPASSWORD" \
@@ -200,7 +200,7 @@ do_start() {
 
     zoon-entity)
       start_service "zoon-entity" 8084 \
-        "$WORKSPACE/zoon-entity/target/zoon-entity-1.8.1.jar" \
+        "$WORKSPACE/zoon-entity/target/sinergia-entity-1.8.1.jar" \
         "SERVER_PORT=8084" "AUTH_MODE=$AUTH_MODE" \
         "PGHOST=$PGHOST" "PGPORT=$PGPORT" \
         "PGDATABASE=$PGDATABASE" "PGUSER=$PGUSER" "PGPASSWORD=$PGPASSWORD" \
@@ -210,7 +210,7 @@ do_start() {
 
     zoon-user-manager)
       start_service "zoon-user-manager" 8082 \
-        "$WORKSPACE/zoon-user-manager/target/zoon-user-manager-1.10.0-SNAPSHOT.jar" \
+        "$WORKSPACE/zoon-user-manager/target/sinergia-user-manager-1.10.0-SNAPSHOT.jar" \
         "SERVER_PORT=8082" "AUTH_MODE=$AUTH_MODE" \
         "POSTGRES_URI=$POSTGRES_URI" "POSTGRES_USER=$PGUSER" "POSTGRES_PWD=$PGPASSWORD" \
         "PGHOST=$PGHOST" "PGPORT=$PGPORT" \
@@ -221,7 +221,7 @@ do_start() {
 
     zoon-client)
       start_service "zoon-client" 8083 \
-        "$WORKSPACE/zoon-client/target/zoon-client-1.9.1.jar" \
+        "$WORKSPACE/zoon-client/target/sinergia-client-1.9.1.jar" \
         "SERVER_PORT=8083" "AUTH_MODE=$AUTH_MODE" \
         "PGHOST=$PGHOST" "PGPORT=$PGPORT" \
         "PGDATABASE=$PGDATABASE" "PGUSER=$PGUSER" "PGPASSWORD=$PGPASSWORD" \
@@ -233,7 +233,7 @@ do_start() {
 
     zoon-core)
       start_service "zoon-core" 8088 \
-        "$WORKSPACE/zoon-core/target/zoon-core-1.9.1.jar" \
+        "$WORKSPACE/zoon-core/target/sinergia-core-1.9.1.jar" \
         "SERVER_PORT=8088" "AUTH_MODE=$AUTH_MODE" \
         "PGHOST=$PGHOST" "PGPORT=$PGPORT" \
         "PGDATABASE=$PGDATABASE" "PGUSER=$PGUSER" "PGPASSWORD=$PGPASSWORD" \
@@ -247,7 +247,7 @@ do_start() {
 
     zoon-api)
       start_service "zoon-api" 8090 \
-        "$WORKSPACE/zoon-api/target/zoon-api-1.9.0.jar" \
+        "$WORKSPACE/zoon-api/target/sinergia-api-1.9.0.jar" \
         "SERVER_PORT=8090" "PORT=8090" "AUTH_MODE=$AUTH_MODE" \
         "MICROSERVICE_CORE_URL=$MICROSERVICE_CORE_URL" \
         "MICROSERVICE_LOG_SYSMANAGER_URL=$MICROSERVICE_LOG_SYSMANAGER_URL" \
@@ -256,7 +256,7 @@ do_start() {
 
     zoon-engine)
       start_service_j24 "zoon-engine" 8085 \
-        "$WORKSPACE/zoon-engine/target/zoon-engine-"*".jar" \
+        "$WORKSPACE/zoon-engine/target/sinergia-engine-"*".jar" \
         "SERVER_PORT=8085" "AUTH_MODE=$AUTH_MODE" \
         "SPRING_DATA_MONGODB_URI=$SPRING_DATA_MONGODB_URI" \
         "KEYCLOAK_ISSUER_URI=$KEYCLOAK_ISSUER_URI" \

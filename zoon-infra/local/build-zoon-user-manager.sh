@@ -7,4 +7,4 @@ WORKSPACE="$(cd "$SCRIPT_DIR/../.." && pwd)"
 echo "=== Build zoon-user-manager ==="
 cd "$WORKSPACE/zoon-user-manager"
 JAVA_HOME="$JAVA11_HOME" "$MVN" clean package -DskipTests -q
-echo "[OK] target/zoon-user-manager-1.10.0-SNAPSHOT.jar"
+echo "[OK] target/sinergia-user-manager-1.10.0-SNAPSHOT.jar"

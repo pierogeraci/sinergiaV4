@@ -8,3 +8,16 @@ Il contratto dei nomi approvato è in `docs/contratto-rinomina-sinergia.md`. Usa
 **Why:** l'utente ha approvato esplicitamente la tabella unica prima dell'implementazione, per evitare variazioni incoerenti fra codice, dati e KIE. I database esistenti non devono essere migrati da questa rinomina.
 
 **How to apply:** rileggere il contratto prima di scegliere i nomi e consultare `docs/inventario-contratti-persistiti-sinergia.md` per produttori, consumatori, seed e copertura test. Se emergono destinazioni non verificate (domini, email, diritti sul marchio), non inventarle e chiedere una decisione specifica. L'approvazione del contratto non equivale all'autorizzazione a modificare il codice.
+
+La rinomina procede per passi autorizzati: le basi Java possono cambiare prima dei
+contratti dati. Non convertire automaticamente una stringa persistita solo perché
+coincide con un vecchio nome di classe Java.
+
+**Why:** il passo sulle basi condivise deve compilare senza anticipare cambi
+parziali di JSON, eventi e collection che richiedono aggiornamenti coordinati con
+UI, seed e consumatori. Il cambiamento dei package altera comunque i metadati
+Java persistiti: la compilazione non autorizza l'avvio sui vecchi database.
+
+**How to apply:** verificare separatamente simboli Java, sorgenti delle regole e
+nomi serializzati; eseguire i test di namespace senza avviare il contesto completo
+collegato ai database esistenti.

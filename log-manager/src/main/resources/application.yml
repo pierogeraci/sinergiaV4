@@ -6,7 +6,7 @@ logging:
   level:
     org.springframework.web: OFF
     org.hibernate: ERROR
-    it.hndigee.zoon.log.manager: DEBUG
+    it.csa.sinergia.log.manager: DEBUG
     org.hibernate.type.descriptor.sql.BasicBinder: TRACE
   file:
     name: logs/log-manager.log

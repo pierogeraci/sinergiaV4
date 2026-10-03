@@ -9,11 +9,11 @@
         <relativePath/> <!-- lookup parent from repository -->
     </parent>
 
-    <groupId>it.hndigee</groupId>
-    <artifactId>zoon-engine</artifactId>
+    <groupId>it.csa.sinergia.engine</groupId>
+    <artifactId>sinergia-engine</artifactId>
     <version>0.0.1-SNAPSHOT</version>
-    <name>zoon-engine</name>
-    <description>zoon-engine</description>
+    <name>sinergia-engine</name>
+    <description>sinergia-engine</description>
 
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>

@@ -1,7 +1,7 @@
 #!/bin/bash
 # =============================================================================
 # bootstrap.sh — Bootstrap completo dopo reset del container Replit
-# Installa JDK24, Keycloak, prepara zoon-utils e crea infrastructure-start.sh
+# Installa JDK24, Keycloak, prepara sinergia-utils e crea infrastructure-start.sh
 # Uso: bash zoon-infra/scripts/bootstrap.sh
 # =============================================================================
 
@@ -124,9 +124,9 @@ echo "JAVA_HOME=$JDK11_DIR" >> "$WF_DIR/bin/standalone.conf"
 echo "[OK] JAVA_HOME WildFly → $JDK11_DIR"
 
 # --------------------------------------------------------------------------
-# 4. zoon-utils (install nel repo Maven locale)
+# 4. sinergia-utils (install nel repo Maven locale)
 # --------------------------------------------------------------------------
-UTILS_DIR="$WORKSPACE/zoon-utils"
+UTILS_DIR="$WORKSPACE/sinergia-utils"
 MAVEN_SETTINGS="$WORKSPACE/maven-settings.xml"
 
 # Un download Maven interrotto può lasciare JAR vuoti: Maven li considera già
@@ -137,15 +137,15 @@ if [[ -d "$HOME/.m2/repository" ]]; then
 fi
 
 if [[ -d "$UTILS_DIR" ]]; then
-  echo "[INSTALL] zoon-utils → Maven local repo..."
+  echo "[INSTALL] sinergia-utils → Maven local repo..."
   if [[ -f "$MAVEN_SETTINGS" ]]; then
     (cd "$UTILS_DIR" && mvn -s "$MAVEN_SETTINGS" install -q -DskipTests 2>&1 | tail -3)
   else
     (cd "$UTILS_DIR" && mvn install -q -DskipTests 2>&1 | tail -3)
   fi
-  echo "[OK] zoon-utils installato"
+  echo "[OK] sinergia-utils installato"
 else
-  echo "[SKIP] zoon-utils non trovato in $UTILS_DIR"
+  echo "[SKIP] sinergia-utils non trovato in $UTILS_DIR"
 fi
 
 # --------------------------------------------------------------------------

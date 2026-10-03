@@ -26,38 +26,38 @@ start "zoon communicator :8099" cmd /k ^
 
 echo [3/10] zoon-configurator :8087
 start "zoon configurator :8087" cmd /k ^
-  "set SERVER_PORT=8087&& "%JAVA11_HOME%\bin\java" -Dserver.address=127.0.0.1 -jar "%BUILDS%\zoon-configurator-1.9.0.jar""
+  "set SERVER_PORT=8087&& "%JAVA11_HOME%\bin\java" -Dserver.address=127.0.0.1 -jar "%BUILDS%\sinergia-configurator-1.9.0.jar""
 
 echo [4/10] zoon-entity :8084
 start "zoon entity :8084" cmd /k ^
-  "set SERVER_PORT=8084&& "%JAVA11_HOME%\bin\java" -Dserver.address=127.0.0.1 -jar "%BUILDS%\zoon-entity-1.8.1.jar""
+  "set SERVER_PORT=8084&& "%JAVA11_HOME%\bin\java" -Dserver.address=127.0.0.1 -jar "%BUILDS%\sinergia-entity-1.8.1.jar""
 
 echo [5/10] zoon-user-manager :8082
 start "zoon user-manager :8082" cmd /k ^
-  "set SERVER_PORT=8082&& "%JAVA11_HOME%\bin\java" -Dserver.address=127.0.0.1 -jar "%BUILDS%\zoon-user-manager-1.10.0-SNAPSHOT.jar""
+  "set SERVER_PORT=8082&& "%JAVA11_HOME%\bin\java" -Dserver.address=127.0.0.1 -jar "%BUILDS%\sinergia-user-manager-1.10.0-SNAPSHOT.jar""
 
 timeout /t 25 /nobreak >nul
 
 REM --- Strato 3: client ---
 echo [6/10] zoon-client :8083
 start "zoon client :8083" cmd /k ^
-  "set SERVER_PORT=8083&& "%JAVA11_HOME%\bin\java" -Dserver.address=127.0.0.1 -jar "%BUILDS%\zoon-client-1.9.1.jar""
+  "set SERVER_PORT=8083&& "%JAVA11_HOME%\bin\java" -Dserver.address=127.0.0.1 -jar "%BUILDS%\sinergia-client-1.9.1.jar""
 
 REM --- Strato 4: core ---
 echo [7/10] zoon-core :8088
 start "zoon core :8088" cmd /k ^
-  "set SERVER_PORT=8088&& "%JAVA11_HOME%\bin\java" -Dserver.address=127.0.0.1 -jar "%BUILDS%\zoon-core-1.9.1.jar""
+  "set SERVER_PORT=8088&& "%JAVA11_HOME%\bin\java" -Dserver.address=127.0.0.1 -jar "%BUILDS%\sinergia-core-1.9.1.jar""
 
 timeout /t 15 /nobreak >nul
 
 REM --- Strato 5: api + engine ---
 echo [8/10] zoon-api :8090
 start "zoon api :8090" cmd /k ^
-  "set SERVER_PORT=8090&& set PORT=8090&& "%JAVA11_HOME%\bin\java" -Dserver.address=127.0.0.1 -jar "%BUILDS%\zoon-api-1.9.0.jar""
+  "set SERVER_PORT=8090&& set PORT=8090&& "%JAVA11_HOME%\bin\java" -Dserver.address=127.0.0.1 -jar "%BUILDS%\sinergia-api-1.9.0.jar""
 
 echo [9/10] zoon-engine :8085 (JDK 24)
 start "zoon engine :8085" cmd /k ^
-  "set SERVER_PORT=8085&& "%JAVA24_HOME%\bin\java" -Dserver.address=127.0.0.1 -jar "%BUILDS%\zoon-engine-0.0.1-SNAPSHOT.jar""
+  "set SERVER_PORT=8085&& "%JAVA24_HOME%\bin\java" -Dserver.address=127.0.0.1 -jar "%BUILDS%\sinergia-engine-0.0.1-SNAPSHOT.jar""
 
 REM --- Admin UI ---
 echo [10/10] Admin UI :5000

@@ -4,10 +4,10 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
-    <groupId>it.hndigee.zoon.entity</groupId>
-    <artifactId>zoon-entity</artifactId>
+    <groupId>it.csa.sinergia.entity</groupId>
+    <artifactId>sinergia-entity</artifactId>
     <version>1.8.1</version>
-    <name>zoon-entity</name>
+    <name>sinergia-entity</name>
     <description>Microservizio di Zoon deputato alla gestione delle entità</description>
 
     <parent>
@@ -41,8 +41,8 @@
 
     <dependencies>
         <dependency>
-            <groupId>it.hndigee.zoon.zoon_utils</groupId>
-            <artifactId>zoon-utils</artifactId>
+            <groupId>it.csa.sinergia.utils</groupId>
+            <artifactId>sinergia-utils</artifactId>
             <version>${zoon.utils.version}</version>
         </dependency>
 
@@ -185,7 +185,7 @@
     </dependencies>
 
     <build>
-        <finalName>zoon-entity-${project.version}</finalName>
+        <finalName>sinergia-entity-${project.version}</finalName>
         <resources>
             <resource>
                 <directory>src/main/resources</directory>

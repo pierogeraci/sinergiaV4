@@ -7,4 +7,4 @@ WORKSPACE="$(cd "$SCRIPT_DIR/../.." && pwd)"
 echo "=== Build zoon-api ==="
 cd "$WORKSPACE/zoon-api"
 JAVA_HOME="$JAVA11_HOME" "$MVN" clean package -DskipTests -q
-echo "[OK] target/zoon-api-1.9.0.jar"
+echo "[OK] target/sinergia-api-1.9.0.jar"

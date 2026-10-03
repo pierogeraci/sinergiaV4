@@ -4,10 +4,10 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
-    <groupId>it.hndigee.zoon.core</groupId>
-    <artifactId>zoon-core</artifactId>
+    <groupId>it.csa.sinergia.core</groupId>
+    <artifactId>sinergia-core</artifactId>
     <version>1.9.1</version>
-    <name>zoon-core</name>
+    <name>sinergia-core</name>
     <description>Microservizio che fruisce tutte le funzionalità della Piattaforma zoon.</description>
 
     <parent>
@@ -41,8 +41,8 @@
 
     <dependencies>
         <dependency>
-            <groupId>it.hndigee.zoon.zoon_utils</groupId>
-            <artifactId>zoon-utils</artifactId>
+            <groupId>it.csa.sinergia.utils</groupId>
+            <artifactId>sinergia-utils</artifactId>
             <version>${zoon.utils.version}</version>
         </dependency>
 
@@ -187,7 +187,7 @@
     </dependencies>
 
     <build>
-        <finalName>zoon-core-${project.version}</finalName>
+        <finalName>sinergia-core-${project.version}</finalName>
         <resources>
             <resource>
                 <directory>src/main/resources</directory>

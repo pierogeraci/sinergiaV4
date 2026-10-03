@@ -5,7 +5,7 @@ server:
 logging:
   level:
     org.springframework.web: OFF
-    it.hndigee.zoon.client: DEBUG
+    it.csa.sinergia.client: DEBUG
   file:
     name: logs/zoon-client.log
 springdoc:

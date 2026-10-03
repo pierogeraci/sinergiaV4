@@ -1,0 +1,188 @@
+package it.csa.sinergia.engine.domain.service;
+
+import it.csa.sinergia.engine.application.inputport.ItemTitleUseCase;
+import it.csa.sinergia.engine.application.inputport.ItemUseCase;
+import it.csa.sinergia.engine.application.inputport.ItemValidationUseCase;
+import it.csa.sinergia.engine.application.inputport.SinergiaEntityUseCase;
+import it.csa.sinergia.engine.application.outputport.MongoDbFileManagementOutputPort;
+import it.csa.sinergia.engine.application.outputport.MongoDbOutputPort;
+import it.csa.sinergia.engine.domain.model.Item;
+import it.csa.sinergia.engine.domain.model.ItemPermissionsDTO;
+import it.csa.sinergia.engine.domain.model.SinergiaEntity;
+import it.csa.sinergia.engine.infrastructure.mapper.ItemDocumentMapper;
+import it.csa.sinergia.engine.infrastructure.persistence.entity.ItemDocument;
+import it.csa.sinergia.engine.infrastructure.rest.data.request.admin.ItemDTO;
+import org.bson.types.ObjectId;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.atomic.AtomicReference;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.*;
+
+/**
+ * Verifica che il salvataggio persista il titolo generico dell'item ({@code data.title}),
+ * senza il quale ordinamento e ricerca per titolo lavorerebbero su un campo vuoto.
+ */
+class ItemSaveServiceTest {
+
+    private static final String TENANT_ID = "mockTenantId";
+    private static final String ENTITY_NAME = "Documento";
+    private static final String COLLECTION_NAME = ENTITY_NAME + "Instances";
+
+    private MongoDbOutputPort<ItemDocument> mongoDbOutputPort;
+    private ItemValidationUseCase itemValidationUseCase;
+    private ItemTitleUseCase itemTitleUseCase;
+    private ItemUseCase itemUseCase;
+    private ItemSaveService service;
+
+    @SuppressWarnings("unchecked")
+    @BeforeEach
+    void setUp() {
+        mongoDbOutputPort = mock(MongoDbOutputPort.class);
+        itemValidationUseCase = mock(ItemValidationUseCase.class);
+        itemTitleUseCase = mock(ItemTitleUseCase.class);
+        itemUseCase = mock(ItemUseCase.class);
+        when(mongoDbOutputPort.save(any(), anyString(), anyString()))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+        service = new ItemSaveService(mongoDbOutputPort, new ItemDocumentMapper(),
+                mock(SinergiaEntityUseCase.class), itemValidationUseCase, itemTitleUseCase,
+                mock(MongoDbFileManagementOutputPort.class), itemUseCase);
+    }
+
+    private Item item(LinkedHashMap<String, Object> data) {
+        data.put("entityName", ENTITY_NAME);
+        ItemDTO itemDTO = new ItemDTO();
+        itemDTO.setData(data);
+        Item item = new Item(itemDTO);
+        item.setContexVariable(TENANT_ID, null, null, Map.of("currentUser", "mockUser"));
+        return item;
+    }
+
+    private ItemDocument savedDocument() {
+        ArgumentCaptor<ItemDocument> captor = ArgumentCaptor.forClass(ItemDocument.class);
+        verify(mongoDbOutputPort).save(captor.capture(), eq(TENANT_ID), eq(COLLECTION_NAME));
+        return captor.getValue();
+    }
+
+    @Test
+    @DisplayName("Item nuovo: il titolo calcolato viene scritto nel documento salvato")
+    void should_persist_the_resolved_title() {
+        when(itemTitleUseCase.resolveTitle(any(), any())).thenReturn("Contratto 2026");
+
+        service.save(new SinergiaEntity(), item(new LinkedHashMap<>()));
+
+        assertThat(savedDocument().getData().get("title")).isEqualTo("Contratto 2026");
+    }
+
+    @Test
+    @DisplayName("Rename: il titolo salvato è quello ricalcolato, non quello rimandato dal client")
+    void should_overwrite_the_title_coming_from_the_request() {
+        ObjectId itemId = new ObjectId();
+        ItemDocument persisted = new ItemDocument();
+        persisted.setId(itemId);
+        persisted.getData().put("title", "Contratto vecchio");
+        when(mongoDbOutputPort.findByIdNotDeleted(eq(itemId), eq(TENANT_ID), eq(COLLECTION_NAME), eq(ItemDocument.class)))
+                .thenReturn(Optional.of(persisted));
+        when(itemTitleUseCase.resolveTitle(any(), any())).thenReturn("Contratto rinominato");
+
+        LinkedHashMap<String, Object> data = new LinkedHashMap<>();
+        data.put("itemId", itemId.toHexString());
+        data.put("title", "Contratto vecchio");
+        service.save(new SinergiaEntity(), item(data));
+
+        assertThat(savedDocument().getData().get("title")).isEqualTo("Contratto rinominato");
+    }
+
+    @Test
+    @DisplayName("Titolo non ricavabile: il campo resta vuoto invece di conservare quello precedente")
+    void should_clear_the_title_when_it_cannot_be_resolved() {
+        ObjectId itemId = new ObjectId();
+        ItemDocument persisted = new ItemDocument();
+        persisted.setId(itemId);
+        persisted.getData().put("title", "Contratto vecchio");
+        when(mongoDbOutputPort.findByIdNotDeleted(eq(itemId), eq(TENANT_ID), eq(COLLECTION_NAME), eq(ItemDocument.class)))
+                .thenReturn(Optional.of(persisted));
+        when(itemTitleUseCase.resolveTitle(any(), any())).thenReturn(null);
+
+        LinkedHashMap<String, Object> data = new LinkedHashMap<>();
+        data.put("itemId", itemId.toHexString());
+        service.save(new SinergiaEntity(), item(data));
+
+        assertThat(savedDocument().getData().get("title")).isNull();
+    }
+
+    @Test
+    @DisplayName("Salvataggio: i preferiti degli altri profili sopravvivono al flag inviato dal client")
+    void should_not_let_the_client_flag_overwrite_the_stored_favorites() {
+        ObjectId itemId = new ObjectId();
+        // Due profili diversi hanno marcato l'item come preferito.
+        Map<String, Object> profileA = Map.of("itemId", "profileA", "entityName", "profile");
+        Map<String, Object> profileB = Map.of("itemId", "profileB", "entityName", "profile");
+        List<Map<String, Object>> storedFavorites = List.of(profileA, profileB);
+
+        ItemDocument persisted = new ItemDocument();
+        persisted.setId(itemId);
+        persisted.getData().put("favorite", storedFavorites);
+        when(mongoDbOutputPort.findByIdNotDeleted(eq(itemId), eq(TENANT_ID), eq(COLLECTION_NAME), eq(ItemDocument.class)))
+                .thenReturn(Optional.of(persisted));
+        when(itemTitleUseCase.resolveTitle(any(), any())).thenReturn("Contratto 2026");
+
+        // Il client rimanda il solo flag scalare del proprio profilo, come lo ha ricevuto dalla search.
+        LinkedHashMap<String, Object> data = new LinkedHashMap<>();
+        data.put("itemId", itemId.toHexString());
+        data.put("favorite", "1");
+        data.put("descrizione", "campo modificato dall'utente");
+        service.save(new SinergiaEntity(), item(data));
+
+        ItemDocument saved = savedDocument();
+        assertThat(saved.getData().get("favorite")).isEqualTo(storedFavorites);
+        // Il resto del payload deve comunque essere salvato.
+        assertThat(saved.getData().get("descrizione")).isEqualTo("campo modificato dall'utente");
+    }
+
+    @Test
+    @DisplayName("Salvataggio: un item senza preferiti resta senza preferiti, non prende il flag del client")
+    void should_ignore_the_client_flag_when_nothing_was_stored() {
+        ObjectId itemId = new ObjectId();
+        ItemDocument persisted = new ItemDocument();
+        persisted.setId(itemId);
+        persisted.getData().put("favorite", "0");
+        when(mongoDbOutputPort.findByIdNotDeleted(eq(itemId), eq(TENANT_ID), eq(COLLECTION_NAME), eq(ItemDocument.class)))
+                .thenReturn(Optional.of(persisted));
+        when(itemTitleUseCase.resolveTitle(any(), any())).thenReturn("Contratto 2026");
+
+        LinkedHashMap<String, Object> data = new LinkedHashMap<>();
+        data.put("itemId", itemId.toHexString());
+        data.put("favorite", "1");
+        service.save(new SinergiaEntity(), item(data));
+
+        assertThat(savedDocument().getData().get("favorite")).isEqualTo("0");
+    }
+
+    @Test
+    @DisplayName("La regola di validazione vede il titolo che verrà salvato")
+    void should_resolve_the_title_before_validation() {
+        when(itemTitleUseCase.resolveTitle(any(), any())).thenReturn("Contratto 2026");
+        AtomicReference<Object> titleSeenByValidation = new AtomicReference<>();
+        doAnswer(invocation -> {
+            Item validated = invocation.getArgument(1);
+            titleSeenByValidation.set(validated.getItemDTO().getData().get("title"));
+            return null;
+        }).when(itemValidationUseCase).validate(any(), any());
+
+        service.save(new SinergiaEntity(), item(new LinkedHashMap<>()));
+
+        assertThat(titleSeenByValidation.get()).isEqualTo("Contratto 2026");
+    }
+}

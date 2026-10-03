@@ -23,7 +23,7 @@ spring:
 logging:
   level:
     root: ERROR
-    it.hndigee.zoonengine: DEBUG
+    it.csa.sinergia.engine: DEBUG
     org.mongodb: DEBUG
     org.springframework: ERROR
     org.keycloak: TRACE
@@ -85,7 +85,7 @@ keycloak:
 mongock:
   transactional: false # TODO - MongoDB does not support transactions unless using replica sets
   migration-scan-package:
-    - it.hndigee.zoonengine.infrastructure.changelog
+    - it.csa.sinergia.engine.infrastructure.changelog
 microservice:
   core: ${MICROSERVICE_CORE_URL:http://localhost:8088}
   entity: ${MICROSERVICE_ENTITY_URL:http://localhost:8084}
