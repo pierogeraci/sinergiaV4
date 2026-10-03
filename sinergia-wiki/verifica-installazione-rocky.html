@@ -67,6 +67,7 @@ tr,img{break-inside:avoid}.table-wrap{overflow:visible}.table-wrap table{min-wid
 <li><a href="gitops.html">GitOps e gestione dei rilasci</a></li>
 <li><a href="identita-notifiche.html">Notifiche: identità del destinatario e collaudo</a></li>
 <li><a href="installazione-ambienti.html">Installazione e gestione degli ambienti</a></li>
+<li><a href="installazione-rocky-linux.html">Installazione Sinergia su Rocky Linux 10.1</a></li>
 <li><a href="manuale-notifiche.html">Manuale delle notifiche Sinergia</a></li>
 <li><a href="manuale-regole.html">Manuale delle regole Java</a></li>
 <li><a href="manuale-servizi-rest.html">Manuale dei servizi REST Sinergia</a></li>
@@ -88,6 +89,8 @@ HTML generato: aggiornare il Markdown e rigenerare entrambi i formati prima di p
 <li><a href="#verifica-offline-del-nuovo-pacchetto">Verifica offline del nuovo pacchetto</a></li>
 <li><a href="#accesso-dal-computer-delloperatore">Accesso dal computer dell&#x27;operatore</a></li>
 <li><a href="#ripetere-il-controllo">Ripetere il controllo</a></li>
+<li><a href="#recuperare-lamministratore-locale">Recuperare l&#x27;amministratore locale</a></li>
+<li><a href="#controllo-di-avvio">Controllo di avvio</a></li>
 <li><a href="#smoke-test-operativo-ambito-e-stato">Smoke test operativo: ambito e stato</a></li>
 <li><a href="#1-preparazione-consenso-e-registro">1. Preparazione, consenso e registro</a></li>
 <li><a href="#2-login-admin">2. Login Admin</a></li>
@@ -206,15 +209,15 @@ un checksum esterno <code>.tar.gz.sha256</code>. Entrambi sono verificati dal bu
 Controlla:</p>
 <ul>
 <li>include SQL completi, percorsi e identità byte per byte con il repository,
-inclusi history identity e preferenze Client;</li>
+  inclusi history identity e preferenze Client;</li>
 <li>eccezione <code>NoNewPrivileges</code> solo per PostgreSQL e indipendenza dei servizi;</li>
 <li>modi <code>0640</code> di <code>mongo.conf</code> e Maven, attraversamento delle directory runtime
-e mancato ampliamento dei permessi dei file privati;</li>
+  e mancato ampliamento dei permessi dei file privati;</li>
 <li>WAR originale intatto, rimozione del solo provider Keycloak opzionale e
-conservazione byte per byte del provider WildFly, del descriptor di login
-e di tutte le altre voci, anche sul WAR reale del pacchetto;</li>
+  conservazione byte per byte del provider WildFly, del descriptor di login
+  e di tutte le altre voci, anche sul WAR reale del pacchetto;</li>
 <li>helper distribuiti uguali alle fonti correnti, host/porta UI configurabili,
-dipendenze Node disponibili e assenza di configurazioni private/dump.</li>
+  dipendenze Node disponibili e assenza di configurazioni private/dump.</li>
 </ul>
 <p>Questi test lavorano in directory temporanee. Le operazioni di ownership sono
 simulate: non certificano utenti/gruppi reali né policy SELinux. Non sono
@@ -251,6 +254,33 @@ configurazione privata già presente, senza rigenerare password o ripetere
 il bootstrap. Non inviare in chat il contenuto dei file delle credenziali
 o dell'istanza.</p>
 <h2 id="ripetere-il-controllo">Ripetere il controllo</h2>
+<h3 id="recuperare-lamministratore-locale">Recuperare l'amministratore locale</h3>
+<p>La password del nuovo installer è casuale: la password del seed di sviluppo
+non è necessariamente valida sul server Rocky.</p>
+<p>Lo script sorgente <code>sinergia-infra/linux/recover-admin.py</code> si esegue sul server,
+da un terminale interattivo:</p>
+<pre><code class="language-bash">sudo python3 recover-admin.py --instance test
+</code></pre>
+<p>Richiede e conferma una nuova password senza mostrarla. Crea l'account SQL
+<code>admin</code> se manca oppure aggiorna solo la sua password, conservando l'identità
+esistente e senza creare un ruolo PostgreSQL. L'Admin UI usa il ruolo
+applicativo <code>admin</code>, assegnato dall'engine nel bootstrap locale.</p>
+<p>Lo script conserva backup riservati nella configurazione dell'istanza e
+aggiorna le credenziali private dopo la transazione. Se necessario aggiunge
+<code>admin</code> alla lista locale di bootstrap e riavvia solo l'engine, con una breve
+interruzione anche delle operazioni Client. Non modifica profili Mongo,
+utenti Client, KIE o altri account.</p>
+<p>Verifica il login attraverso il proxy dell'Admin UI e controlla il ruolo nel
+token restituito, senza stampare password o token. Un profilo applicativo
+esistente senza ruolo admin, o un errore nella risoluzione dei profili,
+non viene aggirato: lo script segnala il fallimento. La password SQL può
+essere già stata aggiornata; il backup rimane disponibile per il recupero.</p>
+<p>I token già emessi non sono revocati dal cambio password. Eseguire un nuovo
+login, preferibilmente in una finestra privata. Non inviare in chat i backup
+o i file delle credenziali.</p>
+<p>Le prove automatiche verificano i contratti dello script, non il recupero
+effettivo sul server Rocky o le schermate autenticate.</p>
+<h3 id="controllo-di-avvio">Controllo di avvio</h3>
 <p>Sul server:</p>
 <pre><code class="language-bash">sudo python3 /opt/sinergia-test/release/bin/manage.py --instance test doctor
 </code></pre>

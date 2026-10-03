@@ -117,6 +117,44 @@ o dell'istanza.
 
 ## Ripetere il controllo
 
+### Recuperare l'amministratore locale
+
+La password del nuovo installer è casuale: la password del seed di sviluppo
+non è necessariamente valida sul server Rocky.
+
+Lo script sorgente `sinergia-infra/linux/recover-admin.py` si esegue sul server,
+da un terminale interattivo:
+
+```bash
+sudo python3 recover-admin.py --instance test
+```
+
+Richiede e conferma una nuova password senza mostrarla. Crea l'account SQL
+`admin` se manca oppure aggiorna solo la sua password, conservando l'identità
+esistente e senza creare un ruolo PostgreSQL. L'Admin UI usa il ruolo
+applicativo `admin`, assegnato dall'engine nel bootstrap locale.
+
+Lo script conserva backup riservati nella configurazione dell'istanza e
+aggiorna le credenziali private dopo la transazione. Se necessario aggiunge
+`admin` alla lista locale di bootstrap e riavvia solo l'engine, con una breve
+interruzione anche delle operazioni Client. Non modifica profili Mongo,
+utenti Client, KIE o altri account.
+
+Verifica il login attraverso il proxy dell'Admin UI e controlla il ruolo nel
+token restituito, senza stampare password o token. Un profilo applicativo
+esistente senza ruolo admin, o un errore nella risoluzione dei profili,
+non viene aggirato: lo script segnala il fallimento. La password SQL può
+essere già stata aggiornata; il backup rimane disponibile per il recupero.
+
+I token già emessi non sono revocati dal cambio password. Eseguire un nuovo
+login, preferibilmente in una finestra privata. Non inviare in chat i backup
+o i file delle credenziali.
+
+Le prove automatiche verificano i contratti dello script, non il recupero
+effettivo sul server Rocky o le schermate autenticate.
+
+### Controllo di avvio
+
 Sul server:
 
 ```bash
