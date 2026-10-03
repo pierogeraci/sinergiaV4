@@ -94,9 +94,12 @@ downstream e i limiti generali di upload/richiesta devono ancora essere completa
 
 ## HL7 e vincoli di sicurezza
 
-Il REST HL7 richiede JWT come gli altri endpoint applicativi. Il server TCP MLLP
-è un canale distinto, non descrivibile come un endpoint REST Swagger, e rimane
-da revisionare. L'integrazione basata su API key è anch'essa da revisionare.
+Il REST HL7 richiede JWT oppure `X-API-Key` con permesso esplicito. Le chiavi sono
+legate a tenant/profilo e possono essere revocate o ruotate senza riavvio.
+Il listener TCP MLLP non autenticato è disabilitato e non può essere riattivato
+con un flag. Il REST restituisce ACK AA/AE/AR in `data`, correlati al control ID.
+Vedere [Integrazioni e HL7](api-esterna-integrazioni-hl7.md) per provisioning,
+contratto dei messaggi e cambi di compatibilità.
 
 **Il logging non è stato modificato per richiesta dell'utente** e può ancora
 registrare credenziali, token e contenuti. Usare dati di collaudo; non considerare
@@ -150,7 +153,7 @@ Login a user through their credentials
 
 Login a user through their token
 
-**Identificativo OpenAPI:** `userLogin`. **Autenticazione:** Bearer JWT.
+**Identificativo OpenAPI:** `userLogin`. **Autenticazione:** Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.
 
 | Parametro | Posizione | Obbligatorio | Tipo | Descrizione |
 |---|---|---|---|---|
@@ -167,7 +170,7 @@ Login a user through their token
 
 Logout a user through their credentials
 
-**Identificativo OpenAPI:** `userLogout`. **Autenticazione:** Bearer JWT.
+**Identificativo OpenAPI:** `userLogout`. **Autenticazione:** Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.
 
 | Parametro | Posizione | Obbligatorio | Tipo | Descrizione |
 |---|---|---|---|---|
@@ -188,7 +191,7 @@ Logout a user through their credentials
 
 Logout a user through their token
 
-**Identificativo OpenAPI:** `userLogoutByToken`. **Autenticazione:** Bearer JWT.
+**Identificativo OpenAPI:** `userLogoutByToken`. **Autenticazione:** Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.
 
 | Parametro | Posizione | Obbligatorio | Tipo | Descrizione |
 |---|---|---|---|---|
@@ -205,7 +208,7 @@ Logout a user through their token
 
 Change your password
 
-**Identificativo OpenAPI:** `userPasswordChange`. **Autenticazione:** Bearer JWT.
+**Identificativo OpenAPI:** `userPasswordChange`. **Autenticazione:** Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.
 
 | Parametro | Posizione | Obbligatorio | Tipo | Descrizione |
 |---|---|---|---|---|
@@ -226,9 +229,9 @@ Change your password
 
 #### `POST /v1/api/hl7/postMessageHL7/`
 
-Method for receiving HL7 messages
+HL7 v2.5 ADT A01/A04/A08, un messaggio ER7 con segmenti separati da CR. data contiene ACK HL7: AA solo su true, AE su errore applicativo, AR su rifiuto. MSA-2 conserva MSH-10. HTTP 400 se non interpretabile, 413 oltre 256 KiB. Autenticazione JWT oppure X-API-Key con permesso POST /v1/api/hl7/postMessageHL7/.
 
-**Identificativo OpenAPI:** `hl7`. **Autenticazione:** Bearer JWT.
+**Identificativo OpenAPI:** `hl7`. **Autenticazione:** Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.
 
 | Parametro | Posizione | Obbligatorio | Tipo | Descrizione |
 |---|---|---|---|---|
@@ -251,7 +254,7 @@ Method for receiving HL7 messages
 
 Retrieve the identified Item
 
-**Identificativo OpenAPI:** `getItemByJcrUUID`. **Autenticazione:** Bearer JWT.
+**Identificativo OpenAPI:** `getItemByJcrUUID`. **Autenticazione:** Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.
 
 | Parametro | Posizione | Obbligatorio | Tipo | Descrizione |
 |---|---|---|---|---|
@@ -269,7 +272,7 @@ Retrieve the identified Item
 
 Perform action on Item
 
-**Identificativo OpenAPI:** `runActionOnItem`. **Autenticazione:** Bearer JWT.
+**Identificativo OpenAPI:** `runActionOnItem`. **Autenticazione:** Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.
 
 | Parametro | Posizione | Obbligatorio | Tipo | Descrizione |
 |---|---|---|---|---|
@@ -291,7 +294,7 @@ Perform action on Item
 
 Delete the identified asset
 
-**Identificativo OpenAPI:** `deleteItemAsset`. **Autenticazione:** Bearer JWT.
+**Identificativo OpenAPI:** `deleteItemAsset`. **Autenticazione:** Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.
 
 | Parametro | Posizione | Obbligatorio | Tipo | Descrizione |
 |---|---|---|---|---|
@@ -310,7 +313,7 @@ Delete the identified asset
 
 Retrieve the list of assets associated with the identified Item
 
-**Identificativo OpenAPI:** `getAllItemAssets`. **Autenticazione:** Bearer JWT.
+**Identificativo OpenAPI:** `getAllItemAssets`. **Autenticazione:** Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.
 
 | Parametro | Posizione | Obbligatorio | Tipo | Descrizione |
 |---|---|---|---|---|
@@ -328,7 +331,7 @@ Retrieve the list of assets associated with the identified Item
 
 Method that load files and performs the Action with updated Item data
 
-**Identificativo OpenAPI:** `uploadFileAndRunAction`. **Autenticazione:** Bearer JWT.
+**Identificativo OpenAPI:** `uploadFileAndRunAction`. **Autenticazione:** Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.
 
 | Parametro | Posizione | Obbligatorio | Tipo | Descrizione |
 |---|---|---|---|---|
@@ -352,7 +355,7 @@ Method that load files and performs the Action with updated Item data
 
 Lock the identified asset
 
-**Identificativo OpenAPI:** `lockAsset`. **Autenticazione:** Bearer JWT.
+**Identificativo OpenAPI:** `lockAsset`. **Autenticazione:** Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.
 
 | Parametro | Posizione | Obbligatorio | Tipo | Descrizione |
 |---|---|---|---|---|
@@ -370,7 +373,7 @@ Lock the identified asset
 
 Delete all identified assets
 
-**Identificativo OpenAPI:** `deleteItemAssetsMulti`. **Autenticazione:** Bearer JWT.
+**Identificativo OpenAPI:** `deleteItemAssetsMulti`. **Autenticazione:** Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.
 
 | Parametro | Posizione | Obbligatorio | Tipo | Descrizione |
 |---|---|---|---|---|
@@ -389,7 +392,7 @@ Delete all identified assets
 
 Restore the identified asset version
 
-**Identificativo OpenAPI:** `restoreItemAssetVersion`. **Autenticazione:** Bearer JWT.
+**Identificativo OpenAPI:** `restoreItemAssetVersion`. **Autenticazione:** Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.
 
 | Parametro | Posizione | Obbligatorio | Tipo | Descrizione |
 |---|---|---|---|---|
@@ -409,7 +412,7 @@ Restore the identified asset version
 
 Unlock the identified asset
 
-**Identificativo OpenAPI:** `unlockAsset`. **Autenticazione:** Bearer JWT.
+**Identificativo OpenAPI:** `unlockAsset`. **Autenticazione:** Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.
 
 | Parametro | Posizione | Obbligatorio | Tipo | Descrizione |
 |---|---|---|---|---|
@@ -427,7 +430,7 @@ Unlock the identified asset
 
 Update the version of the identified asset
 
-**Identificativo OpenAPI:** `updateItemAssetVersion`. **Autenticazione:** Bearer JWT.
+**Identificativo OpenAPI:** `updateItemAssetVersion`. **Autenticazione:** Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.
 
 | Parametro | Posizione | Obbligatorio | Tipo | Descrizione |
 |---|---|---|---|---|
@@ -449,7 +452,7 @@ Update the version of the identified asset
 
 Load a temporary document into the framework
 
-**Identificativo OpenAPI:** `uploadFile`. **Autenticazione:** Bearer JWT.
+**Identificativo OpenAPI:** `uploadFile`. **Autenticazione:** Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.
 
 | Parametro | Posizione | Obbligatorio | Tipo | Descrizione |
 |---|---|---|---|---|
@@ -470,7 +473,7 @@ Load a temporary document into the framework
 
 Delete the identified asset version
 
-**Identificativo OpenAPI:** `deleteItemAssetVersion`. **Autenticazione:** Bearer JWT.
+**Identificativo OpenAPI:** `deleteItemAssetVersion`. **Autenticazione:** Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.
 
 | Parametro | Posizione | Obbligatorio | Tipo | Descrizione |
 |---|---|---|---|---|
@@ -489,7 +492,7 @@ Delete the identified asset version
 
 Delete the identified attachment
 
-**Identificativo OpenAPI:** `deleteItemAttach`. **Autenticazione:** Bearer JWT.
+**Identificativo OpenAPI:** `deleteItemAttach`. **Autenticazione:** Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.
 
 | Parametro | Posizione | Obbligatorio | Tipo | Descrizione |
 |---|---|---|---|---|
@@ -508,7 +511,7 @@ Delete the identified attachment
 
 Create an attachment
 
-**Identificativo OpenAPI:** `saveItemAttach`. **Autenticazione:** Bearer JWT.
+**Identificativo OpenAPI:** `saveItemAttach`. **Autenticazione:** Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.
 
 | Parametro | Posizione | Obbligatorio | Tipo | Descrizione |
 |---|---|---|---|---|
@@ -530,7 +533,7 @@ Create an attachment
 
 Delete collaborator to the identified Item
 
-**Identificativo OpenAPI:** `removeItemCollaborators`. **Autenticazione:** Bearer JWT.
+**Identificativo OpenAPI:** `removeItemCollaborators`. **Autenticazione:** Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.
 
 | Parametro | Posizione | Obbligatorio | Tipo | Descrizione |
 |---|---|---|---|---|
@@ -549,7 +552,7 @@ Delete collaborator to the identified Item
 
 Retrieve the list of collaborators for the identified Item
 
-**Identificativo OpenAPI:** `getItemCollaborators`. **Autenticazione:** Bearer JWT.
+**Identificativo OpenAPI:** `getItemCollaborators`. **Autenticazione:** Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.
 
 | Parametro | Posizione | Obbligatorio | Tipo | Descrizione |
 |---|---|---|---|---|
@@ -567,7 +570,7 @@ Retrieve the list of collaborators for the identified Item
 
 Add collaborators to the identified Item
 
-**Identificativo OpenAPI:** `addItemCollaborators`. **Autenticazione:** Bearer JWT.
+**Identificativo OpenAPI:** `addItemCollaborators`. **Autenticazione:** Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.
 
 | Parametro | Posizione | Obbligatorio | Tipo | Descrizione |
 |---|---|---|---|---|
@@ -589,7 +592,7 @@ Add collaborators to the identified Item
 
 Remove the identified Item from favorites for the authenticated user
 
-**Identificativo OpenAPI:** `deleteItemUserProfileFavorite`. **Autenticazione:** Bearer JWT.
+**Identificativo OpenAPI:** `deleteItemUserProfileFavorite`. **Autenticazione:** Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.
 
 | Parametro | Posizione | Obbligatorio | Tipo | Descrizione |
 |---|---|---|---|---|
@@ -607,7 +610,7 @@ Remove the identified Item from favorites for the authenticated user
 
 Add the identified Item for the authenticated user
 
-**Identificativo OpenAPI:** `saveItemUserProfileFavorite`. **Autenticazione:** Bearer JWT.
+**Identificativo OpenAPI:** `saveItemUserProfileFavorite`. **Autenticazione:** Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.
 
 | Parametro | Posizione | Obbligatorio | Tipo | Descrizione |
 |---|---|---|---|---|
@@ -625,7 +628,7 @@ Add the identified Item for the authenticated user
 
 Download the identified asset
 
-**Identificativo OpenAPI:** `downloadFile`. **Autenticazione:** Bearer JWT.
+**Identificativo OpenAPI:** `downloadFile`. **Autenticazione:** Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.
 
 | Parametro | Posizione | Obbligatorio | Tipo | Descrizione |
 |---|---|---|---|---|
@@ -644,7 +647,7 @@ Download the identified asset
 
 Download all identified assets
 
-**Identificativo OpenAPI:** `downloadMultiFile`. **Autenticazione:** Bearer JWT.
+**Identificativo OpenAPI:** `downloadMultiFile`. **Autenticazione:** Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.
 
 | Parametro | Posizione | Obbligatorio | Tipo | Descrizione |
 |---|---|---|---|---|
@@ -662,7 +665,7 @@ Download all identified assets
 
 Retrieve the history of actions performed for the identified Item
 
-**Identificativo OpenAPI:** `getAllItemHistories`. **Autenticazione:** Bearer JWT.
+**Identificativo OpenAPI:** `getAllItemHistories`. **Autenticazione:** Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.
 
 | Parametro | Posizione | Obbligatorio | Tipo | Descrizione |
 |---|---|---|---|---|
@@ -681,7 +684,7 @@ Retrieve the history of actions performed for the identified Item
 
 Remove the association between the identified note and the identified Item
 
-**Identificativo OpenAPI:** `deleteItemNote`. **Autenticazione:** Bearer JWT.
+**Identificativo OpenAPI:** `deleteItemNote`. **Autenticazione:** Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.
 
 | Parametro | Posizione | Obbligatorio | Tipo | Descrizione |
 |---|---|---|---|---|
@@ -700,7 +703,7 @@ Remove the association between the identified note and the identified Item
 
 Create a note and associate with the identified Item
 
-**Identificativo OpenAPI:** `createItemNote`. **Autenticazione:** Bearer JWT.
+**Identificativo OpenAPI:** `createItemNote`. **Autenticazione:** Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.
 
 | Parametro | Posizione | Obbligatorio | Tipo | Descrizione |
 |---|---|---|---|---|
@@ -721,7 +724,7 @@ Create a note and associate with the identified Item
 
 Update the identified note
 
-**Identificativo OpenAPI:** `updateItemNote`. **Autenticazione:** Bearer JWT.
+**Identificativo OpenAPI:** `updateItemNote`. **Autenticazione:** Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.
 
 | Parametro | Posizione | Obbligatorio | Tipo | Descrizione |
 |---|---|---|---|---|
@@ -743,7 +746,7 @@ Update the identified note
 
 Retrieve the list of notes and attachments for the identified Item
 
-**Identificativo OpenAPI:** `getAllItemNotesAttachs`. **Autenticazione:** Bearer JWT.
+**Identificativo OpenAPI:** `getAllItemNotesAttachs`. **Autenticazione:** Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.
 
 | Parametro | Posizione | Obbligatorio | Tipo | Descrizione |
 |---|---|---|---|---|
@@ -763,7 +766,7 @@ Retrieve the list of notes and attachments for the identified Item
 
 Retrieves the list of values that can be associated with the identified property
 
-**Identificativo OpenAPI:** `findAvailableValuesByFilters`. **Autenticazione:** Bearer JWT.
+**Identificativo OpenAPI:** `findAvailableValuesByFilters`. **Autenticazione:** Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.
 
 | Parametro | Posizione | Obbligatorio | Tipo | Descrizione |
 |---|---|---|---|---|
@@ -783,7 +786,7 @@ Retrieves the list of values that can be associated with the identified property
 
 Retrieves the paginated list of the Items that can be associated, such as weakreference, to the identified property
 
-**Identificativo OpenAPI:** `findItemsReferenceByFilters`. **Autenticazione:** Bearer JWT.
+**Identificativo OpenAPI:** `findItemsReferenceByFilters`. **Autenticazione:** Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.
 
 | Parametro | Posizione | Obbligatorio | Tipo | Descrizione |
 |---|---|---|---|---|
@@ -808,7 +811,7 @@ Retrieves the paginated list of the Items that can be associated, such as weakre
 
 Retrieve the list of items related to the identified Item
 
-**Identificativo OpenAPI:** `relatedItems`. **Autenticazione:** Bearer JWT.
+**Identificativo OpenAPI:** `relatedItems`. **Autenticazione:** Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.
 
 | Parametro | Posizione | Obbligatorio | Tipo | Descrizione |
 |---|---|---|---|---|
@@ -826,7 +829,7 @@ Retrieve the list of items related to the identified Item
 
 Execute the identified rule
 
-**Identificativo OpenAPI:** `executeRule`. **Autenticazione:** Bearer JWT.
+**Identificativo OpenAPI:** `executeRule`. **Autenticazione:** Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.
 
 | Parametro | Posizione | Obbligatorio | Tipo | Descrizione |
 |---|---|---|---|---|
@@ -846,7 +849,7 @@ Execute the identified rule
 
 Remove association between tag and Item
 
-**Identificativo OpenAPI:** `deleteItemTag`. **Autenticazione:** Bearer JWT.
+**Identificativo OpenAPI:** `deleteItemTag`. **Autenticazione:** Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.
 
 | Parametro | Posizione | Obbligatorio | Tipo | Descrizione |
 |---|---|---|---|---|
@@ -865,7 +868,7 @@ Remove association between tag and Item
 
 Retrieve the tag list of an Item
 
-**Identificativo OpenAPI:** `getAllItemTags`. **Autenticazione:** Bearer JWT.
+**Identificativo OpenAPI:** `getAllItemTags`. **Autenticazione:** Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.
 
 | Parametro | Posizione | Obbligatorio | Tipo | Descrizione |
 |---|---|---|---|---|
@@ -883,7 +886,7 @@ Retrieve the tag list of an Item
 
 Create a tag and associate it with an Item
 
-**Identificativo OpenAPI:** `saveItemTag`. **Autenticazione:** Bearer JWT.
+**Identificativo OpenAPI:** `saveItemTag`. **Autenticazione:** Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.
 
 | Parametro | Posizione | Obbligatorio | Tipo | Descrizione |
 |---|---|---|---|---|
@@ -902,7 +905,7 @@ Create a tag and associate it with an Item
 
 Associate a tag with an Item
 
-**Identificativo OpenAPI:** `associateItemTag`. **Autenticazione:** Bearer JWT.
+**Identificativo OpenAPI:** `associateItemTag`. **Autenticazione:** Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.
 
 | Parametro | Posizione | Obbligatorio | Tipo | Descrizione |
 |---|---|---|---|---|
@@ -921,7 +924,7 @@ Associate a tag with an Item
 
 Retrieve the list of versions of an asset
 
-**Identificativo OpenAPI:** `getItemVersions`. **Autenticazione:** Bearer JWT.
+**Identificativo OpenAPI:** `getItemVersions`. **Autenticazione:** Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.
 
 | Parametro | Posizione | Obbligatorio | Tipo | Descrizione |
 |---|---|---|---|---|
@@ -939,7 +942,7 @@ Retrieve the list of versions of an asset
 
 Retrieve the workflow image of the identified Item
 
-**Identificativo OpenAPI:** `getItemWorkflowImage`. **Autenticazione:** Bearer JWT.
+**Identificativo OpenAPI:** `getItemWorkflowImage`. **Autenticazione:** Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.
 
 | Parametro | Posizione | Obbligatorio | Tipo | Descrizione |
 |---|---|---|---|---|
@@ -957,7 +960,7 @@ Retrieve the workflow image of the identified Item
 
 Retrieve the structure of a new Item
 
-**Identificativo OpenAPI:** `getNewItemActionsPermissions`. **Autenticazione:** Bearer JWT.
+**Identificativo OpenAPI:** `getNewItemActionsPermissions`. **Autenticazione:** Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.
 
 | Parametro | Posizione | Obbligatorio | Tipo | Descrizione |
 |---|---|---|---|---|
@@ -981,7 +984,7 @@ Retrieve the structure of a new Item
 
 Retrieve the list of Active Profiles of the Authenticated User
 
-**Identificativo OpenAPI:** `getUserProfilesByIdUserAndActive`. **Autenticazione:** Bearer JWT.
+**Identificativo OpenAPI:** `getUserProfilesByIdUserAndActive`. **Autenticazione:** Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.
 
 | Parametro | Posizione | Obbligatorio | Tipo | Descrizione |
 |---|---|---|---|---|
@@ -998,7 +1001,7 @@ Retrieve the list of Active Profiles of the Authenticated User
 
 Retrieve the profile Currently in Use by the Authenticated User
 
-**Identificativo OpenAPI:** `getUserProfileByIdUserAndCurrentlyUsed`. **Autenticazione:** Bearer JWT.
+**Identificativo OpenAPI:** `getUserProfileByIdUserAndCurrentlyUsed`. **Autenticazione:** Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.
 
 | Parametro | Posizione | Obbligatorio | Tipo | Descrizione |
 |---|---|---|---|---|
@@ -1015,7 +1018,7 @@ Retrieve the profile Currently in Use by the Authenticated User
 
 Set the Profile Currently in Use by the Authenticated User
 
-**Identificativo OpenAPI:** `saveUserProfileCurrentlyUsedByIdUser`. **Autenticazione:** Bearer JWT.
+**Identificativo OpenAPI:** `saveUserProfileCurrentlyUsedByIdUser`. **Autenticazione:** Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.
 
 | Parametro | Posizione | Obbligatorio | Tipo | Descrizione |
 |---|---|---|---|---|
@@ -1033,7 +1036,7 @@ Set the Profile Currently in Use by the Authenticated User
 
 Retrieve the list of entities visible to the authenticated user profile
 
-**Identificativo OpenAPI:** `getEntities`. **Autenticazione:** Bearer JWT.
+**Identificativo OpenAPI:** `getEntities`. **Autenticazione:** Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.
 
 | Parametro | Posizione | Obbligatorio | Tipo | Descrizione |
 |---|---|---|---|---|
@@ -1050,7 +1053,7 @@ Retrieve the list of entities visible to the authenticated user profile
 
 Retrieve the configurations of the identified entities
 
-**Identificativo OpenAPI:** `getUserProfileEntitiesConfig`. **Autenticazione:** Bearer JWT.
+**Identificativo OpenAPI:** `getUserProfileEntitiesConfig`. **Autenticazione:** Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.
 
 | Parametro | Posizione | Obbligatorio | Tipo | Descrizione |
 |---|---|---|---|---|
@@ -1068,7 +1071,7 @@ Retrieve the configurations of the identified entities
 
 Retrieve the Workplace Widgets Configuration
 
-**Identificativo OpenAPI:** `getWidgetsConfigs`. **Autenticazione:** Bearer JWT.
+**Identificativo OpenAPI:** `getWidgetsConfigs`. **Autenticazione:** Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.
 
 | Parametro | Posizione | Obbligatorio | Tipo | Descrizione |
 |---|---|---|---|---|
@@ -1085,7 +1088,7 @@ Retrieve the Workplace Widgets Configuration
 
 Retrieve the number of total items of the search previously performed through its identifying attribute
 
-**Identificativo OpenAPI:** `getCount`. **Autenticazione:** Bearer JWT.
+**Identificativo OpenAPI:** `getCount`. **Autenticazione:** Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.
 
 | Parametro | Posizione | Obbligatorio | Tipo | Descrizione |
 |---|---|---|---|---|
@@ -1103,7 +1106,7 @@ Retrieve the number of total items of the search previously performed through it
 
 Delete the search previously performed through its identifying attribute
 
-**Identificativo OpenAPI:** `deleteQuery`. **Autenticazione:** Bearer JWT.
+**Identificativo OpenAPI:** `deleteQuery`. **Autenticazione:** Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.
 
 | Parametro | Posizione | Obbligatorio | Tipo | Descrizione |
 |---|---|---|---|---|
@@ -1121,7 +1124,7 @@ Delete the search previously performed through its identifying attribute
 
 Retrieve the next page of the previously performed search through its identifying attribute
 
-**Identificativo OpenAPI:** `getPage`. **Autenticazione:** Bearer JWT.
+**Identificativo OpenAPI:** `getPage`. **Autenticazione:** Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.
 
 | Parametro | Posizione | Obbligatorio | Tipo | Descrizione |
 |---|---|---|---|---|
@@ -1139,7 +1142,7 @@ Retrieve the next page of the previously performed search through its identifyin
 
 Perform a search on the items of the documentary
 
-**Identificativo OpenAPI:** `findPagedItemsByFilters`. **Autenticazione:** Bearer JWT.
+**Identificativo OpenAPI:** `findPagedItemsByFilters`. **Autenticazione:** Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.
 
 | Parametro | Posizione | Obbligatorio | Tipo | Descrizione |
 |---|---|---|---|---|
@@ -1162,7 +1165,7 @@ Perform a search on the items of the documentary
 
 Retrieve the notification page list for the authenticated user profile
 
-**Identificativo OpenAPI:** `getAllPagedUserProfileNotificationsItemsByUserProfile`. **Autenticazione:** Bearer JWT.
+**Identificativo OpenAPI:** `getAllPagedUserProfileNotificationsItemsByUserProfile`. **Autenticazione:** Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.
 
 | Parametro | Posizione | Obbligatorio | Tipo | Descrizione |
 |---|---|---|---|---|
@@ -1183,7 +1186,7 @@ Retrieve the notification page list for the authenticated user profile
 
 Mark the identified notification as read
 
-**Identificativo OpenAPI:** `saveReadUserProfileNotification`. **Autenticazione:** Bearer JWT.
+**Identificativo OpenAPI:** `saveReadUserProfileNotification`. **Autenticazione:** Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.
 
 | Parametro | Posizione | Obbligatorio | Tipo | Descrizione |
 |---|---|---|---|---|
@@ -1201,7 +1204,7 @@ Mark the identified notification as read
 
 Mark all notifications of the authenticated user profile as read
 
-**Identificativo OpenAPI:** `saveReadAllUserProfileNotification`. **Autenticazione:** Bearer JWT.
+**Identificativo OpenAPI:** `saveReadAllUserProfileNotification`. **Autenticazione:** Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.
 
 | Parametro | Posizione | Obbligatorio | Tipo | Descrizione |
 |---|---|---|---|---|
@@ -1218,7 +1221,7 @@ Mark all notifications of the authenticated user profile as read
 
 Counts all unread notifications of the authenticated user profile
 
-**Identificativo OpenAPI:** `getUserProfileNotificationsUnread`. **Autenticazione:** Bearer JWT.
+**Identificativo OpenAPI:** `getUserProfileNotificationsUnread`. **Autenticazione:** Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.
 
 | Parametro | Posizione | Obbligatorio | Tipo | Descrizione |
 |---|---|---|---|---|

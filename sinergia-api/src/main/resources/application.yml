@@ -10,6 +10,12 @@ local:
     public-key-path: ${LOCAL_JWT_PUBLIC_KEY_PATH:/home/runner/workspace/sinergia-infra/config/local-jwt/public.pem}
     allowed-issuers: ${LOCAL_JWT_ISSUER:http://localhost:8085/local-auth},${LOCAL_CLIENT_JWT_ISSUER:http://localhost:8083/local-auth}
 api:
+  integrations:
+    registry-path: ${API_INTEGRATIONS_REGISTRY_PATH:}
+    private-key-path: ${API_INTEGRATIONS_PRIVATE_KEY_PATH:}
+    issuer: ${LOCAL_JWT_ISSUER:http://localhost:8085/local-auth}
+  hl7:
+    max-message-bytes: 262144
   identity:
     engine-url: ${SINERGIA_ENGINE_API_URL:http://127.0.0.1:8085}
     connect-timeout-ms: 3000
@@ -48,7 +54,7 @@ url:
   logManagerSystem: ${MICROSERVICE_LOG_SYSMANAGER_URL:http://localhost:8080}/log-manager/logs/system/
   core: ${MICROSERVICE_CORE_URL:http://localhost:8088}/sinergia-core/
 mllp:
-  port: 50019
+  enabled: false
 ---
 #DEV
 spring:

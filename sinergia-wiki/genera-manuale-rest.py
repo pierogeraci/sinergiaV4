@@ -40,7 +40,7 @@ for tag, path, method, op in sorted(operations, key=lambda row: (row[0], row[1],
         lines.append(f"\n### {tag}\n")
     lines += [f"\n#### `{method.upper()} {path}`\n", clean(op.get("description", op.get("summary", ""))) + "\n",
               f"**Identificativo OpenAPI:** `{op['operationId']}`. "
-              f"**Autenticazione:** {'pubblico (credenziali nel corpo)' if op.get('security') == [] else 'Bearer JWT'}.\n"]
+              f"**Autenticazione:** {'pubblico (credenziali nel corpo)' if op.get('security') == [] else 'Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse'}.\n"]
     params = op.get("parameters", [])
     if params:
         lines += ["| Parametro | Posizione | Obbligatorio | Tipo | Descrizione |",

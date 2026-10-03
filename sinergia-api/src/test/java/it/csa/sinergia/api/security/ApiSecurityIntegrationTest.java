@@ -34,6 +34,8 @@ class ApiSecurityIntegrationTest {
     @Autowired MockMvc mvc;
     @MockBean(name = "apiJwtDecoder") JwtDecoder decoder;
     @MockBean ExternalIdentityService identity;
+    @MockBean IntegrationCredentials credentials;
+    @MockBean IntegrationTokenIssuer issuer;
     @BeforeEach void setup() {
         Jwt jwt = Jwt.withTokenValue("valid").header("alg", "RS256").subject("u")
                 .claim("realm", "tenant").claim("preferred_username", "user")
@@ -68,5 +70,57 @@ class ApiSecurityIntegrationTest {
                 .header("Access-Control-Request-Method", "GET")
                 .header("Access-Control-Request-Headers", "authorization")).andExpect(status().isOk())
                 .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:4200"));
+    }
+    Jwt integration() {
+        Jwt jwt = Jwt.withTokenValue("internal-only").header("alg", "RS256").subject("u")
+                .claim("realm", "tenant").claim("preferred_username", "user")
+                .claim("integration_key_id", "key1")
+                .issuedAt(Instant.now()).expiresAt(Instant.now().plusSeconds(30)).build();
+        IntegrationCredentials.Credential entry = new IntegrationCredentials.Credential();
+        entry.profileId = "profile";
+        when(credentials.authenticate("key1.secret", "GET", "/v1/api/probe")).thenReturn(entry);
+        when(issuer.issue(entry)).thenReturn(jwt);
+        when(identity.resolve(jwt, "profile")).thenReturn(Map.of("tenantId", "tenant", "username", "user",
+                "profileId", "profile", "roleId", "role", "groupId", "group"));
+        return jwt;
+    }
+    @Test void apiKeyUsesLiveBoundProfile() throws Exception {
+        integration();
+        mvc.perform(get("/v1/api/probe").servletPath("/v1/api/probe").header("X-API-Key", "key1.secret"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.tenant").value("tenant"))
+                .andExpect(jsonPath("$.profile").value("profile"));
+    }
+    @Test void apiKeyCannotChangeTenantOrProfile() throws Exception {
+        integration();
+        for (String field : new String[]{"x-tenant-id", "x-profile-id"}) {
+            mvc.perform(get("/v1/api/probe").servletPath("/v1/api/probe")
+                    .header("X-API-Key", "key1.secret").header(field, "foreign"))
+                    .andExpect(status().isForbidden());
+        }
+    }
+    @Test void internalDelegationCannotBeReplayedAsBearer() throws Exception {
+        Jwt jwt = integration();
+        when(decoder.decode("internal-only")).thenReturn(jwt);
+        mvc.perform(get("/v1/api/probe").servletPath("/v1/api/probe")
+                .header("Authorization", "Bearer internal-only")).andExpect(status().isUnauthorized());
+    }
+    @Test void mixedCredentialsNeverFallbackToBearer() throws Exception {
+        mvc.perform(get("/v1/api/probe").servletPath("/v1/api/probe")
+                .header("Authorization", "Bearer valid").header("X-API-Key", "invalid"))
+                .andExpect(status().isUnauthorized());
+        verifyNoInteractions(credentials, issuer, identity);
+    }
+    @Test void revokedCredentialDoesNotResolveIdentity() throws Exception {
+        when(credentials.authenticate(anyString(), anyString(), anyString()))
+                .thenThrow(new ApiAccessFailure(401, "INVALID_INTEGRATION_KEY"));
+        mvc.perform(get("/v1/api/probe").servletPath("/v1/api/probe")
+                .header("X-API-Key", "revoked")).andExpect(status().isUnauthorized());
+        verifyNoInteractions(issuer, identity);
+    }
+    @Test void unavailableIdentityNeverAuthorizesIntegration() throws Exception {
+        Jwt jwt = integration();
+        when(identity.resolve(jwt, "profile")).thenThrow(new ApiAccessFailure(503, "IDENTITY_SERVICE_UNAVAILABLE"));
+        mvc.perform(get("/v1/api/probe").servletPath("/v1/api/probe")
+                .header("X-API-Key", "key1.secret")).andExpect(status().isServiceUnavailable());
     }
 }

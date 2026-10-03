@@ -35,8 +35,13 @@ public class SwaggerConfig {
                 .addSecurityItem(new SecurityRequirement()
                         .addList(ConstantsParameters.HEADER_TOKEN)
                 )
+                .addSecurityItem(new SecurityRequirement().addList("IntegrationKey"))
                 .components(
                         new Components()
+                                .addSecuritySchemes("IntegrationKey", new SecurityScheme()
+                                        .type(SecurityScheme.Type.APIKEY).in(SecurityScheme.In.HEADER)
+                                        .name("X-API-Key")
+                                        .description("Credenziale per integrazione: tenant/profilo fissi e permessi esatti. Alternativa al JWT, mai insieme."))
                                 .addSecuritySchemes(ConstantsParameters.HEADER_TOKEN,
                                         new SecurityScheme()
                                                 .name(ConstantsParameters.HEADER_TOKEN)
@@ -49,10 +54,12 @@ public class SwaggerConfig {
                 .info(new Info()
                         .title("Sinergia — API REST per sistemi esterni")
                         .version(buildProperties.getVersion())
-                        .description("Autenticazione JWT locale. Login pubblico con username/password e header x-tenant-id; "
+                        .description("Autenticazione JWT locale oppure X-API-Key per integrazioni provisionate. "
+                                + "Le API key sono ammesse solo sulle operazioni item/HL7 esplicitamente concesse. "
+                                + "Login pubblico con username/password e header x-tenant-id; "
                                 + "usare poi Authorize con il JWT, senza scrivere il prefisso Bearer. "
                                 + "Il profilo facoltativo x-profile-id viene verificato sull'Engine. "
-                                + "keyApi e KeySession non autenticano. Il canale TCP HL7/MLLP non fa parte di questa specifica. "
+                                + "keyApi e KeySession non autenticano. Il listener TCP MLLP non autenticato è disabilitato. "
                                 + "I payload item/regole dipendono dalla configurazione dell'entità. "
                                 + "Try it out esegue richieste reali: le operazioni di scrittura modificano dati. "
                                 + "Logging invariato: evitare dati sensibili nei collaudi.")

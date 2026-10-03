@@ -19,4 +19,13 @@ distinte; gli header del chiamante non sono una fonte attendibile.
 
 **How to apply:** negare l'accesso quando l'identità non è risolvibile, senza
 fallback su account tecnici. Il logging è stato esplicitamente escluso dall'utente
-dalla prima fase di messa in sicurezza; non modificarlo come effetto collaterale.
+anche dalla fase dedicata alle API key e a HL7; non modificarlo come effetto collaterale.
+
+Per HL7 non trattare MSH-3, MSH-4 o l'indirizzo IP come prova dell'identità del mittente.
+
+**Why:** il framing MLLP legacy non include un'autenticazione verificabile; un
+tenant fisso o un account tecnico di ripiego trasformerebbe il canale in un bypass.
+
+**How to apply:** un eventuale nuovo trasporto TCP deve autenticare il mittente
+e risolvere tenant e permessi prima delle regole applicative. Mantenere il rifiuto
+esplicito finché questo requisito non è soddisfatto; usare il canale REST protetto.

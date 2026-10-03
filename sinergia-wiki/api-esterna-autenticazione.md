@@ -1,6 +1,9 @@
 # API esterna: autenticazione locale
 
-L'accesso applicativo a `/sinergia-api/v1/api/` richiede un JWT RSA locale valido.
+L'accesso applicativo a `/sinergia-api/v1/api/` richiede un JWT RSA locale valido,
+oppure `X-API-Key` per le integrazioni provisionate e le sole operazioni concesse.
+Il contratto completo per API key, revoca, rotazione e HL7 è in
+[Integrazioni e HL7](api-esterna-integrazioni-hl7.md).
 Keycloak non viene avviato né interrogato. La modalità attualmente supportata da
 questo confine è `auth.mode=local`; altre modalità impediscono l'avvio invece di
 aprire gli accessi.
@@ -50,11 +53,15 @@ configurabili mediante `api.identity.*-timeout-ms`.
 Health e documentazione OpenAPI/Swagger GET rimangono pubblici. Le altre richieste
 richiedono autenticazione. OpenAPI dichiara HTTP Bearer JWT e il login pubblico.
 
-## Limiti di questa fase
+## API key, HL7 e limiti
 
 - `keyApi` e `KeySession` da soli **non autenticano**.
-- HL7 via REST richiede lo stesso JWT; eliminato il login automatico con account tecnico.
-- Il canale TCP MLLP separato non è stato ridisegnato: richiede una fase specifica.
+- `X-API-Key` è un canale distinto, con tenant e profilo fissi, permessi espliciti,
+  scadenza, revoca e rotazione. Non esistono credenziali predefinite né fallback.
+- HL7 via REST richiede JWT o API key abilitata; nessun login automatico tecnico.
+- Il listener TCP MLLP non autenticato è stato disabilitato. Impostare
+  `mllp.enabled=true` impedisce l'avvio; non riapre la porta.
+- REST HL7 restituisce un ACK codificato in `data`: AA, AE o AR.
 - Il logging è rimasto invariato per richiesta dell'utente; può ancora contenere
   credenziali e token. Questa fase non rende l'intero servizio pronto alla pubblicazione.
 - Revoca anticipata dei JWT, limiti generali di upload/richiesta, rate limiting e

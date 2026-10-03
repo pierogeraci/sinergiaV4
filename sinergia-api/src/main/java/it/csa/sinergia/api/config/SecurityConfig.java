@@ -13,6 +13,9 @@ import it.csa.sinergia.api.security.ApiJwtDecoder;
 import it.csa.sinergia.api.security.ApiIdentityFilter;
 import it.csa.sinergia.api.security.ExternalIdentityService;
 import it.csa.sinergia.api.security.ApiAccessFailure;
+import it.csa.sinergia.api.security.IntegrationCredentials;
+import it.csa.sinergia.api.security.IntegrationTokenIssuer;
+import it.csa.sinergia.api.security.IntegrationKeyFilter;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.server.resource.web.BearerTokenAuthenticationFilter;
@@ -45,7 +48,9 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http, JwtDecoder decoder,
-                                                   ExternalIdentityService identity) throws Exception {
+                                                   ExternalIdentityService identity,
+                                                   IntegrationCredentials credentials,
+                                                   IntegrationTokenIssuer issuer) throws Exception {
         http.cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -63,7 +68,8 @@ public class SecurityConfig {
                         .jwt(j -> j.decoder(decoder))
                         .authenticationEntryPoint((req, res, ex) ->
                                 ApiAccessFailure.write(res, 401, "INVALID_ACCESS_TOKEN")));
-        http.addFilterAfter(new ApiIdentityFilter(identity), BearerTokenAuthenticationFilter.class);
+        http.addFilterAfter(new IntegrationKeyFilter(credentials, issuer), BearerTokenAuthenticationFilter.class);
+        http.addFilterAfter(new ApiIdentityFilter(identity), IntegrationKeyFilter.class);
         return http.build();
     }
 

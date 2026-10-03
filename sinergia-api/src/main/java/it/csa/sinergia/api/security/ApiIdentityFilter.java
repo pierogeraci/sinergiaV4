@@ -28,9 +28,16 @@ public class ApiIdentityFilter extends OncePerRequestFilter {
         var jwt = ((JwtAuthenticationToken) authentication).getToken();
         final Map<String, String> canonical = new LinkedHashMap<>();
         try {
+            String boundProfile = (String) request.getAttribute(IntegrationKeyFilter.PROFILE_ATTRIBUTE);
+            if (jwt.hasClaim("integration_key_id") && boundProfile == null)
+                throw new ApiAccessFailure(401, "INTEGRATION_KEY_REQUIRED");
+            if (boundProfile != null) check(request, "x-profile-id", boundProfile);
             check(request, "x-tenant-id", jwt.getClaimAsString("realm"));
             check(request, "x-username", jwt.getClaimAsString("preferred_username"));
-            Map<String, String> scope = identities.resolve(jwt, request.getHeader("x-profile-id"));
+            Map<String, String> scope = identities.resolve(jwt,
+                    boundProfile == null ? request.getHeader("x-profile-id") : boundProfile);
+            if (boundProfile != null && !boundProfile.equals(scope.get("profileId")))
+                throw new ApiAccessFailure(403, "IDENTITY_MISMATCH");
             Map<String, String> fields = Map.of("x-tenant-id", "tenantId", "x-username", "username",
                     "x-profile-id", "profileId", "x-role-id", "roleId", "x-group-id", "groupId");
             for (Map.Entry<String, String> entry : fields.entrySet()) {
@@ -51,6 +58,8 @@ public class ApiIdentityFilter extends OncePerRequestFilter {
         }
         // Legacy session hints must not select another principal downstream.
         canonical.put("keysession", null);
+        canonical.put("x-api-key", null);
+        canonical.put("keyapi", null);
         canonical.put("x-session-key", null);
         canonical.put("domainurl", null);
         canonical.put("token", "Bearer " + jwt.getTokenValue());

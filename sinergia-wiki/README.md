@@ -13,7 +13,9 @@ I Markdown sono la fonte unica: rigenerare gli HTML con la
 * [Specifica OpenAPI JSON](sinergia-api.openapi.json) — importabile nei client API.
 
 * [Autenticazione dell’API esterna](api-esterna-autenticazione.md) — JWT locale,
-  tenant/profili, contratto di login e limiti della prima fase.
+  tenant/profili e contratto di login.
+* [Integrazioni e HL7](api-esterna-integrazioni-hl7.md) — API key, permessi,
+  revoca/rotazione, validazione e ACK; listener MLLP legacy disabilitato.
 
 * [Storico delle attività](storico-attivita.md) — identità engine, paginazione,
   installazione e gestione degli errori del widget Storia.

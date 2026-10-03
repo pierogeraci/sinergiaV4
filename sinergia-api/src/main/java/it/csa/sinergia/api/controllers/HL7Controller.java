@@ -50,7 +50,10 @@ public class HL7Controller {
      */
     @TrackTime
     @PostMapping(value = "/postMessageHL7/")
-    @Operation(description = ConstantsDoc.METHOD_HL7)
+    @Operation(description = "HL7 v2.5 ADT A01/A04/A08, un messaggio ER7 con segmenti separati da CR. "
+            + "data contiene ACK HL7: AA solo su true, AE su errore applicativo, AR su rifiuto. "
+            + "MSA-2 conserva MSH-10. HTTP 400 se non interpretabile, 413 oltre 256 KiB. "
+            + "Autenticazione JWT oppure X-API-Key con permesso POST /v1/api/hl7/postMessageHL7/.")
     public ResponseEntity<ResultResponse> hl7(@Parameter(description = ConstantsDoc.FIELD_GENERIC_OBJECT, required = true) @RequestBody() String messageHL7) throws HL7Exception, InterruptedException {
         return new ResponseEntity<>(new ResultResponse(null, service.hl7(messageHL7)), HttpStatus.OK);
     }

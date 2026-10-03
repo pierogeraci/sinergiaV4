@@ -1,14 +1,12 @@
 package it.csa.sinergia.api.services;
 
-import ca.uhn.hl7v2.DefaultHapiContext;
+import ca.uhn.hl7v2.AcknowledgmentCode;
 import ca.uhn.hl7v2.HL7Exception;
 import ca.uhn.hl7v2.model.Message;
 import ca.uhn.hl7v2.model.Segment;
-import ca.uhn.hl7v2.parser.EncodingCharacters;
-import ca.uhn.hl7v2.parser.GenericModelClassFactory;
-import ca.uhn.hl7v2.parser.ParserConfiguration;
 import ca.uhn.hl7v2.parser.PipeParser;
-import ca.uhn.hl7v2.validation.impl.ValidationContextFactory;
+import ca.uhn.hl7v2.util.Terser;
+import it.csa.sinergia.api.security.ApiAccessFailure;
 import it.csa.sinergia.api.utils.ConstantsDoc;
 import it.csa.sinergia.api.utils.ConstantsParameters;
 import it.csa.sinergia.api.utils.ConstantsUrl;
@@ -16,11 +14,8 @@ import it.csa.sinergia.api.utils.RestTemplateB2B;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.env.Environment;
-import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestTemplate;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -47,28 +42,58 @@ public class HL7ServiceImpl implements HL7Service {
 
     private final Environment environment;
     private final RestTemplateB2B restTemplate;
-    private DefaultHapiContext defaultHapiContext;
 
     @Override
     public Object hl7(String hl7Message) throws HL7Exception {
-        HttpHeaders requestHeaders = new HttpHeaders();
-        LinkedHashMap<String, Object> map = parseHL7Message(hl7Message);
-        LinkedHashMap<String, Object> ruleDTO = getHL7RuleDTO(map);
-        return restTemplate.postForObject(ConstantsUrl.Core.EXECUTE_RULE, ruleDTO, requestHeaders, Object.class);
+        Message message = parseEnvelope(hl7Message);
+        final LinkedHashMap<String, Object> map;
+        try {
+            map = parseHL7Message(hl7Message);
+        } catch (HL7Exception | IllegalArgumentException ex) {
+            return ack(message, AcknowledgmentCode.AR, "Invalid or unsupported HL7 message");
+        }
+        try {
+            Object result = restTemplate.postForObject(ConstantsUrl.Core.EXECUTE_RULE,
+                    getHL7RuleDTO(map), new HttpHeaders(), Object.class);
+            // Only explicit success is acceptance, not a null/map/truthy payload.
+            return Boolean.TRUE.equals(result)
+                    ? ack(message, AcknowledgmentCode.AA, null)
+                    : ack(message, AcknowledgmentCode.AE, "HL7 processing failed");
+        } catch (RuntimeException ex) {
+            return ack(message, AcknowledgmentCode.AE, "HL7 processing unavailable");
+        }
     }
 
     @Override
     public Object hl7mllp(String hl7Message) throws HL7Exception {
-        RestTemplate restTemplate = new RestTemplate();
-        HttpHeaders headers = new HttpHeaders();
-        String url = ConstantsParameters.URL_RULES;
-        headers.add(ConstantsParameters.KEY_API, environment.getProperty(ConstantsParameters.KEY_APY_VALUE));
-        headers.add(ConstantsParameters.KEY_SESSION, environment.getProperty(ConstantsParameters.KEY_APY_VALUE));
-        headers.add(ConstantsParameters.DOMAIN_URL, environment.getProperty(ConstantsParameters.DOMAIN_URL_VALUE));
-        headers.add(ConstantsParameters.ID_ORGANIZATION, ConstantsParameters.ID_ORGANIZATION_VALUE);
-        LinkedHashMap<String, Object> map = parseHL7Message(hl7Message);
-        LinkedHashMap<String, Object> ruleDTO = getHL7RuleDTO(map);
-        return restTemplate.exchange(url, HttpMethod.POST, new HttpEntity<>(ruleDTO, headers), Object.class).getBody();
+        throw new ApiAccessFailure(403, "UNAUTHENTICATED_MLLP_DISABLED");
+    }
+
+    private String ack(Message message, AcknowledgmentCode code, String reason) throws HL7Exception {
+        try {
+            return message.generateACK(code, reason == null ? null : new HL7Exception(reason)).encode();
+        } catch (java.io.IOException ex) {
+            throw new ApiAccessFailure(503, "HL7_ACK_UNAVAILABLE");
+        }
+    }
+
+    private Message parseEnvelope(String input) throws HL7Exception {
+        int limit = environment.getProperty("api.hl7.max-message-bytes", Integer.class, 262144);
+        if (input == null || input.isBlank()) throw new ApiAccessFailure(400, "INVALID_HL7_MESSAGE");
+        if (limit <= 0 || input.length() > limit || input.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > limit)
+            throw new ApiAccessFailure(413, "HL7_MESSAGE_TOO_LARGE");
+        if (!input.startsWith("MSH|^~\\&|") || input.indexOf('\u000b') >= 0 || input.indexOf('\u001c') >= 0
+                || input.indexOf('\u0000') >= 0 || input.indexOf('\n') >= 0
+                || input.indexOf("\rMSH") >= 0 || input.contains("\rFHS") || input.contains("\rBHS"))
+            throw new ApiAccessFailure(400, "INVALID_HL7_MESSAGE");
+        try {
+            Message message = new PipeParser().parse(input);
+            if (new Terser(message).get("/MSH-10") == null || new Terser(message).get("/MSH-10").isBlank())
+                throw new HL7Exception("Missing control ID");
+            return message;
+        } catch (HL7Exception ex) {
+            throw new ApiAccessFailure(400, "INVALID_HL7_MESSAGE");
+        }
     }
 
     private LinkedHashMap<String, Object> getHL7RuleDTO(LinkedHashMap<String, Object> map) {
@@ -84,13 +109,15 @@ public class HL7ServiceImpl implements HL7Service {
     public LinkedHashMap<String, Object> parseHL7Message(String hl7Message) throws HL7Exception {
         LinkedHashMap<String, Object> map = new LinkedHashMap<>();
         try {
-            PipeParser pipeParser = new PipeParser();
-            defaultHapiContext = new DefaultHapiContext(
-                    new ParserConfiguration(),
-                    ValidationContextFactory.noValidation(),
-                    new GenericModelClassFactory());
-
-            Message message = pipeParser.parse(hl7Message);
+            Message message = parseEnvelope(hl7Message);
+            Terser fields = new Terser(message);
+            String type = fields.get("/MSH-9-1") + "^" + fields.get("/MSH-9-2");
+            java.util.Set<String> supported = java.util.Set.of("ADT^A01", "ADT^A04", "ADT^A08");
+            if (!"2.5".equals(fields.get("/MSH-12")) || !supported.contains(type)
+                    || !java.util.Arrays.asList("P", "T", "D").contains(fields.get("/MSH-11"))
+                    || empty(fields.get("/MSH-3")) || empty(fields.get("/MSH-5"))
+                    || empty(fields.get("/PID-3-1")) || empty(fields.get("/PID-5-1")))
+                throw new HL7Exception("Unsupported message or missing required fields");
 
             Segment mshSegment = (Segment) message.get(ConstantsParameters.MSH);
             String sendingApplication = getValue(mshSegment, 3, 0);
@@ -107,14 +134,14 @@ public class HL7ServiceImpl implements HL7Service {
 
             Segment pidSegment = (Segment) message.get(ConstantsParameters.PID);
             if (pidSegment != null) {
-                String identificativoPersona = clean(getValue(pidSegment, 3, 0), 2);
+                String identificativoPersona = getSplitValue(getValue(pidSegment, 3, 0), 0);
                 String cognomeValue = getValue(pidSegment, 5, 0);
                 String cognome = getSplitValue(cognomeValue, 0);
 //                String nome = getValue(pidSegment, 5, 1);
                 String nome = getSplitValue(cognomeValue, 1);
                 String sesso = getValue(pidSegment, 8, 0);
                 String dataDiNascita = getValue(pidSegment, 7, 0);
-                String codiceFiscale = clean(getValue(pidSegment, 3, 1), 2);
+                String codiceFiscale = getSplitValue(getValue(pidSegment, 3, 1), 0);
                 String numeroTelefono = getValue(pidSegment, 13, 0);
 
                 String indirizzo1 = getValue(pidSegment, 11, 0);
@@ -136,7 +163,7 @@ public class HL7ServiceImpl implements HL7Service {
                 map.put("comune", getSplitValue(addressLineM, 1));
 
                 String indirizzoResidenza = getSplitValue(addressLineM, 0);
-                if (!indirizzoResidenza.isEmpty()) {
+                if (indirizzoResidenza.contains(" ")) {
                     map.put("toponimo", indirizzoResidenza.substring(0, indirizzoResidenza.indexOf(" ")));
                 } else {
                     map.put("toponimo", "");
@@ -171,6 +198,8 @@ public class HL7ServiceImpl implements HL7Service {
         return "";
     }
 
+    private boolean empty(String value) { return value == null || value.isBlank(); }
+
     private String getSplitValue(String addressLine, int index) {
         String[] split = addressLine.split("\\^");
         if (split.length > index) {
@@ -180,16 +209,9 @@ public class HL7ServiceImpl implements HL7Service {
         }
     }
 
-    private String clean(String value, int nrLastCharRemove) {
-        if (value.length() > nrLastCharRemove) {
-            return value.substring(0, value.length() - nrLastCharRemove).replaceAll("\\^", "");
-        } else {
-            return value;
-        }
-    }
-
     private String getValue(Segment segment, int i, int i1) throws HL7Exception {
-        return defaultHapiContext.getPipeParser().doEncode(segment.getField(i, i1), EncodingCharacters.defaultInstance());
+        if (segment.getField(i).length <= i1) return "";
+        return segment.getField(i, i1).encode();
     }
 
 }

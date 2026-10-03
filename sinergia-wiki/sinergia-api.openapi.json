@@ -2,7 +2,7 @@
   "openapi": "3.0.1",
   "info": {
     "title": "Sinergia — API REST per sistemi esterni",
-    "description": "Autenticazione JWT locale. Login pubblico con username/password e header x-tenant-id; usare poi Authorize con il JWT, senza scrivere il prefisso Bearer. Il profilo facoltativo x-profile-id viene verificato sull'Engine. keyApi e KeySession non autenticano. Il canale TCP HL7/MLLP non fa parte di questa specifica. I payload item/regole dipendono dalla configurazione dell'entità. Try it out esegue richieste reali: le operazioni di scrittura modificano dati. Logging invariato: evitare dati sensibili nei collaudi.",
+    "description": "Autenticazione JWT locale oppure X-API-Key per integrazioni provisionate. Le API key sono ammesse solo sulle operazioni item/HL7 esplicitamente concesse. Login pubblico con username/password e header x-tenant-id; usare poi Authorize con il JWT, senza scrivere il prefisso Bearer. Il profilo facoltativo x-profile-id viene verificato sull'Engine. keyApi e KeySession non autenticano. Il listener TCP MLLP non autenticato è disabilitato. I payload item/regole dipendono dalla configurazione dell'entità. Try it out esegue richieste reali: le operazioni di scrittura modificano dati. Logging invariato: evitare dati sensibili nei collaudi.",
     "license": {
       "name": "Humanativa Group",
       "url": "https://humanativaspa.it/"
@@ -18,6 +18,9 @@
   "security": [
     {
       "Authorization": []
+    },
+    {
+      "IntegrationKey": []
     }
   ],
   "tags": [
@@ -4474,8 +4477,8 @@
         "tags": [
           "HL7 Management"
         ],
-        "summary": "Method for receiving HL7 messages",
-        "description": "Method for receiving HL7 messages",
+        "summary": "HL7 v2.5 ADT A01/A04/A08, un messaggio ER7 con segmenti separati da CR. data contiene ACK HL7: AA solo su true, AE su errore applicativo, AR su rifiuto. MSA-2 conserva MSH-10. HTTP 400 se non interpretabile, 413 oltre 256 KiB. Autenticazione JWT oppure X-API-Key con permesso POST /v1/api/hl7/postMessageHL7/.",
+        "description": "HL7 v2.5 ADT A01/A04/A08, un messaggio ER7 con segmenti separati da CR. data contiene ACK HL7: AA solo su true, AE su errore applicativo, AR su rifiuto. MSA-2 conserva MSH-10. HTTP 400 se non interpretabile, 413 oltre 256 KiB. Autenticazione JWT oppure X-API-Key con permesso POST /v1/api/hl7/postMessageHL7/.",
         "operationId": "hl7",
         "parameters": [
           {
@@ -7651,6 +7654,12 @@
       }
     },
     "securitySchemes": {
+      "IntegrationKey": {
+        "type": "apiKey",
+        "description": "Credenziale per integrazione: tenant/profilo fissi e permessi esatti. Alternativa al JWT, mai insieme.",
+        "name": "X-API-Key",
+        "in": "header"
+      },
       "Authorization": {
         "type": "http",
         "description": "JWT locale firmato. Identità e tenant verificati; keyApi e KeySession non autenticano.",

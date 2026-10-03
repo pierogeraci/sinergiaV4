@@ -94,9 +94,12 @@ downstream e i limiti generali di upload/richiesta devono ancora essere completa
 
 ## HL7 e vincoli di sicurezza
 
-Il REST HL7 richiede JWT come gli altri endpoint applicativi. Il server TCP MLLP
-è un canale distinto, non descrivibile come un endpoint REST Swagger, e rimane
-da revisionare. L'integrazione basata su API key è anch'essa da revisionare.
+Il REST HL7 richiede JWT oppure `X-API-Key` con permesso esplicito. Le chiavi sono
+legate a tenant/profilo e possono essere revocate o ruotate senza riavvio.
+Il listener TCP MLLP non autenticato è disabilitato e non può essere riattivato
+con un flag. Il REST restituisce ACK AA/AE/AR in `data`, correlati al control ID.
+Vedere [Integrazioni e HL7](api-esterna-integrazioni-hl7.md) per provisioning,
+contratto dei messaggi e cambi di compatibilità.
 
 **Il logging non è stato modificato per richiesta dell'utente** e può ancora
 registrare credenziali, token e contenuti. Usare dati di collaudo; non considerare
