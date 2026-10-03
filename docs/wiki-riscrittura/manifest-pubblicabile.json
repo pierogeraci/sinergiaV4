@@ -1,8 +1,8 @@
 [
   {
     "path": "README.md",
-    "bytes": 7344,
-    "sha256": "1fc34422ff8f6af0b7f825769ed7f6d336bfe2ae5005f4fd6753726c9a2070a9"
+    "bytes": 7411,
+    "sha256": "ca1196003f81f4da70857084361550d21e3ad11645bfb5839cba3132a47b07e9"
   },
   {
     "path": "api-esterna-autenticazione.html",
@@ -126,8 +126,8 @@
   },
   {
     "path": "index.html",
-    "bytes": 15658,
-    "sha256": "193dc810fa683290dd21c0b8830e1be2c30a0ef554db74013f26a7dd4d33dd99"
+    "bytes": 15725,
+    "sha256": "a315c92b4feaf0c806ea7436bb67d031f87f5e3b9db750c80deb1fb43c16938f"
   },
   {
     "path": "installazione-ambienti.html",
@@ -256,13 +256,13 @@
   },
   {
     "path": "verifica-installazione-rocky.html",
-    "bytes": 11228,
-    "sha256": "577a77f9e8b94bcb26c35feaff91d3ead58f23b8431466657bd4eab57bc556e7"
+    "bytes": 39418,
+    "sha256": "bff788e2e0c51677708708476024c4302b6a67ea0da9e46e974855bc92ea659b"
   },
   {
     "path": "verifica-installazione-rocky.md",
-    "bytes": 3103,
-    "sha256": "7c85d2f3464c8e9eb149d99b90af09f37fad5be52525d4b00b56beee85add536"
+    "bytes": 27193,
+    "sha256": "e2d52fd79213ba48c803dd5760827288d5def83d6be9c2383e8a270309208de7"
   },
   {
     "path": "workflow.html",

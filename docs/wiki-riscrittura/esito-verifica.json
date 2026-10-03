@@ -3,10 +3,10 @@
   "archive_files": 45,
   "archive_hashes_unchanged": true,
   "published_files": 55,
-  "local_links_checked": 1293,
+  "local_links_checked": 1315,
   "html_pages": 26,
   "html_synchronized": true,
-  "markdown_headings": 314,
+  "markdown_headings": 328,
   "forbidden_matches": 1,
   "failures": [
     "Asset non ispezionabile o file inatteso: genera-manuale-rest.py",

@@ -9,7 +9,8 @@ I Markdown sono la fonte unica: rigenerare gli HTML con la
 ## Manuali principali
 
 * [Verifica e accesso all'installazione Rocky Linux](verifica-installazione-rocky.md)
-  — esito del controllo di avvio e accesso alle interfacce tramite tunnel SSH.
+  — avvio, tunnel SSH e smoke operativo con consenso, login Admin/Client,
+  configurazione minima, primo item, Business Central e pulizia mirata.
 
 * [Manuale dei servizi REST](manuale-servizi-rest.md) — guida all'integrazione,
   catalogo completo e utilizzo di Swagger.

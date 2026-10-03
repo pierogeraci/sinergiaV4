@@ -39,3 +39,17 @@ ha consentito il deployment sul server reale, conservando il login locale.
 di generazioni diverse per far caricare un provider inutilizzato. Un'eventuale
 richiesta SSO richiede una verifica dedicata, non l'applicazione cieca della
 preparazione locale.
+
+## Collaudo controllato dall'operatore
+
+Non presumere accessibilità del server LAN da Replit e non chiedere password
+in chat. I dati sintetici richiedono autorizzazione dell'operatore; identificarli
+per rimuovere esclusivamente quelli. Il doctor comunicato dal server non
+certifica login autenticati o percorsi applicativi.
+
+**Why:** il collaudo richiesto distingue esplicitamente avvio dei servizi,
+prove reali e procedure non eseguite, preservando l'installazione già avviata.
+
+**How to apply:** predisporre procedure sul server o attraverso tunnel SSH,
+tenere separati gli esiti documentali da quelli applicativi, e non trasformare
+l'assenza di accesso remoto in un'autorizzazione a creare dati altrove.

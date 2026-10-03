@@ -99,4 +99,4 @@
 - [Ruolo dell’API esterna](external-api-role.md) — sinergia-api è destinato all’interfaccia verso sistemi esterni; trattarlo come confine non fidato.
 - [Limiti del confine API](external-api-limits.md) — status distinti prima della traduzione legacy; quote locali non equivalgono a quote distribuite per cliente.
 - [Autenticazione GitHub](git-authentication.md) — integrazione Active e accesso Git sono distinti; Account Secret collegato e askpass temporaneo, senza credenziali negli URL.
-- [Installazione Rocky Linux](rocky-linux-installation.md) — nuova installazione senza storico; lezioni native su SELinux e provider di autenticazione locali.
+- [Installazione Rocky Linux](rocky-linux-installation.md) — senza storico; SELinux, provider locali e collaudo con consenso dell’operatore.
