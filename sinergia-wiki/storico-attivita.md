@@ -1,5 +1,10 @@
 # Storico delle attività
 
+[Indice](README.md) · [Componenti](componenti.md)
+
+Procedura ed esiti della verifica precedente; durante la riscrittura
+sono stati letti i sorgenti e gli SQL, senza rieseguire test o installer.
+
 Il widget Storia legge `/clients/users/profiles/histories/paged/` attraverso
 Client → Core → log-manager. L'ID numerico del profilo SQL non è più una
 condizione necessaria: la lettura usa tenant e profilo engine verificati con JWT.

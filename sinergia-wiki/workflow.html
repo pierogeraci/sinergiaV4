@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="generator" content="Sinergia — generazione documentale da Markdown">
+<title>Workflow: servizi e configurazione · Wiki Sinergia</title>
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light;--ink:#20344a;--accent:#24618b;--line:#dce5ec}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;background:#f3f6f9;color:var(--ink);font:16px/1.7 system-ui,sans-serif}
+a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:3px}
+a:focus-visible,summary:focus-visible{outline:3px solid #267ba8;outline-offset:4px}
+.skip{position:absolute;left:12px;top:-70px;background:white;padding:8px}.skip:focus{top:8px}
+header{background:#17364f;color:white;padding:22px 32px}header a{color:white}
+.brand{font-size:22px;font-weight:700;text-decoration:none}
+.edition{font-size:13px;opacity:.85;margin-left:16px}
+.layout{display:grid;grid-template-columns:280px minmax(0,1fr);max-width:1500px;margin:auto}
+aside{padding:28px 22px;border-right:1px solid var(--line)}
+aside details{position:sticky;top:24px}aside summary{cursor:pointer;font-weight:700}
+aside ul{padding:0;list-style:none;margin:12px 0}aside a{display:block;padding:7px 10px;
+line-height:1.4;font-size:14px;text-decoration:none;border-radius:5px}
+aside a[aria-current=page]{background:#e0ebf4;font-weight:700}
+main{min-width:0;background:white;margin:24px;padding:36px 44px;border-radius:8px}
+.format{font-size:13px;border-bottom:1px solid var(--line);padding-bottom:14px;color:#526a7d}
+.toc{background:#f3f7fb;padding:18px 24px;border-radius:6px;margin:24px 0}
+.toc summary{font-weight:700;cursor:pointer}.toc ul{margin:8px 0;padding-left:20px}
+h1{font-size:34px;line-height:1.25;margin:28px 0}h2{font-size:25px;line-height:1.4;
+margin-top:42px;border-top:1px solid var(--line);padding-top:24px}
+h3{font-size:20px;margin-top:30px}h4{font-size:17px}
+img{max-width:100%;height:auto}p,li,td,th{overflow-wrap:anywhere}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:20px 0}
+th,td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+th{background:#edf3f8}tr:nth-child(even){background:#fafcfe}
+.table-wrap{overflow-x:auto;margin:20px 0}.table-wrap table{margin:0;min-width:540px}
+code{font: .9em ui-monospace,Consolas,monospace;background:#edf2f6;padding:2px 5px}
+pre{background:#172c40;color:#eef4fa;padding:20px;border-radius:6px;overflow:auto;
+font-size:13px;line-height:1.6}pre code{background:none;padding:0;font-size:inherit}
+blockquote{border-left:4px solid var(--accent);margin:24px 0;padding:4px 20px;background:#f3f7fb}
+.diagram-source{font-size:13px;color:#526a7d;margin-bottom:-12px}
+footer{font-size:13px;color:#526a7d;border-top:1px solid var(--line);padding-top:20px;margin-top:40px}
+@media(max-width:850px){.layout{display:block}aside{border-right:0;border-bottom:1px solid var(--line)}
+aside details{position:static}main{margin:0;padding:24px}header{padding:18px 24px}
+.edition{display:block;margin:4px 0 0}h1{font-size:28px}.toc{padding:14px}}
+@media print{header,aside,.format,.toc,.skip{display:none}.layout{display:block}
+body,main{background:white;margin:0;padding:0}a{color:inherit}h2,h3{break-after:avoid}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f3f3;color:black}
+tr,img{break-inside:avoid}.table-wrap{overflow:visible}.table-wrap table{min-width:0}}
+</style>
+</head>
+<body>
+<a class="skip" href="#document-content">Salta al contenuto</a>
+<header><a class="brand" href="index.html">Sinergia · documentazione</a>
+<span class="edition">Edizione HTML · disponibile offline</span></header>
+<div class="layout">
+<aside><details open><summary>Capitoli e manuali</summary><nav aria-label="Documentazione"><ul><li><a href="index.html">Documentazione Sinergia</a></li>
+<li><a href="architettura.html">Panoramica e architettura</a></li>
+<li><a href="cataloghi-applicazioni-engine.html">Cataloghi e applicazioni sul nuovo engine</a></li>
+<li><a href="componenti.html">Componenti e flussi</a></li>
+<li><a href="eventi.html">Eventi e integrazioni</a></li>
+<li><a href="file-gridfs.html">File binari e GridFS</a></li>
+<li><a href="gitops.html">GitOps e gestione dei rilasci</a></li>
+<li><a href="identita-notifiche.html">Notifiche: identità del destinatario e collaudo</a></li>
+<li><a href="installazione-ambienti.html">Installazione e gestione degli ambienti</a></li>
+<li><a href="manuale-notifiche.html">Manuale delle notifiche Sinergia</a></li>
+<li><a href="manuale-regole.html">Manuale delle regole Java</a></li>
+<li><a href="manuale-sinergiadk.html">Manuale completo di SinergiaSDK</a></li>
+<li><a href="manuale-workflow-sinergia.html">Creare e utilizzare un workflow</a></li>
+<li><a href="modello-entita.html">Modello delle entità</a></li>
+<li><a href="modello-runtime.html">Istanze, gerarchie e versioni</a></li>
+<li><a href="persistenza.html">Persistenza e ricerca</a></li>
+<li><a href="sicurezza-identita.html">Identità e sicurezza</a></li>
+<li><a href="storico-attivita.html">Storico delle attività</a></li>
+<li><a href="sviluppo-test.html">Sviluppo e test</a></li>
+<li><a href="workflow.html" aria-current="page">Workflow: servizi e configurazione</a></li></ul></nav></details></aside>
+<main id="document-content">
+<p class="format">Stesso contenuto della <a href="workflow.md">versione Markdown</a>.
+HTML generato: aggiornare il Markdown e rigenerare entrambi i formati prima di pubblicare.</p>
+<details class="toc"><summary>In questa pagina</summary><ul><li><a href="#due-integrazioni-distinte">Due integrazioni distinte</a></li>
+<li><a href="#kie-server">KIE Server</a></li>
+<li><a href="#business-central-gestione-utenti">Business Central: gestione utenti</a></li>
+<li><a href="#configurare-e-avviare-un-processo">Configurare e avviare un processo</a></li>
+<li><a href="#salvataggio-e-task">Salvataggio e task</a></li>
+<li><a href="#compatibilità-e-diagnosi">Compatibilità e diagnosi</a></li></ul></details>
+<article><h1 id="workflow-servizi-e-configurazione">Workflow: servizi e configurazione</h1>
+<p><a href="index.html">Indice</a> · <a href="manuale-workflow-sinergia.html">Manuale operativo completo</a></p>
+<h2 id="due-integrazioni-distinte">Due integrazioni distinte</h2>
+<p>Business Central progetta/builda/distribuisce BPMN/KJAR e offre
+API amministrative utenti. KIE Server esegue processi e task.
+Namespace engine: <code>it.csa.sinergia.engine</code>.
+Non confondere l'amministrazione <code>/users</code> con avvio <code>/processes</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Port</th>
+<th>Adapter</th>
+<th>Factory</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>WorkflowEngineOutputPort</td>
+<td>JbpmWorkflowEngine</td>
+<td>KieServicesClientFactory</td>
+</tr>
+<tr>
+<td>JbpmnOutputPort</td>
+<td>JbpmnAdapter</td>
+<td>BusinessCentralClientFactory</td>
+</tr>
+</tbody>
+</table></div>
+<p>Configurazioni correnti: <code>KieServerConfig</code>, <code>BusinessCentralServerConfig</code>
+nel database <code>SinergiaEngine</code>, per tenant esplicito.
+URL server REST, credenziali, container/process ID e utente tecnico
+provengono da configurazione sicura. Niente fallback al tenant tecnico.
+Factory usa caching per tenant: dopo variazioni verificare invalidazione,
+non presumere aggiornamento immediato del client.</p>
+<h2 id="kie-server">KIE Server</h2>
+<p>La factory costruisce <code>KieServicesClient</code> con REST e marshaller JSON.
+Client specializzati: ProcessServicesClient, UserTaskServicesClient,
+QueryServicesClient, UIServicesClient.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Funzione</th>
+<th>Contratto</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>startProcess(containerId, processId, params, tenantId)</code></td>
+<td>Restituisce ID istanza</td>
+</tr>
+<tr>
+<td><code>getProcessInstance</code></td>
+<td>Optional dell'istanza secondo disponibilità</td>
+</tr>
+<tr>
+<td><code>isProcessCompleted</code>, <code>isProcessAborted</code></td>
+<td>Confronto con stato tecnico KIE</td>
+</tr>
+<tr>
+<td><code>getReadyTasks</code></td>
+<td>Task Ready per istanza</td>
+</tr>
+<tr>
+<td><code>getReservedTasks</code></td>
+<td>Task Reserved per istanza</td>
+</tr>
+<tr>
+<td><code>getTaskById</code></td>
+<td>Dettaglio task</td>
+</tr>
+<tr>
+<td><code>getProcessDefinitionNodes</code></td>
+<td>Nodi della definizione distribuita</td>
+</tr>
+<tr>
+<td><code>getProcessInstanceImage</code></td>
+<td>Immagine runtime dell'istanza</td>
+</tr>
+<tr>
+<td><code>getProcessImage</code></td>
+<td>Immagine definizione</td>
+</tr>
+<tr>
+<td><code>getDeployedProcesses</code></td>
+<td>Definizioni deployate, selezione della versione più recente e mapping a ProcessDefinitionModel</td>
+</tr>
+</tbody>
+</table></div>
+<p>Flusso per operazione: tenant→factory→client specializzato→REST KIE→
+modello nativo/Optional o TechnicalException con codice dedicato.
+Le immagini sono String restituite dal servizio, normalmente SVG/
+formato previsto dal client: non decodificare come Base64 senza
+verificarne il formato.</p>
+<p>HTTP 200 può contenere <code>type=FAILURE</code>, per esempio container assente.
+La verifica deve includere catalogo container, avvio del container,
+Process ID, deploy e istanza reale; healthcheck o sola porta non basta.</p>
+<h2 id="business-central-gestione-utenti">Business Central: gestione utenti</h2>
+<p>JbpmnAdapter usa <code>java.net.http.HttpClient</code>, ObjectMapper e Basic Auth:
+header <code>Authorization: Basic &lt;credenziali-codificate&gt;</code> costruito
+a runtime, mai pubblicato.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Metodo</th>
+<th>Endpoint relativo</th>
+<th>Input/output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>createUser(String newUserName, String tenantId)</code></td>
+<td>POST <code>/users</code></td>
+<td>JSON con nome utente, void/esito errore</td>
+</tr>
+<tr>
+<td><code>deleteUser(String userToDelete, String tenantId)</code></td>
+<td>DELETE <code>/users/{username}</code></td>
+<td>void/esito errore</td>
+</tr>
+<tr>
+<td><code>getAllUsers(String tenantId)</code></td>
+<td>GET <code>/users</code></td>
+<td>String[] convertito in List<string></string></td>
+</tr>
+</tbody>
+</table></div>
+<p>L'adapter considera successo HTTP 200 nei percorsi descritti.
+Base URL e slash devono essere normalizzati: una composizione
+<code>baseUrl + "users/"</code> senza slash produce endpoint invalido.
+Verificare il base path REST della distribuzione Business Central;
+questi percorsi non sono URL aziendali.</p>
+<p>Errori HTTP→WebApplicationException→HttpExceptionTranslator;
+I/O, parsing e runtime→TechnicalException, codici per create/delete/list.
+Il provisioning utente non prova che possa eseguire qualsiasi task:
+actor/group KIE e ACE applicative restano due livelli.</p>
+<h2 id="configurare-e-avviare-un-processo">Configurare e avviare un processo</h2>
+<p>La <a href="manuale-workflow-sinergia.html">guida HTML</a> conserva tutta la
+procedura: progettazione sequenziale, BPMN, output/mapping <code>esito</code>,
+build/deploy, azioni/permessi/Job/ACE, workflow Admin, avvio,
+transizioni, azioni senza cambio fase, automatismi e checklist.</p>
+<p>L'Admin non disegna BPMN. Seleziona container/processo già distribuiti,
+carica nodi e diagramma, collega policy e label. Salvare workflow e
+selezionarlo come default prima della pubblicazione.
+Le label cambiano testo, non grafo; default nuovo non migra istanze.</p>
+<h3 id="salvataggio-e-task">Salvataggio e task</h3>
+<p><code>saveItem</code> salva senza workflow. <code>save</code> su nuovo avvia il percorso
+creazione e primo task; su esistente aggiorna soltanto.
+<code>signal</code> richiede task valido, assegna/avvia/completa secondo stato
+Ready/Reserved/InProgress e riallinea taskSummary persistito.
+Il BPMN sceglie il nodo successivo. Il primo task pronto è quello
+selezionato dal servizio attuale: processi paralleli richiedono
+collaudo dedicato.</p>
+<p><code>assignTask</code> conserva proprietario applicativo come profilo,
+mentre il task KIE può essere assegnato all'utente tecnico.
+L'avanzamento aggiorna riepilogo/finale; ricaricare l'Item.
+Save e signal non sono una transazione unica: errore KIE dopo
+save può lasciare dati salvati ma fase invariata.</p>
+<h2 id="compatibilità-e-diagnosi">Compatibilità e diagnosi</h2>
+<p>Conservare container e definizioni necessari alle istanze aperte.
+Il servizio può consultare il default corrente per risolvere nodi:
+modificare il grafo con istanze attive può rompere avanzamento.
+Reapertura/ritorno deve avere percorso BPMN, non modifica manuale
+di task ID o proprietà <code>stato</code>.</p>
+<p>Prima di retry dopo timeout rileggere fase e task. Automatismi
+richiedono service/script task e autenticazione/error handling;
+un'azione nel Job non è un hook di ingresso.
+Con notifiche o integrazioni esterne progettare idempotenza.</p>
+<p>Il processo illustrativo non è stato installato o eseguito;
+la descrizione dell'adapter è verifica statica, non collaudo KIE.</p></article>
+<footer><a href="index.html">Indice del wiki</a> · Nessun servizio applicativo necessario per consultare questi documenti.</footer>
+</main></div>
+</body></html>

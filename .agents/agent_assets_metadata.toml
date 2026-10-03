@@ -14,3 +14,17 @@ mtime_ms = 1788795010817
 storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:47cfc78b-c213-4284-abe2-54f698601067/08c96d08-1a98-4f42-a95c-3c024e8a5b61/46c6ef23-0d23-40e3-8043-9987b8552e42"
 storage_version_token = "1788795228321700"
 content_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
+[[outputs]]
+id = "YUTpxpqmE1nKjygu1J_HT"
+uri = "file://docs/wiki-riscrittura/sinergia-wiki-pubblicabile.zip"
+type = "unspecified"
+title = "Wiki Sinergia — Markdown e HTML"
+description = "Documentazione completa in entrambi i formati. Estrarre il pacchetto e aprire index.html per la consultazione offline; archivio sorgente e rapporti di lavoro esclusi."
+logical_id = "c0793f2f-af0f-4884-a7ca-6a762b0f78fd"
+content_hash = "sha256:3f8dd137005a988f61103dc4a45d0c00e532cd34b3637de7b7311d6b62b64b40"
+size = 215352
+mtime_ms = 1791034725194
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/c0793f2f-af0f-4884-a7ca-6a762b0f78fd/9600de8a-0355-4894-bf2c-c069f96c848a"
+storage_version_token = "1791034769934879"
+content_type = "application/octet-stream"

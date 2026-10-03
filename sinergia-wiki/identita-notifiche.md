@@ -1,5 +1,11 @@
 # Notifiche: identità del destinatario e collaudo
 
+[Indice](README.md) · [Manuale notifiche](manuale-notifiche.md)
+
+Questa pagina conserva procedure e risultati riportati nella verifica
+precedente. Durante la riscrittura si è svolta lettura statica dei sorgenti:
+i test elencati non sono stati rieseguiti e nessun database è stato modificato.
+
 Le notifiche restano in PostgreSQL. Il destinatario è identificato dalla coppia
 `tenant_id` + `recipient_profile_id` (ObjectId hex del profilo engine).
 L'ID numerico SQL della notifica rimane invariato; il profilo SQL non è più necessario.

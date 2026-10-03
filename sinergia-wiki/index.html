@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="generator" content="Sinergia — generazione documentale da Markdown">
+<title>Documentazione Sinergia · Wiki Sinergia</title>
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light;--ink:#20344a;--accent:#24618b;--line:#dce5ec}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;background:#f3f6f9;color:var(--ink);font:16px/1.7 system-ui,sans-serif}
+a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:3px}
+a:focus-visible,summary:focus-visible{outline:3px solid #267ba8;outline-offset:4px}
+.skip{position:absolute;left:12px;top:-70px;background:white;padding:8px}.skip:focus{top:8px}
+header{background:#17364f;color:white;padding:22px 32px}header a{color:white}
+.brand{font-size:22px;font-weight:700;text-decoration:none}
+.edition{font-size:13px;opacity:.85;margin-left:16px}
+.layout{display:grid;grid-template-columns:280px minmax(0,1fr);max-width:1500px;margin:auto}
+aside{padding:28px 22px;border-right:1px solid var(--line)}
+aside details{position:sticky;top:24px}aside summary{cursor:pointer;font-weight:700}
+aside ul{padding:0;list-style:none;margin:12px 0}aside a{display:block;padding:7px 10px;
+line-height:1.4;font-size:14px;text-decoration:none;border-radius:5px}
+aside a[aria-current=page]{background:#e0ebf4;font-weight:700}
+main{min-width:0;background:white;margin:24px;padding:36px 44px;border-radius:8px}
+.format{font-size:13px;border-bottom:1px solid var(--line);padding-bottom:14px;color:#526a7d}
+.toc{background:#f3f7fb;padding:18px 24px;border-radius:6px;margin:24px 0}
+.toc summary{font-weight:700;cursor:pointer}.toc ul{margin:8px 0;padding-left:20px}
+h1{font-size:34px;line-height:1.25;margin:28px 0}h2{font-size:25px;line-height:1.4;
+margin-top:42px;border-top:1px solid var(--line);padding-top:24px}
+h3{font-size:20px;margin-top:30px}h4{font-size:17px}
+img{max-width:100%;height:auto}p,li,td,th{overflow-wrap:anywhere}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:20px 0}
+th,td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+th{background:#edf3f8}tr:nth-child(even){background:#fafcfe}
+.table-wrap{overflow-x:auto;margin:20px 0}.table-wrap table{margin:0;min-width:540px}
+code{font: .9em ui-monospace,Consolas,monospace;background:#edf2f6;padding:2px 5px}
+pre{background:#172c40;color:#eef4fa;padding:20px;border-radius:6px;overflow:auto;
+font-size:13px;line-height:1.6}pre code{background:none;padding:0;font-size:inherit}
+blockquote{border-left:4px solid var(--accent);margin:24px 0;padding:4px 20px;background:#f3f7fb}
+.diagram-source{font-size:13px;color:#526a7d;margin-bottom:-12px}
+footer{font-size:13px;color:#526a7d;border-top:1px solid var(--line);padding-top:20px;margin-top:40px}
+@media(max-width:850px){.layout{display:block}aside{border-right:0;border-bottom:1px solid var(--line)}
+aside details{position:static}main{margin:0;padding:24px}header{padding:18px 24px}
+.edition{display:block;margin:4px 0 0}h1{font-size:28px}.toc{padding:14px}}
+@media print{header,aside,.format,.toc,.skip{display:none}.layout{display:block}
+body,main{background:white;margin:0;padding:0}a{color:inherit}h2,h3{break-after:avoid}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f3f3;color:black}
+tr,img{break-inside:avoid}.table-wrap{overflow:visible}.table-wrap table{min-width:0}}
+</style>
+</head>
+<body>
+<a class="skip" href="#document-content">Salta al contenuto</a>
+<header><a class="brand" href="index.html">Sinergia · documentazione</a>
+<span class="edition">Edizione HTML · disponibile offline</span></header>
+<div class="layout">
+<aside><details open><summary>Capitoli e manuali</summary><nav aria-label="Documentazione"><ul><li><a href="index.html" aria-current="page">Documentazione Sinergia</a></li>
+<li><a href="architettura.html">Panoramica e architettura</a></li>
+<li><a href="cataloghi-applicazioni-engine.html">Cataloghi e applicazioni sul nuovo engine</a></li>
+<li><a href="componenti.html">Componenti e flussi</a></li>
+<li><a href="eventi.html">Eventi e integrazioni</a></li>
+<li><a href="file-gridfs.html">File binari e GridFS</a></li>
+<li><a href="gitops.html">GitOps e gestione dei rilasci</a></li>
+<li><a href="identita-notifiche.html">Notifiche: identità del destinatario e collaudo</a></li>
+<li><a href="installazione-ambienti.html">Installazione e gestione degli ambienti</a></li>
+<li><a href="manuale-notifiche.html">Manuale delle notifiche Sinergia</a></li>
+<li><a href="manuale-regole.html">Manuale delle regole Java</a></li>
+<li><a href="manuale-sinergiadk.html">Manuale completo di SinergiaSDK</a></li>
+<li><a href="manuale-workflow-sinergia.html">Creare e utilizzare un workflow</a></li>
+<li><a href="modello-entita.html">Modello delle entità</a></li>
+<li><a href="modello-runtime.html">Istanze, gerarchie e versioni</a></li>
+<li><a href="persistenza.html">Persistenza e ricerca</a></li>
+<li><a href="sicurezza-identita.html">Identità e sicurezza</a></li>
+<li><a href="storico-attivita.html">Storico delle attività</a></li>
+<li><a href="sviluppo-test.html">Sviluppo e test</a></li>
+<li><a href="workflow.html">Workflow: servizi e configurazione</a></li></ul></nav></details></aside>
+<main id="document-content">
+<p class="format">Stesso contenuto della <a href="README.md">versione Markdown</a>.
+HTML generato: aggiornare il Markdown e rigenerare entrambi i formati prima di pubblicare.</p>
+<details class="toc"><summary>In questa pagina</summary><ul><li><a href="#manuali-principali">Manuali principali</a></li>
+<li><a href="#destinatari">Destinatari</a></li>
+<li><a href="#wiki-sinergia">Wiki Sinergia</a></li>
+<li><a href="#come-interpretare-le-indicazioni">Come interpretare le indicazioni</a></li>
+<li><a href="#convenzioni-e-confini">Convenzioni e confini</a></li>
+<li><a href="#indice">Indice</a></li></ul></details>
+<article><h1 id="documentazione-sinergia">Documentazione Sinergia</h1>
+<p>La documentazione è disponibile negli stessi contenuti in <strong>Markdown</strong>
+e <strong><a href="index.html">HTML navigabile</a></strong>, consultabile anche offline.
+Quando si aggiorna una pagina, aggiornare entrambi i formati.
+I Markdown sono la fonte unica: rigenerare gli HTML con la
+<a href="gitops.html#pubblicazione-documentale">procedura documentale</a>.</p>
+<h2 id="manuali-principali">Manuali principali</h2>
+<ul>
+<li>
+<p><a href="storico-attivita.html">Storico delle attività</a> — identità engine, paginazione,
+  installazione e gestione degli errori del widget Storia.</p>
+</li>
+<li>
+<p><a href="cataloghi-applicazioni-engine.html">Cataloghi e applicazioni sul nuovo engine</a> —
+  configurazione, identità, preferenze per profilo e collaudo.</p>
+</li>
+<li>
+<p><a href="identita-notifiche.html">Identità delle notifiche</a> — autorizzazione e collaudo
+  senza dipendenza dai profili numerici SQL.</p>
+</li>
+<li>
+<p><a href="manuale-notifiche.html">Manuale delle notifiche</a> — come creare notifiche
+  semplici o collegate a un item, inviarle a più profili, proteggerle e
+  verificarne la persistenza fino alla Client UI.</p>
+</li>
+<li><a href="manuale-sinergiadk.html">Manuale completo di SinergiaSDK</a> — API disponibile nelle
+  regole e nelle azioni: item, workflow, regole, azioni, email, notifiche,
+  contesto utente, ricerca, logging e modalità read-only.</li>
+</ul>
+<h2 id="destinatari">Destinatari</h2>
+<p>I manuali sono rivolti a:</p>
+<ul>
+<li>sviluppatori che scrivono regole o azioni Janino;</li>
+<li>amministratori che configurano workflow e notifiche;</li>
+<li>tecnici che devono verificare la catena fra microservizi;</li>
+<li>chi mantiene la Client UI o i servizi backend Sinergia.</li>
+</ul>
+<p>Gli esempi riflettono l'API attualmente esposta da
+<code>sinergia-engine/src/main/java/it/csa/sinergia/engine/application/outputport/SinergiaSDK.java</code>.</p>
+<h1 id="wiki-sinergia">Wiki Sinergia</h1>
+<p>Documentazione tecnica e operativa della piattaforma Sinergia, con namespace CSA.
+Destinatari: sviluppatori, amministratori del modello applicativo, operatori
+degli ambienti e responsabili del collaudo.</p>
+<h2 id="come-interpretare-le-indicazioni">Come interpretare le indicazioni</h2>
+<ul>
+<li><strong>Verificato staticamente</strong>: comportamento riscontrato nei sorgenti o nella
+  configurazione disponibile. Non implica esecuzione dello stack.</li>
+<li><strong>Esempio non collaudato</strong>: codice, payload o procedura da adattare e provare
+  in un ambiente isolato; nomi applicativi e ID illustrativi non sono fixture.</li>
+<li><strong>Da confermare nell'ambiente</strong>: endpoint remoti, chart, topologia, credenziali,
+  autorizzazioni operative e stato dei cluster non verificati dal wiki.</li>
+<li><strong>Prova precedente riportata</strong>: esito descritto in un manuale recente; non è
+  una prova rieseguita durante questa riscrittura.</li>
+</ul>
+<p>La verifica di questa edizione è documentale e statica. Non sono stati avviati
+servizi applicativi, effettuati deployment, creati database o eseguiti test
+applicativi. Un server documentale temporaneo è stato usato soltanto
+per ispezionare HTML e SVG.
+La compilazione di una regola non prova né la sua associazione né il suo
+comportamento autorizzativo.</p>
+<h2 id="convenzioni-e-confini">Convenzioni e confini</h2>
+<p>Il package engine è <code>it.csa.sinergia.engine</code>; gli altri moduli usano
+<code>it.csa.sinergia.*</code>, la libreria condivisa <code>it.csa.sinergia.utils</code>.
+I nomi pubblicati sono quelli canonici per <strong>nuove installazioni</strong>.
+Un identificativo descritto dal contratto ma non ancora allineato in un
+particolare sorgente non costituisce un alias utilizzabile: verificare la
+distribuzione prima di eseguire lo snippet.</p>
+<p>Tenant, database tecnico, organizzazione SQL e namespace Kubernetes sono
+concetti distinti. Il database tecnico è <code>SinergiaEngine</code>; un tenant può
+chiamarsi <code>master</code>. Gli schemi SQL applicativi sono <code>sinergia_user_manager</code>,
+<code>sinergia_entity</code> e <code>sinergia_configurator</code>; <code>user_login</code> appartiene allo
+user manager. Non creare uno schema Client alternativo.</p>
+<p>I nomi generici e dei prodotti terzi (MongoDB, GridFS, Keycloak, jBPM,
+Business Central, GitLab, ArgoCD) restano tali. Non si deducono da questa
+documentazione diritti sui marchi o attribuzioni societarie.</p>
+<p>I collegamenti del wiki sono locali e relativi. Il pacchetto pubblicabile
+contiene solo le pagine elencate e gli asset correnti: materiale sorgente e
+rapporto di copertura restano separati. Per il confezionamento usare la
+procedura di <a href="gitops.html#pubblicazione-documentale">pubblicazione documentale</a>.</p>
+<h2 id="indice">Indice</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Sezione</th>
+<th>Contenuti</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="architettura.html">Panoramica e architettura</a></td>
+<td>Finalità, componenti logici, architettura esagonale, CQRS light, stack e diagramma</td>
+</tr>
+<tr>
+<td><a href="componenti.html">Componenti e flussi</a></td>
+<td>Engine, API, Client, Core, Entity, Configurator, User Manager, log-manager, communicator e frontend</td>
+</tr>
+<tr>
+<td><a href="sviluppo-test.html">Sviluppo e test</a></td>
+<td>Package, porte, mapper, estensioni, composizione Spring, errori e strategia di verifica</td>
+</tr>
+<tr>
+<td><a href="modello-entita.html">Modello delle entità</a></td>
+<td>Schema di configurazione, proprietà, contenuti, Job, permessi, azioni, policy, layout e workflow</td>
+</tr>
+<tr>
+<td><a href="modello-runtime.html">Istanze, gerarchie e versioni</a></td>
+<td>Item, DTO, ereditarietà, relazioni di utilizzo, persistenza e ciclo delle versioni</td>
+</tr>
+<tr>
+<td><a href="persistenza.html">Persistenza e ricerca</a></td>
+<td>Database per tenant, CRUD, audit, soft delete, query, array, Mongock e prima installazione</td>
+</tr>
+<tr>
+<td><a href="file-gridfs.html">File e GridFS</a></td>
+<td>Upload, metadati, lettura, paginazione, versionamento, cancellazione, ripristino e thumbnail</td>
+</tr>
+<tr>
+<td><a href="sicurezza-identita.html">Identità e sicurezza</a></td>
+<td>Keycloak, autenticazione locale, gruppi, ruoli, profili, application role e ACE</td>
+</tr>
+<tr>
+<td><a href="workflow.html">Workflow</a></td>
+<td>Business Central, KIE Server, adapter, configurazione e avanzamento</td>
+</tr>
+<tr>
+<td><a href="manuale-workflow-sinergia.html">Manuale operativo workflow</a></td>
+<td>Guida completa stampabile: BPMN, azioni, permessi, avvio, transizioni, automatismi e diagnostica</td>
+</tr>
+<tr>
+<td><a href="manuale-regole.html">Regole Java</a></td>
+<td>Janino, sette utilizzi, configurazione Admin, contratti di ritorno ed esempi</td>
+</tr>
+<tr>
+<td><a href="manuale-sinergiadk.html">SinergiaSDK</a></td>
+<td>Tutti i metodi pubblici per item, workflow, ricerca, contesto, email, notifiche e test read-only</td>
+</tr>
+<tr>
+<td><a href="eventi.html">Eventi e integrazioni</a></td>
+<td>CloudEvents, publisher, event store, listener, sincronizzazione ed errori</td>
+</tr>
+<tr>
+<td><a href="manuale-notifiche.html">Notifiche</a></td>
+<td>Produzione, payload, collegamenti, collaboratori, persistenza e diagnosi</td>
+</tr>
+<tr>
+<td><a href="identita-notifiche.html">Identità delle notifiche</a></td>
+<td>JWT, tenant/profilo engine, isolamento delle caselle e installazione esplicita</td>
+</tr>
+<tr>
+<td><a href="cataloghi-applicazioni-engine.html">Cataloghi e applicazioni</a></td>
+<td>Endpoint engine, tab, ricerca, preferenze e caricamento Client</td>
+</tr>
+<tr>
+<td><a href="storico-attivita.html">Storico delle attività</a></td>
+<td>Proprietà delle attività, paginazione, archiviazione ed errori del widget</td>
+</tr>
+<tr>
+<td><a href="installazione-ambienti.html">Installazione e ambienti</a></td>
+<td>Database nuovi, prerequisiti, runtime esplicito, locale, Kubernetes/AKS, bootstrap e diagnostica</td>
+</tr>
+<tr>
+<td><a href="gitops.html">GitOps e gestione dei rilasci</a></td>
+<td>Repository, pipeline, branching, onboarding e replica degli ambienti</td>
+</tr>
+</tbody>
+</table></div></article>
+<footer><a href="index.html">Indice del wiki</a> · Nessun servizio applicativo necessario per consultare questi documenti.</footer>
+</main></div>
+</body></html>

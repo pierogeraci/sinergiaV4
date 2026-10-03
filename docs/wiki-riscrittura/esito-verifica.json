@@ -1,0 +1,13 @@
+{
+  "sources": 52,
+  "archive_files": 45,
+  "archive_hashes_unchanged": true,
+  "published_files": 41,
+  "local_links_checked": 867,
+  "html_pages": 20,
+  "html_synchronized": true,
+  "markdown_headings": 214,
+  "forbidden_matches": 0,
+  "failures": [],
+  "verification": "Documentale/offline; nessun test applicativo, deploy o database avviato"
+}

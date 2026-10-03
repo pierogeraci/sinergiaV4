@@ -1,5 +1,10 @@
 # Manuale delle notifiche Sinergia
 
+[Indice](README.md) · [Identità e isolamento](identita-notifiche.md)
+
+Verifica statica; esempi non collaudati. Per identità e accessi vale il
+contratto tenant/profilo engine, non il solo profilo SQL.
+
 ## 1. Scopo
 
 Questo manuale spiega come generare una notifica interna nell'applicazione Sinergia,
@@ -30,7 +35,7 @@ sinergia-core
               v
 sinergia-user-manager
               |
-              | verifica mittente/destinatario e organizzazione
+              | verifica identità engine e tenant
               | INSERT in ana_ntf_tab
               v
 Client UI
@@ -55,13 +60,14 @@ Prima di creare una notifica devono essere veri tutti i seguenti punti:
 
 1. La regola o azione viene eseguita nel contesto di `sinergia-engine`.
 2. È disponibile l'istanza `sinergiaSDK` nei parametri della regola.
-3. Il mittente esiste nella stessa organizzazione della richiesta.
-4. Il destinatario è un **profilo** esistente nella stessa organizzazione.
+3. Il mittente è verificato nell'engine nel tenant autorizzato.
+4. Il destinatario è un **profilo engine** corrente e abilitato nello stesso tenant.
 5. Il testo non è vuoto.
 6. Per una notifica con link, l'item ha un ID valido.
 7. `sinergia-core`, `sinergia-user-manager` e `sinergia-configurator` sono raggiungibili.
-8. Se è attiva la protezione B2B, la stessa `INTERNAL_API_KEY` è configurata
-   sia sul chiamante (`sinergia-engine`) sia su `sinergia-core`.
+8. Una chiamata senza sessione utente usa `INTERNAL_API_KEY` configurata
+   coerentemente nei servizi coinvolti e identità valide.
+   Una chiave non configurata non concede accesso.
 
 ### Identificativi da usare
 
@@ -69,8 +75,8 @@ I primi due argomenti dei metodi sono identificativi tecnici, non nomi utente:
 
 | Argomento | Significato | Usarlo per |
 |---|---|---|
-| `userSenderId` | `jcrUUID` dell'utente che genera la notifica | mittente |
-| `profileReceiverId` | `jcrUUID` del profilo destinatario | destinatario |
+| `userSenderId` | ID dell'utente engine nel contesto verificato | mittente |
+| `profileReceiverId` | ObjectId hex del profilo engine destinatario | destinatario |
 | `itemId` | ID MongoDB dell'item, rappresentato come stringa | link all'item |
 
 Non usare al posto di `profileReceiverId` l'ID del ruolo, del gruppo o
@@ -87,11 +93,8 @@ void notify(String userSenderId, String profileReceiverId, String text)
 Esempio in una regola Janino:
 
 ```java
-package rules;
-
 import it.csa.sinergia.engine.application.outputport.SinergiaSDK;
 import it.csa.sinergia.engine.domain.model.Item;
-import it.csa.sinergia.engine.domain.service.SinergiaSDKImpl;
 
 import java.util.List;
 import java.util.Map;
@@ -104,15 +107,21 @@ public class NotifyUserRule {
     private Item item;
 
     private void setParameters(Map parameters) {
-        sinergiaSDK = (SinergiaSDKImpl) parameters.get(SINERGIA_SDK);
-        item = (Item) ((List) parameters.get(ITEM_LIST)).get(0);
+        sinergiaSDK = (SinergiaSDK) parameters.get(SINERGIA_SDK);
+        Object raw = parameters.get(ITEM_LIST);
+        if (sinergiaSDK == null || !(raw instanceof List)
+            || ((List) raw).size() != 1
+            || !(((List) raw).get(0) instanceof Item)) {
+            throw new IllegalArgumentException("SDK e item valido richiesti");
+        }
+        item = (Item) ((List) raw).get(0);
     }
 
     public Object run(Map parameters) {
         setParameters(parameters);
 
         String senderId = (String) item.getCurrentUserInfo().get(CURRENT_USER);
-        String receiverProfileId = "jcr-uuid-del-profilo-destinatario";
+        String receiverProfileId = "PROFILE_ID_DA_CONFIGURARE";
 
         sinergiaSDK.notify(
                 senderId,
@@ -146,7 +155,7 @@ Esempio:
 
 ```java
 String senderId = (String) item.getCurrentUserInfo().get(CURRENT_USER);
-String receiverProfileId = "jcr-uuid-del-profilo-destinatario";
+String receiverProfileId = "PROFILE_ID_DA_CONFIGURARE";
 
 sinergiaSDK.notifyLinkItem(
         senderId,
@@ -181,8 +190,8 @@ chiamata per ogni profilo:
 
 ```java
 List<String> receiverProfiles = List.of(
-        "jcr-uuid-profilo-uno",
-        "jcr-uuid-profilo-due"
+        "PROFILE_ID_UNO_DA_CONFIGURARE",
+        "PROFILE_ID_DUE_DA_CONFIGURARE"
 );
 
 String senderId = (String) item.getCurrentUserInfo().get(CURRENT_USER);
@@ -224,8 +233,8 @@ Esempio:
 
 ```json
 {
-  "userJcrUUIDNotificationSender": "jcr-uuid-utente-mittente",
-  "userProfileJcrUUID": "jcr-uuid-profilo-destinatario",
+  "userJcrUUIDNotificationSender": "USER_ID_DA_CONFIGURARE",
+  "userProfileJcrUUID": "PROFILE_ID_DA_CONFIGURARE",
   "message": "È richiesta la tua approvazione.",
   "itemJcrUUID": "651f2c9b7d2e4a0001a2b3c4",
   "itemTitle": "Fattura 2026/001",
@@ -246,7 +255,7 @@ POST /sinergia-core/core/notifications/
 Content-Type: application/json
 ```
 
-La protezione opzionale usa l'header:
+Per produttori senza sessione utente la protezione usa l'header:
 
 ```text
 x-internal-api-key: <valore condiviso>
@@ -256,16 +265,16 @@ Configurazione consigliata:
 
 ```text
 # sinergia-engine
-INTERNAL_API_KEY=valore-condiviso
+INTERNAL_API_KEY=SEGRETO_DA_GESTORE_AUTORIZZATO
 
 # sinergia-core
-INTERNAL_API_KEY=valore-condiviso
+INTERNAL_API_KEY=SEGRETO_DA_GESTORE_AUTORIZZATO
 ```
 
 La chiave non deve essere scritta nel codice, nei commit, nei payload o nei
-log. Se `security.internal.api-key` è vuota, il comportamento storico resta
-compatibile: la chiamata viene accettata e `sinergia-core` registra un warning.
-Per ambienti esposti è preferibile valorizzare la chiave.
+log. Una chiave non configurata non concede accesso. Con sessione utente
+vanno verificati JWT e record engine. Le credenziali di servizio non
+consentono lettura delle caselle. Non usare placeholder come chiave reale.
 
 ### Attenzione al rilascio
 
@@ -275,12 +284,16 @@ Configurare la stessa chiave sui due servizi nello stesso rilascio.
 
 ## 10. Persistenza e stato iniziale
 
-`sinergia-user-manager` verifica che mittente e destinatario appartengano alla
-stessa organizzazione e poi salva la notifica nella tabella:
+`sinergia-user-manager` verifica mittente e destinatario engine abilitato
+nello stesso tenant e poi salva la notifica nella tabella:
 
 ```text
 ana_ntf_tab
 ```
+
+La proprietà è `tenant_id` + `recipient_profile_id`, ObjectId hex.
+ID notifica numerico SQL; mittente SQL come arricchimento facoltativo.
+Non è richiesto un profilo SQL corrispondente.
 
 Il record viene creato inizialmente come **non letto**. Il flag visualizzato
 dalla UI è:
@@ -308,7 +321,8 @@ fuori dall'intervallo temporale o oltre il limite configurato.
 
 ### 12.1 Controllo dei servizi
 
-Per una verifica locale avviare almeno:
+Per una verifica live autorizzata preparare i servizi e il runtime
+esplicito dei database nuovi, includendo:
 
 1. infrastructure;
 2. `sinergia-user-manager`;
@@ -321,16 +335,20 @@ anche se il codice della notifica è corretto.
 
 ### 12.2 Chiamata HTTP di prova
 
-Sostituire gli UUID con valori presenti nella stessa organizzazione:
+Esempio non eseguito. Sostituire URL e ID con valori autorizzati
+nel medesimo tenant. `SINERGIA_CORE_URL` comprende `/sinergia-core`;
+tenant e identità seguono [Identità](identita-notifiche.md).
+Non usare shell con tracing attivo né stampare il segreto:
 
 ```bash
 curl -i -X POST \
-  http://localhost:8088/sinergia-core/core/notifications/ \
+  "$SINERGIA_CORE_URL/core/notifications/" \
   -H 'Content-Type: application/json' \
-  -H 'x-internal-api-key: <chiave-se-configurata>' \
+  -H "x-internal-api-key: $INTERNAL_API_KEY" \
+  -H "x-tenant-id: $TENANT_ID" \
   -d '{
-    "userJcrUUIDNotificationSender": "local-admin-uuid-001",
-    "userProfileJcrUUID": "6a805ce18540b645f1c08b45",
+    "userJcrUUIDNotificationSender": "USER_ID_DA_CONFIGURARE",
+    "userProfileJcrUUID": "PROFILE_ID_DA_CONFIGURARE",
     "message": "Verifica notifica interna",
     "itemJcrUUID": "651f2c9b7d2e4a0001a2b3c4",
     "itemTitle": "Documento di prova",
@@ -348,8 +366,9 @@ Il nome delle colonne tecniche è:
 ```sql
 SELECT
     ide_ntf,
+    tenant_id,
+    recipient_profile_id,
     ide_utn_cre_ntf,
-    ide_pfl_utn,
     msg_ntf,
     jcr_uuid_ite,
     tit_ite,
@@ -362,7 +381,9 @@ ORDER BY ide_ntf DESC;
 Il link all'item deve comparire nella colonna `jcr_uuid_ite`, il titolo in
 `tit_ite` e il flag iniziale deve essere `0`.
 
-Eliminare sempre i record creati per una prova manuale.
+La query è read-only amministrativa, non API di lettura di una casella.
+Filtrare tenant/profilo o ID fixture prima dell'uso su dati condivisi.
+Eliminare esclusivamente i record identificati della prova, non la tabella.
 
 ## 13. Diagnosi degli errori
 
@@ -373,7 +394,7 @@ Eliminare sempre i record creati per una prova manuale.
 | `404` | URL senza context path oppure endpoint errato | usare `/sinergia-core/core/notifications/` |
 | `401`/`403` | chiave mancante o errata | confrontare `INTERNAL_API_KEY` sui due servizi |
 | `500` con `Connection refused` verso configurator | `sinergia-configurator` spento | avviare il servizio |
-| risposta positiva ma nessun record | destinatario/mittente non trovati o organizzazione diversa | verificare i `jcrUUID` e l'organizzazione |
+| risposta positiva ma nessun record | identità invalide, tenant diverso o errore inoltro | verificare identità engine e tenant |
 | record presente ma senza link | contratto DTO divergente | usare `itemJcrUUID` in tutti i moduli |
 | database con record ma pannello vuoto | profilo errato, filtri temporali/quantità o errore UI | controllare il profilo e le chiamate paginated |
 
@@ -384,15 +405,15 @@ registrare il testo completo della notifica, email, payload intero o la chiave
 ## 14. Checklist prima del rilascio
 
 - [ ] Il metodo scelto è `notify` o `notifyLinkItem` in base all'esigenza.
-- [ ] Il mittente è il `jcrUUID` dell'utente, non l'username.
-- [ ] Il destinatario è il `jcrUUID` del profilo, non il ruolo o il gruppo.
+- [ ] Il mittente è l'ID dell'utente engine verificato, non l'username.
+- [ ] Il destinatario è l'ObjectId hex del profilo engine, non ruolo/gruppo.
 - [ ] L'item ha un ID prima di chiamare `notifyLinkItem`.
 - [ ] Il campo è `itemJcrUUID` in engine, core, user-manager e Client UI.
 - [ ] `INTERNAL_API_KEY` è configurata in modo coerente sui servizi che
   partecipano alla chiamata.
 - [ ] Sono avviati `sinergia-core`, `sinergia-user-manager` e `sinergia-configurator`.
-- [ ] È stata eseguita una prova con un destinatario reale della stessa
-  organizzazione.
+- [ ] È stata eseguita una prova autorizzata con destinatario engine
+  abilitato dello stesso tenant.
 - [ ] Il record è stato verificato nel database e il link è stato aperto dalla
   Client UI.
 - [ ] I dati della prova manuale sono stati rimossi.

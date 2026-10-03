@@ -1,5 +1,12 @@
 # Manuale completo di `SinergiaSDK`
 
+[Indice](README.md) · [Regole](manuale-regole.md) · [Workflow](workflow.md)
+
+Verifica statica dell'interfaccia e dell'implementazione. Tutti gli snippet
+sono esempi non collaudati; i frammenti presuppongono imports e contesto
+illustrati nelle rispettive sezioni. I nomi delle collection sono esempi
+per una definizione corrispondente, non entità create dal manuale.
+
 ## 1. Scopo e nomi
 
 `SinergiaSDK` è l'API a disposizione delle regole e delle azioni eseguite da
@@ -22,11 +29,8 @@ Una regola deve esporre il metodo pubblico `run(Map parameters)`. Questo
 esempio recupera lo SDK, l'item e il logger:
 
 ```java
-package rules;
-
 import it.csa.sinergia.engine.application.outputport.SinergiaSDK;
 import it.csa.sinergia.engine.domain.model.Item;
-import it.csa.sinergia.engine.domain.service.SinergiaSDKImpl;
 import org.slf4j.Logger;
 
 import java.util.List;
@@ -40,7 +44,7 @@ public class MyRule {
     private Logger logger;
 
     private void setParameters(Map parameters) {
-        sinergiaSDK = (SinergiaSDKImpl) parameters.get(SINERGIA_SDK);
+         sinergiaSDK = (SinergiaSDK) parameters.get(SINERGIA_SDK);
         List items = (List) parameters.get(ITEM_LIST);
         if (items == null || items.isEmpty()) {
             throw new IllegalArgumentException("La regola richiede un item");
@@ -60,6 +64,8 @@ public class MyRule {
 
 La classe concreta è `SinergiaSDKImpl`; per le regole è normalmente sufficiente
 dipendere dall'interfaccia `SinergiaSDK`.
+Chiamare la regola `MyRule` come la classe. Se si aggiunge `package rules`,
+il nome caricato deve invece essere `rules.MyRule`.
 
 ### Parametri comuni
 
@@ -113,8 +119,11 @@ Item save(Item item, Map<String, Object> parameters)
 ```
 
 API generale: crea l'item quando manca l'ID e aggiorna quello esistente
-altrimenti. La creazione segue il flusso di creazione e può avviare il workflow
-configurato.
+altrimenti. Su item nuovo segue il flusso di creazione con avvio del workflow
+configurato, che deve avere container/processo e contesto validi.
+Su item esistente non avvia un processo assente. Il percorso di creazione
+non è equivalente al salvataggio condiviso di `saveItem`: verificare titolo,
+validazione e asset nel collaudo specifico.
 
 ```java
 Map<String, Object> saveParameters = new HashMap<>();
@@ -204,9 +213,14 @@ workflowParams.put("priorita", "ALTA");
 sinergiaSDK.signal(item, workflowParams);
 ```
 
-I parametri devono corrispondere a quelli attesi dal processo configurato.
-`assignTask` assegna il task corrente al profilo indicato; il profilo deve
-essere compatibile con il workflow e con le autorizzazioni configurate.
+I parametri sono output del task: devono avere il mapping alla variabile
+BPMN. `assignTask` usa un ID di profilo, non uno username, malgrado il
+parametro dell'interfaccia sia denominato `userId`. Il riepilogo persistito
+conserva il proprietario applicativo; KIE può usare l'utente tecnico.
+Il servizio verifica Item e task e aggiorna il riepilogo: non presumere
+che questa chiamata equivalga a un nuovo controllo ACE su una scelta
+arbitraria del destinatario. La regola chiamante deve applicare i vincoli
+di assegnazione. Dopo signal ricaricare, senza risalvare il payload precedente.
 
 ## 6. Esecuzione dinamica
 
@@ -244,6 +258,9 @@ Object executeAction(String name, Item item,
 Il metodo aggiunge alla mappa `ITEM_LIST`, `taskId` e `instanceId` ricavati
 dall'item. La mappa viene modificata: non condividerla fra esecuzioni
 concorrenti.
+Risolve una **regola per nome**, non un pulsante autorizzato; non ripete
+il controllo della policy dell'azione ordinaria. L'autorizzazione della
+chiamata annidata resta responsabilità del percorso esterno.
 
 ## 7. Email
 
@@ -283,7 +300,7 @@ all'item, che deve essere già persistito e avere un ID.
 String senderId = (String) item.getCurrentUserInfo().get(CURRENT_USER);
 sinergiaSDK.notifyLinkItem(
     senderId,
-    "jcr-uuid-profilo-destinatario",
+    "PROFILE_ID_DA_CONFIGURARE",
     "Il documento richiede la tua approvazione.",
     item
 );
@@ -350,8 +367,9 @@ e `CONTAINS`. Le condizioni logiche comprendono:
 | Condizione | Significato |
 |---|---|
 | `AND` | filtro secondo le regole del mapper |
-| `OR` | alternativa secondo il mapping legacy |
+| `OR` | alternativa secondo il mapping compatibile |
 | `OR_GROUPED` | gruppo `$or` racchiuso in `$and` con gli altri vincoli |
+| `AND_MANDATORY` | vincolo obbligatorio in AND con il risultato complessivo |
 
 Per una ricerca testuale su più campi, usare `OR_GROUPED`:
 
@@ -404,7 +422,7 @@ notificare soltanto nell'esecuzione reale.
 | `deleteItemById`, `deleteItem`, `deleteItems`, `deleteItemsByIds` | cancellazione logica | bloccato |
 | `signal`, `assignTask` | operazioni workflow | bloccato |
 | `executeRule` | esegue una regola Janino | consentito con SDK read-only |
-| `executeAction` | esegue un'azione Janino | bloccato |
+| `executeAction` | esegue una regola per nome nel contesto item | bloccato |
 | metodi `send*Mail` | invia email | bloccato |
 | `notify`, `notifyLinkItem` | invia una notifica | bloccato |
 | `getCurrent*`, `search` | legge contesto o item | consentito |

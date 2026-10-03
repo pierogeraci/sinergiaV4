@@ -1,0 +1,207 @@
+[
+  {
+    "path": "README.md",
+    "bytes": 6686,
+    "sha256": "b71ed60a503ea9fe66e9b35d88c84cf0bf960718a261a3f31efd9d1f87f25405"
+  },
+  {
+    "path": "architettura.html",
+    "bytes": 17554,
+    "sha256": "658f675068304913c0f560731481229c4c14a25ad9ddac4546ae3daa185347cb"
+  },
+  {
+    "path": "architettura.md",
+    "bytes": 5536,
+    "sha256": "47b19b38391cedce690d66082ca2f3b3eac49d027e8dae397c3affde3570d2ce"
+  },
+  {
+    "path": "assets/architettura-sinergia.svg",
+    "bytes": 3469,
+    "sha256": "89b6268217996eeda2472f393750e7ffdc389d37a561bd49430a6f504284a369"
+  },
+  {
+    "path": "cataloghi-applicazioni-engine.html",
+    "bytes": 10693,
+    "sha256": "f18bc48ced4562ecddc9e224fbe5fec8cfe43730a800a93005973d5aa9e5d9d9"
+  },
+  {
+    "path": "cataloghi-applicazioni-engine.md",
+    "bytes": 4028,
+    "sha256": "f1e4975dd7759fb627ba17d41eb04c9ca15e5077db878d2b596756929b090f23"
+  },
+  {
+    "path": "componenti.html",
+    "bytes": 11836,
+    "sha256": "7bffb585c3fac9d44dfd177370c17db6e0be70c040e9d8021ab0e4aa5f167e8e"
+  },
+  {
+    "path": "componenti.md",
+    "bytes": 4769,
+    "sha256": "71b176eea8ccda2886feb9057f2fb6ecf9078dc091d4d1600eb0d5303e94fc2e"
+  },
+  {
+    "path": "eventi.html",
+    "bytes": 10190,
+    "sha256": "22d9dcd8be9b71adbc3739d8b55a89d06226a4cc850e13797a8635a517f6e44c"
+  },
+  {
+    "path": "eventi.md",
+    "bytes": 3471,
+    "sha256": "1a05b22e89fe1189be2bb77cc3736839fae2ba068e88f075f233cb22af362909"
+  },
+  {
+    "path": "file-gridfs.html",
+    "bytes": 16064,
+    "sha256": "f0dfe8b39105075c185e50b8b27631d6ca3e3fa7f19f3b0b177025aa7a278fb9"
+  },
+  {
+    "path": "file-gridfs.md",
+    "bytes": 7887,
+    "sha256": "63c4b3fe78812199a541d7cc41293e261521731b701000d2673c3ee11449af4a"
+  },
+  {
+    "path": "gitops.html",
+    "bytes": 15089,
+    "sha256": "617e90bd21333b6050281553d1b71aa89718343a5e5c50c762c673a249615ab3"
+  },
+  {
+    "path": "gitops.md",
+    "bytes": 7690,
+    "sha256": "b4fd76b33eee9644a5b536256a6bd61cc870b7622ae44df973a9130959a435d0"
+  },
+  {
+    "path": "identita-notifiche.html",
+    "bytes": 10814,
+    "sha256": "06449b6ecb8736deaad22dd7190bf717aeacb5631992af3ef64459eb7b52a912"
+  },
+  {
+    "path": "identita-notifiche.md",
+    "bytes": 4254,
+    "sha256": "d97a92d8cb108990b550f9dbef53903a7e86a8c947e58c8b830ee3872dd83d87"
+  },
+  {
+    "path": "index.html",
+    "bytes": 14319,
+    "sha256": "f115011ad46bb9f30514f06a19f4cc467a3e4cdb01c062f83cff14e423b482af"
+  },
+  {
+    "path": "installazione-ambienti.html",
+    "bytes": 22213,
+    "sha256": "93417ca5448c10f746871b392070adecb9b2379cd700fab58d4b61f01efdc68e"
+  },
+  {
+    "path": "installazione-ambienti.md",
+    "bytes": 13197,
+    "sha256": "5f889387fd1944491b991236963c7b9a328cc2411844f456a1d37f4d144e0bf6"
+  },
+  {
+    "path": "manuale-notifiche.html",
+    "bytes": 24850,
+    "sha256": "15ef4816a32f39dc6ca3fbf2dfcac11b4d2b12ef55bc9792828630a424b98da5"
+  },
+  {
+    "path": "manuale-notifiche.md",
+    "bytes": 13978,
+    "sha256": "838e1bffd8949021f7e451eac6b623cb0a11a081a67beaeaa00de4671e06f05c"
+  },
+  {
+    "path": "manuale-regole.html",
+    "bytes": 22334,
+    "sha256": "a2500ce83676cfed8c195c7c41ac153d54c613ddf905cfa4ea55f2af370d309f"
+  },
+  {
+    "path": "manuale-regole.md",
+    "bytes": 13551,
+    "sha256": "3c5b78bb7fa4b98415a19d08d452d1e0b6f13d090d68d63b998347d07b3352c4"
+  },
+  {
+    "path": "manuale-sinergiadk.html",
+    "bytes": 28312,
+    "sha256": "18026ff50058ebff5ed2fb648f5f24821886f4fc30ed561f4d1c3fea9e98e829"
+  },
+  {
+    "path": "manuale-sinergiadk.md",
+    "bytes": 16431,
+    "sha256": "206fdd97da006f1a724dbcd2a558f24aa2b848f713bf6defbc214491fcc10a28"
+  },
+  {
+    "path": "manuale-workflow-sinergia.html",
+    "bytes": 35051,
+    "sha256": "aaae2bbd700cf2781977a0d4f5bd77672cbf2907c6383a4f5711331983428051"
+  },
+  {
+    "path": "manuale-workflow-sinergia.md",
+    "bytes": 23174,
+    "sha256": "19232b9b8679af40f26210506a9a1cc1f40025b37592d7e37e9d8af13fffe55b"
+  },
+  {
+    "path": "modello-entita.html",
+    "bytes": 24036,
+    "sha256": "d9dfbb267efa16d7eb836a7346a2783259ad137c90b8c415c5b90cdcdb604c7e"
+  },
+  {
+    "path": "modello-entita.md",
+    "bytes": 12081,
+    "sha256": "7877b7660d56bf601cd4e901133f5728811aa3e4872a449ff618b1c8668d7cab"
+  },
+  {
+    "path": "modello-runtime.html",
+    "bytes": 18917,
+    "sha256": "5a46c79d43f628b647b8846fc009b6a0ad5048884bb3bed2c00e0fd3998ef9db"
+  },
+  {
+    "path": "modello-runtime.md",
+    "bytes": 9885,
+    "sha256": "23ee0fd093c6c8470fcff335e8dc1188118522a04a4e099bde0c005839aedafd"
+  },
+  {
+    "path": "persistenza.html",
+    "bytes": 21116,
+    "sha256": "aaced3acded6ef32a08410eb1b4697e98389f942bd6c6ffd7d2a3721b04ad26b"
+  },
+  {
+    "path": "persistenza.md",
+    "bytes": 12067,
+    "sha256": "1116b3bbc6cb2e39af42054b34431f5aa15b0a47c38cadbeb30ecc39d3e659a4"
+  },
+  {
+    "path": "sicurezza-identita.html",
+    "bytes": 18158,
+    "sha256": "84cef7bda9c86d6b19b42c1dca4cf60aaa268e90019f2e2a382e407961e64af1"
+  },
+  {
+    "path": "sicurezza-identita.md",
+    "bytes": 9673,
+    "sha256": "b45ea430dd62fc4a3587745efac8d4b3195a178670131bf84458aaa8c4df5389"
+  },
+  {
+    "path": "storico-attivita.html",
+    "bytes": 8677,
+    "sha256": "d2921f1aab401eef1cfd9979f77f27d8b6054608bdf6c4031cb969829f540d27"
+  },
+  {
+    "path": "storico-attivita.md",
+    "bytes": 2409,
+    "sha256": "12c5e7ee0cf00ce3e01c4f0fb4e3ceade2eb56764da831b5ce501c09624195e6"
+  },
+  {
+    "path": "sviluppo-test.html",
+    "bytes": 17311,
+    "sha256": "17566f0f65833f84b6bde66e284249c18bfbddca335881e8c3b638741ad5bfc7"
+  },
+  {
+    "path": "sviluppo-test.md",
+    "bytes": 8890,
+    "sha256": "120581b919843e464bddca03507d32a5c754e4c1f36ec8ede9919bc229544f4b"
+  },
+  {
+    "path": "workflow.html",
+    "bytes": 13164,
+    "sha256": "fe8d687823ab8bf53d0f2e90d12687ee409cd99b0926d19d5317f784e85c6d1e"
+  },
+  {
+    "path": "workflow.md",
+    "bytes": 5497,
+    "sha256": "a2e0420236b2bb1cd439ebb998ffa96e38d53dfb819f32edf7eb6cd23ae3df43"
+  }
+]

@@ -1,10 +1,16 @@
 # Cataloghi e applicazioni sul nuovo engine
 
+[Indice](README.md) · [Componenti](componenti.md)
+
+Verifica di questa edizione: statica. Gli esiti riportati in Collaudo
+appartengono alla verifica precedente, non rieseguita nella riscrittura.
+
 ## Configurazione di rete
 
 La destinazione delle chiamate framework è una proprietà dell'ambiente, non
 dell'organizzazione: `SINERGIA_ENGINE_API_URL`, URL assoluto HTTP(S) terminante
-in `/ws-impl`. Nel collaudo nuovo vale `http://localhost:8085/ws-impl`.
+in `/ws-impl`. L'esempio locale è `http://localhost:8085/ws-impl`;
+non dimostra che un servizio sia attualmente avviato.
 In altri ambienti impostare host, protocollo e porta effettivi.
 
 Il resolver condiviso conserva HTTPS, normalizza lo slash finale e rifiuta URL

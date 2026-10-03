@@ -1,5 +1,15 @@
 # Sinergia Backend Services
 
+## Documentation maintenance
+
+Keep the Sinergia documentation in both Markdown and HTML. Every
+documentation update must update both formats. Edit the Markdown
+sources in `sinergia-wiki`, then run
+`python3 docs/wiki-riscrittura/verifica-wiki.py --package` to regenerate
+the HTML, verify synchronization and update the publishable archive.
+Never edit generated HTML independently. Keep `sinergia-wiki/OLD`
+unchanged and excluded from published pages and archives.
+
 A monorepo containing Java/Spring Boot microservices and an Angular admin UI originally hosted on a private GitLab instance.
 
 ## Services

@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="generator" content="Sinergia — generazione documentale da Markdown">
+<title>Manuale delle regole Java · Wiki Sinergia</title>
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light;--ink:#20344a;--accent:#24618b;--line:#dce5ec}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;background:#f3f6f9;color:var(--ink);font:16px/1.7 system-ui,sans-serif}
+a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:3px}
+a:focus-visible,summary:focus-visible{outline:3px solid #267ba8;outline-offset:4px}
+.skip{position:absolute;left:12px;top:-70px;background:white;padding:8px}.skip:focus{top:8px}
+header{background:#17364f;color:white;padding:22px 32px}header a{color:white}
+.brand{font-size:22px;font-weight:700;text-decoration:none}
+.edition{font-size:13px;opacity:.85;margin-left:16px}
+.layout{display:grid;grid-template-columns:280px minmax(0,1fr);max-width:1500px;margin:auto}
+aside{padding:28px 22px;border-right:1px solid var(--line)}
+aside details{position:sticky;top:24px}aside summary{cursor:pointer;font-weight:700}
+aside ul{padding:0;list-style:none;margin:12px 0}aside a{display:block;padding:7px 10px;
+line-height:1.4;font-size:14px;text-decoration:none;border-radius:5px}
+aside a[aria-current=page]{background:#e0ebf4;font-weight:700}
+main{min-width:0;background:white;margin:24px;padding:36px 44px;border-radius:8px}
+.format{font-size:13px;border-bottom:1px solid var(--line);padding-bottom:14px;color:#526a7d}
+.toc{background:#f3f7fb;padding:18px 24px;border-radius:6px;margin:24px 0}
+.toc summary{font-weight:700;cursor:pointer}.toc ul{margin:8px 0;padding-left:20px}
+h1{font-size:34px;line-height:1.25;margin:28px 0}h2{font-size:25px;line-height:1.4;
+margin-top:42px;border-top:1px solid var(--line);padding-top:24px}
+h3{font-size:20px;margin-top:30px}h4{font-size:17px}
+img{max-width:100%;height:auto}p,li,td,th{overflow-wrap:anywhere}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:20px 0}
+th,td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+th{background:#edf3f8}tr:nth-child(even){background:#fafcfe}
+.table-wrap{overflow-x:auto;margin:20px 0}.table-wrap table{margin:0;min-width:540px}
+code{font: .9em ui-monospace,Consolas,monospace;background:#edf2f6;padding:2px 5px}
+pre{background:#172c40;color:#eef4fa;padding:20px;border-radius:6px;overflow:auto;
+font-size:13px;line-height:1.6}pre code{background:none;padding:0;font-size:inherit}
+blockquote{border-left:4px solid var(--accent);margin:24px 0;padding:4px 20px;background:#f3f7fb}
+.diagram-source{font-size:13px;color:#526a7d;margin-bottom:-12px}
+footer{font-size:13px;color:#526a7d;border-top:1px solid var(--line);padding-top:20px;margin-top:40px}
+@media(max-width:850px){.layout{display:block}aside{border-right:0;border-bottom:1px solid var(--line)}
+aside details{position:static}main{margin:0;padding:24px}header{padding:18px 24px}
+.edition{display:block;margin:4px 0 0}h1{font-size:28px}.toc{padding:14px}}
+@media print{header,aside,.format,.toc,.skip{display:none}.layout{display:block}
+body,main{background:white;margin:0;padding:0}a{color:inherit}h2,h3{break-after:avoid}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f3f3;color:black}
+tr,img{break-inside:avoid}.table-wrap{overflow:visible}.table-wrap table{min-width:0}}
+</style>
+</head>
+<body>
+<a class="skip" href="#document-content">Salta al contenuto</a>
+<header><a class="brand" href="index.html">Sinergia · documentazione</a>
+<span class="edition">Edizione HTML · disponibile offline</span></header>
+<div class="layout">
+<aside><details open><summary>Capitoli e manuali</summary><nav aria-label="Documentazione"><ul><li><a href="index.html">Documentazione Sinergia</a></li>
+<li><a href="architettura.html">Panoramica e architettura</a></li>
+<li><a href="cataloghi-applicazioni-engine.html">Cataloghi e applicazioni sul nuovo engine</a></li>
+<li><a href="componenti.html">Componenti e flussi</a></li>
+<li><a href="eventi.html">Eventi e integrazioni</a></li>
+<li><a href="file-gridfs.html">File binari e GridFS</a></li>
+<li><a href="gitops.html">GitOps e gestione dei rilasci</a></li>
+<li><a href="identita-notifiche.html">Notifiche: identità del destinatario e collaudo</a></li>
+<li><a href="installazione-ambienti.html">Installazione e gestione degli ambienti</a></li>
+<li><a href="manuale-notifiche.html">Manuale delle notifiche Sinergia</a></li>
+<li><a href="manuale-regole.html" aria-current="page">Manuale delle regole Java</a></li>
+<li><a href="manuale-sinergiadk.html">Manuale completo di SinergiaSDK</a></li>
+<li><a href="manuale-workflow-sinergia.html">Creare e utilizzare un workflow</a></li>
+<li><a href="modello-entita.html">Modello delle entità</a></li>
+<li><a href="modello-runtime.html">Istanze, gerarchie e versioni</a></li>
+<li><a href="persistenza.html">Persistenza e ricerca</a></li>
+<li><a href="sicurezza-identita.html">Identità e sicurezza</a></li>
+<li><a href="storico-attivita.html">Storico delle attività</a></li>
+<li><a href="sviluppo-test.html">Sviluppo e test</a></li>
+<li><a href="workflow.html">Workflow: servizi e configurazione</a></li></ul></nav></details></aside>
+<main id="document-content">
+<p class="format">Stesso contenuto della <a href="manuale-regole.md">versione Markdown</a>.
+HTML generato: aggiornare il Markdown e rigenerare entrambi i formati prima di pubblicare.</p>
+<details class="toc"><summary>In questa pagina</summary><ul><li><a href="#gestione-nelladmin">Gestione nell&#x27;Admin</a></li>
+<li><a href="#janino-e-confine-applicativo">Janino e confine applicativo</a></li>
+<li><a href="#utilizzi-e-contratti">Utilizzi e contratti</a></li>
+<li><a href="#azioni-su-item">Azioni su Item</a></li>
+<li><a href="#azioni-a-livello-entità">Azioni a livello entità</a></li>
+<li><a href="#valori-dinamici">Valori dinamici</a></li>
+<li><a href="#principal">Principal</a></li>
+<li><a href="#validazione">Validazione</a></li>
+<li><a href="#esempio-titolo-contenente-la-parola-test">Esempio: titolo contenente la parola test</a></li>
+<li><a href="#titolo">Titolo</a></li>
+<li><a href="#creazione-e-salvataggio-sostitutivo">Creazione e salvataggio sostitutivo</a></li>
+<li><a href="#regole-e-workflow">Regole e workflow</a></li>
+<li><a href="#verifica-errori-e-buone-pratiche">Verifica, errori e buone pratiche</a></li></ul></details>
+<article><h1 id="manuale-delle-regole-java">Manuale delle regole Java</h1>
+<p><a href="index.html">Indice</a> · <a href="manuale-sinergiadk.html">SDK</a> · <a href="workflow.html">Workflow</a></p>
+<h2 id="gestione-nelladmin">Gestione nell'Admin</h2>
+<p>Aprire <strong>Gestione regole → Regole</strong>, oppure la sezione Regole
+disponibile nella navigazione del tenant. Il form espone Nome,
+Lingua, Tipo di utilizzo e Codice; lingua corrente Java.
+Lista, creazione, modifica, duplicazione/cancellazione e test
+dipendono dai comandi realmente esposti e dai riferimenti in uso.</p>
+<p>Creazione: Nuova regola, nome tecnico stabile, Java, utilizzo,
+template, codice, salvataggio; riaprire e controllare sorgente
+persistito. Poi associare la regola alla configurazione prevista.
+Salvare una regola non la associa automaticamente a un'entità.
+Non cancellare una regola ancora usata da azioni o proprietà.</p>
+<p>Nome regola e <strong>nome della classe caricata</strong> devono coincidere.
+Con <code>package rules;</code> il nome deve essere, ad esempio,
+<code>rules.MyRule</code>; senza package, <code>MyRule</code>. Per evitare errori di
+ClassNotFound gli esempi completi qui non dichiarano package.
+Metodo pubblico <code>run(Map parameters)</code>; tipo di ritorno conforme
+all'utilizzo. Lista item va verificata prima di accedere al primo.</p>
+<p>Esempio non collaudato, regola chiamata <code>MyRule</code>:</p>
+<pre><code class="language-java">import java.util.Map;
+public class MyRule {
+    public Object run(Map parameters) {
+        if (parameters.get("sinergiaSDK") == null) {
+            throw new IllegalArgumentException("SDK non disponibile");
+        }
+        return null;
+    }
+}
+</code></pre>
+<p>Parametri comuni: <code>sinergiaSDK</code>, <code>logger</code>, <code>itemList</code>, <code>tenantId</code>,
+<code>currentUserInfo</code>, <code>currentUser</code>, <code>currentProfile</code>, <code>currentGroup</code>,
+<code>currentRole</code>, <code>containerId</code>, <code>processId</code>, <code>entityOrigin</code>, <code>textOrigin</code>.
+Non tutti i punti di invocazione forniscono ogni chiave.
+Il test Admin non ha il normale contesto di un Item.</p>
+<h2 id="janino-e-confine-applicativo">Janino e confine applicativo</h2>
+<p><code>CodeEngineOutputPort</code> è implementato da <code>JaninoJavaAdapter</code>;
+<code>ConstCodeEngine</code> definisce chiavi e metodi nel package
+<code>it.csa.sinergia.engine.infrastructure.codengine.utils</code>.
+L'adapter compila con <code>SimpleCompiler</code>, carica con
+<code>loadClass(rule.getName())</code>, crea istanza e invoca <code>run(Map)</code>
+tramite reflection.</p>
+<p class="diagram-source">Diagramma Mermaid — sorgente dichiarativo conservato integralmente</p><pre><code class="language-mermaid">sequenceDiagram
+ participant S as Servizio chiamante
+ participant A as JaninoJavaAdapter
+ participant C as SimpleCompiler
+ participant R as Classe regola
+ S-&gt;&gt;A: nome, codice e parametri
+ A-&gt;&gt;C: compilazione del sorgente
+ C--&gt;&gt;A: ClassLoader
+ A-&gt;&gt;R: loadClass(nome), istanza, run(Map)
+ R--&gt;&gt;A: Object
+ A--&gt;&gt;S: risultato oppure errore
+</code></pre>
+<p><code>testRule</code> compila/esegue secondo la procedura disponibile e
+usa lo SDK read-only per side effect standard.
+CompileException, ClassNotFoundException, NoSuchMethodException,
+InvocationTargetException, InstantiationException e IllegalAccessException
+vanno distinti dagli errori di validazione applicativa.
+Controllare messaggio, nome, imports, metodo e tipo di ritorno.</p>
+<p>Janino non è una sandbox: una regola è Java privilegiato sul server.
+Lo SDK di test blocca i metodi mutativi dello SDK, <strong>non qualsiasi
+file/network call Java</strong>. Limitare chi può scrivere/eseguire codice;
+non testare sorgenti non affidabili su dati reali.</p>
+<h2 id="utilizzi-e-contratti">Utilizzi e contratti</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Utilizzo tecnico</th>
+<th>Associazione</th>
+<th>Ritorno</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>action</code></td>
+<td>Azione Item</td>
+<td>Risultato atteso dall'azione, spesso mappa o Item</td>
+</tr>
+<tr>
+<td><code>entityaction</code></td>
+<td>Comando a livello entità</td>
+<td>Risultato del percorso dedicato</td>
+</tr>
+<tr>
+<td><code>values</code></td>
+<td>Proprietà con opzione Regola</td>
+<td>Lista valori o riferimenti nel formato previsto</td>
+</tr>
+<tr>
+<td><code>principal</code></td>
+<td>ACE con sorgente da regola</td>
+<td>Identificativi compatibili col matcher</td>
+</tr>
+<tr>
+<td><code>validation</code></td>
+<td><code>validationRuleId</code> entità</td>
+<td>Lista messaggi; null/vuota = valido</td>
+</tr>
+<tr>
+<td><code>title</code></td>
+<td><code>titleRuleId</code> entità</td>
+<td>String, null/vuota abilita fallback proprietà</td>
+</tr>
+<tr>
+<td><code>creation</code></td>
+<td><code>securityRuleId</code> entità</td>
+<td>Item/risultato del salvataggio sostitutivo</td>
+</tr>
+</tbody>
+</table></div>
+<p>Gli enum di configurazione possono essere maiuscoli; i valori serializzati
+di utilizzo sono quelli indicati. Non presumere che il selettore standard
+Admin offra tutte le combinazioni solo perché il backend le espone.</p>
+<h2 id="azioni-su-item">Azioni su Item</h2>
+<p>Procedura: creare regola ACTION → Gestione entità → Azioni →
+nome/label/tipo/regola → salvare → Job → policy/ACE → nodo workflow.
+Il layout mostra i dati, il permesso ne governa accesso,
+la policy rende disponibili i Job.</p>
+<p>SALVA usa regola dell'azione se presente, altrimenti
+<code>securityRuleId</code> dell'entità, altrimenti built-in.
+La regola sostituisce la persistenza, non si aggiunge automaticamente
+prima/dopo: deve chiamare <code>sdk.saveItem(item)</code> se vuole salvare.
+ELIMINA senza regola usa delete built-in; con regola esegue quella
+regola e l'esito deleted dipende dalla persistenza reale.
+CUSTOM richiede regola.
+Queste sono correzioni basate sui sorgenti alle descrizioni che
+escludevano SALVA da Janino o richiedevano sempre regola per ELIMINA.</p>
+<p>L'esecuzione ordinaria verifica l'azione nella policy del nodo
+persistito; non basta far comparire un pulsante.
+Script pre/post, condizioni hidden/disabled, conferma e componenti
+obbligatori sono configurazioni frontend complementari.
+Il risultato viene composto nella risposta azione secondo mapper;
+non garantire che qualsiasi Object sia direttamente renderizzato.</p>
+<h2 id="azioni-a-livello-entità">Azioni a livello entità</h2>
+<p><code>executeEntityAction</code> cerca l'azione nell'entità e ne esegue la regola.
+Può operare senza una singola istanza selezionata: controllare
+parametri del punto di chiamata, non assumere <code>itemList[0]</code>.
+Il template tecnico <code>entityaction</code> è vuoto; il collegamento
+backend esiste, mentre la selezione nel form Admin standard
+va confermata nella distribuzione. Non copiare un template ACTION
+senza adattarne il contesto.</p>
+<p>Il catalogo filtra le azioni per utilizzo ENTITYACTION, ma il
+percorso di esecuzione dedicato risolve azione/regola senza
+necessariamente ripetere quel filtro o la policy per Item.
+Una chiamata diretta non va considerata autorizzata solo perché
+la regola è di altro tipo. Non esporre a utenti non amministrativi
+senza una verifica specifica degli accessi e del tipo di regola.</p>
+<h2 id="valori-dinamici">Valori dinamici</h2>
+<p>Gestione entità → Proprietà → tipo/widget compatibile →
+Opzione valori = Regola → selezione VALUES → salva.
+Usi: combo, autocomplete, elenchi dipendenti da profilo,
+tenant, item di origine o testo digitato.</p>
+<p>Esempio non collaudato, nome <code>MyValuesRule</code>:</p>
+<pre><code class="language-java">import java.util.ArrayList;
+import java.util.Map;
+public class MyValuesRule {
+    public Object run(Map parameters) {
+        ArrayList&lt;String&gt; values = new ArrayList&lt;&gt;();
+        values.add("Valore A");
+        values.add("Valore B");
+        return values;
+    }
+}
+</code></pre>
+<p>Per proprietà di riferimento il consumer può richiedere oggetti
+Reference con ID, nome ed etichetta anziché semplici String.
+Verificare DTO della risposta, tipo e mapper della proprietà.
+Testare aggiornamento dei valori quando cambia dipendenza.
+Senza item o testo fornire lista vuota soltanto quando la semantica
+del lookup lo consente; non usarla per coprire un guasto.</p>
+<h2 id="principal">Principal</h2>
+<p>Gestione entità → Policy → ACE → tipo soggetto →
+sorgente <strong>da regola</strong> → regola PRINCIPAL. Il catalogo restituisce
+le regole selezionabili. Un risultato illustrativo:
+<code>List.of("ID_PRINCIPAL_DA_CONFIGURARE")</code>.
+È un esempio non collaudato, non un'autorizzazione valida.</p>
+<p>La disponibilità del selettore e la compilazione non provano il
+matching delle combinazioni RULE, COMPONENT, LIST, ROLE e PROFILE.
+Nel matcher corrente <code>checkPrincipalType</code> confronta il principal
+con gruppo/ruolo/profilo/utente e application role, ma non esegue
+la regola selezionata in base a <code>principalSourceType</code>.
+Quindi il catalogo RULE è disponibile, non una garanzia di
+principal dinamici effettivamente calcolati nell'autorizzazione.
+Non utilizzare una regola PRINCIPAL per concedere diritti finché
+non sia verificato il percorso che la invoca con tenant/profilo
+corretti e confronta gli identificativi reali.
+La regola non sostituisce i Job né genera una policy da sola.</p>
+<h2 id="validazione">Validazione</h2>
+<p>Gestione entità → modifica entità → Regola di validazione →
+selezionare VALIDATION. Il controllo server è eseguito nei
+percorsi condivisi di scrittura; titolo e validazione sono
+operativi, non semplici ID persistiti.
+Esito null/lista vuota = valido; messaggi non vuoti = blocco.
+Errore regola, ritorno non lista o elementi non String/null/vuoti
+falliscono chiusi. Non tornare lista vuota per mancanza dell'Item
+in una regola di integrità.</p>
+<h3 id="esempio-titolo-contenente-la-parola-test">Esempio: titolo contenente la parola test</h3>
+<p>Nome <code>ValidazioneTitoloTest</code>, Java, utilizzo <code>validation</code>.
+Associarla a <code>validationRuleId</code> dell'entità; campo <code>title</code> presente
+nel modello e nel permesso. Esempio completo <strong>non eseguito</strong>:</p>
+<pre><code class="language-java">import it.csa.sinergia.engine.domain.model.Item;
+import java.util.List;
+import java.util.ArrayList;
+import java.util.Map;
+import java.util.Locale;
+import org.slf4j.Logger;
+
+public class ValidazioneTitoloTest {
+    public List run(Map parameters) {
+        Object raw = parameters.get("itemList");
+        if (!(raw instanceof List)
+            || ((List) raw).size() != 1
+            || !(((List) raw).get(0) instanceof Item)) {
+            throw new IllegalArgumentException("Un item valido è richiesto");
+        }
+        Item item = (Item) ((List) raw).get(0);
+        Object value = item.getPropertyValue("title");
+        String title = value == null ? "" : value.toString();
+        ArrayList&lt;String&gt; errors = new ArrayList&lt;&gt;();
+        if (!title.toLowerCase(Locale.ROOT).matches("(?s).*\\btest\\b.*")) {
+            errors.add("Il titolo deve contenere almeno una parola test");
+        }
+        Object log = parameters.get("logger");
+        if (log instanceof Logger) {
+            ((Logger) log).info("Validazione titolo: {} errori", errors.size());
+        }
+        return errors;
+    }
+}
+</code></pre>
+<p>Preserva il controllo di parola intera case-insensitive: “testo”
+non basta, “Documento TEST” sì; null/vuoto non valido.
+Il flag dotall rende esplicito il caso multilinea. Non pubblicare
+il valore del titolo nel log.
+Altri casi: “Documento di Test”, “verbale test 2026”, “pratica (test)”
+validi; “Testata giornalistica”, “attestato di frequenza”, “test2026”
+invalidi. Variante sottostringa: <code>title.toLowerCase(Locale.ROOT).contains("test")</code>;
+variante solo “test” o “Test”: <code>title.matches(".*\\b[tT]est\\b.*")</code>.
+Sono regole di business diverse, da scegliere esplicitamente.
+La fonte prevedeva fallback da proprietà a <code>item.getTitle()</code>:
+l'esempio qui valida il campo effettivamente salvato ed evita di
+accettare un titolo derivato/stale quando <code>title</code> è stato svuotato.
+Prova prevista: titolo senza test→400/errore visibile nessuna scrittura;
+con test→save riuscito; sola compilazione non conclude il collaudo.</p>
+<h2 id="titolo">Titolo</h2>
+<p>Gestione entità → Regola titolo → TITLE.
+Esempio non collaudato: <code>run(Map)</code> restituisce <code>"Titolo calcolato"</code>.
+La regola ha precedenza sulle proprietà; null/blank ricade sul
+resolver delle proprietà. Tipo differente ed eccezioni bloccano.
+Il titolo viene ricalcolato e persistito sul salvataggio condiviso,
+non mantenuto arbitrariamente dopo aver svuotato i dati origine.
+Per processi di creazione con <code>save</code>, controllare la diversa catena.</p>
+<h2 id="creazione-e-salvataggio-sostitutivo">Creazione e salvataggio sostitutivo</h2>
+<p>Il campo <code>securityRuleId</code> collega CREATION. Nell'Admin la dicitura
+può presentare “Security Rule”: il significato verificato è
+regola di creazione/salvataggio, non sicurezza di accesso.
+Una regola ACTION sull'azione SALVA prevale.
+Non configurare simultaneamente regole con effetti ridondanti.</p>
+<pre><code class="language-java">// Frammento non collaudato: SDK e item già validati dal chiamante.
+Item saved = sdk.saveItem(item);
+return saved;
+</code></pre>
+<p>Se occorre <strong>creare con workflow</strong>, su item senza ID usare il
+percorso <code>sdk.save(item, parameters)</code>, con riferimenti processo,
+container e contesto completi. <code>saveItem</code> non avvia workflow;
+<code>save</code> su item già persistito non lo avvia successivamente.
+Non chiamarli entrambi per lo stesso evento.</p>
+<h2 id="regole-e-workflow">Regole e workflow</h2>
+<p>Regola = codice; azione = comando; Job = aggregazione operativa;
+ACE/policy = accesso; BPMN = percorso. Associare un'azione al nodo
+non la esegue all'ingresso. Solo <code>signal</code> esplicito completa il task.
+I parametri di signal sono output del task mappati nel BPMN,
+non una modifica diretta del nome del nodo.
+Guida completa <a href="manuale-workflow-sinergia.html">Workflow HTML</a>.</p>
+<h2 id="verifica-errori-e-buone-pratiche">Verifica, errori e buone pratiche</h2>
+<p>Separare tre prove:</p>
+<ol>
+<li>Configurazione: utilizzo, ID corrente, associazione e Job/policy.</li>
+<li>Compilazione: nome/classe, imports, <code>public run(Map)</code>.</li>
+<li>Esecuzione reale: parametri, risultato, effetti persistiti,
+   accessi negativi, tenant e stato workflow.</li>
+</ol>
+<p>Un codice compilabile ma non associato non viene invocato.
+Un lookup che ritorna lista String su campo Reference è un errore
+di contratto, non Janino. Un test read-only blocca save/delete/mail/
+notify/signal/assignTask/executeAction, ma consente letture,
+search, executeRule con lo stesso SDK protetto e log.</p>
+<p>Gestire null e liste vuote in modo esplicito; usare logger;
+non catchare errori per restituire successo; separare calcoli da
+effetti esterni. Per HTTP configurare endpoint autorizzato,
+timeout e controllo risposta senza hardcodare dominio aziendale.
+Segreti mai in codice o template. Evitare loop di regole ricorsivi,
+mappe condivise concorrenti e salvataggi successivi con payload vecchio.</p>
+<p>Checklist: nomi coerenti, tipo corretto, contesto reale, associazione
+corrente, risultati del contratto, prova negativa, rilettura dopo
+side effect, log senza dati riservati. Nessuno degli esempi qui
+è stato compilato o eseguito durante questa riscrittura.</p></article>
+<footer><a href="index.html">Indice del wiki</a> · Nessun servizio applicativo necessario per consultare questi documenti.</footer>
+</main></div>
+</body></html>

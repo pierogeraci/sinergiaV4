@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="generator" content="Sinergia — generazione documentale da Markdown">
+<title>Eventi e integrazioni · Wiki Sinergia</title>
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light;--ink:#20344a;--accent:#24618b;--line:#dce5ec}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;background:#f3f6f9;color:var(--ink);font:16px/1.7 system-ui,sans-serif}
+a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:3px}
+a:focus-visible,summary:focus-visible{outline:3px solid #267ba8;outline-offset:4px}
+.skip{position:absolute;left:12px;top:-70px;background:white;padding:8px}.skip:focus{top:8px}
+header{background:#17364f;color:white;padding:22px 32px}header a{color:white}
+.brand{font-size:22px;font-weight:700;text-decoration:none}
+.edition{font-size:13px;opacity:.85;margin-left:16px}
+.layout{display:grid;grid-template-columns:280px minmax(0,1fr);max-width:1500px;margin:auto}
+aside{padding:28px 22px;border-right:1px solid var(--line)}
+aside details{position:sticky;top:24px}aside summary{cursor:pointer;font-weight:700}
+aside ul{padding:0;list-style:none;margin:12px 0}aside a{display:block;padding:7px 10px;
+line-height:1.4;font-size:14px;text-decoration:none;border-radius:5px}
+aside a[aria-current=page]{background:#e0ebf4;font-weight:700}
+main{min-width:0;background:white;margin:24px;padding:36px 44px;border-radius:8px}
+.format{font-size:13px;border-bottom:1px solid var(--line);padding-bottom:14px;color:#526a7d}
+.toc{background:#f3f7fb;padding:18px 24px;border-radius:6px;margin:24px 0}
+.toc summary{font-weight:700;cursor:pointer}.toc ul{margin:8px 0;padding-left:20px}
+h1{font-size:34px;line-height:1.25;margin:28px 0}h2{font-size:25px;line-height:1.4;
+margin-top:42px;border-top:1px solid var(--line);padding-top:24px}
+h3{font-size:20px;margin-top:30px}h4{font-size:17px}
+img{max-width:100%;height:auto}p,li,td,th{overflow-wrap:anywhere}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:20px 0}
+th,td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+th{background:#edf3f8}tr:nth-child(even){background:#fafcfe}
+.table-wrap{overflow-x:auto;margin:20px 0}.table-wrap table{margin:0;min-width:540px}
+code{font: .9em ui-monospace,Consolas,monospace;background:#edf2f6;padding:2px 5px}
+pre{background:#172c40;color:#eef4fa;padding:20px;border-radius:6px;overflow:auto;
+font-size:13px;line-height:1.6}pre code{background:none;padding:0;font-size:inherit}
+blockquote{border-left:4px solid var(--accent);margin:24px 0;padding:4px 20px;background:#f3f7fb}
+.diagram-source{font-size:13px;color:#526a7d;margin-bottom:-12px}
+footer{font-size:13px;color:#526a7d;border-top:1px solid var(--line);padding-top:20px;margin-top:40px}
+@media(max-width:850px){.layout{display:block}aside{border-right:0;border-bottom:1px solid var(--line)}
+aside details{position:static}main{margin:0;padding:24px}header{padding:18px 24px}
+.edition{display:block;margin:4px 0 0}h1{font-size:28px}.toc{padding:14px}}
+@media print{header,aside,.format,.toc,.skip{display:none}.layout{display:block}
+body,main{background:white;margin:0;padding:0}a{color:inherit}h2,h3{break-after:avoid}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f3f3;color:black}
+tr,img{break-inside:avoid}.table-wrap{overflow:visible}.table-wrap table{min-width:0}}
+</style>
+</head>
+<body>
+<a class="skip" href="#document-content">Salta al contenuto</a>
+<header><a class="brand" href="index.html">Sinergia · documentazione</a>
+<span class="edition">Edizione HTML · disponibile offline</span></header>
+<div class="layout">
+<aside><details open><summary>Capitoli e manuali</summary><nav aria-label="Documentazione"><ul><li><a href="index.html">Documentazione Sinergia</a></li>
+<li><a href="architettura.html">Panoramica e architettura</a></li>
+<li><a href="cataloghi-applicazioni-engine.html">Cataloghi e applicazioni sul nuovo engine</a></li>
+<li><a href="componenti.html">Componenti e flussi</a></li>
+<li><a href="eventi.html" aria-current="page">Eventi e integrazioni</a></li>
+<li><a href="file-gridfs.html">File binari e GridFS</a></li>
+<li><a href="gitops.html">GitOps e gestione dei rilasci</a></li>
+<li><a href="identita-notifiche.html">Notifiche: identità del destinatario e collaudo</a></li>
+<li><a href="installazione-ambienti.html">Installazione e gestione degli ambienti</a></li>
+<li><a href="manuale-notifiche.html">Manuale delle notifiche Sinergia</a></li>
+<li><a href="manuale-regole.html">Manuale delle regole Java</a></li>
+<li><a href="manuale-sinergiadk.html">Manuale completo di SinergiaSDK</a></li>
+<li><a href="manuale-workflow-sinergia.html">Creare e utilizzare un workflow</a></li>
+<li><a href="modello-entita.html">Modello delle entità</a></li>
+<li><a href="modello-runtime.html">Istanze, gerarchie e versioni</a></li>
+<li><a href="persistenza.html">Persistenza e ricerca</a></li>
+<li><a href="sicurezza-identita.html">Identità e sicurezza</a></li>
+<li><a href="storico-attivita.html">Storico delle attività</a></li>
+<li><a href="sviluppo-test.html">Sviluppo e test</a></li>
+<li><a href="workflow.html">Workflow: servizi e configurazione</a></li></ul></nav></details></aside>
+<main id="document-content">
+<p class="format">Stesso contenuto della <a href="eventi.md">versione Markdown</a>.
+HTML generato: aggiornare il Markdown e rigenerare entrambi i formati prima di pubblicare.</p>
+<details class="toc"><summary>In questa pagina</summary><ul><li><a href="#pubsub-nella-jvm">Pub/Sub nella JVM</a></li>
+<li><a href="#due-percorsi">Due percorsi</a></li>
+<li><a href="#modello-e-listener">Modello e listener</a></li>
+<li><a href="#sincronizzazione-e-affidabilità">Sincronizzazione e affidabilità</a></li>
+<li><a href="#diagnostica">Diagnostica</a></li></ul></details>
+<article><h1 id="eventi-e-integrazioni">Eventi e integrazioni</h1>
+<p><a href="index.html">Indice</a> · <a href="manuale-notifiche.html">Notifiche</a></p>
+<h2 id="pubsub-nella-jvm">Pub/Sub nella JVM</h2>
+<p>Il dominio genera eventi; l'output port astrae pubblicazione;
+<code>EventHandlerAdapter</code> usa <code>ApplicationEventPublisher</code>.
+L'event store del tenant traccia gli eventi persistiti.
+È Pub/Sub interno alla JVM, non un broker distribuito obbligatorio.
+CloudEvents uniforma envelope e payload, non assicura la consegna.</p>
+<p>La pubblicazione Spring è sincrona di default: l'asincronia
+dipende dal listener e dal relativo executor/configurazione.
+I contratti <code>SinergiaSyncEventListener</code> e <code>SinergiaAsyncEventListener</code>
+distinguono il tipo di elaborazione, non provano un thread pool
+o una coda esterna già installati.</p>
+<h2 id="due-percorsi">Due percorsi</h2>
+<p class="diagram-source">Diagramma Mermaid — sorgente dichiarativo conservato integralmente</p><pre><code class="language-mermaid">sequenceDiagram
+ participant D as Dominio
+ participant A as EventHandlerAdapter
+ participant S as EventStoreOutputPort tenant
+ participant P as Spring publisher
+ participant L as Listener
+ D-&gt;&gt;A: publishAndPersist(event)
+ A-&gt;&gt;A: mapping a EventDocument
+ A-&gt;&gt;S: persistenza
+ A-&gt;&gt;P: publishEvent
+ P-&gt;&gt;L: dispatch
+ L-&gt;&gt;L: deserializza, valida, elabora
+ L-&gt;&gt;S: processed oppure error
+</code></pre>
+<p><code>publishEvent</code> senza persistenza pubblica soltanto: non affermare
+che tutti gli eventi siano automaticamente nell'event store.
+Un listener non deve inventare un record tracciato se il contratto
+del produttore non lo prevede.</p>
+<h2 id="modello-e-listener">Modello e listener</h2>
+<p>Evento ha ID, tipo, tenant, sorgente e dati secondo classe/envelope.
+<code>EventDocument</code> è la rappresentazione persistita.
+Stati concettuali: created, processed, error; consultare gli enum
+prima di scrivere una query con valori letterali.</p>
+<p>Listener nel package <code>domain.event.listener</code>:</p>
+<ol>
+<li>riconoscere tipo/schema;</li>
+<li>deserializzare con ObjectMapper;</li>
+<li>verificare dati e tenant;</li>
+<li>applicare caso d'uso;</li>
+<li>aggiornare stato o dettaglio errore nell'event store;</li>
+<li>propagare/tradurre errore coerentemente col percorso sincrono/asincrono.</li>
+</ol>
+<p>Esempio strutturale non collaudato: un cambio entità produce
+evento, listener sincronizza il catalogo SQL, registra l'esito.
+ObjectId nel payload deve essere hex intero. Non usare
+timestamp/data generati dalla serializzazione BSON automatica.</p>
+<h2 id="sincronizzazione-e-affidabilità">Sincronizzazione e affidabilità</h2>
+<p>Definizioni correnti, label, proprietà e layout alimentano le
+proiezioni <code>sinergia-entity</code>. Startup/eventi possono riattivare
+la sincronizzazione delle entità; verificare completamento prima
+di dichiarare backend pronto. Un avvio Java può precedere la
+fine del catalogo.</p>
+<p>Persistenza dell'evento non rende atomicamente riuscita una
+chiamata SQL/REST. Timeout dopo una risposta remota persa può
+lasciare un side effect già effettuato. Progettare idempotenza,
+correlazione, retry esplicito e controllo delle versioni.
+L'event store supporta diagnosi/rielaborazione progettata, non
+un replay universale automatico o event sourcing degli Item.</p>
+<h2 id="diagnostica">Diagnostica</h2>
+<ul>
+<li>Nessun evento: controllare il percorso effettivo di pubblicazione.</li>
+<li>Evento created non elaborato: listener/scansione/configurazione async.</li>
+<li>Errore mapping: schema e ObjectId, non soltanto classe Java.</li>
+<li>Catalogo vecchio: definizione corrente, riferimento ritirato,
+  esito listener e servizio destinazione.</li>
+<li>Duplicati: ID evento/idempotenza, retry e stato persistito.</li>
+<li>Divergenza tenant: contesto esplicito, mai fallback al database tecnico.</li>
+</ul>
+<p>Notifica persistente ed email sono canali applicativi diversi dagli
+eventi interni. Non presumere che un evento pubblichi automaticamente
+una notifica in tutte le caselle.</p></article>
+<footer><a href="index.html">Indice del wiki</a> · Nessun servizio applicativo necessario per consultare questi documenti.</footer>
+</main></div>
+</body></html>
