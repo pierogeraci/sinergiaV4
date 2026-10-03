@@ -1,0 +1,41 @@
+---
+name: Vincoli dell'installazione Rocky Linux
+description: Scelta di database vuoti e lezioni native su SELinux e autenticazione locale.
+---
+
+## Nuova installazione
+
+L'utente ha scelto un'installazione nuova senza i dati storici su Rocky Linux
+10.1. Non ripristinare snapshot storici per risolvere un problema di avvio.
+
+**Why:** l'utente ha richiesto esplicitamente database nuovi.
+
+**How to apply:** preservare i dati già inizializzati durante il recupero di
+una fase successiva; non ricreare cluster o password come tentativo di riparazione.
+
+## Transizioni SELinux
+
+Non imporre indiscriminatamente NoNewPrivileges ai demoni che devono cambiare
+dominio SELinux, né aggirare un errore di transizione ampliando i permessi dei dati.
+
+**Why:** sul server Rocky, PostgreSQL non passava da init_t a postgresql_t con
+NoNewPrivileges attivo. L'eccezione limitata a PostgreSQL ha consentito l'avvio
+senza disabilitare SELinux.
+
+**How to apply:** distinguere AVC di transizione da dinieghi sui file; mantenere
+le restrizioni degli altri servizi e usare etichette native.
+
+## Business Central locale
+
+La configurazione locale mantiene il provider utenti WildFly e i vincoli di
+login. La gestione Keycloak del workbench richiede dipendenze coerenti e
+non è implicita nell'autenticazione dei front-end.
+
+**Why:** il provider opzionale Keycloak del WAR bloccava il deployment con bean
+CDI non risolvibili, anche senza SSO configurato. Escludere quel solo provider
+ha consentito il deployment sul server reale, conservando il login locale.
+
+**How to apply:** preservare il WAR originale e non mescolare client RESTEasy
+di generazioni diverse per far caricare un provider inutilizzato. Un'eventuale
+richiesta SSO richiede una verifica dedicata, non l'applicazione cieca della
+preparazione locale.

@@ -2,12 +2,16 @@
   "sources": 52,
   "archive_files": 45,
   "archive_hashes_unchanged": true,
-  "published_files": 41,
-  "local_links_checked": 867,
-  "html_pages": 20,
+  "published_files": 55,
+  "local_links_checked": 1293,
+  "html_pages": 26,
   "html_synchronized": true,
-  "markdown_headings": 214,
-  "forbidden_matches": 0,
-  "failures": [],
+  "markdown_headings": 314,
+  "forbidden_matches": 1,
+  "failures": [
+    "Asset non ispezionabile o file inatteso: genera-manuale-rest.py",
+    "Nome o contenuto vietato: sinergia-api.openapi.json",
+    "Asset non ispezionabile o file inatteso: sinergia-api.openapi.json"
+  ],
   "verification": "Documentale/offline; nessun test applicativo, deploy o database avviato"
 }

@@ -8,6 +8,9 @@ I Markdown sono la fonte unica: rigenerare gli HTML con la
 
 ## Manuali principali
 
+* [Verifica e accesso all'installazione Rocky Linux](verifica-installazione-rocky.md)
+  — esito del controllo di avvio e accesso alle interfacce tramite tunnel SSH.
+
 * [Manuale dei servizi REST](manuale-servizi-rest.md) — guida all'integrazione,
   catalogo completo e utilizzo di Swagger.
 * [Specifica OpenAPI JSON](sinergia-api.openapi.json) — importabile nei client API.

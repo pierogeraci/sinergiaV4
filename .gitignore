@@ -1,3 +1,9 @@
 
 sinergia-infra/kie/sinergia-kjar/target/
 sinergia-utils/target/
+
+# Generated native-install distributions and downloaded runtimes stay on disk,
+# not in Git or source-code checkpoints.
+/sinergia-infra/linux/cache/
+/sinergia-infra/linux/out/
+/sinergia-infra/linux/build.log

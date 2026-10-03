@@ -1,0 +1,2920 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="generator" content="Sinergia — generazione documentale da Markdown">
+<title>Manuale dei servizi REST Sinergia · Wiki Sinergia</title>
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light;--ink:#20344a;--accent:#24618b;--line:#dce5ec}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;background:#f3f6f9;color:var(--ink);font:16px/1.7 system-ui,sans-serif}
+a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:3px}
+a:focus-visible,summary:focus-visible{outline:3px solid #267ba8;outline-offset:4px}
+.skip{position:absolute;left:12px;top:-70px;background:white;padding:8px}.skip:focus{top:8px}
+header{background:#17364f;color:white;padding:22px 32px}header a{color:white}
+.brand{font-size:22px;font-weight:700;text-decoration:none}
+.edition{font-size:13px;opacity:.85;margin-left:16px}
+.layout{display:grid;grid-template-columns:280px minmax(0,1fr);max-width:1500px;margin:auto}
+aside{padding:28px 22px;border-right:1px solid var(--line)}
+aside details{position:sticky;top:24px}aside summary{cursor:pointer;font-weight:700}
+aside ul{padding:0;list-style:none;margin:12px 0}aside a{display:block;padding:7px 10px;
+line-height:1.4;font-size:14px;text-decoration:none;border-radius:5px}
+aside a[aria-current=page]{background:#e0ebf4;font-weight:700}
+main{min-width:0;background:white;margin:24px;padding:36px 44px;border-radius:8px}
+.format{font-size:13px;border-bottom:1px solid var(--line);padding-bottom:14px;color:#526a7d}
+.toc{background:#f3f7fb;padding:18px 24px;border-radius:6px;margin:24px 0}
+.toc summary{font-weight:700;cursor:pointer}.toc ul{margin:8px 0;padding-left:20px}
+h1{font-size:34px;line-height:1.25;margin:28px 0}h2{font-size:25px;line-height:1.4;
+margin-top:42px;border-top:1px solid var(--line);padding-top:24px}
+h3{font-size:20px;margin-top:30px}h4{font-size:17px}
+img{max-width:100%;height:auto}p,li,td,th{overflow-wrap:anywhere}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:20px 0}
+th,td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+th{background:#edf3f8}tr:nth-child(even){background:#fafcfe}
+.table-wrap{overflow-x:auto;margin:20px 0}.table-wrap table{margin:0;min-width:540px}
+code{font: .9em ui-monospace,Consolas,monospace;background:#edf2f6;padding:2px 5px}
+pre{background:#172c40;color:#eef4fa;padding:20px;border-radius:6px;overflow:auto;
+font-size:13px;line-height:1.6}pre code{background:none;padding:0;font-size:inherit}
+blockquote{border-left:4px solid var(--accent);margin:24px 0;padding:4px 20px;background:#f3f7fb}
+.diagram-source{font-size:13px;color:#526a7d;margin-bottom:-12px}
+footer{font-size:13px;color:#526a7d;border-top:1px solid var(--line);padding-top:20px;margin-top:40px}
+@media(max-width:850px){.layout{display:block}aside{border-right:0;border-bottom:1px solid var(--line)}
+aside details{position:static}main{margin:0;padding:24px}header{padding:18px 24px}
+.edition{display:block;margin:4px 0 0}h1{font-size:28px}.toc{padding:14px}}
+@media print{header,aside,.format,.toc,.skip{display:none}.layout{display:block}
+body,main{background:white;margin:0;padding:0}a{color:inherit}h2,h3{break-after:avoid}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f3f3;color:black}
+tr,img{break-inside:avoid}.table-wrap{overflow:visible}.table-wrap table{min-width:0}}
+</style>
+</head>
+<body>
+<a class="skip" href="#document-content">Salta al contenuto</a>
+<header><a class="brand" href="index.html">Sinergia · documentazione</a>
+<span class="edition">Edizione HTML · disponibile offline</span></header>
+<div class="layout">
+<aside><details open><summary>Capitoli e manuali</summary><nav aria-label="Documentazione"><ul><li><a href="index.html">Documentazione Sinergia</a></li>
+<li><a href="api-esterna-autenticazione.html">API esterna: autenticazione locale</a></li>
+<li><a href="api-esterna-guida.html">Manuale dei servizi REST Sinergia</a></li>
+<li><a href="api-esterna-integrazioni-hl7.html">Credenziali di integrazione e HL7</a></li>
+<li><a href="api-esterna-limiti.html">Limiti ed errori dell&#x27;API esterna</a></li>
+<li><a href="architettura.html">Panoramica e architettura</a></li>
+<li><a href="cataloghi-applicazioni-engine.html">Cataloghi e applicazioni sul nuovo engine</a></li>
+<li><a href="componenti.html">Componenti e flussi</a></li>
+<li><a href="eventi.html">Eventi e integrazioni</a></li>
+<li><a href="file-gridfs.html">File binari e GridFS</a></li>
+<li><a href="gitops.html">GitOps e gestione dei rilasci</a></li>
+<li><a href="identita-notifiche.html">Notifiche: identità del destinatario e collaudo</a></li>
+<li><a href="installazione-ambienti.html">Installazione e gestione degli ambienti</a></li>
+<li><a href="manuale-notifiche.html">Manuale delle notifiche Sinergia</a></li>
+<li><a href="manuale-regole.html">Manuale delle regole Java</a></li>
+<li><a href="manuale-servizi-rest.html" aria-current="page">Manuale dei servizi REST Sinergia</a></li>
+<li><a href="manuale-sinergiadk.html">Manuale completo di SinergiaSDK</a></li>
+<li><a href="manuale-workflow-sinergia.html">Creare e utilizzare un workflow</a></li>
+<li><a href="modello-entita.html">Modello delle entità</a></li>
+<li><a href="modello-runtime.html">Istanze, gerarchie e versioni</a></li>
+<li><a href="persistenza.html">Persistenza e ricerca</a></li>
+<li><a href="sicurezza-identita.html">Identità e sicurezza</a></li>
+<li><a href="storico-attivita.html">Storico delle attività</a></li>
+<li><a href="sviluppo-test.html">Sviluppo e test</a></li>
+<li><a href="verifica-installazione-rocky.html">Verifica e accesso all&#x27;installazione Rocky Linux</a></li>
+<li><a href="workflow.html">Workflow: servizi e configurazione</a></li></ul></nav></details></aside>
+<main id="document-content">
+<p class="format">Stesso contenuto della <a href="manuale-servizi-rest.md">versione Markdown</a>.
+HTML generato: aggiornare il Markdown e rigenerare entrambi i formati prima di pubblicare.</p>
+<details class="toc"><summary>In questa pagina</summary><ul><li><a href="#ambito-e-indirizzi">Ambito e indirizzi</a></li>
+<li><a href="#autenticazione-e-primo-utilizzo">Autenticazione e primo utilizzo</a></li>
+<li><a href="#tenant-profilo-e-parametri">Tenant, profilo e parametri</a></li>
+<li><a href="#flussi-applicativi">Flussi applicativi</a></li>
+<li><a href="#errori-e-uso-affidabile">Errori e uso affidabile</a></li>
+<li><a href="#hl7-e-vincoli-di-sicurezza">HL7 e vincoli di sicurezza</a></li>
+<li><a href="#manutenzione-del-riferimento">Manutenzione del riferimento</a></li>
+<li><a href="#catalogo-completo-delle-operazioni">Catalogo completo delle operazioni</a></li>
+<li><a href="#application-access-management">Application Access Management</a></li>
+<li><a href="#post-v1apiauthenticatelogin">POST /v1/api/authenticate/login/</a></li>
+<li><a href="#post-v1apiauthenticatelogintoken">POST /v1/api/authenticate/login/token/</a></li>
+<li><a href="#put-v1apiauthenticatelogout">PUT /v1/api/authenticate/logout/</a></li>
+<li><a href="#put-v1apiauthenticatelogouttoken">PUT /v1/api/authenticate/logout/token/</a></li>
+<li><a href="#put-v1apiauthenticatepasswordchange">PUT /v1/api/authenticate/password/change/</a></li>
+<li><a href="#hl7-management">HL7 Management</a></li>
+<li><a href="#post-v1apihl7postmessagehl7">POST /v1/api/hl7/postMessageHL7/</a></li>
+<li><a href="#item-management">Item Management</a></li>
+<li><a href="#get-v1apiusersprofilesitems">GET /v1/api/users/profiles/items/</a></li>
+<li><a href="#post-v1apiusersprofilesitemsactions">POST /v1/api/users/profiles/items/actions/</a></li>
+<li><a href="#delete-v1apiusersprofilesitemsassets">DELETE /v1/api/users/profiles/items/assets/</a></li>
+<li><a href="#get-v1apiusersprofilesitemsassets">GET /v1/api/users/profiles/items/assets/</a></li>
+<li><a href="#post-v1apiusersprofilesitemsassetsactions">POST /v1/api/users/profiles/items/assets/actions/</a></li>
+<li><a href="#put-v1apiusersprofilesitemsassetslock">PUT /v1/api/users/profiles/items/assets/lock/</a></li>
+<li><a href="#delete-v1apiusersprofilesitemsassetsmulti">DELETE /v1/api/users/profiles/items/assets/multi/</a></li>
+<li><a href="#put-v1apiusersprofilesitemsassetsrestoreversion">PUT /v1/api/users/profiles/items/assets/restore/version/</a></li>
+<li><a href="#put-v1apiusersprofilesitemsassetsunlock">PUT /v1/api/users/profiles/items/assets/unlock/</a></li>
+<li><a href="#post-v1apiusersprofilesitemsassetsupdateversion">POST /v1/api/users/profiles/items/assets/update/version/</a></li>
+<li><a href="#post-v1apiusersprofilesitemsassetsupload">POST /v1/api/users/profiles/items/assets/upload/</a></li>
+<li><a href="#delete-v1apiusersprofilesitemsassetsversion">DELETE /v1/api/users/profiles/items/assets/version/</a></li>
+<li><a href="#delete-v1apiusersprofilesitemsattachs">DELETE /v1/api/users/profiles/items/attachs/</a></li>
+<li><a href="#post-v1apiusersprofilesitemsattachs">POST /v1/api/users/profiles/items/attachs/</a></li>
+<li><a href="#delete-v1apiusersprofilesitemscollaborators">DELETE /v1/api/users/profiles/items/collaborators/</a></li>
+<li><a href="#get-v1apiusersprofilesitemscollaborators">GET /v1/api/users/profiles/items/collaborators/</a></li>
+<li><a href="#post-v1apiusersprofilesitemscollaborators">POST /v1/api/users/profiles/items/collaborators/</a></li>
+<li><a href="#delete-v1apiusersprofilesitemsfavorites">DELETE /v1/api/users/profiles/items/favorites/</a></li>
+<li><a href="#post-v1apiusersprofilesitemsfavorites">POST /v1/api/users/profiles/items/favorites/</a></li>
+<li><a href="#get-v1apiusersprofilesitemsfilesdownload">GET /v1/api/users/profiles/items/files/download/</a></li>
+<li><a href="#get-v1apiusersprofilesitemsfilesdownloadmulti">GET /v1/api/users/profiles/items/files/download/multi/</a></li>
+<li><a href="#get-v1apiusersprofilesitemshistories">GET /v1/api/users/profiles/items/histories/</a></li>
+<li><a href="#delete-v1apiusersprofilesitemsnotes">DELETE /v1/api/users/profiles/items/notes/</a></li>
+<li><a href="#post-v1apiusersprofilesitemsnotes">POST /v1/api/users/profiles/items/notes/</a></li>
+<li><a href="#put-v1apiusersprofilesitemsnotes">PUT /v1/api/users/profiles/items/notes/</a></li>
+<li><a href="#get-v1apiusersprofilesitemsnotesattachsall">GET /v1/api/users/profiles/items/notesAttachs/all/</a></li>
+<li><a href="#get-v1apiusersprofilesitemspropertiesavailablevalues">GET /v1/api/users/profiles/items/properties/available/values/</a></li>
+<li><a href="#post-v1apiusersprofilesitemsreferencesearch">POST /v1/api/users/profiles/items/reference/search/</a></li>
+<li><a href="#get-v1apiusersprofilesitemsrelateditems">GET /v1/api/users/profiles/items/relatedItems/</a></li>
+<li><a href="#post-v1apiusersprofilesitemsrules">POST /v1/api/users/profiles/items/rules/</a></li>
+<li><a href="#delete-v1apiusersprofilesitemstags">DELETE /v1/api/users/profiles/items/tags/</a></li>
+<li><a href="#get-v1apiusersprofilesitemstags">GET /v1/api/users/profiles/items/tags/</a></li>
+<li><a href="#post-v1apiusersprofilesitemstags">POST /v1/api/users/profiles/items/tags/</a></li>
+<li><a href="#put-v1apiusersprofilesitemstags">PUT /v1/api/users/profiles/items/tags/</a></li>
+<li><a href="#get-v1apiusersprofilesitemsversions">GET /v1/api/users/profiles/items/versions/</a></li>
+<li><a href="#get-v1apiusersprofilesitemsworkflow">GET /v1/api/users/profiles/items/workflow/</a></li>
+<li><a href="#get-v1apiusersprofilesitemsentitytypenew">GET /v1/api/users/profiles/items/{entityType}/new/</a></li>
+<li><a href="#user-management">User Management</a></li>
+<li><a href="#get-v1apiusersprofiles">GET /v1/api/users/profiles/</a></li>
+<li><a href="#get-v1apiusersprofilescurrentlyused">GET /v1/api/users/profiles/currentlyUsed/</a></li>
+<li><a href="#put-v1apiusersprofilescurrentlyused">PUT /v1/api/users/profiles/currentlyUsed/</a></li>
+<li><a href="#get-v1apiusersprofilesentities">GET /v1/api/users/profiles/entities/</a></li>
+<li><a href="#get-v1apiusersprofilesentitiesconfig">GET /v1/api/users/profiles/entities/config/</a></li>
+<li><a href="#get-v1apiusersprofilesentitiesconfigwidgets">GET /v1/api/users/profiles/entities/config/widgets/</a></li>
+<li><a href="#get-v1apiusersprofilesentitiessearchcount">GET /v1/api/users/profiles/entities/search/count/</a></li>
+<li><a href="#delete-v1apiusersprofilesentitiessearchpaged">DELETE /v1/api/users/profiles/entities/search/paged/</a></li>
+<li><a href="#get-v1apiusersprofilesentitiessearchpaged">GET /v1/api/users/profiles/entities/search/paged/</a></li>
+<li><a href="#post-v1apiusersprofilesentitiessearchpaged">POST /v1/api/users/profiles/entities/search/paged/</a></li>
+<li><a href="#get-v1apiusersprofilesnotificationspaged">GET /v1/api/users/profiles/notifications/paged/</a></li>
+<li><a href="#put-v1apiusersprofilesnotificationsreads">PUT /v1/api/users/profiles/notifications/reads/</a></li>
+<li><a href="#put-v1apiusersprofilesnotificationsreadsall">PUT /v1/api/users/profiles/notifications/reads/all/</a></li>
+<li><a href="#get-v1apiusersprofilesnotificationsunreadscount">GET /v1/api/users/profiles/notifications/unreads/count/</a></li>
+<li><a href="#modelli-dichiarati">Modelli dichiarati</a></li>
+<li><a href="#resultresponse">ResultResponse</a></li>
+<li><a href="#userchangepassworddto">UserChangePasswordDTO</a></li>
+<li><a href="#userauthdto">UserAuthDTO</a></li></ul></details>
+<article><h1 id="manuale-dei-servizi-rest-sinergia">Manuale dei servizi REST Sinergia</h1>
+<h2 id="ambito-e-indirizzi">Ambito e indirizzi</h2>
+<p><code>sinergia-api</code> è il confine per le integrazioni esterne. Inoltra le operazioni al
+Core e verifica l'identità corrente tramite Engine. Questa guida riguarda
+sinergia-api, non le API interne degli altri microservizi.</p>
+<p>Base applicativa: <code>&lt;origine-del-servizio&gt;/sinergia-api/v1/api</code>.
+Nell'ambiente locale il servizio ascolta sulla porta interna 8090. Questo non
+significa che sia pubblicato su Internet né che il proxy del Client UI lo esponga.</p>
+<ul>
+<li>Swagger UI: <code>/sinergia-api/swagger-ui/index.html</code></li>
+<li>Specifica JSON: <code>/sinergia-api/v3/api-docs</code></li>
+<li>Specifica YAML: <code>/sinergia-api/v3/api-docs.yaml</code></li>
+<li><a href="sinergia-api.openapi.json">Specifica JSON esportata</a></li>
+<li><a href="api-esterna-autenticazione.html">Dettagli autenticazione e limiti</a></li>
+</ul>
+<p>Swagger UI è abilitato nel profilo <code>dev</code> e disabilitato nel profilo <code>prod</code>.
+La disponibilità del JSON va gestita separatamente quando si configura l'esposizione.</p>
+<h2 id="autenticazione-e-primo-utilizzo">Autenticazione e primo utilizzo</h2>
+<p>Il login locale non richiede Keycloak. Richiede credenziali valide e <code>x-tenant-id</code>,
+non il vecchio <code>domainUrl</code>. Il tenant deve contenere l'utente e un profilo attivo
+di sua proprietà con ruolo e gruppo risolvibili.</p>
+<p>Esempio illustrativo, con valori da sostituire:</p>
+<pre><code class="language-http">POST /sinergia-api/v1/api/authenticate/login/
+Content-Type: application/json
+x-tenant-id: TENANT_APPLICATIVO
+
+{"username":"UTENTE_INTEGRAZIONE","password":"PASSWORD"}
+</code></pre>
+<p>Il token è nel campo <code>data</code> della risposta. Non copiarlo in documenti o repository.
+Le richieste successive usano:</p>
+<pre><code class="language-http">GET /sinergia-api/v1/api/users/profiles/
+Authorization: Bearer JWT_RICEVUTO
+</code></pre>
+<p>In Swagger aprire il login, impostare il tenant e il corpo, eseguire e copiare il
+token in <strong>Authorize</strong>, senza il prefisso <code>Bearer</code>. Provare prima operazioni di
+lettura. <strong>Try it out invia richieste vere</strong>, incluse cancellazioni e scritture.</p>
+<p><code>POST /authenticate/login/token/</code> verifica e restituisce il token attuale, senza
+rinnovo della scadenza. Non assumere che il logout revochi anticipatamente ogni
+JWT già emesso: la revoca è fuori dalla prima fase.</p>
+<h2 id="tenant-profilo-e-parametri">Tenant, profilo e parametri</h2>
+<p>Il JWT determina utente e tenant. <code>x-profile-id</code> è facoltativo ma, se fornito,
+deve indicare un profilo attivo proprio. Altrimenti l'Engine risolve il profilo
+predefinito secondo le proprie regole.</p>
+<p>Non inventare <code>x-role-id</code>, <code>x-group-id</code> o <code>x-username</code>: sono derivati dai dati
+verificati; valori discordanti causano 403. <code>KeySession</code> e <code>keyApi</code> non autenticano.</p>
+<p>Molti parametri legacy, compresi identificativi, filtri e paginazione, sono
+<strong>header</strong>, non query string. La posizione esatta è indicata nel catalogo.
+I nomi <code>jcrUUID</code>/<code>itemJCRUUID</code> sono mantenuti nel contratto: usare gli identificativi
+restituiti dai servizi, senza dedurne il formato dal nome.</p>
+<h2 id="flussi-applicativi">Flussi applicativi</h2>
+<ol>
+<li>Login → elenco profili → eventuale selezione di un profilo proprio.</li>
+<li>Catalogo entità → configurazione dell'entità → ricerca paginata.</li>
+<li>Lettura item → azioni consentite → eventuale esecuzione dell'azione.</li>
+<li>Upload/versioni/download: rispettare il tipo di corpo dichiarato per ciascun
+   endpoint. Non presumere che ogni download restituisca un URL o un JSON uniforme.</li>
+</ol>
+<p>I corpi di item, regole, azioni e filtri dipendono dalla configurazione
+dell'entità. La specifica usa schemi generici dove il codice espone <code>Object</code>:
+non esiste un JSON universale di creazione valido per tutte le entità.
+Anche una risposta 200 va interpretata secondo il risultato applicativo.</p>
+<h2 id="errori-e-uso-affidabile">Errori e uso affidabile</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Stato</th>
+<th>Significato al confine API</th>
+<th>Comportamento del chiamante</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>400</td>
+<td>Parametri obbligatori mancanti o JSON non leggibile</td>
+<td>Correggere la richiesta</td>
+</tr>
+<tr>
+<td>401</td>
+<td>Autenticazione assente/non valida o token scaduto</td>
+<td>Autenticarsi nuovamente</td>
+</tr>
+<tr>
+<td>403</td>
+<td>Tenant, identità o profilo non ammesso</td>
+<td>Correggere il contesto o i permessi</td>
+</tr>
+<tr>
+<td>503</td>
+<td>Verifica dell'identità indisponibile</td>
+<td>Ritentare con attesa e limite</td>
+</tr>
+</tbody>
+</table></div>
+<p>Esempio: <code>{"message":"IDENTITY_HEADER_MISMATCH","data":null}</code>.
+Non ritentare automaticamente una scrittura senza conoscerne l'esito: non è
+documentata una garanzia generale di idempotenza. La normalizzazione degli errori
+downstream e i limiti configurabili sono descritti in
+<a href="api-esterna-limiti.html">Limiti ed errori dell'API</a>.</p>
+<h2 id="hl7-e-vincoli-di-sicurezza">HL7 e vincoli di sicurezza</h2>
+<p>Il REST HL7 richiede JWT oppure <code>X-API-Key</code> con permesso esplicito. Le chiavi sono
+legate a tenant/profilo e possono essere revocate o ruotate senza riavvio.
+Il listener TCP MLLP non autenticato è disabilitato e non può essere riattivato
+con un flag. Il REST restituisce ACK AA/AE/AR in <code>data</code>, correlati al control ID.
+Vedere <a href="api-esterna-integrazioni-hl7.html">Integrazioni e HL7</a> per provisioning,
+contratto dei messaggi e cambi di compatibilità.</p>
+<p><strong>Il logging non è stato modificato per richiesta dell'utente</strong> e può ancora
+registrare credenziali, token e contenuti. Usare dati di collaudo; non considerare
+questa documentazione un'approvazione dell'esposizione pubblica.</p>
+<h2 id="manutenzione-del-riferimento">Manutenzione del riferimento</h2>
+<p>La specifica servita è generata dai controller e dal customizer OpenAPI.
+Rigenerare catalogo e copia JSON dal servizio aggiornato con:</p>
+<pre><code class="language-sh">python3 sinergia-wiki/genera-manuale-rest.py
+# oppure specificare l'URL interno effettivo:
+python3 sinergia-wiki/genera-manuale-rest.py http://HOST:PORT/sinergia-api/v3/api-docs
+</code></pre>
+<p>Il generatore usa soltanto la documentazione pubblica, senza credenziali e senza
+invocare endpoint di business.</p>
+<h2 id="catalogo-completo-delle-operazioni">Catalogo completo delle operazioni</h2>
+<p>Riferimento generato dalla specifica del servizio. I percorsi sotto sono relativi a <code>/sinergia-api</code>.</p>
+<p>Gli errori HTTP downstream mantengono lo status con un codice stabile, senza esporre il corpo interno. Timeout e limiti sono descritti in <a href="api-esterna-limiti.html">Limiti ed errori</a>. <code>Object</code> o schema generico non implica accettazione di qualsiasi payload.</p>
+<h3 id="application-access-management">Application Access Management</h3>
+<h4 id="post-v1apiauthenticatelogin"><code>POST /v1/api/authenticate/login/</code></h4>
+<p>Login a user through their credentials</p>
+<p><strong>Identificativo OpenAPI:</strong> <code>userLogin_1</code>. <strong>Autenticazione:</strong> pubblico (credenziali nel corpo).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parametro</th>
+<th>Posizione</th>
+<th>Obbligatorio</th>
+<th>Tipo</th>
+<th>Descrizione</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>x-tenant-id</code></td>
+<td>header</td>
+<td>sì</td>
+<td>string</td>
+<td>Tenant applicativo richiesto</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Corpo:</strong> obbligatorio.
+- <code>application/json</code>: UserAuthDTO.</p>
+<p><strong>Risposte dichiarate:</strong>
+- <strong>200</strong> — OK (<em>/</em>: ResultResponse)
+- <strong>504</strong> — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- <strong>429</strong> — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
+- <strong>400</strong> — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- <strong>401</strong> — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- <strong>413</strong> — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- <strong>403</strong> — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- <strong>502</strong> — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- <strong>503</strong> — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- <strong>default</strong> — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.</p>
+<h4 id="post-v1apiauthenticatelogintoken"><code>POST /v1/api/authenticate/login/token/</code></h4>
+<p>Login a user through their token</p>
+<p><strong>Identificativo OpenAPI:</strong> <code>userLogin</code>. <strong>Autenticazione:</strong> Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parametro</th>
+<th>Posizione</th>
+<th>Obbligatorio</th>
+<th>Tipo</th>
+<th>Descrizione</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>x-profile-id</code></td>
+<td>header</td>
+<td>no</td>
+<td>string</td>
+<td>Profilo attivo appartenente all'utente autenticato. Se omesso, risoluzione del profilo predefinito sull'Engine.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Risposte dichiarate:</strong>
+- <strong>200</strong> — OK (<em>/</em>: ResultResponse)
+- <strong>504</strong> — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- <strong>429</strong> — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
+- <strong>400</strong> — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- <strong>401</strong> — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- <strong>413</strong> — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- <strong>403</strong> — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- <strong>502</strong> — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- <strong>503</strong> — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- <strong>default</strong> — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.</p>
+<h4 id="put-v1apiauthenticatelogout"><code>PUT /v1/api/authenticate/logout/</code></h4>
+<p>Logout a user through their credentials</p>
+<p><strong>Identificativo OpenAPI:</strong> <code>userLogout</code>. <strong>Autenticazione:</strong> Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parametro</th>
+<th>Posizione</th>
+<th>Obbligatorio</th>
+<th>Tipo</th>
+<th>Descrizione</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>x-tenant-id</code></td>
+<td>header</td>
+<td>sì</td>
+<td>string</td>
+<td>Tenant autenticato</td>
+</tr>
+<tr>
+<td><code>x-profile-id</code></td>
+<td>header</td>
+<td>no</td>
+<td>string</td>
+<td>Profilo attivo appartenente all'utente autenticato. Se omesso, risoluzione del profilo predefinito sull'Engine.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Corpo:</strong> obbligatorio.
+- <code>application/json</code>: UserAuthDTO.</p>
+<p><strong>Risposte dichiarate:</strong>
+- <strong>200</strong> — OK (<em>/</em>: ResultResponse)
+- <strong>504</strong> — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- <strong>429</strong> — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
+- <strong>400</strong> — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- <strong>401</strong> — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- <strong>413</strong> — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- <strong>403</strong> — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- <strong>502</strong> — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- <strong>503</strong> — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- <strong>default</strong> — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.</p>
+<h4 id="put-v1apiauthenticatelogouttoken"><code>PUT /v1/api/authenticate/logout/token/</code></h4>
+<p>Logout a user through their token</p>
+<p><strong>Identificativo OpenAPI:</strong> <code>userLogoutByToken</code>. <strong>Autenticazione:</strong> Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parametro</th>
+<th>Posizione</th>
+<th>Obbligatorio</th>
+<th>Tipo</th>
+<th>Descrizione</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>x-profile-id</code></td>
+<td>header</td>
+<td>no</td>
+<td>string</td>
+<td>Profilo attivo appartenente all'utente autenticato. Se omesso, risoluzione del profilo predefinito sull'Engine.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Risposte dichiarate:</strong>
+- <strong>200</strong> — OK (<em>/</em>: ResultResponse)
+- <strong>504</strong> — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- <strong>429</strong> — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
+- <strong>400</strong> — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- <strong>401</strong> — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- <strong>413</strong> — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- <strong>403</strong> — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- <strong>502</strong> — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- <strong>503</strong> — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- <strong>default</strong> — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.</p>
+<h4 id="put-v1apiauthenticatepasswordchange"><code>PUT /v1/api/authenticate/password/change/</code></h4>
+<p>Change your password</p>
+<p><strong>Identificativo OpenAPI:</strong> <code>userPasswordChange</code>. <strong>Autenticazione:</strong> Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parametro</th>
+<th>Posizione</th>
+<th>Obbligatorio</th>
+<th>Tipo</th>
+<th>Descrizione</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>x-profile-id</code></td>
+<td>header</td>
+<td>no</td>
+<td>string</td>
+<td>Profilo attivo appartenente all'utente autenticato. Se omesso, risoluzione del profilo predefinito sull'Engine.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Corpo:</strong> obbligatorio.
+- <code>application/json</code>: UserChangePasswordDTO.</p>
+<p><strong>Risposte dichiarate:</strong>
+- <strong>200</strong> — OK (<em>/</em>: ResultResponse)
+- <strong>504</strong> — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- <strong>429</strong> — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
+- <strong>400</strong> — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- <strong>401</strong> — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- <strong>413</strong> — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- <strong>403</strong> — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- <strong>502</strong> — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- <strong>503</strong> — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- <strong>default</strong> — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.</p>
+<h3 id="hl7-management">HL7 Management</h3>
+<h4 id="post-v1apihl7postmessagehl7"><code>POST /v1/api/hl7/postMessageHL7/</code></h4>
+<p>HL7 v2.5 ADT A01/A04/A08, un messaggio ER7 con segmenti separati da CR. data contiene ACK HL7: AA solo su true, AE su errore applicativo, AR su rifiuto. MSA-2 conserva MSH-10. HTTP 400 se non interpretabile, 413 oltre 256 KiB. Autenticazione JWT oppure X-API-Key con permesso POST /v1/api/hl7/postMessageHL7/.</p>
+<p><strong>Identificativo OpenAPI:</strong> <code>hl7</code>. <strong>Autenticazione:</strong> Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parametro</th>
+<th>Posizione</th>
+<th>Obbligatorio</th>
+<th>Tipo</th>
+<th>Descrizione</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>x-profile-id</code></td>
+<td>header</td>
+<td>no</td>
+<td>string</td>
+<td>Profilo attivo appartenente all'utente autenticato. Se omesso, risoluzione del profilo predefinito sull'Engine.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Corpo:</strong> obbligatorio.
+- <code>application/json</code>: string.</p>
+<p><strong>Risposte dichiarate:</strong>
+- <strong>200</strong> — OK (<em>/</em>: ResultResponse)
+- <strong>504</strong> — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- <strong>429</strong> — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
+- <strong>400</strong> — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- <strong>401</strong> — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- <strong>413</strong> — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- <strong>403</strong> — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- <strong>502</strong> — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- <strong>503</strong> — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- <strong>default</strong> — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.</p>
+<h3 id="item-management">Item Management</h3>
+<h4 id="get-v1apiusersprofilesitems"><code>GET /v1/api/users/profiles/items/</code></h4>
+<p>Retrieve the identified Item</p>
+<p><strong>Identificativo OpenAPI:</strong> <code>getItemByJcrUUID</code>. <strong>Autenticazione:</strong> Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parametro</th>
+<th>Posizione</th>
+<th>Obbligatorio</th>
+<th>Tipo</th>
+<th>Descrizione</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>itemJcrUUID</code></td>
+<td>header</td>
+<td>sì</td>
+<td>string</td>
+<td>Attribute indicating the jcrUUID of the item</td>
+</tr>
+<tr>
+<td><code>x-profile-id</code></td>
+<td>header</td>
+<td>no</td>
+<td>string</td>
+<td>Profilo attivo appartenente all'utente autenticato. Se omesso, risoluzione del profilo predefinito sull'Engine.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Risposte dichiarate:</strong>
+- <strong>200</strong> — OK (<em>/</em>: ResultResponse)
+- <strong>504</strong> — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- <strong>429</strong> — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
+- <strong>400</strong> — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- <strong>401</strong> — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- <strong>413</strong> — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- <strong>403</strong> — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- <strong>502</strong> — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- <strong>503</strong> — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- <strong>default</strong> — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.</p>
+<h4 id="post-v1apiusersprofilesitemsactions"><code>POST /v1/api/users/profiles/items/actions/</code></h4>
+<p>Perform action on Item</p>
+<p><strong>Identificativo OpenAPI:</strong> <code>runActionOnItem</code>. <strong>Autenticazione:</strong> Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parametro</th>
+<th>Posizione</th>
+<th>Obbligatorio</th>
+<th>Tipo</th>
+<th>Descrizione</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>containerJcrUUID</code></td>
+<td>header</td>
+<td>no</td>
+<td>string</td>
+<td>Attribute indicating the jcrUUID of the container</td>
+</tr>
+<tr>
+<td><code>actionName</code></td>
+<td>header</td>
+<td>sì</td>
+<td>string</td>
+<td>Attribute indicating the name of the action</td>
+</tr>
+<tr>
+<td><code>x-profile-id</code></td>
+<td>header</td>
+<td>no</td>
+<td>string</td>
+<td>Profilo attivo appartenente all'utente autenticato. Se omesso, risoluzione del profilo predefinito sull'Engine.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Corpo:</strong> obbligatorio.
+- <code>application/json</code>: object.</p>
+<p><strong>Risposte dichiarate:</strong>
+- <strong>200</strong> — OK (<em>/</em>: ResultResponse)
+- <strong>504</strong> — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- <strong>429</strong> — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
+- <strong>400</strong> — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- <strong>401</strong> — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- <strong>413</strong> — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- <strong>403</strong> — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- <strong>502</strong> — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- <strong>503</strong> — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- <strong>default</strong> — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.</p>
+<h4 id="delete-v1apiusersprofilesitemsassets"><code>DELETE /v1/api/users/profiles/items/assets/</code></h4>
+<p>Delete the identified asset</p>
+<p><strong>Identificativo OpenAPI:</strong> <code>deleteItemAsset</code>. <strong>Autenticazione:</strong> Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parametro</th>
+<th>Posizione</th>
+<th>Obbligatorio</th>
+<th>Tipo</th>
+<th>Descrizione</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>itemJcrUUID</code></td>
+<td>header</td>
+<td>sì</td>
+<td>string</td>
+<td>Attribute indicating the jcrUUID of the item</td>
+</tr>
+<tr>
+<td><code>assetJcrUUID</code></td>
+<td>header</td>
+<td>sì</td>
+<td>string</td>
+<td>Attribute indicating the jcrUUID of the item</td>
+</tr>
+<tr>
+<td><code>x-profile-id</code></td>
+<td>header</td>
+<td>no</td>
+<td>string</td>
+<td>Profilo attivo appartenente all'utente autenticato. Se omesso, risoluzione del profilo predefinito sull'Engine.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Risposte dichiarate:</strong>
+- <strong>200</strong> — OK (<em>/</em>: ResultResponse)
+- <strong>504</strong> — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- <strong>429</strong> — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
+- <strong>400</strong> — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- <strong>401</strong> — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- <strong>413</strong> — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- <strong>403</strong> — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- <strong>502</strong> — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- <strong>503</strong> — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- <strong>default</strong> — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.</p>
+<h4 id="get-v1apiusersprofilesitemsassets"><code>GET /v1/api/users/profiles/items/assets/</code></h4>
+<p>Retrieve the list of assets associated with the identified Item</p>
+<p><strong>Identificativo OpenAPI:</strong> <code>getAllItemAssets</code>. <strong>Autenticazione:</strong> Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parametro</th>
+<th>Posizione</th>
+<th>Obbligatorio</th>
+<th>Tipo</th>
+<th>Descrizione</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>itemJcrUUID</code></td>
+<td>header</td>
+<td>sì</td>
+<td>string</td>
+<td>Attribute indicating the jcrUUID of the item</td>
+</tr>
+<tr>
+<td><code>x-profile-id</code></td>
+<td>header</td>
+<td>no</td>
+<td>string</td>
+<td>Profilo attivo appartenente all'utente autenticato. Se omesso, risoluzione del profilo predefinito sull'Engine.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Risposte dichiarate:</strong>
+- <strong>200</strong> — OK (<em>/</em>: ResultResponse)
+- <strong>504</strong> — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- <strong>429</strong> — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
+- <strong>400</strong> — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- <strong>401</strong> — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- <strong>413</strong> — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- <strong>403</strong> — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- <strong>502</strong> — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- <strong>503</strong> — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- <strong>default</strong> — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.</p>
+<h4 id="post-v1apiusersprofilesitemsassetsactions"><code>POST /v1/api/users/profiles/items/assets/actions/</code></h4>
+<p>Method that load files and performs the Action with updated Item data</p>
+<p><strong>Identificativo OpenAPI:</strong> <code>uploadFileAndRunAction</code>. <strong>Autenticazione:</strong> Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parametro</th>
+<th>Posizione</th>
+<th>Obbligatorio</th>
+<th>Tipo</th>
+<th>Descrizione</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>containerJcrUUID</code></td>
+<td>header</td>
+<td>no</td>
+<td>string</td>
+<td>Attribute indicating the jcrUUID of the container</td>
+</tr>
+<tr>
+<td><code>actionName</code></td>
+<td>header</td>
+<td>sì</td>
+<td>string</td>
+<td>Attribute indicating the name of the action</td>
+</tr>
+<tr>
+<td><code>dataItem</code></td>
+<td>query</td>
+<td>sì</td>
+<td>object</td>
+<td>Generic object, ask for more information</td>
+</tr>
+<tr>
+<td><code>x-profile-id</code></td>
+<td>header</td>
+<td>no</td>
+<td>string</td>
+<td>Profilo attivo appartenente all'utente autenticato. Se omesso, risoluzione del profilo predefinito sull'Engine.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Corpo:</strong> facoltativo.
+- <code>multipart/form-data</code>: object.
+  - <code>file</code>: string/binary.</p>
+<p><strong>Risposte dichiarate:</strong>
+- <strong>200</strong> — OK (<em>/</em>: ResultResponse)
+- <strong>504</strong> — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- <strong>429</strong> — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
+- <strong>400</strong> — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- <strong>401</strong> — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- <strong>413</strong> — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- <strong>403</strong> — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- <strong>502</strong> — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- <strong>503</strong> — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- <strong>default</strong> — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.</p>
+<h4 id="put-v1apiusersprofilesitemsassetslock"><code>PUT /v1/api/users/profiles/items/assets/lock/</code></h4>
+<p>Lock the identified asset</p>
+<p><strong>Identificativo OpenAPI:</strong> <code>lockAsset</code>. <strong>Autenticazione:</strong> Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parametro</th>
+<th>Posizione</th>
+<th>Obbligatorio</th>
+<th>Tipo</th>
+<th>Descrizione</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>jcrUUID</code></td>
+<td>header</td>
+<td>sì</td>
+<td>string</td>
+<td>Attribute indicating the jcrUUID of the item</td>
+</tr>
+<tr>
+<td><code>x-profile-id</code></td>
+<td>header</td>
+<td>no</td>
+<td>string</td>
+<td>Profilo attivo appartenente all'utente autenticato. Se omesso, risoluzione del profilo predefinito sull'Engine.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Risposte dichiarate:</strong>
+- <strong>200</strong> — OK (<em>/</em>: ResultResponse)
+- <strong>504</strong> — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- <strong>429</strong> — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
+- <strong>400</strong> — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- <strong>401</strong> — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- <strong>413</strong> — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- <strong>403</strong> — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- <strong>502</strong> — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- <strong>503</strong> — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- <strong>default</strong> — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.</p>
+<h4 id="delete-v1apiusersprofilesitemsassetsmulti"><code>DELETE /v1/api/users/profiles/items/assets/multi/</code></h4>
+<p>Delete all identified assets</p>
+<p><strong>Identificativo OpenAPI:</strong> <code>deleteItemAssetsMulti</code>. <strong>Autenticazione:</strong> Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parametro</th>
+<th>Posizione</th>
+<th>Obbligatorio</th>
+<th>Tipo</th>
+<th>Descrizione</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>itemJcrUUID</code></td>
+<td>header</td>
+<td>sì</td>
+<td>string</td>
+<td>Attribute indicating the jcrUUID of the item</td>
+</tr>
+<tr>
+<td><code>assetJcrUUIDList</code></td>
+<td>header</td>
+<td>sì</td>
+<td>string</td>
+<td>Attribute indicating the jcrUUID list of the assets</td>
+</tr>
+<tr>
+<td><code>x-profile-id</code></td>
+<td>header</td>
+<td>no</td>
+<td>string</td>
+<td>Profilo attivo appartenente all'utente autenticato. Se omesso, risoluzione del profilo predefinito sull'Engine.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Risposte dichiarate:</strong>
+- <strong>200</strong> — OK (<em>/</em>: ResultResponse)
+- <strong>504</strong> — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- <strong>429</strong> — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
+- <strong>400</strong> — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- <strong>401</strong> — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- <strong>413</strong> — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- <strong>403</strong> — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- <strong>502</strong> — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- <strong>503</strong> — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- <strong>default</strong> — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.</p>
+<h4 id="put-v1apiusersprofilesitemsassetsrestoreversion"><code>PUT /v1/api/users/profiles/items/assets/restore/version/</code></h4>
+<p>Restore the identified asset version</p>
+<p><strong>Identificativo OpenAPI:</strong> <code>restoreItemAssetVersion</code>. <strong>Autenticazione:</strong> Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parametro</th>
+<th>Posizione</th>
+<th>Obbligatorio</th>
+<th>Tipo</th>
+<th>Descrizione</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>version</code></td>
+<td>header</td>
+<td>sì</td>
+<td>string</td>
+<td>Attribute indicating the asset version</td>
+</tr>
+<tr>
+<td><code>assetJcrUUID</code></td>
+<td>header</td>
+<td>sì</td>
+<td>string</td>
+<td>Attribute indicating the jcrUUID of the item</td>
+</tr>
+<tr>
+<td><code>increaseType</code></td>
+<td>header</td>
+<td>sì</td>
+<td>string</td>
+<td>Attribute indicating the type of increment that the asset version must have (major / minor)</td>
+</tr>
+<tr>
+<td><code>x-profile-id</code></td>
+<td>header</td>
+<td>no</td>
+<td>string</td>
+<td>Profilo attivo appartenente all'utente autenticato. Se omesso, risoluzione del profilo predefinito sull'Engine.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Risposte dichiarate:</strong>
+- <strong>200</strong> — OK (<em>/</em>: ResultResponse)
+- <strong>504</strong> — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- <strong>429</strong> — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
+- <strong>400</strong> — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- <strong>401</strong> — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- <strong>413</strong> — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- <strong>403</strong> — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- <strong>502</strong> — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- <strong>503</strong> — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- <strong>default</strong> — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.</p>
+<h4 id="put-v1apiusersprofilesitemsassetsunlock"><code>PUT /v1/api/users/profiles/items/assets/unlock/</code></h4>
+<p>Unlock the identified asset</p>
+<p><strong>Identificativo OpenAPI:</strong> <code>unlockAsset</code>. <strong>Autenticazione:</strong> Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parametro</th>
+<th>Posizione</th>
+<th>Obbligatorio</th>
+<th>Tipo</th>
+<th>Descrizione</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>jcrUUID</code></td>
+<td>header</td>
+<td>sì</td>
+<td>string</td>
+<td>Attribute indicating the jcrUUID of the item</td>
+</tr>
+<tr>
+<td><code>x-profile-id</code></td>
+<td>header</td>
+<td>no</td>
+<td>string</td>
+<td>Profilo attivo appartenente all'utente autenticato. Se omesso, risoluzione del profilo predefinito sull'Engine.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Risposte dichiarate:</strong>
+- <strong>200</strong> — OK (<em>/</em>: ResultResponse)
+- <strong>504</strong> — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- <strong>429</strong> — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
+- <strong>400</strong> — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- <strong>401</strong> — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- <strong>413</strong> — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- <strong>403</strong> — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- <strong>502</strong> — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- <strong>503</strong> — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- <strong>default</strong> — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.</p>
+<h4 id="post-v1apiusersprofilesitemsassetsupdateversion"><code>POST /v1/api/users/profiles/items/assets/update/version/</code></h4>
+<p>Update the version of the identified asset</p>
+<p><strong>Identificativo OpenAPI:</strong> <code>updateItemAssetVersion</code>. <strong>Autenticazione:</strong> Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parametro</th>
+<th>Posizione</th>
+<th>Obbligatorio</th>
+<th>Tipo</th>
+<th>Descrizione</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>assetJcrUUID</code></td>
+<td>header</td>
+<td>sì</td>
+<td>string</td>
+<td>Attribute indicating the jcrUUID of the item</td>
+</tr>
+<tr>
+<td><code>x-profile-id</code></td>
+<td>header</td>
+<td>no</td>
+<td>string</td>
+<td>Profilo attivo appartenente all'utente autenticato. Se omesso, risoluzione del profilo predefinito sull'Engine.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Corpo:</strong> obbligatorio.
+- <code>application/json</code>: object.
+  - <code>file</code>: string/binary.</p>
+<p><strong>Risposte dichiarate:</strong>
+- <strong>200</strong> — OK (<em>/</em>: ResultResponse)
+- <strong>504</strong> — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- <strong>429</strong> — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
+- <strong>400</strong> — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- <strong>401</strong> — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- <strong>413</strong> — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- <strong>403</strong> — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- <strong>502</strong> — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- <strong>503</strong> — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- <strong>default</strong> — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.</p>
+<h4 id="post-v1apiusersprofilesitemsassetsupload"><code>POST /v1/api/users/profiles/items/assets/upload/</code></h4>
+<p>Load a temporary document into the framework</p>
+<p><strong>Identificativo OpenAPI:</strong> <code>uploadFile</code>. <strong>Autenticazione:</strong> Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parametro</th>
+<th>Posizione</th>
+<th>Obbligatorio</th>
+<th>Tipo</th>
+<th>Descrizione</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>x-profile-id</code></td>
+<td>header</td>
+<td>no</td>
+<td>string</td>
+<td>Profilo attivo appartenente all'utente autenticato. Se omesso, risoluzione del profilo predefinito sull'Engine.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Corpo:</strong> obbligatorio.
+- <code>application/json</code>: object.
+  - <code>file</code>: string/binary.</p>
+<p><strong>Risposte dichiarate:</strong>
+- <strong>200</strong> — OK (<em>/</em>: ResultResponse)
+- <strong>504</strong> — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- <strong>429</strong> — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
+- <strong>400</strong> — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- <strong>401</strong> — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- <strong>413</strong> — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- <strong>403</strong> — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- <strong>502</strong> — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- <strong>503</strong> — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- <strong>default</strong> — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.</p>
+<h4 id="delete-v1apiusersprofilesitemsassetsversion"><code>DELETE /v1/api/users/profiles/items/assets/version/</code></h4>
+<p>Delete the identified asset version</p>
+<p><strong>Identificativo OpenAPI:</strong> <code>deleteItemAssetVersion</code>. <strong>Autenticazione:</strong> Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parametro</th>
+<th>Posizione</th>
+<th>Obbligatorio</th>
+<th>Tipo</th>
+<th>Descrizione</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>version</code></td>
+<td>header</td>
+<td>sì</td>
+<td>string</td>
+<td>Attribute indicating the asset version</td>
+</tr>
+<tr>
+<td><code>assetJcrUUID</code></td>
+<td>header</td>
+<td>sì</td>
+<td>string</td>
+<td>Attribute indicating the jcrUUID of the item</td>
+</tr>
+<tr>
+<td><code>x-profile-id</code></td>
+<td>header</td>
+<td>no</td>
+<td>string</td>
+<td>Profilo attivo appartenente all'utente autenticato. Se omesso, risoluzione del profilo predefinito sull'Engine.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Risposte dichiarate:</strong>
+- <strong>200</strong> — OK (<em>/</em>: ResultResponse)
+- <strong>504</strong> — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- <strong>429</strong> — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
+- <strong>400</strong> — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- <strong>401</strong> — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- <strong>413</strong> — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- <strong>403</strong> — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- <strong>502</strong> — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- <strong>503</strong> — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- <strong>default</strong> — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.</p>
+<h4 id="delete-v1apiusersprofilesitemsattachs"><code>DELETE /v1/api/users/profiles/items/attachs/</code></h4>
+<p>Delete the identified attachment</p>
+<p><strong>Identificativo OpenAPI:</strong> <code>deleteItemAttach</code>. <strong>Autenticazione:</strong> Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parametro</th>
+<th>Posizione</th>
+<th>Obbligatorio</th>
+<th>Tipo</th>
+<th>Descrizione</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>itemJcrUUID</code></td>
+<td>header</td>
+<td>sì</td>
+<td>string</td>
+<td>Attribute indicating the jcrUUID of the item</td>
+</tr>
+<tr>
+<td><code>jcrUUID</code></td>
+<td>header</td>
+<td>sì</td>
+<td>string</td>
+<td>Attribute indicating the jcrUUID of the attachment</td>
+</tr>
+<tr>
+<td><code>x-profile-id</code></td>
+<td>header</td>
+<td>no</td>
+<td>string</td>
+<td>Profilo attivo appartenente all'utente autenticato. Se omesso, risoluzione del profilo predefinito sull'Engine.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Risposte dichiarate:</strong>
+- <strong>200</strong> — OK (<em>/</em>: ResultResponse)
+- <strong>504</strong> — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- <strong>429</strong> — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
+- <strong>400</strong> — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- <strong>401</strong> — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- <strong>413</strong> — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- <strong>403</strong> — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- <strong>502</strong> — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- <strong>503</strong> — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- <strong>default</strong> — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.</p>
+<h4 id="post-v1apiusersprofilesitemsattachs"><code>POST /v1/api/users/profiles/items/attachs/</code></h4>
+<p>Create an attachment</p>
+<p><strong>Identificativo OpenAPI:</strong> <code>saveItemAttach</code>. <strong>Autenticazione:</strong> Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parametro</th>
+<th>Posizione</th>
+<th>Obbligatorio</th>
+<th>Tipo</th>
+<th>Descrizione</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>itemJcrUUID</code></td>
+<td>header</td>
+<td>sì</td>
+<td>string</td>
+<td>Attribute indicating the jcrUUID of the item</td>
+</tr>
+<tr>
+<td><code>x-profile-id</code></td>
+<td>header</td>
+<td>no</td>
+<td>string</td>
+<td>Profilo attivo appartenente all'utente autenticato. Se omesso, risoluzione del profilo predefinito sull'Engine.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Corpo:</strong> obbligatorio.
+- <code>application/json</code>: object.
+  - <code>file</code>: string/binary.</p>
+<p><strong>Risposte dichiarate:</strong>
+- <strong>200</strong> — OK (<em>/</em>: ResultResponse)
+- <strong>504</strong> — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- <strong>429</strong> — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
+- <strong>400</strong> — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- <strong>401</strong> — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- <strong>413</strong> — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- <strong>403</strong> — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- <strong>502</strong> — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- <strong>503</strong> — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- <strong>default</strong> — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.</p>
+<h4 id="delete-v1apiusersprofilesitemscollaborators"><code>DELETE /v1/api/users/profiles/items/collaborators/</code></h4>
+<p>Delete collaborator to the identified Item</p>
+<p><strong>Identificativo OpenAPI:</strong> <code>removeItemCollaborators</code>. <strong>Autenticazione:</strong> Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parametro</th>
+<th>Posizione</th>
+<th>Obbligatorio</th>
+<th>Tipo</th>
+<th>Descrizione</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>itemJcrUUID</code></td>
+<td>header</td>
+<td>sì</td>
+<td>string</td>
+<td>Attribute indicating the jcrUUID of the item</td>
+</tr>
+<tr>
+<td><code>structuredJcrUUID</code></td>
+<td>header</td>
+<td>sì</td>
+<td>string</td>
+<td>Attribute indicating the jcrUUID of record of structured property</td>
+</tr>
+<tr>
+<td><code>x-profile-id</code></td>
+<td>header</td>
+<td>no</td>
+<td>string</td>
+<td>Profilo attivo appartenente all'utente autenticato. Se omesso, risoluzione del profilo predefinito sull'Engine.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Risposte dichiarate:</strong>
+- <strong>200</strong> — OK (<em>/</em>: ResultResponse)
+- <strong>504</strong> — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- <strong>429</strong> — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
+- <strong>400</strong> — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- <strong>401</strong> — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- <strong>413</strong> — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- <strong>403</strong> — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- <strong>502</strong> — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- <strong>503</strong> — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- <strong>default</strong> — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.</p>
+<h4 id="get-v1apiusersprofilesitemscollaborators"><code>GET /v1/api/users/profiles/items/collaborators/</code></h4>
+<p>Retrieve the list of collaborators for the identified Item</p>
+<p><strong>Identificativo OpenAPI:</strong> <code>getItemCollaborators</code>. <strong>Autenticazione:</strong> Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parametro</th>
+<th>Posizione</th>
+<th>Obbligatorio</th>
+<th>Tipo</th>
+<th>Descrizione</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>itemJcrUUID</code></td>
+<td>header</td>
+<td>sì</td>
+<td>string</td>
+<td>Attribute indicating the jcrUUID of the item</td>
+</tr>
+<tr>
+<td><code>x-profile-id</code></td>
+<td>header</td>
+<td>no</td>
+<td>string</td>
+<td>Profilo attivo appartenente all'utente autenticato. Se omesso, risoluzione del profilo predefinito sull'Engine.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Risposte dichiarate:</strong>
+- <strong>200</strong> — OK (<em>/</em>: ResultResponse)
+- <strong>504</strong> — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- <strong>429</strong> — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
+- <strong>400</strong> — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- <strong>401</strong> — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- <strong>413</strong> — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- <strong>403</strong> — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- <strong>502</strong> — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- <strong>503</strong> — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- <strong>default</strong> — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.</p>
+<h4 id="post-v1apiusersprofilesitemscollaborators"><code>POST /v1/api/users/profiles/items/collaborators/</code></h4>
+<p>Add collaborators to the identified Item</p>
+<p><strong>Identificativo OpenAPI:</strong> <code>addItemCollaborators</code>. <strong>Autenticazione:</strong> Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parametro</th>
+<th>Posizione</th>
+<th>Obbligatorio</th>
+<th>Tipo</th>
+<th>Descrizione</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>itemJcrUUID</code></td>
+<td>header</td>
+<td>sì</td>
+<td>string</td>
+<td>Attribute indicating the jcrUUID of the item</td>
+</tr>
+<tr>
+<td><code>profileJcrUUIDList</code></td>
+<td>header</td>
+<td>sì</td>
+<td>string</td>
+<td>Attribute indicating the list of profiles</td>
+</tr>
+<tr>
+<td><code>permission</code></td>
+<td>header</td>
+<td>sì</td>
+<td>string</td>
+<td>Attribute indicating the permissions given to the new collaborator of the Item</td>
+</tr>
+<tr>
+<td><code>notify</code></td>
+<td>header</td>
+<td>sì</td>
+<td>boolean</td>
+<td>Attribute indicating whether to send an email to the new collaborator</td>
+</tr>
+<tr>
+<td><code>text</code></td>
+<td>header</td>
+<td>no</td>
+<td>string</td>
+<td>Attribute indicating the text to be sent in the email to the new collaborator</td>
+</tr>
+<tr>
+<td><code>x-profile-id</code></td>
+<td>header</td>
+<td>no</td>
+<td>string</td>
+<td>Profilo attivo appartenente all'utente autenticato. Se omesso, risoluzione del profilo predefinito sull'Engine.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Risposte dichiarate:</strong>
+- <strong>200</strong> — OK (<em>/</em>: ResultResponse)
+- <strong>504</strong> — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- <strong>429</strong> — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
+- <strong>400</strong> — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- <strong>401</strong> — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- <strong>413</strong> — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- <strong>403</strong> — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- <strong>502</strong> — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- <strong>503</strong> — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- <strong>default</strong> — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.</p>
+<h4 id="delete-v1apiusersprofilesitemsfavorites"><code>DELETE /v1/api/users/profiles/items/favorites/</code></h4>
+<p>Remove the identified Item from favorites for the authenticated user</p>
+<p><strong>Identificativo OpenAPI:</strong> <code>deleteItemUserProfileFavorite</code>. <strong>Autenticazione:</strong> Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parametro</th>
+<th>Posizione</th>
+<th>Obbligatorio</th>
+<th>Tipo</th>
+<th>Descrizione</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>itemJcrUUID</code></td>
+<td>header</td>
+<td>sì</td>
+<td>string</td>
+<td>Attribute indicating the jcrUUID of the item</td>
+</tr>
+<tr>
+<td><code>x-profile-id</code></td>
+<td>header</td>
+<td>no</td>
+<td>string</td>
+<td>Profilo attivo appartenente all'utente autenticato. Se omesso, risoluzione del profilo predefinito sull'Engine.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Risposte dichiarate:</strong>
+- <strong>200</strong> — OK (<em>/</em>: ResultResponse)
+- <strong>504</strong> — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- <strong>429</strong> — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
+- <strong>400</strong> — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- <strong>401</strong> — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- <strong>413</strong> — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- <strong>403</strong> — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- <strong>502</strong> — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- <strong>503</strong> — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- <strong>default</strong> — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.</p>
+<h4 id="post-v1apiusersprofilesitemsfavorites"><code>POST /v1/api/users/profiles/items/favorites/</code></h4>
+<p>Add the identified Item for the authenticated user</p>
+<p><strong>Identificativo OpenAPI:</strong> <code>saveItemUserProfileFavorite</code>. <strong>Autenticazione:</strong> Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parametro</th>
+<th>Posizione</th>
+<th>Obbligatorio</th>
+<th>Tipo</th>
+<th>Descrizione</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>itemJcrUUID</code></td>
+<td>header</td>
+<td>sì</td>
+<td>string</td>
+<td>Attribute indicating the jcrUUID of the item</td>
+</tr>
+<tr>
+<td><code>x-profile-id</code></td>
+<td>header</td>
+<td>no</td>
+<td>string</td>
+<td>Profilo attivo appartenente all'utente autenticato. Se omesso, risoluzione del profilo predefinito sull'Engine.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Risposte dichiarate:</strong>
+- <strong>200</strong> — OK (<em>/</em>: ResultResponse)
+- <strong>504</strong> — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- <strong>429</strong> — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
+- <strong>400</strong> — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- <strong>401</strong> — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- <strong>413</strong> — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- <strong>403</strong> — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- <strong>502</strong> — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- <strong>503</strong> — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- <strong>default</strong> — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.</p>
+<h4 id="get-v1apiusersprofilesitemsfilesdownload"><code>GET /v1/api/users/profiles/items/files/download/</code></h4>
+<p>Download the identified asset</p>
+<p><strong>Identificativo OpenAPI:</strong> <code>downloadFile</code>. <strong>Autenticazione:</strong> Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parametro</th>
+<th>Posizione</th>
+<th>Obbligatorio</th>
+<th>Tipo</th>
+<th>Descrizione</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>itemJcrUUID</code></td>
+<td>header</td>
+<td>sì</td>
+<td>string</td>
+<td>Attribute indicating the jcrUUID of the item</td>
+</tr>
+<tr>
+<td><code>version</code></td>
+<td>header</td>
+<td>no</td>
+<td>string</td>
+<td>Attribute indicating the asset version</td>
+</tr>
+<tr>
+<td><code>x-profile-id</code></td>
+<td>header</td>
+<td>no</td>
+<td>string</td>
+<td>Profilo attivo appartenente all'utente autenticato. Se omesso, risoluzione del profilo predefinito sull'Engine.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Risposte dichiarate:</strong>
+- <strong>200</strong> — OK (<em>/</em>: array di string/byte)
+- <strong>504</strong> — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- <strong>429</strong> — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
+- <strong>400</strong> — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- <strong>401</strong> — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- <strong>413</strong> — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- <strong>403</strong> — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- <strong>502</strong> — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- <strong>503</strong> — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- <strong>default</strong> — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.</p>
+<h4 id="get-v1apiusersprofilesitemsfilesdownloadmulti"><code>GET /v1/api/users/profiles/items/files/download/multi/</code></h4>
+<p>Download all identified assets</p>
+<p><strong>Identificativo OpenAPI:</strong> <code>downloadMultiFile</code>. <strong>Autenticazione:</strong> Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parametro</th>
+<th>Posizione</th>
+<th>Obbligatorio</th>
+<th>Tipo</th>
+<th>Descrizione</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>itemJcrUUIDList</code></td>
+<td>header</td>
+<td>sì</td>
+<td>string</td>
+<td>Attribute indicating the jcrUUID list of the items</td>
+</tr>
+<tr>
+<td><code>x-profile-id</code></td>
+<td>header</td>
+<td>no</td>
+<td>string</td>
+<td>Profilo attivo appartenente all'utente autenticato. Se omesso, risoluzione del profilo predefinito sull'Engine.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Risposte dichiarate:</strong>
+- <strong>200</strong> — OK (<em>/</em>: array di string/byte)
+- <strong>504</strong> — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- <strong>429</strong> — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
+- <strong>400</strong> — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- <strong>401</strong> — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- <strong>413</strong> — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- <strong>403</strong> — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- <strong>502</strong> — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- <strong>503</strong> — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- <strong>default</strong> — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.</p>
+<h4 id="get-v1apiusersprofilesitemshistories"><code>GET /v1/api/users/profiles/items/histories/</code></h4>
+<p>Retrieve the history of actions performed for the identified Item</p>
+<p><strong>Identificativo OpenAPI:</strong> <code>getAllItemHistories</code>. <strong>Autenticazione:</strong> Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parametro</th>
+<th>Posizione</th>
+<th>Obbligatorio</th>
+<th>Tipo</th>
+<th>Descrizione</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>itemJcrUUID</code></td>
+<td>header</td>
+<td>sì</td>
+<td>string</td>
+<td>Attribute indicating the jcrUUID of the item</td>
+</tr>
+<tr>
+<td><code>search</code></td>
+<td>header</td>
+<td>no</td>
+<td>string</td>
+<td>Attribute containing parameters to be used in searching for data</td>
+</tr>
+<tr>
+<td><code>x-profile-id</code></td>
+<td>header</td>
+<td>no</td>
+<td>string</td>
+<td>Profilo attivo appartenente all'utente autenticato. Se omesso, risoluzione del profilo predefinito sull'Engine.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Risposte dichiarate:</strong>
+- <strong>200</strong> — OK (<em>/</em>: ResultResponse)
+- <strong>504</strong> — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- <strong>429</strong> — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
+- <strong>400</strong> — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- <strong>401</strong> — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- <strong>413</strong> — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- <strong>403</strong> — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- <strong>502</strong> — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- <strong>503</strong> — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- <strong>default</strong> — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.</p>
+<h4 id="delete-v1apiusersprofilesitemsnotes"><code>DELETE /v1/api/users/profiles/items/notes/</code></h4>
+<p>Remove the association between the identified note and the identified Item</p>
+<p><strong>Identificativo OpenAPI:</strong> <code>deleteItemNote</code>. <strong>Autenticazione:</strong> Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parametro</th>
+<th>Posizione</th>
+<th>Obbligatorio</th>
+<th>Tipo</th>
+<th>Descrizione</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>itemJcrUUID</code></td>
+<td>header</td>
+<td>sì</td>
+<td>string</td>
+<td>Attribute indicating the jcrUUID of the item</td>
+</tr>
+<tr>
+<td><code>jcrUUID</code></td>
+<td>header</td>
+<td>sì</td>
+<td>string</td>
+<td>Attribute indicating the jcrUUID of the note</td>
+</tr>
+<tr>
+<td><code>x-profile-id</code></td>
+<td>header</td>
+<td>no</td>
+<td>string</td>
+<td>Profilo attivo appartenente all'utente autenticato. Se omesso, risoluzione del profilo predefinito sull'Engine.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Risposte dichiarate:</strong>
+- <strong>200</strong> — OK (<em>/</em>: ResultResponse)
+- <strong>504</strong> — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- <strong>429</strong> — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
+- <strong>400</strong> — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- <strong>401</strong> — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- <strong>413</strong> — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- <strong>403</strong> — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- <strong>502</strong> — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- <strong>503</strong> — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- <strong>default</strong> — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.</p>
+<h4 id="post-v1apiusersprofilesitemsnotes"><code>POST /v1/api/users/profiles/items/notes/</code></h4>
+<p>Create a note and associate with the identified Item</p>
+<p><strong>Identificativo OpenAPI:</strong> <code>createItemNote</code>. <strong>Autenticazione:</strong> Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parametro</th>
+<th>Posizione</th>
+<th>Obbligatorio</th>
+<th>Tipo</th>
+<th>Descrizione</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>itemJcrUUID</code></td>
+<td>header</td>
+<td>sì</td>
+<td>string</td>
+<td>Attribute indicating the jcrUUID of the item</td>
+</tr>
+<tr>
+<td><code>x-profile-id</code></td>
+<td>header</td>
+<td>no</td>
+<td>string</td>
+<td>Profilo attivo appartenente all'utente autenticato. Se omesso, risoluzione del profilo predefinito sull'Engine.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Corpo:</strong> obbligatorio.
+- <code>application/json</code>: object.</p>
+<p><strong>Risposte dichiarate:</strong>
+- <strong>200</strong> — OK (<em>/</em>: ResultResponse)
+- <strong>504</strong> — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- <strong>429</strong> — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
+- <strong>400</strong> — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- <strong>401</strong> — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- <strong>413</strong> — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- <strong>403</strong> — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- <strong>502</strong> — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- <strong>503</strong> — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- <strong>default</strong> — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.</p>
+<h4 id="put-v1apiusersprofilesitemsnotes"><code>PUT /v1/api/users/profiles/items/notes/</code></h4>
+<p>Update the identified note</p>
+<p><strong>Identificativo OpenAPI:</strong> <code>updateItemNote</code>. <strong>Autenticazione:</strong> Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parametro</th>
+<th>Posizione</th>
+<th>Obbligatorio</th>
+<th>Tipo</th>
+<th>Descrizione</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>itemJcrUUID</code></td>
+<td>header</td>
+<td>sì</td>
+<td>string</td>
+<td>Attribute indicating the jcrUUID of the item</td>
+</tr>
+<tr>
+<td><code>jcrUUID</code></td>
+<td>header</td>
+<td>sì</td>
+<td>string</td>
+<td>Attribute indicating the jcrUUID of the note</td>
+</tr>
+<tr>
+<td><code>x-profile-id</code></td>
+<td>header</td>
+<td>no</td>
+<td>string</td>
+<td>Profilo attivo appartenente all'utente autenticato. Se omesso, risoluzione del profilo predefinito sull'Engine.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Corpo:</strong> obbligatorio.
+- <code>application/json</code>: object.</p>
+<p><strong>Risposte dichiarate:</strong>
+- <strong>200</strong> — OK (<em>/</em>: ResultResponse)
+- <strong>504</strong> — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- <strong>429</strong> — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
+- <strong>400</strong> — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- <strong>401</strong> — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- <strong>413</strong> — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- <strong>403</strong> — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- <strong>502</strong> — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- <strong>503</strong> — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- <strong>default</strong> — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.</p>
+<h4 id="get-v1apiusersprofilesitemsnotesattachsall"><code>GET /v1/api/users/profiles/items/notesAttachs/all/</code></h4>
+<p>Retrieve the list of notes and attachments for the identified Item</p>
+<p><strong>Identificativo OpenAPI:</strong> <code>getAllItemNotesAttachs</code>. <strong>Autenticazione:</strong> Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parametro</th>
+<th>Posizione</th>
+<th>Obbligatorio</th>
+<th>Tipo</th>
+<th>Descrizione</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>itemJcrUUID</code></td>
+<td>header</td>
+<td>sì</td>
+<td>string</td>
+<td>Attribute indicating the jcrUUID of the item</td>
+</tr>
+<tr>
+<td><code>note</code></td>
+<td>header</td>
+<td>sì</td>
+<td>boolean</td>
+<td>Attribute that indicates whether the Notes are displayed</td>
+</tr>
+<tr>
+<td><code>attachment</code></td>
+<td>header</td>
+<td>sì</td>
+<td>boolean</td>
+<td>Attribute that indicates whether the Attachments are displayed</td>
+</tr>
+<tr>
+<td><code>x-profile-id</code></td>
+<td>header</td>
+<td>no</td>
+<td>string</td>
+<td>Profilo attivo appartenente all'utente autenticato. Se omesso, risoluzione del profilo predefinito sull'Engine.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Risposte dichiarate:</strong>
+- <strong>200</strong> — OK (<em>/</em>: ResultResponse)
+- <strong>504</strong> — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- <strong>429</strong> — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
+- <strong>400</strong> — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- <strong>401</strong> — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- <strong>413</strong> — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- <strong>403</strong> — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- <strong>502</strong> — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- <strong>503</strong> — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- <strong>default</strong> — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.</p>
+<h4 id="get-v1apiusersprofilesitemspropertiesavailablevalues"><code>GET /v1/api/users/profiles/items/properties/available/values/</code></h4>
+<p>Retrieves the list of values that can be associated with the identified property</p>
+<p><strong>Identificativo OpenAPI:</strong> <code>findAvailableValuesByFilters</code>. <strong>Autenticazione:</strong> Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parametro</th>
+<th>Posizione</th>
+<th>Obbligatorio</th>
+<th>Tipo</th>
+<th>Descrizione</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>itemJcrUUID</code></td>
+<td>header</td>
+<td>no</td>
+<td>string</td>
+<td>Attribute indicating the jcrUUID of the item</td>
+</tr>
+<tr>
+<td><code>entityType</code></td>
+<td>header</td>
+<td>sì</td>
+<td>string</td>
+<td>Attribute indicating the type of entity</td>
+</tr>
+<tr>
+<td><code>propertyNameList</code></td>
+<td>header</td>
+<td>sì</td>
+<td>string</td>
+<td>Attribute indicating the list of property names</td>
+</tr>
+<tr>
+<td><code>x-profile-id</code></td>
+<td>header</td>
+<td>no</td>
+<td>string</td>
+<td>Profilo attivo appartenente all'utente autenticato. Se omesso, risoluzione del profilo predefinito sull'Engine.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Risposte dichiarate:</strong>
+- <strong>200</strong> — OK (<em>/</em>: ResultResponse)
+- <strong>504</strong> — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- <strong>429</strong> — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
+- <strong>400</strong> — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- <strong>401</strong> — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- <strong>413</strong> — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- <strong>403</strong> — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- <strong>502</strong> — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- <strong>503</strong> — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- <strong>default</strong> — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.</p>
+<h4 id="post-v1apiusersprofilesitemsreferencesearch"><code>POST /v1/api/users/profiles/items/reference/search/</code></h4>
+<p>Retrieves the paginated list of the Items that can be associated, such as weakreference, to the identified property</p>
+<p><strong>Identificativo OpenAPI:</strong> <code>findItemsReferenceByFilters</code>. <strong>Autenticazione:</strong> Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parametro</th>
+<th>Posizione</th>
+<th>Obbligatorio</th>
+<th>Tipo</th>
+<th>Descrizione</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>limit</code></td>
+<td>header</td>
+<td>sì</td>
+<td>string</td>
+<td>Attribute of the maximum amount of data to locate</td>
+</tr>
+<tr>
+<td><code>entityType</code></td>
+<td>header</td>
+<td>sì</td>
+<td>string</td>
+<td>Attribute indicating the type of entity</td>
+</tr>
+<tr>
+<td><code>searchId</code></td>
+<td>header</td>
+<td>no</td>
+<td>string</td>
+<td>Identification attribute of searches</td>
+</tr>
+<tr>
+<td><code>search</code></td>
+<td>header</td>
+<td>no</td>
+<td>string</td>
+<td>Attribute containing parameters to be used in searching for data</td>
+</tr>
+<tr>
+<td><code>propertyName</code></td>
+<td>header</td>
+<td>sì</td>
+<td>string</td>
+<td>Attribute indicating the name of the property</td>
+</tr>
+<tr>
+<td><code>x-profile-id</code></td>
+<td>header</td>
+<td>no</td>
+<td>string</td>
+<td>Profilo attivo appartenente all'utente autenticato. Se omesso, risoluzione del profilo predefinito sull'Engine.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Corpo:</strong> obbligatorio.
+- <code>application/json</code>: object.</p>
+<p><strong>Risposte dichiarate:</strong>
+- <strong>200</strong> — OK (<em>/</em>: ResultResponse)
+- <strong>504</strong> — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- <strong>429</strong> — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
+- <strong>400</strong> — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- <strong>401</strong> — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- <strong>413</strong> — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- <strong>403</strong> — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- <strong>502</strong> — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- <strong>503</strong> — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- <strong>default</strong> — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.</p>
+<h4 id="get-v1apiusersprofilesitemsrelateditems"><code>GET /v1/api/users/profiles/items/relatedItems/</code></h4>
+<p>Retrieve the list of items related to the identified Item</p>
+<p><strong>Identificativo OpenAPI:</strong> <code>relatedItems</code>. <strong>Autenticazione:</strong> Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parametro</th>
+<th>Posizione</th>
+<th>Obbligatorio</th>
+<th>Tipo</th>
+<th>Descrizione</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>itemJcrUUID</code></td>
+<td>header</td>
+<td>sì</td>
+<td>string</td>
+<td>Attribute indicating the jcrUUID of the item</td>
+</tr>
+<tr>
+<td><code>x-profile-id</code></td>
+<td>header</td>
+<td>no</td>
+<td>string</td>
+<td>Profilo attivo appartenente all'utente autenticato. Se omesso, risoluzione del profilo predefinito sull'Engine.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Risposte dichiarate:</strong>
+- <strong>200</strong> — OK (<em>/</em>: ResultResponse)
+- <strong>504</strong> — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- <strong>429</strong> — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
+- <strong>400</strong> — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- <strong>401</strong> — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- <strong>413</strong> — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- <strong>403</strong> — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- <strong>502</strong> — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- <strong>503</strong> — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- <strong>default</strong> — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.</p>
+<h4 id="post-v1apiusersprofilesitemsrules"><code>POST /v1/api/users/profiles/items/rules/</code></h4>
+<p>Execute the identified rule</p>
+<p><strong>Identificativo OpenAPI:</strong> <code>executeRule</code>. <strong>Autenticazione:</strong> Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parametro</th>
+<th>Posizione</th>
+<th>Obbligatorio</th>
+<th>Tipo</th>
+<th>Descrizione</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>x-profile-id</code></td>
+<td>header</td>
+<td>no</td>
+<td>string</td>
+<td>Profilo attivo appartenente all'utente autenticato. Se omesso, risoluzione del profilo predefinito sull'Engine.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Corpo:</strong> obbligatorio.
+- <code>application/json</code>: object.</p>
+<p><strong>Risposte dichiarate:</strong>
+- <strong>200</strong> — OK (<em>/</em>: ResultResponse)
+- <strong>504</strong> — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- <strong>429</strong> — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
+- <strong>400</strong> — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- <strong>401</strong> — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- <strong>413</strong> — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- <strong>403</strong> — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- <strong>502</strong> — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- <strong>503</strong> — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- <strong>default</strong> — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.</p>
+<h4 id="delete-v1apiusersprofilesitemstags"><code>DELETE /v1/api/users/profiles/items/tags/</code></h4>
+<p>Remove association between tag and Item</p>
+<p><strong>Identificativo OpenAPI:</strong> <code>deleteItemTag</code>. <strong>Autenticazione:</strong> Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parametro</th>
+<th>Posizione</th>
+<th>Obbligatorio</th>
+<th>Tipo</th>
+<th>Descrizione</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>itemJcrUUID</code></td>
+<td>header</td>
+<td>sì</td>
+<td>string</td>
+<td>Attribute indicating the jcrUUID of the item</td>
+</tr>
+<tr>
+<td><code>tagJcrUUID</code></td>
+<td>header</td>
+<td>sì</td>
+<td>string</td>
+<td>Attribute indicating the jcrUUID of the tag</td>
+</tr>
+<tr>
+<td><code>x-profile-id</code></td>
+<td>header</td>
+<td>no</td>
+<td>string</td>
+<td>Profilo attivo appartenente all'utente autenticato. Se omesso, risoluzione del profilo predefinito sull'Engine.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Risposte dichiarate:</strong>
+- <strong>200</strong> — OK (<em>/</em>: ResultResponse)
+- <strong>504</strong> — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- <strong>429</strong> — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
+- <strong>400</strong> — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- <strong>401</strong> — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- <strong>413</strong> — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- <strong>403</strong> — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- <strong>502</strong> — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- <strong>503</strong> — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- <strong>default</strong> — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.</p>
+<h4 id="get-v1apiusersprofilesitemstags"><code>GET /v1/api/users/profiles/items/tags/</code></h4>
+<p>Retrieve the tag list of an Item</p>
+<p><strong>Identificativo OpenAPI:</strong> <code>getAllItemTags</code>. <strong>Autenticazione:</strong> Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parametro</th>
+<th>Posizione</th>
+<th>Obbligatorio</th>
+<th>Tipo</th>
+<th>Descrizione</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>itemJcrUUID</code></td>
+<td>header</td>
+<td>sì</td>
+<td>string</td>
+<td>Attribute indicating the jcrUUID of the item</td>
+</tr>
+<tr>
+<td><code>x-profile-id</code></td>
+<td>header</td>
+<td>no</td>
+<td>string</td>
+<td>Profilo attivo appartenente all'utente autenticato. Se omesso, risoluzione del profilo predefinito sull'Engine.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Risposte dichiarate:</strong>
+- <strong>200</strong> — OK (<em>/</em>: ResultResponse)
+- <strong>504</strong> — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- <strong>429</strong> — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
+- <strong>400</strong> — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- <strong>401</strong> — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- <strong>413</strong> — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- <strong>403</strong> — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- <strong>502</strong> — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- <strong>503</strong> — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- <strong>default</strong> — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.</p>
+<h4 id="post-v1apiusersprofilesitemstags"><code>POST /v1/api/users/profiles/items/tags/</code></h4>
+<p>Create a tag and associate it with an Item</p>
+<p><strong>Identificativo OpenAPI:</strong> <code>saveItemTag</code>. <strong>Autenticazione:</strong> Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parametro</th>
+<th>Posizione</th>
+<th>Obbligatorio</th>
+<th>Tipo</th>
+<th>Descrizione</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>itemJcrUUID</code></td>
+<td>header</td>
+<td>sì</td>
+<td>string</td>
+<td>Attribute indicating the jcrUUID of the item</td>
+</tr>
+<tr>
+<td><code>tag</code></td>
+<td>header</td>
+<td>sì</td>
+<td>string</td>
+<td>Attribute indicating the tag</td>
+</tr>
+<tr>
+<td><code>x-profile-id</code></td>
+<td>header</td>
+<td>no</td>
+<td>string</td>
+<td>Profilo attivo appartenente all'utente autenticato. Se omesso, risoluzione del profilo predefinito sull'Engine.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Risposte dichiarate:</strong>
+- <strong>200</strong> — OK (<em>/</em>: ResultResponse)
+- <strong>504</strong> — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- <strong>429</strong> — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
+- <strong>400</strong> — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- <strong>401</strong> — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- <strong>413</strong> — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- <strong>403</strong> — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- <strong>502</strong> — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- <strong>503</strong> — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- <strong>default</strong> — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.</p>
+<h4 id="put-v1apiusersprofilesitemstags"><code>PUT /v1/api/users/profiles/items/tags/</code></h4>
+<p>Associate a tag with an Item</p>
+<p><strong>Identificativo OpenAPI:</strong> <code>associateItemTag</code>. <strong>Autenticazione:</strong> Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parametro</th>
+<th>Posizione</th>
+<th>Obbligatorio</th>
+<th>Tipo</th>
+<th>Descrizione</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>itemJcrUUID</code></td>
+<td>header</td>
+<td>sì</td>
+<td>string</td>
+<td>Attribute indicating the jcrUUID of the item</td>
+</tr>
+<tr>
+<td><code>tagJcrUUID</code></td>
+<td>header</td>
+<td>sì</td>
+<td>string</td>
+<td>Attribute indicating the jcrUUID of the tag</td>
+</tr>
+<tr>
+<td><code>x-profile-id</code></td>
+<td>header</td>
+<td>no</td>
+<td>string</td>
+<td>Profilo attivo appartenente all'utente autenticato. Se omesso, risoluzione del profilo predefinito sull'Engine.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Risposte dichiarate:</strong>
+- <strong>200</strong> — OK (<em>/</em>: ResultResponse)
+- <strong>504</strong> — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- <strong>429</strong> — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
+- <strong>400</strong> — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- <strong>401</strong> — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- <strong>413</strong> — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- <strong>403</strong> — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- <strong>502</strong> — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- <strong>503</strong> — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- <strong>default</strong> — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.</p>
+<h4 id="get-v1apiusersprofilesitemsversions"><code>GET /v1/api/users/profiles/items/versions/</code></h4>
+<p>Retrieve the list of versions of an asset</p>
+<p><strong>Identificativo OpenAPI:</strong> <code>getItemVersions</code>. <strong>Autenticazione:</strong> Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parametro</th>
+<th>Posizione</th>
+<th>Obbligatorio</th>
+<th>Tipo</th>
+<th>Descrizione</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>itemJcrUUID</code></td>
+<td>header</td>
+<td>sì</td>
+<td>string</td>
+<td>Attribute indicating the jcrUUID of the item</td>
+</tr>
+<tr>
+<td><code>x-profile-id</code></td>
+<td>header</td>
+<td>no</td>
+<td>string</td>
+<td>Profilo attivo appartenente all'utente autenticato. Se omesso, risoluzione del profilo predefinito sull'Engine.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Risposte dichiarate:</strong>
+- <strong>200</strong> — OK (<em>/</em>: object)
+- <strong>504</strong> — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- <strong>429</strong> — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
+- <strong>400</strong> — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- <strong>401</strong> — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- <strong>413</strong> — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- <strong>403</strong> — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- <strong>502</strong> — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- <strong>503</strong> — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- <strong>default</strong> — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.</p>
+<h4 id="get-v1apiusersprofilesitemsworkflow"><code>GET /v1/api/users/profiles/items/workflow/</code></h4>
+<p>Retrieve the workflow image of the identified Item</p>
+<p><strong>Identificativo OpenAPI:</strong> <code>getItemWorkflowImage</code>. <strong>Autenticazione:</strong> Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parametro</th>
+<th>Posizione</th>
+<th>Obbligatorio</th>
+<th>Tipo</th>
+<th>Descrizione</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>itemJcrUUID</code></td>
+<td>header</td>
+<td>sì</td>
+<td>string</td>
+<td>Attribute indicating the jcrUUID of the item</td>
+</tr>
+<tr>
+<td><code>x-profile-id</code></td>
+<td>header</td>
+<td>no</td>
+<td>string</td>
+<td>Profilo attivo appartenente all'utente autenticato. Se omesso, risoluzione del profilo predefinito sull'Engine.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Risposte dichiarate:</strong>
+- <strong>200</strong> — OK (<em>/</em>: ResultResponse)
+- <strong>504</strong> — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- <strong>429</strong> — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
+- <strong>400</strong> — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- <strong>401</strong> — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- <strong>413</strong> — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- <strong>403</strong> — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- <strong>502</strong> — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- <strong>503</strong> — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- <strong>default</strong> — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.</p>
+<h4 id="get-v1apiusersprofilesitemsentitytypenew"><code>GET /v1/api/users/profiles/items/{entityType}/new/</code></h4>
+<p>Retrieve the structure of a new Item</p>
+<p><strong>Identificativo OpenAPI:</strong> <code>getNewItemActionsPermissions</code>. <strong>Autenticazione:</strong> Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parametro</th>
+<th>Posizione</th>
+<th>Obbligatorio</th>
+<th>Tipo</th>
+<th>Descrizione</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>entityType</code></td>
+<td>path</td>
+<td>sì</td>
+<td>string</td>
+<td>Attribute indicating the type of entity</td>
+</tr>
+<tr>
+<td><code>containerJcrUUID</code></td>
+<td>header</td>
+<td>sì</td>
+<td>string</td>
+<td>Attribute indicating the jcrUUID of the container</td>
+</tr>
+<tr>
+<td><code>jcrUUIDOrigin</code></td>
+<td>header</td>
+<td>no</td>
+<td>string</td>
+<td>Attribute that indicates the jcrUUID of the starting Item in case of creation from lookup</td>
+</tr>
+<tr>
+<td><code>textOrigin</code></td>
+<td>header</td>
+<td>no</td>
+<td>string</td>
+<td>Attribute that indicates the text typed by the user in the field in case of creation from lookup</td>
+</tr>
+<tr>
+<td><code>x-profile-id</code></td>
+<td>header</td>
+<td>no</td>
+<td>string</td>
+<td>Profilo attivo appartenente all'utente autenticato. Se omesso, risoluzione del profilo predefinito sull'Engine.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Risposte dichiarate:</strong>
+- <strong>200</strong> — OK (<em>/</em>: ResultResponse)
+- <strong>504</strong> — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- <strong>429</strong> — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
+- <strong>400</strong> — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- <strong>401</strong> — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- <strong>413</strong> — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- <strong>403</strong> — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- <strong>502</strong> — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- <strong>503</strong> — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- <strong>default</strong> — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.</p>
+<h3 id="user-management">User Management</h3>
+<h4 id="get-v1apiusersprofiles"><code>GET /v1/api/users/profiles/</code></h4>
+<p>Retrieve the list of Active Profiles of the Authenticated User</p>
+<p><strong>Identificativo OpenAPI:</strong> <code>getUserProfilesByIdUserAndActive</code>. <strong>Autenticazione:</strong> Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parametro</th>
+<th>Posizione</th>
+<th>Obbligatorio</th>
+<th>Tipo</th>
+<th>Descrizione</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>x-profile-id</code></td>
+<td>header</td>
+<td>no</td>
+<td>string</td>
+<td>Profilo attivo appartenente all'utente autenticato. Se omesso, risoluzione del profilo predefinito sull'Engine.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Risposte dichiarate:</strong>
+- <strong>200</strong> — OK (<em>/</em>: ResultResponse)
+- <strong>504</strong> — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- <strong>429</strong> — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
+- <strong>400</strong> — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- <strong>401</strong> — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- <strong>413</strong> — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- <strong>403</strong> — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- <strong>502</strong> — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- <strong>503</strong> — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- <strong>default</strong> — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.</p>
+<h4 id="get-v1apiusersprofilescurrentlyused"><code>GET /v1/api/users/profiles/currentlyUsed/</code></h4>
+<p>Retrieve the profile Currently in Use by the Authenticated User</p>
+<p><strong>Identificativo OpenAPI:</strong> <code>getUserProfileByIdUserAndCurrentlyUsed</code>. <strong>Autenticazione:</strong> Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parametro</th>
+<th>Posizione</th>
+<th>Obbligatorio</th>
+<th>Tipo</th>
+<th>Descrizione</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>x-profile-id</code></td>
+<td>header</td>
+<td>no</td>
+<td>string</td>
+<td>Profilo attivo appartenente all'utente autenticato. Se omesso, risoluzione del profilo predefinito sull'Engine.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Risposte dichiarate:</strong>
+- <strong>200</strong> — OK (<em>/</em>: ResultResponse)
+- <strong>504</strong> — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- <strong>429</strong> — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
+- <strong>400</strong> — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- <strong>401</strong> — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- <strong>413</strong> — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- <strong>403</strong> — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- <strong>502</strong> — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- <strong>503</strong> — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- <strong>default</strong> — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.</p>
+<h4 id="put-v1apiusersprofilescurrentlyused"><code>PUT /v1/api/users/profiles/currentlyUsed/</code></h4>
+<p>Set the Profile Currently in Use by the Authenticated User</p>
+<p><strong>Identificativo OpenAPI:</strong> <code>saveUserProfileCurrentlyUsedByIdUser</code>. <strong>Autenticazione:</strong> Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parametro</th>
+<th>Posizione</th>
+<th>Obbligatorio</th>
+<th>Tipo</th>
+<th>Descrizione</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>jcrUUID</code></td>
+<td>header</td>
+<td>sì</td>
+<td>string</td>
+<td>Attribute indicating the jcrUUID of the profile</td>
+</tr>
+<tr>
+<td><code>x-profile-id</code></td>
+<td>header</td>
+<td>no</td>
+<td>string</td>
+<td>Profilo attivo appartenente all'utente autenticato. Se omesso, risoluzione del profilo predefinito sull'Engine.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Risposte dichiarate:</strong>
+- <strong>200</strong> — OK (<em>/</em>: ResultResponse)
+- <strong>504</strong> — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- <strong>429</strong> — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
+- <strong>400</strong> — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- <strong>401</strong> — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- <strong>413</strong> — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- <strong>403</strong> — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- <strong>502</strong> — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- <strong>503</strong> — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- <strong>default</strong> — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.</p>
+<h4 id="get-v1apiusersprofilesentities"><code>GET /v1/api/users/profiles/entities/</code></h4>
+<p>Retrieve the list of entities visible to the authenticated user profile</p>
+<p><strong>Identificativo OpenAPI:</strong> <code>getEntities</code>. <strong>Autenticazione:</strong> Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parametro</th>
+<th>Posizione</th>
+<th>Obbligatorio</th>
+<th>Tipo</th>
+<th>Descrizione</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>x-profile-id</code></td>
+<td>header</td>
+<td>no</td>
+<td>string</td>
+<td>Profilo attivo appartenente all'utente autenticato. Se omesso, risoluzione del profilo predefinito sull'Engine.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Risposte dichiarate:</strong>
+- <strong>200</strong> — OK (<em>/</em>: ResultResponse)
+- <strong>504</strong> — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- <strong>429</strong> — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
+- <strong>400</strong> — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- <strong>401</strong> — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- <strong>413</strong> — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- <strong>403</strong> — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- <strong>502</strong> — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- <strong>503</strong> — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- <strong>default</strong> — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.</p>
+<h4 id="get-v1apiusersprofilesentitiesconfig"><code>GET /v1/api/users/profiles/entities/config/</code></h4>
+<p>Retrieve the configurations of the identified entities</p>
+<p><strong>Identificativo OpenAPI:</strong> <code>getUserProfileEntitiesConfig</code>. <strong>Autenticazione:</strong> Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parametro</th>
+<th>Posizione</th>
+<th>Obbligatorio</th>
+<th>Tipo</th>
+<th>Descrizione</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>entityTypes</code></td>
+<td>header</td>
+<td>sì</td>
+<td>string</td>
+<td>Attribute indicating the list of entity types</td>
+</tr>
+<tr>
+<td><code>x-profile-id</code></td>
+<td>header</td>
+<td>no</td>
+<td>string</td>
+<td>Profilo attivo appartenente all'utente autenticato. Se omesso, risoluzione del profilo predefinito sull'Engine.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Risposte dichiarate:</strong>
+- <strong>200</strong> — OK (<em>/</em>: object)
+- <strong>504</strong> — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- <strong>429</strong> — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
+- <strong>400</strong> — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- <strong>401</strong> — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- <strong>413</strong> — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- <strong>403</strong> — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- <strong>502</strong> — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- <strong>503</strong> — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- <strong>default</strong> — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.</p>
+<h4 id="get-v1apiusersprofilesentitiesconfigwidgets"><code>GET /v1/api/users/profiles/entities/config/widgets/</code></h4>
+<p>Retrieve the Workplace Widgets Configuration</p>
+<p><strong>Identificativo OpenAPI:</strong> <code>getWidgetsConfigs</code>. <strong>Autenticazione:</strong> Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parametro</th>
+<th>Posizione</th>
+<th>Obbligatorio</th>
+<th>Tipo</th>
+<th>Descrizione</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>x-profile-id</code></td>
+<td>header</td>
+<td>no</td>
+<td>string</td>
+<td>Profilo attivo appartenente all'utente autenticato. Se omesso, risoluzione del profilo predefinito sull'Engine.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Risposte dichiarate:</strong>
+- <strong>200</strong> — OK (<em>/</em>: ResultResponse)
+- <strong>504</strong> — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- <strong>429</strong> — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
+- <strong>400</strong> — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- <strong>401</strong> — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- <strong>413</strong> — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- <strong>403</strong> — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- <strong>502</strong> — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- <strong>503</strong> — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- <strong>default</strong> — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.</p>
+<h4 id="get-v1apiusersprofilesentitiessearchcount"><code>GET /v1/api/users/profiles/entities/search/count/</code></h4>
+<p>Retrieve the number of total items of the search previously performed through its identifying attribute</p>
+<p><strong>Identificativo OpenAPI:</strong> <code>getCount</code>. <strong>Autenticazione:</strong> Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parametro</th>
+<th>Posizione</th>
+<th>Obbligatorio</th>
+<th>Tipo</th>
+<th>Descrizione</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>searchId</code></td>
+<td>header</td>
+<td>no</td>
+<td>string</td>
+<td>Identification attribute of searches</td>
+</tr>
+<tr>
+<td><code>x-profile-id</code></td>
+<td>header</td>
+<td>no</td>
+<td>string</td>
+<td>Profilo attivo appartenente all'utente autenticato. Se omesso, risoluzione del profilo predefinito sull'Engine.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Risposte dichiarate:</strong>
+- <strong>200</strong> — OK (<em>/</em>: ResultResponse)
+- <strong>504</strong> — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- <strong>429</strong> — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
+- <strong>400</strong> — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- <strong>401</strong> — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- <strong>413</strong> — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- <strong>403</strong> — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- <strong>502</strong> — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- <strong>503</strong> — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- <strong>default</strong> — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.</p>
+<h4 id="delete-v1apiusersprofilesentitiessearchpaged"><code>DELETE /v1/api/users/profiles/entities/search/paged/</code></h4>
+<p>Delete the search previously performed through its identifying attribute</p>
+<p><strong>Identificativo OpenAPI:</strong> <code>deleteQuery</code>. <strong>Autenticazione:</strong> Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parametro</th>
+<th>Posizione</th>
+<th>Obbligatorio</th>
+<th>Tipo</th>
+<th>Descrizione</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>searchId</code></td>
+<td>header</td>
+<td>sì</td>
+<td>string</td>
+<td>Identification attribute of searches</td>
+</tr>
+<tr>
+<td><code>x-profile-id</code></td>
+<td>header</td>
+<td>no</td>
+<td>string</td>
+<td>Profilo attivo appartenente all'utente autenticato. Se omesso, risoluzione del profilo predefinito sull'Engine.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Risposte dichiarate:</strong>
+- <strong>200</strong> — OK (<em>/</em>: ResultResponse)
+- <strong>504</strong> — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- <strong>429</strong> — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
+- <strong>400</strong> — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- <strong>401</strong> — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- <strong>413</strong> — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- <strong>403</strong> — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- <strong>502</strong> — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- <strong>503</strong> — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- <strong>default</strong> — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.</p>
+<h4 id="get-v1apiusersprofilesentitiessearchpaged"><code>GET /v1/api/users/profiles/entities/search/paged/</code></h4>
+<p>Retrieve the next page of the previously performed search through its identifying attribute</p>
+<p><strong>Identificativo OpenAPI:</strong> <code>getPage</code>. <strong>Autenticazione:</strong> Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parametro</th>
+<th>Posizione</th>
+<th>Obbligatorio</th>
+<th>Tipo</th>
+<th>Descrizione</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>searchId</code></td>
+<td>header</td>
+<td>no</td>
+<td>string</td>
+<td>Identification attribute of searches</td>
+</tr>
+<tr>
+<td><code>x-profile-id</code></td>
+<td>header</td>
+<td>no</td>
+<td>string</td>
+<td>Profilo attivo appartenente all'utente autenticato. Se omesso, risoluzione del profilo predefinito sull'Engine.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Risposte dichiarate:</strong>
+- <strong>200</strong> — OK (<em>/</em>: ResultResponse)
+- <strong>504</strong> — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- <strong>429</strong> — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
+- <strong>400</strong> — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- <strong>401</strong> — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- <strong>413</strong> — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- <strong>403</strong> — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- <strong>502</strong> — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- <strong>503</strong> — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- <strong>default</strong> — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.</p>
+<h4 id="post-v1apiusersprofilesentitiessearchpaged"><code>POST /v1/api/users/profiles/entities/search/paged/</code></h4>
+<p>Perform a search on the items of the documentary</p>
+<p><strong>Identificativo OpenAPI:</strong> <code>findPagedItemsByFilters</code>. <strong>Autenticazione:</strong> Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parametro</th>
+<th>Posizione</th>
+<th>Obbligatorio</th>
+<th>Tipo</th>
+<th>Descrizione</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>limit</code></td>
+<td>header</td>
+<td>sì</td>
+<td>string</td>
+<td>Attribute of the maximum amount of data to locate</td>
+</tr>
+<tr>
+<td><code>orderBy</code></td>
+<td>header</td>
+<td>sì</td>
+<td>string</td>
+<td>Attribute to be used to sort the data</td>
+</tr>
+<tr>
+<td><code>type</code></td>
+<td>header</td>
+<td>sì</td>
+<td>string</td>
+<td>Attribute indicating the type of data sorting (ASC / DESC)</td>
+</tr>
+<tr>
+<td><code>x-profile-id</code></td>
+<td>header</td>
+<td>no</td>
+<td>string</td>
+<td>Profilo attivo appartenente all'utente autenticato. Se omesso, risoluzione del profilo predefinito sull'Engine.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Corpo:</strong> obbligatorio.
+- <code>application/json</code>: object.</p>
+<p><strong>Risposte dichiarate:</strong>
+- <strong>200</strong> — OK (<em>/</em>: ResultResponse)
+- <strong>504</strong> — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- <strong>429</strong> — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
+- <strong>400</strong> — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- <strong>401</strong> — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- <strong>413</strong> — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- <strong>403</strong> — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- <strong>502</strong> — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- <strong>503</strong> — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- <strong>default</strong> — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.</p>
+<h4 id="get-v1apiusersprofilesnotificationspaged"><code>GET /v1/api/users/profiles/notifications/paged/</code></h4>
+<p>Retrieve the notification page list for the authenticated user profile</p>
+<p><strong>Identificativo OpenAPI:</strong> <code>getAllPagedUserProfileNotificationsItemsByUserProfile</code>. <strong>Autenticazione:</strong> Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parametro</th>
+<th>Posizione</th>
+<th>Obbligatorio</th>
+<th>Tipo</th>
+<th>Descrizione</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>limit</code></td>
+<td>header</td>
+<td>sì</td>
+<td>string</td>
+<td>Attribute of the maximum amount of data to locate</td>
+</tr>
+<tr>
+<td><code>offset</code></td>
+<td>header</td>
+<td>sì</td>
+<td>string</td>
+<td>Attribute of the page number of the data to be displayed</td>
+</tr>
+<tr>
+<td><code>orderBy</code></td>
+<td>header</td>
+<td>sì</td>
+<td>string</td>
+<td>Attribute to be used to sort the data</td>
+</tr>
+<tr>
+<td><code>type</code></td>
+<td>header</td>
+<td>sì</td>
+<td>string</td>
+<td>Attribute indicating the type of data sorting (ASC / DESC)</td>
+</tr>
+<tr>
+<td><code>x-profile-id</code></td>
+<td>header</td>
+<td>no</td>
+<td>string</td>
+<td>Profilo attivo appartenente all'utente autenticato. Se omesso, risoluzione del profilo predefinito sull'Engine.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Risposte dichiarate:</strong>
+- <strong>200</strong> — OK (<em>/</em>: ResultResponse)
+- <strong>504</strong> — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- <strong>429</strong> — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
+- <strong>400</strong> — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- <strong>401</strong> — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- <strong>413</strong> — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- <strong>403</strong> — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- <strong>502</strong> — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- <strong>503</strong> — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- <strong>default</strong> — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.</p>
+<h4 id="put-v1apiusersprofilesnotificationsreads"><code>PUT /v1/api/users/profiles/notifications/reads/</code></h4>
+<p>Mark the identified notification as read</p>
+<p><strong>Identificativo OpenAPI:</strong> <code>saveReadUserProfileNotification</code>. <strong>Autenticazione:</strong> Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parametro</th>
+<th>Posizione</th>
+<th>Obbligatorio</th>
+<th>Tipo</th>
+<th>Descrizione</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>idUserProfileNotification</code></td>
+<td>header</td>
+<td>sì</td>
+<td>string</td>
+<td>Identification attribute of notification</td>
+</tr>
+<tr>
+<td><code>x-profile-id</code></td>
+<td>header</td>
+<td>no</td>
+<td>string</td>
+<td>Profilo attivo appartenente all'utente autenticato. Se omesso, risoluzione del profilo predefinito sull'Engine.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Risposte dichiarate:</strong>
+- <strong>200</strong> — OK (<em>/</em>: ResultResponse)
+- <strong>504</strong> — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- <strong>429</strong> — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
+- <strong>400</strong> — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- <strong>401</strong> — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- <strong>413</strong> — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- <strong>403</strong> — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- <strong>502</strong> — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- <strong>503</strong> — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- <strong>default</strong> — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.</p>
+<h4 id="put-v1apiusersprofilesnotificationsreadsall"><code>PUT /v1/api/users/profiles/notifications/reads/all/</code></h4>
+<p>Mark all notifications of the authenticated user profile as read</p>
+<p><strong>Identificativo OpenAPI:</strong> <code>saveReadAllUserProfileNotification</code>. <strong>Autenticazione:</strong> Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parametro</th>
+<th>Posizione</th>
+<th>Obbligatorio</th>
+<th>Tipo</th>
+<th>Descrizione</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>x-profile-id</code></td>
+<td>header</td>
+<td>no</td>
+<td>string</td>
+<td>Profilo attivo appartenente all'utente autenticato. Se omesso, risoluzione del profilo predefinito sull'Engine.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Risposte dichiarate:</strong>
+- <strong>200</strong> — OK (<em>/</em>: ResultResponse)
+- <strong>504</strong> — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- <strong>429</strong> — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
+- <strong>400</strong> — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- <strong>401</strong> — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- <strong>413</strong> — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- <strong>403</strong> — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- <strong>502</strong> — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- <strong>503</strong> — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- <strong>default</strong> — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.</p>
+<h4 id="get-v1apiusersprofilesnotificationsunreadscount"><code>GET /v1/api/users/profiles/notifications/unreads/count/</code></h4>
+<p>Counts all unread notifications of the authenticated user profile</p>
+<p><strong>Identificativo OpenAPI:</strong> <code>getUserProfileNotificationsUnread</code>. <strong>Autenticazione:</strong> Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parametro</th>
+<th>Posizione</th>
+<th>Obbligatorio</th>
+<th>Tipo</th>
+<th>Descrizione</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>x-profile-id</code></td>
+<td>header</td>
+<td>no</td>
+<td>string</td>
+<td>Profilo attivo appartenente all'utente autenticato. Se omesso, risoluzione del profilo predefinito sull'Engine.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Risposte dichiarate:</strong>
+- <strong>200</strong> — OK (<em>/</em>: ResultResponse)
+- <strong>504</strong> — DOWNSTREAM_TIMEOUT: timeout di connessione o lettura; nessun retry applicativo. (application/json: object)
+- <strong>429</strong> — RATE_LIMIT_EXCEEDED: limite per IP e istanza; Retry-After in secondi. (application/json: object)
+- <strong>400</strong> — Richiesta non valida: header obbligatori mancanti o JSON non leggibile. (application/json: object)
+- <strong>401</strong> — Credenziali assenti, token non valido/scaduto o autenticazione rifiutata. (application/json: object)
+- <strong>413</strong> — REQUEST_TOO_LARGE / UPLOAD_TOO_LARGE: corpo o file oltre il limite configurato. (application/json: object)
+- <strong>403</strong> — Tenant/identità discordante, utente disabilitato o profilo non ammesso. (application/json: object)
+- <strong>502</strong> — DOWNSTREAM_INVALID_RESPONSE: risposta interna non leggibile o redirect. (application/json: object)
+- <strong>503</strong> — DOWNSTREAM_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE / REQUEST_CAPACITY_EXCEEDED. (application/json: object)
+- <strong>default</strong> — Gli errori HTTP downstream mantengono lo status 4xx/5xx con message=DOWNSTREAM_HTTP_ e data=null; corpo e header interni non sono esposti.</p>
+<h2 id="modelli-dichiarati">Modelli dichiarati</h2>
+<h3 id="resultresponse">ResultResponse</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Campo</th>
+<th>Tipo</th>
+<th>Obbligatorio</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>message</code></td>
+<td>object</td>
+<td>non dichiarato</td>
+</tr>
+<tr>
+<td><code>data</code></td>
+<td>object</td>
+<td>non dichiarato</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="userchangepassworddto">UserChangePasswordDTO</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Campo</th>
+<th>Tipo</th>
+<th>Obbligatorio</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>oldPassword</code></td>
+<td>string</td>
+<td>non dichiarato</td>
+</tr>
+<tr>
+<td><code>newPassword</code></td>
+<td>string</td>
+<td>non dichiarato</td>
+</tr>
+<tr>
+<td><code>confirmPassword</code></td>
+<td>string</td>
+<td>non dichiarato</td>
+</tr>
+<tr>
+<td><code>username</code></td>
+<td>string</td>
+<td>non dichiarato</td>
+</tr>
+<tr>
+<td><code>passwordOld</code></td>
+<td>string</td>
+<td>non dichiarato</td>
+</tr>
+<tr>
+<td><code>passwordNew</code></td>
+<td>string</td>
+<td>non dichiarato</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="userauthdto">UserAuthDTO</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Campo</th>
+<th>Tipo</th>
+<th>Obbligatorio</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>username</code></td>
+<td>string</td>
+<td>non dichiarato</td>
+</tr>
+<tr>
+<td><code>password</code></td>
+<td>string</td>
+<td>non dichiarato</td>
+</tr>
+<tr>
+<td><code>language</code></td>
+<td>string</td>
+<td>non dichiarato</td>
+</tr>
+<tr>
+<td><code>tenant</code></td>
+<td>string</td>
+<td>non dichiarato</td>
+</tr>
+</tbody>
+</table></div>
+<p>Totale: <strong>57 operazioni</strong> su <strong>44 percorsi</strong>.</p></article>
+<footer><a href="index.html">Indice del wiki</a> · Nessun servizio applicativo necessario per consultare questi documenti.</footer>
+</main></div>
+</body></html>
