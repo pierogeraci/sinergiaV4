@@ -7,3 +7,5 @@ sinergia-utils/target/
 /sinergia-infra/linux/cache/
 /sinergia-infra/linux/out/
 /sinergia-infra/linux/build.log
+/sinergia-infra/linux/__pycache__/
+/sinergia-infra/linux/node_modules/
