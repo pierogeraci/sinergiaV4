@@ -21,15 +21,15 @@ import static it.csa.sinergia.engine.domain.exception.BusinessExceptionErrorCode
 
 public class SinergiaLayoutService implements SinergiaLayoutUseCase {
 
-    private final SinergiaEntityUseCase zoonEntityUseCase;
-    private final SinergiaEntityHierarchyListUseCase zoonEntityHierarchyListUseCase;
+    private final SinergiaEntityUseCase sinergiaEntityUseCase;
+    private final SinergiaEntityHierarchyListUseCase sinergiaEntityHierarchyListUseCase;
     private final Layout2EntityUseCase layout2EntityUseCase;
     private final Component2LayoutUseCase component2LayoutUseCase;
     private final EventHandler eventHandler;
 
-    public SinergiaLayoutService(SinergiaEntityUseCase zoonEntityUseCase, SinergiaEntityHierarchyListUseCase zoonEntityHierarchyListUseCase, Layout2EntityUseCase layout2EntityUseCase, Component2LayoutUseCase component2LayoutUseCase, EventHandler eventHandler) {
-        this.zoonEntityUseCase = zoonEntityUseCase;
-        this.zoonEntityHierarchyListUseCase = zoonEntityHierarchyListUseCase;
+    public SinergiaLayoutService(SinergiaEntityUseCase sinergiaEntityUseCase, SinergiaEntityHierarchyListUseCase sinergiaEntityHierarchyListUseCase, Layout2EntityUseCase layout2EntityUseCase, Component2LayoutUseCase component2LayoutUseCase, EventHandler eventHandler) {
+        this.sinergiaEntityUseCase = sinergiaEntityUseCase;
+        this.sinergiaEntityHierarchyListUseCase = sinergiaEntityHierarchyListUseCase;
         this.layout2EntityUseCase = layout2EntityUseCase;
         this.component2LayoutUseCase = component2LayoutUseCase;
         this.eventHandler = eventHandler;
@@ -42,7 +42,7 @@ public class SinergiaLayoutService implements SinergiaLayoutUseCase {
         }
 
         entityId = resolveCurrentEntityId(entityId, tenantId);
-        SinergiaEntity entity = zoonEntityUseCase.findById(entityId, tenantId);
+        SinergiaEntity entity = sinergiaEntityUseCase.findById(entityId, tenantId);
 
         return entity.getLayouts();
     }
@@ -54,23 +54,23 @@ public class SinergiaLayoutService implements SinergiaLayoutUseCase {
 
         createNewLayout2EntityRelation(layout, tenantId, currentUser);
 
-        List<ObjectId> affectedZoonEntityIds = findAllChildZoonEntityIds(entityId, tenantId);
-        affectedZoonEntityIds.add(entityId);
+        List<ObjectId> affectedSinergiaEntityIds = findAllChildSinergiaEntityIds(entityId, tenantId);
+        affectedSinergiaEntityIds.add(entityId);
 
         ObjectId newEntityId = null;
 
-        for (ObjectId childId : affectedZoonEntityIds) {
-            SinergiaEntity oldEntity = zoonEntityUseCase.findById(childId, tenantId);
+        for (ObjectId childId : affectedSinergiaEntityIds) {
+            SinergiaEntity oldEntity = sinergiaEntityUseCase.findById(childId, tenantId);
 
             if (oldEntity.getLayouts().stream().anyMatch(zoonLayout -> zoonLayout.getName().equals(layout.getName()))) {
-                throw new BusinessRuleViolationException("ZoonEntity already has a layout with name " + layout.getName(), RESOURCE_ZOON_JOB_NOT_FOUND_ERROR_CODE);
+                throw new BusinessRuleViolationException("SinergiaEntity already has a layout with name " + layout.getName(), RESOURCE_ZOON_JOB_NOT_FOUND_ERROR_CODE);
             }
 
             oldEntity.getLayouts().add(layout);
             if (childId.equals(oldEntity.getId())) {
-                newEntityId = zoonEntityUseCase.update(oldEntity, tenantId, currentUser).getId();
+                newEntityId = sinergiaEntityUseCase.update(oldEntity, tenantId, currentUser).getId();
             } else {
-                zoonEntityUseCase.update(oldEntity, tenantId, currentUser);
+                sinergiaEntityUseCase.update(oldEntity, tenantId, currentUser);
             }
         }
 
@@ -125,12 +125,12 @@ public class SinergiaLayoutService implements SinergiaLayoutUseCase {
             throw new IllegalArgumentException(OBJECT_ID_NULL_ERROR_CODE);
         }
 
-        SinergiaEntity requestedEntity = zoonEntityUseCase.findById(entityId, tenantId);
+        SinergiaEntity requestedEntity = sinergiaEntityUseCase.findById(entityId, tenantId);
         SinergiaLayout requestedLayout = findLayoutById(requestedEntity, id).orElse(null);
 
         entityId = resolveCurrentEntityId(entityId, tenantId);
         // Ensure the SinergiaEntity exists and actually references this layout
-        SinergiaEntity entity = zoonEntityUseCase.findById(entityId, tenantId);
+        SinergiaEntity entity = sinergiaEntityUseCase.findById(entityId, tenantId);
         SinergiaLayout currentLayout = findLayoutById(entity, id).orElse(null);
         if (currentLayout == null && requestedLayout != null && requestedLayout.getName() != null) {
             currentLayout = findLayoutByName(entity, requestedLayout.getName()).orElse(null);
@@ -178,8 +178,8 @@ public class SinergiaLayoutService implements SinergiaLayoutUseCase {
             layout.setId(new ObjectId());
         }
 
-        SinergiaEntity currentEntity = zoonEntityUseCase.findById(entityId, tenantId);
-        if (currentEntity.getStatus().equals(SinergiaEntity.ZoonEntityStatus.DRAFT)) {
+        SinergiaEntity currentEntity = sinergiaEntityUseCase.findById(entityId, tenantId);
+        if (currentEntity.getStatus().equals(SinergiaEntity.SinergiaEntityStatus.DRAFT)) {
             Layout2Entity layout2Entity = layout2EntityUseCase.findByLayoutId(oldLayoutId, tenantId);
             List<ObjectId> childrenIds = layout2Entity.getChildrenIds();
             Layout2Entity l2e = new Layout2Entity(new ObjectId(), layout.getId(), childrenIds);
@@ -191,13 +191,13 @@ public class SinergiaLayoutService implements SinergiaLayoutUseCase {
             layout2EntityUseCase.create(layout2Entity, tenantId, currentUser);
         }
 
-        List<ObjectId> affectedZoonEntityIds = findAllChildZoonEntityIds(entityId, tenantId);
-        affectedZoonEntityIds.add(entityId);
+        List<ObjectId> affectedSinergiaEntityIds = findAllChildSinergiaEntityIds(entityId, tenantId);
+        affectedSinergiaEntityIds.add(entityId);
 
         ObjectId newEntityId = null;
 
-        for (ObjectId childId : affectedZoonEntityIds) {
-            SinergiaEntity oldEntity = zoonEntityUseCase.findById(childId, tenantId);
+        for (ObjectId childId : affectedSinergiaEntityIds) {
+            SinergiaEntity oldEntity = sinergiaEntityUseCase.findById(childId, tenantId);
 
             boolean removed = oldEntity.getLayouts().removeIf(zoonLayout -> zoonLayout.getId().equals(oldLayoutId));
             if (removed) {
@@ -205,9 +205,9 @@ public class SinergiaLayoutService implements SinergiaLayoutUseCase {
             }
 
             if (childId.equals(oldEntity.getId())) {
-                newEntityId = zoonEntityUseCase.update(oldEntity, tenantId, currentUser).getId();
+                newEntityId = sinergiaEntityUseCase.update(oldEntity, tenantId, currentUser).getId();
             } else {
-                zoonEntityUseCase.update(oldEntity, tenantId, currentUser);
+                sinergiaEntityUseCase.update(oldEntity, tenantId, currentUser);
             }
         }
 
@@ -273,19 +273,19 @@ public class SinergiaLayoutService implements SinergiaLayoutUseCase {
 
         SinergiaLayout zoonLayoutToDelete = findByIdAndEntityId(id, entityId, tenantId);
 
-        List<ObjectId> affectedZoonEntityIds = findAllChildZoonEntityIds(entityId, tenantId);
-        affectedZoonEntityIds.add(entityId);
+        List<ObjectId> affectedSinergiaEntityIds = findAllChildSinergiaEntityIds(entityId, tenantId);
+        affectedSinergiaEntityIds.add(entityId);
 
         ObjectId newEntityId = null;
 
-        for (ObjectId childId : affectedZoonEntityIds) {
-            SinergiaEntity oldEntity = zoonEntityUseCase.findById(childId, tenantId);
+        for (ObjectId childId : affectedSinergiaEntityIds) {
+            SinergiaEntity oldEntity = sinergiaEntityUseCase.findById(childId, tenantId);
 
             oldEntity.getLayouts().removeIf(layout -> layout.getId().equals(id));
             if (childId.equals(oldEntity.getId())) {
-                newEntityId = zoonEntityUseCase.update(oldEntity, tenantId, currentUser).getId();
+                newEntityId = sinergiaEntityUseCase.update(oldEntity, tenantId, currentUser).getId();
             } else {
-                zoonEntityUseCase.update(oldEntity, tenantId, currentUser);
+                sinergiaEntityUseCase.update(oldEntity, tenantId, currentUser);
             }
         }
 
@@ -344,7 +344,7 @@ public class SinergiaLayoutService implements SinergiaLayoutUseCase {
             throw new BusinessRuleViolationException("Layout with ID " + layout.getId() + " already exists.", BUSINESS_RULE_VIOLATION_ID_ALREADY_EXISTS_ERROR_CODE);
         }
 
-        if (zoonEntityUseCase.findByLayoutName(layout.getName(), tenantId)!=null){
+        if (sinergiaEntityUseCase.findByLayoutName(layout.getName(), tenantId)!=null){
             throw new BusinessRuleViolationException("Layout with name " + layout.getName() + " already exists.", BUSINESS_RULE_VIOLATION_NAME_ALREADY_EXISTS_ERROR_CODE);
         }
 
@@ -444,8 +444,8 @@ public class SinergiaLayoutService implements SinergiaLayoutUseCase {
         layout2EntityUseCase.create(newRelation, tenantId, currentUser);
     }
 
-    private List<ObjectId> findAllChildZoonEntityIds(ObjectId id, String tenantId) {
-        return zoonEntityHierarchyListUseCase.findByEntityId(id, tenantId).getChildrenIds();
+    private List<ObjectId> findAllChildSinergiaEntityIds(ObjectId id, String tenantId) {
+        return sinergiaEntityHierarchyListUseCase.findByEntityId(id, tenantId).getChildrenIds();
     }
 
     /**
@@ -455,12 +455,12 @@ public class SinergiaLayoutService implements SinergiaLayoutUseCase {
      * must target the latest version rather than fail with a hierarchy 404.
      */
     private ObjectId resolveCurrentEntityId(ObjectId entityId, String tenantId) {
-        SinergiaEntity requestedEntity = zoonEntityUseCase.findById(entityId, tenantId);
+        SinergiaEntity requestedEntity = sinergiaEntityUseCase.findById(entityId, tenantId);
         try {
-            zoonEntityHierarchyListUseCase.findByEntityId(entityId, tenantId);
+            sinergiaEntityHierarchyListUseCase.findByEntityId(entityId, tenantId);
             return entityId;
         } catch (ResourceNotFoundBusinessException missingHierarchy) {
-            SinergiaEntity currentEntity = zoonEntityUseCase.findByNameLastVersion(
+            SinergiaEntity currentEntity = sinergiaEntityUseCase.findByNameLastVersion(
                     requestedEntity.getEntityName(),
                     tenantId
             );
@@ -481,7 +481,7 @@ public class SinergiaLayoutService implements SinergiaLayoutUseCase {
             return null;
         }
 
-        SinergiaEntity currentEntity = zoonEntityUseCase.findById(entityId, tenantId);
+        SinergiaEntity currentEntity = sinergiaEntityUseCase.findById(entityId, tenantId);
         if (currentEntity.getLayouts() == null
                 || currentEntity.getLayouts().stream().anyMatch(layout -> requestedLayout.getId().equals(layout.getId()))
                 || requestedLayout.getName() == null) {
@@ -514,15 +514,15 @@ public class SinergiaLayoutService implements SinergiaLayoutUseCase {
     }
 
     private void publishCreateEvent(SinergiaLayout createdZoonLayout, String tenantId, String currentUser) {
-        eventHandler.publishAndPersist(new RegisterSinergiaLayoutEvent(this, createdZoonLayout, "/createZoonLayout", "ZoonLayoutCreated", tenantId, currentUser));
+        eventHandler.publishAndPersist(new RegisterSinergiaLayoutEvent(this, createdZoonLayout, "/createZoonLayout", "SinergiaLayoutCreated", tenantId, currentUser));
     }
 
     private void publishUpdateEvent(SinergiaLayout updatedZoonLayout, String tenantId, String currentUser) {
-        eventHandler.publishAndPersist(new RegisterSinergiaLayoutEvent(this, updatedZoonLayout, "/updateZoonLayout", "ZoonLayoutUpdated", tenantId, currentUser));
+        eventHandler.publishAndPersist(new RegisterSinergiaLayoutEvent(this, updatedZoonLayout, "/updateZoonLayout", "SinergiaLayoutUpdated", tenantId, currentUser));
     }
 
     private void publishDeletionEvent(SinergiaLayout deletedZoonLayout, String tenantId, String currentUser) {
-        eventHandler.publishAndPersist(new RegisterSinergiaLayoutEvent(this, deletedZoonLayout, "/deleteZoonLayout", "ZoonLayoutDeleted", tenantId, currentUser));
+        eventHandler.publishAndPersist(new RegisterSinergiaLayoutEvent(this, deletedZoonLayout, "/deleteZoonLayout", "SinergiaLayoutDeleted", tenantId, currentUser));
     }
 
     private Component2Layout getOrCreateComponent2Layout(ObjectId componentId, String tenantId, String currentUser) {

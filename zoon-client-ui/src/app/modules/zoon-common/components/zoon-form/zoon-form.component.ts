@@ -314,8 +314,8 @@ export class ZoonFormComponent implements OnInit, OnChanges, OnDestroy {
 
         // add version col config on the table
         if (assetConfig?.versionable === '1') {
-          this.collections.assetSettings[field].tableConfig.zoonAssetVersion = ZW_UPDATE_ICON_ACTION_COL_CONFIG;
-          this.collections.assetSettings[field].displayedColumns.push('zoonAssetVersion');
+          this.collections.assetSettings[field].tableConfig.sinergiaAssetVersion = ZW_UPDATE_ICON_ACTION_COL_CONFIG;
+          this.collections.assetSettings[field].displayedColumns.push('sinergiaAssetVersion');
         }
 
         // add LOCK asset col config
@@ -340,8 +340,8 @@ export class ZoonFormComponent implements OnInit, OnChanges, OnDestroy {
       if(conditionSetValue) {
         if (fieldConfig.componentType === 'containedEntity') { // assets
           // An item saved before the asset existed (or with no file yet) has no entry
-          // in zoonFileAsset: the control must still start from an empty list.
-          const assetList = this.data?.data?.zoonFileAsset?.[field]?.assetList;
+          // in sinergiaFileAsset: the control must still start from an empty list.
+          const assetList = this.data?.data?.sinergiaFileAsset?.[field]?.assetList;
           this.zoonForm.controls[field].setValue(Array.isArray(assetList) ? cloneDeep(assetList) : []);
         }
         else if(fieldConfig.entityComponentWidget.type === 'lookupSingleCopy') { // trasformare i record dell'array in oggetti {repr:, isNew} per conformità con la lookupSingle

@@ -31,7 +31,7 @@ class NoteAndAttachmentServiceTest {
 
         ItemDocument legacyItem = new ItemDocument();
         legacyItem.setId(new ObjectId("64b64c3f1f2d4a0012345678"));
-        legacyItem.setData(new LinkedHashMap<>(Map.of("zoonFileAsset", Map.of())));
+        legacyItem.setData(new LinkedHashMap<>(Map.of("sinergiaFileAsset", Map.of())));
         when(itemUseCase.getItemDocument("item-1", "tenant", "DocumentoInstances"))
                 .thenReturn(legacyItem);
 
@@ -41,17 +41,17 @@ class NoteAndAttachmentServiceTest {
 
     @Test
     void createNoteResolvesTheReferencedItemUsingItsCurrentLogicalEntity() {
-        SinergiaSDKUseCase zoonSDKUseCase = mock(SinergiaSDKUseCase.class);
-        SinergiaEntityUseCase zoonEntityUseCase = mock(SinergiaEntityUseCase.class);
+        SinergiaSDKUseCase sinergiaSDKUseCase = mock(SinergiaSDKUseCase.class);
+        SinergiaEntityUseCase sinergiaEntityUseCase = mock(SinergiaEntityUseCase.class);
         ItemUseCase itemUseCase = mock(ItemUseCase.class);
         MongoDbOutputPort<ItemDocument> mongoDbOutputPort = mock(MongoDbOutputPort.class);
         ItemDocumentMapper itemDocumentMapper = mock(ItemDocumentMapper.class);
         NoteAndAttachmentService service = new NoteAndAttachmentService(
-                zoonSDKUseCase, null, mongoDbOutputPort, zoonEntityUseCase, itemUseCase, itemDocumentMapper);
+                sinergiaSDKUseCase, null, mongoDbOutputPort, sinergiaEntityUseCase, itemUseCase, itemDocumentMapper);
 
         ObjectId entityId = new ObjectId("64b64c3f1f2d4a0012345678");
         ItemDocument referencedItem = new ItemDocument();
-        referencedItem.setZoonEntityModelId(entityId);
+        referencedItem.setSinergiaEntityModelId(entityId);
         referencedItem.setTenantId("master");
         referencedItem.setData(new LinkedHashMap<>(Map.of(
                 "entityName", "Documento",
@@ -62,23 +62,23 @@ class NoteAndAttachmentServiceTest {
         when(entity.getLabelSingle()).thenReturn(null);
         when(itemUseCase.getItemDocument("item-1", "master", "DocumentoInstances"))
                 .thenReturn(referencedItem);
-        when(zoonEntityUseCase.findByNameLastVersion("Documento", "master")).thenReturn(entity);
+        when(sinergiaEntityUseCase.findByNameLastVersion("Documento", "master")).thenReturn(entity);
 
         ObjectId noteId = new ObjectId("64b64c3f1f2d4a0012345679");
         ItemDocument noteDocument = new ItemDocument();
         noteDocument.setId(noteId);
         noteDocument.setTenantId("master");
         noteDocument.setData(new LinkedHashMap<>(Map.of(
-                "entityName", "zoonNote",
+                "entityName", "sinergiaNote",
                 "title", "Nota")));
         when(itemDocumentMapper.domainObj2OutputObject(any(Item.class))).thenReturn(noteDocument);
-        when(mongoDbOutputPort.save(any(ItemDocument.class), eq("master"), eq("zoonNoteInstances")))
+        when(mongoDbOutputPort.save(any(ItemDocument.class), eq("master"), eq("sinergiaNoteInstances")))
                 .thenReturn(noteDocument);
 
         Item createdNote = mock(Item.class);
         when(createdNote.getId()).thenReturn(noteId);
         when(itemDocumentMapper.outputObj2DomainObj(noteDocument)).thenReturn(createdNote);
-        when(itemUseCase.getItemDocument(noteId.toHexString(), "master", "zoonNoteInstances"))
+        when(itemUseCase.getItemDocument(noteId.toHexString(), "master", "sinergiaNoteInstances"))
                 .thenReturn(noteDocument);
 
         Object result = service.createNote(
@@ -89,9 +89,9 @@ class NoteAndAttachmentServiceTest {
                 "DocumentoInstances");
 
         assertThat(result).isEqualTo(Map.of("itemId", createdNote.getId()));
-        verify(zoonEntityUseCase).findByNameLastVersion("Documento", "master");
+        verify(sinergiaEntityUseCase).findByNameLastVersion("Documento", "master");
         assertThat(referencedItem.getData())
-                .extractingByKey("zoonFileAsset")
+                .extractingByKey("sinergiaFileAsset")
                 .isInstanceOf(Map.class);
     }
 }

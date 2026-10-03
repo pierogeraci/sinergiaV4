@@ -70,16 +70,16 @@ class TagAndFavoriteControllerTest {
     private static final String PROFILE_B = new ObjectId().toHexString();
 
     private ItemUseCase itemUseCase;
-    private SinergiaSDKUseCase zoonSDKUseCase;
-    private SinergiaEntityUseCase zoonEntityUseCase;
+    private SinergiaSDKUseCase sinergiaSDKUseCase;
+    private SinergiaEntityUseCase sinergiaEntityUseCase;
     private MongoDbOutputPort<ItemDocument> mongoDbOutputPort;
     private TagAndFavoriteController controller;
 
     @BeforeEach
     void setUp() {
         itemUseCase = mock(ItemUseCase.class);
-        zoonSDKUseCase = mock(SinergiaSDKUseCase.class);
-        zoonEntityUseCase = mock(SinergiaEntityUseCase.class);
+        sinergiaSDKUseCase = mock(SinergiaSDKUseCase.class);
+        sinergiaEntityUseCase = mock(SinergiaEntityUseCase.class);
         mongoDbOutputPort = mock(MongoDbOutputPort.class);
 
         ProfileManagementInterface profiles = mock(ProfileManagementInterface.class);
@@ -93,7 +93,7 @@ class TagAndFavoriteControllerTest {
 
         TagAndFavoriteService service = new TagAndFavoriteService(
                 mongoDbOutputPort,
-                zoonEntityUseCase,
+                sinergiaEntityUseCase,
                 itemUseCase,
                 profiles,
                 new ItemDocumentMapper()
@@ -158,13 +158,13 @@ class TagAndFavoriteControllerTest {
         ItemDocument doc = new ItemDocument();
         doc.setId(new ObjectId(itemId));
         doc.setTenantId(TENANT);
-        doc.setZoonEntityModelId(new ObjectId());
+        doc.setSinergiaEntityModelId(new ObjectId());
         when(itemUseCase.getItemDocument(eq(itemId), eq(TENANT), eq(COLL_RAW))).thenReturn(doc);
 
         SinergiaEntity entity = new SinergiaEntity();
         entity.setEntityName(COLL_RAW);
         entity.setLabelSingle(new Multilingual(COLL_RAW));
-        when(zoonEntityUseCase.findById(any(ObjectId.class), eq(TENANT))).thenReturn(entity);
+        when(sinergiaEntityUseCase.findById(any(ObjectId.class), eq(TENANT))).thenReturn(entity);
     }
 
     /** Tag già esistente, con una associazione verso l'item indicato. */

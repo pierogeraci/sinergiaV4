@@ -20,8 +20,8 @@ import static it.csa.sinergia.engine.domain.exception.BusinessExceptionErrorCode
 @Slf4j
 public class SinergiaPropertyService implements SinergiaPropertyUseCase {
 
-    private final SinergiaEntityUseCase zoonEntityUseCase;
-    private final SinergiaEntityHierarchyListUseCase zoonEntityHierarchyListUseCase;
+    private final SinergiaEntityUseCase sinergiaEntityUseCase;
+    private final SinergiaEntityHierarchyListUseCase sinergiaEntityHierarchyListUseCase;
     private final Property2EntityUseCase property2EntityUseCase;
     private final Component2PermissionUseCase component2PermissionUseCase;
     private final Component2LayoutUseCase component2LayoutUseCase;
@@ -33,9 +33,9 @@ public class SinergiaPropertyService implements SinergiaPropertyUseCase {
     private final SinergiaStructuredPropertyUseCase zoonStructuredPropertyUseCase;
     private final EventHandler eventOutputPort;
 
-    public SinergiaPropertyService(SinergiaEntityUseCase zoonEntityUseCase, SinergiaEntityHierarchyListUseCase zoonEntityHierarchyListUseCase, Property2EntityUseCase property2EntityUseCase, Component2PermissionUseCase component2PermissionUseCase, Component2LayoutUseCase component2LayoutUseCase, Permission2EntityUseCase permission2entityUseCase, Property2StructuredUseCase property2StructuredUseCase, Permission2JobUseCase permission2JobUseCase, Layout2EntityUseCase layout2EntityUseCase, SinergiaPermissionUseCase zoonPermissionUseCase, SinergiaStructuredPropertyUseCase zoonStructuredPropertyUseCase, EventHandler eventOutputPort) {
-        this.zoonEntityUseCase = zoonEntityUseCase;
-        this.zoonEntityHierarchyListUseCase = zoonEntityHierarchyListUseCase;
+    public SinergiaPropertyService(SinergiaEntityUseCase sinergiaEntityUseCase, SinergiaEntityHierarchyListUseCase sinergiaEntityHierarchyListUseCase, Property2EntityUseCase property2EntityUseCase, Component2PermissionUseCase component2PermissionUseCase, Component2LayoutUseCase component2LayoutUseCase, Permission2EntityUseCase permission2entityUseCase, Property2StructuredUseCase property2StructuredUseCase, Permission2JobUseCase permission2JobUseCase, Layout2EntityUseCase layout2EntityUseCase, SinergiaPermissionUseCase zoonPermissionUseCase, SinergiaStructuredPropertyUseCase zoonStructuredPropertyUseCase, EventHandler eventOutputPort) {
+        this.sinergiaEntityUseCase = sinergiaEntityUseCase;
+        this.sinergiaEntityHierarchyListUseCase = sinergiaEntityHierarchyListUseCase;
         this.property2EntityUseCase = property2EntityUseCase;
         this.component2PermissionUseCase = component2PermissionUseCase;
         this.component2LayoutUseCase = component2LayoutUseCase;
@@ -49,57 +49,57 @@ public class SinergiaPropertyService implements SinergiaPropertyUseCase {
     }
 
     @Override
-    public SinergiaProperty create(SinergiaProperty zoonProperty, ObjectId zoonEntityId, String tenantId, String currentUser) {
-        validateZoonPropertyForCreation(zoonProperty, zoonEntityId,currentUser);
-        zoonProperty.setEntityId(zoonEntityId);
+    public SinergiaProperty create(SinergiaProperty zoonProperty, ObjectId sinergiaEntityId, String tenantId, String currentUser) {
+        validateZoonPropertyForCreation(zoonProperty, sinergiaEntityId,currentUser);
+        zoonProperty.setEntityId(sinergiaEntityId);
 
         // Get all affected entity IDs, including the parent and all child entities
-        List<ObjectId> affectedEntityIds = findAllChildZoonEntityIds(zoonEntityId, tenantId);
+        List<ObjectId> affectedEntityIds = findAllChildSinergiaEntityIds(sinergiaEntityId, tenantId);
 
         createNewProperty2EntityRelation(zoonProperty, tenantId, currentUser);
         createNewProperty2StructuredRelation(zoonProperty, tenantId, currentUser);
 
         for (ObjectId oldEntityId : affectedEntityIds) {
-            SinergiaEntity oldZoonEntity = zoonEntityUseCase.findById(oldEntityId, tenantId);
+            SinergiaEntity oldSinergiaEntity = sinergiaEntityUseCase.findById(oldEntityId, tenantId);
 
-            if (oldZoonEntity.getProperties() != null) {
-                if (oldZoonEntity.getProperties().stream().anyMatch(prop -> prop.getPropertyName().equals(zoonProperty.getPropertyName()))) {
-                    throw new BusinessRuleViolationException("ZoonEntity already has a property with name " + zoonProperty.getPropertyName(), BUSINESS_RULE_VIOLATION_PROPERTY_ALREADY_EXSISTS_ERROR_CODE);
+            if (oldSinergiaEntity.getProperties() != null) {
+                if (oldSinergiaEntity.getProperties().stream().anyMatch(prop -> prop.getPropertyName().equals(zoonProperty.getPropertyName()))) {
+                    throw new BusinessRuleViolationException("SinergiaEntity already has a property with name " + zoonProperty.getPropertyName(), BUSINESS_RULE_VIOLATION_PROPERTY_ALREADY_EXSISTS_ERROR_CODE);
                 }
 
-                oldZoonEntity.getProperties().add(zoonProperty);
+                oldSinergiaEntity.getProperties().add(zoonProperty);
             } else {
-                oldZoonEntity.setProperties(new ArrayList<>(List.of(zoonProperty)));
+                oldSinergiaEntity.setProperties(new ArrayList<>(List.of(zoonProperty)));
             }
-            SinergiaEntity updatedZoonEntity = zoonEntityUseCase.update(oldZoonEntity, tenantId, currentUser);
-            if (updatedZoonEntity == null) {
-                throw new BusinessRuleViolationException("Failed to update ZoonEntity with ID " + oldEntityId, BUSINESS_RULE_VIOLATION_FAILED_UPDATE_ZOON_ENTITY_ERROR_CODE);
+            SinergiaEntity updatedSinergiaEntity = sinergiaEntityUseCase.update(oldSinergiaEntity, tenantId, currentUser);
+            if (updatedSinergiaEntity == null) {
+                throw new BusinessRuleViolationException("Failed to update SinergiaEntity with ID " + oldEntityId, BUSINESS_RULE_VIOLATION_FAILED_UPDATE_ZOON_ENTITY_ERROR_CODE);
             }
             Property2Structured newRelation = new Property2Structured(new ObjectId(), zoonProperty.getId(), new ArrayList<>());
             property2StructuredUseCase.save(newRelation, tenantId, currentUser);
         }
 
-        SinergiaEntity oldZoonEntity = zoonEntityUseCase.findById(zoonEntityId, tenantId);
+        SinergiaEntity oldSinergiaEntity = sinergiaEntityUseCase.findById(sinergiaEntityId, tenantId);
 
-        if (oldZoonEntity.getProperties() != null) {
-            if (oldZoonEntity.getProperties().stream().anyMatch(prop -> prop.getPropertyName().equals(zoonProperty.getPropertyName()))) {
-                throw new BusinessRuleViolationException("ZoonEntity already has a property with name " + zoonProperty.getPropertyName(), BUSINESS_RULE_VIOLATION_PROPERTY_ALREADY_EXSISTS_ERROR_CODE);
+        if (oldSinergiaEntity.getProperties() != null) {
+            if (oldSinergiaEntity.getProperties().stream().anyMatch(prop -> prop.getPropertyName().equals(zoonProperty.getPropertyName()))) {
+                throw new BusinessRuleViolationException("SinergiaEntity already has a property with name " + zoonProperty.getPropertyName(), BUSINESS_RULE_VIOLATION_PROPERTY_ALREADY_EXSISTS_ERROR_CODE);
             }
-            oldZoonEntity.getProperties().add(zoonProperty);
+            oldSinergiaEntity.getProperties().add(zoonProperty);
         } else {
-            oldZoonEntity.setProperties(new ArrayList<>(List.of(zoonProperty)));
+            oldSinergiaEntity.setProperties(new ArrayList<>(List.of(zoonProperty)));
         }
 
         createNewComponent2PermissionRelation(zoonProperty, tenantId, currentUser);
         createNewComponent2LayoutRelation(zoonProperty, tenantId, currentUser);
 
-        SinergiaEntity updatedZoonEntity = zoonEntityUseCase.update(oldZoonEntity, tenantId, currentUser);
-        if (updatedZoonEntity == null) {
-            throw new BusinessRuleViolationException("Failed to update ZoonEntity with ID " + zoonEntityId, BUSINESS_RULE_VIOLATION_FAILED_UPDATE_ZOON_ENTITY_ERROR_CODE);
+        SinergiaEntity updatedSinergiaEntity = sinergiaEntityUseCase.update(oldSinergiaEntity, tenantId, currentUser);
+        if (updatedSinergiaEntity == null) {
+            throw new BusinessRuleViolationException("Failed to update SinergiaEntity with ID " + sinergiaEntityId, BUSINESS_RULE_VIOLATION_FAILED_UPDATE_ZOON_ENTITY_ERROR_CODE);
         }
 
-        ObjectId newZoonEntityId = updatedZoonEntity.getId();
-        SinergiaProperty createdZoonProperty = findById(zoonProperty.getId(), newZoonEntityId, tenantId);
+        ObjectId newSinergiaEntityId = updatedSinergiaEntity.getId();
+        SinergiaProperty createdZoonProperty = findById(zoonProperty.getId(), newSinergiaEntityId, tenantId);
 
         publishCreateEvent(createdZoonProperty, tenantId, currentUser);
 
@@ -107,13 +107,13 @@ public class SinergiaPropertyService implements SinergiaPropertyUseCase {
     }
 
     @Override
-    public SinergiaProperty update(SinergiaProperty zoonProperty, ObjectId zoonEntityId, String tenantId, String currentUser) {
-        validateZoonPropertyForUpdate(zoonProperty, zoonEntityId, tenantId,currentUser);
+    public SinergiaProperty update(SinergiaProperty zoonProperty, ObjectId sinergiaEntityId, String tenantId, String currentUser) {
+        validateZoonPropertyForUpdate(zoonProperty, sinergiaEntityId, tenantId,currentUser);
 
         Property2Entity existingRelation = property2EntityUseCase.findByPropertyId(zoonProperty.getId(), tenantId);
-        SinergiaProperty oldZoonProperty = findById(zoonProperty.getId(), zoonEntityId, tenantId);
+        SinergiaProperty oldZoonProperty = findById(zoonProperty.getId(), sinergiaEntityId, tenantId);
 
-        checkExistingRelationValidity(existingRelation, zoonEntityId, zoonProperty.getId());
+        checkExistingRelationValidity(existingRelation, sinergiaEntityId, zoonProperty.getId());
 
         ObjectId oldPropertyId = zoonProperty.getId();
         zoonProperty.setId(new ObjectId());
@@ -124,8 +124,8 @@ public class SinergiaPropertyService implements SinergiaPropertyUseCase {
 
         ObjectId newPropertyId = zoonProperty.getId();
 
-        List<ObjectId> affectedZoonEntityIds = findAllChildZoonEntityIds(zoonEntityId, tenantId);
-        affectedZoonEntityIds.add(zoonEntityId);
+        List<ObjectId> affectedSinergiaEntityIds = findAllChildSinergiaEntityIds(sinergiaEntityId, tenantId);
+        affectedSinergiaEntityIds.add(sinergiaEntityId);
 
         ObjectId newEntityId = null;
 
@@ -146,8 +146,8 @@ public class SinergiaPropertyService implements SinergiaPropertyUseCase {
 
         HashMap<ObjectId, SinergiaPermission> permissionMap = new HashMap<>(updatePropertyInChildren(oldComponent2Permission.getChildrenIds(), oldPropertyId, newPropertyId, tenantId, currentUser));
 
-        for (ObjectId childId : affectedZoonEntityIds) {
-            SinergiaEntity entity = zoonEntityUseCase.findById(childId, tenantId);
+        for (ObjectId childId : affectedSinergiaEntityIds) {
+            SinergiaEntity entity = sinergiaEntityUseCase.findById(childId, tenantId);
 
             updateEntityProperties(entity, oldPropertyId, zoonProperty);
             updateEntityPermissions(entity, permissionMap, newComponent2Permission, oldComponent2Permission, tenantId, currentUser);
@@ -189,14 +189,14 @@ public class SinergiaPropertyService implements SinergiaPropertyUseCase {
                 });
             }
 
-            SinergiaEntity updatedEntity = zoonEntityUseCase.update(entity, tenantId, currentUser);
-            if (childId.equals(zoonEntityId)) {
+            SinergiaEntity updatedEntity = sinergiaEntityUseCase.update(entity, tenantId, currentUser);
+            if (childId.equals(sinergiaEntityId)) {
                 newEntityId = updatedEntity.getId();
             }
 
             ObjectId finalNewEntityId = newEntityId;
             updatedEntity.getProperties().forEach(p -> p.setEntityId(finalNewEntityId));
-            zoonEntityUseCase.simpleUpdate(updatedEntity, tenantId, currentUser);
+            sinergiaEntityUseCase.simpleUpdate(updatedEntity, tenantId, currentUser);
 
             if (existingRelation.getEntityIds().contains(childId)) {
                 property2EntityUseCase.removeEntityFromProperty(existingRelation.getId(), childId, tenantId, currentUser);
@@ -204,7 +204,7 @@ public class SinergiaPropertyService implements SinergiaPropertyUseCase {
 
         }
 
-        if (property2StructuredUseCase.checkPropertyIdExists(oldPropertyId, tenantId) && property2StructuredUseCase.findByPropertyId(oldPropertyId, tenantId).getChildrenIds().contains(zoonEntityId)) {
+        if (property2StructuredUseCase.checkPropertyIdExists(oldPropertyId, tenantId) && property2StructuredUseCase.findByPropertyId(oldPropertyId, tenantId).getChildrenIds().contains(sinergiaEntityId)) {
             updateStructuredProperties(oldPropertyId, newPropertyId, zoonProperty, tenantId, currentUser);
         }
 
@@ -216,7 +216,7 @@ public class SinergiaPropertyService implements SinergiaPropertyUseCase {
     }
 
     @Override
-    public SinergiaProperty findById(ObjectId zoonPropertyId, ObjectId zoonEntityId, String tenantId) {
+    public SinergiaProperty findById(ObjectId zoonPropertyId, ObjectId sinergiaEntityId, String tenantId) {
 
         if (zoonPropertyId == null || zoonPropertyId.toHexString().isEmpty()) {
             throw new IllegalArgumentException(ZOON_PROPERTY_ID_NULL_ERROR_CODE);
@@ -224,36 +224,36 @@ public class SinergiaPropertyService implements SinergiaPropertyUseCase {
 
         Property2Entity relation = property2EntityUseCase.findByPropertyId(zoonPropertyId, tenantId);
         // Check if the entity exists
-        SinergiaEntity zoonEntity = zoonEntityUseCase.findById(zoonEntityId, tenantId);
-        if (zoonEntity == null) {
-            throw new ResourceNotFoundBusinessException("ZoonEntity with ID " + zoonEntityId + " not found", RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE);
+        SinergiaEntity sinergiaEntity = sinergiaEntityUseCase.findById(sinergiaEntityId, tenantId);
+        if (sinergiaEntity == null) {
+            throw new ResourceNotFoundBusinessException("SinergiaEntity with ID " + sinergiaEntityId + " not found", RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE);
         }
 
         List<ObjectId> entityIds = relation.getEntityIds();
-        if (entityIds == null || entityIds.isEmpty() || !entityIds.contains(zoonEntityId)) {
-            throw new ResourceNotFoundBusinessException("ZoonProperty with ID " + zoonPropertyId + " not found in ZoonEntity with ID " + zoonEntityId, RESOURCE_ZOON_PROPERTY_NOT_FOUND_ERROR_CODE);
+        if (entityIds == null || entityIds.isEmpty() || !entityIds.contains(sinergiaEntityId)) {
+            throw new ResourceNotFoundBusinessException("ZoonProperty with ID " + zoonPropertyId + " not found in SinergiaEntity with ID " + sinergiaEntityId, RESOURCE_ZOON_PROPERTY_NOT_FOUND_ERROR_CODE);
         }
 
-        SinergiaProperty zoonProperty = zoonEntity.getProperties().stream().filter(prop -> prop.getId().equals(zoonPropertyId)).findFirst().orElseThrow(() -> new ResourceNotFoundBusinessException("ZoonProperty with ID " + zoonPropertyId + " not found in ZoonEntity", RESOURCE_ZOON_PROPERTY_NOT_FOUND_ERROR_CODE));
-        zoonProperty.setEntityId(zoonEntityId);
+        SinergiaProperty zoonProperty = sinergiaEntity.getProperties().stream().filter(prop -> prop.getId().equals(zoonPropertyId)).findFirst().orElseThrow(() -> new ResourceNotFoundBusinessException("ZoonProperty with ID " + zoonPropertyId + " not found in SinergiaEntity", RESOURCE_ZOON_PROPERTY_NOT_FOUND_ERROR_CODE));
+        zoonProperty.setEntityId(sinergiaEntityId);
 
         return zoonProperty;
     }
 
     @Override
-    public void deleteById(ObjectId deletedZoonPropertyId, ObjectId zoonEntityId, String tenantId, String currentUser) {
-        validateIds(deletedZoonPropertyId, zoonEntityId);
+    public void deleteById(ObjectId deletedZoonPropertyId, ObjectId sinergiaEntityId, String tenantId, String currentUser) {
+        validateIds(deletedZoonPropertyId, sinergiaEntityId);
 
         Property2Entity existingRelation = property2EntityUseCase.findByPropertyId(deletedZoonPropertyId, tenantId);
 
-        checkExistingRelationValidity(existingRelation, zoonEntityId, deletedZoonPropertyId);
+        checkExistingRelationValidity(existingRelation, sinergiaEntityId, deletedZoonPropertyId);
 
-        SinergiaProperty zoonProperty = findById(deletedZoonPropertyId, zoonEntityId, tenantId);
+        SinergiaProperty zoonProperty = findById(deletedZoonPropertyId, sinergiaEntityId, tenantId);
 
         Component2Permission oldComponent2Permission = component2PermissionUseCase.findByComponentId(deletedZoonPropertyId, tenantId);
 
-        List<ObjectId> affectedEntityIds = findAllChildZoonEntityIds(zoonEntityId, tenantId);
-        affectedEntityIds.add(zoonEntityId);
+        List<ObjectId> affectedEntityIds = findAllChildSinergiaEntityIds(sinergiaEntityId, tenantId);
+        affectedEntityIds.add(sinergiaEntityId);
 
         HashMap<ObjectId, SinergiaPermission> permissionMap = removePropertyFromPermissions(
                 oldComponent2Permission.getChildrenIds(), deletedZoonPropertyId, tenantId, currentUser
@@ -272,47 +272,47 @@ public class SinergiaPropertyService implements SinergiaPropertyUseCase {
     }
 
     @Override
-    public SinergiaProperty findByName(String name, ObjectId zoonEntityId, String tenantId) {
+    public SinergiaProperty findByName(String name, ObjectId sinergiaEntityId, String tenantId) {
         if (isNullOrEmpty(name)) {
             throw new IllegalArgumentException(ZOON_PROPERTY_NAME_NULL_ERROR_CODE);
         }
-        if (zoonEntityId == null || zoonEntityId.toHexString().isEmpty()) {
+        if (sinergiaEntityId == null || sinergiaEntityId.toHexString().isEmpty()) {
             throw new IllegalArgumentException(OBJECT_ID_NULL_ERROR_CODE);
         }
 
-        SinergiaEntity zoonEntity = zoonEntityUseCase.findById(zoonEntityId, tenantId);
-        if (zoonEntity == null) {
-            throw new ResourceNotFoundBusinessException("ZoonEntity with ID " + zoonEntityId + " not found", RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE);
+        SinergiaEntity sinergiaEntity = sinergiaEntityUseCase.findById(sinergiaEntityId, tenantId);
+        if (sinergiaEntity == null) {
+            throw new ResourceNotFoundBusinessException("SinergiaEntity with ID " + sinergiaEntityId + " not found", RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE);
         }
 
-        return zoonEntity.getProperties().stream().filter(prop -> prop.getPropertyName().equals(name)).findFirst()
-                .orElseThrow(() -> new ResourceNotFoundBusinessException("ZoonProperty with name " + name + " not found for ZoonEntity with ID " + zoonEntityId, RESOURCE_ZOON_PERMISSION_NOT_FOUND_ERROR_CODE));
+        return sinergiaEntity.getProperties().stream().filter(prop -> prop.getPropertyName().equals(name)).findFirst()
+                .orElseThrow(() -> new ResourceNotFoundBusinessException("ZoonProperty with name " + name + " not found for SinergiaEntity with ID " + sinergiaEntityId, RESOURCE_ZOON_PERMISSION_NOT_FOUND_ERROR_CODE));
     }
 
     @Override
-    public List<SinergiaProperty> findAll(ObjectId zoonEntityId, String tenantId) {
-        if (zoonEntityId == null || zoonEntityId.toHexString().isEmpty()) {
+    public List<SinergiaProperty> findAll(ObjectId sinergiaEntityId, String tenantId) {
+        if (sinergiaEntityId == null || sinergiaEntityId.toHexString().isEmpty()) {
             throw new IllegalArgumentException(OBJECT_ID_NULL_ERROR_CODE);
         }
 
-        SinergiaEntity zoonEntity = zoonEntityUseCase.findById(zoonEntityId, tenantId);
-        if (zoonEntity.getProperties() == null || zoonEntity.getProperties().isEmpty()) {
+        SinergiaEntity sinergiaEntity = sinergiaEntityUseCase.findById(sinergiaEntityId, tenantId);
+        if (sinergiaEntity.getProperties() == null || sinergiaEntity.getProperties().isEmpty()) {
             return new ArrayList<>();
         }
 
-        return zoonEntity.getProperties().stream().filter(p -> p.getStructuredId() == null).toList();
+        return sinergiaEntity.getProperties().stream().filter(p -> p.getStructuredId() == null).toList();
     }
 
     @Override
-    public List<SinergiaProperty> findByEntityId(ObjectId zoonEntityId, String tenantId, String currentUser) {
-        if (zoonEntityId == null || zoonEntityId.toHexString().isEmpty()) {
+    public List<SinergiaProperty> findByEntityId(ObjectId sinergiaEntityId, String tenantId, String currentUser) {
+        if (sinergiaEntityId == null || sinergiaEntityId.toHexString().isEmpty()) {
             throw new IllegalArgumentException(OBJECT_ID_NULL_ERROR_CODE);
         }
-        SinergiaEntity zoonEntity = zoonEntityUseCase.findById(zoonEntityId, tenantId);
-        if (zoonEntity == null) {
-            throw new ResourceNotFoundBusinessException("ZoonEntity with ID " + zoonEntityId + " not found", RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE);
+        SinergiaEntity sinergiaEntity = sinergiaEntityUseCase.findById(sinergiaEntityId, tenantId);
+        if (sinergiaEntity == null) {
+            throw new ResourceNotFoundBusinessException("SinergiaEntity with ID " + sinergiaEntityId + " not found", RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE);
         }
-        List<SinergiaProperty> properties = zoonEntity.getProperties();
+        List<SinergiaProperty> properties = sinergiaEntity.getProperties();
         if (properties == null || properties.isEmpty()) {
             return new ArrayList<>();
         }
@@ -320,33 +320,33 @@ public class SinergiaPropertyService implements SinergiaPropertyUseCase {
         List<SinergiaProperty> zoonProperties = properties.stream().toList();
 
         for (SinergiaProperty dto : zoonProperties) {
-            dto.setEntityId(zoonEntityId);
+            dto.setEntityId(sinergiaEntityId);
         }
 
         return zoonProperties;
     }
 
     @Override
-    public SinergiaProperty addSubProperty(SinergiaProperty zoonProperty, ObjectId zoonEntityId, ObjectId structuredId, String tenantId, String currentUser) {
+    public SinergiaProperty addSubProperty(SinergiaProperty zoonProperty, ObjectId sinergiaEntityId, ObjectId structuredId, String tenantId, String currentUser) {
         if (zoonProperty == null) {
             throw new IllegalArgumentException(OBJECT_PARAMETER_NULL_ERROR_CODE);
         }
-        if (zoonEntityId == null || zoonEntityId.toHexString().isEmpty() || structuredId == null || structuredId.toHexString().isEmpty()) {
+        if (sinergiaEntityId == null || sinergiaEntityId.toHexString().isEmpty() || structuredId == null || structuredId.toHexString().isEmpty()) {
             throw new IllegalArgumentException(OBJECT_ID_NULL_ERROR_CODE);
         }
         if (zoonProperty.getPropertyName() == null || zoonProperty.getPropertyName().isEmpty()) {
             throw new IllegalArgumentException(ZOON_PROPERTY_NAME_NULL_ERROR_CODE);
         }
 
-        SinergiaStructuredProperty structuredProperty = zoonStructuredPropertyUseCase.findById(structuredId, zoonEntityId, tenantId);
+        SinergiaStructuredProperty structuredProperty = zoonStructuredPropertyUseCase.findById(structuredId, sinergiaEntityId, tenantId);
         if (structuredProperty.getProperties() != null && structuredProperty.getProperties().stream().anyMatch(p -> p.getPropertyName().equals(zoonProperty.getPropertyName()))) {
             throw new BusinessRuleViolationException("Property name " + zoonProperty.getPropertyName() + " already exists", BUSINESS_RULE_VIOLATION_NAME_ALREADY_EXISTS_ERROR_CODE);
         }
 
-        zoonProperty.setEntityId(zoonEntityId);
+        zoonProperty.setEntityId(sinergiaEntityId);
         zoonProperty.setStructuredId(structuredId);
 
-        SinergiaProperty createdProperty = create(zoonProperty, zoonEntityId, tenantId, currentUser);
+        SinergiaProperty createdProperty = create(zoonProperty, sinergiaEntityId, tenantId, currentUser);
         ObjectId newEntityId = createdProperty.getEntityId();
 
         structuredProperty = zoonStructuredPropertyUseCase.findById(structuredId, newEntityId, tenantId);
@@ -359,22 +359,22 @@ public class SinergiaPropertyService implements SinergiaPropertyUseCase {
     }
 
     @Override
-    public SinergiaStructuredProperty removeSubProperty(ObjectId propertyId, ObjectId zoonEntityId, ObjectId structuredId, String tenantId, String currentUser) {
-        if (zoonEntityId == null || zoonEntityId.toHexString().isEmpty() || structuredId == null || structuredId.toHexString().isEmpty() || propertyId == null || propertyId.toHexString().isEmpty()) {
+    public SinergiaStructuredProperty removeSubProperty(ObjectId propertyId, ObjectId sinergiaEntityId, ObjectId structuredId, String tenantId, String currentUser) {
+        if (sinergiaEntityId == null || sinergiaEntityId.toHexString().isEmpty() || structuredId == null || structuredId.toHexString().isEmpty() || propertyId == null || propertyId.toHexString().isEmpty()) {
             throw new IllegalArgumentException(OBJECT_ID_NULL_ERROR_CODE);
         }
 
-        SinergiaEntity zoonEntity = zoonEntityUseCase.findById(zoonEntityId, tenantId);
-        SinergiaProperty zoonProperty = findById(propertyId, zoonEntityId, tenantId);
+        SinergiaEntity sinergiaEntity = sinergiaEntityUseCase.findById(sinergiaEntityId, tenantId);
+        SinergiaProperty zoonProperty = findById(propertyId, sinergiaEntityId, tenantId);
 
-        SinergiaStructuredProperty zoonStructuredProperty = zoonStructuredPropertyUseCase.findById(structuredId, zoonEntityId, tenantId);
+        SinergiaStructuredProperty zoonStructuredProperty = zoonStructuredPropertyUseCase.findById(structuredId, sinergiaEntityId, tenantId);
         if (!zoonProperty.getStructuredId().equals(structuredId) || zoonStructuredProperty.getProperties() == null || zoonStructuredProperty.getProperties().stream().noneMatch(p -> p.getId().equals(propertyId))) {
             throw new ResourceNotFoundBusinessException("ZoonProperty with ID " + propertyId + " not found in structuredProperty with ID " + structuredId, RESOURCE_ZOON_PROPERTY_NOT_FOUND_ERROR_CODE);
         }
 
-        deleteById(propertyId, zoonEntityId, tenantId, currentUser);
+        deleteById(propertyId, sinergiaEntityId, tenantId, currentUser);
 
-        SinergiaEntity updatedEntity = zoonEntityUseCase.findByNameLastVersion(zoonEntity.getEntityName(), tenantId);
+        SinergiaEntity updatedEntity = sinergiaEntityUseCase.findByNameLastVersion(sinergiaEntity.getEntityName(), tenantId);
         SinergiaStructuredProperty result = updatedEntity.getStructuredProperties()
                 .stream()
                 .filter(sp ->
@@ -387,28 +387,28 @@ public class SinergiaPropertyService implements SinergiaPropertyUseCase {
     }
 
     @Override
-    public SinergiaProperty updateSubProperty(SinergiaProperty zoonProperty, ObjectId zoonEntityId, ObjectId structuredId, String tenantId, String currentUser) {
+    public SinergiaProperty updateSubProperty(SinergiaProperty zoonProperty, ObjectId sinergiaEntityId, ObjectId structuredId, String tenantId, String currentUser) {
         if (zoonProperty == null || zoonProperty.getPropertyName() == null || zoonProperty.getPropertyName().isEmpty()) {
             throw new IllegalArgumentException(OBJECT_PARAMETER_NULL_ERROR_CODE);
         }
-        if (zoonEntityId == null || zoonEntityId.toHexString().isEmpty() || structuredId == null || structuredId.toHexString().isEmpty()) {
+        if (sinergiaEntityId == null || sinergiaEntityId.toHexString().isEmpty() || structuredId == null || structuredId.toHexString().isEmpty()) {
             throw new IllegalArgumentException(OBJECT_ID_NULL_ERROR_CODE);
         }
 
-        SinergiaStructuredProperty structuredProperty = zoonStructuredPropertyUseCase.findById(structuredId, zoonEntityId, tenantId);
+        SinergiaStructuredProperty structuredProperty = zoonStructuredPropertyUseCase.findById(structuredId, sinergiaEntityId, tenantId);
         structuredProperty.getProperties().forEach(p -> {
             if (p.getPropertyName().equals(zoonProperty.getPropertyName()) && !p.getId().equals(zoonProperty.getId())) {
                 throw new BusinessRuleViolationException("Property name " + zoonProperty.getPropertyName() + " already exists", BUSINESS_RULE_VIOLATION_NAME_ALREADY_EXISTS_ERROR_CODE);
             }
         });
 
-        zoonProperty.setEntityId(zoonEntityId);
+        zoonProperty.setEntityId(sinergiaEntityId);
         zoonProperty.setStructuredId(structuredId);
 
-        SinergiaProperty updatedProperty = update(zoonProperty, zoonEntityId, tenantId, currentUser);
+        SinergiaProperty updatedProperty = update(zoonProperty, sinergiaEntityId, tenantId, currentUser);
         ObjectId updatedEntityId = updatedProperty.getEntityId();
 
-        SinergiaEntity updatedEntity = zoonEntityUseCase.findById(updatedEntityId, tenantId);
+        SinergiaEntity updatedEntity = sinergiaEntityUseCase.findById(updatedEntityId, tenantId);
 
         SinergiaStructuredProperty result = updatedEntity.getStructuredProperties()
                 .stream()
@@ -422,16 +422,16 @@ public class SinergiaPropertyService implements SinergiaPropertyUseCase {
 
     }
 
-    private List<ObjectId> findAllChildZoonEntityIds(ObjectId zoonEntityId, String tenantId) {
-        return zoonEntityHierarchyListUseCase.findByEntityId(zoonEntityId, tenantId).getChildrenIds();
+    private List<ObjectId> findAllChildSinergiaEntityIds(ObjectId sinergiaEntityId, String tenantId) {
+        return sinergiaEntityHierarchyListUseCase.findByEntityId(sinergiaEntityId, tenantId).getChildrenIds();
     }
 
 
-    private void validateIds(ObjectId zoonPropertyId, ObjectId zoonEntityId) {
+    private void validateIds(ObjectId zoonPropertyId, ObjectId sinergiaEntityId) {
         if (zoonPropertyId == null || zoonPropertyId.toHexString().isEmpty()) {
             throw new IllegalArgumentException(ZOON_PROPERTY_ID_NULL_ERROR_CODE);
         }
-        if (zoonEntityId == null || zoonEntityId.toHexString().isEmpty()) {
+        if (sinergiaEntityId == null || sinergiaEntityId.toHexString().isEmpty()) {
             throw new IllegalArgumentException(OBJECT_ID_NULL_ERROR_CODE);
         }
     }
@@ -441,15 +441,15 @@ public class SinergiaPropertyService implements SinergiaPropertyUseCase {
     }
 
 
-    private SinergiaProperty retrieveUpdatedZoonProperty(ObjectId newPropertyId, ObjectId zoonEntityId, String tenantId) {
-        SinergiaEntity entity = zoonEntityUseCase.findById(zoonEntityId, tenantId);
-        return entity.getProperties().stream().filter(prop -> prop.getId().equals(newPropertyId)).findFirst().orElseThrow(() -> new ResourceNotFoundBusinessException("ZoonProperty with ID " + newPropertyId + " not found in ZoonEntity", RESOURCE_ZOON_PROPERTY_NOT_FOUND_ERROR_CODE));
+    private SinergiaProperty retrieveUpdatedZoonProperty(ObjectId newPropertyId, ObjectId sinergiaEntityId, String tenantId) {
+        SinergiaEntity entity = sinergiaEntityUseCase.findById(sinergiaEntityId, tenantId);
+        return entity.getProperties().stream().filter(prop -> prop.getId().equals(newPropertyId)).findFirst().orElseThrow(() -> new ResourceNotFoundBusinessException("ZoonProperty with ID " + newPropertyId + " not found in SinergiaEntity", RESOURCE_ZOON_PROPERTY_NOT_FOUND_ERROR_CODE));
     }
 
 
 //  --- ZOON_PROPERTY VALIDATION ---
 
-    private void validateZoonPropertyForUpdate(SinergiaProperty zoonProperty, ObjectId zoonEntityId, String tenantId,String currentUser) {
+    private void validateZoonPropertyForUpdate(SinergiaProperty zoonProperty, ObjectId sinergiaEntityId, String tenantId,String currentUser) {
         if (zoonProperty == null) {
             throw new IllegalArgumentException(OBJECT_PARAMETER_NULL_ERROR_CODE);
         }
@@ -457,19 +457,19 @@ public class SinergiaPropertyService implements SinergiaPropertyUseCase {
             throw new IllegalArgumentException(ZOON_PROPERTY_ID_NULL_ERROR_CODE);
         }
 
-        SinergiaEntity zoonEntity = zoonEntityUseCase.findById(zoonEntityId, tenantId);
-        if (zoonEntity == null) {
-            throw new ResourceNotFoundBusinessException("ZoonEntity with ID " + zoonEntityId + " not found", RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE);
+        SinergiaEntity sinergiaEntity = sinergiaEntityUseCase.findById(sinergiaEntityId, tenantId);
+        if (sinergiaEntity == null) {
+            throw new ResourceNotFoundBusinessException("SinergiaEntity with ID " + sinergiaEntityId + " not found", RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE);
         }
 
-        boolean propertyExists = zoonEntity.getProperties().stream().anyMatch(prop -> prop.getId().equals(zoonProperty.getId()));
+        boolean propertyExists = sinergiaEntity.getProperties().stream().anyMatch(prop -> prop.getId().equals(zoonProperty.getId()));
         if (!propertyExists) {
-            throw new ResourceNotFoundBusinessException("ZoonProperty with ID " + zoonProperty.getId() + " not found in ZoonEntity", RESOURCE_PROPERTY_ENTITY_NOT_FOUND_ERROR_CODE);
+            throw new ResourceNotFoundBusinessException("ZoonProperty with ID " + zoonProperty.getId() + " not found in SinergiaEntity", RESOURCE_PROPERTY_ENTITY_NOT_FOUND_ERROR_CODE);
         }
         checkBusinessRules(zoonProperty);
     }
 
-    private void validateZoonPropertyForCreation(SinergiaProperty zoonProperty, ObjectId zoonEntityId,String currentUser) {
+    private void validateZoonPropertyForCreation(SinergiaProperty zoonProperty, ObjectId sinergiaEntityId,String currentUser) {
         if (zoonProperty == null) {
             throw new IllegalArgumentException(OBJECT_PARAMETER_NULL_ERROR_CODE);
         }
@@ -477,7 +477,7 @@ public class SinergiaPropertyService implements SinergiaPropertyUseCase {
         if (zoonProperty.getId() == null || zoonProperty.getId().toHexString().isEmpty()) {
             zoonProperty.setId(new ObjectId());
         }
-        if (zoonEntityId == null || zoonEntityId.toHexString().isEmpty()) {
+        if (sinergiaEntityId == null || sinergiaEntityId.toHexString().isEmpty()) {
             throw new IllegalArgumentException(OBJECT_ID_NULL_ERROR_CODE);
         }
 
@@ -660,17 +660,17 @@ public class SinergiaPropertyService implements SinergiaPropertyUseCase {
                 property2EntityUseCase.save(p2e, tenantId, currentUser);
 
                 for (ObjectId entityId : entityIds) {
-                    SinergiaEntity zoonEntity = zoonEntityUseCase.findById(entityId, tenantId);
-                    ArrayList<SinergiaStructuredProperty> structuredProperties = new ArrayList<>(zoonEntity.getStructuredProperties());
+                    SinergiaEntity sinergiaEntity = sinergiaEntityUseCase.findById(entityId, tenantId);
+                    ArrayList<SinergiaStructuredProperty> structuredProperties = new ArrayList<>(sinergiaEntity.getStructuredProperties());
                     structuredProperties.removeIf(sp -> sp.getId().equals(structuredId));
                     if (structuredProperties.stream().noneMatch(sp -> sp.getId().equals(structuredProperty.getId()))) {
                         structuredProperties.add(structuredProperty);
                     }
-                    zoonEntity.setStructuredProperties(structuredProperties);
+                    sinergiaEntity.setStructuredProperties(structuredProperties);
                     if (checkPropertyExistsInEntity(entityId, newPropertyId, tenantId)) {
-                        zoonEntityUseCase.simpleUpdate(zoonEntity, tenantId, currentUser);
+                        sinergiaEntityUseCase.simpleUpdate(sinergiaEntity, tenantId, currentUser);
                     } else {
-                        zoonEntityUseCase.update(zoonEntity, tenantId, currentUser).getId();
+                        sinergiaEntityUseCase.update(sinergiaEntity, tenantId, currentUser).getId();
                     }
                 }
                 if (property2StructuredUseCase.checkPropertyIdExists(oldPropertyId, tenantId)) {
@@ -701,17 +701,17 @@ public class SinergiaPropertyService implements SinergiaPropertyUseCase {
                 property2EntityUseCase.save(p2e, tenantId, currentUser);
 
                 for (ObjectId entityId : entityIds) {
-                    SinergiaEntity zoonEntity = zoonEntityUseCase.findById(entityId, tenantId);
-                    ArrayList<SinergiaStructuredProperty> structuredProperties = new ArrayList<>(zoonEntity.getStructuredProperties());
+                    SinergiaEntity sinergiaEntity = sinergiaEntityUseCase.findById(entityId, tenantId);
+                    ArrayList<SinergiaStructuredProperty> structuredProperties = new ArrayList<>(sinergiaEntity.getStructuredProperties());
                     structuredProperties.removeIf(sp -> sp.getId().equals(structuredId));
                     if (structuredProperties.stream().noneMatch(sp -> sp.getId().equals(structuredProperty.getId()))) {
                         structuredProperties.add(structuredProperty);
                     }
-                    zoonEntity.setStructuredProperties(structuredProperties);
+                    sinergiaEntity.setStructuredProperties(structuredProperties);
                     if (affectedEntities.contains(entityId)) {
-                        zoonEntityUseCase.simpleUpdate(zoonEntity, tenantId, currentUser);
+                        sinergiaEntityUseCase.simpleUpdate(sinergiaEntity, tenantId, currentUser);
                     } else {
-                        zoonEntityUseCase.update(zoonEntity, tenantId, currentUser).getId();
+                        sinergiaEntityUseCase.update(sinergiaEntity, tenantId, currentUser).getId();
                     }
                 }
                 if (property2StructuredUseCase.checkPropertyIdExists(oldPropertyId, tenantId)) {
@@ -723,7 +723,7 @@ public class SinergiaPropertyService implements SinergiaPropertyUseCase {
     }
 
     private boolean checkPropertyExistsInEntity(ObjectId entityId, ObjectId propertyId, String tenantId) {
-        SinergiaEntity entity = zoonEntityUseCase.findById(entityId, tenantId);
+        SinergiaEntity entity = sinergiaEntityUseCase.findById(entityId, tenantId);
         return entity.getProperties() != null && entity.getProperties().stream().anyMatch(prop -> prop.getId().equals(propertyId));
     }
 
@@ -751,9 +751,9 @@ public class SinergiaPropertyService implements SinergiaPropertyUseCase {
         setter.accept(modifiableList);
     }
 
-    private void checkExistingRelationValidity(Property2Entity existingRelation, ObjectId zoonEntityId, ObjectId zoonPropertyId) {
-        if (!existingRelation.getEntityIds().contains(zoonEntityId)) {
-            throw new ResourceNotFoundBusinessException("ZoonProperty with ID " + zoonPropertyId + " not found in ZoonEntity with ID " + zoonEntityId, RESOURCE_ZOON_PROPERTY_NOT_FOUND_ERROR_CODE);
+    private void checkExistingRelationValidity(Property2Entity existingRelation, ObjectId sinergiaEntityId, ObjectId zoonPropertyId) {
+        if (!existingRelation.getEntityIds().contains(sinergiaEntityId)) {
+            throw new ResourceNotFoundBusinessException("ZoonProperty with ID " + zoonPropertyId + " not found in SinergiaEntity with ID " + sinergiaEntityId, RESOURCE_ZOON_PROPERTY_NOT_FOUND_ERROR_CODE);
         }
     }
 
@@ -1017,7 +1017,7 @@ public class SinergiaPropertyService implements SinergiaPropertyUseCase {
             String tenantId, String currentUser
     ) {
         for (ObjectId entityId : entityIds) {
-            SinergiaEntity entity = zoonEntityUseCase.findById(entityId, tenantId);
+            SinergiaEntity entity = sinergiaEntityUseCase.findById(entityId, tenantId);
 
             removePropertyFromEntity(entity, deletedPropertyId);
             updatePermissionsInEntity(entity, oldP2P, permissionMap, tenantId, currentUser);
@@ -1053,7 +1053,7 @@ public class SinergiaPropertyService implements SinergiaPropertyUseCase {
                 });
             }
 
-            zoonEntityUseCase.update(entity, tenantId, currentUser);
+            sinergiaEntityUseCase.update(entity, tenantId, currentUser);
         }
     }
 

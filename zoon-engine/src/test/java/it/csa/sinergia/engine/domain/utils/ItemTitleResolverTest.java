@@ -21,7 +21,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ItemTitleResolverTest {
 
     private SinergiaEntity entityWithProperties(String... searchablePropertyNames) {
-        SinergiaEntity zoonEntity = new SinergiaEntity();
+        SinergiaEntity sinergiaEntity = new SinergiaEntity();
         ArrayList<SinergiaProperty> properties = new ArrayList<>();
         for (String propertyName : searchablePropertyNames) {
             SinergiaProperty property = new SinergiaProperty();
@@ -30,8 +30,8 @@ class ItemTitleResolverTest {
             property.setType(SinergiaProperty.ZoonPropertyType.STRING);
             properties.add(property);
         }
-        zoonEntity.setProperties(properties);
-        return zoonEntity;
+        sinergiaEntity.setProperties(properties);
+        return sinergiaEntity;
     }
 
     @Test
@@ -72,12 +72,12 @@ class ItemTitleResolverTest {
         data.put("title", "DOC-001 Contratto");
         data.put("titolo", "Contratto");
 
-        SinergiaEntity zoonEntity = entityWithProperties("titolo");
-        zoonEntity.setTitleRuleId(new ObjectId());
+        SinergiaEntity sinergiaEntity = entityWithProperties("titolo");
+        sinergiaEntity.setTitleRuleId(new ObjectId());
 
         // il titolo salvato è quello prodotto dalla regola: qui non è rieseguibile e mostrarne
         // un altro scollegherebbe l'elenco da ordinamento e ricerca
-        assertThat(ItemTitleResolver.resolve(data, zoonEntity)).isEqualTo("DOC-001 Contratto");
+        assertThat(ItemTitleResolver.resolve(data, sinergiaEntity)).isEqualTo("DOC-001 Contratto");
     }
 
     @Test
@@ -86,10 +86,10 @@ class ItemTitleResolverTest {
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("titolo", "Contratto");
 
-        SinergiaEntity zoonEntity = entityWithProperties("titolo");
-        zoonEntity.setTitleRuleId(new ObjectId());
+        SinergiaEntity sinergiaEntity = entityWithProperties("titolo");
+        sinergiaEntity.setTitleRuleId(new ObjectId());
 
-        assertThat(ItemTitleResolver.resolve(data, zoonEntity)).isEqualTo("Contratto");
+        assertThat(ItemTitleResolver.resolve(data, sinergiaEntity)).isEqualTo("Contratto");
     }
 
     @Test
@@ -104,7 +104,7 @@ class ItemTitleResolverTest {
     @Test
     @DisplayName("Proprietà non ricercabili o non stringa non sono candidate a titolo")
     void should_ignore_properties_that_cannot_hold_a_title() {
-        SinergiaEntity zoonEntity = new SinergiaEntity();
+        SinergiaEntity sinergiaEntity = new SinergiaEntity();
         SinergiaProperty notSearchable = new SinergiaProperty();
         notSearchable.setPropertyName("interno");
         notSearchable.setSearchable(false);
@@ -113,14 +113,14 @@ class ItemTitleResolverTest {
         notAString.setPropertyName("importo");
         notAString.setSearchable(true);
         notAString.setType(SinergiaProperty.ZoonPropertyType.LONG);
-        zoonEntity.setProperties(new ArrayList<>(List.of(notSearchable, notAString)));
+        sinergiaEntity.setProperties(new ArrayList<>(List.of(notSearchable, notAString)));
 
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("interno", "valore interno");
         data.put("importo", 42);
 
-        assertThat(ItemTitleResolver.hasTitleProperty(zoonEntity)).isFalse();
-        assertThat(ItemTitleResolver.resolveFromProperties(data, zoonEntity)).isNull();
+        assertThat(ItemTitleResolver.hasTitleProperty(sinergiaEntity)).isFalse();
+        assertThat(ItemTitleResolver.resolveFromProperties(data, sinergiaEntity)).isNull();
     }
 
     @Test

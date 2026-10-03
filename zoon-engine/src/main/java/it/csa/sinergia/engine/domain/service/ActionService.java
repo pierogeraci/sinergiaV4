@@ -44,7 +44,7 @@ public class ActionService implements ActionUseCase {
     private final ItemDocumentMapper itemDocumentMapper;
     private final RuleUseCase ruleUseCase;
     private final SinergiaActionUseCase actionUseCase;
-    private final SinergiaEntityUseCase zoonEntityUseCase;
+    private final SinergiaEntityUseCase sinergiaEntityUseCase;
     private final SinergiaPolicyUseCase zoonPolicyUseCase;
     private final ItemSaveUseCase itemSaveUseCase;
     private final ItemDeleteUseCase itemDeleteUseCase;
@@ -65,8 +65,8 @@ public class ActionService implements ActionUseCase {
     @Override
     public Object executeSingleAction(String actionName, Item item) throws CompileException, ClassNotFoundException, InvocationTargetException, NoSuchMethodException, InstantiationException, IllegalAccessException {
         String tenantId = item.getTenantId();
-        SinergiaEntity zoonEntity = zoonEntityUseCase.findByNameLastVersion(item.getEntityName(), tenantId);
-        SinergiaAction action = actionUseCase.findByName(actionName, zoonEntity.getId(), tenantId);
+        SinergiaEntity sinergiaEntity = sinergiaEntityUseCase.findByNameLastVersion(item.getEntityName(), tenantId);
+        SinergiaAction action = actionUseCase.findByName(actionName, sinergiaEntity.getId(), tenantId);
 
         // Enforce server-side authorization using the workflow-context policy that governs this item.
         // For a new item (no persisted MongoDB document yet, i.e. item.getId() == null) this is the
@@ -81,7 +81,7 @@ public class ActionService implements ActionUseCase {
         List<SinergiaAction> permittedActions;
         if (item.getId() == null) {
             // New item (not yet persisted in MongoDB): use start-node policy — same scope as getNewEntityCustom
-            permittedActions = resolveStartNodeActions(zoonEntity, item.getCurrentUserInfo(), tenantId);
+            permittedActions = resolveStartNodeActions(sinergiaEntity, item.getCurrentUserInfo(), tenantId);
         } else {
             // Existing item: load the persisted document to obtain a trusted taskSummary.
             // The request DTO never carries a populated taskSummary, so reading it from the DTO
@@ -96,17 +96,17 @@ public class ActionService implements ActionUseCase {
             if (workflowNode != null && workflowNode.getPolicyId() != null) {
                 // Item is in a JBpm workflow: authorize via the current workflow-node policy
                 SinergiaPolicy nodePolicy = zoonPolicyUseCase.findByIdAndEntityId(
-                        workflowNode.getPolicyId(), item.getZoonEntityModelId(), tenantId);
+                        workflowNode.getPolicyId(), item.getSinergiaEntityModelId(), tenantId);
                 List<SinergiaJob> nodeJobList = zoonPolicyUseCase.resolveJobsAgainstEntityDefinition(
                         zoonPolicyUseCase.getJobListFromAceList(
                                 nodePolicy.getAces(), item.getCurrentUserInfo(), tenantId),
-                        zoonEntity);
+                        sinergiaEntity);
                 permittedActions = zoonPolicyUseCase.getActionListFromJobList(nodeJobList);
             } else {
                 // Item was persisted via SALVA (no JBpm workflow state): re-authorize via start-node policy,
                 // which is the scope that originally governed its creation and any subsequent SALVA operations.
                 log.debug("No workflow-node policy for item '{}'; using start-node policy", item.getId());
-                permittedActions = resolveStartNodeActions(zoonEntity, item.getCurrentUserInfo(), tenantId);
+                permittedActions = resolveStartNodeActions(sinergiaEntity, item.getCurrentUserInfo(), tenantId);
             }
         }
         boolean isPermitted = permittedActions.stream().anyMatch(a -> a.getName().equals(actionName));
@@ -127,14 +127,14 @@ public class ActionService implements ActionUseCase {
             // Nota: il campo persistito sull'entità si chiama ancora securityRuleId; il nome è
             // storico e non viene rinominato per non invalidare le configurazioni già salvate.
             if (action.getRuleId() != null) {
-                return executeSaveRule(ruleUseCase.findById(action.getRuleId(), tenantId), zoonEntity, action, item);
+                return executeSaveRule(ruleUseCase.findById(action.getRuleId(), tenantId), sinergiaEntity, action, item);
             }
-            if (zoonEntity.getSecurityRuleId() != null) {
-                return executeSaveRule(ruleUseCase.findById(zoonEntity.getSecurityRuleId(), tenantId), zoonEntity, action, item);
+            if (sinergiaEntity.getSecurityRuleId() != null) {
+                return executeSaveRule(ruleUseCase.findById(sinergiaEntity.getSecurityRuleId(), tenantId), sinergiaEntity, action, item);
             }
             log.debug("Action '{}' is SALVA type — using built-in save path", actionName);
-            Item savedItem = itemSaveUseCase.save(zoonEntity, item);
-            return getActionResponse(savedItem, zoonEntity, action.getLabel(), false, Collections.emptyMap());
+            Item savedItem = itemSaveUseCase.save(sinergiaEntity, item);
+            return getActionResponse(savedItem, sinergiaEntity, action.getLabel(), false, Collections.emptyMap());
         }
 
         if (action.getType() == SinergiaAction.ZoonActionType.ELIMINA && action.getRuleId() == null) {
@@ -148,7 +148,7 @@ public class ActionService implements ActionUseCase {
             if (!deleted) {
                 log.warn("Built-in delete of item '{}' did not remove it", item.getId());
             }
-            return getActionResponse(item, zoonEntity, action.getLabel(), deleted, Collections.emptyMap());
+            return getActionResponse(item, sinergiaEntity, action.getLabel(), deleted, Collections.emptyMap());
         }
 
         Rule rule = ruleUseCase.findById(action.getRuleId(), tenantId);
@@ -156,7 +156,7 @@ public class ActionService implements ActionUseCase {
         // Un'azione ELIMINA con regola cancella solo se la regola lo fa davvero: il flag inviato al
         // client viene dedotto dallo stato dell'item, non dal tipo dichiarato dell'azione.
         boolean deleted = action.getType() == SinergiaAction.ZoonActionType.ELIMINA && isNoLongerPersisted(item);
-        return getActionResponse(item, zoonEntity, action.getLabel(), deleted, ruleResponse);
+        return getActionResponse(item, sinergiaEntity, action.getLabel(), deleted, ruleResponse);
     }
 
     /**
@@ -179,7 +179,7 @@ public class ActionService implements ActionUseCase {
      * <ul>
      *     <li>riceve gli stessi parametri di una qualunque regola di azione, quindi l'item da salvare
      *         in {@code itemList};</li>
-     *     <li>per salvare invoca {@code zoonSDK.saveItem(item)}, che esegue esattamente i passi del
+     *     <li>per salvare invoca {@code sinergiaSDK.saveItem(item)}, che esegue esattamente i passi del
      *         percorso built-in (validazione, merge dei soli campi editabili, conferma degli asset in
      *         sospeso, metadati, allineamento degli identificativi);</li>
      *     <li>può restituire l'{@link Item} salvato — che diventa allora l'item della risposta — oppure
@@ -190,17 +190,17 @@ public class ActionService implements ActionUseCase {
      * in quel caso l'assenza di identificativi sull'item viene solo segnalata a log, perché la
      * risposta di rifiuto è responsabilità della regola stessa.</p>
      */
-    private Object executeSaveRule(Rule saveRule, SinergiaEntity zoonEntity, SinergiaAction action, Item item)
+    private Object executeSaveRule(Rule saveRule, SinergiaEntity sinergiaEntity, SinergiaAction action, Item item)
             throws CompileException, ClassNotFoundException, InvocationTargetException, NoSuchMethodException, InstantiationException, IllegalAccessException {
         log.debug("Action '{}' is SALVA type — built-in save replaced by rule '{}'", action.getName(), saveRule.getName());
         Object ruleResponse = codeEngineOutPort.executeRule(saveRule.getName(), saveRule.getCode(), getParametersFromItem(item));
 
         if (ruleResponse instanceof Item savedItem) {
-            warnIfNotPersisted(savedItem, saveRule, zoonEntity);
-            return getActionResponse(savedItem, zoonEntity, action.getLabel(), false, Collections.emptyMap());
+            warnIfNotPersisted(savedItem, saveRule, sinergiaEntity);
+            return getActionResponse(savedItem, sinergiaEntity, action.getLabel(), false, Collections.emptyMap());
         }
-        warnIfNotPersisted(item, saveRule, zoonEntity);
-        return getActionResponse(item, zoonEntity, action.getLabel(), false, ruleResponse);
+        warnIfNotPersisted(item, saveRule, sinergiaEntity);
+        return getActionResponse(item, sinergiaEntity, action.getLabel(), false, ruleResponse);
     }
 
     /**
@@ -209,13 +209,13 @@ public class ActionService implements ActionUseCase {
      * non implica averlo salvato, e senza identificativi la risposta risulterebbe priva di
      * {@code itemId} senza alcuna traccia del motivo.
      */
-    private void warnIfNotPersisted(Item item, Rule saveRule, SinergiaEntity zoonEntity) {
+    private void warnIfNotPersisted(Item item, Rule saveRule, SinergiaEntity sinergiaEntity) {
         boolean hasId = item.getId() != null
                 || (item.getItemDTO() != null && item.getItemDTO().getData() != null
                 && item.getItemDTO().getData().get(PROPERTY_ITEM_ID) != null);
         if (!hasId) {
             log.warn("Save rule '{}' on entity '{}' did not persist the item: no itemId available for the response",
-                    saveRule.getName(), zoonEntity.getEntityName());
+                    saveRule.getName(), sinergiaEntity.getEntityName());
         }
     }
 
@@ -236,8 +236,8 @@ public class ActionService implements ActionUseCase {
      */
     @Override
     public Object executeEntityAction(String actionName, String entityType, LinkedHashMap<String, Object> parameters, String tenantId) throws CompileException, ClassNotFoundException, InvocationTargetException, NoSuchMethodException, InstantiationException, IllegalAccessException {
-        SinergiaEntity zoonEntity = zoonEntityUseCase.findByNameLastVersion(entityType, tenantId);
-        SinergiaAction action = actionUseCase.findByName(actionName, zoonEntity.getId(), tenantId);
+        SinergiaEntity sinergiaEntity = sinergiaEntityUseCase.findByNameLastVersion(entityType, tenantId);
+        SinergiaAction action = actionUseCase.findByName(actionName, sinergiaEntity.getId(), tenantId);
         Rule rule = ruleUseCase.findById(action.getRuleId(), tenantId);
         return codeEngineOutPort.executeRule(rule.getName(), rule.getCode(), parameters);
     }
@@ -247,30 +247,30 @@ public class ActionService implements ActionUseCase {
      * dell'entità (stessa scope di ItemService.getNewEntityCustom). Se il nodo Start non ha ACE
      * configurate, cade back sulle policy a livello di entità (workflow non ancora configurato).
      */
-    private List<SinergiaAction> resolveStartNodeActions(SinergiaEntity zoonEntity, Map<String, Object> currentUserInfo, String tenantId) {
-        SinergiaWorkflow defaultWorkflow = zoonEntity.getDefaultWorkflow()
+    private List<SinergiaAction> resolveStartNodeActions(SinergiaEntity sinergiaEntity, Map<String, Object> currentUserInfo, String tenantId) {
+        SinergiaWorkflow defaultWorkflow = sinergiaEntity.getDefaultWorkflow()
                 .orElseThrow(() -> new ResourceNotFoundBusinessException(
-                        "Default workflow not found for entity: " + zoonEntity.getEntityName(),
+                        "Default workflow not found for entity: " + sinergiaEntity.getEntityName(),
                         RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE));
         SinergiaNode startNode = defaultWorkflow.getProcess().getNodes().stream()
                 .filter(n -> "StartNode".equals(n.getType()))
                 .findFirst()
                 .orElseThrow(() -> new ResourceNotFoundBusinessException(
-                        "Start node not found for entity: " + zoonEntity.getEntityName(),
+                        "Start node not found for entity: " + sinergiaEntity.getEntityName(),
                         RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE));
         List<SinergiaPolicy> startPolicies = zoonPolicyUseCase.findByPolicyId(startNode.getPolicyId(), tenantId);
         SinergiaPolicy policyStart = startPolicies.get(0);
         List<SinergiaJob> startJobList = zoonPolicyUseCase.resolveJobsAgainstEntityDefinition(
                 zoonPolicyUseCase.getJobListFromAceList(policyStart.getAces(), currentUserInfo, tenantId),
-                zoonEntity);
+                sinergiaEntity);
         List<SinergiaAction> actions = zoonPolicyUseCase.getActionListFromJobList(startJobList);
         // Fallback only when start node has no ACEs at all (workflow not yet configured)
         if (actions.isEmpty() && policyStart.getAces().isEmpty()) {
             actions = zoonPolicyUseCase.getActionListFromJobList(
                     zoonPolicyUseCase.resolveJobsAgainstEntityDefinition(
                             zoonPolicyUseCase.getJobListFromPolicyList(
-                                    zoonEntity.getPolicies(), currentUserInfo, tenantId),
-                            zoonEntity));
+                                    sinergiaEntity.getPolicies(), currentUserInfo, tenantId),
+                            sinergiaEntity));
         }
         return actions;
     }
@@ -284,8 +284,8 @@ public class ActionService implements ActionUseCase {
      */
     @Override
     public List<LinkedHashMap<String, Object>> getEntityActions(String entityType, String tenantId) {
-        SinergiaEntity zoonEntity = zoonEntityUseCase.findByNameLastVersion(entityType, tenantId);
-        ArrayList<SinergiaAction> actionList = zoonEntity.getActions();
+        SinergiaEntity sinergiaEntity = sinergiaEntityUseCase.findByNameLastVersion(entityType, tenantId);
+        ArrayList<SinergiaAction> actionList = sinergiaEntity.getActions();
         List<LinkedHashMap<String, Object>> actionMapList = new ArrayList<>();
         for (SinergiaAction action : actionList) {
             ObjectId ruleId = action.getRuleId();
@@ -367,7 +367,7 @@ public class ActionService implements ActionUseCase {
         return codeEngineOutPort.executeRule(rule.getName(), rule.getCode(), ruleBean.getParameters());
     }
 
-    private LinkedHashMap<String, Object> getActionResponse(Item item, SinergiaEntity zoonEntity, Multilingual actionMultilingualLabel, boolean deleteAction, Object ruleResponse) {
+    private LinkedHashMap<String, Object> getActionResponse(Item item, SinergiaEntity sinergiaEntity, Multilingual actionMultilingualLabel, boolean deleteAction, Object ruleResponse) {
         LinkedHashMap<String, Object> response = new LinkedHashMap<>();
         LinkedHashMap<String, Object> dataItem = item.getItemDTO().getData();
         String itemId = (String) dataItem.get(PROPERTY_ITEM_ID);
@@ -382,9 +382,9 @@ public class ActionService implements ActionUseCase {
         // Il titolo va risolto come in lettura: le azioni che non passano dal salvataggio built-in
         // lavorano sui dati inviati dal client, dove il titolo derivato può non essere presente,
         // e la voce finirebbe nella Storia senza titolo.
-        log.put(PROPERTY_TITLE, ItemTitleResolver.resolve(dataItem, zoonEntity));
+        log.put(PROPERTY_TITLE, ItemTitleResolver.resolve(dataItem, sinergiaEntity));
         log.put(PROPERTY_ENTITY_NAME, dataItem.get(PROPERTY_ENTITY_NAME));
-        log.put(ENTITY_COLOR, zoonEntity != null ? zoonEntity.getColor() : null);
+        log.put(ENTITY_COLOR, sinergiaEntity != null ? sinergiaEntity.getColor() : null);
         log.put(ACTION_NAME_MULTILINGUAL, actionMultilingualLabel);
         log.put(STATE_MULTILINGUAL, item.getWorkflowStateMultilingualLabel());
         response.put(LOG, log);

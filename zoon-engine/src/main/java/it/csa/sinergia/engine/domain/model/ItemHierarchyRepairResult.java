@@ -4,9 +4,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Esito del job di riparazione delle catene {@code zoonAncestors} (Fase 5 del piano di
- * gerarchia a cartelle). {@code zoonParentId} è la fonte di verità: il job ricalcola
- * {@code zoonAncestors} da quello e conta quanti item erano già coerenti, quanti sono stati
+ * Esito del job di riparazione delle catene {@code sinergiaAncestors} (Fase 5 del piano di
+ * gerarchia a cartelle). {@code sinergiaParentId} è la fonte di verità: il job ricalcola
+ * {@code sinergiaAncestors} da quello e conta quanti item erano già coerenti, quanti sono stati
  * corretti e quanti restano orfani (padre non risolvibile).
  */
 public class ItemHierarchyRepairResult {

@@ -20,11 +20,11 @@ public class SinergiaEntityHierarchyListToDocumentMapper implements DomainObj2Ou
 
     @Override
     public SinergiaEntityHierarchyList outputObj2DomainObj(SinergiaEntityHierarchyListDocument entity) {
-        SinergiaEntityHierarchyList zoonEntityHierarchyList = new SinergiaEntityHierarchyList();
+        SinergiaEntityHierarchyList sinergiaEntityHierarchyList = new SinergiaEntityHierarchyList();
 
-        zoonEntityHierarchyList.setId(entity.getId());
-        zoonEntityHierarchyList.setEntityId(entity.getEntityId());
-        zoonEntityHierarchyList.setChildrenIds(entity.getChildrenIds());
-        return zoonEntityHierarchyList;
+        sinergiaEntityHierarchyList.setId(entity.getId());
+        sinergiaEntityHierarchyList.setEntityId(entity.getEntityId());
+        sinergiaEntityHierarchyList.setChildrenIds(entity.getChildrenIds());
+        return sinergiaEntityHierarchyList;
     }
 }

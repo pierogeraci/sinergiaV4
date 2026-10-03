@@ -20,7 +20,7 @@ import java.util.List;
 
 @Slf4j
 @RestController
-@RequestMapping("/api/zoonpolicy")
+@RequestMapping("/api/sinergiapolicy")
 @RequiredArgsConstructor
 @Tag(name = "Zoon Policy Controller", description = "Gestione delle policy")
 public class SinergiaPolicyController {
@@ -30,7 +30,7 @@ public class SinergiaPolicyController {
     private final SecurityUtils securityUtils;
 
     @PostMapping("/{entityId}/policy")
-    @Operation(summary = "Creazione zoonPolicy a partire da una zoonEntity", description = "Crea una policy Zoon con i dati forniti")
+    @Operation(summary = "Creazione zoonPolicy a partire da una sinergiaEntity", description = "Crea una policy Zoon con i dati forniti")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Policy creata con successo"),
             @ApiResponse(responseCode = "400", description = "Errore di validazione dei dati"),
@@ -50,7 +50,7 @@ public class SinergiaPolicyController {
     }
 
     @GetMapping("/{entityId}/policy/{id}")
-    @Operation(summary = "Ricerca zoonPolicy per ID a partire da una zoonEntity", description = "Recupera una policy Zoon identificata da ID")
+    @Operation(summary = "Ricerca zoonPolicy per ID a partire da una sinergiaEntity", description = "Recupera una policy Zoon identificata da ID")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Policy trovata con successo"),
             @ApiResponse(responseCode = "404", description = "Policy non trovata"),
@@ -87,7 +87,7 @@ public class SinergiaPolicyController {
     }
 
     @PutMapping("/{entityId}/policy")
-    @Operation(summary = "Aggiornamento zoonPolicy a partire da una zoonEntity", description = "Aggiorna una policy Zoon con i dati forniti")
+    @Operation(summary = "Aggiornamento zoonPolicy a partire da una sinergiaEntity", description = "Aggiorna una policy Zoon con i dati forniti")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Policy aggiornata con successo"),
             @ApiResponse(responseCode = "400", description = "Errore di validazione dei dati"),
@@ -107,7 +107,7 @@ public class SinergiaPolicyController {
     }
 
     @DeleteMapping("/{entityId}/policy/{id}")
-    @Operation(summary = "Eliminazione zoonPolicy a partire da una zoonEntity", description = "Elimina una policy Zoon identificata da ID")
+    @Operation(summary = "Eliminazione zoonPolicy a partire da una sinergiaEntity", description = "Elimina una policy Zoon identificata da ID")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Policy eliminata con successo"),
             @ApiResponse(responseCode = "404", description = "Policy non trovata"),

@@ -1,4 +1,4 @@
-import {baseZoonDocument, IMultilingual} from '../../shared/models/general-interface';
+import {baseSinergiaDocument, IMultilingual} from '../../shared/models/general-interface';
 
 /**
  * Interface of entities menu
@@ -21,7 +21,7 @@ export interface IEntityMenuVoice {
 /**
  * Rule interface
  */
-export interface IRule extends baseZoonDocument {
+export interface IRule extends baseSinergiaDocument {
   id?: string;
   name: string;
   description?: string;

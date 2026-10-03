@@ -262,7 +262,7 @@ export class ZoonItemAssetsComponent implements OnInit, OnDestroy, AfterViewInit
   /**
    * Resolve the configuration of the entity that represents the assets in the
    * current item. Asset definitions are contained entities (for example
-   * `documentoAsset`), not the `zoonDoc` flag on the parent Documento entity.
+   * `documentoAsset`), not the `sinergiaDoc` flag on the parent Documento entity.
    */
   private resolveAssetEntityConfig(response?: any): void {
     const entityNames: string[] = [];
@@ -677,13 +677,13 @@ export class ZoonItemAssetsComponent implements OnInit, OnDestroy, AfterViewInit
    * Method for set configuration.
    *
    * Works in two modes:
-   * 1. Full mode (entityConfig available): data columns from the zoonDoc entity definition are added
+   * 1. Full mode (entityConfig available): data columns from the sinergiaDoc entity definition are added
    *    together with the type label and action columns.
    * 2. Fallback mode (entityConfig null): only the type-label column and the action columns are
-   *    added. This guarantees that assets are always visible even when the zoonDoc widget/entity
+   *    added. This guarantees that assets are always visible even when the sinergiaDoc widget/entity
    *    config has not been loaded into the store yet (setWidgetConfig is currently never called
    *    from the application code; getEntityConfig is tried as a secondary fallback in the
-   *    constructor but may also be absent for the 'zoonDoc' system entity).
+   *    constructor but may also be absent for the 'sinergiaDoc' system entity).
    */
   setConfigurationTable(): void {
     // Re-check at call time because the contained asset configuration is
@@ -760,7 +760,7 @@ export class ZoonItemAssetsComponent implements OnInit, OnDestroy, AfterViewInit
     // Always add action columns for an existing item (independent of entityConfig)
     if (!!this.item?.data?.jcrUUID) {
       // update version col config
-      this.tableConfig.zoonAssetVersion = cloneDeep(ZW_UPDATE_ICON_ACTION_COL_CONFIG);
+      this.tableConfig.sinergiaAssetVersion = cloneDeep(ZW_UPDATE_ICON_ACTION_COL_CONFIG);
       this.displayedColumns.push(ZW_UPDATE_ICON_ACTION_COL_CONFIG.name);
 
       // check-in col config

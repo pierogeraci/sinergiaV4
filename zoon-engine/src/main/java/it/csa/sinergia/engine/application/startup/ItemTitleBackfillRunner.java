@@ -54,7 +54,7 @@ public class ItemTitleBackfillRunner {
     private static final int MAX_RETRY = 10;
     private static final long RETRY_DELAY_MS = 6_000L;
 
-    private final SinergiaEntityUseCase zoonEntityUseCase;
+    private final SinergiaEntityUseCase sinergiaEntityUseCase;
     private final MongoDbOutputPort<ItemDocument> mongoDbOutputPort;
 
     @Value("${KEYCLOAK_REALM:master}")
@@ -144,7 +144,7 @@ public class ItemTitleBackfillRunner {
     private List<SinergiaEntity> loadEntitiesWithRetry() {
         for (int attempt = 1; attempt <= MAX_RETRY; attempt++) {
             try {
-                List<SinergiaEntity> entities = zoonEntityUseCase.findAllZoonEntityModel(tenantId);
+                List<SinergiaEntity> entities = sinergiaEntityUseCase.findAllSinergiaEntityModel(tenantId);
                 return entities != null ? entities : List.of();
             } catch (Exception e) {
                 log.warn("ItemTitleBackfillRunner: tentativo {}/{} di caricare le entità fallito ({}). Attendo {}ms...",

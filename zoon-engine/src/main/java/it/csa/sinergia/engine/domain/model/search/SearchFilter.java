@@ -55,7 +55,7 @@ public class SearchFilter {
         return searchFilterFavorites;
     }
 
-    public static List<SearchFilter> searchFilterZoonGeneralSearch(List<String> fieldNameList, Object value) {
+    public static List<SearchFilter> searchFilterSinergiaGeneralSearch(List<String> fieldNameList, Object value) {
         return fieldNameList.stream()
                 .map(propertyName -> {
                     SearchFilter filter = new SearchFilter();

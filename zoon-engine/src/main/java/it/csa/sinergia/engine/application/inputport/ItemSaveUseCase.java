@@ -14,7 +14,7 @@ import it.csa.sinergia.engine.domain.model.SinergiaEntity;
  *     <li>una regola di creazione/salvataggio, che sostituisce la persistenza built-in ma non deve
  *         essere costretta a riscriverne i passi (merge dei soli campi editabili, conferma degli
  *         asset in sospeso, allineamento degli identificativi). La regola la invoca tramite
- *         {@code zoonSDK.saveItem(item)}.</li>
+ *         {@code sinergiaSDK.saveItem(item)}.</li>
  * </ul>
  *
  * <p>Se questi passi restassero duplicati nei due percorsi, una regola sostitutiva perderebbe
@@ -35,9 +35,9 @@ public interface ItemSaveUseCase {
     /**
      * Salva l'item usando una definizione di entità già risolta dal chiamante.
      *
-     * @param zoonEntity definizione corrente dell'entità dell'item
+     * @param sinergiaEntity definizione corrente dell'entità dell'item
      * @param item       item da salvare
      * @return item come risulta dopo la scrittura, con {@code itemId} e {@code jcrUUID} valorizzati
      */
-    Item save(SinergiaEntity zoonEntity, Item item);
+    Item save(SinergiaEntity sinergiaEntity, Item item);
 }

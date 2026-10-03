@@ -33,7 +33,7 @@ public class SinergiaApplicationRoleService implements SinergiaApplicationRoleUs
     private final SinergiaApplicationRoleHierarchyListUseCase zoonApplicationRoleHierarchyListUseCase;
     private final Job2ApplicationRoleUseCase job2ApplicationRoleUseCase;
 
-    private static final String COLLECTION_NAME = "ZoonApplicationRoleModel";
+    private static final String COLLECTION_NAME = "SinergiaApplicationRoleModel";
 
     @Autowired
     private SinergiaApplicationRoleToDocumentMapper zoonApplicationRoleToDocumentMapper;
@@ -53,7 +53,7 @@ public class SinergiaApplicationRoleService implements SinergiaApplicationRoleUs
         saveHierarchy(role.getId(), tenantId, user);
         bindJobsToRole(role, tenantId, user);
         SinergiaApplicationRole created = persistRole(role, 0, tenantId, user);
-        publishEvent(created, "/createZoonApplicationRole", "ZoonApplicationRoleCreated", tenantId, user);
+        publishEvent(created, "/createZoonApplicationRole", "SinergiaApplicationRoleCreated", tenantId, user);
         return created;
     }
 
@@ -66,7 +66,7 @@ public class SinergiaApplicationRoleService implements SinergiaApplicationRoleUs
         updateJobLinks(role, newDoc.getId(), tenantId, user);
         mongoDbOutputPort.update(previousDoc, tenantId, COLLECTION_NAME);
         SinergiaApplicationRole saved = persistAndReturn(newDoc, tenantId);
-        publishEvent(saved, "/updatedZoonApplicationRole", "ZoonApplicationRoleUpdated", tenantId, user);
+        publishEvent(saved, "/updatedZoonApplicationRole", "SinergiaApplicationRoleUpdated", tenantId, user);
         return saved;
     }
 
@@ -90,7 +90,7 @@ public class SinergiaApplicationRoleService implements SinergiaApplicationRoleUs
         SinergiaApplicationRole role = findById(roleId, tenantId);
         removeFromJobs(roleId, tenantId, user);
         mongoDbOutputPort.logicalDelete(roleId, tenantId, COLLECTION_NAME, user);
-        publishEvent(role, "/deletedZoonApplicationRole", "ZoonApplicationRoleDeleted", tenantId, user);
+        publishEvent(role, "/deletedZoonApplicationRole", "SinergiaApplicationRoleDeleted", tenantId, user);
     }
 
     @Override
@@ -203,12 +203,12 @@ public class SinergiaApplicationRoleService implements SinergiaApplicationRoleUs
     private void inheritFromParentIfNeeded(SinergiaApplicationRole role, String tenantId) {
         if (role.getParentId() != null) {
             SinergiaApplicationRole parent = findById(role.getParentId(), tenantId);
-            role.setZoonJobs(parent.getZoonJobs());
+            role.setSinergiaJobs(parent.getSinergiaJobs());
         }
     }
 
     void inheritFromParent(SinergiaApplicationRole child, SinergiaApplicationRole parent) {
-        child.setZoonJobs(parent.getZoonJobs());
+        child.setSinergiaJobs(parent.getSinergiaJobs());
     }
 
     private void saveHierarchy(ObjectId id, String tenantId, String user) {
@@ -247,8 +247,8 @@ public class SinergiaApplicationRoleService implements SinergiaApplicationRoleUs
     }
 
     private void bindJobsToRole(SinergiaApplicationRole role, String tenantId, String user) {
-        if (role.getZoonJobs() == null) return;
-        for (SinergiaJob job : role.getZoonJobs()) {
+        if (role.getSinergiaJobs() == null) return;
+        for (SinergiaJob job : role.getSinergiaJobs()) {
             ObjectId relationId = job2ApplicationRoleUseCase.findByJobIdAndEntityId(job.getId(), job.getEntityId(), tenantId).getId();
             job2ApplicationRoleUseCase.addApplicationRoleToJob(relationId, role.getId(), tenantId, user);
         }
@@ -270,8 +270,8 @@ public class SinergiaApplicationRoleService implements SinergiaApplicationRoleUs
     private void updateJobLinks(SinergiaApplicationRole role, ObjectId newId, String tenantId, String user) {
         List<Job2ApplicationRole> existingLinks = job2ApplicationRoleUseCase.findByChildId(role.getId(), tenantId);
 
-        if (role.getZoonJobs() != null) {
-            for (SinergiaJob job : role.getZoonJobs()) {
+        if (role.getSinergiaJobs() != null) {
+            for (SinergiaJob job : role.getSinergiaJobs()) {
                 Job2ApplicationRole link = job2ApplicationRoleUseCase.findByJobIdAndEntityId(job.getId(), job.getEntityId(), tenantId);
                 if (link != null) {
                     job2ApplicationRoleUseCase.addApplicationRoleToJob(link.getId(), newId, tenantId, user);

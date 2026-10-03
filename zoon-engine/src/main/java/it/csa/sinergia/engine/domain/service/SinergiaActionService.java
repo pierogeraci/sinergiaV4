@@ -17,8 +17,8 @@ import static it.csa.sinergia.engine.domain.exception.BusinessExceptionErrorCode
 
 public class SinergiaActionService implements SinergiaActionUseCase {
 
-    private final SinergiaEntityUseCase zoonEntityUseCase;
-    private final SinergiaEntityHierarchyListUseCase zoonEntityHierarchyListUseCase;
+    private final SinergiaEntityUseCase sinergiaEntityUseCase;
+    private final SinergiaEntityHierarchyListUseCase sinergiaEntityHierarchyListUseCase;
     private final Action2EntityUseCase action2EntityUseCase;
     private final Action2JobUseCase action2JobUseCase;
     private final Job2EntityUseCase job2EntityUseCase;
@@ -26,9 +26,9 @@ public class SinergiaActionService implements SinergiaActionUseCase {
     private final EventHandler eventOutputPort;
     private final Action2EntityToDocumentMapper action2EntityToDocumentMapper;
 
-    public SinergiaActionService(SinergiaEntityUseCase zoonEntityUseCase, SinergiaEntityHierarchyListUseCase zoonEntityHierarchyListUseCase, Action2EntityUseCase action2EntityUseCase, Action2JobUseCase action2JobUseCase, Job2EntityUseCase job2EntityUseCase, Job2PolicyUseCase job2PolicyUseCase, EventHandler eventOutputPort, Action2EntityToDocumentMapper action2EntityToDocumentMapper) {
-        this.zoonEntityUseCase = zoonEntityUseCase;
-        this.zoonEntityHierarchyListUseCase = zoonEntityHierarchyListUseCase;
+    public SinergiaActionService(SinergiaEntityUseCase sinergiaEntityUseCase, SinergiaEntityHierarchyListUseCase sinergiaEntityHierarchyListUseCase, Action2EntityUseCase action2EntityUseCase, Action2JobUseCase action2JobUseCase, Job2EntityUseCase job2EntityUseCase, Job2PolicyUseCase job2PolicyUseCase, EventHandler eventOutputPort, Action2EntityToDocumentMapper action2EntityToDocumentMapper) {
+        this.sinergiaEntityUseCase = sinergiaEntityUseCase;
+        this.sinergiaEntityHierarchyListUseCase = sinergiaEntityHierarchyListUseCase;
         this.action2EntityUseCase = action2EntityUseCase;
         this.action2JobUseCase = action2JobUseCase;
         this.job2EntityUseCase = job2EntityUseCase;
@@ -70,51 +70,51 @@ public class SinergiaActionService implements SinergiaActionUseCase {
         zoonAction.setModificationDate(Date.from(Instant.now()));
 
 
-        List<ObjectId> affectedEntityIds = findAllChildZoonEntityIds(entityId, tenantId);
+        List<ObjectId> affectedEntityIds = findAllChildSinergiaEntityIds(entityId, tenantId);
 
         Action2EntityDocument newRelation = new Action2EntityDocument(zoonAction.getId(), new ArrayList<>());
 
         action2EntityUseCase.save(action2EntityToDocumentMapper.outputObj2DomainObj(newRelation), tenantId, currentUser);
 
         for (ObjectId oldEntityId : affectedEntityIds) {
-            SinergiaEntity oldZoonEntity = zoonEntityUseCase.findById(oldEntityId, tenantId);
+            SinergiaEntity oldSinergiaEntity = sinergiaEntityUseCase.findById(oldEntityId, tenantId);
 
-            if (oldZoonEntity.getActions().stream().anyMatch(action -> action.getName().equals(zoonAction.getName()))) {
-                throw new BusinessRuleViolationException("ZoonEntity already has a action with name " + zoonAction.getName(), BUSINESS_RULE_VIOLATION_ACTION_ALREADY_EXSISTS_ERROR_CODE);
+            if (oldSinergiaEntity.getActions().stream().anyMatch(action -> action.getName().equals(zoonAction.getName()))) {
+                throw new BusinessRuleViolationException("SinergiaEntity already has a action with name " + zoonAction.getName(), BUSINESS_RULE_VIOLATION_ACTION_ALREADY_EXSISTS_ERROR_CODE);
             }
 
-            oldZoonEntity.getActions().add(zoonAction);
-            SinergiaEntity updatedZoonEntity = zoonEntityUseCase.update(oldZoonEntity, tenantId, currentUser);
-            if (updatedZoonEntity == null) {
-                throw new BusinessRuleViolationException("Failed to update ZoonEntity with ID " + entityId, BUSINESS_RULE_VIOLATION_FAILED_UPDATE_ZOON_ENTITY_ERROR_CODE);
+            oldSinergiaEntity.getActions().add(zoonAction);
+            SinergiaEntity updatedSinergiaEntity = sinergiaEntityUseCase.update(oldSinergiaEntity, tenantId, currentUser);
+            if (updatedSinergiaEntity == null) {
+                throw new BusinessRuleViolationException("Failed to update SinergiaEntity with ID " + entityId, BUSINESS_RULE_VIOLATION_FAILED_UPDATE_ZOON_ENTITY_ERROR_CODE);
             }
         }
 
 
 
-        SinergiaEntity oldZoonEntity = zoonEntityUseCase.findById(entityId, tenantId);
+        SinergiaEntity oldSinergiaEntity = sinergiaEntityUseCase.findById(entityId, tenantId);
 
-        if (oldZoonEntity.getActions().stream().anyMatch(action -> action.getName().equals(zoonAction.getName()))) {
-            throw new BusinessRuleViolationException("ZoonEntity already has a action with name " + zoonAction.getName(), BUSINESS_RULE_VIOLATION_ACTION_ALREADY_EXSISTS_ERROR_CODE);
+        if (oldSinergiaEntity.getActions().stream().anyMatch(action -> action.getName().equals(zoonAction.getName()))) {
+            throw new BusinessRuleViolationException("SinergiaEntity already has a action with name " + zoonAction.getName(), BUSINESS_RULE_VIOLATION_ACTION_ALREADY_EXSISTS_ERROR_CODE);
         }
         
 
-        oldZoonEntity.getActions().add(zoonAction);
+        oldSinergiaEntity.getActions().add(zoonAction);
 
 
-        SinergiaEntity updatedZoonEntity = zoonEntityUseCase.update(oldZoonEntity, tenantId, currentUser);
-        if (updatedZoonEntity == null) {
-            throw new BusinessRuleViolationException("Failed to update ZoonEntity with ID " + entityId, BUSINESS_RULE_VIOLATION_FAILED_UPDATE_ZOON_ENTITY_ERROR_CODE);
+        SinergiaEntity updatedSinergiaEntity = sinergiaEntityUseCase.update(oldSinergiaEntity, tenantId, currentUser);
+        if (updatedSinergiaEntity == null) {
+            throw new BusinessRuleViolationException("Failed to update SinergiaEntity with ID " + entityId, BUSINESS_RULE_VIOLATION_FAILED_UPDATE_ZOON_ENTITY_ERROR_CODE);
         }
 
         Action2Job newAction2JobRelation = new Action2Job(new ObjectId(), zoonAction.getId(), new ArrayList<>());
         action2JobUseCase.create(newAction2JobRelation, tenantId, currentUser);
 
-        ObjectId newZoonEntityId = updatedZoonEntity.getId();
-        SinergiaAction createdZoonAction = findById(zoonAction.getId(), newZoonEntityId, tenantId);
+        ObjectId newSinergiaEntityId = updatedSinergiaEntity.getId();
+        SinergiaAction createdZoonAction = findById(zoonAction.getId(), newSinergiaEntityId, tenantId);
 
 
-        createdZoonAction.setEntityId(newZoonEntityId);
+        createdZoonAction.setEntityId(newSinergiaEntityId);
         publishCreateEvent(createdZoonAction, tenantId, currentUser);
 
         return createdZoonAction;
@@ -132,7 +132,7 @@ public class SinergiaActionService implements SinergiaActionUseCase {
         SinergiaAction existingZoonAction = findById(zoonAction.getId(), entityId, tenantId);
         Action2Entity existingRelation = action2EntityUseCase.findByActionId(zoonAction.getId(), tenantId);
         if (!existingRelation.getEntityIds().contains(entityId)) {
-            throw new ResourceNotFoundBusinessException("ZoonAction with ID " + zoonAction.getId() + " not found in ZoonEntity with ID " + entityId, RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE);
+            throw new ResourceNotFoundBusinessException("ZoonAction with ID " + zoonAction.getId() + " not found in SinergiaEntity with ID " + entityId, RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE);
         }
 
 
@@ -144,8 +144,8 @@ public class SinergiaActionService implements SinergiaActionUseCase {
         zoonAction.setModificationUser(currentUser);
         zoonAction.setModificationDate(Date.from(Instant.now()));
 
-        List<ObjectId> affectedZoonEntityIds = findAllChildZoonEntityIds(entityId, tenantId);
-        affectedZoonEntityIds.add(entityId);
+        List<ObjectId> affectedSinergiaEntityIds = findAllChildSinergiaEntityIds(entityId, tenantId);
+        affectedSinergiaEntityIds.add(entityId);
 
         Action2EntityDocument newRelation = new Action2EntityDocument(zoonAction.getId(), new ArrayList<>());
 
@@ -159,15 +159,15 @@ public class SinergiaActionService implements SinergiaActionUseCase {
 
         ObjectId newEntityId = null;
 
-        for (ObjectId childId : affectedZoonEntityIds) {
-            SinergiaEntity oldZoonEntity = zoonEntityUseCase.findById(childId, tenantId);
-            oldZoonEntity.getActions().removeIf(action -> action.getId().equals(oldActionId));
-            oldZoonEntity.getActions().add(zoonAction);
+        for (ObjectId childId : affectedSinergiaEntityIds) {
+            SinergiaEntity oldSinergiaEntity = sinergiaEntityUseCase.findById(childId, tenantId);
+            oldSinergiaEntity.getActions().removeIf(action -> action.getId().equals(oldActionId));
+            oldSinergiaEntity.getActions().add(zoonAction);
 
-            if (oldZoonEntity.getJobs() != null) {
+            if (oldSinergiaEntity.getJobs() != null) {
                 Action2Job action2Job = action2JobUseCase.findByActionId(oldActionId, tenantId);
                 Action2Job newAction2Job = action2JobUseCase.findByActionId(zoonAction.getId(), tenantId);
-                oldZoonEntity.getJobs().forEach(job -> {if (job.getActions() != null && job.getActions().stream().anyMatch(action -> action.getId().equals(oldActionId))) {
+                oldSinergiaEntity.getJobs().forEach(job -> {if (job.getActions() != null && job.getActions().stream().anyMatch(action -> action.getId().equals(oldActionId))) {
                         job.getActions().removeIf(action -> action.getId().equals(oldActionId));
                         job.getActions().add(zoonAction);
                         ObjectId oldJobId = job.getId();
@@ -216,8 +216,8 @@ public class SinergiaActionService implements SinergiaActionUseCase {
             // ItemService.getActionsItemDTO traverses when building item responses.
             // Without this, the client would continue to see the stale label even
             // after the admin saves the action in the admin UI.
-            if (oldZoonEntity.getPolicies() != null) {
-                for (SinergiaPolicy policy : oldZoonEntity.getPolicies()) {
+            if (oldSinergiaEntity.getPolicies() != null) {
+                for (SinergiaPolicy policy : oldSinergiaEntity.getPolicies()) {
                     if (policy.getAces() != null) {
                         for (SinergiaAce ace : policy.getAces()) {
                             if (ace.getJobs() != null) {
@@ -241,10 +241,10 @@ public class SinergiaActionService implements SinergiaActionUseCase {
                 }
             }
 
-            if (oldZoonEntity.getId().equals(childId)) {
-                newEntityId = zoonEntityUseCase.update(oldZoonEntity, tenantId, currentUser).getId();
+            if (oldSinergiaEntity.getId().equals(childId)) {
+                newEntityId = sinergiaEntityUseCase.update(oldSinergiaEntity, tenantId, currentUser).getId();
             } else {
-                zoonEntityUseCase.update(oldZoonEntity, tenantId, currentUser);
+                sinergiaEntityUseCase.update(oldSinergiaEntity, tenantId, currentUser);
             }
 
             if (oldRelation.getEntityIds().contains(childId)) {
@@ -268,17 +268,17 @@ public class SinergiaActionService implements SinergiaActionUseCase {
 
         Action2Entity relation = action2EntityUseCase.findByActionId(zoonActionId, tenantId);
         // Check if the entity exists
-        SinergiaEntity zoonEntity = zoonEntityUseCase.findById(entityId, tenantId);
-        if (zoonEntity == null) {
-            throw new ResourceNotFoundBusinessException("ZoonEntity with ID " + entityId + " not found", RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE);
+        SinergiaEntity sinergiaEntity = sinergiaEntityUseCase.findById(entityId, tenantId);
+        if (sinergiaEntity == null) {
+            throw new ResourceNotFoundBusinessException("SinergiaEntity with ID " + entityId + " not found", RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE);
         }
 
         List<ObjectId> entityIds = relation.getEntityIds();
         if (entityIds == null || entityIds.isEmpty() || !entityIds.contains(entityId)) {
-            throw new ResourceNotFoundBusinessException("ZoonAction with ID " + zoonActionId + " not found in ZoonEntity with ID " + entityId, RESOURCE_ZOON_ACTION_NOT_FOUND_ERROR_CODE);
+            throw new ResourceNotFoundBusinessException("ZoonAction with ID " + zoonActionId + " not found in SinergiaEntity with ID " + entityId, RESOURCE_ZOON_ACTION_NOT_FOUND_ERROR_CODE);
         }
 
-        SinergiaAction zoonAction = zoonEntity.getActions().stream().filter(action -> action.getId().equals(zoonActionId)).findFirst().orElseThrow(() -> new ResourceNotFoundBusinessException("ZoonAction with ID " + zoonActionId + " not found in ZoonEntity", RESOURCE_ZOON_ACTION_NOT_FOUND_ERROR_CODE));
+        SinergiaAction zoonAction = sinergiaEntity.getActions().stream().filter(action -> action.getId().equals(zoonActionId)).findFirst().orElseThrow(() -> new ResourceNotFoundBusinessException("ZoonAction with ID " + zoonActionId + " not found in SinergiaEntity", RESOURCE_ZOON_ACTION_NOT_FOUND_ERROR_CODE));
         zoonAction.setEntityId(entityId);
 
         return zoonAction;
@@ -292,23 +292,23 @@ public class SinergiaActionService implements SinergiaActionUseCase {
 
         Action2Entity existingRelation = action2EntityUseCase.findByActionId(zoonActionId, tenantId);
         if (!existingRelation.getEntityIds().contains(entityId)) {
-            throw new ResourceNotFoundBusinessException("ZoonAction with ID " + zoonActionId + " not found in ZoonEntity with ID " + entityId, RESOURCE_ZOON_ACTION_NOT_FOUND_ERROR_CODE);
+            throw new ResourceNotFoundBusinessException("ZoonAction with ID " + zoonActionId + " not found in SinergiaEntity with ID " + entityId, RESOURCE_ZOON_ACTION_NOT_FOUND_ERROR_CODE);
         }
 
         SinergiaAction zoonAction = findById(zoonActionId, entityId, tenantId);
 
-        List<ObjectId> affectedEntityIds = findAllChildZoonEntityIds(entityId, tenantId);
+        List<ObjectId> affectedEntityIds = findAllChildSinergiaEntityIds(entityId, tenantId);
         affectedEntityIds.add(entityId);
 
         HashMap<ObjectId, ObjectId> updatedIds = new HashMap<>();
 
         for (ObjectId childId : new ArrayList<>(affectedEntityIds)) {
-            SinergiaEntity oldZoonEntity = zoonEntityUseCase.findById(childId, tenantId);
-            oldZoonEntity.getActions().removeIf(action -> action.getId().equals(zoonActionId));
+            SinergiaEntity oldSinergiaEntity = sinergiaEntityUseCase.findById(childId, tenantId);
+            oldSinergiaEntity.getActions().removeIf(action -> action.getId().equals(zoonActionId));
 
-            if (oldZoonEntity.getJobs() != null) {
+            if (oldSinergiaEntity.getJobs() != null) {
                 Action2Job action2Job = action2JobUseCase.findByActionId(zoonActionId, tenantId);
-                oldZoonEntity.getJobs().forEach(job -> {
+                oldSinergiaEntity.getJobs().forEach(job -> {
                     if (job.getActions() != null && job.getActions().stream().anyMatch(action -> action.getId().equals(zoonActionId))) {
                         job.getActions().removeIf(action -> action.getId().equals(zoonActionId));
                         ObjectId oldJobId = job.getId();
@@ -337,7 +337,7 @@ public class SinergiaActionService implements SinergiaActionUseCase {
                 });
             }
 
-            zoonEntityUseCase.update(oldZoonEntity, tenantId, currentUser);
+            sinergiaEntityUseCase.update(oldSinergiaEntity, tenantId, currentUser);
         }
 
         if (action2EntityUseCase.findByActionId(zoonActionId, tenantId).getEntityIds().isEmpty()) {
@@ -356,27 +356,27 @@ public class SinergiaActionService implements SinergiaActionUseCase {
             throw new IllegalArgumentException(OBJECT_ID_NULL_ERROR_CODE);
         }
 
-        SinergiaEntity zoonEntity = zoonEntityUseCase.findById(entityId, tenantId);
-        Optional<SinergiaAction> optionalZoonAction = zoonEntity.getActions().stream()
+        SinergiaEntity sinergiaEntity = sinergiaEntityUseCase.findById(entityId, tenantId);
+        Optional<SinergiaAction> optionalZoonAction = sinergiaEntity.getActions().stream()
                 .filter(action -> action.getName().equals(name))
                 .findFirst();
         if (optionalZoonAction.isEmpty()) {
-            throw new ResourceNotFoundBusinessException("ZoonEntity with ID " + entityId + " not found", RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE);
+            throw new ResourceNotFoundBusinessException("SinergiaEntity with ID " + entityId + " not found", RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE);
         }
 
         return optionalZoonAction.get();
     }
 
-    private List<ObjectId> findAllChildZoonEntityIds(ObjectId entityId, String tenantId) {
-        return zoonEntityHierarchyListUseCase.findByEntityId(entityId, tenantId).getChildrenIds();
+    private List<ObjectId> findAllChildSinergiaEntityIds(ObjectId entityId, String tenantId) {
+        return sinergiaEntityHierarchyListUseCase.findByEntityId(entityId, tenantId).getChildrenIds();
     }
 
-    private SinergiaAction retrieveUpdatedZoonAction(ObjectId newActionId, ObjectId zoonEntityId, String tenantId) {
-        SinergiaEntity entity = zoonEntityUseCase.findById(zoonEntityId, tenantId);
+    private SinergiaAction retrieveUpdatedZoonAction(ObjectId newActionId, ObjectId sinergiaEntityId, String tenantId) {
+        SinergiaEntity entity = sinergiaEntityUseCase.findById(sinergiaEntityId, tenantId);
         return entity.getActions().stream()
                 .filter(action -> action.getId().equals(newActionId))
                 .findFirst()
-                .orElseThrow(() -> new ResourceNotFoundBusinessException("ZoonAction with ID " + newActionId + " not found in ZoonEntity", RESOURCE_ZOON_ACTION_NOT_FOUND_ERROR_CODE));
+                .orElseThrow(() -> new ResourceNotFoundBusinessException("ZoonAction with ID " + newActionId + " not found in SinergiaEntity", RESOURCE_ZOON_ACTION_NOT_FOUND_ERROR_CODE));
     }
 
     private void publishCreateEvent(SinergiaAction createdZoonAction, String tenantId, String currentUser) {
@@ -384,7 +384,7 @@ public class SinergiaActionService implements SinergiaActionUseCase {
                 this,
                 createdZoonAction,
                 "/createZoonAction",
-                "ZoonActionCreated",
+                "SinergiaActionCreated",
                 tenantId,
                 currentUser
         ));
@@ -395,7 +395,7 @@ public class SinergiaActionService implements SinergiaActionUseCase {
                 this,
                 updatedZoonAction,
                 "/updateZoonAction",
-                "ZoonActionUpdated",
+                "SinergiaActionUpdated",
                 tenantId,
                 currentUser
         ));
@@ -406,7 +406,7 @@ public class SinergiaActionService implements SinergiaActionUseCase {
                 this,
                 zoonActionDTO,
                 "/deleteZoonAction",
-                "ZoonActionDeleted",
+                "SinergiaActionDeleted",
                 tenantId,
                 currentUser
         ));

@@ -66,7 +66,7 @@ public class ItemSaveService implements ItemSaveUseCase {
 
     private final MongoDbOutputPort<ItemDocument> mongoDbOutputPort;
     private final ItemDocumentMapper itemDocumentMapper;
-    private final SinergiaEntityUseCase zoonEntityUseCase;
+    private final SinergiaEntityUseCase sinergiaEntityUseCase;
     private final ItemValidationUseCase itemValidationUseCase;
     private final ItemTitleUseCase itemTitleUseCase;
     /** Usato per allineare metadata.itemId in GridFS dopo il commit di asset pending. */
@@ -82,29 +82,29 @@ public class ItemSaveService implements ItemSaveUseCase {
 
     /**
      * Profondità massima ammessa nella gerarchia a cartelle (Fase 4 del piano):
-     * {@code zoonAncestors.size()} di un item non può superarla. Configurabile perché il limite
+     * {@code sinergiaAncestors.size()} di un item non può superarla. Configurabile perché il limite
      * dipende dal caso d'uso del tenant, non è un vincolo tecnico fisso.
      */
-    @Value("${zoonengine.config.hierarchy.max-depth}")
+    @Value("${sinergia.engine.config.hierarchy.max-depth}")
     private int hierarchyMaxDepth;
 
     @Override
     public Item save(Item item) {
-        SinergiaEntity zoonEntity = zoonEntityUseCase.findByNameLastVersion(item.getEntityName(), item.getTenantId());
-        return save(zoonEntity, item);
+        SinergiaEntity sinergiaEntity = sinergiaEntityUseCase.findByNameLastVersion(item.getEntityName(), item.getTenantId());
+        return save(sinergiaEntity, item);
     }
 
     @Override
-    public Item save(SinergiaEntity zoonEntity, Item item) {
+    public Item save(SinergiaEntity sinergiaEntity, Item item) {
         String tenantId = item.getTenantId();
 
         // Il titolo generico viene calcolato prima della validazione, così che una regola che lo
         // legge veda esattamente il valore che verrà persistito.
-        applyResolvedTitle(zoonEntity, item);
+        applyResolvedTitle(sinergiaEntity, item);
 
         // La regola di validazione configurata sull'entità viene eseguita prima di qualunque
         // scrittura: se produce messaggi di errore il salvataggio non avviene affatto.
-        itemValidationUseCase.validate(zoonEntity, item);
+        itemValidationUseCase.validate(sinergiaEntity, item);
 
         String currentUser = (String) item.getCurrentUserInfo().get(CURRENT_USER);
         final ItemDocument document;
@@ -129,15 +129,15 @@ public class ItemSaveService implements ItemSaveUseCase {
             document = itemDocumentMapper.domainObj2OutputObject(item);
             document.setCreationUser(currentUser);
             document.setCreationDate(Date.from(Instant.now()));
-            // Fase 4 gerarchia a cartelle: il padre indicato dal client è solo zoonParentId (un
-            // riferimento diretto). La catena zoonAncestors non arriva mai dal client — qui viene
+            // Fase 4 gerarchia a cartelle: il padre indicato dal client è solo sinergiaParentId (un
+            // riferimento diretto). La catena sinergiaAncestors non arriva mai dal client — qui viene
             // sempre ricalcolata dal padre risolto server-side, fail-closed se non risolvibile o
             // non ammesso.
-            applyHierarchyOnCreate(zoonEntity, document, tenantId, item.getCurrentUserInfo());
+            applyHierarchyOnCreate(sinergiaEntity, document, tenantId, item.getCurrentUserInfo());
         }
         document.setModificationUser(currentUser);
         document.setModificationDate(Date.from(Instant.now()));
-        commitPendingZoonFileAssets(document.getData(), tenantId);
+        commitPendingSinergiaFileAssets(document.getData(), tenantId);
 
         ItemDocument saved = mongoDbOutputPort.save(document, tenantId, item.getCollectionName());
         Item savedItem = itemDocumentMapper.outputObj2DomainObj(saved);
@@ -155,17 +155,17 @@ public class ItemSaveService implements ItemSaveUseCase {
 
     /**
      * Risolve e valida il padre della gerarchia a cartelle (Fase 4) per un item in creazione, poi
-     * scrive {@code zoonParentId}/{@code zoonAncestors} sul documento — sovrascrivendo qualunque
+     * scrive {@code sinergiaParentId}/{@code sinergiaAncestors} sul documento — sovrascrivendo qualunque
      * valore arrivato dal client tramite il mapper. Nessuna eccezione silenziosa: un padre non
      * risolvibile, un tipo non ammesso o una profondità eccessiva bloccano la creazione (fail-closed),
      * coerentemente con la validazione dell'entità in {@link #save(SinergiaEntity, Item)}.
      */
-    private void applyHierarchyOnCreate(SinergiaEntity zoonEntity, ItemDocument document, String tenantId,
+    private void applyHierarchyOnCreate(SinergiaEntity sinergiaEntity, ItemDocument document, String tenantId,
             Map<String, Object> currentUserInfo) {
-        ObjectId requestedParentId = document.getZoonParentId();
+        ObjectId requestedParentId = document.getSinergiaParentId();
         if (requestedParentId == null) {
-            document.setZoonParentId(null);
-            document.setZoonAncestors(new ArrayList<>());
+            document.setSinergiaParentId(null);
+            document.setSinergiaAncestors(new ArrayList<>());
             return;
         }
 
@@ -180,7 +180,7 @@ public class ItemSaveService implements ItemSaveUseCase {
                 ? parentDocument.getData().get(PROPERTY_ENTITY_NAME) : null;
         String parentEntityName = parentEntityNameObj != null ? String.valueOf(parentEntityNameObj) : null;
         SinergiaEntity parentEntity = parentEntityName != null
-                ? zoonEntityUseCase.findByNameLastVersion(parentEntityName, tenantId) : null;
+                ? sinergiaEntityUseCase.findByNameLastVersion(parentEntityName, tenantId) : null;
         if (parentEntity == null) {
             throw new BusinessRuleViolationException(
                     "Hierarchy parent entity not resolvable for item: " + requestedParentId,
@@ -191,11 +191,11 @@ public class ItemSaveService implements ItemSaveUseCase {
                 .filter(content -> Boolean.TRUE.equals(content.getByReference()))
                 .map(SinergiaContent::getContent)
                 .filter(java.util.Objects::nonNull)
-                .anyMatch(content -> zoonEntity.getEntityName().equals(
-                        HierarchyContentResolver.name(content, tenantId, zoonEntityUseCase)));
+                .anyMatch(content -> sinergiaEntity.getEntityName().equals(
+                        HierarchyContentResolver.name(content, tenantId, sinergiaEntityUseCase)));
         if (!admitted) {
             throw new BusinessRuleViolationException(
-                    "Entity '" + zoonEntity.getEntityName() + "' is not an admitted byReference content of parent entity '"
+                    "Entity '" + sinergiaEntity.getEntityName() + "' is not an admitted byReference content of parent entity '"
                             + parentEntityName + "'",
                     BUSINESS_RULE_VIOLATION_HIERARCHY_CONTENT_TYPE_NOT_ADMITTED_ERROR_CODE);
         }
@@ -207,15 +207,15 @@ public class ItemSaveService implements ItemSaveUseCase {
         // permissivo come accade invece per gli asset embedded senza policy.
         ItemPermissionsDTO parentPermissions = itemUseCase.getEffectiveItemPermissions(
                 requestedParentId.toHexString(), tenantId, parentEntityName + INSTANCES, currentUserInfo);
-        if (parentPermissions.getAddable() == null || !parentPermissions.getAddable().contains(zoonEntity.getEntityName())) {
+        if (parentPermissions.getAddable() == null || !parentPermissions.getAddable().contains(sinergiaEntity.getEntityName())) {
             throw new BusinessRuleViolationException(
-                    "Content type '" + zoonEntity.getEntityName() + "' is not addable by the current user on parent '"
+                    "Content type '" + sinergiaEntity.getEntityName() + "' is not addable by the current user on parent '"
                             + requestedParentId + "'",
                     BUSINESS_RULE_VIOLATION_HIERARCHY_CONTENT_NOT_ADDABLE_ERROR_CODE);
         }
 
-        List<ObjectId> parentAncestors = parentDocument.getZoonAncestors() != null
-                ? parentDocument.getZoonAncestors() : new ArrayList<>();
+        List<ObjectId> parentAncestors = parentDocument.getSinergiaAncestors() != null
+                ? parentDocument.getSinergiaAncestors() : new ArrayList<>();
         List<ObjectId> ancestors = new ArrayList<>(parentAncestors);
         ancestors.add(requestedParentId);
         if (ancestors.size() > hierarchyMaxDepth) {
@@ -224,8 +224,8 @@ public class ItemSaveService implements ItemSaveUseCase {
                     BUSINESS_RULE_VIOLATION_HIERARCHY_MAX_DEPTH_EXCEEDED_ERROR_CODE);
         }
 
-        document.setZoonParentId(requestedParentId);
-        document.setZoonAncestors(ancestors);
+        document.setSinergiaParentId(requestedParentId);
+        document.setSinergiaAncestors(ancestors);
     }
 
     /**
@@ -234,7 +234,7 @@ public class ItemSaveService implements ItemSaveUseCase {
      * dalle letture della gerarchia in {@code ItemService} (Fase 3).
      */
     private ItemDocument findItemDocumentById(ObjectId id, String tenantId) {
-        List<SinergiaEntity> entities = zoonEntityUseCase.findAllZoonEntityModel(tenantId);
+        List<SinergiaEntity> entities = sinergiaEntityUseCase.findAllSinergiaEntityModel(tenantId);
         if (entities == null) {
             return null;
         }
@@ -264,11 +264,11 @@ public class ItemSaveService implements ItemSaveUseCase {
      * essere lasciata com'era: un titolo precedente rimasto lì punterebbe a un valore che l'item
      * non ha più, facendolo comparire nelle ricerche sbagliate.</p>
      */
-    private void applyResolvedTitle(SinergiaEntity zoonEntity, Item item) {
+    private void applyResolvedTitle(SinergiaEntity sinergiaEntity, Item item) {
         if (item.getItemDTO() == null || item.getItemDTO().getData() == null) {
             return;
         }
-        String resolvedTitle = itemTitleUseCase.resolveTitle(zoonEntity, item);
+        String resolvedTitle = itemTitleUseCase.resolveTitle(sinergiaEntity, item);
         item.getItemDTO().getData().put(PROPERTY_TITLE, resolvedTitle);
     }
 
@@ -281,7 +281,7 @@ public class ItemSaveService implements ItemSaveUseCase {
     }
 
     /**
-     * Processa le voci di {@code zoonFileAsset} presenti nel documento prima del salvataggio.
+     * Processa le voci di {@code sinergiaFileAsset} presenti nel documento prima del salvataggio.
      * Per ogni asset con {@code modifyForServer.upload} estrae l'ID del file GridFS (hex string),
      * lo imposta come {@code jcrUUID} e {@code itemId} sul documento, rimuove {@code modifyForServer},
      * e aggiorna anche il campo {@code metadata.itemId} del file in GridFS così che non resti orfano.
@@ -292,12 +292,12 @@ public class ItemSaveService implements ItemSaveUseCase {
      * @param tenantId usato come nome del database MongoDB per il file management
      */
     @SuppressWarnings("unchecked")
-    private void commitPendingZoonFileAssets(Map<String, Object> data, String tenantId) {
+    private void commitPendingSinergiaFileAssets(Map<String, Object> data, String tenantId) {
         if (data == null) return;
         Object rawFileAsset = data.get(PROPERTY_ZOON_FILE_ASSET);
         if (!(rawFileAsset instanceof LinkedHashMap)) return;
-        LinkedHashMap<String, Object> zoonFileAsset = (LinkedHashMap<String, Object>) rawFileAsset;
-        for (Map.Entry<String, Object> entry : zoonFileAsset.entrySet()) {
+        LinkedHashMap<String, Object> sinergiaFileAsset = (LinkedHashMap<String, Object>) rawFileAsset;
+        for (Map.Entry<String, Object> entry : sinergiaFileAsset.entrySet()) {
             if (!(entry.getValue() instanceof LinkedHashMap)) continue;
             LinkedHashMap<String, Object> assetEntry = (LinkedHashMap<String, Object>) entry.getValue();
             Object rawList = assetEntry.get(PROPERTY_ASSET_LIST);
@@ -322,7 +322,7 @@ public class ItemSaveService implements ItemSaveUseCase {
                 // Upload request: commit the temp file
                 String fileIdHex = extractAssetFileIdHex(asset);
                 if (fileIdHex == null) {
-                    log.warn("commitPendingZoonFileAssets: impossibile estrarre fileId per entry '{}', asset conservato invariato", entry.getKey());
+                    log.warn("commitPendingSinergiaFileAssets: impossibile estrarre fileId per entry '{}', asset conservato invariato", entry.getKey());
                     committed.add(asset);
                     continue;
                 }
@@ -330,7 +330,7 @@ public class ItemSaveService implements ItemSaveUseCase {
                 committedAsset.put(PROPERTY_JCR_UUID, fileIdHex);
                 committedAsset.put(PROPERTY_ITEM_ID, fileIdHex);
                 committedAsset.remove("modifyForServer");
-                log.debug("commitPendingZoonFileAssets: asset '{}' committed con jcrUUID={}", entry.getKey(), fileIdHex);
+                log.debug("commitPendingSinergiaFileAssets: asset '{}' committed con jcrUUID={}", entry.getKey(), fileIdHex);
                 committed.add(committedAsset);
                 // Allinea metadata.itemId nel file GridFS: senza questo aggiornamento il file
                 // resta orfano (metadata.itemId = null) e il versionamento non lo trova tramite
@@ -339,11 +339,11 @@ public class ItemSaveService implements ItemSaveUseCase {
                     try {
                         fileManagementPort.replaceMetadataFieldValue(
                                 new ObjectId(fileIdHex), "itemId", fileIdHex, tenantId);
-                        log.debug("commitPendingZoonFileAssets: metadata.itemId aggiornato su GridFS per file {}", fileIdHex);
+                        log.debug("commitPendingSinergiaFileAssets: metadata.itemId aggiornato su GridFS per file {}", fileIdHex);
                     } catch (Exception e) {
                         // Non-fatal: il fallback per ObjectId in AssetService garantisce il funzionamento
                         // anche senza metadata.itemId, ma logghiamo l'anomalia per diagnostica.
-                        log.warn("commitPendingZoonFileAssets: impossibile aggiornare metadata.itemId su GridFS per file {}: {}",
+                        log.warn("commitPendingSinergiaFileAssets: impossibile aggiornare metadata.itemId su GridFS per file {}: {}",
                                 fileIdHex, e.getMessage());
                     }
                 }

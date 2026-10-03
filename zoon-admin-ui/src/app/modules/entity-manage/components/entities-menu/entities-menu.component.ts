@@ -176,7 +176,7 @@ export class EntitiesMenuComponent implements OnInit, OnDestroy {
             parent.iconColor = parent.systemEntity ? 'zs-text-color--orange' : 'zs-text-color--green';
             parent.icon = this.iconListMenu.find(voice => voice.entityType === ENTITY_TYPE_CHILDREN_TREE.entity)?.icon;
             let children = cloneDeep(FIRST_LEVEL_TREE_ENTITIES_MENU);
-            if (parent.zoonDoc === true) {
+            if (parent.sinergiaDoc === true) {
               children = children.filter(child =>
                 child.entityType !== ENTITY_TYPE_CHILDREN_TREE.contained
               );

@@ -66,7 +66,7 @@ public class SyncController {
     @Operation(description = ConstantsSwagger.SWAGGER_SYNC_CONFIG)
     @Transactional
     public ResponseEntity<JcrEntityDTO> syncEntity(@Parameter(description = ConstantsDoc.DOC_USED_UPDATE_DATA, required = true) @RequestBody Map<String, Object> objectDTO) {
-        return new ResponseEntity<>(service.syncZoonEntityCustom(objectDTO), HttpStatus.OK);
+        return new ResponseEntity<>(service.syncSinergiaEntityCustom(objectDTO), HttpStatus.OK);
     }
 
     @TrackTime

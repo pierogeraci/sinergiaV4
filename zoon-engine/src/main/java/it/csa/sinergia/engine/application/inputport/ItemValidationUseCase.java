@@ -12,11 +12,11 @@ public interface ItemValidationUseCase {
      * Valida l'item rispetto alla regola di validazione dell'entità indicata.
      * Non fa nulla se l'entità non ha una regola di validazione configurata.
      *
-     * @param zoonEntity definizione corrente dell'entità dell'item
+     * @param sinergiaEntity definizione corrente dell'entità dell'item
      * @param item       item da validare
      * @throws it.csa.sinergia.engine.domain.exception.ItemValidationException se la regola produce messaggi di errore
      */
-    void validate(SinergiaEntity zoonEntity, Item item);
+    void validate(SinergiaEntity sinergiaEntity, Item item);
 
     /**
      * Valida l'item risolvendo la definizione corrente dell'entità dal nome indicato.

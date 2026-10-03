@@ -31,7 +31,7 @@ import static it.csa.sinergia.engine.infrastructure.codengine.utils.ConstCodeEng
 public class TagAndFavoriteService implements TagAndFavoriteUseCase {
 
     private final MongoDbOutputPort<ItemDocument> mongoDbOutputPort;
-    private final SinergiaEntityUseCase zoonEntityUseCase;
+    private final SinergiaEntityUseCase sinergiaEntityUseCase;
     private final ItemUseCase itemUseCase;
     private final ProfileManagementInterface profileManagementInterface;
     private final ItemDocumentMapper itemDocumentMapper;
@@ -104,7 +104,7 @@ public class TagAndFavoriteService implements TagAndFavoriteUseCase {
      * ogni tentativo ripetuto lasciava un duplicato orfano.</p>
      *
      * <p>La scrittura resta quindi diretta e senza workflow, ma conserva i due passaggi che
-     * servono al resto della catena: {@code zoonEntityModelId}, usato per risolvere la definizione
+     * servono al resto della catena: {@code sinergiaEntityModelId}, usato per risolvere la definizione
      * dell'entità, e {@code data.itemId} valorizzato con l'hex dell'ObjectId dopo il salvataggio,
      * senza il quale il client non ha un identificativo con cui associare o rimuovere il tag.</p>
      */
@@ -157,9 +157,9 @@ public class TagAndFavoriteService implements TagAndFavoriteUseCase {
         LinkedHashMap<String, Object> weakReferenceMap = new LinkedHashMap();
         weakReferenceMap.put(PROPERTY_ITEM_ID, itemId);
         ItemDocument itemDocument = itemUseCase.getItemDocument(itemId, tenantId, collectionName);
-        SinergiaEntity zoonEntity = resolveEntityForItem(itemDocument, collectionName);
-        weakReferenceMap.put(PROPERTY_ENTITY_NAME, zoonEntity.getEntityName());
-        weakReferenceMap.put(PROPERTY_ENTITY_LABEL_MULTILINGUAL, zoonEntity.getLabelSingle());
+        SinergiaEntity sinergiaEntity = resolveEntityForItem(itemDocument, collectionName);
+        weakReferenceMap.put(PROPERTY_ENTITY_NAME, sinergiaEntity.getEntityName());
+        weakReferenceMap.put(PROPERTY_ENTITY_LABEL_MULTILINGUAL, sinergiaEntity.getLabelSingle());
         weakReferenceMap.put(PROPERTY_REPR, new Multilingual(itemDocument.getTitle()));
         return weakReferenceMap;
     }
@@ -174,14 +174,14 @@ public class TagAndFavoriteService implements TagAndFavoriteUseCase {
     private SinergiaEntity resolveEntityForItem(ItemDocument itemDocument, String collectionName) {
         String tenantId = itemDocument.getTenantId();
         try {
-            return zoonEntityUseCase.findById(itemDocument.getZoonEntityModelId(), tenantId);
+            return sinergiaEntityUseCase.findById(itemDocument.getSinergiaEntityModelId(), tenantId);
         } catch (ResourceNotFoundBusinessException | IllegalArgumentException e) {
             String entityName = resolveEntityName(itemDocument, collectionName);
             if (entityName == null) {
                 throw e;
             }
             try {
-                SinergiaEntity currentEntity = zoonEntityUseCase.findByNameLastVersion(entityName, tenantId);
+                SinergiaEntity currentEntity = sinergiaEntityUseCase.findByNameLastVersion(entityName, tenantId);
                 if (currentEntity == null) {
                     throw e;
                 }

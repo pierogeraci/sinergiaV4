@@ -18,7 +18,7 @@ public class SinergiaApplicationRoleDocument extends BaseSinergiaDocument {
     private ObjectId parentId;
     private String roleName;
     private String description;
-    private List<SinergiaJobDocument> zoonJobs;
+    private List<SinergiaJobDocument> sinergiaJobs;
     private int version;
     private boolean latestVersion;
 

@@ -16,10 +16,10 @@ import static it.csa.sinergia.engine.infrastructure.persistence.PersistenceConst
  * Migration changeset that ensures a KIE Server config document with tenantId="master" exists.
  *
  * The original changeset (kie-server-tenant-config, order=001) saved the config with
- * tenantId="ZoonEngine". In AUTH_MODE=local the JWT realm is "master", so the direct lookup
+ * tenantId="SinergiaEngine". In AUTH_MODE=local the JWT realm is "master", so the direct lookup
  * by tenantId missed the document and a runtime fallback was needed. This changeset fixes the
  * seed inconsistency: if no "master" document exists yet it creates one by copying the values
- * from the legacy "ZoonEngine" document (falling back to sensible defaults when that is also absent).
+ * from the legacy "SinergiaEngine" document (falling back to sensible defaults when that is also absent).
  */
 @ChangeUnit(id = "kie-server-tenant-config-v2", order = "016", author = "spirone")
 @Slf4j
@@ -45,9 +45,9 @@ public class KieServerTenantConfigV2 {
             return;
         }
 
-        // Try to copy values from the legacy "ZoonEngine" document
+        // Try to copy values from the legacy "SinergiaEngine" document
         Optional<JbpmServerConfigDocument> legacyConfig = mongoDbOutputPort
-                .findDocumentByFieldEqualsTo("tenantId", "ZoonEngine",
+                .findDocumentByFieldEqualsTo("tenantId", "SinergiaEngine",
                         MASTER_DB_NAME, KIE_SERVER_CONFIG_COLLECTION,
                         JbpmServerConfigDocument.class);
 
@@ -59,14 +59,14 @@ public class KieServerTenantConfigV2 {
             masterConfig.setUrl(legacy.getUrl());
             masterConfig.setUsername(legacy.getUsername());
             masterConfig.setPassword(legacy.getPassword());
-            log.info("KIE Server config: creating 'master' document copied from 'ZoonEngine' (url={}).",
+            log.info("KIE Server config: creating 'master' document copied from 'SinergiaEngine' (url={}).",
                     legacy.getUrl());
         } else {
             // Fallback to default values when the legacy document is also missing
             masterConfig.setUrl("http://localhost:8180/kie-server/services/rest/server");
             masterConfig.setUsername("admin");
             masterConfig.setPassword("admin");
-            log.warn("KIE Server config: 'ZoonEngine' document not found either – creating 'master' with default values.");
+            log.warn("KIE Server config: 'SinergiaEngine' document not found either – creating 'master' with default values.");
         }
 
         mongoDbOutputPort.save(masterConfig, MASTER_DB_NAME, KIE_SERVER_CONFIG_COLLECTION);
@@ -75,6 +75,6 @@ public class KieServerTenantConfigV2 {
 
     @RollbackExecution
     public void rollback() {
-        // No rollback needed: the original "ZoonEngine" document is left untouched
+        // No rollback needed: the original "SinergiaEngine" document is left untouched
     }
 }

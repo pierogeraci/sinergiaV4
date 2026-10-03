@@ -9,7 +9,7 @@ public enum SearchType {
     MY_ITEMS("1"),
     OTHER_ITEMS("2"),
     FAVORITES("3"),
-    ZOON_GENERAL_SEARCH("zoonGeneralSearch");
+    ZOON_GENERAL_SEARCH("sinergiaGeneralSearch");
 
     private final String code;
 

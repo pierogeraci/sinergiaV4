@@ -54,13 +54,13 @@ class ItemServiceClientCatalogTest {
     private static final String TENANT_ID = "tenant";
 
     @Mock
-    private SinergiaEntityUseCase zoonEntityUseCase;
+    private SinergiaEntityUseCase sinergiaEntityUseCase;
     @Mock
     private MongoDbOutputPort<ItemDocument> mongoDbOutputPort;
     @Mock
     private RuleUseCase ruleUseCase;
     @Mock
-    private it.csa.sinergia.engine.application.inputport.SinergiaSDKUseCase zoonSDKUseCase;
+    private it.csa.sinergia.engine.application.inputport.SinergiaSDKUseCase sinergiaSDKUseCase;
     @Mock
     private ProfileManagementInterface profileManagementInterface;
     @Mock
@@ -81,10 +81,10 @@ class ItemServiceClientCatalogTest {
     @BeforeEach
     void setUp() {
         itemService = new ItemService(
-                zoonEntityUseCase,
+                sinergiaEntityUseCase,
                 mongoDbOutputPort,
                 ruleUseCase,
-                zoonSDKUseCase,
+                sinergiaSDKUseCase,
                 new ItemDocumentMapper(),
                 profileManagementInterface,
                 roleManagementInterface,
@@ -98,16 +98,16 @@ class ItemServiceClientCatalogTest {
     }
 
     private SinergiaEntity publishedEntity(String entityName) {
-        SinergiaEntity zoonEntity = new SinergiaEntity();
-        zoonEntity.setEntityName(entityName);
-        zoonEntity.setLabelMulti(new Multilingual(entityName, entityName));
-        zoonEntity.setTemplateHtml(SinergiaEntity.ZoonEntityTemplate.ENTITY);
-        zoonEntity.setStatus(SinergiaEntity.ZoonEntityStatus.PUBLISHED);
-        zoonEntity.setPolicies(new ArrayList<>(List.of(new SinergiaPolicy())));
+        SinergiaEntity sinergiaEntity = new SinergiaEntity();
+        sinergiaEntity.setEntityName(entityName);
+        sinergiaEntity.setLabelMulti(new Multilingual(entityName, entityName));
+        sinergiaEntity.setTemplateHtml(SinergiaEntity.SinergiaEntityTemplate.ENTITY);
+        sinergiaEntity.setStatus(SinergiaEntity.SinergiaEntityStatus.PUBLISHED);
+        sinergiaEntity.setPolicies(new ArrayList<>(List.of(new SinergiaPolicy())));
         // L'entità è ricercabile/creabile in autonomia: non ricade nel filtro "solo contenuto".
-        zoonEntity.setSearchable(true);
-        zoonEntity.setCreatable(true);
-        return zoonEntity;
+        sinergiaEntity.setSearchable(true);
+        sinergiaEntity.setCreatable(true);
+        return sinergiaEntity;
     }
 
     private List<String> catalogKeys() {
@@ -130,7 +130,7 @@ class ItemServiceClientCatalogTest {
         SinergiaEntity visible = publishedEntity("Documento");
         SinergiaEntity hidden = publishedEntity("Fascicolo");
         hidden.setShowInClientCatalog(false);
-        when(zoonEntityUseCase.findAllZoonEntityModel(TENANT_ID)).thenReturn(List.of(visible, hidden));
+        when(sinergiaEntityUseCase.findAllSinergiaEntityModel(TENANT_ID)).thenReturn(List.of(visible, hidden));
 
         assertThat(catalogKeys()).containsExactly("Documento");
     }
@@ -140,7 +140,7 @@ class ItemServiceClientCatalogTest {
     void entityWithoutFlagStaysVisible() {
         // new SinergiaEntity() rappresenta una definizione letta da un documento privo del campo.
         SinergiaEntity legacy = publishedEntity("Documento");
-        when(zoonEntityUseCase.findAllZoonEntityModel(TENANT_ID)).thenReturn(List.of(legacy));
+        when(sinergiaEntityUseCase.findAllSinergiaEntityModel(TENANT_ID)).thenReturn(List.of(legacy));
 
         assertThat(legacy.getShowInClientCatalog()).isNull();
         assertThat(legacy.isShownInClientCatalog()).isTrue();
@@ -151,9 +151,9 @@ class ItemServiceClientCatalogTest {
     @DisplayName("Il flag attivo non basta: una bozza resta fuori dal catalogo")
     void draftEntityStaysOutOfCatalogEvenWhenFlagged() {
         SinergiaEntity draft = publishedEntity("Fascicolo");
-        draft.setStatus(SinergiaEntity.ZoonEntityStatus.DRAFT);
+        draft.setStatus(SinergiaEntity.SinergiaEntityStatus.DRAFT);
         draft.setShowInClientCatalog(true);
-        when(zoonEntityUseCase.findAllZoonEntityModel(TENANT_ID)).thenReturn(List.of(draft));
+        when(sinergiaEntityUseCase.findAllSinergiaEntityModel(TENANT_ID)).thenReturn(List.of(draft));
 
         assertThat(catalogKeys()).isEmpty();
     }
@@ -167,11 +167,11 @@ class ItemServiceClientCatalogTest {
         notSearchable.setSearchable(false);
         notSearchable.setCreatable(false);
         SinergiaEntity draftSearchable = publishedEntity("Bozza");
-        draftSearchable.setStatus(SinergiaEntity.ZoonEntityStatus.DRAFT);
+        draftSearchable.setStatus(SinergiaEntity.SinergiaEntityStatus.DRAFT);
         SinergiaEntity unauthorized = publishedEntity("SenzaPermessi");
         when(zoonPolicyUseCase.getAceListFromPolicyList(same(unauthorized.getPolicies()), any(), anyString()))
                 .thenReturn(List.of());
-        when(zoonEntityUseCase.findAllZoonEntityModel(TENANT_ID))
+        when(sinergiaEntityUseCase.findAllSinergiaEntityModel(TENANT_ID))
                 .thenReturn(List.of(searchableWithoutTab, notSearchable, draftSearchable, unauthorized));
 
         assertThat(searchableKeys()).containsExactly("RicercaAvanzata");

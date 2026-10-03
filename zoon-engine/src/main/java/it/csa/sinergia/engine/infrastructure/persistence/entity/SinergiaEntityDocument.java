@@ -48,14 +48,14 @@ public class SinergiaEntityDocument extends BaseSinergiaDocument {
     private ArrayList<SinergiaWorkflowDocument> workflows;
     private ArrayList<SinergiaLayoutDocument> layouts;
     private int version;
-    private boolean zoonEntity;
-    private boolean zoonNote;
-    private boolean zoonAttachment;
+    private boolean sinergiaEntity;
+    private boolean sinergiaNote;
+    private boolean sinergiaAttachment;
     /** Abilita la gestione tag sull'entità. Default false per documenti esistenti senza campo. */
-    private boolean zoonTag;
-    private boolean zoonDoc;
+    private boolean sinergiaTag;
+    private boolean sinergiaDoc;
     /** Marca l'entità come contenitore navigabile (cartella). Default false per documenti esistenti senza campo. */
-    private boolean zoonFolder;
+    private boolean sinergiaFolder;
     /**
      * Inclusione nel catalogo dei tab del Client. Wrapper e non primitivo: i documenti salvati
      * prima dell'introduzione del campo hanno valore null e devono essere letti come "visibile",
@@ -64,5 +64,5 @@ public class SinergiaEntityDocument extends BaseSinergiaDocument {
     private Boolean showInClientCatalog;
     private boolean systemEntity;
     private boolean latestVersion;
-    private SinergiaEntity.ZoonEntityStatus status;
+    private SinergiaEntity.SinergiaEntityStatus status;
 }

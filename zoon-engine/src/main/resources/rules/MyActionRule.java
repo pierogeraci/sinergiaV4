@@ -16,21 +16,21 @@ import static it.csa.sinergia.engine.infrastructure.codengine.utils.ConstCodeEng
  */
 public class MyActionRule {
 
-    public SinergiaSDK zoonSDK;
+    public SinergiaSDK sinergiaSDK;
     Logger logger;
     public Item item;
 
     void setParameters(Map parameters) {
-        zoonSDK = (SinergiaSDKImpl) parameters.get(ZOON_SDK);
+        sinergiaSDK = (SinergiaSDKImpl) parameters.get(SINERGIA_SDK);
         item = (Item) ((List) parameters.get(ITEM_LIST)).get(0);
         logger = (Logger) parameters.get(RULE_LOGGER);
     }
 
     public Object run(Map parameters) {
         setParameters(parameters);
-        zoonSDK.loggerStartRule(parameters, logger, getClass().getName());
+        sinergiaSDK.loggerStartRule(parameters, logger, getClass().getName());
 
-        boolean wasSkippingPolicies = true;//zoonSDK.isSkippingPolicies();
+        boolean wasSkippingPolicies = true;//sinergiaSDK.isSkippingPolicies();
         try {
             // workSession.setSkipPolicies(true); // Uncomment if needed...
 

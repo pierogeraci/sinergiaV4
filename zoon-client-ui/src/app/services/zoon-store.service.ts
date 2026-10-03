@@ -40,7 +40,7 @@ export type clientStateKeys = 'current' | 'queue' | 'stateBuffer' | 'entitysStat
 export type currentStateKeys = 'entityName' | 'activePath' | 'entitysState' | 'itemState' | 'assetState' | 'app' | 'returnUuidStateFromSettings';
 export type itemStateKeys = 'id' | 'entityName' | 'lookupEntityName' | 'formPermissions' | 'formActions' | 'itemStore' | 'structureErrors' | 'parentItem';
 export type itemStoreKeys = 'current' | 'original';
-export type itemParent = 'entityName' | 'property' | 'multeplicity' | 'jcrUUIDOrigin' | 'textOrigin' | 'zoonParentId';
+export type itemParent = 'entityName' | 'property' | 'multeplicity' | 'jcrUUIDOrigin' | 'textOrigin' | 'sinergiaParentId';
 
 const ClientConfigDetailedSet = ['entities', 'widgets'];
 const ClientStateDetailedSet = ['current'];

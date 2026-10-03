@@ -19,14 +19,14 @@ public class SinergiaEngineBaseUrlHolder {
     @PostConstruct
     void init() {
         // Adatta il getter al tuo ConfigUrlProperties
-        BASE_URL_FROM_YAML = props.getZoonEngineHost();
+        BASE_URL_FROM_YAML = props.getSinergiaEngineHost();
     }
 
-    public static String getZoonEngineBaseUrl() {
+    public static String getSinergiaEngineBaseUrl() {
         if (StringUtils.hasText(BASE_URL_FROM_YAML)) {
             return BASE_URL_FROM_YAML;
         }
 
-        throw new IllegalStateException("ZoonEngine base URL non configurata correttamente.");
+        throw new IllegalStateException("SinergiaEngine base URL non configurata correttamente.");
     }
 }

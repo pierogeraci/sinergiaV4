@@ -49,7 +49,7 @@ public class LocalIdentityManagementAdapter implements IdentiyManagementOutputPo
             return;
         }
         String url = userManagerBaseUrl.replaceAll("/+$", "")
-                + "/zoon-user-manager/api/internal/local-auth/password";
+                + "/sinergia-user-manager/api/internal/local-auth/password";
         Map<String, String> body = new HashMap<>();
         body.put("jcrUuid", jcrUuid);
         body.put("newPassword", password);

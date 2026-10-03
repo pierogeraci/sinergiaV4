@@ -3,7 +3,7 @@ import {Observable, throwError} from 'rxjs';
 import {catchError, map} from 'rxjs/operators';
 
 // services
-import {ZoonNotePathService} from './zoon-note-path.service';
+import {SinergiaNotePathService} from './zoon-note-path.service';
 import {HttpClient, HttpHeaders} from '@angular/common/http';
 import {ZoonUtilitiesService} from '../../../../zoon-common/services/zoon-utilities.service';
 import {ZoonLocaleService} from '../../../../../services/zoon-locale.service';
@@ -14,18 +14,18 @@ import {IEntitysFilters, IFilter, IResultResponse} from '../../../../../models';
 @Injectable({
   providedIn: 'root'
 })
-export class ZoonNoteHttpService {
+export class SinergiaNoteHttpService {
 
   /**
    * Rest services of Zoon manage notes
    * @constructor
    * @param {HttpClient} _http
-   * @param {ZoonNotePathService} _zNotePathSrv
+   * @param {SinergiaNotePathService} _zNotePathSrv
    * @param {ZoonUtilitiesService} _zUtilitiesSrv
    * @param {ZoonLocaleService} _zLocaleSrv
    */
   constructor(private _http: HttpClient,
-              private _zNotePathSrv: ZoonNotePathService,
+              private _zNotePathSrv: SinergiaNotePathService,
               private _zUtilitiesSrv: ZoonUtilitiesService,
               private _zLocaleSrv: ZoonLocaleService) { }
 

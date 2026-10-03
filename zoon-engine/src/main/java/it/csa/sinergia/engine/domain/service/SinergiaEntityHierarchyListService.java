@@ -23,28 +23,28 @@ public class SinergiaEntityHierarchyListService implements SinergiaEntityHierarc
 
     private final EventHandler eventOutputPort;
     private final MongoDbOutputPort<SinergiaEntityHierarchyListDocument> mongoDbOutputPort;
-    private final SinergiaEntityHierarchyListToDocumentMapper zoonEntityHierarchyListToDocumentMapper;
-    private static final String COLLECTION_NAME = "ZoonEntityHierarchy";
+    private final SinergiaEntityHierarchyListToDocumentMapper sinergiaEntityHierarchyListToDocumentMapper;
+    private static final String COLLECTION_NAME = "SinergiaEntityHierarchy";
 
-    public SinergiaEntityHierarchyListService(EventHandler eventOutputPort, MongoDbOutputPort<SinergiaEntityHierarchyListDocument> mongoDbOutputPort, SinergiaEntityHierarchyListToDocumentMapper zoonEntityHierarchyListToDocumentMapper) {
+    public SinergiaEntityHierarchyListService(EventHandler eventOutputPort, MongoDbOutputPort<SinergiaEntityHierarchyListDocument> mongoDbOutputPort, SinergiaEntityHierarchyListToDocumentMapper sinergiaEntityHierarchyListToDocumentMapper) {
         this.eventOutputPort = eventOutputPort;
         this.mongoDbOutputPort = mongoDbOutputPort;
-        this.zoonEntityHierarchyListToDocumentMapper = zoonEntityHierarchyListToDocumentMapper;
+        this.sinergiaEntityHierarchyListToDocumentMapper = sinergiaEntityHierarchyListToDocumentMapper;
     }
 
     @Override
-    public SinergiaEntityHierarchyList save(SinergiaEntityHierarchyList zoonEntityHierarchyList, String tenantId, String currentUser) {
+    public SinergiaEntityHierarchyList save(SinergiaEntityHierarchyList sinergiaEntityHierarchyList, String tenantId, String currentUser) {
         SinergiaEntityHierarchyListDocument document = mongoDbOutputPort.save(
-                zoonEntityHierarchyListToDocumentMapper.domainObj2OutputObject(zoonEntityHierarchyList),
+                sinergiaEntityHierarchyListToDocumentMapper.domainObj2OutputObject(sinergiaEntityHierarchyList),
                 tenantId,
                 COLLECTION_NAME
         );
         eventOutputPort.publishAndPersist(
                 new RegisterSinergiaEntityHierarchyListEvent(
                         this,
-                        zoonEntityHierarchyListToDocumentMapper.outputObj2DomainObj(document),
-                        "/updateZoonEntityHierarchy",
-                        "ZoonEntityHierarchyUpdated",
+                        sinergiaEntityHierarchyListToDocumentMapper.outputObj2DomainObj(document),
+                        "/updateSinergiaEntityHierarchy",
+                        "SinergiaEntityHierarchyUpdated",
                         tenantId,
                         currentUser
                 )
@@ -59,8 +59,8 @@ public class SinergiaEntityHierarchyListService implements SinergiaEntityHierarc
             throw new IllegalArgumentException(OBJECT_ID_NULL_ERROR_CODE);
         }
         SinergiaEntityHierarchyListDocument document = mongoDbOutputPort.findById(id, tenantId, COLLECTION_NAME, SinergiaEntityHierarchyListDocument.class)
-                .orElseThrow(() -> new ResourceNotFoundBusinessException("ZoonEntityHierarchyList with ID " + id + " not found", RESOURCE_ZOON_ENTITY_HIERARCHY_LIST_NOT_FOUND_ERROR_CODE));
-        return zoonEntityHierarchyListToDocumentMapper.outputObj2DomainObj(document);
+                .orElseThrow(() -> new ResourceNotFoundBusinessException("SinergiaEntityHierarchyList with ID " + id + " not found", RESOURCE_ZOON_ENTITY_HIERARCHY_LIST_NOT_FOUND_ERROR_CODE));
+        return sinergiaEntityHierarchyListToDocumentMapper.outputObj2DomainObj(document);
     }
 
     @Override
@@ -69,8 +69,8 @@ public class SinergiaEntityHierarchyListService implements SinergiaEntityHierarc
             throw new IllegalArgumentException(OBJECT_ID_NULL_ERROR_CODE);
         }
         return mongoDbOutputPort.findDocumentByFieldEqualsTo("entityId", entityId, tenantId, COLLECTION_NAME, SinergiaEntityHierarchyListDocument.class)
-                .map(zoonEntityHierarchyListToDocumentMapper::outputObj2DomainObj)
-                .orElseThrow(() -> new ResourceNotFoundBusinessException("ZoonEntityHierarchyList with Entity ID " + entityId + " not found", RESOURCE_ZOON_ENTITY_HIERARCHY_LIST_NOT_FOUND_ERROR_CODE));
+                .map(sinergiaEntityHierarchyListToDocumentMapper::outputObj2DomainObj)
+                .orElseThrow(() -> new ResourceNotFoundBusinessException("SinergiaEntityHierarchyList with Entity ID " + entityId + " not found", RESOURCE_ZOON_ENTITY_HIERARCHY_LIST_NOT_FOUND_ERROR_CODE));
     }
 
     @Override
@@ -92,8 +92,8 @@ public class SinergiaEntityHierarchyListService implements SinergiaEntityHierarc
                 new RegisterSinergiaEntityHierarchyListEvent(
                         this,
                          updated,
-                        "/updateZoonEntityHierarchy",
-                        "ZoonEntityHierarchyUpdated",
+                        "/updateSinergiaEntityHierarchy",
+                        "SinergiaEntityHierarchyUpdated",
                         tenantId,
                         currentUser
                 )
@@ -120,8 +120,8 @@ public class SinergiaEntityHierarchyListService implements SinergiaEntityHierarc
                 new RegisterSinergiaEntityHierarchyListEvent(
                         this,
                          updated,
-                        "/updateZoonEntityHierarchy",
-                        "ZoonEntityHierarchyUpdated",
+                        "/updateSinergiaEntityHierarchy",
+                        "SinergiaEntityHierarchyUpdated",
                         tenantId,
                         currentUser
                 )
@@ -137,18 +137,18 @@ public class SinergiaEntityHierarchyListService implements SinergiaEntityHierarc
         if ( newEntityId == null) {
             throw new IllegalArgumentException(NEW_ID_NULL_ERROR_CODE);
         }
-        SinergiaEntityHierarchyList zoonEntityHierarchyList = findById(id, tenantId);
-        UpdateResult updateResult = mongoDbOutputPort.replaceFieldValue(id, "entityId", zoonEntityHierarchyList.getEntityId(), newEntityId, tenantId, COLLECTION_NAME, currentUser);
+        SinergiaEntityHierarchyList sinergiaEntityHierarchyList = findById(id, tenantId);
+        UpdateResult updateResult = mongoDbOutputPort.replaceFieldValue(id, "entityId", sinergiaEntityHierarchyList.getEntityId(), newEntityId, tenantId, COLLECTION_NAME, currentUser);
         if (updateResult.getModifiedCount() == 0) {
-            throw new ResourceNotFoundBusinessException("Failed to update entity ID for ZoonEntityHierarchyList with ID " + id, FAILED_UPDATE_ZOON_ENTITY_HIERARCHY_FOUND_ERROR_CODE);
+            throw new ResourceNotFoundBusinessException("Failed to update entity ID for SinergiaEntityHierarchyList with ID " + id, FAILED_UPDATE_ZOON_ENTITY_HIERARCHY_FOUND_ERROR_CODE);
         }
         SinergiaEntityHierarchyList updated = findById(id, tenantId);
         eventOutputPort.publishAndPersist(
                 new RegisterSinergiaEntityHierarchyListEvent(
                         this,
                          updated,
-                        "/updateZoonEntityHierarchy",
-                        "ZoonEntityHierarchyUpdated",
+                        "/updateSinergiaEntityHierarchy",
+                        "SinergiaEntityHierarchyUpdated",
                         tenantId,
                         currentUser
                 )
@@ -165,7 +165,7 @@ public class SinergiaEntityHierarchyListService implements SinergiaEntityHierarc
                 .findAllIdsByChildId(childId, "childrenIds", tenantId, COLLECTION_NAME, SinergiaEntityHierarchyListDocument.class)
                 .filter(documents -> !documents.isEmpty())
                 .map(documents -> documents.stream()
-                        .map(zoonEntityHierarchyListToDocumentMapper::outputObj2DomainObj)
+                        .map(sinergiaEntityHierarchyListToDocumentMapper::outputObj2DomainObj)
                         .toList()
                 )
                 .orElseGet(Collections::emptyList);
@@ -175,7 +175,7 @@ public class SinergiaEntityHierarchyListService implements SinergiaEntityHierarc
     public List<SinergiaEntityHierarchyList> findAll(String tenantId) {
         return mongoDbOutputPort.findAll(tenantId, COLLECTION_NAME, SinergiaEntityHierarchyListDocument.class)
                 .stream()
-                .map(zoonEntityHierarchyListToDocumentMapper::outputObj2DomainObj)
+                .map(sinergiaEntityHierarchyListToDocumentMapper::outputObj2DomainObj)
                 .toList();
     }
 
@@ -184,14 +184,14 @@ public class SinergiaEntityHierarchyListService implements SinergiaEntityHierarc
         if (id == null) {
             throw new IllegalArgumentException(OBJECT_ID_NULL_ERROR_CODE);
         }
-        SinergiaEntityHierarchyList zoonEntityHierarchyList = findById(id, tenantId);
+        SinergiaEntityHierarchyList sinergiaEntityHierarchyList = findById(id, tenantId);
         mongoDbOutputPort.deleteById(id, tenantId, COLLECTION_NAME);
         eventOutputPort.publishAndPersist(
                 new RegisterSinergiaEntityHierarchyListEvent(
                         this,
-                         zoonEntityHierarchyList,
-                        "/deleteZoonEntityHierarchy",
-                        "ZoonEntityHierarchyDeleted",
+                         sinergiaEntityHierarchyList,
+                        "/deleteSinergiaEntityHierarchy",
+                        "SinergiaEntityHierarchyDeleted",
                         tenantId,
                         currentUser
                 )

@@ -39,7 +39,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  *
  * <p>Questo test verifica end-to-end che:</p>
  * <ol>
- *   <li>La collection {@code ZoonEntityModel} non contiene alcun documento con
+ *   <li>La collection {@code SinergiaEntityModel} non contiene alcun documento con
  *       {@code entityName: "tag"}.</li>
  *   <li>La chiamata HTTP {@code POST /ws-impl/tag} restituisce 200 con
  *       {@code data.itemId} valorizzato.</li>
@@ -49,10 +49,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  *
  * <h2>Struttura del seed</h2>
  * <p>Il permesso virtuale {@code tag} viene iniettato automaticamente da
- * {@code injectEntityFlagPermissions} quando l'entità ha {@code zoonTag: true},
+ * {@code injectEntityFlagPermissions} quando l'entità ha {@code sinergiaTag: true},
  * senza richiedere policy/ACE configurate esplicitamente. Il seed è perciò minimale:</p>
  * <ul>
- *   <li>{@code SinergiaEntityDocument} "Documento" con {@code zoonTag=true, latestVersion=true}</li>
+ *   <li>{@code SinergiaEntityDocument} "Documento" con {@code sinergiaTag=true, latestVersion=true}</li>
  *   <li>Un {@code ItemDocument} in {@code DocumentoInstances} referenziato nell'entità</li>
  *   <li>Un {@code ProfileDocument} in {@code ProfileCollection}</li>
  * </ul>
@@ -73,7 +73,7 @@ class TagCreationWithoutTagEntityTest {
     private static final String ENTITY_NAME       = "Documento";
     private static final String COLLECTION_ITEMS  = ENTITY_NAME + "Instances";
     private static final String COLLECTION_TAGS   = "tagInstances";
-    private static final String COLLECTION_ENTITY = "ZoonEntityModel";
+    private static final String COLLECTION_ENTITY = "SinergiaEntityModel";
     private static final String COLLECTION_PROFILE = "ProfileCollection";
 
     private static final String TENANT   = "master";
@@ -149,9 +149,9 @@ class TagCreationWithoutTagEntityTest {
     }
 
     /**
-     * Definizione dell'entità "Documento" con {@code zoonTag=true} e {@code latestVersion=true}.
+     * Definizione dell'entità "Documento" con {@code sinergiaTag=true} e {@code latestVersion=true}.
      * Non ha policy né workflow: l'assenza di policy lascia la lista dei job vuota e
-     * {@code injectEntityFlagPermissions} inietta il permesso TAG dal flag {@code zoonTag}.
+     * {@code injectEntityFlagPermissions} inietta il permesso TAG dal flag {@code sinergiaTag}.
      */
     private void seedEntity(ObjectId id) {
         SinergiaEntityDocument entity = new SinergiaEntityDocument();
@@ -159,12 +159,12 @@ class TagCreationWithoutTagEntityTest {
         entity.setEntityName(ENTITY_NAME);
         entity.setLabelSingleIT(ENTITY_NAME);
         entity.setLabelSingleEN(ENTITY_NAME);
-        entity.setZoonTag(true);
+        entity.setSinergiaTag(true);
         entity.setLatestVersion(true);
         entity.setSearchable(true);
         entity.setCreatable(true);
         entity.setTenantId(TENANT);
-        entity.setStatus(SinergiaEntity.ZoonEntityStatus.PUBLISHED);
+        entity.setStatus(SinergiaEntity.SinergiaEntityStatus.PUBLISHED);
         TenantContext.setDatabase(TENANT);
         try {
             mongoTemplate.save(entity, COLLECTION_ENTITY);
@@ -175,7 +175,7 @@ class TagCreationWithoutTagEntityTest {
 
     /**
      * Item di test nella collection dell'entità. Il campo {@code data.entityName} è usato
-     * da {@code getLatestEntity} per risolvere la definizione corrente; {@code zoonEntityModelId}
+     * da {@code getLatestEntity} per risolvere la definizione corrente; {@code sinergiaEntityModelId}
      * è usato da {@code resolveEntityForItem} per la prima lookup per id.
      */
     private void seedItem(ObjectId id, ObjectId entityDocId) {
@@ -187,7 +187,7 @@ class TagCreationWithoutTagEntityTest {
         ItemDocument item = new ItemDocument();
         item.setId(id);
         item.setTenantId(TENANT);
-        item.setZoonEntityModelId(entityDocId);
+        item.setSinergiaEntityModelId(entityDocId);
         item.setData(data);
 
         mongoDbOutputPort.save(item, TENANT, COLLECTION_ITEMS);
@@ -198,7 +198,7 @@ class TagCreationWithoutTagEntityTest {
     // -----------------------------------------------------------------------
 
     /**
-     * Pre-condizione: la collection {@code ZoonEntityModel} non deve contenere
+     * Pre-condizione: la collection {@code SinergiaEntityModel} non deve contenere
      * alcun documento con {@code entityName: "tag"}.
      *
      * <p>Il refactoring ha rimosso il seed dello script {@code seed-tag-entity.js}:
@@ -212,7 +212,7 @@ class TagCreationWithoutTagEntityTest {
                     Query.query(Criteria.where("entityName").is("tag")),
                     COLLECTION_ENTITY);
             assertThat(count)
-                    .as("ZoonEntityModel non deve contenere alcun documento con entityName='tag': "
+                    .as("SinergiaEntityModel non deve contenere alcun documento con entityName='tag': "
                             + "il tag è una risorsa tecnica interna e non richiede una definizione")
                     .isZero();
         } finally {
@@ -221,7 +221,7 @@ class TagCreationWithoutTagEntityTest {
     }
 
     @Test
-    @DisplayName("createTag: restituisce 200 con itemId valorizzato in assenza di ZoonEntity 'tag' in Mongo")
+    @DisplayName("createTag: restituisce 200 con itemId valorizzato in assenza di SinergiaEntity 'tag' in Mongo")
     void createTag_succeedsWithoutTagEntityDefinitionInMongo() throws Exception {
         // Pre-condizione esplicita: nessuna SinergiaEntity "tag" nel DB.
         assertNoTagEntityInMongo();

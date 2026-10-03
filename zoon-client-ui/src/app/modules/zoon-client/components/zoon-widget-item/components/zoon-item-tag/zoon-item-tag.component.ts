@@ -7,7 +7,7 @@ import {IPermissions, IResultResponse, ISubscriptionCollection, ITag} from '../.
 // service
 import {ZoonUtilitiesService} from '../../../../../zoon-common/services/zoon-utilities.service';
 import {ZoonWidgetItemHttpService} from '../../services/zoon-widget-item-http.service';
-import {ZoonTagsListsManageService} from './services/zoon-tags-lists-manage.service';
+import {SinergiaTagsListsManageService} from './services/zoon-tags-lists-manage.service';
 
 // ext lib
 import {finalize} from 'rxjs/operators';
@@ -52,14 +52,14 @@ export class ZoonItemTagComponent implements OnInit, OnDestroy {
  * @param data
  * @param {ZoonUtilitiesService} zViewSrv
  * @param {ZoonWidgetItemHttpService} zwItemHttpSrv
- * @param {ZoonTagsListsManageService} zTagsListManageSrv
+ * @param {SinergiaTagsListsManageService} zTagsListManageSrv
  * @param {MatDialog} _matDialog
  */
   constructor(private matDialogRef: MatDialogRef<ZoonItemTagComponent>,
               @Inject(MAT_DIALOG_DATA) public data: string | { itemId: string, collectionName?: string, permissions?: IPermissions },
               private zViewSrv: ZoonUtilitiesService,
               private zwItemHttpSrv: ZoonWidgetItemHttpService,
-              private zTagsListManageSrv: ZoonTagsListsManageService,
+              private zTagsListManageSrv: SinergiaTagsListsManageService,
               private _matDialog: MatDialog) {
     // init variables
     this.subscriptionCollection = {} as ISubscriptionCollection;

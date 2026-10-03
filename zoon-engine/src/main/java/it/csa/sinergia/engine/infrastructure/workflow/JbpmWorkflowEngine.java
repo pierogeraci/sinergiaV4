@@ -30,7 +30,7 @@ import static it.csa.sinergia.engine.domain.exception.BusinessExceptionErrorCode
 @Slf4j
 public class JbpmWorkflowEngine implements WorkflowEngineOutputPort {
 
-    @Value("${zoonengine.config.bpmn.kie-query-page-size}")
+    @Value("${sinergia.engine.config.bpmn.kie-query-page-size}")
     private Integer pageSize;
 
     private final KieServicesClientFactory kieServicesClientFactory;

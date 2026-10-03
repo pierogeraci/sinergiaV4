@@ -43,9 +43,9 @@ class AssetServiceVersionHistoryTest {
     @Mock
     private MongoDbAdapter<ItemDocument> mongoDbAdapter;
     @Mock
-    private SinergiaSDKUseCase zoonSDKUseCase;
+    private SinergiaSDKUseCase sinergiaSDKUseCase;
     @Mock
-    private SinergiaEntityUseCase zoonEntityUseCase;
+    private SinergiaEntityUseCase sinergiaEntityUseCase;
     @Mock
     private SearchCriteriaMapper searchCriteriaMapper;
     @Mock
@@ -59,8 +59,8 @@ class AssetServiceVersionHistoryTest {
                 mongoDbFileManagementAdapter,
                 fileService,
                 mongoDbAdapter,
-                zoonSDKUseCase,
-                zoonEntityUseCase,
+                sinergiaSDKUseCase,
+                sinergiaEntityUseCase,
                 searchCriteriaMapper,
                 profileManagementInterface);
         ReflectionTestUtils.setField(assetService, "contentTypes", "image/png,application/pdf");

@@ -33,10 +33,10 @@ public class AssetController {
 
     @GetMapping("/jcr/entities/asset-content/")
     @Operation(summary = "Disponibilità tab Documenti", description = "Verifica se l'entità contiene un documento/asset embedded")
-    public boolean hasEmbeddedZoonDocContent(
+    public boolean hasEmbeddedSinergiaDocContent(
             @RequestHeader(X_TENANT_ID) String tenantId,
             @RequestHeader("entityName") String entityName) {
-        return assetUseCase.hasEmbeddedZoonDocContent(entityName, tenantId);
+        return assetUseCase.hasEmbeddedSinergiaDocContent(entityName, tenantId);
     }
 
     @PutMapping("/item/asset/version/new")

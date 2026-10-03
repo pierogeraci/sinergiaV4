@@ -160,7 +160,7 @@ export interface IEntityData {
   labelMultilingual: IMultilingual;
   titleMultilingual: IMultilingual;
   subtitleMultilingual: IMultilingual;
-  zoonType: string;
+  sinergiaType: string;
   useFilter: string;
   hiddenFilter: string;
   openFilter: string;
@@ -178,9 +178,9 @@ export interface IEntityData {
   versionable?: string;
   // Marca l'entità come contenitore navigabile (cartella). Opzionale: risposte legacy/mock potrebbero non averlo ancora.
   // Non introduce ancora navigazione/breadcrumb; valutare sempre con === true, mai con la sola presenza del campo.
-  zoonFolder?: boolean;
+  sinergiaFolder?: boolean;
   // Calcolato dal motore sui Contenuti dell'entità, non sugli asset presenti nell'item.
-  hasEmbeddedZoonDocContent?: boolean;
+  hasEmbeddedSinergiaDocContent?: boolean;
 }
 
 /**
@@ -426,7 +426,7 @@ export interface IItemData {
   workflow: any;
   hasCollaborator: string;
   isCollaborator: string;
-  zoonFileAsset: IFileAssetCollection;
+  sinergiaFileAsset: IFileAssetCollection;
   entityLabelMultilingual: IMultilingual;
 }
 
@@ -462,7 +462,7 @@ export interface IAsset {
   resources: any;
   entityJcrName: string;
   owner: any;
-  zoonAssetVersion?: string;
+  sinergiaAssetVersion?: string;
   modifyForServer?: any;
 }
 
@@ -745,7 +745,7 @@ export interface IEntity {
   path?: string;                    // path to entity
   type: string;                     // type of the entity (required to set the navigation and filters). Types currently managed 'entity', 'note'.
   checked?: boolean;                // status of the checkbox. Needed for enable/disable add to item button
-  zoonFolder?: boolean;             // if true, the entity is browsable via the hierarchical folder view instead of the generic search results
+  sinergiaFolder?: boolean;             // if true, the entity is browsable via the hierarchical folder view instead of the generic search results
 }
 
 /**
@@ -755,7 +755,7 @@ export interface IHierarchyNode {
   id: string;           // item id (jcrUUID)
   entityName: string;    // real entity of the item (a folder node's children can be of a different entity)
   title: string;         // resolved item title
-  zoonFolder: boolean;   // true if this node is itself a folder (can have children), false if it's a leaf
+  sinergiaFolder: boolean;   // true if this node is itself a folder (can have children), false if it's a leaf
 }
 
 /**

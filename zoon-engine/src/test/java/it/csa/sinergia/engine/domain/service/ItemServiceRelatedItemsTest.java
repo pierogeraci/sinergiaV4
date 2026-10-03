@@ -47,13 +47,13 @@ class ItemServiceRelatedItemsTest {
     private static final ObjectId ENTITY_ID = new ObjectId("64b64c3f1f2d4a0012345679");
 
     @Mock
-    private SinergiaEntityUseCase zoonEntityUseCase;
+    private SinergiaEntityUseCase sinergiaEntityUseCase;
     @Mock
     private MongoDbOutputPort<ItemDocument> mongoDbOutputPort;
     @Mock
     private RuleUseCase ruleUseCase;
     @Mock
-    private SinergiaSDKUseCase zoonSDKUseCase;
+    private SinergiaSDKUseCase sinergiaSDKUseCase;
     @Mock
     private ProfileManagementInterface profileManagementInterface;
     @Mock
@@ -74,10 +74,10 @@ class ItemServiceRelatedItemsTest {
     @BeforeEach
     void setUp() {
         itemService = new ItemService(
-                zoonEntityUseCase,
+                sinergiaEntityUseCase,
                 mongoDbOutputPort,
                 ruleUseCase,
-                zoonSDKUseCase,
+                sinergiaSDKUseCase,
                 new ItemDocumentMapper(),
                 profileManagementInterface,
                 roleManagementInterface,
@@ -95,7 +95,7 @@ class ItemServiceRelatedItemsTest {
         when(mongoDbOutputPort.findById(
                 eq(ITEM_ID), eq(TENANT_ID), eq(COLLECTION_NAME + "Instances"), eq(ItemDocument.class)))
                 .thenReturn(Optional.of(itemDocument));
-        when(zoonEntityUseCase.findById(eq(ENTITY_ID), eq(TENANT_ID))).thenReturn(entity);
+        when(sinergiaEntityUseCase.findById(eq(ENTITY_ID), eq(TENANT_ID))).thenReturn(entity);
 
         assertThat(itemService.getRelatedItems(ITEM_ID.toHexString(), TENANT_ID, COLLECTION_NAME)).isEmpty();
 
@@ -120,11 +120,11 @@ class ItemServiceRelatedItemsTest {
         when(mongoDbOutputPort.findById(
                 eq(ITEM_ID), eq(TENANT_ID), eq(COLLECTION_NAME + "Instances"), eq(ItemDocument.class)))
                 .thenReturn(Optional.of(itemDocument));
-        when(zoonEntityUseCase.findById(eq(ENTITY_ID), eq(TENANT_ID))).thenReturn(entity);
+        when(sinergiaEntityUseCase.findById(eq(ENTITY_ID), eq(TENANT_ID))).thenReturn(entity);
 
         assertThat(itemService.getRelatedItems(ITEM_ID.toHexString(), TENANT_ID, COLLECTION_NAME)).isEmpty();
 
-        verify(zoonEntityUseCase, never()).findById(
+        verify(sinergiaEntityUseCase, never()).findById(
                 eq((ObjectId) null), eq(TENANT_ID));
     }
 
@@ -136,23 +136,23 @@ class ItemServiceRelatedItemsTest {
         when(mongoDbOutputPort.findById(
                 eq(ITEM_ID), eq(TENANT_ID), eq(COLLECTION_NAME + "Instances"), eq(ItemDocument.class)))
                 .thenReturn(Optional.of(itemDocument));
-        when(zoonEntityUseCase.findById(eq(ENTITY_ID), eq(TENANT_ID)))
-                .thenThrow(new ResourceNotFoundBusinessException("ZoonEntity not found with id: " + ENTITY_ID, "RESOURCE_ZOON_ENTITY_NOT_FOUND"));
-        when(zoonEntityUseCase.findByNameLastVersion(eq(COLLECTION_NAME), eq(TENANT_ID))).thenReturn(currentEntity);
+        when(sinergiaEntityUseCase.findById(eq(ENTITY_ID), eq(TENANT_ID)))
+                .thenThrow(new ResourceNotFoundBusinessException("SinergiaEntity not found with id: " + ENTITY_ID, "RESOURCE_ZOON_ENTITY_NOT_FOUND"));
+        when(sinergiaEntityUseCase.findByNameLastVersion(eq(COLLECTION_NAME), eq(TENANT_ID))).thenReturn(currentEntity);
 
         assertThat(itemService.getRelatedItems(ITEM_ID.toHexString(), TENANT_ID, COLLECTION_NAME)).isEmpty();
 
-        verify(zoonEntityUseCase).findByNameLastVersion(eq(COLLECTION_NAME), eq(TENANT_ID));
+        verify(sinergiaEntityUseCase).findByNameLastVersion(eq(COLLECTION_NAME), eq(TENANT_ID));
     }
 
     @Test
     void getRelatedItemsUsesTheCollectionNameWhenTheItemDataHasNoEntityName() {
         ItemDocument itemDocument = itemDocument();
-        itemDocument.setZoonEntityModelId(null);
+        itemDocument.setSinergiaEntityModelId(null);
         when(mongoDbOutputPort.findById(
                 eq(ITEM_ID), eq(TENANT_ID), eq(COLLECTION_NAME + "Instances"), eq(ItemDocument.class)))
                 .thenReturn(Optional.of(itemDocument));
-        when(zoonEntityUseCase.findByNameLastVersion(eq(COLLECTION_NAME), eq(TENANT_ID))).thenReturn(entity());
+        when(sinergiaEntityUseCase.findByNameLastVersion(eq(COLLECTION_NAME), eq(TENANT_ID))).thenReturn(entity());
 
         assertThat(itemService.getRelatedItems(ITEM_ID.toHexString(), TENANT_ID, COLLECTION_NAME + "Instances")).isEmpty();
     }
@@ -163,10 +163,10 @@ class ItemServiceRelatedItemsTest {
         when(mongoDbOutputPort.findById(
                 eq(ITEM_ID), eq(TENANT_ID), eq(COLLECTION_NAME + "Instances"), eq(ItemDocument.class)))
                 .thenReturn(Optional.of(itemDocument));
-        when(zoonEntityUseCase.findById(eq(ENTITY_ID), eq(TENANT_ID)))
-                .thenThrow(new ResourceNotFoundBusinessException("ZoonEntity not found with id: " + ENTITY_ID, "RESOURCE_ZOON_ENTITY_NOT_FOUND"));
-        when(zoonEntityUseCase.findByNameLastVersion(eq(COLLECTION_NAME), eq(TENANT_ID)))
-                .thenThrow(new ResourceNotFoundBusinessException("ZoonEntity not found: " + COLLECTION_NAME, "RESOURCE_ZOON_ENTITY_NOT_FOUND"));
+        when(sinergiaEntityUseCase.findById(eq(ENTITY_ID), eq(TENANT_ID)))
+                .thenThrow(new ResourceNotFoundBusinessException("SinergiaEntity not found with id: " + ENTITY_ID, "RESOURCE_ZOON_ENTITY_NOT_FOUND"));
+        when(sinergiaEntityUseCase.findByNameLastVersion(eq(COLLECTION_NAME), eq(TENANT_ID)))
+                .thenThrow(new ResourceNotFoundBusinessException("SinergiaEntity not found: " + COLLECTION_NAME, "RESOURCE_ZOON_ENTITY_NOT_FOUND"));
 
         assertThat(itemService.getRelatedItems(ITEM_ID.toHexString(), TENANT_ID, COLLECTION_NAME)).isEmpty();
     }
@@ -189,9 +189,9 @@ class ItemServiceRelatedItemsTest {
         when(mongoDbOutputPort.findById(
                 eq(ITEM_ID), eq(TENANT_ID), eq(COLLECTION_NAME + "Instances"), eq(ItemDocument.class)))
                 .thenReturn(Optional.of(itemDocument));
-        when(zoonEntityUseCase.findById(eq(ENTITY_ID), eq(TENANT_ID))).thenReturn(entity);
-        when(zoonEntityUseCase.findById(eq(referencedEntityId), eq(TENANT_ID)))
-                .thenThrow(new ResourceNotFoundBusinessException("ZoonEntity not found with id: " + referencedEntityId, "RESOURCE_ZOON_ENTITY_NOT_FOUND"));
+        when(sinergiaEntityUseCase.findById(eq(ENTITY_ID), eq(TENANT_ID))).thenReturn(entity);
+        when(sinergiaEntityUseCase.findById(eq(referencedEntityId), eq(TENANT_ID)))
+                .thenThrow(new ResourceNotFoundBusinessException("SinergiaEntity not found with id: " + referencedEntityId, "RESOURCE_ZOON_ENTITY_NOT_FOUND"));
 
         assertThat(itemService.getRelatedItems(ITEM_ID.toHexString(), TENANT_ID, COLLECTION_NAME)).isEmpty();
     }
@@ -216,8 +216,8 @@ class ItemServiceRelatedItemsTest {
         when(mongoDbOutputPort.findById(
                 eq(ITEM_ID), eq(TENANT_ID), eq(COLLECTION_NAME + "Instances"), eq(ItemDocument.class)))
                 .thenReturn(Optional.of(itemDocument));
-        when(zoonEntityUseCase.findById(eq(ENTITY_ID), eq(TENANT_ID))).thenReturn(entity);
-        when(zoonEntityUseCase.findById(eq(referencedEntityId), eq(TENANT_ID))).thenReturn(referencedEntity);
+        when(sinergiaEntityUseCase.findById(eq(ENTITY_ID), eq(TENANT_ID))).thenReturn(entity);
+        when(sinergiaEntityUseCase.findById(eq(referencedEntityId), eq(TENANT_ID))).thenReturn(referencedEntity);
 
         List<RelatedItem> relatedItems = itemService.getRelatedItems(ITEM_ID.toHexString(), TENANT_ID, COLLECTION_NAME);
 
@@ -245,7 +245,7 @@ class ItemServiceRelatedItemsTest {
     private ItemDocument itemDocument() {
         ItemDocument itemDocument = new ItemDocument();
         itemDocument.setId(ITEM_ID);
-        itemDocument.setZoonEntityModelId(ENTITY_ID);
+        itemDocument.setSinergiaEntityModelId(ENTITY_ID);
         itemDocument.setData(new LinkedHashMap<>());
         return itemDocument;
     }

@@ -20,7 +20,7 @@ import java.util.List;
 
 @Slf4j
 @RestController
-@RequestMapping("/api/zoonentity")
+@RequestMapping("/api/sinergiaentity")
 @RequiredArgsConstructor
 @Tag(name = "ZoonProperty Controller", description = "Gestione CRUD delle proprietà Zoon")
 public class SinergiaPropertyController {
@@ -30,7 +30,7 @@ public class SinergiaPropertyController {
     private final SecurityUtils securityUtils;
 
     @PostMapping("/{entityId}/property")
-    @Operation(summary = "Creazione zoonProperty a partire da una zoonEntity", description = "Crea una proprietà Zoon con i dati forniti")
+    @Operation(summary = "Creazione zoonProperty a partire da una sinergiaEntity", description = "Crea una proprietà Zoon con i dati forniti")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Proprietà creata con successo"),
             @ApiResponse(responseCode = "400", description = "Errore di validazione dei dati"),
@@ -54,7 +54,7 @@ public class SinergiaPropertyController {
     }
 
     @GetMapping("/{entityId}/property/{id}")
-    @Operation(summary = "Ricerca zoonProperty per ID a partire da una zoonEntity", description = "Recupera una proprietà Zoon identificata da ID")
+    @Operation(summary = "Ricerca zoonProperty per ID a partire da una sinergiaEntity", description = "Recupera una proprietà Zoon identificata da ID")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Proprietà trovata con successo"),
             @ApiResponse(responseCode = "404", description = "Proprietà non trovata"),
@@ -70,7 +70,7 @@ public class SinergiaPropertyController {
     }
 
     @GetMapping("/{entityId}/properties")
-    @Operation(summary = "Ricerca tutte le zoonProperty a partire da una zoonEntity", description = "Recupera tutte le proprietà Zoon associate a una specifica zoonEntity")
+    @Operation(summary = "Ricerca tutte le zoonProperty a partire da una sinergiaEntity", description = "Recupera tutte le proprietà Zoon associate a una specifica sinergiaEntity")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Proprietà trovate con successo"),
             @ApiResponse(responseCode = "404", description = "Proprietà non trovate"),
@@ -86,7 +86,7 @@ public class SinergiaPropertyController {
     }
 
     @PutMapping("/{entityId}/property/{id}")
-    @Operation(summary = "Aggiornamento zoonProperty a partire da una zoonEntity", description = "Aggiorna una proprietà Zoon con i dati forniti")
+    @Operation(summary = "Aggiornamento zoonProperty a partire da una sinergiaEntity", description = "Aggiorna una proprietà Zoon con i dati forniti")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Proprietà aggiornata con successo"),
             @ApiResponse(responseCode = "400", description = "Errore di validazione dei dati"),
@@ -110,7 +110,7 @@ public class SinergiaPropertyController {
     }
 
     @DeleteMapping("/{entityId}/property/{id}")
-    @Operation(summary = "Cancellazione zoonProperty a partire da una zoonEntity", description = "Cancella una proprietà Zoon identificata da ID")
+    @Operation(summary = "Cancellazione zoonProperty a partire da una sinergiaEntity", description = "Cancella una proprietà Zoon identificata da ID")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Proprietà cancellata con successo"),
             @ApiResponse(responseCode = "404", description = "Proprietà non trovata"),

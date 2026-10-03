@@ -16,7 +16,7 @@ public class SinergiaApplicationRole {
     private ObjectId parentId;
     private String roleName;
     private String description;
-    private List<SinergiaJob> zoonJobs;
+    private List<SinergiaJob> sinergiaJobs;
     private String creationUser;
     private Date creationDate;
     private String    modificationUser;

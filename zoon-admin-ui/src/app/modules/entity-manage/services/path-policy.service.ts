@@ -8,7 +8,7 @@ export class PathPolicyService {
 
   constructor(private _environmentSrv: EnvironmentService) { }
 
-  private readonly baseUrl = 'api/zoonpolicy';
+  private readonly baseUrl = 'api/sinergiapolicy';
 
   /**
    * Path to create a new policy

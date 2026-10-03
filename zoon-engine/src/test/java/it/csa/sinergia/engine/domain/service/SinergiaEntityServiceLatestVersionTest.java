@@ -27,13 +27,13 @@ class SinergiaEntityServiceLatestVersionTest {
     @Mock
     private MongoDbOutputPort<SinergiaEntityDocument> mongoDbOutputPort;
     @Mock
-    private SinergiaEntityDocumentMapper zoonEntityDocumentMapper;
+    private SinergiaEntityDocumentMapper sinergiaEntityDocumentMapper;
 
-    private SinergiaEntityService zoonEntityService;
+    private SinergiaEntityService sinergiaEntityService;
 
     @BeforeEach
     void setUp() {
-        zoonEntityService = new SinergiaEntityService(
+        sinergiaEntityService = new SinergiaEntityService(
                 null,
                 mongoDbOutputPort,
                 null,
@@ -48,9 +48,9 @@ class SinergiaEntityServiceLatestVersionTest {
                 null,
                 null);
         ReflectionTestUtils.setField(
-                zoonEntityService,
-                "zoonEntityDocumentMapper",
-                zoonEntityDocumentMapper);
+                sinergiaEntityService,
+                "sinergiaEntityDocumentMapper",
+                sinergiaEntityDocumentMapper);
     }
 
     @Test
@@ -72,13 +72,13 @@ class SinergiaEntityServiceLatestVersionTest {
                 "entityName",
                 ENTITY_NAME,
                 TENANT_ID,
-                "ZoonEntityModel",
+                "SinergiaEntityModel",
                 SinergiaEntityDocument.class))
                 .thenReturn(List.of(staleDocument, currentDocument));
-        when(zoonEntityDocumentMapper.outputObj2DomainObj(currentDocument))
+        when(sinergiaEntityDocumentMapper.outputObj2DomainObj(currentDocument))
                 .thenReturn(expectedEntity);
 
-        SinergiaEntity result = zoonEntityService.findByNameLastVersion(ENTITY_NAME, TENANT_ID);
+        SinergiaEntity result = sinergiaEntityService.findByNameLastVersion(ENTITY_NAME, TENANT_ID);
 
         assertThat(result).isSameAs(expectedEntity);
         assertThat(result.getId()).isEqualTo(currentDocument.getId());
@@ -103,13 +103,13 @@ class SinergiaEntityServiceLatestVersionTest {
                 "entityName",
                 ENTITY_NAME,
                 TENANT_ID,
-                "ZoonEntityModel",
+                "SinergiaEntityModel",
                 SinergiaEntityDocument.class))
                 .thenReturn(List.of(staleLatestDocument, higherVersionDocument));
-        when(zoonEntityDocumentMapper.outputObj2DomainObj(higherVersionDocument))
+        when(sinergiaEntityDocumentMapper.outputObj2DomainObj(higherVersionDocument))
                 .thenReturn(expectedEntity);
 
-        SinergiaEntity result = zoonEntityService.findByNameLastVersion(ENTITY_NAME, TENANT_ID);
+        SinergiaEntity result = sinergiaEntityService.findByNameLastVersion(ENTITY_NAME, TENANT_ID);
 
         assertThat(result).isSameAs(expectedEntity);
         assertThat(result.getId()).isEqualTo(higherVersionDocument.getId());
@@ -127,7 +127,7 @@ class SinergiaEntityServiceLatestVersionTest {
         document.setVersion(version);
         document.setLatestVersion(latestVersion);
         document.setModificationDate(modificationDate);
-        document.setStatus(SinergiaEntity.ZoonEntityStatus.PUBLISHED);
+        document.setStatus(SinergiaEntity.SinergiaEntityStatus.PUBLISHED);
         return document;
     }
 }

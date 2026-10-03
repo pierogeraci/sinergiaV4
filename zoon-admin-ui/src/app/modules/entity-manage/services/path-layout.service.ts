@@ -13,7 +13,7 @@ export class PathLayoutService {
    */
   constructor(private _environmentSrv: EnvironmentService) { }
 
-  private readonly baseUrl = 'api/zoonlayout';
+  private readonly baseUrl = 'api/sinergialayout';
 
   /**
    * @param entityId - ID of the entity

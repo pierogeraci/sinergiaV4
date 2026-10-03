@@ -64,16 +64,16 @@ class AssetServiceTest extends TestContainersManager {
     private static final String PROCESS_ID = "ZoonPOC.HolidayReq";
     private static final String ENTITY_NAME = "AssetTestEntity";
     private static final String COLLECTION_NAME = "AssetTestEntityInstances";
-    /** Entità marcata come documento/asset (zoonDoc): i suoi contenuti compaiono nella lista asset. */
+    /** Entità marcata come documento/asset (sinergiaDoc): i suoi contenuti compaiono nella lista asset. */
     private static final String ASSET_ENTITY_NAME = "AssetTestFileEntity";
-    /** Entità di nota: embedded nello stesso zoonFileAsset ma esclusa dalla lista asset. */
+    /** Entità di nota: embedded nello stesso sinergiaFileAsset ma esclusa dalla lista asset. */
     private static final String NOTE_ENTITY_NAME = "AssetTestNoteEntity";
     private static final String PREFERRED_USERNAME = "preferred_username";
     public static final String currentUser = "testUser";
 
-    private ObjectId zoonEntityModelId = null;
+    private ObjectId sinergiaEntityModelId = null;
 
-    @Value("${zoonengine.config.workflow.admin-user-id}")
+    @Value("${sinergia.engine.config.workflow.admin-user-id}")
     private String USER_ADMIN_ID;
 
     @Autowired
@@ -86,10 +86,10 @@ class AssetServiceTest extends TestContainersManager {
     MongoDbFileManagementAdapter mongoDbFileManagementAdapter;
 
     @Autowired
-    private SinergiaSDKService zoonSDKService;
+    private SinergiaSDKService sinergiaSDKService;
 
     @Autowired
-    private SinergiaEntityService zoonEntityService;
+    private SinergiaEntityService sinergiaEntityService;
 
     @Autowired
     private AssetService assetService;
@@ -139,7 +139,7 @@ class AssetServiceTest extends TestContainersManager {
             item.setContainerId(CONTAINER_ID);
             item.setProcessId(PROCESS_ID);
             item.setTenantId(TENANT_ID);
-            itemDTO.setType("zoonDoc");
+            itemDTO.setType("sinergiaDoc");
 
             setupDefaultPermissions();
         }
@@ -369,7 +369,7 @@ class AssetServiceTest extends TestContainersManager {
         entity.setLabelSingle(new Multilingual("Test Entity EN "));
         entity.setLabelMulti(new Multilingual("Test Entity EN "));
         entity.setEntityName(entityName);
-        entity.setStatus(SinergiaEntity.ZoonEntityStatus.PUBLISHED);
+        entity.setStatus(SinergiaEntity.SinergiaEntityStatus.PUBLISHED);
         return entity;
     }
 
@@ -383,7 +383,7 @@ class AssetServiceTest extends TestContainersManager {
     }
 
     private Item createAndSaveTestItem(ItemBuilder builder) {
-        return zoonSDKService.createItem(builder.build(), Map.of());
+        return sinergiaSDKService.createItem(builder.build(), Map.of());
     }
 
     private LinkedHashMap<String, Object> uploadFileAndGetResponse(FileModel fileModel) {
@@ -419,7 +419,7 @@ class AssetServiceTest extends TestContainersManager {
         SinergiaProperty prop2 = createBaseProperty("name2", idp2);
 
         ArrayList<SinergiaProperty> entityProperties = new ArrayList<>(Arrays.asList(prop1, prop2));
-        SinergiaEntity zoonEntity = createBaseEntity(ENTITY_NAME, entityProperties);
+        SinergiaEntity sinergiaEntity = createBaseEntity(ENTITY_NAME, entityProperties);
 
         SinergiaProcess zoonProcess = new SinergiaProcess();
         zoonProcess.setContainer("processContainer");
@@ -449,8 +449,8 @@ class AssetServiceTest extends TestContainersManager {
 
         SinergiaWorkflow zoonWorkflow = createBaseWorkflow("Test Workflow", "Test Workflow Label", zoonProcess);
 
-        zoonEntity.setWorkflows( new ArrayList<>(Arrays.asList(zoonWorkflow)));
-        zoonEntity.setDefaultWorkflowId(zoonWorkflow.getId());
+        sinergiaEntity.setWorkflows( new ArrayList<>(Arrays.asList(zoonWorkflow)));
+        sinergiaEntity.setDefaultWorkflowId(zoonWorkflow.getId());
 
         Workflow2Entity workflow2Entity = new Workflow2Entity();
         workflow2Entity.setId(new ObjectId());
@@ -466,22 +466,22 @@ class AssetServiceTest extends TestContainersManager {
         property2.setPropertyId(idp2);
         property2EntityService.save(property2, TENANT_ID, currentUser);
 
-        SinergiaEntity savedEntity = zoonEntityService.create(zoonEntity, TENANT_ID, currentUser);
-        zoonEntityModelId = savedEntity.getId();
+        SinergiaEntity savedEntity = sinergiaEntityService.create(sinergiaEntity, TENANT_ID, currentUser);
+        sinergiaEntityModelId = savedEntity.getId();
 
         // La lista asset accetta solo contenuti la cui entità è marcata come documento/asset.
         // Servono quindi due definizioni distinte: una asset e una nota.
         // Entità in Bozza di proposito: la classificazione non dipende dalla pubblicazione e la
         // creazione di un'entità PUBLISHED richiederebbe un workflow, qui non necessario.
         SinergiaEntity assetEntity = createBaseEntity(ASSET_ENTITY_NAME, new ArrayList<>());
-        assetEntity.setStatus(SinergiaEntity.ZoonEntityStatus.DRAFT);
-        assetEntity.setZoonDoc(true);
-        zoonEntityService.create(assetEntity, TENANT_ID, currentUser);
+        assetEntity.setStatus(SinergiaEntity.SinergiaEntityStatus.DRAFT);
+        assetEntity.setSinergiaDoc(true);
+        sinergiaEntityService.create(assetEntity, TENANT_ID, currentUser);
 
         SinergiaEntity noteEntity = createBaseEntity(NOTE_ENTITY_NAME, new ArrayList<>());
-        noteEntity.setStatus(SinergiaEntity.ZoonEntityStatus.DRAFT);
-        noteEntity.setZoonNote(true);
-        zoonEntityService.create(noteEntity, TENANT_ID, currentUser);
+        noteEntity.setStatus(SinergiaEntity.SinergiaEntityStatus.DRAFT);
+        noteEntity.setSinergiaNote(true);
+        sinergiaEntityService.create(noteEntity, TENANT_ID, currentUser);
     }
 
     // ============= TESTS =============
@@ -630,7 +630,7 @@ class AssetServiceTest extends TestContainersManager {
         Boolean respUpload = assetService.lockVersionableAsset(saved.getId().toString(), COLLECTION_NAME, TENANT_ID, currentUser);
         assertThat(respUpload).isTrue();
 
-        Item updated = zoonSDKService.getItemById(saved.getId(), COLLECTION_NAME, TENANT_ID);
+        Item updated = sinergiaSDKService.getItemById(saved.getId(), COLLECTION_NAME, TENANT_ID);
         assertThat((boolean) updated.getItemDTO().getData().get(PROPERTY_LOCKED)).isTrue();
     }
 
@@ -669,13 +669,13 @@ class AssetServiceTest extends TestContainersManager {
         Boolean respUpload = assetService.lockVersionableAsset(saved.getId().toString(), COLLECTION_NAME, TENANT_ID, currentUser);
         assertThat(respUpload).isTrue();
 
-        Item updated = zoonSDKService.getItemById(saved.getId(), COLLECTION_NAME, TENANT_ID);
+        Item updated = sinergiaSDKService.getItemById(saved.getId(), COLLECTION_NAME, TENANT_ID);
         assertThat((boolean) updated.getItemDTO().getData().get(PROPERTY_LOCKED)).isTrue();
 
         respUpload = assetService.unlockVersionableAsset(saved.getId().toString(), COLLECTION_NAME, TENANT_ID, currentUser);
         assertThat(respUpload).isTrue();
 
-        updated = zoonSDKService.getItemById(saved.getId(), COLLECTION_NAME, TENANT_ID);
+        updated = sinergiaSDKService.getItemById(saved.getId(), COLLECTION_NAME, TENANT_ID);
         assertThat((boolean) updated.getItemDTO().getData().get(PROPERTY_LOCKED)).isFalse();
     }
 
@@ -1193,25 +1193,25 @@ class AssetServiceTest extends TestContainersManager {
     }
 
     @Test
-    void getAssets_zoonEntityModelId_notExsist() {
+    void getAssets_sinergiaEntityModelId_notExsist() {
         Item item = new ItemBuilder()
                 .withEntityName("FAKE_ENTITY_NAME")
                 .withCurrentUser("testUser")
                 .build();
 
-        item.getItemDTO().getData().put("zoonEntityModelId", testId(getRandomInt()));
-        LinkedHashMap<String, Object> zoonFileAsset = new LinkedHashMap<>();
+        item.getItemDTO().getData().put("sinergiaEntityModelId", testId(getRandomInt()));
+        LinkedHashMap<String, Object> sinergiaFileAsset = new LinkedHashMap<>();
         LinkedHashMap<String, Object> assetProperty = new LinkedHashMap<>();
         assetProperty.put(ASSET_LIST, new ArrayList<>());
-        zoonFileAsset.put(ASSET, assetProperty);
-        item.getItemDTO().getData().put(PROPERTY_ZOON_FILE_ASSET, zoonFileAsset);
+        sinergiaFileAsset.put(ASSET, assetProperty);
+        item.getItemDTO().getData().put(PROPERTY_ZOON_FILE_ASSET, sinergiaFileAsset);
 
-        Assertions.assertThatThrownBy(() -> zoonSDKService.createItem(item, Map.of()))
+        Assertions.assertThatThrownBy(() -> sinergiaSDKService.createItem(item, Map.of()))
                 .isInstanceOf(ResourceNotFoundBusinessException.class);
     }
 
     @Test
-    void getAssets_zoonEntityModelId_ok() {
+    void getAssets_sinergiaEntityModelId_ok() {
         try {
             LinkedHashMap<String, Object> asset = new LinkedHashMap<>();
             asset.put("entityId", "13427f86-145a-41f9-b14a-108984eddbed");
@@ -1232,22 +1232,22 @@ class AssetServiceTest extends TestContainersManager {
             List<LinkedHashMap<String, Object>> assetList = new ArrayList<>();
             assetList.add(asset);
 
-            LinkedHashMap<String, Object> zoonFileAsset = new LinkedHashMap<>();
+            LinkedHashMap<String, Object> sinergiaFileAsset = new LinkedHashMap<>();
             LinkedHashMap<String, Object> assetProperty = new LinkedHashMap<>();
             assetProperty.put(ASSET_LIST, assetList);
             assetProperty.put("entityJcrName", ASSET_ENTITY_NAME);
-            zoonFileAsset.put(ASSET_ENTITY_NAME, assetProperty);
+            sinergiaFileAsset.put(ASSET_ENTITY_NAME, assetProperty);
 
             Item save = createAndSaveTestItem(new ItemBuilder()
                     .withEntityName(ENTITY_NAME)
-                    .withData("zoonEntityModelId", zoonEntityModelId)
-                    .withData(PROPERTY_ZOON_FILE_ASSET, zoonFileAsset)
+                    .withData("sinergiaEntityModelId", sinergiaEntityModelId)
+                    .withData(PROPERTY_ZOON_FILE_ASSET, sinergiaFileAsset)
                     .addUserInfoEntry(CURRENT_USER, "testUser")
                     .addUserInfoEntry(CURRENT_PROFILE, zoonProfile.getId().toHexString())
 
             );
 
-            save.getItemDTO().setZoonEntityModelId(zoonEntityModelId);
+            save.getItemDTO().setSinergiaEntityModelId(sinergiaEntityModelId);
 
             LinkedHashMap<String, Object> assetSaved = assetService.getAssets(save.getId().toString(), COLLECTION_NAME, TENANT_ID);
             assertThat(assetSaved).isNotNull();
@@ -1297,14 +1297,14 @@ class AssetServiceTest extends TestContainersManager {
             LinkedHashMap<String, Object> noteBucket = new LinkedHashMap<>();
             noteBucket.put(ASSET_LIST, new ArrayList<>(List.of(noteRow, legacyAssetRow)));
 
-            LinkedHashMap<String, Object> zoonFileAsset = new LinkedHashMap<>();
-            zoonFileAsset.put(ASSET_ENTITY_NAME, assetBucket);
-            zoonFileAsset.put(ASSET, noteBucket);
+            LinkedHashMap<String, Object> sinergiaFileAsset = new LinkedHashMap<>();
+            sinergiaFileAsset.put(ASSET_ENTITY_NAME, assetBucket);
+            sinergiaFileAsset.put(ASSET, noteBucket);
 
             Item save = createAndSaveTestItem(new ItemBuilder()
                     .withEntityName(ENTITY_NAME)
-                    .withData("zoonEntityModelId", zoonEntityModelId)
-                    .withData(PROPERTY_ZOON_FILE_ASSET, zoonFileAsset)
+                    .withData("sinergiaEntityModelId", sinergiaEntityModelId)
+                    .withData(PROPERTY_ZOON_FILE_ASSET, sinergiaFileAsset)
                     .addUserInfoEntry(CURRENT_USER, "testUser")
                     .addUserInfoEntry(CURRENT_PROFILE, zoonProfile.getId().toHexString())
             );

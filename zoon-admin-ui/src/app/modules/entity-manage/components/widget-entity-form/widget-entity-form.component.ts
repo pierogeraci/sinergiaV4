@@ -135,13 +135,13 @@ export class WidgetEntityFormComponent implements OnInit, OnDestroy {
       layouts: [null],
       jobs: [null],
       deliveryStatus: [this.draftDeliveryStatus],
-      zoonDoc: [false],
-      zoonEntity:[true],
+      sinergiaDoc: [false],
+      sinergiaEntity:[true],
       systemEntity: [false],
-      zoonNote:[false],
-      zoonAttachment: [false],
-      zoonTag: [false],
-      zoonFolder: [false],
+      sinergiaNote:[false],
+      sinergiaAttachment: [false],
+      sinergiaTag: [false],
+      sinergiaFolder: [false],
       // Default attivo: una nuova entità nasce raggiungibile dal Client, come prima
       // dell'introduzione del flag. Va spento solo per le entità usate come contenuto.
       showInClientCatalog: [true],
@@ -270,12 +270,12 @@ export class WidgetEntityFormComponent implements OnInit, OnDestroy {
       jobs: this.entityForm.get('jobs').value,
       deliveryStatus: this.entityForm.get('deliveryStatus').value,
       systemEntity: this.entityForm.get('systemEntity').value,
-      zoonDoc: this.entityForm.get('zoonDoc').value,
-      zoonEntity: this.entityForm.get("zoonEntity").value,
-      zoonNote: this.entityForm.get("zoonNote").value,
-      zoonAttachment: this.entityForm.get("zoonAttachment").value,
-      zoonTag: this.entityForm.get("zoonTag").value,
-      zoonFolder: this.entityForm.get('zoonFolder').value === true,
+      sinergiaDoc: this.entityForm.get('sinergiaDoc').value,
+      sinergiaEntity: this.entityForm.get("sinergiaEntity").value,
+      sinergiaNote: this.entityForm.get("sinergiaNote").value,
+      sinergiaAttachment: this.entityForm.get("sinergiaAttachment").value,
+      sinergiaTag: this.entityForm.get("sinergiaTag").value,
+      sinergiaFolder: this.entityForm.get('sinergiaFolder').value === true,
       showInClientCatalog: this.entityForm.get('showInClientCatalog').value === true,
       creatable: this.entityForm.get('creatable').value === true
     }
@@ -371,11 +371,11 @@ export class WidgetEntityFormComponent implements OnInit, OnDestroy {
     this.entityForm.get('layouts').setValue(this.entityObj.layouts);
     this.entityForm.get('jobs').setValue(this.entityObj.jobs);
     this.entityForm.get('deliveryStatus').setValue(this.entityObj.deliveryStatus);
-    this.entityForm.get('zoonDoc').setValue(this.entityObj.zoonDoc);
-    this.entityForm.get('zoonNote').setValue(this.entityObj.zoonNote === true);
-    this.entityForm.get('zoonAttachment').setValue(this.entityObj.zoonAttachment === true);
-    this.entityForm.get('zoonTag').setValue(this.entityObj.zoonTag === true);
-    this.entityForm.get('zoonFolder').setValue(this.entityObj.zoonFolder === true);
+    this.entityForm.get('sinergiaDoc').setValue(this.entityObj.sinergiaDoc);
+    this.entityForm.get('sinergiaNote').setValue(this.entityObj.sinergiaNote === true);
+    this.entityForm.get('sinergiaAttachment').setValue(this.entityObj.sinergiaAttachment === true);
+    this.entityForm.get('sinergiaTag').setValue(this.entityObj.sinergiaTag === true);
+    this.entityForm.get('sinergiaFolder').setValue(this.entityObj.sinergiaFolder === true);
     // Entità salvate prima del flag non hanno il campo: assente significa visibile.
     this.entityForm.get('showInClientCatalog').setValue(this.entityObj.showInClientCatalog !== false);
     this.entityForm.get('systemEntity').setValue(this.entityObj.systemEntity);
@@ -519,6 +519,6 @@ export class WidgetEntityFormComponent implements OnInit, OnDestroy {
    */
   onChangeEntityParent($event: MatSelectChange<any>): void {
     const selectedEntity = $event.value;
-    this.entityForm.get('zoonDoc').setValue(!!selectedEntity ? selectedEntity.zoonDoc : false);
+    this.entityForm.get('sinergiaDoc').setValue(!!selectedEntity ? selectedEntity.sinergiaDoc : false);
   }
 }

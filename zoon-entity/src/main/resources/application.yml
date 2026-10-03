@@ -1,7 +1,7 @@
 server:
   port: 8084
   servlet:
-    context-path: /zoon-entity
+    context-path: /sinergia-entity
 logging:
   level:
     org.springframework.web: OFF

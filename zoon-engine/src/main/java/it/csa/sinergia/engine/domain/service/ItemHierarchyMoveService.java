@@ -45,7 +45,7 @@ import static it.csa.sinergia.engine.infrastructure.codengine.utils.ConstCodeEng
 
 /**
  * Spostamento di un item nella gerarchia a cartelle (Fase 5) e riparazione delle catene
- * {@code zoonAncestors}.
+ * {@code sinergiaAncestors}.
  *
  * <p>Riusa gli stessi criteri di risoluzione fail-closed della Fase 4
  * ({@link ItemSaveService}): fan-out sulle collection delle entità applicative non di sistema
@@ -58,12 +58,12 @@ public class ItemHierarchyMoveService implements ItemHierarchyMoveUseCase {
 
     private final MongoDbOutputPort<ItemDocument> mongoDbOutputPort;
     private final ItemDocumentMapper itemDocumentMapper;
-    private final SinergiaEntityUseCase zoonEntityUseCase;
+    private final SinergiaEntityUseCase sinergiaEntityUseCase;
     /** Permessi effettivi (addable/removable) sui contenitori coinvolti nello spostamento. */
     private final ItemUseCase itemUseCase;
 
-    /** Stessa property configurabile della Fase 4: {@code zoonengine.config.hierarchy.max-depth}. */
-    @Value("${zoonengine.config.hierarchy.max-depth}")
+    /** Stessa property configurabile della Fase 4: {@code sinergia.engine.config.hierarchy.max-depth}. */
+    @Value("${sinergia.engine.config.hierarchy.max-depth}")
     private int hierarchyMaxDepth;
 
     /** Un solo record trovato per volta durante il fan-out: documento più collection di provenienza. */
@@ -106,8 +106,8 @@ public class ItemHierarchyMoveService implements ItemHierarchyMoveUseCase {
                         "Hierarchy move target not found: " + newParentId,
                         BUSINESS_RULE_VIOLATION_HIERARCHY_PARENT_NOT_FOUND_ERROR_CODE);
             }
-            List<ObjectId> targetAncestors = target.document().getZoonAncestors() != null
-                    ? target.document().getZoonAncestors() : new ArrayList<>();
+            List<ObjectId> targetAncestors = target.document().getSinergiaAncestors() != null
+                    ? target.document().getSinergiaAncestors() : new ArrayList<>();
             // Ciclo: spostare un nodo dentro un proprio discendente. Una singola verifica di
             // appartenenza sulla catena antenati del target, senza risalita applicativa.
             if (targetAncestors.contains(sourceId)) {
@@ -118,7 +118,7 @@ public class ItemHierarchyMoveService implements ItemHierarchyMoveUseCase {
 
             String targetEntityName = resolveEntityName(target.document());
             SinergiaEntity targetEntity = targetEntityName != null
-                    ? zoonEntityUseCase.findByNameLastVersion(targetEntityName, tenantId) : null;
+                    ? sinergiaEntityUseCase.findByNameLastVersion(targetEntityName, tenantId) : null;
             if (targetEntity == null) {
                 throw new BusinessRuleViolationException(
                         "Hierarchy move target entity not resolvable for item: " + newParentId,
@@ -130,7 +130,7 @@ public class ItemHierarchyMoveService implements ItemHierarchyMoveUseCase {
                     .map(SinergiaContent::getContent)
                     .filter(Objects::nonNull)
                     .anyMatch(content -> Objects.equals(
-                            HierarchyContentResolver.name(content, tenantId, zoonEntityUseCase), sourceEntityName));
+                            HierarchyContentResolver.name(content, tenantId, sinergiaEntityUseCase), sourceEntityName));
             if (!admitted) {
                 throw new BusinessRuleViolationException(
                         "Entity '" + sourceEntityName + "' is not an admitted byReference content of parent entity '"
@@ -157,7 +157,7 @@ public class ItemHierarchyMoveService implements ItemHierarchyMoveUseCase {
         // Se il nodo aveva già un padre, spostarlo via richiede il permesso "removable" su quel
         // padre per il tipo del nodo: altrimenti chi non può rimuovere un contenuto potrebbe
         // comunque farlo sparire dalla cartella spostandolo altrove.
-        ObjectId existingParentId = source.document().getZoonParentId();
+        ObjectId existingParentId = source.document().getSinergiaParentId();
         if (existingParentId != null) {
             ResolvedItem existingParent = findAcrossCollections(existingParentId, tenantId, candidateCollections);
             if (existingParent != null) {
@@ -176,9 +176,9 @@ public class ItemHierarchyMoveService implements ItemHierarchyMoveUseCase {
             }
         }
 
-        List<ObjectId> oldAncestors = source.document().getZoonAncestors() != null
-                ? source.document().getZoonAncestors() : new ArrayList<>();
-        ObjectId oldParentId = source.document().getZoonParentId();
+        List<ObjectId> oldAncestors = source.document().getSinergiaAncestors() != null
+                ? source.document().getSinergiaAncestors() : new ArrayList<>();
+        ObjectId oldParentId = source.document().getSinergiaParentId();
         if (newAncestors.equals(oldAncestors) && Objects.equals(newParentObjectId, oldParentId)) {
             // No-op: già nella posizione richiesta. Idempotente, nessuna scrittura necessaria.
             return itemDocumentMapper.outputObj2DomainObj(source.document());
@@ -202,8 +202,8 @@ public class ItemHierarchyMoveService implements ItemHierarchyMoveUseCase {
         // discendente troppo profondo dopo lo spostamento blocca l'intera operazione.
         List<List<ObjectId>> recomputedAncestors = new ArrayList<>(descendants.size());
         for (ResolvedItem descendant : descendants) {
-            List<ObjectId> currentChain = descendant.document().getZoonAncestors() != null
-                    ? descendant.document().getZoonAncestors() : new ArrayList<>();
+            List<ObjectId> currentChain = descendant.document().getSinergiaAncestors() != null
+                    ? descendant.document().getSinergiaAncestors() : new ArrayList<>();
             List<ObjectId> suffix = currentChain.size() > oldPrefixSize
                     ? new ArrayList<>(currentChain.subList(oldPrefixSize, currentChain.size()))
                     : new ArrayList<>();
@@ -218,12 +218,12 @@ public class ItemHierarchyMoveService implements ItemHierarchyMoveUseCase {
             recomputedAncestors.add(recomputed);
         }
 
-        // zoonParentId è la fonte di verità: si scrive per primo. Se il processo si interrompe
-        // dopo questo punto, il sottoalbero resta con zoonAncestors non allineato ma il job di
-        // riparazione lo ricostruisce da zoonParentId senza perdere la posizione del nodo spostato.
+        // sinergiaParentId è la fonte di verità: si scrive per primo. Se il processo si interrompe
+        // dopo questo punto, il sottoalbero resta con sinergiaAncestors non allineato ma il job di
+        // riparazione lo ricostruisce da sinergiaParentId senza perdere la posizione del nodo spostato.
         String currentUser = currentUserInfo != null ? (String) currentUserInfo.get(CURRENT_USER) : null;
-        source.document().setZoonParentId(newParentObjectId);
-        source.document().setZoonAncestors(newAncestors);
+        source.document().setSinergiaParentId(newParentObjectId);
+        source.document().setSinergiaAncestors(newAncestors);
         if (currentUser != null) {
             source.document().setModificationUser(currentUser);
         }
@@ -233,10 +233,10 @@ public class ItemHierarchyMoveService implements ItemHierarchyMoveUseCase {
         for (int i = 0; i < descendants.size(); i++) {
             ResolvedItem descendant = descendants.get(i);
             List<ObjectId> recomputed = recomputedAncestors.get(i);
-            if (recomputed.equals(descendant.document().getZoonAncestors())) {
+            if (recomputed.equals(descendant.document().getSinergiaAncestors())) {
                 continue;
             }
-            descendant.document().setZoonAncestors(recomputed);
+            descendant.document().setSinergiaAncestors(recomputed);
             mongoDbOutputPort.update(descendant.document(), tenantId, descendant.collectionName());
         }
 
@@ -274,13 +274,13 @@ public class ItemHierarchyMoveService implements ItemHierarchyMoveUseCase {
             result.incrementInspected();
             List<ObjectId> recomputed = recomputeAncestorsFromParentChain(resolved.document(), byId, result);
             if (recomputed == null) {
-                // Padre non risolvibile: segnalato come orfano, zoonAncestors non toccato.
+                // Padre non risolvibile: segnalato come orfano, sinergiaAncestors non toccato.
                 continue;
             }
-            List<ObjectId> current = resolved.document().getZoonAncestors() != null
-                    ? resolved.document().getZoonAncestors() : new ArrayList<>();
+            List<ObjectId> current = resolved.document().getSinergiaAncestors() != null
+                    ? resolved.document().getSinergiaAncestors() : new ArrayList<>();
             if (!recomputed.equals(current)) {
-                resolved.document().setZoonAncestors(recomputed);
+                resolved.document().setSinergiaAncestors(recomputed);
                 mongoDbOutputPort.update(resolved.document(), tenantId, resolved.collectionName());
                 result.incrementRepaired();
             }
@@ -304,7 +304,7 @@ public class ItemHierarchyMoveService implements ItemHierarchyMoveUseCase {
                     BUSINESS_RULE_VIOLATION_HIERARCHY_SOURCE_NOT_FOUND_ERROR_CODE);
         }
 
-        // Discendenti selezionati in un colpo solo via zoonAncestors, senza filtro ACE: chi non
+        // Discendenti selezionati in un colpo solo via sinergiaAncestors, senza filtro ACE: chi non
         // vede un figlio per ACE non deve comunque riuscire a cancellare il padre nascondendolo.
         List<ResolvedItem> descendants = findDescendantsAcrossCollections(sourceId, tenantId, candidateCollections);
         if (!descendants.isEmpty() && !cascade) {
@@ -331,7 +331,7 @@ public class ItemHierarchyMoveService implements ItemHierarchyMoveUseCase {
     }
 
     /**
-     * Ricalcola la catena antenati di {@code document} risalendo {@code zoonParentId} finché non
+     * Ricalcola la catena antenati di {@code document} risalendo {@code sinergiaParentId} finché non
      * raggiunge la radice, usando l'indice {@code byId} già caricato in memoria. Restituisce
      * {@code null} — e registra l'orfano nel risultato — se un padre della catena non risolve.
      */
@@ -339,7 +339,7 @@ public class ItemHierarchyMoveService implements ItemHierarchyMoveUseCase {
             ItemHierarchyRepairResult result) {
         List<ObjectId> chain = new ArrayList<>();
         java.util.Set<String> visited = new java.util.HashSet<>();
-        ObjectId parentId = document.getZoonParentId();
+        ObjectId parentId = document.getSinergiaParentId();
         while (parentId != null) {
             String parentHex = parentId.toHexString();
             if (!visited.add(parentHex)) {
@@ -353,7 +353,7 @@ public class ItemHierarchyMoveService implements ItemHierarchyMoveUseCase {
                 return null;
             }
             chain.add(0, parentId);
-            parentId = parent.document().getZoonParentId();
+            parentId = parent.document().getSinergiaParentId();
         }
         return chain;
     }
@@ -364,7 +364,7 @@ public class ItemHierarchyMoveService implements ItemHierarchyMoveUseCase {
     }
 
     private List<String> resolveCandidateCollections(String tenantId) {
-        List<SinergiaEntity> entities = zoonEntityUseCase.findAllZoonEntityModel(tenantId);
+        List<SinergiaEntity> entities = sinergiaEntityUseCase.findAllSinergiaEntityModel(tenantId);
         if (entities == null) {
             return List.of();
         }

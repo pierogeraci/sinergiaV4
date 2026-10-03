@@ -76,7 +76,7 @@ export class ZoonWidgetEntityHttpService {
     // everything else is dropped before sending to the backend to prevent NPE on
     // SearchFilter.getFieldName().equals(...) in ItemService.
     // The free-text search box produces a "generalEntity" RSQL-style filter:
-    // translate it into the engine's "zoonGeneralSearch" SearchFilter instead of dropping it.
+    // translate it into the engine's "sinergiaGeneralSearch" SearchFilter instead of dropping it.
     const toSearchFilter = (f: any): any | null => {
       if (f === null || typeof f !== 'object') {
         return null; // string separators ("AND"/"OR")
@@ -148,7 +148,7 @@ export class ZoonWidgetEntityHttpService {
       // free-text from the global search input ("general"; TAG/ASSET variants search the same text)
       if (f.type === 'general' && typeof f.rsqlSF === 'string' && f.rsqlSF.trim() !== '' && f.rsqlPF === 'general') {
         return {
-          fieldName: 'zoonGeneralSearch',
+          fieldName: 'sinergiaGeneralSearch',
           operationType: 'EQ',
           logicalCondition: 'AND',
           value: f.rsqlSF.trim()
@@ -159,7 +159,7 @@ export class ZoonWidgetEntityHttpService {
       if (f.type === 'general' && f.rsqlPF === 'generalTAG' &&
           typeof f.rsqlSF === 'string' && f.rsqlSF.trim() !== '') {
         return {
-          fieldName: 'zoonTagSearch',
+          fieldName: 'sinergiaTagSearch',
           operationType: 'EQ',
           logicalCondition: 'AND',
           value: f.rsqlSF.trim()
@@ -171,7 +171,7 @@ export class ZoonWidgetEntityHttpService {
       if (f.type === 'general' && f.rsqlPF === 'generalASSET' &&
           typeof f.rsqlSF === 'string' && f.rsqlSF.trim() !== '') {
         return {
-          fieldName: 'zoonAssetSearch',
+          fieldName: 'sinergiaAssetSearch',
           operationType: 'EQ',
           logicalCondition: 'AND',
           value: f.rsqlSF.trim()
@@ -179,7 +179,7 @@ export class ZoonWidgetEntityHttpService {
       }
       if (f.type === 'generalEntity' && typeof f.rsqlSF === 'string' && f.rsqlSF.trim() !== '') {
         return {
-          fieldName: 'zoonGeneralSearch',
+          fieldName: 'sinergiaGeneralSearch',
           operationType: 'EQ',
           logicalCondition: 'AND',
           value: f.rsqlSF.trim()
@@ -226,7 +226,7 @@ export class ZoonWidgetEntityHttpService {
     }, []);
 
     // Folder hierarchy: when a folder is selected in the tree panel the list must show that
-    // folder's direct content. The engine expands 'zoonParentSearch' into a filter on the
+    // folder's direct content. The engine expands 'sinergiaParentSearch' into a filter on the
     // item's parent and widens the search to every entity that can live inside a folder,
     // so the filter is added here instead of being modelled as a sidebar/property filter.
     // Checked against null/undefined, not truthiness: an empty id means "a folder is selected
@@ -234,7 +234,7 @@ export class ZoonWidgetEntityHttpService {
     // instead of silently turning into "no folder filter", i.e. the whole list.
     if (parentId !== null && parentId !== undefined) {
       flatFilters.push({
-        fieldName: 'zoonParentSearch',
+        fieldName: 'sinergiaParentSearch',
         operationType: 'EQ',
         logicalCondition: 'AND',
         value: parentId

@@ -54,34 +54,34 @@ public class SinergiaEntityListener implements SinergiaAsyncEventListener<Regist
             // I dati del CloudEvent sono serializzati come byte JSON (vedi SinergiaEvent):
             // il cast a JsonParser fallirebbe sempre con ClassCastException a runtime.
             com.fasterxml.jackson.databind.JsonNode eventData = objectMapper.readTree(data.toBytes());
-            SinergiaEntity zoonEntity = objectMapper.treeToValue(eventData, SinergiaEntity.class);
+            SinergiaEntity sinergiaEntity = objectMapper.treeToValue(eventData, SinergiaEntity.class);
             if (eventData.hasNonNull("syncEntityId")) {
-                zoonEntity.setId(new ObjectId(eventData.get("syncEntityId").asText()));
+                sinergiaEntity.setId(new ObjectId(eventData.get("syncEntityId").asText()));
             }
             switch (eventType) {
                 case ZOON_ENTITY_CREATED, ZOON_ENTITY_UPDATED -> {
                     Map<String, Object> body = new HashMap<>();
-                    body.put(ENTITY_ID, zoonEntity.getId());
-                    body.put(ENTITY_TYPE, zoonEntity.getEntityName());
-                    body.put("creatable", zoonEntity.isCreatable());
+                    body.put(ENTITY_ID, sinergiaEntity.getId());
+                    body.put(ENTITY_TYPE, sinergiaEntity.getEntityName());
+                    body.put("creatable", sinergiaEntity.isCreatable());
                     // Gerarchia a cartelle (Fase 8): il Client instrada le entità cartella verso
                     // una pagina dedicata invece della lista standard.
-                    body.put("zoonFolder", zoonEntity.isZoonFolder());
+                    body.put("sinergiaFolder", sinergiaEntity.isSinergiaFolder());
                     // Invia anche le definizioni delle proprietà: servono a zoon-entity per
                     // costruire fieldset e componenti della form (le entità engine-native
                     // non esistono nel JCR, quindi mapEntity non può recuperarle da lì).
-                    body.put("properties", buildPropertiesPayload(zoonEntity));
-                    body.put("assets", buildAssetsPayload(zoonEntity));
+                    body.put("properties", buildPropertiesPayload(sinergiaEntity));
+                    body.put("assets", buildAssetsPayload(sinergiaEntity));
                     Map<String, String> header = new HashMap<>();
                     header.put(ID_ORGANIZATION, tenantId);
-                    restTemplateService.put(constEvent.getUrlEntityZoonEntity(), header, body, Object.class);
+                    restTemplateService.put(constEvent.getUrlEntitySinergiaEntity(), header, body, Object.class);
                 }
                 case ZOON_ENTITY_DELETED -> {
                     Map<String, String> header = new HashMap<>();
-                    header.put(ENTITY_ID, zoonEntity.getId().toString());
-                    header.put(ENTITY_TYPE, zoonEntity.getEntityName());
+                    header.put(ENTITY_ID, sinergiaEntity.getId().toString());
+                    header.put(ENTITY_TYPE, sinergiaEntity.getEntityName());
                     header.put(ID_ORGANIZATION, tenantId);
-                    restTemplateService.delete(constEvent.getUrlEntityZoonEntity(), header);
+                    restTemplateService.delete(constEvent.getUrlEntitySinergiaEntity(), header);
                 }
                 default ->
                         throw new BusinessRuleViolationException("Invalid Event Type", BUSINESS_RULE_VIOLATION_INVALID_EVENT_TYPE_ERROR_CODE);
@@ -91,14 +91,14 @@ public class SinergiaEntityListener implements SinergiaAsyncEventListener<Regist
 
 
         } catch (Exception e) {
-            log.error("Error procesando RegisterZoonEntityEvent: {}", e.getMessage(), e);
+            log.error("Error procesando RegisterSinergiaEntityEvent: {}", e.getMessage(), e);
             String errorMessage = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
             errorMessage = errorMessage.replaceAll("[\\r\\n]+", " ");
             if (errorMessage.length() > 300) {
                 errorMessage = errorMessage.substring(0, 300);
             }
             eventStoreAdapter.updateEventAsInError(cloudEvent.getId(), tenantId, errorMessage);
-            throw new TechnicalException("Error procesando RegisterZoonEntityEvent", TECHNICAL_ERROR_FAILED_CALLING_MICROSERVICE_ERROR_CODE, e);
+            throw new TechnicalException("Error procesando RegisterSinergiaEntityEvent", TECHNICAL_ERROR_FAILED_CALLING_MICROSERVICE_ERROR_CODE, e);
         }
     }
 
@@ -107,12 +107,12 @@ public class SinergiaEntityListener implements SinergiaAsyncEventListener<Regist
      * Serve per creare fieldset e componenti della form per le entità engine-native,
      * che non sono presenti nel JCR.
      */
-    private List<Map<String, Object>> buildPropertiesPayload(SinergiaEntity zoonEntity) {
+    private List<Map<String, Object>> buildPropertiesPayload(SinergiaEntity sinergiaEntity) {
         List<Map<String, Object>> propertyList = new ArrayList<>();
-        if (zoonEntity.getProperties() == null) {
+        if (sinergiaEntity.getProperties() == null) {
             return propertyList;
         }
-        for (SinergiaProperty property : zoonEntity.getProperties()) {
+        for (SinergiaProperty property : sinergiaEntity.getProperties()) {
             // Le sotto-proprietà strutturate non sono gestite dal fallback
             if (property == null || property.getStructuredId() != null) {
                 continue;
@@ -136,12 +136,12 @@ public class SinergiaEntityListener implements SinergiaAsyncEventListener<Regist
         return propertyList;
     }
 
-    private List<Map<String, Object>> buildAssetsPayload(SinergiaEntity zoonEntity) {
+    private List<Map<String, Object>> buildAssetsPayload(SinergiaEntity sinergiaEntity) {
         List<Map<String, Object>> assetList = new ArrayList<>();
-        if (zoonEntity.getContents() == null) {
+        if (sinergiaEntity.getContents() == null) {
             return assetList;
         }
-        for (SinergiaContent content : zoonEntity.getContents()) {
+        for (SinergiaContent content : sinergiaEntity.getContents()) {
             // Referenced contents belong to the hierarchy, never to the embedded-file form.
             if (content == null || Boolean.TRUE.equals(content.getByReference())
                     || content.getContent() == null || content.getContent().getName() == null) {

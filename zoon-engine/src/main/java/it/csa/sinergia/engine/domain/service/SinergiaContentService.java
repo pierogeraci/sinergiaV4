@@ -17,8 +17,8 @@ import static it.csa.sinergia.engine.domain.exception.BusinessExceptionErrorCode
 
 public class SinergiaContentService implements SinergiaContentUseCase {
 
-    private final SinergiaEntityUseCase zoonEntityUseCase;
-    private final SinergiaEntityHierarchyListUseCase zoonEntityHierarchyListUseCase;
+    private final SinergiaEntityUseCase sinergiaEntityUseCase;
+    private final SinergiaEntityHierarchyListUseCase sinergiaEntityHierarchyListUseCase;
     private final SinergiaPermissionUseCase zoonPermissionUseCase;
     private final Content2EntityUseCase content2EntityUseCase;
     private final Component2PermissionUseCase component2PermissionUseCase;
@@ -27,9 +27,9 @@ public class SinergiaContentService implements SinergiaContentUseCase {
     private final Layout2EntityUseCase layout2EntityUseCase;
     private final EventHandler eventOutputPort;
 
-    public SinergiaContentService(SinergiaEntityUseCase zoonEntityUseCase, SinergiaEntityHierarchyListUseCase zoonEntityHierarchyListUseCase, SinergiaPermissionUseCase zoonPermissionUseCase, Content2EntityUseCase content2EntityUseCase, Component2PermissionUseCase component2PermissionUseCase, Component2LayoutUseCase component2LayoutUseCase, Permission2EntityUseCase permission2entityUseCase, Layout2EntityUseCase layout2EntityUseCase, EventHandler eventOutputPort) {
-        this.zoonEntityUseCase = zoonEntityUseCase;
-        this.zoonEntityHierarchyListUseCase = zoonEntityHierarchyListUseCase;
+    public SinergiaContentService(SinergiaEntityUseCase sinergiaEntityUseCase, SinergiaEntityHierarchyListUseCase sinergiaEntityHierarchyListUseCase, SinergiaPermissionUseCase zoonPermissionUseCase, Content2EntityUseCase content2EntityUseCase, Component2PermissionUseCase component2PermissionUseCase, Component2LayoutUseCase component2LayoutUseCase, Permission2EntityUseCase permission2entityUseCase, Layout2EntityUseCase layout2EntityUseCase, EventHandler eventOutputPort) {
+        this.sinergiaEntityUseCase = sinergiaEntityUseCase;
+        this.sinergiaEntityHierarchyListUseCase = sinergiaEntityHierarchyListUseCase;
         this.zoonPermissionUseCase = zoonPermissionUseCase;
         this.content2EntityUseCase = content2EntityUseCase;
         this.component2PermissionUseCase = component2PermissionUseCase;
@@ -45,8 +45,8 @@ public class SinergiaContentService implements SinergiaContentUseCase {
         validateZoonContentForCreation(zoonContent, entityId);
 
         // Validate existence of target entity and content reference before creating relations
-        SinergiaEntity targetEntity = zoonEntityUseCase.findById(entityId, tenantId);
-        SinergiaEntity contentReference = zoonEntityUseCase.findById(zoonContent.getContent().getId(), tenantId);
+        SinergiaEntity targetEntity = sinergiaEntityUseCase.findById(entityId, tenantId);
+        SinergiaEntity contentReference = sinergiaEntityUseCase.findById(zoonContent.getContent().getId(), tenantId);
 
         if (zoonContent.getId() == null) {
             zoonContent.setId(new ObjectId());
@@ -58,7 +58,7 @@ public class SinergiaContentService implements SinergiaContentUseCase {
 
         // FIX: resolve the content reference's name/labels BEFORE the SinergiaContent is added to the
         // entity and persisted. Previously this enrichment happened only on the object returned to
-        // the caller, after zoonEntityUseCase.update() had already persisted the entity with the raw
+        // the caller, after sinergiaEntityUseCase.update() had already persisted the entity with the raw
         // request's Reference (id only, name null) — leaving contentName permanently missing in Mongo
         // and breaking any consumer (e.g. hierarchy creation options) that matches by content name
         // instead of re-resolving it from contentId.
@@ -72,13 +72,13 @@ public class SinergiaContentService implements SinergiaContentUseCase {
         // Operate only on the target entity for creation (no propagation to children)
         SinergiaEntity affectedEntity = targetEntity;
         if (affectedEntity.getContents().stream().anyMatch(content -> content.getContent().getName().equals(zoonContent.getContent().getName()))) {
-            throw new BusinessRuleViolationException("ZoonEntity with id " + entityId.toHexString() + " already has a content with name " + zoonContent.getContent().getName(), BUSINESS_RULE_VIOLATION_CONTENT_ALREADY_EXSISTS_ERROR_CODE);
+            throw new BusinessRuleViolationException("SinergiaEntity with id " + entityId.toHexString() + " already has a content with name " + zoonContent.getContent().getName(), BUSINESS_RULE_VIOLATION_CONTENT_ALREADY_EXSISTS_ERROR_CODE);
         }
 
         affectedEntity.getContents().add(zoonContent);
-        SinergiaEntity newEntity = zoonEntityUseCase.update(affectedEntity, tenantId, currentUser);
+        SinergiaEntity newEntity = sinergiaEntityUseCase.update(affectedEntity, tenantId, currentUser);
         if (newEntity == null) {
-            throw new BusinessRuleViolationException("Failed to update ZoonEntity with ID " + entityId, BUSINESS_RULE_VIOLATION_FAILED_UPDATE_ZOON_ENTITY_ERROR_CODE);
+            throw new BusinessRuleViolationException("Failed to update SinergiaEntity with ID " + entityId, BUSINESS_RULE_VIOLATION_FAILED_UPDATE_ZOON_ENTITY_ERROR_CODE);
         }
 
         // Create component relations for permissions and layouts
@@ -116,7 +116,7 @@ public class SinergiaContentService implements SinergiaContentUseCase {
         // the entity's contents (see the matching fix in create()). Without this, the entity was
         // persisted with the raw request's Reference (id only, name null), leaving contentName
         // permanently missing in Mongo for updated contents too.
-        SinergiaEntity contentReferenceForEnrichment = zoonEntityUseCase.findById(zoonContent.getContent().getId(), tenantId);
+        SinergiaEntity contentReferenceForEnrichment = sinergiaEntityUseCase.findById(zoonContent.getContent().getId(), tenantId);
         zoonContent.setContent(new Reference(contentReferenceForEnrichment.getId(), contentReferenceForEnrichment.getEntityName(),
                 contentReferenceForEnrichment.getLabelSingle().getIt(), contentReferenceForEnrichment.getLabelSingle().getEn(),
                 zoonContent.getContent().getIncludeDescendants()));
@@ -131,29 +131,29 @@ public class SinergiaContentService implements SinergiaContentUseCase {
 
         // Control propagation to descendants based on includeDescendants flag in the request (defaults to false if null)
         Boolean includeDescendants = Optional.ofNullable(zoonContent.getContent() != null ? zoonContent.getContent().getIncludeDescendants() : null).orElse(false);
-        List<ObjectId> affectedZoonEntityIds = new ArrayList<>();
+        List<ObjectId> affectedSinergiaEntityIds = new ArrayList<>();
         if (includeDescendants) {
-            affectedZoonEntityIds.addAll(findAllChildZoonEntityIds(entityId, tenantId));
+            affectedSinergiaEntityIds.addAll(findAllChildSinergiaEntityIds(entityId, tenantId));
         }
         // Always include the current entity
-        affectedZoonEntityIds.add(entityId);
+        affectedSinergiaEntityIds.add(entityId);
 
         SinergiaEntity newEntity = null;
 
-        for (ObjectId affectedZoonEntityId : affectedZoonEntityIds) {
-            SinergiaEntity affectedEntity = zoonEntityUseCase.findById(affectedZoonEntityId, tenantId);
+        for (ObjectId affectedSinergiaEntityId : affectedSinergiaEntityIds) {
+            SinergiaEntity affectedEntity = sinergiaEntityUseCase.findById(affectedSinergiaEntityId, tenantId);
 
             updateEntityContents(affectedEntity, oldContentId, zoonContent);
             updateEntityPermissions(affectedEntity, permissionMap, newComponent2Permission, oldComponent2Permission, tenantId, currentUser);
             removePermissionLinks(affectedEntity.getPermissions(), permissionMap, tenantId, currentUser);
             updateEntityLayout(affectedEntity, oldContentId, newContentId, tenantId, currentUser);
 
-            SinergiaEntity updatedZoonEntity = zoonEntityUseCase.update(affectedEntity, tenantId, currentUser);
-            if (updatedZoonEntity == null) {
-                throw new BusinessRuleViolationException("Failed to update ZoonEntity with ID " + affectedZoonEntityId, BUSINESS_RULE_VIOLATION_FAILED_UPDATE_ZOON_ENTITY_ERROR_CODE);
+            SinergiaEntity updatedSinergiaEntity = sinergiaEntityUseCase.update(affectedEntity, tenantId, currentUser);
+            if (updatedSinergiaEntity == null) {
+                throw new BusinessRuleViolationException("Failed to update SinergiaEntity with ID " + affectedSinergiaEntityId, BUSINESS_RULE_VIOLATION_FAILED_UPDATE_ZOON_ENTITY_ERROR_CODE);
             }
-            if (affectedZoonEntityId.equals(entityId)) {
-                newEntity = updatedZoonEntity;
+            if (affectedSinergiaEntityId.equals(entityId)) {
+                newEntity = updatedSinergiaEntity;
             }
         }
 
@@ -161,14 +161,14 @@ public class SinergiaContentService implements SinergiaContentUseCase {
         // relazione Content2Entity; senza questa bonifica la relazione precedente resta a DB con le
         // vecchie versioni dell'entità contenitore, e la cascata content→entity finiva per seguirle
         // provando a riversionare entità non più correnti.
-        cleanupObsoleteContentRelation(existingRelation, affectedZoonEntityIds, tenantId, currentUser);
+        cleanupObsoleteContentRelation(existingRelation, affectedSinergiaEntityIds, tenantId, currentUser);
 
         ObjectId newEntityId = newEntity.getId();
         String newEntityName = newEntity.getEntityName();
         String newEntityLabelIT = newEntity.getLabelSingle().getIt();
         String newEntityLabelEN = newEntity.getLabelSingle().getEn();
 
-        SinergiaEntity contentReference = zoonEntityUseCase.findById(zoonContent.getContent().getId(), tenantId);
+        SinergiaEntity contentReference = sinergiaEntityUseCase.findById(zoonContent.getContent().getId(), tenantId);
         ObjectId contentReferenceId = contentReference.getId();
         String contentReferenceName = contentReference.getEntityName();
         String contentReferenceLabelIT = contentReference.getLabelSingle().getIt();
@@ -193,7 +193,7 @@ public class SinergiaContentService implements SinergiaContentUseCase {
             throw new ResourceNotFoundBusinessException("Content with ID " + contentId + " not found for entity ID " + entityId, RESOURCE_NOT_FOUND_ERROR_CODE);
         }
 
-        return zoonEntityUseCase.findById(entityId, tenantId).getContents().stream()
+        return sinergiaEntityUseCase.findById(entityId, tenantId).getContents().stream()
                 .filter(content -> content.getId().equals(contentId))
                 .findFirst()
                 .orElseThrow(() -> new ResourceNotFoundBusinessException("Content with ID " + contentId + " not found", RESOURCE_NOT_FOUND_ERROR_CODE));
@@ -204,7 +204,7 @@ public class SinergiaContentService implements SinergiaContentUseCase {
         if (entityId == null) {
             throw new IllegalArgumentException(OBJECT_ID_NULL_ERROR_CODE);
         }
-        SinergiaEntity entity = zoonEntityUseCase.findById(entityId, tenantId);
+        SinergiaEntity entity = sinergiaEntityUseCase.findById(entityId, tenantId);
         if (entity == null) {
             throw new ResourceNotFoundBusinessException("Entity with ID " + entityId + " not found", RESOURCE_NOT_FOUND_ERROR_CODE);
         }
@@ -229,19 +229,19 @@ public class SinergiaContentService implements SinergiaContentUseCase {
                 oldComponent2Permission.getChildrenIds(), contentId, tenantId, currentUser
         );
 
-        List<ObjectId> affectedZoonEntityIds = findAllChildZoonEntityIds(entityId, tenantId);
-        affectedZoonEntityIds.add(entityId);
+        List<ObjectId> affectedSinergiaEntityIds = findAllChildSinergiaEntityIds(entityId, tenantId);
+        affectedSinergiaEntityIds.add(entityId);
 
         SinergiaEntity newEntity = null;
 
-        for (ObjectId affectedZoonEntityId : affectedZoonEntityIds) {
-            SinergiaEntity affectedEntity = zoonEntityUseCase.findById(affectedZoonEntityId, tenantId);
+        for (ObjectId affectedSinergiaEntityId : affectedSinergiaEntityIds) {
+            SinergiaEntity affectedEntity = sinergiaEntityUseCase.findById(affectedSinergiaEntityId, tenantId);
 
             boolean removed = affectedEntity.getContents().removeIf(content -> content.getId().equals(contentId));
             if (removed) {
-                SinergiaEntity updatedZoonEntity = zoonEntityUseCase.update(affectedEntity, tenantId, currentUser);
-                if (affectedZoonEntityId.equals(entityId)) {
-                    newEntity = updatedZoonEntity;
+                SinergiaEntity updatedSinergiaEntity = sinergiaEntityUseCase.update(affectedEntity, tenantId, currentUser);
+                if (affectedSinergiaEntityId.equals(entityId)) {
+                    newEntity = updatedSinergiaEntity;
                 }
             }
             updatePermissionsInEntity(affectedEntity, oldComponent2Permission, permissionMap, tenantId, currentUser);
@@ -257,8 +257,8 @@ public class SinergiaContentService implements SinergiaContentUseCase {
         return newEntity;
     }
 
-    private List<ObjectId> findAllChildZoonEntityIds(ObjectId zoonEntityId, String tenantId) {
-        return zoonEntityHierarchyListUseCase.findByEntityId(zoonEntityId, tenantId).getChildrenIds();
+    private List<ObjectId> findAllChildSinergiaEntityIds(ObjectId sinergiaEntityId, String tenantId) {
+        return sinergiaEntityHierarchyListUseCase.findByEntityId(sinergiaEntityId, tenantId).getChildrenIds();
     }
 
     private Content2Entity createNewContent2EntityRelation(SinergiaContent zoonContent, String tenantId, String currentUser) {
@@ -271,14 +271,14 @@ public class SinergiaContentService implements SinergiaContentUseCase {
      * e la elimina se non resta più alcun legame vivo. Evita l'accumulo di relazioni
      * contenuto→entità obsolete che puntano a versioni non più correnti del contenitore.
      */
-    private void cleanupObsoleteContentRelation(Content2Entity obsoleteRelation, List<ObjectId> affectedZoonEntityIds, String tenantId, String currentUser) {
+    private void cleanupObsoleteContentRelation(Content2Entity obsoleteRelation, List<ObjectId> affectedSinergiaEntityIds, String tenantId, String currentUser) {
         if (obsoleteRelation == null) {
             return;
         }
-        for (ObjectId affectedZoonEntityId : affectedZoonEntityIds) {
+        for (ObjectId affectedSinergiaEntityId : affectedSinergiaEntityIds) {
             Content2Entity current = content2EntityUseCase.findById(obsoleteRelation.getId(), tenantId);
-            if (current.getChildrenIds() != null && current.getChildrenIds().contains(affectedZoonEntityId)) {
-                content2EntityUseCase.removeChildFromContent(obsoleteRelation.getId(), affectedZoonEntityId, tenantId, currentUser);
+            if (current.getChildrenIds() != null && current.getChildrenIds().contains(affectedSinergiaEntityId)) {
+                content2EntityUseCase.removeChildFromContent(obsoleteRelation.getId(), affectedSinergiaEntityId, tenantId, currentUser);
             }
         }
         Content2Entity current = content2EntityUseCase.findById(obsoleteRelation.getId(), tenantId);
@@ -287,21 +287,21 @@ public class SinergiaContentService implements SinergiaContentUseCase {
         }
     }
 
-    private void validateZoonContentForCreation(SinergiaContent zoonContent, ObjectId zoonEntityId) {
+    private void validateZoonContentForCreation(SinergiaContent zoonContent, ObjectId sinergiaEntityId) {
         if (zoonContent == null) {
             throw new IllegalArgumentException(OBJECT_PARAMETER_NULL_ERROR_CODE);
         }
         if (zoonContent.getId() == null || zoonContent.getId().toHexString().isEmpty()) {
             zoonContent.setId(new ObjectId());
         }
-        if (zoonEntityId == null || zoonEntityId.toHexString().isEmpty()) {
+        if (sinergiaEntityId == null || sinergiaEntityId.toHexString().isEmpty()) {
             throw new IllegalArgumentException(OBJECT_ID_NULL_ERROR_CODE);
         }
         if (zoonContent.getContent() == null || zoonContent.getContent().getId() == null || zoonContent.getContent().getId().toHexString().isEmpty()) {
             throw new IllegalArgumentException(OBJECT_ID_NULL_ERROR_CODE);
         }
         if (zoonContent.getEntity() == null || zoonContent.getEntity().getId() == null || zoonContent.getEntity().getId().toHexString().isEmpty()) {
-            zoonContent.setEntity(new Reference(zoonEntityId, null, null, null, null));
+            zoonContent.setEntity(new Reference(sinergiaEntityId, null, null, null, null));
         }
     }
 

@@ -15,12 +15,12 @@ public class ConstEvent {
     @Value("${microservice.entity}")
     private String hostEntity;
 
-    public static final String ZOON_APPLICATION_ROLE_CREATED = "ZoonApplicationRoleCreated";
-    public static final String ZOON_APPLICATION_ROLE_UPDATED = "ZoonApplicationRoleUpdated";
-    public static final String ZOON_APPLICATION_ROLE_DELETED = "ZoonApplicationRoleDeleted";
-    public static final String ZOON_ENTITY_CREATED = "ZoonEntityCreated";
-    public static final String ZOON_ENTITY_UPDATED = "ZoonEntityUpdated";
-    public static final String ZOON_ENTITY_DELETED = "ZoonEntityDeleted";
+    public static final String ZOON_APPLICATION_ROLE_CREATED = "SinergiaApplicationRoleCreated";
+    public static final String ZOON_APPLICATION_ROLE_UPDATED = "SinergiaApplicationRoleUpdated";
+    public static final String ZOON_APPLICATION_ROLE_DELETED = "SinergiaApplicationRoleDeleted";
+    public static final String ZOON_ENTITY_CREATED = "SinergiaEntityCreated";
+    public static final String ZOON_ENTITY_UPDATED = "SinergiaEntityUpdated";
+    public static final String ZOON_ENTITY_DELETED = "SinergiaEntityDeleted";
     public static final String CREATE = "CREATE";
     public static final String UPDATE = "UPDATE";
     public static final String DELETE = "DELETE";
@@ -41,7 +41,7 @@ public class ConstEvent {
         return this.hostCore + "/core/roleDefinitions/";
     }
 
-    public String getUrlEntityZoonEntity() {
+    public String getUrlEntitySinergiaEntity() {
         return this.hostEntity + "/sync/entity/";
     }
 

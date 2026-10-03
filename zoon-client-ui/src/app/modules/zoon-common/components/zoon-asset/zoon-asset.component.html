@@ -56,7 +56,7 @@
           </div>
 
           <!-- asset version -->
-          <div *ngSwitchCase="'zoonAssetVersion'" class="text-truncate d-flex align-items-center">
+          <div *ngSwitchCase="'sinergiaAssetVersion'" class="text-truncate d-flex align-items-center">
             <!-- input field for new asset-->
             <ng-container *ngIf="!assetData.jcrUUID">
                 <div class="zs-width--44 ms-1 me-3">
@@ -70,7 +70,7 @@
             <!-- version number for assets already loaded-->
             <ng-container *ngIf="assetData.jcrUUID && !assetData.modifyForServer">
               <p  class="mb-0 zs-width--64 text-center">
-                {{assetData['zoonAssetVersion']}}
+                {{assetData['sinergiaAssetVersion']}}
               </p>
             </ng-container>
 

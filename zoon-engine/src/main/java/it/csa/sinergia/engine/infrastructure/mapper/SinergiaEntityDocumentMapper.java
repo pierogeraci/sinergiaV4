@@ -103,12 +103,12 @@ public class SinergiaEntityDocumentMapper implements DomainObj2OutputObjMapper<S
             document.setLayouts(new ArrayList<>());
         }
         document.setTasks(domain.getTasks());
-        document.setZoonEntity(domain.isZoonEntity());
-        document.setZoonNote(domain.isZoonNote());
-        document.setZoonAttachment(domain.isZoonAttachment());
-        document.setZoonTag(domain.isZoonTag());
-        document.setZoonDoc(domain.isZoonDoc());
-        document.setZoonFolder(domain.isZoonFolder());
+        document.setSinergiaEntity(domain.isSinergiaEntity());
+        document.setSinergiaNote(domain.isSinergiaNote());
+        document.setSinergiaAttachment(domain.isSinergiaAttachment());
+        document.setSinergiaTag(domain.isSinergiaTag());
+        document.setSinergiaDoc(domain.isSinergiaDoc());
+        document.setSinergiaFolder(domain.isSinergiaFolder());
         // Pass-through: null resta null sul documento e vale come visibile in lettura.
         document.setShowInClientCatalog(domain.getShowInClientCatalog());
         document.setSystemEntity(domain.isSystemEntity());
@@ -125,89 +125,89 @@ public class SinergiaEntityDocumentMapper implements DomainObj2OutputObjMapper<S
     @Override
     public SinergiaEntity outputObj2DomainObj(SinergiaEntityDocument entity) {
 
-        SinergiaEntity zoonEntity = new SinergiaEntity();
-        zoonEntity.setId(entity.getId());
-        zoonEntity.setEntityName(entity.getEntityName());
-        zoonEntity.setEntityId(entity.getId());
-        zoonEntity.setParentId(entity.getParentId());
-        zoonEntity.setLabelSingle(new Multilingual(entity.getLabelSingleIT(), entity.getLabelSingleEN()));
-        zoonEntity.setLabelMulti(new Multilingual(entity.getLabelMultiIT(), entity.getLabelMultiEN()));
-        zoonEntity.setSearchable(entity.isSearchable());
-        zoonEntity.setCreatable(entity.isCreatable());
-        zoonEntity.setCustom(entity.isCustom());
-        zoonEntity.setIcon(entity.getIcon());
-        zoonEntity.setColor(entity.getColor());
-        zoonEntity.setValidationRuleId(entity.getValidationRuleId());
-        zoonEntity.setSecurityRuleId(entity.getSecurityRuleId());
-        zoonEntity.setTitleRuleId(entity.getTitleRuleId());
-        zoonEntity.setJsScript(entity.getJsScript());
+        SinergiaEntity sinergiaEntity = new SinergiaEntity();
+        sinergiaEntity.setId(entity.getId());
+        sinergiaEntity.setEntityName(entity.getEntityName());
+        sinergiaEntity.setEntityId(entity.getId());
+        sinergiaEntity.setParentId(entity.getParentId());
+        sinergiaEntity.setLabelSingle(new Multilingual(entity.getLabelSingleIT(), entity.getLabelSingleEN()));
+        sinergiaEntity.setLabelMulti(new Multilingual(entity.getLabelMultiIT(), entity.getLabelMultiEN()));
+        sinergiaEntity.setSearchable(entity.isSearchable());
+        sinergiaEntity.setCreatable(entity.isCreatable());
+        sinergiaEntity.setCustom(entity.isCustom());
+        sinergiaEntity.setIcon(entity.getIcon());
+        sinergiaEntity.setColor(entity.getColor());
+        sinergiaEntity.setValidationRuleId(entity.getValidationRuleId());
+        sinergiaEntity.setSecurityRuleId(entity.getSecurityRuleId());
+        sinergiaEntity.setTitleRuleId(entity.getTitleRuleId());
+        sinergiaEntity.setJsScript(entity.getJsScript());
         if (entity.getTemplateHtml() != null) {
-            zoonEntity.setTemplateHtml(SinergiaEntity.ZoonEntityTemplate.valueOf(entity.getTemplateHtml()));
+            sinergiaEntity.setTemplateHtml(SinergiaEntity.SinergiaEntityTemplate.valueOf(entity.getTemplateHtml()));
         }
-        zoonEntity.setJsScript(entity.getJsScript());
-        zoonEntity.setDefaultLayoutId(entity.getDefaultLayoutId());
-        zoonEntity.setDefaultWorkflowId(entity.getDefaultWorkflowId());
+        sinergiaEntity.setJsScript(entity.getJsScript());
+        sinergiaEntity.setDefaultLayoutId(entity.getDefaultLayoutId());
+        sinergiaEntity.setDefaultWorkflowId(entity.getDefaultWorkflowId());
         if (entity.getProperties() != null) {
-            zoonEntity.setProperties(new java.util.ArrayList<>(entity.getProperties().stream().map(zoonPropertyMapper::outputObj2DomainObj).toList()));
+            sinergiaEntity.setProperties(new java.util.ArrayList<>(entity.getProperties().stream().map(zoonPropertyMapper::outputObj2DomainObj).toList()));
         } else {
-            zoonEntity.setProperties(new ArrayList<>());
+            sinergiaEntity.setProperties(new ArrayList<>());
         }
         if (entity.getStructuredProperties() != null) {
-            zoonEntity.setStructuredProperties(new java.util.ArrayList<>(entity.getStructuredProperties().stream().map(zoonStructuredPropertyMapper::outputObj2DomainObj).toList()));
+            sinergiaEntity.setStructuredProperties(new java.util.ArrayList<>(entity.getStructuredProperties().stream().map(zoonStructuredPropertyMapper::outputObj2DomainObj).toList()));
         } else {
-            zoonEntity.setStructuredProperties(new ArrayList<>());
+            sinergiaEntity.setStructuredProperties(new ArrayList<>());
         }
         if (entity.getJobs() != null) {
-            zoonEntity.setJobs(new java.util.ArrayList<>(entity.getJobs().stream().map(zoonJobMapper::outputObj2DomainObj).toList()));
+            sinergiaEntity.setJobs(new java.util.ArrayList<>(entity.getJobs().stream().map(zoonJobMapper::outputObj2DomainObj).toList()));
         } else {
-            zoonEntity.setJobs(new ArrayList<>());
+            sinergiaEntity.setJobs(new ArrayList<>());
         }
         if (entity.getActions() != null) {
-            zoonEntity.setActions(new java.util.ArrayList<>(entity.getActions().stream().map(zoonActionMapper::outputObj2DomainObj).toList()));
+            sinergiaEntity.setActions(new java.util.ArrayList<>(entity.getActions().stream().map(zoonActionMapper::outputObj2DomainObj).toList()));
         } else {
-            zoonEntity.setActions(new ArrayList<>());
+            sinergiaEntity.setActions(new ArrayList<>());
         }
         if (entity.getPermissions() != null) {
-            zoonEntity.setPermissions(new java.util.ArrayList<>(entity.getPermissions().stream().map(zoonPermissionMapper::outputObj2DomainObj).toList()));
+            sinergiaEntity.setPermissions(new java.util.ArrayList<>(entity.getPermissions().stream().map(zoonPermissionMapper::outputObj2DomainObj).toList()));
         } else {
-            zoonEntity.setPermissions(new ArrayList<>());
+            sinergiaEntity.setPermissions(new ArrayList<>());
         }
         if (entity.getContents() != null) {
-            zoonEntity.setContents(new java.util.ArrayList<>(entity.getContents().stream().map(zoonContentMapper::outputObj2DomainObj).toList()));
+            sinergiaEntity.setContents(new java.util.ArrayList<>(entity.getContents().stream().map(zoonContentMapper::outputObj2DomainObj).toList()));
         } else {
-            zoonEntity.setContents(new ArrayList<>());
+            sinergiaEntity.setContents(new ArrayList<>());
         }
         if (entity.getWorkflows() != null) {
-            zoonEntity.setWorkflows(new java.util.ArrayList<>(entity.getWorkflows().stream().map(zoonWorkflowMapper::outputObj2DomainObj).toList()));
+            sinergiaEntity.setWorkflows(new java.util.ArrayList<>(entity.getWorkflows().stream().map(zoonWorkflowMapper::outputObj2DomainObj).toList()));
         } else {
-            zoonEntity.setWorkflows(new ArrayList<>());
+            sinergiaEntity.setWorkflows(new ArrayList<>());
         }
         if (entity.getPolicies() != null) {
-            zoonEntity.setPolicies(new java.util.ArrayList<>(entity.getPolicies().stream().map(zoonPolicyMapper::outputObj2DomainObj).toList()));
+            sinergiaEntity.setPolicies(new java.util.ArrayList<>(entity.getPolicies().stream().map(zoonPolicyMapper::outputObj2DomainObj).toList()));
         } else {
-            zoonEntity.setPolicies(new ArrayList<>());
+            sinergiaEntity.setPolicies(new ArrayList<>());
         }
         if (entity.getLayouts() != null) {
-            zoonEntity.setLayouts(new java.util.ArrayList<>(entity.getLayouts().stream().map(zoonLayoutMapper::outputObj2DomainObj).toList()));
+            sinergiaEntity.setLayouts(new java.util.ArrayList<>(entity.getLayouts().stream().map(zoonLayoutMapper::outputObj2DomainObj).toList()));
         } else {
-            zoonEntity.setLayouts(new ArrayList<>());
+            sinergiaEntity.setLayouts(new ArrayList<>());
         }
-        zoonEntity.setTasks(entity.getTasks());
-        zoonEntity.setZoonEntity(entity.isZoonEntity());
-        zoonEntity.setZoonNote(entity.isZoonNote());
-        zoonEntity.setZoonAttachment(entity.isZoonAttachment());
-        zoonEntity.setZoonTag(entity.isZoonTag());
-        zoonEntity.setZoonDoc(entity.isZoonDoc());
-        zoonEntity.setZoonFolder(entity.isZoonFolder());
+        sinergiaEntity.setTasks(entity.getTasks());
+        sinergiaEntity.setSinergiaEntity(entity.isSinergiaEntity());
+        sinergiaEntity.setSinergiaNote(entity.isSinergiaNote());
+        sinergiaEntity.setSinergiaAttachment(entity.isSinergiaAttachment());
+        sinergiaEntity.setSinergiaTag(entity.isSinergiaTag());
+        sinergiaEntity.setSinergiaDoc(entity.isSinergiaDoc());
+        sinergiaEntity.setSinergiaFolder(entity.isSinergiaFolder());
         // Documenti salvati prima del flag: null resta null e vale come visibile (isShownInClientCatalog).
-        zoonEntity.setShowInClientCatalog(entity.getShowInClientCatalog());
-        zoonEntity.setSystemEntity(entity.isSystemEntity());
-        zoonEntity.setStatus(entity.getStatus());
-        zoonEntity.setModificationUser(entity.getModificationUser());
-        zoonEntity.setCreationUser(entity.getCreationUser());
-        zoonEntity.setModificationDate(entity.getModificationDate());
-        zoonEntity.setCreationDate(entity.getCreationDate());
+        sinergiaEntity.setShowInClientCatalog(entity.getShowInClientCatalog());
+        sinergiaEntity.setSystemEntity(entity.isSystemEntity());
+        sinergiaEntity.setStatus(entity.getStatus());
+        sinergiaEntity.setModificationUser(entity.getModificationUser());
+        sinergiaEntity.setCreationUser(entity.getCreationUser());
+        sinergiaEntity.setModificationDate(entity.getModificationDate());
+        sinergiaEntity.setCreationDate(entity.getCreationDate());
 
-        return zoonEntity;
+        return sinergiaEntity;
     }
 }

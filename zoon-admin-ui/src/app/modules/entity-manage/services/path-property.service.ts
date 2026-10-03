@@ -15,7 +15,7 @@ export class PathPropertyService {
   private _property = "/property";
   private _structured_property = "/structuredproperty";
   private _assign = "/assign";
-  private _base = 'api/zoonentity';
+  private _base = 'api/sinergiaentity';
   private _structuredId = '/{structuredId}';
 
   /**

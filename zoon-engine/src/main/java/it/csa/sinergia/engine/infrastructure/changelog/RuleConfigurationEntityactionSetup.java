@@ -23,7 +23,7 @@ public class RuleConfigurationEntityactionSetup {
     }
 
     private static final String COLLECTION_NAME = "RuleConfigurationDocument";
-    private static final String DATABASE_NAME = "ZoonEngine";
+    private static final String DATABASE_NAME = "SinergiaEngine";
 
     @Execution
     public void changeSet() {

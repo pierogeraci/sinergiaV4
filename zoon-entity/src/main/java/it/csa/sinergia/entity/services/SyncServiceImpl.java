@@ -101,7 +101,7 @@ public class SyncServiceImpl implements SyncService {
         this.translations = labelTranslationService.getLabelTranslation();
         if (activeSyncOrganization) {
             // Sincronizzazione dell'Entità del tipo (3) Organizzatione
-            if (entityService.deleteEntityByOwnerAndZoonType(idOrganization, ConstantsParameters.ZOON_TYPE_ORGANIZATION_ENTITY)) {
+            if (entityService.deleteEntityByOwnerAndSinergiaType(idOrganization, ConstantsParameters.ZOON_TYPE_ORGANIZATION_ENTITY)) {
                 try {
                     syncOrganizationEntity(idOrganization);
                     response.put("syncOrganization", Boolean.TRUE);
@@ -113,10 +113,10 @@ public class SyncServiceImpl implements SyncService {
         }
         if (activeSyncEntity) {
             // Sincronizzazione dell'Entità del tipo (0) Sistema e (2) SinergiaEntity e Figli (Entità personalizzate per ogni Organizzazione/Cliente)
-            if (entityService.deleteEntityByOwnerAndZoonType(idOrganization, ConstantsParameters.ZOON_TYPE_SYSTEM_ENTITY) && entityService.deleteEntityByOwnerAndZoonType(idOrganization, ConstantsParameters.ZOON_TYPE_ZOON_ENTITY_AND_CHILD)) {
+            if (entityService.deleteEntityByOwnerAndSinergiaType(idOrganization, ConstantsParameters.ZOON_TYPE_SYSTEM_ENTITY) && entityService.deleteEntityByOwnerAndSinergiaType(idOrganization, ConstantsParameters.ZOON_TYPE_ZOON_ENTITY_AND_CHILD)) {
                 try {
-                    syncZoonDocAndChildrenEntity(idOrganization);
-                    syncZoonEntityAndChildrenEntity(idOrganization);
+                    syncSinergiaDocAndChildrenEntity(idOrganization);
+                    syncSinergiaEntityAndChildrenEntity(idOrganization);
                     response.put("syncEntity", Boolean.TRUE);
                 } catch (Exception ex) {
                     response.put("syncEntity", Boolean.FALSE);
@@ -126,7 +126,7 @@ public class SyncServiceImpl implements SyncService {
         }
         if (activeSyncWidgets) {
             // Sincronizzazione dell'Entità del tipo (1) Widgets
-            if (entityService.deleteEntityByOwnerAndZoonType(idOrganization, ConstantsParameters.ZOON_TYPE_WIDGET_ENTITY)) {
+            if (entityService.deleteEntityByOwnerAndSinergiaType(idOrganization, ConstantsParameters.ZOON_TYPE_WIDGET_ENTITY)) {
                 try {
                     syncWidgets(idOrganization);
                     response.put("syncWidgets", Boolean.TRUE);
@@ -143,7 +143,7 @@ public class SyncServiceImpl implements SyncService {
     }
 
     @Override
-    public JcrEntityDTO syncZoonEntityCustom(Map<String, Object> objectDTO) {
+    public JcrEntityDTO syncSinergiaEntityCustom(Map<String, Object> objectDTO) {
         FrameworkServerConfigDTO frameworkServerConfig = RequestContext.getContext().getFrameworkServerConfig();
         Long idOrganization;
         if (frameworkServerConfig != null) {
@@ -152,7 +152,7 @@ public class SyncServiceImpl implements SyncService {
             // Fallback per le chiamate sync provenienti dall'engine in modo asincrono:
             // l'engine non invia l'header FrameworkServerConfigDTO → il context è null.
             // In un sistema single-tenant l'organizzazione ha sempre id=1.
-            log.warn("syncZoonEntityCustom: frameworkServerConfig null (sync da engine). Uso idOrganization=1 (fallback single-tenant).");
+            log.warn("syncSinergiaEntityCustom: frameworkServerConfig null (sync da engine). Uso idOrganization=1 (fallback single-tenant).");
             idOrganization = 1L;
         }
         String entityType = String.valueOf(objectDTO.get("entityType"));
@@ -163,12 +163,12 @@ public class SyncServiceImpl implements SyncService {
             // Per le entità create dal motore (engine) il JCR non conosce l'entità:
             // mapEntity fallisce perché la chiamata Framework /entity-types/{entityType} restituisce errore.
             // Fallback: crea o lascia intatta la riga in ana_ent_tab senza passare per JCR.
-            log.warn("syncZoonEntityCustom: mapEntity fallito per '{}' (entità engine-native): {}. Fallback su upsert diretto.", entityType, e.getMessage());
+            log.warn("syncSinergiaEntityCustom: mapEntity fallito per '{}' (entità engine-native): {}. Fallback su upsert diretto.", entityType, e.getMessage());
             Entity existing = entityService.getEntityByNameAndIdOwner(entityType, idOrganization);
             if (existing == null) {
                 Entity newEntity = createMinimalEngineEntity(idOrganization, entityType);
                 entityService.saveEntity(newEntity);
-                log.info("syncZoonEntityCustom: creata riga minimale in ana_ent_tab per entità engine '{}'.", entityType);
+                log.info("syncSinergiaEntityCustom: creata riga minimale in ana_ent_tab per entità engine '{}'.", entityType);
             }
         }
         // Aggiorna flg_cre dalla preferenza salvata nel motore (engine MongoDB)
@@ -182,11 +182,11 @@ public class SyncServiceImpl implements SyncService {
         }
         // Aggiorna flg_folder dal flag "entità di tipo cartella" salvato nel motore (gerarchia a
         // cartelle, Fase 8). Stessa logica di creatable: propagato ad ogni sync entità.
-        Object zoonFolderObj = objectDTO.get("zoonFolder");
-        if (zoonFolderObj != null) {
+        Object sinergiaFolderObj = objectDTO.get("sinergiaFolder");
+        if (sinergiaFolderObj != null) {
             Entity entity = entityService.getEntityByNameAndIdOwner(entityType, idOrganization);
             if (entity != null) {
-                entity.setFolder(Boolean.TRUE.equals(zoonFolderObj) ? Constants.IS_ACTIVE.getValue() : Constants.NOT_ACTIVE.getValue());
+                entity.setFolder(Boolean.TRUE.equals(sinergiaFolderObj) ? Constants.IS_ACTIVE.getValue() : Constants.NOT_ACTIVE.getValue());
                 entityService.saveEntity(entity);
             }
         }
@@ -429,10 +429,10 @@ public class SyncServiceImpl implements SyncService {
         entity.setColor("");
         entity.setIcon("fa fa-file");
         entity.setVersionable(Constants.NOT_ACTIVE.getValue());
-        entity.setZoonType(ConstantsParameters.ZOON_TYPE_ZOON_ENTITY_AND_CHILD);
+        entity.setSinergiaType(ConstantsParameters.ZOON_TYPE_ZOON_ENTITY_AND_CHILD);
         entity.setCreatable(Constants.NOT_ACTIVE.getValue());
         // flg_folder is NOT NULL: the first insert happens before the incoming
-        // zoonFolder value is applied in syncZoonEntityCustom.
+        // sinergiaFolder value is applied in syncSinergiaEntityCustom.
         entity.setFolder(Constants.NOT_ACTIVE.getValue());
         entity.setUseFilter(Constants.IS_ACTIVE.getValue());
         entity.setHiddenFilter(Constants.NOT_ACTIVE.getValue());
@@ -455,15 +455,15 @@ public class SyncServiceImpl implements SyncService {
 
 
     private void syncWidgets(Long idOrganization) {
-        List<LinkedHashMap<String, Object>> zoonEntityProperty = loadZoonEntityProperty(idOrganization);
+        List<LinkedHashMap<String, Object>> sinergiaEntityProperty = loadSinergiaEntityProperty(idOrganization);
         saveWidgetMyProfile(idOrganization);
         saveWidgetMyToDoList(idOrganization);
         saveWidgetOtherActivities(idOrganization);
         saveWidgetInfo(idOrganization);
         saveWidgetUserHistory(idOrganization);
-        saveWidgetMyFavoritesItems(idOrganization, zoonEntityProperty);
-        saveWidgetMyItems(idOrganization, zoonEntityProperty);
-        saveWidgetCommonSearch(idOrganization, zoonEntityProperty);
+        saveWidgetMyFavoritesItems(idOrganization, sinergiaEntityProperty);
+        saveWidgetMyItems(idOrganization, sinergiaEntityProperty);
+        saveWidgetCommonSearch(idOrganization, sinergiaEntityProperty);
 
     }
 
@@ -476,7 +476,7 @@ public class SyncServiceImpl implements SyncService {
         mapEntity(idOrganization, ConstantsParameters.ENTITY_ORGANIZATION_GROUP, ConstantsParameters.ZOON_TYPE_ORGANIZATION_ENTITY, Constants.NOT_ACTIVE.getValue(), Constants.NOT_ACTIVE.getValue(), Constants.NOT_ACTIVE.getValue(), Constants.NOT_ACTIVE.getValue(), false);
     }
 
-    private void syncZoonEntityAndChildrenEntity(Long idOrganization) {
+    private void syncSinergiaEntityAndChildrenEntity(Long idOrganization) {
         JcrEntityDTO zoonJcrEntityDTO = mapEntity(idOrganization, ConstantsParameters.ENTITY_ZOON_ENTITY, ConstantsParameters.ZOON_TYPE_SYSTEM_ENTITY, Constants.NOT_ACTIVE.getValue(), Constants.NOT_ACTIVE.getValue(), Constants.IS_ACTIVE.getValue(), Constants.NOT_ACTIVE.getValue(), true);
         for (NameDTO childrenNode : zoonJcrEntityDTO.getChildrenNodes()) {
             String entityType = childrenNode.getName();
@@ -484,7 +484,7 @@ public class SyncServiceImpl implements SyncService {
         }
     }
 
-    private void syncZoonDocAndChildrenEntity(Long idOrganization) {
+    private void syncSinergiaDocAndChildrenEntity(Long idOrganization) {
         JcrEntityDTO zoonJcrEntityDTO = mapEntity(idOrganization, ConstantsParameters.ENTITY_ZOON_DOC, ConstantsParameters.ZOON_TYPE_SYSTEM_ENTITY, Constants.IS_ACTIVE.getValue(), Constants.NOT_ACTIVE.getValue(), Constants.IS_ACTIVE.getValue(), Constants.NOT_ACTIVE.getValue(), true);
         for (NameDTO childrenNode : zoonJcrEntityDTO.getChildrenNodes()) {
             String entityType = childrenNode.getName();
@@ -492,11 +492,11 @@ public class SyncServiceImpl implements SyncService {
         }
     }
 
-    private JcrEntityDTO mapEntity(Long idOrganization, String entityType, String zoonType, String showColumnMultipleSelection, String showColumnFavorite, String showColumnentityName, String showColumnAction, boolean systemPath) {
+    private JcrEntityDTO mapEntity(Long idOrganization, String entityType, String sinergiaType, String showColumnMultipleSelection, String showColumnFavorite, String showColumnentityName, String showColumnAction, boolean systemPath) {
         entityFieldsetList = new ArrayList<>();
         JcrEntityDTO jcrEntityDTO = jcrGetConfigurationService.getEntity(entityType);
         String containerId = jcrGetConfigurationService.getcontainerId(entityType);
-        Entity entity = saveEntity(idOrganization, jcrEntityDTO, containerId, zoonType, showColumnFavorite, showColumnMultipleSelection, showColumnentityName, showColumnAction, systemPath);
+        Entity entity = saveEntity(idOrganization, jcrEntityDTO, containerId, sinergiaType, showColumnFavorite, showColumnMultipleSelection, showColumnentityName, showColumnAction, systemPath);
         PropertiesDTO[] propertiesDTOArray = jcrGetConfigurationService.getProperties(entityType);
         String layoutName = jcrEntityDTO.getDetailTemplateLayoutNode() != null ? jcrEntityDTO.getDetailTemplateLayoutNode().getName() : null;
         LayoutDTO layoutDTO = jcrGetConfigurationService.getLayout(entity, layoutName);
@@ -571,7 +571,7 @@ public class SyncServiceImpl implements SyncService {
         }
     }
 
-    private Entity saveEntity(Long idOrganization, JcrEntityDTO jcrEntityDTO, String containerId, String zoonType, String showColumnFavorite, String showColumnMultipleSelection, String showColumnentityName, String showColumnAction, boolean systemPath) {
+    private Entity saveEntity(Long idOrganization, JcrEntityDTO jcrEntityDTO, String containerId, String sinergiaType, String showColumnFavorite, String showColumnMultipleSelection, String showColumnentityName, String showColumnAction, boolean systemPath) {
         Entity entity = new Entity();
         entity.setIdOwner(idOrganization);
         entity.setItemId(jcrEntityDTO.getItemId());
@@ -590,7 +590,7 @@ public class SyncServiceImpl implements SyncService {
         entity.setTitleMultilingual(jcrEntityDTO.getlabelTranslations().toString());
         entity.setSubtitleMultilingual(jcrEntityDTO.getLabelPluralTranslations().toString());
         entity.setPreLoadingCode(jcrEntityDTO.getPreLoadingCode());
-        entity.setZoonType(zoonType);
+        entity.setSinergiaType(sinergiaType);
         entity.setUseFilter(Constants.IS_ACTIVE.getValue());
         entity.setHiddenFilter(Constants.NOT_ACTIVE.getValue());
         entity.setOpenFilter(Constants.IS_ACTIVE.getValue());
@@ -932,7 +932,7 @@ public class SyncServiceImpl implements SyncService {
         entityService.saveEntity(entity);
     }
 
-    private void saveWidgetMyFavoritesItems(Long idOrganization, List<LinkedHashMap<String, Object>> zoonEntityProperty) {
+    private void saveWidgetMyFavoritesItems(Long idOrganization, List<LinkedHashMap<String, Object>> sinergiaEntityProperty) {
         Entity entity = initializeEntityWidget(idOrganization);
         entity.setCreatable(Constants.NOT_ACTIVE.getValue());
         entity.setLabelMultilingual(new Multilingual("Favoriti", "My Favorites").toString());
@@ -946,10 +946,10 @@ public class SyncServiceImpl implements SyncService {
         entity.setShowColumnentityName(Constants.IS_ACTIVE.getValue());
         entity = entityService.saveEntity(entity);
 
-        saveZoonEntityPropertyInWidget(entity, zoonEntityProperty);
+        saveSinergiaEntityPropertyInWidget(entity, sinergiaEntityProperty);
     }
 
-    private void saveWidgetMyItems(Long idOrganization, List<LinkedHashMap<String, Object>> zoonEntity) {
+    private void saveWidgetMyItems(Long idOrganization, List<LinkedHashMap<String, Object>> sinergiaEntity) {
         Entity entity = initializeEntityWidget(idOrganization);
         entity.setCreatable(Constants.NOT_ACTIVE.getValue());
         entity.setLabelMultilingual(new Multilingual("Items in Evidenza", "Featured Items").toString());
@@ -965,10 +965,10 @@ public class SyncServiceImpl implements SyncService {
         entity.setShowColumnAction(Constants.IS_ACTIVE.getValue());
         entity = entityService.saveEntity(entity);
 
-        saveZoonEntityPropertyInWidget(entity, zoonEntity);
+        saveSinergiaEntityPropertyInWidget(entity, sinergiaEntity);
     }
 
-    private void saveWidgetCommonSearch(Long idOrganization, List<LinkedHashMap<String, Object>> zoonEntity) {
+    private void saveWidgetCommonSearch(Long idOrganization, List<LinkedHashMap<String, Object>> sinergiaEntity) {
         Entity entity = initializeEntityWidget(idOrganization);
         entity.setCreatable(Constants.NOT_ACTIVE.getValue());
         entity.setLabelMultilingual(new Multilingual("Risultati della ricerca", "Search results").toString());
@@ -985,42 +985,42 @@ public class SyncServiceImpl implements SyncService {
         entity.setShowColumnMatchingSearch(Constants.IS_ACTIVE.getValue());
         entity = entityService.saveEntity(entity);
 
-        saveZoonEntityPropertyInWidget(entity, zoonEntity);
+        saveSinergiaEntityPropertyInWidget(entity, sinergiaEntity);
     }
 
-    private List<LinkedHashMap<String, Object>> loadZoonEntityProperty(Long idOrganization) {
+    private List<LinkedHashMap<String, Object>> loadSinergiaEntityProperty(Long idOrganization) {
         Entity entity = entityService.getEntityByNameAndIdOwner(ConstantsParameters.ENTITY_ZOON_ENTITY, idOrganization);
-        List<LinkedHashMap<String, Object>> zoonEntityPropertyList = new ArrayList<>();
+        List<LinkedHashMap<String, Object>> sinergiaEntityPropertyList = new ArrayList<>();
         List<EntityComponent> propertyList = entityComponentService.getComponentsByIdEntity(entity.getId());
         for (EntityComponent entityComponentD : propertyList) {
-            LinkedHashMap<String, Object> zoonEntityProperty = new LinkedHashMap<>();
+            LinkedHashMap<String, Object> sinergiaEntityProperty = new LinkedHashMap<>();
             EntityComponent entityComponent = new EntityComponent(entityComponentD);
             entityComponent.setIdEntity(null);
             entityComponent.setIdEntityComponentFormConfig(null);
-            zoonEntityProperty.put(EntityComponent.class.toString(), entityComponent);
+            sinergiaEntityProperty.put(EntityComponent.class.toString(), entityComponent);
             EntityComponentTableConfig entityComponentTableConfig = null;
             if (entityComponent.getIdEntityComponentTableConfig() != null) {
                 entityComponentTableConfig = new EntityComponentTableConfig(entityComponentTableConfigService.getByPK(entityComponent.getIdEntityComponentTableConfig()));
                 entityComponentTableConfig.setId(null);
                 entityComponent.setIdEntityComponentTableConfig(null);
             }
-            zoonEntityProperty.put(EntityComponentTableConfig.class.toString(), entityComponentTableConfig);
+            sinergiaEntityProperty.put(EntityComponentTableConfig.class.toString(), entityComponentTableConfig);
             EntityComponentWidget entityComponentWidget = null;
             if (entityComponent.getIdEntityComponentWidget() != null) {
                 entityComponentWidget = new EntityComponentWidget(entityComponentWidgetService.getByPK(entityComponent.getIdEntityComponentWidget()));
                 entityComponentWidget.setId(null);
                 entityComponent.setIdEntityComponentWidget(null);
             }
-            zoonEntityProperty.put(EntityComponentWidget.class.toString(), entityComponentWidget);
-            zoonEntityPropertyList.add(zoonEntityProperty);
+            sinergiaEntityProperty.put(EntityComponentWidget.class.toString(), entityComponentWidget);
+            sinergiaEntityPropertyList.add(sinergiaEntityProperty);
         }
-        return zoonEntityPropertyList;
+        return sinergiaEntityPropertyList;
     }
 
-    private void saveZoonEntityPropertyInWidget(Entity entity, List<LinkedHashMap<String, Object>> zoonEntityPropertyList) {
+    private void saveSinergiaEntityPropertyInWidget(Entity entity, List<LinkedHashMap<String, Object>> sinergiaEntityPropertyList) {
         LinkedHashMap<Long, Long> oldAndNewId = new LinkedHashMap<>();
-        for (LinkedHashMap<String, Object> zoonEntityProperty : zoonEntityPropertyList) {
-            EntityComponent entityComponent = new EntityComponent((EntityComponent) zoonEntityProperty.get(EntityComponent.class.toString()));
+        for (LinkedHashMap<String, Object> sinergiaEntityProperty : sinergiaEntityPropertyList) {
+            EntityComponent entityComponent = new EntityComponent((EntityComponent) sinergiaEntityProperty.get(EntityComponent.class.toString()));
             Long oldId = entityComponent.getId();
             entityComponent.setId(null);
             Long idPropertyRelated = entityComponent.getIdComponentRelated();
@@ -1028,13 +1028,13 @@ public class SyncServiceImpl implements SyncService {
                 entityComponent.setIdComponentRelated(oldAndNewId.get(idPropertyRelated));
             }
             entityComponent.setIdEntity(entity.getId());
-            EntityComponentWidget entityComponentWidget = (EntityComponentWidget) zoonEntityProperty.get(EntityComponentWidget.class.toString());
+            EntityComponentWidget entityComponentWidget = (EntityComponentWidget) sinergiaEntityProperty.get(EntityComponentWidget.class.toString());
             if (entityComponentWidget != null) {
                 EntityComponentWidget entityComponentWidgetCopy = new EntityComponentWidget(entityComponentWidget);
                 entityComponentWidgetCopy = entityComponentWidgetService.saveEntityComponentWidget(entityComponentWidgetCopy);
                 entityComponent.setIdEntityComponentWidget(entityComponentWidgetCopy.getId());
             }
-            EntityComponentTableConfig entityComponentTableConfig = (EntityComponentTableConfig) zoonEntityProperty.get(EntityComponentTableConfig.class.toString());
+            EntityComponentTableConfig entityComponentTableConfig = (EntityComponentTableConfig) sinergiaEntityProperty.get(EntityComponentTableConfig.class.toString());
             if (entityComponentTableConfig != null) {
                 EntityComponentTableConfig entityComponentTableConfigCopy = new EntityComponentTableConfig(entityComponentTableConfig);
                 entityComponentTableConfigCopy.setVisible(Constants.NOT_ACTIVE.getValue());
@@ -1058,7 +1058,7 @@ public class SyncServiceImpl implements SyncService {
         entity.setIdOwner(idOrganization);
         entity.setColor(ConstantsParameters.WIDGET_COLOR);
         entity.setVersionable(Constants.NOT_ACTIVE.getValue());
-        entity.setZoonType(ConstantsParameters.ZOON_TYPE_WIDGET_ENTITY);
+        entity.setSinergiaType(ConstantsParameters.ZOON_TYPE_WIDGET_ENTITY);
         entity.setUseFilter(Constants.NOT_ACTIVE.getValue());
         entity.setHiddenFilter(Constants.NOT_ACTIVE.getValue());
         entity.setOpenFilter(Constants.NOT_ACTIVE.getValue());

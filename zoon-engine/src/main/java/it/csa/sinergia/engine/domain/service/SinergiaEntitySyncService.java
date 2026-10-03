@@ -43,20 +43,20 @@ public class SinergiaEntitySyncService {
     }
 
     public SinergiaEntitySyncStatusDTO getStatus(ObjectId entityId, String entityName, String tenantId) {
-        return toStatus(eventStore.findLatestZoonEntityEvent(entityId, entityName, tenantId));
+        return toStatus(eventStore.findLatestSinergiaEntityEvent(entityId, entityName, tenantId));
     }
 
     public void attachStatuses(List<SinergiaEntityResponseDTO> entities, String tenantId) {
         Map<String, String> names = entities.stream().collect(Collectors.toMap(
                 SinergiaEntityResponseDTO::getId, SinergiaEntityResponseDTO::getEntityName, (a, b) -> a));
-        Map<String, EventDocument> events = eventStore.findLatestZoonEntityEvents(names, tenantId);
+        Map<String, EventDocument> events = eventStore.findLatestSinergiaEntityEvents(names, tenantId);
         entities.forEach(entity -> entity.setSyncStatus(
                 toStatus(Optional.ofNullable(events.get(entity.getId()))).status()));
     }
 
     public SinergiaEntitySyncStatusDTO retry(
             ObjectId entityId, String entityName, String tenantId, String currentUser) {
-        EventDocument latestEvent = eventStore.findLatestZoonEntityEvent(entityId, entityName, tenantId)
+        EventDocument latestEvent = eventStore.findLatestSinergiaEntityEvent(entityId, entityName, tenantId)
                 .orElseThrow(() -> new BusinessRuleViolationException(
                         "No synchronization event exists for entity " + entityId,
                         BUSINESS_RULE_VIOLATION_ERROR_CODE));
@@ -67,7 +67,7 @@ public class SinergiaEntitySyncService {
                     BUSINESS_RULE_VIOLATION_ERROR_CODE);
         }
 
-        EventDocument claimedEvent = eventStore.claimZoonEntityEventForRetry(
+        EventDocument claimedEvent = eventStore.claimSinergiaEntityEventForRetry(
                         latestEvent.getCloudEventId(), entityId.toHexString(), tenantId)
                 .orElseThrow(() -> new BusinessRuleViolationException(
                         "The failed synchronization has already been retried or superseded",
@@ -76,7 +76,7 @@ public class SinergiaEntitySyncService {
         try {
             CloudEvent cloudEvent = CloudEventBuilder.v1()
                     .withId(claimedEvent.getCloudEventId())
-                    .withSource(URI.create("/api/zoonentity/" + entityId + "/sync/retry"))
+                    .withSource(URI.create("/api/sinergiaentity/" + entityId + "/sync/retry"))
                     .withType(claimedEvent.getType())
                     .withDataContentType("application/json")
                     .withData(objectMapper.writeValueAsBytes(withEntityIdMetadata(claimedEvent.getData(), entityId)))

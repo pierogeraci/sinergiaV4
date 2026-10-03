@@ -22,7 +22,7 @@ public class SinergiaApplicationRoleHierarchyListService implements SinergiaAppl
     private final EventHandler eventOutputPort;
     private final MongoDbOutputPort<SinergiaApplicationRoleHierarchyListDocument> mongoDbOutputPort;
     private final SinergiaApplicationRoleHierarchyListToDocumentMapper zoonApplicationRoleHierarchyListToDocumentMapper;
-    private static final String COLLECTION_NAME = "ZoonApplicationRoleHierarchy";
+    private static final String COLLECTION_NAME = "SinergiaApplicationRoleHierarchy";
     
     public SinergiaApplicationRoleHierarchyListService(EventHandler eventOutputPort,
                                                    MongoDbOutputPort<SinergiaApplicationRoleHierarchyListDocument> mongoDbOutputPort,
@@ -35,7 +35,7 @@ public class SinergiaApplicationRoleHierarchyListService implements SinergiaAppl
     @Override
     public SinergiaApplicationRoleHierarchyList save(SinergiaApplicationRoleHierarchyList zoonApplicationRoleHierarchyList, String tenantId, String currentUser) {
         if (zoonApplicationRoleHierarchyList == null) {
-            throw new IllegalArgumentException("ZoonApplicationRoleHierarchyList must not be null");
+            throw new IllegalArgumentException("SinergiaApplicationRoleHierarchyList must not be null");
         }
         if (zoonApplicationRoleHierarchyList.getApplicationRoleId() == null) {
             throw new IllegalArgumentException("ApplicationRole ID must not be null");
@@ -49,8 +49,8 @@ public class SinergiaApplicationRoleHierarchyListService implements SinergiaAppl
                 new RegisterSinergiaApplicationRoleHierarchyListEvent(
                         this,
                         zoonApplicationRoleHierarchyListToDocumentMapper.outputObj2DomainObj(document),
-                        "/updateZoonApplicationRoleHierarchy",
-                        "ZoonApplicationRoleHierarchyUpdated",
+                        "/updateSinergiaApplicationRoleHierarchy",
+                        "SinergiaApplicationRoleHierarchyUpdated",
                         tenantId,
                         currentUser
                 )
@@ -65,7 +65,7 @@ public class SinergiaApplicationRoleHierarchyListService implements SinergiaAppl
             throw new IllegalArgumentException("ID must not be null");
         }
         SinergiaApplicationRoleHierarchyListDocument document = mongoDbOutputPort.findById(id, tenantId, COLLECTION_NAME, SinergiaApplicationRoleHierarchyListDocument.class)
-                .orElseThrow(() -> new ResourceNotFoundBusinessException("ZoonApplicationRoleHierarchyList with ID " + id + " not found", RESOURCE_ZOON_APPLICATION_ROLE_HIERARCHY_LIST_NOT_FOUND_ERROR_CODE));
+                .orElseThrow(() -> new ResourceNotFoundBusinessException("SinergiaApplicationRoleHierarchyList with ID " + id + " not found", RESOURCE_ZOON_APPLICATION_ROLE_HIERARCHY_LIST_NOT_FOUND_ERROR_CODE));
         return zoonApplicationRoleHierarchyListToDocumentMapper.outputObj2DomainObj(document);
     }
 
@@ -75,7 +75,7 @@ public class SinergiaApplicationRoleHierarchyListService implements SinergiaAppl
             throw new IllegalArgumentException("ApplicationRole ID must not be null");
         }
         SinergiaApplicationRoleHierarchyListDocument document = mongoDbOutputPort.findDocumentByFieldEqualsTo("applicationRoleId", applicationRoleId, tenantId, COLLECTION_NAME, SinergiaApplicationRoleHierarchyListDocument.class)
-                .orElseThrow(() -> new ResourceNotFoundBusinessException("ZoonApplicationRoleHierarchyList with ApplicationRole ID " + applicationRoleId + " not found", RESOURCE_ZOON_APPLICATION_ROLE_HIERARCHY_LIST_NOT_FOUND_ERROR_CODE));
+                .orElseThrow(() -> new ResourceNotFoundBusinessException("SinergiaApplicationRoleHierarchyList with ApplicationRole ID " + applicationRoleId + " not found", RESOURCE_ZOON_APPLICATION_ROLE_HIERARCHY_LIST_NOT_FOUND_ERROR_CODE));
         return zoonApplicationRoleHierarchyListToDocumentMapper.outputObj2DomainObj(document);
     }
 
@@ -95,8 +95,8 @@ public class SinergiaApplicationRoleHierarchyListService implements SinergiaAppl
                 new RegisterSinergiaApplicationRoleHierarchyListEvent(
                         this,
                         updated,
-                        "/updateZoonApplicationRoleHierarchy",
-                        "ZoonApplicationRoleHierarchyUpdated",
+                        "/updateSinergiaApplicationRoleHierarchy",
+                        "SinergiaApplicationRoleHierarchyUpdated",
                         tenantId,
                         currentUser
                 )
@@ -119,8 +119,8 @@ public class SinergiaApplicationRoleHierarchyListService implements SinergiaAppl
                 new RegisterSinergiaApplicationRoleHierarchyListEvent(
                         this,
                         updated,
-                        "/updateZoonApplicationRoleHierarchy",
-                        "ZoonApplicationRoleHierarchyUpdated",
+                        "/updateSinergiaApplicationRoleHierarchy",
+                        "SinergiaApplicationRoleHierarchyUpdated",
                         tenantId,
                         currentUser
                 )
@@ -136,15 +136,15 @@ public class SinergiaApplicationRoleHierarchyListService implements SinergiaAppl
         SinergiaApplicationRoleHierarchyList zoonApplicationRoleHierarchyList = findById(id, tenantId);
         UpdateResult updateResult = mongoDbOutputPort.replaceFieldValue(id, "applicationRoleId", zoonApplicationRoleHierarchyList.getApplicationRoleId(), newApplicationRoleId, tenantId, COLLECTION_NAME, currentUser);
         if (updateResult.getModifiedCount() == 0) {
-            throw new ResourceNotFoundBusinessException("Failed to update applicationRole ID for ZoonApplicationRoleHierarchyList with ID " + id, FAILED_UPDATE_ZOON_APPLICATION_ROLE_HIERARCHY_FOUND_ERROR_CODE);
+            throw new ResourceNotFoundBusinessException("Failed to update applicationRole ID for SinergiaApplicationRoleHierarchyList with ID " + id, FAILED_UPDATE_ZOON_APPLICATION_ROLE_HIERARCHY_FOUND_ERROR_CODE);
         }
         SinergiaApplicationRoleHierarchyList updated = findById(id, tenantId);
         eventOutputPort.publishAndPersist(
                 new RegisterSinergiaApplicationRoleHierarchyListEvent(
                         this,
                         updated,
-                        "/updateZoonApplicationRoleHierarchy",
-                        "ZoonApplicationRoleHierarchyUpdated",
+                        "/updateSinergiaApplicationRoleHierarchy",
+                        "SinergiaApplicationRoleHierarchyUpdated",
                         tenantId,
                         currentUser
                 )
@@ -186,8 +186,8 @@ public class SinergiaApplicationRoleHierarchyListService implements SinergiaAppl
                 new RegisterSinergiaApplicationRoleHierarchyListEvent(
                         this,
                         zoonApplicationRoleHierarchyList,
-                        "/deleteZoonApplicationRoleHierarchy",
-                        "ZoonApplicationRoleHierarchyDeleted",
+                        "/deleteSinergiaApplicationRoleHierarchy",
+                        "SinergiaApplicationRoleHierarchyDeleted",
                         tenantId,
                         currentUser
                 )

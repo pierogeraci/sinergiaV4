@@ -51,7 +51,7 @@ class SinergiaEntitySyncServiceTest {
         EventDocument failedEvent = entityEvent(EventDocument.EventStatus.ERROR);
         failedEvent.setErrorMessage("entity service unavailable");
         failedEvent.setModificationDate(new Date());
-        when(eventStore.findLatestZoonEntityEvent(ENTITY_ID, "Fascicolo", TENANT_ID))
+        when(eventStore.findLatestSinergiaEntityEvent(ENTITY_ID, "Fascicolo", TENANT_ID))
                 .thenReturn(Optional.of(failedEvent));
 
         SinergiaEntitySyncStatusDTO status = service.getStatus(ENTITY_ID, "Fascicolo", TENANT_ID);
@@ -66,9 +66,9 @@ class SinergiaEntitySyncServiceTest {
     void retryRepublishesTheStoredEventWithoutCreatingAnotherEntityVersion() {
         EventDocument failedEvent = entityEvent(EventDocument.EventStatus.ERROR);
         EventDocument claimedEvent = entityEvent(EventDocument.EventStatus.PENDING);
-        when(eventStore.findLatestZoonEntityEvent(ENTITY_ID, "Fascicolo", TENANT_ID))
+        when(eventStore.findLatestSinergiaEntityEvent(ENTITY_ID, "Fascicolo", TENANT_ID))
                 .thenReturn(Optional.of(failedEvent));
-        when(eventStore.claimZoonEntityEventForRetry(EVENT_ID, ENTITY_ID.toHexString(), TENANT_ID))
+        when(eventStore.claimSinergiaEntityEventForRetry(EVENT_ID, ENTITY_ID.toHexString(), TENANT_ID))
                 .thenReturn(Optional.of(claimedEvent));
 
         SinergiaEntitySyncStatusDTO status = service.retry(ENTITY_ID, "Fascicolo", TENANT_ID, "admin");
@@ -78,25 +78,25 @@ class SinergiaEntitySyncServiceTest {
         verify(eventHandler).publishEvent(eventCaptor.capture());
         CloudEvent replayedCloudEvent = eventCaptor.getValue().getCloudEvent();
         assertThat(replayedCloudEvent.getId()).isEqualTo(EVENT_ID);
-        assertThat(replayedCloudEvent.getType()).isEqualTo("ZoonEntityUpdated");
+        assertThat(replayedCloudEvent.getType()).isEqualTo("SinergiaEntityUpdated");
         assertThat(new String(replayedCloudEvent.getData().toBytes(), StandardCharsets.UTF_8))
                 .contains(ENTITY_ID.toHexString());
         assertThat(eventCaptor.getValue().getEntityId()).isEqualTo(ENTITY_ID.toHexString());
         assertThat(status.status()).isEqualTo("PENDING");
         assertThat(status.eventId()).isEqualTo(EVENT_ID);
-        verify(eventStore).claimZoonEntityEventForRetry(EVENT_ID, ENTITY_ID.toHexString(), TENANT_ID);
+        verify(eventStore).claimSinergiaEntityEventForRetry(EVENT_ID, ENTITY_ID.toHexString(), TENANT_ID);
     }
 
     @Test
     void retryRejectsAnEventWhichIsNoLongerFailed() {
         EventDocument processedEvent = entityEvent(EventDocument.EventStatus.PROCESSED);
-        when(eventStore.findLatestZoonEntityEvent(ENTITY_ID, "Fascicolo", TENANT_ID))
+        when(eventStore.findLatestSinergiaEntityEvent(ENTITY_ID, "Fascicolo", TENANT_ID))
                 .thenReturn(Optional.of(processedEvent));
 
         assertThrows(BusinessRuleViolationException.class,
                 () -> service.retry(ENTITY_ID, "Fascicolo", TENANT_ID, "admin"));
 
-        verify(eventStore, never()).claimZoonEntityEventForRetry(any(), any(), any());
+        verify(eventStore, never()).claimSinergiaEntityEventForRetry(any(), any(), any());
         verify(eventHandler, never()).publishEvent(any());
     }
 
@@ -105,7 +105,7 @@ class SinergiaEntitySyncServiceTest {
         event.setId(new ObjectId());
         event.setCloudEventId(EVENT_ID);
         event.setTenantId(TENANT_ID);
-        event.setType("ZoonEntityUpdated");
+        event.setType("SinergiaEntityUpdated");
         event.setEntityId(ENTITY_ID.toHexString());
         event.setStatus(status);
         event.setCreationDate(new Date());

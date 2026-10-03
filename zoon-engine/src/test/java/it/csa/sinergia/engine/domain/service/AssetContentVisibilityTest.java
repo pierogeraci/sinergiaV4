@@ -24,21 +24,21 @@ class AssetContentVisibilityTest {
             null, null, null, null, entities, null, null);
 
     @Test
-    void onlyEmbeddedContentsWhoseReferencedEntityHasZoonDocShowTheTab() {
+    void onlyEmbeddedContentsWhoseReferencedEntityHasSinergiaDocShowTheTab() {
         SinergiaEntity parent = parent(
                 content("Note", false),
                 content("Folder", true),
                 content("File", null));
         SinergiaEntity note = new SinergiaEntity();
-        note.setZoonNote(true);
+        note.setSinergiaNote(true);
         SinergiaEntity file = new SinergiaEntity();
-        file.setStatus(SinergiaEntity.ZoonEntityStatus.DRAFT);
-        file.setZoonDoc(true);
+        file.setStatus(SinergiaEntity.SinergiaEntityStatus.DRAFT);
+        file.setSinergiaDoc(true);
         when(entities.findByNameLastVersionAnyStatus("Documento", TENANT)).thenReturn(parent);
         when(entities.findByNameLastVersionAnyStatus("Note", TENANT)).thenReturn(note);
         when(entities.findByNameLastVersionAnyStatus("File", TENANT)).thenReturn(file);
 
-        assertTrue(service.hasEmbeddedZoonDocContent("Documento", TENANT));
+        assertTrue(service.hasEmbeddedSinergiaDocContent("Documento", TENANT));
     }
 
     @Test
@@ -48,7 +48,7 @@ class AssetContentVisibilityTest {
         when(entities.findByNameLastVersionAnyStatus("Note", TENANT))
                 .thenReturn(new SinergiaEntity());
 
-        assertFalse(service.hasEmbeddedZoonDocContent("Documento", TENANT));
+        assertFalse(service.hasEmbeddedSinergiaDocContent("Documento", TENANT));
     }
 
     @Test
@@ -56,7 +56,7 @@ class AssetContentVisibilityTest {
         when(entities.findByNameLastVersionAnyStatus("Documento", TENANT))
                 .thenReturn(parent(content("Unknown", false)));
 
-        assertFalse(service.hasEmbeddedZoonDocContent("Documento", TENANT));
+        assertFalse(service.hasEmbeddedSinergiaDocContent("Documento", TENANT));
     }
 
     @Test
@@ -65,7 +65,7 @@ class AssetContentVisibilityTest {
                 .thenThrow(new ResourceNotFoundBusinessException(
                         "Entity not found", BusinessExceptionErrorCode.RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE));
 
-        assertFalse(service.hasEmbeddedZoonDocContent("Legacy", TENANT));
+        assertFalse(service.hasEmbeddedSinergiaDocContent("Legacy", TENANT));
     }
 
     private SinergiaEntity parent(SinergiaContent... contents) {

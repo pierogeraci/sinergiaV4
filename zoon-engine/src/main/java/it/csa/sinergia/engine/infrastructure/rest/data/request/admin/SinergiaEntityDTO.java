@@ -62,14 +62,14 @@ public class SinergiaEntityDTO {
     private ArrayList<SinergiaWorkflowDTO> workflows;
     private ArrayList<SinergiaLayoutDTO> layouts;
     private Integer deliveryStatus;
-    private boolean zoonEntity;
-    private boolean zoonNote;
-    private boolean zoonAttachment;
+    private boolean sinergiaEntity;
+    private boolean sinergiaNote;
+    private boolean sinergiaAttachment;
     /** Abilita la gestione tag (checkbox entità, sostituisce tagAddable/tagRemovable nei permessi). */
-    private boolean zoonTag;
-    private boolean zoonDoc;
+    private boolean sinergiaTag;
+    private boolean sinergiaDoc;
     /** Marca l'entità come contenitore navigabile (cartella) lato Client. */
-    private boolean zoonFolder;
+    private boolean sinergiaFolder;
     /**
      * Inclusione nel catalogo dei tab del Client. Wrapper e non primitivo: un chiamante che non
      * invia il campo (script di seed, client non aggiornato) non deve nascondere l'entità.

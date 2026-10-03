@@ -9,7 +9,7 @@ import org.bson.types.ObjectId;
 import java.util.*;
 import java.util.stream.Collectors;
 
-import static it.csa.sinergia.engine.domain.model.SinergiaEntity.ZoonEntityStatus.PUBLISHED;
+import static it.csa.sinergia.engine.domain.model.SinergiaEntity.SinergiaEntityStatus.PUBLISHED;
 
 @Data
 @NoArgsConstructor
@@ -31,7 +31,7 @@ public class SinergiaEntity {
     private ObjectId validationRuleId;
     private ObjectId securityRuleId;
     private ObjectId titleRuleId;
-    private ZoonEntityTemplate templateHtml;
+    private SinergiaEntityTemplate templateHtml;
     private String jsScript;
     private ObjectId defaultLayoutId;
     private ObjectId defaultWorkflowId;
@@ -45,14 +45,14 @@ public class SinergiaEntity {
     private ArrayList<SinergiaPolicy> policies;
     private ArrayList<SinergiaWorkflow> workflows;
     private ArrayList<SinergiaLayout> layouts;
-    private boolean zoonEntity;
-    private boolean zoonNote;
-    private boolean zoonAttachment;
+    private boolean sinergiaEntity;
+    private boolean sinergiaNote;
+    private boolean sinergiaAttachment;
     /** Abilita la gestione tag sull'entità. Sostituisce tagAddable/tagRemovable nei permessi. */
-    private boolean zoonTag;
-    private boolean zoonDoc;
+    private boolean sinergiaTag;
+    private boolean sinergiaDoc;
     /** Marca l'entità come contenitore navigabile (cartella) lato Client. Non implica ancora una relazione runtime tra item. */
-    private boolean zoonFolder;
+    private boolean sinergiaFolder;
     /**
      * Rende l'entità disponibile come tab nel catalogo del Client. Indipendente dalla
      * pubblicazione: un'entità pubblicata ma non inclusa nel catalogo resta utilizzabile come
@@ -63,7 +63,7 @@ public class SinergiaEntity {
      */
     private Boolean showInClientCatalog;
     private boolean systemEntity;
-    private ZoonEntityStatus status;
+    private SinergiaEntityStatus status;
     private Date modificationDate;
     private Date creationDate;
     private String creationUser;
@@ -72,18 +72,18 @@ public class SinergiaEntity {
 
 
 
-    public enum ZoonEntityTemplate {
+    public enum SinergiaEntityTemplate {
         NOTE,
         ENTITY
     }
 
-    public enum ZoonEntityStatus {
+    public enum SinergiaEntityStatus {
         DRAFT(0),
         PUBLISHED(1);
 
         private final int value;
 
-        ZoonEntityStatus(int value) {
+        SinergiaEntityStatus(int value) {
             this.value = value;
         }
 
@@ -91,16 +91,16 @@ public class SinergiaEntity {
             return value;
         }
 
-        public static ZoonEntityStatus fromValue(int value) {
-            for (ZoonEntityStatus zoonEntityStatus : ZoonEntityStatus.values()) {
-                if (zoonEntityStatus.value == value) return zoonEntityStatus;
+        public static SinergiaEntityStatus fromValue(int value) {
+            for (SinergiaEntityStatus sinergiaEntityStatus : SinergiaEntityStatus.values()) {
+                if (sinergiaEntityStatus.value == value) return sinergiaEntityStatus;
             }
             throw new IllegalArgumentException("Unknown status value: " + value);
         }
 
         public static boolean areNotValidStatusValues(int[] values) {
-            Set<Integer> validValues = Arrays.stream(ZoonEntityStatus.values())
-                    .map(ZoonEntityStatus::getValue)
+            Set<Integer> validValues = Arrays.stream(SinergiaEntityStatus.values())
+                    .map(SinergiaEntityStatus::getValue)
                     .collect(Collectors.toSet());
 
             for (int value : values) {

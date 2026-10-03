@@ -57,13 +57,13 @@ class ItemServiceEntityForLogTest {
     private static final String ITEM_ID = "64b64c3f1f2d4a0012345678";
 
     @Mock
-    private SinergiaEntityUseCase zoonEntityUseCase;
+    private SinergiaEntityUseCase sinergiaEntityUseCase;
     @Mock
     private MongoDbOutputPort<ItemDocument> mongoDbOutputPort;
     @Mock
     private RuleUseCase ruleUseCase;
     @Mock
-    private SinergiaSDKUseCase zoonSDKUseCase;
+    private SinergiaSDKUseCase sinergiaSDKUseCase;
     @Mock
     private ProfileManagementInterface profileManagementInterface;
     @Mock
@@ -84,10 +84,10 @@ class ItemServiceEntityForLogTest {
     @BeforeEach
     void setUp() {
         itemService = new ItemService(
-                zoonEntityUseCase,
+                sinergiaEntityUseCase,
                 mongoDbOutputPort,
                 ruleUseCase,
-                zoonSDKUseCase,
+                sinergiaSDKUseCase,
                 new ItemDocumentMapper(),
                 profileManagementInterface,
                 roleManagementInterface,
@@ -119,10 +119,10 @@ class ItemServiceEntityForLogTest {
         property.setPropertyName("titolo");
         property.setType(SinergiaProperty.ZoonPropertyType.STRING);
         property.setSearchable(true);
-        SinergiaEntity zoonEntity = new SinergiaEntity();
-        zoonEntity.setEntityName(ENTITY_NAME);
-        zoonEntity.setProperties(new ArrayList<>(List.of(property)));
-        return zoonEntity;
+        SinergiaEntity sinergiaEntity = new SinergiaEntity();
+        sinergiaEntity.setEntityName(ENTITY_NAME);
+        sinergiaEntity.setProperties(new ArrayList<>(List.of(property)));
+        return sinergiaEntity;
     }
 
     @SuppressWarnings("unchecked")
@@ -134,7 +134,7 @@ class ItemServiceEntityForLogTest {
     @DisplayName("Il titolo è risolto dalle proprietà quando data.title non è valorizzato")
     void resolvesTitleFromPropertiesWhenNotPersisted() {
         givenStoredItem(data(null, "Contratto di fornitura"));
-        when(zoonEntityUseCase.findByNameLastVersion(ENTITY_NAME, TENANT_ID)).thenReturn(entityWithTitleProperty());
+        when(sinergiaEntityUseCase.findByNameLastVersion(ENTITY_NAME, TENANT_ID)).thenReturn(entityWithTitleProperty());
 
         assertThat(entityForLog().get(PROPERTY_TITLE)).isEqualTo("Contratto di fornitura");
     }
@@ -143,7 +143,7 @@ class ItemServiceEntityForLogTest {
     @DisplayName("Il titolo persistito viene usato quando la definizione dell'entità non è recuperabile")
     void fallsBackToPersistedTitleWhenEntityIsNotResolvable() {
         givenStoredItem(data("Contratto di fornitura", null));
-        when(zoonEntityUseCase.findByNameLastVersion(ENTITY_NAME, TENANT_ID))
+        when(sinergiaEntityUseCase.findByNameLastVersion(ENTITY_NAME, TENANT_ID))
                 .thenThrow(new ResourceNotFoundBusinessException("entity not found", "ERR"));
 
         assertThat(entityForLog().get(PROPERTY_TITLE)).isEqualTo("Contratto di fornitura");
@@ -153,7 +153,7 @@ class ItemServiceEntityForLogTest {
     @DisplayName("Un item senza workflow non fa fallire la lettura dei dati per il log")
     void doesNotFailForItemWithoutWorkflow() {
         givenStoredItem(data(null, "Contratto di fornitura"));
-        when(zoonEntityUseCase.findByNameLastVersion(ENTITY_NAME, TENANT_ID)).thenReturn(entityWithTitleProperty());
+        when(sinergiaEntityUseCase.findByNameLastVersion(ENTITY_NAME, TENANT_ID)).thenReturn(entityWithTitleProperty());
 
         Map<String, Object> entityForLog = entityForLog();
         assertThat(entityForLog.get("state")).isNotNull();

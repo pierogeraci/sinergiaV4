@@ -28,7 +28,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class SinergiaApplicationRoleHierarchyListUseCaseTest extends TestContainersManagerLight {
 
-    private static final String COLLECTION_NAME = "ZoonApplicationRoleHierarchy";
+    private static final String COLLECTION_NAME = "SinergiaApplicationRoleHierarchy";
 
     @Autowired
     private MongoDbOutputPort<SinergiaApplicationRoleHierarchyListDocument> mongoDbOutputPort;
@@ -81,7 +81,7 @@ class SinergiaApplicationRoleHierarchyListUseCaseTest extends TestContainersMana
 
     @Test
     @DisplayName("Create - Should Return Ok")
-    void createZoonApplicationRoleHierarchyList_ShouldReturnOk() {
+    void createSinergiaApplicationRoleHierarchyList_ShouldReturnOk() {
         SinergiaApplicationRoleHierarchyList zoonApplicationRoleHierarchyList = new SinergiaApplicationRoleHierarchyList();
         zoonApplicationRoleHierarchyList.setApplicationRoleId(testId(6));
         zoonApplicationRoleHierarchyList.setChildrenIds(List.of(testId(7), testId(8)));
@@ -95,7 +95,7 @@ class SinergiaApplicationRoleHierarchyListUseCaseTest extends TestContainersMana
 
     @Test
     @DisplayName("Create - Empty ChildrenIds - Should Return Ok")
-    void createZoonApplicationRoleHierarchyList_EmptyChildrenIds_ShouldReturnOk() {
+    void createSinergiaApplicationRoleHierarchyList_EmptyChildrenIds_ShouldReturnOk() {
         SinergiaApplicationRoleHierarchyList zoonApplicationRoleHierarchyList = new SinergiaApplicationRoleHierarchyList();
         zoonApplicationRoleHierarchyList.setApplicationRoleId(testId(6));
         zoonApplicationRoleHierarchyList.setChildrenIds(List.of());
@@ -109,7 +109,7 @@ class SinergiaApplicationRoleHierarchyListUseCaseTest extends TestContainersMana
 
     @Test
     @DisplayName("Create - Null ChildrenIds - Should Return Ok")
-    void createZoonApplicationRoleHierarchyList_NullChildrenIds_ShouldReturnOk() {
+    void createSinergiaApplicationRoleHierarchyList_NullChildrenIds_ShouldReturnOk() {
         SinergiaApplicationRoleHierarchyList zoonApplicationRoleHierarchyList = new SinergiaApplicationRoleHierarchyList();
         zoonApplicationRoleHierarchyList.setApplicationRoleId(testId(6));
         zoonApplicationRoleHierarchyList.setChildrenIds(null);
@@ -123,7 +123,7 @@ class SinergiaApplicationRoleHierarchyListUseCaseTest extends TestContainersMana
 
     @Test
     @DisplayName("Create - Null ApplicationRole Id - Should Throw IllegalArgumentException")
-    void createZoonApplicationRoleHierarchyList_NullId_ShouldThrowIllegalArgumentException() {
+    void createSinergiaApplicationRoleHierarchyList_NullId_ShouldThrowIllegalArgumentException() {
         SinergiaApplicationRoleHierarchyList zoonApplicationRoleHierarchyList = new SinergiaApplicationRoleHierarchyList();
         zoonApplicationRoleHierarchyList.setApplicationRoleId(null);
         zoonApplicationRoleHierarchyList.setChildrenIds(List.of(testId(7), testId(8)));
@@ -134,8 +134,8 @@ class SinergiaApplicationRoleHierarchyListUseCaseTest extends TestContainersMana
     }
 
     @Test
-    @DisplayName("Create - Null ZoonApplicationRoleHierarchyList - Should Throw IllegalArgumentException")
-    void createZoonApplicationRoleHierarchyList_NullZoonApplicationRoleHierarchyList_ShouldThrowIllegalArgumentException() {
+    @DisplayName("Create - Null SinergiaApplicationRoleHierarchyList - Should Throw IllegalArgumentException")
+    void createSinergiaApplicationRoleHierarchyList_NullSinergiaApplicationRoleHierarchyList_ShouldThrowIllegalArgumentException() {
         Assertions.assertThrows(IllegalArgumentException.class, () ->
                 zoonApplicationRoleHierarchyListUseCase.save(null, "tenantId", COLLECTION_NAME)
         );
@@ -143,7 +143,7 @@ class SinergiaApplicationRoleHierarchyListUseCaseTest extends TestContainersMana
 
     @Test
     @DisplayName("Create - Blank Db Name - Should Throw IllegalArgumentException")
-    void createZoonApplicationRoleHierarchyList_BlankDbName_ShouldThrowIllegalArgumentException() {
+    void createSinergiaApplicationRoleHierarchyList_BlankDbName_ShouldThrowIllegalArgumentException() {
         SinergiaApplicationRoleHierarchyList zoonApplicationRoleHierarchyList = new SinergiaApplicationRoleHierarchyList();
         zoonApplicationRoleHierarchyList.setApplicationRoleId(testId(6));
         zoonApplicationRoleHierarchyList.setChildrenIds(List.of(testId(7), testId(8)));
@@ -155,7 +155,7 @@ class SinergiaApplicationRoleHierarchyListUseCaseTest extends TestContainersMana
 
     @Test
     @DisplayName("Create - Null Db Name - Should Throw IllegalArgumentException")
-    void createZoonApplicationRoleHierarchyList_NullDbName_ShouldThrowIllegalArgumentException() {
+    void createSinergiaApplicationRoleHierarchyList_NullDbName_ShouldThrowIllegalArgumentException() {
         SinergiaApplicationRoleHierarchyList zoonApplicationRoleHierarchyList = new SinergiaApplicationRoleHierarchyList();
         zoonApplicationRoleHierarchyList.setApplicationRoleId(testId(6));
         zoonApplicationRoleHierarchyList.setChildrenIds(List.of(testId(7), testId(8)));
@@ -167,22 +167,22 @@ class SinergiaApplicationRoleHierarchyListUseCaseTest extends TestContainersMana
 
     @Test
     @DisplayName("Find By Id - Should Return Ok")
-    void findByIdZoonApplicationRoleHierarchyList_ShouldReturnOk() {
+    void findByIdSinergiaApplicationRoleHierarchyList_ShouldReturnOk() {
         SinergiaApplicationRoleHierarchyList zoonApplicationRoleHierarchyList = new SinergiaApplicationRoleHierarchyList();
         zoonApplicationRoleHierarchyList.setApplicationRoleId(testId(6));
         zoonApplicationRoleHierarchyList.setChildrenIds(List.of(testId(7), testId(8)));
 
-        SinergiaApplicationRoleHierarchyList insertedZoonEntityHierarchyList = zoonApplicationRoleHierarchyListUseCase.save(zoonApplicationRoleHierarchyList, "tenantId", "currentUser");
-        SinergiaApplicationRoleHierarchyList foundZoonEntityHierarchyList = zoonApplicationRoleHierarchyListUseCase.findById(insertedZoonEntityHierarchyList.getId(), "tenantId");
+        SinergiaApplicationRoleHierarchyList insertedSinergiaEntityHierarchyList = zoonApplicationRoleHierarchyListUseCase.save(zoonApplicationRoleHierarchyList, "tenantId", "currentUser");
+        SinergiaApplicationRoleHierarchyList foundSinergiaEntityHierarchyList = zoonApplicationRoleHierarchyListUseCase.findById(insertedSinergiaEntityHierarchyList.getId(), "tenantId");
 
-        assertThat(foundZoonEntityHierarchyList).isNotNull();
-        assertThat(foundZoonEntityHierarchyList.getId()).isEqualTo(insertedZoonEntityHierarchyList.getId());
-        assertThat(foundZoonEntityHierarchyList.getApplicationRoleId()).isEqualTo(testId(6));
+        assertThat(foundSinergiaEntityHierarchyList).isNotNull();
+        assertThat(foundSinergiaEntityHierarchyList.getId()).isEqualTo(insertedSinergiaEntityHierarchyList.getId());
+        assertThat(foundSinergiaEntityHierarchyList.getApplicationRoleId()).isEqualTo(testId(6));
     }
 
     @Test
     @DisplayName("Find By Id - Null Id - Should Throw IllegalArgumentException")
-    void findByIdZoonApplicationRoleHierarchyList_NullId_ShouldThrowIllegalArgumentException() {
+    void findByIdSinergiaApplicationRoleHierarchyList_NullId_ShouldThrowIllegalArgumentException() {
         Assertions.assertThrows(IllegalArgumentException.class, () ->
                 zoonApplicationRoleHierarchyListUseCase.findById(null, "tenantId")
         );
@@ -190,7 +190,7 @@ class SinergiaApplicationRoleHierarchyListUseCaseTest extends TestContainersMana
 
     @Test
     @DisplayName("Find By Id - Not Existing Id - Should Throw ResourceNotFoundBusinessException")
-    void findByIdZoonApplicationRoleHierarchyList_NotExistingId_ShouldThrowResourceNotFoundBusinessException() {
+    void findByIdSinergiaApplicationRoleHierarchyList_NotExistingId_ShouldThrowResourceNotFoundBusinessException() {
         ObjectId id = testId(999);
         Assertions.assertThrows(ResourceNotFoundBusinessException.class, () ->
                 zoonApplicationRoleHierarchyListUseCase.findById(id, "tenantId")
@@ -199,7 +199,7 @@ class SinergiaApplicationRoleHierarchyListUseCaseTest extends TestContainersMana
 
     @Test
     @DisplayName("Find By Id - Blank Db Name - Should Throw IllegalArgumentException")
-    void findByIdZoonApplicationRoleHierarchyList_BlankDbName_ShouldThrowIllegalArgumentException() {
+    void findByIdSinergiaApplicationRoleHierarchyList_BlankDbName_ShouldThrowIllegalArgumentException() {
         ObjectId id = testId(0);
         Assertions.assertThrows(IllegalArgumentException.class, () ->
                 zoonApplicationRoleHierarchyListUseCase.findById(id, "")
@@ -208,7 +208,7 @@ class SinergiaApplicationRoleHierarchyListUseCaseTest extends TestContainersMana
 
     @Test
     @DisplayName("Find By Id - Null Db Name - Should Throw IllegalArgumentException")
-    void findByIdZoonApplicationRoleHierarchyList_NullDbName_ShouldThrowIllegalArgumentException() {
+    void findByIdSinergiaApplicationRoleHierarchyList_NullDbName_ShouldThrowIllegalArgumentException() {
         ObjectId id = testId(0);
         Assertions.assertThrows(IllegalArgumentException.class, () ->
                 zoonApplicationRoleHierarchyListUseCase.findById(id, null)
@@ -217,17 +217,17 @@ class SinergiaApplicationRoleHierarchyListUseCaseTest extends TestContainersMana
 
     @Test
     @DisplayName("Find By Application Role Id - Should Return Ok")
-    void findByApplicationRoleIdZoonApplicationRoleHierarchyList_ShouldReturnOk() {
-        SinergiaApplicationRoleHierarchyList foundZoonEntityHierarchyList = zoonApplicationRoleHierarchyListUseCase.findByApplicationRoleId(testId(1), "tenantId");
+    void findByApplicationRoleIdSinergiaApplicationRoleHierarchyList_ShouldReturnOk() {
+        SinergiaApplicationRoleHierarchyList foundSinergiaEntityHierarchyList = zoonApplicationRoleHierarchyListUseCase.findByApplicationRoleId(testId(1), "tenantId");
 
-        assertThat(foundZoonEntityHierarchyList).isNotNull();
-        assertThat(foundZoonEntityHierarchyList.getApplicationRoleId()).isEqualTo(testId(1));
-        assertThat(foundZoonEntityHierarchyList.getChildrenIds()).containsExactlyInAnyOrder(testId(2), testId(3), testId(4), testId(5));
+        assertThat(foundSinergiaEntityHierarchyList).isNotNull();
+        assertThat(foundSinergiaEntityHierarchyList.getApplicationRoleId()).isEqualTo(testId(1));
+        assertThat(foundSinergiaEntityHierarchyList.getChildrenIds()).containsExactlyInAnyOrder(testId(2), testId(3), testId(4), testId(5));
     }
 
     @Test
     @DisplayName("Find By Application Role Id - Null Id - Should Throw IllegalArgumentException")
-    void findByApplicationRoleIdZoonApplicationRoleHierarchyList_NullId_ShouldThrowIllegalArgumentException() {
+    void findByApplicationRoleIdSinergiaApplicationRoleHierarchyList_NullId_ShouldThrowIllegalArgumentException() {
         Assertions.assertThrows(IllegalArgumentException.class, () ->
                 zoonApplicationRoleHierarchyListUseCase.findByApplicationRoleId(null, "tenantId")
         );
@@ -235,7 +235,7 @@ class SinergiaApplicationRoleHierarchyListUseCaseTest extends TestContainersMana
 
     @Test
     @DisplayName("Find By Application Role Id - Not Existing Id - Should Throw ResourceNotFoundBusinessException")
-    void findByApplicationRoleIdZoonApplicationRoleHierarchyList_NotExistingId_ShouldThrowResourceNotFoundBusinessException() {
+    void findByApplicationRoleIdSinergiaApplicationRoleHierarchyList_NotExistingId_ShouldThrowResourceNotFoundBusinessException() {
         ObjectId id = testId(999);
         Assertions.assertThrows(ResourceNotFoundBusinessException.class, () ->
                 zoonApplicationRoleHierarchyListUseCase.findByApplicationRoleId(id, "tenantId")
@@ -244,7 +244,7 @@ class SinergiaApplicationRoleHierarchyListUseCaseTest extends TestContainersMana
 
     @Test
     @DisplayName("Find By Application Role Id - Blank Db Name - Should Throw IllegalArgumentException")
-    void findByApplicationRoleIdZoonApplicationRoleHierarchyList_BlankDbName_ShouldThrowIllegalArgumentException() {
+    void findByApplicationRoleIdSinergiaApplicationRoleHierarchyList_BlankDbName_ShouldThrowIllegalArgumentException() {
         ObjectId id = testId(0);
         Assertions.assertThrows(IllegalArgumentException.class, () ->
                 zoonApplicationRoleHierarchyListUseCase.findByApplicationRoleId(id, "")
@@ -253,7 +253,7 @@ class SinergiaApplicationRoleHierarchyListUseCaseTest extends TestContainersMana
 
     @Test
     @DisplayName("Find By Application Role Id - Null Db Name - Should Throw IllegalArgumentException")
-    void findByApplicationRoleIdZoonApplicationRoleHierarchyList_NullDbName_ShouldThrowIllegalArgumentException() {
+    void findByApplicationRoleIdSinergiaApplicationRoleHierarchyList_NullDbName_ShouldThrowIllegalArgumentException() {
         ObjectId id = testId(0);
         Assertions.assertThrows(IllegalArgumentException.class, () ->
                 zoonApplicationRoleHierarchyListUseCase.findByApplicationRoleId(id, null)
@@ -262,20 +262,20 @@ class SinergiaApplicationRoleHierarchyListUseCaseTest extends TestContainersMana
 
     @Test
     @DisplayName("Update Application Role Id - Should Return Ok")
-    void updateApplicationRoleIdZoonApplicationRoleHierarchyList_ShouldReturnOk() {
+    void updateApplicationRoleIdSinergiaApplicationRoleHierarchyList_ShouldReturnOk() {
         SinergiaApplicationRoleHierarchyList zoonApplicationRoleHierarchyList = zoonApplicationRoleHierarchyListUseCase.findByApplicationRoleId(testId(1), "tenantId");
         ObjectId newApplicationRoleId = testId(6);
 
-        SinergiaApplicationRoleHierarchyList updatedZoonEntityHierarchyList = zoonApplicationRoleHierarchyListUseCase.updateApplicationRoleId(zoonApplicationRoleHierarchyList.getId(), newApplicationRoleId, "tenantId", "currentUser");
+        SinergiaApplicationRoleHierarchyList updatedSinergiaEntityHierarchyList = zoonApplicationRoleHierarchyListUseCase.updateApplicationRoleId(zoonApplicationRoleHierarchyList.getId(), newApplicationRoleId, "tenantId", "currentUser");
 
-        assertThat(updatedZoonEntityHierarchyList).isNotNull();
-        assertThat(updatedZoonEntityHierarchyList.getApplicationRoleId()).isEqualTo(newApplicationRoleId);
-        assertThat(updatedZoonEntityHierarchyList.getChildrenIds()).containsExactlyInAnyOrder(testId(2), testId(3), testId(4), testId(5));
+        assertThat(updatedSinergiaEntityHierarchyList).isNotNull();
+        assertThat(updatedSinergiaEntityHierarchyList.getApplicationRoleId()).isEqualTo(newApplicationRoleId);
+        assertThat(updatedSinergiaEntityHierarchyList.getChildrenIds()).containsExactlyInAnyOrder(testId(2), testId(3), testId(4), testId(5));
     }
 
     @Test
     @DisplayName("Update Application Role Id - Null Id - Should Throw IllegalArgumentException")
-    void updateApplicationRoleIdZoonApplicationRoleHierarchyList_NullId_ShouldThrowIllegalArgumentException() {
+    void updateApplicationRoleIdSinergiaApplicationRoleHierarchyList_NullId_ShouldThrowIllegalArgumentException() {
         ObjectId newApplicationRoleId = testId(6);
         Assertions.assertThrows(IllegalArgumentException.class, () ->
                 zoonApplicationRoleHierarchyListUseCase.updateApplicationRoleId(null, newApplicationRoleId, "tenantId", "currentUser")
@@ -284,7 +284,7 @@ class SinergiaApplicationRoleHierarchyListUseCaseTest extends TestContainersMana
 
     @Test
     @DisplayName("Update Application Role Id - Null New Application Role Id - Should Throw IllegalArgumentException")
-    void updateApplicationRoleIdZoonApplicationRoleHierarchyList_NullNewApplicationRoleId_ShouldThrowIllegalArgumentException() {
+    void updateApplicationRoleIdSinergiaApplicationRoleHierarchyList_NullNewApplicationRoleId_ShouldThrowIllegalArgumentException() {
         ObjectId zoonApplicationRoleHierarchyListId = zoonApplicationRoleHierarchyListUseCase.findByApplicationRoleId(testId(1), "tenantId").getId();
         Assertions.assertThrows(IllegalArgumentException.class, () ->
                 zoonApplicationRoleHierarchyListUseCase.updateApplicationRoleId(zoonApplicationRoleHierarchyListId, null, "tenantId", "currentUser")
@@ -293,7 +293,7 @@ class SinergiaApplicationRoleHierarchyListUseCaseTest extends TestContainersMana
 
     @Test
     @DisplayName("Update Application Role Id - Not Existing Id - Should Throw ResourceNotFoundBusinessException")
-    void updateApplicationRoleIdZoonApplicationRoleHierarchyList_NotExistingId_ShouldThrowResourceNotFoundBusinessException() {
+    void updateApplicationRoleIdSinergiaApplicationRoleHierarchyList_NotExistingId_ShouldThrowResourceNotFoundBusinessException() {
         ObjectId newApplicationRoleId = testId(6);
         ObjectId notExistingId = testId(999);
         Assertions.assertThrows(ResourceNotFoundBusinessException.class, () ->
@@ -303,7 +303,7 @@ class SinergiaApplicationRoleHierarchyListUseCaseTest extends TestContainersMana
 
     @Test
     @DisplayName("Update Application Role Id - Blank Db Name - Should Throw IllegalArgumentException")
-    void updateApplicationRoleIdZoonApplicationRoleHierarchyList_BlankDbName_ShouldThrowIllegalArgumentException() {
+    void updateApplicationRoleIdSinergiaApplicationRoleHierarchyList_BlankDbName_ShouldThrowIllegalArgumentException() {
         ObjectId newApplicationRoleId = testId(6);
         ObjectId zoonApplicationRoleHierarchyListId = zoonApplicationRoleHierarchyListUseCase.findByApplicationRoleId(testId(1), "tenantId").getId();
         Assertions.assertThrows(IllegalArgumentException.class, () ->
@@ -313,7 +313,7 @@ class SinergiaApplicationRoleHierarchyListUseCaseTest extends TestContainersMana
 
     @Test
     @DisplayName("Update Application Role Id - Null Db Name - Should Throw IllegalArgumentException")
-    void updateApplicationRoleIdZoonApplicationRoleHierarchyList_NullDbName_ShouldThrowIllegalArgumentException() {
+    void updateApplicationRoleIdSinergiaApplicationRoleHierarchyList_NullDbName_ShouldThrowIllegalArgumentException() {
         ObjectId newApplicationRoleId = testId(6);
         ObjectId zoonApplicationRoleHierarchyListId = zoonApplicationRoleHierarchyListUseCase.findByApplicationRoleId(testId(1), "tenantId").getId();
         Assertions.assertThrows(IllegalArgumentException.class, () ->
@@ -323,22 +323,22 @@ class SinergiaApplicationRoleHierarchyListUseCaseTest extends TestContainersMana
 
     @Test
     @DisplayName("Delete By Id - Should Return Ok")
-    void deleteByIdZoonApplicationRoleHierarchyList_ShouldReturnOk() {
+    void deleteByIdSinergiaApplicationRoleHierarchyList_ShouldReturnOk() {
         SinergiaApplicationRoleHierarchyList zoonApplicationRoleHierarchyList = new SinergiaApplicationRoleHierarchyList();
         zoonApplicationRoleHierarchyList.setApplicationRoleId(testId(6));
         zoonApplicationRoleHierarchyList.setChildrenIds(List.of(testId(7), testId(8)));
 
-        ObjectId insertedZoonEntityHierarchyListId = zoonApplicationRoleHierarchyListUseCase.save(zoonApplicationRoleHierarchyList, "tenantId", "currentUser").getId();
-        zoonApplicationRoleHierarchyListUseCase.deleteById(insertedZoonEntityHierarchyListId, "tenantId", "currentUser");
+        ObjectId insertedSinergiaEntityHierarchyListId = zoonApplicationRoleHierarchyListUseCase.save(zoonApplicationRoleHierarchyList, "tenantId", "currentUser").getId();
+        zoonApplicationRoleHierarchyListUseCase.deleteById(insertedSinergiaEntityHierarchyListId, "tenantId", "currentUser");
 
         Assertions.assertThrows(ResourceNotFoundBusinessException.class, () ->
-                zoonApplicationRoleHierarchyListUseCase.findById(insertedZoonEntityHierarchyListId, "tenantId")
+                zoonApplicationRoleHierarchyListUseCase.findById(insertedSinergiaEntityHierarchyListId, "tenantId")
         );
     }
 
     @Test
     @DisplayName("Delete By Id - Null Id - Should Throw IllegalArgumentException")
-    void deleteByIdZoonApplicationRoleHierarchyList_NullId_ShouldThrowIllegalArgumentException() {
+    void deleteByIdSinergiaApplicationRoleHierarchyList_NullId_ShouldThrowIllegalArgumentException() {
         Assertions.assertThrows(IllegalArgumentException.class, () ->
                 zoonApplicationRoleHierarchyListUseCase.deleteById(null, "tenantId", "currentUser")
         );
@@ -346,7 +346,7 @@ class SinergiaApplicationRoleHierarchyListUseCaseTest extends TestContainersMana
 
     @Test
     @DisplayName("Delete By Id - Not Existing Id - Should Throw ResourceNotFoundBusinessException")
-    void deleteByIdZoonApplicationRoleHierarchyList_NotExistingId_ShouldThrowResourceNotFoundBusinessException() {
+    void deleteByIdSinergiaApplicationRoleHierarchyList_NotExistingId_ShouldThrowResourceNotFoundBusinessException() {
         ObjectId id = testId(999);
         Assertions.assertThrows(ResourceNotFoundBusinessException.class, () ->
                 zoonApplicationRoleHierarchyListUseCase.deleteById(id, "tenantId", "currentUser")
@@ -355,7 +355,7 @@ class SinergiaApplicationRoleHierarchyListUseCaseTest extends TestContainersMana
 
     @Test
     @DisplayName("Delete By Id - Blank Db Name - Should Throw IllegalArgumentException")
-    void deleteByIdZoonApplicationRoleHierarchyList_BlankDbName_ShouldThrowIllegalArgumentException() {
+    void deleteByIdSinergiaApplicationRoleHierarchyList_BlankDbName_ShouldThrowIllegalArgumentException() {
         ObjectId id = testId(0);
         Assertions.assertThrows(IllegalArgumentException.class, () ->
                 zoonApplicationRoleHierarchyListUseCase.deleteById(id, "", "currentUser")
@@ -364,7 +364,7 @@ class SinergiaApplicationRoleHierarchyListUseCaseTest extends TestContainersMana
 
     @Test
     @DisplayName("Delete By Id - Null Db Name - Should Throw IllegalArgumentException")
-    void deleteByIdZoonApplicationRoleHierarchyList_NullDbName_ShouldThrowIllegalArgumentException() {
+    void deleteByIdSinergiaApplicationRoleHierarchyList_NullDbName_ShouldThrowIllegalArgumentException() {
         ObjectId id = testId(0);
         Assertions.assertThrows(IllegalArgumentException.class, () ->
                 zoonApplicationRoleHierarchyListUseCase.deleteById(id, null, "currentUser")
@@ -373,20 +373,20 @@ class SinergiaApplicationRoleHierarchyListUseCaseTest extends TestContainersMana
 
     @Test
     @DisplayName("Add Children - Should Return Ok")
-    void addChildrenZoonApplicationRoleHierarchyList_ShouldReturnOk() {
+    void addChildrenSinergiaApplicationRoleHierarchyList_ShouldReturnOk() {
         SinergiaApplicationRoleHierarchyList zoonApplicationRoleHierarchyList = zoonApplicationRoleHierarchyListUseCase.findByApplicationRoleId(testId(1), "tenantId");
         ObjectId id = testId(9);
 
-        SinergiaApplicationRoleHierarchyList updatedZoonEntityHierarchyList = zoonApplicationRoleHierarchyListUseCase.addChild(zoonApplicationRoleHierarchyList.getId(), id, "tenantId", "currentUser");
+        SinergiaApplicationRoleHierarchyList updatedSinergiaEntityHierarchyList = zoonApplicationRoleHierarchyListUseCase.addChild(zoonApplicationRoleHierarchyList.getId(), id, "tenantId", "currentUser");
 
-        assertThat(updatedZoonEntityHierarchyList).isNotNull();
-        assertThat(updatedZoonEntityHierarchyList.getApplicationRoleId()).isEqualTo(testId(1));
-        assertThat(updatedZoonEntityHierarchyList.getChildrenIds()).containsExactlyInAnyOrder(testId(2), testId(3), testId(4), testId(5), id);
+        assertThat(updatedSinergiaEntityHierarchyList).isNotNull();
+        assertThat(updatedSinergiaEntityHierarchyList.getApplicationRoleId()).isEqualTo(testId(1));
+        assertThat(updatedSinergiaEntityHierarchyList.getChildrenIds()).containsExactlyInAnyOrder(testId(2), testId(3), testId(4), testId(5), id);
     }
 
     @Test
     @DisplayName("Add Children - Null ApplicationRole Id - Should Throw IllegalArgumentException")
-    void addChildrenZoonApplicationRoleHierarchyList_NullApplicationRoleId_ShouldThrowIllegalArgumentException() {
+    void addChildrenSinergiaApplicationRoleHierarchyList_NullApplicationRoleId_ShouldThrowIllegalArgumentException() {
         ObjectId id = testId(9);
         Assertions.assertThrows(IllegalArgumentException.class, () ->
                 zoonApplicationRoleHierarchyListUseCase.addChild(null, id, "tenantId", "currentUser")
@@ -395,7 +395,7 @@ class SinergiaApplicationRoleHierarchyListUseCaseTest extends TestContainersMana
 
     @Test
     @DisplayName("Add Children - Null Child Id - Should Throw IllegalArgumentException")
-    void addChildrenZoonApplicationRoleHierarchyList_NullChildId_ShouldThrowIllegalArgumentException() {
+    void addChildrenSinergiaApplicationRoleHierarchyList_NullChildId_ShouldThrowIllegalArgumentException() {
         ObjectId zoonApplicationRoleHierarchyListId = zoonApplicationRoleHierarchyListUseCase.findByApplicationRoleId(testId(1), "tenantId").getId();
         Assertions.assertThrows(IllegalArgumentException.class, () ->
                 zoonApplicationRoleHierarchyListUseCase.addChild(zoonApplicationRoleHierarchyListId, null, "tenantId", "currentUser")
@@ -404,7 +404,7 @@ class SinergiaApplicationRoleHierarchyListUseCaseTest extends TestContainersMana
 
     @Test
     @DisplayName("Add Children - Not Existing ApplicationRole Id - Should Throw ResourceNotFoundBusinessException")
-    void addChildrenZoonApplicationRoleHierarchyList_NotExistingApplicationRoleId_ShouldThrowResourceNotFoundBusinessException() {
+    void addChildrenSinergiaApplicationRoleHierarchyList_NotExistingApplicationRoleId_ShouldThrowResourceNotFoundBusinessException() {
         ObjectId id = testId(9);
         ObjectId notExistingId = testId(999);
         Assertions.assertThrows(ResourceNotFoundBusinessException.class, () ->
@@ -414,7 +414,7 @@ class SinergiaApplicationRoleHierarchyListUseCaseTest extends TestContainersMana
 
     @Test
     @DisplayName("Add Children - Blank Db Name - Should Throw IllegalArgumentException")
-    void addChildrenZoonApplicationRoleHierarchyList_BlankDbName_ShouldThrowIllegalArgumentException() {
+    void addChildrenSinergiaApplicationRoleHierarchyList_BlankDbName_ShouldThrowIllegalArgumentException() {
         ObjectId id = testId(9);
         ObjectId zoonApplicationRoleHierarchyListId = zoonApplicationRoleHierarchyListUseCase.findByApplicationRoleId(testId(1), "tenantId").getId();
         Assertions.assertThrows(IllegalArgumentException.class, () ->
@@ -424,7 +424,7 @@ class SinergiaApplicationRoleHierarchyListUseCaseTest extends TestContainersMana
 
     @Test
     @DisplayName("Add Children - Null Db Name - Should Throw IllegalArgumentException")
-    void addChildrenZoonApplicationRoleHierarchyList_NullDbName_ShouldThrowIllegalArgumentException() {
+    void addChildrenSinergiaApplicationRoleHierarchyList_NullDbName_ShouldThrowIllegalArgumentException() {
         ObjectId id = testId(9);
         ObjectId zoonApplicationRoleHierarchyListId = zoonApplicationRoleHierarchyListUseCase.findByApplicationRoleId(testId(1), "tenantId").getId();
         Assertions.assertThrows(IllegalArgumentException.class, () ->
@@ -434,20 +434,20 @@ class SinergiaApplicationRoleHierarchyListUseCaseTest extends TestContainersMana
 
     @Test
     @DisplayName("Remove Children - Should Return Ok")
-    void removeChildrenZoonApplicationRoleHierarchyList_ShouldReturnOk() {
+    void removeChildrenSinergiaApplicationRoleHierarchyList_ShouldReturnOk() {
         SinergiaApplicationRoleHierarchyList zoonApplicationRoleHierarchyList = zoonApplicationRoleHierarchyListUseCase.findByApplicationRoleId(testId(1), "tenantId");
         ObjectId id = testId(2);
 
-        SinergiaApplicationRoleHierarchyList updatedZoonEntityHierarchyList = zoonApplicationRoleHierarchyListUseCase.removeChild(zoonApplicationRoleHierarchyList.getId(), id, "tenantId", "currentUser");
+        SinergiaApplicationRoleHierarchyList updatedSinergiaEntityHierarchyList = zoonApplicationRoleHierarchyListUseCase.removeChild(zoonApplicationRoleHierarchyList.getId(), id, "tenantId", "currentUser");
 
-        assertThat(updatedZoonEntityHierarchyList).isNotNull();
-        assertThat(updatedZoonEntityHierarchyList.getApplicationRoleId()).isEqualTo(testId(1));
-        assertThat(updatedZoonEntityHierarchyList.getChildrenIds()).containsExactlyInAnyOrder(testId(3), testId(4), testId(5));
+        assertThat(updatedSinergiaEntityHierarchyList).isNotNull();
+        assertThat(updatedSinergiaEntityHierarchyList.getApplicationRoleId()).isEqualTo(testId(1));
+        assertThat(updatedSinergiaEntityHierarchyList.getChildrenIds()).containsExactlyInAnyOrder(testId(3), testId(4), testId(5));
     }
 
     @Test
     @DisplayName("Remove Children - Null ApplicationRole Id - Should Throw IllegalArgumentException")
-    void removeChildrenZoonApplicationRoleHierarchyList_NullApplicationRoleId_ShouldThrowIllegalArgumentException() {
+    void removeChildrenSinergiaApplicationRoleHierarchyList_NullApplicationRoleId_ShouldThrowIllegalArgumentException() {
         ObjectId id = testId(2);
         Assertions.assertThrows(IllegalArgumentException.class, () ->
                 zoonApplicationRoleHierarchyListUseCase.removeChild(null, id, "tenantId", "currentUser")
@@ -456,7 +456,7 @@ class SinergiaApplicationRoleHierarchyListUseCaseTest extends TestContainersMana
 
     @Test
     @DisplayName("Remove Children - Null Child Id - Should Throw IllegalArgumentException")
-    void removeChildrenZoonApplicationRoleHierarchyList_NullChildId_ShouldThrowIllegalArgumentException() {
+    void removeChildrenSinergiaApplicationRoleHierarchyList_NullChildId_ShouldThrowIllegalArgumentException() {
         ObjectId zoonApplicationRoleHierarchyListId = zoonApplicationRoleHierarchyListUseCase.findByApplicationRoleId(testId(1), "tenantId").getId();
         Assertions.assertThrows(IllegalArgumentException.class, () ->
                 zoonApplicationRoleHierarchyListUseCase.removeChild(zoonApplicationRoleHierarchyListId, null, "tenantId", "currentUser")
@@ -465,7 +465,7 @@ class SinergiaApplicationRoleHierarchyListUseCaseTest extends TestContainersMana
 
     @Test
     @DisplayName("Remove Children - Not Existing ApplicationRole Id - Should Throw ResourceNotFoundBusinessException")
-    void removeChildrenZoonApplicationRoleHierarchyList_NotExistingApplicationRoleId_ShouldThrowResourceNotFoundBusinessException() {
+    void removeChildrenSinergiaApplicationRoleHierarchyList_NotExistingApplicationRoleId_ShouldThrowResourceNotFoundBusinessException() {
         ObjectId id = testId(2);
         ObjectId notExistingId = testId(999);
         Assertions.assertThrows(ResourceNotFoundBusinessException.class, () ->
@@ -475,7 +475,7 @@ class SinergiaApplicationRoleHierarchyListUseCaseTest extends TestContainersMana
 
     @Test
     @DisplayName("Remove Children - Blank Db Name - Should Throw IllegalArgumentException")
-    void removeChildrenZoonApplicationRoleHierarchyList_BlankDbName_ShouldThrowIllegalArgumentException() {
+    void removeChildrenSinergiaApplicationRoleHierarchyList_BlankDbName_ShouldThrowIllegalArgumentException() {
         ObjectId id = testId(2);
         ObjectId zoonApplicationRoleHierarchyListId = zoonApplicationRoleHierarchyListUseCase.findByApplicationRoleId(testId(1), "tenantId").getId();
         Assertions.assertThrows(IllegalArgumentException.class, () ->
@@ -485,7 +485,7 @@ class SinergiaApplicationRoleHierarchyListUseCaseTest extends TestContainersMana
 
     @Test
     @DisplayName("Remove Children - Null Db Name - Should Throw IllegalArgumentException")
-    void removeChildrenZoonApplicationRoleHierarchyList_NullDbName_ShouldThrowIllegalArgumentException() {
+    void removeChildrenSinergiaApplicationRoleHierarchyList_NullDbName_ShouldThrowIllegalArgumentException() {
         ObjectId id = testId(2);
         ObjectId zoonApplicationRoleHierarchyListId = zoonApplicationRoleHierarchyListUseCase.findByApplicationRoleId(testId(1), "tenantId").getId();
         Assertions.assertThrows(IllegalArgumentException.class, () ->
@@ -495,19 +495,19 @@ class SinergiaApplicationRoleHierarchyListUseCaseTest extends TestContainersMana
 
     @Test
     @DisplayName("Find By Child Id - Should Return Ok")
-    void findByChildIdZoonApplicationRoleHierarchyList_ShouldReturnOk() {
+    void findByChildIdSinergiaApplicationRoleHierarchyList_ShouldReturnOk() {
         ObjectId childId = testId(2);
-        List<SinergiaApplicationRoleHierarchyList> foundZoonEntityHierarchyList = zoonApplicationRoleHierarchyListUseCase.findByChildId(childId, "tenantId");
+        List<SinergiaApplicationRoleHierarchyList> foundSinergiaEntityHierarchyList = zoonApplicationRoleHierarchyListUseCase.findByChildId(childId, "tenantId");
 
-        assertThat(foundZoonEntityHierarchyList).isNotNull();
-        for (SinergiaApplicationRoleHierarchyList hierarchyList : foundZoonEntityHierarchyList) {
+        assertThat(foundSinergiaEntityHierarchyList).isNotNull();
+        for (SinergiaApplicationRoleHierarchyList hierarchyList : foundSinergiaEntityHierarchyList) {
             assertThat(hierarchyList.getChildrenIds()).contains(childId);
         }
     }
 
     @Test
     @DisplayName("Find By Child Id - Null Child Id - Should Throw IllegalArgumentException")
-    void findByChildIdZoonApplicationRoleHierarchyList_NullChildId_ShouldThrowIllegalArgumentException() {
+    void findByChildIdSinergiaApplicationRoleHierarchyList_NullChildId_ShouldThrowIllegalArgumentException() {
         Assertions.assertThrows(IllegalArgumentException.class, () ->
                 zoonApplicationRoleHierarchyListUseCase.findByChildId(null, "tenantId")
         );
@@ -515,16 +515,16 @@ class SinergiaApplicationRoleHierarchyListUseCaseTest extends TestContainersMana
 
     @Test
     @DisplayName("Find By Child Id - Not Existing Child Id - Should Return Empty List")
-    void findByChildIdZoonApplicationRoleHierarchyList_NotExistingChildId_ShouldReturnEmptyList() {
+    void findByChildIdSinergiaApplicationRoleHierarchyList_NotExistingChildId_ShouldReturnEmptyList() {
         ObjectId childId = testId(999);
-        List<SinergiaApplicationRoleHierarchyList> foundZoonEntityHierarchyList = zoonApplicationRoleHierarchyListUseCase.findByChildId(childId, "tenantId");
+        List<SinergiaApplicationRoleHierarchyList> foundSinergiaEntityHierarchyList = zoonApplicationRoleHierarchyListUseCase.findByChildId(childId, "tenantId");
 
-        assertThat(foundZoonEntityHierarchyList).isEmpty();
+        assertThat(foundSinergiaEntityHierarchyList).isEmpty();
     }
 
     @Test
     @DisplayName("Find By Child Id - Blank Db Name - Should Throw IllegalArgumentException")
-    void findByChildIdZoonApplicationRoleHierarchyList_BlankDbName_ShouldThrowIllegalArgumentException() {
+    void findByChildIdSinergiaApplicationRoleHierarchyList_BlankDbName_ShouldThrowIllegalArgumentException() {
         ObjectId childId = testId(2);
         Assertions.assertThrows(IllegalArgumentException.class, () ->
                 zoonApplicationRoleHierarchyListUseCase.findByChildId(childId, "")
@@ -533,7 +533,7 @@ class SinergiaApplicationRoleHierarchyListUseCaseTest extends TestContainersMana
 
     @Test
     @DisplayName("Find By Child Id - Null Db Name - Should Throw IllegalArgumentException")
-    void findByChildIdZoonApplicationRoleHierarchyList_NullDbName_ShouldThrowIllegalArgumentException() {
+    void findByChildIdSinergiaApplicationRoleHierarchyList_NullDbName_ShouldThrowIllegalArgumentException() {
         ObjectId childId = testId(2);
         Assertions.assertThrows(IllegalArgumentException.class, () ->
                 zoonApplicationRoleHierarchyListUseCase.findByChildId(childId, null)

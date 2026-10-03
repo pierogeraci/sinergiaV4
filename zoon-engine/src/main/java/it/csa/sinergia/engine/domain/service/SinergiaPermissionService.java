@@ -18,17 +18,17 @@ import static it.csa.sinergia.engine.domain.exception.BusinessExceptionErrorCode
 public class SinergiaPermissionService implements SinergiaPermissionUseCase {
 
     private final EventHandler eventOutputPort;
-    private final SinergiaEntityUseCase zoonEntityUseCase;
-    private final SinergiaEntityHierarchyListUseCase zoonEntityHierarchyListUseCase;
+    private final SinergiaEntityUseCase sinergiaEntityUseCase;
+    private final SinergiaEntityHierarchyListUseCase sinergiaEntityHierarchyListUseCase;
     private final Component2PermissionUseCase component2PermissionUseCase;
     private final Permission2EntityUseCase permission2EntityUseCase;
     private final Permission2JobUseCase permission2JobUseCase;
     private final Job2EntityUseCase job2EntityUseCase;
 
-    public SinergiaPermissionService(EventHandler eventOutputPort, SinergiaEntityUseCase zoonEntityUseCase, SinergiaEntityHierarchyListUseCase zoonEntityHierarchyListUseCase, Component2PermissionUseCase component2PermissionUseCase, Permission2EntityUseCase permission2EntityUseCase, Permission2JobUseCase permission2JobUseCase, Job2EntityUseCase job2EntityUseCase) {
+    public SinergiaPermissionService(EventHandler eventOutputPort, SinergiaEntityUseCase sinergiaEntityUseCase, SinergiaEntityHierarchyListUseCase sinergiaEntityHierarchyListUseCase, Component2PermissionUseCase component2PermissionUseCase, Permission2EntityUseCase permission2EntityUseCase, Permission2JobUseCase permission2JobUseCase, Job2EntityUseCase job2EntityUseCase) {
         this.eventOutputPort = eventOutputPort;
-        this.zoonEntityUseCase = zoonEntityUseCase;
-        this.zoonEntityHierarchyListUseCase = zoonEntityHierarchyListUseCase;
+        this.sinergiaEntityUseCase = sinergiaEntityUseCase;
+        this.sinergiaEntityHierarchyListUseCase = sinergiaEntityHierarchyListUseCase;
         this.component2PermissionUseCase = component2PermissionUseCase;
         this.permission2EntityUseCase = permission2EntityUseCase;
         this.permission2JobUseCase = permission2JobUseCase;
@@ -37,8 +37,8 @@ public class SinergiaPermissionService implements SinergiaPermissionUseCase {
 
 
     @Override
-    public SinergiaPermission save(SinergiaPermission zoonPermission, ObjectId zoonEntityId, String tenantId, String currentUser) {
-        if (zoonPermission == null || zoonEntityId == null) {
+    public SinergiaPermission save(SinergiaPermission zoonPermission, ObjectId sinergiaEntityId, String tenantId, String currentUser) {
+        if (zoonPermission == null || sinergiaEntityId == null) {
             throw new IllegalArgumentException(OBJECT_PARAMETER_NULL_ERROR_CODE);
         }
         if (zoonPermission.getId() == null || zoonPermission.getId().toHexString().isEmpty()) {
@@ -47,43 +47,43 @@ public class SinergiaPermissionService implements SinergiaPermissionUseCase {
 
         checkPropertiesValidity(zoonPermission);
 
-        List<ObjectId> affectedEntityIds = findAllChildZoonEntityIds(zoonEntityId, tenantId);
+        List<ObjectId> affectedEntityIds = findAllChildSinergiaEntityIds(sinergiaEntityId, tenantId);
 
         createNewPermission2EntityRelation(zoonPermission, tenantId, currentUser);
 
         for (ObjectId oldEntityId : affectedEntityIds) {
-            SinergiaEntity oldZoonEntity = zoonEntityUseCase.findById(oldEntityId, tenantId);
+            SinergiaEntity oldSinergiaEntity = sinergiaEntityUseCase.findById(oldEntityId, tenantId);
 
-            if (oldZoonEntity.getPermissions().stream().anyMatch(perm -> perm.getName().equals(zoonPermission.getName()))) {
-                throw new BusinessRuleViolationException("ZoonEntity already has a permission with name " + zoonPermission.getName(), BUSINESS_RULE_VIOLATION_PERMISSION_ALREADY_EXSISTS_ERROR_CODE);
+            if (oldSinergiaEntity.getPermissions().stream().anyMatch(perm -> perm.getName().equals(zoonPermission.getName()))) {
+                throw new BusinessRuleViolationException("SinergiaEntity already has a permission with name " + zoonPermission.getName(), BUSINESS_RULE_VIOLATION_PERMISSION_ALREADY_EXSISTS_ERROR_CODE);
             }
 
-            oldZoonEntity.getPermissions().add(zoonPermission);
-            SinergiaEntity updatedZoonEntity = zoonEntityUseCase.update(oldZoonEntity, tenantId, currentUser);
-            if (updatedZoonEntity == null) {
-                throw new BusinessRuleViolationException("Failed to update ZoonEntity with ID " + zoonEntityId, BUSINESS_RULE_VIOLATION_FAILED_UPDATE_ZOON_ENTITY_ERROR_CODE);
+            oldSinergiaEntity.getPermissions().add(zoonPermission);
+            SinergiaEntity updatedSinergiaEntity = sinergiaEntityUseCase.update(oldSinergiaEntity, tenantId, currentUser);
+            if (updatedSinergiaEntity == null) {
+                throw new BusinessRuleViolationException("Failed to update SinergiaEntity with ID " + sinergiaEntityId, BUSINESS_RULE_VIOLATION_FAILED_UPDATE_ZOON_ENTITY_ERROR_CODE);
             }
         }
 
-        SinergiaEntity oldZoonEntity = zoonEntityUseCase.findById(zoonEntityId, tenantId);
-        if (oldZoonEntity.getPermissions().stream().anyMatch(perm -> perm.getName().equals(zoonPermission.getName()))) {
-            throw new BusinessRuleViolationException("ZoonEntity already has a permission with name " + zoonPermission.getName(), BUSINESS_RULE_VIOLATION_PERMISSION_ALREADY_EXSISTS_ERROR_CODE);
+        SinergiaEntity oldSinergiaEntity = sinergiaEntityUseCase.findById(sinergiaEntityId, tenantId);
+        if (oldSinergiaEntity.getPermissions().stream().anyMatch(perm -> perm.getName().equals(zoonPermission.getName()))) {
+            throw new BusinessRuleViolationException("SinergiaEntity already has a permission with name " + zoonPermission.getName(), BUSINESS_RULE_VIOLATION_PERMISSION_ALREADY_EXSISTS_ERROR_CODE);
         }
-        oldZoonEntity.getPermissions().add(zoonPermission);
+        oldSinergiaEntity.getPermissions().add(zoonPermission);
 
         assignPermissionToProperties(zoonPermission, tenantId, currentUser);
 
-        SinergiaEntity updatedZoonEntity = zoonEntityUseCase.update(oldZoonEntity, tenantId, currentUser);
-        if (updatedZoonEntity == null) {
-            throw new BusinessRuleViolationException("Failed to update ZoonEntity with ID " + zoonEntityId, BUSINESS_RULE_VIOLATION_FAILED_UPDATE_ZOON_ENTITY_ERROR_CODE);
+        SinergiaEntity updatedSinergiaEntity = sinergiaEntityUseCase.update(oldSinergiaEntity, tenantId, currentUser);
+        if (updatedSinergiaEntity == null) {
+            throw new BusinessRuleViolationException("Failed to update SinergiaEntity with ID " + sinergiaEntityId, BUSINESS_RULE_VIOLATION_FAILED_UPDATE_ZOON_ENTITY_ERROR_CODE);
         }
 
         // After updates, hierarchy may have produced new entity IDs for parent and children.
         // Ensure Permission2Entity relation includes ALL affected, using the UPDATED IDs.
-        ObjectId newZoonEntityId = updatedZoonEntity.getId();
+        ObjectId newSinergiaEntityId = updatedSinergiaEntity.getId();
         List<ObjectId> updatedAffectedIds = new ArrayList<>();
-        updatedAffectedIds.add(newZoonEntityId);
-        updatedAffectedIds.addAll(findAllChildZoonEntityIds(newZoonEntityId, tenantId));
+        updatedAffectedIds.add(newSinergiaEntityId);
+        updatedAffectedIds.addAll(findAllChildSinergiaEntityIds(newSinergiaEntityId, tenantId));
         Permission2Entity p2e = permission2EntityUseCase.findByPermissionId(zoonPermission.getId(), tenantId);
         if (p2e != null) {
             for (ObjectId id : updatedAffectedIds) {
@@ -96,16 +96,16 @@ public class SinergiaPermissionService implements SinergiaPermissionUseCase {
         Permission2Job permission2Job = new Permission2Job(new ObjectId(), zoonPermission.getId(), new ArrayList<>());
         permission2JobUseCase.create(permission2Job, tenantId, currentUser);
 
-        SinergiaPermission newZoonPermission = findById(zoonPermission.getId(), newZoonEntityId, tenantId);
-        newZoonPermission.setEntityId(newZoonEntityId);
+        SinergiaPermission newZoonPermission = findById(zoonPermission.getId(), newSinergiaEntityId, tenantId);
+        newZoonPermission.setEntityId(newSinergiaEntityId);
         publishCreateEvent(newZoonPermission, tenantId, currentUser);
 
         return newZoonPermission;
     }
 
     @Override
-    public SinergiaPermission update(SinergiaPermission zoonPermission, ObjectId zoonEntityId, String tenantId, String currentUser) {
-        if (zoonPermission == null || zoonEntityId == null) {
+    public SinergiaPermission update(SinergiaPermission zoonPermission, ObjectId sinergiaEntityId, String tenantId, String currentUser) {
+        if (zoonPermission == null || sinergiaEntityId == null) {
             throw new IllegalArgumentException(OBJECT_PARAMETER_NULL_ERROR_CODE);
         }
         if (zoonPermission.getId() == null || zoonPermission.getId().toHexString().isEmpty()) {
@@ -120,12 +120,12 @@ public class SinergiaPermissionService implements SinergiaPermissionUseCase {
         ObjectId oldPermissionId = zoonPermission.getId();
         zoonPermission.setId(new ObjectId());
 
-        SinergiaPermission oldZoonPermission = findById(oldPermissionId, zoonEntityId, tenantId);
+        SinergiaPermission oldZoonPermission = findById(oldPermissionId, sinergiaEntityId, tenantId);
 
         checkComponentChanges(oldZoonPermission, zoonPermission, tenantId, currentUser);
 
-        List<ObjectId> affectedZoonEntityIds = findAllChildZoonEntityIds(zoonEntityId, tenantId);
-        affectedZoonEntityIds.add(zoonEntityId);
+        List<ObjectId> affectedSinergiaEntityIds = findAllChildSinergiaEntityIds(sinergiaEntityId, tenantId);
+        affectedSinergiaEntityIds.add(sinergiaEntityId);
 
         ObjectId newEntityId = null;
         HashMap<ObjectId, ObjectId> updatedIds = new HashMap<>();
@@ -133,17 +133,17 @@ public class SinergiaPermissionService implements SinergiaPermissionUseCase {
         createNewPermission2EntityRelation(zoonPermission, tenantId, currentUser);
         createNewPermission2JobRelation(zoonPermission, tenantId, currentUser);
 
-        for (ObjectId childId : affectedZoonEntityIds) {
-            SinergiaEntity oldZoonEntity = zoonEntityUseCase.findById(childId, tenantId);
-            oldZoonEntity.getPermissions().removeIf(perm -> perm.getId().equals(oldPermissionId));
-            oldZoonEntity.getPermissions().add(zoonPermission);
+        for (ObjectId childId : affectedSinergiaEntityIds) {
+            SinergiaEntity oldSinergiaEntity = sinergiaEntityUseCase.findById(childId, tenantId);
+            oldSinergiaEntity.getPermissions().removeIf(perm -> perm.getId().equals(oldPermissionId));
+            oldSinergiaEntity.getPermissions().add(zoonPermission);
 
-            if (oldZoonEntity.getJobs() != null) {
+            if (oldSinergiaEntity.getJobs() != null) {
                 // Use Optional: the old permission might have no Permission2Job document
                 // (e.g. created before job-relation tracking, or without associated jobs).
                 Optional<Permission2Job> optOldPermission2Job = permission2JobUseCase.findByPermissionIdOptional(oldPermissionId, tenantId);
                 Permission2Job newPermission2Job = permission2JobUseCase.findByPermissionId(zoonPermission.getId(), tenantId);
-                oldZoonEntity.getJobs().forEach(job -> {
+                oldSinergiaEntity.getJobs().forEach(job -> {
                     if (job.getPermissions() != null && job.getPermissions().stream().anyMatch(permission -> permission.getId().equals(oldPermissionId))) {
                         job.getPermissions().removeIf(permission -> permission.getId().equals(oldPermissionId));
                         job.getPermissions().add(zoonPermission);
@@ -175,10 +175,10 @@ public class SinergiaPermissionService implements SinergiaPermissionUseCase {
                 });
             }
 
-            if (oldZoonEntity.getId().equals(childId)) {
-                newEntityId = zoonEntityUseCase.update(oldZoonEntity, tenantId, currentUser).getId();
+            if (oldSinergiaEntity.getId().equals(childId)) {
+                newEntityId = sinergiaEntityUseCase.update(oldSinergiaEntity, tenantId, currentUser).getId();
             } else {
-                zoonEntityUseCase.update(oldZoonEntity, tenantId, currentUser);
+                sinergiaEntityUseCase.update(oldSinergiaEntity, tenantId, currentUser);
             }
             if (existingRelation.getChildrenIds().contains(zoonPermission.getId())) {
                 permission2EntityUseCase.removeEntityFromPermission(existingRelation.getId(), childId, tenantId, currentUser);
@@ -199,37 +199,37 @@ public class SinergiaPermissionService implements SinergiaPermissionUseCase {
     }
 
     @Override
-    public SinergiaPermission findById(ObjectId zoonPermissionId, ObjectId zoonEntityId, String tenantId) {
-        if (zoonPermissionId == null || zoonEntityId == null || tenantId == null || tenantId.isEmpty()) {
+    public SinergiaPermission findById(ObjectId zoonPermissionId, ObjectId sinergiaEntityId, String tenantId) {
+        if (zoonPermissionId == null || sinergiaEntityId == null || tenantId == null || tenantId.isEmpty()) {
             throw new IllegalArgumentException(OBJECT_PARAMETER_NULL_ERROR_CODE);
         }
 
         Permission2Entity existingRelation = permission2EntityUseCase.findByPermissionId(zoonPermissionId, tenantId);
-        SinergiaEntity zoonEntity = zoonEntityUseCase.findById(zoonEntityId, tenantId);
-        if (zoonEntity == null) {
-            throw new ResourceNotFoundBusinessException("ZoonEntity with ID " + zoonEntityId + " not found", RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE);
+        SinergiaEntity sinergiaEntity = sinergiaEntityUseCase.findById(sinergiaEntityId, tenantId);
+        if (sinergiaEntity == null) {
+            throw new ResourceNotFoundBusinessException("SinergiaEntity with ID " + sinergiaEntityId + " not found", RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE);
         }
 
         List<ObjectId> entityIds = existingRelation.getChildrenIds();
-        if (entityIds == null || entityIds.isEmpty() || !entityIds.contains(zoonEntityId)) {
-            throw new ResourceNotFoundBusinessException("ZoonPermission with ID " + zoonPermissionId + " not found for ZoonEntity with ID " + zoonEntityId, RESOURCE_ZOON_PERMISSION_NOT_FOUND_ERROR_CODE);
+        if (entityIds == null || entityIds.isEmpty() || !entityIds.contains(sinergiaEntityId)) {
+            throw new ResourceNotFoundBusinessException("ZoonPermission with ID " + zoonPermissionId + " not found for SinergiaEntity with ID " + sinergiaEntityId, RESOURCE_ZOON_PERMISSION_NOT_FOUND_ERROR_CODE);
         }
 
-        return zoonEntity.getPermissions().stream().filter(permission -> permission.getId().equals(zoonPermissionId)).findFirst().orElseThrow(() -> new ResourceNotFoundBusinessException("ZoonPermission with ID " + zoonPermissionId + " not found for ZoonEntity with ID " + zoonEntityId, RESOURCE_ZOON_PERMISSION_NOT_FOUND_ERROR_CODE));
+        return sinergiaEntity.getPermissions().stream().filter(permission -> permission.getId().equals(zoonPermissionId)).findFirst().orElseThrow(() -> new ResourceNotFoundBusinessException("ZoonPermission with ID " + zoonPermissionId + " not found for SinergiaEntity with ID " + sinergiaEntityId, RESOURCE_ZOON_PERMISSION_NOT_FOUND_ERROR_CODE));
 
     }
 
     @Override
-    public void deleteById(ObjectId zoonPermissionId, ObjectId zoonEntityId, String tenantId, String currentUser) {
-        if (zoonPermissionId == null || zoonEntityId == null) {
+    public void deleteById(ObjectId zoonPermissionId, ObjectId sinergiaEntityId, String tenantId, String currentUser) {
+        if (zoonPermissionId == null || sinergiaEntityId == null) {
             throw new IllegalArgumentException(OBJECT_PARAMETER_NULL_ERROR_CODE);
         }
 
         Permission2Entity existingRelation = permission2EntityUseCase.findByPermissionId(zoonPermissionId, tenantId);
         // Do NOT fail hard if relation is missing; proceed with best-effort cleanup to avoid blocking deletions
 
-        List<ObjectId> affectedEntityIds = findAllChildZoonEntityIds(zoonEntityId, tenantId);
-        affectedEntityIds.add(zoonEntityId);
+        List<ObjectId> affectedEntityIds = findAllChildSinergiaEntityIds(sinergiaEntityId, tenantId);
+        affectedEntityIds.add(sinergiaEntityId);
 
         List<ObjectId> existingRelationChildrenIds = existingRelation != null ? existingRelation.getChildrenIds() : Collections.emptyList();
 
@@ -237,18 +237,18 @@ public class SinergiaPermissionService implements SinergiaPermissionUseCase {
         diffIds.removeAll(affectedEntityIds);
 
         Set<ObjectId> uniquePropertyIds = diffIds.stream()
-                .map(id -> zoonEntityUseCase.findById(id, tenantId))
+                .map(id -> sinergiaEntityUseCase.findById(id, tenantId))
                 .filter(Objects::nonNull)
-                .flatMap(zoonEntity -> zoonEntity.getProperties().stream())
+                .flatMap(sinergiaEntity -> sinergiaEntity.getProperties().stream())
                 .map(SinergiaProperty::getId)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
 
         SinergiaPermission zoonPermission;
         try {
-            zoonPermission = findById(zoonPermissionId, zoonEntityId, tenantId);
+            zoonPermission = findById(zoonPermissionId, sinergiaEntityId, tenantId);
         } catch (RuntimeException ex) { // fallback if relation lookup fails inside findById
-            SinergiaEntity entity = zoonEntityUseCase.findById(zoonEntityId, tenantId);
+            SinergiaEntity entity = sinergiaEntityUseCase.findById(sinergiaEntityId, tenantId);
             zoonPermission = entity != null ? entity.getPermissions().stream()
                     .filter(perm -> perm.getId().equals(zoonPermissionId))
                     .findFirst()
@@ -265,15 +265,15 @@ public class SinergiaPermissionService implements SinergiaPermissionUseCase {
         HashMap<ObjectId, ObjectId> updatedIds = new HashMap<>();
 
         for (ObjectId childId : new ArrayList<>(affectedEntityIds)) {
-            SinergiaEntity oldZoonEntity = zoonEntityUseCase.findById(childId, tenantId);
-            if (oldZoonEntity == null) {
+            SinergiaEntity oldSinergiaEntity = sinergiaEntityUseCase.findById(childId, tenantId);
+            if (oldSinergiaEntity == null) {
                 continue;
             }
-            oldZoonEntity.getPermissions().removeIf(perm -> perm.getId().equals(zoonPermissionId));
+            oldSinergiaEntity.getPermissions().removeIf(perm -> perm.getId().equals(zoonPermissionId));
 
-            if (oldZoonEntity.getJobs() != null) {
+            if (oldSinergiaEntity.getJobs() != null) {
                 Permission2Job permission2Job = permission2JobUseCase.findByPermissionId(zoonPermissionId, tenantId);
-                oldZoonEntity.getJobs().forEach(job -> {
+                oldSinergiaEntity.getJobs().forEach(job -> {
                     if (job.getPermissions() != null && job.getPermissions().stream().anyMatch(permission -> permission.getId().equals(zoonPermissionId))) {
                         job.getPermissions().removeIf(permission -> permission.getId().equals(zoonPermissionId));
                         ObjectId oldJobId = job.getId();
@@ -301,7 +301,7 @@ public class SinergiaPermissionService implements SinergiaPermissionUseCase {
                 });
             }
 
-            zoonEntityUseCase.update(oldZoonEntity, tenantId, currentUser);
+            sinergiaEntityUseCase.update(oldSinergiaEntity, tenantId, currentUser);
 
             if (existingRelation != null && existingRelation.getChildrenIds().contains(childId)) {
                 permission2EntityUseCase.removeEntityFromPermission(existingRelation.getId(), childId, tenantId, currentUser);
@@ -320,31 +320,31 @@ public class SinergiaPermissionService implements SinergiaPermissionUseCase {
     }
 
     @Override
-    public Optional<SinergiaPermission> findByName(String name, ObjectId zoonEntityId, String tenantId) {
+    public Optional<SinergiaPermission> findByName(String name, ObjectId sinergiaEntityId, String tenantId) {
         if (isNullOrEmpty(name)) {
             throw new IllegalArgumentException(ZOON_PERMISSION_NAME_NULL_ERROR_CODE);
         }
-        if (zoonEntityId == null || tenantId == null || tenantId.isEmpty()) {
+        if (sinergiaEntityId == null || tenantId == null || tenantId.isEmpty()) {
             throw new IllegalArgumentException(OBJECT_PARAMETER_NULL_ERROR_CODE);
         }
 
-        SinergiaEntity zoonEntity = zoonEntityUseCase.findById(zoonEntityId, tenantId);
-        if (zoonEntity == null) {
-            throw new ResourceNotFoundBusinessException("ZoonEntity with ID " + zoonEntityId + " not found", RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE);
+        SinergiaEntity sinergiaEntity = sinergiaEntityUseCase.findById(sinergiaEntityId, tenantId);
+        if (sinergiaEntity == null) {
+            throw new ResourceNotFoundBusinessException("SinergiaEntity with ID " + sinergiaEntityId + " not found", RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE);
         }
 
-        return zoonEntity.getPermissions().stream()
+        return sinergiaEntity.getPermissions().stream()
                 .filter(permission -> permission.getName().equals(name))
                 .findFirst()
                 .map(zoonPermission -> {
-                    zoonPermission.setEntityId(zoonEntityId);
+                    zoonPermission.setEntityId(sinergiaEntityId);
                     return zoonPermission;
                 });
     }
 
 
-    private List<ObjectId> findAllChildZoonEntityIds(ObjectId zoonEntityId, String tenantId) {
-        var hierarchy = zoonEntityHierarchyListUseCase.findByEntityId(zoonEntityId, tenantId);
+    private List<ObjectId> findAllChildSinergiaEntityIds(ObjectId sinergiaEntityId, String tenantId) {
+        var hierarchy = sinergiaEntityHierarchyListUseCase.findByEntityId(sinergiaEntityId, tenantId);
         if (hierarchy == null || hierarchy.getChildrenIds() == null) {
             return new ArrayList<>();
         }
@@ -352,15 +352,15 @@ public class SinergiaPermissionService implements SinergiaPermissionUseCase {
     }
 
     private void publishCreateEvent(SinergiaPermission createdZoonPermission, String tenantId, String currentUser) {
-        eventOutputPort.publishAndPersist(new RegisterSinergiaPermissionEvent(this, createdZoonPermission, "/createZoonPermission", "ZoonPermissionCreated", tenantId, currentUser));
+        eventOutputPort.publishAndPersist(new RegisterSinergiaPermissionEvent(this, createdZoonPermission, "/createZoonPermission", "SinergiaPermissionCreated", tenantId, currentUser));
     }
 
     private void publishUpdateEvent(SinergiaPermission updatedZoonPermission, String tenantId, String currentUser) {
-        eventOutputPort.publishAndPersist(new RegisterSinergiaPermissionEvent(this, updatedZoonPermission, "/updateZoonPermission", "ZoonPermissionUpdated", tenantId, currentUser));
+        eventOutputPort.publishAndPersist(new RegisterSinergiaPermissionEvent(this, updatedZoonPermission, "/updateZoonPermission", "SinergiaPermissionUpdated", tenantId, currentUser));
     }
 
     private void publishDeletionEvent(SinergiaPermission zoonPermission, String tenantId, String currentUser) {
-        eventOutputPort.publishAndPersist(new RegisterSinergiaPermissionEvent(this, zoonPermission, "/deleteZoonPermission", "ZoonPermissionDeleted", tenantId, currentUser));
+        eventOutputPort.publishAndPersist(new RegisterSinergiaPermissionEvent(this, zoonPermission, "/deleteZoonPermission", "SinergiaPermissionDeleted", tenantId, currentUser));
     }
 
     private boolean isNullOrEmpty(String value) {

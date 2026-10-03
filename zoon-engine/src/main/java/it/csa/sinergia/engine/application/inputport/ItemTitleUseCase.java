@@ -12,5 +12,5 @@ public interface ItemTitleUseCase {
      * @return il titolo da persistere sull'item, {@code null} se l'entità non permette di
      * ricavarne uno.
      */
-    String resolveTitle(SinergiaEntity zoonEntity, Item item);
+    String resolveTitle(SinergiaEntity sinergiaEntity, Item item);
 }

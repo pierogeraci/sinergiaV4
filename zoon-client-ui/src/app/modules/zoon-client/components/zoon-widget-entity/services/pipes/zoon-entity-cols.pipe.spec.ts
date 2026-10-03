@@ -1,8 +1,8 @@
-import { ZoonEntityColsPipe } from './zoon-entity-cols.pipe';
+import { SinergiaEntityColsPipe } from './zoon-entity-cols.pipe';
 
-describe('ZoonEntityColsPipe', () => {
+describe('SinergiaEntityColsPipe', () => {
   it('create an instance', () => {
-    const pipe = new ZoonEntityColsPipe();
+    const pipe = new SinergiaEntityColsPipe();
     expect(pipe).toBeTruthy();
   });
 });

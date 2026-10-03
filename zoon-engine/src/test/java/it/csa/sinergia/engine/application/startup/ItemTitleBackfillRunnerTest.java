@@ -32,30 +32,30 @@ class ItemTitleBackfillRunnerTest {
     private static final String COLLECTION_NAME = "DocumentoInstances";
     private static final int BATCH_SIZE = 1_000;
 
-    private SinergiaEntityUseCase zoonEntityUseCase;
+    private SinergiaEntityUseCase sinergiaEntityUseCase;
     private MongoDbOutputPort<ItemDocument> mongoDbOutputPort;
     private ItemTitleBackfillRunner runner;
 
     @SuppressWarnings("unchecked")
     @BeforeEach
     void setUp() {
-        zoonEntityUseCase = mock(SinergiaEntityUseCase.class);
+        sinergiaEntityUseCase = mock(SinergiaEntityUseCase.class);
         mongoDbOutputPort = mock(MongoDbOutputPort.class);
-        runner = new ItemTitleBackfillRunner(zoonEntityUseCase, mongoDbOutputPort);
+        runner = new ItemTitleBackfillRunner(sinergiaEntityUseCase, mongoDbOutputPort);
         ReflectionTestUtils.setField(runner, "tenantId", TENANT_ID);
-        when(zoonEntityUseCase.findAllZoonEntityModel(TENANT_ID)).thenReturn(new ArrayList<>(List.of(entity())));
+        when(sinergiaEntityUseCase.findAllSinergiaEntityModel(TENANT_ID)).thenReturn(new ArrayList<>(List.of(entity())));
     }
 
     private SinergiaEntity entity() {
-        SinergiaEntity zoonEntity = new SinergiaEntity();
-        zoonEntity.setEntityName("Documento");
-        zoonEntity.setTenantId(TENANT_ID);
+        SinergiaEntity sinergiaEntity = new SinergiaEntity();
+        sinergiaEntity.setEntityName("Documento");
+        sinergiaEntity.setTenantId(TENANT_ID);
         SinergiaProperty property = new SinergiaProperty();
         property.setPropertyName("titolo");
         property.setSearchable(true);
         property.setType(SinergiaProperty.ZoonPropertyType.STRING);
-        zoonEntity.setProperties(new ArrayList<>(List.of(property)));
-        return zoonEntity;
+        sinergiaEntity.setProperties(new ArrayList<>(List.of(property)));
+        return sinergiaEntity;
     }
 
     private ItemDocument itemWithoutResolvableTitle() {

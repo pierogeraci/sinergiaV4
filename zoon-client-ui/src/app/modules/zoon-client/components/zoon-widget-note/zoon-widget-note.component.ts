@@ -3,7 +3,7 @@ import {UntypedFormControl} from '@angular/forms';
 
 // services
 import {ZoonStoreService} from '../../../../services/zoon-store.service';
-import {ZoonNoteHttpService} from './services/zoon-note-http.service';
+import {SinergiaNoteHttpService} from './services/zoon-note-http.service';
 import {ZoonLocaleService} from '../../../../services/zoon-locale.service';
 import {ZoonClientService} from '../../services';
 import {ZoonWindowOnresizeService} from '../../../zoon-common/services/zoon-window-onresize.service';
@@ -64,14 +64,14 @@ export class ZoonWidgetNoteComponent implements OnInit, OnDestroy {
   /**
    * constructor
    * @param {ZoonStoreService} _zStoreSrv
-   * @param {ZoonNoteHttpService} _zNoteHttp
+   * @param {SinergiaNoteHttpService} _zNoteHttp
    * @param {ZoonLocaleService} _zLocaleSrv
    * @param {ZoonClientService} _zClientSrv
    * @param {ZoonCheckViewSpinnerFullPageService} _zCheckViewSpinner
    * @param {ZoonWindowOnresizeService} _zWindowOnResizeSrv
    */
   constructor(private _zStoreSrv: ZoonStoreService,
-              private _zNoteHttp: ZoonNoteHttpService,
+              private _zNoteHttp: SinergiaNoteHttpService,
               private _zLocaleSrv: ZoonLocaleService,
               private _zClientSrv: ZoonClientService,
               private _zCheckViewSpinner: ZoonCheckViewSpinnerFullPageService,

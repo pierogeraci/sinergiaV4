@@ -1,20 +1,20 @@
 import { async, ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { ZoonNotesAttachsComponent } from './zoon-notes-attachs.component';
+import { SinergiaNotesAttachsComponent } from './zoon-notes-attachs.component';
 
-describe('ZoonNotesAttachsComponent', () => {
-  let component: ZoonNotesAttachsComponent;
-  let fixture: ComponentFixture<ZoonNotesAttachsComponent>;
+describe('SinergiaNotesAttachsComponent', () => {
+  let component: SinergiaNotesAttachsComponent;
+  let fixture: ComponentFixture<SinergiaNotesAttachsComponent>;
 
   beforeEach(async(() => {
     TestBed.configureTestingModule({
-      declarations: [ ZoonNotesAttachsComponent ]
+      declarations: [ SinergiaNotesAttachsComponent ]
     })
     .compileComponents();
   }));
 
   beforeEach(() => {
-    fixture = TestBed.createComponent(ZoonNotesAttachsComponent);
+    fixture = TestBed.createComponent(SinergiaNotesAttachsComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
   });

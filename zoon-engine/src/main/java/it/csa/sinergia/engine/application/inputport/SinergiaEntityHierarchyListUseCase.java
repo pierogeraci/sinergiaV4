@@ -7,7 +7,7 @@ import java.util.List;
 
 public interface SinergiaEntityHierarchyListUseCase {
 
-    SinergiaEntityHierarchyList save(SinergiaEntityHierarchyList zoonEntityHierarchyList, String tenantId, String currentUser);
+    SinergiaEntityHierarchyList save(SinergiaEntityHierarchyList sinergiaEntityHierarchyList, String tenantId, String currentUser);
 
     SinergiaEntityHierarchyList findById(ObjectId id, String tenantId);
 

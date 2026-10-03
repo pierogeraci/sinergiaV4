@@ -40,7 +40,7 @@ management:
         include: '*'
 server:
   port: ${SERVER_PORT:8085}
-zoonengine:
+sinergia.engine:
   security:
     concurrent:
       default-max: 2

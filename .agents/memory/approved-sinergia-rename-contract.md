@@ -21,3 +21,15 @@ Java persistiti: la compilazione non autorizza l'avvio sui vecchi database.
 **How to apply:** verificare separatamente simboli Java, sorgenti delle regole e
 nomi serializzati; eseguire i test di namespace senza avviare il contesto completo
 collegato ai database esistenti.
+
+Durante i rename, preservare i vecchi nomi nelle asserzioni negative dei nuovi
+test di contratto, distinguendoli dalle fixture da convertire. Distinguere anche
+gli URL applicativi dai percorsi relativi degli import UI.
+
+**Why:** la stessa stringa può essere un contratto da rinominare, un nome obsoleto
+di cui verificare l'assenza, oppure un percorso fisico ancora valido. Una
+sostituzione uniforme invalida i controlli o rompe gli import senza correggere
+alcun contratto HTTP.
+
+**How to apply:** rendere esplicite le esclusioni del codemod e controllare
+separatamente build UI, route e asserzioni positive/negative.

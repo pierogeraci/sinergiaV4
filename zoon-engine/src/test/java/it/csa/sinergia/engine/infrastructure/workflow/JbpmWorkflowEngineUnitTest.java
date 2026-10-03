@@ -21,7 +21,7 @@ class JbpmWorkflowEngineUnitTest {
 
     @DynamicPropertySource
     static void registerKieProps(DynamicPropertyRegistry registry) {
-        registry.add("zoonengine.config.bpmn.kkie-query-page-size", () -> 10);
+        registry.add("sinergia.engine.config.bpmn.kkie-query-page-size", () -> 10);
     }
 
 

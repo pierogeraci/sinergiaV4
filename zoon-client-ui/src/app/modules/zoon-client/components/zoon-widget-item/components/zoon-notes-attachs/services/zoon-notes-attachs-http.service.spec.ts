@@ -1,14 +1,14 @@
 import { TestBed } from '@angular/core/testing';
 import {HttpClientTestingModule, HttpTestingController} from '@angular/common/http/testing';
-import {ZoonNotesAttachsHttpService} from './zoon-notes-attachs-http.service';
+import {SinergiaNotesAttachsHttpService} from './zoon-notes-attachs-http.service';
 import {ZoonWidgetItemPathService} from '../../../services/zoon-widget-item-path.service';
 import {ZoonLocaleService} from '../../../../../../../services/zoon-locale.service';
 import {ZoonUtilitiesService} from '../../../../../../zoon-common/services/zoon-utilities.service';
 
 
 
-describe('ZoonNotesAttachmentsHttpService', () => {
-  let service: ZoonNotesAttachsHttpService;
+describe('SinergiaNotesAttachmentsHttpService', () => {
+  let service: SinergiaNotesAttachsHttpService;
   let httpMock: HttpTestingController;
 
   beforeEach(() => {
@@ -20,7 +20,7 @@ describe('ZoonNotesAttachmentsHttpService', () => {
         {provide: ZoonUtilitiesService, useValue: {viewSnackBar: () => undefined}}
       ]
     });
-    service = TestBed.inject(ZoonNotesAttachsHttpService);
+    service = TestBed.inject(SinergiaNotesAttachsHttpService);
     httpMock = TestBed.inject(HttpTestingController);
   });
 

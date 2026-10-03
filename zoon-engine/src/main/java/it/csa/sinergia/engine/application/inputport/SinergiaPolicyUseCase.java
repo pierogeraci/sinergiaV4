@@ -74,11 +74,11 @@ public interface SinergiaPolicyUseCase {
      * non disponibile), la lista viene restituita invariata: non c'è nulla con cui confrontarla.</p>
      *
      * @param jobList    job estratti dalle ACE, potenzialmente obsoleti
-     * @param zoonEntity entità che contiene la definizione corrente dei job
+     * @param sinergiaEntity entità che contiene la definizione corrente dei job
      * @return           i job risolti sulla definizione corrente, senza duplicati e senza i
      *                   riferimenti non più risolvibili
      */
-    List<SinergiaJob> resolveJobsAgainstEntityDefinition(List<SinergiaJob> jobList, SinergiaEntity zoonEntity);
+    List<SinergiaJob> resolveJobsAgainstEntityDefinition(List<SinergiaJob> jobList, SinergiaEntity sinergiaEntity);
 
     List<SinergiaJob> getJobListFromPolicyList(List<SinergiaPolicy> policyList, Map<String, Object> currentUserInfo, String tenantId);
 

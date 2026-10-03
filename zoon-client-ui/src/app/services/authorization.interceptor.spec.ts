@@ -22,7 +22,7 @@ describe('AuthorizationInterceptor', () => {
   let storeSpy: jasmine.SpyObj<ZoonStoreService>;
   let routerSpy: jasmine.SpyObj<Router>;
 
-  const LOGIN_URL = '/zoon-client' + AUTH_LOGIN_ENDPOINT + '/';
+  const LOGIN_URL = '/sinergia-client' + AUTH_LOGIN_ENDPOINT + '/';
 
   beforeEach(() => {
     sessionStorageSpy = jasmine.createSpyObj('ZoonSessionStorageService', ['deleteSessionStorage']);
@@ -72,9 +72,9 @@ describe('AuthorizationInterceptor', () => {
   });
 
   it('should clear the session when another request fails with 401', () => {
-    http.get('/zoon-client/items').subscribe({next: () => null, error: () => null});
+    http.get('/sinergia-client/items').subscribe({next: () => null, error: () => null});
 
-    const request = httpMock.expectOne('/zoon-client/items');
+    const request = httpMock.expectOne('/sinergia-client/items');
     expect(request.request.headers.get('Authorization')).toBe('Bearer token');
 
     request.flush(null, {status: 401, statusText: 'Unauthorized'});

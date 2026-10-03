@@ -2,13 +2,13 @@ package it.csa.sinergia.user.manager.utils;
 
 public class SinergiaEngineConstantsUrl {
 
-    public static class ZoonEngineEndpoint extends SinergiaEngineBaseConstantUrl {
+    public static class SinergiaEngineEndpoint extends SinergiaEngineBaseConstantUrl {
 
-        private ZoonEngineEndpoint(String value) {
+        private SinergiaEngineEndpoint(String value) {
             super(value);
         }
 
-        public final static ZoonEngineEndpoint GET_AUTH_INFO = new ZoonEngineEndpoint("/auth/info");
+        public final static SinergiaEngineEndpoint GET_AUTH_INFO = new SinergiaEngineEndpoint("/auth/info");
 
     }
 }

@@ -53,7 +53,7 @@ class SinergiaEntityContentCascadeTest {
 
         SinergiaEntityService service = spy(new SinergiaEntityService(
                 null, port, null, null, null, null, null, null, null, null, null, null, null));
-        ReflectionTestUtils.setField(service, "zoonEntityDocumentMapper", mapper);
+        ReflectionTestUtils.setField(service, "sinergiaEntityDocumentMapper", mapper);
         doReturn(container).when(service).update(same(container), eq("master"), eq("admin"));
 
         // The new entity id does not exist in the repository yet at this point in update().

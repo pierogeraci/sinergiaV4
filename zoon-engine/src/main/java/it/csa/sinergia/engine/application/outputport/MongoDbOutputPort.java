@@ -69,7 +69,7 @@ public interface MongoDbOutputPort<T> {
     /**
      * Crea (se assente) un indice ascendente su un singolo campo. Idempotente: MongoDB non
      * duplica un indice già esistente con la stessa definizione. Usato per gli indici di
-     * navigazione della gerarchia a cartelle (zoonParentId, zoonAncestors).
+     * navigazione della gerarchia a cartelle (sinergiaParentId, sinergiaAncestors).
      */
     void ensureAscendingIndex(String fieldName, String databaseName, String collectionName);
 }

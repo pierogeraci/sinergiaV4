@@ -22,7 +22,7 @@ public class KieServerTenantConfig {
     public void changeSet() {
 
             JbpmServerConfigDocument config = new JbpmServerConfigDocument();
-            config.setTenantId("ZoonEngine");
+            config.setTenantId("SinergiaEngine");
             config.setUrl("http://localhost:8180/kie-server/services/rest/server");
             config.setUsername("admin");
             config.setPassword("admin");

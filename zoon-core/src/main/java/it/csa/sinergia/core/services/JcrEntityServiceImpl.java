@@ -90,7 +90,7 @@ public class JcrEntityServiceImpl implements JcrEntityService {
         HttpHeaders requestHeaders = new HttpHeaders();
         requestHeaders.set(ConstantsParameters.ORDER_BY, "id");
         requestHeaders.set(ConstantsParameters.TYPE, ConstantsParameters.SEARCH_TYPE_ASC);
-        requestHeaders.set(ConstantsParameters.SEARCH, "idOwner==" + RequestContext.getContext().getFrameworkServerConfig().getIdOrganization() + ";(zoonType==".concat(ConstantsParameters.ZOON_TYPE_WIDGET_ENTITY).concat(",zoonType==").concat(ConstantsParameters.ZOON_TYPE_SYSTEM_ENTITY).concat(")"));
+        requestHeaders.set(ConstantsParameters.SEARCH, "idOwner==" + RequestContext.getContext().getFrameworkServerConfig().getIdOrganization() + ";(sinergiaType==".concat(ConstantsParameters.ZOON_TYPE_WIDGET_ENTITY).concat(",sinergiaType==").concat(ConstantsParameters.ZOON_TYPE_SYSTEM_ENTITY).concat(")"));
         return restTemplate.getForObject(ConstantsUrl.Entity.GET_ENTITY_SEARCH, requestHeaders, Object.class);
     }
 
@@ -120,7 +120,7 @@ public class JcrEntityServiceImpl implements JcrEntityService {
                 if (hasAssetContent == null) {
                     throw new IllegalStateException("Missing asset-content classification for " + entityName);
                 }
-                enrichedConfig.put("hasEmbeddedZoonDocContent", hasAssetContent);
+                enrichedConfig.put("hasEmbeddedSinergiaDocContent", hasAssetContent);
                 entitiesConfig.add(enrichedConfig);
             } else {
                 throw new NotFoundException();

@@ -30,19 +30,19 @@ public class ItemDocument extends BaseSinergiaDocument {
     private List<ItemActionDTO> actions = new ArrayList<>();
     private LinkedHashMap<String, List<String>> requiredAsset = new LinkedHashMap<>();
     private Map<String, Object> currentUserInfo = new LinkedHashMap<>();
-    private ObjectId zoonEntityModelId;
+    private ObjectId sinergiaEntityModelId;
     private TaskSummaryDocument taskSummary;
     /**
      * Padre diretto nella gerarchia a cartelle. {@code null} alla radice. Fonte di verità:
-     * {@code zoonAncestors} è derivato da questo campo e ricostruibile in caso di incoerenza.
+     * {@code sinergiaAncestors} è derivato da questo campo e ricostruibile in caso di incoerenza.
      * Non va mai confuso con {@code containerId}, che è l'id del container KIE/jBPM.
      */
-    private ObjectId zoonParentId;
+    private ObjectId sinergiaParentId;
     /**
      * Catena ordinata degli antenati, dalla radice al padre diretto (ultimo elemento).
      * Vuota alla radice, mai {@code null}. Non contiene l'id dell'item stesso.
      */
-    private List<ObjectId> zoonAncestors = new ArrayList<>();
+    private List<ObjectId> sinergiaAncestors = new ArrayList<>();
 
     public List<Map<String, Object>> getWorkflowPropertyList() {
         return (List<Map<String, Object>>) this.data.get(PROPERTY_WORKFLOW);

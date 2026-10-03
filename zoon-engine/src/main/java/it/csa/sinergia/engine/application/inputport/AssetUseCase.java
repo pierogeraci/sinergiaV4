@@ -7,7 +7,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 
 public interface AssetUseCase {
-    boolean hasEmbeddedZoonDocContent(String entityName, String tenantId);
+    boolean hasEmbeddedSinergiaDocContent(String entityName, String tenantId);
 
     Boolean uploadAssetNewVersion(FileModel fileModel, String collectionName);
 

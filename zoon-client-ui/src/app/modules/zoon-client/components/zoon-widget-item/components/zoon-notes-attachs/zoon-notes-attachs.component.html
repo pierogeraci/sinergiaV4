@@ -67,16 +67,16 @@
           <div role="list" *ngIf="!isLoading">
             <div role="listitem" class="mx-1 border-bottom d-flex align-items-start gap-2 zoon-notes-attachs-card" *ngFor="let record of notesAttachsList"
                  (click)="doOpenInsertNewNote($event,record)"
-                 [ngClass]="{'zoon-cursor--pointer' : record.entityJcrName === 'zoonNote'}">
+                 [ngClass]="{'zoon-cursor--pointer' : record.entityJcrName === 'sinergiaNote'}">
             <mat-icon aria-hidden="true" class="zs-text-color--carbongray flex-shrink-0 zoon-notes-attachs-card__icon">
-              {{record.icon || (record.entityJcrName === 'zoonNote' ? 'notes' : 'attach_file')}}
+              {{record.icon || (record.entityJcrName === 'sinergiaNote' ? 'notes' : 'attach_file')}}
             </mat-icon>
 
             <div class="zoon-notes-attachs-card__body flex-grow-1">
               <div class="zoon-notes-attachs-card__title zs-font-size--14 zs-font-weight--600 zs-text-color--electricblue"
-                   [tabindex]="record.entityJcrName === 'zoonNote' ? 0 : -1"
-                   (keydown.enter)="record.entityJcrName === 'zoonNote' && doOpenInsertNewNote($event,record)">
-                <ng-container *ngIf="record.entityJcrName === 'zoonNote'; else attachmentTitle">
+                   [tabindex]="record.entityJcrName === 'sinergiaNote' ? 0 : -1"
+                   (keydown.enter)="record.entityJcrName === 'sinergiaNote' && doOpenInsertNewNote($event,record)">
+                <ng-container *ngIf="record.entityJcrName === 'sinergiaNote'; else attachmentTitle">
                   {{record.title}}
                 </ng-container>
                 <ng-template #attachmentTitle>
@@ -89,7 +89,7 @@
                 </ng-template>
               </div>
 
-              <span *ngIf="record.entityJcrName === 'zoonNote'"
+              <span *ngIf="record.entityJcrName === 'sinergiaNote'"
                     class="zoon-notes-attachs-card__description text-break"
                     [innerHTML]="record.description"
                     (click)="$event.stopPropagation()"></span>
@@ -119,8 +119,8 @@
 
             <ng-template #deleteAction>
               <button role="button"
-                      *ngIf="((record.entityJcrName === 'zoonNote' && permissionStructuredNotes.removable) ||
-                              (record.entityJcrName === 'zoonAttachment' && permissionStructuredFiles.removable)) &&
+                      *ngIf="((record.entityJcrName === 'sinergiaNote' && permissionStructuredNotes.removable) ||
+                              (record.entityJcrName === 'sinergiaAttachment' && permissionStructuredFiles.removable)) &&
                               !!item && !!item.data.jcrUUID"
                       mat-icon-button
                        class="ms-auto align-self-start flex-shrink-0"

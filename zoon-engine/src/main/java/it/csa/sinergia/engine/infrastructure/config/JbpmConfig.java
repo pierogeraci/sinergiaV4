@@ -12,19 +12,19 @@ import org.springframework.context.annotation.Lazy;
 @Configuration
 public class JbpmConfig {
 
-    @Value("${zoonengine.config.bpmn.kie-server-host}")
+    @Value("${sinergia.engine.config.bpmn.kie-server-host}")
     private String serverHost;
 
-    @Value("${zoonengine.config.bpmn.kie-server-port}")
+    @Value("${sinergia.engine.config.bpmn.kie-server-port}")
     private String serverPort;
 
-    @Value("${zoonengine.config.bpmn.kie-server-path}")
+    @Value("${sinergia.engine.config.bpmn.kie-server-path}")
     private String serverPath;
 
-    @Value("${zoonengine.config.bpmn.kie-server-user}")
+    @Value("${sinergia.engine.config.bpmn.kie-server-user}")
     private String username;
 
-    @Value("${zoonengine.config.bpmn.kie-server-password}")
+    @Value("${sinergia.engine.config.bpmn.kie-server-password}")
     private String password;
 
     @Bean

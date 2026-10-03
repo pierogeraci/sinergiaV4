@@ -35,7 +35,7 @@ public class Utils extends BaseUtils {
     }
 
     public static String getBaseUrl(String baseUrl) {
-        return baseUrl + "/zoon";
+        return baseUrl + "/sinergia";
     }
 
 }

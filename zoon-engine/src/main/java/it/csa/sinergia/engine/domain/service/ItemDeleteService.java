@@ -38,7 +38,7 @@ import static it.csa.sinergia.engine.domain.utils.ConstEntityProperty.*;
 @RequiredArgsConstructor
 public class ItemDeleteService implements ItemDeleteUseCase {
 
-    private final SinergiaSDKUseCase zoonSDKUseCase;
+    private final SinergiaSDKUseCase sinergiaSDKUseCase;
     private final MongoDbOutputPort<ItemDocument> mongoDbOutputPort;
     private final MongoDbFileManagementOutputPort<?> mongoDbFileManagementOutputPort;
 
@@ -57,7 +57,7 @@ public class ItemDeleteService implements ItemDeleteUseCase {
                         "ItemDocument not found with id: " + itemId, RESOURCE_ITEM_NOT_FOUND_ERROR_CODE));
 
         // Esegue i controlli di ammissibilità e la cancellazione dell'item.
-        boolean deleted = zoonSDKUseCase.deleteItem(item, currentUserInfo);
+        boolean deleted = sinergiaSDKUseCase.deleteItem(item, currentUserInfo);
         if (!deleted) {
             log.warn("Built-in delete: item {} was not deleted, linked resources are left untouched", itemId);
             return false;
@@ -79,7 +79,7 @@ public class ItemDeleteService implements ItemDeleteUseCase {
     }
 
     /**
-     * Cancella le risorse elencate in {@code data.zoonFileAsset.asset.assetList}: allegati e asset
+     * Cancella le risorse elencate in {@code data.sinergiaFileAsset.asset.assetList}: allegati e asset
      * embedded vengono rimossi con i loro file, le note vengono solo scollegate quando restano
      * legate ad altri item.
      */
@@ -154,8 +154,8 @@ public class ItemDeleteService implements ItemDeleteUseCase {
         if (data == null) {
             return List.of();
         }
-        Object zoonFileAsset = data.get(PROPERTY_ZOON_FILE_ASSET);
-        if (!(zoonFileAsset instanceof Map<?, ?> fileAssetMap)) {
+        Object sinergiaFileAsset = data.get(PROPERTY_ZOON_FILE_ASSET);
+        if (!(sinergiaFileAsset instanceof Map<?, ?> fileAssetMap)) {
             return List.of();
         }
         List<Map<String, Object>> resources = new ArrayList<>();

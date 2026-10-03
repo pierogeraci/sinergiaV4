@@ -106,11 +106,11 @@ public class Entity {
     private String preLoadingCode;
 
     /**
-     * {@value ConstantsDoc#DOC_FIELD_ATTRIBUTE} zoonType {@value ConstantsDoc#DOC_FIELD_ENTITY}
+     * {@value ConstantsDoc#DOC_FIELD_ATTRIBUTE} sinergiaType {@value ConstantsDoc#DOC_FIELD_ENTITY}
      */
     @Pattern(regexp = "[0123]", flags = Pattern.Flag.CASE_INSENSITIVE, message = ConstantsDoc.DOC_DATA_FORMAT)
     @Column(name = "tpl_ent", nullable = false, length = 1)
-    private String zoonType;
+    private String sinergiaType;
 
     /**
      * {@value ConstantsDoc#DOC_FIELD_ATTRIBUTE} creatable {@value ConstantsDoc#DOC_FIELD_ENTITY}
@@ -129,11 +129,11 @@ public class Entity {
     private String folder;
 
     /**
-     * Vista booleana di {@link #folder} esposta come "zoonFolder" nel JSON: il Client Angular
+     * Vista booleana di {@link #folder} esposta come "sinergiaFolder" nel JSON: il Client Angular
      * instrada le entità cartella confrontando questo campo con {@code === true}, coerentemente
      * con il flag booleano già presente su SinergiaEntity (engine).
      */
-    public boolean isZoonFolder() {
+    public boolean isSinergiaFolder() {
         return Constants.IS_ACTIVE.getValue().equals(this.folder);
     }
 

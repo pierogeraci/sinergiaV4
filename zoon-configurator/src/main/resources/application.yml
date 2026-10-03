@@ -1,7 +1,7 @@
 server:
   port: 8087
   servlet:
-    context-path: /zoon-configurator
+    context-path: /sinergia-configurator
 logging:
   level:
     org.springframework.web: OFF

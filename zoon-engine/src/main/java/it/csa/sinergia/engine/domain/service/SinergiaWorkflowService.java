@@ -37,7 +37,7 @@ import static it.csa.sinergia.engine.infrastructure.persistence.PersistenceConst
 @Slf4j
 public class SinergiaWorkflowService implements SinergiaWorkflowUseCase {
 
-    @Value("${zoonengine.config.workflow.admin-user-id}")
+    @Value("${sinergia.engine.config.workflow.admin-user-id}")
     private String USER_ADMIN_ID;
 
     private final WorkflowEngineOutputPort workflowEngineOutputPort;
@@ -128,7 +128,7 @@ public class SinergiaWorkflowService implements SinergiaWorkflowUseCase {
             TaskSummaryDocument savedTask = mongoDbOutputPort.save(readyTaskSummaryDocument, tenantId, TASK_SUMMARY_COLLECTION_NAME);
 
             if (savedTask == null) {
-                throw new TechnicalException("Failed to create ZoonEntity", FAILED_CREATE_ZOON_ENTITY_ERROR_CODE, new Exception("InsertOneResult is null"));
+                throw new TechnicalException("Failed to create SinergiaEntity", FAILED_CREATE_ZOON_ENTITY_ERROR_CODE, new Exception("InsertOneResult is null"));
             }
 
             taskId = savedTask.getTaskId();

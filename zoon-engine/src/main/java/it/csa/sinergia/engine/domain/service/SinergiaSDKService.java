@@ -48,7 +48,7 @@ public class SinergiaSDKService implements SinergiaSDKUseCase {
     private final RoleManagementInterface roleManagementInterface;
     private final SinergiaApplicationRoleUseCase zoonApplicationRoleUseCase;
     private final RuleUseCase ruleUseCase;
-    private final SinergiaEntityUseCase zoonEntityUseCase;
+    private final SinergiaEntityUseCase sinergiaEntityUseCase;
     private final ProfileManagementInterface profileManagementInterface;
     private final SinergiaPolicyUseCase zoonPolicyUseCase;
     private final ItemValidationUseCase itemValidationUseCase;
@@ -107,8 +107,8 @@ public class SinergiaSDKService implements SinergiaSDKUseCase {
         Long processInstanceId = item.getWorkflowInstanceId();
         Long taskId = item.getWorkflowTaskId();
 
-        SinergiaEntity zoonEntity = zoonEntityUseCase.findByNameLastVersion(entityName, tenantId);
-        SinergiaWorkflow defaultWorkflow = zoonEntity.getDefaultWorkflow().orElseThrow(() -> new ResourceNotFoundBusinessException("Default workflow not found for entity: " + zoonEntity.getId(), RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE));
+        SinergiaEntity sinergiaEntity = sinergiaEntityUseCase.findByNameLastVersion(entityName, tenantId);
+        SinergiaWorkflow defaultWorkflow = sinergiaEntity.getDefaultWorkflow().orElseThrow(() -> new ResourceNotFoundBusinessException("Default workflow not found for entity: " + sinergiaEntity.getId(), RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE));
 
         zoonWorkflowUseCase.signal(objectId, tenantId, itemCollectionName, containerId, processId, processInstanceId, taskId, defaultWorkflow.getProcess().getNodes(), profileId, params);
     }
@@ -121,8 +121,8 @@ public class SinergiaSDKService implements SinergiaSDKUseCase {
         String containerId = item.getContainerId();
         Long taskId = item.getWorkflowTaskId();
 
-        SinergiaEntity zoonEntity = zoonEntityUseCase.findByNameLastVersion(entityName, tenantId);
-        SinergiaWorkflow defaultWorkflow = zoonEntity.getDefaultWorkflow().orElseThrow(() -> new ResourceNotFoundBusinessException("Default workflow not found for entity: " + zoonEntity.getId(), RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE));
+        SinergiaEntity sinergiaEntity = sinergiaEntityUseCase.findByNameLastVersion(entityName, tenantId);
+        SinergiaWorkflow defaultWorkflow = sinergiaEntity.getDefaultWorkflow().orElseThrow(() -> new ResourceNotFoundBusinessException("Default workflow not found for entity: " + sinergiaEntity.getId(), RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE));
 
         NodeDefinition nodeDefinition = zoonWorkflowUseCase.getNodeDefinitionsByTaskId(tenantId, taskId);
 
@@ -160,10 +160,10 @@ public class SinergiaSDKService implements SinergiaSDKUseCase {
     @Override
     public Item createItem(Item item, Map<String, Object> parameters) {
         String tenantId = item.getTenantId();
-        SinergiaEntity zoonEntity = zoonEntityUseCase.findByNameLastVersion(item.getEntityName(), tenantId);
+        SinergiaEntity sinergiaEntity = sinergiaEntityUseCase.findByNameLastVersion(item.getEntityName(), tenantId);
         // La regola di validazione dell'entità deve girare prima di qualsiasi scrittura su MongoDB.
-        itemValidationUseCase.validate(zoonEntity, item);
-        item.getData().put(ZOON_ENTITY_MODEL_ID, zoonEntity.getId());
+        itemValidationUseCase.validate(sinergiaEntity, item);
+        item.getData().put(ZOON_ENTITY_MODEL_ID, sinergiaEntity.getId());
 
         ItemDocument document = itemDocumentMapper.domainObj2OutputObject(item);
         String profileCreationUser = (String) item.getCurrentUserInfo().get(CURRENT_PROFILE);
@@ -176,7 +176,7 @@ public class SinergiaSDKService implements SinergiaSDKUseCase {
 
         document.setId(result.getId());
         LinkedHashMap<String, Object> data = item.getItemDTO().getData();
-        SinergiaWorkflow defaultWorkflow = zoonEntity.getDefaultWorkflow().orElseThrow(() -> new ResourceNotFoundBusinessException("Default workflow not found for entity: " + zoonEntity.getId(), RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE));
+        SinergiaWorkflow defaultWorkflow = sinergiaEntity.getDefaultWorkflow().orElseThrow(() -> new ResourceNotFoundBusinessException("Default workflow not found for entity: " + sinergiaEntity.getId(), RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE));
 
         Map<String, String> signal = zoonWorkflowUseCase.signal(result.getId(), tenantId, item.getCollectionName(), item.getContainerId(), item.getProcessId(), null, null, defaultWorkflow.getProcess().getNodes(), profileCreationUser, parameters);
 
@@ -192,7 +192,7 @@ public class SinergiaSDKService implements SinergiaSDKUseCase {
         result = mongoDbOutputPort.save(result, tenantId, item.getCollectionName());
 
         if (result == null) {
-            throw new TechnicalException("Failed to create ZoonEntity", FAILED_CREATE_ZOON_ENTITY_ERROR_CODE, new Exception("InsertOneResult is null"));
+            throw new TechnicalException("Failed to create SinergiaEntity", FAILED_CREATE_ZOON_ENTITY_ERROR_CODE, new Exception("InsertOneResult is null"));
         }
 
         return itemDocumentMapper.outputObj2DomainObj(result);
@@ -348,7 +348,7 @@ public class SinergiaSDKService implements SinergiaSDKUseCase {
      * non risolvibile o senza permesso removable bloccano la cancellazione.
      */
     private void assertHierarchyDeleteRemovable(ItemDocument document, String tenantId, Map<String, Object> currentUserInfo) {
-        ObjectId parentId = document.getZoonParentId();
+        ObjectId parentId = document.getSinergiaParentId();
         if (parentId == null) {
             return;
         }
@@ -382,7 +382,7 @@ public class SinergiaSDKService implements SinergiaSDKUseCase {
      * ItemHierarchyMoveService} per risolvere un item senza conoscerne a priori l'entità.
      */
     private ItemDocument findItemDocumentAcrossCollections(ObjectId id, String tenantId) {
-        List<SinergiaEntity> entities = zoonEntityUseCase.findAllZoonEntityModel(tenantId);
+        List<SinergiaEntity> entities = sinergiaEntityUseCase.findAllSinergiaEntityModel(tenantId);
         if (entities == null) {
             return null;
         }
@@ -404,13 +404,13 @@ public class SinergiaSDKService implements SinergiaSDKUseCase {
     /**
      * Fase 6 gerarchia a cartelle: nessuna cancellazione (built-in ELIMINA, SDK, cancellazione
      * multipla) può nascondere contenuto. Verifica, senza filtro ACE e su tutte le collection delle
-     * entità applicative, che nessun item abbia {@code zoonParentId == id}: chi non vede i figli per
+     * entità applicative, che nessun item abbia {@code sinergiaParentId == id}: chi non vede i figli per
      * ACE non deve comunque riuscire a cancellare il padre. La cancellazione a cascata dell'intero
      * sottoalbero è un'operazione esplicita separata (vedi {@code ItemHierarchyMoveUseCase}), mai un
      * effetto collaterale implicito di questi metodi generici.
      */
     private void assertHierarchyContainerEmpty(ObjectId id, String tenantId) {
-        List<SinergiaEntity> entities = zoonEntityUseCase.findAllZoonEntityModel(tenantId);
+        List<SinergiaEntity> entities = sinergiaEntityUseCase.findAllSinergiaEntityModel(tenantId);
         if (entities == null) {
             return;
         }
@@ -598,7 +598,7 @@ public class SinergiaSDKService implements SinergiaSDKUseCase {
                 response.add(mapped);
                 continue;
             }
-            SinergiaPolicy zoonPolicy = zoonPolicyUseCase.findByIdAndEntityId(zoonNode.getPolicyId(), item.getZoonEntityModelId(), tenantId);
+            SinergiaPolicy zoonPolicy = zoonPolicyUseCase.findByIdAndEntityId(zoonNode.getPolicyId(), item.getSinergiaEntityModelId(), tenantId);
             List<SinergiaAce> aceListFromPolicyList = zoonPolicyUseCase.getAceListFromPolicyList(List.of(zoonPolicy), currentUserInfo, tenantId);
             if (!aceListFromPolicyList.isEmpty()) {
                 Item mapped = itemDocumentMapper.outputObj2DomainObj(item);

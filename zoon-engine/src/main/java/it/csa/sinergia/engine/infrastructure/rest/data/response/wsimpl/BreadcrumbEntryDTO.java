@@ -7,7 +7,7 @@ import lombok.NoArgsConstructor;
 /**
  * Un nodo del breadcrumb della gerarchia a cartelle (Fase 3), dalla radice fino all'item
  * richiesto incluso. Il percorso è risolto interamente dal server: il client non deve
- * risalire {@code zoonParentId} un nodo alla volta.
+ * risalire {@code sinergiaParentId} un nodo alla volta.
  *
  * <p>Se un antenato non è risolvibile o non autorizzato per l'utente corrente, il percorso
  * si interrompe a quel punto (breadcrumb parziale) invece di esporne il titolo: vedi Fase 7

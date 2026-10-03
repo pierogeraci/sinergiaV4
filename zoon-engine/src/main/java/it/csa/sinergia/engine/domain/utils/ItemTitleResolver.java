@@ -38,16 +38,16 @@ public final class ItemTitleResolver {
      * @return il titolo ricavato dalle proprietà dell'entità, altrimenti quello eventualmente
      * presente in {@code data}, oppure {@code null} se non è possibile ricavarne uno.
      */
-    public static String resolve(Map<String, Object> data, SinergiaEntity zoonEntity) {
+    public static String resolve(Map<String, Object> data, SinergiaEntity sinergiaEntity) {
         if (data == null) {
             return null;
         }
         Object title = data.get(PROPERTY_TITLE);
         String storedTitle = title instanceof String text && !text.isBlank() ? text : null;
-        if (storedTitle != null && zoonEntity != null && zoonEntity.getTitleRuleId() != null) {
+        if (storedTitle != null && sinergiaEntity != null && sinergiaEntity.getTitleRuleId() != null) {
             return storedTitle;
         }
-        String titleFromProperties = resolveFromProperties(data, zoonEntity);
+        String titleFromProperties = resolveFromProperties(data, sinergiaEntity);
         return titleFromProperties != null ? titleFromProperties : storedTitle;
     }
 
@@ -61,11 +61,11 @@ public final class ItemTitleResolver {
      *
      * @return il titolo ricavato dalle proprietà, oppure {@code null} se nessuna è valorizzata.
      */
-    public static String resolveFromProperties(Map<String, Object> data, SinergiaEntity zoonEntity) {
-        if (data == null || zoonEntity == null || zoonEntity.getProperties() == null) {
+    public static String resolveFromProperties(Map<String, Object> data, SinergiaEntity sinergiaEntity) {
+        if (data == null || sinergiaEntity == null || sinergiaEntity.getProperties() == null) {
             return null;
         }
-        for (SinergiaProperty property : zoonEntity.getProperties()) {
+        for (SinergiaProperty property : sinergiaEntity.getProperties()) {
             if (isTitleCandidate(property)) {
                 Object value = data.get(property.getPropertyName());
                 if (value instanceof String text && !text.isBlank()) {
@@ -81,11 +81,11 @@ public final class ItemTitleResolver {
      * Se non ne ha, {@link #resolveFromProperties} restituisce {@code null} perché non c'è nulla
      * da leggere, non perché l'utente abbia lasciato il titolo vuoto: i due casi vanno distinti.
      */
-    public static boolean hasTitleProperty(SinergiaEntity zoonEntity) {
-        if (zoonEntity == null || zoonEntity.getProperties() == null) {
+    public static boolean hasTitleProperty(SinergiaEntity sinergiaEntity) {
+        if (sinergiaEntity == null || sinergiaEntity.getProperties() == null) {
             return false;
         }
-        return zoonEntity.getProperties().stream().anyMatch(ItemTitleResolver::isTitleCandidate);
+        return sinergiaEntity.getProperties().stream().anyMatch(ItemTitleResolver::isTitleCandidate);
     }
 
     private static boolean isTitleCandidate(SinergiaProperty property) {

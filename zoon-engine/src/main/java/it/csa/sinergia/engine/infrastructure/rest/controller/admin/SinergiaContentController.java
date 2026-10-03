@@ -29,7 +29,7 @@ public class SinergiaContentController {
     private final SecurityUtils securityUtils;
 
     @PostMapping("/{entityId}/content")
-    @Operation(summary = "Creazione zoonContent a partire da una zoonEntity", description = "Crea un contenuto Zoon con i dati forniti")
+    @Operation(summary = "Creazione zoonContent a partire da una sinergiaEntity", description = "Crea un contenuto Zoon con i dati forniti")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Contenuto creato con successo"),
             @ApiResponse(responseCode = "400", description = "Errore di validazione dei dati"),
@@ -48,7 +48,7 @@ public class SinergiaContentController {
     }
 
     @GetMapping("/{entityId}/content/{id}")
-    @Operation(summary = "Ricerca zoonContent per ID a partire da una zoonEntity", description = "Recupera un contenuto Zoon identificato da ID")
+    @Operation(summary = "Ricerca zoonContent per ID a partire da una sinergiaEntity", description = "Recupera un contenuto Zoon identificato da ID")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Contenuto trovato con successo"),
             @ApiResponse(responseCode = "404", description = "Contenuto non trovato"),
@@ -65,7 +65,7 @@ public class SinergiaContentController {
     }
 
     @GetMapping("/{entityId}/contents")
-    @Operation(summary = "Recupera tutti i zoonContent associati a una zoonEntity", description = "Recupera tutti i contenuti Zoon associati a una specifica zoonEntity")
+    @Operation(summary = "Recupera tutti i zoonContent associati a una sinergiaEntity", description = "Recupera tutti i contenuti Zoon associati a una specifica sinergiaEntity")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Contenuti recuperati con successo"),
             @ApiResponse(responseCode = "500", description = "Errore interno del server")
@@ -83,7 +83,7 @@ public class SinergiaContentController {
     }
 
     @PutMapping("/{entityId}/content")
-    @Operation(summary = "Aggiornamento zoonContent a partire da una zoonEntity", description = "Aggiorna un contenuto Zoon con i dati forniti")
+    @Operation(summary = "Aggiornamento zoonContent a partire da una sinergiaEntity", description = "Aggiorna un contenuto Zoon con i dati forniti")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Contenuto aggiornato con successo"),
             @ApiResponse(responseCode = "400", description = "Errore di validazione dei dati"),
@@ -102,7 +102,7 @@ public class SinergiaContentController {
     }
 
     @DeleteMapping("/{entityId}/content/{id}")
-    @Operation(summary = "Cancellazione zoonContent a partire da una zoonEntity", description = "Cancella un contenuto Zoon identificato da ID")
+    @Operation(summary = "Cancellazione zoonContent a partire da una sinergiaEntity", description = "Cancella un contenuto Zoon identificato da ID")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Contenuto cancellato con successo"),
             @ApiResponse(responseCode = "404", description = "Contenuto non trovato"),

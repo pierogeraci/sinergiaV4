@@ -38,13 +38,13 @@ class UserProfileNotificationDTOContractTest {
                 + "\"message\":\"Documento assegnato\","
                 + "\"itemJcrUUID\":\"651f2c9b7d2e4a0001a2b3c4\","
                 + "\"itemTitle\":\"Fattura 2026/001\","
-                + "\"entityJcrName\":\"zoonDoc\"}";
+                + "\"entityJcrName\":\"sinergiaDoc\"}";
 
         UserProfileNotificationDTO dto = objectMapper.readValue(payloadEngine, UserProfileNotificationDTO.class);
 
         assertThat(dto.getItemJcrUUID()).isEqualTo("651f2c9b7d2e4a0001a2b3c4");
         assertThat(dto.getItemTitle()).isEqualTo("Fattura 2026/001");
-        assertThat(dto.getEntityJcrName()).isEqualTo("zoonDoc");
+        assertThat(dto.getEntityJcrName()).isEqualTo("sinergiaDoc");
     }
 
     @Test

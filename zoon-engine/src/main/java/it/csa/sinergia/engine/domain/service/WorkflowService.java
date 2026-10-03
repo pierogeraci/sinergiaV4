@@ -18,13 +18,13 @@ import static it.csa.sinergia.engine.domain.exception.BusinessExceptionErrorCode
 public class WorkflowService implements WorkflowUseCase {
 
     private final SinergiaWorkflowUseCase zoonWorkflowUseCase;
-    private final SinergiaEntityUseCase zoonEntityUseCase;
+    private final SinergiaEntityUseCase sinergiaEntityUseCase;
     private final Workflow2EntityUseCase workflow2EntityUseCase;
     private final Policy2WorkflowUseCase policy2WorkflowUseCase;
     private final EventHandler eventOutputPort;
 
-    public WorkflowService(SinergiaEntityUseCase zoonEntityUseCase, Workflow2EntityUseCase workflow2EntityUseCase, Policy2WorkflowUseCase policy2WorkflowUseCase, EventHandler eventOutputPort, SinergiaWorkflowUseCase zoonWorkflowUseCase) {
-        this.zoonEntityUseCase = zoonEntityUseCase;
+    public WorkflowService(SinergiaEntityUseCase sinergiaEntityUseCase, Workflow2EntityUseCase workflow2EntityUseCase, Policy2WorkflowUseCase policy2WorkflowUseCase, EventHandler eventOutputPort, SinergiaWorkflowUseCase zoonWorkflowUseCase) {
+        this.sinergiaEntityUseCase = sinergiaEntityUseCase;
         this.workflow2EntityUseCase = workflow2EntityUseCase;
         this.policy2WorkflowUseCase = policy2WorkflowUseCase;
         this.eventOutputPort = eventOutputPort;
@@ -46,7 +46,7 @@ public class WorkflowService implements WorkflowUseCase {
             throw new IllegalArgumentException(OBJECT_ID_NULL_ERROR_CODE);
         }
 
-        SinergiaEntity entity = zoonEntityUseCase.findById(entityId, tenantId);
+        SinergiaEntity entity = sinergiaEntityUseCase.findById(entityId, tenantId);
 
         return entity.getWorkflows();
     }
@@ -81,17 +81,17 @@ public class WorkflowService implements WorkflowUseCase {
         createNewWorkflow2EntityRelation(workflow, tenantId, currentUser);
         createPolicy2WorkflowRelation(workflow, tenantId, currentUser);
 
-        SinergiaEntity entity = zoonEntityUseCase.findById(entityId, tenantId);
+        SinergiaEntity entity = sinergiaEntityUseCase.findById(entityId, tenantId);
         entity.getWorkflows().add(workflow);
 
-        SinergiaEntity updatedZoonEntity = zoonEntityUseCase.update(entity, tenantId, currentUser);
-        if (updatedZoonEntity == null) {
-            throw new BusinessRuleViolationException("Failed to update ZoonEntity with ID " + entityId, BUSINESS_RULE_VIOLATION_FAILED_UPDATE_ZOON_ENTITY_ERROR_CODE);
+        SinergiaEntity updatedSinergiaEntity = sinergiaEntityUseCase.update(entity, tenantId, currentUser);
+        if (updatedSinergiaEntity == null) {
+            throw new BusinessRuleViolationException("Failed to update SinergiaEntity with ID " + entityId, BUSINESS_RULE_VIOLATION_FAILED_UPDATE_ZOON_ENTITY_ERROR_CODE);
         }
 
-        ObjectId newZoonEntityId = updatedZoonEntity.getId();
-        SinergiaWorkflow createdWorkflow = findByIdAndEntityId(workflow.getId(), newZoonEntityId, tenantId);
-        createdWorkflow.setEntityId(newZoonEntityId);
+        ObjectId newSinergiaEntityId = updatedSinergiaEntity.getId();
+        SinergiaWorkflow createdWorkflow = findByIdAndEntityId(workflow.getId(), newSinergiaEntityId, tenantId);
+        createdWorkflow.setEntityId(newSinergiaEntityId);
         publishCreateEvent(createdWorkflow, tenantId, currentUser);
 
         return createdWorkflow;
@@ -118,7 +118,7 @@ public class WorkflowService implements WorkflowUseCase {
             throw new ResourceNotFoundBusinessException("Workflow with ID " + id + " not found for entity ID " + entityId, RESOURCE_NOT_FOUND_ERROR_CODE);
         }
 
-        return zoonEntityUseCase.findById(entityId, tenantId).getWorkflows().stream()
+        return sinergiaEntityUseCase.findById(entityId, tenantId).getWorkflows().stream()
                 .filter(workflow -> workflow.getId().equals(id))
                 .findFirst()
                 .orElseThrow(() -> new ResourceNotFoundBusinessException("Workflow with ID " + id + " not found", RESOURCE_NOT_FOUND_ERROR_CODE));
@@ -177,7 +177,7 @@ public class WorkflowService implements WorkflowUseCase {
 
         Workflow2Entity existingRelation = workflow2EntityUseCase.findByWorkflowId(workflow.getId(), tenantId);
 
-        SinergiaEntity entity = zoonEntityUseCase.findById(entityId, tenantId);
+        SinergiaEntity entity = sinergiaEntityUseCase.findById(entityId, tenantId);
         
         
         ObjectId oldWorkflowId = workflow.getId();
@@ -222,7 +222,7 @@ public class WorkflowService implements WorkflowUseCase {
             entity.setDefaultWorkflowId(newWorkflowId);
         }
 
-        ObjectId newEntityId = versioning ? zoonEntityUseCase.update(entity, tenantId, currentUser).getId() : zoonEntityUseCase.simpleUpdate(entity, tenantId, currentUser).getId();
+        ObjectId newEntityId = versioning ? sinergiaEntityUseCase.update(entity, tenantId, currentUser).getId() : sinergiaEntityUseCase.simpleUpdate(entity, tenantId, currentUser).getId();
         if (existingRelation.getChildrenIds().contains(entityId)) {
             workflow2EntityUseCase.removeChildFromWorkflow(existingRelation.getId(), entityId, tenantId, currentUser);
         }
@@ -251,14 +251,14 @@ public class WorkflowService implements WorkflowUseCase {
         validateWorkflowForDeletion(id, entityId, tenantId);
 
         SinergiaWorkflow workflowToDelete = findByIdAndEntityId(id, entityId, tenantId);
-        SinergiaEntity entity = zoonEntityUseCase.findById(entityId, tenantId);
+        SinergiaEntity entity = sinergiaEntityUseCase.findById(entityId, tenantId);
 
         policy2WorkflowUseCase.findByChildId(id, tenantId).forEach(policy2Workflow -> {
             policy2WorkflowUseCase.removeChildFromPolicy(policy2Workflow.getId(), id, tenantId, currentUser);
         });
 
         entity.getWorkflows().removeIf(workflow -> workflow.getId().equals(id));
-        SinergiaEntity newEntity = zoonEntityUseCase.update(entity, tenantId, currentUser);
+        SinergiaEntity newEntity = sinergiaEntityUseCase.update(entity, tenantId, currentUser);
 
         publishDeletionEvent(workflowToDelete, tenantId, currentUser);
 
@@ -302,15 +302,15 @@ public class WorkflowService implements WorkflowUseCase {
     }
 
     private void publishCreateEvent(SinergiaWorkflow createdZoonWorkflow, String tenantId, String currentUser) {
-        eventOutputPort.publishAndPersist(new RegisterSinergiaWorkflowEvent(this, createdZoonWorkflow, "/createZoonWorkflow", "ZoonWorkflowCreated", tenantId, currentUser));
+        eventOutputPort.publishAndPersist(new RegisterSinergiaWorkflowEvent(this, createdZoonWorkflow, "/createZoonWorkflow", "SinergiaWorkflowCreated", tenantId, currentUser));
     }
 
     private void publishUpdateEvent(SinergiaWorkflow updatedZoonWorkflow, String tenantId, String currentUser) {
-        eventOutputPort.publishAndPersist(new RegisterSinergiaWorkflowEvent(this, updatedZoonWorkflow, "/updateZoonWorkflow", "ZoonWorkflowUpdated", tenantId, currentUser));
+        eventOutputPort.publishAndPersist(new RegisterSinergiaWorkflowEvent(this, updatedZoonWorkflow, "/updateZoonWorkflow", "SinergiaWorkflowUpdated", tenantId, currentUser));
     }
 
     private void publishDeletionEvent(SinergiaWorkflow property, String tenantId, String currentUser) {
-        eventOutputPort.publishAndPersist(new RegisterSinergiaWorkflowEvent(this, property, "/deleteZoonWorkflow", "ZoonWorkflowDeleted", tenantId, currentUser));
+        eventOutputPort.publishAndPersist(new RegisterSinergiaWorkflowEvent(this, property, "/deleteZoonWorkflow", "SinergiaWorkflowDeleted", tenantId, currentUser));
     }
 
 
@@ -351,7 +351,7 @@ public class WorkflowService implements WorkflowUseCase {
 
         findByIdAndEntityId(id, entityId, tenantId);
 
-        SinergiaEntity entity = zoonEntityUseCase.findById(entityId, tenantId);
+        SinergiaEntity entity = sinergiaEntityUseCase.findById(entityId, tenantId);
         if (entity.getDefaultWorkflowId() != null && entity.getDefaultWorkflowId().equals(id)) {
             throw new BusinessRuleViolationException("Cannot delete the default workflow for entity ID " + entityId, BUSINESS_RULE_VIOLATION_CANNOT_DELETE_DEFAULT_WORKFLOW_ERROR_CODE);
         }
@@ -370,8 +370,8 @@ public class WorkflowService implements WorkflowUseCase {
      */
     public SinergiaNode getZoonProcessNodeInfoByTaskId(Long taskId, ObjectId entityId, String tenantId) {
 
-        SinergiaEntity zoonEntity = zoonEntityUseCase.findById(entityId, tenantId);
-        ObjectId defaultWorkflowId = zoonEntity.getDefaultWorkflowId();
+        SinergiaEntity sinergiaEntity = sinergiaEntityUseCase.findById(entityId, tenantId);
+        ObjectId defaultWorkflowId = sinergiaEntity.getDefaultWorkflowId();
         List<SinergiaWorkflow> allWorkflowsByEntityId = getAllWorkflowsByEntityId(entityId, tenantId);
 
         Optional<SinergiaWorkflow> first = allWorkflowsByEntityId.stream().filter(w -> w.getId().equals(defaultWorkflowId)).findFirst();

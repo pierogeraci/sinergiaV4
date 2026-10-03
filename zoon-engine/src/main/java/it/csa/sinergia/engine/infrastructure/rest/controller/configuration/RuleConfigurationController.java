@@ -49,7 +49,7 @@ public class RuleConfigurationController {
     public ResponseEntity<List<RuleConfigurationResponseDto>> findAllRuleConfiguration() {
         log.info("finding All Association Configuration");
         String currentUser = SecurityContextHolder.getContext().getAuthentication().getName();
-        String tenantId = "ZoonEngine"; // TODO
+        String tenantId = "SinergiaEngine"; // TODO
         List<RuleConfigurationModel> rulesConfiguration = ruleConfigurationUseCase.findAllRuleConfiguration(tenantId);
         List<RuleConfigurationResponseDto> list = rulesConfiguration.stream().map(ruleConfigurationMapper::domainObj2InputRequestObj).toList();
         return ResponseEntity.ok(list);
@@ -65,7 +65,7 @@ public class RuleConfigurationController {
     public ResponseEntity<List<String>> findLanguageList() {
         log.info("finding Language");
         //String currentUser = SecurityContextHolder.getContext().getAuthentication().getName();
-        //String tenantId = "ZoonEngine"; // TODO
+        //String tenantId = "SinergiaEngine"; // TODO
         List<String> list = List.of(RuleLanguages.JAVA.getValue());
         return ResponseEntity.ok(list);
     }
@@ -80,7 +80,7 @@ public class RuleConfigurationController {
     public ResponseEntity<List<RuleConfigurationResponseDto>> findRuleConfigurationByLanguage(@PathVariable String language) {
         log.info("finding Rule Configuration By Language: {}", language);
         String currentUser = SecurityContextHolder.getContext().getAuthentication().getName();
-        String tenantId = "ZoonEngine"; // TODO
+        String tenantId = "SinergiaEngine"; // TODO
 
         if (language == null) {
             throw new BusinessRuleViolationException("language cannot be null", LANGUAGE_NOT_NULL_ERROR_CODE);
@@ -101,7 +101,7 @@ public class RuleConfigurationController {
     public ResponseEntity<List<String>> findRuleTypeListByLanguage(@PathVariable String language) {
         log.info("finding Rule Configuration By Language: {}", language);
         String currentUser = SecurityContextHolder.getContext().getAuthentication().getName();
-        String tenantId = "ZoonEngine"; // TODO
+        String tenantId = "SinergiaEngine"; // TODO
 
         if (language == null) {
             throw new BusinessRuleViolationException("language cannot be null", LANGUAGE_NOT_NULL_ERROR_CODE);
@@ -121,7 +121,7 @@ public class RuleConfigurationController {
     public ResponseEntity<RuleConfigurationResponseDto> findRuleConfigurationByLanguage(@PathVariable String language, @PathVariable String type) {
         log.info("finding Rule Configuration By Language and Type: {}", language, type);
         String currentUser = SecurityContextHolder.getContext().getAuthentication().getName();
-        String tenantId = "ZoonEngine"; // TODO
+        String tenantId = "SinergiaEngine"; // TODO
 
         if (language == null) {
             throw new BusinessRuleViolationException("language cannot be null", LANGUAGE_NOT_NULL_ERROR_CODE);

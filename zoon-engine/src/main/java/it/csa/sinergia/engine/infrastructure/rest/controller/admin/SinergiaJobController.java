@@ -23,7 +23,7 @@ import java.util.List;
 
 @Slf4j
 @RestController
-@RequestMapping("/api/zoonjob")
+@RequestMapping("/api/sinergiajob")
 @RequiredArgsConstructor
 @Tag(name = "ZoonJob Controller", description = "Gestione CRUD dei job Zoon")
 public class SinergiaJobController {
@@ -118,7 +118,7 @@ public class SinergiaJobController {
             @ApiResponse(responseCode = "200", description = "Elenco dei job Zoon recuperato con successo", content = @Content(schema = @Schema(implementation = SinergiaJobDTO.class))),
             @ApiResponse(responseCode = "500", description = "Errore interno del server", content = @Content)
     })
-    public ResponseEntity<List<SinergiaJobResponseDTO>> findAllZoonJobs() {
+    public ResponseEntity<List<SinergiaJobResponseDTO>> findAllSinergiaJobs() {
         log.info("Retrieving all Zoon Jobs");
         String tenantId = securityUtils.getRealmNameFromToken();
         List<SinergiaJobResponseDTO> zoonJobList = zoonJobUseCase.findAll(tenantId);

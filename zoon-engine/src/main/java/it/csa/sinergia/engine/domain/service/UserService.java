@@ -183,10 +183,10 @@ public class UserService implements UserManagementInterface {
         userModel.setId(createdUserOpt.get().getId());
         userModel.setKeycloakId(createdUserOpt.get().getKeycloakId());
         setAuditData(userModel, Operation.CREATE, opUser);
-        UserSinergiaDocument userZoonDocument = userEntityDocumentMapper.domainObj2OutputObject(userModel);
-        userZoonDocument.setTenantId(createdUserOpt.get().getTenantId());
+        UserSinergiaDocument userSinergiaDocument = userEntityDocumentMapper.domainObj2OutputObject(userModel);
+        userSinergiaDocument.setTenantId(createdUserOpt.get().getTenantId());
         try {
-            UserSinergiaDocument save = mongoDbAdapter.save(userZoonDocument, tenantId, ZOON_USER_COLLECTION);
+            UserSinergiaDocument save = mongoDbAdapter.save(userSinergiaDocument, tenantId, ZOON_USER_COLLECTION);
             userModel = userEntityDocumentMapper.outputObj2DomainObj(save);
 
             //test per consolidamento

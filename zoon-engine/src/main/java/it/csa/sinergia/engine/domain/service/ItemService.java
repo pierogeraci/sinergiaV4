@@ -35,7 +35,7 @@ import java.util.stream.Collectors;
 import static it.csa.sinergia.engine.domain.exception.BusinessExceptionErrorCode.*;
 import static it.csa.sinergia.engine.domain.model.SinergiaProperty.ZoonPropertyOption.RULE;
 import static it.csa.sinergia.engine.domain.model.SinergiaProperty.ZoonPropertyOption.STRING;
-import static it.csa.sinergia.engine.domain.model.SinergiaEntity.ZoonEntityStatus.PUBLISHED;
+import static it.csa.sinergia.engine.domain.model.SinergiaEntity.SinergiaEntityStatus.PUBLISHED;
 import static it.csa.sinergia.engine.domain.model.SinergiaProperty.ZoonPropertyType.WEAKREFERENCE;
 import static it.csa.sinergia.engine.domain.model.SinergiaProperty.ZoonPropertyWidget.AUTOCOMPLETE;
 import static it.csa.sinergia.engine.domain.model.SinergiaProperty.ZoonPropertyWidget.COMBOBOX;
@@ -61,10 +61,10 @@ public class ItemService implements ItemUseCase {
         private String queryText;
     }
 
-    private final SinergiaEntityUseCase zoonEntityUseCase;
+    private final SinergiaEntityUseCase sinergiaEntityUseCase;
     private final MongoDbOutputPort<ItemDocument> mongoDbOutputPort;
     private final RuleUseCase ruleUseCase;
-    private final SinergiaSDKUseCase zoonSDKUseCase;
+    private final SinergiaSDKUseCase sinergiaSDKUseCase;
     private final ItemDocumentMapper itemDocumentMapper;
     private final ProfileManagementInterface profileManagementInterface;
     private final RoleManagementInterface roleManagementInterface;
@@ -84,7 +84,7 @@ public class ItemService implements ItemUseCase {
         List<SearchFilter> filters = criteria.getFilters();
         List<String> entityList = searchCriteriaDTO.getEntityList();
 
-        // Gerarchia a cartelle: il filtro virtuale zoonParentSearch restringe la ricerca al
+        // Gerarchia a cartelle: il filtro virtuale sinergiaParentSearch restringe la ricerca al
         // contenuto diretto di una cartella. Il contenuto è cross-entità, quindi la lista di
         // entità richiesta dal chiamante viene sostituita con quelle candidate della gerarchia.
         ObjectId parentSearchId = extractParentSearchFilter(filters);
@@ -229,7 +229,7 @@ public class ItemService implements ItemUseCase {
         try {
             SinergiaEntity latestEntity = latestEntityCache.computeIfAbsent(entityName, name -> {
                 try {
-                    return zoonEntityUseCase.findByNameLastVersion(name, tenantId);
+                    return sinergiaEntityUseCase.findByNameLastVersion(name, tenantId);
                 } catch (Exception e) {
                     return null;
                 }
@@ -303,7 +303,7 @@ public class ItemService implements ItemUseCase {
         }
         SinergiaEntity latestEntity = latestEntityCache.computeIfAbsent(entityName, name -> {
             try {
-                return zoonEntityUseCase.findByNameLastVersion(name, tenantId);
+                return sinergiaEntityUseCase.findByNameLastVersion(name, tenantId);
             } catch (Exception e) {
                 return null;
             }
@@ -361,12 +361,12 @@ public class ItemService implements ItemUseCase {
     /**
      * Entità applicative candidate per le letture della gerarchia a cartelle (Fase 3): stesso
      * criterio (non di sistema) usato da {@code ItemHierarchyIndexStartupRunner} per creare gli
-     * indici su {@code zoonParentId}/{@code zoonAncestors}. Nodo aperto del piano risolto per
+     * indici su {@code sinergiaParentId}/{@code sinergiaAncestors}. Nodo aperto del piano risolto per
      * fan-out (niente collection indice denormalizzata): con poche entità candidate evita una
      * seconda fonte di verità da mantenere allineata.
      */
     private List<String> resolveHierarchyCandidateEntities(String tenantId) {
-        List<SinergiaEntity> entities = zoonEntityUseCase.findAllZoonEntityModel(tenantId);
+        List<SinergiaEntity> entities = sinergiaEntityUseCase.findAllSinergiaEntityModel(tenantId);
         if (entities == null) {
             return List.of();
         }
@@ -378,7 +378,7 @@ public class ItemService implements ItemUseCase {
     }
 
     /**
-     * Estrae (e rimuove) il filtro virtuale {@code zoonParentSearch} dai filtri della ricerca,
+     * Estrae (e rimuove) il filtro virtuale {@code sinergiaParentSearch} dai filtri della ricerca,
      * restituendo l'id del nodo padre di cui elencare il contenuto diretto.
      *
      * <p>Fail-closed: un valore assente o non risolvibile come {@code ObjectId} fa fallire la
@@ -426,27 +426,27 @@ public class ItemService implements ItemUseCase {
     }
 
     /**
-     * Mappa nome-entità -> {@code zoonFolder}, usata per marcare i nodi restituiti dagli endpoint
+     * Mappa nome-entità -> {@code sinergiaFolder}, usata per marcare i nodi restituiti dagli endpoint
      * di navigazione gerarchica (roots/children/subtree) senza che il client debba risolvere la
      * configurazione dell'entità per distinguere una cartella da una foglia.
      */
     private Map<String, Boolean> buildEntityFolderFlagMap(String tenantId) {
-        List<SinergiaEntity> entities = zoonEntityUseCase.findAllZoonEntityModel(tenantId);
+        List<SinergiaEntity> entities = sinergiaEntityUseCase.findAllSinergiaEntityModel(tenantId);
         if (entities == null) {
             return Map.of();
         }
         Map<String, Boolean> folderFlagByEntityName = new HashMap<>();
         for (SinergiaEntity entity : entities) {
-            folderFlagByEntityName.put(entity.getEntityName(), entity.isZoonFolder());
+            folderFlagByEntityName.put(entity.getEntityName(), entity.isSinergiaFolder());
         }
         return folderFlagByEntityName;
     }
 
     private HierarchyNodeDTO toHierarchyNode(ItemDTO item, Map<String, Boolean> folderFlagByEntityName) {
-        boolean zoonFolder = Boolean.TRUE.equals(folderFlagByEntityName.get(item.getEntityName()));
+        boolean sinergiaFolder = Boolean.TRUE.equals(folderFlagByEntityName.get(item.getEntityName()));
         Object idValue = item.getData() != null ? item.getData().get(PROPERTY_ITEM_ID) : null;
         String id = idValue != null ? String.valueOf(idValue) : null;
-        return new HierarchyNodeDTO(id, item.getEntityName(), item.getTitle(), zoonFolder);
+        return new HierarchyNodeDTO(id, item.getEntityName(), item.getTitle(), sinergiaFolder);
     }
 
     @Override
@@ -473,7 +473,7 @@ public class ItemService implements ItemUseCase {
             throw new ResourceNotFoundBusinessException("Entity name is required", RESOURCE_ITEM_NOT_FOUND_ERROR_CODE);
         }
         // Nessun operatore "campo assente" nel motore di ricerca (Fase 3): si cerca la pagina
-        // richiesta sull'intera entità e si filtrano in memoria gli item privi di zoonParentId.
+        // richiesta sull'intera entità e si filtrano in memoria gli item privi di sinergiaParentId.
         // Le entità radice di una gerarchia a cartelle (es. Archivio) non sono mai numerose,
         // quindi il fan-out di pagina resta accettabile senza un indice/operatore dedicato.
         SearchCriteriaDTO criteria = new SearchCriteriaDTO();
@@ -484,7 +484,7 @@ public class ItemService implements ItemUseCase {
         List<ItemDTO> items = search(criteria, tenantId, currentUserInfo);
         Map<String, Boolean> folderFlagByEntityName = buildEntityFolderFlagMap(tenantId);
         return items.stream()
-                .filter(item -> item.getZoonParentId() == null)
+                .filter(item -> item.getSinergiaParentId() == null)
                 .map(item -> toHierarchyNode(item, folderFlagByEntityName))
                 .toList();
     }
@@ -499,7 +499,7 @@ public class ItemService implements ItemUseCase {
         criteria.setEntityList(resolveHierarchyCandidateEntities(tenantId));
         criteria.setPageNumber(pageNumber);
         criteria.setPageSize(pageSize);
-        // EQ su un campo array Mongo (zoonAncestors) seleziona i documenti che lo contengono:
+        // EQ su un campo array Mongo (sinergiaAncestors) seleziona i documenti che lo contengono:
         // un solo passaggio per l'intero sottoalbero, nessuna ricorsione applicativa.
         criteria.setFilters(new ArrayList<>(List.of(
                 hierarchyFieldFilter(FIELD_ZOON_ANCESTORS, EQ, new ObjectId(nodeId)))));
@@ -540,7 +540,7 @@ public class ItemService implements ItemUseCase {
             return List.of();
         }
 
-        SinergiaEntity parentEntity = zoonEntityUseCase.findByNameLastVersion(parent.getEntityName(), tenantId);
+        SinergiaEntity parentEntity = sinergiaEntityUseCase.findByNameLastVersion(parent.getEntityName(), tenantId);
         if (parentEntity == null || parentEntity.getContents() == null) {
             return List.of();
         }
@@ -562,13 +562,13 @@ public class ItemService implements ItemUseCase {
                 continue;
             }
             String contentEntityName = HierarchyContentResolver.name(
-                    content.getContent(), tenantId, zoonEntityUseCase);
+                    content.getContent(), tenantId, sinergiaEntityUseCase);
             if (contentEntityName == null || !addable.contains(contentEntityName)) {
                 continue;
             }
             SinergiaEntity contentEntity;
             try {
-                contentEntity = zoonEntityUseCase.findByNameLastVersion(contentEntityName, tenantId);
+                contentEntity = sinergiaEntityUseCase.findByNameLastVersion(contentEntityName, tenantId);
             } catch (ResourceNotFoundBusinessException e) {
                 // Un contenuto configurato ma ancora in bozza non è creabile.
                 continue;
@@ -579,7 +579,7 @@ public class ItemService implements ItemUseCase {
             Multilingual label = content.getLabel();
             String labelIT = label != null && label.getIt() != null ? label.getIt() : contentEntityName;
             String labelEN = label != null && label.getEn() != null ? label.getEn() : contentEntityName;
-            options.add(new HierarchyCreationOptionDTO(contentEntityName, labelIT, labelEN, contentEntity.isZoonFolder()));
+            options.add(new HierarchyCreationOptionDTO(contentEntityName, labelIT, labelEN, contentEntity.isSinergiaFolder()));
         }
         return options;
     }
@@ -591,7 +591,7 @@ public class ItemService implements ItemUseCase {
      * descrive cosa si può creare (config {@code contents} + permessi {@code addable}), qui si
      * riusa lo stesso identico scope che produce le righe mostrate in tabella — stessa
      * risoluzione dei candidati ({@link #resolveHierarchyCandidateEntities}), stesso filtro
-     * {@code zoonParentSearch} — cosi il risultato coincide sempre con il contenuto reale, anche
+     * {@code sinergiaParentSearch} — cosi il risultato coincide sempre con il contenuto reale, anche
      * quando la configurazione dell'entità cartella è incompleta o non aggiornata.
      */
     @Override
@@ -621,7 +621,7 @@ public class ItemService implements ItemUseCase {
         List<HierarchyContentTypeDTO> contentTypes = new ArrayList<>();
         for (Map.Entry<String, Long> entry : countByEntityName.entrySet()) {
             String entityName = entry.getKey();
-            SinergiaEntity entity = zoonEntityUseCase.findByNameLastVersion(entityName, tenantId);
+            SinergiaEntity entity = sinergiaEntityUseCase.findByNameLastVersion(entityName, tenantId);
             Multilingual label = entity != null ? entity.getLabelSingle() : null;
             String labelIT = label != null && label.getIt() != null ? label.getIt() : entityName;
             String labelEN = label != null && label.getEn() != null ? label.getEn() : entityName;
@@ -642,7 +642,7 @@ public class ItemService implements ItemUseCase {
             throw new ResourceNotFoundBusinessException("ItemDocument not found with id: " + itemId, RESOURCE_ITEM_NOT_FOUND_ERROR_CODE);
         }
 
-        List<ObjectId> ancestorIds = self.getZoonAncestors();
+        List<ObjectId> ancestorIds = self.getSinergiaAncestors();
         List<BreadcrumbEntryDTO> breadcrumb = new ArrayList<>();
 
         if (ancestorIds != null && !ancestorIds.isEmpty()) {
@@ -677,15 +677,15 @@ public class ItemService implements ItemUseCase {
         return breadcrumb;
     }
 
-    private List<SearchFilter> createZoonGeneralSearchFilter(String entityName, Object value, String tenantId,
+    private List<SearchFilter> createSinergiaGeneralSearchFilter(String entityName, Object value, String tenantId,
                                                              SearchMatchContext matchContext) {
-        SinergiaEntity zoonEntity = zoonEntityUseCase.findByNameLastVersion(entityName, tenantId);
+        SinergiaEntity sinergiaEntity = sinergiaEntityUseCase.findByNameLastVersion(entityName, tenantId);
 
         // Item data lives under the "data." sub-document, so field names must be prefixed.
         // NOTE: tableColumn is not required — the seeded entities mark properties as
         // searchable without flagging them as table columns.
         List<SearchMatchFieldLabels.Field> fields = new ArrayList<>();
-        zoonEntity.getProperties().stream()
+        sinergiaEntity.getProperties().stream()
                 .filter(zoonProperty -> zoonProperty.isSearchable()
                         && zoonProperty.getType().equals(SinergiaProperty.ZoonPropertyType.STRING)
                         && zoonProperty.getPropertyName() != null
@@ -699,7 +699,7 @@ public class ItemService implements ItemUseCase {
         // digitando esattamente il titolo che ha davanti.
         fields.add(new SearchMatchFieldLabels.Field(PROPERTY_TITLE, new Multilingual("Titolo", "Title")));
 
-        zoonEntity.getStructuredProperties().stream()
+        sinergiaEntity.getStructuredProperties().stream()
                 .flatMap(zoonStructuredProperty -> zoonStructuredProperty.getProperties().stream())
                 .filter(zoonProperty -> zoonProperty.isSearchable()
                         && zoonProperty.getType().equals(SinergiaProperty.ZoonPropertyType.STRING)
@@ -713,7 +713,7 @@ public class ItemService implements ItemUseCase {
         // alcun campo su cui filtrare, restituirebbe l'intero elenco.
         matchContext.queryText = String.valueOf(value);
         matchContext.searchableFieldsByEntity.put(entityName, fields);
-        return SearchFilter.searchFilterZoonGeneralSearch(
+        return SearchFilter.searchFilterSinergiaGeneralSearch(
                 fields.stream().map(field -> DATA + field.name()).toList(), value);
     }
 
@@ -722,7 +722,7 @@ public class ItemService implements ItemUseCase {
 
         List<SearchFilter> filters = criteria.getFilters();
 
-        // --- Extract zoonGeneralSearch (virtual field, expanded per-entity) ---
+        // --- Extract sinergiaGeneralSearch (virtual field, expanded per-entity) ---
         Object generalSearchValue = null;
         for (SearchFilter sf : filters) {
             if (ZOON_GENERAL_SEARCH.getCode().equals(sf.getFieldName())) {
@@ -732,7 +732,7 @@ public class ItemService implements ItemUseCase {
         final Object generalValue = generalSearchValue;
         filters.removeIf(sf -> ZOON_GENERAL_SEARCH.getCode().equals(sf.getFieldName()));
 
-        // --- Extract zoonTagSearch (virtual field: tag-name lookup → item-ID IN filter) ---
+        // --- Extract sinergiaTagSearch (virtual field: tag-name lookup → item-ID IN filter) ---
         Object tagSearchValue = null;
         for (SearchFilter sf : filters) {
             if (VIRTUAL_FIELD_TAG_SEARCH.equals(sf.getFieldName())) {
@@ -742,7 +742,7 @@ public class ItemService implements ItemUseCase {
         final Object tagValue = tagSearchValue;
         filters.removeIf(sf -> VIRTUAL_FIELD_TAG_SEARCH.equals(sf.getFieldName()));
 
-        // --- Extract zoonAssetSearch (virtual field, expanded to structured properties) ---
+        // --- Extract sinergiaAssetSearch (virtual field, expanded to structured properties) ---
         Object assetSearchValue = null;
         for (SearchFilter sf : filters) {
             if (VIRTUAL_FIELD_ASSET_SEARCH.equals(sf.getFieldName())) {
@@ -761,11 +761,11 @@ public class ItemService implements ItemUseCase {
         SearchCriteria criteriaNew;
         for (String entityName : entityList) {
             List<SearchFilter> assetFilters = assetValue != null
-                    ? createZoonAssetSearchFilter(entityName, assetValue, tenantId) : List.of();
+                    ? createSinergiaAssetSearchFilter(entityName, assetValue, tenantId) : List.of();
             if (generalValue != null || assetValue != null) {
                 criteriaNew = criteria.clone();
                 if (generalValue != null) {
-                    criteriaNew.getFilters().addAll(createZoonGeneralSearchFilter(entityName, generalValue, tenantId, matchContext));
+                    criteriaNew.getFilters().addAll(createSinergiaGeneralSearchFilter(entityName, generalValue, tenantId, matchContext));
                 }
                 criteriaNew.getFilters().addAll(assetFilters);
             } else {
@@ -868,7 +868,7 @@ public class ItemService implements ItemUseCase {
      * defines any, so that both database-backed file metadata and model-defined file
      * properties are covered.</p>
      */
-    private List<SearchFilter> createZoonAssetSearchFilter(String entityName, Object value, String tenantId) {
+    private List<SearchFilter> createSinergiaAssetSearchFilter(String entityName, Object value, String tenantId) {
         // Core attachment fields stored under data.resources by AssetService
         List<String> fieldNameList = new ArrayList<>(List.of(
                 DATA + RESOURCES + "." + PROPERTY_ORIGINAL_FILE_NAME,
@@ -879,17 +879,17 @@ public class ItemService implements ItemUseCase {
 
         // Also include entity-defined structured-property string fields (additional file metadata)
         try {
-            SinergiaEntity zoonEntity = zoonEntityUseCase.findByNameLastVersion(entityName, tenantId);
-            zoonEntity.getStructuredProperties().stream()
+            SinergiaEntity sinergiaEntity = sinergiaEntityUseCase.findByNameLastVersion(entityName, tenantId);
+            sinergiaEntity.getStructuredProperties().stream()
                     .flatMap(sp -> sp.getProperties().stream())
                     .filter(p -> p.isSearchable() && SinergiaProperty.ZoonPropertyType.STRING.equals(p.getType()))
                     .map(p -> DATA + p.getPropertyName())
                     .forEach(fieldNameList::add);
         } catch (Exception e) {
-            log.debug("createZoonAssetSearchFilter: could not load entity '{}': {}", entityName, e.getMessage());
+            log.debug("createSinergiaAssetSearchFilter: could not load entity '{}': {}", entityName, e.getMessage());
         }
 
-        return SearchFilter.searchFilterZoonGeneralSearch(fieldNameList, value);
+        return SearchFilter.searchFilterSinergiaGeneralSearch(fieldNameList, value);
     }
 
     @Override
@@ -900,11 +900,11 @@ public class ItemService implements ItemUseCase {
         ItemDocument itemDocument = getItemDocument(itemId, tenantId, collectionName);
         LinkedHashMap<String, Object> itemDocumentData = itemDocument.getData();
 
-        SinergiaEntity zoonEntity = resolveEntityForRelatedItems(itemDocument, tenantId, collectionName);
-        if (zoonEntity == null || zoonEntity.getProperties() == null || itemDocumentData == null) {
+        SinergiaEntity sinergiaEntity = resolveEntityForRelatedItems(itemDocument, tenantId, collectionName);
+        if (sinergiaEntity == null || sinergiaEntity.getProperties() == null || itemDocumentData == null) {
             return new ArrayList<>();
         }
-        ArrayList<SinergiaProperty> propertyList = zoonEntity.getProperties();
+        ArrayList<SinergiaProperty> propertyList = sinergiaEntity.getProperties();
 
         List<SinergiaProperty> zoonPropertyList = propertyList.stream()
                 .filter(property -> property != null && property.getType() == WEAKREFERENCE)
@@ -935,15 +935,15 @@ public class ItemService implements ItemUseCase {
                 if (reference == null || reference.getId() == null) {
                     continue;
                 }
-                SinergiaEntity wekRefZoonEntityType = findEntityByIdOrNull(reference.getId(), tenantId);
-                if (wekRefZoonEntityType == null) {
+                SinergiaEntity wekRefSinergiaEntityType = findEntityByIdOrNull(reference.getId(), tenantId);
+                if (wekRefSinergiaEntityType == null) {
                     continue;
                 }
 
                 RelatedItem relatedItem = new RelatedItem();
-                relatedItem.setColor(wekRefZoonEntityType.getColor());
-                relatedItem.setEntityLabelMultilingual(wekRefZoonEntityType.getLabelSingle());
-                relatedItem.setEntityName(wekRefZoonEntityType.getEntityName());
+                relatedItem.setColor(wekRefSinergiaEntityType.getColor());
+                relatedItem.setEntityLabelMultilingual(wekRefSinergiaEntityType.getLabelSingle());
+                relatedItem.setEntityName(wekRefSinergiaEntityType.getEntityName());
 
                 SearchCriteria criteria = new SearchCriteria();
                 SearchFilter searchFilter = new SearchFilter("data", EQ, AND, wekRefPropertyName);
@@ -974,16 +974,16 @@ public class ItemService implements ItemUseCase {
      * chiamante riceve una lista vuota, non un "risorsa non trovata".
      */
     private SinergiaEntity resolveEntityForRelatedItems(ItemDocument itemDocument, String tenantId, String collectionName) {
-        SinergiaEntity zoonEntity = findEntityByIdOrNull(itemDocument.getZoonEntityModelId(), tenantId);
-        if (zoonEntity != null) {
-            return zoonEntity;
+        SinergiaEntity sinergiaEntity = findEntityByIdOrNull(itemDocument.getSinergiaEntityModelId(), tenantId);
+        if (sinergiaEntity != null) {
+            return sinergiaEntity;
         }
         String entityName = resolveEntityName(itemDocument, collectionName);
         if (StringUtils.isBlank(entityName)) {
             return null;
         }
         try {
-            return zoonEntityUseCase.findByNameLastVersion(entityName, tenantId);
+            return sinergiaEntityUseCase.findByNameLastVersion(entityName, tenantId);
         } catch (ResourceNotFoundBusinessException | IllegalArgumentException e) {
             log.warn("getRelatedItems: nessuna definizione corrente per l'entità '{}': {}", entityName, e.getMessage());
             return null;
@@ -994,14 +994,14 @@ public class ItemService implements ItemUseCase {
      * Le entità referenziate dalle weak reference possono essere state ritirate a loro volta:
      * un riferimento non più risolvibile va saltato, non fatto esplodere in un 404.
      */
-    private SinergiaEntity findEntityByIdOrNull(ObjectId zoonEntityModelId, String tenantId) {
-        if (zoonEntityModelId == null) {
+    private SinergiaEntity findEntityByIdOrNull(ObjectId sinergiaEntityModelId, String tenantId) {
+        if (sinergiaEntityModelId == null) {
             return null;
         }
         try {
-            return zoonEntityUseCase.findById(zoonEntityModelId, tenantId);
+            return sinergiaEntityUseCase.findById(sinergiaEntityModelId, tenantId);
         } catch (ResourceNotFoundBusinessException | IllegalArgumentException e) {
-            log.debug("getRelatedItems: entità '{}' non più presente: {}", zoonEntityModelId, e.getMessage());
+            log.debug("getRelatedItems: entità '{}' non più presente: {}", sinergiaEntityModelId, e.getMessage());
             return null;
         }
     }
@@ -1076,11 +1076,11 @@ public class ItemService implements ItemUseCase {
     @Override
     public LinkedHashMap<String, List<Object>> getPropertiesAvailableValues(String entityType, String[] split, String itemId, String tenantId, String collectionName, Map<String, Object> currentUserInfo) throws CompileException, ClassNotFoundException, InvocationTargetException, NoSuchMethodException, InstantiationException, IllegalAccessException {
         ItemDocument itemDocument = getItemDocument(itemId, tenantId, collectionName);
-        SinergiaEntity zoonEntity = zoonEntityUseCase.findById(itemDocument.getZoonEntityModelId(), tenantId);
+        SinergiaEntity sinergiaEntity = sinergiaEntityUseCase.findById(itemDocument.getSinergiaEntityModelId(), tenantId);
 
-        List<String> propertyListFromPermissionList = zoonPolicyUseCase.getPropertyListFromPolicyList(zoonEntity.getPolicies(), currentUserInfo, tenantId);
+        List<String> propertyListFromPermissionList = zoonPolicyUseCase.getPropertyListFromPolicyList(sinergiaEntity.getPolicies(), currentUserInfo, tenantId);
 
-        List<SinergiaProperty> zoonPropertyList = propertyListFromPermissionList.stream().map(propertyName -> zoonPropertyUseCase.findByName(propertyName, zoonEntity.getId(), tenantId)).toList();
+        List<SinergiaProperty> zoonPropertyList = propertyListFromPermissionList.stream().map(propertyName -> zoonPropertyUseCase.findByName(propertyName, sinergiaEntity.getId(), tenantId)).toList();
 
         List<SinergiaProperty> propertyList = zoonPropertyList.stream().filter(property -> property.getWidget().equals(COMBOBOX) || property.getWidget().equals(AUTOCOMPLETE)).toList();
 
@@ -1096,9 +1096,9 @@ public class ItemService implements ItemUseCase {
                         Map<String, Object> itemMap = new HashMap<>();
                         Map<String, Object> weakRefMap = new HashMap<>();
                         weakRefMap.put(PROPERTY_ITEM_ID, item.getId());
-                        SinergiaEntity zoonEntityWeakRef = zoonEntityUseCase.findById(item.getZoonEntityModelId(), tenantId);
-                        weakRefMap.put(PROPERTY_ENTITY_NAME, zoonEntityWeakRef.getEntityName());
-                        weakRefMap.put(PROPERTY_ENTITY_LABEL_MULTILINGUAL, zoonEntityWeakRef.getLabelMulti());
+                        SinergiaEntity sinergiaEntityWeakRef = sinergiaEntityUseCase.findById(item.getSinergiaEntityModelId(), tenantId);
+                        weakRefMap.put(PROPERTY_ENTITY_NAME, sinergiaEntityWeakRef.getEntityName());
+                        weakRefMap.put(PROPERTY_ENTITY_LABEL_MULTILINGUAL, sinergiaEntityWeakRef.getLabelMulti());
                         Multilingual value = new Multilingual((String) item.getPropertyValue(PROPERTY_DESCRIPTION));
                         weakRefMap.put(PROPERTY_REPR, value);
                         itemMap.put(KEY, weakRefMap);
@@ -1124,18 +1124,18 @@ public class ItemService implements ItemUseCase {
         Rule rule = ruleUseCase.findById(property.getRuleValueId(), tenantId);
         Map<String, Object> params = new HashMap<>();
         params.put(TENANT_ID, tenantId);
-        return (List<Object>) zoonSDKUseCase.executeRule(rule.getName(), params);
+        return (List<Object>) sinergiaSDKUseCase.executeRule(rule.getName(), params);
     }
 
     @Override
     public List<ItemDTO> searchWeakreference(String entityType, String propertyName, String charactersToSearch, String tenantId, Map<String, Object> currentUserInfo) {
-        SinergiaEntity zoonEntity = zoonEntityUseCase.findByNameLastVersion(entityType, tenantId);
-        SinergiaProperty weakRefProperty = zoonEntity.getProperties().stream().filter(property -> property.getPropertyName().equals(propertyName)).findFirst().orElseThrow();
+        SinergiaEntity sinergiaEntity = sinergiaEntityUseCase.findByNameLastVersion(entityType, tenantId);
+        SinergiaProperty weakRefProperty = sinergiaEntity.getProperties().stream().filter(property -> property.getPropertyName().equals(propertyName)).findFirst().orElseThrow();
 
         ArrayList<ItemDTO> result = new ArrayList<>();
 
         for (Reference reference : weakRefProperty.getEntityReferenceList()) {
-            String weakRefEntityType = zoonEntityUseCase.findById(reference.getId(), tenantId).getEntityName();
+            String weakRefEntityType = sinergiaEntityUseCase.findById(reference.getId(), tenantId).getEntityName();
 
             SearchCriteria criteria = new SearchCriteria();
             SearchFilter searchFilter = new SearchFilter(DATA + PROPERTY_TITLE, CONTAINS, AND, charactersToSearch);
@@ -1152,7 +1152,7 @@ public class ItemService implements ItemUseCase {
                     response.add(itemDocumentMapper.outputObj2DomainObj(item).getItemDTO());
                     continue;
                 }
-                SinergiaPolicy zoonPolicy = zoonPolicyUseCase.findByIdAndEntityId(zoonNode.getPolicyId(), item.getZoonEntityModelId(), tenantId);
+                SinergiaPolicy zoonPolicy = zoonPolicyUseCase.findByIdAndEntityId(zoonNode.getPolicyId(), item.getSinergiaEntityModelId(), tenantId);
                 List<SinergiaAce> aceListFromPolicyList = zoonPolicyUseCase.getAceListFromPolicyList(List.of(zoonPolicy), currentUserInfo, tenantId);
                 if (!aceListFromPolicyList.isEmpty()) {
                     response.add(itemDocumentMapper.outputObj2DomainObj(item).getItemDTO());
@@ -1202,17 +1202,17 @@ public class ItemService implements ItemUseCase {
         Object entityName = data != null ? data.get(PROPERTY_ENTITY_NAME) : null;
         if (entityName instanceof String name && !name.isBlank()) {
             try {
-                return zoonEntityUseCase.findByNameLastVersion(name, tenantId);
+                return sinergiaEntityUseCase.findByNameLastVersion(name, tenantId);
             } catch (Exception e) {
                 log.debug("findEntityForItem: entità '{}' non risolvibile per nome: {}", name, e.getMessage());
             }
         }
-        if (itemDocument.getZoonEntityModelId() != null) {
+        if (itemDocument.getSinergiaEntityModelId() != null) {
             try {
-                return zoonEntityUseCase.findById(itemDocument.getZoonEntityModelId(), tenantId);
+                return sinergiaEntityUseCase.findById(itemDocument.getSinergiaEntityModelId(), tenantId);
             } catch (Exception e) {
                 log.debug("findEntityForItem: entità {} non risolvibile per id: {}",
-                        itemDocument.getZoonEntityModelId(), e.getMessage());
+                        itemDocument.getSinergiaEntityModelId(), e.getMessage());
             }
         }
         return null;
@@ -1259,7 +1259,7 @@ public class ItemService implements ItemUseCase {
 
     private List<LinkedHashMap<String, Object>> collectCustomEntitiesForProfile(Map<String, Object> currentUserInfo, String tenantId,
             boolean onlyClientCatalog, boolean searchableOnly) {
-        List<SinergiaEntity> zoonEntityList = zoonEntityUseCase.findAllZoonEntityModel(tenantId);
+        List<SinergiaEntity> sinergiaEntityList = sinergiaEntityUseCase.findAllSinergiaEntityModel(tenantId);
         // Un'entità usata come "contents" di un'altra E priva di ricerca/creazione autonoma
         // (embedded asset come DocumentoAsset, o contenitore di gerarchia come Fascicolo/Archivio)
         // non è un'entità di primo livello: si raggiunge solo navigando dal genitore, mai come tab
@@ -1267,41 +1267,41 @@ public class ItemService implements ItemUseCase {
         // Fascicolo ma resta ricercabile/creabile in autonomia, quindi deve restare un tab.
         // Prima di questo fix, abilitare permessi/ACE sull'entità figlia (es. per la policy
         // "permessi_cartella" di Archivio) la faceva comparire anche come tab indipendente.
-        Set<String> contentOnlyEntityNames = collectContentOnlyEntityNames(zoonEntityList);
+        Set<String> contentOnlyEntityNames = collectContentOnlyEntityNames(sinergiaEntityList);
         List<LinkedHashMap<String, Object>> response = new ArrayList<>();
-        for (SinergiaEntity zoonEntity : zoonEntityList) {
+        for (SinergiaEntity sinergiaEntity : sinergiaEntityList) {
             // I permessi non rendono pubblica una bozza: nel Client devono apparire solo le
             // entità effettivamente pubblicate. L'assenza dello stato non dà accesso.
-            if (zoonEntity.getStatus() != PUBLISHED) {
+            if (sinergiaEntity.getStatus() != PUBLISHED) {
                 continue;
             }
             // Pubblicazione e presenza nel catalogo sono due decisioni distinte: un'entità può
             // essere pubblicata (quindi definizione stabile, versionata, utilizzabile a runtime e
             // creabile dentro una cartella) senza avere un tab proprio nel Client. Il flag non
             // sostituisce i permessi: toglierlo nasconde il tab, non concede nulla.
-            if (onlyClientCatalog && !zoonEntity.isShownInClientCatalog()) {
+            if (onlyClientCatalog && !sinergiaEntity.isShownInClientCatalog()) {
                 continue;
             }
-            if (searchableOnly && !zoonEntity.isSearchable()) {
+            if (searchableOnly && !sinergiaEntity.isSearchable()) {
                 continue;
             }
-            if (contentOnlyEntityNames.contains(zoonEntity.getEntityName())) {
+            if (contentOnlyEntityNames.contains(sinergiaEntity.getEntityName())) {
                 continue;
             }
-            ArrayList<SinergiaPolicy> entityPolicies = zoonEntity.getPolicies();
+            ArrayList<SinergiaPolicy> entityPolicies = sinergiaEntity.getPolicies();
             if (entityPolicies == null || entityPolicies.isEmpty()) {
                 continue;
             }
             List<SinergiaAce> aceListFromPolicyList = zoonPolicyUseCase.getAceListFromPolicyList(entityPolicies, currentUserInfo, tenantId);
             if (!aceListFromPolicyList.isEmpty()) {
                 LinkedHashMap<String, Object> customEntity = new LinkedHashMap<>();
-                customEntity.put(KEY, zoonEntity.getEntityName());
-                customEntity.put(TYPE, zoonEntity.getTemplateHtml().toString());
-                customEntity.put(LABEL_MULTILINGUAL, zoonEntity.getLabelMulti());
+                customEntity.put(KEY, sinergiaEntity.getEntityName());
+                customEntity.put(TYPE, sinergiaEntity.getTemplateHtml().toString());
+                customEntity.put(LABEL_MULTILINGUAL, sinergiaEntity.getLabelMulti());
                 // Il Client usa questo flag per instradare il tab verso la vista di navigazione
                 // gerarchica a cartelle (albero + lista foglie) invece della tabella di ricerca
                 // generica: senza, non ha modo di distinguere un'entità cartella da una qualunque.
-                customEntity.put(ZOON_FOLDER, zoonEntity.isZoonFolder());
+                customEntity.put(ZOON_FOLDER, sinergiaEntity.isSinergiaFolder());
                 response.add(customEntity);
             }
         }
@@ -1315,18 +1315,18 @@ public class ItemService implements ItemUseCase {
      * Un'entità content-riferita ma searchable/creatable (es. Documento dentro Fascicolo) resta
      * un'entità di primo livello a tutti gli effetti e mantiene il proprio tab.
      */
-    private Set<String> collectContentOnlyEntityNames(List<SinergiaEntity> zoonEntityList) {
+    private Set<String> collectContentOnlyEntityNames(List<SinergiaEntity> sinergiaEntityList) {
         Map<String, SinergiaEntity> entityByName = new HashMap<>();
-        for (SinergiaEntity zoonEntity : zoonEntityList) {
-            entityByName.put(zoonEntity.getEntityName(), zoonEntity);
+        for (SinergiaEntity sinergiaEntity : sinergiaEntityList) {
+            entityByName.put(sinergiaEntity.getEntityName(), sinergiaEntity);
         }
 
         Set<String> referencedContentNames = new HashSet<>();
-        for (SinergiaEntity zoonEntity : zoonEntityList) {
-            if (zoonEntity.getContents() == null) {
+        for (SinergiaEntity sinergiaEntity : sinergiaEntityList) {
+            if (sinergiaEntity.getContents() == null) {
                 continue;
             }
-            for (SinergiaContent content : zoonEntity.getContents()) {
+            for (SinergiaContent content : sinergiaEntity.getContents()) {
                 if (content != null && content.getContent() != null && content.getContent().getName() != null) {
                     referencedContentNames.add(content.getContent().getName());
                 }
@@ -1345,9 +1345,9 @@ public class ItemService implements ItemUseCase {
 
     @Override
     public ItemDTO getNewEntityCustom(String entityType, String containerId, String itemIdOrigin, String textOrigin, String parentId, String tenantId, Map<String, Object> currentUserInfo) {
-        SinergiaEntity zoonEntity = zoonEntityUseCase.findByNameLastVersion(entityType, tenantId);
+        SinergiaEntity sinergiaEntity = sinergiaEntityUseCase.findByNameLastVersion(entityType, tenantId);
 
-        SinergiaWorkflow defaultWorkflow = zoonEntity.getDefaultWorkflow().orElseThrow(() -> new ResourceNotFoundBusinessException("Default workflow not found for entity: " + entityType, RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE));
+        SinergiaWorkflow defaultWorkflow = sinergiaEntity.getDefaultWorkflow().orElseThrow(() -> new ResourceNotFoundBusinessException("Default workflow not found for entity: " + entityType, RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE));
         List<SinergiaNode> nodes = defaultWorkflow.getProcess().getNodes();
 
         SinergiaNode zoonNode = nodes.stream().filter(n -> "StartNode" .equals(n.getType())).findFirst().orElseThrow(() -> new ResourceNotFoundBusinessException("Start node not found for entity: " + entityType, RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE));
@@ -1358,16 +1358,16 @@ public class ItemService implements ItemUseCase {
         // ACE restano ferme alla versione presente quando la policy è stata salvata.
         List<SinergiaJob> jobListFromAceList = zoonPolicyUseCase.resolveJobsAgainstEntityDefinition(
                 zoonPolicyUseCase.getJobListFromAceList(policyStart.getAces(), currentUserInfo, tenantId),
-                zoonEntity);
+                sinergiaEntity);
 
         List<SinergiaPermission> permissionListFromJobList = zoonPolicyUseCase.getPermissionListFromJobList(jobListFromAceList);
         ItemPermissionsDTO permissionsItemDTO = getPermissionsItemDTO(permissionListFromJobList);
-        injectEntityFlagPermissions(permissionsItemDTO, zoonEntity);
-        injectContentEntityFieldPermissions(permissionsItemDTO, zoonEntity, tenantId, currentUserInfo);
+        injectEntityFlagPermissions(permissionsItemDTO, sinergiaEntity);
+        injectContentEntityFieldPermissions(permissionsItemDTO, sinergiaEntity, tenantId, currentUserInfo);
 
         List<String> propertyListFromPermissionList = zoonPolicyUseCase.getPropertyListFromPermissionList(permissionListFromJobList);
         List<String> structuredPropertyListFromPermissionList = zoonPolicyUseCase.getStructuredPropertyListFromPermissionList(permissionListFromJobList);
-        LinkedHashMap<String, Object> data = getDataItemDTO(zoonEntity, tenantId, currentUserInfo, propertyListFromPermissionList, structuredPropertyListFromPermissionList);
+        LinkedHashMap<String, Object> data = getDataItemDTO(sinergiaEntity, tenantId, currentUserInfo, propertyListFromPermissionList, structuredPropertyListFromPermissionList);
 
         List<SinergiaAction> actionListFromJobList = zoonPolicyUseCase.getActionListFromJobList(jobListFromAceList);
         // Fallback: only when the start node policy has NO ACEs configured at all (i.e. the workflow has
@@ -1377,24 +1377,24 @@ public class ItemService implements ItemUseCase {
         if (actionListFromJobList.isEmpty() && policyStart.getAces().isEmpty()) {
             actionListFromJobList = zoonPolicyUseCase.getActionListFromJobList(
                             zoonPolicyUseCase.resolveJobsAgainstEntityDefinition(
-                                    zoonPolicyUseCase.getJobListFromPolicyList(zoonEntity.getPolicies(), currentUserInfo, tenantId),
-                                    zoonEntity))
+                                    zoonPolicyUseCase.getJobListFromPolicyList(sinergiaEntity.getPolicies(), currentUserInfo, tenantId),
+                                    sinergiaEntity))
                     .stream()
                     .filter(a -> a.getType() == SinergiaAction.ZoonActionType.SALVA)
                     .collect(Collectors.toList());
         }
         List<ItemActionDTO> actionsItemDTO = getActionsItemDTO(actionListFromJobList);
 
-        LinkedHashMap<String, List<String>> requiredAssetItemDTO = getRequiredAssetItemDTO(zoonEntity, tenantId, currentUserInfo);
+        LinkedHashMap<String, List<String>> requiredAssetItemDTO = getRequiredAssetItemDTO(sinergiaEntity, tenantId, currentUserInfo);
 
-        ItemDTO itemDTO = new ItemDTO(data, permissionsItemDTO, actionsItemDTO, requiredAssetItemDTO, zoonEntity.getEntityName().equals(ZOON_NOTE) ? NOTE : ENTITY, zoonEntity.getId(), null, new ArrayList<>());
+        ItemDTO itemDTO = new ItemDTO(data, permissionsItemDTO, actionsItemDTO, requiredAssetItemDTO, sinergiaEntity.getEntityName().equals(ZOON_NOTE) ? NOTE : ENTITY, sinergiaEntity.getId(), null, new ArrayList<>());
         // Fase gerarchia a cartelle: il padre scelto dall'utente in fase di creazione (via la
         // creationOptions/UI del browser gerarchico) viene solo "proposto" qui, cosi il client lo
         // riporta indietro invariato sull'ItemDTO al momento del salvataggio. La validazione reale
         // (ammissibilità del tipo, permesso addable, profondità) avviene sempre e soltanto in
         // ItemSaveService.applyHierarchyOnCreate, mai qui: nessuna scrittura avviene in questa chiamata.
         if (parentId != null && ObjectId.isValid(parentId)) {
-            itemDTO.setZoonParentId(new ObjectId(parentId));
+            itemDTO.setSinergiaParentId(new ObjectId(parentId));
         }
         return itemDTO;
     }
@@ -1514,7 +1514,7 @@ public class ItemService implements ItemUseCase {
         return infoDTO;
     }
 
-    private LinkedHashMap<String, Object> getDataItemDTO(SinergiaEntity zoonEntity, String tenantId, Map<String, Object> currentUserInfo, List<String> propertyListFromPermissionList, List<String> structuredPropertyListFromPermissionList) {
+    private LinkedHashMap<String, Object> getDataItemDTO(SinergiaEntity sinergiaEntity, String tenantId, Map<String, Object> currentUserInfo, List<String> propertyListFromPermissionList, List<String> structuredPropertyListFromPermissionList) {
 
         LinkedHashMap<String, Object> data = new LinkedHashMap<>();
         data.put(PROPERTY_ITEM_ID, null);
@@ -1525,9 +1525,9 @@ public class ItemService implements ItemUseCase {
         data.put(PROPERTY_MATCHING_SEARCH, List.of());
         data.put(PROPERTY_CONTAINER_ID, null);
         data.put("containerJcrUUID", null);                 // Angular alias for containerId
-        data.put(PROPERTY_ENTITY_NAME, zoonEntity.getEntityName());
-        data.put("entityJcrName", zoonEntity.getEntityName()); // Angular alias for entityName
-        data.put(PROPERTY_ENTITY_LABEL_MULTILINGUAL, zoonEntity.getLabelSingle());
+        data.put(PROPERTY_ENTITY_NAME, sinergiaEntity.getEntityName());
+        data.put("entityJcrName", sinergiaEntity.getEntityName()); // Angular alias for entityName
+        data.put(PROPERTY_ENTITY_LABEL_MULTILINGUAL, sinergiaEntity.getLabelSingle());
         data.put(PROPERTY_TITLE, null);
         data.put(PROPERTY_REPR, null);
 
@@ -1541,8 +1541,8 @@ public class ItemService implements ItemUseCase {
 
         data.put(PROPERTY_WORKFLOW, List.of());
 
-        ArrayList<SinergiaContent> contents = zoonEntity.getContents();
-        LinkedHashMap<String, Object> zoonFileAsset = new LinkedHashMap<>();
+        ArrayList<SinergiaContent> contents = sinergiaEntity.getContents();
+        LinkedHashMap<String, Object> sinergiaFileAsset = new LinkedHashMap<>();
         for (SinergiaContent zoonContent : contents) {
             // Contenuto per riferimento (navigazione a cartelle): l'item figlio ha identità
             // propria e non va materializzato come asset embedded nel padre.
@@ -1556,12 +1556,12 @@ public class ItemService implements ItemUseCase {
             // Inserire qui un elemento segnaposto (getItemAsset) produceva nel Client UI una riga
             // Asset vuota, non eliminabile e mai riusata dall'upload (che accoda sempre una nuova
             // voce), quindi il primo file caricato compariva come seconda riga.
-            // Il contenitore zoonFileAsset e la voce per ogni entità contenuta restano presenti:
+            // Il contenitore sinergiaFileAsset e la voce per ogni entità contenuta restano presenti:
             // il form di upload si costruisce dalla configurazione dell'entità, non dal segnaposto.
             asset.put(PROPERTY_ASSET_LIST, List.of());
-            zoonFileAsset.put(name, asset);
+            sinergiaFileAsset.put(name, asset);
         }
-        data.put(PROPERTY_ZOON_FILE_ASSET, zoonFileAsset);
+        data.put(PROPERTY_ZOON_FILE_ASSET, sinergiaFileAsset);
 
         return data;
     }
@@ -1573,12 +1573,12 @@ public class ItemService implements ItemUseCase {
         itemAsset.put(PROPERTY_ENTITY_NAME, name);
         itemAsset.put(PROPERTY_ENTITY_LABEL_MULTILINGUAL, new LabelTranslationDTO(content.getLabelIT(), content.getLabelEN()));  //la chiave è "entityLabelMultilingual"
 
-        SinergiaEntity zoonEntityContent = zoonEntityUseCase.findById(content.getId(), tenantId);
+        SinergiaEntity sinergiaEntityContent = sinergiaEntityUseCase.findById(content.getId(), tenantId);
 
-        List<String> propertyListFromPermissionList = zoonPolicyUseCase.getPropertyListFromPolicyList(zoonEntityContent.getPolicies(), currentUserInfo, tenantId);
+        List<String> propertyListFromPermissionList = zoonPolicyUseCase.getPropertyListFromPolicyList(sinergiaEntityContent.getPolicies(), currentUserInfo, tenantId);
         propertyListFromPermissionList.forEach(property -> itemAsset.put(property, null));
 
-        List<String> structuredPropertyListFromPermissionList = zoonPolicyUseCase.getStructuredPropertyListFromPolicyList(zoonEntityContent.getPolicies(), currentUserInfo, tenantId);
+        List<String> structuredPropertyListFromPermissionList = zoonPolicyUseCase.getStructuredPropertyListFromPolicyList(sinergiaEntityContent.getPolicies(), currentUserInfo, tenantId);
         structuredPropertyListFromPermissionList.forEach(strProp -> itemAsset.put(strProp, List.of()));
 
         itemAsset.put(PROPERTY_OWNER, List.of());
@@ -1613,7 +1613,7 @@ public class ItemService implements ItemUseCase {
             boolean isVisibleByPolicy  = dto.getVisible().contains(contentName);
             boolean isWritableByPolicy = dto.getWritable().contains(contentName);
             try {
-                SinergiaEntity contentEntity = zoonEntityUseCase.findById(content.getId(), tenantId);
+                SinergiaEntity contentEntity = sinergiaEntityUseCase.findById(content.getId(), tenantId);
                 boolean hasNoPolicies = contentEntity.getPolicies() == null || contentEntity.getPolicies().isEmpty();
 
                 // Skip only when the entity HAS explicit policies but none granted this user access.
@@ -1656,25 +1656,25 @@ public class ItemService implements ItemUseCase {
     }
 
     /**
-     * Automatically injects 'zoonNote' and 'zoonAttachment' into the permissions DTO
-     * when the entity flags zoonNote/zoonAttachment are enabled, so that the Client UI
+     * Automatically injects 'sinergiaNote' and 'sinergiaAttachment' into the permissions DTO
+     * when the entity flags sinergiaNote/sinergiaAttachment are enabled, so that the Client UI
      * shows the notes and attachments tabs without requiring manual MongoDB edits.
      */
     private void injectEntityFlagPermissions(ItemPermissionsDTO dto, SinergiaEntity entity) {
-        if (entity.isZoonNote()) {
-            if (!dto.getVisible().contains("zoonNote"))  dto.addVisible("zoonNote");
-            if (!dto.getAddable().contains("zoonNote"))  dto.addAddable("zoonNote");
-            if (!dto.getRemovable().contains("zoonNote")) dto.addRemovable("zoonNote");
+        if (entity.isSinergiaNote()) {
+            if (!dto.getVisible().contains("sinergiaNote"))  dto.addVisible("sinergiaNote");
+            if (!dto.getAddable().contains("sinergiaNote"))  dto.addAddable("sinergiaNote");
+            if (!dto.getRemovable().contains("sinergiaNote")) dto.addRemovable("sinergiaNote");
         }
-        if (entity.isZoonAttachment()) {
-            if (!dto.getVisible().contains("zoonAttachment"))  dto.addVisible("zoonAttachment");
-            if (!dto.getAddable().contains("zoonAttachment"))  dto.addAddable("zoonAttachment");
-            if (!dto.getRemovable().contains("zoonAttachment")) dto.addRemovable("zoonAttachment");
+        if (entity.isSinergiaAttachment()) {
+            if (!dto.getVisible().contains("sinergiaAttachment"))  dto.addVisible("sinergiaAttachment");
+            if (!dto.getAddable().contains("sinergiaAttachment"))  dto.addAddable("sinergiaAttachment");
+            if (!dto.getRemovable().contains("sinergiaAttachment")) dto.addRemovable("sinergiaAttachment");
         }
-        // Il flag zoonTag sull'entità abilita la gestione tag, come note e allegati.
+        // Il flag sinergiaTag sull'entità abilita la gestione tag, come note e allegati.
         // La capability virtuale "tag" viene derivata automaticamente da questo flag,
         // senza richiedere la configurazione di tagAddable/tagRemovable nei permessi.
-        if (entity.isZoonTag()) {
+        if (entity.isSinergiaTag()) {
             if (!dto.getVisible().contains(TAG))  dto.addVisible(TAG);
             if (!dto.getAddable().contains(TAG))  dto.addAddable(TAG);
             if (!dto.getRemovable().contains(TAG)) dto.addRemovable(TAG);
@@ -1780,7 +1780,7 @@ public class ItemService implements ItemUseCase {
         }
         return latestEntityCache.computeIfAbsent(entityName, name -> {
             try {
-                return zoonEntityUseCase.findByNameLastVersion(name, tenantId);
+                return sinergiaEntityUseCase.findByNameLastVersion(name, tenantId);
             } catch (Exception e) {
                 return null;
             }
@@ -1829,7 +1829,7 @@ public class ItemService implements ItemUseCase {
             if (permission.getWritableComponent() != null) permission.getWritableComponent().forEach(elem -> itemPermissionsDTO.addWritable(elem.getName()));
             if (permission.getAddableComponent() != null) permission.getAddableComponent().forEach(elem -> itemPermissionsDTO.addAddable(elem.getName()));
             if (permission.getRemovableComponent() != null) permission.getRemovableComponent().forEach(elem -> itemPermissionsDTO.addRemovable(elem.getName()));
-            // tagAddable/tagRemovable sui permessi sono stati sostituiti dal flag zoonTag
+            // tagAddable/tagRemovable sui permessi sono stati sostituiti dal flag sinergiaTag
             // sull'entità. I valori legacy vengono ancora letti per compatibilità con entità
             // esistenti non ancora migrate, ma la fonte primaria è injectEntityFlagPermissions().
             if (permission.isTagAddable() || permission.isTagRemovable()) {
@@ -1866,8 +1866,8 @@ public class ItemService implements ItemUseCase {
         return response;
     }
 
-    private LinkedHashMap<String, List<String>> getRequiredAssetItemDTO(SinergiaEntity zoonEntity, String tenantId, Map<String, Object> currentUserInfo) {
-        ArrayList<SinergiaContent> contentList = zoonEntity.getContents();
+    private LinkedHashMap<String, List<String>> getRequiredAssetItemDTO(SinergiaEntity sinergiaEntity, String tenantId, Map<String, Object> currentUserInfo) {
+        ArrayList<SinergiaContent> contentList = sinergiaEntity.getContents();
         LinkedHashMap<String, List<String>> requiredAssets = new LinkedHashMap<>();
         for (SinergiaContent zoonContent : contentList) {
             // Contenuto per riferimento: nessun asset embedded da salvare, quindi nessun
@@ -1877,7 +1877,7 @@ public class ItemService implements ItemUseCase {
             // Il tenant arriva dal contesto della richiesta: SinergiaEntityService.findById non popola
             // tenantId sull'entità di dominio, quindi leggerlo dall'entità (padre o contenuta)
             // restituirebbe null e la query fallirebbe con DATABASE_NAME_NULL.
-            SinergiaEntity entityNameById = zoonEntityUseCase.findById(content.getId(), tenantId);
+            SinergiaEntity entityNameById = sinergiaEntityUseCase.findById(content.getId(), tenantId);
             List<SinergiaAction> actionList = zoonPolicyUseCase.getActionListFromJobList(
                     zoonPolicyUseCase.resolveJobsAgainstEntityDefinition(
                             zoonPolicyUseCase.getJobListFromPolicyList(entityNameById.getPolicies(), currentUserInfo, tenantId),
@@ -1887,11 +1887,11 @@ public class ItemService implements ItemUseCase {
         return requiredAssets;
     }
     //MOK DI RIFERIMENTO NON ELIMINARE
-    public LinkedHashMap<String, Object> getWeakReferenceInfo(Item item, SinergiaEntity zoonEntity) {
+    public LinkedHashMap<String, Object> getWeakReferenceInfo(Item item, SinergiaEntity sinergiaEntity) {
         LinkedHashMap<String, Object> response = new LinkedHashMap();
         response.put(PROPERTY_ITEM_ID, item.getId().toString());
         response.put(PROPERTY_ENTITY_NAME, item.getEntityName());
-        response.put(PROPERTY_ENTITY_LABEL_MULTILINGUAL, zoonEntity.getLabelSingle());
+        response.put(PROPERTY_ENTITY_LABEL_MULTILINGUAL, sinergiaEntity.getLabelSingle());
         response.put(PROPERTY_REPR, item.getTitle());
         return response;
     }

@@ -25,23 +25,23 @@ class EntitySyncStartupRunnerTest {
         SinergiaEntityUseCase entities = mock(SinergiaEntityUseCase.class);
         RestTemplateService rest = mock(RestTemplateService.class);
         ConstEvent urls = mock(ConstEvent.class);
-        when(urls.getUrlEntityZoonEntity()).thenReturn("/sync/entity/");
+        when(urls.getUrlEntitySinergiaEntity()).thenReturn("/sync/entity/");
         EntitySyncStartupRunner runner = new EntitySyncStartupRunner(entities, rest, urls);
         ReflectionTestUtils.setField(runner, "tenantId", "master");
 
         SinergiaEntity progetto = new SinergiaEntity();
         progetto.setEntityName("progetto");
-        progetto.setZoonFolder(false);
+        progetto.setSinergiaFolder(false);
         SinergiaEntity cartella = new SinergiaEntity();
         cartella.setEntityName("cartella");
-        cartella.setZoonFolder(true);
+        cartella.setSinergiaFolder(true);
 
         ReflectionTestUtils.invokeMethod(runner, "syncEntity", progetto);
         ReflectionTestUtils.invokeMethod(runner, "syncEntity", cartella);
 
         ArgumentCaptor<Object> payloads = ArgumentCaptor.forClass(Object.class);
         verify(rest, times(2)).put(eq("/sync/entity/"), anyMap(), payloads.capture(), eq(Object.class));
-        assertEquals(Boolean.FALSE, ((Map<?, ?>) payloads.getAllValues().get(0)).get("zoonFolder"));
-        assertEquals(Boolean.TRUE, ((Map<?, ?>) payloads.getAllValues().get(1)).get("zoonFolder"));
+        assertEquals(Boolean.FALSE, ((Map<?, ?>) payloads.getAllValues().get(0)).get("sinergiaFolder"));
+        assertEquals(Boolean.TRUE, ((Map<?, ?>) payloads.getAllValues().get(1)).get("sinergiaFolder"));
     }
 }

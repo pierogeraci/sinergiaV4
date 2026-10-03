@@ -47,12 +47,12 @@ class ItemTitleServiceTest {
     }
 
     private SinergiaEntity entityWithTitleRule(ObjectId titleRuleId) {
-        SinergiaEntity zoonEntity = new SinergiaEntity();
-        zoonEntity.setEntityName(ENTITY_NAME);
-        zoonEntity.setTenantId(TENANT_ID);
-        zoonEntity.setTitleRuleId(titleRuleId);
-        zoonEntity.setProperties(new ArrayList<>(List.of(searchableStringProperty("titolo"))));
-        return zoonEntity;
+        SinergiaEntity sinergiaEntity = new SinergiaEntity();
+        sinergiaEntity.setEntityName(ENTITY_NAME);
+        sinergiaEntity.setTenantId(TENANT_ID);
+        sinergiaEntity.setTitleRuleId(titleRuleId);
+        sinergiaEntity.setProperties(new ArrayList<>(List.of(searchableStringProperty("titolo"))));
+        return sinergiaEntity;
     }
 
     private SinergiaProperty searchableStringProperty(String propertyName) {
@@ -112,10 +112,10 @@ class ItemTitleServiceTest {
     @Test
     @DisplayName("Nessuna proprietà da cui ricavarlo: nessun titolo")
     void should_return_null_when_nothing_is_resolvable() {
-        SinergiaEntity zoonEntity = entityWithTitleRule(null);
-        zoonEntity.setProperties(new ArrayList<>());
+        SinergiaEntity sinergiaEntity = entityWithTitleRule(null);
+        sinergiaEntity.setProperties(new ArrayList<>());
 
-        assertThat(service.resolveTitle(zoonEntity, itemWithData(dataWithTitolo("Contratto 2026")))).isNull();
+        assertThat(service.resolveTitle(sinergiaEntity, itemWithData(dataWithTitolo("Contratto 2026")))).isNull();
     }
 
     @Test
@@ -152,10 +152,10 @@ class ItemTitleServiceTest {
         when(ruleUseCase.findById(eq(ruleId), eq(TENANT_ID))).thenReturn(rule());
         when(codeEngineOutPort.executeRule(anyString(), anyString(), anyMap())).thenReturn(List.of("Contratto"));
 
-        SinergiaEntity zoonEntity = entityWithTitleRule(ruleId);
+        SinergiaEntity sinergiaEntity = entityWithTitleRule(ruleId);
         Item item = itemWithData(dataWithTitolo("Contratto 2026"));
 
-        assertThatThrownBy(() -> service.resolveTitle(zoonEntity, item))
+        assertThatThrownBy(() -> service.resolveTitle(sinergiaEntity, item))
                 .isInstanceOf(TechnicalException.class);
     }
 
@@ -167,10 +167,10 @@ class ItemTitleServiceTest {
         when(codeEngineOutPort.executeRule(anyString(), anyString(), anyMap()))
                 .thenThrow(new IllegalStateException("regola esplosa"));
 
-        SinergiaEntity zoonEntity = entityWithTitleRule(ruleId);
+        SinergiaEntity sinergiaEntity = entityWithTitleRule(ruleId);
         Item item = itemWithData(dataWithTitolo("Contratto 2026"));
 
-        assertThatThrownBy(() -> service.resolveTitle(zoonEntity, item))
+        assertThatThrownBy(() -> service.resolveTitle(sinergiaEntity, item))
                 .isInstanceOf(TechnicalException.class);
     }
 }

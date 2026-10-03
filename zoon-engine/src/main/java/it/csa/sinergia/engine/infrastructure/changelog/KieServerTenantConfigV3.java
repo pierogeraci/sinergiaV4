@@ -17,7 +17,7 @@ import static it.csa.sinergia.engine.infrastructure.persistence.PersistenceConst
  *
  * The original seed (order=001) and the migration (order=016) both stored
  * password="admin", but WildFly KIE Server is started with KIE_SERVER_PASSWORD="admin1!".
- * This changeset updates both "ZoonEngine" and "master" documents to the correct password.
+ * This changeset updates both "SinergiaEngine" and "master" documents to the correct password.
  */
 @ChangeUnit(id = "kie-server-tenant-config-v3-fix-password", order = "017", author = "spirone")
 @Slf4j
@@ -34,7 +34,7 @@ public class KieServerTenantConfigV3 {
 
     @Execution
     public void changeSet() {
-        fixPasswordForTenant("ZoonEngine");
+        fixPasswordForTenant("SinergiaEngine");
         fixPasswordForTenant("master");
     }
 

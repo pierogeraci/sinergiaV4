@@ -14,7 +14,7 @@ import {catchError, map} from 'rxjs/operators';
 import {IResultResponse} from '../../../../../../../models';
 
 @Injectable()
-export class ZoonNotesAttachsHttpService {
+export class SinergiaNotesAttachsHttpService {
 
   /**
    * Rest services of Zoon ItemsNotes Attachs

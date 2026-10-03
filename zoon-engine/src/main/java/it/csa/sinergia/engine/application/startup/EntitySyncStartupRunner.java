@@ -37,7 +37,7 @@ public class EntitySyncStartupRunner {
     private static final int MAX_RETRY = 10;
     private static final long RETRY_DELAY_MS = 6_000L;
 
-    private final SinergiaEntityUseCase zoonEntityUseCase;
+    private final SinergiaEntityUseCase sinergiaEntityUseCase;
     private final RestTemplateService restTemplateService;
     private final ConstEvent constEvent;
 
@@ -84,7 +84,7 @@ public class EntitySyncStartupRunner {
     private List<SinergiaEntity> loadEntitiesWithRetry() {
         for (int attempt = 1; attempt <= MAX_RETRY; attempt++) {
             try {
-                List<SinergiaEntity> entities = zoonEntityUseCase.findAllZoonEntityModel(tenantId);
+                List<SinergiaEntity> entities = sinergiaEntityUseCase.findAllSinergiaEntityModel(tenantId);
                 log.info("EntitySyncStartupRunner: caricamento entità riuscito al tentativo {}.", attempt);
                 return entities != null ? entities : new ArrayList<>();
             } catch (Exception e) {
@@ -108,14 +108,14 @@ public class EntitySyncStartupRunner {
         body.put(ENTITY_ID, entity.getId());
         body.put(ENTITY_TYPE, entity.getEntityName());
         body.put("creatable", entity.isCreatable());
-        body.put("zoonFolder", entity.isZoonFolder());
+        body.put("sinergiaFolder", entity.isSinergiaFolder());
         body.put("properties", buildPropertiesPayload(entity));
         body.put("assets", buildAssetsPayload(entity));
 
         Map<String, String> headers = new HashMap<>();
         headers.put(ID_ORGANIZATION, tenantId);
 
-        restTemplateService.put(constEvent.getUrlEntityZoonEntity(), headers, body, Object.class);
+        restTemplateService.put(constEvent.getUrlEntitySinergiaEntity(), headers, body, Object.class);
     }
 
     /**

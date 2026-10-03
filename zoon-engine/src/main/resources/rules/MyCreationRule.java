@@ -15,14 +15,14 @@ import static it.csa.sinergia.engine.infrastructure.codengine.utils.ConstCodeEng
  */
 public class MyCreationRule {
 
-    public SinergiaSDK zoonSDK;
+    public SinergiaSDK sinergiaSDK;
     public Item item;
     public Logger logger;
     Item entityOrigin;    // Optional: entity is not empty if it comes from a lookup, in this case the field is populated with the item of origin
     String textOrigin;      // Optional: any text written in the lookup by the user before making the creation
 
     void setParameters(Map parameters) {
-        zoonSDK = (SinergiaSDKImpl) parameters.get(ZOON_SDK);
+        sinergiaSDK = (SinergiaSDKImpl) parameters.get(SINERGIA_SDK);
         item = (Item) ((List) parameters.get(ITEM_LIST)).get(0);
         logger = (Logger) parameters.get(RULE_LOGGER);
         entityOrigin = (Item) parameters.get(ENTITY_ORIGIN);
@@ -31,8 +31,8 @@ public class MyCreationRule {
 
     public Object run(Map parameters) {
         setParameters(parameters);
-        zoonSDK.loggerStartRule(parameters, logger, getClass().getName());
-        // Not execute zoonSDK.save() in this rule
+        sinergiaSDK.loggerStartRule(parameters, logger, getClass().getName());
+        // Not execute sinergiaSDK.save() in this rule
 
         if (entityOrigin == null) {
             // TODO: Add your code here for creation of new Entity

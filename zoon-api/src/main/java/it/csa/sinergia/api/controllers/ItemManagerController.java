@@ -401,8 +401,8 @@ public class ItemManagerController {
         LinkedHashMap dataItemMap = mapper.readValue((String) dataItem, LinkedHashMap.class);
 
         LinkedHashMap data = (LinkedHashMap) dataItemMap.get("data");
-        LinkedHashMap zoonFileAsset = (LinkedHashMap) data.get("zoonFileAsset");
-        LinkedHashMap asset = (LinkedHashMap) zoonFileAsset.get("asset");
+        LinkedHashMap sinergiaFileAsset = (LinkedHashMap) data.get("sinergiaFileAsset");
+        LinkedHashMap asset = (LinkedHashMap) sinergiaFileAsset.get("asset");
         ArrayList assetList = (ArrayList) asset.get("assetList");
         assetList.add(jsonResponseUpload);
 

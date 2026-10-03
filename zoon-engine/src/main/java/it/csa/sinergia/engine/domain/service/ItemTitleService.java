@@ -44,19 +44,19 @@ public class ItemTitleService implements ItemTitleUseCase {
     private final CodeEngineOutPort codeEngineOutPort;
 
     @Override
-    public String resolveTitle(SinergiaEntity zoonEntity, Item item) {
+    public String resolveTitle(SinergiaEntity sinergiaEntity, Item item) {
         if (item == null || item.getItemDTO() == null) {
             return null;
         }
         Map<String, Object> data = item.getItemDTO().getData();
-        String titleFromProperties = ItemTitleResolver.resolveFromProperties(data, zoonEntity);
+        String titleFromProperties = ItemTitleResolver.resolveFromProperties(data, sinergiaEntity);
 
-        ObjectId titleRuleId = zoonEntity != null ? zoonEntity.getTitleRuleId() : null;
+        ObjectId titleRuleId = sinergiaEntity != null ? sinergiaEntity.getTitleRuleId() : null;
         if (titleRuleId == null) {
             return titleFromProperties;
         }
 
-        String tenantId = item.getTenantId() != null ? item.getTenantId() : zoonEntity.getTenantId();
+        String tenantId = item.getTenantId() != null ? item.getTenantId() : sinergiaEntity.getTenantId();
         Rule rule = ruleUseCase.findById(titleRuleId, tenantId);
 
         Object ruleResponse;
@@ -64,7 +64,7 @@ public class ItemTitleService implements ItemTitleUseCase {
             ruleResponse = codeEngineOutPort.executeRule(rule.getName(), rule.getCode(), buildParameters(item, tenantId));
         } catch (Exception e) {
             throw new TechnicalException(
-                    "Title rule '" + rule.getName() + "' failed to execute for entity '" + zoonEntity.getEntityName() + "'",
+                    "Title rule '" + rule.getName() + "' failed to execute for entity '" + sinergiaEntity.getEntityName() + "'",
                     TECHNICAL_ERROR_ITEM_TITLE_RULE_ERROR_CODE, e);
         }
 
@@ -78,7 +78,7 @@ public class ItemTitleService implements ItemTitleUseCase {
         }
         if (titleFromRule.isBlank()) {
             log.debug("Title rule '{}' returned no title for entity '{}': fallback sulle proprietà dell'entità",
-                    rule.getName(), zoonEntity.getEntityName());
+                    rule.getName(), sinergiaEntity.getEntityName());
             return titleFromProperties;
         }
         return titleFromRule;

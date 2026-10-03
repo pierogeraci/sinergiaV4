@@ -72,18 +72,18 @@ class CrudSinergiaSDKTest extends TestContainersManager {
     private static final String ENTITY_NAME = "TestEntity";
     public static final String CURRENT_USER = "testUser";
 
-    @Autowired private SinergiaEntityUseCase zoonEntityUseCase;
+    @Autowired private SinergiaEntityUseCase sinergiaEntityUseCase;
     @Autowired private MongoDbAdapter<ItemDocument> mongoDbAdapter;
-    @Autowired private SinergiaSDKService zoonSDKService;
+    @Autowired private SinergiaSDKService sinergiaSDKService;
     @Autowired private ProfileManagementInterface profileManagementInterface;
     @Autowired private Workflow2EntityUseCase workflow2EntityUseCase;
     @Autowired Property2EntityService property2EntityService;
-    @Autowired private SinergiaEntityService zoonEntityService;
+    @Autowired private SinergiaEntityService sinergiaEntityService;
     @Autowired private WorkflowEngineOutputPort workflowEngineOutput;
     @Autowired private MongoDbAdapter<JbpmServerConfigDocument> jbpmServerConfigDocumentAdapter;
 
     SinergiaProfileModel zoonProfile = null;
-    private ObjectId zoonEntityModelId = null;
+    private ObjectId sinergiaEntityModelId = null;
     KieServicesClient kieClient;
 
     @Autowired JwtDecoder jwtDecoder;
@@ -124,7 +124,7 @@ class CrudSinergiaSDKTest extends TestContainersManager {
 
         static ItemDTO newItemDTO(String entityName) {
             ItemDTO dto = new ItemDTO();
-            dto.setType("ZoonEntity");
+            dto.setType("SinergiaEntity");
             dto.setActions(newActions("at1"));
             dto.setPermissions(newPermissions("addable"));
             dto.setRequiredAsset(newRequiredAsset());
@@ -165,7 +165,7 @@ class CrudSinergiaSDKTest extends TestContainersManager {
         ObjectId idp1 = testId(getRandomInt());
         ObjectId idp2 = testId(getRandomInt());
 
-        SinergiaEntity zoonEntity = new SinergiaEntity();
+        SinergiaEntity sinergiaEntity = new SinergiaEntity();
         ArrayList<SinergiaProperty> entityProperties = new ArrayList<>();
 
         SinergiaProperty prop1 = new SinergiaProperty();
@@ -192,13 +192,13 @@ class CrudSinergiaSDKTest extends TestContainersManager {
         prop2.setStringValue("value");
         entityProperties.add(prop2);
 
-        zoonEntity.setProperties(entityProperties);
-        zoonEntity.setTenantId(TEST_TENANT);
-        zoonEntity.setCustom(false);
-        zoonEntity.setLabelSingle(new Multilingual("Test Entity EN "));
-        zoonEntity.setLabelMulti(new Multilingual("Test Entity EN "));
-        zoonEntity.setEntityName(ENTITY_NAME);
-        zoonEntity.setStatus(SinergiaEntity.ZoonEntityStatus.PUBLISHED);
+        sinergiaEntity.setProperties(entityProperties);
+        sinergiaEntity.setTenantId(TEST_TENANT);
+        sinergiaEntity.setCustom(false);
+        sinergiaEntity.setLabelSingle(new Multilingual("Test Entity EN "));
+        sinergiaEntity.setLabelMulti(new Multilingual("Test Entity EN "));
+        sinergiaEntity.setEntityName(ENTITY_NAME);
+        sinergiaEntity.setStatus(SinergiaEntity.SinergiaEntityStatus.PUBLISHED);
 
         SinergiaProcess zoonProcess = new SinergiaProcess();
         zoonProcess.setContainer("processContainer");
@@ -214,8 +214,8 @@ class CrudSinergiaSDKTest extends TestContainersManager {
         ArrayList<SinergiaWorkflow> wf = new ArrayList<>();
         wf.add(zoonWorkflow);
 
-        zoonEntity.setWorkflows(wf);
-        zoonEntity.setDefaultWorkflowId(zoonWorkflow.getId());
+        sinergiaEntity.setWorkflows(wf);
+        sinergiaEntity.setDefaultWorkflowId(zoonWorkflow.getId());
 
         Workflow2Entity workflow2Entity = new Workflow2Entity();
         workflow2Entity.setId(new ObjectId());
@@ -231,8 +231,8 @@ class CrudSinergiaSDKTest extends TestContainersManager {
         property2.setPropertyId(idp2);
         property2EntityService.save(property2, TEST_TENANT, CURRENT_USER);
 
-        SinergiaEntity savedEntity = zoonEntityService.create(zoonEntity, TEST_TENANT, CURRENT_USER);
-        zoonEntityModelId = savedEntity.getId();
+        SinergiaEntity savedEntity = sinergiaEntityService.create(sinergiaEntity, TEST_TENANT, CURRENT_USER);
+        sinergiaEntityModelId = savedEntity.getId();
     }
 
     private SinergiaProfileModel buildProfile(String userId, String roleId, String roleName, String name){
@@ -263,7 +263,7 @@ class CrudSinergiaSDKTest extends TestContainersManager {
     }
 
     private Item persistItem(Item item) {
-        return zoonSDKService.createItem(item, Map.of());
+        return sinergiaSDKService.createItem(item, Map.of());
     }
 
     private Item persistItem(String tenantId, String entityName) {
@@ -274,19 +274,19 @@ class CrudSinergiaSDKTest extends TestContainersManager {
 
     @Test
     void should_return_item_when_document_exists_for_given_id_and_tenant() {
-        Item save = persistItem(TEST_TENANT, "zoonEntityTest");
-        Item saved = zoonSDKService.getItemById(save.getId(), save.getCollectionName(), TEST_TENANT);
+        Item save = persistItem(TEST_TENANT, "sinergiaEntityTest");
+        Item saved = sinergiaSDKService.getItemById(save.getId(), save.getCollectionName(), TEST_TENANT);
         assertThat(saved).isNotNull();
     }
 
     @Test
     void should_throw_exception_when_document_does_not_exist_for_given_id() {
-        Item save = persistItem(TEST_TENANT, "zoonEntityTest");
+        Item save = persistItem(TEST_TENANT, "sinergiaEntityTest");
         Item saved = null;
 
         ObjectId fakeId = testId(999990);
         try {
-            saved = zoonSDKService.getItemById(fakeId, save.getCollectionName(), TEST_TENANT);
+            saved = sinergiaSDKService.getItemById(fakeId, save.getCollectionName(), TEST_TENANT);
         } catch (ResourceNotFoundBusinessException e) {
             assertThat(saved == null).isTrue();
         }
@@ -297,38 +297,38 @@ class CrudSinergiaSDKTest extends TestContainersManager {
         ObjectId id = testId(1);
 
         // tenant A
-        Item itemA = newItemForEntity(TEST_TENANT, "zoonEntityTest5", PROCESS_ID);
-        createZoonEntity("zoonEntityTest5", TEST_TENANT);
+        Item itemA = newItemForEntity(TEST_TENANT, "sinergiaEntityTest5", PROCESS_ID);
+        createSinergiaEntity("sinergiaEntityTest5", TEST_TENANT);
         itemA.setId(id);
         Item saveA = persistItem(itemA);
 
         // tenant B
-        Item itemB = newItemForEntity(TEST_TENANTB, "zoonEntityTest5Item1", PROCESS_ID);
-        createZoonEntity("zoonEntityTest5Item1", TEST_TENANTB);
+        Item itemB = newItemForEntity(TEST_TENANTB, "sinergiaEntityTest5Item1", PROCESS_ID);
+        createSinergiaEntity("sinergiaEntityTest5Item1", TEST_TENANTB);
         itemB.setId(id);
         persistItem(itemB);
 
         // tenant C
-        Item itemC = newItemForEntity(TEST_TENANTC, "zoonEntityTest5Item2", PROCESS_ID);
-        createZoonEntity("zoonEntityTest5Item2", TEST_TENANTC);
+        Item itemC = newItemForEntity(TEST_TENANTC, "sinergiaEntityTest5Item2", PROCESS_ID);
+        createSinergiaEntity("sinergiaEntityTest5Item2", TEST_TENANTC);
         itemC.setId(id);
         persistItem(itemC);
 
-        Item saved = zoonSDKService.getItemById(id, saveA.getCollectionName(), TEST_TENANT);
+        Item saved = sinergiaSDKService.getItemById(id, saveA.getCollectionName(), TEST_TENANT);
         assertThat(saved).isNotNull();
         assertThat(saved.getProcessId()).isEqualTo(PROCESS_ID);
     }
 
     @Test
     void should_persist_item_and_return_domain_object_when_valid_input_given() {
-        Item save = persistItem(TEST_TENANT, "zoonEntityTest");
+        Item save = persistItem(TEST_TENANT, "sinergiaEntityTest");
         assertThat(save).isNotNull();
         assertThat(save.getId()).isNotNull();
     }
 
     @Test
     void should_set_audit_fields_correctly_on_insert() {
-        Item save = persistItem(TEST_TENANT, "zoonEntityTest");
+        Item save = persistItem(TEST_TENANT, "sinergiaEntityTest");
         assertThat(save).isNotNull();
         assertThat(save.getId()).isNotNull();
         Optional<ItemDocument> optionalDelItem = mongoDbAdapter.findById(save.getId(), TEST_TENANT, save.getCollectionName(), ItemDocument.class);
@@ -339,16 +339,16 @@ class CrudSinergiaSDKTest extends TestContainersManager {
     }
 
     public static SinergiaSDKService getZookSDKMock() {
-        SinergiaSDKService zoonSDKServiceMock = mock(SinergiaSDKService.class);
-        when(zoonSDKServiceMock.createItem(any(), any(Map.class)))
+        SinergiaSDKService sinergiaSDKServiceMock = mock(SinergiaSDKService.class);
+        when(sinergiaSDKServiceMock.createItem(any(), any(Map.class)))
                 .thenThrow(new TechnicalException("Mocked exception for createItem", TECHNICAL_ERROR_ERROR_CODE, new RuntimeException()));
-        return zoonSDKServiceMock;
+        return sinergiaSDKServiceMock;
     }
 
     @Test
     void should_throw_technical_exception_when_save_returns_null_document() {
         SinergiaSDKService zookSDKMock = getZookSDKMock();
-        Item item = newItemForEntity(TEST_TENANT, "zoonEntityTest", PROCESS_ID);
+        Item item = newItemForEntity(TEST_TENANT, "sinergiaEntityTest", PROCESS_ID);
         Assertions.assertThrows(TechnicalException.class, () ->
                 zookSDKMock.createItem(item, Map.of())
         );
@@ -356,8 +356,8 @@ class CrudSinergiaSDKTest extends TestContainersManager {
 
     @Test
     void should_logically_delete_existing_item_and_set_audit_fields() {
-        Item save = persistItem(TEST_TENANT, "zoonEntityTest");
-        zoonSDKService.deleteItemById(save.getId(), save.getCollectionName(), TEST_TENANT, Map.of(KEYCLOAK_ID, "delUser"));
+        Item save = persistItem(TEST_TENANT, "sinergiaEntityTest");
+        sinergiaSDKService.deleteItemById(save.getId(), save.getCollectionName(), TEST_TENANT, Map.of(KEYCLOAK_ID, "delUser"));
         Optional<ItemDocument> optionalDelItem = mongoDbAdapter.findById(save.getId(), TEST_TENANT, COLLECTION_NAME, ItemDocument.class);
         assertThat(optionalDelItem.isEmpty());
     }
@@ -366,7 +366,7 @@ class CrudSinergiaSDKTest extends TestContainersManager {
     void should_throw_exception_when_document_deleting_does_not_exist_for_given_id() {
         ObjectId fakeId = testId(999990);
         try {
-            zoonSDKService.deleteItemById(fakeId, "FAKE_COLLECTION_NAME", TEST_TENANT, Map.of(KEYCLOAK_ID, "delUser"));
+            sinergiaSDKService.deleteItemById(fakeId, "FAKE_COLLECTION_NAME", TEST_TENANT, Map.of(KEYCLOAK_ID, "delUser"));
         } catch (ResourceNotFoundBusinessException e) {
             assertThat(true);
         }
@@ -377,24 +377,24 @@ class CrudSinergiaSDKTest extends TestContainersManager {
         ObjectId id = testId(getRandomInt());
 
         // A
-        createZoonEntity("zoonEntityTest4", TEST_TENANT);
-        Item a = newItemForEntity(TEST_TENANT, "zoonEntityTest4", PROCESS_ID);
+        createSinergiaEntity("sinergiaEntityTest4", TEST_TENANT);
+        Item a = newItemForEntity(TEST_TENANT, "sinergiaEntityTest4", PROCESS_ID);
         a.setId(id);
         Item saveA = persistItem(a);
 
         // B
-        createZoonEntity("zoonEntityTest4Item1", TEST_TENANTB);
-        Item b = newItemForEntity(TEST_TENANTB, "zoonEntityTest4Item1", PROCESS_ID);
+        createSinergiaEntity("sinergiaEntityTest4Item1", TEST_TENANTB);
+        Item b = newItemForEntity(TEST_TENANTB, "sinergiaEntityTest4Item1", PROCESS_ID);
         b.setId(id);
         persistItem(b);
 
         // C
-        createZoonEntity("zoonEntityTest4Item2", TEST_TENANTC);
-        Item c = newItemForEntity(TEST_TENANTC, "zoonEntityTest4Item2", PROCESS_ID);
+        createSinergiaEntity("sinergiaEntityTest4Item2", TEST_TENANTC);
+        Item c = newItemForEntity(TEST_TENANTC, "sinergiaEntityTest4Item2", PROCESS_ID);
         c.setId(id);
         Item saveC = persistItem(c);
 
-        zoonSDKService.deleteItemById(id, saveC.getCollectionName(), TEST_TENANTC, Map.of("CURRENT_USER", zoonProfile.getId().toHexString()));
+        sinergiaSDKService.deleteItemById(id, saveC.getCollectionName(), TEST_TENANTC, Map.of("CURRENT_USER", zoonProfile.getId().toHexString()));
 
         assertThat(mongoDbAdapter.findById(id, TEST_TENANT, COLLECTION_NAME, ItemDocument.class).isPresent());
         assertThat(mongoDbAdapter.findById(id, TEST_TENANTB, COLLECTION_NAME, ItemDocument.class).isPresent());
@@ -404,24 +404,24 @@ class CrudSinergiaSDKTest extends TestContainersManager {
     @Test
     void should_update_existing_item_and_return_updated_domain_object() {
 
-        createZoonEntity("TestShouldUpdateEntity", TEST_TENANT);
+        createSinergiaEntity("TestShouldUpdateEntity", TEST_TENANT);
         Item existing = persistItem(TEST_TENANT, "TestShouldUpdateEntity");
-        existing.getItemDTO().setType("ZoonEntity");
+        existing.getItemDTO().setType("SinergiaEntity");
         existing.setCurrentUserInfo(TestDataFactory.user(CURRENT_USER, zoonProfile.getId().toHexString()));
-        Item upItem = zoonSDKService.updateItem(existing);
+        Item upItem = sinergiaSDKService.updateItem(existing);
         assertThat(upItem).isNotNull();
-        assertThat(upItem.getItemDTO().getType()).isEqualTo("ZoonEntity");
+        assertThat(upItem.getItemDTO().getType()).isEqualTo("SinergiaEntity");
     }
 
     @Test
     void should_set_modification_fields_correctly_on_update() {
 
-        createZoonEntity("TestModificationEntity", TEST_TENANT);
+        createSinergiaEntity("TestModificationEntity", TEST_TENANT);
         Item save = persistItem(TEST_TENANT, "TestModificationEntity");
 
         save.getItemDTO().setType("TestModificationEntity");
         save.setCurrentUserInfo(TestDataFactory.user("modificationUser", zoonProfile.getId().toHexString()));
-        zoonSDKService.updateItem(save);
+        sinergiaSDKService.updateItem(save);
 
         Optional<ItemDocument> optionalDelItem = mongoDbAdapter.findById(save.getId(), TEST_TENANT, save.getCollectionName(), ItemDocument.class);
         assertThat(optionalDelItem.isPresent());
@@ -439,7 +439,7 @@ class CrudSinergiaSDKTest extends TestContainersManager {
         item.setTenantId(TEST_TENANT);
         item.setItemDTO(new ItemDTO());
         try {
-            zoonSDKService.updateItem(item);
+            sinergiaSDKService.updateItem(item);
         } catch (ResourceNotFoundBusinessException e) {
             assertThat(true);
         }
@@ -450,52 +450,52 @@ class CrudSinergiaSDKTest extends TestContainersManager {
         ObjectId id = testId(getRandomInt());
 
         // Main
-        createZoonEntity("zoonEntityTest1", TEST_TENANT);
-        Item a = newItemForEntity(TEST_TENANT, "zoonEntityTest1", PROCESS_ID);
+        createSinergiaEntity("sinergiaEntityTest1", TEST_TENANT);
+        Item a = newItemForEntity(TEST_TENANT, "sinergiaEntityTest1", PROCESS_ID);
         a.setId(id);
         Item saveA = persistItem(a);
 
         // B
-        createZoonEntity("zoonEntityTest1Item1", TEST_TENANTB);
-        Item b = newItemForEntity(TEST_TENANTB, "zoonEntityTest1Item1", PROCESS_ID);
+        createSinergiaEntity("sinergiaEntityTest1Item1", TEST_TENANTB);
+        Item b = newItemForEntity(TEST_TENANTB, "sinergiaEntityTest1Item1", PROCESS_ID);
         b.setId(id);
         Item saveB = persistItem(b);
         saveB.setCurrentUserInfo(TestDataFactory.user(CURRENT_USER, zoonProfile.getId().toHexString()));
-        zoonSDKService.updateItem(saveB);
+        sinergiaSDKService.updateItem(saveB);
 
         // C
-        createZoonEntity("zoonEntityTest1Item2", TEST_TENANTC);
-        Item c = newItemForEntity(TEST_TENANTC, "zoonEntityTest1Item2", PROCESS_ID);
+        createSinergiaEntity("sinergiaEntityTest1Item2", TEST_TENANTC);
+        Item c = newItemForEntity(TEST_TENANTC, "sinergiaEntityTest1Item2", PROCESS_ID);
         c.setId(id);
         Item saveC = persistItem(c);
         saveC.setCurrentUserInfo(TestDataFactory.user(CURRENT_USER, zoonProfile.getId().toHexString()));
-        zoonSDKService.updateItem(saveC);
+        sinergiaSDKService.updateItem(saveC);
 
         // update only A
-        saveA.getItemDTO().setType("ZoonEntity");
+        saveA.getItemDTO().setType("SinergiaEntity");
         saveA.setCurrentUserInfo(TestDataFactory.user(CURRENT_USER, zoonProfile.getId().toHexString()));
-        zoonSDKService.updateItem(saveA);
+        sinergiaSDKService.updateItem(saveA);
 
-        Item upItem  = zoonSDKService.getItemById(id, saveA.getCollectionName(), TEST_TENANT);
-        Item upItem1 = zoonSDKService.getItemById(id, saveB.getCollectionName(), TEST_TENANTB);
-        Item upItem2 = zoonSDKService.getItemById(id, saveC.getCollectionName(), TEST_TENANTC);
+        Item upItem  = sinergiaSDKService.getItemById(id, saveA.getCollectionName(), TEST_TENANT);
+        Item upItem1 = sinergiaSDKService.getItemById(id, saveB.getCollectionName(), TEST_TENANTB);
+        Item upItem2 = sinergiaSDKService.getItemById(id, saveC.getCollectionName(), TEST_TENANTC);
 
-        assertThat(upItem.getItemDTO().getType()).isEqualTo("ZoonEntity");
-        assertThat(upItem1.getItemDTO().getType()).isEqualTo("ZoonEntity");
-        assertThat(upItem2.getItemDTO().getType()).isEqualTo("ZoonEntity");
+        assertThat(upItem.getItemDTO().getType()).isEqualTo("SinergiaEntity");
+        assertThat(upItem1.getItemDTO().getType()).isEqualTo("SinergiaEntity");
+        assertThat(upItem2.getItemDTO().getType()).isEqualTo("SinergiaEntity");
     }
 
     @Test
     void should_logically_delete_all_existing_items_in_list() {
 
-        createZoonEntity("TestLogicalDeleteEntity", TEST_TENANT);
+        createSinergiaEntity("TestLogicalDeleteEntity", TEST_TENANT);
         Item s1 = persistItem(TEST_TENANT, "TestLogicalDeleteEntity");
 
-        createZoonEntity("TestLogicalDeleteEntity2", TEST_TENANT);
+        createSinergiaEntity("TestLogicalDeleteEntity2", TEST_TENANT);
         Item s2 = persistItem(TEST_TENANT, "TestLogicalDeleteEntity2");
 
 
-        zoonSDKService.deleteItemByIdS(List.of(s1.getId(), s2.getId()), s1.getCollectionName(), TEST_TENANT, Map.of(KEYCLOAK_ID, "delUser"));
+        sinergiaSDKService.deleteItemByIdS(List.of(s1.getId(), s2.getId()), s1.getCollectionName(), TEST_TENANT, Map.of(KEYCLOAK_ID, "delUser"));
         assertThat(mongoDbAdapter.findById(s1.getId(), TEST_TENANT, COLLECTION_NAME, ItemDocument.class).isEmpty());
         assertThat(mongoDbAdapter.findById(s2.getId(), TEST_TENANT, COLLECTION_NAME, ItemDocument.class).isEmpty());
     }
@@ -504,11 +504,11 @@ class CrudSinergiaSDKTest extends TestContainersManager {
     void should_skip_deletion_for_non_existing_ids_and_log_error() {
         ObjectId fakeId = testId(999990);
 
-        createZoonEntity("TestSkipDeletionEntity", TEST_TENANT);
+        createSinergiaEntity("TestSkipDeletionEntity", TEST_TENANT);
         Item s1 = persistItem(TEST_TENANT, "TestSkipDeletionEntity");
 
         try {
-            zoonSDKService.deleteItemByIdS(List.of(fakeId, s1.getId()), s1.getCollectionName(), TEST_TENANT, Map.of(KEYCLOAK_ID, "delUser"));
+            sinergiaSDKService.deleteItemByIdS(List.of(fakeId, s1.getId()), s1.getCollectionName(), TEST_TENANT, Map.of(KEYCLOAK_ID, "delUser"));
             assertThat(mongoDbAdapter.findById(s1.getId(), TEST_TENANT, COLLECTION_NAME, ItemDocument.class).isEmpty());
         } catch (ResourceNotFoundBusinessException e) {
             // swallow per semantica originaria
@@ -520,24 +520,24 @@ class CrudSinergiaSDKTest extends TestContainersManager {
         ObjectId id = testId(getRandomInt());
 
         // A
-        createZoonEntity("zoonEntityTest3", TEST_TENANT);
-        Item a = newItemForEntity(TEST_TENANT, "zoonEntityTest3", PROCESS_ID);
+        createSinergiaEntity("sinergiaEntityTest3", TEST_TENANT);
+        Item a = newItemForEntity(TEST_TENANT, "sinergiaEntityTest3", PROCESS_ID);
         a.setId(id);
         persistItem(a);
 
         // B
-        createZoonEntity("zoonEntityTest3Item1", TEST_TENANTB);
-        Item b = newItemForEntity(TEST_TENANTB, "zoonEntityTest3Item1", PROCESS_ID);
+        createSinergiaEntity("sinergiaEntityTest3Item1", TEST_TENANTB);
+        Item b = newItemForEntity(TEST_TENANTB, "sinergiaEntityTest3Item1", PROCESS_ID);
         b.setId(id);
         persistItem(b);
 
         // C
-        createZoonEntity("zoonEntityTest3Item2", TEST_TENANTC);
-        Item c = newItemForEntity(TEST_TENANTC, "zoonEntityTest3Item2", PROCESS_ID);
+        createSinergiaEntity("sinergiaEntityTest3Item2", TEST_TENANTC);
+        Item c = newItemForEntity(TEST_TENANTC, "sinergiaEntityTest3Item2", PROCESS_ID);
         c.setId(id);
         Item saveC = persistItem(c);
 
-        zoonSDKService.deleteItemByIdS(List.of(id), saveC.getCollectionName(), TEST_TENANT, Map.of(KEYCLOAK_ID, "delUser"));
+        sinergiaSDKService.deleteItemByIdS(List.of(id), saveC.getCollectionName(), TEST_TENANT, Map.of(KEYCLOAK_ID, "delUser"));
 
         assertThat(mongoDbAdapter.findById(id, TEST_TENANT, COLLECTION_NAME, ItemDocument.class).isEmpty());
         assertThat(mongoDbAdapter.findById(id, TEST_TENANTB, COLLECTION_NAME, ItemDocument.class).isPresent());
@@ -547,19 +547,19 @@ class CrudSinergiaSDKTest extends TestContainersManager {
     @Test
     void should_do_nothing_when_list_is_empty() {
         ObjectId id = testId(getRandomInt());
-        Item s1 = persistItem(TEST_TENANT, "zoonEntityTest");
+        Item s1 = persistItem(TEST_TENANT, "sinergiaEntityTest");
         try {
-            zoonSDKService.deleteItemByIdS(new ArrayList<>(), s1.getCollectionName(), TEST_TENANT, Map.of(KEYCLOAK_ID, "delUser"));
+            sinergiaSDKService.deleteItemByIdS(new ArrayList<>(), s1.getCollectionName(), TEST_TENANT, Map.of(KEYCLOAK_ID, "delUser"));
             assertThat(mongoDbAdapter.findById(id, TEST_TENANT, COLLECTION_NAME, ItemDocument.class).isPresent());
         } catch (Exception ignored) {}
     }
 
     @Test
     void should_logically_delete_all_entities_existing_items_in_list() {
-        Item s1 = persistItem(TEST_TENANT, "zoonEntityTest");
-        Item s2 = persistItem(TEST_TENANT, "zoonEntityTest");
+        Item s1 = persistItem(TEST_TENANT, "sinergiaEntityTest");
+        Item s2 = persistItem(TEST_TENANT, "sinergiaEntityTest");
 
-        zoonSDKService.deleteItems(List.of(s1, s2), TEST_TENANT, Map.of(KEYCLOAK_ID, "delUser"));
+        sinergiaSDKService.deleteItems(List.of(s1, s2), TEST_TENANT, Map.of(KEYCLOAK_ID, "delUser"));
         assertThat(mongoDbAdapter.findById(s1.getId(), TEST_TENANT, COLLECTION_NAME, ItemDocument.class).isEmpty());
         assertThat(mongoDbAdapter.findById(s2.getId(), TEST_TENANT, COLLECTION_NAME, ItemDocument.class).isEmpty());
     }
@@ -568,7 +568,7 @@ class CrudSinergiaSDKTest extends TestContainersManager {
     void should_skip_deletion_for_items_not_found_and_log_error() {
         ObjectId fakeId = testId(999990);
 
-        createZoonEntity("TestSkipDeletionNotFoundEntity", TEST_TENANT);
+        createSinergiaEntity("TestSkipDeletionNotFoundEntity", TEST_TENANT);
         Item existing = persistItem(TEST_TENANT, "TestSkipDeletionNotFoundEntity");
 
         Item fake = new Item();
@@ -576,7 +576,7 @@ class CrudSinergiaSDKTest extends TestContainersManager {
         fake.setItemDTO(TestDataFactory.newItemDTO(ENTITY_NAME));
 
         try {
-            zoonSDKService.deleteItems(List.of(fake, existing), TEST_TENANT, Map.of(KEYCLOAK_ID, "delUser"));
+            sinergiaSDKService.deleteItems(List.of(fake, existing), TEST_TENANT, Map.of(KEYCLOAK_ID, "delUser"));
             assertThat(mongoDbAdapter.findById(existing.getId(), TEST_TENANT, COLLECTION_NAME, ItemDocument.class).isEmpty());
         } catch (ResourceNotFoundBusinessException e) {
             // swallow per semantica originaria
@@ -588,24 +588,24 @@ class CrudSinergiaSDKTest extends TestContainersManager {
         ObjectId id = testId(getRandomInt());
 
         // A
-        createZoonEntity("zoonEntityTest2", TEST_TENANT);
-        Item a = newItemForEntity(TEST_TENANT, "zoonEntityTest2", PROCESS_ID);
+        createSinergiaEntity("sinergiaEntityTest2", TEST_TENANT);
+        Item a = newItemForEntity(TEST_TENANT, "sinergiaEntityTest2", PROCESS_ID);
         a.setId(id);
         Item saveA = persistItem(a);
 
         // B
-        createZoonEntity("zoonEntityTest2Item1", TEST_TENANTB);
-        Item b = newItemForEntity(TEST_TENANTB, "zoonEntityTest2Item1", PROCESS_ID);
+        createSinergiaEntity("sinergiaEntityTest2Item1", TEST_TENANTB);
+        Item b = newItemForEntity(TEST_TENANTB, "sinergiaEntityTest2Item1", PROCESS_ID);
         b.setId(id);
         Item saveB = persistItem(b);
 
         // C
-        createZoonEntity("zoonEntityTest2Item2", TEST_TENANTC);
-        Item c = newItemForEntity(TEST_TENANTC, "zoonEntityTest2Item2", PROCESS_ID);
+        createSinergiaEntity("sinergiaEntityTest2Item2", TEST_TENANTC);
+        Item c = newItemForEntity(TEST_TENANTC, "sinergiaEntityTest2Item2", PROCESS_ID);
         c.setId(id);
         Item saveC = persistItem(c);
 
-        zoonSDKService.deleteItems(List.of(saveA, saveB, saveC), TEST_TENANT, Map.of(KEYCLOAK_ID, CURRENT_USER));
+        sinergiaSDKService.deleteItems(List.of(saveA, saveB, saveC), TEST_TENANT, Map.of(KEYCLOAK_ID, CURRENT_USER));
 
         assertThat(mongoDbAdapter.findById(id, TEST_TENANT, COLLECTION_NAME, ItemDocument.class).isEmpty());
         assertThat(mongoDbAdapter.findById(id, TEST_TENANT, COLLECTION_NAME, ItemDocument.class).isPresent()); // come da test originale
@@ -615,13 +615,13 @@ class CrudSinergiaSDKTest extends TestContainersManager {
     @Test
     void should_do_nothing_when_list_is_empty_entities() {
         ObjectId id = testId(getRandomInt());
-        createZoonEntity("zoonEntityTest", TEST_TENANT);
-        Item s1 = newItemForEntity(TEST_TENANT, "zoonEntityTest", PROCESS_ID);
+        createSinergiaEntity("sinergiaEntityTest", TEST_TENANT);
+        Item s1 = newItemForEntity(TEST_TENANT, "sinergiaEntityTest", PROCESS_ID);
         s1.setId(id);
         Item save = persistItem(s1);
 
         try {
-            zoonSDKService.deleteItems(new ArrayList<>(), TEST_TENANT, Map.of(KEYCLOAK_ID, CURRENT_USER));
+            sinergiaSDKService.deleteItems(new ArrayList<>(), TEST_TENANT, Map.of(KEYCLOAK_ID, CURRENT_USER));
             Optional<ItemDocument> optionalDelItem = mongoDbAdapter.findById(id, TEST_TENANT, COLLECTION_NAME, ItemDocument.class);
             assertThat(optionalDelItem.isPresent());
         } catch (Exception ignored) {}
@@ -631,8 +631,8 @@ class CrudSinergiaSDKTest extends TestContainersManager {
     void insert_find_with_data_property() {
         ObjectId id = testId(getRandomInt());
 
-        createZoonEntity("ZoonEntityWithData", TEST_TENANT);
-        Item item = newItemForEntity(TEST_TENANT, "ZoonEntityWithData", PROCESS_ID);
+        createSinergiaEntity("SinergiaEntityWithData", TEST_TENANT);
+        Item item = newItemForEntity(TEST_TENANT, "SinergiaEntityWithData", PROCESS_ID);
         item.setId(id);
         Item save = persistItem(item);
 
@@ -641,7 +641,7 @@ class CrudSinergiaSDKTest extends TestContainersManager {
         ItemDocument savedItem = optionalItem.get();
         assertThat(savedItem.getCreationDate()).isNotNull();
         assertThat(savedItem.getCreationUser()).isEqualTo(zoonProfile.getId().toHexString());
-        assertThat(savedItem.getData().get(PROPERTY_ENTITY_NAME)).isEqualTo("ZoonEntityWithData");
+        assertThat(savedItem.getData().get(PROPERTY_ENTITY_NAME)).isEqualTo("SinergiaEntityWithData");
     }
 
     // --------------------------------- Util ---------------------------------
@@ -733,15 +733,15 @@ class CrudSinergiaSDKTest extends TestContainersManager {
         }
     }
 
-    private SinergiaEntity createZoonEntity(String zoonEntityNameTest, String tenantId) {
-        SinergiaEntity zoonEntity = new SinergiaEntity();
+    private SinergiaEntity createSinergiaEntity(String sinergiaEntityNameTest, String tenantId) {
+        SinergiaEntity sinergiaEntity = new SinergiaEntity();
 
-        zoonEntity.setTenantId(tenantId);
-        zoonEntity.setCustom(false);
-        zoonEntity.setLabelSingle(new Multilingual("Test Entity EN "));
-        zoonEntity.setLabelMulti(new Multilingual("Test Entity EN "));
-        zoonEntity.setEntityName(zoonEntityNameTest);
-        zoonEntity.setStatus(SinergiaEntity.ZoonEntityStatus.PUBLISHED);
+        sinergiaEntity.setTenantId(tenantId);
+        sinergiaEntity.setCustom(false);
+        sinergiaEntity.setLabelSingle(new Multilingual("Test Entity EN "));
+        sinergiaEntity.setLabelMulti(new Multilingual("Test Entity EN "));
+        sinergiaEntity.setEntityName(sinergiaEntityNameTest);
+        sinergiaEntity.setStatus(SinergiaEntity.SinergiaEntityStatus.PUBLISHED);
 
         Optional<List<NodeDefinition>> processNodes = workflowEngineOutput.getProcessNodes(CONTAINER_ID, PROCESS_ID, TEST_TENANT);
         SinergiaProcess zoonProcess = new SinergiaProcess();
@@ -767,8 +767,8 @@ class CrudSinergiaSDKTest extends TestContainersManager {
         zoonProcess.setNodes(zoonNodeList);
         SinergiaWorkflow zoonWorkflow = createBaseWorkflow("Test Workflow", "Test Workflow Label", zoonProcess);
 
-        zoonEntity.setWorkflows(new ArrayList<>(Arrays.asList(zoonWorkflow)));
-        zoonEntity.setDefaultWorkflowId(zoonWorkflow.getId());
+        sinergiaEntity.setWorkflows(new ArrayList<>(Arrays.asList(zoonWorkflow)));
+        sinergiaEntity.setDefaultWorkflowId(zoonWorkflow.getId());
 
         Workflow2Entity workflow2Entity = new Workflow2Entity();
         workflow2Entity.setId(new ObjectId());
@@ -776,9 +776,9 @@ class CrudSinergiaSDKTest extends TestContainersManager {
         workflow2Entity.setChildrenIds(new ArrayList<>());
         workflow2EntityUseCase.create(workflow2Entity, tenantId, PREFERRED_USERNAME);
 
-        zoonEntityUseCase.create(zoonEntity, tenantId, CURRENT_USER);
+        sinergiaEntityUseCase.create(sinergiaEntity, tenantId, CURRENT_USER);
 
-        return zoonEntity;
+        return sinergiaEntity;
     }
 
     private SinergiaWorkflow createBaseWorkflow(String name, String label, SinergiaProcess process) {

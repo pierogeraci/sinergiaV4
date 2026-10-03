@@ -137,12 +137,12 @@ public class RoleService implements RoleManagementInterface {
         }
         RoleModel keycloakRole = createdRoleOpt.get();
         setAuditData(roleModel, Operation.CREATE, username);
-        RoleSinergiaDocument roleZoonDocument = roleEntityDocumentMapper.domainObj2OutputObject(roleModel);
-        roleZoonDocument.setKeycloakId(keycloakRole.getKeycloakId());
+        RoleSinergiaDocument roleSinergiaDocument = roleEntityDocumentMapper.domainObj2OutputObject(roleModel);
+        roleSinergiaDocument.setKeycloakId(keycloakRole.getKeycloakId());
 
         try {
 
-            RoleSinergiaDocument save = mongoDbAdapter.save(roleZoonDocument, tenantId, ZOON_ROLE_COLLECTION);
+            RoleSinergiaDocument save = mongoDbAdapter.save(roleSinergiaDocument, tenantId, ZOON_ROLE_COLLECTION);
 
             //test per consolidamento
             if (Arrays.asList(environment.getActiveProfiles()).contains("consolidation-test") && testCreate) {
@@ -292,8 +292,8 @@ public class RoleService implements RoleManagementInterface {
         if (alreadyPresent) {
             throw new BusinessRuleViolationException("Utente già assegnato al ruolo", RESOURCE_PROFILE_ALREADY_EXISTS_ERROR_CODE);
         }
-        UserSinergiaDocument userZoonDocument = userEntityDocumentMapper.domainObj2OutputObject(user);
-        UpdateResult result = mongoDbAdapter.addChildDocumentToList(new ObjectId(roleId), userZoonDocument, RoleSinergiaDocument.class, "users", tenantId, ZOON_ROLE_COLLECTION, opUser);
+        UserSinergiaDocument userSinergiaDocument = userEntityDocumentMapper.domainObj2OutputObject(user);
+        UpdateResult result = mongoDbAdapter.addChildDocumentToList(new ObjectId(roleId), userSinergiaDocument, RoleSinergiaDocument.class, "users", tenantId, ZOON_ROLE_COLLECTION, opUser);
         if (result.getModifiedCount() == 0) {
             throw new BusinessRuleViolationException("Nessun documento aggiornato: utente già presente?", RESOURCE_USER_UPDATE_FAILED_ERROR_CODE);
         }

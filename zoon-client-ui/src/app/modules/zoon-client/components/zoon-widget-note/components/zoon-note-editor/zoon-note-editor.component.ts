@@ -10,7 +10,7 @@ import {ZoonWidgetNotePreviewComponent} from '../zoon-widget-note-preview/zoon-w
 
 // services
 import {ZoonUtilitiesService} from '../../../../../zoon-common/services/zoon-utilities.service';
-import {ZoonNoteHttpService} from '../../services/zoon-note-http.service';
+import {SinergiaNoteHttpService} from '../../services/zoon-note-http.service';
 import {ZoonLocaleService} from '../../../../../../services/zoon-locale.service';
 import {ZoonStoreService} from '../../../../../../services/zoon-store.service';
 import {ZoonCommonHttpService} from '../../../../../zoon-common/services/zoon-common-http.service';
@@ -34,7 +34,7 @@ import {cloneDeep, isEqual, keyBy} from 'lodash';
   templateUrl: './zoon-note-editor.component.html',
   styleUrls: ['./zoon-note-editor.component.scss']
 })
-export class ZoonNoteEditorComponent implements OnInit, OnChanges {
+export class SinergiaNoteEditorComponent implements OnInit, OnChanges {
     // current selected note jcrUUID
   @Input() selectedNotejcrUUID: string;
 
@@ -76,7 +76,7 @@ export class ZoonNoteEditorComponent implements OnInit, OnChanges {
    * @param {ZoonUtilitiesService} _zUtilitiesSrv
 
    * @param {ZoonFormValidationService} _zFormValidationSrv
-   * @param {ZoonNoteHttpService} _zNoteHttp
+   * @param {SinergiaNoteHttpService} _zNoteHttp
    * @param {ZoonLocaleService} _zLocaleSrv
    * @param {ZoonStoreService} _zStoreSrv
    * @param {ZoonCommonHttpService} _zCommonHttpSrv
@@ -86,7 +86,7 @@ export class ZoonNoteEditorComponent implements OnInit, OnChanges {
               private _matDialog: MatDialog,
               private _zUtilitiesSrv: ZoonUtilitiesService,
               private _zFormValidationSrv: ZoonFormValidationService,
-              private _zNoteHttp: ZoonNoteHttpService,
+              private _zNoteHttp: SinergiaNoteHttpService,
               private _zLocaleSrv: ZoonLocaleService,
               private _zStoreSrv: ZoonStoreService,
               private _zCommonHttpSrv: ZoonCommonHttpService,
@@ -316,12 +316,12 @@ export class ZoonNoteEditorComponent implements OnInit, OnChanges {
   setFavorite(): void {
     if (!!this.note.jcrUUID) {
       if (this.note.favorite === '0') {
-        this._zCommonHttpSrv.postAddFavorites(this.note.jcrUUID, 'zoonNoteInstances')
+        this._zCommonHttpSrv.postAddFavorites(this.note.jcrUUID, 'sinergiaNoteInstances')
           .subscribe(response => {
             this.note.favorite = '1';
           });
       } else {
-        this._zCommonHttpSrv.deleteRemoveFavorites(this.note.jcrUUID, 'zoonNoteInstances')
+        this._zCommonHttpSrv.deleteRemoveFavorites(this.note.jcrUUID, 'sinergiaNoteInstances')
           .subscribe(response => {
             this.note.favorite = '0';
           });

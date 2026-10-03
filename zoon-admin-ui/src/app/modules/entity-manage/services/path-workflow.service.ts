@@ -10,7 +10,7 @@ export class PathWorkflowService {
   constructor(private _environmentSrv: EnvironmentService) { }
 
   private readonly baseUrl = 'api/workflow';
-  private readonly baseUrlZoonworkflow = 'api/zoonworkflow';
+  private readonly baseUrlZoonworkflow = 'api/sinergiaworkflow';
 
   /**
    * @param containerId - ID of the container (KIE project)

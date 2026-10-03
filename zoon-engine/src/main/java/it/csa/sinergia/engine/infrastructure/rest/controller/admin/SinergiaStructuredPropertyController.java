@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.*;
 
 @Slf4j
 @RestController
-@RequestMapping("/api/zoonentity")
+@RequestMapping("/api/sinergiaentity")
 @RequiredArgsConstructor
 @Tag(name = "ZoonProperty Controller", description = "Gestione CRUD delle proprietà Zoon")
 public class SinergiaStructuredPropertyController {
@@ -33,7 +33,7 @@ public class SinergiaStructuredPropertyController {
     private final SecurityUtils securityUtils;
 
     @PostMapping("/{entityId}/structuredproperty")
-    @Operation(summary = "Creazione zoonStructuredProperty a partire da una zoonEntity", description = "Crea una proprietà strutturata Zoon con i dati forniti")
+    @Operation(summary = "Creazione zoonStructuredProperty a partire da una sinergiaEntity", description = "Crea una proprietà strutturata Zoon con i dati forniti")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Proprietà Strutturata creata con successo"),
             @ApiResponse(responseCode = "400", description = "Errore di validazione dei dati"),

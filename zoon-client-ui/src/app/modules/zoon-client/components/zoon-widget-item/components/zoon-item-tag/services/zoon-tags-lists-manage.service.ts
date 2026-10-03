@@ -4,7 +4,7 @@ import { Injectable } from '@angular/core';
 import {Observable, Subject} from 'rxjs';
 
 @Injectable()
-export class ZoonTagsListsManageService {
+export class SinergiaTagsListsManageService {
 
   private itemTagsList: Subject<any>;
 

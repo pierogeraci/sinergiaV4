@@ -23,7 +23,7 @@ export interface ICreationOption {
   entityName: string;
   labelIT: string;
   labelEN: string;
-  zoonFolder: boolean;
+  sinergiaFolder: boolean;
 }
 
 /**
@@ -66,14 +66,14 @@ interface IFolderTreeNode extends IHierarchyNode {
 
 /**
  * Folder tree shown in the left slide-out panel of the entity list page, for entities marked
- * as folders (zoonFolder). It only lists folder nodes: the leaf items of the selected folder
+ * as folders (sinergiaFolder). It only lists folder nodes: the leaf items of the selected folder
  * are shown by the list itself, which is the standard entity table.
  */
 @Component({
   selector: 'zoon-folder-tree',
   templateUrl: './zoon-folder-tree.component.html'
 })
-export class ZoonFolderTreeComponent implements OnInit, OnChanges, OnDestroy {
+export class SinergiaFolderTreeComponent implements OnInit, OnChanges, OnDestroy {
 
   /** Entity browsed by the list page: defines the root level of the tree */
   @Input() entityName: string;
@@ -120,7 +120,7 @@ export class ZoonFolderTreeComponent implements OnInit, OnChanges, OnDestroy {
                private _zUtilitiesSrv: ZoonUtilitiesService) {
   }
 
-  hasChild = (_: number, node: IFolderTreeNode) => node.zoonFolder;
+  hasChild = (_: number, node: IFolderTreeNode) => node.sinergiaFolder;
 
   ngOnInit(): void {
     this.language = this._zLocaleSrv.getCurrentLanguage();
@@ -182,7 +182,7 @@ export class ZoonFolderTreeComponent implements OnInit, OnChanges, OnDestroy {
         entityName: this.entityName,
         labelIT: entityConfig.labelMultilingual ? entityConfig.labelMultilingual.it : null,
         labelEN: entityConfig.labelMultilingual ? entityConfig.labelMultilingual.en : null,
-        zoonFolder: true
+        sinergiaFolder: true
       }]
       : [];
   }
@@ -214,7 +214,7 @@ export class ZoonFolderTreeComponent implements OnInit, OnChanges, OnDestroy {
 
   /**
    * Start the creation of a new folder/item, at the root or inside the given folder, and open
-   * the item editor. The parent travels as zoonParentId: the ancestor chain is always computed
+   * the item editor. The parent travels as sinergiaParentId: the ancestor chain is always computed
    * server-side from the parent, never sent by the client.
    * @param {ICreationOption} option
    * @param {string} parentId - null when creating at the root
@@ -236,7 +236,7 @@ export class ZoonFolderTreeComponent implements OnInit, OnChanges, OnDestroy {
       )
       .subscribe({
         next: (response: IFolderTreeNode[]) => {
-          this.treeDataSource.data = (response || []).filter(node => node.zoonFolder);
+          this.treeDataSource.data = (response || []).filter(node => node.sinergiaFolder);
           this.restoreSelectedFolder();
         },
         error: () => {
@@ -306,7 +306,7 @@ export class ZoonFolderTreeComponent implements OnInit, OnChanges, OnDestroy {
       )
       .subscribe({
         next: (response: IFolderTreeNode[]) => {
-          node.children = (response || []).filter(child => child.zoonFolder);
+          node.children = (response || []).filter(child => child.sinergiaFolder);
           node.loaded = true;
           this.childrenOf(node).next(node.children);
         },

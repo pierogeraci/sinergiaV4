@@ -1,13 +1,13 @@
 import { TestBed } from '@angular/core/testing';
 
-import { ZoonNoteHttpService } from './zoon-note-http.service';
+import { SinergiaNoteHttpService } from './zoon-note-http.service';
 
-describe('ZoonNoteHttpService', () => {
-  let service: ZoonNoteHttpService;
+describe('SinergiaNoteHttpService', () => {
+  let service: SinergiaNoteHttpService;
 
   beforeEach(() => {
     TestBed.configureTestingModule({});
-    service = TestBed.inject(ZoonNoteHttpService);
+    service = TestBed.inject(SinergiaNoteHttpService);
   });
 
   it('should be created', () => {

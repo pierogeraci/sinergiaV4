@@ -1,5 +1,5 @@
 {
-  "/zoon-client": {
+  "/sinergia-client": {
     "target": "http://localhost:8083",
     "secure": false,
     "changeOrigin": true

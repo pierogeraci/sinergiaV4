@@ -26,14 +26,14 @@ import org.springframework.web.client.RestTemplate;
 public class BeanConfig {
 
     @Bean
-    TagAndFavoriteService tagService(MongoDbOutputPort<ItemDocument> mongoDbOutputPort, SinergiaEntityUseCase zoonEntityUseCase, ItemUseCase itemUseCase, ProfileManagementInterface profileManagementInterface,
+    TagAndFavoriteService tagService(MongoDbOutputPort<ItemDocument> mongoDbOutputPort, SinergiaEntityUseCase sinergiaEntityUseCase, ItemUseCase itemUseCase, ProfileManagementInterface profileManagementInterface,
                                      ItemDocumentMapper itemDocumentMapper) {
-        return new TagAndFavoriteService(mongoDbOutputPort, zoonEntityUseCase, itemUseCase, profileManagementInterface, itemDocumentMapper);
+        return new TagAndFavoriteService(mongoDbOutputPort, sinergiaEntityUseCase, itemUseCase, profileManagementInterface, itemDocumentMapper);
     }
 
     @Bean
-    NoteAndAttachmentService noteAndAttachmentService(SinergiaSDKUseCase zoonSDKUseCase, AssetUseCase assetUseCase, MongoDbOutputPort<ItemDocument> mongoDbOutputPort, SinergiaEntityUseCase zoonEntityUseCase, ItemUseCase itemUseCase, ItemDocumentMapper itemDocumentMapper) {
-        return new NoteAndAttachmentService(zoonSDKUseCase, assetUseCase, mongoDbOutputPort, zoonEntityUseCase, itemUseCase, itemDocumentMapper);
+    NoteAndAttachmentService noteAndAttachmentService(SinergiaSDKUseCase sinergiaSDKUseCase, AssetUseCase assetUseCase, MongoDbOutputPort<ItemDocument> mongoDbOutputPort, SinergiaEntityUseCase sinergiaEntityUseCase, ItemUseCase itemUseCase, ItemDocumentMapper itemDocumentMapper) {
+        return new NoteAndAttachmentService(sinergiaSDKUseCase, assetUseCase, mongoDbOutputPort, sinergiaEntityUseCase, itemUseCase, itemDocumentMapper);
     }
 
     @Bean
@@ -90,8 +90,8 @@ public class BeanConfig {
     }
 
     @Bean
-    ActionService actionService(CodeEngineOutPort codeEngineOutPort, MongoDbOutputPort<ItemDocument> mongoDbOutputPort, ItemDocumentMapper itemDocumentMapper, RuleUseCase ruleUseCase, SinergiaActionUseCase actionUseCase, SinergiaEntityUseCase zoonEntityUseCase, SinergiaPolicyUseCase zoonPolicyUseCase, ItemSaveUseCase itemSaveUseCase, ItemDeleteUseCase itemDeleteUseCase) {
-        return new ActionService(codeEngineOutPort, mongoDbOutputPort, itemDocumentMapper, ruleUseCase, actionUseCase, zoonEntityUseCase, zoonPolicyUseCase, itemSaveUseCase, itemDeleteUseCase);
+    ActionService actionService(CodeEngineOutPort codeEngineOutPort, MongoDbOutputPort<ItemDocument> mongoDbOutputPort, ItemDocumentMapper itemDocumentMapper, RuleUseCase ruleUseCase, SinergiaActionUseCase actionUseCase, SinergiaEntityUseCase sinergiaEntityUseCase, SinergiaPolicyUseCase zoonPolicyUseCase, ItemSaveUseCase itemSaveUseCase, ItemDeleteUseCase itemDeleteUseCase) {
+        return new ActionService(codeEngineOutPort, mongoDbOutputPort, itemDocumentMapper, ruleUseCase, actionUseCase, sinergiaEntityUseCase, zoonPolicyUseCase, itemSaveUseCase, itemDeleteUseCase);
     }
 
     /**
@@ -103,8 +103,8 @@ public class BeanConfig {
      */
     @Bean
     @SuppressWarnings("rawtypes")
-    ItemDeleteService itemDeleteService(@org.springframework.context.annotation.Lazy SinergiaSDKUseCase zoonSDKUseCase, MongoDbOutputPort<ItemDocument> mongoDbOutputPort, MongoDbFileManagementOutputPort fileManagementPort) {
-        return new ItemDeleteService(zoonSDKUseCase, mongoDbOutputPort, fileManagementPort);
+    ItemDeleteService itemDeleteService(@org.springframework.context.annotation.Lazy SinergiaSDKUseCase sinergiaSDKUseCase, MongoDbOutputPort<ItemDocument> mongoDbOutputPort, MongoDbFileManagementOutputPort fileManagementPort) {
+        return new ItemDeleteService(sinergiaSDKUseCase, mongoDbOutputPort, fileManagementPort);
     }
 
     /**
@@ -116,17 +116,17 @@ public class BeanConfig {
      */
     @Bean
     @SuppressWarnings("rawtypes")
-    ItemSaveService itemSaveService(MongoDbOutputPort<ItemDocument> mongoDbOutputPort, ItemDocumentMapper itemDocumentMapper, SinergiaEntityUseCase zoonEntityUseCase, @org.springframework.context.annotation.Lazy ItemValidationUseCase itemValidationUseCase, @org.springframework.context.annotation.Lazy ItemTitleUseCase itemTitleUseCase, MongoDbFileManagementOutputPort fileManagementPort, @org.springframework.context.annotation.Lazy ItemUseCase itemUseCase) {
-        return new ItemSaveService(mongoDbOutputPort, itemDocumentMapper, zoonEntityUseCase, itemValidationUseCase, itemTitleUseCase, fileManagementPort, itemUseCase);
+    ItemSaveService itemSaveService(MongoDbOutputPort<ItemDocument> mongoDbOutputPort, ItemDocumentMapper itemDocumentMapper, SinergiaEntityUseCase sinergiaEntityUseCase, @org.springframework.context.annotation.Lazy ItemValidationUseCase itemValidationUseCase, @org.springframework.context.annotation.Lazy ItemTitleUseCase itemTitleUseCase, MongoDbFileManagementOutputPort fileManagementPort, @org.springframework.context.annotation.Lazy ItemUseCase itemUseCase) {
+        return new ItemSaveService(mongoDbOutputPort, itemDocumentMapper, sinergiaEntityUseCase, itemValidationUseCase, itemTitleUseCase, fileManagementPort, itemUseCase);
     }
 
     /**
      * Spostamento nella gerarchia a cartelle (Fase 5) e riparazione delle catene
-     * {@code zoonAncestors}. Stesso pattern di risoluzione fail-closed di {@link #itemSaveService}.
+     * {@code sinergiaAncestors}. Stesso pattern di risoluzione fail-closed di {@link #itemSaveService}.
      */
     @Bean
-    ItemHierarchyMoveService itemHierarchyMoveService(MongoDbOutputPort<ItemDocument> mongoDbOutputPort, ItemDocumentMapper itemDocumentMapper, SinergiaEntityUseCase zoonEntityUseCase, @org.springframework.context.annotation.Lazy ItemUseCase itemUseCase) {
-        return new ItemHierarchyMoveService(mongoDbOutputPort, itemDocumentMapper, zoonEntityUseCase, itemUseCase);
+    ItemHierarchyMoveService itemHierarchyMoveService(MongoDbOutputPort<ItemDocument> mongoDbOutputPort, ItemDocumentMapper itemDocumentMapper, SinergiaEntityUseCase sinergiaEntityUseCase, @org.springframework.context.annotation.Lazy ItemUseCase itemUseCase) {
+        return new ItemHierarchyMoveService(mongoDbOutputPort, itemDocumentMapper, sinergiaEntityUseCase, itemUseCase);
     }
 
     /**
@@ -143,13 +143,13 @@ public class BeanConfig {
      * Usato da ItemSaveService (salvataggio via azione SALVA) e da SinergiaSDKService (create/update item).
      */
     @Bean
-    ItemValidationService itemValidationService(RuleUseCase ruleUseCase, SinergiaEntityUseCase zoonEntityUseCase, CodeEngineOutPort codeEngineOutPort) {
-        return new ItemValidationService(ruleUseCase, zoonEntityUseCase, codeEngineOutPort);
+    ItemValidationService itemValidationService(RuleUseCase ruleUseCase, SinergiaEntityUseCase sinergiaEntityUseCase, CodeEngineOutPort codeEngineOutPort) {
+        return new ItemValidationService(ruleUseCase, sinergiaEntityUseCase, codeEngineOutPort);
     }
 
     @Bean
-    AssetService assetService(MongoDbFileManagementAdapter mongoDbFileManagementAdapter, FileService fileService, MongoDbAdapter<ItemDocument> mongoDbAdapter, SinergiaSDKUseCase zoonSDKUseCase, SinergiaEntityUseCase zoonEntityUseCase, SearchCriteriaMapper searchCriteria2QueryMapper, ProfileManagementInterface profileManagementInterface) {
-        return new AssetService(mongoDbFileManagementAdapter, fileService, mongoDbAdapter, zoonSDKUseCase, zoonEntityUseCase, searchCriteria2QueryMapper, profileManagementInterface);
+    AssetService assetService(MongoDbFileManagementAdapter mongoDbFileManagementAdapter, FileService fileService, MongoDbAdapter<ItemDocument> mongoDbAdapter, SinergiaSDKUseCase sinergiaSDKUseCase, SinergiaEntityUseCase sinergiaEntityUseCase, SearchCriteriaMapper searchCriteria2QueryMapper, ProfileManagementInterface profileManagementInterface) {
+        return new AssetService(mongoDbFileManagementAdapter, fileService, mongoDbAdapter, sinergiaSDKUseCase, sinergiaEntityUseCase, searchCriteria2QueryMapper, profileManagementInterface);
     }
 
     @Bean
@@ -158,48 +158,48 @@ public class BeanConfig {
     }
 
     @Bean
-    SinergiaEntityService zoonEntityService(EventHandler eventOutputPort, MongoDbOutputPort<SinergiaEntityDocument> mongoDbOutputPort, SinergiaEntityHierarchyListUseCase zoonEntityHierarchyListUseCase, SinergiaApplicationRoleUseCase zoonApplicationRoleUseCase, Property2EntityUseCase property2EntityUseCase, Job2EntityUseCase job2EntityUseCase, Action2EntityUseCase action2EntityService, Permission2EntityUseCase permission2EntityUseCase, Content2EntityUseCase content2EntityUseCase, Job2ApplicationRoleUseCase job2ApplicationRoleUseCase, Workflow2EntityUseCase workflow2EntityUseCase, Policy2EntityUseCase policy2EntityUseCase, Layout2EntityUseCase layout2EntityUseCase) {
-        return new SinergiaEntityService(eventOutputPort, mongoDbOutputPort, zoonEntityHierarchyListUseCase, zoonApplicationRoleUseCase, property2EntityUseCase, job2EntityUseCase, action2EntityService, permission2EntityUseCase, content2EntityUseCase, job2ApplicationRoleUseCase, workflow2EntityUseCase, policy2EntityUseCase, layout2EntityUseCase);
+    SinergiaEntityService sinergiaEntityService(EventHandler eventOutputPort, MongoDbOutputPort<SinergiaEntityDocument> mongoDbOutputPort, SinergiaEntityHierarchyListUseCase sinergiaEntityHierarchyListUseCase, SinergiaApplicationRoleUseCase zoonApplicationRoleUseCase, Property2EntityUseCase property2EntityUseCase, Job2EntityUseCase job2EntityUseCase, Action2EntityUseCase action2EntityService, Permission2EntityUseCase permission2EntityUseCase, Content2EntityUseCase content2EntityUseCase, Job2ApplicationRoleUseCase job2ApplicationRoleUseCase, Workflow2EntityUseCase workflow2EntityUseCase, Policy2EntityUseCase policy2EntityUseCase, Layout2EntityUseCase layout2EntityUseCase) {
+        return new SinergiaEntityService(eventOutputPort, mongoDbOutputPort, sinergiaEntityHierarchyListUseCase, zoonApplicationRoleUseCase, property2EntityUseCase, job2EntityUseCase, action2EntityService, permission2EntityUseCase, content2EntityUseCase, job2ApplicationRoleUseCase, workflow2EntityUseCase, policy2EntityUseCase, layout2EntityUseCase);
     }
 
     @Bean
-    SinergiaPropertyService zoonPropertyService(SinergiaEntityUseCase zoonEntityUseCase, SinergiaEntityHierarchyListUseCase zoonEntityHierarchyListUseCase, Property2EntityUseCase property2EntityUseCase, Component2PermissionUseCase component2PermissionUseCase, Component2LayoutUseCase component2LayoutUseCase, Permission2EntityUseCase permission2entityUseCase, Property2StructuredUseCase property2StructuredUseCase, Permission2JobUseCase permission2JobUseCase, Layout2EntityUseCase layout2EntityUseCase, SinergiaPermissionUseCase zoonPermissionUseCase, SinergiaStructuredPropertyUseCase zoonStructuredPropertyUseCase, EventHandler eventOutputPort) {
-        return new SinergiaPropertyService(zoonEntityUseCase, zoonEntityHierarchyListUseCase, property2EntityUseCase, component2PermissionUseCase, component2LayoutUseCase, permission2entityUseCase, property2StructuredUseCase, permission2JobUseCase, layout2EntityUseCase, zoonPermissionUseCase, zoonStructuredPropertyUseCase, eventOutputPort);
+    SinergiaPropertyService zoonPropertyService(SinergiaEntityUseCase sinergiaEntityUseCase, SinergiaEntityHierarchyListUseCase sinergiaEntityHierarchyListUseCase, Property2EntityUseCase property2EntityUseCase, Component2PermissionUseCase component2PermissionUseCase, Component2LayoutUseCase component2LayoutUseCase, Permission2EntityUseCase permission2entityUseCase, Property2StructuredUseCase property2StructuredUseCase, Permission2JobUseCase permission2JobUseCase, Layout2EntityUseCase layout2EntityUseCase, SinergiaPermissionUseCase zoonPermissionUseCase, SinergiaStructuredPropertyUseCase zoonStructuredPropertyUseCase, EventHandler eventOutputPort) {
+        return new SinergiaPropertyService(sinergiaEntityUseCase, sinergiaEntityHierarchyListUseCase, property2EntityUseCase, component2PermissionUseCase, component2LayoutUseCase, permission2entityUseCase, property2StructuredUseCase, permission2JobUseCase, layout2EntityUseCase, zoonPermissionUseCase, zoonStructuredPropertyUseCase, eventOutputPort);
     }
 
     @Bean
-    SinergiaStructuredPropertyService zoonStructuredPropertyService(SinergiaEntityUseCase zoonEntityUseCase, SinergiaEntityHierarchyListUseCase zoonEntityHierarchyListUseCase, Property2EntityUseCase property2EntityUseCase, Component2PermissionUseCase component2PermissionUseCase, Component2LayoutUseCase component2LayoutUseCase, Permission2EntityUseCase permission2entityUseCase, Property2StructuredUseCase property2StructuredUseCase, Layout2EntityUseCase layout2EntityUseCase, SinergiaPermissionUseCase zoonPermissionUseCase, EventHandler eventOutputPort) {
-        return new SinergiaStructuredPropertyService(zoonEntityUseCase, zoonEntityHierarchyListUseCase, property2EntityUseCase, component2PermissionUseCase, component2LayoutUseCase, permission2entityUseCase, property2StructuredUseCase, layout2EntityUseCase, zoonPermissionUseCase, eventOutputPort);
+    SinergiaStructuredPropertyService zoonStructuredPropertyService(SinergiaEntityUseCase sinergiaEntityUseCase, SinergiaEntityHierarchyListUseCase sinergiaEntityHierarchyListUseCase, Property2EntityUseCase property2EntityUseCase, Component2PermissionUseCase component2PermissionUseCase, Component2LayoutUseCase component2LayoutUseCase, Permission2EntityUseCase permission2entityUseCase, Property2StructuredUseCase property2StructuredUseCase, Layout2EntityUseCase layout2EntityUseCase, SinergiaPermissionUseCase zoonPermissionUseCase, EventHandler eventOutputPort) {
+        return new SinergiaStructuredPropertyService(sinergiaEntityUseCase, sinergiaEntityHierarchyListUseCase, property2EntityUseCase, component2PermissionUseCase, component2LayoutUseCase, permission2entityUseCase, property2StructuredUseCase, layout2EntityUseCase, zoonPermissionUseCase, eventOutputPort);
     }
 
     @Bean
-    SinergiaActionService zoonActionService(SinergiaEntityUseCase zoonEntityUseCase, SinergiaEntityHierarchyListUseCase zoonEntityHierarchyListUseCase, Action2EntityUseCase action2EntityUseCase, Action2JobUseCase action2JobUseCase, Job2EntityUseCase job2EntityUseCase, Job2PolicyUseCase job2PolicyUseCase, EventHandler eventOutputPort, Action2EntityToDocumentMapper action2EntityToDocumentMapper) {
-        return new SinergiaActionService(zoonEntityUseCase, zoonEntityHierarchyListUseCase, action2EntityUseCase, action2JobUseCase, job2EntityUseCase, job2PolicyUseCase, eventOutputPort, action2EntityToDocumentMapper);
+    SinergiaActionService zoonActionService(SinergiaEntityUseCase sinergiaEntityUseCase, SinergiaEntityHierarchyListUseCase sinergiaEntityHierarchyListUseCase, Action2EntityUseCase action2EntityUseCase, Action2JobUseCase action2JobUseCase, Job2EntityUseCase job2EntityUseCase, Job2PolicyUseCase job2PolicyUseCase, EventHandler eventOutputPort, Action2EntityToDocumentMapper action2EntityToDocumentMapper) {
+        return new SinergiaActionService(sinergiaEntityUseCase, sinergiaEntityHierarchyListUseCase, action2EntityUseCase, action2JobUseCase, job2EntityUseCase, job2PolicyUseCase, eventOutputPort, action2EntityToDocumentMapper);
     }
 
     @Bean
-    SinergiaPermissionService zoonPermissionService(EventHandler eventOutputPort, SinergiaEntityUseCase zoonEntityUseCase, SinergiaEntityHierarchyListUseCase zoonEntityHierarchyListUseCase, Component2PermissionUseCase component2PermissionUseCase, Permission2EntityUseCase permission2EntityUseCase, Permission2JobUseCase permission2JobUseCase, Job2EntityUseCase job2EntityUseCase) {
-        return new SinergiaPermissionService(eventOutputPort, zoonEntityUseCase, zoonEntityHierarchyListUseCase, component2PermissionUseCase, permission2EntityUseCase, permission2JobUseCase, job2EntityUseCase);
+    SinergiaPermissionService zoonPermissionService(EventHandler eventOutputPort, SinergiaEntityUseCase sinergiaEntityUseCase, SinergiaEntityHierarchyListUseCase sinergiaEntityHierarchyListUseCase, Component2PermissionUseCase component2PermissionUseCase, Permission2EntityUseCase permission2EntityUseCase, Permission2JobUseCase permission2JobUseCase, Job2EntityUseCase job2EntityUseCase) {
+        return new SinergiaPermissionService(eventOutputPort, sinergiaEntityUseCase, sinergiaEntityHierarchyListUseCase, component2PermissionUseCase, permission2EntityUseCase, permission2JobUseCase, job2EntityUseCase);
     }
 
     @Bean
-    SinergiaContentService zoonContentService(SinergiaEntityUseCase zoonEntityUseCase, SinergiaEntityHierarchyListUseCase zoonEntityHierarchyListUseCase, SinergiaPermissionUseCase zoonPermissionUseCase, Content2EntityUseCase content2EntityUseCase, Component2PermissionUseCase component2PermissionUseCase, Component2LayoutUseCase component2LayoutUseCase, Permission2EntityUseCase permission2entityUseCase, Layout2EntityUseCase layout2EntityUseCase, EventHandler eventOutputPort) {
-        return new SinergiaContentService(zoonEntityUseCase, zoonEntityHierarchyListUseCase, zoonPermissionUseCase, content2EntityUseCase, component2PermissionUseCase, component2LayoutUseCase, permission2entityUseCase, layout2EntityUseCase, eventOutputPort);
+    SinergiaContentService zoonContentService(SinergiaEntityUseCase sinergiaEntityUseCase, SinergiaEntityHierarchyListUseCase sinergiaEntityHierarchyListUseCase, SinergiaPermissionUseCase zoonPermissionUseCase, Content2EntityUseCase content2EntityUseCase, Component2PermissionUseCase component2PermissionUseCase, Component2LayoutUseCase component2LayoutUseCase, Permission2EntityUseCase permission2entityUseCase, Layout2EntityUseCase layout2EntityUseCase, EventHandler eventOutputPort) {
+        return new SinergiaContentService(sinergiaEntityUseCase, sinergiaEntityHierarchyListUseCase, zoonPermissionUseCase, content2EntityUseCase, component2PermissionUseCase, component2LayoutUseCase, permission2entityUseCase, layout2EntityUseCase, eventOutputPort);
     }
 
     @Bean
     WorkflowService workflowService(
-            SinergiaEntityUseCase zoonEntityUseCase,
+            SinergiaEntityUseCase sinergiaEntityUseCase,
             Workflow2EntityUseCase workflow2EntityUseCase,
             Policy2WorkflowUseCase policy2WorkflowUseCase,
             EventHandler eventOutputPort,
             SinergiaWorkflowUseCase zoonWorkflowUseCase) {
-        return new WorkflowService(zoonEntityUseCase, workflow2EntityUseCase, policy2WorkflowUseCase, eventOutputPort, zoonWorkflowUseCase);
+        return new WorkflowService(sinergiaEntityUseCase, workflow2EntityUseCase, policy2WorkflowUseCase, eventOutputPort, zoonWorkflowUseCase);
     }
 
     @Bean
-    SinergiaPolicyService zoonPolicyService(SinergiaEntityUseCase zoonEntityUseCase, WorkflowUseCase workflowUseCase, Policy2EntityUseCase policy2EntityUseCase, Workflow2EntityUseCase workflow2EntityUseCase, Job2PolicyUseCase job2PolicyUseCase, Policy2WorkflowUseCase policy2WorkflowUseCase, EventHandler eventOutputPort, SinergiaApplicationRoleUseCase zoonApplicationRoleUseCase, RuleUseCase ruleUseCase, IdentityManagement identityManagement, RoleServiceTXFacade roleManagementInterface) {
-        return new SinergiaPolicyService(zoonEntityUseCase, workflowUseCase, policy2EntityUseCase, job2PolicyUseCase, policy2WorkflowUseCase, workflow2EntityUseCase, eventOutputPort, zoonApplicationRoleUseCase, ruleUseCase, identityManagement, roleManagementInterface);
+    SinergiaPolicyService zoonPolicyService(SinergiaEntityUseCase sinergiaEntityUseCase, WorkflowUseCase workflowUseCase, Policy2EntityUseCase policy2EntityUseCase, Workflow2EntityUseCase workflow2EntityUseCase, Job2PolicyUseCase job2PolicyUseCase, Policy2WorkflowUseCase policy2WorkflowUseCase, EventHandler eventOutputPort, SinergiaApplicationRoleUseCase zoonApplicationRoleUseCase, RuleUseCase ruleUseCase, IdentityManagement identityManagement, RoleServiceTXFacade roleManagementInterface) {
+        return new SinergiaPolicyService(sinergiaEntityUseCase, workflowUseCase, policy2EntityUseCase, job2PolicyUseCase, policy2WorkflowUseCase, workflow2EntityUseCase, eventOutputPort, zoonApplicationRoleUseCase, ruleUseCase, identityManagement, roleManagementInterface);
     }
 
     @Bean
@@ -281,8 +281,8 @@ public class BeanConfig {
     }
 
     @Bean
-    SinergiaEntityHierarchyListService zoonEntityHierarchyListService(EventHandler eventOutputPort, MongoDbOutputPort<SinergiaEntityHierarchyListDocument> mongoDbOutputPort, SinergiaEntityHierarchyListToDocumentMapper zoonEntityHierarchyListToDocumentMapper) {
-        return new SinergiaEntityHierarchyListService(eventOutputPort, mongoDbOutputPort, zoonEntityHierarchyListToDocumentMapper);
+    SinergiaEntityHierarchyListService sinergiaEntityHierarchyListService(EventHandler eventOutputPort, MongoDbOutputPort<SinergiaEntityHierarchyListDocument> mongoDbOutputPort, SinergiaEntityHierarchyListToDocumentMapper sinergiaEntityHierarchyListToDocumentMapper) {
+        return new SinergiaEntityHierarchyListService(eventOutputPort, mongoDbOutputPort, sinergiaEntityHierarchyListToDocumentMapper);
     }
 
     @Bean
@@ -291,8 +291,8 @@ public class BeanConfig {
     }
 
     @Bean
-    SinergiaJobService zoonJobService(SinergiaEntityUseCase zoonEntityUseCase, SinergiaEntityHierarchyListUseCase zoonEntityHierarchyListUseCase, Job2EntityUseCase job2EntityUseCase, Job2ApplicationRoleUseCase job2ApplicationRoleUseCase, Job2PolicyUseCase job2PolicyUseCase, Action2JobUseCase action2JobUseCase, Permission2JobUseCase permission2JobUseCase, SinergiaPolicyUseCase zoonPolicyUseCase, EventHandler eventOutputPort, Job2EntityToDocumentMapper job2EntityToDocumentMapper) {
-        return new SinergiaJobService(zoonEntityUseCase, zoonEntityHierarchyListUseCase, job2EntityUseCase, job2ApplicationRoleUseCase, job2PolicyUseCase, action2JobUseCase, permission2JobUseCase, zoonPolicyUseCase, eventOutputPort, job2EntityToDocumentMapper);
+    SinergiaJobService zoonJobService(SinergiaEntityUseCase sinergiaEntityUseCase, SinergiaEntityHierarchyListUseCase sinergiaEntityHierarchyListUseCase, Job2EntityUseCase job2EntityUseCase, Job2ApplicationRoleUseCase job2ApplicationRoleUseCase, Job2PolicyUseCase job2PolicyUseCase, Action2JobUseCase action2JobUseCase, Permission2JobUseCase permission2JobUseCase, SinergiaPolicyUseCase zoonPolicyUseCase, EventHandler eventOutputPort, Job2EntityToDocumentMapper job2EntityToDocumentMapper) {
+        return new SinergiaJobService(sinergiaEntityUseCase, sinergiaEntityHierarchyListUseCase, job2EntityUseCase, job2ApplicationRoleUseCase, job2PolicyUseCase, action2JobUseCase, permission2JobUseCase, zoonPolicyUseCase, eventOutputPort, job2EntityToDocumentMapper);
     }
 
     @Bean
@@ -301,8 +301,8 @@ public class BeanConfig {
     }
 
     @Bean
-    SinergiaLayoutService zoonLayoutService(SinergiaEntityUseCase zoonEntityUseCase, SinergiaEntityHierarchyListUseCase zoonEntityHierarchyListUseCase, Layout2EntityUseCase layout2EntityUseCase, Component2LayoutUseCase component2LayoutUseCase, EventHandler eventOutputPort) {
-        return new SinergiaLayoutService(zoonEntityUseCase, zoonEntityHierarchyListUseCase, layout2EntityUseCase, component2LayoutUseCase, eventOutputPort);
+    SinergiaLayoutService zoonLayoutService(SinergiaEntityUseCase sinergiaEntityUseCase, SinergiaEntityHierarchyListUseCase sinergiaEntityHierarchyListUseCase, Layout2EntityUseCase layout2EntityUseCase, Component2LayoutUseCase component2LayoutUseCase, EventHandler eventOutputPort) {
+        return new SinergiaLayoutService(sinergiaEntityUseCase, sinergiaEntityHierarchyListUseCase, layout2EntityUseCase, component2LayoutUseCase, eventOutputPort);
     }
 
     @Bean
@@ -316,8 +316,8 @@ public class BeanConfig {
     }
 
     @Bean
-    UtilityService utilityService(SinergiaWorkflowUseCase zoonWorkflowUseCase, ItemUseCase itemUseCase, SinergiaEntityUseCase zoonEntityUseCase, GroupServiceTXFacade groupManagementInterface, RoleServiceTXFacade roleManagementInterface, SinergiaApplicationRoleUseCase zoonApplicationRoleUseCase) {
-        return new UtilityService(zoonWorkflowUseCase, itemUseCase, zoonEntityUseCase, groupManagementInterface, roleManagementInterface, zoonApplicationRoleUseCase);
+    UtilityService utilityService(SinergiaWorkflowUseCase zoonWorkflowUseCase, ItemUseCase itemUseCase, SinergiaEntityUseCase sinergiaEntityUseCase, GroupServiceTXFacade groupManagementInterface, RoleServiceTXFacade roleManagementInterface, SinergiaApplicationRoleUseCase zoonApplicationRoleUseCase) {
+        return new UtilityService(zoonWorkflowUseCase, itemUseCase, sinergiaEntityUseCase, groupManagementInterface, roleManagementInterface, zoonApplicationRoleUseCase);
     }
 
     @Bean
@@ -347,19 +347,19 @@ public class BeanConfig {
     }
 
     @Bean
-    ItemService itemService(SinergiaEntityUseCase zoonEntityUseCase, MongoDbOutputPort<ItemDocument> mongoDbOutputPort, RuleUseCase ruleUseCase, SinergiaSDKUseCase zoonSDKUseCase, ItemDocumentMapper itemDocumentMapper, ProfileManagementInterface profileManagementInterface, RoleServiceTXFacade roleManagementInterface, SinergiaApplicationRoleUseCase zoonApplicationRoleUseCase, GroupServiceTXFacade groupManagementInterface, UserServiceTXFacade userManagementInterface, SinergiaPolicyUseCase zoonPolicyUseCase, SinergiaPropertyUseCase zoonPropertyUseCase) {
-        return new ItemService(zoonEntityUseCase, mongoDbOutputPort, ruleUseCase, zoonSDKUseCase, itemDocumentMapper, profileManagementInterface, roleManagementInterface, zoonApplicationRoleUseCase, groupManagementInterface, userManagementInterface, zoonPolicyUseCase, zoonPropertyUseCase);
+    ItemService itemService(SinergiaEntityUseCase sinergiaEntityUseCase, MongoDbOutputPort<ItemDocument> mongoDbOutputPort, RuleUseCase ruleUseCase, SinergiaSDKUseCase sinergiaSDKUseCase, ItemDocumentMapper itemDocumentMapper, ProfileManagementInterface profileManagementInterface, RoleServiceTXFacade roleManagementInterface, SinergiaApplicationRoleUseCase zoonApplicationRoleUseCase, GroupServiceTXFacade groupManagementInterface, UserServiceTXFacade userManagementInterface, SinergiaPolicyUseCase zoonPolicyUseCase, SinergiaPropertyUseCase zoonPropertyUseCase) {
+        return new ItemService(sinergiaEntityUseCase, mongoDbOutputPort, ruleUseCase, sinergiaSDKUseCase, itemDocumentMapper, profileManagementInterface, roleManagementInterface, zoonApplicationRoleUseCase, groupManagementInterface, userManagementInterface, zoonPolicyUseCase, zoonPropertyUseCase);
     }
 
     @Bean
-    SinergiaSDKService zoonSDKService(SinergiaWorkflowUseCase zoonWorkflowUseCase, MongoDbOutputPort<ItemDocument> mongoDbOutputPort, ItemDocumentMapper itemDocumentMapper, CommunicationOutputPort communicationOutputPort, UserManagementInterface userService, GroupServiceTXFacade groupManagementInterface, RoleManagementInterface roleServiceTXFacade, SinergiaApplicationRoleUseCase zoonApplicationRoleUseCase, RuleUseCase ruleUseCase, SinergiaEntityUseCase zoonEntityUseCase, ProfileManagementInterface profileManagementInterface, SinergiaPolicyUseCase zoonPolicyUseCase,
+    SinergiaSDKService sinergiaSDKService(SinergiaWorkflowUseCase zoonWorkflowUseCase, MongoDbOutputPort<ItemDocument> mongoDbOutputPort, ItemDocumentMapper itemDocumentMapper, CommunicationOutputPort communicationOutputPort, UserManagementInterface userService, GroupServiceTXFacade groupManagementInterface, RoleManagementInterface roleServiceTXFacade, SinergiaApplicationRoleUseCase zoonApplicationRoleUseCase, RuleUseCase ruleUseCase, SinergiaEntityUseCase sinergiaEntityUseCase, ProfileManagementInterface profileManagementInterface, SinergiaPolicyUseCase zoonPolicyUseCase,
                                   // @Lazy: ItemValidationService -> CodeEngineOutPort -> SinergiaSDK -> SinergiaSDKUseCase chiuderebbe
                                   // un ciclo di dipendenze su questo stesso bean; il proxy lo spezza.
                                   @org.springframework.context.annotation.Lazy ItemValidationUseCase itemValidationUseCase,
                                   // @Lazy: ItemService (= ItemUseCase) dipende da SinergiaSDKUseCase, quindi iniettarlo diretto
                                   // qui chiuderebbe lo stesso tipo di ciclo.
                                   @org.springframework.context.annotation.Lazy ItemUseCase itemUseCase) {
-        return new SinergiaSDKService(zoonWorkflowUseCase, mongoDbOutputPort, itemDocumentMapper, communicationOutputPort, userService, groupManagementInterface, roleServiceTXFacade, zoonApplicationRoleUseCase, ruleUseCase, zoonEntityUseCase, profileManagementInterface, zoonPolicyUseCase, itemValidationUseCase, itemUseCase);
+        return new SinergiaSDKService(zoonWorkflowUseCase, mongoDbOutputPort, itemDocumentMapper, communicationOutputPort, userService, groupManagementInterface, roleServiceTXFacade, zoonApplicationRoleUseCase, ruleUseCase, sinergiaEntityUseCase, profileManagementInterface, zoonPolicyUseCase, itemValidationUseCase, itemUseCase);
     }
 
     @Bean
@@ -373,12 +373,12 @@ public class BeanConfig {
     }
 
     /**
-     * Registra il listener degli eventi ZoonEntityCreated/Updated/Deleted come bean Spring.
-     * Senza questa registrazione gli eventi pubblicati a runtime (es. PUT /api/zoonentity/{id})
+     * Registra il listener degli eventi SinergiaEntityCreated/Updated/Deleted come bean Spring.
+     * Senza questa registrazione gli eventi pubblicati a runtime (es. PUT /api/sinergiaentity/{id})
      * non raggiungono mai il listener e il sync verso zoon-entity non parte.
      */
     @Bean
-    SinergiaEntityListener zoonEntityListener(RestTemplateService restTemplateService, EventStoreOutputPort eventStoreOutputPort, ConstEvent constEvent) {
+    SinergiaEntityListener sinergiaEntityListener(RestTemplateService restTemplateService, EventStoreOutputPort eventStoreOutputPort, ConstEvent constEvent) {
         return new SinergiaEntityListener(restTemplateService, eventStoreOutputPort, constEvent);
     }
 

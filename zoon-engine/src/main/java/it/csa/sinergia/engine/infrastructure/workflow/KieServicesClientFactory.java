@@ -36,12 +36,12 @@ public class KieServicesClientFactory {
     }
 
 
-    private static final String DEFAULT_KIE_TENANT_ID = "ZoonEngine";
+    private static final String DEFAULT_KIE_TENANT_ID = "SinergiaEngine";
 
     public KieServicesClient getClientForTenant(String tenantId) {
         return clientCache.computeIfAbsent(tenantId, id -> {
-            // Try the exact tenant first; fall back to the global "ZoonEngine" seed config
-            // (needed in local AUTH_MODE where JWT realm = "master" but MongoDB has tenantId = "ZoonEngine")
+            // Try the exact tenant first; fall back to the global "SinergiaEngine" seed config
+            // (needed in local AUTH_MODE where JWT realm = "master" but MongoDB has tenantId = "SinergiaEngine")
             JbpmServerConfigDocument config = workflowConfigService
                     .findKieServerConfigByTenantId(tenantId, MASTER_DB_NAME)
                     .or(() -> {

@@ -375,18 +375,18 @@ export class ZoonItemDetailsComponent implements OnChanges, OnInit, OnDestroy  {
     // set form values
     for (const [key, formControl] of Object.entries(this.zoonForm.controls)) {
       if (this.item.properties[key]?.componentType === 'containedEntity' && this.item.properties[key]?.type === 'asset') {
-        // an item with no asset yet has no entry in zoonFileAsset: create it
-        if (!this.itemData.data.zoonFileAsset) {
-          this.itemData.data.zoonFileAsset = {};
+        // an item with no asset yet has no entry in sinergiaFileAsset: create it
+        if (!this.itemData.data.sinergiaFileAsset) {
+          this.itemData.data.sinergiaFileAsset = {};
         }
-        if (!this.itemData.data.zoonFileAsset[key]) {
-          this.itemData.data.zoonFileAsset[key] = {
+        if (!this.itemData.data.sinergiaFileAsset[key]) {
+          this.itemData.data.sinergiaFileAsset[key] = {
             assetList: [],
             entityJcrName: key,
             entityLabelMultilingual: this.item.properties[key]?.labelMultilingual
           };
         }
-        this.itemData.data.zoonFileAsset[key].assetList = formControl.value
+        this.itemData.data.sinergiaFileAsset[key].assetList = formControl.value
       } else {
         this.itemData.data[key] = formControl.value;
       }

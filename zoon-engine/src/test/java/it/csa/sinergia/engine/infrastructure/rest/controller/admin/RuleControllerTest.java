@@ -43,7 +43,7 @@ class RuleControllerTest {
         when(codeEngineOutPort.executeRuleForTest(eq("EchoRule"), eq(request.getCode()), anyMap()))
                 .thenAnswer(invocation -> {
                     Map<String, Object> runtimeParameters = invocation.getArgument(2);
-                    runtimeParameters.put("zoonSDK", "runtime-only");
+                    runtimeParameters.put("sinergiaSDK", "runtime-only");
                     return runtimeParameters.get("name");
                 });
 

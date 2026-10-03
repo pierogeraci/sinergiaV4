@@ -42,7 +42,7 @@ class UserServiceNotificationTest {
         dto.setMessage("Documento assegnato");
         dto.setItemJcrUUID("651f2c9b7d2e4a0001a2b3c4");
         dto.setItemTitle("Fattura 2026/001");
-        dto.setEntityJcrName("zoonDoc");
+        dto.setEntityJcrName("sinergiaDoc");
         return dto;
     }
 

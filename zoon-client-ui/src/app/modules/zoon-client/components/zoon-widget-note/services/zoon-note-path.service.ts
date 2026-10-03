@@ -9,7 +9,7 @@ import {ZoonService} from '../../../../../services/zoon.service';
 @Injectable({
   providedIn: 'root'
 })
-export class ZoonNotePathService {
+export class SinergiaNotePathService {
   notePath = '/clients/notes';
   searchPagedPath = '/clients/notes/search/paged';
   searchCountPath = '/clients/notes/search/count';

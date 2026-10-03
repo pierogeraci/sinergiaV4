@@ -7,15 +7,15 @@ import java.util.Optional;
 
 public interface SinergiaPermissionUseCase {
 
-    SinergiaPermission save(SinergiaPermission zoonPermission, ObjectId zoonEntityId, String tenantId, String currentUser);
+    SinergiaPermission save(SinergiaPermission zoonPermission, ObjectId sinergiaEntityId, String tenantId, String currentUser);
 
-    SinergiaPermission update(SinergiaPermission zoonPermission, ObjectId zoonEntityId, String tenantId, String currentUser);
+    SinergiaPermission update(SinergiaPermission zoonPermission, ObjectId sinergiaEntityId, String tenantId, String currentUser);
 
-    SinergiaPermission findById(ObjectId zoonPermissionId, ObjectId zoonEntityId, String tenantId);
+    SinergiaPermission findById(ObjectId zoonPermissionId, ObjectId sinergiaEntityId, String tenantId);
 
-    void deleteById(ObjectId zoonPermissionId, ObjectId zoonEntityId, String tenantId, String currentUser);
+    void deleteById(ObjectId zoonPermissionId, ObjectId sinergiaEntityId, String tenantId, String currentUser);
 
-    Optional<SinergiaPermission> findByName(String name, ObjectId zoonEntityId, String tenantId);
+    Optional<SinergiaPermission> findByName(String name, ObjectId sinergiaEntityId, String tenantId);
 
 }
 

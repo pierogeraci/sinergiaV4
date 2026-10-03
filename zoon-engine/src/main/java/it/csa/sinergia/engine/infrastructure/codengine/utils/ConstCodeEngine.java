@@ -2,7 +2,7 @@ package it.csa.sinergia.engine.infrastructure.codengine.utils;
 
 public class ConstCodeEngine {
 
-    public static final String ZOON_SDK = "zoonSDK";
+    public static final String SINERGIA_SDK = "sinergiaSDK";
     public static final String RUN_METHOD = "run";
     public static final String ITEM_LIST = "itemList";
     public static final String RULE_LOGGER = "logger";

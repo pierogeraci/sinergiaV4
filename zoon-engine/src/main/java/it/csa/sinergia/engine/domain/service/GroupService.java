@@ -178,12 +178,12 @@ public class GroupService implements GroupManagementInterface {
 
         GroupModel keycloakGroup = identityManagementAdapter.createGroup(groupModel, tenantId, keycloakParentId).orElseThrow(() -> new ResourceNotFoundBusinessException("Gruppo non trovato dopo la creazione su keycloak", RESOURCE_GROUP_NOT_FOUND_ERROR_CODE));
         setAuditData(groupModel, Operation.CREATE, tenantId);
-        GroupSinergiaDocument groupZoonDocument = entityMapper.domainObj2OutputObject(groupModel);
-        groupZoonDocument.setKeycloakId(keycloakGroup.getKeycloakId());
-        groupZoonDocument.setTenantId(tenantId);
+        GroupSinergiaDocument groupSinergiaDocument = entityMapper.domainObj2OutputObject(groupModel);
+        groupSinergiaDocument.setKeycloakId(keycloakGroup.getKeycloakId());
+        groupSinergiaDocument.setTenantId(tenantId);
 
         try {
-            save = mongoDbAdapter.save(groupZoonDocument, tenantId, ZOON_GROUP_COLLECTION);
+            save = mongoDbAdapter.save(groupSinergiaDocument, tenantId, ZOON_GROUP_COLLECTION);
 
             //test per consolidamento
             if (Arrays.asList(environment.getActiveProfiles()).contains("consolidation-test") && testCreate) {
@@ -191,8 +191,8 @@ public class GroupService implements GroupManagementInterface {
                 throw new TechnicalException("Exception for consolidation testing", UNKNOW_TECHNICAL_ERROR_UPDATE_USER_ERROR_CODE, null);
             }
 
-            if (groupZoonDocument.getParentId() != null) {
-                mongoDbAdapter.addChildDocumentToList(new ObjectId(groupZoonDocument.getParentId()), save, GroupSinergiaDocument.class, "childrenGroups", tenantId, ZOON_GROUP_COLLECTION, username);
+            if (groupSinergiaDocument.getParentId() != null) {
+                mongoDbAdapter.addChildDocumentToList(new ObjectId(groupSinergiaDocument.getParentId()), save, GroupSinergiaDocument.class, "childrenGroups", tenantId, ZOON_GROUP_COLLECTION, username);
             }
             addChildIdToFlatList(save, tenantId, username);
             groupModel = entityMapper.outputObj2DomainObj(save);
@@ -253,25 +253,25 @@ public class GroupService implements GroupManagementInterface {
         GroupModel groupBeforeUpdate = getGroupById(groupId, tenantId);
         GroupModel keycloakGroupPostUpdate = identityManagementAdapter.updateGroup(keycloakId, group, tenantId, parentKcId);
         setAuditData(keycloakGroupPostUpdate, Operation.UPDATE, tenantId);
-        GroupSinergiaDocument groupZoonDocumentToUpdate = entityMapper.domainObj2OutputObject(keycloakGroupPostUpdate);
-        groupZoonDocumentToUpdate.setId(new ObjectId(groupId));
-        if (groupZoonDocumentToUpdate.getFlatChildrenIds() == null) {
-            groupZoonDocumentToUpdate.setFlatChildrenIds(new HashSet<>(0));
+        GroupSinergiaDocument groupSinergiaDocumentToUpdate = entityMapper.domainObj2OutputObject(keycloakGroupPostUpdate);
+        groupSinergiaDocumentToUpdate.setId(new ObjectId(groupId));
+        if (groupSinergiaDocumentToUpdate.getFlatChildrenIds() == null) {
+            groupSinergiaDocumentToUpdate.setFlatChildrenIds(new HashSet<>(0));
         }
         groupToBeModified.getFlatChildrenSet().forEach(flatChild -> {
             if (group.getFlatChildrenSet().contains(flatChild)) {
-                groupZoonDocumentToUpdate.getFlatChildrenIds().add(new ObjectId(flatChild));
+                groupSinergiaDocumentToUpdate.getFlatChildrenIds().add(new ObjectId(flatChild));
             }
         });
         String oldParentId = groupToBeModified.getParentId();
         try {
             if (StringUtils.isBlank(oldParentId) && !StringUtils.isBlank(newGroupParentId)) {
-                assignParentGroup(group, groupZoonDocumentToUpdate, tenantId, newGroupParentId, groupId, username);
+                assignParentGroup(group, groupSinergiaDocumentToUpdate, tenantId, newGroupParentId, groupId, username);
             } else if ((!StringUtils.isBlank(oldParentId) && !StringUtils.isBlank(newGroupParentId)) && !oldParentId.equals(newGroupParentId)) {
                 mongoDbAdapter.findById(new ObjectId(groupToBeModified.getParentId()), tenantId, ZOON_GROUP_COLLECTION, GroupSinergiaDocument.class).orElseThrow(() -> new ResourceNotFoundBusinessException("Gruppo padre con ID " + groupId + " non trovato", RESOURCE_GROUP_NOT_FOUND_ERROR_CODE));
-                assignParentGroup(group, groupZoonDocumentToUpdate, tenantId, newGroupParentId, oldParentId, groupId, username);
+                assignParentGroup(group, groupSinergiaDocumentToUpdate, tenantId, newGroupParentId, oldParentId, groupId, username);
             } else {
-                mongoDbAdapter.update(groupZoonDocumentToUpdate, tenantId, ZOON_GROUP_COLLECTION);
+                mongoDbAdapter.update(groupSinergiaDocumentToUpdate, tenantId, ZOON_GROUP_COLLECTION);
 
                 //test per consolidamento
                 if (Arrays.asList(environment.getActiveProfiles()).contains("consolidation-test") && testUpdate) {
@@ -290,11 +290,11 @@ public class GroupService implements GroupManagementInterface {
     }
 
     public void assignParentGroup(GroupModel group,
-                                  GroupSinergiaDocument groupZoonDocumentToUpdate,
+                                  GroupSinergiaDocument groupSinergiaDocumentToUpdate,
                                   String tenantId, String newParentId,
                                   String groupId, String username) {
         mongoDbAdapter.findById(new ObjectId(group.getParentId()), tenantId, ZOON_GROUP_COLLECTION, GroupSinergiaDocument.class).orElseThrow(() -> new ResourceNotFoundBusinessException("Gruppo padre con ID " + groupId + " non trovato", RESOURCE_GROUP_NOT_FOUND_ERROR_CODE));
-        mongoDbAdapter.update(groupZoonDocumentToUpdate, tenantId, ZOON_GROUP_COLLECTION);
+        mongoDbAdapter.update(groupSinergiaDocumentToUpdate, tenantId, ZOON_GROUP_COLLECTION);
         GroupSinergiaDocument groupPostUpdate = mongoDbAdapter.findById(new ObjectId(groupId), tenantId, ZOON_GROUP_COLLECTION, GroupSinergiaDocument.class).orElseThrow(() -> new ResourceNotFoundBusinessException("Gruppo con ID " + groupId + " non trovato dopo update", RESOURCE_GROUP_NOT_FOUND_ERROR_CODE));
         mongoDbAdapter.addChildDocumentToList(new ObjectId(newParentId),
                 groupPostUpdate,
@@ -307,10 +307,10 @@ public class GroupService implements GroupManagementInterface {
     }
 
     public void assignParentGroup(GroupModel group,
-                                  GroupSinergiaDocument groupZoonDocumentToUpdate,
+                                  GroupSinergiaDocument groupSinergiaDocumentToUpdate,
                                   String tenantId, String newParentId, String oldParentId,
                                   String groupId, String username) {
-        groupZoonDocumentToUpdate.setParentId(oldParentId);
+        groupSinergiaDocumentToUpdate.setParentId(oldParentId);
         String parentId = group.getParentId();
         while (parentId != null) {
             mongoDbAdapter.removeChildDocumentFromList(new ObjectId(parentId),
@@ -322,17 +322,17 @@ public class GroupService implements GroupManagementInterface {
                     username);
             parentId = getGroupById(parentId, tenantId).getParentId();
         }
-        groupZoonDocumentToUpdate.setParentId(newParentId);
-        assignParentGroup(group, groupZoonDocumentToUpdate, tenantId, newParentId, groupId, username);
+        groupSinergiaDocumentToUpdate.setParentId(newParentId);
+        assignParentGroup(group, groupSinergiaDocumentToUpdate, tenantId, newParentId, groupId, username);
     }
 
-    public void addChildIdToFlatList(GroupSinergiaDocument groupZoonDocument, String tenantId, String username) {
-        if (groupZoonDocument.getParentId() == null) {
+    public void addChildIdToFlatList(GroupSinergiaDocument groupSinergiaDocument, String tenantId, String username) {
+        if (groupSinergiaDocument.getParentId() == null) {
             return;
         }
-        String groupId = groupZoonDocument.getId().toString();
-        String nextParentId = groupZoonDocument.getParentId();
-        Set<ObjectId> childrenSet = groupZoonDocument.getFlatChildrenIds();
+        String groupId = groupSinergiaDocument.getId().toString();
+        String nextParentId = groupSinergiaDocument.getParentId();
+        Set<ObjectId> childrenSet = groupSinergiaDocument.getFlatChildrenIds();
         int maxIteration = 1000;
         do {
             GroupModel parentModel = getGroupById(nextParentId, tenantId);
@@ -347,13 +347,13 @@ public class GroupService implements GroupManagementInterface {
         } while (nextParentId != null && maxIteration-- > 0);
     }
 
-    public void removeChildIdFromFlatList(GroupModel groupZoonDocument, String tenantId, String username) {
-        if (groupZoonDocument.getParentId() == null) {
+    public void removeChildIdFromFlatList(GroupModel groupSinergiaDocument, String tenantId, String username) {
+        if (groupSinergiaDocument.getParentId() == null) {
             return;
         }
-        String groupId = groupZoonDocument.getId();
-        String nextParentId = groupZoonDocument.getParentId();
-        Set<String> childrenSet = groupZoonDocument.getFlatChildrenSet();
+        String groupId = groupSinergiaDocument.getId();
+        String nextParentId = groupSinergiaDocument.getParentId();
+        Set<String> childrenSet = groupSinergiaDocument.getFlatChildrenSet();
         int maxIteration = 1000;
         do {
             GroupModel parentModel = getGroupById(nextParentId, tenantId);

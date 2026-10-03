@@ -29,14 +29,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class SinergiaEntityHierarchyListUseCaseTest extends TestContainersManagerLight {
 
-    private static final String COLLECTION_NAME = "ZoonEntityHierarchy";
+    private static final String COLLECTION_NAME = "SinergiaEntityHierarchy";
 
     @Autowired
     private MongoDbOutputPort<SinergiaEntityHierarchyListDocument> mongoDbOutputPort;
     @Autowired
-    private SinergiaEntityHierarchyListUseCase zoonEntityHierarchyListUseCase;
+    private SinergiaEntityHierarchyListUseCase sinergiaEntityHierarchyListUseCase;
     @Autowired
-    private SinergiaEntityHierarchyListToDocumentMapper zoonEntityHierarchyListToDocumentMapper;
+    private SinergiaEntityHierarchyListToDocumentMapper sinergiaEntityHierarchyListToDocumentMapper;
 
     @BeforeEach
     void setup() {
@@ -73,16 +73,16 @@ class SinergiaEntityHierarchyListUseCaseTest extends TestContainersManagerLight 
 
     @Test
     @DisplayName("Create - Should Return Ok")
-    void createZoonEntityHierarchyList_ShouldReturnOk() {
+    void createSinergiaEntityHierarchyList_ShouldReturnOk() {
         SinergiaEntityHierarchyListDocument document = new SinergiaEntityHierarchyListDocument();
         document.setEntityId(testId(5));
         document.setChildrenIds(List.of(testId(6), testId(7)));
 
-        SinergiaEntityHierarchyList zoonEntityHierarchyList = zoonEntityHierarchyListUseCase.save(zoonEntityHierarchyListToDocumentMapper.outputObj2DomainObj(document), "tenantId", COLLECTION_NAME);
+        SinergiaEntityHierarchyList sinergiaEntityHierarchyList = sinergiaEntityHierarchyListUseCase.save(sinergiaEntityHierarchyListToDocumentMapper.outputObj2DomainObj(document), "tenantId", COLLECTION_NAME);
 
-        assertThat(zoonEntityHierarchyList).isNotNull();
-        assertThat(zoonEntityHierarchyList.getEntityId()).isEqualTo(testId(5));
-        assertThat(zoonEntityHierarchyList.getChildrenIds()).containsExactlyInAnyOrder(testId(6), testId(7));
+        assertThat(sinergiaEntityHierarchyList).isNotNull();
+        assertThat(sinergiaEntityHierarchyList.getEntityId()).isEqualTo(testId(5));
+        assertThat(sinergiaEntityHierarchyList.getChildrenIds()).containsExactlyInAnyOrder(testId(6), testId(7));
     }
 
     @Test
@@ -92,18 +92,18 @@ class SinergiaEntityHierarchyListUseCaseTest extends TestContainersManagerLight 
         document.setEntityId(testId(5));
         document.setChildrenIds(List.of(testId(6), testId(7)));
 
-        SinergiaEntityHierarchyList saved = zoonEntityHierarchyListUseCase.save(zoonEntityHierarchyListToDocumentMapper.outputObj2DomainObj(document), "tenantId", COLLECTION_NAME);
-        SinergiaEntityHierarchyList zoonEntityHierarchyList = zoonEntityHierarchyListUseCase.findById(saved.getId(), "tenantId");
+        SinergiaEntityHierarchyList saved = sinergiaEntityHierarchyListUseCase.save(sinergiaEntityHierarchyListToDocumentMapper.outputObj2DomainObj(document), "tenantId", COLLECTION_NAME);
+        SinergiaEntityHierarchyList sinergiaEntityHierarchyList = sinergiaEntityHierarchyListUseCase.findById(saved.getId(), "tenantId");
 
-        assertThat(zoonEntityHierarchyList).isNotNull();
-        assertThat(zoonEntityHierarchyList.getEntityId()).isEqualTo(testId(5));
+        assertThat(sinergiaEntityHierarchyList).isNotNull();
+        assertThat(sinergiaEntityHierarchyList.getEntityId()).isEqualTo(testId(5));
     }
 
     @Test
     @DisplayName("Find By ID - Null ID - Should Throw IllegalArgumentException")
     void findById_NullId_ShouldThrowIllegalArgumentException() {
         Assertions.assertThrows(IllegalArgumentException.class, () ->
-                zoonEntityHierarchyListUseCase.findById(null, "tenantId")
+                sinergiaEntityHierarchyListUseCase.findById(null, "tenantId")
         );
     }
 
@@ -112,7 +112,7 @@ class SinergiaEntityHierarchyListUseCaseTest extends TestContainersManagerLight 
     void findById_NotExist_ShouldThrowResourceNotFoundBusinessException() {
         ObjectId nonExistentId = testId(99);
         Assertions.assertThrows(ResourceNotFoundBusinessException.class, () ->
-                zoonEntityHierarchyListUseCase.findById(nonExistentId, "tenantId")
+                sinergiaEntityHierarchyListUseCase.findById(nonExistentId, "tenantId")
         );
     }
 
@@ -122,20 +122,20 @@ class SinergiaEntityHierarchyListUseCaseTest extends TestContainersManagerLight 
         SinergiaEntityHierarchyListDocument document = new SinergiaEntityHierarchyListDocument();
         document.setEntityId(testId(6));
         document.setChildrenIds(List.of(testId(6), testId(7)));
-        zoonEntityHierarchyListUseCase.save(zoonEntityHierarchyListToDocumentMapper.outputObj2DomainObj(document), "tenantId", COLLECTION_NAME);
+        sinergiaEntityHierarchyListUseCase.save(sinergiaEntityHierarchyListToDocumentMapper.outputObj2DomainObj(document), "tenantId", COLLECTION_NAME);
 
         ObjectId entityId = testId(6);
-        SinergiaEntityHierarchyList zoonEntityHierarchyList = zoonEntityHierarchyListUseCase.findByEntityId(entityId, "tenantId");
+        SinergiaEntityHierarchyList sinergiaEntityHierarchyList = sinergiaEntityHierarchyListUseCase.findByEntityId(entityId, "tenantId");
 
-        assertThat(zoonEntityHierarchyList).isNotNull();
-        assertThat(zoonEntityHierarchyList.getEntityId()).isEqualTo(entityId);
+        assertThat(sinergiaEntityHierarchyList).isNotNull();
+        assertThat(sinergiaEntityHierarchyList.getEntityId()).isEqualTo(entityId);
     }
 
     @Test
     @DisplayName("Find By Entity ID - Null Entity ID - Should Throw IllegalArgumentException")
     void findByEntityId_NullEntityId_ShouldThrowIllegalArgumentException() {
         Assertions.assertThrows(IllegalArgumentException.class, () ->
-                zoonEntityHierarchyListUseCase.findByEntityId(null, "tenantId")
+                sinergiaEntityHierarchyListUseCase.findByEntityId(null, "tenantId")
         );
     }
 
@@ -144,7 +144,7 @@ class SinergiaEntityHierarchyListUseCaseTest extends TestContainersManagerLight 
     void findByEntityId_NotExist_ShouldThrowResourceNotFoundBusinessException() {
         ObjectId nonExistentEntityId = testId(99);
         Assertions.assertThrows(ResourceNotFoundBusinessException.class, () ->
-                zoonEntityHierarchyListUseCase.findByEntityId(nonExistentEntityId, "tenantId")
+                sinergiaEntityHierarchyListUseCase.findByEntityId(nonExistentEntityId, "tenantId")
         );
     }
 
@@ -154,8 +154,8 @@ class SinergiaEntityHierarchyListUseCaseTest extends TestContainersManagerLight 
         ObjectId id = testId(3);
         ObjectId childId = testId(5);
 
-        SinergiaEntityHierarchyList zoonEntityHierarchyList = zoonEntityHierarchyListUseCase.findByEntityId(id, "tenantId");
-        SinergiaEntityHierarchyList updatedHierarchy = zoonEntityHierarchyListUseCase.addChild(zoonEntityHierarchyList.getId(), childId, "tenantId", "currentUser");
+        SinergiaEntityHierarchyList sinergiaEntityHierarchyList = sinergiaEntityHierarchyListUseCase.findByEntityId(id, "tenantId");
+        SinergiaEntityHierarchyList updatedHierarchy = sinergiaEntityHierarchyListUseCase.addChild(sinergiaEntityHierarchyList.getId(), childId, "tenantId", "currentUser");
 
         assertThat(updatedHierarchy).isNotNull();
         assertThat(updatedHierarchy.getChildrenIds()).contains(childId);
@@ -167,7 +167,7 @@ class SinergiaEntityHierarchyListUseCaseTest extends TestContainersManagerLight 
         ObjectId childId = testId(5);
 
         Assertions.assertThrows(IllegalArgumentException.class, () ->
-                zoonEntityHierarchyListUseCase.addChild(null, childId, "tenantId", "currentUser")
+                sinergiaEntityHierarchyListUseCase.addChild(null, childId, "tenantId", "currentUser")
         );
     }
 
@@ -177,7 +177,7 @@ class SinergiaEntityHierarchyListUseCaseTest extends TestContainersManagerLight 
         ObjectId id = testId(0);
 
         Assertions.assertThrows(IllegalArgumentException.class, () ->
-                zoonEntityHierarchyListUseCase.addChild(id, null, "tenantId", "currentUser")
+                sinergiaEntityHierarchyListUseCase.addChild(id, null, "tenantId", "currentUser")
         );
     }
 
@@ -187,7 +187,7 @@ class SinergiaEntityHierarchyListUseCaseTest extends TestContainersManagerLight 
         ObjectId nonExistentId = testId(99);
         ObjectId childId = testId(5);
         Assertions.assertThrows(ResourceNotFoundBusinessException.class, () ->
-                zoonEntityHierarchyListUseCase.addChild(nonExistentId, childId, "tenantId", "currentUser")
+                sinergiaEntityHierarchyListUseCase.addChild(nonExistentId, childId, "tenantId", "currentUser")
         );
     }
 
@@ -197,8 +197,8 @@ class SinergiaEntityHierarchyListUseCaseTest extends TestContainersManagerLight 
         ObjectId id = testId(0);
         ObjectId childId = testId(1);
 
-        SinergiaEntityHierarchyList zoonEntityHierarchyList = zoonEntityHierarchyListUseCase.findByEntityId(id, "tenantId");
-        SinergiaEntityHierarchyList updatedHierarchy = zoonEntityHierarchyListUseCase.removeChild(zoonEntityHierarchyList.getId(), childId, "tenantId", "currentUser");
+        SinergiaEntityHierarchyList sinergiaEntityHierarchyList = sinergiaEntityHierarchyListUseCase.findByEntityId(id, "tenantId");
+        SinergiaEntityHierarchyList updatedHierarchy = sinergiaEntityHierarchyListUseCase.removeChild(sinergiaEntityHierarchyList.getId(), childId, "tenantId", "currentUser");
 
         assertThat(updatedHierarchy).isNotNull();
         assertThat(updatedHierarchy.getChildrenIds()).doesNotContain(childId);
@@ -210,7 +210,7 @@ class SinergiaEntityHierarchyListUseCaseTest extends TestContainersManagerLight 
         ObjectId id = testId(1);
 
         Assertions.assertThrows(IllegalArgumentException.class, () ->
-                zoonEntityHierarchyListUseCase.removeChild(null, id, "tenantId", "currentUser")
+                sinergiaEntityHierarchyListUseCase.removeChild(null, id, "tenantId", "currentUser")
         );
     }
 
@@ -220,7 +220,7 @@ class SinergiaEntityHierarchyListUseCaseTest extends TestContainersManagerLight 
         ObjectId id = testId(0);
 
         Assertions.assertThrows(IllegalArgumentException.class, () ->
-                zoonEntityHierarchyListUseCase.removeChild(id, null, "tenantId", "currentUser")
+                sinergiaEntityHierarchyListUseCase.removeChild(id, null, "tenantId", "currentUser")
         );
     }
 
@@ -230,7 +230,7 @@ class SinergiaEntityHierarchyListUseCaseTest extends TestContainersManagerLight 
         ObjectId nonExistentId = testId(99);
         ObjectId childId = testId(1);
         Assertions.assertThrows(ResourceNotFoundBusinessException.class, () ->
-                zoonEntityHierarchyListUseCase.removeChild(nonExistentId, childId, "tenantId", "currentUser")
+                sinergiaEntityHierarchyListUseCase.removeChild(nonExistentId, childId, "tenantId", "currentUser")
         );
     }
 
@@ -240,11 +240,11 @@ class SinergiaEntityHierarchyListUseCaseTest extends TestContainersManagerLight 
         ObjectId id = testId(0);
         ObjectId newEntityId = testId(5);
 
-        SinergiaEntityHierarchyList found = zoonEntityHierarchyListUseCase.findByEntityId(id, "tenantId");
-        SinergiaEntityHierarchyList zoonEntityHierarchyList = zoonEntityHierarchyListUseCase.updateEntityId(found.getId(), newEntityId, "tenantId", "currentUser");
+        SinergiaEntityHierarchyList found = sinergiaEntityHierarchyListUseCase.findByEntityId(id, "tenantId");
+        SinergiaEntityHierarchyList sinergiaEntityHierarchyList = sinergiaEntityHierarchyListUseCase.updateEntityId(found.getId(), newEntityId, "tenantId", "currentUser");
 
-        assertThat(zoonEntityHierarchyList).isNotNull();
-        assertThat(zoonEntityHierarchyList.getEntityId()).isEqualTo(newEntityId);
+        assertThat(sinergiaEntityHierarchyList).isNotNull();
+        assertThat(sinergiaEntityHierarchyList.getEntityId()).isEqualTo(newEntityId);
     }
 
     @Test
@@ -253,7 +253,7 @@ class SinergiaEntityHierarchyListUseCaseTest extends TestContainersManagerLight 
         ObjectId newId = testId(5);
 
         Assertions.assertThrows(IllegalArgumentException.class, () ->
-                zoonEntityHierarchyListUseCase.updateEntityId(null, newId, "tenantId", "currentUser")
+                sinergiaEntityHierarchyListUseCase.updateEntityId(null, newId, "tenantId", "currentUser")
         );
 
     }
@@ -264,7 +264,7 @@ class SinergiaEntityHierarchyListUseCaseTest extends TestContainersManagerLight 
         ObjectId testId = testId(0);
 
         Assertions.assertThrows(IllegalArgumentException.class, () ->
-                zoonEntityHierarchyListUseCase.updateEntityId(testId, null, "tenantId", "currentUser")
+                sinergiaEntityHierarchyListUseCase.updateEntityId(testId, null, "tenantId", "currentUser")
         );
     }
 
@@ -274,7 +274,7 @@ class SinergiaEntityHierarchyListUseCaseTest extends TestContainersManagerLight 
         ObjectId nonExistentId = testId(99);
         ObjectId newEntityId = testId(5);
         Assertions.assertThrows(ResourceNotFoundBusinessException.class, () ->
-                zoonEntityHierarchyListUseCase.updateEntityId(nonExistentId, newEntityId, "tenantId", "currentUser")
+                sinergiaEntityHierarchyListUseCase.updateEntityId(nonExistentId, newEntityId, "tenantId", "currentUser")
         );
     }
 
@@ -282,10 +282,10 @@ class SinergiaEntityHierarchyListUseCaseTest extends TestContainersManagerLight 
     @DisplayName("Find By Child ID - Should Return Ok")
     void findByChildId_ShouldReturnOk() {
         ObjectId childId = testId(2);
-        List<SinergiaEntityHierarchyList> zoonEntityHierarchyList = zoonEntityHierarchyListUseCase.findByChildId(childId, "tenantId");
+        List<SinergiaEntityHierarchyList> sinergiaEntityHierarchyList = sinergiaEntityHierarchyListUseCase.findByChildId(childId, "tenantId");
 
-        assertThat(zoonEntityHierarchyList).hasSize(2);
-        for (SinergiaEntityHierarchyList hierarchy : zoonEntityHierarchyList) {
+        assertThat(sinergiaEntityHierarchyList).hasSize(2);
+        for (SinergiaEntityHierarchyList hierarchy : sinergiaEntityHierarchyList) {
             assertThat(hierarchy.getChildrenIds()).contains(childId);
         }
     }
@@ -294,7 +294,7 @@ class SinergiaEntityHierarchyListUseCaseTest extends TestContainersManagerLight 
     @DisplayName("Find By Child ID - Null Child ID - Should Throw IllegalArgumentException")
     void findByChildId_NullChildId_ShouldThrowIllegalArgumentException() {
         Assertions.assertThrows(IllegalArgumentException.class, () ->
-                zoonEntityHierarchyListUseCase.findByChildId(null, "tenantId")
+                sinergiaEntityHierarchyListUseCase.findByChildId(null, "tenantId")
         );
     }
 
@@ -302,7 +302,7 @@ class SinergiaEntityHierarchyListUseCaseTest extends TestContainersManagerLight 
     @DisplayName("Find By Child ID - Not Exist - Should Return Ok")
     void findByChildId_NotExist_ShouldReturnOk() {
         ObjectId nonExistentChildId = testId(99);
-        List<SinergiaEntityHierarchyList> hierarchyListUseCaseByChildId = zoonEntityHierarchyListUseCase.findByChildId(nonExistentChildId, "tenantId");
+        List<SinergiaEntityHierarchyList> hierarchyListUseCaseByChildId = sinergiaEntityHierarchyListUseCase.findByChildId(nonExistentChildId, "tenantId");
         assertThat(hierarchyListUseCaseByChildId).isEmpty();
     }
 
@@ -310,13 +310,13 @@ class SinergiaEntityHierarchyListUseCaseTest extends TestContainersManagerLight 
     @DisplayName("Delete By ID - Should Return Ok")
     void deleteById_ShouldReturnOk() {
         ObjectId id = testId(2);
-        SinergiaEntityHierarchyList zoonEntityHierarchyList = zoonEntityHierarchyListUseCase.findByEntityId(id, "tenantId");
+        SinergiaEntityHierarchyList sinergiaEntityHierarchyList = sinergiaEntityHierarchyListUseCase.findByEntityId(id, "tenantId");
 
-        zoonEntityHierarchyListUseCase.deleteById(zoonEntityHierarchyList.getId(), "tenantId", "currentUser");
+        sinergiaEntityHierarchyListUseCase.deleteById(sinergiaEntityHierarchyList.getId(), "tenantId", "currentUser");
 
-        ObjectId hierarchyListId = zoonEntityHierarchyList.getId();
+        ObjectId hierarchyListId = sinergiaEntityHierarchyList.getId();
         Assertions.assertThrows(ResourceNotFoundBusinessException.class, () ->
-                zoonEntityHierarchyListUseCase.findById(hierarchyListId, "tenantId")
+                sinergiaEntityHierarchyListUseCase.findById(hierarchyListId, "tenantId")
         );
     }
 
@@ -324,7 +324,7 @@ class SinergiaEntityHierarchyListUseCaseTest extends TestContainersManagerLight 
     @DisplayName("Delete By ID - Null ID - Should Throw IllegalArgumentException")
     void deleteById_NullId_ShouldThrowIllegalArgumentException() {
         Assertions.assertThrows(IllegalArgumentException.class, () ->
-                zoonEntityHierarchyListUseCase.deleteById(null, "tenantId", "currentUser")
+                sinergiaEntityHierarchyListUseCase.deleteById(null, "tenantId", "currentUser")
         );
     }
 
@@ -333,7 +333,7 @@ class SinergiaEntityHierarchyListUseCaseTest extends TestContainersManagerLight 
     void deleteById_NotExist_ShouldThrowResourceNotFoundBusinessException() {
         ObjectId nonExistentId = testId(99);
         Assertions.assertThrows(ResourceNotFoundBusinessException.class, () ->
-                zoonEntityHierarchyListUseCase.deleteById(nonExistentId, "tenantId", "currentUser")
+                sinergiaEntityHierarchyListUseCase.deleteById(nonExistentId, "tenantId", "currentUser")
         );
     }
 }

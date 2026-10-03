@@ -106,7 +106,7 @@ public class LocalAuthClient implements AuthTokenClient, InitializingBean {
         try {
             ResponseEntity<Map> resp = restTemplate.exchange(
                     // MICROSERVICE_*_URL è solo host:porta - serve il context path del servizio
-                    userManagerUrl + "/zoon-user-manager/api/internal/local-auth/verify",
+                    userManagerUrl + "/sinergia-user-manager/api/internal/local-auth/verify",
                     HttpMethod.POST, req, Map.class);
             if (resp.getStatusCode().is2xxSuccessful() && resp.getBody() != null) {
                 return resp.getBody();

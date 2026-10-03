@@ -10,11 +10,11 @@ public class RegisterSinergiaEntityEvent extends SinergiaEvent {
 
     private final String entityId;
 
-    public RegisterSinergiaEntityEvent(Object source, SinergiaEntity zoonEntity, String sourceUri, String type, String tenantId, String currentUser) {
-        super(source, zoonEntity, sourceUri, type, tenantId, currentUser);
-        this.entityId = zoonEntity == null || zoonEntity.getId() == null
+    public RegisterSinergiaEntityEvent(Object source, SinergiaEntity sinergiaEntity, String sourceUri, String type, String tenantId, String currentUser) {
+        super(source, sinergiaEntity, sourceUri, type, tenantId, currentUser);
+        this.entityId = sinergiaEntity == null || sinergiaEntity.getId() == null
                 ? null
-                : zoonEntity.getId().toHexString();
+                : sinergiaEntity.getId().toHexString();
         setCloudEvent(addEntityIdMetadata(getCloudEvent(), entityId));
     }
 

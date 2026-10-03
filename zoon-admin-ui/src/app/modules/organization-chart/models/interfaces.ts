@@ -1,7 +1,7 @@
-import {baseZoonDocument} from '../../shared/models/general-interface';
+import {baseSinergiaDocument} from '../../shared/models/general-interface';
 import {IJob} from '../../entity-manage/models/interfaces';
 
-export interface IUser extends baseZoonDocument {
+export interface IUser extends baseSinergiaDocument {
   id?: string;
   firstName: string;
   lastName: string;
@@ -13,7 +13,7 @@ export interface IUser extends baseZoonDocument {
   defaultProfile: IProfile;
 }
 
-export interface IGroup extends baseZoonDocument {
+export interface IGroup extends baseSinergiaDocument {
   id?: string;
   name: string;
   label: string;
@@ -32,12 +32,12 @@ export interface IGroup extends baseZoonDocument {
   new?: boolean;
 }
 
-export interface IApplicationRole extends baseZoonDocument {
+export interface IApplicationRole extends baseSinergiaDocument {
   id?: string;
   parentId: string;
   roleName: string;
   description: boolean;
-  zoonJobs: IJob[];
+  sinergiaJobs: IJob[];
 }
 
 export interface OrganizationChartMenuEvent {
@@ -45,7 +45,7 @@ export interface OrganizationChartMenuEvent {
   data?: any;
 }
 
-export interface IRole extends baseZoonDocument {
+export interface IRole extends baseSinergiaDocument {
   id: string;
   label: string;
   name: string;
@@ -57,7 +57,7 @@ export interface IRole extends baseZoonDocument {
   applicationRoleName: string;
 }
 
-export interface IProfile extends baseZoonDocument {
+export interface IProfile extends baseSinergiaDocument {
   userFullName?: string;
   userId: string;
   searchable: boolean;

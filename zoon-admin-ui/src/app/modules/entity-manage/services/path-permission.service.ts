@@ -8,7 +8,7 @@ import {EnvironmentService} from '../../shared/services/environment.service';
 export class PathPermissionService {
 
   constructor(private _environmentSrv: EnvironmentService) { }
-  private readonly _permission = 'api/zoonentity/';
+  private readonly _permission = 'api/sinergiaentity/';
 
   /**
    * Provide path to permission by id

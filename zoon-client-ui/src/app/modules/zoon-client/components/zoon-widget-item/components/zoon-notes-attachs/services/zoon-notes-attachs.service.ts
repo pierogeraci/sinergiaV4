@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 
 @Injectable()
-export class ZoonNotesAttachsService {
+export class SinergiaNotesAttachsService {
 
   /**
    * @constructor

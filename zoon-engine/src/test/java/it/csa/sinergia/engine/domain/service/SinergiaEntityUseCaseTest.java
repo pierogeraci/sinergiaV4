@@ -30,16 +30,16 @@ import static org.assertj.core.api.Assertions.assertThat;
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class SinergiaEntityUseCaseTest extends TestContainersManagerLight {
 
-    private static final String COLLECTION_NAME = "ZoonEntityModel";
+    private static final String COLLECTION_NAME = "SinergiaEntityModel";
     private static final String P2E_COLLECTION_NAME = "Property2Entity";
-    private static final String HIERARCHY_COLLECTION_NAME = "ZoonEntityHierarchy";
+    private static final String HIERARCHY_COLLECTION_NAME = "SinergiaEntityHierarchy";
     private static final String W2E_COLLECTION_NAME = "Workflow2Entity";
 
     private static final String MOCK_TENANT_ID = "mockTenantId";
     private static final String CURRENT_USER = "currentUser";
 
     @Autowired
-    private MongoDbAdapter<SinergiaEntityHierarchyListDocument> zoonEntityHierarchyListMongoDbAdapter;
+    private MongoDbAdapter<SinergiaEntityHierarchyListDocument> sinergiaEntityHierarchyListMongoDbAdapter;
     @Autowired
     private MongoDbAdapter<Property2EntityDocument> entity2PropertiesMongoDbAdapter;
     @Autowired
@@ -47,9 +47,9 @@ class SinergiaEntityUseCaseTest extends TestContainersManagerLight {
     @Autowired
     private MongoDbAdapter<Workflow2EntityDocument> workflow2EntityMongoDbAdapter;
     @Autowired
-    private SinergiaEntityUseCase zoonEntityUseCase;
+    private SinergiaEntityUseCase sinergiaEntityUseCase;
     @Autowired
-    private SinergiaEntityHierarchyListUseCase zoonEntityHierarchyListUseCase;
+    private SinergiaEntityHierarchyListUseCase sinergiaEntityHierarchyListUseCase;
     @Autowired
     private Workflow2EntityUseCase workflow2EntityUseCase;
 
@@ -65,7 +65,7 @@ class SinergiaEntityUseCaseTest extends TestContainersManagerLight {
     void dropDb() {
         mongoDbAdapter.dropCollection(MOCK_TENANT_ID, COLLECTION_NAME);
         entity2PropertiesMongoDbAdapter.dropCollection(MOCK_TENANT_ID, P2E_COLLECTION_NAME);
-        zoonEntityHierarchyListMongoDbAdapter.dropCollection(MOCK_TENANT_ID, HIERARCHY_COLLECTION_NAME);
+        sinergiaEntityHierarchyListMongoDbAdapter.dropCollection(MOCK_TENANT_ID, HIERARCHY_COLLECTION_NAME);
         workflow2EntityMongoDbAdapter.dropCollection(MOCK_TENANT_ID, W2E_COLLECTION_NAME);
     }
 
@@ -127,7 +127,7 @@ class SinergiaEntityUseCaseTest extends TestContainersManagerLight {
             entity.setValidationRuleId(testId(1));
             entity.setSecurityRuleId(testId(2));
             entity.setTitleRuleId(testId(3));
-            entity.setTemplateHtml(SinergiaEntity.ZoonEntityTemplate.ENTITY.name());
+            entity.setTemplateHtml(SinergiaEntity.SinergiaEntityTemplate.ENTITY.name());
             entity.setJsScript("jsScript" + i);
             entity.setDefaultLayoutId(testId(5));
             entity.setDefaultWorkflowId(testId(6));
@@ -142,10 +142,10 @@ class SinergiaEntityUseCaseTest extends TestContainersManagerLight {
             entity.setProperties(getPropertySubset(i, properties));
             entity.setLatestVersion(true);
             if (i > 3) {
-                entity.setStatus(SinergiaEntity.ZoonEntityStatus.DRAFT);
+                entity.setStatus(SinergiaEntity.SinergiaEntityStatus.DRAFT);
             }
             else {
-                entity.setStatus(SinergiaEntity.ZoonEntityStatus.PUBLISHED);
+                entity.setStatus(SinergiaEntity.SinergiaEntityStatus.PUBLISHED);
             }
             mongoDbAdapter.save(entity, MOCK_TENANT_ID, COLLECTION_NAME);
         }
@@ -165,7 +165,7 @@ class SinergiaEntityUseCaseTest extends TestContainersManagerLight {
         entity.setValidationRuleId(testId(1));
         entity.setSecurityRuleId(testId(2));
         entity.setTitleRuleId(testId(3));
-        entity.setTemplateHtml(SinergiaEntity.ZoonEntityTemplate.ENTITY.name());
+        entity.setTemplateHtml(SinergiaEntity.SinergiaEntityTemplate.ENTITY.name());
         entity.setJsScript("jsScript" + 25);
         entity.setDefaultLayoutId(testId(5));
         entity.setDefaultWorkflowId(testId(6));
@@ -177,9 +177,9 @@ class SinergiaEntityUseCaseTest extends TestContainersManagerLight {
         entity.setWorkflows(new ArrayList<>());
         entity.setLayouts(new ArrayList<>());
         entity.setVersion(0);
-        entity.setZoonDoc(true);
+        entity.setSinergiaDoc(true);
         entity.setProperties(new ArrayList<>());
-        entity.setStatus(SinergiaEntity.ZoonEntityStatus.DRAFT);
+        entity.setStatus(SinergiaEntity.SinergiaEntityStatus.DRAFT);
         entity.setLatestVersion(true);
         mongoDbAdapter.save(entity, "mockTenantId", COLLECTION_NAME);
     }
@@ -208,7 +208,7 @@ class SinergiaEntityUseCaseTest extends TestContainersManagerLight {
         doc.setId(new ObjectId());
         doc.setEntityId(entityId);
         doc.setChildrenIds(new ArrayList<>(children));
-        zoonEntityHierarchyListMongoDbAdapter.save(doc, MOCK_TENANT_ID, HIERARCHY_COLLECTION_NAME);
+        sinergiaEntityHierarchyListMongoDbAdapter.save(doc, MOCK_TENANT_ID, HIERARCHY_COLLECTION_NAME);
     }
 
     private void createMockProperty2EntityRelations() {
@@ -229,39 +229,39 @@ class SinergiaEntityUseCaseTest extends TestContainersManagerLight {
 
     @Test
     @DisplayName("Create - root Entity - Should Return Ok")
-    void createZoonEntityTest_rootEntity_shouldReturnOk() {
+    void createSinergiaEntityTest_rootEntity_shouldReturnOk() {
 
-        SinergiaEntity zoonEntity = new SinergiaEntity();
-        zoonEntity.setEntityName("Test Entity target");
-        zoonEntity.setId(testId(15)); // 24 char ok
-        zoonEntity.setTenantId(MOCK_TENANT_ID);
-        zoonEntity.setParentId(null);
-        zoonEntity.setCustom(false);
-        zoonEntity.setLabelSingle(new Multilingual("Test Entity IT target", "Test Entity EN target"));
-        zoonEntity.setLabelMulti(new Multilingual("Test Entities IT target", "Test Entities EN target"));
-        zoonEntity.setIcon("icon target");
-        zoonEntity.setColor("color target");
-        zoonEntity.setSearchable(true);
-        zoonEntity.setValidationRuleId(testId(1));
-        zoonEntity.setSecurityRuleId(testId(2));
-        zoonEntity.setTitleRuleId(testId(3));
-        zoonEntity.setTemplateHtml(SinergiaEntity.ZoonEntityTemplate.ENTITY);
-        zoonEntity.setJsScript("jsScript");
-        zoonEntity.setDefaultLayoutId(testId(5));
-        zoonEntity.setDefaultWorkflowId(testId(6));
-        zoonEntity.setProperties(new ArrayList<>());
-        zoonEntity.setContents(new ArrayList<>());
-        zoonEntity.setPermissions(new ArrayList<>());
-        zoonEntity.setActions(new ArrayList<>());
-        zoonEntity.setTasks(new ArrayList<>());
-        zoonEntity.setPolicies(new ArrayList<>());
-        zoonEntity.setWorkflows(new ArrayList<>());
-        zoonEntity.setLayouts(new ArrayList<>());
-        zoonEntity.setStatus(SinergiaEntity.ZoonEntityStatus.PUBLISHED);
+        SinergiaEntity sinergiaEntity = new SinergiaEntity();
+        sinergiaEntity.setEntityName("Test Entity target");
+        sinergiaEntity.setId(testId(15)); // 24 char ok
+        sinergiaEntity.setTenantId(MOCK_TENANT_ID);
+        sinergiaEntity.setParentId(null);
+        sinergiaEntity.setCustom(false);
+        sinergiaEntity.setLabelSingle(new Multilingual("Test Entity IT target", "Test Entity EN target"));
+        sinergiaEntity.setLabelMulti(new Multilingual("Test Entities IT target", "Test Entities EN target"));
+        sinergiaEntity.setIcon("icon target");
+        sinergiaEntity.setColor("color target");
+        sinergiaEntity.setSearchable(true);
+        sinergiaEntity.setValidationRuleId(testId(1));
+        sinergiaEntity.setSecurityRuleId(testId(2));
+        sinergiaEntity.setTitleRuleId(testId(3));
+        sinergiaEntity.setTemplateHtml(SinergiaEntity.SinergiaEntityTemplate.ENTITY);
+        sinergiaEntity.setJsScript("jsScript");
+        sinergiaEntity.setDefaultLayoutId(testId(5));
+        sinergiaEntity.setDefaultWorkflowId(testId(6));
+        sinergiaEntity.setProperties(new ArrayList<>());
+        sinergiaEntity.setContents(new ArrayList<>());
+        sinergiaEntity.setPermissions(new ArrayList<>());
+        sinergiaEntity.setActions(new ArrayList<>());
+        sinergiaEntity.setTasks(new ArrayList<>());
+        sinergiaEntity.setPolicies(new ArrayList<>());
+        sinergiaEntity.setWorkflows(new ArrayList<>());
+        sinergiaEntity.setLayouts(new ArrayList<>());
+        sinergiaEntity.setStatus(SinergiaEntity.SinergiaEntityStatus.PUBLISHED);
 
         SinergiaWorkflow dummyWorkflow = createDummyWorkflow();
-        zoonEntity.getWorkflows().add(dummyWorkflow);
-        zoonEntity.setDefaultWorkflowId(dummyWorkflow.getId());
+        sinergiaEntity.getWorkflows().add(dummyWorkflow);
+        sinergiaEntity.setDefaultWorkflowId(dummyWorkflow.getId());
 
         Workflow2Entity workflow2Entity = new Workflow2Entity();
         workflow2Entity.setId(new ObjectId());
@@ -270,16 +270,16 @@ class SinergiaEntityUseCaseTest extends TestContainersManagerLight {
         workflow2EntityUseCase.create(workflow2Entity, MOCK_TENANT_ID, CURRENT_USER);
 
         // When
-        SinergiaEntity createdEntity = zoonEntityUseCase.create(zoonEntity, MOCK_TENANT_ID, CURRENT_USER);
+        SinergiaEntity createdEntity = sinergiaEntityUseCase.create(sinergiaEntity, MOCK_TENANT_ID, CURRENT_USER);
 
         // Then
         assertThat(createdEntity).isNotNull();
         assertThat(createdEntity.getId()).isNotNull();
         assertThat(createdEntity.getEntityName()).isEqualTo("Test Entity target");
-        assertThat(createdEntity.getStatus()).isEqualTo(SinergiaEntity.ZoonEntityStatus.PUBLISHED);
+        assertThat(createdEntity.getStatus()).isEqualTo(SinergiaEntity.SinergiaEntityStatus.PUBLISHED);
 
-        SinergiaEntityHierarchyList hierarchyList = zoonEntityHierarchyListUseCase.findByEntityId(createdEntity.getId(), MOCK_TENANT_ID);
-        List<SinergiaEntityHierarchyList> hierarchyListByChildId = zoonEntityHierarchyListUseCase.findByChildId(createdEntity.getId(), MOCK_TENANT_ID);
+        SinergiaEntityHierarchyList hierarchyList = sinergiaEntityHierarchyListUseCase.findByEntityId(createdEntity.getId(), MOCK_TENANT_ID);
+        List<SinergiaEntityHierarchyList> hierarchyListByChildId = sinergiaEntityHierarchyListUseCase.findByChildId(createdEntity.getId(), MOCK_TENANT_ID);
 
         assertThat(hierarchyList).isNotNull();
         assertThat(hierarchyList.getChildrenIds()).isEmpty();
@@ -288,39 +288,39 @@ class SinergiaEntityUseCaseTest extends TestContainersManagerLight {
 
     @Test
     @DisplayName("Create - leaf Entity - Should Return Ok")
-    void createZoonEntityTest_leafEntity_shouldReturnOk() {
+    void createSinergiaEntityTest_leafEntity_shouldReturnOk() {
 
-        SinergiaEntity zoonEntity = new SinergiaEntity();
-        zoonEntity.setId(testId(14)); // 24 char ok
-        zoonEntity.setEntityName("Test Entity target number 2");
-        zoonEntity.setTenantId(MOCK_TENANT_ID);
-        zoonEntity.setParentId(testId(2));
-        zoonEntity.setCustom(false);
-        zoonEntity.setLabelSingle(new Multilingual("Test Entity IT target", "Test Entity EN target"));
-        zoonEntity.setLabelMulti(new Multilingual("Test Entities IT target", "Test Entities EN target"));
-        zoonEntity.setIcon("icon target");
-        zoonEntity.setColor("color target");
-        zoonEntity.setSearchable(true);
-        zoonEntity.setValidationRuleId(testId(1));
-        zoonEntity.setSecurityRuleId(testId(2));
-        zoonEntity.setTitleRuleId(testId(3));
-        zoonEntity.setTemplateHtml(SinergiaEntity.ZoonEntityTemplate.ENTITY);
-        zoonEntity.setJsScript("jsScript");
-        zoonEntity.setDefaultLayoutId(testId(5));
-        zoonEntity.setDefaultWorkflowId(testId(6));
-        zoonEntity.setProperties(new ArrayList<>());
-        zoonEntity.setContents(new ArrayList<>());
-        zoonEntity.setPermissions(new ArrayList<>());
-        zoonEntity.setActions(new ArrayList<>());
-        zoonEntity.setTasks(new ArrayList<>());
-        zoonEntity.setPolicies(new ArrayList<>());
-        zoonEntity.setWorkflows(new ArrayList<>());
-        zoonEntity.setLayouts(new ArrayList<>());
-        zoonEntity.setStatus(SinergiaEntity.ZoonEntityStatus.PUBLISHED);
+        SinergiaEntity sinergiaEntity = new SinergiaEntity();
+        sinergiaEntity.setId(testId(14)); // 24 char ok
+        sinergiaEntity.setEntityName("Test Entity target number 2");
+        sinergiaEntity.setTenantId(MOCK_TENANT_ID);
+        sinergiaEntity.setParentId(testId(2));
+        sinergiaEntity.setCustom(false);
+        sinergiaEntity.setLabelSingle(new Multilingual("Test Entity IT target", "Test Entity EN target"));
+        sinergiaEntity.setLabelMulti(new Multilingual("Test Entities IT target", "Test Entities EN target"));
+        sinergiaEntity.setIcon("icon target");
+        sinergiaEntity.setColor("color target");
+        sinergiaEntity.setSearchable(true);
+        sinergiaEntity.setValidationRuleId(testId(1));
+        sinergiaEntity.setSecurityRuleId(testId(2));
+        sinergiaEntity.setTitleRuleId(testId(3));
+        sinergiaEntity.setTemplateHtml(SinergiaEntity.SinergiaEntityTemplate.ENTITY);
+        sinergiaEntity.setJsScript("jsScript");
+        sinergiaEntity.setDefaultLayoutId(testId(5));
+        sinergiaEntity.setDefaultWorkflowId(testId(6));
+        sinergiaEntity.setProperties(new ArrayList<>());
+        sinergiaEntity.setContents(new ArrayList<>());
+        sinergiaEntity.setPermissions(new ArrayList<>());
+        sinergiaEntity.setActions(new ArrayList<>());
+        sinergiaEntity.setTasks(new ArrayList<>());
+        sinergiaEntity.setPolicies(new ArrayList<>());
+        sinergiaEntity.setWorkflows(new ArrayList<>());
+        sinergiaEntity.setLayouts(new ArrayList<>());
+        sinergiaEntity.setStatus(SinergiaEntity.SinergiaEntityStatus.PUBLISHED);
 
         SinergiaWorkflow dummyWorkflow = createDummyWorkflow();
-        zoonEntity.getWorkflows().add(dummyWorkflow);
-        zoonEntity.setDefaultWorkflowId(dummyWorkflow.getId());
+        sinergiaEntity.getWorkflows().add(dummyWorkflow);
+        sinergiaEntity.setDefaultWorkflowId(dummyWorkflow.getId());
 
         Workflow2Entity workflow2Entity = new Workflow2Entity();
         workflow2Entity.setId(new ObjectId());
@@ -328,15 +328,15 @@ class SinergiaEntityUseCaseTest extends TestContainersManagerLight {
         workflow2EntityUseCase.create(workflow2Entity, MOCK_TENANT_ID, CURRENT_USER);
 
         // When
-        SinergiaEntity createdEntity = zoonEntityUseCase.create(zoonEntity, MOCK_TENANT_ID, CURRENT_USER);
+        SinergiaEntity createdEntity = sinergiaEntityUseCase.create(sinergiaEntity, MOCK_TENANT_ID, CURRENT_USER);
 
         // Then
         assertThat(createdEntity).isNotNull();
         assertThat(createdEntity.getId()).isNotNull();
         assertThat(createdEntity.getEntityName()).isEqualTo("Test Entity target number 2");
 
-        SinergiaEntityHierarchyList hierarchyList = zoonEntityHierarchyListUseCase.findByEntityId(createdEntity.getId(), MOCK_TENANT_ID);
-        List<SinergiaEntityHierarchyList> hierarchyListByChildId = zoonEntityHierarchyListUseCase.findByChildId(createdEntity.getId(), MOCK_TENANT_ID);
+        SinergiaEntityHierarchyList hierarchyList = sinergiaEntityHierarchyListUseCase.findByEntityId(createdEntity.getId(), MOCK_TENANT_ID);
+        List<SinergiaEntityHierarchyList> hierarchyListByChildId = sinergiaEntityHierarchyListUseCase.findByChildId(createdEntity.getId(), MOCK_TENANT_ID);
 
         assertThat(hierarchyList).isNotNull();
         assertThat(hierarchyList.getChildrenIds()).isEmpty();
@@ -345,46 +345,46 @@ class SinergiaEntityUseCaseTest extends TestContainersManagerLight {
 
     @Test
     @DisplayName("Create - Draft Entity - Should Return Ok")
-    void createZoonEntityTest_DraftEntity_ShouldReturnOk() {
-        SinergiaEntity zoonEntity = new SinergiaEntity();
-        zoonEntity.setEntityName("Test Entity target");
-        zoonEntity.setId(testId(14)); // 24 char ok
-        zoonEntity.setTenantId(MOCK_TENANT_ID);
-        zoonEntity.setParentId(null);
-        zoonEntity.setCustom(false);
-        zoonEntity.setLabelSingle(new Multilingual("Test Entity IT target", "Test Entity EN target"));
-        zoonEntity.setLabelMulti(new Multilingual("Test Entities IT target", "Test Entities EN target"));
-        zoonEntity.setIcon("icon target");
-        zoonEntity.setColor("color target");
-        zoonEntity.setSearchable(true);
-        zoonEntity.setValidationRuleId(testId(1));
-        zoonEntity.setSecurityRuleId(testId(2));
-        zoonEntity.setTitleRuleId(testId(3));
-        zoonEntity.setTemplateHtml(SinergiaEntity.ZoonEntityTemplate.ENTITY);
-        zoonEntity.setJsScript("jsScript");
-        zoonEntity.setDefaultLayoutId(testId(5));
-        zoonEntity.setDefaultWorkflowId(testId(6));
-        zoonEntity.setProperties(new ArrayList<>());
-        zoonEntity.setContents(new ArrayList<>());
-        zoonEntity.setPermissions(new ArrayList<>());
-        zoonEntity.setActions(new ArrayList<>());
-        zoonEntity.setTasks(new ArrayList<>());
-        zoonEntity.setPolicies(new ArrayList<>());
-        zoonEntity.setWorkflows(new ArrayList<>());
-        zoonEntity.setLayouts(new ArrayList<>());
-        zoonEntity.setStatus(SinergiaEntity.ZoonEntityStatus.DRAFT);
+    void createSinergiaEntityTest_DraftEntity_ShouldReturnOk() {
+        SinergiaEntity sinergiaEntity = new SinergiaEntity();
+        sinergiaEntity.setEntityName("Test Entity target");
+        sinergiaEntity.setId(testId(14)); // 24 char ok
+        sinergiaEntity.setTenantId(MOCK_TENANT_ID);
+        sinergiaEntity.setParentId(null);
+        sinergiaEntity.setCustom(false);
+        sinergiaEntity.setLabelSingle(new Multilingual("Test Entity IT target", "Test Entity EN target"));
+        sinergiaEntity.setLabelMulti(new Multilingual("Test Entities IT target", "Test Entities EN target"));
+        sinergiaEntity.setIcon("icon target");
+        sinergiaEntity.setColor("color target");
+        sinergiaEntity.setSearchable(true);
+        sinergiaEntity.setValidationRuleId(testId(1));
+        sinergiaEntity.setSecurityRuleId(testId(2));
+        sinergiaEntity.setTitleRuleId(testId(3));
+        sinergiaEntity.setTemplateHtml(SinergiaEntity.SinergiaEntityTemplate.ENTITY);
+        sinergiaEntity.setJsScript("jsScript");
+        sinergiaEntity.setDefaultLayoutId(testId(5));
+        sinergiaEntity.setDefaultWorkflowId(testId(6));
+        sinergiaEntity.setProperties(new ArrayList<>());
+        sinergiaEntity.setContents(new ArrayList<>());
+        sinergiaEntity.setPermissions(new ArrayList<>());
+        sinergiaEntity.setActions(new ArrayList<>());
+        sinergiaEntity.setTasks(new ArrayList<>());
+        sinergiaEntity.setPolicies(new ArrayList<>());
+        sinergiaEntity.setWorkflows(new ArrayList<>());
+        sinergiaEntity.setLayouts(new ArrayList<>());
+        sinergiaEntity.setStatus(SinergiaEntity.SinergiaEntityStatus.DRAFT);
 
         // When
-        SinergiaEntity createdEntity = zoonEntityUseCase.create(zoonEntity, MOCK_TENANT_ID, CURRENT_USER);
+        SinergiaEntity createdEntity = sinergiaEntityUseCase.create(sinergiaEntity, MOCK_TENANT_ID, CURRENT_USER);
 
         // Then
         assertThat(createdEntity).isNotNull();
         assertThat(createdEntity.getId()).isNotNull();
         assertThat(createdEntity.getEntityName()).isEqualTo("Test Entity target");
-        assertThat(createdEntity.getStatus()).isEqualTo(SinergiaEntity.ZoonEntityStatus.DRAFT);
+        assertThat(createdEntity.getStatus()).isEqualTo(SinergiaEntity.SinergiaEntityStatus.DRAFT);
 
-        SinergiaEntityHierarchyList hierarchyList = zoonEntityHierarchyListUseCase.findByEntityId(createdEntity.getId(), MOCK_TENANT_ID);
-        List<SinergiaEntityHierarchyList> hierarchyListByChildId = zoonEntityHierarchyListUseCase.findByChildId(createdEntity.getId(), MOCK_TENANT_ID);
+        SinergiaEntityHierarchyList hierarchyList = sinergiaEntityHierarchyListUseCase.findByEntityId(createdEntity.getId(), MOCK_TENANT_ID);
+        List<SinergiaEntityHierarchyList> hierarchyListByChildId = sinergiaEntityHierarchyListUseCase.findByChildId(createdEntity.getId(), MOCK_TENANT_ID);
 
         assertThat(hierarchyList).isNotNull();
         assertThat(hierarchyList.getChildrenIds()).isEmpty();
@@ -393,83 +393,83 @@ class SinergiaEntityUseCaseTest extends TestContainersManagerLight {
 
     @Test
     @DisplayName("Create - With Non Existing ParentId - Should Throw ResourceNotFoundBusinessException")
-    void createZoonEntityTest_withNonExistingParentId_shouldThrowResourceNotFoundBusinessException() {
+    void createSinergiaEntityTest_withNonExistingParentId_shouldThrowResourceNotFoundBusinessException() {
 
-        SinergiaEntity zoonEntity = new SinergiaEntity();
-        zoonEntity.setEntityName("Test Entity target number 3");
-        zoonEntity.setId(testId(14)); // 24 char ok
-        zoonEntity.setTenantId(MOCK_TENANT_ID);
-        zoonEntity.setParentId(testId(99));
-        zoonEntity.setCustom(false);
-        zoonEntity.setLabelSingle(new Multilingual("Test Entity IT target", "Test Entity EN target"));
-        zoonEntity.setLabelMulti(new Multilingual("Test Entities IT target", "Test Entities EN target"));
-        zoonEntity.setIcon("icon target");
-        zoonEntity.setColor("color target");
-        zoonEntity.setSearchable(true);
-        zoonEntity.setValidationRuleId(testId(1));
-        zoonEntity.setSecurityRuleId(testId(2));
-        zoonEntity.setTitleRuleId(testId(3));
-        zoonEntity.setTemplateHtml(SinergiaEntity.ZoonEntityTemplate.ENTITY);
-        zoonEntity.setJsScript("jsScript");
-        zoonEntity.setDefaultLayoutId(testId(5));
-        zoonEntity.setDefaultWorkflowId(testId(6));
-        zoonEntity.setProperties(new ArrayList<>());
-        zoonEntity.setContents(new ArrayList<>());
-        zoonEntity.setPermissions(new ArrayList<>());
-        zoonEntity.setActions(new ArrayList<>());
-        zoonEntity.setTasks(new ArrayList<>());
-        zoonEntity.setPolicies(new ArrayList<>());
-        zoonEntity.setWorkflows(new ArrayList<>());
-        zoonEntity.setLayouts(new ArrayList<>());
-        zoonEntity.setStatus(SinergiaEntity.ZoonEntityStatus.DRAFT);
+        SinergiaEntity sinergiaEntity = new SinergiaEntity();
+        sinergiaEntity.setEntityName("Test Entity target number 3");
+        sinergiaEntity.setId(testId(14)); // 24 char ok
+        sinergiaEntity.setTenantId(MOCK_TENANT_ID);
+        sinergiaEntity.setParentId(testId(99));
+        sinergiaEntity.setCustom(false);
+        sinergiaEntity.setLabelSingle(new Multilingual("Test Entity IT target", "Test Entity EN target"));
+        sinergiaEntity.setLabelMulti(new Multilingual("Test Entities IT target", "Test Entities EN target"));
+        sinergiaEntity.setIcon("icon target");
+        sinergiaEntity.setColor("color target");
+        sinergiaEntity.setSearchable(true);
+        sinergiaEntity.setValidationRuleId(testId(1));
+        sinergiaEntity.setSecurityRuleId(testId(2));
+        sinergiaEntity.setTitleRuleId(testId(3));
+        sinergiaEntity.setTemplateHtml(SinergiaEntity.SinergiaEntityTemplate.ENTITY);
+        sinergiaEntity.setJsScript("jsScript");
+        sinergiaEntity.setDefaultLayoutId(testId(5));
+        sinergiaEntity.setDefaultWorkflowId(testId(6));
+        sinergiaEntity.setProperties(new ArrayList<>());
+        sinergiaEntity.setContents(new ArrayList<>());
+        sinergiaEntity.setPermissions(new ArrayList<>());
+        sinergiaEntity.setActions(new ArrayList<>());
+        sinergiaEntity.setTasks(new ArrayList<>());
+        sinergiaEntity.setPolicies(new ArrayList<>());
+        sinergiaEntity.setWorkflows(new ArrayList<>());
+        sinergiaEntity.setLayouts(new ArrayList<>());
+        sinergiaEntity.setStatus(SinergiaEntity.SinergiaEntityStatus.DRAFT);
 
         Assertions.assertThrows(ResourceNotFoundBusinessException.class, () ->
-                zoonEntityUseCase.create(zoonEntity, MOCK_TENANT_ID, CURRENT_USER)
+                sinergiaEntityUseCase.create(sinergiaEntity, MOCK_TENANT_ID, CURRENT_USER)
         );
     }
 
     @Test
     @DisplayName("Create - With Blank Collection Name Should Return IllegalArgumentException")
-    void createZoonEntityTest_withBlankCollectionNameShouldReturnIllegalArgumentException() {
-        SinergiaEntity zoonEntity = new SinergiaEntity();
-        zoonEntity.setEntityName("Test Entity target");
-        zoonEntity.setId(testId(14)); // 24 char ok
-        zoonEntity.setTenantId(MOCK_TENANT_ID);
-        zoonEntity.setParentId(null);
-        zoonEntity.setCustom(false);
-        zoonEntity.setLabelSingle(new Multilingual("Test Entity IT target", "Test Entity EN target"));
-        zoonEntity.setLabelMulti(new Multilingual("Test Entities IT target", "Test Entities EN target"));
-        zoonEntity.setIcon("icon target");
-        zoonEntity.setColor("color target");
-        zoonEntity.setSearchable(true);
-        zoonEntity.setValidationRuleId(testId(1));
-        zoonEntity.setSecurityRuleId(testId(2));
-        zoonEntity.setTitleRuleId(testId(3));
-        zoonEntity.setTemplateHtml(SinergiaEntity.ZoonEntityTemplate.ENTITY);
-        zoonEntity.setJsScript("jsScript");
-        zoonEntity.setDefaultLayoutId(testId(5));
-        zoonEntity.setDefaultWorkflowId(testId(6));
-        zoonEntity.setProperties(new ArrayList<>());
-        zoonEntity.setContents(new ArrayList<>());
-        zoonEntity.setPermissions(new ArrayList<>());
-        zoonEntity.setActions(new ArrayList<>());
-        zoonEntity.setTasks(new ArrayList<>());
-        zoonEntity.setPolicies(new ArrayList<>());
-        zoonEntity.setWorkflows(new ArrayList<>());
-        zoonEntity.setLayouts(new ArrayList<>());
+    void createSinergiaEntityTest_withBlankCollectionNameShouldReturnIllegalArgumentException() {
+        SinergiaEntity sinergiaEntity = new SinergiaEntity();
+        sinergiaEntity.setEntityName("Test Entity target");
+        sinergiaEntity.setId(testId(14)); // 24 char ok
+        sinergiaEntity.setTenantId(MOCK_TENANT_ID);
+        sinergiaEntity.setParentId(null);
+        sinergiaEntity.setCustom(false);
+        sinergiaEntity.setLabelSingle(new Multilingual("Test Entity IT target", "Test Entity EN target"));
+        sinergiaEntity.setLabelMulti(new Multilingual("Test Entities IT target", "Test Entities EN target"));
+        sinergiaEntity.setIcon("icon target");
+        sinergiaEntity.setColor("color target");
+        sinergiaEntity.setSearchable(true);
+        sinergiaEntity.setValidationRuleId(testId(1));
+        sinergiaEntity.setSecurityRuleId(testId(2));
+        sinergiaEntity.setTitleRuleId(testId(3));
+        sinergiaEntity.setTemplateHtml(SinergiaEntity.SinergiaEntityTemplate.ENTITY);
+        sinergiaEntity.setJsScript("jsScript");
+        sinergiaEntity.setDefaultLayoutId(testId(5));
+        sinergiaEntity.setDefaultWorkflowId(testId(6));
+        sinergiaEntity.setProperties(new ArrayList<>());
+        sinergiaEntity.setContents(new ArrayList<>());
+        sinergiaEntity.setPermissions(new ArrayList<>());
+        sinergiaEntity.setActions(new ArrayList<>());
+        sinergiaEntity.setTasks(new ArrayList<>());
+        sinergiaEntity.setPolicies(new ArrayList<>());
+        sinergiaEntity.setWorkflows(new ArrayList<>());
+        sinergiaEntity.setLayouts(new ArrayList<>());
 
         Assertions.assertThrows(IllegalArgumentException.class, () -> {
             // When
-            zoonEntityUseCase.create(zoonEntity, "", CURRENT_USER);
+            sinergiaEntityUseCase.create(sinergiaEntity, "", CURRENT_USER);
         });
     }
 
     @Test
     @DisplayName("Find - With Null ID Should Throw IllegalArgumentException")
-    void findZoonEntityByIdTest_NullIdShouldReturnIllegalArgumentException() {
+    void findSinergiaEntityByIdTest_NullIdShouldReturnIllegalArgumentException() {
 
         ObjectId id = testId(0);
-        SinergiaEntity foundEntity = zoonEntityUseCase.findById(id, MOCK_TENANT_ID);
+        SinergiaEntity foundEntity = sinergiaEntityUseCase.findById(id, MOCK_TENANT_ID);
 
         // Then
         assertThat(foundEntity).isNotNull();
@@ -479,251 +479,251 @@ class SinergiaEntityUseCaseTest extends TestContainersManagerLight {
 
     @Test
     @DisplayName("Find - With Blank Collection Name Should Return IllegalArgumentException")
-    void findZoonEntityByIdTest_withBlankCollectionNameShouldReturnIllegalArgumentException() {
+    void findSinergiaEntityByIdTest_withBlankCollectionNameShouldReturnIllegalArgumentException() {
         ObjectId id = testId(0);
         Assertions.assertThrows(IllegalArgumentException.class, () ->
-                zoonEntityUseCase.findById(id, "")
+                sinergiaEntityUseCase.findById(id, "")
         );
     }
 
     @Test
     @DisplayName("Find - With Null ID Should Throw IllegalArgumentException")
-    void findZoonEntityByIdTest_withNullIdShouldThrowIllegalArgumentException() {
+    void findSinergiaEntityByIdTest_withNullIdShouldThrowIllegalArgumentException() {
         Assertions.assertThrows(IllegalArgumentException.class, () ->
-                zoonEntityUseCase.findById(null, MOCK_TENANT_ID)
+                sinergiaEntityUseCase.findById(null, MOCK_TENANT_ID)
         );
     }
 
     @Test
     @DisplayName("Find - With Non-Existent ID Should Throw ResourceNotFoundBusinessException")
-    void findZoonEntityByIdTest_withNonExistentIdShouldThrowResourceNotFoundBusinessException() {
+    void findSinergiaEntityByIdTest_withNonExistentIdShouldThrowResourceNotFoundBusinessException() {
         ObjectId nonExistentId = testId(14);
         Assertions.assertThrows(ResourceNotFoundBusinessException.class, () ->
-                zoonEntityUseCase.findById(nonExistentId, MOCK_TENANT_ID)
+                sinergiaEntityUseCase.findById(nonExistentId, MOCK_TENANT_ID)
         );
     }
 
     @Test
     @DisplayName("Update - root Entity - Should Return Ok")
-    void updateZoonEntityTest_rootEntity_shouldReturnOk() {
+    void updateSinergiaEntityTest_rootEntity_shouldReturnOk() {
 
         ObjectId id = testId(0);
-        SinergiaEntity zoonEntity = zoonEntityUseCase.findById(id, MOCK_TENANT_ID);
-        zoonEntity.setLabelSingle(new Multilingual("Updated IT", "Updated EN"));
+        SinergiaEntity sinergiaEntity = sinergiaEntityUseCase.findById(id, MOCK_TENANT_ID);
+        sinergiaEntity.setLabelSingle(new Multilingual("Updated IT", "Updated EN"));
 
         // When
-        SinergiaEntity newZoonEntity = zoonEntityUseCase.update(zoonEntity, MOCK_TENANT_ID, CURRENT_USER);
-        SinergiaEntity oldZoonEntity = zoonEntityUseCase.findById(id, MOCK_TENANT_ID);
-        ObjectId oldEntityId = oldZoonEntity.getId();
-        ObjectId newEntityId = newZoonEntity.getId();
+        SinergiaEntity newSinergiaEntity = sinergiaEntityUseCase.update(sinergiaEntity, MOCK_TENANT_ID, CURRENT_USER);
+        SinergiaEntity oldSinergiaEntity = sinergiaEntityUseCase.findById(id, MOCK_TENANT_ID);
+        ObjectId oldEntityId = oldSinergiaEntity.getId();
+        ObjectId newEntityId = newSinergiaEntity.getId();
 
         int oldVersion = mongoDbAdapter.findById(oldEntityId, MOCK_TENANT_ID, COLLECTION_NAME, SinergiaEntityDocument.class)
                 .map(SinergiaEntityDocument::getVersion)
                 .orElse(-1);
-        int newVersion = mongoDbAdapter.findById(newZoonEntity.getId(), MOCK_TENANT_ID, COLLECTION_NAME, SinergiaEntityDocument.class)
+        int newVersion = mongoDbAdapter.findById(newSinergiaEntity.getId(), MOCK_TENANT_ID, COLLECTION_NAME, SinergiaEntityDocument.class)
                 .map(SinergiaEntityDocument::getVersion)
                 .orElse(-1);
 
         // Then
-        assertThat(newZoonEntity).isNotNull();
-        assertThat(oldZoonEntity).isNotNull();
-        assertThat(newZoonEntity.getId()).isNotEqualTo(oldEntityId);
+        assertThat(newSinergiaEntity).isNotNull();
+        assertThat(oldSinergiaEntity).isNotNull();
+        assertThat(newSinergiaEntity.getId()).isNotEqualTo(oldEntityId);
         assertThat(oldEntityId).isEqualTo(id);
-        assertThat(newZoonEntity.getLabelSingle().getIt()).isEqualTo("Updated IT");
-        assertThat(oldZoonEntity.getLabelSingle().getIt()).isEqualTo("Test Entity IT 0");
+        assertThat(newSinergiaEntity.getLabelSingle().getIt()).isEqualTo("Updated IT");
+        assertThat(oldSinergiaEntity.getLabelSingle().getIt()).isEqualTo("Test Entity IT 0");
         assertThat(oldVersion).isNotNegative();
         assertThat(newVersion).isNotNegative();
         assertThat(oldVersion).isLessThan(newVersion);
 
-        SinergiaEntityHierarchyList hierarchyList = zoonEntityHierarchyListUseCase.findByEntityId(newEntityId, MOCK_TENANT_ID);
+        SinergiaEntityHierarchyList hierarchyList = sinergiaEntityHierarchyListUseCase.findByEntityId(newEntityId, MOCK_TENANT_ID);
         assertThat(hierarchyList.getChildrenIds()).hasSize(4);
         Assertions.assertThrows(ResourceNotFoundBusinessException.class, () ->
-                zoonEntityHierarchyListUseCase.findByEntityId(oldEntityId, MOCK_TENANT_ID)
+                sinergiaEntityHierarchyListUseCase.findByEntityId(oldEntityId, MOCK_TENANT_ID)
         );
     }
 
     @Test
     @DisplayName("Update - tree Entity - Should Return Ok")
-    void updateZoonEntityTest_treeEntity_shouldReturnOk() {
+    void updateSinergiaEntityTest_treeEntity_shouldReturnOk() {
 
         ObjectId id = testId(1);
-        SinergiaEntity zoonEntity = zoonEntityUseCase.findById(id, MOCK_TENANT_ID);
-        zoonEntity.setLabelSingle(new Multilingual("Updated IT", "Updated EN"));
+        SinergiaEntity sinergiaEntity = sinergiaEntityUseCase.findById(id, MOCK_TENANT_ID);
+        sinergiaEntity.setLabelSingle(new Multilingual("Updated IT", "Updated EN"));
 
         // When
-        SinergiaEntity newZoonEntity = zoonEntityUseCase.update(zoonEntity, MOCK_TENANT_ID, CURRENT_USER);
-        SinergiaEntity oldZoonEntity = zoonEntityUseCase.findById(id, MOCK_TENANT_ID);
-        ObjectId oldEntityId = oldZoonEntity.getId();
+        SinergiaEntity newSinergiaEntity = sinergiaEntityUseCase.update(sinergiaEntity, MOCK_TENANT_ID, CURRENT_USER);
+        SinergiaEntity oldSinergiaEntity = sinergiaEntityUseCase.findById(id, MOCK_TENANT_ID);
+        ObjectId oldEntityId = oldSinergiaEntity.getId();
 
         int oldVersion = mongoDbAdapter.findById(oldEntityId, MOCK_TENANT_ID, COLLECTION_NAME, SinergiaEntityDocument.class)
                 .map(SinergiaEntityDocument::getVersion)
                 .orElse(-1);
-        int newVersion = mongoDbAdapter.findById(newZoonEntity.getId(), MOCK_TENANT_ID, COLLECTION_NAME, SinergiaEntityDocument.class)
+        int newVersion = mongoDbAdapter.findById(newSinergiaEntity.getId(), MOCK_TENANT_ID, COLLECTION_NAME, SinergiaEntityDocument.class)
                 .map(SinergiaEntityDocument::getVersion)
                 .orElse(-1);
 
         // Then
-        assertThat(newZoonEntity).isNotNull();
-        assertThat(oldZoonEntity).isNotNull();
-        assertThat(newZoonEntity.getId()).isNotEqualTo(oldEntityId);
+        assertThat(newSinergiaEntity).isNotNull();
+        assertThat(oldSinergiaEntity).isNotNull();
+        assertThat(newSinergiaEntity.getId()).isNotEqualTo(oldEntityId);
         assertThat(oldEntityId).isEqualTo(id);
-        assertThat(newZoonEntity.getLabelSingle().getIt()).isEqualTo("Updated IT");
-        assertThat(oldZoonEntity.getLabelSingle().getIt()).isEqualTo("Test Entity IT 1");
+        assertThat(newSinergiaEntity.getLabelSingle().getIt()).isEqualTo("Updated IT");
+        assertThat(oldSinergiaEntity.getLabelSingle().getIt()).isEqualTo("Test Entity IT 1");
         assertThat(oldVersion).isNotNegative();
         assertThat(newVersion).isNotNegative();
         assertThat(oldVersion).isLessThan(newVersion);
 
-        SinergiaEntityHierarchyList hierarchyList = zoonEntityHierarchyListUseCase.findByEntityId(newZoonEntity.getId(), MOCK_TENANT_ID);
+        SinergiaEntityHierarchyList hierarchyList = sinergiaEntityHierarchyListUseCase.findByEntityId(newSinergiaEntity.getId(), MOCK_TENANT_ID);
         assertThat(hierarchyList.getChildrenIds()).hasSize(3);
         Assertions.assertThrows(ResourceNotFoundBusinessException.class, () ->
-                zoonEntityHierarchyListUseCase.findByEntityId(oldEntityId, MOCK_TENANT_ID)
+                sinergiaEntityHierarchyListUseCase.findByEntityId(oldEntityId, MOCK_TENANT_ID)
         );
     }
 
     @Test
     @DisplayName("Update - leaf Entity - Should Return Ok")
-    void updateZoonEntityTest_leafEntity_shouldReturnOk() {
+    void updateSinergiaEntityTest_leafEntity_shouldReturnOk() {
 
         ObjectId id = testId(3);
-        SinergiaEntity zoonEntity = zoonEntityUseCase.findById(id, MOCK_TENANT_ID);
-        zoonEntity.setLabelSingle(new Multilingual("Updated IT", "Updated EN"));
+        SinergiaEntity sinergiaEntity = sinergiaEntityUseCase.findById(id, MOCK_TENANT_ID);
+        sinergiaEntity.setLabelSingle(new Multilingual("Updated IT", "Updated EN"));
 
         // When
-        SinergiaEntity newZoonEntity = zoonEntityUseCase.update(zoonEntity, MOCK_TENANT_ID, CURRENT_USER);
-        SinergiaEntity oldZoonEntity = zoonEntityUseCase.findById(id, MOCK_TENANT_ID);
-        ObjectId oldEntityId = oldZoonEntity.getId();
+        SinergiaEntity newSinergiaEntity = sinergiaEntityUseCase.update(sinergiaEntity, MOCK_TENANT_ID, CURRENT_USER);
+        SinergiaEntity oldSinergiaEntity = sinergiaEntityUseCase.findById(id, MOCK_TENANT_ID);
+        ObjectId oldEntityId = oldSinergiaEntity.getId();
 
         int oldVersion = mongoDbAdapter.findById(oldEntityId, MOCK_TENANT_ID, COLLECTION_NAME, SinergiaEntityDocument.class)
                 .map(SinergiaEntityDocument::getVersion)
                 .orElse(-1);
-        int newVersion = mongoDbAdapter.findById(newZoonEntity.getId(), MOCK_TENANT_ID, COLLECTION_NAME, SinergiaEntityDocument.class)
+        int newVersion = mongoDbAdapter.findById(newSinergiaEntity.getId(), MOCK_TENANT_ID, COLLECTION_NAME, SinergiaEntityDocument.class)
                 .map(SinergiaEntityDocument::getVersion)
                 .orElse(-1);
 
         // Then
-        assertThat(newZoonEntity).isNotNull();
-        assertThat(oldZoonEntity).isNotNull();
-        assertThat(newZoonEntity.getId()).isNotEqualTo(oldEntityId);
+        assertThat(newSinergiaEntity).isNotNull();
+        assertThat(oldSinergiaEntity).isNotNull();
+        assertThat(newSinergiaEntity.getId()).isNotEqualTo(oldEntityId);
         assertThat(oldEntityId).isEqualTo(id);
-        assertThat(newZoonEntity.getLabelSingle().getIt()).isEqualTo("Updated IT");
-        assertThat(oldZoonEntity.getLabelSingle().getIt()).isEqualTo("Test Entity IT 3");
+        assertThat(newSinergiaEntity.getLabelSingle().getIt()).isEqualTo("Updated IT");
+        assertThat(oldSinergiaEntity.getLabelSingle().getIt()).isEqualTo("Test Entity IT 3");
         assertThat(oldVersion).isNotNegative();
         assertThat(newVersion).isNotNegative();
         assertThat(oldVersion).isLessThan(newVersion);
 
-        SinergiaEntityHierarchyList hierarchyList = zoonEntityHierarchyListUseCase.findByEntityId(newZoonEntity.getId(), MOCK_TENANT_ID);
+        SinergiaEntityHierarchyList hierarchyList = sinergiaEntityHierarchyListUseCase.findByEntityId(newSinergiaEntity.getId(), MOCK_TENANT_ID);
         assertThat(hierarchyList.getChildrenIds()).isEmpty();
         Assertions.assertThrows(ResourceNotFoundBusinessException.class, () ->
-                zoonEntityHierarchyListUseCase.findByEntityId(oldEntityId, MOCK_TENANT_ID)
+                sinergiaEntityHierarchyListUseCase.findByEntityId(oldEntityId, MOCK_TENANT_ID)
         );
     }
 
     @Test
     @DisplayName("Update - Draft Entity - Should Return Ok")
-    void updateZoonEntityTest_DraftEntity_ShouldReturnOk() {
+    void updateSinergiaEntityTest_DraftEntity_ShouldReturnOk() {
         ObjectId id = testId(1);
-        SinergiaEntity zoonEntity = zoonEntityUseCase.findById(id, MOCK_TENANT_ID);
-        zoonEntity.setLabelSingle(new Multilingual("Updated IT", "Updated EN"));
-        zoonEntity.setStatus(SinergiaEntity.ZoonEntityStatus.DRAFT);
+        SinergiaEntity sinergiaEntity = sinergiaEntityUseCase.findById(id, MOCK_TENANT_ID);
+        sinergiaEntity.setLabelSingle(new Multilingual("Updated IT", "Updated EN"));
+        sinergiaEntity.setStatus(SinergiaEntity.SinergiaEntityStatus.DRAFT);
 
         // When
-        SinergiaEntity newZoonEntity = zoonEntityUseCase.update(zoonEntity, MOCK_TENANT_ID, CURRENT_USER);
-        SinergiaEntity oldZoonEntity = zoonEntityUseCase.findById(id, MOCK_TENANT_ID);
-        ObjectId oldEntityId = oldZoonEntity.getId();
+        SinergiaEntity newSinergiaEntity = sinergiaEntityUseCase.update(sinergiaEntity, MOCK_TENANT_ID, CURRENT_USER);
+        SinergiaEntity oldSinergiaEntity = sinergiaEntityUseCase.findById(id, MOCK_TENANT_ID);
+        ObjectId oldEntityId = oldSinergiaEntity.getId();
 
-        int newVersion = mongoDbAdapter.findById(newZoonEntity.getId(), MOCK_TENANT_ID, COLLECTION_NAME, SinergiaEntityDocument.class)
+        int newVersion = mongoDbAdapter.findById(newSinergiaEntity.getId(), MOCK_TENANT_ID, COLLECTION_NAME, SinergiaEntityDocument.class)
                 .map(SinergiaEntityDocument::getVersion)
                 .orElse(-1);
 
         // Then
-        assertThat(newZoonEntity).isNotNull();
-        assertThat(oldZoonEntity).isNotNull();
-        assertThat(newZoonEntity.getId()).isEqualTo(oldEntityId);
+        assertThat(newSinergiaEntity).isNotNull();
+        assertThat(oldSinergiaEntity).isNotNull();
+        assertThat(newSinergiaEntity.getId()).isEqualTo(oldEntityId);
         assertThat(oldEntityId).isEqualTo(id);
-        assertThat(newZoonEntity.getLabelSingle().getIt()).isEqualTo("Updated IT");
+        assertThat(newSinergiaEntity.getLabelSingle().getIt()).isEqualTo("Updated IT");
         assertThat(newVersion).isZero();
 
-        SinergiaEntityHierarchyList hierarchyList = zoonEntityHierarchyListUseCase.findByEntityId(newZoonEntity.getId(), MOCK_TENANT_ID);
+        SinergiaEntityHierarchyList hierarchyList = sinergiaEntityHierarchyListUseCase.findByEntityId(newSinergiaEntity.getId(), MOCK_TENANT_ID);
         assertThat(hierarchyList.getChildrenIds()).hasSize(3);
     }
 
     @Test
     @DisplayName("Update - With Blank Collection Name Should Return IllegalArgumentException")
-    void updateZoonEntityTest_withBlankCollectionNameShouldReturnIllegalArgumentException() {
+    void updateSinergiaEntityTest_withBlankCollectionNameShouldReturnIllegalArgumentException() {
         ObjectId id = testId(0);
-        SinergiaEntity zoonEntity = zoonEntityUseCase.findById(id, MOCK_TENANT_ID);
-        zoonEntity.setLabelSingle(new Multilingual("Updated IT", "Updated EN"));
+        SinergiaEntity sinergiaEntity = sinergiaEntityUseCase.findById(id, MOCK_TENANT_ID);
+        sinergiaEntity.setLabelSingle(new Multilingual("Updated IT", "Updated EN"));
 
         Assertions.assertThrows(IllegalArgumentException.class, () -> {
             // When
-            zoonEntityUseCase.update(zoonEntity, "", CURRENT_USER);
+            sinergiaEntityUseCase.update(sinergiaEntity, "", CURRENT_USER);
         });
     }
 
     @Test
     @DisplayName("Update - With Null ID Should Throw IllegalArgumentException")
-    void updateZoonEntityTest_withNullIdShouldThrowIllegalArgumentException() {
-        SinergiaEntity zoonEntity = new SinergiaEntity();
-        zoonEntity.setId(null);
-        zoonEntity.setLabelSingle(new Multilingual("Updated IT", "Updated EN"));
+    void updateSinergiaEntityTest_withNullIdShouldThrowIllegalArgumentException() {
+        SinergiaEntity sinergiaEntity = new SinergiaEntity();
+        sinergiaEntity.setId(null);
+        sinergiaEntity.setLabelSingle(new Multilingual("Updated IT", "Updated EN"));
 
         Assertions.assertThrows(IllegalArgumentException.class, () ->
-                zoonEntityUseCase.update(zoonEntity, MOCK_TENANT_ID, CURRENT_USER)
+                sinergiaEntityUseCase.update(sinergiaEntity, MOCK_TENANT_ID, CURRENT_USER)
         );
     }
 
     @Test
     @DisplayName("Update - With Non-Existent ID Should Throw ResourceNotFoundBusinessException")
-    void updateZoonEntityTest_withNonExistentIdShouldThrowResourceNotFoundBusinessException() {
+    void updateSinergiaEntityTest_withNonExistentIdShouldThrowResourceNotFoundBusinessException() {
         ObjectId nonExistentId = testId(14);
-        SinergiaEntity zoonEntity = new SinergiaEntity();
-        zoonEntity.setId(nonExistentId);
-        zoonEntity.setLabelSingle(new Multilingual("Updated IT", "Updated EN"));
+        SinergiaEntity sinergiaEntity = new SinergiaEntity();
+        sinergiaEntity.setId(nonExistentId);
+        sinergiaEntity.setLabelSingle(new Multilingual("Updated IT", "Updated EN"));
 
         Assertions.assertThrows(ResourceNotFoundBusinessException.class, () ->
-                zoonEntityUseCase.update(zoonEntity, MOCK_TENANT_ID, CURRENT_USER)
+                sinergiaEntityUseCase.update(sinergiaEntity, MOCK_TENANT_ID, CURRENT_USER)
         );
     }
 
     @Test
     @DisplayName("Logical Delete - Should Return Ok")
-    void logicalDeleteZoonEntityTest_shouldReturnOk() {
+    void logicalDeleteSinergiaEntityTest_shouldReturnOk() {
 
         ObjectId id = testId(0);
 
         // When
 
-        zoonEntityUseCase.deleteById(id, MOCK_TENANT_ID, CURRENT_USER);
+        sinergiaEntityUseCase.deleteById(id, MOCK_TENANT_ID, CURRENT_USER);
 
         Assertions.assertThrows(ResourceNotFoundBusinessException.class, () ->
-                zoonEntityHierarchyListUseCase.findByEntityId(id, MOCK_TENANT_ID)
+                sinergiaEntityHierarchyListUseCase.findByEntityId(id, MOCK_TENANT_ID)
         );
-        assertThat(zoonEntityHierarchyListUseCase.findByChildId(id, MOCK_TENANT_ID)).isEmpty();
+        assertThat(sinergiaEntityHierarchyListUseCase.findByChildId(id, MOCK_TENANT_ID)).isEmpty();
     }
 
     @Test
     @DisplayName("Logical Delete - With Blank Collection Name Should Return IllegalArgumentException")
-    void logicalDeleteZoonEntityTest_withBlankCollectionNameShouldReturnIllegalArgumentException() {
+    void logicalDeleteSinergiaEntityTest_withBlankCollectionNameShouldReturnIllegalArgumentException() {
         ObjectId id = testId(0);
         Assertions.assertThrows(IllegalArgumentException.class, () ->
-                zoonEntityUseCase.deleteById(id, "", CURRENT_USER)
+                sinergiaEntityUseCase.deleteById(id, "", CURRENT_USER)
         );
     }
 
     @Test
     @DisplayName("Logical Delete - With Null ID Should Throw IllegalArgumentException")
-    void logicalDeleteZoonEntityTest_withNullIdShouldThrowIllegalArgumentException() {
+    void logicalDeleteSinergiaEntityTest_withNullIdShouldThrowIllegalArgumentException() {
         Assertions.assertThrows(IllegalArgumentException.class, () ->
-                zoonEntityUseCase.deleteById(null, MOCK_TENANT_ID, CURRENT_USER)
+                sinergiaEntityUseCase.deleteById(null, MOCK_TENANT_ID, CURRENT_USER)
         );
     }
 
     @Test
     @DisplayName("Logical Delete - With Non-Existent ID Should Throw ResourceNotFoundBusinessException")
-    void logicalDeleteZoonEntityTest_withNonExistentIdShouldThrowResourceNotFoundBusinessException() {
+    void logicalDeleteSinergiaEntityTest_withNonExistentIdShouldThrowResourceNotFoundBusinessException() {
         ObjectId nonExistentId = testId(15);
         Assertions.assertThrows(ResourceNotFoundBusinessException.class, () ->
-                zoonEntityUseCase.deleteById(nonExistentId, MOCK_TENANT_ID, CURRENT_USER)
+                sinergiaEntityUseCase.deleteById(nonExistentId, MOCK_TENANT_ID, CURRENT_USER)
         );
     }
 
@@ -732,7 +732,7 @@ class SinergiaEntityUseCaseTest extends TestContainersManagerLight {
     void findAllZoonEntitiesTest_shouldReturnAllEntities() {
 
         // When
-        List<SinergiaEntityResponseDTO> allZoonEntities = zoonEntityUseCase.findAll(MOCK_TENANT_ID);
+        List<SinergiaEntityResponseDTO> allZoonEntities = sinergiaEntityUseCase.findAll(MOCK_TENANT_ID);
 
         // Then
         assertThat(allZoonEntities).hasSize(6);
@@ -742,7 +742,7 @@ class SinergiaEntityUseCaseTest extends TestContainersManagerLight {
     @DisplayName("Find All - With Blank Collection Name Should Return IllegalArgumentException")
     void findAllZoonEntitiesTest_withBlankCollectionNameShouldReturnIllegalArgumentException() {
         Assertions.assertThrows(IllegalArgumentException.class, () ->
-                zoonEntityUseCase.findAll("")
+                sinergiaEntityUseCase.findAll("")
         );
     }
 
@@ -760,7 +760,7 @@ class SinergiaEntityUseCaseTest extends TestContainersManagerLight {
         searchCriteria.setPageSize(Integer.MAX_VALUE);
 
         // When
-        SearchResults<SinergiaEntity> entities = zoonEntityUseCase.search(searchCriteria, MOCK_TENANT_ID);
+        SearchResults<SinergiaEntity> entities = sinergiaEntityUseCase.search(searchCriteria, MOCK_TENANT_ID);
 
         // Then
         assertThat(entities.getItems()).hasSize(2);
@@ -781,7 +781,7 @@ class SinergiaEntityUseCaseTest extends TestContainersManagerLight {
         searchCriteria.setPageSize(Integer.MAX_VALUE);
 
         // When
-        SearchResults<SinergiaEntity> entities = zoonEntityUseCase.search(searchCriteria, MOCK_TENANT_ID);
+        SearchResults<SinergiaEntity> entities = sinergiaEntityUseCase.search(searchCriteria, MOCK_TENANT_ID);
 
         // Then
         assertThat(entities.getItems()).isEmpty();
@@ -789,27 +789,27 @@ class SinergiaEntityUseCaseTest extends TestContainersManagerLight {
 
     @Test
     @DisplayName("Find by Name - Should Return Entity by Name")
-    void findZoonEntityByNameTest_shouldReturnOk() {
+    void findSinergiaEntityByNameTest_shouldReturnOk() {
         // Given
         String entityName = "Test Entity 0";
 
         // When
-        SinergiaEntity zoonEntity = zoonEntityUseCase.findByNameAndVersion(entityName, 0, MOCK_TENANT_ID);
+        SinergiaEntity sinergiaEntity = sinergiaEntityUseCase.findByNameAndVersion(entityName, 0, MOCK_TENANT_ID);
 
         // Then
-        assertThat(zoonEntity.getEntityName()).isEqualTo(entityName);
+        assertThat(sinergiaEntity.getEntityName()).isEqualTo(entityName);
     }
 
     @Test
     @DisplayName("Find by Name - With Non-Existent Name Should Return Empty Optional")
-    void findZoonEntityByNameTest_withNonExistentName_shouldReturnEmptyOptional() {
+    void findSinergiaEntityByNameTest_withNonExistentName_shouldReturnEmptyOptional() {
         // Given
         String nonExistentName = "Non Existent Entity";
         // Then
         Assertions.assertThrows(
                 ResourceNotFoundBusinessException.class,
                 () ->
-                        zoonEntityUseCase.findByNameAndVersion(nonExistentName, 0, MOCK_TENANT_ID)
+                        sinergiaEntityUseCase.findByNameAndVersion(nonExistentName, 0, MOCK_TENANT_ID)
 
         );
     }
@@ -818,9 +818,9 @@ class SinergiaEntityUseCaseTest extends TestContainersManagerLight {
     @DisplayName("Search - Should Return Ok")
     void searchZoonEntitiesTest_shouldReturnOk() {
 
-        SinergiaEntity oldZoonEntity = zoonEntityUseCase.findById(testId(0), MOCK_TENANT_ID);
-        oldZoonEntity.setLabelSingle(new Multilingual("Updated IT", "Updated EN"));
-        zoonEntityUseCase.update(oldZoonEntity, MOCK_TENANT_ID, CURRENT_USER);
+        SinergiaEntity oldSinergiaEntity = sinergiaEntityUseCase.findById(testId(0), MOCK_TENANT_ID);
+        oldSinergiaEntity.setLabelSingle(new Multilingual("Updated IT", "Updated EN"));
+        sinergiaEntityUseCase.update(oldSinergiaEntity, MOCK_TENANT_ID, CURRENT_USER);
 
         SearchCriteria searchCriteria = new SearchCriteria();
         SearchFilter searchFilter = new SearchFilter("entityName", SearchOperationType.EQ, SearchLogicalCondition.AND, "Test Entity 0");
@@ -828,7 +828,7 @@ class SinergiaEntityUseCaseTest extends TestContainersManagerLight {
         searchCriteria.setSortOrder(new SearchSortOrder("creationDate", SearchSortDirection.ASC));
         searchCriteria.setPageNumber(0);
         searchCriteria.setPageSize(Integer.MAX_VALUE);
-        SearchResults<SinergiaEntity> searchResults = zoonEntityUseCase.search(searchCriteria, MOCK_TENANT_ID);
+        SearchResults<SinergiaEntity> searchResults = sinergiaEntityUseCase.search(searchCriteria, MOCK_TENANT_ID);
 
         // Then
         assertThat(searchResults.getItems()).hasSize(1);
@@ -840,7 +840,7 @@ class SinergiaEntityUseCaseTest extends TestContainersManagerLight {
     @DisplayName("Get Components by Entity ID - Should Return Ok")
     void getComponentsByEntityIdTest_shouldReturnOk() {
         ObjectId entityId = testId(2);
-        List<ComponentDTO> components = zoonEntityUseCase.getComponentsByEntityId(entityId, MOCK_TENANT_ID);
+        List<ComponentDTO> components = sinergiaEntityUseCase.getComponentsByEntityId(entityId, MOCK_TENANT_ID);
 
         // Then
         assertThat(components).hasSize(3);
@@ -855,7 +855,7 @@ class SinergiaEntityUseCaseTest extends TestContainersManagerLight {
     void getComponentsByEntityIdTest_withNonExistentEntityId_shouldThrowResourceNotFoundBusinessException() {
         ObjectId nonExistentId = testId(99);
         Assertions.assertThrows(ResourceNotFoundBusinessException.class, () ->
-                zoonEntityUseCase.getComponentsByEntityId(nonExistentId, MOCK_TENANT_ID)
+                sinergiaEntityUseCase.getComponentsByEntityId(nonExistentId, MOCK_TENANT_ID)
         );
     }
 
@@ -863,7 +863,7 @@ class SinergiaEntityUseCaseTest extends TestContainersManagerLight {
     @DisplayName("Get Components by Entity ID - Null ID - Should Throw IllegalArgumentException")
     void getComponentsByEntityIdTest_withNullId_shouldThrowIllegalArgumentException() {
         Assertions.assertThrows(IllegalArgumentException.class, () ->
-                zoonEntityUseCase.getComponentsByEntityId(null, MOCK_TENANT_ID)
+                sinergiaEntityUseCase.getComponentsByEntityId(null, MOCK_TENANT_ID)
         );
     }
 
@@ -872,7 +872,7 @@ class SinergiaEntityUseCaseTest extends TestContainersManagerLight {
     void getComponentsByEntityIdTest_withNullDbName_shouldThrowIllegalArgumentException() {
         ObjectId entityId = testId(2);
         Assertions.assertThrows(IllegalArgumentException.class, () ->
-                zoonEntityUseCase.getComponentsByEntityId(entityId, null)
+                sinergiaEntityUseCase.getComponentsByEntityId(entityId, null)
         );
     }
 
@@ -881,7 +881,7 @@ class SinergiaEntityUseCaseTest extends TestContainersManagerLight {
     void getComponentsByEntityIdTest_withBlankDbName_shouldThrowIllegalArgumentException() {
         ObjectId entityId = testId(2);
         Assertions.assertThrows(IllegalArgumentException.class, () ->
-                zoonEntityUseCase.getComponentsByEntityId(entityId, "")
+                sinergiaEntityUseCase.getComponentsByEntityId(entityId, "")
         );
     }
 
@@ -889,7 +889,7 @@ class SinergiaEntityUseCaseTest extends TestContainersManagerLight {
     @DisplayName("Get Contents - Should Return Ok")
     void getContentsTest_shouldReturnOk() {
 
-        List<SinergiaEntityResponseDTO> entities = zoonEntityUseCase.getContents("mockTenantId");
+        List<SinergiaEntityResponseDTO> entities = sinergiaEntityUseCase.getContents("mockTenantId");
 
         assertThat(entities).hasSize(1);
         assertThat(entities.stream().anyMatch(e -> e.getId().equals(testId(25).toHexString()))).isTrue();
@@ -899,7 +899,7 @@ class SinergiaEntityUseCaseTest extends TestContainersManagerLight {
     @DisplayName("Get Contents - With Blank Db Name - Should Throw IllegalArgumentException")
     void getContentsTest_withBlankDbName_shouldThrowIllegalArgumentException() {
         Assertions.assertThrows(IllegalArgumentException.class, () ->
-                zoonEntityUseCase.getContents("")
+                sinergiaEntityUseCase.getContents("")
         );
     }
 
@@ -907,7 +907,7 @@ class SinergiaEntityUseCaseTest extends TestContainersManagerLight {
     @DisplayName("Get Contents - With Null Db Name - Should Throw IllegalArgumentException")
     void getContentsTest_withNullDbName_shouldThrowIllegalArgumentException() {
         Assertions.assertThrows(IllegalArgumentException.class, () ->
-                zoonEntityUseCase.getContents(null)
+                sinergiaEntityUseCase.getContents(null)
         );
     }
 
@@ -917,7 +917,7 @@ class SinergiaEntityUseCaseTest extends TestContainersManagerLight {
     void  updateStatusTest_DraftToPublic_ShouldReturnOk() {
         ObjectId id = testId(1);
 
-        SinergiaEntity zoonEntity = zoonEntityUseCase.findById(id, MOCK_TENANT_ID);
+        SinergiaEntity sinergiaEntity = sinergiaEntityUseCase.findById(id, MOCK_TENANT_ID);
 
         SinergiaWorkflow dummyWorkflow = createDummyWorkflow();
         dummyWorkflow.setEntityId(id);
@@ -928,21 +928,21 @@ class SinergiaEntityUseCaseTest extends TestContainersManagerLight {
         workflow2Entity.setChildrenIds(List.of(id));
         workflow2EntityUseCase.create(workflow2Entity, MOCK_TENANT_ID, CURRENT_USER);
 
-        zoonEntity.getWorkflows().add(dummyWorkflow);
-        zoonEntity.setDefaultWorkflowId(dummyWorkflow.getId());
-        SinergiaEntity updated = zoonEntityUseCase.update(zoonEntity, MOCK_TENANT_ID, CURRENT_USER);
+        sinergiaEntity.getWorkflows().add(dummyWorkflow);
+        sinergiaEntity.setDefaultWorkflowId(dummyWorkflow.getId());
+        SinergiaEntity updated = sinergiaEntityUseCase.update(sinergiaEntity, MOCK_TENANT_ID, CURRENT_USER);
 
         ObjectId updatedId = updated.getId();
-        updated.setStatus(SinergiaEntity.ZoonEntityStatus.DRAFT);
-        zoonEntityUseCase.simpleUpdate(updated, MOCK_TENANT_ID, CURRENT_USER);
+        updated.setStatus(SinergiaEntity.SinergiaEntityStatus.DRAFT);
+        sinergiaEntityUseCase.simpleUpdate(updated, MOCK_TENANT_ID, CURRENT_USER);
 
         // When
-        SinergiaEntity updatedEntity = zoonEntityUseCase.updateStatus(updatedId, SinergiaEntity.ZoonEntityStatus.PUBLISHED.getValue(), MOCK_TENANT_ID, CURRENT_USER);
+        SinergiaEntity updatedEntity = sinergiaEntityUseCase.updateStatus(updatedId, SinergiaEntity.SinergiaEntityStatus.PUBLISHED.getValue(), MOCK_TENANT_ID, CURRENT_USER);
 
         // Then
         assertThat(updatedEntity).isNotNull();
         assertThat(updatedEntity.getId()).isEqualTo(updatedId);
-        assertThat(updatedEntity.getStatus()).isEqualTo(SinergiaEntity.ZoonEntityStatus.PUBLISHED);
+        assertThat(updatedEntity.getStatus()).isEqualTo(SinergiaEntity.SinergiaEntityStatus.PUBLISHED);
     }
 
 
@@ -951,28 +951,28 @@ class SinergiaEntityUseCaseTest extends TestContainersManagerLight {
     void  updateStatusTest_DraftToPublic_ShouldThrowBusinessRuleViolationException() {
         ObjectId id = testId(1);
 
-        SinergiaEntity zoonEntity = zoonEntityUseCase.findById(id, MOCK_TENANT_ID);
-        zoonEntity.setStatus(SinergiaEntity.ZoonEntityStatus.DRAFT);
+        SinergiaEntity sinergiaEntity = sinergiaEntityUseCase.findById(id, MOCK_TENANT_ID);
+        sinergiaEntity.setStatus(SinergiaEntity.SinergiaEntityStatus.DRAFT);
 
-        zoonEntityUseCase.simpleUpdate(zoonEntity, MOCK_TENANT_ID, CURRENT_USER);
+        sinergiaEntityUseCase.simpleUpdate(sinergiaEntity, MOCK_TENANT_ID, CURRENT_USER);
 
-        int publishedValue = SinergiaEntity.ZoonEntityStatus.PUBLISHED.getValue();
+        int publishedValue = SinergiaEntity.SinergiaEntityStatus.PUBLISHED.getValue();
 
         // When
         Assertions.assertThrows(BusinessRuleViolationException.class, () ->
-                zoonEntityUseCase.updateStatus(id, publishedValue, MOCK_TENANT_ID, CURRENT_USER)
+                sinergiaEntityUseCase.updateStatus(id, publishedValue, MOCK_TENANT_ID, CURRENT_USER)
         );
     }
 
     @Test
     @DisplayName("Update Status - Public To Draft - Should Throw BusinessRuleViolationException")
-    void updateStatusZoonEntityTest_PublicToDraft_ShouldThrowBusinessRuleViolationException() {
+    void updateStatusSinergiaEntityTest_PublicToDraft_ShouldThrowBusinessRuleViolationException() {
         ObjectId id = testId(0);
-        int status = SinergiaEntity.ZoonEntityStatus.DRAFT.getValue();
+        int status = SinergiaEntity.SinergiaEntityStatus.DRAFT.getValue();
 
         // Then
         Assertions.assertThrows(BusinessRuleViolationException.class, () ->
-                zoonEntityUseCase.updateStatus(id, status, MOCK_TENANT_ID, CURRENT_USER)
+                sinergiaEntityUseCase.updateStatus(id, status, MOCK_TENANT_ID, CURRENT_USER)
         );
     }
 
@@ -980,80 +980,80 @@ class SinergiaEntityUseCaseTest extends TestContainersManagerLight {
     @DisplayName("Update Status - With Non-Existent ID - Should Throw ResourceNotFoundBusinessException")
     void  updateStatus_WithNonExistentId_shouldThrowResourceNotFoundBusinessException() {
         ObjectId nonExistentId = testId(99);
-        int status = SinergiaEntity.ZoonEntityStatus.DRAFT.getValue();
+        int status = SinergiaEntity.SinergiaEntityStatus.DRAFT.getValue();
 
         // Then
         Assertions.assertThrows(ResourceNotFoundBusinessException.class, () ->
-                zoonEntityUseCase.updateStatus(nonExistentId, status, MOCK_TENANT_ID, CURRENT_USER)
+                sinergiaEntityUseCase.updateStatus(nonExistentId, status, MOCK_TENANT_ID, CURRENT_USER)
         );
     }
 
     @Test
     @DisplayName("Update Status - With Null ID - Should Throw IllegalArgumentException")
-    void updateStatusZoonEntityTest_withNullId_shouldThrowIllegalArgumentException() {
-        int status = SinergiaEntity.ZoonEntityStatus.DRAFT.getValue();
+    void updateStatusSinergiaEntityTest_withNullId_shouldThrowIllegalArgumentException() {
+        int status = SinergiaEntity.SinergiaEntityStatus.DRAFT.getValue();
 
         // Then
         Assertions.assertThrows(IllegalArgumentException.class, () ->
-                zoonEntityUseCase.updateStatus(null, status, MOCK_TENANT_ID, CURRENT_USER)
+                sinergiaEntityUseCase.updateStatus(null, status, MOCK_TENANT_ID, CURRENT_USER)
         );
     }
 
     @Test
     @DisplayName("Update Status - Same Status - Should Throw IllegalArgumentException")
-    void updateStatusZoonEntityTest_SameStatus_ShouldThrowIllegalArgumentException() {
+    void updateStatusSinergiaEntityTest_SameStatus_ShouldThrowIllegalArgumentException() {
         ObjectId id = testId(0);
-        int status = SinergiaEntity.ZoonEntityStatus.PUBLISHED.getValue();
+        int status = SinergiaEntity.SinergiaEntityStatus.PUBLISHED.getValue();
 
         // Then
         Assertions.assertThrows(IllegalArgumentException.class, () ->
-                zoonEntityUseCase.updateStatus(id, status, MOCK_TENANT_ID, CURRENT_USER)
+                sinergiaEntityUseCase.updateStatus(id, status, MOCK_TENANT_ID, CURRENT_USER)
         );
     }
 
     @Test
     @DisplayName("Update Status - Non-Existent Status - Should Throw IllegalArgumentException")
-    void updateStatusZoonEntityTest_NonExistentStatus_ShouldThrowIllegalArgumentException() {
+    void updateStatusSinergiaEntityTest_NonExistentStatus_ShouldThrowIllegalArgumentException() {
         ObjectId id = testId(0);
 
         // Then
         Assertions.assertThrows(IllegalArgumentException.class, () ->
-                zoonEntityUseCase.updateStatus(id, 99, MOCK_TENANT_ID, CURRENT_USER)
+                sinergiaEntityUseCase.updateStatus(id, 99, MOCK_TENANT_ID, CURRENT_USER)
         );
     }
 
     @Test
     @DisplayName("Update Status - Null Db Name - Should Throw IllegalArgumentException")
-    void updateStatusZoonEntityTest_withNullDbName_shouldThrowIllegalArgumentException() {
+    void updateStatusSinergiaEntityTest_withNullDbName_shouldThrowIllegalArgumentException() {
         ObjectId id = testId(0);
-        int status = SinergiaEntity.ZoonEntityStatus.DRAFT.getValue();
+        int status = SinergiaEntity.SinergiaEntityStatus.DRAFT.getValue();
 
         // Then
         Assertions.assertThrows(IllegalArgumentException.class, () ->
-                zoonEntityUseCase.updateStatus(id, status, null, CURRENT_USER)
+                sinergiaEntityUseCase.updateStatus(id, status, null, CURRENT_USER)
         );
     }
 
     @Test
     @DisplayName("Update Status - Blank Db Name - Should Throw IllegalArgumentException")
-    void updateStatusZoonEntityTest_withBlankDbName_shouldThrowIllegalArgumentException() {
+    void updateStatusSinergiaEntityTest_withBlankDbName_shouldThrowIllegalArgumentException() {
         ObjectId id = testId(0);
-        int status = SinergiaEntity.ZoonEntityStatus.DRAFT.getValue();
+        int status = SinergiaEntity.SinergiaEntityStatus.DRAFT.getValue();
 
         // Then
         Assertions.assertThrows(IllegalArgumentException.class, () ->
-                zoonEntityUseCase.updateStatus(id, status, "", CURRENT_USER)
+                sinergiaEntityUseCase.updateStatus(id, status, "", CURRENT_USER)
         );
     }
 
     @Test
     @DisplayName("Find All By Status - DRAFT Status - Should Return Ok")
-    void findAllByStatusZoonEntityTest_DraftStatus_ShouldReturnOk() {
+    void findAllByStatusSinergiaEntityTest_DraftStatus_ShouldReturnOk() {
         // Given
-        int[] status = { SinergiaEntity.ZoonEntityStatus.DRAFT.getValue() };
+        int[] status = { SinergiaEntity.SinergiaEntityStatus.DRAFT.getValue() };
 
         // When
-        List<SinergiaEntityResponseDTO> entities = zoonEntityUseCase.findAllByStatus(status, MOCK_TENANT_ID);
+        List<SinergiaEntityResponseDTO> entities = sinergiaEntityUseCase.findAllByStatus(status, MOCK_TENANT_ID);
 
         // Then
         assertThat(entities).hasSize(2);
@@ -1062,12 +1062,12 @@ class SinergiaEntityUseCaseTest extends TestContainersManagerLight {
 
     @Test
     @DisplayName("Find All By Status - PUBLISHED Status - Should Return Ok")
-    void findAllByStatusZoonEntityTest_PublishedStatus_ShouldReturnOk() {
+    void findAllByStatusSinergiaEntityTest_PublishedStatus_ShouldReturnOk() {
         // Given
-        int[] status = { SinergiaEntity.ZoonEntityStatus.PUBLISHED.getValue() };
+        int[] status = { SinergiaEntity.SinergiaEntityStatus.PUBLISHED.getValue() };
 
         // When
-        List<SinergiaEntityResponseDTO> entities = zoonEntityUseCase.findAllByStatus(status, MOCK_TENANT_ID);
+        List<SinergiaEntityResponseDTO> entities = sinergiaEntityUseCase.findAllByStatus(status, MOCK_TENANT_ID);
 
         // Then
         assertThat(entities).hasSize(4);
@@ -1076,12 +1076,12 @@ class SinergiaEntityUseCaseTest extends TestContainersManagerLight {
 
     @Test
     @DisplayName("Find All By Status - With Empty Status List - Should Return All Entities")
-    void findAllByStatusZoonEntityTest_withEmptyStatusList_ShouldReturnAllEntities() {
+    void findAllByStatusSinergiaEntityTest_withEmptyStatusList_ShouldReturnAllEntities() {
         // Given
         int[] status = {};
 
         // When
-        List<SinergiaEntityResponseDTO> entities = zoonEntityUseCase.findAllByStatus(status, MOCK_TENANT_ID);
+        List<SinergiaEntityResponseDTO> entities = sinergiaEntityUseCase.findAllByStatus(status, MOCK_TENANT_ID);
 
         // Then
         assertThat(entities).hasSize(6);
@@ -1091,13 +1091,13 @@ class SinergiaEntityUseCaseTest extends TestContainersManagerLight {
 
     @Test
     @DisplayName("Find All By Status - All Status - Should Return All Entities")
-    void findAllByStatusZoonEntityTest_AllStatus_ShouldReturnAllEntities() {
+    void findAllByStatusSinergiaEntityTest_AllStatus_ShouldReturnAllEntities() {
         // Given
-        int[] status = { SinergiaEntity.ZoonEntityStatus.DRAFT.getValue(),
-                        SinergiaEntity.ZoonEntityStatus.PUBLISHED.getValue() };
+        int[] status = { SinergiaEntity.SinergiaEntityStatus.DRAFT.getValue(),
+                        SinergiaEntity.SinergiaEntityStatus.PUBLISHED.getValue() };
 
         // When
-        List<SinergiaEntityResponseDTO> entities = zoonEntityUseCase.findAllByStatus(status, MOCK_TENANT_ID);
+        List<SinergiaEntityResponseDTO> entities = sinergiaEntityUseCase.findAllByStatus(status, MOCK_TENANT_ID);
 
         // Then
         assertThat(entities).hasSize(6);
@@ -1107,9 +1107,9 @@ class SinergiaEntityUseCaseTest extends TestContainersManagerLight {
 
     @Test
     @DisplayName("Find All By Status - With Null Status - Should Return All Entities")
-    void findAllByStatusZoonEntityTest_withNullStatus_ShouldReturnAllEntities() {
+    void findAllByStatusSinergiaEntityTest_withNullStatus_ShouldReturnAllEntities() {
         // When
-        List<SinergiaEntityResponseDTO> entities = zoonEntityUseCase.findAllByStatus(null, MOCK_TENANT_ID);
+        List<SinergiaEntityResponseDTO> entities = sinergiaEntityUseCase.findAllByStatus(null, MOCK_TENANT_ID);
 
         // Then
         assertThat(entities).hasSize(6);
@@ -1119,25 +1119,25 @@ class SinergiaEntityUseCaseTest extends TestContainersManagerLight {
 
     @Test
     @DisplayName("Find All By Status - With Blank Db Name - Should Throw IllegalArgumentException")
-    void findAllByStatusZoonEntityTest_withBlankDbName_ShouldThrowIllegalArgumentException() {
+    void findAllByStatusSinergiaEntityTest_withBlankDbName_ShouldThrowIllegalArgumentException() {
         // Given
-        int[] status = { SinergiaEntity.ZoonEntityStatus.DRAFT.getValue() };
+        int[] status = { SinergiaEntity.SinergiaEntityStatus.DRAFT.getValue() };
 
         // Then
         Assertions.assertThrows(IllegalArgumentException.class, () ->
-                zoonEntityUseCase.findAllByStatus(status, "")
+                sinergiaEntityUseCase.findAllByStatus(status, "")
         );
     }
 
     @Test
     @DisplayName("Find All By Status - With Null Db Name - Should Throw IllegalArgumentException")
-    void findAllByStatusZoonEntityTest_withNullDbName_ShouldThrowIllegalArgumentException() {
+    void findAllByStatusSinergiaEntityTest_withNullDbName_ShouldThrowIllegalArgumentException() {
         // Given
-        int[] status = { SinergiaEntity.ZoonEntityStatus.DRAFT.getValue() };
+        int[] status = { SinergiaEntity.SinergiaEntityStatus.DRAFT.getValue() };
 
         // Then
         Assertions.assertThrows(IllegalArgumentException.class, () ->
-                zoonEntityUseCase.findAllByStatus(status, null)
+                sinergiaEntityUseCase.findAllByStatus(status, null)
         );
     }
 

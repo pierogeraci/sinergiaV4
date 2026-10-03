@@ -9,7 +9,7 @@ import {EnvironmentService} from '../../shared/services/environment.service';
 export class PathContentService {
 
   private _basePathContent = 'api/content';
-  private _basePathZoonEntity = 'api/zoonentity';
+  private _basePathSinergiaEntity = 'api/sinergiaentity';
 
   constructor(private _environmentSrv: EnvironmentService) { }
 
@@ -55,6 +55,6 @@ export class PathContentService {
    * Path to get all contents by entityId
    */
   getAllContents(): string {
-    return this._environmentSrv.basePath + `${this._basePathZoonEntity}/contents`;
+    return this._environmentSrv.basePath + `${this._basePathSinergiaEntity}/contents`;
   }
 }

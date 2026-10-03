@@ -34,7 +34,7 @@ import static it.csa.sinergia.engine.infrastructure.codengine.utils.ConstCodeEng
 @Slf4j
 public class SinergiaPolicyService implements SinergiaPolicyUseCase {
 
-    private final SinergiaEntityUseCase zoonEntityUseCase;
+    private final SinergiaEntityUseCase sinergiaEntityUseCase;
     private final WorkflowUseCase workflowUseCase;
     private final Policy2EntityUseCase policy2EntityUseCase;
     private final Job2PolicyUseCase job2PolicyUseCase;
@@ -46,8 +46,8 @@ public class SinergiaPolicyService implements SinergiaPolicyUseCase {
     private final IdentityManagement identityService;
     private final RoleManagementInterface roleManagementInterface;
 
-    public SinergiaPolicyService(SinergiaEntityUseCase zoonEntityUseCase, WorkflowUseCase workflowUseCase, Policy2EntityUseCase policy2EntityUseCase, Job2PolicyUseCase job2PolicyUseCase, Policy2WorkflowUseCase policy2WorkflowUseCase, Workflow2EntityUseCase workflow2EntityUseCase, EventHandler eventOutputPort, SinergiaApplicationRoleUseCase zoonApplicationRoleUseCase, RuleUseCase ruleUseCase, IdentityManagement identityService, RoleManagementInterface roleManagementInterface) {
-        this.zoonEntityUseCase = zoonEntityUseCase;
+    public SinergiaPolicyService(SinergiaEntityUseCase sinergiaEntityUseCase, WorkflowUseCase workflowUseCase, Policy2EntityUseCase policy2EntityUseCase, Job2PolicyUseCase job2PolicyUseCase, Policy2WorkflowUseCase policy2WorkflowUseCase, Workflow2EntityUseCase workflow2EntityUseCase, EventHandler eventOutputPort, SinergiaApplicationRoleUseCase zoonApplicationRoleUseCase, RuleUseCase ruleUseCase, IdentityManagement identityService, RoleManagementInterface roleManagementInterface) {
+        this.sinergiaEntityUseCase = sinergiaEntityUseCase;
         this.workflowUseCase = workflowUseCase;
         this.policy2EntityUseCase = policy2EntityUseCase;
         this.job2PolicyUseCase = job2PolicyUseCase;
@@ -77,7 +77,7 @@ public class SinergiaPolicyService implements SinergiaPolicyUseCase {
             throw new IllegalArgumentException(OBJECT_ID_NULL_ERROR_CODE);
         }
 
-        SinergiaEntity entity = zoonEntityUseCase.findById(entityId, tenantId);
+        SinergiaEntity entity = sinergiaEntityUseCase.findById(entityId, tenantId);
 
         return entity.getPolicies().stream().peek(p -> p.setEntityId(entityId)).toList();
     }
@@ -115,12 +115,12 @@ public class SinergiaPolicyService implements SinergiaPolicyUseCase {
         createNewPolicy2EntityRelation(policy, tenantId, currentUser);
         createNewPolicy2WorkflowRelation(policy, tenantId, currentUser);
 
-        SinergiaEntity entity = zoonEntityUseCase.findById(entityId, tenantId);
+        SinergiaEntity entity = sinergiaEntityUseCase.findById(entityId, tenantId);
         entity.getPolicies().add(policy);
 
-        SinergiaEntity updatedZoonEntity = zoonEntityUseCase.update(entity, tenantId, currentUser);
-        if (updatedZoonEntity == null) {
-            throw new BusinessRuleViolationException("Failed to update ZoonEntity with ID " + entityId, BUSINESS_RULE_VIOLATION_FAILED_UPDATE_ZOON_ENTITY_ERROR_CODE);
+        SinergiaEntity updatedSinergiaEntity = sinergiaEntityUseCase.update(entity, tenantId, currentUser);
+        if (updatedSinergiaEntity == null) {
+            throw new BusinessRuleViolationException("Failed to update SinergiaEntity with ID " + entityId, BUSINESS_RULE_VIOLATION_FAILED_UPDATE_ZOON_ENTITY_ERROR_CODE);
         }
 
         getAllJobsFromPolicy(policy).forEach(job -> {
@@ -130,9 +130,9 @@ public class SinergiaPolicyService implements SinergiaPolicyUseCase {
             }
         });
 
-        ObjectId newZoonEntityId = updatedZoonEntity.getId();
-        SinergiaPolicy createdPolicy = findByIdAndEntityId(policy.getId(), newZoonEntityId, tenantId);
-        createdPolicy.setEntityId(newZoonEntityId);
+        ObjectId newSinergiaEntityId = updatedSinergiaEntity.getId();
+        SinergiaPolicy createdPolicy = findByIdAndEntityId(policy.getId(), newSinergiaEntityId, tenantId);
+        createdPolicy.setEntityId(newSinergiaEntityId);
 
         publishCreateEvent(createdPolicy, tenantId, currentUser);
         return createdPolicy;
@@ -163,7 +163,7 @@ public class SinergiaPolicyService implements SinergiaPolicyUseCase {
             throw new ResourceNotFoundBusinessException("Policy2Entity relation not found for Policy ID " + id + " and Entity ID " + entityId, RESOURCE_NOT_FOUND_ERROR_CODE);
         }
 
-        return zoonEntityUseCase.findById(entityId, tenantId).getPolicies().stream().filter(policy -> policy.getId().equals(id)).peek(p -> p.setEntityId(entityId)).findFirst().orElseThrow(() -> new ResourceNotFoundBusinessException("Policy with ID " + id + " not found in Entity with ID " + entityId, RESOURCE_NOT_FOUND_ERROR_CODE));
+        return sinergiaEntityUseCase.findById(entityId, tenantId).getPolicies().stream().filter(policy -> policy.getId().equals(id)).peek(p -> p.setEntityId(entityId)).findFirst().orElseThrow(() -> new ResourceNotFoundBusinessException("Policy with ID " + id + " not found in Entity with ID " + entityId, RESOURCE_NOT_FOUND_ERROR_CODE));
     }
 
     /**
@@ -207,7 +207,7 @@ public class SinergiaPolicyService implements SinergiaPolicyUseCase {
             throw new IllegalArgumentException(BUSINESS_RULE_VIOLATION_NAME_NULL_ERROR_CODE);
         }
 
-        SinergiaEntity entity = zoonEntityUseCase.findByPolicyNameAndEntity(entityId,name, tenantId);
+        SinergiaEntity entity = sinergiaEntityUseCase.findByPolicyNameAndEntity(entityId,name, tenantId);
         return entity != null;
     }
 
@@ -281,7 +281,7 @@ public class SinergiaPolicyService implements SinergiaPolicyUseCase {
 
         Policy2Entity existingRelation = policy2EntityUseCase.findByPolicyId(policy.getId(), tenantId);
 
-        SinergiaEntity entity = zoonEntityUseCase.findById(entityId, tenantId);
+        SinergiaEntity entity = sinergiaEntityUseCase.findById(entityId, tenantId);
 
         for(SinergiaPolicy existingPolicy : entity.getPolicies()) {
             if(existingPolicy.getId().equals(policy.getId())){
@@ -316,7 +316,7 @@ public class SinergiaPolicyService implements SinergiaPolicyUseCase {
             });
             Set<ObjectId> uniqueAffectedEntities = new HashSet<>(affectedEntities);
             for (ObjectId affectedEntityId : uniqueAffectedEntities) {
-                SinergiaEntity affectedEntity = zoonEntityUseCase.findById(affectedEntityId, tenantId);
+                SinergiaEntity affectedEntity = sinergiaEntityUseCase.findById(affectedEntityId, tenantId);
                 if (affectedEntity.getWorkflows() != null && !affectedEntityId.equals(entityId)) {
                     affectedEntity.getWorkflows().stream().filter(wf -> affectedWorkflows.contains(wf.getId())).forEach(wf -> {
                         if (wf.getProcess() != null && wf.getProcess().getNodes() != null) {
@@ -339,7 +339,7 @@ public class SinergiaPolicyService implements SinergiaPolicyUseCase {
                 }
             });
         }
-        ObjectId newEntityId = versioning ? zoonEntityUseCase.update(entity, tenantId, currentUser).getId() : zoonEntityUseCase.simpleUpdate(entity, tenantId, currentUser).getId();
+        ObjectId newEntityId = versioning ? sinergiaEntityUseCase.update(entity, tenantId, currentUser).getId() : sinergiaEntityUseCase.simpleUpdate(entity, tenantId, currentUser).getId();
 
         if (existingRelation.getChildrenIds().contains(entityId)) {
             policy2EntityUseCase.removeChildFromPolicy(existingRelation.getId(), entityId, tenantId, currentUser);
@@ -387,7 +387,7 @@ public class SinergiaPolicyService implements SinergiaPolicyUseCase {
         validatePolicyForDeletion(id, entityId, tenantId);
 
         SinergiaPolicy zoonPolicy = findByIdAndEntityId(id, entityId, tenantId);
-        SinergiaEntity entity = zoonEntityUseCase.findById(entityId, tenantId);
+        SinergiaEntity entity = sinergiaEntityUseCase.findById(entityId, tenantId);
 
         Policy2Workflow policy2Workflow = policy2WorkflowUseCase.findByPolicyId(id, tenantId);
         if (policy2Workflow.getChildrenIds() != null && !policy2Workflow.getChildrenIds().isEmpty()) {
@@ -401,7 +401,7 @@ public class SinergiaPolicyService implements SinergiaPolicyUseCase {
                 policy2EntityUseCase.removeChildFromPolicy(byPolicyId.getId(), entityId, tenantId, currentUser);
             }
         }
-        SinergiaEntity updatedZoonEntity = zoonEntityUseCase.update(entity, tenantId, currentUser);
+        SinergiaEntity updatedSinergiaEntity = sinergiaEntityUseCase.update(entity, tenantId, currentUser);
 
         job2PolicyUseCase.findByChildId(id, tenantId).forEach(job2Policy -> {
             if (job2Policy.getChildrenIds().contains(id)) {
@@ -411,7 +411,7 @@ public class SinergiaPolicyService implements SinergiaPolicyUseCase {
 
         publishDeletionEvent(zoonPolicy, tenantId, currentUser);
 
-        return updatedZoonEntity.getId();
+        return updatedSinergiaEntity.getId();
     }
 
     /**
@@ -594,15 +594,15 @@ public class SinergiaPolicyService implements SinergiaPolicyUseCase {
     }
 
     private void publishCreateEvent(SinergiaPolicy createdZoonPolicy, String tenantId, String currentUser) {
-        eventOutputPort.publishAndPersist(new RegisterSinergiaPolicyEvent(this, createdZoonPolicy, "/createZoonPolicy", "ZoonPolicyCreated", tenantId, currentUser));
+        eventOutputPort.publishAndPersist(new RegisterSinergiaPolicyEvent(this, createdZoonPolicy, "/createZoonPolicy", "SinergiaPolicyCreated", tenantId, currentUser));
     }
 
     private void publishUpdateEvent(SinergiaPolicy updatedZoonPolicy, String tenantId, String currentUser) {
-        eventOutputPort.publishAndPersist(new RegisterSinergiaPolicyEvent(this, updatedZoonPolicy, "/updateZoonPolicy", "ZoonPolicyUpdated", tenantId, currentUser));
+        eventOutputPort.publishAndPersist(new RegisterSinergiaPolicyEvent(this, updatedZoonPolicy, "/updateZoonPolicy", "SinergiaPolicyUpdated", tenantId, currentUser));
     }
 
     private void publishDeletionEvent(SinergiaPolicy property, String tenantId, String currentUser) {
-        eventOutputPort.publishAndPersist(new RegisterSinergiaPolicyEvent(this, property, "/deleteZoonPolicy", "ZoonPolicyDeleted", tenantId, currentUser));
+        eventOutputPort.publishAndPersist(new RegisterSinergiaPolicyEvent(this, property, "/deleteZoonPolicy", "SinergiaPolicyDeleted", tenantId, currentUser));
     }
 
     private Stream<SinergiaJob> jobsOrThrow(SinergiaAce ace) {
@@ -732,9 +732,9 @@ public class SinergiaPolicyService implements SinergiaPolicyUseCase {
     }
 
     private List<ReferenceResponseDTO> getPrincipalFromComponent(ObjectId entityId, String tenantId) {
-        SinergiaEntity zoonEntity = zoonEntityUseCase.findById(entityId, tenantId);
-        ArrayList<SinergiaProperty> properties = new ArrayList<>(zoonEntity.getProperties().stream().filter(prop -> prop.getType().equals(SinergiaProperty.ZoonPropertyType.WEAKREFERENCE)).toList());
-        zoonEntity.getStructuredProperties().forEach(struct -> properties.addAll(struct.getProperties().stream().filter(prop -> prop.getType().equals(SinergiaProperty.ZoonPropertyType.WEAKREFERENCE)).toList()));
+        SinergiaEntity sinergiaEntity = sinergiaEntityUseCase.findById(entityId, tenantId);
+        ArrayList<SinergiaProperty> properties = new ArrayList<>(sinergiaEntity.getProperties().stream().filter(prop -> prop.getType().equals(SinergiaProperty.ZoonPropertyType.WEAKREFERENCE)).toList());
+        sinergiaEntity.getStructuredProperties().forEach(struct -> properties.addAll(struct.getProperties().stream().filter(prop -> prop.getType().equals(SinergiaProperty.ZoonPropertyType.WEAKREFERENCE)).toList()));
 
         return properties.stream().map(prop -> new ReferenceResponseDTO(prop.getId().toHexString(), prop.getPropertyName(), prop.getLabel().getIt(), prop.getLabel().getEn(), false, false, false, false, true)).toList();
     }
@@ -816,11 +816,11 @@ public class SinergiaPolicyService implements SinergiaPolicyUseCase {
     }
 
     @Override
-    public List<SinergiaJob> resolveJobsAgainstEntityDefinition(List<SinergiaJob> jobList, SinergiaEntity zoonEntity) {
+    public List<SinergiaJob> resolveJobsAgainstEntityDefinition(List<SinergiaJob> jobList, SinergiaEntity sinergiaEntity) {
         if (jobList == null || jobList.isEmpty()) {
             return List.of();
         }
-        if (zoonEntity == null || zoonEntity.getJobs() == null || zoonEntity.getJobs().isEmpty()) {
+        if (sinergiaEntity == null || sinergiaEntity.getJobs() == null || sinergiaEntity.getJobs().isEmpty()) {
             // Nessuna definizione corrente con cui confrontarsi: si conserva quanto incorporato
             // nell'ACE, che resta l'unica descrizione disponibile del job.
             return jobList;
@@ -829,7 +829,7 @@ public class SinergiaPolicyService implements SinergiaPolicyUseCase {
         Map<ObjectId, SinergiaJob> currentById = new HashMap<>();
         Map<String, SinergiaJob> currentByName = new HashMap<>();
         Set<String> ambiguousNames = new HashSet<>();
-        for (SinergiaJob current : zoonEntity.getJobs()) {
+        for (SinergiaJob current : sinergiaEntity.getJobs()) {
             if (current == null) {
                 continue;
             }
@@ -860,7 +860,7 @@ public class SinergiaPolicyService implements SinergiaPolicyUseCase {
                 // conservarla continuerebbe a concedere azioni e permessi di un job cancellato,
                 // quindi si scarta.
                 log.warn("Job '{}' (id {}) referenced by a policy ACE has no current definition on entity '{}': dropping it from the authorization set",
-                        embedded.getJobName(), embedded.getId(), zoonEntity.getEntityName());
+                        embedded.getJobName(), embedded.getId(), sinergiaEntity.getEntityName());
             } else {
                 resolved.add(current);
             }

@@ -268,13 +268,13 @@ public class TestContainersManagerRS {
         registry.add("keycloak.username", () -> TESTUSER);
         registry.add("keycloak.password", () -> TESTPASSWORD);
 
-        registry.add("zoonengine.config.bpmn.kie-server-host", () -> "http://"+kieServer.getHost());
-        registry.add("zoonengine.config.bpmn.kie-server-port", () -> kieServer.getMappedPort(8080));
-        registry.add("zoonengine.config.bpmn.kie-server-path", () -> "/kie-server/services/rest/server");
-        registry.add("zoonengine.config.bpmn.kie-server-user", () -> "admin");
-        registry.add("zoonengine.config.bpmn.kie-server-password", () -> "admin");
+        registry.add("sinergia.engine.config.bpmn.kie-server-host", () -> "http://"+kieServer.getHost());
+        registry.add("sinergia.engine.config.bpmn.kie-server-port", () -> kieServer.getMappedPort(8080));
+        registry.add("sinergia.engine.config.bpmn.kie-server-path", () -> "/kie-server/services/rest/server");
+        registry.add("sinergia.engine.config.bpmn.kie-server-user", () -> "admin");
+        registry.add("sinergia.engine.config.bpmn.kie-server-password", () -> "admin");
 
-        String mongoUri = String.format("mongodb://%s:%d/ZoonEngine?maxPoolSize=200",mongoRS.getHost(), mongoRS.getFirstMappedPort());
+        String mongoUri = String.format("mongodb://%s:%d/SinergiaEngine?maxPoolSize=200",mongoRS.getHost(), mongoRS.getFirstMappedPort());
 
         registry.add("spring.data.mongodb.uri", () -> mongoUri);
         log.info("MongoDB mongoUri: {}", mongoUri);

@@ -11,6 +11,6 @@ public class SinergiaEngineBaseConstantUrl extends BaseConstantsUrl {
 
         @Override
         public String getBaseUrl() {
-            return SinergiaEngineBaseUrlHolder.getZoonEngineBaseUrl();
+            return SinergiaEngineBaseUrlHolder.getSinergiaEngineBaseUrl();
         }
 }

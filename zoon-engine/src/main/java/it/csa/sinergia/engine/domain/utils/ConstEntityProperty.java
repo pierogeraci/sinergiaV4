@@ -16,10 +16,10 @@ public class ConstEntityProperty {
     public static final String PROPERTY_DESCRIPTION = "description";
     public static final String PROPERTY_STRUCTURED_ID = "structuredId";
     public static final String ASSET = "asset";
-    public static final String PROPERTY_ZOON_FILE_ASSET = "zoonFileAsset";
+    public static final String PROPERTY_ZOON_FILE_ASSET = "sinergiaFileAsset";
     public static final String PROPERTY_ASSET_LIST = "assetList";
     public static final String PROPERTY_OWNER = "owner";
-    public static final String PROPERTY_ZOON_ASSET_VERSION = "zoonAssetVersion";
+    public static final String PROPERTY_ZOON_ASSET_VERSION = "sinergiaAssetVersion";
     public static final String ENTITY_COLOR = "entityColor";
     public static final String ACTION_NAME_MULTILINGUAL = "actionNameMultilingual";
     public static final String STATE_MULTILINGUAL = "stateMultilingual";
@@ -56,15 +56,15 @@ public class ConstEntityProperty {
     public static final String EMAIL_ADDRESS = "emailAddress";
     public static final String ENTITY_TYPE = "entityType";
     public static final String ENTITY_ID = "entityId";
-    public static final String ZOON_NOTE = "zoonNote";
+    public static final String ZOON_NOTE = "sinergiaNote";
     public static final String NOTE = "note";
     public static final String ENTITY = "entity";
     public static final String INSTANCES = "Instances";
-    public static final String ZOON_ENTITY_MODEL_ID = "zoonEntityModelId";
+    public static final String ZOON_ENTITY_MODEL_ID = "sinergiaEntityModelId";
     public static final String PROPERTY_LOCKED = "locked";
     public static final String PROPERTY_LOCK_OWNER_PROFILE_ID = "lockOwnerProfileId";
     public static final String RESOURCES = "resources";
-    public static final String ZOON_ATTACHMENT = "zoonAttachment";
+    public static final String ZOON_ATTACHMENT = "sinergiaAttachment";
     public static final String ZOON_ATTACHMENT_LABEL = "Zoon Attachment";
     public static final String CREATOR_USER = "creatorUser";
     public static final String ZOON_NOTE_LABEL = "Zoon Note";
@@ -81,14 +81,14 @@ public class ConstEntityProperty {
     public static final String PROFILE = "profile";
 
     /** Virtual filter field name: general free-text expanded per-entity to searchable string properties. */
-    public static final String VIRTUAL_FIELD_GENERAL_SEARCH = "zoonGeneralSearch";
+    public static final String VIRTUAL_FIELD_GENERAL_SEARCH = "sinergiaGeneralSearch";
 
     /**
      * Virtual filter field name for TAG search.
      * When present in a SearchCriteria, ItemService queries the tagInstances collection
      * for tags whose name contains the value, then restricts items to those linked item IDs.
      */
-    public static final String VIRTUAL_FIELD_TAG_SEARCH = "zoonTagSearch";
+    public static final String VIRTUAL_FIELD_TAG_SEARCH = "sinergiaTagSearch";
 
     /**
      * Virtual filter field name for ASSET/file search.
@@ -96,7 +96,7 @@ public class ConstEntityProperty {
      * against the entity's structured-property string fields (file names, extensions, etc.)
      * rather than all searchable properties.
      */
-    public static final String VIRTUAL_FIELD_ASSET_SEARCH = "zoonAssetSearch";
+    public static final String VIRTUAL_FIELD_ASSET_SEARCH = "sinergiaAssetSearch";
 
     /**
      * Campo di filtro virtuale per il contenuto di una cartella (gerarchia a cartelle).
@@ -107,7 +107,7 @@ public class ConstEntityProperty {
      * basta. Il valore è l'id esadecimale del nodo padre; un valore non risolvibile fa
      * fallire la ricerca invece di restituire l'intero elenco.
      */
-    public static final String VIRTUAL_FIELD_PARENT_SEARCH = "zoonParentSearch";
+    public static final String VIRTUAL_FIELD_PARENT_SEARCH = "sinergiaParentSearch";
 
     /**
      * Campi di primo livello (non sotto {@code data.}) della gerarchia a cartelle.
@@ -115,7 +115,7 @@ public class ConstEntityProperty {
      * {@code EQ} su {@link #FIELD_ZOON_ANCESTORS} sfrutta la semantica MongoDB "il valore
      * è contenuto nell'array" per selezionare l'intero sottoalbero in una sola query.
      */
-    public static final String FIELD_ZOON_PARENT_ID = "zoonParentId";
-    public static final String FIELD_ZOON_ANCESTORS = "zoonAncestors";
+    public static final String FIELD_ZOON_PARENT_ID = "sinergiaParentId";
+    public static final String FIELD_ZOON_ANCESTORS = "sinergiaAncestors";
 
 }

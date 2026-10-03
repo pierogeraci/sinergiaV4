@@ -24,7 +24,7 @@ public interface SyncService {
      */
     LinkedHashMap<String, Boolean> syncJcrEntity(Boolean activeSyncOrganization, Boolean activeSyncWidgets, Boolean activeSyncEntity);
 
-    JcrEntityDTO syncZoonEntityCustom(Map<String, Object> objectDTO);
+    JcrEntityDTO syncSinergiaEntityCustom(Map<String, Object> objectDTO);
 
     Boolean
     deleteEntityCustom(String entityType);

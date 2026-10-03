@@ -557,7 +557,7 @@ export class ZoonClientComponent implements OnInit, OnDestroy {
     this._zClientHttpSrv.getAllEntities()
       .subscribe(
         (response: IEntity[]) => {
-            // add path to entity: folder entities (zoonFolder) use the same list page as any
+            // add path to entity: folder entities (sinergiaFolder) use the same list page as any
             // other entity, with the folder tree in a side panel
             for (const entity of response) {
               entity.path = this._zCommonSrv.generateEntitysPath(entity.key);

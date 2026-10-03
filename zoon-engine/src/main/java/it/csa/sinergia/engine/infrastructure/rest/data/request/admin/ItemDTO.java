@@ -33,15 +33,15 @@ public class ItemDTO {
     private List<ItemActionDTO> actions = new ArrayList<>();
     private LinkedHashMap<String, List<String>> requiredAsset = new LinkedHashMap<>();
     private String type;
-    private ObjectId zoonEntityModelId;
+    private ObjectId sinergiaEntityModelId;
     /** Padre diretto nella gerarchia a cartelle. {@code null} alla radice. Vedi {@link ItemDocument}. */
     @JsonSerialize(using = ToStringSerializer.class)
     @JsonDeserialize(using = ObjectIdHexDeserializer.class)
-    private ObjectId zoonParentId;
+    private ObjectId sinergiaParentId;
     /** Catena antenati dalla radice al padre diretto. Vuota alla radice, mai {@code null}. */
     @JsonSerialize(contentUsing = ToStringSerializer.class)
     @JsonDeserialize(contentUsing = ObjectIdHexDeserializer.class)
-    private List<ObjectId> zoonAncestors = new ArrayList<>();
+    private List<ObjectId> sinergiaAncestors = new ArrayList<>();
 
     public List<Map<String, Object>> getWorkflowPropertyList() {
         LinkedHashMap<String, Object> data = this.getData();
@@ -111,9 +111,9 @@ public class ItemDTO {
         LinkedHashMap<String, Object> itemAsset = getItemAsset();
         asset.put(PROPERTY_ASSET_LIST, List.of(itemAsset, itemAsset));
 
-        LinkedHashMap<String, Object> zoonFileAsset = new LinkedHashMap<>();
-        zoonFileAsset.put((String) asset.get(PROPERTY_ENTITY_NAME), asset);
-        data.put(PROPERTY_ZOON_FILE_ASSET, zoonFileAsset);
+        LinkedHashMap<String, Object> sinergiaFileAsset = new LinkedHashMap<>();
+        sinergiaFileAsset.put((String) asset.get(PROPERTY_ENTITY_NAME), asset);
+        data.put(PROPERTY_ZOON_FILE_ASSET, sinergiaFileAsset);
 
         return data;
     }

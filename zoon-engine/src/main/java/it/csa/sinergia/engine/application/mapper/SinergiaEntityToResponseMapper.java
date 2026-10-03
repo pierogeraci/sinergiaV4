@@ -11,21 +11,21 @@ public class SinergiaEntityToResponseMapper implements InputObj2DomainObjMapper<
 
     @Override
     public SinergiaEntity inputRequestObj2DomainObj(SinergiaEntityResponseDTO inputRequest) {
-        SinergiaEntity zoonEntity = new SinergiaEntity();
-        zoonEntity.setId(stringToObjectId(inputRequest.getId()));
-        zoonEntity.setEntityName(inputRequest.getEntityName());
-        zoonEntity.setLabelSingle(new Multilingual(inputRequest.getLabelSingleIT(), inputRequest.getLabelSingleEN()));
-        zoonEntity.setZoonEntity(inputRequest.isZoonEntity());
-        zoonEntity.setZoonDoc(inputRequest.isZoonDoc());
-        zoonEntity.setZoonNote(inputRequest.isZoonNote());
-        zoonEntity.setZoonAttachment(inputRequest.isZoonAttachment());
-        zoonEntity.setZoonTag(inputRequest.isZoonTag());
-        zoonEntity.setZoonFolder(inputRequest.isZoonFolder());
+        SinergiaEntity sinergiaEntity = new SinergiaEntity();
+        sinergiaEntity.setId(stringToObjectId(inputRequest.getId()));
+        sinergiaEntity.setEntityName(inputRequest.getEntityName());
+        sinergiaEntity.setLabelSingle(new Multilingual(inputRequest.getLabelSingleIT(), inputRequest.getLabelSingleEN()));
+        sinergiaEntity.setSinergiaEntity(inputRequest.isSinergiaEntity());
+        sinergiaEntity.setSinergiaDoc(inputRequest.isSinergiaDoc());
+        sinergiaEntity.setSinergiaNote(inputRequest.isSinergiaNote());
+        sinergiaEntity.setSinergiaAttachment(inputRequest.isSinergiaAttachment());
+        sinergiaEntity.setSinergiaTag(inputRequest.isSinergiaTag());
+        sinergiaEntity.setSinergiaFolder(inputRequest.isSinergiaFolder());
         // Null = non specificato: resta null nel dominio e vale come visibile.
-        zoonEntity.setShowInClientCatalog(inputRequest.getShowInClientCatalog());
-        zoonEntity.setSystemEntity(inputRequest.isSystemEntity());
-        zoonEntity.setStatus(SinergiaEntity.ZoonEntityStatus.fromValue(inputRequest.getDeliveryStatus()));
-        return zoonEntity;
+        sinergiaEntity.setShowInClientCatalog(inputRequest.getShowInClientCatalog());
+        sinergiaEntity.setSystemEntity(inputRequest.isSystemEntity());
+        sinergiaEntity.setStatus(SinergiaEntity.SinergiaEntityStatus.fromValue(inputRequest.getDeliveryStatus()));
+        return sinergiaEntity;
     }
 
     @Override
@@ -35,12 +35,12 @@ public class SinergiaEntityToResponseMapper implements InputObj2DomainObjMapper<
         response.setEntityName(domainObject.getEntityName());
         response.setLabelSingleIT(domainObject.getLabelSingle().getIt());
         response.setLabelSingleEN(domainObject.getLabelSingle().getEn());
-        response.setZoonEntity(domainObject.isZoonEntity());
-        response.setZoonDoc(domainObject.isZoonDoc());
-        response.setZoonNote(domainObject.isZoonNote());
-        response.setZoonAttachment(domainObject.isZoonAttachment());
-        response.setZoonTag(domainObject.isZoonTag());
-        response.setZoonFolder(domainObject.isZoonFolder());
+        response.setSinergiaEntity(domainObject.isSinergiaEntity());
+        response.setSinergiaDoc(domainObject.isSinergiaDoc());
+        response.setSinergiaNote(domainObject.isSinergiaNote());
+        response.setSinergiaAttachment(domainObject.isSinergiaAttachment());
+        response.setSinergiaTag(domainObject.isSinergiaTag());
+        response.setSinergiaFolder(domainObject.isSinergiaFolder());
         response.setShowInClientCatalog(domainObject.isShownInClientCatalog());
         response.setSystemEntity(domainObject.isSystemEntity());
         response.setDeliveryStatus(domainObject.getStatus().getValue());

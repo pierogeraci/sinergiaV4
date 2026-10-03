@@ -1,7 +1,7 @@
 server:
   port: 8082
   servlet:
-    context-path: /zoon-user-manager
+    context-path: /sinergia-user-manager
 logging:
   level:
     org.springframework.web: OFF
@@ -50,7 +50,7 @@ spring:
       platform: postgres
 url:
   logManagerSystem: ${MICROSERVICE_LOG_SYSMANAGER_URL:http://localhost:8080}/log-manager/logs/system/
-  zoonEngineHost: ${ZOON_ENGINE_WSIMPL_URL:http://localhost:8085}/ws-impl
+  sinergiaEngineHost: ${ZOON_ENGINE_WSIMPL_URL:http://localhost:8085}/ws-impl
 ---
 #AUTH MODE
 auth:

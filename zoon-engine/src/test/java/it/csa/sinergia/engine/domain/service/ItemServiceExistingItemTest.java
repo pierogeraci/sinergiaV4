@@ -72,13 +72,13 @@ class ItemServiceExistingItemTest {
     private static final Map<String, Object> CURRENT_USER_INFO = Map.of("currentProfile", "profile-1");
 
     @Mock
-    private SinergiaEntityUseCase zoonEntityUseCase;
+    private SinergiaEntityUseCase sinergiaEntityUseCase;
     @Mock
     private MongoDbOutputPort<ItemDocument> mongoDbOutputPort;
     @Mock
     private RuleUseCase ruleUseCase;
     @Mock
-    private SinergiaSDKUseCase zoonSDKUseCase;
+    private SinergiaSDKUseCase sinergiaSDKUseCase;
     @Mock
     private ProfileManagementInterface profileManagementInterface;
     @Mock
@@ -99,10 +99,10 @@ class ItemServiceExistingItemTest {
     @BeforeEach
     void setUp() {
         itemService = new ItemService(
-                zoonEntityUseCase,
+                sinergiaEntityUseCase,
                 mongoDbOutputPort,
                 ruleUseCase,
-                zoonSDKUseCase,
+                sinergiaSDKUseCase,
                 new ItemDocumentMapper(),
                 profileManagementInterface,
                 roleManagementInterface,
@@ -140,7 +140,7 @@ class ItemServiceExistingItemTest {
                 eq(ENTITY_NAME + INSTANCES), eq(ItemDocument.class))).thenReturn(itemResults);
 
         SearchCriteriaDTO criteria = searchCriteria();
-        criteria.getFilters().add(new SearchFilter("zoonTagSearch", EQ, AND, "prova"));
+        criteria.getFilters().add(new SearchFilter("sinergiaTagSearch", EQ, AND, "prova"));
         List<ItemDTO> taggedSearch = itemService.search(criteria, TENANT_ID, CURRENT_USER_INFO);
 
         assertThat(taggedSearch).hasSize(2);
@@ -202,7 +202,7 @@ class ItemServiceExistingItemTest {
         SinergiaJob job = new SinergiaJob();
         job.setPermissions(new ArrayList<>(List.of(permission)));
 
-        when(zoonEntityUseCase.findByNameLastVersion(ENTITY_NAME, TENANT_ID)).thenReturn(entity);
+        when(sinergiaEntityUseCase.findByNameLastVersion(ENTITY_NAME, TENANT_ID)).thenReturn(entity);
         when(zoonPolicyUseCase.getJobListFromPolicyList(anyList(), eq(CURRENT_USER_INFO), eq(TENANT_ID)))
                 .thenReturn(List.of(job));
         when(zoonPolicyUseCase.resolveJobsAgainstEntityDefinition(anyList(), eq(entity)))
@@ -210,8 +210,8 @@ class ItemServiceExistingItemTest {
         when(zoonPolicyUseCase.getPermissionListFromJobList(anyList())).thenReturn(List.of(permission));
 
         SearchCriteriaDTO criteria = searchCriteria();
-        criteria.getFilters().add(new SearchFilter("zoonGeneralSearch", EQ, AND, "prova"));
-        criteria.getFilters().add(new SearchFilter("zoonTagSearch", EQ, AND, "prova"));
+        criteria.getFilters().add(new SearchFilter("sinergiaGeneralSearch", EQ, AND, "prova"));
+        criteria.getFilters().add(new SearchFilter("sinergiaTagSearch", EQ, AND, "prova"));
         List<ItemDTO> response = itemService.search(criteria, TENANT_ID, CURRENT_USER_INFO);
 
         assertThat(response).hasSize(2);
@@ -248,7 +248,7 @@ class ItemServiceExistingItemTest {
         entity.setProperties(new ArrayList<>());
         entity.setStructuredProperties(new ArrayList<>());
         entity.setPolicies(new ArrayList<>());
-        when(zoonEntityUseCase.findByNameLastVersion(ENTITY_NAME, TENANT_ID)).thenReturn(entity);
+        when(sinergiaEntityUseCase.findByNameLastVersion(ENTITY_NAME, TENANT_ID)).thenReturn(entity);
 
         ItemDocument matchingTag = new ItemDocument();
         matchingTag.setData(new LinkedHashMap<>(Map.of(
@@ -275,9 +275,9 @@ class ItemServiceExistingItemTest {
                 .thenReturn(items);
 
         SearchCriteriaDTO criteria = searchCriteria();
-        criteria.getFilters().add(new SearchFilter("zoonGeneralSearch", EQ, AND, "prova"));
-        criteria.getFilters().add(new SearchFilter("zoonTagSearch", EQ, AND, "prova"));
-        criteria.getFilters().add(new SearchFilter("zoonAssetSearch", EQ, AND, "prova"));
+        criteria.getFilters().add(new SearchFilter("sinergiaGeneralSearch", EQ, AND, "prova"));
+        criteria.getFilters().add(new SearchFilter("sinergiaTagSearch", EQ, AND, "prova"));
+        criteria.getFilters().add(new SearchFilter("sinergiaAssetSearch", EQ, AND, "prova"));
         List<ItemDTO> result = itemService.search(criteria, TENANT_ID, CURRENT_USER_INFO);
 
         assertThat(result).hasSize(3);
@@ -325,15 +325,15 @@ class ItemServiceExistingItemTest {
         currentEntity.setPolicies(new ArrayList<>(List.of(currentPolicy)));
         currentEntity.setPermissions(new ArrayList<>(List.of(currentPermission)));
         currentEntity.setActions(new ArrayList<>());
-        currentEntity.setZoonNote(true);
-        currentEntity.setZoonAttachment(true);
+        currentEntity.setSinergiaNote(true);
+        currentEntity.setSinergiaAttachment(true);
 
         when(mongoDbOutputPort.search(
                 any(SearchCriteria.class),
                 eq(TENANT_ID),
                 eq(ENTITY_NAME + "Instances"),
                 eq(ItemDocument.class))).thenReturn(storedResults);
-        when(zoonEntityUseCase.findByNameLastVersion(ENTITY_NAME, TENANT_ID)).thenReturn(currentEntity);
+        when(sinergiaEntityUseCase.findByNameLastVersion(ENTITY_NAME, TENANT_ID)).thenReturn(currentEntity);
         when(zoonPolicyUseCase.getJobListFromPolicyList(
                 currentEntity.getPolicies(), CURRENT_USER_INFO, TENANT_ID)).thenReturn(List.of(currentJob));
         when(zoonPolicyUseCase.getPermissionListFromJobList(List.of(currentJob)))
@@ -361,17 +361,17 @@ class ItemServiceExistingItemTest {
                         PROPERTY_TITLE,
                         PROPERTY_CREATION_DATE,
                         PROPERTY_MODIFICATION_DATE,
-                        "zoonNote",
-                        "zoonAttachment")
+                        "sinergiaNote",
+                        "sinergiaAttachment")
                 .doesNotContain("description");
         assertThat(result.getPermissions().getWritable())
                 .containsExactly(PROPERTY_TITLE)
                 .doesNotContain(PROPERTY_CREATION_DATE, PROPERTY_MODIFICATION_DATE);
         assertThat(result.getPermissions().getAddable())
-                .containsExactlyInAnyOrder("zoonNote", "zoonAttachment")
+                .containsExactlyInAnyOrder("sinergiaNote", "sinergiaAttachment")
                 .doesNotContain(PROPERTY_CREATION_DATE, PROPERTY_MODIFICATION_DATE);
         assertThat(result.getPermissions().getRemovable())
-                .containsExactlyInAnyOrder("zoonNote", "zoonAttachment")
+                .containsExactlyInAnyOrder("sinergiaNote", "sinergiaAttachment")
                 .doesNotContain(PROPERTY_CREATION_DATE, PROPERTY_MODIFICATION_DATE);
     }
 
@@ -390,7 +390,7 @@ class ItemServiceExistingItemTest {
         taskSummary.setName("Revisione");
         taskSummary.setZoonWorkflowNode(node);
         workflowItem.setTaskSummary(taskSummary);
-        workflowItem.setZoonEntityModelId(new ObjectId("64b64c3f1f2d4a0012345680"));
+        workflowItem.setSinergiaEntityModelId(new ObjectId("64b64c3f1f2d4a0012345680"));
 
         SearchResults<ItemDocument> storedResults = new SearchResults<>();
         storedResults.setItems(List.of(workflowItem));
@@ -429,7 +429,7 @@ class ItemServiceExistingItemTest {
                 eq(TENANT_ID),
                 eq(ENTITY_NAME + "Instances"),
                 eq(ItemDocument.class))).thenReturn(storedResults);
-        when(zoonEntityUseCase.findByNameLastVersion(ENTITY_NAME, TENANT_ID)).thenReturn(currentEntity);
+        when(sinergiaEntityUseCase.findByNameLastVersion(ENTITY_NAME, TENANT_ID)).thenReturn(currentEntity);
         when(zoonPolicyUseCase.getAceListFromPolicyList(
                 List.of(readOnlyPolicy), CURRENT_USER_INFO, TENANT_ID)).thenReturn(List.of(new SinergiaAce()));
         when(zoonPolicyUseCase.getJobListFromPolicyList(
@@ -481,7 +481,7 @@ class ItemServiceExistingItemTest {
                 eq(TENANT_ID),
                 eq(ENTITY_NAME + "Instances"),
                 eq(ItemDocument.class))).thenReturn(storedResults);
-        when(zoonEntityUseCase.findByNameLastVersion(ENTITY_NAME, TENANT_ID)).thenReturn(currentEntity);
+        when(sinergiaEntityUseCase.findByNameLastVersion(ENTITY_NAME, TENANT_ID)).thenReturn(currentEntity);
         when(zoonPolicyUseCase.getAceListFromPolicyList(
                 List.of(latestPolicy), CURRENT_USER_INFO, TENANT_ID)).thenReturn(List.of());
 
@@ -511,7 +511,7 @@ class ItemServiceExistingItemTest {
                 eq(TENANT_ID),
                 eq(ENTITY_NAME + "Instances"),
                 eq(ItemDocument.class))).thenReturn(storedResults);
-        when(zoonEntityUseCase.findByNameLastVersion(ENTITY_NAME, TENANT_ID)).thenReturn(currentEntity);
+        when(sinergiaEntityUseCase.findByNameLastVersion(ENTITY_NAME, TENANT_ID)).thenReturn(currentEntity);
         when(zoonPolicyUseCase.getAceListFromPolicyList(
                 List.of(latestPolicy), CURRENT_USER_INFO, TENANT_ID)).thenReturn(List.of(new SinergiaAce()));
         // anyList() avoids lo strict-stub mismatch: getCurrentPoliciesForItem restituisce
@@ -561,7 +561,7 @@ class ItemServiceExistingItemTest {
         taskSummary.setName("Revisione");
         taskSummary.setZoonWorkflowNode(node);
         item.setTaskSummary(taskSummary);
-        item.setZoonEntityModelId(new ObjectId("64b64c3f1f2d4a0012345687"));
+        item.setSinergiaEntityModelId(new ObjectId("64b64c3f1f2d4a0012345687"));
         return item;
     }
 
@@ -750,7 +750,7 @@ class ItemServiceExistingItemTest {
                 eq(TENANT_ID),
                 eq(ENTITY_NAME + INSTANCES),
                 eq(ItemDocument.class))).thenReturn(storedResults);
-        when(zoonEntityUseCase.findByNameLastVersion(ENTITY_NAME, TENANT_ID)).thenReturn(currentEntity);
+        when(sinergiaEntityUseCase.findByNameLastVersion(ENTITY_NAME, TENANT_ID)).thenReturn(currentEntity);
         when(zoonPolicyUseCase.getJobListFromPolicyList(
                 currentEntity.getPolicies(), CURRENT_USER_INFO, TENANT_ID)).thenReturn(List.of(currentJob));
         when(zoonPolicyUseCase.getPermissionListFromJobList(List.of(currentJob)))

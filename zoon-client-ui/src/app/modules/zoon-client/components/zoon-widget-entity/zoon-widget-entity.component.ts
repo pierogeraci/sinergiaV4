@@ -182,7 +182,7 @@ export class ZoonWidgetEntityComponent implements OnInit, OnDestroy, OnChanges, 
   loadError: boolean;
 
   // folder hierarchy: the left panel with the folder tree is shown only for folder entities
-  // (zoonFolder) and never inside workplace boxes (unclean mode)
+  // (sinergiaFolder) and never inside workplace boxes (unclean mode)
   showFolderTree = false;
   // id of the folder selected in the tree; null/undefined = no folder filter (whole entity list)
   selectedFolderId: string = null;
@@ -745,7 +745,7 @@ export class ZoonWidgetEntityComponent implements OnInit, OnDestroy, OnChanges, 
     if (!this.showFolderTree || !Array.isArray(items)) {
       return;
     }
-    const parentIds = items.map(item => item.zoonParentId as string)
+    const parentIds = items.map(item => item.sinergiaParentId as string)
       .filter(id => typeof id === 'string' && !!id && !this.folderLocations.has(id));
     const distinctIds = Array.from(new Set(parentIds));
     distinctIds.forEach(id => this.folderLocations.set(id, ''));
@@ -763,11 +763,11 @@ export class ZoonWidgetEntityComponent implements OnInit, OnDestroy, OnChanges, 
   }
 
   folderLocationFor(item: any): string {
-    if (!item.zoonParentId) {
+    if (!item.sinergiaParentId) {
       const label = item.data && item.data.entityLabelMultilingual;
       return label ? String(this._zUtilitiesSrv.getObjValue(label)) : '';
     }
-    return this.folderLocations.get(item.zoonParentId) || '';
+    return this.folderLocations.get(item.sinergiaParentId) || '';
   }
 
   folderLocationMatches(item: any): string[] {
@@ -1241,7 +1241,7 @@ export class ZoonWidgetEntityComponent implements OnInit, OnDestroy, OnChanges, 
 
     // Folder entities get the folder tree in a left slide-out panel. Checked with === true:
     // legacy/mock configurations may not carry the flag at all.
-    this.showFolderTree = !this.uncleanMode && !!this.entityConfig && this.entityConfig.zoonFolder === true;
+    this.showFolderTree = !this.uncleanMode && !!this.entityConfig && this.entityConfig.sinergiaFolder === true;
     if (!this.showFolderTree) {
       this.selectedFolderId = null;
       this.selectedNormalCreationOptions = [];
@@ -1531,7 +1531,7 @@ export class ZoonWidgetEntityComponent implements OnInit, OnDestroy, OnChanges, 
           .subscribe({
             next: (options: ICreationOption[]) => {
               if (this.selectedFolderId === folderId) {
-                this.selectedNormalCreationOptions = (options || []).filter(option => option.zoonFolder === false);
+                this.selectedNormalCreationOptions = (options || []).filter(option => option.sinergiaFolder === false);
               }
             },
             error: () => {
@@ -1556,7 +1556,7 @@ export class ZoonWidgetEntityComponent implements OnInit, OnDestroy, OnChanges, 
     this._zStoreSrv.setItemState('entityName', request.entityName);
     // Explicitly clear any previous folder when creating at the root. The same
     // path is used by folder options and by leaf-entity options in the list header.
-    this._zStoreSrv.setItemStateParentItem('zoonParentId', request.parentId ?? null);
+    this._zStoreSrv.setItemStateParentItem('sinergiaParentId', request.parentId ?? null);
     this._zoonSrv.executeNavigate(ITEM_PATH);
   }
 

@@ -107,8 +107,8 @@ public class EntityServiceImpl implements EntityService {
     }
 
     @Override
-    public Boolean deleteEntityByOwnerAndZoonType(Long idOwner, String zoonType) {
-        List<Entity> entityList = repository.getAllByIdOwnerEqualsAndZoonTypeEquals(idOwner, zoonType);
+    public Boolean deleteEntityByOwnerAndSinergiaType(Long idOwner, String sinergiaType) {
+        List<Entity> entityList = repository.getAllByIdOwnerEqualsAndSinergiaTypeEquals(idOwner, sinergiaType);
         for (Entity entity : entityList) {
             this.deleteEntity(entity);
         }

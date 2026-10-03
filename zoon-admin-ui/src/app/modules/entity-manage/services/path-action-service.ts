@@ -8,7 +8,7 @@ export class PathActionService {
 
   constructor(private _environmentSrv: EnvironmentService) { }
 
-  private _zoonentity =  'api/zoonentity';
+  private _zoonentity =  'api/sinergiaentity';
 
   /**
    * Path to create a new action

@@ -1,7 +1,7 @@
 server:
   port: 8088
   servlet:
-    context-path: /zoon-core
+    context-path: /sinergia-core
 logging:
   level:
     org.springframework.web: OFF
@@ -26,9 +26,9 @@ security:
     # Se vuota, le chiamate restano accettate (comportamento storico) ma vengono tracciate a log.
     api-key: ${INTERNAL_API_KEY:}
 url:
-  userManager: ${MICROSERVICE_USER_MANAGER_URL:http://localhost:8082}/zoon-user-manager/
-  configurator: ${MICROSERVICE_CONFIGURATOR_URL:http://localhost:8087}/zoon-configurator/
-  entity: ${MICROSERVICE_ENTITY_URL:http://localhost:8084}/zoon-entity/
+  userManager: ${MICROSERVICE_USER_MANAGER_URL:http://localhost:8082}/sinergia-user-manager/
+  configurator: ${MICROSERVICE_CONFIGURATOR_URL:http://localhost:8087}/sinergia-configurator/
+  entity: ${MICROSERVICE_ENTITY_URL:http://localhost:8084}/sinergia-entity/
   engine: ${MICROSERVICE_ENGINE_URL:http://localhost:8085}/ws-impl/
   communicator: ${MICROSERVICE_COMMUNICATOR_URL:http://localhost:8099}/communicator/
   logManager: ${MICROSERVICE_LOG_MANAGER_URL:http://localhost:8080}/log-manager/logs/

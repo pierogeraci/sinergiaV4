@@ -34,8 +34,8 @@ public class EventStoreService implements EventStoreOutputPort {
     private static final String COLLECTION_NAME = "Events";
     private static final String EVENT_ID_FIELD = "cloudEventId";
     private static final String MODIFICATION_USER = "EventStoreAdapter";
-    private static final String ZOON_ENTITY_CREATED = "ZoonEntityCreated";
-    private static final String ZOON_ENTITY_UPDATED = "ZoonEntityUpdated";
+    private static final String ZOON_ENTITY_CREATED = "SinergiaEntityCreated";
+    private static final String ZOON_ENTITY_UPDATED = "SinergiaEntityUpdated";
 
     private static final Comparator<EventDocument> EVENT_ORDER =
             Comparator.comparing(EventDocument::getCreationDate, Comparator.nullsFirst(Date::compareTo))
@@ -43,7 +43,7 @@ public class EventStoreService implements EventStoreOutputPort {
                             Comparator.nullsFirst(org.bson.types.ObjectId::compareTo));
 
     @Override
-    public Map<String, EventDocument> findLatestZoonEntityEvents(
+    public Map<String, EventDocument> findLatestSinergiaEntityEvents(
             Map<String, String> entityNamesById, String databaseName) {
         if (entityNamesById.isEmpty()) {
             return Map.of();
@@ -127,13 +127,13 @@ public class EventStoreService implements EventStoreOutputPort {
     }
 
     @Override
-    public Optional<EventDocument> findLatestZoonEntityEvent(
+    public Optional<EventDocument> findLatestSinergiaEntityEvent(
             org.bson.types.ObjectId entityId, String entityName, String databaseName) {
         try {
             List<EventDocument> events = mongoDbAdapter.findDocumentListByFieldEqualsTo(
                     "entityId", entityId.toHexString(), databaseName, COLLECTION_NAME, EventDocument.class);
             events = events.stream()
-                    .filter(this::isZoonEntitySyncEvent)
+                    .filter(this::isSinergiaEntitySyncEvent)
                     .toList();
             // Before entity IDs were recorded explicitly, ObjectId was serialized into
             // a lossy JSON object. A unique entity name is the safe legacy lookup.
@@ -141,7 +141,7 @@ public class EventStoreService implements EventStoreOutputPort {
                 events = mongoDbAdapter.findDocumentListByFieldEqualsTo(
                         "data.entityName", entityName, databaseName, COLLECTION_NAME, EventDocument.class);
                 events = events.stream()
-                        .filter(this::isZoonEntitySyncEvent)
+                        .filter(this::isSinergiaEntitySyncEvent)
                         .toList();
             }
             return events.stream()
@@ -155,12 +155,12 @@ public class EventStoreService implements EventStoreOutputPort {
         }
     }
 
-    private boolean isZoonEntitySyncEvent(EventDocument event) {
+    private boolean isSinergiaEntitySyncEvent(EventDocument event) {
         return ZOON_ENTITY_CREATED.equals(event.getType()) || ZOON_ENTITY_UPDATED.equals(event.getType());
     }
 
     @Override
-    public Optional<EventDocument> claimZoonEntityEventForRetry(
+    public Optional<EventDocument> claimSinergiaEntityEventForRetry(
             String eventId, String entityId, String databaseName) {
         Optional<EventDocument> optionalEvent = findEventByCloudEventId(eventId, databaseName);
         if (optionalEvent.isEmpty()) {

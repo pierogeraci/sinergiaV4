@@ -203,7 +203,7 @@ class SearchCriteriaMapperTest {
         List<String> teamIds = List.of("user1", "user2");
         List<SearchFilter> filters = new java.util.ArrayList<>();
         filters.add(SearchFilter.searchFilterOtherItems(teamIds));
-        filters.addAll(SearchFilter.searchFilterZoonGeneralSearch(
+        filters.addAll(SearchFilter.searchFilterSinergiaGeneralSearch(
                 List.of("title", "description"), "budget"));
 
         Document doc = queryDoc(filters);
@@ -212,13 +212,13 @@ class SearchCriteriaMapperTest {
     }
 
     // -----------------------------------------------------------------------
-    // Text search: CONTAINS + OR_GROUPED (zoonGeneralSearch pattern)
+    // Text search: CONTAINS + OR_GROUPED (sinergiaGeneralSearch pattern)
     // -----------------------------------------------------------------------
 
     @Test
-    @DisplayName("zoonGeneralSearch filters → all CONTAINS in OR_GROUPED")
+    @DisplayName("sinergiaGeneralSearch filters → all CONTAINS in OR_GROUPED")
     void generalSearch_containsOrGrouped() {
-        List<SearchFilter> filters = SearchFilter.searchFilterZoonGeneralSearch(
+        List<SearchFilter> filters = SearchFilter.searchFilterSinergiaGeneralSearch(
                 List.of("title", "description", "notes"), "quarterly");
         Document doc = queryDoc(filters);
         // Only OR_GROUPED → single $or block

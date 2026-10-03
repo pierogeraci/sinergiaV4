@@ -61,7 +61,7 @@ class AssetLockOwnershipTest {
 
     /* ─── Mocks ───────────────────────────────────────────────────────────── */
 
-    private SinergiaSDKUseCase             zoonSDKUseCase;
+    private SinergiaSDKUseCase             sinergiaSDKUseCase;
     private MongoDbAdapter<ItemDocument> mongoDbAdapter;
     private ProfileManagementInterface profileManagementInterface;
 
@@ -72,8 +72,8 @@ class AssetLockOwnershipTest {
         MongoDbFileManagementAdapter mongoDbFileManagementAdapter = mock(MongoDbFileManagementAdapter.class);
         FileService                  fileService                  = mock(FileService.class);
         mongoDbAdapter               = mock(MongoDbAdapter.class);
-        zoonSDKUseCase               = mock(SinergiaSDKUseCase.class);
-        SinergiaEntityUseCase            zoonEntityUseCase            = mock(SinergiaEntityUseCase.class);
+        sinergiaSDKUseCase               = mock(SinergiaSDKUseCase.class);
+        SinergiaEntityUseCase            sinergiaEntityUseCase            = mock(SinergiaEntityUseCase.class);
         SearchCriteriaMapper         searchCriteriaMapper         = mock(SearchCriteriaMapper.class);
         profileManagementInterface   = mock(ProfileManagementInterface.class);
 
@@ -81,8 +81,8 @@ class AssetLockOwnershipTest {
                 mongoDbFileManagementAdapter,
                 fileService,
                 mongoDbAdapter,
-                zoonSDKUseCase,
-                zoonEntityUseCase,
+                sinergiaSDKUseCase,
+                sinergiaEntityUseCase,
                 searchCriteriaMapper,
                 profileManagementInterface
         );
@@ -105,7 +105,7 @@ class AssetLockOwnershipTest {
 
     /**
      * Builds a minimal {@link Item} whose {@code data} map reflects the given lock state.
-     * The item is NOT persisted; it is returned directly by the {@code zoonSDKUseCase} stub.
+     * The item is NOT persisted; it is returned directly by the {@code sinergiaSDKUseCase} stub.
      */
     private Item buildItem(boolean locked, String lockOwnerProfileId) {
         ItemDTO dto = new ItemDTO();
@@ -120,11 +120,11 @@ class AssetLockOwnershipTest {
     }
 
     /**
-     * Configures the {@code zoonSDKUseCase} stub so that {@code getItemById} returns
+     * Configures the {@code sinergiaSDKUseCase} stub so that {@code getItemById} returns
      * the given item, matching any {@link ObjectId} / collection / tenant.
      */
     private void stubGetItem(Item item) {
-        when(zoonSDKUseCase.getItemById(any(ObjectId.class), anyString(), anyString()))
+        when(sinergiaSDKUseCase.getItemById(any(ObjectId.class), anyString(), anyString()))
                 .thenReturn(item);
     }
 

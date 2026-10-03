@@ -72,7 +72,7 @@ public class NoteAndAttachmentServiceImpl implements NoteAndAttachmentService {
         }
         restTemplate.putForObject(ConstantsUrl.Framework.PUT_ITEM_NOTE, note, new HttpHeaders(), null, queryParams, Object.class);
 
-        saveLogSafely(ConstantsMultilingual.MSG_LOG_PUT_NOTE, itemId, "zoonNoteInstances");
+        saveLogSafely(ConstantsMultilingual.MSG_LOG_PUT_NOTE, itemId, "sinergiaNoteInstances");
         return Boolean.TRUE;
     }
 
@@ -83,7 +83,7 @@ public class NoteAndAttachmentServiceImpl implements NoteAndAttachmentService {
         queryParams.put("collectionName", collectionName);
         restTemplate.postForObject(ConstantsUrl.Framework.POST_ITEM_ATTACHMENT, file, new HttpHeaders(), null, queryParams, Object.class);
 
-        LinkedHashMap<String, Object> itemForLog = queryService.getItemByIdForLog(itemId, "zoonAttachmentInstances");
+        LinkedHashMap<String, Object> itemForLog = queryService.getItemByIdForLog(itemId, "sinergiaAttachmentInstances");
         mylog.saveLogUser(ConstantsMultilingual.MSG_LOG_POST_ATTACHMENT, ConstantsMultilingual.MSG_LOG_POST_ATTACHMENT, itemForLog);
         return Boolean.TRUE;
     }
@@ -95,7 +95,7 @@ public class NoteAndAttachmentServiceImpl implements NoteAndAttachmentService {
         queryParams.put("itemId", attachmentId);
         restTemplate.deleteForObject(ConstantsUrl.Framework.DELETE_ITEM_ATTACHMENT, new HttpHeaders(), null, queryParams, Object.class);
 
-        LinkedHashMap<String, Object> itemForLog = queryService.getItemByIdForLog(itemId, "zoonAttachmentInstances");
+        LinkedHashMap<String, Object> itemForLog = queryService.getItemByIdForLog(itemId, "sinergiaAttachmentInstances");
         mylog.saveLogUser(ConstantsMultilingual.MSG_LOG_DELETE_ATTACHMENT, ConstantsMultilingual.MSG_LOG_DELETE_ATTACHMENT, itemForLog);
         return Boolean.TRUE;
     }

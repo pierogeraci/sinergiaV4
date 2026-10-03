@@ -57,11 +57,11 @@ public interface ItemUseCase {
 
     /**
      * Figli diretti di {@code parentId} nella gerarchia a cartelle (Fase 3): item con
-     * {@code zoonParentId == parentId}, fan-out su tutte le entità applicative candidate.
+     * {@code sinergiaParentId == parentId}, fan-out su tutte le entità applicative candidate.
      *
      * <p><b>Fase 7 — nessuna eredità implicita di permessi.</b> Ogni figlio è filtrato dalle ACE
      * della propria policy corrente, esattamente come in qualunque altra ricerca: {@code
-     * zoonAncestors}/{@code zoonParentId} sono solo un indice di navigazione, mai un canale
+     * sinergiaAncestors}/{@code sinergiaParentId} sono solo un indice di navigazione, mai un canale
      * autorizzativo. Il post-filtro ACE avviene dopo la paginazione Mongo: {@code pageSize} conta i
      * documenti letti dal DB, non i risultati restituiti, quindi una pagina può tornare più corta
      * (anche vuota) del richiesto pur non essendo l'ultima. Il chiamante non deve trattare una
@@ -72,7 +72,7 @@ public interface ItemUseCase {
 
     /**
      * Item di primo livello (radice) di una specifica entità cartella: quelli privi di {@code
-     * zoonParentId}. Punto di ingresso dell'albero per una entità come Archivio, che non è mai
+     * sinergiaParentId}. Punto di ingresso dell'albero per una entità come Archivio, che non è mai
      * content di nessun'altra e quindi è sempre radice della propria gerarchia.
      */
     List<HierarchyNodeDTO> getRoots(String entityName, String tenantId, Map<String, Object> currentUserInfo,
@@ -80,7 +80,7 @@ public interface ItemUseCase {
 
     /**
      * Sottoalbero completo radicato in {@code nodeId} (Fase 3, esclude {@code nodeId} stesso):
-     * item con {@code nodeId} presente in {@code zoonAncestors}, in un solo passaggio senza
+     * item con {@code nodeId} presente in {@code sinergiaAncestors}, in un solo passaggio senza
      * ricorsione applicativa.
      *
      * <p><b>Fase 7</b> — stesso post-filtro ACE e stessa avvertenza sulla paginazione di {@link
@@ -117,7 +117,7 @@ public interface ItemUseCase {
      * conteggio. Usato SOLO dal pannello Filtri della vista a cartelle del client, per proporre
      * le colonne filtrabili delle entità realmente contenute invece di quelle configurate o
      * creabili. Riusa lo stesso scope della ricerca in cartella (candidati di gerarchia +
-     * {@code zoonParentSearch}), quindi coincide sempre con quanto mostrato in tabella.
+     * {@code sinergiaParentSearch}), quindi coincide sempre con quanto mostrato in tabella.
      */
     List<it.csa.sinergia.engine.infrastructure.rest.data.response.wsimpl.HierarchyContentTypeDTO> getHierarchyContentTypes(
             String parentId, String tenantId, Map<String, Object> currentUserInfo) throws CloneNotSupportedException;

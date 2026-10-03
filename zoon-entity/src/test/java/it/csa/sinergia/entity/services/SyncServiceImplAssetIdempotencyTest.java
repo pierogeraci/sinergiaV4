@@ -75,17 +75,17 @@ class SyncServiceImplAssetIdempotencyTest {
     void firstSyncSetsFolderDefaultBeforeInsertAndThenUsesTheIncomingFlag() {
         Map<String, Object> progetto = buildObjectDTO();
         progetto.put("entityType", "progetto");
-        progetto.put("zoonFolder", Boolean.FALSE);
+        progetto.put("sinergiaFolder", Boolean.FALSE);
         progetto.put("assets", List.of());
-        syncService.syncZoonEntityCustom(progetto);
+        syncService.syncSinergiaEntityCustom(progetto);
         assertEquals(Constants.NOT_ACTIVE.getValue(),
                 entityService.getEntityByNameAndIdOwner("progetto", 1L).getFolder());
 
         Map<String, Object> cartella = buildObjectDTO();
         cartella.put("entityType", "cartella");
-        cartella.put("zoonFolder", Boolean.TRUE);
+        cartella.put("sinergiaFolder", Boolean.TRUE);
         cartella.put("assets", List.of());
-        syncService.syncZoonEntityCustom(cartella);
+        syncService.syncSinergiaEntityCustom(cartella);
         assertEquals(Constants.IS_ACTIVE.getValue(),
                 entityService.getEntityByNameAndIdOwner("cartella", 1L).getFolder());
     }
@@ -93,7 +93,7 @@ class SyncServiceImplAssetIdempotencyTest {
     @Test
     void secondIdenticalSyncReusesAssetFieldsetAndComponentWithoutDuplicates() {
         // Prima sync: crea il fieldset "Allegato" e il componente Asset
-        syncService.syncZoonEntityCustom(buildObjectDTO());
+        syncService.syncSinergiaEntityCustom(buildObjectDTO());
 
         List<EntityFieldset> fieldsetsAfterFirst = entityFieldsetService.getAllByIdEntityEquals(documento.getId());
         List<EntityComponent> componentsAfterFirst = entityComponentService.getComponentsByIdEntity(documento.getId());
@@ -112,7 +112,7 @@ class SyncServiceImplAssetIdempotencyTest {
                 .filter(c -> "DocumentoAsset".equals(c.getName())).findFirst().get().getId();
 
         // Seconda sync identica (come al riavvio successivo dell'engine)
-        syncService.syncZoonEntityCustom(buildObjectDTO());
+        syncService.syncSinergiaEntityCustom(buildObjectDTO());
 
         List<EntityFieldset> fieldsetsAfterSecond = entityFieldsetService.getAllByIdEntityEquals(documento.getId());
         List<EntityComponent> componentsAfterSecond = entityComponentService.getComponentsByIdEntity(documento.getId());
@@ -138,8 +138,8 @@ class SyncServiceImplAssetIdempotencyTest {
         properties.add(property);
         firstDTO.put("properties", properties);
 
-        syncService.syncZoonEntityCustom(firstDTO);
-        syncService.syncZoonEntityCustom(firstDTO);
+        syncService.syncSinergiaEntityCustom(firstDTO);
+        syncService.syncSinergiaEntityCustom(firstDTO);
 
         List<EntityFieldset> fieldsets = entityFieldsetService.getAllByIdEntityEquals(documento.getId());
         assertEquals(1, fieldsets.stream().filter(f -> "Dettagli".equals(f.getName())).count(),
@@ -152,9 +152,9 @@ class SyncServiceImplAssetIdempotencyTest {
     void syncRemovesOnlyObsoleteUploadFieldsAndKeepsRealAssets() {
         Map<String, Object> initial = buildObjectDTO();
         ((List<Map<String, Object>>) initial.get("assets")).add(Map.of("name", "fascicoli"));
-        syncService.syncZoonEntityCustom(initial);
+        syncService.syncSinergiaEntityCustom(initial);
 
-        syncService.syncZoonEntityCustom(buildObjectDTO());
+        syncService.syncSinergiaEntityCustom(buildObjectDTO());
         List<EntityComponent> components = entityComponentService.getComponentsByIdEntity(documento.getId());
         assertEquals(1, components.size());
         assertEquals("DocumentoAsset", components.get(0).getName());
@@ -162,7 +162,7 @@ class SyncServiceImplAssetIdempotencyTest {
 
         Map<String, Object> noAssets = buildObjectDTO();
         noAssets.put("assets", List.of());
-        syncService.syncZoonEntityCustom(noAssets);
+        syncService.syncSinergiaEntityCustom(noAssets);
         assertTrue(entityComponentService.getComponentsByIdEntity(documento.getId()).isEmpty());
         assertTrue(entityFieldsetService.getAllByIdEntityEquals(documento.getId()).isEmpty());
     }
@@ -199,7 +199,7 @@ class SyncServiceImplAssetIdempotencyTest {
         }
 
         @Override
-        public Boolean deleteEntityByOwnerAndZoonType(Long idOwner, String zoonType) {
+        public Boolean deleteEntityByOwnerAndSinergiaType(Long idOwner, String sinergiaType) {
             return Boolean.TRUE;
         }
 

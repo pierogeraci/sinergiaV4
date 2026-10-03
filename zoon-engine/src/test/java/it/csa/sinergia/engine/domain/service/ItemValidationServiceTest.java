@@ -42,24 +42,24 @@ class ItemValidationServiceTest {
     private static final String ERROR_MESSAGE = "attenzione il titolo deve contenere almeno una parola test allinterno del titolo";
 
     private RuleUseCase ruleUseCase;
-    private SinergiaEntityUseCase zoonEntityUseCase;
+    private SinergiaEntityUseCase sinergiaEntityUseCase;
     private CodeEngineOutPort codeEngineOutPort;
     private ItemValidationService service;
 
     @BeforeEach
     void setUp() {
         ruleUseCase = mock(RuleUseCase.class);
-        zoonEntityUseCase = mock(SinergiaEntityUseCase.class);
+        sinergiaEntityUseCase = mock(SinergiaEntityUseCase.class);
         codeEngineOutPort = mock(CodeEngineOutPort.class);
-        service = new ItemValidationService(ruleUseCase, zoonEntityUseCase, codeEngineOutPort);
+        service = new ItemValidationService(ruleUseCase, sinergiaEntityUseCase, codeEngineOutPort);
     }
 
     private SinergiaEntity entityWithRule(ObjectId validationRuleId) {
-        SinergiaEntity zoonEntity = new SinergiaEntity();
-        zoonEntity.setEntityName(ENTITY_NAME);
-        zoonEntity.setTenantId(TENANT_ID);
-        zoonEntity.setValidationRuleId(validationRuleId);
-        return zoonEntity;
+        SinergiaEntity sinergiaEntity = new SinergiaEntity();
+        sinergiaEntity.setEntityName(ENTITY_NAME);
+        sinergiaEntity.setTenantId(TENANT_ID);
+        sinergiaEntity.setValidationRuleId(validationRuleId);
+        return sinergiaEntity;
     }
 
     private Item item() {
@@ -118,10 +118,10 @@ class ItemValidationServiceTest {
         when(ruleUseCase.findById(eq(ruleId), eq(TENANT_ID))).thenReturn(rule());
         when(codeEngineOutPort.executeRule(anyString(), anyString(), anyMap())).thenReturn(List.of(ERROR_MESSAGE));
 
-        SinergiaEntity zoonEntity = entityWithRule(ruleId);
+        SinergiaEntity sinergiaEntity = entityWithRule(ruleId);
         Item item = item();
 
-        assertThatThrownBy(() -> service.validate(zoonEntity, item))
+        assertThatThrownBy(() -> service.validate(sinergiaEntity, item))
                 .isInstanceOf(ItemValidationException.class)
                 .satisfies(thrown -> assertThat(((ItemValidationException) thrown).getValidationMessages())
                         .containsExactly(ERROR_MESSAGE));
@@ -132,16 +132,16 @@ class ItemValidationServiceTest {
     void should_fail_closed_on_blank_messages() throws Exception {
         ObjectId ruleId = new ObjectId();
         when(ruleUseCase.findById(eq(ruleId), eq(TENANT_ID))).thenReturn(rule());
-        SinergiaEntity zoonEntity = entityWithRule(ruleId);
+        SinergiaEntity sinergiaEntity = entityWithRule(ruleId);
 
         java.util.List<Object> withNull = new java.util.ArrayList<>();
         withNull.add(null);
         when(codeEngineOutPort.executeRule(anyString(), anyString(), anyMap())).thenReturn(withNull);
-        assertThatThrownBy(() -> service.validate(zoonEntity, item()))
+        assertThatThrownBy(() -> service.validate(sinergiaEntity, item()))
                 .isInstanceOf(TechnicalException.class);
 
         when(codeEngineOutPort.executeRule(anyString(), anyString(), anyMap())).thenReturn(List.of("   "));
-        assertThatThrownBy(() -> service.validate(zoonEntity, item()))
+        assertThatThrownBy(() -> service.validate(sinergiaEntity, item()))
                 .isInstanceOf(TechnicalException.class);
     }
 
@@ -153,10 +153,10 @@ class ItemValidationServiceTest {
         when(ruleUseCase.findById(eq(ruleId), eq(TENANT_ID))).thenReturn(rule());
         when(codeEngineOutPort.executeRule(anyString(), anyString(), anyMap())).thenReturn(List.of(paddedMessage));
 
-        SinergiaEntity zoonEntity = entityWithRule(ruleId);
+        SinergiaEntity sinergiaEntity = entityWithRule(ruleId);
         Item item = item();
 
-        assertThatThrownBy(() -> service.validate(zoonEntity, item))
+        assertThatThrownBy(() -> service.validate(sinergiaEntity, item))
                 .isInstanceOf(ItemValidationException.class)
                 .satisfies(thrown -> assertThat(((ItemValidationException) thrown).getValidationMessages())
                         .containsExactly(paddedMessage));
@@ -170,10 +170,10 @@ class ItemValidationServiceTest {
         when(codeEngineOutPort.executeRule(anyString(), anyString(), anyMap()))
                 .thenThrow(new ClassNotFoundException(RULE_NAME));
 
-        SinergiaEntity zoonEntity = entityWithRule(ruleId);
+        SinergiaEntity sinergiaEntity = entityWithRule(ruleId);
         Item item = item();
 
-        assertThatThrownBy(() -> service.validate(zoonEntity, item))
+        assertThatThrownBy(() -> service.validate(sinergiaEntity, item))
                 .isInstanceOf(TechnicalException.class);
     }
 
@@ -184,10 +184,10 @@ class ItemValidationServiceTest {
         when(ruleUseCase.findById(eq(ruleId), eq(TENANT_ID))).thenReturn(rule());
         when(codeEngineOutPort.executeRule(anyString(), anyString(), anyMap())).thenReturn("non una lista");
 
-        SinergiaEntity zoonEntity = entityWithRule(ruleId);
+        SinergiaEntity sinergiaEntity = entityWithRule(ruleId);
         Item item = item();
 
-        assertThatThrownBy(() -> service.validate(zoonEntity, item))
+        assertThatThrownBy(() -> service.validate(sinergiaEntity, item))
                 .isInstanceOf(TechnicalException.class);
     }
 
@@ -198,10 +198,10 @@ class ItemValidationServiceTest {
         when(ruleUseCase.findById(eq(ruleId), eq(TENANT_ID)))
                 .thenThrow(new ResourceNotFoundBusinessException("Rule not found", "RESOURCE_RULE_NOT_FOUND"));
 
-        SinergiaEntity zoonEntity = entityWithRule(ruleId);
+        SinergiaEntity sinergiaEntity = entityWithRule(ruleId);
         Item item = item();
 
-        assertThatThrownBy(() -> service.validate(zoonEntity, item))
+        assertThatThrownBy(() -> service.validate(sinergiaEntity, item))
                 .isInstanceOf(ResourceNotFoundBusinessException.class);
     }
 
@@ -212,10 +212,10 @@ class ItemValidationServiceTest {
         when(ruleUseCase.findById(eq(ruleId), eq(TENANT_ID))).thenReturn(rule());
         when(codeEngineOutPort.executeRule(anyString(), anyString(), anyMap())).thenReturn(List.of(42));
 
-        SinergiaEntity zoonEntity = entityWithRule(ruleId);
+        SinergiaEntity sinergiaEntity = entityWithRule(ruleId);
         Item item = item();
 
-        assertThatThrownBy(() -> service.validate(zoonEntity, item))
+        assertThatThrownBy(() -> service.validate(sinergiaEntity, item))
                 .isInstanceOf(TechnicalException.class);
     }
 
@@ -223,7 +223,7 @@ class ItemValidationServiceTest {
     @DisplayName("Validazione per nome entità: risolve l'entità corrente e applica la regola")
     void should_resolve_entity_by_name() throws Exception {
         ObjectId ruleId = new ObjectId();
-        when(zoonEntityUseCase.findByNameLastVersion(eq(ENTITY_NAME), eq(TENANT_ID))).thenReturn(entityWithRule(ruleId));
+        when(sinergiaEntityUseCase.findByNameLastVersion(eq(ENTITY_NAME), eq(TENANT_ID))).thenReturn(entityWithRule(ruleId));
         when(ruleUseCase.findById(eq(ruleId), eq(TENANT_ID))).thenReturn(rule());
         when(codeEngineOutPort.executeRule(anyString(), anyString(), anyMap())).thenReturn(List.of(ERROR_MESSAGE));
 
@@ -236,7 +236,7 @@ class ItemValidationServiceTest {
     @Test
     @DisplayName("Entità non risolvibile: scrittura bloccata, mai considerata valida")
     void should_fail_closed_when_entity_not_resolvable() {
-        when(zoonEntityUseCase.findByNameLastVersion(anyString(), any()))
+        when(sinergiaEntityUseCase.findByNameLastVersion(anyString(), any()))
                 .thenThrow(new ResourceNotFoundBusinessException("Entity not found", "RESOURCE_ZOON_ENTITY_NOT_FOUND"));
 
         Item item = item();
@@ -257,8 +257,8 @@ class ItemValidationServiceTest {
         data.put("titolo", "VAL test conforme");
         Item item = itemWithData(data);
 
-        SinergiaEntity zoonEntity = entityWithRule(ruleId);
-        zoonEntity.setProperties(new ArrayList<>(List.of(searchableStringProperty("titolo"))));
+        SinergiaEntity sinergiaEntity = entityWithRule(ruleId);
+        sinergiaEntity.setProperties(new ArrayList<>(List.of(searchableStringProperty("titolo"))));
 
         AtomicReference<Object> titleSeenByRule = new AtomicReference<>();
         when(codeEngineOutPort.executeRule(anyString(), anyString(), anyMap())).thenAnswer(invocation -> {
@@ -266,7 +266,7 @@ class ItemValidationServiceTest {
             return List.of();
         });
 
-        service.validate(zoonEntity, item);
+        service.validate(sinergiaEntity, item);
 
         assertThat(titleSeenByRule.get()).isEqualTo("VAL test conforme");
         // il titolo risolto non deve restare nella mappa che viene poi persistita
@@ -283,13 +283,13 @@ class ItemValidationServiceTest {
         data.put("titolo", "VAL test conforme");
         Item item = itemWithData(data);
 
-        SinergiaEntity zoonEntity = entityWithRule(ruleId);
-        zoonEntity.setProperties(new ArrayList<>(List.of(searchableStringProperty("titolo"))));
+        SinergiaEntity sinergiaEntity = entityWithRule(ruleId);
+        sinergiaEntity.setProperties(new ArrayList<>(List.of(searchableStringProperty("titolo"))));
 
         when(codeEngineOutPort.executeRule(anyString(), anyString(), anyMap()))
                 .thenThrow(new IllegalStateException("regola esplosa"));
 
-        assertThatThrownBy(() -> service.validate(zoonEntity, item))
+        assertThatThrownBy(() -> service.validate(sinergiaEntity, item))
                 .isInstanceOf(TechnicalException.class);
 
         // nemmeno con "title" a null: sarebbe un campo mai inviato dal chiamante che finirebbe salvato
@@ -307,8 +307,8 @@ class ItemValidationServiceTest {
         data.put("titolo", "titolo appena scritto");
         Item item = itemWithData(data);
 
-        SinergiaEntity zoonEntity = entityWithRule(ruleId);
-        zoonEntity.setProperties(new ArrayList<>(List.of(searchableStringProperty("titolo"))));
+        SinergiaEntity sinergiaEntity = entityWithRule(ruleId);
+        sinergiaEntity.setProperties(new ArrayList<>(List.of(searchableStringProperty("titolo"))));
 
         AtomicReference<Object> titleSeenByRule = new AtomicReference<>();
         when(codeEngineOutPort.executeRule(anyString(), anyString(), anyMap())).thenAnswer(invocation -> {
@@ -316,7 +316,7 @@ class ItemValidationServiceTest {
             return List.of(ERROR_MESSAGE);
         });
 
-        assertThatThrownBy(() -> service.validate(zoonEntity, item))
+        assertThatThrownBy(() -> service.validate(sinergiaEntity, item))
                 .isInstanceOf(ItemValidationException.class);
 
         assertThat(titleSeenByRule.get()).isEqualTo("titolo appena scritto");
@@ -335,8 +335,8 @@ class ItemValidationServiceTest {
         data.put("titolo", "   ");
         Item item = itemWithData(data);
 
-        SinergiaEntity zoonEntity = entityWithRule(ruleId);
-        zoonEntity.setProperties(new ArrayList<>(List.of(searchableStringProperty("titolo"))));
+        SinergiaEntity sinergiaEntity = entityWithRule(ruleId);
+        sinergiaEntity.setProperties(new ArrayList<>(List.of(searchableStringProperty("titolo"))));
 
         AtomicReference<Object> titleSeenByRule = new AtomicReference<>("non invocata");
         when(codeEngineOutPort.executeRule(anyString(), anyString(), anyMap())).thenAnswer(invocation -> {
@@ -344,7 +344,7 @@ class ItemValidationServiceTest {
             return List.of(ERROR_MESSAGE);
         });
 
-        assertThatThrownBy(() -> service.validate(zoonEntity, item))
+        assertThatThrownBy(() -> service.validate(sinergiaEntity, item))
                 .isInstanceOf(ItemValidationException.class);
 
         // il residuo non deve mascherare un titolo che l'utente ha cancellato
@@ -362,8 +362,8 @@ class ItemValidationServiceTest {
         data.put("title", "unico titolo disponibile");
         Item item = itemWithData(data);
 
-        SinergiaEntity zoonEntity = entityWithRule(ruleId);
-        zoonEntity.setProperties(new ArrayList<>());
+        SinergiaEntity sinergiaEntity = entityWithRule(ruleId);
+        sinergiaEntity.setProperties(new ArrayList<>());
 
         AtomicReference<Object> titleSeenByRule = new AtomicReference<>();
         when(codeEngineOutPort.executeRule(anyString(), anyString(), anyMap())).thenAnswer(invocation -> {
@@ -371,7 +371,7 @@ class ItemValidationServiceTest {
             return List.of();
         });
 
-        service.validate(zoonEntity, item);
+        service.validate(sinergiaEntity, item);
 
         assertThat(titleSeenByRule.get()).isEqualTo("unico titolo disponibile");
         assertThat(data.get("title")).isEqualTo("unico titolo disponibile");
@@ -402,7 +402,7 @@ class ItemValidationServiceTest {
                 .isInstanceOf(TechnicalException.class);
         assertThatThrownBy(() -> service.validateByEntityName(item, "   "))
                 .isInstanceOf(TechnicalException.class);
-        verifyNoInteractions(zoonEntityUseCase);
+        verifyNoInteractions(sinergiaEntityUseCase);
         verifyNoInteractions(codeEngineOutPort);
     }
 }

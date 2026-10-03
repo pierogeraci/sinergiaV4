@@ -11,11 +11,11 @@ import java.util.List;
 
 public interface SinergiaEntityUseCase {
 
-    SinergiaEntity create(SinergiaEntity zoonEntity, String tenantId, String currentUser);
+    SinergiaEntity create(SinergiaEntity sinergiaEntity, String tenantId, String currentUser);
 
-    SinergiaEntity update(SinergiaEntity zoonEntity, String tenantId, String currentUser);
+    SinergiaEntity update(SinergiaEntity sinergiaEntity, String tenantId, String currentUser);
 
-    SinergiaEntity simpleUpdate(SinergiaEntity zoonEntity, String tenantId, String currentUser);
+    SinergiaEntity simpleUpdate(SinergiaEntity sinergiaEntity, String tenantId, String currentUser);
 
     SinergiaEntity findById(ObjectId id, String tenantId);
 
@@ -36,7 +36,7 @@ public interface SinergiaEntityUseCase {
 
     List<SinergiaEntityResponseDTO> findAllByStatus(int[] status, String tenantId);
 
-    List<SinergiaEntity> findAllZoonEntityModel(String tenantId);
+    List<SinergiaEntity> findAllSinergiaEntityModel(String tenantId);
 
     SearchResults<SinergiaEntity> search(SearchCriteria searchCriteria, String tenantId);
 

@@ -1,8 +1,8 @@
-import { ZoonEntityHeaderActionsPipe } from './zoon-entity-header-actions.pipe';
+import { SinergiaEntityHeaderActionsPipe } from './zoon-entity-header-actions.pipe';
 
-describe('ZoonEntityHeaderActionsPipe', () => {
+describe('SinergiaEntityHeaderActionsPipe', () => {
   it('create an instance', () => {
-    const pipe = new ZoonEntityHeaderActionsPipe();
+    const pipe = new SinergiaEntityHeaderActionsPipe();
     expect(pipe).toBeTruthy();
   });
 });

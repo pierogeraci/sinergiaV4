@@ -21,7 +21,7 @@ describe('ZoonStoreService', () => {
       key: 'Fascicolo',
       labelMultilingual: {it: 'Fascicolo', en: 'Folder'},
       type: 'entity',
-      zoonFolder: true
+      sinergiaFolder: true
     };
 
     service.updateCurrentAppEntitiesList('Fascicolo', 'add', fascicolo);

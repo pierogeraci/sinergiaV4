@@ -7,7 +7,7 @@ import {EnvironmentService} from '../../shared/services/environment.service';
 export class PathJobService {
 
   constructor(private _environmentSrv: EnvironmentService) { }
-  private readonly _job = 'api/zoonjob';
+  private readonly _job = 'api/sinergiajob';
 
   /**
    * Provide path to job by id

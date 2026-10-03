@@ -6,7 +6,7 @@ import {EnvironmentService} from '../../shared/services/environment.service';
 })
 export class PathEntityService {
   private _id = '/{id}';
-  private _entity = 'api/zoonentity';
+  private _entity = 'api/sinergiaentity';
   private _search = '/search';
   private _deliveryStatusEntity = '/{id}/deliverystatus/{devStatus}';
   private _syncStatusEntity = '/{id}/sync-status';

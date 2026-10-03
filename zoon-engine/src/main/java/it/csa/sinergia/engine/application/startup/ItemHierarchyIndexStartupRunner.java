@@ -20,13 +20,13 @@ import static it.csa.sinergia.engine.domain.utils.ConstEntityProperty.FIELD_ZOON
 
 /**
  * Crea, ad ogni riavvio, gli indici Mongo che rendono interrogabile la gerarchia a cartelle
- * ({@code zoonParentId} per i figli diretti, {@code zoonAncestors} per il sottoalbero) su ogni
+ * ({@code sinergiaParentId} per i figli diretti, {@code sinergiaAncestors} per il sottoalbero) su ogni
  * collection {@code <entityName>Instances} delle entità applicative (esclude le entità di
  * sistema, come già fa la tendina "Tipo di contenuto" — vedi {@code SinergiaEntityService.getContents}).
  *
  * <p>Idempotente: {@code ensureAscendingIndex} non duplica un indice già esistente con la stessa
  * definizione, quindi può girare ad ogni avvio senza effetti collaterali. Gira in un thread
- * separato per non bloccare l'avvio del servizio, con retry per dare tempo a MongoDB/zoon-entity
+ * separato per non bloccare l'avvio del servizio, con retry per dare tempo a MongoDB/sinergia-entity
  * di essere disponibili, sullo stesso schema di {@link EntitySyncStartupRunner}.</p>
  */
 @Slf4j
@@ -37,7 +37,7 @@ public class ItemHierarchyIndexStartupRunner {
     private static final int MAX_RETRY = 10;
     private static final long RETRY_DELAY_MS = 6_000L;
 
-    private final SinergiaEntityUseCase zoonEntityUseCase;
+    private final SinergiaEntityUseCase sinergiaEntityUseCase;
     private final MongoDbOutputPort<ItemDocument> mongoDbOutputPort;
 
     @Value("${KEYCLOAK_REALM:master}")
@@ -84,7 +84,7 @@ public class ItemHierarchyIndexStartupRunner {
     private List<SinergiaEntity> loadEntitiesWithRetry() {
         for (int attempt = 1; attempt <= MAX_RETRY; attempt++) {
             try {
-                List<SinergiaEntity> entities = zoonEntityUseCase.findAllZoonEntityModel(tenantId);
+                List<SinergiaEntity> entities = sinergiaEntityUseCase.findAllSinergiaEntityModel(tenantId);
                 log.info("ItemHierarchyIndexStartupRunner: caricamento entità riuscito al tentativo {}.", attempt);
                 return entities != null ? entities : new ArrayList<>();
             } catch (Exception e) {

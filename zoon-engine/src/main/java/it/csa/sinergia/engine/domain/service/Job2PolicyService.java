@@ -122,7 +122,7 @@ public class Job2PolicyService implements Job2PolicyUseCase {
             throw new IllegalArgumentException("ZoonJob ID cannot be null");
         }
         if (entityId == null) {
-            throw new IllegalArgumentException("ZoonEntity ID cannot be null");
+            throw new IllegalArgumentException("SinergiaEntity ID cannot be null");
         }
         SearchFilter filterJobId = new SearchFilter("jobId", SearchOperationType.EQ, SearchLogicalCondition.AND, jobId);
         SearchFilter filterEntityId = new SearchFilter("entityId", SearchOperationType.EQ, SearchLogicalCondition.AND, entityId);

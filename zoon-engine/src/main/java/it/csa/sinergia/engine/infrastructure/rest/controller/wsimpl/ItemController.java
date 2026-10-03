@@ -316,7 +316,7 @@ public class ItemController {
     }
 
     @PostMapping("/item/hierarchy/repair")
-    @Operation(summary = "Ripara le catene della gerarchia", description = "Ricalcola zoonAncestors di ogni item dalla catena zoonParentId; idempotente, da usare dopo un'operazione interrotta o dati corrotti manualmente")
+    @Operation(summary = "Ripara le catene della gerarchia", description = "Ricalcola sinergiaAncestors di ogni item dalla catena sinergiaParentId; idempotente, da usare dopo un'operazione interrotta o dati corrotti manualmente")
     @ApiResponses(value = {@ApiResponse(responseCode = CODE_201, description = "Riparazione completata", content = @Content(schema = @Schema(implementation = ItemHierarchyRepairResult.class)))})
     public ItemHierarchyRepairResult repairHierarchy(@RequestHeader(X_TENANT_ID) String tenantId) {
         return itemHierarchyMoveUseCase.repairHierarchyChains(tenantId);

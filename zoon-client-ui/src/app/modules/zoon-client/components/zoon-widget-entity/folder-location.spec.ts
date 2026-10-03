@@ -19,9 +19,9 @@ describe('Folder list location column', () => {
   afterEach(() => component.folderLocationRequests.unsubscribe());
 
   it('shows the entity label for a root without requesting a parent', () => {
-    component.resolveFolderLocations([{zoonParentId: null}]);
+    component.resolveFolderLocations([{sinergiaParentId: null}]);
     expect(component.folderLocationMatches({
-      zoonParentId: null, data: {entityLabelMultilingual: {it: 'Archivio', en: 'Archive'}}
+      sinergiaParentId: null, data: {entityLabelMultilingual: {it: 'Archivio', en: 'Archive'}}
     })).toEqual(['Archivio']);
     expect(breadcrumb).not.toHaveBeenCalled();
   });
@@ -29,25 +29,25 @@ describe('Folder list location column', () => {
   it('uses the visible parent title, requesting a shared parent only once', () => {
     const pending = new Subject<any>();
     breadcrumb.and.returnValue(pending);
-    component.resolveFolderLocations([{zoonParentId: 'parent'}, {zoonParentId: 'parent'}]);
+    component.resolveFolderLocations([{sinergiaParentId: 'parent'}, {sinergiaParentId: 'parent'}]);
     expect(breadcrumb).toHaveBeenCalledTimes(1);
-    expect(component.folderLocationMatches({zoonParentId: 'parent'})).toEqual([]);
+    expect(component.folderLocationMatches({sinergiaParentId: 'parent'})).toEqual([]);
 
     pending.next([{id: 'parent', title: 'Contratti'}]);
     pending.complete();
-    expect(component.folderLocationMatches({zoonParentId: 'parent'})).toEqual(['Contratti']);
+    expect(component.folderLocationMatches({sinergiaParentId: 'parent'})).toEqual(['Contratti']);
   });
 
   it('does not show an id or title for a parent that cannot be read', () => {
     breadcrumb.and.returnValue(throwError(() => new Error('not authorized')));
-    component.resolveFolderLocations([{zoonParentId: 'parent'}]);
-    expect(component.folderLocationMatches({zoonParentId: 'parent'})).toEqual([]);
+    component.resolveFolderLocations([{sinergiaParentId: 'parent'}]);
+    expect(component.folderLocationMatches({sinergiaParentId: 'parent'})).toEqual([]);
   });
 
   it('does not resolve parents outside the folder list', () => {
     breadcrumb.and.returnValue(of([{id: 'parent', title: 'Contratti'}]));
     component.showFolderTree = false;
-    component.resolveFolderLocations([{zoonParentId: 'parent'}]);
+    component.resolveFolderLocations([{sinergiaParentId: 'parent'}]);
     expect(breadcrumb).not.toHaveBeenCalled();
   });
 });

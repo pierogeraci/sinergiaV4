@@ -32,7 +32,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class SinergiaPropertyUseCaseTest extends TestContainersManagerLight {
 
-    private static final String COLLECTION_NAME = "ZoonEntityModel";
+    private static final String COLLECTION_NAME = "SinergiaEntityModel";
     private static final String P2E_COLLECTION_NAME = "Permission2Entity";
     private static final String P2J_COLLECTION_NAME = "Permission2Job";
     private static final String PR2E_COLLECTION_NAME = "Property2Entity";
@@ -42,14 +42,14 @@ class SinergiaPropertyUseCaseTest extends TestContainersManagerLight {
     private static final String W2E_COLLECTION_NAME = "Workflow2Entity";
     private static final String C2L_COLLECTION_NAME = "Component2Layout";
     private static final String L2E_COLLECTION_NAME = "Layout2Entity";
-    private static final String HIERARCHY_COLLECTION_NAME = "ZoonEntityHierarchy";
+    private static final String HIERARCHY_COLLECTION_NAME = "SinergiaEntityHierarchy";
     private static final String TENANT_ID = "mockTenantId";
     private static final String CURRENT_USER = "testUser";
 
     @Autowired
-    private MongoDbOutputPort<SinergiaEntityHierarchyListDocument> zoonEntityHierarchyListOutputPort;
+    private MongoDbOutputPort<SinergiaEntityHierarchyListDocument> sinergiaEntityHierarchyListOutputPort;
     @Autowired
-    private MongoDbOutputPort<SinergiaEntityDocument> zoonEntityOutputPort;
+    private MongoDbOutputPort<SinergiaEntityDocument> sinergiaEntityOutputPort;
     @Autowired
     private MongoDbOutputPort<Permission2EntityDocument> permission2EntityOutputPort;
     @Autowired
@@ -71,7 +71,7 @@ class SinergiaPropertyUseCaseTest extends TestContainersManagerLight {
     @Autowired
     private SinergiaPermissionUseCase zoonPermissionUseCase;
     @Autowired
-    private SinergiaEntityUseCase zoonEntityUseCase;
+    private SinergiaEntityUseCase sinergiaEntityUseCase;
     @Autowired
     private SinergiaPropertyUseCase zoonPropertyUseCase;
     @Autowired
@@ -83,7 +83,7 @@ class SinergiaPropertyUseCaseTest extends TestContainersManagerLight {
     @Autowired
     private SinergiaPropertyMapper zoonPropertyMapper;
     @Autowired
-    private SinergiaEntityHierarchyListUseCase zoonEntityHierarchyListUseCase;
+    private SinergiaEntityHierarchyListUseCase sinergiaEntityHierarchyListUseCase;
     @Autowired
     private Component2PermissionUseCase component2PermissionUseCase;
     @Autowired
@@ -97,9 +97,9 @@ class SinergiaPropertyUseCaseTest extends TestContainersManagerLight {
     @Autowired
     private Layout2EntityUseCase layout2EntityUseCase;
     @Autowired
-    private SinergiaEntityMapper zoonEntityMapper;
+    private SinergiaEntityMapper sinergiaEntityMapper;
     @Autowired
-    private SinergiaEntityDocumentMapper zoonEntityDocumentMapper;
+    private SinergiaEntityDocumentMapper sinergiaEntityDocumentMapper;
 
     private ObjectId testId(int i) {
         return new ObjectId(String.format("%024x", i));
@@ -124,11 +124,11 @@ class SinergiaPropertyUseCaseTest extends TestContainersManagerLight {
 
     @AfterEach
     void dropDb() {
-        zoonEntityOutputPort.dropCollection(TENANT_ID, COLLECTION_NAME);
+        sinergiaEntityOutputPort.dropCollection(TENANT_ID, COLLECTION_NAME);
         permission2EntityOutputPort.dropCollection(TENANT_ID, P2E_COLLECTION_NAME);
         property2PermissionDocumentMongoDbOutputPort.dropCollection(TENANT_ID, P2P_COLLECTION_NAME);
         property2EntityOutputPort.dropCollection(TENANT_ID, PR2E_COLLECTION_NAME);
-        zoonEntityHierarchyListOutputPort.dropCollection(TENANT_ID, HIERARCHY_COLLECTION_NAME);
+        sinergiaEntityHierarchyListOutputPort.dropCollection(TENANT_ID, HIERARCHY_COLLECTION_NAME);
         action2EntityOutputPort.dropCollection(TENANT_ID, A2E_COLLECTION_NAME);
         property2StructuredOutputPort.dropCollection(TENANT_ID, P2S_COLLECTION_NAME);
         workflow2EntityOutputPort.dropCollection(TENANT_ID, W2E_COLLECTION_NAME);
@@ -152,7 +152,7 @@ class SinergiaPropertyUseCaseTest extends TestContainersManagerLight {
         entity.setLabelSingleEN("Test Entity 1 EN");
         entity.setLabelMultiIT("Test Entity 1 Multi IT");
         entity.setLabelMultiEN("Test Entity 1 Multi EN");
-        entity.setTemplateHtml(SinergiaEntity.ZoonEntityTemplate.ENTITY.name());
+        entity.setTemplateHtml(SinergiaEntity.SinergiaEntityTemplate.ENTITY.name());
         entity.setSearchable(true);
         entity.setCustom(false);
         entity.setProperties(new ArrayList<>(List.of(propertyList.get(0))));
@@ -163,9 +163,9 @@ class SinergiaPropertyUseCaseTest extends TestContainersManagerLight {
         entity.setActions(new ArrayList<>(List.of(actionList.get(0))));
         entity.setWorkflows(new ArrayList<>(List.of(workflowList.get(0), workflowList.get(2))));
         entity.setDefaultWorkflowId(workflowList.get(0).getId());
-        entity.setStatus(SinergiaEntity.ZoonEntityStatus.PUBLISHED);
+        entity.setStatus(SinergiaEntity.SinergiaEntityStatus.PUBLISHED);
         entity.setLatestVersion(true);
-        zoonEntityOutputPort.save(entity, TENANT_ID, COLLECTION_NAME);
+        sinergiaEntityOutputPort.save(entity, TENANT_ID, COLLECTION_NAME);
 
         entity = new SinergiaEntityDocument();
         entity.setId(testId(2));
@@ -175,7 +175,7 @@ class SinergiaPropertyUseCaseTest extends TestContainersManagerLight {
         entity.setLabelSingleEN("Test Entity 2 EN");
         entity.setLabelMultiIT("Test Entity 2 Multi IT");
         entity.setLabelMultiEN("Test Entity 2 Multi EN");
-        entity.setTemplateHtml(SinergiaEntity.ZoonEntityTemplate.ENTITY.name());
+        entity.setTemplateHtml(SinergiaEntity.SinergiaEntityTemplate.ENTITY.name());
         entity.setSearchable(true);
         entity.setCustom(false);
         entity.setProperties(new ArrayList<>(List.of(propertyList.get(0), propertyList.get(2))));
@@ -186,9 +186,9 @@ class SinergiaPropertyUseCaseTest extends TestContainersManagerLight {
         entity.setActions(new ArrayList<>(List.of(actionList.get(0))));
         entity.setWorkflows(new ArrayList<>(List.of(workflowList.get(0), workflowList.get(2))));
         entity.setDefaultWorkflowId(workflowList.get(0).getId());
-        entity.setStatus(SinergiaEntity.ZoonEntityStatus.PUBLISHED);
+        entity.setStatus(SinergiaEntity.SinergiaEntityStatus.PUBLISHED);
         entity.setLatestVersion(true);
-        zoonEntityOutputPort.save(entity, TENANT_ID, COLLECTION_NAME);
+        sinergiaEntityOutputPort.save(entity, TENANT_ID, COLLECTION_NAME);
 
         entity = new SinergiaEntityDocument();
         entity.setId(testId(3));
@@ -198,7 +198,7 @@ class SinergiaPropertyUseCaseTest extends TestContainersManagerLight {
         entity.setLabelSingleEN("Test Entity 3 EN");
         entity.setLabelMultiIT("Test Entity 3 Multi IT");
         entity.setLabelMultiEN("Test Entity 3 Multi EN");
-        entity.setTemplateHtml(SinergiaEntity.ZoonEntityTemplate.ENTITY.name());
+        entity.setTemplateHtml(SinergiaEntity.SinergiaEntityTemplate.ENTITY.name());
         entity.setSearchable(true);
         entity.setCustom(false);
         entity.setProperties(new ArrayList<>(List.of(propertyList.get(0), propertyList.get(1), propertyList.get(3))));
@@ -209,9 +209,9 @@ class SinergiaPropertyUseCaseTest extends TestContainersManagerLight {
         entity.setActions(new ArrayList<>(List.of(actionList.get(0), actionList.get(1))));
         entity.setWorkflows(new ArrayList<>(List.of(workflowList.get(1))));
         entity.setDefaultWorkflowId(workflowList.get(1).getId());
-        entity.setStatus(SinergiaEntity.ZoonEntityStatus.PUBLISHED);
+        entity.setStatus(SinergiaEntity.SinergiaEntityStatus.PUBLISHED);
         entity.setLatestVersion(true);
-        zoonEntityOutputPort.save(entity, TENANT_ID, COLLECTION_NAME);
+        sinergiaEntityOutputPort.save(entity, TENANT_ID, COLLECTION_NAME);
 
         entity = new SinergiaEntityDocument();
         entity.setId(testId(4));
@@ -221,7 +221,7 @@ class SinergiaPropertyUseCaseTest extends TestContainersManagerLight {
         entity.setLabelSingleEN("Test Entity 4 EN");
         entity.setLabelMultiIT("Test Entity 4 Multi IT");
         entity.setLabelMultiEN("Test Entity 4 Multi EN");
-        entity.setTemplateHtml(SinergiaEntity.ZoonEntityTemplate.ENTITY.name());
+        entity.setTemplateHtml(SinergiaEntity.SinergiaEntityTemplate.ENTITY.name());
         entity.setSearchable(true);
         entity.setCustom(false);
         entity.setProperties(new ArrayList<>(List.of(propertyList.get(0), propertyList.get(1), propertyList.get(2), propertyList.get(4))));
@@ -232,9 +232,9 @@ class SinergiaPropertyUseCaseTest extends TestContainersManagerLight {
         entity.setActions(new ArrayList<>(List.of(actionList.get(0), actionList.get(2), actionList.get(3))));
         entity.setWorkflows(new ArrayList<>(List.of(workflowList.get(0), workflowList.get(2))));
         entity.setDefaultWorkflowId(workflowList.get(0).getId());
-        entity.setStatus(SinergiaEntity.ZoonEntityStatus.PUBLISHED);
+        entity.setStatus(SinergiaEntity.SinergiaEntityStatus.PUBLISHED);
         entity.setLatestVersion(true);
-        zoonEntityOutputPort.save(entity, TENANT_ID, COLLECTION_NAME);
+        sinergiaEntityOutputPort.save(entity, TENANT_ID, COLLECTION_NAME);
 
         entity = new SinergiaEntityDocument();
         entity.setId(testId(5));
@@ -244,7 +244,7 @@ class SinergiaPropertyUseCaseTest extends TestContainersManagerLight {
         entity.setLabelSingleEN("Test Entity 5 EN");
         entity.setLabelMultiIT("Test Entity 5 Multi IT");
         entity.setLabelMultiEN("Test Entity 5 Multi EN");
-        entity.setTemplateHtml(SinergiaEntity.ZoonEntityTemplate.ENTITY.name());
+        entity.setTemplateHtml(SinergiaEntity.SinergiaEntityTemplate.ENTITY.name());
         entity.setSearchable(true);
         entity.setCustom(false);
         entity.setProperties(new ArrayList<>(List.of(propertyList.get(0), propertyList.get(1), propertyList.get(2), propertyList.get(4))));
@@ -255,9 +255,9 @@ class SinergiaPropertyUseCaseTest extends TestContainersManagerLight {
         entity.setActions(new ArrayList<>(List.of(actionList.get(0), actionList.get(2), actionList.get(3), actionList.get(4))));
         entity.setWorkflows(new ArrayList<>(List.of(workflowList.get(3))));
         entity.setDefaultWorkflowId(workflowList.get(3).getId());
-        entity.setStatus(SinergiaEntity.ZoonEntityStatus.PUBLISHED);
+        entity.setStatus(SinergiaEntity.SinergiaEntityStatus.PUBLISHED);
         entity.setLatestVersion(true);
-        zoonEntityOutputPort.save(entity, TENANT_ID, COLLECTION_NAME);
+        sinergiaEntityOutputPort.save(entity, TENANT_ID, COLLECTION_NAME);
     }
 
     private LinkedList<SinergiaPropertyDocument> createProperties() {
@@ -664,7 +664,7 @@ class SinergiaPropertyUseCaseTest extends TestContainersManagerLight {
         hierarchy.setId(new ObjectId());
         hierarchy.setEntityId(entityId);
         hierarchy.setChildrenIds(new ArrayList<>(children));
-        zoonEntityHierarchyListOutputPort.save(hierarchy, TENANT_ID, HIERARCHY_COLLECTION_NAME);
+        sinergiaEntityHierarchyListOutputPort.save(hierarchy, TENANT_ID, HIERARCHY_COLLECTION_NAME);
     }
 
     private void createPermissionToEntityRelations() {
@@ -794,16 +794,16 @@ class SinergiaPropertyUseCaseTest extends TestContainersManagerLight {
     }
 
     private void cleanPropertiesEntityId() {
-        List<SinergiaEntityResponseDTO> entities = zoonEntityUseCase.findAll(TENANT_ID);
+        List<SinergiaEntityResponseDTO> entities = sinergiaEntityUseCase.findAll(TENANT_ID);
         for (SinergiaEntityResponseDTO entity : entities) {
-            SinergiaEntity zoonEntity = zoonEntityUseCase.findById(new ObjectId(entity.getId()), TENANT_ID);
-            ArrayList<SinergiaProperty> properties = new ArrayList<>(zoonEntity.getProperties());
+            SinergiaEntity sinergiaEntity = sinergiaEntityUseCase.findById(new ObjectId(entity.getId()), TENANT_ID);
+            ArrayList<SinergiaProperty> properties = new ArrayList<>(sinergiaEntity.getProperties());
             for (SinergiaProperty property : properties) {
-                property.setEntityId(zoonEntity.getId());
+                property.setEntityId(sinergiaEntity.getId());
             }
-            zoonEntity.setProperties(properties);
-            SinergiaEntityDocument zoonEntityDocument = zoonEntityDocumentMapper.domainObj2OutputObject(zoonEntity);
-            zoonEntityOutputPort.save(zoonEntityDocument, TENANT_ID, COLLECTION_NAME);
+            sinergiaEntity.setProperties(properties);
+            SinergiaEntityDocument sinergiaEntityDocument = sinergiaEntityDocumentMapper.domainObj2OutputObject(sinergiaEntity);
+            sinergiaEntityOutputPort.save(sinergiaEntityDocument, TENANT_ID, COLLECTION_NAME);
         }
     }
 
@@ -831,20 +831,20 @@ class SinergiaPropertyUseCaseTest extends TestContainersManagerLight {
         SinergiaProperty createdZoonProperty = zoonPropertyUseCase.create(zoonProperty, testId(2), TENANT_ID, CURRENT_USER);
 
         ObjectId newEntityId = createdZoonProperty.getEntityId();
-        SinergiaEntity newZoonEntity = zoonEntityUseCase.findById(newEntityId, TENANT_ID);
-        assertThat(newZoonEntity).isNotNull();
+        SinergiaEntity newSinergiaEntity = sinergiaEntityUseCase.findById(newEntityId, TENANT_ID);
+        assertThat(newSinergiaEntity).isNotNull();
 
-        SinergiaEntity oldZoonEntity = zoonEntityUseCase.findById(testId(2), TENANT_ID);
-        assertThat(oldZoonEntity).isNotNull();
+        SinergiaEntity oldSinergiaEntity = sinergiaEntityUseCase.findById(testId(2), TENANT_ID);
+        assertThat(oldSinergiaEntity).isNotNull();
 
         Property2Entity relation = property2EntityUseCase.findByPropertyId(testId(9), TENANT_ID);
         assertThat(relation).isNotNull();
         assertThat(relation.getEntityIds()).isNotEmpty();
         assertThat(relation.getEntityIds()).contains(newEntityId);
 
-        List<ObjectId> currentPropertyIds = newZoonEntity.getProperties().stream().map(SinergiaProperty::getId).toList();
+        List<ObjectId> currentPropertyIds = newSinergiaEntity.getProperties().stream().map(SinergiaProperty::getId).toList();
 
-        List<ObjectId> oldPropertyIds = oldZoonEntity.getProperties().stream().map(SinergiaProperty::getId).toList();
+        List<ObjectId> oldPropertyIds = oldSinergiaEntity.getProperties().stream().map(SinergiaProperty::getId).toList();
 
         assertThat(currentPropertyIds).contains(zoonProperty.getId());
         assertThat(oldPropertyIds).isNotEmpty().doesNotContain(zoonProperty.getId());
@@ -852,11 +852,11 @@ class SinergiaPropertyUseCaseTest extends TestContainersManagerLight {
         assertThat(createdZoonProperty).isNotNull();
         assertThat(createdZoonProperty.getId()).isEqualTo(zoonProperty.getId());
 
-        ObjectId oldEntityId = oldZoonEntity.getId();
-        assertThat(zoonEntityHierarchyListUseCase.findByChildId(newEntityId, TENANT_ID)).hasSize(1);
-        assertThat(zoonEntityHierarchyListUseCase.findByEntityId(newEntityId, TENANT_ID).getChildrenIds()).hasSize(2);
-        assertThat(zoonEntityHierarchyListUseCase.findByChildId(oldEntityId, TENANT_ID)).isEmpty();
-        Assertions.assertThrows(ResourceNotFoundBusinessException.class, () -> zoonEntityHierarchyListUseCase.findByEntityId(oldEntityId, TENANT_ID));
+        ObjectId oldEntityId = oldSinergiaEntity.getId();
+        assertThat(sinergiaEntityHierarchyListUseCase.findByChildId(newEntityId, TENANT_ID)).hasSize(1);
+        assertThat(sinergiaEntityHierarchyListUseCase.findByEntityId(newEntityId, TENANT_ID).getChildrenIds()).hasSize(2);
+        assertThat(sinergiaEntityHierarchyListUseCase.findByChildId(oldEntityId, TENANT_ID)).isEmpty();
+        Assertions.assertThrows(ResourceNotFoundBusinessException.class, () -> sinergiaEntityHierarchyListUseCase.findByEntityId(oldEntityId, TENANT_ID));
 
         Component2Permission component2Permission = component2PermissionUseCase.findByComponentId(testId(9), TENANT_ID);
         assertThat(component2Permission).isNotNull();
@@ -866,7 +866,7 @@ class SinergiaPropertyUseCaseTest extends TestContainersManagerLight {
         assertThat(component2Layout).isNotNull();
         assertThat(component2Layout.getChildrenIds()).isEmpty();
 
-        for (SinergiaPermission permission : newZoonEntity.getPermissions()) {
+        for (SinergiaPermission permission : newSinergiaEntity.getPermissions()) {
             Permission2Entity permission2Entity = permission2EntityUseCase.findByPermissionId(permission.getId(), TENANT_ID);
             assertThat(permission2Entity).isNotNull();
             assertThat(permission2Entity.getChildrenIds()).contains(newEntityId);
@@ -932,7 +932,7 @@ class SinergiaPropertyUseCaseTest extends TestContainersManagerLight {
         zoonProperty.setLookupTableColumn(false);
 
         // Create the property in a different entity
-        SinergiaEntityDocument anotherEntity = zoonEntityOutputPort.findById(testId(4), TENANT_ID, COLLECTION_NAME, SinergiaEntityDocument.class).orElseThrow();
+        SinergiaEntityDocument anotherEntity = sinergiaEntityOutputPort.findById(testId(4), TENANT_ID, COLLECTION_NAME, SinergiaEntityDocument.class).orElseThrow();
 
         SinergiaProperty createdZoonProperty = zoonPropertyUseCase.create(zoonProperty, anotherEntity.getId(), TENANT_ID, CURRENT_USER);
 
@@ -942,7 +942,7 @@ class SinergiaPropertyUseCaseTest extends TestContainersManagerLight {
 
         Property2EntityDocument relation = relationOpt.get();
 
-        Optional<SinergiaEntityDocument> currentEntityOpt = zoonEntityOutputPort.findById(relation.getEntityIds().get(0), TENANT_ID, COLLECTION_NAME, SinergiaEntityDocument.class);
+        Optional<SinergiaEntityDocument> currentEntityOpt = sinergiaEntityOutputPort.findById(relation.getEntityIds().get(0), TENANT_ID, COLLECTION_NAME, SinergiaEntityDocument.class);
 
         assertThat(currentEntityOpt).isPresent();
 
@@ -1044,7 +1044,7 @@ class SinergiaPropertyUseCaseTest extends TestContainersManagerLight {
         assertThat(oldProperty2Entity.getEntityIds()).hasSize(2);
         assertThat(oldProperty2Entity.getEntityIds()).doesNotContain(newEntityId);
 
-        SinergiaEntity updatedEntity = zoonEntityUseCase.findById(newEntityId, TENANT_ID);
+        SinergiaEntity updatedEntity = sinergiaEntityUseCase.findById(newEntityId, TENANT_ID);
         updatedEntity.getPermissions().forEach(permission -> {
             Permission2Entity permission2Entity = permission2EntityUseCase.findByPermissionId(permission.getId(), TENANT_ID);
             assertThat(permission2Entity).isNotNull();
@@ -1180,15 +1180,15 @@ class SinergiaPropertyUseCaseTest extends TestContainersManagerLight {
         assertThat(relationOpt).isPresent();
         assertThat(relationOpt.get().getEntityIds()).contains(entityId);
 
-        SinergiaEntity newZoonEntity = zoonEntityUseCase.findByNameLastVersion("Test Entity 3", TENANT_ID);
-        assertThat(newZoonEntity).isNotNull();
-        assertThat(newZoonEntity.getProperties().stream().noneMatch(prop -> prop.getId().equals(propertyId))).isTrue();
+        SinergiaEntity newSinergiaEntity = sinergiaEntityUseCase.findByNameLastVersion("Test Entity 3", TENANT_ID);
+        assertThat(newSinergiaEntity).isNotNull();
+        assertThat(newSinergiaEntity.getProperties().stream().noneMatch(prop -> prop.getId().equals(propertyId))).isTrue();
 
-        newZoonEntity.getPermissions().forEach(permission -> {
-            assertThat(permission.getWritableComponent()).noneMatch(prop -> prop.getId().equals(propertyId) && prop.getEntityId().equals(newZoonEntity.getId()));
-            assertThat(permission.getReadableComponent()).noneMatch(prop -> prop.getId().equals(propertyId) && prop.getEntityId().equals(newZoonEntity.getId()));
-            assertThat(permission.getAddableComponent()).noneMatch(prop -> prop.getId().equals(propertyId) && prop.getEntityId().equals(newZoonEntity.getId()));
-            assertThat(permission.getRemovableComponent()).noneMatch(prop -> prop.getId().equals(propertyId) && prop.getEntityId().equals(newZoonEntity.getId()));
+        newSinergiaEntity.getPermissions().forEach(permission -> {
+            assertThat(permission.getWritableComponent()).noneMatch(prop -> prop.getId().equals(propertyId) && prop.getEntityId().equals(newSinergiaEntity.getId()));
+            assertThat(permission.getReadableComponent()).noneMatch(prop -> prop.getId().equals(propertyId) && prop.getEntityId().equals(newSinergiaEntity.getId()));
+            assertThat(permission.getAddableComponent()).noneMatch(prop -> prop.getId().equals(propertyId) && prop.getEntityId().equals(newSinergiaEntity.getId()));
+            assertThat(permission.getRemovableComponent()).noneMatch(prop -> prop.getId().equals(propertyId) && prop.getEntityId().equals(newSinergiaEntity.getId()));
         });
 
         Component2Permission component2Permission = component2PermissionUseCase.findByComponentId(propertyId, TENANT_ID);
@@ -1209,18 +1209,18 @@ class SinergiaPropertyUseCaseTest extends TestContainersManagerLight {
         assertThat(relationOpt).isPresent();
         assertThat(relationOpt.get().getEntityIds()).contains(entityId);
 
-        SinergiaEntity newZoonEntity = zoonEntityUseCase.findByNameLastVersion("Test Entity 2", TENANT_ID);
-        assertThat(newZoonEntity).isNotNull();
-        assertThat(newZoonEntity.getProperties().stream().noneMatch(prop -> prop.getId().equals(propertyId))).isTrue();
+        SinergiaEntity newSinergiaEntity = sinergiaEntityUseCase.findByNameLastVersion("Test Entity 2", TENANT_ID);
+        assertThat(newSinergiaEntity).isNotNull();
+        assertThat(newSinergiaEntity.getProperties().stream().noneMatch(prop -> prop.getId().equals(propertyId))).isTrue();
 
-        newZoonEntity.getPermissions().forEach(permission -> {
-            assertThat(permission.getWritableComponent()).noneMatch(prop -> prop.getId().equals(propertyId) && prop.getEntityId().equals(newZoonEntity.getId()));
-            assertThat(permission.getReadableComponent()).noneMatch(prop -> prop.getId().equals(propertyId) && prop.getEntityId().equals(newZoonEntity.getId()));
-            assertThat(permission.getAddableComponent()).noneMatch(prop -> prop.getId().equals(propertyId) && prop.getEntityId().equals(newZoonEntity.getId()));
-            assertThat(permission.getRemovableComponent()).noneMatch(prop -> prop.getId().equals(propertyId) && prop.getEntityId().equals(newZoonEntity.getId()));
+        newSinergiaEntity.getPermissions().forEach(permission -> {
+            assertThat(permission.getWritableComponent()).noneMatch(prop -> prop.getId().equals(propertyId) && prop.getEntityId().equals(newSinergiaEntity.getId()));
+            assertThat(permission.getReadableComponent()).noneMatch(prop -> prop.getId().equals(propertyId) && prop.getEntityId().equals(newSinergiaEntity.getId()));
+            assertThat(permission.getAddableComponent()).noneMatch(prop -> prop.getId().equals(propertyId) && prop.getEntityId().equals(newSinergiaEntity.getId()));
+            assertThat(permission.getRemovableComponent()).noneMatch(prop -> prop.getId().equals(propertyId) && prop.getEntityId().equals(newSinergiaEntity.getId()));
         });
 
-        newZoonEntity.getLayouts().forEach(layout -> {
+        newSinergiaEntity.getLayouts().forEach(layout -> {
             layout.getAccordions().forEach(accordion -> {
                 assertThat(accordion.getMobile()).noneMatch(component -> component.getComponentId().equals(propertyId));
                 assertThat(accordion.getDesktop()).noneMatch(component -> component.getComponentId().equals(propertyId));

@@ -63,10 +63,10 @@ class SinergiaSDKServiceTest extends TestContainersManager {
     private static final String TENANT_ID = "ZoonTenantTest";
     private static final String PREFERRED_USERNAME = "preferred_username";
     private static final String TASK_COLLECTION_NAME = "TaskSummaryDocument";
-    private static final String ENTITY_NAME = "TestEntityZoonSDKService";
+    private static final String ENTITY_NAME = "TestEntitySinergiaSDKService";
     public static final String currentUser = "testUser";
 
-    @Value("${zoonengine.config.workflow.admin-user-id}")
+    @Value("${sinergia.engine.config.workflow.admin-user-id}")
     private String USER_ADMIN_ID;
 
 
@@ -82,7 +82,7 @@ class SinergiaSDKServiceTest extends TestContainersManager {
     MongoDbAdapter mongoDbAdapter;
 
     @Autowired
-    SinergiaSDKService zoonSDKService;
+    SinergiaSDKService sinergiaSDKService;
 
     @Autowired
     TaskSummaryMapper taskSummaryMapper;
@@ -94,7 +94,7 @@ class SinergiaSDKServiceTest extends TestContainersManager {
     private ProfileManagementInterface profileManagementInterface;
 
     @Autowired
-    private SinergiaEntityService zoonEntityService;
+    private SinergiaEntityService sinergiaEntityService;
 
     @Autowired
     Property2EntityService property2EntityService;
@@ -107,7 +107,7 @@ class SinergiaSDKServiceTest extends TestContainersManager {
 
 
     SinergiaProfileModel zoonProfile = null;
-    private ObjectId zoonEntityModelId = null;
+    private ObjectId sinergiaEntityModelId = null;
     @Autowired
     private ItemDocumentMapper itemDocumentMapper;
 
@@ -130,7 +130,7 @@ class SinergiaSDKServiceTest extends TestContainersManager {
         SinergiaProperty prop2 = createBaseProperty("name2", idp2);
 
         ArrayList<SinergiaProperty> entityProperties = new ArrayList<>(Arrays.asList(prop1, prop2));
-        SinergiaEntity zoonEntity = createBaseEntity(ENTITY_NAME, entityProperties);
+        SinergiaEntity sinergiaEntity = createBaseEntity(ENTITY_NAME, entityProperties);
 
         Optional<List<NodeDefinition>> processNodes = workflowEngineOutput.getProcessNodes(CONTAINER_ID, PROCESS_ID, TENANT_ID);
         SinergiaProcess zoonProcess = new SinergiaProcess();
@@ -158,8 +158,8 @@ class SinergiaSDKServiceTest extends TestContainersManager {
 
         SinergiaWorkflow zoonWorkflow = createBaseWorkflow("Test Workflow", "Test Workflow Label", zoonProcess);
 
-        zoonEntity.setWorkflows( new ArrayList<>(Arrays.asList(zoonWorkflow)));
-        zoonEntity.setDefaultWorkflowId(zoonWorkflow.getId());
+        sinergiaEntity.setWorkflows( new ArrayList<>(Arrays.asList(zoonWorkflow)));
+        sinergiaEntity.setDefaultWorkflowId(zoonWorkflow.getId());
 
         Workflow2Entity workflow2Entity = new Workflow2Entity();
         workflow2Entity.setId(new ObjectId());
@@ -175,8 +175,8 @@ class SinergiaSDKServiceTest extends TestContainersManager {
         property2.setPropertyId(idp2);
         property2EntityService.save(property2, TENANT_ID, currentUser);
 
-        SinergiaEntity savedEntity = zoonEntityService.create(zoonEntity, TENANT_ID, currentUser);
-        zoonEntityModelId = savedEntity.getId();
+        SinergiaEntity savedEntity = sinergiaEntityService.create(sinergiaEntity, TENANT_ID, currentUser);
+        sinergiaEntityModelId = savedEntity.getId();
     }
 
     void initWorkflow() {
@@ -229,7 +229,7 @@ class SinergiaSDKServiceTest extends TestContainersManager {
     void signal_containerID_null() {
         String userId = "userTest";
         Item item = new Item();
-        Assertions.assertThatThrownBy(() -> zoonSDKService.signal(item,userId,new HashMap<String,Object>()))
+        Assertions.assertThatThrownBy(() -> sinergiaSDKService.signal(item,userId,new HashMap<String,Object>()))
                 .isInstanceOf(IllegalArgumentException.class);
 
     }
@@ -239,7 +239,7 @@ class SinergiaSDKServiceTest extends TestContainersManager {
         String userId = "userTest";
         Item item = new Item();
 
-        Assertions.assertThatThrownBy(() -> zoonSDKService.signal(item,userId,new HashMap<String,Object>()))
+        Assertions.assertThatThrownBy(() -> sinergiaSDKService.signal(item,userId,new HashMap<String,Object>()))
                 .isInstanceOf(IllegalArgumentException.class);
 
     }
@@ -250,7 +250,7 @@ class SinergiaSDKServiceTest extends TestContainersManager {
 
         Item item = new Item();
 
-        Assertions.assertThatThrownBy(() -> zoonSDKService.signal(item,userId,new HashMap<String,Object>()))
+        Assertions.assertThatThrownBy(() -> sinergiaSDKService.signal(item,userId,new HashMap<String,Object>()))
                 .isInstanceOf(IllegalArgumentException.class);
 
     }
@@ -261,7 +261,7 @@ class SinergiaSDKServiceTest extends TestContainersManager {
 
         Item item = new Item();
 
-        Assertions.assertThatThrownBy(() -> zoonSDKService.signal(item,userId,new HashMap<String,Object>()))
+        Assertions.assertThatThrownBy(() -> sinergiaSDKService.signal(item,userId,new HashMap<String,Object>()))
                 .isInstanceOf(IllegalArgumentException.class);
 
     }
@@ -338,7 +338,7 @@ class SinergiaSDKServiceTest extends TestContainersManager {
         );
 
         //IL SECONDO SIGNAL SPOSTA MOMENTANEAMENTE IL TASK IN PROGRESS E LO COMPLETA
-        zoonSDKService.signal(item,zoonProfile.getId().toHexString(),new HashMap<String,Object>());
+        sinergiaSDKService.signal(item,zoonProfile.getId().toHexString(),new HashMap<String,Object>());
 
         Optional<ItemDocument> updatedItem = mongoDbAdapter.findById(item.getId(), TENANT_ID, item.getCollectionName(), ItemDocument.class);
 
@@ -397,7 +397,7 @@ class SinergiaSDKServiceTest extends TestContainersManager {
         );
 
         //IL SECONDO SIGNAL SPOSTA MOMENTANEAMENTE IL TASK IN PROGRESS E LO COMPLETA FACENDO AVANZARE IL WORKFLOW AL SECONDO TASK
-        zoonSDKService.signal(item,zoonProfile.getId().toHexString(),new HashMap<String,Object>());
+        sinergiaSDKService.signal(item,zoonProfile.getId().toHexString(),new HashMap<String,Object>());
 
         Boolean isProcessEnded = workflowEngineOutput.isProcessInstanceCompleted(CONTAINER_ID, item.getWorkflowInstanceId(), TENANT_ID);
 
@@ -411,7 +411,7 @@ class SinergiaSDKServiceTest extends TestContainersManager {
         //IL SECONDO SIGNAL SPOSTA MOMENTANEAMENTE IL TASK IN PROGRESS E LO COMPLETA PORTANDO IL WORKFLOW ALLO STATO DI COMPLETATO
         //NOTA BENE: NELLA MAPPA DEI PARAMETRI PASSIAMO "approved"=true PERCHE' NEL PROCESSO DEFINITO NEL FILE holiday-request.bpmn2
         //IL SECONDO TASK (approvazione richiesta) HA QUESTA VARIABILE DI PROCESSO CHE DEVE ESSERE IMPOSTATA A TRUE o FALSE PER FAR TERMINARE IL WORKFLOW
-        zoonSDKService.signal(item,zoonProfile.getId().toHexString(),Map.of("approved", true));
+        sinergiaSDKService.signal(item,zoonProfile.getId().toHexString(),Map.of("approved", true));
 
         isProcessEnded = workflowEngineOutput.isProcessInstanceCompleted(CONTAINER_ID, item.getWorkflowInstanceId(), TENANT_ID);
 
@@ -442,7 +442,7 @@ class SinergiaSDKServiceTest extends TestContainersManager {
 
         //ASSEGNO IL TASK AD UN ALTRO UTENTE
         String newAssigneeProfileId = testId(getRandomInt()).toHexString();
-        zoonSDKService.assignTask(item, newAssigneeProfileId, TENANT_ID);
+        sinergiaSDKService.assignTask(item, newAssigneeProfileId, TENANT_ID);
 
         Optional<ItemDocument> updatedItem = mongoDbAdapter.findById(item.getId(), TENANT_ID, item.getCollectionName(), ItemDocument.class);
 
@@ -487,7 +487,7 @@ class SinergiaSDKServiceTest extends TestContainersManager {
             item.setContainerId(CONTAINER_ID);
             item.setProcessId(PROCESS_ID);
             item.setTenantId(TENANT_ID);
-            itemDTO.setType("zoonDoc");
+            itemDTO.setType("sinergiaDoc");
 
             setupDefaultPermissions();
         }
@@ -634,7 +634,7 @@ class SinergiaSDKServiceTest extends TestContainersManager {
         entity.setLabelSingle(new Multilingual("Test Entity EN "));
         entity.setLabelMulti(new Multilingual("Test Entity EN "));
         entity.setEntityName(entityName);
-        entity.setStatus(SinergiaEntity.ZoonEntityStatus.PUBLISHED);
+        entity.setStatus(SinergiaEntity.SinergiaEntityStatus.PUBLISHED);
         return entity;
     }
 
@@ -648,7 +648,7 @@ class SinergiaSDKServiceTest extends TestContainersManager {
     }
 
     private Item createAndSaveTestItem(SinergiaSDKServiceTest.ItemBuilder builder) {
-        return zoonSDKService.createItem(builder.build(), Map.of("approved", false));
+        return sinergiaSDKService.createItem(builder.build(), Map.of("approved", false));
     }
 
 

@@ -32,7 +32,7 @@ describe('ZoonItemTagComponent - permessi tag', () => {
     httpSpy.getAssociateItemTag.and.returnValue(of({} as any));
     httpSpy.deleteItemTag.and.returnValue(of({} as any));
 
-    tagsListManageSpy = jasmine.createSpyObj('ZoonTagsListsManageService', ['setItemTagsList']);
+    tagsListManageSpy = jasmine.createSpyObj('SinergiaTagsListsManageService', ['setItemTagsList']);
 
     const data = permissions === undefined
       ? ITEM_ID

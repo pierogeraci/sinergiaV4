@@ -178,7 +178,7 @@ public interface ConstantsDoc extends BaseConstantsDoc {
     /* MESSAGGI ATTRIBUTI */
     String DOC_USED_SYNC_ORGANIZATION_ENTITY = "Attributo che indica nell'esecuzione della sincronizzazione della configurazione bisogna sincronizzare anche le Entità di Sistema (es: user, profile, group...)";
     String DOC_USED_SYNC_WIDGET_ENTITY = "Attributo che indica nell'esecuzione della sincronizzazione della configurazione bisogna sincronizzare anche le Entità dei Widget";
-    String DOC_USED_SYNC_CLIENT_ENTITY = "Attributo che indica nell'esecuzione della sincronizzazione della configurazione bisogna sincronizzare anche delle Entità ZoonDoc, ZoonEntity e le Entità personalizzate del cliente";
+    String DOC_USED_SYNC_CLIENT_ENTITY = "Attributo che indica nell'esecuzione della sincronizzazione della configurazione bisogna sincronizzare anche delle Entità SinergiaDoc, SinergiaEntity e le Entità personalizzate del cliente";
     String DOC_USED_RSQL_OP_MAP = "Attributo mappa delle operazioni";
     String DOC_USED_RSQL_REGEX_CRITERIA = "Attributo regex dei criteri";
     String DOC_USED_RSQL_ENUM_VALID_OP = "Attributo Enumerazione dei operatori validi";
@@ -224,7 +224,7 @@ public interface ConstantsDoc extends BaseConstantsDoc {
     String DOC_USED_RULE_DTO = "DTO della Rule utilizzata";
     String DOC_USED_ENTITY_TYPE = "Tipo di Entità";
     String DOC_USED_COLUMN_ACTIVE_DTO_LIST = "Lista di DTO che mappano la visibilita delle colonne in base al profilo utente";
-    String DOC_USED_ENTITY_ZOON_TYPE = "Tipo di Entità 0: Figli di ZoonEntity, 1: Entity Widget, 2: Entity di Sistema, 3: Entity dell'organizzazione(es: user, profile ecc)";
+    String DOC_USED_ENTITY_ZOON_TYPE = "Tipo di Entità 0: Figli di SinergiaEntity, 1: Entity Widget, 2: Entity di Sistema, 3: Entity dell'organizzazione(es: user, profile ecc)";
     String DOC_USED_ENTITY = "Entità utilizzata all'interno del metodo";
     String DOC_USED_PROPERTY = "Proprietà usata all'interno del metodo";
     String DOC_USED_COMPONENT_TABLE_CONFIG = "Configurazione della Proprietà, quando visualizzata in tabella, usata all'interno del metodo";

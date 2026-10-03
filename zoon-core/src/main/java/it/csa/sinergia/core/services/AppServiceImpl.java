@@ -146,7 +146,7 @@ public class AppServiceImpl implements AppService {
                         // Il Client instrada il tab verso la vista gerarchica a cartelle in base a
                         // questo flag: senza il riporto qui, le app diverse da quella di default
                         // (che riusano entityListVisible così com'è) perderebbero l'informazione.
-                        entityApp.put("zoonFolder", entityVisible.get("zoonFolder"));
+                        entityApp.put("sinergiaFolder", entityVisible.get("sinergiaFolder"));
 
                         entitiesVerified.add(entityApp);
                         break;

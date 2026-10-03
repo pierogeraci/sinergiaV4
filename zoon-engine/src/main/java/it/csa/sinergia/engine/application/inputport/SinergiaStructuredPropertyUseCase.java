@@ -7,14 +7,14 @@ import java.util.Optional;
 
 public interface SinergiaStructuredPropertyUseCase {
 
-    SinergiaStructuredProperty create(SinergiaStructuredProperty zoonStructuredProperty, ObjectId zoonEntityId, String tenantId, String currentUser);
+    SinergiaStructuredProperty create(SinergiaStructuredProperty zoonStructuredProperty, ObjectId sinergiaEntityId, String tenantId, String currentUser);
 
-    SinergiaStructuredProperty update(SinergiaStructuredProperty zoonStructuredProperty, ObjectId zoonEntityId, String tenantId, String currentUser);
+    SinergiaStructuredProperty update(SinergiaStructuredProperty zoonStructuredProperty, ObjectId sinergiaEntityId, String tenantId, String currentUser);
 
-    SinergiaStructuredProperty findById(ObjectId zoonStructuredPropertyId, ObjectId zoonEntityId, String tenantId);
+    SinergiaStructuredProperty findById(ObjectId zoonStructuredPropertyId, ObjectId sinergiaEntityId, String tenantId);
 
-    void deleteById(ObjectId zoonStructuredPropertyId, ObjectId zoonEntityId, String tenantId, String currentUser);
+    void deleteById(ObjectId zoonStructuredPropertyId, ObjectId sinergiaEntityId, String tenantId, String currentUser);
 
-    Optional<SinergiaStructuredProperty> findByName(String name, ObjectId zoonEntityId, String tenantId);
+    Optional<SinergiaStructuredProperty> findByName(String name, ObjectId sinergiaEntityId, String tenantId);
 
 }

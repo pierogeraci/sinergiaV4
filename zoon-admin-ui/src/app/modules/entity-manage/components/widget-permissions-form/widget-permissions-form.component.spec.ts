@@ -68,7 +68,7 @@ describe('WidgetPermissionsFormComponent', () => {
   });
 
   // I tag non sono più configurabili nei permessi: la capability "tag" deriva dal flag
-  // zoonTag sull'entità. Il form permessi non espone più tagAddable/tagRemovable.
+  // sinergiaTag sull'entità. Il form permessi non espone più tagAddable/tagRemovable.
 
   it('does not expose tag controls in the permission form', async () => {
     await setup(null);

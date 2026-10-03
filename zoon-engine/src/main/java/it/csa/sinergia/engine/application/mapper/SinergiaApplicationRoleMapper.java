@@ -21,15 +21,15 @@ public class SinergiaApplicationRoleMapper implements InputObj2DomainObjMapper<S
         zoonApplicationRole.setParentId(stringToObjectId(inputRequest.getParentId()));
         zoonApplicationRole.setRoleName(inputRequest.getRoleName());
         zoonApplicationRole.setDescription(inputRequest.getDescription());
-        if (inputRequest.getZoonJobs() != null) {
-            zoonApplicationRole.setZoonJobs(
+        if (inputRequest.getSinergiaJobs() != null) {
+            zoonApplicationRole.setSinergiaJobs(
                     new java.util.ArrayList<>(
-                            inputRequest.getZoonJobs().stream()
+                            inputRequest.getSinergiaJobs().stream()
                                     .map(zoonJobMapper::inputRequestObj2DomainObj)
                                     .toList())
             );
         } else {
-            zoonApplicationRole.setZoonJobs(new java.util.ArrayList<>());
+            zoonApplicationRole.setSinergiaJobs(new java.util.ArrayList<>());
         }
 
         return zoonApplicationRole;
@@ -44,10 +44,10 @@ public class SinergiaApplicationRoleMapper implements InputObj2DomainObjMapper<S
         zoonApplicationRoleDTO.setDescription(domainObject.getDescription());
         zoonApplicationRoleDTO.setCreationDate(domainObject.getCreationDate());
         zoonApplicationRoleDTO.setModificationDate(domainObject.getModificationDate());
-        if (domainObject.getZoonJobs() != null) {
-            zoonApplicationRoleDTO.setZoonJobs(
+        if (domainObject.getSinergiaJobs() != null) {
+            zoonApplicationRoleDTO.setSinergiaJobs(
                     new java.util.ArrayList<>(
-                            domainObject.getZoonJobs().stream()
+                            domainObject.getSinergiaJobs().stream()
                                     .map(zoonJobMapper::domainObj2InputRequestObj)
                                     .toList())
             );

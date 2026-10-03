@@ -36,7 +36,7 @@ class ItemDeleteServiceTest {
     private static final String TENANT_ID = "mockTenantId";
     private static final String ENTITY_NAME = "Documento";
 
-    private SinergiaSDKUseCase zoonSDKUseCase;
+    private SinergiaSDKUseCase sinergiaSDKUseCase;
     private MongoDbOutputPort<ItemDocument> mongoDbOutputPort;
     private MongoDbFileManagementOutputPort<?> fileManagementOutputPort;
     private ItemDeleteService service;
@@ -49,12 +49,12 @@ class ItemDeleteServiceTest {
     @SuppressWarnings("unchecked")
     @BeforeEach
     void setUp() {
-        zoonSDKUseCase = mock(SinergiaSDKUseCase.class);
+        sinergiaSDKUseCase = mock(SinergiaSDKUseCase.class);
         mongoDbOutputPort = mock(MongoDbOutputPort.class);
         fileManagementOutputPort = mock(MongoDbFileManagementOutputPort.class);
-        when(zoonSDKUseCase.deleteItem(any(), anyMap())).thenReturn(true);
+        when(sinergiaSDKUseCase.deleteItem(any(), anyMap())).thenReturn(true);
         when(mongoDbOutputPort.deleteById(any(), anyString(), anyString())).thenReturn(true);
-        service = new ItemDeleteService(zoonSDKUseCase, mongoDbOutputPort, fileManagementOutputPort);
+        service = new ItemDeleteService(sinergiaSDKUseCase, mongoDbOutputPort, fileManagementOutputPort);
     }
 
     private Item item() {
@@ -75,10 +75,10 @@ class ItemDeleteServiceTest {
 
         LinkedHashMap<String, Object> attachment = new LinkedHashMap<>();
         attachment.put("itemId", attachmentId.toHexString());
-        attachment.put("entityName", "zoonAttachment");
+        attachment.put("entityName", "sinergiaAttachment");
         LinkedHashMap<String, Object> note = new LinkedHashMap<>();
         note.put("itemId", noteId.toHexString());
-        note.put("entityName", "zoonNote");
+        note.put("entityName", "sinergiaNote");
         LinkedHashMap<String, Object> asset = new LinkedHashMap<>();
         asset.put("itemId", assetId.toHexString());
         asset.put("entityName", "documentoAsset");
@@ -88,12 +88,12 @@ class ItemDeleteServiceTest {
         LinkedHashMap<String, Object> contentGroup = new LinkedHashMap<>();
         contentGroup.put("assetList", new ArrayList<>(List.of(asset)));
 
-        LinkedHashMap<String, Object> zoonFileAsset = new LinkedHashMap<>();
-        zoonFileAsset.put("asset", assetGroup);
-        zoonFileAsset.put("documentoAsset", contentGroup);
+        LinkedHashMap<String, Object> sinergiaFileAsset = new LinkedHashMap<>();
+        sinergiaFileAsset.put("asset", assetGroup);
+        sinergiaFileAsset.put("documentoAsset", contentGroup);
 
         LinkedHashMap<String, Object> data = new LinkedHashMap<>();
-        data.put("zoonFileAsset", zoonFileAsset);
+        data.put("sinergiaFileAsset", sinergiaFileAsset);
         document.setData(data);
         return document;
     }
@@ -122,8 +122,8 @@ class ItemDeleteServiceTest {
         boolean deleted = service.deleteItemWithLinkedResources(item(), item().getCurrentUserInfo());
 
         assertThat(deleted).isTrue();
-        verify(zoonSDKUseCase).deleteItem(any(), anyMap());
-        verify(mongoDbOutputPort).deleteById(attachmentId, TENANT_ID, "zoonAttachmentInstances");
+        verify(sinergiaSDKUseCase).deleteItem(any(), anyMap());
+        verify(mongoDbOutputPort).deleteById(attachmentId, TENANT_ID, "sinergiaAttachmentInstances");
         verify(mongoDbOutputPort).deleteById(assetId, TENANT_ID, "documentoAssetInstances");
         verify(fileManagementOutputPort).deleteAllFilesByItemId(itemId.toHexString(), TENANT_ID);
         verify(fileManagementOutputPort).deleteAllFilesByItemId(attachmentId.toHexString(), TENANT_ID);
@@ -140,8 +140,8 @@ class ItemDeleteServiceTest {
 
         service.deleteItemWithLinkedResources(item(), item().getCurrentUserInfo());
 
-        verify(mongoDbOutputPort).deleteById(noteId, TENANT_ID, "zoonNoteInstances");
-        verify(mongoDbOutputPort, never()).upsert(any(), eq(TENANT_ID), eq("zoonNoteInstances"));
+        verify(mongoDbOutputPort).deleteById(noteId, TENANT_ID, "sinergiaNoteInstances");
+        verify(mongoDbOutputPort, never()).upsert(any(), eq(TENANT_ID), eq("sinergiaNoteInstances"));
     }
 
     @Test
@@ -157,7 +157,7 @@ class ItemDeleteServiceTest {
         service.deleteItemWithLinkedResources(item(), item().getCurrentUserInfo());
 
         verify(mongoDbOutputPort, never()).deleteById(eq(noteId), anyString(), anyString());
-        verify(mongoDbOutputPort).upsert(note, TENANT_ID, "zoonNoteInstances");
+        verify(mongoDbOutputPort).upsert(note, TENANT_ID, "sinergiaNoteInstances");
         List<?> remaining = (List<?>) note.getData().get("items");
         assertThat(remaining).hasSize(1);
         assertThat(((Map<?, ?>) remaining.get(0)).get("itemId")).isEqualTo(otherItemId);
@@ -183,7 +183,7 @@ class ItemDeleteServiceTest {
     void keepsLinkedResourcesWhenItemDeletionFails() {
         when(mongoDbOutputPort.findByIdNotDeleted(eq(itemId), anyString(), anyString(), any()))
                 .thenReturn(Optional.of(documentWithLinkedResources()));
-        when(zoonSDKUseCase.deleteItem(any(), anyMap())).thenReturn(false);
+        when(sinergiaSDKUseCase.deleteItem(any(), anyMap())).thenReturn(false);
 
         boolean deleted = service.deleteItemWithLinkedResources(item(), item().getCurrentUserInfo());
 

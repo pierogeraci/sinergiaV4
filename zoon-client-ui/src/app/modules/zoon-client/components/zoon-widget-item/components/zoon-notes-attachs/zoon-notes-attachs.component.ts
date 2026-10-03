@@ -5,10 +5,10 @@ import {MatSidenav} from '@angular/material/sidenav';
 import {IItemsNotesAttachs, ISubscriptionCollection} from '../../../../../../models';
 
 // services
-import {ZoonNotesAttachsHttpService} from './services/zoon-notes-attachs-http.service';
+import {SinergiaNotesAttachsHttpService} from './services/zoon-notes-attachs-http.service';
 import {ZoonUtilitiesService} from '../../../../../zoon-common/services/zoon-utilities.service';
 import {ZoonLocaleService} from '../../../../../../services/zoon-locale.service';
-import {ZoonNotesAttachsService} from './services/zoon-notes-attachs.service';
+import {SinergiaNotesAttachsService} from './services/zoon-notes-attachs.service';
 import {ZoonFormValidationService} from '../../../../../zoon-common/services/zoon-form-validation.service';
 
 // ext lib
@@ -22,7 +22,7 @@ import {ERROR_MESSAGE_SIZE_NOTES_ACCEPTED, MAX_SIZE_NOTE, NAME_PERMISSION_ATTACH
   templateUrl: './zoon-notes-attachs.component.html',
   styleUrls: ['./zoon-notes-attachs.component.scss']
 })
-export class ZoonNotesAttachsComponent implements OnInit, OnDestroy, OnChanges {
+export class SinergiaNotesAttachsComponent implements OnInit, OnDestroy, OnChanges {
   @ViewChild('fileInput', {static: false}) fileInput: ElementRef;
   @ViewChild('anchorElement', {static: false}) anchor: ElementRef;
   @ViewChild('sidenavNote') sidenav: MatSidenav;
@@ -54,16 +54,16 @@ export class ZoonNotesAttachsComponent implements OnInit, OnDestroy, OnChanges {
 
   /**
    * @constructor
-   * @param {ZoonNotesAttachsHttpService} zNotesAttachsHttpSrv
+   * @param {SinergiaNotesAttachsHttpService} zNotesAttachsHttpSrv
    * @param {ZoonUtilitiesService} _zUtilitiesSrv
    * @param {ZoonFormValidationService} _zFormValidationSrv
-   * @param {ZoonNotesAttachsService} _zNotesAttachsSrv
+   * @param {SinergiaNotesAttachsService} _zNotesAttachsSrv
    * @param {ZoonLocaleService} zLocaleSrv
    */
-  constructor(private zNotesAttachsHttpSrv: ZoonNotesAttachsHttpService,
+  constructor(private zNotesAttachsHttpSrv: SinergiaNotesAttachsHttpService,
               private _zUtilitiesSrv: ZoonUtilitiesService,
               private _zFormValidationSrv: ZoonFormValidationService,
-              private _zNotesAttachsSrv: ZoonNotesAttachsService,
+              private _zNotesAttachsSrv: SinergiaNotesAttachsService,
               private zLocaleSrv: ZoonLocaleService) {
     // init variables
     this.subscriptionCollection = {} as ISubscriptionCollection;
@@ -306,7 +306,7 @@ export class ZoonNotesAttachsComponent implements OnInit, OnDestroy, OnChanges {
   doRemoveNotesAttachs(option: IItemsNotesAttachs, event: any): void {
     // stop propagation
     event.stopPropagation();
-    if (option.entityJcrName === 'zoonNote') {
+    if (option.entityJcrName === 'sinergiaNote') {
       let found;
       if (this.notesPopup?.length !== 0 ) {
         found = this.notesPopup
@@ -358,7 +358,7 @@ export class ZoonNotesAttachsComponent implements OnInit, OnDestroy, OnChanges {
       this.counterIdDialog++;
     }
     // se voglio modificare una nota esistenza verifico se esiste già il popup er la nota selezionata, in caso non aggiungo
-    else if (record.entityJcrName === 'zoonNote') {
+    else if (record.entityJcrName === 'sinergiaNote') {
 
       for (const popupNote of this.notesPopup) {
         if (popupNote?.record?.jcrUUID === record.jcrUUID) {

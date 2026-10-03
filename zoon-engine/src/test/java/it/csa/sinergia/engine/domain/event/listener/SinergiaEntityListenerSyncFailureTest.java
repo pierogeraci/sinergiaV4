@@ -57,7 +57,7 @@ class SinergiaEntityListenerSyncFailureTest {
         SinergiaEntity incomingEntity = new SinergiaEntity();
         incomingEntity.setId(entityId);
         incomingEntity.setEntityName("Fascicolo");
-        incomingEntity.setStatus(SinergiaEntity.ZoonEntityStatus.DRAFT);
+        incomingEntity.setStatus(SinergiaEntity.SinergiaEntityStatus.DRAFT);
         SinergiaEntityDocument savedEntityDocument = new SinergiaEntityDocument();
         savedEntityDocument.setId(entityId);
         when(entityMongo.findById(eq(entityId), eq("tenant"), any(), eq(SinergiaEntityDocument.class)))
@@ -69,7 +69,7 @@ class SinergiaEntityListenerSyncFailureTest {
         SinergiaEntityService entityService = new SinergiaEntityService(
                 new EventHandlerAdapter(eventStore, applicationEventPublisher, new EventMapper()),
                 entityMongo, null, null, null, null, null, null, null, null, null, null, null);
-        ReflectionTestUtils.setField(entityService, "zoonEntityDocumentMapper", entityMapper);
+        ReflectionTestUtils.setField(entityService, "sinergiaEntityDocumentMapper", entityMapper);
 
         // The entity save succeeds first, then the event is stored as PENDING before
         // the asynchronous publisher hands it to the listener.
@@ -91,7 +91,7 @@ class SinergiaEntityListenerSyncFailureTest {
         publishOrder.verify(eventStore).persistEvent(any(EventDocument.class), eq("tenant"));
         publishOrder.verify(applicationEventPublisher).publishEvent(event);
 
-        when(constEvent.getUrlEntityZoonEntity()).thenReturn("http://entity/zoon-entity/sync/entity/");
+        when(constEvent.getUrlEntitySinergiaEntity()).thenReturn("http://entity/sinergia-entity/sync/entity/");
         when(restTemplateService.put(any(), anyMap(), any(), eq(Object.class)))
                 .thenThrow(new IllegalStateException("entity service unavailable"));
 

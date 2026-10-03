@@ -10,7 +10,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 
-import static it.csa.sinergia.engine.infrastructure.codengine.utils.ConstCodeEngine.ZOON_SDK;
+import static it.csa.sinergia.engine.infrastructure.codengine.utils.ConstCodeEngine.SINERGIA_SDK;
 
 /**
  * Read-only adapter used when Janino is tested with an SDK implementation that
@@ -55,7 +55,7 @@ final class ReadOnlySinergiaSDKProxy {
                     && args.length > 1
                     && args[1] instanceof Map<?, ?> originalParameters) {
                 Map<Object, Object> safeParameters = new LinkedHashMap<>(originalParameters);
-                safeParameters.put(ZOON_SDK, proxyReference[0]);
+                safeParameters.put(SINERGIA_SDK, proxyReference[0]);
                 invocationArgs = args.clone();
                 invocationArgs[1] = safeParameters;
             }

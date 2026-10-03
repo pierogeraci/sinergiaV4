@@ -33,7 +33,7 @@ import {ZoonWidgetNoteComponent} from './components/zoon-widget-note/zoon-widget
 import {ZoonAssetPreviewComponent} from './components/zoon-widget-item/components/zoon-asset-preview/zoon-asset-preview.component';
 import {ZoonCreateNewNoteComponent} from './components/zoon-widget-item/components/zoon-create-new-note/zoon-create-new-note.component';
 import {ZoonFiltersComponent} from './components/zoon-widget-entity/components/zoon-filters/zoon-filters.component';
-import {ZoonFolderTreeComponent} from './components/zoon-widget-entity/components/zoon-folder-tree/zoon-folder-tree.component';
+import {SinergiaFolderTreeComponent} from './components/zoon-widget-entity/components/zoon-folder-tree/zoon-folder-tree.component';
 import {ZoonItemDetailsComponent} from './components/zoon-widget-item/components/zoon-item-details/zoon-item-details.component';
 import {ZoonItemAssetsComponent} from './components/zoon-widget-item/components/zoon-item-assets/zoon-item-assets.component';
 import {ZoonItemInfoAssetComponent} from './components/zoon-widget-item/components/zoon-item-info-asset/zoon-item-info-asset.component';
@@ -41,14 +41,14 @@ import {ZoonItemHistoryComponent} from './components/zoon-widget-item/components
 import {ZoonItemRelatedComponent} from './components/zoon-widget-item/components/zoon-item-related/zoon-item-related.component';
 import {ZoonItemTagComponent} from './components/zoon-widget-item/components/zoon-item-tag/zoon-item-tag.component';
 import {ZoonItemWorkflowChartComponent} from './components/zoon-widget-item/components/zoon-item-workflow-chart/zoon-item-workflow-chart.component';
-import {ZoonNotesAttachsComponent} from './components/zoon-widget-item/components/zoon-notes-attachs/zoon-notes-attachs.component';
+import {SinergiaNotesAttachsComponent} from './components/zoon-widget-item/components/zoon-notes-attachs/zoon-notes-attachs.component';
 import {ZoonWidgetItemComponent} from './components/zoon-widget-item/zoon-widget-item.component';
 import {ZoonLookupAdvancedSearchComponent} from './containers/zoon-lookup-advanced-search/zoon-lookup-advanced-search.component';
 import {ZoonItemAllrelatedComponent} from './components/zoon-widget-item/components/zoon-item-allrelated/zoon-item-allrelated.component';
 import {ZoonAppEntitiesComponent} from './components/zoon-widget-edit-app/components/zoon-app-entities/zoon-app-entities.component';
 import {ZoonAvailableEntitiesListComponent} from './components/zoon-widget-edit-app/components/zoon-available-entities-list/zoon-available-entities-list.component';
 import {ZoonWidgetWorkplaceEntityComponent} from './components/zoon-workplace-entity/zoon-widget-workplace-entity.component';
-import {ZoonNoteEditorComponent} from './components/zoon-widget-note/components/zoon-note-editor/zoon-note-editor.component';
+import {SinergiaNoteEditorComponent} from './components/zoon-widget-note/components/zoon-note-editor/zoon-note-editor.component';
 import {ZoonAddToItemComponent} from './components/zoon-widget-note/components/zoon-add-to-item/zoon-add-to-item.component';
 import {ZoonRestoreVersionDialogComponent} from './components/zoon-widget-item/components/zoon-asset-preview/components/zoon-restore-version-dialog/zoon-restore-version-dialog.component';
 import {ZoonWidgetNotePreviewComponent} from './components/zoon-widget-note/components/zoon-widget-note-preview/zoon-widget-note-preview.component';
@@ -63,9 +63,9 @@ import {ZoonWidgetItemPathService} from './components/zoon-widget-item/services/
 import {ZoonWidgetItemHttpService} from './components/zoon-widget-item/services/zoon-widget-item-http.service';
 import {ZoonAssignPathService} from './components/zoon-widget-item/components/zoon-widget-assign-collaborator/services/zoon-assign-path.service';
 import {ZoonAssignHttpService} from './components/zoon-widget-item/components/zoon-widget-assign-collaborator/services/zoon-assign-http.service';
-import {ZoonNotesAttachsService} from './components/zoon-widget-item/components/zoon-notes-attachs/services/zoon-notes-attachs.service';
-import {ZoonNotesAttachsHttpService} from './components/zoon-widget-item/components/zoon-notes-attachs/services/zoon-notes-attachs-http.service';
-import {ZoonTagsListsManageService} from './components/zoon-widget-item/components/zoon-item-tag/services/zoon-tags-lists-manage.service';
+import {SinergiaNotesAttachsService} from './components/zoon-widget-item/components/zoon-notes-attachs/services/zoon-notes-attachs.service';
+import {SinergiaNotesAttachsHttpService} from './components/zoon-widget-item/components/zoon-notes-attachs/services/zoon-notes-attachs-http.service';
+import {SinergiaTagsListsManageService} from './components/zoon-widget-item/components/zoon-item-tag/services/zoon-tags-lists-manage.service';
 import {ZoonWidgetHistoryMyActivitiesPathService} from './components/zoon-widget-history-my-activities/services/zoon-widget-history-my-activities-path.service';
 import {ZoonWidgetHistoryMyActivitiesHttpService} from './components/zoon-widget-history-my-activities/services/zoon-widget-history-my-activities-http.service';
 import {ZoonWidgetEntityPathService} from './components/zoon-widget-entity/services/zoon-widget-entity-path.service';
@@ -75,8 +75,8 @@ import {WidgetItemService} from './components/zoon-widget-item/services/widget-i
 
 // Pipes
 import {ZoonColsManagerPipe} from './components/zoon-widget-entity/services/pipes/zoon-cols-manager.pipe';
-import {ZoonEntityColsPipe} from './components/zoon-widget-entity/services/pipes/zoon-entity-cols.pipe';
-import {ZoonEntityHeaderActionsPipe} from './components/zoon-widget-entity/services/pipes/zoon-entity-header-actions.pipe';
+import {SinergiaEntityColsPipe} from './components/zoon-widget-entity/services/pipes/zoon-entity-cols.pipe';
+import {SinergiaEntityHeaderActionsPipe} from './components/zoon-widget-entity/services/pipes/zoon-entity-header-actions.pipe';
 
 // external lib
 import {GoogleChartsModule} from 'angular-google-charts';
@@ -87,7 +87,7 @@ import {MatChipsModule} from "@angular/material/chips";
     ZoonClientComponent,
     ZoonCreateNewNoteComponent,
     ZoonFiltersComponent,
-    ZoonFolderTreeComponent,
+    SinergiaFolderTreeComponent,
     ZoonItemAllrelatedComponent,
     ZoonItemAssetsComponent,
     ZoonItemDetailsComponent,
@@ -97,7 +97,7 @@ import {MatChipsModule} from "@angular/material/chips";
     ZoonItemTagComponent,
     ZoonItemWorkflowChartComponent,
     ZoonLookupCreateNewComponent,
-    ZoonNotesAttachsComponent,
+    SinergiaNotesAttachsComponent,
     ZoonSearchInputComponent,
     ZoonWidgetAdvancedSearchComponent,
     ZoonWidgetEntityComponent,
@@ -110,8 +110,8 @@ import {MatChipsModule} from "@angular/material/chips";
     ZoonWidgetTodoListComponent,
     ZoonWorkplaceComponent,
     ZoonColsManagerPipe,
-    ZoonEntityColsPipe,
-    ZoonEntityHeaderActionsPipe,
+    SinergiaEntityColsPipe,
+    SinergiaEntityHeaderActionsPipe,
     ZoonLookupAdvancedSearchComponent,
     ZoonWidgetAssignCollaboratorComponent,
     ZoonWidgetAppsListComponent,
@@ -120,13 +120,13 @@ import {MatChipsModule} from "@angular/material/chips";
     ZoonAvailableEntitiesListComponent,
     ZoonWidgetEditAppComponent,
     ZoonWidgetNoteComponent,
-    ZoonNoteEditorComponent,
+    SinergiaNoteEditorComponent,
     ZoonAddToItemComponent,
     ZoonWidgetNotePreviewComponent,
     ZoonRestoreVersionDialogComponent
   ],
   exports: [
-    ZoonEntityColsPipe
+    SinergiaEntityColsPipe
   ],
   imports: [
     CommonModule,
@@ -154,9 +154,9 @@ import {MatChipsModule} from "@angular/material/chips";
     ZoonWidgetItemHttpService,
     ZoonAssignPathService,
     ZoonAssignHttpService,
-    ZoonNotesAttachsHttpService,
-    ZoonNotesAttachsService,
-    ZoonTagsListsManageService,
+    SinergiaNotesAttachsHttpService,
+    SinergiaNotesAttachsService,
+    SinergiaTagsListsManageService,
     ZoonWidgetHistoryMyActivitiesPathService,
     ZoonWidgetHistoryMyActivitiesHttpService,
     ZoonWidgetEntityPathService,

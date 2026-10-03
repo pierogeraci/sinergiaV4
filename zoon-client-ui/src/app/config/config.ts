@@ -171,14 +171,14 @@ export const DEFAULT_NOTES_FILTERS = {
 // Config for update Icon actions column
 export const ZW_UPDATE_ICON_ACTION_COL_CONFIG = {
   id: null,
-  name: 'zoonAssetVersion',
+  name: 'sinergiaAssetVersion',
   labelMultilingual: {it: 'Versione', en: 'Version'},
   hidden: '1',
   sortable: null,
   fixedPosition: '',
   visible: '1',
   style: 'zoon-col-xl',
-  type: 'zoonAssetVersion',
+  type: 'sinergiaAssetVersion',
   order: 1,
   icon: 'update',
   multi: '0'

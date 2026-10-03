@@ -29,16 +29,16 @@ import static org.assertj.core.api.Assertions.assertThat;
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class SinergiaJobUseCaseTest extends TestContainersManagerLight {
 
-    private static final String COLLECTION_NAME = "ZoonApplicationRoleModel";
+    private static final String COLLECTION_NAME = "SinergiaApplicationRoleModel";
     private static final String J2A_COLLECTION_NAME = "Job2ApplicationRole";
     private static final String J2E_COLLECTION_NAME = "Job2Entity";
     private static final String J2P_COLLECTION_NAME = "Job2Policy";
-    private static final String AR_HIERARCHY_COLLECTION_NAME = "ZoonApplicationRoleHierarchy";
-    private static final String ENTITY_COLLECTION_NAME = "ZoonEntityModel";
-    private static final String ENTITY_HIERARCHY_COLLECTION_NAME = "ZoonEntityHierarchy";
+    private static final String AR_HIERARCHY_COLLECTION_NAME = "SinergiaApplicationRoleHierarchy";
+    private static final String ENTITY_COLLECTION_NAME = "SinergiaEntityModel";
+    private static final String ENTITY_HIERARCHY_COLLECTION_NAME = "SinergiaEntityHierarchy";
 
     @Autowired
-    private SinergiaEntityHierarchyListUseCase zoonEntityHierarchyListUseCase;
+    private SinergiaEntityHierarchyListUseCase sinergiaEntityHierarchyListUseCase;
 
     @Autowired
     private MongoDbOutputPort<SinergiaApplicationRoleHierarchyListDocument> zoonApplicationRoleHierarchyListDocumentMongoDbOutputPort;
@@ -49,9 +49,9 @@ class SinergiaJobUseCaseTest extends TestContainersManagerLight {
     @Autowired
     private MongoDbOutputPort<Job2EntityDocument> job2EntityMongoDbOutputPort;
     @Autowired
-    private MongoDbOutputPort<SinergiaEntityDocument> zoonEntityMongoDbOutputPort;
+    private MongoDbOutputPort<SinergiaEntityDocument> sinergiaEntityMongoDbOutputPort;
     @Autowired
-    private MongoDbOutputPort<SinergiaEntityHierarchyListDocument> zoonEntityHierarchyListMongoDbOutputPort;
+    private MongoDbOutputPort<SinergiaEntityHierarchyListDocument> sinergiaEntityHierarchyListMongoDbOutputPort;
     @Autowired
     private MongoDbOutputPort<Job2PolicyDocument> job2PolicyMongoDbOutputPort;
     @Autowired
@@ -65,7 +65,7 @@ class SinergiaJobUseCaseTest extends TestContainersManagerLight {
     @Autowired
     private SinergiaJobUseCase zoonJobUseCase;
     @Autowired
-    private SinergiaEntityUseCase zoonEntityUseCase;
+    private SinergiaEntityUseCase sinergiaEntityUseCase;
 
     private ObjectId testId(int i) {
         return new ObjectId(String.format("%024x", i));
@@ -79,7 +79,7 @@ class SinergiaJobUseCaseTest extends TestContainersManagerLight {
     │       SETUP TEST DATA         │
     └───────────────────────────────┘
 
-    ZoonApplicationRoleModel (gerarchia di ruoli):
+    SinergiaApplicationRoleModel (gerarchia di ruoli):
 
         Role 0
         └── Role 1
@@ -97,7 +97,7 @@ class SinergiaJobUseCaseTest extends TestContainersManagerLight {
         Job 4 → [Role 1, Role 2, Role 3]
         Job 5 → [Role 0, Role 1, Role 2, Role 3, Role 4]
 
-    ZoonApplicationRoleHierarchy (relazione ruolo → discendenti):
+    SinergiaApplicationRoleHierarchy (relazione ruolo → discendenti):
 
         Role 0 → [0, 1, 2, 3, 4, 5]
         Role 1 → [1, 2, 3, 4, 5]
@@ -107,7 +107,7 @@ class SinergiaJobUseCaseTest extends TestContainersManagerLight {
         Role 5 → []
  */
 
-        saveZoonEntity();
+        saveSinergiaEntity();
         saveZoonApplicationRoles();
         saveJob2ApplicationRoles();
         saveJob2Entity();
@@ -123,11 +123,11 @@ class SinergiaJobUseCaseTest extends TestContainersManagerLight {
         zoonApplicationRoleHierarchyListDocumentMongoDbOutputPort.dropCollection("tenantId", AR_HIERARCHY_COLLECTION_NAME);
         job2EntityMongoDbOutputPort.dropCollection("tenantId", J2E_COLLECTION_NAME);
         job2PolicyMongoDbOutputPort.dropCollection("tenantId", J2P_COLLECTION_NAME);
-        zoonEntityMongoDbOutputPort.dropCollection("tenantId", ENTITY_COLLECTION_NAME);
-        zoonEntityHierarchyListMongoDbOutputPort.dropCollection("tenantId", ENTITY_HIERARCHY_COLLECTION_NAME);
+        sinergiaEntityMongoDbOutputPort.dropCollection("tenantId", ENTITY_COLLECTION_NAME);
+        sinergiaEntityHierarchyListMongoDbOutputPort.dropCollection("tenantId", ENTITY_HIERARCHY_COLLECTION_NAME);
     }
 
-    private void saveZoonEntity() {
+    private void saveSinergiaEntity() {
 
         SinergiaJobDocument job0 = new SinergiaJobDocument();
         job0.setId(testId(0));
@@ -149,37 +149,37 @@ class SinergiaJobUseCaseTest extends TestContainersManagerLight {
         entity.setId(testId(0));
         entity.setParentId(null);
         entity.setEntityName("Test Entity");
-        entity.setTemplateHtml(SinergiaEntity.ZoonEntityTemplate.ENTITY.name());
+        entity.setTemplateHtml(SinergiaEntity.SinergiaEntityTemplate.ENTITY.name());
         entity.setJobs(new ArrayList<>(List.of(job0)));
-        zoonEntityMongoDbOutputPort.save(entity, "tenantId", ENTITY_COLLECTION_NAME);
+        sinergiaEntityMongoDbOutputPort.save(entity, "tenantId", ENTITY_COLLECTION_NAME);
         entity = new SinergiaEntityDocument();
         entity.setId(testId(1));
         entity.setParentId(testId(0));
         entity.setEntityName("Test Entity 1");
-        entity.setTemplateHtml(SinergiaEntity.ZoonEntityTemplate.ENTITY.name());
+        entity.setTemplateHtml(SinergiaEntity.SinergiaEntityTemplate.ENTITY.name());
         entity.setJobs(new ArrayList<>(List.of(job0, job1)));
-        zoonEntityMongoDbOutputPort.save(entity, "tenantId", ENTITY_COLLECTION_NAME);
+        sinergiaEntityMongoDbOutputPort.save(entity, "tenantId", ENTITY_COLLECTION_NAME);
         entity = new SinergiaEntityDocument();
         entity.setId(testId(2));
         entity.setParentId(testId(0));
         entity.setEntityName("Test Entity 2");
-        entity.setTemplateHtml(SinergiaEntity.ZoonEntityTemplate.ENTITY.name());
+        entity.setTemplateHtml(SinergiaEntity.SinergiaEntityTemplate.ENTITY.name());
         entity.setJobs(new ArrayList<>(List.of(job0, job2, job3)));
-        zoonEntityMongoDbOutputPort.save(entity, "tenantId", ENTITY_COLLECTION_NAME);
+        sinergiaEntityMongoDbOutputPort.save(entity, "tenantId", ENTITY_COLLECTION_NAME);
         entity = new SinergiaEntityDocument();
         entity.setId(testId(3));
         entity.setParentId(testId(1));
         entity.setEntityName("Test Entity 3");
-        entity.setTemplateHtml(SinergiaEntity.ZoonEntityTemplate.ENTITY.name());
+        entity.setTemplateHtml(SinergiaEntity.SinergiaEntityTemplate.ENTITY.name());
         entity.setJobs(new ArrayList<>(List.of(job0, job1)));
-        zoonEntityMongoDbOutputPort.save(entity, "tenantId", ENTITY_COLLECTION_NAME);
+        sinergiaEntityMongoDbOutputPort.save(entity, "tenantId", ENTITY_COLLECTION_NAME);
         entity = new SinergiaEntityDocument();
         entity.setId(testId(4));
         entity.setParentId(testId(3));
         entity.setEntityName("Test Entity 4");
-        entity.setTemplateHtml(SinergiaEntity.ZoonEntityTemplate.ENTITY.name());
+        entity.setTemplateHtml(SinergiaEntity.SinergiaEntityTemplate.ENTITY.name());
         entity.setJobs(new ArrayList<>(List.of(job4)));
-        zoonEntityMongoDbOutputPort.save(entity, "tenantId", ENTITY_COLLECTION_NAME);
+        sinergiaEntityMongoDbOutputPort.save(entity, "tenantId", ENTITY_COLLECTION_NAME);
     }
 
     private void saveZoonApplicationRoles() {
@@ -214,7 +214,7 @@ class SinergiaJobUseCaseTest extends TestContainersManagerLight {
         applRole.setParentId(null);
         applRole.setRoleName("Test Role 0");
         applRole.setDescription("Description for Test Role 0");
-        applRole.setZoonJobs(List.of(job00));
+        applRole.setSinergiaJobs(List.of(job00));
         applRole.setVersion(0);
         mongoDbOutputPort.save(applRole, "tenantId", COLLECTION_NAME);
 
@@ -223,7 +223,7 @@ class SinergiaJobUseCaseTest extends TestContainersManagerLight {
         applRole.setParentId(testId(0));
         applRole.setRoleName("Test Role 1");
         applRole.setDescription("Description for Test Role 1");
-        applRole.setZoonJobs(List.of(job00, job11));
+        applRole.setSinergiaJobs(List.of(job00, job11));
         applRole.setVersion(0);
         mongoDbOutputPort.save(applRole, "tenantId", COLLECTION_NAME);
 
@@ -232,7 +232,7 @@ class SinergiaJobUseCaseTest extends TestContainersManagerLight {
         applRole.setParentId(testId(1));
         applRole.setRoleName("Test Role 2");
         applRole.setDescription("Description for Test Role 2");
-        applRole.setZoonJobs(List.of(job00, job11, job22));
+        applRole.setSinergiaJobs(List.of(job00, job11, job22));
         applRole.setVersion(0);
         mongoDbOutputPort.save(applRole, "tenantId", COLLECTION_NAME);
 
@@ -241,7 +241,7 @@ class SinergiaJobUseCaseTest extends TestContainersManagerLight {
         applRole.setParentId(testId(1));
         applRole.setRoleName("Test Role 3");
         applRole.setDescription("Description for Test Role 3");
-        applRole.setZoonJobs(List.of(job00, job13, job22));
+        applRole.setSinergiaJobs(List.of(job00, job13, job22));
         applRole.setVersion(0);
         mongoDbOutputPort.save(applRole, "tenantId", COLLECTION_NAME);
 
@@ -250,7 +250,7 @@ class SinergiaJobUseCaseTest extends TestContainersManagerLight {
         applRole.setParentId(testId(3));
         applRole.setRoleName("Test Role 4");
         applRole.setDescription("Description for Test Role 4");
-        applRole.setZoonJobs(List.of(job13, job22, job32));
+        applRole.setSinergiaJobs(List.of(job13, job22, job32));
         applRole.setVersion(0);
         mongoDbOutputPort.save(applRole, "tenantId", COLLECTION_NAME);
 
@@ -259,7 +259,7 @@ class SinergiaJobUseCaseTest extends TestContainersManagerLight {
         applRole.setParentId(testId(3));
         applRole.setRoleName("Test Role 5");
         applRole.setDescription("Description for Test Role 5");
-        applRole.setZoonJobs(List.of(job00, job13, job22, job32, job44));
+        applRole.setSinergiaJobs(List.of(job00, job13, job22, job32, job44));
         applRole.setVersion(0);
         mongoDbOutputPort.save(applRole, "tenantId", COLLECTION_NAME);
     }
@@ -347,23 +347,23 @@ class SinergiaJobUseCaseTest extends TestContainersManagerLight {
         SinergiaEntityHierarchyListDocument entityHierarchyList = new SinergiaEntityHierarchyListDocument();
         entityHierarchyList.setEntityId(testId(0));
         entityHierarchyList.setChildrenIds(List.of(testId(1), testId(2), testId(3), testId(4)));
-        zoonEntityHierarchyListMongoDbOutputPort.save(entityHierarchyList, "tenantId", ENTITY_HIERARCHY_COLLECTION_NAME);
+        sinergiaEntityHierarchyListMongoDbOutputPort.save(entityHierarchyList, "tenantId", ENTITY_HIERARCHY_COLLECTION_NAME);
         entityHierarchyList = new SinergiaEntityHierarchyListDocument();
         entityHierarchyList.setEntityId(testId(1));
         entityHierarchyList.setChildrenIds(List.of(testId(3), testId(4)));
-        zoonEntityHierarchyListMongoDbOutputPort.save(entityHierarchyList, "tenantId", ENTITY_HIERARCHY_COLLECTION_NAME);
+        sinergiaEntityHierarchyListMongoDbOutputPort.save(entityHierarchyList, "tenantId", ENTITY_HIERARCHY_COLLECTION_NAME);
         entityHierarchyList = new SinergiaEntityHierarchyListDocument();
         entityHierarchyList.setEntityId(testId(2));
         entityHierarchyList.setChildrenIds(List.of());
-        zoonEntityHierarchyListMongoDbOutputPort.save(entityHierarchyList, "tenantId", ENTITY_HIERARCHY_COLLECTION_NAME);
+        sinergiaEntityHierarchyListMongoDbOutputPort.save(entityHierarchyList, "tenantId", ENTITY_HIERARCHY_COLLECTION_NAME);
         entityHierarchyList = new SinergiaEntityHierarchyListDocument();
         entityHierarchyList.setEntityId(testId(3));
         entityHierarchyList.setChildrenIds(List.of(testId(4)));
-        zoonEntityHierarchyListMongoDbOutputPort.save(entityHierarchyList, "tenantId", ENTITY_HIERARCHY_COLLECTION_NAME);
+        sinergiaEntityHierarchyListMongoDbOutputPort.save(entityHierarchyList, "tenantId", ENTITY_HIERARCHY_COLLECTION_NAME);
         entityHierarchyList = new SinergiaEntityHierarchyListDocument();
         entityHierarchyList.setEntityId(testId(4));
         entityHierarchyList.setChildrenIds(List.of());
-        zoonEntityHierarchyListMongoDbOutputPort.save(entityHierarchyList, "tenantId", ENTITY_HIERARCHY_COLLECTION_NAME);
+        sinergiaEntityHierarchyListMongoDbOutputPort.save(entityHierarchyList, "tenantId", ENTITY_HIERARCHY_COLLECTION_NAME);
 
     }
 
@@ -403,7 +403,7 @@ class SinergiaJobUseCaseTest extends TestContainersManagerLight {
         assertThat(job2ApplicationRoleUseCase.findByJobIdAndEntityId(createdJobId, entityId, "tenantId")).isNull();
 
         for (ObjectId childId : job2Entity.getChildrenIds()) {
-            SinergiaEntity entity = zoonEntityUseCase.findById(childId, "tenantId");
+            SinergiaEntity entity = sinergiaEntityUseCase.findById(childId, "tenantId");
             assertThat(entity).isNotNull();
             assertThat(entity.getJobs()).extracting(SinergiaJob::getId).contains(createdJobId);
 
@@ -413,13 +413,13 @@ class SinergiaJobUseCaseTest extends TestContainersManagerLight {
 
             if (entity.getEntityName().equals("Test Entity 3")) {
                 ObjectId newTestId = entity.getId();
-                SinergiaEntityHierarchyList entityHierarchyList = zoonEntityHierarchyListUseCase.findByEntityId(newTestId, "tenantId");
+                SinergiaEntityHierarchyList entityHierarchyList = sinergiaEntityHierarchyListUseCase.findByEntityId(newTestId, "tenantId");
                 assertThat(entityHierarchyList).isNotNull();
                 assertThat(entityHierarchyList.getChildrenIds()).hasSize(1);
             }
             else {
                 ObjectId newTestId = entity.getId();
-                SinergiaEntityHierarchyList entityHierarchyList = zoonEntityHierarchyListUseCase.findByEntityId(newTestId, "tenantId");
+                SinergiaEntityHierarchyList entityHierarchyList = sinergiaEntityHierarchyListUseCase.findByEntityId(newTestId, "tenantId");
                 assertThat(entityHierarchyList).isNotNull();
                 assertThat(entityHierarchyList.getChildrenIds()).isEmpty();
             }
@@ -590,7 +590,7 @@ class SinergiaJobUseCaseTest extends TestContainersManagerLight {
         assertThat(job2Entity.getChildrenIds()).hasSize(2);
 
         for (ObjectId childId : job2Entity.getChildrenIds()) {
-            SinergiaEntity entity = zoonEntityUseCase.findById(childId, "tenantId");
+            SinergiaEntity entity = sinergiaEntityUseCase.findById(childId, "tenantId");
             assertThat(entity).isNotNull();
             assertThat(entity.getJobs()).extracting(SinergiaJob::getId).contains(updatedJob.getId());
 
@@ -779,7 +779,7 @@ class SinergiaJobUseCaseTest extends TestContainersManagerLight {
         SearchCriteria searchCriteria = new SearchCriteria();
         searchCriteria.setFilters(List.of(filterName, filterVersion));
 
-        SearchResults<SinergiaEntity> searchResults = zoonEntityUseCase.search(searchCriteria, "tenantId");
+        SearchResults<SinergiaEntity> searchResults = sinergiaEntityUseCase.search(searchCriteria, "tenantId");
         assertThat(searchResults.getTotalElements()).isEqualTo(1);
         SinergiaEntity entity = searchResults.getItems().get(0);
 

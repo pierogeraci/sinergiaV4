@@ -183,7 +183,7 @@ export class ZoonFiltersComponent implements OnInit, OnDestroy, OnChanges {
     // the (typically empty) folder entity fields. Rebuild only when in folder mode: elsewhere
     // this input is always null, so this branch never runs for the normal/searchResults filters.
     if (changes.folderContentTypes && !changes.folderContentTypes.firstChange
-        && this.entityConfig?.zoonFolder === true) {
+        && this.entityConfig?.sinergiaFolder === true) {
       this._refreshFolderFilterableFields();
       this._invalidateFiltersOutOfFolderScope();
     }
@@ -775,7 +775,7 @@ export class ZoonFiltersComponent implements OnInit, OnDestroy, OnChanges {
     // to that folder's real content (never its `contents` config, which can be stale/partial).
     // This branch never runs outside folder mode, so normal entity/searchResults filters are
     // completely unaffected.
-    else if (this.entityConfig?.zoonFolder === true) {
+    else if (this.entityConfig?.sinergiaFolder === true) {
       entityComponentList = this._mergeSearchableFieldsFromFolderContent(entityComponentList);
     }
 

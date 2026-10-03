@@ -7,11 +7,11 @@ import java.util.Map;
 
 /**
  * Spostamento di un item nella gerarchia a cartelle (Fase 5 del piano) e riparazione delle
- * catene {@code zoonAncestors} corrotte.
+ * catene {@code sinergiaAncestors} corrotte.
  *
- * <p>Lo spostamento cambia {@code zoonParentId} di un nodo e riallinea {@code zoonAncestors} di
- * tutto il suo sottoalbero. {@code zoonParentId} resta sempre la fonte di verità:
- * {@code zoonAncestors} sui discendenti è un valore derivato che il job di riparazione può
+ * <p>Lo spostamento cambia {@code sinergiaParentId} di un nodo e riallinea {@code sinergiaAncestors} di
+ * tutto il suo sottoalbero. {@code sinergiaParentId} resta sempre la fonte di verità:
+ * {@code sinergiaAncestors} sui discendenti è un valore derivato che il job di riparazione può
  * sempre ricostruire da zero se un aggiornamento parziale lo lascia incoerente.</p>
  */
 public interface ItemHierarchyMoveUseCase {
@@ -29,16 +29,16 @@ public interface ItemHierarchyMoveUseCase {
      * @param newParentId      id del nuovo padre, {@code null} per spostare alla radice
      * @param tenantId         tenant corrente
      * @param currentUserInfo  utente corrente, per {@code modificationUser}
-     * @return l'item spostato, con {@code zoonParentId}/{@code zoonAncestors} aggiornati
+     * @return l'item spostato, con {@code sinergiaParentId}/{@code sinergiaAncestors} aggiornati
      */
     Item moveItem(String itemId, String newParentId, String tenantId, Map<String, Object> currentUserInfo);
 
     /**
-     * Ricalcola {@code zoonAncestors} di ogni item applicativo non di sistema a partire dalla
-     * catena di {@code zoonParentId}, ignorando il valore preesistente di {@code zoonAncestors}.
+     * Ricalcola {@code sinergiaAncestors} di ogni item applicativo non di sistema a partire dalla
+     * catena di {@code sinergiaParentId}, ignorando il valore preesistente di {@code sinergiaAncestors}.
      * Idempotente: eseguirlo su catene già coerenti non cambia nulla.
      *
-     * <p>Un item il cui {@code zoonParentId} non risolve più (padre cancellato/irraggiungibile)
+     * <p>Un item il cui {@code sinergiaParentId} non risolve più (padre cancellato/irraggiungibile)
      * viene segnalato come orfano invece di essere riattaccato silenziosamente alla radice — la
      * bonifica degli orfani è compito della Fase 6.</p>
      *
@@ -52,7 +52,7 @@ public interface ItemHierarchyMoveUseCase {
      * {@code itemId} ha almeno un figlio diretto (stesso controllo, senza filtro ACE, usato dalle
      * cancellazioni generiche in {@code SinergiaSDKUseCase}): nessuna cancellazione può nascondere
      * contenuto. Con {@code cascade=true}, cancella logicamente l'intero sottoalbero (selezionato
-     * in un colpo solo via {@code zoonAncestors}) e infine il nodo stesso.
+     * in un colpo solo via {@code sinergiaAncestors}) e infine il nodo stesso.
      *
      * @param itemId          id dell'item da cancellare
      * @param cascade         se {@code true}, cancella anche l'intero sottoalbero

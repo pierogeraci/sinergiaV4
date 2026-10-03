@@ -33,7 +33,7 @@
     </button>
     <mat-menu #rootCreateMenu="matMenu" class="zoon-folder-tree-create-menu">
       <button mat-menu-item *ngFor="let option of rootCreationOptions" (click)="createNew(option, null)">
-        <mat-icon>{{ option.zoonFolder ? 'create_new_folder' : 'note_add' }}</mat-icon>
+        <mat-icon>{{ option.sinergiaFolder ? 'create_new_folder' : 'note_add' }}</mat-icon>
         <span>{{ optionLabel(option) }}</span>
       </button>
     </mat-menu>
@@ -70,7 +70,7 @@
             <span>{{ 'zoon-folder-tree.no-creation-options' | translate }}</span>
           </button>
           <button mat-menu-item *ngFor="let option of node.creationOptions" (click)="createNew(option, node.id)">
-            <mat-icon>{{ option.zoonFolder ? 'create_new_folder' : 'note_add' }}</mat-icon>
+            <mat-icon>{{ option.sinergiaFolder ? 'create_new_folder' : 'note_add' }}</mat-icon>
             <span>{{ optionLabel(option) }}</span>
           </button>
         </mat-menu>
@@ -113,7 +113,7 @@
             <span>{{ 'zoon-folder-tree.no-creation-options' | translate }}</span>
           </button>
           <button mat-menu-item *ngFor="let option of node.creationOptions" (click)="createNew(option, node.id)">
-            <mat-icon>{{ option.zoonFolder ? 'create_new_folder' : 'note_add' }}</mat-icon>
+            <mat-icon>{{ option.sinergiaFolder ? 'create_new_folder' : 'note_add' }}</mat-icon>
             <span>{{ optionLabel(option) }}</span>
           </button>
         </mat-menu>

@@ -20,11 +20,11 @@ import static it.csa.sinergia.engine.infrastructure.codengine.utils.ConstCodeEng
 @Slf4j
 public class JaninoCodeEngine implements CodeEngineOutPort {
 
-    private final SinergiaSDK zoonSDK;
+    private final SinergiaSDK sinergiaSDK;
 
     @Override
     public Object executeRule(String ruleName, String code, Map<String, Object> parameters) throws CompileException, ClassNotFoundException, NoSuchMethodException, InvocationTargetException, InstantiationException, IllegalAccessException {
-        return executeCompiledRule(ruleName, code, parameters, zoonSDK);
+        return executeCompiledRule(ruleName, code, parameters, sinergiaSDK);
     }
 
     @Override
@@ -50,21 +50,21 @@ public class JaninoCodeEngine implements CodeEngineOutPort {
         Class<?> generatedClass = compiler.getClassLoader().loadClass(ruleName);
         Object instance = generatedClass.getDeclaredConstructor().newInstance();
         Method runMethod = generatedClass.getMethod(RUN_METHOD, Map.class);
-        parameters.put(ZOON_SDK, executionSDK);
+        parameters.put(SINERGIA_SDK, executionSDK);
         parameters.put(RULE_LOGGER, log);
         return runMethod.invoke(instance, parameters);
     }
 
     private SinergiaSDK readOnlySDK() {
-        if (zoonSDK instanceof SinergiaSDKImpl zoonSDKImpl) {
+        if (sinergiaSDK instanceof SinergiaSDKImpl sinergiaSDKImpl) {
             /*
              * Keep the concrete type for existing saved rules that cast the SDK to
              * SinergiaSDKImpl. The copy shares the normal read services but rejects all
              * operations that can have side effects.
              */
-            return zoonSDKImpl.readOnlyCopy();
+            return sinergiaSDKImpl.readOnlyCopy();
         }
-        return ReadOnlySinergiaSDKProxy.create(zoonSDK);
+        return ReadOnlySinergiaSDKProxy.create(sinergiaSDK);
     }
 
     @Override

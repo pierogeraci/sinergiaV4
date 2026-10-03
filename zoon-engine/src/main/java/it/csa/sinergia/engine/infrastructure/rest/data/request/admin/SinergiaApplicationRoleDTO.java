@@ -19,7 +19,7 @@ public class SinergiaApplicationRoleDTO  {
     @NotEmpty(message = "NOT_EMPTY")
     private String roleName;
     private String description;
-    private List<SinergiaJobDTO> zoonJobs;
+    private List<SinergiaJobDTO> sinergiaJobs;
     private Date creationDate;
     private Date modificationDate;
 

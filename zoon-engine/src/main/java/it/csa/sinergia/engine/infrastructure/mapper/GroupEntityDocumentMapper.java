@@ -21,55 +21,55 @@ public class GroupEntityDocumentMapper implements DomainObj2OutputObjMapper<Grou
     @Override
     public GroupSinergiaDocument domainObj2OutputObject(GroupModel domain) {
 
-        GroupSinergiaDocument groupZoonDocument = new GroupSinergiaDocument();
+        GroupSinergiaDocument groupSinergiaDocument = new GroupSinergiaDocument();
         if (domain.getId() != null && !domain.getId().isBlank() && !domain.getId().equals("null")) {
-            groupZoonDocument.setId(new ObjectId(domain.getId()));
-            groupZoonDocument.setKeycloakId(domain.getKeycloakId());
+            groupSinergiaDocument.setId(new ObjectId(domain.getId()));
+            groupSinergiaDocument.setKeycloakId(domain.getKeycloakId());
         } else {
-            groupZoonDocument.setId(new ObjectId());
-            groupZoonDocument.setKeycloakId(domain.getId());
+            groupSinergiaDocument.setId(new ObjectId());
+            groupSinergiaDocument.setKeycloakId(domain.getId());
         }
-        groupZoonDocument.setContainerGroup(domain.getContainerGroup());
-        groupZoonDocument.setEnabled(domain.isEnabled());
-        groupZoonDocument.setSearchable(domain.isSearchable());
-        groupZoonDocument.setGroupName(domain.getName());
-        groupZoonDocument.setParentId(domain.getParentId());
-        groupZoonDocument.setModificationUser(domain.getModificationUser());
-        groupZoonDocument.setCreationUser(domain.getCreationUser());
-        groupZoonDocument.setCreationDate(domain.getCreationDate());
-        groupZoonDocument.setModificationDate(domain.getModificationDate());
-        groupZoonDocument.setCancellationUser(domain.getCancellationUser());
-        groupZoonDocument.setCancellationDate(domain.getCancellationDate());
-        groupZoonDocument.setTenantId(domain.getTenantId());
-        groupZoonDocument.setLabel(domain.getLabel());
+        groupSinergiaDocument.setContainerGroup(domain.getContainerGroup());
+        groupSinergiaDocument.setEnabled(domain.isEnabled());
+        groupSinergiaDocument.setSearchable(domain.isSearchable());
+        groupSinergiaDocument.setGroupName(domain.getName());
+        groupSinergiaDocument.setParentId(domain.getParentId());
+        groupSinergiaDocument.setModificationUser(domain.getModificationUser());
+        groupSinergiaDocument.setCreationUser(domain.getCreationUser());
+        groupSinergiaDocument.setCreationDate(domain.getCreationDate());
+        groupSinergiaDocument.setModificationDate(domain.getModificationDate());
+        groupSinergiaDocument.setCancellationUser(domain.getCancellationUser());
+        groupSinergiaDocument.setCancellationDate(domain.getCancellationDate());
+        groupSinergiaDocument.setTenantId(domain.getTenantId());
+        groupSinergiaDocument.setLabel(domain.getLabel());
         if (domain.getChildrenGroups() != null && !domain.getChildrenGroups().isEmpty()) {
-            groupZoonDocument.setChildrenGroups(
+            groupSinergiaDocument.setChildrenGroups(
                     mapChildren(domain.getChildrenGroups(), this::domainObj2OutputObject)
             );
         }
         else {
-            groupZoonDocument.setChildrenGroups(new ArrayList<>());
+            groupSinergiaDocument.setChildrenGroups(new ArrayList<>());
         }
         if (domain.getChildrenRoles() != null && !domain.getChildrenRoles().isEmpty()) {
-            groupZoonDocument.setChildrenRoles(
+            groupSinergiaDocument.setChildrenRoles(
                     mapChildren(domain.getChildrenRoles(), roleEntityDocumentMapper::domainObj2OutputObject)
             );
         }
         else {
-            groupZoonDocument.setChildrenRoles(new ArrayList<>());
+            groupSinergiaDocument.setChildrenRoles(new ArrayList<>());
         }
         if (domain.getFlatChildrenSet() != null && !domain.getFlatChildrenSet().isEmpty()) {
             domain.getFlatChildrenSet().forEach(flatChildren -> {
-                if (groupZoonDocument.getFlatChildrenIds() == null) {
-                    groupZoonDocument.setFlatChildrenIds(new HashSet<>());
+                if (groupSinergiaDocument.getFlatChildrenIds() == null) {
+                    groupSinergiaDocument.setFlatChildrenIds(new HashSet<>());
                 }
-                groupZoonDocument.getFlatChildrenIds().add(new ObjectId(flatChildren));
+                groupSinergiaDocument.getFlatChildrenIds().add(new ObjectId(flatChildren));
             });
         }
         else {
-            groupZoonDocument.setFlatChildrenIds(new HashSet<>());
+            groupSinergiaDocument.setFlatChildrenIds(new HashSet<>());
         }
-        return groupZoonDocument;
+        return groupSinergiaDocument;
     }
 
     @Override

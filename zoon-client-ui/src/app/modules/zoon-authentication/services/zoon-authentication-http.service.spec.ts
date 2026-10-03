@@ -12,7 +12,7 @@ import {IAuthenticationPayload} from '../../../models';
 // utils
 import {LOGIN_GENERIC_ERROR_MESSAGE, LOGIN_INVALID_CREDENTIALS_MESSAGE} from '../utils/login-error.util';
 
-const LOGIN_URL = '/zoon-client/authenticate/login/';
+const LOGIN_URL = '/sinergia-client/authenticate/login/';
 
 describe('ZoonAuthenticationHttpService', () => {
   let service: ZoonAuthenticationHttpService;

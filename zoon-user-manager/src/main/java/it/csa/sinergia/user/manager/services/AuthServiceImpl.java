@@ -442,7 +442,7 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public InfoDTO getInfo() {
-        return restTemplate.getForObject(SinergiaEngineConstantsUrl.ZoonEngineEndpoint.GET_AUTH_INFO, new HttpHeaders(), InfoDTO.class);
+        return restTemplate.getForObject(SinergiaEngineConstantsUrl.SinergiaEngineEndpoint.GET_AUTH_INFO, new HttpHeaders(), InfoDTO.class);
     }
 
     @Override

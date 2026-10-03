@@ -44,7 +44,7 @@ import static it.csa.sinergia.engine.infrastructure.codengine.utils.ConstCodeEng
 public class ItemValidationService implements ItemValidationUseCase {
 
     private final RuleUseCase ruleUseCase;
-    private final SinergiaEntityUseCase zoonEntityUseCase;
+    private final SinergiaEntityUseCase sinergiaEntityUseCase;
     private final CodeEngineOutPort codeEngineOutPort;
 
     @Override
@@ -57,42 +57,42 @@ public class ItemValidationService implements ItemValidationUseCase {
                     "Cannot validate item " + item.getId() + ": entity name is missing",
                     TECHNICAL_ERROR_ITEM_VALIDATION_RULE_ERROR_CODE, null);
         }
-        SinergiaEntity zoonEntity;
+        SinergiaEntity sinergiaEntity;
         try {
-            zoonEntity = zoonEntityUseCase.findByNameLastVersion(entityName, item.getTenantId());
+            sinergiaEntity = sinergiaEntityUseCase.findByNameLastVersion(entityName, item.getTenantId());
         } catch (ResourceNotFoundBusinessException e) {
             // fail-closed: senza definizione non si può escludere che una regola sia configurata
             throw new TechnicalException(
                     "Cannot validate item " + item.getId() + ": entity '" + entityName + "' is not resolvable",
                     TECHNICAL_ERROR_ITEM_VALIDATION_RULE_ERROR_CODE, e);
         }
-        validate(zoonEntity, item);
+        validate(sinergiaEntity, item);
     }
 
     @Override
-    public void validate(SinergiaEntity zoonEntity, Item item) {
-        if (zoonEntity == null || item == null) {
+    public void validate(SinergiaEntity sinergiaEntity, Item item) {
+        if (sinergiaEntity == null || item == null) {
             return;
         }
-        ObjectId validationRuleId = zoonEntity.getValidationRuleId();
+        ObjectId validationRuleId = sinergiaEntity.getValidationRuleId();
         if (validationRuleId == null) {
             return;
         }
 
-        String tenantId = item.getTenantId() != null ? item.getTenantId() : zoonEntity.getTenantId();
+        String tenantId = item.getTenantId() != null ? item.getTenantId() : sinergiaEntity.getTenantId();
         Rule rule = ruleUseCase.findById(validationRuleId, tenantId);
 
         Map<String, Object> data = item.getItemDTO() != null ? item.getItemDTO().getData() : null;
         boolean titleWasPresent = data != null && data.containsKey(PROPERTY_TITLE);
         Object previousTitle = data != null ? data.get(PROPERTY_TITLE) : null;
-        boolean titleInjected = injectResolvedTitle(data, zoonEntity);
+        boolean titleInjected = injectResolvedTitle(data, sinergiaEntity);
 
         Object ruleResponse;
         try {
             ruleResponse = codeEngineOutPort.executeRule(rule.getName(), rule.getCode(), buildParameters(item, tenantId));
         } catch (Exception e) {
             throw new TechnicalException(
-                    "Validation rule '" + rule.getName() + "' failed to execute for entity '" + zoonEntity.getEntityName() + "'",
+                    "Validation rule '" + rule.getName() + "' failed to execute for entity '" + sinergiaEntity.getEntityName() + "'",
                     TECHNICAL_ERROR_ITEM_VALIDATION_RULE_ERROR_CODE, e);
         } finally {
             if (titleInjected) {
@@ -108,7 +108,7 @@ public class ItemValidationService implements ItemValidationUseCase {
 
         List<String> messages = toMessages(ruleResponse, rule.getName());
         if (!messages.isEmpty()) {
-            log.info("Validation rule '{}' rejected item of entity '{}': {}", rule.getName(), zoonEntity.getEntityName(), messages);
+            log.info("Validation rule '{}' rejected item of entity '{}': {}", rule.getName(), sinergiaEntity.getEntityName(), messages);
             throw new ItemValidationException(messages, BUSINESS_RULE_VIOLATION_ITEM_VALIDATION_ERROR_CODE);
         }
     }
@@ -141,11 +141,11 @@ public class ItemValidationService implements ItemValidationUseCase {
      *
      * @return true se il titolo è stato iniettato e va ripristinato dal chiamante
      */
-    private boolean injectResolvedTitle(Map<String, Object> data, SinergiaEntity zoonEntity) {
-        if (data == null || !ItemTitleResolver.hasTitleProperty(zoonEntity) || zoonEntity.getTitleRuleId() != null) {
+    private boolean injectResolvedTitle(Map<String, Object> data, SinergiaEntity sinergiaEntity) {
+        if (data == null || !ItemTitleResolver.hasTitleProperty(sinergiaEntity) || sinergiaEntity.getTitleRuleId() != null) {
             return false;
         }
-        String resolvedTitle = ItemTitleResolver.resolveFromProperties(data, zoonEntity);
+        String resolvedTitle = ItemTitleResolver.resolveFromProperties(data, sinergiaEntity);
         if (Objects.equals(resolvedTitle, data.get(PROPERTY_TITLE))) {
             return false;
         }

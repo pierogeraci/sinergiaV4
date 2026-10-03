@@ -13,13 +13,13 @@ public class SinergiaEntityResponseDTO {
     private String entityName;
     private String labelSingleIT;
     private String labelSingleEN;
-    private boolean zoonEntity;
-    private boolean zoonDoc;
-    private boolean zoonNote;
-    private boolean zoonAttachment;
-    private boolean zoonTag;
+    private boolean sinergiaEntity;
+    private boolean sinergiaDoc;
+    private boolean sinergiaNote;
+    private boolean sinergiaAttachment;
+    private boolean sinergiaTag;
     /** Marca l'entità come contenitore navigabile (cartella) lato Client. */
-    private boolean zoonFolder;
+    private boolean sinergiaFolder;
     /** Inclusione nel catalogo dei tab del Client. Null in ingresso = visibile (retrocompatibilità). */
     private Boolean showInClientCatalog;
     private boolean systemEntity;

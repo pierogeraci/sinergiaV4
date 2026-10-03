@@ -53,7 +53,7 @@ public class ConstantsParameters {
     public static final String DEFAULT_WIDTH_TABLE_DATE = "zoon-col-md";
     public static final String DEFAULT_WIDTH_TABLE_WEAKREFERENCE = "zoon-col-lg";
     public static final String DEFAULT_FIXED_POSITION_TITLE = "start";
-    public static final String DEFAULT_PATH_ZOON_SYSTEM = "/zoon-system";
+    public static final String DEFAULT_PATH_ZOON_SYSTEM = "/sinergia-system";
     // Configurazione - Tipologia di Proprietà
     public static final String PROPERTY_TYPE_STRUCTURED = "structure";
     public static final String PROPERTY_TYPE_BOOLEAN = "boolean";
@@ -75,8 +75,8 @@ public class ConstantsParameters {
     public static final String ENTITY_PROFILE = "profile";
     public static final String ENTITY_ROLE = "role";
     public static final String ENTITY_ORGANIZATION_GROUP = "organizationGroup";
-    public static final String ENTITY_ZOON_ENTITY = "zoonEntity";
-    public static final String ENTITY_ZOON_DOC = "zoonDoc";
+    public static final String ENTITY_ZOON_ENTITY = "sinergiaEntity";
+    public static final String ENTITY_ZOON_DOC = "sinergiaDoc";
     public static final String ENTITY_ROLE_DEFINITION = "roleDefinition";
     public static final String ENTITY_SIMPLE_GROUP = "simpleGroup";
     // Configurazione - Tipologia di componenti

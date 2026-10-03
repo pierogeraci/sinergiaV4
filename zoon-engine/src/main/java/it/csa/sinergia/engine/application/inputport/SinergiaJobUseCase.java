@@ -9,21 +9,21 @@ import java.util.Optional;
 
 public interface SinergiaJobUseCase {
 
-    SinergiaJob create(SinergiaJob zoonJob, ObjectId zoonEntityId, String tenantId, String currentUser);
+    SinergiaJob create(SinergiaJob zoonJob, ObjectId sinergiaEntityId, String tenantId, String currentUser);
 
-    SinergiaJob update(SinergiaJob zoonJob, ObjectId zoonEntityId, String tenantId, String currentUser);
+    SinergiaJob update(SinergiaJob zoonJob, ObjectId sinergiaEntityId, String tenantId, String currentUser);
 
-    SinergiaJob findById(ObjectId zoonJobId, ObjectId zoonEntityId, String tenantId);
+    SinergiaJob findById(ObjectId zoonJobId, ObjectId sinergiaEntityId, String tenantId);
 
-    ObjectId deleteById(ObjectId zoonJobId, ObjectId zoonEntityId, String tenantId, String currentUser);
+    ObjectId deleteById(ObjectId zoonJobId, ObjectId sinergiaEntityId, String tenantId, String currentUser);
 
-    Optional<SinergiaJob> findByName(String name, ObjectId zoonEntityId, String tenantId);
+    Optional<SinergiaJob> findByName(String name, ObjectId sinergiaEntityId, String tenantId);
 
-    List<SinergiaJob> findByChildId(ObjectId zoonEntityId, String tenantId);
+    List<SinergiaJob> findByChildId(ObjectId sinergiaEntityId, String tenantId);
 
     List<SinergiaJobResponseDTO> findAll(String tenantId);
 
-    String getJobNameById(ObjectId id, ObjectId zoonEntityId, String tenantId);
+    String getJobNameById(ObjectId id, ObjectId sinergiaEntityId, String tenantId);
 
-    String getJobLabelById(ObjectId id, ObjectId zoonEntityId, String tenantId);
+    String getJobLabelById(ObjectId id, ObjectId sinergiaEntityId, String tenantId);
 }

@@ -12,14 +12,14 @@ import java.util.List;
 import java.util.Map;
 
 import static it.csa.sinergia.engine.infrastructure.codengine.utils.ConstCodeEngine.RULE_LOGGER;
-import static it.csa.sinergia.engine.infrastructure.codengine.utils.ConstCodeEngine.ZOON_SDK;
+import static it.csa.sinergia.engine.infrastructure.codengine.utils.ConstCodeEngine.SINERGIA_SDK;
 
 /**
  * TODO: Rename class to match the same rule name
  */
 public class MyValuesRule {
 
-    public SinergiaSDK zoonSDK;
+    public SinergiaSDK sinergiaSDK;
     //public Item item;
     public Logger logger;
     String entityId;
@@ -30,8 +30,8 @@ public class MyValuesRule {
     String searchContainerId;
 
     void setParameters(Map parameters) {
-        zoonSDK = (SinergiaSDKImpl) parameters.get(ZOON_SDK);
-        item = zoonSDK.getItemById(entityId, collectionName, parameters);
+        sinergiaSDK = (SinergiaSDKImpl) parameters.get(SINERGIA_SDK);
+        item = sinergiaSDK.getItemById(entityId, collectionName, parameters);
         logger = (Logger) parameters.get(RULE_LOGGER);
         keyword = (String) parameters.get("keyword");
         searchEntityType = (String) parameters.get("searchEntityType");
@@ -40,11 +40,11 @@ public class MyValuesRule {
 
     public List run(Map parameters) {
         setParameters(parameters);
-        zoonSDK.loggerStartRule(parameters, logger, getClass().getName());
+        sinergiaSDK.loggerStartRule(parameters, logger, getClass().getName());
 
         Item item = null;
         if (StringUtils.isNotBlank(entityId)) {
-            item = zoonSDK.getItemById(entityId, "COLLECTION_NAME", new HashMap<>());
+            item = sinergiaSDK.getItemById(entityId, "COLLECTION_NAME", new HashMap<>());
         }
 
         if (item != null) {

@@ -1,13 +1,13 @@
 import { TestBed } from '@angular/core/testing';
 
-import { ZoonTagsListsManageService } from './zoon-tags-lists-manage.service';
+import { SinergiaTagsListsManageService } from './zoon-tags-lists-manage.service';
 
-describe('ZoonTagListsManageService', () => {
-  let service: ZoonTagsListsManageService;
+describe('SinergiaTagListsManageService', () => {
+  let service: SinergiaTagsListsManageService;
 
   beforeEach(() => {
     TestBed.configureTestingModule({});
-    service = TestBed.inject(ZoonTagsListsManageService);
+    service = TestBed.inject(SinergiaTagsListsManageService);
   });
 
   it('should be created', () => {

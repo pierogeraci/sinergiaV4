@@ -90,18 +90,18 @@ public class Item {
         return this.itemDTO.getData();
     }
 
-    public ObjectId getZoonEntityModelId() {
-        return this.itemDTO.getZoonEntityModelId();
+    public ObjectId getSinergiaEntityModelId() {
+        return this.itemDTO.getSinergiaEntityModelId();
     }
 
     /** Padre diretto nella gerarchia a cartelle. {@code null} alla radice. */
-    public ObjectId getZoonParentId() {
-        return this.itemDTO.getZoonParentId();
+    public ObjectId getSinergiaParentId() {
+        return this.itemDTO.getSinergiaParentId();
     }
 
     /** Catena antenati dalla radice al padre diretto. Vuota alla radice, mai {@code null}. */
-    public java.util.List<ObjectId> getZoonAncestors() {
-        java.util.List<ObjectId> ancestors = this.itemDTO.getZoonAncestors();
+    public java.util.List<ObjectId> getSinergiaAncestors() {
+        java.util.List<ObjectId> ancestors = this.itemDTO.getSinergiaAncestors();
         return ancestors != null ? ancestors : new java.util.ArrayList<>();
     }
 

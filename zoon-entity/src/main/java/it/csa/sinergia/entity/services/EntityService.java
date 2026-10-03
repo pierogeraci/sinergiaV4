@@ -46,10 +46,10 @@ public interface EntityService {
      * {@value ConstantsDoc#DOC_DELETE_BY}
      *
      * @param idOwner  {@value ConstantsDoc#DOC_FIELD_ID_OWNER}
-     * @param zoonType {@value ConstantsDoc#DOC_USED_ENTITY_ZOON_TYPE}
+     * @param sinergiaType {@value ConstantsDoc#DOC_USED_ENTITY_ZOON_TYPE}
      * @return Boolean
      */
-    Boolean deleteEntityByOwnerAndZoonType(Long idOwner, String zoonType);
+    Boolean deleteEntityByOwnerAndSinergiaType(Long idOwner, String sinergiaType);
 
     /**
      * {@value ConstantsDoc#DOC_SAVE}

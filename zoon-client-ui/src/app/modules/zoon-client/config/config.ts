@@ -504,21 +504,21 @@ export const ZOON_ENTITY_HEADER_CUSTOM_APPLIED = {
 };
 
 // system entities to ignore, for which we only need the configuration
-export const ZOON_PATH_SYSTEM_ENTITY = '/zoon-system';
+export const ZOON_PATH_SYSTEM_ENTITY = '/sinergia-system';
 
-// name entity for zoonDoc (system entity)
-export const NAME_ENTITY_ZOONDOC_SYSTEM = 'zoonDoc';
+// name entity for sinergiaDoc (system entity)
+export const NAME_ENTITY_ZOONDOC_SYSTEM = 'sinergiaDoc';
 
-// name permission for zoonDoc
-export const NAME_PERMISSION_ZOONDOC_SYSTEM = 'zoonDocs';
+// name permission for sinergiaDoc
+export const NAME_PERMISSION_ZOONDOC_SYSTEM = 'sinergiaDocs';
 
 // name permission for structuredNotes
-export const NAME_PERMISSION_NOTES_SYSTEM = 'zoonNote';
+export const NAME_PERMISSION_NOTES_SYSTEM = 'sinergiaNote';
 
 // name permission for structuredFiles
-export const NAME_PERMISSION_ATTACHMENT_SYSTEM = 'zoonAttachment';
+export const NAME_PERMISSION_ATTACHMENT_SYSTEM = 'sinergiaAttachment';
 
-// name permission for zoonDoc
+// name permission for sinergiaDoc
 export const NAME_PERMISSION_TAG_SYSTEM = 'tag';
 
 // number of characters for enable mat-icon search (input search)

@@ -21,7 +21,7 @@ public class SinergiaContent {
     /**
      * Se true, il contenuto è un riferimento a un'istanza distinta (item con id proprio,
      * usato per la navigazione a cartelle): l'item padre NON riceve lo scheletro
-     * data.zoonFileAsset per questo contenuto, né i permessi campo-livello prefissati
+     * data.sinergiaFileAsset per questo contenuto, né i permessi campo-livello prefissati
      * contentName_campo, né il requiredAsset. Default false per non alterare il
      * comportamento esistente (asset embedded) sui contenuti già configurati.
      */

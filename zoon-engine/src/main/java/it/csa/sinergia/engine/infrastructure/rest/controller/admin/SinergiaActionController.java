@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.*;
 
 @Slf4j
 @RestController
-@RequestMapping("/api/zoonentity")
+@RequestMapping("/api/sinergiaentity")
 @RequiredArgsConstructor
 @Tag(name = "ZoonAction Controller", description = "Gestione CRUD delle azioni Zoon")
 public class SinergiaActionController {
@@ -28,7 +28,7 @@ public class SinergiaActionController {
     private final SecurityUtils securityUtils;
 
     @PostMapping("/{entityId}/action")
-    @Operation(summary = "Creazione zoonAction a partire da una zoonEntity", description = "Crea un'azione Zoon con i dati forniti")
+    @Operation(summary = "Creazione zoonAction a partire da una sinergiaEntity", description = "Crea un'azione Zoon con i dati forniti")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Azione creata con successo"),
             @ApiResponse(responseCode = "400", description = "Errore di validazione dei dati"),
@@ -48,7 +48,7 @@ public class SinergiaActionController {
     }
 
     @GetMapping("/{entityId}/action/{id}")
-    @Operation(summary = "Ricerca zoonAction per ID a partire da una zoonEntity", description = "Recupera un'azione Zoon identificata da ID")
+    @Operation(summary = "Ricerca zoonAction per ID a partire da una sinergiaEntity", description = "Recupera un'azione Zoon identificata da ID")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Azione trovata con successo"),
             @ApiResponse(responseCode = "404", description = "Azione non trovata"),
@@ -62,7 +62,7 @@ public class SinergiaActionController {
     }
 
     @PutMapping("/{entityId}/action")
-    @Operation(summary = "Aggiornamento zoonAction a partire da una zoonEntity", description = "Aggiorna un'azione Zoon con i dati forniti")
+    @Operation(summary = "Aggiornamento zoonAction a partire da una sinergiaEntity", description = "Aggiorna un'azione Zoon con i dati forniti")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Azione aggiornata con successo"),
             @ApiResponse(responseCode = "400", description = "Errore di validazione dei dati"),
@@ -82,7 +82,7 @@ public class SinergiaActionController {
     }
 
     @DeleteMapping("/{entityId}/action/{id}")
-    @Operation(summary = "Cancellazione zoonAction a partire da una zoonEntity", description = "Cancella un'azione Zoon identificata da ID")
+    @Operation(summary = "Cancellazione zoonAction a partire da una sinergiaEntity", description = "Cancella un'azione Zoon identificata da ID")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Azione cancellata con successo"),
             @ApiResponse(responseCode = "404", description = "Azione non trovata"),

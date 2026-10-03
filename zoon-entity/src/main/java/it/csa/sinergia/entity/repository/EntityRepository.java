@@ -25,9 +25,9 @@ public interface EntityRepository extends BaseAbstractRepository<Entity, Long> {
      * {@value ConstantsDoc#DOC_FIND_BY_FILTERS}
      *
      * @param idOwner  {@value ConstantsDoc#DOC_FIELD_ID_OWNER}
-     * @param zoonType {@value ConstantsDoc#DOC_USED_ENTITY_ZOON_TYPE}
+     * @param sinergiaType {@value ConstantsDoc#DOC_USED_ENTITY_ZOON_TYPE}
      * @return List
      */
-    List<Entity> getAllByIdOwnerEqualsAndZoonTypeEquals(Long idOwner, String zoonType);
+    List<Entity> getAllByIdOwnerEqualsAndSinergiaTypeEquals(Long idOwner, String sinergiaType);
 
 }

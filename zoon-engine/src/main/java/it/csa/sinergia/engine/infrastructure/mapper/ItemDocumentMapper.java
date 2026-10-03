@@ -29,10 +29,10 @@ public class ItemDocumentMapper implements DomainObj2OutputObjMapper<Item, ItemD
         document.setPermissions(domain.getItemDTO().getPermissions());
         document.setRequiredAsset(domain.getItemDTO().getRequiredAsset());
         document.setType(domain.getItemDTO().getType());
-        document.setZoonEntityModelId(domain.getItemDTO().getZoonEntityModelId());
-        document.setZoonParentId(domain.getItemDTO().getZoonParentId());
-        document.setZoonAncestors(domain.getItemDTO().getZoonAncestors() != null
-                ? domain.getItemDTO().getZoonAncestors() : new java.util.ArrayList<>());
+        document.setSinergiaEntityModelId(domain.getItemDTO().getSinergiaEntityModelId());
+        document.setSinergiaParentId(domain.getItemDTO().getSinergiaParentId());
+        document.setSinergiaAncestors(domain.getItemDTO().getSinergiaAncestors() != null
+                ? domain.getItemDTO().getSinergiaAncestors() : new java.util.ArrayList<>());
         document.setCurrentUserInfo(domain.getCurrentUserInfo());
         document.setData(domain.getItemDTO().getData());
         document.setTaskSummary(domain.getTaskSummary());
@@ -53,12 +53,12 @@ public class ItemDocumentMapper implements DomainObj2OutputObjMapper<Item, ItemD
         itemDto.setPermissions(entity.getPermissions());
         itemDto.setRequiredAsset(entity.getRequiredAsset());
         itemDto.setType(entity.getType());
-        itemDto.setZoonEntityModelId(entity.getZoonEntityModelId());
+        itemDto.setSinergiaEntityModelId(entity.getSinergiaEntityModelId());
         // Campo assente sui documenti storici = radice: mai null, per non propagare l'ambiguità
         // "non ancora migrato" vs "è una radice" al resto della catena.
-        itemDto.setZoonParentId(entity.getZoonParentId());
-        itemDto.setZoonAncestors(entity.getZoonAncestors() != null
-                ? entity.getZoonAncestors() : new java.util.ArrayList<>());
+        itemDto.setSinergiaParentId(entity.getSinergiaParentId());
+        itemDto.setSinergiaAncestors(entity.getSinergiaAncestors() != null
+                ? entity.getSinergiaAncestors() : new java.util.ArrayList<>());
         dto.setCurrentUserInfo(entity.getCurrentUserInfo());
         dto.setItemDTO(itemDto);
         dto.setTaskSummary(entity.getTaskSummary());

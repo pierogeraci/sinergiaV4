@@ -29,17 +29,17 @@ import static it.csa.sinergia.engine.infrastructure.codengine.utils.ConstCodeEng
 @RequiredArgsConstructor
 public class NoteAndAttachmentService implements NoteAndAttachmentUseCase {
 
-    private final SinergiaSDKUseCase zoonSDKUseCase;
+    private final SinergiaSDKUseCase sinergiaSDKUseCase;
     private final AssetUseCase assetUseCase;
     private final MongoDbOutputPort<ItemDocument> mongoDbOutputPort;
-    private final SinergiaEntityUseCase zoonEntityUseCase;
+    private final SinergiaEntityUseCase sinergiaEntityUseCase;
     private final ItemUseCase itemUseCase;
     private final ItemDocumentMapper itemDocumentMapper;
 
-    @Value("${zoonengine.config.search.page-size}")
+    @Value("${sinergia.engine.config.search.page-size}")
     private int pageSize;
 
-    @Value("${zoonengine.config.search.page-number}")
+    @Value("${sinergia.engine.config.search.page-number}")
     private int pageNumber;
 
     @Value("${keycloak.username-claim-name}")
@@ -87,11 +87,11 @@ public class NoteAndAttachmentService implements NoteAndAttachmentUseCase {
         weakReferenceMap.put(PROPERTY_ITEM_ID, itemId);
         ItemDocument itemDocument = itemUseCase.getItemDocument(itemId, tenantId, collectionName);
         String entityName = (String) itemDocument.getData().get(PROPERTY_ENTITY_NAME);
-        SinergiaEntity zoonEntity = entityName != null && !entityName.isBlank()
-                ? zoonEntityUseCase.findByNameLastVersion(entityName, tenantId)
-                : zoonEntityUseCase.findById(itemDocument.getZoonEntityModelId(), tenantId);
-        weakReferenceMap.put(PROPERTY_ENTITY_NAME, zoonEntity.getEntityName());
-        weakReferenceMap.put(PROPERTY_ENTITY_LABEL_MULTILINGUAL, zoonEntity.getLabelSingle());
+        SinergiaEntity sinergiaEntity = entityName != null && !entityName.isBlank()
+                ? sinergiaEntityUseCase.findByNameLastVersion(entityName, tenantId)
+                : sinergiaEntityUseCase.findById(itemDocument.getSinergiaEntityModelId(), tenantId);
+        weakReferenceMap.put(PROPERTY_ENTITY_NAME, sinergiaEntity.getEntityName());
+        weakReferenceMap.put(PROPERTY_ENTITY_LABEL_MULTILINGUAL, sinergiaEntity.getLabelSingle());
         weakReferenceMap.put(PROPERTY_REPR, new Multilingual(itemDocument.getTitle()));
         return weakReferenceMap;
     }
@@ -134,14 +134,14 @@ public class NoteAndAttachmentService implements NoteAndAttachmentUseCase {
         }
         Item note = itemDocumentMapper.outputObj2DomainObj(noteDocument);
         note.setCurrentUserInfo(currentUserInfo);
-        Item updatedNote = zoonSDKUseCase.updateItem(note);
+        Item updatedNote = sinergiaSDKUseCase.updateItem(note);
         syncTechnicalItemToParents(updatedNote, tenantId, parentItemId, parentCollectionName);
         return Map.of(PROPERTY_ITEM_ID, noteId);
     }
 
     /**
      * The notes/attachments list ({@link #getNotesAndAttachments}) is rendered from a
-     * denormalized copy embedded in each parent item's data.zoonFileAsset.asset.assetList,
+     * denormalized copy embedded in each parent item's data.sinergiaFileAsset.asset.assetList,
      * not from the technical item's own collection. A field update on the note or attachment
      * must be propagated to every parent that embeds it, or the UI keeps showing the
      * pre-update values even though the underlying document was saved correctly.
@@ -322,41 +322,41 @@ public class NoteAndAttachmentService implements NoteAndAttachmentUseCase {
         ItemDocument technicalDocument = itemUseCase.getItemDocument(
                 technicalItem.getId().toHexString(), tenantId, technicalCollectionName);
 
-        LinkedHashMap<String, Object> zoonFileAsset = asLinkedMap(parent.getData().get(PROPERTY_ZOON_FILE_ASSET));
-        LinkedHashMap<String, Object> asset = asLinkedMap(zoonFileAsset.get(ASSET));
+        LinkedHashMap<String, Object> sinergiaFileAsset = asLinkedMap(parent.getData().get(PROPERTY_ZOON_FILE_ASSET));
+        LinkedHashMap<String, Object> asset = asLinkedMap(sinergiaFileAsset.get(ASSET));
         List<Object> assetList = asList(asset.get(PROPERTY_ASSET_LIST));
         assetList.add(embeddedTechnicalItem(technicalDocument));
         asset.put(PROPERTY_ASSET_LIST, assetList);
-        zoonFileAsset.put(ASSET, asset);
-        parent.getData().put(PROPERTY_ZOON_FILE_ASSET, zoonFileAsset);
+        sinergiaFileAsset.put(ASSET, asset);
+        parent.getData().put(PROPERTY_ZOON_FILE_ASSET, sinergiaFileAsset);
         mongoDbOutputPort.upsert(parent, tenantId, parentCollectionName);
     }
 
     private void replaceTechnicalItemInParent(String parentItemId, String tenantId, String parentCollectionName,
                                               Item technicalItem) {
         ItemDocument parent = itemUseCase.getItemDocument(parentItemId, tenantId, parentCollectionName);
-        LinkedHashMap<String, Object> zoonFileAsset = asLinkedMap(parent.getData().get(PROPERTY_ZOON_FILE_ASSET));
-        LinkedHashMap<String, Object> asset = asLinkedMap(zoonFileAsset.get(ASSET));
+        LinkedHashMap<String, Object> sinergiaFileAsset = asLinkedMap(parent.getData().get(PROPERTY_ZOON_FILE_ASSET));
+        LinkedHashMap<String, Object> asset = asLinkedMap(sinergiaFileAsset.get(ASSET));
         List<Object> assetList = asList(asset.get(PROPERTY_ASSET_LIST));
         assetList.replaceAll(assetItem -> isTechnicalItem(assetItem, technicalItem.getId())
                 ? new LinkedHashMap<>(technicalItem.getData())
                 : assetItem);
         asset.put(PROPERTY_ASSET_LIST, assetList);
-        zoonFileAsset.put(ASSET, asset);
-        parent.getData().put(PROPERTY_ZOON_FILE_ASSET, zoonFileAsset);
+        sinergiaFileAsset.put(ASSET, asset);
+        parent.getData().put(PROPERTY_ZOON_FILE_ASSET, sinergiaFileAsset);
         mongoDbOutputPort.upsert(parent, tenantId, parentCollectionName);
     }
 
     private void removeTechnicalItemFromParent(String parentItemId, String technicalItemId, String tenantId,
                                                String parentCollectionName) {
         ItemDocument parent = itemUseCase.getItemDocument(parentItemId, tenantId, parentCollectionName);
-        LinkedHashMap<String, Object> zoonFileAsset = asLinkedMap(parent.getData().get(PROPERTY_ZOON_FILE_ASSET));
-        LinkedHashMap<String, Object> asset = asLinkedMap(zoonFileAsset.get(ASSET));
+        LinkedHashMap<String, Object> sinergiaFileAsset = asLinkedMap(parent.getData().get(PROPERTY_ZOON_FILE_ASSET));
+        LinkedHashMap<String, Object> asset = asLinkedMap(sinergiaFileAsset.get(ASSET));
         List<Object> assetList = asList(asset.get(PROPERTY_ASSET_LIST));
         assetList.removeIf(assetItem -> isTechnicalItem(assetItem, technicalItemId));
         asset.put(PROPERTY_ASSET_LIST, assetList);
-        zoonFileAsset.put(ASSET, asset);
-        parent.getData().put(PROPERTY_ZOON_FILE_ASSET, zoonFileAsset);
+        sinergiaFileAsset.put(ASSET, asset);
+        parent.getData().put(PROPERTY_ZOON_FILE_ASSET, sinergiaFileAsset);
         mongoDbOutputPort.upsert(parent, tenantId, parentCollectionName);
     }
 
@@ -414,12 +414,12 @@ public class NoteAndAttachmentService implements NoteAndAttachmentUseCase {
             return response;
         }
 
-        Object zoonFileAssetValue = itemDocument.getData().get(PROPERTY_ZOON_FILE_ASSET);
-        if (!(zoonFileAssetValue instanceof Map<?, ?> zoonFileAsset)) {
+        Object sinergiaFileAssetValue = itemDocument.getData().get(PROPERTY_ZOON_FILE_ASSET);
+        if (!(sinergiaFileAssetValue instanceof Map<?, ?> sinergiaFileAsset)) {
             return response;
         }
 
-        Object assetPropertyValue = zoonFileAsset.get(ASSET);
+        Object assetPropertyValue = sinergiaFileAsset.get(ASSET);
         if (!(assetPropertyValue instanceof Map<?, ?> assetProperty)) {
             return response;
         }

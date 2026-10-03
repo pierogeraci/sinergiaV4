@@ -65,7 +65,7 @@ class UserProfileNotificationServiceImplTest {
         dto.setMessage("Documento assegnato");
         dto.setItemJcrUUID("651f2c9b7d2e4a0001a2b3c4");
         dto.setItemTitle("Fattura 2026/001");
-        dto.setEntityJcrName("zoonDoc");
+        dto.setEntityJcrName("sinergiaDoc");
         dto.setEntityLabelMultilingual("{\"it\":\"Documento\",\"en\":\"Document\"}");
         dto.setEntityColor("#123456");
         return dto;
@@ -94,7 +94,7 @@ class UserProfileNotificationServiceImplTest {
         assertThat(salvata.getIdUserProfile()).isEqualTo(20L);
         assertThat(salvata.getItemJcrUUID()).isEqualTo("651f2c9b7d2e4a0001a2b3c4");
         assertThat(salvata.getItemTitle()).isEqualTo("Fattura 2026/001");
-        assertThat(salvata.getEntityJcrName()).isEqualTo("zoonDoc");
+        assertThat(salvata.getEntityJcrName()).isEqualTo("sinergiaDoc");
         assertThat(salvata.getEntityColor()).isEqualTo("#123456");
         assertThat(salvata.getRead()).isEqualTo(Constants.NOT_ACTIVE.getValue());
         assertThat(salvata.getCreationDate()).isNotNull();

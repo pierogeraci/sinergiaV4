@@ -48,9 +48,9 @@ public class AssetService implements AssetUseCase {
 
     private final MongoDbAdapter<ItemDocument> mongoDbAdapter;
 
-    private final SinergiaSDKUseCase zoonSDKUseCase;
+    private final SinergiaSDKUseCase sinergiaSDKUseCase;
 
-    private final SinergiaEntityUseCase zoonEntityUseCase;
+    private final SinergiaEntityUseCase sinergiaEntityUseCase;
 
     private final SearchCriteriaMapper searchCriteria2QueryMapper;
     private final ProfileManagementInterface profileManagementInterface;
@@ -63,10 +63,10 @@ public class AssetService implements AssetUseCase {
      * asset già caricati nell'item. I riferimenti byReference sono item separati.
      */
     @Override
-    public boolean hasEmbeddedZoonDocContent(String entityName, String tenantId) {
+    public boolean hasEmbeddedSinergiaDocContent(String entityName, String tenantId) {
         SinergiaEntity parent;
         try {
-            parent = zoonEntityUseCase.findByNameLastVersionAnyStatus(entityName, tenantId);
+            parent = sinergiaEntityUseCase.findByNameLastVersionAnyStatus(entityName, tenantId);
         } catch (ResourceNotFoundBusinessException e) {
             // Le entità legacy/JCR hanno una config Client ma non una definizione Mongo.
             log.debug("Nessuna definizione Mongo per '{}': tab Documenti non configurato.", entityName);
@@ -82,7 +82,7 @@ public class AssetService implements AssetUseCase {
                 continue;
             }
             String containedName = HierarchyContentResolver.name(
-                    content.getContent(), tenantId, zoonEntityUseCase);
+                    content.getContent(), tenantId, sinergiaEntityUseCase);
             if (isAssetEntity(containedName, tenantId, assetEntityFlagCache)) {
                 return true;
             }
@@ -157,7 +157,7 @@ public class AssetService implements AssetUseCase {
         }
 
         // Fallback per asset embedded: il jcrUUID non corrisponde a nessun documento di primo livello
-        // nella collezione, ma l'asset è annidato in data.zoonFileAsset.<entityName>.assetList[].
+        // nella collezione, ma l'asset è annidato in data.sinergiaFileAsset.<entityName>.assetList[].
         // Aggiorniamo il campo resources dell'elemento corretto tramite arrayFilters.
         log.info("uploadAssetNewVersion: nessun documento top-level aggiornato per assetId={}; provo fallback embedded.", fileModel.getItemId());
         UpdateResult embeddedResp = mongoDbAdapter.updateEmbeddedAssetResources(
@@ -347,7 +347,7 @@ public class AssetService implements AssetUseCase {
         if (currentUser == null) {
             throw new IllegalArgumentException(USERNAME_NULL_ERROR_CODE);
         }
-        Item item = zoonSDKUseCase.getItemById(new ObjectId(itemId), collectionName, tenantId);
+        Item item = sinergiaSDKUseCase.getItemById(new ObjectId(itemId), collectionName, tenantId);
         SearchFilter filterItemId = new SearchFilter("metadata.itemId", SearchOperationType.EQ, SearchLogicalCondition.AND, itemId);
         SearchFilter filterVersionNumber = new SearchFilter("metadata." + VERSION, SearchOperationType.EQ, SearchLogicalCondition.AND, version);
         SearchCriteria searchCriteria = new SearchCriteria();
@@ -428,7 +428,7 @@ public class AssetService implements AssetUseCase {
             throw new IllegalArgumentException(USERNAME_NULL_ERROR_CODE);
         }
         boolean deleted = false;
-        Item item = zoonSDKUseCase.getItemById(new ObjectId(itemId), collectionName, tenantId);
+        Item item = sinergiaSDKUseCase.getItemById(new ObjectId(itemId), collectionName, tenantId);
         ObjectId fileItemId = (ObjectId) ((LinkedHashMap<String, Object>) item.getItemDTO().getData().get(RESOURCES)).get(PROPERTY_RESOURCES_ID);
         SearchFilter filterItemId = new SearchFilter("metadata.itemId", SearchOperationType.EQ, SearchLogicalCondition.AND, itemId);
         SearchFilter filterVersionNumber = new SearchFilter("metadata." + VERSION, SearchOperationType.EQ, SearchLogicalCondition.AND, version);
@@ -503,7 +503,7 @@ public class AssetService implements AssetUseCase {
             throw new IllegalArgumentException(PROFILE_ID_NULL_ERROR_CODE);
         }
 
-        Item item = zoonSDKUseCase.getItemById(new ObjectId(itemId), collectionName, tenantId);
+        Item item = sinergiaSDKUseCase.getItemById(new ObjectId(itemId), collectionName, tenantId);
         Object lockOwner = item.getItemDTO().getData().get(PROPERTY_LOCK_OWNER_PROFILE_ID);
         boolean alreadyLocked = Boolean.TRUE.equals(item.getItemDTO().getData().get(PROPERTY_LOCKED));
 
@@ -554,7 +554,7 @@ public class AssetService implements AssetUseCase {
             throw new IllegalArgumentException(PROFILE_ID_NULL_ERROR_CODE);
         }
 
-        Item item = zoonSDKUseCase.getItemById(new ObjectId(itemId), collectionName, tenantId);
+        Item item = sinergiaSDKUseCase.getItemById(new ObjectId(itemId), collectionName, tenantId);
         boolean locked = Boolean.TRUE.equals(item.getItemDTO().getData().get(PROPERTY_LOCKED));
         Object lockOwner = item.getItemDTO().getData().get(PROPERTY_LOCK_OWNER_PROFILE_ID);
 
@@ -616,8 +616,8 @@ public class AssetService implements AssetUseCase {
 
         LinkedHashMap<String, Object> assetsDTO = new LinkedHashMap<>();
         List<LinkedHashMap<String, Object>> itemAssetList = new ArrayList<>();
-        Item item = zoonSDKUseCase.getItemById(new ObjectId(itemId), collectionName, tenantId);
-        LinkedHashMap<String, Object> zoonFileAsset = (LinkedHashMap<String, Object>) item.getItemDTO().getData().get(PROPERTY_ZOON_FILE_ASSET);
+        Item item = sinergiaSDKUseCase.getItemById(new ObjectId(itemId), collectionName, tenantId);
+        LinkedHashMap<String, Object> sinergiaFileAsset = (LinkedHashMap<String, Object>) item.getItemDTO().getData().get(PROPERTY_ZOON_FILE_ASSET);
         boolean locked = Boolean.TRUE.equals(item.getItemDTO().getData().get(PROPERTY_LOCKED));
         Object rawLockOwnerProfileId = item.getItemDTO().getData().get(PROPERTY_LOCK_OWNER_PROFILE_ID);
         String lockOwnerProfileId = locked && rawLockOwnerProfileId != null
@@ -625,25 +625,25 @@ public class AssetService implements AssetUseCase {
                 ? String.valueOf(rawLockOwnerProfileId)
                 : null;
 
-        // zoonEntityModelId is stored as a top-level ItemDocument field, not inside the data map.
+        // sinergiaEntityModelId is stored as a top-level ItemDocument field, not inside the data map.
         // Prefer looking up the entity by its JCR name (which IS in data) so we don't depend on
         // the runtime-injected ZOON_ENTITY_MODEL_ID key that is absent in documents loaded from MongoDB.
-        SinergiaEntity zoonEntity = zoonEntityUseCase.findByNameLastVersion(item.getItemDTO().getEntityName(), tenantId);
-        List<String> propertyNames = zoonEntity.getProperties().stream().map(SinergiaProperty::getPropertyName).collect(Collectors.toList());
+        SinergiaEntity sinergiaEntity = sinergiaEntityUseCase.findByNameLastVersion(item.getItemDTO().getEntityName(), tenantId);
+        List<String> propertyNames = sinergiaEntity.getProperties().stream().map(SinergiaProperty::getPropertyName).collect(Collectors.toList());
 
-        // Collect the distinct asset-entity names found in zoonFileAsset to build correct permissions later.
+        // Collect the distinct asset-entity names found in sinergiaFileAsset to build correct permissions later.
         Set<String> foundAssetEntityNames = new LinkedHashSet<>();
 
-        // zoonFileAsset also stores embedded contents that are not assets (for example the notes
+        // sinergiaFileAsset also stores embedded contents that are not assets (for example the notes
         // written under the legacy "asset" key). The tab must list assets only, so each entry is
         // classified through its own entity definition and kept only when that definition carries
-        // the asset flag (zoonDoc). Cached per name: the same definition is reused for permissions.
+        // the asset flag (sinergiaDoc). Cached per name: the same definition is reused for permissions.
         Map<String, Boolean> assetEntityFlagCache = new HashMap<>();
 
-        // Iterate all asset-type entries in zoonFileAsset (e.g. "documentoAsset", "invoiceAsset"),
+        // Iterate all asset-type entries in sinergiaFileAsset (e.g. "documentoAsset", "invoiceAsset"),
         // not just the legacy hardcoded "asset" key.
-        if (zoonFileAsset != null) {
-            for (Map.Entry<String, Object> entry : zoonFileAsset.entrySet()) {
+        if (sinergiaFileAsset != null) {
+            for (Map.Entry<String, Object> entry : sinergiaFileAsset.entrySet()) {
                 String assetEntityJcrName = entry.getKey();
                 if (!(entry.getValue() instanceof LinkedHashMap)) continue;
                 LinkedHashMap<String, Object> assetProperty = (LinkedHashMap<String, Object>) entry.getValue();
@@ -683,7 +683,7 @@ public class AssetService implements AssetUseCase {
 
         assetsDTO.put(ASSET_LIST, itemAssetList);
 
-        List<SinergiaPermission> entityPermissions = zoonEntity.getPermissions();
+        List<SinergiaPermission> entityPermissions = sinergiaEntity.getPermissions();
 
         // Build one permissions entry per asset-entity found in this item.
         // When an asset entity has no policies (empty list) we fall back to granting the entity name
@@ -696,7 +696,7 @@ public class AssetService implements AssetUseCase {
             // granting full access so the UI buttons (download / preview / delete) are enabled.
             List<SinergiaPermission> assetEntityPermissions;
             try {
-                SinergiaEntity assetEntity = zoonEntityUseCase.findByNameLastVersion(entityName, tenantId);
+                SinergiaEntity assetEntity = sinergiaEntityUseCase.findByNameLastVersion(entityName, tenantId);
                 assetEntityPermissions = assetEntity.getPermissions() != null ? assetEntity.getPermissions() : List.of();
             } catch (Exception e) {
                 log.warn("getAssets: impossibile caricare entità asset '{}': {}", entityName, e.getMessage());
@@ -737,7 +737,7 @@ public class AssetService implements AssetUseCase {
 
     /**
      * Un contenuto embedded appartiene alla lista asset solo se la sua definizione è marcata
-     * come documento/asset (flag {@code zoonDoc}). La verifica è fail-closed: se la definizione
+     * come documento/asset (flag {@code sinergiaDoc}). La verifica è fail-closed: se la definizione
      * non è risolvibile il contenuto resta fuori, perché non è possibile dimostrare che sia un asset.
      */
     private boolean isAssetEntity(String entityName, String tenantId, Map<String, Boolean> cache) {
@@ -746,8 +746,8 @@ public class AssetService implements AssetUseCase {
             try {
                 // Lo stato di pubblicazione non cambia il tipo del contenuto già salvato:
                 // una definizione in Bozza resta la fonte per classificarlo.
-                SinergiaEntity entity = zoonEntityUseCase.findByNameLastVersionAnyStatus(name, tenantId);
-                return entity != null && entity.isZoonDoc();
+                SinergiaEntity entity = sinergiaEntityUseCase.findByNameLastVersionAnyStatus(name, tenantId);
+                return entity != null && entity.isSinergiaDoc();
             } catch (Exception e) {
                 log.warn("getAssets: definizione '{}' non risolvibile, contenuto escluso dalla lista asset: {}",
                         name, e.getMessage());

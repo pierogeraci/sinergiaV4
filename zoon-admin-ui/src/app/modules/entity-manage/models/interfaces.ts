@@ -1,10 +1,10 @@
 /**
  * Entity manage interfaces
  */
-import {baseZoonDocument} from '../../shared/models/general-interface';
+import {baseSinergiaDocument} from '../../shared/models/general-interface';
 
 // entity Interface
-export interface IEntity extends baseZoonDocument{
+export interface IEntity extends baseSinergiaDocument{
   id?: string;
   entityName: string;
   parentId: string;
@@ -35,13 +35,13 @@ export interface IEntity extends baseZoonDocument{
   workflows: IWorkflow[];
   layouts: ILayout[];
   deliveryStatus: number; //0 not versionig | 1 versioning
-  zoonDoc: boolean; // flg type entity is zoonDoc
+  sinergiaDoc: boolean; // flg type entity is sinergiaDoc
   systemEntity: boolean; // flg entity is sistem (true) or custom (false)
-  zoonEntity:boolean;
-  zoonNote:boolean;
-  zoonAttachment: boolean; // flg entity enables attachment tab in Client UI
-  zoonTag: boolean; // flg entity enables tag management in Client UI (replaces tagAddable/tagRemovable)
-  zoonFolder: boolean; // flg entity marks items as navigable containers (folders) in Client UI
+  sinergiaEntity:boolean;
+  sinergiaNote:boolean;
+  sinergiaAttachment: boolean; // flg entity enables attachment tab in Client UI
+  sinergiaTag: boolean; // flg entity enables tag management in Client UI (replaces tagAddable/tagRemovable)
+  sinergiaFolder: boolean; // flg entity marks items as navigable containers (folders) in Client UI
   showInClientCatalog: boolean; // true = entity can appear as a tab in the Client UI catalog; false = usable only as content of another entity
   creatable: boolean; // true = bottone Crea visibile nel Client UI, false = nascosto
 }
@@ -54,7 +54,7 @@ export interface IEntitySyncStatus {
 }
 
 // property interface
-export interface IProperty extends baseZoonDocument {
+export interface IProperty extends baseSinergiaDocument {
   id?: string;
   entityId?: string;
   structuredId?: string;
@@ -108,7 +108,7 @@ export const PROPERTY_OPTION = {
 };
 
 // job interface
-export interface IJob extends baseZoonDocument {
+export interface IJob extends baseSinergiaDocument {
   id: string;
   jobName: string;
   label: string;
@@ -119,7 +119,7 @@ export interface IJob extends baseZoonDocument {
 }
 
 // action interface
-export interface IAction extends baseZoonDocument {
+export interface IAction extends baseSinergiaDocument {
   id: string;
   name: string;
   labelIT: string;
@@ -152,7 +152,7 @@ export interface IComponents {
 }
 
 //Permission interface
-export interface IPermission extends baseZoonDocument {
+export interface IPermission extends baseSinergiaDocument {
   id: string;
   name: string;
   label: string;
@@ -161,15 +161,15 @@ export interface IPermission extends baseZoonDocument {
   writableProperties: IComponents[];
   addableProperties: IComponents[];
   removableProperties: IComponents[];
-  // tagAddable/tagRemovable sono stati sostituiti dal flag zoonTag sull'entità.
+  // tagAddable/tagRemovable sono stati sostituiti dal flag sinergiaTag sull'entità.
   // Mantenuti opzionali per compatibilità con dati legacy.
-  /** @deprecated usa zoonTag sull'entità */
+  /** @deprecated usa sinergiaTag sull'entità */
   tagAddable?: boolean;
-  /** @deprecated usa zoonTag sull'entità */
+  /** @deprecated usa sinergiaTag sull'entità */
   tagRemovable?: boolean;
 }
 
-export interface IWorkflow extends baseZoonDocument {
+export interface IWorkflow extends baseSinergiaDocument {
   id: string;
   name: string;
   label: string;
@@ -193,7 +193,7 @@ export interface INode {
   labelEN: string;
 }
 
-export interface IPolicy extends baseZoonDocument {
+export interface IPolicy extends baseSinergiaDocument {
   id: string;
   name: string;
   entityId: string;
@@ -235,7 +235,7 @@ export interface INodeDefinition {
   type: string;
 }
 // property interface
-export interface IStructuredProperty extends baseZoonDocument {
+export interface IStructuredProperty extends baseSinergiaDocument {
   id?: string;
   entityId?: string;
   name: string;
@@ -250,7 +250,7 @@ export interface IStructuredProperty extends baseZoonDocument {
 }
 
 
-export interface IContent extends baseZoonDocument {
+export interface IContent extends baseSinergiaDocument {
   id?: string;
   content: IReference;
   entity: IReference;
@@ -272,7 +272,7 @@ export  interface IReference {
   includeDescendants?: boolean;
 }
 // property interface
-export interface IStructuredProperty extends baseZoonDocument {
+export interface IStructuredProperty extends baseSinergiaDocument {
   id?: string;
   entityId?: string;
   name: string;
@@ -287,7 +287,7 @@ export interface IStructuredProperty extends baseZoonDocument {
 }
 
 // layput interface
-export interface ILayout extends baseZoonDocument {
+export interface ILayout extends baseSinergiaDocument {
   id:string;
   name:string;
   entityId:string;

@@ -2,7 +2,7 @@ package it.csa.sinergia.engine.infrastructure.persistence;
 
 public interface PersistenceConstant {
 
-    final String MASTER_DB_NAME = "ZoonEngine";
+    final String MASTER_DB_NAME = "SinergiaEngine";
     final String BUSINESS_CENTRAL_CONFIG_COLLECTION = "BusinessCentralServerConfig";
     final String KIE_SERVER_CONFIG_COLLECTION = "KieServerConfig";
     final String ZOON_PROPERTY_ASSOCIATION_CONFIG_COLLECTION= "AssociationConfig";

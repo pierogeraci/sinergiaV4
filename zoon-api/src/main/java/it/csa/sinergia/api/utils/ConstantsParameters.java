@@ -50,7 +50,7 @@ public interface ConstantsParameters {
     String NAME = "name";
     String KEY_APY_VALUE = "my.key";
     String DOMAIN_URL_VALUE = "my.domainUrl";
-    String URL_RULES = "http://localhost:8090/zoon-api/v1/api/users/profiles/items/rules/";
+    String URL_RULES = "http://localhost:8090/sinergia-api/v1/api/users/profiles/items/rules/";
     String HL7 = "HL7";
     String MAP = "map";
     String PARAMETERS = "parameters";

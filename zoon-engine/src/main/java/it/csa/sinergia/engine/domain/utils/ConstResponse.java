@@ -15,7 +15,7 @@ public class ConstResponse {
     public static final String VALUE = "value";
     public static final String TYPE = "type";
     public static final String LABEL_MULTILINGUAL = "labelMultilingual";
-    public static final String ZOON_FOLDER = "zoonFolder";
+    public static final String ZOON_FOLDER = "sinergiaFolder";
     public static final String SIZE = "size";
     public static final String MIME_TYPE = "mimeType";
     public static final String CONTENT_TYPE = "contentType";

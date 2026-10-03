@@ -27,5 +27,5 @@ public class ConfigUrlProperties {
 
 
     @NotBlank
-    private String zoonEngineHost;
+    private String sinergiaEngineHost;
 }

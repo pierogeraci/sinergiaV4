@@ -22,9 +22,9 @@ public class SinergiaApplicationRoleToDocumentMapper implements DomainObj2Output
         document.setParentId(domain.getParentId());
         document.setRoleName(domain.getRoleName());
         document.setDescription(domain.getDescription());
-        if (domain.getZoonJobs() != null) {
-            document.setZoonJobs(new ArrayList<>(
-                    domain.getZoonJobs().stream()
+        if (domain.getSinergiaJobs() != null) {
+            document.setSinergiaJobs(new ArrayList<>(
+                    domain.getSinergiaJobs().stream()
                             .map(zoonJobDocumentMapper::domainObj2OutputObject)
                             .toList()
             ));
@@ -41,9 +41,9 @@ public class SinergiaApplicationRoleToDocumentMapper implements DomainObj2Output
         zoonApplicationRole.setDescription(document.getDescription());
         zoonApplicationRole.setCreationDate(document.getCreationDate());
         zoonApplicationRole.setModificationDate(document.getModificationDate());
-        if (document.getZoonJobs() != null) {
-            zoonApplicationRole.setZoonJobs(new ArrayList<>(
-                    document.getZoonJobs().stream()
+        if (document.getSinergiaJobs() != null) {
+            zoonApplicationRole.setSinergiaJobs(new ArrayList<>(
+                    document.getSinergiaJobs().stream()
                             .map(zoonJobDocumentMapper::outputObj2DomainObj)
                             .toList()
             ));

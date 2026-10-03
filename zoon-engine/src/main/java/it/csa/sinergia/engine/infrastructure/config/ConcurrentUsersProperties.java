@@ -9,7 +9,7 @@ import java.util.Map;
  * Application properties to configure max concurrent users per tenant.
  */
 @Component
-@ConfigurationProperties(prefix = "zoonengine.security.concurrent")
+@ConfigurationProperties(prefix = "sinergia.engine.security.concurrent")
 public class ConcurrentUsersProperties {
 
     /** Default max concurrent users if not specified per-tenant. */

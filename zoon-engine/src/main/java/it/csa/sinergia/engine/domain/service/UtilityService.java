@@ -29,15 +29,15 @@ public class UtilityService implements UtilityUseCase {
 
     private final SinergiaWorkflowUseCase zoonWorkflowUseCase;
     private final ItemUseCase itemUseCase;
-    private final SinergiaEntityUseCase zoonEntityUseCase;
+    private final SinergiaEntityUseCase sinergiaEntityUseCase;
     private final GroupManagementInterface groupManagementInterface;
     private final RoleManagementInterface roleManagementInterface;
     private final SinergiaApplicationRoleUseCase zoonApplicationRoleUseCase;
 
-    @Value("${zoonengine.config.search.page-size}")
+    @Value("${sinergia.engine.config.search.page-size}")
     private int pageSize;
 
-    @Value("${zoonengine.config.search.page-number}")
+    @Value("${sinergia.engine.config.search.page-number}")
     private int pageNumber;
 
     @Override
@@ -50,17 +50,17 @@ public class UtilityService implements UtilityUseCase {
     public LocalizationsDescriptor getAllTranslations(String tenantId) {
 
         LocalizationsDescriptor localizationsDescriptor = new LocalizationsDescriptor();
-        List<SinergiaEntity> zoonEntityList = zoonEntityUseCase.findAllZoonEntityModel(tenantId);
-        for (SinergiaEntity zoonEntity : zoonEntityList) {
+        List<SinergiaEntity> sinergiaEntityList = sinergiaEntityUseCase.findAllSinergiaEntityModel(tenantId);
+        for (SinergiaEntity sinergiaEntity : sinergiaEntityList) {
 
-            String entityName = zoonEntity.getEntityName();
+            String entityName = sinergiaEntity.getEntityName();
             LocalizedMessage localMessage = new LocalizedMessage();
             localMessage.setKey(entityName);
-            localMessage.setTranslations(zoonEntity.getLabelSingle().toMap());
+            localMessage.setTranslations(sinergiaEntity.getLabelSingle().toMap());
             localMessage.setDeletable(Boolean.TRUE);
             localizationsDescriptor.putEntry(localMessage);
 
-            zoonEntity.getProperties()
+            sinergiaEntity.getProperties()
                     .forEach(zoonProperty -> {
                         LocalizedMessage localizedMessage = new LocalizedMessage();
                         localizedMessage.setKey(getKey("pr", entityName, zoonProperty.getPropertyName()));
@@ -69,7 +69,7 @@ public class UtilityService implements UtilityUseCase {
                         localizationsDescriptor.putEntry(localizedMessage);
                     });
 
-            zoonEntity.getStructuredProperties()
+            sinergiaEntity.getStructuredProperties()
                     .forEach(zoonStructuredProperty -> {
                         LocalizedMessage localizedMessage = new LocalizedMessage();
                         localizedMessage.setKey(getKey("sp", entityName, zoonStructuredProperty.getName()));
@@ -78,7 +78,7 @@ public class UtilityService implements UtilityUseCase {
                         localizationsDescriptor.putEntry(localizedMessage);
                     });
 
-            zoonEntity.getActions()
+            sinergiaEntity.getActions()
                     .forEach(zoonAction -> {
                         LocalizedMessage localizedMessage = new LocalizedMessage();
                         localizedMessage.setKey(getKey("ac", entityName, zoonAction.getName()));
@@ -87,7 +87,7 @@ public class UtilityService implements UtilityUseCase {
                         localizationsDescriptor.putEntry(localizedMessage);
                     });
 
-            zoonEntity.getWorkflows().forEach(zoonWorkflow ->
+            sinergiaEntity.getWorkflows().forEach(zoonWorkflow ->
                     zoonWorkflow.getProcess().getNodes().forEach(
                             zoonNode -> {
                                 LocalizedMessage localizedMessage = new LocalizedMessage();
@@ -175,9 +175,9 @@ public class UtilityService implements UtilityUseCase {
                     String entityName = entry.getKey();
                     dto.setEntityName(entityName);
                     dto.setValue(entry.getValue());
-                    SinergiaEntity zoonEntity = zoonEntityUseCase.findByNameLastVersion(entityName, tenantId);
-                    dto.setEntityLabelMultilingual(zoonEntity.getLabelSingle());
-                    dto.setColor(zoonEntity.getColor());
+                    SinergiaEntity sinergiaEntity = sinergiaEntityUseCase.findByNameLastVersion(entityName, tenantId);
+                    dto.setEntityLabelMultilingual(sinergiaEntity.getLabelSingle());
+                    dto.setColor(sinergiaEntity.getColor());
                     return dto;
                 })
                 .toList();

@@ -139,7 +139,7 @@ export const OPERATOR_lIST =
 
 
 // audit fields
-export interface baseZoonDocument {
+export interface baseSinergiaDocument {
   creationUser?: string;
   creationDate?: string;
   modificationUser?: string;

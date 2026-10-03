@@ -16,7 +16,7 @@ import {ZoonWidgetItemHttpService} from './services/zoon-widget-item-http.servic
 import {ZoonUtilitiesService} from '../../../zoon-common/services/zoon-utilities.service';
 import {ZoonLocaleService} from '../../../../services/zoon-locale.service';
 import {ZoonCommonHttpService} from '../../../zoon-common/services/zoon-common-http.service';
-import {ZoonTagsListsManageService} from './components/zoon-item-tag/services/zoon-tags-lists-manage.service';
+import {SinergiaTagsListsManageService} from './components/zoon-item-tag/services/zoon-tags-lists-manage.service';
 import {ZoonStoreService} from '../../../../services/zoon-store.service';
 import {ZoonClientHttpService, ZoonClientManageViewHeaderService, ZoonClientService} from '../../services';
 import {ZoonAssignHttpService} from './components/zoon-widget-assign-collaborator/services/zoon-assign-http.service';
@@ -135,7 +135,7 @@ export class ZoonWidgetItemComponent implements OnInit, OnDestroy {
    * @param {ZoonWidgetItemHttpService} _zItemHttpSrv
    * @param {ZoonCommonHttpService} _zCommonHttpSrv
    * @param {ZoonUtilitiesService} _zUtilitiesSrv
-   * @param {ZoonTagsListsManageService} _zTagsListManageSrv
+   * @param {SinergiaTagsListsManageService} _zTagsListManageSrv
    * @param {ZoonClientManageViewHeaderService} _zViewHeaderSvr
    * @param {ZoonAssignHttpService} _zAssignHttpSrv
    * @param {ZoonSdkService} _zSdkSrv
@@ -156,7 +156,7 @@ export class ZoonWidgetItemComponent implements OnInit, OnDestroy {
               private _zItemHttpSrv: ZoonWidgetItemHttpService,
               private _zCommonHttpSrv: ZoonCommonHttpService,
               private _zUtilitiesSrv: ZoonUtilitiesService,
-              private _zTagsListManageSrv: ZoonTagsListsManageService,
+              private _zTagsListManageSrv: SinergiaTagsListsManageService,
               private _zViewHeaderSvr: ZoonClientManageViewHeaderService,
               private _zAssignHttpSrv: ZoonAssignHttpService,
               private _zSdkSrv: ZoonSdkService, // utilizzato a livello di pre/post execution action
@@ -315,11 +315,11 @@ export class ZoonWidgetItemComponent implements OnInit, OnDestroy {
         const jcrUUIDOrigin = this._zStoreSrv.getItemStateParentItem('jcrUUIDOrigin');
         // get textOrigin of item from which I come, if exist
         const textOrigin = this._zStoreSrv.getItemStateParentItem('textOrigin');
-        // get zoonParentId of the hierarchy folder this item is being created into, if exist
-        const zoonParentId = this._zStoreSrv.getItemStateParentItem('zoonParentId');
+        // get sinergiaParentId of the hierarchy folder this item is being created into, if exist
+        const sinergiaParentId = this._zStoreSrv.getItemStateParentItem('sinergiaParentId');
 
         // this answer gives us permissions and item new actions, data has property with values null
-        this._zItemHttpSrv.getNewItemPropertiesConfig(this.item.entityName, this.item.config.containerJcrUUID, {jcrUUIDOrigin, textOrigin, zoonParentId})
+        this._zItemHttpSrv.getNewItemPropertiesConfig(this.item.entityName, this.item.config.containerJcrUUID, {jcrUUIDOrigin, textOrigin, sinergiaParentId})
           .subscribe((item: IItem) => {
               // set item buffer
               this.item.buffer = item;
@@ -603,7 +603,7 @@ export class ZoonWidgetItemComponent implements OnInit, OnDestroy {
       await this.getMissingAssetEntities(missingAssetEntities);
     }
 
-    const hasDocuments = this.item.config?.hasEmbeddedZoonDocContent === true;
+    const hasDocuments = this.item.config?.hasEmbeddedSinergiaDocContent === true;
     this.showDocumentsTab = hasDocuments;
     // The selected tab is stored as a numeric index. When the middle tab appears
     // or disappears, an old index would select another tab (or no tab at all).
@@ -634,7 +634,7 @@ export class ZoonWidgetItemComponent implements OnInit, OnDestroy {
         key: this.item.entityName,
         labelMultilingual: initEntity?.labelMultilingual ?? entityConfig.labelMultilingual,
         type: initEntity?.type ?? 'entity',
-        zoonFolder: initEntity?.zoonFolder ?? entityConfig.zoonFolder
+        sinergiaFolder: initEntity?.sinergiaFolder ?? entityConfig.sinergiaFolder
       }
     );
   }
@@ -677,7 +677,7 @@ export class ZoonWidgetItemComponent implements OnInit, OnDestroy {
    * Always compared with === true: legacy/mock entity configs may not carry the field at all.
    */
   get isFolderEntity(): boolean {
-    return this.item?.config?.zoonFolder === true;
+    return this.item?.config?.sinergiaFolder === true;
   }
 
   processItemConfig(): void {
@@ -1643,12 +1643,12 @@ export class ZoonWidgetItemComponent implements OnInit, OnDestroy {
    * @return boolean
    */
   verifyModifyAssetList(itemBuffer: IItem): boolean {
-    if (!itemBuffer.data.zoonFileAsset || !this.item?.details?.data?.zoonFileAsset) {
+    if (!itemBuffer.data.sinergiaFileAsset || !this.item?.details?.data?.sinergiaFileAsset) {
       return false;
     }
 
-    for (const[key, value] of Object.entries(itemBuffer.data.zoonFileAsset)) {
-      if (!this.item?.details?.data.zoonFileAsset[key] || !(isEqual(value.assetList, this.item?.details?.data.zoonFileAsset[key].assetList))) {
+    for (const[key, value] of Object.entries(itemBuffer.data.sinergiaFileAsset)) {
+      if (!this.item?.details?.data.sinergiaFileAsset[key] || !(isEqual(value.assetList, this.item?.details?.data.sinergiaFileAsset[key].assetList))) {
         return true;
       }
     }

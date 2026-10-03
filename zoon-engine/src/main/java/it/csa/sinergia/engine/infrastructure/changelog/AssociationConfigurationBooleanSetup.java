@@ -35,7 +35,7 @@ public class AssociationConfigurationBooleanSetup {
 
         config.setPlaceholder(true);
 
-        mongoDbOutputPort.save(config, "ZoonEngine", "AssociationConfig");
+        mongoDbOutputPort.save(config, "SinergiaEngine", "AssociationConfig");
 
     }
 

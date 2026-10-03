@@ -9,7 +9,7 @@ import {
 
 // services
 import {ZoonLocaleService} from '../../../../../../services/zoon-locale.service';
-import {ZoonNoteHttpService} from '../../services/zoon-note-http.service';
+import {SinergiaNoteHttpService} from '../../services/zoon-note-http.service';
 
 // models
 import {INote} from '../../../../../../models';
@@ -40,10 +40,10 @@ export class ZoonWidgetNotePreviewComponent implements OnInit, AfterViewInit {
   /**
    * @constructor
    * @param {ZoonLocaleService} _zLocaleSrv
-   * @param {ZoonNoteHttpService} _zNoteHttp
+   * @param {SinergiaNoteHttpService} _zNoteHttp
    */
   constructor(private _zLocaleSrv: ZoonLocaleService,
-              private _zNoteHttp: ZoonNoteHttpService) {
+              private _zNoteHttp: SinergiaNoteHttpService) {
     // get current language
     this.language = this._zLocaleSrv.getCurrentLanguage();
     this.confirmDeleteButton = false;

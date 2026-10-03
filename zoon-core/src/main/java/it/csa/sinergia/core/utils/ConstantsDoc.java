@@ -71,7 +71,7 @@ public interface ConstantsDoc extends BaseConstantsDoc {
     String FIELD_CUSTOM_FILTERS = "Attribute indicating the custom filters used within zoon queries";
     String FIELD_ACTIVE_SYNC_ORGANIZATION_ENTITY = "Attribute that indicates whether the System Entities must also be synchronized in the configuration synchronization (e.g. User, Profile, Group ...)";
     String FIELD_ACTIVE_SYNC_WIDGET_ENTITY = "Attribute that indicates whether the Widget Entities must also be synchronized in the configuration synchronization";
-    String FIELD_ACTIVE_SYNC_CLIENT_ENTITY = "Attribute that indicates whether the ZoonDoc, ZoonEntity and custom Entities of the customer must also be synchronized in the configuration synchronization";
+    String FIELD_ACTIVE_SYNC_CLIENT_ENTITY = "Attribute that indicates whether the SinergiaDoc, SinergiaEntity and custom Entities of the customer must also be synchronized in the configuration synchronization";
     String FIELD_ID_APP = "Identification attribute of app";
     String FIELD_CODE_APP = "Unique code of the app";
     String FIELD_ID_MENU = "Identification attribute of menu";

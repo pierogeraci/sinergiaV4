@@ -92,12 +92,12 @@
         <div class="col-lg-6 col-md-12 col-sm-12 d-flex align-items-center">
           <!-- Autocomplete Multi-selezione -->
           <mat-form-field appearance="fill" class="w-100">
-            <mat-label>{{ 'form.application-role.label.zoonJobs' | translate }}</mat-label>
+            <mat-label>{{ 'form.application-role.label.sinergiaJobs' | translate }}</mat-label>
             <input type="text"
                    matInput
                    [formControl]="autocompleteControl"
                    [matAutocomplete]="auto"
-                   placeholder="{{ 'form.application-role.placeholder.zoonJobs' | translate }}"/>
+                   placeholder="{{ 'form.application-role.placeholder.sinergiaJobs' | translate }}"/>
             <mat-autocomplete #auto="matAutocomplete" (optionSelected)="onSelect($event.option.value)">
               <!-- Mostra opzioni filtrate -->
               <mat-option *ngFor="let item of filteredJobs" [value]="item">
@@ -108,7 +108,7 @@
         </div>
         <ng-container *ngIf="!!selectedJobs && selectedJobs.length >0">
           <div class="col-lg-12 col-md-12 col-sm-12 d-flex flex-column">
-            <mat-label class="ps-1">{{ 'form.application-role.label.zoonJobsSelected' | translate }}
+            <mat-label class="ps-1">{{ 'form.application-role.label.sinergiaJobsSelected' | translate }}
             </mat-label>
             <div class="mt-3 selected-list-scroll">
               <mat-list>

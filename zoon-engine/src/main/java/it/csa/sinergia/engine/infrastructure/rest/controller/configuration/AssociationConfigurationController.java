@@ -40,7 +40,7 @@ public class AssociationConfigurationController {
     public List<AssociationConfigurationDTO> findAllAssociationConfiguration() {
         log.info("finding All Association Configuration");
         String currentUser = SecurityContextHolder.getContext().getAuthentication().getName();
-        String tenantId = "ZoonEngine"; // TODO
+        String tenantId = "SinergiaEngine"; // TODO
         return associationConfigurationUseCase.findAllAssociationConfiguration(tenantId);
     }
 
@@ -54,7 +54,7 @@ public class AssociationConfigurationController {
     public AssociationConfigurationDTO findAssociationConfigurationByType(@PathVariable String type) {
         log.info("finding Association Configuration By Type: {}", type);
         String currentUser = SecurityContextHolder.getContext().getAuthentication().getName();
-        String tenantId = "ZoonEngine"; // TODO
+        String tenantId = "SinergiaEngine"; // TODO
 
         if (type == null) {
             throw new BusinessRuleViolationException("type cannot be null", TYPE_NOT_NULL_ERROR_CODE);

@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.*;
 
 @Slf4j
 @RestController
-@RequestMapping("/api/zoonentity")
+@RequestMapping("/api/sinergiaentity")
 @RequiredArgsConstructor
 @Tag(name = "ZoonPermission Controller", description = "Gestione CRUD dei permessi Zoon")
 public class SinergiaPermissionController {
@@ -28,7 +28,7 @@ public class SinergiaPermissionController {
     private final SinergiaPermissionMapper zoonPermissionMapper;
 
     @PostMapping("/{entityId}/permission")
-    @Operation(summary = "Creazione zoonPermission a partire da una zoonEntity", description = "Crea un permesso Zoon con i dati forniti")
+    @Operation(summary = "Creazione zoonPermission a partire da una sinergiaEntity", description = "Crea un permesso Zoon con i dati forniti")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Permesso creato con successo"),
             @ApiResponse(responseCode = "400", description = "Errore di validazione dei dati"),
@@ -50,7 +50,7 @@ public class SinergiaPermissionController {
     }
 
     @GetMapping("/{entityId}/permission/{id}")
-    @Operation(summary = "Ricerca zoonPermission per ID a partire da una zoonEntity", description = "Recupera un permesso Zoon identificato da ID")
+    @Operation(summary = "Ricerca zoonPermission per ID a partire da una sinergiaEntity", description = "Recupera un permesso Zoon identificato da ID")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Permesso trovato con successo"),
             @ApiResponse(responseCode = "404", description = "Permesso non trovato"),
@@ -70,7 +70,7 @@ public class SinergiaPermissionController {
     }
 
     @PutMapping("/{entityId}/permission/{id}")
-    @Operation(summary = "Aggiornamento zoonPermission a partire da una zoonEntity", description = "Aggiorna un permesso Zoon con i dati forniti")
+    @Operation(summary = "Aggiornamento zoonPermission a partire da una sinergiaEntity", description = "Aggiorna un permesso Zoon con i dati forniti")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Permesso aggiornato con successo"),
             @ApiResponse(responseCode = "400", description = "Errore di validazione dei dati"),
@@ -93,7 +93,7 @@ public class SinergiaPermissionController {
     }
 
     @DeleteMapping("/{entityId}/permission/{id}")
-    @Operation(summary = "Cancellazione zoonPermission a partire da una zoonEntity", description = "Cancella un permesso Zoon identificato da ID")
+    @Operation(summary = "Cancellazione zoonPermission a partire da una sinergiaEntity", description = "Cancella un permesso Zoon identificato da ID")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Permesso cancellato con successo"),
             @ApiResponse(responseCode = "404", description = "Permesso non trovato"),

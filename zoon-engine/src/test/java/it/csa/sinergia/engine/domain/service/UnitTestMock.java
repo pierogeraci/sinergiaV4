@@ -16,9 +16,9 @@ import static it.csa.sinergia.engine.domain.exception.BusinessExceptionErrorCode
 public class UnitTestMock {
 
     public static SinergiaSDKService getZookSDKMock() {
-        SinergiaSDKService zoonSDKServiceMock = mock(SinergiaSDKService.class);
-        when(zoonSDKServiceMock.createItem(any(), any())).thenThrow(new TechnicalException("Mocked exception for createItem", TECHNICAL_ERROR_ERROR_CODE, new RuntimeException()));
-        return zoonSDKServiceMock;
+        SinergiaSDKService sinergiaSDKServiceMock = mock(SinergiaSDKService.class);
+        when(sinergiaSDKServiceMock.createItem(any(), any())).thenThrow(new TechnicalException("Mocked exception for createItem", TECHNICAL_ERROR_ERROR_CODE, new RuntimeException()));
+        return sinergiaSDKServiceMock;
     }
 
     @Test

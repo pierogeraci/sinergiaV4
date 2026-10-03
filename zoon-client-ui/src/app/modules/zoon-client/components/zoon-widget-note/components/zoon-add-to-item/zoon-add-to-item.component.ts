@@ -10,7 +10,7 @@ import {IRelateditem, ISuggestedList} from '../../../../../../models';
 // services
 import {ZoonUtilitiesService} from '../../../../../zoon-common/services/zoon-utilities.service';
 import {ZoonLocaleService} from '../../../../../../services/zoon-locale.service';
-import {ZoonNoteHttpService} from '../../services/zoon-note-http.service';
+import {SinergiaNoteHttpService} from '../../services/zoon-note-http.service';
 
 // config
 import {ZOON_NOTES_ITEMS_REFERENCE_LIMIT_FILTER} from '../../../../../../config/config';
@@ -43,13 +43,13 @@ export class ZoonAddToItemComponent implements OnInit {
    * @param {MAT_DIALOG_DATA} data
    * @param {ZoonLocaleService} _zLocaleSrv
    * @param {MatDialogRef} _matDialogRef
-   * @param {ZoonNoteHttpService} _zNoteHttp
+   * @param {SinergiaNoteHttpService} _zNoteHttp
    */
   constructor(private _zUtilitiesSrv: ZoonUtilitiesService,
               @Inject(MAT_DIALOG_DATA) public data: any,
               private _zLocaleSrv: ZoonLocaleService,
               private _matDialogRef: MatDialogRef<ZoonAddToItemComponent>,
-              private _zNoteHttp: ZoonNoteHttpService) {
+              private _zNoteHttp: SinergiaNoteHttpService) {
     // init var
     this.listItems = cloneDeep(this.data.items);
 

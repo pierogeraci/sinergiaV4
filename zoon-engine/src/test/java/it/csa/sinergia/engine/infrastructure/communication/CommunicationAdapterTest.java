@@ -104,12 +104,12 @@ class CommunicationAdapterTest {
     @Test
     @DisplayName("notifyLinkItem valorizza itemJcrUUID, titolo ed entità del link")
     void notifyConLinkAllItem() {
-        adapter.notifyLinkItem(SENDER, RECEIVER, MESSAGE, "651f2c9b7d2e4a0001a2b3c4", "Fattura 2026/001", "zoonDoc");
+        adapter.notifyLinkItem(SENDER, RECEIVER, MESSAGE, "651f2c9b7d2e4a0001a2b3c4", "Fattura 2026/001", "sinergiaDoc");
 
         UserProfileNotificationDTO body = captureBody();
         assertThat(body.getItemJcrUUID()).isEqualTo("651f2c9b7d2e4a0001a2b3c4");
         assertThat(body.getItemTitle()).isEqualTo("Fattura 2026/001");
-        assertThat(body.getEntityJcrName()).isEqualTo("zoonDoc");
+        assertThat(body.getEntityJcrName()).isEqualTo("sinergiaDoc");
     }
 
     @Test
@@ -145,7 +145,7 @@ class CommunicationAdapterTest {
     @Test
     @DisplayName("notifyLinkItem senza itemId non invia una notifica con link vuoto")
     void notifyLinkItemRichiedeItemId() {
-        assertThatThrownBy(() -> adapter.notifyLinkItem(SENDER, RECEIVER, MESSAGE, null, "Titolo", "zoonDoc"))
+        assertThatThrownBy(() -> adapter.notifyLinkItem(SENDER, RECEIVER, MESSAGE, null, "Titolo", "sinergiaDoc"))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("itemId");
 

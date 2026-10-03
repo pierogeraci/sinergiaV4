@@ -1293,7 +1293,7 @@ public class MongoDbAdapter<T> implements MongoDbOutputPort<T> {
 
     /**
      * Aggiorna il campo {@code resources} dell'asset embedded identificato da {@code assetJcrUUID}
-     * all'interno di {@code data.zoonFileAsset.<entityName>.assetList}.
+     * all'interno di {@code data.sinergiaFileAsset.<entityName>.assetList}.
      * <p>
      * Poiché la chiave dell'entità asset (es. "documentoAsset") non è nota a priori, viene usata
      * un'aggregazione con {@code $objectToArray} per trovarla, seguita da un aggiornamento con
@@ -1308,10 +1308,10 @@ public class MongoDbAdapter<T> implements MongoDbOutputPort<T> {
     public UpdateResult updateEmbeddedAssetResources(String assetJcrUUID, Object newResources,
                                                      String databaseName, String collectionName) {
         // --- Step 1: find the parent document and the assetEntityName ---
-        // $addFields adds _zfaArr = $objectToArray of data.zoonFileAsset so we can unwind
+        // $addFields adds _zfaArr = $objectToArray of data.sinergiaFileAsset so we can unwind
         // all entries regardless of their key name.
         AggregationOperation toArray = ctx -> new Document("$addFields",
-                new Document("_zfaArr", new Document("$objectToArray", "$data.zoonFileAsset")));
+                new Document("_zfaArr", new Document("$objectToArray", "$data.sinergiaFileAsset")));
         AggregationOperation unwindArr    = Aggregation.unwind("_zfaArr");
         AggregationOperation unwindAssets = Aggregation.unwind("_zfaArr.v.assetList");
         AggregationOperation matchAsset   = Aggregation.match(
@@ -1331,7 +1331,7 @@ public class MongoDbAdapter<T> implements MongoDbOutputPort<T> {
         String assetEntityName  = hits.get(0).getString("assetEntityName");
 
         // --- Step 2: update only that array element using arrayFilters ---
-        String fieldPath = "data.zoonFileAsset." + assetEntityName + ".assetList.$[elem].resources";
+        String fieldPath = "data.sinergiaFileAsset." + assetEntityName + ".assetList.$[elem].resources";
         Document resourcesDoc = (newResources instanceof Document d)
                 ? d
                 : new Document((java.util.Map<String, Object>) newResources);

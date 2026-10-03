@@ -1,13 +1,13 @@
 import { TestBed } from '@angular/core/testing';
 
-import { ZoonNotePathService } from './zoon-note-path.service';
+import { SinergiaNotePathService } from './zoon-note-path.service';
 
-describe('ZoonNotePathService', () => {
-  let service: ZoonNotePathService;
+describe('SinergiaNotePathService', () => {
+  let service: SinergiaNotePathService;
 
   beforeEach(() => {
     TestBed.configureTestingModule({});
-    service = TestBed.inject(ZoonNotePathService);
+    service = TestBed.inject(SinergiaNotePathService);
   });
 
   it('should be created', () => {

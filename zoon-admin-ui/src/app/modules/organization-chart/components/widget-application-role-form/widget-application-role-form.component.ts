@@ -99,7 +99,7 @@ export class WidgetApplicationRoleFormComponent implements OnInit, OnDestroy {
       parentId: [''],
       roleName: ['', [Validators.required]],
       description: ['', [Validators.required]],
-      zoonJobs: [[]],
+      sinergiaJobs: [[]],
     });
 
     this._route.paramMap.subscribe(params => {
@@ -171,7 +171,7 @@ export class WidgetApplicationRoleFormComponent implements OnInit, OnDestroy {
     this.applicationRoleForm.get('parentId').setValue(this.applicationRoleObj.parentId);
     this.applicationRoleForm.get('roleName').setValue(this.applicationRoleObj.roleName);
     this.applicationRoleForm.get('description').setValue(this.applicationRoleObj.description);
-    this.applicationRoleForm.get('zoonJobs').setValue(this.applicationRoleObj.zoonJobs);
+    this.applicationRoleForm.get('sinergiaJobs').setValue(this.applicationRoleObj.sinergiaJobs);
   }
 
   /**
@@ -182,7 +182,7 @@ export class WidgetApplicationRoleFormComponent implements OnInit, OnDestroy {
       parentId: (this.applicationRoleForm.get('parentId').value)?.id,
       roleName: this.applicationRoleForm.get('roleName').value,
       description: this.applicationRoleForm.get('description').value,
-      zoonJobs: this.applicationRoleForm.get('zoonJobs').value,
+      sinergiaJobs: this.applicationRoleForm.get('sinergiaJobs').value,
       id: this.idApplicationRole
     }
 
@@ -246,7 +246,7 @@ export class WidgetApplicationRoleFormComponent implements OnInit, OnDestroy {
    * get selected job
    */
   get selectedJobs(): IJob[] {
-    return this.applicationRoleForm.get('zoonJobs')?.value || [];
+    return this.applicationRoleForm.get('sinergiaJobs')?.value || [];
   }
 
   /**
@@ -257,7 +257,7 @@ export class WidgetApplicationRoleFormComponent implements OnInit, OnDestroy {
     const selected = this.selectedJobs;
 
     if (!selected.some(item => item.id === selectedItem.id)) {
-      this.applicationRoleForm.get('zoonJobs')?.setValue([...selected, selectedItem]);
+      this.applicationRoleForm.get('sinergiaJobs')?.setValue([...selected, selectedItem]);
       this.autocompleteControl.setValue('');
       this.filterAutocomplete('');
     }
@@ -269,7 +269,7 @@ export class WidgetApplicationRoleFormComponent implements OnInit, OnDestroy {
    */
   removeSelected(itemToRemove: IJob): void {
     const updated = this.selectedJobs.filter(item => item.id !== itemToRemove.id);
-    this.applicationRoleForm.get('zoonJobs')?.setValue(updated);
+    this.applicationRoleForm.get('sinergiaJobs')?.setValue(updated);
     this.filterAutocomplete(this.autocompleteControl.value);
   }
 

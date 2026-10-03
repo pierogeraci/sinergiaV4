@@ -53,7 +53,7 @@ class TagAndFavoriteServiceTest {
 
     private ItemUseCase itemUseCase;
     private MongoDbOutputPort<ItemDocument> mongoDbOutputPort;
-    private SinergiaEntityUseCase zoonEntityUseCase;
+    private SinergiaEntityUseCase sinergiaEntityUseCase;
     private ProfileManagementInterface profileManagementInterface;
     private TagAndFavoriteService favoriteService;
 
@@ -71,10 +71,10 @@ class TagAndFavoriteServiceTest {
                 });
 
         mongoDbOutputPort = mock(MongoDbOutputPort.class);
-        zoonEntityUseCase = mock(SinergiaEntityUseCase.class);
+        sinergiaEntityUseCase = mock(SinergiaEntityUseCase.class);
         favoriteService = new TagAndFavoriteService(
                 mongoDbOutputPort,
-                zoonEntityUseCase,
+                sinergiaEntityUseCase,
                 itemUseCase,
                 profileManagementInterface,
                 new ItemDocumentMapper()
@@ -136,7 +136,7 @@ class TagAndFavoriteServiceTest {
         ItemDocument item = new ItemDocument();
         item.setId(itemId);
         item.setTenantId(TENANT);
-        item.setZoonEntityModelId(retiredEntityId);
+        item.setSinergiaEntityModelId(retiredEntityId);
         item.getData().put(PROPERTY_ENTITY_NAME, entityName);
         item.getData().put(PROPERTY_TITLE, "Item legacy");
         return item;
@@ -326,7 +326,7 @@ class TagAndFavoriteServiceTest {
         ItemDocument item = itemWithRetiredEntity(itemId, retiredEntityId, ENTITY_NAME_RAW);
         SinergiaEntity currentEntity = currentEntity(ENTITY_NAME_RAW);
         ResourceNotFoundBusinessException originalException = new ResourceNotFoundBusinessException(
-                "ZoonEntity not found with id: " + retiredEntityId,
+                "SinergiaEntity not found with id: " + retiredEntityId,
                 "RESOURCE_ZOON_ENTITY_NOT_FOUND");
 
         when(itemUseCase.getEffectiveItemPermissions(
@@ -335,9 +335,9 @@ class TagAndFavoriteServiceTest {
         when(itemUseCase.getItemDocument(
                 eq(itemId.toHexString()), eq(TENANT), eq(ENTITY_NAME_RAW)))
                 .thenReturn(item);
-        when(zoonEntityUseCase.findById(eq(retiredEntityId), eq(TENANT)))
+        when(sinergiaEntityUseCase.findById(eq(retiredEntityId), eq(TENANT)))
                 .thenThrow(originalException);
-        when(zoonEntityUseCase.findByNameLastVersion(eq(ENTITY_NAME_RAW), eq(TENANT)))
+        when(sinergiaEntityUseCase.findByNameLastVersion(eq(ENTITY_NAME_RAW), eq(TENANT)))
                 .thenReturn(currentEntity);
 
         when(mongoDbOutputPort.save(any(ItemDocument.class), eq(TENANT), eq(TAG + INSTANCES)))
@@ -368,7 +368,7 @@ class TagAndFavoriteServiceTest {
                 .containsEntry(PROPERTY_ENTITY_NAME, ENTITY_NAME_RAW);
         assertThat(taggedEntity.get(PROPERTY_ENTITY_LABEL_MULTILINGUAL))
                 .isEqualTo(currentEntity.getLabelSingle());
-        verify(zoonEntityUseCase).findByNameLastVersion(ENTITY_NAME_RAW, TENANT);
+        verify(sinergiaEntityUseCase).findByNameLastVersion(ENTITY_NAME_RAW, TENANT);
     }
 
     @Test
@@ -378,7 +378,7 @@ class TagAndFavoriteServiceTest {
         ObjectId retiredEntityId = new ObjectId();
         ItemDocument item = itemWithRetiredEntity(itemId, retiredEntityId, ENTITY_NAME_RAW);
         ResourceNotFoundBusinessException originalException = new ResourceNotFoundBusinessException(
-                "ZoonEntity not found with id: " + retiredEntityId,
+                "SinergiaEntity not found with id: " + retiredEntityId,
                 "RESOURCE_ZOON_ENTITY_NOT_FOUND");
 
         when(itemUseCase.getEffectiveItemPermissions(
@@ -387,18 +387,18 @@ class TagAndFavoriteServiceTest {
         when(itemUseCase.getItemDocument(
                 eq(itemId.toHexString()), eq(TENANT), eq(ENTITY_NAME_RAW)))
                 .thenReturn(item);
-        when(zoonEntityUseCase.findById(eq(retiredEntityId), eq(TENANT)))
+        when(sinergiaEntityUseCase.findById(eq(retiredEntityId), eq(TENANT)))
                 .thenThrow(originalException);
-        when(zoonEntityUseCase.findByNameLastVersion(eq(ENTITY_NAME_RAW), eq(TENANT)))
+        when(sinergiaEntityUseCase.findByNameLastVersion(eq(ENTITY_NAME_RAW), eq(TENANT)))
                 .thenThrow(new ResourceNotFoundBusinessException(
-                        "ZoonEntity not found with name: " + ENTITY_NAME_RAW,
+                        "SinergiaEntity not found with name: " + ENTITY_NAME_RAW,
                         "RESOURCE_ZOON_ENTITY_NOT_FOUND"));
 
         assertThatThrownBy(() -> favoriteService.createTag(
                 "urgente", itemId.toHexString(), TENANT, userInfoFor(PROFILE_A), ENTITY_NAME_RAW))
                 .isSameAs(originalException);
 
-        verify(zoonEntityUseCase).findByNameLastVersion(ENTITY_NAME_RAW, TENANT);
+        verify(sinergiaEntityUseCase).findByNameLastVersion(ENTITY_NAME_RAW, TENANT);
         verify(mongoDbOutputPort, never()).save(any(ItemDocument.class), anyString(), anyString());
     }
 
@@ -409,7 +409,7 @@ class TagAndFavoriteServiceTest {
         ObjectId retiredEntityId = new ObjectId();
         ItemDocument item = itemWithRetiredEntity(itemId, retiredEntityId, null);
         ResourceNotFoundBusinessException originalException = new ResourceNotFoundBusinessException(
-                "ZoonEntity not found with id: " + retiredEntityId,
+                "SinergiaEntity not found with id: " + retiredEntityId,
                 "RESOURCE_ZOON_ENTITY_NOT_FOUND");
 
         when(itemUseCase.getEffectiveItemPermissions(
@@ -418,14 +418,14 @@ class TagAndFavoriteServiceTest {
         when(itemUseCase.getItemDocument(
                 eq(itemId.toHexString()), eq(TENANT), isNull()))
                 .thenReturn(item);
-        when(zoonEntityUseCase.findById(eq(retiredEntityId), eq(TENANT)))
+        when(sinergiaEntityUseCase.findById(eq(retiredEntityId), eq(TENANT)))
                 .thenThrow(originalException);
 
         assertThatThrownBy(() -> favoriteService.createTag(
                 "urgente", itemId.toHexString(), TENANT, userInfoFor(PROFILE_A), null))
                 .isSameAs(originalException);
 
-        verify(zoonEntityUseCase, never()).findByNameLastVersion(anyString(), eq(TENANT));
+        verify(sinergiaEntityUseCase, never()).findByNameLastVersion(anyString(), eq(TENANT));
         verify(mongoDbOutputPort, never()).save(any(ItemDocument.class), anyString(), anyString());
     }
 }

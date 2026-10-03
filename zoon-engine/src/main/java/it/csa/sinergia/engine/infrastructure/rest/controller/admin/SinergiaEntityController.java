@@ -30,39 +30,39 @@ import static it.csa.sinergia.engine.domain.exception.BusinessExceptionErrorCode
 
 @Slf4j
 @RestController
-@RequestMapping("/api/zoonentity")
+@RequestMapping("/api/sinergiaentity")
 @RequiredArgsConstructor
-@Tag(name = "ZoonEntity Controller", description = "Gestione CRUD delle entità Zoon")
+@Tag(name = "SinergiaEntity Controller", description = "Gestione CRUD delle entità Zoon")
 public class SinergiaEntityController {
 
-    private final SinergiaEntityUseCase zoonEntityUseCase;
-    private final SinergiaEntityMapper zoonEntityMapper;
+    private final SinergiaEntityUseCase sinergiaEntityUseCase;
+    private final SinergiaEntityMapper sinergiaEntityMapper;
     private final SecurityUtils securityUtils;
-    private final SinergiaEntitySyncService zoonEntitySyncService;
+    private final SinergiaEntitySyncService sinergiaEntitySyncService;
 
     @PostMapping("/")
-    @Operation(summary = "Creazione zoonEntity", description = "Crea un'entità Zoon con i dati forniti")
+    @Operation(summary = "Creazione sinergiaEntity", description = "Crea un'entità Zoon con i dati forniti")
     @ApiResponses(value = {@ApiResponse(responseCode = "200", description = "Entità creata con successo", content = @Content(schema = @Schema(implementation = SinergiaEntityDTO.class))), @ApiResponse(responseCode = "400", description = "Errore di validazione dei dati", content = @Content), @ApiResponse(responseCode = "500", description = "Errore interno del server", content = @Content)})
-    public ResponseEntity<SinergiaEntityDTO> createZoonEntity(@RequestBody SinergiaEntityDTO zoonEntityDTO) {
-        log.info("Creating Zoon Entity with DTO: {}", zoonEntityDTO);
-        SinergiaEntity zoonEntity = zoonEntityMapper.inputRequestObj2DomainObj(zoonEntityDTO);
+    public ResponseEntity<SinergiaEntityDTO> createSinergiaEntity(@RequestBody SinergiaEntityDTO sinergiaEntityDTO) {
+        log.info("Creating Zoon Entity with DTO: {}", sinergiaEntityDTO);
+        SinergiaEntity sinergiaEntity = sinergiaEntityMapper.inputRequestObj2DomainObj(sinergiaEntityDTO);
 
         String currentUser = securityUtils.getCurrentUserInfo().get("preferred_username").toString();
         String tenantId = securityUtils.getRealmNameFromToken();
 
-        SinergiaEntityDTO createdZoonEntity = zoonEntityMapper.domainObj2InputRequestObj(zoonEntityUseCase.create(zoonEntity, tenantId, currentUser));
-        return ResponseEntity.ok(createdZoonEntity);
+        SinergiaEntityDTO createdSinergiaEntity = sinergiaEntityMapper.domainObj2InputRequestObj(sinergiaEntityUseCase.create(sinergiaEntity, tenantId, currentUser));
+        return ResponseEntity.ok(createdSinergiaEntity);
     }
 
     @GetMapping("/{id}")
-    @Operation(summary = "Ricerca zoonEntity per ID", description = "Recupera un'entità Zoon identificata da ID")
+    @Operation(summary = "Ricerca sinergiaEntity per ID", description = "Recupera un'entità Zoon identificata da ID")
     @ApiResponses(value = {@ApiResponse(responseCode = "200", description = "Entità trovata con successo", content = @Content(schema = @Schema(implementation = SinergiaEntityDTO.class))), @ApiResponse(responseCode = "404", description = "Entità non trovata", content = @Content), @ApiResponse(responseCode = "500", description = "Errore interno del server", content = @Content)})
-    public ResponseEntity<SinergiaEntityDTO> findZoonEntityById(@PathVariable ObjectId id) {
+    public ResponseEntity<SinergiaEntityDTO> findSinergiaEntityById(@PathVariable ObjectId id) {
         log.info("Finding Zoon Entity by ID: {}", id);
         String tenantId = securityUtils.getRealmNameFromToken();
 
-        SinergiaEntityDTO updatedZoonEntityDTO = zoonEntityMapper.domainObj2InputRequestObj(zoonEntityUseCase.findById(id, tenantId));
-        return ResponseEntity.ok(updatedZoonEntityDTO);
+        SinergiaEntityDTO updatedSinergiaEntityDTO = sinergiaEntityMapper.domainObj2InputRequestObj(sinergiaEntityUseCase.findById(id, tenantId));
+        return ResponseEntity.ok(updatedSinergiaEntityDTO);
     }
 
     @GetMapping("/{id}/sync-status")
@@ -70,8 +70,8 @@ public class SinergiaEntityController {
     public ResponseEntity<SinergiaEntitySyncStatusDTO> getEntitySyncStatus(@PathVariable ObjectId id) {
         String tenantId = securityUtils.getRealmNameFromToken();
         // Verifica che l'ID appartenga a una versione attuale e accessibile.
-        SinergiaEntity entity = zoonEntityUseCase.findById(id, tenantId);
-        return ResponseEntity.ok(zoonEntitySyncService.getStatus(id, entity.getEntityName(), tenantId));
+        SinergiaEntity entity = sinergiaEntityUseCase.findById(id, tenantId);
+        return ResponseEntity.ok(sinergiaEntitySyncService.getStatus(id, entity.getEntityName(), tenantId));
     }
 
     @PutMapping("/{id}/sync/retry")
@@ -80,29 +80,29 @@ public class SinergiaEntityController {
         String tenantId = securityUtils.getRealmNameFromToken();
         String currentUser = securityUtils.getCurrentUserInfo().get("preferred_username").toString();
         // Il retry accetta solo l'ID della versione corrente e non riscrive l'entità.
-        SinergiaEntity entity = zoonEntityUseCase.findById(id, tenantId);
-        return ResponseEntity.ok(zoonEntitySyncService.retry(
+        SinergiaEntity entity = sinergiaEntityUseCase.findById(id, tenantId);
+        return ResponseEntity.ok(sinergiaEntitySyncService.retry(
                 id, entity.getEntityName(), tenantId, currentUser));
     }
 
     @PutMapping("/{id}")
-    @Operation(summary = "Aggiornamento zoonEntity", description = "Aggiorna un'entità Zoon con i dati forniti")
+    @Operation(summary = "Aggiornamento sinergiaEntity", description = "Aggiorna un'entità Zoon con i dati forniti")
     @ApiResponses(value = {@ApiResponse(responseCode = "200", description = "Entità aggiornata con successo", content = @Content(schema = @Schema(implementation = SinergiaEntityDTO.class))), @ApiResponse(responseCode = "400", description = "Errore di validazione dei dati", content = @Content), @ApiResponse(responseCode = "500", description = "Errore interno del server", content = @Content)})
-    public ResponseEntity<SinergiaEntityDTO> updateZoonEntity(@PathVariable ObjectId id, @RequestBody SinergiaEntityDTO zoonEntityDTO) {
-        log.info("Updating Zoon Entity with DTO: {}", zoonEntityDTO);
-        SinergiaEntity zoonEntity = zoonEntityMapper.inputRequestObj2DomainObj(zoonEntityDTO);
+    public ResponseEntity<SinergiaEntityDTO> updateSinergiaEntity(@PathVariable ObjectId id, @RequestBody SinergiaEntityDTO sinergiaEntityDTO) {
+        log.info("Updating Zoon Entity with DTO: {}", sinergiaEntityDTO);
+        SinergiaEntity sinergiaEntity = sinergiaEntityMapper.inputRequestObj2DomainObj(sinergiaEntityDTO);
 
         String currentUser = securityUtils.getCurrentUserInfo().get("preferred_username").toString();
         String tenantId = securityUtils.getRealmNameFromToken();
 
-        SinergiaEntityDTO updatedZoonEntityDTO = zoonEntityMapper.domainObj2InputRequestObj(zoonEntityUseCase.update(zoonEntity, tenantId, currentUser));
-        return ResponseEntity.ok(updatedZoonEntityDTO);
+        SinergiaEntityDTO updatedSinergiaEntityDTO = sinergiaEntityMapper.domainObj2InputRequestObj(sinergiaEntityUseCase.update(sinergiaEntity, tenantId, currentUser));
+        return ResponseEntity.ok(updatedSinergiaEntityDTO);
     }
 
     @DeleteMapping("/{id}")
-    @Operation(summary = "Cancellazione zoonEntity", description = "Cancella un'entità Zoon identificata da ID")
+    @Operation(summary = "Cancellazione sinergiaEntity", description = "Cancella un'entità Zoon identificata da ID")
     @ApiResponses(value = {@ApiResponse(responseCode = "200", description = "Entità cancellata con successo"), @ApiResponse(responseCode = "404", description = "Entità non trovata", content = @Content), @ApiResponse(responseCode = "500", description = "Errore interno del server", content = @Content)})
-    public ResponseEntity<Void> deleteZoonEntity(@PathVariable ObjectId id) {
+    public ResponseEntity<Void> deleteSinergiaEntity(@PathVariable ObjectId id) {
         log.info("Deleting Zoon Entity with ID: {}", id);
 
         String currentUser = securityUtils.getCurrentUserInfo().get("preferred_username").toString();
@@ -112,49 +112,49 @@ public class SinergiaEntityController {
             throw new BusinessRuleViolationException("ID cannot be null", BUSINESS_RULE_VIOLATION_ID_NULL_DELETING_ZOON_ENTITY_ERROR_CODE);
         }
 
-        zoonEntityUseCase.deleteById(id, tenantId, currentUser);
+        sinergiaEntityUseCase.deleteById(id, tenantId, currentUser);
 
         return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/search")
-    @Operation(summary = "Recupero tutte le zoonEntity filtrate e paginate", description = "Recupera tutte le entità Zoon con filtri e paginazione")
+    @Operation(summary = "Recupero tutte le sinergiaEntity filtrate e paginate", description = "Recupera tutte le entità Zoon con filtri e paginazione")
     @ApiResponses(value = {@ApiResponse(responseCode = "200", description = "Entità trovate con successo", content = @Content(schema = @Schema(implementation = SinergiaEntityDTO.class))), @ApiResponse(responseCode = "404", description = "Nessuna entità trovata", content = @Content), @ApiResponse(responseCode = "500", description = "Errore interno del server", content = @Content)})
     public ResponseEntity<SearchResults<SinergiaEntityDTO>> searchZoonEntities(@RequestBody SearchCriteria criteria) {
         String tenantId = securityUtils.getRealmNameFromToken();
-        SearchResults<SinergiaEntity> searchResults = zoonEntityUseCase.search(criteria, tenantId);
+        SearchResults<SinergiaEntity> searchResults = sinergiaEntityUseCase.search(criteria, tenantId);
 
         SearchResults<SinergiaEntityDTO> searchResultsDTO = new SearchResults<>();
         searchResultsDTO.setPageNumber(searchResults.getPageNumber());
         searchResultsDTO.setPageSize(searchResults.getPageSize());
         searchResultsDTO.setTotalElements(searchResults.getTotalElements());
         searchResultsDTO.setTotalPages(searchResults.getTotalPages());
-        searchResultsDTO.setItems(searchResults.getItems().stream().map(zoonEntityMapper::domainObj2InputRequestObj).toList());
+        searchResultsDTO.setItems(searchResults.getItems().stream().map(sinergiaEntityMapper::domainObj2InputRequestObj).toList());
 
         return ResponseEntity.ok(searchResultsDTO);
     }
 
     @GetMapping("/")
-    @Operation(summary = "Recupero tutte le zoonEntity", description = "Recupera tutte le entità Zoon")
+    @Operation(summary = "Recupero tutte le sinergiaEntity", description = "Recupera tutte le entità Zoon")
     @ApiResponses(value = {@ApiResponse(responseCode = "200", description = "Entità trovate con successo", content = @Content(schema = @Schema(implementation = SinergiaEntityDTO.class))), @ApiResponse(responseCode = "404", description = "Nessuna entità trovata", content = @Content), @ApiResponse(responseCode = "500", description = "Errore interno del server", content = @Content)})
     public ResponseEntity<List<SinergiaEntityResponseDTO>> findAllZoonEntities(@RequestParam(name = "deliveryStatus", required = false) int[] status) {
         log.info("Finding all Zoon Entities");
         String tenantId = securityUtils.getRealmNameFromToken();
 
-        List<SinergiaEntityResponseDTO> zoonEntities = zoonEntityUseCase.findAllByStatus(status, tenantId);
-        zoonEntitySyncService.attachStatuses(zoonEntities, tenantId);
+        List<SinergiaEntityResponseDTO> zoonEntities = sinergiaEntityUseCase.findAllByStatus(status, tenantId);
+        sinergiaEntitySyncService.attachStatuses(zoonEntities, tenantId);
 
         return ResponseEntity.ok(zoonEntities);
     }
 
     @GetMapping("/{id}/")
-    @Operation(summary = "Recupero tutte le zoonEntity da ID", description = "Recupera tutte le entità Zoon escludendo ID")
+    @Operation(summary = "Recupero tutte le sinergiaEntity da ID", description = "Recupera tutte le entità Zoon escludendo ID")
     @ApiResponses(value = {@ApiResponse(responseCode = "200", description = "Entità trovate con successo", content = @Content(schema = @Schema(implementation = SinergiaEntityDTO.class))), @ApiResponse(responseCode = "404", description = "Nessuna entità trovata", content = @Content), @ApiResponse(responseCode = "500", description = "Errore interno del server", content = @Content)})
     public ResponseEntity<List<SinergiaEntityResponseDTO>> findAllZoonEntitiesById(@PathVariable ObjectId id, @RequestParam(name = "deliveryStatus", required = false) int[] status) {
         log.info("Finding all Zoon Entities by ID: {}", id);
         String tenantId = securityUtils.getRealmNameFromToken();
 
-        List<SinergiaEntityResponseDTO> zoonEntities = zoonEntityUseCase.findAllByStatus(status, tenantId).stream().filter(entity -> !entity.getId().equals(id.toHexString())).toList();
+        List<SinergiaEntityResponseDTO> zoonEntities = sinergiaEntityUseCase.findAllByStatus(status, tenantId).stream().filter(entity -> !entity.getId().equals(id.toHexString())).toList();
 
         return ResponseEntity.ok(zoonEntities);
     }
@@ -165,19 +165,19 @@ public class SinergiaEntityController {
     public ResponseEntity<List<ComponentDTO>> getComponentsByEntityId(@PathVariable ObjectId id) {
         log.info("Retrieving components for Zoon Entity with ID: {}", id);
         String tenantId = securityUtils.getRealmNameFromToken();
-        List<ComponentDTO> components = zoonEntityUseCase.getComponentsByEntityId(id, tenantId);
+        List<ComponentDTO> components = sinergiaEntityUseCase.getComponentsByEntityId(id, tenantId);
 
         return ResponseEntity.ok(components);
     }
 
     @GetMapping("/contents")
-    @Operation(summary = "Recupero tutte le zoonEntity di tipo zoonDoc", description = "Recupera tutte le entità Zoon di tipo zoonDoc")
+    @Operation(summary = "Recupero tutte le sinergiaEntity di tipo sinergiaDoc", description = "Recupera tutte le entità Zoon di tipo sinergiaDoc")
     @ApiResponses(value = {@ApiResponse(responseCode = "200", description = "Entità trovate con successo", content = @Content(schema = @Schema(implementation = SinergiaEntityResponseDTO.class))), @ApiResponse(responseCode = "404", description = "Nessuna entità trovata", content = @Content), @ApiResponse(responseCode = "500", description = "Errore interno del server", content = @Content)})
     public ResponseEntity<List<SinergiaEntityResponseDTO>> getContents() {
-        log.info("Retrieving all Zoon Entities of type zoonDoc");
+        log.info("Retrieving all Zoon Entities of type sinergiaDoc");
         String tenantId = securityUtils.getRealmNameFromToken();
 
-        List<SinergiaEntityResponseDTO> contents = zoonEntityUseCase.getContents(tenantId);
+        List<SinergiaEntityResponseDTO> contents = sinergiaEntityUseCase.getContents(tenantId);
 
         // FIX (Piero Geraci): un elenco vuoto non è una violazione di regola di business.
         // In precedenza veniva lanciata BusinessRuleViolationException (HTTP 409
@@ -195,15 +195,15 @@ public class SinergiaEntityController {
             @ApiResponse(responseCode = "404", description = "Entità non trovata", content = @Content),
             @ApiResponse(responseCode = "500", description = "Errore interno del server", content = @Content)
     })
-    public ResponseEntity<SinergiaEntityDTO> updateZoonEntityStatus(@PathVariable ObjectId id, @PathVariable("devStatus") int status) {
+    public ResponseEntity<SinergiaEntityDTO> updateSinergiaEntityStatus(@PathVariable ObjectId id, @PathVariable("devStatus") int status) {
         log.info("Updating Zoon Entity status for ID: {} to status: {}", id, status);
 
         String currentUser = securityUtils.getCurrentUserInfo().get("preferred_username").toString();
         String tenantId = securityUtils.getRealmNameFromToken();
 
-        SinergiaEntity updatedZoonEntity = zoonEntityUseCase.updateStatus(id, status, tenantId, currentUser);
-        SinergiaEntityDTO updatedZoonEntityDTO = zoonEntityMapper.domainObj2InputRequestObj(updatedZoonEntity);
-        return ResponseEntity.ok(updatedZoonEntityDTO);
+        SinergiaEntity updatedSinergiaEntity = sinergiaEntityUseCase.updateStatus(id, status, tenantId, currentUser);
+        SinergiaEntityDTO updatedSinergiaEntityDTO = sinergiaEntityMapper.domainObj2InputRequestObj(updatedSinergiaEntity);
+        return ResponseEntity.ok(updatedSinergiaEntityDTO);
     }
 
     @GetMapping("/{id}/components/multiple")
@@ -212,7 +212,7 @@ public class SinergiaEntityController {
     public ResponseEntity<List<ComponentDTO>> getComponentsMultipleByEntityId(@PathVariable ObjectId id) {
         log.info("Retrieving components for Zoon Entity with ID: {}", id);
         String tenantId = securityUtils.getRealmNameFromToken();
-        List<ComponentDTO> components = zoonEntityUseCase.getComponentsMultipleByEntityId(id, tenantId);
+        List<ComponentDTO> components = sinergiaEntityUseCase.getComponentsMultipleByEntityId(id, tenantId);
 
         return ResponseEntity.ok(components);
     }

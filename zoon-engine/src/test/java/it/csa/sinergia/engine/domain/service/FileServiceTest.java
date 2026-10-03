@@ -58,7 +58,7 @@ class FileServiceTest extends TestContainersManagerLight {
     private MongoDbAdapter<ItemDocument> mongoDbAdapter;
 
     @Autowired
-    private SinergiaSDKService zoonSDKService;
+    private SinergiaSDKService sinergiaSDKService;
 
     @Autowired
     MongoDbFileManagementAdapter mongoDbFileManagementAdapter;
@@ -67,7 +67,7 @@ class FileServiceTest extends TestContainersManagerLight {
     private AssetService assetService;
 
     @Autowired
-    private SinergiaEntityService zoonEntityService;
+    private SinergiaEntityService sinergiaEntityService;
 
     @Autowired
     private Workflow2EntityUseCase workflow2EntityUseCase;
@@ -111,13 +111,13 @@ class FileServiceTest extends TestContainersManagerLight {
         initWorkflow();
         ObjectId idp1 = testId(getRandomInt());
         ObjectId idp2 = testId(getRandomInt());
-        SinergiaEntity zoonEntity = new SinergiaEntity();
-        zoonEntity.setTenantId(TENANT_ID);
-        zoonEntity.setCustom(false);
-        zoonEntity.setLabelSingle(new Multilingual("Test Entity EN ") );
-        zoonEntity.setLabelMulti(new Multilingual("Test Entity EN "));
-        zoonEntity.setEntityName(ENTITY_NAME);
-        zoonEntity.setStatus(SinergiaEntity.ZoonEntityStatus.PUBLISHED);
+        SinergiaEntity sinergiaEntity = new SinergiaEntity();
+        sinergiaEntity.setTenantId(TENANT_ID);
+        sinergiaEntity.setCustom(false);
+        sinergiaEntity.setLabelSingle(new Multilingual("Test Entity EN ") );
+        sinergiaEntity.setLabelMulti(new Multilingual("Test Entity EN "));
+        sinergiaEntity.setEntityName(ENTITY_NAME);
+        sinergiaEntity.setStatus(SinergiaEntity.SinergiaEntityStatus.PUBLISHED);
 
         SinergiaProcess zoonProcess = new SinergiaProcess();
         zoonProcess.setContainer("processContainer");
@@ -156,8 +156,8 @@ class FileServiceTest extends TestContainersManagerLight {
         ArrayList<SinergiaWorkflow> wf = new ArrayList<>();
         wf.add(zoonWorkflow);
 
-        zoonEntity.setWorkflows(wf);
-        zoonEntity.setDefaultWorkflowId(zoonWorkflow.getId());
+        sinergiaEntity.setWorkflows(wf);
+        sinergiaEntity.setDefaultWorkflowId(zoonWorkflow.getId());
 
         Workflow2Entity workflow2Entity = new Workflow2Entity();
         workflow2Entity.setId(new ObjectId());
@@ -165,7 +165,7 @@ class FileServiceTest extends TestContainersManagerLight {
         workflow2Entity.setChildrenIds(new ArrayList<>());
         workflow2EntityUseCase.create(workflow2Entity, TENANT_ID, PREFERRED_USERNAME);
 
-        zoonEntityService.create(zoonEntity, TENANT_ID, PREFERRED_USERNAME);
+        sinergiaEntityService.create(sinergiaEntity, TENANT_ID, PREFERRED_USERNAME);
     }
 
     @Test
@@ -284,7 +284,7 @@ class FileServiceTest extends TestContainersManagerLight {
             itemAction.setActionType("at1");
             actions.add(itemAction);
             permissions.addAddable("addable");
-            itemDTO.setType("zoonDoc");
+            itemDTO.setType("sinergiaDoc");
             itemDTO.setActions(actions);
             itemDTO.setRequiredAsset(reqiredAsset);
             LinkedHashMap<String, Object> data = new LinkedHashMap<>();
@@ -309,7 +309,7 @@ class FileServiceTest extends TestContainersManagerLight {
             item.setTenantId(TENANT_ID);
             item.setItemDTO(itemDTO);
 
-            Item save = zoonSDKService.createItem(item, Map.of());
+            Item save = sinergiaSDKService.createItem(item, Map.of());
             assertThat(save).isNotNull();
             assertThat(save.getId()).isNotNull();
 
@@ -379,7 +379,7 @@ class FileServiceTest extends TestContainersManagerLight {
             itemAction.setActionType("at1");
             actions.add(itemAction);
             permissions.addAddable("addable");
-            itemDTO.setType("zoonDoc");
+            itemDTO.setType("sinergiaDoc");
             itemDTO.setActions(actions);
             itemDTO.setRequiredAsset(reqiredAsset);
             LinkedHashMap<String, Object> data = new LinkedHashMap<>();
@@ -403,7 +403,7 @@ class FileServiceTest extends TestContainersManagerLight {
             item.setTenantId(TENANT_ID);
             item.setItemDTO(itemDTO);
 
-            Item save = zoonSDKService.createItem(item, Map.of());
+            Item save = sinergiaSDKService.createItem(item, Map.of());
             assertThat(save).isNotNull();
             assertThat(save.getId()).isNotNull();
             fileModel.setItemId(save.getId().toString());
@@ -463,7 +463,7 @@ class FileServiceTest extends TestContainersManagerLight {
             itemAction.setActionType("at1");
             actions.add(itemAction);
             permissions.addAddable("addable");
-            itemDTO.setType("zoonDoc");
+            itemDTO.setType("sinergiaDoc");
             itemDTO.setActions(actions);
             itemDTO.setRequiredAsset(reqiredAsset);
             LinkedHashMap<String, Object> data = new LinkedHashMap<>();
@@ -487,7 +487,7 @@ class FileServiceTest extends TestContainersManagerLight {
             item.setTenantId(TENANT_ID);
             item.setItemDTO(itemDTO);
 
-            Item save = zoonSDKService.createItem(item, Map.of());
+            Item save = sinergiaSDKService.createItem(item, Map.of());
             assertThat(save).isNotNull();
             assertThat(save.getId()).isNotNull();
             fileModel.setItemId(save.getId().toString());
@@ -552,7 +552,7 @@ class FileServiceTest extends TestContainersManagerLight {
             itemAction.setActionType("at1");
             actions.add(itemAction);
             permissions.addAddable("addable");
-            itemDTO.setType("zoonDoc");
+            itemDTO.setType("sinergiaDoc");
             itemDTO.setActions(actions);
             itemDTO.setRequiredAsset(reqiredAsset);
             LinkedHashMap<String, Object> data = new LinkedHashMap<>();
@@ -576,7 +576,7 @@ class FileServiceTest extends TestContainersManagerLight {
             item.setTenantId(TENANT_ID);
             item.setItemDTO(itemDTO);
 
-            Item save = zoonSDKService.createItem(item, Map.of());
+            Item save = sinergiaSDKService.createItem(item, Map.of());
             assertThat(save).isNotNull();
             assertThat(save.getId()).isNotNull();
             fileModel1.setItemId(save.getId().toString());
@@ -706,7 +706,7 @@ class FileServiceTest extends TestContainersManagerLight {
             item1.setItemDTO(itemDTO1);
 
 
-            Item save1 = zoonSDKService.createItem(item1, Map.of());
+            Item save1 = sinergiaSDKService.createItem(item1, Map.of());
             assertThat(save1).isNotNull();
             assertThat(save1.getId()).isNotNull();
 
@@ -739,7 +739,7 @@ class FileServiceTest extends TestContainersManagerLight {
             item2.setTenantId(TENANT_ID);
             item2.setItemDTO(itemDTO2);
 
-            Item save2 = zoonSDKService.createItem(item2, Map.of());
+            Item save2 = sinergiaSDKService.createItem(item2, Map.of());
             assertThat(save2).isNotNull();
             assertThat(save2.getId()).isNotNull();
 
@@ -772,7 +772,7 @@ class FileServiceTest extends TestContainersManagerLight {
             item3.setTenantId(TENANT_ID);
             item3.setItemDTO(itemDTO3);
 
-            Item save3 = zoonSDKService.createItem(item3, Map.of());
+            Item save3 = sinergiaSDKService.createItem(item3, Map.of());
             assertThat(save3).isNotNull();
             assertThat(save3.getId()).isNotNull();
 

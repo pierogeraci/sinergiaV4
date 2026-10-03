@@ -19,7 +19,7 @@ import java.util.List;
 
 @Slf4j
 @RestController
-@RequestMapping("/api/zoonlayout")
+@RequestMapping("/api/sinergialayout")
 @RequiredArgsConstructor
 @Tag(name = "Zoon Layout Controller", description = "Gestione delle layout")
 public class SinergiaLayoutController {
@@ -29,7 +29,7 @@ public class SinergiaLayoutController {
     private final SecurityUtils securityUtils;
 
     @PostMapping("/{entityId}/layout")
-    @Operation(summary = "Creazione zoonLayout a partire da una zoonEntity", description = "Crea un layout Zoon con i dati forniti")
+    @Operation(summary = "Creazione zoonLayout a partire da una sinergiaEntity", description = "Crea un layout Zoon con i dati forniti")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Layout creato con successo"),
             @ApiResponse(responseCode = "400", description = "Errore di validazione dei dati"),
@@ -49,7 +49,7 @@ public class SinergiaLayoutController {
     }
 
     @GetMapping("/{entityId}/layout/{id}")
-    @Operation(summary = "Ricerca zoonLayout per ID a partire da una zoonEntity", description = "Recupera un layout Zoon identificata da ID")
+    @Operation(summary = "Ricerca zoonLayout per ID a partire da una sinergiaEntity", description = "Recupera un layout Zoon identificata da ID")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Layout trovato con successo"),
             @ApiResponse(responseCode = "404", description = "Layout non trovato"),
@@ -87,7 +87,7 @@ public class SinergiaLayoutController {
     }
 
     @PutMapping("/{entityId}/layout")
-    @Operation(summary = "Aggiornamento zoonLayout a partire da una zoonEntity", description = "Aggiorna un layout Zoon con i dati forniti")
+    @Operation(summary = "Aggiornamento zoonLayout a partire da una sinergiaEntity", description = "Aggiorna un layout Zoon con i dati forniti")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Layout aggiornato con successo"),
             @ApiResponse(responseCode = "400", description = "Errore di validazione dei dati"),
@@ -107,7 +107,7 @@ public class SinergiaLayoutController {
     }
 
     @DeleteMapping("/{entityId}/layout/{id}")
-    @Operation(summary = "Eliminazione zoonLayout a partire da una zoonEntity", description = "Elimina un layout Zoon identificata da ID")
+    @Operation(summary = "Eliminazione zoonLayout a partire da una sinergiaEntity", description = "Elimina un layout Zoon identificata da ID")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Layout eliminato con successo"),
             @ApiResponse(responseCode = "404", description = "Layout non trovato"),

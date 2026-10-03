@@ -45,13 +45,13 @@ class SinergiaEntityServiceClientCatalogFlagTest {
     @Mock
     private MongoDbOutputPort<SinergiaEntityDocument> mongoDbOutputPort;
     @Mock
-    private SinergiaEntityDocumentMapper zoonEntityDocumentMapper;
+    private SinergiaEntityDocumentMapper sinergiaEntityDocumentMapper;
 
-    private SinergiaEntityService zoonEntityService;
+    private SinergiaEntityService sinergiaEntityService;
 
     @BeforeEach
     void setUp() {
-        zoonEntityService = new SinergiaEntityService(
+        sinergiaEntityService = new SinergiaEntityService(
                 eventOutputPort,
                 mongoDbOutputPort,
                 null,
@@ -65,7 +65,7 @@ class SinergiaEntityServiceClientCatalogFlagTest {
                 null,
                 null,
                 null);
-        ReflectionTestUtils.setField(zoonEntityService, "zoonEntityDocumentMapper", zoonEntityDocumentMapper);
+        ReflectionTestUtils.setField(sinergiaEntityService, "sinergiaEntityDocumentMapper", sinergiaEntityDocumentMapper);
 
         SinergiaEntityDocument persisted = new SinergiaEntityDocument();
         persisted.setId(ENTITY_ID);
@@ -74,21 +74,21 @@ class SinergiaEntityServiceClientCatalogFlagTest {
 
         when(mongoDbOutputPort.findById(any(), anyString(), anyString(), any()))
                 .thenReturn(Optional.of(persisted));
-        when(zoonEntityDocumentMapper.domainObj2OutputObject(any())).thenReturn(persisted);
-        when(zoonEntityDocumentMapper.outputObj2DomainObj(any())).thenReturn(new SinergiaEntity());
+        when(sinergiaEntityDocumentMapper.domainObj2OutputObject(any())).thenReturn(persisted);
+        when(sinergiaEntityDocumentMapper.outputObj2DomainObj(any())).thenReturn(new SinergiaEntity());
         when(mongoDbOutputPort.save(any(), anyString(), anyString())).thenReturn(persisted);
     }
 
     /** Entità in arrivo dalla richiesta: le collezioni restano nulle, non ci sono associazioni da riallineare. */
     private SinergiaEntity incomingDraft() {
-        SinergiaEntity zoonEntity = new SinergiaEntity();
-        zoonEntity.setId(ENTITY_ID);
-        zoonEntity.setEntityName("Fascicolo");
-        zoonEntity.setLabelSingle(new Multilingual("Fascicolo", "Fascicolo"));
-        zoonEntity.setLabelMulti(new Multilingual("Fascicoli", "Fascicoli"));
-        zoonEntity.setTemplateHtml(SinergiaEntity.ZoonEntityTemplate.ENTITY);
-        zoonEntity.setStatus(SinergiaEntity.ZoonEntityStatus.DRAFT);
-        return zoonEntity;
+        SinergiaEntity sinergiaEntity = new SinergiaEntity();
+        sinergiaEntity.setId(ENTITY_ID);
+        sinergiaEntity.setEntityName("Fascicolo");
+        sinergiaEntity.setLabelSingle(new Multilingual("Fascicolo", "Fascicolo"));
+        sinergiaEntity.setLabelMulti(new Multilingual("Fascicoli", "Fascicoli"));
+        sinergiaEntity.setTemplateHtml(SinergiaEntity.SinergiaEntityTemplate.ENTITY);
+        sinergiaEntity.setStatus(SinergiaEntity.SinergiaEntityStatus.DRAFT);
+        return sinergiaEntity;
     }
 
     @Test
@@ -97,7 +97,7 @@ class SinergiaEntityServiceClientCatalogFlagTest {
         SinergiaEntity incoming = incomingDraft();
         assertThat(incoming.getShowInClientCatalog()).isNull();
 
-        zoonEntityService.update(incoming, TENANT_ID, CURRENT_USER);
+        sinergiaEntityService.update(incoming, TENANT_ID, CURRENT_USER);
 
         assertThat(incoming.getShowInClientCatalog()).isFalse();
     }
@@ -107,7 +107,7 @@ class SinergiaEntityServiceClientCatalogFlagTest {
     void simpleUpdateWithoutFlagKeepsPersistedValue() {
         SinergiaEntity incoming = incomingDraft();
 
-        zoonEntityService.simpleUpdate(incoming, TENANT_ID, CURRENT_USER);
+        sinergiaEntityService.simpleUpdate(incoming, TENANT_ID, CURRENT_USER);
 
         assertThat(incoming.getShowInClientCatalog()).isFalse();
     }
@@ -118,7 +118,7 @@ class SinergiaEntityServiceClientCatalogFlagTest {
         SinergiaEntity incoming = incomingDraft();
         incoming.setShowInClientCatalog(true);
 
-        zoonEntityService.update(incoming, TENANT_ID, CURRENT_USER);
+        sinergiaEntityService.update(incoming, TENANT_ID, CURRENT_USER);
 
         assertThat(incoming.getShowInClientCatalog()).isTrue();
     }

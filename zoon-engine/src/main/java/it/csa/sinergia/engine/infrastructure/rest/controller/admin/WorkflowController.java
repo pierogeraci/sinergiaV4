@@ -19,7 +19,7 @@ import java.util.List;
 
 @Slf4j
 @RestController
-@RequestMapping("/api/zoonworkflow")
+@RequestMapping("/api/sinergiaworkflow")
 @RequiredArgsConstructor
 @Tag(name = "Workflow Controller", description = "Gestione dei workflow")
 public class WorkflowController {
@@ -29,7 +29,7 @@ public class WorkflowController {
     private final SecurityUtils securityUtils;
 
     @PostMapping("/{entityId}/workflow")
-    @Operation(summary = "Creazione zoonWorkflow a partire da una zoonEntity", description = "Crea un workflow Zoon con i dati forniti")
+    @Operation(summary = "Creazione zoonWorkflow a partire da una sinergiaEntity", description = "Crea un workflow Zoon con i dati forniti")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Workflow creato con successo"),
             @ApiResponse(responseCode = "400", description = "Errore di validazione dei dati"),
@@ -67,7 +67,7 @@ public class WorkflowController {
     }
 
     @GetMapping("/{entityId}/workflows")
-    @Operation(summary = "Recupera tutti gli zoonWorkflow per una zoonEntity", description = "Recupera tutti i workflow Zoon associati a una specifica zoonEntity")
+    @Operation(summary = "Recupera tutti gli zoonWorkflow per una sinergiaEntity", description = "Recupera tutti i workflow Zoon associati a una specifica sinergiaEntity")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Workflows recuperati con successo"),
             @ApiResponse(responseCode = "500", description = "Errore interno del server")
