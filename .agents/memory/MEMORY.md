@@ -98,3 +98,4 @@
 - [UI della preview](default-preview-ui.md) — la preview deve mostrare il Client UI; mantenere l'Admin accessibile separatamente.
 - [Ruolo dell’API esterna](external-api-role.md) — sinergia-api è destinato all’interfaccia verso sistemi esterni; trattarlo come confine non fidato.
 - [Limiti del confine API](external-api-limits.md) — status distinti prima della traduzione legacy; quote locali non equivalgono a quote distribuite per cliente.
+- [Autenticazione GitHub](git-authentication.md) — integrazione Active e accesso Git sono distinti; Account Secret collegato e askpass temporaneo, senza credenziali negli URL.
