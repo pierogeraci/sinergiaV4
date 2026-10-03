@@ -13,6 +13,12 @@ if [[ -n "${SINERGIA_RUNTIME_CONFIG:-}" ]]; then
     children+=("$!")
   fi
 fi
+# An explicitly supplied service launcher (for example KIE) shares this
+# workflow's lifecycle without enabling Keycloak or database provisioning.
+if (( $# > 0 )); then
+  "$@" &
+  children+=("$!")
+fi
 (cd "$ROOT/sinergia-admin-ui" && npm run build && exec node "$ROOT/sinergia-infra/scripts/serve-ui.js" admin) &
 children+=("$!")
 (cd "$ROOT/sinergia-client-ui" && npm run build && exec node "$ROOT/sinergia-infra/scripts/serve-ui.js" client) &

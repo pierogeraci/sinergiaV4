@@ -28,6 +28,9 @@ import java.util.List;
 @Service
 public class MyLogUserServiceImpl implements MyLogUserService {
 
+    @Autowired
+    HistoryIdentity historyIdentity;
+
     /**
      * {@value ConstantsDoc#DOC_CONSTRUCTOR_DATA}
      *
@@ -101,7 +104,20 @@ public class MyLogUserServiceImpl implements MyLogUserService {
         objectBean.setSystem(objectDTO.getSystem());
         objectBean.setIdOwner(objectDTO.getIdOwner());
         objectBean.setIdUserProfile(objectDTO.getIdUserProfile());
-        objectBean.setUsername(objectDTO.getUsername());
+        var attributes = org.springframework.web.context.request.RequestContextHolder.getRequestAttributes();
+        if (attributes instanceof org.springframework.web.context.request.ServletRequestAttributes) {
+            var servlet = (org.springframework.web.context.request.ServletRequestAttributes) attributes;
+            var request = servlet.getRequest();
+            if (request.getHeader(org.springframework.http.HttpHeaders.AUTHORIZATION) != null) {
+                HistoryIdentity.Scope scope = historyIdentity.resolve(request);
+                objectBean.setTenantId(scope.getTenantId());
+                objectBean.setEngineProfileId(scope.getProfileId());
+                objectBean.setUsername(scope.getUsername());
+                // The old ID may refer to the first organization profile, not the authenticated one.
+                objectBean.setIdUserProfile(null);
+            }
+        }
+        if (objectBean.getTenantId() == null) objectBean.setUsername(objectDTO.getUsername());
         objectBean.setLevel(objectDTO.getLevel().toUpperCase());
         objectBean.setActivityMultilingual(Utils.getJSONMessage(objectDTO.getActivityMultilingual()));
         objectBean.setDescriptionMultilingual(Utils.getJSONMessage(objectDTO.getDescriptionMultilingual()));

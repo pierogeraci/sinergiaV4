@@ -254,3 +254,5 @@ INSERT INTO log_manager.cfz_log_tab(
 INSERT INTO log_manager.cfz_log_tab(
     ide_ppo, sis, tpl, flg_att_ifm, flg_att_war, flg_att_ero, flg_att_cri, stc_qta)
     VALUES (1, 'sinergia-entity', 'USER', '1', '1', '1', '1', 30);
+
+\ir upgrade-history-identity.sql

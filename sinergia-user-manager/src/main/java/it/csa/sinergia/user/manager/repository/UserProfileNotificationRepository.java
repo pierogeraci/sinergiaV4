@@ -19,7 +19,7 @@ public interface UserProfileNotificationRepository extends BaseAbstractRepositor
      * @param idUserProfile {@value ConstantsDoc#DOC_USED_SEARCH_ID}
      * @return List
      */
-    List<UserProfileNotification> getAllByIdUserProfileEquals(Long idUserProfile);
+    List<UserProfileNotification> findAllByTenantIdAndRecipientProfileId(String tenantId, String recipientProfileId);
 
     /**
      * {@value ConstantsDoc#DOC_FIND_BY_FILTERS}

@@ -1,0 +1,426 @@
+# Manuale completo di `SinergiaSDK`
+
+## 1. Scopo e nomi
+
+`SinergiaSDK` è l'API a disposizione delle regole e delle azioni eseguite da
+`sinergia-engine`. Consente di lavorare con gli item e i workflow, eseguire
+regole e azioni, inviare email e notifiche, recuperare il contesto corrente,
+eseguire ricerche e registrare l'avvio di una regola.
+
+Interfaccia pubblica:
+
+```java
+it.csa.sinergia.engine.application.outputport.SinergiaSDK
+```
+
+La mappa dei parametri della regola contiene l'istanza sotto la chiave
+`sinergiaSDK`, esposta dalla costante `SINERGIA_SDK`.
+
+## 2. Regola Janino di base
+
+Una regola deve esporre il metodo pubblico `run(Map parameters)`. Questo
+esempio recupera lo SDK, l'item e il logger:
+
+```java
+package rules;
+
+import it.csa.sinergia.engine.application.outputport.SinergiaSDK;
+import it.csa.sinergia.engine.domain.model.Item;
+import it.csa.sinergia.engine.domain.service.SinergiaSDKImpl;
+import org.slf4j.Logger;
+
+import java.util.List;
+import java.util.Map;
+
+import static it.csa.sinergia.engine.infrastructure.codengine.utils.ConstCodeEngine.*;
+
+public class MyRule {
+    private SinergiaSDK sinergiaSDK;
+    private Item item;
+    private Logger logger;
+
+    private void setParameters(Map parameters) {
+        sinergiaSDK = (SinergiaSDKImpl) parameters.get(SINERGIA_SDK);
+        List items = (List) parameters.get(ITEM_LIST);
+        if (items == null || items.isEmpty()) {
+            throw new IllegalArgumentException("La regola richiede un item");
+        }
+        item = (Item) items.get(0);
+        logger = (Logger) parameters.get(RULE_LOGGER);
+    }
+
+    public Object run(Map parameters) {
+        setParameters(parameters);
+        sinergiaSDK.loggerStartRule(parameters, logger, getClass().getName());
+        // Logica specifica della regola.
+        return null;
+    }
+}
+```
+
+La classe concreta è `SinergiaSDKImpl`; per le regole è normalmente sufficiente
+dipendere dall'interfaccia `SinergiaSDK`.
+
+### Parametri comuni
+
+| Chiave nella mappa | Costante | Significato |
+|---|---|---|
+| `sinergiaSDK` | `SINERGIA_SDK` | istanza dello SDK |
+| `itemList` | `ITEM_LIST` | item coinvolti |
+| `logger` | `RULE_LOGGER` | logger della regola |
+| `tenantId` | `TENANT_ID` | tenant dell'operazione |
+| `containerId` | `CONTAINER_ID` | container KIE/workflow |
+| `processId` | `PROCESS_ID` | processo workflow |
+| `currentUserInfo` | `CURRENT_USER_INFO` | contesto utente |
+| `currentUser` | `CURRENT_USER` | identificativo dell'utente |
+| `currentProfile` | `CURRENT_PROFILE` | profilo corrente |
+| `currentGroup` | `CURRENT_GROUP` | gruppo corrente |
+| `currentRole` | `CURRENT_ROLE` | ruolo corrente |
+| `entityOrigin` | `ENTITY_ORIGIN` | item di origine da lookup |
+| `textOrigin` | `TEXT_ORIGIN` | testo di origine da lookup |
+
+Un `Item` espone, fra gli altri, `getId()`, `getTitle()`, `getEntityName()`,
+`getCollectionName()`, `getTenantId()`, `getCurrentUserInfo()`, `getData()`,
+`getPropertyValue(name)`, `getWorkflowInstanceId()` e `getWorkflowTaskId()`.
+
+## 3. Regole di correttezza
+
+### Tenant e contesto
+
+Letture, scritture, ricerche e workflow operano nel tenant dell'item o in quello
+fornito nel contesto. Non inserire un tenant fisso in una regola riutilizzabile.
+Propagare `TENANT_ID` e `CURRENT_USER_INFO` quando richiesti dal metodo.
+
+### Identificativi
+
+Gli item sono identificati da `ObjectId`. I metodi che ricevono un `String
+itemId` si aspettano normalmente 24 caratteri esadecimali. Usare
+`data.itemId` come identificativo corrente; non ripiegare su un eventuale
+`jcrUUID` storico, che potrebbe riferirsi a un altro item.
+
+### Errori e side effect
+
+Non mascherare errori dello SDK con un esito positivo. Salvataggi,
+cancellazioni, notifiche, email e operazioni workflow hanno effetti persistenti
+o esterni: richiamarli solo quando fanno parte dell'azione prevista.
+
+## 4. Creazione, lettura e salvataggio degli item
+
+### `save`
+
+```java
+Item save(Item item, Map<String, Object> parameters)
+```
+
+API generale: crea l'item quando manca l'ID e aggiorna quello esistente
+altrimenti. La creazione segue il flusso di creazione e può avviare il workflow
+configurato.
+
+```java
+Map<String, Object> saveParameters = new HashMap<>();
+saveParameters.put(TENANT_ID, item.getTenantId());
+saveParameters.put(CURRENT_USER_INFO, item.getCurrentUserInfo());
+item.setPropertyValue("description", "Descrizione aggiornata");
+Item saved = sinergiaSDK.save(item, saveParameters);
+```
+
+### `saveItem`
+
+```java
+Item saveItem(Item item)
+```
+
+Usare questo metodo quando una regola sostituisce il salvataggio built-in
+dell'azione `SALVA`. Esegue la persistenza built-in senza avviare il workflow e
+preserva i metadati e lo stato workflow esistenti. Applica la validazione,
+unisce i campi editabili al documento persistito e gestisce la conferma degli
+asset caricati.
+
+```java
+item.setPropertyValue("title", "Titolo calcolato");
+Item saved = sinergiaSDK.saveItem(item);
+```
+
+Non chiamare entrambi i metodi per lo stesso evento: si rischiano scritture
+duplicate o più avvii del workflow.
+
+### `getItemById`
+
+```java
+Item getItemById(String itemId, String collectionName,
+                 Map<String, Object> parameters)
+```
+
+La mappa deve contenere il tenant:
+
+```java
+Map<String, Object> readParameters = new HashMap<>();
+readParameters.put(TENANT_ID, item.getTenantId());
+Item otherItem = sinergiaSDK.getItemById(
+    "651f2c9b7d2e4a0001a2b3c4",
+    "sinergiaDocInstances",
+    readParameters
+);
+```
+
+Un item inesistente genera un errore di risorsa non trovata; un ID non valido
+non può essere convertito in `ObjectId`.
+
+### Cancellazione
+
+La cancellazione è logica, non la rimozione fisica immediata del documento.
+
+```java
+boolean deleteItemById(String itemId, String collectionName,
+                       Map<String, Object> parameters)
+boolean deleteItem(Item item)
+void deleteItems(List<Item> items, Map<String, Object> parameters)
+void deleteItemsByIds(List<String> ids, String collectionName,
+                      Map<String, Object> parameters)
+```
+
+Le mappe richieste devono contenere `TENANT_ID` e `CURRENT_USER_INFO`.
+`deleteItem(item)` riusa ID, tenant, collection e contesto presenti nell'item.
+
+## 5. Workflow
+
+```java
+void signal(Item item)
+void signal(Item item, Map<String, Object> workflowParams)
+void assignTask(Item item, String userId)
+```
+
+`signal(item)` avanza il workflow con il profilo presente nel contesto
+dell'item. Sono necessari un item valido e i riferimenti a container, processo,
+istanza e task. Se manca il profilo corrente o il task, l'operazione viene
+rifiutata.
+
+Per un workflow con parametri aggiuntivi:
+
+```java
+Map<String, Object> workflowParams = new HashMap<>();
+workflowParams.put("motivo", "approvazione automatica");
+workflowParams.put("priorita", "ALTA");
+sinergiaSDK.signal(item, workflowParams);
+```
+
+I parametri devono corrispondere a quelli attesi dal processo configurato.
+`assignTask` assegna il task corrente al profilo indicato; il profilo deve
+essere compatibile con il workflow e con le autorizzazioni configurate.
+
+## 6. Esecuzione dinamica
+
+### `executeRule`
+
+```java
+Object executeRule(String name, Map<String, Object> params)
+```
+
+La regola viene risolta per nome e tenant, compilata con Janino e invocata con
+`run(Map)`.
+
+```java
+Map<String, Object> ruleParameters = new HashMap<>();
+ruleParameters.put(TENANT_ID, item.getTenantId());
+ruleParameters.put(ITEM_LIST, List.of(item));
+ruleParameters.put(CURRENT_USER_INFO, item.getCurrentUserInfo());
+ruleParameters.put(SINERGIA_SDK, sinergiaSDK);
+Object result = sinergiaSDK.executeRule(
+    "rules.CalculateDocumentScore", ruleParameters);
+```
+
+Gli errori di compilazione o invocazione vengono propagati: fra le eccezioni
+documentate ci sono `CompileException`, `ClassNotFoundException`,
+`InvocationTargetException`, `NoSuchMethodException`,
+`InstantiationException` e `IllegalAccessException`.
+
+### `executeAction`
+
+```java
+Object executeAction(String name, Item item,
+                     Map<String, Object> parameters)
+```
+
+Il metodo aggiunge alla mappa `ITEM_LIST`, `taskId` e `instanceId` ricavati
+dall'item. La mappa viene modificata: non condividerla fra esecuzioni
+concorrenti.
+
+## 7. Email
+
+Metodi disponibili:
+
+```java
+void sendFullMail(String emailAddress, String language, String templateName,
+                  Map<String, Object> mapTemplateMail, String cc, String bcc,
+                  String subject, String tpl_inv_cfz, List<Asset> attachments);
+void sendGenericMail(UserModel userReciver, String testo);
+void sendMailTextAndTemplate(UserModel userReciver, String testo, String templateName);
+void sendMailTextAndTemplate(String emailReciver, String testo, String templateName);
+void sendMailTemplate(UserModel userReciver, String templateName);
+void sendMailTemplate(String emailReciver, String templateName);
+void sendApprovalMail(UserModel userSender, UserModel userReciver, String entityName);
+void sendMailMapTemplate(UserModel userReciver, String templateName,
+                         Map<String, Object> mapTemplate);
+```
+
+Usare la variante con indirizzo quando si dispone dell'email e quella con
+`UserModel` quando si dispone dell'utente. Verificare la configurazione di
+`communicator` prima di usare le API. Non inserire password, token o altri
+segreti nei dati dei template.
+
+## 8. Notifiche interne
+
+```java
+void notify(String userSenderId, String profileReceiverId, String text)
+void notifyLinkItem(String userSenderId, String profileReceiverId,
+                    String text, Item item)
+```
+
+`notify` invia un messaggio senza link. `notifyLinkItem` collega il messaggio
+all'item, che deve essere già persistito e avere un ID.
+
+```java
+String senderId = (String) item.getCurrentUserInfo().get(CURRENT_USER);
+sinergiaSDK.notifyLinkItem(
+    senderId,
+    "jcr-uuid-profilo-destinatario",
+    "Il documento richiede la tua approvazione.",
+    item
+);
+```
+
+Il mittente è l'ID dell'utente; il destinatario è l'ID del profilo, non
+l'username, il gruppo o il ruolo. Il contratto interno conserva il campo
+`itemJcrUUID`. Per il flusso completo, i requisiti B2B e la diagnosi degli
+errori, consultare [Manuale delle notifiche](manuale-notifiche.md).
+
+## 9. Utente, profilo, gruppo e ruolo
+
+```java
+UserModel getCurrentUser(Item item);
+SinergiaProfileModel getCurrentProfile(Item item);
+void setCurrentProfile(String profileId, Item item);
+String getCurrentProfileName(Item item);
+GroupModel getCurrentGroup(Item item);
+RoleModel getCurrentRole(Item item);
+SinergiaApplicationRole getCurrentApplicationRole(Item item);
+```
+
+I metodi leggono gli identificativi dal contesto `currentUserInfo` dell'item.
+`setCurrentProfile` aggiorna il contesto in memoria; non concede autorizzazioni
+né rende automaticamente valido quel profilo per operazioni successive.
+Se una chiave non è presente o il modello non esiste, il recupero può fallire:
+non assumere che ogni item abbia sempre un profilo, un gruppo o un ruolo.
+
+## 10. Ricerca
+
+```java
+List<Item> search(SearchCriteria criteria, String collectionName, Map parameters)
+```
+
+La mappa deve contenere almeno `TENANT_ID` e `CURRENT_USER_INFO`.
+
+```java
+SearchFilter titleFilter = new SearchFilter(
+    "data.title",
+    SearchOperationType.CONTAINS,
+    SearchLogicalCondition.AND,
+    "fattura"
+);
+SearchCriteria criteria = new SearchCriteria();
+criteria.setFilters(List.of(titleFilter));
+criteria.setPageNumber(0);
+criteria.setPageSize(20);
+criteria.setSortOrder(
+    new SearchSortOrder("creationDate", SearchSortDirection.DESC)
+);
+
+Map<String, Object> searchParameters = new HashMap<>();
+searchParameters.put(TENANT_ID, item.getTenantId());
+searchParameters.put(CURRENT_USER_INFO, item.getCurrentUserInfo());
+
+List<Item> results = sinergiaSDK.search(
+    criteria, "sinergiaDocInstances", searchParameters);
+```
+
+`SearchCriteria` comprende filtri, numero di pagina, dimensione e ordinamento.
+I principali operatori sono `EQ`, `NE`, `GT`, `GTE`, `LT`, `LTE`, `IN`, `NIN`
+e `CONTAINS`. Le condizioni logiche comprendono:
+
+| Condizione | Significato |
+|---|---|
+| `AND` | filtro secondo le regole del mapper |
+| `OR` | alternativa secondo il mapping legacy |
+| `OR_GROUPED` | gruppo `$or` racchiuso in `$and` con gli altri vincoli |
+
+Per una ricerca testuale su più campi, usare `OR_GROUPED`:
+
+```java
+List<SearchFilter> filters = SearchFilter.searchFilterSinergiaGeneralSearch(
+    List.of("data.title", "data.description"), "approvazione");
+criteria.setFilters(filters);
+```
+
+Sono inoltre disponibili `searchFilterMyItems(profileId)`,
+`searchFilterOtherItems(profileIds)`, `searchFilterFavorites(profileId)` e
+`searchFilterSinergiaGeneralSearch(fieldNames, value)`. Per l'ordinamento usare
+campi presenti nel documento o gestiti dal mapper.
+
+## 11. Logging e modalità di test read-only
+
+```java
+void loggerStartRule(Map parameters, Logger logger, String ruleName)
+```
+
+```java
+sinergiaSDK.loggerStartRule(parameters, logger, getClass().getName());
+logger.info("Elaborazione completata");
+```
+
+Non registrare password, token, chiavi B2B, il contenuto completo di notifiche
+riservate o payload con dati personali non necessari.
+
+Nei test di regole lo SDK può essere sostituito da una variante read-only:
+
+* restano consentite le letture e l'esecuzione di regole;
+* salvataggi, cancellazioni, workflow, azioni, email e notifiche sono bloccati;
+* un effetto collaterale bloccato genera un `IllegalStateException` con il
+  messaggio:
+
+```text
+Janino rule test is read-only: operation '<operation>' was blocked; no data was changed.
+```
+
+Separare il calcolo dagli effetti collaterali: calcolare prima, poi salvare o
+notificare soltanto nell'esecuzione reale.
+
+## 12. Tabella rapida
+
+| Metodo | Effetto | Read-only |
+|---|---|---|
+| `save` | crea o aggiorna, possibile avvio workflow | bloccato |
+| `saveItem` | salva senza avviare workflow | bloccato |
+| `getItemById` | legge un item | consentito |
+| `deleteItemById`, `deleteItem`, `deleteItems`, `deleteItemsByIds` | cancellazione logica | bloccato |
+| `signal`, `assignTask` | operazioni workflow | bloccato |
+| `executeRule` | esegue una regola Janino | consentito con SDK read-only |
+| `executeAction` | esegue un'azione Janino | bloccato |
+| metodi `send*Mail` | invia email | bloccato |
+| `notify`, `notifyLinkItem` | invia una notifica | bloccato |
+| `getCurrent*`, `search` | legge contesto o item | consentito |
+| `setCurrentProfile` | cambia profilo nel contesto in memoria | consentito |
+| `loggerStartRule` | scrive il log standard | consentito |
+
+## 13. Checklist
+
+- La classe espone `public Object run(Map parameters)`.
+- Lo SDK è letto con la chiave `SINERGIA_SDK`.
+- `itemList` viene controllata prima di usare l'item.
+- Tenant e contesto utente sono propagati ai metodi che li richiedono.
+- È scelto il metodo giusto fra `save` e `saveItem`.
+- L'item è persistito prima di `notifyLinkItem`.
+- Mittente e destinatario sono ID utente e ID profilo corretti.
+- Gli ID item sono `ObjectId` validi.
+- Le mappe non sono condivise impropriamente fra esecuzioni concorrenti.
+- Errori e side effect non vengono nascosti o eseguiti accidentalmente.
+- Nei log non vengono scritti segreti o dati riservati non necessari.

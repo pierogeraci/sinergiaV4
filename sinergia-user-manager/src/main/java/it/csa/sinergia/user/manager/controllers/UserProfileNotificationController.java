@@ -1,242 +1,107 @@
 package it.csa.sinergia.user.manager.controllers;
 
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.tags.Tag;
-import it.csa.sinergia.user.manager.aop.annotations.TrackTime;
+import cz.jirutka.rsql.parser.RSQLParser;
 import it.csa.sinergia.user.manager.model.UserProfileNotification;
-import it.csa.sinergia.user.manager.model.dto.ItemNotificationUpdateDTO;
-import it.csa.sinergia.user.manager.model.dto.UserProfileNotificationDTO;
+import it.csa.sinergia.user.manager.model.dto.*;
 import it.csa.sinergia.user.manager.repository.UserProfileNotificationRepository;
-import it.csa.sinergia.user.manager.services.UserProfileNotificationService;
-import it.csa.sinergia.user.manager.utils.ConstantsDoc;
-import it.csa.sinergia.user.manager.utils.ConstantsParameters;
-import it.csa.sinergia.user.manager.utils.ConstantsSwagger;
-import it.csa.sinergia.utils.exceptions.NotFoundException;
-import it.csa.sinergia.utils.utils.RequestContext;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.domain.Page;
+import it.csa.sinergia.user.manager.search.rsql.CustomRsqlVisitor;
+import it.csa.sinergia.user.manager.services.*;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.*;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
-
+import org.springframework.web.server.ResponseStatusException;
 import javax.validation.Valid;
 import java.util.List;
+import java.util.Set;
 
-/**
- * {@value ConstantsDoc#DOC_CLASS_CONTROLLER_USER_PROFILE_NOTIFICATION}
- *
- * @author {@value ConstantsDoc#OTHER_AUTHOR}
- */
+/** No generic CRUD inheritance: every route enforces the same mailbox scope. */
 @RestController
-@Slf4j
-@RequestMapping("/users/profiles")
-@Tag(name = ConstantsSwagger.SWAGGER_CONTROLLER_USER_PROFILE_NOTIFICATION)
-public class UserProfileNotificationController extends SearchAbstractController<UserProfileNotification, Long> {
-
-    /**
-     * {@value ConstantsDoc#OTHER_CONSTRUCTOR_PARAMETERS}
-     *
-     * @param repository  {@value ConstantsDoc#DOC_USED_REPOSITORY}
-     * @param service     {@value ConstantsDoc#OTHER_PARAM_SERVICE}
-     */
-    @Autowired
-    public UserProfileNotificationController(UserProfileNotificationRepository repository, UserProfileNotificationService service) {
-        super(repository);
-        this.service = service;
-    }
-
+@RequiredArgsConstructor
+@RequestMapping("/users/profiles/notifications")
+public class UserProfileNotificationController {
+    private final UserProfileNotificationRepository repository;
     private final UserProfileNotificationService service;
+    private final NotificationIdentity identity;
 
-    /**
-     * {@value ConstantsDoc#DOC_SAVE}
-     *
-     * @param objectDTO {@value ConstantsDoc#DOC_USED_POST_DATA}
-     * @return ResponseEntity
-     */
-    @TrackTime
-    @PostMapping(value = "/notifications/")
-    @Operation(description = ConstantsSwagger.SWAGGER_SAVE_USER_PROFILE_NOTIFICATION)
-    @Transactional
-    public ResponseEntity<UserProfileNotification> createUserProfileNotification(@Parameter(description = ConstantsDoc.DOC_USED_POST_DATA) @Valid @RequestBody() UserProfileNotificationDTO objectDTO) {
-        return new ResponseEntity<>(service.saveUserProfileNotification(objectDTO), HttpStatus.OK);
-    }
-
-    /**
-     * {@value ConstantsDoc#METHOD_PUT_NOTIFICATION_READ}
-     *
-     * @param id {@value ConstantsDoc#DOC_USED_UPDATE_ID}
-     * @return ResponseEntity
-     */
-    @TrackTime
-    @PutMapping("/notifications/reads/{id}")
-    @Operation(description = ConstantsDoc.METHOD_PUT_NOTIFICATION_READ)
-    @Transactional
-    public ResponseEntity<Boolean> saveUserProfileNotificationRead(@Parameter(description = ConstantsDoc.DOC_USED_UPDATE_ID, required = true) @PathVariable() Long id) {
-        return new ResponseEntity<>(service.saveUserProfileNotificationRead(this.getUserProfileNotificationByPK(id).getBody()), HttpStatus.OK);
-    }
-
-    /**
-     * {@value ConstantsDoc#METHOD_PUT_NOTIFICATION_UNREAD}
-     *
-     * @param id {@value ConstantsDoc#DOC_USED_UPDATE_ID}
-     * @return ResponseEntity
-     */
-    @TrackTime
-    @PutMapping("/notifications/unreads/{id}")
-    @Operation(description = ConstantsDoc.METHOD_PUT_NOTIFICATION_UNREAD)
-    @Transactional
-    public ResponseEntity<Boolean> saveUserProfileNotificationUnread(@Parameter(description = ConstantsDoc.DOC_USED_UPDATE_ID, required = true) @PathVariable() Long id) {
-        return new ResponseEntity<>(service.saveUserProfileNotificationUnread(this.getUserProfileNotificationByPK(id).getBody()), HttpStatus.OK);
-    }
-
-    /**
-     * {@value ConstantsDoc#METHOD_PUT_NOTIFICATION_READ_ALL}
-     *
-     * @return ResponseEntity
-     */
-    @TrackTime
-    @PutMapping("/notifications/reads/all/")
-    @Operation(description = ConstantsDoc.METHOD_PUT_NOTIFICATION_READ_ALL)
-    @Transactional
-    public ResponseEntity<Boolean> saveAllNotificationByUserProfileRead() {
-        return new ResponseEntity<>(service.saveAllNotificationByUserProfileRead(), HttpStatus.OK);
-    }
-
-    /**
-     * {@value ConstantsDoc#DOC_FIND_BY_PK}
-     *
-     * @param id {@value ConstantsDoc#DOC_USED_SEARCH_ID}
-     * @return ResponseEntity
-     */
-    @TrackTime
-    @GetMapping(value = "/notifications/{id}")
-    @Operation(description = ConstantsSwagger.SWAGGER_GET_ALL_USER_PROFILE_NOTIFICATION)
-    public ResponseEntity<UserProfileNotification> getUserProfileNotificationByPK(@Parameter(description = ConstantsDoc.DOC_USED_SEARCH_ID, required = true) @PathVariable() Long id) {
-        UserProfileNotification objectBean = super.findByPK(id);
-        if (objectBean != null) {
-            return new ResponseEntity<>(objectBean, HttpStatus.OK);
-        } else {
-            throw new NotFoundException();
+    private Specification<UserProfileNotification> scope(String search) {
+        NotificationIdentity.Scope scope = identity.current();
+        Specification<UserProfileNotification> owned = (root, query, cb) -> cb.and(
+                cb.equal(root.get("tenantId"), scope.getTenantId()),
+                cb.equal(root.get("recipientProfileId"), scope.getProfileId()));
+        if (search == null || search.isBlank()) return owned;
+        try {
+            Specification<UserProfileNotification> filter = new RSQLParser().parse(search).accept(new CustomRsqlVisitor<>());
+            // Ownership is a separate mandatory AND; an OR in user filters cannot escape it.
+            return owned.and(filter);
+        } catch (RuntimeException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "INVALID_NOTIFICATION_FILTER");
         }
     }
 
-    /**
-     * {@value ConstantsDoc#METHOD_COUNT_ALL_UNREAD_NOTIFICATION}
-     *
-     * @param limit         {@value ConstantsDoc#DOC_USED_LIMIT}
-     * @param search        {@value ConstantsDoc#DOC_USED_FILTERS}
-     * @return ResponseEntity
-     */
-    @TrackTime
-    @GetMapping(value = "/notifications/unreads/count/")
-    @Operation(description = ConstantsDoc.METHOD_COUNT_ALL_UNREAD_NOTIFICATION)
-    public ResponseEntity<Integer> getCountAllNotificationsUnreadByUserProfile(@Parameter(description = ConstantsDoc.DOC_USED_LIMIT, required = true) @RequestHeader() String limit,
-                                                                               @Parameter(description = ConstantsDoc.DOC_USED_FILTERS, required = true) @RequestHeader() String search) {
-        Long idProfile = RequestContext.getContext().getAuthInfo().getIdProfile();
-        if (!search.equalsIgnoreCase("")) {
-            search = search.concat(";");
-        }
-        search = search.concat("idUserProfile==" + idProfile);
-        Page<UserProfileNotification> dataFound = findUserProfileNotificationsPagedByFilters(Integer.parseInt(limit), 0, "id", ConstantsParameters.SEARCH_TYPE_ASC, search).getBody();
-        if (dataFound != null) {
-            return new ResponseEntity<>(dataFound.getNumberOfElements(), HttpStatus.OK);
-        } else {
-            return new ResponseEntity<>(0, HttpStatus.OK);
-        }
+    @GetMapping("/{id}")
+    public UserProfileNotification get(@PathVariable Long id) {
+        return repository.findOne(scope(null).and((root, q, cb) -> cb.equal(root.get("id"), id)))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "NOTIFICATION_NOT_FOUND"));
     }
 
-    /**
-     * {@value ConstantsDoc#DOC_FIND_ALL}
-     *
-     * @param limit         {@value ConstantsDoc#DOC_USED_LIMIT}
-     * @param offset        {@value ConstantsDoc#DOC_USED_OFFSET}
-     * @param orderBy       {@value ConstantsDoc#DOC_USED_ORDER_BY}
-     * @param type          {@value ConstantsDoc#DOC_USED_TYPE_ORDER}
-     * @param search        {@value ConstantsDoc#DOC_USED_FILTERS}
-     * @return ResponseEntity
-     */
-    @TrackTime
-    @GetMapping(value = "/notifications/paged/")
-    @Operation(description = ConstantsSwagger.SWAGGER_GET_USER_PROFILE_NOTIFICATION)
-    public ResponseEntity<Page<UserProfileNotification>> getPagedAllNotificationsByUserProfilePK(@Parameter(description = ConstantsDoc.DOC_USED_LIMIT, required = true) @RequestHeader() String limit,
-                                                                                                 @Parameter(description = ConstantsDoc.DOC_USED_OFFSET, required = true) @RequestHeader() String offset,
-                                                                                                 @Parameter(description = ConstantsDoc.DOC_USED_ORDER_BY, required = true) @RequestHeader() String orderBy,
-                                                                                                 @Parameter(description = ConstantsDoc.DOC_USED_TYPE_ORDER, required = true) @RequestHeader() String type,
-                                                                                                 @Parameter(description = ConstantsDoc.DOC_USED_FILTERS, required = true) @RequestHeader() String search) {
-        Long idProfile = RequestContext.getContext().getAuthInfo().getIdProfile();
-        if (!search.equalsIgnoreCase("")) {
-            search = search.concat(";");
-        }
-        search = search.concat("idUserProfile==" + idProfile);
-        return new ResponseEntity<>(this.findUserProfileNotificationsPagedByFilters(Integer.parseInt(limit), Integer.parseInt(offset), orderBy, type, search).getBody(), HttpStatus.OK);
+    @PostMapping("/")
+    public UserProfileNotification create(@Valid @RequestBody UserProfileNotificationDTO dto) {
+        return service.saveUserProfileNotification(dto);
     }
 
-    /**
-     * {@value ConstantsDoc#DOC_FIND_BY_FILTERS}
-     *
-     * @param orderBy {@value ConstantsDoc#DOC_USED_ORDER_BY}
-     * @param type    {@value ConstantsDoc#DOC_USED_TYPE_ORDER}
-     * @param search  {@value ConstantsDoc#DOC_USED_FILTERS}
-     * @return ResponseEntity
-     */
-    @TrackTime
-    @GetMapping(value = "/notifications/search/")
-    @Operation(description = ConstantsSwagger.SWAGGER_SEARCH_USER_PROFILE_NOTIFICATION)
-    public ResponseEntity<List<UserProfileNotification>> findUserProfileNotificationsByFilters(@Parameter(description = ConstantsDoc.DOC_USED_ORDER_BY) @RequestHeader(required = false) String orderBy,
-                                                                                               @Parameter(description = ConstantsDoc.DOC_USED_TYPE_ORDER) @RequestHeader(required = false) String type,
-                                                                                               @Parameter(description = ConstantsDoc.DOC_USED_FILTERS) @RequestHeader(required = false) String search) {
-        return new ResponseEntity<>(super.findByFilters(orderBy, type, search, UserProfileNotification.class), HttpStatus.OK);
-    }
-
-    /**
-     * {@value ConstantsDoc#DOC_FIND_BY_FILTERS_PAGED}
-     *
-     * @param limit   {@value ConstantsDoc#DOC_USED_LIMIT}
-     * @param offset  {@value ConstantsDoc#DOC_USED_OFFSET}
-     * @param orderBy {@value ConstantsDoc#DOC_USED_ORDER_BY}
-     * @param type    {@value ConstantsDoc#DOC_USED_TYPE_ORDER}
-     * @param search  {@value ConstantsDoc#DOC_USED_FILTERS}
-     * @return ResponseEntity
-     */
-    @TrackTime
-    @GetMapping(value = "/notifications/search/paged/")
-    @Operation(description = ConstantsSwagger.SWAGGER_SEARCH_PAGED_USER_PROFILE_NOTIFICATION)
-    public ResponseEntity<Page<UserProfileNotification>> findUserProfileNotificationsPagedByFilters(@Parameter(description = ConstantsDoc.DOC_USED_LIMIT) @RequestHeader(required = false) Integer limit,
-                                                                                                    @Parameter(description = ConstantsDoc.DOC_USED_OFFSET) @RequestHeader(required = false) Integer offset,
-                                                                                                    @Parameter(description = ConstantsDoc.DOC_USED_ORDER_BY) @RequestHeader(required = false) String orderBy,
-                                                                                                    @Parameter(description = ConstantsDoc.DOC_USED_TYPE_ORDER) @RequestHeader(required = false) String type,
-                                                                                                    @Parameter(description = ConstantsDoc.DOC_USED_FILTERS) @RequestHeader(required = false) String search) {
-        return new ResponseEntity<>(super.findPaged(limit, offset, orderBy, type, search, UserProfileNotification.class), HttpStatus.OK);
-    }
-
-    /**
-     * {@value ConstantsDoc#DOC_UPDATE}
-     *
-     * @param objectDTO {@value ConstantsDoc#DOC_USED_UPDATE_DATA}
-     * @return ResponseEntity
-     */
-    @TrackTime
-    @PutMapping("/notifications/items/")
-    @Operation(description = ConstantsSwagger.SWAGGER_UPDATE_USER_PROFILE_NOTIFICATION)
+    @DeleteMapping("/{id}")
     @Transactional
-    public ResponseEntity<Boolean> updateNotificationsItemData(@Parameter(description = ConstantsDoc.DOC_USED_UPDATE_DATA) @Valid @RequestBody ItemNotificationUpdateDTO objectDTO) {
-        return new ResponseEntity<>(service.updateNotificationsItemData(objectDTO), HttpStatus.OK);
+    public Boolean delete(@PathVariable Long id) { repository.delete(get(id)); return true; }
+
+    @PutMapping("/reads/{id}")
+    @Transactional
+    public Boolean read(@PathVariable Long id) { return service.saveUserProfileNotificationRead(get(id)); }
+
+    @PutMapping("/unreads/{id}")
+    @Transactional
+    public Boolean unread(@PathVariable Long id) { return service.saveUserProfileNotificationUnread(get(id)); }
+
+    @PutMapping("/reads/all/")
+    @Transactional
+    public Boolean readAll() { return service.saveAllNotificationByUserProfileRead(); }
+
+    @GetMapping("/unreads/count/")
+    public long count(@RequestHeader(required = false) String search) {
+        return repository.count(scope(search).and((root, q, cb) -> cb.equal(root.get("read"), "0")));
     }
 
-    /**
-     * {@value ConstantsDoc#METHOD_DELETE_NOTIFICATION}
-     *
-     * @param itemJcrUUID {@value ConstantsDoc#DOC_USED_DELETE_ID}
-     * @return ResponseEntity
-     */
-    @TrackTime
-    @DeleteMapping(value = "/notifications/items/")
-    @Operation(description = ConstantsDoc.METHOD_DELETE_NOTIFICATION)
-    public ResponseEntity<Boolean> deleteNotificationsByJcrUUID(@Parameter(description = ConstantsDoc.DOC_USED_DELETE_ID, required = true) @RequestHeader() String itemJcrUUID) {
-        return new ResponseEntity<>(service.deleteNotificationsByJcrUUID(itemJcrUUID), HttpStatus.OK);
+    @GetMapping({"/paged/", "/search/paged/"})
+    public Page<UserProfileNotification> paged(
+            @RequestHeader(defaultValue = "20") int limit,
+            @RequestHeader(defaultValue = "0") int offset,
+            @RequestHeader(defaultValue = "id") String orderBy,
+            @RequestHeader(defaultValue = "ASC") String type,
+            @RequestHeader(required = false) String search) {
+        if (limit < 1 || limit > 1000 || offset < 0) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "INVALID_PAGE");
+        return repository.findAll(scope(search), PageRequest.of(offset, limit, sort(orderBy, type)));
     }
 
+    @GetMapping({"/", "/search/"})
+    public List<UserProfileNotification> search(
+            @RequestHeader(defaultValue = "id") String orderBy,
+            @RequestHeader(defaultValue = "ASC") String type,
+            @RequestHeader(required = false) String search) {
+        return repository.findAll(scope(search), sort(orderBy, type));
+    }
+
+    private Sort sort(String field, String direction) {
+        if (!Set.of("id", "creationDate", "read", "message", "itemTitle").contains(field)
+                || !Set.of("ASC", "DESC").contains(direction.toUpperCase()))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "INVALID_SORT");
+        return Sort.by(Sort.Direction.fromString(direction), field);
+    }
+
+    @PutMapping("/items/")
+    public Boolean updateItem(@Valid @RequestBody ItemNotificationUpdateDTO dto) { return service.updateNotificationsItemData(dto); }
+
+    @DeleteMapping("/items/")
+    public Boolean deleteItem(@RequestHeader String itemJcrUUID) { return service.deleteNotificationsByJcrUUID(itemJcrUUID); }
 }

@@ -89,3 +89,10 @@
 - [Contratto rinomina Sinergia/CSA](approved-sinergia-rename-contract.md) — nomi canonici approvati per la nuova installazione; rileggere il documento prima di implementare.
 - [Prima installazione PostgreSQL](postgresql-first-install.md) — SQL autorevole, niente DDL automatico all'avvio; seed widget dalle organizzazioni, non dalle entità già presenti.
 - [Aggiornamenti parziali Mongo](mongo-partial-null-updates.md) — null omesso conserva il valore precedente; normalizzare la collection in scrittura come in lettura e verificare rileggendo.
+- [Documentazione centralizzata](documentation-location.md) — contenuti in sinergia-wiki; nei moduli solo README di rinvio.
+- [Engine e cataloghi](engine-endpoint-and-catalog-identity.md) — URL esplicito per ambiente, identità engine per cataloghi e preferenze; UI statica da ricostruire prima del browser.
+- [Processi orfani dei workflow](orphan-workflow-processes.md) — porte occupate e vecchie istanze HTTP dopo la ripresa: correlare PID e workflow prima del debug.
+- [Navigazione Admin](admin-navigation-boundaries.md) — accessi diretti a ruoli applicativi e utenti; le loro liste non mostrano il menu dell'organigramma.
+- [Favicon dei front-end](frontend-favicon-source.md) — usare in entrambi i front-end l'asset `assets/ico/sinergia-icon.ico`, come richiesto dall'utente.
+- [Welcome login Client](client-login-welcome-art.md) — sfondo illustrato e scritta PNG devono apparire nella login, inclusi nella build anche su mobile.
+- [UI della preview](default-preview-ui.md) — la preview deve mostrare il Client UI; mantenere l'Admin accessibile separatamente.

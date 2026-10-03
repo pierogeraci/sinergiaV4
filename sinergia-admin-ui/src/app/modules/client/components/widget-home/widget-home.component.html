@@ -20,6 +20,24 @@
 
             <!-- Shortcut Boxes -->
             <div class="row g-3">
+              <div class="col-md-4 col-12">
+                <button type="button" class="border rounded-3 p-3 h-100 w-100 bg-white text-start d-flex align-items-start gap-3 zs-hover-card zs-cursor--pointer" (click)="goToApplicationRoles()">
+                  <mat-icon class="zs-text-color--carbongray zs-font-size--24">admin_panel_settings</mat-icon>
+                  <div>
+                    <div class="zs-font-weight--700">{{ 'header.application-role' | translate }}</div>
+                  </div>
+                </button>
+              </div>
+
+              <div class="col-md-4 col-12">
+                <button type="button" class="border rounded-3 p-3 h-100 w-100 bg-white text-start d-flex align-items-start gap-3 zs-hover-card zs-cursor--pointer" (click)="goToUsers()">
+                  <mat-icon class="zs-text-color--carbongray zs-font-size--24">manage_accounts</mat-icon>
+                  <div>
+                    <div class="zs-font-weight--700">{{ 'header.user' | translate }}</div>
+                  </div>
+                </button>
+              </div>
+
               <!-- Box 1: Entità -->
               <div class="col-md-4 col-12">
                 <div class="border rounded-3 p-3 h-100 d-flex align-items-start gap-3 zs-hover-card zs-cursor--pointer" (click)="goToEntityList()">

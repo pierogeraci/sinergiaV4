@@ -71,6 +71,7 @@ public class RestTemplateB2B extends BaseRestTemplateB2B {
             copyHeaderIfPresent(currentRequest, requestHeaders, headerProfile);
             copyHeaderIfPresent(currentRequest, requestHeaders, headerRole);
             copyHeaderIfPresent(currentRequest, requestHeaders, headerGroup);
+            copyHeaderIfPresent(currentRequest, requestHeaders, HttpHeaders.AUTHORIZATION);
         }
 
         return requestHeaders;

@@ -148,6 +148,7 @@ export class SinergiaWidgetHistoryMyActivitiesComponent implements OnInit, OnDes
    * Get History my activities list
    */
   getHistoriesPaged(): void {
+    if (this.isLoading) { return; }
     if (this.config && this.entitysState) {
       // set condition for view spinner
       this.isLoading = true;
@@ -176,6 +177,7 @@ export class SinergiaWidgetHistoryMyActivitiesComponent implements OnInit, OnDes
    * @param {IHistories} activity
    */
   doViewItemDetails(activity: IHistories): void {
+    if (!activity.idDataAssociated || !activity.additionalData?.entityJcrName) { return; }
     this._zStoreSrv.bufferCurrentState();
 
     // set in the store id item & id entity to view
@@ -201,7 +203,7 @@ export class SinergiaWidgetHistoryMyActivitiesComponent implements OnInit, OnDes
         const scrollLocation = event.target.scrollTop; // how far user scrolled
 
         const bufferLimit = tableScrollHeight - tableViewHeight - SCROLL_BUFFER;
-        if (scrollLocation > bufferLimit && !this.isLoading) {
+        if (scrollLocation > bufferLimit && !this.isLoading && !this.loadError) {
           if (!this.updateListParams('next')) {
             return;
           }

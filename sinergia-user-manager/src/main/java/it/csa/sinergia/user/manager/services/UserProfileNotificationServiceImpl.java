@@ -40,35 +40,33 @@ public class UserProfileNotificationServiceImpl implements UserProfileNotificati
      * @param userProfileRepository {@value ConstantsDoc#DOC_USED_REPOSITORY}
      */
     @Autowired
-    public UserProfileNotificationServiceImpl(UserProfileNotificationRepository repository, UserRepository userRepository, UserProfileRepository userProfileRepository) {
+    public UserProfileNotificationServiceImpl(UserProfileNotificationRepository repository, UserRepository userRepository, NotificationIdentity identity) {
         this.repository = repository;
         this.userRepository = userRepository;
-        this.userProfileRepository = userProfileRepository;
+        this.identity = identity;
     }
     
     private final UserProfileNotificationRepository repository;
     
     private final UserRepository userRepository;
     
-    private final UserProfileRepository userProfileRepository;
+    private final NotificationIdentity identity;
 
     @Override
     public UserProfileNotification saveUserProfileNotification(UserProfileNotificationDTO objectDTO) {
-        Long idOrganization = RequestContext.getContext().getFrameworkServerConfig().getIdOrganization();
-        UserProfileNotification objectBean;
-        // Controllo che esista il Utente che ha inviato la Notifica ed il Profilo Utente che riceve la notifica
-        User userObject = userRepository.getUserByJcrUUIDEqualsAndIdOrganizationEquals(objectDTO.getUserJcrUUIDNotificationSender(), idOrganization);
-        UserProfile userProfileObject = userProfileRepository.getUserProfileByJcrUUIDEqualsAndIdOrganizationEquals(objectDTO.getUserProfileJcrUUID(), idOrganization);
-        if (userObject != null && userProfileObject != null) {
-            objectBean = repository.save(this.setBeanFromDTO(objectDTO, userProfileObject.getId(), userObject.getId()));
-        } else {
-            throw new PreconditionFailedException();
-        }
-        return objectBean;
+        NotificationIdentity.Scope recipient = identity.recipient(objectDTO.getUserProfileJcrUUID(), objectDTO.getUserJcrUUIDNotificationSender());
+        // The SQL sender is optional display enrichment, never an identity prerequisite.
+        var config = RequestContext.getContext().getFrameworkServerConfig();
+        User userObject = config == null ? null : userRepository.getUserByJcrUUIDEqualsAndIdOrganizationEquals(recipient.getUserId(), config.getIdOrganization());
+        UserProfileNotification bean = setBeanFromDTO(objectDTO, recipient.getProfileId(), userObject == null ? null : userObject.getId());
+        bean.setTenantId(recipient.getTenantId());
+        bean.setSenderEngineUserId(recipient.getUserId());
+        return repository.save(bean);
     }
 
     @Override
     public Boolean saveUserProfileNotificationRead(UserProfileNotification objectBean) {
+        assertOwned(objectBean);
         objectBean.setRead(Constants.IS_ACTIVE.getValue());
         repository.save(objectBean);
         return Boolean.TRUE;
@@ -76,6 +74,7 @@ public class UserProfileNotificationServiceImpl implements UserProfileNotificati
 
     @Override
     public Boolean saveUserProfileNotificationUnread(UserProfileNotification objectBean) {
+        assertOwned(objectBean);
         objectBean.setRead(Constants.NOT_ACTIVE.getValue());
         repository.save(objectBean);
         return Boolean.TRUE;
@@ -84,7 +83,8 @@ public class UserProfileNotificationServiceImpl implements UserProfileNotificati
     @Override
     @Transactional
     public Boolean saveAllNotificationByUserProfileRead() {
-        List<UserProfileNotification> userProfileNotificationList = repository.getAllByIdUserProfileEquals(RequestContext.getContext().getAuthInfo().getIdProfile());
+        NotificationIdentity.Scope scope = identity.current();
+        List<UserProfileNotification> userProfileNotificationList = repository.findAllByTenantIdAndRecipientProfileId(scope.getTenantId(), scope.getProfileId());
         for (UserProfileNotification userProfileNotification : userProfileNotificationList) {
             this.saveUserProfileNotificationRead(userProfileNotification);
         }
@@ -93,7 +93,7 @@ public class UserProfileNotificationServiceImpl implements UserProfileNotificati
 
     @Override
     public Boolean updateNotificationsItemData(ItemNotificationUpdateDTO objectDTO) {
-        List<UserProfileNotification> itemsNotifications = repository.getAllByItemJcrUUIDEquals(objectDTO.getItemJcrUUID());
+        List<UserProfileNotification> itemsNotifications = ownItemNotifications(objectDTO.getItemJcrUUID());
         for (UserProfileNotification objectBean : itemsNotifications) {
             repository.save(this.setBeanFromItemDTO(objectBean, objectDTO));
         }
@@ -102,7 +102,7 @@ public class UserProfileNotificationServiceImpl implements UserProfileNotificati
 
     @Override
     public Boolean deleteNotificationsByJcrUUID(String itemJcrUUID) {
-        List<UserProfileNotification> userProfileNotificationList = repository.getAllByItemJcrUUIDEquals(itemJcrUUID);
+        List<UserProfileNotification> userProfileNotificationList = ownItemNotifications(itemJcrUUID);
         for (UserProfileNotification userProfileNotification : userProfileNotificationList) {
             delete(userProfileNotification);
         }
@@ -111,14 +111,14 @@ public class UserProfileNotificationServiceImpl implements UserProfileNotificati
 
     @Override
     public Boolean deleteUserProfile(UserProfile userProfile) {
-        List<UserProfileNotification> userProfileNotificationList = repository.getAllByIdUserProfileEquals(userProfile.getId());
-        return deleteAll(userProfileNotificationList);
+        // Historical notifications are not coupled to deletion of legacy SQL profiles.
+        return Boolean.TRUE;
     }
 
     @Override
     public Boolean deleteUser(User user) {
-        List<UserProfileNotification> userProfileNotificationList = repository.getAllByUserNotificationSenderEquals(user);
-        return deleteAll(userProfileNotificationList);
+        // Keep historical sender identity even if the SQL mirror is removed.
+        return Boolean.TRUE;
     }
 
     private Boolean deleteAll(List<UserProfileNotification> userProfileNotificationList) {
@@ -134,13 +134,13 @@ public class UserProfileNotificationServiceImpl implements UserProfileNotificati
         return Boolean.TRUE;
     }
 
-    private UserProfileNotification setBeanFromDTO(UserProfileNotificationDTO objectDTO, Long idUserProfile, Long idUserNotificationSender) {
+    private UserProfileNotification setBeanFromDTO(UserProfileNotificationDTO objectDTO, String profileId, Long idUserNotificationSender) {
         UserProfileNotification objectBean = new UserProfileNotification();
         objectBean.setCreationDate(LocalDateTime.ofInstant(new Date().toInstant(), ZoneId.systemDefault()));
         objectBean.setEntityJcrName(objectDTO.getEntityJcrName());
         objectBean.setEntityColor(objectDTO.getEntityColor());
         objectBean.setEntityLabelMultilingual(objectDTO.getEntityLabelMultilingual() != null ? Utils.getMultilingualText(objectDTO.getEntityLabelMultilingual()) : null);
-        objectBean.setIdUserProfile(idUserProfile);
+        objectBean.setRecipientProfileId(profileId);
         objectBean.setItemTitle(objectDTO.getItemTitle());
         objectBean.setItemJcrUUID(objectDTO.getItemJcrUUID());
         objectBean.setIdUserNotificationSender(idUserNotificationSender);
@@ -152,6 +152,18 @@ public class UserProfileNotificationServiceImpl implements UserProfileNotificati
     private UserProfileNotification setBeanFromItemDTO(UserProfileNotification objectBean, ItemNotificationUpdateDTO objectDTO) {
         objectBean.setItemTitle(objectDTO.getItemTitle());
         return objectBean;
+    }
+
+    private void assertOwned(UserProfileNotification bean) {
+        NotificationIdentity.Scope scope = identity.current();
+        if (!scope.getTenantId().equals(bean.getTenantId()) || !scope.getProfileId().equals(bean.getRecipientProfileId()))
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND, "NOTIFICATION_NOT_FOUND");
+    }
+
+    private List<UserProfileNotification> ownItemNotifications(String itemId) {
+        NotificationIdentity.Scope scope = identity.current();
+        return repository.findAllByTenantIdAndRecipientProfileId(scope.getTenantId(), scope.getProfileId())
+                .stream().filter(n -> java.util.Objects.equals(itemId, n.getItemJcrUUID())).collect(java.util.stream.Collectors.toList());
     }
 
 }

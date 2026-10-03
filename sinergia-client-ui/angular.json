@@ -34,10 +34,7 @@
                 "output": "assets",
                 "ignore": [
                   "**/backup/**",
-                  "**/sinergia-logo*",
-                  "**/sinergia-welcome*",
-                  "**/LogoSinergia.svg",
-                  "**/sinergia-icon.ico"
+                  "**/sinergia-logo*"
                 ]
               },
               "src/mock",
@@ -130,10 +127,7 @@
                 "output": "assets",
                 "ignore": [
                   "**/backup/**",
-                  "**/sinergia-logo*",
-                  "**/sinergia-welcome*",
-                  "**/LogoSinergia.svg",
-                  "**/sinergia-icon.ico"
+                  "**/sinergia-logo*"
                 ]
               },
               "src/mock"

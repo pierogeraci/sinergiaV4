@@ -85,6 +85,8 @@ public class RestTemplateB2B extends BaseRestTemplateB2B {
             copyHeaderIfPresent(currentRequest, requestHeaders, headerGroup);
             copyHeaderIfPresent(currentRequest, requestHeaders,headerUserId);
             copyHeaderIfPresent(currentRequest, requestHeaders, headerTraceId);
+            copyHeaderIfPresent(currentRequest, requestHeaders, HttpHeaders.AUTHORIZATION);
+            copyHeaderIfPresent(currentRequest, requestHeaders, "x-internal-api-key");
         }
 
         return requestHeaders;

@@ -18,6 +18,9 @@ import java.util.List;
  */
 public interface MyLogUserRepository extends BaseAbstractRepository<MyLogUser, Long> {
 
+    org.springframework.data.domain.Page<MyLogUser> findByTenantIdAndEngineProfileIdAndFlagDelete(
+            String tenantId, String profileId, String flagDelete, org.springframework.data.domain.Pageable pageable);
+
     /**
      * {@value ConstantsDoc#DOC_FIND_BY_FILTERS}
      *

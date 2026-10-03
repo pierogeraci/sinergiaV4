@@ -16,17 +16,19 @@
       <!-- Sidenav del modulo entity manage -->
       <div class="w-100 zs-height--sidenav">
         <mat-drawer-container
-          class="zs-height--drawer-container zs-sidenav--show-closed border-top h-100 overflow-hidden"
+          class="zs-height--drawer-container border-top h-100 overflow-hidden"
+          [class.zs-sidenav--show-closed]="showOrganizationChartMenu"
           [hasBackdrop]="screenWidth < 768 ? true : null" >
                     <!-- BUTTON OPEN CLOSE SIDENAV -->
             <div
+              *ngIf="showOrganizationChartMenu"
               class="zs-bg-seashell zs-height--56 ms-2 mt-3 position-sticky zs-top--8 start-0 zs-ml--less4 zs-width--24 float-start d-flex align-items-center zs-text-color--carbongray zs-cursor--pointer"
               (click)="opened = !opened">
               <mat-icon *ngIf="opened">chevron_right</mat-icon>
               <mat-icon *ngIf="!opened">chevron_left</mat-icon>
             </div>
           <!--  SIDENAV -->
-          <mat-drawer #drawer [mode]="getSidenavMode()" [opened]="opened" class="overflow-hidden mb-3">
+          <mat-drawer *ngIf="showOrganizationChartMenu" #drawer [mode]="getSidenavMode()" [opened]="opened" class="overflow-hidden mb-3">
 <!--            menu-->
             <app-organization-chart-menu [opened]="opened" (setMenu)="opened = !opened"></app-organization-chart-menu>
           </mat-drawer>

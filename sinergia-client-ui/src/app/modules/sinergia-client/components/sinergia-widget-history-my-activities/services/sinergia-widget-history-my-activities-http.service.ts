@@ -53,7 +53,7 @@ export class SinergiaWidgetHistoryMyActivitiesHttpService {
           return response.data;
         }),
         catchError(err => {
-          if (!!err.error.messageMultilingual && !!err.error.messageMultilingual[this.zLocaleSrv.getCurrentLanguage()]) {
+          if (err?.error?.messageMultilingual?.[this.zLocaleSrv.getCurrentLanguage()]) {
             this._zUtilitiesSrv.viewSnackBar('error', err.error.messageMultilingual);
           }
           return throwError(err);

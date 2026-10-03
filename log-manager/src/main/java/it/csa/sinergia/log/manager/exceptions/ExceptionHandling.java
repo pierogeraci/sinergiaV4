@@ -25,6 +25,12 @@ import java.util.List;
 @ControllerAdvice
 public class ExceptionHandling {
 
+    @ExceptionHandler(org.springframework.web.server.ResponseStatusException.class)
+    public ResponseEntity<Object> historyStatus(org.springframework.web.server.ResponseStatusException exception) {
+        return ResponseEntity.status(exception.getStatus()).body(java.util.Map.of(
+                "code", exception.getStatus().value(), "message", exception.getReason()));
+    }
+
     @ExceptionHandler(BadRequestException.class)
     public ResponseEntity<FaultResponse> badRequestException(BadRequestException ex) {
         log.error("{}", ex.getMessage());

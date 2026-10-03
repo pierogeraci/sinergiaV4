@@ -50,6 +50,12 @@ public class MyHistoricalLogUser {
     @Column(name = "ide_pfl_utn")
     private Long idUserProfile;
 
+    @Column(name = "tenant_id", length = 100)
+    private String tenantId;
+
+    @Column(name = "engine_profile_id", length = 24)
+    private String engineProfileId;
+
     /**
      * {@value ConstantsDoc#DOC_FIELD_ATTRIBUTE} userName {@value ConstantsDoc#DOC_FIELD_HISTORICAL_LOG}
      */
@@ -62,6 +68,8 @@ public class MyHistoricalLogUser {
      */
     @Schema(description = ConstantsSwagger.SWAGGER_FIELD_LOG_CREATION_DATE)
     @Column(name = "tms_cre", nullable = false, length = 29)
+    @com.fasterxml.jackson.annotation.JsonFormat(shape = com.fasterxml.jackson.annotation.JsonFormat.Shape.STRING,
+            pattern = "yyyy-MM-dd'T'HH:mm:ss")
     private LocalDateTime creationDate;
 
     /**

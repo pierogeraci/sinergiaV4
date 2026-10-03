@@ -19,10 +19,10 @@
 
         <!-- Avatar  -->
         <div class="zs-align-items--center-o-v">
-          <img *ngIf="!!notification.userNotificationSender.fileAvatar" [src]="notification.userNotificationSender.fileAvatar" class="zs-size--48 rounded-circle">
-          <div *ngIf="!notification.userNotificationSender.fileAvatar"
+          <img *ngIf="!!notification.userNotificationSender?.fileAvatar" [src]="notification.userNotificationSender?.fileAvatar" class="zs-size--48 rounded-circle">
+          <div *ngIf="!notification.userNotificationSender?.fileAvatar"
                class="zs-size--48 rounded-circle d-flex justify-content-center align-items-center zs-bg-darkblue"
-               matTooltip="{{notification.userNotificationSender.username}}"
+               matTooltip="{{notification.userNotificationSender?.username || notification.senderEngineUserId}}"
                matTooltipPosition="right">
             <mat-icon class="zs-bg-darkblue zs-borders__border-radius--50 zs-box-sizing--unset zs-text-color--white sinergia-cursor--default">
               person_outline

@@ -330,7 +330,7 @@ sinergia-lookup-create-new .sinergia-container__router-outler {
 
 /* Background & Immagini per welcome component*/
 .sinergia-welcome__background {
-  background-image: linear-gradient(135deg, #f1f5f9, #dbeafe);
+  background-image: url('/assets/images/sinergia-welcome.jpg');
   background-repeat: no-repeat;
   background-size: cover;
   background-position: center bottom;
@@ -1111,6 +1111,26 @@ sinergia-lookup-create-new .sinergia-item-header__input--subtitle-container {
 
 .sinergia-image__login-logo {
   height: 60px;
+}
+
+.sinergia-image__login-logo--brand {
+  width: 290px;
+  max-width: 100%;
+}
+
+.sinergia-image__login-logo--brand,
+.sinergia-image__header-logo {
+  background: url('/assets/images/LogoSinergia.svg') center / contain no-repeat;
+}
+
+.sinergia-image__header-logo {
+  display: inline-block;
+  width: 193px;
+  max-width: 100%;
+  height: 40px;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
 }
 
 .sinergia-image__welcome-logo {

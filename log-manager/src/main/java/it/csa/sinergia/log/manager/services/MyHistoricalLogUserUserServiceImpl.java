@@ -91,6 +91,8 @@ public class MyHistoricalLogUserUserServiceImpl implements MyHistoricalLogUserSe
         myHistoricalLogUser.setSystem(myLogUser.getSystem());
         myHistoricalLogUser.setIdOwner(myLogUser.getIdOwner());
         myHistoricalLogUser.setIdUserProfile(myLogUser.getIdUserProfile());
+        myHistoricalLogUser.setTenantId(myLogUser.getTenantId());
+        myHistoricalLogUser.setEngineProfileId(myLogUser.getEngineProfileId());
         myHistoricalLogUser.setUsername(myLogUser.getUsername());
         myHistoricalLogUser.setCreationDate(myLogUser.getCreationDate());
         myHistoricalLogUser.setLevel(myLogUser.getLevel());

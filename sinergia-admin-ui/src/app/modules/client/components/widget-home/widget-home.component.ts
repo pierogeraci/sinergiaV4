@@ -4,6 +4,7 @@ import {Router} from '@angular/router';
 // services
 import {SecondHeaderService} from '../../../shared/components/widget-second-header/services/second-header.service';
 import {KeycloakService} from '../../../shared/services/keycloak.service';
+import {APPLICATION_ROLE_LIST_PATH, USER_LIST_PATH} from '../../../shared/models/settings';
 
 @Component({
   selector: 'app-widget-home',
@@ -43,6 +44,14 @@ export class WidgetHomeComponent implements OnInit {
    */
   goToOrganizationChart() {
     this._router.navigate(['organization-chart/home']);
+  }
+
+  goToApplicationRoles() {
+    this._router.navigate(['organization-chart', APPLICATION_ROLE_LIST_PATH]);
+  }
+
+  goToUsers() {
+    this._router.navigate(['organization-chart', USER_LIST_PATH]);
   }
 
   /**

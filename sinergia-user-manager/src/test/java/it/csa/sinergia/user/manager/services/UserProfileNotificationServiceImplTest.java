@@ -1,159 +1,68 @@
 package it.csa.sinergia.user.manager.services;
 
-import it.csa.sinergia.user.manager.model.User;
-import it.csa.sinergia.user.manager.model.UserProfile;
-import it.csa.sinergia.user.manager.model.UserProfileNotification;
+import it.csa.sinergia.user.manager.model.*;
 import it.csa.sinergia.user.manager.model.dto.UserProfileNotificationDTO;
-import it.csa.sinergia.user.manager.repository.UserProfileNotificationRepository;
-import it.csa.sinergia.user.manager.repository.UserProfileRepository;
-import it.csa.sinergia.user.manager.repository.UserRepository;
-import it.csa.sinergia.user.manager.utils.Constants;
-import it.csa.sinergia.utils.exceptions.PreconditionFailedException;
+import it.csa.sinergia.user.manager.repository.*;
 import it.csa.sinergia.utils.model.FrameworkServerConfigDTO;
 import it.csa.sinergia.utils.utils.RequestContext;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
+import org.junit.jupiter.api.*;
+import org.springframework.web.server.ResponseStatusException;
+import static org.assertj.core.api.Assertions.*;
+import static org.mockito.Mockito.*;
+import static org.mockito.ArgumentMatchers.*;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
-
-/**
- * Copre la persistenza delle notifiche interne in zoon-user-manager.
- */
 class UserProfileNotificationServiceImplTest {
-
-    private static final Long ID_ORGANIZATION = 1L;
-    private static final String SENDER_UUID = "11111111-1111-1111-1111-111111111111";
-    private static final String RECEIVER_UUID = "22222222-2222-2222-2222-222222222222";
-
-    private UserProfileNotificationRepository repository;
-    private UserRepository userRepository;
-    private UserProfileRepository userProfileRepository;
-    private UserProfileNotificationServiceImpl service;
-
-    @BeforeEach
-    void setUp() {
-        repository = mock(UserProfileNotificationRepository.class);
-        userRepository = mock(UserRepository.class);
-        userProfileRepository = mock(UserProfileRepository.class);
-        service = new UserProfileNotificationServiceImpl(repository, userRepository, userProfileRepository);
-
-        FrameworkServerConfigDTO frameworkServerConfig = new FrameworkServerConfigDTO();
-        frameworkServerConfig.setIdOrganization(ID_ORGANIZATION);
-        RequestContext.getContext().setFrameworkServerConfig(frameworkServerConfig);
-
-        when(repository.save(any(UserProfileNotification.class))).thenAnswer(invocation -> invocation.getArgument(0));
+    UserProfileNotificationRepository repo;
+    NotificationIdentity identity;
+    UserProfileNotificationServiceImpl service;
+    NotificationIdentity.Scope scope;
+    @BeforeEach void setup() {
+        repo = mock(UserProfileNotificationRepository.class);
+        identity = mock(NotificationIdentity.class);
+        service = new UserProfileNotificationServiceImpl(repo, mock(UserRepository.class), identity);
+        scope = new NotificationIdentity.Scope();
+        scope.setTenantId("tenant-a"); scope.setProfileId("0123456789abcdef01234567"); scope.setUserId("sender");
+        when(identity.current()).thenReturn(scope);
+        when(identity.recipient(anyString(), anyString())).thenReturn(scope);
+        when(repo.save(any())).thenAnswer(i -> i.getArgument(0));
+        FrameworkServerConfigDTO config = new FrameworkServerConfigDTO(); config.setIdOrganization(1L);
+        RequestContext.getContext().setFrameworkServerConfig(config);
     }
-
-    @AfterEach
-    void tearDown() {
-        RequestContext.clear();
-    }
-
-    private UserProfileNotificationDTO notificaConItem() {
+    @AfterEach void clear() { RequestContext.clear(); }
+    @Test void createsWithoutAnyNumericProfileOrSenderMirror() {
         UserProfileNotificationDTO dto = new UserProfileNotificationDTO();
-        dto.setUserJcrUUIDNotificationSender(SENDER_UUID);
-        dto.setUserProfileJcrUUID(RECEIVER_UUID);
-        dto.setMessage("Documento assegnato");
-        dto.setItemJcrUUID("651f2c9b7d2e4a0001a2b3c4");
-        dto.setItemTitle("Fattura 2026/001");
-        dto.setEntityJcrName("sinergiaDoc");
-        dto.setEntityLabelMultilingual("{\"it\":\"Documento\",\"en\":\"Document\"}");
-        dto.setEntityColor("#123456");
-        return dto;
+        dto.setUserProfileJcrUUID(scope.getProfileId()); dto.setUserJcrUUIDNotificationSender("sender");
+        dto.setMessage("Test"); dto.setItemJcrUUID("item"); dto.setItemTitle("Title");
+        UserProfileNotification n = service.saveUserProfileNotification(dto);
+        assertThat(n.getTenantId()).isEqualTo("tenant-a");
+        assertThat(n.getRecipientProfileId()).isEqualTo(scope.getProfileId());
+        assertThat(n.getSenderEngineUserId()).isEqualTo("sender");
+        assertThat(n.getRead()).isEqualTo("0");
+        assertThat(n.getItemJcrUUID()).isEqualTo("item");
+        assertThat(n.getItemTitle()).isEqualTo("Title");
     }
-
-    private void mittenteEDestinatarioEsistenti() {
-        User sender = new User();
-        sender.setId(10L);
-        UserProfile receiver = new UserProfile();
-        receiver.setId(20L);
-        when(userRepository.getUserByJcrUUIDEqualsAndIdOrganizationEquals(SENDER_UUID, ID_ORGANIZATION)).thenReturn(sender);
-        when(userProfileRepository.getUserProfileByJcrUUIDEqualsAndIdOrganizationEquals(RECEIVER_UUID, ID_ORGANIZATION)).thenReturn(receiver);
+    @Test void rejectsInvalidRecipientBeforeSaving() {
+        when(identity.recipient(anyString(), anyString())).thenThrow(new ResponseStatusException(org.springframework.http.HttpStatus.FORBIDDEN));
+        UserProfileNotificationDTO dto = new UserProfileNotificationDTO(); dto.setUserProfileJcrUUID("invalid"); dto.setUserJcrUUIDNotificationSender("sender");
+        assertThatThrownBy(() -> service.saveUserProfileNotification(dto)).isInstanceOf(ResponseStatusException.class);
+        verify(repo, never()).save(any());
     }
-
-    @Test
-    @DisplayName("La notifica con link viene salvata non letta conservando itemJcrUUID e dati entità")
-    void salvaNotificaConLinkAllItem() {
-        mittenteEDestinatarioEsistenti();
-
-        service.saveUserProfileNotification(notificaConItem());
-
-        ArgumentCaptor<UserProfileNotification> captor = ArgumentCaptor.forClass(UserProfileNotification.class);
-        verify(repository).save(captor.capture());
-        UserProfileNotification salvata = captor.getValue();
-        assertThat(salvata.getIdUserNotificationSender()).isEqualTo(10L);
-        assertThat(salvata.getIdUserProfile()).isEqualTo(20L);
-        assertThat(salvata.getItemJcrUUID()).isEqualTo("651f2c9b7d2e4a0001a2b3c4");
-        assertThat(salvata.getItemTitle()).isEqualTo("Fattura 2026/001");
-        assertThat(salvata.getEntityJcrName()).isEqualTo("sinergiaDoc");
-        assertThat(salvata.getEntityColor()).isEqualTo("#123456");
-        assertThat(salvata.getRead()).isEqualTo(Constants.NOT_ACTIVE.getValue());
-        assertThat(salvata.getCreationDate()).isNotNull();
+    @Test void readAndUnreadOwnNotification() {
+        UserProfileNotification n = own(); service.saveUserProfileNotificationRead(n); assertThat(n.getRead()).isEqualTo("1");
+        service.saveUserProfileNotificationUnread(n); assertThat(n.getRead()).isEqualTo("0");
     }
-
-    @Test
-    @DisplayName("La notifica semplice viene salvata senza dati item")
-    void salvaNotificaSemplice() {
-        mittenteEDestinatarioEsistenti();
-        UserProfileNotificationDTO dto = notificaConItem();
-        dto.setItemJcrUUID(null);
-        dto.setItemTitle(null);
-        dto.setEntityJcrName(null);
-        dto.setEntityLabelMultilingual(null);
-        dto.setEntityColor(null);
-
-        service.saveUserProfileNotification(dto);
-
-        ArgumentCaptor<UserProfileNotification> captor = ArgumentCaptor.forClass(UserProfileNotification.class);
-        verify(repository).save(captor.capture());
-        assertThat(captor.getValue().getItemJcrUUID()).isNull();
-        assertThat(captor.getValue().getEntityLabelMultilingual()).isNull();
-        assertThat(captor.getValue().getMessage()).isEqualTo("Documento assegnato");
+    @Test void rejectsOtherProfile() {
+        UserProfileNotification n=own(); n.setRecipientProfileId("other");
+        assertThatThrownBy(() -> service.saveUserProfileNotificationRead(n)).isInstanceOf(ResponseStatusException.class);
+        verify(repo, never()).save(any());
     }
-
-    @Test
-    @DisplayName("Un destinatario di un'altra organizzazione o inesistente non produce notifiche")
-    void destinatarioNonValidoRifiutato() {
-        User sender = new User();
-        sender.setId(10L);
-        when(userRepository.getUserByJcrUUIDEqualsAndIdOrganizationEquals(SENDER_UUID, ID_ORGANIZATION)).thenReturn(sender);
-        when(userProfileRepository.getUserProfileByJcrUUIDEqualsAndIdOrganizationEquals(RECEIVER_UUID, ID_ORGANIZATION)).thenReturn(null);
-
-        assertThatThrownBy(() -> service.saveUserProfileNotification(notificaConItem()))
-                .isInstanceOf(PreconditionFailedException.class);
-        verify(repository, never()).save(any(UserProfileNotification.class));
+    @Test void rejectsOtherTenant() {
+        UserProfileNotification n=own(); n.setTenantId("other");
+        assertThatThrownBy(() -> service.saveUserProfileNotificationUnread(n)).isInstanceOf(ResponseStatusException.class);
+        verify(repo, never()).save(any());
     }
-
-    @Test
-    @DisplayName("Un mittente sconosciuto non produce notifiche")
-    void mittenteNonValidoRifiutato() {
-        when(userRepository.getUserByJcrUUIDEqualsAndIdOrganizationEquals(SENDER_UUID, ID_ORGANIZATION)).thenReturn(null);
-
-        assertThatThrownBy(() -> service.saveUserProfileNotification(notificaConItem()))
-                .isInstanceOf(PreconditionFailedException.class);
-        verify(repository, never()).save(any(UserProfileNotification.class));
+    @Test void legacyDeletionPreservesHistory() {
+        service.deleteUserProfile(new UserProfile()); service.deleteUser(new User()); verifyNoInteractions(repo);
     }
-
-    @Test
-    @DisplayName("Segnare letta e non letta aggiorna solo il flag di lettura")
-    void aggiornaStatoLetturaNotifica() {
-        UserProfileNotification notifica = new UserProfileNotification();
-        notifica.setRead(Constants.NOT_ACTIVE.getValue());
-
-        service.saveUserProfileNotificationRead(notifica);
-        assertThat(notifica.getRead()).isEqualTo(Constants.IS_ACTIVE.getValue());
-
-        service.saveUserProfileNotificationUnread(notifica);
-        assertThat(notifica.getRead()).isEqualTo(Constants.NOT_ACTIVE.getValue());
-    }
-
+    UserProfileNotification own() { UserProfileNotification n=new UserProfileNotification(); n.setTenantId(scope.getTenantId()); n.setRecipientProfileId(scope.getProfileId()); return n; }
 }

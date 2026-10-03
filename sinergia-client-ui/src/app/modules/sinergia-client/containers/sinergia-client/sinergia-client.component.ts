@@ -417,7 +417,10 @@ export class SinergiaClientComponent implements OnInit, OnDestroy {
   /**
    * Get initial config all apps and all entities
    */
+  catalogLoadError = false;
+
   initConfig(): void {
+    this.catalogLoadError = false;
     // get all apps
     this.getAllApps();
 
@@ -542,7 +545,15 @@ export class SinergiaClientComponent implements OnInit, OnDestroy {
           // set all apps in store
           this._zStoreSrv.setClientInitConfig('apps', apps);
         },
-        (error) => {},
+        (error) => {
+          this.catalogLoadError = true;
+          this._zStoreSrv.setClientInitConfig('apps', {});
+          this._zCheckViewSpinner.setViewSpinnerFullPage$(false);
+          this._zUtilitiesSrv.viewSnackBar('error', {
+            it: 'Impossibile caricare le applicazioni. Riprovare.',
+            en: 'Unable to load applications. Please retry.'
+          });
+        },
         () => {
           // set configuration for view spinner full page
           this._zCheckViewSpinner.setViewSpinnerFullPage$(false);
@@ -572,6 +583,10 @@ export class SinergiaClientComponent implements OnInit, OnDestroy {
             this._zClientSrv.addChildrenPath(ROOT_PATH, response);
           },
           (error) => {
+            this.catalogLoadError = true;
+            this._zStoreSrv.setClientInitConfig('entities', []);
+            this.refreshTabs();
+            this._zCheckViewSpinner.setViewSpinnerFullPage$(false);
             this._zUtilitiesSrv.viewSnackBar('error', error?.messageMultilingual || {
               it: 'Impossibile caricare il catalogo delle entità del profilo.',
               en: 'Unable to load the profile entity catalog.'
@@ -591,7 +606,10 @@ export class SinergiaClientComponent implements OnInit, OnDestroy {
         },
         (error) => {
           // The searchable catalog is required for global and advanced search; do not
+          this.catalogLoadError = true;
+          this._zCheckViewSpinner.setViewSpinnerFullPage$(false);
           // silently substitute the smaller tab catalog if this request fails.
+          this._zStoreSrv.setClientInitConfig('searchableEntities', []);
           this._zUtilitiesSrv.viewSnackBar('error', error?.messageMultilingual || {
             it: 'Impossibile caricare il catalogo delle entità ricercabili.',
             en: 'Unable to load the searchable entity catalog.'
@@ -796,13 +814,13 @@ export class SinergiaClientComponent implements OnInit, OnDestroy {
               } else {
                 // save logo in store
                 this._zStoreSrv.setClientConfig('logo', null);
-                this.logo = 'assets/images/sinergia-wordmark.svg';
+                this.logo = null;
               }
             });
     }
     // null: già effettuata chiamata rest in precedenza, ma il logo non è stato caricato nel framework
     else if (this._zStoreSrv.getClientConfig('logo') === null) {
-      this.logo = 'assets/images/sinergia-wordmark.svg';
+      this.logo = null;
     } else {
       // altrimenti visualizzazione del logo settato nel framework e già restituito dal wsRest
       this.logo = 'data:image/gif;base64,' + this._zStoreSrv.getClientConfig('logo');

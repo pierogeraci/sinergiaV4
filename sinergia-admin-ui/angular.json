@@ -38,8 +38,7 @@
                   "**/backup/**",
                   "**/sinergia-logo*",
                   "**/sinergia-welcome*",
-                  "**/LogoSinergia.svg",
-                  "**/sinergia-icon.ico"
+                  "**/LogoSinergia.svg"
                 ]
               },
               {
@@ -129,8 +128,7 @@
                   "**/backup/**",
                   "**/sinergia-logo*",
                   "**/sinergia-welcome*",
-                  "**/LogoSinergia.svg",
-                  "**/sinergia-icon.ico"
+                  "**/LogoSinergia.svg"
                 ]
               }
             ],

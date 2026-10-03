@@ -76,6 +76,9 @@ Non usare `map.getOrDefault("key", "")` su `Map<?,?>` — usare `map.containsKey
   `PUT /api/internal/local-auth/password` (upsert in ana_utn_tab, org = MIN(ide_ppo)).
   L'endpoint accetta solo chiamate loopback e fallisce fail-fast (400) su dati mancanti.
 - Convenzione: `ana_utn_tab.jcr_uuid` = keycloakId (UUID random) del documento Mongo.
+- Il seed SQL bootstrap e la creazione dell'amministratore dall'engine possono produrre due account con lo stesso username ma identità diverse.
+  **Why:** in una nuova installazione il login accettava le credenziali del bootstrap, poi il Client falliva nel caricamento del profilo perché quell'identità non esisteva in Mongo.
+  **How to apply:** verificare unicità e corrispondenza dell'identità fra archivi prima di dichiarare il login collaudato; non basta HTTP 200 sul login. Concordare la disattivazione dell'eventuale account bootstrap duplicato, preservando l'account applicativo.
 - Attenzione: il workflow zoon-engine NON ricompila (lancia il jar direttamente);
   dopo modifiche al codice engine serve `JAVA_HOME=jdk24 mvn clean package` manuale.
 

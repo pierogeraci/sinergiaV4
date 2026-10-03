@@ -116,12 +116,14 @@ export interface INotification {
   entityLabelMultilingual: IMultilingual;
   entityColor: string;
   id: number;
-  idUserProfile: number;
+  tenantId: string;
+  recipientProfileId: string;
+  senderEngineUserId: string;
   itemJcrUUID: string; // idItem
   itemTitle: string;
   message: string;
   read: string;
-  userNotificationSender: ISender;
+  userNotificationSender: ISender | null;
   tooltip?: string;
   fullText?: boolean;
 }

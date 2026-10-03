@@ -47,4 +47,4 @@ http.createServer((req, res) => {
     'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
   if (req.method === 'HEAD') res.end();
   else fs.createReadStream(file).on('error', () => res.destroy()).pipe(res);
-}).listen(kind === 'admin' ? 5000 : 4200, '0.0.0.0', () => console.log(`Sinergia ${kind} UI ready`));
+}).listen(kind === 'client' ? 5000 : 4200, '0.0.0.0', () => console.log(`Sinergia ${kind} UI ready`));

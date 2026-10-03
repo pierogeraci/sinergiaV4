@@ -147,7 +147,7 @@ public class UserServiceImpl implements UserService {
     @Override
     public Object getAllPagedUserProfileHistoriesByUserProfile(String limit, String offset, String orderBy, String type) {
         HttpHeaders requestHeaders = this.getHttpHeadersSearch(limit, offset, orderBy, type);
-        requestHeaders.set(ConstantsParameters.ID_USER_PROFILE, String.valueOf(RequestContext.getContext().getAuthInfo().getIdProfile()));
+        // The log service resolves the profile from the forwarded JWT and selected engine profile.
         return restTemplate.getForObject(ConstantsUrl.LogManager.GET_USER_HISTORY, requestHeaders, Object.class);
     }
 

@@ -193,7 +193,7 @@ CREATE
 
 -- CONFIG. ZOON-FRAMEWORK - DEFAULT
 INSERT INTO sinergia_configurator.cfz_sis_fwk_tab(ide_ppo, idz_nom_srv, prt_srv, url_web, url_dom, usd_utn_adm, pwd_utn_adm)
-VALUES (1, 'http://localhost', '8081', '/ZoonServices/services/rest', 'localhost', 'admin',
+VALUES (1, 'http://localhost', '8085', '/ws-impl', 'localhost', 'admin',
         'eyJhbGciOiJIUzM4NCJ9.eyJzdWIiOiJQQHNzdzByZEFkbSJ9.qC2UxagMYyzvevYdejjcM7RcVpUjAm-r8AUpkLMaGPEF3DG8UnOJvnYpfNkGwNAC');
 
 -- CONFIG: FILTRI - DEFAULT

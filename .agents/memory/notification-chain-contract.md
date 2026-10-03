@@ -5,6 +5,20 @@ description: Perché le notifiche interne engine→core→user-manager possono f
 
 # Catena delle notifiche interne
 
+## Identità autorevole delle caselle
+
+Le notifiche restano in PostgreSQL, ma il destinatario deve essere il profilo engine
+nel suo tenant, senza dipendenza da profili numerici SQL. Profili mancanti o non
+autorizzati devono dare errore, non uno zero simulato. Non riassegnare gli storici.
+
+**Why:** l'utente ha approvato questa scelta perché i profili realmente usati dal
+Client possono non avere alcuna riga nello specchio SQL.
+
+**How to apply:** verificare JWT e appartenenza sui record correnti dell'engine a
+ogni accesso, inclusi ricerca e mutazioni. I default iniettati dal filtro locale
+non sono identità: escluderli dagli endpoint di verifica. La catena `/public/**`
+dell'engine ignora i Bearer token e non va usata per questi endpoint.
+
 Il pannello notifiche del Client UI **legge soltanto** notifiche già persistite: non ne crea.
 Chi le crea è una regola o un'azione lato engine. Se il pannello è vuoto, il problema è quasi
 sempre a monte, nella catena di scrittura, non nella UI.

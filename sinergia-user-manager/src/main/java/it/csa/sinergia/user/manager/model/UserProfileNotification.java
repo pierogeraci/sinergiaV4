@@ -30,15 +30,21 @@ public class UserProfileNotification {
     /**
      * {@value ConstantsDoc#DOC_FIELD_ATTRIBUTE} idUserNotificationSender {@value ConstantsDoc#DOC_FIELD_USER_PROFILE_NOTIFICATION}
      */
-    @Column(name = "ide_utn_cre_ntf", nullable = false)
+    @Column(name = "ide_utn_cre_ntf")
     @JsonIgnore
     private Long idUserNotificationSender;
 
     /**
      * {@value ConstantsDoc#DOC_FIELD_ATTRIBUTE} idUserProfile {@value ConstantsDoc#DOC_FIELD_USER_PROFILE_NOTIFICATION}
      */
-    @Column(name = "ide_pfl_utn", nullable = false)
-    private Long idUserProfile;
+    @Column(name = "tenant_id", nullable = false, length = 100)
+    private String tenantId;
+
+    @Column(name = "recipient_profile_id", nullable = false, length = 24)
+    private String recipientProfileId;
+
+    @Column(name = "sender_engine_user_id", nullable = false, length = 100)
+    private String senderEngineUserId;
 
     /**
      * {@value ConstantsDoc#DOC_FIELD_ATTRIBUTE} message {@value ConstantsDoc#DOC_FIELD_USER_PROFILE_NOTIFICATION}

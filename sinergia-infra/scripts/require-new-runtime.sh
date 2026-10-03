@@ -17,4 +17,5 @@ source "$SINERGIA_RUNTIME_CONFIG"
 set +a
 : "${POSTGRES_URI:?Missing PostgreSQL URL}"
 : "${SPRING_DATA_MONGODB_URI:?Missing MongoDB URL}"
+: "${SINERGIA_ENGINE_API_URL:?Explicit engine API URL required (ending in /ws-impl)}"
 export MONGODB_URI="$SPRING_DATA_MONGODB_URI"

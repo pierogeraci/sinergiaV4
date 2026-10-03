@@ -4,6 +4,7 @@ import {ISecondLineHeader, ISubscriptionCollection} from '../shared/models/gener
 import {Router} from '@angular/router';
 import {I18nService} from '../shared/services/i18n.service';
 import {SecondHeaderService} from '../shared/components/widget-second-header/services/second-header.service';
+import {APPLICATION_ROLE_LIST_PATH, USER_LIST_PATH} from '../shared/models/settings';
 
 @Component({
   selector: 'app-organization-chart',
@@ -96,6 +97,12 @@ export class OrganizationChartComponent implements OnInit, AfterViewInit, OnDest
   getSidenavMode(): 'side' | 'over' {
     this.screenWidth = window.innerWidth;
     return this.screenWidth > 767 ? 'side' : 'over';
+  }
+
+  get showOrganizationChartMenu(): boolean {
+    const segments = this._router.parseUrl(this._router.url).root.children['primary']?.segments;
+    return !segments?.some(segment =>
+      segment.path === USER_LIST_PATH || segment.path === APPLICATION_ROLE_LIST_PATH);
   }
 
 }

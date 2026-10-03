@@ -129,7 +129,10 @@ export class SinergiaWidgetNotificationsComponent implements OnInit, OnDestroy {
               // TODO Virginia in attesa di ulteriori info da parte di Luca.
               // elem.userNotificationSender.userInitials = this.zViewSrv.initialNameSurname(elem.userNotificationSender.userFistName, elem.userNotificationSender.userSurname);
               // set avatar user sender
-              elem.userNotificationSender.fileAvatar = !!elem.userNotificationSender.fileAvatar ? 'data:image/gif;base64,' + elem.userNotificationSender.fileAvatar : null;
+              if (elem.userNotificationSender) {
+                elem.userNotificationSender.fileAvatar = elem.userNotificationSender.fileAvatar
+                  ? 'data:image/gif;base64,' + elem.userNotificationSender.fileAvatar : null;
+              }
               // impostata di defualt la visualizzazione troncata del messaggio della notifica
               elem.fullText = false;
               return elem;

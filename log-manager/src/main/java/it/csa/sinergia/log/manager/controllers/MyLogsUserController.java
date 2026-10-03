@@ -53,6 +53,9 @@ public class MyLogsUserController extends SearchAbstractController<MyLogUser, Lo
      */
     MyLogUserService service;
 
+    @Autowired
+    it.csa.sinergia.log.manager.services.ProfileHistoryService profileHistory;
+
     /**
      * {@value ConstantsDoc#DOC_FIND_BY_PK}
      *
@@ -134,8 +137,8 @@ public class MyLogsUserController extends SearchAbstractController<MyLogUser, Lo
                                                                         @Parameter(description = ConstantsDoc.DOC_USED_OFFSET) @RequestHeader(value = ConstantsParameters.SEARCH_OFFSET, required = false) Integer offset,
                                                                         @Parameter(description = ConstantsDoc.DOC_USED_ORDER_BY) @RequestHeader(value = ConstantsParameters.SEARCH_ORDERBY, required = false) String orderBy,
                                                                         @Parameter(description = ConstantsDoc.DOC_USED_TYPE_ORDER) @RequestHeader(value = ConstantsParameters.SEARCH_TYPE, required = false) String type,
-                                                                        @Parameter(description = ConstantsDoc.DOC_USED_FILTERS, required = true) @RequestHeader(value = ConstantsParameters.IDUSERPROFILE) String idUserProfile) {
-        return new ResponseEntity<>((Page<MyLogUser>) super.findPaged(limit, offset, orderBy, type, "flagDelete==0;idUserProfile==".concat(idUserProfile), MyLogUser.class), HttpStatus.OK);
+                                                                        @Parameter(description = ConstantsDoc.DOC_USED_FILTERS) @RequestHeader(value = ConstantsParameters.IDUSERPROFILE, required = false) String idUserProfile) {
+        return ResponseEntity.ok(profileHistory.read(request, limit, offset, orderBy, type));
     }
 
     /**

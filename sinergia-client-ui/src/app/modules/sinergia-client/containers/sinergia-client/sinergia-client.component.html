@@ -1,4 +1,8 @@
 <div class="position-relative">
+  <div *ngIf="catalogLoadError" role="alert" class="p-3">
+    Impossibile caricare applicazioni o cataloghi.
+    <button type="button" mat-button (click)="initConfig()">Riprova</button>
+  </div>
 
   <!-- START HEADER -->
 
@@ -11,7 +15,10 @@
         <!-- Logo -->
         <div class="col">
           <div class="mx-auto">
-            <img [src]="logo" class="img-fluid zs-height--40" role="img"
+            <button *ngIf="!logo" type="button" class="sinergia-image__header-logo"
+                    attr.aria-label="{{'sinergia-client.header.logo-tooltip' | translate}}"
+                    matTooltip="{{'sinergia-client.header.logo-tooltip' | translate}}" (click)="doGotoHome()"></button>
+            <img *ngIf="!!logo" [src]="logo" class="img-fluid zs-height--40" role="img"
                  attr.aria-label="{{'sinergia-client.header.logo-tooltip' | translate}}"
                  matTooltip="{{'sinergia-client.header.logo-tooltip' | translate}}" (click)="doGotoHome()">
           </div>

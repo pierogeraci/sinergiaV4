@@ -64,6 +64,12 @@ public class AppServiceImpl implements AppService {
     @Autowired
     RoleService roleService;
 
+    @Autowired
+    NotificationIdentity profileIdentity;
+
+    @Autowired
+    ProfileAppPreferences clientPreferences;
+
     // Default App constants
     private final Multilingual APP_DEFAULT_NAME = new Multilingual(
             "Tutte le entità",
@@ -141,64 +147,28 @@ public class AppServiceImpl implements AppService {
 
     @Override
     public Object updateAppClient(AppUpdateClientDTO appUpdateClientDTO, String code) {
-        App app = appRepository.getAppByCode(code);
-        if (app == null) {
-            throw new NotFoundException();
-        }
-        FrameworkServerConfigDTO frameworkServerConfig = RequestContext.getContext().getFrameworkServerConfig();
-        AuthInfoDTO authInfo = RequestContext.getContext().getAuthInfo();
-        UserProfile usedProfile = userProfileService.getByJcrUUIDAndIdOrganization(authInfo.getJcrUUIDProfile(), frameworkServerConfig.getIdOrganization());
-
-        List<AppEntity> appEntityList = appEntityRepository.getAllByIdAppEqualsAndIdUserProfile(app.getId(), usedProfile.getId());
-        for (AppEntity appEntity : appEntityList) {
-            appEntityRepository.delete(appEntity);
-        }
-        List<String> entityList = appUpdateClientDTO.getEntityList();
-        long order = 1000;
-        for (String entity : entityList) {
-            AppEntity appEntity = appEntityRepository.getByIdAppEqualsAndAndEntityNameEqualsAndIdUserProfileNull(app.getId(), entity);
-            if (appEntity == null) {
-                appEntity = new AppEntity();
-                appEntity.setIdApp(app.getId());
-                appEntity.setIdUserProfile(usedProfile.getId());
-                appEntity.setEntityName(entity);
-                appEntity.setOrder(order);
-                appEntityRepository.save(appEntity);
-                order++;
-            }
-        }
-
-        Boolean flagDefault = appUpdateClientDTO.getFlagDefault();
-        AppProfile appProfile = appProfileRepository.findByProfile(usedProfile);
-        if (appProfile == null) {
-            appProfile = new AppProfile();
-            appProfile.setProfile(usedProfile);
-        }
-        if (flagDefault) {
-            appProfile.setAppDefault(app);
-        } else {
-            if (appProfile.getAppDefault() != null && appProfile.getAppDefault().getId().equals(app.getId())) {
-                appProfile.setAppDefault(null);
-            }
-        }
-        appProfileRepository.save(appProfile);
+        NotificationIdentity.Scope scope = profileIdentity.current();
+        App app = authorizedApp(code, scope);
+        clientPreferences.save(scope, app.getId(), appUpdateClientDTO.getEntityList(),
+                Boolean.TRUE.equals(appUpdateClientDTO.getFlagDefault()));
         return app;
     }
 
     @Override
     public Boolean updateLastOpenedApp(String code) {
-        App app = appRepository.getAppByCode(code);
-        FrameworkServerConfigDTO frameworkServerConfig = RequestContext.getContext().getFrameworkServerConfig();
-        AuthInfoDTO authInfo = RequestContext.getContext().getAuthInfo();
-        UserProfile usedProfile = userProfileService.getByJcrUUIDAndIdOrganization(authInfo.getJcrUUIDProfile(), frameworkServerConfig.getIdOrganization());
-        AppProfile appProfile = appProfileRepository.findByProfile(usedProfile);
-        if (appProfile == null) {
-            appProfile = new AppProfile();
-            appProfile.setProfile(usedProfile);
-        }
-        appProfile.setLastAppOpen(app);
-        appProfileRepository.save(appProfile);
+        NotificationIdentity.Scope scope = profileIdentity.current();
+        clientPreferences.opened(scope, authorizedApp(code, scope).getId());
         return Boolean.TRUE;
+    }
+
+    private App authorizedApp(String code, NotificationIdentity.Scope scope) {
+        App app = appRepository.getAppByCode(code);
+        Long organization = RequestContext.getContext().getFrameworkServerConfig().getIdOrganization();
+        boolean allowed = app != null && organization.equals(app.getIdOrganization()) && scope.getRoleId() != null
+                && appRoleRepository.getAllByJcrUUIDRoleEqualsAndIdOrganizationEquals(scope.getRoleId(), organization)
+                .stream().anyMatch(r -> r.getIdApp().equals(app.getId()));
+        if (!allowed) throw new NotFoundException();
+        return app;
     }
 
     private App saveApp(String token, AppDTO objectDTO, App objectBean) {
@@ -261,22 +231,36 @@ public class AppServiceImpl implements AppService {
     @Override
     public List<AppProfileDTO> getAppsProfile() {
         FrameworkServerConfigDTO frameworkServerConfig = RequestContext.getContext().getFrameworkServerConfig();
-        AuthInfoDTO authInfo = RequestContext.getContext().getAuthInfo();
-        UserProfile userProfile = userProfileService.getByJcrUUIDAndIdOrganization(authInfo.getJcrUUIDProfile(), frameworkServerConfig.getIdOrganization());
+        NotificationIdentity.Scope scope = profileIdentity.current();
+        Map<Long, ProfileAppPreferences.Entry> preferences = clientPreferences.read(scope);
 
         List<AppProfileDTO> appProfileDTOList = new ArrayList<>();
 
         // Recupero le personalizzazioni delle app per profilo
-        AppProfile appProfile = appProfileRepository.findByProfile(userProfile);
+        AppProfile appProfile = null;
 
         // Recupero la lista delle apps definite per il Role
-        List<AppRole> appRoleList = appRoleRepository.getAllByJcrUUIDRoleEqualsAndIdOrganizationEquals(authInfo.getJcrUUIDRole(), frameworkServerConfig.getIdOrganization());
+        List<AppRole> appRoleList = scope.getRoleId() == null ? Collections.emptyList()
+                : appRoleRepository.getAllByJcrUUIDRoleEqualsAndIdOrganizationEquals(scope.getRoleId(), frameworkServerConfig.getIdOrganization());
         for (AppRole appRole : appRoleList) {
 
             App app = appRepository.getOne(appRole.getIdApp());
+            if (!frameworkServerConfig.getIdOrganization().equals(app.getIdOrganization()))
+                throw new IllegalStateException("Application role crosses organization boundaries");
 
             AppProfileDTO appProfileDTO = mapAppProfileDTOFromBean(app, appProfile);
-            appProfileDTO.setEntityList(mapAppProfileEntityList(appEntityRepository.getAllByIdAppEqualsOrderByOrder(app.getId()), userProfile.getId()));
+            List<AppEntityDTO> entities = mapAppProfileEntityList(
+                    appEntityRepository.getAllByIdAppEqualsAndIdUserProfileNullOrderByOrder(app.getId()), null);
+            ProfileAppPreferences.Entry preference = preferences.get(app.getId());
+            if (preference != null) {
+                appProfileDTO.setFlagDefault(preference.defaultApp);
+                if (preference.entities != null) for (String name : preference.entities) {
+                    if (entities.stream().noneMatch(e -> name.equals(e.getKey()))) {
+                        AppEntityDTO entity = new AppEntityDTO(); entity.setKey(name); entity.setOwner(true); entities.add(entity);
+                    }
+                }
+            }
+            appProfileDTO.setEntityList(entities);
 
             appProfileDTOList.add(appProfileDTO);
         }
@@ -286,6 +270,13 @@ public class AppServiceImpl implements AppService {
 
         // Logica per evidenziare quale app è da aprire alla login (App di default, se non presente ultima app aperta, se non presente prima della lista)
         String codeAppToOpen = null;
+        ProfileAppPreferences.Entry chosen = preferences.values().stream()
+                .filter(p -> appRoleList.stream().anyMatch(r -> r.getIdApp().equals(p.appId)))
+                .filter(p -> p.defaultApp || p.lastOpened != null)
+                .max(Comparator.comparing((ProfileAppPreferences.Entry p) -> p.defaultApp)
+                        .thenComparing(p -> p.lastOpened, Comparator.nullsFirst(Comparator.naturalOrder())))
+                .orElse(null);
+        if (chosen != null) codeAppToOpen = appRepository.getOne(chosen.appId).getCode();
         if (appProfile != null) {
             if (appProfile.getAppDefault() != null) {
                 codeAppToOpen = appProfile.getAppDefault().getCode();

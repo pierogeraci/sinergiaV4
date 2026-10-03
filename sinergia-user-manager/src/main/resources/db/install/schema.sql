@@ -286,8 +286,10 @@ ON sinergia_user_manager.ana_utn_onl_tab(ide_utn);
 create TABLE sinergia_user_manager.ana_ntf_tab
 (
     ide_ntf             serial        NOT NULL,
-    ide_utn_cre_ntf     int           NOT NULL,
-    ide_pfl_utn         int           NOT NULL,
+    ide_utn_cre_ntf     int,
+    tenant_id          varchar(100) NOT NULL,
+    recipient_profile_id varchar(24) NOT NULL,
+    sender_engine_user_id varchar(100) NOT NULL,
     msg_ntf             varchar(1000) NOT NULL,
     tms_cre             timestamp     NOT NULL DEFAULT now(),
     flg_ltt             char(1)       NOT NULL DEFAULT '0',
@@ -297,8 +299,7 @@ create TABLE sinergia_user_manager.ana_ntf_tab
     ent_cle             varchar(10),
     jcr_nom_ent_mul_lng text,
     CONSTRAINT ana_ntf_pk PRIMARY KEY (ide_ntf),
-    FOREIGN KEY (ide_utn_cre_ntf) REFERENCES sinergia_user_manager.ana_utn_tab (ide_utn),
-    FOREIGN KEY (ide_pfl_utn) REFERENCES sinergia_user_manager.ana_pfl_utn_tab (ide_pfl_utn)
+    FOREIGN KEY (ide_utn_cre_ntf) REFERENCES sinergia_user_manager.ana_utn_tab (ide_utn) ON DELETE SET NULL
 );
 
 
@@ -308,7 +309,7 @@ ON sinergia_user_manager.ana_ntf_tab(ide_utn_cre_ntf);
 
 create
 INDEX ana_ntf_idx2
-ON sinergia_user_manager.ana_ntf_tab(ide_pfl_utn);
+ON sinergia_user_manager.ana_ntf_tab(tenant_id, recipient_profile_id, flg_ltt, tms_cre);
 
 create
 INDEX ana_ntf_idx3
@@ -458,6 +459,9 @@ create
 INDEX app_pfl_idx2
     ON sinergia_user_manager.app_pfl_tab(ide_pfl);
 
+
+-- Tabella dei preferiti del menu di amministratore per Utente
+\ir client-app-preferences.sql
 
 -- Tabella dei preferiti del menu di amministratore per Utente
 create TABLE sinergia_user_manager.mnu_adm_usr_fav
