@@ -67,15 +67,17 @@ prove reali e procedure non eseguite, preservando l'installazione già avviata.
 tenere separati gli esiti documentali da quelli applicativi, e non trasformare
 l'assenza di accesso remoto in un'autorizzazione a creare dati altrove.
 
-## Accesso Client dalla LAN
+## Accesso Client e Admin dalla LAN
 
-Per questa installazione Rocky l'utente vuole raggiungere il Client direttamente
-dalla LAN, senza dover usare un tunnel SSH.
+Per questa installazione Rocky l'utente vuole raggiungere Client e Admin UI
+direttamente dalla rete, senza dover usare un tunnel SSH.
 
 **Why:** l'utente ha richiesto l'abilitazione dell'indirizzo LAN del Client dopo
 aver confermato che l'accesso limitato a localhost non soddisfa questa esigenza.
+Ha poi richiesto lo stesso accesso per l'Admin UI.
 
-**How to apply:** esporre soltanto il front-end Client alla subnet fidata,
-aggiungere l'origine LAN alle origini consentite del servizio Client e mantenere
-database e microservizi su localhost. Non estendere questa scelta automaticamente
-all'Admin o a Business Central; distinguere HTTP di rete fidata da HTTPS.
+**How to apply:** esporre soltanto i front-end richiesti, con regole limitate
+alle sorgenti autorizzate; aggiungere l'origine LAN alle origini consentite
+del backend corrispondente e mantenere database e microservizi su localhost.
+Non estendere questa scelta automaticamente a Business Central; distinguere
+HTTP di rete fidata da HTTPS.
