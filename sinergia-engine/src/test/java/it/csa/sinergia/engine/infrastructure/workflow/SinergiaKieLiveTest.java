@@ -25,8 +25,11 @@ class SinergiaKieLiveTest {
     @Test
     @EnabledIfEnvironmentVariable(named = "SINERGIA_KIE_INTEGRATION", matches = "true")
     void engineStartsAndReadsActualRenamedProcessUsingNewMongoConfig() {
-        try (var mongo = MongoClients.create("mongodb://127.0.0.1:27028/?directConnection=true")) {
-            assertEquals("rsSinergiaStep8", mongo.getDatabase("admin")
+        boolean acceptance = "true".equals(System.getenv("SINERGIA_ACCEPTANCE_TEST"));
+        String mongoUri = acceptance ? "mongodb://127.0.0.1:27029/?directConnection=true"
+                : "mongodb://127.0.0.1:27028/?directConnection=true";
+        try (var mongo = MongoClients.create(mongoUri)) {
+            assertEquals(acceptance ? "rsSinergiaAcceptance" : "rsSinergiaStep8", mongo.getDatabase("admin")
                 .runCommand(new Document("hello", 1)).getString("setName"));
             var database = mongo.getDatabase("SinergiaEngine");
             var stored = database.getCollection("KieServerConfig").find(new Document("tenantId", "master")).first();

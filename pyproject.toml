@@ -1,0 +1,8 @@
+[project]
+name = "repl-nix-workspace"
+version = "0.1.0"
+description = "Browser tooling for the isolated Sinergia acceptance tests"
+requires-python = ">=3.13"
+dependencies = [
+    "playwright>=1.63.0",
+]

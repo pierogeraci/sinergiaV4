@@ -37,6 +37,7 @@ public class ItemDocument extends BaseSinergiaDocument {
      * {@code sinergiaAncestors} è derivato da questo campo e ricostruibile in caso di incoerenza.
      * Non va mai confuso con {@code containerId}, che è l'id del container KIE/jBPM.
      */
+    @org.springframework.data.mongodb.core.mapping.Field(write = org.springframework.data.mongodb.core.mapping.Field.Write.ALWAYS)
     private ObjectId sinergiaParentId;
     /**
      * Catena ordinata degli antenati, dalla radice al padre diretto (ultimo elemento).

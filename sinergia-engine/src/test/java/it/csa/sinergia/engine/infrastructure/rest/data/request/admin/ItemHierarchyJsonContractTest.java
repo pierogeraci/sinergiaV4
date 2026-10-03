@@ -20,14 +20,17 @@ class ItemHierarchyJsonContractTest {
         ObjectId root = new ObjectId("6ab6e0d1757c3a44c677887a");
         ObjectId parent = new ObjectId("6ab77c8b58b78b52e447cd3a");
         ItemDTO item = new ItemDTO();
+        item.setSinergiaEntityModelId(root);
         item.setSinergiaParentId(parent);
         item.setSinergiaAncestors(List.of(root));
 
         String json = mapper.writeValueAsString(item);
+        assertThat(mapper.readTree(json).get("sinergiaEntityModelId").asText()).isEqualTo(root.toHexString());
         assertThat(mapper.readTree(json).get("sinergiaParentId").asText()).isEqualTo(parent.toHexString());
         assertThat(mapper.readTree(json).get("sinergiaAncestors").get(0).asText()).isEqualTo(root.toHexString());
 
         ItemDTO received = mapper.readValue(json, ItemDTO.class);
+        assertThat(received.getSinergiaEntityModelId()).isEqualTo(root);
         assertThat(received.getSinergiaParentId()).isEqualTo(parent);
         assertThat(received.getSinergiaAncestors()).containsExactly(root);
     }

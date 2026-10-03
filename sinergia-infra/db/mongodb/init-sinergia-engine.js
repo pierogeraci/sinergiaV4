@@ -19,8 +19,8 @@ const tenantCollections = ['SinergiaEntityModel', 'SinergiaEntityHierarchy',
 
 function validate(tenant, definitions) {
   if (!/^[a-zA-Z][a-zA-Z0-9_-]{0,62}$/.test(tenant || '') ||
-      /^(admin|local|config|SinergiaEngine|SinergiaEngine)$/i.test(tenant) ||
-      /sinergia|csa/i.test(tenant)) throw Error('Invalid or reserved tenant database');
+      /^(admin|local|config|ZoonEngine|SinergiaEngine)$/i.test(tenant) ||
+      /zoon|hndigee/i.test(tenant)) throw Error('Invalid or reserved tenant database');
   if (!Array.isArray(definitions)) throw Error('Definitions must be a fresh JSON array');
   const names = new Set();
   const strings = new Set(['entityName', 'labelSingleIT', 'labelSingleEN',
@@ -33,7 +33,7 @@ function validate(tenant, definitions) {
         !/^[a-zA-Z][a-zA-Z0-9_]{0,80}$/.test(d.entityName || '') ||
         names.has(d.entityName)) throw Error('Invalid or duplicate entityName');
     if (/"(?:_id|_class|tenantId|creationDate|modificationDate)"\s*:/.test(JSON.stringify(d)) ||
-        /sinergia|csa|\$oid|\$date/i.test(JSON.stringify(d))) {
+        /zoon|hndigee|\$oid|\$date/i.test(JSON.stringify(d))) {
       throw Error('Exports, persisted metadata and old identifiers are forbidden');
     }
     if (d.status && d.status !== 'DRAFT') throw Error('Seed entities must be DRAFT');

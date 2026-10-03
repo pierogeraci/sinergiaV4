@@ -18,6 +18,7 @@ import it.csa.sinergia.utils.utils.Multilingual;
 import it.csa.sinergia.utils.utils.RequestContext;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -41,7 +42,12 @@ public class ConfigMenuAdminServiceImpl implements ConfigMenuAdminService {
      * @param menuAdminUserFavoriteRepository {@value ConstantsDoc#DOC_USED_REPOSITORY}
      */
     @Autowired
-    public ConfigMenuAdminServiceImpl(UserService userService, ConfigMenuAdminRepository repository, MenuAdminUserFavoriteRepository menuAdminUserFavoriteRepository, RoleDefinitionAdminConfigMenuRepository roleDefinitionAdminConfigMenuRepository, RoleDefinitionAdminRepository roleDefinitionAdminRepository) {
+    public ConfigMenuAdminServiceImpl(
+            @Lazy UserService userService,
+            ConfigMenuAdminRepository repository,
+            MenuAdminUserFavoriteRepository menuAdminUserFavoriteRepository,
+            RoleDefinitionAdminConfigMenuRepository roleDefinitionAdminConfigMenuRepository,
+            RoleDefinitionAdminRepository roleDefinitionAdminRepository) {
         this.userService = userService;
         this.repository = repository;
         this.menuAdminUserFavoriteRepository = menuAdminUserFavoriteRepository;

@@ -88,7 +88,7 @@ class NoteAndAttachmentServiceTest {
                 Map.of("currentUser", "admin"),
                 "DocumentoInstances");
 
-        assertThat(result).isEqualTo(Map.of("itemId", createdNote.getId()));
+        assertThat(result).isEqualTo(Map.of("itemId", createdNote.getId().toHexString()));
         verify(sinergiaEntityUseCase).findByNameLastVersion("Documento", "master");
         assertThat(referencedItem.getData())
                 .extractingByKey("sinergiaFileAsset")

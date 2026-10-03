@@ -33,6 +33,8 @@ public class ItemDTO {
     private List<ItemActionDTO> actions = new ArrayList<>();
     private LinkedHashMap<String, List<String>> requiredAsset = new LinkedHashMap<>();
     private String type;
+    @JsonSerialize(using = ToStringSerializer.class)
+    @JsonDeserialize(using = ObjectIdHexDeserializer.class)
     private ObjectId sinergiaEntityModelId;
     /** Padre diretto nella gerarchia a cartelle. {@code null} alla radice. Vedi {@link ItemDocument}. */
     @JsonSerialize(using = ToStringSerializer.class)

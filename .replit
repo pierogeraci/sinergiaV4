@@ -2,6 +2,7 @@ modules = ["java-graalvm22.3", "nodejs-20", "web", "python-base-3.13", "postgres
 
 [nix]
 channel = "stable-25_05"
+packages = ["gitFull", "playwright-driver"]
 
 [agent]
 expertMode = true
@@ -21,6 +22,9 @@ MICROSERVICE_CONFIGURATOR_URL = "http://localhost:8087"
 MICROSERVICE_CORE_URL = "http://localhost:8088"
 MICROSERVICE_ENTITY_URL = "http://localhost:8084"
 MICROSERVICE_USER_MANAGER_URL = "http://localhost:8082"
+
+[userenv.development]
+SINERGIA_RUNTIME_CONFIG = "/home/runner/workspace/sinergia-infra/local/acceptance-runtime.sh"
 
 [workflows]
 runButton = "Project"

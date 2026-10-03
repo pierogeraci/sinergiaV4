@@ -57,7 +57,7 @@ public class NoteAndAttachmentService implements NoteAndAttachmentUseCase {
         note.setItemDTO(itemDTO);
         Item itemNote = createTechnicalItem(note, COLLECTION_NAME_NOTE);
         appendTechnicalItemToParent(itemId, tenantId, collectionName, itemNote, COLLECTION_NAME_NOTE);
-        return Map.of(PROPERTY_ITEM_ID, itemNote.getId());
+        return Map.of(PROPERTY_ITEM_ID, itemNote.getId().toHexString());
     }
 
     private LinkedHashMap<String, Object> createNoteData(String creatorUser, LinkedHashMap<String, Object> noteMap, String itemId, String tenantId, String collectionName) {
@@ -105,7 +105,7 @@ public class NoteAndAttachmentService implements NoteAndAttachmentUseCase {
     public Object getNoteById(String itemId, String tenantId) {
         ItemDocument noteDocument = itemUseCase.getItemDocument(itemId, tenantId, COLLECTION_NAME_NOTE);
         LinkedHashMap<String, Object> note = new LinkedHashMap<>();
-        note.put(PROPERTY_ITEM_ID, noteDocument.getId());
+        note.put(PROPERTY_ITEM_ID, noteDocument.getId().toHexString());
         LinkedHashMap<String, Object> data = noteDocument.getData();
         note.put(PROPERTY_TITLE, data.get(PROPERTY_TITLE));
         note.put(PROPERTY_DESCRIPTION, data.get(PROPERTY_DESCRIPTION));
@@ -329,7 +329,7 @@ public class NoteAndAttachmentService implements NoteAndAttachmentUseCase {
         asset.put(PROPERTY_ASSET_LIST, assetList);
         sinergiaFileAsset.put(ASSET, asset);
         parent.getData().put(PROPERTY_ZOON_FILE_ASSET, sinergiaFileAsset);
-        mongoDbOutputPort.upsert(parent, tenantId, parentCollectionName);
+        mongoDbOutputPort.upsert(parent, tenantId, parentCollection(parentCollectionName));
     }
 
     private void replaceTechnicalItemInParent(String parentItemId, String tenantId, String parentCollectionName,
@@ -344,7 +344,7 @@ public class NoteAndAttachmentService implements NoteAndAttachmentUseCase {
         asset.put(PROPERTY_ASSET_LIST, assetList);
         sinergiaFileAsset.put(ASSET, asset);
         parent.getData().put(PROPERTY_ZOON_FILE_ASSET, sinergiaFileAsset);
-        mongoDbOutputPort.upsert(parent, tenantId, parentCollectionName);
+        mongoDbOutputPort.upsert(parent, tenantId, parentCollection(parentCollectionName));
     }
 
     private void removeTechnicalItemFromParent(String parentItemId, String technicalItemId, String tenantId,
@@ -357,7 +357,7 @@ public class NoteAndAttachmentService implements NoteAndAttachmentUseCase {
         asset.put(PROPERTY_ASSET_LIST, assetList);
         sinergiaFileAsset.put(ASSET, asset);
         parent.getData().put(PROPERTY_ZOON_FILE_ASSET, sinergiaFileAsset);
-        mongoDbOutputPort.upsert(parent, tenantId, parentCollectionName);
+        mongoDbOutputPort.upsert(parent, tenantId, parentCollection(parentCollectionName));
     }
 
     private LinkedHashMap<String, Object> embeddedTechnicalItem(ItemDocument technicalDocument) {
@@ -365,6 +365,13 @@ public class NoteAndAttachmentService implements NoteAndAttachmentUseCase {
         embedded.put(PROPERTY_CREATION_DATE, technicalDocument.getCreationDate());
         embedded.put(PROPERTY_MODIFICATION_DATE, technicalDocument.getModificationDate());
         return embedded;
+    }
+
+    private String parentCollection(String name) {
+        if (name == null || name.isBlank()) {
+            throw new IllegalArgumentException("Parent collection required");
+        }
+        return name.endsWith(INSTANCES) ? name : name + INSTANCES;
     }
 
     private LinkedHashMap<String, Object> asLinkedMap(Object value) {
