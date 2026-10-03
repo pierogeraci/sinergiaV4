@@ -13,7 +13,7 @@ springdoc:
     enabled: true
 spring:
   application:
-    name: zoon-core
+    name: sinergia-core
   profiles:
     active: "dev"
   jmx:

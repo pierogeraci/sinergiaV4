@@ -1,17 +1,18 @@
-CREATE SCHEMA "zoon_configurator"
-    AUTHORIZATION "zoon";
+-- Canonical first-install DDL. Not an upgrade or a restore.
+CREATE SCHEMA "sinergia_configurator"
+    AUTHORIZATION "sinergia";
 
--- DROP TABLE zoon_configurator.cfz_ser_eml_tab;
--- DROP TABLE zoon_configurator.ana_tmt_tab;
--- DROP TABLE zoon_configurator.cfz_utn_tab;
--- DROP TABLE zoon_configurator.cfz_utn_ent_tab;
--- DROP TABLE zoon_configurator.cfz_sis_fwk_tab;
--- DROP TABLE zoon_configurator.ana_dto_flt_tab;
--- DROP TABLE zoon_configurator.cfz_flt_tab;
--- DROP TABLE zoon_configurator.dto_flt_tab;
+-- DROP TABLE sinergia_configurator.cfz_ser_eml_tab;
+-- DROP TABLE sinergia_configurator.ana_tmt_tab;
+-- DROP TABLE sinergia_configurator.cfz_utn_tab;
+-- DROP TABLE sinergia_configurator.cfz_utn_ent_tab;
+-- DROP TABLE sinergia_configurator.cfz_sis_fwk_tab;
+-- DROP TABLE sinergia_configurator.ana_dto_flt_tab;
+-- DROP TABLE sinergia_configurator.cfz_flt_tab;
+-- DROP TABLE sinergia_configurator.dto_flt_tab;
 
 
-CREATE TABLE zoon_configurator.cfz_ser_eml_tab
+CREATE TABLE sinergia_configurator.cfz_ser_eml_tab
 (
     ide_cfz_ser_eml serial       NOT NULL,
     ide_ppo         int NULL,
@@ -30,20 +31,20 @@ CREATE TABLE zoon_configurator.cfz_ser_eml_tab
 
 
 CREATE
-INDEX cfz_ser_eml_idx
-    ON zoon_configurator.cfz_ser_eml_tab(ide_ppo);
+    INDEX cfz_ser_eml_idx
+    ON sinergia_configurator.cfz_ser_eml_tab(ide_ppo);
 
 CREATE
-INDEX cfz_ser_eml_idx1
-    ON zoon_configurator.cfz_ser_eml_tab(tpl_cfz);
+    INDEX cfz_ser_eml_idx1
+    ON sinergia_configurator.cfz_ser_eml_tab(tpl_cfz);
 
 CREATE
-INDEX cfz_ser_eml_idx2
-    ON zoon_configurator.cfz_ser_eml_tab(tpl_inv_cfz);
+    INDEX cfz_ser_eml_idx2
+    ON sinergia_configurator.cfz_ser_eml_tab(tpl_inv_cfz);
 
 
 
-CREATE TABLE zoon_configurator.ana_tmt_tab
+CREATE TABLE sinergia_configurator.ana_tmt_tab
 (
     ide_tmt serial        NOT NULL,
     ide_ppo int NULL,
@@ -57,29 +58,29 @@ CREATE TABLE zoon_configurator.ana_tmt_tab
 
 
 CREATE
-INDEX ana_tmt_idx
-    ON zoon_configurator.ana_tmt_tab(ide_ppo);
+    INDEX ana_tmt_idx
+    ON sinergia_configurator.ana_tmt_tab(ide_ppo);
 
 
 
-CREATE TABLE zoon_configurator.all_tmt_tab
+CREATE TABLE sinergia_configurator.all_tmt_tab
 (
     ide_all_tmt serial       NOT NULL,
     nom_all     varchar(250) NOT NULL,
     fil_all     bytea        NOT NULL,
     ide_tmt     int          NOT NULL,
     CONSTRAINT all_tmt_pk PRIMARY KEY (ide_all_tmt),
-    FOREIGN KEY (ide_tmt) REFERENCES zoon_configurator.ana_tmt_tab (ide_tmt)
+    FOREIGN KEY (ide_tmt) REFERENCES sinergia_configurator.ana_tmt_tab (ide_tmt)
 );
 
 
 CREATE
-INDEX all_tmt_idx
-    ON zoon_configurator.all_tmt_tab(ide_tmt);
+    INDEX all_tmt_idx
+    ON sinergia_configurator.all_tmt_tab(ide_tmt);
 
 
 
-CREATE TABLE zoon_configurator.cfz_utn_tab
+CREATE TABLE sinergia_configurator.cfz_utn_tab
 (
     ide_cfz_utn serial     NOT NULL,
     ide_utn     int        NOT NULL,
@@ -91,12 +92,12 @@ CREATE TABLE zoon_configurator.cfz_utn_tab
 
 
 CREATE
-INDEX cfz_utn_idx
-    ON zoon_configurator.cfz_utn_tab(ide_utn);
+    INDEX cfz_utn_idx
+    ON sinergia_configurator.cfz_utn_tab(ide_utn);
 
 
 
-CREATE TABLE zoon_configurator.cfz_sis_fwk_tab
+CREATE TABLE sinergia_configurator.cfz_sis_fwk_tab
 (
     ide_cfz_sis_fwk serial       NOT NULL,
     ide_ppo         int NOT NULL,
@@ -111,12 +112,12 @@ CREATE TABLE zoon_configurator.cfz_sis_fwk_tab
 
 
 CREATE
-INDEX cfz_sis_fwk_idx
-    ON zoon_configurator.cfz_sis_fwk_tab(ide_ppo);
+    INDEX cfz_sis_fwk_idx
+    ON sinergia_configurator.cfz_sis_fwk_tab(ide_ppo);
 
 
 
-CREATE TABLE zoon_configurator.ana_dto_flt_tab
+CREATE TABLE sinergia_configurator.ana_dto_flt_tab
 (
     ide_dto_flt     serial      NOT NULL,
     key             varchar(10) NOT NULL,
@@ -129,16 +130,16 @@ CREATE TABLE zoon_configurator.ana_dto_flt_tab
 
 
 CREATE
-INDEX ana_dto_flt_idx
-    ON zoon_configurator.ana_dto_flt_tab(flg_att);
+    INDEX ana_dto_flt_idx
+    ON sinergia_configurator.ana_dto_flt_tab(flg_att);
 
 CREATE
-INDEX ana_dto_flt_idx1
-    ON zoon_configurator.ana_dto_flt_tab(key);
+    INDEX ana_dto_flt_idx1
+    ON sinergia_configurator.ana_dto_flt_tab(key);
 
 
 
-CREATE TABLE zoon_configurator.cfz_flt_tab
+CREATE TABLE sinergia_configurator.cfz_flt_tab
 (
     ide_cfz_flt serial       NOT NULL,
     ide_ppo     int NULL,
@@ -153,36 +154,36 @@ CREATE TABLE zoon_configurator.cfz_flt_tab
 );
 
 CREATE
-INDEX cfz_flt_idx
-    ON zoon_configurator.cfz_flt_tab(ide_ppo);
+    INDEX cfz_flt_idx
+    ON sinergia_configurator.cfz_flt_tab(ide_ppo);
 
 CREATE
-INDEX cfz_flt_idx2
-    ON zoon_configurator.cfz_flt_tab(flg_att);
+    INDEX cfz_flt_idx2
+    ON sinergia_configurator.cfz_flt_tab(flg_att);
 
 CREATE
-INDEX cfz_flt_idx3
-    ON zoon_configurator.cfz_flt_tab(ord_vsb);
+    INDEX cfz_flt_idx3
+    ON sinergia_configurator.cfz_flt_tab(ord_vsb);
 
 
 
-CREATE TABLE zoon_configurator.dto_flt_tab
+CREATE TABLE sinergia_configurator.dto_flt_tab
 (
     ide_cfz_flt int NOT NULL,
     ide_dto_flt int NOT NULL,
     CONSTRAINT dto_flt_pk PRIMARY KEY (ide_cfz_flt, ide_dto_flt),
-    FOREIGN KEY (ide_cfz_flt) REFERENCES zoon_configurator.cfz_flt_tab (ide_cfz_flt),
-    FOREIGN KEY (ide_dto_flt) REFERENCES zoon_configurator.ana_dto_flt_tab (ide_dto_flt)
+    FOREIGN KEY (ide_cfz_flt) REFERENCES sinergia_configurator.cfz_flt_tab (ide_cfz_flt),
+    FOREIGN KEY (ide_dto_flt) REFERENCES sinergia_configurator.ana_dto_flt_tab (ide_dto_flt)
 );
 
 
 CREATE
-INDEX dto_flt_idx
-    ON zoon_configurator.dto_flt_tab(ide_cfz_flt);
+    INDEX dto_flt_idx
+    ON sinergia_configurator.dto_flt_tab(ide_cfz_flt);
 
 CREATE
-INDEX dto_flt_idx2
-    ON zoon_configurator.dto_flt_tab(ide_dto_flt);
+    INDEX dto_flt_idx2
+    ON sinergia_configurator.dto_flt_tab(ide_dto_flt);
 
 
 
@@ -191,152 +192,152 @@ INDEX dto_flt_idx2
 -- Inserimento dati di DEFAULT
 
 -- CONFIG. ZOON-FRAMEWORK - DEFAULT
-INSERT INTO zoon_configurator.cfz_sis_fwk_tab(ide_ppo, idz_nom_srv, prt_srv, url_web, url_dom, usd_utn_adm, pwd_utn_adm)
+INSERT INTO sinergia_configurator.cfz_sis_fwk_tab(ide_ppo, idz_nom_srv, prt_srv, url_web, url_dom, usd_utn_adm, pwd_utn_adm)
 VALUES (1, 'http://localhost', '8081', '/ZoonServices/services/rest', 'localhost', 'admin',
         'eyJhbGciOiJIUzM4NCJ9.eyJzdWIiOiJQQHNzdzByZEFkbSJ9.qC2UxagMYyzvevYdejjcM7RcVpUjAm-r8AUpkLMaGPEF3DG8UnOJvnYpfNkGwNAC');
 
 -- CONFIG: FILTRI - DEFAULT
-INSERT INTO zoon_configurator.cfz_flt_tab(ord_vsb, nom_flt, lbl_mul_lng, flg_att, flg_rag, tpl, rsql)
+INSERT INTO sinergia_configurator.cfz_flt_tab(ord_vsb, nom_flt, lbl_mul_lng, flg_att, flg_rag, tpl, rsql)
 VALUES (1, 'entity', '{"it":"Entità", "en":"Entity"}', '1', '0', 'combobox', 'entity');
 
-INSERT INTO zoon_configurator.ana_dto_flt_tab(key, lbl_flt_mul_lng, flg_att, flg_sel, rsql)
+INSERT INTO sinergia_configurator.ana_dto_flt_tab(key, lbl_flt_mul_lng, flg_att, flg_sel, rsql)
 VALUES ('0', '{"it":"Tutte le Entità", "en":"All Entity"}', '1', '1', '==0');
 
-INSERT INTO zoon_configurator.dto_flt_tab(ide_cfz_flt, ide_dto_flt)
+INSERT INTO sinergia_configurator.dto_flt_tab(ide_cfz_flt, ide_dto_flt)
 VALUES (1, 1);
 
-INSERT INTO zoon_configurator.cfz_flt_tab(ord_vsb, nom_flt, lbl_mul_lng, flg_att, flg_rag, tpl, rsql)
+INSERT INTO sinergia_configurator.cfz_flt_tab(ord_vsb, nom_flt, lbl_mul_lng, flg_att, flg_rag, tpl, rsql)
 VALUES (2, 'item', '{"it":"Item", "en":"Item"}', '1', '0', 'combobox', 'item');
 
-INSERT INTO zoon_configurator.ana_dto_flt_tab(key, lbl_flt_mul_lng, flg_att, flg_sel, rsql)
+INSERT INTO sinergia_configurator.ana_dto_flt_tab(key, lbl_flt_mul_lng, flg_att, flg_sel, rsql)
 VALUES ('0', '{"it":"Tutti Items", "en":"All Items"}', '1', '1', '==0');
 
-INSERT INTO zoon_configurator.dto_flt_tab(ide_cfz_flt, ide_dto_flt)
+INSERT INTO sinergia_configurator.dto_flt_tab(ide_cfz_flt, ide_dto_flt)
 VALUES (2, 2);
 
-INSERT INTO zoon_configurator.ana_dto_flt_tab(key, lbl_flt_mul_lng, flg_att, flg_sel, rsql)
+INSERT INTO sinergia_configurator.ana_dto_flt_tab(key, lbl_flt_mul_lng, flg_att, flg_sel, rsql)
 VALUES ('1', '{"it":"Miei Items", "en":"My Items"}', '1', '0', '==1');
 
-INSERT INTO zoon_configurator.dto_flt_tab(ide_cfz_flt, ide_dto_flt)
+INSERT INTO sinergia_configurator.dto_flt_tab(ide_cfz_flt, ide_dto_flt)
 VALUES (2, 3);
 
-INSERT INTO zoon_configurator.ana_dto_flt_tab(key, lbl_flt_mul_lng, flg_att, flg_sel, rsql)
+INSERT INTO sinergia_configurator.ana_dto_flt_tab(key, lbl_flt_mul_lng, flg_att, flg_sel, rsql)
 VALUES ('2', '{"it":"Items del mio team", "en":"My team Items"}', '1', '0', '==2');
 
-INSERT INTO zoon_configurator.dto_flt_tab(ide_cfz_flt, ide_dto_flt)
+INSERT INTO sinergia_configurator.dto_flt_tab(ide_cfz_flt, ide_dto_flt)
 VALUES (2, 4);
 
-INSERT INTO zoon_configurator.ana_dto_flt_tab(key, lbl_flt_mul_lng, flg_att, flg_sel, rsql)
+INSERT INTO sinergia_configurator.ana_dto_flt_tab(key, lbl_flt_mul_lng, flg_att, flg_sel, rsql)
 VALUES ('3', '{"it":"Items preferiti", "en":"My favorite Items"}', '1', '0', '==3');
 
-INSERT INTO zoon_configurator.dto_flt_tab(ide_cfz_flt, ide_dto_flt)
+INSERT INTO sinergia_configurator.dto_flt_tab(ide_cfz_flt, ide_dto_flt)
 VALUES (2, 5);
 
-INSERT INTO zoon_configurator.cfz_flt_tab(ord_vsb, nom_flt, lbl_mul_lng, flg_att, flg_rag, tpl, rsql)
+INSERT INTO sinergia_configurator.cfz_flt_tab(ord_vsb, nom_flt, lbl_mul_lng, flg_att, flg_rag, tpl, rsql)
 VALUES (3, 'creationDate', '{"it":"Data creazione", "en":"Creation date"}', '1', '0', 'combobox', 'creationDate');
 
-INSERT INTO zoon_configurator.ana_dto_flt_tab(key, lbl_flt_mul_lng, flg_att, flg_sel, rsql)
+INSERT INTO sinergia_configurator.ana_dto_flt_tab(key, lbl_flt_mul_lng, flg_att, flg_sel, rsql)
 VALUES ('0', '{"it":"In qualsiasi momento", "en":"At any time"}', '1', '1', '==ANY');
 
-INSERT INTO zoon_configurator.dto_flt_tab(ide_cfz_flt, ide_dto_flt)
+INSERT INTO sinergia_configurator.dto_flt_tab(ide_cfz_flt, ide_dto_flt)
 VALUES (3, 6);
 
-INSERT INTO zoon_configurator.ana_dto_flt_tab(key, lbl_flt_mul_lng, flg_att, flg_sel, rsql)
+INSERT INTO sinergia_configurator.ana_dto_flt_tab(key, lbl_flt_mul_lng, flg_att, flg_sel, rsql)
 VALUES ('1', '{"it":"Oggi", "en":"Today"}', '1', '0', '==TODAY');
 
-INSERT INTO zoon_configurator.dto_flt_tab(ide_cfz_flt, ide_dto_flt)
+INSERT INTO sinergia_configurator.dto_flt_tab(ide_cfz_flt, ide_dto_flt)
 VALUES (3, 7);
 
-INSERT INTO zoon_configurator.ana_dto_flt_tab(key, lbl_flt_mul_lng, flg_att, flg_sel, rsql)
+INSERT INTO sinergia_configurator.ana_dto_flt_tab(key, lbl_flt_mul_lng, flg_att, flg_sel, rsql)
 VALUES ('2', '{"it":"Ieri", "en":"Yesterday"}', '1', '0', '==YESTERDAY');
 
-INSERT INTO zoon_configurator.dto_flt_tab(ide_cfz_flt, ide_dto_flt)
+INSERT INTO sinergia_configurator.dto_flt_tab(ide_cfz_flt, ide_dto_flt)
 VALUES (3, 8);
 
-INSERT INTO zoon_configurator.ana_dto_flt_tab(key, lbl_flt_mul_lng, flg_att, flg_sel, rsql)
+INSERT INTO sinergia_configurator.ana_dto_flt_tab(key, lbl_flt_mul_lng, flg_att, flg_sel, rsql)
 VALUES ('3', '{"it":"Ultimi 7 giorni", "en":"Last 7 days"}', '1', '0', '==LASTWEEK');
 
-INSERT INTO zoon_configurator.dto_flt_tab(ide_cfz_flt, ide_dto_flt)
+INSERT INTO sinergia_configurator.dto_flt_tab(ide_cfz_flt, ide_dto_flt)
 VALUES (3, 9);
 
-INSERT INTO zoon_configurator.ana_dto_flt_tab(key, lbl_flt_mul_lng, flg_att, flg_sel, rsql)
+INSERT INTO sinergia_configurator.ana_dto_flt_tab(key, lbl_flt_mul_lng, flg_att, flg_sel, rsql)
 VALUES ('4', '{"it":"Personalizzato", "en":"Custom"}', '1', '0', 'rsqlFilter=ge=dateFrom;rsqlFilter=le=dateTo');
 
-INSERT INTO zoon_configurator.dto_flt_tab(ide_cfz_flt, ide_dto_flt)
+INSERT INTO sinergia_configurator.dto_flt_tab(ide_cfz_flt, ide_dto_flt)
 VALUES (3, 10);
 
-INSERT INTO zoon_configurator.cfz_flt_tab(ord_vsb, nom_flt, lbl_mul_lng, flg_att, flg_rag, tpl, rsql)
+INSERT INTO sinergia_configurator.cfz_flt_tab(ord_vsb, nom_flt, lbl_mul_lng, flg_att, flg_rag, tpl, rsql)
 VALUES (4, 'lastModified', '{"it":"Data aggiornamento", "en":"Update date"}', '1', '0', 'combobox', 'lastModified');
 
-INSERT INTO zoon_configurator.ana_dto_flt_tab(key, lbl_flt_mul_lng, flg_att, flg_sel, rsql)
+INSERT INTO sinergia_configurator.ana_dto_flt_tab(key, lbl_flt_mul_lng, flg_att, flg_sel, rsql)
 VALUES ('0', '{"it":"In qualsiasi momento", "en":"At any time"}', '1', '1', '==ANY');
 
-INSERT INTO zoon_configurator.dto_flt_tab(ide_cfz_flt, ide_dto_flt)
+INSERT INTO sinergia_configurator.dto_flt_tab(ide_cfz_flt, ide_dto_flt)
 VALUES (4, 11);
 
-INSERT INTO zoon_configurator.ana_dto_flt_tab(key, lbl_flt_mul_lng, flg_att, flg_sel, rsql)
+INSERT INTO sinergia_configurator.ana_dto_flt_tab(key, lbl_flt_mul_lng, flg_att, flg_sel, rsql)
 VALUES ('1', '{"it":"Oggi", "en":"Today"}', '1', '0', '==TODAY');
 
-INSERT INTO zoon_configurator.dto_flt_tab(ide_cfz_flt, ide_dto_flt)
+INSERT INTO sinergia_configurator.dto_flt_tab(ide_cfz_flt, ide_dto_flt)
 VALUES (4, 12);
 
-INSERT INTO zoon_configurator.ana_dto_flt_tab(key, lbl_flt_mul_lng, flg_att, flg_sel, rsql)
+INSERT INTO sinergia_configurator.ana_dto_flt_tab(key, lbl_flt_mul_lng, flg_att, flg_sel, rsql)
 VALUES ('2', '{"it":"Ieri", "en":"Yesterday"}', '1', '0', '==YESTERDAY');
 
-INSERT INTO zoon_configurator.dto_flt_tab(ide_cfz_flt, ide_dto_flt)
+INSERT INTO sinergia_configurator.dto_flt_tab(ide_cfz_flt, ide_dto_flt)
 VALUES (4, 13);
 
-INSERT INTO zoon_configurator.ana_dto_flt_tab(key, lbl_flt_mul_lng, flg_att, flg_sel, rsql)
+INSERT INTO sinergia_configurator.ana_dto_flt_tab(key, lbl_flt_mul_lng, flg_att, flg_sel, rsql)
 VALUES ('3', '{"it":"Ultimi 7 giorni", "en":"Last 7 days"}', '1', '0', '==LASTWEEK');
 
-INSERT INTO zoon_configurator.dto_flt_tab(ide_cfz_flt, ide_dto_flt)
+INSERT INTO sinergia_configurator.dto_flt_tab(ide_cfz_flt, ide_dto_flt)
 VALUES (4, 14);
 
-INSERT INTO zoon_configurator.ana_dto_flt_tab(key, lbl_flt_mul_lng, flg_att, flg_sel, rsql)
+INSERT INTO sinergia_configurator.ana_dto_flt_tab(key, lbl_flt_mul_lng, flg_att, flg_sel, rsql)
 VALUES ('4', '{"it":"Personalizzato", "en":"Custom"}', '1', '0', 'rsqlFilter=ge=dateFrom;rsqlFilter=le=dateTo');
 
-INSERT INTO zoon_configurator.dto_flt_tab(ide_cfz_flt, ide_dto_flt)
+INSERT INTO sinergia_configurator.dto_flt_tab(ide_cfz_flt, ide_dto_flt)
 VALUES (4, 15);
 
-INSERT INTO zoon_configurator.cfz_flt_tab(ord_vsb, nom_flt, lbl_mul_lng, flg_att, flg_rag, tpl, rsql)
+INSERT INTO sinergia_configurator.cfz_flt_tab(ord_vsb, nom_flt, lbl_mul_lng, flg_att, flg_rag, tpl, rsql)
 VALUES (5, 'state', '{"it":"Stato", "en":"State"}', '1', '1', 'checkbox', 'workflow_ended');
 
-INSERT INTO zoon_configurator.ana_dto_flt_tab(key, lbl_flt_mul_lng, flg_att, flg_sel, rsql)
+INSERT INTO sinergia_configurator.ana_dto_flt_tab(key, lbl_flt_mul_lng, flg_att, flg_sel, rsql)
 VALUES ('0', '{"it":"Aperto", "en":"Open"}', '1', '0', '==false');
 
-INSERT INTO zoon_configurator.dto_flt_tab(ide_cfz_flt, ide_dto_flt)
+INSERT INTO sinergia_configurator.dto_flt_tab(ide_cfz_flt, ide_dto_flt)
 VALUES (5, 16);
 
-INSERT INTO zoon_configurator.ana_dto_flt_tab(key, lbl_flt_mul_lng, flg_att, flg_sel, rsql)
+INSERT INTO sinergia_configurator.ana_dto_flt_tab(key, lbl_flt_mul_lng, flg_att, flg_sel, rsql)
 VALUES ('1', '{"it":"Chiuso", "en":"Closed"}', '1', '0', '==true');
 
-INSERT INTO zoon_configurator.dto_flt_tab(ide_cfz_flt, ide_dto_flt)
+INSERT INTO sinergia_configurator.dto_flt_tab(ide_cfz_flt, ide_dto_flt)
 VALUES (5, 17);
 
-INSERT INTO zoon_configurator.cfz_flt_tab(ord_vsb, nom_flt, lbl_mul_lng, flg_att, flg_rag, tpl, rsql)
+INSERT INTO sinergia_configurator.cfz_flt_tab(ord_vsb, nom_flt, lbl_mul_lng, flg_att, flg_rag, tpl, rsql)
 VALUES (6, 'include', '{"it":"Includi", "en":"Include"}', '1', '0', 'checkbox', '');
 
-INSERT INTO zoon_configurator.ana_dto_flt_tab(key, lbl_flt_mul_lng, flg_att, flg_sel, rsql)
+INSERT INTO sinergia_configurator.ana_dto_flt_tab(key, lbl_flt_mul_lng, flg_att, flg_sel, rsql)
 VALUES ('0', '{"it":"Tag", "en":"Tag"}', '1', '1', 'generalTAG==generalString');
 
-INSERT INTO zoon_configurator.dto_flt_tab(ide_cfz_flt, ide_dto_flt)
+INSERT INTO sinergia_configurator.dto_flt_tab(ide_cfz_flt, ide_dto_flt)
 VALUES (6, 18);
 
-INSERT INTO zoon_configurator.ana_dto_flt_tab(key, lbl_flt_mul_lng, flg_att, flg_sel, rsql)
+INSERT INTO sinergia_configurator.ana_dto_flt_tab(key, lbl_flt_mul_lng, flg_att, flg_sel, rsql)
 VALUES ('1', '{"it":"Asset", "en":"Asset"}', '1', '0', 'generalASSET==generalString');
 
-INSERT INTO zoon_configurator.dto_flt_tab(ide_cfz_flt, ide_dto_flt)
+INSERT INTO sinergia_configurator.dto_flt_tab(ide_cfz_flt, ide_dto_flt)
 VALUES (6, 19);
 
 
 -- CONFIG. SERVER-EMAIL - DEFAULT
-INSERT INTO zoon_configurator.cfz_ser_eml_tab(tpl_cfz, tpl_inv_cfz, flg_tls, idz_eml_mit, tpl_srv_usc, idz_nom_srv_usc,
+INSERT INTO sinergia_configurator.cfz_ser_eml_tab(tpl_cfz, tpl_inv_cfz, flg_tls, idz_eml_mit, tpl_srv_usc, idz_nom_srv_usc,
                                               prt_srv_usc, usd_utn, pwd_utn, flg_att)
 VALUES ('ALL', 'EMAIL', '1', 'applicationTech8@gmail.com', 'smtp', 'smtp.gmail.com', '587',
         'applicationTech8@gmail.com', 'applicationtech', '1');
 
 -- CONFIG. TEMPLATE NEW USER - DEFAULT (it/en)
-INSERT INTO zoon_configurator.ana_tmt_tab(nom_tmt, flg_att, ogg_tmt, tmt, lng_tmt)
+INSERT INTO sinergia_configurator.ana_tmt_tab(nom_tmt, flg_att, ogg_tmt, tmt, lng_tmt)
 VALUES ('NEW_USER', '1', 'zoon: Benvenuto nella Piattaforma zoon',
         '<html>' ||
         '<head>' ||
@@ -359,7 +360,7 @@ VALUES ('NEW_USER', '1', 'zoon: Benvenuto nella Piattaforma zoon',
         '</body>' ||
         '</html>', 'it');
 
-INSERT INTO zoon_configurator.ana_tmt_tab(nom_tmt, flg_att, ogg_tmt, tmt, lng_tmt)
+INSERT INTO sinergia_configurator.ana_tmt_tab(nom_tmt, flg_att, ogg_tmt, tmt, lng_tmt)
 VALUES ('NEW_USER', '1', 'zoon: Welcome to the zoon Platform',
         '<html>' ||
         '<head>' ||
@@ -383,7 +384,7 @@ VALUES ('NEW_USER', '1', 'zoon: Welcome to the zoon Platform',
         '</html>', 'en');
 
 -- CONFIG. TEMPLATE RESET PASSWORD REQUEST USER  - DEFAULT (it/en)
-INSERT INTO zoon_configurator.ana_tmt_tab(nom_tmt, flg_att, ogg_tmt, tmt, lng_tmt)
+INSERT INTO sinergia_configurator.ana_tmt_tab(nom_tmt, flg_att, ogg_tmt, tmt, lng_tmt)
 VALUES ('RESET_PASSWORD_REQUEST_USER', '1', 'zoon: Richiesta ripristino Password Utente',
         '<html>' ||
         '<head>' ||
@@ -403,7 +404,7 @@ VALUES ('RESET_PASSWORD_REQUEST_USER', '1', 'zoon: Richiesta ripristino Password
         '</body>' ||
         '</html>', 'it');
 
-INSERT INTO zoon_configurator.ana_tmt_tab(nom_tmt, flg_att, ogg_tmt, tmt, lng_tmt)
+INSERT INTO sinergia_configurator.ana_tmt_tab(nom_tmt, flg_att, ogg_tmt, tmt, lng_tmt)
 VALUES ('RESET_PASSWORD_REQUEST_USER', '1', 'zoon: Request reset User Password',
         '<html>' ||
         '<head>' ||
@@ -424,7 +425,7 @@ VALUES ('RESET_PASSWORD_REQUEST_USER', '1', 'zoon: Request reset User Password',
         '</html>', 'en');
 
 -- CONFIG. TEMPLATE RESET PASSWORD USER  - DEFAULT (it/en)
-INSERT INTO zoon_configurator.ana_tmt_tab(nom_tmt, flg_att, ogg_tmt, tmt, lng_tmt)
+INSERT INTO sinergia_configurator.ana_tmt_tab(nom_tmt, flg_att, ogg_tmt, tmt, lng_tmt)
 VALUES ('RESET_PASSWORD_USER', '1', 'zoon: Ripristino Password Utente',
         '<html>' ||
         '<head>' ||
@@ -447,7 +448,7 @@ VALUES ('RESET_PASSWORD_USER', '1', 'zoon: Ripristino Password Utente',
         '</body>' ||
         '</html>', 'it');
 
-INSERT INTO zoon_configurator.ana_tmt_tab(nom_tmt, flg_att, ogg_tmt, tmt, lng_tmt)
+INSERT INTO sinergia_configurator.ana_tmt_tab(nom_tmt, flg_att, ogg_tmt, tmt, lng_tmt)
 VALUES ('RESET_PASSWORD_USER', '1', 'zoon: Reset User Password',
         '<html>' ||
         '<head>' ||
@@ -471,7 +472,7 @@ VALUES ('RESET_PASSWORD_USER', '1', 'zoon: Reset User Password',
         '</html>', 'en');
 
 -- CONFIG. TEMPLATE ADMIN CHANGE PASSWORD USER  - DEFAULT (it/en)
-INSERT INTO zoon_configurator.ana_tmt_tab(nom_tmt, flg_att, ogg_tmt, tmt, lng_tmt)
+INSERT INTO sinergia_configurator.ana_tmt_tab(nom_tmt, flg_att, ogg_tmt, tmt, lng_tmt)
 VALUES ('ADMIN_CHANGE_PASSWORD', '1', 'zoon: Cambio Password Utente',
         '<html>' ||
         '<head>' ||
@@ -493,7 +494,7 @@ VALUES ('ADMIN_CHANGE_PASSWORD', '1', 'zoon: Cambio Password Utente',
         '</body>' ||
         '</html>', 'it');
 
-INSERT INTO zoon_configurator.ana_tmt_tab(nom_tmt, flg_att, ogg_tmt, tmt, lng_tmt)
+INSERT INTO sinergia_configurator.ana_tmt_tab(nom_tmt, flg_att, ogg_tmt, tmt, lng_tmt)
 VALUES ('ADMIN_CHANGE_PASSWORD', '1', 'zoon: Change User Password',
         '<html>' ||
         '<head>' ||
@@ -516,7 +517,7 @@ VALUES ('ADMIN_CHANGE_PASSWORD', '1', 'zoon: Change User Password',
         '</html>', 'en');
 
 -- CONFIG. TEMPLATE COLLABORATE ITEM USER  - DEFAULT (it/en)
-INSERT INTO zoon_configurator.ana_tmt_tab(nom_tmt, flg_att, ogg_tmt, tmt, lng_tmt)
+INSERT INTO sinergia_configurator.ana_tmt_tab(nom_tmt, flg_att, ogg_tmt, tmt, lng_tmt)
 VALUES ('COLLABORATE_ITEM_PROFILE', '1', 'zoon: Collabora Item',
         '<html>' ||
         '<head>' ||
@@ -536,7 +537,7 @@ VALUES ('COLLABORATE_ITEM_PROFILE', '1', 'zoon: Collabora Item',
         '</body>' ||
         '</html>', 'it');
 
-INSERT INTO zoon_configurator.ana_tmt_tab(nom_tmt, flg_att, ogg_tmt, tmt, lng_tmt)
+INSERT INTO sinergia_configurator.ana_tmt_tab(nom_tmt, flg_att, ogg_tmt, tmt, lng_tmt)
 VALUES ('COLLABORATE_ITEM_PROFILE', '1', 'zoon: Collaborate Item',
         '<html>' ||
         '<head>' ||
@@ -556,7 +557,7 @@ VALUES ('COLLABORATE_ITEM_PROFILE', '1', 'zoon: Collaborate Item',
         '</body>' ||
         '</html>', 'en');
 
-UPDATE zoon_configurator.cfz_ser_eml_tab
+UPDATE sinergia_configurator.cfz_ser_eml_tab
 SET idz_eml_mit='applicationTech8@gmail.com',
     usd_utn='applicationTech8@gmail.com',
     pwd_utn='applicationtech'
@@ -564,7 +565,7 @@ WHERE ide_cfz_ser_eml = 1;
 
 
 
-INSERT INTO zoon_configurator.ana_tmt_tab(ide_ppo, nom_tmt, flg_att, tmt, lng_tmt, ogg_tmt)
+INSERT INTO sinergia_configurator.ana_tmt_tab(ide_ppo, nom_tmt, flg_att, tmt, lng_tmt, ogg_tmt)
 VALUES (null, 'TEMPLATE_TEST', '1', '<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
 <html xmlns="http://www.w3.org/1999/xhtml">
 <head>
@@ -603,7 +604,7 @@ VALUES (null, 'TEMPLATE_TEST', '1', '<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.
 </html>', 'it', 'zoon: test corpo email con template');
 
 
-INSERT INTO zoon_configurator.ana_tmt_tab(ide_ppo, nom_tmt, flg_att, tmt, lng_tmt, ogg_tmt)
+INSERT INTO sinergia_configurator.ana_tmt_tab(ide_ppo, nom_tmt, flg_att, tmt, lng_tmt, ogg_tmt)
 VALUES (null, 'NO_TEMPLATE_TEST', '1', '<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
 <html xmlns="http://www.w3.org/1999/xhtml">
 <head>
@@ -641,7 +642,7 @@ VALUES (null, 'NO_TEMPLATE_TEST', '1', '<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML
 </html>', 'it', 'zoon: test corpo email senza template');
 
 
-INSERT INTO zoon_configurator.ana_tmt_tab(ide_ppo, nom_tmt, flg_att, tmt, lng_tmt, ogg_tmt)
+INSERT INTO sinergia_configurator.ana_tmt_tab(ide_ppo, nom_tmt, flg_att, tmt, lng_tmt, ogg_tmt)
 VALUES (null, 'GENERIC', '1', '<html>
 <head>
 <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300&display=swap" rel="stylesheet">
@@ -656,7 +657,7 @@ VALUES (null, 'GENERIC', '1', '<html>
 </html>', 'it', 'zoon: Comunicazione');
 
 
-INSERT INTO zoon_configurator.ana_tmt_tab(ide_ppo, nom_tmt, flg_att, tmt, lng_tmt, ogg_tmt)
+INSERT INTO sinergia_configurator.ana_tmt_tab(ide_ppo, nom_tmt, flg_att, tmt, lng_tmt, ogg_tmt)
 VALUES (null, 'APPROVAL', '1', '<html>
 <head>
 <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300&display=swap" rel="stylesheet">
@@ -671,7 +672,7 @@ VALUES (null, 'APPROVAL', '1', '<html>
 </html>', 'it', 'zoon: Richiesta Approvazione');
 
 
-INSERT INTO zoon_configurator.ana_tmt_tab(ide_ppo, nom_tmt, flg_att, tmt, lng_tmt, ogg_tmt)
+INSERT INTO sinergia_configurator.ana_tmt_tab(ide_ppo, nom_tmt, flg_att, tmt, lng_tmt, ogg_tmt)
 VALUES (null, 'BOOKING_APPROVED', '1', '<html>
 <head>
 <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300&display=swap" rel="stylesheet">
@@ -692,7 +693,7 @@ VALUES (null, 'BOOKING_APPROVED', '1', '<html>
 </html>', 'it', 'zoon: Prenotazione Approvata');
 
 
-INSERT INTO zoon_configurator.ana_tmt_tab(ide_ppo, nom_tmt, flg_att, tmt, lng_tmt, ogg_tmt)
+INSERT INTO sinergia_configurator.ana_tmt_tab(ide_ppo, nom_tmt, flg_att, tmt, lng_tmt, ogg_tmt)
 VALUES (null, 'BOOKING_REJECTED', '1', '<html>
 <head>
 <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300&display=swap" rel="stylesheet">
@@ -710,7 +711,7 @@ VALUES (null, 'BOOKING_REJECTED', '1', '<html>
 </html>', 'it', 'zoon: Prenotazione Rifiutata');
 
 
-INSERT INTO zoon_configurator.ana_tmt_tab(ide_ppo, nom_tmt, flg_att, tmt, lng_tmt, ogg_tmt)
+INSERT INTO sinergia_configurator.ana_tmt_tab(ide_ppo, nom_tmt, flg_att, tmt, lng_tmt, ogg_tmt)
 VALUES (null, 'BOOKING_REQUEST', '1', '<html>
 <head>
 <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300&display=swap" rel="stylesheet">

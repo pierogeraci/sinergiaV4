@@ -1,3 +1,15 @@
+-- Canonical first-install DDL. Not an upgrade or a restore.
+
+CREATE SCHEMA "communicator" 
+    AUTHORIZATION "sinergia";
+
+
+-- DROP TABLE communicator.ana_eml_tab;
+-- DROP TABLE communicator.all_eml_tab;
+-- DROP TABLE communicator.cda_inv_eml_tab;
+
+
+
 CREATE TABLE communicator.ana_eml_tab (
 	ide_eml serial NOT NULL,
 	dsi_eml varchar(2000) NOT NULL,

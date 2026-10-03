@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+echo "Legacy mixed PostgreSQL/MongoDB bootstrap disabled for the new installation." >&2
+echo "Use install-postgresql.sh HOST PORT NEW_EMPTY_DATABASE ADMIN_USER; MongoDB is a separate step." >&2
+exit 2
 # =============================================================================
 # db-init.sh — Inizializza PostgreSQL e MongoDB per Zoon (primo avvio locale)
 #

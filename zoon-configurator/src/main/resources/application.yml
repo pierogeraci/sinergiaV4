@@ -15,7 +15,7 @@ springdoc:
     enabled: true
 spring:
   application:
-    name: zoon-configurator
+    name: sinergia-configurator
   profiles:
     active: "dev"
   jmx:
@@ -24,27 +24,30 @@ spring:
     check-template-location: false
   liquibase:
     change-log: classpath:liquibase/changelog/db.changelog-master.xml
-    enabled: true
+    enabled: false
   jpa:
+    hibernate:
+      ddl-auto: none
     database: POSTGRESQL
     show-sql: true
     open-in-view: true
     properties:
       hibernate:
-        default_schema: zoon_configurator
+        default_schema: sinergia_configurator
         jdbc:
           lob:
             non_contextual_creation: true
   datasource:
     url: jdbc:postgresql://${PGHOST:localhost}:${PGPORT:5432}/${PGDATABASE:postgres}
-    username: ${PGUSER:zoon}
-    password: ${PGPASSWORD:z00n}
+    username: ${PGUSER:sinergia}
+    password: ${PGPASSWORD}
     driverClassName: org.postgresql.Driver
     hikari:
       minimumIdle: 1
       maximumPoolSize: 3
   sql:
     init:
+      mode: never
       platform: postgres
 url:
   logManagerSystem: ${MICROSERVICE_LOG_SYSMANAGER_URL:http://localhost:8080}/log-manager/logs/system/
@@ -57,7 +60,7 @@ spring:
       on-profile: dev
 springdoc:
   swagger-ui:
-    enabled: true
+    enabled: false
 cors:
   url: ${CORS_URL:http://localhost:4200}
 

@@ -10,7 +10,7 @@ public interface ConstantsParameters {
     String ID = "id";
     String CODE = "code";
     String APP_NAME = "zoon";
-    String MS_NAME = "zoon-core";
+    String MS_NAME = "sinergia-core";
     String ENTITY_COLOR = "#cf7208";
     Long DEFAULT_QTA_USER_NOTIFY = 300L;
     Long DEFAULT_VALITY_USER_NOTIFY_IN_MONTHS = 1L;

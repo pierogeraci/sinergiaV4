@@ -1,4 +1,7 @@
 @echo off
+echo Legacy mixed bootstrap disabled. See docs\installazione-postgresql-sinergia.md.
+echo Use psql -X with zoon-infra\db\postgres\install.sql on a new empty database.
+exit /b 2
 REM =============================================================================
 REM db-init.bat - Inizializza PostgreSQL e MongoDB per Zoon (prima volta)
 REM

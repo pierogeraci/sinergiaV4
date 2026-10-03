@@ -86,3 +86,4 @@
 - [Azioni: built-in o regola](action-builtin-vs-rule.md) — Salva/Elimina senza regola eseguono il built-in, Custom la esige; cancellazione a cascata: ordine, note multi-parent, pulizia parziale = errore.
 - [Pannello Filtri per liste a cartelle](folder-filter-field-aggregation.md) — colonne filtrabili derivate dal contenuto reale (search+zoonParentSearch), mai da `contents`/permessi; invalidare i filtri custom fuori scope al cambio cartella.
 - [Contratto rinomina Sinergia/CSA](approved-sinergia-rename-contract.md) — nomi canonici approvati per la nuova installazione; rileggere il documento prima di implementare.
+- [Prima installazione PostgreSQL](postgresql-first-install.md) — SQL autorevole, niente DDL automatico all'avvio; seed widget dalle organizzazioni, non dalle entità già presenti.

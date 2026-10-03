@@ -10,7 +10,7 @@ import java.util.List;
  */
 public class ConstantsParameters {
 
-    public static final String MS_NAME = "zoon-entity";
+    public static final String MS_NAME = "sinergia-entity";
     public static final String SEARCH_TYPE_ASC = "ASC";
     public static final String SEARCH_TYPE_DESC = "DESC";
     public static final String ID = "id";

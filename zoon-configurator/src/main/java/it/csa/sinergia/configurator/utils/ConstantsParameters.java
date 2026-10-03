@@ -7,7 +7,7 @@ package it.csa.sinergia.configurator.utils;
  */
 public class ConstantsParameters {
 
-    public static final String MS_NAME = "zoon-configurator";
+    public static final String MS_NAME = "sinergia-configurator";
     public static final String SEARCH_TYPE_ASC = "ASC";
     public static final String SEARCH_TYPE_DESC = "DESC";
     public static final String ALL = "ALL";

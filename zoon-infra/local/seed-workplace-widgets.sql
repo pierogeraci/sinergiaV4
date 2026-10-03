@@ -1,5 +1,5 @@
 -- ---------------------------------------------------------------------------
--- Seed delle entità "widget" della workplace (zoon_entity.ana_ent_tab, tpl_ent='1')
+-- Seed delle entità "widget" della workplace (sinergia_entity.ana_ent_tab, tpl_ent='1')
 --
 -- Perché serve:
 --   In produzione queste righe vengono create da zoon-entity tramite
@@ -19,8 +19,9 @@
 -- ---------------------------------------------------------------------------
 
 \set ON_ERROR_STOP on
-
 BEGIN;
+
+
 
 CREATE TEMP TABLE tmp_widget_seed (
     jcr_nom_ent     varchar(100),
@@ -84,16 +85,16 @@ INSERT INTO tmp_widget_seed VALUES
    '{"it":"Qui sono presenti tutti gli items che richiedono la mia attenzione","en":"Here are summarized all your required action"}',
    '1', '1', '0', '0', '1', '1', '0');
 
--- Il seed vale per ogni organizzazione già presente in ana_ent_tab
--- (ambiente locale single-tenant: ide_ppo = 1).
+-- Prima installazione: le organizzazioni esistono nello user manager,
+-- mentre ana_ent_tab è ancora vuota. Nessun ID organizzazione hardcoded.
 WITH orgs AS (
-    SELECT DISTINCT ide_ppo FROM zoon_entity.ana_ent_tab
+    SELECT ide_ppo FROM sinergia_user_manager.ana_ppo_tab
 ),
 rows_to_seed AS (
     SELECT o.ide_ppo, w.* FROM orgs o CROSS JOIN tmp_widget_seed w
 ),
 updated AS (
-    UPDATE zoon_entity.ana_ent_tab a
+    UPDATE sinergia_entity.ana_ent_tab a
        SET pth_ent         = r.pth_ent,
            ent_ico         = r.ent_ico,
            lbl_ent_mul_lng = r.lbl_ent_mul_lng,
@@ -116,7 +117,7 @@ updated AS (
        AND a.jcr_nom_ent = r.jcr_nom_ent
     RETURNING a.ide_ppo, a.jcr_nom_ent
 )
-INSERT INTO zoon_entity.ana_ent_tab (
+INSERT INTO sinergia_entity.ana_ent_tab (
     ide_ppo, flg_ver, jcr_nom_ent, lbl_ent_mul_lng, pth_ent, ent_cle, ent_ico,
     tit_ent_mul_lng, sti_ent_mul_lng, tpl_ent, flg_cre, flg_flt_utz,
     flg_flt_nst, flg_flt_ape, flg_fav, flg_mul_sel, flg_ent, flg_azn, flg_rcc
@@ -162,7 +163,7 @@ DECLARE
 BEGIN
     FOR widget IN
         SELECT ide_ent
-          FROM zoon_entity.ana_ent_tab
+          FROM sinergia_entity.ana_ent_tab
          WHERE tpl_ent = '1'
            AND jcr_nom_ent IN ('myItems', 'myFavoritesItems')
     LOOP
@@ -179,7 +180,7 @@ BEGIN
 
             SELECT ide_cpt_ent, ide_cfz_lis_dto
               INTO id_cpt, id_lis
-              FROM zoon_entity.cpt_ent_tab
+              FROM sinergia_entity.cpt_ent_tab
              WHERE ide_ent = widget.ide_ent
                AND jcr_nom_cpt_ent = col.nome;
 
@@ -190,14 +191,14 @@ BEGIN
 
             -- Configurazione colonna in tabella.
             IF id_lis IS NULL THEN
-                INSERT INTO zoon_entity.cfz_lis_dto_tab
+                INSERT INTO sinergia_entity.cfz_lis_dto_tab
                             (ord_vsb, tpl, flg_ord, flg_vsb, flg_nst,
                              flg_ent_tab, flg_ref_tab, lbl_mul_lng, stl, pos_fss)
                      VALUES (col.ordine, col.tpl_col, '0', '1', '0',
                              '1', '0', col.etichetta, col.stile, col.pos)
                   RETURNING ide_cfz_lis_dto INTO id_lis;
             ELSE
-                UPDATE zoon_entity.cfz_lis_dto_tab
+                UPDATE sinergia_entity.cfz_lis_dto_tab
                    SET ord_vsb     = col.ordine,
                        tpl         = col.tpl_col,
                        flg_ord     = '0',
@@ -212,7 +213,7 @@ BEGIN
             END IF;
 
             IF id_cpt IS NULL THEN
-                INSERT INTO zoon_entity.cpt_ent_tab
+                INSERT INTO sinergia_entity.cpt_ent_tab
                             (ide_ent, ord_vsb, jcr_nom_cpt_ent, lbl_mul_lng, tpl_cpt,
                              flt, tpl, max_mul, flg_dto_rif, flg_rcc,
                              ide_cfz_lis_dto, ide_wid_cpt_ent)
@@ -220,7 +221,7 @@ BEGIN
                              '[]', col.tpl_cpt, 1, '0', '0',
                              id_lis, id_wid);
             ELSE
-                UPDATE zoon_entity.cpt_ent_tab
+                UPDATE sinergia_entity.cpt_ent_tab
                    SET ord_vsb         = col.ordine,
                        lbl_mul_lng     = col.etichetta,
                        tpl_cpt         = 'property',
@@ -233,12 +234,13 @@ BEGIN
     END LOOP;
 END $$;
 
-COMMIT;
+
 
 SELECT a.ide_ent, a.ide_ppo, a.jcr_nom_ent, a.tpl_ent, a.ent_ico,
        count(c.ide_cpt_ent) AS colonne
-  FROM zoon_entity.ana_ent_tab a
-  LEFT JOIN zoon_entity.cpt_ent_tab c ON c.ide_ent = a.ide_ent
+  FROM sinergia_entity.ana_ent_tab a
+  LEFT JOIN sinergia_entity.cpt_ent_tab c ON c.ide_ent = a.ide_ent
  WHERE a.tpl_ent = '1'
  GROUP BY a.ide_ent, a.ide_ppo, a.jcr_nom_ent, a.tpl_ent, a.ent_ico
  ORDER BY a.ide_ppo, a.ide_ent;
+COMMIT;

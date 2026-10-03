@@ -13,7 +13,7 @@ import java.util.UUID;
 @Getter
 @Setter
 @NoArgsConstructor
-@Table(name = "user_login", schema = "zoon_user_manager")
+@Table(name = "user_login", schema = "sinergia_user_manager")
 public class UserLogin {
 
     @Id
