@@ -34,9 +34,9 @@ import static org.assertj.core.api.AssertionsForClassTypes.assertThatThrownBy;
 class JbpmWorkflowEngineTest extends TestContainersManager {
 
     private static final String CONTAINER_ID = "holiday_1.0";
-    private static final String PROCESS_ID   = "ZoonPOC.HolidayReq";   // ID definito nel BPMN
+    private static final String PROCESS_ID   = "SinergiaPOC.HolidayReq";   // Fixture BPMN dei test legacy
 
-    private static final String TENANT = "ZoonTenantTest";
+    private static final String TENANT = "SinergiaTenantTest";
 
     KieServicesClient kieClient;
 

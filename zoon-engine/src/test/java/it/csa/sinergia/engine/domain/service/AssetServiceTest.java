@@ -59,9 +59,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class AssetServiceTest extends TestContainersManager {
 
-    private static final String TENANT_ID = "ZoonTenantTest";
+    private static final String TENANT_ID = "SinergiaTenantTest";
     private static final String CONTAINER_ID = "holiday_1.0";
-    private static final String PROCESS_ID = "ZoonPOC.HolidayReq";
+    private static final String PROCESS_ID = "SinergiaPOC.HolidayReq";
     private static final String ENTITY_NAME = "AssetTestEntity";
     private static final String COLLECTION_NAME = "AssetTestEntityInstances";
     /** Entità marcata come documento/asset (sinergiaDoc): i suoi contenuti compaiono nella lista asset. */

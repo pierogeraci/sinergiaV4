@@ -1,7 +1,7 @@
 @echo off
 REM =============================================================================
 REM start-kie.bat - Avvia WildFly con KIE Server su :8180
-REM               e deploya automaticamente il container zoon-workflows_1.0.0
+REM               e deploya automaticamente il container sinergia-workflows_1.0.0
 REM
 REM Prerequisito: WildFly installato con kie-server.war in standalone\deployments
 REM               e utente KIE creato. Configura WILDFLY_HOME in env.local.bat.
@@ -22,27 +22,27 @@ REM 1) Organizza il KJAR dentro builds\kjar-repo\ con struttura Maven
 REM    KIE Server resolvera' le dipendenze da li' (vedi maven-settings.xml).
 REM    Il jar originale in builds\ non viene spostato ne' rinominato.
 REM =============================================================================
-set KJAR_SRC=%BUILDS%\zoon-workflows-1.0.0.jar
-set KJAR_REPO=%BUILDS%\kjar-repo\it\hndigee\zoon\zoon-workflows\1.0.0
+set KJAR_SRC=%BUILDS%\sinergia-workflows-1.0.0.jar
+set KJAR_REPO=%BUILDS%\kjar-repo\it\csa\sinergia\sinergia-workflows\1.0.0
 
 if not exist "%KJAR_SRC%" (
   echo [WARN] KJAR non trovato: %KJAR_SRC%
-  echo        Assicurati che builds\zoon-workflows-1.0.0.jar sia presente.
+  echo        Assicurati che builds\sinergia-workflows-1.0.0.jar sia presente.
 ) else (
   if not exist "%KJAR_REPO%" mkdir "%KJAR_REPO%"
-  copy /Y "%KJAR_SRC%" "%KJAR_REPO%\zoon-workflows-1.0.0.jar" >NUL
+  copy /Y "%KJAR_SRC%" "%KJAR_REPO%\sinergia-workflows-1.0.0.jar" >NUL
 
-  if not exist "%KJAR_REPO%\zoon-workflows-1.0.0.pom" (
+  if not exist "%KJAR_REPO%\sinergia-workflows-1.0.0.pom" (
     (
       echo ^<?xml version="1.0" encoding="UTF-8"?^>
       echo ^<project^>
       echo   ^<modelVersion^>4.0.0^</modelVersion^>
-      echo   ^<groupId^>it.hndigee.zoon^</groupId^>
-      echo   ^<artifactId^>zoon-workflows^</artifactId^>
+      echo   ^<groupId^>it.csa.sinergia^</groupId^>
+      echo   ^<artifactId^>sinergia-workflows^</artifactId^>
       echo   ^<version^>1.0.0^</version^>
       echo   ^<packaging^>jar^</packaging^>
       echo ^</project^>
-    ) > "%KJAR_REPO%\zoon-workflows-1.0.0.pom"
+    ) > "%KJAR_REPO%\sinergia-workflows-1.0.0.pom"
   )
 
   echo [KIE] KJAR pronto in: %KJAR_REPO%
@@ -87,7 +87,7 @@ start "KIE Deploy container" cmd /c "%~dp0deploy-kie-container.bat"
 
 echo.
 echo KIE Server in avvio su http://localhost:8180 (attendere ~1-2 minuti)
-echo Il container 'zoon-workflows_1.0.0' verra' deployato automaticamente.
+echo Il container 'sinergia-workflows_1.0.0' verra' deployato automaticamente.
 echo.
 echo Verifica container (da PowerShell usa curl.exe, non curl):
 echo   curl.exe -u %KIE_SERVER_USER%:%KIE_SERVER_PASSWORD% http://localhost:%KIE_SERVER_PORT%/kie-server/services/rest/server/containers

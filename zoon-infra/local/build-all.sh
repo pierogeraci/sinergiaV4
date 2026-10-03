@@ -75,11 +75,11 @@ build_java24() {
 
 build_kjar() {
   echo ""
-  echo "── Build: zoon-workflows KJAR (JDK 11) ────────────"
+  echo "── Build: sinergia-workflows KJAR (JDK 11) ────────────"
   (
-    cd "$WORKSPACE/zoon-infra/kie/zoon-kjar"
+    cd "$WORKSPACE/zoon-infra/kie/sinergia-kjar"
     JAVA_HOME="$JAVA11_HOME" "$MVN" ${CLEAN_GOAL:-} install $SKIP_TESTS -q 2>&1
-  ) && ok "zoon-workflows kjar" || fail "zoon-workflows kjar"
+  ) && ok "sinergia-workflows kjar" || fail "sinergia-workflows kjar"
 }
 
 build_utils() {
@@ -138,7 +138,7 @@ if [ -n "$ONLY_SERVICE" ]; then
       build_java24 "zoon-engine" ;;
     sinergia-utils)
       build_utils ;;
-    zoon-kjar|kie|kjar)
+    sinergia-kjar|kie|kjar)
       build_kjar ;;
     admin-ui|zoon-admin-ui)
       build_admin_ui ;;

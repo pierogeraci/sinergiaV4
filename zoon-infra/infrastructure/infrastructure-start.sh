@@ -238,7 +238,7 @@ else
 fi
 
 # ---- Provisioning contenuto KIE (kjar + container + seed Mongo) ----
-# Bloccante: attende readiness del KIE Server, deploya zoon-workflows e seedda
+# Bloccante: attende readiness del KIE Server, deploya sinergia-workflows e seedda
 # KieServerConfig in Mongo. Un fallimento è segnalato chiaramente nei log del
 # workflow e in /tmp/kie-provision.failed.
 if [ -f "$WF/bin/standalone.sh" ] && [ -f /home/runner/workspace/zoon-infra/scripts/kie-provision.sh ]; then
@@ -246,7 +246,7 @@ if [ -f "$WF/bin/standalone.sh" ] && [ -f /home/runner/workspace/zoon-infra/scri
   rm -f /tmp/kie-provision.failed
   if KIE_SERVER_USER="$KIE_USER" KIE_SERVER_PASSWORD="$KIE_PASS" \
       bash /home/runner/workspace/zoon-infra/scripts/kie-provision.sh > /tmp/kie-provision.log 2>&1; then
-    echo "[infra] KIE provisioning OK: container zoon-workflows_1.0.0 e KieServerConfig pronti"
+    echo "[infra] KIE provisioning OK: container sinergia-workflows_1.0.0 e KieServerConfig pronti"
   else
     touch /tmp/kie-provision.failed
     echo "[infra] ############################################################"

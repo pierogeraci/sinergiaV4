@@ -62,10 +62,10 @@ import static org.mockito.Mockito.when;
 class CrudSinergiaSDKTest extends TestContainersManager {
 
     private static final String CONTAINER_ID = "holiday_1.0";
-    private static final String PROCESS_ID   = "ZoonPOC.HolidayReq";
-    private static final String TEST_TENANT  = "ZoonTenantTest";
-    private static final String TEST_TENANTB  = "ZoonTenantTestB";
-    private static final String TEST_TENANTC  = "ZoonTenantTestC";
+    private static final String PROCESS_ID   = "SinergiaPOC.HolidayReq";
+    private static final String TEST_TENANT  = "SinergiaTenantTest";
+    private static final String TEST_TENANTB  = "SinergiaTenantTestB";
+    private static final String TEST_TENANTC  = "SinergiaTenantTestC";
     private static final String COLLECTION_NAME = "ItemInstances";
     public static final String KEYCLOAK_ID = "sub";
     public static final String PREFERRED_USERNAME = "preferred_username";

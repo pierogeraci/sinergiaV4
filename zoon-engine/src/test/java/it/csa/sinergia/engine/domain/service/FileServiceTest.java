@@ -86,9 +86,9 @@ class FileServiceTest extends TestContainersManagerLight {
 
     private static final String ENTITY_NAME = "assetFileTestEntity";
 
-    private static final String TENANT_ID = "ZoonTenantTest";
+    private static final String TENANT_ID = "SinergiaTenantTest";
     private static final String CONTAINER_ID = "holiday_1.0";
-    private static final String PROCESS_ID = "ZoonPOC.HolidayReq";
+    private static final String PROCESS_ID = "SinergiaPOC.HolidayReq";
 
     private File getTextFileFromResource(){
         try {

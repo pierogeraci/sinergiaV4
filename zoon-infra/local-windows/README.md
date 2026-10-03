@@ -32,7 +32,7 @@ local-windows\
 │   ├── zoon-core-1.9.1.jar
 │   ├── zoon-api-1.9.0.jar
 │   ├── zoon-engine-0.0.1-SNAPSHOT.jar     ← richiede JDK 24
-│   ├── zoon-workflows-1.0.0.jar           ← KJAR processi BPMN per il KIE Server
+│   ├── sinergia-workflows-1.0.0.jar           ← KJAR processi BPMN per il KIE Server
 │   ├── admin-ui\                          ← build Angular Admin UI (statica, :5000)
 │   └── client-ui\                         ← build Angular Client UI (statica, :4200)
 │
@@ -177,17 +177,17 @@ Verifica: `node --version` e `npm --version`.
 
 ### Deploy del container dei processi (dopo il primo avvio del KIE)
 
-Il file `builds\zoon-workflows-1.0.0.jar` è il KJAR dei processi BPMN. Va installato nel repository Maven locale del KIE Server e deployato:
+Il file `builds\sinergia-workflows-1.0.0.jar` è il KJAR dei processi BPMN. Va installato nel repository Maven locale del KIE Server e deployato:
 
 ```bat
 REM 1. Copia il KJAR nel repo Maven locale di Windows (%USERPROFILE%\.m2)
-mkdir "%USERPROFILE%\.m2\repository\it\hndigee\zoon\zoon-workflows\1.0.0" 2>nul
-copy builds\zoon-workflows-1.0.0.jar "%USERPROFILE%\.m2\repository\it\hndigee\zoon\zoon-workflows\1.0.0\"
+mkdir "%USERPROFILE%\.m2\repository\it\csa\sinergia\sinergia-workflows\1.0.0" 2>nul
+copy builds\sinergia-workflows-1.0.0.jar "%USERPROFILE%\.m2\repository\it\csa\sinergia\sinergia-workflows\1.0.0\"
 
 REM 2. Deploya il container via REST (a KIE avviato)
-curl -u admin:admin1! -X PUT http://localhost:8180/kie-server/services/rest/server/containers/zoon-workflows_1.0.0 ^
+curl -u admin:admin1! -X PUT http://localhost:8180/kie-server/services/rest/server/containers/sinergia-workflows_1.0.0 ^
   -H "Content-Type: application/json" ^
-  -d "{\"container-id\":\"zoon-workflows_1.0.0\",\"release-id\":{\"group-id\":\"it.hndigee.zoon\",\"artifact-id\":\"zoon-workflows\",\"version\":\"1.0.0\"}}"
+  -d "{\"container-id\":\"sinergia-workflows_1.0.0\",\"release-id\":{\"group-id\":\"it.csa.sinergia\",\"artifact-id\":\"sinergia-workflows\",\"version\":\"1.0.0\"}}"
 ```
 
 ---

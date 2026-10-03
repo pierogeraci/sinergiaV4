@@ -29,7 +29,8 @@
 - [Janino rule execution](janino-rule-execution.md) — regole eseguite via loadClass(rule.getName()); alias data.itemId/jcrUUID sempre riallineati all'ObjectId, mai fallback su jcrUUID stale.
 - [Ricerca free-text tabella](general-search-filter-table.md) — generalEntity→zoonGeneralSearch; mapper legacy AND∪OR intoccabile, usare OR_GROUPED per gruppi in AND.
 - [Filtri ricerca globale: workflow_ended, TAG, ASSET](search-filter-workflow-tag-asset.md) — toSearchFilter() in zoon-widget-entity-http.service.ts: workflow_ended→taskSummary.status IN/NIN; TAG/ASSET→zoonGeneralSearch.
-- [KIE container tenantId mismatch](kie-container-tenantid-mismatch.md) — config KIE salvata con "ZoonEngine", JWT locale ha realm="master"; fallback nel factory.
+- [KIE tenant esplicito](kie-container-tenantid-mismatch.md) — nella nuova installazione niente fallback sul tenant tecnico: configurazioni per il tenant reale, altrimenti negare.
+- [Esiti semantici KIE REST](kie-rest-semantic-status.md) — un container assente può dare HTTP 200/FAILURE; usare il catalogo e verificare deploy e istanza reale.
 - [Tenant nei weak reference](weak-reference-tenant.md) — nelle note e nei riferimenti Mongo il tenant va propagato esplicitamente, mai sostituito dall’ID dell’item.
 - [Note e allegati tecnici](technical-notes-attachments.md) — in reset locale, salvarli senza workflow e collegarli al Documento; file binari in GridFS.
 - [Riferimenti a configurazioni versionate](versioned-configuration-routes.md) — una rotta Admin può conservare ID storici; risolvere entità e layout correnti prima di scrivere.

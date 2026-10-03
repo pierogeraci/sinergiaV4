@@ -407,7 +407,7 @@ bash zoon-infra/local/build-all.sh --clean --skip-tests
 8. zoon-core
 9. zoon-api
 10. zoon-engine      ← JDK 24
-11. zoon-workflows   ← KJAR per KIE Server
+11. sinergia-workflows   ← KJAR per KIE Server
 12. zoon-admin-ui    ← Angular 19 (npm + ng build)
 13. zoon-client-ui   ← Angular 17 (npm + ng build)
 ```
@@ -559,7 +559,7 @@ Ogni script carica automaticamente `env.local.sh`, entra nella directory del mod
 | `build-zoon-core.sh` | `zoon-core/target/zoon-core-1.9.1.jar` | 11 |
 | `build-zoon-api.sh` | `zoon-api/target/zoon-api-1.9.0.jar` | 11 |
 | `build-zoon-engine.sh` | `zoon-engine/target/zoon-engine-*.jar` | **24** |
-| `build-zoon-kjar.sh` | `~/.m2/.../zoon-workflows-1.0.0.jar` (install) | 11 |
+| `build-sinergia-kjar.sh` | `~/.m2/.../sinergia-workflows-1.0.0.jar` (install) | 11 |
 | `build-admin-ui.sh` | `zoon-admin-ui/dist/` | Node.js |
 | `build-client-ui.sh` | `zoon-client-ui/dist/` | Node.js |
 

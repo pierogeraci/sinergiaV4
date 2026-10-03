@@ -59,8 +59,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 class SinergiaSDKServiceTest extends TestContainersManager {
 
     private static final String CONTAINER_ID = "holiday_1.0";
-    private static final String PROCESS_ID   = "ZoonPOC.HolidayReq";   // ID definito nel BPMN
-    private static final String TENANT_ID = "ZoonTenantTest";
+    private static final String PROCESS_ID   = "SinergiaPOC.HolidayReq";   // Fixture BPMN dei test SDK
+    private static final String TENANT_ID = "SinergiaTenantTest";
     private static final String PREFERRED_USERNAME = "preferred_username";
     private static final String TASK_COLLECTION_NAME = "TaskSummaryDocument";
     private static final String ENTITY_NAME = "TestEntitySinergiaSDKService";
