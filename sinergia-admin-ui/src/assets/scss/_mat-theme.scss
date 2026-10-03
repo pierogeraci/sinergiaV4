@@ -1,0 +1,29 @@
+// styles.scss
+@use '@angular/material' as mat;
+@use './color-palette' as cp;
+
+
+// Define custom palette
+$primary: mat.m2-define-palette(cp.$sinergia-style-primary-color-palette, 500);
+$accent: mat.m2-define-palette(cp.$sinergia-style-accent-color-palette, 500, A100, A400);
+$warn: mat.m2-define-palette(cp.$sinergia-style-warn-color-palette);
+
+// Create theme
+$theme: mat.m2-define-light-theme((
+  color: (
+    primary: $primary,
+    accent: $accent,
+    warn: $warn,
+  ),
+  typography: mat.m2-define-typography-config($font-family: 'Roboto, "Helvetica Neue", sans-serif'),
+  density: 0,
+));
+
+// import mat-custom style
+@use './_mat-custom';
+
+// import media style for responsive
+@use './media';
+
+// 3. Applica il tema a tutti i componenti Angular Material
+@include mat.all-component-themes($theme);

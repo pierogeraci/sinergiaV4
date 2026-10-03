@@ -1,8 +1,8 @@
 'use strict';
 const assert = require('node:assert/strict');
 const http = require('node:http');
-const { MongoClient } = require('../zoon-infra/node_modules/mongodb');
-const { provision, CONTAINER, PROCESS } = require('../zoon-infra/scripts/provision-sinergia-kie');
+const { MongoClient } = require('../sinergia-infra/node_modules/mongodb');
+const { provision, CONTAINER, PROCESS } = require('../sinergia-infra/scripts/provision-sinergia-kie');
 async function main() {
   const mongoUri = 'mongodb://127.0.0.1:27028/?directConnection=true';
   const client = new MongoClient(mongoUri);

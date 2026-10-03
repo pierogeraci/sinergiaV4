@@ -22,7 +22,7 @@ definizione di entità tag: i tag sono risorse tecniche gestite dall'engine.
 Sul nuovo replica set PRIMARY, con il driver Node `mongodb` disponibile:
 
 ```text
-node zoon-infra/db/mongodb/init-sinergia-engine.js master [definizioni-nuove.json]
+node sinergia-infra/db/mongodb/init-sinergia-engine.js master [definizioni-nuove.json]
 ```
 
 La connessione deve essere fornita esplicitamente mediante `MONGODB_URI`, usando

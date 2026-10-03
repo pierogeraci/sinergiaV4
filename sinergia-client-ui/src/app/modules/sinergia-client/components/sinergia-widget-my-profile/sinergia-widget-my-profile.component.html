@@ -1,0 +1,59 @@
+<div class="my-profile h-100 w-100 d-inline-block position-relative">
+
+  <mat-card class="h-100 w-100 d-flex align-items-start flex-column">
+
+    <!-- card-header -->
+    <mat-card-header class="w-100">
+      <div mat-card-avatar class="d-flex align-items-center">
+          <mat-icon class="zs-bg-darkblue p-1 zs-borders__border-radius--50 zs-box-sizing--unset zs-text-color--white">
+            {{(!!config && config.icon) ? config.icon : ''}}
+          </mat-icon>
+      </div>
+      <mat-card-title class="zs-text-color--dark zs-font-size--16 zs-font-weight--700  zs-letter-spacing--025 text-truncate ">
+        {{(!!config && config.titleMultilingual[language]) ? config.titleMultilingual[language] : ''}}
+      </mat-card-title>
+      <mat-card-subtitle class="zs-text-color--darkgray zs-font-size--16 zs-font-weight--400 text-truncate mb-0">
+        {{(!!config && config.subtitleMultilingual[language]) ? config.subtitleMultilingual[language] : ''}}
+      </mat-card-subtitle>
+    </mat-card-header>
+
+    <!-- card-content -->
+    <mat-card-content class="w-100 mt-2">
+        <!-- Body -->
+        <div *ngIf="!isLoading" class="w-100 mt-2">
+          <p class="zs-font-size--16 mb-0">{{'sinergia-client.w-my-profile.label-welcome' | translate}}</p>
+          <p class="zs-font-size--16 text-wrap sinergia-text__truncate-long zs-font-weight--700 mb-0">
+            {{user.firstName + ' ' + user.surname}}
+          </p>
+          <p class="zs-font-size--16 sinergia-text__truncate-long pt-1 mb-0">
+            {{'sinergia-client.w-my-profile.label-current-profile' | translate}}
+          </p>
+          <p class="zs-font-size--16 text-wrap sinergia-text__truncate-long zs-font-weight--700 pt-1 mb-0">
+            {{(!!user.roleMultilingual && user.roleMultilingual[language]) ? user.roleMultilingual[language] : ''}}
+          </p>
+        </div>
+        <!-- Body -->
+      </mat-card-content>
+
+    <!-- card-action -->
+    <mat-card-actions class="w-100 mt-2" >
+      <button role="button" mat-flat-button class="text-uppercase zs-letter-spacing--05 mt-3 zs-bg-darkblue zs-text-color--white mt-auto"
+              matTooltip="{{'sinergia-widget-my-profile.change-role.tooltip' | translate}}" (click)="doViewChangeProfile()"
+              attr.aria-label="{{'sinergia-widget-my-profile.change-role.label' | translate}}">
+        {{'sinergia-widget-my-profile.change-role.label' | translate}}
+      </button>
+    </mat-card-actions>
+  </mat-card>
+
+  <!-- Spinner -->
+  <div *ngIf="hideSpinner && isLoading">
+    <div class="position-absolute zs-position-top--50 zs-position-start--50 zs-position-translate--middle w-100 h-100 zs-bg-overlay zs-zindex__999">
+      <mat-progress-spinner strokeWidth="2" [diameter]="50"
+                            color="primary"
+                            mode="indeterminate"
+                            class="mx-auto position-absolute zs-position-top--50 zs-position-start--50 zs-position-translate--middle">
+      </mat-progress-spinner>
+    </div>
+  </div>
+
+</div>

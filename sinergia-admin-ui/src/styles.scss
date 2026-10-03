@@ -1,0 +1,18 @@
+// import material theme
+@use 'assets/scss/_mat-theme';
+// import sinergia-ui
+@use 'assets/scss/sinergia-ui';
+// import colors
+@use 'assets/scss/colors';
+// import typography
+@use 'assets/scss/typography';
+// import position
+@use 'assets/scss/position';
+// import sizing
+@use 'assets/scss/sizing';
+// import custom style
+@use 'assets/scss/admin-ui';
+
+html, body { height: 100%; }
+body { margin: 0; font-family: Roboto, "Helvetica Neue", sans-serif; }
+

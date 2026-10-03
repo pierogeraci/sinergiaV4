@@ -1,0 +1,158 @@
+:host {
+  display: block;
+  height: 100%;
+  min-height: 0;
+}
+
+.sinergia-notes-attachs {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.sinergia-notes-attachs > .d-flex {
+  flex: 0 0 auto;
+}
+
+.sinergia-notes-attachs > .sinergia-widget-container {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  // The global widget rule forces a viewport-sized minimum height.
+  min-height: 0 !important;
+  height: auto !important;
+  overflow: hidden;
+}
+
+.sinergia-notes-attachs > .sinergia-widget-container > mat-card {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.sinergia-notes-attachs__content {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden !important;
+}
+
+.sinergia-notes-attachs__upload,
+.sinergia-notes-attachs__create {
+  flex: 0 0 auto;
+}
+
+.sinergia-notes-attachs__upload.sinergia-notes-attachs__disabled--container,
+.sinergia-notes-attachs__create.sinergia-notes-attachs__disabled--container {
+  height: auto;
+}
+
+.sinergia-notes-attachs__list-container {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+// The app footer is position-fixed, 48px tall, at the bottom of the viewport.
+// Anchoring the note popup at bottom: 0 lets its action buttons sit under the footer.
+.sinergia-notes-attachs__popup-container {
+  bottom: 48px;
+}
+
+.sinergia-notes-attachs-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  box-sizing: border-box;
+  min-height: 72px;
+  padding: 12px 4px;
+}
+
+.sinergia-notes-attachs-card__icon {
+  flex: 0 0 24px;
+}
+
+.sinergia-notes-attachs-card__body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.sinergia-notes-attachs-card__title,
+.sinergia-notes-attachs-card__description {
+  display: block;
+  max-width: 100%;
+  margin: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  line-height: 1.35;
+  white-space: normal !important;
+}
+
+.sinergia-notes-attachs-card__filename {
+  display: block;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  line-height: 1.35;
+  text-decoration: none;
+}
+
+.sinergia-notes-attachs-card__title {
+  display: block;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  line-height: 1.35;
+}
+
+.sinergia-notes-attachs-card__date {
+  display: block;
+  margin-top: 2px;
+  line-height: 1.3;
+}
+
+.sinergia-notes-attachs-card__description {
+  margin-top: 2px;
+  line-height: 1.35;
+  white-space: pre-wrap !important;
+}
+
+.sinergia-notes-attachs-card__confirm {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 4px;
+  background: var(--bs-white, #fff);
+  box-shadow: 0 1px 5px rgba(0, 0, 0, .18);
+}
+
+.sinergia-notes-attachs-card__confirm button[mat-stroked-button] {
+  min-width: 0;
+  line-height: 34px;
+  padding: 0 10px;
+}
+
+.sinergia-notes-attachs-card__confirm mat-icon {
+  width: 18px;
+  height: 18px;
+  margin-right: 4px;
+  font-size: 18px;
+  line-height: 18px;
+  vertical-align: middle;
+}
+
+.sinergia-notes-attachs-card__cancel {
+  flex: 0 0 auto;
+}
+
+@media (max-width: 480px) {
+  .sinergia-notes-attachs-card__confirm button[mat-stroked-button] {
+    padding: 0 6px;
+  }
+}

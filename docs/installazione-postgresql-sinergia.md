@@ -42,13 +42,13 @@ Fornire le credenziali PostgreSQL tramite i normali meccanismi sicuri di psql,
 non nella riga di comando.
 
 ```bash
-bash zoon-infra/local/install-postgresql.sh HOST PORT DATABASE_NUOVO ADMIN_USER
+bash sinergia-infra/local/install-postgresql.sh HOST PORT DATABASE_NUOVO ADMIN_USER
 ```
 
 Alternativa equivalente, anche su Windows, dalla radice del progetto:
 
 ```text
-psql -X -h HOST -p PORT -U ADMIN_USER -d DATABASE_NUOVO -v ON_ERROR_STOP=1 -v CONFIRM_NEW_DATABASE=DATABASE_NUOVO -f zoon-infra/db/postgres/install.sql
+psql -X -h HOST -p PORT -U ADMIN_USER -d DATABASE_NUOVO -v ON_ERROR_STOP=1 -v CONFIRM_NEW_DATABASE=DATABASE_NUOVO -f sinergia-infra/db/postgres/install.sql
 ```
 
 Il controllo iniziale rifiuta database con schemi o oggetti applicativi, anche

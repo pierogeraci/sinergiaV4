@@ -1,4 +1,4 @@
-# Zoon Backend Services
+# Sinergia Backend Services
 
 A monorepo containing Java/Spring Boot microservices and an Angular admin UI originally hosted on a private GitLab instance.
 
@@ -8,7 +8,7 @@ A monorepo containing Java/Spring Boot microservices and an Angular admin UI ori
 |---|---|---|---|
 | `log-manager` | 8080 | `/log-manager` | Log management microservice |
 | `communicator` | 8099 | `/communicator` | Notifications/communications microservice |
-| `zoon-admin-ui` | — | — | Angular 19 admin frontend (not configured yet) |
+| `sinergia-admin-ui` | — | — | Angular 19 admin frontend (not configured yet) |
 | `file-manager` | — | — | Placeholder only — no source code |
 
 ## Running the services
@@ -41,12 +41,12 @@ Replit's built-in PostgreSQL is used. Both services run Liquibase on startup and
 
 ## Authentication
 
-Dual-mode: **Keycloak** (default in codice, `matchIfMissing=true`) e **local** (JWT locale, senza Keycloak). Si commuta con la env `AUTH_MODE` (`local` | `keycloak`) sui servizi (engine, client, core, entity, user-manager, configurator — i workflow usano `${AUTH_MODE:-local}`) e con `AUTH_MODE` in `zoon-admin-ui/src/assets/environment/environment.json` per la Admin UI (che in modalità keycloak usa `REALM_KEYCLOAK` — ha precedenza sulla derivazione del realm dall'hostname — e `CLIENT_KEYCLOAK: zoon-app`).
+Dual-mode: **Keycloak** (default in codice, `matchIfMissing=true`) e **local** (JWT locale, senza Keycloak). Si commuta con la env `AUTH_MODE` (`local` | `keycloak`) sui servizi (engine, client, core, entity, user-manager, configurator — i workflow usano `${AUTH_MODE:-local}`) e con `AUTH_MODE` in `sinergia-admin-ui/src/assets/environment/environment.json` per la Admin UI (che in modalità keycloak usa `REALM_KEYCLOAK` — ha precedenza sulla derivazione del realm dall'hostname — e `CLIENT_KEYCLOAK: sinergia-app`).
 
-- Keycloak dev: 26.0.7 su :8000 (avviato da infrastructure-start.sh, admin/admin). Il client pubblico `zoon-app` con i protocol mapper richiesti (realm, preferred_username, groups, profile-roles, roles) è creato/ripristinato in modo idempotente da `zoon-infra/infrastructure/keycloak-setup.sh`. NB: non usare `admin-cli` — KC26 emette token lightweight senza claim custom.
-- Creazione utenti in modalità **local**: dall'Admin UI (Gestione utenti); l'engine propaga la password a zoon-user-manager (`PUT /api/internal/local-auth/password`, upsert in `ana_utn_tab`). L'utente può poi loggarsi sulla Client UI.
-- Creazione utenti in modalità **keycloak**: gli utenti devono esistere in Keycloak (realm `master`), con attributi/gruppi coerenti con i mapper del client `zoon-app`.
-- Seed iniziale: `zoon-infra/local/seed-admin-user.sql` (admin / Test1234!).
+- Keycloak dev: 26.0.7 su :8000 (avviato da infrastructure-start.sh, admin/admin). Il client pubblico `sinergia-app` con i protocol mapper richiesti (realm, preferred_username, groups, profile-roles, roles) è creato/ripristinato in modo idempotente da `sinergia-infra/infrastructure/keycloak-setup.sh`. NB: non usare `admin-cli` — KC26 emette token lightweight senza claim custom.
+- Creazione utenti in modalità **local**: dall'Admin UI (Gestione utenti); l'engine propaga la password a sinergia-user-manager (`PUT /api/internal/local-auth/password`, upsert in `ana_utn_tab`). L'utente può poi loggarsi sulla Client UI.
+- Creazione utenti in modalità **keycloak**: gli utenti devono esistere in Keycloak (realm `master`), con attributi/gruppi coerenti con i mapper del client `sinergia-app`.
+- Seed iniziale: `sinergia-infra/local/seed-admin-user.sql` (admin / Test1234!).
 
 Keycloak/OAuth2 is **disabled** in log-manager for development on Replit (all endpoints are open). Re-enable it by restoring the full `SecurityConfig.java` and providing a Keycloak server URL.
 

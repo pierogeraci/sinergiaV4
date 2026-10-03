@@ -6,8 +6,8 @@ import zipfile
 import xml.etree.ElementTree as ET
 
 root = Path(__file__).resolve().parents[1]
-modules = ["sinergia-utils", "zoon-api", "zoon-client", "zoon-configurator",
-           "zoon-core", "zoon-engine", "zoon-entity", "zoon-user-manager",
+modules = ["sinergia-utils", "sinergia-api", "sinergia-client", "sinergia-configurator",
+           "sinergia-core", "sinergia-engine", "sinergia-entity", "sinergia-user-manager",
            "log-manager", "communicator"]
 ns = {"m": "http://maven.apache.org/POM/4.0.0"}
 count = 0
@@ -19,7 +19,7 @@ for module in modules:
         assert pom.find("m:artifactId", ns).text == module.replace("zoon-", "sinergia-"), module
     for dep in pom.findall("m:dependencies/m:dependency", ns):
         artifact = dep.find("m:artifactId", ns).text
-        assert artifact != "zoon-utils", module
+        assert artifact != "sinergia-utils", module
         if artifact == "sinergia-utils":
             assert dep.find("m:groupId", ns).text == "it.csa.sinergia.utils"
     for kind in ("main", "test"):

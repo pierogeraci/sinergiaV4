@@ -4,7 +4,7 @@
 - [zoon-engine infra setup](zoon-engine-infra.md) — JDK24, MongoDB RS (directConnection), KIE Server (standalone-full.xml), JbpmConfig @Lazy.
 - [Pacchetto installazione locale](local-install-package.md) — seed admin collaudato su DB pulito: colonne reali usd_utn/pwd_hash, hash Test1234! verificato, dump senza migrazioni V2.
 - [Admin UI e2e browser testing](admin-ui-e2e.md) — CORS_URL con :5000, catalogo contents = entità zoonDoc (seed Mongo), no mutazioni manuali Mongo (500 su PUT), fix NG0100.
-- [Replit infra bootstrap](replit-infra-bootstrap.md) — dopo un reset usa il bootstrap corrente: UI raggiungibili non implicano KIE pronto; note su DB e auth locale.
+- [Replit infra bootstrap](replit-infra-bootstrap.md) — UI indipendenti; backend solo con runtime esplicito per DB nuovi. Niente auto-restore; preservare i test negativi nelle rinomine.
 - [WildFly KIE user su Replit](wildfly-kie-user.md) — add-user.sh non funziona con JDK 24; scrivere direttamente in application-users.properties con hash MD5.
 - [npm firewall workarounds](npm-firewall-workarounds.md) — pacchetti bloccati (403 CVE): vendor tgz + overrides con path assoluto; mirror Maven per repo.spring.io.
 - [Client UI su Replit](client-ui-replit.md) — ng serve :4200 dentro lo script infrastructure (limite 10 workflow), proxy /zoon-client→8083, tabella user_login da creare a mano.

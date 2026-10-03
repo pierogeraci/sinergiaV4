@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const { MongoClient } = require('mongodb');
 const { initialize, validate, technicalCollections, tenantCollections } =
-  require('../zoon-infra/db/mongodb/init-sinergia-engine');
+  require('../sinergia-infra/db/mongodb/init-sinergia-engine');
 async function main() {
   // This test deliberately targets ONLY the isolated step-7 replica set.
   const client = new MongoClient('mongodb://127.0.0.1:27028/?directConnection=true');

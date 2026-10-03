@@ -17,8 +17,8 @@ columns = set(rows)
 root = Path(__file__).resolve().parents[1]
 checked = 0
 missing = []
-for module in ("zoon-client", "zoon-user-manager", "zoon-entity",
-               "zoon-configurator", "log-manager", "communicator"):
+for module in ("sinergia-client", "sinergia-user-manager", "sinergia-entity",
+               "sinergia-configurator", "log-manager", "communicator"):
     base = root / module / "src/main"
     changelog = base / "resources/liquibase/changelog/db.changelog-master.xml"
     for node in ET.parse(changelog).iter():
@@ -30,7 +30,7 @@ for module in ("zoon-client", "zoon-user-manager", "zoon-entity",
         if not table:
             continue
         schema = module.replace("zoon-", "sinergia-").replace("-", "_")
-        if module == "zoon-client":
+        if module == "sinergia-client":
             schema = "sinergia_user_manager"
         explicit = re.search(r'@Table\([^)]*schema\s*=\s*"([^"]+)"', text, re.S)
         if explicit:

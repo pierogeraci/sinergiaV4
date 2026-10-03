@@ -5,7 +5,7 @@
 | Elemento | Valore |
 | --- | --- |
 | Maven GAV | `it.csa.sinergia:sinergia-workflows:1.0.0` |
-| Sorgente KJAR | `zoon-infra/kie/sinergia-kjar` |
+| Sorgente KJAR | `sinergia-infra/kie/sinergia-kjar` |
 | Container | `sinergia-workflows_1.0.0` |
 | Process ID | `sinergia.ApprovalProcess` |
 | Package BPMN | `it.csa.sinergia.workflows` |
@@ -29,7 +29,7 @@ configurazione sicura `MONGODB_URI`, `KIE_URL`, `KIE_SERVER_USER`,
 implicite. Il database tecnico non è un tenant.
 
 ```sh
-bash zoon-infra/scripts/kie-provision.sh --verify-start
+bash sinergia-infra/scripts/kie-provision.sh --verify-start
 ```
 
 Lo script compila/installa il KJAR, attende la disponibilità KIE, crea il container

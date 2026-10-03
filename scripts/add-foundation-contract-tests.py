@@ -4,9 +4,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 MODULES = {
-    "zoon-api": "api", "zoon-client": "client_ui", "zoon-core": "core",
-    "zoon-configurator": "configurator", "zoon-entity": "entity",
-    "zoon-user-manager": "user.manager", "communicator": "communicator",
+    "sinergia-api": "api", "sinergia-client": "client_ui", "sinergia-core": "core",
+    "sinergia-configurator": "configurator", "sinergia-entity": "entity",
+    "sinergia-user-manager": "user.manager", "communicator": "communicator",
     "log-manager": "log.manager",
 }
 TEST = '''package it.csa.sinergia.foundation;
@@ -38,7 +38,7 @@ class FoundationNamespaceTest {
         for (var advice : aspect.getDeclaredMethods()) {
             Around around = advice.getAnnotation(Around.class);
             if (around == null) continue;
-            assertFalse(around.value().contains("hndigee"));
+            assertFalse(around.value().contains("csa"));
             AspectJExpressionPointcut pointcut = new AspectJExpressionPointcut();
             pointcut.setExpression(around.value());
             for (var candidate : candidates) {

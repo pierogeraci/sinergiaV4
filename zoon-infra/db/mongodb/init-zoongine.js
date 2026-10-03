@@ -1,1 +1,0 @@
-throw new Error('Legacy initializer disabled. Use init-sinergia-engine.js with an explicit new instance and tenant; exports and --drop are forbidden.');

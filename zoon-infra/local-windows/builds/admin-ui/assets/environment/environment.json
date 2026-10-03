@@ -1,8 +1,0 @@
-{
-  "production": false,
-  "AUTH_MODE": "local",
-  "BASE_PATH_BE": "",
-  "BASE_PATH_KEYCLOAK": "http://localhost:8000",
-  "REALM_KEYCLOAK": "master",
-  "CLIENT_KEYCLOAK": "zoon-app"
-}

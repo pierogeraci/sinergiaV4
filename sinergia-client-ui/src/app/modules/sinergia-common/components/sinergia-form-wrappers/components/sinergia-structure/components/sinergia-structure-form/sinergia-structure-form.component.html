@@ -1,0 +1,44 @@
+<!-- dialof title  -->
+<div class="d-flex justify-content-between px-3 py-3">
+  <h2 class="zs-font-size--16 zs-font-weight--700 zs-text-color--dark mb-1 zs-letter-spacing--025 zs-line-height--1_5 ">
+    {{formConfig.title}}
+  </h2>
+</div>
+<!-- dialog title  -->
+
+<!-- dialog content  -->
+  <div class="zs-scrollbar sinergia-widget-item__str-form-content">
+    <!-- Form -->
+    <sinergia-form  *ngIf="!!formConfig.properties"
+               [sinergiaForm]="sinergiaForm"
+               [fieldsList]="formFieldsList"
+               [properties]="formConfig.properties"
+               [permissions]="{}"
+               [data]="{data: formConfig.data, itemJCRUUID: formConfig.itemJCRUUID, entityJcrName: formConfig.entityJcrName}"
+               [parentField]="formConfig.parentField"
+               class="d-flex flex-wrap zs-dialog--flex-column zs-dialog">
+    </sinergia-form>
+
+  <!-- dialog actions  -->
+  <div class="d-flex justify-content-end my-2 zs-mr--less8">
+    <button type="button" mat-stroked-button
+            class="zs-border-darkblue text-uppercase zs-letter-spacing--05 me-1"
+            matTooltip="{{'sinergia-w-item.str-prop.button-undo.tooltip' | translate}}"
+            (click)="closeDialog()">
+      {{'sinergia-w-item.str-prop.button-undo.label' | translate}}
+    </button>
+
+    <button type="button" mat-flat-button [class.zs-bg-darkblue]="sinergiaForm.dirty"
+            class="zs-text-color--white text-uppercase zs-letter-spacing--05 ms-1"
+            [disabled]="!sinergiaForm.dirty"
+            matTooltip="{{'sinergia-w-item.str-prop.button-enter.tooltip' | translate}}"
+            (click)="saveData()">
+      {{'sinergia-w-item.str-prop.button-enter.label' | translate}}
+    </button>
+  </div>
+  <!-- dialog actions  -->
+
+</div>
+<!-- dialog content -->
+
+

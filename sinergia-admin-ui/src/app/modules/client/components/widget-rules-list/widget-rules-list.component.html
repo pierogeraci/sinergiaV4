@@ -1,0 +1,130 @@
+<!-- header: start -->
+<div class="row mx-0 zs-bg-seashell d-flex">
+  <div class="col-12 px-3 py-3">
+    <div class="d-inline-flex pt-2 w-50">
+      <h1
+        class="text-truncate text-start zs-text-color--dark zs-font-size--16 zs-line-height--1 zs-font-weight--700 mb-2 text-truncate">
+        {{ 'table.rules.title' | translate }}
+      </h1>
+    </div>
+
+    <div class="float-end d-flex justify-content-end align-items-center">
+      <button (click)="gotoNewRule()" class="zs-text-uppercase zs-letter-spacing--05" color="accent"
+              mat-flat-button
+              matTooltip="{{ 'table.rules.nuova-regola' | translate }}">
+        {{ 'table.rules.nuova-regola' | translate }}
+      </button>
+    </div>
+  </div>
+
+  <div class="h-100 d-flex justify-content-end align-items-center">
+    <button (click)="refreshList()" class="zs-text-color--carbongray zs-size--48"
+            mat-icon-button>
+      <mat-icon matTooltip="{{'table.update-list' | translate}}">update</mat-icon>
+    </button>
+
+    <div class="button-filter">
+      <button (click)="sidenav.toggle()" class="zs-text-color--carbongray zs-size--48" mat-icon-button role="button">
+        <mat-icon class="zs-text-color--carbongray">filter_alt</mat-icon>
+      </button>
+    </div>
+  </div>
+</div>
+<!-- header: end -->
+
+<!-- table and sidebar filter -->
+<mat-drawer-container
+  [hasBackdrop]="true"
+  class="zs-scrollbar zs__height-sidenv-container border-bottom zs-bg-white zs-sidenav-remove-backdrop">
+
+  <!-- Side filter -->
+  <mat-drawer #sidenav [mode]="screenWidth > 840 ? 'side' : 'over'" position="end">
+    <app-widget-filter-search
+      (closeFilterSidenav)="sidenav.close()"
+      (setNewFilter)="newFilterSearch($event)"
+      [filtersApplied]="filterApplied.filters"
+      [filtersSettings]="filterField">
+    </app-widget-filter-search>
+  </mat-drawer>
+
+  <!-- Table rules -->
+  <div (scroll)="onTableScroll($event)" class="w-100 zs-height--750 zs-scrollbar">
+    <div class="container-fluid ml-1 mr-1">
+      <div class="row">
+        <div class="col p-0">
+          <div class="zs__width-fixed-cell">
+            <table #rulesTable (matSortChange)="sortList($event)" [dataSource]="rulesList" [matSortActive]="filterApplied.sortOrder.fieldName" [matSortDirection]="defineSortDirection()"
+                   [matSortStart]="'desc'"
+                   class="w-100 sinergia-table"
+                   mat-table
+                   matSort>
+
+              <ng-container *ngFor="let name of displayedColumns" [matColumnDef]="name">
+                <th *matHeaderCellDef [disabled]="!tableConfig[name].sortable" [ngClass]="tableConfig[name].style"
+                    mat-header-cell
+                    mat-sort-header>
+                  {{ tableConfig[name].label | translate }}
+                </th>
+
+                <td *matCellDef="let record" [ngClass]="tableConfig[name].style"
+                    [ngSwitch]="tableConfig[name].type"
+                    mat-cell>
+
+                  <!-- Link -->
+                  <ng-template [ngSwitchCase]="'link'">
+                    <div class="text-truncate">
+                      <a (click)="executeTableAction(name, record)"
+                         href="javascript:void(0)"
+                         matTooltip="{{record[name]}}">
+                        {{record[name]}}
+                      </a>
+                    </div>
+                  </ng-template>
+                  <!-- case boolean-->
+                  <div *ngSwitchCase="'boolean'" class="d-flex align-items-center">
+                    <mat-icon *ngIf="!record[name]" class="zs-text-color--carbongray">check_box_outline_blank</mat-icon>
+                    <mat-icon *ngIf="!!record[name]" class="zs-text-color--carbongray">check_box</mat-icon>
+                  </div>
+                  <!-- Datetime -->
+                  <ng-template [ngSwitchCase]="'datetime'">
+                    <div *ngSwitchCase="'datetime'" class="text-truncate"
+                         matTooltip="{{!!record[name] ? (record[name] | date) : '' }}">
+                      {{!!record[name] ? (record[name] | date) : '' }}
+                    </div>
+                  </ng-template>
+
+                  <ng-template ngSwitchDefault>
+                    <div class="text-truncate" matTooltip="{{record[name]}}">
+                      {{record[name]}}
+                    </div>
+                  </ng-template>
+
+                </td>
+              </ng-container>
+
+              <tr *matHeaderRowDef="displayedColumns; sticky: true" mat-header-row></tr>
+              <tr *matRowDef="let row; columns: displayedColumns;" mat-row></tr>
+            </table>
+          </div>
+
+          <div *ngIf="rulesList.data.length === 0 && !isLoading" class="text-center pt-3">
+            <span>{{ 'table.no-element-to-view' | translate }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Spinner -->
+  <div *ngIf="isLoading">
+    <div
+      class="position-absolute zs-position-top--50 zs-position-start--50 zs-position-translate--middle w-100 h-100 zs-bg-overlay zs-zindex--1010">
+      <mat-progress-spinner [diameter]="50" class="mx-auto position-absolute zs-position-top--50 zs-position-start--50 zs-position-translate--middle"
+                            color="primary"
+                            mode="indeterminate"
+                            strokeWidth="2">
+      </mat-progress-spinner>
+    </div>
+  </div>
+
+</mat-drawer-container>

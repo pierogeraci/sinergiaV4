@@ -9,7 +9,9 @@ spec = spec_from_file_location("contracts", root / "scripts/rename-backend-contr
 contracts = module_from_spec(spec)
 spec.loader.exec_module(contracts)
 count = 0
-for p in contracts.files():
+sources = (p for module in contracts.BACKENDS + ["sinergia-admin-ui", "sinergia-client-ui"]
+           for p in (root / module.replace("zoon-", "sinergia-") / "src").rglob("*"))
+for p in sources:
     if not p.is_file() or p.suffix not in (".java", ".ts", ".html", ".json", ".yaml", ".yml"):
         continue
     if "test" in p.parts or ".spec." in p.name:
@@ -23,8 +25,8 @@ for p in contracts.files():
     assert "api/zoon" not in content, f"Old API route: {p}"
     count += 1
 
-engine = root / "zoon-engine/src/main/java/it/csa/sinergia/engine/infrastructure/rest/controller"
-admin = root / "zoon-admin-ui/src/app"
+engine = root / "sinergia-engine/src/main/java/it/csa/sinergia/engine/infrastructure/rest/controller"
+admin = root / "sinergia-admin-ui/src/app"
 pattern = r"api/sinergia[a-z]+"
 server_routes = set()
 ui_routes = set()

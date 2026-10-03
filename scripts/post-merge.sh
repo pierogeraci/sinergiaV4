@@ -1,5 +1,5 @@
 #!/bin/bash
-# Post-merge setup per il progetto Zoon.
+# Post-merge setup per il progetto Sinergia.
 # I workflow ricompilano i rispettivi microservizi al riavvio
 # (ogni comando esegue `mvn clean package -DskipTests`), quindi qui
 # non serve una build: basta assicurarsi che lo stub sinergia-utils sia

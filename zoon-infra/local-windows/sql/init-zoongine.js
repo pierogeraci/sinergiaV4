@@ -1,1 +1,0 @@
-throw new Error('Legacy initializer disabled. Use zoon-infra/db/mongodb/init-sinergia-engine.js from the new source distribution.');
