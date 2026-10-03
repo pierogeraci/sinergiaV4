@@ -41,8 +41,49 @@ le schermate interne o un percorso applicativo completo. Il primo accesso
 all'Admin UI e la configurazione degli utenti e profili del Client sono
 passaggi distinti.
 
-Le correzioni manuali del server non aggiornano automaticamente il pacchetto
-originario né il generatore dell'installazione nel repository importato.
+Le correzioni manuali non modificano il pacchetto originario. Sono state ora
+integrate nel generatore recuperato in `sinergia-infra/linux`, per le nuove
+installazioni; non è stato eseguito alcun aggiornamento del server operativo.
+
+
+## Verifica offline del nuovo pacchetto
+
+È stata ricostruita una nuova distribuzione dai sorgenti attuali: libreria
+condivisa, nove microservizi, KJAR e due UI. I runtime sono verificati contro
+`runtime-lock.json`, senza modificare gli archivi del distributore.
+Il percorso effettivo è stampato come `RELEASE_READY` nel log locale
+`sinergia-infra/linux/build.log`; la distribuzione è sotto `linux/out`.
+`release.json` registra commit, presenza di modifiche locali, grafo SQL e
+limiti della verifica. `SHA256SUMS` copre i file distribuiti; l'archivio ha
+un checksum esterno `.tar.gz.sha256`. Entrambi sono verificati dal builder.
+
+La suite Python viene eseguita anche dagli script copiati nel pacchetto, con
+`SINERGIA_RELEASE` e `SINERGIA_SOURCE`, senza saltare i controlli distribuiti.
+Controlla:
+
+- include SQL completi, percorsi e identità byte per byte con il repository,
+  inclusi history identity e preferenze Client;
+- eccezione `NoNewPrivileges` solo per PostgreSQL e indipendenza dei servizi;
+- modi `0640` di `mongo.conf` e Maven, attraversamento delle directory runtime
+  e mancato ampliamento dei permessi dei file privati;
+- WAR originale intatto, rimozione del solo provider Keycloak opzionale e
+  conservazione byte per byte del provider WildFly, del descriptor di login
+  e di tutte le altre voci, anche sul WAR reale del pacchetto;
+- helper distribuiti uguali alle fonti correnti, host/porta UI configurabili,
+  dipendenze Node disponibili e assenza di configurazioni private/dump.
+
+Questi test lavorano in directory temporanee. Le operazioni di ownership sono
+simulate: non certificano utenti/gruppi reali né policy SELinux. Non sono
+eseguiti DDL o importazioni di dati, né contattato il server Rocky.
+La compilazione esclude i test Java; gli avvisi Angular su dipendenze CommonJS
+non sono una prova di errore operativo né una certificazione end-to-end.
+
+**Non verificato sul nuovo pacchetto:** installazione pulita su VM Rocky,
+deployment effettivo Business Central/KIE, login autenticati, primo percorso
+operativo, firewall, riavvio VM, crash/restart e backup/ripristino.
+L'esito `doctor` riportato sopra appartiene all'istanza corretta manualmente
+e non va attribuito al nuovo archivio. Non è stato aggiunto un comando di
+ripresa e non si deve rilanciare l'installer sull'istanza già funzionante.
 
 ## Accesso dal computer dell'operatore
 

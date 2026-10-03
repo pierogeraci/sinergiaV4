@@ -40,6 +40,19 @@ di generazioni diverse per far caricare un provider inutilizzato. Un'eventuale
 richiesta SSO richiede una verifica dedicata, non l'applicazione cieca della
 preparazione locale.
 
+
+## Distinguere le prove del server da quelle della distribuzione
+
+Un `doctor` positivo dell'istanza corretta manualmente non certifica che un
+nuovo pacchetto si installi senza interventi su una VM vuota.
+
+**Why:** l'esito fornito dall'operatore riguarda il server già recuperato;
+ricostruire il generatore e verificare contenuto e permessi offline non
+riesegue le transizioni SELinux o i deployment nativi.
+
+**How to apply:** attribuire ogni prova all'ambiente e all'artefatto realmente
+verificati. Non estendere i test offline a login, reboot o backup/ripristino
+non eseguiti; non intervenire sul server operativo per verificare un pacchetto nuovo.
 ## Collaudo controllato dall'operatore
 
 Non presumere accessibilità del server LAN da Replit e non chiedere password

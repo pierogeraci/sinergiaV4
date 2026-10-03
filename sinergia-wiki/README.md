@@ -8,6 +8,8 @@ I Markdown sono la fonte unica: rigenerare gli HTML con la
 
 ## Manuali principali
 
+* [Installazione Sinergia su Rocky Linux 10.1](installazione-rocky-linux.md) —
+  generazione del pacchetto, installazione nuova e limiti dei test offline.
 * [Verifica e accesso all'installazione Rocky Linux](verifica-installazione-rocky.md)
   — avvio, tunnel SSH e smoke operativo con consenso, login Admin/Client,
   configurazione minima, primo item, Business Central e pulizia mirata.

@@ -47,4 +47,5 @@ http.createServer((req, res) => {
     'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
   if (req.method === 'HEAD') res.end();
   else fs.createReadStream(file).on('error', () => res.destroy()).pipe(res);
-}).listen(kind === 'client' ? 5000 : 4200, '0.0.0.0', () => console.log(`Sinergia ${kind} UI ready`));
+}).listen(Number(process.env.SINERGIA_UI_PORT || (kind === 'client' ? 5000 : 4200)),
+  process.env.SINERGIA_UI_HOST || '0.0.0.0', () => console.log(`Sinergia ${kind} UI ready`));

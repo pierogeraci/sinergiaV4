@@ -85,6 +85,7 @@ tr,img{break-inside:avoid}.table-wrap{overflow:visible}.table-wrap table{min-wid
 HTML generato: aggiornare il Markdown e rigenerare entrambi i formati prima di pubblicare.</p>
 <details class="toc"><summary>In questa pagina</summary><ul><li><a href="#esito-comunicato-dal-server">Esito comunicato dal server</a></li>
 <li><a href="#cosa-resta-da-verificare">Cosa resta da verificare</a></li>
+<li><a href="#verifica-offline-del-nuovo-pacchetto">Verifica offline del nuovo pacchetto</a></li>
 <li><a href="#accesso-dal-computer-delloperatore">Accesso dal computer dell&#x27;operatore</a></li>
 <li><a href="#ripetere-il-controllo">Ripetere il controllo</a></li>
 <li><a href="#smoke-test-operativo-ambito-e-stato">Smoke test operativo: ambito e stato</a></li>
@@ -188,8 +189,44 @@ o avviate istanze di workflow di prova durante il provisioning.</p>
 le schermate interne o un percorso applicativo completo. Il primo accesso
 all'Admin UI e la configurazione degli utenti e profili del Client sono
 passaggi distinti.</p>
-<p>Le correzioni manuali del server non aggiornano automaticamente il pacchetto
-originario né il generatore dell'installazione nel repository importato.</p>
+<p>Le correzioni manuali non modificano il pacchetto originario. Sono state ora
+integrate nel generatore recuperato in <code>sinergia-infra/linux</code>, per le nuove
+installazioni; non è stato eseguito alcun aggiornamento del server operativo.</p>
+<h2 id="verifica-offline-del-nuovo-pacchetto">Verifica offline del nuovo pacchetto</h2>
+<p>È stata ricostruita una nuova distribuzione dai sorgenti attuali: libreria
+condivisa, nove microservizi, KJAR e due UI. I runtime sono verificati contro
+<code>runtime-lock.json</code>, senza modificare gli archivi del distributore.
+Il percorso effettivo è stampato come <code>RELEASE_READY</code> nel log locale
+<code>sinergia-infra/linux/build.log</code>; la distribuzione è sotto <code>linux/out</code>.
+<code>release.json</code> registra commit, presenza di modifiche locali, grafo SQL e
+limiti della verifica. <code>SHA256SUMS</code> copre i file distribuiti; l'archivio ha
+un checksum esterno <code>.tar.gz.sha256</code>. Entrambi sono verificati dal builder.</p>
+<p>La suite Python viene eseguita anche dagli script copiati nel pacchetto, con
+<code>SINERGIA_RELEASE</code> e <code>SINERGIA_SOURCE</code>, senza saltare i controlli distribuiti.
+Controlla:</p>
+<ul>
+<li>include SQL completi, percorsi e identità byte per byte con il repository,
+inclusi history identity e preferenze Client;</li>
+<li>eccezione <code>NoNewPrivileges</code> solo per PostgreSQL e indipendenza dei servizi;</li>
+<li>modi <code>0640</code> di <code>mongo.conf</code> e Maven, attraversamento delle directory runtime
+e mancato ampliamento dei permessi dei file privati;</li>
+<li>WAR originale intatto, rimozione del solo provider Keycloak opzionale e
+conservazione byte per byte del provider WildFly, del descriptor di login
+e di tutte le altre voci, anche sul WAR reale del pacchetto;</li>
+<li>helper distribuiti uguali alle fonti correnti, host/porta UI configurabili,
+dipendenze Node disponibili e assenza di configurazioni private/dump.</li>
+</ul>
+<p>Questi test lavorano in directory temporanee. Le operazioni di ownership sono
+simulate: non certificano utenti/gruppi reali né policy SELinux. Non sono
+eseguiti DDL o importazioni di dati, né contattato il server Rocky.
+La compilazione esclude i test Java; gli avvisi Angular su dipendenze CommonJS
+non sono una prova di errore operativo né una certificazione end-to-end.</p>
+<p><strong>Non verificato sul nuovo pacchetto:</strong> installazione pulita su VM Rocky,
+deployment effettivo Business Central/KIE, login autenticati, primo percorso
+operativo, firewall, riavvio VM, crash/restart e backup/ripristino.
+L'esito <code>doctor</code> riportato sopra appartiene all'istanza corretta manualmente
+e non va attribuito al nuovo archivio. Non è stato aggiunto un comando di
+ripresa e non si deve rilanciare l'installer sull'istanza già funzionante.</p>
 <h2 id="accesso-dal-computer-delloperatore">Accesso dal computer dell'operatore</h2>
 <p>Le applicazioni ascoltano su <code>127.0.0.1</code>. Per consultarle da un altro computer,
 aprire un tunnel SSH senza esporre ulteriori porte sul server. Sostituire
