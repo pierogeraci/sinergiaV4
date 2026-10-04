@@ -9,6 +9,10 @@ La patch include l'updater corretto e una procedura per completare un
 aggiornamento in cui **tutti e tre** i percorsi del codice sono già stati
 sostituiti, ma il completamento non è registrato.
 
+Il file di riparazione corretto è utilizzabile anche in `bin/` accanto al vecchio
+`update-code.py`: contiene direttamente la normalizzazione dei permessi.
+Non richiede che venga sostituito l'updater originale.
+
 Non occorre scaricare di nuovo i servizi o ripetere la sostituzione dei file.
 Il rollback del vecchio codice rimane disponibile nel backup originale.
 

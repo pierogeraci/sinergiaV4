@@ -420,3 +420,17 @@ mtime_ms = 1791141859410
 storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/4c29ae36-649c-4fb1-91bf-69eb8f2c849a/029ef507-759b-4e7c-83be-a050d34dda83"
 storage_version_token = "1791141865041555"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "K6naQF-2UJsPeO9g5_Xz2"
+uri = "file://sinergia-infra/linux/out/repair-compatible/sinergia-repair-compatibile.zip"
+type = "unspecified"
+title = "Riparazione compatibile con l’updater originale — 2,6 KB"
+description = "Sostituisce soltanto repair-code-update.py. Non richiede di aggiornare update-code.py. Compatibilità verificata con lo script dello ZIP originale; recupera anche lo stato repair-failed."
+logical_id = "c3635811-a43a-4e0e-9b6c-7c5b72204740"
+content_hash = "sha256:e299152bf652641df4003d5e8bf759872258283aa46430fc4598003971e9158e"
+size = 2636
+mtime_ms = 1791142491298
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/c3635811-a43a-4e0e-9b6c-7c5b72204740/8d3cdcee-cdd9-4014-8b72-bbab74e3cdd5"
+storage_version_token = "1791142504640482"
+content_type = "application/octet-stream"

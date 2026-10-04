@@ -29,11 +29,24 @@ for value in sys.argv[1:]:
 """
 
 
+def code_permissions(path):
+    """Keep recovery compatible with the original updater shipped to the server."""
+    entries = [path, *path.rglob("*")] if path.is_dir() else [path]
+    if any(entry.is_symlink() for entry in entries):
+        raise ValueError("Link simbolici non ammessi nei percorsi del codice")
+    for entry in entries:
+        entry.chmod(0o755 if entry.is_dir() else 0o644)
+
+
 def repair(args):
     if os.geteuid() != 0:
         raise ValueError("Usare sudo")
     if not args.maintenance or args.confirm_repair != args.instance:
         raise ValueError("Richiesti --maintenance e --confirm-repair NOME_ISTANZA")
+    required = ("preflight", "verify", "stop", "save_state", "command",
+                "checksums", "digest", "unit", "start", "FORMAT", "SERVICES", "TARGETS")
+    if not all(hasattr(updater, name) for name in required):
+        raise ValueError("Updater locale non compatibile: nessun servizio fermato")
     root, conf, config = updater.preflight(args.instance)
     backup = args.backup.resolve()
     if backup.parent != (root / "backups").resolve():
@@ -57,7 +70,7 @@ def repair(args):
         try:
             for target in updater.TARGETS:
                 path = root / "release" / target
-                updater.code_permissions(path)
+                code_permissions(path)
                 updater.command("chown", "-R", "root:root", path)
                 updater.command("restorecon", "-RF", path)
             updater.command("runuser", "-u", config["user"], "--", "python3", "-c",

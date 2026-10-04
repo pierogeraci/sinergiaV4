@@ -271,6 +271,32 @@ class CodeUpdateTests(unittest.TestCase):
                 repair_module.repair(self.repair_args(original))
         stop.assert_not_called()
 
+    def test_repair_supports_original_updater_without_code_permissions(self):
+        original = self.recovery_backup()
+        r = repair_module.updater
+        helper = r.__dict__.pop("code_permissions")
+        try:
+            with patch.object(repair_module.os, "geteuid", return_value=0), \
+                 patch.object(r, "preflight", return_value=(self.root, self.conf, {"user": "fixture"})), \
+                 patch.object(r, "stop"), patch.object(r, "command"), patch.object(r, "start"):
+                repair_module.repair(self.repair_args(original))
+        finally:
+            r.code_permissions = helper
+        self.assertEqual(json.loads((original / "state.json").read_text())["phase"], "complete")
+        self.assertEqual((self.root / "release/jars").stat().st_mode & 0o777, 0o755)
+
+    def test_repair_retries_after_missing_helper_failure(self):
+        original = self.recovery_backup()
+        state = json.loads((original / "state.json").read_text())
+        state["phase"] = "repair-failed"
+        updater.save_state(original, state)
+        r = repair_module.updater
+        with patch.object(repair_module.os, "geteuid", return_value=0), \
+             patch.object(r, "preflight", return_value=(self.root, self.conf, {"user": "fixture"})), \
+             patch.object(r, "stop"), patch.object(r, "command"), patch.object(r, "start"):
+            repair_module.repair(self.repair_args(original))
+        self.assertEqual(json.loads((original / "state.json").read_text())["phase"], "complete")
+
 
 if __name__ == "__main__":
     unittest.main()

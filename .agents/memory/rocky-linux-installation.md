@@ -109,3 +109,16 @@ inaccessibili. Le prove che simulano systemd non rilevano questa differenza.
 **How to apply:** impostare esplicitamente i permessi del codice, tenere privati
 i backup e verificare la lettura con l'effettivo account dei servizi prima
 di dichiarare pronto un aggiornamento o un rollback.
+
+## Compatibilità delle patch di riparazione
+
+Le patch inviate a un server devono funzionare con i file originali già
+installati, non soltanto con i moduli aggiornati presenti nel workspace.
+
+**Why:** una riparazione distribuita come file separato può essere copiata
+accanto al vecchio updater; dipendere da nuove funzioni presenti soltanto
+nella patch completa introduce un ulteriore guasto durante il recupero.
+
+**How to apply:** verificare esplicitamente la compatibilità con l'artefatto
+originale e rendere autonome le operazioni nuove della riparazione. Rifiutare
+una dipendenza incompatibile prima di fermare servizi.
