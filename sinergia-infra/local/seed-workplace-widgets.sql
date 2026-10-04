@@ -83,7 +83,15 @@ INSERT INTO tmp_widget_seed VALUES
    '{"it":"Items in Evidenza","en":"Featured Items"}',
    '{"it":"Items in Evidenza","en":"Featured Items"}',
    '{"it":"Qui sono presenti tutti gli items che richiedono la mia attenzione","en":"Here are summarized all your required action"}',
-   '1', '1', '0', '0', '1', '1', '0');
+   '1', '1', '0', '0', '1', '1', '0'),
+
+  -- La ricerca globale naviga qui: senza questo widget il Client non
+  -- trova widgets.searchResults.path e non invia la richiesta di ricerca.
+  ('searchResults', 'search-results', 'search',
+   '{"it":"Risultati della ricerca","en":"Search results"}',
+   '{"it":"Risultati della ricerca","en":"Search results"}',
+   '{"it":"Items individuati","en":"Items identified"}',
+   '1', '0', '1', '1', '1', '1', '1');
 
 -- Prima installazione: le organizzazioni esistono nello user manager,
 -- mentre ana_ent_tab è ancora vuota. Nessun ID organizzazione hardcoded.
@@ -165,7 +173,7 @@ BEGIN
         SELECT ide_ent
           FROM sinergia_entity.ana_ent_tab
          WHERE tpl_ent = '1'
-           AND jcr_nom_ent IN ('myItems', 'myFavoritesItems')
+           AND jcr_nom_ent IN ('myItems', 'myFavoritesItems', 'searchResults')
     LOOP
         FOR col IN
             -- nome | tipo componente | tipo colonna | stile | posizione | ordine | etichetta

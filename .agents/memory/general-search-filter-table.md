@@ -11,7 +11,9 @@ description: Perché la ricerca nella filter-table restituiva sempre tutta la li
 
 ## Ricerca globale (estensione)
 - La ricerca globale/avanzata non chiama HTTP direttamente: salva i filtri nello store e naviga su `search-results/:id`; la POST parte dal widget entity.
-- Serve l'entità di sistema `searchResults` in `zoon_entity.ana_ent_tab` (tpl_ent='2', pth_ent='search-results'), altrimenti TypeError su widgets config: riga ora inclusa nel dump `zoon-infra/db-dumps/postgres-heliumdb.sql` (seed post-reset coperto).
+- Il catalogo delle entità ricercabili e i widget di sistema sono indipendenti: un pannello ricerca correttamente popolato non dimostra che la pagina risultati sia inizializzata.
+  **Why:** la prima installazione poteva fornire entità e filtri senza la destinazione della ricerca; il clic non inviava alcuna query.
+  **How to apply:** verificare i widget di sistema e una navigazione reale dopo ogni inizializzazione; non usare i vecchi dump legacy per recuperare configurazioni mancanti.
 - Il sanitizer del frontend traduce: entity→`entityList` nel body, item 1/2/3→`searchType` (MY_ITEMS/OTHER_ITEMS/FAVORITES), date preset→GTE/LT/LTE ISO su `creationDate`/`modificationDate` (campi root BSON Date). **Preset calcolati con setDate() (confini di calendario), mai aritmetica in ms: DST.**
 - Engine: `coerceDate()` in SearchCriteriaMapper converte stringhe ISO in java.util.Date solo per GT/GTE/LT/LTE.
 - **OTHER_ITEMS deve essere un unico filtro IN in AND** (assignee ∈ team): N filtri OR finirebbero nel blocco OR legacy e bypasserebbero gli altri vincoli (semantica AND∪OR del mapper).
