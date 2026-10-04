@@ -190,6 +190,34 @@ Se il container è FAILED, punta a un altro artefatto o non espone il processo
 atteso, lasciare i servizi applicativi fermi e correggere il deployment
 localmente. Dopo il controllo positivo avviare i microservizi e le UI.
 
+### KJAR 1.0.0 locale diverso da quello incluso
+
+Il messaggio «Artefatto Rocky diverso» non autorizza a cancellare o sostituire
+il JAR/POM sul server. Un hash ZIP diverso può dipendere dalla compilazione:
+non dimostra né un errore né equivalenza del processo.
+
+Se il container è assente ma il server conserva un artefatto locale già
+preparato, usare esplicitamente quello Rocky:
+
+```bash
+sudo python3 bin/check-rocky-workflows.py \
+  --instance test \
+  --deploy-missing \
+  --use-existing-artifact
+```
+
+Il controllo legge soltanto JAR/POM locali e verifica le coordinate Maven,
+il modulo KIE e gli identificativi BPMN richiesti dai dati. Solo dopo questi
+controlli richiede il deployment del container assente; quindi verifica
+STARTED e le definizioni reali attraverso KIE. Non certifica equivalenza
+semantica fra i BPMN Rocky e Replit e non invia richieste API di avvio istanze.
+Il deployment può attivare eventuali timer o avvii automatici definiti nel BPMN
+locale: usare questa opzione solo se si intende riattivare quel workflow Rocky.
+Non cambia JAR/POM,
+credenziali o database e non sostituisce container esistenti.
+Se l'artefatto non supera i controlli, il deployment non viene tentato:
+lasciare i servizi applicativi fermi. Non serve ripetere il ripristino DB.
+
 Nel backup preventivo, `recovery.json` elenca i servizi precedentemente attivi.
 Riaprire prima KIE/Business Central solo se necessari e controllarne i log:
 

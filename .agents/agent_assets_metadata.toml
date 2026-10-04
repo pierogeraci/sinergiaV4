@@ -196,3 +196,17 @@ mtime_ms = 1791123184409
 storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/305ffafa-b460-4388-920f-18b0772e0a49/8d112da7-532a-4df4-a70a-b30e174d11f9"
 storage_version_token = "1791127889256481"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "ejP2fyj_IdxqznBAQNDzY"
+uri = "file://.local/outputs/recupero-kie-rocky-20261004/sinergia-replit-rocky-recupero-kie.zip"
+type = "unspecified"
+title = "Recupero KIE — conserva il JAR/POM Rocky"
+description = "Include --use-existing-artifact: verifica e riutilizza il KJAR locale senza sovrascriverlo. Non ripetere il ripristino dei database. Archivio riservato."
+logical_id = "b3dcd566-a176-4f2f-912e-adf834c1f4ec"
+content_hash = "sha256:98b1ce6f7c15d88e036aa9ece0fa9febcbd4d802df394e4724226c4bb22d4161"
+size = 164399
+mtime_ms = 1791128978767
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/b3dcd566-a176-4f2f-912e-adf834c1f4ec/623cfe81-b513-44a5-a939-880b4c073422"
+storage_version_token = "1791128985910555"
+content_type = "application/octet-stream"

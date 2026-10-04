@@ -56,6 +56,15 @@ un backup. Gli helper storici possono completarsi pur omettendo la
 configurazione engine della nuova installazione. Le prescrizioni sotto
 descrivono lo snapshot legacy, non un backup portabile certificato per Rocky.
 
+**Why:** nel confronto di portabilità lo script storico esportava ancora
+`ZoonEngine`, mentre la configurazione attiva era in `SinergiaEngine`.
+Inoltre due dump di database non dimostrano che lo stato KIE sia incluso.
+
+**How to apply:** verificare manifest, stato dei workflow, artefatti Maven,
+filesystem e configurazioni di destinazione. Certificare il trasferimento
+solo tramite un ripristino su un'istanza isolata. Non confondere ripristino
+integrale con unione dei dati indipendentemente creati sui due ambienti.
+
 La conservazione delle correzioni Rocky deve includere l'intero record tecnico
 KIE/Business Central e gli indici/opzioni delle relative collection, non
 soltanto URL e credenziali. Conservare gli identificativi sorgente necessari
@@ -70,14 +79,17 @@ solo per un deployment standard realmente mancante: non ridistribuire un
 container già funzionante né sovrascrivere artefatti diversi con lo stesso GAV.
 Verificare definizioni reali e STARTED senza avviare istanze di processo.
 
-**Why:** nel confronto di portabilità lo script storico esportava ancora
-`ZoonEngine`, mentre la configurazione attiva era in `SinergiaEngine`.
-Inoltre due dump di database non dimostrano che lo stato KIE sia incluso.
+Un hash diverso di JAR/POM con lo stesso GAV non dimostra un workflow errato
+né equivalenza semantica. Non rimpiazzare il KJAR Rocky solo per far passare
+un controllo di uguaglianza binaria.
 
-**How to apply:** verificare manifest, stato dei workflow, artefatti Maven,
-filesystem e configurazioni di destinazione. Certificare il trasferimento
-solo tramite un ripristino su un'istanza isolata. Non confondere ripristino
-integrale con unione dei dati indipendentemente creati sui due ambienti.
+**Why:** durante il recupero il server conservava un artefatto differente;
+il requisito è mantenere le correzioni Rocky, non sovrascriverle alla cieca.
+
+**How to apply:** il riuso locale richiede scelta esplicita dell'operatore,
+controlli Maven/BPMN in sola lettura e verifica effettiva del deployment.
+Separarlo dal ripristino DB e non trattare l'ID del processo come prova di
+identità del suo comportamento.
 
 ## Snapshot legacy
 
