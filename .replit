@@ -128,7 +128,7 @@ outputType = "console"
 
 [[workflows.workflow.tasks]]
 task = "shell.exec"
-args = "source /home/runner/workspace/sinergia-infra/scripts/require-new-runtime.sh && cd sinergia-client && mvn -s /home/runner/workspace/maven-settings.xml clean package -DskipTests -q && SERVER_PORT=8083 AUTH_MODE=${AUTH_MODE:-local} KEYCLOAK_SERVER_URL=http://localhost:8000 KEYCLOAK_REALM=master KEYCLOAK_CLIENT_ID=sinergia-app MICROSERVICE_CORE_URL=http://localhost:8088 MICROSERVICE_LOG_SYSMANAGER_URL=http://localhost:8080 MICROSERVICE_USER_MANAGER_URL=http://localhost:8082 java -Dserver.address=127.0.0.1 -jar target/sinergia-client-1.9.1.jar"
+args = "source /home/runner/workspace/sinergia-infra/scripts/require-new-runtime.sh && cd sinergia-client && mvn -s /home/runner/workspace/maven-settings.xml clean package -DskipTests -q && SERVER_PORT=8083 SPRING_APPLICATION_JSON='{\"logging\":{\"level\":{\"it.csa.sinergia.client_ui.aop.aspect\":\"OFF\"}}}' AUTH_MODE=${AUTH_MODE:-local} KEYCLOAK_SERVER_URL=http://localhost:8000 KEYCLOAK_REALM=master KEYCLOAK_CLIENT_ID=sinergia-app MICROSERVICE_CORE_URL=http://localhost:8088 MICROSERVICE_LOG_SYSMANAGER_URL=http://localhost:8080 MICROSERVICE_USER_MANAGER_URL=http://localhost:8082 java -Dserver.address=127.0.0.1 -jar target/sinergia-client-1.9.1.jar"
 
 [[workflows.workflow]]
 name = "sinergia-core"
@@ -161,7 +161,7 @@ outputType = "console"
 
 [[workflows.workflow.tasks]]
 task = "shell.exec"
-args = "source /home/runner/workspace/sinergia-infra/scripts/require-new-runtime.sh && cd sinergia-user-manager && mvn -s /home/runner/workspace/maven-settings.xml clean package -DskipTests -q && SERVER_PORT=8082 AUTH_MODE=${AUTH_MODE:-local} MICROSERVICE_LOG_SYSMANAGER_URL=http://localhost:8080 java -Dserver.address=127.0.0.1 -jar target/sinergia-user-manager-1.10.0-SNAPSHOT.jar"
+args = "source /home/runner/workspace/sinergia-infra/scripts/require-new-runtime.sh && cd sinergia-user-manager && mvn -s /home/runner/workspace/maven-settings.xml clean package -DskipTests -q && SERVER_PORT=8082 LOGGING_LEVEL_IT_CSA_SINERGIA_USER_MANAGER_AOP_ASPECT=OFF AUTH_MODE=${AUTH_MODE:-local} MICROSERVICE_LOG_SYSMANAGER_URL=http://localhost:8080 java -Dserver.address=127.0.0.1 -jar target/sinergia-user-manager-1.10.0-SNAPSHOT.jar"
 
 [[workflows.workflow]]
 name = "infrastructure"
@@ -172,7 +172,7 @@ outputType = "webview"
 
 [[workflows.workflow.tasks]]
 task = "shell.exec"
-args = "bash /home/runner/workspace/sinergia-infra/infrastructure/infrastructure-start.sh bash /home/runner/workspace/sinergia-infra/scripts/start-replit-kie.sh"
+args = "SINERGIA_INFRA_START_SCRIPT=/home/runner/workspace/sinergia-infra/scripts/start-replit-databases.sh bash /home/runner/workspace/sinergia-infra/infrastructure/infrastructure-start.sh bash /home/runner/workspace/sinergia-infra/scripts/start-replit-kie.sh"
 waitForPort = 5000
 
 [[workflows.workflow]]

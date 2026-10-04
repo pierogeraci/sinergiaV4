@@ -42,3 +42,14 @@ raggiungibili.
 i runtime da archivi verificati nel workspace; se manca il database configurato,
 chiedere una scelta esplicita fra nuova inizializzazione e recupero autorizzato.
 Una pagina di login visibile non dimostra che i servizi applicativi funzionino.
+
+Quando la nuova inizializzazione è autorizzata, tenere i dati nel workspace,
+non in `/tmp`. Il riavvio deve rifiutare anche una directory Mongo rimasta vuota,
+non ricrearne silenziosamente il contenuto.
+
+**Why:** la perdita dei dati temporanei ha impedito il riavvio e non era
+disponibile un backup della nuova installazione.
+
+**How to apply:** controllare i marker nativi di entrambi i database, non soltanto
+l'esistenza delle directory. Separare sempre l'inizializzazione una tantum
+dall'avvio ordinario.

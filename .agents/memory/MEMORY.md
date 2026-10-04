@@ -100,3 +100,4 @@
 - [Limiti del confine API](external-api-limits.md) — status distinti prima della traduzione legacy; quote locali non equivalgono a quote distribuite per cliente.
 - [Autenticazione GitHub](git-authentication.md) — integrazione Active e accesso Git sono distinti; Account Secret collegato e askpass temporaneo, senza credenziali negli URL.
 - [Installazione Rocky Linux](rocky-linux-installation.md) — senza storico; SELinux, provider locali e collaudo con consenso dell’operatore.
+- [Logger Java con underscore](java-logger-configuration.md) — usare il nome esatto via JSON Spring; verificare con credenziali fittizie prima di quelle reali.

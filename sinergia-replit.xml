@@ -14,5 +14,17 @@
       </config-item>
     </configItems>
   </configuration>
-  <containers/>
+  <containers>
+    <container>
+      <containerId>sinergia-workflows_1.0.0</containerId>
+      <releaseId>
+        <groupId>it.csa.sinergia</groupId>
+        <artifactId>sinergia-workflows</artifactId>
+        <version>1.0.0</version>
+      </releaseId>
+      <status>STARTED</status>
+      <configItems/>
+      <messages/>
+    </container>
+  </containers>
 </kie-server-state>
