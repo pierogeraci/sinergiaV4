@@ -5,6 +5,18 @@ description: Local backup scripts may read stale container host and credentials 
 
 ## Nuova installazione: non usare automaticamente gli helper legacy
 
+Il trasferimento richiesto dall'utente deve comprendere tutto: utenti,
+permessi, ruoli, entità e workflow, non soltanto le definizioni dei processi.
+
+**Why:** l'utente vuole continuare a implementare i processi su Replit e
+verificare il trasferimento completo su Rocky confrontando i backup dei due
+ambienti.
+
+**How to apply:** distinguere il confronto Rocky/Replit dalla prova di
+conservazione Replit/clone ripristinato; includere identità, collegamenti e
+stato dei workflow nei criteri di accettazione, senza dedurre consenso a
+sovrascrivere il server attivo.
+
 Verificare i nomi dei database effettivi del runtime prima di raccomandare
 un backup. Gli helper storici possono completarsi pur omettendo la
 configurazione engine della nuova installazione. Le prescrizioni sotto

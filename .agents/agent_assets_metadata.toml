@@ -28,3 +28,17 @@ mtime_ms = 1791034725194
 storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/c0793f2f-af0f-4884-a7ca-6a762b0f78fd/9600de8a-0355-4894-bf2c-c069f96c848a"
 storage_version_token = "1791034769934879"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "_sklwXYvulm1iP_GYApaL"
+uri = "file://sinergia-wiki/collaudo-ripristino-replit-rocky.html"
+type = "html"
+title = "Procedura di collaudo Replit → Rocky"
+description = "Procedura completa per confrontare i due backup e verificare il ripristino su una VM isolata: dati, identità, permessi, allegati e workflow. Il trasferimento non è ancora certificato."
+logical_id = "a2dd0650-c281-461a-b533-4d3c8aa40437"
+content_hash = "sha256:327eb33e2e746d24a00e198f3208f7f504bbced6abf33df5191f5ec2023258e8"
+size = 10992
+mtime_ms = 1791104868377
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/a2dd0650-c281-461a-b533-4d3c8aa40437/fab39067-93a1-4419-8bac-f5c158d0e84d"
+storage_version_token = "1791104922040807"
+content_type = "text/html"
