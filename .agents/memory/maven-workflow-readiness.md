@@ -8,4 +8,20 @@ Per i workflow dei microservizi che compilano con Maven prima di avviare Java, u
 
 **Why:** Un restart ha riportato successo mentre il processo Maven era ancora attivo; il server Java e la sincronizzazione automatica sono diventati disponibili solo dopo.
 
-**How to apply:** Dopo il restart di `zoon-engine` o `zoon-entity`, controllare la risposta HTTP sulla porta effettiva e i log del job atteso. Non ripetere subito il restart solo perché il primo controllo della porta fallisce.
+**How to apply:** Dopo il restart del servizio, controllare la risposta HTTP sulla porta effettiva e i log del job atteso. Non ripetere subito il restart solo perché il primo controllo della porta fallisce.
+
+## Avvio a freddo dell'infrastruttura Replit
+
+Preparare separatamente le build delle UI prima di un avvio che deve anche
+eseguire un recupero autorizzato e caricare KIE. Il timeout della preview include
+tutto il lavoro precedente all'apertura della porta, non soltanto il server UI.
+
+**Why:** la somma di verifica/ripristino, compilazioni Angular a freddo e avvio
+WildFly ha superato il tempo di disponibilità della preview, facendo terminare
+l'intera infrastruttura anche dopo un ripristino riuscito.
+
+**How to apply:** se l'avvio va in timeout, verificare prima l'esito del recupero
+e il consumo dell'autorizzazione; non riarmarlo. Preparare le UI con comandi
+una tantum e riavviare il workflow soltanto dopo aver identificato la causa.
+Per i prerequisiti Maven dopo una ricreazione, seguire
+[Bootstrap Replit](replit-infra-bootstrap.md).

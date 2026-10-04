@@ -1,7 +1,10 @@
 import hashlib
 import importlib.util
 import json
+import os
 import pathlib
+import shutil
+import signal
 import socket
 import subprocess
 import tempfile
@@ -143,6 +146,103 @@ class RestoreOnceTests(unittest.TestCase):
             capture_output=True, timeout=3)
         self.assertEqual(result.returncode, 1)
         self.assertTrue(self.pending.exists())
+
+    def coordinator_fixture(self, valid):
+        scripts = self.root / "sinergia-infra/scripts"
+        infra = self.root / "sinergia-infra/infrastructure"
+        scripts.mkdir(parents=True)
+        infra.mkdir()
+        source = SCRIPT.parent.parent / "infrastructure/infrastructure-start.sh"
+        shutil.copy2(source, infra / source.name)
+        shutil.copy2(SCRIPT.with_name("wait-replit-restore.sh"), scripts)
+        (scripts / "require-new-runtime.sh").write_text("true\n")
+        (scripts / "restore-replit-once.py").write_text(
+            "import sys\nsys.exit(" + ("0" if valid else "1") + ")\n")
+        launcher = scripts / "fake-databases.sh"
+        launcher.write_text(
+            f"test ! -f '{self.failed}' || exit 98\n"
+            f"touch '{self.root / 'databases-started'}'\n"
+            f"rm '{self.pending}'\nsleep 30\n")
+        for ui in ("sinergia-admin-ui", "sinergia-client-ui"):
+            (self.root / ui).mkdir()
+        bin = self.root / "bin"
+        bin.mkdir()
+        for name, command in (
+                ("npm", 'touch "$PWD/.build-ran"\nexit 0'),
+                ("node", 'touch "$FIXTURE_ROOT/ui-$2-ready"\nsleep 30')):
+            tool = bin / name
+            tool.write_text("#!/bin/sh\n" + command + "\n")
+            tool.chmod(0o755)
+        env = dict(os.environ, SINERGIA_RUNTIME_CONFIG="fixture",
+                   SINERGIA_INFRA_START_SCRIPT=str(launcher),
+                   FIXTURE_ROOT=str(self.root),
+                   PATH=str(bin) + ":" + os.environ["PATH"])
+        self.failed.write_text("previous failure")
+        return infra / source.name, env
+
+    def test_coordinator_retries_stale_failure_before_launching_child(self):
+        script, env = self.coordinator_fixture(valid=True)
+        process = subprocess.Popen(["bash", str(script)], env=env,
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True)
+        try:
+            deadline = time.monotonic() + 15
+            while not (self.root / "databases-started").exists() and time.monotonic() < deadline:
+                time.sleep(.05)
+            self.assertTrue((self.root / "databases-started").exists(),
+                            f"coordinator exit={process.poll()}")
+            self.assertFalse(self.failed.exists())
+        finally:
+            os.killpg(process.pid, signal.SIGTERM)
+            process.communicate(timeout=5)
+
+    def test_coordinator_invalid_snapshot_preserves_failure_and_never_starts_databases(self):
+        script, env = self.coordinator_fixture(valid=False)
+        process = subprocess.run(["bash", str(script)], env=env,
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=5)
+        self.assertNotEqual(process.returncode, 0)
+        self.assertTrue(self.failed.exists())
+        self.assertTrue(self.pending.exists())
+        self.assertFalse((self.root / "databases-started").exists())
+
+    def test_ui_build_reused_only_when_newer_than_inputs(self):
+        for stale in (False, True):
+            with self.subTest(stale=stale):
+                # Each subcase uses its own fixture; no real npm or server runs.
+                original_root, original_state = self.root, self.state
+                original_pending, original_failed = self.pending, self.failed
+                self.root = original_root / ("stale" if stale else "fresh")
+                self.state = self.root / "sinergia-infra/db-backup"
+                self.state.mkdir(parents=True)
+                self.pending = self.state / "restore-next-start.json"
+                self.pending.write_text("{}")
+                self.failed = self.state / "restore-next-start.failed"
+                script, env = self.coordinator_fixture(valid=True)
+                for kind in ("admin", "client"):
+                    ui = self.root / f"sinergia-{kind}-ui"
+                    (ui / "src").mkdir()
+                    source = ui / "src/input.ts"
+                    source.write_text("// fixture")
+                    index = ui / f"dist/sinergia-{kind}-ui/index.html"
+                    index.parent.mkdir(parents=True)
+                    index.write_text("<html></html>")
+                    os.utime(source, (200, 200))
+                    os.utime(index, (100 if stale else 300, 100 if stale else 300))
+                process = subprocess.Popen(["bash", str(script)], env=env,
+                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True)
+                try:
+                    deadline = time.monotonic() + 15
+                    while not all((self.root / f"ui-{kind}-ready").exists()
+                                  for kind in ("admin", "client")) and time.monotonic() < deadline:
+                        time.sleep(.05)
+                    for kind in ("admin", "client"):
+                        self.assertTrue((self.root / f"ui-{kind}-ready").exists(),
+                                        f"{kind} coordinator exit={process.poll()}")
+                        self.assertEqual((self.root / f"sinergia-{kind}-ui/.build-ran").exists(), stale)
+                finally:
+                    os.killpg(process.pid, signal.SIGTERM)
+                    process.communicate(timeout=5)
+                    self.root, self.state = original_root, original_state
+                    self.pending, self.failed = original_pending, original_failed
 
 
 if __name__ == "__main__":

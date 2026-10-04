@@ -3,5 +3,7 @@
   "sha256sums": "021141f4144bc5acef0ec833101871399d52c33eb81272c69e29029052300d2f",
   "authorizedUtc": "2026-10-04T13:55:24Z",
   "replaceExistingData": true,
-  "allowEmptyClusterInitialization": true
+  "allowEmptyClusterInitialization": true,
+  "completedUtc": "2026-10-04T16:35:47.843402+00:00",
+  "status": "completed"
 }
