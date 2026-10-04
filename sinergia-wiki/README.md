@@ -8,6 +8,11 @@ I Markdown sono la fonte unica: rigenerare gli HTML con la
 
 ## Manuali principali
 
+* [Manuale completo Admin Sinergia — PDF scaricabile](manuale-admin-sinergia.pdf)
+  — utenti, organigramma, SDK, regole, entità e workflow.
+  Stesso contenuto in [Markdown](manuale-admin-sinergia.md) e HTML navigabile;
+  edizione 1, 4 ottobre 2026.
+
 * [Installazione Sinergia su Rocky Linux 10.1](installazione-rocky-linux.md) —
   generazione del pacchetto, installazione nuova e limiti dei test offline.
 * [Verifica e accesso all'installazione Rocky Linux](verifica-installazione-rocky.md)

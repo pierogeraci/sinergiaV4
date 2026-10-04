@@ -1,5 +1,104 @@
-<!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Ripristino DB Replit su Rocky</title><style>body{font:16px/1.6 system-ui,sans-serif;max-width:1000px;margin:35px auto;padding:0 24px;color:#172b3b}pre{background:#eef2f5;padding:18px;overflow:auto}code{font-family:monospace}h2{margin-top:36px}a{color:#155c8b}</style><main><h1>Ripristino dei database Replit su Rocky</h1>
-<h2>Ambito e conseguenze</h2>
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="generator" content="Sinergia — generazione documentale da Markdown">
+<title>Ripristino dei database Replit su Rocky · Wiki Sinergia</title>
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light;--ink:#20344a;--accent:#24618b;--line:#dce5ec}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;background:#f3f6f9;color:var(--ink);font:16px/1.7 system-ui,sans-serif}
+a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:3px}
+a:focus-visible,summary:focus-visible{outline:3px solid #267ba8;outline-offset:4px}
+.skip{position:absolute;left:12px;top:-70px;background:white;padding:8px}.skip:focus{top:8px}
+header{background:#17364f;color:white;padding:22px 32px}header a{color:white}
+.brand{font-size:22px;font-weight:700;text-decoration:none}
+.edition{font-size:13px;opacity:.85;margin-left:16px}
+.layout{display:grid;grid-template-columns:280px minmax(0,1fr);max-width:1500px;margin:auto}
+aside{padding:28px 22px;border-right:1px solid var(--line)}
+aside details{position:sticky;top:24px}aside summary{cursor:pointer;font-weight:700}
+aside ul{padding:0;list-style:none;margin:12px 0}aside a{display:block;padding:7px 10px;
+line-height:1.4;font-size:14px;text-decoration:none;border-radius:5px}
+aside a[aria-current=page]{background:#e0ebf4;font-weight:700}
+main{min-width:0;background:white;margin:24px;padding:36px 44px;border-radius:8px}
+.format{font-size:13px;border-bottom:1px solid var(--line);padding-bottom:14px;color:#526a7d}
+.toc{background:#f3f7fb;padding:18px 24px;border-radius:6px;margin:24px 0}
+.toc summary{font-weight:700;cursor:pointer}.toc ul{margin:8px 0;padding-left:20px}
+h1{font-size:34px;line-height:1.25;margin:28px 0}h2{font-size:25px;line-height:1.4;
+margin-top:42px;border-top:1px solid var(--line);padding-top:24px}
+h3{font-size:20px;margin-top:30px}h4{font-size:17px}
+img{max-width:100%;height:auto}p,li,td,th{overflow-wrap:anywhere}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:20px 0}
+th,td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+th{background:#edf3f8}tr:nth-child(even){background:#fafcfe}
+.table-wrap{overflow-x:auto;margin:20px 0}.table-wrap table{margin:0;min-width:540px}
+code{font: .9em ui-monospace,Consolas,monospace;background:#edf2f6;padding:2px 5px}
+pre{background:#172c40;color:#eef4fa;padding:20px;border-radius:6px;overflow:auto;
+font-size:13px;line-height:1.6}pre code{background:none;padding:0;font-size:inherit}
+blockquote{border-left:4px solid var(--accent);margin:24px 0;padding:4px 20px;background:#f3f7fb}
+.diagram-source{font-size:13px;color:#526a7d;margin-bottom:-12px}
+footer{font-size:13px;color:#526a7d;border-top:1px solid var(--line);padding-top:20px;margin-top:40px}
+@media(max-width:850px){.layout{display:block}aside{border-right:0;border-bottom:1px solid var(--line)}
+aside details{position:static}main{margin:0;padding:24px}header{padding:18px 24px}
+.edition{display:block;margin:4px 0 0}h1{font-size:28px}.toc{padding:14px}}
+@media print{header,aside,.format,.toc,.skip{display:none}.layout{display:block}
+body,main{background:white;margin:0;padding:0}a{color:inherit}h2,h3{break-after:avoid}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f3f3;color:black}
+tr,img{break-inside:avoid}.table-wrap{overflow:visible}.table-wrap table{min-width:0}}
+</style>
+</head>
+<body>
+<a class="skip" href="#document-content">Salta al contenuto</a>
+<header><a class="brand" href="index.html">Sinergia · documentazione</a>
+<span class="edition">Edizione HTML · disponibile offline</span></header>
+<div class="layout">
+<aside><details open><summary>Capitoli e manuali</summary><nav aria-label="Documentazione"><ul><li><a href="index.html">Documentazione Sinergia</a></li>
+<li><a href="api-esterna-autenticazione.html">API esterna: autenticazione locale</a></li>
+<li><a href="api-esterna-guida.html">Manuale dei servizi REST Sinergia</a></li>
+<li><a href="api-esterna-integrazioni-hl7.html">Credenziali di integrazione e HL7</a></li>
+<li><a href="api-esterna-limiti.html">Limiti ed errori dell&#x27;API esterna</a></li>
+<li><a href="architettura.html">Panoramica e architettura</a></li>
+<li><a href="backup-db-rocky-per-confronto.html">Backup MongoDB e PostgreSQL Rocky per il confronto con Replit</a></li>
+<li><a href="cataloghi-applicazioni-engine.html">Cataloghi e applicazioni sul nuovo engine</a></li>
+<li><a href="collaudo-ripristino-replit-rocky.html">Procedura di collaudo del trasferimento Replit → Rocky</a></li>
+<li><a href="componenti.html">Componenti e flussi</a></li>
+<li><a href="controllo-endpoint-migrazione.html">Controllo degli endpoint prima di trasferire i database</a></li>
+<li><a href="eventi.html">Eventi e integrazioni</a></li>
+<li><a href="file-gridfs.html">File binari e GridFS</a></li>
+<li><a href="gitops.html">GitOps e gestione dei rilasci</a></li>
+<li><a href="identita-notifiche.html">Notifiche: identità del destinatario e collaudo</a></li>
+<li><a href="installazione-ambienti.html">Installazione e gestione degli ambienti</a></li>
+<li><a href="installazione-rocky-linux.html">Installazione Sinergia su Rocky Linux 10.1</a></li>
+<li><a href="manuale-admin-sinergia.html">Manuale completo Admin Sinergia</a></li>
+<li><a href="manuale-notifiche.html">Manuale delle notifiche Sinergia</a></li>
+<li><a href="manuale-regole.html">Manuale delle regole Java</a></li>
+<li><a href="manuale-servizi-rest.html">Manuale dei servizi REST Sinergia</a></li>
+<li><a href="manuale-sinergiadk.html">Manuale completo di SinergiaSDK</a></li>
+<li><a href="manuale-workflow-sinergia.html">Creare e utilizzare un workflow</a></li>
+<li><a href="modello-entita.html">Modello delle entità</a></li>
+<li><a href="modello-runtime.html">Istanze, gerarchie e versioni</a></li>
+<li><a href="persistenza.html">Persistenza e ricerca</a></li>
+<li><a href="ripristino-db-replit-rocky.html" aria-current="page">Ripristino dei database Replit su Rocky</a></li>
+<li><a href="sicurezza-identita.html">Identità e sicurezza</a></li>
+<li><a href="sincronizzazione-eliminazione-entita.html">Eliminazione delle entità dal catalogo Client</a></li>
+<li><a href="storico-attivita.html">Storico delle attività</a></li>
+<li><a href="sviluppo-test.html">Sviluppo e test</a></li>
+<li><a href="verifica-installazione-rocky.html">Verifica e accesso all&#x27;installazione Rocky Linux</a></li>
+<li><a href="workflow.html">Workflow: servizi e configurazione</a></li></ul></nav></details></aside>
+<main id="document-content">
+<p class="format">Stesso contenuto della <a href="ripristino-db-replit-rocky.md">versione Markdown</a>.
+HTML generato: aggiornare il Markdown e rigenerare entrambi i formati prima di pubblicare.</p>
+<details class="toc"><summary>In questa pagina</summary><ul><li><a href="#ambito-e-conseguenze">Ambito e conseguenze</a></li>
+<li><a href="#prerequisiti">Prerequisiti</a></li>
+<li><a href="#scaricare-estrarre-e-verificare">Scaricare, estrarre e verificare</a></li>
+<li><a href="#eseguire-il-ripristino">Eseguire il ripristino</a></li>
+<li><a href="#avvio-controllato-e-collaudo">Avvio controllato e collaudo</a></li>
+<li><a href="#ritorno-ai-database-precedenti">Ritorno ai database precedenti</a></li>
+<li><a href="#limiti-della-verifica">Limiti della verifica</a></li></ul></details>
+<article><h1 id="ripristino-dei-database-replit-su-rocky">Ripristino dei database Replit su Rocky</h1>
+<h2 id="ambito-e-conseguenze">Ambito e conseguenze</h2>
 <p>Questo ZIP contiene i database applicativi aggiornati di Replit: PostgreSQL
 <code>sinergia_acceptance</code>, MongoDB <code>master</code> e <code>SinergiaEngine</code>. Il dump PostgreSQL
 comprende schemi, dati, indici, vincoli e sequenze. Mongo comprende documenti
@@ -19,7 +118,7 @@ senza una migrazione separata della loro persistenza.</p>
 <p>Lo ZIP contiene password tecniche e dati personali nei dump, non nella guida.
 <strong>Non è cifrato:</strong> trasferirlo tramite SSH/SFTP o un altro canale protetto,
 conservarlo con permessi privati e non pubblicarlo in Git.</p>
-<h2>Prerequisiti</h2>
+<h2 id="prerequisiti">Prerequisiti</h2>
 <ul>
 <li>Installazione nativa Sinergia Rocky già completata, istanza <code>test</code> o nome scelto.</li>
 <li>Configurazione <code>/etc/sinergia/NOME/instance.json</code> e file <code>READY</code>.</li>
@@ -37,12 +136,12 @@ conservarlo con permessi privati e non pubblicarlo in Git.</p>
 </ul>
 <p>La procedura non installa servizi, non avvia Keycloak, non disabilita SELinux
 e non cambia porte, password DB, unità systemd o file di configurazione.</p>
-<h2>Scaricare, estrarre e verificare</h2>
+<h2 id="scaricare-estrarre-e-verificare">Scaricare, estrarre e verificare</h2>
 <p>Scaricare ZIP e file <code>.sha256</code> dal progetto e copiarli, per esempio con SFTP,
 in una directory privata sul server. Eseguire come operatore:</p>
 <pre><code class="language-bash">umask 077
-mkdir -p &quot;$HOME/ripristino-sinergia&quot;
-cd &quot;$HOME/ripristino-sinergia&quot;
+mkdir -p "$HOME/ripristino-sinergia"
+cd "$HOME/ripristino-sinergia"
 # Copiare qui sinergia-replit-rocky-db.zip e il relativo .sha256.
 sha256sum -c sinergia-replit-rocky-db.zip.sha256
 unzip sinergia-replit-rocky-db.zip
@@ -52,7 +151,7 @@ python3 bin/migrate-replit-rocky.py --check
 <p>Lo script controlla i checksum di <strong>tutti</strong> i file e rifiuta file aggiuntivi
 o mancanti. Non modificare i file estratti. I checksum rilevano corruzioni:
 non sostituiscono la provenienza attendibile dello ZIP.</p>
-<h2>Eseguire il ripristino</h2>
+<h2 id="eseguire-il-ripristino">Eseguire il ripristino</h2>
 <p>Chiudere gli accessi degli utenti e sospendere eventuali writer esterni.
 Individuare l'URL reale del Client tramite la configurazione del proxy/server;
 non usare <code>localhost</code>. Sostituire l'URL di esempio nel comando:</p>
@@ -98,7 +197,7 @@ Il percorso pubblico dipende dal proxy Rocky: il comando non lo indovina.</p>
 i due database temporaneamente non allineati: non avviare i servizi; usare
 la procedura di ritorno sotto. Non eseguire ripetutamente il ripristino sopra
 uno stato parziale pensando che ripari automaticamente i dati.</p>
-<h2>Avvio controllato e collaudo</h2>
+<h2 id="avvio-controllato-e-collaudo">Avvio controllato e collaudo</h2>
 <p>Prima dell'avvio, verificare deployment e artefatti KIE necessari alle
 definizioni trasferite. Lo script mantiene lo stato KIE Rocky: non importa
 quello Replit e non dichiara presenti container che non ha controllato.
@@ -130,7 +229,7 @@ Chiavi JWT Rocky conservate possono invalidare sessioni Replit: fare un login nu
 <p>La configurazione SMTP è preservata ma <code>flg_att='0'</code>. Riabilitarla nella
 configurazione applicativa solo dopo aver verificato destinatari, account e invii.
 Non cancellare il backup preventivo o il database precedente prima del collaudo.</p>
-<h2>Ritorno ai database precedenti</h2>
+<h2 id="ritorno-ai-database-precedenti">Ritorno ai database precedenti</h2>
 <p>Se un controllo fallisce, tenere chiusi gli accessi. Non perdere nuove scritture:
 questa procedura è pensata prima di ammettere gli utenti dopo la migrazione.
 Individuare il percorso stampato dal primo ripristino, non usare automaticamente
@@ -153,11 +252,14 @@ mantenere tutti i servizi fermi e ripristinare anche <code>config</code> e <code
 backup originale con una procedura amministrativa dedicata, verificando
 proprietari, etichette SELinux e coerenza dello stato. Non copiare quei file
 sopra processi attivi e non usare un backup live come certificazione.</p>
-<h2>Limiti della verifica</h2>
+<h2 id="limiti-della-verifica">Limiti della verifica</h2>
 <p>Il pacchetto è controllato su Replit tramite export e ripristino isolato dei
 database. La prova Mongo è stata eseguita su MongoDB 7 di Replit; la destinazione
 prevista è MongoDB 8 Rocky e il suo confronto viene eseguito dalla procedura
 durante il ripristino. Tale prova non sostituisce il collaudo su Rocky, i controlli di release,
 proxy, SELinux, login e workflow. Non si promette un ripristino “senza problemi”
 in un ambiente non collaudato. Una copia identica dei dati non prova che KIE
-abbia tutti i processi né che un account SMTP sia ancora valido.</p></main></html>
+abbia tutti i processi né che un account SMTP sia ancora valido.</p></article>
+<footer><a href="index.html">Indice del wiki</a> · Nessun servizio applicativo necessario per consultare questi documenti.</footer>
+</main></div>
+</body></html>

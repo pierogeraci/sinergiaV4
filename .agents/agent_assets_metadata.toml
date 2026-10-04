@@ -98,3 +98,31 @@ mtime_ms = 1791109916649
 storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/b6ba898b-a468-4d12-a174-9a3f552e75bc/e39c43c8-ebaf-4ab7-8c61-5db20663519e"
 storage_version_token = "1791109943397469"
 content_type = "text/html"
+
+[[outputs]]
+id = "SoItkYERSQfLP2C59HkxM"
+uri = "file://sinergia-wiki/manuale-admin-sinergia.pdf"
+type = "pdf"
+title = "Manuale completo Admin Sinergia — PDF"
+description = "Edizione 1, 4 ottobre 2026. 43 pagine: utenti, organigramma, SDK, regole, entità e workflow; indice cliccabile e segnalibri."
+logical_id = "307da17e-ae73-478a-95d6-2c5d3c5f9dc3"
+content_hash = "sha256:33c04f3a770c5cda4277be0cd2855ac4b1d45d9b5c7eada59991ba9471b79c62"
+size = 184168
+mtime_ms = 1791114489417
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/307da17e-ae73-478a-95d6-2c5d3c5f9dc3/652df7f5-4450-4aa8-af5d-c9d6e2835142"
+storage_version_token = "1791114594571449"
+content_type = "application/pdf"
+
+[[outputs]]
+id = "zw6GL24fORjqPGIiaTYoz"
+uri = "file://docs/manuale-admin/rapporto-verifica.pdf"
+type = "pdf"
+title = "Rapporto di verifica del manuale Admin"
+description = "Controlli eseguiti, compilazione offline degli esempi, copertura e limiti; prove operative non eseguite dichiarate separatamente."
+logical_id = "7d1e71d1-5828-4dd3-a5b3-c8462bc3f1e4"
+content_hash = "sha256:24e1e4b149bbd47af90614cbda975678ca53f904cbe5ae8a82fa7807f566d08f"
+size = 70497
+mtime_ms = 1791114543660
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/7d1e71d1-5828-4dd3-a5b3-c8462bc3f1e4/21094320-a800-4a28-888a-710f34d18259"
+storage_version_token = "1791114595146179"
+content_type = "application/pdf"

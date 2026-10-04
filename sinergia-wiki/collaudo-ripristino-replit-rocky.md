@@ -29,7 +29,7 @@ I report condivisibili non devono contenere password, token, chiavi, hash di pas
 
 ## 3. Condizioni da risolvere prima della certificazione
 
-- Il Mongo attivo su Replit comprende master e SinergiaEngine. Non usare automaticamente gli script legacy che esportano ancora ZoonEngine.
+- Il Mongo attivo su Replit comprende master e SinergiaEngine. Non usare automaticamente gli script legacy che esportano ancora il database storico.
 - Le configurazioni note di Replit includono localhost:8085 e il KIE Server su 127.0.0.1:18180. Verificare le destinazioni Rocky: localhost può essere corretto per un servizio sullo stesso host, mentre una porta o un percorso possono differire.
 - WildFly Replit ha un datasource H2 in memoria. Identificare il datasource effettivamente usato da KIE e distinguere definizioni, istanze, task e storico. Se lo stato da conservare è volatile, fermare KIE non è un metodo per salvarlo: va prima predisposta e collaudata una persistenza durevole o un'esportazione applicativa supportata.
 - Verificare timer, processi in corso, code e messaggi/eventi pendenti. Escludere doppie esecuzioni e invii a email, API o sistemi esterni reali nel clone.

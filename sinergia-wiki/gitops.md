@@ -158,6 +158,16 @@ indice, navigazione e ancore. Non converte l'archivio.
 I diagrammi Mermaid sono conservati integralmente come sorgente
 dichiarativo; l'architettura SVG è incorporata nelle pagine.
 
+Il manuale unitario Admin aggiunge un **PDF effettivo**, non soltanto HTML
+stampabile: [scaricare il PDF](manuale-admin-sinergia.pdf) oppure leggere
+[lo stesso contenuto](manuale-admin-sinergia.md). `--package` lo rigenera
+prima degli HTML. Il generatore usa ReportLab, SVG vettoriali e font DejaVu
+incorporati; le dipendenze sono dichiarate nel progetto e le istruzioni
+riproducibili sono in `docs/manuale-admin/README.md` nel repository.
+Il controllo del PDF confronta il testo col Markdown, l'impronta della fonte,
+indice/segnalibri, font e coordinate. Il rapporto e la matrice campo/metodo
+restano separati in `docs/manuale-admin`, fuori dall'archivio pubblicabile.
+
 Il verificatore `docs/wiki-riscrittura/verifica-wiki.py`
 controlla file correnti, hash delle fonti, nomi, link, ancore e
 codice delimitato, e fallisce se un HTML manca o non coincide
@@ -178,7 +188,8 @@ python3 docs/wiki-riscrittura/verifica-wiki.py --package
 
 Il pacchetto esclude integralmente materiale sorgente e documenti
 di lavoro. Non usare `tar sinergia-wiki` o zip ricorsivo indiscriminato.
-Mantenere insieme Markdown, HTML e SVG. Aprire `index.html`
+Mantenere insieme Markdown, HTML, SVG, il PDF Admin e la specifica OpenAPI JSON.
+Aprire `index.html`
 per la consultazione HTML offline; i collegamenti fra capitoli
 restano HTML, i pulsanti di formato consentono la lettura Markdown.
 CSS incorporato, layout mobile e stampa non richiedono CDN.

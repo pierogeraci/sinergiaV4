@@ -60,14 +60,18 @@ tr,img{break-inside:avoid}.table-wrap{overflow:visible}.table-wrap table{min-wid
 <li><a href="api-esterna-integrazioni-hl7.html">Credenziali di integrazione e HL7</a></li>
 <li><a href="api-esterna-limiti.html">Limiti ed errori dell&#x27;API esterna</a></li>
 <li><a href="architettura.html">Panoramica e architettura</a></li>
+<li><a href="backup-db-rocky-per-confronto.html">Backup MongoDB e PostgreSQL Rocky per il confronto con Replit</a></li>
 <li><a href="cataloghi-applicazioni-engine.html">Cataloghi e applicazioni sul nuovo engine</a></li>
+<li><a href="collaudo-ripristino-replit-rocky.html">Procedura di collaudo del trasferimento Replit → Rocky</a></li>
 <li><a href="componenti.html">Componenti e flussi</a></li>
+<li><a href="controllo-endpoint-migrazione.html">Controllo degli endpoint prima di trasferire i database</a></li>
 <li><a href="eventi.html">Eventi e integrazioni</a></li>
 <li><a href="file-gridfs.html">File binari e GridFS</a></li>
 <li><a href="gitops.html" aria-current="page">GitOps e gestione dei rilasci</a></li>
 <li><a href="identita-notifiche.html">Notifiche: identità del destinatario e collaudo</a></li>
 <li><a href="installazione-ambienti.html">Installazione e gestione degli ambienti</a></li>
 <li><a href="installazione-rocky-linux.html">Installazione Sinergia su Rocky Linux 10.1</a></li>
+<li><a href="manuale-admin-sinergia.html">Manuale completo Admin Sinergia</a></li>
 <li><a href="manuale-notifiche.html">Manuale delle notifiche Sinergia</a></li>
 <li><a href="manuale-regole.html">Manuale delle regole Java</a></li>
 <li><a href="manuale-servizi-rest.html">Manuale dei servizi REST Sinergia</a></li>
@@ -76,7 +80,9 @@ tr,img{break-inside:avoid}.table-wrap{overflow:visible}.table-wrap table{min-wid
 <li><a href="modello-entita.html">Modello delle entità</a></li>
 <li><a href="modello-runtime.html">Istanze, gerarchie e versioni</a></li>
 <li><a href="persistenza.html">Persistenza e ricerca</a></li>
+<li><a href="ripristino-db-replit-rocky.html">Ripristino dei database Replit su Rocky</a></li>
 <li><a href="sicurezza-identita.html">Identità e sicurezza</a></li>
+<li><a href="sincronizzazione-eliminazione-entita.html">Eliminazione delle entità dal catalogo Client</a></li>
 <li><a href="storico-attivita.html">Storico delle attività</a></li>
 <li><a href="sviluppo-test.html">Sviluppo e test</a></li>
 <li><a href="verifica-installazione-rocky.html">Verifica e accesso all&#x27;installazione Rocky Linux</a></li>
@@ -248,6 +254,15 @@ tutti i capitoli e manuali correnti: tabelle, codice, immagini,
 indice, navigazione e ancore. Non converte l'archivio.
 I diagrammi Mermaid sono conservati integralmente come sorgente
 dichiarativo; l'architettura SVG è incorporata nelle pagine.</p>
+<p>Il manuale unitario Admin aggiunge un <strong>PDF effettivo</strong>, non soltanto HTML
+stampabile: <a href="manuale-admin-sinergia.pdf">scaricare il PDF</a> oppure leggere
+<a href="manuale-admin-sinergia.html">lo stesso contenuto</a>. <code>--package</code> lo rigenera
+prima degli HTML. Il generatore usa ReportLab, SVG vettoriali e font DejaVu
+incorporati; le dipendenze sono dichiarate nel progetto e le istruzioni
+riproducibili sono in <code>docs/manuale-admin/README.md</code> nel repository.
+Il controllo del PDF confronta il testo col Markdown, l'impronta della fonte,
+indice/segnalibri, font e coordinate. Il rapporto e la matrice campo/metodo
+restano separati in <code>docs/manuale-admin</code>, fuori dall'archivio pubblicabile.</p>
 <p>Il verificatore <code>docs/wiki-riscrittura/verifica-wiki.py</code>
 controlla file correnti, hash delle fonti, nomi, link, ancore e
 codice delimitato, e fallisce se un HTML manca o non coincide
@@ -265,7 +280,8 @@ python3 docs/wiki-riscrittura/verifica-wiki.py --package
 </code></pre>
 <p>Il pacchetto esclude integralmente materiale sorgente e documenti
 di lavoro. Non usare <code>tar sinergia-wiki</code> o zip ricorsivo indiscriminato.
-Mantenere insieme Markdown, HTML e SVG. Aprire <code>index.html</code>
+Mantenere insieme Markdown, HTML, SVG, il PDF Admin e la specifica OpenAPI JSON.
+Aprire <code>index.html</code>
 per la consultazione HTML offline; i collegamenti fra capitoli
 restano HTML, i pulsanti di formato consentono la lettura Markdown.
 CSS incorporato, layout mobile e stampa non richiedono CDN.</p></article>

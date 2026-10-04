@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="380" viewBox="0 0 760 380" role="img" aria-label="Componenti Sinergia e responsabilità">
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8" fill="#326b91"/></marker></defs>
+<rect width="760" height="380" fill="#f5f8fb"/>
+<g fill="white" stroke="#326b91" stroke-width="2">
+<rect x="20" y="30" width="150" height="65" rx="6"/><rect x="20" y="185" width="150" height="65" rx="6"/>
+<rect x="240" y="30" width="205" height="65" rx="6"/><rect x="240" y="185" width="205" height="65" rx="6"/>
+<rect x="520" y="30" width="220" height="65" rx="6"/><rect x="520" y="150" width="220" height="65" rx="6"/>
+<rect x="520" y="270" width="220" height="80" rx="6"/>
+</g>
+<g stroke="#326b91" stroke-width="2" fill="none" marker-end="url(#arrow)">
+<path d="M170 62H240"/><path d="M170 215H240"/><path d="M342 185V95"/><path d="M445 62H520"/>
+<path d="M630 95V150"/><path d="M520 185H445"/><path d="M445 230H480V310H520"/>
+</g>
+<g font-family="DejaVu Sans" font-size="17" fill="#17364f" text-anchor="middle">
+<text x="95" y="58">Admin UI</text><text x="95" y="82" font-size="13">Configurazione</text>
+<text x="95" y="213">Client UI</text><text x="95" y="237" font-size="13">Operazioni utente</text>
+<text x="342" y="58">sinergia-engine</text><text x="342" y="81" font-size="13">Modello · item · Janino · KIE</text>
+<text x="342" y="212">client / core</text><text x="342" y="235" font-size="13">Orchestrazione operativa</text>
+<text x="630" y="57">Eventi di sincronizzazione</text><text x="630" y="81" font-size="13">Contratti di dominio</text>
+<text x="630" y="177">entity / configurator</text><text x="630" y="200" font-size="13">Rappresentazione per il Client</text>
+<text x="630" y="295">user-manager · communicator</text><text x="630" y="319" font-size="13">Notifiche · comunicazioni</text>
+<text x="630" y="341" font-size="13">log-manager: diagnosi</text>
+<text x="225" y="323" font-size="14">API esterna: confine per integrazioni,</text><text x="225" y="346" font-size="14">non scorciatoia per i permessi del Client.</text>
+</g></svg>

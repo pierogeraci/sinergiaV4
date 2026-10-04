@@ -1,0 +1,426 @@
+{
+  "sinergia-admin-ui/src/app/modules/organization-chart/components/widget-user-form/widget-user-form.component.html": {
+    "sha256": "1256381e9c6e2821ec49259ae3a8af1e1d6b15a80a5398e5cc0eadf8e469f7e5",
+    "lines": 214
+  },
+  "sinergia-admin-ui/src/app/modules/organization-chart/components/widget-user-form/widget-user-form.component.ts": {
+    "sha256": "f23d600f1a20efb61d8519316be1351a980edd3036a9b6c5aac99f780482fb28",
+    "lines": 263
+  },
+  "sinergia-admin-ui/src/app/modules/organization-chart/components/widget-application-role-form/widget-application-role-form.component.html": {
+    "sha256": "28befdcc7e9a6b5646a1647695ee81cc429568107ea86b1a1f7cf87ea246f19e",
+    "lines": 169
+  },
+  "sinergia-admin-ui/src/app/modules/organization-chart/components/widget-application-role-form/widget-application-role-form.component.ts": {
+    "sha256": "b05006d4551b672654bc86d2597ce0800bc361b4ef53c4a55eb14e5eeb6af531",
+    "lines": 310
+  },
+  "sinergia-admin-ui/src/app/modules/organization-chart/components/widget-group-form/widget-group-form.component.html": {
+    "sha256": "82a3474e5cfc8b15f9b2fa71a54390b63336bfeb2a2aeee9a05be9709ca89fa5",
+    "lines": 152
+  },
+  "sinergia-admin-ui/src/app/modules/organization-chart/components/widget-group-form/widget-group-form.component.ts": {
+    "sha256": "db573c1e645cab7866e5b3b1d9e1d99e502a8deefd4d518a4fc1ba2703fcb0e7",
+    "lines": 230
+  },
+  "sinergia-admin-ui/src/app/modules/organization-chart/components/widget-role-form/widget-role-form.component.html": {
+    "sha256": "7ec59955f181fbc43a9ff1325cdcec7743f8487b9982177f0f48227cfcbfe105",
+    "lines": 157
+  },
+  "sinergia-admin-ui/src/app/modules/organization-chart/components/widget-role-form/widget-role-form.component.ts": {
+    "sha256": "51f0355f9154fa140e9d63f56bbddc55745d39aa91507a0327a8e170483063ba",
+    "lines": 211
+  },
+  "sinergia-admin-ui/src/app/modules/organization-chart/components/widget-profile-form/widget-profile-form.component.html": {
+    "sha256": "8364391ae741e610cc4f96b922bf469285fd5d3b0396d266f590d6db26d9ec72",
+    "lines": 143
+  },
+  "sinergia-admin-ui/src/app/modules/organization-chart/components/widget-profile-form/widget-profile-form.component.ts": {
+    "sha256": "23be5ec3b57cf4497a7b2f1934c4945ad553f4034aff22cb16c4bc72ba059b06",
+    "lines": 216
+  },
+  "sinergia-admin-ui/src/app/modules/client/components/widget-rules-form/widget-rules-form.component.html": {
+    "sha256": "f3419ba68625d54b9f30d871e9d450c94cbdf6eadc737e82f1953e31df6d74f3",
+    "lines": 168
+  },
+  "sinergia-admin-ui/src/app/modules/client/components/widget-rules-form/widget-rules-form.component.ts": {
+    "sha256": "9cdea64794d79f8e54c9c8114ae5944f3190773e0feea9f2ff426e4ca7a34635",
+    "lines": 291
+  },
+  "sinergia-admin-ui/src/app/modules/entity-manage/components/widget-entity-form/widget-entity-form.component.html": {
+    "sha256": "0690328e90981230e151ddacd6525844c7428e094fd99dc1f105246a2c472abf",
+    "lines": 407
+  },
+  "sinergia-admin-ui/src/app/modules/entity-manage/components/widget-entity-form/widget-entity-form.component.ts": {
+    "sha256": "c5908025d35ffcd813466e1bef45f91648d4820bcbd3e9c4df575b93e725d9de",
+    "lines": 524
+  },
+  "sinergia-admin-ui/src/app/modules/entity-manage/components/widget-property-form/widget-property-form.component.html": {
+    "sha256": "0aac849af5299de5c922ed9775a287dbf12e4043c61f6ea31b101e24d630bf42",
+    "lines": 453
+  },
+  "sinergia-admin-ui/src/app/modules/entity-manage/components/widget-property-form/widget-property-form.component.ts": {
+    "sha256": "e3c350c040be9a484e56d78c279bcd4d8becd5f0ed251e130ecb6671bc0f1a7c",
+    "lines": 600
+  },
+  "sinergia-admin-ui/src/app/modules/entity-manage/components/widget-structured-property-form/widget-structured-property-form.component.html": {
+    "sha256": "fa6ab72fe1caf84c3c8d424bd0ffddc00d1d6a7a28717edd46a90956c1de4d23",
+    "lines": 177
+  },
+  "sinergia-admin-ui/src/app/modules/entity-manage/components/widget-structured-property-form/widget-structured-property-form.component.ts": {
+    "sha256": "48490ea75630190a8b4865788ba9cdb364ed43d36e49e6830d73cb54b64c91c9",
+    "lines": 233
+  },
+  "sinergia-admin-ui/src/app/modules/entity-manage/components/widget-contents-form/widget-contents-form.component.html": {
+    "sha256": "a5d57e91acbe419518e8e99179302da403d6e28ea10145a77cdf7a916cfb82a3",
+    "lines": 167
+  },
+  "sinergia-admin-ui/src/app/modules/entity-manage/components/widget-contents-form/widget-contents-form.component.ts": {
+    "sha256": "c7985326a4443e897454f1d5ef39d9d34d9c43b92fe079f372e16fe29dd9b5bf",
+    "lines": 291
+  },
+  "sinergia-admin-ui/src/app/modules/entity-manage/components/widget-permissions-form/widget-permissions-form.component.html": {
+    "sha256": "b792d75d4ebc547c77571a5031137379c9773414b41e491f369433c938c963c5",
+    "lines": 292
+  },
+  "sinergia-admin-ui/src/app/modules/entity-manage/components/widget-permissions-form/widget-permissions-form.component.ts": {
+    "sha256": "d4b7a398810deaf18bad1b999cb27f93245e40d3ccd102e9b1baa5c7ef97e418",
+    "lines": 413
+  },
+  "sinergia-admin-ui/src/app/modules/entity-manage/components/widget-actions-form/widget-actions-form.component.html": {
+    "sha256": "b07af169337deee27f02dd95d327d2fe3485b4d63720e01c83017d00579e32cc",
+    "lines": 294
+  },
+  "sinergia-admin-ui/src/app/modules/entity-manage/components/widget-actions-form/widget-actions-form.component.ts": {
+    "sha256": "2ae9f18ef4c8571b6736af19dc777f4634ef9f6c75ac61a431fbd99b5de6afdb",
+    "lines": 433
+  },
+  "sinergia-admin-ui/src/app/modules/entity-manage/components/widget-job-form/widget-job-form.component.html": {
+    "sha256": "ab34dfe380557bf781e3acf12fcebe941ec49789c27fd4e5646a7697dfdbb110",
+    "lines": 194
+  },
+  "sinergia-admin-ui/src/app/modules/entity-manage/components/widget-job-form/widget-job-form.component.ts": {
+    "sha256": "fa8840d2c2e5af2b7e727c1f490a260ce5c2d22aeb16cd9fba530d4e6fc9d3a7",
+    "lines": 355
+  },
+  "sinergia-admin-ui/src/app/modules/entity-manage/components/widget-policies-form/widget-policies-form.component.html": {
+    "sha256": "6db45ac532d36fb2b225a7ff13d098ce4b5fbb83398703669c369346a52623ff",
+    "lines": 245
+  },
+  "sinergia-admin-ui/src/app/modules/entity-manage/components/widget-policies-form/widget-policies-form.component.ts": {
+    "sha256": "5a9c897802cbbadf8bbebac3820019cbc5485ff1bee7db2546c2f54564b53609",
+    "lines": 580
+  },
+  "sinergia-admin-ui/src/app/modules/entity-manage/components/widget-layout-form/widget-layout-form.component.html": {
+    "sha256": "16bfd60c46fdddc61c1172a5b4c74b0156c30ed1b7efbb908bb48577650703d0",
+    "lines": 254
+  },
+  "sinergia-admin-ui/src/app/modules/entity-manage/components/widget-layout-form/widget-layout-form.component.ts": {
+    "sha256": "25afb38d7bd2bff96b92b22e2f7bdb6f52ac6e2e2ec89dd88f86d722a3d1b178",
+    "lines": 597
+  },
+  "sinergia-admin-ui/src/app/modules/entity-manage/components/widget-workflow-form/widget-workflow-form.component.html": {
+    "sha256": "358c7d07c27e68db345491d6fdd15edad65c58ebc261ac01891e74b08efda8d5",
+    "lines": 204
+  },
+  "sinergia-admin-ui/src/app/modules/entity-manage/components/widget-workflow-form/widget-workflow-form.component.ts": {
+    "sha256": "3023398ee0eba5ab7730e0b2fe366305e710a29d0ca5b953fd5e7950c7dcba31",
+    "lines": 455
+  },
+  "sinergia-engine/src/main/java/it/csa/sinergia/engine/domain/model/UserModel.java": {
+    "sha256": "3c2f8b3cd0fec15b7709697d59da81ce6bae764135b52319371fa3f9a2bd1ab9",
+    "lines": 57
+  },
+  "sinergia-engine/src/main/java/it/csa/sinergia/engine/domain/model/SinergiaApplicationRole.java": {
+    "sha256": "f41323c0ae0e0e6c56d8fe6f2ee8c9fcd5ea53be8426bf897816d5a852a9ad69",
+    "lines": 25
+  },
+  "sinergia-engine/src/main/java/it/csa/sinergia/engine/domain/model/GroupModel.java": {
+    "sha256": "07e0576ade8e6e196f1e4f73fba80e7d977c7715c9e4a9ca37e5deabfe9fbfb7",
+    "lines": 31
+  },
+  "sinergia-engine/src/main/java/it/csa/sinergia/engine/domain/model/RoleModel.java": {
+    "sha256": "26329c276037452cede1117bc5ce12b68bf6d2c768f8866984ae1435139923df",
+    "lines": 28
+  },
+  "sinergia-engine/src/main/java/it/csa/sinergia/engine/domain/model/SinergiaProfileModel.java": {
+    "sha256": "eabd9c0d6bf4afc0a080b6ed8272fb403af4cbed31b293cb02383851f2e05525",
+    "lines": 26
+  },
+  "sinergia-engine/src/main/java/it/csa/sinergia/engine/domain/model/Rule.java": {
+    "sha256": "da4c590f522ecf8c12db2c2f2b4c7aabfc6b17fb1a7e8a9fdb57d822a110c182",
+    "lines": 36
+  },
+  "sinergia-engine/src/main/java/it/csa/sinergia/engine/domain/model/SinergiaEntity.java": {
+    "sha256": "1442429f2f8f5dca743dc8bdeed52f95899a6ee11460058bb9d6809e0cdc4c3e",
+    "lines": 134
+  },
+  "sinergia-engine/src/main/java/it/csa/sinergia/engine/domain/model/SinergiaProperty.java": {
+    "sha256": "44f1cc02a1cbbe6314dd580d1421a8164ad57e3dbc0cf3fd0aeecb8d2b945f21",
+    "lines": 74
+  },
+  "sinergia-engine/src/main/java/it/csa/sinergia/engine/domain/model/Reference.java": {
+    "sha256": "96e12202bb72d8542a21388d70d451669dd7f25c88e9a6424e2bb233034b18fc",
+    "lines": 18
+  },
+  "sinergia-engine/src/main/java/it/csa/sinergia/engine/domain/model/SinergiaStructuredProperty.java": {
+    "sha256": "1bc0a7b9a756c251c93b0e5d6470d58a101cdd97833c10fbd10192b50f68cc04",
+    "lines": 27
+  },
+  "sinergia-engine/src/main/java/it/csa/sinergia/engine/domain/model/SinergiaContent.java": {
+    "sha256": "1bf88b0a7e21b37cedb50c5f1e53968bf6918d26df935fb23fc22bc28e60819c",
+    "lines": 33
+  },
+  "sinergia-engine/src/main/java/it/csa/sinergia/engine/domain/model/Component.java": {
+    "sha256": "583af33787a1f3213afc32c667520ed3848e31614d65661d4683bffa56efe095",
+    "lines": 22
+  },
+  "sinergia-engine/src/main/java/it/csa/sinergia/engine/domain/model/SinergiaAction.java": {
+    "sha256": "6fe3753d865786dedd06b86791b7ba6cba0779c31a6b20aa6a88083ca5421ca1",
+    "lines": 50
+  },
+  "sinergia-engine/src/main/java/it/csa/sinergia/engine/domain/model/SinergiaJob.java": {
+    "sha256": "99117a9007ca92f59679c3a5daf2ca394de2fcdb4d764d30b3b442f9559d1da9",
+    "lines": 23
+  },
+  "sinergia-engine/src/main/java/it/csa/sinergia/engine/domain/model/SinergiaPolicy.java": {
+    "sha256": "156fa39eb03d8cd0c0f788e57953adddefe7da325a950a6ca45a6740af1b4493",
+    "lines": 22
+  },
+  "sinergia-engine/src/main/java/it/csa/sinergia/engine/domain/model/SinergiaAce.java": {
+    "sha256": "1c275740b53708fc6eff94cc6fc203b76b0b10fe867abc7a9aaf1bb74fe648ee",
+    "lines": 21
+  },
+  "sinergia-engine/src/main/java/it/csa/sinergia/engine/domain/model/SinergiaLayout.java": {
+    "sha256": "4f5a3d3271f58a4be1a184ea36c876262c4eca8580ce97facc475a689711f159",
+    "lines": 25
+  },
+  "sinergia-engine/src/main/java/it/csa/sinergia/engine/domain/model/SinergiaAccordion.java": {
+    "sha256": "e54408bde91ec338db7c2bfffde323b5904ecf40f1fb3431e39cce80ff802135",
+    "lines": 23
+  },
+  "sinergia-engine/src/main/java/it/csa/sinergia/engine/domain/model/SinergiaAccordionComponent.java": {
+    "sha256": "6f917da6fd9987d465129fa69318e7eadaed89723eeafcaaec6f3f3428160899",
+    "lines": 22
+  },
+  "sinergia-engine/src/main/java/it/csa/sinergia/engine/domain/model/SinergiaWorkflow.java": {
+    "sha256": "a84deea1f71410c3c3aa9ea8402cf3acefc826f22200276660c73df712dc7624",
+    "lines": 23
+  },
+  "sinergia-engine/src/main/java/it/csa/sinergia/engine/domain/model/SinergiaProcess.java": {
+    "sha256": "dbc5691ae11fd397164e4a8dc7209ee801f6fa3d8a6745209b170640479d5905",
+    "lines": 18
+  },
+  "sinergia-engine/src/main/java/it/csa/sinergia/engine/domain/model/SinergiaNode.java": {
+    "sha256": "b8e9af9fbf5a9eaa2dda3d40969562ada0db642d260f15c1e5ccc9e54b8a289a",
+    "lines": 19
+  },
+  "sinergia-engine/src/main/java/it/csa/sinergia/engine/infrastructure/rest/data/request/admin/SinergiaApplicationRoleDTO.java": {
+    "sha256": "e8461396df4ed89a618366aa688b31b9e23eb3f1dc144a8f375a048027799a8e",
+    "lines": 26
+  },
+  "sinergia-engine/src/main/java/it/csa/sinergia/engine/infrastructure/rest/data/request/admin/RuleDTO.java": {
+    "sha256": "f775f58c29bfc9483a216678352e15545e427ed50d700e55915fdb943fc6ce1b",
+    "lines": 30
+  },
+  "sinergia-engine/src/main/java/it/csa/sinergia/engine/infrastructure/rest/data/request/admin/SinergiaEntityDTO.java": {
+    "sha256": "46705c6f3910563344a0f2d3c9d5839e281f1011021916d5115bc1e9263e1c1f",
+    "lines": 84
+  },
+  "sinergia-engine/src/main/java/it/csa/sinergia/engine/infrastructure/rest/data/request/admin/SinergiaPropertyDTO.java": {
+    "sha256": "fa8cdedc81214c6ac3ae02a8e6bddc0ed175d5f03b961c1989393d7df3ea9d6b",
+    "lines": 56
+  },
+  "sinergia-engine/src/main/java/it/csa/sinergia/engine/infrastructure/rest/data/request/admin/ReferenceDTO.java": {
+    "sha256": "e5da6009554d517de6a59102235fb22910403245b6d296b515cb670c85ab1deb",
+    "lines": 17
+  },
+  "sinergia-engine/src/main/java/it/csa/sinergia/engine/infrastructure/rest/data/request/admin/SinergiaStructuredPropertyDTO.java": {
+    "sha256": "575957675e820f82e75b227ba6132149236ea3bf852a27006d52e4f69ddeb97c",
+    "lines": 28
+  },
+  "sinergia-engine/src/main/java/it/csa/sinergia/engine/infrastructure/rest/data/request/admin/SinergiaContentDTO.java": {
+    "sha256": "6ba50c4e6a1f2e8743b30e5996f2aeea65babbe263628d0a390e390c3def652b",
+    "lines": 28
+  },
+  "sinergia-engine/src/main/java/it/csa/sinergia/engine/infrastructure/rest/data/request/admin/SinergiaActionDTO.java": {
+    "sha256": "9691c9cfffe9c78050090b89441b35dfcaa4837ec12d7778819b5968ab6eccab",
+    "lines": 45
+  },
+  "sinergia-engine/src/main/java/it/csa/sinergia/engine/infrastructure/rest/data/request/admin/SinergiaJobDTO.java": {
+    "sha256": "6b75914e5b51bcc2b27c3b6813df231e968b26e2c2787ed226361f54cb4495a9",
+    "lines": 28
+  },
+  "sinergia-engine/src/main/java/it/csa/sinergia/engine/infrastructure/rest/data/request/admin/SinergiaPolicyDTO.java": {
+    "sha256": "53e00329dcc89ce6a7e0969be465642015cbb32a257d273f7e54509a73af28c0",
+    "lines": 24
+  },
+  "sinergia-engine/src/main/java/it/csa/sinergia/engine/infrastructure/rest/data/request/admin/SinergiaAceDTO.java": {
+    "sha256": "836e729c0ad298d7d9f88a23354a361b18d1ea4901f92a932e750b5032037277",
+    "lines": 20
+  },
+  "sinergia-engine/src/main/java/it/csa/sinergia/engine/infrastructure/rest/data/request/admin/SinergiaLayoutDTO.java": {
+    "sha256": "5563e0994475e14c38f9c5cfefcf650bc0bfcd89c88df1bc92af8dfdd2b50139",
+    "lines": 24
+  },
+  "sinergia-engine/src/main/java/it/csa/sinergia/engine/infrastructure/rest/data/request/admin/SinergiaAccordionDTO.java": {
+    "sha256": "fd45208cf9f911c6b2c4e0e49899fc619df099c4c4bf62b1ad6b0474717b9e08",
+    "lines": 23
+  },
+  "sinergia-engine/src/main/java/it/csa/sinergia/engine/infrastructure/rest/data/request/admin/SinergiaAccordionComponentDTO.java": {
+    "sha256": "43f387a511ec03588bdb5461b3e06fd50adbbfcdb31bf840c01b0491ec0cf0cd",
+    "lines": 21
+  },
+  "sinergia-engine/src/main/java/it/csa/sinergia/engine/infrastructure/rest/data/request/admin/SinergiaWorkflowDTO.java": {
+    "sha256": "dff2d78c3fc6b0bfe249316e3727ca031bc911f339f764c1ad5d36e9cbff8e91",
+    "lines": 26
+  },
+  "sinergia-engine/src/main/java/it/csa/sinergia/engine/infrastructure/rest/data/request/admin/SinergiaProcessDTO.java": {
+    "sha256": "484c0d839d446a3aa90cbbcb3ce2217d928ac5a2ed82d64d9a15ab620ac7fb65",
+    "lines": 18
+  },
+  "sinergia-engine/src/main/java/it/csa/sinergia/engine/infrastructure/rest/data/request/admin/SinergiaNodeDTO.java": {
+    "sha256": "5f3a32b2dd8e9415d548e29fa6ec85a90f9eb8d940b1320e892b224d0a7a9f59",
+    "lines": 20
+  },
+  "sinergia-engine/src/main/java/it/csa/sinergia/engine/application/outputport/SinergiaSDK.java": {
+    "sha256": "04bd74ed290944e8ed01861d9ce4f835bef1342682c8e9a4fcdf0a70bbe3eff7",
+    "lines": 91
+  },
+  "sinergia-engine/src/main/java/it/csa/sinergia/engine/domain/model/SinergiaPrincipalType.java": {
+    "sha256": "70f6c871186267f3204eefdbcb4b6fb5b60676e10b45c1a96caa48a5adc8a483",
+    "lines": 27
+  },
+  "sinergia-engine/src/main/java/it/csa/sinergia/engine/domain/model/SinergiaPolicySourceType.java": {
+    "sha256": "ba8bf07eb3d3b4837a29e820a86a1f26e02aef3c66d42f37986ad185e47c9727",
+    "lines": 28
+  },
+  "sinergia-engine/src/main/java/it/csa/sinergia/engine/domain/service/SinergiaSDKImpl.java": {
+    "sha256": "c9fde4c76d1f3563b2a7cef2ed1b2507119093bff9f4bbc896b4e091a7faba25",
+    "lines": 248
+  },
+  "sinergia-engine/src/main/java/it/csa/sinergia/engine/domain/service/SinergiaSDKService.java": {
+    "sha256": "3fdc79d4ef3ac0bdb18bdc94909f0670915d67980541642cb1c5127e56bb0320",
+    "lines": 613
+  },
+  "sinergia-engine/src/main/java/it/csa/sinergia/engine/domain/service/SinergiaPolicyService.java": {
+    "sha256": "221360094a758dc04514c1c67222bb6ab188716b9a8a8226a77524aa87cf1260",
+    "lines": 922
+  },
+  "sinergia-engine/src/main/java/it/csa/sinergia/engine/domain/service/ItemService.java": {
+    "sha256": "15d680654445b2c395cdebd1d1bce0bef3d7197c811faa6eb07bc12c11820435",
+    "lines": 1916
+  },
+  "sinergia-engine/src/main/java/it/csa/sinergia/engine/domain/service/ItemSaveService.java": {
+    "sha256": "ca7dc4c587042c9e0a0f2fa0c9449445ae541654dd2afae27b4e309557e3532e",
+    "lines": 373
+  },
+  "sinergia-engine/src/main/java/it/csa/sinergia/engine/domain/service/ItemTitleService.java": {
+    "sha256": "5b314b5739d2df42c2a2c68b22919e6e2608bf50e567693491835683c225db88",
+    "lines": 98
+  },
+  "sinergia-engine/src/main/java/it/csa/sinergia/engine/domain/service/ItemValidationService.java": {
+    "sha256": "ed908aec613127807066d46d104a493c86cac9e82edbd4ead52951926293b0c2",
+    "lines": 212
+  },
+  "sinergia-engine/src/main/java/it/csa/sinergia/engine/domain/service/ActionService.java": {
+    "sha256": "b9043cce8eaba606091d7cf1ebec8d48242de49952cde287454d4efd072c0963",
+    "lines": 408
+  },
+  "sinergia-engine/src/main/java/it/csa/sinergia/engine/application/mapper/ReferenceMapper.java": {
+    "sha256": "68f245827ffad1e16ef9bec7e0e1d23dd404090be1c83d39d7af9a762ba7f073",
+    "lines": 52
+  },
+  "sinergia-engine/src/main/java/it/csa/sinergia/engine/application/mapper/SinergiaPropertyMapper.java": {
+    "sha256": "90dc8116e1aaba5a9c9da2b238d1ee6a1c5be4c5845dca5681e85d9772047a3a",
+    "lines": 150
+  },
+  "sinergia-engine/src/main/java/it/csa/sinergia/engine/infrastructure/codengine/JaninoCodeEngine.java": {
+    "sha256": "ca68bcaadb2c55f405cc0c872ec0934479c4b0d317fb173d364a523081a2a6ad",
+    "lines": 79
+  },
+  "sinergia-engine/src/main/java/it/csa/sinergia/engine/infrastructure/codengine/ReadOnlySinergiaSDKProxy.java": {
+    "sha256": "83d68388954a9dada93e7c457ebd86d6fcef8ac6f88c83789143e5e510fd3d6c",
+    "lines": 81
+  },
+  "sinergia-engine/src/main/java/it/csa/sinergia/engine/infrastructure/codengine/utils/ConstCodeEngine.java": {
+    "sha256": "0204eb51ec78b2b0d52b78de4f88940443a3326d86d34193ee85419e3c2bbba4",
+    "lines": 20
+  },
+  "sinergia-engine/src/main/java/it/csa/sinergia/engine/infrastructure/changelog/AssociationConfigurationBooleanSetup.java": {
+    "sha256": "80308924f91d7928dc08776adf3285f5854b8e5f199fa20076f760723f5d9129",
+    "lines": 47
+  },
+  "sinergia-engine/src/main/java/it/csa/sinergia/engine/infrastructure/changelog/AssociationConfigurationDateSetup.java": {
+    "sha256": "c7df0427b4ab13ac10a1861891d30692dad8b5765380994af09b4280adda9ae2",
+    "lines": 64
+  },
+  "sinergia-engine/src/main/java/it/csa/sinergia/engine/infrastructure/changelog/AssociationConfigurationDoubleSetup.java": {
+    "sha256": "1674e119c8a1764f70112136f325e3955640534073c7fa717b59051a631d417e",
+    "lines": 60
+  },
+  "sinergia-engine/src/main/java/it/csa/sinergia/engine/infrastructure/changelog/AssociationConfigurationLongSetup.java": {
+    "sha256": "2eb70f33afa5077d6ceb066d4ed938e701dad11cbe5cb08b8d75c66f01710505",
+    "lines": 58
+  },
+  "sinergia-engine/src/main/java/it/csa/sinergia/engine/infrastructure/changelog/AssociationConfigurationStringSetup.java": {
+    "sha256": "eb333ce6856448e83e8cdd55653deccf7a3f1d5859ff097e461749d8cd05a076",
+    "lines": 62
+  },
+  "sinergia-engine/src/main/java/it/csa/sinergia/engine/infrastructure/changelog/AssociationConfigurationWeakReferenceSetup.java": {
+    "sha256": "9dda133afcf47a8d68d14f91ad30d625343fecd09bcddbbe5e108402bf91cee9",
+    "lines": 66
+  },
+  "sinergia-admin-ui/src/app/modules/organization-chart/organization-chart-routing.module.ts": {
+    "sha256": "7e044749f9a43b48e1da9b7a25c88eb251b06a0546833bdf0e293287a2c187b6",
+    "lines": 66
+  },
+  "sinergia-admin-ui/src/app/modules/entity-manage/entity-manage-routing.module.ts": {
+    "sha256": "c282730f1a24930acf101fb9f23e6cf1549cc62f5b84ade33b3265baad70f3d4",
+    "lines": 102
+  },
+  "sinergia-wiki/architettura.md": {
+    "sha256": "47b19b38391cedce690d66082ca2f3b3eac49d027e8dae397c3affde3570d2ce",
+    "lines": 113
+  },
+  "sinergia-wiki/sicurezza-identita.md": {
+    "sha256": "b45ea430dd62fc4a3587745efac8d4b3195a178670131bf84458aaa8c4df5389",
+    "lines": 200
+  },
+  "sinergia-wiki/modello-entita.md": {
+    "sha256": "7877b7660d56bf601cd4e901133f5728811aa3e4872a449ff618b1c8668d7cab",
+    "lines": 225
+  },
+  "sinergia-wiki/modello-runtime.md": {
+    "sha256": "23ee0fd093c6c8470fcff335e8dc1188118522a04a4e099bde0c005839aedafd",
+    "lines": 205
+  },
+  "sinergia-wiki/manuale-sinergiadk.md": {
+    "sha256": "206fdd97da006f1a724dbcd2a558f24aa2b848f713bf6defbc214491fcc10a28",
+    "lines": 444
+  },
+  "sinergia-wiki/manuale-regole.md": {
+    "sha256": "3c5b78bb7fa4b98415a19d08d452d1e0b6f13d090d68d63b998347d07b3352c4",
+    "lines": 315
+  },
+  "sinergia-wiki/eventi.md": {
+    "sha256": "1a05b22e89fe1189be2bb77cc3736839fae2ba068e88f075f233cb22af362909",
+    "lines": 90
+  },
+  "sinergia-wiki/manuale-notifiche.md": {
+    "sha256": "838e1bffd8949021f7e451eac6b623cb0a11a081a67beaeaa00de4671e06f05c",
+    "lines": 419
+  },
+  "sinergia-wiki/workflow.md": {
+    "sha256": "a2e0420236b2bb1cd439ebb998ffa96e38d53dfb819f32edf7eb6cd23ae3df43",
+    "lines": 118
+  },
+  "sinergia-wiki/manuale-workflow-sinergia.md": {
+    "sha256": "19232b9b8679af40f26210506a9a1cc1f40025b37592d7e37e9d8af13fffe55b",
+    "lines": 335
+  },
+  "docs/contratto-rinomina-sinergia.md": {
+    "sha256": "e50fc68fdc7f9e1e272ba70606d758fb9a5a2c88966d8297d3b7a12acbd048d8",
+    "lines": 109
+  }
+}

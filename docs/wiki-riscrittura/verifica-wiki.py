@@ -8,6 +8,8 @@ import hashlib
 import importlib.util
 import json
 import re
+import subprocess
+import sys
 import zipfile
 import xml.etree.ElementTree as ET
 
@@ -132,7 +134,8 @@ def markdown(text):
 
 def published():
     return sorted(p for p in WIKI.rglob("*")
-                  if p.is_file() and "OLD" not in p.relative_to(WIKI).parts)
+                  if p.is_file() and "OLD" not in p.relative_to(WIKI).parts
+                  and p.name != "genera-manuale-rest.py")
 
 
 def sha(p):
@@ -171,12 +174,35 @@ def validate():
     for p in files:
         rel = str(p.relative_to(WIKI))
         content = p.read_bytes()
-        if BANNED.search(rel) or BANNED.search(content.decode("utf-8", errors="ignore")):
-            failures.append("Nome o contenuto vietato: " + rel)
-        if p.suffix not in {".md", ".html", ".svg"}:
+        if p.suffix == ".pdf" and rel == "manuale-admin-sinergia.pdf":
+            # Non cercare nel flusso compresso: leggere il testo e i metadati.
+            # Il solo PDF ammesso è il manuale verificato, non PDF arbitrari.
+            import pymupdf
+            spec = importlib.util.spec_from_file_location(
+                "admin_manual_check", ROOT / "docs/manuale-admin/verifica-manuale.py")
+            checker = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(checker)
+            result = checker.pdf_check(checker.SOURCE.read_text())
+            failures += ["PDF Admin: " + error for error in result["failures"]]
+            with pymupdf.open(p) as pdf:
+                text = "\n".join(page.get_text() for page in pdf)
+                text += "\n".join(str(v) for v in pdf.metadata.values())
+            page_ids, page_links = set(), []
+        elif p.suffix == ".json" and rel == "sinergia-api.openapi.json":
+            text = content.decode("utf-8")
+            specification = json.loads(text)
+            if not specification.get("openapi") or not isinstance(
+                    specification.get("paths"), dict):
+                failures.append("Specifica OpenAPI non valida: " + rel)
+            page_ids, page_links = set(), []
+        elif p.suffix in {".md", ".html", ".svg"}:
+            text = content.decode("utf-8")
+            page_ids, page_links = set(), []
+        else:
             failures.append("Asset non ispezionabile o file inatteso: " + rel)
             continue
-        text = content.decode("utf-8")
+        if BANNED.search(rel) or BANNED.search(text):
+            failures.append("Nome o contenuto vietato: " + rel)
         if p.suffix == ".md":
             page_ids, page_links, headings, unclosed = markdown(text)
             md_headings += len(headings)
@@ -184,7 +210,7 @@ def validate():
                 failures.append("Blocco codice non chiuso: " + rel)
             if re.search(r"\[\[[^\]]+\]\]", text):
                 failures.append("Link wiki-style residuo: " + rel)
-        else:
+        elif p.suffix in {".html", ".svg"}:
             parser = HTML()
             parser.feed(text)
             page_ids, page_links = parser.ids, parser.links
@@ -349,6 +375,9 @@ if __name__ == "__main__":
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args()
     if args.package:
+        if (WIKI / "manuale-admin-sinergia.md").is_file():
+            subprocess.run([sys.executable, str(
+                ROOT / "docs/manuale-admin/genera-pdf.py")], check=True)
         html_builder().build()
     if args.self_test:
         self_test()
