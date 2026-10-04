@@ -33,5 +33,7 @@ public interface NoteAndAttachmentUseCase {
 
     Boolean createAttachment(String itemId, FileModel fileDTO, String tenantId, Map<String, Object> currentUserInfo, String collectionName);
 
+    Boolean removeAttachment(String itemId, String attachmentId, String tenantId, String collectionName);
+
     List<LinkedHashMap<String, Object>> getNotesAndAttachments(String itemId, Boolean note, Boolean attachment, String tenantId, String collectionName);
 }

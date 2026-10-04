@@ -306,7 +306,7 @@ public interface JcrEntityService {
      * @param attachId {@value ConstantsDoc#FIELD_ATTACHMENT_JCR_UUID}
      * @return Boolean
      */
-    Boolean deleteAttachmentItem(String itemId, String attachId);
+    Boolean deleteAttachmentItem(String itemId, String attachId, String collectionName);
 
     /**
      * {@value ConstantsDoc#METHOD_GET_ITEM_TAG_LIST}

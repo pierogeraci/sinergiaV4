@@ -36,7 +36,7 @@ public class ConstantsUrl {
         public final static Framework PUT_ITEM_NOTE = new Framework("/note");
         public final static Framework DELETE_ITEM_NOTE = new Framework("/note");
         public final static Framework POST_ITEM_ATTACHMENT = new Framework("/attachment");
-        public final static Framework DELETE_ITEM_ATTACHMENT = new Framework("/contained");
+        public final static Framework DELETE_ITEM_ATTACHMENT = new Framework("/attachment");
         public final static Framework GET_ALL_NOTES = new Framework("/notes/search/paged");
         public final static Framework COUNT_ALL_NOTES = new Framework("/notes/search/count");
         public final static Framework GET_NOTE = new Framework("/notes");

@@ -81,22 +81,25 @@ public class NoteAndAttachmentServiceImpl implements NoteAndAttachmentService {
         Map<String, Object> queryParams = new LinkedHashMap<>();
         queryParams.put("itemId", itemId);
         queryParams.put("collectionName", collectionName);
-        restTemplate.postForObject(ConstantsUrl.Framework.POST_ITEM_ATTACHMENT, file, new HttpHeaders(), null, queryParams, Object.class);
-
-        LinkedHashMap<String, Object> itemForLog = queryService.getItemByIdForLog(itemId, "sinergiaAttachmentInstances");
-        mylog.saveLogUser(ConstantsMultilingual.MSG_LOG_POST_ATTACHMENT, ConstantsMultilingual.MSG_LOG_POST_ATTACHMENT, itemForLog);
+        Boolean uploaded = restTemplate.postForObject(ConstantsUrl.Framework.POST_ITEM_ATTACHMENT, file, new HttpHeaders(), null, queryParams, Boolean.class);
+        if (!Boolean.TRUE.equals(uploaded)) {
+            throw new IllegalStateException("Attachment upload did not complete");
+        }
+        saveLogSafely(ConstantsMultilingual.MSG_LOG_POST_ATTACHMENT, itemId, collectionName);
         return Boolean.TRUE;
     }
 
     @Override
-    public Boolean deleteAttachment(String itemId, String attachmentId) {
+    public Boolean deleteAttachment(String itemId, String attachmentId, String collectionName) {
         Map<String, Object> queryParams = new LinkedHashMap<>();
-        queryParams.put("containerId", itemId);
-        queryParams.put("itemId", attachmentId);
-        restTemplate.deleteForObject(ConstantsUrl.Framework.DELETE_ITEM_ATTACHMENT, new HttpHeaders(), null, queryParams, Object.class);
-
-        LinkedHashMap<String, Object> itemForLog = queryService.getItemByIdForLog(itemId, "sinergiaAttachmentInstances");
-        mylog.saveLogUser(ConstantsMultilingual.MSG_LOG_DELETE_ATTACHMENT, ConstantsMultilingual.MSG_LOG_DELETE_ATTACHMENT, itemForLog);
+        queryParams.put("itemId", itemId);
+        queryParams.put("attachmentId", attachmentId);
+        queryParams.put("collectionName", collectionName);
+        Boolean deleted = restTemplate.deleteForObject(ConstantsUrl.Framework.DELETE_ITEM_ATTACHMENT, new HttpHeaders(), null, queryParams, Boolean.class);
+        if (!Boolean.TRUE.equals(deleted)) {
+            throw new IllegalStateException("Attachment deletion did not complete");
+        }
+        saveLogSafely(ConstantsMultilingual.MSG_LOG_DELETE_ATTACHMENT, itemId, collectionName);
         return Boolean.TRUE;
     }
 

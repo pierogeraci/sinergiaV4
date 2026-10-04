@@ -229,7 +229,7 @@ public interface ItemService {
      * @param itemId {@value ConstantsDoc#FIELD_ATTACHMENT_JCR_UUID}
      * @return Boolean
      */
-    Boolean deleteItemAttach(String itemId, String attachId);
+    Boolean deleteItemAttach(String itemId, String attachId, String collectionName);
 
     /**
      * {@value ConstantsDoc#METHOD_GET_REFERENCE_SEARCH_PAGED}

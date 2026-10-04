@@ -497,8 +497,9 @@ public class JcrEntityManagerController {
     @DeleteMapping(value = "/users/profiles/items/attachs/")
     @Operation(description = ConstantsDoc.METHOD_DELETE_ITEM_ATTACHMENT)
     public ResponseEntity<Boolean> deleteAttachmentItem(@Parameter(description = ConstantsDoc.FIELD_ITEM_JCR_UUID, required = true) @RequestHeader(ConstantsParameters.ITEM_ID) String itemId,
-                                                        @Parameter(description = ConstantsDoc.FIELD_ATTACHMENT_JCR_UUID, required = true) @RequestHeader(ConstantsParameters.NOTE_ID) String noteId) {
-        return new ResponseEntity<>(service.deleteAttachmentItem(itemId, noteId), HttpStatus.OK);
+                                                        @Parameter(description = ConstantsDoc.FIELD_ATTACHMENT_JCR_UUID, required = true) @RequestHeader(ConstantsParameters.NOTE_ID) String noteId,
+                                                        @RequestHeader(ConstantsParameters.COLLECTION_NAME) String collectionName) {
+        return new ResponseEntity<>(service.deleteAttachmentItem(itemId, noteId, collectionName), HttpStatus.OK);
     }
 
     /**

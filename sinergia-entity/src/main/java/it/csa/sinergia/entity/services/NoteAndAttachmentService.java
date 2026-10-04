@@ -56,7 +56,7 @@ public interface NoteAndAttachmentService {
      * @param itemId     {@value ConstantsDoc#DOC_USED_JCR_UUID_ITEM}
      * @return Boolean
      */
-    Boolean deleteAttachment(String itemId, String attachmentId);
+    Boolean deleteAttachment(String itemId, String attachmentId, String collectionName);
 
     /**
      * {@value ConstantsDoc#DOC_DELETE_NOTE_AND_ATTACHMENT}

@@ -60,6 +60,57 @@ class ItemSaveServiceTest {
                 mock(MongoDbFileManagementOutputPort.class), itemUseCase);
     }
 
+    @Test
+    void parent_save_preserves_notes_and_attachments_created_after_the_form_loaded() {
+        Map<String, Object> note = Map.of("entityName", "sinergiaNote", "itemId", "note");
+        Map<String, Object> attachment = Map.of("entityName", "sinergiaAttachment", "itemId", "attachment");
+        ItemDocument saved = saveTechnicalSnapshot(List.of(note, attachment), List.of());
+        assertThat(technicalList(saved)).isEqualTo(List.of(note, attachment));
+        assertThat(saved.getData().get("titolo")).isEqualTo("Edited parent");
+    }
+
+    @Test
+    void parent_save_does_not_resurrect_a_deleted_note_or_attachment() {
+        Map<String, Object> note = Map.of("entityName", "sinergiaNote", "itemId", "deleted-note");
+        Map<String, Object> attachment = Map.of("entityName", "sinergiaAttachment", "itemId", "deleted-attachment");
+        assertThat(technicalList(saveTechnicalSnapshot(List.of(), List.of(note, attachment)))).isEqualTo(List.of());
+    }
+
+    @Test
+    void parent_save_preserves_the_current_note_content_instead_of_the_stale_copy() {
+        Map<String, Object> current = Map.of("entityName", "sinergiaNote", "itemId", "note", "title", "New title");
+        Map<String, Object> old = Map.of("entityName", "sinergiaNote", "itemId", "note", "title", "Old title");
+        assertThat(technicalList(saveTechnicalSnapshot(List.of(current), List.of(old)))).isEqualTo(List.of(current));
+    }
+
+    @Test
+    void parent_save_still_accepts_nontechnical_embedded_assets() {
+        Map<String, Object> note = Map.of("entityName", "sinergiaNote", "itemId", "note");
+        Map<String, Object> embedded = Map.of("entityName", "documentoAsset", "itemId", "embedded");
+        assertThat(technicalList(saveTechnicalSnapshot(List.of(note), List.of(embedded)))).isEqualTo(List.of(embedded, note));
+    }
+
+    private ItemDocument saveTechnicalSnapshot(List<?> persistedReferences, List<?> requestedReferences) {
+        ObjectId id = new ObjectId();
+        ItemDocument persisted = new ItemDocument();
+        persisted.setId(id);
+        persisted.getData().put("sinergiaFileAsset", Map.of("asset", Map.of("assetList", persistedReferences)));
+        when(mongoDbOutputPort.findByIdNotDeleted(eq(id), eq(TENANT_ID), eq(COLLECTION_NAME), eq(ItemDocument.class)))
+                .thenReturn(Optional.of(persisted));
+        LinkedHashMap<String, Object> incoming = new LinkedHashMap<>();
+        incoming.put("itemId", id.toHexString());
+        incoming.put("titolo", "Edited parent");
+        incoming.put("sinergiaFileAsset", Map.of("asset", Map.of("assetList", requestedReferences)));
+        service.save(new SinergiaEntity(), item(incoming));
+        return savedDocument();
+    }
+
+    private Object technicalList(ItemDocument document) {
+        Map<?, ?> assets = (Map<?, ?>) document.getData().get("sinergiaFileAsset");
+        Map<?, ?> asset = (Map<?, ?>) assets.get("asset");
+        return asset.get("assetList");
+    }
+
     private Item item(LinkedHashMap<String, Object> data) {
         data.put("entityName", ENTITY_NAME);
         ItemDTO itemDTO = new ItemDTO();

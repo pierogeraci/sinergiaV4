@@ -225,10 +225,11 @@ public class ItemServiceImpl implements ItemService {
 
 
     @Override
-    public Boolean deleteItemAttach(String itemId, String noteId) {
+    public Boolean deleteItemAttach(String itemId, String noteId, String collectionName) {
         HttpHeaders requestHeaders = new HttpHeaders();
         requestHeaders.set(ConstantsParameters.ITEM_JCRUUID, itemId);
         requestHeaders.set(ConstantsParameters.NOTE_ID, noteId);
+        requestHeaders.set(ConstantsParameters.COLLECTION_NAME, collectionName);
         return restTemplate.deleteForObject(ConstantsUrl.Core.DELETE_ATTACHMENT, requestHeaders, Boolean.class);
     }
 

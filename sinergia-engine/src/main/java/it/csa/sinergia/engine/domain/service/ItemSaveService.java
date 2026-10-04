@@ -122,6 +122,9 @@ public class ItemSaveService implements ItemSaveUseCase {
             // questa protezione riscriverebbe quel flag sopra la lista, cancellando i preferiti
             // di tutti gli altri utenti a ogni salvataggio di un campo qualsiasi.
             Object persistedFavorite = persisted.getData().get(PROPERTY_FAVORITE);
+            // Notes/attachments are persisted by their own endpoints. A parent
+            // form can still hold the snapshot from before those operations.
+            preserveTechnicalReferences(persisted.getData(), fromRequest.getData());
             persisted.getData().putAll(fromRequest.getData());
             persisted.getData().put(PROPERTY_FAVORITE, persistedFavorite);
             document = persisted;
@@ -153,12 +156,65 @@ public class ItemSaveService implements ItemSaveUseCase {
         return savedItem;
     }
 
+    /** Technical associations belong to their dedicated endpoints, not the parent form. */
+    private void preserveTechnicalReferences(Map<String, Object> persistedData, Map<String, Object> requestData) {
+        String assetKey = "asset";
+        if (!requestData.containsKey(PROPERTY_ZOON_FILE_ASSET)) {
+            return;
+        }
+        LinkedHashMap<String, Object> persistedAssets = copyMap(persistedData.get(PROPERTY_ZOON_FILE_ASSET));
+        LinkedHashMap<String, Object> requestedAssets = copyMap(requestData.get(PROPERTY_ZOON_FILE_ASSET));
+        LinkedHashMap<String, Object> persistedAsset = copyMap(persistedAssets.get(assetKey));
+        LinkedHashMap<String, Object> requestedAsset = copyMap(
+                requestedAssets.containsKey(assetKey) ? requestedAssets.get(assetKey) : persistedAssets.get(assetKey));
+        List<Object> references = new ArrayList<>();
+        if (requestedAsset.get(PROPERTY_ASSET_LIST) instanceof List<?> requestedList) {
+            for (Object reference : requestedList) {
+                if (!isTechnicalReference(reference)) {
+                    references.add(reference);
+                }
+            }
+        }
+        if (persistedAsset.get(PROPERTY_ASSET_LIST) instanceof List<?> persistedList) {
+            for (Object reference : persistedList) {
+                if (isTechnicalReference(reference)) {
+                    references.add(reference);
+                }
+            }
+        }
+        if (!requestedAsset.isEmpty() || !references.isEmpty()) {
+            if (requestedAsset.isEmpty()) {
+                requestedAsset.putAll(persistedAsset);
+            }
+            requestedAsset.put(PROPERTY_ASSET_LIST, references);
+            requestedAssets.put(assetKey, requestedAsset);
+        }
+        requestData.put(PROPERTY_ZOON_FILE_ASSET, requestedAssets);
+    }
+
+    private boolean isTechnicalReference(Object value) {
+        if (!(value instanceof Map<?, ?> reference)) {
+            return false;
+        }
+        Object entityName = reference.get(PROPERTY_ENTITY_NAME);
+        return "sinergiaNote".equals(entityName) || "sinergiaAttachment".equals(entityName);
+    }
+
+    private LinkedHashMap<String, Object> copyMap(Object value) {
+        LinkedHashMap<String, Object> result = new LinkedHashMap<>();
+        if (value instanceof Map<?, ?> map) {
+            map.forEach((key, entry) -> {
+                if (key instanceof String name) {
+                    result.put(name, entry);
+                }
+            });
+        }
+        return result;
+    }
+
     /**
-     * Risolve e valida il padre della gerarchia a cartelle (Fase 4) per un item in creazione, poi
-     * scrive {@code sinergiaParentId}/{@code sinergiaAncestors} sul documento — sovrascrivendo qualunque
-     * valore arrivato dal client tramite il mapper. Nessuna eccezione silenziosa: un padre non
-     * risolvibile, un tipo non ammesso o una profondità eccessiva bloccano la creazione (fail-closed),
-     * coerentemente con la validazione dell'entità in {@link #save(SinergiaEntity, Item)}.
+     * Resolve the requested hierarchy parent and recompute ancestors server-side.
+     * An unresolved or inadmissible parent blocks creation before any write.
      */
     private void applyHierarchyOnCreate(SinergiaEntity sinergiaEntity, ItemDocument document, String tenantId,
             Map<String, Object> currentUserInfo) {

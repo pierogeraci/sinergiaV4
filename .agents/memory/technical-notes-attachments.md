@@ -9,6 +9,17 @@ Le note e gli allegati sono risorse tecniche interne: non devono dipendere da un
 
 **How to apply:** Salvarli nelle rispettive collection tecniche, incorporare un riferimento aggiornato nell'asset list dell'item padre e propagare a ogni file allegato l'ID della risorsa, tenant e profilo prima dell'upload. I byte vanno in Mongo GridFS (`fs.files` e `fs.chunks`); nell'item resta soltanto il metadato/riferimento.
 
+Non trasformare le operazioni confermate nei pannelli Note/Allegati in bozze
+subordinate al Salva dell'item padre. Conservare il loro salvataggio indipendente.
+
+**Why:** il Client mantiene aperta la form del padre mentre il pannello salva le
+risorse separatamente. Cambiare questo contratto richiederebbe una gestione
+esplicita delle bozze e dell'annullamento, non una correzione delle liste.
+
+**How to apply:** verificare sia Indietro sia Salva del padre dopo un'operazione
+nel pannello, e impedire che una vecchia form annulli una creazione, una modifica
+o una cancellazione già confermata.
+
 Lo storico di un’operazione su una risorsa tecnica deve recuperare i metadati dell’item padre usando la sua collection ricevuta nella richiesta, non la collection della nota o dell’allegato.
 
 **Why:** L’ID passato allo storico è quello del Documento padre; cercarlo in `zoonNoteInstances` o `zoonAttachmentInstances` produce un `404` anche dopo che la risorsa è stata salvata correttamente.

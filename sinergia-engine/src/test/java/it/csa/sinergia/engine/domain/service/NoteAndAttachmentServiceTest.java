@@ -24,10 +24,44 @@ import static org.mockito.ArgumentMatchers.eq;
 class NoteAndAttachmentServiceTest {
 
     @Test
+    void removeAttachmentDeletesAllFileVersionsAndRemovesOnlyItsParentReference() {
+        ItemUseCase items = mock(ItemUseCase.class);
+        MongoDbOutputPort<ItemDocument> mongo = mock(MongoDbOutputPort.class);
+        var files = mock(it.csa.sinergia.engine.application.outputport.MongoDbFileManagementOutputPort.class);
+        var service = new NoteAndAttachmentService(null, null, mongo, null, items, null, files);
+        ObjectId id = new ObjectId();
+        Map<String, Object> note = Map.of("entityName", "sinergiaNote", "itemId", "note");
+        ItemDocument parent = new ItemDocument();
+        parent.getData().put("sinergiaFileAsset", Map.of("asset", Map.of("assetList", java.util.List.of(
+                note, Map.of("entityName", "sinergiaAttachment", "itemId", id.toHexString())))));
+        when(items.getItemDocument("parent", "master", "progettoInstances")).thenReturn(parent);
+        when(items.getItemDocument(id.toHexString(), "master", "sinergiaAttachmentInstances")).thenReturn(new ItemDocument());
+        when(mongo.deleteById(id, "master", "sinergiaAttachmentInstances")).thenReturn(true);
+        assertThat(service.removeAttachment("parent", id.toHexString(), "master", "progettoInstances")).isTrue();
+        verify(files).deleteAllFilesByItemId(id.toHexString(), "master");
+        verify(mongo).upsert(parent, "master", "progettoInstances");
+        Map<?, ?> assets = (Map<?, ?>) parent.getData().get("sinergiaFileAsset");
+        assertThat(((Map<?, ?>) assets.get("asset")).get("assetList")).isEqualTo(java.util.List.of(note));
+    }
+
+    @Test
+    void removeAttachmentRejectsAnAttachmentNotAssociatedWithTheParent() {
+        ItemUseCase items = mock(ItemUseCase.class);
+        MongoDbOutputPort<ItemDocument> mongo = mock(MongoDbOutputPort.class);
+        var files = mock(it.csa.sinergia.engine.application.outputport.MongoDbFileManagementOutputPort.class);
+        var service = new NoteAndAttachmentService(null, null, mongo, null, items, null, files);
+        when(items.getItemDocument("parent", "master", "progettoInstances")).thenReturn(new ItemDocument());
+        org.assertj.core.api.Assertions.assertThatThrownBy(
+                () -> service.removeAttachment("parent", new ObjectId().toHexString(), "master", "progettoInstances"))
+                .isInstanceOf(IllegalArgumentException.class);
+        org.mockito.Mockito.verifyNoInteractions(mongo, files);
+    }
+
+    @Test
     void getNotesAndAttachmentsReturnsEmptyListForLegacyItemWithoutAssetContainer() {
         ItemUseCase itemUseCase = mock(ItemUseCase.class);
         NoteAndAttachmentService service = new NoteAndAttachmentService(
-                null, null, null, null, itemUseCase, null);
+                null, null, null, null, itemUseCase, null, null);
 
         ItemDocument legacyItem = new ItemDocument();
         legacyItem.setId(new ObjectId("64b64c3f1f2d4a0012345678"));
@@ -47,7 +81,7 @@ class NoteAndAttachmentServiceTest {
         MongoDbOutputPort<ItemDocument> mongoDbOutputPort = mock(MongoDbOutputPort.class);
         ItemDocumentMapper itemDocumentMapper = mock(ItemDocumentMapper.class);
         NoteAndAttachmentService service = new NoteAndAttachmentService(
-                sinergiaSDKUseCase, null, mongoDbOutputPort, sinergiaEntityUseCase, itemUseCase, itemDocumentMapper);
+                sinergiaSDKUseCase, null, mongoDbOutputPort, sinergiaEntityUseCase, itemUseCase, itemDocumentMapper, null);
 
         ObjectId entityId = new ObjectId("64b64c3f1f2d4a0012345678");
         ItemDocument referencedItem = new ItemDocument();

@@ -2,6 +2,7 @@ package it.csa.sinergia.engine.domain.service;
 
 import it.csa.sinergia.engine.application.inputport.*;
 import it.csa.sinergia.engine.application.outputport.MongoDbOutputPort;
+import it.csa.sinergia.engine.application.outputport.MongoDbFileManagementOutputPort;
 import it.csa.sinergia.engine.domain.model.FileModel;
 import it.csa.sinergia.engine.domain.model.Item;
 import it.csa.sinergia.engine.domain.model.Multilingual;
@@ -35,6 +36,7 @@ public class NoteAndAttachmentService implements NoteAndAttachmentUseCase {
     private final SinergiaEntityUseCase sinergiaEntityUseCase;
     private final ItemUseCase itemUseCase;
     private final ItemDocumentMapper itemDocumentMapper;
+    private final MongoDbFileManagementOutputPort fileManagementOutputPort;
 
     @Value("${sinergia.engine.config.search.page-size}")
     private int pageSize;
@@ -301,6 +303,28 @@ public class NoteAndAttachmentService implements NoteAndAttachmentUseCase {
      * Notes and attachments are internal resources. They deliberately do not require a
      * configurable SinergiaEntity or workflow, which may be absent after a local reset.
      */
+    @Override
+    public Boolean removeAttachment(String itemId, String attachmentId, String tenantId, String collectionName) {
+        ItemDocument parent = itemUseCase.getItemDocument(itemId, tenantId, collectionName);
+        LinkedHashMap<String, Object> assets = asLinkedMap(parent.getData().get(PROPERTY_ZOON_FILE_ASSET));
+        LinkedHashMap<String, Object> asset = asLinkedMap(assets.get(ASSET));
+        boolean associated = asList(asset.get(PROPERTY_ASSET_LIST)).stream()
+                .anyMatch(candidate -> isTechnicalItem(candidate, attachmentId)
+                        && candidate instanceof Map<?, ?> reference
+                        && ZOON_ATTACHMENT.equals(reference.get(PROPERTY_ENTITY_NAME)));
+        if (!associated) {
+            throw new IllegalArgumentException("Attachment is not associated with this item");
+        }
+        String attachmentCollection = ZOON_ATTACHMENT + INSTANCES;
+        itemUseCase.getItemDocument(attachmentId, tenantId, attachmentCollection);
+        fileManagementOutputPort.deleteAllFilesByItemId(attachmentId, tenantId);
+        if (!mongoDbOutputPort.deleteById(new ObjectId(attachmentId), tenantId, attachmentCollection)) {
+            throw new IllegalStateException("Attachment deletion did not complete");
+        }
+        removeTechnicalItemFromParent(itemId, attachmentId, tenantId, collectionName);
+        return Boolean.TRUE;
+    }
+
     private Item createTechnicalItem(Item item, String collectionName) {
         ItemDocument document = itemDocumentMapper.domainObj2OutputObject(item);
         String creationProfile = (String) item.getCurrentUserInfo().get(CURRENT_PROFILE);

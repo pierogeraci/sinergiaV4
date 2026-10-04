@@ -132,8 +132,9 @@ public class NoteAndAttachmentController {
     @DeleteMapping(value = "/attachments/")
     @Operation(description = ConstantsSwagger.SWAGGER_DELETE_ATTACHMENT)
     public ResponseEntity<Boolean> deleteAttachment(@Parameter(description = ConstantsDoc.DOC_USED_JCR_UUID_ITEM, required = true) @RequestHeader() String itemId,
-                                                    @Parameter(description = ConstantsDoc.DOC_USED_JCR_UUID_ITEM, required = true) @RequestHeader() String noteId) {
-        return new ResponseEntity<>(service.deleteAttachment(itemId, noteId), HttpStatus.OK);
+                                                     @Parameter(description = ConstantsDoc.DOC_USED_JCR_UUID_ITEM, required = true) @RequestHeader() String noteId,
+                                                     @RequestHeader("collectionName") String collectionName) {
+        return new ResponseEntity<>(service.deleteAttachment(itemId, noteId, collectionName), HttpStatus.OK);
     }
 
 }

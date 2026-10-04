@@ -118,8 +118,12 @@ export class SinergiaNotesAttachsComponent implements OnInit, OnDestroy, OnChang
    * Get notes & attachs list
    */
   getNotesAttachs(): void {
+    // A form change can start a read before an upload/create/delete completes.
+    // Never allow that older response to overwrite the refreshed list.
+    this.subscriptionCollection.getNotesAttachs?.unsubscribe();
     // not permission visible for permissionStructuredFiles and permissionStructuredNotes
     if ((!this.permissionStructuredFiles.visible && !this.permissionStructuredNotes.visible) || !this.item.data.jcrUUID) {
+      this.notesAttachsList = [];
       // set condition stop spinner
       this.isLoading = false;
       return;
@@ -131,6 +135,7 @@ export class SinergiaNotesAttachsComponent implements OnInit, OnDestroy, OnChang
       attachment: this.permissionStructuredFiles.visible.toString(),
       note: this.permissionStructuredNotes.visible.toString()
     };
+    this.isLoading = true;
     this.subscriptionCollection.getNotesAttachs =
       this.zNotesAttachsHttpSrv.getNotesAttachs(payload)
         .subscribe(response => {
@@ -141,7 +146,7 @@ export class SinergiaNotesAttachsComponent implements OnInit, OnDestroy, OnChang
               // item response.
               elem.entityJcrName = elem.entityJcrName || elem.entityName;
               elem.jcrUUID = elem.jcrUUID || elem.itemId;
-              elem.icon = elem.type === 'note' ? 'format_align_left' : this._zNotesAttachsSrv.getIconFromExtension(elem.fileExtension);
+               elem.icon = elem.entityJcrName === 'sinergiaNote' ? 'format_align_left' : this._zNotesAttachsSrv.getIconFromExtension(elem.fileExtension);
               return elem;
             });
             this.notesAttachsList = response;
@@ -195,8 +200,6 @@ export class SinergiaNotesAttachsComponent implements OnInit, OnDestroy, OnChang
           // set condition start spinner
           this.isLoading = true;
           this.getNotesAttachs();
-          // set condition stop spinner
-          this.isLoading = false;
         }, error => {
           this.files = null;
           if (this.fileInput?.nativeElement) {
@@ -266,15 +269,18 @@ export class SinergiaNotesAttachsComponent implements OnInit, OnDestroy, OnChang
   deleteItemsAttachs(attachment: IItemsNotesAttachs): void {
     const payload = {
       itemId: this.item.data.jcrUUID,
-      attachId: attachment.jcrUUID
+      noteId: attachment.jcrUUID,
+      collectionName: this.getItemCollectionName()
     };
     this.subscriptionCollection.getDeleteItemsAttachs =
       this.zNotesAttachsHttpSrv.getDeleteItemsAttachs(payload)
-        .subscribe(response => {
+        .subscribe({next: response => {
           // set condition start spinner
           this.isLoading = true;
           this.getNotesAttachs();
-        });
+        }, error: () => {
+          this.isLoading = false;
+        }});
   }
 
   /**
@@ -310,7 +316,7 @@ export class SinergiaNotesAttachsComponent implements OnInit, OnDestroy, OnChang
       let found;
       if (this.notesPopup?.length !== 0 ) {
         found = this.notesPopup
-          .find(element => element.record.jcrUUID === option.jcrUUID);
+           .find(element => element.record?.jcrUUID === option.jcrUUID);
       }
       this.deleteItemsNotes(option.jcrUUID, !!found ? {id: found.id, value: found.record.jcrUUID} : null);
     } else {

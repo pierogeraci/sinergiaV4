@@ -37,6 +37,14 @@ public class NoteAndAttachmentController {
     private final SecurityUtils securityUtils;
     private final FileDto2DomainFileMapper fileDto2DomainFileMapper;
 
+    @DeleteMapping("/attachment")
+    public Boolean removeAttachment(@RequestHeader(X_TENANT_ID) String tenantId,
+                                    @RequestParam String itemId,
+                                    @RequestParam String attachmentId,
+                                    @RequestParam String collectionName) {
+        return noteAndAttachmentUseCase.removeAttachment(itemId, attachmentId, tenantId, collectionName);
+    }
+
     @PostMapping("/note")
     @Operation(summary = "Create note", description = "Crea una nota associata a un item")
     @ApiResponses(value = {

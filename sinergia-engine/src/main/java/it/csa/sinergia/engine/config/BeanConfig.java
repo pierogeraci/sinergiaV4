@@ -32,8 +32,9 @@ public class BeanConfig {
     }
 
     @Bean
-    NoteAndAttachmentService noteAndAttachmentService(SinergiaSDKUseCase sinergiaSDKUseCase, AssetUseCase assetUseCase, MongoDbOutputPort<ItemDocument> mongoDbOutputPort, SinergiaEntityUseCase sinergiaEntityUseCase, ItemUseCase itemUseCase, ItemDocumentMapper itemDocumentMapper) {
-        return new NoteAndAttachmentService(sinergiaSDKUseCase, assetUseCase, mongoDbOutputPort, sinergiaEntityUseCase, itemUseCase, itemDocumentMapper);
+    NoteAndAttachmentService noteAndAttachmentService(SinergiaSDKUseCase sinergiaSDKUseCase, AssetUseCase assetUseCase, MongoDbOutputPort<ItemDocument> mongoDbOutputPort, SinergiaEntityUseCase sinergiaEntityUseCase, ItemUseCase itemUseCase, ItemDocumentMapper itemDocumentMapper,
+                                                      it.csa.sinergia.engine.application.outputport.MongoDbFileManagementOutputPort fileManagementOutputPort) {
+        return new NoteAndAttachmentService(sinergiaSDKUseCase, assetUseCase, mongoDbOutputPort, sinergiaEntityUseCase, itemUseCase, itemDocumentMapper, fileManagementOutputPort);
     }
 
     @Bean

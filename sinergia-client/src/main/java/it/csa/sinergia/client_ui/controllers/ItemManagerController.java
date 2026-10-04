@@ -417,8 +417,9 @@ public class ItemManagerController {
     @Operation(description = ConstantsDoc.METHOD_DELETE_ITEM_ATTACHMENT)
     public ResponseEntity<ResultResponse> deleteItemAttach(HttpServletRequest request, @Parameter(description = ConstantsDoc.FIELD_ITEM_JCR_UUID, required = true) @RequestHeader(ConstantsParameters.ITEM_JCRUUID) String itemId,
                                                            // TODO rinominare itemId in attachmentJcrUUID
-                                                           @Parameter(description = ConstantsDoc.FIELD_ATTACHMENT_JCR_UUID, required = true) @RequestHeader(ConstantsParameters.NOTE_ID) String attachId) {
-        return new ResponseEntity<>(new ResultResponse(null, service.deleteItemAttach(itemId, attachId)), HttpStatus.OK);
+                                                           @Parameter(description = ConstantsDoc.FIELD_ATTACHMENT_JCR_UUID, required = true) @RequestHeader(ConstantsParameters.NOTE_ID) String attachId,
+                                                           @RequestHeader(ConstantsParameters.COLLECTION_NAME) String collectionName) {
+        return new ResponseEntity<>(new ResultResponse(null, service.deleteItemAttach(itemId, attachId, collectionName)), HttpStatus.OK);
     }
 
     /**
