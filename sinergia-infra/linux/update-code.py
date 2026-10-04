@@ -71,6 +71,20 @@ def copy(source, destination):
         shutil.copy2(source, destination)
 
 
+def code_permissions(path):
+    """Executable release is root-owned but readable by service accounts.
+
+    ZIP extraction under umask 077 and copytree/copystat can retain 0700
+    directories. Private backup/staging parents must not dictate runtime access.
+    These targets contain public UI resources and packaged code, not credentials.
+    """
+    entries = [path, *path.rglob("*")] if path.is_dir() else [path]
+    if any(entry.is_symlink() for entry in entries):
+        raise ValueError("Link simbolici non ammessi nei percorsi del codice")
+    for entry in entries:
+        entry.chmod(0o755 if entry.is_dir() else 0o644)
+
+
 def save_state(backup, state):
     temporary = backup / "state.tmp"
     temporary.write_text(json.dumps(state, indent=2) + "\n")
@@ -179,6 +193,7 @@ def prepare_targets(source, root, work):
                 current = destination / relative
                 if current.is_file():
                     shutil.copy2(current, prepared / relative)
+        code_permissions(prepared)
 
 
 def deploy_targets(root, work, state, backup):
@@ -200,6 +215,7 @@ def deploy_targets(root, work, state, backup):
         state["applied"].append(target)
         save_state(backup, state)
         command("chown", "-R", "root:root", destination)
+        code_permissions(destination)
         command("restorecon", "-RF", destination)
 
 
@@ -339,6 +355,8 @@ if __name__ == "__main__":
     except Exception as error:
         # Do not expose private configuration, command arguments or server output.
         print("Operazione non completata: " + str(error) if isinstance(error, (ValueError, RuntimeError))
-              else "Operazione non completata: consultare lo stato del backup e i log sul server.",
+              else "Operazione non completata: " + type(error).__name__
+              + " (errno=" + str(getattr(error, "errno", None)) + "). "
+              + "Consultare lo stato del backup e i log sul server.",
               file=sys.stderr)
         sys.exit(1)

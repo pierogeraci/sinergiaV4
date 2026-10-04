@@ -9,6 +9,10 @@ from unittest.mock import patch
 spec = importlib.util.spec_from_file_location("code_update", Path(__file__).with_name("update-code.py"))
 updater = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(updater)
+repair_spec = importlib.util.spec_from_file_location(
+    "repair_code", Path(__file__).with_name("repair-code-update.py"))
+repair_module = importlib.util.module_from_spec(repair_spec)
+repair_spec.loader.exec_module(repair_module)
 
 
 class CodeUpdateTests(unittest.TestCase):
@@ -110,6 +114,34 @@ class CodeUpdateTests(unittest.TestCase):
         self.assertEqual((self.root / "release/ui/client/index.html").read_text(), "new")
         self.assertEqual(self.state["applied"], list(updater.TARGETS))
 
+    def test_restrictive_extraction_permissions_do_not_reach_runtime(self):
+        for path in self.package.rglob("*"):
+            if path.is_dir():
+                path.chmod(0o700)
+        self.seal()
+        previous = updater.os.umask(0o077)
+        try:
+            work = self.base / "private-staging"
+            updater.prepare_targets(self.package, self.root, work)
+            with patch.object(updater, "command"):
+                updater.deploy_targets(self.root, work, self.state, self.backup)
+        finally:
+            updater.os.umask(previous)
+        for target in updater.TARGETS:
+            path = self.root / "release" / target
+            entries = [path, *path.rglob("*")] if path.is_dir() else [path]
+            for entry in entries:
+                self.assertEqual(entry.stat().st_mode & 0o777,
+                                 0o755 if entry.is_dir() else 0o644, str(entry))
+
+    def test_code_permissions_rejects_symlinks_before_chmod(self):
+        directory = self.base / "code"
+        directory.mkdir(mode=0o700)
+        (directory / "link").symlink_to(self.package / "update.json")
+        with self.assertRaises(ValueError):
+            updater.code_permissions(directory)
+        self.assertEqual(directory.stat().st_mode & 0o777, 0o700)
+
     def test_failed_target_swap_restores_that_target(self):
         work = self.base / "work"
         updater.prepare_targets(self.package, self.root, work)
@@ -164,6 +196,80 @@ class CodeUpdateTests(unittest.TestCase):
         for value in ("../other", "TEST", "test/other"):
             with self.assertRaises(ValueError):
                 updater.paths(value)
+
+    def recovery_backup(self):
+        original = self.root / "backups/code-update-original"
+        original.mkdir(parents=True)
+        for target in updater.TARGETS:
+            updater.copy(self.root / "release" / target, original / "previous" / target)
+        (original / "previous/SHA256SUMS").write_text(updater.checksums(original / "previous"))
+        updater.save_state(original, {
+            "format": updater.FORMAT, "instance": "test", "phase": "installed",
+            "applied": list(updater.TARGETS), "activeBefore": ["log-manager", "client-ui"]
+        })
+        return original
+
+    def repair_args(self, original):
+        return argparse.Namespace(instance="test", backup=original, maintenance=True,
+                                  confirm_repair="test", leave_stopped=False, timeout=1)
+
+    def test_repair_completes_without_replacing_content_or_configuration(self):
+        original = self.recovery_backup()
+        jar = self.root / "release/jars/log-manager.jar"
+        before = jar.read_bytes()
+        (self.root / "release/jars").chmod(0o700)
+        (self.root / "release/ui").chmod(0o700)
+        private = self.conf / "private-fixture"
+        private.write_text("unchanged")
+        private.chmod(0o600)
+        r = repair_module.updater
+        with patch.object(repair_module.os, "geteuid", return_value=0), \
+             patch.object(r, "preflight", return_value=(self.root, self.conf, {"user": "fixture"})), \
+             patch.object(r, "stop") as stop, patch.object(r, "command") as command, \
+             patch.object(r, "start") as start:
+            repair_module.repair(self.repair_args(original))
+        stop.assert_called_once_with("test")
+        start.assert_called_once_with("test", {"user": "fixture"}, ["log-manager", "client-ui"], 1)
+        self.assertTrue(any(call.args[0] == "runuser" for call in command.call_args_list))
+        self.assertEqual(jar.read_bytes(), before)
+        self.assertEqual((self.root / "release/jars").stat().st_mode & 0o777, 0o755)
+        self.assertEqual((self.root / "release/ui").stat().st_mode & 0o777, 0o755)
+        self.assertEqual(private.read_text(), "unchanged")
+        self.assertEqual(private.stat().st_mode & 0o777, 0o600)
+        self.assertEqual(json.loads((original / "state.json").read_text())["phase"], "complete")
+        updater.verify(original / "previous")
+
+    def test_repair_does_not_start_services_if_account_cannot_read_code(self):
+        original = self.recovery_backup()
+        r = repair_module.updater
+
+        def command(*args):
+            if args[0] == "runuser":
+                raise RuntimeError("Service account read check failed")
+            return ""
+
+        with patch.object(repair_module.os, "geteuid", return_value=0), \
+             patch.object(r, "preflight", return_value=(self.root, self.conf, {"user": "fixture"})), \
+             patch.object(r, "stop") as stop, patch.object(r, "command", side_effect=command), \
+             patch.object(r, "start") as start:
+            with self.assertRaises(RuntimeError):
+                repair_module.repair(self.repair_args(original))
+        start.assert_not_called()
+        self.assertEqual(stop.call_count, 2)
+        self.assertEqual(json.loads((original / "state.json").read_text())["phase"], "repair-failed")
+
+    def test_repair_rejects_incomplete_swap_before_stopping_services(self):
+        original = self.recovery_backup()
+        state = json.loads((original / "state.json").read_text())
+        state["applied"] = ["jars"]
+        updater.save_state(original, state)
+        r = repair_module.updater
+        with patch.object(repair_module.os, "geteuid", return_value=0), \
+             patch.object(r, "preflight", return_value=(self.root, self.conf, {"user": "fixture"})), \
+             patch.object(r, "stop") as stop:
+            with self.assertRaises(ValueError):
+                repair_module.repair(self.repair_args(original))
+        stop.assert_not_called()
 
 
 if __name__ == "__main__":

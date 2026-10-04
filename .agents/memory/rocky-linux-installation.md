@@ -95,3 +95,17 @@ garantire il ritorno dei dati.
 
 **How to apply:** preparare backup codice e dati, riavviare soltanto i servizi
 applicativi previsti e lasciare invariati i runtime e lo stato KIE/Business Central.
+
+## Permessi dei rilasci compilati
+
+Backup privati e codice eseguibile richiedono permessi distinti: non lasciare
+che l'umask privata di staging o i metadati copiati dalle directory estratte
+determinino l'accessibilità del codice dopo il deploy.
+
+**Why:** sul server Rocky i servizi girano con un account diverso da root;
+un preflight eseguito solo da root può riuscire mentre JAR e UI rimangono
+inaccessibili. Le prove che simulano systemd non rilevano questa differenza.
+
+**How to apply:** impostare esplicitamente i permessi del codice, tenere privati
+i backup e verificare la lettura con l'effettivo account dei servizi prima
+di dichiarare pronto un aggiornamento o un rollback.

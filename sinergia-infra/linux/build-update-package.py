@@ -75,7 +75,7 @@ def main():
         settings.write_text(json.dumps(data, indent=2) + "\n")
         if not (package / f"ui/{kind}/assets/ico/sinergia-icon.ico").is_file():
             raise RuntimeError("Favicon Sinergia assente: " + kind)
-    for name in ("update-code.py", "backup-databases-for-comparison.py"):
+    for name in ("update-code.py", "repair-code-update.py", "backup-databases-for-comparison.py"):
         shutil.copy2(HERE / name, package / "bin" / name)
     shutil.copy2(ROOT / "sinergia-infra/scripts/serve-ui.js", package / "bin/serve-ui.js")
     shutil.copy2(ROOT / "scripts/test-search-results-widget.sql",

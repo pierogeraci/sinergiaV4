@@ -406,3 +406,17 @@ mtime_ms = 1791138878999
 storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/d3705d0d-b728-407a-93d9-896c4fef34f9/b719a29a-84d0-4683-a95e-e67c9014dd8d"
 storage_version_token = "1791139127372584"
 content_type = "text/html"
+
+[[outputs]]
+id = "rfpLYwqYJcKVWT9XPWCEd"
+uri = "file://sinergia-infra/linux/out/permissions-fix-20261004T1924Z/sinergia-code-update-permissions-fix.zip"
+type = "unspecified"
+title = "Patch permessi aggiornamento Rocky — 11 KB"
+description = "Ripara i permessi del codice già installato, verifica la lettura con l’account dei servizi e completa il riavvio dei servizi originariamente attivi. Include l’updater corretto. Nessun JAR o UI da riscaricare; backup originale conservato."
+logical_id = "4c29ae36-649c-4fb1-91bf-69eb8f2c849a"
+content_hash = "sha256:a91d67f92b49f8499cd24f4ff7b9a17ec20c2e8c6b3d1609e34a81cd3f6bf263"
+size = 11190
+mtime_ms = 1791141859410
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/4c29ae36-649c-4fb1-91bf-69eb8f2c849a/029ef507-759b-4e7c-83be-a050d34dda83"
+storage_version_token = "1791141865041555"
+content_type = "application/octet-stream"
