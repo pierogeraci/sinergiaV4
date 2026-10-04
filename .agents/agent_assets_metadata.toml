@@ -434,3 +434,17 @@ mtime_ms = 1791142491298
 storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/c3635811-a43a-4e0e-9b6c-7c5b72204740/8d3cdcee-cdd9-4014-8b72-bbab74e3cdd5"
 storage_version_token = "1791142504640482"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "rmBwtpd4SP21sdzM-uQZI"
+uri = "file://sinergia-infra/linux/out/regole-progetto-sdk/regole-progetto-sinergiasdk.html"
+type = "html"
+title = "Regole Progetto aggiornate a SinergiaSDK"
+description = "Entrambe le regole complete da copiare, istruzioni per le azioni Custom e parametri di test senza salvataggio."
+logical_id = "265d1380-b6d3-443d-b96f-7a2bf269a187"
+content_hash = "sha256:0e96786d2b0d2dd46c53778d2ed7d99c4d700c2925cdc61cfbea0b2ff6bb9fd1"
+size = 17390
+mtime_ms = 1791149794605
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/265d1380-b6d3-443d-b96f-7a2bf269a187/02e2fe52-95ae-4612-a3f5-4240c45f10d9"
+storage_version_token = "1791149817198675"
+content_type = "text/html"

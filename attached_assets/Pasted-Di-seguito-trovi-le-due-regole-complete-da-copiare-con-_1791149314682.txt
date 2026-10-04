@@ -1,0 +1,266 @@
+Di seguito trovi le due regole complete da copiare, con le istruzioni per configurare l’entità progetto.
+
+Ho verificato compilazione e chiamate REST dal motore Java, in modalità senza persistenza. Non ho creato o modificato nulla nel sistema.
+
+1. Regola ProgettoLeggiMeteo
+Legge la temperatura corrente di Roma da Open-Meteo, senza chiavi, e aggiorna il campo temperaturaEsterna.
+
+Nell’Admin crea una regola con:
+
+Nome: ProgettoLeggiMeteo
+Linguaggio: Java
+Utilizzo: Azione — valore tecnico action, non entityaction
+Codice: tutto il blocco seguente, senza aggiungere una dichiarazione package.
+import it.hndigee.zoonengine.domain.model.Item;
+import it.hndigee.zoonengine.application.outputport.ZoonSDK;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.net.URL;
+import java.net.HttpURLConnection;
+import java.io.InputStream;
+import java.util.Map;
+import java.util.List;
+import java.util.LinkedHashMap;
+public class ProgettoLeggiMeteo {
+    public Object run(Map parameters) throws Exception {
+        boolean soloTest =
+            Boolean.TRUE.equals(parameters.get("soloTest"));
+        Item item = null;
+        if (!soloTest) {
+            item = (Item) ((List) parameters.get("itemList")).get(0);
+            if (item.getId() == null) {
+                throw new IllegalStateException(
+                    "Salva prima il progetto, poi esegui questa azione."
+                );
+            }
+        }
+        String endpoint =
+            "https://api.open-meteo.com/v1/forecast"
+            + "?latitude=41.9&longitude=12.5"
+            + "&current=temperature_2m&timezone=Europe%2FRome";
+        HttpURLConnection connection =
+            (HttpURLConnection) new URL(endpoint).openConnection();
+        JsonNode json;
+        try {
+            connection.setRequestMethod("GET");
+            connection.setConnectTimeout(8000);
+            connection.setReadTimeout(15000);
+            connection.setInstanceFollowRedirects(false);
+            connection.setRequestProperty("Accept", "application/json");
+            int status = connection.getResponseCode();
+            if (status != 200) {
+                throw new IllegalStateException(
+                    "Servizio meteo: risposta HTTP " + status
+                );
+            }
+            InputStream input = connection.getInputStream();
+            try {
+                json = new ObjectMapper().readTree(input);
+            } finally {
+                input.close();
+            }
+        } finally {
+            connection.disconnect();
+        }
+        JsonNode temperature =
+            json.path("current").path("temperature_2m");
+        if (!temperature.isNumber()
+            || !"°C".equals(
+                json.path("current_units")
+                    .path("temperature_2m")
+                    .asText()
+            )) {
+            throw new IllegalStateException(
+                "Risposta meteo priva della temperatura in gradi Celsius."
+            );
+        }
+        Double value = Double.valueOf(temperature.asDouble());
+        Map result = new LinkedHashMap();
+        result.put("temperaturaEsterna", value);
+        result.put("localita", "Roma");
+        result.put("soloTest", Boolean.valueOf(soloTest));
+        if (!soloTest) {
+            item.getItemDTO().getData()
+                .put("temperaturaEsterna", value);
+            ZoonSDK sdk = (ZoonSDK) parameters.get("zoonSDK");
+            sdk.saveItem(item);
+        }
+        return result;
+    }
+}
+Nota sul servizio: Open-Meteo consente l’accesso gratuito senza chiave per uso non commerciale, entro i limiti previsti dal servizio. Questa configurazione è per la prova.
+
+2. Regola ProgettoInviaDatiRest
+Invia un JSON a httpbin, verifica che il servizio restituisca gli stessi dati e aggiorna il campo esitoInvioRest.
+
+È un invio REST reale, ma non invia un’email. Il contenuto è interamente fittizio: nessun dato del progetto viene trasmesso al servizio pubblico.
+
+Crea la seconda regola con:
+
+Nome: ProgettoInviaDatiRest
+Linguaggio: Java
+Utilizzo: Azione — valore tecnico action
+Codice: tutto il blocco seguente.
+import it.hndigee.zoonengine.domain.model.Item;
+import it.hndigee.zoonengine.application.outputport.ZoonSDK;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.net.URL;
+import java.net.HttpURLConnection;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.util.Map;
+import java.util.List;
+import java.util.LinkedHashMap;
+public class ProgettoInviaDatiRest {
+    public Object run(Map parameters) throws Exception {
+        boolean soloTest =
+            Boolean.TRUE.equals(parameters.get("soloTest"));
+        Item item = null;
+        if (!soloTest) {
+            item = (Item) ((List) parameters.get("itemList")).get(0);
+            if (item.getId() == null) {
+                throw new IllegalStateException(
+                    "Salva prima il progetto, poi esegui questa azione."
+                );
+            }
+        }
+        // Solo dati fittizi:
+        // nessun dato del progetto viene inviato all'esterno.
+        Map payload = new LinkedHashMap();
+        payload.put("tipo", "prova-integrazione-REST");
+        payload.put("oggetto", "Comunicazione dimostrativa");
+        payload.put(
+            "testo",
+            "Messaggio fittizio. Nessuna email reale viene inviata."
+        );
+        ObjectMapper mapper = new ObjectMapper();
+        byte[] body = mapper.writeValueAsBytes(payload);
+        HttpURLConnection connection =
+            (HttpURLConnection)
+                new URL("https://httpbin.org/post").openConnection();
+        JsonNode json;
+        try {
+            connection.setRequestMethod("POST");
+            connection.setConnectTimeout(8000);
+            connection.setReadTimeout(15000);
+            connection.setInstanceFollowRedirects(false);
+            connection.setDoOutput(true);
+            connection.setRequestProperty(
+                "Content-Type",
+                "application/json; charset=UTF-8"
+            );
+            connection.setRequestProperty(
+                "Accept",
+                "application/json"
+            );
+            connection.setFixedLengthStreamingMode(body.length);
+            OutputStream output = connection.getOutputStream();
+            try {
+                output.write(body);
+            } finally {
+                output.close();
+            }
+            int status = connection.getResponseCode();
+            if (status != 200) {
+                throw new IllegalStateException(
+                    "Invio REST: risposta HTTP " + status
+                );
+            }
+            InputStream input = connection.getInputStream();
+            try {
+                json = mapper.readTree(input);
+            } finally {
+                input.close();
+            }
+        } finally {
+            connection.disconnect();
+        }
+        if (!json.path("json").equals(mapper.readTree(body))) {
+            throw new IllegalStateException(
+                "Il servizio non ha restituito i dati inviati."
+            );
+        }
+        String esito =
+            "Invio REST di prova riuscito (HTTP 200); "
+            + "nessuna email inviata.";
+        Map result = new LinkedHashMap();
+        result.put("esitoInvioRest", esito);
+        result.put("soloTest", Boolean.valueOf(soloTest));
+        if (!soloTest) {
+            item.getItemDTO().getData()
+                .put("esitoInvioRest", esito);
+            ZoonSDK sdk = (ZoonSDK) parameters.get("zoonSDK");
+            sdk.saveItem(item);
+        }
+        return result;
+    }
+}
+3. Provale prima dall’Admin, senza salvare un progetto
+Per ciascuna regola:
+
+Incolla il codice nella schermata della regola.
+Premi Testa regola.
+Nei parametri JSON inserisci:
+{
+  "soloTest": true
+}
+Esegui il test.
+Con questo parametro la chiamata REST viene eseguita davvero, ma non viene salvato alcun item.
+
+Risultati attesi:
+
+ProgettoLeggiMeteo: risultato con temperaturaEsterna, localita: "Roma" e soloTest: true.
+ProgettoInviaDatiRest: risultato con esitoInvioRest e soloTest: true.
+Se il servizio è indisponibile o risponde con un errore, il test deve segnalare il fallimento. I servizi pubblici non garantiscono disponibilità continua.
+
+Dopo la prova, premi Salva per registrare ciascuna regola.
+
+4. Configura i campi dell’entità “progetto”
+Apri Admin UI → Entità → progetto, dalla lista corrente.
+
+Nella sezione Proprietà, aggiungi:
+
+Impostazione	Campo temperatura	Campo esito
+Nome tecnico	temperaturaEsterna	esitoInvioRest
+Etichetta	Temperatura esterna °C	Esito invio REST
+Tipo	double	string
+Widget	textbox	textarea
+Multiplo	No	No
+Obbligatorio	No	No
+I nomi tecnici devono coincidere esattamente, incluse le maiuscole.
+
+Poi:
+
+Aggiungi i due campi al layout utilizzato dal progetto, nel fieldset dove vuoi visualizzarli.
+Posizionali nelle viste desktop e nelle eventuali viste tablet/mobile.
+Nel permesso utilizzato dal tuo Job, aggiungili ai componenti leggibili.
+Per questa prima prova, aggiungili anche ai componenti scrivibili, così che restino inclusi nel normale form e nei salvataggi successivi.
+Non aggiungerli ai componenti obbligatori delle azioni.
+5. Crea le due azioni Custom
+Nella sezione Azioni di “progetto”, crea:
+
+Impostazione	Prima azione	Seconda azione
+Nome tecnico	acquisisciTemperatura	inviaDatiRest
+Etichetta	Acquisisci temperatura	Invia dati di prova
+Tipo	Custom	Custom
+Regola	ProgettoLeggiMeteo	ProgettoInviaDatiRest
+Per questa prova lascia vuoti:
+
+componenti obbligatori;
+script prima/dopo l’esecuzione;
+condizioni di nascondimento o disabilitazione.
+Non collegare queste regole nei campi “Regola di titolo”, “Regola di validazione” o “Regola di creazione/salvataggio”. Vanno associate alle due nuove azioni Custom.
+
+L’azione Salva e le regole del titolo e delle date devono restare invariate.
+
+6. Abilita le azioni per il tuo utente
+Creare un’azione non basta a renderla disponibile:
+
+Apri il Job che attualmente abilita Salva ed Elimina per il tuo utente su “progetto”.
+Nella lista Azioni del Job aggiungi:
+acquisisciTemperatura;
+inviaDatiRest.
+Mantieni le azioni e i permessi già presenti.
+Verifica che il Job sia quello assegnato alla tua ACE nella policy policy_progetto, o nella policy del nodo di workflow in cui si trova il progetto.
+Salva le configurazioni e verifica che la versione corrente dell’entità sia pubblicata.

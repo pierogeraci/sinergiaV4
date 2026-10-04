@@ -22,3 +22,15 @@ nodi tecnici) va decisa sul `type` del documento persistito, non sull'assenza de
 è un criterio esplicito e non manipolabile dal chiamante. Attenzione: gli aggiornamenti diretti del
 documento padre fatti da altri servizi (es. gestione asset embedded) non passano da questo percorso
 e restano fuori dalla validazione.
+
+## Vincolo sulle date di Progetto
+
+Per l'entità Progetto il vincolo richiesto è: data fine strettamente successiva
+alla data inizio, soltanto quando entrambe sono compilate. Questa regola non
+deve rendere obbligatoria nessuna delle due date.
+
+**Why:** l'utente ha scelto esplicitamente di confrontare solo le due date presenti.
+
+**How to apply:** mantenere separati il confronto fra date e gli eventuali
+validatori di obbligatorietà; non trasformare il confronto stretto in maggiore
+o uguale.
