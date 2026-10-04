@@ -53,3 +53,19 @@ disponibile un backup della nuova installazione.
 **How to apply:** controllare i marker nativi di entrambi i database, non soltanto
 l'esistenza delle directory. Separare sempre l'inizializzazione una tantum
 dall'avvio ordinario.
+
+## Artefatti Java dopo la ricreazione dell'ambiente
+
+La conservazione dei dati applicativi e dello stato WildFly non garantisce la
+conservazione del repository Maven locale. Prima di riavviare lo stack dopo una
+ricreazione, verificare e reinstallare gli artefatti interni dai sorgenti correnti,
+incluso il KJAR, non soltanto la libreria condivisa.
+
+**Why:** database e configurazione del container erano rimasti nel workspace,
+ma KIE non riusciva più a risolvere il modulo e i consumatori della libreria
+interna non compilavano. Un container memorizzato nello stato non prova che il
+suo artefatto sia disponibile dopo il riavvio.
+
+**How to apply:** rispettare l'ordine libreria condivisa → KJAR → servizi;
+verificare il catalogo KIE e lo stato STARTED effettivo dopo l'avvio, senza
+inizializzare né ripristinare i database per risolvere dipendenze mancanti.

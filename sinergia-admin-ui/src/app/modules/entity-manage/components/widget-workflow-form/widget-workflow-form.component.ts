@@ -275,7 +275,9 @@ export class WidgetWorkflowFormComponent implements OnInit, OnDestroy {
         this.workflowNodes = nodes;
         this.isLoading = false;
         const existingNodes = this.workflowObj?.process?.nodes;
-        if (this.idWorkflow && existingNodes && existingNodes.length > 0) {
+        const savedProcess = this.workflowObj?.process;
+        if (this.idWorkflow && savedProcess?.container === containerId &&
+            savedProcess?.jbpmId === processId && existingNodes && existingNodes.length > 0) {
           this.setFormValueNodes(existingNodes);
         } else {
         // set form values nodes form control
@@ -406,10 +408,12 @@ export class WidgetWorkflowFormComponent implements OnInit, OnDestroy {
         const node = this.workflowNodes.find(elem => n.jbpmId === elem.nodeId);
         this.nodesArray.push(
           this.fb.group({
-            name: [{value: node.name, disabled: this.systemEntityFlg}],
-            type: [{value: node.type, disabled: this.systemEntityFlg}],
-            jbpmId: [{value: node.nodeId, disabled: this.systemEntityFlg}],
-            uniqueId: [{value: node.uniqueId, disabled: this.systemEntityFlg}],
+            // KIE definitions arrive asynchronously. Keep persisted associations
+            // renderable while loading, and if a saved node has been retired.
+            name: [{value: node?.name ?? n.name ?? '', disabled: this.systemEntityFlg}],
+            type: [{value: node?.type ?? n.type ?? '', disabled: this.systemEntityFlg}],
+            jbpmId: [{value: node?.nodeId ?? n.jbpmId, disabled: this.systemEntityFlg}],
+            uniqueId: [{value: node?.uniqueId ?? n.uniqueId, disabled: this.systemEntityFlg}],
             id: [{value: n.id, disabled: this.systemEntityFlg}],
             policyId: [{value: n.policyId, disabled: this.systemEntityFlg}],
             labelIT: [{value: n.labelIT, disabled: this.systemEntityFlg}],
@@ -438,6 +442,7 @@ export class WidgetWorkflowFormComponent implements OnInit, OnDestroy {
    * @return boolean
    */
   compareProcess = (p1: any, p2: any): boolean => {
+    if (p1 == null || p2 == null) return p1 === p2;
     return isEqual(p1.jbpmId, p2.jbpmId);
   }
 
