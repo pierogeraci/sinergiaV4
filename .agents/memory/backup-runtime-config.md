@@ -17,6 +17,18 @@ conservazione Replit/clone ripristinato; includere identità, collegamenti e
 stato dei workflow nei criteri di accettazione, senza dedurre consenso a
 sovrascrivere il server attivo.
 
+L'utente considera possibile un ripristino totale di Replit su Rocky e
+chiede di verificare nei backup i riferimenti all'infrastruttura che
+potrebbero creare problemi, in particolare IP e porte dell'engine.
+
+**Why:** «Su rocky possiamo effettuare un ripristino totale da replit»;
+prima del trasferimento vuole identificare i dati dipendenti dall'ambiente.
+
+**How to apply:** non riaprire la scelta fra unione e sostituzione come
+prerequisito dell'analisi. Distinguere dati applicativi da configurazioni
+da adattare alla destinazione; questa disponibilità non è un ordine di
+eseguire ora un ripristino sul server attivo.
+
 Verificare i nomi dei database effettivi del runtime prima di raccomandare
 un backup. Gli helper storici possono completarsi pur omettendo la
 configurazione engine della nuova installazione. Le prescrizioni sotto
