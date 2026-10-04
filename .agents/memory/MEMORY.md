@@ -102,3 +102,4 @@
 - [Installazione Rocky Linux](rocky-linux-installation.md) — senza storico; SELinux, provider locali e collaudo con consenso dell’operatore.
 - [Logger Java con underscore](java-logger-configuration.md) — usare il nome esatto via JSON Spring; verificare con credenziali fittizie prima di quelle reali.
 - [Tester browser non disponibile](browser-testing-runtime.md) — se il callback rifiuta testing, usare il browser locale e non esporre credenziali nei report.
+- [Amministratore iniziale](initial-administrator.md) — il primo admin deve comparire in Gestione utenti, non essere soltanto una credenziale di bootstrap.
