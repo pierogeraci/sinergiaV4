@@ -57,6 +57,11 @@ public class EntityServiceImpl implements EntityService {
     }
 
     @Override
+    public Entity getEntityByItemIdAndIdOwner(String itemId, Long idOwner) {
+        return repository.getByItemIdEqualsAndIdOwnerEquals(itemId, idOwner);
+    }
+
+    @Override
     public List<String> getAssetAssociatedEntity(String entityType, Long idOwner) {
         Entity entity = repository.getByNameEqualsAndIdOwnerEquals(entityType, idOwner);
         List<EntityComponent> entityComponentList = entityComponentService.getAllByIdEntityAndComponentTypeAndType(entity.getId(), ConstantsParameters.COMPONENT_TYPE_CONTAINED_ENTITY, ConstantsParameters.COMPONENT_TYPE_ASSET);

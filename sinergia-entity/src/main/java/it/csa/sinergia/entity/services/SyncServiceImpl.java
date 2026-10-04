@@ -156,6 +156,10 @@ public class SyncServiceImpl implements SyncService {
             idOrganization = 1L;
         }
         String entityType = String.valueOf(objectDTO.get("entityType"));
+        String engineEntityId = String.valueOf(objectDTO.get("entityId"));
+        if (!engineEntityId.matches("[0-9a-fA-F]{24}")) {
+            throw new IllegalArgumentException("Identificativo engine mancante o non valido");
+        }
         JcrEntityDTO result = null;
         try {
             result = mapEntity(idOrganization, entityType, ConstantsParameters.ZOON_TYPE_ZOON_ENTITY_AND_CHILD, Constants.IS_ACTIVE.getValue(), Constants.IS_ACTIVE.getValue(), Constants.NOT_ACTIVE.getValue(), Constants.IS_ACTIVE.getValue(), false);
@@ -167,11 +171,17 @@ public class SyncServiceImpl implements SyncService {
             Entity existing = entityService.getEntityByNameAndIdOwner(entityType, idOrganization);
             if (existing == null) {
                 Entity newEntity = createMinimalEngineEntity(idOrganization, entityType);
+                newEntity.setItemId(engineEntityId);
                 entityService.saveEntity(newEntity);
                 log.info("syncSinergiaEntityCustom: creata riga minimale in ana_ent_tab per entità engine '{}'.", entityType);
             }
         }
         // Aggiorna flg_cre dalla preferenza salvata nel motore (engine MongoDB)
+        Entity syncedEntity = entityService.getEntityByNameAndIdOwner(entityType, idOrganization);
+        if (syncedEntity != null) {
+            syncedEntity.setItemId(engineEntityId);
+            entityService.saveEntity(syncedEntity);
+        }
         Object creatableObj = objectDTO.get("creatable");
         if (creatableObj != null) {
             Entity entity = entityService.getEntityByNameAndIdOwner(entityType, idOrganization);
@@ -446,10 +456,24 @@ public class SyncServiceImpl implements SyncService {
     }
 
     @Override
-    public Boolean deleteEntityCustom(String entityType) {
+    public Boolean deleteEntityCustom(String entityType, String entityId) {
+        if (entityId == null || !entityId.matches("[0-9a-fA-F]{24}")) {
+            throw new IllegalArgumentException("Identificativo engine mancante o non valido");
+        }
         FrameworkServerConfigDTO frameworkServerConfig = RequestContext.getContext().getFrameworkServerConfig();
-        Long idOrganization = frameworkServerConfig.getIdOrganization();
-        Entity entity = entityService.getEntityByNameAndIdOwner(entityType, idOrganization);
+        Long idOrganization = frameworkServerConfig == null ? 1L : frameworkServerConfig.getIdOrganization();
+        Entity entity = entityService.getEntityByItemIdAndIdOwner(entityId, idOrganization);
+        // Retried deletions and stale events must never delete a surviving namesake.
+        if (entity == null) {
+            Entity legacy = entityService.getEntityByNameAndIdOwner(entityType, idOrganization);
+            if (legacy != null && (legacy.getItemId() == null || legacy.getItemId().isBlank())) {
+                throw new IllegalStateException("Identità della proiezione legacy assente: riconciliazione necessaria");
+            }
+            return Boolean.TRUE;
+        }
+        if (!entityType.equals(entity.getName())) {
+            throw new IllegalArgumentException("Nome e identificativo entità non corrispondono");
+        }
         return entityService.deleteEntity(entity);
     }
 

@@ -49,6 +49,9 @@ ON sinergia_entity.ana_ent_tab(ide_ppo);
 CREATE INDEX ana_ent_idx2
 ON sinergia_entity.ana_ent_tab(jcr_nom_ent);
 
+CREATE UNIQUE INDEX ana_ent_owner_name_unique
+ON sinergia_entity.ana_ent_tab(ide_ppo, jcr_nom_ent);
+
 CREATE INDEX ana_ent_idx3
 ON sinergia_entity.ana_ent_tab(tpl_ent);
 

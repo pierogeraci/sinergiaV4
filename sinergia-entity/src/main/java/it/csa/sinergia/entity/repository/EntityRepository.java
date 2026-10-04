@@ -20,6 +20,7 @@ public interface EntityRepository extends BaseAbstractRepository<Entity, Long> {
      * @return Entity
      */
     Entity getByNameEqualsAndIdOwnerEquals(String name, Long idOwner);
+    Entity getByItemIdEqualsAndIdOwnerEquals(String itemId, Long idOwner);
 
     /**
      * {@value ConstantsDoc#DOC_FIND_BY_FILTERS}

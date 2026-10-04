@@ -21,6 +21,7 @@ public interface EntityService {
      * @return Entity
      */
     Entity getEntityByNameAndIdOwner(String entityType, Long idOwner);
+    Entity getEntityByItemIdAndIdOwner(String itemId, Long idOwner);
 
     /**
      * {@value ConstantsDoc#DOC_FIND_BY_FILTERS}

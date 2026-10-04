@@ -73,8 +73,9 @@ public class SyncController {
     @DeleteMapping(value = "/entity/")
     @Operation(description = ConstantsSwagger.SWAGGER_SYNC_CONFIG)
     @Transactional
-    public ResponseEntity<Boolean> deleteEntity(@Parameter(description = ConstantsDoc.DOC_USED_SYNC_ORGANIZATION_ENTITY, required = true) @RequestHeader() String entityType) {
-        return new ResponseEntity<>(service.deleteEntityCustom(entityType), HttpStatus.OK);
+    public ResponseEntity<Boolean> deleteEntity(@RequestHeader("entityType") String entityType,
+                                               @RequestHeader("entityId") String entityId) {
+        return new ResponseEntity<>(service.deleteEntityCustom(entityType, entityId), HttpStatus.OK);
     }
 
 }

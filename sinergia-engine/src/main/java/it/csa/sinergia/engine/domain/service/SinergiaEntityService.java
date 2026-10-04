@@ -519,7 +519,9 @@ public class SinergiaEntityService implements SinergiaEntityUseCase{
         if (searchResults == null || searchResults.getItems().isEmpty()) {
             return java.util.Collections.emptyList();
         }
-        return searchResults.getItems().stream().map(sinergiaEntityDocumentMapper::outputObj2DomainObj).toList();
+        return searchResults.getItems().stream()
+                .filter(document -> document.getCancellationDate() == null)
+                .map(sinergiaEntityDocumentMapper::outputObj2DomainObj).toList();
     }
 
     /**

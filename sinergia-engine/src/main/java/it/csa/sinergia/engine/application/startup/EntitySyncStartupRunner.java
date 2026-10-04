@@ -105,7 +105,7 @@ public class EntitySyncStartupRunner {
      */
     private void syncEntity(SinergiaEntity entity) {
         Map<String, Object> body = new HashMap<>();
-        body.put(ENTITY_ID, entity.getId());
+        body.put(ENTITY_ID, entity.getId().toHexString());
         body.put(ENTITY_TYPE, entity.getEntityName());
         body.put("creatable", entity.isCreatable());
         body.put("sinergiaFolder", entity.isSinergiaFolder());

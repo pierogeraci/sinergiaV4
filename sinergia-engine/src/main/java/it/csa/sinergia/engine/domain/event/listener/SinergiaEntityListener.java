@@ -61,7 +61,7 @@ public class SinergiaEntityListener implements SinergiaAsyncEventListener<Regist
             switch (eventType) {
                 case ZOON_ENTITY_CREATED, ZOON_ENTITY_UPDATED -> {
                     Map<String, Object> body = new HashMap<>();
-                    body.put(ENTITY_ID, sinergiaEntity.getId());
+                    body.put(ENTITY_ID, sinergiaEntity.getId().toHexString());
                     body.put(ENTITY_TYPE, sinergiaEntity.getEntityName());
                     body.put("creatable", sinergiaEntity.isCreatable());
                     // Gerarchia a cartelle (Fase 8): il Client instrada le entità cartella verso

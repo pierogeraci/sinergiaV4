@@ -58,9 +58,34 @@ class SyncServiceImplAssetIdempotencyTest {
         entityService.save(documento);
     }
 
+    @Test
+    void deletionUsesIdentityAndIsSafeToRetry() {
+        documento.setItemId("111111111111111111111111");
+        Entity survivor = new Entity();
+        survivor.setId(99L);
+        survivor.setIdOwner(1L);
+        survivor.setName(documento.getName());
+        survivor.setItemId("222222222222222222222222");
+        entityService.saveEntity(survivor);
+        assertTrue(syncService.deleteEntityCustom(documento.getName(), documento.getItemId()));
+        assertNull(entityService.getEntityByItemIdAndIdOwner(documento.getItemId(), 1L));
+        assertSame(survivor, entityService.getEntityByItemIdAndIdOwner(survivor.getItemId(), 1L));
+        assertTrue(syncService.deleteEntityCustom(documento.getName(), documento.getItemId()));
+        assertThrows(IllegalArgumentException.class, () -> syncService.deleteEntityCustom("wrong", survivor.getItemId()));
+        assertThrows(IllegalArgumentException.class, () -> syncService.deleteEntityCustom("Documento", null));
+    }
+
+    @Test
+    void legacyIdentityIsNotGuessedOrReportedAsDeleted() {
+        assertThrows(IllegalStateException.class, () ->
+                syncService.deleteEntityCustom(documento.getName(), "111111111111111111111111"));
+        assertSame(documento, entityService.getEntityByNameAndIdOwner(documento.getName(), 1L));
+    }
+
     private Map<String, Object> buildObjectDTO() {
         Map<String, Object> objectDTO = new LinkedHashMap<>();
         objectDTO.put("entityType", "Documento");
+        objectDTO.put("entityId", "111111111111111111111111");
         objectDTO.put("creatable", Boolean.TRUE);
         objectDTO.put("properties", new ArrayList<Map<String, Object>>());
         List<Map<String, Object>> assets = new ArrayList<>();
@@ -75,6 +100,7 @@ class SyncServiceImplAssetIdempotencyTest {
     void firstSyncSetsFolderDefaultBeforeInsertAndThenUsesTheIncomingFlag() {
         Map<String, Object> progetto = buildObjectDTO();
         progetto.put("entityType", "progetto");
+        progetto.put("entityId", "222222222222222222222222");
         progetto.put("sinergiaFolder", Boolean.FALSE);
         progetto.put("assets", List.of());
         syncService.syncSinergiaEntityCustom(progetto);
@@ -83,6 +109,7 @@ class SyncServiceImplAssetIdempotencyTest {
 
         Map<String, Object> cartella = buildObjectDTO();
         cartella.put("entityType", "cartella");
+        cartella.put("entityId", "333333333333333333333333");
         cartella.put("sinergiaFolder", Boolean.TRUE);
         cartella.put("assets", List.of());
         syncService.syncSinergiaEntityCustom(cartella);
@@ -170,6 +197,11 @@ class SyncServiceImplAssetIdempotencyTest {
     // ---- Fakes in-memory ----
 
     private class InMemoryEntityService implements EntityService {
+        @Override
+        public Entity getEntityByItemIdAndIdOwner(String itemId, Long idOwner) {
+            return byId.values().stream().filter(e -> itemId.equals(e.getItemId())
+                    && idOwner.equals(e.getIdOwner())).findFirst().orElse(null);
+        }
         private final Map<Long, Entity> byId = new LinkedHashMap<>();
         private final AtomicLong sequence = new AtomicLong(2);
 

@@ -27,5 +27,5 @@ public interface SyncService {
     JcrEntityDTO syncSinergiaEntityCustom(Map<String, Object> objectDTO);
 
     Boolean
-    deleteEntityCustom(String entityType);
+    deleteEntityCustom(String entityType, String entityId);
 }
