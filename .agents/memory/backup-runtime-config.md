@@ -85,6 +85,9 @@ un controllo di uguaglianza binaria.
 
 **Why:** durante il recupero il server conservava un artefatto differente;
 il requisito è mantenere le correzioni Rocky, non sovrascriverle alla cieca.
+L'operatore ha confermato che il riuso esplicito dell'artefatto locale ha
+permesso di recuperare il container e il processo su Rocky senza sostituire
+JAR/POM: conservare questo approccio per conflitti analoghi.
 
 **How to apply:** il riuso locale richiede scelta esplicita dell'operatore,
 controlli Maven/BPMN in sola lettura e verifica effettiva del deployment.
