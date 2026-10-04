@@ -5,7 +5,7 @@ import { inject } from '@angular/core';
 import { KeycloakService } from './modules/shared/services/keycloak.service';
 
 // settings
-import { CLIENT_PATH, ENTITY_MANAGE, ORGANIZATION_CHART } from './modules/shared/models/settings';
+import { CLIENT_PATH, ENTITY_MANAGE, HOME_PATH, ORGANIZATION_CHART } from './modules/shared/models/settings';
 
 /** Guard riutilizzabile: funziona sia in mode=keycloak che in mode=local */
 function authGuard(): boolean {
@@ -29,6 +29,13 @@ function authGuard(): boolean {
 }
 
 export const routes: Routes = [
+  // The entry URL also needs a destination when a saved session skips login.
+  // The destination retains its authentication guard.
+  {
+    path: '',
+    pathMatch: 'full',
+    redirectTo: `${CLIENT_PATH}/${HOME_PATH}`
+  },
   // ----- Rotta di login locale (usata solo in auth.mode=local) -----
   {
     path: 'auth',
