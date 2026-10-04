@@ -252,3 +252,45 @@ mtime_ms = 1791137877296
 storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/9d347011-9153-4670-b720-4ee554e72376/def71920-09ba-439f-8455-f97fd8eef347"
 storage_version_token = "1791137904403310"
 content_type = "text/html"
+
+[[outputs]]
+id = "frHWx655Kk9e4s2aDbU2G"
+uri = "file://sinergia-infra/linux/out/migrazione-rocky-20261004T182612Z/sinergia-replit-rocky-db.zip"
+type = "unspecified"
+title = "ZIP aggiornato Replit → Rocky — ricerca corretta"
+description = "Nuova acquisizione del 4 ottobre 2026 alle 20:26 Europe/Rome. Include dati applicativi, note, allegati, GridFS e configurazione searchResults verificata nel dump. Sostituisce lo ZIP delle 20:17. Archivio non cifrato."
+logical_id = "e7b1dbda-fdb3-40ec-a585-a3af8319163d"
+content_hash = "sha256:903a897bb34f5f1c1e295243acff7dd9b6a6cc9dbb8bd3900a088d44c6f93e8f"
+size = 2713633
+mtime_ms = 1791138405286
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/e7b1dbda-fdb3-40ec-a585-a3af8319163d/7475741d-9c12-4233-84c5-0d185d627840"
+storage_version_token = "1791138413436005"
+content_type = "application/octet-stream"
+
+[[outputs]]
+id = "2R5G-F6IvLdVq4u9TtwjJ"
+uri = "file://sinergia-infra/linux/out/migrazione-rocky-20261004T182612Z/sinergia-replit-rocky-db.zip.sha256"
+type = "unspecified"
+title = "Checksum del nuovo ZIP"
+description = "Verifica con sha256sum -c sinergia-replit-rocky-db.zip.sha256 usando questa nuova coppia di file."
+logical_id = "406fee02-4d04-483d-8528-0136a6c60350"
+content_hash = "sha256:e3dab293e042b365c7375cd642d1d85142abf62fd306355b418e229800127e50"
+size = 95
+mtime_ms = 1791138405297
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/406fee02-4d04-483d-8528-0136a6c60350/de1229f8-4736-4f36-98da-0799ad0e4e78"
+storage_version_token = "1791138413963696"
+content_type = "application/octet-stream"
+
+[[outputs]]
+id = "kxmUW1KRf-xP-Cl6lb8Pm"
+uri = "file://sinergia-infra/linux/out/migrazione-rocky-20261004T182612Z/sinergia-replit-rocky/docs/ripristino-db-replit-rocky.html"
+type = "html"
+title = "Guida aggiornata alla migrazione su Rocky"
+description = "Inclusa nello ZIP: comandi, backup preventivo, conservazione delle configurazioni Rocky e limiti del trasferimento."
+logical_id = "27ac5552-665a-439b-a8bc-d876dc09163d"
+content_hash = "sha256:89e07f4f8f991c509925fd970d7ad3838f0122a431c1069564cf506872254ee3"
+size = 17563
+mtime_ms = 1791138405144
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/27ac5552-665a-439b-a8bc-d876dc09163d/7a3538ac-de3d-43cd-90a5-cb62b76e32f6"
+storage_version_token = "1791138414478210"
+content_type = "text/html"
