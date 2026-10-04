@@ -56,3 +56,45 @@ mtime_ms = 1791108364666
 storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/794823ca-75b0-4444-abba-522dd40acb59/0dc5b196-5c79-4ac7-8eee-91770f7e99d9"
 storage_version_token = "1791108376693810"
 content_type = "text/html"
+
+[[outputs]]
+id = "lxgM_BXxP2y0SdJrK8noH"
+uri = "file://.local/outputs/migrazione-replit-rocky-20261004/sinergia-replit-rocky-db.zip"
+type = "unspecified"
+title = "Backup Replit e procedura di ripristino Rocky"
+description = "ZIP con PostgreSQL, MongoDB, correzioni applicate al ripristino, controlli e guida. Contiene dati riservati e non è cifrato."
+logical_id = "1f0114bb-6b7f-4cc5-bb7c-4797fe753a02"
+content_hash = "sha256:2ec43cb02d84bdcc4724dc0de972c284bbc29f313c994d184843687229ab6a2c"
+size = 453899
+mtime_ms = 1791109916676
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/1f0114bb-6b7f-4cc5-bb7c-4797fe753a02/66675351-0cc6-44ac-8050-095adcb6a29e"
+storage_version_token = "1791109942120996"
+content_type = "application/octet-stream"
+
+[[outputs]]
+id = "JFFoWIpNxqF_vxf6TYL_e"
+uri = "file://.local/outputs/migrazione-replit-rocky-20261004/sinergia-replit-rocky-db.zip.sha256"
+type = "unspecified"
+title = "Checksum del pacchetto Rocky"
+description = "File SHA-256 da copiare accanto allo ZIP per verificarne l’integrità prima dell’estrazione."
+logical_id = "a4fa940f-6454-44e3-a7a4-48499c2b0b48"
+content_hash = "sha256:b97419408f704a0cea98ecd18c26701d72e00ea1879b06e292b1ef7560851af2"
+size = 95
+mtime_ms = 1791109916681
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/a4fa940f-6454-44e3-a7a4-48499c2b0b48/aaaf7e86-0ea3-4276-966c-2acaca1a0e5e"
+storage_version_token = "1791109942802895"
+content_type = "application/octet-stream"
+
+[[outputs]]
+id = "EouhZRHmWUUh1cpxxZO6q"
+uri = "file://sinergia-wiki/ripristino-db-replit-rocky.html"
+type = "html"
+title = "Guida terminale: ripristino e ritorno"
+description = "Prerequisiti, comandi di ripristino, controlli, avvio controllato e recupero dei database precedenti."
+logical_id = "b6ba898b-a468-4d12-a174-9a3f552e75bc"
+content_hash = "sha256:fa87a5d77383b3144b4547bc645d0655d87b86622d83093ee189674322c3a494"
+size = 11548
+mtime_ms = 1791109916649
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/b6ba898b-a468-4d12-a174-9a3f552e75bc/e39c43c8-ebaf-4ab7-8c61-5db20663519e"
+storage_version_token = "1791109943397469"
+content_type = "text/html"

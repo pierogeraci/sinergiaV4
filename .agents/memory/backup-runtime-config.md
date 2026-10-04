@@ -37,6 +37,20 @@ Replit è la sorgente dei dati più aggiornata per il trasferimento verso Rocky.
 sorgente del trasferimento, senza dedurre che ogni configurazione tecnica
 Replit sia corretta anche sulla destinazione Rocky.
 
+Le correzioni infrastrutturali della migrazione vanno applicate usando le
+configurazioni Rocky attuali al momento del ripristino, non congelando nel
+pacchetto le credenziali di un vecchio backup Rocky. Il link pubblico del
+Client va richiesto all'operatore come parametro, senza indovinarlo.
+
+**Why:** l'utente ha chiesto uno ZIP scaricabile con dati Replit aggiornati,
+correzioni e procedura da terminale; i riferimenti della destinazione possono
+essere cambiati dopo il backup usato per il confronto.
+
+**How to apply:** mantenere insieme i dati applicativi dei due database,
+preservare gli account DB e le chiavi di destinazione, preparare gli adattamenti
+in copie temporanee e controllarle prima di sostituire i dati. Non confondere
+questo pacchetto DB con un backup della persistenza workflow KIE.
+
 Verificare i nomi dei database effettivi del runtime prima di raccomandare
 un backup. Gli helper storici possono completarsi pur omettendo la
 configurazione engine della nuova installazione. Le prescrizioni sotto
