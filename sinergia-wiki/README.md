@@ -22,6 +22,11 @@ I Markdown sono la fonte unica: rigenerare gli HTML con la
 * [Manuale dei servizi REST](manuale-servizi-rest.md) — guida all'integrazione,
   catalogo completo e utilizzo di Swagger.
 * [Specifica OpenAPI JSON](sinergia-api.openapi.json) — importabile nei client API.
+* [Manuale completo API esterna](manuale-api-esterna-sinergia.md) —
+  57 schede operative, autenticazione, file e HL7, con limiti verificati.
+  [Scarica il PDF](manuale-api-esterna-sinergia.pdf).
+* [Percorso operativo di integrazione](api-esterna-percorso-operativo.md) —
+  esempi completi sintetici e divergenze della catena corrente.
 
 * [Autenticazione dell’API esterna](api-esterna-autenticazione.md) — JWT locale,
   tenant/profili e contratto di login.

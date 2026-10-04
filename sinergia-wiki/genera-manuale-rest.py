@@ -1,17 +1,15 @@
 #!/usr/bin/env python3
-"""Generate the REST reference from the running API's OpenAPI document, without credentials."""
+"""Référence offline dalla specifica editoriale, senza sovrascriverla."""
 import json
 import re
 import sys
-import urllib.request
 from pathlib import Path
 
 root = Path(__file__).resolve().parent
-url = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8090/sinergia-api/v3/api-docs"
-with urllib.request.urlopen(url, timeout=30) as response:
-    spec = json.load(response)
-spec["servers"] = [{"url": "/sinergia-api", "description": "Stessa origine del servizio API"}]
-(root / "sinergia-api.openapi.json").write_text(json.dumps(spec, ensure_ascii=False, indent=2) + "\n")
+if len(sys.argv) > 1:
+    raise SystemExit("Il catalogo usa soltanto la specifica editoriale locale; "
+                     "rigenerarla con docs/manuale-api/genera.py, non con export runtime.")
+spec = json.loads((root / "sinergia-api.openapi.json").read_text())
 
 def clean(value):
     return re.sub(r"\s+", " ", re.sub("<[^>]+>", "", str(value))).replace("|", "\\|").strip()
@@ -41,7 +39,7 @@ for tag, path, method, op in sorted(operations, key=lambda row: (row[0], row[1],
         lines.append(f"\n### {tag}\n")
     lines += [f"\n#### `{method.upper()} {path}`\n", clean(op.get("description", op.get("summary", ""))) + "\n",
               f"**Identificativo OpenAPI:** `{op['operationId']}`. "
-              f"**Autenticazione:** {'pubblico (credenziali nel corpo)' if op.get('security') == [] else 'Bearer JWT; X-API-Key solo sulle rotte item/HL7 esplicitamente concesse'}.\n"]
+              f"**Autenticazione:** {'pubblico (credenziali nel corpo)' if op.get('security') == [] else 'Bearer JWT oppure X-API-Key provisionata' if len(op.get('security', [])) == 2 else 'solo Bearer JWT'}.\n"]
     params = op.get("parameters", [])
     if params:
         lines += ["| Parametro | Posizione | Obbligatorio | Tipo | Descrizione |",
@@ -70,4 +68,4 @@ for name, schema in spec.get("components", {}).get("schemas", {}).items():
         lines.append(f"| `{field}` | {schema_text(prop)} | {'sì' if field in schema.get('required', []) else 'non dichiarato'} |")
 lines.append(f"\nTotale: **{len(operations)} operazioni** su **{len(spec['paths'])} percorsi**.\n")
 (root / "manuale-servizi-rest.md").write_text("\n".join(lines))
-print(f"Generati manuale e OpenAPI: {len(operations)} operazioni.")
+print(f"Generato riferimento offline: {len(operations)} operazioni; OpenAPI invariata.")

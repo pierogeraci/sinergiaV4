@@ -11,4 +11,5 @@ dependencies = [
     "reportlab==5.0.1",
     "svglib==2.2.0",
     "pymupdf==1.28.2",
+    "openapi-spec-validator==0.7.2",
 ]

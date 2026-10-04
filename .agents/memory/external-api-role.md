@@ -29,3 +29,15 @@ tenant fisso o un account tecnico di ripiego trasformerebbe il canale in un bypa
 **How to apply:** un eventuale nuovo trasporto TCP deve autenticare il mittente
 e risolvere tenant e permessi prima delle regole applicative. Mantenere il rifiuto
 esplicito finché questo requisito non è soddisfatto; usare il canale REST protetto.
+
+Un catalogo REST o un DTO presente nel repository non dimostra il contratto
+effettivamente raggiunto: distinguere firme pubblicate, deleghe fra servizi e
+risultato dell'implementazione finale.
+
+**Why:** modelli legacy e correnti coesistono; una forma plausibile può appartenere
+alla persistenza interna anziché alla risposta esterna. Anche il primo hop
+compatibile non prova i successivi.
+
+**How to apply:** nelle verifiche documentali seguire la catena pertinente e
+separare prove statiche, esempi illustrativi e collaudi eseguiti; non dichiarare
+operativo un flusso soltanto perché OpenAPI lo descrive.

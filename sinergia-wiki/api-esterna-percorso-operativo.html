@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="generator" content="Sinergia — generazione documentale da Markdown">
+<title>Percorso operativo di integrazione esterna · Wiki Sinergia</title>
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light;--ink:#20344a;--accent:#24618b;--line:#dce5ec}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;background:#f3f6f9;color:var(--ink);font:16px/1.7 system-ui,sans-serif}
+a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:3px}
+a:focus-visible,summary:focus-visible{outline:3px solid #267ba8;outline-offset:4px}
+.skip{position:absolute;left:12px;top:-70px;background:white;padding:8px}.skip:focus{top:8px}
+header{background:#17364f;color:white;padding:22px 32px}header a{color:white}
+.brand{font-size:22px;font-weight:700;text-decoration:none}
+.edition{font-size:13px;opacity:.85;margin-left:16px}
+.layout{display:grid;grid-template-columns:280px minmax(0,1fr);max-width:1500px;margin:auto}
+aside{padding:28px 22px;border-right:1px solid var(--line)}
+aside details{position:sticky;top:24px}aside summary{cursor:pointer;font-weight:700}
+aside ul{padding:0;list-style:none;margin:12px 0}aside a{display:block;padding:7px 10px;
+line-height:1.4;font-size:14px;text-decoration:none;border-radius:5px}
+aside a[aria-current=page]{background:#e0ebf4;font-weight:700}
+main{min-width:0;background:white;margin:24px;padding:36px 44px;border-radius:8px}
+.format{font-size:13px;border-bottom:1px solid var(--line);padding-bottom:14px;color:#526a7d}
+.toc{background:#f3f7fb;padding:18px 24px;border-radius:6px;margin:24px 0}
+.toc summary{font-weight:700;cursor:pointer}.toc ul{margin:8px 0;padding-left:20px}
+h1{font-size:34px;line-height:1.25;margin:28px 0}h2{font-size:25px;line-height:1.4;
+margin-top:42px;border-top:1px solid var(--line);padding-top:24px}
+h3{font-size:20px;margin-top:30px}h4{font-size:17px}
+img{max-width:100%;height:auto}p,li,td,th{overflow-wrap:anywhere}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:20px 0}
+th,td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+th{background:#edf3f8}tr:nth-child(even){background:#fafcfe}
+.table-wrap{overflow-x:auto;margin:20px 0}.table-wrap table{margin:0;min-width:540px}
+code{font: .9em ui-monospace,Consolas,monospace;background:#edf2f6;padding:2px 5px}
+pre{background:#172c40;color:#eef4fa;padding:20px;border-radius:6px;overflow:auto;
+font-size:13px;line-height:1.6}pre code{background:none;padding:0;font-size:inherit}
+blockquote{border-left:4px solid var(--accent);margin:24px 0;padding:4px 20px;background:#f3f7fb}
+.diagram-source{font-size:13px;color:#526a7d;margin-bottom:-12px}
+footer{font-size:13px;color:#526a7d;border-top:1px solid var(--line);padding-top:20px;margin-top:40px}
+@media(max-width:850px){.layout{display:block}aside{border-right:0;border-bottom:1px solid var(--line)}
+aside details{position:static}main{margin:0;padding:24px}header{padding:18px 24px}
+.edition{display:block;margin:4px 0 0}h1{font-size:28px}.toc{padding:14px}}
+@media print{header,aside,.format,.toc,.skip{display:none}.layout{display:block}
+body,main{background:white;margin:0;padding:0}a{color:inherit}h2,h3{break-after:avoid}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f3f3;color:black}
+tr,img{break-inside:avoid}.table-wrap{overflow:visible}.table-wrap table{min-width:0}}
+</style>
+</head>
+<body>
+<a class="skip" href="#document-content">Salta al contenuto</a>
+<header><a class="brand" href="index.html">Sinergia · documentazione</a>
+<span class="edition">Edizione HTML · disponibile offline</span></header>
+<div class="layout">
+<aside><details open><summary>Capitoli e manuali</summary><nav aria-label="Documentazione"><ul><li><a href="index.html">Documentazione Sinergia</a></li>
+<li><a href="api-esterna-autenticazione.html">API esterna: autenticazione locale</a></li>
+<li><a href="api-esterna-guida.html">Manuale dei servizi REST Sinergia</a></li>
+<li><a href="api-esterna-integrazioni-hl7.html">Credenziali di integrazione e HL7</a></li>
+<li><a href="api-esterna-limiti.html">Limiti ed errori dell&#x27;API esterna</a></li>
+<li><a href="api-esterna-percorso-operativo.html" aria-current="page">Percorso operativo di integrazione esterna</a></li>
+<li><a href="architettura.html">Panoramica e architettura</a></li>
+<li><a href="backup-db-rocky-per-confronto.html">Backup MongoDB e PostgreSQL Rocky per il confronto con Replit</a></li>
+<li><a href="cataloghi-applicazioni-engine.html">Cataloghi e applicazioni sul nuovo engine</a></li>
+<li><a href="collaudo-ripristino-replit-rocky.html">Procedura di collaudo del trasferimento Replit → Rocky</a></li>
+<li><a href="componenti.html">Componenti e flussi</a></li>
+<li><a href="controllo-endpoint-migrazione.html">Controllo degli endpoint prima di trasferire i database</a></li>
+<li><a href="eventi.html">Eventi e integrazioni</a></li>
+<li><a href="file-gridfs.html">File binari e GridFS</a></li>
+<li><a href="gitops.html">GitOps e gestione dei rilasci</a></li>
+<li><a href="identita-notifiche.html">Notifiche: identità del destinatario e collaudo</a></li>
+<li><a href="installazione-ambienti.html">Installazione e gestione degli ambienti</a></li>
+<li><a href="installazione-rocky-linux.html">Installazione Sinergia su Rocky Linux 10.1</a></li>
+<li><a href="manuale-admin-sinergia.html">Manuale completo Admin Sinergia</a></li>
+<li><a href="manuale-api-esterna-sinergia.html">Manuale API esterna Sinergia / CSA</a></li>
+<li><a href="manuale-notifiche.html">Manuale delle notifiche Sinergia</a></li>
+<li><a href="manuale-regole.html">Manuale delle regole Java</a></li>
+<li><a href="manuale-servizi-rest.html">Manuale dei servizi REST Sinergia</a></li>
+<li><a href="manuale-sinergiadk.html">Manuale completo di SinergiaSDK</a></li>
+<li><a href="manuale-workflow-sinergia.html">Creare e utilizzare un workflow</a></li>
+<li><a href="modello-entita.html">Modello delle entità</a></li>
+<li><a href="modello-runtime.html">Istanze, gerarchie e versioni</a></li>
+<li><a href="persistenza.html">Persistenza e ricerca</a></li>
+<li><a href="ripristino-db-replit-rocky.html">Ripristino dei database Replit su Rocky</a></li>
+<li><a href="sicurezza-identita.html">Identità e sicurezza</a></li>
+<li><a href="sincronizzazione-eliminazione-entita.html">Eliminazione delle entità dal catalogo Client</a></li>
+<li><a href="storico-attivita.html">Storico delle attività</a></li>
+<li><a href="sviluppo-test.html">Sviluppo e test</a></li>
+<li><a href="verifica-installazione-rocky.html">Verifica e accesso all&#x27;installazione Rocky Linux</a></li>
+<li><a href="workflow.html">Workflow: servizi e configurazione</a></li></ul></nav></details></aside>
+<main id="document-content">
+<p class="format">Stesso contenuto della <a href="api-esterna-percorso-operativo.md">versione Markdown</a>.
+HTML generato: aggiornare il Markdown e rigenerare entrambi i formati prima di pubblicare.</p>
+<details class="toc"><summary>In questa pagina</summary><ul><li><a href="#ambiente-del-chiamante-e-dati-dimostrativi">Ambiente del chiamante e dati dimostrativi</a></li>
+<li><a href="#flusso-login-profilo-catalogo-ricerca-item-e-azione">Flusso login, profilo, catalogo, ricerca, item e azione</a></li>
+<li><a href="#file-versioni-e-ripristino">File, versioni e ripristino</a></li>
+<li><a href="#notifiche-e-riferimenti">Notifiche e riferimenti</a></li>
+<li><a href="#hl7-autenticato-ack-e-diagnosi">HL7 autenticato, ACK e diagnosi</a></li>
+<li><a href="#lettura-degli-esiti-ed-errori">Lettura degli esiti ed errori</a></li>
+<li><a href="#swagger-e-manutenzione-documentale">Swagger e manutenzione documentale</a></li></ul></details>
+<article><h1 id="percorso-operativo-di-integrazione-esterna">Percorso operativo di integrazione esterna</h1>
+<h2 id="ambiente-del-chiamante-e-dati-dimostrativi">Ambiente del chiamante e dati dimostrativi</h2>
+<p>Questa edizione verifica sinergia-api <strong>1.9.0</strong>, contratto <code>/v1/api</code>, sui
+sorgenti correnti del 4 ottobre 2026. Versione del servizio, versione del
+contratto HTTP ed edizione del manuale sono concetti distinti. Non esiste un
+nuovo contratto <code>/v2</code> implicito in questo manuale.</p>
+<p>Prerequisiti: curl, jq, un ambiente isolato concordato con l'operatore, TLS
+configurato dal gateway dell'installazione, tenant locale, utente attivo e
+profilo posseduto, entità pubblicata e permessi applicativi. Non avviare
+automaticamente servizi sui database esistenti per seguire questi esempi.
+La validazione dei file di documentazione non prova la disponibilità della rete.</p>
+<p>BASE_URL deve includere il context path effettivo, ma non <code>/v1/api</code> e non lo
+slash finale. Il default applicativo è <code>/sinergia-api</code>; porta predefinita 8090.
+Proxy e port mapping possono cambiare l'origine. I percorsi delle schede
+mantengono gli slash finali. Non assumere redirect o equivalenza fra percorsi.
+L'URL sottostante è un dominio riservato agli esempi, non un host di produzione.</p>
+<pre><code class="language-sh">BASE_URL='https://api.example.invalid/sinergia-api'
+TENANT='tenant-demo'
+TOKEN='JWT_FITTIZIO_NON_VALIDO'
+PROFILE_ID='650000000000000000000010'
+ITEM_ID='650000000000000000000001'
+ASSET_ID='650000000000000000000020'
+</code></pre>
+<p>Queste variabili rendono gli esempi autosufficienti dal punto di vista sintattico;
+non sono valori da utilizzare su un servizio reale. In esercizio acquisire
+password/token/API key tramite il secret store del chiamante. curl con header
+in riga di comando può esporli nei processi e nel tracciamento della shell:
+disattivare trace e usare un file di configurazione curl protetto o il client
+HTTP dell'applicazione. Non registrare i corpi clinici o le credenziali.</p>
+<p><strong>Configurazione fittizia esplicita:</strong> <code>documentoDemo</code>, collection determinata
+dall'installazione, campi <code>titolo</code> stringa e <code>stato</code> stringa, azione <code>SALVA</code>,
+proprietà di riferimento <code>documentoCollegato</code>, contenuto asset con struttura
+<code>data.sinergiaFileAsset.asset.assetList</code>. Non è una configurazione presente nei
+database né uno schema universale. Non aggiungere questi campi a entità reali
+senza verificarne la configurazione. Tutti gli ObjectId, nomi e testi sono fittizi.</p>
+<h2 id="flusso-login-profilo-catalogo-ricerca-item-e-azione">Flusso login, profilo, catalogo, ricerca, item e azione</h2>
+<p>Questo è il percorso concettuale completo. <strong>Non è collaudato end-to-end</strong>:
+la verifica statica ha rilevato divergenze di inoltro verso Core, riportate
+nelle singole schede. Interrompere il flusso al primo errore; non aggirare il
+confine chiamando direttamente i servizi interni.</p>
+<ol>
+<li>Eseguire il login locale. Il campo <code>tenant</code> del corpo non sostituisce
+   <code>x-tenant-id</code>. La risposta contiene il JWT direttamente in <code>data</code>.
+   I valori del comando seguente sono fittizi.</li>
+</ol>
+<pre><code class="language-sh">curl --request POST \
+  "$BASE_URL/v1/api/authenticate/login/" \
+  --header "x-tenant-id: $TENANT" \
+  --header 'Content-Type: application/json' \
+  --data-binary '{"username":"integrazione.demo","password":"PASSWORD_FITTIZIA"}' \
+  --output login-demo.json
+# Solo dopo aver verificato HTTP 200 e data stringa non vuota:
+TOKEN="$(jq -er '.data | select(type == "string" and length &gt; 0)' login-demo.json)"
+</code></pre>
+<ol start="2">
+<li>Elencare i profili e scegliere un ID restituito, non uno calcolato. La
+   richiesta stessa richiede già un profilo attivo risolvibile dall'Engine.</li>
+</ol>
+<pre><code class="language-sh">curl --request GET "$BASE_URL/v1/api/users/profiles/" \
+  --header "Authorization: Bearer $TOKEN" \
+  --output profili-demo.json
+# Forma illustrativa, adattare al campo ID effettivamente restituito:
+PROFILE_ID="$(jq -er '.data[0].itemId' profili-demo.json)"
+</code></pre>
+<ol start="3">
+<li>
+<p>Selezionare il contesto nelle chiamate con <code>x-profile-id</code>. Il filtro verifica
+   l'appartenenza dell'ID all'utente e ricava tenant/username/ruolo/gruppo dai
+   record correnti, non da header arbitrari. Per persistere la preferenza esiste
+   PUT currentlyUsed con header <code>jcrUUID</code>, ma il Core corrente richiede
+   <code>itemId</code>: non considerare riuscita tale scrittura senza verifica. L'header
+   di contesto non è prova della persistenza della preferenza.</p>
+</li>
+<li>
+<p>Leggere catalogo e configurazione per ottenere nomi tecnici, campi e azioni.</p>
+</li>
+</ol>
+<pre><code class="language-sh">curl --request GET "$BASE_URL/v1/api/users/profiles/entities/" \
+  --header "Authorization: Bearer $TOKEN" \
+  --header "x-profile-id: $PROFILE_ID" \
+  --output catalogo-demo.json
+curl --request GET "$BASE_URL/v1/api/users/profiles/entities/config/" \
+  --header "Authorization: Bearer $TOKEN" \
+  --header "x-profile-id: $PROFILE_ID" \
+  --header 'entityTypes: documentoDemo' \
+  --output configurazione-demo.json
+</code></pre>
+<ol start="5">
+<li>Cercare, conservare gli ID restituiti e distinguere i due modelli di pagina.</li>
+</ol>
+<pre><code class="language-sh">curl --request POST "$BASE_URL/v1/api/users/profiles/entities/search/paged/" \
+  --header "Authorization: Bearer $TOKEN" \
+  --header "x-profile-id: $PROFILE_ID" \
+  --header 'limit: 10' \
+  --header 'orderBy: data.titolo' \
+  --header 'type: ASC' \
+  --header 'Content-Type: application/json' \
+  --data-binary '{"entityList":["documentoDemo"],"filters":[{"fieldName":"data.stato","operationType":"EQ","logicalCondition":"AND","value":"BOZZA"}],"pageNumber":0,"pageSize":10,"sortOrder":{"fieldName":"data.titolo","direction":"ASC"},"searchType":"NORMAL"}' \
+  --output ricerca-demo.json
+# Eseguire solo con risposta coerente:
+ITEM_ID="$(jq -er '.data[0].itemId' ricerca-demo.json)"
+</code></pre>
+<p>Il controller Engine corrente restituisce <strong>una lista ItemDTO</strong>: <code>data</code> atteso
+è un array. SearchResults con <code>totalElements</code>, <code>totalPages</code>, <code>pageSize</code> e
+<code>pageNumber</code> è un modello della persistenza interna; il legacy SearchDTO usa
+<code>items</code>, <code>lastPage</code>, <code>searchId</code>. Non confonderli con il risultato della catena
+corrente. Non è garantito un cursore né il totale nell'array. Se un motore
+compatibile restituisce effettivamente <code>searchId</code>,
+conservarlo per GET/DELETE paged e GET count, senza trasformarlo in itemId.
+Se manca, non inventarlo e non promettere che ometterlo selezioni una ricerca
+corrente. Nel Core corrente GET/DELETE paged e GET count non sono dichiarati.
+POST richiede <code>collectionName</code> non inoltrato dall'API; i tre header limit,
+orderBy, type non vengono trasformati automaticamente nel criterio nuovo.
+Gli esempi espongono l'intento di contratto, non nascondono questo limite.
+Il conteggio raw interno può differire dal numero di item autorizzati dopo il filtro ACE.
+AND e OR nei mapper legacy non hanno necessariamente la semantica intuitiva:
+usare filtri semplici verificati, non inventare gruppi booleani complessi.</p>
+<ol start="6">
+<li>Leggere l'item per ottenere il DTO con permessi e azioni, quindi inviare
+   il modello corrente all'azione ammessa. Il Core richiede <code>itemId</code> e
+   <code>collectionName</code>, mentre la lettura API inoltra <code>itemJCRUUID</code>: fermarsi se
+   la lettura fallisce, non assemblare un item reale a partire dal solo esempio.</li>
+</ol>
+<pre><code class="language-sh">curl --request GET "$BASE_URL/v1/api/users/profiles/items/" \
+  --header "Authorization: Bearer $TOKEN" \
+  --header "x-profile-id: $PROFILE_ID" \
+  --header "itemJcrUUID: $ITEM_ID" \
+  --output item-demo.json
+# Solo dopo validazione HTTP, dati e azione disponibile:
+jq -e '.data' item-demo.json &gt; modello-demo.json
+curl --request POST "$BASE_URL/v1/api/users/profiles/items/actions/" \
+  --header "Authorization: Bearer $TOKEN" \
+  --header "x-profile-id: $PROFILE_ID" \
+  --header 'actionName: SALVA' \
+  --header 'Content-Type: application/json' \
+  --data-binary @modello-demo.json
+</code></pre>
+<p>L'ultima chiamata è una <strong>scrittura</strong>, ammessa soltanto nel collaudo isolato
+autorizzato. Il contenuto esatto non è definito dall'esempio. Per un nuovo item
+ottenere il modello tramite GET <code>{entityType}/new/</code> e l'azione consentita;
+la GET non persiste. L'API esterna non espone il parametro parentId delle API
+gerarchiche interne. containerJcrUUID non è un'alternativa a parentId.</p>
+<h2 id="file-versioni-e-ripristino">File, versioni e ripristino</h2>
+<p>Creare localmente un file sintetico è innocuo; gli upload e le azioni remote no.
+L'upload combinato è l'unico dei quattro metodi di upload con multipart
+esplicitamente dichiarato e parti nominate nel controller.</p>
+<pre><code class="language-sh">printf 'Contenuto sintetico Sinergia\n' &gt; demo.txt
+curl --request POST "$BASE_URL/v1/api/users/profiles/items/assets/actions/" \
+  --header "Authorization: Bearer $TOKEN" \
+  --header "x-profile-id: $PROFILE_ID" \
+  --header 'actionName: SALVA' \
+  --form 'file=@demo.txt;type=text/plain' \
+  --form-string 'dataItem={"entityName":"documentoDemo","data":{"titolo":"Documento sintetico","sinergiaFileAsset":{"asset":{"assetList":[]}}}}'
+</code></pre>
+<p><code>dataItem</code> è un <strong>campo testuale</strong> contenente JSON. Non impostare manualmente
+il boundary né usare una parte <code>application/json</code>: il controller lo converte
+da String e richiede la struttura assetList esistente. Aggiunge il descrittore
+del file e invia al servizio azione una stringa JSON: la compatibilità di questo
+tipo con il downstream non è provata. L'upload precedente all'azione può
+riuscire lasciando un temporaneo se il resto fallisce.</p>
+<p>Le rotte <code>attachs/</code>, <code>assets/upload/</code> e <code>assets/update/version/</code> dichiarano
+<code>@RequestBody MultipartFile</code>, senza binding di parte standard. Non è dimostrato
+che <code>-F file=@...</code> funzioni lì; né inviare FileDTO JSON al confine è un contratto
+supportato. Gli esempi nelle schede sono diagnostici e possono produrre 400/415
+o errore tecnico. Il test esistente di upload del confine usa un controller
+Probe con <code>@RequestParam("file")</code>, non dimostra quelle tre firme.</p>
+<p>Dopo un upload/azione riusciti leggere <code>assets/</code> dell'item, ottenere ASSET_ID,
+poi <code>versions/</code> dell'asset. Non usare l'ID del padre per il download.</p>
+<pre><code class="language-sh">curl --request GET "$BASE_URL/v1/api/users/profiles/items/assets/" \
+  --header "Authorization: Bearer $TOKEN" \
+  --header "x-profile-id: $PROFILE_ID" \
+  --header "itemJcrUUID: $ITEM_ID"
+curl --request GET "$BASE_URL/v1/api/users/profiles/items/versions/" \
+  --header "Authorization: Bearer $TOKEN" \
+  --header "x-profile-id: $PROFILE_ID" \
+  --header "itemJcrUUID: $ASSET_ID"
+curl --request GET "$BASE_URL/v1/api/users/profiles/items/files/download/" \
+  --header "Authorization: Bearer $TOKEN" \
+  --header "x-profile-id: $PROFILE_ID" \
+  --header "itemJcrUUID: $ASSET_ID" \
+  --header 'version: 1.0' \
+  --dump-header download-demo.headers \
+  --output download-demo.bin
+</code></pre>
+<p>Core oggi usa itemId anziché itemJCRUUID e richiede version; il flusso non è certificato.
+Verificare HTTP e Content-Type prima di utilizzare il binario. Il file di errore
+JSON può essere salvato nello stesso output. Non fidarsi del nome in
+Content-Disposition per creare percorsi arbitrari. Per più file usare
+<code>files/download/multi/</code> e itemJcrUUIDList, stringa-lista con formato da
+confermare nella distribuzione, non array JSON. Per ripristinare usare
+PUT <code>assets/restore/version/</code>, version, assetJcrUUID e increaseType ammesso:
+è mutativo, non un download. Le versioni riguardano gli asset, non tutte le
+modifiche dell'item. Nessuna garanzia di rollback atomico o retry idempotente.</p>
+<h2 id="notifiche-e-riferimenti">Notifiche e riferimenti</h2>
+<p>Prima leggere count unread e pagina del profilo. Per marcare una notifica
+inviare l'ID effettivo della notifica, non itemId o searchId.</p>
+<pre><code class="language-sh">curl --request GET "$BASE_URL/v1/api/users/profiles/notifications/unreads/count/" \
+  --header "Authorization: Bearer $TOKEN" \
+  --header "x-profile-id: $PROFILE_ID"
+curl --request GET "$BASE_URL/v1/api/users/profiles/notifications/paged/" \
+  --header "Authorization: Bearer $TOKEN" \
+  --header "x-profile-id: $PROFILE_ID" \
+  --header 'limit: 10' \
+  --header 'offset: 0' \
+  --header 'orderBy: creationDate' \
+  --header 'type: DESC'
+curl --request PUT "$BASE_URL/v1/api/users/profiles/notifications/reads/" \
+  --header "Authorization: Bearer $TOKEN" \
+  --header "x-profile-id: $PROFILE_ID" \
+  --header 'idUserProfileNotification: NOTIFICA_DEMO'
+</code></pre>
+<p>L'ultima chiamata modifica lo stato; reads/all modifica tutte le notifiche del
+profilo, non la sola pagina. Campo e direzione di ordinamento sono ipotesi
+illustrative da verificare sul servizio notifiche.</p>
+<p>Per un riferimento, leggere la proprietà nella configurazione, cercare con
+POST <code>reference/search/</code> e propertyName, selezionare un ID restituito. Un weak
+reference può includere itemId, collectionName e tenantId: riusare la forma
+restituita dal provider, non copiare solo label né assumere jcrUUID come ID
+universale. Il tenant deve restare quello autorizzato. Filtri e valori disponibili
+sono governati dai provider; non esiste un formato universale garantito per
+ogni entità. Se search/searchId sono omessi al confine, il Core corrente può
+rifiutare perché li richiede.
+Inoltre Entity invia POST a <code>/search/weakReference</code>, mentre Engine dichiara GET:
+anche quel passaggio richiede riallineamento, non un aggiramento dal chiamante.</p>
+<h2 id="hl7-autenticato-ack-e-diagnosi">HL7 autenticato, ACK e diagnosi</h2>
+<p>Preparare un file con CR e un solo messaggio, senza framing MLLP. I dati
+anagrafici seguenti sono sintetici. Il timestamp è esemplificativo.</p>
+<pre><code class="language-sh">printf '%s\r' \
+  'MSH|^~\&amp;|DEMO|LAB|SINERGIA|CSA|20261004120000||ADT^A01|DEMO-001|T|2.5' \
+  'PID|1||DEMO-PAZIENTE^^^DEMO^MR||SINTETICO^ESEMPIO||20000101|U' \
+  'PV1|1|I' &gt; messaggio-demo.hl7
+# Solo con ambiente isolato e consenso per l'esecuzione della regola:
+curl --request POST "$BASE_URL/v1/api/hl7/postMessageHL7/" \
+  --header "Authorization: Bearer $TOKEN" \
+  --header "x-profile-id: $PROFILE_ID" \
+  --header 'Content-Type: text/plain; charset=UTF-8' \
+  --data-binary @messaggio-demo.hl7 \
+  --output ack-demo.json
+</code></pre>
+<p>Alternativa <strong>esclusiva</strong> con credenziale provisionata e permesso esatto
+<code>POST /v1/api/hl7/postMessageHL7/</code>:</p>
+<pre><code class="language-sh">API_KEY='CHIAVE_FITTIZIA_NON_VALIDA'
+curl --request POST "$BASE_URL/v1/api/hl7/postMessageHL7/" \
+  --header "X-API-Key: $API_KEY" \
+  --header 'Content-Type: text/plain; charset=UTF-8' \
+  --data-binary @messaggio-demo.hl7 \
+  --output ack-demo.json
+</code></pre>
+<p>Non aggiungere Bearer, keyApi o KeySession. L'API key non viene ottenuta con login,
+né può leggere i profili o cambiare il proprio profilo vincolato.
+Gli identificativi MSH-3/MSH-4 e l'IP non provano l'identità.</p>
+<p>Con HTTP 200 estrarre <code>data</code> come stringa ACK ER7, interpretare MSA-1 e
+correlare MSA-2 con <code>DEMO-001</code>. AA significa che la regola ha restituito
+Boolean true; AE può rappresentare un errore dopo effetti già prodotti;
+AR è rifiuto semantico del messaggio interpretabile. Non ritrasmettere
+automaticamente AE, timeout o risposte perse: non c'è deduplicazione persistente
+garantita per control ID. Parse non valido restituisce 400 senza ACK inventato.
+Il trasporto REST è autenticato; il listener MLLP non autenticato è disabilitato
+e non è un'alternativa utilizzabile.</p>
+<h2 id="lettura-degli-esiti-ed-errori">Lettura degli esiti ed errori</h2>
+<p>ResultResponse ha due campi Object, <code>message</code> e <code>data</code>, senza campo universale
+success. message può essere null, testo o struttura multilingua; data può essere
+stringa JWT/ACK/Base64, booleano, numero, lista, oggetto o null. Il tipo va
+interpretato secondo la scheda. Gli esempi di risposta indicano <strong>forme
+illustrative</strong>, non gli esatti campi di ogni entità/DTO installato.</p>
+<pre><code class="language-json">{"message":null,"data":true}
+</code></pre>
+<pre><code class="language-json">{"message":"IDENTITY_HEADER_MISMATCH","data":null}
+</code></pre>
+<p>HTTP 200 prova solo l'esito HTTP: data=false, esito regola negativo o ACK AE/AR
+richiedono gestione applicativa. Gli errori sanitizzati del trasporto mantengono
+status 4xx/5xx con <code>DOWNSTREAM_HTTP_&lt;status&gt;</code>, senza corpo, URL o header interni.
+Gli errori dominio locali sono gestiti da BaseException e libreria condivisa;
+non è corretto promettere la stessa forma testuale o sanitizzazione per
+qualsiasi eccezione tecnica locale. Non mostrare stack o payload sensibili al
+destinatario finale.</p>
+<p>400 indica binding/corpo/header invalidi; 401 credenziale assente/errata/scaduta;
+403 identità/profilo/tenant/header discordanti o permesso negato; 405 metodo non
+supportato; 408 lettura richiesta in timeout se intercettata; 413 corpo/file/HL7
+troppo grande; 415 media type non supportato; 429 quota locale; 502 risposta
+downstream illeggibile/redirect; 503 indisponibilità o capacità; 504 timeout
+identità/trasporto. Un file nullo può produrre 404 e un errore tecnico locale
+500. Sono casi pertinenti, non errori garantiti indistintamente da ogni funzione.
+Le schede distinguono le risposte; un metodo sbagliato non è una normale
+risposta di successo della funzione.</p>
+<p>I limiti predefiniti sono 12 MiB corpo (incluso overhead multipart), 10 MiB file,
+256 KiB messaggio HL7 UTF-8, 120 richieste/minuto per indirizzo socket e istanza,
+10.000 indirizzi tracciati, 16 richieste concorrenti. Gli header Tomcat sono
+limitati a 16 KiB: evitare liste enormi negli header. Connessione Tomcat 20 s;
+trasporto applicativo 3 s connect/30 s read; identità 3 s connect/10 s read.
+Le proprietà sono configurabili e vanno confermate sull'ambiente.</p>
+<p>Retry-After è 60 secondi per 429 e 1 secondo per capacità locale 503; non è
+garantito per ogni indisponibilità e non è una promessa di successo al tentativo
+successivo. Il limite usa IP socket, ignora X-Forwarded-For arbitrario ed è
+per istanza: <strong>non è quota distribuita per cliente</strong>. Un proxy può aggregare
+client e repliche separano i contatori.</p>
+<p>Il trasporto effettua un solo tentativo. Per consultazioni valutare retry
+limitati con backoff e jitter, rispettando Retry-After. GET new può calcolare
+regole: non assumere assenza assoluta di effetti dal solo verbo. Per azioni,
+regole, upload, restore, cancellazioni e HL7 fermarsi e verificare lo stato
+prima di riprovare; timeout o risposta persa non implicano mancata esecuzione.
+Non esiste una garanzia generale di idempotenza né un header Idempotency-Key
+supportato documentabile. Non ritentare 400/401/403/415 senza correggere la causa.</p>
+<h2 id="swagger-e-manutenzione-documentale">Swagger e manutenzione documentale</h2>
+<p>Importare la specifica scaricabile in Swagger Editor/UI o in un client OpenAPI.
+Per Bearer, Authorize richiede il solo token, non il prefisso Bearer; per
+IntegrationKey la chiave completa. Scegliere una sola credenziale ed eliminare
+l'altra dall'autorizzazione. Configurare baseUrl con l'origine/context path reali.
+Non utilizzare Try it out per collaudi mutativi su dati esistenti.</p>
+<p>Nel runtime il profilo dev abilita Swagger UI, prod la disabilita.
+Le rotte documentali sono GET <code>/v3/api-docs</code>, <code>/v3/api-docs.yaml</code>,
+<code>/swagger-ui/index.html</code> e <code>/swagger-ui.html</code>, relative al context path.
+La security le consente senza Bearer; disabilitare la UI in prod non implica
+disabilitare <code>/v3/api-docs</code>. Pubblicazione Internet, gateway, TLS e accessi alle
+pagine documentali devono essere configurati dall'operatore, non sono stati
+implementati o verificati da questo lavoro.</p>
+<p>La specifica scaricabile corregge le alternative di sicurezza <strong>per operazione</strong>.
+Il generatore runtime conserva una dichiarazione globale Bearer/API key e una
+lista ampia di errori: può differire dal file editoriale. Non sono stati modificati
+SwaggerConfig, servizi o filtri per eliminare le divergenze.</p>
+<p>Il PDF è testo ricercabile con font incorporati, indice paginato e segnalibri;
+Markdown e HTML contengono lo stesso contenuto. Il rapporto separato distingue
+verifiche statiche, controlli eseguiti offline ed esempi mai inviati ai servizi.
+Non è un manuale delle API interne, dell'Admin o del Client.</p></article>
+<footer><a href="index.html">Indice del wiki</a> · Nessun servizio applicativo necessario per consultare questi documenti.</footer>
+</main></div>
+</body></html>

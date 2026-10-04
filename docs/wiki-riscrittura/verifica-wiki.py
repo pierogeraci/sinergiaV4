@@ -188,6 +188,15 @@ def validate():
                 text = "\n".join(page.get_text() for page in pdf)
                 text += "\n".join(str(v) for v in pdf.metadata.values())
             page_ids, page_links = set(), []
+        elif p.suffix == ".pdf" and rel == "manuale-api-esterna-sinergia.pdf":
+            import pymupdf
+            with pymupdf.open(p) as pdf:
+                text = "\n".join(page.get_text() for page in pdf)
+                text += "\n".join(str(v) for v in pdf.metadata.values())
+            source = WIKI / "manuale-api-esterna-sinergia.md"
+            if ("source-sha256:" + sha(source)) not in text:
+                failures.append("PDF API esterna non sincronizzato con Markdown")
+            page_ids, page_links = set(), []
         elif p.suffix == ".json" and rel == "sinergia-api.openapi.json":
             text = content.decode("utf-8")
             specification = json.loads(text)

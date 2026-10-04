@@ -126,3 +126,45 @@ mtime_ms = 1791114543660
 storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/7d1e71d1-5828-4dd3-a5b3-c8462bc3f1e4/21094320-a800-4a28-888a-710f34d18259"
 storage_version_token = "1791114595146179"
 content_type = "application/pdf"
+
+[[outputs]]
+id = "d8eKty3mvrlVGdeN-GTpF"
+uri = "file://sinergia-wiki/manuale-api-esterna-sinergia.pdf"
+type = "pdf"
+title = "Manuale API esterna Sinergia — PDF"
+description = "Manuale completo in italiano, 114 pagine. Edizione 1, sinergia-api 1.9.0: 57 operazioni, autenticazione, API key, file e HL7. Esempi illustrativi e divergenze dichiarate."
+logical_id = "f89cc29e-9e29-4c27-af23-3b58f7b6d2c7"
+content_hash = "sha256:6522ad6886475964144d2633f0c3f47743a05f6e08bd6d9deb68ad4890ac481f"
+size = 415441
+mtime_ms = 1791120312085
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/f89cc29e-9e29-4c27-af23-3b58f7b6d2c7/1e63c9ba-0e46-4c2e-a948-6a5deceb3ef6"
+storage_version_token = "1791120446441371"
+content_type = "application/pdf"
+
+[[outputs]]
+id = "Ivj1kAF53Ltt86oNdPdPI"
+uri = "file://sinergia-wiki/sinergia-api.openapi.json"
+type = "unspecified"
+title = "Specifica Swagger / OpenAPI Sinergia"
+description = "OpenAPI 3.0.1 validata: 57 operazioni su 44 percorsi, sicurezza corretta per operazione, schemi ed esempi sintetici. Importabile nei client OpenAPI."
+logical_id = "39de0061-57ad-426e-9848-f012ca7fd7fa"
+content_hash = "sha256:73aa95d8c0cf444eeecd9b52ca77da574683f211ebee002cf4d09fc9bc1d4359"
+size = 450607
+mtime_ms = 1791120308542
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/39de0061-57ad-426e-9848-f012ca7fd7fa/a3940137-5660-474c-8be4-83278fb921a8"
+storage_version_token = "1791120447235481"
+content_type = "application/octet-stream"
+
+[[outputs]]
+id = "B3Q41-oDrWp3qyxhN2834"
+uri = "file://docs/manuale-api/rapporto-verifica.html"
+type = "html"
+title = "Rapporto di verifica API esterna"
+description = "Rapporto autonomo con matrice completa di copertura, verifiche OpenAPI/esempi/PDF, riproducibilità e limitazioni. Nessun collaudo mutativo o invio HL7 reale."
+logical_id = "007d0736-a9e6-4c50-8c83-d0652ee66086"
+content_hash = "sha256:5dfb62084fd83593133ff216084eeaa6a90f156a55996248422f4572e9347c4b"
+size = 27029
+mtime_ms = 1791120373968
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/007d0736-a9e6-4c50-8c83-d0652ee66086/ba87d1ed-67e8-431f-acc3-0b76659a8b86"
+storage_version_token = "1791120448017868"
+content_type = "text/html"
