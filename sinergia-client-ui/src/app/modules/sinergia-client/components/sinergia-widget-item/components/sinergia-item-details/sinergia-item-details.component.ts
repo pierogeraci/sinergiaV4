@@ -312,6 +312,10 @@ export class SinergiaItemDetailsComponent implements OnChanges, OnInit, OnDestro
             }
           }
 
+          // Normalize the saved baseline before custom preloading code runs.
+          // Initial widget values must not be confused with restored/user edits.
+          this.initializePristineFormSnapshot();
+
           // execute preloadingForm code
           if (!!this.item.formPreLoading) {
             if (typeof this.item.formPreLoading === 'function') {
@@ -371,6 +375,18 @@ export class SinergiaItemDetailsComponent implements OnChanges, OnInit, OnDestro
   /**
    * Update changes of the form in the store current
    */
+  private initializePristineFormSnapshot(): void {
+    const original = this._zStoreSrv.getItemStore('original');
+    const current = this._zStoreSrv.getItemStore('current');
+    const wasUnmodified = !this.sinergiaForm.dirty && !!original && !!current &&
+      isEqual(original.data, current.data);
+
+    this.storeCurrentFormValues();
+    if (wasUnmodified) {
+      this._zStoreSrv.setItemStore('original', this._zStoreSrv.getItemStore('current'));
+    }
+  }
+
   storeCurrentFormValues(): void {
     // set form values
     for (const [key, formControl] of Object.entries(this.sinergiaForm.controls)) {
