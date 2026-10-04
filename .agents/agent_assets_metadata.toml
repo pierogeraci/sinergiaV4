@@ -104,13 +104,13 @@ id = "SoItkYERSQfLP2C59HkxM"
 uri = "file://sinergia-wiki/manuale-admin-sinergia.pdf"
 type = "pdf"
 title = "Manuale completo Admin Sinergia — PDF"
-description = "Edizione 1, 4 ottobre 2026. 43 pagine: utenti, organigramma, SDK, regole, entità e workflow; indice cliccabile e segnalibri."
+description = "Scarica il manuale completo dell’interfaccia amministrativa Sinergia."
 logical_id = "307da17e-ae73-478a-95d6-2c5d3c5f9dc3"
 content_hash = "sha256:33c04f3a770c5cda4277be0cd2855ac4b1d45d9b5c7eada59991ba9471b79c62"
 size = 184168
-mtime_ms = 1791114489417
-storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/307da17e-ae73-478a-95d6-2c5d3c5f9dc3/652df7f5-4450-4aa8-af5d-c9d6e2835142"
-storage_version_token = "1791114594571449"
+mtime_ms = 1791114687399
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/307da17e-ae73-478a-95d6-2c5d3c5f9dc3/3d1faee3-2d61-4efb-8377-be865fbf8aec"
+storage_version_token = "1791114910834269"
 content_type = "application/pdf"
 
 [[outputs]]
