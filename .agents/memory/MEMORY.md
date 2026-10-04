@@ -40,7 +40,7 @@
 - [Asset embedded no-policy fallback](asset-no-policy-fallback.md) — documentoAsset ha 0 policy; injectContentEntityFieldPermissions ora usa entity.properties come fallback → documenta il motivo del fallback.
 - [Cascata content→entity](content-entity-cascade.md) — aggiornamenti in place senza cascata inversa; propagare solo alle versioni correnti e ritirare le relazioni superate.
 - [PostgreSQL locale su Replit](local-postgresql-recovery.md) — il modulo espone solo i binari: avvio persistente, socket in /tmp e restore via TCP devono essere gestiti dall’infrastruttura.
-- [Backup runtime configuration](backup-runtime-config.md) — gli helper legacy leggono host/credenziali PostgreSQL stantii da env.conf; lo snapshot unificato è la fonte affidabile per il restore.
+- [Backup e ambienti](backup-runtime-config.md) — helper legacy non adatti al runtime nuovo; verificare nomi DB, stato KIE e configurazioni prima del restore.
 - [Contratto errori di login](login-error-contract.md) — il 401 del login può essere uno stack trace o un corpo vuoto: normalizzare sempre codice e messaggio; l'interceptor deve ignorarlo.
 - [Messaggi errore fra microservizi](error-message-nesting-microservices.md) — ogni hop reincapsula il corpo come stringa in `message`: l'Angular riceve JSON annidato e non mostra nulla.
 - [Validazione item fail-closed](item-validation-fail-closed.md) — l'entità va risolta dal documento persistito, mai dal payload; entità non risolvibile = scrittura bloccata.

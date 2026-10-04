@@ -3,7 +3,25 @@ name: Backup runtime configuration
 description: Local backup scripts may read stale container host and credentials from env.conf.
 ---
 
-The unified snapshot is the reliable restore source for this Replit environment. It must keep PostgreSQL, Mongo `master`, and Mongo `ZoonEngine` together, update `snapshots/latest`, and include verified `SHA256SUMS`. Legacy helpers may read stale endpoints from env.conf.
+## Nuova installazione: non usare automaticamente gli helper legacy
+
+Verificare i nomi dei database effettivi del runtime prima di raccomandare
+un backup. Gli helper storici possono completarsi pur omettendo la
+configurazione engine della nuova installazione. Le prescrizioni sotto
+descrivono lo snapshot legacy, non un backup portabile certificato per Rocky.
+
+**Why:** nel confronto di portabilità lo script storico esportava ancora
+`ZoonEngine`, mentre la configurazione attiva era in `SinergiaEngine`.
+Inoltre due dump di database non dimostrano che lo stato KIE sia incluso.
+
+**How to apply:** verificare manifest, stato dei workflow, artefatti Maven,
+filesystem e configurazioni di destinazione. Certificare il trasferimento
+solo tramite un ripristino su un'istanza isolata. Non confondere ripristino
+integrale con unione dei dati indipendentemente creati sui due ambienti.
+
+## Snapshot legacy
+
+The unified legacy snapshot must keep PostgreSQL, Mongo `master`, and Mongo `ZoonEngine` together, update `snapshots/latest`, and include verified `SHA256SUMS`. Legacy helpers may read stale endpoints from env.conf.
 
 **Why:** A backup can appear complete while PostgreSQL points to obsolete `helium`, or restore identity data while silently losing engine runtime configuration if only Mongo `master` is captured.
 
