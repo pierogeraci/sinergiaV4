@@ -172,7 +172,7 @@ outputType = "webview"
 
 [[workflows.workflow.tasks]]
 task = "shell.exec"
-args = "bash /home/runner/workspace/sinergia-infra/infrastructure/infrastructure-start.sh env JAVA_HOME=/nix/store/c8hr2f0b0dm685yx1dkp6bw24bpx495n-graalvm19-ce-22.3.1 JAVA_OPTS='-Xms128m -Xmx768m -XX:ActiveProcessorCount=2 -Djava.net.preferIPv4Stack=true -Dorg.kie.server.id=sinergia-acceptance -Dorg.kie.server.location=http://127.0.0.1:18180/kie-server/services/rest/server -Dkie.maven.settings.custom=/home/runner/workspace/maven-settings.xml' /tmp/sinergia-kie-step8/wildfly-26.1.3.Final/bin/standalone.sh -c standalone-full.xml -Djboss.server.base.dir=/tmp/sinergia-acceptance-20261003/kie -Djboss.socket.binding.port-offset=10100 -b 127.0.0.1"
+args = "bash /home/runner/workspace/sinergia-infra/infrastructure/infrastructure-start.sh bash /home/runner/workspace/sinergia-infra/scripts/start-replit-kie.sh"
 waitForPort = 5000
 
 [[workflows.workflow]]
@@ -184,7 +184,7 @@ outputType = "console"
 
 [[workflows.workflow.tasks]]
 task = "shell.exec"
-args = "source /home/runner/workspace/sinergia-infra/scripts/require-new-runtime.sh && cd /home/runner/workspace/sinergia-engine && export JAVA_HOME=${JAVA_HOME_JDK24:?} && export PATH=$JAVA_HOME/bin:$PATH && mvn -s /home/runner/workspace/maven-settings.xml clean package -DskipTests -q && SERVER_PORT=8085 AUTH_MODE=${AUTH_MODE:-local} KEYCLOAK_ISSUER_URI=http://localhost:8000 KEYCLOAK_REALM=master KEYCLOAK_SERVER_URL=http://localhost:8000 KIE_SERVER_HOST=http://localhost KIE_SERVER_PORT=18180 BUSINESS_CENTRAL_URL=http://localhost:8081 MICROSERVICE_CORE_URL=http://localhost:8088 MICROSERVICE_ENTITY_URL=http://localhost:8084/sinergia-entity MICROSERVICE_USER_MANAGER_URL=http://localhost:8082 java -Dserver.address=127.0.0.1 -jar target/sinergia-engine-0.0.1-SNAPSHOT.jar"
+args = "source /home/runner/workspace/sinergia-infra/scripts/require-new-runtime.sh && cd /home/runner/workspace/sinergia-engine && source /home/runner/workspace/sinergia-infra/linux/cache/replit-kie.env && export JAVA_HOME=/home/runner/workspace/sinergia-infra/linux/cache/jdk24 && export PATH=$JAVA_HOME/bin:$PATH && mvn -s /home/runner/workspace/maven-settings.xml clean package -DskipTests -q && SERVER_PORT=8085 AUTH_MODE=${AUTH_MODE:-local} KEYCLOAK_ISSUER_URI=http://localhost:8000 KEYCLOAK_REALM=master KEYCLOAK_SERVER_URL=http://localhost:8000 KIE_SERVER_HOST=http://localhost KIE_SERVER_PORT=18180 BUSINESS_CENTRAL_URL=http://localhost:8081 MICROSERVICE_CORE_URL=http://localhost:8088 MICROSERVICE_ENTITY_URL=http://localhost:8084/sinergia-entity MICROSERVICE_USER_MANAGER_URL=http://localhost:8082 java -Dserver.address=127.0.0.1 -jar target/sinergia-engine-0.0.1-SNAPSHOT.jar"
 
 [[ports]]
 localPort = 4200

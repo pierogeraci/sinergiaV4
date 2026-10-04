@@ -26,3 +26,19 @@ oppure rendere due casi negativi identici.
 
 **How to apply:** nei validatori aggiornare i percorsi e gli elenchi dei moduli,
 preservando le stringhe che identificano contratti precedenti da rifiutare.
+
+## Percorsi temporanei dopo la ricreazione dell'ambiente
+
+Un runtime configurato può continuare a indicare directory temporanee ormai
+assenti. Non confondere un riavvio dei servizi con il permesso di ricreare
+database vuoti o di ripristinare dati precedenti.
+
+**Why:** dopo la ricreazione dell'ambiente erano rimasti i workflow e gli archivi
+runtime nel workspace, ma non le installazioni e i dati collocati in `/tmp`.
+Le UI potevano ripartire indipendentemente, mentre i backend non avevano DB
+raggiungibili.
+
+**How to apply:** verificare directory dati e binari prima del riavvio. Recuperare
+i runtime da archivi verificati nel workspace; se manca il database configurato,
+chiedere una scelta esplicita fra nuova inizializzazione e recupero autorizzato.
+Una pagina di login visibile non dimostra che i servizi applicativi funzionino.

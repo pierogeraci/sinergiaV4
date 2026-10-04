@@ -117,6 +117,10 @@ o dell'istanza.
 
 ## Ripetere il controllo
 
+Per confrontare le configurazioni infrastrutturali prima di trasferire i DB,
+vedere [Controllo degli endpoint prima della migrazione](controllo-endpoint-migrazione.md).
+Il controllo è in sola lettura e non autorizza né certifica un ripristino.
+
 ### Recuperare l'amministratore locale
 
 La password del nuovo installer è casuale: la password del seed di sviluppo
