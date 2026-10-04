@@ -83,7 +83,8 @@ function bootstrapWithEnv(env: any) {
   }).catch(err => console.error('Bootstrap error:', err));
 }
 
-fetch('/assets/environment/environment.json')
+// Resolve from the Angular base href, including when mounted under /admin/.
+fetch(new URL('assets/environment/environment.json', document.baseURI))
   .then(res => res.json())
   .then(env => bootstrapWithEnv(env))
   .catch(() => bootstrapWithEnv(environment));
