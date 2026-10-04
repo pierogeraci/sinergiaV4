@@ -129,7 +129,8 @@
         <div class="col-md-12 mb-4">
           <div class="d-flex justify-content-end flex-wrap m-0 sm-m-0 m-lg-2"
                [ngClass]="{'float-end': !idApplicationRole}">
-            <button mat-stroked-button
+            <button type="button" mat-stroked-button
+                    [routerLink]="['/organization-chart/application-role-list']"
                     class="zs-border-darkblue zs-text-uppercase zs-letter-spacing--05 mb-sm-2 me-2 ms-lg-5 ms-md-4 ms-0 mb-2"
                     matTooltip="{{'form.undo' | translate}}">
               {{ 'form.undo' | translate }}
