@@ -6,6 +6,20 @@ description: Vincoli di avvio dopo la rinomina: UI separate, runtime esplicito, 
 Non avviare i backend rinominati usando implicitamente le variabili condivise
 della vecchia installazione. Non ripristinare il vecchio auto-restore.
 
+Un recupero automatico esplicitamente richiesto dall'utente per il prossimo
+avvio deve essere una tantum, legato a un backup immutabile verificato.
+L'autorizzazione si consuma soltanto dopo il successo di entrambi i database;
+i backend e KIE devono aspettare e non partire in caso di ripristino parziale.
+
+**Why:** ripetere il recupero a ogni avvio cancellerebbe i nuovi dati. Un
+riavvio della sola infrastruttura con vecchi servizi ancora attivi deve
+essere rifiutato, non trasformato in un ripristino sul database in uso.
+
+**How to apply:** distinguere un avvio ordinario dal recupero una tantum
+autorizzato; non cambiare i backup né riarmare il recupero automaticamente.
+La richiesta di recupero permette inizializzazione soltanto se le directory
+sono vuote, mai cancellazione implicita di directory parziali o danneggiate.
+
 **Why:** l'utente ha richiesto database nuovi e vuoti e ha vietato migrazioni,
 restore e modifiche ai database precedenti. Le variabili condivise presenti
 nell'ambiente possono ancora puntare all'installazione originale.

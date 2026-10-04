@@ -47,6 +47,7 @@ class Local:
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("package", type=Path)
+    parser.add_argument("--frozen-snapshot", action="store_true")
     args = parser.parse_args()
     m.verify_package(args.package)
     os.umask(0o077)
@@ -68,8 +69,13 @@ def main():
             source = args.package / "data"
             shutil.copytree(source / "mongo", work / "mongo")
             local.restore(pg_names[0], source / "postgres.dump")
-            expected = m.audit_pg(local, os.environ["PGDATABASE"])
+            expected = m.audit_pg(local, pg_names[0] if args.frozen_snapshot else os.environ["PGDATABASE"])
             assert m.audit_pg(local, pg_names[0]) == expected
+            if args.frozen_snapshot:
+                local.dump(pg_names[0], work / "baseline.dump")
+                local.restore(pg_names[1], work / "baseline.dump")
+                assert m.audit_pg(local, pg_names[1]) == expected
+                local.pg(f"DROP DATABASE {m.identifier(pg_names[1])};")
             report["postgresSourceContentSchemaIndexesConstraintsSequences"] = "PASS"
             technical = {}
             for table in m.TECHNICAL_TABLES:

@@ -89,14 +89,14 @@ content_type = "application/octet-stream"
 id = "EouhZRHmWUUh1cpxxZO6q"
 uri = "file://sinergia-wiki/ripristino-db-replit-rocky.html"
 type = "html"
-title = "Guida terminale: ripristino e ritorno"
-description = "Prerequisiti, comandi di ripristino, controlli, avvio controllato e recupero dei database precedenti."
+title = "Guida aggiornata per il ripristino su Rocky"
+description = "Comandi, conservazione delle correzioni Rocky, controlli prima del riavvio e procedura di ritorno."
 logical_id = "b6ba898b-a468-4d12-a174-9a3f552e75bc"
-content_hash = "sha256:fa87a5d77383b3144b4547bc645d0655d87b86622d83093ee189674322c3a494"
-size = 11548
-mtime_ms = 1791109916649
-storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/b6ba898b-a468-4d12-a174-9a3f552e75bc/e39c43c8-ebaf-4ab7-8c61-5db20663519e"
-storage_version_token = "1791109943397469"
+content_hash = "sha256:df25f607c6a58b2eb649326b943564b9055bdaf32bdce4c6fc1f4bd6f28b198c"
+size = 15758
+mtime_ms = 1791123183963
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/b6ba898b-a468-4d12-a174-9a3f552e75bc/94bebddf-cf01-4cba-be62-993d312ee0dd"
+storage_version_token = "1791123246742503"
 content_type = "text/html"
 
 [[outputs]]
@@ -168,3 +168,31 @@ mtime_ms = 1791120373968
 storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/007d0736-a9e6-4c50-8c83-d0652ee66086/ba87d1ed-67e8-431f-acc3-0b76659a8b86"
 storage_version_token = "1791120448017868"
 content_type = "text/html"
+
+[[outputs]]
+id = "4wrFCdJYDJ36zUIKyjMT0"
+uri = "file://sinergia-infra/db-backup/snapshots/2026-10-04_13-49-28-replit-runtime.zip"
+type = "unspecified"
+title = "Backup MongoDB e PostgreSQL — Replit"
+description = "Backup del 4 ottobre 2026, con istruzioni di ripristino e checksum verificati. Contiene dati applicativi e credenziali memorizzate nei database: archivio non cifrato, da conservare privatamente."
+logical_id = "03ee75f0-c4a8-4113-8af7-cc6f227a92f6"
+content_hash = "sha256:0c78aa57a002ff835de1b00b65ece498be2f11be3e7c1085177b8b24426548f4"
+size = 136529
+mtime_ms = 1791121773989
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/03ee75f0-c4a8-4113-8af7-cc6f227a92f6/cca5166d-5e50-482f-b59f-2e8cce1c58ec"
+storage_version_token = "1791121856957887"
+content_type = "application/octet-stream"
+
+[[outputs]]
+id = "S3i7qQxHooigp5NJ2YBAm"
+uri = "file://.local/outputs/migrazione-replit-rocky-20261004-aggiornata/sinergia-replit-rocky-db.zip"
+type = "unspecified"
+title = "Ripristino Replit → Rocky — ZIP aggiornato"
+description = "Dati del 4 ottobre alle 15:49, procedura di sostituzione con backup preventivo, KJAR e verifica KIE. Archivio riservato: contiene dati e credenziali."
+logical_id = "305ffafa-b460-4388-920f-18b0772e0a49"
+content_hash = "sha256:b4f4ddcaff513cd2e064f24c28b24a20e9b93f9bec6a0fb5f66738e76098d6b1"
+size = 162381
+mtime_ms = 1791123184409
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/305ffafa-b460-4388-920f-18b0772e0a49/3b588579-d578-4a3e-83df-e863b3de28bb"
+storage_version_token = "1791123246150248"
+content_type = "application/octet-stream"

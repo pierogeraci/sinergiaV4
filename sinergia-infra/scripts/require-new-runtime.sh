@@ -19,3 +19,8 @@ set +a
 : "${SPRING_DATA_MONGODB_URI:?Missing MongoDB URL}"
 : "${SINERGIA_ENGINE_API_URL:?Explicit engine API URL required (ending in /ws-impl)}"
 export MONGODB_URI="$SPRING_DATA_MONGODB_URI"
+# Infrastructure coordinates the database restore; all backends wait before
+# compiling or opening a connection to potentially half-restored databases.
+if [[ "${SINERGIA_RESTORE_COORDINATOR:-0}" != 1 ]]; then
+  bash "$(dirname "${BASH_SOURCE[0]}")/wait-replit-restore.sh"
+fi

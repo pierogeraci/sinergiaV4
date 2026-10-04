@@ -65,6 +65,25 @@ async function main() {
       const build = await client.db('admin').command({buildInfo: 1});
       if (Number(build.version.split('.')[0]) !== (settings.expectedMajor || 8))
         fail('Versione MongoDB non supportata');
+    } else if (settings.action === 'workflow-state') {
+      const configs = await client.db('SinergiaEngine').collection('KieServerConfig')
+        .find({tenantId: settings.tenant, type: 'KIE_SERVER'}).toArray();
+      if (configs.length !== 1) fail('Configurazione KIE assente o ambigua');
+      const entities = await client.db(settings.tenant).collection('SinergiaEntityModel')
+        .find({latestVersion: {$ne: false}})
+        .project({workflows: 1, _id: 0}).toArray();
+      const requirements = new Map();
+      for (const entity of entities)
+        for (const workflow of entity.workflows || []) {
+          if (!workflow.process) continue; // unconfigured draft, no deployment requirement
+          const {container, jbpmId} = workflow.process;
+          if (typeof container !== 'string' || !container ||
+              typeof jbpmId !== 'string' || !jbpmId) fail('Workflow incompleto');
+          requirements.set(JSON.stringify([container, jbpmId]), {container, process: jbpmId});
+        }
+      // Private pipe to Python only, NEVER rendered by the CLI.
+      process.stdout.write(JSON.stringify({config: configs[0],
+        requirements: [...requirements.values()]}));
     } else if (settings.action === 'export') {
       for (const name of settings.databases) {
         const directory = path.join(settings.directory, name);
@@ -93,6 +112,8 @@ async function main() {
         const identity = doc => String(doc.tenantId) + ':' + String(doc.type);
         const byIdentity = new Map(destination.map(doc => [identity(doc), doc]));
         if (byIdentity.size !== destination.length) fail('Configurazioni tecniche duplicate');
+        if (new Set(source.map(identity)).size !== source.length)
+          fail('Configurazioni tecniche sorgente duplicate');
         if (source.some(doc => !byIdentity.has(identity(doc))))
           fail('Configurazione tecnica destinazione assente per un tenant sorgente');
         if (name === 'KieServerConfig' && !source.length)
@@ -102,8 +123,10 @@ async function main() {
           for (const field of ['url', 'username', 'password']) {
             if (typeof live[field] !== 'string' || !live[field])
               fail('Configurazione tecnica destinazione incompleta');
-            doc[field] = live[field];
           }
+          const identityFields = {_id: doc._id, tenantId: doc.tenantId, type: doc.type};
+          for (const field of Object.keys(doc)) delete doc[field];
+          Object.assign(doc, live, identityFields);
         }
         if (name === 'BusinessCentralServerConfig') {
           const known = new Set(source.map(identity));
@@ -115,6 +138,11 @@ async function main() {
             }
         }
         writeDocs(directory, name, source);
+        const info = await target.listCollections({name}).next();
+        if (!info) fail('Collection tecnica destinazione assente');
+        fs.writeFileSync(path.join(directory, name + '.metadata.json.gz'),
+          zlib.gzipSync(EJSON.stringify({options: info.options || {},
+            indexes: await target.collection(name).indexes()}, {relaxed: false})));
       }
     } else if (['restore', 'verify'].includes(settings.action)) {
       for (const [source, target] of Object.entries(settings.mapping)) {
@@ -160,7 +188,7 @@ async function main() {
     } else fail('Operazione sconosciuta');
   } finally { await client.close(); }
 }
-main().then(() => process.stdout.write('OK\n')).catch(() => {
+main().catch(() => {
   // Driver errors can contain passwords/URIs/document values.
   process.stderr.write('Operazione Mongo fallita; nessun dato riservato mostrato.\n');
   process.exitCode = 1;

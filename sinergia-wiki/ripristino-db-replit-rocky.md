@@ -1,5 +1,10 @@
 # Ripristino dei database Replit su Rocky
 
+Aggiornamento del 4 ottobre 2026: il nuovo ZIP riutilizza il backup Replit delle
+**15:49 Europe/Rome**, verificato e lasciato immutato. Non riutilizza i vecchi
+dump legacy. L'autorizzazione al ripristino una tantum su Replit resta separata
+e non è inclusa nello ZIP Rocky.
+
 ## Ambito e conseguenze
 
 Questo ZIP contiene i database applicativi aggiornati di Replit: PostgreSQL
@@ -18,6 +23,10 @@ I servizi rimangono fermi al termine, anche in caso di errore.
 la persistenza KIE/H2, timer, sessioni, repository Business Central, chiavi JWT,
 JAR o build UI. Non certifica la continuazione di workflow già attivi.
 La definizione di un processo in Mongo non equivale al suo deployment KIE.
+Il pacchetto include ora il **KJAR e POM `it.csa.sinergia:sinergia-workflows:1.0.0`**
+e un controllo del container `sinergia-workflows_1.0.0` e delle definizioni reali.
+Questo aggiunge il necessario per distribuire il processo standard mancante,
+non trasferisce istanze, task o timer già in esecuzione.
 Usare prima un clone Rocky isolato. Non usarlo per trasferire processi in corso
 senza una migrazione separata della loro persistenza.
 
@@ -41,8 +50,37 @@ conservarlo con permessi privati e non pubblicarlo in Git.
 - Nessun writer esterno, job cron o accesso SQL/Mongo diretto durante la manutenzione.
 - URL completo del Client Rocky raggiungibile dai destinatari, con `/` finale.
 
+Il backup sorgente è stato acquisito a servizi attivi: non si dichiara una
+transazione atomica fra i due database. Il suo timestamp è riportato nel manifest;
+gli aggiornamenti Replit successivi alle 15:49 non sono in questo ZIP.
+
 La procedura non installa servizi, non avvia Keycloak, non disabilita SELinux
 e non cambia porte, password DB, unità systemd o file di configurazione.
+
+## Correzioni precedenti mantenute
+
+Le configurazioni tecniche vengono lette **dal Rocky attuale al momento del
+ripristino**, non dal vecchio backup Rocky né da questo progetto:
+
+- Conservazione dei record tecnici SQL engine e SMTP dell'istanza scelta:
+  URL, porta, percorso dell'engine e credenziali corretti rimangono quelli Rocky.
+- Configurazione KIE per tenant/tipo: si mantengono tutti i campi tecnici Rocky,
+  credenziali, endpoint, indici e opzioni. Gli identificativi applicativi
+  sorgente restano conservati; duplicati o abbinamenti assenti bloccano la procedura.
+- Conservazione di Business Central Rocky, assente nel backup Replit.
+- Nessuna importazione di ruoli globali PostgreSQL, account tecnici Mongo,
+  password DB, chiavi JWT, file systemd, WAR o configurazioni del server.
+  Le correzioni SELinux e del provider locale WildFly/Business Central non
+  vengono sovrascritte. Non si disabilita SELinux.
+- Il container KIE già distribuito e funzionante **non viene eliminato,
+  sostituito o ridistribuito**. La verifica controlla anche `sinergia.ApprovalProcess`,
+  non soltanto HTTP 200 o la presenza di un nome nel form.
+
+Non sono incluse build di Client/Admin o JAR dei microservizi. In particolare,
+la correzione recente del caricamento asincrono dei nodi nell'Admin Replit è
+una modifica frontend, non un dato: per averla su Rocky serve aggiornare la
+release UI, separatamente dal ripristino dei database. Gli accessi LAN e le
+configurazioni proxy/firewall Rocky restano invariati.
 
 ## Scaricare, estrarre e verificare
 
@@ -96,7 +134,8 @@ La procedura:
    la procedura prima della sostituzione.
 4. Prepara copie dei dump. Mantiene la configurazione tecnica dell'engine
    e SMTP Rocky; SMTP viene comunque disattivato.
-5. Conserva endpoint e credenziali KIE Rocky, abbinando tenant e tipo.
+5. Conserva l'intera configurazione tecnica KIE Rocky, abbinando tenant e tipo,
+   e gli indici/opzioni delle due collection tecniche.
    Conserva Business Central Rocky, assente nei dati Replit. Rifiuta
    configurazioni KIE mancanti o ambigue: non usa credenziali Replit come fallback.
 6. Importa PostgreSQL e Mongo in database temporanei; conserva tutti gli ID.
@@ -122,6 +161,34 @@ Prima dell'avvio, verificare deployment e artefatti KIE necessari alle
 definizioni trasferite. Lo script mantiene lo stato KIE Rocky: non importa
 quello Replit e non dichiara presenti container che non ha controllato.
 Consultare i manuali di installazione/collaudo per gli artefatti mancanti.
+
+Il controllo e il recupero del precedente problema del container mancante
+sono ora inclusi. Dopo il ripristino dei database, avviare **soltanto KIE e
+Business Central** e verificare:
+
+```bash
+sudo systemctl start sinergia-test-kie.service sinergia-test-business-central.service
+sudo python3 bin/check-rocky-workflows.py --instance test
+```
+
+Lo script legge la configurazione KIE corrente dal Mongo Rocky, usa l'account
+Rocky senza mostrarlo e controlla catalogo, stato STARTED, coordinate Maven e
+definizioni dei processi richiesti dalle entità correnti. Un HTTP 200 con
+esito KIE FAILURE non è considerato successo. Nessuna istanza viene avviata.
+
+**Solo se il container standard è realmente assente**, eseguire:
+
+```bash
+sudo python3 bin/check-rocky-workflows.py --instance test --deploy-missing
+```
+
+Questo installa il KJAR/POM incluso nel repository Maven locale dell'istanza e
+distribuisce `sinergia-workflows_1.0.0`, usando l'endpoint/credenziali Rocky.
+Non sostituisce un container esistente, non sovrascrive artefatti differenti
+con le stesse coordinate e non inventa deployment per altri processi custom.
+Se il container è FAILED, punta a un altro artefatto o non espone il processo
+atteso, lasciare i servizi applicativi fermi e correggere il deployment
+localmente. Dopo il controllo positivo avviare i microservizi e le UI.
 
 Nel backup preventivo, `recovery.json` elenca i servizi precedentemente attivi.
 Riaprire prima KIE/Business Central solo se necessari e controllarne i log:
@@ -178,7 +245,9 @@ Ripristina le configurazioni SQL/Mongo originali, incluso lo stato SMTP original
 Lascia i servizi fermi.
 
 La migrazione non modifica filesystem KIE, repository Business Central o file
-di configurazione. Il ritorno sopra ripristina soltanto i database. Se dopo
+di configurazione. Il comando opzionale `check-rocky-workflows.py --deploy-missing`
+può invece aggiungere il KJAR nel repository Maven e il deployment nello stato
+KIE: annotare se è stato usato. Il ritorno sopra ripristina soltanto i database. Se dopo
 l'avvio sono cambiati anche quei file o lo stato KIE, il ritorno DB non basta:
 mantenere tutti i servizi fermi e ripristinare anche `config` e `state` dal
 backup originale con una procedura amministrativa dedicata, verificando
@@ -187,7 +256,7 @@ sopra processi attivi e non usare un backup live come certificazione.
 
 ## Limiti della verifica
 
-Il pacchetto è controllato su Replit tramite export e ripristino isolato dei
+Il pacchetto è controllato su Replit tramite ricomposizione del backup verificato e ripristino isolato dei
 database. La prova Mongo è stata eseguita su MongoDB 7 di Replit; la destinazione
 prevista è MongoDB 8 Rocky e il suo confronto viene eseguito dalla procedura
 durante il ripristino. Tale prova non sostituisce il collaudo su Rocky, i controlli di release,

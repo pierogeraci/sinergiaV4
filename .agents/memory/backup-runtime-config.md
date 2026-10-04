@@ -56,6 +56,20 @@ un backup. Gli helper storici possono completarsi pur omettendo la
 configurazione engine della nuova installazione. Le prescrizioni sotto
 descrivono lo snapshot legacy, non un backup portabile certificato per Rocky.
 
+La conservazione delle correzioni Rocky deve includere l'intero record tecnico
+KIE/Business Central e gli indici/opzioni delle relative collection, non
+soltanto URL e credenziali. Conservare gli identificativi sorgente necessari
+alle relazioni applicative e abbinare esplicitamente tenant/tipo.
+
+**Why:** un ripristino successivo non deve annullare riparazioni tecniche
+effettuate sul server dopo il precedente trasferimento.
+
+**How to apply:** leggere i valori dalla destinazione al momento della
+manutenzione; negare abbinamenti assenti o duplicati. Il KJAR incluso serve
+solo per un deployment standard realmente mancante: non ridistribuire un
+container già funzionante né sovrascrivere artefatti diversi con lo stesso GAV.
+Verificare definizioni reali e STARTED senza avviare istanze di processo.
+
 **Why:** nel confronto di portabilità lo script storico esportava ancora
 `ZoonEngine`, mentre la configurazione attiva era in `SinergiaEngine`.
 Inoltre due dump di database non dimostrano che lo stato KIE sia incluso.
@@ -66,6 +80,28 @@ solo tramite un ripristino su un'istanza isolata. Non confondere ripristino
 integrale con unione dei dati indipendentemente creati sui due ambienti.
 
 ## Snapshot legacy
+
+Per i backup del runtime nuovo mantenere un riferimento separato da quello
+legacy, senza reindirizzare gli helper storici a un formato diverso.
+
+**Why:** i vecchi restore si aspettano nomi di database, porte e file legacy;
+un puntatore condiviso potrebbe far usare un ripristino incompatibile sul
+database attivo. La richiesta di conservare i dati per il prossimo riavvio
+non autorizza il ripristino automatico.
+
+**How to apply:** preparare un backup esplicito del runtime realmente attivo,
+verificarlo senza scritture sui database applicativi e fornire una procedura
+manuale che dichiari chiaramente la sostituzione dei dati.
+
+Per Mongo preferire BSON originale con indici e opzioni delle collection,
+quando gli strumenti nativi non sono disponibili.
+
+**Why:** l'export EJSON dopo la conversione ordinaria del driver in numeri
+JavaScript può perdere la distinzione Int32/Double anche con `relaxed:false`;
+i soli documenti JSON inoltre non conservano gli indici.
+
+**How to apply:** esportare BSON grezzo dal driver e validare tutti i documenti;
+non certificare un ripristino isolato soltanto perché i checksum sono corretti.
 
 The unified legacy snapshot must keep PostgreSQL, Mongo `master`, and Mongo `ZoonEngine` together, update `snapshots/latest`, and include verified `SHA256SUMS`. Legacy helpers may read stale endpoints from env.conf.
 

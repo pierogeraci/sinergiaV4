@@ -1,0 +1,7 @@
+{
+  "snapshot": "sinergia-infra/db-backup/snapshots/2026-10-04_13-49-28-replit-runtime",
+  "sha256sums": "021141f4144bc5acef0ec833101871399d52c33eb81272c69e29029052300d2f",
+  "authorizedUtc": "2026-10-04T13:55:24Z",
+  "replaceExistingData": true,
+  "allowEmptyClusterInitialization": true
+}
