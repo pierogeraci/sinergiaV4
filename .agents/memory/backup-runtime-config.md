@@ -29,6 +29,14 @@ prerequisito dell'analisi. Distinguere dati applicativi da configurazioni
 da adattare alla destinazione; questa disponibilità non è un ordine di
 eseguire ora un ripristino sul server attivo.
 
+Replit è la sorgente dei dati più aggiornata per il trasferimento verso Rocky.
+
+**Why:** l'utente ha precisato «su replit i dati sono più aggiornati».
+
+**How to apply:** nel confronto considerare gli aggiornamenti Replit come
+sorgente del trasferimento, senza dedurre che ogni configurazione tecnica
+Replit sia corretta anche sulla destinazione Rocky.
+
 Verificare i nomi dei database effettivi del runtime prima di raccomandare
 un backup. Gli helper storici possono completarsi pur omettendo la
 configurazione engine della nuova installazione. Le prescrizioni sotto

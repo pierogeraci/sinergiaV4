@@ -42,3 +42,17 @@ mtime_ms = 1791104868377
 storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/a2dd0650-c281-461a-b533-4d3c8aa40437/fab39067-93a1-4419-8bac-f5c158d0e84d"
 storage_version_token = "1791104922040807"
 content_type = "text/html"
+
+[[outputs]]
+id = "xI0fq6ZyOIxU2vur0CYjI"
+uri = "file://.local/outputs/confronto-rocky-replit-20261004.html"
+type = "html"
+title = "Confronto Rocky–Replit: dati e riferimenti infrastrutturali"
+description = "Rapporto completo sulle 42 tabelle PostgreSQL e 38 collection MongoDB, con differenze, configurazioni da adattare e limiti del collaudo. Senza password o dati personali."
+logical_id = "794823ca-75b0-4444-abba-522dd40acb59"
+content_hash = "sha256:6865833139e128f45ad44ea682e94ed54559782e8171f5fbe486a29350b79ada"
+size = 22168
+mtime_ms = 1791108364666
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/794823ca-75b0-4444-abba-522dd40acb59/0dc5b196-5c79-4ac7-8eee-91770f7e99d9"
+storage_version_token = "1791108376693810"
+content_type = "text/html"
