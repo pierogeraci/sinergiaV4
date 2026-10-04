@@ -81,3 +81,17 @@ alle sorgenti autorizzate; aggiungere l'origine LAN alle origini consentite
 del backend corrispondente e mantenere database e microservizi su localhost.
 Non estendere questa scelta automaticamente a Business Central; distinguere
 HTTP di rete fidata da HTTPS.
+
+## Aggiornamento del codice distinto dalla migrazione dati
+
+Per aggiornare un'istanza Rocky esistente distribuire binari e UI compilati,
+non rieseguire l'installer. Conservare le impostazioni correnti della destinazione
+e separare esplicitamente rollback del codice e ripristino dei dati.
+
+**Why:** il server è già stato corretto dall'operatore; una sostituzione completa
+potrebbe annullare gli accessi LAN e le correzioni KIE/SELinux. Le normali
+sincronizzazioni all'avvio rendono un rollback dei soli file insufficiente a
+garantire il ritorno dei dati.
+
+**How to apply:** preparare backup codice e dati, riavviare soltanto i servizi
+applicativi previsti e lasciare invariati i runtime e lo stato KIE/Business Central.
