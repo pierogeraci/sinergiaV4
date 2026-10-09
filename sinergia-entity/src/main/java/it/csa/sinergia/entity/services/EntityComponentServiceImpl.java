@@ -9,6 +9,7 @@ import it.csa.sinergia.utils.exceptions.PreconditionFailedException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -91,6 +92,7 @@ public class EntityComponentServiceImpl implements EntityComponentService {
     }
 
     @Override
+    @Transactional
     public Boolean deleteEntityRelatedComponentByIdEntity(Long idEntity) {
         // Eliminazione della gerarchia delle Proprietà
         List<EntityComponent> entityComponentList = repository.getAllByIdEntityEquals(idEntity);
@@ -98,11 +100,15 @@ public class EntityComponentServiceImpl implements EntityComponentService {
             entityComponent.setIdComponentRelated(null);
             repository.save(entityComponent);
         }
+        // Hibernate may discard pending updates for entities subsequently removed.
+        // Persist the detached parent links before queuing any deletes.
+        repository.flush();
         this.deleteEntityComponentByIdEntity(idEntity);
         return Boolean.TRUE;
     }
 
     @Override
+    @Transactional
     public Boolean deleteEntityRelatedComponentByIdEntityAndComponentType(Long idEntity, String componentType) {
         // FIX (Piero Geraci): elimina solo i componenti di un certo componentType (es. "property"),
         // così la ricostruzione della sync engine-native non cancella i componenti Asset embedded
@@ -112,6 +118,7 @@ public class EntityComponentServiceImpl implements EntityComponentService {
             entityComponent.setIdComponentRelated(null);
             repository.save(entityComponent);
         }
+        repository.flush();
         for (EntityComponent entityComponent : entityComponentList) {
             this.deleteEntityComponent(entityComponent);
         }

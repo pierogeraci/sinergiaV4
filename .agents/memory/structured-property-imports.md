@@ -9,3 +9,11 @@ Per sincronizzare i gruppi strutturati, considerare autorevoli i figli annidati 
 L'utente ha confermato che, usando le definizioni annidate correnti e allineando i permessi dei figli, le proprietà strutturate diventano visibili nel Client.
 
 **How to apply:** in lettura e sincronizzazione usare l'appartenenza annidata corrente. Non bonificare o eliminare le definizioni storiche solo per rendere visibile un gruppo nel Client.
+
+## Verificare la ricostruzione con vincoli reali
+
+L'idempotenza della sincronizzazione dei gruppi va verificata anche contro PostgreSQL, con almeno due sincronizzazioni consecutive.
+
+**Why:** i test con repository in memoria avevano accettato la ricostruzione, ma il database reale ha rifiutato la cancellazione di un padre ancora referenziato. La coda di scrittura Hibernate dentro una transazione non è riprodotta da quei test.
+
+**How to apply:** verificare i collegamenti figli-padre e la configurazione risultante a ogni passaggio, lasciando attivi i vincoli; affiancare ai mock una verifica con il database reale.
