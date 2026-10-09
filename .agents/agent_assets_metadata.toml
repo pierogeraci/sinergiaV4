@@ -448,3 +448,17 @@ mtime_ms = 1791149794605
 storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/265d1380-b6d3-443d-b96f-7a2bf269a187/02e2fe52-95ae-4612-a3f5-4240c45f10d9"
 storage_version_token = "1791149817198675"
 content_type = "text/html"
+
+[[outputs]]
+id = "vJz7xjAlr5KZ8Dts16pMS"
+uri = "file://sinergia-infra/linux/out/export-db-rocky/procedura-export-db-rocky.zip"
+type = "unspecified"
+title = "Procedura esportazione database Rocky → Replit"
+description = "Script autonomo e guida completa per esportare MongoDB e PostgreSQL in un unico ZIP. Questo pacchetto non contiene dati dei database."
+logical_id = "f2b46f15-1ff0-4c12-aef0-f473cdebbc06"
+content_hash = "sha256:33b91717907baea2d17648c9eddcb22b0124255779db2e27bc1d3ce5c1b3167f"
+size = 6493
+mtime_ms = 1791530679427
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/f2b46f15-1ff0-4c12-aef0-f473cdebbc06/084cc8b2-d84c-4a6c-a521-4988847c6140"
+storage_version_token = "1791530704770343"
+content_type = "application/octet-stream"
