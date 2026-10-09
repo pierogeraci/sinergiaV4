@@ -122,6 +122,20 @@ public class ItemController {
         return new SearchDTO(rows, true, null);
     }
 
+    @GetMapping("/entity/creatable/{entityType}")
+    public boolean isEntityCreatable(
+            @RequestHeader(X_TENANT_ID) String tenantId,
+            @RequestHeader(X_GROUP_ID) String currentGroup,
+            @RequestHeader(X_ROLE_ID) String currentRole,
+            @RequestHeader(X_PROFILE_ID) String currentProfile,
+            @RequestHeader(X_USERNAME) String currentUser,
+            @PathVariable String entityType) {
+        ItemDTO draft = itemUseCase.getNewEntityCustom(entityType, null, null, null, null,
+                tenantId, createCurrentUserInfo(currentGroup, currentRole, currentProfile, currentUser));
+        return draft.getActions() != null && draft.getActions().stream()
+                .anyMatch(action -> "Salva".equalsIgnoreCase(String.valueOf(action.getActionType())));
+    }
+
     @GetMapping("/item/related")
     @Operation(summary = "Item correlati", description = "Recupera gli item correlati all'item specificato")
     @ApiResponses(value = {@ApiResponse(responseCode = CODE_201, description = "Item correlati ottenuti", content = @Content(schema = @Schema(implementation = List.class))), @ApiResponse(responseCode = CODE_409, description = DESCRIPTION_CODE_409, content = @Content(schema = @Schema(implementation = BusinessRuleViolationException.class)))})

@@ -10,9 +10,12 @@ description: Il tag è ora una risorsa tecnica interna come note e allegati; non
 direttamente su Mongo nella collection `tagInstances` senza validazione schema, esattamente
 come note e allegati.
 
-La capability runtime `tag` (visible/addable/removable) è derivata automaticamente da
-`entity.isZoonTag()` tramite `injectEntityFlagPermissions()` in `ItemService`, esattamente
-come `zoonNote` e `zoonAttachment`.
+Il flag dell'entità abilita la funzionalità tag, ma non deve concedere scrittura a un
+profilo di sola lettura. Per aggiungere o rimuovere tag è necessario che il profilo abbia
+anche campi scrivibili sull'item; senza, i tag restano soltanto visibili.
+
+**Why:** l'utente ha richiesto che la sola lettura impedisca le modifiche, anche quando
+la funzionalità tag è abilitata nell'entità.
 
 ## Campo zoonTag sull'entità
 
@@ -32,4 +35,4 @@ Note e allegati non hanno questa dipendenza: pattern replicato.
 **How to apply:**
 - Non creare una ZoonEntity "tag" nel tenant — non è più necessaria.
 - Per abilitare i tag su un'entità, attivare il checkbox `zoonTag` nell'Admin UI e pubblicare l'entità.
-- I vecchi permessi con `tagAddable: true` continuano a funzionare come fallback.
+- I flag legacy non devono aggirare il vincolo di sola lettura.

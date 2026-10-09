@@ -1689,8 +1689,13 @@ public class ItemService implements ItemUseCase {
         // senza richiedere la configurazione di tagAddable/tagRemovable nei permessi.
         if (entity.isSinergiaTag()) {
             if (!dto.getVisible().contains(TAG))  dto.addVisible(TAG);
-            if (!dto.getAddable().contains(TAG))  dto.addAddable(TAG);
-            if (!dto.getRemovable().contains(TAG)) dto.addRemovable(TAG);
+            if (!dto.getWritable().isEmpty()) {
+                if (!dto.getAddable().contains(TAG)) dto.addAddable(TAG);
+                if (!dto.getRemovable().contains(TAG)) dto.addRemovable(TAG);
+            } else {
+                dto.getAddable().remove(TAG);
+                dto.getRemovable().remove(TAG);
+            }
         }
     }
 

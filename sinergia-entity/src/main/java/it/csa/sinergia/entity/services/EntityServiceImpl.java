@@ -75,9 +75,9 @@ public class EntityServiceImpl implements EntityService {
         if (entity == null) {
             throw new NotFoundException();
         }
-        // Per entità create via engine (containerId null/vuoto) si usa il valore salvato in DB (flg_cre).
-        // Per entità JCR (containerId valorizzato) si interroga il framework per la reale abilitazione.
-        if (entity.getContainerId() != null && !entity.getContainerId().isEmpty()) {
+        // The persisted capability is necessary but not sufficient: check this user's
+        // start-policy Save action even for native entities without a container.
+        if (Constants.IS_ACTIVE.getValue().equals(entity.getCreatable())) {
             entity.setCreatable(isCreatable(entityType, entity.getContainerId()) ? Constants.IS_ACTIVE.getValue() : Constants.NOT_ACTIVE.getValue());
         }
         // Personalizzazione visibilità colonne solo se il profilo ha una personalizzazione salvata, altrimenti restituite le colonne visibili di default per l'Entità in questione
@@ -136,13 +136,9 @@ public class EntityServiceImpl implements EntityService {
     }
 
     private Boolean isCreatable(String entityType, String containerId) {
-        if (containerId != null) {
-            Map<String, Object> queryParams = new LinkedHashMap<>();
-            queryParams.put("containerId", containerId);
-            return restTemplate.getForObject(ConstantsUrl.Framework.IS_ENTITY_CREATABLE.replace("{entityType}", entityType), new HttpHeaders(), null, queryParams, Boolean.class);
-        } else {
-            return Boolean.FALSE;
-        }
+        Map<String, Object> queryParams = new LinkedHashMap<>();
+        if (containerId != null) queryParams.put("containerId", containerId);
+        return restTemplate.getForObject(ConstantsUrl.Framework.IS_ENTITY_CREATABLE.replace("{entityType}", entityType), new HttpHeaders(), null, queryParams, Boolean.class);
     }
 
 }

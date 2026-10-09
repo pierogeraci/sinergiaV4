@@ -21,6 +21,19 @@ class WeakreferenceClientContractTest {
     @InjectMocks ItemController controller;
 
     @Test
+    void creationRequiresASaveActionForTheCurrentProfile() {
+        ItemDTO draft = new ItemDTO();
+        draft.setActions(List.of());
+        when(items.getNewEntityCustom(eq("registry"), isNull(), isNull(), isNull(), isNull(),
+                eq("tenant"), anyMap())).thenReturn(draft);
+        assertFalse(controller.isEntityCreatable("tenant", "group", "role", "profile", "user", "registry"));
+        var save = new it.csa.sinergia.engine.domain.model.ItemActionDTO();
+        save.setActionType("Salva");
+        draft.setActions(List.of(save));
+        assertTrue(controller.isEntityCreatable("tenant", "group", "role", "profile", "user", "registry"));
+    }
+
+    @Test
     void postReturnsItemsEnvelopeAndSelectableReference() {
         ItemDTO item = new ItemDTO();
         item.setData(new LinkedHashMap<>(Map.of(

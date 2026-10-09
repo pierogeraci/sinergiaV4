@@ -126,6 +126,26 @@ class ItemServiceExistingItemTest {
 
     private ItemService itemService;
 
+    @Test
+    void tagCapabilityDoesNotGrantWritesToReadOnlyProfiles() {
+        SinergiaEntity entity = new SinergiaEntity();
+        entity.setSinergiaTag(true);
+        ItemPermissionsDTO permissions = new ItemPermissionsDTO();
+        permissions.addVisible("name");
+        permissions.addAddable("tag");
+        permissions.addRemovable("tag");
+        org.springframework.test.util.ReflectionTestUtils.invokeMethod(
+                itemService, "injectEntityFlagPermissions", permissions, entity);
+        org.junit.jupiter.api.Assertions.assertTrue(permissions.getVisible().contains("tag"));
+        org.junit.jupiter.api.Assertions.assertFalse(permissions.getAddable().contains("tag"));
+        org.junit.jupiter.api.Assertions.assertFalse(permissions.getRemovable().contains("tag"));
+        permissions.addWritable("name");
+        org.springframework.test.util.ReflectionTestUtils.invokeMethod(
+                itemService, "injectEntityFlagPermissions", permissions, entity);
+        org.junit.jupiter.api.Assertions.assertTrue(permissions.getAddable().contains("tag"));
+        org.junit.jupiter.api.Assertions.assertTrue(permissions.getRemovable().contains("tag"));
+    }
+
     @BeforeEach
     void setUp() {
         itemService = new ItemService(
