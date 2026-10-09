@@ -1,6 +1,7 @@
 package it.csa.sinergia.engine.domain.exception;
 
 public interface BusinessExceptionErrorCode {
+    String ENTITY_INHERITANCE_CONFLICT_ERROR_CODE = "ENTITY_INHERITANCE_CONFLICT";
 
     String RESOURCE_NOT_FOUND_ERROR_CODE = "RESOURCE_NOT_FOUND";
     String RESOURCE_NOT_FOUND_OR_DUPLICATE_CHILD_ERROR_CODE = "RESOURCE_NOT_FOUND_OR_DUPLICATE_CHILD";

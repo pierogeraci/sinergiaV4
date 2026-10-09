@@ -101,6 +101,12 @@
             }
           </mat-form-field>
         </div>
+        @if (hasBaseChanged) {
+          <p class="col-12" role="status">{{ 'form.entity.baseChangeNotice' | translate }}</p>
+        }
+        @if (saveErrorMessage) {
+          <p class="col-12 text-danger" role="alert">{{ saveErrorMessage }}</p>
+        }
       </div>
 
       <!--      Etichette Singolare -->

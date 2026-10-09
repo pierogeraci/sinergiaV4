@@ -20,6 +20,7 @@
     "entity": {
       "title": "ENTITY",
       "new-title": "New entity type",
+      "baseChangeNotice": "Saving adds missing fields from the new base. Existing fields (including those from the previous base), layouts and permissions are retained. Conflicting names block saving. Configure the new fields in layouts and permissions before using them in the Client.",
       "sync": {
         "label": "Client synchronization",
         "UNKNOWN": "Status not available",

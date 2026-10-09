@@ -53,6 +53,7 @@
     "entity": {
       "title": "ENTITY",
       "new-title": "Nuovo tipo di entità",
+      "baseChangeNotice": "Il salvataggio aggiunge i campi mancanti della nuova base. Restano i campi esistenti (anche quelli della base precedente), i layout e i permessi. I conflitti di nome bloccano il salvataggio. Configurare i nuovi campi nei layout e nei permessi prima di usarli nel Client.",
       "draw-title": "L'entità non risulta pubblicata. Si ricorda di cliccare sulla funzionalità 'Pubblica' per renderla visibile sul client.",
       "sync": {
         "label": "Sincronizzazione Client",

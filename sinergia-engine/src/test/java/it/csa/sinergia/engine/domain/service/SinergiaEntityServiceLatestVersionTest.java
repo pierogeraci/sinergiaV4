@@ -67,6 +67,7 @@ class SinergiaEntityServiceLatestVersionTest {
                 new Date(1_000));
         SinergiaEntity expectedEntity = new SinergiaEntity();
         expectedEntity.setId(currentDocument.getId());
+        expectedEntity.setStatus(SinergiaEntity.SinergiaEntityStatus.PUBLISHED);
 
         when(mongoDbOutputPort.findDocumentListByFieldEqualsTo(
                 "entityName",
@@ -98,6 +99,7 @@ class SinergiaEntityServiceLatestVersionTest {
                 new Date(1_000));
         SinergiaEntity expectedEntity = new SinergiaEntity();
         expectedEntity.setId(higherVersionDocument.getId());
+        expectedEntity.setStatus(SinergiaEntity.SinergiaEntityStatus.PUBLISHED);
 
         when(mongoDbOutputPort.findDocumentListByFieldEqualsTo(
                 "entityName",

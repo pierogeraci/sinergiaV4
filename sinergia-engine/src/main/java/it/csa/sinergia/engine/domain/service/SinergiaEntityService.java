@@ -12,6 +12,7 @@ import it.csa.sinergia.engine.domain.exception.ResourceNotFoundBusinessException
 import it.csa.sinergia.engine.domain.exception.TechnicalException;
 import it.csa.sinergia.engine.domain.model.*;
 import it.csa.sinergia.engine.domain.model.search.*;
+import it.csa.sinergia.engine.domain.utils.IncrementalEntityInheritance;
 import it.csa.sinergia.engine.infrastructure.mapper.SearchCriteriaMapper;
 import it.csa.sinergia.engine.infrastructure.mapper.SearchCriteriaPageableMapper;
 import it.csa.sinergia.engine.infrastructure.mapper.SinergiaEntityDocumentMapper;
@@ -145,9 +146,17 @@ public class SinergiaEntityService implements SinergiaEntityUseCase{
         }
 
         validateEntityForUpdate(sinergiaEntity, tenantId);
+        List<SinergiaEntity> newAncestors = alignChangedBase(sinergiaEntity, findById(sinergiaEntity.getId(), tenantId), tenantId);
 
         SinergiaEntityDocument newDocument = prepareNewVersionDocument(sinergiaEntity, tenantId, currentUser);
-        SinergiaEntityDocument oldDocument = sinergiaEntityDocumentMapper.domainObj2OutputObject(findById(sinergiaEntity.getId(), tenantId));
+        SinergiaEntityDocument oldDocument = mongoDbOutputPort.findById(sinergiaEntity.getId(), tenantId,
+                COLLECTION_NAME, SinergiaEntityDocument.class).orElseThrow(() ->
+                new ResourceNotFoundBusinessException("SinergiaEntity not found with id: " + sinergiaEntity.getId(),
+                        RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE));
+        oldDocument.setLatestVersion(false);
+        oldDocument.setEndDate(Date.from(Instant.now()));
+        oldDocument.setModificationUser(currentUser);
+        oldDocument.setModificationDate(Date.from(Instant.now()));
 
         updateEntityHierarchy(sinergiaEntity, newDocument.getId(), tenantId, currentUser);
         updateAssociations(sinergiaEntity, newDocument.getId(), tenantId, currentUser);
@@ -157,6 +166,7 @@ public class SinergiaEntityService implements SinergiaEntityUseCase{
         SinergiaEntityDocument saved = mongoDbOutputPort.save(newDocument, tenantId, COLLECTION_NAME);
 
         SinergiaEntity updatedSinergiaEntity = findById(saved.getId(), tenantId);
+        reconcileBaseHierarchy(updatedSinergiaEntity, newAncestors, tenantId, currentUser);
         publishEvent(updatedSinergiaEntity, "/updatedSinergiaEntity", "SinergiaEntityUpdated", tenantId, currentUser);
 
         return updatedSinergiaEntity;
@@ -186,15 +196,18 @@ public class SinergiaEntityService implements SinergiaEntityUseCase{
         if (sinergiaEntity.getShowInClientCatalog() == null) {
             sinergiaEntity.setShowInClientCatalog(existingDocument.get().getShowInClientCatalog());
         }
+        List<SinergiaEntity> newAncestors = alignChangedBase(sinergiaEntity,
+                sinergiaEntityDocumentMapper.outputObj2DomainObj(existingDocument.get()), tenantId);
 
         SinergiaEntityDocument document = sinergiaEntityDocumentMapper.domainObj2OutputObject(sinergiaEntity);
 
-        if (sinergiaEntity.getParentId() != null) {
+        if (sinergiaEntity.getParentId() != null && sinergiaEntity.getTemplateHtml() == null) {
             SinergiaEntity sinergiaEntityParent = findById(sinergiaEntity.getParentId(), tenantId);
             sinergiaEntity.setTemplateHtml(sinergiaEntityParent.getTemplateHtml());
         } else if (sinergiaEntity.getTemplateHtml() == null) {
             sinergiaEntity.setTemplateHtml(SinergiaEntity.SinergiaEntityTemplate.ENTITY);
         }
+        document.setTemplateHtml(sinergiaEntity.getTemplateHtml().name());
         document.setCreationDate(existingDocument.get().getCreationDate());
         document.setCreationUser(existingDocument.get().getCreationUser());
         document.setModificationUser(currentUser);
@@ -205,11 +218,81 @@ public class SinergiaEntityService implements SinergiaEntityUseCase{
 
         SinergiaEntityDocument saved = mongoDbOutputPort.save(document, tenantId, COLLECTION_NAME);
         SinergiaEntity updatedSinergiaEntity = findById(saved.getId(), tenantId);
+        reconcileBaseHierarchy(updatedSinergiaEntity, newAncestors, tenantId, currentUser);
 
 //            TODO: Controllare type e sourceUri se passarli come parametri
         eventOutputPort.publishAndPersist(new RegisterSinergiaEntityEvent(this, updatedSinergiaEntity, "/updatedSinergiaEntity", "SinergiaEntityUpdated", tenantId, currentUser));
 
         return updatedSinergiaEntity;
+    }
+
+    /** Validate and build the whole plan before any relationship/document is written. */
+    private List<SinergiaEntity> alignChangedBase(SinergiaEntity incoming, SinergiaEntity persisted, String tenantId) {
+        if (Objects.equals(incoming.getParentId(), persisted.getParentId())) return null;
+        List<SinergiaEntity> ancestors = new ArrayList<>();
+        Set<String> visited = new HashSet<>();
+        visited.add(persisted.getEntityName());
+        ObjectId parentId = incoming.getParentId();
+        while (parentId != null) {
+            SinergiaEntity referenced = findById(parentId, tenantId);
+            SinergiaEntity current = findByNameLastVersionAnyStatus(referenced.getEntityName(), tenantId);
+            if (!visited.add(current.getEntityName())) {
+                throw new BusinessRuleViolationException("Il tipo base crea un ciclo di eredità: "
+                        + current.getEntityName(), ENTITY_INHERITANCE_CONFLICT_ERROR_CODE);
+            }
+            ancestors.add(current);
+            parentId = current.getParentId();
+        }
+        SinergiaEntity base = ancestors.isEmpty() ? null : ancestors.get(0);
+        IncrementalEntityInheritance.align(incoming, persisted, base);
+        // Omitted configuration is not permission/layout inheritance from the new base.
+        incoming.setPermissions(retainConfiguration(incoming.getPermissions(), persisted.getPermissions(), SinergiaPermission::getId));
+        incoming.setLayouts(retainConfiguration(incoming.getLayouts(), persisted.getLayouts(), SinergiaLayout::getId));
+        incoming.setPolicies(retainConfiguration(incoming.getPolicies(), persisted.getPolicies(), SinergiaPolicy::getId));
+        if (incoming.getTemplateHtml() == null) incoming.setTemplateHtml(persisted.getTemplateHtml());
+        if (incoming.getDefaultLayoutId() == null) incoming.setDefaultLayoutId(persisted.getDefaultLayoutId());
+        incoming.setParentId(base == null ? null : base.getId());
+        return ancestors;
+    }
+
+    private <T> ArrayList<T> retainConfiguration(List<T> incoming, List<T> persisted,
+                                                java.util.function.Function<T, ObjectId> id) {
+        if (incoming == null && persisted == null) return null;
+        Map<ObjectId, T> result = new LinkedHashMap<>();
+        if (incoming != null) incoming.forEach(value -> result.put(id.apply(value), value));
+        if (persisted != null) persisted.forEach(value -> result.putIfAbsent(id.apply(value), value));
+        return new ArrayList<>(result.values());
+    }
+
+    /** Transfer the entire descendant subtree, including inherited ancestor memberships. */
+    private void reconcileBaseHierarchy(SinergiaEntity entity, List<SinergiaEntity> ancestors,
+                                        String tenantId, String user) {
+        if (ancestors == null) return;
+        Set<ObjectId> subtree = new LinkedHashSet<>();
+        subtree.add(entity.getId());
+        List<ObjectId> children = resolveHierarchy(entity, tenantId, user).getChildrenIds();
+        if (children != null) subtree.addAll(children);
+        Set<ObjectId> desired = new HashSet<>();
+        for (SinergiaEntity ancestor : ancestors) {
+            desired.add(resolveHierarchy(ancestor, tenantId, user).getId());
+        }
+        for (SinergiaEntityHierarchyList relation : sinergiaEntityHierarchyListUseCase.findByChildId(entity.getId(), tenantId)) {
+            if (!desired.contains(relation.getId())) {
+                for (ObjectId descendant : subtree) {
+                    if (relation.getChildrenIds().contains(descendant)) {
+                        sinergiaEntityHierarchyListUseCase.removeChild(relation.getId(), descendant, tenantId, user);
+                    }
+                }
+            }
+        }
+        for (SinergiaEntity ancestor : ancestors) {
+            SinergiaEntityHierarchyList relation = resolveHierarchy(ancestor, tenantId, user);
+            for (ObjectId descendant : subtree) {
+                if (!relation.getChildrenIds().contains(descendant)) {
+                    sinergiaEntityHierarchyListUseCase.addChild(relation.getId(), descendant, tenantId, user);
+                }
+            }
+        }
     }
 
     /**
@@ -998,18 +1081,19 @@ public class SinergiaEntityService implements SinergiaEntityUseCase{
     }
 
     private SinergiaEntityDocument prepareNewVersionDocument(SinergiaEntity sinergiaEntity, String tenantId, String currentUser) {
-        if (sinergiaEntity.getParentId() != null) {
+        if (sinergiaEntity.getParentId() != null && sinergiaEntity.getTemplateHtml() == null) {
             SinergiaEntity parent = findById(sinergiaEntity.getParentId(), tenantId);
             sinergiaEntity.setTemplateHtml(parent.getTemplateHtml());
         } else if (sinergiaEntity.getTemplateHtml() == null) {
             sinergiaEntity.setTemplateHtml(SinergiaEntity.SinergiaEntityTemplate.ENTITY);
         }
 
-        SinergiaEntityDocument previous = sinergiaEntityDocumentMapper.domainObj2OutputObject(findById(sinergiaEntity.getId(), tenantId));
-        previous.setModificationUser(currentUser);
-        previous.setModificationDate(Date.from(Instant.now()));
-        previous.setLatestVersion(false);
-        previous.setEndDate(Date.from(Instant.now())); // chiude la versione precedente: evita accumulo di duplicati con endDate=null
+        // Version metadata is not exposed by the domain mapper; read the persisted
+        // document or every successive update starts again at version 1.
+        SinergiaEntityDocument previous = mongoDbOutputPort.findById(sinergiaEntity.getId(), tenantId,
+                COLLECTION_NAME, SinergiaEntityDocument.class).orElseThrow(() ->
+                new ResourceNotFoundBusinessException("SinergiaEntity not found with id: " + sinergiaEntity.getId(),
+                        RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE));
 
         SinergiaEntityDocument document = sinergiaEntityDocumentMapper.domainObj2OutputObject(sinergiaEntity);
         document.setId(new ObjectId());
@@ -1181,9 +1265,18 @@ public class SinergiaEntityService implements SinergiaEntityUseCase{
     }
 
     private void updateProperties(SinergiaEntity oldEntity, ObjectId newId, String tenantId, String currentUser) {
-        if (oldEntity.getProperties() == null) return;
-
-        for (SinergiaProperty property : oldEntity.getProperties()) {
+        Map<ObjectId, SinergiaProperty> properties = new LinkedHashMap<>();
+        if (oldEntity.getProperties() != null) {
+            oldEntity.getProperties().forEach(p -> properties.put(p.getId(), p));
+        }
+        if (oldEntity.getStructuredProperties() != null) {
+            oldEntity.getStructuredProperties().forEach(group -> {
+                if (group.getProperties() != null) {
+                    group.getProperties().forEach(p -> properties.put(p.getId(), p));
+                }
+            });
+        }
+        for (SinergiaProperty property : properties.values()) {
             Property2Entity relation = property2EntityUseCase.findByPropertyId(property.getId(), tenantId);
             if (relation.getEntityIds().contains(oldEntity.getId()) && !oldEntity.getId().equals(newId)) {
                 property2EntityUseCase.removeEntityFromProperty(relation.getId(), oldEntity.getId(), tenantId, currentUser);

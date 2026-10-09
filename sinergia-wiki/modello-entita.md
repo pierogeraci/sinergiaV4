@@ -2,6 +2,9 @@
 
 [Indice](README.md) · [Istanze e versioni](modello-runtime.md) · [Sicurezza](sicurezza-identita.md)
 
+Per l’allineamento incrementale dei campi di un’entità esistente, vedere
+[Cambio del tipo base](cambio-tipo-base-entita.md).
+
 ## Aggregate di configurazione
 
 `SinergiaEntity` descrive il **modello** di una pratica, documento, nota o

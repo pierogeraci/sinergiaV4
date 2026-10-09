@@ -5,6 +5,7 @@ import {ActivatedRoute, Router} from '@angular/router';
 
 // component
 import {WidgetIconInfoComponent} from './components/widget-icon-info/widget-icon-info.component';
+import {entityBaseId, inheritanceConflictMessage} from '../../models/entity-base-selection';
 import {
   WidgetConfirmDialogComponent
 } from '../../../shared/components/widget-confirm-dialog/widget-confirm-dialog.component';
@@ -236,14 +237,17 @@ export class WidgetEntityFormComponent implements OnInit, OnDestroy {
    * Save Entity
    */
   saveEntity(): void {
+    this.saveErrorMessage = null;
     // no delete system entity
     if(this.entityObj?.systemEntity) return;
 
     const entityObj: IEntity = {
       custom: true,
       entityName: this.entityForm.get('entityName').value,
-      parentId: (this.entityForm.get('parentId').value)?.id,
-      parentDisplayName: (this.entityForm.get('parentId').value)?.entityName,
+      parentId: this.selectedParentId,
+      parentDisplayName: this.selectedParentId
+        ? (this.entityForm.get('parentId').value)?.entityName ?? this.entityObj?.parentDisplayName
+        : null,
       labelSingleIT: this.entityForm.get('labelSingleIT').value,
       labelSingleEN: this.entityForm.get('labelSingleEN').value,
       labelMultiIT: this.entityForm.get('labelMultiIT').value,
@@ -296,6 +300,7 @@ export class WidgetEntityFormComponent implements OnInit, OnDestroy {
           },
           error: (error: any) => {
             this.isLoading = false;
+            this.saveErrorMessage = inheritanceConflictMessage(error);
             // visualizzazione errore gestito nel service
           }
         });
@@ -324,8 +329,18 @@ export class WidgetEntityFormComponent implements OnInit, OnDestroy {
    * @param {string} parentId
    * @returns boolean
    */
-  compareEntities = (record: IEntity, parentId: string): boolean => {
-    return record.id === parentId;
+  compareEntities = (record: IEntity, parent: string | IEntity): boolean => {
+    return record?.id === (typeof parent === 'string' ? parent : parent?.id);
+  }
+
+  get selectedParentId(): string | null {
+    return entityBaseId(this.entityForm.get('parentId').value);
+  }
+
+  saveErrorMessage: string | null = null;
+
+  get hasBaseChanged(): boolean {
+    return !!this.idEntity && this.selectedParentId !== (this.entityObj?.parentId ?? null);
   }
 
   /**
