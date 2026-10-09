@@ -7,10 +7,12 @@ Il sorgente originale della libreria condivisa si trova su un GitLab privato e n
 
 **Vincolo:** la libreria locale è uno stub ricostruito dagli import dei servizi legacy, non una copia verificata del sorgente originale.
 
-**Regola per ogni riavvio dei microservizi:**
-```bash
-cd /home/runner/workspace/sinergia-utils && mvn -s ../maven-settings.xml clean install -DskipTests -q
-```
+**Regola per ogni riavvio dei microservizi:** garantire la presenza della libreria
+prima di compilare i consumatori, anche dopo la ricreazione della cache Maven.
+L'installazione manuale una tantum non basta: il bootstrap ordinario deve
+ricostruire automaticamente l'artefatto mancante con mutua esclusione fra
+workflow concorrenti (vedere [bootstrap Replit](replit-infra-bootstrap.md)).
+
 Installare `sinergia-utils` nel repository Maven locale prima di compilare i consumatori; non è disponibile su Maven Central.
 
 **Why:** `zoon-utils` è una libreria interna non pubblicata su Maven Central, quindi i microservizi non possono compilare da un repository pulito finché lo stub non è installato localmente.

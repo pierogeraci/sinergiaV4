@@ -24,3 +24,4 @@ export MONGODB_URI="$SPRING_DATA_MONGODB_URI"
 if [[ "${SINERGIA_RESTORE_COORDINATOR:-0}" != 1 ]]; then
   bash "$(dirname "${BASH_SOURCE[0]}")/wait-replit-restore.sh"
 fi
+bash "$(dirname "${BASH_SOURCE[0]}")/ensure-replit-maven-artifacts.sh"

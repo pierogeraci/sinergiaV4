@@ -91,3 +91,15 @@ suo artefatto sia disponibile dopo il riavvio.
 **How to apply:** rispettare l'ordine libreria condivisa → KJAR → servizi;
 verificare il catalogo KIE e lo stato STARTED effettivo dopo l'avvio, senza
 inizializzare né ripristinare i database per risolvere dipendenze mancanti.
+
+Il bootstrap ordinario deve gestire una cache Maven locale vuota, non soltanto
+un'installazione manuale una tantum. Serializzare la ricostruzione degli artefatti
+interni fra workflow concorrenti e bloccare l'avvio se non riesce.
+
+**Why:** l'installazione manuale aveva riavviato correttamente i servizi, ma alla
+successiva ricreazione della cache il login era nuovamente irraggiungibile. Una
+verifica positiva delle porte non garantisce il riavvio in un ambiente ricreato.
+
+**How to apply:** controllare i prerequisiti Maven prima dei consumatori e di KIE;
+avviare l'Engine dopo la disponibilità degli altri backend, affinché la sua
+sincronizzazione iniziale non fallisca per servizi ancora spenti.
