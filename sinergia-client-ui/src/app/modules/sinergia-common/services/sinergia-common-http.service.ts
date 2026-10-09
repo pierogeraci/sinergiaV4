@@ -58,7 +58,8 @@ export class SinergiaCommonHttpService {
 
     // add params to the header
     let headers = new HttpHeaders();
-    headers = headers.append('itemJCRUUID', !!payload.itemJCRUUID ? payload.itemJCRUUID : '' );
+    headers = headers.append('itemId', payload.itemJCRUUID || '');
+    headers = headers.append('collectionName', payload.entityType);
     headers = headers.append('entityType', payload.entityType);
     headers = headers.append('propertyNameList', payload.propertyNameList);
 

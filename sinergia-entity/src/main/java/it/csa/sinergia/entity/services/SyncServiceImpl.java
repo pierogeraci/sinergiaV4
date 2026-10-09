@@ -261,7 +261,9 @@ public class SyncServiceImpl implements SyncService {
             formConfig.setType(type);
             formConfig.setStyle("col-xs-12 col-sm-12 col-md-6 col-lg-6");
             formConfig.setCreatableAction(Constants.NOT_ACTIVE.getValue());
-            formConfig.setValuesFromList(Constants.NOT_ACTIVE.getValue());
+            String optionSource = stringOrDefault(property.get("option"), "none");
+            boolean hasOptions = "string".equalsIgnoreCase(optionSource) || "rule".equalsIgnoreCase(optionSource);
+            formConfig.setValuesFromList(hasOptions ? Constants.IS_ACTIVE.getValue() : Constants.NOT_ACTIVE.getValue());
             formConfig.setValidator(validator);
             formConfig.setLabelMultilingual(labelJson);
             formConfig.setPlaceholderMultilingual(placeholderJson);
@@ -269,6 +271,8 @@ public class SyncServiceImpl implements SyncService {
 
             EntityComponentWidget widget = new EntityComponentWidget();
             widget.setType(widgetType);
+            widget.setAvailableValuesType(hasOptions ? optionSource : null);
+            widget.setAvailableValuesString(stringOrDefault(property.get("stringValue"), null));
             widget.setDatePattern(stringOrDefault(property.get("datePattern"), null));
             widget = entityComponentWidgetService.saveEntityComponentWidget(widget);
 

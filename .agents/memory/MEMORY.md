@@ -54,6 +54,7 @@
 - [Ciclo di import spec Angular](angular-spec-import-cycle.md) — errore TDZ nelle spec che importano file profondi: mettere zoon.module come primo import.
 - [Spec Angular e bootstrap](admin-ui-spec-bootstrap.md) — bootstrap implicito nei test dei front-end; --include non isola la compilazione TypeScript delle spec.
 - [Campi di configurazione morti](dead-configuration-fields.md) — campo in Admin UI salvato ma mai messo nel DTO: cercarlo prima di costruire aggiramenti; attivarlo cambia i dati esistenti.
+- [Chiavi delle tendine](available-option-keys.md) — preservare i valori letterali legacy; estrarre codici dalle etichette richiede una migrazione concordata.
 - [Preferiti server-owned](favorites-server-owned.md) — lista per-profilo persistita, flag scalare esposto: ogni save generico deve ripristinare il valore persistito o cancella i preferiti altrui.
 - [Permessi virtuali (tag)](virtual-permissions-tag.md) — nomi che il Client cerca ma non sono componenti: flag sul permesso, risolti dopo Policy/ACE e applicati anche in scrittura.
 - [Versione entità ritirata](retired-entity-version-resolution.md) — l'id definizione salvato sull'item può non risolvere: ricadere sul nome, lista vuota invece di 404; lookup che lanciano vanificano i null-guard.

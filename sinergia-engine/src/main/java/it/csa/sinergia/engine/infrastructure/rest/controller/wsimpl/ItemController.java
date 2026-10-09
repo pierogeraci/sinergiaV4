@@ -110,7 +110,7 @@ public class ItemController {
             @RequestHeader(X_USERNAME) String currentUser,
             @RequestParam String entityType,
             @RequestParam String propertyNameList,
-            @RequestParam String itemId,
+            @RequestParam(required = false) String itemId,
             @RequestParam String collectionName) throws CompileException, ClassNotFoundException, InvocationTargetException, NoSuchMethodException, InstantiationException, IllegalAccessException {
         Map<String, Object> currentUserInfo = createCurrentUserInfo(currentGroup, currentRole, currentProfile, currentUser);
         return itemUseCase.getPropertiesAvailableValues(entityType, propertyNameList.split(","), itemId, tenantId, collectionName, currentUserInfo);

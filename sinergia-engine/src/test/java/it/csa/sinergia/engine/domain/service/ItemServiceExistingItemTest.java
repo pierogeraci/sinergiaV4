@@ -63,9 +63,39 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @ExtendWith(MockitoExtension.class)
 class ItemServiceExistingItemTest {
+    @Test
+    void newItemOptionsNeedNoPersistedItemAndRespectVisibleRequestedFields() throws Exception {
+        ItemService service = org.mockito.Mockito.spy(itemService);
+        SinergiaEntity entity = new SinergiaEntity();
+        entity.setEntityName(ENTITY_NAME);
+        SinergiaProperty property = new SinergiaProperty();
+        property.setPropertyName("subjectType");
+        property.setWidget(SinergiaProperty.ZoonPropertyWidget.COMBOBOX);
+        property.setType(SinergiaProperty.ZoonPropertyType.STRING);
+        property.setOption(SinergiaProperty.ZoonPropertyOption.STRING);
+        property.setStringValue("PAI (PA Italiana),PAE (PA Estera)");
+        entity.setProperties(new ArrayList<>(List.of(property)));
+        when(sinergiaEntityUseCase.findByNameLastVersion(ENTITY_NAME, TENANT_ID)).thenReturn(entity);
+        ItemDTO draft = new ItemDTO();
+        ItemPermissionsDTO permissions = new ItemPermissionsDTO();
+        permissions.addVisible("subjectType");
+        draft.setPermissions(permissions);
+        org.mockito.Mockito.doReturn(draft).when(service).getNewEntityCustom(
+                ENTITY_NAME, null, null, null, null, TENANT_ID, CURRENT_USER_INFO);
+        assertEquals(2, service.getPropertiesAvailableValues(ENTITY_NAME, new String[]{"subjectType"},
+                null, TENANT_ID, ENTITY_NAME, CURRENT_USER_INFO).get("subjectType").size());
+        assertTrue(service.getPropertiesAvailableValues(ENTITY_NAME, new String[]{"other"},
+                "", TENANT_ID, ENTITY_NAME, CURRENT_USER_INFO).isEmpty());
+        permissions.setVisible(List.of());
+        assertTrue(service.getPropertiesAvailableValues(ENTITY_NAME, new String[]{"subjectType"},
+                null, TENANT_ID, ENTITY_NAME, CURRENT_USER_INFO).isEmpty());
+        org.mockito.Mockito.verifyNoInteractions(mongoDbOutputPort, ruleUseCase);
+    }
 
     private static final String TENANT_ID = "tenant";
     private static final String ENTITY_NAME = "Documento";

@@ -126,6 +126,8 @@ public class SinergiaEntityListener implements SinergiaAsyncEventListener<Regist
             propertyMap.put("type", property.getType() != null ? property.getType().name().toLowerCase() : "string");
             propertyMap.put("widget", property.getWidget() != null ? property.getWidget().name().toLowerCase() : "textbox");
             propertyMap.put("validator", property.getValidator());
+            propertyMap.put("option", property.getOption() == null ? "none" : property.getOption().name().toLowerCase());
+            propertyMap.put("stringValue", property.getStringValue());
             propertyMap.put("datePattern", property.getDatePattern());
             propertyMap.put("searchable", property.isSearchable());
             propertyMap.put("tableColumn", property.isTableColumn());

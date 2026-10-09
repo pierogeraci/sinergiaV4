@@ -1075,20 +1075,30 @@ public class ItemService implements ItemUseCase {
 
     @Override
     public LinkedHashMap<String, List<Object>> getPropertiesAvailableValues(String entityType, String[] split, String itemId, String tenantId, String collectionName, Map<String, Object> currentUserInfo) throws CompileException, ClassNotFoundException, InvocationTargetException, NoSuchMethodException, InstantiationException, IllegalAccessException {
-        ItemDocument itemDocument = getItemDocument(itemId, tenantId, collectionName);
-        SinergiaEntity sinergiaEntity = sinergiaEntityUseCase.findById(itemDocument.getSinergiaEntityModelId(), tenantId);
-
-        List<String> propertyListFromPermissionList = zoonPolicyUseCase.getPropertyListFromPolicyList(sinergiaEntity.getPolicies(), currentUserInfo, tenantId);
-
-        List<SinergiaProperty> zoonPropertyList = propertyListFromPermissionList.stream().map(propertyName -> zoonPropertyUseCase.findByName(propertyName, sinergiaEntity.getId(), tenantId)).toList();
-
-        List<SinergiaProperty> propertyList = zoonPropertyList.stream().filter(property -> property.getWidget().equals(COMBOBOX) || property.getWidget().equals(AUTOCOMPLETE)).toList();
+        SinergiaEntity sinergiaEntity;
+        ItemPermissionsDTO permissions;
+        if (itemId == null || itemId.isBlank()) {
+            sinergiaEntity = sinergiaEntityUseCase.findByNameLastVersion(entityType, tenantId);
+            permissions = getNewEntityCustom(entityType, null, null, null, null, tenantId, currentUserInfo).getPermissions();
+        } else {
+            ItemDocument item = getItemDocument(itemId, tenantId, collectionName);
+            SinergiaEntity original = sinergiaEntityUseCase.findById(item.getSinergiaEntityModelId(), tenantId);
+            sinergiaEntity = sinergiaEntityUseCase.findByNameLastVersion(original.getEntityName(), tenantId);
+            permissions = getEffectiveItemPermissions(itemId, tenantId, collectionName, currentUserInfo);
+        }
+        List<String> requested = Arrays.stream(split).map(String::trim).toList();
+        List<SinergiaProperty> propertyList = sinergiaEntity.getProperties().stream()
+                .filter(property -> requested.contains(property.getPropertyName()))
+                .filter(property -> permissions != null && permissions.getVisible() != null
+                        && permissions.getVisible().contains(property.getPropertyName()))
+                .filter(property -> COMBOBOX.equals(property.getWidget()) || AUTOCOMPLETE.equals(property.getWidget()))
+                .toList();
 
         LinkedHashMap<String, List<Object>> propertiesAvailableValuesMap = new LinkedHashMap<>();
         for (SinergiaProperty property : propertyList) {
             SinergiaProperty.ZoonPropertyOption propertyOption = property.getOption();
             if (property.getType().equals(WEAKREFERENCE)) {
-                if (propertyOption.equals(RULE)) {
+                if (RULE.equals(propertyOption)) {
                     List<Object> ruleResponse = getRuleResponse(tenantId, property);
                     List<Object> itemMapList = new ArrayList<>();
                     for (Object itemObj : ruleResponse) {
@@ -1108,11 +1118,13 @@ public class ItemService implements ItemUseCase {
                     propertiesAvailableValuesMap.put(property.getPropertyName(), itemMapList);
                 }
             } else {
-                if (propertyOption.equals(STRING)) {
-                    propertiesAvailableValuesMap.put(property.getPropertyName(), Arrays.stream(property.getStringValue().split(",")).map(String::trim).collect(Collectors.toList()));
-                } else if (propertyOption.equals(RULE)) {
+                if (STRING.equals(propertyOption)) {
+                    propertiesAvailableValuesMap.put(property.getPropertyName(),
+                            it.csa.sinergia.engine.domain.utils.AvailableOptions.fromString(property.getStringValue()));
+                } else if (RULE.equals(propertyOption)) {
                     List<Object> ruleResponse = getRuleResponse(tenantId, property);
-                    propertiesAvailableValuesMap.put(property.getPropertyName(), ruleResponse);
+                    propertiesAvailableValuesMap.put(property.getPropertyName(),
+                            ruleResponse.stream().map(it.csa.sinergia.engine.domain.utils.AvailableOptions::normalize).toList());
                 }
             }
         }

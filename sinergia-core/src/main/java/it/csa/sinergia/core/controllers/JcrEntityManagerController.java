@@ -536,7 +536,7 @@ public class JcrEntityManagerController {
     @Operation(description = ConstantsDoc.METHOD_GET_AVAILABLE_VALUES)
     public ResponseEntity<Object> findAvailableValuesByFilters(@Parameter(description = ConstantsDoc.FIELD_PROPERTY_NAME_LIST, required = true) @RequestHeader() String propertyNameList,
                                                                @Parameter(description = ConstantsDoc.FIELD_ENTITY_TYPE, required = true) @RequestHeader() String entityType,
-                                                               @Parameter(description = ConstantsDoc.FIELD_ITEM_JCR_UUID) @RequestHeader() String itemId,
+                                                               @Parameter(description = ConstantsDoc.FIELD_ITEM_JCR_UUID) @RequestHeader(required = false) String itemId,
                                                                @Parameter(description = ConstantsDoc.COLLECTION_NAME, required = true) @RequestHeader() String collectionName) {
         return new ResponseEntity<>(service.findAvailableValuesByFilters(entityType, propertyNameList, itemId, collectionName), HttpStatus.OK);
     }
