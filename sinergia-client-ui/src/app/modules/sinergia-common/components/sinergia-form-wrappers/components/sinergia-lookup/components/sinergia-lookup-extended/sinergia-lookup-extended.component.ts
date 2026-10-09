@@ -395,6 +395,12 @@ export class SinergiaLookupExtendedComponent extends SinergiaBaseFieldComponent 
             return Object.assign(prop, elem.entityComponentTableConfig);
           }), 'name');
 
+    // A reference must remain identifiable even when no lookup columns are configured.
+    if (Object.keys(this.lookup.tableConfig).length === 0) {
+      this.lookup.tableConfig = {
+        repr: {name: 'repr', type: 'string', labelMultilingual: {it: 'Riferimento', en: 'Reference'}}
+      } as any;
+    }
     this.lookup.displayedColumns =
       (Object.values(this.lookup.tableConfig) as any)
         .map(elem => elem.name);

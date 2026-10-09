@@ -268,7 +268,28 @@ public class SyncServiceImpl implements SyncService {
             formConfig.setType(type);
             formConfig.setStyle(structure ? "col-xs-12 col-sm-12 col-md-12 col-lg-12" : "col-xs-12 col-sm-12 col-md-6 col-lg-6");
             formConfig.setChangeEventListenerCode(stringOrDefault(property.get("listener"), null));
-            formConfig.setCreatableAction(Constants.NOT_ACTIVE.getValue());
+            formConfig.setCreatableAction(Boolean.TRUE.equals(property.get("createAction"))
+                    ? Constants.IS_ACTIVE.getValue() : Constants.NOT_ACTIVE.getValue());
+            if ("weakreference".equals(type)) {
+                Object targets = property.get("entityReferenceList");
+                if (!(targets instanceof List)) {
+                    throw new IllegalArgumentException("Missing weakreference targets for " + name);
+                }
+                List<String> targetNames = new ArrayList<>();
+                for (Object target : (List<?>) targets) {
+                    Object targetName = target instanceof Map ? ((Map<?, ?>) target).get("name") : null;
+                    if (!(targetName instanceof String) || ((String) targetName).isBlank()) {
+                        throw new IllegalArgumentException("Invalid weakreference target for " + name);
+                    }
+                    targetNames.add((String) targetName);
+                }
+                formConfig.setAdditionalData(String.join(",", targetNames));
+                if ("autocomplete".equals(widgetType)) {
+                    widgetType = Boolean.TRUE.equals(property.get("multipleLookup"))
+                            ? ConstantsParameters.PROPERTY_TYPE_LOOKUP_MULTIPLE
+                            : ConstantsParameters.PROPERTY_TYPE_LOOKUP_SINGLE;
+                }
+            }
             String optionSource = stringOrDefault(property.get("option"), "none");
             boolean hasOptions = "string".equalsIgnoreCase(optionSource) || "rule".equalsIgnoreCase(optionSource);
             formConfig.setValuesFromList(hasOptions ? Constants.IS_ACTIVE.getValue() : Constants.NOT_ACTIVE.getValue());
@@ -285,7 +306,7 @@ public class SyncServiceImpl implements SyncService {
             widget = entityComponentWidgetService.saveEntityComponentWidget(widget);
 
             EntityComponentTableConfig tableConfig = null;
-            if (!structure && (tableColumn || parent != null)) {
+            if (!structure && (tableColumn || parent != null || Boolean.TRUE.equals(property.get("lookupTableColumn")))) {
                 // La prima colonna tableColumn=true diventa tipo 'link': cliccando su di essa
                 // il Client UI naviga al form di dettaglio/modifica dell'item.
                 boolean isLinkColumn = parent == null && !linkColumnAssigned;
@@ -297,8 +318,9 @@ public class SyncServiceImpl implements SyncService {
                 tableConfig.setOrder(componentOrder);
                 tableConfig.setType(tableType);
                 tableConfig.setSortable(sortable ? Constants.IS_ACTIVE.getValue() : Constants.NOT_ACTIVE.getValue());
-                tableConfig.setEntityTableColumn(parent == null ? Constants.IS_ACTIVE.getValue() : Constants.NOT_ACTIVE.getValue());
-                tableConfig.setLookupTableColumn(Constants.NOT_ACTIVE.getValue());
+                tableConfig.setEntityTableColumn(parent == null && tableColumn ? Constants.IS_ACTIVE.getValue() : Constants.NOT_ACTIVE.getValue());
+                tableConfig.setLookupTableColumn(Boolean.TRUE.equals(property.get("lookupTableColumn"))
+                        ? Constants.IS_ACTIVE.getValue() : Constants.NOT_ACTIVE.getValue());
                 tableConfig.setVisible(Constants.IS_ACTIVE.getValue());
                 tableConfig.setHidden(Constants.NOT_ACTIVE.getValue());
                 tableConfig.setLabelMultilingual(labelJson);
@@ -315,7 +337,7 @@ public class SyncServiceImpl implements SyncService {
             component.setLabelMultilingual(labelJson);
             component.setComponentType(ConstantsParameters.COMPONENT_TYPE_PROPERTY);
             component.setType(type);
-            component.setFilters(new ArrayList<>().toString());
+            component.setFilters(stringOrDefault(property.get("filters"), "[]"));
             component.setMulteplicity(Boolean.TRUE.equals(property.get("multiple")) ? 9L : 1L);
             component.setSearchable(searchable ? Constants.IS_ACTIVE.getValue() : Constants.NOT_ACTIVE.getValue());
             component.setIdEntityComponentFormConfig(formConfig.getId());

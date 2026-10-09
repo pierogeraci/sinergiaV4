@@ -32,6 +32,7 @@
 - [KIE tenant esplicito](kie-container-tenantid-mismatch.md) — nella nuova installazione niente fallback sul tenant tecnico: configurazioni per il tenant reale, altrimenti negare.
 - [Esiti semantici KIE REST](kie-rest-semantic-status.md) — un container assente può dare HTTP 200/FAILURE; usare il catalogo e verificare deploy e istanza reale.
 - [Tenant nei weak reference](weak-reference-tenant.md) — nelle note e nei riferimenti Mongo il tenant va propagato esplicitamente, mai sostituito dall’ID dell’item.
+- [Visualizzazione minima dei riferimenti](weakreference-display-policy.md) — senza colonne lookup, mostrare la rappresentazione del riferimento senza attivare altri campi della destinazione.
 - [Note e allegati tecnici](technical-notes-attachments.md) — in reset locale, salvarli senza workflow e collegarli al Documento; file binari in GridFS.
 - [Riferimenti a configurazioni versionate](versioned-configuration-routes.md) — una rotta Admin può conservare ID storici; risolvere entità e layout correnti prima di scrivere.
 - [Pannello asset embedded](asset-embedded-panel.md) — la config dell'entità asset non arriva con i widget; item senza asset non hanno la voce in zoonFileAsset; upload automatico.

@@ -89,6 +89,39 @@ public class ItemController {
         return itemUseCase.searchWeakreference(entityType, propertyName, charactersToSearch, tenantId, currentUserInfo);
     }
 
+    @PostMapping("/search/weakReference")
+    public SearchDTO searchWeakreferenceForClient(
+            @RequestHeader(X_TENANT_ID) String tenantId,
+            @RequestHeader(X_GROUP_ID) String currentGroup,
+            @RequestHeader(X_ROLE_ID) String currentRole,
+            @RequestHeader(X_PROFILE_ID) String currentProfile,
+            @RequestHeader(X_USERNAME) String currentUser,
+            @RequestParam String entityType,
+            @RequestParam String propertyName,
+            @RequestParam(defaultValue = "") String charactersToSearch,
+            @RequestBody(required = false) Map<String, Object> body) {
+        // Never silently discard restrictions supplied by the lookup.
+        Object filters = body == null ? null : body.get("filters");
+        if (filters != null && (!(filters instanceof List<?>) || !((List<?>) filters).isEmpty())) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.BAD_REQUEST,
+                    "Custom lookup filters are not supported by this endpoint");
+        }
+        List<ItemDTO> matches = searchWeakreference(tenantId, currentGroup, currentRole,
+                currentProfile, currentUser, entityType, propertyName, charactersToSearch);
+        List<Object> rows = new java.util.ArrayList<>();
+        for (ItemDTO item : matches) {
+            Map<String, Object> row = new java.util.LinkedHashMap<>(item.getData());
+            row.put("jcrUUID", item.getData().get("itemId"));
+            row.put("itemId", item.getData().get("itemId"));
+            row.put("entityName", item.getEntityName());
+            row.put("repr", Map.of("it", item.getTitle() == null ? "" : item.getTitle(),
+                    "en", item.getTitle() == null ? "" : item.getTitle()));
+            rows.add(row);
+        }
+        return new SearchDTO(rows, true, null);
+    }
+
     @GetMapping("/item/related")
     @Operation(summary = "Item correlati", description = "Recupera gli item correlati all'item specificato")
     @ApiResponses(value = {@ApiResponse(responseCode = CODE_201, description = "Item correlati ottenuti", content = @Content(schema = @Schema(implementation = List.class))), @ApiResponse(responseCode = CODE_409, description = DESCRIPTION_CODE_409, content = @Content(schema = @Schema(implementation = BusinessRuleViolationException.class)))})

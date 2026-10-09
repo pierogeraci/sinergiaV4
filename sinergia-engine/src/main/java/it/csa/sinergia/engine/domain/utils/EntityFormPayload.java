@@ -8,10 +8,15 @@ public final class EntityFormPayload {
     private EntityFormPayload() {}
 
     public static List<Map<String, Object>> build(SinergiaEntity entity) {
+        return build(entity, reference -> reference.getName());
+    }
+
+    public static List<Map<String, Object>> build(SinergiaEntity entity,
+            java.util.function.Function<Reference, String> resolveName) {
         List<Map<String, Object>> result = new ArrayList<>();
         if (entity.getProperties() != null) {
             entity.getProperties().stream().filter(p -> p != null && p.getStructuredId() == null)
-                    .forEach(p -> result.add(property(p)));
+                    .forEach(p -> result.add(property(p, resolveName)));
         }
         if (entity.getStructuredProperties() != null) {
             for (SinergiaStructuredProperty structure : entity.getStructuredProperties()) {
@@ -26,7 +31,7 @@ public final class EntityFormPayload {
                 if (structure.getProperties() != null) {
                     for (SinergiaProperty child : structure.getProperties()) {
                         if (child == null) continue;
-                        Map<String, Object> mapped = property(child);
+                        Map<String, Object> mapped = property(child, resolveName);
                         mapped.put("parentName", structure.getName());
                         result.add(mapped);
                     }
@@ -36,7 +41,8 @@ public final class EntityFormPayload {
         return result;
     }
 
-    private static Map<String, Object> property(SinergiaProperty p) {
+    private static Map<String, Object> property(SinergiaProperty p,
+            java.util.function.Function<Reference, String> resolveName) {
         Map<String, Object> map = new HashMap<>();
         map.put("name", p.getPropertyName());
         labels(map, p.getPropertyName(), p.getLabel(), p.getPlaceholder());
@@ -49,8 +55,25 @@ public final class EntityFormPayload {
         map.put("datePattern", p.getDatePattern());
         map.put("searchable", p.isSearchable());
         map.put("tableColumn", p.isTableColumn());
+        map.put("lookupTableColumn", p.isLookupTableColumn());
         map.put("sortable", p.isSortable());
         map.put("multiple", Boolean.TRUE.equals(p.getMultiple()));
+        map.put("multipleLookup", Boolean.TRUE.equals(p.getMultipleLookup()));
+        map.put("createAction", Boolean.TRUE.equals(p.getCreateAction()));
+        map.put("filters", p.getFilters());
+        if (p.getType() == SinergiaProperty.ZoonPropertyType.WEAKREFERENCE) {
+            List<Map<String, Object>> references = new ArrayList<>();
+            for (Reference reference : p.getEntityReferenceList() == null
+                    ? Collections.<Reference>emptyList() : p.getEntityReferenceList()) {
+                String name = resolveName.apply(reference);
+                if (name == null || name.isBlank()) {
+                    throw new IllegalArgumentException("Unresolved weakreference target for " + p.getPropertyName());
+                }
+                references.add(Map.of("name", name,
+                        "includeDescendants", Boolean.TRUE.equals(reference.getIncludeDescendants())));
+            }
+            map.put("entityReferenceList", references);
+        }
         return map;
     }
 

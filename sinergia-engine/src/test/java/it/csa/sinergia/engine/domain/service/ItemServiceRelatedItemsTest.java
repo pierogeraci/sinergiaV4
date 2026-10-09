@@ -89,6 +89,27 @@ class ItemServiceRelatedItemsTest {
     }
 
     @Test
+    void weakreferenceSearchUsesItemCollectionAndReturnsMatchedItems() {
+        SinergiaEntity source = new SinergiaEntity();
+        SinergiaProperty property = new SinergiaProperty();
+        property.setPropertyName("campowe");
+        property.setEntityReferenceList(new ArrayList<>(List.of(
+                new Reference(ENTITY_ID, "progetto", null, null, false))));
+        source.setProperties(new ArrayList<>(List.of(property)));
+        SinergiaEntity target = new SinergiaEntity();
+        target.setEntityName("progetto");
+        when(sinergiaEntityUseCase.findByNameLastVersion("pa", TENANT_ID)).thenReturn(source);
+        when(sinergiaEntityUseCase.findById(ENTITY_ID, TENANT_ID)).thenReturn(target);
+        it.csa.sinergia.engine.infrastructure.rest.data.response.search.SearchResults<ItemDocument> results =
+                new it.csa.sinergia.engine.infrastructure.rest.data.response.search.SearchResults<>();
+        results.setItems(List.of(itemDocument()));
+        when(mongoDbOutputPort.search(org.mockito.ArgumentMatchers.any(), eq(TENANT_ID),
+                eq("progettoInstances"), eq(ItemDocument.class))).thenReturn(results);
+        assertThat(itemService.searchWeakreference("pa", "campowe", "", TENANT_ID,
+                java.util.Map.of())).hasSize(1);
+    }
+
+    @Test
     void getRelatedItemsResolvesLogicalEntityNameToInstancesCollection() {
         ItemDocument itemDocument = itemDocument();
         SinergiaEntity entity = entity();

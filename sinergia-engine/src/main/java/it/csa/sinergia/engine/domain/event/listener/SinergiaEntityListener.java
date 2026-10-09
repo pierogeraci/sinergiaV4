@@ -38,6 +38,9 @@ public class SinergiaEntityListener implements SinergiaAsyncEventListener<Regist
     private final RestTemplateService restTemplateService;
     private final EventStoreOutputPort eventStoreAdapter;
     private final ConstEvent constEvent;
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
+    private it.csa.sinergia.engine.application.inputport.SinergiaEntityUseCase entityUseCase;
 
     @Override
     public void onAsyncApplicationEvent(RegisterSinergiaEntityEvent event) {
@@ -70,7 +73,12 @@ public class SinergiaEntityListener implements SinergiaAsyncEventListener<Regist
                     // Invia anche le definizioni delle proprietà: servono a zoon-entity per
                     // costruire fieldset e componenti della form (le entità engine-native
                     // non esistono nel JCR, quindi mapEntity non può recuperarle da lì).
-                    body.put("properties", it.csa.sinergia.engine.domain.utils.EntityFormPayload.build(sinergiaEntity));
+                    // Resolve persisted reference IDs, not Jackson's lossy nested ObjectId snapshots.
+                    body.put("properties", entityUseCase == null
+                            ? it.csa.sinergia.engine.domain.utils.EntityFormPayload.build(sinergiaEntity)
+                            : it.csa.sinergia.engine.domain.utils.EntityFormPayload.build(
+                                    entityUseCase.findById(sinergiaEntity.getId(), tenantId),
+                                    ref -> entityUseCase.findById(ref.getId(), tenantId).getEntityName()));
                     body.put("assets", buildAssetsPayload(sinergiaEntity));
                     Map<String, String> header = new HashMap<>();
                     header.put(ID_ORGANIZATION, tenantId);

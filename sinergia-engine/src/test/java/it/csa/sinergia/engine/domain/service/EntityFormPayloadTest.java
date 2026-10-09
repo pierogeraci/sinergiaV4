@@ -9,6 +9,27 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class EntityFormPayloadTest {
     @Test
+    void resolvesWeakreferenceNamesAndPreservesLookupSettings() {
+        SinergiaEntity entity = new SinergiaEntity();
+        SinergiaProperty p = new SinergiaProperty();
+        p.setPropertyName("campowe");
+        p.setType(SinergiaProperty.ZoonPropertyType.WEAKREFERENCE);
+        p.setMultiple(true);
+        p.setMultipleLookup(true);
+        p.setCreateAction(false);
+        p.setFilters("[]");
+        p.setEntityReferenceList(new ArrayList<>(List.of(
+                new Reference(new ObjectId(), null, null, null, false))));
+        entity.setProperties(new ArrayList<>(List.of(p)));
+        Map<String, Object> field = EntityFormPayload.build(entity, ref -> "progetto").get(0);
+        assertEquals(List.of(Map.of("name", "progetto", "includeDescendants", false)),
+                field.get("entityReferenceList"));
+        assertEquals(true, field.get("multipleLookup"));
+        assertEquals(false, field.get("createAction"));
+        assertEquals("[]", field.get("filters"));
+        assertThrows(IllegalArgumentException.class, () -> EntityFormPayload.build(entity));
+    }
+    @Test
     void mapsNestedChildrenOnceDespiteStaleFlatReferences() {
         SinergiaEntity entity = new SinergiaEntity();
         SinergiaProperty flat = new SinergiaProperty();

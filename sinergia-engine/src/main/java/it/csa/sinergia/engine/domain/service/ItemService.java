@@ -1152,7 +1152,7 @@ public class ItemService implements ItemUseCase {
             SearchCriteria criteria = new SearchCriteria();
             SearchFilter searchFilter = new SearchFilter(DATA + PROPERTY_TITLE, CONTAINS, AND, charactersToSearch);
             criteria.setFilters(List.of(searchFilter));
-            SearchResults<ItemDocument> searchResults = mongoDbOutputPort.search(criteria, tenantId, weakRefEntityType, ItemDocument.class);
+            SearchResults<ItemDocument> searchResults = mongoDbOutputPort.search(criteria, tenantId, normalizeCollectionName(weakRefEntityType), ItemDocument.class);
 
             List<ItemDTO> response = new ArrayList<>();
 
@@ -1170,7 +1170,7 @@ public class ItemService implements ItemUseCase {
                     response.add(itemDocumentMapper.outputObj2DomainObj(item).getItemDTO());
                 }
             }
-
+            result.addAll(response);
         }
 
         return result;

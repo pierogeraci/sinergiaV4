@@ -1,0 +1,47 @@
+package it.csa.sinergia.engine.infrastructure.rest.controller.wsimpl;
+
+import it.csa.sinergia.engine.application.inputport.ItemUseCase;
+import it.csa.sinergia.engine.infrastructure.rest.data.request.admin.ItemDTO;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.web.server.ResponseStatusException;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+import static org.mockito.ArgumentMatchers.*;
+
+@ExtendWith(MockitoExtension.class)
+class WeakreferenceClientContractTest {
+    @Mock ItemUseCase items;
+    @InjectMocks ItemController controller;
+
+    @Test
+    void postReturnsItemsEnvelopeAndSelectableReference() {
+        ItemDTO item = new ItemDTO();
+        item.setData(new LinkedHashMap<>(Map.of(
+                "itemId", "reference-id", "title", "Project", "entityName", "progetto")));
+        when(items.searchWeakreference(eq("pa"), eq("campowe"), eq("Pro"),
+                eq("tenant"), anyMap())).thenReturn(List.of(item));
+        var response = controller.searchWeakreferenceForClient(
+                "tenant", "group", "role", "profile", "user", "pa", "campowe", "Pro",
+                Map.of("filters", List.of()));
+        assertEquals(1, response.getItems().size());
+        Map<?, ?> reference = (Map<?, ?>) response.getItems().get(0);
+        assertEquals("reference-id", reference.get("jcrUUID"));
+        assertEquals("progetto", reference.get("entityName"));
+        assertEquals(Map.of("it", "Project", "en", "Project"), reference.get("repr"));
+    }
+
+    @Test
+    void unsupportedRestrictionsAreRejectedRatherThanSilentlyDropped() {
+        assertThrows(ResponseStatusException.class, () -> controller.searchWeakreferenceForClient(
+                "tenant", "group", "role", "profile", "user", "pa", "campowe", "",
+                Map.of("filters", List.of(Map.of("field", "restricted")))));
+        verifyNoInteractions(items);
+    }
+}
