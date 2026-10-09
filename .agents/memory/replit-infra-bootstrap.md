@@ -6,6 +6,14 @@ description: Vincoli di avvio dopo la rinomina: UI separate, runtime esplicito, 
 Non avviare i backend rinominati usando implicitamente le variabili condivise
 della vecchia installazione. Non ripristinare il vecchio auto-restore.
 
+Negli avvii richiesti di tutti i servizi, database, KIE e UI, lasciare
+Keycloak spento salvo una nuova richiesta esplicita dell'utente.
+
+**Why:** l'utente ha ripetuto «Non avviare keyclock».
+
+**How to apply:** gli URL Keycloak ancora presenti nei comandi dei servizi
+non autorizzano ad avviare il provider; usare la modalità locale prevista.
+
 Un recupero automatico esplicitamente richiesto dall'utente per il prossimo
 avvio deve essere una tantum, legato a un backup immutabile verificato.
 L'autorizzazione si consuma soltanto dopo il successo di entrambi i database;

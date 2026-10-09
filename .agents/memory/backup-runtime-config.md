@@ -94,6 +94,20 @@ controlli Maven/BPMN in sola lettura e verifica effettiva del deployment.
 Separarlo dal ripristino DB e non trattare l'ID del processo come prova di
 identità del suo comportamento.
 
+## Collaudo di un'importazione fra ambienti
+
+Conservare gli endpoint, le credenziali tecniche e il ruolo SQL della
+destinazione; escludere account Mongo `admin` e copie storiche della sorgente.
+Provare l'accesso con il ruolo dei microservizi prima del backup definitivo.
+
+**Why:** un ripristino temporaneo e i confronti fatti come superutente possono
+riuscire mentre l'applicazione fallisce per mancanza di permessi sugli schemi.
+Una porta KIE aperta può inoltre nascondere un container senza artefatto Maven.
+
+**How to apply:** verificare letture SQL come utente applicativo, sincronizzazione
+all'avvio e catalogo/processi KIE con esito semantico positivo. Non confondere
+un ripristino dei dati applicativi con il trasferimento della persistenza KIE.
+
 ## Snapshot legacy
 
 Per i backup del runtime nuovo mantenere un riferimento separato da quello

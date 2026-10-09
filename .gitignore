@@ -5,6 +5,8 @@ sinergia-utils/target/
 # Generated native-install distributions and downloaded runtimes stay on disk,
 # not in Git or source-code checkpoints.
 /sinergia-infra/linux/cache/
+/sinergia-infra/db-backup/snapshots/
+/sinergia-infra/db-backup/restore-next-start.json
 /sinergia-infra/db-backup/snapshots/*-replit-runtime/
 /sinergia-infra/db-backup/snapshots/*-replit-runtime.zip
 /sinergia-infra/db-backup/snapshots/*-replit-runtime.zip.sha256

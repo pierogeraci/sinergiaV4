@@ -1,9 +1,9 @@
 {
-  "snapshot": "sinergia-infra/db-backup/snapshots/2026-10-04_13-49-28-replit-runtime",
-  "sha256sums": "021141f4144bc5acef0ec833101871399d52c33eb81272c69e29029052300d2f",
-  "authorizedUtc": "2026-10-04T13:55:24Z",
+  "snapshot": "sinergia-infra/db-backup/snapshots/20261009T084607Z-rocky-ready",
+  "sha256sums": "091970a943d4edbbf4a270d2587c8fa40cab0029e0fe5a2755f0ebf3f87263e0",
   "replaceExistingData": true,
   "allowEmptyClusterInitialization": true,
-  "completedUtc": "2026-10-04T16:35:47.843402+00:00",
-  "status": "completed"
+  "reason": "Ripristino una tantum autorizzato dall'utente dopo importazione Rocky e collaudo applicativo",
+  "status": "completed",
+  "completedUtc": "2026-10-09T08:47:27.556426+00:00"
 }
