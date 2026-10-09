@@ -10,11 +10,13 @@ La preview deve mostrare il Client UI.
 **How to apply:** preservare questa scelta quando si configurano i server UI
 e i workflow; l'Admin UI deve restare accessibile separatamente.
 
-Per i link consegnati in chat, preferire percorsi distinti nello stesso dominio
-anziché distinguere le UI soltanto tramite la porta.
+Per i link consegnati in chat, usare il Client nel percorso principale e l'Admin
+nel percorso `/admin/` dello stesso dominio. Non consegnare il link con
+`:4200` come accesso Admin.
 
 **Why:** l'utente vedeva il Client aprendo entrambi i link, anche se le richieste
 HTTP alle due porte restituivano build diverse.
+L'utente ha segnalato nuovamente che il link Admin con la porta apre il Client.
 
 **How to apply:** mantenere il Client come ingresso principale e un accesso
 separato all'Admin. Verificare il dominio pubblico, i bundle serviti e la
