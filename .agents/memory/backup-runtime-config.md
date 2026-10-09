@@ -96,6 +96,18 @@ identità del suo comportamento.
 
 ## Collaudo di un'importazione fra ambienti
 
+Prima di consumare un ripristino rimasto armato dopo una ripresa, conservare
+anche una copia di sicurezza dello stato corrente, senza cambiare lo snapshot
+autorizzato.
+
+**Why:** lo snapshot immutabile può precedere nuove modifiche dell'utente.
+Le istanze orfane non dimostrano che il nuovo avvio sia già riuscito.
+
+**How to apply:** fermare i writer identificati e verificare lo stato dei DB
+prima di scegliere il backup: dump logico se sono ancora disponibili, copia
+nativa soltanto dopo arresto pulito di entrambi. Non riarmare il ripristino
+automaticamente dopo averlo consumato.
+
 Conservare gli endpoint, le credenziali tecniche e il ruolo SQL della
 destinazione; escludere account Mongo `admin` e copie storiche della sorgente.
 Provare l'accesso con il ruolo dei microservizi prima del backup definitivo.

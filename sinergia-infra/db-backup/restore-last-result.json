@@ -3,7 +3,7 @@
   "sha256sums": "091970a943d4edbbf4a270d2587c8fa40cab0029e0fe5a2755f0ebf3f87263e0",
   "replaceExistingData": true,
   "allowEmptyClusterInitialization": true,
-  "reason": "Ripristino una tantum autorizzato dall'utente dopo importazione Rocky e collaudo applicativo",
+  "reason": "Ripristino una tantum al prossimo avvio completo, richiesto dall'utente dopo importazione Rocky; snapshot gia collaudato con riavvio completo",
   "status": "completed",
-  "completedUtc": "2026-10-09T08:47:27.556426+00:00"
+  "completedUtc": "2026-10-09T11:58:01.203987+00:00"
 }
