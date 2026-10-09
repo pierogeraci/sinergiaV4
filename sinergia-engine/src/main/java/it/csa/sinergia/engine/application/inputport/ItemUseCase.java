@@ -39,6 +39,10 @@ public interface ItemUseCase {
 
     List<ItemDTO> searchWeakreference(String entityType, String propertyName, String charactersToSearch, String tenantId, Map<String, Object> currentUserInfo);
 
+    List<ItemDTO> searchWeakreference(String entityType, String propertyName, String charactersToSearch,
+            String tenantId, Map<String, Object> currentUserInfo,
+            it.csa.sinergia.engine.domain.model.search.LookupFilterExpression filters);
+
     Object getEntityForLog(String itemId, String collectionName, String tenantId);
 
     List<LinkedHashMap<String, Object>> getAllCustomEntitiesForProfile(Map<String, Object> currentUserInfo, String tenantId);

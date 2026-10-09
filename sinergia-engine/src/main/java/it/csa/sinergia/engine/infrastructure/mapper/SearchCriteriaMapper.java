@@ -1,6 +1,7 @@
 package it.csa.sinergia.engine.infrastructure.mapper;
 
 import it.csa.sinergia.engine.domain.model.search.SearchCriteria;
+import it.csa.sinergia.engine.domain.model.search.LookupFilterExpression;
 import it.csa.sinergia.engine.domain.model.search.SearchFilter;
 import it.csa.sinergia.engine.domain.model.search.SearchLogicalCondition;
 import it.csa.sinergia.engine.domain.model.search.SearchOperationType;
@@ -25,7 +26,7 @@ public class SearchCriteriaMapper implements DomainObj2OutputObjMapper<SearchCri
                 ? searchCriteria.getFilters()
                 : List.of();
 
-        if (filters.isEmpty()) {
+        if (filters.isEmpty() && (searchCriteria == null || searchCriteria.getLookupRestrictions().isEmpty())) {
             return query;
         }
 
@@ -92,6 +93,11 @@ public class SearchCriteriaMapper implements DomainObj2OutputObjMapper<SearchCri
             blocks.add(orGroupedBlock);
         }
         blocks.addAll(mandatoryCriteriaList);
+        if (searchCriteria != null) {
+            searchCriteria.getLookupRestrictions().stream()
+                    .filter(e -> e.filter() != null || !e.children().isEmpty())
+                    .map(this::lookupCriteria).forEach(blocks::add);
+        }
 
         if (blocks.size() == 1) {
             query.addCriteria(blocks.get(0));
@@ -100,6 +106,15 @@ public class SearchCriteriaMapper implements DomainObj2OutputObjMapper<SearchCri
         }
 
         return query;
+    }
+
+    private Criteria lookupCriteria(LookupFilterExpression expression) {
+        if (expression.filter() != null) return toCriteria(expression.filter());
+        if (expression.children().isEmpty())
+            throw new IllegalArgumentException("Empty nested lookup filter group");
+        Criteria[] children = expression.children().stream().map(this::lookupCriteria).toArray(Criteria[]::new);
+        if (children.length == 1) return children[0];
+        return expression.or() ? new Criteria().orOperator(children) : new Criteria().andOperator(children);
     }
 
     /**

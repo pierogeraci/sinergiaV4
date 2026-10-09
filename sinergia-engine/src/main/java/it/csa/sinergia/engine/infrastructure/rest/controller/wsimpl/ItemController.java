@@ -86,7 +86,12 @@ public class ItemController {
             @RequestParam String propertyName,
             @RequestParam String charactersToSearch) {
         Map<String, Object> currentUserInfo = createCurrentUserInfo(currentGroup, currentRole, currentProfile, currentUser);
-        return itemUseCase.searchWeakreference(entityType, propertyName, charactersToSearch, tenantId, currentUserInfo);
+        try {
+            return itemUseCase.searchWeakreference(entityType, propertyName, charactersToSearch, tenantId, currentUserInfo);
+        } catch (IllegalArgumentException e) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.BAD_REQUEST, e.getMessage(), e);
+        }
     }
 
     @PostMapping("/search/weakReference")
@@ -100,15 +105,18 @@ public class ItemController {
             @RequestParam String propertyName,
             @RequestParam(defaultValue = "") String charactersToSearch,
             @RequestBody(required = false) Map<String, Object> body) {
-        // Never silently discard restrictions supplied by the lookup.
-        Object filters = body == null ? null : body.get("filters");
-        if (filters != null && (!(filters instanceof List<?>) || !((List<?>) filters).isEmpty())) {
+        List<ItemDTO> matches;
+        try {
+            if (body != null && body.keySet().stream().anyMatch(key -> !"filters".equals(key)))
+                throw new IllegalArgumentException("Unknown lookup request field");
+            Object filters = body == null || !body.containsKey("filters") ? List.of() : body.get("filters");
+            var expression = it.csa.sinergia.engine.domain.utils.LookupFilters.parse(filters);
+            matches = itemUseCase.searchWeakreference(entityType, propertyName, charactersToSearch,
+                    tenantId, createCurrentUserInfo(currentGroup, currentRole, currentProfile, currentUser), expression);
+        } catch (IllegalArgumentException e) {
             throw new org.springframework.web.server.ResponseStatusException(
-                    org.springframework.http.HttpStatus.BAD_REQUEST,
-                    "Custom lookup filters are not supported by this endpoint");
+                    org.springframework.http.HttpStatus.BAD_REQUEST, e.getMessage(), e);
         }
-        List<ItemDTO> matches = searchWeakreference(tenantId, currentGroup, currentRole,
-                currentProfile, currentUser, entityType, propertyName, charactersToSearch);
         List<Object> rows = new java.util.ArrayList<>();
         for (ItemDTO item : matches) {
             Map<String, Object> row = new java.util.LinkedHashMap<>(item.getData());

@@ -12,6 +12,7 @@ import java.util.List;
 public class SearchCriteria {
 
     private List<SearchFilter> filters;
+    private List<LookupFilterExpression> lookupRestrictions = List.of();
     private int pageNumber;
     private int pageSize;
     private SearchSortOrder sortOrder;
@@ -32,6 +33,7 @@ public class SearchCriteria {
         copy.setPageNumber(this.pageNumber);
         copy.setPageSize(this.pageSize);
         copy.setSortOrder(this.sortOrder);
+        copy.setLookupRestrictions(this.lookupRestrictions);
         return copy;
     }
 

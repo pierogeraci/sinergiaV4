@@ -123,6 +123,35 @@ class SyncServiceImplAssetIdempotencyTest {
     }
 
     @Test
+    void lookupSynchronizationPreservesNestedFiltersAndMultipleTargets() throws Exception {
+        String filters = "[[{\"rsqlPF\":\"status\",\"operator\":\"==\",\"rsqlSF\":\"active\"},"
+                + "\"OR\",{\"rsqlPF\":\"count\",\"operator\":\"=gt=\",\"rsqlSF\":5}],"
+                + "\"AND\",{\"fieldName\":\"data.enabled\",\"operationType\":\"EQ\",\"value\":true}]";
+        Map<String, Object> property = new LinkedHashMap<>();
+        property.put("name", "links");
+        property.put("type", "weakreference");
+        property.put("widget", "autocomplete");
+        property.put("multipleLookup", true);
+        property.put("createAction", true);
+        property.put("entityReferenceList", List.of(
+                Map.of("name", "base", "includeDescendants", true), Map.of("name", "other", "includeDescendants", false)));
+        property.put("filters", filters);
+        var method = SyncServiceImpl.class.getDeclaredMethod("syncEngineEntityComponents", Entity.class, Map.class);
+        method.setAccessible(true);
+        method.invoke(syncService, documento, Map.of("properties", List.of(property)));
+        var components = entityComponentService.getComponentsByIdEntity(documento.getId());
+        assertEquals(1, components.size());
+        assertEquals(filters, components.get(0).getFilters());
+        assertEquals("weakreference", components.get(0).getType());
+        property.put("filters", "{\"not\":\"array\"}");
+        var exception = assertThrows(java.lang.reflect.InvocationTargetException.class,
+                () -> method.invoke(syncService, documento, Map.of("properties", List.of(property))));
+        assertInstanceOf(IllegalArgumentException.class, exception.getCause());
+        assertEquals(filters, entityComponentService.getComponentsByIdEntity(documento.getId()).get(0).getFilters(),
+                "Invalid filters must not erase the previous configuration");
+    }
+
+    @Test
     void firstSyncSetsFolderDefaultBeforeInsertAndThenUsesTheIncomingFlag() {
         Map<String, Object> progetto = buildObjectDTO();
         progetto.put("entityType", "progetto");

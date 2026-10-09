@@ -223,6 +223,11 @@ public class SyncServiceImpl implements SyncService {
             return;
         }
         List<Map<String, Object>> properties = (List<Map<String, Object>>) propertiesObj;
+        // Validate before deleting the previously synchronized configuration.
+        for (Map<String, Object> property : properties) {
+            if ("weakreference".equals(getPropertyType(stringOrDefault(property.get("type"), ""))))
+                lookupFiltersJson(property.get("filters"));
+        }
         // FIX (Piero Geraci): la ricostruzione elimina e ricrea solo il fieldset "Dettagli" e i
         // componenti di tipo "property". In precedenza veniva cancellata l'INTERA configurazione
         // dell'entità (compreso il fieldset "Allegato" e i componenti Asset), rendendo inutile la
@@ -337,7 +342,9 @@ public class SyncServiceImpl implements SyncService {
             component.setLabelMultilingual(labelJson);
             component.setComponentType(ConstantsParameters.COMPONENT_TYPE_PROPERTY);
             component.setType(type);
-            component.setFilters(stringOrDefault(property.get("filters"), "[]"));
+            component.setFilters("weakreference".equals(type)
+                    ? lookupFiltersJson(property.get("filters"))
+                    : stringOrDefault(property.get("filters"), "[]"));
             component.setMulteplicity(Boolean.TRUE.equals(property.get("multiple")) ? 9L : 1L);
             component.setSearchable(searchable ? Constants.IS_ACTIVE.getValue() : Constants.NOT_ACTIVE.getValue());
             component.setIdEntityComponentFormConfig(formConfig.getId());
@@ -459,6 +466,19 @@ public class SyncServiceImpl implements SyncService {
             return defaultValue;
         }
         return String.valueOf(value);
+    }
+
+    private String lookupFiltersJson(Object value) {
+        if (value == null || (value instanceof String && ((String) value).isBlank())) return "[]";
+        if (!(value instanceof String)) throw new IllegalArgumentException("Lookup filters must be a JSON array string");
+        try {
+            var node = new com.fasterxml.jackson.databind.ObjectMapper().readTree((String) value);
+            if (node == null || !node.isArray())
+                throw new IllegalArgumentException("Lookup filters must be a JSON array");
+            return (String) value;
+        } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+            throw new IllegalArgumentException("Invalid lookup filters JSON", e);
+        }
     }
 
     /**
@@ -885,7 +905,9 @@ public class SyncServiceImpl implements SyncService {
         entityComponent.setLabelMultilingual(propertyDTO.getlabelTranslations().toString());
         entityComponent.setComponentType(ConstantsParameters.COMPONENT_TYPE_PROPERTY);
         entityComponent.setType(getPropertyType(propertyDTO.getValueType()));
-        entityComponent.setFilters(Utils.isValidJSON(propertyDTO.getFilters()) ? propertyDTO.getFilters() : new ArrayList<>().toString());
+        entityComponent.setFilters("weakreference".equals(propertyDTO.getType())
+                ? lookupFiltersJson(propertyDTO.getFilters())
+                : (Utils.isValidJSON(propertyDTO.getFilters()) ? propertyDTO.getFilters() : new ArrayList<>().toString()));
         entityComponent.setMulteplicity((long) propertyDTO.getMultiplicity());
         entityComponent.setSearchable(propertyDTO.isSearchable() ? Constants.IS_ACTIVE.getValue() : Constants.NOT_ACTIVE.getValue());
         entityComponent.setIdEntityComponentFormConfig(idEntityPropertyFormConfig);

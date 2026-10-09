@@ -39,7 +39,7 @@ class WeakreferenceClientContractTest {
         item.setData(new LinkedHashMap<>(Map.of(
                 "itemId", "reference-id", "title", "Project", "entityName", "progetto")));
         when(items.searchWeakreference(eq("pa"), eq("campowe"), eq("Pro"),
-                eq("tenant"), anyMap())).thenReturn(List.of(item));
+                eq("tenant"), anyMap(), any())).thenReturn(List.of(item));
         var response = controller.searchWeakreferenceForClient(
                 "tenant", "group", "role", "profile", "user", "pa", "campowe", "Pro",
                 Map.of("filters", List.of()));
@@ -56,5 +56,26 @@ class WeakreferenceClientContractTest {
                 "tenant", "group", "role", "profile", "user", "pa", "campowe", "",
                 Map.of("filters", List.of(Map.of("field", "restricted")))));
         verifyNoInteractions(items);
+    }
+
+    @Test
+    void getRetainsListContract() {
+        when(items.searchWeakreference(eq("pa"), eq("campowe"), eq("Pro"),
+                eq("tenant"), anyMap())).thenReturn(List.of(new ItemDTO()));
+        assertEquals(1, controller.searchWeakreference("tenant", "group", "role", "profile",
+                "user", "pa", "campowe", "Pro").size());
+    }
+
+    @Test
+    void postPassesTypedFiltersAndRejectsUnknownScopeOverrides() {
+        when(items.searchWeakreference(eq("pa"), eq("campowe"), eq(""),
+                eq("tenant"), anyMap(), any())).thenReturn(List.of());
+        controller.searchWeakreferenceForClient("tenant", "group", "role", "profile", "user",
+                "pa", "campowe", "", Map.of("filters", List.of(Map.of(
+                        "rsqlPF", "status", "operator", "==", "rsqlSF", "active", "type", "base"))));
+        verify(items).searchWeakreference(eq("pa"), eq("campowe"), eq(""), eq("tenant"), anyMap(), any());
+        assertThrows(ResponseStatusException.class, () -> controller.searchWeakreferenceForClient(
+                "tenant", "group", "role", "profile", "user", "pa", "campowe", "",
+                Map.of("entityList", List.of("unauthorized"))));
     }
 }
