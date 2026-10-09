@@ -1614,6 +1614,7 @@ public class ItemService implements ItemUseCase {
      */
     private void injectContentEntityFieldPermissions(ItemPermissionsDTO dto, SinergiaEntity entity,
             String tenantId, Map<String, Object> currentUserInfo) {
+        it.csa.sinergia.engine.domain.utils.StructuredFieldPermissions.apply(dto, entity);
         ArrayList<SinergiaContent> contents = entity.getContents();
         if (contents == null || contents.isEmpty()) return;
         for (SinergiaContent zoonContent : contents) {

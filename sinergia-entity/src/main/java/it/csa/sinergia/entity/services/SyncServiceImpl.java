@@ -240,6 +240,7 @@ public class SyncServiceImpl implements SyncService {
         }
         long componentOrder = 100L;
         long formOrder = 0L;
+        Map<String, EntityComponent> structureParents = new HashMap<>();
         boolean linkColumnAssigned = false; // prima colonna tableColumn=true diventa tipo 'link' (navigazione al form di dettaglio)
         for (Map<String, Object> property : properties) {
             String name = stringOrDefault(property.get("name"), null);
@@ -250,6 +251,12 @@ public class SyncServiceImpl implements SyncService {
             String labelJson = new Multilingual(stringOrDefault(property.get("labelIt"), name), stringOrDefault(property.get("labelEn"), name)).toString();
             String placeholderJson = new Multilingual(stringOrDefault(property.get("placeholderIt"), ""), stringOrDefault(property.get("placeholderEn"), "")).toString();
             String type = getPropertyType(stringOrDefault(property.get("type"), ConstantsParameters.PROPERTY_TYPE_STRING));
+            String parentName = stringOrDefault(property.get("parentName"), null);
+            EntityComponent parent = parentName == null ? null : structureParents.get(parentName);
+            if (parentName != null && parent == null) {
+                throw new IllegalArgumentException("Missing structured parent: " + parentName);
+            }
+            boolean structure = ConstantsParameters.PROPERTY_TYPE_STRUCTURED.equals(type);
             String widgetType = stringOrDefault(property.get("widget"), "textbox");
             String validator = stringOrDefault(property.get("validator"), "");
             boolean searchable = Boolean.TRUE.equals(property.get("searchable"));
@@ -259,7 +266,8 @@ public class SyncServiceImpl implements SyncService {
             EntityComponentFormConfig formConfig = new EntityComponentFormConfig();
             formConfig.setOrder(formOrder);
             formConfig.setType(type);
-            formConfig.setStyle("col-xs-12 col-sm-12 col-md-6 col-lg-6");
+            formConfig.setStyle(structure ? "col-xs-12 col-sm-12 col-md-12 col-lg-12" : "col-xs-12 col-sm-12 col-md-6 col-lg-6");
+            formConfig.setChangeEventListenerCode(stringOrDefault(property.get("listener"), null));
             formConfig.setCreatableAction(Constants.NOT_ACTIVE.getValue());
             String optionSource = stringOrDefault(property.get("option"), "none");
             boolean hasOptions = "string".equalsIgnoreCase(optionSource) || "rule".equalsIgnoreCase(optionSource);
@@ -277,10 +285,10 @@ public class SyncServiceImpl implements SyncService {
             widget = entityComponentWidgetService.saveEntityComponentWidget(widget);
 
             EntityComponentTableConfig tableConfig = null;
-            if (tableColumn) {
+            if (!structure && (tableColumn || parent != null)) {
                 // La prima colonna tableColumn=true diventa tipo 'link': cliccando su di essa
                 // il Client UI naviga al form di dettaglio/modifica dell'item.
-                boolean isLinkColumn = !linkColumnAssigned;
+                boolean isLinkColumn = parent == null && !linkColumnAssigned;
                 if (isLinkColumn) {
                     linkColumnAssigned = true;
                 }
@@ -289,7 +297,7 @@ public class SyncServiceImpl implements SyncService {
                 tableConfig.setOrder(componentOrder);
                 tableConfig.setType(tableType);
                 tableConfig.setSortable(sortable ? Constants.IS_ACTIVE.getValue() : Constants.NOT_ACTIVE.getValue());
-                tableConfig.setEntityTableColumn(Constants.IS_ACTIVE.getValue());
+                tableConfig.setEntityTableColumn(parent == null ? Constants.IS_ACTIVE.getValue() : Constants.NOT_ACTIVE.getValue());
                 tableConfig.setLookupTableColumn(Constants.NOT_ACTIVE.getValue());
                 tableConfig.setVisible(Constants.IS_ACTIVE.getValue());
                 tableConfig.setHidden(Constants.NOT_ACTIVE.getValue());
@@ -301,13 +309,14 @@ public class SyncServiceImpl implements SyncService {
 
             EntityComponent component = new EntityComponent();
             component.setIdEntity(entity.getId());
+            component.setIdComponentRelated(parent == null ? null : parent.getId());
             component.setOrder(componentOrder);
             component.setName(name);
             component.setLabelMultilingual(labelJson);
             component.setComponentType(ConstantsParameters.COMPONENT_TYPE_PROPERTY);
             component.setType(type);
             component.setFilters(new ArrayList<>().toString());
-            component.setMulteplicity(Boolean.TRUE.equals(property.get("multiple")) ? 0L : 1L);
+            component.setMulteplicity(Boolean.TRUE.equals(property.get("multiple")) ? 9L : 1L);
             component.setSearchable(searchable ? Constants.IS_ACTIVE.getValue() : Constants.NOT_ACTIVE.getValue());
             component.setIdEntityComponentFormConfig(formConfig.getId());
             component.setIdEntityComponentWidget(widget.getId());
@@ -315,8 +324,11 @@ public class SyncServiceImpl implements SyncService {
                 component.setIdEntityComponentTableConfig(tableConfig.getId());
             }
             component = entityComponentService.saveEntityComponent(component);
+            if (structure) {
+                structureParents.put(name, component);
+            }
 
-            if (fieldset != null) {
+            if (fieldset != null && parent == null) {
                 saveFieldsetProperty(fieldset, component);
             }
             componentOrder++;

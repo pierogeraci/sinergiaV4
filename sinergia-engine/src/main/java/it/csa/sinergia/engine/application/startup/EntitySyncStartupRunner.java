@@ -109,51 +109,13 @@ public class EntitySyncStartupRunner {
         body.put(ENTITY_TYPE, entity.getEntityName());
         body.put("creatable", entity.isCreatable());
         body.put("sinergiaFolder", entity.isSinergiaFolder());
-        body.put("properties", buildPropertiesPayload(entity));
+        body.put("properties", it.csa.sinergia.engine.domain.utils.EntityFormPayload.build(entity));
         body.put("assets", buildAssetsPayload(entity));
 
         Map<String, String> headers = new HashMap<>();
         headers.put(ID_ORGANIZATION, tenantId);
 
         restTemplateService.put(constEvent.getUrlEntitySinergiaEntity(), headers, body, Object.class);
-    }
-
-    /**
-     * Costruisce il payload delle proprietà dell'entità.
-     * Logica analoga a SinergiaEntityListener.buildPropertiesPayload.
-     */
-    private List<Map<String, Object>> buildPropertiesPayload(SinergiaEntity entity) {
-        List<Map<String, Object>> propertyList = new ArrayList<>();
-        if (entity.getProperties() == null) {
-            return propertyList;
-        }
-        for (SinergiaProperty property : entity.getProperties()) {
-            if (property == null || property.getStructuredId() != null) {
-                continue;
-            }
-            Map<String, Object> propertyMap = new HashMap<>();
-            propertyMap.put("name", property.getPropertyName());
-            propertyMap.put("labelIt", property.getLabel() != null && property.getLabel().getIt() != null
-                    ? property.getLabel().getIt() : property.getPropertyName());
-            propertyMap.put("labelEn", property.getLabel() != null && property.getLabel().getEn() != null
-                    ? property.getLabel().getEn() : property.getPropertyName());
-            propertyMap.put("placeholderIt", property.getPlaceholder() != null && property.getPlaceholder().getIt() != null
-                    ? property.getPlaceholder().getIt() : "");
-            propertyMap.put("placeholderEn", property.getPlaceholder() != null && property.getPlaceholder().getEn() != null
-                    ? property.getPlaceholder().getEn() : "");
-            propertyMap.put("type", property.getType() != null ? property.getType().name().toLowerCase() : "string");
-            propertyMap.put("widget", property.getWidget() != null ? property.getWidget().name().toLowerCase() : "textbox");
-            propertyMap.put("validator", property.getValidator());
-            propertyMap.put("option", property.getOption() == null ? "none" : property.getOption().name().toLowerCase());
-            propertyMap.put("stringValue", property.getStringValue());
-            propertyMap.put("datePattern", property.getDatePattern());
-            propertyMap.put("searchable", property.isSearchable());
-            propertyMap.put("tableColumn", property.isTableColumn());
-            propertyMap.put("sortable", property.isSortable());
-            propertyMap.put("multiple", Boolean.TRUE.equals(property.getMultiple()));
-            propertyList.add(propertyMap);
-        }
-        return propertyList;
     }
 
     /**

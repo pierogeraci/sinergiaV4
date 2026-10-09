@@ -94,7 +94,7 @@ export class SinergiaStructureComponent extends SinergiaBaseFieldComponent imple
     this.structure.tableConfig =
       keyBy(
         (this.config.entityComponentRelated as IEntityComponent[])
-          .filter(elem => elem.entityComponentTableConfig !== null)
+          .filter(elem => elem.permissions?.visible && elem.entityComponentTableConfig !== null)
           .map( elem => {
             const prop = {
               name: elem.name
@@ -113,6 +113,7 @@ export class SinergiaStructureComponent extends SinergiaBaseFieldComponent imple
     // set displayed collumns
     this.structure.displayedColumns =
       (this.config.entityComponentRelated as IEntityComponent[])
+        .filter(relprop => relprop.permissions?.visible)
         .map(relprop => relprop.name);
 
     this.structure.formConfig =
@@ -206,6 +207,7 @@ export class SinergiaStructureComponent extends SinergiaBaseFieldComponent imple
           this.structure.source.data = this.structure.source.data.concat(newStrElem);
           // store data in the FormControlName
           this.formCtl.setValue(this.structure.source.data);
+          this.formCtl.markAsDirty();
 
           // set itemDetailsForm as dirty
           // this.sinergiaForm.markAsDirty(); // TODO provare effettuare set markAsDirty on formCtl
@@ -233,10 +235,10 @@ export class SinergiaStructureComponent extends SinergiaBaseFieldComponent imple
   }
 
   /**
-   * Hide icon action button if action is 'modify' and record is new
+   * Engine-native rows need not have a legacy JCR identifier.
    */
   hideActionIcon(name: string, strProp: any): boolean {
-    return name === 'modify' && !strProp.structuredJcrUUID;
+    return false;
   }
 
   /**
@@ -256,7 +258,7 @@ export class SinergiaStructureComponent extends SinergiaBaseFieldComponent imple
             // update form field value
             this.formCtl.setValue(this.structure.source.data);
             // set formCtl as dirty
-            // this.formCtl.markAsDirty();// TODO Alex & Virgy: test, prima era sinergiaForm.markAsDirty(), verificare se con formCtrl funziona
+            this.formCtl.markAsDirty();
           }
         }
         break;
@@ -288,11 +290,14 @@ export class SinergiaStructureComponent extends SinergiaBaseFieldComponent imple
               // replace modified elem
               for (const [index, elem] of this.structure.source.data.entries()) {
 
-                if (modifiedItem.structuredJcrUUID === elem.structuredJcrUUID) {
-                  this.structure.source.data.splice(index, 1, modifiedItem);
+                if (elem === item || (item.structuredJcrUUID &&
+                    item.structuredJcrUUID === elem.structuredJcrUUID)) {
+                  this.structure.source.data.splice(index, 1, {...item, ...modifiedItem});
                   // trigger detect change
                   this.structure.source.data = this.structure.source.data.concat();
                   this.formCtl.setValue(this.structure.source.data);
+                  this.formCtl.markAsDirty();
+                  break;
                 }
               }
             }

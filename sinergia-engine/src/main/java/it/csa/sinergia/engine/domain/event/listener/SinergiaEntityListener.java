@@ -70,7 +70,7 @@ public class SinergiaEntityListener implements SinergiaAsyncEventListener<Regist
                     // Invia anche le definizioni delle proprietà: servono a zoon-entity per
                     // costruire fieldset e componenti della form (le entità engine-native
                     // non esistono nel JCR, quindi mapEntity non può recuperarle da lì).
-                    body.put("properties", buildPropertiesPayload(sinergiaEntity));
+                    body.put("properties", it.csa.sinergia.engine.domain.utils.EntityFormPayload.build(sinergiaEntity));
                     body.put("assets", buildAssetsPayload(sinergiaEntity));
                     Map<String, String> header = new HashMap<>();
                     header.put(ID_ORGANIZATION, tenantId);
@@ -100,42 +100,6 @@ public class SinergiaEntityListener implements SinergiaAsyncEventListener<Regist
             eventStoreAdapter.updateEventAsInError(cloudEvent.getId(), tenantId, errorMessage);
             throw new TechnicalException("Error procesando RegisterSinergiaEntityEvent", TECHNICAL_ERROR_FAILED_CALLING_MICROSERVICE_ERROR_CODE, e);
         }
-    }
-
-    /**
-     * Costruisce il payload delle proprietà dell'entità da inviare a zoon-entity.
-     * Serve per creare fieldset e componenti della form per le entità engine-native,
-     * che non sono presenti nel JCR.
-     */
-    private List<Map<String, Object>> buildPropertiesPayload(SinergiaEntity sinergiaEntity) {
-        List<Map<String, Object>> propertyList = new ArrayList<>();
-        if (sinergiaEntity.getProperties() == null) {
-            return propertyList;
-        }
-        for (SinergiaProperty property : sinergiaEntity.getProperties()) {
-            // Le sotto-proprietà strutturate non sono gestite dal fallback
-            if (property == null || property.getStructuredId() != null) {
-                continue;
-            }
-            Map<String, Object> propertyMap = new HashMap<>();
-            propertyMap.put("name", property.getPropertyName());
-            propertyMap.put("labelIt", property.getLabel() != null && property.getLabel().getIt() != null ? property.getLabel().getIt() : property.getPropertyName());
-            propertyMap.put("labelEn", property.getLabel() != null && property.getLabel().getEn() != null ? property.getLabel().getEn() : property.getPropertyName());
-            propertyMap.put("placeholderIt", property.getPlaceholder() != null && property.getPlaceholder().getIt() != null ? property.getPlaceholder().getIt() : "");
-            propertyMap.put("placeholderEn", property.getPlaceholder() != null && property.getPlaceholder().getEn() != null ? property.getPlaceholder().getEn() : "");
-            propertyMap.put("type", property.getType() != null ? property.getType().name().toLowerCase() : "string");
-            propertyMap.put("widget", property.getWidget() != null ? property.getWidget().name().toLowerCase() : "textbox");
-            propertyMap.put("validator", property.getValidator());
-            propertyMap.put("option", property.getOption() == null ? "none" : property.getOption().name().toLowerCase());
-            propertyMap.put("stringValue", property.getStringValue());
-            propertyMap.put("datePattern", property.getDatePattern());
-            propertyMap.put("searchable", property.isSearchable());
-            propertyMap.put("tableColumn", property.isTableColumn());
-            propertyMap.put("sortable", property.isSortable());
-            propertyMap.put("multiple", Boolean.TRUE.equals(property.getMultiple()));
-            propertyList.add(propertyMap);
-        }
-        return propertyList;
     }
 
     private List<Map<String, Object>> buildAssetsPayload(SinergiaEntity sinergiaEntity) {

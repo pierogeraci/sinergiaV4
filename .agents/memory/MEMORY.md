@@ -106,3 +106,4 @@
 - [Amministratore iniziale](initial-administrator.md) — il primo admin deve comparire in Gestione utenti, non essere soltanto una credenziale di bootstrap.
 - [Identità nelle cancellazioni asincrone](entity-sync-delete-identity.md) — DELETE per identità sincronizzata; mai cancellare un omonimo attivo o indovinare gli ID legacy.
 - [Dimensione asset scaricabili](asset-library-size.md) — schede limitate a 100 MiB; distribuire grandi archivi in parti con ricomposizione e checksum finale.
+- [Proprietà strutturate importate](structured-property-imports.md) — i figli annidati sono autorevoli: le copie piatte importate possono riferirsi a versioni precedenti.

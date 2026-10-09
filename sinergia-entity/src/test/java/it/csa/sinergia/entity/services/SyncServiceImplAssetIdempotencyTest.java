@@ -59,6 +59,32 @@ class SyncServiceImplAssetIdempotencyTest {
     }
 
     @Test
+    void structuredComponentsHaveRelatedChildrenAndRemainIdempotent() throws Exception {
+        Map<String, Object> payload = new HashMap<>();
+        payload.put("properties", List.of(
+                Map.of("name", "contactDetails", "type", "structure", "multiple", true),
+                Map.of("name", "pec", "type", "string", "parentName", "contactDetails"),
+                Map.of("name", "email", "type", "string", "parentName", "contactDetails")));
+        var method = SyncServiceImpl.class.getDeclaredMethod("syncEngineEntityComponents", Entity.class, Map.class);
+        method.setAccessible(true);
+        for (int i = 0; i < 2; i++) {
+            method.invoke(syncService, documento, payload);
+            var components = entityComponentService.getComponentsByIdEntity(documento.getId());
+            assertEquals(3, components.size());
+            EntityComponent parent = components.stream().filter(c -> c.getName().equals("contactDetails")).findFirst().orElseThrow();
+            assertEquals("structure", parent.getType());
+            assertEquals(9L, parent.getMulteplicity());
+            assertNull(parent.getIdComponentRelated());
+            for (EntityComponent child : components) {
+                if (child == parent) continue;
+                assertEquals(parent.getId(), child.getIdComponentRelated());
+                assertNotNull(child.getIdEntityComponentFormConfig());
+                assertNotNull(child.getIdEntityComponentTableConfig());
+            }
+        }
+    }
+
+    @Test
     void deletionUsesIdentityAndIsSafeToRetry() {
         documento.setItemId("111111111111111111111111");
         Entity survivor = new Entity();
