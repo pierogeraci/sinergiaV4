@@ -103,3 +103,15 @@ verifica positiva delle porte non garantisce il riavvio in un ambiente ricreato.
 **How to apply:** controllare i prerequisiti Maven prima dei consumatori e di KIE;
 avviare l'Engine dopo la disponibilità degli altri backend, affinché la sua
 sincronizzazione iniziale non fallisca per servizi ancora spenti.
+
+La presenza di un artefatto nella cache Maven non ne prova l'integrità: un JAR
+vuoto o incompleto può bloccare contemporaneamente tutti i consumatori.
+
+**Why:** una ripresa dell'ambiente ha lasciato il driver JDBC come file vuoto;
+gli errori generalizzati `cannot access` sembravano problemi dei sorgenti, ma
+derivavano tutti dall'archivio non valido.
+
+**How to apply:** se più servizi falliscono con `ZipException` e molti errori di
+compilazione non correlati, verificare l'integrità delle dipendenze prima di
+modificare i sorgenti. I controlli dei prerequisiti devono validare gli archivi,
+non soltanto la loro esistenza.
