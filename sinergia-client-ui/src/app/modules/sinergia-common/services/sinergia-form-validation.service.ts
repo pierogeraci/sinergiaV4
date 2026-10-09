@@ -602,8 +602,8 @@ export class SinergiaFormValidationService {
     for (let [key, config] of Object.entries(properties)) {
       let valueType = typeof data[key];
 
-      // TODO test test entityComW === null
       if (!config.entityComponentWidget) {
+        continue;
       }
 
       if (config.entityComponentWidget.type === 'datetime') {
@@ -706,14 +706,17 @@ export class SinergiaFormValidationService {
             break;
 
           case 'structure':
-            // add structured data to payload
-            const booleanFieldsStructured =
-              (config.entityComponentRelated as IEntityComponent[])
-                .filter(elem => elem.type === 'boolean');
-
-                //this.transformBooleanString(booleanFieldsStructured, data[key], false);
-
-            for (let record of data[key]) {
+            // An unfilled group can arrive as null, not just as an empty array.
+            if (data[key] == null) {
+              data[key] = [];
+            }
+            if (!Array.isArray(data[key])) {
+              throw new Error(`Il campo strutturato "${key}" deve contenere una lista di righe.`);
+            }
+            for (const record of data[key]) {
+              if (!record || typeof record !== 'object' || Array.isArray(record)) {
+                throw new Error(`Il campo strutturato "${key}" contiene una riga non valida.`);
+              }
               this.processPayloadData(keyBy(config.entityComponentRelated, 'name'), record);
             }
             break;

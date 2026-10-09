@@ -1122,14 +1122,29 @@ export class SinergiaWidgetItemComponent implements OnInit, OnDestroy {
     this.isLoading = true;
 
     /** Biuld payload for execute action */
-    const itemPayload = this._zStoreSrv.getItemStore('current');
+    let itemPayload: any;
     const headerPayload = {} as any;
 
-    this._zFormValidationSrv.processPayloadData(properties, itemPayload.data);
+    try {
+      // Do not partly normalize the editable item if preparation fails.
+      itemPayload = cloneDeep(this._zStoreSrv.getItemStore('current'));
+      if (!itemPayload?.data) {
+        throw new Error('I dati da salvare non sono disponibili.');
+      }
+      this._zFormValidationSrv.processPayloadData(properties, itemPayload.data);
 
-    // add containerJcrUUID
-    headerPayload.containerJcrUUID = this.item.config.containerJcrUUID;
-    headerPayload.actionName = action.name;
+      // add containerJcrUUID
+      headerPayload.containerJcrUUID = this.item.config.containerJcrUUID;
+      headerPayload.actionName = action.name;
+    } catch (error) {
+      this.isLoading = false;
+      this.actionSelect?.writeValue(undefined);
+      this._zUtilitiesSrv.viewSnackBar('error', {
+        it: `Impossibile preparare il salvataggio. ${error instanceof Error ? error.message : ''}`,
+        en: 'Unable to prepare the item for saving. Check the field values and try again.'
+      });
+      return;
+    }
 
     await this._zItemHttpSrv.getItemsAction(headerPayload, itemPayload)
       .toPromise()
