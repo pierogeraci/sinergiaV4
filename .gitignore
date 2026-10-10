@@ -17,4 +17,6 @@ sinergia-utils/target/
 /sinergia-infra/linux/build.log
 /sinergia-infra/linux/__pycache__/
 /sinergia-infra/linux/node_modules/
+/generated-artifacts/
+**/__pycache__/
 /sinergia-infra/local/replit-runtime/
