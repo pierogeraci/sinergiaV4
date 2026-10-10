@@ -38,7 +38,7 @@ export type clientConfigKeys = 'locale' | 'logo' | 'research' | 'initConfig' | '
 export type clientConfigInitKeys = 'apps' | 'entities' | 'searchableEntities';
 export type clientStateKeys = 'current' | 'queue' | 'stateBuffer' | 'entitysStateBuffer';
 export type currentStateKeys = 'entityName' | 'activePath' | 'entitysState' | 'itemState' | 'assetState' | 'app' | 'returnUuidStateFromSettings';
-export type itemStateKeys = 'id' | 'entityName' | 'lookupEntityName' | 'formPermissions' | 'formActions' | 'itemStore' | 'structureErrors' | 'parentItem';
+export type itemStateKeys = 'id' | 'entityName' | 'lookupEntityName' | 'lookupPropertyName' | 'formPermissions' | 'formActions' | 'itemStore' | 'structureErrors' | 'parentItem';
 export type itemStoreKeys = 'current' | 'original';
 export type itemParent = 'entityName' | 'property' | 'multeplicity' | 'jcrUUIDOrigin' | 'textOrigin' | 'sinergiaParentId';
 

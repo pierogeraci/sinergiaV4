@@ -538,6 +538,7 @@ export class SinergiaFormComponent implements OnInit, OnChanges, OnDestroy {
 
         // save entityName of Item in store
         this._zStoreSrv.setItemState('lookupEntityName', this.data.entityJcrName);
+        this._zStoreSrv.setItemState('lookupPropertyName', event.fieldName);
 
         // emtities related to selected lookup
         const entities = this.properties[event.fieldName].entityComponentFormConfig.additionalData.split(',');
@@ -545,7 +546,8 @@ export class SinergiaFormComponent implements OnInit, OnChanges, OnDestroy {
         // set entityName lookup
         // per singola entity entityName = propertyLookup_entityNameItem
         // per multiple entities entityName = propertyLookup_searchResult
-        const entityNameLookup = event.fieldName + '_' + (entities.length > 1 ? NAME_ENTITY_SEARCH_RESULT : this.data.entityJcrName);
+        // The server may add published descendants not present in additionalData.
+        const entityNameLookup = event.fieldName + '_' + NAME_ENTITY_SEARCH_RESULT;
 
         // set entityName in store
         this._zStoreSrv.setCurrentStateProperty('entityName', entityNameLookup);
@@ -581,10 +583,8 @@ export class SinergiaFormComponent implements OnInit, OnChanges, OnDestroy {
         // add item default filter
         this._zClientSrv.generateDefaultFilterItem(filtersParameters);
 
-        // add filters from BE and imported filters from js
-        if (!!this.properties[event.fieldName].filters && this.properties[event.fieldName].filters.length !== 0) {
-          filtersParameters.search = filtersParameters.search.concat('AND', [this.properties[event.fieldName].filters]);
-        }
+        // Configured restrictions are read from the current property by the engine,
+        // not copied into the editable sidebar (where they could be removed).
 
         // add filters from imported js type base
         if (!!this._zSdkSrv.getAdditionalFieldFilter(event.fieldName) && this._zSdkSrv.getAdditionalFieldFilter(event.fieldName).length !== 0) {

@@ -136,6 +136,40 @@ class WeakreferenceMongoContractTest {
     }
 
     @Test
+    void advancedLookupIgnoresBrowserTargetsAndAppliesTheSameRestrictions() throws Exception {
+        http.perform(post("/ws-impl/item/search/paged").param("collectionName", "outside")
+                .header("x-tenant-id", "lookup_test").header("x-group-id", "g")
+                .header("x-role-id", "r").header("x-profile-id", "p").header("x-username", "u")
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                {"entityList":["outside"],"filters":[],
+                 "sortOrder":{"fieldName":"data.title","direction":"ASC"},
+                 "lookupContext":{"entityType":"source","propertyName":"link","charactersToSearch":"Project",
+                 "filters":[[{"rsqlPF":"status","operator":"==","rsqlSF":"active"},"OR",
+                 {"fieldName":"data.count","operationType":"GT","value":5}],"AND",
+                 {"fieldName":"data.enabled","operationType":"EQ","value":true}]}}
+                """)).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].data.marker").value("base-ok"))
+                .andExpect(jsonPath("$[1].data.marker").value("child-ok"));
+    }
+
+    @Test
+    void advancedLookupRejectsNullAndInvalidContextsThroughJsonBinding() throws Exception {
+        for (String context : List.of("null", "{}", """
+                {"entityType":"source","propertyName":"missing"}
+                """, """
+                {"entityType":"source","propertyName":"link","filters":null}
+                """, """
+                {"entityType":"source","propertyName":"link","includeDescendants":true}
+                """)) {
+            http.perform(post("/ws-impl/item/search/paged")
+                    .header("x-tenant-id", "lookup_test").header("x-group-id", "g")
+                    .header("x-role-id", "r").header("x-profile-id", "p").header("x-username", "u")
+                    .contentType(MediaType.APPLICATION_JSON).content("{\"lookupContext\":" + context + "}"))
+                    .andExpect(status().isBadRequest());
+        }
+    }
+
+    @Test
     void invalidHttpInputIs400() throws Exception {
         for (String body : List.of("{\"filters\":null}", "{\"filters\":{}}",
                 "{\"filters\":[\"OR\"]}", "{\"filters\":[{\"fieldName\":\"$where\",\"operationType\":\"EQ\",\"value\":\"x\"}]}")) {

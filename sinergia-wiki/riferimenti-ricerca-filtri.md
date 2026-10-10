@@ -93,6 +93,46 @@ La sincronizzazione conserva la stringa JSON dei weakreference e rifiuta
 configurazioni non-array/malformate; il percorso engine-native le verifica
 prima di eliminare i componenti già sincronizzati.
 
+## Ricerca avanzata nel Client
+
+Il dialogo avanzato usa `POST /ws-impl/item/search/paged` attraverso la normale
+catena Client → Core → Entity → Engine, con un contesto esplicito:
+
+```json
+{
+  "filters": [],
+  "lookupContext": {
+    "entityType": "documento",
+    "propertyName": "progetto_collegato",
+    "charactersToSearch": "Project",
+    "filters": [
+      [
+        {"rsqlPF": "status", "operator": "==", "rsqlSF": "active"},
+        "OR",
+        {"rsqlPF": "count", "operator": "=gt=", "rsqlSF": 5}
+      ]
+    ]
+  }
+}
+```
+
+`entityType` e `propertyName` devono identificare una proprietà WEAKREFERENCE
+della definizione corrente. `lookupContext` nullo, incompleto o contenente chiavi
+estranee viene rifiutato con HTTP 400; `filters` interni possono essere omessi,
+ma non essere null. Con il contesto presente, `entityList` e `collectionName`
+non determinano l'ambito: il server li ignora e usa esattamente la risoluzione
+dei destinatari, sottotipi e filtri configurati del lookup suggerito.
+I filtri piatti esterni non vuoti sono rifiutati, per evitare un secondo canale
+con semantica legacy.
+
+Il Client conserva i gruppi dei filtri aggiuntivi, trasmette il testo separatamente
+come vincolo obbligatorio sul titolo e non inserisce i filtri configurati nel
+pannello modificabile. Gli ambiti `searchType` (miei item, team, preferiti), quando
+presenti, sono ulteriori vincoli obbligatori. `sortOrder` è inoltrato alle query.
+Il dialogo gestisce sia la lista completa restituita dall'engine sia il contratto
+paginato con `searchId`, senza riutilizzare ricerche generiche precedenti.
+Senza `lookupContext`, il comportamento della ricerca generale resta invariato.
+
 ## Autorizzazioni per record
 
 Le policy vengono risolte nella definizione corrente del destinatario, usando
@@ -110,6 +150,19 @@ transitivi, ID storici, deduplicazione, filtri configurati, AND/OR, scope
 obbligatorio, ACE e input invalidi. `SearchCriteriaMapperTest` controlla che la
 semantica legacy resti invariata. `SyncServiceImplAssetIdempotencyTest` include
 la conservazione dei filtri in sincronizzazione.
+
+`ItemServiceWeakreferenceTest`, `WeakreferenceClientContractTest` e
+`WeakreferenceMongoContractTest` includono il contesto avanzato, override
+dell'ambito ignorati e contesti invalidi (anche null via binding JSON).
+La spec Client `lookup-search-filters.util.spec.ts` verifica la conservazione
+dei gruppi e dei tipi JSON e la separazione dei selettori di ambito e testo:
+
+```sh
+cd sinergia-client-ui
+CHROME_BIN="$(command -v chromium)" npx ng test --watch=false \
+  --browsers=ChromeHeadlessNoSandbox --ts-config=tsconfig.lookup-spec.json \
+  --include='**/lookup-search-filters.util.spec.ts'
+```
 
 Per eseguire anche GET/POST attraverso Spring MVC e query Mongo reali, senza
 Docker né database applicativi:

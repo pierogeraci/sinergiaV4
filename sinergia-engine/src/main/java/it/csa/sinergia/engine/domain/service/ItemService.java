@@ -80,6 +80,10 @@ public class ItemService implements ItemUseCase {
             throw new IllegalArgumentException(TENANT_ID_NULL_ERROR_CODE);
         }
 
+        if (searchCriteriaDTO.getLookupContext() != null) {
+            return searchAdvancedLookup(searchCriteriaDTO, tenantId, currentUserInfo);
+        }
+
         SearchCriteria criteria = new SearchCriteria(searchCriteriaDTO);
         List<SearchFilter> filters = criteria.getFilters();
         List<String> entityList = searchCriteriaDTO.getEntityList();
@@ -1149,6 +1153,59 @@ public class ItemService implements ItemUseCase {
     public List<ItemDTO> searchWeakreference(String entityType, String propertyName, String charactersToSearch,
             String tenantId, Map<String, Object> currentUserInfo,
             it.csa.sinergia.engine.domain.model.search.LookupFilterExpression filters) {
+        return searchWeakreference(entityType, propertyName, charactersToSearch, tenantId,
+                currentUserInfo, filters, new SearchCriteria());
+    }
+
+    private List<ItemDTO> searchAdvancedLookup(SearchCriteriaDTO request, String tenantId,
+            Map<String, Object> currentUserInfo) {
+        var context = request.getLookupContext();
+        if (!context.isObject()) throw new IllegalArgumentException("Invalid lookup context");
+        context.fieldNames().forEachRemaining(key -> {
+            if (!Set.of("entityType", "propertyName", "charactersToSearch", "filters").contains(key))
+                throw new IllegalArgumentException("Unknown lookup context field: " + key);
+        });
+        for (String key : List.of("entityType", "propertyName")) {
+            if (!context.hasNonNull(key) || !context.get(key).isTextual() || context.get(key).asText().isBlank())
+                throw new IllegalArgumentException("Missing lookup " + key);
+        }
+        if (context.has("charactersToSearch") && !context.get("charactersToSearch").isTextual())
+            throw new IllegalArgumentException("Invalid lookup text");
+        // The flat legacy filters must not become a second, less strict lookup channel.
+        if (request.getFilters() != null && !request.getFilters().isEmpty())
+            throw new IllegalArgumentException("Lookup filters belong in lookupContext");
+        var expression = it.csa.sinergia.engine.domain.utils.LookupFilters.parse(
+                context.has("filters") ? context.get("filters") : List.of());
+        SearchCriteria options = new SearchCriteria();
+        options.setSortOrder(request.getSortOrder());
+        List<SearchFilter> scope = new ArrayList<>();
+        SearchType type = request.getSearchType() == null ? SearchType.NORMAL : request.getSearchType();
+        switch (type) {
+            case NORMAL -> { }
+            case MY_ITEMS -> scope.add(SearchFilter.searchFilterMyItems((String) currentUserInfo.get(CURRENT_PROFILE)));
+            case FAVORITES -> scope.add(SearchFilter.searchFilterFavorites((String) currentUserInfo.get(CURRENT_PROFILE)));
+            case OTHER_ITEMS -> {
+                GroupModel group = groupManagementInterface.getGroupById((String) currentUserInfo.get(CURRENT_GROUP), tenantId);
+                List<String> profiles = new ArrayList<>();
+                for (RoleModel role : group.getChildrenRoles()) {
+                    for (SinergiaProfileModel profile : profileManagementInterface.getProfileByRoleId(role.getId(), tenantId))
+                        profiles.add(String.valueOf(profile.getId()));
+                }
+                scope.add(SearchFilter.searchFilterOtherItems(profiles));
+            }
+            default -> throw new IllegalArgumentException("Invalid lookup search type");
+        }
+        scope.forEach(filter -> filter.setLogicalCondition(AND_MANDATORY));
+        options.setFilters(scope);
+        // entityList and collectionName are deliberately ignored: only the current source
+        // property's references (and their controlled descendants) define lookup scope.
+        return searchWeakreference(context.get("entityType").asText(), context.get("propertyName").asText(),
+                context.path("charactersToSearch").asText(""), tenantId, currentUserInfo, expression, options);
+    }
+
+    private List<ItemDTO> searchWeakreference(String entityType, String propertyName, String charactersToSearch,
+            String tenantId, Map<String, Object> currentUserInfo,
+            it.csa.sinergia.engine.domain.model.search.LookupFilterExpression filters, SearchCriteria options) {
         if (StringUtils.isBlank(tenantId) || StringUtils.isBlank(entityType) || StringUtils.isBlank(propertyName)
                 || charactersToSearch == null || filters == null) {
             throw new IllegalArgumentException("Missing lookup parameters");
@@ -1187,11 +1244,12 @@ public class ItemService implements ItemUseCase {
         for (SinergiaEntity target : allowed.values()) {
             SearchCriteria criteria = new SearchCriteria();
             // A custom OR must never bypass target scope or the text entered by the user.
-            List<SearchFilter> mandatory = new ArrayList<>();
+            List<SearchFilter> mandatory = new ArrayList<>(options.getFilters() == null ? List.of() : options.getFilters());
             mandatory.add(new SearchFilter(DATA + PROPERTY_ENTITY_NAME, EQ, AND_MANDATORY, target.getEntityName()));
             if (!charactersToSearch.isBlank())
                 mandatory.add(new SearchFilter(DATA + PROPERTY_TITLE, CONTAINS, AND_MANDATORY, charactersToSearch));
             criteria.setFilters(mandatory);
+            criteria.setSortOrder(options.getSortOrder());
             criteria.setLookupRestrictions(List.of(configured, filters));
             criteria.setPageSize(Integer.MAX_VALUE);
             SearchResults<ItemDocument> searchResults = mongoDbOutputPort.search(criteria, tenantId,

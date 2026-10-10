@@ -70,7 +70,13 @@ public class ItemController {
             criteria.setEntityList(new ArrayList<>(List.of(collectionName)));
         }
         Map<String, Object> currentUserInfo = createCurrentUserInfo(currentGroup, currentRole, currentProfile, currentUser);
-        return itemUseCase.search(criteria, tenantId, currentUserInfo);
+        try {
+            return itemUseCase.search(criteria, tenantId, currentUserInfo);
+        } catch (IllegalArgumentException e) {
+            if (criteria.getLookupContext() == null) throw e;
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.BAD_REQUEST, e.getMessage(), e);
+        }
     }
 
     @GetMapping("/search/weakReference")

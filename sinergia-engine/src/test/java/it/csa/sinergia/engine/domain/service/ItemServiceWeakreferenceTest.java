@@ -45,7 +45,7 @@ class ItemServiceWeakreferenceTest {
         reference.setType(SinergiaProperty.ZoonPropertyType.WEAKREFERENCE);
         reference.setEntityReferenceList(new ArrayList<>(List.of(ref(base, false))));
         source.setProperties(new ArrayList<>(List.of(reference)));
-        when(entities.findByNameLastVersion("source", "tenant")).thenReturn(source);
+        lenient().when(entities.findByNameLastVersion("source", "tenant")).thenReturn(source);
     }
 
     SinergiaEntity entity(String name) {
@@ -187,6 +187,81 @@ class ItemServiceWeakreferenceTest {
         reference.setType(SinergiaProperty.ZoonPropertyType.STRING);
         assertThrows(IllegalArgumentException.class, () -> service.searchWeakreference("source", "link", "", "tenant", Map.of()));
         verifyNoInteractions(mongo);
+    }
+
+    @Test
+    void advancedLookupUsesServerTargetsAndPreservesMandatoryGroups() throws Exception {
+        resolve(base);
+        resolve(other);
+        reference.setEntityReferenceList(new ArrayList<>(List.of(ref(base, true), ref(other, false))));
+        when(entities.findAllSinergiaEntityModel("tenant")).thenReturn(List.of(base, child, other));
+        reference.setFilters("[{\"rsqlPF\":\"region\",\"operator\":\"==\",\"rsqlSF\":\"IT\"}]");
+        results(base, item(base));
+        results(child, item(child));
+        results(other, item(other));
+        var request = advanced("""
+                {"entityType":"source","propertyName":"link","charactersToSearch":"Project",
+                 "filters":[[{"rsqlPF":"status","operator":"==","rsqlSF":"active"},"OR",
+                 {"rsqlPF":"count","operator":"=gt=","rsqlSF":5}],"AND",
+                 {"rsqlPF":"enabled","operator":"==","rsqlSF":true}]}
+                """);
+        request.setEntityList(List.of("forbidden"));
+        request.setSortOrder(new it.csa.sinergia.engine.domain.model.search.SearchSortOrder(
+                "data.title", it.csa.sinergia.engine.domain.model.search.SearchSortDirection.ASC));
+        assertEquals(3, service.search(request, "tenant", Map.of()).size());
+        ArgumentCaptor<SearchCriteria> queries = ArgumentCaptor.forClass(SearchCriteria.class);
+        verify(mongo, times(3)).search(queries.capture(), eq("tenant"), anyString(), eq(ItemDocument.class));
+        for (SearchCriteria criteria : queries.getAllValues()) {
+            String query = new SearchCriteriaMapper().domainObj2OutputObject(criteria).getQueryObject().toJson();
+            assertTrue(query.contains("\"data.region\": \"IT\""));
+            assertTrue(query.contains("\"$or\""));
+            assertTrue(query.contains("\"data.enabled\": true"));
+            assertTrue(query.contains("\"data.entityName\""));
+            assertTrue(query.contains("\"data.title\""));
+            assertEquals(request.getSortOrder(), criteria.getSortOrder());
+        }
+        verify(mongo, never()).search(any(), anyString(), eq("forbiddenInstances"), any());
+    }
+
+    @Test
+    void advancedLookupRejectsInvalidContextsAndFlatFilterBypass() throws Exception {
+        for (String json : List.of("null", "[]", "{}", """
+                {"entityType":"source","propertyName":"link","entityList":["forbidden"]}
+                """, """
+                {"entityType":"source","propertyName":"link","filters":null}
+                """, """
+                {"entityType":"source","propertyName":"link","charactersToSearch":null}
+                """, """
+                {"entityType":"source","propertyName":"link","filters":["OR"]}
+                """)) {
+            var request = advanced(json);
+            assertThrows(IllegalArgumentException.class, () -> service.search(request, "tenant", Map.of()), json);
+        }
+        var request = advanced("{\"entityType\":\"source\",\"propertyName\":\"link\"}");
+        request.setFilters(List.of(new it.csa.sinergia.engine.domain.model.search.SearchFilter()));
+        assertThrows(IllegalArgumentException.class, () -> service.search(request, "tenant", Map.of()));
+        verifyNoInteractions(mongo);
+    }
+
+    @Test
+    void advancedLookupRechecksCurrentConfigurationAndPoliciesWithoutWorkflow() throws Exception {
+        resolve(base);
+        results(base, item(base));
+        var request = advanced("{\"entityType\":\"source\",\"propertyName\":\"link\"}");
+        assertEquals(1, service.search(request, "tenant", Map.of()).size());
+        reference.setFilters("not JSON");
+        assertThrows(IllegalArgumentException.class, () -> service.search(request, "tenant", Map.of()));
+        reference.setFilters(null);
+        base.setPolicies(new ArrayList<>(List.of(new SinergiaPolicy())));
+        assertTrue(service.search(request, "tenant", Map.of()).isEmpty());
+        reference.setType(SinergiaProperty.ZoonPropertyType.STRING);
+        assertThrows(IllegalArgumentException.class, () -> service.search(request, "tenant", Map.of()));
+    }
+
+    private it.csa.sinergia.engine.infrastructure.rest.data.request.search.SearchCriteriaDTO advanced(String json) throws Exception {
+        var request = new it.csa.sinergia.engine.infrastructure.rest.data.request.search.SearchCriteriaDTO();
+        request.setLookupContext(new com.fasterxml.jackson.databind.ObjectMapper().readTree(json));
+        return request;
     }
 
     @Test

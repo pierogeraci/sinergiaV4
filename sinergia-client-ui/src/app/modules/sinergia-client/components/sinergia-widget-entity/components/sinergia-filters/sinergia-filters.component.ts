@@ -215,10 +215,11 @@ export class SinergiaFiltersComponent implements OnInit, OnDestroy, OnChanges {
       this.isEntityFilter = false;
 
       // get config
-      this.entityConfig = this._zStoreSrv.getEntityConfig(entityNameParts[0]);
+      this.entityConfig = this.entityName.endsWith('_' + NAME_ENTITY_SEARCH_RESULT) ?
+        null : this._zStoreSrv.getEntityConfig(entityNameParts[0]);
 
       if (!this.entityConfig) { // is lookup
-        if (entityNameParts[1] === NAME_ENTITY_SEARCH_RESULT) { // is searchresults
+        if (this.entityName.endsWith('_' + NAME_ENTITY_SEARCH_RESULT)) { // also properties containing underscores
           this.entityConfig = this._zStoreSrv.getWidgetConfig(NAME_ENTITY_SEARCH_RESULT);
           entityName = NAME_ENTITY_SEARCH_RESULT;
         }

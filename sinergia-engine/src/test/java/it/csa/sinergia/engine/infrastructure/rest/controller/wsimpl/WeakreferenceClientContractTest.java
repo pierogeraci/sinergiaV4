@@ -21,6 +21,17 @@ class WeakreferenceClientContractTest {
     @InjectMocks ItemController controller;
 
     @Test
+    void advancedLookupValidationErrorsAreBadRequests() throws Exception {
+        var criteria = new it.csa.sinergia.engine.infrastructure.rest.data.request.search.SearchCriteriaDTO();
+        criteria.setLookupContext(new com.fasterxml.jackson.databind.ObjectMapper().readTree("{}"));
+        when(items.search(eq(criteria), eq("tenant"), anyMap()))
+                .thenThrow(new IllegalArgumentException("Missing lookup property"));
+        var error = assertThrows(ResponseStatusException.class, () -> controller.search(
+                "tenant", "group", "role", "profile", "user", "forbidden", criteria));
+        assertEquals(400, error.getStatusCode().value());
+    }
+
+    @Test
     void creationRequiresASaveActionForTheCurrentProfile() {
         ItemDTO draft = new ItemDTO();
         draft.setActions(List.of());

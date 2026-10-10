@@ -3,6 +3,7 @@ import {HttpClient, HttpHeaders} from '@angular/common/http';
 import {Observable, throwError} from 'rxjs';
 import {catchError, map} from 'rxjs/operators';
 import {buildDatePresetFilters} from './search-date-presets.util';
+import {LookupSearchContext, lookupSearchFilters} from './lookup-search-filters.util';
 
 // service
 import {SinergiaWidgetEntityPathService} from './sinergia-widget-entity-path.service';
@@ -39,7 +40,8 @@ export class SinergiaWidgetEntityHttpService {
    *                            result to that folder's direct content (folder entities only)
    * @returns {Observable<any>} Observable del rest di postSearchPaged
    */
-  postSearchPaged(parameters: IEntitysFilters, collectionName?: string, parentId?: string): Observable<any> {
+  postSearchPaged(parameters: IEntitysFilters, collectionName?: string, parentId?: string,
+                  lookupContext?: LookupSearchContext): Observable<any> {
     // get path
     const url = this.zwEntityPathSrv.getSearchPaged();
 
@@ -217,7 +219,18 @@ export class SinergiaWidgetEntityHttpService {
     const flattenInput = (items: any[]): any[] => items.reduce((acc: any[], item: any) =>
       acc.concat(Array.isArray(item) ? flattenInput(item) : [item]), []);
 
-    const flatFilters = flattenInput(filters as any[]).reduce((acc: any[], item: any) => {
+    let lookupFilters: any[];
+    if (lookupContext) {
+      if (!lookupContext.entityType || !lookupContext.propertyName) {
+        return throwError(() => new Error('Missing lookup context'));
+      }
+      try {
+        lookupFilters = lookupSearchFilters(filters as any[], toSearchFilter);
+      } catch (error) {
+        return throwError(() => error);
+      }
+    }
+    const flatFilters = lookupContext ? [] : flattenInput(filters as any[]).reduce((acc: any[], item: any) => {
       const mapped = toSearchFilter(item);
       if (mapped === null) {
         return acc;
@@ -242,7 +255,17 @@ export class SinergiaWidgetEntityHttpService {
     }
 
     const body: any = {filters: flatFilters};
-    if (entityList.length > 0) {
+    if (lookupContext) {
+      body.lookupContext = {...lookupContext, filters: lookupFilters};
+      if (parameters.orderBy && parameters.type) {
+        body.sortOrder = {
+          fieldName: ['creationDate', 'modificationDate'].includes(parameters.orderBy) ?
+            parameters.orderBy : 'data.' + parameters.orderBy,
+          direction: parameters.type
+        };
+      }
+    }
+    if (!lookupContext && entityList.length > 0) {
       body.entityList = entityList; // multi-entity global search: overrides collectionName on the engine
     }
     if (searchType) {

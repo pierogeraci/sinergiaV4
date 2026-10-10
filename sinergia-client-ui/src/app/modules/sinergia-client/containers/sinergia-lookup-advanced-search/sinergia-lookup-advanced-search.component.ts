@@ -129,7 +129,7 @@ export class SinergiaLookupAdvancedSearchComponent implements OnInit, OnDestroy 
     this.entitiesLookupName = this._zStoreSrv.getCurrentStateProperty('entityName') as string;
 
     // get name field
-    this.fieldName = this.entitiesLookupName.split('_')[0];
+    this.fieldName = this._zStoreSrv.getItemState('lookupPropertyName');
 
     // entity name of the item !!!!
     this.entityLookupField = this._zStoreSrv.getItemState('lookupEntityName');
@@ -264,6 +264,14 @@ export class SinergiaLookupAdvancedSearchComponent implements OnInit, OnDestroy 
     this.killSearchId();
 
     this.appliedFilters = cloneDeep(filters);
+    // A cached generic search must never be reused as a verified lookup.
+    this.appliedFilters.searchId = null;
+    // Do not leave old, selectable results visible if the current lookup fails.
+    this.advancedViewItemsList.data = [];
+    this.lastPage = true;
+    if (this.tableConfig) {
+      this.clearSelectionMasterToogle();
+    }
 
     // get general filter if exist
     const general = this._zClientSrv.getGeneralFilteredValue(filters.search);
@@ -282,8 +290,32 @@ export class SinergiaLookupAdvancedSearchComponent implements OnInit, OnDestroy 
       this.countItemList = null;
 
       this.subscriptionCollection.getSearchPaged =
-        this._zwEntityHttpSrv.postSearchPaged(filters, this.entityName as string)
-          .subscribe((searchId: string) => {
+        this._zwEntityHttpSrv.postSearchPaged(this.appliedFilters, this.entityLookupField, undefined, {
+          entityType: this.entityLookupField,
+          propertyName: this.fieldName,
+          charactersToSearch: this.filteredValue
+        })
+          .subscribe((data: any) => {
+              // The engine-native contract returns the complete authorized list.
+              // Only the legacy paged contract supplies a searchId.
+              if (Array.isArray(data)) {
+                this.advancedViewItemsList.data = data;
+                this.countItemList = data.length;
+                this.recordsFiltered = data.length;
+                this.lastPage = true;
+                this.isLoading = false;
+                this.flagViewNotification = false;
+                this.entityTable?.renderRows();
+                return;
+              }
+              const searchId = typeof data === 'string' ? data : data?.searchId;
+              if (!searchId) {
+                this.isLoading = false;
+                this._zUtilitiesSrv.viewSnackBar('error', {
+                  it: 'Risposta ricerca riferimenti non valida', en: 'Invalid reference search response'
+                });
+                return;
+              }
               // update searchId in the filters
               this.appliedFilters.searchId = searchId;
 
@@ -308,6 +340,9 @@ export class SinergiaLookupAdvancedSearchComponent implements OnInit, OnDestroy 
    * Get itemList paged
    */
   getListPaged(): void {
+    if (!this.appliedFilters?.searchId) {
+      return;
+    }
     // set condition for view spinner
     this.isLoading = true;
 
