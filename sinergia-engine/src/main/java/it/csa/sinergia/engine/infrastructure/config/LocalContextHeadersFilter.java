@@ -68,7 +68,7 @@ public class LocalContextHeadersFilter extends OncePerRequestFilter {
             public String getHeader(String name) {
                 String value = super.getHeader(name);
                 if (value == null) {
-                    value = defaults().get(name.toLowerCase(Locale.ROOT));
+                    value = defaultsFor(super.getHeader("x-username")).get(name.toLowerCase(Locale.ROOT));
                 }
                 return value;
             }
@@ -79,7 +79,7 @@ public class LocalContextHeadersFilter extends OncePerRequestFilter {
                 if (values != null && values.hasMoreElements()) {
                     return values;
                 }
-                String fallback = defaults().get(name.toLowerCase(Locale.ROOT));
+                String fallback = defaultsFor(super.getHeader("x-username")).get(name.toLowerCase(Locale.ROOT));
                 return fallback != null
                         ? Collections.enumeration(Collections.singletonList(fallback))
                         : Collections.emptyEnumeration();
@@ -87,7 +87,7 @@ public class LocalContextHeadersFilter extends OncePerRequestFilter {
 
             @Override
             public Enumeration<String> getHeaderNames() {
-                Map<String, String> merged = new LinkedHashMap<>(defaults());
+                Map<String, String> merged = new LinkedHashMap<>(defaultsFor(super.getHeader("x-username")));
                 Enumeration<String> original = super.getHeaderNames();
                 java.util.List<String> names = new java.util.ArrayList<>();
                 while (original != null && original.hasMoreElements()) {
@@ -99,6 +99,60 @@ public class LocalContextHeadersFilter extends OncePerRequestFilter {
                 return Collections.enumeration(names);
             }
         }, response);
+    }
+
+    /**
+     * Context defaults for the caller. An authenticated user other than the seeded administrator must
+     * never inherit the administrator's group/role/profile: its own profile is resolved from the seed,
+     * and when it cannot be resolved the headers stay absent so the request fails instead of widening access.
+     */
+    private Map<String, String> defaultsFor(String username) {
+        if (username == null || username.isBlank() || username.equals(defaultUsername)) {
+            return defaults();
+        }
+        long now = System.currentTimeMillis();
+        CachedContext cached = userDefaults.get(username);
+        if (cached == null || now - cached.at() > USER_CONTEXT_TTL_MS) {
+            cached = new CachedContext(resolveUserDefaults(username), now);
+            userDefaults.put(username, cached);
+        }
+        return cached.values();
+    }
+
+    /** Short TTL so a revoked or changed profile is reflected without restarting the engine. */
+    private static final long USER_CONTEXT_TTL_MS = 15_000L;
+
+    private record CachedContext(Map<String, String> values, long at) {}
+
+    private final Map<String, CachedContext> userDefaults = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private Map<String, String> resolveUserDefaults(String username) {
+        Map<String, String> resolved = new LinkedHashMap<>();
+        resolved.put("x-tenant-id", defaultTenant);
+        resolved.put("x-username", username);
+        try {
+            var db = mongoClient.getDatabase(defaultTenant);
+            Document user = db.getCollection("UserCollection").find(new Document("username", username)).first();
+            if (user != null) {
+                Document profile = db.getCollection("ProfileCollection")
+                        .find(new Document("userId", user.get("_id")).append("enabled", true).append("endDate", null))
+                        .sort(new Document("_id", 1)).first();
+                if (profile != null) {
+                    resolved.put("x-profile-id", profile.get("_id").toString());
+                    Object roleId = profile.get("roleId");
+                    if (roleId != null) {
+                        resolved.put("x-role-id", roleId.toString());
+                        Document role = db.getCollection("RoleCollection").find(new Document("_id", roleId)).first();
+                        if (role != null && role.get("associatedGroupId") != null) {
+                            resolved.put("x-group-id", role.get("associatedGroupId").toString());
+                        }
+                    }
+                }
+            }
+        } catch (Exception e) {
+            log.warn("Impossibile risolvere il contesto locale dell'utente: {}", e.getMessage());
+        }
+        return Collections.unmodifiableMap(resolved);
     }
 
     private Map<String, String> defaults() {

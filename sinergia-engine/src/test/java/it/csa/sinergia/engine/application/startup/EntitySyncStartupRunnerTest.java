@@ -30,9 +30,11 @@ class EntitySyncStartupRunnerTest {
         ReflectionTestUtils.setField(runner, "tenantId", "master");
 
         SinergiaEntity progetto = new SinergiaEntity();
+        progetto.setId(new org.bson.types.ObjectId());
         progetto.setEntityName("progetto");
         progetto.setSinergiaFolder(false);
         SinergiaEntity cartella = new SinergiaEntity();
+        cartella.setId(new org.bson.types.ObjectId());
         cartella.setEntityName("cartella");
         cartella.setSinergiaFolder(true);
 

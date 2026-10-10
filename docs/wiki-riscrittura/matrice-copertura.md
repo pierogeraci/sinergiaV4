@@ -56,6 +56,10 @@ generata dagli stessi Markdown; sincronizzazione controllata dal verificatore.
   - [Mapper come confine](../../sinergia-wiki/architettura.md#mapper-come-confine)
   - [Stack e responsabilità](../../sinergia-wiki/architettura.md#stack-e-responsabilità)
   - [Sviluppo e test](../../sinergia-wiki/sviluppo-test.md#sviluppo-e-test)
+  - [Regressione dei riferimenti nel Client](../../sinergia-wiki/sviluppo-test.md#regressione-dei-riferimenti-nel-client)
+  - [Prerequisiti e matrice](../../sinergia-wiki/sviluppo-test.md#prerequisiti-e-matrice)
+  - [Variabili dell'ambiente](../../sinergia-wiki/sviluppo-test.md#variabili-dellambiente)
+  - [Esecuzione e pulizia](../../sinergia-wiki/sviluppo-test.md#esecuzione-e-pulizia)
   - [Package engine](../../sinergia-wiki/sviluppo-test.md#package-engine)
   - [Regole di progettazione e stato reale](../../sinergia-wiki/sviluppo-test.md#regole-di-progettazione-e-stato-reale)
   - [Percorsi di estensione](../../sinergia-wiki/sviluppo-test.md#percorsi-di-estensione)
@@ -199,6 +203,10 @@ generata dagli stessi Markdown; sincronizzazione controllata dal verificatore.
 - Contenuto unico / accorpamento / incongruenza: Estensione REST, port esterno, sostituzione adapter, primitive Mongo e confini GridFS.
 - Sezioni destinazione navigabili:
   - [Sviluppo e test](../../sinergia-wiki/sviluppo-test.md#sviluppo-e-test)
+  - [Regressione dei riferimenti nel Client](../../sinergia-wiki/sviluppo-test.md#regressione-dei-riferimenti-nel-client)
+  - [Prerequisiti e matrice](../../sinergia-wiki/sviluppo-test.md#prerequisiti-e-matrice)
+  - [Variabili dell'ambiente](../../sinergia-wiki/sviluppo-test.md#variabili-dellambiente)
+  - [Esecuzione e pulizia](../../sinergia-wiki/sviluppo-test.md#esecuzione-e-pulizia)
   - [Package engine](../../sinergia-wiki/sviluppo-test.md#package-engine)
   - [Regole di progettazione e stato reale](../../sinergia-wiki/sviluppo-test.md#regole-di-progettazione-e-stato-reale)
   - [Percorsi di estensione](../../sinergia-wiki/sviluppo-test.md#percorsi-di-estensione)
@@ -327,6 +335,10 @@ generata dagli stessi Markdown; sincronizzazione controllata dal verificatore.
 - Contenuto unico / accorpamento / incongruenza: Eccezioni, codici, i18n, status HTTP e payload; aggiunta validazione Item attuale.
 - Sezioni destinazione navigabili:
   - [Sviluppo e test](../../sinergia-wiki/sviluppo-test.md#sviluppo-e-test)
+  - [Regressione dei riferimenti nel Client](../../sinergia-wiki/sviluppo-test.md#regressione-dei-riferimenti-nel-client)
+  - [Prerequisiti e matrice](../../sinergia-wiki/sviluppo-test.md#prerequisiti-e-matrice)
+  - [Variabili dell'ambiente](../../sinergia-wiki/sviluppo-test.md#variabili-dellambiente)
+  - [Esecuzione e pulizia](../../sinergia-wiki/sviluppo-test.md#esecuzione-e-pulizia)
   - [Package engine](../../sinergia-wiki/sviluppo-test.md#package-engine)
   - [Regole di progettazione e stato reale](../../sinergia-wiki/sviluppo-test.md#regole-di-progettazione-e-stato-reale)
   - [Percorsi di estensione](../../sinergia-wiki/sviluppo-test.md#percorsi-di-estensione)
@@ -505,6 +517,10 @@ generata dagli stessi Markdown; sincronizzazione controllata dal verificatore.
 - Contenuto unico / accorpamento / incongruenza: Tre basi container, RS/PRIMARY, realm/stub, copertura richiesta e test reali; niente test inventati.
 - Sezioni destinazione navigabili:
   - [Sviluppo e test](../../sinergia-wiki/sviluppo-test.md#sviluppo-e-test)
+  - [Regressione dei riferimenti nel Client](../../sinergia-wiki/sviluppo-test.md#regressione-dei-riferimenti-nel-client)
+  - [Prerequisiti e matrice](../../sinergia-wiki/sviluppo-test.md#prerequisiti-e-matrice)
+  - [Variabili dell'ambiente](../../sinergia-wiki/sviluppo-test.md#variabili-dellambiente)
+  - [Esecuzione e pulizia](../../sinergia-wiki/sviluppo-test.md#esecuzione-e-pulizia)
   - [Package engine](../../sinergia-wiki/sviluppo-test.md#package-engine)
   - [Regole di progettazione e stato reale](../../sinergia-wiki/sviluppo-test.md#regole-di-progettazione-e-stato-reale)
   - [Percorsi di estensione](../../sinergia-wiki/sviluppo-test.md#percorsi-di-estensione)
@@ -814,6 +830,10 @@ generata dagli stessi Markdown; sincronizzazione controllata dal verificatore.
 - Contenuto unico / accorpamento / incongruenza: Mapper bidirezionali, DTO/documenti, validazione sintattica/semantica, mutabilità e audit.
 - Sezioni destinazione navigabili:
   - [Sviluppo e test](../../sinergia-wiki/sviluppo-test.md#sviluppo-e-test)
+  - [Regressione dei riferimenti nel Client](../../sinergia-wiki/sviluppo-test.md#regressione-dei-riferimenti-nel-client)
+  - [Prerequisiti e matrice](../../sinergia-wiki/sviluppo-test.md#prerequisiti-e-matrice)
+  - [Variabili dell'ambiente](../../sinergia-wiki/sviluppo-test.md#variabili-dellambiente)
+  - [Esecuzione e pulizia](../../sinergia-wiki/sviluppo-test.md#esecuzione-e-pulizia)
   - [Package engine](../../sinergia-wiki/sviluppo-test.md#package-engine)
   - [Regole di progettazione e stato reale](../../sinergia-wiki/sviluppo-test.md#regole-di-progettazione-e-stato-reale)
   - [Percorsi di estensione](../../sinergia-wiki/sviluppo-test.md#percorsi-di-estensione)
@@ -852,6 +872,10 @@ generata dagli stessi Markdown; sincronizzazione controllata dal verificatore.
 - Contenuto unico / accorpamento / incongruenza: Layer, TxFacade, transazioni e eccezioni; linee guida vs dipendenze effettive.
 - Sezioni destinazione navigabili:
   - [Sviluppo e test](../../sinergia-wiki/sviluppo-test.md#sviluppo-e-test)
+  - [Regressione dei riferimenti nel Client](../../sinergia-wiki/sviluppo-test.md#regressione-dei-riferimenti-nel-client)
+  - [Prerequisiti e matrice](../../sinergia-wiki/sviluppo-test.md#prerequisiti-e-matrice)
+  - [Variabili dell'ambiente](../../sinergia-wiki/sviluppo-test.md#variabili-dellambiente)
+  - [Esecuzione e pulizia](../../sinergia-wiki/sviluppo-test.md#esecuzione-e-pulizia)
   - [Package engine](../../sinergia-wiki/sviluppo-test.md#package-engine)
   - [Regole di progettazione e stato reale](../../sinergia-wiki/sviluppo-test.md#regole-di-progettazione-e-stato-reale)
   - [Percorsi di estensione](../../sinergia-wiki/sviluppo-test.md#percorsi-di-estensione)
@@ -1573,6 +1597,10 @@ generata dagli stessi Markdown; sincronizzazione controllata dal verificatore.
 - Contenuto unico / accorpamento / incongruenza: Input/output port, orchestrazione, mapper e facades; package canonico.
 - Sezioni destinazione navigabili:
   - [Sviluppo e test](../../sinergia-wiki/sviluppo-test.md#sviluppo-e-test)
+  - [Regressione dei riferimenti nel Client](../../sinergia-wiki/sviluppo-test.md#regressione-dei-riferimenti-nel-client)
+  - [Prerequisiti e matrice](../../sinergia-wiki/sviluppo-test.md#prerequisiti-e-matrice)
+  - [Variabili dell'ambiente](../../sinergia-wiki/sviluppo-test.md#variabili-dellambiente)
+  - [Esecuzione e pulizia](../../sinergia-wiki/sviluppo-test.md#esecuzione-e-pulizia)
   - [Package engine](../../sinergia-wiki/sviluppo-test.md#package-engine)
   - [Regole di progettazione e stato reale](../../sinergia-wiki/sviluppo-test.md#regole-di-progettazione-e-stato-reale)
   - [Percorsi di estensione](../../sinergia-wiki/sviluppo-test.md#percorsi-di-estensione)
@@ -1602,6 +1630,10 @@ generata dagli stessi Markdown; sincronizzazione controllata dal verificatore.
 - Contenuto unico / accorpamento / incongruenza: Composition root, bean, adapter e configurazione.
 - Sezioni destinazione navigabili:
   - [Sviluppo e test](../../sinergia-wiki/sviluppo-test.md#sviluppo-e-test)
+  - [Regressione dei riferimenti nel Client](../../sinergia-wiki/sviluppo-test.md#regressione-dei-riferimenti-nel-client)
+  - [Prerequisiti e matrice](../../sinergia-wiki/sviluppo-test.md#prerequisiti-e-matrice)
+  - [Variabili dell'ambiente](../../sinergia-wiki/sviluppo-test.md#variabili-dellambiente)
+  - [Esecuzione e pulizia](../../sinergia-wiki/sviluppo-test.md#esecuzione-e-pulizia)
   - [Package engine](../../sinergia-wiki/sviluppo-test.md#package-engine)
   - [Regole di progettazione e stato reale](../../sinergia-wiki/sviluppo-test.md#regole-di-progettazione-e-stato-reale)
   - [Percorsi di estensione](../../sinergia-wiki/sviluppo-test.md#percorsi-di-estensione)
@@ -1630,6 +1662,10 @@ generata dagli stessi Markdown; sincronizzazione controllata dal verificatore.
 - Contenuto unico / accorpamento / incongruenza: Entità/value object, servizi, eventi/eccezioni; purezza come obiettivo.
 - Sezioni destinazione navigabili:
   - [Sviluppo e test](../../sinergia-wiki/sviluppo-test.md#sviluppo-e-test)
+  - [Regressione dei riferimenti nel Client](../../sinergia-wiki/sviluppo-test.md#regressione-dei-riferimenti-nel-client)
+  - [Prerequisiti e matrice](../../sinergia-wiki/sviluppo-test.md#prerequisiti-e-matrice)
+  - [Variabili dell'ambiente](../../sinergia-wiki/sviluppo-test.md#variabili-dellambiente)
+  - [Esecuzione e pulizia](../../sinergia-wiki/sviluppo-test.md#esecuzione-e-pulizia)
   - [Package engine](../../sinergia-wiki/sviluppo-test.md#package-engine)
   - [Regole di progettazione e stato reale](../../sinergia-wiki/sviluppo-test.md#regole-di-progettazione-e-stato-reale)
   - [Percorsi di estensione](../../sinergia-wiki/sviluppo-test.md#percorsi-di-estensione)
@@ -1673,6 +1709,10 @@ generata dagli stessi Markdown; sincronizzazione controllata dal verificatore.
 - Contenuto unico / accorpamento / incongruenza: REST/persistence/IDM/workflow/Janino/events e mapper.
 - Sezioni destinazione navigabili:
   - [Sviluppo e test](../../sinergia-wiki/sviluppo-test.md#sviluppo-e-test)
+  - [Regressione dei riferimenti nel Client](../../sinergia-wiki/sviluppo-test.md#regressione-dei-riferimenti-nel-client)
+  - [Prerequisiti e matrice](../../sinergia-wiki/sviluppo-test.md#prerequisiti-e-matrice)
+  - [Variabili dell'ambiente](../../sinergia-wiki/sviluppo-test.md#variabili-dellambiente)
+  - [Esecuzione e pulizia](../../sinergia-wiki/sviluppo-test.md#esecuzione-e-pulizia)
   - [Package engine](../../sinergia-wiki/sviluppo-test.md#package-engine)
   - [Regole di progettazione e stato reale](../../sinergia-wiki/sviluppo-test.md#regole-di-progettazione-e-stato-reale)
   - [Percorsi di estensione](../../sinergia-wiki/sviluppo-test.md#percorsi-di-estensione)
@@ -1738,6 +1778,10 @@ generata dagli stessi Markdown; sincronizzazione controllata dal verificatore.
   - [Mapper come confine](../../sinergia-wiki/architettura.md#mapper-come-confine)
   - [Stack e responsabilità](../../sinergia-wiki/architettura.md#stack-e-responsabilità)
   - [Sviluppo e test](../../sinergia-wiki/sviluppo-test.md#sviluppo-e-test)
+  - [Regressione dei riferimenti nel Client](../../sinergia-wiki/sviluppo-test.md#regressione-dei-riferimenti-nel-client)
+  - [Prerequisiti e matrice](../../sinergia-wiki/sviluppo-test.md#prerequisiti-e-matrice)
+  - [Variabili dell'ambiente](../../sinergia-wiki/sviluppo-test.md#variabili-dellambiente)
+  - [Esecuzione e pulizia](../../sinergia-wiki/sviluppo-test.md#esecuzione-e-pulizia)
   - [Package engine](../../sinergia-wiki/sviluppo-test.md#package-engine)
   - [Regole di progettazione e stato reale](../../sinergia-wiki/sviluppo-test.md#regole-di-progettazione-e-stato-reale)
   - [Percorsi di estensione](../../sinergia-wiki/sviluppo-test.md#percorsi-di-estensione)
@@ -1784,6 +1828,10 @@ generata dagli stessi Markdown; sincronizzazione controllata dal verificatore.
   - [Mapper come confine](../../sinergia-wiki/architettura.md#mapper-come-confine)
   - [Stack e responsabilità](../../sinergia-wiki/architettura.md#stack-e-responsabilità)
   - [Sviluppo e test](../../sinergia-wiki/sviluppo-test.md#sviluppo-e-test)
+  - [Regressione dei riferimenti nel Client](../../sinergia-wiki/sviluppo-test.md#regressione-dei-riferimenti-nel-client)
+  - [Prerequisiti e matrice](../../sinergia-wiki/sviluppo-test.md#prerequisiti-e-matrice)
+  - [Variabili dell'ambiente](../../sinergia-wiki/sviluppo-test.md#variabili-dellambiente)
+  - [Esecuzione e pulizia](../../sinergia-wiki/sviluppo-test.md#esecuzione-e-pulizia)
   - [Package engine](../../sinergia-wiki/sviluppo-test.md#package-engine)
   - [Regole di progettazione e stato reale](../../sinergia-wiki/sviluppo-test.md#regole-di-progettazione-e-stato-reale)
   - [Percorsi di estensione](../../sinergia-wiki/sviluppo-test.md#percorsi-di-estensione)
@@ -1852,6 +1900,10 @@ generata dagli stessi Markdown; sincronizzazione controllata dal verificatore.
   - [Mapper come confine](../../sinergia-wiki/architettura.md#mapper-come-confine)
   - [Stack e responsabilità](../../sinergia-wiki/architettura.md#stack-e-responsabilità)
   - [Sviluppo e test](../../sinergia-wiki/sviluppo-test.md#sviluppo-e-test)
+  - [Regressione dei riferimenti nel Client](../../sinergia-wiki/sviluppo-test.md#regressione-dei-riferimenti-nel-client)
+  - [Prerequisiti e matrice](../../sinergia-wiki/sviluppo-test.md#prerequisiti-e-matrice)
+  - [Variabili dell'ambiente](../../sinergia-wiki/sviluppo-test.md#variabili-dellambiente)
+  - [Esecuzione e pulizia](../../sinergia-wiki/sviluppo-test.md#esecuzione-e-pulizia)
   - [Package engine](../../sinergia-wiki/sviluppo-test.md#package-engine)
   - [Regole di progettazione e stato reale](../../sinergia-wiki/sviluppo-test.md#regole-di-progettazione-e-stato-reale)
   - [Percorsi di estensione](../../sinergia-wiki/sviluppo-test.md#percorsi-di-estensione)

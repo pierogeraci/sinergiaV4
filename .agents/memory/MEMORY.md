@@ -113,3 +113,4 @@
 - [API di configurazione](configuration-api-versioning.md) — creare permessi e job tramite API dedicate; un errore di versionamento aggregato può lasciare relazioni parziali.
 - [Layout entità nella form Client](entity-layout-client-form.md) — associato>primo>nessuno; ordine lista = form; null = «Nessuno»; valori lunghi bloccano la sync.
 - [Proprietà di audit virtuali](virtual-audit-properties.md) — id fissi, mai persistite, omonima reale vince, solo lettura nei permessi.
+- [Collaudo e2e lookup](e2e-weakref-lookup.md) — header identità admin in auth local, colonne solo con una entità, multipli con add/remove, navigazione a stato.

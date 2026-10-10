@@ -7,6 +7,8 @@
     "build": "ng build --configuration production --base-href /",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
+    "test:weakreferences": "ng test --watch=false --browsers=ChromeHeadlessNoSandbox --ts-config=tsconfig.weakreferences-spec.json --include='**/sinergia-lookup-extended.component.spec.ts'",
+    "test:weakreferences:browser": "python tests/browser/weakreferences.py",
     "compodoc": "npx compodoc -p ./tsconfig.json",
     "sonar": "sonar-scanner"
   },

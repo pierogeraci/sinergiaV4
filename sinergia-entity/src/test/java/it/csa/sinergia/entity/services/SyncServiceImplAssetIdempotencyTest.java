@@ -33,6 +33,8 @@ class SyncServiceImplAssetIdempotencyTest {
     private InMemoryEntityFieldsetComponentService fieldsetComponentService;
     private SyncServiceImpl syncService;
     private Entity documento;
+    private InMemoryEntityComponentFormConfigService formConfigs;
+    private InMemoryEntityComponentWidgetService widgets;
 
     @BeforeEach
     void setUp() {
@@ -41,6 +43,8 @@ class SyncServiceImplAssetIdempotencyTest {
         entityService = new InMemoryEntityService();
         formConfigService = new InMemoryEntityComponentFormConfigService();
         fieldsetComponentService = new InMemoryEntityFieldsetComponentService();
+        formConfigs = formConfigService;
+        widgets = new InMemoryEntityComponentWidgetService();
 
         syncService = new SyncServiceImpl(
                 new NoopJcrAuthService(),
@@ -49,7 +53,7 @@ class SyncServiceImplAssetIdempotencyTest {
                 entityComponentService,
                 formConfigService,
                 new InMemoryEntityComponentTableConfigService(),
-                new InMemoryEntityComponentWidgetService(),
+                widgets,
                 entityFieldsetService,
                 fieldsetComponentService,
                 LinkedHashMap::new
@@ -86,6 +90,40 @@ class SyncServiceImplAssetIdempotencyTest {
                 assertNotNull(child.getIdEntityComponentTableConfig());
             }
         }
+    }
+
+    @Test
+    void weakreferenceSurvivesTwoSyncsAndChangesFromMultipleToSingle() {
+        Map<String, Object> payload = buildObjectDTO();
+        payload.put("assets", List.of());
+        Map<String, Object> property = new LinkedHashMap<>();
+        property.put("name", "campowe");
+        property.put("type", "weakreference");
+        property.put("widget", "autocomplete");
+        property.put("multiple", true);
+        property.put("multipleLookup", true);
+        property.put("entityReferenceList", List.of(Map.of("name", "progetto")));
+        payload.put("properties", List.of(property));
+        for (int attempt = 0; attempt < 2; attempt++) {
+            syncService.syncSinergiaEntityCustom(payload);
+            var components = entityComponentService.getComponentsByIdEntity(documento.getId());
+            assertEquals(1, components.size());
+            var component = components.get(0);
+            assertEquals("campowe", component.getName());
+            assertEquals("weakreference", component.getType());
+            assertEquals(9L, component.getMulteplicity());
+            assertEquals("progetto", formConfigs.byId.get(component.getIdEntityComponentFormConfig()).getAdditionalData());
+            assertEquals("lookupMultiple", widgets.byId.get(component.getIdEntityComponentWidget()).getType());
+            assertEquals(1, entityFieldsetService.getAllByIdEntityEquals(documento.getId()).size());
+        }
+        property.put("multiple", false);
+        property.put("multipleLookup", false);
+        syncService.syncSinergiaEntityCustom(payload);
+        var components = entityComponentService.getComponentsByIdEntity(documento.getId());
+        assertEquals(1, components.size());
+        assertEquals(1L, components.get(0).getMulteplicity());
+        assertEquals("lookupSingle", widgets.byId.get(components.get(0).getIdEntityComponentWidget()).getType());
+        assertEquals("progetto", formConfigs.byId.get(components.get(0).getIdEntityComponentFormConfig()).getAdditionalData());
     }
 
     @Test
@@ -477,7 +515,7 @@ class SyncServiceImplAssetIdempotencyTest {
 
     private static class InMemoryEntityComponentFormConfigService implements EntityComponentFormConfigService {
         private final AtomicLong sequence = new AtomicLong(1);
-        private final Map<Long, EntityComponentFormConfig> byId = new HashMap<>();
+        private final Map<Long, EntityComponentFormConfig> byId = new LinkedHashMap<>();
 
         @Override
         public EntityComponentFormConfig saveEntityComponentFormConfig(EntityComponentFormConfig objectBean) {
@@ -504,15 +542,17 @@ class SyncServiceImplAssetIdempotencyTest {
 
     private static class InMemoryEntityComponentWidgetService implements EntityComponentWidgetService {
         private final AtomicLong sequence = new AtomicLong(1);
+        private final Map<Long, EntityComponentWidget> byId = new LinkedHashMap<>();
 
         @Override
         public EntityComponentWidget getByPK(Long id) {
-            return null;
+            return byId.get(id);
         }
 
         @Override
         public EntityComponentWidget saveEntityComponentWidget(EntityComponentWidget objectBean) {
             objectBean.setId(sequence.getAndIncrement());
+            byId.put(objectBean.getId(), objectBean);
             return objectBean;
         }
     }

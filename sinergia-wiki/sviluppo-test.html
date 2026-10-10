@@ -102,7 +102,11 @@ tr,img{break-inside:avoid}.table-wrap{overflow:visible}.table-wrap table{min-wid
 <main id="document-content">
 <p class="format">Stesso contenuto della <a href="sviluppo-test.md">versione Markdown</a>.
 HTML generato: aggiornare il Markdown e rigenerare entrambi i formati prima di pubblicare.</p>
-<details class="toc"><summary>In questa pagina</summary><ul><li><a href="#package-engine">Package engine</a></li>
+<details class="toc"><summary>In questa pagina</summary><ul><li><a href="#regressione-dei-riferimenti-nel-client">Regressione dei riferimenti nel Client</a></li>
+<li><a href="#prerequisiti-e-matrice">Prerequisiti e matrice</a></li>
+<li><a href="#variabili-dellambiente">Variabili dell&#x27;ambiente</a></li>
+<li><a href="#esecuzione-e-pulizia">Esecuzione e pulizia</a></li>
+<li><a href="#package-engine">Package engine</a></li>
 <li><a href="#regole-di-progettazione-e-stato-reale">Regole di progettazione e stato reale</a></li>
 <li><a href="#percorsi-di-estensione">Percorsi di estensione</a></li>
 <li><a href="#nuova-funzionalità-rest">Nuova funzionalità REST</a></li>
@@ -114,6 +118,111 @@ HTML generato: aggiornare il Markdown e rigenerare entrambi i formati prima di p
 <li><a href="#criterio-di-consegna">Criterio di consegna</a></li></ul></details>
 <article><h1 id="sviluppo-e-test">Sviluppo e test</h1>
 <p><a href="index.html">Indice</a> · <a href="persistenza.html">Persistenza</a> · <a href="manuale-regole.html">Regole</a></p>
+<h2 id="regressione-dei-riferimenti-nel-client">Regressione dei riferimenti nel Client</h2>
+<p>Il collaudo browser permanente si trova in
+<code>sinergia-client-ui/tests/browser/weakreferences.py</code>. Usa Playwright Python e
+Chromium, il modulo di login reale e le risposte dei servizi effettivi.
+Non simula risposte, non inietta token e non modifica configurazioni o record
+di lavoro esistenti. Va eseguito su un ambiente di collaudo già avviato.</p>
+<h3 id="prerequisiti-e-matrice">Prerequisiti e matrice</h3>
+<p>Le fixture sono entità dedicate con prefisso <code>e2e</code>, create dallo script
+idempotente <code>sinergia-client-ui/tests/browser/build_fixtures.py</code> (credenziali
+solo da <code>SINERGIA_E2E_FULL_*</code>; non modifica entità o record di lavoro). Crea tre
+destinazioni (<code>e2eTargetNone</code>, <code>e2eTargetDedicated</code> con colonne lookup,
+<code>e2eTargetHidden</code> leggibile solo dall'amministratore) e quattro sorgenti
+(<code>e2eRefSingleNone</code>, <code>e2eRefMultipleNone</code>, <code>e2eRefSingleDedicated</code>,
+<code>e2eRefMultipleDedicated</code>). I record destinazione si creano una volta e sono
+riutilizzabili: il collaudo non li elimina.</p>
+<p>Vincoli emersi dal collaudo reale:</p>
+<ul>
+<li>un riferimento multiplo richiede i permessi <code>addable</code> e <code>removable</code> sulla
+  proprietà, altrimenti l'input resta disabilitato;</li>
+<li>ogni modifica a un permesso pubblica una nuova versione dell'entità con un
+  nuovo id: cercare sempre le entità per nome;</li>
+<li>le colonne lookup si leggono dalla configurazione dell'entità destinazione
+  e solo se la proprietà riferisce una sola entità; con più entità il Client
+  usa una configurazione generica. I casi con colonne dedicate riferiscono
+  quindi solo <code>e2eTargetDedicated</code>, il record riservato non è ricercabile da
+  essi (<code>hiddenSearchable: false</code>) e il controllo positivo per l'utente
+  completo usa i valori privati delle colonne;</li>
+<li>se il riferimento multiplo non ha colonne lookup compare solo <code>Riferimento</code>.</li>
+</ul>
+<p>Ogni utente esegue gli otto casi (quattro configurazioni, prima senza valori e
+poi con un riferimento preesistente). Il test verifica ricerca, selezione,
+salvataggio, riapertura dalla lista, conservazione del valore preesistente nei
+multipli, intestazioni delle colonne, assenza di record e proprietà non
+autorizzati nelle risposte e nell'interfaccia, ed errori JavaScript.</p>
+<h3 id="variabili-dellambiente">Variabili dell'ambiente</h3>
+<p>Conservare le credenziali esclusivamente nei secret dell'ambiente:</p>
+<ul>
+<li><code>SINERGIA_E2E_FULL_USER</code>, <code>SINERGIA_E2E_FULL_PASSWORD</code>;</li>
+<li><code>SINERGIA_E2E_RESTRICTED_USER</code>, <code>SINERGIA_E2E_RESTRICTED_PASSWORD</code>.</li>
+</ul>
+<p>Le impostazioni non riservate sono:</p>
+<ul>
+<li><code>SINERGIA_E2E_BASE_URL</code>: origine del Client nell'ambiente di collaudo;</li>
+<li><code>SINERGIA_E2E_FIXTURES</code>: percorso del manifest JSON delle fixture;</li>
+<li><code>SINERGIA_E2E_CHROMIUM</code>: percorso facoltativo del Chromium già installato;</li>
+<li><code>SINERGIA_E2E_ACTORS</code>: facoltativo, per eseguire solo <code>FULL</code> o <code>RESTRICTED</code>;</li>
+<li><code>SINERGIA_E2E_DEBUG=1</code>: stampa scenario e riga dell'errore e salva
+  <code>debug-failure.png</code> (senza log di chiamata né credenziali).</li>
+</ul>
+<p>Il manifest ha <code>cases</code> con esattamente le quattro combinazioni. Ogni caso
+contiene <code>name</code>, <code>tab</code> (scheda della sorgente), <code>titleLabel</code>, <code>lookupLabel</code>,
+<code>multiple</code>, <code>columns</code> (<code>none</code> o <code>dedicated</code>), <code>search</code>, <code>visible</code>,
+<code>preexisting</code>, <code>hidden</code>, <code>privateFields</code>, <code>privateValues</code> ed
+<code>expectedHeaders</code>. I tre riferimenti sono <code>{ "id": "&lt;ObjectId hex&gt;", "label":
+"&lt;etichetta univoca&gt;" }</code>, con <code>display</code> facoltativo quando la tabella mostra
+valori di colonna invece del titolo. <code>expectedHeaders</code> elenca per <code>FULL</code> e
+<code>RESTRICTED</code> le sole colonne dati (vuote per un singolo mostrato come chip).
+<code>hiddenSearchable: false</code> indica che il record riservato non rientra
+nell'ambito di ricerca del caso. Proprietà globali obbligatorie:
+<code>saveResponsePattern</code>, <code>readResponsePattern</code>, <code>searchResponsePattern</code>
+(espressioni sugli URL effettivi, specifiche degli endpoint degli item).
+Facoltativi: <code>loginPath</code>, <code>saveButton</code>, <code>deleteButton</code>,
+<code>listSearchPlaceholder</code>, <code>multipleSearchLabel</code>. Se mancano credenziali,
+fixture o casi, il comando fallisce senza saltare nulla.</p>
+<h3 id="esecuzione-e-pulizia">Esecuzione e pulizia</h3>
+<pre><code class="language-sh">python sinergia-client-ui/tests/browser/weakreferences.py
+python -m unittest discover -s sinergia-client-ui/tests/browser -v
+cd sinergia-client-ui &amp;&amp; npm run test:weakreferences
+</code></pre>
+<p>Ogni caso crea una sorgente con un marcatore casuale
+<code>sinergia-e2e-weakref-…</code>. La navigazione del Client è guidata dallo stato,
+quindi il test usa l'interfaccia (scheda, filtro della lista per marcatore,
+link della riga) e non URL diretti; i form dei multipli restano modificati e
+richiedono la conferma di uscita. La pulizia nel blocco finale può eliminare solo
+gli item creati dall'esecuzione corrente: l'identità viene ricavata dalla
+risposta di creazione e il marcatore esatto viene ricontrollato nella form.
+Non si eliminano tutti i record con un prefisso tramite una query.
+Alla fine viene eseguito anche il logout tramite l'interfaccia reale:
+chiudere soltanto il browser non chiude la sessione registrata dal server.
+Il registro in <code>generated-artifacts/weakreferences/</code> contiene solo ID,
+marcatore e percorso di riapertura, mai credenziali o risposte dei servizi.
+Se la creazione ha un esito incerto, l'identità non viene indovinata: il
+registro rimane per una verifica manuale. Qualunque pulizia incompleta fa
+fallire il comando. Report, token, trace e screenshot del login non vengono
+salvati.</p>
+<p>Le verifiche di livello inferiore sono:</p>
+<ul>
+<li>Angular: <code>sinergia-lookup-extended.component.spec.ts</code>, selezione singola e
+  multipla, duplicati, riapertura, fallback senza mutazioni della destinazione
+  e colonne dedicate;</li>
+<li>Engine: <code>WeakreferenceClientContractTest</code> e <code>ItemServiceRelatedItemsTest</code>,
+  identità, rappresentazione, propagazione del chiamante e record negati;</li>
+<li>Engine: <code>WeakreferenceSyncPathsTest</code>, due bootstrap consecutivi, parità del
+  payload evento e aggiornamento rispetto alla definizione persistita;</li>
+<li>Entity: <code>SyncServiceImplAssetIdempotencyTest</code>, due sync consecutive senza
+  duplicati e cambio del riferimento da multiplo a singolo.</li>
+</ul>
+<p>Questi test non sostituiscono il collaudo browser autenticato: in particolare
+la presenza di proprietà negate nelle risposte effettive va verificata con
+le due utenze e le fixture predisposte.</p>
+<p>Il comando Angular usa un tsconfig dedicato per evitare che errori nelle
+spec non selezionate blocchino questa regressione. Il token dell'ambiente
+è separato dall'entrypoint per evitare che un import dei servizi avvii
+l'applicazione dentro Karma. Anche una suite Angular pulita non sostituisce
+la verifica dell'assenza di errori nel browser autenticato.</p>
 <h2 id="package-engine">Package engine</h2>
 <p>Radice <code>it.csa.sinergia.engine</code>:</p>
 <div class="table-wrap"><table>

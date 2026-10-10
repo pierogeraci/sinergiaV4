@@ -93,20 +93,137 @@ class ItemServiceRelatedItemsTest {
         SinergiaEntity source = new SinergiaEntity();
         SinergiaProperty property = new SinergiaProperty();
         property.setPropertyName("campowe");
+        property.setType(SinergiaProperty.ZoonPropertyType.WEAKREFERENCE);
         property.setEntityReferenceList(new ArrayList<>(List.of(
                 new Reference(ENTITY_ID, "progetto", null, null, false))));
         source.setProperties(new ArrayList<>(List.of(property)));
         SinergiaEntity target = new SinergiaEntity();
         target.setEntityName("progetto");
+        var entityPolicy = new it.csa.sinergia.engine.domain.model.SinergiaPolicy();
+        target.setPolicies(new ArrayList<>(List.of(entityPolicy)));
         when(sinergiaEntityUseCase.findByNameLastVersion("pa", TENANT_ID)).thenReturn(source);
+        when(sinergiaEntityUseCase.findByNameLastVersion("progetto", TENANT_ID)).thenReturn(target);
         when(sinergiaEntityUseCase.findById(ENTITY_ID, TENANT_ID)).thenReturn(target);
+        when(zoonPolicyUseCase.getAceListFromPolicyList(List.of(entityPolicy), java.util.Map.of(), TENANT_ID))
+                .thenReturn(List.of(new it.csa.sinergia.engine.domain.model.SinergiaAce()));
         it.csa.sinergia.engine.infrastructure.rest.data.response.search.SearchResults<ItemDocument> results =
                 new it.csa.sinergia.engine.infrastructure.rest.data.response.search.SearchResults<>();
-        results.setItems(List.of(itemDocument()));
+        var doc = itemDocument();
+        doc.getData().put("entityName", "progetto");
+        results.setItems(List.of(doc));
         when(mongoDbOutputPort.search(org.mockito.ArgumentMatchers.any(), eq(TENANT_ID),
                 eq("progettoInstances"), eq(ItemDocument.class))).thenReturn(results);
         assertThat(itemService.searchWeakreference("pa", "campowe", "", TENANT_ID,
-                java.util.Map.of())).hasSize(1);
+                java.util.Map.of())).hasSize(1)
+                .allSatisfy(row -> {
+                    // The client selects by identity: it must come from the Mongo id, not from stored data.
+                    assertThat(row.getData().get("itemId")).isEqualTo(ITEM_ID.toHexString());
+                    assertThat(row.getData().get("jcrUUID")).isEqualTo(ITEM_ID.toHexString());
+                });
+    }
+
+    @Test
+    void weakreferenceSearchDoesNotReturnRecordsDeniedToTheActualProfile() {
+        var source = new SinergiaEntity();
+        var property = new SinergiaProperty();
+        property.setPropertyName("campowe");
+        property.setType(SinergiaProperty.ZoonPropertyType.WEAKREFERENCE);
+        property.setEntityReferenceList(new ArrayList<>(List.of(new Reference(ENTITY_ID, "progetto", null, null, false))));
+        source.setProperties(new ArrayList<>(List.of(property)));
+        var target = new SinergiaEntity();
+        target.setEntityName("progetto");
+        when(sinergiaEntityUseCase.findByNameLastVersion("pa", TENANT_ID)).thenReturn(source);
+        when(sinergiaEntityUseCase.findByNameLastVersion("progetto", TENANT_ID)).thenReturn(target);
+        when(sinergiaEntityUseCase.findById(ENTITY_ID, TENANT_ID)).thenReturn(target);
+        var publicPolicy = new it.csa.sinergia.engine.domain.model.SinergiaPolicy();
+        var privatePolicy = new it.csa.sinergia.engine.domain.model.SinergiaPolicy();
+        target.setPolicies(new ArrayList<>(List.of(publicPolicy, privatePolicy)));
+        var publicId = new ObjectId("000000000000000000000001");
+        var privateId = new ObjectId("000000000000000000000002");
+        publicPolicy.setId(publicId);
+        privatePolicy.setId(privateId);
+        var visible = itemWithPolicy(publicId, "00000000000000000000000a");
+        var hidden = itemWithPolicy(privateId, "00000000000000000000000b");
+        var limited = java.util.Map.<String, Object>of("currentProfile", "limited");
+        var full = java.util.Map.<String, Object>of("currentProfile", "full");
+        var ace = new it.csa.sinergia.engine.domain.model.SinergiaAce();
+        when(zoonPolicyUseCase.getAceListFromPolicyList(List.of(publicPolicy), limited, TENANT_ID))
+                .thenReturn(List.of(ace));
+        when(zoonPolicyUseCase.getAceListFromPolicyList(List.of(privatePolicy), limited, TENANT_ID))
+                .thenReturn(List.of());
+        when(zoonPolicyUseCase.getAceListFromPolicyList(List.of(publicPolicy), full, TENANT_ID))
+                .thenReturn(List.of(ace));
+        when(zoonPolicyUseCase.getAceListFromPolicyList(List.of(privatePolicy), full, TENANT_ID))
+                .thenReturn(List.of(ace));
+        var results = new it.csa.sinergia.engine.infrastructure.rest.data.response.search.SearchResults<ItemDocument>();
+        results.setItems(List.of(visible, hidden));
+        when(mongoDbOutputPort.search(org.mockito.ArgumentMatchers.any(), eq(TENANT_ID),
+                eq("progettoInstances"), eq(ItemDocument.class))).thenReturn(results);
+
+        assertThat(itemService.searchWeakreference("pa", "campowe", "", TENANT_ID, limited))
+                .extracting(row -> row.getData().get("itemId")).containsExactly("00000000000000000000000a");
+        assertThat(itemService.searchWeakreference("pa", "campowe", "", TENANT_ID, full))
+                .extracting(row -> row.getData().get("itemId")).containsExactly("00000000000000000000000a", "00000000000000000000000b");
+    }
+
+    @Test
+    void weakreferenceSearchWithoutWorkflowNodeRequiresEntityAccessAndStripsUnreadableProperties() {
+        var source = new SinergiaEntity();
+        var property = new SinergiaProperty();
+        property.setPropertyName("campowe");
+        property.setType(SinergiaProperty.ZoonPropertyType.WEAKREFERENCE);
+        property.setEntityReferenceList(new ArrayList<>(List.of(new Reference(ENTITY_ID, "progetto", null, null, false))));
+        source.setProperties(new ArrayList<>(List.of(property)));
+        var target = new SinergiaEntity();
+        target.setEntityName("progetto");
+        var secret = new SinergiaProperty();
+        secret.setPropertyName("riservato");
+        secret.setType(SinergiaProperty.ZoonPropertyType.WEAKREFERENCE);
+        var shown = new SinergiaProperty();
+        shown.setPropertyName("codice");
+        shown.setType(SinergiaProperty.ZoonPropertyType.WEAKREFERENCE);
+        target.setProperties(new ArrayList<>(List.of(secret, shown)));
+        var entityPolicy = new it.csa.sinergia.engine.domain.model.SinergiaPolicy();
+        target.setPolicies(new ArrayList<>(List.of(entityPolicy)));
+        when(sinergiaEntityUseCase.findByNameLastVersion("pa", TENANT_ID)).thenReturn(source);
+        when(sinergiaEntityUseCase.findByNameLastVersion("progetto", TENANT_ID)).thenReturn(target);
+        when(sinergiaEntityUseCase.findById(ENTITY_ID, TENANT_ID)).thenReturn(target);
+        var denied = java.util.Map.<String, Object>of("currentProfile", "denied");
+        var allowed = java.util.Map.<String, Object>of("currentProfile", "allowed");
+        when(zoonPolicyUseCase.getAceListFromPolicyList(List.of(entityPolicy), denied, TENANT_ID)).thenReturn(List.of());
+        when(zoonPolicyUseCase.getAceListFromPolicyList(List.of(entityPolicy), allowed, TENANT_ID))
+                .thenReturn(List.of(new it.csa.sinergia.engine.domain.model.SinergiaAce()));
+        var document = itemDocument();
+        document.getData().put("entityName", "progetto");
+        document.getData().put("codice", "C-1");
+        document.getData().put("riservato", "S-1");
+        // Structured value and a field no longer in the current definition.
+        document.getData().put("strutturato", java.util.Map.of("interno", "S-2"));
+        document.getData().put("storico", "S-3");
+        var results = new it.csa.sinergia.engine.infrastructure.rest.data.response.search.SearchResults<ItemDocument>();
+        results.setItems(List.of(document));
+        when(mongoDbOutputPort.search(org.mockito.ArgumentMatchers.any(), eq(TENANT_ID),
+                eq("progettoInstances"), eq(ItemDocument.class))).thenReturn(results);
+
+        assertThat(itemService.searchWeakreference("pa", "campowe", "", TENANT_ID, denied)).isEmpty();
+        var rows = itemService.searchWeakreference("pa", "campowe", "", TENANT_ID, allowed);
+        assertThat(rows).hasSize(1);
+        // No permission grants read access in this fixture, so no configured property survives.
+        assertThat(rows.get(0).getData()).doesNotContainKeys("riservato", "codice", "strutturato", "storico");
+    }
+
+    private ItemDocument itemWithPolicy(ObjectId policyId, String identity) {
+        var document = itemDocument();
+        document.getData().put("entityName", "progetto");
+        document.setId(new ObjectId(identity));
+        var node = new it.csa.sinergia.engine.infrastructure.persistence.entity.SinergiaNodeDocument();
+        node.setPolicyId(policyId);
+        var task = new it.csa.sinergia.engine.infrastructure.persistence.entity.TaskSummaryDocument();
+        task.setZoonWorkflowNode(node);
+        task.setTaskId(1L);
+        task.setProcessInstanceId(1L);
+        document.setTaskSummary(task);
+        return document;
     }
 
     @Test

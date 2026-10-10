@@ -2,6 +2,124 @@
 
 [Indice](README.md) · [Persistenza](persistenza.md) · [Regole](manuale-regole.md)
 
+## Regressione dei riferimenti nel Client
+
+Il collaudo browser permanente si trova in
+`sinergia-client-ui/tests/browser/weakreferences.py`. Usa Playwright Python e
+Chromium, il modulo di login reale e le risposte dei servizi effettivi.
+Non simula risposte, non inietta token e non modifica configurazioni o record
+di lavoro esistenti. Va eseguito su un ambiente di collaudo già avviato.
+
+### Prerequisiti e matrice
+
+Le fixture sono entità dedicate con prefisso `e2e`, create dallo script
+idempotente `sinergia-client-ui/tests/browser/build_fixtures.py` (credenziali
+solo da `SINERGIA_E2E_FULL_*`; non modifica entità o record di lavoro). Crea tre
+destinazioni (`e2eTargetNone`, `e2eTargetDedicated` con colonne lookup,
+`e2eTargetHidden` leggibile solo dall'amministratore) e quattro sorgenti
+(`e2eRefSingleNone`, `e2eRefMultipleNone`, `e2eRefSingleDedicated`,
+`e2eRefMultipleDedicated`). I record destinazione si creano una volta e sono
+riutilizzabili: il collaudo non li elimina.
+
+Vincoli emersi dal collaudo reale:
+
+- un riferimento multiplo richiede i permessi `addable` e `removable` sulla
+  proprietà, altrimenti l'input resta disabilitato;
+- ogni modifica a un permesso pubblica una nuova versione dell'entità con un
+  nuovo id: cercare sempre le entità per nome;
+- le colonne lookup si leggono dalla configurazione dell'entità destinazione
+  e solo se la proprietà riferisce una sola entità; con più entità il Client
+  usa una configurazione generica. I casi con colonne dedicate riferiscono
+  quindi solo `e2eTargetDedicated`, il record riservato non è ricercabile da
+  essi (`hiddenSearchable: false`) e il controllo positivo per l'utente
+  completo usa i valori privati delle colonne;
+- se il riferimento multiplo non ha colonne lookup compare solo `Riferimento`.
+
+Ogni utente esegue gli otto casi (quattro configurazioni, prima senza valori e
+poi con un riferimento preesistente). Il test verifica ricerca, selezione,
+salvataggio, riapertura dalla lista, conservazione del valore preesistente nei
+multipli, intestazioni delle colonne, assenza di record e proprietà non
+autorizzati nelle risposte e nell'interfaccia, ed errori JavaScript.
+
+### Variabili dell'ambiente
+
+Conservare le credenziali esclusivamente nei secret dell'ambiente:
+
+- `SINERGIA_E2E_FULL_USER`, `SINERGIA_E2E_FULL_PASSWORD`;
+- `SINERGIA_E2E_RESTRICTED_USER`, `SINERGIA_E2E_RESTRICTED_PASSWORD`.
+
+Le impostazioni non riservate sono:
+
+- `SINERGIA_E2E_BASE_URL`: origine del Client nell'ambiente di collaudo;
+- `SINERGIA_E2E_FIXTURES`: percorso del manifest JSON delle fixture;
+- `SINERGIA_E2E_CHROMIUM`: percorso facoltativo del Chromium già installato;
+- `SINERGIA_E2E_ACTORS`: facoltativo, per eseguire solo `FULL` o `RESTRICTED`;
+- `SINERGIA_E2E_DEBUG=1`: stampa scenario e riga dell'errore e salva
+  `debug-failure.png` (senza log di chiamata né credenziali).
+
+Il manifest ha `cases` con esattamente le quattro combinazioni. Ogni caso
+contiene `name`, `tab` (scheda della sorgente), `titleLabel`, `lookupLabel`,
+`multiple`, `columns` (`none` o `dedicated`), `search`, `visible`,
+`preexisting`, `hidden`, `privateFields`, `privateValues` ed
+`expectedHeaders`. I tre riferimenti sono `{ "id": "<ObjectId hex>", "label":
+"<etichetta univoca>" }`, con `display` facoltativo quando la tabella mostra
+valori di colonna invece del titolo. `expectedHeaders` elenca per `FULL` e
+`RESTRICTED` le sole colonne dati (vuote per un singolo mostrato come chip).
+`hiddenSearchable: false` indica che il record riservato non rientra
+nell'ambito di ricerca del caso. Proprietà globali obbligatorie:
+`saveResponsePattern`, `readResponsePattern`, `searchResponsePattern`
+(espressioni sugli URL effettivi, specifiche degli endpoint degli item).
+Facoltativi: `loginPath`, `saveButton`, `deleteButton`,
+`listSearchPlaceholder`, `multipleSearchLabel`. Se mancano credenziali,
+fixture o casi, il comando fallisce senza saltare nulla.
+
+### Esecuzione e pulizia
+
+```sh
+python sinergia-client-ui/tests/browser/weakreferences.py
+python -m unittest discover -s sinergia-client-ui/tests/browser -v
+cd sinergia-client-ui && npm run test:weakreferences
+```
+
+Ogni caso crea una sorgente con un marcatore casuale
+`sinergia-e2e-weakref-…`. La navigazione del Client è guidata dallo stato,
+quindi il test usa l'interfaccia (scheda, filtro della lista per marcatore,
+link della riga) e non URL diretti; i form dei multipli restano modificati e
+richiedono la conferma di uscita. La pulizia nel blocco finale può eliminare solo
+gli item creati dall'esecuzione corrente: l'identità viene ricavata dalla
+risposta di creazione e il marcatore esatto viene ricontrollato nella form.
+Non si eliminano tutti i record con un prefisso tramite una query.
+Alla fine viene eseguito anche il logout tramite l'interfaccia reale:
+chiudere soltanto il browser non chiude la sessione registrata dal server.
+Il registro in `generated-artifacts/weakreferences/` contiene solo ID,
+marcatore e percorso di riapertura, mai credenziali o risposte dei servizi.
+Se la creazione ha un esito incerto, l'identità non viene indovinata: il
+registro rimane per una verifica manuale. Qualunque pulizia incompleta fa
+fallire il comando. Report, token, trace e screenshot del login non vengono
+salvati.
+
+Le verifiche di livello inferiore sono:
+
+- Angular: `sinergia-lookup-extended.component.spec.ts`, selezione singola e
+  multipla, duplicati, riapertura, fallback senza mutazioni della destinazione
+  e colonne dedicate;
+- Engine: `WeakreferenceClientContractTest` e `ItemServiceRelatedItemsTest`,
+  identità, rappresentazione, propagazione del chiamante e record negati;
+- Engine: `WeakreferenceSyncPathsTest`, due bootstrap consecutivi, parità del
+  payload evento e aggiornamento rispetto alla definizione persistita;
+- Entity: `SyncServiceImplAssetIdempotencyTest`, due sync consecutive senza
+  duplicati e cambio del riferimento da multiplo a singolo.
+
+Questi test non sostituiscono il collaudo browser autenticato: in particolare
+la presenza di proprietà negate nelle risposte effettive va verificata con
+le due utenze e le fixture predisposte.
+
+Il comando Angular usa un tsconfig dedicato per evitare che errori nelle
+spec non selezionate blocchino questa regressione. Il token dell'ambiente
+è separato dall'entrypoint per evitare che un import dei servizi avvii
+l'applicazione dentro Karma. Anche una suite Angular pulita non sostituisce
+la verifica dell'assenza di errori nel browser autenticato.
+
 ## Package engine
 
 Radice `it.csa.sinergia.engine`:

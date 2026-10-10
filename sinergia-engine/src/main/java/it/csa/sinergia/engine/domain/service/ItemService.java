@@ -1380,6 +1380,8 @@ public class ItemService implements ItemUseCase {
                     // Look ahead by one authorized item. Do not consume it in the returned cursor.
                     if (!advanced && result.size() == limit) return new LookupPage(result, false, resume.encode());
                     ItemDTO dto = mapToItemDTOWithJcrUUID(item, currentUserInfo);
+                    refreshPermissionsFromLatestEntity(dto, item, tenantId, currentUserInfo, new HashMap<>());
+                    removeUnreadableProperties(dto, target);
                     fillTitleFallback(dto, tenantId, allowed);
                     result.add(dto);
                     if (globalSort) sortKeys.put(dto, lookupSortValue(item, sortOrder.getFieldName()));
@@ -1456,6 +1458,24 @@ public class ItemService implements ItemUseCase {
             parentId = parent.getParentId();
         }
         return false;
+    }
+
+    /**
+     * Lookup rows carry the whole stored data map. Drop every configured property the current
+     * profile cannot read so private values never reach the lookup response.
+     */
+    private void removeUnreadableProperties(ItemDTO dto, SinergiaEntity entity) {
+        if (dto.getData() == null) {
+            return;
+        }
+        // Allowlist: only metadata and properties readable by the profile survive. Structured
+        // children and fields no longer in the current definition are dropped with the rest.
+        Set<String> keep = new HashSet<>(Set.of(PROPERTY_ITEM_ID, PROPERTY_ENTITY_NAME, PROPERTY_TITLE,
+                PROPERTY_REPR, "jcrUUID", "entityId"));
+        if (dto.getPermissions() != null && dto.getPermissions().getVisible() != null) {
+            keep.addAll(dto.getPermissions().getVisible());
+        }
+        dto.getData().keySet().removeIf(key -> !keep.contains(key));
     }
 
     @Override

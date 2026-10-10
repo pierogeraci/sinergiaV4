@@ -7,7 +7,7 @@ import {SinergiaStoreService} from './sinergia-store.service';
 
 // models
 import {IConfig} from '../models';
-import {ENV} from "../../main";
+import {ENV} from "../../environment/environment.token";
 
 @Injectable()
 export class SinergiaService {

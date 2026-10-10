@@ -63,6 +63,51 @@ class WeakreferenceClientContractTest {
     }
 
     @Test
+    void preservesRedactedRowsAndPassesTheActualCallerToTheSearch() {
+        ItemDTO item = new ItemDTO();
+        item.setData(new LinkedHashMap<>(Map.of(
+                "itemId", "visible-id", "entityName", "progetto", "title", "Visible")));
+        when(items.searchWeakreferencePage(eq("pa"), eq("campowe"), eq("Vis"),
+                eq("tenant"), anyMap(), any(), eq(20), isNull())).thenReturn(new LookupPage(List.of(item), true, null));
+        var response = controller.searchWeakreferenceForClient(
+                "tenant", "limited-group", "limited-role", "limited-profile", "limited-user",
+                "pa", "campowe", "Vis", null);
+        org.mockito.ArgumentCaptor<Map<String, Object>> caller =
+                org.mockito.ArgumentCaptor.forClass(Map.class);
+        verify(items).searchWeakreferencePage(eq("pa"), eq("campowe"), eq("Vis"), eq("tenant"), caller.capture(), any(), eq(20), isNull());
+        assertTrue(caller.getValue().containsValue("limited-profile"));
+        assertTrue(caller.getValue().containsValue("limited-user"));
+        Map<?, ?> row = (Map<?, ?>) response.getItems().get(0);
+        assertFalse(row.containsKey("secret"));
+        assertEquals("visible-id", row.get("jcrUUID"));
+        assertEquals("visible-id", row.get("itemId"));
+    }
+
+    @Test
+    void emptyResultsDoNotInventSelectableReferences() {
+        when(items.searchWeakreferencePage(eq("pa"), eq("campowe"), eq(""),
+                eq("tenant"), anyMap(), any(), eq(20), isNull())).thenReturn(new LookupPage(List.of(), true, null));
+        assertTrue(controller.searchWeakreferenceForClient(
+                "tenant", "group", "role", "profile", "user", "pa", "campowe", "", null)
+                .getItems().isEmpty());
+    }
+
+    @Test
+    void missingTitleHasAnEmptyRepresentationAndDoesNotRewriteTheSource() {
+        ItemDTO item = new ItemDTO();
+        item.setData(new LinkedHashMap<>(Map.of(
+                "itemId", "id", "jcrUUID", "stale-id", "entityName", "progetto")));
+        when(items.searchWeakreferencePage(anyString(), anyString(), anyString(), anyString(), anyMap(), any(), eq(20), isNull()))
+                .thenReturn(new LookupPage(List.of(item), true, null));
+        var response = controller.searchWeakreferenceForClient(
+                "tenant", "group", "role", "profile", "user", "pa", "campowe", "", null);
+        Map<?, ?> row = (Map<?, ?>) response.getItems().get(0);
+        assertEquals("id", row.get("jcrUUID"));
+        assertEquals(Map.of("it", "", "en", ""), row.get("repr"));
+        assertEquals("stale-id", item.getData().get("jcrUUID"));
+    }
+
+    @Test
     void unsupportedRestrictionsAreRejectedRatherThanSilentlyDropped() {
         assertThrows(ResponseStatusException.class, () -> controller.searchWeakreferenceForClient(
                 "tenant", "group", "role", "profile", "user", "pa", "campowe", "",

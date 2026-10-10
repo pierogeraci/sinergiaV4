@@ -1,17 +1,16 @@
-import {enableProdMode, InjectionToken} from '@angular/core';
+import {enableProdMode} from '@angular/core';
 import { platformBrowserDynamic } from '@angular/platform-browser-dynamic';
 
 import { SinergiaModule } from './app/sinergia.module';
  import {environment} from "./environment/environment";
+import {ENV} from './environment/environment.token';
+export {ENV} from './environment/environment.token';
 
 
 if (environment.production) {
   enableProdMode();
 }
 
-
-// Injection token for environment variables
-export const ENV = new InjectionToken<any>('env');
 
 const bootstrap = (body) => {
   return platformBrowserDynamic([

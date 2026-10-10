@@ -9,10 +9,12 @@ Nell'Admin UI una spec mirata può fallire prima di eseguire qualunque assertion
 
 **How to apply:** prima di interpretare un fallimento Karma come bug del componente, distinguere errori di inizializzazione dai casi eseguiti. Per rendere affidabili le spec, isolare il token di ambiente dall'entrypoint con effetti collaterali e spezzare il ciclo del registro degli import condivisi; non dichiarare test browser passati sulla base del solo build.
 
-Anche nel Client gli import possono raggiungere l'entrypoint e avviare il bootstrap
-reale dentro Karma, generando NG0400 (piattaforma con configurazione diversa).
-Le assertion delle spec possono riuscire comunque: il successo dei casi mirati
-non dimostra che l'inizializzazione dell'intera applicazione nel test sia pulita.
+Anche nel Client è stato osservato un bootstrap reale dentro Karma causato
+dagli import dell'entrypoint, con NG0400 (piattaforma con configurazione diversa).
+Le assertion possono riuscire comunque: il successo dei casi mirati non
+dimostra che l'inizializzazione dell'intera applicazione nel test sia pulita.
+Mantenere i token condivisi privi di effetti collaterali: importarli da un
+entrypoint eseguibile reintroduce il problema.
 
 ## Ambito delle spec mirate
 
