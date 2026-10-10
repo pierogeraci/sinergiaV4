@@ -93,6 +93,8 @@
         "showInClientCatalog": "Visibile nel catalogo Client",
         "showInClientCatalogTooltip": "Se attivo, l'entità pubblicata può comparire come tab nel Client. Se disattivo resta utilizzabile solo come contenuto di un'altra entità (es. creazione dentro una cartella). Non sostituisce i permessi",
         "layout": "Layout",
+        "layoutNone": "Nessuno – usa il primo disponibile",
+        "layoutHint": "Layout usato dal Client per costruire la form degli item",
         "validationRuleId": "Regola di validazione",
         "securityRuleId": "Regola di creazione/salvataggio",
         "titleRuleId": "Regola di titolo",

@@ -1,0 +1,119 @@
+package it.csa.sinergia.entity.services;
+
+import org.junit.jupiter.api.Test;
+
+import java.util.*;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class EngineLayoutFormPlannerTest {
+
+    static Map<String, Object> component(String name, int row, int start, int end) {
+        Map<String, Object> c = new HashMap<>();
+        c.put("name", name);
+        c.put("row", row);
+        c.put("startingCol", start);
+        c.put("endingCol", end);
+        return c;
+    }
+
+    static Map<String, Object> accordion(String name, int row, String labelIt, String labelEn,
+                                         Map<String, List<Map<String, Object>>> devices) {
+        Map<String, Object> a = new HashMap<>();
+        a.put("name", name);
+        a.put("row", row);
+        a.put("labelIt", labelIt);
+        a.put("labelEn", labelEn);
+        a.put("devices", devices);
+        return a;
+    }
+
+    static Map<String, Object> sampleLayout() {
+        Map<String, Object> altro = accordion("altro", 2, "Altro", "Other", Map.of(
+                "desktop", List.of(component("indirizzo", 1, 1, 12),
+                        // Already placed in an earlier section: ignored here.
+                        component("titolo", 2, 1, 12))));
+        Map<String, Object> principale = accordion("principale", 1, "Principale", "Main", Map.of(
+                "mobile", List.of(component("titolo", 1, 1, 12), component("codice", 2, 1, 12)),
+                "desktop", List.of(component("note", 2, 1, 12), component("codice", 1, 9, 12),
+                        component("titolo", 1, 1, 6), component("sconosciuto", 3, 1, 12))));
+        Map<String, Object> layout = new HashMap<>();
+        layout.put("name", "scheda");
+        layout.put("accordions", List.of(altro, principale));
+        return layout;
+    }
+
+    @Test
+    void buildsOneFieldsetPerSectionInRowOrderWithFallbackForUnplacedFields() {
+        EngineLayoutFormPlanner.FormPlan plan = EngineLayoutFormPlanner.plan(sampleLayout(),
+                List.of("note", "extra", "codice", "indirizzo", "titolo"), Set.of("indirizzo"));
+
+        List<EngineLayoutFormPlanner.FieldsetPlan> fieldsets = plan.fieldsets();
+        assertEquals(3, fieldsets.size());
+        assertEquals("principale", fieldsets.get(0).name());
+        assertEquals("Principale", fieldsets.get(0).labelIt());
+        assertEquals("Main", fieldsets.get(0).labelEn());
+        assertEquals(0, fieldsets.get(0).order());
+        assertEquals(List.of("titolo", "codice", "note"), fieldsets.get(0).fields());
+        assertEquals("altro", fieldsets.get(1).name());
+        assertEquals(1, fieldsets.get(1).order());
+        assertEquals(List.of("indirizzo"), fieldsets.get(1).fields());
+        assertEquals(EngineLayoutFormPlanner.FALLBACK_FIELDSET, fieldsets.get(2).name());
+        assertEquals(2, fieldsets.get(2).order());
+        assertEquals(List.of("extra"), fieldsets.get(2).fields());
+
+        assertEquals(List.of(0L, 1L, 2L, 3L, 4L), List.of(plan.formOrders().get("titolo"), plan.formOrders().get("codice"),
+                plan.formOrders().get("note"), plan.formOrders().get("indirizzo"), plan.formOrders().get("extra")));
+    }
+
+    @Test
+    void stylesFollowColumnsOffsetsAndRowBreaksPerDevice() {
+        EngineLayoutFormPlanner.FormPlan plan = EngineLayoutFormPlanner.plan(sampleLayout(),
+                List.of("note", "extra", "codice", "indirizzo", "titolo"), Set.of("indirizzo"));
+        Map<String, String> styles = plan.styles();
+        assertEquals("col-12 zs-rb-xs-0 col-lg-6 offset-lg-0 zs-rb-lg-0", styles.get("titolo"));
+        // Same desktop row: offset is the gap after the previous field (6 -> 9 = 2 columns).
+        assertEquals("col-12 zs-rb-xs-1 col-lg-4 offset-lg-2 zs-rb-lg-0", styles.get("codice"));
+        // Not placed on mobile: full width there; new desktop row.
+        assertEquals("col-12 col-lg-12 offset-lg-0 zs-rb-lg-1", styles.get("note"));
+        assertEquals("col-12 col-lg-12 offset-lg-0 zs-rb-lg-0", styles.get("indirizzo"));
+        assertEquals(EngineLayoutFormPlanner.STYLE_HALF, styles.get("extra"));
+    }
+
+    @Test
+    void overlappingFieldsInTheSameRowStartANewLineAndColumnsAreClamped() {
+        Map<String, Object> layout = new HashMap<>();
+        layout.put("accordions", List.of(accordion("a", 1, null, null, Map.of(
+                "tablet", List.of(component("x", 1, 3, 8), component("y", 1, 5, 20))))));
+        EngineLayoutFormPlanner.FormPlan plan = EngineLayoutFormPlanner.plan(layout, List.of("x", "y"), Set.of());
+        assertEquals("col-12 col-sm-6 offset-sm-2 zs-rb-sm-0", plan.styles().get("x"));
+        assertEquals("col-12 col-sm-8 offset-sm-4 zs-rb-sm-1", plan.styles().get("y"));
+        assertEquals("a", plan.fieldsets().get(0).labelIt());
+    }
+
+    @Test
+    void reservedAndDuplicateSectionNamesAreMadeUnique() {
+        Map<String, Object> layout = new HashMap<>();
+        layout.put("accordions", List.of(
+                accordion("Dettagli", 1, "D", "D", Map.of("desktop", List.of(component("a", 1, 1, 12)))),
+                accordion("Allegato", 2, "A", "A", Map.of("desktop", List.of(component("b", 1, 1, 12)))),
+                accordion("Dettagli", 3, "D", "D", Map.of("desktop", List.of(component("c", 1, 1, 12)))),
+                // Section without resolvable fields: no fieldset.
+                accordion("vuota", 4, "V", "V", Map.of())));
+        EngineLayoutFormPlanner.FormPlan plan = EngineLayoutFormPlanner.plan(layout, List.of("a", "b", "c"), Set.of());
+        assertEquals(List.of("Dettagli (2)", "Allegato (2)", "Dettagli (3)"),
+                plan.fieldsets().stream().map(EngineLayoutFormPlanner.FieldsetPlan::name).collect(java.util.stream.Collectors.toList()));
+        assertEquals(List.of(0, 1, 2), plan.fieldsets().stream().map(EngineLayoutFormPlanner.FieldsetPlan::order)
+                .collect(java.util.stream.Collectors.toList()));
+    }
+
+    @Test
+    void layoutWithoutPlacedFieldsKeepsEveryPropertyInDettagli() {
+        Map<String, Object> layout = new HashMap<>();
+        layout.put("accordions", List.of());
+        EngineLayoutFormPlanner.FormPlan plan = EngineLayoutFormPlanner.plan(layout, List.of("a", "s"), Set.of("s"));
+        assertEquals(1, plan.fieldsets().size());
+        assertEquals(EngineLayoutFormPlanner.FALLBACK_FIELDSET, plan.fieldsets().get(0).name());
+        assertEquals(EngineLayoutFormPlanner.STYLE_FULL, plan.styles().get("s"));
+    }
+}

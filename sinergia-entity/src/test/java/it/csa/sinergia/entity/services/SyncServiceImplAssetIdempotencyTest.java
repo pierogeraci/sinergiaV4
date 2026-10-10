@@ -29,6 +29,8 @@ class SyncServiceImplAssetIdempotencyTest {
     private InMemoryEntityFieldsetService entityFieldsetService;
     private InMemoryEntityComponentService entityComponentService;
     private InMemoryEntityService entityService;
+    private InMemoryEntityComponentFormConfigService formConfigService;
+    private InMemoryEntityFieldsetComponentService fieldsetComponentService;
     private SyncServiceImpl syncService;
     private Entity documento;
 
@@ -37,17 +39,19 @@ class SyncServiceImplAssetIdempotencyTest {
         entityFieldsetService = new InMemoryEntityFieldsetService();
         entityComponentService = new InMemoryEntityComponentService();
         entityService = new InMemoryEntityService();
+        formConfigService = new InMemoryEntityComponentFormConfigService();
+        fieldsetComponentService = new InMemoryEntityFieldsetComponentService();
 
         syncService = new SyncServiceImpl(
                 new NoopJcrAuthService(),
                 new NoopJcrGetConfigurationService(),
                 entityService,
                 entityComponentService,
-                new InMemoryEntityComponentFormConfigService(),
+                formConfigService,
                 new InMemoryEntityComponentTableConfigService(),
                 new InMemoryEntityComponentWidgetService(),
                 entityFieldsetService,
-                new InMemoryEntityFieldsetComponentService(),
+                fieldsetComponentService,
                 LinkedHashMap::new
         );
 
@@ -249,6 +253,86 @@ class SyncServiceImplAssetIdempotencyTest {
         assertTrue(entityFieldsetService.getAllByIdEntityEquals(documento.getId()).isEmpty());
     }
 
+    private String fieldsetOf(String componentName) {
+        EntityComponent component = entityComponentService.getComponentsByIdEntity(documento.getId()).stream()
+                .filter(c -> componentName.equals(c.getName())).findFirst().orElseThrow();
+        Set<Long> liveFieldsets = new HashSet<>();
+        entityFieldsetService.getAllByIdEntityEquals(documento.getId()).forEach(f -> liveFieldsets.add(f.getId()));
+        Long fieldsetId = fieldsetComponentService.links.stream()
+                .filter(l -> component.getId().equals(l.getIdEntityComponent()) && liveFieldsets.contains(l.getIdEntityFieldset()))
+                .reduce((first, second) -> second).orElseThrow().getIdEntityFieldset();
+        return entityFieldsetService.getAllByIdEntityEquals(documento.getId()).stream()
+                .filter(f -> f.getId().equals(fieldsetId)).findFirst().orElseThrow().getName();
+    }
+
+    private EntityComponentFormConfig formConfigOf(String componentName) {
+        EntityComponent component = entityComponentService.getComponentsByIdEntity(documento.getId()).stream()
+                .filter(c -> componentName.equals(c.getName())).findFirst().orElseThrow();
+        return formConfigService.byId.get(component.getIdEntityComponentFormConfig());
+    }
+
+    private Map<String, Integer> fieldsetOrders() {
+        Map<String, Integer> result = new TreeMap<>();
+        entityFieldsetService.getAllByIdEntityEquals(documento.getId()).forEach(f -> result.put(f.getName(), f.getOrder()));
+        return result;
+    }
+
+    @Test
+    void layoutSectionsReplaceDettagliAndRebuildIdempotentlyKeepingAssets() {
+        Map<String, Object> dto = buildObjectDTO();
+        List<Map<String, Object>> properties = new ArrayList<>();
+        for (String name : List.of("titolo", "codice", "extra")) {
+            Map<String, Object> property = new LinkedHashMap<>();
+            property.put("name", name);
+            property.put("type", ConstantsParameters.PROPERTY_TYPE_STRING);
+            properties.add(property);
+        }
+        dto.put("properties", properties);
+        Map<String, Object> layout = new HashMap<>();
+        layout.put("name", "scheda");
+        layout.put("accordions", List.of(
+                EngineLayoutFormPlannerTest.accordion("generale", 1, "Generale", "General", Map.of(
+                        "desktop", List.of(EngineLayoutFormPlannerTest.component("codice", 1, 7, 12),
+                                EngineLayoutFormPlannerTest.component("titolo", 1, 1, 6))))));
+        dto.put("layout", layout);
+
+        for (int i = 0; i < 2; i++) {
+            syncService.syncSinergiaEntityCustom(dto);
+            assertEquals(Map.of("Allegato", 2, "Dettagli", 1, "generale", 0), fieldsetOrders());
+            assertEquals("generale", fieldsetOf("titolo"));
+            assertEquals("generale", fieldsetOf("codice"));
+            assertEquals("Dettagli", fieldsetOf("extra"));
+            assertEquals("Allegato", fieldsetOf("DocumentoAsset"));
+            assertEquals(0L, formConfigOf("titolo").getOrder());
+            assertEquals(1L, formConfigOf("codice").getOrder());
+            assertEquals("col-12 col-lg-6 offset-lg-0 zs-rb-lg-0", formConfigOf("titolo").getStyle());
+            assertEquals("col-12 col-lg-6 offset-lg-0 zs-rb-lg-0", formConfigOf("codice").getStyle());
+        }
+        Long assetFieldsetId = entityFieldsetService.getAllByIdEntityEquals(documento.getId()).stream()
+                .filter(f -> "Allegato".equals(f.getName())).findFirst().orElseThrow().getId();
+
+        // A different effective layout removes the sections of the previous one.
+        layout.put("accordions", List.of(
+                EngineLayoutFormPlannerTest.accordion("tutto", 1, "Tutto", "All", Map.of(
+                        "mobile", List.of(EngineLayoutFormPlannerTest.component("extra", 1, 1, 12),
+                                EngineLayoutFormPlannerTest.component("titolo", 2, 1, 12),
+                                EngineLayoutFormPlannerTest.component("codice", 3, 1, 12))))));
+        syncService.syncSinergiaEntityCustom(dto);
+        assertEquals(Map.of("Allegato", 1, "tutto", 0), fieldsetOrders());
+        assertEquals("tutto", fieldsetOf("extra"));
+        assertEquals("col-12 zs-rb-xs-1", formConfigOf("codice").getStyle());
+
+        // No layout anymore: back to the single "Dettagli" form.
+        dto.put("layout", null);
+        syncService.syncSinergiaEntityCustom(dto);
+        assertEquals(Map.of("Allegato", 1, "Dettagli", 0), fieldsetOrders());
+        assertEquals("Dettagli", fieldsetOf("titolo"));
+        assertEquals("col-xs-12 col-sm-12 col-md-6 col-lg-6", formConfigOf("titolo").getStyle());
+        assertEquals(assetFieldsetId, entityFieldsetService.getAllByIdEntityEquals(documento.getId()).stream()
+                .filter(f -> "Allegato".equals(f.getName())).findFirst().orElseThrow().getId(),
+                "Il fieldset Allegato non viene mai ricreato dal cambio di layout");
+    }
+
     // ---- Fakes in-memory ----
 
     private class InMemoryEntityService implements EntityService {
@@ -393,10 +477,12 @@ class SyncServiceImplAssetIdempotencyTest {
 
     private static class InMemoryEntityComponentFormConfigService implements EntityComponentFormConfigService {
         private final AtomicLong sequence = new AtomicLong(1);
+        private final Map<Long, EntityComponentFormConfig> byId = new HashMap<>();
 
         @Override
         public EntityComponentFormConfig saveEntityComponentFormConfig(EntityComponentFormConfig objectBean) {
             objectBean.setId(sequence.getAndIncrement());
+            byId.put(objectBean.getId(), objectBean);
             return objectBean;
         }
     }
@@ -432,8 +518,11 @@ class SyncServiceImplAssetIdempotencyTest {
     }
 
     private static class InMemoryEntityFieldsetComponentService implements EntityFieldsetComponentService {
+        private final List<EntityFieldsetComponent> links = new ArrayList<>();
+
         @Override
         public EntityFieldsetComponent saveEntityFieldsetComponent(EntityFieldsetComponent objectBean) {
+            links.add(objectBean);
             return objectBean;
         }
 

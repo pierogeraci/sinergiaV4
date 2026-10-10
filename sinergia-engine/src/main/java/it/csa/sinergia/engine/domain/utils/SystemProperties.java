@@ -27,7 +27,12 @@ public final class SystemProperties {
     public static final String CREATION_USER = "creationUser";
     public static final String MODIFICATION_USER = "modificationUser";
 
-    private static final String DATE_PATTERN = "dd/MM/yyyy HH:mm";
+    /**
+     * Formato Moment, come i pattern configurati dall'Admin (L, LL, LLL...): il Client lo passa
+     * a moment.format(). Deve stare nei 10 caratteri della colonna widget di sinergia-entity,
+     * altrimenti la sincronizzazione della form fallisce per tutta l'entità.
+     */
+    static final String DATE_PATTERN = "L LT";
 
     private static final List<SinergiaProperty> DEFINITIONS = List.of(
             definition("5f5e100000000000000000a1", CREATION_DATE, "Creato il", "Created on", true),

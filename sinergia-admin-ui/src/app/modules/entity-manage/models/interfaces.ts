@@ -23,7 +23,8 @@ export interface IEntity extends baseSinergiaDocument{
   templateHtml?: string;
   jsScript: string;
   defaultWorkflowId: string;
-  defaultLayoutId: string; // todo gestire
+  defaultLayoutId: string; // layout associato (vuoto = primo layout disponibile)
+  defaultLayoutDisplayName?: string;
   properties: IProperty[];
   structuredProperties: IStructuredProperty[];
   contents: IContent[];

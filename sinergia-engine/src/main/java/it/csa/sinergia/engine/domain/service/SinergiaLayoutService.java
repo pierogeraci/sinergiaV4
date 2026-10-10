@@ -199,9 +199,12 @@ public class SinergiaLayoutService implements SinergiaLayoutUseCase {
         for (ObjectId childId : affectedSinergiaEntityIds) {
             SinergiaEntity oldEntity = sinergiaEntityUseCase.findById(childId, tenantId);
 
-            boolean removed = oldEntity.getLayouts().removeIf(zoonLayout -> zoonLayout.getId().equals(oldLayoutId));
-            if (removed) {
-                oldEntity.getLayouts().add(layout);
+            // Sostituzione nella stessa posizione: con «usa il primo disponibile» l'ordine
+            // della lista decide il layout effettivo e una modifica non deve cambiarlo.
+            replaceLayoutInPlace(oldEntity.getLayouts(), oldLayoutId, layout);
+            // Il versionamento assegna un nuovo ID al layout: l'associazione lo segue.
+            if (oldLayoutId.equals(oldEntity.getDefaultLayoutId())) {
+                oldEntity.setDefaultLayoutId(layout.getId());
             }
 
             if (childId.equals(oldEntity.getId())) {
@@ -282,6 +285,10 @@ public class SinergiaLayoutService implements SinergiaLayoutUseCase {
             SinergiaEntity oldEntity = sinergiaEntityUseCase.findById(childId, tenantId);
 
             oldEntity.getLayouts().removeIf(layout -> layout.getId().equals(id));
+            // Un layout eliminato non resta associato: il Client ricade sul primo disponibile.
+            if (id.equals(oldEntity.getDefaultLayoutId())) {
+                oldEntity.setDefaultLayoutId(null);
+            }
             if (childId.equals(oldEntity.getId())) {
                 newEntityId = sinergiaEntityUseCase.update(oldEntity, tenantId, currentUser).getId();
             } else {
@@ -548,6 +555,18 @@ public class SinergiaLayoutService implements SinergiaLayoutUseCase {
             Layout2Entity newRelation = new Layout2Entity(new ObjectId(), layoutId, new ArrayList<>());
             newRelation.getChildrenIds().add(entityId);
             layout2EntityUseCase.create(newRelation, tenantId, user);
+        }
+    }
+
+    /** Sostituisce il layout versionato mantenendone la posizione nella lista dell'entità. */
+    static void replaceLayoutInPlace(List<SinergiaLayout> layouts, ObjectId oldLayoutId, SinergiaLayout replacement) {
+        if (layouts == null) return;
+        for (int i = 0; i < layouts.size(); i++) {
+            SinergiaLayout current = layouts.get(i);
+            if (current != null && oldLayoutId.equals(current.getId())) {
+                layouts.set(i, replacement);
+                return;
+            }
         }
     }
 }

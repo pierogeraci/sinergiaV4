@@ -40,6 +40,8 @@ export class SinergiaFormComponent implements OnInit, OnChanges, OnDestroy {
   @Input() properties: any;
   // fields list to view
   @Input() fieldsList: string[];
+  // row-break classes computed from the layout style tokens
+  private readonly rowBreakCache = new Map<string, string>();
   // fields permissions
   @Input() permissions: any;// xAsset
   // data of the fields
@@ -95,6 +97,34 @@ export class SinergiaFormComponent implements OnInit, OnChanges, OnDestroy {
 
   // Lifecycle hooks - Angular  (start)
   ngOnInit(): void { }
+
+  /**
+   * Classes of the row-break element placed before a field laid out by the entity layout.
+   * The generated style carries one token per placed device (zs-rb-xs|sm|md|lg-1|0);
+   * devices without a token inherit the smaller breakpoint (Bootstrap mobile-first).
+   * Returns null when the style has no tokens (form without layout): no element is rendered.
+   */
+  rowBreakClass(style: string): string | null {
+    if (!style || style.indexOf('zs-rb-') < 0) {
+      return null;
+    }
+    if (!this.rowBreakCache.has(style)) {
+      const classes: string[] = [];
+      const tokens = style.split(/\s+/);
+      if (!tokens.some(token => /^zs-rb-xs-[01]$/.test(token))) {
+        classes.push('d-none');
+      }
+      for (const token of tokens) {
+        const match = /^zs-rb-(xs|sm|md|lg)-([01])$/.exec(token);
+        if (!!match) {
+          const infix = match[1] === 'xs' ? '' : `-${match[1]}`;
+          classes.push(`d${infix}-${match[2] === '1' ? 'block' : 'none'}`);
+        }
+      }
+      this.rowBreakCache.set(style, classes.join(' '));
+    }
+    return this.rowBreakCache.get(style);
+  }
 
   ngOnChanges(changes: SimpleChanges) {
     if (!!this.sinergiaForm && !!this.properties && !!this.fieldsList && !!this.permissions && (!!changes.sinergiaForm || !!this.properties || !!this.fieldsList)) {

@@ -50,4 +50,11 @@ class SystemPropertiesTest {
         entity.setShowAuditColumns(true);
         assertTrue(SystemProperties.forEntity(entity).stream().allMatch(SinergiaProperty::isTableColumn));
     }
+
+    @Test
+    void datePatternIsAMomentFormatThatFitsTheSyncedWidgetColumn() {
+        // sinergia-entity salva il pattern in una colonna varchar(10).
+        assertTrue(SystemProperties.DATE_PATTERN.length() <= 10);
+        assertEquals("L LT", SystemProperties.DATE_PATTERN);
+    }
 }

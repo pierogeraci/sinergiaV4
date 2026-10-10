@@ -186,6 +186,12 @@ public class SinergiaEntityMapper implements InputObj2DomainObjMapper<SinergiaEn
         }
         dto.setJsScript(domainObject.getJsScript());
         dto.setDefaultLayoutId(objectIdToString(domainObject.getDefaultLayoutId()));
+        if (domainObject.getDefaultLayoutId() != null && domainObject.getLayouts() != null) {
+            domainObject.getLayouts().stream()
+                    .filter(layout -> layout != null && domainObject.getDefaultLayoutId().equals(layout.getId()))
+                    .findFirst()
+                    .ifPresent(layout -> dto.setDefaultLayoutDisplayName(layout.getName()));
+        }
         dto.setDefaultWorkflowId(objectIdToString(domainObject.getDefaultWorkflowId()));
         if (domainObject.getProperties() != null) {
             dto.setProperties(

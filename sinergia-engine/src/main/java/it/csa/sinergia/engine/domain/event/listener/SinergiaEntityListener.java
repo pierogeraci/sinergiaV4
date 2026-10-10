@@ -74,11 +74,16 @@ public class SinergiaEntityListener implements SinergiaAsyncEventListener<Regist
                     // costruire fieldset e componenti della form (le entità engine-native
                     // non esistono nel JCR, quindi mapEntity non può recuperarle da lì).
                     // Resolve persisted reference IDs, not Jackson's lossy nested ObjectId snapshots.
+                    SinergiaEntity persisted = entityUseCase == null
+                            ? sinergiaEntity : entityUseCase.findById(sinergiaEntity.getId(), tenantId);
                     body.put("properties", entityUseCase == null
                             ? it.csa.sinergia.engine.domain.utils.EntityFormPayload.build(sinergiaEntity)
                             : it.csa.sinergia.engine.domain.utils.EntityFormPayload.build(
-                                    entityUseCase.findById(sinergiaEntity.getId(), tenantId),
+                                    persisted,
                                     ref -> entityUseCase.findById(ref.getId(), tenantId).getEntityName()));
+                    // Layout effettivo della form (associato, altrimenti il primo, altrimenti nessuno):
+                    // stessa regola del runner di sincronizzazione all'avvio.
+                    body.put("layout", it.csa.sinergia.engine.domain.utils.EntityFormPayload.buildLayout(persisted));
                     body.put("assets", buildAssetsPayload(sinergiaEntity));
                     Map<String, String> header = new HashMap<>();
                     header.put(ID_ORGANIZATION, tenantId);

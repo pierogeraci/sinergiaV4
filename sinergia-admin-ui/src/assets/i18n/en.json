@@ -59,6 +59,8 @@
         "showInClientCatalog": "Visible in Client catalog",
         "showInClientCatalogTooltip": "When on, the published entity can appear as a tab in the Client. When off it stays usable only as content of another entity (e.g. created inside a folder). It does not replace permissions",
         "layout": "Layout",
+        "layoutNone": "None – use the first available",
+        "layoutHint": "Layout used by the Client to build the item form",
         "validationRuleId": "Validation rule",
         "securityRuleId": "Creation/save rule",
         "titleRuleId": "Title rule",

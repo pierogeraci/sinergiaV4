@@ -117,7 +117,6 @@ export class WidgetEntityFormComponent implements OnInit, OnDestroy {
       icon: [null],
       color: [null],
       searchable: [false],
-      layout: [null],
       validationRuleId: [null],
       securityRuleId: [null],
       titleRuleId: [null],
@@ -376,7 +375,7 @@ export class WidgetEntityFormComponent implements OnInit, OnDestroy {
     this.entityForm.get('templateHtml').setValue(this.entityObj.templateHtml);
     this.entityForm.get('jsScript').setValue(this.entityObj.jsScript);
     this.entityForm.get('defaultWorkflowId').setValue(this.entityObj.defaultWorkflowId);
-    this.entityForm.get('defaultLayoutId').setValue(this.entityObj.defaultLayoutId);
+    this.entityForm.get('defaultLayoutId').setValue(this.entityObj.defaultLayoutId ?? '');
     this.entityForm.get('properties').setValue(this.entityObj.properties);
     this.entityForm.get('structuredProperties').setValue(this.entityObj.structuredProperties);
     this.entityForm.get('contents').setValue(this.entityObj.contents);

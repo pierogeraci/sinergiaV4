@@ -21,6 +21,8 @@ ogni volta smentiti dall'utente. La misura diretta nel browser ha individuato la
 causa reale in pochi minuti.
 
 **How to apply:**
+- Con l'utente E2E completo (secret) il login via UI funziona: i primi due
+  `input` e il pulsante «ENTRA». Le credenziali vanno passate solo da env.
 - Il browser headless disponibile nel container è quello di sistema; installare
   solo il client di automazione (versione "core", senza scaricare il browser) e
   puntarlo all'eseguibile già presente.

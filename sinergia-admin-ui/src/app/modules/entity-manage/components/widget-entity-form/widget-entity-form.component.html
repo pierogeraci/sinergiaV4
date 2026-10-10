@@ -264,12 +264,14 @@
         <div class="col-lg-12 col-md-12 col-sm-12 d-flex align-items-center">
           <mat-form-field appearance="fill" class="w-100">
             <mat-label>{{ 'form.entity.label.layout' | translate }}</mat-label>
-            <mat-select formControlName="layout" placeholder="{{'form.entity.placeholder.layout' | translate}}">
-              @for (layout of ['uno', 'due', 'tre']; track layout) {
-                <mat-option [value]="layout">{{ layout }}</mat-option>
+            <mat-select formControlName="defaultLayoutId" placeholder="{{'form.entity.placeholder.layout' | translate}}">
+              <mat-option [value]="''">{{ 'form.entity.label.layoutNone' | translate }}</mat-option>
+              @for (layout of entityForm.get('layouts')?.value ?? []; track layout.id) {
+                <mat-option [value]="layout.id">{{ layout.name }}</mat-option>
               }
             </mat-select>
-            @if (entityForm.get('layout')?.invalid && entityForm.get('layout')?.touched) {
+            <mat-hint>{{ 'form.entity.label.layoutHint' | translate }}</mat-hint>
+            @if (entityForm.get('defaultLayoutId')?.invalid && entityForm.get('defaultLayoutId')?.touched) {
               <mat-error>{{ 'form.invalid-value' | translate }}</mat-error>
             }
           </mat-form-field>

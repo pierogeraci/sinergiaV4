@@ -107,6 +107,8 @@ public class SinergiaEntityService implements SinergiaEntityUseCase{
         } else if (sinergiaEntity.getTemplateHtml() == null) {
             sinergiaEntity.setTemplateHtml(SinergiaEntity.SinergiaEntityTemplate.ENTITY);
         }
+        // Dopo l'eventuale eredità dei layout: nessun riferimento persistito da conservare.
+        validateDefaultLayout(sinergiaEntity, null);
 
         // FIX (Piero Geraci): bindEntityRelations può fallire (es. riferimenti a workflow/property
         // inesistenti); eseguirlo PRIMA di initializeHierarchy evita di lasciare in Mongo un
@@ -146,7 +148,9 @@ public class SinergiaEntityService implements SinergiaEntityUseCase{
         }
 
         validateEntityForUpdate(sinergiaEntity, tenantId);
-        List<SinergiaEntity> newAncestors = alignChangedBase(sinergiaEntity, findById(sinergiaEntity.getId(), tenantId), tenantId);
+        SinergiaEntity persistedEntity = findById(sinergiaEntity.getId(), tenantId);
+        List<SinergiaEntity> newAncestors = alignChangedBase(sinergiaEntity, persistedEntity, tenantId);
+        validateDefaultLayout(sinergiaEntity, persistedEntity.getDefaultLayoutId());
 
         SinergiaEntityDocument newDocument = prepareNewVersionDocument(sinergiaEntity, tenantId, currentUser);
         SinergiaEntityDocument oldDocument = mongoDbOutputPort.findById(sinergiaEntity.getId(), tenantId,
@@ -201,6 +205,7 @@ public class SinergiaEntityService implements SinergiaEntityUseCase{
         }
         List<SinergiaEntity> newAncestors = alignChangedBase(sinergiaEntity,
                 sinergiaEntityDocumentMapper.outputObj2DomainObj(existingDocument.get()), tenantId);
+        validateDefaultLayout(sinergiaEntity, existingDocument.get().getDefaultLayoutId());
 
         SinergiaEntityDocument document = sinergiaEntityDocumentMapper.domainObj2OutputObject(sinergiaEntity);
 
@@ -229,6 +234,28 @@ public class SinergiaEntityService implements SinergiaEntityUseCase{
         return updatedSinergiaEntity;
     }
 
+    /**
+     * Il layout associato deve essere uno dei layout dell'entità salvata. Un ID nuovo
+     * estraneo viene rifiutato; un riferimento già persistito e ormai pendente (dato
+     * storico, layout rimosso) viene svuotato: il Client usa allora il primo layout.
+     */
+    static void validateDefaultLayout(SinergiaEntity entity, ObjectId persistedDefaultLayoutId) {
+        ObjectId defaultLayoutId = entity.getDefaultLayoutId();
+        if (defaultLayoutId == null) return;
+        boolean owned = entity.getLayouts() != null && entity.getLayouts().stream()
+                .anyMatch(layout -> layout != null && defaultLayoutId.equals(layout.getId()));
+        if (owned) return;
+        if (defaultLayoutId.equals(persistedDefaultLayoutId)) {
+            log.warn("Layout associato {} non più presente nell'entità {}: riferimento svuotato.",
+                    defaultLayoutId, entity.getEntityName());
+            entity.setDefaultLayoutId(null);
+            return;
+        }
+        throw new BusinessRuleViolationException("Il layout " + defaultLayoutId
+                + " non appartiene all'entità " + entity.getEntityName(),
+                BUSINESS_RULE_VIOLATION_INVALID_DEFAULT_LAYOUT_ERROR_CODE);
+    }
+
     /** Validate and build the whole plan before any relationship/document is written. */
     private List<SinergiaEntity> alignChangedBase(SinergiaEntity incoming, SinergiaEntity persisted, String tenantId) {
         if (Objects.equals(incoming.getParentId(), persisted.getParentId())) return null;
@@ -253,7 +280,8 @@ public class SinergiaEntityService implements SinergiaEntityUseCase{
         incoming.setLayouts(retainConfiguration(incoming.getLayouts(), persisted.getLayouts(), SinergiaLayout::getId));
         incoming.setPolicies(retainConfiguration(incoming.getPolicies(), persisted.getPolicies(), SinergiaPolicy::getId));
         if (incoming.getTemplateHtml() == null) incoming.setTemplateHtml(persisted.getTemplateHtml());
-        if (incoming.getDefaultLayoutId() == null) incoming.setDefaultLayoutId(persisted.getDefaultLayoutId());
+        // defaultLayoutId non viene ripristinato: null è la scelta esplicita «Nessuno»,
+        // come nell'aggiornamento senza cambio di base.
         incoming.setParentId(base == null ? null : base.getId());
         return ancestors;
     }

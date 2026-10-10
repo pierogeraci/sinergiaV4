@@ -111,6 +111,7 @@ public class EntitySyncStartupRunner {
         body.put("sinergiaFolder", entity.isSinergiaFolder());
         body.put("properties", it.csa.sinergia.engine.domain.utils.EntityFormPayload.build(entity,
                 ref -> sinergiaEntityUseCase.findById(ref.getId(), tenantId).getEntityName()));
+        body.put("layout", it.csa.sinergia.engine.domain.utils.EntityFormPayload.buildLayout(entity));
         body.put("assets", buildAssetsPayload(entity));
 
         Map<String, String> headers = new HashMap<>();

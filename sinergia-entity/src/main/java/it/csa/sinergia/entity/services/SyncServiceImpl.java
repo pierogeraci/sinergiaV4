@@ -216,6 +216,9 @@ public class SyncServiceImpl implements SyncService {
      * a partire dalle definizioni delle proprietà inviate dall'engine nel body del sync.
      * Ricostruzione idempotente: elimina e ricrea fieldset/componenti a ogni sync.
      */
+    /** Ordine di form dei figli delle strutture quando i campi di primo livello seguono il layout. */
+    private static final long LAYOUT_CHILD_FORM_ORDER_BASE = 100_000L;
+
     @SuppressWarnings("unchecked")
     private void syncEngineEntityComponents(Entity entity, Map<String, Object> objectDTO) {
         Object propertiesObj = objectDTO.get("properties");
@@ -228,17 +231,53 @@ public class SyncServiceImpl implements SyncService {
             if ("weakreference".equals(getPropertyType(stringOrDefault(property.get("type"), ""))))
                 lookupFiltersJson(property.get("filters"));
         }
-        // FIX (Piero Geraci): la ricostruzione elimina e ricrea solo il fieldset "Dettagli" e i
-        // componenti di tipo "property". In precedenza veniva cancellata l'INTERA configurazione
-        // dell'entità (compreso il fieldset "Allegato" e i componenti Asset), rendendo inutile la
-        // logica di riuso/idempotenza in syncEngineAssetComponents perché la trovava sempre vuota.
-        entityFieldsetService.deleteEntityFieldsetByIdEntityAndName(entity.getId(), "Dettagli");
+        // FIX (Piero Geraci): la ricostruzione elimina e ricrea solo i fieldset generati dalle
+        // proprietà ("Dettagli" o le sezioni del layout) e i componenti di tipo "property".
+        // Il fieldset "Allegato" e i componenti Asset restano a syncEngineAssetComponents, che li
+        // riusa in modo idempotente. Per le entità engine-native tutti gli altri fieldset sono
+        // generati da questa sincronizzazione: anche quelli di un layout precedente vanno rimossi.
+        List<String> topLevelNames = new ArrayList<>();
+        Set<String> structureNames = new HashSet<>();
+        for (Map<String, Object> property : properties) {
+            String name = stringOrDefault(property.get("name"), null);
+            if (name == null || name.isBlank() || property.get("parentName") != null || topLevelNames.contains(name)) continue;
+            topLevelNames.add(name);
+            if (ConstantsParameters.PROPERTY_TYPE_STRUCTURED.equals(
+                    getPropertyType(stringOrDefault(property.get("type"), ConstantsParameters.PROPERTY_TYPE_STRING)))) {
+                structureNames.add(name);
+            }
+        }
+        Object layoutObj = objectDTO.get("layout");
+        EngineLayoutFormPlanner.FormPlan plan = layoutObj instanceof Map && !topLevelNames.isEmpty()
+                ? EngineLayoutFormPlanner.plan((Map<String, Object>) layoutObj, topLevelNames, structureNames)
+                : null;
+        Set<String> generatedFieldsetNames = new LinkedHashSet<>();
+        generatedFieldsetNames.add(EngineLayoutFormPlanner.FALLBACK_FIELDSET);
+        for (EntityFieldset existing : entityFieldsetService.getAllByIdEntityEquals(entity.getId())) {
+            if (existing.getName() != null && !EngineLayoutFormPlanner.ASSET_FIELDSET.equals(existing.getName())) {
+                generatedFieldsetNames.add(existing.getName());
+            }
+        }
+        for (String generatedName : generatedFieldsetNames) {
+            entityFieldsetService.deleteEntityFieldsetByIdEntityAndName(entity.getId(), generatedName);
+        }
         entityComponentService.deleteEntityRelatedComponentByIdEntityAndComponentType(entity.getId(), ConstantsParameters.COMPONENT_TYPE_PROPERTY);
         EntityFieldset fieldset = null;
-        if (!properties.isEmpty()) {
+        Map<String, EntityFieldset> layoutFieldsets = new HashMap<>();
+        if (plan != null) {
+            // Layout effettivo: un fieldset per sezione, più "Dettagli" per i campi non posizionati.
+            for (EngineLayoutFormPlanner.FieldsetPlan fieldsetPlan : plan.fieldsets()) {
+                EntityFieldset layoutFieldset = new EntityFieldset();
+                layoutFieldset.setIdEntity(entity.getId());
+                layoutFieldset.setName(fieldsetPlan.name());
+                layoutFieldset.setLabelMultilingual(new Multilingual(fieldsetPlan.labelIt(), fieldsetPlan.labelEn()).toString());
+                layoutFieldset.setOrder(fieldsetPlan.order());
+                layoutFieldsets.put(fieldsetPlan.name(), entityFieldsetService.saveEntityFieldset(layoutFieldset));
+            }
+        } else if (!properties.isEmpty()) {
             fieldset = new EntityFieldset();
             fieldset.setIdEntity(entity.getId());
-            fieldset.setName("Dettagli");
+            fieldset.setName(EngineLayoutFormPlanner.FALLBACK_FIELDSET);
             fieldset.setLabelMultilingual(new Multilingual("Dettagli", "Details").toString());
             fieldset.setOrder(0);
             fieldset = entityFieldsetService.saveEntityFieldset(fieldset);
@@ -269,9 +308,14 @@ public class SyncServiceImpl implements SyncService {
             boolean sortable = Boolean.TRUE.equals(property.get("sortable"));
 
             EntityComponentFormConfig formConfig = new EntityComponentFormConfig();
-            formConfig.setOrder(formOrder);
+            boolean laidOut = plan != null && parent == null && plan.styles().containsKey(name);
+            // Con il layout, l'ordine dei campi di primo livello segue sezione, riga e colonna;
+            // i figli delle strutture mantengono l'ordine relativo dopo di essi.
+            formConfig.setOrder(laidOut ? plan.formOrders().get(name)
+                    : plan != null ? LAYOUT_CHILD_FORM_ORDER_BASE + formOrder : formOrder);
             formConfig.setType(type);
-            formConfig.setStyle(structure ? "col-xs-12 col-sm-12 col-md-12 col-lg-12" : "col-xs-12 col-sm-12 col-md-6 col-lg-6");
+            formConfig.setStyle(laidOut ? plan.styles().get(name)
+                    : structure ? EngineLayoutFormPlanner.STYLE_FULL : EngineLayoutFormPlanner.STYLE_HALF);
             formConfig.setChangeEventListenerCode(stringOrDefault(property.get("listener"), null));
             formConfig.setCreatableAction(Boolean.TRUE.equals(property.get("createAction"))
                     ? Constants.IS_ACTIVE.getValue() : Constants.NOT_ACTIVE.getValue());
@@ -357,19 +401,30 @@ public class SyncServiceImpl implements SyncService {
                 structureParents.put(name, component);
             }
 
-            if (fieldset != null && parent == null) {
-                saveFieldsetProperty(fieldset, component);
+            if (parent == null) {
+                EntityFieldset target = fieldset;
+                if (plan != null) {
+                    EngineLayoutFormPlanner.FieldsetPlan fieldsetPlan = plan.fieldsetOf(name);
+                    target = fieldsetPlan == null ? null : layoutFieldsets.get(fieldsetPlan.name());
+                }
+                if (target != null) {
+                    saveFieldsetProperty(target, component);
+                }
             }
             componentOrder++;
             formOrder++;
         }
-        int assetCount = syncEngineAssetComponents(entity, objectDTO, componentOrder, formOrder);
-        log.info("syncEngineEntityComponents: creati fieldset e {} proprietà, {} asset per '{}'.",
-                properties.size(), assetCount, entity.getName());
+        // La sezione degli asset segue quelle generate dalle proprietà.
+        int assetFieldsetOrder = plan != null ? plan.fieldsets().size() : 1;
+        int assetCount = syncEngineAssetComponents(entity, objectDTO, componentOrder, formOrder, assetFieldsetOrder);
+        log.info("syncEngineEntityComponents: creati fieldset e {} proprietà, {} asset per '{}' (layout: {}).",
+                properties.size(), assetCount, entity.getName(),
+                plan == null ? "nessuno" : stringOrDefault(((Map<?, ?>) layoutObj).get("name"), "senza nome"));
     }
 
     @SuppressWarnings("unchecked")
-    private int syncEngineAssetComponents(Entity entity, Map<String, Object> objectDTO, long componentOrder, long formOrder) {
+    private int syncEngineAssetComponents(Entity entity, Map<String, Object> objectDTO, long componentOrder, long formOrder,
+                                          int assetFieldsetOrder) {
         Object assetsObj = objectDTO.get("assets");
         if (!(assetsObj instanceof List)) {
             return 0;
@@ -409,7 +464,7 @@ public class SyncServiceImpl implements SyncService {
         assetFieldset.setIdEntity(entity.getId());
         assetFieldset.setName("Allegato");
         assetFieldset.setLabelMultilingual(new Multilingual("Allegato", "Attachment").toString());
-        assetFieldset.setOrder(1);
+        assetFieldset.setOrder(assetFieldsetOrder);
         assetFieldset = entityFieldsetService.saveEntityFieldset(assetFieldset);
 
         Map<String, EntityComponent> existingAssetComponents = existingAssets.stream()
