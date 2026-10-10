@@ -14,6 +14,8 @@ import {SinergiaClientService} from '../../../services';
 import {IConfigProperty, IEntitysFilters, IFilter, IResultResponse} from '../../../../../models';
 import {SinergiaUtilitiesService} from '../../../../sinergia-common/services/sinergia-utilities.service';
 
+const AUDIT_FIELDS = ['creationDate', 'modificationDate', 'creationUser', 'modificationUser'];
+
 @Injectable()
 export class SinergiaWidgetEntityHttpService {
 
@@ -205,7 +207,7 @@ export class SinergiaWidgetEntityHttpService {
         const operationType = Array.isArray(f.rsqlSF) ? 'IN' : opMap[f.operator];
         if (operationType) {
           return {
-            fieldName: 'data.' + f.rsqlPF, // item properties live under the "data." sub-document
+            fieldName: (AUDIT_FIELDS.includes(f.rsqlPF) ? '' : 'data.') + f.rsqlPF, // item properties live under "data."; audit fields are top-level
             operationType,
             logicalCondition: 'AND',
             value: f.rsqlSF
@@ -259,7 +261,7 @@ export class SinergiaWidgetEntityHttpService {
       body.lookupContext = {...lookupContext, filters: lookupFilters};
       if (parameters.orderBy && parameters.type) {
         body.sortOrder = {
-          fieldName: ['creationDate', 'modificationDate', 'creationUser', 'modificationUser'].includes(parameters.orderBy) ?
+          fieldName: AUDIT_FIELDS.includes(parameters.orderBy) ?
             parameters.orderBy : 'data.' + parameters.orderBy,
           direction: parameters.type
         };
