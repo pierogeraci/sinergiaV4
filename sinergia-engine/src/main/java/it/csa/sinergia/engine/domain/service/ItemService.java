@@ -1166,7 +1166,7 @@ public class ItemService implements ItemUseCase {
         var context = request.getLookupContext();
         if (!context.isObject()) throw new IllegalArgumentException("Invalid lookup context");
         context.fieldNames().forEachRemaining(key -> {
-            if (!Set.of("entityType", "propertyName", "charactersToSearch", "filters").contains(key))
+            if (!Set.of("entityType", "propertyName", "charactersToSearch", "filters", "targetsOnly").contains(key))
                 throw new IllegalArgumentException("Unknown lookup context field: " + key);
         });
         for (String key : List.of("entityType", "propertyName")) {
@@ -1175,6 +1175,15 @@ public class ItemService implements ItemUseCase {
         }
         if (context.has("charactersToSearch") && !context.get("charactersToSearch").isTextual())
             throw new IllegalArgumentException("Invalid lookup text");
+        if (context.has("targetsOnly")) {
+            if (!context.get("targetsOnly").isBoolean()) throw new IllegalArgumentException("Invalid lookup targetsOnly");
+            if (context.get("targetsOnly").asBoolean()) {
+                if (request.getFilters() != null && !request.getFilters().isEmpty())
+                    throw new IllegalArgumentException("Lookup filters belong in lookupContext");
+                return describeLookupTargets(context.get("entityType").asText(),
+                        context.get("propertyName").asText(), tenantId);
+            }
+        }
         // The flat legacy filters must not become a second, less strict lookup channel.
         if (request.getFilters() != null && !request.getFilters().isEmpty())
             throw new IllegalArgumentException("Lookup filters belong in lookupContext");
@@ -1206,6 +1215,59 @@ public class ItemService implements ItemUseCase {
         return searchWeakreferencePage(context.get("entityType").asText(), context.get("propertyName").asText(),
                 context.path("charactersToSearch").asText(""), tenantId, currentUserInfo, expression,
                 LookupPaging.DEFAULT_LIMIT, null, options).items();
+    }
+
+    /** Tipo collegabile risolto dalla proprietà corrente: dichiarato o discendente. */
+    private record LookupTarget(SinergiaEntity entity, boolean includeDescendants, boolean descendant) { }
+
+    /** Risolve sempre dalle definizioni correnti; ogni errore di risoluzione blocca la richiesta. */
+    private Map<String, LookupTarget> resolveLookupTargets(SinergiaProperty weakRefProperty, String tenantId) {
+        Map<String, LookupTarget> allowed = new TreeMap<>();
+        List<SinergiaEntity> catalog = weakRefProperty.getEntityReferenceList().stream()
+                .anyMatch(r -> r != null && Boolean.TRUE.equals(r.getIncludeDescendants()))
+                ? sinergiaEntityUseCase.findAllSinergiaEntityModel(tenantId) : List.of();
+        Map<ObjectId, SinergiaEntity> parents = new HashMap<>();
+        Map<String, SinergiaEntity> currentParents = new HashMap<>();
+        Set<String> includeDescendants = new HashSet<>();
+        for (Reference reference : weakRefProperty.getEntityReferenceList()) {
+            if (reference == null || reference.getId() == null)
+                throw new IllegalArgumentException("Invalid lookup target");
+            SinergiaEntity historical = sinergiaEntityUseCase.findById(reference.getId(), tenantId);
+            if (historical == null) throw new IllegalArgumentException("Unknown lookup target");
+            SinergiaEntity target = sinergiaEntityUseCase.findByNameLastVersion(historical.getEntityName(), tenantId);
+            if (target == null) throw new IllegalArgumentException("Unknown current lookup target");
+            if (Boolean.TRUE.equals(reference.getIncludeDescendants())) includeDescendants.add(target.getEntityName());
+            allowed.put(target.getEntityName(), new LookupTarget(target, false, false));
+        }
+        allowed.replaceAll((name, t) -> new LookupTarget(t.entity(), includeDescendants.contains(name), false));
+        for (SinergiaEntity candidate : catalog) {
+            if (candidate.getStatus() == PUBLISHED && !allowed.containsKey(candidate.getEntityName())
+                    && isLookupDescendant(candidate, includeDescendants, tenantId, parents, currentParents))
+                allowed.put(candidate.getEntityName(), new LookupTarget(candidate, false, true));
+        }
+        return allowed;
+    }
+
+    /** Metadata dei soli tipi collegabili (una riga per tipo), senza item né filtri. */
+    private List<ItemDTO> describeLookupTargets(String entityType, String propertyName, String tenantId) {
+        SinergiaEntity sinergiaEntity = sinergiaEntityUseCase.findByNameLastVersion(entityType, tenantId);
+        if (sinergiaEntity == null || sinergiaEntity.getProperties() == null)
+            throw new IllegalArgumentException("Unknown lookup entity");
+        SinergiaProperty weakRefProperty = sinergiaEntity.getProperties().stream()
+                .filter(property -> propertyName.equals(property.getPropertyName()) && property.getType() == WEAKREFERENCE)
+                .findFirst().orElseThrow(() -> new IllegalArgumentException("Unknown weakreference property"));
+        if (weakRefProperty.getEntityReferenceList() == null || weakRefProperty.getEntityReferenceList().isEmpty())
+            throw new IllegalArgumentException("Missing lookup targets");
+        List<ItemDTO> targets = new ArrayList<>();
+        resolveLookupTargets(weakRefProperty, tenantId).forEach((name, target) -> {
+            ItemDTO dto = new ItemDTO();
+            dto.getData().put("entityName", name);
+            dto.getData().put("entityId", String.valueOf(target.entity().getId()));
+            dto.getData().put("includeDescendants", target.includeDescendants());
+            dto.getData().put("descendant", target.descendant());
+            targets.add(dto);
+        });
+        return targets;
     }
 
     @Override

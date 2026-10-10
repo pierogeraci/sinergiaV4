@@ -27,6 +27,7 @@ import {
 // ext libs
 import {cloneDeep, flattenDeep, keyBy} from 'lodash';
 import {filter} from 'rxjs/operators';
+import {ILookupTargetType} from '../../components/sinergia-widget-entity/services/lookup-search-filters.util';
 
 @Component({
   selector: 'sinergia-lookup-advanced-search',
@@ -63,6 +64,9 @@ export class SinergiaLookupAdvancedSearchComponent implements OnInit, OnDestroy 
   flagViewNotification: boolean;
   // spinner flag
   isLoading: boolean;
+  // linkable types of the property (with configs), for the filter panel; [] until loaded
+  lookupTargets: ILookupTargetType[] = [];
+  private _targetsRequest = 0;
 
   // params of the list - offset, limit, count
   listParams: any;
@@ -222,6 +226,8 @@ export class SinergiaLookupAdvancedSearchComponent implements OnInit, OnDestroy 
           }
         });
 
+    this.loadLookupTargets();
+
     // subscription for new widget configurations
     this.subscriptionCollection.getEntityConfig =
       this._zStoreSrv.getPropertySubject$(['clientConfig', 'entities', this.entityName as string])
@@ -232,6 +238,42 @@ export class SinergiaLookupAdvancedSearchComponent implements OnInit, OnDestroy 
           this.entityConfig = response;
           this.setEntityConfiguration();
         });
+  }
+
+  /**
+   * Resolve the linkable types of the current property (server-side, with includeDescendants)
+   * and their configurations, only for the filter panel. A failure leaves the widget fields only.
+   */
+  loadLookupTargets(): void {
+    const request = ++this._targetsRequest;
+    this.subscriptionCollection.getLookupTargets?.unsubscribe();
+    this.subscriptionCollection.getLookupTargets =
+      this._zwEntityHttpSrv.postSearchPaged({search: []} as any, this.entityLookupField, undefined, {
+        entityType: this.entityLookupField,
+        propertyName: this.fieldName,
+        targetsOnly: true
+      }).subscribe({
+        next: (rows: any) => {
+          if (request !== this._targetsRequest || !Array.isArray(rows)) { return; }
+          const metas = rows.map(r => r?.data ?? r).filter(m => !!m?.entityName);
+          if (metas.length === 0) { this.lookupTargets = []; return; }
+          this._zClientHttpSrv.getEntities(metas.map(m => m.entityName).join(','))
+            .subscribe({
+              next: (configs: any[]) => {
+                if (request !== this._targetsRequest) { return; }
+                const byName = keyBy(configs || [], 'name');
+                this.lookupTargets = metas.map(m => ({
+                  entityName: m.entityName,
+                  includeDescendants: m.includeDescendants === true,
+                  descendant: m.descendant === true,
+                  entityConfig: byName[m.entityName]
+                }));
+              },
+              error: () => { if (request === this._targetsRequest) { this.lookupTargets = []; } }
+            });
+        },
+        error: () => { if (request === this._targetsRequest) { this.lookupTargets = []; } }
+      });
   }
 
   ngOnDestroy(): void {

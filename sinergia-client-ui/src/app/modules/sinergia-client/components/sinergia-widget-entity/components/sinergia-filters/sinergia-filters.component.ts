@@ -33,6 +33,7 @@ import {
   NOTICE_FILTERS_REMOVED_ON_FOLDER_CHANGE,
   SUCCESS_DELETE_FILTERS
 } from '../../../../../sinergia-common/config/config';
+import {ILookupTargetType} from '../../services/lookup-search-filters.util';
 import {IFolderContentType} from '../sinergia-folder-tree/sinergia-folder-tree.component';
 
 // ext libs
@@ -51,6 +52,10 @@ export class SinergiaFiltersComponent implements OnInit, OnDestroy, OnChanges {
   // Always null/undefined outside the folder-tree list, so the normal entity/searchResults
   // filter behavior is completely unaffected.
   @Input() folderContentTypes: IFolderContentType[] = null;
+  // Linkable types of the lookup property being searched (lookup advanced search only). Always
+  // null elsewhere, so general and folder filters never see it. An empty array means "lookup,
+  // targets not loaded yet": only the widget fields are proposed until they arrive.
+  @Input() lookupTargets: ILookupTargetType[] = null;
   // store all subscriptions to make .unsubscribe (subscriptionCollection.indexName.unsubscribe)
   subscriptionCollection: ISubscriptionCollection;
   // entity name
@@ -185,6 +190,13 @@ export class SinergiaFiltersComponent implements OnInit, OnDestroy, OnChanges {
     if (changes.folderContentTypes && !changes.folderContentTypes.firstChange
         && this.entityConfig?.sinergiaFolder === true) {
       this._refreshFolderFilterableFields();
+      this._invalidateFiltersOutOfFolderScope();
+    }
+    // Lookup panel only: the linkable types arrive asynchronously and can change (definition
+    // edited, property changed) while the panel is open.
+    if (changes.lookupTargets && !changes.lookupTargets.firstChange && this.lookupTargets !== null
+        && this.entityConfig) {
+      this._refreshLookupFilterableFields();
       this._invalidateFiltersOutOfFolderScope();
     }
   }
@@ -767,7 +779,11 @@ export class SinergiaFiltersComponent implements OnInit, OnDestroy, OnChanges {
 
     // In global search mode, aggregate searchable fields from all known entities so
     // that entity-specific fields (e.g. "titolo") appear in the filter panel.
-    if (this.entityName === NAME_ENTITY_SEARCH_RESULT) {
+    if (this.entityName === NAME_ENTITY_SEARCH_RESULT && this.lookupTargets !== null) {
+      // lookup panel: scope is the property's verified targets, not every known entity
+      entityComponentList = this._mergeSearchableFieldsFromLookupTargets(entityComponentList);
+    }
+    else if (this.entityName === NAME_ENTITY_SEARCH_RESULT) {
       entityComponentList = this._mergeSearchableFieldsFromEntities(entityComponentList);
     }
     // Folder-tree list only: the folder entity itself (e.g. "Archivio") rarely has any
@@ -845,7 +861,7 @@ export class SinergiaFiltersComponent implements OnInit, OnDestroy, OnChanges {
     // A null scope means the content of the folder could not be resolved, an empty one that the
     // folder has no children: neither says that a field the user filtered on is illegitimate here,
     // so in both cases the applied filters are left alone.
-    if (!this.folderContentTypes?.length) {
+    if (!this.folderContentTypes?.length && !this.lookupTargets?.length) {
       return;
     }
 
@@ -913,6 +929,64 @@ export class SinergiaFiltersComponent implements OnInit, OnDestroy, OnChanges {
     }
 
     return merged;
+  }
+
+  /**
+   * Lookup panel only: merges the searchable columns of the verified linkable types into the
+   * widget fields. A field name that appears with different types (among targets, or conflicting
+   * with the widget field) is ambiguous for a single operator set, so the target's version is not
+   * proposed; the widget field, when present, is kept as is.
+   */
+  private _mergeSearchableFieldsFromLookupTargets(baseList: any[]): any[] {
+    const baseNames = new Set<string>(baseList.map(c => c.name));
+    const baseTypes = new Map<string, string>(baseList.map(c => [c.name, c.type] as [string, string]));
+    const candidates = new Map<string, any>();
+    const conflicting = new Set<string>();
+
+    for (const target of this.lookupTargets || []) {
+      for (const comp of target.entityConfig?.entityComponentList || []) {
+        if (comp.entityComponentTableConfig?.entityTableColumn !== '1' || comp.searchable !== '1') continue;
+        if (baseNames.has(comp.name)) {
+          continue;
+        }
+        const seen = candidates.get(comp.name);
+        if (!seen) {
+          candidates.set(comp.name, comp);
+        }
+        else if (seen.type !== comp.type) {
+          conflicting.add(comp.name);
+        }
+      }
+    }
+
+    const merged: any[] = [...baseList];
+    candidates.forEach((comp, name) => {
+      if (!conflicting.has(name) && !baseTypes.has(name)) {
+        merged.push(cloneDeep(comp));
+      }
+    });
+    return merged;
+  }
+
+  /**
+   * Lookup panel only: rebuilds the field list after the targets changed, clearing a half-written
+   * filter whose column disappeared or changed type.
+   */
+  private _refreshLookupFilterableFields(): void {
+    const selectedField = this.newCustomFilterForm?.get('entityProp')?.value;
+    this._buildFilterableFieldSet();
+    if (!selectedField) {
+      return;
+    }
+    const current = this.entityFieldsConfig[selectedField.name];
+    if (!current || current.type !== selectedField.type) {
+      this.newCustomFilterForm.reset();
+      this.properties.firstValue.permissions.visible = false;
+      this.properties.secondValue.permissions.visible = false;
+      return;
+    }
+    this.customFilterOptionsList.operator =
+      CUSTOM_FILTER_OPTIONS_LISTS.operator.filter(operator => operator.types.includes(current.type));
   }
 
   /**

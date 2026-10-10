@@ -1,7 +1,21 @@
 export interface LookupSearchContext {
   entityType: string;
   propertyName: string;
-  charactersToSearch: string;
+  charactersToSearch?: string;
+  // ask only for the linkable types of the property (no items)
+  targetsOnly?: boolean;
+}
+
+/**
+ * Linkable type of a lookup property, as resolved by the server from the CURRENT property
+ * definition. The configuration travels with it: it is deliberately not published in the shared
+ * entity store, so general and folder filter panels are not affected by a lookup being opened.
+ */
+export interface ILookupTargetType {
+  entityName: string;
+  includeDescendants: boolean;
+  descendant: boolean;
+  entityConfig?: any;
 }
 
 /**

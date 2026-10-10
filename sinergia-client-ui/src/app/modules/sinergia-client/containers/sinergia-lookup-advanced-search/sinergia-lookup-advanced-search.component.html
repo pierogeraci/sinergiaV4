@@ -106,7 +106,7 @@
           <!-- mat sidenav - filter component-->
           <mat-sidenav #sidenavFilter mode="side" position="end" [opened]="false"
                        [mode]="screenWidth > 840 ? 'side' : 'over'">
-            <sinergia-filters (closeFilterSidenav)="sidenavFilter.close()"></sinergia-filters>
+            <sinergia-filters [lookupTargets]="lookupTargets" (closeFilterSidenav)="sidenavFilter.close()"></sinergia-filters>
           </mat-sidenav>
           <!-- mat sidenav content - entity table-->
           <mat-sidenav-content class="overflow-hidden">
