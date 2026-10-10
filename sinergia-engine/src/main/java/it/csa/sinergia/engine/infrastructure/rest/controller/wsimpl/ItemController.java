@@ -82,6 +82,32 @@ public class ItemController {
     @GetMapping("/search/weakReference")
     @Operation(summary = "Esegui query weak reference", description = "Esegue una ricerca per riferimento debole su un'entità")
     @ApiResponses(value = {@ApiResponse(responseCode = CODE_201, description = "Ricerca eseguita con successo", content = @Content(schema = @Schema(implementation = SearchDTO.class))), @ApiResponse(responseCode = CODE_409, description = DESCRIPTION_CODE_409, content = @Content(schema = @Schema(implementation = BusinessRuleViolationException.class)))})
+    public List<ItemDTO> searchWeakreferencePagedGet(
+            @RequestHeader(X_TENANT_ID) String tenantId,
+            @RequestHeader(X_GROUP_ID) String currentGroup,
+            @RequestHeader(X_ROLE_ID) String currentRole,
+            @RequestHeader(X_PROFILE_ID) String currentProfile,
+            @RequestHeader(X_USERNAME) String currentUser,
+            @RequestParam String entityType,
+            @RequestParam String propertyName,
+            @RequestParam String charactersToSearch,
+            @RequestParam(defaultValue = "20") int limit,
+            @RequestParam(required = false) String cursor,
+            jakarta.servlet.http.HttpServletResponse response) {
+        try {
+            var page = itemUseCase.searchWeakreferencePage(entityType, propertyName, charactersToSearch, tenantId,
+                    createCurrentUserInfo(currentGroup, currentRole, currentProfile, currentUser),
+                    it.csa.sinergia.engine.domain.utils.LookupFilters.parse(List.of()), limit, cursor);
+            response.setHeader("X-Lookup-Last-Page", Boolean.toString(page.lastPage()));
+            if (page.cursor() != null) response.setHeader("X-Lookup-Cursor", page.cursor());
+            return page.items();
+        } catch (IllegalArgumentException e) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.BAD_REQUEST, e.getMessage(), e);
+        }
+    }
+
+    // Java callers retain the legacy list convenience API; HTTP callers can continue via headers.
     public List<ItemDTO> searchWeakreference(
             @RequestHeader(X_TENANT_ID) String tenantId,
             @RequestHeader(X_GROUP_ID) String currentGroup,
@@ -111,20 +137,24 @@ public class ItemController {
             @RequestParam String propertyName,
             @RequestParam(defaultValue = "") String charactersToSearch,
             @RequestBody(required = false) Map<String, Object> body) {
-        List<ItemDTO> matches;
+        it.csa.sinergia.engine.domain.model.search.LookupPage page;
         try {
-            if (body != null && body.keySet().stream().anyMatch(key -> !"filters".equals(key)))
+            if (body != null && body.keySet().stream().anyMatch(key -> !java.util.Set.of("filters", "limit", "cursor").contains(key)))
                 throw new IllegalArgumentException("Unknown lookup request field");
             Object filters = body == null || !body.containsKey("filters") ? List.of() : body.get("filters");
             var expression = it.csa.sinergia.engine.domain.utils.LookupFilters.parse(filters);
-            matches = itemUseCase.searchWeakreference(entityType, propertyName, charactersToSearch,
-                    tenantId, createCurrentUserInfo(currentGroup, currentRole, currentProfile, currentUser), expression);
+            int limit = it.csa.sinergia.engine.domain.utils.LookupPaging.limit(body == null ? null : body.get("limit"));
+            Object cursor = body == null ? null : body.get("cursor");
+            if (cursor != null && !(cursor instanceof String)) throw new IllegalArgumentException("Invalid lookup cursor");
+            page = itemUseCase.searchWeakreferencePage(entityType, propertyName, charactersToSearch,
+                    tenantId, createCurrentUserInfo(currentGroup, currentRole, currentProfile, currentUser),
+                    expression, limit, (String) cursor);
         } catch (IllegalArgumentException e) {
             throw new org.springframework.web.server.ResponseStatusException(
                     org.springframework.http.HttpStatus.BAD_REQUEST, e.getMessage(), e);
         }
         List<Object> rows = new java.util.ArrayList<>();
-        for (ItemDTO item : matches) {
+        for (ItemDTO item : page.items()) {
             Map<String, Object> row = new java.util.LinkedHashMap<>(item.getData());
             row.put("jcrUUID", item.getData().get("itemId"));
             row.put("itemId", item.getData().get("itemId"));
@@ -133,7 +163,8 @@ public class ItemController {
                     "en", item.getTitle() == null ? "" : item.getTitle()));
             rows.add(row);
         }
-        return new SearchDTO(rows, true, null);
+        // searchId is the existing Client continuation slot; no server-side search session is needed.
+        return new SearchDTO(rows, page.lastPage(), page.cursor());
     }
 
     @GetMapping("/entity/creatable/{entityType}")

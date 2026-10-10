@@ -25,6 +25,7 @@ import java.util.*;
 import java.util.concurrent.TimeUnit;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -113,8 +114,12 @@ class WeakreferenceMongoContractTest {
     }
 
     MockHttpServletRequestBuilder request(boolean post) {
+        return request(post, "Pro");
+    }
+
+    MockHttpServletRequestBuilder request(boolean post, String text) {
         var request = post ? post("/ws-impl/search/weakReference") : get("/ws-impl/search/weakReference");
-        return request.param("entityType", "source").param("propertyName", "link").param("charactersToSearch", "Pro")
+        return request.param("entityType", "source").param("propertyName", "link").param("charactersToSearch", text)
                 .header("x-tenant-id", "lookup_test").header("x-group-id", "g").header("x-role-id", "r")
                 .header("x-profile-id", "p").header("x-username", "u");
     }
@@ -179,6 +184,62 @@ class WeakreferenceMongoContractTest {
             req.setParameter("propertyName", "missing");
             return req;
         })).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void realMongoKeysetPagesPreserveRowsAcrossCollectionsAndGetContinuationHeaders() throws Exception {
+        var json = new com.fasterxml.jackson.databind.ObjectMapper();
+        String cursor = null;
+        Set<String> seen = new HashSet<>();
+        for (int i = 0; i < 4; i++) {
+            Map<String, Object> body = new HashMap<>();
+            body.put("limit", 1);
+            if (cursor != null) body.put("cursor", cursor);
+            var result = http.perform(request(true).contentType(MediaType.APPLICATION_JSON)
+                    .content(json.writeValueAsString(body))).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.items.length()").value(1))
+                    .andExpect(jsonPath("$.lastPage").value(i == 3)).andReturn();
+            var page = json.readTree(result.getResponse().getContentAsString());
+            assertTrue(seen.add(page.path("items").get(0).path("jcrUUID").asText()));
+            cursor = page.path("searchId").isNull() ? null : page.path("searchId").asText();
+        }
+        assertEquals(4, seen.size());
+        assertNull(cursor);
+        http.perform(request(false).param("limit", "1")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(header().string("X-Lookup-Last-Page", "false"))
+                .andExpect(header().exists("X-Lookup-Cursor"));
+        http.perform(request(false).param("limit", "0")).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void realMongoScanBudgetContinuesPastThousandsOfWorkflowRowsWithUnresolvedPolicies() throws Exception {
+        List<Document> records = new ArrayList<>();
+        for (int i = 0; i < 2303; i++) {
+            Document record = new Document("data", new Document("entityName", "base")
+                    .append("title", "Delayed").append("region", "IT"));
+            // No resolvable policy: must be denied even when the entity has no policies.
+            if (i < 2300) record.append("taskSummary", new Document("taskId", 1L));
+            records.add(record);
+        }
+        client.getDatabase("lookup_test").getCollection("baseInstances").insertMany(records);
+        var json = new com.fasterxml.jackson.databind.ObjectMapper();
+        var first = http.perform(request(true, "Delayed")
+                .contentType(MediaType.APPLICATION_JSON).content("{\"limit\":2}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(0))
+                .andExpect(jsonPath("$.lastPage").value(false)).andReturn();
+        String cursor = json.readTree(first.getResponse().getContentAsString()).path("searchId").asText();
+        var second = http.perform(request(true, "Delayed")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(Map.of("limit", 2, "cursor", cursor))))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(2))
+                .andExpect(jsonPath("$.lastPage").value(false)).andReturn();
+        cursor = json.readTree(second.getResponse().getContentAsString()).path("searchId").asText();
+        http.perform(request(true, "Delayed")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(Map.of("limit", 2, "cursor", cursor))))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(jsonPath("$.lastPage").value(true));
     }
 
     @AfterEach

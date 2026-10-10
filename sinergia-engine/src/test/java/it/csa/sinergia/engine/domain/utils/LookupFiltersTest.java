@@ -56,4 +56,17 @@ class LookupFiltersTest {
         criteria.setLookupRestrictions(List.of(expression, LookupFilters.parse(List.of())));
         assertTrue(new SearchCriteriaMapper().domainObj2OutputObject(criteria).getQueryObject().toJson().contains("\\\\Q.*\\\\E"));
     }
+
+    @Test
+    void totalBudgetCannotBeBypassedWithSmallNestedGroupsOrLargeInLists() {
+        var group = Collections.nCopies(90, client("x", "==", 1));
+        assertThrows(IllegalArgumentException.class, () ->
+                LookupFilters.parse(Collections.nCopies(6, group)));
+        assertThrows(IllegalArgumentException.class, () ->
+                LookupFilters.parse(List.of(client("x", "=in=", Collections.nCopies(1001, "A")))));
+        var first = LookupFilters.parse(List.of(client("x", "=in=", Collections.nCopies(600, "A"))));
+        var second = LookupFilters.parse(List.of(client("y", "=in=", Collections.nCopies(600, "B"))));
+        assertThrows(IllegalArgumentException.class, () -> LookupFilters.validateCombined(List.of(first, second)));
+        LookupFilters.validateCombined(List.of(first, LookupFilters.parse(List.of())));
+    }
 }

@@ -5,6 +5,7 @@ import it.csa.sinergia.engine.application.outputport.MongoDbOutputPort;
 import it.csa.sinergia.engine.domain.model.*;
 import it.csa.sinergia.engine.domain.model.search.SearchCriteria;
 import it.csa.sinergia.engine.domain.utils.LookupFilters;
+import it.csa.sinergia.engine.domain.utils.LookupPaging;
 import it.csa.sinergia.engine.infrastructure.mapper.ItemDocumentMapper;
 import it.csa.sinergia.engine.infrastructure.mapper.SearchCriteriaMapper;
 import it.csa.sinergia.engine.infrastructure.persistence.entity.*;
@@ -265,6 +266,29 @@ class ItemServiceWeakreferenceTest {
     }
 
     @Test
+    void advancedSessionKeepsAllAuthorizedRowsAndRequestedSortUsingBoundedBatches() throws Exception {
+        resolve(base);
+        List<ItemDocument> records = new ArrayList<>();
+        for (int i = 0; i < 150; i++) records.add(item(base));
+        when(mongo.search(any(), eq("tenant"), eq("baseInstances"), eq(ItemDocument.class)))
+                .thenAnswer(invocation -> {
+                    SearchCriteria criteria = invocation.getArgument(0);
+                    assertEquals(LookupPaging.BATCH_SIZE, criteria.getPageSize());
+                    assertEquals("data.title", criteria.getSortOrder().getFieldName());
+                    assertFalse(criteria.isCountResults());
+                    SearchResults<ItemDocument> result = new SearchResults<>();
+                    result.setItems(records.stream().skip((long) criteria.getPageNumber() * criteria.getPageSize())
+                            .limit(criteria.getPageSize()).toList());
+                    return result;
+                });
+        var request = advanced("{\"entityType\":\"source\",\"propertyName\":\"link\"}");
+        request.setSortOrder(new it.csa.sinergia.engine.domain.model.search.SearchSortOrder(
+                "data.title", it.csa.sinergia.engine.domain.model.search.SearchSortDirection.DESC));
+        assertEquals(150, service.search(request, "tenant", Map.of()).size());
+        verify(mongo, times(2)).search(any(), eq("tenant"), eq("baseInstances"), eq(ItemDocument.class));
+    }
+
+    @Test
     void cycleFailsClosedBeforeAnyCollectionQuery() {
         resolve(base);
         SinergiaEntity cyclic = entity("cyclic");
@@ -275,5 +299,148 @@ class ItemServiceWeakreferenceTest {
         assertThrows(IllegalArgumentException.class, () -> service.searchWeakreference("source", "link", "", "tenant", Map.of(),
                 LookupFilters.parse(List.of())));
         verifyNoInteractions(mongo);
+    }
+
+    /** Simulates the real ordered keyset contract instead of returning the same page forever. */
+    void pagedResults(SinergiaEntity entity, List<ItemDocument> documents) {
+        when(mongo.search(any(), eq("tenant"), eq(entity.getEntityName() + "Instances"), eq(ItemDocument.class)))
+                .thenAnswer(invocation -> {
+                    SearchCriteria criteria = invocation.getArgument(0);
+                    assertTrue(criteria.getPageSize() <= LookupPaging.BATCH_SIZE);
+                    assertEquals(0, criteria.getPageNumber());
+                    assertEquals("_id", criteria.getSortOrder().getFieldName());
+                    assertFalse(criteria.isCountResults());
+                    ObjectId after = criteria.getFilters().stream().filter(f -> "_id".equals(f.getFieldName()))
+                            .map(f -> (ObjectId) f.getValue()).findFirst().orElse(null);
+                    SearchResults<ItemDocument> page = new SearchResults<>();
+                    page.setItems(documents.stream().filter(d -> after == null || d.getId().compareTo(after) > 0)
+                            .sorted(Comparator.comparing(ItemDocument::getId)).limit(criteria.getPageSize()).toList());
+                    return page;
+                });
+    }
+
+    @Test
+    void thousandsOfDeniedRowsDoNotHideLaterAuthorizedRowsAndEmptyPagesAreNotTerminal() {
+        resolve(base);
+        SinergiaPolicy denied = new SinergiaPolicy();
+        denied.setId(new ObjectId());
+        denied.setName("denied");
+        SinergiaPolicy granted = new SinergiaPolicy();
+        granted.setId(new ObjectId());
+        granted.setName("granted");
+        base.setPolicies(new ArrayList<>(List.of(denied, granted)));
+        when(policies.getAceListFromPolicyList(eq(List.of(denied)), anyMap(), eq("tenant"))).thenReturn(List.of());
+        when(policies.getAceListFromPolicyList(eq(List.of(granted)), anyMap(), eq("tenant")))
+                .thenReturn(List.of(new SinergiaAce()));
+        List<ItemDocument> records = new ArrayList<>();
+        for (int i = 0; i < 2300; i++) {
+            ItemDocument d = item(base);
+            d.setTaskSummary(task(denied));
+            records.add(d);
+        }
+        for (int i = 0; i < 3; i++) {
+            ItemDocument d = item(base);
+            d.setTaskSummary(task(granted));
+            records.add(d);
+        }
+        pagedResults(base, records);
+        var first = service.searchWeakreferencePage("source", "link", "", "tenant", Map.of(),
+                LookupFilters.parse(List.of()), 2, null);
+        assertTrue(first.items().isEmpty());
+        assertFalse(first.lastPage());
+        assertNotNull(first.cursor());
+        verify(mongo, times(20)).search(any(), eq("tenant"), anyString(), eq(ItemDocument.class));
+        var second = service.searchWeakreferencePage("source", "link", "", "tenant", Map.of(),
+                LookupFilters.parse(List.of()), 2, first.cursor());
+        assertEquals(2, second.items().size());
+        assertFalse(second.lastPage());
+        var third = service.searchWeakreferencePage("source", "link", "", "tenant", Map.of(),
+                LookupFilters.parse(List.of()), 2, second.cursor());
+        assertEquals(1, third.items().size());
+        assertTrue(third.lastPage());
+        assertNull(third.cursor());
+        assertEquals(records.get(2302).getId().toHexString(), third.items().get(0).getData().get("itemId"));
+    }
+
+    @Test
+    void overlappingRootsHaveStableDeduplicatedPagesAndExactLastPage() {
+        resolve(base);
+        resolve(child);
+        reference.setEntityReferenceList(new ArrayList<>(List.of(ref(base, true), ref(child, true), ref(base, false))));
+        when(entities.findAllSinergiaEntityModel("tenant")).thenReturn(List.of(grandchild, child, base));
+        pagedResults(base, List.of(item(base), item(base)));
+        pagedResults(child, List.of(item(child)));
+        pagedResults(grandchild, List.of(item(grandchild)));
+        Set<String> found = new HashSet<>();
+        String cursor = null;
+        for (int page = 0; page < 2; page++) {
+            var result = service.searchWeakreferencePage("source", "link", "", "tenant", Map.of(),
+                    LookupFilters.parse(List.of()), 2, cursor);
+            assertEquals(2, result.items().size());
+            assertEquals(page == 1, result.lastPage());
+            result.items().forEach(d -> assertTrue(found.add((String) d.getData().get("itemId"))));
+            cursor = result.cursor();
+        }
+        assertEquals(4, found.size());
+        assertNull(cursor);
+    }
+
+    @Test
+    void largeSubtypeCatalogCapsCollectionFanOutAndResumesThroughEmptyCollections() {
+        resolve(base);
+        reference.setEntityReferenceList(new ArrayList<>(List.of(ref(base, true))));
+        List<SinergiaEntity> catalog = new ArrayList<>();
+        for (int i = 0; i < 250; i++) {
+            var subtype = entity(String.format("type%03d", i));
+            subtype.setParentId(base.getId());
+            catalog.add(subtype);
+        }
+        when(entities.findAllSinergiaEntityModel("tenant")).thenReturn(catalog);
+        when(mongo.search(any(), eq("tenant"), anyString(), eq(ItemDocument.class))).thenAnswer(invocation -> {
+            SearchResults<ItemDocument> page = new SearchResults<>();
+            page.setItems(List.of());
+            return page;
+        });
+        var first = service.searchWeakreferencePage("source", "link", "", "tenant", Map.of(),
+                LookupFilters.parse(List.of()), 5, null);
+        assertFalse(first.lastPage());
+        verify(mongo, times(100)).search(any(), eq("tenant"), anyString(), eq(ItemDocument.class));
+        verify(entities, times(1)).findByNameLastVersionAnyStatus("base", "tenant");
+        var second = service.searchWeakreferencePage("source", "link", "", "tenant", Map.of(),
+                LookupFilters.parse(List.of()), 5, first.cursor());
+        assertFalse(second.lastPage());
+        var third = service.searchWeakreferencePage("source", "link", "", "tenant", Map.of(),
+                LookupFilters.parse(List.of()), 5, second.cursor());
+        assertTrue(third.lastPage());
+        verify(mongo, times(251)).search(any(), eq("tenant"), anyString(), eq(ItemDocument.class));
+    }
+
+    @Test
+    void cursorCannotAddATargetOutsideTheConfiguredScope() {
+        resolve(base);
+        assertThrows(IllegalArgumentException.class, () -> service.searchWeakreferencePage(
+                "source", "link", "", "tenant", Map.of(), LookupFilters.parse(List.of()), 5,
+                new LookupPaging.Position("outside", null).encode()));
+        verifyNoInteractions(mongo);
+    }
+
+    @Test
+    void exactBatchBoundaryAndLargeCallerLimitAreHandledWithoutDuplicates() {
+        resolve(base);
+        List<ItemDocument> records = new ArrayList<>();
+        for (int i = 0; i < 200; i++) records.add(item(base));
+        pagedResults(base, records);
+        var first = service.searchWeakreferencePage("source", "link", "", "tenant", Map.of(),
+                LookupFilters.parse(List.of()), Integer.MAX_VALUE, null);
+        assertEquals(100, first.items().size());
+        assertFalse(first.lastPage());
+        var second = service.searchWeakreferencePage("source", "link", "", "tenant", Map.of(),
+                LookupFilters.parse(List.of()), Integer.MAX_VALUE, first.cursor());
+        assertEquals(100, second.items().size());
+        assertTrue(second.lastPage());
+        assertNull(second.cursor());
+        Set<Object> ids = new HashSet<>();
+        first.items().forEach(d -> assertTrue(ids.add(d.getData().get("itemId"))));
+        second.items().forEach(d -> assertTrue(ids.add(d.getData().get("itemId"))));
     }
 }

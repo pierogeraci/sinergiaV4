@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="generator" content="Sinergia — generazione documentale da Markdown">
+<title>Aggiornamento dei servizi e delle interfacce Sinergia su Rocky · Wiki Sinergia</title>
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light;--ink:#20344a;--accent:#24618b;--line:#dce5ec}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;background:#f3f6f9;color:var(--ink);font:16px/1.7 system-ui,sans-serif}
+a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:3px}
+a:focus-visible,summary:focus-visible{outline:3px solid #267ba8;outline-offset:4px}
+.skip{position:absolute;left:12px;top:-70px;background:white;padding:8px}.skip:focus{top:8px}
+header{background:#17364f;color:white;padding:22px 32px}header a{color:white}
+.brand{font-size:22px;font-weight:700;text-decoration:none}
+.edition{font-size:13px;opacity:.85;margin-left:16px}
+.layout{display:grid;grid-template-columns:280px minmax(0,1fr);max-width:1500px;margin:auto}
+aside{padding:28px 22px;border-right:1px solid var(--line)}
+aside details{position:sticky;top:24px}aside summary{cursor:pointer;font-weight:700}
+aside ul{padding:0;list-style:none;margin:12px 0}aside a{display:block;padding:7px 10px;
+line-height:1.4;font-size:14px;text-decoration:none;border-radius:5px}
+aside a[aria-current=page]{background:#e0ebf4;font-weight:700}
+main{min-width:0;background:white;margin:24px;padding:36px 44px;border-radius:8px}
+.format{font-size:13px;border-bottom:1px solid var(--line);padding-bottom:14px;color:#526a7d}
+.toc{background:#f3f7fb;padding:18px 24px;border-radius:6px;margin:24px 0}
+.toc summary{font-weight:700;cursor:pointer}.toc ul{margin:8px 0;padding-left:20px}
+h1{font-size:34px;line-height:1.25;margin:28px 0}h2{font-size:25px;line-height:1.4;
+margin-top:42px;border-top:1px solid var(--line);padding-top:24px}
+h3{font-size:20px;margin-top:30px}h4{font-size:17px}
+img{max-width:100%;height:auto}p,li,td,th{overflow-wrap:anywhere}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:20px 0}
+th,td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+th{background:#edf3f8}tr:nth-child(even){background:#fafcfe}
+.table-wrap{overflow-x:auto;margin:20px 0}.table-wrap table{margin:0;min-width:540px}
+code{font: .9em ui-monospace,Consolas,monospace;background:#edf2f6;padding:2px 5px}
+pre{background:#172c40;color:#eef4fa;padding:20px;border-radius:6px;overflow:auto;
+font-size:13px;line-height:1.6}pre code{background:none;padding:0;font-size:inherit}
+blockquote{border-left:4px solid var(--accent);margin:24px 0;padding:4px 20px;background:#f3f7fb}
+.diagram-source{font-size:13px;color:#526a7d;margin-bottom:-12px}
+footer{font-size:13px;color:#526a7d;border-top:1px solid var(--line);padding-top:20px;margin-top:40px}
+@media(max-width:850px){.layout{display:block}aside{border-right:0;border-bottom:1px solid var(--line)}
+aside details{position:static}main{margin:0;padding:24px}header{padding:18px 24px}
+.edition{display:block;margin:4px 0 0}h1{font-size:28px}.toc{padding:14px}}
+@media print{header,aside,.format,.toc,.skip{display:none}.layout{display:block}
+body,main{background:white;margin:0;padding:0}a{color:inherit}h2,h3{break-after:avoid}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f3f3;color:black}
+tr,img{break-inside:avoid}.table-wrap{overflow:visible}.table-wrap table{min-width:0}}
+</style>
+</head>
+<body>
+<a class="skip" href="#document-content">Salta al contenuto</a>
+<header><a class="brand" href="index.html">Sinergia · documentazione</a>
+<span class="edition">Edizione HTML · disponibile offline</span></header>
+<div class="layout">
+<aside><details open><summary>Capitoli e manuali</summary><nav aria-label="Documentazione"><ul><li><a href="index.html">Documentazione Sinergia</a></li>
+<li><a href="aggiornamento-codice-rocky.html" aria-current="page">Aggiornamento dei servizi e delle interfacce Sinergia su Rocky</a></li>
+<li><a href="api-esterna-autenticazione.html">API esterna: autenticazione locale</a></li>
+<li><a href="api-esterna-guida.html">Manuale dei servizi REST Sinergia</a></li>
+<li><a href="api-esterna-integrazioni-hl7.html">Credenziali di integrazione e HL7</a></li>
+<li><a href="api-esterna-limiti.html">Limiti ed errori dell&#x27;API esterna</a></li>
+<li><a href="api-esterna-percorso-operativo.html">Percorso operativo di integrazione esterna</a></li>
+<li><a href="architettura.html">Panoramica e architettura</a></li>
+<li><a href="backup-db-rocky-per-confronto.html">Backup MongoDB e PostgreSQL Rocky per il confronto con Replit</a></li>
+<li><a href="backup-replit-riavvio.html">Backup dei database Replit per il prossimo riavvio</a></li>
+<li><a href="cambio-tipo-base-entita.html">Cambio del tipo base di un’entità esistente</a></li>
+<li><a href="cataloghi-applicazioni-engine.html">Cataloghi e applicazioni sul nuovo engine</a></li>
+<li><a href="collaudo-ripristino-replit-rocky.html">Procedura di collaudo del trasferimento Replit → Rocky</a></li>
+<li><a href="componenti.html">Componenti e flussi</a></li>
+<li><a href="controllo-endpoint-migrazione.html">Controllo degli endpoint prima di trasferire i database</a></li>
+<li><a href="esportazione-db-rocky-verso-replit.html">Esportare MongoDB e PostgreSQL da Rocky verso Replit</a></li>
+<li><a href="eventi.html">Eventi e integrazioni</a></li>
+<li><a href="file-gridfs.html">File binari e GridFS</a></li>
+<li><a href="gitops.html">GitOps e gestione dei rilasci</a></li>
+<li><a href="identita-notifiche.html">Notifiche: identità del destinatario e collaudo</a></li>
+<li><a href="importazione-rocky-replit.html">Importazione dei dati Rocky nel runtime Replit</a></li>
+<li><a href="installazione-ambienti.html">Installazione e gestione degli ambienti</a></li>
+<li><a href="installazione-rocky-linux.html">Installazione Sinergia su Rocky Linux 10.1</a></li>
+<li><a href="manuale-admin-sinergia.html">Manuale completo Admin Sinergia</a></li>
+<li><a href="manuale-api-esterna-sinergia.html">Manuale API esterna Sinergia / CSA</a></li>
+<li><a href="manuale-notifiche.html">Manuale delle notifiche Sinergia</a></li>
+<li><a href="manuale-regole.html">Manuale delle regole Java</a></li>
+<li><a href="manuale-servizi-rest.html">Manuale dei servizi REST Sinergia</a></li>
+<li><a href="manuale-sinergiadk.html">Manuale completo di SinergiaSDK</a></li>
+<li><a href="manuale-workflow-sinergia.html">Creare e utilizzare un workflow</a></li>
+<li><a href="modello-entita.html">Modello delle entità</a></li>
+<li><a href="modello-runtime.html">Istanze, gerarchie e versioni</a></li>
+<li><a href="persistenza.html">Persistenza e ricerca</a></li>
+<li><a href="regole-progetto-rest-sinergiasdk.html">Regole REST di Progetto con SinergiaSDK</a></li>
+<li><a href="riferimenti-ricerca-filtri.html">Ricerca dei record collegabili (weakreference)</a></li>
+<li><a href="riparazione-permessi-aggiornamento-rocky.html">Riparazione dei permessi dopo l&#x27;aggiornamento del codice</a></li>
+<li><a href="ripristino-db-replit-rocky.html">Ripristino dei database Replit su Rocky</a></li>
+<li><a href="sicurezza-identita.html">Identità e sicurezza</a></li>
+<li><a href="sincronizzazione-eliminazione-entita.html">Eliminazione delle entità dal catalogo Client</a></li>
+<li><a href="storico-attivita.html">Storico delle attività</a></li>
+<li><a href="sviluppo-test.html">Sviluppo e test</a></li>
+<li><a href="valori-disponibili-client.html">Valori disponibili nelle tendine Client</a></li>
+<li><a href="verifica-installazione-rocky.html">Verifica e accesso all&#x27;installazione Rocky Linux</a></li>
+<li><a href="workflow.html">Workflow: servizi e configurazione</a></li></ul></nav></details></aside>
+<main id="document-content">
+<p class="format">Stesso contenuto della <a href="aggiornamento-codice-rocky.md">versione Markdown</a>.
+HTML generato: aggiornare il Markdown e rigenerare entrambi i formati prima di pubblicare.</p>
+<details class="toc"><summary>In questa pagina</summary><ul><li><a href="#contenuto-e-limiti">Contenuto e limiti</a></li>
+<li><a href="#prerequisiti">Prerequisiti</a></li>
+<li><a href="#1-trasferire-ed-estrarre-lo-zip">1. Trasferire ed estrarre lo ZIP</a></li>
+<li><a href="#2-backup-dati-prima-dellaggiornamento">2. Backup dati prima dell&#x27;aggiornamento</a></li>
+<li><a href="#3-aggiornare-il-codice">3. Aggiornare il codice</a></li>
+<li><a href="#se-hai-appena-migrato-anche-i-dati-da-replit">Se hai appena migrato anche i dati da Replit</a></li>
+<li><a href="#4-collaudo-su-rocky">4. Collaudo su Rocky</a></li>
+<li><a href="#5-ritorno-alla-versione-precedente-del-codice">5. Ritorno alla versione precedente del codice</a></li>
+<li><a href="#verifiche-del-pacchetto-e-verifiche-non-eseguite">Verifiche del pacchetto e verifiche non eseguite</a></li></ul></details>
+<article><h1 id="aggiornamento-dei-servizi-e-delle-interfacce-sinergia-su-rocky">Aggiornamento dei servizi e delle interfacce Sinergia su Rocky</h1>
+<p>Questo ZIP contiene <strong>pacchetti già compilati</strong>, non una nuova installazione.
+Non occorrono Maven, npm, compilatori o download sul server.</p>
+<h2 id="contenuto-e-limiti">Contenuto e limiti</h2>
+<ul>
+<li>Nove JAR eseguibili: log-manager, communicator, sinergia-user-manager,
+  sinergia-configurator, sinergia-entity, sinergia-engine, sinergia-core,
+  sinergia-client e sinergia-api.</li>
+<li>Libreria sinergia-utils, già incorporata anche nei servizi che la usano.</li>
+<li>Build di produzione complete di Admin UI e Client UI, inclusi gli asset.</li>
+<li>Server statico/proxy delle UI e procedura di aggiornamento con backup codice.</li>
+<li>Script di backup dei database e verifica, in sola lettura, della configurazione
+  della pagina risultati di ricerca.</li>
+<li>Manifest di compilazione e checksum di tutti i file.</li>
+</ul>
+<p>Le build comprendono le correzioni correnti del progetto, comprese conservazione
+delle note durante Salva del padre, caricamento e cancellazione degli allegati.
+La configurazione mancante della ricerca globale è un <strong>dato PostgreSQL</strong>:
+è già inclusa nello ZIP dati Replit aggiornato alle <strong>20:26 del 4 ottobre 2026</strong>,
+ma non viene applicata automaticamente da questo aggiornamento del codice.</p>
+<p>La procedura sostituisce solo:</p>
+<pre><code class="language-text">/opt/sinergia-NOME/release/jars/
+/opt/sinergia-NOME/release/ui/
+/opt/sinergia-NOME/release/bin/serve-ui.js
+</code></pre>
+<p>I file <code>assets/environment/environment.json</code> di <strong>entrambe</strong> le UI vengono
+copiati byte per byte dalla versione Rocky corrente nella nuova build.
+Sono mantenute anche chiavi aggiuntive non conosciute allo script.</p>
+<p>Non vengono riscritti <code>/etc/sinergia/NOME</code>, file <code>.env</code>, unità systemd,
+configurazioni proxy/firewall, porte o accessi LAN, password, chiavi JWT,
+runtime Java, database, filesystem KIE, WAR o repository Business Central.
+Non si disabilita SELinux: vengono ripristinate le etichette dei soli percorsi
+aggiornati. <strong>Keycloak non viene avviato. KIE e Business Central non vengono
+fermati, aggiornati o riavviati da questo script.</strong></p>
+<p>Lo script non esegue SQL, restore o migrazioni di schema. L'avvio dei nuovi
+servizi può comunque eseguire le normali sincronizzazioni applicative:
+il ritorno ai vecchi binari <strong>non annulla eventuali modifiche ai dati</strong>.
+Conservare un backup dei database prima dell'avvio.</p>
+<h2 id="prerequisiti">Prerequisiti</h2>
+<ul>
+<li>Installazione Sinergia nativa Rocky 10.1 x86_64 già completata.</li>
+<li>Istanza <code>test</code>, oppure nome effettivo da sostituire in tutti i comandi.</li>
+<li><code>/etc/sinergia/NOME/instance.json</code> e <code>READY</code>, JDK 11 e JDK 24 già installati.</li>
+<li>Unità systemd che puntano ai percorsi <code>release/jars</code> e <code>release/ui</code> sopra.</li>
+<li>Python 3, Node già installato, <code>unzip</code>, <code>sha256sum</code>, <code>systemctl</code>, <code>restorecon</code>.</li>
+<li>Spazio libero per copia dei binari precedenti e preparazione dei nuovi.
+  La procedura controlla lo spazio prima di fermare i servizi.</li>
+<li>Manutenzione: chiudere l'accesso agli utenti, sospendere job esterni che
+  potrebbero scrivere o chiamare i microservizi. Prevedere alcuni minuti di
+  indisponibilità delle applicazioni durante sostituzione e avvio.</li>
+</ul>
+<p>Non eseguire <code>install.py</code> né gli script di prima installazione per aggiornare
+un server esistente. Non riutilizzare dump storici.</p>
+<h2 id="1-trasferire-ed-estrarre-lo-zip">1. Trasferire ed estrarre lo ZIP</h2>
+<p>Copiare il nuovo ZIP e il suo <code>.sha256</code> tramite SSH/SFTP in una directory privata.
+Non mescolare checksum o file estratti di versioni diverse.</p>
+<pre><code class="language-bash">umask 077
+mkdir -p "$HOME/aggiornamento-sinergia"
+cd "$HOME/aggiornamento-sinergia"
+# Copiare qui sinergia-rocky-code-update.zip e il suo .sha256.
+sha256sum -c sinergia-rocky-code-update.zip.sha256
+unzip sinergia-rocky-code-update.zip
+cd sinergia-rocky-code-update
+python3 bin/update-code.py --check
+sudo python3 bin/update-code.py --instance test --preflight
+</code></pre>
+<p>Il preflight controlla layout, runtime, file ambiente e destinazioni delle
+unità systemd; non ferma servizi e non stampa le configurazioni private.
+Non certifica avvio applicativo, accessi autenticati o SELinux sulla VM.</p>
+<h2 id="2-backup-dati-prima-dellaggiornamento">2. Backup dati prima dell'aggiornamento</h2>
+<p>Se non è già stato creato un backup corrente durante la migrazione dati,
+crearlo prima di aggiornare il codice:</p>
+<pre><code class="language-bash">sudo python3 bin/backup-databases-for-comparison.py \
+  --instance test \
+  --output "$HOME/rocky-db-prima-aggiornamento-$(date +%Y%m%d-%H%M%S).zip"
+</code></pre>
+<p>Lo script di backup non ferma né riavvia servizi: è un backup live e non
+garantisce una transazione comune SQL/Mongo, né include la persistenza esterna
+KIE. Tenere sospese le modifiche degli utenti. Conservare separatamente gli
+eventuali backup dello stato KIE già previsti per l'istanza.
+I backup dati possono contenere credenziali e dati personali: non pubblicarli.</p>
+<h2 id="3-aggiornare-il-codice">3. Aggiornare il codice</h2>
+<p>Per un server attualmente in funzione:</p>
+<pre><code class="language-bash">sudo python3 bin/update-code.py \
+  --instance test \
+  --maintenance \
+  --confirm-update test
+</code></pre>
+<p>La procedura:</p>
+<ol>
+<li>Verifica tutti i checksum; rifiuta file aggiuntivi, mancanti, modificati
+   o link simbolici. Controlla l'istanza e impedisce aggiornamenti concorrenti.</li>
+<li>Copia i binari correnti in un backup privato e ne verifica i checksum.</li>
+<li>Prepara tutte le nuove build prima di fermare i servizi, preservando
+   esattamente la configurazione UI del server.</li>
+<li>Stampa <code>BACKUP_CODICE=/opt/sinergia-test/backups/code-update-...</code>.
+   Annotare il percorso: serve per il ritorno alla versione precedente.</li>
+<li>Ferma soltanto i nove microservizi e le due UI dell'istanza.</li>
+<li>Sostituisce i binari e ripristina proprietario ed etichette SELinux.</li>
+<li>Riavvia <strong>solo i servizi applicativi che erano attivi prima</strong> e attende
+   apertura della porta e stato systemd attivo di ciascuno.</li>
+</ol>
+<p>Se qualcosa fallisce, i servizi applicativi vengono lasciati fermi e lo stato
+è registrato nel backup. Non riavviarli su una sostituzione parziale.
+Un aggiornamento interrotto dopo l'inizio della manutenzione deve essere
+recuperato con <code>--rollback</code> prima di lanciare un altro aggiornamento.</p>
+<p>Per sostituire il codice senza riavviare:</p>
+<pre><code class="language-bash">sudo python3 bin/update-code.py \
+  --instance test --maintenance --confirm-update test --leave-stopped
+</code></pre>
+<h3 id="se-hai-appena-migrato-anche-i-dati-da-replit">Se hai appena migrato anche i dati da Replit</h3>
+<p>Usare lo ZIP dati corretto delle <strong>20:26</strong>, seguendo la sua guida. Conservare
+il backup preventivo Rocky creato da quella procedura. I servizi applicativi
+sono lasciati fermi dalla migrazione dati.</p>
+<p>Prima di avviare i nuovi microservizi, verificare che PostgreSQL, MongoDB e
+l'eventuale KIE/Business Central necessario ai workflow siano pronti.
+Per KIE usare il controllo incluso nello ZIP dati: non ridistribuire un
+container già funzionante. Poi aggiornare il codice e avviare esplicitamente
+tutti gli undici servizi applicativi:</p>
+<pre><code class="language-bash">sudo python3 bin/update-code.py \
+  --instance test --maintenance --confirm-update test --start-all
+</code></pre>
+<p><code>--start-all</code> è una scelta esplicita: senza questo flag, i servizi che erano
+fermi prima dell'aggiornamento rimangono fermi.</p>
+<h2 id="4-collaudo-su-rocky">4. Collaudo su Rocky</h2>
+<p>Controllare stato e log, usando gli strumenti già installati:</p>
+<pre><code class="language-bash">sudo python3 /opt/sinergia-test/release/bin/manage.py --instance test status
+sudo python3 /opt/sinergia-test/release/bin/manage.py --instance test doctor
+sudo journalctl -u sinergia-test-sinergia-engine.service -n 80 --no-pager
+sudo journalctl -u sinergia-test-sinergia-entity.service -n 80 --no-pager
+sudo journalctl -u sinergia-test-sinergia-client.service -n 80 --no-pager
+</code></pre>
+<p>Il <code>doctor</code> storico verifica anche servizi infrastrutturali: un errore lì non
+dimostra da solo un problema del nuovo codice. Controllare il servizio indicato.
+Non pubblicare log che contengano dati personali o credenziali.</p>
+<p>Controllo read-only del widget ricerca (usa porta e database dell'istanza,
+senza stampare password):</p>
+<pre><code class="language-bash">sudo python3 - &lt;&lt;'PY'
+import json, subprocess
+from pathlib import Path
+name = "test"
+root = Path("/opt") / ("sinergia-" + name)
+c = json.loads((Path("/etc/sinergia") / name / "instance.json").read_text())
+subprocess.run([
+    "runuser", "-u", c["user"], "--", "psql", "-X", "-v", "ON_ERROR_STOP=1",
+    "-h", str(root / "data/socket"), "-p", str(c["ports"]["postgres"]),
+    "-U", "postgres", "-d", c["database"],
+    "-f", str(Path("checks/test-search-results-widget.sql").resolve())
+], check=True)
+PY
+</code></pre>
+<p>Se manca <code>searchResults</code>, il pacchetto codice non lo inventa: applicare la
+migrazione dati aggiornata, oppure correggere quella configurazione con una
+procedura separata autorizzata. Non eseguire il seed completo alla cieca
+su configurazioni personalizzate.</p>
+<p>Ricaricare completamente Client e Admin, poi verificare:</p>
+<ul>
+<li>Login locale con le credenziali effettive del server e accesso LAN invariato.</li>
+<li>Ricerca dalla barra e dal pannello avanzato, risultati e nessuna corrispondenza.</li>
+<li>Creazione nota, ritorno al padre, Salva: la nota deve rimanere.</li>
+<li>Upload allegato: deve comparire senza refresh manuale.</li>
+<li>Elimina allegato e Salva del padre: non deve ricomparire.</li>
+<li>Navigazione cartelle, permessi consentiti/negati e workflow usati.</li>
+</ul>
+<p>L'apertura delle porte non sostituisce questo collaudo autenticato.</p>
+<h2 id="5-ritorno-alla-versione-precedente-del-codice">5. Ritorno alla versione precedente del codice</h2>
+<p>Chiudere gli accessi. Usare il percorso <strong>originale</strong> stampato dall'aggiornamento
+da annullare, non il backup più recente di una ripetizione o di un rollback.</p>
+<pre><code class="language-bash">sudo python3 bin/update-code.py \
+  --instance test \
+  --maintenance \
+  --confirm-update test \
+  --rollback /opt/sinergia-test/backups/code-update-PERCORSO-ORIGINALE
+</code></pre>
+<p>Il ritorno controlla i checksum del vecchio codice, crea un nuovo backup
+del codice corrente e reinstalla i binari precedenti. Conserva le impostazioni
+UI Rocky correnti. Riavvia i servizi attivi <strong>prima dell'aggiornamento originale</strong>.
+Per tenerli fermi aggiungere <code>--leave-stopped</code>; per avviarli tutti aggiungere
+<code>--start-all</code>, solo dopo aver verificato le dipendenze.</p>
+<p>Questo rollback <strong>non ripristina i database né lo stato KIE</strong>. Se dopo l'avvio
+sono state effettuate sincronizzazioni o scritture, occorre valutare separatamente
+il ripristino dati e le eventuali scritture da conservare.
+Non eliminare backup codice o dati prima di aver completato il collaudo.</p>
+<h2 id="verifiche-del-pacchetto-e-verifiche-non-eseguite">Verifiche del pacchetto e verifiche non eseguite</h2>
+<p>Il pacchetto è stato compilato su Replit: nove servizi con JDK 11/JDK 24,
+libreria condivisa e due build Angular di produzione. Sono stati verificati
+JAR eseguibili, asset UI, checksum e integrità dello ZIP. I test offline
+coprono integrità, conservazione delle configurazioni, sostituzione parziale,
+backup/rollback dei file e rifiuto di aggiornamenti incompleti.</p>
+<p>Non sono state eseguite installazione/aggiornamento su una VM Rocky reale,
+transizioni SELinux, riavvio del server o prove autenticate su Rocky.
+La compilazione dei servizi non esegue l'intera suite di test Java.</p></article>
+<footer><a href="index.html">Indice del wiki</a> · Nessun servizio applicativo necessario per consultare questi documenti.</footer>
+</main></div>
+</body></html>

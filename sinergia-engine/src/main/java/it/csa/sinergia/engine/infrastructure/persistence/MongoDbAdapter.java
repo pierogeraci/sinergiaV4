@@ -610,9 +610,12 @@ public class MongoDbAdapter<T> implements MongoDbOutputPort<T> {
         searchQuery.with(pageable);
 
         List<T> items = inDb(databaseName, () -> mongoTemplate.find(searchQuery, entityClass, collectionName));
-        long totalElements = inDb(databaseName, () -> mongoTemplate.count(countQuery, entityClass, collectionName));
+        // Cursor lookups only need a bounded batch, not a full count for every subtype.
+        long totalElements = searchCriteria.isCountResults()
+                ? inDb(databaseName, () -> mongoTemplate.count(countQuery, entityClass, collectionName)) : -1;
 
-        int totalPages = (int) Math.ceil((double) totalElements / pageable.getPageSize());
+        int totalPages = searchCriteria.isCountResults()
+                ? (int) Math.ceil((double) totalElements / pageable.getPageSize()) : -1;
         SearchResults<T> result = new SearchResults<>();
         result.setItems(items);
         result.setTotalElements(totalElements);

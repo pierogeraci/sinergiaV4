@@ -2,6 +2,7 @@ package it.csa.sinergia.engine.infrastructure.rest.controller.wsimpl;
 
 import it.csa.sinergia.engine.application.inputport.ItemUseCase;
 import it.csa.sinergia.engine.infrastructure.rest.data.request.admin.ItemDTO;
+import it.csa.sinergia.engine.domain.model.search.LookupPage;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -49,8 +50,8 @@ class WeakreferenceClientContractTest {
         ItemDTO item = new ItemDTO();
         item.setData(new LinkedHashMap<>(Map.of(
                 "itemId", "reference-id", "title", "Project", "entityName", "progetto")));
-        when(items.searchWeakreference(eq("pa"), eq("campowe"), eq("Pro"),
-                eq("tenant"), anyMap(), any())).thenReturn(List.of(item));
+        when(items.searchWeakreferencePage(eq("pa"), eq("campowe"), eq("Pro"),
+                eq("tenant"), anyMap(), any(), eq(20), isNull())).thenReturn(new LookupPage(List.of(item), true, null));
         var response = controller.searchWeakreferenceForClient(
                 "tenant", "group", "role", "profile", "user", "pa", "campowe", "Pro",
                 Map.of("filters", List.of()));
@@ -79,14 +80,32 @@ class WeakreferenceClientContractTest {
 
     @Test
     void postPassesTypedFiltersAndRejectsUnknownScopeOverrides() {
-        when(items.searchWeakreference(eq("pa"), eq("campowe"), eq(""),
-                eq("tenant"), anyMap(), any())).thenReturn(List.of());
+        when(items.searchWeakreferencePage(eq("pa"), eq("campowe"), eq(""),
+                eq("tenant"), anyMap(), any(), eq(20), isNull())).thenReturn(new LookupPage(List.of(), true, null));
         controller.searchWeakreferenceForClient("tenant", "group", "role", "profile", "user",
                 "pa", "campowe", "", Map.of("filters", List.of(Map.of(
                         "rsqlPF", "status", "operator", "==", "rsqlSF", "active", "type", "base"))));
-        verify(items).searchWeakreference(eq("pa"), eq("campowe"), eq(""), eq("tenant"), anyMap(), any());
+        verify(items).searchWeakreferencePage(eq("pa"), eq("campowe"), eq(""), eq("tenant"), anyMap(), any(), eq(20), isNull());
         assertThrows(ResponseStatusException.class, () -> controller.searchWeakreferenceForClient(
                 "tenant", "group", "role", "profile", "user", "pa", "campowe", "",
                 Map.of("entityList", List.of("unauthorized"))));
+    }
+
+    @Test
+    void postPropagatesLimitCursorAndNonterminalEmptyPage() {
+        when(items.searchWeakreferencePage(eq("pa"), eq("campowe"), eq(""), eq("tenant"),
+                anyMap(), any(), eq(100), eq("previous")))
+                .thenReturn(new LookupPage(List.of(), false, "next"));
+        var result = controller.searchWeakreferenceForClient("tenant", "group", "role", "profile", "user",
+                "pa", "campowe", "", Map.of("limit", 1000000, "cursor", "previous"));
+        assertTrue(result.getItems().isEmpty());
+        assertFalse(result.getLastPage());
+        assertEquals("next", result.getSearchId());
+        for (Object bad : List.of(0, -1, 1.5, "10"))
+            assertThrows(ResponseStatusException.class, () -> controller.searchWeakreferenceForClient(
+                    "tenant", "group", "role", "profile", "user", "pa", "campowe", "",
+                    Map.of("limit", bad)));
+        assertThrows(ResponseStatusException.class, () -> controller.searchWeakreferenceForClient(
+                "tenant", "group", "role", "profile", "user", "pa", "campowe", "", Map.of("cursor", 1)));
     }
 }

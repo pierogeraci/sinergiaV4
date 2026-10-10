@@ -43,6 +43,11 @@ public interface ItemUseCase {
             String tenantId, Map<String, Object> currentUserInfo,
             it.csa.sinergia.engine.domain.model.search.LookupFilterExpression filters);
 
+    it.csa.sinergia.engine.domain.model.search.LookupPage searchWeakreferencePage(
+            String entityType, String propertyName, String charactersToSearch, String tenantId,
+            Map<String, Object> currentUserInfo,
+            it.csa.sinergia.engine.domain.model.search.LookupFilterExpression filters, int limit, String cursor);
+
     Object getEntityForLog(String itemId, String collectionName, String tenantId);
 
     List<LinkedHashMap<String, Object>> getAllCustomEntitiesForProfile(Map<String, Object> currentUserInfo, String tenantId);

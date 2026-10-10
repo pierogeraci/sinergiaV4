@@ -16,6 +16,7 @@ public class SearchCriteria {
     private int pageNumber;
     private int pageSize;
     private SearchSortOrder sortOrder;
+    private boolean countResults = true;
 
     public SearchCriteria(SearchCriteriaDTO searchCriteriaDTO) {
         this.filters = searchCriteriaDTO.getFilters();
@@ -34,6 +35,7 @@ public class SearchCriteria {
         copy.setPageSize(this.pageSize);
         copy.setSortOrder(this.sortOrder);
         copy.setLookupRestrictions(this.lookupRestrictions);
+        copy.setCountResults(this.countResults);
         return copy;
     }
 

@@ -10,6 +10,10 @@ import it.csa.sinergia.engine.domain.exception.TechnicalException;
 import it.csa.sinergia.engine.domain.model.*;
 import it.csa.sinergia.engine.domain.utils.ItemTitleResolver;
 import it.csa.sinergia.engine.domain.model.search.SearchCriteria;
+import it.csa.sinergia.engine.domain.model.search.LookupPage;
+import it.csa.sinergia.engine.domain.model.search.SearchSortOrder;
+import it.csa.sinergia.engine.domain.model.search.SearchSortDirection;
+import it.csa.sinergia.engine.domain.utils.LookupPaging;
 import it.csa.sinergia.engine.domain.model.search.SearchFilter;
 import it.csa.sinergia.engine.domain.model.search.SearchLogicalCondition;
 import it.csa.sinergia.engine.domain.model.search.SearchOperationType;
@@ -1153,8 +1157,8 @@ public class ItemService implements ItemUseCase {
     public List<ItemDTO> searchWeakreference(String entityType, String propertyName, String charactersToSearch,
             String tenantId, Map<String, Object> currentUserInfo,
             it.csa.sinergia.engine.domain.model.search.LookupFilterExpression filters) {
-        return searchWeakreference(entityType, propertyName, charactersToSearch, tenantId,
-                currentUserInfo, filters, new SearchCriteria());
+        return searchWeakreferencePage(entityType, propertyName, charactersToSearch, tenantId,
+                currentUserInfo, filters, LookupPaging.DEFAULT_LIMIT, null).items();
     }
 
     private List<ItemDTO> searchAdvancedLookup(SearchCriteriaDTO request, String tenantId,
@@ -1199,13 +1203,29 @@ public class ItemService implements ItemUseCase {
         options.setFilters(scope);
         // entityList and collectionName are deliberately ignored: only the current source
         // property's references (and their controlled descendants) define lookup scope.
-        return searchWeakreference(context.get("entityType").asText(), context.get("propertyName").asText(),
-                context.path("charactersToSearch").asText(""), tenantId, currentUserInfo, expression, options);
+        return searchWeakreferencePage(context.get("entityType").asText(), context.get("propertyName").asText(),
+                context.path("charactersToSearch").asText(""), tenantId, currentUserInfo, expression,
+                LookupPaging.DEFAULT_LIMIT, null, options).items();
     }
 
-    private List<ItemDTO> searchWeakreference(String entityType, String propertyName, String charactersToSearch,
+    @Override
+    public LookupPage searchWeakreferencePage(String entityType, String propertyName, String charactersToSearch,
             String tenantId, Map<String, Object> currentUserInfo,
-            it.csa.sinergia.engine.domain.model.search.LookupFilterExpression filters, SearchCriteria options) {
+            it.csa.sinergia.engine.domain.model.search.LookupFilterExpression filters, int limit, String cursor) {
+        return searchWeakreferencePage(entityType, propertyName, charactersToSearch, tenantId,
+                currentUserInfo, filters, limit, cursor, null);
+    }
+
+    private LookupPage searchWeakreferencePage(String entityType, String propertyName, String charactersToSearch,
+            String tenantId, Map<String, Object> currentUserInfo,
+            it.csa.sinergia.engine.domain.model.search.LookupFilterExpression filters, int limit, String cursor,
+            SearchCriteria options) {
+        limit = LookupPaging.limit(limit);
+        LookupPaging.Position position = LookupPaging.decode(cursor);
+        // Advanced saved searches still require the complete authorized list for their
+        // existing session/pagination contract, including the requested per-type ordering.
+        // They use bounded raw batches; autocomplete additionally bounds each request.
+        boolean advanced = options != null;
         if (StringUtils.isBlank(tenantId) || StringUtils.isBlank(entityType) || StringUtils.isBlank(propertyName)
                 || charactersToSearch == null || filters == null) {
             throw new IllegalArgumentException("Missing lookup parameters");
@@ -1219,11 +1239,14 @@ public class ItemService implements ItemUseCase {
         if (weakRefProperty.getEntityReferenceList() == null || weakRefProperty.getEntityReferenceList().isEmpty())
             throw new IllegalArgumentException("Missing lookup targets");
         var configured = it.csa.sinergia.engine.domain.utils.LookupFilters.configured(weakRefProperty.getFilters());
-        Map<String, SinergiaEntity> allowed = new LinkedHashMap<>();
+        it.csa.sinergia.engine.domain.utils.LookupFilters.validateCombined(List.of(configured, filters));
+        Map<String, SinergiaEntity> allowed = new TreeMap<>();
         List<SinergiaEntity> catalog = weakRefProperty.getEntityReferenceList().stream()
                 .anyMatch(r -> r != null && Boolean.TRUE.equals(r.getIncludeDescendants()))
                 ? sinergiaEntityUseCase.findAllSinergiaEntityModel(tenantId) : List.of();
         Map<ObjectId, SinergiaEntity> parents = new HashMap<>();
+        Map<String, SinergiaEntity> currentParents = new HashMap<>();
+        Set<String> includeDescendants = new HashSet<>();
         for (Reference reference : weakRefProperty.getEntityReferenceList()) {
             if (reference == null || reference.getId() == null)
                 throw new IllegalArgumentException("Invalid lookup target");
@@ -1232,47 +1255,77 @@ public class ItemService implements ItemUseCase {
             SinergiaEntity target = sinergiaEntityUseCase.findByNameLastVersion(historical.getEntityName(), tenantId);
             if (target == null) throw new IllegalArgumentException("Unknown current lookup target");
             allowed.put(target.getEntityName(), target);
-            if (Boolean.TRUE.equals(reference.getIncludeDescendants())) {
-                for (SinergiaEntity candidate : catalog) {
-                    if (candidate.getStatus() == PUBLISHED
-                            && isLookupDescendant(candidate, target.getEntityName(), tenantId, parents))
-                        allowed.put(candidate.getEntityName(), candidate);
-                }
-            }
+            if (Boolean.TRUE.equals(reference.getIncludeDescendants())) includeDescendants.add(target.getEntityName());
         }
-        Map<String, ItemDTO> result = new LinkedHashMap<>();
+        // Traverse the catalog once, not once per configured root; historical/current parent
+        // resolutions are shared by every candidate and overlapping roots.
+        for (SinergiaEntity candidate : catalog) {
+            if (candidate.getStatus() == PUBLISHED
+                    && isLookupDescendant(candidate, includeDescendants, tenantId, parents, currentParents))
+                allowed.put(candidate.getEntityName(), candidate);
+        }
+        if (position != null && !allowed.containsKey(position.target()))
+            throw new IllegalArgumentException("Lookup cursor target is outside configured scope");
+        List<ItemDTO> result = new ArrayList<>();
+        int scanned = 0;
+        int queries = 0;
         for (SinergiaEntity target : allowed.values()) {
-            SearchCriteria criteria = new SearchCriteria();
-            // A custom OR must never bypass target scope or the text entered by the user.
-            List<SearchFilter> mandatory = new ArrayList<>(options.getFilters() == null ? List.of() : options.getFilters());
-            mandatory.add(new SearchFilter(DATA + PROPERTY_ENTITY_NAME, EQ, AND_MANDATORY, target.getEntityName()));
-            if (!charactersToSearch.isBlank())
-                mandatory.add(new SearchFilter(DATA + PROPERTY_TITLE, CONTAINS, AND_MANDATORY, charactersToSearch));
-            criteria.setFilters(mandatory);
-            criteria.setSortOrder(options.getSortOrder());
-            criteria.setLookupRestrictions(List.of(configured, filters));
-            criteria.setPageSize(Integer.MAX_VALUE);
-            SearchResults<ItemDocument> searchResults = mongoDbOutputPort.search(criteria, tenantId,
-                    normalizeCollectionName(target.getEntityName()), ItemDocument.class);
-            for (ItemDocument item : searchResults.getItems()) {
-                if (item.getData() == null || !target.getEntityName().equals(item.getData().get(PROPERTY_ENTITY_NAME)))
-                    continue;
-                List<SinergiaPolicy> policies = getCurrentPoliciesForItem(item, target);
-                // Technical, workflow-free entities without policies retain standard access.
-                // A workflow with an unresolved policy is always denied, never treated as public.
-                if ((item.getTaskSummary() != null || (target.getPolicies() != null && !target.getPolicies().isEmpty()))
-                        && (policies.isEmpty() || zoonPolicyUseCase.getAceListFromPolicyList(
-                                policies, currentUserInfo, tenantId).isEmpty())) continue;
-                ItemDTO dto = mapToItemDTOWithJcrUUID(item, currentUserInfo);
-                fillTitleFallback(dto, tenantId, allowed);
-                result.put(target.getEntityName() + ":" + item.getId(), dto);
+            if (position != null && target.getEntityName().compareTo(position.target()) < 0) continue;
+            ObjectId after = position != null && target.getEntityName().equals(position.target()) ? position.after() : null;
+            int pageNumber = 0;
+            while (true) {
+                LookupPaging.Position resume = new LookupPaging.Position(target.getEntityName(), after);
+                if (!advanced && (scanned >= LookupPaging.MAX_SCANNED || queries >= LookupPaging.MAX_QUERIES))
+                    return new LookupPage(result, false, resume.encode());
+                SearchCriteria criteria = new SearchCriteria();
+                // A custom OR must never bypass target scope or the text entered by the user.
+                List<SearchFilter> mandatory = new ArrayList<>(
+                        advanced && options.getFilters() != null ? options.getFilters() : List.of());
+                mandatory.add(new SearchFilter(DATA + PROPERTY_ENTITY_NAME, EQ, AND_MANDATORY, target.getEntityName()));
+                if (!charactersToSearch.isBlank())
+                    mandatory.add(new SearchFilter(DATA + PROPERTY_TITLE, CONTAINS, AND_MANDATORY, charactersToSearch));
+                if (!advanced && after != null)
+                    mandatory.add(new SearchFilter("_id", it.csa.sinergia.engine.domain.model.search.SearchOperationType.GT,
+                            AND_MANDATORY, after));
+                criteria.setFilters(mandatory);
+                criteria.setLookupRestrictions(List.of(configured, filters));
+                criteria.setPageSize(advanced ? LookupPaging.BATCH_SIZE
+                        : Math.min(LookupPaging.BATCH_SIZE, LookupPaging.MAX_SCANNED - scanned));
+                criteria.setPageNumber(pageNumber);
+                criteria.setSortOrder(advanced ? options.getSortOrder() : new SearchSortOrder("_id", SearchSortDirection.ASC));
+                criteria.setCountResults(false);
+                queries++;
+                SearchResults<ItemDocument> searchResults = mongoDbOutputPort.search(criteria, tenantId,
+                        normalizeCollectionName(target.getEntityName()), ItemDocument.class);
+                for (ItemDocument item : searchResults.getItems()) {
+                    resume = new LookupPaging.Position(target.getEntityName(), after);
+                    if (item.getId() == null || (!advanced && after != null && item.getId().compareTo(after) <= 0))
+                        throw new IllegalStateException("Lookup batch is not ordered by unique item ID");
+                    after = item.getId();
+                    scanned++;
+                    if (item.getData() == null || !target.getEntityName().equals(item.getData().get(PROPERTY_ENTITY_NAME)))
+                        continue;
+                    List<SinergiaPolicy> policies = getCurrentPoliciesForItem(item, target);
+                    // Technical, workflow-free entities without policies retain standard access.
+                    // A workflow with an unresolved policy is always denied, never treated as public.
+                    if ((item.getTaskSummary() != null || (target.getPolicies() != null && !target.getPolicies().isEmpty()))
+                            && (policies.isEmpty() || zoonPolicyUseCase.getAceListFromPolicyList(
+                                    policies, currentUserInfo, tenantId).isEmpty())) continue;
+                    // Look ahead by one authorized item. Do not consume it in the returned cursor.
+                    if (!advanced && result.size() == limit) return new LookupPage(result, false, resume.encode());
+                    ItemDTO dto = mapToItemDTOWithJcrUUID(item, currentUserInfo);
+                    fillTitleFallback(dto, tenantId, allowed);
+                    result.add(dto);
+                }
+                if (searchResults.getItems().size() < criteria.getPageSize()) break;
+                if (advanced) pageNumber++;
             }
         }
-        return new ArrayList<>(result.values());
+        return new LookupPage(result, true, null);
     }
 
-    private boolean isLookupDescendant(SinergiaEntity candidate, String targetName, String tenantId,
-            Map<ObjectId, SinergiaEntity> parents) {
+    private boolean isLookupDescendant(SinergiaEntity candidate, Set<String> targetNames, String tenantId,
+            Map<ObjectId, SinergiaEntity> parents, Map<String, SinergiaEntity> currentParents) {
         Set<ObjectId> visited = new HashSet<>();
         ObjectId parentId = candidate.getParentId();
         while (parentId != null) {
@@ -1280,9 +1333,10 @@ public class ItemService implements ItemUseCase {
             SinergiaEntity historical = parents.computeIfAbsent(parentId,
                     id -> sinergiaEntityUseCase.findById(id, tenantId));
             if (historical == null) throw new IllegalArgumentException("Unresolved lookup parent");
-            SinergiaEntity parent = sinergiaEntityUseCase.findByNameLastVersionAnyStatus(historical.getEntityName(), tenantId);
+            SinergiaEntity parent = currentParents.computeIfAbsent(historical.getEntityName(),
+                    name -> sinergiaEntityUseCase.findByNameLastVersionAnyStatus(name, tenantId));
             if (parent == null) throw new IllegalArgumentException("Unresolved current lookup parent");
-            if (targetName.equals(parent.getEntityName())) return true;
+            if (targetNames.contains(parent.getEntityName())) return true;
             parentId = parent.getParentId();
         }
         return false;
