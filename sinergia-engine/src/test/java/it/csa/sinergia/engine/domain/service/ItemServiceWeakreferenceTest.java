@@ -265,6 +265,44 @@ class ItemServiceWeakreferenceTest {
         return request;
     }
 
+    ItemDocument sorted(SinergiaEntity e, String title, Object rank) {
+        ItemDocument d = item(e);
+        d.getData().put("title", title);
+        if (rank != null) d.getData().put("rank", rank);
+        return d;
+    }
+
+    List<String> sortedTitles(String direction) throws Exception {
+        var request = advanced("{\"entityType\":\"source\",\"propertyName\":\"link\"}");
+        request.setSortOrder(new it.csa.sinergia.engine.domain.model.search.SearchSortOrder("data.rank",
+                it.csa.sinergia.engine.domain.model.search.SearchSortDirection.valueOf(direction)));
+        return service.search(request, "tenant", Map.of()).stream().map(i -> (String) i.getData().get("title")).toList();
+    }
+
+    @Test
+    void advancedLookupSortsInterleavedTargetsGloballyAndStably() throws Exception {
+        resolve(base);
+        lenient().when(entities.findByNameLastVersionAnyStatus("child", "tenant")).thenReturn(child);
+        lenient().when(entities.findByNameLastVersion("child", "tenant")).thenReturn(child);
+        lenient().when(entities.findById(child.getId(), "tenant")).thenReturn(child);
+        lenient().when(entities.findByNameLastVersionAnyStatus("base", "tenant")).thenReturn(base);
+        reference.setEntityReferenceList(new ArrayList<>(List.of(ref(base, true))));
+        when(entities.findAllSinergiaEntityModel("tenant")).thenReturn(List.of(child));
+        results(base, sorted(base, "b1", 1), sorted(base, "b3", 3), sorted(base, "bNone", null), sorted(base, "b5", 5));
+        results(child, sorted(child, "c2", 2), sorted(child, "c3", 3), sorted(child, "c4", 4.5), sorted(child, "cNone", null));
+        assertEquals(List.of("bNone", "cNone", "b1", "c2", "b3", "c3", "c4", "b5"), sortedTitles("ASC"));
+        assertEquals(List.of("b5", "c4", "b3", "c3", "c2", "b1", "bNone", "cNone"), sortedTitles("DESC"));
+    }
+
+    @Test
+    void sortValuesOfDifferentTypesHaveDeterministicOrder() {
+        assertTrue(ItemService.compareLookupSortValues(null, 1) < 0);
+        assertTrue(ItemService.compareLookupSortValues(2, "a") < 0);
+        assertTrue(ItemService.compareLookupSortValues("a", true) < 0);
+        assertEquals(0, ItemService.compareLookupSortValues(1, 1.0));
+        assertTrue(ItemService.compareLookupSortValues("a", "b") < 0);
+    }
+
     @Test
     void advancedSessionKeepsAllAuthorizedRowsAndRequestedSortUsingBoundedBatches() throws Exception {
         resolve(base);

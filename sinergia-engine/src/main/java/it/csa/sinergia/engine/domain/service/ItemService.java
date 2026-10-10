@@ -1329,6 +1329,10 @@ public class ItemService implements ItemUseCase {
         if (position != null && !allowed.containsKey(position.target()))
             throw new IllegalArgumentException("Lookup cursor target is outside configured scope");
         List<ItemDTO> result = new ArrayList<>();
+        // Advanced searches: each target is queried sorted, then merged into one stable global order.
+        var sortOrder = advanced ? options.getSortOrder() : null;
+        boolean globalSort = sortOrder != null && StringUtils.isNotBlank(sortOrder.getFieldName());
+        Map<ItemDTO, Object> sortKeys = new IdentityHashMap<>();
         int scanned = 0;
         int queries = 0;
         for (SinergiaEntity target : allowed.values()) {
@@ -1378,12 +1382,62 @@ public class ItemService implements ItemUseCase {
                     ItemDTO dto = mapToItemDTOWithJcrUUID(item, currentUserInfo);
                     fillTitleFallback(dto, tenantId, allowed);
                     result.add(dto);
+                    if (globalSort) sortKeys.put(dto, lookupSortValue(item, sortOrder.getFieldName()));
                 }
                 if (searchResults.getItems().size() < criteria.getPageSize()) break;
                 if (advanced) pageNumber++;
             }
         }
+        if (globalSort) {
+            // Missing values follow MongoDB (first ascending, last descending); ties keep the
+            // target/query order, so the result is deterministic.
+            boolean asc = sortOrder.getDirection() == SearchSortDirection.ASC;
+            result.sort((x, y) -> {
+                int c = compareLookupSortValues(sortKeys.get(x), sortKeys.get(y));
+                return asc ? c : -c;
+            });
+        }
         return new LookupPage(result, true, null);
+    }
+
+    private static Object lookupSortValue(ItemDocument item, String path) {
+        try {
+            Object current = item;
+            for (String part : path.split("\\.")) {
+                if (current == null) return null;
+                if (current instanceof Map<?, ?> map) current = map.get(part);
+                else if (current instanceof ItemDocument && ("_id".equals(part) || "id".equals(part))) current = item.getId();
+                else current = new org.springframework.beans.BeanWrapperImpl(current).getPropertyValue(part);
+            }
+            if (current instanceof ObjectId oid) return oid.toHexString();
+            if (current instanceof Multilingual m) return String.valueOf(m);
+            if (current instanceof Enum<?> e) return e.name();
+            return current;
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    /** Ascending order: null < numbers < strings < booleans < dates < other (by text). */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    static int compareLookupSortValues(Object a, Object b) {
+        int ra = lookupSortRank(a), rb = lookupSortRank(b);
+        if (ra != rb) return Integer.compare(ra, rb);
+        if (a == null) return 0;
+        if (a instanceof Number x && b instanceof Number y)
+            return new java.math.BigDecimal(x.toString()).compareTo(new java.math.BigDecimal(y.toString()));
+        if (a instanceof Date x && b instanceof Date y) return x.compareTo(y);
+        if (a instanceof Comparable && a.getClass().equals(b.getClass())) return ((Comparable) a).compareTo(b);
+        return String.valueOf(a).compareTo(String.valueOf(b));
+    }
+
+    private static int lookupSortRank(Object v) {
+        if (v == null) return 0;
+        if (v instanceof Number) return 1;
+        if (v instanceof CharSequence) return 2;
+        if (v instanceof Boolean) return 3;
+        if (v instanceof Date) return 4;
+        return 5;
     }
 
     private boolean isLookupDescendant(SinergiaEntity candidate, Set<String> targetNames, String tenantId,

@@ -49,6 +49,24 @@ class MongoDbAdapterTest extends TestContainersManagerLight {
     }
 
     @Test
+    void searchWithEqualSortValuesPagesEveryRecordExactlyOnceInIdOrder() {
+        List<ObjectId> expected = new ArrayList<>();
+        for (int i = 0; i < 25; i++) expected.add(createAndSave("n" + i, "A", 7).getId());
+        expected.sort(Comparator.naturalOrder());
+        List<ObjectId> seen = new ArrayList<>();
+        for (int page = 0; page < 3; page++) {
+            SearchCriteria criteria = new SearchCriteria();
+            criteria.setPageNumber(page);
+            criteria.setPageSize(10);
+            criteria.setFilters(Collections.emptyList());
+            criteria.setSortOrder(new SearchSortOrder("priority", SearchSortDirection.DESC));
+            mongoDbAdapter.search(criteria, DATABASE_NAME, COLLECTION_NAME, TestDocument.class)
+                    .getItems().forEach(d -> seen.add(d.getId()));
+        }
+        assertThat(seen).containsExactlyElementsOf(expected);
+    }
+
+    @Test
     void mongoDbAdapterFindByIdWithNullDatabaseName_shouldThrowsIllegalArgumentException() {
         Assertions.assertThrows(IllegalArgumentException.class, () -> {
             mongoDbAdapter.findById(new ObjectId(), null, COLLECTION_NAME, TestDocument.class);

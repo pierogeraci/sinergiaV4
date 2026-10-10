@@ -653,6 +653,9 @@ public class MongoDbAdapter<T> implements MongoDbOutputPort<T> {
             Sort sort = (s.getDirection() == SearchSortDirection.ASC)
                     ? Sort.by(s.getFieldName()).ascending()
                     : Sort.by(s.getFieldName()).descending();
+            // Unique tiebreaker: offset paging over equal sort values must not repeat or skip records.
+            if (!"_id".equals(s.getFieldName()) && !"id".equals(s.getFieldName()))
+                sort = sort.and(Sort.by("_id").ascending());
             query.with(sort);
         }
 
