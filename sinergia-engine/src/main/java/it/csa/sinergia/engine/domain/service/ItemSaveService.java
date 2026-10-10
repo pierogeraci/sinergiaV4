@@ -107,6 +107,9 @@ public class ItemSaveService implements ItemSaveUseCase {
         itemValidationUseCase.validate(sinergiaEntity, item);
 
         String currentUser = (String) item.getCurrentUserInfo().get(CURRENT_USER);
+        // I campi di audit sono calcolati dal server: ignorare quelli rimandati dal client.
+        final java.util.Set<String> auditNames =
+                it.csa.sinergia.engine.domain.utils.SystemProperties.effectiveNames(sinergiaEntity);
         final ItemDocument document;
         if (item.getId() != null) {
             // Item esistente: si fondono nel documento persistito i soli campi dati della richiesta.
@@ -116,6 +119,7 @@ public class ItemSaveService implements ItemSaveUseCase {
                             "Persisted item not found: " + item.getId(),
                             RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE));
             ItemDocument fromRequest = itemDocumentMapper.domainObj2OutputObject(item);
+            if (fromRequest.getData() != null) fromRequest.getData().keySet().removeAll(auditNames);
             // I preferiti sono di proprietà del server: il documento è condiviso fra tutti i
             // profili e data.favorite contiene la lista di chi lo ha marcato, mentre al client
             // viene esposto il solo flag "0"/"1" del profilo chiamante. Fondere il payload senza
@@ -130,6 +134,7 @@ public class ItemSaveService implements ItemSaveUseCase {
             document = persisted;
         } else {
             document = itemDocumentMapper.domainObj2OutputObject(item);
+            if (document.getData() != null) document.getData().keySet().removeAll(auditNames);
             document.setCreationUser(currentUser);
             document.setCreationDate(Date.from(Instant.now()));
             // Fase 4 gerarchia a cartelle: il padre indicato dal client è solo sinergiaParentId (un

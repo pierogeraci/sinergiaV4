@@ -57,6 +57,7 @@ public class SinergiaEntityMapper implements InputObj2DomainObjMapper<SinergiaEn
         if (inputRequest.getProperties() != null) {
             sinergiaEntity.setProperties(
                     new java.util.ArrayList<>(inputRequest.getProperties().stream()
+                            .filter(p -> !p.isSystemProperty())
                             .map(zoonPropertyMapper::inputRequestObj2DomainObj)
                             .toList())
             );

@@ -259,7 +259,7 @@ export class SinergiaWidgetEntityHttpService {
       body.lookupContext = {...lookupContext, filters: lookupFilters};
       if (parameters.orderBy && parameters.type) {
         body.sortOrder = {
-          fieldName: ['creationDate', 'modificationDate'].includes(parameters.orderBy) ?
+          fieldName: ['creationDate', 'modificationDate', 'creationUser', 'modificationUser'].includes(parameters.orderBy) ?
             parameters.orderBy : 'data.' + parameters.orderBy,
           direction: parameters.type
         };

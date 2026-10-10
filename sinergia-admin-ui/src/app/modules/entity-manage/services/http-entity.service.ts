@@ -254,8 +254,8 @@ export class HttpEntityService {
    * @params {string} idEntity
    * @returns Observable<IComponents[]> containing all component (simple property, structured property, content)
    */
-  getAllComponentsReadWrite(idEntity: string): Observable<IComponents[]> {
-    const url = this._pathEntitySrv.getAllComponents().replace('{id}', idEntity);
+  getAllComponentsReadWrite(idEntity: string, includeSystem = false): Observable<IComponents[]> {
+    const url = this._pathEntitySrv.getAllComponents().replace('{id}', idEntity) + (includeSystem ? '?includeSystem=true' : '');
     return this._http.get<IComponents[]>(url)
       .pipe(
         map((response: IComponents[]) => {

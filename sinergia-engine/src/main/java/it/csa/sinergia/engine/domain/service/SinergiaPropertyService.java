@@ -51,6 +51,9 @@ public class SinergiaPropertyService implements SinergiaPropertyUseCase {
     @Override
     public SinergiaProperty create(SinergiaProperty zoonProperty, ObjectId sinergiaEntityId, String tenantId, String currentUser) {
         validateZoonPropertyForCreation(zoonProperty, sinergiaEntityId,currentUser);
+        if (it.csa.sinergia.engine.domain.utils.SystemProperties.isSystemName(zoonProperty.getPropertyName())) {
+            throw new BusinessRuleViolationException("Property name " + zoonProperty.getPropertyName() + " is reserved for system audit fields", BUSINESS_RULE_VIOLATION_PROPERTY_ALREADY_EXSISTS_ERROR_CODE);
+        }
         zoonProperty.setEntityId(sinergiaEntityId);
 
         // Get all affected entity IDs, including the parent and all child entities
@@ -108,6 +111,7 @@ public class SinergiaPropertyService implements SinergiaPropertyUseCase {
 
     @Override
     public SinergiaProperty update(SinergiaProperty zoonProperty, ObjectId sinergiaEntityId, String tenantId, String currentUser) {
+        rejectSystemProperty(zoonProperty.getId());
         validateZoonPropertyForUpdate(zoonProperty, sinergiaEntityId, tenantId,currentUser);
 
         Property2Entity existingRelation = property2EntityUseCase.findByPropertyId(zoonProperty.getId(), tenantId);
@@ -215,11 +219,21 @@ public class SinergiaPropertyService implements SinergiaPropertyUseCase {
         return updatedZoonProperty;
     }
 
+    private void rejectSystemProperty(ObjectId propertyId) {
+        if (it.csa.sinergia.engine.domain.utils.SystemProperties.isSystemId(propertyId)) {
+            throw new BusinessRuleViolationException("System audit properties are read-only", BUSINESS_RULE_VIOLATION_PROPERTY_ALREADY_EXSISTS_ERROR_CODE);
+        }
+    }
+
     @Override
     public SinergiaProperty findById(ObjectId zoonPropertyId, ObjectId sinergiaEntityId, String tenantId) {
 
         if (zoonPropertyId == null || zoonPropertyId.toHexString().isEmpty()) {
             throw new IllegalArgumentException(ZOON_PROPERTY_ID_NULL_ERROR_CODE);
+        }
+
+        if (it.csa.sinergia.engine.domain.utils.SystemProperties.isSystemId(zoonPropertyId)) {
+            return it.csa.sinergia.engine.domain.utils.SystemProperties.findById(zoonPropertyId, sinergiaEntityId).orElseThrow();
         }
 
         Property2Entity relation = property2EntityUseCase.findByPropertyId(zoonPropertyId, tenantId);
@@ -242,6 +256,7 @@ public class SinergiaPropertyService implements SinergiaPropertyUseCase {
 
     @Override
     public void deleteById(ObjectId deletedZoonPropertyId, ObjectId sinergiaEntityId, String tenantId, String currentUser) {
+        rejectSystemProperty(deletedZoonPropertyId);
         validateIds(deletedZoonPropertyId, sinergiaEntityId);
 
         Property2Entity existingRelation = property2EntityUseCase.findByPropertyId(deletedZoonPropertyId, tenantId);

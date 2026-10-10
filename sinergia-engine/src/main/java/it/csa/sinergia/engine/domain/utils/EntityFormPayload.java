@@ -18,6 +18,9 @@ public final class EntityFormPayload {
             entity.getProperties().stream().filter(p -> p != null && p.getStructuredId() == null)
                     .forEach(p -> result.add(property(p, resolveName)));
         }
+        // Campi di audit: sempre noti al Client (sola lettura); la visibilità effettiva
+        // resta governata dai permessi dell'entità.
+        SystemProperties.forEntity(entity).forEach(p -> result.add(property(p, resolveName)));
         if (entity.getStructuredProperties() != null) {
             for (SinergiaStructuredProperty structure : entity.getStructuredProperties()) {
                 if (structure == null) continue;

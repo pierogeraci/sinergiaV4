@@ -53,4 +53,6 @@ public class SinergiaPropertyDTO {
     private Date modificationDate;
     private String creationUser;
     private String modificationUser;
+    /** Campo di audit virtuale: sola lettura, non modificabile né eliminabile. */
+    private boolean systemProperty;
 }

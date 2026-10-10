@@ -18,4 +18,5 @@ public class ComponentDTO {
     private String subName;
     private String enLabel;
     private String structuredPropertyParentId;
+    private boolean systemProperty;
 }

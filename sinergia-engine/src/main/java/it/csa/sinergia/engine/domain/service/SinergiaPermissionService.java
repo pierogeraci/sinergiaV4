@@ -391,7 +391,7 @@ public class SinergiaPermissionService implements SinergiaPermissionUseCase {
     private void assignPermissionToProperties(SinergiaPermission zoonPermission, String tenantId, String currentUser) {
         Set<ObjectId> processedPropertyIds = new HashSet<>();
 
-        Stream.of(zoonPermission.getReadableComponent(), zoonPermission.getWritableComponent(), zoonPermission.getAddableComponent(), zoonPermission.getRemovableComponent()).filter(Objects::nonNull).flatMap(List::stream).filter(property -> processedPropertyIds.add(property.getId())) // aggiunge solo se non già presente
+        Stream.of(zoonPermission.getReadableComponent(), zoonPermission.getWritableComponent(), zoonPermission.getAddableComponent(), zoonPermission.getRemovableComponent()).filter(Objects::nonNull).flatMap(List::stream).filter(property -> !it.csa.sinergia.engine.domain.utils.SystemProperties.isSystemId(property.getId())).filter(property -> processedPropertyIds.add(property.getId())) // aggiunge solo se non già presente
                 .forEach(property -> {
                     ObjectId property2permissionId = component2PermissionUseCase.findByComponentId(property.getId(), tenantId).getId();
 
@@ -430,6 +430,7 @@ public class SinergiaPermissionService implements SinergiaPermissionUseCase {
         added.removeAll(oldIds);
 
         for (ObjectId addedId : added) {
+            if (it.csa.sinergia.engine.domain.utils.SystemProperties.isSystemId(addedId)) continue;
             if (notInAnyOtherList(addedId, referenceMap, category)) {
                 Component2Permission p2p = component2PermissionUseCase.findByComponentId(addedId, tenantId);
                 if (!p2p.getChildrenIds().contains(permissionId)) {
@@ -446,6 +447,7 @@ public class SinergiaPermissionService implements SinergiaPermissionUseCase {
         removed.removeAll(newIds);
 
         for (ObjectId removedId : removed) {
+            if (it.csa.sinergia.engine.domain.utils.SystemProperties.isSystemId(removedId)) continue;
             if (notInAnyOtherList(removedId, referenceMap, category)) {
                 Component2Permission p2p = component2PermissionUseCase.findByComponentId(removedId, tenantId);
                 if (p2p.getChildrenIds().contains(permissionId)) {

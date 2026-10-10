@@ -68,6 +68,8 @@ public class ItemDocumentMapper implements DomainObj2OutputObjMapper<Item, ItemD
                 : new LinkedHashMap<>();
         responseData.put(PROPERTY_CREATION_DATE, entity.getCreationDate());
         responseData.put(PROPERTY_MODIFICATION_DATE, entity.getModificationDate());
+        responseData.put(it.csa.sinergia.engine.domain.utils.SystemProperties.CREATION_USER, entity.getCreationUser());
+        responseData.put(it.csa.sinergia.engine.domain.utils.SystemProperties.MODIFICATION_USER, entity.getModificationUser());
 
         if (entity.getTaskSummary() != null) {
             Map<String, Object> workflowMap = Map.of(

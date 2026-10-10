@@ -130,6 +130,7 @@ public class SinergiaPropertyMapper implements InputObj2DomainObjMapper<Sinergia
         zoonPropertyDTO.setModificationDate(domainObject.getModificationDate());
         zoonPropertyDTO.setCreationUser(domainObject.getCreationUser());
         zoonPropertyDTO.setModificationUser(domainObject.getModificationUser());
+        zoonPropertyDTO.setSystemProperty(it.csa.sinergia.engine.domain.utils.SystemProperties.isSystemId(domainObject.getId()));
 
         return zoonPropertyDTO;
     }

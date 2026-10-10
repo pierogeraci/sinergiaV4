@@ -56,6 +56,7 @@ export interface IEntitySyncStatus {
 // property interface
 export interface IProperty extends baseSinergiaDocument {
   id?: string;
+  systemProperty?: boolean;
   entityId?: string;
   structuredId?: string;
   propertyName: string;
@@ -149,6 +150,7 @@ export interface IComponents {
   subName: string;
   enLabel: string;
   structuredPropertyParentId?:string;
+  systemProperty?: boolean;
 }
 
 //Permission interface

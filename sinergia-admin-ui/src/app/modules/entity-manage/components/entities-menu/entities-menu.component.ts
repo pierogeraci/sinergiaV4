@@ -447,7 +447,7 @@ export class EntitiesMenuComponent implements OnInit, OnDestroy {
               .map(elem => ({
               ...elem,
               name: elem.propertyName,
-              path: !menuNode.systemEntity ? `entity-manage/${menuNode.parentNode}/simple-property/${elem.id}` : `entity-manage/${menuNode.parentNode}/system-simple-property/${elem.id}`,
+              path: !menuNode.systemEntity && !elem.systemProperty ? `entity-manage/${menuNode.parentNode}/simple-property/${elem.id}` : `entity-manage/${menuNode.parentNode}/system-simple-property/${elem.id}`,
               entityType: this.entityTypeChildrenTree.propertySimple
             })),
             ...response.structuredProperties.map(elem => ({

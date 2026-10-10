@@ -37,6 +37,7 @@ public class SinergiaEntityController {
 
     private final SinergiaEntityUseCase sinergiaEntityUseCase;
     private final SinergiaEntityMapper sinergiaEntityMapper;
+    private final it.csa.sinergia.engine.application.mapper.SinergiaPropertyMapper sinergiaPropertyMapper;
     private final SecurityUtils securityUtils;
     private final SinergiaEntitySyncService sinergiaEntitySyncService;
 
@@ -61,7 +62,11 @@ public class SinergiaEntityController {
         log.info("Finding Zoon Entity by ID: {}", id);
         String tenantId = securityUtils.getRealmNameFromToken();
 
-        SinergiaEntityDTO updatedSinergiaEntityDTO = sinergiaEntityMapper.domainObj2InputRequestObj(sinergiaEntityUseCase.findById(id, tenantId));
+        it.csa.sinergia.engine.domain.model.SinergiaEntity found = sinergiaEntityUseCase.findById(id, tenantId);
+        SinergiaEntityDTO updatedSinergiaEntityDTO = sinergiaEntityMapper.domainObj2InputRequestObj(found);
+        // Campi di audit virtuali: solo in lettura per la configurazione, mai persistiti.
+        it.csa.sinergia.engine.domain.utils.SystemProperties.forEntity(found).forEach(p ->
+                updatedSinergiaEntityDTO.getProperties().add(sinergiaPropertyMapper.domainObj2InputRequestObj(p)));
         return ResponseEntity.ok(updatedSinergiaEntityDTO);
     }
 
@@ -162,10 +167,29 @@ public class SinergiaEntityController {
     @GetMapping("/{id}/components")
     @Operation(summary = "Recupero i componenti di un'entità Zoon", description = "Recupera i componenti associati a un'entità Zoon identificata da ID")
     @ApiResponses(value = {@ApiResponse(responseCode = "200", description = "Componenti trovati con successo", content = @Content(schema = @Schema(implementation = ComponentDTO.class))), @ApiResponse(responseCode = "404", description = "Nessun componente trovato per l'entità Zoon", content = @Content), @ApiResponse(responseCode = "500", description = "Errore interno del server", content = @Content)})
-    public ResponseEntity<List<ComponentDTO>> getComponentsByEntityId(@PathVariable ObjectId id) {
+    public ResponseEntity<List<ComponentDTO>> getComponentsByEntityId(@PathVariable ObjectId id,
+            @RequestParam(name = "includeSystem", defaultValue = "false") boolean includeSystem) {
         log.info("Retrieving components for Zoon Entity with ID: {}", id);
         String tenantId = securityUtils.getRealmNameFromToken();
         List<ComponentDTO> components = sinergiaEntityUseCase.getComponentsByEntityId(id, tenantId);
+        if (includeSystem) {
+            // Solo per i permessi di visibilità: i campi di audit non sono usabili in layout né in scrittura.
+            String entityHex = components.isEmpty() ? id.toHexString() : components.get(0).getEntityId();
+            it.csa.sinergia.engine.domain.model.SinergiaEntity entity = sinergiaEntityUseCase.findById(id, tenantId);
+            it.csa.sinergia.engine.domain.utils.SystemProperties.forEntity(entity).forEach(p -> {
+                ComponentDTO c = new ComponentDTO();
+                c.setId(p.getId().toHexString());
+                c.setEntityId(entityHex);
+                c.setName(p.getPropertyName());
+                c.setEnLabel(p.getLabel().getEn());
+                c.setContent(false);
+                c.setProperties(true);
+                c.setStructuredProperties(false);
+                c.setSystemProperty(true);
+                components.add(c);
+            });
+            components.sort(java.util.Comparator.comparing(ComponentDTO::getName, java.util.Comparator.nullsLast(String::compareTo)));
+        }
 
         return ResponseEntity.ok(components);
     }

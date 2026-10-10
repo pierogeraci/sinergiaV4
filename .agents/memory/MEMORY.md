@@ -111,3 +111,4 @@
 - [Proprietà strutturate importate](structured-property-imports.md) — i figli annidati sono autorevoli: le copie piatte importate possono riferirsi a versioni precedenti.
 - [Cambio incrementale del tipo base](incremental-base-inheritance.md) — preservare vecchi campi e configurazioni locali; conflitti espliciti, mai importare autorizzazioni dalla nuova base.
 - [API di configurazione](configuration-api-versioning.md) — creare permessi e job tramite API dedicate; un errore di versionamento aggregato può lasciare relazioni parziali.
+- [Proprietà di audit virtuali](virtual-audit-properties.md) — id fissi, mai persistite, omonima reale vince, solo lettura nei permessi.

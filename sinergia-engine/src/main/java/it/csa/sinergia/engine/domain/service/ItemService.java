@@ -2016,12 +2016,12 @@ public class ItemService implements ItemUseCase {
                     permissions);
 
             // Audit dates are exposed in data for display, but remain system-managed.
-            currentPermissions.getWritable().removeAll(List.of(
-                    PROPERTY_CREATION_DATE, PROPERTY_MODIFICATION_DATE));
-            currentPermissions.getAddable().removeAll(List.of(
-                    PROPERTY_CREATION_DATE, PROPERTY_MODIFICATION_DATE));
-            currentPermissions.getRemovable().removeAll(List.of(
-                    PROPERTY_CREATION_DATE, PROPERTY_MODIFICATION_DATE));
+            // Un campo reale omonimo (entità storiche) resta invece scrivibile.
+            java.util.Set<String> systemNames =
+                    it.csa.sinergia.engine.domain.utils.SystemProperties.effectiveNames(entity);
+            currentPermissions.getWritable().removeAll(systemNames);
+            currentPermissions.getAddable().removeAll(systemNames);
+            currentPermissions.getRemovable().removeAll(systemNames);
 
             injectEntityFlagPermissions(currentPermissions, entity);
             injectContentEntityFieldPermissions(currentPermissions, entity, tenantId, currentUserInfo);

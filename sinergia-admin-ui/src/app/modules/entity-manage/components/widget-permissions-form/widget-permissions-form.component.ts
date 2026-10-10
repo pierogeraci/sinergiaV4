@@ -267,12 +267,12 @@ export class WidgetPermissionsFormComponent implements OnInit, OnDestroy {
    */
   private getComponentsReadWrite(): void {
     this.isLoading = true;
-    this._httpEntitySrv.getAllComponentsReadWrite(this.entityId)
+    this._httpEntitySrv.getAllComponentsReadWrite(this.entityId, true)
       .subscribe({
         next: (response: IComponents[]) => {
           this.allComponentsReadWrite = response;
           this.filteredReadableComponents = [...this.allComponentsReadWrite];
-          this.filteredWritableComponents = [...this.allComponentsReadWrite];
+          this.filteredWritableComponents = this.allComponentsReadWrite.filter(c => !c.systemProperty);
 
           this.filterAutocomplete(this.autocompleteAddable.value, 'addableComponent');
           this.filterAutocomplete(this.autocompleteRemovable.value, 'removableComponent');
@@ -387,7 +387,7 @@ export class WidgetPermissionsFormComponent implements OnInit, OnDestroy {
         this.filteredReadableComponents = this.allComponentsReadWrite.filter(matches);
         break;
       case 'writableComponent':
-        this.filteredWritableComponents = this.allComponentsReadWrite.filter(matches);
+        this.filteredWritableComponents = this.allComponentsReadWrite.filter(c => !c.systemProperty).filter(matches);
         break;
       case 'addableComponent':
         this.filteredAddableComponents = this.allComponentsAddRem.filter(matches);

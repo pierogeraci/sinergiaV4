@@ -97,7 +97,7 @@ public final class LookupFilters {
         if (budget.values > MAX_VALUES) throw new IllegalArgumentException("Too many total lookup filter values");
         if (!field.matches("[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)*"))
             throw new IllegalArgumentException("Invalid lookup field");
-        if (!field.startsWith("data.") && !Set.of("creationDate", "modificationDate").contains(field))
+        if (!field.startsWith("data.") && !Set.of("creationDate", "modificationDate", "creationUser", "modificationUser").contains(field))
             field = "data." + field;
         SearchOperationType op;
         try {
