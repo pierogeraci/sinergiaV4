@@ -44,6 +44,7 @@ SET LOCAL ROLE sinergia;
 \ir ../../../sinergia-user-manager/src/main/resources/db/install/schema.sql
 \ir ../../../sinergia-configurator/src/main/resources/db/install/schema.sql
 \ir ../../../sinergia-entity/src/main/resources/db/install/schema.sql
+\ir migrations/20261010-expand-entity-date-pattern.sql
 
 -- Owners retain all table/sequence rights. No access is granted to PUBLIC.
 REVOKE ALL ON SCHEMA log_manager, communicator, sinergia_user_manager,

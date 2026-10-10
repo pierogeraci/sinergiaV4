@@ -116,7 +116,7 @@ CREATE TABLE sinergia_entity.wid_cpt_ent_tab (
 	col int NULL,
 	htm_tso_ctl varchar (5000) NULL,
 	min_que_lun_atm int NULL,
-	dat_ptn varchar(10) NULL,
+dat_ptn varchar(50) NULL,
 	map_alt int NULL,
 	cst_mar_ico_url varchar (10) NULL,
 	flg_att_pth_mar char(1) NULL,

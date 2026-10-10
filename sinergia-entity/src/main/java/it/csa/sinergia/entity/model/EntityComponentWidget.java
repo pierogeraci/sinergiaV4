@@ -93,7 +93,7 @@ public class EntityComponentWidget {
     /**
      * {@value ConstantsDoc#DOC_FIELD_ATTRIBUTE} datePattern {@value ConstantsDoc#DOC_FIELD_ENTITY_COMPONENT_WIDGET}
      */
-    @Column(name = "dat_ptn", length = 10)
+    @Column(name = "dat_ptn", length = 50)
     private String datePattern;
 
     /**
