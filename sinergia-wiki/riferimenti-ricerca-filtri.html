@@ -95,6 +95,7 @@ tr,img{break-inside:avoid}.table-wrap{overflow:visible}.table-wrap table{min-wid
 <li><a href="sincronizzazione-eliminazione-entita.html">Eliminazione delle entità dal catalogo Client</a></li>
 <li><a href="storico-attivita.html">Storico delle attività</a></li>
 <li><a href="sviluppo-test.html">Sviluppo e test</a></li>
+<li><a href="test-associazione-layout-entita.html">Test di regressione: associazione del layout all&#x27;entità</a></li>
 <li><a href="valori-disponibili-client.html">Valori disponibili nelle tendine Client</a></li>
 <li><a href="verifica-installazione-rocky.html">Verifica e accesso all&#x27;installazione Rocky Linux</a></li>
 <li><a href="workflow.html">Workflow: servizi e configurazione</a></li></ul></nav></details></aside>
@@ -103,6 +104,7 @@ tr,img{break-inside:avoid}.table-wrap{overflow:visible}.table-wrap table{min-wid
 HTML generato: aggiornare il Markdown e rigenerare entrambi i formati prima di pubblicare.</p>
 <details class="toc"><summary>In questa pagina</summary><ul><li><a href="#destinatari-e-sottotipi">Destinatari e sottotipi</a></li>
 <li><a href="#filtri-del-client-e-filtri-tipizzati">Filtri del Client e filtri tipizzati</a></li>
+<li><a href="#ricerca-avanzata-nel-client">Ricerca avanzata nel Client</a></li>
 <li><a href="#autorizzazioni-per-record">Autorizzazioni per record</a></li>
 <li><a href="#limiti-e-continuazione-della-ricerca">Limiti e continuazione della ricerca</a></li>
 <li><a href="#verifiche-ripetibili">Verifiche ripetibili</a></li></ul></details>
@@ -185,6 +187,40 @@ La semantica AND/OR legacy della ricerca generale non è modificata.</p>
 <p>La sincronizzazione conserva la stringa JSON dei weakreference e rifiuta
 configurazioni non-array/malformate; il percorso engine-native le verifica
 prima di eliminare i componenti già sincronizzati.</p>
+<h2 id="ricerca-avanzata-nel-client">Ricerca avanzata nel Client</h2>
+<p>Il dialogo avanzato usa <code>POST /ws-impl/item/search/paged</code> attraverso la normale
+catena Client → Core → Entity → Engine, con un contesto esplicito:</p>
+<pre><code class="language-json">{
+  "filters": [],
+  "lookupContext": {
+    "entityType": "documento",
+    "propertyName": "progetto_collegato",
+    "charactersToSearch": "Project",
+    "filters": [
+      [
+        {"rsqlPF": "status", "operator": "==", "rsqlSF": "active"},
+        "OR",
+        {"rsqlPF": "count", "operator": "=gt=", "rsqlSF": 5}
+      ]
+    ]
+  }
+}
+</code></pre>
+<p><code>entityType</code> e <code>propertyName</code> devono identificare una proprietà WEAKREFERENCE
+della definizione corrente. <code>lookupContext</code> nullo, incompleto o contenente chiavi
+estranee viene rifiutato con HTTP 400; <code>filters</code> interni possono essere omessi,
+ma non essere null. Con il contesto presente, <code>entityList</code> e <code>collectionName</code>
+non determinano l'ambito: il server li ignora e usa esattamente la risoluzione
+dei destinatari, sottotipi e filtri configurati del lookup suggerito.
+I filtri piatti esterni non vuoti sono rifiutati, per evitare un secondo canale
+con semantica legacy.</p>
+<p>Il Client conserva i gruppi dei filtri aggiuntivi, trasmette il testo separatamente
+come vincolo obbligatorio sul titolo e non inserisce i filtri configurati nel
+pannello modificabile. Gli ambiti <code>searchType</code> (miei item, team, preferiti), quando
+presenti, sono ulteriori vincoli obbligatori. <code>sortOrder</code> è inoltrato alle query.
+Il dialogo gestisce sia la lista completa restituita dall'engine sia il contratto
+paginato con <code>searchId</code>, senza riutilizzare ricerche generiche precedenti.
+Senza <code>lookupContext</code>, il comportamento della ricerca generale resta invariato.</p>
 <h2 id="autorizzazioni-per-record">Autorizzazioni per record</h2>
 <p>Le policy vengono risolte nella definizione corrente del destinatario, usando
 la policy del nodo di workflow corrente (ID, poi nome). Una policy non
@@ -233,6 +269,16 @@ la conservazione dei filtri in sincronizzazione.
 La paginazione verifica anche cataloghi con 250 sottotipi, 2300 righe negate,
 destinatari sovrapposti, pagine vuote non terminali, confini esatti di blocco,
 limiti anomali e cursori fuori ambito.</p>
+<p><code>ItemServiceWeakreferenceTest</code>, <code>WeakreferenceClientContractTest</code> e
+<code>WeakreferenceMongoContractTest</code> includono il contesto avanzato, override
+dell'ambito ignorati e contesti invalidi (anche null via binding JSON).
+La spec Client <code>lookup-search-filters.util.spec.ts</code> verifica la conservazione
+dei gruppi e dei tipi JSON e la separazione dei selettori di ambito e testo:</p>
+<pre><code class="language-sh">cd sinergia-client-ui
+CHROME_BIN="$(command -v chromium)" npx ng test --watch=false \
+  --browsers=ChromeHeadlessNoSandbox --ts-config=tsconfig.lookup-spec.json \
+  --include='**/lookup-search-filters.util.spec.ts'
+</code></pre>
 <p>Per eseguire anche GET/POST attraverso Spring MVC e query Mongo reali, senza
 Docker né database applicativi:</p>
 <pre><code class="language-sh">cd sinergia-engine

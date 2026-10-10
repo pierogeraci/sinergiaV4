@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="generator" content="Sinergia — generazione documentale da Markdown">
+<title>Test di regressione: associazione del layout all&#x27;entità · Wiki Sinergia</title>
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light;--ink:#20344a;--accent:#24618b;--line:#dce5ec}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;background:#f3f6f9;color:var(--ink);font:16px/1.7 system-ui,sans-serif}
+a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:3px}
+a:focus-visible,summary:focus-visible{outline:3px solid #267ba8;outline-offset:4px}
+.skip{position:absolute;left:12px;top:-70px;background:white;padding:8px}.skip:focus{top:8px}
+header{background:#17364f;color:white;padding:22px 32px}header a{color:white}
+.brand{font-size:22px;font-weight:700;text-decoration:none}
+.edition{font-size:13px;opacity:.85;margin-left:16px}
+.layout{display:grid;grid-template-columns:280px minmax(0,1fr);max-width:1500px;margin:auto}
+aside{padding:28px 22px;border-right:1px solid var(--line)}
+aside details{position:sticky;top:24px}aside summary{cursor:pointer;font-weight:700}
+aside ul{padding:0;list-style:none;margin:12px 0}aside a{display:block;padding:7px 10px;
+line-height:1.4;font-size:14px;text-decoration:none;border-radius:5px}
+aside a[aria-current=page]{background:#e0ebf4;font-weight:700}
+main{min-width:0;background:white;margin:24px;padding:36px 44px;border-radius:8px}
+.format{font-size:13px;border-bottom:1px solid var(--line);padding-bottom:14px;color:#526a7d}
+.toc{background:#f3f7fb;padding:18px 24px;border-radius:6px;margin:24px 0}
+.toc summary{font-weight:700;cursor:pointer}.toc ul{margin:8px 0;padding-left:20px}
+h1{font-size:34px;line-height:1.25;margin:28px 0}h2{font-size:25px;line-height:1.4;
+margin-top:42px;border-top:1px solid var(--line);padding-top:24px}
+h3{font-size:20px;margin-top:30px}h4{font-size:17px}
+img{max-width:100%;height:auto}p,li,td,th{overflow-wrap:anywhere}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:20px 0}
+th,td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+th{background:#edf3f8}tr:nth-child(even){background:#fafcfe}
+.table-wrap{overflow-x:auto;margin:20px 0}.table-wrap table{margin:0;min-width:540px}
+code{font: .9em ui-monospace,Consolas,monospace;background:#edf2f6;padding:2px 5px}
+pre{background:#172c40;color:#eef4fa;padding:20px;border-radius:6px;overflow:auto;
+font-size:13px;line-height:1.6}pre code{background:none;padding:0;font-size:inherit}
+blockquote{border-left:4px solid var(--accent);margin:24px 0;padding:4px 20px;background:#f3f7fb}
+.diagram-source{font-size:13px;color:#526a7d;margin-bottom:-12px}
+footer{font-size:13px;color:#526a7d;border-top:1px solid var(--line);padding-top:20px;margin-top:40px}
+@media(max-width:850px){.layout{display:block}aside{border-right:0;border-bottom:1px solid var(--line)}
+aside details{position:static}main{margin:0;padding:24px}header{padding:18px 24px}
+.edition{display:block;margin:4px 0 0}h1{font-size:28px}.toc{padding:14px}}
+@media print{header,aside,.format,.toc,.skip{display:none}.layout{display:block}
+body,main{background:white;margin:0;padding:0}a{color:inherit}h2,h3{break-after:avoid}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f3f3;color:black}
+tr,img{break-inside:avoid}.table-wrap{overflow:visible}.table-wrap table{min-width:0}}
+</style>
+</head>
+<body>
+<a class="skip" href="#document-content">Salta al contenuto</a>
+<header><a class="brand" href="index.html">Sinergia · documentazione</a>
+<span class="edition">Edizione HTML · disponibile offline</span></header>
+<div class="layout">
+<aside><details open><summary>Capitoli e manuali</summary><nav aria-label="Documentazione"><ul><li><a href="index.html">Documentazione Sinergia</a></li>
+<li><a href="aggiornamento-codice-rocky.html">Aggiornamento dei servizi e delle interfacce Sinergia su Rocky</a></li>
+<li><a href="api-esterna-autenticazione.html">API esterna: autenticazione locale</a></li>
+<li><a href="api-esterna-guida.html">Manuale dei servizi REST Sinergia</a></li>
+<li><a href="api-esterna-integrazioni-hl7.html">Credenziali di integrazione e HL7</a></li>
+<li><a href="api-esterna-limiti.html">Limiti ed errori dell&#x27;API esterna</a></li>
+<li><a href="api-esterna-percorso-operativo.html">Percorso operativo di integrazione esterna</a></li>
+<li><a href="architettura.html">Panoramica e architettura</a></li>
+<li><a href="backup-db-rocky-per-confronto.html">Backup MongoDB e PostgreSQL Rocky per il confronto con Replit</a></li>
+<li><a href="backup-replit-riavvio.html">Backup dei database Replit per il prossimo riavvio</a></li>
+<li><a href="cambio-tipo-base-entita.html">Cambio del tipo base di un’entità esistente</a></li>
+<li><a href="cataloghi-applicazioni-engine.html">Cataloghi e applicazioni sul nuovo engine</a></li>
+<li><a href="collaudo-ripristino-replit-rocky.html">Procedura di collaudo del trasferimento Replit → Rocky</a></li>
+<li><a href="componenti.html">Componenti e flussi</a></li>
+<li><a href="controllo-endpoint-migrazione.html">Controllo degli endpoint prima di trasferire i database</a></li>
+<li><a href="esportazione-db-rocky-verso-replit.html">Esportare MongoDB e PostgreSQL da Rocky verso Replit</a></li>
+<li><a href="eventi.html">Eventi e integrazioni</a></li>
+<li><a href="file-gridfs.html">File binari e GridFS</a></li>
+<li><a href="gitops.html">GitOps e gestione dei rilasci</a></li>
+<li><a href="identita-notifiche.html">Notifiche: identità del destinatario e collaudo</a></li>
+<li><a href="importazione-rocky-replit.html">Importazione dei dati Rocky nel runtime Replit</a></li>
+<li><a href="installazione-ambienti.html">Installazione e gestione degli ambienti</a></li>
+<li><a href="installazione-rocky-linux.html">Installazione Sinergia su Rocky Linux 10.1</a></li>
+<li><a href="manuale-admin-sinergia.html">Manuale completo Admin Sinergia</a></li>
+<li><a href="manuale-api-esterna-sinergia.html">Manuale API esterna Sinergia / CSA</a></li>
+<li><a href="manuale-notifiche.html">Manuale delle notifiche Sinergia</a></li>
+<li><a href="manuale-regole.html">Manuale delle regole Java</a></li>
+<li><a href="manuale-servizi-rest.html">Manuale dei servizi REST Sinergia</a></li>
+<li><a href="manuale-sinergiadk.html">Manuale completo di SinergiaSDK</a></li>
+<li><a href="manuale-workflow-sinergia.html">Creare e utilizzare un workflow</a></li>
+<li><a href="modello-entita.html">Modello delle entità</a></li>
+<li><a href="modello-runtime.html">Istanze, gerarchie e versioni</a></li>
+<li><a href="persistenza.html">Persistenza e ricerca</a></li>
+<li><a href="regole-progetto-rest-sinergiasdk.html">Regole REST di Progetto con SinergiaSDK</a></li>
+<li><a href="riferimenti-ricerca-filtri.html">Ricerca dei record collegabili (weakreference)</a></li>
+<li><a href="riparazione-permessi-aggiornamento-rocky.html">Riparazione dei permessi dopo l&#x27;aggiornamento del codice</a></li>
+<li><a href="ripristino-db-replit-rocky.html">Ripristino dei database Replit su Rocky</a></li>
+<li><a href="sicurezza-identita.html">Identità e sicurezza</a></li>
+<li><a href="sincronizzazione-eliminazione-entita.html">Eliminazione delle entità dal catalogo Client</a></li>
+<li><a href="storico-attivita.html">Storico delle attività</a></li>
+<li><a href="sviluppo-test.html">Sviluppo e test</a></li>
+<li><a href="test-associazione-layout-entita.html" aria-current="page">Test di regressione: associazione del layout all&#x27;entità</a></li>
+<li><a href="valori-disponibili-client.html">Valori disponibili nelle tendine Client</a></li>
+<li><a href="verifica-installazione-rocky.html">Verifica e accesso all&#x27;installazione Rocky Linux</a></li>
+<li><a href="workflow.html">Workflow: servizi e configurazione</a></li></ul></nav></details></aside>
+<main id="document-content">
+<p class="format">Stesso contenuto della <a href="test-associazione-layout-entita.md">versione Markdown</a>.
+HTML generato: aggiornare il Markdown e rigenerare entrambi i formati prima di pubblicare.</p>
+<details class="toc"><summary>In questa pagina</summary><ul><li><a href="#difetto-di-partenza">Difetto di partenza</a></li>
+<li><a href="#obiettivo">Obiettivo</a></li>
+<li><a href="#prerequisiti-e-dati-di-prova">Prerequisiti e dati di prova</a></li>
+<li><a href="#casi-di-test">Casi di test</a></li>
+<li><a href="#lay-01--la-select-mostra-i-layout-dellentità">LAY-01 — La select mostra i layout dell&#x27;entità</a></li>
+<li><a href="#lay-02--associazione-e-persistenza-del-layout">LAY-02 — Associazione e persistenza del layout</a></li>
+<li><a href="#lay-03--modifica-dellassociazione">LAY-03 — Modifica dell&#x27;associazione</a></li>
+<li><a href="#lay-04--applicazione-nel-client">LAY-04 — Applicazione nel Client</a></li>
+<li><a href="#lay-05--salvataggi-non-correlati-preservano-lassociazione">LAY-05 — Salvataggi non correlati preservano l&#x27;associazione</a></li>
+<li><a href="#lay-06--scelta-nessuno">LAY-06 — Scelta “Nessuno”</a></li>
+<li><a href="#lay-07--rifiuto-di-un-layout-estraneo">LAY-07 — Rifiuto di un layout estraneo</a></li>
+<li><a href="#registrazione-dellesito">Registrazione dell&#x27;esito</a></li>
+<li><a href="#criterio-di-accettazione">Criterio di accettazione</a></li></ul></details>
+<article><h1 id="test-di-regressione-associazione-del-layout-allentità">Test di regressione: associazione del layout all'entità</h1>
+<p><a href="index.html">Indice</a> · <a href="modello-entita.html">Modello delle entità</a> ·
+<a href="manuale-admin-sinergia.html">Manuale Admin</a></p>
+<h2 id="difetto-di-partenza">Difetto di partenza</h2>
+<p><strong>Segnalazione:</strong> «Assegnazione del layout all'entità: una volta creato un
+layout, non è possibile associarlo all'entità. Nella select Layout all'interno
+della configurazione dell'entità continuano infatti a comparire esclusivamente
+i valori predefiniti “Uno”, “Due” e “Tre”.»</p>
+<h2 id="obiettivo">Obiettivo</h2>
+<p>Verificare che l'Admin mostri i layout realmente configurati per l'entità,
+permetta di associarne uno e conservi la scelta. Verificare inoltre che il
+Client applichi il layout associato e che l'associazione resti valida dopo
+salvataggi e ricaricamenti.</p>
+<p>Il documento definisce casi di collaudo manuali e risultati attesi. Non
+certifica che i casi siano stati eseguiti: compilazione, salvataggio e
+visualizzazione nel browser sono verifiche distinte.</p>
+<h2 id="prerequisiti-e-dati-di-prova">Prerequisiti e dati di prova</h2>
+<ul>
+<li>Ambiente di test con Admin, Client e servizi necessari avviati.</li>
+<li>Utente autorizzato a modificare l'entità e a creare layout.</li>
+<li>Entità di prova accessibile anche dal Client, con almeno due proprietà
+  distinguibili nella form.</li>
+<li>Due layout distinti, entrambi creati e salvati per la stessa entità.
+  Assegnare ai campi posizioni o sezioni visibilmente diverse, così da
+  distinguere il layout applicato. Annotare gli identificativi o i nomi.</li>
+<li>Per il caso negativo, annotare anche un layout appartenente a una seconda
+  entità. Usare dati isolati e non rimuovere configurazioni condivise.</li>
+</ul>
+<p>Prima del collaudo aggiornare l'Admin alla build contenente la correzione ed
+eseguire un ricaricamento forzato della pagina, per escludere file statici
+obsoleti nella cache.</p>
+<h2 id="casi-di-test">Casi di test</h2>
+<h3 id="lay-01--la-select-mostra-i-layout-dellentità">LAY-01 — La select mostra i layout dell'entità</h3>
+<ol>
+<li>Aprire la configurazione dell'entità di prova.</li>
+<li>Aprire la select <strong>Layout</strong>.</li>
+<li>Confrontare le opzioni con i due layout creati per l'entità.</li>
+</ol>
+<p><strong>Atteso:</strong> vengono proposti i layout configurati per quell'entità e la voce
+<strong>Nessuno</strong>. Non viene mostrato un elenco fisso di layout dimostrativi. Un
+layout appartenente a un'altra entità non compare.</p>
+<h3 id="lay-02--associazione-e-persistenza-del-layout">LAY-02 — Associazione e persistenza del layout</h3>
+<ol>
+<li>Nella select <strong>Layout</strong>, scegliere il primo layout di prova.</li>
+<li>Salvare la configurazione dell'entità.</li>
+<li>Attendere l'esito positivo del salvataggio e riaprire o ricaricare l'entità.</li>
+</ol>
+<p><strong>Atteso:</strong> il salvataggio termina senza errore e la select mostra ancora il
+layout scelto. L'identificativo associato corrisponde a quello del layout
+selezionato, non al nome o all'identificativo dell'altro layout.</p>
+<h3 id="lay-03--modifica-dellassociazione">LAY-03 — Modifica dell'associazione</h3>
+<ol>
+<li>Sostituire il primo layout con il secondo.</li>
+<li>Salvare e ricaricare la configurazione.</li>
+</ol>
+<p><strong>Atteso:</strong> resta selezionato il secondo layout. Il riferimento precedente non
+viene ripristinato durante il caricamento.</p>
+<h3 id="lay-04--applicazione-nel-client">LAY-04 — Applicazione nel Client</h3>
+<ol>
+<li>Lasciare associato il secondo layout e aprire nel Client un item dell'entità
+   di prova.</li>
+<li>Controllare sezioni e disposizione dei campi su desktop.</li>
+<li>Ripetere su tablet e mobile, se disponibili.</li>
+</ol>
+<p><strong>Atteso:</strong> il Client mostra la disposizione distintiva del layout associato.
+L'ordine dei campi e le sezioni sono coerenti con la configurazione per ciascun
+dispositivo; non viene applicato il layout precedente o quello di un'altra
+entità.</p>
+<h3 id="lay-05--salvataggi-non-correlati-preservano-lassociazione">LAY-05 — Salvataggi non correlati preservano l'associazione</h3>
+<ol>
+<li>Con un layout associato, modificare un altro campo della configurazione
+   dell'entità senza cambiare la select.</li>
+<li>Salvare e riaprire l'entità.</li>
+</ol>
+<p><strong>Atteso:</strong> il layout resta associato. Il valore non viene svuotato o sostituito
+da un valore predefinito durante aggiornamenti ordinari.</p>
+<h3 id="lay-06--scelta-nessuno">LAY-06 — Scelta “Nessuno”</h3>
+<ol>
+<li>Selezionare <strong>Nessuno</strong> e salvare.</li>
+<li>Riaprire la configurazione dell'entità.</li>
+<li>Aprire un item nel Client.</li>
+</ol>
+<p><strong>Atteso:</strong> l'Admin conserva la scelta vuota e non ripristina silenziosamente
+l'associazione rimossa. Nel Client si applica la regola di risoluzione prevista
+per l'entità: layout associato, altrimenti primo layout disponibile, altrimenti
+nessun layout.</p>
+<h3 id="lay-07--rifiuto-di-un-layout-estraneo">LAY-07 — Rifiuto di un layout estraneo</h3>
+<ol>
+<li>In un ambiente isolato, inviare tramite API di amministrazione un
+   <code>defaultLayoutId</code> appartenente a un'altra entità.</li>
+<li>Rileggere l'entità e i relativi layout.</li>
+</ol>
+<p><strong>Atteso:</strong> la richiesta viene rifiutata come violazione di regola. Non viene
+salvato il riferimento estraneo e non vengono scritte relazioni parziali.
+Verificare anche che una configurazione valida preesistente non sia stata
+corrotta.</p>
+<h2 id="registrazione-dellesito">Registrazione dell'esito</h2>
+<p>Compilare una riga per ciascun caso, allegando screenshot o risposta API
+opportunamente oscurati. Non inserire token, password o altri segreti.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Caso</th>
+<th>Esito (superato/fallito/non eseguito)</th>
+<th>Ambiente e data</th>
+<th>Evidenza / anomalia</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LAY-01</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>LAY-02</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>LAY-03</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>LAY-04</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>LAY-05</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>LAY-06</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>LAY-07</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="criterio-di-accettazione">Criterio di accettazione</h2>
+<p>La correzione è accettata quando LAY-01–LAY-06 sono superati e il caso
+negativo LAY-07 conferma che non è possibile associare un layout di un'altra
+entità. Se l'ambiente non consente una verifica responsive, registrare
+separatamente tale limite senza dichiarare superato il controllo sui dispositivi
+non provati.</p></article>
+<footer><a href="index.html">Indice del wiki</a> · Nessun servizio applicativo necessario per consultare questi documenti.</footer>
+</main></div>
+</body></html>

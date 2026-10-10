@@ -117,6 +117,7 @@ procedura di [pubblicazione documentale](gitops.md#pubblicazione-documentale).
 | [Panoramica e architettura](architettura.md) | Finalità, componenti logici, architettura esagonale, CQRS light, stack e diagramma |
 | [Componenti e flussi](componenti.md) | Engine, API, Client, Core, Entity, Configurator, User Manager, log-manager, communicator e frontend |
 | [Sviluppo e test](sviluppo-test.md) | Package, porte, mapper, estensioni, composizione Spring, errori e strategia di verifica |
+| [Test di regressione: associazione del layout](test-associazione-layout-entita.md) | Casi Admin, persistenza, Client, responsive e validazione dell'associazione |
 | [Modello delle entità](modello-entita.md) | Schema di configurazione, proprietà, contenuti, Job, permessi, azioni, policy, layout e workflow |
 | [Istanze, gerarchie e versioni](modello-runtime.md) | Item, DTO, ereditarietà, relazioni di utilizzo, persistenza e ciclo delle versioni |
 | [Persistenza e ricerca](persistenza.md) | Database per tenant, CRUD, audit, soft delete, query, array, Mongock e prima installazione |
