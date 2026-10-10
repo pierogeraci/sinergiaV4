@@ -1,7 +1,7 @@
 <ng-container *ngFor="let prop of fieldsList">
 <!-- Row break of the entity layout (tokens zs-rb-<bp>-1|0 in the generated style) -->
-<div *ngIf="rowBreakClass(properties[prop].entityComponentFormConfig.style) as breakClass" class="w-100 zs-layout-row-break" [ngClass]="breakClass"></div>
-<div class="zs-dialog-element--px-2" [ngSwitch]="properties[prop].entityComponentWidget.type" [ngClass]="properties[prop].entityComponentFormConfig.style">
+<div *ngIf="rowBreakClass(properties[prop].entityComponentFormConfig.style) as breakClass" class="w-100 zs-layout-row-break" [ngClass]="breakClass" [class.zs-ordered]="!!orderStyle(properties[prop].entityComponentFormConfig.style)" [ngStyle]="orderStyle(properties[prop].entityComponentFormConfig.style)"></div>
+<div class="zs-dialog-element--px-2" [ngSwitch]="properties[prop].entityComponentWidget.type" [ngClass]="properties[prop].entityComponentFormConfig.style" [class.zs-ordered]="!!orderStyle(properties[prop].entityComponentFormConfig.style)" [ngStyle]="orderStyle(properties[prop].entityComponentFormConfig.style)">
 
   <!-- Input -->
   <ng-container  *ngSwitchCase="'textbox'">

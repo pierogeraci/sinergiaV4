@@ -8,6 +8,9 @@ import java.util.stream.Collectors;
  * sulla griglia a 12 colonne) nella struttura della form del Client: un fieldset per
  * accordion, l'ordine dei campi e le classi responsive Bootstrap di ogni campo.
  * <p>
+ * Se l'ordine dei campi differisce tra dispositivi, ogni campo riceve i token
+ * {@code zs-ord-<bp>-N} (N = posizione nel dispositivo): il Client li traduce in CSS {@code order}.
+ * <p>
  * Classe pura, senza accesso al database: {@link SyncServiceImpl} applica il piano.
  * <ul>
  *   <li>Dispositivi: mobile = xs, tablet = sm, laptop = md, desktop = lg.</li>
@@ -170,16 +173,33 @@ public final class EngineLayoutFormPlanner {
                     .thenComparingInt(name -> referencePlacement(byDevice, name).startingCol()));
 
             Map<String, StringBuilder> classes = new HashMap<>();
+            for (String name : fields) classes.put(name, new StringBuilder());
+            // Ordine per dispositivo: i campi non posizionati mantengono la posizione di riferimento.
+            List<List<String>> deviceOrders = new ArrayList<>();
+            for (int d = 0; d < DEVICES.size(); d++) {
+                Map<String, Placement> dp = byDevice.get(DEVICES.get(d));
+                List<String> sorted = new ArrayList<>(fields);
+                sorted.sort(Comparator.comparingInt((String name) -> (dp.containsKey(name) ? dp.get(name) : referencePlacement(byDevice, name)).row())
+                        .thenComparingInt(name -> (dp.containsKey(name) ? dp.get(name) : referencePlacement(byDevice, name)).startingCol()));
+                deviceOrders.add(sorted);
+            }
+            boolean orderDiffers = false;
+            for (int d = 1; d < DEVICES.size(); d++) {
+                if (!deviceOrders.get(d).equals(deviceOrders.get(0))) orderDiffers = true;
+            }
             for (int d = 0; d < DEVICES.size(); d++) {
                 Map<String, Placement> devicePlacements = byDevice.get(DEVICES.get(d));
                 String bp = BREAKPOINTS.get(d);
                 Integer previousRow = null;
                 int previousEnd = 0;
-                for (String name : fields) {
-                    StringBuilder css = classes.computeIfAbsent(name, k -> new StringBuilder());
+                for (String name : deviceOrders.get(d)) {
+                    StringBuilder css = classes.get(name);
+                    if (orderDiffers) {
+                        appendClass(css, "zs-ord-" + bp + "-" + deviceOrders.get(d).indexOf(name));
+                    }
                     Placement p = devicePlacements.get(name);
                     if (p == null) {
-                        if (d == 0) css.append("col-12");
+                        if (d == 0) css.append(css.length() > 0 ? " col-12" : "col-12");
                         continue;
                     }
                     int start = clamp(p.startingCol(), 1, COLUMNS);

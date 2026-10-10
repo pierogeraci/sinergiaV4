@@ -42,6 +42,7 @@ export class SinergiaFormComponent implements OnInit, OnChanges, OnDestroy {
   @Input() fieldsList: string[];
   // row-break classes computed from the layout style tokens
   private readonly rowBreakCache = new Map<string, string>();
+  private readonly orderStyleCache = new Map<string, { [key: string]: string }>();
   // fields permissions
   @Input() permissions: any;// xAsset
   // data of the fields
@@ -124,6 +125,27 @@ export class SinergiaFormComponent implements OnInit, OnChanges, OnDestroy {
       this.rowBreakCache.set(style, classes.join(' '));
     }
     return this.rowBreakCache.get(style);
+  }
+
+  /**
+   * CSS variables with the per-breakpoint order (tokens zs-ord-xs|sm|md|lg-N of the generated style).
+   * Returns null when the layout has the same order on every device.
+   */
+  orderStyle(style: string): { [key: string]: string } | null {
+    if (!style || style.indexOf('zs-ord-') < 0) {
+      return null;
+    }
+    if (!this.orderStyleCache.has(style)) {
+      const vars: { [key: string]: string } = {};
+      for (const token of style.split(/\s+/)) {
+        const match = /^zs-ord-(xs|sm|md|lg)-(\d+)$/.exec(token);
+        if (!!match) {
+          vars[`--zs-order-${match[1]}`] = match[2];
+        }
+      }
+      this.orderStyleCache.set(style, vars);
+    }
+    return this.orderStyleCache.get(style);
   }
 
   ngOnChanges(changes: SimpleChanges) {
