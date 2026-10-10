@@ -81,7 +81,12 @@ public final class SystemProperties {
         List<SinergiaProperty> result = new ArrayList<>();
         for (SinergiaProperty definition : DEFINITIONS) {
             if (!realNames.contains(definition.getPropertyName())) {
-                result.add(copy(definition, entityId));
+                SinergiaProperty property = copy(definition, entityId);
+                // Colonne di audit nelle liste: scelta per entità, non una proprietà salvata.
+                if (entity != null && entity.isAuditColumnsShown()) {
+                    property.setTableColumn(true);
+                }
+                result.add(property);
             }
         }
         return result;

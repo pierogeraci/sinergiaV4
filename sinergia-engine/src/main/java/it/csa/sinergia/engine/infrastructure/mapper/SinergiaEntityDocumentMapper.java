@@ -111,6 +111,7 @@ public class SinergiaEntityDocumentMapper implements DomainObj2OutputObjMapper<S
         document.setSinergiaFolder(domain.isSinergiaFolder());
         // Pass-through: null resta null sul documento e vale come visibile in lettura.
         document.setShowInClientCatalog(domain.getShowInClientCatalog());
+        document.setShowAuditColumns(domain.getShowAuditColumns());
         document.setSystemEntity(domain.isSystemEntity());
         document.setStatus(domain.getStatus());
         document.setModificationUser(domain.getModificationUser());
@@ -201,6 +202,7 @@ public class SinergiaEntityDocumentMapper implements DomainObj2OutputObjMapper<S
         sinergiaEntity.setSinergiaFolder(entity.isSinergiaFolder());
         // Documenti salvati prima del flag: null resta null e vale come visibile (isShownInClientCatalog).
         sinergiaEntity.setShowInClientCatalog(entity.getShowInClientCatalog());
+        sinergiaEntity.setShowAuditColumns(entity.getShowAuditColumns());
         sinergiaEntity.setSystemEntity(entity.isSystemEntity());
         sinergiaEntity.setStatus(entity.getStatus());
         sinergiaEntity.setModificationUser(entity.getModificationUser());

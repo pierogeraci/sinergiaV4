@@ -41,4 +41,13 @@ class SystemPropertiesTest {
         assertFalse(SystemProperties.effectiveNames(entity).contains("creationDate"));
         assertEquals(3, SystemProperties.componentsForEntity(entity).size());
     }
+
+    @Test
+    void auditColumnsOnlyWhenEntityAsksForThem() {
+        SinergiaEntity entity = new SinergiaEntity();
+        entity.setProperties(new ArrayList<>());
+        assertTrue(SystemProperties.forEntity(entity).stream().noneMatch(SinergiaProperty::isTableColumn));
+        entity.setShowAuditColumns(true);
+        assertTrue(SystemProperties.forEntity(entity).stream().allMatch(SinergiaProperty::isTableColumn));
+    }
 }

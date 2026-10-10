@@ -23,6 +23,7 @@ public class SinergiaEntityToResponseMapper implements InputObj2DomainObjMapper<
         sinergiaEntity.setSinergiaFolder(inputRequest.isSinergiaFolder());
         // Null = non specificato: resta null nel dominio e vale come visibile.
         sinergiaEntity.setShowInClientCatalog(inputRequest.getShowInClientCatalog());
+        sinergiaEntity.setShowAuditColumns(inputRequest.getShowAuditColumns());
         sinergiaEntity.setSystemEntity(inputRequest.isSystemEntity());
         sinergiaEntity.setStatus(SinergiaEntity.SinergiaEntityStatus.fromValue(inputRequest.getDeliveryStatus()));
         return sinergiaEntity;
@@ -42,6 +43,7 @@ public class SinergiaEntityToResponseMapper implements InputObj2DomainObjMapper<
         response.setSinergiaTag(domainObject.isSinergiaTag());
         response.setSinergiaFolder(domainObject.isSinergiaFolder());
         response.setShowInClientCatalog(domainObject.isShownInClientCatalog());
+        response.setShowAuditColumns(domainObject.isAuditColumnsShown());
         response.setSystemEntity(domainObject.isSystemEntity());
         response.setDeliveryStatus(domainObject.getStatus().getValue());
         return response;

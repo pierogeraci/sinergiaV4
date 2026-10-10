@@ -62,6 +62,8 @@ public class SinergiaEntityDocument extends BaseSinergiaDocument {
      * altrimenti tutti i tab esistenti sparirebbero al primo avvio.
      */
     private Boolean showInClientCatalog;
+    /** Mostra nelle liste del Client le colonne di audit (creato/modificato il/da). Null = non specificato, vale false. */
+    private Boolean showAuditColumns;
     private boolean systemEntity;
     private boolean latestVersion;
     private SinergiaEntity.SinergiaEntityStatus status;

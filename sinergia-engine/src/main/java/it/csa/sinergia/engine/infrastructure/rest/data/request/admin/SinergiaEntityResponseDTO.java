@@ -22,6 +22,8 @@ public class SinergiaEntityResponseDTO {
     private boolean sinergiaFolder;
     /** Inclusione nel catalogo dei tab del Client. Null in ingresso = visibile (retrocompatibilità). */
     private Boolean showInClientCatalog;
+    /** Mostra nelle liste del Client le colonne di audit (creato/modificato il/da). Null = non specificato, vale false. */
+    private Boolean showAuditColumns;
     private boolean systemEntity;
     private int deliveryStatus;
     private String syncStatus;

@@ -75,6 +75,8 @@ public class SinergiaEntityDTO {
      * invia il campo (script di seed, client non aggiornato) non deve nascondere l'entità.
      */
     private Boolean showInClientCatalog;
+    /** Mostra nelle liste del Client le colonne di audit (creato/modificato il/da). Null = non specificato, vale false. */
+    private Boolean showAuditColumns;
     private boolean systemEntity;
     private Date creationDate;
     private String creationUser;

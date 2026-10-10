@@ -62,6 +62,8 @@ public class SinergiaEntity {
      * inviano. In aggiornamento il valore persistito va preservato, non riportato al default.</p>
      */
     private Boolean showInClientCatalog;
+    /** Mostra nelle liste del Client le colonne di audit (creato/modificato il/da). Null = non specificato, vale false. */
+    private Boolean showAuditColumns;
     private boolean systemEntity;
     private SinergiaEntityStatus status;
     private Date modificationDate;
@@ -118,6 +120,10 @@ public class SinergiaEntity {
      */
     public boolean isShownInClientCatalog() {
         return !Boolean.FALSE.equals(this.showInClientCatalog);
+    }
+
+    public boolean isAuditColumnsShown() {
+        return Boolean.TRUE.equals(this.showAuditColumns);
     }
 
     public Optional<SinergiaWorkflow> getDefaultWorkflow() {

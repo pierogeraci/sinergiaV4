@@ -146,6 +146,7 @@ export class WidgetEntityFormComponent implements OnInit, OnDestroy {
       // Default attivo: una nuova entità nasce raggiungibile dal Client, come prima
       // dell'introduzione del flag. Va spento solo per le entità usate come contenuto.
       showInClientCatalog: [true],
+      showAuditColumns: [false],
       creatable: [false]
     });
 
@@ -281,6 +282,7 @@ export class WidgetEntityFormComponent implements OnInit, OnDestroy {
       sinergiaTag: this.entityForm.get("sinergiaTag").value,
       sinergiaFolder: this.entityForm.get('sinergiaFolder').value === true,
       showInClientCatalog: this.entityForm.get('showInClientCatalog').value === true,
+      showAuditColumns: this.entityForm.get('showAuditColumns').value === true,
       creatable: this.entityForm.get('creatable').value === true
     }
 
@@ -393,6 +395,7 @@ export class WidgetEntityFormComponent implements OnInit, OnDestroy {
     this.entityForm.get('sinergiaFolder').setValue(this.entityObj.sinergiaFolder === true);
     // Entità salvate prima del flag non hanno il campo: assente significa visibile.
     this.entityForm.get('showInClientCatalog').setValue(this.entityObj.showInClientCatalog !== false);
+    this.entityForm.get('showAuditColumns').setValue(this.entityObj.showAuditColumns === true);
     this.entityForm.get('systemEntity').setValue(this.entityObj.systemEntity);
     this.entityForm.get('creatable').setValue(this.entityObj.creatable === true);
 

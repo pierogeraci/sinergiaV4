@@ -54,6 +54,8 @@
         "sinergiaTagTooltip": "Enables tag management on items of this entity in the Client UI",
         "sinergiaFolder": "Folder entity",
         "sinergiaFolderTooltip": "Items of this entity can be used as navigable containers",
+        "showAuditColumns": "Show audit columns in lists",
+        "showAuditColumnsTooltip": "When on, Client lists show Created on, Created by, Modified on and Modified by. They are system properties and are never stored in the entity",
         "showInClientCatalog": "Visible in Client catalog",
         "showInClientCatalogTooltip": "When on, the published entity can appear as a tab in the Client. When off it stays usable only as content of another entity (e.g. created inside a folder). It does not replace permissions",
         "layout": "Layout",

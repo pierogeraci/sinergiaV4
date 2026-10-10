@@ -196,6 +196,9 @@ public class SinergiaEntityService implements SinergiaEntityUseCase{
         if (sinergiaEntity.getShowInClientCatalog() == null) {
             sinergiaEntity.setShowInClientCatalog(existingDocument.get().getShowInClientCatalog());
         }
+        if (sinergiaEntity.getShowAuditColumns() == null) {
+            sinergiaEntity.setShowAuditColumns(existingDocument.get().getShowAuditColumns());
+        }
         List<SinergiaEntity> newAncestors = alignChangedBase(sinergiaEntity,
                 sinergiaEntityDocumentMapper.outputObj2DomainObj(existingDocument.get()), tenantId);
 
@@ -303,11 +306,19 @@ public class SinergiaEntityService implements SinergiaEntityUseCase{
      * @param tenantId   tenant di riferimento
      */
     private void preservePersistedClientCatalogFlag(SinergiaEntity sinergiaEntity, String tenantId) {
-        if (sinergiaEntity == null || sinergiaEntity.getId() == null || sinergiaEntity.getShowInClientCatalog() != null) {
+        if (sinergiaEntity == null || sinergiaEntity.getId() == null
+                || (sinergiaEntity.getShowInClientCatalog() != null && sinergiaEntity.getShowAuditColumns() != null)) {
             return;
         }
         mongoDbOutputPort.findById(sinergiaEntity.getId(), tenantId, COLLECTION_NAME, SinergiaEntityDocument.class)
-                .ifPresent(existing -> sinergiaEntity.setShowInClientCatalog(existing.getShowInClientCatalog()));
+                .ifPresent(existing -> {
+                    if (sinergiaEntity.getShowInClientCatalog() == null) {
+                        sinergiaEntity.setShowInClientCatalog(existing.getShowInClientCatalog());
+                    }
+                    if (sinergiaEntity.getShowAuditColumns() == null) {
+                        sinergiaEntity.setShowAuditColumns(existing.getShowAuditColumns());
+                    }
+                });
     }
 
     /**
