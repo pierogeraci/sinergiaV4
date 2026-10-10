@@ -371,6 +371,7 @@ public class SinergiaEntityService implements SinergiaEntityUseCase{
 
     /**
      * Trova l'entità associata a un layout dal suo nome nel contesto del tenant.
+     * Considera solo le versioni correnti (latestVersion=true).
      * @param layoutName nome del layout
      * @param tenantId   tenant di riferimento
      * @return entità associata al layout indicato
@@ -382,10 +383,12 @@ public class SinergiaEntityService implements SinergiaEntityUseCase{
             throw new IllegalArgumentException("layoutName cannot be null");
         }
         List<SinergiaEntityDocument> documents = mongoDbOutputPort.findByChild("layouts.name",layoutName,tenantId, COLLECTION_NAME, SinergiaEntityDocument.class);
-        if (documents.isEmpty()) {
-            return null;
-        }
-        return sinergiaEntityDocumentMapper.outputObj2DomainObj(documents.get(0));
+        // Solo le versioni correnti: le versioni storiche conservano layout eliminati, il cui nome è riutilizzabile.
+        return documents.stream()
+                .filter(SinergiaEntityDocument::isLatestVersion)
+                .findFirst()
+                .map(sinergiaEntityDocumentMapper::outputObj2DomainObj)
+                .orElse(null);
     }
 
     /**
