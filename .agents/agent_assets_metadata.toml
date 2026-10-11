@@ -616,3 +616,17 @@ mtime_ms = 1791654515449
 storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/56e4680e-bc96-48b3-9bf0-ab50c189ab05/709b3686-54cb-4952-bb48-780352d8ff8d"
 storage_version_token = "1791654635221052"
 content_type = "image/png"
+
+[[outputs]]
+id = "51akWdPIgxHjri7ceWjiC"
+uri = "file://deliverables/Test_di_regressione_Assegnazione_layout_entita.docx"
+type = "word_document"
+title = "Test di regressione — Assegnazione del layout all’entità"
+description = "Documento Word con i casi LAY-01–LAY-07, risultati, limitazioni responsive e tutte le 18 schermate disponibili, inclusa la segnalazione originale."
+logical_id = "0435da58-a240-4fe7-9bd1-5d9a1ca5f13a"
+content_hash = "sha256:46e496a0cf1e6c1382b97987a9ddae7d4b97d2e1df6147bdc4a709d980ba11ee"
+size = 919377
+mtime_ms = 1791708022641
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/0435da58-a240-4fe7-9bd1-5d9a1ca5f13a/4546c120-3714-4041-b42f-b0774c1a6317"
+storage_version_token = "1791708028874942"
+content_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
