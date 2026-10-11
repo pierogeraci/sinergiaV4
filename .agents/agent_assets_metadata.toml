@@ -784,3 +784,101 @@ mtime_ms = 1791725077328
 storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/d55d8b9e-074c-4877-9df5-9464a27c26e5/430f365d-dff6-4a63-8913-6e407483d423"
 storage_version_token = "1791725081147915"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "V0kwz1Rjf7MUeDwyJomKh"
+uri = "file://sinergia-infra/linux/out/aggiornamento-rocky-20261011T130830Z/download-aggiornato/ricomponi-update.sh"
+type = "unspecified"
+title = "Script aggiornato per estrarre e ricomporre le parti"
+description = "Metti questo script e le 6 parti ZIP nella stessa cartella, poi esegui: bash ricomponi-update.sh. Supporta i nomi terminanti in (1).zip."
+logical_id = "0de8c48b-7ef8-4a95-bb5f-ffdcb74db41b"
+content_hash = "sha256:b77c2e93654021276bc7dce4a680411b73eada0b1b7a97a8291f8285a226f95b"
+size = 1803
+mtime_ms = 1791725372733
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/0de8c48b-7ef8-4a95-bb5f-ffdcb74db41b/8ae519f0-b626-4336-812d-b43a9d52e0c0"
+storage_version_token = "1791725417683683"
+content_type = "application/octet-stream"
+
+[[outputs]]
+id = "h52C5RwrLqfgmT56f6F82"
+uri = "file://sinergia-infra/linux/out/aggiornamento-rocky-20261011T130830Z/download-aggiornato/sinergia-update-parte-01-di-06.zip"
+type = "unspecified"
+title = "Aggiornamento Rocky – parte 1 di 6 (script aggiornato)"
+description = "Scarica tutte e 6 le parti nella cartella dello script ricomponi-update.sh. Lo script estrae i contenuti da questi ZIP e verifica i checksum."
+logical_id = "debeaf92-08c3-4c12-a140-44dfe54a74d5"
+content_hash = "sha256:3b2b294e21f7692458af96159a2bbc8f99ef2005975067a4dace0ac85b9fec0b"
+size = 94375028
+mtime_ms = 1791725353637
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/debeaf92-08c3-4c12-a140-44dfe54a74d5/b6ddd95b-c67d-41b7-aea4-4a67b35a3c2d"
+storage_version_token = "1791725419961973"
+content_type = "application/octet-stream"
+
+[[outputs]]
+id = "6D8qtdheKfrBIHAbEAcwG"
+uri = "file://sinergia-infra/linux/out/aggiornamento-rocky-20261011T130830Z/download-aggiornato/sinergia-update-parte-02-di-06.zip"
+type = "unspecified"
+title = "Aggiornamento Rocky – parte 2 di 6 (script aggiornato)"
+description = "Scarica tutte e 6 le parti nella cartella dello script ricomponi-update.sh. Lo script estrae i contenuti da questi ZIP e verifica i checksum."
+logical_id = "8402a7eb-70ab-453b-bd4c-8a1cf19f4046"
+content_hash = "sha256:906d93c49c4f79709ddd7f8c9a48b2d750d5198397587b4847fd94f2030c3ea7"
+size = 94375028
+mtime_ms = 1791725356241
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/8402a7eb-70ab-453b-bd4c-8a1cf19f4046/6fad264e-7ced-424d-bebe-1492126e8bcd"
+storage_version_token = "1791725421837492"
+content_type = "application/octet-stream"
+
+[[outputs]]
+id = "u8Esv5oe6RaRD18HhLHPu"
+uri = "file://sinergia-infra/linux/out/aggiornamento-rocky-20261011T130830Z/download-aggiornato/sinergia-update-parte-03-di-06.zip"
+type = "unspecified"
+title = "Aggiornamento Rocky – parte 3 di 6 (script aggiornato)"
+description = "Scarica tutte e 6 le parti nella cartella dello script ricomponi-update.sh. Lo script estrae i contenuti da questi ZIP e verifica i checksum."
+logical_id = "791709ae-6588-4199-82fa-92212bcbfb63"
+content_hash = "sha256:a1d3c08ff9916fba2d780267696ac830b3a8111645bd99a9b244d6fb03388a5c"
+size = 94375028
+mtime_ms = 1791725361269
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/791709ae-6588-4199-82fa-92212bcbfb63/99452688-3440-44ee-a0ff-3e1af3a4cf89"
+storage_version_token = "1791725423335429"
+content_type = "application/octet-stream"
+
+[[outputs]]
+id = "bGwtFfnN3QSRgB6wvWF06"
+uri = "file://sinergia-infra/linux/out/aggiornamento-rocky-20261011T130830Z/download-aggiornato/sinergia-update-parte-04-di-06.zip"
+type = "unspecified"
+title = "Aggiornamento Rocky – parte 4 di 6 (script aggiornato)"
+description = "Scarica tutte e 6 le parti nella cartella dello script ricomponi-update.sh. Lo script estrae i contenuti da questi ZIP e verifica i checksum."
+logical_id = "98e4b9f7-17b5-4353-9b2b-531d42348a07"
+content_hash = "sha256:585368ee6c6d53db3e81d10bab2b3d5223acac1f33a3e000941031088f16d8d0"
+size = 94375028
+mtime_ms = 1791725367729
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/98e4b9f7-17b5-4353-9b2b-531d42348a07/b54329f0-a62d-4ffd-9a7b-beb02dfd7ec6"
+storage_version_token = "1791725425510502"
+content_type = "application/octet-stream"
+
+[[outputs]]
+id = "4UprSItsknaPYsA3_WAMU"
+uri = "file://sinergia-infra/linux/out/aggiornamento-rocky-20261011T130830Z/download-aggiornato/sinergia-update-parte-05-di-06.zip"
+type = "unspecified"
+title = "Aggiornamento Rocky – parte 5 di 6 (script aggiornato)"
+description = "Scarica tutte e 6 le parti nella cartella dello script ricomponi-update.sh. Lo script estrae i contenuti da questi ZIP e verifica i checksum."
+logical_id = "a6ef13cd-b212-4677-85dd-1a6e302dffb2"
+content_hash = "sha256:c4c47fad9456788903cc4f5fda8a46133dcc9ff353d735c8ddcee53b6aff4460"
+size = 94375028
+mtime_ms = 1791725370949
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/a6ef13cd-b212-4677-85dd-1a6e302dffb2/5213b185-33e0-4434-af4e-3db3e1a89fd6"
+storage_version_token = "1791725427149936"
+content_type = "application/octet-stream"
+
+[[outputs]]
+id = "d6PSNVNFDG_BzDdUpCL0s"
+uri = "file://sinergia-infra/linux/out/aggiornamento-rocky-20261011T130830Z/download-aggiornato/sinergia-update-parte-06-di-06.zip"
+type = "unspecified"
+title = "Aggiornamento Rocky – parte 6 di 6 (script aggiornato)"
+description = "Scarica tutte e 6 le parti nella cartella dello script ricomponi-update.sh. Lo script estrae i contenuti da questi ZIP e verifica i checksum."
+logical_id = "bc8e70dd-6ad0-4d3c-a525-e2201a720457"
+content_hash = "sha256:b2a487c4de0f95171468d67a6c304da433564534e86539691172c59efa797dd2"
+size = 61701460
+mtime_ms = 1791725372681
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/bc8e70dd-6ad0-4d3c-a525-e2201a720457/e331405b-2f95-42e5-882e-1fb5e5fe9f66"
+storage_version_token = "1791725428345749"
+content_type = "application/octet-stream"

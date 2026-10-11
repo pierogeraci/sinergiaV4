@@ -11,16 +11,49 @@ REASSEMBLE = """#!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")"
 target=ARCHIVE_NAME
-for part in ARCHIVE_NAME.part*.sha256; do
-  [[ -f "$part" ]] || { echo "Parti mancanti." >&2; exit 1; }
-  sha256sum -c "$part"
-done
-[[ $(find . -maxdepth 1 -name 'ARCHIVE_NAME.part[0-9][0-9]' | wc -l) -eq PART_COUNT ]] || {
-  echo "Numero di parti non corretto." >&2; exit 1;
+count=PART_COUNT
+[[ ! -e "$target" && ! -e "$target.tmp" ]] || {
+  echo "$target o $target.tmp esiste già: spostarlo prima di ricomporre." >&2; exit 1;
 }
-cat ARCHIVE_NAME.part[0-9][0-9] > "$target.tmp"
-mv "$target.tmp" "$target"
-sha256sum -c "$target.sha256"
+work=$(mktemp -d ./.ricomponi.XXXXXX)
+trap 'rm -rf "$work"' EXIT
+parts=()
+for i in $(seq 1 "$count"); do
+  number=$(printf '%02d' "$i")
+  volume="sinergia-update-parte-${number}-di-$(printf '%02d' "$count").zip"
+  duplicate="sinergia-update-parte-${number}-di-$(printf '%02d' "$count") (1).zip"
+  if [[ -f "$duplicate" ]]; then
+    volume="$duplicate"
+  elif [[ ! -f "$volume" ]]; then
+    echo "Parte mancante: $volume (oppure $duplicate)." >&2; exit 1
+  fi
+  unzip -tq "$volume" >/dev/null || { echo "ZIP parte non valido: $volume" >&2; exit 1; }
+  payload="${target}.part${number}"
+  checksum="${payload}.sha256"
+  unzip -Z1 "$volume" | grep -Fxq "$payload" || {
+    echo "Contenuto atteso assente in $volume." >&2; exit 1;
+  }
+  unzip -Z1 "$volume" | grep -Fxq "$checksum" || {
+    echo "Checksum della parte assente in $volume." >&2; exit 1;
+  }
+  unzip -p "$volume" "$payload" > "$work/$payload"
+  unzip -p "$volume" "$checksum" > "$work/$checksum"
+  if [[ "$i" == "1" ]]; then
+    unzip -p "$volume" "${target}.sha256" > "$work/${target}.sha256"
+  else
+    unzip -p "$volume" "${target}.sha256" | cmp - "$work/${target}.sha256" || {
+      echo "I checksum ZIP nelle parti non coincidono." >&2; exit 1;
+    }
+  fi
+  parts+=("$work/$payload")
+done
+for i in $(seq 1 "$count"); do
+  number=$(printf '%02d' "$i")
+  (cd "$work" && sha256sum -c "${target}.part${number}.sha256")
+done
+cat "${parts[@]}" > "$work/$target"
+(cd "$work" && sha256sum -c "${target}.sha256")
+mv "$work/$target" "$target"
 echo "ZIP unico ricomposto e verificato. Ora: unzip $target"
 """
 
@@ -40,8 +73,8 @@ def main():
     script = REASSEMBLE.replace("PART_COUNT", str(count)).replace("ARCHIVE_NAME", args.archive.name)
     folder = args.archive.name.removesuffix(".zip")
     instruction = (
-        f"Scaricare tutte le {count} parti ZIP nella stessa directory privata del server.\\n"
-        "Estrarre tutte le parti: for f in sinergia-update-parte-*.zip; do unzip -o \"$f\"; done\\n"
+        f"Scaricare tutte le {count} parti ZIP nella stessa directory dello script.\\n"
+        "I nomi con suffisso browser \" (1)\" sono supportati.\\n"
         "Eseguire: bash ricomponi-update.sh\\n"
         f"Viene creato {args.archive.name} con checksum verificato.\\n"
         f"Estrarre: unzip {args.archive.name}\\n"
