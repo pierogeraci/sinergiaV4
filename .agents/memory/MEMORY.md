@@ -114,3 +114,4 @@
 - [Layout entità nella form Client](entity-layout-client-form.md) — associato>primo>nessuno; ordine lista = form; null = «Nessuno»; valori lunghi bloccano la sync.
 - [Proprietà di audit virtuali](virtual-audit-properties.md) — id fissi, non persistite; omonima reale vince; i test payload distinguono i 4 campi virtuali.
 - [Collaudo e2e lookup](e2e-weakref-lookup.md) — header identità admin in auth local, colonne solo con una entità, multipli con add/remove, navigazione a stato.
+- [Sola lettura item in cartella](item-readonly-config-vs-folder.md) — causa = policy entità (ruolo ristretto con permesso di scrittura), non il Client; filtro latestVersion+endDate null.
