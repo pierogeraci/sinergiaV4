@@ -630,3 +630,17 @@ mtime_ms = 1791709203249
 storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/0435da58-a240-4fe7-9bd1-5d9a1ca5f13a/4381c059-336e-43e8-8579-555aabe927c2"
 storage_version_token = "1791709218084434"
 content_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
+[[outputs]]
+id = "8aRFGh-K5VMQ9ByJ2PH3R"
+uri = "file://deliverables/Test_di_regressione_11102026.docx"
+type = "word_document"
+title = "Test di regressione — 11102026 (Word)"
+description = "Documento completo LAY-01–LAY-07 con tutti i 21 screenshot incorporati."
+logical_id = "259d699b-dcb3-4595-9e0b-bd3ca23f29c7"
+content_hash = "sha256:003f0ccb3b3740d896577e92742ad4f25a75255c50b459909278d8fe82c6f340"
+size = 1068257
+mtime_ms = 1791708825235
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/259d699b-dcb3-4595-9e0b-bd3ca23f29c7/17b257e5-75f6-45df-a87a-f8a5e0588ef1"
+storage_version_token = "1791708867241021"
+content_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"

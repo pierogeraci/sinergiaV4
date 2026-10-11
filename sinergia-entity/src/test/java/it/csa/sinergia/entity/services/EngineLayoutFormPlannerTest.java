@@ -116,4 +116,30 @@ class EngineLayoutFormPlannerTest {
         assertEquals(EngineLayoutFormPlanner.FALLBACK_FIELDSET, plan.fieldsets().get(0).name());
         assertEquals(EngineLayoutFormPlanner.STYLE_FULL, plan.styles().get("s"));
     }
+
+    /** Layout with positions only on "laptop" (as layoutSubject of entity pa): mobile and tablet inherit them. */
+    @Test
+    void layoutConfiguredOnlyOnLaptopShowsEveryFieldInTheSameOrderOnMobile() {
+        List<Map<String, Object>> laptop = List.of(
+                component("subjectType", 1, 1, 6), component("origin", 2, 7, 12),
+                component("sourceChannel", 3, 1, 6), component("state", 4, 1, 6),
+                component("contactDetails", 5, 1, 6), component("resultOfCheckDataSteward", 6, 1, 6),
+                component("projectRoles", 7, 7, 12), component("historicalRecordFormalCom", 8, 7, 12),
+                component("campowe", 9, 1, 6));
+        Map<String, Object> layout = new HashMap<>();
+        layout.put("accordions", List.of(accordion("generalData", 1, "Dati Generali", "General", Map.of(
+                "mobile", List.of(), "tablet", List.of(), "laptop", laptop, "desktop", List.of()))));
+        List<String> names = new ArrayList<>(List.of("campowe", "projectRoles", "state", "origin", "subjectType",
+                "sourceChannel", "contactDetails", "resultOfCheckDataSteward", "historicalRecordFormalCom"));
+        EngineLayoutFormPlanner.FormPlan plan = EngineLayoutFormPlanner.plan(layout, names, Set.of("contactDetails"));
+
+        assertEquals(1, plan.fieldsets().size());
+        assertEquals(laptop.stream().map(c -> (String) c.get("name")).toList(), plan.fieldsets().get(0).fields());
+        for (String name : names) {
+            String style = plan.styles().get(name);
+            assertTrue(style.startsWith("col-12 "), name + ": full width on mobile, got " + style);
+            assertFalse(style.contains("zs-ord-"), name + ": same order on every device, got " + style);
+            assertFalse(style.contains("zs-rb-xs"), name + ": no row break on mobile, got " + style);
+        }
+    }
 }

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="generator" content="Sinergia — generazione documentale da Markdown">
-<title>Test di regressione: associazione del layout all&#x27;entità · Wiki Sinergia</title>
+<title>Test di regressione — 11102026 · Wiki Sinergia</title>
 <link rel="icon" href="data:,">
 <style>
 :root{color-scheme:light;--ink:#20344a;--accent:#24618b;--line:#dce5ec}
@@ -95,12 +95,12 @@ tr,img{break-inside:avoid}.table-wrap{overflow:visible}.table-wrap table{min-wid
 <li><a href="sincronizzazione-eliminazione-entita.html">Eliminazione delle entità dal catalogo Client</a></li>
 <li><a href="storico-attivita.html">Storico delle attività</a></li>
 <li><a href="sviluppo-test.html">Sviluppo e test</a></li>
-<li><a href="test-associazione-layout-entita.html" aria-current="page">Test di regressione: associazione del layout all&#x27;entità</a></li>
+<li><a href="test-di-regressione-11102026.html" aria-current="page">Test di regressione — 11102026</a></li>
 <li><a href="valori-disponibili-client.html">Valori disponibili nelle tendine Client</a></li>
 <li><a href="verifica-installazione-rocky.html">Verifica e accesso all&#x27;installazione Rocky Linux</a></li>
 <li><a href="workflow.html">Workflow: servizi e configurazione</a></li></ul></nav></details></aside>
 <main id="document-content">
-<p class="format">Stesso contenuto della <a href="test-associazione-layout-entita.md">versione Markdown</a>.
+<p class="format">Stesso contenuto della <a href="test-di-regressione-11102026.md">versione Markdown</a>.
 HTML generato: aggiornare il Markdown e rigenerare entrambi i formati prima di pubblicare.</p>
 <details class="toc"><summary>In questa pagina</summary><ul><li><a href="#difetto-di-partenza">Difetto di partenza</a></li>
 <li><a href="#obiettivo">Obiettivo</a></li>
@@ -114,8 +114,9 @@ HTML generato: aggiornare il Markdown e rigenerare entrambi i formati prima di p
 <li><a href="#lay-06--scelta-nessuno">LAY-06 — Scelta “Nessuno”</a></li>
 <li><a href="#lay-07--rifiuto-di-un-layout-estraneo">LAY-07 — Rifiuto di un layout estraneo</a></li>
 <li><a href="#registrazione-dellesito">Registrazione dell&#x27;esito</a></li>
+<li><a href="#dettagli-dellesecuzione">Dettagli dell&#x27;esecuzione</a></li>
 <li><a href="#criterio-di-accettazione">Criterio di accettazione</a></li></ul></details>
-<article><h1 id="test-di-regressione-associazione-del-layout-allentità">Test di regressione: associazione del layout all'entità</h1>
+<article><h1 id="test-di-regressione--11102026">Test di regressione — 11102026</h1>
 <p><a href="index.html">Indice</a> · <a href="modello-entita.html">Modello delle entità</a> ·
 <a href="manuale-admin-sinergia.html">Manuale Admin</a></p>
 <h2 id="difetto-di-partenza">Difetto di partenza</h2>
@@ -218,7 +219,7 @@ opportunamente oscurati. Non inserire token, password o altri segreti.</p>
 <thead>
 <tr>
 <th>Caso</th>
-<th>Esito (superato/fallito/non eseguito)</th>
+<th>Esito (superato/parziale/fallito/non eseguito)</th>
 <th>Ambiente e data</th>
 <th>Evidenza / anomalia</th>
 </tr>
@@ -226,48 +227,105 @@ opportunamente oscurati. Non inserire token, password o altri segreti.</p>
 <tbody>
 <tr>
 <td>LAY-01</td>
-<td></td>
-<td></td>
-<td></td>
+<td>superato</td>
+<td>Replit locale, 10/10/2026</td>
+<td>Per <code>pa</code> la select mostra <code>layoutPa</code>, <code>layoutSubject</code> e «Nessuno». <a href="../screenshots/layout-task-62-pa-lay01-options.png">Screenshot</a></td>
 </tr>
 <tr>
 <td>LAY-02</td>
-<td></td>
-<td></td>
-<td></td>
+<td>superato</td>
+<td>Replit locale, 10/10/2026</td>
+<td><code>layoutPa</code> resta selezionato dopo il salvataggio e il ricaricamento; PUT 200. <a href="../screenshots/layout-task-62-pa-restored-layoutPa.png">Screenshot</a></td>
 </tr>
 <tr>
 <td>LAY-03</td>
-<td></td>
-<td></td>
-<td></td>
+<td>superato</td>
+<td>Replit locale, 10/10/2026</td>
+<td><code>layoutSubject</code> sostituisce <code>layoutPa</code>, resta selezionato dopo il ricaricamento e la sincronizzazione Client termina con esito positivo; PUT 200. <a href="../screenshots/layout-task-62-pa-lay03-associated-second.png">Screenshot</a></td>
 </tr>
 <tr>
 <td>LAY-04</td>
-<td></td>
-<td></td>
-<td></td>
+<td>superato (ripetuto)</td>
+<td>Replit locale, 11/10/2026</td>
+<td>Su desktop (1300 px), tablet (768 px) e mobile (390 px) il Client rende tutti i 18 campi della form di <code>pa</code> (layout associato <code>layoutPa</code>), nello stesso ordine. Su mobile ogni campo è a tutta larghezza; la form scorre dentro l'area dei dettagli, alta circa 294 px perché l'intestazione occupa il resto. Il test del 10/10 era parziale solo perché lo screenshot mostrava la prima schermata. <a href="../screenshots/layout-task-64-pa-lay04-desktop.png">Desktop</a> · <a href="../screenshots/layout-task-64-pa-lay04-tablet.png">Tablet</a> · <a href="../screenshots/layout-task-64-pa-lay04-mobile-top.png">Mobile, inizio</a> · <a href="../screenshots/layout-task-64-pa-lay04-mobile-bottom.png">Mobile, fine</a></td>
 </tr>
 <tr>
 <td>LAY-05</td>
-<td></td>
-<td></td>
-<td></td>
+<td>superato</td>
+<td>Replit locale, 10/10/2026</td>
+<td>Con <code>layoutSubject</code> associato, salvare il colore icona <code>#336699</code> lascia invariata l'associazione; confermato dopo il salvataggio. Il colore è stato riportato a null. <a href="../screenshots/layout-task-62-pa-lay05-layout-preserved.png">Screenshot</a></td>
 </tr>
 <tr>
 <td>LAY-06</td>
-<td></td>
-<td></td>
-<td></td>
+<td>superato</td>
+<td>Replit locale, 10/10/2026</td>
+<td>«Nessuno» resta selezionato nell'Admin; il Client applica il primo layout disponibile (<code>layoutPa</code>). <a href="../screenshots/layout-task-62-pa-lay06-admin-none.png">Admin</a> · <a href="../screenshots/layout-task-62-pa-lay06-client-fallback.png">Client</a></td>
 </tr>
 <tr>
 <td>LAY-07</td>
-<td></td>
-<td></td>
-<td></td>
+<td>superato</td>
+<td>Replit locale, 11/10/2026</td>
+<td>Con due entità isolate <code>layoutTask65A</code> e <code>layoutTask65B</code> (senza padre, in bozza, ciascuna con un solo layout proprio), la select Admin di A propone solo «Nessuno» e <code>layout65A</code>; quella di B solo «Nessuno» e <code>layout65B</code>. <a href="../screenshots/layout-task-65-lay07-admin-options-A.png">Admin A</a> · <a href="../screenshots/layout-task-65-lay07-admin-options-B.png">Admin B</a>. Via API, <code>PUT /api/sinergiaentity/{A}</code> con <code>defaultLayoutId</code> = layout di B restituisce HTTP 409 <code>BUSINESS_RULE_VIOLATION_INVALID_DEFAULT_LAYOUT</code>; lo stesso vale per un id inesistente. Rilette A e B, entrambe risultano identiche a prima della richiesta (A conserva <code>layout65A</code> come associato, nessun riferimento estraneo, layout invariati).</td>
 </tr>
 </tbody>
 </table></div>
+<h3 id="dettagli-dellesecuzione">Dettagli dell'esecuzione</h3>
+<ul>
+<li>
+<p>LAY-07 (Task 65): l'associazione valida di A a <code>layout65A</code> è stata accettata
+  (200) come base di confronto. Un primo tentativo di creare le entità con
+  l'entità padre <code>personalDetails</code> è stato scartato: ereditavano il layout
+  condiviso <code>layoutSubject</code>; le due entità eliminate (204) sono state ricreate
+  senza padre. A fine prova anche <code>layoutTask65A</code> e <code>layoutTask65B</code> sono state
+  eliminate (204) e <code>layoutSubject</code> dell'entità padre non è stato modificato. Non
+  sono stati toccati entità, layout o flag condivisi. Non è stato verificato il
+  contenuto della raccolta delle relazioni layout-entità, solo la rilettura
+  tramite API.</p>
+</li>
+<li>
+<p>Per i casi Client è stata usata l'entità <code>pa</code>; al termine la versione corrente
+  è <code>6aca79c86a87c65653767a0b</code>. I layout associati sono <code>layoutPa</code>
+  (<code>6ac88a5c980959629e370777</code>, primo) e <code>layoutSubject</code>
+  (<code>6ac95b3a8074772498560347</code>, secondo). La ricerca globale Client per
+  <code>PA Italiane</code> ha restituito tre item; ne è stato aperto uno senza modificarlo.
+  I valori dei campi sono oscurati negli screenshot. La visibilità nel catalogo
+  Client è rimasta disattivata; non è stata modificata.</p>
+</li>
+<li>Entrambi i layout hanno posizioni configurate solo sotto <code>laptop</code>; gli array
+  <code>mobile</code>, <code>tablet</code> e <code>desktop</code> sono vuoti. Comportamento previsto (fallback):
+  un campo senza posizione sul dispositivo occupa tutta la larghezza (mobile
+  <code>col-12</code>), senza interruzioni di riga, e l'ordine resta quello del dispositivo
+  più grande configurato; tablet e desktop ereditano le colonne di <code>laptop</code> con
+  la cascata Bootstrap. Quindi la form mobile contiene sempre tutti i campi.
+  Nel collaudo del 10/10 sembravano mancare perché la form scorre e lo
+  screenshot mostrava solo la prima schermata. LAY-04 è stato ripetuto a tre
+  larghezze (verificando nel DOM 18 campi su 18 con <code>layoutPa</code>). Un test
+  automatico del pianificatore usa inoltre le nove posizioni reali di
+  <code>layoutSubject</code>, configurate solo per <code>laptop</code>: su mobile tutti i campi
+  risultano a tutta larghezza, nello stesso ordine e senza interruzioni di
+  riga. <code>layoutSubject</code> non è stato riassociato nella ripetizione live, per non
+  creare una nuova versione dell'entità.</li>
+<li><strong>Test automatico del fallback responsive:</strong> <code>EngineLayoutFormPlannerTest</code>,
+  metodo <code>layoutConfiguredOnlyOnLaptopShowsEveryFieldInTheSameOrderOnMobile</code>.
+  Il caso verifica che un layout con campi configurati solo per <code>laptop</code>
+  mantenga l'ordine di riferimento anche su mobile, renda i campi a tutta
+  larghezza e non inserisca interruzioni di riga mobile. Esecuzione dal modulo
+  <code>sinergia-entity</code>: <code>mvn -s ../maven-settings.xml
+  -Dtest=EngineLayoutFormPlannerTest test</code> (esito: superato).</li>
+<li>Per LAY-05 il colore è stato cambiato temporaneamente in <code>#336699</code>; la
+  risposta Admin ha mantenuto <code>layoutSubject</code>. Il colore è stato riportato a
+  null. Per LAY-06, con <code>defaultLayoutId</code> nullo, il Client ha mostrato
+  <code>layoutPa</code>; infine l'associazione <code>layoutPa</code> è stata ripristinata. L'ultima
+  sincronizzazione risulta completata; workflow, stato di pubblicazione,
+  ricercabilità, creabilità e visibilità nel catalogo sono rimasti invariati.</li>
+<li>La prima candidata, <code>prova</code> (<code>6ac95703807477249855c6c9</code>), non era
+  pubblicabile: <code>workflows: []</code>, <code>defaultWorkflowId: null</code> e HTTP 409
+  <code>BUSINESS_RULE_VIOLATION_MISSING_WORKFLOW</code>. Non è stato creato né associato un
+  workflow per aggirare il prerequisito. <code>prova</code> è rimasta in bozza con il
+  layout predefinito nullo, il colore e i flag originali ripristinati; il layout
+  <code>layoutTask62_20261010</code> è rimasto come fixture. Nessun item è stato creato
+  durante il collaudo.</li>
+</ul>
 <h2 id="criterio-di-accettazione">Criterio di accettazione</h2>
 <p>La correzione è accettata quando LAY-01–LAY-06 sono superati e il caso
 negativo LAY-07 conferma che non è possibile associare un layout di un'altra

@@ -1,4 +1,4 @@
-# Test di regressione: associazione del layout all'entità
+# Test di regressione — 11102026
 
 [Indice](README.md) · [Modello delle entità](modello-entita.md) ·
 [Manuale Admin](manuale-admin-sinergia.md)
@@ -120,7 +120,7 @@ opportunamente oscurati. Non inserire token, password o altri segreti.
 | LAY-01 | superato | Replit locale, 10/10/2026 | Per `pa` la select mostra `layoutPa`, `layoutSubject` e «Nessuno». [Screenshot](../screenshots/layout-task-62-pa-lay01-options.png) |
 | LAY-02 | superato | Replit locale, 10/10/2026 | `layoutPa` resta selezionato dopo il salvataggio e il ricaricamento; PUT 200. [Screenshot](../screenshots/layout-task-62-pa-restored-layoutPa.png) |
 | LAY-03 | superato | Replit locale, 10/10/2026 | `layoutSubject` sostituisce `layoutPa`, resta selezionato dopo il ricaricamento e la sincronizzazione Client termina con esito positivo; PUT 200. [Screenshot](../screenshots/layout-task-62-pa-lay03-associated-second.png) |
-| LAY-04 | parziale | Replit locale, 10/10/2026 | Con `layoutSubject`, desktop e tablet mostrano la disposizione associata. Sul viewport mobile sono visibili solo `Tipo Soggetto` e `Provenienza`; i layout hanno la configurazione `mobile` vuota. [Desktop](../screenshots/layout-task-62-pa-lay04-client-desktop.png) · [Tablet](../screenshots/layout-task-62-pa-lay04-client-tablet.png) · [Mobile](../screenshots/layout-task-62-pa-lay04-client-mobile.png) |
+| LAY-04 | superato (ripetuto) | Replit locale, 11/10/2026 | Su desktop (1300 px), tablet (768 px) e mobile (390 px) il Client rende tutti i 18 campi della form di `pa` (layout associato `layoutPa`), nello stesso ordine. Su mobile ogni campo è a tutta larghezza; la form scorre dentro l'area dei dettagli, alta circa 294 px perché l'intestazione occupa il resto. Il test del 10/10 era parziale solo perché lo screenshot mostrava la prima schermata. [Desktop](../screenshots/layout-task-64-pa-lay04-desktop.png) · [Tablet](../screenshots/layout-task-64-pa-lay04-tablet.png) · [Mobile, inizio](../screenshots/layout-task-64-pa-lay04-mobile-top.png) · [Mobile, fine](../screenshots/layout-task-64-pa-lay04-mobile-bottom.png) |
 | LAY-05 | superato | Replit locale, 10/10/2026 | Con `layoutSubject` associato, salvare il colore icona `#336699` lascia invariata l'associazione; confermato dopo il salvataggio. Il colore è stato riportato a null. [Screenshot](../screenshots/layout-task-62-pa-lay05-layout-preserved.png) |
 | LAY-06 | superato | Replit locale, 10/10/2026 | «Nessuno» resta selezionato nell'Admin; il Client applica il primo layout disponibile (`layoutPa`). [Admin](../screenshots/layout-task-62-pa-lay06-admin-none.png) · [Client](../screenshots/layout-task-62-pa-lay06-client-fallback.png) |
 | LAY-07 | superato | Replit locale, 11/10/2026 | Con due entità isolate `layoutTask65A` e `layoutTask65B` (senza padre, in bozza, ciascuna con un solo layout proprio), la select Admin di A propone solo «Nessuno» e `layout65A`; quella di B solo «Nessuno» e `layout65B`. [Admin A](../screenshots/layout-task-65-lay07-admin-options-A.png) · [Admin B](../screenshots/layout-task-65-lay07-admin-options-B.png). Via API, `PUT /api/sinergiaentity/{A}` con `defaultLayoutId` = layout di B restituisce HTTP 409 `BUSINESS_RULE_VIOLATION_INVALID_DEFAULT_LAYOUT`; lo stesso vale per un id inesistente. Rilette A e B, entrambe risultano identiche a prima della richiesta (A conserva `layout65A` come associato, nessun riferimento estraneo, layout invariati). |
@@ -144,11 +144,27 @@ opportunamente oscurati. Non inserire token, password o altri segreti.
   `PA Italiane` ha restituito tre item; ne è stato aperto uno senza modificarlo.
   I valori dei campi sono oscurati negli screenshot. La visibilità nel catalogo
   Client è rimasta disattivata; non è stata modificata.
-- Entrambi i layout hanno posizioni configurate sotto `laptop`, mentre gli
-  array `mobile`, `tablet` e `desktop` sono vuoti. Desktop e tablet rendono la
-  disposizione di `layoutSubject`; sul viewport mobile sono apparse solo le
-  prime due proprietà. Il caso LAY-04 è quindi parziale e richiede una decisione
-  sul comportamento mobile quando manca una configurazione specifica.
+- Entrambi i layout hanno posizioni configurate solo sotto `laptop`; gli array
+  `mobile`, `tablet` e `desktop` sono vuoti. Comportamento previsto (fallback):
+  un campo senza posizione sul dispositivo occupa tutta la larghezza (mobile
+  `col-12`), senza interruzioni di riga, e l'ordine resta quello del dispositivo
+  più grande configurato; tablet e desktop ereditano le colonne di `laptop` con
+  la cascata Bootstrap. Quindi la form mobile contiene sempre tutti i campi.
+  Nel collaudo del 10/10 sembravano mancare perché la form scorre e lo
+  screenshot mostrava solo la prima schermata. LAY-04 è stato ripetuto a tre
+  larghezze (verificando nel DOM 18 campi su 18 con `layoutPa`). Un test
+  automatico del pianificatore usa inoltre le nove posizioni reali di
+  `layoutSubject`, configurate solo per `laptop`: su mobile tutti i campi
+  risultano a tutta larghezza, nello stesso ordine e senza interruzioni di
+  riga. `layoutSubject` non è stato riassociato nella ripetizione live, per non
+  creare una nuova versione dell'entità.
+- **Test automatico del fallback responsive:** `EngineLayoutFormPlannerTest`,
+  metodo `layoutConfiguredOnlyOnLaptopShowsEveryFieldInTheSameOrderOnMobile`.
+  Il caso verifica che un layout con campi configurati solo per `laptop`
+  mantenga l'ordine di riferimento anche su mobile, renda i campi a tutta
+  larghezza e non inserisca interruzioni di riga mobile. Esecuzione dal modulo
+  `sinergia-entity`: `mvn -s ../maven-settings.xml
+  -Dtest=EngineLayoutFormPlannerTest test` (esito: superato).
 - Per LAY-05 il colore è stato cambiato temporaneamente in `#336699`; la
   risposta Admin ha mantenuto `layoutSubject`. Il colore è stato riportato a
   null. Per LAY-06, con `defaultLayoutId` nullo, il Client ha mostrato
