@@ -1,15 +1,16 @@
 import {useState} from 'react';
 import './_group.css';
-import {Shell, Toolbar, DeviceTabs, FieldBox, Mi, fields, sections, pack, used} from './_shared/data';
+import {Central, Toolbar, DeviceTabs, FieldBox, Mi, fields, sections, pack, used} from './_shared/data';
 
 // A: WYSIWYG editor – canvas looks like the real form; resize by dragging; palette with search and used/unused state.
-export function VisualEditor() {
+export function VisualEditorTray() {
   const [dev, setDev] = useState('desktop');
   const [sel, setSel] = useState(1);
-  const width = dev === 'mobile' ? 380 : dev === 'tablet' ? 640 : dev === 'laptop' ? 820 : 880;
+  const width = dev === 'mobile' ? 340 : dev === 'tablet' ? 520 : 640;
   const f = fields[sel];
   return (
-    <Shell title="layoutPa" actions={<Toolbar/>}>
+    <Central title="layoutPa" actions={<Toolbar/>}>
+      <div style={{flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column'}}>
       <div style={{flex: 1, background: '#eceef3', padding: 18, overflow: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12}}>
         <div style={{display: 'flex', width: '100%', justifyContent: 'space-between', alignItems: 'center'}}>
           <DeviceTabs cur={dev} set={setDev}/>
@@ -33,23 +34,23 @@ export function VisualEditor() {
           <button className="btn"><Mi n="add" s={18}/>Aggiungi sezione</button>
         </div>
       </div>
-      <div style={{width: 300, borderLeft: '1px solid #e1e3ea', display: 'flex', flexDirection: 'column'}}>
-        <div style={{padding: 14, borderBottom: '1px solid #e1e3ea'}}>
-          <div style={{fontSize: 11, color: '#777', letterSpacing: .5}}>CAMPO SELEZIONATO</div>
-          <div style={{fontWeight: 500, fontSize: 15, margin: '4px 0 10px'}}>{f.label} <span className="chip">{f.name}</span></div>
-          <div style={{fontSize: 12, marginBottom: 4}}>Larghezza ({dev}) : <b>{f.span[dev]}/12</b></div>
-          <div style={{display: 'grid', gridTemplateColumns: 'repeat(12,1fr)', gap: 2}}>{Array.from({length: 12}, (_, k) => <div key={k} style={{height: 16, background: k < f.span[dev] ? '#32385a' : '#e4e7f0', borderRadius: 2}}/>)}</div>
-          <label style={{display: 'flex', alignItems: 'center', gap: 6, marginTop: 10, fontSize: 12}}><input type="checkbox"/> Applica a tutti i dispositivi</label>
+      <div style={{borderTop: '1px solid #e1e3ea', background: '#fafbfd', padding: '8px 14px'}}>
+        <div style={{display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6}}>
+          <span style={{fontSize: 11, color: '#777', letterSpacing: .5}}>CAMPO</span><b>{f.label}</b><span className="chip">{f.name}</span>
+          <span style={{fontSize: 12}}>Larghezza {dev}:</span>
+          <button className="btn" style={{padding: '0 8px'}}>−</button><b>{f.span[dev]}/12</b><button className="btn" style={{padding: '0 8px'}}>+</button>
+          <label style={{fontSize: 12, display: 'flex', gap: 4, alignItems: 'center'}}><input type="checkbox"/> tutti i dispositivi</label>
+          <div style={{flex: 1}}/>
+          <div style={{display: 'flex', alignItems: 'center', gap: 6, border: '1px solid #d9dce3', borderRadius: 4, padding: '2px 8px', color: '#888'}}><Mi n="search" s={16}/>Cerca campo...</div>
         </div>
-        <div style={{padding: 14, flex: 1, overflow: 'auto'}}>
-          <div style={{fontSize: 11, color: '#777', letterSpacing: .5, marginBottom: 6}}>CAMPI DISPONIBILI · {fields.length}</div>
-          <div style={{display: 'flex', alignItems: 'center', gap: 6, border: '1px solid #d9dce3', borderRadius: 4, padding: '4px 8px', color: '#888', marginBottom: 8}}><Mi n="search" s={18}/>Cerca campo...</div>
+        <div style={{display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 2}}>
           {fields.map((x, i) => (
-            <div key={x.name} style={{display: 'flex', alignItems: 'center', gap: 8, padding: '7px 8px', border: '1px solid #e1e3ea', borderRadius: 4, marginBottom: 4, opacity: used.has(i) ? .55 : 1, background: '#fff'}}>
-              <Mi n="drag_indicator" s={16}/><Mi n={x.icon} s={16}/><span style={{flex: 1}}>{x.label}</span>{used.has(i) ? <Mi n="check_circle" s={16}/> : <span className="chip">nuovo</span>}
+            <div key={x.name} style={{display: 'flex', alignItems: 'center', gap: 6, padding: '5px 8px', border: '1px solid #e1e3ea', borderRadius: 4, opacity: used.has(i) ? .5 : 1, background: '#fff', whiteSpace: 'nowrap'}}>
+              <Mi n={x.icon} s={16}/>{x.label}{used.has(i) ? <Mi n="check_circle" s={14}/> : <span className="chip">nuovo</span>}
             </div>))}
         </div>
       </div>
-    </Shell>
+      </div>
+    </Central>
   );
 }

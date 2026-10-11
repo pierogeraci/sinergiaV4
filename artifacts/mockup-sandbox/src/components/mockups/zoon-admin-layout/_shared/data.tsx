@@ -66,3 +66,18 @@ export const FieldBox = ({fl, sel, onClick, handle}: {fl: Fld; sel?: boolean; on
     {handle && <span className="mi" style={{position: 'absolute', right: -1, top: '50%', marginTop: -10, fontSize: 18, color: '#e8622c', cursor: 'ew-resize', background: '#fff', borderRadius: 4}}>drag_indicator</span>}
   </div>
 );
+// Central-area shell: the Admin already provides top bar and left entity drawer, so only the content area is designed.
+export const Central = ({title, children, actions}: {title: string; children: React.ReactNode; actions?: React.ReactNode}) => (
+  <div className="al" style={{height: '100vh'}}>
+    <div style={{flex: 1, minHeight: 0, display: 'flex'}}>
+      <div style={{width: 14, background: '#eceef3', borderRight: '1px solid #dcdfe7', display: 'grid', placeItems: 'start center', paddingTop: 14, color: '#666'}} title="Drawer entità (già presente)"><Mi n="chevron_right" s={14}/></div>
+      <div style={{flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column'}}>
+        <div style={{padding: '10px 20px', display: 'flex', alignItems: 'center', gap: 12, borderBottom: '1px solid #eceef3'}}>
+          <div style={{flex: 1}}><div style={{fontWeight: 500, fontSize: 16}}>{title}</div><div style={{fontSize: 12, color: '#777'}}>Layout · ultima modifica 11/10/2026 11:20 · admin · <span className="chip">Salvato</span></div></div>
+          {actions}
+        </div>
+        <div style={{flex: 1, minHeight: 0, display: 'flex'}}>{children}</div>
+      </div>
+    </div>
+  </div>
+);
