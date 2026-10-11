@@ -10,3 +10,6 @@ Colonne di audit nelle liste: opt-in per entità con flag nullable `showAuditCol
 I payload delle form possono includere le quattro property virtuali oltre ai campi persistiti. Nei test, non usare il numero totale degli elementi come unica asserzione: controllare i campi di business per nome/ID e verificare separatamente i campi virtuali.
 **Why:** asserzioni a conteggio fisso nei test di payload e di ereditarietà sono risultate fragili quando i campi virtuali di audit entrano nel payload.
 **How to apply:** quando si verifica `EntityFormPayload` o l’ereditarietà, distinguere campi persistiti e virtuali; mantenere le asserzioni di persistenza separate da quelle di esposizione.
+
+Collaudo colonne audit: provare su un'entità che ha una scheda lista nel Client (es. `progetto`), non su `pa`. Ogni salvataggio Admin di un'entità pubblicata crea una nuova versione, anche per il solo ripristino del flag.
+**Why:** `pa` non ha scheda Client; il toggle e il ripristino generano versioni aggiuntive.
