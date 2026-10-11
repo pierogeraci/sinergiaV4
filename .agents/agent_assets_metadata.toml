@@ -770,3 +770,17 @@ mtime_ms = 1791724172374
 storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/75000d62-70f6-456b-8214-46a79756809d/64392ba8-7bdf-400c-bfd9-db1a3960864e"
 storage_version_token = "1791724248640272"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "3FwB2X-XeNaokXN8Btntv"
+uri = "file://sinergia-infra/linux/out/aggiornamento-rocky-20261011T130830Z/download/ricomponi-update.sh"
+type = "unspecified"
+title = "Script per ricomporre e verificare lo ZIP"
+description = "Scaricalo insieme alle 6 parti, estrai tutte le parti nella stessa cartella, poi esegui bash ricomponi-update.sh."
+logical_id = "d55d8b9e-074c-4877-9df5-9464a27c26e5"
+content_hash = "sha256:9110665f2813a2d3a35e1fa32c327c842e7472b22a43248b906fc3952e13b356"
+size = 594
+mtime_ms = 1791725077328
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/d55d8b9e-074c-4877-9df5-9464a27c26e5/430f365d-dff6-4a63-8913-6e407483d423"
+storage_version_token = "1791725081147915"
+content_type = "application/octet-stream"
