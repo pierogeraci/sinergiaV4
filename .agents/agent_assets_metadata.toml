@@ -658,3 +658,17 @@ mtime_ms = 1791717715145
 storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/1381d268-fc44-4baf-9b13-05d0fa03beeb/4ac4bc95-9bc2-4830-b6c5-8586a456988c"
 storage_version_token = "1791717716408467"
 content_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
+[[outputs]]
+id = "ouEtI5Xoo15CJef0wxKk9"
+uri = "file://deliverables/Proposte_grafiche_lista_multi_entita.docx"
+type = "word_document"
+title = "Proposte grafiche lista multi-entità"
+description = "Tre proposte grafiche per la lista centrale del Client, con vantaggi, svantaggi e raccomandazione."
+logical_id = "638b3ba8-4a2a-4b77-a1e5-a4648547848e"
+content_hash = "sha256:8b22631561f7199244d0604382e88f1422d7766196b628d0501d595b55d8d9cc"
+size = 205651
+mtime_ms = 1791719282973
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/638b3ba8-4a2a-4b77-a1e5-a4648547848e/90500af1-1daa-4fa5-96ab-53830a2c8dc3"
+storage_version_token = "1791719285922396"
+content_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
