@@ -23,3 +23,7 @@ layout locali cancellerebbe personalizzazioni non correlate al cambio base.
 
 **How to apply:** distinguere l'eredità dei campi dall'eredità di configurazioni
 autorizzative; non introdurre concessioni automatiche per rendere visibile un nuovo campo.
+
+`defaultLayoutId` null nella richiesta di update significa «Nessuno», non «invariato»: il PUT è completo e
+l'Admin rimanda sempre il valore. Nei test di cambio base la richiesta deve inviare il layout già associato.
+**Why:** un test del 9/10 pretendeva il ripristino silenzioso, in conflitto con la regola successiva del layout.

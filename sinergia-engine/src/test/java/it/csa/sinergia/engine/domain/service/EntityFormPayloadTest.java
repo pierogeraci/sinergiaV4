@@ -2,6 +2,7 @@ package it.csa.sinergia.engine.domain.service;
 
 import it.csa.sinergia.engine.domain.model.*;
 import it.csa.sinergia.engine.domain.utils.EntityFormPayload;
+import it.csa.sinergia.engine.domain.utils.SystemProperties;
 import org.bson.types.ObjectId;
 import org.junit.jupiter.api.Test;
 import java.util.*;
@@ -51,7 +52,10 @@ class EntityFormPayloadTest {
         parent.setProperties(List.of(child));
         entity.setStructuredProperties(new ArrayList<>(List.of(parent)));
 
-        var payload = EntityFormPayload.build(entity);
+        var all = EntityFormPayload.build(entity);
+        // Le quattro property di audit virtuali si aggiungono ai campi di business.
+        assertEquals(4, all.stream().filter(f -> SystemProperties.isSystemName((String) f.get("name"))).count());
+        var payload = all.stream().filter(f -> !SystemProperties.isSystemName((String) f.get("name"))).toList();
         assertEquals(2, payload.size());
         assertEquals("structure", payload.get(0).get("type"));
         assertEquals("Recapiti", payload.get(0).get("labelIt"));
@@ -80,7 +84,11 @@ class EntityFormPayloadTest {
         parent.setName("contactDetails");
         parent.setProperties(List.of());
         entity.setStructuredProperties(new ArrayList<>(List.of(parent)));
-        assertEquals("contactDetails", EntityFormPayload.build(entity).get(0).get("name"));
-        assertTrue(EntityFormPayload.build(new SinergiaEntity()).isEmpty());
+        assertTrue(EntityFormPayload.build(entity).stream()
+                .anyMatch(f -> "contactDetails".equals(f.get("name")) && "structure".equals(f.get("type"))));
+        // Un'entità vuota espone comunque solo le quattro property di audit.
+        assertTrue(EntityFormPayload.build(new SinergiaEntity()).stream()
+                .allMatch(f -> SystemProperties.isSystemName((String) f.get("name"))));
+        assertEquals(4, EntityFormPayload.build(new SinergiaEntity()).size());
     }
 }

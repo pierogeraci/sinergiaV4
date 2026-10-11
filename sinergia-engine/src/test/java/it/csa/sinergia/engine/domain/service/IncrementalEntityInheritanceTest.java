@@ -70,7 +70,7 @@ class IncrementalEntityInheritanceTest {
         IncrementalEntityInheritance.align(changed, incoming, replacement);
         assertEquals(3, changed.getProperties().size());
         assertEquals(1, changed.getStructuredProperties().size());
-        assertEquals(5, EntityFormPayload.build(changed).size());
+        assertEquals(5, businessFields(changed));
         assertEquals(contacts.getId(), changed.getStructuredProperties().get(0).getProperties().get(0).getStructuredId());
         IncrementalEntityInheritance.align(changed, changed, replacement);
         assertEquals(3, changed.getProperties().size());
@@ -133,6 +133,13 @@ class IncrementalEntityInheritanceTest {
         assertEquals(3, request.getProperties().size());
         assertEquals(flat.getId(), request.getProperties().get(2).getId());
         assertEquals(flat.getStructuredId(), request.getProperties().get(2).getStructuredId());
-        assertEquals(4, EntityFormPayload.build(request).size());
+        assertEquals(4, businessFields(request));
+    }
+
+    /** Campi del payload Client esclusi i quattro campi di audit virtuali. */
+    static long businessFields(SinergiaEntity entity) {
+        return EntityFormPayload.build(entity).stream()
+                .filter(f -> !it.csa.sinergia.engine.domain.utils.SystemProperties.isSystemName((String) f.get("name")))
+                .count();
     }
 }

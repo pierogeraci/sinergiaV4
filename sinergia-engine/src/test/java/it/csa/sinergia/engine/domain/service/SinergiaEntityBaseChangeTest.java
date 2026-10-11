@@ -140,7 +140,7 @@ class SinergiaEntityBaseChangeTest {
         assertTrue(descendants(b).containsAll(List.of(current.getId(), child)));
         assertTrue(properties.get(g.getId()).getEntityIds().contains(current.getId()));
         assertTrue(properties.get(g.getProperties().get(0).getId()).getEntityIds().contains(current.getId()));
-        assertEquals(5, EntityFormPayload.build(current).size());
+        assertEquals(5, businessFields(current));
         verify(events, times(2)).publishAndPersist(any(RegisterSinergiaEntityEvent.class));
         int count = documents.size();
         service.update(current, "tenant", "admin");
@@ -252,6 +252,8 @@ class SinergiaEntityBaseChangeTest {
         SinergiaEntity request = entity("PA");
         request.setId(local.getId());
         request.setParentId(base.getId());
+        // Come l'Admin, la richiesta rimanda il layout già associato: null significherebbe «Nessuno».
+        request.setDefaultLayoutId(layout.getId());
         request.setPermissions(new ArrayList<>());
         request.setLayouts(new ArrayList<>());
         request.setTemplateHtml(null);
