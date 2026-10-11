@@ -115,3 +115,4 @@
 - [Proprietà di audit virtuali](virtual-audit-properties.md) — id fissi, non persistite; omonima reale vince; i test payload distinguono i 4 campi virtuali.
 - [Collaudo e2e lookup](e2e-weakref-lookup.md) — header identità admin in auth local, colonne solo con una entità, multipli con add/remove, navigazione a stato.
 - [Sola lettura item in cartella](item-readonly-config-vs-folder.md) — causa = policy entità (ruolo ristretto con permesso di scrittura), non il Client; filtro latestVersion+endDate null.
+- [Proposte grafiche in attesa di verifica](ui-proposals-pending-review.md) — conservare mockup lista multi-entità Client e gestione layout Admin; implementare solo dopo l'indicazione successiva dell'utente.
