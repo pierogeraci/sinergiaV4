@@ -123,9 +123,19 @@ opportunamente oscurati. Non inserire token, password o altri segreti.
 | LAY-04 | parziale | Replit locale, 10/10/2026 | Con `layoutSubject`, desktop e tablet mostrano la disposizione associata. Sul viewport mobile sono visibili solo `Tipo Soggetto` e `Provenienza`; i layout hanno la configurazione `mobile` vuota. [Desktop](../screenshots/layout-task-62-pa-lay04-client-desktop.png) · [Tablet](../screenshots/layout-task-62-pa-lay04-client-tablet.png) · [Mobile](../screenshots/layout-task-62-pa-lay04-client-mobile.png) |
 | LAY-05 | superato | Replit locale, 10/10/2026 | Con `layoutSubject` associato, salvare il colore icona `#336699` lascia invariata l'associazione; confermato dopo il salvataggio. Il colore è stato riportato a null. [Screenshot](../screenshots/layout-task-62-pa-lay05-layout-preserved.png) |
 | LAY-06 | superato | Replit locale, 10/10/2026 | «Nessuno» resta selezionato nell'Admin; il Client applica il primo layout disponibile (`layoutPa`). [Admin](../screenshots/layout-task-62-pa-lay06-admin-none.png) · [Client](../screenshots/layout-task-62-pa-lay06-client-fallback.png) |
-| LAY-07 | non eseguito (fuori ambito) | — | Il Task 62 richiedeva LAY-01–LAY-06; la prova negativa con un layout di un'altra entità resta da eseguire. |
+| LAY-07 | superato | Replit locale, 11/10/2026 | Con due entità isolate `layoutTask65A` e `layoutTask65B` (senza padre, in bozza, ciascuna con un solo layout proprio), la select Admin di A propone solo «Nessuno» e `layout65A`; quella di B solo «Nessuno» e `layout65B`. [Admin A](../screenshots/layout-task-65-lay07-admin-options-A.png) · [Admin B](../screenshots/layout-task-65-lay07-admin-options-B.png). Via API, `PUT /api/sinergiaentity/{A}` con `defaultLayoutId` = layout di B restituisce HTTP 409 `BUSINESS_RULE_VIOLATION_INVALID_DEFAULT_LAYOUT`; lo stesso vale per un id inesistente. Rilette A e B, entrambe risultano identiche a prima della richiesta (A conserva `layout65A` come associato, nessun riferimento estraneo, layout invariati). |
 
 ### Dettagli dell'esecuzione
+
+- LAY-07 (Task 65): l'associazione valida di A a `layout65A` è stata accettata
+  (200) come base di confronto. Un primo tentativo di creare le entità con
+  l'entità padre `personalDetails` è stato scartato: ereditavano il layout
+  condiviso `layoutSubject`; le due entità eliminate (204) sono state ricreate
+  senza padre. A fine prova anche `layoutTask65A` e `layoutTask65B` sono state
+  eliminate (204) e `layoutSubject` dell'entità padre non è stato modificato. Non
+  sono stati toccati entità, layout o flag condivisi. Non è stato verificato il
+  contenuto della raccolta delle relazioni layout-entità, solo la rilettura
+  tramite API.
 
 - Per i casi Client è stata usata l'entità `pa`; al termine la versione corrente
   è `6aca79c86a87c65653767a0b`. I layout associati sono `layoutPa`
