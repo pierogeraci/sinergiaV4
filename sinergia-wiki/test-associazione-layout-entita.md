@@ -115,15 +115,43 @@ corrotta.
 Compilare una riga per ciascun caso, allegando screenshot o risposta API
 opportunamente oscurati. Non inserire token, password o altri segreti.
 
-| Caso | Esito (superato/fallito/non eseguito) | Ambiente e data | Evidenza / anomalia |
+| Caso | Esito (superato/parziale/fallito/non eseguito) | Ambiente e data | Evidenza / anomalia |
 | --- | --- | --- | --- |
-| LAY-01 |  |  |  |
-| LAY-02 |  |  |  |
-| LAY-03 |  |  |  |
-| LAY-04 |  |  |  |
-| LAY-05 |  |  |  |
-| LAY-06 |  |  |  |
-| LAY-07 |  |  |  |
+| LAY-01 | superato | Replit locale, 10/10/2026 | Per `pa` la select mostra `layoutPa`, `layoutSubject` e «Nessuno». [Screenshot](../screenshots/layout-task-62-pa-lay01-options.png) |
+| LAY-02 | superato | Replit locale, 10/10/2026 | `layoutPa` resta selezionato dopo il salvataggio e il ricaricamento; PUT 200. [Screenshot](../screenshots/layout-task-62-pa-restored-layoutPa.png) |
+| LAY-03 | superato | Replit locale, 10/10/2026 | `layoutSubject` sostituisce `layoutPa`, resta selezionato dopo il ricaricamento e la sincronizzazione Client termina con esito positivo; PUT 200. [Screenshot](../screenshots/layout-task-62-pa-lay03-associated-second.png) |
+| LAY-04 | parziale | Replit locale, 10/10/2026 | Con `layoutSubject`, desktop e tablet mostrano la disposizione associata. Sul viewport mobile sono visibili solo `Tipo Soggetto` e `Provenienza`; i layout hanno la configurazione `mobile` vuota. [Desktop](../screenshots/layout-task-62-pa-lay04-client-desktop.png) · [Tablet](../screenshots/layout-task-62-pa-lay04-client-tablet.png) · [Mobile](../screenshots/layout-task-62-pa-lay04-client-mobile.png) |
+| LAY-05 | superato | Replit locale, 10/10/2026 | Con `layoutSubject` associato, salvare il colore icona `#336699` lascia invariata l'associazione; confermato dopo il salvataggio. Il colore è stato riportato a null. [Screenshot](../screenshots/layout-task-62-pa-lay05-layout-preserved.png) |
+| LAY-06 | superato | Replit locale, 10/10/2026 | «Nessuno» resta selezionato nell'Admin; il Client applica il primo layout disponibile (`layoutPa`). [Admin](../screenshots/layout-task-62-pa-lay06-admin-none.png) · [Client](../screenshots/layout-task-62-pa-lay06-client-fallback.png) |
+| LAY-07 | non eseguito (fuori ambito) | — | Il Task 62 richiedeva LAY-01–LAY-06; la prova negativa con un layout di un'altra entità resta da eseguire. |
+
+### Dettagli dell'esecuzione
+
+- Per i casi Client è stata usata l'entità `pa`; al termine la versione corrente
+  è `6aca79c86a87c65653767a0b`. I layout associati sono `layoutPa`
+  (`6ac88a5c980959629e370777`, primo) e `layoutSubject`
+  (`6ac95b3a8074772498560347`, secondo). La ricerca globale Client per
+  `PA Italiane` ha restituito tre item; ne è stato aperto uno senza modificarlo.
+  I valori dei campi sono oscurati negli screenshot. La visibilità nel catalogo
+  Client è rimasta disattivata; non è stata modificata.
+- Entrambi i layout hanno posizioni configurate sotto `laptop`, mentre gli
+  array `mobile`, `tablet` e `desktop` sono vuoti. Desktop e tablet rendono la
+  disposizione di `layoutSubject`; sul viewport mobile sono apparse solo le
+  prime due proprietà. Il caso LAY-04 è quindi parziale e richiede una decisione
+  sul comportamento mobile quando manca una configurazione specifica.
+- Per LAY-05 il colore è stato cambiato temporaneamente in `#336699`; la
+  risposta Admin ha mantenuto `layoutSubject`. Il colore è stato riportato a
+  null. Per LAY-06, con `defaultLayoutId` nullo, il Client ha mostrato
+  `layoutPa`; infine l'associazione `layoutPa` è stata ripristinata. L'ultima
+  sincronizzazione risulta completata; workflow, stato di pubblicazione,
+  ricercabilità, creabilità e visibilità nel catalogo sono rimasti invariati.
+- La prima candidata, `prova` (`6ac95703807477249855c6c9`), non era
+  pubblicabile: `workflows: []`, `defaultWorkflowId: null` e HTTP 409
+  `BUSINESS_RULE_VIOLATION_MISSING_WORKFLOW`. Non è stato creato né associato un
+  workflow per aggirare il prerequisito. `prova` è rimasta in bozza con il
+  layout predefinito nullo, il colore e i flag originali ripristinati; il layout
+  `layoutTask62_20261010` è rimasto come fixture. Nessun item è stato creato
+  durante il collaudo.
 
 ## Criterio di accettazione
 

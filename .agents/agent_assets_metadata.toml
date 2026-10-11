@@ -462,3 +462,157 @@ mtime_ms = 1791530679427
 storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/f2b46f15-1ff0-4c12-aef0-f473cdebbc06/084cc8b2-d84c-4a6c-a521-4988847c6140"
 storage_version_token = "1791530704770343"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "tKw_o40Ic1V1Jg6ffXQCz"
+uri = "file://screenshots/layout-task-62-admin-lay01-options.png"
+type = "image"
+title = "LAY-01 — Opzioni layout"
+description = "La select Admin mostra i due layout dell’entità di prova e “Nessuno”."
+logical_id = "87a01de3-92e2-44ad-af9c-6fb3748397f2"
+content_hash = "sha256:c3f80cfcefba69ac9a439ba3965ec94271bda559201d23f49c23acbd54abba30"
+size = 63279
+mtime_ms = 1791647021319
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/87a01de3-92e2-44ad-af9c-6fb3748397f2/531ad001-a847-4942-896d-6f3f9f1fcc8f"
+storage_version_token = "1791647646828299"
+content_type = "image/png"
+
+[[outputs]]
+id = "wdQRyg6acn3NkUSQPBz49"
+uri = "file://screenshots/layout-task-62-admin-lay02-associated-first.png"
+type = "image"
+title = "LAY-02 — Primo layout associato"
+description = "Il primo layout resta selezionato dopo salvataggio e ricaricamento."
+logical_id = "49a6f049-43a3-4da7-859f-7f487f3fc73e"
+content_hash = "sha256:9f2467ad40861b4d67ef964e77493cadb3adf50e50b2acdd74026c10b6381f98"
+size = 63511
+mtime_ms = 1791647024906
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/49a6f049-43a3-4da7-859f-7f487f3fc73e/241710a9-2d96-4396-9b2b-1ca98d71d600"
+storage_version_token = "1791647647444446"
+content_type = "image/png"
+
+[[outputs]]
+id = "oq5QvmeHQMOu-OWwwGOiG"
+uri = "file://screenshots/layout-task-62-admin-lay03-associated-second.png"
+type = "image"
+title = "LAY-03 — Secondo layout associato"
+description = "Il secondo layout resta selezionato dopo salvataggio e ricaricamento."
+logical_id = "52382bf6-9415-4399-9c06-72ea81eae16f"
+content_hash = "sha256:2ae8919138f36f24b358150b51b29df418281cb01d9ad68ae1410aeb8164b6d5"
+size = 64255
+mtime_ms = 1791647028360
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/52382bf6-9415-4399-9c06-72ea81eae16f/d7bb958d-28ee-41f8-a544-3e491d6b0fa9"
+storage_version_token = "1791647647948841"
+content_type = "image/png"
+
+[[outputs]]
+id = "4vqIauhUYB0-G1SqZxdAw"
+uri = "file://screenshots/layout-task-62-lay04-blocked-workflow.png"
+type = "image"
+title = "LAY-04 — Pubblicazione bloccata"
+description = "Prova documentale del rifiuto di pubblicazione per workflow mancante."
+logical_id = "4672fd8e-07fb-432f-8dc6-d7414c26d6cd"
+content_hash = "sha256:d1d91d4f7ae2f4fe256f4f0577c18b4b886b113e41402d71aecf4cddb7fb61a2"
+size = 68342
+mtime_ms = 1791647538555
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/4672fd8e-07fb-432f-8dc6-d7414c26d6cd/38aad8e3-5f7e-43a1-8c52-b0135b65aa18"
+storage_version_token = "1791647648585647"
+content_type = "image/png"
+
+[[outputs]]
+id = "-zFUZ51br7St-IdTq7lAQ"
+uri = "file://screenshots/layout-task-62-admin-lay05-unrelated-save.png"
+type = "image"
+title = "LAY-05 — Salvataggio non correlato"
+description = "Il layout associato resta invariato dopo la modifica del colore."
+logical_id = "104cb737-7d39-4f78-af93-2ce50d4d5c5e"
+content_hash = "sha256:61e56429279b96bad3c2d8100b853d650e475bc4214bb971147d3416b62e90ef"
+size = 65018
+mtime_ms = 1791647535313
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/104cb737-7d39-4f78-af93-2ce50d4d5c5e/6ba45bea-dec3-478a-93d9-8896c1cf0774"
+storage_version_token = "1791647649072495"
+content_type = "image/png"
+
+[[outputs]]
+id = "rQgoX2G_2wR0h7lu3CPNO"
+uri = "file://screenshots/layout-task-62-admin-lay06-none.png"
+type = "image"
+title = "LAY-06 — Nessuno nell’Admin"
+description = "La scelta “Nessuno” resta salvata nell’Admin; il controllo Client è bloccato."
+logical_id = "2179e77a-122c-4748-94bc-ca6f673af632"
+content_hash = "sha256:0db2eb3bf795c68d62143cbc5fa13426e5150369cd6ce2b0ea218bf8c888cdca"
+size = 64125
+mtime_ms = 1791647541925
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/2179e77a-122c-4748-94bc-ca6f673af632/35b450ab-dfce-4db0-a566-027e5c5d2365"
+storage_version_token = "1791647649759525"
+content_type = "image/png"
+
+[[outputs]]
+id = "_D4O-wlJLcI9xI6qrzLi9"
+uri = "file://sinergia-wiki/test-associazione-layout-entita.md"
+type = "text"
+title = "Esiti LAY-01–LAY-06"
+description = "Rapporto del collaudo Admin e Client con esiti, note e collegamenti alle schermate."
+logical_id = "e49234f7-32db-4f7b-957d-0f4b181d194a"
+content_hash = "sha256:e00cd6c7524997618af6eb2bd7ad6088fb2f850e6bbeb5a5a132404384a58ca7"
+size = 8957
+mtime_ms = 1791654590114
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/e49234f7-32db-4f7b-957d-0f4b181d194a/df3c2ca6-e30d-4481-a080-02ea9544b507"
+storage_version_token = "1791654632984129"
+content_type = "text/markdown"
+
+[[outputs]]
+id = "9JaSCsGfVCT0rllLcqShq"
+uri = "file://screenshots/layout-task-62-pa-lay04-client-desktop.png"
+type = "image"
+title = "LAY-04 — Desktop"
+description = "Layout personalizzato visualizzato nel Client su desktop."
+logical_id = "22932a4c-9566-41c5-ae52-37684a97a12f"
+content_hash = "sha256:802bed571cc0704502743ebf3dc49263e1faae85641f1b97ea6f941d91ffb671"
+size = 49080
+mtime_ms = 1791653896602
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/22932a4c-9566-41c5-ae52-37684a97a12f/d21b5df5-3ac3-44e4-8a26-d03655a3d96c"
+storage_version_token = "1791654633559952"
+content_type = "image/png"
+
+[[outputs]]
+id = "jgMZHdcPRfk8WbdqcyHlf"
+uri = "file://screenshots/layout-task-62-pa-lay04-client-tablet.png"
+type = "image"
+title = "LAY-04 — Tablet"
+description = "Layout personalizzato visualizzato nel Client su tablet."
+logical_id = "cc98d977-7530-4ca5-9340-3badb1a1a624"
+content_hash = "sha256:320a3758085a31d4d300c127aae9925d51d1f8b3ff28991218f77aa270763e70"
+size = 48401
+mtime_ms = 1791653897952
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/cc98d977-7530-4ca5-9340-3badb1a1a624/2eb15517-0f0d-49f9-a6e2-64ddd609f935"
+storage_version_token = "1791654634088027"
+content_type = "image/png"
+
+[[outputs]]
+id = "crjlBchoc6SGXG8QnEH3K"
+uri = "file://screenshots/layout-task-62-pa-lay04-client-mobile.png"
+type = "image"
+title = "LAY-04 — Mobile (esito parziale)"
+description = "Sul viewport mobile compaiono solo Tipo Soggetto e Provenienza."
+logical_id = "09ecd543-79bf-4925-a774-351a0892e051"
+content_hash = "sha256:22bd63c3d600f519bccb062607329952fabd53efd06baf13b920c5185b1f47b8"
+size = 28898
+mtime_ms = 1791653899320
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/09ecd543-79bf-4925-a774-351a0892e051/e2706851-d029-40a4-867d-4858875aa15e"
+storage_version_token = "1791654634716107"
+content_type = "image/png"
+
+[[outputs]]
+id = "_UAeICYUqbShm98WtIk9n"
+uri = "file://screenshots/layout-task-62-pa-restored-layoutPa.png"
+type = "image"
+title = "Configurazione ripristinata"
+description = "Admin: layoutPa selezionato e sincronizzazione Client disponibile."
+logical_id = "56e4680e-bc96-48b3-9bf0-ab50c189ab05"
+content_hash = "sha256:672b3aecb809b95759e4dcb74c0269772e5b07745a9565680d1b872471f586cf"
+size = 59799
+mtime_ms = 1791654515449
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/56e4680e-bc96-48b3-9bf0-ab50c189ab05/709b3686-54cb-4952-bb48-780352d8ff8d"
+storage_version_token = "1791654635221052"
+content_type = "image/png"
