@@ -10,15 +10,15 @@ LIMIT = 90 * 1024 * 1024
 REASSEMBLE = """#!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")"
-target=sinergia-rocky-code-update.zip
-for part in sinergia-rocky-code-update.zip.part*.sha256; do
+target=ARCHIVE_NAME
+for part in ARCHIVE_NAME.part*.sha256; do
   [[ -f "$part" ]] || { echo "Parti mancanti." >&2; exit 1; }
   sha256sum -c "$part"
 done
-[[ $(find . -maxdepth 1 -name 'sinergia-rocky-code-update.zip.part[0-9][0-9]' | wc -l) -eq PART_COUNT ]] || {
+[[ $(find . -maxdepth 1 -name 'ARCHIVE_NAME.part[0-9][0-9]' | wc -l) -eq PART_COUNT ]] || {
   echo "Numero di parti non corretto." >&2; exit 1;
 }
-cat sinergia-rocky-code-update.zip.part[0-9][0-9] > "$target.tmp"
+cat ARCHIVE_NAME.part[0-9][0-9] > "$target.tmp"
 mv "$target.tmp" "$target"
 sha256sum -c "$target.sha256"
 echo "ZIP unico ricomposto e verificato. Ora: unzip $target"
@@ -29,20 +29,23 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--guide", default="docs/aggiornamento-codice-rocky.html",
+                        help="guida dentro la cartella estratta")
     args = parser.parse_args()
     args.output.mkdir()
     count = math.ceil(args.archive.stat().st_size / LIMIT)
     if count > 99:
         raise ValueError("Troppe parti")
     checksum = args.archive.with_name(args.archive.name + ".sha256").read_text()
-    script = REASSEMBLE.replace("PART_COUNT", str(count))
+    script = REASSEMBLE.replace("PART_COUNT", str(count)).replace("ARCHIVE_NAME", args.archive.name)
+    folder = args.archive.name.removesuffix(".zip")
     instruction = (
         f"Scaricare tutte le {count} parti ZIP nella stessa directory privata del server.\\n"
         "Estrarre tutte le parti: for f in sinergia-update-parte-*.zip; do unzip -o \"$f\"; done\\n"
         "Eseguire: bash ricomponi-update.sh\\n"
-        "Viene creato sinergia-rocky-code-update.zip con checksum verificato.\\n"
-        "Estrarre: unzip sinergia-rocky-code-update.zip\\n"
-        "Poi seguire docs/aggiornamento-codice-rocky.html dentro sinergia-rocky-code-update.\\n"
+        f"Viene creato {args.archive.name} con checksum verificato.\\n"
+        f"Estrarre: unzip {args.archive.name}\\n"
+        f"Poi seguire {args.guide} dentro {folder}.\\n"
         "Non eseguire la procedura di aggiornamento finché mancano parti o fallisce un checksum.\\n"
     ).replace("\\n", "\n")
     with args.archive.open("rb") as source:

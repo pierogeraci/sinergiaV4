@@ -122,3 +122,18 @@ nella patch completa introduce un ulteriore guasto durante il recupero.
 **How to apply:** verificare esplicitamente la compatibilità con l'artefatto
 originale e rendere autonome le operazioni nuove della riparazione. Rifiutare
 una dipendenza incompatibile prima di fermare servizi.
+
+## Aggiornamenti con modifica di schema
+
+Ogni nuova differenza di schema rispetto alla versione installata va aggiunta
+al manifest delle correzioni con una sonda che riconosca sia lo stato «da
+applicare» sia quello «già applicato»; uno stato diverso deve bloccare prima
+di fermare i servizi. Gli script dentro un pacchetto verificato file per file
+non devono generare `__pycache__` (importare moduli fratelli rompe il --check).
+
+**Why:** l'utente ha chiesto un unico ZIP che faccia backup, correzione dello
+schema, verifica dell'assenza di perdita di dati e aggiornamento dei build; il
+primo --check falliva per il bytecode scritto accanto agli script.
+
+**How to apply:** il confronto dati usa righe+md5 per tabella e sequenze; il
+ripristino rinomina i database correnti invece di cancellarli.

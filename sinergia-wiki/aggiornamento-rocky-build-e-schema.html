@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="generator" content="Sinergia — generazione documentale da Markdown">
+<title>Aggiornamento di Sinergia su Rocky: build, backup e schema · Wiki Sinergia</title>
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light;--ink:#20344a;--accent:#24618b;--line:#dce5ec}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;background:#f3f6f9;color:var(--ink);font:16px/1.7 system-ui,sans-serif}
+a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:3px}
+a:focus-visible,summary:focus-visible{outline:3px solid #267ba8;outline-offset:4px}
+.skip{position:absolute;left:12px;top:-70px;background:white;padding:8px}.skip:focus{top:8px}
+header{background:#17364f;color:white;padding:22px 32px}header a{color:white}
+.brand{font-size:22px;font-weight:700;text-decoration:none}
+.edition{font-size:13px;opacity:.85;margin-left:16px}
+.layout{display:grid;grid-template-columns:280px minmax(0,1fr);max-width:1500px;margin:auto}
+aside{padding:28px 22px;border-right:1px solid var(--line)}
+aside details{position:sticky;top:24px}aside summary{cursor:pointer;font-weight:700}
+aside ul{padding:0;list-style:none;margin:12px 0}aside a{display:block;padding:7px 10px;
+line-height:1.4;font-size:14px;text-decoration:none;border-radius:5px}
+aside a[aria-current=page]{background:#e0ebf4;font-weight:700}
+main{min-width:0;background:white;margin:24px;padding:36px 44px;border-radius:8px}
+.format{font-size:13px;border-bottom:1px solid var(--line);padding-bottom:14px;color:#526a7d}
+.toc{background:#f3f7fb;padding:18px 24px;border-radius:6px;margin:24px 0}
+.toc summary{font-weight:700;cursor:pointer}.toc ul{margin:8px 0;padding-left:20px}
+h1{font-size:34px;line-height:1.25;margin:28px 0}h2{font-size:25px;line-height:1.4;
+margin-top:42px;border-top:1px solid var(--line);padding-top:24px}
+h3{font-size:20px;margin-top:30px}h4{font-size:17px}
+img{max-width:100%;height:auto}p,li,td,th{overflow-wrap:anywhere}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:20px 0}
+th,td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+th{background:#edf3f8}tr:nth-child(even){background:#fafcfe}
+.table-wrap{overflow-x:auto;margin:20px 0}.table-wrap table{margin:0;min-width:540px}
+code{font: .9em ui-monospace,Consolas,monospace;background:#edf2f6;padding:2px 5px}
+pre{background:#172c40;color:#eef4fa;padding:20px;border-radius:6px;overflow:auto;
+font-size:13px;line-height:1.6}pre code{background:none;padding:0;font-size:inherit}
+blockquote{border-left:4px solid var(--accent);margin:24px 0;padding:4px 20px;background:#f3f7fb}
+.diagram-source{font-size:13px;color:#526a7d;margin-bottom:-12px}
+footer{font-size:13px;color:#526a7d;border-top:1px solid var(--line);padding-top:20px;margin-top:40px}
+@media(max-width:850px){.layout{display:block}aside{border-right:0;border-bottom:1px solid var(--line)}
+aside details{position:static}main{margin:0;padding:24px}header{padding:18px 24px}
+.edition{display:block;margin:4px 0 0}h1{font-size:28px}.toc{padding:14px}}
+@media print{header,aside,.format,.toc,.skip{display:none}.layout{display:block}
+body,main{background:white;margin:0;padding:0}a{color:inherit}h2,h3{break-after:avoid}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f3f3;color:black}
+tr,img{break-inside:avoid}.table-wrap{overflow:visible}.table-wrap table{min-width:0}}
+</style>
+</head>
+<body>
+<a class="skip" href="#document-content">Salta al contenuto</a>
+<header><a class="brand" href="index.html">Sinergia · documentazione</a>
+<span class="edition">Edizione HTML · disponibile offline</span></header>
+<div class="layout">
+<aside><details open><summary>Capitoli e manuali</summary><nav aria-label="Documentazione"><ul><li><a href="index.html">Documentazione Sinergia</a></li>
+<li><a href="aggiornamento-codice-rocky.html">Aggiornamento dei servizi e delle interfacce Sinergia su Rocky</a></li>
+<li><a href="aggiornamento-rocky-build-e-schema.html" aria-current="page">Aggiornamento di Sinergia su Rocky: build, backup e schema</a></li>
+<li><a href="api-esterna-autenticazione.html">API esterna: autenticazione locale</a></li>
+<li><a href="api-esterna-guida.html">Manuale dei servizi REST Sinergia</a></li>
+<li><a href="api-esterna-integrazioni-hl7.html">Credenziali di integrazione e HL7</a></li>
+<li><a href="api-esterna-limiti.html">Limiti ed errori dell&#x27;API esterna</a></li>
+<li><a href="api-esterna-percorso-operativo.html">Percorso operativo di integrazione esterna</a></li>
+<li><a href="architettura.html">Panoramica e architettura</a></li>
+<li><a href="backup-db-rocky-per-confronto.html">Backup MongoDB e PostgreSQL Rocky per il confronto con Replit</a></li>
+<li><a href="backup-replit-riavvio.html">Backup dei database Replit per il prossimo riavvio</a></li>
+<li><a href="cambio-tipo-base-entita.html">Cambio del tipo base di un’entità esistente</a></li>
+<li><a href="cataloghi-applicazioni-engine.html">Cataloghi e applicazioni sul nuovo engine</a></li>
+<li><a href="collaudo-ripristino-replit-rocky.html">Procedura di collaudo del trasferimento Replit → Rocky</a></li>
+<li><a href="componenti.html">Componenti e flussi</a></li>
+<li><a href="controllo-endpoint-migrazione.html">Controllo degli endpoint prima di trasferire i database</a></li>
+<li><a href="esportazione-db-rocky-verso-replit.html">Esportare MongoDB e PostgreSQL da Rocky verso Replit</a></li>
+<li><a href="eventi.html">Eventi e integrazioni</a></li>
+<li><a href="file-gridfs.html">File binari e GridFS</a></li>
+<li><a href="gitops.html">GitOps e gestione dei rilasci</a></li>
+<li><a href="identita-notifiche.html">Notifiche: identità del destinatario e collaudo</a></li>
+<li><a href="importazione-rocky-replit.html">Importazione dei dati Rocky nel runtime Replit</a></li>
+<li><a href="installazione-ambienti.html">Installazione e gestione degli ambienti</a></li>
+<li><a href="installazione-rocky-linux.html">Installazione Sinergia su Rocky Linux 10.1</a></li>
+<li><a href="manuale-admin-sinergia.html">Manuale completo Admin Sinergia</a></li>
+<li><a href="manuale-api-esterna-sinergia.html">Manuale API esterna Sinergia / CSA</a></li>
+<li><a href="manuale-notifiche.html">Manuale delle notifiche Sinergia</a></li>
+<li><a href="manuale-regole.html">Manuale delle regole Java</a></li>
+<li><a href="manuale-servizi-rest.html">Manuale dei servizi REST Sinergia</a></li>
+<li><a href="manuale-sinergiadk.html">Manuale completo di SinergiaSDK</a></li>
+<li><a href="manuale-workflow-sinergia.html">Creare e utilizzare un workflow</a></li>
+<li><a href="modello-entita.html">Modello delle entità</a></li>
+<li><a href="modello-runtime.html">Istanze, gerarchie e versioni</a></li>
+<li><a href="persistenza.html">Persistenza e ricerca</a></li>
+<li><a href="regole-progetto-rest-sinergiasdk.html">Regole REST di Progetto con SinergiaSDK</a></li>
+<li><a href="riferimenti-ricerca-filtri.html">Ricerca dei record collegabili (weakreference)</a></li>
+<li><a href="riparazione-permessi-aggiornamento-rocky.html">Riparazione dei permessi dopo l&#x27;aggiornamento del codice</a></li>
+<li><a href="ripristino-db-replit-rocky.html">Ripristino dei database Replit su Rocky</a></li>
+<li><a href="sicurezza-identita.html">Identità e sicurezza</a></li>
+<li><a href="sincronizzazione-eliminazione-entita.html">Eliminazione delle entità dal catalogo Client</a></li>
+<li><a href="storico-attivita.html">Storico delle attività</a></li>
+<li><a href="sviluppo-test.html">Sviluppo e test</a></li>
+<li><a href="test-di-regressione-11102026.html">Test di regressione — 11102026</a></li>
+<li><a href="valori-disponibili-client.html">Valori disponibili nelle tendine Client</a></li>
+<li><a href="verifica-installazione-rocky.html">Verifica e accesso all&#x27;installazione Rocky Linux</a></li>
+<li><a href="workflow.html">Workflow: servizi e configurazione</a></li></ul></nav></details></aside>
+<main id="document-content">
+<p class="format">Stesso contenuto della <a href="aggiornamento-rocky-build-e-schema.md">versione Markdown</a>.
+HTML generato: aggiornare il Markdown e rigenerare entrambi i formati prima di pubblicare.</p>
+<details class="toc"><summary>In questa pagina</summary><ul><li><a href="#correzioni-di-schema-incluse">Correzioni di schema incluse</a></li>
+<li><a href="#1-preparare-lo-zip-su-replit">1. Preparare lo ZIP (su Replit)</a></li>
+<li><a href="#2-prima-di-iniziare-sul-server">2. Prima di iniziare (sul server)</a></li>
+<li><a href="#3-controlli-senza-modifiche">3. Controlli senza modifiche</a></li>
+<li><a href="#4-aggiornare">4. Aggiornare</a></li>
+<li><a href="#5-che-cosa-succede-se-qualcosa-va-storto">5. Che cosa succede se qualcosa va storto</a></li>
+<li><a href="#6-ripristino-dei-dati-solo-se-necessario">6. Ripristino dei dati (solo se necessario)</a></li>
+<li><a href="#7-dopo-laggiornamento-admin-ui">7. Dopo l&#x27;aggiornamento: Admin UI</a></li>
+<li><a href="#8-collaudo">8. Collaudo</a></li>
+<li><a href="#limiti">Limiti</a></li></ul></details>
+<article><h1 id="aggiornamento-di-sinergia-su-rocky-build-backup-e-schema">Aggiornamento di Sinergia su Rocky: build, backup e schema</h1>
+<p>Questa procedura aggiorna un server Rocky già installato con un unico ZIP,
+<code>sinergia-rocky-aggiornamento.zip</code>. Lo ZIP contiene:</p>
+<ul>
+<li>i build dei nove servizi e di Admin UI e Client UI;</li>
+<li>la correzione dello schema PostgreSQL rispetto alla versione installata;</li>
+<li>lo script che esegue backup, correzione, verifica dei dati e sostituzione dei build.</li>
+</ul>
+<p>Lo script è <code>bin/update-with-schema.py</code> e fa tutto in un'unica esecuzione, in
+quest'ordine:</p>
+<ol>
+<li>Ferma i servizi applicativi: i nove servizi e le due UI. PostgreSQL, MongoDB,
+   KIE e Business Central restano attivi.</li>
+<li>Crea il backup dei dati in <code>/opt/sinergia-NOME/backups/aggiornamento-DATA-ID/</code>:
+   - PostgreSQL: utenti e ruoli, più un dump per ogni database;
+   - MongoDB: il tenant e <code>SinergiaEngine</code>.</li>
+<li>Verifica il backup prima di cambiare qualunque cosa:
+   - MongoDB: il backup viene confrontato documento per documento con il database
+     in uso, inclusi indici e opzioni;
+   - PostgreSQL: ogni dump viene ripristinato in un database temporaneo e
+     confrontato tabella per tabella con quello in uso. Il database temporaneo
+     viene poi eliminato.</li>
+<li>Corregge lo schema. Ogni correzione gira in una transazione e solo se un
+   controllo preliminare riconosce lo stato previsto. Se la correzione è già
+   presente viene saltata. Se lo stato è diverso da quello previsto, la procedura
+   si ferma prima di fermare i servizi.</li>
+<li>Verifica che non ci sia perdita di dati, confrontando con lo stato prima della
+   correzione:
+   - in PostgreSQL, numero di righe, contenuto di ogni tabella e stato di ogni
+     sequenza devono essere identici;
+   - in MongoDB, i documenti devono coincidere con il backup.</li>
+<li>Sostituisce i build con <code>bin/update-code.py</code>, che crea anche il backup del codice.</li>
+<li>Riavvia solo i servizi che erano attivi prima dell'aggiornamento.</li>
+</ol>
+<p>Lo script non tocca configurazioni in <code>/etc/sinergia/NOME</code>, file <code>.env</code>, unità
+systemd, password, chiavi JWT, runtime Java, KIE, Business Central, Keycloak,
+SELinux, LAN e firewall. Di Admin e Client conserva l'<code>environment.json</code> già
+presente sul server.</p>
+<h2 id="correzioni-di-schema-incluse">Correzioni di schema incluse</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Correzione</th>
+<th>Effetto</th>
+<th>Rischio sui dati</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>20261010-expand-entity-date-pattern</code></td>
+<td><code>sinergia_entity.wid_cpt_ent_tab.dat_ptn</code> (formato data/ora delle proprietà delle entità) passa da 10 a 50 caratteri</td>
+<td>Nessuno: allargare la colonna non cambia i valori salvati</td>
+</tr>
+</tbody>
+</table></div>
+<p>Il controllo preliminare legge la lunghezza della colonna. Con 10 la correzione
+viene applicata, con 50 viene saltata. Con qualunque altro valore, o se la
+colonna manca, la procedura si rifiuta di proseguire.</p>
+<p>Le collection MongoDB non richiedono correzioni.</p>
+<h2 id="1-preparare-lo-zip-su-replit">1. Preparare lo ZIP (su Replit)</h2>
+<p>Compilare <code>sinergia-utils</code> (con <code>install</code>), i nove servizi e le due UI.
+Ogni log va scritto in <code>sinergia-infra/linux/out/update-build-NOME.log</code>. Usare
+Java 11 per i servizi e Java 24 per <code>sinergia-engine</code>. Poi, entro un'ora dalla
+compilazione:</p>
+<pre><code class="language-bash">python3 sinergia-infra/linux/build-update-package.py --output /tmp/stage-codice
+python3 sinergia-infra/linux/build-full-update-package.py \
+  --code-package /tmp/stage-codice/sinergia-rocky-code-update \
+  --output sinergia-infra/linux/out/aggiornamento-rocky-DATA
+</code></pre>
+<p>Il primo comando rifiuta un build vecchio, incompleto o compilato per il Java
+sbagliato. Il secondo aggiunge lo script, le correzioni di schema, il driver
+MongoDB per Node.js e questa guida. Poi controlla lo ZIP e scrive il file <code>.sha256</code>.</p>
+<p>Test della procedura su PostgreSQL 16 e MongoDB temporanei, senza toccare i
+database in uso:</p>
+<pre><code class="language-bash">python3 sinergia-infra/linux/test_update_with_schema.py -v
+</code></pre>
+<h2 id="2-prima-di-iniziare-sul-server">2. Prima di iniziare (sul server)</h2>
+<ul>
+<li>Concordare una finestra di manutenzione: i servizi restano fermi durante
+  backup, verifica e sostituzione, di solito per qualche minuto.</li>
+<li>Copiare sul server lo ZIP e il file <code>.sha256</code>.</li>
+<li>Servono <code>sudo</code>, <code>python3</code>, <code>node</code>, <code>unzip</code> e gli strumenti PostgreSQL 16
+  (<code>psql</code>, <code>pg_dump</code>, <code>pg_dumpall</code>, <code>pg_restore</code>). Sono già presenti in
+  un'installazione Rocky standard.</li>
+<li>Spazio libero: almeno tre volte la dimensione dei database PostgreSQL più
+  1 GB. Il preflight lo controlla.</li>
+</ul>
+<h2 id="3-controlli-senza-modifiche">3. Controlli senza modifiche</h2>
+<pre><code class="language-bash">umask 077
+mkdir -p "$HOME/aggiornamento-sinergia" &amp;&amp; cd "$HOME/aggiornamento-sinergia"
+sha256sum -c sinergia-rocky-aggiornamento.zip.sha256
+unzip sinergia-rocky-aggiornamento.zip
+cd sinergia-rocky-aggiornamento
+python3 bin/update-with-schema.py --check
+sudo python3 bin/update-with-schema.py --instance test --preflight
+</code></pre>
+<p>Il preflight verifica:</p>
+<ul>
+<li>installazione, unità systemd e runtime;</li>
+<li>PostgreSQL 16 e MongoDB attivi e raggiungibili;</li>
+<li>lo spazio disco.</li>
+</ul>
+<p>Poi mostra, per ogni correzione, se è <code>da-applicare</code> o <code>gia-applicata</code>. Non ferma
+servizi e non modifica dati.</p>
+<h2 id="4-aggiornare">4. Aggiornare</h2>
+<pre><code class="language-bash">sudo python3 bin/update-with-schema.py --instance test \
+  --maintenance --confirm-update test
+</code></pre>
+<p>Annotare i due percorsi stampati:</p>
+<ul>
+<li><code>BACKUP_DATI=...</code>: backup e impronte dei database. Serve per il ripristino dei dati.</li>
+<li><code>BACKUP_CODICE=...</code>: backup dei build precedenti. Serve per il rollback del codice.</li>
+</ul>
+<p>Opzioni:</p>
+<ul>
+<li><code>--leave-stopped</code>: lascia i servizi fermi alla fine, per un collaudo manuale
+  prima dell'avvio;</li>
+<li><code>--start-all</code>: avvia tutti i servizi, anche quelli che prima erano fermi;</li>
+<li><code>--timeout SECONDI</code>: attesa per l'apertura della porta di ogni servizio
+  (predefinita 240).</li>
+</ul>
+<p>Esito atteso, in sintesi:</p>
+<pre><code class="language-text">BACKUP_DATI=/opt/sinergia-test/backups/aggiornamento-...
+Servizi applicativi fermati (KIE e Business Central non toccati).
+Backup creato.
+Backup verificato: MongoDB uguale al live, PostgreSQL ripristinato e confrontato.
+Schema: 20261010-expand-entity-date-pattern applicata
+Verifica dati: righe, contenuti e sequenze PostgreSQL e documenti MongoDB identici ...
+BACKUP_CODICE=/opt/sinergia-test/backups/code-update-...
+...
+Aggiornamento completato.
+</code></pre>
+<h2 id="5-che-cosa-succede-se-qualcosa-va-storto">5. Che cosa succede se qualcosa va storto</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Momento dell'errore</th>
+<th>Stato lasciato</th>
+<th>Azione</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Preflight</td>
+<td>Nulla è cambiato</td>
+<td>Correggere la causa indicata e ripetere</td>
+</tr>
+<tr>
+<td>Backup o sua verifica</td>
+<td>Dati invariati; servizi riavviati con i build precedenti</td>
+<td>Correggere la causa (spazio, permessi) e ripetere</td>
+</tr>
+<tr>
+<td>Correzione di schema</td>
+<td>La transazione è annullata; se i dati risultano identici, servizi riavviati con i build precedenti</td>
+<td>Correggere la causa e ripetere</td>
+</tr>
+<tr>
+<td>Verifica dei dati dopo la correzione</td>
+<td>Servizi <strong>fermi</strong></td>
+<td>Ripristinare i dati (sezione 6)</td>
+</tr>
+<tr>
+<td>Sostituzione dei build</td>
+<td>Schema corretto e dati verificati; servizi <strong>fermi</strong></td>
+<td>Rollback del codice: <code>sudo python3 bin/update-code.py --instance test --maintenance --confirm-update test --rollback BACKUP_CODICE</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>La fase raggiunta è scritta in <code>state.json</code> dentro <code>BACKUP_DATI</code>. Lo schema
+allargato è compatibile anche con i build precedenti, quindi un rollback del
+solo codice non richiede di ripristinare il database.</p>
+<h2 id="6-ripristino-dei-dati-solo-se-necessario">6. Ripristino dei dati (solo se necessario)</h2>
+<pre><code class="language-bash">sudo python3 bin/update-with-schema.py --instance test \
+  --maintenance --restore-db /opt/sinergia-test/backups/aggiornamento-... \
+  --confirm-restore test
+</code></pre>
+<p>Il ripristino:</p>
+<ul>
+<li>controlla i checksum del backup e ferma i servizi applicativi;</li>
+<li>per ogni database PostgreSQL dell'istanza:</li>
+<li><strong>rinomina</strong> quello in uso (suffisso <code>_pr_ID</code>), senza cancellarlo;</li>
+<li>ricrea il database dal backup con proprietario e permessi originali;</li>
+<li>lo confronta con l'impronta presa prima della correzione;</li>
+<li>ripristina e verifica le collection MongoDB del tenant e di <code>SinergiaEngine</code>;</li>
+<li>lascia i servizi fermi e non cambia il codice.</li>
+</ul>
+<p>I database rinominati restano disponibili per un confronto. Eliminarli solo
+dopo il collaudo.</p>
+<h2 id="7-dopo-laggiornamento-admin-ui">7. Dopo l'aggiornamento: Admin UI</h2>
+<p>Nessuna configurazione nuova è obbligatoria. Dopo l'aggiornamento conviene
+conoscere queste impostazioni. Dopo ogni modifica, <strong>pubblicare</strong> di nuovo
+l'entità.</p>
+<ol>
+<li><strong>Formato data/ora.</strong> Con la colonna allargata si possono usare formati
+   completi, per esempio <code>dd/MM/yyyy HH:mm</code>. I formati esistenti restano invariati.</li>
+<li><strong>Layout dell'entità.</strong> La form del Client usa il layout associato
+   all'entità. Se non c'è, usa il primo disponibile; se non ce ne sono, nessuno.
+   Le entità esistenti non hanno ancora un layout associato.</li>
+<li><strong>Colonne di audit nelle liste.</strong> L'interruttore <strong>Mostra colonne di audit
+   nelle liste</strong> è disattivo per le entità esistenti. Le colonne sono Creato
+   il/da e Modificato il/da.</li>
+<li><strong>Cambio del tipo base.</strong> Il salvataggio aggiunge i campi mancanti e conserva
+   quelli esistenti. In caso di conflitto di nome il salvataggio viene bloccato.</li>
+<li><strong>Elenchi delle tendine.</strong> I valori già salvati restano quelli letterali.</li>
+</ol>
+<p>Al primo avvio il motore risincronizza automaticamente le entità verso il
+servizio entità. Non serve ripubblicare tutto.</p>
+<h2 id="8-collaudo">8. Collaudo</h2>
+<ul>
+<li>Login in Client UI e Admin UI. Gli indirizzi e le impostazioni restano quelli
+  di prima.</li>
+<li>Aprire un item di ogni entità principale e verificare ricerca, note e allegati.</li>
+<li>Nell'Admin, salvare una proprietà data/ora con un formato lungo (per esempio
+  <code>dd/MM/yyyy HH:mm</code>), pubblicare e verificare nel Client che compaiano data e ora.</li>
+<li>Nei log di <code>sinergia-engine</code> e <code>sinergia-entity</code> non devono comparire errori
+  di sincronizzazione:
+  <code>sudo journalctl -u sinergia-test-sinergia-entity --since "-15 min"</code>.</li>
+</ul>
+<h2 id="limiti">Limiti</h2>
+<ul>
+<li>Il backup esclude lo stato di KIE e Business Central, che la procedura non modifica.</li>
+<li>Il backup MongoDB rifiuta viste e collection speciali: in quel caso la
+  procedura si ferma prima di cambiare i dati e riavvia i servizi.</li>
+<li>Il backup contiene dati personali e credenziali. Resta nella cartella privata
+  <code>backups</code> dell'istanza e non va copiato fuori dal server senza cifrarlo.</li>
+<li>Lo ZIP è stato collaudato su PostgreSQL 16 e MongoDB temporanei, non su una VM Rocky.</li>
+</ul></article>
+<footer><a href="index.html">Indice del wiki</a> · Nessun servizio applicativo necessario per consultare questi documenti.</footer>
+</main></div>
+</body></html>
