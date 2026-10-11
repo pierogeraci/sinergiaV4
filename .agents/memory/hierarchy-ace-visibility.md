@@ -38,3 +38,8 @@ general-search-filter-table.md).
 un equivalente che applica lo stesso filtro ACE), mai da una query Mongo raw esposta direttamente al
 client — quelle raw restano riservate ai path interni fail-closed (assertHierarchyContainerEmpty,
 findDescendantsAcrossCollections) che devono vedere tutto a prescindere dall'utente.
+
+## Sola lettura sulla cartella non si propaga ai contenuti (verificato nel codice, non ancora implementato)
+I permessi di un item (campi, azioni, flag) e il salvataggio di un item esistente non consultano mai il padre: solo la creazione controlla `addable` sul padre. Un utente in sola lettura sulla cartella può quindi avere la form in modifica su un item contenuto, se la policy dell'item lo consente.
+**Why:** l'utente vuole sola lettura anche sugli item dentro la cartella; la regola "nessuna autorizzazione dedotta dagli antenati" andrebbe cambiata esplicitamente.
+**How to apply:** il punto di intervento è il calcolo dei permessi effettivi in ItemService (refreshPermissionsFromLatestEntity), più un blocco server-side nel salvataggio di item esistenti; il front-end segue i permessi ricevuti.
