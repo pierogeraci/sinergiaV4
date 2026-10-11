@@ -66,14 +66,31 @@ export const FieldBox = ({fl, sel, onClick, handle}: {fl: Fld; sel?: boolean; on
     {handle && <span className="mi" style={{position: 'absolute', right: -1, top: '50%', marginTop: -10, fontSize: 18, color: '#e8622c', cursor: 'ew-resize', background: '#fff', borderRadius: 4}}>drag_indicator</span>}
   </div>
 );
-// Central-area shell: the Admin already provides top bar and left entity drawer, so only the content area is designed.
+// Real Admin frame: top bar + entity tree drawer (always open in the design) + central area.
+const ents = ['Asset Documento(Asset…', 'Documento Ufficiale(d…', 'Documento di Predisp…', 'Documento(document)', 'Titolario(titolario)', 'Fascicolo(fascicolo)', 'Archivio(archivio)', 'Analisi Precontrattural…', 'prova(prova)', 'Progetto(progetto)', 'Soggetto Anagrafico(…', 'PA Estera (PAE)(pae)', 'Persona Fisica (PF)(n…', 'Persona Giuridica (PG…'];
+const kids: [string, string][] = [['spa', 'Property'], ['computer', 'Contenuti'], ['lock', 'Permessi'], ['policy', 'Policy'], ['bolt', 'Azioni'], ['schedule', 'Job'], ['account_tree', 'Workflow'], ['dashboard_customize', 'Layout']];
+export const Drawer = () => (
+  <div style={{width: 300, borderRight: '1px solid #e1e3ea', overflow: 'auto', flexShrink: 0, background: '#fff'}}>
+    <div style={{display: 'flex', alignItems: 'center', gap: 10, padding: '12px 14px'}}>
+      <div style={{width: 30, height: 30, borderRadius: '50%', background: '#e4e7f0', display: 'grid', placeItems: 'center'}}><Mi n="account_tree" s={16}/></div>
+      <div><b>Entità</b><div style={{fontSize: 12, color: '#777'}}>Vista ad albero</div></div>
+    </div>
+    {ents.map(e => <div key={e} style={{display: 'flex', alignItems: 'center', gap: 6, padding: '6px 10px', fontSize: 12.5, background: e.startsWith('prova') ? '#fdc21f' : 'transparent'}}><Mi n="chevron_right" s={18}/><span style={{color: '#2eb872'}}><Mi n="view_quilt" s={16}/></span>{e}</div>)}
+    <div style={{display: 'flex', alignItems: 'center', gap: 6, padding: '6px 10px', fontSize: 12.5, background: '#e4e7f0'}}><Mi n="expand_more" s={18}/><span style={{color: '#2eb872'}}><Mi n="view_quilt" s={16}/></span><i>PA Italiana(pa)</i><span style={{flex: 1}}/><Mi n="cloud_off" s={14}/></div>
+    {kids.map(([ic, k]) => <div key={k} style={{display: 'flex', alignItems: 'center', gap: 6, padding: '6px 10px 6px 28px', fontSize: 12.5, background: k === 'Layout' ? '#d9dcf0' : 'transparent', fontWeight: k === 'Layout' ? 700 : 400}}><Mi n="chevron_right" s={18}/><span style={{color: '#666'}}><Mi n={ic} s={16}/></span>{k}<span style={{flex: 1}}/><Mi n="add" s={18}/></div>)}
+    {['Cartella Anagrafica(p…', 'Anagrafica(registry)'].map(e => <div key={e} style={{display: 'flex', alignItems: 'center', gap: 6, padding: '6px 10px', fontSize: 12.5}}><Mi n="chevron_right" s={18}/><span style={{color: '#2eb872'}}><Mi n="view_quilt" s={16}/></span>{e}</div>)}
+  </div>
+);
 export const Central = ({title, children, actions}: {title: string; children: React.ReactNode; actions?: React.ReactNode}) => (
   <div className="al" style={{height: '100vh'}}>
+    <div style={{height: 42, borderBottom: '1px solid #e1e3ea', display: 'flex', alignItems: 'center', padding: '0 16px', flexShrink: 0}}>
+      <Mi n="apps"/><div style={{flex: 1}}/><div style={{width: 28, height: 28, borderRadius: '50%', background: '#32385a', color: '#fff', display: 'grid', placeItems: 'center', fontSize: 11}}>AG</div>
+    </div>
     <div style={{flex: 1, minHeight: 0, display: 'flex'}}>
-      <div style={{width: 14, background: '#eceef3', borderRight: '1px solid #dcdfe7', display: 'grid', placeItems: 'start center', paddingTop: 14, color: '#666'}} title="Drawer entità (già presente)"><Mi n="chevron_right" s={14}/></div>
+      <Drawer/>
       <div style={{flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column'}}>
         <div style={{padding: '10px 20px', display: 'flex', alignItems: 'center', gap: 12, borderBottom: '1px solid #eceef3'}}>
-          <div style={{flex: 1}}><div style={{fontWeight: 500, fontSize: 16}}>{title}</div><div style={{fontSize: 12, color: '#777'}}>Layout · ultima modifica 11/10/2026 11:20 · admin · <span className="chip">Salvato</span></div></div>
+          <div style={{flex: 1}}><div style={{fontWeight: 500, fontSize: 16}}>{title}</div><div style={{fontSize: 12, color: '#777'}}>Layout di PA Italiana · ultima modifica 11/10/2026 11:20 · admin · <span className="chip">Salvato</span></div></div>
           {actions}
         </div>
         <div style={{flex: 1, minHeight: 0, display: 'flex'}}>{children}</div>

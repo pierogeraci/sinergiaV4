@@ -6,7 +6,7 @@ import {Central, Toolbar, DeviceTabs, FieldBox, Mi, fields, sections, pack, used
 export function VisualEditorCentral() {
   const [dev, setDev] = useState('desktop');
   const [sel, setSel] = useState(1);
-  const width = dev === 'mobile' ? 340 : dev === 'tablet' ? 520 : 640;
+  const width = dev === 'mobile' ? 340 : dev === 'tablet' ? 480 : 560;
   const f = fields[sel];
   return (
     <Central title="layoutPa" actions={<Toolbar/>}>
