@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="generator" content="Sinergia — generazione documentale da Markdown">
+<title>Aggiornamento del solo software su Rocky, senza toccare i database · Wiki Sinergia</title>
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light;--ink:#20344a;--accent:#24618b;--line:#dce5ec}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;background:#f3f6f9;color:var(--ink);font:16px/1.7 system-ui,sans-serif}
+a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:3px}
+a:focus-visible,summary:focus-visible{outline:3px solid #267ba8;outline-offset:4px}
+.skip{position:absolute;left:12px;top:-70px;background:white;padding:8px}.skip:focus{top:8px}
+header{background:#17364f;color:white;padding:22px 32px}header a{color:white}
+.brand{font-size:22px;font-weight:700;text-decoration:none}
+.edition{font-size:13px;opacity:.85;margin-left:16px}
+.layout{display:grid;grid-template-columns:280px minmax(0,1fr);max-width:1500px;margin:auto}
+aside{padding:28px 22px;border-right:1px solid var(--line)}
+aside details{position:sticky;top:24px}aside summary{cursor:pointer;font-weight:700}
+aside ul{padding:0;list-style:none;margin:12px 0}aside a{display:block;padding:7px 10px;
+line-height:1.4;font-size:14px;text-decoration:none;border-radius:5px}
+aside a[aria-current=page]{background:#e0ebf4;font-weight:700}
+main{min-width:0;background:white;margin:24px;padding:36px 44px;border-radius:8px}
+.format{font-size:13px;border-bottom:1px solid var(--line);padding-bottom:14px;color:#526a7d}
+.toc{background:#f3f7fb;padding:18px 24px;border-radius:6px;margin:24px 0}
+.toc summary{font-weight:700;cursor:pointer}.toc ul{margin:8px 0;padding-left:20px}
+h1{font-size:34px;line-height:1.25;margin:28px 0}h2{font-size:25px;line-height:1.4;
+margin-top:42px;border-top:1px solid var(--line);padding-top:24px}
+h3{font-size:20px;margin-top:30px}h4{font-size:17px}
+img{max-width:100%;height:auto}p,li,td,th{overflow-wrap:anywhere}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:20px 0}
+th,td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+th{background:#edf3f8}tr:nth-child(even){background:#fafcfe}
+.table-wrap{overflow-x:auto;margin:20px 0}.table-wrap table{margin:0;min-width:540px}
+code{font: .9em ui-monospace,Consolas,monospace;background:#edf2f6;padding:2px 5px}
+pre{background:#172c40;color:#eef4fa;padding:20px;border-radius:6px;overflow:auto;
+font-size:13px;line-height:1.6}pre code{background:none;padding:0;font-size:inherit}
+blockquote{border-left:4px solid var(--accent);margin:24px 0;padding:4px 20px;background:#f3f7fb}
+.diagram-source{font-size:13px;color:#526a7d;margin-bottom:-12px}
+footer{font-size:13px;color:#526a7d;border-top:1px solid var(--line);padding-top:20px;margin-top:40px}
+@media(max-width:850px){.layout{display:block}aside{border-right:0;border-bottom:1px solid var(--line)}
+aside details{position:static}main{margin:0;padding:24px}header{padding:18px 24px}
+.edition{display:block;margin:4px 0 0}h1{font-size:28px}.toc{padding:14px}}
+@media print{header,aside,.format,.toc,.skip{display:none}.layout{display:block}
+body,main{background:white;margin:0;padding:0}a{color:inherit}h2,h3{break-after:avoid}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f3f3;color:black}
+tr,img{break-inside:avoid}.table-wrap{overflow:visible}.table-wrap table{min-width:0}}
+</style>
+</head>
+<body>
+<a class="skip" href="#document-content">Salta al contenuto</a>
+<header><a class="brand" href="index.html">Sinergia · documentazione</a>
+<span class="edition">Edizione HTML · disponibile offline</span></header>
+<div class="layout">
+<aside><details open><summary>Capitoli e manuali</summary><nav aria-label="Documentazione"><ul><li><a href="index.html">Documentazione Sinergia</a></li>
+<li><a href="aggiornamento-codice-rocky.html">Aggiornamento dei servizi e delle interfacce Sinergia su Rocky</a></li>
+<li><a href="aggiornamento-software-rocky-senza-database.html" aria-current="page">Aggiornamento del solo software su Rocky, senza toccare i database</a></li>
+<li><a href="api-esterna-autenticazione.html">API esterna: autenticazione locale</a></li>
+<li><a href="api-esterna-guida.html">Manuale dei servizi REST Sinergia</a></li>
+<li><a href="api-esterna-integrazioni-hl7.html">Credenziali di integrazione e HL7</a></li>
+<li><a href="api-esterna-limiti.html">Limiti ed errori dell&#x27;API esterna</a></li>
+<li><a href="api-esterna-percorso-operativo.html">Percorso operativo di integrazione esterna</a></li>
+<li><a href="architettura.html">Panoramica e architettura</a></li>
+<li><a href="backup-db-rocky-per-confronto.html">Backup MongoDB e PostgreSQL Rocky per il confronto con Replit</a></li>
+<li><a href="backup-replit-riavvio.html">Backup dei database Replit per il prossimo riavvio</a></li>
+<li><a href="cambio-tipo-base-entita.html">Cambio del tipo base di un’entità esistente</a></li>
+<li><a href="cataloghi-applicazioni-engine.html">Cataloghi e applicazioni sul nuovo engine</a></li>
+<li><a href="collaudo-ripristino-replit-rocky.html">Procedura di collaudo del trasferimento Replit → Rocky</a></li>
+<li><a href="componenti.html">Componenti e flussi</a></li>
+<li><a href="controllo-endpoint-migrazione.html">Controllo degli endpoint prima di trasferire i database</a></li>
+<li><a href="esportazione-db-rocky-verso-replit.html">Esportare MongoDB e PostgreSQL da Rocky verso Replit</a></li>
+<li><a href="eventi.html">Eventi e integrazioni</a></li>
+<li><a href="file-gridfs.html">File binari e GridFS</a></li>
+<li><a href="gitops.html">GitOps e gestione dei rilasci</a></li>
+<li><a href="identita-notifiche.html">Notifiche: identità del destinatario e collaudo</a></li>
+<li><a href="importazione-rocky-replit.html">Importazione dei dati Rocky nel runtime Replit</a></li>
+<li><a href="installazione-ambienti.html">Installazione e gestione degli ambienti</a></li>
+<li><a href="installazione-rocky-linux.html">Installazione Sinergia su Rocky Linux 10.1</a></li>
+<li><a href="manuale-admin-sinergia.html">Manuale completo Admin Sinergia</a></li>
+<li><a href="manuale-api-esterna-sinergia.html">Manuale API esterna Sinergia / CSA</a></li>
+<li><a href="manuale-notifiche.html">Manuale delle notifiche Sinergia</a></li>
+<li><a href="manuale-regole.html">Manuale delle regole Java</a></li>
+<li><a href="manuale-servizi-rest.html">Manuale dei servizi REST Sinergia</a></li>
+<li><a href="manuale-sinergiadk.html">Manuale completo di SinergiaSDK</a></li>
+<li><a href="manuale-workflow-sinergia.html">Creare e utilizzare un workflow</a></li>
+<li><a href="modello-entita.html">Modello delle entità</a></li>
+<li><a href="modello-runtime.html">Istanze, gerarchie e versioni</a></li>
+<li><a href="persistenza.html">Persistenza e ricerca</a></li>
+<li><a href="regole-progetto-rest-sinergiasdk.html">Regole REST di Progetto con SinergiaSDK</a></li>
+<li><a href="riferimenti-ricerca-filtri.html">Ricerca dei record collegabili (weakreference)</a></li>
+<li><a href="riparazione-permessi-aggiornamento-rocky.html">Riparazione dei permessi dopo l&#x27;aggiornamento del codice</a></li>
+<li><a href="ripristino-db-replit-rocky.html">Ripristino dei database Replit su Rocky</a></li>
+<li><a href="sicurezza-identita.html">Identità e sicurezza</a></li>
+<li><a href="sincronizzazione-eliminazione-entita.html">Eliminazione delle entità dal catalogo Client</a></li>
+<li><a href="storico-attivita.html">Storico delle attività</a></li>
+<li><a href="sviluppo-test.html">Sviluppo e test</a></li>
+<li><a href="test-di-regressione-11102026.html">Test di regressione — 11102026</a></li>
+<li><a href="valori-disponibili-client.html">Valori disponibili nelle tendine Client</a></li>
+<li><a href="verifica-installazione-rocky.html">Verifica e accesso all&#x27;installazione Rocky Linux</a></li>
+<li><a href="workflow.html">Workflow: servizi e configurazione</a></li></ul></nav></details></aside>
+<main id="document-content">
+<p class="format">Stesso contenuto della <a href="aggiornamento-software-rocky-senza-database.md">versione Markdown</a>.
+HTML generato: aggiornare il Markdown e rigenerare entrambi i formati prima di pubblicare.</p>
+<details class="toc"><summary>In questa pagina</summary><ul><li><a href="#che-cosa-cambia-e-che-cosa-resta">Che cosa cambia e che cosa resta</a></li>
+<li><a href="#1-preparare-il-pacchetto-su-replit">1. Preparare il pacchetto (su Replit)</a></li>
+<li><a href="#2-backup-non-è-un-aggiornamento-dei-dati">2. Backup (non è un aggiornamento dei dati)</a></li>
+<li><a href="#3-aggiornare">3. Aggiornare</a></li>
+<li><a href="#4-unica-differenza-di-schema-che-il-software-conosce">4. Unica differenza di schema che il software conosce</a></li>
+<li><a href="#5-che-cosa-fare-nelladmin-ui-per-non-avere-errori">5. Che cosa fare nell&#x27;Admin UI per non avere errori</a></li>
+<li><a href="#6-collaudo">6. Collaudo</a></li>
+<li><a href="#ritorno-indietro">Ritorno indietro</a></li>
+<li><a href="#verifiche-non-eseguite">Verifiche non eseguite</a></li></ul></details>
+<article><h1 id="aggiornamento-del-solo-software-su-rocky-senza-toccare-i-database">Aggiornamento del solo software su Rocky, senza toccare i database</h1>
+<p>Questa procedura aggiorna sul server Rocky <strong>soltanto il software</strong>: i nove
+servizi, Admin UI e Client UI. Non esegue SQL, restore, migrazioni, seed né
+modifiche a MongoDB, PostgreSQL, KIE, Business Central o Keycloak.
+Usa lo stesso strumento descritto in
+<a href="aggiornamento-codice-rocky.html">Aggiornamento dei servizi e delle interfacce Sinergia su Rocky</a>,
+a cui rinvia per backup, rollback e collaudo. Questa pagina aggiunge i limiti
+di un aggiornamento che lascia i dati invariati e le azioni da fare nell'Admin.</p>
+<h2 id="che-cosa-cambia-e-che-cosa-resta">Che cosa cambia e che cosa resta</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Resta invariato</th>
+<th>Viene sostituito</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Database SQL e documentali, KIE, Business Central, Keycloak</td>
+<td><code>/opt/sinergia-NOME/release/jars/</code></td>
+</tr>
+<tr>
+<td><code>/etc/sinergia/NOME</code>, file <code>.env</code>, unità systemd, porte, LAN, firewall</td>
+<td><code>/opt/sinergia-NOME/release/ui/</code></td>
+</tr>
+<tr>
+<td>Password, chiavi JWT, runtime Java, SELinux</td>
+<td><code>/opt/sinergia-NOME/release/bin/serve-ui.js</code></td>
+</tr>
+<tr>
+<td><code>environment.json</code> di Admin e Client già presente sul server</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="1-preparare-il-pacchetto-su-replit">1. Preparare il pacchetto (su Replit)</h2>
+<p>Il pacchetto si genera dal codice corrente con gli strumenti già presenti:
+compilare i nove servizi e le due UI, poi eseguire</p>
+<pre><code class="language-bash">python3 sinergia-infra/linux/build-update-package.py \
+  --output sinergia-infra/linux/out/aggiornamento-rocky-DATA
+</code></pre>
+<p>L'esito è <code>sinergia-rocky-code-update.zip</code> con il suo <code>.sha256</code>. Il pacchetto
+non contiene dati né script di migrazione. Se <code>update-code.py --check</code> o il
+generatore rifiutano un JAR non aggiornato, ricompilare quel servizio.</p>
+<h2 id="2-backup-non-è-un-aggiornamento-dei-dati">2. Backup (non è un aggiornamento dei dati)</h2>
+<p>Un aggiornamento software non modifica lo schema, ma l'avvio dei servizi può
+eseguire sincronizzazioni applicative (per esempio la risincronizzazione delle
+entità dal motore verso il servizio entità). Prima di avviare, creare il backup
+dati, che resta di sola salvaguardia:</p>
+<pre><code class="language-bash">sudo python3 bin/backup-databases-for-comparison.py \
+  --instance test \
+  --output "$HOME/rocky-db-prima-aggiornamento-$(date +%Y%m%d-%H%M%S).zip"
+</code></pre>
+<h2 id="3-aggiornare">3. Aggiornare</h2>
+<pre><code class="language-bash">umask 077
+cd "$HOME/aggiornamento-sinergia"
+sha256sum -c sinergia-rocky-code-update.zip.sha256
+unzip sinergia-rocky-code-update.zip
+cd sinergia-rocky-code-update
+python3 bin/update-code.py --check
+sudo python3 bin/update-code.py --instance test --preflight
+sudo python3 bin/update-code.py --instance test --maintenance --confirm-update test
+</code></pre>
+<p>Annotare <code>BACKUP_CODICE=...</code> stampato dallo script: serve per il rollback del
+solo codice (sezione 5 della guida collegata). Se i servizi devono ripartire solo
+dopo la verifica dei database, aggiungere <code>--leave-stopped</code>; per avviarli tutti,
+<code>--start-all</code>.</p>
+<h2 id="4-unica-differenza-di-schema-che-il-software-conosce">4. Unica differenza di schema che il software conosce</h2>
+<p>Rispetto alla versione precedentemente installata, <strong>una sola</strong> colonna
+PostgreSQL è cambiata: <code>sinergia_entity.wid_cpt_ent_tab.dat_ptn</code> (pattern di
+data dell'entità) passa da 10 a 50 caratteri. La procedura <strong>non la modifica</strong>.
+Conseguenze, da gestire in uno dei due modi:</p>
+<ul>
+<li><strong>Senza toccare il database (scelta di questa procedura).</strong> Nell'Admin usare
+  per i campi data/ora soltanto pattern di <strong>al massimo 10 caratteri</strong>
+  (per esempio <code>dd/MM/yyyy</code>). Un pattern più lungo, come <code>dd/MM/yyyy HH:mm</code>,
+  verrebbe rifiutato dal database al salvataggio dell'entità e la
+  sincronizzazione verso il Client darebbe errore.</li>
+<li><strong>Solo se l'operatore la autorizza.</strong> Applicare una volta la modifica
+  non distruttiva già predisposta (<code>ALTER COLUMN ... TYPE varchar(50)</code>): non
+  cambia i valori esistenti. Non fa parte di questo pacchetto.</li>
+</ul>
+<p>Verifica in sola lettura della situazione sul server:</p>
+<pre><code class="language-bash">sudo python3 - &lt;&lt;'PY'
+import json, subprocess
+from pathlib import Path
+name = "test"
+root = Path("/opt") / ("sinergia-" + name)
+c = json.loads((Path("/etc/sinergia") / name / "instance.json").read_text())
+subprocess.run([
+    "runuser", "-u", c["user"], "--", "psql", "-X", "-v", "ON_ERROR_STOP=1",
+    "-h", str(root / "data/socket"), "-p", str(c["ports"]["postgres"]),
+    "-U", "postgres", "-d", c["database"], "-c",
+    "SELECT character_maximum_length FROM information_schema.columns "
+    "WHERE table_schema='sinergia_entity' AND table_name='wid_cpt_ent_tab' "
+    "AND column_name='dat_ptn'"
+], check=True)
+PY
+</code></pre>
+<p>Il valore 10 indica lo schema precedente (usare pattern brevi); 50 indica che la
+colonna è già allargata.</p>
+<h2 id="5-che-cosa-fare-nelladmin-ui-per-non-avere-errori">5. Che cosa fare nell'Admin UI per non avere errori</h2>
+<p>Il software nuovo legge dati salvati dalla versione precedente. Nessuna voce
+nuova è obbligatoria, ma queste impostazioni vanno conosciute dopo
+l'aggiornamento. Eseguirle con un utente amministratore e <strong>pubblicare</strong> di nuovo
+l'entità modificata (il Client usa la versione pubblicata e sincronizzata).</p>
+<ol>
+<li><strong>Layout dell'entità.</strong> Il Client sceglie il layout della form nell'ordine:
+   layout associato all'entità, altrimenti il primo disponibile, altrimenti nessuno.
+   Le entità esistenti non hanno ancora un layout associato, perciò usano il primo.
+   Se ne hanno più d'uno, aprire l'entità, scegliere nel campo <strong>Layout</strong>
+   quello corretto (la voce «Nessuno – usa il primo disponibile» conserva il
+   comportamento precedente) e salvare. Il layout deve appartenere alla stessa
+   entità, altrimenti il salvataggio è rifiutato.</li>
+<li><strong>Pattern di data.</strong> Vedere la sezione 4: massimo 10 caratteri finché la
+   colonna non viene allargata.</li>
+<li><strong>Colonne di audit nelle liste.</strong> Il nuovo interruttore <strong>Mostra colonne di
+   audit nelle liste</strong> (Creato il/da, Modificato il/da) è disattivo per le
+   entità esistenti: il Client non cambia finché non lo si attiva. Sono
+   proprietà di sistema e non vengono salvate nell'entità; se esiste già una
+   proprietà con lo stesso nome, vale quella reale.</li>
+<li><strong>Cambio del tipo base.</strong> Cambiando la base di un'entità esistente il
+   salvataggio aggiunge i campi mancanti e conserva i campi, i layout e i permessi
+   già presenti. Un conflitto di nome blocca il salvataggio. I campi aggiunti
+   vanno inseriti nei layout e nei permessi prima di usarli nel Client.</li>
+<li><strong>Riferimenti (weakreference).</strong> La ricerca dei record collegati usa le
+   colonne di ricerca delle entità collegabili. Se un riferimento non propone
+   colonne o filtri, verificare nell'entità destinataria che i campi siano
+   marcati ricercabili e che l'entità sia pubblicata.</li>
+<li><strong>Elenchi delle tendine.</strong> I valori già salvati restano quelli letterali:
+   non rinominare le chiavi di valori esistenti.</li>
+</ol>
+<p>Dopo il primo avvio non serve ripubblicare tutte le entità: il motore
+risincronizza automaticamente le entità verso il servizio entità. Ripubblicare
+solo quelle in cui si modificano layout, pattern o interruttori.</p>
+<h2 id="6-collaudo">6. Collaudo</h2>
+<p>Seguire il collaudo della guida collegata (login, ricerca, note e allegati,
+cartelle, permessi). In aggiunta:</p>
+<ul>
+<li>Aprire un item di ogni entità principale: la form deve comparire con il layout atteso.</li>
+<li>Aprire l'Admin, entrare in una entità, salvare senza modifiche: nessun errore.</li>
+<li>Controllare nei log di <code>sinergia-engine</code> e <code>sinergia-entity</code> l'assenza di
+  errori di sincronizzazione.</li>
+</ul>
+<h2 id="ritorno-indietro">Ritorno indietro</h2>
+<p>Il rollback riguarda solo i file (sezione 5 della guida collegata). Non
+ripristina i dati: se dopo l'avvio un amministratore ha salvato layout o
+interruttori nuovi, quelle modifiche restano nei database e il software
+precedente le ignora.</p>
+<h2 id="verifiche-non-eseguite">Verifiche non eseguite</h2>
+<p>Questa procedura è stata scritta sul confronto fra il codice e lo schema
+correnti e sulle guide esistenti. Non è stata eseguita su una VM Rocky, né
+sono stati prodotti un nuovo pacchetto o prove autenticate su Rocky.</p></article>
+<footer><a href="index.html">Indice del wiki</a> · Nessun servizio applicativo necessario per consultare questi documenti.</footer>
+</main></div>
+</body></html>
