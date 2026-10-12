@@ -1,9 +1,8 @@
 {
-  "snapshot": "sinergia-infra/db-backup/snapshots/20261009T084607Z-rocky-ready",
-  "sha256sums": "091970a943d4edbbf4a270d2587c8fa40cab0029e0fe5a2755f0ebf3f87263e0",
+  "snapshot": "sinergia-infra/db-backup/snapshots/20261011T123911Z-pre-next-replit-restart-20261011",
+  "sha256sums": "3b8c23ba1e028d5614d5a2eebe1f7bbc46cce030be1e044811f53918f23caceb",
   "replaceExistingData": true,
   "allowEmptyClusterInitialization": true,
-  "reason": "Ripristino una tantum al prossimo avvio completo, richiesto dall'utente dopo importazione Rocky; snapshot gia collaudato con riavvio completo",
-  "status": "completed",
-  "completedUtc": "2026-10-09T11:58:01.203987+00:00"
+  "completedUtc": "2026-10-11T14:04:08.573975+00:00",
+  "status": "completed"
 }
