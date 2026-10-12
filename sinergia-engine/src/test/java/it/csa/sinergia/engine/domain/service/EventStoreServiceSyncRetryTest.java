@@ -62,8 +62,8 @@ class EventStoreServiceSyncRetryTest {
                 new Date(2_000));
         EventDocument unrelatedEvent = event("other-event", "SinergiaRoleUpdated", EventDocument.EventStatus.ERROR,
                 new Date(3_000));
-        when(mongoDbAdapter.findDocumentListByFieldEqualsTo(
-                "entityId", ENTITY_ID.toHexString(), DATABASE, "Events", EventDocument.class))
+        when(mongoDbAdapter.findDocumentListByFieldEqualsToProjected(
+                eq("entityId"), eq(ENTITY_ID.toHexString()), eq(DATABASE), eq("Events"), eq(EventDocument.class), any(String[].class)))
                 .thenReturn(List.of(oldEvent, latestEvent, unrelatedEvent));
 
         Optional<EventDocument> result = new EventStoreService(mongoDbAdapter)
@@ -79,11 +79,11 @@ class EventStoreServiceSyncRetryTest {
         legacyEvent.setEntityId(null);
         EventDocument unrelatedStatusEvent = event(
                 "status-event", "SinergiaEntityStatusUpdated", EventDocument.EventStatus.ERROR, new Date(2_000));
-        when(mongoDbAdapter.findDocumentListByFieldEqualsTo(
-                "entityId", ENTITY_ID.toHexString(), DATABASE, "Events", EventDocument.class))
+        when(mongoDbAdapter.findDocumentListByFieldEqualsToProjected(
+                eq("entityId"), eq(ENTITY_ID.toHexString()), eq(DATABASE), eq("Events"), eq(EventDocument.class), any(String[].class)))
                 .thenReturn(List.of(unrelatedStatusEvent));
-        when(mongoDbAdapter.findDocumentListByFieldEqualsTo(
-                "data.entityName", "Fascicolo", DATABASE, "Events", EventDocument.class))
+        when(mongoDbAdapter.findDocumentListByFieldEqualsToProjected(
+                eq("data.entityName"), eq("Fascicolo"), eq(DATABASE), eq("Events"), eq(EventDocument.class), any(String[].class)))
                 .thenReturn(List.of(legacyEvent));
 
         Optional<EventDocument> result = new EventStoreService(mongoDbAdapter)
@@ -101,8 +101,8 @@ class EventStoreServiceSyncRetryTest {
         EventDocument latestEvent = event(
                 "latest-event", "SinergiaEntityUpdated", EventDocument.EventStatus.PROCESSED, sameCreationDate);
         latestEvent.setId(new ObjectId("000000000000000000000002"));
-        when(mongoDbAdapter.findDocumentListByFieldEqualsTo(
-                "entityId", ENTITY_ID.toHexString(), DATABASE, "Events", EventDocument.class))
+        when(mongoDbAdapter.findDocumentListByFieldEqualsToProjected(
+                eq("entityId"), eq(ENTITY_ID.toHexString()), eq(DATABASE), eq("Events"), eq(EventDocument.class), any(String[].class)))
                 .thenReturn(List.of(olderEvent, latestEvent));
 
         Optional<EventDocument> result = new EventStoreService(mongoDbAdapter)

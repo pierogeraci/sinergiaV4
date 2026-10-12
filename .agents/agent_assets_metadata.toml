@@ -980,3 +980,101 @@ mtime_ms = 1791837629227
 storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/7b43c827-a07d-4756-b7bd-0cc22c6dbaf4/144e3833-039e-444f-8664-429c6ad3a1e6"
 storage_version_token = "1791837645980668"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "oB46-oii_K33EFvP-sZVl"
+uri = "file://sinergia-infra/linux/out/aggiornamento-rocky-20261012T205703Z/download/ricomponi-update.sh"
+type = "unspecified"
+title = "Script per ricomporre lo ZIP (v2)"
+description = "Mettilo con le 6 parti nella stessa cartella: bash ricomponi-update.sh"
+logical_id = "848bfde1-9781-4088-b1aa-5109e1562d0e"
+content_hash = "sha256:b77c2e93654021276bc7dce4a680411b73eada0b1b7a97a8291f8285a226f95b"
+size = 1803
+mtime_ms = 1791838659831
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/848bfde1-9781-4088-b1aa-5109e1562d0e/1799ce4f-7fb4-46f0-9f2e-9472924b6dee"
+storage_version_token = "1791838663864251"
+content_type = "application/octet-stream"
+
+[[outputs]]
+id = "MX2v68ydqB6QvE5tR2AMv"
+uri = "file://sinergia-infra/linux/out/aggiornamento-rocky-20261012T205703Z/download/sinergia-update-parte-01-di-06.zip"
+type = "unspecified"
+title = "Aggiornamento Rocky v2 – parte 1 di 6"
+description = "Scarica tutte e 6 le parti nella stessa cartella dello script."
+logical_id = "f50dc548-f64c-4c2a-ac92-9a6a8c0bfa7d"
+content_hash = "sha256:984e2e0b2df1d3b390536d0b945b9174889ed5c4cf1ed7a27688d39178326411"
+size = 94375028
+mtime_ms = 1791838657507
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/f50dc548-f64c-4c2a-ac92-9a6a8c0bfa7d/cc07dcbf-95da-4e6f-8df3-d2d37febb0b0"
+storage_version_token = "1791838666035165"
+content_type = "application/octet-stream"
+
+[[outputs]]
+id = "ZU18BjFzNgdTcmu4fywt8"
+uri = "file://sinergia-infra/linux/out/aggiornamento-rocky-20261012T205703Z/download/sinergia-update-parte-02-di-06.zip"
+type = "unspecified"
+title = "Aggiornamento Rocky v2 – parte 2 di 6"
+description = "Scarica tutte e 6 le parti nella stessa cartella dello script."
+logical_id = "731cec31-b111-4c98-9f21-1a5bcff6f996"
+content_hash = "sha256:da5f4d95743fd2c303564dc23d9249bddf094a0e4ceeffaf04f335226934ac1c"
+size = 94375028
+mtime_ms = 1791838657859
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/731cec31-b111-4c98-9f21-1a5bcff6f996/e94efdaa-2943-446b-bd7a-498e0178af99"
+storage_version_token = "1791838668583663"
+content_type = "application/octet-stream"
+
+[[outputs]]
+id = "Nl2_vEEMvyQvx4e0s4IzV"
+uri = "file://sinergia-infra/linux/out/aggiornamento-rocky-20261012T205703Z/download/sinergia-update-parte-03-di-06.zip"
+type = "unspecified"
+title = "Aggiornamento Rocky v2 – parte 3 di 6"
+description = "Scarica tutte e 6 le parti nella stessa cartella dello script."
+logical_id = "b531fa6f-5ca3-4edd-83ed-02bbe1479336"
+content_hash = "sha256:111346fc48ab6f8c48844fa1a85a3ee5bf59dfb3550ab250f77c260cc43155f8"
+size = 94375028
+mtime_ms = 1791838658139
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/b531fa6f-5ca3-4edd-83ed-02bbe1479336/b6cbbba2-fd25-4424-a7aa-7b574bf64653"
+storage_version_token = "1791838670044875"
+content_type = "application/octet-stream"
+
+[[outputs]]
+id = "l-J2A4ab3rmMUDQaC7BMa"
+uri = "file://sinergia-infra/linux/out/aggiornamento-rocky-20261012T205703Z/download/sinergia-update-parte-04-di-06.zip"
+type = "unspecified"
+title = "Aggiornamento Rocky v2 – parte 4 di 6"
+description = "Scarica tutte e 6 le parti nella stessa cartella dello script."
+logical_id = "624b8d1f-54be-4c2f-8803-75d94eb7f51f"
+content_hash = "sha256:aa42f5b8fa9e600183a91e029a1f8af3ddf4bab216cb892b89eaf45ecfd366fb"
+size = 94375028
+mtime_ms = 1791838658407
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/624b8d1f-54be-4c2f-8803-75d94eb7f51f/48dc28aa-2887-4dec-9d1e-e333fbc36a09"
+storage_version_token = "1791838671895238"
+content_type = "application/octet-stream"
+
+[[outputs]]
+id = "6A4z-SRgkJZ6nlL_SKTrR"
+uri = "file://sinergia-infra/linux/out/aggiornamento-rocky-20261012T205703Z/download/sinergia-update-parte-05-di-06.zip"
+type = "unspecified"
+title = "Aggiornamento Rocky v2 – parte 5 di 6"
+description = "Scarica tutte e 6 le parti nella stessa cartella dello script."
+logical_id = "82f40ac3-c2bb-4a1e-b640-49f9af45f31a"
+content_hash = "sha256:a59ea78f4c8996e32b6f1cea1c4e164c373320de45b2c2c5688d3d0776ba2e57"
+size = 94375028
+mtime_ms = 1791838659219
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/82f40ac3-c2bb-4a1e-b640-49f9af45f31a/4239c7d3-0243-4720-b75f-52546ce90dee"
+storage_version_token = "1791838673253031"
+content_type = "application/octet-stream"
+
+[[outputs]]
+id = "hZbX_wihW82_Bh3gD1JGR"
+uri = "file://sinergia-infra/linux/out/aggiornamento-rocky-20261012T205703Z/download/sinergia-update-parte-06-di-06.zip"
+type = "unspecified"
+title = "Aggiornamento Rocky v2 – parte 6 di 6"
+description = "Scarica tutte e 6 le parti nella stessa cartella dello script."
+logical_id = "a10a67f8-0ede-4c39-918a-00a29002c6f1"
+content_hash = "sha256:92df7d5ee9c6a9e7ec1738d754c46c77704d99c5e06acef5681509e3f41381b3"
+size = 61701622
+mtime_ms = 1791838659655
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/a10a67f8-0ede-4c39-918a-00a29002c6f1/69440124-83e6-4c7e-962c-46b16dc18756"
+storage_version_token = "1791838674673726"
+content_type = "application/octet-stream"

@@ -37,6 +37,10 @@ public class EventStoreService implements EventStoreOutputPort {
     private static final String ZOON_ENTITY_CREATED = "SinergiaEntityCreated";
     private static final String ZOON_ENTITY_UPDATED = "SinergiaEntityUpdated";
 
+    // Il payload completo degli eventi e molto grande: per lo stato bastano questi campi.
+    private static final String[] SYNC_STATUS_FIELDS = {"entityId", "type", "status", "cloudEventId",
+            "errorMessage", "creationDate", "modificationDate", "data.entityName"};
+
     private static final Comparator<EventDocument> EVENT_ORDER =
             Comparator.comparing(EventDocument::getCreationDate, Comparator.nullsFirst(Date::compareTo))
                     .thenComparing(EventDocument::getId,
@@ -56,8 +60,7 @@ public class EventStoreService implements EventStoreOutputPort {
                 // Il payload completo degli eventi e molto grande: leggere solo i campi di stato.
                 List<EventDocument> events = mongoDbAdapter.findDocumentListByFieldEqualsToProjected(
                         "type", type, databaseName, COLLECTION_NAME, EventDocument.class,
-                        "entityId", "type", "status", "cloudEventId", "errorMessage",
-                        "creationDate", "modificationDate", "data.entityName");
+                        SYNC_STATUS_FIELDS);
                 for (EventDocument event : events) {
                     if (event.getEntityId() != null && entityNamesById.containsKey(event.getEntityId())) {
                         byId.merge(event.getEntityId(), event, (a, b) -> EVENT_ORDER.compare(a, b) >= 0 ? a : b);
@@ -133,16 +136,18 @@ public class EventStoreService implements EventStoreOutputPort {
     public Optional<EventDocument> findLatestSinergiaEntityEvent(
             org.bson.types.ObjectId entityId, String entityName, String databaseName) {
         try {
-            List<EventDocument> events = mongoDbAdapter.findDocumentListByFieldEqualsTo(
-                    "entityId", entityId.toHexString(), databaseName, COLLECTION_NAME, EventDocument.class);
+            List<EventDocument> events = mongoDbAdapter.findDocumentListByFieldEqualsToProjected(
+                    "entityId", entityId.toHexString(), databaseName, COLLECTION_NAME, EventDocument.class,
+                    SYNC_STATUS_FIELDS);
             events = events.stream()
                     .filter(this::isSinergiaEntitySyncEvent)
                     .toList();
             // Before entity IDs were recorded explicitly, ObjectId was serialized into
             // a lossy JSON object. A unique entity name is the safe legacy lookup.
             if (events.isEmpty() && entityName != null) {
-                events = mongoDbAdapter.findDocumentListByFieldEqualsTo(
-                        "data.entityName", entityName, databaseName, COLLECTION_NAME, EventDocument.class);
+                events = mongoDbAdapter.findDocumentListByFieldEqualsToProjected(
+                        "data.entityName", entityName, databaseName, COLLECTION_NAME, EventDocument.class,
+                        SYNC_STATUS_FIELDS);
                 events = events.stream()
                         .filter(this::isSinergiaEntitySyncEvent)
                         .toList();
