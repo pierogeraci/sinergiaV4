@@ -371,6 +371,25 @@ public class MongoDbAdapter<T> implements MongoDbOutputPort<T> {
     }
 
     @Override
+    public List<T> findDocumentListByFieldEqualsToProjected(String fieldName, Object fieldValue, String databaseName, String collectionName, Class<T> documentEntityClass, String... includedFields) {
+        if (StringUtils.isEmpty(databaseName)) {
+            throw new IllegalArgumentException(DATABASE_NAME_NULL_ERROR_CODE);
+        }
+        if (StringUtils.isEmpty(collectionName)) {
+            throw new IllegalArgumentException(COLLECTION_NAME_NULL_ERROR_CODE);
+        }
+        if (StringUtils.isEmpty(fieldName)) {
+            throw new IllegalArgumentException(FIELD_NAME_NULL_ERROR_CODE);
+        }
+        Query query = new Query(new Criteria().andOperator(
+                Criteria.where(fieldName).is(fieldValue),
+                Criteria.where("endDate").is(null)));
+        query.fields().include(includedFields);
+        List<T> docs = inDb(databaseName, () -> mongoTemplate.find(query, documentEntityClass, collectionName));
+        return docs == null ? new ArrayList<>() : docs;
+    }
+
+    @Override
     public List<T> findDocumentListByFieldEqualsTo(String fieldName, Object fieldValue, String databaseName, String collectionName, Class<T> documentEntityClass) {
 
         if (StringUtils.isEmpty(databaseName)) {

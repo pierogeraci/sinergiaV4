@@ -53,8 +53,11 @@ public class EventStoreService implements EventStoreOutputPort {
             Map<String, EventDocument> byName = new HashMap<>();
             ObjectMapper mapper = new ObjectMapper();
             for (String type : List.of(ZOON_ENTITY_CREATED, ZOON_ENTITY_UPDATED)) {
-                List<EventDocument> events = mongoDbAdapter.findDocumentListByFieldEqualsTo(
-                        "type", type, databaseName, COLLECTION_NAME, EventDocument.class);
+                // Il payload completo degli eventi e molto grande: leggere solo i campi di stato.
+                List<EventDocument> events = mongoDbAdapter.findDocumentListByFieldEqualsToProjected(
+                        "type", type, databaseName, COLLECTION_NAME, EventDocument.class,
+                        "entityId", "type", "status", "cloudEventId", "errorMessage",
+                        "creationDate", "modificationDate", "data.entityName");
                 for (EventDocument event : events) {
                     if (event.getEntityId() != null && entityNamesById.containsKey(event.getEntityId())) {
                         byId.merge(event.getEntityId(), event, (a, b) -> EVENT_ORDER.compare(a, b) >= 0 ? a : b);

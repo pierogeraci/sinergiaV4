@@ -14,6 +14,7 @@ import java.util.Map;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
@@ -38,11 +39,11 @@ class EventStoreServiceSyncRetryTest {
                 EventDocument.EventStatus.PENDING, new Date(2_000));
         current.setEntityId(ENTITY_ID.toHexString());
         current.setData(Map.of("entityName", "Fascicolo"));
-        when(mongoDbAdapter.findDocumentListByFieldEqualsTo(
-                "type", "SinergiaEntityCreated", DATABASE, "Events", EventDocument.class))
+        when(mongoDbAdapter.findDocumentListByFieldEqualsToProjected(
+                eq("type"), eq("SinergiaEntityCreated"), eq(DATABASE), eq("Events"), eq(EventDocument.class), any(String[].class)))
                 .thenReturn(List.of(legacy));
-        when(mongoDbAdapter.findDocumentListByFieldEqualsTo(
-                "type", "SinergiaEntityUpdated", DATABASE, "Events", EventDocument.class))
+        when(mongoDbAdapter.findDocumentListByFieldEqualsToProjected(
+                eq("type"), eq("SinergiaEntityUpdated"), eq(DATABASE), eq("Events"), eq(EventDocument.class), any(String[].class)))
                 .thenReturn(List.of(current));
 
         Map<String, EventDocument> result = new EventStoreService(mongoDbAdapter)

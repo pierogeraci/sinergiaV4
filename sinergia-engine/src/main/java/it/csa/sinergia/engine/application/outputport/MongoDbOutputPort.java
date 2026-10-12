@@ -32,6 +32,9 @@ public interface MongoDbOutputPort<T> {
 
     List<T> findDocumentListByFieldEqualsTo(String fieldName, Object fieldValue, String databaseName, String collectionName, Class<T> documentEntityClass);
 
+    /** Come findDocumentListByFieldEqualsTo, ma legge solo i campi indicati (oltre a _id). */
+    List<T> findDocumentListByFieldEqualsToProjected(String fieldName, Object fieldValue, String databaseName, String collectionName, Class<T> documentEntityClass, String... includedFields);
+
     boolean deleteBulkByIds(List<ObjectId> ids, String idField, String databaseName, String collectionName);
 
     boolean logicalDelete(ObjectId id, String databaseName, String collectionName, String username);
