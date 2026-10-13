@@ -1190,3 +1190,17 @@ mtime_ms = 1791902247332
 storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/adcc2935-94cf-4b5a-b8ff-a60954db86e4/1910831b-d706-4fc2-aa3c-d1af7e725a68"
 storage_version_token = "1791902518303506"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "JOqAjymsOUkAwX2Oj4Ofj"
+uri = "file://sinergia-infra/linux/out/export-db-rocky-20261013/procedura-export-db-rocky.zip"
+type = "unspecified"
+title = "Procedura export MongoDB + PostgreSQL da Rocky"
+description = "Script e guida per esportare i database da Rocky (sola lettura, nessuno stop dei servizi)."
+logical_id = "36c35220-5f00-4ddd-9cdb-c674b1a9d8d8"
+content_hash = "sha256:865b3d82c59f2664caf16e9e7d46c3bd88dadb30e8b0652498578eef64acb520"
+size = 6639
+mtime_ms = 1791904217692
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/36c35220-5f00-4ddd-9cdb-c674b1a9d8d8/9d9bb61c-9b17-4f89-9fe1-2c8c49cb18d0"
+storage_version_token = "1791904221458758"
+content_type = "application/octet-stream"
