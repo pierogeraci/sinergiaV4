@@ -1092,3 +1092,17 @@ mtime_ms = 1791899353328
 storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/7f6c1c46-abdc-478d-bb62-58471ba704fb/3ae9e7b2-7ec2-4033-82e2-ec879eb9371c"
 storage_version_token = "1791899355791611"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "m1N-gd3yPVsMIyuXLruMS"
+uri = "file://deliverables/raccogli-log.sh"
+type = "unspecified"
+title = "raccogli-log.sh"
+description = "Raccoglie i log dei servizi Sinergia tra ora inizio e ora fine (sola lettura)."
+logical_id = "86a48bdf-3f85-4c50-a9f5-63fecbddc1e7"
+content_hash = "sha256:778d66fc9149646bc26ce90ac6c0661f31a9e7dae7a746043751d966ce00d070"
+size = 1486
+mtime_ms = 1791900784676
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/86a48bdf-3f85-4c50-a9f5-63fecbddc1e7/3d2d6d18-2a32-4e64-afd3-dc97c5d7f59e"
+storage_version_token = "1791900789401320"
+content_type = "application/octet-stream"
