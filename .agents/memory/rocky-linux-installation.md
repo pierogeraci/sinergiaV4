@@ -137,3 +137,10 @@ primo --check falliva per il bytecode scritto accanto agli script.
 
 **How to apply:** il confronto dati usa righe+md5 per tabella e sequenze; il
 ripristino rinomina i database correnti invece di cancellarli.
+
+## Riferimenti a versioni chiuse (analisi log Rocky)
+- Rocky non ha mongosh: usare mongoexport/mongodump/mongoimport con URI da instance.json in file 0600.
+- I riferimenti salvati (weakreference, Permission2Entity.childrenIds) possono puntare a versioni chiuse dell'entità: `SinergiaEntityService.findById` cerca solo le attive e fallisce.
+- Lo stesso schema ha causato due errori distinti: sync listener (EntityFormPayload) e aggiornamento contenuto (SinergiaContentService.createUpdatedPermission → SinergiaPermissionService.findById).
+**Why:** cause trovate solo dai log; il fix dati su un punto non copre gli altri.
+**How to apply:** davanti a "SinergiaEntity not found with id" verificare prima se l'id è una versione chiusa (endDate valorizzata).
