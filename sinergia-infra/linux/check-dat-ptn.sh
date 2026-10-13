@@ -1,17 +1,20 @@
 #!/usr/bin/env bash
 # Verifica in sola lettura la lunghezza di sinergia_entity.wid_cpt_ent_tab.dat_ptn.
 # Esito: 0 = 50 (aggiornata), 1 = 10 (da aggiornare), 2 = altro/assente/errore.
-# Uso sul server:  sudo bash check-dat-ptn.sh
-# Variabili opzionali: PGHOST, PGPORT, PGUSER (predefinito: utente postgres via sudo).
 set -uo pipefail
 
-if [[ -n "${PGHOST:-}" ]]; then
-  psql_cmd=(psql -X -qAt -v ON_ERROR_STOP=1)
-elif [[ $EUID -eq 0 ]]; then
-  psql_cmd=(sudo -u postgres psql -X -qAt -v ON_ERROR_STOP=1)
-else
-  psql_cmd=(psql -X -qAt -v ON_ERROR_STOP=1 -U "${PGUSER:-postgres}")
+# Uso: sudo bash check-dat-ptn.sh NOME_ISTANZA   (es. test)
+# PostgreSQL gira per istanza: socket in /opt/sinergia-NOME/data/socket,
+# porta e utente di sistema in /etc/sinergia/NOME/instance.json.
+instance=${1:-}
+if [[ -z "$instance" ]]; then
+  echo "Uso: sudo bash $0 NOME_ISTANZA" >&2; exit 2
 fi
+conf="/etc/sinergia/$instance/instance.json"
+[[ -r "$conf" ]] || { echo "ERRORE: $conf non leggibile (usare sudo e il nome istanza corretto)." >&2; exit 2; }
+read -r port owner < <(python3 -c 'import json,sys;c=json.load(open(sys.argv[1]));print(c["ports"]["postgres"],c["user"])' "$conf") \
+  || { echo "ERRORE: instance.json non valido." >&2; exit 2; }
+psql_cmd=(runuser -u "$owner" -- psql -h "/opt/sinergia-$instance/data/socket" -p "$port" -U postgres -w -X -qAt -v ON_ERROR_STOP=1)
 
 databases=$("${psql_cmd[@]}" -d postgres -c \
   "SELECT datname FROM pg_database WHERE datallowconn AND NOT datistemplate ORDER BY 1;") || {
