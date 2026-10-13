@@ -1204,3 +1204,17 @@ mtime_ms = 1791904217692
 storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/36c35220-5f00-4ddd-9cdb-c674b1a9d8d8/9d9bb61c-9b17-4f89-9fe1-2c8c49cb18d0"
 storage_version_token = "1791904221458758"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "nJ4DCYsyFDTPZj6zmxOMy"
+uri = "file://sinergia-infra/linux/out/check-start-policy.zip"
+type = "unspecified"
+title = "check-start-policy.zip"
+description = "Script di sola lettura: controlla le policy del nodo Start non collegate a entità (check-start-policy.py + .cjs)."
+logical_id = "32e41ad7-cd64-4bfb-ac1c-186608f48e15"
+content_hash = "sha256:ed199de02c9cb0d80e98284733d7ed742eb20a0d6e10847114d46f1f5cf1758b"
+size = 2099
+mtime_ms = 1791922816015
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/32e41ad7-cd64-4bfb-ac1c-186608f48e15/fac419f8-422d-49c2-8338-99ac1a51a89c"
+storage_version_token = "1791923021808014"
+content_type = "application/octet-stream"
