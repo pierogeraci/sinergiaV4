@@ -24,7 +24,9 @@ async function main() {
   const report = {checks: {}, warnings: {}, failures: {}};
   const record = (name, n, hard = true) => {
     report.checks[name] = n;
-    if (n) (hard ? report.failures : report.warnings)[name] = n;
+    // Operator-approved known defect: tolerated only for this exact count.
+    const known = (settings.acceptedFailures || {})[name] === n;
+    if (n) (hard && !known ? report.failures : report.warnings)[name] = n;
   };
   try {
     await c.connect();

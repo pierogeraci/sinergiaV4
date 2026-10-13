@@ -53,6 +53,9 @@ class Local:
         return pg(sql, database)
 
 
+ACCEPTED = {}
+
+
 def audit(database, mongo_database, output):
     sql_users = json.loads(pg(
         "SELECT coalesce(json_agg(t),'[]') FROM "
@@ -61,7 +64,8 @@ def audit(database, mongo_database, output):
         "SELECT coalesce(json_agg(t),'[]') FROM "
         "(SELECT jcr_uuid FROM sinergia_user_manager.ana_pfl_utn_tab) t", database))
     payload = {"database": mongo_database, "sqlUsers": sql_users,
-               "sqlProfiles": sql_profiles, "output": str(output)}
+               "sqlProfiles": sql_profiles, "output": str(output),
+               "acceptedFailures": ACCEPTED}
     result = command(["node", "sinergia-infra/scripts/audit-rocky-replit-import.cjs"],
                      input=json.dumps(payload).encode())
     print(result.decode().strip())
@@ -199,7 +203,10 @@ if __name__ == "__main__":
     parser.add_argument("source", type=Path)
     parser.add_argument("--client-url")
     parser.add_argument("--source-client-origin")
+    parser.add_argument("--accept-known", action="append", default=[],
+                        help="NOME=N: difetto noto dei dati sorgente, tollerato solo con questo conteggio esatto")
     args = parser.parse_args()
+    ACCEPTED.update({k: int(v) for k, v in (a.split("=", 1) for a in args.accept_known)})
     try:
         if args.action == "prepare":
             if not args.client_url:
