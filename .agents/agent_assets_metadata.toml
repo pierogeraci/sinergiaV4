@@ -1078,3 +1078,17 @@ mtime_ms = 1791838659655
 storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/a10a67f8-0ede-4c39-918a-00a29002c6f1/69440124-83e6-4c7e-962c-46b16dc18756"
 storage_version_token = "1791838674673726"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "PdBjCLszLQDL2s0UdgBAR"
+uri = "file://deliverables/riallinea-weakreference.py"
+type = "unspecified"
+title = "riallinea-weakreference.py"
+description = "Script di riallineamento dei riferimenti weakreference chiusi (simulazione di default, --applica per scrivere, con backup)."
+logical_id = "7f6c1c46-abdc-478d-bb62-58471ba704fb"
+content_hash = "sha256:a733bc8e2be94ef28cb7014d57777cfbb8ad78e3efcf11fe8fd82dba34826f50"
+size = 4881
+mtime_ms = 1791899353328
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/7f6c1c46-abdc-478d-bb62-58471ba704fb/3ae9e7b2-7ec2-4033-82e2-ec879eb9371c"
+storage_version_token = "1791899355791611"
+content_type = "application/octet-stream"
