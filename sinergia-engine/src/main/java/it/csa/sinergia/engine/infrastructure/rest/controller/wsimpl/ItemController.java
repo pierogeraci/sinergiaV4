@@ -175,8 +175,15 @@ public class ItemController {
             @RequestHeader(X_PROFILE_ID) String currentProfile,
             @RequestHeader(X_USERNAME) String currentUser,
             @PathVariable String entityType) {
-        ItemDTO draft = itemUseCase.getNewEntityCustom(entityType, null, null, null, null,
-                tenantId, createCurrentUserInfo(currentGroup, currentRole, currentProfile, currentUser));
+        ItemDTO draft;
+        try {
+            draft = itemUseCase.getNewEntityCustom(entityType, null, null, null, null,
+                    tenantId, createCurrentUserInfo(currentGroup, currentRole, currentProfile, currentUser));
+        } catch (ResourceNotFoundBusinessException e) {
+            // Workflow, nodo Start o policy non risolvibili: l'entità non è creabile (fail-closed).
+            log.warn("Entità '{}' non creabile: {}", entityType, e.getMessage());
+            return false;
+        }
         return draft.getActions() != null && draft.getActions().stream()
                 .anyMatch(action -> "Salva".equalsIgnoreCase(String.valueOf(action.getActionType())));
     }

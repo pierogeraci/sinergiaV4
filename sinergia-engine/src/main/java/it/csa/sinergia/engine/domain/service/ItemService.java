@@ -1667,6 +1667,10 @@ public class ItemService implements ItemUseCase {
         SinergiaNode zoonNode = nodes.stream().filter(n -> "StartNode" .equals(n.getType())).findFirst().orElseThrow(() -> new ResourceNotFoundBusinessException("Start node not found for entity: " + entityType, RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE));
 
         List<SinergiaPolicy> policies = zoonPolicyUseCase.findByPolicyId(zoonNode.getPolicyId(), tenantId);
+        if (policies.isEmpty()) {
+            throw new ResourceNotFoundBusinessException("Start node policy " + zoonNode.getPolicyId()
+                    + " not linked to any entity for: " + entityType, RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE);
+        }
         SinergiaPolicy policyStart = policies.get(0);
         // Riallineamento alla definizione corrente dei job dell'entità: le copie incorporate nelle
         // ACE restano ferme alla versione presente quando la policy è stata salvata.
