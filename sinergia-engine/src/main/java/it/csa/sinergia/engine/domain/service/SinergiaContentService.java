@@ -121,13 +121,15 @@ public class SinergiaContentService implements SinergiaContentUseCase {
                 contentReferenceForEnrichment.getLabelSingle().getIt(), contentReferenceForEnrichment.getLabelSingle().getEn(),
                 zoonContent.getContent().getIncludeDescendants()));
 
+        // FIX: i permessi coinvolti si risolvono prima di scrivere le nuove relazioni del content,
+        // così un permesso non risolvibile non lascia l'aggiornamento a metà.
+        Component2Permission oldComponent2Permission = component2PermissionUseCase.findByComponentId(oldContentId, tenantId);
+        HashMap<ObjectId, SinergiaPermission> permissionMap = new HashMap<>(updateContentInChildren(oldComponent2Permission.getChildrenIds(), oldContentId, newContentId, tenantId, currentUser));
+
         createNewContent2EntityRelation(zoonContent, tenantId, currentUser);
 
-        Component2Permission oldComponent2Permission = component2PermissionUseCase.findByComponentId(oldContentId, tenantId);
         Component2Permission newComponent2Permission = new Component2Permission(new ObjectId(), newContentId, new ArrayList<>());
         component2PermissionUseCase.save(newComponent2Permission, tenantId, currentUser);
-
-        HashMap<ObjectId, SinergiaPermission> permissionMap = new HashMap<>(updateContentInChildren(oldComponent2Permission.getChildrenIds(), oldContentId, newContentId, tenantId, currentUser));
 
         // Control propagation to descendants based on includeDescendants flag in the request (defaults to false if null)
         Boolean includeDescendants = Optional.ofNullable(zoonContent.getContent() != null ? zoonContent.getContent().getIncludeDescendants() : null).orElse(false);
@@ -359,11 +361,12 @@ public class SinergiaContentService implements SinergiaContentUseCase {
         HashMap<ObjectId, SinergiaPermission> permissionMap = new HashMap<>();
 
         for (ObjectId permissionId : permissionIds) {
-            Permission2Entity p2e = permission2entityUseCase.findByPermissionId(permissionId, tenantId);
+            // FIX: permesso letto dalla versione corrente dell'entità, anche se la relazione
+            // Permission2Entity è rimasta ferma a una versione chiusa.
+            Optional<SinergiaPermission> current = zoonPermissionUseCase.findInCurrentEntityVersion(permissionId, tenantId);
 
-            if (!p2e.getChildrenIds().isEmpty()) {
-                ObjectId entityId = p2e.getChildrenIds().get(0);
-                SinergiaPermission permission = zoonPermissionUseCase.findById(permissionId, entityId, tenantId);
+            if (current.isPresent()) {
+                SinergiaPermission permission = current.get();
                 SinergiaPermission updatedPermission = removeComponentIdInPermission(permission, componentIdToRemove);
                 updatedPermission.setId(new ObjectId());
 
@@ -588,34 +591,32 @@ public class SinergiaContentService implements SinergiaContentUseCase {
 
 
     private HashMap<ObjectId, SinergiaPermission> updateContentInChildren(List<ObjectId> childrenIds, ObjectId oldContentId, ObjectId newContentId, String tenantId, String currentUser) {
-        HashMap<ObjectId, SinergiaPermission> permissionMap = new HashMap<>();
-
+        // Prima si leggono e si preparano tutti i permessi, poi si scrive: un errore di lettura
+        // non deve lasciare relazioni Permission2Entity già salvate.
+        LinkedHashMap<ObjectId, SinergiaPermission> updatedPermissions = new LinkedHashMap<>();
         for (ObjectId permissionId : childrenIds) {
-            Optional<SinergiaPermission> updatedPermission = createUpdatedPermission(permissionId, oldContentId, newContentId, tenantId);
-
-            updatedPermission.ifPresent(permission -> {
-                ObjectId newId = new ObjectId();
-                permission.setId(newId);
-                permissionMap.put(permissionId, permission);
-
-                Permission2Entity newP2E = new Permission2Entity(new ObjectId(), newId, new ArrayList<>());
-                permission2entityUseCase.save(newP2E, tenantId, currentUser);
-            });
+            createUpdatedPermission(permissionId, oldContentId, newContentId, tenantId)
+                    .ifPresent(permission -> updatedPermissions.put(permissionId, permission));
         }
+
+        HashMap<ObjectId, SinergiaPermission> permissionMap = new HashMap<>();
+        updatedPermissions.forEach((permissionId, permission) -> {
+            ObjectId newId = new ObjectId();
+            permission.setId(newId);
+            permissionMap.put(permissionId, permission);
+
+            Permission2Entity newP2E = new Permission2Entity(new ObjectId(), newId, new ArrayList<>());
+            permission2entityUseCase.save(newP2E, tenantId, currentUser);
+        });
 
         return permissionMap;
     }
 
     private Optional<SinergiaPermission> createUpdatedPermission(ObjectId permissionId, ObjectId oldContentId, ObjectId newContentId, String tenantId) {
-        Permission2Entity p2e = permission2entityUseCase.findByPermissionId(permissionId, tenantId);
-        if (p2e.getChildrenIds().isEmpty()) {
-            return Optional.empty();
-        }
-
-        ObjectId childEntityId = p2e.getChildrenIds().get(0);
-        SinergiaPermission originalPermission = zoonPermissionUseCase.findById(permissionId, childEntityId, tenantId);
-        SinergiaPermission updatedPermission = updateContentIdInPermission(originalPermission, oldContentId, newContentId);
-        return Optional.of(updatedPermission);
+        // FIX: la relazione Permission2Entity può essere ferma a una versione chiusa dell'entità;
+        // il permesso va letto dalla versione corrente (vuoto se il permesso è superato).
+        return zoonPermissionUseCase.findInCurrentEntityVersion(permissionId, tenantId)
+                .map(originalPermission -> updateContentIdInPermission(originalPermission, oldContentId, newContentId));
     }
 
     private SinergiaPermission updateContentIdInPermission(SinergiaPermission permission, ObjectId oldContentId, ObjectId newContentId) {

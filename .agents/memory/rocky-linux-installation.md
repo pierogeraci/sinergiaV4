@@ -144,3 +144,5 @@ ripristino rinomina i database correnti invece di cancellarli.
 - Lo stesso schema ha causato due errori distinti: sync listener (EntityFormPayload) e aggiornamento contenuto (SinergiaContentService.createUpdatedPermission → SinergiaPermissionService.findById).
 **Why:** cause trovate solo dai log; il fix dati su un punto non copre gli altri.
 **How to apply:** davanti a "SinergiaEntity not found with id" verificare prima se l'id è una versione chiusa (endDate valorizzata).
+- Decisione (13/10/2026, approvata dall'utente): le cascate content/property leggono il permesso dalla versione corrente per nome (findInCurrentEntityVersion); se la versione corrente non lo contiene più è superato e si salta con WARN. Le letture vanno fatte prima delle scritture.
+- Nei dati Rocky lo stesso nome entità può avere decine di documenti con endDate nullo: per scegliere la versione corrente usare versione massima + latestVersion, mai solo endDate.

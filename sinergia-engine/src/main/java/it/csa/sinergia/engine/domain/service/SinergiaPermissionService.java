@@ -15,6 +15,7 @@ import java.util.stream.Stream;
 
 import static it.csa.sinergia.engine.domain.exception.BusinessExceptionErrorCode.*;
 
+@lombok.extern.slf4j.Slf4j
 public class SinergiaPermissionService implements SinergiaPermissionUseCase {
 
     private final EventHandler eventOutputPort;
@@ -217,6 +218,56 @@ public class SinergiaPermissionService implements SinergiaPermissionUseCase {
 
         return sinergiaEntity.getPermissions().stream().filter(permission -> permission.getId().equals(zoonPermissionId)).findFirst().orElseThrow(() -> new ResourceNotFoundBusinessException("ZoonPermission with ID " + zoonPermissionId + " not found for SinergiaEntity with ID " + sinergiaEntityId, RESOURCE_ZOON_PERMISSION_NOT_FOUND_ERROR_CODE));
 
+    }
+
+    @Override
+    public Optional<SinergiaPermission> findInCurrentEntityVersion(ObjectId zoonPermissionId, String tenantId) {
+        if (zoonPermissionId == null || tenantId == null || tenantId.isEmpty()) {
+            throw new IllegalArgumentException(OBJECT_PARAMETER_NULL_ERROR_CODE);
+        }
+        Permission2Entity relation = permission2EntityUseCase.findByPermissionId(zoonPermissionId, tenantId);
+        List<ObjectId> linkedEntityIds = relation == null ? null : relation.getChildrenIds();
+        if (linkedEntityIds == null || linkedEntityIds.isEmpty()) {
+            return Optional.empty();
+        }
+        for (ObjectId linkedEntityId : linkedEntityIds) {
+            SinergiaEntity current = resolveCurrentEntityVersion(linkedEntityId, tenantId);
+            if (current == null || current.getPermissions() == null) {
+                continue;
+            }
+            Optional<SinergiaPermission> permission = current.getPermissions().stream()
+                    .filter(p -> p != null && zoonPermissionId.equals(p.getId()))
+                    .findFirst();
+            if (permission.isPresent()) {
+                if (!linkedEntityId.equals(current.getId())) {
+                    log.warn("Permesso {}: la relazione Permission2Entity punta alla versione chiusa {} di '{}'; uso la versione corrente {}",
+                            zoonPermissionId, linkedEntityId, current.getEntityName(), current.getId());
+                }
+                return permission;
+            }
+        }
+        log.warn("Permesso {} non presente nella versione corrente di nessuna delle entità collegate {}: permesso superato, nessun aggiornamento",
+                zoonPermissionId, linkedEntityIds);
+        return Optional.empty();
+    }
+
+    /**
+     * Versione corrente dell'entità: quella indicata se è ancora attiva, altrimenti l'ultima versione
+     * con lo stesso nome. Null se l'entità non esiste più in nessuna versione.
+     */
+    private SinergiaEntity resolveCurrentEntityVersion(ObjectId entityId, String tenantId) {
+        try {
+            return sinergiaEntityUseCase.findById(entityId, tenantId);
+        } catch (ResourceNotFoundBusinessException closedOrMissing) {
+            // Versione chiusa (o assente): si risolve per nome qui sotto.
+        }
+        try {
+            String entityName = sinergiaEntityUseCase.findByIdNotDeleted(entityId, tenantId).getEntityName();
+            return sinergiaEntityUseCase.findByNameLastVersionAnyStatus(entityName, tenantId);
+        } catch (ResourceNotFoundBusinessException missing) {
+            log.warn("Entità {} collegata a un permesso non trovata in nessuna versione: collegamento ignorato", entityId);
+            return null;
+        }
     }
 
     @Override
