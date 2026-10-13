@@ -274,6 +274,7 @@ public class SinergiaPolicyService implements SinergiaPolicyUseCase {
      */
     @Override
     public SinergiaPolicy update(SinergiaPolicy policy, ObjectId entityId, String tenantId, String currentUser, boolean versioning) {
+        repairMissingPolicyEntityLink(policy, entityId, tenantId, currentUser);
         validatePolicyForUpdate(policy, entityId, tenantId);
 
 
@@ -549,6 +550,36 @@ public class SinergiaPolicyService implements SinergiaPolicyUseCase {
         //Optional<SinergiaPolicy> existingPolicy = findByName(entityId.toString(), policy.getName(), tenantId);
         if (existsPolicy(entityId.toString(), policy.getName(), tenantId)) {
             throw new BusinessRuleViolationException("Policy with name " + policy.getName() + " already exists", BUSINESS_RULE_VIOLATION_NAME_ALREADY_EXISTS_ERROR_CODE);
+        }
+    }
+
+    /**
+     * Ripristina il collegamento Policy2Entity quando la policy è presente nell'entità ma la
+     * relazione è assente o non la elenca (ad esempio dopo un versionamento interrotto).
+     * La fonte di verità è l'array policies dell'entità: se la policy non vi compare non si
+     * ripara nulla e la validazione successiva rifiuta l'aggiornamento come prima.
+     */
+    private void repairMissingPolicyEntityLink(SinergiaPolicy policy, ObjectId entityId, String tenantId, String currentUser) {
+        if (policy == null || policy.getId() == null || entityId == null) {
+            return;
+        }
+        SinergiaEntity entity = sinergiaEntityUseCase.findById(entityId, tenantId);
+        boolean ownedByEntity = entity.getPolicies() != null
+                && entity.getPolicies().stream().anyMatch(p -> policy.getId().equals(p.getId()));
+        if (!ownedByEntity) {
+            return;
+        }
+        Policy2Entity relation;
+        try {
+            relation = policy2EntityUseCase.findByPolicyId(policy.getId(), tenantId);
+        } catch (ResourceNotFoundBusinessException e) {
+            List<ObjectId> children = new ArrayList<>(1);
+            children.add(entityId);
+            policy2EntityUseCase.create(new Policy2Entity(new ObjectId(), policy.getId(), children), tenantId, currentUser);
+            return;
+        }
+        if (relation.getChildrenIds() == null || !relation.getChildrenIds().contains(entityId)) {
+            policy2EntityUseCase.addChildToPolicy(relation.getId(), entityId, tenantId, currentUser);
         }
     }
 
