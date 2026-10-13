@@ -1,0 +1,29 @@
+Riepilogo bersagli: {'ATTIVA': 17, 'CHIUSA': 14}
+- entita 'naturalEntity' proprieta 'contactDetails' -> 6accb0e1b433542fa44e81fc (contactDetail) : CHIUSA (versione attiva: 6acd
+ded5cd0b4178dd5428a6)  [/properties[15]]
+- entita 'personalDetails' proprieta 'contactDetails' -> 6accb0e1b433542fa44e81fc (contactDetail) : CHIUSA (versione attiva: 6a
+cdded5cd0b4178dd5428a6)  [/properties[8]]
+- entita 'pai' proprieta 'contactDetails' -> 6accb0e1b433542fa44e81fc (contactDetail) : CHIUSA (versione attiva: 6acdded5cd0b41
+78dd5428a6)  [/properties[14]]
+- entita 'pai' proprieta 'offices' -> 6acde992cd0b4178dd5456e5 (office) : CHIUSA (versione attiva: 6acdeb32cd0b4178dd549fc3)  [
+/properties[29]]
+- entita 'pae' proprieta 'contactDetails' -> 6accb0e1b433542fa44e81fc (contactDetail) : CHIUSA (versione attiva: 6acdded5cd0b41
+78dd5428a6)  [/properties[15]]
+- entita 'pae' proprieta 'offices' -> 6acde992cd0b4178dd5456e5 (office) : CHIUSA (versione attiva: 6acdeb32cd0b4178dd549fc3)  [
+/properties[30]]
+- entita 'pg' proprieta 'contactDetails' -> 6accb0e1b433542fa44e81fc (contactDetail) : CHIUSA (versione attiva: 6acdded5cd0b417
+8dd5428a6)  [/properties[16]]
+- entita 'pg' proprieta 'offices' -> 6acde992cd0b4178dd5456e5 (office) : CHIUSA (versione attiva: 6acdeb32cd0b4178dd549fc3)  [/
+properties[31]]
+- entita 'office' proprieta 'contactDetails' -> 6accb0e1b433542fa44e81fc (contactDetail) : CHIUSA (versione attiva: 6acdded5cd0
+b4178dd5428a6)  [/properties[11]]
+- entita 'notice' proprieta 'refProject' -> 6ac8ac6d980959629e370dfb (project) : CHIUSA (versione attiva: 6ace3512cd0b4178dd55b
+e50)  [/properties[7]]
+- entita 'supplierInvoices' proprieta 'refProject' -> 6ace15b7cd0b4178dd553364 (project) : CHIUSA (versione attiva: 6ace3512cd0
+b4178dd55be50)  [/properties[9]]
+- entita 'reporting' proprieta 'refProject' -> 6ace15b7cd0b4178dd553364 (project) : CHIUSA (versione attiva: 6ace3512cd0b4178dd
+55be50)  [/properties[7]]
+- entita 'rankingList' proprieta 'refProject' -> 6ace15b7cd0b4178dd553364 (project) : CHIUSA (versione attiva: 6ace3512cd0b4178
+dd55be50)  [/properties[7]]
+- entita 'applications' proprieta 'refProject' -> 6ac8ac6d980959629e370dfb (project) : CHIUSA (versione attiva: 6ace3512cd0b417
+8dd55be50)  [/properties[7]]
