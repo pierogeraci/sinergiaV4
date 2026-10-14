@@ -79,7 +79,7 @@
 - [Nomi dei contenuti nei permessi](content-permission-display-names.md) — il contenuto può essere multiplo ma sparire dal menu se il riferimento ha name nullo.
 - [Nomi dei riferimenti ai contenuti](content-reference-persisted-before-enrichment.md) — arricchire prima del save e preservare i metadati durante la cascata di versionamento; gli storici richiedono lookup per ID.
 - [ObjectId BSON via JSON](objectid-json-boundaries.md) — Jackson può ridurre l'ObjectId a timestamp/data; ai confini HTTP e CloudEvent usare sempre l'hex completo.
-- [Etichette catalogo vs configurazione](catalog-vs-config-labels.md) — il catalogo Client ha il plurale, la config completa il singolare, pur usando la stessa proprietà.
+- [Etichette catalogo vs configurazione](catalog-vs-config-labels.md) — catalogo=plurale, config=singolare; titolo lista=plurale dal sync; cache di sessione nei lookup.
 - [Stili dell'albero Angular](angular-tree-style-delivery.md) — JS compilato non basta: controllare CSS servito e schermata autenticata se l'albero sembra non stilizzato.
 - [APP_ID rompe gli stili dei componenti](app-id-breaks-component-styles.md) — APP_ID con `.`/`:` genera selettori di attributo invalidi: il browser scarta tutti i CSS con incapsulamento emulato.
 - [Ispezione headless Client UI](client-ui-headless-inspection.md) — iniettare il JWT in sessionStorage per saltare il login, poi misurare la catena di altezze invece di aggiungere CSS a tentativi.

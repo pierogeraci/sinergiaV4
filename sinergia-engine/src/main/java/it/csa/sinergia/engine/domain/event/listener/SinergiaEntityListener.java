@@ -73,6 +73,12 @@ public class SinergiaEntityListener implements SinergiaAsyncEventListener<Regist
                         labelSingle.put("en", sinergiaEntity.getLabelSingle().getEn());
                         body.put("labelSingle", labelSingle);
                     }
+                    if (sinergiaEntity.getLabelMulti() != null) {
+                        Map<String, String> labelMulti = new HashMap<>();
+                        labelMulti.put("it", sinergiaEntity.getLabelMulti().getIt());
+                        labelMulti.put("en", sinergiaEntity.getLabelMulti().getEn());
+                        body.put("labelMulti", labelMulti);
+                    }
                     // Gerarchia a cartelle (Fase 8): il Client instrada le entità cartella verso
                     // una pagina dedicata invece della lista standard.
                     body.put("sinergiaFolder", sinergiaEntity.isSinergiaFolder());

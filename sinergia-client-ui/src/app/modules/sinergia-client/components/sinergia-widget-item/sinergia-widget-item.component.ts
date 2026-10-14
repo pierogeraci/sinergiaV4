@@ -571,11 +571,13 @@ export class SinergiaWidgetItemComponent implements OnInit, OnDestroy {
             && !!property.entityComponentFormConfig?.additionalData
             && !property.additionalFieldsConfig?.hiddenCreateAction) {
 
+        // Always reload the referenced entities too: the cached session configuration
+        // can carry labels and flags changed in Admin after it was loaded.
         entities = property.entityComponentFormConfig.additionalData.split(',');
         missingEntities
           .push(
             ...entities
-              .filter(entity => !missingEntities.includes(entity) && !this._zStoreSrv.getEntityConfig(entity))
+              .filter(entity => !!entity && !missingEntities.includes(entity))
           );
       }
 

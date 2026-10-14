@@ -114,6 +114,12 @@ public class EntitySyncStartupRunner {
             labelSingle.put("en", entity.getLabelSingle().getEn());
             body.put("labelSingle", labelSingle);
         }
+        if (entity.getLabelMulti() != null) {
+            Map<String, String> labelMulti = new HashMap<>();
+            labelMulti.put("it", entity.getLabelMulti().getIt());
+            labelMulti.put("en", entity.getLabelMulti().getEn());
+            body.put("labelMulti", labelMulti);
+        }
         body.put("sinergiaFolder", entity.isSinergiaFolder());
         body.put("properties", it.csa.sinergia.engine.domain.utils.EntityFormPayload.build(entity,
                 ref -> sinergiaEntityUseCase.findByIdNotDeleted(ref.getId(), tenantId).getEntityName()));

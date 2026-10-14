@@ -182,23 +182,21 @@ public class SyncServiceImpl implements SyncService {
             syncedEntity.setItemId(engineEntityId);
             entityService.saveEntity(syncedEntity);
         }
-        // Etichetta singolare dell'entità definita nel motore: sostituisce il nome tecnico
-        // usato alla creazione della riga. Se assente, la label esistente resta invariata.
-        Object labelSingleObj = objectDTO.get("labelSingle");
-        if (labelSingleObj instanceof Map) {
-            Map<?, ?> labelSingleMap = (Map<?, ?>) labelSingleObj;
-            Object itObj = labelSingleMap.get("it");
-            Object enObj = labelSingleMap.get("en");
-            String itLabel = itObj == null || String.valueOf(itObj).isBlank() ? null : String.valueOf(itObj);
-            String enLabel = enObj == null || String.valueOf(enObj).isBlank() ? null : String.valueOf(enObj);
-            if (itLabel != null || enLabel != null) {
-                Entity entity = entityService.getEntityByNameAndIdOwner(entityType, idOrganization);
-                if (entity != null) {
-                    String json = new Multilingual(itLabel != null ? itLabel : enLabel,
-                            enLabel != null ? enLabel : itLabel).toString();
-                    entity.setLabelMultilingual(json);
-                    entityService.saveEntity(entity);
+        // Etichette definite nel motore: sostituiscono il nome tecnico usato alla creazione
+        // della riga. Singolare -> label (form, lookup); plurale -> titolo (intestazione lista).
+        // Se assenti, i valori esistenti restano invariati.
+        String labelSingleJson = multilingualJson(objectDTO.get("labelSingle"));
+        String labelMultiJson = multilingualJson(objectDTO.get("labelMulti"));
+        if (labelSingleJson != null || labelMultiJson != null) {
+            Entity entity = entityService.getEntityByNameAndIdOwner(entityType, idOrganization);
+            if (entity != null) {
+                if (labelSingleJson != null) {
+                    entity.setLabelMultilingual(labelSingleJson);
                 }
+                if (labelMultiJson != null) {
+                    entity.setTitleMultilingual(labelMultiJson);
+                }
+                entityService.saveEntity(entity);
             }
         }
         Object creatableObj = objectDTO.get("creatable");
@@ -553,6 +551,25 @@ public class SyncServiceImpl implements SyncService {
         } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
             throw new IllegalArgumentException("Invalid lookup filters JSON", e);
         }
+    }
+
+    /**
+     * Converte la mappa {it, en} inviata dal motore nel JSON multilingua salvato su ana_ent_tab.
+     * Una lingua mancante prende il valore dell'altra; null se entrambe sono assenti.
+     */
+    private String multilingualJson(Object value) {
+        if (!(value instanceof Map)) {
+            return null;
+        }
+        Map<?, ?> map = (Map<?, ?>) value;
+        Object itObj = map.get("it");
+        Object enObj = map.get("en");
+        String it = itObj == null || String.valueOf(itObj).isBlank() ? null : String.valueOf(itObj);
+        String en = enObj == null || String.valueOf(enObj).isBlank() ? null : String.valueOf(enObj);
+        if (it == null && en == null) {
+            return null;
+        }
+        return new Multilingual(it != null ? it : en, en != null ? en : it).toString();
     }
 
     /**
