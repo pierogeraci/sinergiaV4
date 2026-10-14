@@ -182,6 +182,25 @@ public class SyncServiceImpl implements SyncService {
             syncedEntity.setItemId(engineEntityId);
             entityService.saveEntity(syncedEntity);
         }
+        // Etichetta singolare dell'entità definita nel motore: sostituisce il nome tecnico
+        // usato alla creazione della riga. Se assente, la label esistente resta invariata.
+        Object labelSingleObj = objectDTO.get("labelSingle");
+        if (labelSingleObj instanceof Map) {
+            Map<?, ?> labelSingleMap = (Map<?, ?>) labelSingleObj;
+            Object itObj = labelSingleMap.get("it");
+            Object enObj = labelSingleMap.get("en");
+            String itLabel = itObj == null || String.valueOf(itObj).isBlank() ? null : String.valueOf(itObj);
+            String enLabel = enObj == null || String.valueOf(enObj).isBlank() ? null : String.valueOf(enObj);
+            if (itLabel != null || enLabel != null) {
+                Entity entity = entityService.getEntityByNameAndIdOwner(entityType, idOrganization);
+                if (entity != null) {
+                    String json = new Multilingual(itLabel != null ? itLabel : enLabel,
+                            enLabel != null ? enLabel : itLabel).toString();
+                    entity.setLabelMultilingual(json);
+                    entityService.saveEntity(entity);
+                }
+            }
+        }
         Object creatableObj = objectDTO.get("creatable");
         if (creatableObj != null) {
             Entity entity = entityService.getEntityByNameAndIdOwner(entityType, idOrganization);
