@@ -412,6 +412,22 @@ export class SinergiaUtilitiesService {
    * @return {boolean} true se è stato mostrato almeno un messaggio
    */
   viewValidationErrors(error: any): boolean {
+    // Eliminazione bloccata: l'item è una cartella che contiene ancora elementi figli.
+    // Il codice arriva annidato come testo nel corpo dell'errore, quindi si cerca nella sua serializzazione.
+    let serialized = '';
+    try {
+      serialized = typeof error === 'string' ? error : JSON.stringify(error ?? '');
+    } catch (e) {
+      serialized = '';
+    }
+    if (serialized.includes('BUSINESS_RULE_VIOLATION_HIERARCHY_CONTAINER_NOT_EMPTY')) {
+      this.viewSnackBar('error', {
+        it: 'Non è possibile eliminare l\'elemento poiché contiene altri elementi figli.',
+        en: 'The item cannot be deleted because it contains child items.'
+      });
+      return true;
+    }
+
     const messages = this.extractValidationMessages(error);
     if (messages.length === 0) {
       return false;
