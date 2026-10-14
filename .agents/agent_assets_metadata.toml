@@ -1218,3 +1218,17 @@ mtime_ms = 1791922816015
 storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/32e41ad7-cd64-4bfb-ac1c-186608f48e15/fac419f8-422d-49c2-8338-99ac1a51a89c"
 storage_version_token = "1791923021808014"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "ZmQEnb-YYrlttoePJEQ0B"
+uri = "file://sinergia-wiki/manuale-regole.pdf"
+type = "pdf"
+title = "Manuale delle regole Java (aggiornato)"
+description = "Manuale completo con la nuova parte: classi Java standard, classi pubbliche dell'engine e librerie del classpath."
+logical_id = "df5de008-9610-4604-8540-0a0960eb4d13"
+content_hash = "sha256:81d43abb39eabd9fac9d890d2f3b28495c20eb31e24601051f6eafe03238dc49"
+size = 650231
+mtime_ms = 1791969940120
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/df5de008-9610-4604-8540-0a0960eb4d13/24d91f89-c70f-42c8-a7e7-0e52ea19a202"
+storage_version_token = "1791969953643246"
+content_type = "application/pdf"

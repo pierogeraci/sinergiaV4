@@ -6,8 +6,8 @@
   },
   {
     "path": "aggiornamento-codice-rocky.html",
-    "bytes": 21392,
-    "sha256": "439028594da164596dc61acc66aab30c2c2bd47c994e0d3072ea02172a228987"
+    "bytes": 21514,
+    "sha256": "03ca4925a5933a850f946ecced0c045c69a9ef78a2e5a21f86244df4e220a9ef"
   },
   {
     "path": "aggiornamento-codice-rocky.md",
@@ -15,9 +15,19 @@
     "sha256": "b48b0b13ef72a53ef9bcf8e858acfca8280ee6622f970f1c52896bd663bbd5c9"
   },
   {
+    "path": "aggiornamento-rocky-build-e-schema.html",
+    "bytes": 21219,
+    "sha256": "50396d8b144d4e96dcabe5ad608f2b34463f0dc0c23d13b252ef93658ddc883c"
+  },
+  {
+    "path": "aggiornamento-rocky-build-e-schema.md",
+    "bytes": 9858,
+    "sha256": "a9cdef9090cca53ea3cb7d14d3d9113b72408fe836470ca8df4dbec904bf4038"
+  },
+  {
     "path": "api-esterna-autenticazione.html",
-    "bytes": 13427,
-    "sha256": "647183ea46717497b34f61deee45ea16c0109d0a9ece8176206910f101547a42"
+    "bytes": 13549,
+    "sha256": "8566e43385c638079e1f6c4e29c063bc77d85d6e29d1ce6093caf9b048a98230"
   },
   {
     "path": "api-esterna-autenticazione.md",
@@ -26,8 +36,8 @@
   },
   {
     "path": "api-esterna-guida.html",
-    "bytes": 15485,
-    "sha256": "36bf67686ffa90ac77fdabbe52c473bc5b6cf2683e8976acef68ffcb3b9083f8"
+    "bytes": 15607,
+    "sha256": "00fbbd41b6a0d695ebaf8d2b9f0cdd06d2b7a5550090462e8639b20376b64641"
   },
   {
     "path": "api-esterna-guida.md",
@@ -36,8 +46,8 @@
   },
   {
     "path": "api-esterna-integrazioni-hl7.html",
-    "bytes": 17329,
-    "sha256": "e5a9d30643a671e90e4129596927f70c8226a82724c3182e6d2a04e0ea65f6fa"
+    "bytes": 17451,
+    "sha256": "671068b14c24ac97f737697be77b1e31982c01316a8a3485c6231034513f50c8"
   },
   {
     "path": "api-esterna-integrazioni-hl7.md",
@@ -46,8 +56,8 @@
   },
   {
     "path": "api-esterna-limiti.html",
-    "bytes": 13126,
-    "sha256": "94282619089a32731949b842d14325199dac0bf69650ffe2e5afd41dee688dc1"
+    "bytes": 13248,
+    "sha256": "c9db56d71b2a0c0ee5bf892bbab2c692228724e0ca087ea1f78bfac8fdcc7434"
   },
   {
     "path": "api-esterna-limiti.md",
@@ -56,8 +66,8 @@
   },
   {
     "path": "api-esterna-percorso-operativo.html",
-    "bytes": 30131,
-    "sha256": "4326a58d674b4757c0b48eac6dbad5a491f18c27bb28d19b205e0905f3a3fc6b"
+    "bytes": 30253,
+    "sha256": "74047b2990ee69f5e2fe0778c67b795bf25780a1a6d6893944a237310b4f0729"
   },
   {
     "path": "api-esterna-percorso-operativo.md",
@@ -66,8 +76,8 @@
   },
   {
     "path": "architettura.html",
-    "bytes": 20081,
-    "sha256": "1e4493b0aeb9780386fc2ad86eb0aa5003651ac7a793dd050f66c0de73906c18"
+    "bytes": 20203,
+    "sha256": "b245d0b480dbf3bfa9061006d98ab05c98b1d78080b9521191bab0d2589a706e"
   },
   {
     "path": "architettura.md",
@@ -96,8 +106,8 @@
   },
   {
     "path": "backup-db-rocky-per-confronto.html",
-    "bytes": 13946,
-    "sha256": "5965243c799f95f9f347501d0de0a162749c6c07db59f4be028169b1952bd4c2"
+    "bytes": 14068,
+    "sha256": "abc54445a4b7dc35b0b67897c71cfe16ecd8f96d41eec3b53b8db1191eba6a06"
   },
   {
     "path": "backup-db-rocky-per-confronto.md",
@@ -106,8 +116,8 @@
   },
   {
     "path": "backup-replit-riavvio.html",
-    "bytes": 15193,
-    "sha256": "1bedbae958782d8a6a6a911ded85555559a18badd18f81a17ff76dad7b181aa4"
+    "bytes": 15315,
+    "sha256": "340d303b84a5620185bf41f216237815f61f9091ba83f667ee3ccc9480d59423"
   },
   {
     "path": "backup-replit-riavvio.md",
@@ -116,8 +126,8 @@
   },
   {
     "path": "cambio-tipo-base-entita.html",
-    "bytes": 12654,
-    "sha256": "00e8381d7937147d1540b351674b6936a6306c852b09848b4295ce89f1392e6d"
+    "bytes": 12776,
+    "sha256": "a7576a5f3d0d54093da6c6620fc1067bdeaf91c111c2fb49cbb740e9a9c2378e"
   },
   {
     "path": "cambio-tipo-base-entita.md",
@@ -126,8 +136,8 @@
   },
   {
     "path": "cataloghi-applicazioni-engine.html",
-    "bytes": 13220,
-    "sha256": "2dd632a3faf50cc8734d01fb77866a363c1696a8f18644f5da40087c05aeb57f"
+    "bytes": 13342,
+    "sha256": "ff74e87c3bee16f7300cb57538c5981f96b5d9cdfc6a09cd97d371182a9f8788"
   },
   {
     "path": "cataloghi-applicazioni-engine.md",
@@ -136,8 +146,8 @@
   },
   {
     "path": "collaudo-ripristino-replit-rocky.html",
-    "bytes": 19501,
-    "sha256": "20c43eaf6b56a50cca9447e9ce8899bee4c5438cd38b86cf8d955c5ddc86f272"
+    "bytes": 19623,
+    "sha256": "7d5d2af248f64468426bbc7cebab748b98b280a1d1c7c8836bfad433d06517c4"
   },
   {
     "path": "collaudo-ripristino-replit-rocky.md",
@@ -146,8 +156,8 @@
   },
   {
     "path": "componenti.html",
-    "bytes": 14363,
-    "sha256": "3058c2269005c29c7048d535605a8355d1050fa282406d40ca66c2222f3c6b83"
+    "bytes": 14485,
+    "sha256": "ac15179d8f13837485758ea413c2633143ca31d9845e4bbad273da4b08c33cb2"
   },
   {
     "path": "componenti.md",
@@ -156,8 +166,8 @@
   },
   {
     "path": "controllo-endpoint-migrazione.html",
-    "bytes": 12801,
-    "sha256": "36f795df9d9a236813495412fdda043254d6cdb2eec1650d1c1dc50179fa8cd3"
+    "bytes": 12923,
+    "sha256": "f02dac7bef5c5efd3dfe1819b96bc3254486589cd7d036bb042b1351817d2a84"
   },
   {
     "path": "controllo-endpoint-migrazione.md",
@@ -181,8 +191,8 @@
   },
   {
     "path": "esportazione-db-rocky-verso-replit.html",
-    "bytes": 17145,
-    "sha256": "dfd89f4bcb71e7cbb42326dc4f5e465328750af0554ee11d8e266f75d4d38d52"
+    "bytes": 17267,
+    "sha256": "cbe29cd4034d3d04be22777dce812d838f49dd75312f42237dda682275f2b37b"
   },
   {
     "path": "esportazione-db-rocky-verso-replit.md",
@@ -191,8 +201,8 @@
   },
   {
     "path": "eventi.html",
-    "bytes": 12717,
-    "sha256": "511d287b31f28e7c56a3a626ae3097ef50b2cf15ef60ce6deaa639f89f416e41"
+    "bytes": 12839,
+    "sha256": "180ab12a0bd97b9f416a02c3fd01121f179c44f7235ad497a6f76060ac9964ca"
   },
   {
     "path": "eventi.md",
@@ -201,8 +211,8 @@
   },
   {
     "path": "file-gridfs.html",
-    "bytes": 18591,
-    "sha256": "d184a65a66a293ba23dfc4ae4b3a98ad76da6119e841ef8145d0482422278d55"
+    "bytes": 18713,
+    "sha256": "f48e375ed5d263ad3fcecd2ea9f440d725671f93306dc9d4a5269f2b11e3fbfc"
   },
   {
     "path": "file-gridfs.md",
@@ -211,8 +221,8 @@
   },
   {
     "path": "gitops.html",
-    "bytes": 18404,
-    "sha256": "123fb485d3638650c02f84ca7df16d281b2d9cdc91b88a618d0d655d3d7a57a6"
+    "bytes": 18526,
+    "sha256": "c690e38fa4757afe71c28b3894619a373b53d4492926fe7a703f5e6d57cee5a0"
   },
   {
     "path": "gitops.md",
@@ -221,8 +231,8 @@
   },
   {
     "path": "identita-notifiche.html",
-    "bytes": 13341,
-    "sha256": "38886ba9ee21d33780af6483c11bd5aba19cba395bc7a53bd265630a30f19ab4"
+    "bytes": 13463,
+    "sha256": "472c6753dc830b9af788db00af544819f4e26249af1fc9f37e4daa1ca1677a1e"
   },
   {
     "path": "identita-notifiche.md",
@@ -231,8 +241,8 @@
   },
   {
     "path": "importazione-rocky-replit.html",
-    "bytes": 14008,
-    "sha256": "c1671db2627ba99ce2782004989cecaf2ba087485443a29f1e84d0481ed96349"
+    "bytes": 14130,
+    "sha256": "c6641ee747a24bf8d760036ae12fc43d135cc383d36bbde6da3d8519ab22cd8d"
   },
   {
     "path": "importazione-rocky-replit.md",
@@ -241,13 +251,13 @@
   },
   {
     "path": "index.html",
-    "bytes": 18768,
-    "sha256": "dbeda05017f594648a2a753ae2bba0335a5fbc0c618fcf9bd9b19bb826648060"
+    "bytes": 18890,
+    "sha256": "35601d24bf8018fa0929dbb922ac18012ab622f3ff0eb903de05871c293a3816"
   },
   {
     "path": "installazione-ambienti.html",
-    "bytes": 24740,
-    "sha256": "883eb1bdbb26a9536d61b105c4a5a0e3289d027d30a401d5fa69f88fb443f3cb"
+    "bytes": 24862,
+    "sha256": "558a74bba00366fd3176f6c13a58e2aae2934dc22c49e60076fd2e2c48779c0e"
   },
   {
     "path": "installazione-ambienti.md",
@@ -256,8 +266,8 @@
   },
   {
     "path": "installazione-rocky-linux.html",
-    "bytes": 23265,
-    "sha256": "3c4b8c62afbba6228e6c8797208d3cb6329e97de44eec53175296181e65b4374"
+    "bytes": 23387,
+    "sha256": "045ab7e15890578082d0925701c66a402ae057344c24b93526975cdddab8560d"
   },
   {
     "path": "installazione-rocky-linux.md",
@@ -266,8 +276,8 @@
   },
   {
     "path": "manuale-admin-sinergia.html",
-    "bytes": 149248,
-    "sha256": "182a3a07570809950291fa967f2a4a232932de681a94a0f3eba87fea6e710dd3"
+    "bytes": 149370,
+    "sha256": "f39f4c495c1264cddc532af12f4f442e0ff093d1af0a1e310f270f4c2fe5728f"
   },
   {
     "path": "manuale-admin-sinergia.md",
@@ -281,8 +291,8 @@
   },
   {
     "path": "manuale-api-esterna-sinergia.html",
-    "bytes": 330065,
-    "sha256": "8207d011668e194d90d0769fc6a225c3f67fae0cadcbd20f7d15a0240b716f84"
+    "bytes": 330187,
+    "sha256": "4fd268420b99ec37bcc12b8294d0a79bc346c7ca7e16dc1d8dd3ed7c2add7479"
   },
   {
     "path": "manuale-api-esterna-sinergia.md",
@@ -296,8 +306,8 @@
   },
   {
     "path": "manuale-notifiche.html",
-    "bytes": 27377,
-    "sha256": "283463b970e47904ba0ab747a70d47d7de6388e4cdaec949798b8c0b7ff0d5e9"
+    "bytes": 27499,
+    "sha256": "437b41d6f28d08a323078f06754b8e04cad43d32b059a6e5e74f274dd990993a"
   },
   {
     "path": "manuale-notifiche.md",
@@ -306,18 +316,23 @@
   },
   {
     "path": "manuale-regole.html",
-    "bytes": 24861,
-    "sha256": "57753a7c2010fc5a1b4316b0fb1dc2c963886139269d72e1c241cdc4b2cee375"
+    "bytes": 81232,
+    "sha256": "a1c6bbbbbce5d6220544fadcd64a02ac557d8a6552404df35a19b9a4d0be8272"
   },
   {
     "path": "manuale-regole.md",
-    "bytes": 13551,
-    "sha256": "3c5b78bb7fa4b98415a19d08d452d1e0b6f13d090d68d63b998347d07b3352c4"
+    "bytes": 54706,
+    "sha256": "4b2ade23159ee714fbd1d79e714713f8c67a51fe79ad0239931e9cf95636c6e1"
+  },
+  {
+    "path": "manuale-regole.pdf",
+    "bytes": 650231,
+    "sha256": "81d43abb39eabd9fac9d890d2f3b28495c20eb31e24601051f6eafe03238dc49"
   },
   {
     "path": "manuale-servizi-rest.html",
-    "bytes": 224574,
-    "sha256": "71ebe278bdec7c30d25135d413351c89f7afba6e439d88bad47f19cfaa0589ab"
+    "bytes": 224696,
+    "sha256": "98412030d7117ef59010c3ed98f76fe21c33aa67987798b9c86e5017dccf25df"
   },
   {
     "path": "manuale-servizi-rest.md",
@@ -326,8 +341,8 @@
   },
   {
     "path": "manuale-sinergiadk.html",
-    "bytes": 30839,
-    "sha256": "c6b8a225aa76197c4f83f61b3ac5926d10b9e77b5ebabd798cb74be8430f8e19"
+    "bytes": 30961,
+    "sha256": "0e1cef821fc8a7e8e90d228464d6c3a1c7c2029c965e016097c117efe1644e42"
   },
   {
     "path": "manuale-sinergiadk.md",
@@ -336,8 +351,8 @@
   },
   {
     "path": "manuale-workflow-sinergia.html",
-    "bytes": 37578,
-    "sha256": "18d78f32662c996fb1f411c8a3dbbc6f6c9218a0682dc2811a9d311739ec385a"
+    "bytes": 37700,
+    "sha256": "e1378bcc1afcddabb6ba84b9152fa6854eaf26fc936e5868e9131c0a812365cb"
   },
   {
     "path": "manuale-workflow-sinergia.md",
@@ -346,8 +361,8 @@
   },
   {
     "path": "modello-entita.html",
-    "bytes": 26713,
-    "sha256": "6cee601e90fc217289cb4b7671e4b0db2f83c9e5b16ac98cf49b614b7798ed50"
+    "bytes": 26835,
+    "sha256": "63250aa38f7bf6bec0ecc15c3dcdd1c99308610a17098b391bb0620c2b4c1391"
   },
   {
     "path": "modello-entita.md",
@@ -356,8 +371,8 @@
   },
   {
     "path": "modello-runtime.html",
-    "bytes": 21444,
-    "sha256": "71c106d12a634c91c925ec929eee94c28c9fd1f3772a1cd3245111a02b503986"
+    "bytes": 21566,
+    "sha256": "a0cdf6f08a02409466b03b034198f73e83d756404ab3ea9a33c07f5e19cc83f3"
   },
   {
     "path": "modello-runtime.md",
@@ -366,8 +381,8 @@
   },
   {
     "path": "persistenza.html",
-    "bytes": 23643,
-    "sha256": "81bc0552144c9efae10fe3f1ca2e18fc91dd7d62545881097475cd3905d748be"
+    "bytes": 23765,
+    "sha256": "cbfe2d6185e26af02d2a74ca5417e89c71a77af92d251372e864a3c1727a2ba1"
   },
   {
     "path": "persistenza.md",
@@ -376,8 +391,8 @@
   },
   {
     "path": "regole-progetto-rest-sinergiasdk.html",
-    "bytes": 16839,
-    "sha256": "5386c2b1af3bb51a26225f01eac93f2d3ca85dd605d203431401772cf52bfcd2"
+    "bytes": 16961,
+    "sha256": "08ec2687d49d4a5a4c20667d8fe5bd6b671fa70c362e51700bf23854f0d39e83"
   },
   {
     "path": "regole-progetto-rest-sinergiasdk.md",
@@ -386,8 +401,8 @@
   },
   {
     "path": "riferimenti-ricerca-filtri.html",
-    "bytes": 21856,
-    "sha256": "3af5ad31ee8f65a9f05ab5c9b0c819a91c4a311672a18ae3fea0982f8b07a2f6"
+    "bytes": 21978,
+    "sha256": "617edb40e8223d2d5e525974117be3cebf2ca1596305526e54be42918eeef76b"
   },
   {
     "path": "riferimenti-ricerca-filtri.md",
@@ -396,8 +411,8 @@
   },
   {
     "path": "riparazione-permessi-aggiornamento-rocky.html",
-    "bytes": 12580,
-    "sha256": "270e877e5c52c3c0b35b0cbf1096c6deb5cdf87023f1fad8140b54d80556b7e2"
+    "bytes": 12702,
+    "sha256": "3075324273552a9ac3f6b36d1f6fa4545d8c8002978647f2c63a8a4b468b3c4c"
   },
   {
     "path": "riparazione-permessi-aggiornamento-rocky.md",
@@ -406,8 +421,8 @@
   },
   {
     "path": "ripristino-db-replit-rocky.html",
-    "bytes": 26074,
-    "sha256": "eee56a81c04271dd92416212383281369387632672130979c33319d1b65a7e93"
+    "bytes": 26196,
+    "sha256": "e407148a72812279883626b2d064ae2ecb8d0cfeb9318cdbb98887bc1e8bb895"
   },
   {
     "path": "ripristino-db-replit-rocky.md",
@@ -416,8 +431,8 @@
   },
   {
     "path": "sicurezza-identita.html",
-    "bytes": 20685,
-    "sha256": "3682c8c93f4780e021ff1d9b2943e698fd3e01c5bc683e3a08437e82a7a8a9ec"
+    "bytes": 20807,
+    "sha256": "1f577bbc6887437cf6c7d74833aa75038a0019645b878ad72ea849d4efea3eee"
   },
   {
     "path": "sicurezza-identita.md",
@@ -426,8 +441,8 @@
   },
   {
     "path": "sincronizzazione-eliminazione-entita.html",
-    "bytes": 10164,
-    "sha256": "bf3cfdb47afab209e7c0e1ac3b52862f45ee33d13f69ad0b919361346faba7fa"
+    "bytes": 10286,
+    "sha256": "a5cc0144888df41e8066fa2b8adb7b14ae39708096708bda28222cfce9f0afd4"
   },
   {
     "path": "sincronizzazione-eliminazione-entita.md",
@@ -441,8 +456,8 @@
   },
   {
     "path": "storico-attivita.html",
-    "bytes": 11204,
-    "sha256": "dad9c082ffd7eb899ccd4ee02ba8c7a49f410dab8f67e457f8de4ed98cfb8243"
+    "bytes": 11326,
+    "sha256": "39a90a5f04bfba94d39d82246b1c99a7b93ed3a720479c6dc9444b0fc3001662"
   },
   {
     "path": "storico-attivita.md",
@@ -451,8 +466,8 @@
   },
   {
     "path": "sviluppo-test.html",
-    "bytes": 27718,
-    "sha256": "d33b5ce1e0ff3685dcd72217a2dd1150d189e08d0e9e1182bdbb27d295cbc5b0"
+    "bytes": 27840,
+    "sha256": "9283415d9e0314abbf51e2de158d9b6b2f0c8250ee3333fb970d3ea659250819"
   },
   {
     "path": "sviluppo-test.md",
@@ -461,8 +476,8 @@
   },
   {
     "path": "test-di-regressione-11102026.html",
-    "bytes": 23510,
-    "sha256": "465ecbae887b2e499c4181401e9a7146c55dacd54ac9da5305eaa42f44f10379"
+    "bytes": 23632,
+    "sha256": "034fc193b75b84229ade8795588ea5f8072375f51b4f4a46121cf5ebe59f6439"
   },
   {
     "path": "test-di-regressione-11102026.md",
@@ -471,8 +486,8 @@
   },
   {
     "path": "valori-disponibili-client.html",
-    "bytes": 10878,
-    "sha256": "750dd5890d0ecb989576563496532a5c96b803060c4969cadc520308cdd0b63b"
+    "bytes": 11000,
+    "sha256": "adf871bed669348fcd1a3d2ce58b05f5fe7b8b1ae0935cad24531a98a61a49b5"
   },
   {
     "path": "valori-disponibili-client.md",
@@ -481,8 +496,8 @@
   },
   {
     "path": "verifica-installazione-rocky.html",
-    "bytes": 46482,
-    "sha256": "470f78bbe85e268ca60548141dc271e51906a2497654ebf2678c6154a513a982"
+    "bytes": 46604,
+    "sha256": "88c63446f8871a4eba6995cd2196beee1ed09075a44a7155b53db6241465d62c"
   },
   {
     "path": "verifica-installazione-rocky.md",
@@ -491,8 +506,8 @@
   },
   {
     "path": "workflow.html",
-    "bytes": 15691,
-    "sha256": "1a044bbf0df3286c4ef66b0185d3f28a425e384588c779c46e19dca88ff65ce7"
+    "bytes": 15813,
+    "sha256": "aee854e4c0e2060c54e08d5421615ac95966be62af1207231f8e28c923682668"
   },
   {
     "path": "workflow.md",
