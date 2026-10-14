@@ -2201,7 +2201,14 @@ public class ItemService implements ItemUseCase {
             // Il tenant arriva dal contesto della richiesta: SinergiaEntityService.findById non popola
             // tenantId sull'entità di dominio, quindi leggerlo dall'entità (padre o contenuta)
             // restituirebbe null e la query fallirebbe con DATABASE_NAME_NULL.
-            SinergiaEntity entityNameById = sinergiaEntityUseCase.findById(content.getId(), tenantId);
+            // L'id salvato nel contenuto può riferirsi a una versione ritirata (anche della stessa
+            // entità): in tal caso si risolve la versione corrente per nome, mai si fallisce la creazione.
+            SinergiaEntity entityNameById;
+            try {
+                entityNameById = sinergiaEntityUseCase.findById(content.getId(), tenantId);
+            } catch (ResourceNotFoundBusinessException e) {
+                entityNameById = sinergiaEntityUseCase.findByNameLastVersion(content.getName(), tenantId);
+            }
             List<SinergiaAction> actionList = zoonPolicyUseCase.getActionListFromJobList(
                     zoonPolicyUseCase.resolveJobsAgainstEntityDefinition(
                             zoonPolicyUseCase.getJobListFromPolicyList(entityNameById.getPolicies(), currentUserInfo, tenantId),
