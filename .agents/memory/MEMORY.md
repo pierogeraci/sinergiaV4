@@ -116,3 +116,4 @@
 - [Collaudo e2e lookup](e2e-weakref-lookup.md) — header identità admin in auth local, colonne solo con una entità, multipli con add/remove, navigazione a stato.
 - [Sola lettura item in cartella](item-readonly-config-vs-folder.md) — causa = policy entità (ruolo ristretto con permesso di scrittura), non il Client; filtro latestVersion+endDate null.
 - [Proposte grafiche in attesa di verifica](ui-proposals-pending-review.md) — conservare mockup lista multi-entità Client e gestione layout Admin; implementare solo dopo l'indicazione successiva dell'utente.
+- [Porte UI e build statica](ui-ports-and-static-serve.md) — Client=5000, Admin=4200, dist statica: ricostruire con ng build per vedere le modifiche.

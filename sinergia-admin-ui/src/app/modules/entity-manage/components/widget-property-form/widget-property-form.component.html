@@ -291,7 +291,7 @@
         <ng-container *ngIf="!!config[propertyForm.get('type').value]?.actionCreation">
           <div class="col-lg-3 col-md-3 col-sm-6 d-flex align-items-center">
             <mat-slide-toggle
-              formControlName="tableColumn">
+              formControlName="createAction">
               {{ 'form.property.label.createAction' | translate }}
             </mat-slide-toggle>
             @if (propertyForm.get('createAction')?.invalid && propertyForm.get('createAction')?.touched) {
