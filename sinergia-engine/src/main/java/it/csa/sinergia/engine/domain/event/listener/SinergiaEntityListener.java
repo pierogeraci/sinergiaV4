@@ -80,7 +80,7 @@ public class SinergiaEntityListener implements SinergiaAsyncEventListener<Regist
                             ? it.csa.sinergia.engine.domain.utils.EntityFormPayload.build(sinergiaEntity)
                             : it.csa.sinergia.engine.domain.utils.EntityFormPayload.build(
                                     persisted,
-                                    ref -> entityUseCase.findById(ref.getId(), tenantId).getEntityName()));
+                                    ref -> entityUseCase.findByIdNotDeleted(ref.getId(), tenantId).getEntityName()));
                     // Layout effettivo della form (associato, altrimenti il primo, altrimenti nessuno):
                     // stessa regola del runner di sincronizzazione all'avvio.
                     body.put("layout", it.csa.sinergia.engine.domain.utils.EntityFormPayload.buildLayout(persisted));

@@ -117,3 +117,4 @@
 - [Sola lettura item in cartella](item-readonly-config-vs-folder.md) — causa = policy entità (ruolo ristretto con permesso di scrittura), non il Client; filtro latestVersion+endDate null.
 - [Proposte grafiche in attesa di verifica](ui-proposals-pending-review.md) — conservare mockup lista multi-entità Client e gestione layout Admin; implementare solo dopo l'indicazione successiva dell'utente.
 - [Porte UI e build statica](ui-ports-and-static-serve.md) — Client=5000, Admin=4200, dist statica: ricostruire con ng build per vedere le modifiche.
+- [Sync con riferimenti ritirati](sync-retired-reference-target.md) — salvataggio Admin non arriva al Client: guardare Events in ERROR (target weakreference su versione con endDate).
