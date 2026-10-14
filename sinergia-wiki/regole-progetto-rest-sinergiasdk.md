@@ -4,14 +4,14 @@ Le due regole mantengono nomi, endpoint dimostrativi e campi del documento
 originale. Usano i package correnti Sinergia e il parametro `sinergiaSDK`.
 Non occorre modificare l'engine per aggiungerle.
 
-## Cambiamenti
+## Riferimenti tecnici correnti
 
-| Prima | Adesso |
+| Elemento | Riferimento da usare |
 |---|---|
-| `it.hndigee.zoonengine.domain.model.Item` | `it.csa.sinergia.engine.domain.model.Item` |
-| `it.hndigee.zoonengine.application.outputport.ZoonSDK` | `it.csa.sinergia.engine.application.outputport.SinergiaSDK` |
-| `parameters.get("zoonSDK")` | `parameters.get("sinergiaSDK")` |
-| `sdk.saveItem(item)` | Metodo conservato: è presente nell'interfaccia corrente |
+| Classe item | `it.csa.sinergia.engine.domain.model.Item` |
+| Interfaccia dello SDK | `it.csa.sinergia.engine.application.outputport.SinergiaSDK` |
+| Chiave SDK nella mappa parametri | `parameters.get("sinergiaSDK")` |
+| Salvataggio built-in | `sdk.saveItem(item)`, presente nell'interfaccia corrente |
 
 Le regole ora controllano, prima della chiamata esterna, presenza e tipo
 di `itemList`, esistenza dell'ID del progetto, disponibilità dei dati e

@@ -103,7 +103,7 @@ tr,img{break-inside:avoid}.table-wrap{overflow:visible}.table-wrap table{min-wid
 <main id="document-content">
 <p class="format">Stesso contenuto della <a href="regole-progetto-rest-sinergiasdk.md">versione Markdown</a>.
 HTML generato: aggiornare il Markdown e rigenerare entrambi i formati prima di pubblicare.</p>
-<details class="toc"><summary>In questa pagina</summary><ul><li><a href="#cambiamenti">Cambiamenti</a></li>
+<details class="toc"><summary>In questa pagina</summary><ul><li><a href="#riferimenti-tecnici-correnti">Riferimenti tecnici correnti</a></li>
 <li><a href="#1-progettoleggimeteo">1. ProgettoLeggiMeteo</a></li>
 <li><a href="#2-progettoinviadatirest">2. ProgettoInviaDatiRest</a></li>
 <li><a href="#3-prova-senza-persistenza">3. Prova senza persistenza</a></li>
@@ -114,30 +114,30 @@ HTML generato: aggiornare il Markdown e rigenerare entrambi i formati prima di p
 <p>Le due regole mantengono nomi, endpoint dimostrativi e campi del documento
 originale. Usano i package correnti Sinergia e il parametro <code>sinergiaSDK</code>.
 Non occorre modificare l'engine per aggiungerle.</p>
-<h2 id="cambiamenti">Cambiamenti</h2>
+<h2 id="riferimenti-tecnici-correnti">Riferimenti tecnici correnti</h2>
 <div class="table-wrap"><table>
 <thead>
 <tr>
-<th>Prima</th>
-<th>Adesso</th>
+<th>Elemento</th>
+<th>Riferimento da usare</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>it.hndigee.zoonengine.domain.model.Item</code></td>
+<td>Classe item</td>
 <td><code>it.csa.sinergia.engine.domain.model.Item</code></td>
 </tr>
 <tr>
-<td><code>it.hndigee.zoonengine.application.outputport.ZoonSDK</code></td>
+<td>Interfaccia dello SDK</td>
 <td><code>it.csa.sinergia.engine.application.outputport.SinergiaSDK</code></td>
 </tr>
 <tr>
-<td><code>parameters.get("zoonSDK")</code></td>
+<td>Chiave SDK nella mappa parametri</td>
 <td><code>parameters.get("sinergiaSDK")</code></td>
 </tr>
 <tr>
-<td><code>sdk.saveItem(item)</code></td>
-<td>Metodo conservato: è presente nell'interfaccia corrente</td>
+<td>Salvataggio built-in</td>
+<td><code>sdk.saveItem(item)</code>, presente nell'interfaccia corrente</td>
 </tr>
 </tbody>
 </table></div>
