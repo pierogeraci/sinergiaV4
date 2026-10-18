@@ -2147,6 +2147,12 @@ pre.sinergia__text-truncate--notepreview{
 
 .sinergia-item-header__input--title-container {
   width: 100% !important;
+  height: auto !important;
+}
+
+// contiene i float di titolo/nome entità, così la riga assegnatari non si sovrappone
+.sinergia-item-header__title-wrapper {
+  display: flow-root;
 }
 
 .custom-form-field-title .mat-form-field-underline{
