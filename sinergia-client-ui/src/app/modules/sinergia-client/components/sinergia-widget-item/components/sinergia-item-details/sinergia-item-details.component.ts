@@ -19,6 +19,7 @@ import {IMPORTED_PRE_LOADING} from '../../../../config/config';
 
 // ext lib
 import {isEqual, keyBy, sortBy} from 'lodash';
+import {reflowStylesForHiddenFields} from '../../../../../sinergia-common/utils/layout-hidden-fields';
 import {noop} from 'rxjs';
 
 @Component({
@@ -236,6 +237,24 @@ export class SinergiaItemDetailsComponent implements OnChanges, OnInit, OnDestro
               })
         })
 
+   // campi nascosti dai permessi: i visibili scorrono senza buchi (D3). Le copie evitano di
+   // modificare la configurazione condivisa nello store.
+   for (const elem of entityConfig.entityFieldsetList) {
+      const ids = elem.entityFieldsetComponentList.map(field => field.idEntityComponent);
+      const ordered = sortBy(entityConfig.entityComponentList.filter(prop => ids.includes(prop.id)
+        && (prop.componentType === 'property' || prop.componentType === 'containedEntity')
+        && prop.idComponentRelated === null && !!prop.entityComponentFormConfig),
+        'entityComponentFormConfig.order');
+      const reflowed = reflowStylesForHiddenFields(
+        ordered.map(prop => ({name: prop.name, style: prop.entityComponentFormConfig.style})),
+        new Set(Object.keys(properties)));
+      reflowed.forEach((style, name) => {
+        if (!!properties[name]) {
+          properties[name] = {...properties[name],
+            entityComponentFormConfig: {...properties[name].entityComponentFormConfig, style}};
+        }
+      });
+    }
    this.itemPropertiesTmp = properties;
 
     // TODO ALEX : valutare spostamento di elaborazione del asset qui

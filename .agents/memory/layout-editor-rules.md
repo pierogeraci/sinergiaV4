@@ -28,3 +28,5 @@ Salvataggio (Step 5): errori bloccano, avvisi (sezione vuota, righe vuote) chied
 
 Allineamento planner (Step 6): un campo non collocato su un dispositivo eredita dal più piccolo anche l'ordine (zs-ord), non solo larghezza; senza più piccoli, il più grande più vicino. L'Admin carica le sezioni ordinate per `row` (a parità, ordine ricevuto), come il planner del Client.
 **Why:** prima larghezza e ordine potevano venire da dispositivi diversi; e i layout salvati prima dell'editor possono avere `row` disallineato dalla lista.
+
+Client e campi nascosti (Step 7): le interruzioni di riga/offset dello stile generato sono relativi al campo precedente nel layout; con un campo nascosto dai permessi vanno ricalcolati sui soli visibili (util in sinergia-common/utils, applicata in item-details su copie, mai sulla config dello store). Il breakpoint D1 (576/768/992) era già corretto nel Client.
