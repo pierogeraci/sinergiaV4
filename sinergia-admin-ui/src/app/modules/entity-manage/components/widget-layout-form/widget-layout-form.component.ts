@@ -183,15 +183,16 @@ export class WidgetLayoutFormComponent implements OnInit, OnDestroy, HasUnsavedC
             this.idLayout = params.get('id');
             // set systemEntity flag
             this.systemEntityFlg = this._router.url.includes(SYSTEM_PERMISSION);
-            // get all components
-            this.getAllComponents();
-
-            if (this.idLayout) {
-                this.getLayout();
-            } else {
-                this.layoutForm.reset();
-                this.store.load([]);
-            }
+            // I componenti servono prima del layout: il caricamento distingue i contenuti incorporati
+            // (collocabili) da quelli per riferimento (esclusi dalla griglia).
+            this.getAllComponents(() => {
+                if (this.idLayout) {
+                    this.getLayout();
+                } else {
+                    this.layoutForm.reset();
+                    this.store.load([]);
+                }
+            });
         });
     }
 
@@ -613,7 +614,8 @@ export class WidgetLayoutFormComponent implements OnInit, OnDestroy, HasUnsavedC
         const all = this.allComponents.map((component): PaletteEntry => {
             const where = placed.get(component.id);
             const devices = where ? LAYOUT_DEVICES.filter(d => where.devices.has(d)) : [];
-            const state: PaletteState = component.content ? 'auto'
+            // D4: solo i contenuti per riferimento restano fuori dalla griglia (sono item della cartella)
+            const state: PaletteState = component.content && component.byReference ? 'auto'
                 : devices.includes(this.currentDevice) ? 'here' : devices.length ? 'other' : 'new';
             return {component, state, section: where?.section ?? null, devices};
         });
@@ -702,8 +704,10 @@ export class WidgetLayoutFormComponent implements OnInit, OnDestroy, HasUnsavedC
       // id della sezione non conservato: il salvataggio lo ha sempre inviato null.
       // Ordine delle sezioni = quello del Client: per `row`, a parità nell'ordine ricevuto
       // (i layout salvati prima dell'editor possono avere `row` non allineato alla lista).
-      // D4: contenuti e asset non fanno parte della griglia (li gestisce il Client): non si caricano
-      // nella tela, quindi il prossimo salvataggio li toglie dal layout.
+      // D4: i contenuti incorporati si collocano come i campi; quelli per riferimento (o non più
+      // presenti nell'entità) non si caricano nella tela, quindi il prossimo salvataggio li toglie.
+      const embedded = new Set(this.allComponents.filter(c => c.content && !c.byReference).map(c => c.id));
+      const keep = (f: IAccordionComponent) => !f.content || embedded.has(f.componentId);
       const accordions = (this.layoutObj.accordions ?? [])
           .map((accordion, idx) => ({accordion, idx}))
           .sort((a, b) => (a.accordion.row ?? a.idx) - (b.accordion.row ?? b.idx) || a.idx - b.idx)
@@ -714,10 +718,10 @@ export class WidgetLayoutFormComponent implements OnInit, OnDestroy, HasUnsavedC
           labelIT: accordion.labelIT ?? '',
           labelEN: accordion.labelEN ?? '',
           row: accordion.row ?? idx,
-          mobile: (accordion.mobile ?? []).filter(f => !f.content),
-          tablet: (accordion.tablet ?? []).filter(f => !f.content),
-          laptop: (accordion.laptop ?? []).filter(f => !f.content),
-          desktop: (accordion.desktop ?? []).filter(f => !f.content)
+          mobile: (accordion.mobile ?? []).filter(keep),
+          tablet: (accordion.tablet ?? []).filter(keep),
+          laptop: (accordion.laptop ?? []).filter(keep),
+          desktop: (accordion.desktop ?? []).filter(keep)
       })));
     }
 
@@ -915,7 +919,7 @@ export class WidgetLayoutFormComponent implements OnInit, OnDestroy, HasUnsavedC
     /**
      * Loads available components from backend to populate components selection dropdown writable and readable.
      */
-    getAllComponents(): void {
+    getAllComponents(onLoaded?: () => void): void {
         this.isLoading = true;
         this._httpEntitySrv.getAllComponentsReadWrite(this.entityId)
             .subscribe({
@@ -924,6 +928,7 @@ export class WidgetLayoutFormComponent implements OnInit, OnDestroy, HasUnsavedC
                     this.allComponents = response.filter((elem: IComponents) => !elem.structuredPropertyParentId);
 
                     this.isLoading = false;
+                    onLoaded?.();
                 },
                 error: (error: any) => {
                     this.isLoading = false;

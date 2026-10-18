@@ -69,6 +69,8 @@ public class SinergiaContentService implements SinergiaContentUseCase {
         zoonContent.setContent(new Reference(contentReferenceId, contentReferenceName, contentReferenceLabelIT, contentReferenceLabelEN,
                 zoonContent.getContent().getIncludeDescendants()));
 
+        validateLayoutName(zoonContent, tenantId);
+
         // Operate only on the target entity for creation (no propagation to children)
         SinergiaEntity affectedEntity = targetEntity;
         if (affectedEntity.getContents().stream().anyMatch(content -> content.getContent().getName().equals(zoonContent.getContent().getName()))) {
@@ -120,6 +122,7 @@ public class SinergiaContentService implements SinergiaContentUseCase {
         zoonContent.setContent(new Reference(contentReferenceForEnrichment.getId(), contentReferenceForEnrichment.getEntityName(),
                 contentReferenceForEnrichment.getLabelSingle().getIt(), contentReferenceForEnrichment.getLabelSingle().getEn(),
                 zoonContent.getContent().getIncludeDescendants()));
+        validateLayoutName(zoonContent, tenantId);
 
         // FIX: i permessi coinvolti si risolvono prima di scrivere le nuove relazioni del content,
         // così un permesso non risolvibile non lascia l'aggiornamento a metà.
@@ -320,6 +323,28 @@ public class SinergiaContentService implements SinergiaContentUseCase {
         }
         if (!existingContent.getEntity().getId().equals(zoonContent.getEntity().getId())) {
             throw new BusinessRuleViolationException("Cannot change the entity reference of an existing ZoonContent", BUSINESS_RULE_VIOLATION_CANNOT_CHANGE_ENTITY_REFERENCE_ERROR_CODE);
+        }
+    }
+
+    /**
+     * Il layout scelto per un contenuto deve esistere nell'ultima versione dell'entità contenuta
+     * e ha senso solo per i contenuti incorporati: quelli per riferimento non entrano nella form.
+     */
+    private void validateLayoutName(SinergiaContent zoonContent, String tenantId) {
+        String layoutName = zoonContent.getLayoutName();
+        if (layoutName == null) {
+            return;
+        }
+        if (Boolean.TRUE.equals(zoonContent.getByReference())) {
+            throw new BusinessRuleViolationException("A layout can be chosen only for embedded contents",
+                    BUSINESS_RULE_VIOLATION_CONTENT_LAYOUT_NOT_ADMITTED_ERROR_CODE);
+        }
+        SinergiaEntity contained = sinergiaEntityUseCase.findByNameLastVersionAnyStatus(zoonContent.getContent().getName(), tenantId);
+        boolean exists = contained.getLayouts() != null && contained.getLayouts().stream()
+                .anyMatch(layout -> layout != null && layoutName.equals(layout.getName()));
+        if (!exists) {
+            throw new BusinessRuleViolationException("Layout " + layoutName + " not found in entity " + contained.getEntityName(),
+                    BUSINESS_RULE_VIOLATION_CONTENT_LAYOUT_NOT_FOUND_ERROR_CODE);
         }
     }
 

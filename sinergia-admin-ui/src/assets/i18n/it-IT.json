@@ -227,7 +227,12 @@
         "placeholderEN": "Placeholder inglese",
         "multiple": "Multiplo",
         "byReference": "Contenuto per riferimento",
-        "byReferenceTooltip": "Se attivo, il contenuto è un'istanza distinta (item con id proprio, usata per la navigazione a cartelle) invece di un asset incorporato nel padre"
+        "byReferenceTooltip": "Se attivo, il contenuto è un'istanza distinta (item con id proprio, usata per la navigazione a cartelle) invece di un asset incorporato nel padre",
+        "layoutName": "Layout della form dell'elemento",
+        "layoutDefault": "Predefinito dell'entità contenuta",
+        "layoutTooltip": "Campi e ordine della form di ogni elemento incorporato. Predefinito = layout associato all'entità contenuta, altrimenti il primo.",
+        "layoutByReference": "Non previsto per i contenuti per riferimento",
+        "layoutMissing": "non più presente: scegline un altro"
       },
       "placeholder": {
         "content": "Scegli tipo di contenuto",
@@ -416,7 +421,7 @@
         "other": "Collocato su altri dispositivi nella sezione {{section}}: si può aggiungere solo lì",
         "other-chip": "altri disp.",
         "new": "nuovo",
-        "auto": "Contenuto o asset: lo gestisce il Client, non si colloca nella griglia",
+        "auto": "Contenuto per riferimento: è un elemento della cartella, non un campo della form",
         "auto-chip": "automatico"
       },
       "remove-field": "Togli dalla sezione",
@@ -780,6 +785,8 @@
     "RESOURCE_ITEM_NOT_FOUND": "RESOURCE_ITEM_NOT_FOUND",
     "RESOURCE_SINERGIA_ENTITY_NOT_FOUND": "RESOURCE_SINERGIA_ENTITY_NOT_FOUND",
     "RESOURCE_SINERGIA_ENTITY_HIERARCHY_LIST_NOT_FOUND": "Record di gerarchia dell'entità non trovato: l'entità potrebbe essere stata riversionata. Ricarica la pagina e riprova.",
+    "BUSINESS_RULE_VIOLATION_CONTENT_LAYOUT_NOT_FOUND": "Il layout scelto non esiste nell'entità contenuta.",
+    "BUSINESS_RULE_VIOLATION_CONTENT_LAYOUT_NOT_ADMITTED": "Un contenuto per riferimento non ha un layout.",
     "BUSINESS_RULE_VIOLATION_STALE_ENTITY_VERSION": "L'entità non è più la versione corrente: ricarica la pagina e ripeti l'operazione.",
     "RESOURCE_SINERGIA_APPLICATION_ROLE_HIERARCHY_LIST_NOT_FOUND": "RESOURCE_SINERGIA_APPLICATION_ROLE_HIERARCHY_LIST_NOT_FOUND",
     "FAILED_UPDATE_SINERGIA_ENTITY_HIERARCHY_FOUND_ERROR_CODE": "FAILED_UPDATE_SINERGIA_ENTITY_HIERARCHY_FOUND_ERROR_CODE",

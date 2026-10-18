@@ -785,6 +785,7 @@ public class SinergiaEntityService implements SinergiaEntityUseCase{
                 componentDTO.setName(contentComponentName(content, tenantId));
                 componentDTO.setEntityId(resolvedId.toHexString());
                 componentDTO.setContent(true);
+                componentDTO.setByReference(Boolean.TRUE.equals(content.getByReference()));
                 componentDTO.setProperties(false);
                 componentDTO.setStructuredProperties(false);
                 components.add(componentDTO);
@@ -858,6 +859,7 @@ public class SinergiaEntityService implements SinergiaEntityUseCase{
                 componentDTO.setName(contentComponentName(content, tenantId));
                 componentDTO.setEntityId(resolvedId.toHexString());
                 componentDTO.setContent(true);
+                componentDTO.setByReference(Boolean.TRUE.equals(content.getByReference()));
                 componentDTO.setProperties(false);
                 componentDTO.setStructuredProperties(false);
                 components.add(componentDTO);

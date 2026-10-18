@@ -33,6 +33,8 @@ public class SinergiaContentMapper implements InputObj2DomainObjMapper<SinergiaC
         zoonContent.setPlaceholder(new Multilingual(inputRequest.getPlaceholderIT(), inputRequest.getPlaceholderEN()));
         zoonContent.setMultiple(inputRequest.getMultiple());
         zoonContent.setByReference(inputRequest.getByReference());
+        zoonContent.setLayoutName(inputRequest.getLayoutName() == null || inputRequest.getLayoutName().isBlank()
+                ? null : inputRequest.getLayoutName().trim());
 
         return zoonContent;
     }
@@ -59,6 +61,7 @@ public class SinergiaContentMapper implements InputObj2DomainObjMapper<SinergiaC
         dto.setPlaceholderEN(domainObject.getPlaceholder().getEn());
         dto.setMultiple(domainObject.getMultiple());
         dto.setByReference(domainObject.getByReference());
+        dto.setLayoutName(domainObject.getLayoutName());
         dto.setCreationUser(domainObject.getCreationUser());
         dto.setCreationDate(domainObject.getCreationDate());
         dto.setModificationUser(domainObject.getModificationUser());

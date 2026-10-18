@@ -138,26 +138,14 @@ public class EntitySyncStartupRunner {
      * component together with the regular property components.
      */
     private List<Map<String, Object>> buildAssetsPayload(SinergiaEntity entity) {
-        List<Map<String, Object>> assetList = new ArrayList<>();
-        if (entity.getContents() == null) {
-            return assetList;
-        }
-        for (SinergiaContent content : entity.getContents()) {
-            // Referenced contents are separate items in the folder hierarchy, not embedded files.
-            if (content == null || Boolean.TRUE.equals(content.getByReference())
-                    || content.getContent() == null || content.getContent().getName() == null) {
-                continue;
+        return it.csa.sinergia.engine.domain.utils.EntityFormPayload.buildAssets(entity, name -> {
+            try {
+                return sinergiaEntityUseCase.findByNameLastVersionAnyStatus(name, tenantId);
+            } catch (Exception e) {
+                log.warn("EntitySyncStartupRunner: entità contenuta '{}' non risolvibile: {}", name, e.getMessage());
+                return null;
             }
-            Map<String, Object> assetMap = new HashMap<>();
-            assetMap.put("name", content.getContent().getName());
-            assetMap.put("labelIt", content.getLabel() != null && content.getLabel().getIt() != null
-                    ? content.getLabel().getIt() : content.getContent().getLabelIT());
-            assetMap.put("labelEn", content.getLabel() != null && content.getLabel().getEn() != null
-                    ? content.getLabel().getEn() : content.getContent().getLabelEN());
-            assetMap.put("multiple", Boolean.TRUE.equals(content.getMultiple()));
-            assetList.add(assetMap);
-        }
-        return assetList;
+        });
     }
 
     private void sleep(long ms) {

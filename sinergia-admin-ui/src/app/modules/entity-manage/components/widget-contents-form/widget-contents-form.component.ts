@@ -15,6 +15,7 @@ import {SYSTEM_CONTENT} from '../../models/settings';
 // services
 import {ManageEntityMenuService} from '../../services/manage-entity-menu.service';
 import {HttpContentService} from '../../services/http-content.service';
+import {HttpEntityService} from '../../services/http-entity.service';
 import {I18nService} from '../../../shared/services/i18n.service';
 
 // components
@@ -50,6 +51,14 @@ export class WidgetContentsFormComponent implements OnInit {
   defaultLanguage = DEFAULT_LANGUAGE;
   // flg for systemEntity
   systemEntityFlg: boolean;
+  // nomi dei layout per entità contenuta, caricati alla prima selezione
+  private layoutsByEntityName = new Map<string, string[]>();
+  // entità contenuta di cui si stanno caricando i layout
+  private layoutsRequestedFor: string | null = null;
+  // layout selezionabili per l'entità contenuta corrente
+  availableLayouts: string[] = [];
+  // layout salvato sul contenuto ma non più presente nell'entità contenuta
+  missingLayout: string | null = null;
 
   /**
    * Constructor content form
@@ -67,7 +76,8 @@ export class WidgetContentsFormComponent implements OnInit {
               private _httpContentSrv: HttpContentService,
               private _matDialog: MatDialog,
               private _manageEntityMenuSrv: ManageEntityMenuService,
-              private _I18nSrv: I18nService) {
+              private _I18nSrv: I18nService,
+              private _httpEntitySrv: HttpEntityService) {
     // init var
     this.isLoading = false;
     this.entityId = null;
@@ -90,8 +100,22 @@ export class WidgetContentsFormComponent implements OnInit {
       placeholderIT: ['', Validators.required],
       placeholderEN: ['', Validators.required],
       multiple: [false],
-      byReference: [false]
+      byReference: [false],
+      layoutName: [null]
     });
+
+    // Il layout è dell'entità contenuta: cambiandola la scelta precedente non vale più.
+    let previousContentName: string | null = null;
+    this.contentForm.get('content')!.valueChanges.subscribe((content: IReference | null) => {
+      const name = content?.name ?? null;
+      if (name !== previousContentName && previousContentName !== null) {
+        this.contentForm.get('layoutName')!.setValue(null);
+      }
+      previousContentName = name;
+      this.refreshAvailableLayouts(content);
+    });
+    // Un contenuto per riferimento è un elemento della cartella: non ha una form incorporata.
+    this.contentForm.get('byReference')!.valueChanges.subscribe(() => this.syncLayoutControlState());
 
     // Listen for route changes to refresh form data when parameters change (edit vs create)
     this.route.paramMap.subscribe(params => {
@@ -132,7 +156,8 @@ export class WidgetContentsFormComponent implements OnInit {
       placeholderIT: this.contentForm.get('placeholderIT').value,
       placeholderEN: this.contentForm.get('placeholderEN').value,
       multiple: !!this.contentForm.get('multiple')?.value,
-      byReference: !!this.contentForm.get('byReference')?.value
+      byReference: !!this.contentForm.get('byReference')?.value,
+      layoutName: this.contentForm.get('byReference')?.value ? null : (this.contentForm.get('layoutName')?.value || null)
     }
     const id = this.idContent;
 
@@ -213,6 +238,7 @@ export class WidgetContentsFormComponent implements OnInit {
             content.labelEN = elem.labelSingleEN;
               return content;
           });
+          this.refreshAvailableLayouts(this.contentForm.get('content')?.value);
           this.isLoading = false;
           if (onComplete) onComplete();
         },
@@ -255,6 +281,8 @@ export class WidgetContentsFormComponent implements OnInit {
     this.contentForm.get('placeholderEN').setValue(this.contentObj.placeholderEN);
     this.contentForm.get('multiple').setValue(this.contentObj.multiple);
     this.contentForm.get('byReference').setValue(!!this.contentObj.byReference);
+    this.contentForm.get('layoutName').setValue(this.contentObj.layoutName ?? null);
+    this.refreshAvailableLayouts(this.contentObj.content);
 
     // disabled form if systemEntity
     if (this.systemEntityFlg) {
@@ -265,6 +293,56 @@ export class WidgetContentsFormComponent implements OnInit {
       this.contentForm.enabled;
       // disabled field content
       this.contentForm.get('content')?.disable();
+      this.syncLayoutControlState();
+    }
+  }
+
+  /**
+   * Layout selezionabili: quelli dell'ultima versione dell'entità contenuta, per nome
+   * (l'id del riferimento può indicare una versione precedente). Un layout salvato che non
+   * esiste più resta visibile come tale, così la scelta non viene sostituita in silenzio.
+   */
+  private refreshAvailableLayouts(content: IReference | null | undefined): void {
+    const name = content?.name ?? null;
+    const known = name ? this.layoutsByEntityName.get(name) : undefined;
+    this.availableLayouts = known ?? [];
+    const saved = this.contentObj?.content?.name === name ? this.contentObj?.layoutName : null;
+    // finché i layout non sono caricati la scelta salvata non va segnalata come mancante
+    this.missingLayout = known && saved && !known.includes(saved) ? saved : null;
+    if (!name || known || this.layoutsRequestedFor === name) {
+      return;
+    }
+    // L'elenco dei contenuti porta l'id della versione corrente dell'entità contenuta.
+    const current = this.contentsList.find(elem => elem.name === name);
+    if (!current) {
+      return;
+    }
+    this.layoutsRequestedFor = name;
+    this._httpEntitySrv.getEntity(current.id).subscribe({
+      next: (entity: IEntity) => {
+        this.layoutsByEntityName.set(name, (entity.layouts ?? [])
+          .map(layout => layout?.name).filter((layoutName): layoutName is string => !!layoutName));
+        this.layoutsRequestedFor = null;
+        if (this.contentForm.get('content')?.value?.name === name) {
+          this.refreshAvailableLayouts(this.contentForm.get('content')?.value);
+        }
+      },
+      error: () => {
+        this.layoutsRequestedFor = null;
+      }
+    });
+  }
+
+  /** Il layout si sceglie solo per i contenuti incorporati */
+  private syncLayoutControlState(): void {
+    const control = this.contentForm.get('layoutName')!;
+    if (this.systemEntityFlg || this.contentForm.get('byReference')?.value) {
+      if (this.contentForm.get('byReference')?.value && control.value) {
+        control.setValue(null);
+      }
+      control.disable({emitEvent: false});
+    } else {
+      control.enable({emitEvent: false});
     }
   }
 

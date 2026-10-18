@@ -26,6 +26,8 @@ import java.util.stream.Collectors;
  *   campi possono avere buchi: conta solo l'uguaglianza fra righe, mai una riga vuota.</li>
  *   <li>Il passaggio a una nuova riga del layout è codificato con i token
  *   {@code zs-rb-<bp>-1|0}: il Client inserisce un'interruzione di riga prima del campo.</li>
+ *   <li>I contenuti incorporati si collocano come le proprietà; quelli non collocati non
+ *   vanno in "Dettagli" ma restano nella sezione "Allegato" gestita dalla sync degli asset.</li>
  * </ul>
  */
 public final class EngineLayoutFormPlanner {
@@ -84,6 +86,12 @@ public final class EngineLayoutFormPlanner {
         public Map<String, String> styles() { return styles; }
         public Map<String, Long> formOrders() { return formOrders; }
 
+        /** True se il campo (proprietà o contenuto) è collocato in una sezione del layout. */
+        public boolean isPlaced(String name) {
+            FieldsetPlan fieldset = fieldsetOf(name);
+            return fieldset != null && !FALLBACK_FIELDSET.equals(fieldset.name());
+        }
+
         /** Fieldset che contiene la proprietà, o null. */
         public FieldsetPlan fieldsetOf(String name) {
             for (FieldsetPlan f : fieldsets) {
@@ -114,8 +122,17 @@ public final class EngineLayoutFormPlanner {
      * @param topLevelNames   nomi delle proprietà di primo livello, nell'ordine del payload
      * @param structureNames  nomi delle proprietà strutturate (stile di riserva a tutta larghezza)
      */
-    @SuppressWarnings("unchecked")
     public static FormPlan plan(Map<String, Object> layout, List<String> topLevelNames, Set<String> structureNames) {
+        return plan(layout, topLevelNames, structureNames, List.of());
+    }
+
+    /**
+     * @param contentNames nomi dei contenuti incorporati: collocabili come le proprietà, ma se non
+     *                     collocati non entrano nel fieldset di riserva "Dettagli"
+     */
+    @SuppressWarnings("unchecked")
+    public static FormPlan plan(Map<String, Object> layout, List<String> topLevelNames, Set<String> structureNames,
+                                List<String> contentNames) {
         List<Map<String, Object>> accordions = new ArrayList<>();
         Object accordionsObj = layout.get("accordions");
         if (accordionsObj instanceof List) {
@@ -125,7 +142,12 @@ public final class EngineLayoutFormPlanner {
         }
         accordions.sort(Comparator.comparingInt(a -> intValue(a.get("row"), 0)));
 
-        Set<String> known = new LinkedHashSet<>(topLevelNames);
+        // Una proprietà omonima di un contenuto vince: il nome identifica un solo campo della form.
+        List<String> placeable = new ArrayList<>(topLevelNames);
+        for (String content : contentNames) {
+            if (!placeable.contains(content)) placeable.add(content);
+        }
+        Set<String> known = new LinkedHashSet<>(placeable);
         // accordion index -> device -> name -> placement (prima occorrenza)
         List<Map<String, Map<String, Placement>>> placements = new ArrayList<>();
         for (Map<String, Object> accordion : accordions) {
@@ -169,7 +191,7 @@ public final class EngineLayoutFormPlanner {
         for (int a = 0; a < accordions.size(); a++) {
             final int accordionIndex = a;
             Map<String, Map<String, Placement>> byDevice = placements.get(a);
-            List<String> fields = new ArrayList<>(topLevelNames.stream()
+            List<String> fields = new ArrayList<>(placeable.stream()
                     .filter(name -> Objects.equals(owner.get(name), accordionIndex)).collect(Collectors.toList()));
             if (fields.isEmpty()) continue;
             // Stable sort: on ties the payload order is kept.

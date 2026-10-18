@@ -264,9 +264,10 @@ public class SyncServiceImpl implements SyncService {
                 structureNames.add(name);
             }
         }
+        List<String> contentNames = engineAssetNames(objectDTO);
         Object layoutObj = objectDTO.get("layout");
-        EngineLayoutFormPlanner.FormPlan plan = layoutObj instanceof Map && !topLevelNames.isEmpty()
-                ? EngineLayoutFormPlanner.plan((Map<String, Object>) layoutObj, topLevelNames, structureNames)
+        EngineLayoutFormPlanner.FormPlan plan = layoutObj instanceof Map && (!topLevelNames.isEmpty() || !contentNames.isEmpty())
+                ? EngineLayoutFormPlanner.plan((Map<String, Object>) layoutObj, topLevelNames, structureNames, contentNames)
                 : null;
         Set<String> generatedFieldsetNames = new LinkedHashSet<>();
         generatedFieldsetNames.add(EngineLayoutFormPlanner.FALLBACK_FIELDSET);
@@ -431,17 +432,35 @@ public class SyncServiceImpl implements SyncService {
             componentOrder++;
             formOrder++;
         }
-        // La sezione degli asset segue quelle generate dalle proprietà.
+        // La sezione degli asset non collocati segue quelle generate dal layout.
         int assetFieldsetOrder = plan != null ? plan.fieldsets().size() : 1;
-        int assetCount = syncEngineAssetComponents(entity, objectDTO, componentOrder, formOrder, assetFieldsetOrder);
+        int assetCount = syncEngineAssetComponents(entity, objectDTO, componentOrder, formOrder, assetFieldsetOrder,
+                plan, layoutFieldsets);
         log.info("syncEngineEntityComponents: creati fieldset e {} proprietà, {} asset per '{}' (layout: {}).",
                 properties.size(), assetCount, entity.getName(),
                 plan == null ? "nessuno" : stringOrDefault(((Map<?, ?>) layoutObj).get("name"), "senza nome"));
     }
 
+    /** Nomi dei contenuti incorporati inviati dal motore, nell'ordine del payload. */
+    private List<String> engineAssetNames(Map<String, Object> objectDTO) {
+        List<String> names = new ArrayList<>();
+        Object assetsObj = objectDTO.get("assets");
+        if (!(assetsObj instanceof List)) {
+            return names;
+        }
+        for (Object asset : (List<?>) assetsObj) {
+            String name = asset instanceof Map ? stringOrDefault(((Map<?, ?>) asset).get("name"), null) : null;
+            if (name != null && !name.isBlank() && !names.contains(name)) {
+                names.add(name);
+            }
+        }
+        return names;
+    }
+
     @SuppressWarnings("unchecked")
     private int syncEngineAssetComponents(Entity entity, Map<String, Object> objectDTO, long componentOrder, long formOrder,
-                                          int assetFieldsetOrder) {
+                                          int assetFieldsetOrder, EngineLayoutFormPlanner.FormPlan plan,
+                                          Map<String, EntityFieldset> layoutFieldsets) {
         Object assetsObj = objectDTO.get("assets");
         if (!(assetsObj instanceof List)) {
             return 0;
@@ -469,20 +488,28 @@ public class SyncServiceImpl implements SyncService {
             return 0;
         }
 
-        // FIX (Piero Geraci): idempotenza della sincronizzazione Asset. In precedenza
-        // fieldset "Allegato" e componenti asset venivano ricreati da zero a ogni sync
-        // (es. ad ogni riavvio via EntitySyncStartupRunner), accumulando duplicati nel
-        // form del Client. Ora si riusa il fieldset e i componenti esistenti (stesso
-        // nome/entità), aggiornandoli in-place invece di inserirne di nuovi.
-        EntityFieldset assetFieldset = entityFieldsetService.getAllByIdEntityEquals(entity.getId()).stream()
-                .filter(f -> "Allegato".equals(f.getName()))
-                .findFirst()
-                .orElseGet(EntityFieldset::new);
-        assetFieldset.setIdEntity(entity.getId());
-        assetFieldset.setName("Allegato");
-        assetFieldset.setLabelMultilingual(new Multilingual("Allegato", "Attachment").toString());
-        assetFieldset.setOrder(assetFieldsetOrder);
-        assetFieldset = entityFieldsetService.saveEntityFieldset(assetFieldset);
+        // I contenuti collocati nel layout vanno nella loro sezione; gli altri nel fieldset "Allegato",
+        // che esiste solo se almeno un contenuto non è collocato.
+        boolean anyUnplaced = assetNames.stream().anyMatch(name -> plan == null || !plan.isPlaced(name));
+        EntityFieldset assetFieldset = null;
+        if (anyUnplaced) {
+            // FIX (Piero Geraci): idempotenza della sincronizzazione Asset. In precedenza
+            // fieldset "Allegato" e componenti asset venivano ricreati da zero a ogni sync
+            // (es. ad ogni riavvio via EntitySyncStartupRunner), accumulando duplicati nel
+            // form del Client. Ora si riusa il fieldset e i componenti esistenti (stesso
+            // nome/entità), aggiornandoli in-place invece di inserirne di nuovi.
+            assetFieldset = entityFieldsetService.getAllByIdEntityEquals(entity.getId()).stream()
+                    .filter(f -> EngineLayoutFormPlanner.ASSET_FIELDSET.equals(f.getName()))
+                    .findFirst()
+                    .orElseGet(EntityFieldset::new);
+            assetFieldset.setIdEntity(entity.getId());
+            assetFieldset.setName(EngineLayoutFormPlanner.ASSET_FIELDSET);
+            assetFieldset.setLabelMultilingual(new Multilingual("Allegato", "Attachment").toString());
+            assetFieldset.setOrder(assetFieldsetOrder);
+            assetFieldset = entityFieldsetService.saveEntityFieldset(assetFieldset);
+        } else {
+            entityFieldsetService.deleteEntityFieldsetByIdEntityAndName(entity.getId(), EngineLayoutFormPlanner.ASSET_FIELDSET);
+        }
 
         Map<String, EntityComponent> existingAssetComponents = existingAssets.stream()
                 .filter(component -> assetNames.contains(component.getName()))
@@ -501,14 +528,18 @@ public class SyncServiceImpl implements SyncService {
             ).toString();
 
             EntityComponent existingComponent = existingAssetComponents.get(name);
+            boolean placed = plan != null && plan.isPlaced(name);
 
             EntityComponentFormConfig formConfig = new EntityComponentFormConfig();
             if (existingComponent != null && existingComponent.getIdEntityComponentFormConfig() != null) {
                 formConfig.setId(existingComponent.getIdEntityComponentFormConfig());
             }
-            formConfig.setOrder(formOrder++);
+            formConfig.setOrder(placed ? plan.formOrders().get(name) : formOrder++);
             formConfig.setType(ConstantsParameters.COMPONENT_TYPE_ASSET);
-            formConfig.setStyle("col-xs-12 col-sm-12 col-md-12 col-lg-12");
+            formConfig.setStyle(placed ? plan.styles().get(name) : EngineLayoutFormPlanner.STYLE_FULL);
+            // Layout scelto per il contenuto: campi della form dell'elemento, in ordine. Senza scelta
+            // (o con un layout non più esistente) il Client usa il layout effettivo dell'entità contenuta.
+            formConfig.setAdditionalData(contentFormFields(entity, name, asset));
             formConfig.setCreatableAction(Constants.NOT_ACTIVE.getValue());
             formConfig.setValuesFromList(Constants.NOT_ACTIVE.getValue());
             formConfig.setLabelMultilingual(labelJson);
@@ -527,10 +558,40 @@ public class SyncServiceImpl implements SyncService {
             component.setSearchable(Constants.NOT_ACTIVE.getValue());
             component.setIdEntityComponentFormConfig(formConfig.getId());
             component = entityComponentService.saveEntityComponent(component);
-            saveFieldsetProperty(assetFieldset, component);
+            // Un contenuto appartiene a un solo fieldset: si eliminano i collegamenti precedenti
+            // (per esempio a "Allegato" prima di essere collocato in una sezione).
+            entityFieldsetComponentService.deleteByEntityComponentId(component.getId());
+            EntityFieldset target = placed ? layoutFieldsets.get(plan.fieldsetOf(name).name()) : assetFieldset;
+            saveFieldsetProperty(target, component);
             created++;
         }
         return created;
+    }
+
+    /** Campi del layout scelto per il contenuto (separati da virgola), null se non c'è una scelta valida. */
+    private String contentFormFields(Entity entity, String name, Map<String, Object> asset) {
+        if (Boolean.TRUE.equals(asset.get("layoutMissing"))) {
+            log.warn("syncEngineAssetComponents: il layout '{}' scelto per il contenuto '{}' di '{}' non esiste più: "
+                    + "si usa il layout effettivo dell'entità contenuta.", asset.get("layoutName"), name, entity.getName());
+            return null;
+        }
+        Object fields = asset.get("formFields");
+        if (!(fields instanceof List)) {
+            return null;
+        }
+        List<String> names = new ArrayList<>();
+        for (Object field : (List<?>) fields) {
+            String fieldName = stringOrDefault(field, null);
+            if (fieldName != null && !fieldName.isBlank() && !fieldName.contains(",")) {
+                names.add(fieldName);
+            }
+        }
+        if (names.isEmpty()) {
+            log.warn("syncEngineAssetComponents: il layout '{}' scelto per il contenuto '{}' di '{}' non ha campi: "
+                    + "si usa il layout effettivo dell'entità contenuta.", asset.get("layoutName"), name, entity.getName());
+            return null;
+        }
+        return String.join(",", names);
     }
 
     private String stringOrDefault(Object value, String defaultValue) {

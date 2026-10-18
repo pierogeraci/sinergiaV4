@@ -22,6 +22,7 @@ public class SinergiaContentToDocumentMapper implements DomainObj2OutputObjMappe
         document.setPlaceholderEN(domain.getPlaceholder().getEn());
         document.setMultiple(domain.getMultiple());
         document.setByReference(domain.getByReference());
+        document.setLayoutName(domain.getLayoutName());
 
         return document;
     }
@@ -36,6 +37,7 @@ public class SinergiaContentToDocumentMapper implements DomainObj2OutputObjMappe
         zoonContent.setPlaceholder(new Multilingual(entity.getPlaceholderIT(), entity.getPlaceholderEN()));
         zoonContent.setMultiple(entity.getMultiple());
         zoonContent.setByReference(entity.getByReference());
+        zoonContent.setLayoutName(entity.getLayoutName());
 
         return zoonContent;
     }

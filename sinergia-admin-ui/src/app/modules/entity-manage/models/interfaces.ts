@@ -153,6 +153,8 @@ export interface IComponents {
   enLabel: string;
   structuredPropertyParentId?:string;
   systemProperty?: boolean;
+  // Solo per i contenuti: true = contenuto per riferimento (cartelle), mai collocabile nella form.
+  byReference?: boolean;
 }
 
 //Permission interface
@@ -266,6 +268,9 @@ export interface IContent extends baseSinergiaDocument {
   // Se true, il contenuto è un riferimento a un'istanza distinta (item con id proprio,
   // usato per la navigazione a cartelle) invece di un asset embedded nel padre.
   byReference?: boolean;
+  // Nome del layout dell'entità contenuta usato per la form dell'elemento incorporato;
+  // null = layout effettivo (associato, altrimenti il primo). Non ammesso per riferimento.
+  layoutName?: string | null;
 }
 
 export  interface IReference {

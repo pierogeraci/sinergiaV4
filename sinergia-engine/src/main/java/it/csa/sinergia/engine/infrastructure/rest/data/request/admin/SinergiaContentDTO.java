@@ -21,6 +21,8 @@ public class SinergiaContentDTO {
     private Boolean multiple;
     /** Vedi SinergiaContent.byReference. */
     private Boolean byReference;
+    /** Vedi SinergiaContent.layoutName. */
+    private String layoutName;
     private Date creationDate;
     private String creationUser;
     private Date modificationDate;

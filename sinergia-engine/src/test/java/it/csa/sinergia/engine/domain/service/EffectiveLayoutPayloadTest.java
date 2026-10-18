@@ -87,7 +87,7 @@ class EffectiveLayoutPayloadTest {
                 new SinergiaAccordionComponent(new ObjectId(), new ObjectId(), "titolo", 1, 1, 6, false, true, false),
                 // Removed property: dropped.
                 new SinergiaAccordionComponent(new ObjectId(), new ObjectId(), "eliminato", 2, 1, 6, false, true, false),
-                // Contents keep their asset section.
+                // Unknown content: nothing to place.
                 new SinergiaAccordionComponent(new ObjectId(), new ObjectId(), "allegato", 3, 1, 12, true, false, false))));
 
         SinergiaLayout layout = layout("scheda");
@@ -150,5 +150,101 @@ class EffectiveLayoutPayloadTest {
 
         assertEquals(List.of(firstNewVersion, second), entity.getLayouts());
         assertSame(firstNewVersion, EntityFormPayload.effectiveLayout(entity));
+    }
+
+    private static SinergiaContent content(String name, boolean byReference) {
+        SinergiaContent content = new SinergiaContent();
+        content.setId(new ObjectId());
+        content.setContent(new Reference(new ObjectId(), name, name + " it", name + " en", null));
+        content.setLabel(new Multilingual("Etichetta " + name, null));
+        content.setByReference(byReference);
+        content.setMultiple(true);
+        return content;
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void embeddedContentsArePlacedByIdAndReferencedOnesNever() {
+        SinergiaContent notice = content("notice", false);
+        SinergiaContent folder = content("cartella", true);
+        SinergiaAccordion section = new SinergiaAccordion();
+        section.setName("principale");
+        section.setRow(0);
+        section.setDesktop(new ArrayList<>(List.of(
+                new SinergiaAccordionComponent(new ObjectId(), notice.getId(), "Avvisi", 0, 1, 8, true, false, false),
+                new SinergiaAccordionComponent(new ObjectId(), folder.getId(), "cartella", 0, 9, 12, true, false, false),
+                // A property with the content's name is not enough: contents resolve only by id.
+                new SinergiaAccordionComponent(new ObjectId(), new ObjectId(), "notice", 1, 1, 12, true, false, false))));
+        SinergiaLayout layout = layout("scheda");
+        layout.setAccordions(new ArrayList<>(List.of(section)));
+        SinergiaEntity entity = entity(layout);
+        entity.setContents(new ArrayList<>(List.of(notice, folder)));
+
+        Map<String, Object> payload = EntityFormPayload.buildLayout(entity);
+        List<Map<String, Object>> accordions = (List<Map<String, Object>>) payload.get("accordions");
+        List<Map<String, Object>> desktop = (List<Map<String, Object>>)
+                ((Map<String, Object>) accordions.get(0).get("devices")).get("desktop");
+        assertEquals(List.of("notice"), desktop.stream().map(c -> c.get("name")).toList());
+        assertEquals(8, desktop.get(0).get("endingCol"));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void assetsCarryTheFieldsOfTheChosenLayout() {
+        SinergiaProperty oggetto = new SinergiaProperty();
+        oggetto.setId(new ObjectId());
+        oggetto.setPropertyName("oggetto");
+        SinergiaProperty data = new SinergiaProperty();
+        data.setId(new ObjectId());
+        data.setPropertyName("data");
+        SinergiaProperty testo = new SinergiaProperty();
+        testo.setId(new ObjectId());
+        testo.setPropertyName("testo");
+        SinergiaContent nested = content("allegatoAvviso", false);
+
+        SinergiaAccordion second = new SinergiaAccordion();
+        second.setName("dettagli");
+        second.setRow(1);
+        second.setMobile(new ArrayList<>(List.of(
+                new SinergiaAccordionComponent(new ObjectId(), testo.getId(), "testo", 0, 1, 12, false, true, false))));
+        SinergiaAccordion first = new SinergiaAccordion();
+        first.setName("testata");
+        first.setRow(0);
+        first.setDesktop(new ArrayList<>(List.of(
+                new SinergiaAccordionComponent(new ObjectId(), data.getId(), "data", 0, 7, 12, false, true, false),
+                new SinergiaAccordionComponent(new ObjectId(), oggetto.getId(), "oggetto", 0, 1, 6, false, true, false),
+                // Nested embedded contents are not part of the element form.
+                new SinergiaAccordionComponent(new ObjectId(), nested.getId(), "allegatoAvviso", 1, 1, 12, true, false, false))));
+        first.setMobile(new ArrayList<>(List.of(
+                // Desktop position wins: the field is listed once.
+                new SinergiaAccordionComponent(new ObjectId(), data.getId(), "data", 0, 1, 12, false, true, false))));
+        SinergiaLayout compact = layout("compatto");
+        compact.setAccordions(new ArrayList<>(List.of(second, first)));
+        SinergiaEntity contained = new SinergiaEntity();
+        contained.setEntityName("notice");
+        contained.setProperties(new ArrayList<>(List.of(oggetto, data, testo)));
+        contained.setContents(new ArrayList<>(List.of(nested)));
+        contained.setLayouts(new ArrayList<>(List.of(layout("predefinito"), compact)));
+
+        SinergiaContent chosen = content("notice", false);
+        chosen.setLayoutName("compatto");
+        SinergiaContent missing = content("altro", false);
+        missing.setLayoutName("sparito");
+        SinergiaContent plain = content("semplice", false);
+        SinergiaContent folder = content("cartella", true);
+        SinergiaEntity parent = entity();
+        parent.setContents(new ArrayList<>(List.of(chosen, missing, plain, folder)));
+
+        List<Map<String, Object>> assets = EntityFormPayload.buildAssets(parent,
+                name -> "notice".equals(name) ? contained : "altro".equals(name) ? new SinergiaEntity() : null);
+        assertEquals(List.of("notice", "altro", "semplice"), assets.stream().map(a -> a.get("name")).toList());
+        assertEquals("Etichetta notice", assets.get(0).get("labelIt"));
+        assertEquals("notice en", assets.get(0).get("labelEn"));
+        assertEquals(List.of("oggetto", "data", "testo"), assets.get(0).get("formFields"));
+        assertEquals("compatto", assets.get(0).get("layoutName"));
+        assertEquals(true, assets.get(1).get("layoutMissing"));
+        assertNull(assets.get(1).get("formFields"));
+        assertFalse(assets.get(2).containsKey("layoutName"));
+        assertFalse(assets.get(2).containsKey("formFields"));
     }
 }

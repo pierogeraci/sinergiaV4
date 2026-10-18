@@ -96,7 +96,7 @@ public class SinergiaEntityListener implements SinergiaAsyncEventListener<Regist
                     // Layout effettivo della form (associato, altrimenti il primo, altrimenti nessuno):
                     // stessa regola del runner di sincronizzazione all'avvio.
                     body.put("layout", it.csa.sinergia.engine.domain.utils.EntityFormPayload.buildLayout(persisted));
-                    body.put("assets", buildAssetsPayload(sinergiaEntity));
+                    body.put("assets", buildAssetsPayload(sinergiaEntity, tenantId));
                     Map<String, String> header = new HashMap<>();
                     header.put(ID_ORGANIZATION, tenantId);
                     restTemplateService.put(constEvent.getUrlEntitySinergiaEntity(), header, body, Object.class);
@@ -127,26 +127,19 @@ public class SinergiaEntityListener implements SinergiaAsyncEventListener<Regist
         }
     }
 
-    private List<Map<String, Object>> buildAssetsPayload(SinergiaEntity sinergiaEntity) {
-        List<Map<String, Object>> assetList = new ArrayList<>();
-        if (sinergiaEntity.getContents() == null) {
-            return assetList;
+    private List<Map<String, Object>> buildAssetsPayload(SinergiaEntity sinergiaEntity, String tenantId) {
+        return it.csa.sinergia.engine.domain.utils.EntityFormPayload.buildAssets(sinergiaEntity,
+                name -> resolveContained(name, tenantId));
+    }
+
+    /** Ultima versione dell'entità contenuta (qualunque stato), null se non risolvibile. */
+    private SinergiaEntity resolveContained(String name, String tenantId) {
+        if (entityUseCase == null) return null;
+        try {
+            return entityUseCase.findByNameLastVersionAnyStatus(name, tenantId);
+        } catch (Exception e) {
+            log.warn("Sync form: entità contenuta '{}' non risolvibile: {}", name, e.getMessage());
+            return null;
         }
-        for (SinergiaContent content : sinergiaEntity.getContents()) {
-            // Referenced contents belong to the hierarchy, never to the embedded-file form.
-            if (content == null || Boolean.TRUE.equals(content.getByReference())
-                    || content.getContent() == null || content.getContent().getName() == null) {
-                continue;
-            }
-            Map<String, Object> assetMap = new HashMap<>();
-            assetMap.put("name", content.getContent().getName());
-            assetMap.put("labelIt", content.getLabel() != null && content.getLabel().getIt() != null
-                    ? content.getLabel().getIt() : content.getContent().getLabelIT());
-            assetMap.put("labelEn", content.getLabel() != null && content.getLabel().getEn() != null
-                    ? content.getLabel().getEn() : content.getContent().getLabelEN());
-            assetMap.put("multiple", Boolean.TRUE.equals(content.getMultiple()));
-            assetList.add(assetMap);
-        }
-        return assetList;
     }
 }

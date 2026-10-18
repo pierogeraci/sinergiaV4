@@ -25,4 +25,6 @@ public class SinergiaContentDocument extends BaseSinergiaDocument {
     private Boolean multiple;
     /** Vedi SinergiaContent.byReference: default false per i documenti persistiti senza il campo. */
     private Boolean byReference;
+    /** Vedi SinergiaContent.layoutName. */
+    private String layoutName;
 }

@@ -192,4 +192,31 @@ class EngineLayoutFormPlannerTest {
         assertEquals("col-12 col-md-6 offset-md-0 zs-rb-md-0", plan.styles().get("c"));
         assertEquals("col-12 col-md-6 offset-md-2 zs-rb-md-1", plan.styles().get("d"));
     }
+
+    @Test
+    void embeddedContentsArePlacedLikePropertiesButNeverFallBackToDetails() {
+        Map<String, Object> principale = accordion("principale", 0, "Principale", "Main", Map.of(
+                "desktop", List.of(component("titolo", 0, 1, 6), component("notice", 0, 7, 12))));
+        Map<String, Object> soloContenuti = accordion("allegati", 1, "Allegati", "Attachments", Map.of(
+                "desktop", List.of(component("documento", 0, 1, 12))));
+        Map<String, Object> layout = new HashMap<>();
+        layout.put("accordions", List.of(principale, soloContenuti));
+
+        EngineLayoutFormPlanner.FormPlan plan = EngineLayoutFormPlanner.plan(layout,
+                List.of("titolo", "extra"), Set.of(), List.of("notice", "documento", "nonCollocato"));
+
+        assertEquals(List.of("principale", "allegati", EngineLayoutFormPlanner.FALLBACK_FIELDSET),
+                plan.fieldsets().stream().map(EngineLayoutFormPlanner.FieldsetPlan::name).toList());
+        assertEquals(List.of("titolo", "notice"), plan.fieldsets().get(0).fields());
+        assertEquals(List.of("documento"), plan.fieldsets().get(1).fields());
+        // Unplaced contents stay in the asset section, not in "Dettagli".
+        assertEquals(List.of("extra"), plan.fieldsets().get(2).fields());
+        assertTrue(plan.isPlaced("notice"));
+        assertTrue(plan.isPlaced("documento"));
+        assertFalse(plan.isPlaced("nonCollocato"));
+        assertFalse(plan.isPlaced("extra"));
+        assertTrue(plan.styles().get("notice").contains("col-lg-6"));
+        assertEquals(1L, plan.formOrders().get("notice"));
+        assertNull(plan.formOrders().get("nonCollocato"));
+    }
 }

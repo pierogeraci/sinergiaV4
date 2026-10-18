@@ -371,6 +371,53 @@ class SyncServiceImplAssetIdempotencyTest {
                 "Il fieldset Allegato non viene mai ricreato dal cambio di layout");
     }
 
+    @Test
+    void embeddedContentPlacedInASectionLeavesAllegatoAndCarriesTheChosenLayoutFields() {
+        Map<String, Object> dto = buildObjectDTO();
+        Map<String, Object> titolo = new LinkedHashMap<>();
+        titolo.put("name", "titolo");
+        titolo.put("type", ConstantsParameters.PROPERTY_TYPE_STRING);
+        dto.put("properties", new ArrayList<>(List.of(titolo)));
+        Map<String, Object> asset = new HashMap<>();
+        asset.put("name", "DocumentoAsset");
+        asset.put("multiple", true);
+        asset.put("layoutName", "compatto");
+        asset.put("formFields", List.of("oggetto", "data"));
+        dto.put("assets", new ArrayList<>(List.of(asset)));
+        Map<String, Object> layout = new HashMap<>();
+        layout.put("accordions", List.of(
+                EngineLayoutFormPlannerTest.accordion("generale", 0, "Generale", "General", Map.of(
+                        "desktop", List.of(EngineLayoutFormPlannerTest.component("titolo", 0, 1, 4),
+                                EngineLayoutFormPlannerTest.component("DocumentoAsset", 0, 5, 12))))));
+        dto.put("layout", layout);
+
+        for (int i = 0; i < 2; i++) {
+            syncService.syncSinergiaEntityCustom(dto);
+            assertEquals(Map.of("generale", 0), fieldsetOrders(), "Nessun Allegato se tutti i contenuti sono collocati");
+            assertEquals("generale", fieldsetOf("DocumentoAsset"));
+            assertEquals(1L, formConfigOf("DocumentoAsset").getOrder());
+            assertEquals("col-12 col-lg-8 offset-lg-0 zs-rb-lg-0", formConfigOf("DocumentoAsset").getStyle());
+            assertEquals("oggetto,data", formConfigOf("DocumentoAsset").getAdditionalData());
+            EntityComponent component = entityComponentService.getComponentsByIdEntity(documento.getId()).stream()
+                    .filter(c -> "DocumentoAsset".equals(c.getName())).findFirst().orElseThrow();
+            assertEquals(1, fieldsetComponentService.links.stream()
+                    .filter(l -> component.getId().equals(l.getIdEntityComponent())).count(),
+                    "Il contenuto appartiene a un solo fieldset");
+        }
+
+        // Removed from the layout and with a layout that no longer exists: back to Allegato, effective layout.
+        layout.put("accordions", List.of(
+                EngineLayoutFormPlannerTest.accordion("generale", 0, "Generale", "General", Map.of(
+                        "desktop", List.of(EngineLayoutFormPlannerTest.component("titolo", 0, 1, 4))))));
+        asset.remove("formFields");
+        asset.put("layoutMissing", true);
+        syncService.syncSinergiaEntityCustom(dto);
+        assertEquals(Map.of("Allegato", 1, "generale", 0), fieldsetOrders());
+        assertEquals("Allegato", fieldsetOf("DocumentoAsset"));
+        assertEquals("col-xs-12 col-sm-12 col-md-12 col-lg-12", formConfigOf("DocumentoAsset").getStyle());
+        assertNull(formConfigOf("DocumentoAsset").getAdditionalData());
+    }
+
     // ---- Fakes in-memory ----
 
     private class InMemoryEntityService implements EntityService {
@@ -568,7 +615,7 @@ class SyncServiceImplAssetIdempotencyTest {
 
         @Override
         public void deleteByEntityComponentId(Long idEntityComponent) {
-            // In-memory tests inspect the surviving components and fieldsets directly.
+            links.removeIf(l -> idEntityComponent.equals(l.getIdEntityComponent()));
         }
     }
 

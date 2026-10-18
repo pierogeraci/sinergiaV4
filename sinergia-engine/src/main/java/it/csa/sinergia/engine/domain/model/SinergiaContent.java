@@ -26,6 +26,12 @@ public class SinergiaContent {
      * comportamento esistente (asset embedded) sui contenuti già configurati.
      */
     private Boolean byReference;
+    /**
+     * Nome del layout dell'entità contenuta da usare per la form dell'elemento incorporato.
+     * Si conserva il nome e non l'id perché l'id di un layout cambia a ogni salvataggio.
+     * Null = layout effettivo dell'entità contenuta. Non ammesso per i contenuti per riferimento.
+     */
+    private String layoutName;
     private String creationUser;
     private String modificationUser;
     private Date creationDate;

@@ -120,6 +120,25 @@
         </div>
       </div>
 
+      <!-- Layout della form dell'elemento incorporato -->
+      <div class="row gx-5 mt-3">
+        <div class="col-lg-6 col-md-6 col-sm-12 d-flex align-items-center">
+          <mat-form-field appearance="fill" class="w-100"
+                          matTooltip="{{ (contentForm.get('byReference')?.value ? 'form.content.label.layoutByReference' : 'form.content.label.layoutTooltip') | translate }}">
+            <mat-label>{{ 'form.content.label.layoutName' | translate }}</mat-label>
+            <mat-select formControlName="layoutName" data-testid="content-layout-select">
+              <mat-option [value]="null">{{ 'form.content.label.layoutDefault' | translate }}</mat-option>
+              @for (layout of availableLayouts; track layout) {
+                <mat-option [value]="layout">{{ layout }}</mat-option>
+              }
+              @if (missingLayout) {
+                <mat-option [value]="missingLayout" disabled>{{ missingLayout }} ({{ 'form.content.label.layoutMissing' | translate }})</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        </div>
+      </div>
+
       <!-- Action buttons -->
       <ng-container *ngIf="!systemEntityFlg">
         <div class="d-flex justify-content-end mt-3">

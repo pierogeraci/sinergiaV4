@@ -103,8 +103,9 @@ public final class EntityFormPayload {
 
     /**
      * Layout payload for sinergia-entity, or null when the entity has no layout.
-     * Components are resolved to the top-level property/structure names sent in "properties";
-     * contents (assets) keep their dedicated form section and are not placed here.
+     * Components are resolved to the top-level property/structure names sent in "properties"
+     * and to the embedded content names sent in "assets". Contents by reference belong to the
+     * folder hierarchy and are never placed; embedded contents left out keep the "Allegato" section.
      */
     public static Map<String, Object> buildLayout(SinergiaEntity entity) {
         SinergiaLayout layout = effectiveLayout(entity);
@@ -125,6 +126,11 @@ public final class EntityFormPayload {
                 knownNames.add(s.getName());
             }
         }
+        // Embedded contents are resolved only by id: their layout entry carries the content label.
+        Map<ObjectId, String> contentNamesById = new HashMap<>();
+        for (SinergiaContent content : embeddedContents(entity)) {
+            if (content.getId() != null) contentNamesById.put(content.getId(), content.getContent().getName());
+        }
         List<SinergiaAccordion> accordions = layout.getAccordions() == null
                 ? List.of() : layout.getAccordions().stream().filter(Objects::nonNull)
                 .sorted(Comparator.comparingInt(SinergiaAccordion::getRow)).toList();
@@ -140,10 +146,10 @@ public final class EntityFormPayload {
             mapped.put("labelEn", label != null && label.getEn() != null && !label.getEn().isBlank() ? label.getEn() : name);
             mapped.put("row", accordion.getRow());
             Map<String, Object> devices = new HashMap<>();
-            devices.put("mobile", components(accordion.getMobile(), namesById, knownNames));
-            devices.put("tablet", components(accordion.getTablet(), namesById, knownNames));
-            devices.put("laptop", components(accordion.getLaptop(), namesById, knownNames));
-            devices.put("desktop", components(accordion.getDesktop(), namesById, knownNames));
+            devices.put("mobile", components(accordion.getMobile(), namesById, knownNames, contentNamesById));
+            devices.put("tablet", components(accordion.getTablet(), namesById, knownNames, contentNamesById));
+            devices.put("laptop", components(accordion.getLaptop(), namesById, knownNames, contentNamesById));
+            devices.put("desktop", components(accordion.getDesktop(), namesById, knownNames, contentNamesById));
             mapped.put("devices", devices);
             mappedAccordions.add(mapped);
         }
@@ -155,14 +161,19 @@ public final class EntityFormPayload {
     }
 
     private static List<Map<String, Object>> components(List<SinergiaAccordionComponent> components,
-            Map<ObjectId, String> namesById, Set<String> knownNames) {
+            Map<ObjectId, String> namesById, Set<String> knownNames, Map<ObjectId, String> contentNamesById) {
         List<Map<String, Object>> result = new ArrayList<>();
         if (components == null) return result;
         for (SinergiaAccordionComponent component : components) {
-            if (component == null || component.isContent()) continue;
-            String name = component.getComponentId() == null ? null : namesById.get(component.getComponentId());
-            if (name == null && component.getComponentName() != null && knownNames.contains(component.getComponentName())) {
-                name = component.getComponentName();
+            if (component == null) continue;
+            String name;
+            if (component.isContent()) {
+                name = component.getComponentId() == null ? null : contentNamesById.get(component.getComponentId());
+            } else {
+                name = component.getComponentId() == null ? null : namesById.get(component.getComponentId());
+                if (name == null && component.getComponentName() != null && knownNames.contains(component.getComponentName())) {
+                    name = component.getComponentName();
+                }
             }
             if (name == null) continue; // component removed from the entity: nothing to place
             Map<String, Object> mapped = new HashMap<>();
@@ -173,6 +184,107 @@ public final class EntityFormPayload {
             result.add(mapped);
         }
         return result;
+    }
+
+    /** Contenuti incorporati (non per riferimento) con un nome di entità contenuta. */
+    public static List<SinergiaContent> embeddedContents(SinergiaEntity entity) {
+        List<SinergiaContent> result = new ArrayList<>();
+        if (entity == null || entity.getContents() == null) return result;
+        for (SinergiaContent content : entity.getContents()) {
+            // Referenced contents are separate items in the folder hierarchy, not embedded form fields.
+            if (content == null || Boolean.TRUE.equals(content.getByReference())
+                    || content.getContent() == null || content.getContent().getName() == null) continue;
+            result.add(content);
+        }
+        return result;
+    }
+
+    /**
+     * Payload "assets": un elemento per contenuto incorporato. Se il contenuto ha scelto un layout
+     * dell'entità contenuta, "formFields" elenca in ordine (sezione, riga, colonna) i campi di primo
+     * livello di quel layout: il Client li usa per la form dell'elemento invece della prima sezione
+     * del layout effettivo. Un layout scelto che non esiste più non viene sostituito in silenzio:
+     * "layoutMissing" lo segnala e la form ricade sul layout effettivo.
+     * @param resolveContained ultima versione dell'entità contenuta dato il nome (null se assente)
+     */
+    public static List<Map<String, Object>> buildAssets(SinergiaEntity entity,
+            java.util.function.Function<String, SinergiaEntity> resolveContained) {
+        List<Map<String, Object>> assetList = new ArrayList<>();
+        for (SinergiaContent content : embeddedContents(entity)) {
+            Map<String, Object> assetMap = new HashMap<>();
+            assetMap.put("name", content.getContent().getName());
+            assetMap.put("labelIt", content.getLabel() != null && content.getLabel().getIt() != null
+                    ? content.getLabel().getIt() : content.getContent().getLabelIT());
+            assetMap.put("labelEn", content.getLabel() != null && content.getLabel().getEn() != null
+                    ? content.getLabel().getEn() : content.getContent().getLabelEN());
+            assetMap.put("multiple", Boolean.TRUE.equals(content.getMultiple()));
+            String layoutName = content.getLayoutName();
+            if (layoutName != null && !layoutName.isBlank()) {
+                SinergiaEntity contained = resolveContained == null ? null : resolveContained.apply(content.getContent().getName());
+                SinergiaLayout layout = contained == null || contained.getLayouts() == null ? null
+                        : contained.getLayouts().stream().filter(l -> l != null && layoutName.equals(l.getName()))
+                        .findFirst().orElse(null);
+                assetMap.put("layoutName", layoutName);
+                if (layout == null) {
+                    assetMap.put("layoutMissing", true);
+                } else {
+                    assetMap.put("formFields", layoutFieldOrder(contained, layout));
+                }
+            }
+            assetList.add(assetMap);
+        }
+        return assetList;
+    }
+
+    /**
+     * Campi di primo livello di un layout nell'ordine di lettura: sezioni per riga, poi per ogni
+     * campo riga e colonna del dispositivo più grande in cui è collocato. Ogni campo una volta sola;
+     * i contenuti incorporati dell'entità contenuta non sono inclusi.
+     */
+    static List<String> layoutFieldOrder(SinergiaEntity entity, SinergiaLayout layout) {
+        Map<ObjectId, String> namesById = new HashMap<>();
+        Set<String> knownNames = new HashSet<>();
+        if (entity.getProperties() != null) {
+            for (SinergiaProperty p : entity.getProperties()) {
+                if (p == null || p.getStructuredId() != null || p.getPropertyName() == null) continue;
+                if (p.getId() != null) namesById.put(p.getId(), p.getPropertyName());
+                knownNames.add(p.getPropertyName());
+            }
+        }
+        if (entity.getStructuredProperties() != null) {
+            for (SinergiaStructuredProperty s : entity.getStructuredProperties()) {
+                if (s == null || s.getName() == null) continue;
+                if (s.getId() != null) namesById.put(s.getId(), s.getName());
+                knownNames.add(s.getName());
+            }
+        }
+        // Contenuti annidati esclusi: la form di un elemento incorporato non gestisce altri incorporati.
+        Map<ObjectId, String> contentNamesById = Map.of();
+        List<SinergiaAccordion> accordions = layout.getAccordions() == null ? List.of()
+                : layout.getAccordions().stream().filter(Objects::nonNull)
+                .sorted(Comparator.comparingInt(SinergiaAccordion::getRow)).toList();
+        LinkedHashSet<String> ordered = new LinkedHashSet<>();
+        for (SinergiaAccordion accordion : accordions) {
+            Map<String, int[]> positions = new LinkedHashMap<>();
+            List<List<SinergiaAccordionComponent>> byDevice = Arrays.asList(
+                    accordion.getDesktop(), accordion.getLaptop(), accordion.getTablet(), accordion.getMobile());
+            for (List<SinergiaAccordionComponent> deviceComponents : byDevice) {
+                for (Map<String, Object> mapped : components(deviceComponents, namesById, knownNames, contentNamesById)) {
+                    String name = (String) mapped.get("name");
+                    if (ordered.contains(name)) continue;
+                    positions.putIfAbsent(name, new int[]{intOrMax(mapped.get("row")), intOrMax(mapped.get("startingCol"))});
+                }
+            }
+            positions.entrySet().stream()
+                    .sorted(Comparator.comparingInt((Map.Entry<String, int[]> e) -> e.getValue()[0])
+                            .thenComparingInt(e -> e.getValue()[1]))
+                    .forEach(e -> ordered.add(e.getKey()));
+        }
+        return new ArrayList<>(ordered);
+    }
+
+    private static int intOrMax(Object value) {
+        return value instanceof Number ? ((Number) value).intValue() : Integer.MAX_VALUE;
     }
 
     private static void labels(Map<String, Object> map, String name, Multilingual label, Multilingual placeholder) {

@@ -19,4 +19,6 @@ public class ComponentDTO {
     private String enLabel;
     private String structuredPropertyParentId;
     private boolean systemProperty;
+    /** Solo per i contenuti: true = per riferimento (gerarchia), mai collocabile nella form. */
+    private Boolean byReference;
 }

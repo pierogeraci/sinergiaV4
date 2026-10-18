@@ -7,7 +7,7 @@ Regole approvate (contratto Admin→Client invariato, nessuno Step 9):
 - D1: il dispositivo nel Client dipende dalla larghezza della finestra (soglie Bootstrap 576/768/992).
 - D2: campo non posizionato su un dispositivo = eredita dal più piccolo (non nascosto).
 - D3: campi nascosti dai permessi: i seguenti scorrono, senza buchi.
-- D4: contenuti, asset e strutture restano fuori dalla griglia, gestiti automaticamente.
+- D4 (rivista dall'utente il 18/10/2026): i contenuti incorporati si collocano nelle sezioni come gli altri campi, larghezza libera; quelli non collocati restano nel riquadro «Allegato» in fondo. I contenuti per riferimento (gerarchia) restano fuori dalla form. Ogni contenuto può scegliere quale layout dell'entità contenuta usare (vuoto = layout effettivo, prima sezione come prima).
 - D5: sezioni e righe vuote non supportate: avviso al salvataggio.
 - D6: un campo appartiene a una sola sezione, validato nell'Admin.
 
@@ -31,7 +31,8 @@ Allineamento planner (Step 6): un campo non collocato su un dispositivo eredita 
 
 Client e campi nascosti (Step 7): le interruzioni di riga/offset dello stile generato sono relativi al campo precedente nel layout; con un campo nascosto dai permessi vanno ricalcolati sui soli visibili (util in sinergia-common/utils, applicata in item-details su copie, mai sulla config dello store). Il breakpoint D1 (576/768/992) era già corretto nel Client.
 
-D4 nell'editor (Step 8): contenuti/asset (`content`) sono «automatico» nel pannello (non trascinabili) e non si caricano nella tela; il primo salvataggio li toglie dal layout. Le strutture restano collocabili: lasciate invariate per scelta dell'utente (il planner usa il loro posto per sezione e ordine).
+D4 nell'editor (rivisto 18/10/2026): i contenuti incorporati sono trascinabili nelle sezioni come gli altri campi; solo quelli per riferimento restano «automatico» e il salvataggio li toglie dal layout. Il layout scelto per un contenuto si salva per nome (gli id dei layout cambiano a ogni salvataggio); se sparisce si segnala e si blocca il salvataggio del contenuto, mai sostituito in silenzio.
+L'elenco `/contents` dell'engine non porta i layout delle entità: la form del contenuto li legge dall'entità contenuta (id corrente dall'elenco). Le strutture restano collocabili: lasciate invariate per scelta dell'utente (il planner usa il loro posto per sezione e ordine).
 
 Trascinamento nella tela: il rilascio usa la colonna sotto il puntatore (campo esistente: colonna iniziale + spostamento orizzontale; dalla palette: parte dal puntatore), adattata allo spazio libero; rilascio sopra un altro campo = riordino per posizione come prima; spazio insufficiente = avviso.
 **Why:** il solo riordino per indice non permetteva di spostare un campo nelle celle vuote (segnalato dall'utente sull'entità project, la più completa: usarla per i test).

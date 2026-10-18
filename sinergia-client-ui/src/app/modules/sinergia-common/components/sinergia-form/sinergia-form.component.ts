@@ -330,8 +330,27 @@ export class SinergiaFormComponent implements OnInit, OnChanges, OnDestroy {
         }
 
         /** asset's form property */
-        const assetProps =
-          assetConfig.entityComponentList
+        // Layout scelto nella configurazione del contenuto: i suoi campi, nel suo ordine.
+        // Senza scelta (o con un layout non più esistente) la prima sezione del layout effettivo.
+        const chosenFields = this.chosenLayoutFields(fieldConfig);
+        const assetProps = chosenFields
+          ? chosenFields
+            .map(name => assetConfig.entityComponentList.find(elem => elem.name === name && !elem.idComponentRelated))
+            .filter(elem =>
+              !!elem &&
+              !!elem.entityComponentFormConfig &&
+              this.collections.assetSettings[field].permissions.form.visible.includes(elem.name)
+            )
+            // le interruzioni di riga appartengono al layout effettivo, non a quello scelto
+            .map(elem => ({
+              ...elem,
+              entityComponentFormConfig: {
+                ...elem.entityComponentFormConfig,
+                style: (elem.entityComponentFormConfig.style ?? '').split(/\s+/)
+                  .filter(token => !!token && !token.startsWith('zs-rb-')).join(' ')
+              }
+            }))
+          : assetConfig.entityComponentList
             .filter(elem =>
               idsEntityComponent.includes(elem.id) &&
               !!elem.entityComponentFormConfig &&
@@ -510,6 +529,19 @@ export class SinergiaFormComponent implements OnInit, OnChanges, OnDestroy {
   /**
    * Event emit for view tab asset by button
    */
+  /**
+   * Campi del layout scelto per un contenuto incorporato (formConfig.additionalData, separati
+   * da virgola), o null se il contenuto usa il layout effettivo dell'entità contenuta.
+   */
+  private chosenLayoutFields(fieldConfig: any): string[] | null {
+    const raw = fieldConfig?.entityComponentFormConfig?.additionalData;
+    if (typeof raw !== 'string' || !raw.trim()) {
+      return null;
+    }
+    const names = raw.split(',').map(name => name.trim()).filter(name => !!name);
+    return names.length ? names : null;
+  }
+
   viewTabAsset(tab: number): void {
     this.action.emit({action: 'viewTabAsset', data: tab})
   }
