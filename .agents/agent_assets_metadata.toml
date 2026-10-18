@@ -1232,3 +1232,17 @@ mtime_ms = 1791969940120
 storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/df5de008-9610-4604-8540-0a0960eb4d13/24d91f89-c70f-42c8-a7e7-0e52ea19a202"
 storage_version_token = "1791969953643246"
 content_type = "application/pdf"
+
+[[outputs]]
+id = "OMpbsbZddIWYln5wtMBMH"
+uri = "file://docs/collaudo-editor-layout-step10.pdf"
+type = "pdf"
+title = "Collaudo editor layout - Step 10"
+description = "11 test di interfaccia con screenshot e 43 test automatici"
+logical_id = "1fffb569-7f96-46bd-8e32-53f9b9b505a4"
+content_hash = "sha256:f50d4340c841dfc712e72ce393105e62401847c804dd78685db4362462993286"
+size = 71353811
+mtime_ms = 1792329082057
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/1fffb569-7f96-46bd-8e32-53f9b9b505a4/c2c143c4-25c5-4a6b-801a-1aa990fad13d"
+storage_version_token = "1792329086583194"
+content_type = "application/pdf"
