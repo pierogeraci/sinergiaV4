@@ -100,6 +100,47 @@
                 </span>
             </div>
 
+            <!-- Problemi trovati al salvataggio: si aggiornano mentre si corregge -->
+            <div *ngIf="showIssues && layoutIssues.length" class="issues"
+                 [class.issues--error]="layoutErrorCount > 0"
+                 role="alert">
+                <div class="issues__head">
+                    <mat-icon>{{ layoutErrorCount > 0 ? 'error' : 'warning' }}</mat-icon>
+                    <strong *ngIf="layoutErrorCount > 0">
+                        {{ 'form.layout.issues.errors-title' | translate: {count: layoutErrorCount} }}
+                    </strong>
+                    <strong *ngIf="layoutErrorCount === 0">
+                        {{ 'form.layout.issues.warnings-title' | translate: {count: layoutWarningCount} }}
+                    </strong>
+                    <span class="issues__spacer"></span>
+                    <button *ngIf="layoutErrorCount === 0" mat-flat-button color="primary" type="button"
+                            class="zs-text-uppercase zs-letter-spacing--05"
+                            (click)="saveAnyway()">
+                        {{ 'form.layout.issues.save-anyway' | translate }}
+                    </button>
+                    <button mat-icon-button type="button" (click)="showIssues = false"
+                            [attr.aria-label]="'form.layout.issues.close' | translate"
+                            matTooltip="{{ 'form.layout.issues.close' | translate }}">
+                        <mat-icon>close</mat-icon>
+                    </button>
+                </div>
+                <ul class="issues__list">
+                    <li *ngFor="let issue of layoutIssues; trackBy: trackByIssue">
+                        <button type="button" class="issues__item" [class.issues__item--warning]="issue.severity === 'warning'"
+                                (click)="goToIssue(issue)">
+                            <mat-icon>{{ issue.severity === 'error' ? 'error_outline' : 'info_outline' }}</mat-icon>
+                            <span>{{ 'form.layout.issues.' + issue.code | translate: {
+                                section: sectionLabel(issue.section),
+                                sections: sectionLabels(issue.sections),
+                                device: issue.device ? (deviceLabelKey($any(issue.device)) | translate) : '',
+                                field: fieldLabel(issue.field),
+                                row: (issue.row ?? 0) + 1
+                            } }}</span>
+                        </button>
+                    </li>
+                </ul>
+            </div>
+
             <div class="canvas" [style.width.px]="canvasWidth">
                 <div cdkDropList
                      id="sectionList"
@@ -107,7 +148,9 @@
                      [cdkDropListData]="sections"
                      (cdkDropListDropped)="dropSection($event)">
 
-                    <div class="section-card" *ngFor="let section of sections; let ai = index" cdkDrag cdkDragLockAxis="y">
+                    <div class="section-card" *ngFor="let section of sections; let ai = index" cdkDrag cdkDragLockAxis="y"
+                         [attr.data-section]="ai"
+                         [class.section-card--issue]="sectionHasError(ai)">
                         <div class="section-card__header">
                             <button mat-icon-button type="button" cdkDragHandle class="section-card__handle"
                                     [attr.aria-label]="'form.layout.drag-accordion-tooltip' | translate"

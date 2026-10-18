@@ -416,7 +416,20 @@
         "other-chip": "altri disp.",
         "new": "nuovo"
       },
-      "remove-field": "Togli dalla sezione"
+      "remove-field": "Togli dalla sezione",
+      "issues": {
+        "errors-title": "Il layout non può essere salvato · errori da correggere: {{count}}",
+        "warnings-title": "Avvisi prima del salvataggio: {{count}}",
+        "save-anyway": "Salva comunque",
+        "close": "Chiudi",
+        "OUT_OF_RANGE": "{{section}} · {{device}}: «{{field}}» esce dalla griglia a 12 colonne (riga {{row}}).",
+        "INVALID_SPAN": "{{section}} · {{device}}: «{{field}}» ha una larghezza non valida (riga {{row}}).",
+        "OVERLAP": "{{section}} · {{device}}: «{{field}}» si sovrappone al campo precedente (riga {{row}}).",
+        "DUPLICATE_IN_SECTION": "{{section}} · {{device}}: «{{field}}» compare più volte.",
+        "FIELD_IN_MULTIPLE_SECTIONS": "«{{field}}» è in più sezioni ({{sections}}): un campo appartiene a una sola sezione.",
+        "EMPTY_SECTION": "{{section}}: sezione senza campi su tutti i dispositivi.",
+        "EMPTY_ROW": "{{section}} · {{device}}: ci sono righe vuote, il salvataggio le elimina."
+      }
     },
     "group": {
       "title": "GRUPPO",

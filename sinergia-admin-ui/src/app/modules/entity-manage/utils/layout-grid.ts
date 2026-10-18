@@ -25,7 +25,7 @@ export interface GridResult<T extends GridField> {
 
 export type GridIssueCode =
   | 'OUT_OF_RANGE' | 'INVALID_SPAN' | 'OVERLAP'
-  | 'DUPLICATE_IN_SECTION' | 'FIELD_IN_MULTIPLE_SECTIONS' | 'EMPTY_SECTION';
+  | 'DUPLICATE_IN_SECTION' | 'FIELD_IN_MULTIPLE_SECTIONS' | 'EMPTY_SECTION' | 'EMPTY_ROW';
 
 export interface GridIssue {
   code: GridIssueCode;
@@ -34,6 +34,8 @@ export interface GridIssue {
   device?: string;
   field?: string;
   row?: number;
+  /** Per FIELD_IN_MULTIPLE_SECTIONS: tutte le sezioni che contengono il campo */
+  sections?: number[];
 }
 
 export interface LayoutSectionLike {
@@ -201,31 +203,40 @@ export function columnClasses(rowFields: GridField[], index: number, breakpoint?
 }
 
 /** Problemi geometrici di un elenco di campi (limiti, intervallo, sovrapposizioni). */
-export function validateSpans(fields: GridField[] | null | undefined): Pick<GridIssue, 'code' | 'row'>[] {
-  const issues: Pick<GridIssue, 'code' | 'row'>[] = [];
+export function validateSpans(fields: GridField[] | null | undefined): Pick<GridIssue, 'code' | 'row' | 'field'>[] {
+  const issues: Pick<GridIssue, 'code' | 'row' | 'field'>[] = [];
   for (const row of getRows(fields)) {
     const inRow = fieldsInRow(fields, row);
     inRow.forEach((f, i) => {
+      const field = fieldKey(f);
       if (f.endingCol < f.startingCol) {
-        issues.push({code: 'INVALID_SPAN', row});
+        issues.push({code: 'INVALID_SPAN', row, field});
       } else if (f.startingCol < 1 || f.endingCol > GRID_COLUMNS) {
-        issues.push({code: 'OUT_OF_RANGE', row});
+        issues.push({code: 'OUT_OF_RANGE', row, field});
       }
       if (i > 0 && inRow[i - 1].endingCol >= f.startingCol) {
-        issues.push({code: 'OVERLAP', row});
+        issues.push({code: 'OVERLAP', row, field});
       }
     });
   }
   return issues;
 }
 
-const fieldKey = (f: any): string => f?.componentId ?? f?.componentName ?? '';
+/** Vero se i numeri di riga non sono 0..n-1 (righe vuote prima o fra le righe occupate). */
+export function hasEmptyRows(fields: GridField[] | null | undefined): boolean {
+  return getRows(fields).some((row, i) => row !== i);
+}
+
+function fieldKey(f: any): string {
+  return f?.componentId ?? f?.componentName ?? '';
+}
 
 /**
  * Validazione dell'intero layout (regole approvate):
  * - un campo non compare due volte nella stessa sezione/dispositivo;
  * - un campo appartiene a una sola sezione (anche su dispositivi diversi);
  * - una sezione senza campi non è supportata (avviso);
+ * - righe vuote non sono supportate (avviso: il salvataggio le compatta);
  * - geometria valida su ogni dispositivo.
  */
 export function validateLayout(sections: LayoutSectionLike[]): GridIssue[] {
@@ -250,6 +261,9 @@ export function validateLayout(sections: LayoutSectionLike[]): GridIssue[] {
         sectionsOfField.get(key)!.add(si);
       });
       validateSpans(fields).forEach(i => issues.push({...i, severity: 'error', section: si, device}));
+      if (hasEmptyRows(fields)) {
+        issues.push({code: 'EMPTY_ROW', severity: 'warning', section: si, device});
+      }
     }
     if (total === 0) {
       issues.push({code: 'EMPTY_SECTION', severity: 'warning', section: si});
@@ -258,7 +272,8 @@ export function validateLayout(sections: LayoutSectionLike[]): GridIssue[] {
 
   sectionsOfField.forEach((set, key) => {
     if (set.size > 1) {
-      issues.push({code: 'FIELD_IN_MULTIPLE_SECTIONS', severity: 'error', section: Math.min(...set), field: key});
+      const all = [...set].sort((a, b) => a - b);
+      issues.push({code: 'FIELD_IN_MULTIPLE_SECTIONS', severity: 'error', section: all[0], field: key, sections: all});
     }
   });
   return issues;

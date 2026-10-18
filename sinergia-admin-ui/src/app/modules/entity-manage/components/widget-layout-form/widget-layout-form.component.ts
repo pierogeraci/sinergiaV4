@@ -16,8 +16,8 @@ import {HttpLayoutService} from "../../services/http-layout.service";
 import {ManageEntityMenuService} from "../../services/manage-entity-menu.service";
 import {SnackbarService} from "../../../shared/components/widget-snackbar/services/snackbar.service";
 import {
-  fieldsInRow, getRows, GRID_COLUMNS, GridErrorCode, insertField, LAYOUT_DEVICES, moveToRow, nextRow, normalizeRows,
-  removeField, resizeField, setSpan, widthOf
+  fieldsInRow, getRows, GRID_COLUMNS, GridErrorCode, GridIssue, insertField, LAYOUT_DEVICES, moveToRow, nextRow,
+  normalizeRows, removeField, resizeField, setSpan, validateLayout, widthOf
 } from "../../utils/layout-grid";
 import {
   WidgetConfirmDialogComponent
@@ -120,6 +120,12 @@ export class WidgetLayoutFormComponent implements OnInit, OnDestroy, HasUnsavedC
 
     /** Elenco del pannello, ricalcolato solo quando cambiano sezioni, dispositivo, ricerca o componenti */
     private paletteCache: PaletteCache | null = null;
+
+    /** Riquadro dei problemi del layout, aperto da un tentativo di salvataggio */
+    showIssues = false;
+
+    /** Problemi del layout, ricalcolati solo quando cambiano le sezioni */
+    private issuesCache: {sections: readonly EditorSection[]; issues: GridIssue[]} | null = null;
 
     /**
      * Constructor layout form
@@ -694,17 +700,134 @@ export class WidgetLayoutFormComponent implements OnInit, OnDestroy, HasUnsavedC
       })));
     }
 
+    /** Problemi del layout corrente (D5, D6 e geometria), errori prima degli avvisi */
+    get layoutIssues(): GridIssue[] {
+        if (this.issuesCache?.sections !== this.sections) {
+            const issues = validateLayout(this.sections as EditorSection[]);
+            this.issuesCache = {
+                sections: this.sections,
+                issues: [...issues.filter(i => i.severity === 'error'), ...issues.filter(i => i.severity === 'warning')]
+            };
+        }
+        return this.issuesCache.issues;
+    }
+
+    get layoutErrorCount(): number {
+        return this.layoutIssues.filter(i => i.severity === 'error').length;
+    }
+
+    get layoutWarningCount(): number {
+        return this.layoutIssues.length - this.layoutErrorCount;
+    }
+
+    /** Vero se la sezione ha errori da mostrare nella tela */
+    sectionHasError(index: number): boolean {
+        return this.showIssues && this.layoutIssues.some(i => i.severity === 'error'
+            && (i.section === index || (i.sections ?? []).includes(index)));
+    }
+
+    /** Nome della sezione per i messaggi */
+    sectionLabel(index: number): string {
+        const section = this.sections[index];
+        return section ? (section.labelIT || section.name || `#${index + 1}`) : `#${index + 1}`;
+    }
+
+    /** Elenco dei nomi delle sezioni per i messaggi */
+    sectionLabels(indexes: number[] | undefined): string {
+        return (indexes ?? []).map(i => this.sectionLabel(i)).join(', ');
+    }
+
+    /** Nome del campo per i messaggi: dalla configurazione del layout, poi dai componenti dell'entità */
+    fieldLabel(componentId: string | undefined): string {
+        if (!componentId) {
+            return '';
+        }
+        for (const section of this.sections) {
+            for (const device of LAYOUT_DEVICES) {
+                const field = (section[device] ?? []).find(f => f.componentId === componentId);
+                if (field?.componentName) {
+                    return field.componentName;
+                }
+            }
+        }
+        return this.allComponents.find(c => c.id === componentId)?.name ?? componentId;
+    }
+
+    /** Porta in vista il punto del layout a cui si riferisce un problema (dispositivo, sezione, campo) */
+    goToIssue(issue: GridIssue): void {
+        const section = this.sections[issue.section];
+        if (!section) {
+            return;
+        }
+        const hasField = (device: LayoutDevice) => !!issue.field
+            && (section[device] ?? []).some(f => f.componentId === issue.field);
+        const device = (issue.device as LayoutDevice | undefined)
+            ?? (hasField(this.currentDevice) ? this.currentDevice : LAYOUT_DEVICES.find(hasField));
+        if (device && device !== this.currentDevice) {
+            this.setDevice(Object.keys(this.devices).find(k => this.devices[k] === device)!);
+        }
+        this.selection = issue.field && hasField(this.currentDevice)
+            ? {section: issue.section, componentId: issue.field}
+            : null;
+        this.cdRef.detectChanges();
+        const target = this.selection
+            ? document.querySelector<HTMLElement>(`[data-field="${issue.section}:${CSS.escape(issue.field!)}"]`)
+            : document.querySelector<HTMLElement>(`[data-section="${issue.section}"]`);
+        target?.scrollIntoView({block: 'nearest', behavior: 'smooth'});
+        if (this.selection) {
+            target?.focus({preventScroll: true});
+        }
+    }
+
+    trackByIssue(index: number, issue: GridIssue): string {
+        return `${issue.code}:${issue.section}:${issue.device ?? ''}:${issue.field ?? ''}:${issue.row ?? ''}`;
+    }
+
     /**
-     * Save layout
-     * */
+     * Salva il layout. Gli errori (campi sovrapposti o fuori griglia, doppioni, campo in più sezioni)
+     * bloccano il salvataggio; gli avvisi (sezioni senza campi, righe vuote) chiedono conferma.
+     */
     saveLayout(): void {
         if (this.layoutForm.invalid || !!this.systemEntityFlg) return;
+        if (this.layoutIssues.length) {
+            this.showIssues = true;
+            return;
+        }
+        this.persistLayout();
+    }
+
+    /** Salva nonostante gli avvisi; mai in presenza di errori */
+    saveAnyway(): void {
+        if (this.layoutErrorCount > 0) {
+            return;
+        }
+        this.persistLayout();
+    }
+
+    /**
+     * Invio al server: `row` della sezione = posizione nella lista, righe dei campi compattate (D5).
+     * Le stesse correzioni vanno nello store (un passo di annulla), così la tela coincide con il salvato.
+     */
+    private persistLayout(): void {
+        if (this.layoutForm.invalid || !!this.systemEntityFlg) return;
+
+        const normalized = this.sections.map((section: EditorSection, index: number): EditorSection => ({
+            ...section,
+            row: index,
+            mobile: normalizeRows(section.mobile),
+            tablet: normalizeRows(section.tablet),
+            laptop: normalizeRows(section.laptop),
+            desktop: normalizeRows(section.desktop)
+        }));
+        if (JSON.stringify(normalized) !== JSON.stringify(this.sections)) {
+            this.store.commit(normalized);
+        }
 
         const layoutObj: ILayout = {
             id: this.idLayout,
             entityId: this.entityId,
             name: this.layoutForm.get('name')?.value,
-            accordions: this.sections.map((section: EditorSection) => ({
+            accordions: normalized.map((section: EditorSection) => ({
                 id: section.id,
                 name: section.name,
                 labelIT: section.labelIT,
@@ -717,6 +840,7 @@ export class WidgetLayoutFormComponent implements OnInit, OnDestroy, HasUnsavedC
             }))
         }
 
+        this.showIssues = false;
         this.isLoading = true;
         const request$ = this.idLayout
             ? this._httpLayoutSrv.updateLayout(this.entityId!, layoutObj)

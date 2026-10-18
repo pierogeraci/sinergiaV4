@@ -22,3 +22,6 @@ Pannello (scelte dello Step 4, da mantenere coerenti):
 - Stati dei campi disponibili: in uso (sul dispositivo corrente, non trascinabile, clic = seleziona), altri disp. (aggiungibile solo nella propria sezione, D6), nuovo.
 - L'elenco del pannello è legato a un `cdkDropList`: deve restare lo stesso array finché non cambia qualcosa (cache), altrimenti `*ngFor` ricrea gli elementi a ogni change detection e il trascinamento si interrompe.
 - Lo snackbar dell'Admin tronca i messaggi oltre ~55 caratteri con «…»: i testi `outcome.*` vanno tenuti brevi.
+
+Salvataggio (Step 5): errori bloccano, avvisi (sezione vuota, righe vuote) chiedono «Salva comunque»; al salvataggio `row` sezione = posizione e righe compattate anche nello store.
+- I layout reali esistenti contengono già buchi nei numeri di riga (es. layoutNotice su laptop): l'allineamento Client/Planner non deve presumere righe 0..n-1 nei dati non ancora risalvati.

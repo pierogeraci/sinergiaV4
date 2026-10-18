@@ -190,6 +190,7 @@ describe('layout-grid', () => {
       const multi = issues.find(i => i.code === 'FIELD_IN_MULTIPLE_SECTIONS')!;
       expect(multi.severity).toBe('error');
       expect(multi.field).toBe('a');
+      expect(multi.sections).toEqual([0, 1]);
     });
     it('sezione senza campi: avviso, non errore', () => {
       const issues = validateLayout([{laptop: [f('a', 0, 1, 6)]}, {}]);
@@ -197,7 +198,17 @@ describe('layout-grid', () => {
     });
     it('geometria non valida su un dispositivo', () => {
       const issues = validateLayout([{tablet: [f('a', 0, 1, 7), f('b', 0, 7, 12)]}]);
-      expect(issues.some(i => i.code === 'OVERLAP' && i.device === 'tablet')).toBeTrue();
+      expect(issues.some(i => i.code === 'OVERLAP' && i.device === 'tablet' && i.field === 'b' && i.row === 0)).toBeTrue();
+    });
+    it('righe vuote prima o fra le righe occupate: avviso per sezione e dispositivo', () => {
+      const issues = validateLayout([{mobile: [f('a', 0, 1, 12), f('b', 2, 1, 12)], laptop: [f('a', 1, 1, 6), f('b', 1, 7, 12)]}]);
+      expect(issues).toEqual([
+        {code: 'EMPTY_ROW', severity: 'warning', section: 0, device: 'mobile'},
+        {code: 'EMPTY_ROW', severity: 'warning', section: 0, device: 'laptop'}
+      ]);
+    });
+    it('righe compattate da normalizeRows: nessun avviso', () => {
+      expect(validateLayout([{mobile: normalizeRows([f('a', 0, 1, 12), f('b', 2, 1, 12)])}])).toEqual([]);
     });
     it('layout corretto -> nessun problema', () => {
       expect(validateLayout([
