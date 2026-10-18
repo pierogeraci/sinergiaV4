@@ -15,3 +15,6 @@ description: Lezioni durevoli per testare l'admin UI Zoon da browser e cause di 
 ## Cascate di update tra entità
 - Le cascate di update tra entità collegate devono avere una guardia anti-ricorsione basata su una chiave stabile (entityName), perché il versionamento genera un nuovo id ad ogni update: senza guardia, auto-referenze e cicli producono ricorsione infinita (500).
 - Limite noto: nei cicli la propagazione si ferma dopo un livello; l'invariante "tutte le referenze puntano alla latest version" non è garantito (esiste follow-up).
+
+- Il menu dell'Admin non usa `<a href>`: per provare guardie di navigazione in Playwright (build development) usare `ng.getComponent(el)._router.navigateByUrl(...)`.
+  **Why:** cliccare link non trova nulla e il test non attiva il router. **How to apply:** solo con build development (`window.ng` assente in produzione).

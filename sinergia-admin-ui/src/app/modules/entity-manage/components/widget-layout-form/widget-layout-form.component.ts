@@ -1,11 +1,13 @@
-import {ChangeDetectorRef, Component, OnInit} from '@angular/core';
-import {FormArray, FormBuilder, FormGroup, Validators} from '@angular/forms';
+import {ChangeDetectorRef, Component, HostListener, OnInit} from '@angular/core';
+import {FormBuilder, FormGroup, Validators} from '@angular/forms';
+import {Observable} from 'rxjs';
+import {map} from 'rxjs/operators';
 import {CdkDragDrop, moveItemInArray} from '@angular/cdk/drag-drop';
 import {
   WidgetInsertNewAccordionComponent
 } from "./components/widget-insert-new-accordion/widget-insert-new-accordion.component";
 import {ENTITY_MANAGE, Z_CONFIRM_DIALOG_CONFIG, ZW_NEW_ACCORDION_DIALOG_CONFIG} from "../../../shared/models/settings";
-import {IAccordion, IAccordionComponent, IComponents, ILayout} from "../../models/interfaces";
+import {IAccordionComponent, IComponents, ILayout} from "../../models/interfaces";
 import {MatDialog} from "@angular/material/dialog";
 import {SYSTEM_PERMISSION} from "../../models/settings";
 import {ActivatedRoute, Router} from "@angular/router";
@@ -19,14 +21,17 @@ import {
 import {
   WidgetConfirmDialogComponent
 } from "../../../shared/components/widget-confirm-dialog/widget-confirm-dialog.component";
+import {EditorSection, LayoutDevice, LayoutEditorStore} from "./layout-editor.store";
+import {HasUnsavedChanges} from "../../utils/unsaved-changes.guard";
 
 @Component({
     selector: 'app-widget-layout-form',
     templateUrl: './widget-layout-form.component.html',
     styleUrls: ['./widget-layout-form.component.scss'],
-    standalone: false
+    standalone: false,
+    providers: [LayoutEditorStore]
 })
-export class WidgetLayoutFormComponent implements OnInit {
+export class WidgetLayoutFormComponent implements OnInit, HasUnsavedChanges {
     layoutForm!: FormGroup;
     layoutObj: ILayout;
     isLoading = false;
@@ -71,7 +76,8 @@ export class WidgetLayoutFormComponent implements OnInit {
                 private _httpEntitySrv: HttpEntityService,
                 private _httpLayoutSrv: HttpLayoutService,
                 private _manageEntityMenuSrv: ManageEntityMenuService,
-                private _snackbarSrv: SnackbarService
+                private _snackbarSrv: SnackbarService,
+                readonly store: LayoutEditorStore
     ) {
         // init var
         this.layoutObj = {} as ILayout;
@@ -84,9 +90,9 @@ export class WidgetLayoutFormComponent implements OnInit {
     }
 
     ngOnInit(): void {
+        // le sezioni vivono nello store; la form contiene solo il nome
         this.layoutForm = this.fb.group({
-            name: [{value: '', disabled: !!this.systemEntityFlg}, Validators.required],
-            sections: this.fb.array([])
+            name: [{value: '', disabled: !!this.systemEntityFlg}, Validators.required]
         });
 
 
@@ -102,17 +108,82 @@ export class WidgetLayoutFormComponent implements OnInit {
                 this.getLayout();
             } else {
                 this.layoutForm.reset();
+                this.store.load([]);
             }
         });
     }
 
-    /** Getter comodo per le sezioni (accordion) */
-    get accordionControls(): FormGroup[] {
-        return (this.layoutForm.get('sections') as FormArray).controls as FormGroup[];
+    /** Sezioni correnti (sola lettura: ogni modifica passa dallo store) */
+    get sections(): readonly EditorSection[] {
+        return this.store.sections;
     }
 
-    get sectionsArray(): FormArray {
-        return this.layoutForm.get('sections') as FormArray;
+    /** Dispositivo modificato in questo momento */
+    get currentDevice(): LayoutDevice {
+        return this.devices[this.selectedDevice];
+    }
+
+    /** Vero se il nome o le sezioni differiscono dall'ultimo stato caricato o salvato */
+    hasUnsavedChanges(): boolean {
+        return this.store.isDirty || this.layoutForm?.get('name')?.dirty === true;
+    }
+
+    /** Chiede conferma prima di lasciare la pagina con modifiche non salvate */
+    canDeactivate(): boolean | Observable<boolean> {
+        if (!this.hasUnsavedChanges()) {
+            return true;
+        }
+        const dialogRef = this._matDialog.open(WidgetConfirmDialogComponent, {
+            ...Z_CONFIRM_DIALOG_CONFIG,
+            data: {...Z_CONFIRM_DIALOG_CONFIG.data, message: 'dialog.confirm-dialog.unsaved-layout-message'}
+        });
+        return dialogRef.afterClosed().pipe(map((response: boolean) => response === true));
+    }
+
+    /** Chiusura o ricarica della scheda con modifiche non salvate: avviso del browser */
+    @HostListener('window:beforeunload', ['$event'])
+    onBeforeUnload(event: BeforeUnloadEvent): void {
+        if (this.hasUnsavedChanges()) {
+            event.preventDefault();
+            event.returnValue = '';
+        }
+    }
+
+    /** Ctrl/Cmd+Z annulla, Ctrl/Cmd+Shift+Z o Ctrl+Y ripete (non dentro i campi di testo) */
+    @HostListener('document:keydown', ['$event'])
+    onKeydown(event: KeyboardEvent): void {
+        if (!(event.ctrlKey || event.metaKey) || this.isTextInput(event.target)) {
+            return;
+        }
+        const key = event.key.toLowerCase();
+        if (key === 'z' && !event.shiftKey) {
+            event.preventDefault();
+            this.undo();
+        } else if ((key === 'z' && event.shiftKey) || key === 'y') {
+            event.preventDefault();
+            this.redo();
+        }
+    }
+
+    undo(): void {
+        if (this.store.undo()) {
+            this.cdRef.detectChanges();
+        }
+    }
+
+    redo(): void {
+        if (this.store.redo()) {
+            this.cdRef.detectChanges();
+        }
+    }
+
+    private isTextInput(target: EventTarget | null): boolean {
+        const element = target as HTMLElement | null;
+        if (!element) {
+            return false;
+        }
+        const tag = element.tagName?.toLowerCase();
+        return tag === 'input' || tag === 'textarea' || tag === 'select' || element.isContentEditable === true;
     }
 
     /** Restituisce le chiavi di un oggetto (per ngFor) */
@@ -138,8 +209,8 @@ export class WidgetLayoutFormComponent implements OnInit {
     getConnectedDropLists(): string[] {
         const connected: string[] = [];
 
-        this.accordionControls.forEach((ctrl, ai) => {
-            const rows = this.getUniqueRows(ctrl.get(this.devices[this.selectedDevice])?.value);
+        this.sections.forEach((section, ai) => {
+            const rows = this.getUniqueRows(section[this.currentDevice]);
             rows.forEach(r => connected.push(`accordion-${ai}-row-${r}`));
 
             // anche se vuoto, aggiungo la dropzone "0"
@@ -166,9 +237,9 @@ export class WidgetLayoutFormComponent implements OnInit {
 
         dialogRef.afterClosed().subscribe(result => {
             if (result) {
-                const currentIndex = this.sectionsArray.length;
+                const currentIndex = this.sections.length;
 
-                const newAccordion: IAccordion = {
+                const newAccordion: EditorSection = {
                     id: null,
                     name: result.name,
                     labelIT: result.labelIT,
@@ -180,59 +251,35 @@ export class WidgetLayoutFormComponent implements OnInit {
                     desktop: []
                 };
 
-                this.sectionsArray.push(this.buildAccordionGroup(newAccordion));
+                this.store.addSection(newAccordion);
                 this.cdRef.detectChanges();
             }
         });
     }
 
-    buildAccordionGroup(data: IAccordion): FormGroup {
-        return this.fb.group({
-            id: null,
-            name: [data.name, Validators.required],
-            labelIT: [data.labelIT, Validators.required],
-            labelEN: [data.labelEN, Validators.required],
-            row: [data.row],
-            mobile: [data.mobile],
-            tablet: [data.tablet],
-            laptop: [data.laptop],
-            desktop: [data.desktop]
-        });
-    }
-
     /** Rimuove una sezione */
     removeAccordion(index: number): void {
-        this.sectionsArray.removeAt(index);
+        this.store.removeSection(index);
     }
 
     /** Sposta sezione su */
     moveAccordionUp(index: number): void {
-        if (index > 0) {
-            const arr = this.sectionsArray;
-            const element = arr.at(index);
-            arr.removeAt(index);
-            arr.insert(index - 1, element);
-        }
+        this.store.moveSection(index, index - 1);
     }
 
     /** Sposta sezione giù */
     moveAccordionDown(index: number): void {
-        if (index < this.accordionControls.length - 1) {
-            const arr = this.sectionsArray;
-            const element = arr.at(index);
-            arr.removeAt(index);
-            arr.insert(index + 1, element);
-        }
+        this.store.moveSection(index, index + 1);
     }
 
     /** Ridimensiona un campo (aumenta/diminuisce la colonna finale) */
-    resizeField(section: FormGroup, fieldRef: any, delta: number): void {
-        const result = resizeField(this.deviceFields(section), fieldRef, fieldRef.endingCol + delta);
+    resizeField(sectionIndex: number, fieldRef: any, delta: number): void {
+        const result = resizeField(this.deviceFields(sectionIndex), fieldRef, fieldRef.endingCol + delta);
         if (!result.ok) {
             this.notifyGridError(result.error);
             return;
         }
-        this.applyFields(section, result.fields);
+        this.applyFields({[sectionIndex]: result.fields});
     }
 
     /** Icona del dispositivo */
@@ -278,12 +325,11 @@ export class WidgetLayoutFormComponent implements OnInit {
         // disabled username field
       this.layoutForm.get('name')?.disable();
       this.layoutForm.get('name')?.setValue(this.layoutObj.name ?? '');
-      const fa = this.sectionsArray;
-      fa.clear();
+      this.layoutForm.markAsPristine();
 
-      (this.layoutObj.accordions ?? []).forEach((accordion, idx) => {
-        const normalized = {
-          id: accordion.id ?? null,
+      // id della sezione non conservato: il salvataggio lo ha sempre inviato null
+      this.store.load((this.layoutObj.accordions ?? []).map((accordion, idx): EditorSection => ({
+          id: null,
           name: accordion.name ?? '',
           labelIT: accordion.labelIT ?? '',
           labelEN: accordion.labelEN ?? '',
@@ -292,9 +338,7 @@ export class WidgetLayoutFormComponent implements OnInit {
           tablet: accordion.tablet ?? [],
           laptop: accordion.laptop ?? [],
           desktop: accordion.desktop ?? []
-        };
-        fa.push(this.buildAccordionGroup(normalized));
-      });
+      })));
     }
 
     /**
@@ -307,7 +351,7 @@ export class WidgetLayoutFormComponent implements OnInit {
             id: this.idLayout,
             entityId: this.entityId,
             name: this.layoutForm.get('name')?.value,
-            accordions: this.layoutForm.get('sections')?.value.map((section: any, index: number) => ({
+            accordions: this.sections.map((section: EditorSection) => ({
                 id: section.id,
                 name: section.name,
                 labelIT: section.labelIT,
@@ -331,6 +375,9 @@ export class WidgetLayoutFormComponent implements OnInit {
 
                 this.entityId = response.entityId;
                 this.idLayout = response.id;
+                // salvato: la navigazione successiva non deve chiedere conferma
+                this.store.markSaved();
+                this.layoutForm.markAsPristine();
                 this.refreshEntityMenu();
                 this._router.navigate([
                     ENTITY_MANAGE + `/${this.entityId}/layout/${this.idLayout}`
@@ -396,23 +443,32 @@ export class WidgetLayoutFormComponent implements OnInit {
     }
 
     /** Elenco completo dei campi della sezione per il dispositivo selezionato */
-    private deviceFields(section: FormGroup): any[] {
-        return section.get(this.devices[this.selectedDevice])?.value ?? [];
+    private deviceFields(sectionIndex: number): any[] {
+        return this.sections[sectionIndex]?.[this.currentDevice] ?? [];
     }
 
-    /** Scrive l'elenco dei campi del dispositivo selezionato (righe compattate) */
-    private applyFields(section: FormGroup, fields: any[]): void {
-        const control = section.get(this.devices[this.selectedDevice]);
-        control?.setValue(normalizeRows(fields));
-        control?.markAsDirty();
-        control?.updateValueAndValidity();
+    /**
+     * Scrive i campi del dispositivo selezionato (righe compattate) per una o più sezioni,
+     * in un solo passo di annulla/ripeti.
+     */
+    private applyFields(fieldsBySection: { [sectionIndex: number]: any[] }): void {
+        const changes: { [index: number]: Partial<EditorSection> } = {};
+        Object.keys(fieldsBySection).forEach(key => {
+            const index = Number(key);
+            changes[index] = {[this.currentDevice]: normalizeRows(fieldsBySection[index])};
+        });
+        this.store.updateSections(changes);
         this.cdRef.detectChanges();
     }
 
-    /** Sezione sorgente di un drag, dall'id della lista (accordion-{indice}-row-{riga}) */
-    private sourceSection(listId: string): FormGroup | null {
+    /** Indice della sezione sorgente di un drag, dall'id della lista (accordion-{indice}-row-{riga}) */
+    private sourceSection(listId: string): number | null {
         const match = /^accordion-(\d+)-row-/.exec(listId);
-        return match ? (this.accordionControls[Number(match[1])] ?? null) : null;
+        if (!match) {
+            return null;
+        }
+        const index = Number(match[1]);
+        return index < this.sections.length ? index : null;
     }
 
     /**
@@ -422,7 +478,7 @@ export class WidgetLayoutFormComponent implements OnInit {
      * @param section sezione di destinazione
      * @param row riga di destinazione
      */
-    drop(event: CdkDragDrop<any[]>, section: FormGroup, row: number): void {
+    drop(event: CdkDragDrop<any[]>, section: number, row: number): void {
         const current = this.deviceFields(section);
 
         if (event.previousContainer.id === 'availableList') {
@@ -439,13 +495,13 @@ export class WidgetLayoutFormComponent implements OnInit {
                 this.notifyGridError(result.error);
                 return;
             }
-            this.applyFields(section, result.fields);
+            this.applyFields({[section]: result.fields});
             return;
         }
 
         const source = this.sourceSection(event.previousContainer.id);
         const field = event.item.data;
-        if (!source || !this.deviceFields(source).includes(field)) {
+        if (source === null || !this.deviceFields(source).includes(field)) {
             return;
         }
 
@@ -455,7 +511,7 @@ export class WidgetLayoutFormComponent implements OnInit {
                 this.notifyGridError(result.error);
                 return;
             }
-            this.applyFields(section, result.fields);
+            this.applyFields({[section]: result.fields});
             return;
         }
 
@@ -466,8 +522,11 @@ export class WidgetLayoutFormComponent implements OnInit {
             this.notifyGridError(result.error);
             return;
         }
-        this.applyFields(section, result.fields);
-        this.applyFields(source, removeField(this.deviceFields(source), field).fields);
+        // destinazione e sorgente cambiano insieme: un solo passo di annulla
+        this.applyFields({
+            [section]: result.fields,
+            [source]: removeField(this.deviceFields(source), field).fields
+        });
     }
 
     /**
@@ -490,12 +549,12 @@ export class WidgetLayoutFormComponent implements OnInit {
         }
         const source = this.sourceSection(event.previousContainer.id);
         const field = event.item.data;
-        if (!source) {
+        if (source === null) {
             return;
         }
         const result = removeField(this.deviceFields(source), field);
         if (result.ok) {
-            this.applyFields(source, result.fields);
+            this.applyFields({[source]: result.fields});
         }
     }
 
@@ -524,6 +583,9 @@ export class WidgetLayoutFormComponent implements OnInit {
                     this._httpLayoutSrv.deleteLayout(this.entityId, this.idLayout)
                         .subscribe({
                             next: (response: any) => {
+                                // layout eliminato: le modifiche in sospeso non vanno più salvate
+                                this.store.load([]);
+                                this.layoutForm.markAsPristine();
                                 this.refreshEntityMenu();
                                 this.isLoading = false;
                                 this._router.navigate(['entity-manage/entities']);

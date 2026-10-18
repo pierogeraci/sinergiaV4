@@ -431,6 +431,7 @@
           "delete-content-message": "Please confirm deletion of the Content",
           "delete-policy-message": "Please confirm deletion of the Policy",
           "delete-layout-message": "Please confirm deletion of the Layout",
+          "unsaved-layout-message": "The layout has unsaved changes. Leave and discard them?",
           "delete-application-role-message": "Please confirm deletion of the Application Role",
           "delete-group-message": "Please confirm deletion of the Group",
           "delete-role-message": "Please confirm deletion of the Role",

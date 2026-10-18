@@ -73,6 +73,22 @@
 
 
                         </button>
+
+                        <!-- Annulla / ripeti le modifiche alle sezioni -->
+                        <button mat-icon-button type="button"
+                                [disabled]="!store.canUndo"
+                                (click)="undo()"
+                                [attr.aria-label]="'form.layout.undo-tooltip' | translate"
+                                matTooltip="{{ 'form.layout.undo-tooltip' | translate }}">
+                            <mat-icon>undo</mat-icon>
+                        </button>
+                        <button mat-icon-button type="button"
+                                [disabled]="!store.canRedo"
+                                (click)="redo()"
+                                [attr.aria-label]="'form.layout.redo-tooltip' | translate"
+                                matTooltip="{{ 'form.layout.redo-tooltip' | translate }}">
+                            <mat-icon>redo</mat-icon>
+                        </button>
                     </div>
 
                     <!-- Layout con griglia + sidebar -->
@@ -89,14 +105,14 @@
 
                             <!-- Accordion container -->
                             <div class="accordion-container">
-                                <div class="accordion" *ngFor="let accordionCtrl of accordionControls; let ai = index">
+                                <div class="accordion" *ngFor="let section of sections; let ai = index">
                                     <!-- Intestazione accordion -->
                                     <div class="d-flex align-items-center justify-content-between mb-2">
                                         <!-- Dati testuali: name, labelIT, labelEN -->
                                         <div>
-                                            <strong>{{ 'dialog.new-accordion.name' | translate }} {{ accordionCtrl.get('name')?.value }}</strong>
-                                            {{ 'dialog.new-accordion.labelIT' | translate }} {{ accordionCtrl.get('labelIT')?.value }}
-                                            {{ 'dialog.new-accordion.labelEN' | translate }}{{ accordionCtrl.get('labelEN')?.value }}
+                                            <strong>{{ 'dialog.new-accordion.name' | translate }} {{ section.name }}</strong>
+                                            {{ 'dialog.new-accordion.labelIT' | translate }} {{ section.labelIT }}
+                                            {{ 'dialog.new-accordion.labelEN' | translate }}{{ section.labelEN }}
                                         </div>
 
                                         <!-- Icon actions -->
@@ -110,7 +126,7 @@
                                                 <mat-icon>arrow_upward</mat-icon>
                                             </button>
                                             <button
-                                                    *ngIf="ai < accordionControls.length - 1"
+                                                    *ngIf="ai < sections.length - 1"
                                                     mat-icon-button
                                                     color="primary"
                                                     (click)="moveAccordionDown(ai)"
@@ -129,29 +145,29 @@
                                     <!-- Righe -->
                                     <div
                                             class="row-drop row"
-                                            *ngFor="let row of getUniqueRows(accordionCtrl.get(devices[selectedDevice])?.value)"
+                                            *ngFor="let row of getUniqueRows(section[currentDevice])"
                                             cdkDropList
                                             [id]="'accordion-' + ai + '-row-' + row"
-                                            [cdkDropListData]="getFieldsByRow(accordionCtrl.get(devices[selectedDevice])?.value, row)"
+                                            [cdkDropListData]="getFieldsByRow(section[currentDevice], row)"
                                             [cdkDropListConnectedTo]="getRowConnections()"
-                                            (cdkDropListDropped)="drop($event, accordionCtrl, row)"
+                                            (cdkDropListDropped)="drop($event, ai, row)"
                                     >
                                         <div
                                                 class="box"
-                                        *ngFor="let field of getFieldsByRow(accordionCtrl.get(devices[selectedDevice])?.value, row); let fi = index; trackBy: trackByFn"
+                                        *ngFor="let field of getFieldsByRow(section[currentDevice], row); let fi = index; trackBy: trackByFn"
                                         cdkDrag
                                         [cdkDragData]="field"
-                                        [ngClass]="getColumnClasses(getFieldsByRow(accordionCtrl.get(devices[selectedDevice])?.value, row), fi)"
+                                        [ngClass]="getColumnClasses(getFieldsByRow(section[currentDevice], row), fi)"
                                         [ngStyle]="{ 'background-color': deviceColor[selectedDevice] }">
 
                                         {{ field.componentName }} - {{ field.row }} - {{ field.endingCol }} - {{ field.startingCol }}
 
                                         <!-- Size buttons -->
                                         <div class="d-flex justify-content-end align-items-center gap-1 mt-1">
-                                          <button mat-icon-button (click)="resizeField(accordionCtrl, field, -1)" matTooltip="Reduce">
+                                          <button mat-icon-button (click)="resizeField(ai, field, -1)" matTooltip="Reduce">
                                             <mat-icon>remove</mat-icon>
                                           </button>
-                                          <button mat-icon-button (click)="resizeField(accordionCtrl, field, +1)" matTooltip="Add">
+                                          <button mat-icon-button (click)="resizeField(ai, field, +1)" matTooltip="Add">
                                             <mat-icon>add</mat-icon>
                                           </button>
 
@@ -163,12 +179,12 @@
                                     <!-- Drop vuoto -->
                                     <div
                                             class="row-drop empty"
-                                            *ngIf="getUniqueRows(accordionCtrl.get(devices[selectedDevice])?.value).length === 0"
+                                            *ngIf="getUniqueRows(section[currentDevice]).length === 0"
                                             cdkDropList
                                             [id]="'accordion-' + ai + '-row-0'"
                                             [cdkDropListData]="[]"
                                             [cdkDropListConnectedTo]="getRowConnections()"
-                                            (cdkDropListDropped)="drop($event, accordionCtrl, 0)">
+                                            (cdkDropListDropped)="drop($event, ai, 0)">
                                         <span class="placeholder" [ngStyle]="{ 'background-color': deviceColor[selectedDevice] }">{{ 'form.layout.drop-field' | translate}}</span>
                                     </div>
                                 </div>

@@ -359,6 +359,8 @@
       "up-accordion-tooltip": "Sposta in alto",
       "down-accordion-tooltip": "Sposta in basso",
       "drop-field": "Trascina qui un elemento",
+      "undo-tooltip": "Annulla l'ultima modifica (Ctrl+Z)",
+      "redo-tooltip": "Ripeti la modifica (Ctrl+Shift+Z)",
       "label": {
         "name": "Nome"
       },
@@ -630,7 +632,8 @@
       "delete-application-role-message": "Si prega di confermare l'eliminazione del Ruolo Applicativo",
       "delete-content-message": "Si prega di confermare l'eliminazione del Contenuto",
       "delete-policy-message": "Si prega di confermare l'eliminazione della Policy",
-      "delete-layout-message": "Si prega di confermare l'eliminazione del Layout"
+      "delete-layout-message": "Si prega di confermare l'eliminazione del Layout",
+      "unsaved-layout-message": "Il layout ha modifiche non salvate. Uscire e perderle?"
     },
     "reset-password": {
       "reset-password-text": "Si prega di inserire una nuova password.",

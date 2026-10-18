@@ -52,6 +52,7 @@ import {
   WidgetStructuredPropertyFormComponent
 } from './components/widget-structured-property-form/widget-structured-property-form.component';
 import {WidgetLayoutFormComponent} from './components/widget-layout-form/widget-layout-form.component';
+import {unsavedChangesGuard} from './utils/unsaved-changes.guard';
 
 const routes: Routes = [{
   path: ROOT_PATH, component: EntityManageComponent,
@@ -87,8 +88,8 @@ const routes: Routes = [{
     {path: POLICY_FORM_PATH, component: WidgetPolicyFormComponent},
     {path: POLICY_ID_FORM_PATH, component: WidgetPolicyFormComponent},
     {path: SYSTEM_POLICY_ID_FORM_PATH, component: WidgetPolicyFormComponent},
-    {path: LAYOUT_FORM_PATH, component: WidgetLayoutFormComponent },
-    {path: LAYOUT_FORM_ID_FORM_PATH, component: WidgetLayoutFormComponent },
+    {path: LAYOUT_FORM_PATH, component: WidgetLayoutFormComponent, canDeactivate: [unsavedChangesGuard]},
+    {path: LAYOUT_FORM_ID_FORM_PATH, component: WidgetLayoutFormComponent, canDeactivate: [unsavedChangesGuard]},
     {path: '', redirectTo: SIMPLE_PROPERTY_FORM_PATH, pathMatch: 'full'} // todo verificare
 
   ]
