@@ -40,7 +40,7 @@
                               <div *ngIf="!!titleFormControl"
                                    class="custom-form-field-title float-start sinergia-item-header__input--title-container"
                                    matTooltip="{{sinergiaForm.get(itemHeaderFields[0])?.value}}">
-                                <mat-form-field [color]="'accent'" floatLabel="never"  class="w-100">
+                                <mat-form-field [color]="'accent'" floatLabel="never" subscriptSizing="dynamic" class="w-100">
                                   <input matInput
                                          class="zs-font-size--16 zs-font-weight--700 zs-width-max--320 text-truncate"
                                          type="text"

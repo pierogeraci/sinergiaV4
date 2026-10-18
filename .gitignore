@@ -21,3 +21,5 @@ sinergia-utils/target/
 **/__pycache__/
 /sinergia-infra/local/replit-runtime/
 /deliverables/rocky/
+/deliverables/rocky/*.zip
+/sinergia-infra/linux/out/aggiornamento-rocky-*/

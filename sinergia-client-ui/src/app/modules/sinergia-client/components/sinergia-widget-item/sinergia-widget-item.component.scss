@@ -20,7 +20,7 @@
 
 // default visibility for action individual min-fab button in header item
 .sinergia-item-header__icon-action--visibility {
-  display: none;
+  display: none !important;
 }
 
 // mobile screen set visibility button and min-fab in header item
