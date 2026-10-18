@@ -686,8 +686,14 @@ export class WidgetLayoutFormComponent implements OnInit, OnDestroy, HasUnsavedC
       this.layoutForm.get('name')?.setValue(this.layoutObj.name ?? '');
       this.layoutForm.markAsPristine();
 
-      // id della sezione non conservato: il salvataggio lo ha sempre inviato null
-      this.store.load((this.layoutObj.accordions ?? []).map((accordion, idx): EditorSection => ({
+      // id della sezione non conservato: il salvataggio lo ha sempre inviato null.
+      // Ordine delle sezioni = quello del Client: per `row`, a parità nell'ordine ricevuto
+      // (i layout salvati prima dell'editor possono avere `row` non allineato alla lista).
+      const accordions = (this.layoutObj.accordions ?? [])
+          .map((accordion, idx) => ({accordion, idx}))
+          .sort((a, b) => (a.accordion.row ?? a.idx) - (b.accordion.row ?? b.idx) || a.idx - b.idx)
+          .map(entry => entry.accordion);
+      this.store.load(accordions.map((accordion, idx): EditorSection => ({
           id: null,
           name: accordion.name ?? '',
           labelIT: accordion.labelIT ?? '',

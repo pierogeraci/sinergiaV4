@@ -25,3 +25,6 @@ Pannello (scelte dello Step 4, da mantenere coerenti):
 
 Salvataggio (Step 5): errori bloccano, avvisi (sezione vuota, righe vuote) chiedono «Salva comunque»; al salvataggio `row` sezione = posizione e righe compattate anche nello store.
 - I layout reali esistenti contengono già buchi nei numeri di riga (es. layoutNotice su laptop): l'allineamento Client/Planner non deve presumere righe 0..n-1 nei dati non ancora risalvati.
+
+Allineamento planner (Step 6): un campo non collocato su un dispositivo eredita dal più piccolo anche l'ordine (zs-ord), non solo larghezza; senza più piccoli, il più grande più vicino. L'Admin carica le sezioni ordinate per `row` (a parità, ordine ricevuto), come il planner del Client.
+**Why:** prima larghezza e ordine potevano venire da dispositivi diversi; e i layout salvati prima dell'editor possono avere `row` disallineato dalla lista.

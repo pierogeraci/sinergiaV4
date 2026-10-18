@@ -19,7 +19,11 @@ import java.util.stream.Collectors;
  *   <li>L'ordine nel fieldset segue riga e colonna iniziale del dispositivo più grande in
  *   cui il campo è posizionato.</li>
  *   <li>Per i dispositivi in cui il campo non è posizionato non si emettono classi: vale
- *   la cascata mobile-first di Bootstrap (senza posizione mobile il campo è largo 12).</li>
+ *   la cascata mobile-first di Bootstrap (senza posizione mobile il campo è largo 12).
+ *   Anche l'ordine segue la stessa regola dell'editor (D2): il campo eredita la posizione del
+ *   dispositivo più piccolo in cui è collocato; solo se non ce n'è uno usa il più vicino fra i più grandi.</li>
+ *   <li>Le sezioni seguono {@code row} (a parità, l'ordine del payload); i numeri di riga dei
+ *   campi possono avere buchi: conta solo l'uguaglianza fra righe, mai una riga vuota.</li>
  *   <li>Il passaggio a una nuova riga del layout è codificato con i token
  *   {@code zs-rb-<bp>-1|0}: il Client inserisce un'interruzione di riga prima del campo.</li>
  * </ul>
@@ -174,13 +178,13 @@ public final class EngineLayoutFormPlanner {
 
             Map<String, StringBuilder> classes = new HashMap<>();
             for (String name : fields) classes.put(name, new StringBuilder());
-            // Ordine per dispositivo: i campi non posizionati mantengono la posizione di riferimento.
+            // Ordine per dispositivo: i campi non posizionati ereditano la posizione (D2).
             List<List<String>> deviceOrders = new ArrayList<>();
             for (int d = 0; d < DEVICES.size(); d++) {
-                Map<String, Placement> dp = byDevice.get(DEVICES.get(d));
+                final int device = d;
                 List<String> sorted = new ArrayList<>(fields);
-                sorted.sort(Comparator.comparingInt((String name) -> (dp.containsKey(name) ? dp.get(name) : referencePlacement(byDevice, name)).row())
-                        .thenComparingInt(name -> (dp.containsKey(name) ? dp.get(name) : referencePlacement(byDevice, name)).startingCol()));
+                sorted.sort(Comparator.comparingInt((String name) -> inheritedPlacement(byDevice, device, name).row())
+                        .thenComparingInt(name -> inheritedPlacement(byDevice, device, name).startingCol()));
                 deviceOrders.add(sorted);
             }
             boolean orderDiffers = false;
@@ -241,6 +245,23 @@ public final class EngineLayoutFormPlanner {
 
     private static Placement referencePlacement(Map<String, Map<String, Placement>> byDevice, String name) {
         for (int d = DEVICES.size() - 1; d >= 0; d--) {
+            Placement p = byDevice.get(DEVICES.get(d)).get(name);
+            if (p != null) return p;
+        }
+        return new Placement(Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE);
+    }
+
+    /**
+     * Posizione con cui un campo partecipa all'ordine di un dispositivo: la propria, altrimenti quella
+     * del dispositivo più piccolo più vicino (come la cascata Bootstrap delle larghezze), altrimenti
+     * quella del più grande più vicino.
+     */
+    private static Placement inheritedPlacement(Map<String, Map<String, Placement>> byDevice, int device, String name) {
+        for (int d = device; d >= 0; d--) {
+            Placement p = byDevice.get(DEVICES.get(d)).get(name);
+            if (p != null) return p;
+        }
+        for (int d = device + 1; d < DEVICES.size(); d++) {
             Placement p = byDevice.get(DEVICES.get(d)).get(name);
             if (p != null) return p;
         }

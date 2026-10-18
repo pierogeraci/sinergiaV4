@@ -142,4 +142,54 @@ class EngineLayoutFormPlannerTest {
             assertFalse(style.contains("zs-rb-xs"), name + ": no row break on mobile, got " + style);
         }
     }
+
+    /** D2: un dispositivo senza posizioni eredita dal più piccolo anche l'ordine, non solo la larghezza. */
+    @Test
+    void unplacedDeviceInheritsTheOrderOfTheNearestSmallerDevice() {
+        Map<String, Object> layout = new HashMap<>();
+        layout.put("accordions", List.of(accordion("s", 0, "S", "S", Map.of(
+                "mobile", List.of(component("b", 0, 1, 12), component("a", 1, 1, 12)),
+                "desktop", List.of(component("a", 0, 1, 6), component("b", 0, 7, 12))))));
+        EngineLayoutFormPlanner.FormPlan plan = EngineLayoutFormPlanner.plan(layout, List.of("a", "b"), Set.of());
+
+        // Tablet e laptop come mobile (b prima di a), desktop con il proprio ordine.
+        assertTrue(plan.styles().get("b").contains("zs-ord-xs-0 "), plan.styles().get("b"));
+        assertTrue(plan.styles().get("b").contains("zs-ord-sm-0 "), plan.styles().get("b"));
+        assertTrue(plan.styles().get("b").contains("zs-ord-md-0 "), plan.styles().get("b"));
+        assertTrue(plan.styles().get("b").contains("zs-ord-lg-1 "), plan.styles().get("b"));
+        assertTrue(plan.styles().get("a").contains("zs-ord-sm-1 "), plan.styles().get("a"));
+        assertTrue(plan.styles().get("a").contains("zs-ord-lg-0 "), plan.styles().get("a"));
+    }
+
+    /** Senza un dispositivo più piccolo, l'ordine viene dal più grande più vicino. */
+    @Test
+    void withoutSmallerDeviceTheNearestLargerOneGivesTheOrder() {
+        Map<String, Object> layout = new HashMap<>();
+        layout.put("accordions", List.of(accordion("s", 0, "S", "S", Map.of(
+                "tablet", List.of(component("b", 0, 1, 12), component("a", 1, 1, 12)),
+                "desktop", List.of(component("a", 0, 1, 12), component("b", 1, 1, 12))))));
+        EngineLayoutFormPlanner.FormPlan plan = EngineLayoutFormPlanner.plan(layout, List.of("a", "b"), Set.of());
+
+        assertTrue(plan.styles().get("b").contains("zs-ord-xs-0 "), plan.styles().get("b"));
+        assertTrue(plan.styles().get("a").contains("zs-ord-xs-1 "), plan.styles().get("a"));
+    }
+
+    /** Layout salvati prima dell'editor: sezioni con row non consecutivi e righe con buchi (D5). */
+    @Test
+    void legacySectionRowsAndRowGapsDoNotCreateEmptyRows() {
+        Map<String, Object> layout = new HashMap<>();
+        layout.put("accordions", List.of(
+                accordion("dopo", 7, "Dopo", "After", Map.of("laptop", List.of(component("z", 0, 1, 12)))),
+                accordion("prima", 3, "Prima", "Before", Map.of("laptop", List.of(
+                        component("a", 0, 1, 6), component("b", 4, 1, 6), component("c", 4, 7, 12),
+                        component("d", 9, 3, 8))))));
+        EngineLayoutFormPlanner.FormPlan plan = EngineLayoutFormPlanner.plan(layout, List.of("a", "b", "c", "d", "z"), Set.of());
+
+        assertEquals(List.of("prima", "dopo"), plan.fieldsets().stream().map(EngineLayoutFormPlanner.FieldsetPlan::name)
+                .collect(java.util.stream.Collectors.toList()));
+        assertEquals("col-12 col-md-6 offset-md-0 zs-rb-md-0", plan.styles().get("a"));
+        assertEquals("col-12 col-md-6 offset-md-0 zs-rb-md-1", plan.styles().get("b"));
+        assertEquals("col-12 col-md-6 offset-md-0 zs-rb-md-0", plan.styles().get("c"));
+        assertEquals("col-12 col-md-6 offset-md-2 zs-rb-md-1", plan.styles().get("d"));
+    }
 }
