@@ -1,6 +1,6 @@
 import {
   columnClasses, fieldsInRow, findFreeSegment, GridField, insertField, moveToRow, moveWithinRow,
-  normalizeRows, removeField, resizeField, setSpan, validateLayout, validateSpans
+  normalizeRows, placeAt, removeField, resizeField, setSpan, validateLayout, validateSpans
 } from './layout-grid';
 
 interface F extends GridField { componentId: string; }
@@ -113,6 +113,60 @@ describe('layout-grid', () => {
       const b = f('b', 0, 7, 12);
       const r = moveToRow([a, b], a, 0, 1);
       expect(fieldsInRow(r.fields, 0).map(x => x.componentId)).toEqual(['b', 'a']);
+    });
+  });
+
+  describe('placeAt', () => {
+    it('campo da solo a sinistra rilasciato a destra nella stessa riga', () => {
+      const a = f('a', 0, 1, 6);
+      const r = placeAt([a], a, 0, 7, 9);
+      expect(r.ok).toBeTrue();
+      expect(byId(r.fields, 'a')).toEqual(f('a', 0, 7, 12));
+    });
+    it('oltre il bordo destro resta dentro la griglia', () => {
+      const a = f('a', 0, 1, 6);
+      const r = placeAt([a], a, 0, 10, 11);
+      expect(byId(r.fields, 'a')).toEqual(f('a', 0, 7, 12));
+    });
+    it('le celle del campo stesso contano come libere (spostamento di una colonna)', () => {
+      const a = f('a', 0, 1, 6);
+      const r = placeAt([a], a, 0, 2, 3);
+      expect(byId(r.fields, 'a')).toEqual(f('a', 0, 2, 7));
+    });
+    it('in un\'altra riga usa la colonna del rilascio, non il primo spazio libero', () => {
+      const a = f('a', 0, 1, 4);
+      const b = f('b', 1, 1, 4);
+      const r = placeAt([a, b], a, 1, 9, 10);
+      expect(byId(r.fields, 'a')).toEqual(f('a', 1, 9, 12));
+      expect(byId(r.fields, 'b')).toEqual(b);
+    });
+    it('si adatta allo spazio libero che contiene il puntatore', () => {
+      const a = f('a', 0, 1, 4);
+      const b = f('b', 1, 1, 4);
+      const c = f('c', 1, 11, 12);
+      // spazio libero 5-10: il campo largo 4 richiesto da 8 si ferma a 7-10
+      const r = placeAt([a, b, c], a, 1, 8, 9);
+      expect(byId(r.fields, 'a')).toEqual(f('a', 1, 7, 10));
+    });
+    it('COLLISION se il puntatore è sopra un altro campo', () => {
+      const a = f('a', 0, 1, 6);
+      const b = f('b', 0, 7, 12);
+      const fields = [a, b];
+      const r = placeAt(fields, a, 0, 7, 8);
+      expect(r.error).toBe('COLLISION');
+      expect(r.fields).toBe(fields);
+    });
+    it('NO_SPACE se lo spazio libero sotto il puntatore è più stretto del campo', () => {
+      const a = f('a', 0, 1, 6);
+      const b = f('b', 1, 1, 4);
+      const c = f('c', 1, 9, 12);
+      const fields = [a, b, c];
+      const r = placeAt(fields, a, 1, 5, 6);
+      expect(r.error).toBe('NO_SPACE');
+      expect(r.fields).toBe(fields);
+    });
+    it('rifiuta un campo che non appartiene all\'elenco', () => {
+      expect(placeAt([], f('a', 0, 1, 6), 0, 1, 1).error).toBe('NOT_FOUND');
     });
   });
 

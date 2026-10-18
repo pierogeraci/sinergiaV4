@@ -32,3 +32,6 @@ Allineamento planner (Step 6): un campo non collocato su un dispositivo eredita 
 Client e campi nascosti (Step 7): le interruzioni di riga/offset dello stile generato sono relativi al campo precedente nel layout; con un campo nascosto dai permessi vanno ricalcolati sui soli visibili (util in sinergia-common/utils, applicata in item-details su copie, mai sulla config dello store). Il breakpoint D1 (576/768/992) era già corretto nel Client.
 
 D4 nell'editor (Step 8): contenuti/asset (`content`) sono «automatico» nel pannello (non trascinabili) e non si caricano nella tela; il primo salvataggio li toglie dal layout. Le strutture restano collocabili: lasciate invariate per scelta dell'utente (il planner usa il loro posto per sezione e ordine).
+
+Trascinamento nella tela: il rilascio usa la colonna sotto il puntatore (campo esistente: colonna iniziale + spostamento orizzontale; dalla palette: parte dal puntatore), adattata allo spazio libero; rilascio sopra un altro campo = riordino per posizione come prima; spazio insufficiente = avviso.
+**Why:** il solo riordino per indice non permetteva di spostare un campo nelle celle vuote (segnalato dall'utente sull'entità project, la più completa: usarla per i test).

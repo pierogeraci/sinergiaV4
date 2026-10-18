@@ -158,6 +158,49 @@ export function moveToRow<T extends GridField>(fields: T[], field: T, targetRow:
   return targetIndex === undefined ? ok(next) : moveWithinRow(next, moved, targetIndex);
 }
 
+/**
+ * Colloca un campo (già nell'elenco) nella riga indicata, a partire dalla colonna richiesta, conservandone
+ * la larghezza. Serve al rilascio del trascinamento: `anchorCol` è la colonna sotto il puntatore.
+ * - la colonna sotto il puntatore è occupata da un altro campo: COLLISION (il chiamante decide, es. riordino);
+ * - lo spazio libero che contiene quella colonna è più stretto del campo: NO_SPACE;
+ * - altrimenti il campo parte da `startingCol`, spostato quanto basta per restare in quello spazio libero.
+ * Le celle occupate dal campo stesso contano come libere. In caso di errore l'elenco resta invariato.
+ */
+export function placeAt<T extends GridField>(
+  fields: T[], field: T, targetRow: number, startingCol: number, anchorCol: number
+): GridResult<T> {
+  if (!fields.includes(field)) {
+    return fail(fields, 'NOT_FOUND');
+  }
+  if (![startingCol, anchorCol].every(Number.isFinite)) {
+    return fail(fields, 'INVALID_SPAN');
+  }
+  const width = widthOf(field);
+  const occupied = new Array<boolean>(GRID_COLUMNS).fill(false);
+  fieldsInRow(fields.filter(f => f !== field), targetRow).forEach(f => {
+    for (let c = Math.max(1, f.startingCol); c <= Math.min(GRID_COLUMNS, f.endingCol); c++) {
+      occupied[c - 1] = true;
+    }
+  });
+  const anchor = Math.min(GRID_COLUMNS, Math.max(1, Math.round(anchorCol)));
+  if (occupied[anchor - 1]) {
+    return fail(fields, 'COLLISION');
+  }
+  let gapStart = anchor;
+  while (gapStart > 1 && !occupied[gapStart - 2]) {
+    gapStart--;
+  }
+  let gapEnd = anchor;
+  while (gapEnd < GRID_COLUMNS && !occupied[gapEnd]) {
+    gapEnd++;
+  }
+  if (gapEnd - gapStart + 1 < width) {
+    return fail(fields, 'NO_SPACE');
+  }
+  const start = Math.min(gapEnd - width + 1, Math.max(gapStart, Math.round(startingCol)));
+  return ok(replace(fields, field, {...field, row: targetRow, startingCol: start, endingCol: start + width - 1}));
+}
+
 /** Riga successiva all'ultima in uso (0 se vuota). */
 export function nextRow(fields: GridField[] | null | undefined): number {
   const rows = getRows(fields);
