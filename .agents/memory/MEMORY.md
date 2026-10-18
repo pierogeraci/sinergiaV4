@@ -119,3 +119,4 @@
 - [Porte UI e build statica](ui-ports-and-static-serve.md) — Client=5000, Admin=4200, dist statica: ricostruire con ng build per vedere le modifiche.
 - [Sync con riferimenti ritirati](sync-retired-reference-target.md) — salvataggio Admin non arriva al Client: guardare Events in ERROR (target weakreference su versione con endDate).
 - [Regole editor layout Admin](layout-editor-rules.md) — D1-D6 approvate: finestra, eredita, permessi scorrono, asset fuori griglia, no vuoti, una sezione per campo.
+- [Import ZIP Rocky su Replit](rocky-import-procedure.md) — sequenza collaudata: stage SQL manuale, prepare/apply, riavvio DB+infrastructure, difetto noto accettato.

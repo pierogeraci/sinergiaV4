@@ -12,6 +12,8 @@ ROOT = Path(__file__).resolve().parents[2]
 PG = ["-h", "127.0.0.1", "-p", "55433", "-U", "postgres", "--no-password"]
 LIVE = "sinergia_acceptance"
 STAGE = "sinergia_rocky_stage"
+# Database SQL precedente conservato dopo lo scambio: un nome per giornata, mai riusato.
+PREVIOUS = "sinergia_pre_rocky_" + __import__("datetime").date.today().strftime("%Y%m%d")
 MAPPING = {"master": "sinergia_rocky_master_stage",
            "SinergiaEngine": "sinergia_rocky_engine_stage"}
 
@@ -184,7 +186,7 @@ def apply(source):
                 raise ValueError("Servizio attivo; importazione rifiutata")
     m = module()
     # The previous SQL database is retained as an extra recovery route.
-    m.switch_pg(Local(LIVE), STAGE, "sinergia_pre_rocky_20261009")
+    m.switch_pg(Local(LIVE), STAGE, PREVIOUS)
     (work / "switch-state.json").write_text('{"postgresSwitched":true,"mongoSwitched":false}\n')
     mongo("restore", work / "mongo", {"master": "master", "SinergiaEngine": "SinergiaEngine"},
           allowLive=True)
