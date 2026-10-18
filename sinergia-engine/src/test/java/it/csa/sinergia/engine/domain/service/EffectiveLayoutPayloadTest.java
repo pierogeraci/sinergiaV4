@@ -116,6 +116,35 @@ class EffectiveLayoutPayloadTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
+    void auditFieldsCanBePlacedInTheLayout() {
+        SinergiaProperty titolo = new SinergiaProperty();
+        titolo.setId(new ObjectId());
+        titolo.setPropertyName("titolo");
+        ObjectId modificationDateId = new ObjectId("5f5e100000000000000000a2");
+
+        SinergiaAccordion section = new SinergiaAccordion();
+        section.setName("sistema");
+        section.setRow(1);
+        section.setDesktop(new ArrayList<>(List.of(
+                new SinergiaAccordionComponent(new ObjectId(), titolo.getId(), "titolo", 1, 1, 6, false, true, false),
+                new SinergiaAccordionComponent(new ObjectId(), modificationDateId, "modificationDate", 1, 7, 12, false, true, false),
+                // Resolved by name when the stored id is stale.
+                new SinergiaAccordionComponent(new ObjectId(), new ObjectId(), "modificationUser", 2, 1, 12, false, true, false))));
+        SinergiaLayout layout = layout("scheda");
+        layout.setAccordions(new ArrayList<>(List.of(section)));
+        SinergiaEntity entity = entity(layout);
+        entity.setProperties(new ArrayList<>(List.of(titolo)));
+
+        Map<String, Object> payload = EntityFormPayload.buildLayout(entity);
+        Map<String, Object> devices = (Map<String, Object>)
+                ((List<Map<String, Object>>) payload.get("accordions")).get(0).get("devices");
+        List<Map<String, Object>> desktop = (List<Map<String, Object>>) devices.get("desktop");
+        assertEquals(List.of("titolo", "modificationDate", "modificationUser"),
+                desktop.stream().map(c -> c.get("name")).toList());
+    }
+
+    @Test
     void defaultLayoutValidation() {
         SinergiaLayout owned = layout("scheda");
         SinergiaEntity entity = entity(owned);

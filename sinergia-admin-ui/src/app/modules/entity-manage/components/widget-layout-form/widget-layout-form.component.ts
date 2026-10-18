@@ -993,7 +993,8 @@ export class WidgetLayoutFormComponent implements OnInit, OnDestroy, HasUnsavedC
      */
     getAllComponents(onLoaded?: () => void): void {
         this.isLoading = true;
-        this._httpEntitySrv.getAllComponentsReadWrite(this.entityId)
+        // includeSystem: i campi di audit (creato/modificato il/da) si collocano come gli altri campi
+        this._httpEntitySrv.getAllComponentsReadWrite(this.entityId, true)
             .subscribe({
                 next: (response: IComponents[]) => {
                     // TODO: deve essere create lato BE un apposito rest che mi restituisca tutte le prop - le figlie di structured, tutte le structured e i contents

@@ -119,6 +119,11 @@ public final class EntityFormPayload {
                 knownNames.add(p.getPropertyName());
             }
         }
+        // Campi di audit: collocabili nel layout come gli altri campi (id fissi, mai persistiti).
+        for (SinergiaProperty p : SystemProperties.forEntity(entity)) {
+            namesById.put(p.getId(), p.getPropertyName());
+            knownNames.add(p.getPropertyName());
+        }
         if (entity.getStructuredProperties() != null) {
             for (SinergiaStructuredProperty s : entity.getStructuredProperties()) {
                 if (s == null || s.getName() == null) continue;
@@ -250,6 +255,11 @@ public final class EntityFormPayload {
                 if (p.getId() != null) namesById.put(p.getId(), p.getPropertyName());
                 knownNames.add(p.getPropertyName());
             }
+        }
+        // Campi di audit: collocabili nel layout come gli altri campi (id fissi, mai persistiti).
+        for (SinergiaProperty p : SystemProperties.forEntity(entity)) {
+            namesById.put(p.getId(), p.getPropertyName());
+            knownNames.add(p.getPropertyName());
         }
         if (entity.getStructuredProperties() != null) {
             for (SinergiaStructuredProperty s : entity.getStructuredProperties()) {

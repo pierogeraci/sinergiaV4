@@ -173,7 +173,7 @@ public class SinergiaEntityController {
         String tenantId = securityUtils.getRealmNameFromToken();
         List<ComponentDTO> components = sinergiaEntityUseCase.getComponentsByEntityId(id, tenantId);
         if (includeSystem) {
-            // Solo per i permessi di visibilità: i campi di audit non sono usabili in layout né in scrittura.
+            // Campi di audit: leggibili nei permessi e collocabili nel layout; mai scrivibili né usabili nelle azioni.
             String entityHex = components.isEmpty() ? id.toHexString() : components.get(0).getEntityId();
             it.csa.sinergia.engine.domain.model.SinergiaEntity entity = sinergiaEntityUseCase.findById(id, tenantId);
             it.csa.sinergia.engine.domain.utils.SystemProperties.forEntity(entity).forEach(p -> {

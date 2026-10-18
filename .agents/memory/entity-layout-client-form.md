@@ -32,3 +32,7 @@ Ogni valore inviato nel payload di sincronizzazione finisce in colonne strette d
 Con un layout la form mostra solo i campi collocati: niente sezione «Dettagli» per gli altri (decisione dell'utente, 18/10/2026). «Dettagli» resta solo senza layout o se il layout non colloca alcuna proprietà; i contenuti non collocati vanno sempre in «Allegato».
 **Why:** il layout esprime cosa deve vedere l'utente; i campi esclusi restano nei dati, in tabella e nella ricerca.
 **How to apply:** un obbligatorio di un'azione fuori dal layout blocca il salvataggio senza che l'utente veda il campo: l'editor Admin lo segnala come avviso prima di salvare.
+
+Campi di audit: collocabili nel layout (l'editor Admin li richiede con includeSystem; il payload del layout li risolve per id fisso o nome). Non collocati = non visibili nella form con layout.
+**Why:** scelta dell'utente (18/10/2026): decide lui dove metterli o se ometterli.
+**How to apply:** includeSystem resta vietato per scrittura, azioni e permessi di scrittura/aggiunta/rimozione.
