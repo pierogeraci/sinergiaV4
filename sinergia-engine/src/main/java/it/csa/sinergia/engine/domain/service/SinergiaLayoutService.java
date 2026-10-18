@@ -240,7 +240,7 @@ public class SinergiaLayoutService implements SinergiaLayoutUseCase {
                 }
                 if (zoonAccordion.getTablet() != null) {
                     zoonAccordion.getTablet().forEach(zoonAccordionComponent -> {
-                        Component2Layout component2Layout = component2LayoutUseCase.findByComponentId(zoonAccordionComponent.getComponentId(), tenantId);
+                        Component2Layout component2Layout = getOrCreateComponent2Layout(zoonAccordionComponent.getComponentId(), tenantId, currentUser);
                         if (component2Layout.getChildrenIds().contains(oldLayoutId)) {
                             component2LayoutUseCase.removeLayoutFromComponent(component2Layout.getId(), oldLayoutId, tenantId, currentUser);
                         }
@@ -251,7 +251,7 @@ public class SinergiaLayoutService implements SinergiaLayoutUseCase {
                 }
                 if (zoonAccordion.getLaptop() != null) {
                     zoonAccordion.getLaptop().forEach(zoonAccordionComponent -> {
-                        Component2Layout component2Layout = component2LayoutUseCase.findByComponentId(zoonAccordionComponent.getComponentId(), tenantId);
+                        Component2Layout component2Layout = getOrCreateComponent2Layout(zoonAccordionComponent.getComponentId(), tenantId, currentUser);
                         if (component2Layout.getChildrenIds().contains(oldLayoutId)) {
                             component2LayoutUseCase.removeLayoutFromComponent(component2Layout.getId(), oldLayoutId, tenantId, currentUser);
                         }
@@ -300,34 +300,30 @@ public class SinergiaLayoutService implements SinergiaLayoutUseCase {
             zoonLayoutToDelete.getAccordions().forEach(zoonAccordion -> {
                 if (zoonAccordion.getMobile() != null) {
                     zoonAccordion.getMobile().forEach(zoonAccordionComponent -> {
-                        Component2Layout component2Layout = component2LayoutUseCase.findByComponentId(zoonAccordionComponent.getComponentId(), tenantId);
-                        if (component2Layout.getChildrenIds().contains(zoonLayoutToDelete.getId())) {
-                            component2LayoutUseCase.removeLayoutFromComponent(component2Layout.getId(), zoonLayoutToDelete.getId(), tenantId, currentUser);
-                        }
+                        findComponent2Layout(zoonAccordionComponent.getComponentId(), tenantId)
+                                .filter(component2Layout -> component2Layout.getChildrenIds().contains(zoonLayoutToDelete.getId()))
+                                .ifPresent(component2Layout -> component2LayoutUseCase.removeLayoutFromComponent(component2Layout.getId(), zoonLayoutToDelete.getId(), tenantId, currentUser));
                     });
                 }
                 if (zoonAccordion.getDesktop() != null) {
                     zoonAccordion.getDesktop().forEach(zoonAccordionComponent -> {
-                        Component2Layout component2Layout = component2LayoutUseCase.findByComponentId(zoonAccordionComponent.getComponentId(), tenantId);
-                        if (component2Layout.getChildrenIds().contains(zoonLayoutToDelete.getId())) {
-                            component2LayoutUseCase.removeLayoutFromComponent(component2Layout.getId(), zoonLayoutToDelete.getId(), tenantId, currentUser);
-                        }
+                        findComponent2Layout(zoonAccordionComponent.getComponentId(), tenantId)
+                                .filter(component2Layout -> component2Layout.getChildrenIds().contains(zoonLayoutToDelete.getId()))
+                                .ifPresent(component2Layout -> component2LayoutUseCase.removeLayoutFromComponent(component2Layout.getId(), zoonLayoutToDelete.getId(), tenantId, currentUser));
                     });
                 }
                 if (zoonAccordion.getTablet() != null) {
                     zoonAccordion.getTablet().forEach(zoonAccordionComponent -> {
-                        Component2Layout component2Layout = component2LayoutUseCase.findByComponentId(zoonAccordionComponent.getComponentId(), tenantId);
-                        if (component2Layout.getChildrenIds().contains(zoonLayoutToDelete.getId())) {
-                            component2LayoutUseCase.removeLayoutFromComponent(component2Layout.getId(), zoonLayoutToDelete.getId(), tenantId, currentUser);
-                        }
+                        findComponent2Layout(zoonAccordionComponent.getComponentId(), tenantId)
+                                .filter(component2Layout -> component2Layout.getChildrenIds().contains(zoonLayoutToDelete.getId()))
+                                .ifPresent(component2Layout -> component2LayoutUseCase.removeLayoutFromComponent(component2Layout.getId(), zoonLayoutToDelete.getId(), tenantId, currentUser));
                     });
                 }
                 if (zoonAccordion.getLaptop() != null) {
                     zoonAccordion.getLaptop().forEach(zoonAccordionComponent -> {
-                        Component2Layout component2Layout = component2LayoutUseCase.findByComponentId(zoonAccordionComponent.getComponentId(), tenantId);
-                        if (component2Layout.getChildrenIds().contains(zoonLayoutToDelete.getId())) {
-                            component2LayoutUseCase.removeLayoutFromComponent(component2Layout.getId(), zoonLayoutToDelete.getId(), tenantId, currentUser);
-                        }
+                        findComponent2Layout(zoonAccordionComponent.getComponentId(), tenantId)
+                                .filter(component2Layout -> component2Layout.getChildrenIds().contains(zoonLayoutToDelete.getId()))
+                                .ifPresent(component2Layout -> component2LayoutUseCase.removeLayoutFromComponent(component2Layout.getId(), zoonLayoutToDelete.getId(), tenantId, currentUser));
                     });
                 }
             });
@@ -532,6 +528,23 @@ public class SinergiaLayoutService implements SinergiaLayoutUseCase {
         eventHandler.publishAndPersist(new RegisterSinergiaLayoutEvent(this, deletedZoonLayout, "/deleteZoonLayout", "SinergiaLayoutDeleted", tenantId, currentUser));
     }
 
+    /**
+     * Relazione componente→layout, se esiste. I contenuti collocati nelle sezioni possono non
+     * averla (nascono senza e non la ereditano al versionamento): in cancellazione non c'è nulla
+     * da scollegare, e fallire dopo aver già versionato l'entità lascerebbe l'Admin su un id ritirato.
+     */
+    private Optional<Component2Layout> findComponent2Layout(ObjectId componentId, String tenantId) {
+        try {
+            return Optional.of(component2LayoutUseCase.findByComponentId(componentId, tenantId));
+        } catch (ResourceNotFoundBusinessException ex) {
+            return Optional.empty();
+        }
+    }
+
+    /**
+     * Relazione componente→layout, creata se manca. Vale per ogni dispositivo: un contenuto
+     * collocato nella sezione non ha la relazione finché non viene salvato il primo layout.
+     */
     private Component2Layout getOrCreateComponent2Layout(ObjectId componentId, String tenantId, String currentUser) {
         try {
             return component2LayoutUseCase.findByComponentId(componentId, tenantId);
