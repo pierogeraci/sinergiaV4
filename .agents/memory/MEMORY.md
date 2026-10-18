@@ -120,4 +120,4 @@
 - [Sync con riferimenti ritirati](sync-retired-reference-target.md) — salvataggio Admin non arriva al Client: guardare Events in ERROR (target weakreference su versione con endDate).
 - [Regole editor layout Admin](layout-editor-rules.md) — D1-D6 approvate: finestra, eredita, permessi scorrono, asset fuori griglia, no vuoti, una sezione per campo.
 - [Import ZIP Rocky su Replit](rocky-import-procedure.md) — sequenza collaudata: stage SQL manuale, prepare/apply, riavvio DB+infrastructure, difetto noto accettato.
-- [Item senza modello di entità](item-missing-entity-model-id.md) — creazione senza type/sinergiaEntityModelId: toast liste, Salva non ripara; UUID URL ≠ id record.
+- [Item senza modello di entità](item-missing-entity-model-id.md) — modello deciso dal server; definizione corrente per nome (findById esclude versioni chiuse); riparazione per versione alla creazione.

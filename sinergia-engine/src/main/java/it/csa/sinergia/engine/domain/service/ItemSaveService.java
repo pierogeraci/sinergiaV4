@@ -135,6 +135,10 @@ public class ItemSaveService implements ItemSaveUseCase {
         } else {
             document = itemDocumentMapper.domainObj2OutputObject(item);
             if (document.getData() != null) document.getData().keySet().removeAll(auditNames);
+            // Il legame con la definizione dell'entità è deciso dal server: è la stessa versione
+            // usata per titolo e validazione. Copiarlo dal payload lasciava item senza modello
+            // quando il client non lo rimandava, rendendoli poi non risolvibili.
+            applyEntityModel(document, sinergiaEntity);
             document.setCreationUser(currentUser);
             document.setCreationDate(Date.from(Instant.now()));
             // Fase 4 gerarchia a cartelle: il padre indicato dal client è solo sinergiaParentId (un
@@ -159,6 +163,19 @@ public class ItemSaveService implements ItemSaveUseCase {
         }
         savedItem.setContexVariable(tenantId, item.getContainerId(), item.getProcessId(), item.getCurrentUserInfo());
         return savedItem;
+    }
+
+    /** Lega un item appena creato alla versione dell'entità con cui è stato validato. */
+    static void applyEntityModel(ItemDocument document, SinergiaEntity sinergiaEntity) {
+        if (sinergiaEntity == null || sinergiaEntity.getId() == null) {
+            throw new ResourceNotFoundBusinessException("Entity definition not resolved for new item",
+                    RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE);
+        }
+        document.setSinergiaEntityModelId(sinergiaEntity.getId());
+        document.setType(it.csa.sinergia.engine.domain.utils.ConstEntityProperty.ZOON_NOTE
+                .equals(sinergiaEntity.getEntityName())
+                ? it.csa.sinergia.engine.domain.utils.ConstEntityProperty.NOTE
+                : it.csa.sinergia.engine.domain.utils.ConstEntityProperty.ENTITY);
     }
 
     /** Technical associations belong to their dedicated endpoints, not the parent form. */

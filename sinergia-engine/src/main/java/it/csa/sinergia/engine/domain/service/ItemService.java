@@ -1090,8 +1090,14 @@ public class ItemService implements ItemUseCase {
             permissions = getNewEntityCustom(entityType, null, null, null, null, tenantId, currentUserInfo).getPermissions();
         } else {
             ItemDocument item = getItemDocument(itemId, tenantId, collectionName);
-            SinergiaEntity original = sinergiaEntityUseCase.findById(item.getSinergiaEntityModelId(), tenantId);
-            sinergiaEntity = sinergiaEntityUseCase.findByNameLastVersion(original.getEntityName(), tenantId);
+            // Serve solo la definizione corrente: si risolve per nome. L'id salvato sull'item punta alla
+            // versione di creazione, che findById non trova più appena l'entità viene modificata.
+            String entityName = resolveEntityName(item, collectionName);
+            if (StringUtils.isBlank(entityName)) {
+                throw new ResourceNotFoundBusinessException("Entity name not resolvable for item: " + itemId,
+                        RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE);
+            }
+            sinergiaEntity = sinergiaEntityUseCase.findByNameLastVersion(entityName, tenantId);
             permissions = getEffectiveItemPermissions(itemId, tenantId, collectionName, currentUserInfo);
         }
         List<String> requested = Arrays.stream(split).map(String::trim).toList();

@@ -166,6 +166,8 @@ public class SinergiaSDKService implements SinergiaSDKUseCase {
         item.getData().put(ZOON_ENTITY_MODEL_ID, sinergiaEntity.getId());
 
         ItemDocument document = itemDocumentMapper.domainObj2OutputObject(item);
+        // Il modello va sul documento, non solo nella mappa dati: è lì che lo leggono le API.
+        ItemSaveService.applyEntityModel(document, sinergiaEntity);
         String profileCreationUser = (String) item.getCurrentUserInfo().get(CURRENT_PROFILE);
 
         document.setCreationUser(profileCreationUser);

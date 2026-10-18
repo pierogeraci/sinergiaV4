@@ -97,6 +97,35 @@ class ItemServiceExistingItemTest {
         org.mockito.Mockito.verifyNoInteractions(mongoDbOutputPort, ruleUseCase);
     }
 
+    @Test
+    void existingItemOptionsResolveTheCurrentDefinitionByNameNotByRetiredVersionId() throws Exception {
+        ItemService service = org.mockito.Mockito.spy(itemService);
+        SinergiaEntity entity = new SinergiaEntity();
+        entity.setEntityName(ENTITY_NAME);
+        SinergiaProperty property = new SinergiaProperty();
+        property.setPropertyName("subjectType");
+        property.setWidget(SinergiaProperty.ZoonPropertyWidget.COMBOBOX);
+        property.setType(SinergiaProperty.ZoonPropertyType.STRING);
+        property.setOption(SinergiaProperty.ZoonPropertyOption.STRING);
+        property.setStringValue("PAI,PAE");
+        entity.setProperties(new ArrayList<>(List.of(property)));
+        when(sinergiaEntityUseCase.findByNameLastVersion(ENTITY_NAME, TENANT_ID)).thenReturn(entity);
+        // L'item punta alla versione di creazione, ormai chiusa: findById non la troverebbe più.
+        String itemId = new ObjectId().toHexString();
+        ItemDocument document = new ItemDocument();
+        document.setSinergiaEntityModelId(new ObjectId());
+        document.getData().put("entityName", ENTITY_NAME);
+        org.mockito.Mockito.doReturn(document).when(service).getItemDocument(itemId, TENANT_ID, ENTITY_NAME);
+        ItemPermissionsDTO permissions = new ItemPermissionsDTO();
+        permissions.addVisible("subjectType");
+        org.mockito.Mockito.doReturn(permissions).when(service).getEffectiveItemPermissions(
+                itemId, TENANT_ID, ENTITY_NAME, CURRENT_USER_INFO);
+
+        assertEquals(2, service.getPropertiesAvailableValues(ENTITY_NAME, new String[]{"subjectType"},
+                itemId, TENANT_ID, ENTITY_NAME, CURRENT_USER_INFO).get("subjectType").size());
+        verify(sinergiaEntityUseCase, never()).findById(any(), anyString());
+    }
+
     private static final String TENANT_ID = "tenant";
     private static final String ENTITY_NAME = "Documento";
     private static final Map<String, Object> CURRENT_USER_INFO = Map.of("currentProfile", "profile-1");

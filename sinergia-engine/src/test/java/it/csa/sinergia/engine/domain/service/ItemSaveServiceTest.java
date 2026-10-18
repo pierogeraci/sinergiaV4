@@ -131,7 +131,7 @@ class ItemSaveServiceTest {
     void should_persist_the_resolved_title() {
         when(itemTitleUseCase.resolveTitle(any(), any())).thenReturn("Contratto 2026");
 
-        service.save(new SinergiaEntity(), item(new LinkedHashMap<>()));
+        service.save(resolvedEntity(ENTITY_NAME), item(new LinkedHashMap<>()));
 
         assertThat(savedDocument().getData().get("title")).isEqualTo("Contratto 2026");
     }
@@ -232,8 +232,55 @@ class ItemSaveServiceTest {
             return null;
         }).when(itemValidationUseCase).validate(any(), any());
 
-        service.save(new SinergiaEntity(), item(new LinkedHashMap<>()));
+        service.save(resolvedEntity(ENTITY_NAME), item(new LinkedHashMap<>()));
 
         assertThat(titleSeenByValidation.get()).isEqualTo("Contratto 2026");
+    }
+
+    private static SinergiaEntity resolvedEntity(String name) {
+        SinergiaEntity entity = new SinergiaEntity();
+        entity.setId(new ObjectId());
+        entity.setEntityName(name);
+        return entity;
+    }
+
+    @Test
+    @DisplayName("Item nuovo: modello e tipo vengono dalla definizione risolta, non dal payload")
+    void new_item_is_bound_to_the_resolved_entity_definition() {
+        SinergiaEntity entity = resolvedEntity(ENTITY_NAME);
+        Item missing = item(new LinkedHashMap<>());
+        service.save(entity, missing);
+        ItemDocument saved = savedDocument();
+        assertThat(saved.getSinergiaEntityModelId()).isEqualTo(entity.getId());
+        assertThat(saved.getType()).isEqualTo("entity");
+    }
+
+    @Test
+    @DisplayName("Item nuovo: un modello diverso rimandato dal client non viene accettato")
+    void new_item_ignores_a_model_sent_by_the_client() {
+        SinergiaEntity entity = resolvedEntity(ENTITY_NAME);
+        Item request = item(new LinkedHashMap<>());
+        request.getItemDTO().setSinergiaEntityModelId(new ObjectId());
+        request.getItemDTO().setType("note");
+        service.save(entity, request);
+        ItemDocument saved = savedDocument();
+        assertThat(saved.getSinergiaEntityModelId()).isEqualTo(entity.getId());
+        assertThat(saved.getType()).isEqualTo("entity");
+    }
+
+    @Test
+    @DisplayName("Nota nuova: tipo note")
+    void new_note_gets_the_note_type() {
+        ItemDocument document = new ItemDocument();
+        ItemSaveService.applyEntityModel(document, resolvedEntity("sinergiaNote"));
+        assertThat(document.getType()).isEqualTo("note");
+    }
+
+    @Test
+    @DisplayName("Item nuovo senza definizione risolta: nessuna scrittura")
+    void new_item_without_entity_definition_is_not_written() {
+        org.junit.jupiter.api.Assertions.assertThrows(RuntimeException.class,
+                () -> service.save(new SinergiaEntity(), item(new LinkedHashMap<>())));
+        verify(mongoDbOutputPort, never()).save(any(), anyString(), anyString());
     }
 }
