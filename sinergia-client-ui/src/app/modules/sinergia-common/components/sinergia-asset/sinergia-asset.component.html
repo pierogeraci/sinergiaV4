@@ -1,8 +1,6 @@
 <!-- Asset - Accordion upload asset on item details-->
 <div *ngIf="viewAsset" class="w-100 mb-4 mt-3">
 
-  <p class="mt-0 fw-bold">{{settings.labelMultilingual[language]}}</p>
-
   <!-- Error Label -->
   <mat-label *ngIf="!isValid()" class="sinergia__error">
     {{'sinergia-client.item-asset-item.error-label' | translate}}
