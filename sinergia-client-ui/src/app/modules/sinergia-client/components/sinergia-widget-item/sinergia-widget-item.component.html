@@ -50,7 +50,8 @@
                                 </mat-form-field>
                               </div>
 
-                              <div class="float-start sinergia-item-header__input--subtitle-container text-secondary">
+                              <div *ngIf="!titleFormControl"
+                                   class="float-start sinergia-item-header__input--subtitle-container text-secondary">
                                 <mat-icon *ngIf="isFolderEntity"
                                           class="sinergia-item-header__folder-icon"
                                           matTooltip="{{'sinergia-widget-item.header.folder.tooltip' | translate}}"
