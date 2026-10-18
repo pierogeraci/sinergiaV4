@@ -1,5 +1,5 @@
 import {
-  columnClasses, fieldsInRow, findFreeSegment, GridField, insertField, moveToRow, moveWithinRow,
+  columnClasses, fieldsInRow, findFreeSegment, GridField, insertField, insertRowAt, moveToRow, moveWithinRow,
   normalizeRows, placeAt, removeField, resizeField, setSpan, validateLayout, validateSpans
 } from './layout-grid';
 
@@ -113,6 +113,45 @@ describe('layout-grid', () => {
       const b = f('b', 0, 7, 12);
       const r = moveToRow([a, b], a, 0, 1);
       expect(fieldsInRow(r.fields, 0).map(x => x.componentId)).toEqual(['b', 'a']);
+    });
+  });
+
+  describe('insertRowAt', () => {
+    it('porta in alto un campo in una riga nuova e fa scendere le successive', () => {
+      const a = f('a', 0, 1, 6);
+      const b = f('b', 0, 7, 12);
+      const c = f('c', 1, 1, 12);
+      const d = f('d', 2, 7, 12);
+      const r = insertRowAt([a, b, c, d], d, 0, 7);
+      expect(r.ok).toBeTrue();
+      const n = normalizeRows(r.fields);
+      expect(byId(n, 'd')).toEqual(f('d', 0, 7, 12));
+      expect(byId(n, 'a')).toEqual(f('a', 1, 1, 6));
+      expect(byId(n, 'b')).toEqual(f('b', 1, 7, 12));
+      expect(byId(n, 'c')).toEqual(f('c', 2, 1, 12));
+      expect(validateLayout([{laptop: n}]).filter(i => i.severity === 'error')).toEqual([]);
+    });
+    it('fra due righe; la riga di partenza rimasta vuota viene compattata', () => {
+      const a = f('a', 0, 1, 12);
+      const b = f('b', 1, 1, 12);
+      const c = f('c', 2, 1, 6);
+      const n = normalizeRows(insertRowAt([a, b, c], c, 1, 1).fields);
+      expect(n.map(x => [x.componentId, x.row])).toEqual([['a', 0], ['c', 1], ['b', 2]]);
+    });
+    it('verso il basso: il campo lascia la sua riga e la riga sotto resta dopo', () => {
+      const a = f('a', 0, 1, 6);
+      const b = f('b', 0, 7, 12);
+      const c = f('c', 1, 1, 12);
+      const n = normalizeRows(insertRowAt([a, b, c], a, 1, 1).fields);
+      expect(n.map(x => [x.componentId, x.row])).toEqual([['b', 0], ['a', 1], ['c', 2]]);
+    });
+    it('riporta la colonna iniziale dentro la griglia', () => {
+      const a = f('a', 0, 1, 6);
+      expect(byId(insertRowAt([a], a, 0, 11).fields, 'a')).toEqual(f('a', 0, 7, 12));
+      expect(byId(insertRowAt([a], a, 0, -3).fields, 'a')).toEqual(f('a', 0, 1, 6));
+    });
+    it('rifiuta un campo che non appartiene all\'elenco', () => {
+      expect(insertRowAt([], f('a', 0, 1, 6), 0, 1).error).toBe('NOT_FOUND');
     });
   });
 

@@ -224,11 +224,46 @@ $grid-gap: 8px;
     }
   }
 
+  // lo spazio fra le righe è dato dalle zone di inserimento (.row-gap)
   &__body {
-    padding: 12px;
+    padding: 2px 12px 12px;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+  }
+}
+
+// Zona fra due righe (e prima della prima): rilasciando qui il campo va in una riga nuova in questa posizione.
+// Altezza fissa: durante il trascinamento non deve cambiare, altrimenti la CDK perde le posizioni delle zone.
+.row-gap {
+  position: relative;
+  height: 10px;
+  min-height: 0; // lo stile globale delle liste CDK impone 40px
+  border: 0;
+  padding: 0;
+  background: none;
+  flex: none;
+
+  .cdk-drag-placeholder {
+    display: none;
+  }
+
+  // durante un trascinamento la zona si vede appena; sotto il puntatore diventa una linea marcata
+  &.cdk-drop-list-receiving::after,
+  &.cdk-drop-list-dragging::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 4px;
+    height: 2px;
+    border-radius: 1px;
+    background: rgba(232, 98, 44, 0.18);
+  }
+
+  &.cdk-drop-list-dragging::after {
+    top: 3px;
+    height: 4px;
+    background: $accent;
   }
 }
 
@@ -357,6 +392,7 @@ $grid-gap: 8px;
 }
 
 .new-row-drop {
+  margin-top: 10px;
   border: 1px dashed #b9bfd0;
   border-radius: 4px;
   padding: 8px;

@@ -366,6 +366,7 @@
       "remove-field-tooltip": "Togli il campo dalla sezione",
       "resize-field-tooltip": "Trascina o usa le frecce sinistra/destra per cambiare la larghezza",
       "drop-new-row": "Trascina qui un campo per aggiungerlo a una nuova riga",
+      "drop-insert-row": "Rilascia qui per inserire il campo in una nuova riga in questa posizione",
       "add-section": "Aggiungi sezione",
       "available-fields": "Campi disponibili",
       "grid-hint": "griglia a 12 colonne",

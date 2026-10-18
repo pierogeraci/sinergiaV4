@@ -185,9 +185,17 @@
 
                         <div class="section-card__body">
                             <!-- Righe: griglia a 12 colonne, i campi occupano le colonne reali (scarti inclusi) -->
+                            <ng-container *ngFor="let row of getUniqueRows(section[currentDevice])">
+                            <!-- Inserimento di una riga nuova prima di questa (per portare un campo più in alto) -->
+                            <div class="row-gap"
+                                 cdkDropList
+                                 [id]="'accordion-' + ai + '-gap-' + row"
+                                 [cdkDropListData]="[]"
+                                 [cdkDropListConnectedTo]="getRowConnections()"
+                                 [attr.aria-label]="'form.layout.drop-insert-row' | translate"
+                                 (cdkDropListDropped)="drop($event, ai, {before: row})"></div>
                             <div class="grid-row"
                                  #rowEl
-                                 *ngFor="let row of getUniqueRows(section[currentDevice])"
                                  cdkDropList
                                  cdkDropListOrientation="horizontal"
                                  [id]="'accordion-' + ai + '-row-' + row"
@@ -243,6 +251,7 @@
                                     </ng-container>
                                 </div>
                             </div>
+                            </ng-container>
 
                             <!-- Nuova riga in fondo alla sezione -->
                             <div class="new-row-drop"

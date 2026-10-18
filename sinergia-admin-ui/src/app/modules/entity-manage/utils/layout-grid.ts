@@ -201,6 +201,26 @@ export function placeAt<T extends GridField>(
   return ok(replace(fields, field, {...field, row: targetRow, startingCol: start, endingCol: start + width - 1}));
 }
 
+/**
+ * Mette il campo (già nell'elenco) da solo in una riga nuova inserita prima di `beforeRow`: le righe da
+ * `beforeRow` in poi scendono di una. Larghezza conservata, colonna iniziale `startingCol` riportata nella
+ * griglia. Una riga nuova è sempre libera: l'unico errore è un campo che non appartiene all'elenco.
+ * Le righe rimaste vuote (es. quella da cui il campo è partito) vanno compattate con normalizeRows.
+ */
+export function insertRowAt<T extends GridField>(fields: T[], field: T, beforeRow: number, startingCol: number): GridResult<T> {
+  if (!fields.includes(field)) {
+    return fail(fields, 'NOT_FOUND');
+  }
+  if (!Number.isFinite(startingCol) || !Number.isInteger(beforeRow)) {
+    return fail(fields, 'INVALID_SPAN');
+  }
+  const width = widthOf(field);
+  const start = Math.min(GRID_COLUMNS - width + 1, Math.max(1, Math.round(startingCol)));
+  return ok(fields.map(f => f === field
+    ? {...f, row: beforeRow, startingCol: start, endingCol: start + width - 1}
+    : f.row >= beforeRow ? {...f, row: f.row + 1} : f));
+}
+
 /** Riga successiva all'ultima in uso (0 se vuota). */
 export function nextRow(fields: GridField[] | null | undefined): number {
   const rows = getRows(fields);

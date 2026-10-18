@@ -17,7 +17,8 @@ import {HttpLayoutService} from "../../services/http-layout.service";
 import {ManageEntityMenuService} from "../../services/manage-entity-menu.service";
 import {SnackbarService} from "../../../shared/components/widget-snackbar/services/snackbar.service";
 import {
-  DEFAULT_FIELD_WIDTH, fieldsInRow, getRows, GRID_COLUMNS, GridErrorCode, GridIssue, insertField, LAYOUT_DEVICES,
+  DEFAULT_FIELD_WIDTH, fieldsInRow, getRows, GRID_COLUMNS, GridErrorCode, GridIssue, GridResult, insertField,
+  insertRowAt, LAYOUT_DEVICES,
   moveToRow, nextRow, normalizeRows, placeAt, removeField, resizeField, setSpan, validateLayout, widthOf
 } from "../../utils/layout-grid";
 import {
@@ -27,7 +28,8 @@ import {EditorSection, LayoutDevice, LayoutEditorStore} from "./layout-editor.st
 import {HasUnsavedChanges} from "../../utils/unsaved-changes.guard";
 
 /** Riga di destinazione di un rilascio: una riga esistente o una riga nuova in fondo alla sezione */
-export type DropRow = number | 'new';
+/** Riga di destinazione: esistente, nuova in fondo alla sezione, oppure nuova inserita prima di una riga */
+export type DropRow = number | 'new' | { before: number };
 
 /** Campo selezionato nella tela: sezione e componente (gli oggetti campo cambiano a ogni modifica) */
 interface FieldSelection {
@@ -309,7 +311,7 @@ export class WidgetLayoutFormComponent implements OnInit, OnDestroy, HasUnsavedC
 
         this.sections.forEach((section, ai) => {
             const rows = this.getUniqueRows(section[this.currentDevice]);
-            rows.forEach(r => connected.push(`accordion-${ai}-row-${r}`));
+            rows.forEach(r => connected.push(`accordion-${ai}-row-${r}`, `accordion-${ai}-gap-${r}`));
             // zona «nuova riga» in fondo a ogni sezione (anche vuota)
             connected.push(`accordion-${ai}-row-new`);
         });
@@ -988,15 +990,27 @@ export class WidgetLayoutFormComponent implements OnInit, OnDestroy, HasUnsavedC
      * Drop field: opera sempre sull'elenco completo della sezione, mai sull'array filtrato della riga.
      * Il campo va nella colonna in cui viene rilasciato, con la sua larghezza (anche in una riga vuota o
      * in uno spazio libero della stessa riga). Se il rilascio cade sopra un altro campo vale il riordino
-     * per posizione nella riga. Se l'operazione non è possibile non cambia nulla e viene mostrato il motivo.
+     * per posizione nella riga. Rilasciato fra due righe (o prima della prima) il campo occupa da solo una
+     * riga nuova in quel punto e le successive scendono. Se l'operazione non è possibile non cambia nulla e
+     * viene mostrato il motivo.
      * @param event
      * @param section sezione di destinazione
-     * @param row riga di destinazione, oppure 'new' per una riga nuova in fondo alla sezione
+     * @param row riga di destinazione, 'new' per una riga nuova in fondo alla sezione, {before} per una riga
+     * nuova inserita prima della riga indicata
      */
     drop(event: CdkDragDrop<any[]>, section: number, row: DropRow): void {
         const current = this.deviceFields(section);
-        const target = row === 'new' ? nextRow(current) : row;
+        const target = row === 'new' ? nextRow(current) : typeof row === 'number' ? row : row.before;
         const columns = this.dropColumns(event);
+        // colloca il candidato (già nell'elenco); se il rilascio cade sopra un altro campo decide onCollision
+        const place = <T extends IAccordionComponent>(list: T[], candidate: T, startingCol: number,
+                                                      onCollision: () => GridResult<T>): GridResult<T> => {
+            if (typeof row === 'object') {
+                return insertRowAt(list, candidate, row.before, startingCol);
+            }
+            const placed = placeAt(list, candidate, target, startingCol, columns.pointer);
+            return placed.error === 'COLLISION' ? onCollision() : placed;
+        };
 
         if (event.previousContainer.id === 'availableList') {
             const component = event.item.data;
@@ -1018,11 +1032,9 @@ export class WidgetLayoutFormComponent implements OnInit, OnDestroy, HasUnsavedC
                 structProperty: component.structuredProperties
             };
             const created = {...base, row: -1, startingCol: 1, endingCol: DEFAULT_FIELD_WIDTH} as IAccordionComponent;
-            let result = placeAt([...current, created], created, target, columns.pointer, columns.pointer);
-            if (result.error === 'COLLISION') {
-                // rilascio sopra un campo: primo spazio libero della riga
-                result = insertField<IAccordionComponent>(current, base, row);
-            }
+            // rilascio sopra un campo: primo spazio libero della riga
+            const result = place([...current, created], created, columns.pointer,
+                () => insertField<IAccordionComponent>(current, base, target));
             if (!result.ok) {
                 this.notifyGridError(result.error);
                 return;
@@ -1041,10 +1053,8 @@ export class WidgetLayoutFormComponent implements OnInit, OnDestroy, HasUnsavedC
         const startingCol = field.startingCol + Math.round(event.distance.x / columns.pitch);
 
         if (source === section) {
-            let result = placeAt(current, field, target, startingCol, columns.pointer);
-            if (result.error === 'COLLISION') {
-                result = moveToRow(current, field, target, row === 'new' ? undefined : event.currentIndex);
-            }
+            const result = place(current, field, startingCol,
+                () => moveToRow(current, field, target, row === 'new' ? undefined : event.currentIndex));
             if (!result.ok) {
                 this.notifyGridError(result.error);
                 return;
@@ -1055,10 +1065,8 @@ export class WidgetLayoutFormComponent implements OnInit, OnDestroy, HasUnsavedC
 
         // da un'altra sezione: la riga di origine non ha significato nella destinazione
         const incoming = {...field, row: -1};
-        let result = placeAt([...current, incoming], incoming, target, startingCol, columns.pointer);
-        if (result.error === 'COLLISION') {
-            result = moveToRow([...current, incoming], incoming, target, row === 'new' ? undefined : event.currentIndex);
-        }
+        const result = place([...current, incoming], incoming, startingCol,
+            () => moveToRow([...current, incoming], incoming, target, row === 'new' ? undefined : event.currentIndex));
         if (!result.ok) {
             this.notifyGridError(result.error);
             return;
