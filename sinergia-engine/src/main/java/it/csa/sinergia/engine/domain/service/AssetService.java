@@ -29,7 +29,6 @@ import org.springframework.data.mongodb.gridfs.GridFsResource;
 import java.io.IOException;
 import java.text.SimpleDateFormat;
 import java.util.*;
-import java.util.stream.Collectors;
 
 import static it.csa.sinergia.engine.domain.exception.BusinessExceptionErrorCode.*;
 import static it.csa.sinergia.engine.domain.utils.ConstEntityProperty.*;
@@ -75,7 +74,7 @@ public class AssetService implements AssetUseCase {
         if (parent.getContents() == null) {
             return false;
         }
-        Map<String, Boolean> assetEntityFlagCache = new HashMap<>();
+        Map<String, Optional<SinergiaEntity>> assetEntityCache = new HashMap<>();
         for (SinergiaContent content : parent.getContents()) {
             if (content == null || Boolean.TRUE.equals(content.getByReference())
                     || content.getContent() == null) {
@@ -83,7 +82,7 @@ public class AssetService implements AssetUseCase {
             }
             String containedName = HierarchyContentResolver.name(
                     content.getContent(), tenantId, sinergiaEntityUseCase);
-            if (isAssetEntity(containedName, tenantId, assetEntityFlagCache)) {
+            if (resolveAssetEntity(containedName, tenantId, assetEntityCache) != null) {
                 return true;
             }
         }
@@ -629,7 +628,6 @@ public class AssetService implements AssetUseCase {
         // Prefer looking up the entity by its JCR name (which IS in data) so we don't depend on
         // the runtime-injected ZOON_ENTITY_MODEL_ID key that is absent in documents loaded from MongoDB.
         SinergiaEntity sinergiaEntity = sinergiaEntityUseCase.findByNameLastVersion(item.getItemDTO().getEntityName(), tenantId);
-        List<String> propertyNames = sinergiaEntity.getProperties().stream().map(SinergiaProperty::getPropertyName).collect(Collectors.toList());
 
         // Collect the distinct asset-entity names found in sinergiaFileAsset to build correct permissions later.
         Set<String> foundAssetEntityNames = new LinkedHashSet<>();
@@ -637,8 +635,9 @@ public class AssetService implements AssetUseCase {
         // sinergiaFileAsset also stores embedded contents that are not assets (for example the notes
         // written under the legacy "asset" key). The tab must list assets only, so each entry is
         // classified through its own entity definition and kept only when that definition carries
-        // the asset flag (sinergiaDoc). Cached per name: the same definition is reused for permissions.
-        Map<String, Boolean> assetEntityFlagCache = new HashMap<>();
+        // the asset flag (sinergiaDoc). Cached per name: the same definition also supplies the
+        // fields of the row, which belong to the asset entity and not to the host item.
+        Map<String, Optional<SinergiaEntity>> assetEntityCache = new HashMap<>();
 
         // Iterate all asset-type entries in sinergiaFileAsset (e.g. "documentoAsset", "invoiceAsset"),
         // not just the legacy hardcoded "asset" key.
@@ -660,12 +659,15 @@ public class AssetService implements AssetUseCase {
                     // the map key ("asset") says nothing about the content actually stored.
                     String rowEntityName = firstNonBlank(
                             asset.get(PROPERTY_ENTITY_NAME), bucketEntityName, assetEntityJcrName);
-                    if (!isAssetEntity(rowEntityName, tenantId, assetEntityFlagCache)) {
+                    SinergiaEntity rowEntity = resolveAssetEntity(rowEntityName, tenantId, assetEntityCache);
+                    if (rowEntity == null) {
                         log.debug("getAssets: escluso contenuto non asset '{}' nell'item {}.", rowEntityName, itemId);
                         continue;
                     }
+                    // I valori della riga sono quelli delle proprietà dell'entità asset: le proprietà
+                    // dell'item ospite hanno in generale nomi diversi e farebbero sparire i dati.
                     LinkedHashMap<String, Object> itemAsset = setItemAsset(
-                            asset, propertyNames, tenantId, lockOwnerProfileId, currentProfileId);
+                            asset, propertyNamesOf(rowEntity), tenantId, lockOwnerProfileId, currentProfileId);
                     // La riga viene esposta e autorizzata con l'entità che la classifica, non con la
                     // chiave del bucket: in un bucket legacy misto le due cose possono divergere e
                     // i permessi finirebbero su un'entità diversa da quella del contenuto.
@@ -740,20 +742,31 @@ public class AssetService implements AssetUseCase {
      * come documento/asset (flag {@code sinergiaDoc}). La verifica è fail-closed: se la definizione
      * non è risolvibile il contenuto resta fuori, perché non è possibile dimostrare che sia un asset.
      */
-    private boolean isAssetEntity(String entityName, String tenantId, Map<String, Boolean> cache) {
-        if (entityName == null) return false;
+    private SinergiaEntity resolveAssetEntity(String entityName, String tenantId,
+            Map<String, Optional<SinergiaEntity>> cache) {
+        if (entityName == null) return null;
         return cache.computeIfAbsent(entityName, name -> {
             try {
                 // Lo stato di pubblicazione non cambia il tipo del contenuto già salvato:
                 // una definizione in Bozza resta la fonte per classificarlo.
                 SinergiaEntity entity = sinergiaEntityUseCase.findByNameLastVersionAnyStatus(name, tenantId);
-                return entity != null && entity.isSinergiaDoc();
+                return entity != null && entity.isSinergiaDoc() ? Optional.of(entity) : Optional.empty();
             } catch (Exception e) {
                 log.warn("getAssets: definizione '{}' non risolvibile, contenuto escluso dalla lista asset: {}",
                         name, e.getMessage());
-                return Boolean.FALSE;
+                return Optional.empty();
             }
-        });
+        }).orElse(null);
+    }
+
+    /** Nomi delle proprietà di primo livello dell'entità asset, nell'ordine della definizione. */
+    private static List<String> propertyNamesOf(SinergiaEntity entity) {
+        if (entity.getProperties() == null) return List.of();
+        return entity.getProperties().stream()
+                .filter(Objects::nonNull)
+                .map(SinergiaProperty::getPropertyName)
+                .filter(name -> name != null && !name.isBlank())
+                .toList();
     }
 
     /**
