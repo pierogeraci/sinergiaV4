@@ -43,9 +43,10 @@ interface ResizePreview extends FieldSelection {
  * Stato di un campo nel pannello dei campi disponibili, per il dispositivo selezionato:
  * - here: già nella tela (non trascinabile, un clic lo seleziona);
  * - other: collocato solo su altri dispositivi (si può aggiungere, ma solo nella stessa sezione: D6);
- * - new: non collocato su nessun dispositivo.
+ * - new: non collocato su nessun dispositivo;
+ * - auto: contenuto o asset (D4), gestito automaticamente dal Client fuori dalla griglia, mai collocabile.
  */
-export type PaletteState = 'here' | 'other' | 'new';
+export type PaletteState = 'here' | 'other' | 'new' | 'auto';
 
 export interface PaletteEntry {
     component: IComponents;
@@ -601,7 +602,8 @@ export class WidgetLayoutFormComponent implements OnInit, OnDestroy, HasUnsavedC
         const all = this.allComponents.map((component): PaletteEntry => {
             const where = placed.get(component.id);
             const devices = where ? LAYOUT_DEVICES.filter(d => where.devices.has(d)) : [];
-            const state: PaletteState = devices.includes(this.currentDevice) ? 'here' : devices.length ? 'other' : 'new';
+            const state: PaletteState = component.content ? 'auto'
+                : devices.includes(this.currentDevice) ? 'here' : devices.length ? 'other' : 'new';
             return {component, state, section: where?.section ?? null, devices};
         });
         const query = this.fieldSearch.trim().toLowerCase();
@@ -689,6 +691,8 @@ export class WidgetLayoutFormComponent implements OnInit, OnDestroy, HasUnsavedC
       // id della sezione non conservato: il salvataggio lo ha sempre inviato null.
       // Ordine delle sezioni = quello del Client: per `row`, a parità nell'ordine ricevuto
       // (i layout salvati prima dell'editor possono avere `row` non allineato alla lista).
+      // D4: contenuti e asset non fanno parte della griglia (li gestisce il Client): non si caricano
+      // nella tela, quindi il prossimo salvataggio li toglie dal layout.
       const accordions = (this.layoutObj.accordions ?? [])
           .map((accordion, idx) => ({accordion, idx}))
           .sort((a, b) => (a.accordion.row ?? a.idx) - (b.accordion.row ?? b.idx) || a.idx - b.idx)
@@ -699,10 +703,10 @@ export class WidgetLayoutFormComponent implements OnInit, OnDestroy, HasUnsavedC
           labelIT: accordion.labelIT ?? '',
           labelEN: accordion.labelEN ?? '',
           row: accordion.row ?? idx,
-          mobile: accordion.mobile ?? [],
-          tablet: accordion.tablet ?? [],
-          laptop: accordion.laptop ?? [],
-          desktop: accordion.desktop ?? []
+          mobile: (accordion.mobile ?? []).filter(f => !f.content),
+          tablet: (accordion.tablet ?? []).filter(f => !f.content),
+          laptop: (accordion.laptop ?? []).filter(f => !f.content),
+          desktop: (accordion.desktop ?? []).filter(f => !f.content)
       })));
     }
 
@@ -967,7 +971,7 @@ export class WidgetLayoutFormComponent implements OnInit, OnDestroy, HasUnsavedC
         if (event.previousContainer.id === 'availableList') {
             const component = event.item.data;
             const placed = this.palette().all.find(e => e.component.id === component.id);
-            if (placed?.state === 'here') {
+            if (placed?.state === 'here' || placed?.state === 'auto') {
                 return;
             }
             // D6: un campo collocato su un altro dispositivo può entrare solo nella sua sezione

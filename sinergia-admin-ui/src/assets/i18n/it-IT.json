@@ -414,7 +414,9 @@
         "here-chip": "in uso",
         "other": "Collocato su altri dispositivi nella sezione {{section}}: si può aggiungere solo lì",
         "other-chip": "altri disp.",
-        "new": "nuovo"
+        "new": "nuovo",
+        "auto": "Contenuto o asset: lo gestisce il Client, non si colloca nella griglia",
+        "auto-chip": "automatico"
       },
       "remove-field": "Togli dalla sezione",
       "issues": {

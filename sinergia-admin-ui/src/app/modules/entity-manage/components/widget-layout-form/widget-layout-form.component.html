@@ -355,20 +355,25 @@
                          *ngFor="let entry of paletteEntries; trackBy: trackByEntry"
                          cdkDrag
                          [cdkDragData]="entry.component"
-                         [cdkDragDisabled]="entry.state === 'here'"
+                         [cdkDragDisabled]="entry.state === 'here' || entry.state === 'auto'"
                          [class.palette-item--here]="entry.state === 'here'"
+                         [class.palette-item--auto]="entry.state === 'auto'"
                          [class.palette-item--selected]="entry.state === 'here' && selection?.componentId === entry.component.id"
                          [attr.tabindex]="entry.state === 'here' ? 0 : null"
                          [attr.role]="entry.state === 'here' ? 'button' : null"
                          (click)="focusPlaced(entry)"
                          (keydown.enter)="focusPlaced(entry)">
-                        <mat-icon class="palette-item__grip">{{ entry.state === 'here' ? 'check_circle' : 'drag_indicator' }}</mat-icon>
+                        <mat-icon class="palette-item__grip">{{ entry.state === 'here' ? 'check_circle' : entry.state === 'auto' ? 'lock' : 'drag_indicator' }}</mat-icon>
                         <mat-icon class="palette-item__type">{{ componentIcon(entry.component) }}</mat-icon>
                         <span class="palette-item__name" [title]="entry.component.name">{{ entry.component.name }}</span>
                         <ng-container [ngSwitch]="entry.state">
                             <span *ngSwitchCase="'here'" class="palette-item__state"
                                   matTooltip="{{ 'form.layout.state.here' | translate }}">
                                 {{ 'form.layout.state.here-chip' | translate }}
+                            </span>
+                            <span *ngSwitchCase="'auto'" class="chip"
+                                  matTooltip="{{ 'form.layout.state.auto' | translate }}">
+                                {{ 'form.layout.state.auto-chip' | translate }}
                             </span>
                             <span *ngSwitchCase="'other'" class="chip chip--other"
                                   matTooltip="{{ 'form.layout.state.other' | translate: {section: sections[entry.section!]?.labelIT} }}">

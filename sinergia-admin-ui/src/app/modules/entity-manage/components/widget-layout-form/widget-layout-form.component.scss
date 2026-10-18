@@ -713,6 +713,12 @@ $grid-gap: 8px;
     }
   }
 
+  &--auto {
+    cursor: default;
+    background: #f7f8fb;
+    color: #7a7f92;
+  }
+
   &--selected {
     border-color: $accent;
     color: $ink;
