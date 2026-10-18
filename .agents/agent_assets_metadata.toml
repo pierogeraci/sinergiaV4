@@ -1246,3 +1246,31 @@ mtime_ms = 1792329082057
 storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/1fffb569-7f96-46bd-8e32-53f9b9b505a4/c2c143c4-25c5-4a6b-801a-1aa990fad13d"
 storage_version_token = "1792329086583194"
 content_type = "application/pdf"
+
+[[outputs]]
+id = "IKCAJ2DjoOsssSjFQuUST"
+uri = "file://docs/api/sinergia-api-openapi.yaml"
+type = "unspecified"
+title = "Swagger sinergia-api (YAML)"
+description = "OpenAPI 3.0.1 del servizio REST sinergia-api"
+logical_id = "6fa999ac-6474-41ec-a6af-ebee60ad7d48"
+content_hash = "sha256:2abf9fa16e6e5e7746e9987a9ec69ad428a2a576b72c40f1434c5b5d84855eb6"
+size = 309039
+mtime_ms = 1792360824702
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/6fa999ac-6474-41ec-a6af-ebee60ad7d48/583c68e7-36df-4634-b15e-57e11d782b24"
+storage_version_token = "1792360929891929"
+content_type = "application/octet-stream"
+
+[[outputs]]
+id = "i9PNSmNVCAgaFs53iLxLy"
+uri = "file://docs/api/sinergia-api-openapi.json"
+type = "unspecified"
+title = "Swagger sinergia-api (JSON)"
+description = "OpenAPI 3.0.1 del servizio REST sinergia-api"
+logical_id = "105cc0f9-245e-49b8-9cf9-0bb7185f2a02"
+content_hash = "sha256:d226ee692ba5acd64a38fc86655206d60a6ceb6afb7147d653693de3ec5a6281"
+size = 433928
+mtime_ms = 1792360825614
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/105cc0f9-245e-49b8-9cf9-0bb7185f2a02/990a3c60-e723-4ae5-bc33-df24de23c64c"
+storage_version_token = "1792360930629457"
+content_type = "application/octet-stream"
