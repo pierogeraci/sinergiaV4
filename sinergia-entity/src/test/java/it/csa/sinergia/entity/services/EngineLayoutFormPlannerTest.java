@@ -44,12 +44,12 @@ class EngineLayoutFormPlannerTest {
     }
 
     @Test
-    void buildsOneFieldsetPerSectionInRowOrderWithFallbackForUnplacedFields() {
+    void buildsOneFieldsetPerSectionInRowOrderAndLeavesUnplacedFieldsOut() {
         EngineLayoutFormPlanner.FormPlan plan = EngineLayoutFormPlanner.plan(sampleLayout(),
                 List.of("note", "extra", "codice", "indirizzo", "titolo"), Set.of("indirizzo"));
 
         List<EngineLayoutFormPlanner.FieldsetPlan> fieldsets = plan.fieldsets();
-        assertEquals(3, fieldsets.size());
+        assertEquals(2, fieldsets.size());
         assertEquals("principale", fieldsets.get(0).name());
         assertEquals("Principale", fieldsets.get(0).labelIt());
         assertEquals("Main", fieldsets.get(0).labelEn());
@@ -58,12 +58,13 @@ class EngineLayoutFormPlannerTest {
         assertEquals("altro", fieldsets.get(1).name());
         assertEquals(1, fieldsets.get(1).order());
         assertEquals(List.of("indirizzo"), fieldsets.get(1).fields());
-        assertEquals(EngineLayoutFormPlanner.FALLBACK_FIELDSET, fieldsets.get(2).name());
-        assertEquals(2, fieldsets.get(2).order());
-        assertEquals(List.of("extra"), fieldsets.get(2).fields());
+        // Il layout decide la form: "extra" non è collocato e non finisce in alcuna sezione.
+        assertNull(plan.fieldsetOf("extra"));
+        assertFalse(plan.isPlaced("extra"));
 
-        assertEquals(List.of(0L, 1L, 2L, 3L, 4L), List.of(plan.formOrders().get("titolo"), plan.formOrders().get("codice"),
-                plan.formOrders().get("note"), plan.formOrders().get("indirizzo"), plan.formOrders().get("extra")));
+        assertEquals(List.of(0L, 1L, 2L, 3L), List.of(plan.formOrders().get("titolo"), plan.formOrders().get("codice"),
+                plan.formOrders().get("note"), plan.formOrders().get("indirizzo")));
+        assertNull(plan.formOrders().get("extra"));
     }
 
     @Test
@@ -77,7 +78,7 @@ class EngineLayoutFormPlannerTest {
         // Not placed on mobile: full width there; new desktop row.
         assertEquals("col-12 col-lg-12 offset-lg-0 zs-rb-lg-1", styles.get("note"));
         assertEquals("col-12 col-lg-12 offset-lg-0 zs-rb-lg-0", styles.get("indirizzo"));
-        assertEquals(EngineLayoutFormPlanner.STYLE_HALF, styles.get("extra"));
+        assertNull(styles.get("extra"));
     }
 
     @Test
@@ -205,12 +206,12 @@ class EngineLayoutFormPlannerTest {
         EngineLayoutFormPlanner.FormPlan plan = EngineLayoutFormPlanner.plan(layout,
                 List.of("titolo", "extra"), Set.of(), List.of("notice", "documento", "nonCollocato"));
 
-        assertEquals(List.of("principale", "allegati", EngineLayoutFormPlanner.FALLBACK_FIELDSET),
+        assertEquals(List.of("principale", "allegati"),
                 plan.fieldsets().stream().map(EngineLayoutFormPlanner.FieldsetPlan::name).toList());
         assertEquals(List.of("titolo", "notice"), plan.fieldsets().get(0).fields());
         assertEquals(List.of("documento"), plan.fieldsets().get(1).fields());
-        // Unplaced contents stay in the asset section, not in "Dettagli".
-        assertEquals(List.of("extra"), plan.fieldsets().get(2).fields());
+        // Unplaced contents stay in the asset section; unplaced properties are not shown.
+        assertNull(plan.fieldsetOf("extra"));
         assertTrue(plan.isPlaced("notice"));
         assertTrue(plan.isPlaced("documento"));
         assertFalse(plan.isPlaced("nonCollocato"));

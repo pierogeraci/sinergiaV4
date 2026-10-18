@@ -316,7 +316,7 @@ class SyncServiceImplAssetIdempotencyTest {
     }
 
     @Test
-    void layoutSectionsReplaceDettagliAndRebuildIdempotentlyKeepingAssets() {
+    void layoutSectionsReplaceDettagliHideUnplacedAndRebuildIdempotentlyKeepingAssets() {
         Map<String, Object> dto = buildObjectDTO();
         List<Map<String, Object>> properties = new ArrayList<>();
         for (String name : List.of("titolo", "codice", "extra")) {
@@ -336,10 +336,11 @@ class SyncServiceImplAssetIdempotencyTest {
 
         for (int i = 0; i < 2; i++) {
             syncService.syncSinergiaEntityCustom(dto);
-            assertEquals(Map.of("Allegato", 2, "Dettagli", 1, "generale", 0), fieldsetOrders());
+            // Con un layout non esiste "Dettagli": il campo non collocato resta senza sezione.
+            assertEquals(Map.of("Allegato", 1, "generale", 0), fieldsetOrders());
             assertEquals("generale", fieldsetOf("titolo"));
             assertEquals("generale", fieldsetOf("codice"));
-            assertEquals("Dettagli", fieldsetOf("extra"));
+            assertThrows(java.util.NoSuchElementException.class, () -> fieldsetOf("extra"));
             assertEquals("Allegato", fieldsetOf("DocumentoAsset"));
             assertEquals(0L, formConfigOf("titolo").getOrder());
             assertEquals(1L, formConfigOf("codice").getOrder());

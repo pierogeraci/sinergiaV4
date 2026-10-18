@@ -254,8 +254,12 @@ public final class EngineLayoutFormPlanner {
                     fieldsets.size(), fields));
         }
 
+        // Il layout decide cosa mostra la form: le proprietà che non colloca restano fuori (nessun
+        // fieldset, quindi non disegnate). "Dettagli" resta solo come form di base quando il layout
+        // non colloca alcuna proprietà, cioè quando equivale a non avere un layout.
         List<String> unplaced = topLevelNames.stream().filter(name -> !owner.containsKey(name)).collect(Collectors.toList());
-        if (!unplaced.isEmpty()) {
+        boolean anyPropertyPlaced = topLevelNames.stream().anyMatch(owner::containsKey);
+        if (!unplaced.isEmpty() && !anyPropertyPlaced) {
             for (String name : unplaced) {
                 styles.put(name, structureNames.contains(name) ? STYLE_FULL : STYLE_HALF);
                 formOrders.put(name, formOrder++);

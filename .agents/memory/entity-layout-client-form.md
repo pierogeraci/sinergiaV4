@@ -27,3 +27,8 @@ mostrata agli utenti.
 Ogni valore inviato nel payload di sincronizzazione finisce in colonne strette di sinergia-entity (es. il pattern data del widget è varchar(10)). Un solo valore troppo lungo fa fallire la sync dell'intera entità e il Client resta con la form precedente, senza errori visibili lato engine.
 **Why:** le proprietà di audit virtuali usavano "dd/MM/yyyy HH:mm", che bloccava la sync di tutte le entità.
 **How to apply:** i pattern data sono formati Moment brevi (L, LLL, "L LT"); controllare la lunghezza delle colonne di destinazione prima di aggiungere valori al payload.
+
+## Campi non collocati nel layout
+Con un layout la form mostra solo i campi collocati: niente sezione «Dettagli» per gli altri (decisione dell'utente, 18/10/2026). «Dettagli» resta solo senza layout o se il layout non colloca alcuna proprietà; i contenuti non collocati vanno sempre in «Allegato».
+**Why:** il layout esprime cosa deve vedere l'utente; i campi esclusi restano nei dati, in tabella e nella ricerca.
+**How to apply:** un obbligatorio di un'azione fuori dal layout blocca il salvataggio senza che l'utente veda il campo: l'editor Admin lo segnala come avviso prima di salvare.

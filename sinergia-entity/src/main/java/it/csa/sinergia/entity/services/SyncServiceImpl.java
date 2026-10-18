@@ -283,7 +283,7 @@ public class SyncServiceImpl implements SyncService {
         EntityFieldset fieldset = null;
         Map<String, EntityFieldset> layoutFieldsets = new HashMap<>();
         if (plan != null) {
-            // Layout effettivo: un fieldset per sezione, più "Dettagli" per i campi non posizionati.
+            // Layout effettivo: un fieldset per sezione; i campi non collocati restano senza fieldset.
             for (EngineLayoutFormPlanner.FieldsetPlan fieldsetPlan : plan.fieldsets()) {
                 EntityFieldset layoutFieldset = new EntityFieldset();
                 layoutFieldset.setIdEntity(entity.getId());

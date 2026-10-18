@@ -436,7 +436,8 @@
         "DUPLICATE_IN_SECTION": "{{section}} · {{device}}: «{{field}}» compare più volte.",
         "FIELD_IN_MULTIPLE_SECTIONS": "«{{field}}» è in più sezioni ({{sections}}): un campo appartiene a una sola sezione.",
         "EMPTY_SECTION": "{{section}}: sezione senza campi su tutti i dispositivi.",
-        "EMPTY_ROW": "{{section}} · {{device}}: ci sono righe vuote, il salvataggio le elimina."
+        "EMPTY_ROW": "{{section}} · {{device}}: ci sono righe vuote, il salvataggio le elimina.",
+        "REQUIRED_NOT_PLACED": "«{{field}}» è obbligatorio per un'azione ma non è in nessuna sezione: con questo layout non compare nella form e l'azione non potrà essere eseguita."
       }
     },
     "group": {

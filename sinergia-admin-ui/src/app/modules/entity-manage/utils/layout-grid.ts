@@ -25,7 +25,9 @@ export interface GridResult<T extends GridField> {
 
 export type GridIssueCode =
   | 'OUT_OF_RANGE' | 'INVALID_SPAN' | 'OVERLAP'
-  | 'DUPLICATE_IN_SECTION' | 'FIELD_IN_MULTIPLE_SECTIONS' | 'EMPTY_SECTION' | 'EMPTY_ROW';
+  | 'DUPLICATE_IN_SECTION' | 'FIELD_IN_MULTIPLE_SECTIONS' | 'EMPTY_SECTION' | 'EMPTY_ROW'
+  /** Campo obbligatorio per un'azione ma non collocato: con un layout non compare nella form */
+  | 'REQUIRED_NOT_PLACED';
 
 export interface GridIssue {
   code: GridIssueCode;

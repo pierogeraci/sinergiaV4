@@ -7,7 +7,7 @@ import {
   WidgetInsertNewAccordionComponent
 } from "./components/widget-insert-new-accordion/widget-insert-new-accordion.component";
 import {ENTITY_MANAGE, Z_CONFIRM_DIALOG_CONFIG, ZW_NEW_ACCORDION_DIALOG_CONFIG} from "../../../shared/models/settings";
-import {IAccordionComponent, IComponents, ILayout} from "../../models/interfaces";
+import {IAccordionComponent, IComponents, IEntity, ILayout} from "../../models/interfaces";
 import {MatDialog} from "@angular/material/dialog";
 import {MAT_TOOLTIP_DEFAULT_OPTIONS, MatTooltipDefaultOptions} from "@angular/material/tooltip";
 import {SYSTEM_PERMISSION} from "../../models/settings";
@@ -116,6 +116,10 @@ export class WidgetLayoutFormComponent implements OnInit, OnDestroy, HasUnsavedC
     // colonne della griglia (guida visiva delle righe)
     columnArray = Array.from({length: GRID_COLUMNS});
     allComponents: IComponents[];
+    /** Tutti i componenti, comprese le figlie delle strutture (per risalire al campo collocabile) */
+    private rawComponents: IComponents[] = [];
+    /** Nomi dei campi obbligatori per almeno un'azione dell'entità */
+    private requiredNames: string[] = [];
 
     /** Campo selezionato nella tela */
     selection: FieldSelection | null = null;
@@ -137,7 +141,7 @@ export class WidgetLayoutFormComponent implements OnInit, OnDestroy, HasUnsavedC
     showIssues = false;
 
     /** Problemi del layout, ricalcolati solo quando cambiano le sezioni */
-    private issuesCache: {sections: readonly EditorSection[]; issues: GridIssue[]} | null = null;
+    private issuesCache: {sections: readonly EditorSection[]; required: string[]; issues: GridIssue[]} | null = null;
 
     /**
      * Constructor layout form
@@ -185,6 +189,7 @@ export class WidgetLayoutFormComponent implements OnInit, OnDestroy, HasUnsavedC
             this.systemEntityFlg = this._router.url.includes(SYSTEM_PERMISSION);
             // I componenti servono prima del layout: il caricamento distingue i contenuti incorporati
             // (collocabili) da quelli per riferimento (esclusi dalla griglia).
+            this.loadRequiredFields();
             this.getAllComponents(() => {
                 if (this.idLayout) {
                     this.getLayout();
@@ -727,10 +732,11 @@ export class WidgetLayoutFormComponent implements OnInit, OnDestroy, HasUnsavedC
 
     /** Problemi del layout corrente (D5, D6 e geometria), errori prima degli avvisi */
     get layoutIssues(): GridIssue[] {
-        if (this.issuesCache?.sections !== this.sections) {
-            const issues = validateLayout(this.sections as EditorSection[]);
+        if (this.issuesCache?.sections !== this.sections || this.issuesCache?.required !== this.requiredNames) {
+            const issues = [...validateLayout(this.sections as EditorSection[]), ...this.requiredNotPlacedIssues()];
             this.issuesCache = {
                 sections: this.sections,
+                required: this.requiredNames,
                 issues: [...issues.filter(i => i.severity === 'error'), ...issues.filter(i => i.severity === 'warning')]
             };
         }
@@ -917,6 +923,72 @@ export class WidgetLayoutFormComponent implements OnInit, OnDestroy, HasUnsavedC
     }
 
     /**
+     * Campi obbligatori dell'entità: quelli richiesti da almeno un'azione. Con un layout la form mostra
+     * solo i campi collocati, quindi un obbligatorio lasciato fuori bloccherebbe il salvataggio
+     * dell'item senza che l'utente lo veda.
+     */
+    private loadRequiredFields(): void {
+        if (!this.entityId) {
+            this.requiredNames = [];
+            return;
+        }
+        this._httpEntitySrv.getEntity(this.entityId).subscribe({
+            next: (entity: IEntity) => {
+                const names = new Set<string>();
+                for (const action of entity?.actions ?? []) {
+                    for (const component of action?.components ?? []) {
+                        if (component?.name) {
+                            names.add(component.name);
+                        }
+                    }
+                }
+                this.requiredNames = [...names];
+                this.cdRef.markForCheck();
+            },
+            error: () => {
+                // errore già notificato dal service: senza azioni non si possono segnalare obbligatori
+                this.requiredNames = [];
+            }
+        });
+    }
+
+    /** Avvisi per i campi obbligatori non collocati in alcuna sezione (figlie: conta la struttura) */
+    private requiredNotPlacedIssues(): GridIssue[] {
+        if (!this.requiredNames.length) {
+            return [];
+        }
+        const placed = new Set<string>();
+        for (const section of this.sections) {
+            for (const device of LAYOUT_DEVICES) {
+                for (const field of section[device] ?? []) {
+                    const name = field.componentName
+                        ?? this.rawComponents.find(c => c.id === field.componentId)?.name;
+                    if (name) {
+                        placed.add(name);
+                    }
+                }
+            }
+        }
+        const issues: GridIssue[] = [];
+        for (const name of this.requiredNames) {
+            const component = this.rawComponents.find(c => c.name === name);
+            // Contenuti incorporati non collocati finiscono comunque nella sezione degli allegati.
+            if (component?.content) {
+                continue;
+            }
+            const parent = component?.structuredPropertyParentId
+                ? this.rawComponents.find(c => c.id === component.structuredPropertyParentId)
+                : undefined;
+            const placeableName = parent?.name ?? name;
+            if (!placed.has(placeableName)) {
+                issues.push({code: 'REQUIRED_NOT_PLACED', severity: 'warning', section: -1,
+                    field: (parent ?? component)?.id ?? placeableName});
+            }
+        }
+        return issues;
+    }
+
+    /**
      * Loads available components from backend to populate components selection dropdown writable and readable.
      */
     getAllComponents(onLoaded?: () => void): void {
@@ -925,6 +997,7 @@ export class WidgetLayoutFormComponent implements OnInit, OnDestroy, HasUnsavedC
             .subscribe({
                 next: (response: IComponents[]) => {
                     // TODO: deve essere create lato BE un apposito rest che mi restituisca tutte le prop - le figlie di structured, tutte le structured e i contents
+                    this.rawComponents = response;
                     this.allComponents = response.filter((elem: IComponents) => !elem.structuredPropertyParentId);
 
                     this.isLoading = false;
