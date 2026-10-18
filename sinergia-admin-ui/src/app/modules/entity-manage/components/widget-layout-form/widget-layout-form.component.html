@@ -159,6 +159,7 @@
                                      *ngFor="let field of getFieldsByRow(section[currentDevice], row); trackBy: trackByField"
                                      cdkDrag
                                      [cdkDragData]="field"
+                                     [attr.data-field]="ai + ':' + field.componentId"
                                      tabindex="0"
                                      [style.grid-column]="gridColumn(ai, field)"
                                      [class.field-box--selected]="isSelected(ai, field)"
@@ -220,20 +221,122 @@
             </div>
         </section>
 
-        <!-- Campi disponibili (pannello destro) -->
-        <aside class="layout-editor__palette zs-scrollbar">
-            <div class="layout-editor__palette-title">{{ 'form.layout.available-fields' | translate }} · {{ allComponents.length }}</div>
-            <div cdkDropList
-                 id="availableList"
-                 [cdkDropListData]="allComponents"
-                 [cdkDropListConnectedTo]="getConnectedDropLists()"
-                 (cdkDropListDropped)="dropAvailable($event)"
-                 class="available-list">
-                <div class="palette-item" *ngFor="let comp of allComponents" cdkDrag [cdkDragData]="comp">
-                    <mat-icon class="palette-item__grip">drag_indicator</mat-icon>
-                    <span>{{ comp.name }}</span>
+        <!-- Pannello destro: campo selezionato e campi disponibili -->
+        <aside class="layout-editor__panel">
+
+            <!-- Campo selezionato -->
+            <section class="inspector" aria-live="polite">
+                <div class="layout-editor__panel-title">{{ 'form.layout.selected-field' | translate }}</div>
+                <ng-container *ngIf="selectedField as field; else noSelection">
+                    <div class="inspector__name">
+                        <span [title]="field.componentName">{{ field.componentName }}</span>
+                        <span class="chip">
+                            <mat-icon>{{ fieldIcon(field) }}</mat-icon>{{ fieldTypeKey(field) | translate }}
+                        </span>
+                    </div>
+                    <div class="inspector__where">
+                        {{ 'form.layout.position' | translate: {section: sections[selection!.section]?.labelIT, row: field.row + 1} }}
+                    </div>
+
+                    <div class="inspector__label">
+                        {{ 'form.layout.width-on' | translate: {device: (deviceLabelKey(currentDevice) | translate)} }}:
+                        <strong>{{ 'form.layout.width' | translate: {width: displayWidth(selection!.section, field)} }}</strong>
+                    </div>
+                    <div class="width-picker" role="group" [attr.aria-label]="'form.layout.resize-field-tooltip' | translate">
+                        <button *ngFor="let c of columnArray; let k = index"
+                                type="button"
+                                class="width-picker__cell"
+                                [class.width-picker__cell--on]="k < displayWidth(selection!.section, field)"
+                                [disabled]="k + 1 > maxWidth(selection!.section, field)"
+                                [attr.aria-label]="'form.layout.width-cell' | translate: {width: k + 1}"
+                                [attr.aria-pressed]="k + 1 === displayWidth(selection!.section, field)"
+                                [title]="'form.layout.width-cell' | translate: {width: k + 1}"
+                                (click)="setFieldWidth(selection!.section, field, k + 1)"></button>
+                    </div>
+
+                    <mat-checkbox class="inspector__apply-all" [checked]="applyAllDevices"
+                                  (change)="applyAllDevices = $event.checked">
+                        {{ 'form.layout.apply-all' | translate }}
+                    </mat-checkbox>
+                    <div class="inspector__note">{{ 'form.layout.apply-all-hint' | translate }}</div>
+
+                    <div class="inspector__label">{{ 'form.layout.other-devices' | translate }}</div>
+                    <ul class="inspector__devices">
+                        <li *ngFor="let d of otherDeviceWidths(selection!.section, field.componentId)">
+                            <mat-icon>{{ getDeviceIcon(d.device) }}</mat-icon>
+                            <span>{{ deviceLabelKey(d.device) | translate }}</span>
+                            <strong *ngIf="d.width !== null">{{ 'form.layout.width' | translate: {width: d.width} }}</strong>
+                            <em *ngIf="d.width === null">{{ 'form.layout.not-placed' | translate }}</em>
+                        </li>
+                    </ul>
+
+                    <button mat-stroked-button type="button" class="inspector__remove"
+                            (click)="removeFieldAt(selection!.section, field)">
+                        <mat-icon>close</mat-icon>
+                        {{ 'form.layout.remove-field' | translate }}
+                    </button>
+                </ng-container>
+                <ng-template #noSelection>
+                    <p class="inspector__empty">{{ 'form.layout.no-selection' | translate }}</p>
+                </ng-template>
+            </section>
+
+            <!-- Campi disponibili -->
+            <section class="palette zs-scrollbar">
+                <div class="layout-editor__panel-title">
+                    {{ 'form.layout.available-fields' | translate }} · {{ allComponents.length }}
+                    <span class="palette__in-use">{{ 'form.layout.in-use-count' | translate: {count: paletteInUse} }}</span>
                 </div>
-            </div>
+                <div class="palette__search">
+                    <mat-icon>search</mat-icon>
+                    <input type="search"
+                           [value]="fieldSearch"
+                           (input)="fieldSearch = $any($event.target).value"
+                           [placeholder]="'form.layout.search-placeholder' | translate"
+                           [attr.aria-label]="'form.layout.search-placeholder' | translate"/>
+                    <button *ngIf="fieldSearch" type="button" class="palette__clear"
+                            [attr.aria-label]="'form.layout.clear-search' | translate"
+                            (click)="fieldSearch = ''">
+                        <mat-icon>close</mat-icon>
+                    </button>
+                </div>
+
+                <div cdkDropList
+                     id="availableList"
+                     [cdkDropListData]="paletteEntries"
+                     [cdkDropListConnectedTo]="getConnectedDropLists()"
+                     cdkDropListSortingDisabled
+                     (cdkDropListDropped)="dropAvailable($event)"
+                     class="available-list">
+                    <div class="palette-item"
+                         *ngFor="let entry of paletteEntries; trackBy: trackByEntry"
+                         cdkDrag
+                         [cdkDragData]="entry.component"
+                         [cdkDragDisabled]="entry.state === 'here'"
+                         [class.palette-item--here]="entry.state === 'here'"
+                         [class.palette-item--selected]="entry.state === 'here' && selection?.componentId === entry.component.id"
+                         [attr.tabindex]="entry.state === 'here' ? 0 : null"
+                         [attr.role]="entry.state === 'here' ? 'button' : null"
+                         (click)="focusPlaced(entry)"
+                         (keydown.enter)="focusPlaced(entry)">
+                        <mat-icon class="palette-item__grip">{{ entry.state === 'here' ? 'check_circle' : 'drag_indicator' }}</mat-icon>
+                        <mat-icon class="palette-item__type">{{ componentIcon(entry.component) }}</mat-icon>
+                        <span class="palette-item__name" [title]="entry.component.name">{{ entry.component.name }}</span>
+                        <ng-container [ngSwitch]="entry.state">
+                            <span *ngSwitchCase="'here'" class="palette-item__state"
+                                  matTooltip="{{ 'form.layout.state.here' | translate }}">
+                                {{ 'form.layout.state.here-chip' | translate }}
+                            </span>
+                            <span *ngSwitchCase="'other'" class="chip chip--other"
+                                  matTooltip="{{ 'form.layout.state.other' | translate: {section: sections[entry.section!]?.labelIT} }}">
+                                {{ 'form.layout.state.other-chip' | translate }}
+                            </span>
+                            <span *ngSwitchDefault class="chip chip--new">{{ 'form.layout.state.new' | translate }}</span>
+                        </ng-container>
+                    </div>
+                    <p *ngIf="!paletteEntries.length" class="palette__empty">{{ 'form.layout.no-results' | translate }}</p>
+                </div>
+            </section>
         </aside>
     </form>
 </div>

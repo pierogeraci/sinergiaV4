@@ -395,7 +395,28 @@
         "sm": "Tablet",
         "md": "Laptop",
         "lg": "Desktop"
-      }
+      },
+      "selected-field": "Campo selezionato",
+      "no-selection": "Fai clic su un campo nella tela, o su un campo «in uso» qui sotto, per modificarne la larghezza.",
+      "position": "Sezione {{section}} · riga {{row}}",
+      "width-on": "Larghezza su {{device}}",
+      "width-cell": "{{width}} colonne",
+      "apply-all": "Applica a tutti i dispositivi",
+      "apply-all-hint": "Vale anche dove il campo è già collocato.",
+      "other-devices": "Altri dispositivi",
+      "not-placed": "non collocato",
+      "search-placeholder": "Cerca campo...",
+      "clear-search": "Cancella la ricerca",
+      "in-use-count": "{{count}} in uso",
+      "no-results": "Nessun campo trovato",
+      "state": {
+        "here": "Già nella tela: fai clic per selezionarlo",
+        "here-chip": "in uso",
+        "other": "Collocato su altri dispositivi nella sezione {{section}}: si può aggiungere solo lì",
+        "other-chip": "altri disp.",
+        "new": "nuovo"
+      },
+      "remove-field": "Togli dalla sezione"
     },
     "group": {
       "title": "GRUPPO",
@@ -690,6 +711,8 @@
     }
   },
   "outcome": {
+    "LAYOUT_GRID_APPLY_PARTIAL": "Su alcuni dispositivi la larghezza non entra nella riga.",
+    "LAYOUT_FIELD_OTHER_SECTION": "Il campo è già in un'altra sezione (altro dispositivo).",
     "LAYOUT_GRID_NO_SPACE": "Non c'è spazio sufficiente nella riga di destinazione.",
     "LAYOUT_GRID_COLLISION": "Il campo si sovrappone a un altro campo della riga.",
     "LAYOUT_GRID_OUT_OF_RANGE": "La larghezza deve restare fra 1 e 12 colonne.",

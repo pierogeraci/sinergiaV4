@@ -665,6 +665,8 @@
     }
   },
   "outcome": {
+    "LAYOUT_GRID_APPLY_PARTIAL": "On some devices the width does not fit in the row.",
+    "LAYOUT_FIELD_OTHER_SECTION": "The field is already in another section (other device).",
     "LAYOUT_GRID_NO_SPACE": "There is not enough space in the target row.",
     "LAYOUT_GRID_COLLISION": "The field overlaps another field in the row.",
     "LAYOUT_GRID_OUT_OF_RANGE": "The width must stay between 1 and 12 columns.",

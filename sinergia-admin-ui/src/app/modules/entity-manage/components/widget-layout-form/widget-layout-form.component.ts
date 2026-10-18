@@ -2,7 +2,7 @@ import {ChangeDetectorRef, Component, HostListener, OnDestroy, OnInit} from '@an
 import {FormBuilder, FormGroup, Validators} from '@angular/forms';
 import {Observable} from 'rxjs';
 import {map} from 'rxjs/operators';
-import {CdkDragDrop, moveItemInArray} from '@angular/cdk/drag-drop';
+import {CdkDragDrop} from '@angular/cdk/drag-drop';
 import {
   WidgetInsertNewAccordionComponent
 } from "./components/widget-insert-new-accordion/widget-insert-new-accordion.component";
@@ -16,8 +16,8 @@ import {HttpLayoutService} from "../../services/http-layout.service";
 import {ManageEntityMenuService} from "../../services/manage-entity-menu.service";
 import {SnackbarService} from "../../../shared/components/widget-snackbar/services/snackbar.service";
 import {
-  fieldsInRow, getRows, GRID_COLUMNS, GridErrorCode, insertField, moveToRow, nextRow, normalizeRows, removeField,
-  resizeField
+  fieldsInRow, getRows, GRID_COLUMNS, GridErrorCode, insertField, LAYOUT_DEVICES, moveToRow, nextRow, normalizeRows,
+  removeField, resizeField, setSpan, widthOf
 } from "../../utils/layout-grid";
 import {
   WidgetConfirmDialogComponent
@@ -37,6 +37,36 @@ interface FieldSelection {
 /** Anteprima di un ridimensionamento in corso con il mouse */
 interface ResizePreview extends FieldSelection {
     endingCol: number;
+}
+
+/**
+ * Stato di un campo nel pannello dei campi disponibili, per il dispositivo selezionato:
+ * - here: già nella tela (non trascinabile, un clic lo seleziona);
+ * - other: collocato solo su altri dispositivi (si può aggiungere, ma solo nella stessa sezione: D6);
+ * - new: non collocato su nessun dispositivo.
+ */
+export type PaletteState = 'here' | 'other' | 'new';
+
+export interface PaletteEntry {
+    component: IComponents;
+    state: PaletteState;
+    /** Sezione in cui il campo è collocato (su qualsiasi dispositivo), se c'è */
+    section: number | null;
+    /** Dispositivi su cui il campo è collocato */
+    devices: LayoutDevice[];
+}
+
+/** Larghezza del campo selezionato su un altro dispositivo (null = non collocato in questa sezione) */
+export interface DeviceWidth {
+    device: LayoutDevice;
+    width: number | null;
+}
+
+interface PaletteCache {
+    key: unknown[];
+    all: PaletteEntry[];
+    entries: PaletteEntry[];
+    inUse: number;
 }
 
 /** Larghezza della tela per dispositivo: un valore dentro la fascia di finestra del Client (D1) */
@@ -81,6 +111,15 @@ export class WidgetLayoutFormComponent implements OnInit, OnDestroy, HasUnsavedC
     /** Ridimensionamento in corso: mostrato sulla tela, salvato nello store solo al rilascio */
     resizePreview: ResizePreview | null = null;
     private stopResize: (() => void) | null = null;
+
+    /** Testo della ricerca nei campi disponibili */
+    fieldSearch = '';
+
+    /** Le modifiche di larghezza valgono anche sugli altri dispositivi dove il campo è collocato */
+    applyAllDevices = false;
+
+    /** Elenco del pannello, ricalcolato solo quando cambiano sezioni, dispositivo, ricerca o componenti */
+    private paletteCache: PaletteCache | null = null;
 
     /**
      * Constructor layout form
@@ -177,7 +216,14 @@ export class WidgetLayoutFormComponent implements OnInit, OnDestroy, HasUnsavedC
     /** Ctrl/Cmd+Z annulla, Ctrl/Cmd+Shift+Z o Ctrl+Y ripete (non dentro i campi di testo) */
     @HostListener('document:keydown', ['$event'])
     onKeydown(event: KeyboardEvent): void {
-        if (!(event.ctrlKey || event.metaKey) || this.isTextInput(event.target)) {
+        if (this.isTextInput(event.target)) {
+            return;
+        }
+        if (event.key === 'Escape' && this.selection && !this._matDialog.openDialogs.length) {
+            this.selection = null;
+            return;
+        }
+        if (!(event.ctrlKey || event.metaKey)) {
             return;
         }
         const key = event.key.toLowerCase();
@@ -256,10 +302,13 @@ export class WidgetLayoutFormComponent implements OnInit, OnDestroy, HasUnsavedC
     }
 
 
-    /** Cambia dispositivo attivo */
+    /** Cambia dispositivo attivo; la selezione resta se il campo è collocato anche lì, nella stessa sezione */
     setDevice(device: string) {
         this.selectedDevice = device;
-        this.selection = null;
+        const selection = this.selection;
+        if (selection && !this.deviceFields(selection.section).some(f => f.componentId === selection.componentId)) {
+            this.selection = null;
+        }
     }
 
     /** Posizione del campo nella griglia CSS della riga (con l'eventuale ridimensionamento in corso) */
@@ -444,12 +493,146 @@ export class WidgetLayoutFormComponent implements OnInit, OnDestroy, HasUnsavedC
 
     /** Ridimensiona un campo (aumenta/diminuisce la colonna finale) */
     resizeField(sectionIndex: number, fieldRef: any, delta: number): void {
-        const result = resizeField(this.deviceFields(sectionIndex), fieldRef, fieldRef.endingCol + delta);
+        this.setFieldWidth(sectionIndex, fieldRef, widthOf(fieldRef) + delta);
+    }
+
+    /**
+     * Imposta la larghezza di un campo tenendo ferma la colonna iniziale. Con «applica a tutti i dispositivi»
+     * la stessa larghezza va anche dove il campo è collocato nella stessa sezione su altri dispositivi;
+     * dove non entra resta invariata e viene segnalato. Un solo passo di annulla.
+     */
+    setFieldWidth(sectionIndex: number, field: IAccordionComponent, width: number): void {
+        const section = this.sections[sectionIndex];
+        if (!section || width === widthOf(field)) {
+            return;
+        }
+        const result = setSpan(this.deviceFields(sectionIndex), field, field.startingCol, field.startingCol + width - 1);
         if (!result.ok) {
             this.notifyGridError(result.error);
             return;
         }
-        this.applyFields({[sectionIndex]: result.fields});
+        const change: Partial<EditorSection> = {[this.currentDevice]: normalizeRows(result.fields)};
+        let skipped = false;
+        if (this.applyAllDevices) {
+            LAYOUT_DEVICES.filter(device => device !== this.currentDevice).forEach(device => {
+                const fields = section[device] ?? [];
+                const other = fields.find(f => f.componentId === field.componentId);
+                if (!other || widthOf(other) === width) {
+                    return;
+                }
+                // prima con la stessa colonna iniziale, poi con la stessa colonna finale (campi allineati a destra)
+                let applied = setSpan(fields, other, other.startingCol, other.startingCol + width - 1);
+                if (!applied.ok) {
+                    applied = setSpan(fields, other, other.endingCol - width + 1, other.endingCol);
+                }
+                if (applied.ok) {
+                    change[device] = normalizeRows(applied.fields);
+                } else {
+                    skipped = true;
+                }
+            });
+        }
+        this.store.updateSections({[sectionIndex]: change});
+        this.cdRef.detectChanges();
+        if (skipped) {
+            this._snackbarSrv.viewNotice('info', 'LAYOUT_GRID_APPLY_PARTIAL');
+        }
+    }
+
+    /** Campo selezionato nel dispositivo corrente */
+    get selectedField(): IAccordionComponent | null {
+        const selection = this.selection;
+        return selection
+            ? this.deviceFields(selection.section).find(f => f.componentId === selection.componentId) ?? null
+            : null;
+    }
+
+    /** Larghezza massima del campo senza spostarne l'inizio né sovrapporsi al campo successivo della riga */
+    maxWidth(sectionIndex: number, field: IAccordionComponent): number {
+        const nextStart = fieldsInRow(this.deviceFields(sectionIndex), field.row)
+            .filter(f => f.componentId !== field.componentId && f.startingCol > field.startingCol)
+            .reduce((min, f) => Math.min(min, f.startingCol), GRID_COLUMNS + 1);
+        return nextStart - field.startingCol;
+    }
+
+    /** Larghezza del campo selezionato sugli altri dispositivi, nella stessa sezione */
+    otherDeviceWidths(sectionIndex: number, componentId: string): DeviceWidth[] {
+        const section = this.sections[sectionIndex];
+        return LAYOUT_DEVICES.filter(device => device !== this.currentDevice).map(device => {
+            const field = (section?.[device] ?? []).find(f => f.componentId === componentId);
+            return {device, width: field ? widthOf(field) : null};
+        });
+    }
+
+    /** Chiave di traduzione del nome di un dispositivo */
+    deviceLabelKey(device: LayoutDevice): string {
+        const key = Object.keys(this.devices).find(k => this.devices[k] === device);
+        return 'form.layout.device.' + key;
+    }
+
+    /** Campi disponibili filtrati dalla ricerca, con il loro stato */
+    get paletteEntries(): PaletteEntry[] {
+        return this.palette().entries;
+    }
+
+    /** Campi disponibili già collocati sul dispositivo corrente */
+    get paletteInUse(): number {
+        return this.palette().inUse;
+    }
+
+    private palette(): PaletteCache {
+        const key = [this.sections, this.currentDevice, this.fieldSearch, this.allComponents];
+        if (this.paletteCache && this.paletteCache.key.every((value, i) => value === key[i])) {
+            return this.paletteCache;
+        }
+        const placed = new Map<string, {section: number; devices: Set<LayoutDevice>}>();
+        this.sections.forEach((section, si) => LAYOUT_DEVICES.forEach(device => (section[device] ?? []).forEach(f => {
+            const entry = placed.get(f.componentId) ?? {section: si, devices: new Set<LayoutDevice>()};
+            entry.devices.add(device);
+            placed.set(f.componentId, entry);
+        })));
+
+        const all = this.allComponents.map((component): PaletteEntry => {
+            const where = placed.get(component.id);
+            const devices = where ? LAYOUT_DEVICES.filter(d => where.devices.has(d)) : [];
+            const state: PaletteState = devices.includes(this.currentDevice) ? 'here' : devices.length ? 'other' : 'new';
+            return {component, state, section: where?.section ?? null, devices};
+        });
+        const query = this.fieldSearch.trim().toLowerCase();
+        const entries = query
+            ? all.filter(e => [e.component.name, e.component.subName, e.component.enLabel]
+                .some(text => (text ?? '').toLowerCase().includes(query)))
+            : all;
+        this.paletteCache = {key, all, entries, inUse: all.filter(e => e.state === 'here').length};
+        return this.paletteCache;
+    }
+
+    /** Icona del tipo di un componente disponibile */
+    componentIcon(component: IComponents): string {
+        if (component.structuredProperties) {
+            return 'account_tree';
+        }
+        return component.content ? 'inventory_2' : 'text_fields';
+    }
+
+    /** Clic su un campo già nella tela: lo seleziona e lo porta in vista */
+    focusPlaced(entry: PaletteEntry): void {
+        if (entry.state !== 'here') {
+            return;
+        }
+        const section = this.sections.findIndex(s => (s[this.currentDevice] ?? []).some(f => f.componentId === entry.component.id));
+        if (section < 0) {
+            return;
+        }
+        this.selection = {section, componentId: entry.component.id};
+        this.cdRef.detectChanges();
+        const element = document.querySelector<HTMLElement>(`[data-field="${section}:${CSS.escape(entry.component.id)}"]`);
+        element?.scrollIntoView({block: 'nearest', behavior: 'smooth'});
+        element?.focus({preventScroll: true});
+    }
+
+    trackByEntry(index: number, entry: PaletteEntry): string {
+        return entry.component.id;
     }
 
     /** Icona del dispositivo */
@@ -653,6 +836,15 @@ export class WidgetLayoutFormComponent implements OnInit, OnDestroy, HasUnsavedC
 
         if (event.previousContainer.id === 'availableList') {
             const component = event.item.data;
+            const placed = this.palette().all.find(e => e.component.id === component.id);
+            if (placed?.state === 'here') {
+                return;
+            }
+            // D6: un campo collocato su un altro dispositivo può entrare solo nella sua sezione
+            if (placed?.state === 'other' && placed.section !== section) {
+                this._snackbarSrv.viewNotice('error', 'LAYOUT_FIELD_OTHER_SECTION');
+                return;
+            }
             const result = insertField<IAccordionComponent>(current, {
                 id: null,
                 componentId: component.id,
@@ -712,7 +904,6 @@ export class WidgetLayoutFormComponent implements OnInit, OnDestroy, HasUnsavedC
      */
     dropAvailable(event: CdkDragDrop<any[]>) {
         if (event.previousContainer === event.container) {
-            moveItemInArray(event.container.data, event.previousIndex, event.currentIndex);
             return;
         }
         const source = this.sourceSection(event.previousContainer.id);

@@ -110,15 +110,19 @@ $grid-gap: 8px;
     color: $muted;
   }
 
-  &__palette {
-    width: 260px;
+  &__panel {
+    width: 280px;
     flex-shrink: 0;
     border-left: 1px solid $line;
-    overflow: auto;
-    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
   }
 
-  &__palette-title {
+  &__panel-title {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
     font-size: 11px;
     letter-spacing: 0.5px;
     text-transform: uppercase;
@@ -356,7 +360,219 @@ $grid-gap: 8px;
   font-size: 12px;
 }
 
+// Etichetta compatta
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 7px;
+  border-radius: 10px;
+  background: #eef0f6;
+  color: $ink;
+  font-size: 11px;
+  font-weight: 400;
+  white-space: nowrap;
+
+  mat-icon {
+    font-size: 13px;
+    width: 13px;
+    height: 13px;
+  }
+
+  &--new {
+    background: #fdeee7;
+    color: #b8471b;
+  }
+
+  &--other {
+    background: #e6f0fb;
+    color: #1f5a96;
+  }
+}
+
+// Campo selezionato
+.inspector {
+  padding: 14px;
+  border-bottom: 1px solid $line;
+  flex-shrink: 0;
+  font-size: 12px;
+
+  &__name {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 15px;
+    font-weight: 500;
+    color: $ink;
+    word-break: break-word;
+  }
+
+  &__where {
+    color: $muted;
+    margin: 2px 0 10px;
+  }
+
+  &__label {
+    margin: 10px 0 4px;
+    color: $ink;
+  }
+
+  &__apply-all {
+    margin-top: 8px;
+    font-size: 12px;
+  }
+
+  &__note {
+    color: $muted;
+    font-size: 11px;
+    line-height: 1.35;
+    margin-left: 4px;
+  }
+
+  &__devices {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+
+    li {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 2px 0;
+
+      mat-icon {
+        font-size: 16px;
+        width: 16px;
+        height: 16px;
+        color: #9a9fb0;
+      }
+
+      span {
+        flex: 1;
+      }
+
+      em {
+        color: $muted;
+      }
+    }
+  }
+
+  &__remove {
+    margin-top: 12px;
+    width: 100%;
+  }
+
+  &__empty {
+    margin: 0;
+    color: $muted;
+    line-height: 1.4;
+  }
+}
+
+// Larghezza a celle: una cella per colonna
+.width-picker {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 2px;
+
+  &__cell {
+    height: 18px;
+    padding: 0;
+    border: 0;
+    border-radius: 2px;
+    background: #e4e7f0;
+    cursor: pointer;
+
+    &--on {
+      background: $ink;
+    }
+
+    &:hover:not(:disabled) {
+      outline: 2px solid $accent;
+      outline-offset: -2px;
+    }
+
+    &:focus-visible {
+      outline: 2px solid $accent;
+      outline-offset: 1px;
+    }
+
+    &:disabled {
+      cursor: not-allowed;
+      background: repeating-linear-gradient(45deg, #eceef3, #eceef3 3px, #f7f8fb 3px, #f7f8fb 6px);
+    }
+  }
+}
+
 // Campi disponibili
+.palette {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 14px;
+
+  &__in-use {
+    margin-left: auto;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+
+  &__search {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    border: 1px solid #d9dce3;
+    border-radius: 4px;
+    padding: 2px 6px 2px 8px;
+    margin-bottom: 8px;
+    background: #fff;
+
+    &:focus-within {
+      border-color: $ink;
+    }
+
+    > mat-icon {
+      font-size: 18px;
+      width: 18px;
+      height: 18px;
+      color: #888;
+    }
+
+    input {
+      flex: 1;
+      min-width: 0;
+      border: 0;
+      outline: none;
+      padding: 5px 0;
+      font-size: 13px;
+      background: transparent;
+    }
+  }
+
+  &__clear {
+    display: inline-flex;
+    padding: 2px;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    color: #888;
+
+    mat-icon {
+      font-size: 16px;
+      width: 16px;
+      height: 16px;
+    }
+  }
+
+  &__empty {
+    margin: 8px 0;
+    color: $muted;
+    font-size: 12px;
+    text-align: center;
+  }
+}
+
 .available-list {
   min-height: 40px;
   display: flex;
@@ -375,11 +591,46 @@ $grid-gap: 8px;
   font-size: 13px;
   cursor: grab;
 
-  &__grip {
+  mat-icon {
+    flex-shrink: 0;
     font-size: 16px;
     width: 16px;
     height: 16px;
     color: #9a9fb0;
+  }
+
+  &__name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__state {
+    font-size: 11px;
+    color: $muted;
+  }
+
+  &--here {
+    cursor: pointer;
+    background: #f7f8fb;
+    color: #7a7f92;
+
+    .palette-item__grip {
+      color: #3b8a5a;
+    }
+
+    &:hover,
+    &:focus-visible {
+      border-color: $ink;
+      outline: none;
+    }
+  }
+
+  &--selected {
+    border-color: $accent;
+    color: $ink;
   }
 }
 

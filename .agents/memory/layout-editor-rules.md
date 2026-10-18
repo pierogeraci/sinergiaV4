@@ -16,3 +16,9 @@ Regole approvate (contratto Admin→Client invariato, nessuno Step 9):
 **How to apply:** i prossimi step (griglia pura, store, canvas, pannello, salvataggio, allineamento planner/Client) devono rispettare queste regole; cambiarle richiede l'estensione del contratto (DTO, sync, SQL, aggiornamento Rocky). L'utente chiede gli step uno alla volta.
 
 Nota tela: `_admin-ui.scss` dà a ogni `.cdk-drop-list` bordo tratteggiato e padding globali; nella tela vanno azzerati localmente, altrimenti le guide delle 12 colonne non si allineano.
+
+Pannello (scelte dello Step 4, da mantenere coerenti):
+- «Applica a tutti i dispositivi» è un'opzione che vale per le modifiche di larghezza successive, solo dove il campo è già collocato nella stessa sezione; dove non entra resta invariato con avviso. Un solo passo di annulla.
+- Stati dei campi disponibili: in uso (sul dispositivo corrente, non trascinabile, clic = seleziona), altri disp. (aggiungibile solo nella propria sezione, D6), nuovo.
+- L'elenco del pannello è legato a un `cdkDropList`: deve restare lo stesso array finché non cambia qualcosa (cache), altrimenti `*ngFor` ricrea gli elementi a ogni change detection e il trascinamento si interrompe.
+- Lo snackbar dell'Admin tronca i messaggi oltre ~55 caratteri con «…»: i testi `outcome.*` vanno tenuti brevi.
