@@ -14,3 +14,5 @@ Regole approvate (contratto Admin→Client invariato, nessuno Step 9):
 **Why:** l'utente ha confermato i default che preservano il comportamento attuale ed evitano migrazioni di schema.
 
 **How to apply:** i prossimi step (griglia pura, store, canvas, pannello, salvataggio, allineamento planner/Client) devono rispettare queste regole; cambiarle richiede l'estensione del contratto (DTO, sync, SQL, aggiornamento Rocky). L'utente chiede gli step uno alla volta.
+
+Nota tela: `_admin-ui.scss` dà a ogni `.cdk-drop-list` bordo tratteggiato e padding globali; nella tela vanno azzerati localmente, altrimenti le guide delle 12 colonne non si allineano.

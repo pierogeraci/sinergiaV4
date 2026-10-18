@@ -1,176 +1,409 @@
+// Editor visuale dei layout: intestazione, tela al centro, campi disponibili a destra.
+
+$ink: #32385a;
+$line: #e1e3ea;
+$muted: #6b7083;
+$accent: #e8622c;
+$stage-bg: #eceef3;
+$grid-gap: 8px;
+
 :host {
   display: block;
   box-sizing: border-box;
-  max-height:calc(100vh - 122px);
+  height: calc(100vh - 122px);
 }
 
-/* Se usi una classe già presente nel template */
-.zs-height-container {
-  height:100vh;
-  box-sizing: border-box;
-  overflow: auto;
-}
-
-/* Contenitore principale (non sovrascrive bootstrap) */
-.container-fluid {
-  width: 100%;
-  padding-right: 1rem;
-  padding-left: 1rem;
-}
-
-/* Header della griglia con numeri colonna */
-.grid-header {
+.layout-editor {
   display: flex;
-  width: 100%;
-  margin-bottom: 0.5rem;
+  flex-direction: column;
+  height: 100%;
+  background: #fff;
+  margin-left: 0.5rem;
 
-  > div {
-    flex: 1 1 0;
-    text-align: center;
+  &__header {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 12px 20px;
+    border-bottom: 1px solid $line;
+  }
+
+  &__title {
+    flex: 1;
+    min-width: 240px;
+  }
+
+  &__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
     font-size: 12px;
-    font-weight: 500;
-    color: #555;
-    border: 1px solid #ddd;
-    padding: 2px 0;
-    background: #f9f9f9;
-    box-sizing: border-box;
+    color: $muted;
+  }
+
+  &__status {
+    padding: 1px 8px;
+    border-radius: 10px;
+    background: #e4e7f0;
+    color: $ink;
+    font-size: 11px;
+
+    &--dirty {
+      background: #fde6db;
+      color: #a3401a;
+    }
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  &__icon-btn {
+    min-width: 44px;
+    padding: 0 8px;
+
+    mat-icon {
+      margin: 0;
+    }
+  }
+
+  &__body {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+  }
+
+  &__stage {
+    flex: 1;
+    min-width: 0;
+    overflow: auto;
+    background: $stage-bg;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+
+  &__name {
+    width: 100%;
+    max-width: 600px;
+    align-self: flex-start;
+  }
+
+  &__stage-bar {
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  &__hint {
+    font-size: 12px;
+    color: $muted;
+  }
+
+  &__palette {
+    width: 260px;
+    flex-shrink: 0;
+    border-left: 1px solid $line;
+    overflow: auto;
+    padding: 14px;
+  }
+
+  &__palette-title {
+    font-size: 11px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    color: $muted;
+    margin-bottom: 8px;
   }
 }
 
-/* Selettore dispositivi */
-.device-selector {
-  margin-bottom: 1rem;
+// Selettore dispositivi
+.device-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
 
-  button {
-    //border: 1px solid #ccc;
-    //border-radius: 6px;
-    ////background: #fff;
-    //transition: all 0.15s;
-    //padding: 6px 10px;
-    //display: inline-flex;
-    //align-items: center;
+.device-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border: 2px solid transparent;
+  border-radius: 4px;
+  font-weight: 500;
+  font-size: 13px;
+  letter-spacing: 0.5px;
+  color: $ink;
+  cursor: pointer;
 
-    &.active {
-    //  background: #1976d2;
-    //  color: #fff;
-      border-color: red;//#1976d2;
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+  }
+
+  &--active {
+    border-color: $ink;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $accent;
+    outline-offset: 2px;
+  }
+}
+
+// Tela: simula la larghezza della finestra del Client per il dispositivo selezionato
+.canvas {
+  max-width: 100%;
+  background: #fff;
+  border-radius: 6px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  padding: 16px;
+  transition: width 0.15s ease;
+
+  &__sections {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-bottom: 14px;
+  }
+}
+
+.section-card {
+  border: 1px solid $line;
+  border-radius: 6px;
+  background: #fff;
+
+  &__header {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 4px 6px 4px 2px;
+    background: #f6f7fb;
+    border-bottom: 1px solid $line;
+    border-radius: 6px 6px 0 0;
+  }
+
+  &__handle {
+    cursor: grab;
+  }
+
+  &__title {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 8px;
+    overflow: hidden;
+
+    span {
+      color: $muted;
+      font-size: 12px;
+    }
+  }
+
+  &__body {
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+}
+
+// Le liste CDK hanno uno stile globale (bordo tratteggiato, padding): qui la tela disegna le proprie guide
+.grid-row,
+.canvas__sections,
+.available-list {
+  border: 0;
+  padding: 0;
+  background: none;
+}
+
+// Riga della griglia: 12 colonne, i campi usano grid-column con le colonne reali
+.grid-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: $grid-gap;
+  min-height: 56px;
+
+  &__guide {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: $grid-gap;
+    pointer-events: none;
+
+    span {
+      background: rgba(50, 56, 90, 0.04);
+      border-radius: 2px;
     }
   }
 }
 
-/* Accordion */
-mat-expansion-panel {
-  margin-bottom: 10px;
-  width: 100%;
+.field-box {
+  position: relative;
+  grid-row: 1;
+  min-width: 0;
+  height: 56px;
+  box-sizing: border-box;
+  padding: 7px 10px 6px;
+  background: #fff;
+  border: 1px solid #cfd3dc;
+  border-bottom: 2px solid #8a90a8;
+  border-radius: 4px;
+  cursor: pointer;
 
-  mat-expansion-panel-header {
+  &:focus-visible {
+    outline: 2px solid $ink;
+    outline-offset: 1px;
+  }
+
+  &--selected {
+    border-color: $accent;
+    box-shadow: 0 0 0 2px rgba(232, 98, 44, 0.35);
+  }
+
+  &__label {
+    font-size: 12px;
+    color: #333;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  &__type {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 2px;
+    font-size: 11px;
+    color: #9a9fb0;
+    white-space: nowrap;
+    overflow: hidden;
+
+    mat-icon {
+      font-size: 14px;
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+    }
+  }
+
+  &__width {
+    margin-left: auto;
+    color: $ink;
+  }
+
+  &__remove {
+    position: absolute;
+    top: -14px;
+    right: -14px;
+    transform: scale(0.75);
     background: #fff;
-    border-bottom: 1px solid #eee;
-    mat-panel-title { font-weight: 600; }
+    border: 1px solid $line;
+  }
+
+  &__handle {
+    position: absolute;
+    top: 50%;
+    right: -8px;
+    margin-top: -12px;
+    display: grid;
+    place-items: center;
+    width: 16px;
+    height: 24px;
+    background: #fff;
+    border: 1px solid $accent;
+    border-radius: 4px;
+    color: $accent;
+    cursor: ew-resize;
+    touch-action: none;
+
+    mat-icon {
+      font-size: 16px;
+      width: 16px;
+      height: 16px;
+    }
+
+    &:focus-visible {
+      outline: 2px solid $accent;
+      outline-offset: 1px;
+    }
   }
 }
 
-/* Wrapper delle colonne dei field:
-   non impostare width:100% qui, lascia gestire Bootstrap */
-.field-wrapper {
-  padding: 0.25rem;
-  box-sizing: border-box;
+.new-row-drop {
+  border: 1px dashed #b9bfd0;
+  border-radius: 4px;
+  padding: 8px;
+  text-align: center;
+  color: #888;
+  font-size: 12px;
 }
 
-/* Card dei campi */
-.field-card {
-  border-radius: 8px;
-  border: 1px solid #e0e0e0;
-  box-shadow: none;
-  transition: transform 0.12s ease;
-  height: 100%;
+// Campi disponibili
+.available-list {
+  min-height: 40px;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  padding: 0.6rem;
-
-  &:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 6px 18px rgba(0,0,0,0.06);
-  }
-
-  strong { display: block; font-size: 14px; }
-  small { font-size: 12px; color: #666; }
+  gap: 4px;
 }
 
-/* Sidebar campi disponibili */
-.sidebar-fields {
-  background: #fafafa;
-  border-left: 1px solid #eee;
-  padding: 0.75rem;
-  min-height: 100%;
-
-  h6 { font-weight: 600; margin-bottom: 0.5rem; }
-
-  mat-list-item {
-    font-size: 13px;
-    padding: 6px 0;
-    cursor: pointer;
-
-    &:hover { background: #eef7ff; }
-  }
-}
-
-/* assicura che le righe bootstrap non abbiano overflow laterale dovuto a padding dei children */
-.row > [class^="col-"] {
-  display: block;
-}
-
-.cdk-drag-preview {
-  background: white;
-  border: 1px solid #ccc;
-  padding: 4px 8px;
+.palette-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border: 1px solid $line;
   border-radius: 4px;
-  box-shadow: 0 2px 6px rgba(0,0,0,0.2);
-}
-
-.cdk-drag-placeholder {
-  opacity: 0.3;
-}
-
-.sidebar-fields mat-list-item {
+  background: #fff;
+  font-size: 13px;
   cursor: grab;
+
+  &__grip {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+    color: #9a9fb0;
+  }
 }
 
-.cdk-drop-list {
-  min-height: 40px;
-  display: block;
-  border: 1px dashed #ccc;
-  padding: 5px;
-  background: #fafafa;
-}
-
-.cdk-drag {
-  cursor: move;
-}
-
+// Drag & drop (CDK)
 .cdk-drag-preview {
   box-sizing: border-box;
   border-radius: 4px;
-  box-shadow: 0 5px 5px -3px rgba(0,0,0,.2),
-  0 8px 10px 1px rgba(0,0,0,.14),
-  0 3px 14px 2px rgba(0,0,0,.12);
+  background: #fff;
+  box-shadow: 0 5px 5px -3px rgba(0, 0, 0, 0.2),
+  0 8px 10px 1px rgba(0, 0, 0, 0.14),
+  0 3px 14px 2px rgba(0, 0, 0, 0.12);
 }
 
 .cdk-drag-placeholder {
-  opacity: 0;
+  opacity: 0.35;
 }
 
-.row-drop {
-  display: flex;
-  flex-wrap: wrap;
-  width: 100%;
-  margin-bottom: 8px;
-
-  // 👇 Questo permette al layout a griglia di funzionare correttamente
-  > .box {
-    padding: 4px;
-  }
+.cdk-drop-list-receiving.new-row-drop,
+.cdk-drop-list-dragging.new-row-drop {
+  border-color: $accent;
+  color: $accent;
 }
 
-
+.cdk-drag-animating,
+.canvas__sections.cdk-drop-list-dragging .section-card:not(.cdk-drag-placeholder) {
+  transition: transform 200ms cubic-bezier(0, 0, 0.2, 1);
+}

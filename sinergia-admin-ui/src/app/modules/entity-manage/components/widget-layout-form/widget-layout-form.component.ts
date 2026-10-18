@@ -1,4 +1,4 @@
-import {ChangeDetectorRef, Component, HostListener, OnInit} from '@angular/core';
+import {ChangeDetectorRef, Component, HostListener, OnDestroy, OnInit} from '@angular/core';
 import {FormBuilder, FormGroup, Validators} from '@angular/forms';
 import {Observable} from 'rxjs';
 import {map} from 'rxjs/operators';
@@ -16,13 +16,31 @@ import {HttpLayoutService} from "../../services/http-layout.service";
 import {ManageEntityMenuService} from "../../services/manage-entity-menu.service";
 import {SnackbarService} from "../../../shared/components/widget-snackbar/services/snackbar.service";
 import {
-  columnClasses, fieldsInRow, getRows, GridErrorCode, insertField, moveToRow, normalizeRows, removeField, resizeField
+  fieldsInRow, getRows, GRID_COLUMNS, GridErrorCode, insertField, moveToRow, nextRow, normalizeRows, removeField,
+  resizeField
 } from "../../utils/layout-grid";
 import {
   WidgetConfirmDialogComponent
 } from "../../../shared/components/widget-confirm-dialog/widget-confirm-dialog.component";
 import {EditorSection, LayoutDevice, LayoutEditorStore} from "./layout-editor.store";
 import {HasUnsavedChanges} from "../../utils/unsaved-changes.guard";
+
+/** Riga di destinazione di un rilascio: una riga esistente o una riga nuova in fondo alla sezione */
+export type DropRow = number | 'new';
+
+/** Campo selezionato nella tela: sezione e componente (gli oggetti campo cambiano a ogni modifica) */
+interface FieldSelection {
+    section: number;
+    componentId: string;
+}
+
+/** Anteprima di un ridimensionamento in corso con il mouse */
+interface ResizePreview extends FieldSelection {
+    endingCol: number;
+}
+
+/** Larghezza della tela per dispositivo: un valore dentro la fascia di finestra del Client (D1) */
+const CANVAS_WIDTH: Record<string, number> = {mobile: 375, tablet: 680, laptop: 900, desktop: 1140};
 
 @Component({
     selector: 'app-widget-layout-form',
@@ -31,7 +49,7 @@ import {HasUnsavedChanges} from "../../utils/unsaved-changes.guard";
     standalone: false,
     providers: [LayoutEditorStore]
 })
-export class WidgetLayoutFormComponent implements OnInit, HasUnsavedChanges {
+export class WidgetLayoutFormComponent implements OnInit, OnDestroy, HasUnsavedChanges {
     layoutForm!: FormGroup;
     layoutObj: ILayout;
     isLoading = false;
@@ -53,9 +71,16 @@ export class WidgetLayoutFormComponent implements OnInit, HasUnsavedChanges {
         lg: '#fff3cd',
     };
 
-    // array colonne per header griglia
-    columnArray = Array.from({length: 12});
+    // colonne della griglia (guida visiva delle righe)
+    columnArray = Array.from({length: GRID_COLUMNS});
     allComponents: IComponents[];
+
+    /** Campo selezionato nella tela */
+    selection: FieldSelection | null = null;
+
+    /** Ridimensionamento in corso: mostrato sulla tela, salvato nello store solo al rilascio */
+    resizePreview: ResizePreview | null = null;
+    private stopResize: (() => void) | null = null;
 
     /**
      * Constructor layout form
@@ -167,12 +192,14 @@ export class WidgetLayoutFormComponent implements OnInit, HasUnsavedChanges {
 
     undo(): void {
         if (this.store.undo()) {
+            this.selection = null;
             this.cdRef.detectChanges();
         }
     }
 
     redo(): void {
         if (this.store.redo()) {
+            this.selection = null;
             this.cdRef.detectChanges();
         }
     }
@@ -184,6 +211,15 @@ export class WidgetLayoutFormComponent implements OnInit, HasUnsavedChanges {
         }
         const tag = element.tagName?.toLowerCase();
         return tag === 'input' || tag === 'textarea' || tag === 'select' || element.isContentEditable === true;
+    }
+
+    ngOnDestroy(): void {
+        this.stopResize?.();
+    }
+
+    /** Larghezza della tela per il dispositivo selezionato */
+    get canvasWidth(): number {
+        return CANVAS_WIDTH[this.currentDevice];
     }
 
     /** Restituisce le chiavi di un oggetto (per ngFor) */
@@ -212,11 +248,8 @@ export class WidgetLayoutFormComponent implements OnInit, HasUnsavedChanges {
         this.sections.forEach((section, ai) => {
             const rows = this.getUniqueRows(section[this.currentDevice]);
             rows.forEach(r => connected.push(`accordion-${ai}-row-${r}`));
-
-            // anche se vuoto, aggiungo la dropzone "0"
-            if (rows.length === 0) {
-                connected.push(`accordion-${ai}-row-0`);
-            }
+            // zona «nuova riga» in fondo a ogni sezione (anche vuota)
+            connected.push(`accordion-${ai}-row-new`);
         });
 
         return connected;
@@ -226,6 +259,140 @@ export class WidgetLayoutFormComponent implements OnInit, HasUnsavedChanges {
     /** Cambia dispositivo attivo */
     setDevice(device: string) {
         this.selectedDevice = device;
+        this.selection = null;
+    }
+
+    /** Posizione del campo nella griglia CSS della riga (con l'eventuale ridimensionamento in corso) */
+    gridColumn(sectionIndex: number, field: IAccordionComponent): string {
+        return `${field.startingCol} / ${this.displayEndingCol(sectionIndex, field) + 1}`;
+    }
+
+    /** Larghezza mostrata del campo, in colonne */
+    displayWidth(sectionIndex: number, field: IAccordionComponent): number {
+        return this.displayEndingCol(sectionIndex, field) - field.startingCol + 1;
+    }
+
+    private displayEndingCol(sectionIndex: number, field: IAccordionComponent): number {
+        const preview = this.resizePreview;
+        return preview && preview.section === sectionIndex && preview.componentId === field.componentId
+            ? preview.endingCol
+            : field.endingCol;
+    }
+
+    isSelected(sectionIndex: number, field: IAccordionComponent): boolean {
+        return this.selection?.section === sectionIndex && this.selection.componentId === field.componentId;
+    }
+
+    selectField(sectionIndex: number, field: IAccordionComponent): void {
+        this.selection = {section: sectionIndex, componentId: field.componentId};
+    }
+
+    /** Icona del tipo di campo */
+    fieldIcon(field: IAccordionComponent): string {
+        if (field.structProperty) {
+            return 'account_tree';
+        }
+        return field.content ? 'inventory_2' : 'text_fields';
+    }
+
+    /** Chiave di traduzione del tipo di campo */
+    fieldTypeKey(field: IAccordionComponent): string {
+        if (field.structProperty) {
+            return 'form.layout.field-type.structure';
+        }
+        return field.content ? 'form.layout.field-type.content' : 'form.layout.field-type.property';
+    }
+
+    /** Toglie un campo dalla sezione per il dispositivo selezionato */
+    removeFieldAt(sectionIndex: number, field: IAccordionComponent): void {
+        const result = removeField(this.deviceFields(sectionIndex), field);
+        if (!result.ok) {
+            return;
+        }
+        if (this.isSelected(sectionIndex, field)) {
+            this.selection = null;
+        }
+        this.applyFields({[sectionIndex]: result.fields});
+    }
+
+    /** Frecce sinistra/destra sulla maniglia: larghezza ±1 colonna */
+    onResizeKey(event: KeyboardEvent, sectionIndex: number, field: IAccordionComponent): void {
+        const delta = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+        if (delta !== 0) {
+            event.preventDefault();
+            event.stopPropagation();
+            this.resizeField(sectionIndex, field, delta);
+        }
+    }
+
+    /**
+     * Ridimensionamento con il mouse dalla maniglia destra del campo: la larghezza segue il puntatore
+     * a scatti di una colonna, solo dentro lo spazio libero della riga. Un solo passo di annulla al rilascio.
+     */
+    startResize(event: PointerEvent, sectionIndex: number, field: IAccordionComponent, rowElement: HTMLElement): void {
+        if (event.button !== 0) {
+            return;
+        }
+        event.preventDefault();
+        event.stopPropagation();
+        this.stopResize?.();
+
+        const columnWidth = rowElement.getBoundingClientRect().width / GRID_COLUMNS;
+        const startX = event.clientX;
+        const fields = this.deviceFields(sectionIndex);
+        this.resizePreview = {section: sectionIndex, componentId: field.componentId, endingCol: field.endingCol};
+
+        const move = (e: PointerEvent) => {
+            const target = field.endingCol + Math.round((e.clientX - startX) / columnWidth);
+            if (target !== this.resizePreview?.endingCol && resizeField(fields, field, target).ok) {
+                this.resizePreview = {section: sectionIndex, componentId: field.componentId, endingCol: target};
+                this.cdRef.detectChanges();
+            }
+        };
+        const end = () => {
+            this.stopResize?.();
+        };
+        document.addEventListener('pointermove', move);
+        document.addEventListener('pointerup', end);
+        document.addEventListener('pointercancel', end);
+
+        this.stopResize = () => {
+            document.removeEventListener('pointermove', move);
+            document.removeEventListener('pointerup', end);
+            document.removeEventListener('pointercancel', end);
+            this.stopResize = null;
+            const preview = this.resizePreview;
+            this.resizePreview = null;
+            if (preview && preview.endingCol !== field.endingCol) {
+                this.resizeField(sectionIndex, field, preview.endingCol - field.endingCol);
+            } else {
+                this.cdRef.detectChanges();
+            }
+        };
+    }
+
+    /** Riordina le sezioni trascinandole dalla maniglia */
+    dropSection(event: CdkDragDrop<readonly EditorSection[]>): void {
+        this.selection = null;
+        this.store.moveSection(event.previousIndex, event.currentIndex);
+    }
+
+    /** Modifica nome ed etichette di una sezione */
+    editSection(index: number): void {
+        const section = this.sections[index];
+        if (!section) {
+            return;
+        }
+        const dialogRef = this._matDialog.open(WidgetInsertNewAccordionComponent, {
+            ...ZW_NEW_ACCORDION_DIALOG_CONFIG,
+            data: {name: section.name, labelIT: section.labelIT, labelEN: section.labelEN}
+        });
+        dialogRef.afterClosed().subscribe(result => {
+            if (result && (result.name !== section.name || result.labelIT !== section.labelIT || result.labelEN !== section.labelEN)) {
+                this.store.updateSections({[index]: {name: result.name, labelIT: result.labelIT, labelEN: result.labelEN}});
+                this.cdRef.detectChanges();
+            }
+        });
     }
 
     /** Aggiunge una sezione (accordion) */
@@ -259,16 +426,19 @@ export class WidgetLayoutFormComponent implements OnInit, HasUnsavedChanges {
 
     /** Rimuove una sezione */
     removeAccordion(index: number): void {
+        this.selection = null;
         this.store.removeSection(index);
     }
 
     /** Sposta sezione su */
     moveAccordionUp(index: number): void {
+        this.selection = null;
         this.store.moveSection(index, index - 1);
     }
 
     /** Sposta sezione giù */
     moveAccordionDown(index: number): void {
+        this.selection = null;
         this.store.moveSection(index, index + 1);
     }
 
@@ -476,9 +646,9 @@ export class WidgetLayoutFormComponent implements OnInit, HasUnsavedChanges {
      * Se l'operazione non è possibile non cambia nulla e viene mostrato il motivo.
      * @param event
      * @param section sezione di destinazione
-     * @param row riga di destinazione
+     * @param row riga di destinazione, oppure 'new' per una riga nuova in fondo alla sezione
      */
-    drop(event: CdkDragDrop<any[]>, section: number, row: number): void {
+    drop(event: CdkDragDrop<any[]>, section: number, row: DropRow): void {
         const current = this.deviceFields(section);
 
         if (event.previousContainer.id === 'availableList') {
@@ -491,6 +661,9 @@ export class WidgetLayoutFormComponent implements OnInit, HasUnsavedChanges {
                 property: component.properties,
                 structProperty: component.structuredProperties
             }, row);
+            if (result.ok) {
+                this.selection = {section, componentId: component.id};
+            }
             if (!result.ok) {
                 this.notifyGridError(result.error);
                 return;
@@ -506,7 +679,8 @@ export class WidgetLayoutFormComponent implements OnInit, HasUnsavedChanges {
         }
 
         if (source === section) {
-            const result = moveToRow(current, field, row, event.currentIndex);
+            const target = row === 'new' ? nextRow(current) : row;
+            const result = moveToRow(current, field, target, row === 'new' ? undefined : event.currentIndex);
             if (!result.ok) {
                 this.notifyGridError(result.error);
                 return;
@@ -517,11 +691,13 @@ export class WidgetLayoutFormComponent implements OnInit, HasUnsavedChanges {
 
         // da un'altra sezione: la riga di origine non ha significato nella destinazione
         const incoming = {...field, row: -1};
-        const result = moveToRow([...current, incoming], incoming, row, event.currentIndex);
+        const target = row === 'new' ? nextRow(current) : row;
+        const result = moveToRow([...current, incoming], incoming, target, row === 'new' ? undefined : event.currentIndex);
         if (!result.ok) {
             this.notifyGridError(result.error);
             return;
         }
+        this.selection = {section, componentId: field.componentId};
         // destinazione e sorgente cambiano insieme: un solo passo di annulla
         this.applyFields({
             [section]: result.fields,
@@ -529,14 +705,6 @@ export class WidgetLayoutFormComponent implements OnInit, HasUnsavedChanges {
         });
     }
 
-    /**
-     * Get column class - col-N / offset-N (Bootstrap 5, offset relativo al campo precedente)
-     * @param rowFields campi della riga, ordinati per colonna
-     * @param index indice del campo nella riga
-     */
-    getColumnClasses(rowFields: any[], index: number): string[] {
-        return columnClasses(rowFields, index);
-    }
 
     /**
      * Rilascio nella palette: toglie il campo dalla sezione per il dispositivo corrente
@@ -565,6 +733,11 @@ export class WidgetLayoutFormComponent implements OnInit, HasUnsavedChanges {
      */
     trackByFn(index: number, item: any): any {
         return item?.id || index;
+    }
+
+    /** I campi di una sezione sono unici per componente (D6) */
+    trackByField(index: number, field: IAccordionComponent): string {
+        return field.componentId;
     }
 
     /**

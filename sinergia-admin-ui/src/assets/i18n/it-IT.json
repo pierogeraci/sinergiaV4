@@ -361,6 +361,29 @@
       "drop-field": "Trascina qui un elemento",
       "undo-tooltip": "Annulla l'ultima modifica (Ctrl+Z)",
       "redo-tooltip": "Ripeti la modifica (Ctrl+Shift+Z)",
+      "edit-accordion-tooltip": "Modifica sezione",
+      "drag-accordion-tooltip": "Trascina per riordinare la sezione",
+      "remove-field-tooltip": "Togli il campo dalla sezione",
+      "resize-field-tooltip": "Trascina o usa le frecce sinistra/destra per cambiare la larghezza",
+      "drop-new-row": "Trascina qui un campo per aggiungerlo a una nuova riga",
+      "add-section": "Aggiungi sezione",
+      "available-fields": "Campi disponibili",
+      "grid-hint": "griglia a 12 colonne",
+      "width": "{{width}}/12",
+      "status-saved": "Salvato",
+      "status-unsaved": "Modifiche non salvate",
+      "status-new": "Nuovo",
+      "field-type": {
+        "property": "Proprietà",
+        "content": "Contenuto",
+        "structure": "Struttura"
+      },
+      "device-hint": {
+        "mobile": "Mobile · finestra sotto i 576 px",
+        "tablet": "Tablet · finestra da 576 a 767 px",
+        "laptop": "Laptop · finestra da 768 a 991 px",
+        "desktop": "Desktop · finestra da 992 px in su"
+      },
       "label": {
         "name": "Nome"
       },
@@ -650,6 +673,7 @@
     },
     "new-accordion": {
       "title": "Inserisci nuovo accordion",
+      "edit-title": "Modifica sezione",
       "name": "Nome",
       "labelIT": "Label It",
       "labelEN": "Label EN",

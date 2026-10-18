@@ -452,6 +452,7 @@
         },
         "new-accordion": {
           "title": "Add new accordion",
+          "edit-title": "Edit section",
           "name": "Name",
           "labelIT": "Label It",
           "labelEN": "Label EN",

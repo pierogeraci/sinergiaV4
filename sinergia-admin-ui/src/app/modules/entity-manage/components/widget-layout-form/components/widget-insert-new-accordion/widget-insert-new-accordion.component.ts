@@ -1,6 +1,13 @@
-import { Component } from '@angular/core';
+import {Component, Inject, Optional} from '@angular/core';
 import {FormBuilder, FormGroup, Validators} from '@angular/forms';
-import {MatDialogRef} from '@angular/material/dialog';
+import {MAT_DIALOG_DATA, MatDialogRef} from '@angular/material/dialog';
+
+/** Valori iniziali quando il dialogo modifica una sezione esistente. */
+export interface AccordionDialogData {
+  name: string;
+  labelIT: string;
+  labelEN: string;
+}
 
 @Component({
   selector: 'app-widget-insert-new-accordion',
@@ -14,6 +21,9 @@ export class WidgetInsertNewAccordionComponent {
    */
   form: FormGroup;
 
+  /** Vero se il dialogo modifica una sezione esistente */
+  readonly editing: boolean;
+
   /**
    * Constructor insert new accordion
    * @param fb - FormBuilder to construct the reactive form.
@@ -21,12 +31,14 @@ export class WidgetInsertNewAccordionComponent {
    */
   constructor(
     private fb: FormBuilder,
-    private dialogRef: MatDialogRef<WidgetInsertNewAccordionComponent>
+    private dialogRef: MatDialogRef<WidgetInsertNewAccordionComponent>,
+    @Optional() @Inject(MAT_DIALOG_DATA) data: AccordionDialogData | null
   ) {
+    this.editing = !!data;
     this.form = this.fb.group({
-      name: ['', Validators.required],
-      labelIT: ['', Validators.required],
-      labelEN: ['', Validators.required]
+      name: [data?.name ?? '', Validators.required],
+      labelIT: [data?.labelIT ?? '', Validators.required],
+      labelEN: [data?.labelEN ?? '', Validators.required]
     });
   }
 
