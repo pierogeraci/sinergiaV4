@@ -494,7 +494,9 @@ export class SinergiaFormComponent implements OnInit, OnChanges, OnDestroy {
       const parentFieldString = this.parentField + '_';
       payload.propertyNameList = !this.assetForm ? properties : properties.replaceAll(parentFieldString,'');
 
-      payload.itemJCRUUID = !!this.data.itemJCRUUID ? this.data.itemJCRUUID : null;
+      // Il form di un nuovo asset appartiene all'entità dell'asset, non all'item ospite: inviare l'id
+      // dell'ospite con la collection dell'asset fa cercare l'item nella collection sbagliata (404).
+      payload.itemJCRUUID = !this.assetForm && !!this.data.itemJCRUUID ? this.data.itemJCRUUID : null;
 
       this._zCommonHttpSrv.getComboPropertiesAvailableValues(payload)
         .subscribe(responce => {
