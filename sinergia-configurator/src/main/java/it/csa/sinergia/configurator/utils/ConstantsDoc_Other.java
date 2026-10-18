@@ -9,7 +9,7 @@ package it.csa.sinergia.configurator.utils;
 public class ConstantsDoc_Other {
 
     /* COMMENTI JAVADOC UTILIZZATI NELLE CLASSI */
-    public static final String DOC_COPYRIGHT = "Copyright (c) HNDIGEE S.r.l. an Humanativa Group Company";
+    public static final String DOC_COPYRIGHT = "Copyright (c) CSA S.c.p.a.";
     public static final String DOC_VERSION = "1.0.0";
 
     public static final String DOC_CLASS_CONST_JDOC = "Utility class that contains the constant variables used in the documentation";

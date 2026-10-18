@@ -57,9 +57,9 @@ export class SinergiaWidgetNewsComponent implements OnInit, OnDestroy {
   // Lifecycle hooks - Angular  (fine)
 
   /**
-   * Method that redirect to link Humanativa
+   * Method that redirect to the CSA website
    */
   gotoNews(): void {
-    window.open('https://humanativaspa.it/hn-digee/', '_blank');
+    window.open('https://www.csadocuments.com/', '_blank');
   }
 }

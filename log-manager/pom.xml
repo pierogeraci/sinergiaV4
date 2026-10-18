@@ -317,7 +317,7 @@
 
     </profiles>
 
-    <!--Humanativa Zoon  Artifactory repositories -->
+    <!-- Artifactory repositories -->
     <distributionManagement>
 
         <snapshotRepository>

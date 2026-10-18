@@ -86,4 +86,4 @@ Su Linux/macOS sostituire il bind dei log con `-v $(pwd)/logs:/app/logs`.
 - Variabili d’ambiente non applicate: confermare `SPRING_PROFILES_ACTIVE` e i valori attesi nel log di avvio.
 
 ## Licenza e stato
-Progetto interno Humanativa per piattaforma ZOON. Stato: attivo.
+Progetto interno CSA S.c.p.a. per la piattaforma Sinergia. Stato: attivo.

@@ -65,7 +65,7 @@ public class SwaggerConfig {
                                 + "Logging invariato: evitare dati sensibili nei collaudi.")
                         .license(new License()
                                 .name(ConstantsDoc.OTHER_AUTHOR)
-                                .url("https://humanativaspa.it/")
+                                .url("https://www.csadocuments.com/")
                         )
                 )
                 .servers(java.util.List.of(new io.swagger.v3.oas.models.servers.Server()

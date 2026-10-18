@@ -87,7 +87,7 @@ export class SinergiaAuthenticationComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * Open in _blanck privacy-policy page of Humanativa s.p.a.
+   * Open in _blanck privacy-policy page of CSA S.c.p.a.
    */
   doViewPrivacy(): void {
     window.open('https://www.csadocuments.com/privacy-policy/', '_blank');

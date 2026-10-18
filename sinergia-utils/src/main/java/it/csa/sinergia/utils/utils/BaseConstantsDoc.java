@@ -6,7 +6,7 @@ package it.csa.sinergia.utils.utils;
 public interface BaseConstantsDoc {
 
     // ── Autori e meta ──────────────────────────────────────────────────
-    String OTHER_AUTHOR          = "Humanativa Group";
+    String OTHER_AUTHOR          = "CSA S.c.p.a.";
     String OTHER_CONSTRUCTOR     = "Constructor";
     String TODO_FAB              = "TODO: add documentation";
 

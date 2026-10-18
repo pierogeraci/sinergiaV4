@@ -35,7 +35,7 @@ public class SwaggerConfig {
                         .description(ConstantsSwagger.SWAGGER_DES)
                         .license(new License()
                                 .name("Author")
-                                .url("https://humanativaspa.it/")
+                                .url("https://www.csadocuments.com/")
                         )
                 )
                 .externalDocs(new ExternalDocumentation()
