@@ -1,0 +1,91 @@
+root@srv-linuxpg:/tmp/sinergia-rocky-aggiornamento# sudo systemctl list-units 'sinergia-test-*' --no-pager | cat
+  UNIT                                        LOAD   ACTIVE SUB     DESCRIPTION
+  sinergia-test-admin-ui.service              loaded active running Sinergia test - admin-ui
+  sinergia-test-business-central.service      loaded active running Sinergia test - business-central
+  sinergia-test-client-ui.service             loaded active running Sinergia test - client-ui
+  sinergia-test-communicator.service          loaded active running Sinergia test - communicator
+  sinergia-test-kie.service                   loaded active running Sinergia test - kie
+  sinergia-test-log-manager.service           loaded active running Sinergia test - log-manager
+  sinergia-test-mongo.service                 loaded active running Sinergia test - mongo
+  sinergia-test-postgres.service              loaded active running Sinergia test - postgres
+  sinergia-test-sinergia-api.service          loaded active running Sinergia test - sinergia-api
+  sinergia-test-sinergia-client.service       loaded active running Sinergia test - sinergia-client
+  sinergia-test-sinergia-configurator.service loaded active running Sinergia test - sinergia-configurator
+  sinergia-test-sinergia-core.service         loaded active running Sinergia test - sinergia-core
+  sinergia-test-sinergia-engine.service       loaded active running Sinergia test - sinergia-engine
+  sinergia-test-sinergia-entity.service       loaded active running Sinergia test - sinergia-entity
+  sinergia-test-sinergia-user-manager.service loaded active running Sinergia test - sinergia-user-manager
+
+Legend: LOAD   → Reflects whether the unit definition was properly loaded.
+        ACTIVE → The high-level unit activation state, i.e. generalization of SUB.
+        SUB    → The low-level unit activation state, values depend on unit type.
+
+15 loaded units listed. Pass --all to see loaded but inactive units, too.
+To show all installed unit files use 'systemctl list-unit-files'.
+root@srv-linuxpg:/tmp/sinergia-rocky-aggiornamento# for s in sinergia-engine sinergia-core sinergia-client sinergia-entity; do
+  echo "=== $s"; sudo journalctl -u sinergia-test-$s --since "-20 min" --no-pager | grep -iE "ERROR|Exception|500" | tail -15 | cut -c1-300
+done
+=== sinergia-engine
+Oct 18 19:54:56 srv-linuxpg.csaricerche.internal sinergia-test-sinergia-engine[1646676]: 2026-10-18T19:54:56.500+02:00 DEBUG 1646676 --- [sinergia-engine] [0.1-8085-exec-3] org.mongodb.driver.connection            : Checkout started for connection to 127.0.0.1:37017
+Oct 18 19:54:56 srv-linuxpg.csaricerche.internal sinergia-test-sinergia-engine[1646676]: 2026-10-18T19:54:56.500+02:00 DEBUG 1646676 --- [sinergia-engine] [0.1-8085-exec-3] org.mongodb.driver.connection            : Connection checked out: address=127.0.0.1:37017, driver-generated ID=4, duration=0 m
+Oct 18 19:54:56 srv-linuxpg.csaricerche.internal sinergia-test-sinergia-engine[1646676]: 2026-10-18T19:54:56.500+02:00 DEBUG 1646676 --- [sinergia-engine] [0.1-8085-exec-3] org.mongodb.driver.protocol.command      : Command "find" started on database "master" using a connection with driver-generated
+Oct 18 19:54:56 srv-linuxpg.csaricerche.internal sinergia-test-sinergia-engine[1646676]: 2026-10-18T19:54:56.500+02:00 DEBUG 1646676 --- [sinergia-engine] [0.1-8085-exec-3] org.mongodb.driver.protocol.command      : Command "find" succeeded on database "master" in 0.337272 ms using a connection with
+Oct 18 19:54:56 srv-linuxpg.csaricerche.internal sinergia-test-sinergia-engine[1646676]: 2026-10-18T19:54:56.500+02:00 DEBUG 1646676 --- [sinergia-engine] [0.1-8085-exec-3] org.mongodb.driver.operation             : Received batch of 1 documents with cursorId 0 from server 127.0.0.1:37017
+Oct 18 19:54:56 srv-linuxpg.csaricerche.internal sinergia-test-sinergia-engine[1646676]: 2026-10-18T19:54:56.500+02:00 DEBUG 1646676 --- [sinergia-engine] [0.1-8085-exec-3] org.mongodb.driver.connection            : Connection checked in: address=127.0.0.1:37017, driver-generated ID=4
+Oct 18 19:54:56 srv-linuxpg.csaricerche.internal sinergia-test-sinergia-engine[1646676]: 2026-10-18T19:54:56.500+02:00  INFO 1646676 --- [sinergia-engine] [0.1-8085-exec-3] i.c.s.e.i.persistence.MongoDbAdapter     : Document found with _id: 6ace34bfcd0b4178dd55bc12 in collection: ProfileCollection
+Oct 18 19:54:56 srv-linuxpg.csaricerche.internal sinergia-test-sinergia-engine[1646676]: 2026-10-18T19:54:56.500+02:00 DEBUG 1646676 --- [sinergia-engine] [0.1-8085-exec-3] org.mongodb.driver.cluster               : Server selection started for operation with ID 16416. Selector: ReadPreferenceServer
+Oct 18 19:54:56 srv-linuxpg.csaricerche.internal sinergia-test-sinergia-engine[1646676]: 2026-10-18T19:54:56.500+02:00 DEBUG 1646676 --- [sinergia-engine] [0.1-8085-exec-3] org.mongodb.driver.cluster               : Server selection succeeded for operation with ID 16416. Selected server: 127.0.0.1:3
+Oct 18 19:54:56 srv-linuxpg.csaricerche.internal sinergia-test-sinergia-engine[1646676]: 2026-10-18T19:54:56.500+02:00 DEBUG 1646676 --- [sinergia-engine] [0.1-8085-exec-3] org.mongodb.driver.connection            : Checkout started for connection to 127.0.0.1:37017
+Oct 18 19:54:56 srv-linuxpg.csaricerche.internal sinergia-test-sinergia-engine[1646676]: 2026-10-18T19:54:56.500+02:00 DEBUG 1646676 --- [sinergia-engine] [0.1-8085-exec-3] org.mongodb.driver.connection            : Connection checked out: address=127.0.0.1:37017, driver-generated ID=4, duration=0 m
+Oct 18 19:54:56 srv-linuxpg.csaricerche.internal sinergia-test-sinergia-engine[1646676]: 2026-10-18T19:54:56.500+02:00 DEBUG 1646676 --- [sinergia-engine] [0.1-8085-exec-3] org.mongodb.driver.protocol.command      : Command "find" started on database "master" using a connection with driver-generated
+Oct 18 19:54:56 srv-linuxpg.csaricerche.internal sinergia-test-sinergia-engine[1646676]: 2026-10-18T19:54:56.500+02:00 DEBUG 1646676 --- [sinergia-engine] [0.1-8085-exec-3] org.mongodb.driver.protocol.command      : Command "find" succeeded on database "master" in 0.222004 ms using a connection with
+Oct 18 19:54:56 srv-linuxpg.csaricerche.internal sinergia-test-sinergia-engine[1646676]: 2026-10-18T19:54:56.500+02:00 DEBUG 1646676 --- [sinergia-engine] [0.1-8085-exec-3] org.mongodb.driver.operation             : Received batch of 1 documents with cursorId 0 from server 127.0.0.1:37017
+Oct 18 19:54:56 srv-linuxpg.csaricerche.internal sinergia-test-sinergia-engine[1646676]: 2026-10-18T19:54:56.500+02:00 DEBUG 1646676 --- [sinergia-engine] [0.1-8085-exec-3] org.mongodb.driver.connection            : Connection checked in: address=127.0.0.1:37017, driver-generated ID=4
+=== sinergia-core
+Oct 18 19:53:57 srv-linuxpg.csaricerche.internal sinergia-test-sinergia-core[1647302]: 2026-10-18 19:53:57.090 ERROR [sinergia-core,d20b3baaf115bcb0,519e1d2f252fbdc1] 1647302 --- [0.1-8088-exec-3] i.c.s.core.exceptions.ExceptionHandling  : {"status":404,"error":"Not Found","message":"RESOURCE_ITEM_N
+Oct 18 19:53:57 srv-linuxpg.csaricerche.internal sinergia-test-sinergia-core[1647302]: it.csa.sinergia.utils.exceptions.NotFoundException: {"status":404,"error":"Not Found","message":"RESOURCE_ITEM_NOT_FOUND"}
+Oct 18 19:53:57 srv-linuxpg.csaricerche.internal sinergia-test-sinergia-core[1647302]:         at org.springframework.security.web.access.ExceptionTranslationFilter.doFilter(ExceptionTranslationFilter.java:122) ~[spring-security-web-5.6.2.jar!/:5.6.2]
+Oct 18 19:53:57 srv-linuxpg.csaricerche.internal sinergia-test-sinergia-core[1647302]:         at org.springframework.security.web.access.ExceptionTranslationFilter.doFilter(ExceptionTranslationFilter.java:116) ~[spring-security-web-5.6.2.jar!/:5.6.2]
+Oct 18 19:53:57 srv-linuxpg.csaricerche.internal sinergia-test-sinergia-core[1647302]:         at org.apache.catalina.valves.ErrorReportValve.invoke(ErrorReportValve.java:92) ~[tomcat-embed-core-9.0.60.jar!/:na]
+Oct 18 19:53:57 srv-linuxpg.csaricerche.internal sinergia-test-sinergia-core[1647302]: 2026-10-18 19:53:57.133 ERROR [sinergia-core,1a26f85a83b5afc1,0d0d6e13e20dbc1a] 1647302 --- [.1-8088-exec-10] i.c.s.core.exceptions.ExceptionHandling  : {"status":404,"error":"Not Found","message":"RESOURCE_ITEM_N
+Oct 18 19:53:57 srv-linuxpg.csaricerche.internal sinergia-test-sinergia-core[1647302]: it.csa.sinergia.utils.exceptions.NotFoundException: {"status":404,"error":"Not Found","message":"RESOURCE_ITEM_NOT_FOUND"}
+Oct 18 19:53:57 srv-linuxpg.csaricerche.internal sinergia-test-sinergia-core[1647302]:         at org.springframework.security.web.access.ExceptionTranslationFilter.doFilter(ExceptionTranslationFilter.java:122) ~[spring-security-web-5.6.2.jar!/:5.6.2]
+Oct 18 19:53:57 srv-linuxpg.csaricerche.internal sinergia-test-sinergia-core[1647302]:         at org.springframework.security.web.access.ExceptionTranslationFilter.doFilter(ExceptionTranslationFilter.java:116) ~[spring-security-web-5.6.2.jar!/:5.6.2]
+Oct 18 19:53:57 srv-linuxpg.csaricerche.internal sinergia-test-sinergia-core[1647302]:         at org.apache.catalina.valves.ErrorReportValve.invoke(ErrorReportValve.java:92) ~[tomcat-embed-core-9.0.60.jar!/:na]
+Oct 18 19:53:57 srv-linuxpg.csaricerche.internal sinergia-test-sinergia-core[1647302]: 2026-10-18 19:53:57.175 ERROR [sinergia-core,7a3c3db56f1a2654,8a61cd64ac9f97da] 1647302 --- [0.1-8088-exec-5] i.c.s.core.exceptions.ExceptionHandling  : {"status":404,"error":"Not Found","message":"RESOURCE_ITEM_N
+Oct 18 19:53:57 srv-linuxpg.csaricerche.internal sinergia-test-sinergia-core[1647302]: it.csa.sinergia.utils.exceptions.NotFoundException: {"status":404,"error":"Not Found","message":"RESOURCE_ITEM_NOT_FOUND"}
+Oct 18 19:53:57 srv-linuxpg.csaricerche.internal sinergia-test-sinergia-core[1647302]:         at org.springframework.security.web.access.ExceptionTranslationFilter.doFilter(ExceptionTranslationFilter.java:122) ~[spring-security-web-5.6.2.jar!/:5.6.2]
+Oct 18 19:53:57 srv-linuxpg.csaricerche.internal sinergia-test-sinergia-core[1647302]:         at org.springframework.security.web.access.ExceptionTranslationFilter.doFilter(ExceptionTranslationFilter.java:116) ~[spring-security-web-5.6.2.jar!/:5.6.2]
+Oct 18 19:53:57 srv-linuxpg.csaricerche.internal sinergia-test-sinergia-core[1647302]:         at org.apache.catalina.valves.ErrorReportValve.invoke(ErrorReportValve.java:92) ~[tomcat-embed-core-9.0.60.jar!/:na]
+=== sinergia-client
+Oct 18 19:53:57 srv-linuxpg.csaricerche.internal sinergia-test-sinergia-client[1647904]: 2026-10-18 19:53:57.093 ERROR [sinergia-client,d20b3baaf115bcb0,d20b3baaf115bcb0] 1647904 --- [0.1-8083-exec-8] i.c.s.c.exceptions.ExceptionHandling     : {"status":404,"error":"Not Found","message":"{\"status\"
+Oct 18 19:53:57 srv-linuxpg.csaricerche.internal sinergia-test-sinergia-client[1647904]: it.csa.sinergia.utils.exceptions.NotFoundException: {"status":404,"error":"Not Found","message":"{\"status\":404,\"error\":\"Not Found\",\"message\":\"RESOURCE_ITEM_NOT_FOUND\"}"}
+Oct 18 19:53:57 srv-linuxpg.csaricerche.internal sinergia-test-sinergia-client[1647904]:         at org.springframework.security.web.access.ExceptionTranslationFilter.doFilter(ExceptionTranslationFilter.java:122) ~[spring-security-web-5.6.2.jar!/:5.6.2]
+Oct 18 19:53:57 srv-linuxpg.csaricerche.internal sinergia-test-sinergia-client[1647904]:         at org.springframework.security.web.access.ExceptionTranslationFilter.doFilter(ExceptionTranslationFilter.java:116) ~[spring-security-web-5.6.2.jar!/:5.6.2]
+Oct 18 19:53:57 srv-linuxpg.csaricerche.internal sinergia-test-sinergia-client[1647904]:         at org.apache.catalina.valves.ErrorReportValve.invoke(ErrorReportValve.java:92) ~[tomcat-embed-core-9.0.60.jar!/:na]
+Oct 18 19:53:57 srv-linuxpg.csaricerche.internal sinergia-test-sinergia-client[1647904]: 2026-10-18 19:53:57.136 ERROR [sinergia-client,1a26f85a83b5afc1,1a26f85a83b5afc1] 1647904 --- [0.1-8083-exec-2] i.c.s.c.exceptions.ExceptionHandling     : {"status":404,"error":"Not Found","message":"{\"status\"
+Oct 18 19:53:57 srv-linuxpg.csaricerche.internal sinergia-test-sinergia-client[1647904]: it.csa.sinergia.utils.exceptions.NotFoundException: {"status":404,"error":"Not Found","message":"{\"status\":404,\"error\":\"Not Found\",\"message\":\"RESOURCE_ITEM_NOT_FOUND\"}"}
+Oct 18 19:53:57 srv-linuxpg.csaricerche.internal sinergia-test-sinergia-client[1647904]:         at org.springframework.security.web.access.ExceptionTranslationFilter.doFilter(ExceptionTranslationFilter.java:122) ~[spring-security-web-5.6.2.jar!/:5.6.2]
+Oct 18 19:53:57 srv-linuxpg.csaricerche.internal sinergia-test-sinergia-client[1647904]:         at org.springframework.security.web.access.ExceptionTranslationFilter.doFilter(ExceptionTranslationFilter.java:116) ~[spring-security-web-5.6.2.jar!/:5.6.2]
+Oct 18 19:53:57 srv-linuxpg.csaricerche.internal sinergia-test-sinergia-client[1647904]:         at org.apache.catalina.valves.ErrorReportValve.invoke(ErrorReportValve.java:92) ~[tomcat-embed-core-9.0.60.jar!/:na]
+Oct 18 19:53:57 srv-linuxpg.csaricerche.internal sinergia-test-sinergia-client[1647904]: 2026-10-18 19:53:57.179 ERROR [sinergia-client,7a3c3db56f1a2654,7a3c3db56f1a2654] 1647904 --- [.1-8083-exec-10] i.c.s.c.exceptions.ExceptionHandling     : {"status":404,"error":"Not Found","message":"{\"status\"
+Oct 18 19:53:57 srv-linuxpg.csaricerche.internal sinergia-test-sinergia-client[1647904]: it.csa.sinergia.utils.exceptions.NotFoundException: {"status":404,"error":"Not Found","message":"{\"status\":404,\"error\":\"Not Found\",\"message\":\"RESOURCE_ITEM_NOT_FOUND\"}"}
+Oct 18 19:53:57 srv-linuxpg.csaricerche.internal sinergia-test-sinergia-client[1647904]:         at org.springframework.security.web.access.ExceptionTranslationFilter.doFilter(ExceptionTranslationFilter.java:122) ~[spring-security-web-5.6.2.jar!/:5.6.2]
+Oct 18 19:53:57 srv-linuxpg.csaricerche.internal sinergia-test-sinergia-client[1647904]:         at org.springframework.security.web.access.ExceptionTranslationFilter.doFilter(ExceptionTranslationFilter.java:116) ~[spring-security-web-5.6.2.jar!/:5.6.2]
+Oct 18 19:53:57 srv-linuxpg.csaricerche.internal sinergia-test-sinergia-client[1647904]:         at org.apache.catalina.valves.ErrorReportValve.invoke(ErrorReportValve.java:92) ~[tomcat-embed-core-9.0.60.jar!/:na]
+=== sinergia-entity
+Oct 18 19:53:57 srv-linuxpg.csaricerche.internal sinergia-test-sinergia-entity[1646201]: 2026-10-18 19:53:57.087 ERROR [sinergia-entity,d20b3baaf115bcb0,3e7cef1b55c79c65] 1646201 --- [0.1-8084-exec-9] i.c.s.e.exceptions.ExceptionHandling     : RESOURCE_ITEM_NOT_FOUND
+Oct 18 19:53:57 srv-linuxpg.csaricerche.internal sinergia-test-sinergia-entity[1646201]: it.csa.sinergia.utils.exceptions.NotFoundException: RESOURCE_ITEM_NOT_FOUND
+Oct 18 19:53:57 srv-linuxpg.csaricerche.internal sinergia-test-sinergia-entity[1646201]:         at org.springframework.security.web.access.ExceptionTranslationFilter.doFilter(ExceptionTranslationFilter.java:122) ~[spring-security-web-5.6.2.jar!/:5.6.2]
+Oct 18 19:53:57 srv-linuxpg.csaricerche.internal sinergia-test-sinergia-entity[1646201]:         at org.springframework.security.web.access.ExceptionTranslationFilter.doFilter(ExceptionTranslationFilter.java:116) ~[spring-security-web-5.6.2.jar!/:5.6.2]
+Oct 18 19:53:57 srv-linuxpg.csaricerche.internal sinergia-test-sinergia-entity[1646201]:         at org.apache.catalina.valves.ErrorReportValve.invoke(ErrorReportValve.java:92) ~[tomcat-embed-core-9.0.60.jar!/:na]
+Oct 18 19:53:57 srv-linuxpg.csaricerche.internal sinergia-test-sinergia-entity[1646201]: 2026-10-18 19:53:57.129 ERROR [sinergia-entity,1a26f85a83b5afc1,e5e2dd7d0149aba0] 1646201 --- [0.1-8084-exec-5] i.c.s.e.exceptions.ExceptionHandling     : RESOURCE_ITEM_NOT_FOUND
+Oct 18 19:53:57 srv-linuxpg.csaricerche.internal sinergia-test-sinergia-entity[1646201]: it.csa.sinergia.utils.exceptions.NotFoundException: RESOURCE_ITEM_NOT_FOUND
+Oct 18 19:53:57 srv-linuxpg.csaricerche.internal sinergia-test-sinergia-entity[1646201]:         at org.springframework.security.web.access.ExceptionTranslationFilter.doFilter(ExceptionTranslationFilter.java:122) ~[spring-security-web-5.6.2.jar!/:5.6.2]
+Oct 18 19:53:57 srv-linuxpg.csaricerche.internal sinergia-test-sinergia-entity[1646201]:         at org.springframework.security.web.access.ExceptionTranslationFilter.doFilter(ExceptionTranslationFilter.java:116) ~[spring-security-web-5.6.2.jar!/:5.6.2]
+Oct 18 19:53:57 srv-linuxpg.csaricerche.internal sinergia-test-sinergia-entity[1646201]:         at org.apache.catalina.valves.ErrorReportValve.invoke(ErrorReportValve.java:92) ~[tomcat-embed-core-9.0.60.jar!/:na]
+Oct 18 19:53:57 srv-linuxpg.csaricerche.internal sinergia-test-sinergia-entity[1646201]: 2026-10-18 19:53:57.172 ERROR [sinergia-entity,7a3c3db56f1a2654,9f75940ab6a93315] 1646201 --- [0.1-8084-exec-2] i.c.s.e.exceptions.ExceptionHandling     : RESOURCE_ITEM_NOT_FOUND
+Oct 18 19:53:57 srv-linuxpg.csaricerche.internal sinergia-test-sinergia-entity[1646201]: it.csa.sinergia.utils.exceptions.NotFoundException: RESOURCE_ITEM_NOT_FOUND
+Oct 18 19:53:57 srv-linuxpg.csaricerche.internal sinergia-test-sinergia-entity[1646201]:         at org.springframework.security.web.access.ExceptionTranslationFilter.doFilter(ExceptionTranslationFilter.java:122) ~[spring-security-web-5.6.2.jar!/:5.6.2]
+Oct 18 19:53:57 srv-linuxpg.csaricerche.internal sinergia-test-sinergia-entity[1646201]:         at org.springframework.security.web.access.ExceptionTranslationFilter.doFilter(ExceptionTranslationFilter.java:116) ~[spring-security-web-5.6.2.jar!/:5.6.2]
+Oct 18 19:53:57 srv-linuxpg.csaricerche.internal sinergia-test-sinergia-entity[1646201]:         at org.apache.catalina.valves.ErrorReportValve.invoke(ErrorReportValve.java:92) ~[tomcat-embed-core-9.0.60.jar!/:na]
