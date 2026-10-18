@@ -1,0 +1,39 @@
+sudo journalctl -u sinergia-test-sinergia-entity --since "-10 min" --no-pager \
+  | grep -vE "^\s+at " | grep -iE "sync|ERROR|fieldset|layout" | cut -c60-320 | tail -20
+sudo journalctl -u sinergia-test-sinergia-engine --since "-10 min" --no-pager \
+  | grep -vE "mongodb.driver|^\s+at " | grep -iE "ERROR|Event" | cut -c60-320 | tail -15
+est-sinergia-entity[1646201]: 2026-10-18 20:10:38.220 ERROR [sinergia-entity,fd109cfbde6e9664,ab777ea5a2f3ad44] 1646201 --- [0.1-8084-exec-2] i.c.s.e.exceptions.ExceptionHandling     : RESOURCE_ITEM_NOT_FOUND
+est-sinergia-entity[1646201]:         at org.springframework.security.web.context.request.async.WebAsyncManagerIntegrationFilter.doFilterInternal(WebAsyncManagerIntegrationFilter.java:55) ~[spring-security-web-5.6.2.jar!/:5.6.2]
+est-sinergia-entity[1646201]:         at org.apache.catalina.valves.ErrorReportValve.invoke(ErrorReportValve.java:92) ~[tomcat-embed-core-9.0.60.jar!/:na]
+est-sinergia-entity[1646201]: 2026-10-18 20:10:38.257 ERROR [sinergia-entity,f3d28367d588a082,dc23402c2c52ca7c] 1646201 --- [0.1-8084-exec-3] i.c.s.e.exceptions.ExceptionHandling     : RESOURCE_ITEM_NOT_FOUND
+est-sinergia-entity[1646201]:         at org.springframework.security.web.context.request.async.WebAsyncManagerIntegrationFilter.doFilterInternal(WebAsyncManagerIntegrationFilter.java:55) ~[spring-security-web-5.6.2.jar!/:5.6.2]
+est-sinergia-entity[1646201]:         at org.apache.catalina.valves.ErrorReportValve.invoke(ErrorReportValve.java:92) ~[tomcat-embed-core-9.0.60.jar!/:na]
+est-sinergia-entity[1646201]: 2026-10-18 20:10:38.296 ERROR [sinergia-entity,58067ea9f3806a9a,9eaf668623d0b7d5] 1646201 --- [0.1-8084-exec-9] i.c.s.e.exceptions.ExceptionHandling     : RESOURCE_ITEM_NOT_FOUND
+est-sinergia-entity[1646201]:         at org.springframework.security.web.context.request.async.WebAsyncManagerIntegrationFilter.doFilterInternal(WebAsyncManagerIntegrationFilter.java:55) ~[spring-security-web-5.6.2.jar!/:5.6.2]
+est-sinergia-entity[1646201]:         at org.apache.catalina.valves.ErrorReportValve.invoke(ErrorReportValve.java:92) ~[tomcat-embed-core-9.0.60.jar!/:na]
+est-sinergia-entity[1646201]: 2026-10-18 20:10:38.336 ERROR [sinergia-entity,74b88a60340a88d5,4757560b419aed03] 1646201 --- [0.1-8084-exec-1] i.c.s.e.exceptions.ExceptionHandling     : RESOURCE_ITEM_NOT_FOUND
+est-sinergia-entity[1646201]:         at org.springframework.security.web.context.request.async.WebAsyncManagerIntegrationFilter.doFilterInternal(WebAsyncManagerIntegrationFilter.java:55) ~[spring-security-web-5.6.2.jar!/:5.6.2]
+est-sinergia-entity[1646201]:         at org.apache.catalina.valves.ErrorReportValve.invoke(ErrorReportValve.java:92) ~[tomcat-embed-core-9.0.60.jar!/:na]
+est-sinergia-entity[1646201]: 2026-10-18 20:10:38.377 ERROR [sinergia-entity,c444252033c12eb8,ae5853aa753df213] 1646201 --- [0.1-8084-exec-5] i.c.s.e.exceptions.ExceptionHandling     : RESOURCE_ITEM_NOT_FOUND
+est-sinergia-entity[1646201]:         at org.springframework.security.web.context.request.async.WebAsyncManagerIntegrationFilter.doFilterInternal(WebAsyncManagerIntegrationFilter.java:55) ~[spring-security-web-5.6.2.jar!/:5.6.2]
+est-sinergia-entity[1646201]:         at org.apache.catalina.valves.ErrorReportValve.invoke(ErrorReportValve.java:92) ~[tomcat-embed-core-9.0.60.jar!/:na]
+est-sinergia-entity[1646201]: 2026-10-18 20:12:22.136  INFO [sinergia-entity,dca892fccba5c8c4,dca892fccba5c8c4] 1646201 --- [0.1-8084-exec-8] i.c.s.entity.aop.aspect.LogAspect        : Request ResponseEntity it.csa.sinergia.entity.controllers.SyncController.syn
+est-sinergia-entity[1646201]: 2026-10-18 20:12:22.137  INFO [sinergia-entity,dca892fccba5c8c4,dca892fccba5c8c4] 1646201 --- [0.1-8084-exec-8] i.c.s.entity.aop.aspect.LogAspect        : Parametri Request [{"layout":{"accordions":[{"labelIt":"Dati","devices":{"ta
+est-sinergia-entity[1646201]: 2026-10-18 20:12:22.152  WARN [sinergia-entity,dca892fccba5c8c4,dca892fccba5c8c4] 1646201 --- [0.1-8084-exec-8] i.c.s.entity.services.SyncServiceImpl    : syncSinergiaEntityCustom: mapEntity fallito per 'project' (entità engine-nat
+est-sinergia-entity[1646201]: 2026-10-18 20:12:22.228  INFO [sinergia-entity,dca892fccba5c8c4,dca892fccba5c8c4] 1646201 --- [0.1-8084-exec-8] i.c.s.entity.services.SyncServiceImpl    : syncEngineEntityComponents: creati fieldset e 24 proprietà, 5 asset per 'pro
+est-sinergia-entity[1646201]: 2026-10-18 20:12:22.228  INFO [sinergia-entity,dca892fccba5c8c4,dca892fccba5c8c4] 1646201 --- [0.1-8084-exec-8] .a.a.MethodInvocationProceedingJoinPoint : Esecuzione di execution(ResponseEntity it.csa.sinergia.entity.controllers.Sy
+est-sinergia-engine[1646676]: 2026-10-18T20:12:22.296+02:00  INFO 1646676 --- [sinergia-engine] [0.1-8085-exec-2] i.c.s.e.i.persistence.MongoDbAdapter     : Entity saved successfully in collection: Events
+est-sinergia-engine[1646676]: 2026-10-18T20:12:22.301+02:00  INFO 1646676 --- [sinergia-engine] [0.1-8085-exec-2] i.c.s.e.i.persistence.MongoDbAdapter     : Entity saved successfully in collection: Events
+est-sinergia-engine[1646676]: 2026-10-18T20:12:22.308+02:00  INFO 1646676 --- [sinergia-engine] [0.1-8085-exec-2] i.c.s.e.i.persistence.MongoDbAdapter     : Entity saved successfully in collection: Events
+est-sinergia-engine[1646676]: 2026-10-18T20:12:22.313+02:00  INFO 1646676 --- [sinergia-engine] [0.1-8085-exec-2] i.c.s.e.i.persistence.MongoDbAdapter     : Entity saved successfully in collection: Events
+est-sinergia-engine[1646676]: 2026-10-18T20:12:22.318+02:00  INFO 1646676 --- [sinergia-engine] [0.1-8085-exec-2] i.c.s.e.i.persistence.MongoDbAdapter     : Entity saved successfully in collection: Events
+est-sinergia-engine[1646676]: 2026-10-18T20:12:22.322+02:00  INFO 1646676 --- [sinergia-engine] [0.1-8085-exec-2] i.c.s.e.i.persistence.MongoDbAdapter     : Entity saved successfully in collection: Events
+est-sinergia-engine[1646676]: 2026-10-18T20:12:22.327+02:00  INFO 1646676 --- [sinergia-engine] [0.1-8085-exec-2] i.c.s.e.i.persistence.MongoDbAdapter     : Entity saved successfully in collection: Events
+est-sinergia-engine[1646676]: 2026-10-18T20:12:22.331+02:00  INFO 1646676 --- [sinergia-engine] [0.1-8085-exec-2] i.c.s.e.i.persistence.MongoDbAdapter     : Entity saved successfully in collection: Events
+est-sinergia-engine[1646676]: 2026-10-18T20:12:22.337+02:00  INFO 1646676 --- [sinergia-engine] [0.1-8085-exec-2] i.c.s.e.i.persistence.MongoDbAdapter     : Entity saved successfully in collection: Events
+est-sinergia-engine[1646676]: 2026-10-18T20:12:22.341+02:00  INFO 1646676 --- [sinergia-engine] [0.1-8085-exec-2] i.c.s.e.i.persistence.MongoDbAdapter     : Entity saved successfully in collection: Events
+est-sinergia-engine[1646676]: 2026-10-18T20:12:22.345+02:00  INFO 1646676 --- [sinergia-engine] [0.1-8085-exec-2] i.c.s.e.i.persistence.MongoDbAdapter     : Entity saved successfully in collection: Events
+est-sinergia-engine[1646676]: 2026-10-18T20:12:22.349+02:00  INFO 1646676 --- [sinergia-engine] [0.1-8085-exec-2] i.c.s.e.i.persistence.MongoDbAdapter     : Entity saved successfully in collection: Events
+est-sinergia-engine[1646676]: 2026-10-18T20:12:22.353+02:00  INFO 1646676 --- [sinergia-engine] [0.1-8085-exec-2] i.c.s.e.i.persistence.MongoDbAdapter     : Entity saved successfully in collection: Events
+est-sinergia-engine[1646676]: 2026-10-18T20:12:22.356+02:00  INFO 1646676 --- [sinergia-engine] [0.1-8085-exec-2] i.c.s.e.i.persistence.MongoDbAdapter     : Entity saved successfully in collection: Events
+est-sinergia-engine[1646676]: 2026-10-18T20:12:22.358+02:00  INFO 1646676 --- [sinergia-engine] [0.1-8085-exec-2] i.c.s.e.i.persistence.MongoDbAdapter     : Entity saved successfully in collection: Events
