@@ -29,3 +29,6 @@ test mirati nonostante una build dell'app riuscita.
 `include`/`files` alle spec selezionate e all'inizializzazione dei test, mantenendo
 la compilazione delle loro dipendenze reali. Non correggere spec estranee solo
 per sbloccare una verifica circoscritta.
+## Eseguire una sola spec pura
+Usare `karma.inheritance.conf.cjs` (ChromeHeadless no-sandbox) con `CHROME_BIN=/repl/tools/bin/chromium`, `--ts-config` su un tsconfig temporaneo che include solo la spec e `--include` sullo stesso file; eliminare il tsconfig temporaneo dopo.
+**Why:** `ng test` standard compila tutte le spec e fallisce fuori dalla spec richiesta.

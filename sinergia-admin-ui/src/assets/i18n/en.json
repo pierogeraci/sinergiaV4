@@ -663,6 +663,9 @@
     }
   },
   "outcome": {
+    "LAYOUT_GRID_NO_SPACE": "There is not enough space in the target row.",
+    "LAYOUT_GRID_COLLISION": "The field overlaps another field in the row.",
+    "LAYOUT_GRID_OUT_OF_RANGE": "The width must stay between 1 and 12 columns.",
     "SUCCESS": "Azione effettuata con successo",
     "PERMISSION_DELETED": "The permission was successfully deleted",
     "PERMISSION_CREATED": "The permission was successfully created",

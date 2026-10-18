@@ -133,7 +133,7 @@
                                             cdkDropList
                                             [id]="'accordion-' + ai + '-row-' + row"
                                             [cdkDropListData]="getFieldsByRow(accordionCtrl.get(devices[selectedDevice])?.value, row)"
-                                            [cdkDropListConnectedTo]="['availableList']"
+                                            [cdkDropListConnectedTo]="getRowConnections()"
                                             (cdkDropListDropped)="drop($event, accordionCtrl, row)"
                                     >
                                         <div
@@ -141,7 +141,7 @@
                                         *ngFor="let field of getFieldsByRow(accordionCtrl.get(devices[selectedDevice])?.value, row); let fi = index; trackBy: trackByFn"
                                         cdkDrag
                                         [cdkDragData]="field"
-                                        [ngClass]="getColumnClasses(field)"
+                                        [ngClass]="getColumnClasses(getFieldsByRow(accordionCtrl.get(devices[selectedDevice])?.value, row), fi)"
                                         [ngStyle]="{ 'background-color': deviceColor[selectedDevice] }">
 
                                         {{ field.componentName }} - {{ field.row }} - {{ field.endingCol }} - {{ field.startingCol }}
@@ -167,7 +167,7 @@
                                             cdkDropList
                                             [id]="'accordion-' + ai + '-row-0'"
                                             [cdkDropListData]="[]"
-                                            [cdkDropListConnectedTo]="['availableList']"
+                                            [cdkDropListConnectedTo]="getRowConnections()"
                                             (cdkDropListDropped)="drop($event, accordionCtrl, 0)">
                                         <span class="placeholder" [ngStyle]="{ 'background-color': deviceColor[selectedDevice] }">{{ 'form.layout.drop-field' | translate}}</span>
                                     </div>

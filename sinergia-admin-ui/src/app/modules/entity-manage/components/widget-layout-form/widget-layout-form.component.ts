@@ -1,6 +1,6 @@
 import {ChangeDetectorRef, Component, OnInit} from '@angular/core';
 import {FormArray, FormBuilder, FormGroup, Validators} from '@angular/forms';
-import {CdkDragDrop, moveItemInArray, transferArrayItem} from '@angular/cdk/drag-drop';
+import {CdkDragDrop, moveItemInArray} from '@angular/cdk/drag-drop';
 import {
   WidgetInsertNewAccordionComponent
 } from "./components/widget-insert-new-accordion/widget-insert-new-accordion.component";
@@ -12,6 +12,10 @@ import {ActivatedRoute, Router} from "@angular/router";
 import {HttpEntityService} from "../../services/http-entity.service";
 import {HttpLayoutService} from "../../services/http-layout.service";
 import {ManageEntityMenuService} from "../../services/manage-entity-menu.service";
+import {SnackbarService} from "../../../shared/components/widget-snackbar/services/snackbar.service";
+import {
+  columnClasses, fieldsInRow, getRows, GridErrorCode, insertField, moveToRow, normalizeRows, removeField, resizeField
+} from "../../utils/layout-grid";
 import {
   WidgetConfirmDialogComponent
 } from "../../../shared/components/widget-confirm-dialog/widget-confirm-dialog.component";
@@ -66,7 +70,8 @@ export class WidgetLayoutFormComponent implements OnInit {
                 private cdRef: ChangeDetectorRef,
                 private _httpEntitySrv: HttpEntityService,
                 private _httpLayoutSrv: HttpLayoutService,
-                private _manageEntityMenuSrv: ManageEntityMenuService
+                private _manageEntityMenuSrv: ManageEntityMenuService,
+                private _snackbarSrv: SnackbarService
     ) {
         // init var
         this.layoutObj = {} as ILayout;
@@ -115,16 +120,19 @@ export class WidgetLayoutFormComponent implements OnInit {
         return Object.keys(obj);
     }
 
-    /** Ritorna le righe uniche da un array di fields */
+    /** Ritorna le righe uniche da un array di fields, in ordine */
     getUniqueRows(fields: any[]): number[] {
-        if (!fields) return [];
-        return Array.from(new Set(fields.map(f => f.row)));
+        return getRows(fields);
     }
 
-    /** Filtra i campi per una riga */
+    /** Campi di una riga, ordinati per colonna iniziale */
     getFieldsByRow(fields: any[], row: number): any[] {
-        if (!fields) return [];
-        return fields.filter(f => f.row === row);
+        return fieldsInRow(fields, row);
+    }
+
+    /** Liste a cui una riga può essere collegata: tutte le righe e la palette */
+    getRowConnections(): string[] {
+        return [...this.getConnectedDropLists(), 'availableList'];
     }
 
     getConnectedDropLists(): string[] {
@@ -217,59 +225,14 @@ export class WidgetLayoutFormComponent implements OnInit {
         }
     }
 
-    /** Aggiunge un campo in una sezione */
-    addField(section: FormGroup): void {
-        const deviceKey = this.devices[this.selectedDevice];
-        const fields = section.get(deviceKey)?.value || [];
-        const newRow = fields.length > 0 ? Math.max(...fields.map((f: any) => f.row)) + 1 : 0;
-
-        fields.push({
-            componentName: 'Nuovo Campo',
-            row: newRow,
-            startingCol: 1,
-            endingCol: 6
-        });
-
-        section.get(deviceKey)?.setValue(fields);
-    }
-
-    /** Rimuove un campo */
-    deleteField(section: FormGroup, fieldIndex: number): void {
-        const deviceKey = this.devices[this.selectedDevice];
-        const fields = section.get(deviceKey)?.value || [];
-        fields.splice(fieldIndex, 1);
-        section.get(deviceKey)?.setValue(fields);
-    }
-
-    /** Ridimensiona un campo (aumenta/diminuisce colonna) */
-  resizeField(section: FormGroup, fieldRef: any, delta: number): void {
-    const deviceKey = this.devices[this.selectedDevice];
-    const fields = (section.get(deviceKey)?.value || []) as any[];
-    // índice absoluto dentro del arreglo completo del device
-    const idx = fields.indexOf(fieldRef);
-    if (idx === -1) return;
-    const field = fields[idx];
-
-
-
-      const newEndingCol = field.endingCol + delta;
-    if (newEndingCol >= field.startingCol && newEndingCol <= 12) {
-      field.endingCol = newEndingCol;
-    }
-
-        section.get(deviceKey)?.setValue(fields);
-    }
-
-    /** Sposta un campo su o giù di riga */
-    moveFieldToRow(section: FormGroup, fieldIndex: number, newRow: number): void {
-        const deviceKey = this.devices[this.selectedDevice];
-        const fields = section.get(deviceKey)?.value || [];
-        const field = fields[fieldIndex];
-
-        if (!field || newRow < 0) return;
-
-        field.row = newRow;
-        section.get(deviceKey)?.setValue(fields);
+    /** Ridimensiona un campo (aumenta/diminuisce la colonna finale) */
+    resizeField(section: FormGroup, fieldRef: any, delta: number): void {
+        const result = resizeField(this.deviceFields(section), fieldRef, fieldRef.endingCol + delta);
+        if (!result.ok) {
+            this.notifyGridError(result.error);
+            return;
+        }
+        this.applyFields(section, result.fields);
     }
 
     /** Icona del dispositivo */
@@ -424,136 +387,115 @@ export class WidgetLayoutFormComponent implements OnInit {
             });
     }
 
-    /**
-     * Drop field
-     * @param event
-     * @param section
-     * @param row
-     */
-    drop(event: CdkDragDrop<any[]>, section: FormGroup, row: number): void {
-        const deviceKey = this.devices[this.selectedDevice];
-        const currentFields: any[] = section.get(deviceKey)?.value || [];
+    /** Mostra il motivo per cui un'operazione sulla griglia non è stata eseguita */
+    private notifyGridError(code?: GridErrorCode): void {
+        const key = code === 'COLLISION'
+            ? 'LAYOUT_GRID_COLLISION'
+            : (code === 'OUT_OF_RANGE' || code === 'INVALID_SPAN') ? 'LAYOUT_GRID_OUT_OF_RANGE' : 'LAYOUT_GRID_NO_SPACE';
+        this._snackbarSrv.viewNotice('error', key);
+    }
 
-        let updatedFields: any[] = [];
+    /** Elenco completo dei campi della sezione per il dispositivo selezionato */
+    private deviceFields(section: FormGroup): any[] {
+        return section.get(this.devices[this.selectedDevice])?.value ?? [];
+    }
 
-        if (event.previousContainer === event.container) {
-            // Riordino nella stessa riga
-            moveItemInArray(event.container.data, event.previousIndex, event.currentIndex);
-            updatedFields = [...event.container.data];
-        } else {
-            if (event.previousContainer.id === 'availableList') {
-                // Dropping un nuovo campo da availableList
-                const rowFields = this.getFieldsByRow(currentFields, row);
-                const remainingCols = this.getRemainingColsInRow(rowFields);
-
-                // supponendo che il nuovo campo occupi 6 colonne per default
-                const defaultWidth = 6;
-                if (remainingCols < defaultWidth) {
-                    console.warn('Non c’è abbastanza spazio nella riga selezionata per inserire un nuovo campo.');
-                    return;
-                }
-
-                const startCol = this.findNextStartingCol(rowFields, defaultWidth);
-                const newField: IAccordionComponent = {
-                    id: null,
-                    componentId: event.item.data.id,
-                    componentName: event.item.data.name,
-                    row: !section.get(deviceKey)?.value ? 0 : section.get(deviceKey)?.value?.length + 1,
-                    startingCol: startCol,
-                    endingCol: startCol + defaultWidth - 1,
-                    content: event.item.data.content,
-                    property: event.item.data.properties,
-                    structProperty: event.item.data.structuredProperties
-                };
-
-                updatedFields = [...currentFields, newField];
-
-            } else {
-                // Spostamento tra righe o sezioni
-                transferArrayItem(
-                    event.previousContainer.data,
-                    event.container.data,
-                    event.previousIndex,
-                    event.currentIndex
-                );
-                // Aggiorna la row dei campi spostati
-                event.container.data.forEach(f => f.row = row);
-                updatedFields = [...event.container.data];
-            }
-        }
-
-        // Aggiorna il form control solo per il device corrente
-        section.get(deviceKey)?.setValue(updatedFields);
-        section.get(deviceKey)?.updateValueAndValidity();
-
+    /** Scrive l'elenco dei campi del dispositivo selezionato (righe compattate) */
+    private applyFields(section: FormGroup, fields: any[]): void {
+        const control = section.get(this.devices[this.selectedDevice]);
+        control?.setValue(normalizeRows(fields));
+        control?.markAsDirty();
+        control?.updateValueAndValidity();
         this.cdRef.detectChanges();
     }
 
-    getRemainingColsInRow(fields: any[]): number {
-        return 12 - fields.reduce((sum, field) => sum + (field.endingCol - field.startingCol + 1), 0);
+    /** Sezione sorgente di un drag, dall'id della lista (accordion-{indice}-row-{riga}) */
+    private sourceSection(listId: string): FormGroup | null {
+        const match = /^accordion-(\d+)-row-/.exec(listId);
+        return match ? (this.accordionControls[Number(match[1])] ?? null) : null;
     }
 
-
     /**
-     * Trova la prima colonna libera (startingCol) per inserire un nuovo campo di larghezza `width`
+     * Drop field: opera sempre sull'elenco completo della sezione, mai sull'array filtrato della riga.
+     * Se l'operazione non è possibile non cambia nulla e viene mostrato il motivo.
+     * @param event
+     * @param section sezione di destinazione
+     * @param row riga di destinazione
      */
-    findNextStartingCol(fieldsInRow: any[], width: number): number {
-        // Costruisci un array booleano delle 12 colonne occupate o libere
-        const occupied = Array(12).fill(false);
-        fieldsInRow.forEach(f => {
-            for (let c = f.startingCol - 1; c < f.endingCol; c++) {
-                occupied[c] = true;
-            }
-        });
+    drop(event: CdkDragDrop<any[]>, section: FormGroup, row: number): void {
+        const current = this.deviceFields(section);
 
-        // Cerca un segmento di `width` colonne libere contigue
-        for (let i = 0; i <= 12 - width; i++) {
-            let space = true;
-            for (let j = 0; j < width; j++) {
-                if (occupied[i + j]) {
-                    space = false;
-                    break;
-                }
+        if (event.previousContainer.id === 'availableList') {
+            const component = event.item.data;
+            const result = insertField<IAccordionComponent>(current, {
+                id: null,
+                componentId: component.id,
+                componentName: component.name,
+                content: component.content,
+                property: component.properties,
+                structProperty: component.structuredProperties
+            }, row);
+            if (!result.ok) {
+                this.notifyGridError(result.error);
+                return;
             }
-            if (space) {
-                return i + 1;  // +1 perché le colonne sono 1-based
-            }
+            this.applyFields(section, result.fields);
+            return;
         }
 
-        // fallback (non dovrebbe succedere se controlli remainingCols prima)
-        return 1;
+        const source = this.sourceSection(event.previousContainer.id);
+        const field = event.item.data;
+        if (!source || !this.deviceFields(source).includes(field)) {
+            return;
+        }
+
+        if (source === section) {
+            const result = moveToRow(current, field, row, event.currentIndex);
+            if (!result.ok) {
+                this.notifyGridError(result.error);
+                return;
+            }
+            this.applyFields(section, result.fields);
+            return;
+        }
+
+        // da un'altra sezione: la riga di origine non ha significato nella destinazione
+        const incoming = {...field, row: -1};
+        const result = moveToRow([...current, incoming], incoming, row, event.currentIndex);
+        if (!result.ok) {
+            this.notifyGridError(result.error);
+            return;
+        }
+        this.applyFields(section, result.fields);
+        this.applyFields(source, removeField(this.deviceFields(source), field).fields);
     }
 
     /**
-     * Get column class - col-xx
-     * @param field
+     * Get column class - col-N / offset-N (Bootstrap 5, offset relativo al campo precedente)
+     * @param rowFields campi della riga, ordinati per colonna
+     * @param index indice del campo nella riga
      */
-    getColumnClasses(field: any): string[] {
-        const width = field.endingCol - field.startingCol + 1;
-        const offset = field.startingCol - 1;
-        const dev = this.selectedDevice;
-
-        return [
-            `col-${dev}-${width}`,
-            offset > 0 ? `offset-${dev}-${offset}` : ''
-        ];
+    getColumnClasses(rowFields: any[], index: number): string[] {
+        return columnClasses(rowFields, index);
     }
 
     /**
-     *
+     * Rilascio nella palette: toglie il campo dalla sezione per il dispositivo corrente
      * @param event
      */
     dropAvailable(event: CdkDragDrop<any[]>) {
         if (event.previousContainer === event.container) {
             moveItemInArray(event.container.data, event.previousIndex, event.currentIndex);
-        } else {
-            // Ritorno da accordion → elimina dal form e rimette in available
-            transferArrayItem(
-                event.previousContainer.data,
-                event.container.data,
-                event.previousIndex,
-                event.currentIndex
-            );
+            return;
+        }
+        const source = this.sourceSection(event.previousContainer.id);
+        const field = event.item.data;
+        if (!source) {
+            return;
+        }
+        const result = removeField(this.deviceFields(source), field);
+        if (result.ok) {
+            this.applyFields(source, result.fields);
         }
     }
 

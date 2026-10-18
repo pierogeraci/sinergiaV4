@@ -663,6 +663,9 @@
     }
   },
   "outcome": {
+    "LAYOUT_GRID_NO_SPACE": "Non c'è spazio sufficiente nella riga di destinazione.",
+    "LAYOUT_GRID_COLLISION": "Il campo si sovrappone a un altro campo della riga.",
+    "LAYOUT_GRID_OUT_OF_RANGE": "La larghezza deve restare fra 1 e 12 colonne.",
     "SUCCESS": "Azione effettuata con successo",
     "ACTION_UPDATED": "L'azione aggiornata con successo",
     "ACTION_SAVED": "  L'zione creata con successo",
