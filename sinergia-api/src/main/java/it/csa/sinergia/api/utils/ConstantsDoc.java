@@ -42,7 +42,7 @@ public interface ConstantsDoc extends it.csa.sinergia.utils.utils.BaseConstantsD
     String FIELD_LIMIT = "Attribute of the maximum amount of data to locate";
     String FIELD_ASSET_VERSION = "Attribute indicating the asset version";
     String FIELD_INCREASE_TYPE = "Attribute indicating the type of increment that the asset version must have (major / minor)";
-    String FIELD_CUSTOM_FILTERS = "Attribute indicating the custom filters used within zoon queries";
+    String FIELD_CUSTOM_FILTERS = "Attribute indicating the custom filters used within Sinergia queries";
     String FIELD_ACTIVE_NOTES = "Attribute that indicates whether the Notes are displayed";
     String FIELD_ACTIVE_ATTACHMENTS = "Attribute that indicates whether the Attachments are displayed";
     String FIELD_NOTE = "Attribute indicating the note";

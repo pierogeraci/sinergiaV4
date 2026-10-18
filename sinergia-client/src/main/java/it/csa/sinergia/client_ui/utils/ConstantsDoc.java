@@ -61,7 +61,7 @@ public interface ConstantsDoc extends BaseConstantsDoc {
     String FIELD_COLLABORATOR_NOTIFY = "Attribute indicating whether to send an email to the new collaborator";
     String FIELD_COLLABORATOR_TEXT = "Attribute indicating the text to be sent in the email to the new collaborator";
     String FIELD_TOKEN_RECOVERY = "Attribute indicating the token used for password recovery";
-    String FIELD_CUSTOM_FILTERS = "Attribute indicating the custom filters used within zoon queries";
+    String FIELD_CUSTOM_FILTERS = "Attribute indicating the custom filters used within Sinergia queries";
 
     //      Method
     String METHOD_GET_APPS_USER_PROFILES = "Retrieve the list of custom Apps based on the profile";

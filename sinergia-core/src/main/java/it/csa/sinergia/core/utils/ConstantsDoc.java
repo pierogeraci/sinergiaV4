@@ -68,7 +68,7 @@ public interface ConstantsDoc extends BaseConstantsDoc {
     String FIELD_LIMIT = "Attribute of the maximum amount of data to locate";
     // TODO controllare significato e uso offset
     String FIELD_OFFSET = "Attribute of the page number of the data to be displayed";
-    String FIELD_CUSTOM_FILTERS = "Attribute indicating the custom filters used within zoon queries";
+    String FIELD_CUSTOM_FILTERS = "Attribute indicating the custom filters used within Sinergia queries";
     String FIELD_ACTIVE_SYNC_ORGANIZATION_ENTITY = "Attribute that indicates whether the System Entities must also be synchronized in the configuration synchronization (e.g. User, Profile, Group ...)";
     String FIELD_ACTIVE_SYNC_WIDGET_ENTITY = "Attribute that indicates whether the Widget Entities must also be synchronized in the configuration synchronization";
     String FIELD_ACTIVE_SYNC_CLIENT_ENTITY = "Attribute that indicates whether the SinergiaDoc, SinergiaEntity and custom Entities of the customer must also be synchronized in the configuration synchronization";

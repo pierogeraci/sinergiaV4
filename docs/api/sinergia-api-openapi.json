@@ -4288,7 +4288,7 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "description": "Attribute indicating the custom filters used within zoon queries"
+                "description": "Attribute indicating the custom filters used within Sinergia queries"
               }
             }
           },
@@ -13496,10 +13496,10 @@
           "username": {
             "type": "string"
           },
-          "passwordOld": {
+          "passwordNew": {
             "type": "string"
           },
-          "passwordNew": {
+          "passwordOld": {
             "type": "string"
           }
         },

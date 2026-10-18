@@ -2910,7 +2910,7 @@ paths:
           application/json:
             schema:
               type: object
-              description: Attribute indicating the custom filters used within zoon
+              description: Attribute indicating the custom filters used within Sinergia
                 queries
         required: true
       responses:
@@ -9158,9 +9158,9 @@ components:
           type: string
         username:
           type: string
-        passwordOld:
-          type: string
         passwordNew:
+          type: string
+        passwordOld:
           type: string
       description: "Generic object, ask for more information"
     UserAuthDTO:
