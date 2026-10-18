@@ -35,3 +35,7 @@ D4 nell'editor (Step 8): contenuti/asset (`content`) sono «automatico» nel pan
 
 Trascinamento nella tela: il rilascio usa la colonna sotto il puntatore (campo esistente: colonna iniziale + spostamento orizzontale; dalla palette: parte dal puntatore), adattata allo spazio libero; rilascio sopra un altro campo = riordino per posizione come prima; spazio insufficiente = avviso.
 **Why:** il solo riordino per indice non permetteva di spostare un campo nelle celle vuote (segnalato dall'utente sull'entità project, la più completa: usarla per i test).
+
+Spostamento fra sezioni nella tela: vale per tutti i dispositivi in un solo passo di annulla (sugli altri dispositivi il campo va in una riga nuova in fondo alla sezione, stesse colonne). La palette invece continua a bloccare un campo già collocato altrove.
+**Why:** con il solo dispositivo corrente il campo finiva in due sezioni e la regola D6 bloccava il salvataggio.
+Trascinamenti nell'editor: segnaposto nascosto nella zona «nuova riga» e suggerimenti non interattivi, altrimenti la CDK (posizioni memorizzate a inizio drag + elementFromPoint) non raggiunge le sezioni successive.

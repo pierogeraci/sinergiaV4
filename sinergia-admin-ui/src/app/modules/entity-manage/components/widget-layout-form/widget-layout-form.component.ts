@@ -9,6 +9,7 @@ import {
 import {ENTITY_MANAGE, Z_CONFIRM_DIALOG_CONFIG, ZW_NEW_ACCORDION_DIALOG_CONFIG} from "../../../shared/models/settings";
 import {IAccordionComponent, IComponents, ILayout} from "../../models/interfaces";
 import {MatDialog} from "@angular/material/dialog";
+import {MAT_TOOLTIP_DEFAULT_OPTIONS, MatTooltipDefaultOptions} from "@angular/material/tooltip";
 import {SYSTEM_PERMISSION} from "../../models/settings";
 import {ActivatedRoute, Router} from "@angular/router";
 import {HttpEntityService} from "../../services/http-entity.service";
@@ -78,7 +79,15 @@ const CANVAS_WIDTH: Record<string, number> = {mobile: 375, tablet: 680, laptop: 
     templateUrl: './widget-layout-form.component.html',
     styleUrls: ['./widget-layout-form.component.scss'],
     standalone: false,
-    providers: [LayoutEditorStore]
+    providers: [
+        LayoutEditorStore,
+        // i suggerimenti non devono intercettare il puntatore: durante un trascinamento coprirebbero
+        // la zona di rilascio sottostante (es. il suggerimento della maniglia di sezione sulla «nuova riga»)
+        {
+            provide: MAT_TOOLTIP_DEFAULT_OPTIONS,
+            useValue: {showDelay: 0, hideDelay: 0, touchendHideDelay: 1500, disableTooltipInteractivity: true} as MatTooltipDefaultOptions
+        }
+    ]
 })
 export class WidgetLayoutFormComponent implements OnInit, OnDestroy, HasUnsavedChanges {
     layoutForm!: FormGroup;
@@ -1055,10 +1064,32 @@ export class WidgetLayoutFormComponent implements OnInit, OnDestroy, HasUnsavedC
             return;
         }
         this.selection = {section, componentId: field.componentId};
-        // destinazione e sorgente cambiano insieme: un solo passo di annulla
-        this.applyFields({
-            [section]: result.fields,
-            [source]: removeField(this.deviceFields(source), field).fields
+        // D6: il campo cambia sezione su tutti i dispositivi; destinazione e sorgente cambiano insieme
+        // in un solo passo di annulla
+        const sourceChange: Partial<EditorSection> = {
+            [this.currentDevice]: normalizeRows(removeField(this.deviceFields(source), field).fields)
+        };
+        const targetChange: Partial<EditorSection> = {[this.currentDevice]: normalizeRows(result.fields)};
+        this.moveOnOtherDevices(source, section, field.componentId, sourceChange, targetChange);
+        this.store.updateSections({[section]: targetChange, [source]: sourceChange});
+        this.cdRef.detectChanges();
+    }
+
+    /**
+     * Porta il campo da una sezione all'altra sugli altri dispositivi dove è collocato: in una riga nuova
+     * in fondo alla sezione di destinazione, con le stesse colonne (sempre possibile, la riga è vuota).
+     */
+    private moveOnOtherDevices(source: number, target: number, componentId: string,
+                               sourceChange: Partial<EditorSection>, targetChange: Partial<EditorSection>): void {
+        LAYOUT_DEVICES.filter(device => device !== this.currentDevice).forEach(device => {
+            const sourceFields = this.sections[source]?.[device] ?? [];
+            const moving = sourceFields.find(f => f.componentId === componentId);
+            if (!moving) {
+                return;
+            }
+            const targetFields = (this.sections[target]?.[device] ?? []).filter(f => f.componentId !== componentId);
+            sourceChange[device] = normalizeRows(sourceFields.filter(f => f !== moving));
+            targetChange[device] = normalizeRows([...targetFields, {...moving, row: nextRow(targetFields)}]);
         });
     }
 

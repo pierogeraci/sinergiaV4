@@ -739,6 +739,12 @@ $grid-gap: 8px;
   opacity: 0.35;
 }
 
+// Nella zona «nuova riga» il segnaposto non deve occupare spazio: allungandola sposterebbe le sezioni
+// successive, e la CDK (che memorizza le posizioni a inizio trascinamento) non le raggiungerebbe più
+.new-row-drop .cdk-drag-placeholder {
+  display: none;
+}
+
 .cdk-drop-list-receiving.new-row-drop,
 .cdk-drop-list-dragging.new-row-drop {
   border-color: $accent;
