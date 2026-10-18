@@ -31,4 +31,4 @@ Allineamento planner (Step 6): un campo non collocato su un dispositivo eredita 
 
 Client e campi nascosti (Step 7): le interruzioni di riga/offset dello stile generato sono relativi al campo precedente nel layout; con un campo nascosto dai permessi vanno ricalcolati sui soli visibili (util in sinergia-common/utils, applicata in item-details su copie, mai sulla config dello store). Il breakpoint D1 (576/768/992) era già corretto nel Client.
 
-D4 nell'editor (Step 8): contenuti/asset (`content`) sono «automatico» nel pannello (non trascinabili) e non si caricano nella tela; il primo salvataggio li toglie dal layout. Le strutture restano collocabili: lasciate invariate perché il planner usa il loro posto per sezione e ordine (decisione da confermare con l'utente).
+D4 nell'editor (Step 8): contenuti/asset (`content`) sono «automatico» nel pannello (non trascinabili) e non si caricano nella tela; il primo salvataggio li toglie dal layout. Le strutture restano collocabili: lasciate invariate per scelta dell'utente (il planner usa il loro posto per sezione e ordine).
