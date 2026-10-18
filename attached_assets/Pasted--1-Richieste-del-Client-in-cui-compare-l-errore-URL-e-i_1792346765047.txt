@@ -1,0 +1,44 @@
+# 1. Richieste del Client in cui compare l'errore (URL e id)
+sudo journalctl -u sinergia-test-sinergia-client --since "-3 min" --no-pager \
+  | grep -vE "mongodb.driver|^\s+at " | grep -E "items|ERROR" | cut -c60-420 | tail -20
+
+# 2. Cosa non trova l'engine (l'id cercato)
+sudo journalctl -u sinergia-test-sinergia-engine --since "-3 min" --no-pager \
+  | grep -E "ItemDocument not found|not found|ERROR" | grep -v "mongodb.driver" | cut -c60-420 | tail -15
+
+# 3. L'aggiornamento è già stato eseguito?
+ls -ld /opt/sinergia-test/backups/*/ 2>/dev/null
+ls -l --time-style=long-iso /opt/sinergia-test/jars 2>/dev/null | head -12
+est-sinergia-client[1647904]: 2026-10-18 20:04:56.303  INFO [sinergia-client,e023c2f2a926185d,e023c2f2a926185d] 1647904 --- [0.1-8083-exec-4] i.c.s.client_ui.aop.aspect.LogAspect     : Response <200 OK OK,ResultResponse(message=null, data=[{id=1, idOwner=1, itemId=null, containerId=null, versionable=0, name=myProfile, labelMultilingual={it=Mio Profilo, en=My
+est-sinergia-client[1647904]: 2026-10-18 20:04:56.892 ERROR [sinergia-client,de55508b44352ef5,de55508b44352ef5] 1647904 --- [0.1-8083-exec-5] i.c.s.c.exceptions.ExceptionHandling     : {"status":400,"error":"Bad Request","message":"{\"status\":400,\"error\":\"Bad Request\",\"message\":\"SinergiaEntity ID cannot be null\"}"}
+est-sinergia-client[1647904]: 2026-10-18 20:04:57.007 ERROR [sinergia-client,7e923725a5ffa7ed,7e923725a5ffa7ed] 1647904 --- [0.1-8083-exec-1] i.c.s.c.exceptions.ExceptionHandling     : {"status":404,"error":"Not Found","message":"{\"status\":404,\"error\":\"Not Found\",\"message\":\"RESOURCE_ITEM_NOT_FOUND\"}"}
+est-sinergia-client[1647904]: 2026-10-18 20:04:57.054 ERROR [sinergia-client,66c84db122959b5b,66c84db122959b5b] 1647904 --- [0.1-8083-exec-2] i.c.s.c.exceptions.ExceptionHandling     : {"status":404,"error":"Not Found","message":"{\"status\":404,\"error\":\"Not Found\",\"message\":\"RESOURCE_ITEM_NOT_FOUND\"}"}
+est-sinergia-client[1647904]: 2026-10-18 20:04:57.095 ERROR [sinergia-client,7ad2417a2fd3c385,7ad2417a2fd3c385] 1647904 --- [0.1-8083-exec-9] i.c.s.c.exceptions.ExceptionHandling     : {"status":404,"error":"Not Found","message":"{\"status\":404,\"error\":\"Not Found\",\"message\":\"RESOURCE_ITEM_NOT_FOUND\"}"}
+est-sinergia-client[1647904]: 2026-10-18 20:04:57.143 ERROR [sinergia-client,74a0ff96711616a4,74a0ff96711616a4] 1647904 --- [0.1-8083-exec-8] i.c.s.c.exceptions.ExceptionHandling     : {"status":404,"error":"Not Found","message":"{\"status\":404,\"error\":\"Not Found\",\"message\":\"RESOURCE_ITEM_NOT_FOUND\"}"}
+est-sinergia-client[1647904]: 2026-10-18 20:04:57.190 ERROR [sinergia-client,93f5262ea1d2409b,93f5262ea1d2409b] 1647904 --- [.1-8083-exec-10] i.c.s.c.exceptions.ExceptionHandling     : {"status":404,"error":"Not Found","message":"{\"status\":404,\"error\":\"Not Found\",\"message\":\"RESOURCE_ITEM_NOT_FOUND\"}"}
+est-sinergia-engine[1646676]: 2026-10-18T20:04:56.358+02:00 DEBUG 1646676 --- [sinergia-engine] [0.1-8085-exec-9] i.c.s.e.domain.service.ActionService     : Rule 'InitialRule' not found — returning empty result (rule not configured)
+est-sinergia-engine[1646676]: 2026-10-18T20:04:56.868+02:00 ERROR 1646676 --- [sinergia-engine] [.1-8085-exec-10] i.c.s.e.i.e.CommonExceptionHandler       : Illegal argument error occurred: SinergiaEntity ID cannot be null
+est-sinergia-engine[1646676]: 2026-10-18T20:04:56.993+02:00 ERROR 1646676 --- [sinergia-engine] [0.1-8085-exec-3] i.c.s.e.i.e.CommonExceptionHandler       : Resource not found: RESOURCE_ITEM_NOT_FOUND
+est-sinergia-engine[1646676]: it.csa.sinergia.engine.domain.exception.ResourceNotFoundBusinessException: ItemDocument not found with id: 6ad0b4e057136e48d5f93120
+est-sinergia-engine[1646676]: 2026-10-18T20:04:57.042+02:00 ERROR 1646676 --- [sinergia-engine] [0.1-8085-exec-2] i.c.s.e.i.e.CommonExceptionHandler       : Resource not found: RESOURCE_ITEM_NOT_FOUND
+est-sinergia-engine[1646676]: it.csa.sinergia.engine.domain.exception.ResourceNotFoundBusinessException: ItemDocument not found with id: 6ad0b4e057136e48d5f93120
+est-sinergia-engine[1646676]: 2026-10-18T20:04:57.086+02:00 ERROR 1646676 --- [sinergia-engine] [0.1-8085-exec-7] i.c.s.e.i.e.CommonExceptionHandler       : Resource not found: RESOURCE_ITEM_NOT_FOUND
+est-sinergia-engine[1646676]: it.csa.sinergia.engine.domain.exception.ResourceNotFoundBusinessException: ItemDocument not found with id: 6ad0b4e057136e48d5f93120
+est-sinergia-engine[1646676]: 2026-10-18T20:04:57.126+02:00 ERROR 1646676 --- [sinergia-engine] [0.1-8085-exec-4] i.c.s.e.i.e.CommonExceptionHandler       : Resource not found: RESOURCE_ITEM_NOT_FOUND
+est-sinergia-engine[1646676]: it.csa.sinergia.engine.domain.exception.ResourceNotFoundBusinessException: ItemDocument not found with id: 6ad0b4e057136e48d5f93120
+est-sinergia-engine[1646676]: 2026-10-18T20:04:57.179+02:00 ERROR 1646676 --- [sinergia-engine] [0.1-8085-exec-8] i.c.s.e.i.e.CommonExceptionHandler       : Resource not found: RESOURCE_ITEM_NOT_FOUND
+est-sinergia-engine[1646676]: it.csa.sinergia.engine.domain.exception.ResourceNotFoundBusinessException: ItemDocument not found with id: 6ad0b4e057136e48d5f93120
+drwx------. 3 root root  97 Oct 11 15:40 /opt/sinergia-test/backups/aggiornamento-20261011T133919Z-a6cde2fd/
+drwx------. 3 root root  97 Oct 12 23:15 /opt/sinergia-test/backups/aggiornamento-20261012T211351Z-23c28129/
+drwx------. 3 root root  97 Oct 18 19:18 /opt/sinergia-test/backups/aggiornamento-20261018T171557Z-3ddbdd32/
+drwx------. 4 root root  74 Oct  4 21:36 /opt/sinergia-test/backups/code-update-20261004T191151Z-590c4e9e/
+drwx------. 4 root root  74 Oct 11 15:39 /opt/sinergia-test/backups/code-update-20261011T133944Z-6d41e06c/
+drwx------. 4 root root  74 Oct 12 23:14 /opt/sinergia-test/backups/code-update-20261012T211435Z-c5d8fddc/
+drwx------. 4 root root  74 Oct 13 21:22 /opt/sinergia-test/backups/code-update-20261013T192127Z-934f018b/
+drwx------. 4 root root  74 Oct 13 22:54 /opt/sinergia-test/backups/code-update-20261013T205325Z-c76d5543/
+drwx------. 4 root root  74 Oct 14 23:24 /opt/sinergia-test/backups/code-update-20261014T212256Z-55ac4f12/
+drwx------. 4 root root  74 Oct 18 19:17 /opt/sinergia-test/backups/code-update-20261018T171730Z-2edc7ab8/
+drwx------. 6 root root 122 Oct  4 20:31 /opt/sinergia-test/backups/pre-replit-699f5c6b5ff9/
+drwx------. 6 root root 122 Oct  4 12:48 /opt/sinergia-test/backups/pre-replit-71b9c59ea80a/
+drwx------. 6 root root 122 Oct  4 18:13 /opt/sinergia-test/backups/pre-replit-965b00315935/
+drwx------. 6 root root 122 Oct  4 17:28 /opt/sinergia-test/backups/pre-replit-9f73dcef8994/
