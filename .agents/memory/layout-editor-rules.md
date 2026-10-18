@@ -43,3 +43,6 @@ Trascinamenti nell'editor: segnaposto nascosto nella zona «nuova riga» e sugge
 
 Ordine delle righe: zone sottili fra le righe (e prima della prima) inseriscono il campo da solo in una riga nuova in quel punto; le successive scendono. Le zone CDK aggiunte devono annullare il min-height globale di 40px delle liste CDK e non cambiare altezza durante il drag.
 **Why:** senza, un campo non poteva salire sopra righe piene (richiesta utente).
+
+Salvataggio layout con contenuti collocati: i contenuti non hanno una relazione componente→layout (le proprietà sì, la ereditano al versionamento). L'aggiornamento del layout la crea al volo solo per mobile/desktop; per tablet/laptop la esige e fallisce con `..._PROPERTY2PERMISSION_NOT_FOUND` dopo aver già versionato l'entità: l'Admin resta sull'id ritirato e «perde» l'entità.
+**Why:** segnalato dall'utente il 18/10/2026 subito dopo l'apertura dei contenuti alle sezioni.
