@@ -122,3 +122,4 @@
 - [Import ZIP Rocky su Replit](rocky-import-procedure.md) — sequenza collaudata: stage SQL manuale, prepare/apply, riavvio DB+infrastructure, difetto noto accettato.
 - [Item senza modello di entità](item-missing-entity-model-id.md) — modello deciso dal server; definizione corrente per nome (findById esclude versioni chiuse); riparazione per versione alla creazione.
 - [Campi delle righe asset](asset-row-fields-source.md) — campi dall'entità asset, non dall'ospite; righe vecchie non migrano alla rinomina; '_' nei nomi rompe le tendine.
+- [Item creati da regola nel Client](rule-created-items-client-open.md) — senza data.entityJcrName la riga appare ma il dettaglio non si apre; link lista = prima colonna link valorizzata.

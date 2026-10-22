@@ -43,7 +43,8 @@ public class InsertProtocolApi {
             "currentRole", "taskId", "instanceId", "entityOrigin", "textOrigin",
             "sender", "recipients", "anno", "year", "protocolNumber", "dateOfRegistration",
             "protocolType", "document", "attachments", "attachmentsNumber",
-            "mainDocumentImprint", "fingerprintAlgorithm", "footprintsAttachments"));
+            "mainDocumentImprint", "fingerprintAlgorithm", "footprintsAttachments",
+            "recordType", "state"));
 
     // Identità tecnica con cui la regola scrive (DA CONFIGURARE per ambiente: sono ID di Mongo).
     private static final String DEFAULT_TENANT_ID = "master";
@@ -67,6 +68,11 @@ public class InsertProtocolApi {
     private static final int NUMBER_DIGITS = 0;
     // Il registro di protocollo è annuale: anno e data di registrazione nel fuso italiano.
     private static final String REGISTRY_TIME_ZONE = "Europe/Rome";
+    // Codice registro usato se il chiamante non lo invia (DA CONFERMARE). Nella lista del Client
+    // è la colonna cliccabile che apre il protocollo: se resta vuota l'item non si può aprire.
+    private static final String DEFAULT_REGISTER_CODE = "PROTOCOLLO";
+    // Stato iniziale: valore della tendina "Stato" (Valido, Annullato).
+    private static final String INITIAL_STATE = "Valido";
 
     private static final String FOLDER_COLLECTION = "protocolFolderInstances";
     private static final int PAGE_SIZE = 500;
@@ -154,6 +160,12 @@ public class InsertProtocolApi {
             }
         }
         // I riferimenti deboli sono sempre liste, anche quando la proprietà ammette un solo valore.
+        if (isBlank(asText(data.get("registerCode")))) {
+            data.put("registerCode", DEFAULT_REGISTER_CODE);
+        }
+        // Valori letterali delle tendine dell'entità (Tipo Registrazione, Stato).
+        data.put("recordType", recordTypeFor(type));
+        data.put("state", INITIAL_STATE);
         List senderList = new ArrayList();
         senderList.add(senderRef);
         data.put("sender", senderList);
@@ -196,6 +208,9 @@ public class InsertProtocolApi {
             newItem.setItemDTO(itemDTO);
             newItem.setContexVariable(tenantId, null, null, currentUserInfo);
             newItem.getData().put("entityName", entityName);
+            // Il Client apre l'item dalla lista usando entityJcrName: senza, la form non si carica.
+            newItem.getData().put("entityJcrName", entityName);
+            newItem.getData().put("entityLabelMultilingual", entityLabelFor(type));
             newItem.getData().putAll(data);
             created = sdk.saveItem(newItem);
         }
@@ -255,6 +270,28 @@ public class InsertProtocolApi {
         if (type.equals("ENTRY")) { return "entryProtocol"; }
         if (type.equals("EXIT")) { return "exitProtocol"; }
         return "internalProtocol";
+    }
+
+    // Etichetta singolare dell'entità, come la salva il Client (colonna "Entità" nelle liste).
+    private Map<String, Object> entityLabelFor(String type) {
+        Map<String, Object> label = new LinkedHashMap<>();
+        if (type.equals("ENTRY")) {
+            label.put("it", "Protocollo Ingresso");
+            label.put("en", "Entry Protocol");
+        } else if (type.equals("EXIT")) {
+            label.put("it", "Protocollo Uscita");
+            label.put("en", "Exit Protocol");
+        } else {
+            label.put("it", "Protocollo Interno");
+            label.put("en", "Internal Protocol");
+        }
+        return label;
+    }
+
+    private String recordTypeFor(String type) {
+        if (type.equals("ENTRY")) { return "Entrata"; }
+        if (type.equals("EXIT")) { return "Uscita"; }
+        return "Interno";
     }
 
     private String collectionFor(String type) {
