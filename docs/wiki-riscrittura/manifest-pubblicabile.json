@@ -341,13 +341,13 @@
   },
   {
     "path": "manuale-sinergiadk.html",
-    "bytes": 30961,
-    "sha256": "0e1cef821fc8a7e8e90d228464d6c3a1c7c2029c965e016097c117efe1644e42"
+    "bytes": 41512,
+    "sha256": "93e89eef25191713ab44ee4c4785332939b10e81ad40598d0163fa856fb1f99a"
   },
   {
     "path": "manuale-sinergiadk.md",
-    "bytes": 16431,
-    "sha256": "206fdd97da006f1a724dbcd2a558f24aa2b848f713bf6defbc214491fcc10a28"
+    "bytes": 23908,
+    "sha256": "6bf556aaaa07c4c902be061f433815b08b70fbdcb36139a5d0c47594b355d717"
   },
   {
     "path": "manuale-workflow-sinergia.html",

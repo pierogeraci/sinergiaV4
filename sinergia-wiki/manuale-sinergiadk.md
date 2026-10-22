@@ -2,8 +2,9 @@
 
 [Indice](README.md) · [Regole](manuale-regole.md) · [Workflow](workflow.md)
 
-Verifica statica dell'interfaccia e dell'implementazione. Tutti gli snippet
-sono esempi non collaudati; i frammenti presuppongono imports e contesto
+Verifica statica dell'interfaccia e dell'implementazione. Gli snippet sono
+esempi non collaudati, tranne quelli della sezione 11, eseguiti su un
+protocollo reale (regola `InsertProtocolApi`); i frammenti presuppongono imports e contesto
 illustrati nelle rispettive sezioni. I nomi delle collection sono esempi
 per una definizione corrispondente, non entità create dal manuale.
 
@@ -12,7 +13,8 @@ per una definizione corrispondente, non entità create dal manuale.
 `SinergiaSDK` è l'API a disposizione delle regole e delle azioni eseguite da
 `sinergia-engine`. Consente di lavorare con gli item e i workflow, eseguire
 regole e azioni, inviare email e notifiche, recuperare il contesto corrente,
-eseguire ricerche e registrare l'avvio di una regola.
+eseguire ricerche, gestire file e allegati, leggere la definizione delle entità
+e registrare l'avvio di una regola.
 
 Interfaccia pubblica:
 
@@ -384,7 +386,173 @@ Sono inoltre disponibili `searchFilterMyItems(profileId)`,
 `searchFilterSinergiaGeneralSearch(fieldNames, value)`. Per l'ordinamento usare
 campi presenti nel documento o gestiti dal mapper.
 
-## 11. Logging e modalità di test read-only
+## 11. File, allegati, definizione delle entità e aggiornamenti mirati
+
+Questi metodi permettono a una regola di caricare file, collegare allegati,
+leggere i valori validi delle tendine, cercare per campo e aggiornare singole
+proprietà senza chiamare gli endpoint HTTP `/ws-impl`. Tutti richiedono nella
+mappa `parameters` il tenant (`TENANT_ID`); quelli che scrivono richiedono anche
+`CURRENT_USER_INFO` con almeno `CURRENT_PROFILE` (più `CURRENT_USER`,
+`CURRENT_GROUP` e `CURRENT_ROLE` per gli allegati). Se mancano, il metodo lancia
+`IllegalArgumentException`.
+
+```java
+Map<String, Object> userInfo = new HashMap<>();
+userInfo.put(CURRENT_USER, "admin");
+userInfo.put(CURRENT_PROFILE, profileId);
+userInfo.put(CURRENT_GROUP, groupId);
+userInfo.put(CURRENT_ROLE, roleId);
+Map<String, Object> base = new HashMap<>();
+base.put(TENANT_ID, "master");
+base.put(CURRENT_USER_INFO, userInfo);
+```
+
+### `uploadFile`
+
+```java
+Map<String, Object> uploadFile(String name, String extension, byte[] content, Map<String, Object> parameters)
+```
+
+Carica il file su GridFS, come fa l'upload del Client. Restituisce una mappa con
+due chiavi: `upload` (dati dello stream; contiene `tempFile`, uno stream da non
+persistere) e `resources` (metadati del file: `Id`, `originalFilename`,
+`fileExtension`, `fileSize`, `mimeType`). Il nome dell'id è **`Id`** con la
+maiuscola e `version` è `null` finché il file non è collegato.
+
+Il file caricato non appartiene ancora a nessun item. Per collegarlo come asset
+si inserisce la mappa in `sinergiaFileAsset` con `modifyForServer.upload` e si
+salva con `saveItem`, che conferma il file (vedi `InsertProtocolApi`). Un file
+caricato e mai collegato resta orfano: caricarlo solo dopo aver validato il resto
+della richiesta.
+
+### `addAttachment` e `deleteAttachment`
+
+```java
+boolean addAttachment(String itemId, String collectionName, String name, String extension, byte[] content, Map<String, Object> parameters)
+boolean deleteAttachment(String itemId, String collectionName, String attachmentId, Map<String, Object> parameters)
+```
+
+`addAttachment` crea l'allegato tecnico e lo collega all'item già salvato (stesso
+percorso del pannello «Note ed Allegati»). `deleteAttachment` lo elimina.
+La `collectionName` è obbligatoria in entrambi: dal solo `itemId` non si risale
+alla collection, perché ogni entità ha la sua (`entryProtocolInstances`, ...).
+Restituiscono `true` a operazione riuscita. L'`attachmentId` è l'`itemId` della
+riga restituita da `listAttachments`.
+
+### `listAttachments`
+
+```java
+List<Map<String, Object>> listAttachments(String itemId, String collectionName, Map<String, Object> parameters)
+```
+
+Elenca i soli allegati (non le note). Ogni riga contiene `itemId`, `entityName`,
+`creationDate`, `originalFilename`, `fileSizeUserFriendly` (byte) e
+`fileExtension` (con il punto).
+
+### `getFileContent`
+
+```java
+byte[] getFileContent(String fileId, String version, Map<String, Object> parameters)
+```
+
+Restituisce il contenuto binario. `fileId` è l'id GridFS (`resources.Id`) o l'id
+dell'item a cui il file è associato. Con `version` `null` o vuota restituisce
+l'ultima versione. Se il file non esiste lancia un'eccezione.
+
+```java
+Map up = sinergiaSDK.uploadFile("lettera.pdf", "pdf", bytes, base);
+byte[] back = sinergiaSDK.getFileContent(
+    String.valueOf(((Map) up.get("resources")).get("Id")), null, base);
+```
+
+### `getEntityDefinition`
+
+```java
+Map<String, Object> getEntityDefinition(String entityName, Map<String, Object> parameters)
+```
+
+Restituisce la definizione corrente (ultima versione) dell'entità, senza
+codificare nella regola valori che l'amministratore può cambiare.
+
+| Chiave | Contenuto |
+|---|---|
+| `entityName` | nome tecnico |
+| `labelSingle`, `labelMulti` | mappa `it` / `en` (singolare e plurale) |
+| `properties` | lista di mappe, una per proprietà |
+
+Ogni proprietà ha: `name`, `label` (`it`/`en`), `type`, `widget`, `multiple`,
+`optionSource` (`NONE`, `STRING` o `RULE`). Con `STRING` c'è `options`, la lista
+delle voci della tendina nell'ordine configurato; ogni voce è una mappa con
+`key` (il valore letterale che si salva sull'item) e `value` (etichetta
+`it`/`en`). Con `RULE` c'è `optionsRule`, il nome della regola che produce le
+voci (i valori non sono risolti staticamente). Un'entità inesistente lancia
+`IllegalArgumentException`.
+
+```java
+Map def = sinergiaSDK.getEntityDefinition("entryProtocol", base);
+Map label = (Map) def.get("labelSingle");        // {it=Protocollo Ingresso, en=...}
+List props = (List) def.get("properties");
+for (Iterator it = props.iterator(); it.hasNext();) {
+    Map p = (Map) it.next();
+    if ("state".equals(p.get("name"))) {
+        List options = (List) p.get("options");   // key=Valido / Annullato
+    }
+}
+```
+
+Salvare sempre la `key`, non l'etichetta. Se il valore atteso non è più fra le
+chiavi, fermarsi con un errore chiaro invece di scrivere un valore non valido.
+
+### `getItemByField`
+
+```java
+Item getItemByField(String collectionName, String fieldName, Object value, Map<String, Object> parameters)
+```
+
+Cerca per uguaglianza esatta. `fieldName` può essere indicato con o senza il
+prefisso `data.` (`title` e `data.title` sono equivalenti). Restituisce `null`
+se non c'è nessun item; lancia `IllegalStateException` se ce n'è più di uno, per
+non scegliere a caso. La ricerca applica i permessi del profilo in
+`CURRENT_USER_INFO`, come `search`.
+
+```java
+Item folder = sinergiaSDK.getItemByField("protocolFolderInstances", "title", "Protocollo Ingresso", base);
+if (folder == null) {
+    throw new IllegalStateException("Cartella non trovata");
+}
+```
+
+### `updateItem`
+
+```java
+Item updateItem(String itemId, String collectionName, Map<String, Object> fields, Map<String, Object> parameters)
+```
+
+Aggiorna soltanto i campi indicati di un item esistente, senza ricostruirlo.
+Passa dal salvataggio standard (`saveItem`): esegue la regola di validazione
+dell'entità, ricalcola il titolo e aggiorna utente e data di modifica. Gli altri
+campi restano invariati.
+
+```java
+Map<String, Object> fields = new LinkedHashMap<>();
+fields.put("state", "Annullato");
+Item updated = sinergiaSDK.updateItem(itemId, "entryProtocolInstances", fields, base);
+```
+
+Limiti:
+
+* un valore `null` è rifiutato (`IllegalArgumentException`): per svuotare un
+  campo usare una stringa vuota o il valore neutro del tipo;
+* sono rifiutati i campi di sistema: `itemId`, `jcrUUID`, `entityName`,
+  `entityJcrName`, `entityLabelMultilingual`, `favorite`, `title`, `repr`,
+  `sinergiaFileAsset`, `containerId`, `containerJcrUUID`, `tenantId`, `workflow`;
+* gli asset e gli allegati non si modificano con `updateItem`: usare
+  `addAttachment` / `deleteAttachment`.
+
+Ogni operazione di scrittura è un salvataggio distinto: più chiamate in
+sequenza non sono atomiche.
+
+## 12. Logging e modalità di test read-only
 
 ```java
 void loggerStartRule(Map parameters, Logger logger, String ruleName)
@@ -412,7 +580,7 @@ Janino rule test is read-only: operation '<operation>' was blocked; no data was 
 Separare il calcolo dagli effetti collaterali: calcolare prima, poi salvare o
 notificare soltanto nell'esecuzione reale.
 
-## 12. Tabella rapida
+## 13. Tabella rapida
 
 | Metodo | Effetto | Read-only |
 |---|---|---|
@@ -426,16 +594,23 @@ notificare soltanto nell'esecuzione reale.
 | metodi `send*Mail` | invia email | bloccato |
 | `notify`, `notifyLinkItem` | invia una notifica | bloccato |
 | `getCurrent*`, `search` | legge contesto o item | consentito |
+| `uploadFile`, `addAttachment`, `deleteAttachment` | scrive file o allegati | bloccato |
+| `getFileContent`, `listAttachments` | legge file o allegati | consentito |
+| `getEntityDefinition`, `getItemByField` | legge definizione o item | consentito |
+| `updateItem` | aggiorna campi di un item | bloccato |
 | `setCurrentProfile` | cambia profilo nel contesto in memoria | consentito |
 | `loggerStartRule` | scrive il log standard | consentito |
 
-## 13. Checklist
+## 14. Checklist
 
 - La classe espone `public Object run(Map parameters)`.
 - Lo SDK è letto con la chiave `SINERGIA_SDK`.
 - `itemList` viene controllata prima di usare l'item.
 - Tenant e contesto utente sono propagati ai metodi che li richiedono.
 - È scelto il metodo giusto fra `save` e `saveItem`.
+- Con `uploadFile` il file viene collegato a un item, altrimenti resta orfano.
+- I valori delle tendine e le etichette arrivano da `getEntityDefinition`, non da costanti.
+- `getItemByField` può restituire `null`: il caso è gestito.
 - L'item è persistito prima di `notifyLinkItem`.
 - Mittente e destinatario sono ID utente e ID profilo corretti.
 - Gli ID item sono `ObjectId` validi.

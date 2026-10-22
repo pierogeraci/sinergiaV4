@@ -16,3 +16,5 @@ ItemSaveUseCase), iniettati @Lazy con costruttore esplicito (niente @RequiredArg
 
 **Why:** la regola di protocollo chiamava gli endpoint HTTP /ws-impl a mano.
 **How to apply:** nuovi metodi SDK = interfaccia + Impl + allow-list se di sola lettura + aggiornare i test che costruiscono SinergiaSDKImpl.
+
+**Stato locale:** InsertProtocolApi usa ora l'SDK (niente HTTP). In questo DB locale non esiste l'entità/collection `protocolFolder`: la regola con il vincolo cartella fallisce ("Cartella ... non trovata"). Per collaudare in locale si carica nel RuleModel una copia con `String folderId = null;`, mai nel file consegnato.

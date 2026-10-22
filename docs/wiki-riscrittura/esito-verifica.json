@@ -3,10 +3,10 @@
   "archive_files": 45,
   "archive_hashes_unchanged": true,
   "published_files": 103,
-  "local_links_checked": 3226,
+  "local_links_checked": 3234,
   "html_pages": 46,
   "html_synchronized": true,
-  "markdown_headings": 686,
+  "markdown_headings": 694,
   "forbidden_matches": 0,
   "failures": [
     "Asset non ispezionabile o file inatteso: esempi-regole/ProgettoInviaDatiRest.java",

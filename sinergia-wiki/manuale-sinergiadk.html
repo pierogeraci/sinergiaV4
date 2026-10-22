@@ -123,20 +123,30 @@ HTML generato: aggiornare il Markdown e rigenerare entrambi i formati prima di p
 <li><a href="#8-notifiche-interne">8. Notifiche interne</a></li>
 <li><a href="#9-utente-profilo-gruppo-e-ruolo">9. Utente, profilo, gruppo e ruolo</a></li>
 <li><a href="#10-ricerca">10. Ricerca</a></li>
-<li><a href="#11-logging-e-modalità-di-test-read-only">11. Logging e modalità di test read-only</a></li>
-<li><a href="#12-tabella-rapida">12. Tabella rapida</a></li>
-<li><a href="#13-checklist">13. Checklist</a></li></ul></details>
+<li><a href="#11-file-allegati-definizione-delle-entità-e-aggiornamenti-mirati">11. File, allegati, definizione delle entità e aggiornamenti mirati</a></li>
+<li><a href="#uploadfile">uploadFile</a></li>
+<li><a href="#addattachment-e-deleteattachment">addAttachment e deleteAttachment</a></li>
+<li><a href="#listattachments">listAttachments</a></li>
+<li><a href="#getfilecontent">getFileContent</a></li>
+<li><a href="#getentitydefinition">getEntityDefinition</a></li>
+<li><a href="#getitembyfield">getItemByField</a></li>
+<li><a href="#updateitem">updateItem</a></li>
+<li><a href="#12-logging-e-modalità-di-test-read-only">12. Logging e modalità di test read-only</a></li>
+<li><a href="#13-tabella-rapida">13. Tabella rapida</a></li>
+<li><a href="#14-checklist">14. Checklist</a></li></ul></details>
 <article><h1 id="manuale-completo-di-sinergiasdk">Manuale completo di <code>SinergiaSDK</code></h1>
 <p><a href="index.html">Indice</a> · <a href="manuale-regole.html">Regole</a> · <a href="workflow.html">Workflow</a></p>
-<p>Verifica statica dell'interfaccia e dell'implementazione. Tutti gli snippet
-sono esempi non collaudati; i frammenti presuppongono imports e contesto
+<p>Verifica statica dell'interfaccia e dell'implementazione. Gli snippet sono
+esempi non collaudati, tranne quelli della sezione 11, eseguiti su un
+protocollo reale (regola <code>InsertProtocolApi</code>); i frammenti presuppongono imports e contesto
 illustrati nelle rispettive sezioni. I nomi delle collection sono esempi
 per una definizione corrispondente, non entità create dal manuale.</p>
 <h2 id="1-scopo-e-nomi">1. Scopo e nomi</h2>
 <p><code>SinergiaSDK</code> è l'API a disposizione delle regole e delle azioni eseguite da
 <code>sinergia-engine</code>. Consente di lavorare con gli item e i workflow, eseguire
 regole e azioni, inviare email e notifiche, recuperare il contesto corrente,
-eseguire ricerche e registrare l'avvio di una regola.</p>
+eseguire ricerche, gestire file e allegati, leggere la definizione delle entità
+e registrare l'avvio di una regola.</p>
 <p>Interfaccia pubblica:</p>
 <pre><code class="language-java">it.csa.sinergia.engine.application.outputport.SinergiaSDK
 </code></pre>
@@ -495,7 +505,145 @@ criteria.setFilters(filters);
 <code>searchFilterOtherItems(profileIds)</code>, <code>searchFilterFavorites(profileId)</code> e
 <code>searchFilterSinergiaGeneralSearch(fieldNames, value)</code>. Per l'ordinamento usare
 campi presenti nel documento o gestiti dal mapper.</p>
-<h2 id="11-logging-e-modalità-di-test-read-only">11. Logging e modalità di test read-only</h2>
+<h2 id="11-file-allegati-definizione-delle-entità-e-aggiornamenti-mirati">11. File, allegati, definizione delle entità e aggiornamenti mirati</h2>
+<p>Questi metodi permettono a una regola di caricare file, collegare allegati,
+leggere i valori validi delle tendine, cercare per campo e aggiornare singole
+proprietà senza chiamare gli endpoint HTTP <code>/ws-impl</code>. Tutti richiedono nella
+mappa <code>parameters</code> il tenant (<code>TENANT_ID</code>); quelli che scrivono richiedono anche
+<code>CURRENT_USER_INFO</code> con almeno <code>CURRENT_PROFILE</code> (più <code>CURRENT_USER</code>,
+<code>CURRENT_GROUP</code> e <code>CURRENT_ROLE</code> per gli allegati). Se mancano, il metodo lancia
+<code>IllegalArgumentException</code>.</p>
+<pre><code class="language-java">Map&lt;String, Object&gt; userInfo = new HashMap&lt;&gt;();
+userInfo.put(CURRENT_USER, "admin");
+userInfo.put(CURRENT_PROFILE, profileId);
+userInfo.put(CURRENT_GROUP, groupId);
+userInfo.put(CURRENT_ROLE, roleId);
+Map&lt;String, Object&gt; base = new HashMap&lt;&gt;();
+base.put(TENANT_ID, "master");
+base.put(CURRENT_USER_INFO, userInfo);
+</code></pre>
+<h3 id="uploadfile"><code>uploadFile</code></h3>
+<pre><code class="language-java">Map&lt;String, Object&gt; uploadFile(String name, String extension, byte[] content, Map&lt;String, Object&gt; parameters)
+</code></pre>
+<p>Carica il file su GridFS, come fa l'upload del Client. Restituisce una mappa con
+due chiavi: <code>upload</code> (dati dello stream; contiene <code>tempFile</code>, uno stream da non
+persistere) e <code>resources</code> (metadati del file: <code>Id</code>, <code>originalFilename</code>,
+<code>fileExtension</code>, <code>fileSize</code>, <code>mimeType</code>). Il nome dell'id è <strong><code>Id</code></strong> con la
+maiuscola e <code>version</code> è <code>null</code> finché il file non è collegato.</p>
+<p>Il file caricato non appartiene ancora a nessun item. Per collegarlo come asset
+si inserisce la mappa in <code>sinergiaFileAsset</code> con <code>modifyForServer.upload</code> e si
+salva con <code>saveItem</code>, che conferma il file (vedi <code>InsertProtocolApi</code>). Un file
+caricato e mai collegato resta orfano: caricarlo solo dopo aver validato il resto
+della richiesta.</p>
+<h3 id="addattachment-e-deleteattachment"><code>addAttachment</code> e <code>deleteAttachment</code></h3>
+<pre><code class="language-java">boolean addAttachment(String itemId, String collectionName, String name, String extension, byte[] content, Map&lt;String, Object&gt; parameters)
+boolean deleteAttachment(String itemId, String collectionName, String attachmentId, Map&lt;String, Object&gt; parameters)
+</code></pre>
+<p><code>addAttachment</code> crea l'allegato tecnico e lo collega all'item già salvato (stesso
+percorso del pannello «Note ed Allegati»). <code>deleteAttachment</code> lo elimina.
+La <code>collectionName</code> è obbligatoria in entrambi: dal solo <code>itemId</code> non si risale
+alla collection, perché ogni entità ha la sua (<code>entryProtocolInstances</code>, ...).
+Restituiscono <code>true</code> a operazione riuscita. L'<code>attachmentId</code> è l'<code>itemId</code> della
+riga restituita da <code>listAttachments</code>.</p>
+<h3 id="listattachments"><code>listAttachments</code></h3>
+<pre><code class="language-java">List&lt;Map&lt;String, Object&gt;&gt; listAttachments(String itemId, String collectionName, Map&lt;String, Object&gt; parameters)
+</code></pre>
+<p>Elenca i soli allegati (non le note). Ogni riga contiene <code>itemId</code>, <code>entityName</code>,
+<code>creationDate</code>, <code>originalFilename</code>, <code>fileSizeUserFriendly</code> (byte) e
+<code>fileExtension</code> (con il punto).</p>
+<h3 id="getfilecontent"><code>getFileContent</code></h3>
+<pre><code class="language-java">byte[] getFileContent(String fileId, String version, Map&lt;String, Object&gt; parameters)
+</code></pre>
+<p>Restituisce il contenuto binario. <code>fileId</code> è l'id GridFS (<code>resources.Id</code>) o l'id
+dell'item a cui il file è associato. Con <code>version</code> <code>null</code> o vuota restituisce
+l'ultima versione. Se il file non esiste lancia un'eccezione.</p>
+<pre><code class="language-java">Map up = sinergiaSDK.uploadFile("lettera.pdf", "pdf", bytes, base);
+byte[] back = sinergiaSDK.getFileContent(
+    String.valueOf(((Map) up.get("resources")).get("Id")), null, base);
+</code></pre>
+<h3 id="getentitydefinition"><code>getEntityDefinition</code></h3>
+<pre><code class="language-java">Map&lt;String, Object&gt; getEntityDefinition(String entityName, Map&lt;String, Object&gt; parameters)
+</code></pre>
+<p>Restituisce la definizione corrente (ultima versione) dell'entità, senza
+codificare nella regola valori che l'amministratore può cambiare.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Chiave</th>
+<th>Contenuto</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>entityName</code></td>
+<td>nome tecnico</td>
+</tr>
+<tr>
+<td><code>labelSingle</code>, <code>labelMulti</code></td>
+<td>mappa <code>it</code> / <code>en</code> (singolare e plurale)</td>
+</tr>
+<tr>
+<td><code>properties</code></td>
+<td>lista di mappe, una per proprietà</td>
+</tr>
+</tbody>
+</table></div>
+<p>Ogni proprietà ha: <code>name</code>, <code>label</code> (<code>it</code>/<code>en</code>), <code>type</code>, <code>widget</code>, <code>multiple</code>,
+<code>optionSource</code> (<code>NONE</code>, <code>STRING</code> o <code>RULE</code>). Con <code>STRING</code> c'è <code>options</code>, la lista
+delle voci della tendina nell'ordine configurato; ogni voce è una mappa con
+<code>key</code> (il valore letterale che si salva sull'item) e <code>value</code> (etichetta
+<code>it</code>/<code>en</code>). Con <code>RULE</code> c'è <code>optionsRule</code>, il nome della regola che produce le
+voci (i valori non sono risolti staticamente). Un'entità inesistente lancia
+<code>IllegalArgumentException</code>.</p>
+<pre><code class="language-java">Map def = sinergiaSDK.getEntityDefinition("entryProtocol", base);
+Map label = (Map) def.get("labelSingle");        // {it=Protocollo Ingresso, en=...}
+List props = (List) def.get("properties");
+for (Iterator it = props.iterator(); it.hasNext();) {
+    Map p = (Map) it.next();
+    if ("state".equals(p.get("name"))) {
+        List options = (List) p.get("options");   // key=Valido / Annullato
+    }
+}
+</code></pre>
+<p>Salvare sempre la <code>key</code>, non l'etichetta. Se il valore atteso non è più fra le
+chiavi, fermarsi con un errore chiaro invece di scrivere un valore non valido.</p>
+<h3 id="getitembyfield"><code>getItemByField</code></h3>
+<pre><code class="language-java">Item getItemByField(String collectionName, String fieldName, Object value, Map&lt;String, Object&gt; parameters)
+</code></pre>
+<p>Cerca per uguaglianza esatta. <code>fieldName</code> può essere indicato con o senza il
+prefisso <code>data.</code> (<code>title</code> e <code>data.title</code> sono equivalenti). Restituisce <code>null</code>
+se non c'è nessun item; lancia <code>IllegalStateException</code> se ce n'è più di uno, per
+non scegliere a caso. La ricerca applica i permessi del profilo in
+<code>CURRENT_USER_INFO</code>, come <code>search</code>.</p>
+<pre><code class="language-java">Item folder = sinergiaSDK.getItemByField("protocolFolderInstances", "title", "Protocollo Ingresso", base);
+if (folder == null) {
+    throw new IllegalStateException("Cartella non trovata");
+}
+</code></pre>
+<h3 id="updateitem"><code>updateItem</code></h3>
+<pre><code class="language-java">Item updateItem(String itemId, String collectionName, Map&lt;String, Object&gt; fields, Map&lt;String, Object&gt; parameters)
+</code></pre>
+<p>Aggiorna soltanto i campi indicati di un item esistente, senza ricostruirlo.
+Passa dal salvataggio standard (<code>saveItem</code>): esegue la regola di validazione
+dell'entità, ricalcola il titolo e aggiorna utente e data di modifica. Gli altri
+campi restano invariati.</p>
+<pre><code class="language-java">Map&lt;String, Object&gt; fields = new LinkedHashMap&lt;&gt;();
+fields.put("state", "Annullato");
+Item updated = sinergiaSDK.updateItem(itemId, "entryProtocolInstances", fields, base);
+</code></pre>
+<p>Limiti:</p>
+<ul>
+<li>un valore <code>null</code> è rifiutato (<code>IllegalArgumentException</code>): per svuotare un
+  campo usare una stringa vuota o il valore neutro del tipo;</li>
+<li>sono rifiutati i campi di sistema: <code>itemId</code>, <code>jcrUUID</code>, <code>entityName</code>,
+  <code>entityJcrName</code>, <code>entityLabelMultilingual</code>, <code>favorite</code>, <code>title</code>, <code>repr</code>,
+  <code>sinergiaFileAsset</code>, <code>containerId</code>, <code>containerJcrUUID</code>, <code>tenantId</code>, <code>workflow</code>;</li>
+<li>gli asset e gli allegati non si modificano con <code>updateItem</code>: usare
+  <code>addAttachment</code> / <code>deleteAttachment</code>.</li>
+</ul>
+<p>Ogni operazione di scrittura è un salvataggio distinto: più chiamate in
+sequenza non sono atomiche.</p>
+<h2 id="12-logging-e-modalità-di-test-read-only">12. Logging e modalità di test read-only</h2>
 <pre><code class="language-java">void loggerStartRule(Map parameters, Logger logger, String ruleName)
 </code></pre>
 <pre><code class="language-java">sinergiaSDK.loggerStartRule(parameters, logger, getClass().getName());
@@ -514,7 +662,7 @@ riservate o payload con dati personali non necessari.</p>
 </code></pre>
 <p>Separare il calcolo dagli effetti collaterali: calcolare prima, poi salvare o
 notificare soltanto nell'esecuzione reale.</p>
-<h2 id="12-tabella-rapida">12. Tabella rapida</h2>
+<h2 id="13-tabella-rapida">13. Tabella rapida</h2>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -575,6 +723,26 @@ notificare soltanto nell'esecuzione reale.</p>
 <td>consentito</td>
 </tr>
 <tr>
+<td><code>uploadFile</code>, <code>addAttachment</code>, <code>deleteAttachment</code></td>
+<td>scrive file o allegati</td>
+<td>bloccato</td>
+</tr>
+<tr>
+<td><code>getFileContent</code>, <code>listAttachments</code></td>
+<td>legge file o allegati</td>
+<td>consentito</td>
+</tr>
+<tr>
+<td><code>getEntityDefinition</code>, <code>getItemByField</code></td>
+<td>legge definizione o item</td>
+<td>consentito</td>
+</tr>
+<tr>
+<td><code>updateItem</code></td>
+<td>aggiorna campi di un item</td>
+<td>bloccato</td>
+</tr>
+<tr>
 <td><code>setCurrentProfile</code></td>
 <td>cambia profilo nel contesto in memoria</td>
 <td>consentito</td>
@@ -586,13 +754,16 @@ notificare soltanto nell'esecuzione reale.</p>
 </tr>
 </tbody>
 </table></div>
-<h2 id="13-checklist">13. Checklist</h2>
+<h2 id="14-checklist">14. Checklist</h2>
 <ul>
 <li>La classe espone <code>public Object run(Map parameters)</code>.</li>
 <li>Lo SDK è letto con la chiave <code>SINERGIA_SDK</code>.</li>
 <li><code>itemList</code> viene controllata prima di usare l'item.</li>
 <li>Tenant e contesto utente sono propagati ai metodi che li richiedono.</li>
 <li>È scelto il metodo giusto fra <code>save</code> e <code>saveItem</code>.</li>
+<li>Con <code>uploadFile</code> il file viene collegato a un item, altrimenti resta orfano.</li>
+<li>I valori delle tendine e le etichette arrivano da <code>getEntityDefinition</code>, non da costanti.</li>
+<li><code>getItemByField</code> può restituire <code>null</code>: il caso è gestito.</li>
 <li>L'item è persistito prima di <code>notifyLinkItem</code>.</li>
 <li>Mittente e destinatario sono ID utente e ID profilo corretti.</li>
 <li>Gli ID item sono <code>ObjectId</code> validi.</li>

@@ -5,16 +5,10 @@ import it.csa.sinergia.engine.domain.model.search.SearchFilter;
 import it.csa.sinergia.engine.domain.model.search.SearchLogicalCondition;
 import it.csa.sinergia.engine.domain.model.search.SearchOperationType;
 import it.csa.sinergia.engine.infrastructure.rest.data.request.admin.ItemDTO;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.bson.types.ObjectId;
 import org.slf4j.Logger;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.security.MessageDigest;
 import java.text.SimpleDateFormat;
-import java.time.Duration;
 import java.util.*;
 import static it.csa.sinergia.engine.infrastructure.codengine.utils.ConstCodeEngine.*;
 
@@ -53,8 +47,6 @@ public class InsertProtocolApi {
     private static final String DEFAULT_GROUP_ID = "6ac2097baa8b9b0c245be9cb";
     private static final String DEFAULT_ROLE_ID = "6ace34aecd0b4178dd55bc0f";
 
-    // Endpoint interni dell'engine (/ws-impl non richiede token). Porta dell'engine, non del log-manager.
-    private static final String ENGINE_BASE_URL = "http://127.0.0.1:8085";
     // Chiave in sinergiaFileAsset = nome del contenuto asset configurato sull'entità protocollo.
     private static final String ASSET_KEY = "AssetDocument";
     // Proprietà dell'entità AssetDocument mostrata nella tabella degli asset.
@@ -71,11 +63,14 @@ public class InsertProtocolApi {
     // Codice registro usato se il chiamante non lo invia (DA CONFERMARE). Nella lista del Client
     // è la colonna cliccabile che apre il protocollo: se resta vuota l'item non si può aprire.
     private static final String DEFAULT_REGISTER_CODE = "PROTOCOLLO";
-    // Stato iniziale: valore della tendina "Stato" (Valido, Annullato).
+    // Stato iniziale: chiave della tendina "Stato". Verificata sulla definizione corrente dell'entità.
     private static final String INITIAL_STATE = "Valido";
 
     private static final String FOLDER_COLLECTION = "protocolFolderInstances";
     private static final int PAGE_SIZE = 500;
+    // Nomi delle proprietà a tendina dell'entità protocollo.
+    private static final String RECORD_TYPE_PROPERTY = "recordType";
+    private static final String STATE_PROPERTY = "state";
     // La classe viene ricompilata a ogni esecuzione: un oggetto statico della classe non
     // serializzerebbe nulla. Un letterale String è unico nella JVM (vale per una sola istanza).
     private static final String NUMBERING_LOCK = "sinergia.rule.InsertProtocolApi.numbering";
@@ -100,6 +95,11 @@ public class InsertProtocolApi {
         String type = typeFrom(parameters.get("protocolType"));
         String entityName = entityFor(type);
         logger.info("Protocollo {} -> entità {}", type, entityName);
+        // Definizione corrente dell'entità: etichetta singolare e valori validi delle tendine.
+        Map definition = sdk.getEntityDefinition(entityName, base);
+        String recordType = checkedOption(definition, RECORD_TYPE_PROPERTY, recordTypeFor(type));
+        String initialState = checkedOption(definition, STATE_PROPERTY, INITIAL_STATE);
+        Map entityLabel = labelFrom(definition, entityName);
 
         // 2) Mittente e destinatari: riferimenti deboli letti dagli item reali
         Object senderInput = parameters.get("sender");
@@ -164,8 +164,8 @@ public class InsertProtocolApi {
             data.put("registerCode", DEFAULT_REGISTER_CODE);
         }
         // Valori letterali delle tendine dell'entità (Tipo Registrazione, Stato).
-        data.put("recordType", recordTypeFor(type));
-        data.put("state", INITIAL_STATE);
+        data.put(RECORD_TYPE_PROPERTY, recordType);
+        data.put(STATE_PROPERTY, initialState);
         List senderList = new ArrayList();
         senderList.add(senderRef);
         data.put("sender", senderList);
@@ -182,11 +182,11 @@ public class InsertProtocolApi {
         }
 
         // 5) Cartella di destinazione (per titolo, nessun ID fisso di ambiente)
-        String folderId = folderId(sdk, base, folderTitleFor(type), logger);
+        String folderId = folderId(sdk, base, folderTitleFor(type));
 
         // 6) Documento principale: upload su GridFS, confermato e collegato da saveItem
         if (documentBytes != null) {
-            data.put("sinergiaFileAsset", buildAssetData(tenantId, asText(documentIn.get("name")), documentBase64));
+            data.put("sinergiaFileAsset", buildAssetData(sdk, base, asText(documentIn.get("name")), documentBytes));
         }
 
         // 7) Anno, numero e creazione, serializzati per evitare numeri doppi
@@ -210,7 +210,7 @@ public class InsertProtocolApi {
             newItem.getData().put("entityName", entityName);
             // Il Client apre l'item dalla lista usando entityJcrName: senza, la form non si carica.
             newItem.getData().put("entityJcrName", entityName);
-            newItem.getData().put("entityLabelMultilingual", entityLabelFor(type));
+            newItem.getData().put("entityLabelMultilingual", entityLabel);
             newItem.getData().putAll(data);
             created = sdk.saveItem(newItem);
         }
@@ -226,7 +226,7 @@ public class InsertProtocolApi {
             res.put("name", name);
             res.put("imprint", attachmentImprints.get(i));
             try {
-                addAttachment(tenantId, itemId, collectionFor(type), name, (byte[]) attachmentContents.get(i));
+                addAttachment(sdk, base, itemId, collectionFor(type), name, (byte[]) attachmentContents.get(i));
                 res.put("esito", "CARICATO");
             } catch (Exception e) {
                 attachmentsOk = false;
@@ -272,20 +272,44 @@ public class InsertProtocolApi {
         return "internalProtocol";
     }
 
-    // Etichetta singolare dell'entità, come la salva il Client (colonna "Entità" nelle liste).
-    private Map<String, Object> entityLabelFor(String type) {
-        Map<String, Object> label = new LinkedHashMap<>();
-        if (type.equals("ENTRY")) {
-            label.put("it", "Protocollo Ingresso");
-            label.put("en", "Entry Protocol");
-        } else if (type.equals("EXIT")) {
-            label.put("it", "Protocollo Uscita");
-            label.put("en", "Exit Protocol");
-        } else {
-            label.put("it", "Protocollo Interno");
-            label.put("en", "Internal Protocol");
+    // Etichetta singolare dell'entità dalla definizione corrente (colonna "Entità" nelle liste del Client).
+    private Map<String, Object> labelFrom(Map definition, String entityName) {
+        Object label = definition.get("labelSingle");
+        if (!(label instanceof Map) || ((Map) label).get("it") == null) {
+            throw new IllegalStateException("Etichetta singolare mancante per l'entità " + entityName);
         }
-        return label;
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("it", ((Map) label).get("it"));
+        result.put("en", ((Map) label).get("en") == null ? ((Map) label).get("it") : ((Map) label).get("en"));
+        return result;
+    }
+
+    // Verifica che il valore atteso sia fra quelli configurati per la tendina: se un amministratore
+    // lo rinomina, la regola si ferma con un errore chiaro invece di scrivere un valore non valido.
+    private String checkedOption(Map definition, String property, String wanted) {
+        List props = (List) definition.get("properties");
+        for (Iterator it = props.iterator(); it.hasNext();) {
+            Map p = (Map) it.next();
+            if (!property.equals(p.get("name"))) {
+                continue;
+            }
+            Object options = p.get("options");
+            if (options instanceof List) {
+                StringBuilder valid = new StringBuilder();
+                for (Iterator oi = ((List) options).iterator(); oi.hasNext();) {
+                    Object o = oi.next();
+                    String key = o instanceof Map ? String.valueOf(((Map) o).get("key")) : String.valueOf(o);
+                    if (key.equals(wanted)) {
+                        return wanted;
+                    }
+                    valid.append(valid.length() > 0 ? ", " : "").append(key);
+                }
+                throw new IllegalStateException("Valore '" + wanted + "' non previsto per '" + property
+                        + "'. Valori configurati: " + valid);
+            }
+            throw new IllegalStateException("La proprietà '" + property + "' non ha una tendina con valori fissi");
+        }
+        throw new IllegalStateException("Proprietà '" + property + "' non trovata sull'entità");
     }
 
     private String recordTypeFor(String type) {
@@ -305,24 +329,17 @@ public class InsertProtocolApi {
     }
 
     // Cerca la cartella per titolo: deve esisterne esattamente una, altrimenti nessuna scrittura.
-    private String folderId(SinergiaSDK sdk, Map base, String title, Logger logger) {
-        List r;
+    // getItemByField restituisce null se manca e lancia un errore se ne trova più di una.
+    private String folderId(SinergiaSDK sdk, Map base, String title) {
+        Item folder;
         try {
-            List filters = new ArrayList();
-            filters.add(eq("data.title", title));
-            SearchCriteria c = new SearchCriteria();
-            c.setFilters(filters);
-            c.setPageNumber(0);
-            c.setPageSize(2);
-            r = sdk.search(c, FOLDER_COLLECTION, base);
+            folder = sdk.getItemByField(FOLDER_COLLECTION, "title", title, base);
         } catch (Exception e) {
             throw new IllegalStateException("Ricerca cartella '" + title + "' fallita: " + e.getMessage());
         }
-        if (r.size() != 1) {
-            throw new IllegalStateException("Cartella '" + title + "' trovata " + r.size()
-                    + " volte in " + FOLDER_COLLECTION + ": ne serve esattamente una");
+        if (folder == null) {
+            throw new IllegalStateException("Cartella '" + title + "' non trovata in " + FOLDER_COLLECTION);
         }
-        Item folder = (Item) r.get(0);
         return folder.getId().toHexString();
     }
 
@@ -495,28 +512,20 @@ public class InsertProtocolApi {
         return new String[] {name, extension};
     }
 
-    // Carica il file con l'endpoint di upload e costruisce sinergiaFileAsset con il documento in
-    // attesa di conferma: saveItem lo conferma (modifyForServer) e lo collega all'item.
-    private Map<String, Object> buildAssetData(String tenantId, String fileName, String base64) {
+    // Carica il file con l'SDK e costruisce sinergiaFileAsset con il documento in attesa di
+    // conferma: saveItem lo conferma (modifyForServer) e lo collega all'item.
+    private Map<String, Object> buildAssetData(SinergiaSDK sdk, Map base, String fileName, byte[] content) {
         String[] parts = fileNameParts(fileName, "documento");
-        Map<String, Object> uploadBody = new LinkedHashMap<>();
-        uploadBody.put("name", parts[0]);
-        uploadBody.put("extension", parts[1]);
-        uploadBody.put("fileContent", base64.replaceAll("\\s", ""));
-        String body = postJson("/ws-impl/upload", tenantId, uploadBody, null, "Upload documento");
-        Map uploaded;
-        try {
-            uploaded = (Map) new ObjectMapper().readValue(body, LinkedHashMap.class);
-        } catch (Exception e) {
-            throw new IllegalStateException("Upload documento: risposta non leggibile");
-        }
+        Map uploaded = sdk.uploadFile(parts[0], parts[1], content, base);
         if (!(uploaded.get("resources") instanceof Map)) {
             throw new IllegalStateException("Upload documento: risposta senza 'resources'");
         }
         // LinkedHashMap esplicite: saveItem riconosce gli asset solo con questo tipo.
+        // Lo stream temporaneo (tempFile) non fa parte del dato da persistere.
         LinkedHashMap<String, Object> upload = new LinkedHashMap<>();
         if (uploaded.get("upload") instanceof Map) {
             upload.putAll((Map) uploaded.get("upload"));
+            upload.remove("tempFile");
         }
         LinkedHashMap<String, Object> modifyForServer = new LinkedHashMap<>();
         modifyForServer.put("upload", upload);
@@ -539,44 +548,10 @@ public class InsertProtocolApi {
     }
 
     // Allegato = item tecnico sinergiaAttachment collegato al protocollo (stesso percorso del Client).
-    private void addAttachment(String tenantId, String itemId, String collectionName, String fileName, byte[] content) {
+    private void addAttachment(SinergiaSDK sdk, Map base, String itemId, String collectionName, String fileName, byte[] content) {
         String[] parts = fileNameParts(fileName, "allegato");
-        Map<String, Object> body = new LinkedHashMap<>();
-        body.put("name", parts[0]);
-        body.put("extension", parts[1]);
-        body.put("fileContent", Base64.getEncoder().encodeToString(content));
-        String query = "?itemId=" + itemId + "&collectionName=" + collectionName;
-        String response = postJson("/ws-impl/attachment" + query, tenantId, body, Boolean.TRUE, "Allegato " + fileName);
-        if (!"true".equals(response == null ? null : response.trim())) {
-            throw new IllegalStateException("Allegato " + fileName + ": risposta inattesa " + response);
-        }
-    }
-
-    private String postJson(String path, String tenantId, Map body, Boolean fullIdentity, String what) {
-        try {
-            HttpRequest.Builder b = HttpRequest.newBuilder(URI.create(ENGINE_BASE_URL + path))
-                    .timeout(Duration.ofSeconds(120))
-                    .header("Content-Type", "application/json")
-                    .header("x-tenant-id", tenantId)
-                    .header("x-profile-id", DEFAULT_PROFILE_ID);
-            if (Boolean.TRUE.equals(fullIdentity)) {
-                b.header("x-group-id", DEFAULT_GROUP_ID)
-                        .header("x-role-id", DEFAULT_ROLE_ID)
-                        .header("x-username", DEFAULT_USER);
-            }
-            HttpRequest request = b.POST(HttpRequest.BodyPublishers.ofString(new ObjectMapper().writeValueAsString(body))).build();
-            HttpResponse response = HttpClient.newBuilder()
-                    .connectTimeout(Duration.ofSeconds(10)).build()
-                    .send(request, HttpResponse.BodyHandlers.ofString());
-            String text = (String) response.body();
-            if (response.statusCode() / 100 != 2) {
-                throw new IllegalStateException(what + " fallito, HTTP " + response.statusCode() + ": " + abbreviate(text));
-            }
-            return text;
-        } catch (IllegalStateException e) {
-            throw e;
-        } catch (Exception e) {
-            throw new IllegalStateException(what + " fallito: " + e.getMessage());
+        if (!sdk.addAttachment(itemId, collectionName, parts[0], parts[1], content, base)) {
+            throw new IllegalStateException("Allegato " + fileName + " non creato");
         }
     }
 
@@ -595,13 +570,6 @@ public class InsertProtocolApi {
 
     private String asText(Object o) {
         return o == null ? null : String.valueOf(o);
-    }
-
-    private String abbreviate(String s) {
-        if (s == null) {
-            return "";
-        }
-        return s.length() > 300 ? s.substring(0, 300) + "..." : s;
     }
 
     private boolean isBlank(String s) {
