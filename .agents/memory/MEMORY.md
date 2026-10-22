@@ -123,3 +123,4 @@
 - [Item senza modello di entità](item-missing-entity-model-id.md) — modello deciso dal server; definizione corrente per nome (findById esclude versioni chiuse); riparazione per versione alla creazione.
 - [Campi delle righe asset](asset-row-fields-source.md) — campi dall'entità asset, non dall'ospite; righe vecchie non migrano alla rinomina; '_' nei nomi rompe le tendine.
 - [Item creati da regola nel Client](rule-created-items-client-open.md) — senza data.entityJcrName la riga appare ma il dettaglio non si apre; link lista = prima colonna link valorizzata.
+- [Metodi file/allegati/lookup su SinergiaSDK](sdk-file-methods.md) — SDK espone ora upload/allegati/entità/lookup/update; deleteAttachment richiede collectionName; proxy read-only con allow-list.

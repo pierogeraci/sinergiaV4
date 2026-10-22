@@ -88,4 +88,57 @@ public interface SinergiaSDK {
     void loggerStartRule(Map parameters, Logger logger, String ruleName);
 
     List<Item> search(SearchCriteria criteria, String collectionName, Map parameters);
+
+    // ---------- File e allegati ----------
+
+    /**
+     * Carica un file su GridFS (stesso percorso di {@code POST /ws-impl/upload}).
+     *
+     * @return mappa con {@code upload} e {@code resources}, pronta da inserire nell'asset
+     */
+    Map<String, Object> uploadFile(String name, String extension, byte[] content, Map<String, Object> parameters);
+
+    /**
+     * Crea un allegato tecnico e lo collega all'item indicato (stesso percorso del pannello
+     * «Note ed Allegati» del Client).
+     *
+     * @return true se l'allegato è stato creato e collegato
+     */
+    boolean addAttachment(String itemId, String collectionName, String name, String extension, byte[] content, Map<String, Object> parameters);
+
+    /**
+     * Contenuto binario del file {@code fileId} (id del file GridFS o dell'item a cui è associato).
+     * Con {@code version} null o vuota restituisce l'ultima versione.
+     */
+    byte[] getFileContent(String fileId, String version, Map<String, Object> parameters);
+
+    /**
+     * Elimina un allegato dell'item. La collection è obbligatoria: dal solo itemId non è
+     * possibile risalire in modo univoco alla collection dell'item.
+     */
+    boolean deleteAttachment(String itemId, String collectionName, String attachmentId, Map<String, Object> parameters);
+
+    /** Allegati dell'item (non le note), come righe con itemId, nome file e metadati. */
+    List<Map<String, Object>> listAttachments(String itemId, String collectionName, Map<String, Object> parameters);
+
+    // ---------- Definizione entità e lookup ----------
+
+    /**
+     * Definizione corrente (ultima versione) dell'entità: etichette, proprietà con tipo, widget
+     * e opzioni delle tendine.
+     */
+    Map<String, Object> getEntityDefinition(String entityName, Map<String, Object> parameters);
+
+    /**
+     * Cerca un item per valore esatto di una proprietà. Restituisce null se non esiste; lancia
+     * un'eccezione se i risultati sono più di uno (lookup ambiguo). Il nome del campo può essere
+     * indicato con o senza il prefisso {@code data.}.
+     */
+    Item getItemByField(String collectionName, String fieldName, Object value, Map<String, Object> parameters);
+
+    /**
+     * Aggiorna solo le proprietà indicate di un item esistente, con validazione, titolo e
+     * audit del salvataggio standard. I valori null non sono ammessi.
+     */
+    Item updateItem(String itemId, String collectionName, Map<String, Object> fields, Map<String, Object> parameters);
 }

@@ -32,7 +32,11 @@ final class ReadOnlySinergiaSDKProxy {
             "getCurrentRole",
             "getCurrentApplicationRole",
             "loggerStartRule",
-            "search"
+            "search",
+            "getFileContent",
+            "listAttachments",
+            "getEntityDefinition",
+            "getItemByField"
     );
 
     private ReadOnlySinergiaSDKProxy() {

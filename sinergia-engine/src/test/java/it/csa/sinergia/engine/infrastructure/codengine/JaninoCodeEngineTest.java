@@ -21,7 +21,7 @@ class JaninoCodeEngineTest {
     void interactive_test_blocks_sdk_writes_without_calling_real_services() {
         SinergiaSDKUseCase sinergiaSDKUseCase = mock(SinergiaSDKUseCase.class);
         ItemSaveUseCase itemSaveUseCase = mock(ItemSaveUseCase.class);
-        JaninoCodeEngine engine = new JaninoCodeEngine(new SinergiaSDKImpl(sinergiaSDKUseCase, itemSaveUseCase));
+        JaninoCodeEngine engine = new JaninoCodeEngine(new SinergiaSDKImpl(sinergiaSDKUseCase, itemSaveUseCase, mock(it.csa.sinergia.engine.application.inputport.FileUseCase.class), mock(it.csa.sinergia.engine.application.inputport.NoteAndAttachmentUseCase.class), mock(it.csa.sinergia.engine.application.inputport.SinergiaEntityUseCase.class)));
 
         String code = """
                 import it.csa.sinergia.engine.application.outputport.SinergiaSDK;
@@ -52,7 +52,7 @@ class JaninoCodeEngineTest {
         when(sinergiaSDKUseCase.getItemById(any(), eq("items"), eq("tenant")))
                 .thenReturn(expected);
 
-        JaninoCodeEngine engine = new JaninoCodeEngine(new SinergiaSDKImpl(sinergiaSDKUseCase, itemSaveUseCase));
+        JaninoCodeEngine engine = new JaninoCodeEngine(new SinergiaSDKImpl(sinergiaSDKUseCase, itemSaveUseCase, mock(it.csa.sinergia.engine.application.inputport.FileUseCase.class), mock(it.csa.sinergia.engine.application.inputport.NoteAndAttachmentUseCase.class), mock(it.csa.sinergia.engine.application.inputport.SinergiaEntityUseCase.class)));
         String code = """
                 import it.csa.sinergia.engine.application.outputport.SinergiaSDK;
                 import it.csa.sinergia.engine.domain.model.Item;
@@ -85,7 +85,7 @@ class JaninoCodeEngineTest {
             return null;
         }).when(sinergiaSDKUseCase).executeRule(eq("NestedRule"), anyMap());
 
-        JaninoCodeEngine engine = new JaninoCodeEngine(new SinergiaSDKImpl(sinergiaSDKUseCase, itemSaveUseCase));
+        JaninoCodeEngine engine = new JaninoCodeEngine(new SinergiaSDKImpl(sinergiaSDKUseCase, itemSaveUseCase, mock(it.csa.sinergia.engine.application.inputport.FileUseCase.class), mock(it.csa.sinergia.engine.application.inputport.NoteAndAttachmentUseCase.class), mock(it.csa.sinergia.engine.application.inputport.SinergiaEntityUseCase.class)));
         String code = """
                 import it.csa.sinergia.engine.application.outputport.SinergiaSDK;
                 import java.util.Map;
@@ -114,7 +114,7 @@ class JaninoCodeEngineTest {
         Item saved = new Item();
         when(sinergiaSDKUseCase.createItem(same(item), anyMap())).thenReturn(saved);
 
-        JaninoCodeEngine engine = new JaninoCodeEngine(new SinergiaSDKImpl(sinergiaSDKUseCase, itemSaveUseCase));
+        JaninoCodeEngine engine = new JaninoCodeEngine(new SinergiaSDKImpl(sinergiaSDKUseCase, itemSaveUseCase, mock(it.csa.sinergia.engine.application.inputport.FileUseCase.class), mock(it.csa.sinergia.engine.application.inputport.NoteAndAttachmentUseCase.class), mock(it.csa.sinergia.engine.application.inputport.SinergiaEntityUseCase.class)));
         String code = """
                 import it.csa.sinergia.engine.application.outputport.SinergiaSDK;
                 import it.csa.sinergia.engine.domain.model.Item;
