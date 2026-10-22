@@ -6,6 +6,9 @@ description: Come l'engine compila/esegue le regole Java salvate e le trappole (
 - `JaninoCodeEngine.executeRule(name, code, params)` compila `code` e fa `loadClass(name)` + invoca `run(Map)`. Il nome classe nel sorgente DEVE coincidere col **nome della regola**, non col nome dell'azione: ActionService deve passare `rule.getName()`.
 - Il codice salvato NON deve dichiarare `package rules;` (i template di RuleConfiguration lo fanno): con il package la classe è `rules.X` mentre `loadClass` cerca `X` → ClassNotFoundException. Verificato compilando/eseguendo una regola reale con SimpleCompiler.
 - Janino accetta bene raw types, `instanceof`, try/catch e costanti statiche; evitare comunque generics dichiarati, lambda e stream nelle regole.
+- Janino ignora gli argomenti di tipo: `List<Item>.get(0).getId()` o `HttpResponse<String>.body()` passato a un metodo String non compilano. Servono cast espliciti. Per verificare prima di salvare, compilare con SimpleCompiler e le lib del JAR dell'engine.
+- La classe della regola viene ricompilata a ogni esecuzione, con un classloader nuovo: un `static Object LOCK` non serializza nulla. Per un lock nella JVM si usa un letterale String (internato); fra istanze diverse dell'engine non esiste lock.
+- Le regole possono chiamare gli endpoint `/ws-impl/**` dell'engine (porta 8085, permitAll in ogni AUTH_MODE). Upload e allegati generano la miniatura: un PDF non valido dà FAILED_GENERATE_THUMBNAIL e lascia il file orfano in GridFS.
 - Storicamente executeRule sovrascriveva il codice con un template fisso `RuleDefault` → le regole salvate non venivano mai eseguite. Non reintrodurre template di test nel percorso runtime.
 - Guard su code null/blank (IllegalArgumentException) prima della compilazione.
 - **Sicurezza**: Janino esegue codice col classpath completo della JVM = RCE per chiunque possa modificare regole. L'authoring/esecuzione regole va limitato ad admin di piattaforma (non ancora fatto).
