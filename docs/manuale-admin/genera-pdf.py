@@ -27,6 +27,10 @@ ROOT = Path(__file__).resolve().parents[2]
 WIKI = ROOT / "sinergia-wiki"
 SOURCE = WIKI / "manuale-admin-sinergia.md"
 OUTPUT = WIKI / "manuale-admin-sinergia.pdf"
+COVER = {"title": "Manuale completo<br/>Admin Sinergia",
+         "subtitle": "Configurazione applicativa · SinergiaSDK · Regole · Workflow",
+         "edition": "Edizione 1 · 4 ottobre 2026",
+         "footer": "Sinergia / CSA · Manuale Admin · Edizione 1"}
 WIDTH, HEIGHT = A4
 MARGIN = 48
 CONTENT_WIDTH = WIDTH - 2 * MARGIN
@@ -95,7 +99,7 @@ class ManualDocument(BaseDocTemplate):
             canvas.line(MARGIN, 35, WIDTH - MARGIN, 35)
             canvas.setFont("ManualSans", 7.3)
             canvas.setFillColor(INK)
-            canvas.drawString(MARGIN, 23, "Sinergia / CSA · Manuale Admin · Edizione 1")
+            canvas.drawString(MARGIN, 23, COVER["footer"])
             canvas.drawRightString(WIDTH - MARGIN, 23, str(doc.page))
         canvas.restoreState()
 
@@ -130,6 +134,9 @@ def inline(node):
         return "<br/>"
     if tag == "a":
         href = node.get("href", "")
+        if not href and node.get("id"):
+            # Ancora esplicita del Markdown (<a id="x"></a>): destinazione dei link interni.
+            return f'<a name="{html.escape(node["id"], quote=True)}"/>'
         if href.startswith("#"):
             return f'<link href="{html.escape(href, quote=True)}" color="#24618b">{content}</link>'
         # Il PDF è autonomo; non contiene collegamenti relativi che si rompano
@@ -232,11 +239,10 @@ def build(font_dir):
         source, extensions=["tables", "fenced_code", "sane_lists"]), "html.parser")
     story = [Spacer(1, 95),
              Paragraph("SINERGIA / CSA", STYLES["h3"]),
-             Spacer(1, 25), Paragraph("Manuale completo<br/>Admin Sinergia", STYLES["h1"]),
-             Paragraph("Configurazione applicativa · SinergiaSDK · Regole · Workflow",
-                       STYLES["body"]),
+             Spacer(1, 25), Paragraph(COVER["title"], STYLES["h1"]),
+             Paragraph(COVER["subtitle"], STYLES["body"]),
              Spacer(1, 35),
-             Paragraph("Edizione 1 · 4 ottobre 2026", STYLES["body"]),
+             Paragraph(COVER["edition"], STYLES["body"]),
              Paragraph("Guida operativa e riferimento tecnico in italiano",
                        STYLES["body"]),
              Spacer(1, 70),
@@ -266,7 +272,7 @@ def build(font_dir):
     # invariant rende il risultato riproducibile a input/font/librerie uguali.
     ManualDocument(str(OUTPUT)).multiBuild(story, maxPasses=6,
                                            canvasmaker=invariant_canvas)
-    print(f"PDF: {OUTPUT.relative_to(ROOT)} · {OUTPUT.stat().st_size} byte")
+    print(f"PDF: {OUTPUT} · {OUTPUT.stat().st_size} byte")
     print(f"Markdown SHA-256: {hashlib.sha256(SOURCE.read_bytes()).hexdigest()}")
 
 
@@ -280,4 +286,17 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--font-dir", type=Path,
                         default=Path("/usr/share/fonts/truetype/dejavu"))
-    build(parser.parse_args().font_dir)
+    parser.add_argument("--source", type=Path, help="Markdown da convertire (default: manuale Admin)")
+    parser.add_argument("--output", type=Path, help="PDF di destinazione")
+    parser.add_argument("--title", help="Titolo di copertina (<br/> per andare a capo)")
+    parser.add_argument("--subtitle", default="")
+    parser.add_argument("--edition", default=COVER["edition"])
+    args = parser.parse_args()
+    if args.source:
+        if not (args.output and args.title):
+            parser.error("--source richiede --output e --title")
+        SOURCE, OUTPUT = args.source.resolve(), args.output.resolve()
+        plain = re.sub(r"<br/>", " ", args.title)
+        COVER.update(title=args.title, subtitle=args.subtitle, edition=args.edition,
+                     footer=f"Sinergia / CSA · {plain} · {args.edition.split(' · ')[0]}")
+    build(args.font_dir)
