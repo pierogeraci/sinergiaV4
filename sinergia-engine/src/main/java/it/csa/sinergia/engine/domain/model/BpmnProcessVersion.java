@@ -25,10 +25,19 @@ public class BpmnProcessVersion {
         DRAFT, PUBLISHING, PUBLISHED, FAILED
     }
 
+    public enum IssueSeverity {
+        ERROR, WARNING
+    }
+
     /** Problema rilevato dai controlli: codice stabile + parametri, mai testo già tradotto. */
-    public record Issue(String code, String elementId, Map<String, String> params) {
+    public record Issue(String code, String elementId, Map<String, String> params, IssueSeverity severity) {
+        public Issue(String code, String elementId, Map<String, String> params) {
+            this(code, elementId, params, IssueSeverity.ERROR);
+        }
+
         public Issue {
             params = params == null ? Map.of() : Map.copyOf(new LinkedHashMap<>(params));
+            severity = severity == null ? IssueSeverity.ERROR : severity;
         }
     }
 

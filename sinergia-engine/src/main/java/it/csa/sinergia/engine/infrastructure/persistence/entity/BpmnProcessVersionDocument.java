@@ -45,5 +45,6 @@ public class BpmnProcessVersionDocument {
         private String code;
         private String elementId;
         private Map<String, String> params;
+        private String severity;
     }
 }

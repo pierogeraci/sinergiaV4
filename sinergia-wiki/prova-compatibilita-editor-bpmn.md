@@ -147,6 +147,29 @@ multi-istanza sul sottoprocesso; altri cicli danno `UNSUPPORTED_LOOP`.
 (`checkPackageEntries`, da usare nella costruzione del KJAR). Gli elementi non
 ammessi non vengono mai modificati né rimossi.
 
+### Assegnatari, sottoprocessi e pacchetto KJAR
+
+Il controllo segnala `USER_TASK_WITHOUT_ACTOR_GROUP` con severità `WARNING`
+quando uno user task non dichiara assegnatari o gruppi: la bozza resta valida e
+può essere costruita, ma il richiamo alla revisione umana va controllato prima
+della pubblicazione. È il caso di `approval-process.bpmn2`, il cui task resta
+`Created` senza un assegnatario.
+
+Un sottoprocesso embedded senza un `sequenceFlow` uscente nello scope padre dà
+`SUBPROCESS_WITHOUT_OUTGOING_FLOW` con severità `ERROR`. I sottoprocessi attivati
+da evento (`triggeredByEvent=true`) non richiedono un flusso uscente.
+
+`BpmnKjarBuilder` replica in Java il layout di `build_kjar` in
+`docs/prova-editor-bpmn/kie_prova.py`: `kmodule.xml`, POM e `pom.properties`
+Maven, BPMN nel package dichiarato e SVG facoltativo. Ordina le entry e assegna
+timestamp ZIP fissi, così input e coordinate identici producono gli stessi byte.
+Rifiuta coordinate non sicure, BPMN con errori di validazione e diagrammi con
+zero o più di un processo. Gli avvisi restano nel risultato.
+
+Le issue vengono persistite con severità (`WARNING` o `ERROR`) e parametri
+stabili. Il builder Java è pronto; installazione atomica nel repository Maven e
+pubblicazione su KIE sono passi successivi distinti.
+
 Gli script task, i task Rest e i service task eseguono codice o chiamate di rete
 dal server KIE. La pubblicazione dei processi deve restare riservata agli
 amministratori.
@@ -191,11 +214,12 @@ ancora H2 in memoria, ma questo non è stato provato sul server.
 
 1. Pagina o componente Admin dedicato, con l'editor caricato su richiesta e non
    nel bundle principale.
-2. Salvataggio verso un endpoint server che normalizza `drools:dg`, deduplica
-   `<error>`, verifica la lista degli elementi ammessi e rifiuta il resto con un
-   messaggio leggibile.
-3. Costruzione del KJAR lato server con BPMN e SVG, versione Maven nuova a ogni
-   pubblicazione, nuovo container per versione.
+2. Validazione lato engine, normalizzazione e problemi strutturati su bozza:
+   implementati in A3–A6. L'Admin deve mostrarli e la pubblicazione deve
+   bloccare gli errori.
+3. Costruzione KJAR deterministica Java con BPMN e SVG: implementata in A7.
+   Installazione atomica nel repository Maven e nuovo container per versione:
+   da completare in A8–A9.
 4. Esito della pubblicazione basato su stato `STARTED` e avvio di prova, non sul
    codice HTTP.
 5. Cache e compressione dell'asset dell'editor.

@@ -1,6 +1,7 @@
 package it.csa.sinergia.engine.domain.service.bpmn;
 
 import it.csa.sinergia.engine.domain.model.BpmnProcessVersion.Issue;
+import it.csa.sinergia.engine.domain.model.BpmnProcessVersion.IssueSeverity;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Files;
@@ -27,14 +28,41 @@ class BpmnElementPolicyTest {
     @Test
     void supportedElementsProduceNoIssues() {
         assertTrue(issues("<bpmn2:startEvent id=\"s\"/><bpmn2:scriptTask id=\"a\"/>"
-                + "<bpmn2:userTask id=\"u\" drools:taskName=\"Human Task\"/><bpmn2:parallelGateway id=\"pg\"/>"
+                + "<bpmn2:userTask id=\"u\" drools:taskName=\"Human Task\"><bpmn2:potentialOwner>"
+                + "<bpmn2:resourceAssignmentExpression><bpmn2:formalExpression>#{actor}</bpmn2:formalExpression>"
+                + "</bpmn2:resourceAssignmentExpression></bpmn2:potentialOwner></bpmn2:userTask>"
+                + "<bpmn2:parallelGateway id=\"pg\"/>"
                 + "<bpmn2:businessRuleTask id=\"b\"/><bpmn2:callActivity id=\"c\"/>"
                 + "<bpmn2:intermediateThrowEvent id=\"n\"/>"
                 + "<bpmn2:intermediateCatchEvent id=\"t\"><bpmn2:timerEventDefinition/></bpmn2:intermediateCatchEvent>"
                 + "<bpmn2:intermediateCatchEvent id=\"g\"><bpmn2:signalEventDefinition signalRef=\"x\"/></bpmn2:intermediateCatchEvent>"
                 + "<bpmn2:boundaryEvent id=\"e\"><bpmn2:errorEventDefinition errorRef=\"E\"/></bpmn2:boundaryEvent>"
                 + "<bpmn2:endEvent id=\"x\"><bpmn2:terminateEventDefinition/></bpmn2:endEvent>"
-                + "<bpmn2:subProcess id=\"sp\"><bpmn2:multiInstanceLoopCharacteristics/></bpmn2:subProcess>").isEmpty());
+                + "<bpmn2:subProcess id=\"sp\"><bpmn2:multiInstanceLoopCharacteristics/></bpmn2:subProcess>"
+                + "<bpmn2:sequenceFlow id=\"sp-out\" sourceRef=\"sp\" targetRef=\"end\"/>").isEmpty());
+    }
+
+    @Test
+    void userTaskWithoutActorOrGroupIsAWarning() {
+        assertEquals(List.of(new Issue(ISSUE_USER_TASK_WITHOUT_ACTOR_GROUP, "_approve",
+                        Map.of("name", "Approve"), IssueSeverity.WARNING)),
+                issues("<bpmn2:userTask id=\"_approve\" name=\"Approve\"/>"));
+        assertTrue(issues("<bpmn2:userTask id=\"_approve\"><bpmn2:potentialOwner>"
+                + "<bpmn2:resourceAssignmentExpression><bpmn2:formalExpression>#{reviewers}</bpmn2:formalExpression>"
+                + "</bpmn2:resourceAssignmentExpression></bpmn2:potentialOwner></bpmn2:userTask>").isEmpty());
+        assertTrue(issues("<bpmn2:userTask id=\"_approve\" groupId=\"approvers\"/>").isEmpty());
+    }
+
+    @Test
+    void embeddedSubProcessWithoutNormalOutgoingFlowIsAnError() {
+        assertEquals(List.of(new Issue(ISSUE_SUBPROCESS_WITHOUT_OUTGOING_FLOW, "_embedded",
+                        Map.of("name", "Approve"))),
+                issues("<bpmn2:subProcess id=\"_embedded\" name=\"Approve\"><bpmn2:startEvent id=\"_start\"/>"
+                        + "<bpmn2:endEvent id=\"_end\"/></bpmn2:subProcess>"));
+        assertTrue(issues("<bpmn2:subProcess id=\"_embedded\"><bpmn2:startEvent id=\"_start\"/>"
+                + "<bpmn2:endEvent id=\"_end\"/></bpmn2:subProcess>"
+                + "<bpmn2:sequenceFlow id=\"out\" sourceRef=\"_embedded\" targetRef=\"_outside\"/>").isEmpty());
+        assertTrue(issues("<bpmn2:subProcess id=\"_eventSub\" triggeredByEvent=\"true\"/>").isEmpty());
     }
 
     @Test
@@ -51,7 +79,8 @@ class BpmnElementPolicyTest {
     void unsupportedElementTypesAreRejectedAtAnyDepth() {
         var found = issues("<bpmn2:subProcess id=\"sp\"><bpmn2:serviceTask id=\"a\"/>"
                 + "<bpmn2:sendTask id=\"b\"/></bpmn2:subProcess><bpmn2:receiveTask id=\"c\"/>"
-                + "<bpmn2:manualTask id=\"d\"/><bpmn2:inclusiveGateway id=\"e\"/><bpmn2:adHocSubProcess id=\"f\"/>");
+                + "<bpmn2:manualTask id=\"d\"/><bpmn2:inclusiveGateway id=\"e\"/><bpmn2:adHocSubProcess id=\"f\"/>"
+                + "<bpmn2:sequenceFlow id=\"sp-out\" sourceRef=\"sp\" targetRef=\"end\"/>");
         assertEquals(List.of("a", "b", "c", "d", "e", "f"), found.stream().map(Issue::elementId).toList());
         assertTrue(found.stream().allMatch(i -> i.code().equals(ISSUE_UNSUPPORTED_ELEMENT)));
         assertEquals("serviceTask", found.get(0).params().get("type"));
@@ -71,7 +100,8 @@ class BpmnElementPolicyTest {
     @Test
     void loopsAreAllowedOnlyAsMultiInstanceSubProcess() {
         var found = issues("<bpmn2:scriptTask id=\"a\"><bpmn2:multiInstanceLoopCharacteristics/></bpmn2:scriptTask>"
-                + "<bpmn2:subProcess id=\"b\"><bpmn2:standardLoopCharacteristics/></bpmn2:subProcess>");
+                + "<bpmn2:subProcess id=\"b\"><bpmn2:standardLoopCharacteristics/></bpmn2:subProcess>"
+                + "<bpmn2:sequenceFlow id=\"b-out\" sourceRef=\"b\" targetRef=\"end\"/>");
         assertEquals(List.of(
                 new Issue(ISSUE_UNSUPPORTED_LOOP, "a", Map.of("type", "multiInstanceLoopCharacteristics")),
                 new Issue(ISSUE_UNSUPPORTED_LOOP, "b", Map.of("type", "standardLoopCharacteristics"))), found);

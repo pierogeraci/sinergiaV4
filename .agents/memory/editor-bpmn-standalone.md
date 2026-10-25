@@ -30,3 +30,8 @@ Se l'id coincide ma il contenuto differisce, conserva entrambe le definizioni e 
 
 Elementi ammessi: controllo per tipo (`BpmnElementPolicy`), non per `drools:taskName` (i custom Log/Rest/Email/WebService sono `bpmn:task`).
 Misurato: `task` semplice e gateway inclusivo falliscono al deploy; evento intermedio none funziona. Il descriptor nel pacchetto è controllato a parte (`checkPackageEntries`).
+
+Gli avvisi/errori BPMN devono mantenere esplicita la severità nel modello e in Mongo: task umano senza actor/group = WARNING, sottoprocesso embedded senza sequenceFlow uscente nello scope padre = ERROR; event subprocess escluso dal controllo di uscita. Il builder KJAR Java deve essere riproducibile (entry ordinate, timestamp ZIP fisso), conservare i warning e fermarsi sugli errori.
+
+**Why:** la revisione umana senza assegnatario è un problema operativo, ma non deve impedire il pacchetto; un sottoprocesso che termina senza flusso uscente invece non è eseguibile da KIE.
+**How to apply:** non appiattire le issue in una lista di errori equivalenti; il chiamante della pubblicazione deve bloccare solo `ERROR`, mentre l'Admin mostra i `WARNING`.

@@ -1,9 +1,11 @@
 package it.csa.sinergia.engine.domain.service.bpmn;
 
 import it.csa.sinergia.engine.domain.model.BpmnProcessVersion.Issue;
+import it.csa.sinergia.engine.domain.model.BpmnProcessVersion.IssueSeverity;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
+import org.w3c.dom.Node;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -30,6 +32,8 @@ public final class BpmnElementPolicy {
     public static final String ISSUE_UNSUPPORTED_EVENT_DEFINITION = "UNSUPPORTED_EVENT_DEFINITION";
     public static final String ISSUE_UNSUPPORTED_LOOP = "UNSUPPORTED_LOOP";
     public static final String ISSUE_UNSUPPORTED_PACKAGE_FILE = "UNSUPPORTED_PACKAGE_FILE";
+    public static final String ISSUE_USER_TASK_WITHOUT_ACTOR_GROUP = "USER_TASK_WITHOUT_ACTOR_GROUP";
+    public static final String ISSUE_SUBPROCESS_WITHOUT_OUTGOING_FLOW = "SUBPROCESS_WITHOUT_OUTGOING_FLOW";
 
     /** Nodi di flusso BPMN 2.0 che l'engine NON esegue (nella forma standard di KIE, senza descriptor). */
     private static final Set<String> UNSUPPORTED_FLOW_NODES = Set.of(
@@ -67,7 +71,63 @@ public final class BpmnElementPolicy {
                 issues.add(new Issue(ISSUE_UNSUPPORTED_LOOP, hostId(element), Map.of("type", type)));
             }
         }
+        NodeList userTasks = doc.getElementsByTagNameNS(BpmnGatewayNormalizer.BPMN_NS, "userTask");
+        for (int i = 0; i < userTasks.getLength(); i++) {
+            Element task = (Element) userTasks.item(i);
+            if (!hasActorOrGroup(task)) {
+                Map<String, String> params = task.getAttribute("name").isBlank()
+                        ? Map.of() : Map.of("name", task.getAttribute("name"));
+                issues.add(new Issue(ISSUE_USER_TASK_WITHOUT_ACTOR_GROUP, task.getAttribute("id"), params,
+                        IssueSeverity.WARNING));
+            }
+        }
+        NodeList subProcesses = doc.getElementsByTagNameNS(BpmnGatewayNormalizer.BPMN_NS, "subProcess");
+        for (int i = 0; i < subProcesses.getLength(); i++) {
+            Element subprocess = (Element) subProcesses.item(i);
+            // Event subprocesses are triggered by their start event and do not have a normal outgoing flow.
+            if ("true".equalsIgnoreCase(subprocess.getAttribute("triggeredByEvent"))) continue;
+            if (!hasNormalOutgoingFlow(subprocess)) {
+                Map<String, String> params = subprocess.getAttribute("name").isBlank()
+                        ? Map.of() : Map.of("name", subprocess.getAttribute("name"));
+                issues.add(new Issue(ISSUE_SUBPROCESS_WITHOUT_OUTGOING_FLOW, subprocess.getAttribute("id"), params));
+            }
+        }
         return issues;
+    }
+
+    private static boolean hasActorOrGroup(Element userTask) {
+        for (Node child = userTask.getFirstChild(); child != null; child = child.getNextSibling()) {
+            if (!(child instanceof Element element)
+                    || !BpmnGatewayNormalizer.BPMN_NS.equals(element.getNamespaceURI())) continue;
+            if (("potentialOwner".equals(element.getLocalName()) || "humanPerformer".equals(element.getLocalName()))
+                    && !element.getTextContent().isBlank()) {
+                return true;
+            }
+        }
+        var attributes = userTask.getAttributes();
+        for (int i = 0; i < attributes.getLength(); i++) {
+            Node attribute = attributes.item(i);
+            String localName = attribute.getLocalName() == null ? attribute.getNodeName() : attribute.getLocalName();
+            if (Set.of("actor", "actorId", "group", "groupId").contains(localName)
+                    && !attribute.getNodeValue().isBlank()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean hasNormalOutgoingFlow(Element subprocess) {
+        String id = subprocess.getAttribute("id");
+        if (id.isBlank() || !(subprocess.getParentNode() instanceof Element scope)) return false;
+        for (Node child = scope.getFirstChild(); child != null; child = child.getNextSibling()) {
+            if (child instanceof Element flow
+                    && BpmnGatewayNormalizer.BPMN_NS.equals(flow.getNamespaceURI())
+                    && "sequenceFlow".equals(flow.getLocalName())
+                    && id.equals(flow.getAttribute("sourceRef"))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

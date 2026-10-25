@@ -144,6 +144,24 @@ class BpmnProcessApiTest {
         assertEquals(2, occurrences(savedBpmn, "<bpmn2:error "));
     }
 
+    @Test
+    void userTaskOwnershipWarningIncludesSeverityAndSurvivesMongoPersistence() throws Exception {
+        String xml = "<bpmn2:definitions xmlns:bpmn2='http://www.omg.org/spec/BPMN/20100524/MODEL'>"
+                + "<bpmn2:process id='p'><bpmn2:userTask id='_approve' name='Approve'/></bpmn2:process>"
+                + "</bpmn2:definitions>";
+        var response = http.perform(post("/api/bpmn-process").contentType(MediaType.APPLICATION_JSON)
+                        .content(json("warn-process", xml, null)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.validationIssues[0].code").value("USER_TASK_WITHOUT_ACTOR_GROUP"))
+                .andExpect(jsonPath("$.validationIssues[0].severity").value("WARNING"))
+                .andExpect(jsonPath("$.validationIssues[0].elementId").value("_approve"))
+                .andReturn().getResponse().getContentAsString();
+        String id = new com.fasterxml.jackson.databind.ObjectMapper().readTree(response).get("id").asText();
+        http.perform(get("/api/bpmn-process/by-key/warn-process/versions")).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(id))
+                .andExpect(jsonPath("$[0].validationIssues[0].severity").value("WARNING"));
+    }
+
     private static int occurrences(String text, String needle) {
         int count = 0;
         for (int from = 0; (from = text.indexOf(needle, from)) >= 0; from += needle.length()) count++;

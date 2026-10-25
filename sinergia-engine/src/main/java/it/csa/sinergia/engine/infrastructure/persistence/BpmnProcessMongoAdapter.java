@@ -273,7 +273,9 @@ public class BpmnProcessMongoAdapter implements BpmnProcessRepository {
         m.setSvg(d.getSvg());
         m.setValidationIssues(d.getValidationIssues() == null ? new java.util.ArrayList<>()
                 : new java.util.ArrayList<>(d.getValidationIssues().stream()
-                .map(i -> new BpmnProcessVersion.Issue(i.getCode(), i.getElementId(), i.getParams())).toList()));
+                 .map(i -> new BpmnProcessVersion.Issue(i.getCode(), i.getElementId(), i.getParams(),
+                         i.getSeverity() == null ? BpmnProcessVersion.IssueSeverity.ERROR
+                                 : BpmnProcessVersion.IssueSeverity.valueOf(i.getSeverity()))).toList()));
         m.setContainerId(d.getContainerId());
         m.setFailureCode(d.getFailureCode());
         m.setFailureDetail(d.getFailureDetail());
@@ -290,6 +292,7 @@ public class BpmnProcessMongoAdapter implements BpmnProcessRepository {
         d.setCode(i.code());
         d.setElementId(i.elementId());
         d.setParams(i.params().isEmpty() ? null : Map.copyOf(i.params()));
+        d.setSeverity(i.severity().name());
         return d;
     }
 }
