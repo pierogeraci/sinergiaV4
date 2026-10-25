@@ -629,6 +629,7 @@
     "users": {
       "title": "Elenco utenti",
       "new-action": "Nuovo Utente",
+      "listDescription": "Crea e gestisci gli account degli utenti.",
       "firstName": "Nome",
       "lastName": "Cognome",
       "username": "Username",

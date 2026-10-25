@@ -400,7 +400,8 @@
         },
         "users": {
           "title": "User list",
-          "new-action": "New user"
+          "new-action": "New user",
+          "listDescription": "Create and manage user accounts."
         },
         "entities": {
           "icon": "Icon",
