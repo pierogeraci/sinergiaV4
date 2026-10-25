@@ -26,7 +26,11 @@
         </button>
       </div>
       <div class="sidebar-search-meta">
-        <span aria-live="polite">{{searchQuery.trim() ? visibleEntities.length + (italian ? ' risultati' : ' results') : (italian ? 'Tutte le definizioni' : 'All definitions')}}</span>
+        <a *ngIf="!searchQuery.trim(); else searchResultCount" class="sidebar-definitions-link"
+           routerLink="/entity-manage/entities">{{italian ? 'Tutte le definizioni' : 'All definitions'}}</a>
+        <ng-template #searchResultCount>
+          <span aria-live="polite">{{visibleEntities.length + (italian ? ' risultati' : ' results')}}</span>
+        </ng-template>
         <span>{{italian ? 'Solo descrizione' : 'Description only'}}</span>
       </div>
     </section>

@@ -18,6 +18,9 @@
 .sidebar-search-field input { width: 100%; min-width: 0; background: transparent; color: #19364b; border: 0; outline: none; font: inherit; font-size: 12px; }
 .sidebar-search-field input::-webkit-search-cancel-button { display: none; }
 .sidebar-search-meta { display: flex; justify-content: space-between; gap: 8px; margin-top: 8px; color: #71818a; font-size: 10px; }
+.sidebar-definitions-link { color: var(--sidebar-blue); text-decoration: underline; text-underline-offset: 2px; }
+.sidebar-definitions-link:hover { color: #19364b; }
+.sidebar-definitions-link:focus-visible { outline: 2px solid var(--sidebar-blue); outline-offset: 3px; border-radius: 2px; }
 .sidebar-caption { display: flex; align-items: center; gap: 9px; min-height: 34px; padding: 0 14px; flex-shrink: 0; color: #71818a; font-size: 10px; font-weight: 700; letter-spacing: .06em; }
 .sidebar-caption-line { flex: 1; height: 1px; background: #e4edf0; }
 .sidebar-scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 0 8px 9px; scrollbar-width: thin; scrollbar-color: #c8d8de transparent; overscroll-behavior: contain; }

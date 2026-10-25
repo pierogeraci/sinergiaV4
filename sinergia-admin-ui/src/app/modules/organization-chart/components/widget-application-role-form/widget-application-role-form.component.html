@@ -1,45 +1,30 @@
-<div class="container-fluid ms-2 px-4 pt-4 zs-bg-white position-relative zs-height-container zs-scrollbar"
-     *ngIf="!isLoading">
-
-  <div class="row">
-    <div class="col-lg-7 col-md-6 col-sm-12 px-3">
-      <!-- Title -->
-      <ng-container *ngIf="!!idApplicationRole">
-        <div class="zs-font-size--16 zs-font-weight--500 zs-text-color--dark zs-line-height--1_8">
-          <!--          {{ originProperty.repr[language] }}-->
-          {{ applicationRoleObj?.roleName }}
-        </div>
-      </ng-container>
-      <ng-container *ngIf="!idApplicationRole">
-        <div class="zs-font-size--16 zs-font-weight--500 zs-text-color--orange zs-line-height--1_8">
-          {{ "form.application-role.new-title" | translate }}
-        </div>
-      </ng-container>
-      <!-- Subtitle -->
-      <p
-        class="zs-font-size--16 zs-text-color--warmgrey">{{ "form.application-role.title" | translate }}</p>
+<main class="application-role-form-page" *ngIf="!isLoading">
+  <header class="application-role-form-page__header">
+    <div class="application-role-form-page__heading">
+      <h1 *ngIf="!!idApplicationRole">{{ applicationRoleObj?.roleName }}</h1>
+      <h1 *ngIf="!idApplicationRole">{{ "form.application-role.new-title" | translate }}</h1>
+      <p>{{ "form.application-role.title" | translate }}</p>
     </div>
     <ng-container *ngIf="!!idApplicationRole">
-      <div class="col-lg-5 col-md-6 col-sm-12 zs-bg-whitesmoke d-flex align-items-center p-0">
-        <div class="p-3">
-          <p class="zs-font-size--14 zs-text-color--alluminium mb-0">
-            <strong>{{ 'form.creationDate-label' | translate }}</strong>
-            {{ applicationRoleObj?.creationDate | date : 'dd/MM/yyyy HH:mm' }}
-            <strong>{{ applicationRoleObj?.creationUser }}</strong>
-          </p>
-          <p class="zs-font-size--14 zs-text-color--alluminium mb-0">
-            <strong>{{ 'form.latModifiedDate-label' | translate }}</strong>
-            {{ applicationRoleObj?.modificationDate | date : 'dd/MM/yyyy HH:mm' }}
-            <strong>{{ applicationRoleObj?.modificationUser }}</strong>
-          </p>
-        </div>
+      <div class="application-role-form-page__audit">
+        <p>
+          <strong>{{ 'form.creationDate-label' | translate }}</strong>
+          {{ applicationRoleObj?.creationDate | date : 'dd/MM/yyyy HH:mm' }}
+          <strong>{{ applicationRoleObj?.creationUser }}</strong>
+        </p>
+        <p>
+          <strong>{{ 'form.latModifiedDate-label' | translate }}</strong>
+          {{ applicationRoleObj?.modificationDate | date : 'dd/MM/yyyy HH:mm' }}
+          <strong>{{ applicationRoleObj?.modificationUser }}</strong>
+        </p>
       </div>
     </ng-container>
+  </header>
 
-    <form [formGroup]="applicationRoleForm" class="container-fluid mt-5">
+  <form [formGroup]="applicationRoleForm" class="application-role-form-page__card">
 
       <!--  Nome -->
-      <div class="row gx-5 mt-3">
+      <div class="row gx-5 mt-0">
         <div class="col-lg-6 col-md-6 col-sm-12 d-flex align-items-center">
           <mat-form-field appearance="fill" class="w-100">
             <mat-label>{{ 'form.application-role.label.roleName' | translate }}</mat-label>
@@ -125,36 +110,30 @@
       </div>
 
       <!-- ACTION -->
-      <div class="d-flex justify-content-end mt-3">
-        <div class="col-md-12 mb-4">
-          <div class="d-flex justify-content-end flex-wrap m-0 sm-m-0 m-lg-2"
-               [ngClass]="{'float-end': !idApplicationRole}">
+      <div class="application-role-form-page__actions">
             <button type="button" mat-stroked-button
                     [routerLink]="['/organization-chart/application-role-list']"
-                    class="zs-border-darkblue zs-text-uppercase zs-letter-spacing--05 mb-sm-2 me-2 ms-lg-5 ms-md-4 ms-0 mb-2"
+                    class="zs-border-darkblue zs-text-uppercase zs-letter-spacing--05"
                     matTooltip="{{'form.undo' | translate}}">
               {{ 'form.undo' | translate }}
             </button>
 
             <button type="button" mat-flat-button [color]="'primary'"
-                    class="zs-text-uppercase zs-letter-spacing--05 me-sm-2 mb-2"
+                    class="zs-text-uppercase zs-letter-spacing--05"
                     matTooltip="{{'form.save' | translate}}"
                     [disabled]="applicationRoleForm.invalid"
                     (click)="saveApplicationRole()">
               {{ 'form.save' | translate }}
             </button>
             <button *ngIf="!!idApplicationRole" type="button" mat-flat-button [color]="'warn'"
-                    class="zs-text-uppercase zs-letter-spacing--05 me-sm-2 mb-2"
+                    class="zs-text-uppercase zs-letter-spacing--05"
                     (click)="deleteApplicationRole()"
                     matTooltip="{{'form.delete' | translate}}">
               {{ 'form.delete' | translate }}
             </button>
-          </div>
-        </div>
       </div>
     </form>
-  </div>
-</div>
+</main>
 
 <!-- Spinner -->
 <div *ngIf="isLoading">

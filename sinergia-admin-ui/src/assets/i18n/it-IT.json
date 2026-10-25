@@ -45,6 +45,7 @@
   },
   "form": {
     "creationDate-label": "Creazione",
+    "auditNotRecorded": "Non registrata",
     "latModifiedDate-label": "Ultima modifica",
     "invalid-value": "Valore non valido",
     "undo": "ANNULLA",
@@ -619,6 +620,7 @@
     },
     "entities": {
       "title": "Elenco Entity",
+      "listDescription": "Gestisci le definizioni delle entità e le relative etichette.",
       "entityName": "Nome Entità",
       "labelSingleIT": "Label Singolare It",
       "labelSingleEN": "Label Singolare En",
@@ -641,6 +643,7 @@
     },
     "rules": {
       "title": "Regole",
+      "listDescription": "Crea e gestisci le regole applicative.",
       "action": "Tipo Action",
       "name": "Nome",
       "usage": "Tipo Regola",
@@ -652,7 +655,8 @@
       "title": "Elenco definizione di ruolo",
       "roleName": "Nome",
       "description": "Descrizione",
-      "new-action": "Nuova definizione di ruolo"
+      "new-action": "Nuova definizione di ruolo",
+      "listDescription": "Gestisci le definizioni dei ruoli applicativi."
     }
   },
   "home": {

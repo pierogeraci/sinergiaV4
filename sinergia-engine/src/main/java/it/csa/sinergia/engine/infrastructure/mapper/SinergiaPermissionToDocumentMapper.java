@@ -42,6 +42,10 @@ public class SinergiaPermissionToDocumentMapper implements DomainObj2OutputObjMa
         }
         zoonPermissionDocument.setTagAddable(domain.isTagAddable());
         zoonPermissionDocument.setTagRemovable(domain.isTagRemovable());
+        zoonPermissionDocument.setCreationUser(domain.getCreationUser());
+        zoonPermissionDocument.setCreationDate(domain.getCreationDate());
+        zoonPermissionDocument.setModificationUser(domain.getModificationUser());
+        zoonPermissionDocument.setModificationDate(domain.getModificationDate());
         return zoonPermissionDocument;
     }
 
@@ -74,6 +78,10 @@ public class SinergiaPermissionToDocumentMapper implements DomainObj2OutputObjMa
         }
         zoonPermission.setTagAddable(entity.isTagAddable());
         zoonPermission.setTagRemovable(entity.isTagRemovable());
+        zoonPermission.setCreationUser(entity.getCreationUser());
+        zoonPermission.setCreationDate(entity.getCreationDate());
+        zoonPermission.setModificationUser(entity.getModificationUser());
+        zoonPermission.setModificationDate(entity.getModificationDate());
         return zoonPermission;
     }
 }

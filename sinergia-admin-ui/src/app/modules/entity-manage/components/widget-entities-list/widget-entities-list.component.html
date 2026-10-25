@@ -1,53 +1,33 @@
-<!-- Header section with title and action buttons -->
-<div class="row mx-0 zs-bg-seashell d-flex">
-  <div class="col-12 px-3 py-3 bg-[#f5f7fa]">
-
-    <!-- Title -->
-    <div class="d-inline-flex pt-2 w-50">
-      <h1 class="text-truncate text-start zs-text-color--dark zs-font-size--16 zs-line-height--1 zs-font-weight--700 mb-2  text-truncate">
-        {{ 'table.entities.title' | translate }}
-      </h1>
+<main class="entities-page">
+  <header class="entities-page__header">
+    <div class="entities-page__heading">
+      <h1>{{ 'table.entities.title' | translate }}</h1>
+      <p>{{ 'table.entities.listDescription' | translate }}</p>
     </div>
 
-    <!-- Action buttons -->
-    <div class="float-end d-flex justify-content-end align-items-center">
-
-      <!-- Add new entity -->
+    <div class="entities-page__actions">
       <button mat-flat-button class="sg-new-action-button zs-text-uppercase zs-letter-spacing--05"
               (click)="goToNewEntity()"
               matTooltip="{{ 'table.entities.new-action' | translate }}">
         {{ 'table.entities.new-action' | translate }}
       </button>
 
-    </div>
-
-  </div>
-  <!-- Line 1: end-->
-  <!-- Line 2: start -->
-  <div class="h-100 d-flex justify-content-end align-items-center bg-[#f5f7fa]">
-      <!-- Refresh list -->
-      <button mat-icon-button class="zs-text-color--carbongray zs-size--48"
-              (click)="refreshList()">
+      <button mat-icon-button class="entities-page__icon-button"
+              (click)="refreshList()"
+              aria-label="Aggiorna elenco entità">
         <mat-icon matTooltip="{{ 'table.update-list' | translate }}">update</mat-icon>
       </button>
 
-      <!-- Toggle filter sidenav -->
-          <div class="button-filter">
-              <!-- button filter show in mobile -->
-      <button role="button" mat-icon-button
+      <button role="button" mat-icon-button class="entities-page__icon-button"
               (click)="sidenav.toggle()"
-              class="zs-text-color--carbongray zs-size--48"
               attr.aria-label="{{ 'sinergia-widget-entity.icon-filter.tooltip' | translate }}">
-              <mat-icon class="zs-text-color--carbongray" attr.aria-label="{{'sinergia-widget-entity.icon-filter.tooltip' | translate}}">filter_alt</mat-icon>
+        <mat-icon>filter_alt</mat-icon>
       </button>
-
     </div>
-  </div>
-</div>
+  </header>
 
-<!-- Table with filter drawer -->
-<mat-drawer-container class="zs-scrollbar zs__height-sidenv-container border-bottom zs-bg-white zs-sidenav-remove-backdrop"
-                      [hasBackdrop]="true">
+  <mat-drawer-container class="entities-page__content zs-scrollbar zs-sidenav-remove-backdrop"
+                        [hasBackdrop]="true">
 
   <!-- Filter drawer on the right -->
   <mat-drawer #sidenav [mode]="screenWidth > 840 ? 'side' : 'over'" mode="side" position="end">
@@ -60,10 +40,10 @@
   </mat-drawer>
 
   <!-- Table content -->
-  <div class="w-100 zs-height--750 zs-scrollbar" (scroll)="onTableScroll($event)">
-    <div class="container-fluid ml-1 mr-1">
-      <div class="row">
-        <div class="col p-0">
+  <div class="entities-page__table-scroll" (scroll)="onTableScroll($event)">
+    <div class="entities-page__table-content">
+      <div class="row mx-0">
+        <div class="col-12 p-0">
           <div class="zs__width-fixed-cell">
             <table mat-table matSort #entityTable
                    [dataSource]="entityList"
@@ -71,7 +51,7 @@
                    [matSortActive]="filterApplied.sortOrder.fieldName"
                    [matSortDirection]="defineSortDirection()"
                    (matSortChange)="sortList($event)"
-                   class="w-100 sinergia-table">
+                   class="w-100 sinergia-table entities-page__table">
 
               <!-- Dynamic columns -->
               <ng-container *ngFor="let name of displayedColumns" [matColumnDef]="name">
@@ -131,7 +111,7 @@
           </div>
 
           <!-- No data message -->
-          <div class="text-center pt-3" *ngIf="entityList.data.length === 0 && !isLoading">
+          <div class="entities-page__empty text-center pt-3" *ngIf="entityList.data.length === 0 && !isLoading">
             <span>{{ 'table.no-element-to-view' | translate }}</span>
           </div>
         </div>
@@ -149,4 +129,5 @@
       </mat-progress-spinner>
     </div>
   </div>
-</mat-drawer-container>
+  </mat-drawer-container>
+</main>

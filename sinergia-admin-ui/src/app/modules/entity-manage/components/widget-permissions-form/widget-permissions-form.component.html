@@ -1,4 +1,4 @@
-<div class="container-fluid ms-2 px-4 pt-4 zs-bg-white position-relative zs-height-container zs-scrollbar"
+<div class="entity-management-form-page position-relative zs-scrollbar"
      *ngIf="!isLoading">
 
 
@@ -21,15 +21,15 @@
     <!-- Metadata -->
     <ng-container *ngIf="!!idPermission">
       <div class="col-lg-5 col-md-6 col-sm-12 zs-bg-whitesmoke d-flex align-items-center p-0">
-        <div class="p-3">
+        <div class="p-3 w-100">
           <p class="zs-font-size--14 zs-text-color--alluminium mb-0">
             <strong>{{ 'form.creationDate-label' | translate }}</strong>
-            {{ permissionObj?.creationDate | date : 'dd/MM/yyyy HH:mm' }}
+            {{ (permissionObj?.creationDate | date : 'dd/MM/yyyy HH:mm') || ('form.auditNotRecorded' | translate) }}
             <strong>{{ permissionObj?.creationUser }}</strong>
           </p>
           <p class="zs-font-size--14 zs-text-color--alluminium mb-0">
             <strong>{{ 'form.latModifiedDate-label' | translate }}</strong>
-            {{ permissionObj?.modificationDate | date : 'dd/MM/yyyy HH:mm' }}
+            {{ (permissionObj?.modificationDate | date : 'dd/MM/yyyy HH:mm') || ('form.auditNotRecorded' | translate) }}
             <strong>{{ permissionObj?.modificationUser }}</strong>
           </p>
         </div>

@@ -13,6 +13,7 @@
   },
   "form": {
     "creationDate-label": "Creation",
+    "auditNotRecorded": "Not recorded",
     "latModifiedDate-label": "Last modified",
     "invalid-value": "Invalid value",
     "undo": "Cancel",
@@ -403,6 +404,13 @@
           "new-action": "New user",
           "listDescription": "Create and manage user accounts."
         },
+        "application-role": {
+          "title": "Application role definitions",
+          "roleName": "Name",
+          "description": "Description",
+          "new-action": "New application role definition",
+          "listDescription": "Manage application roles and their descriptions."
+        },
         "entities": {
           "icon": "Icon",
           "colore": "Color",
@@ -628,8 +636,20 @@
     "PROCESS_INSTANCE_ID_NULL": "PROCESS_INSTANCE_ID_NULL"
   },
   "table": {
+    "entities": {
+      "title": "Entity List",
+      "listDescription": "Manage entity definitions and their labels.",
+      "entityName": "Entity Name",
+      "labelSingleIT": "Singular Label IT",
+      "labelSingleEN": "Singular Label EN",
+      "labelMultiIT": "Plural Label IT",
+      "labelMultiEN": "Plural Label EN",
+      "new-action": "New Entity"
+    },
     "rules": {
       "title": "Rule",
+      "listDescription": "Create and manage application rules.",
+      "nuova-regola": "New rule",
       "action": "Action Type",
       "name": "Name",
       "usage": "Usage",

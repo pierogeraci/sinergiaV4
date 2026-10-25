@@ -22,7 +22,8 @@ import {SecondHeaderService} from '../../../shared/components/widget-second-head
 @Component({
   selector: 'app-widget-rules-list',
   standalone: false,
-  templateUrl: './widget-rules-list.component.html'
+  templateUrl: './widget-rules-list.component.html',
+  styleUrl: './widget-rules-list.component.scss'
 })
 export class WidgetRulesComponent implements OnInit {
   /** Reference to the Angular Material table instance */

@@ -24,7 +24,8 @@ import {IRule, IRuleConfigurationResponse} from '../../models/interface';
 @Component({
   selector: 'app-widget-rules-form',
   standalone: false,
-  templateUrl: './widget-rules-form.component.html'
+  templateUrl: './widget-rules-form.component.html',
+  styleUrl: './widget-rules-form.component.scss'
 })
 export class WidgetRulesFormComponent implements OnInit {
   rulesForm!: FormGroup;

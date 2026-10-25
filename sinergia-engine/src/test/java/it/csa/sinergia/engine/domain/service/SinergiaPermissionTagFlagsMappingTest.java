@@ -11,6 +11,8 @@ import org.bson.types.ObjectId;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.Date;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -53,14 +55,28 @@ class SinergiaPermissionTagFlagsMappingTest {
         domain.setName("permessi_documento");
         domain.setTagAddable(true);
         domain.setTagRemovable(false);
+        Date creationDate = new Date(1_700_000_000_000L);
+        Date modificationDate = new Date(1_700_000_100_000L);
+        domain.setCreationUser("creatore");
+        domain.setCreationDate(creationDate);
+        domain.setModificationUser("modificatore");
+        domain.setModificationDate(modificationDate);
 
         SinergiaPermissionDocument document = documentMapper.domainObj2OutputObject(domain);
         assertThat(document.isTagAddable()).isTrue();
         assertThat(document.isTagRemovable()).isFalse();
+        assertThat(document.getCreationUser()).isEqualTo("creatore");
+        assertThat(document.getCreationDate()).isEqualTo(creationDate);
+        assertThat(document.getModificationUser()).isEqualTo("modificatore");
+        assertThat(document.getModificationDate()).isEqualTo(modificationDate);
 
         SinergiaPermission reloaded = documentMapper.outputObj2DomainObj(document);
         assertThat(reloaded.isTagAddable()).isTrue();
         assertThat(reloaded.isTagRemovable()).isFalse();
+        assertThat(reloaded.getCreationUser()).isEqualTo("creatore");
+        assertThat(reloaded.getCreationDate()).isEqualTo(creationDate);
+        assertThat(reloaded.getModificationUser()).isEqualTo("modificatore");
+        assertThat(reloaded.getModificationDate()).isEqualTo(modificationDate);
     }
 
     @Test

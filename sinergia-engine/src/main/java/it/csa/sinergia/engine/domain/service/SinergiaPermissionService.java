@@ -46,6 +46,12 @@ public class SinergiaPermissionService implements SinergiaPermissionUseCase {
             zoonPermission.setId(new ObjectId());
         }
 
+        Date createdAt = new Date();
+        zoonPermission.setCreationUser(currentUser);
+        zoonPermission.setCreationDate(createdAt);
+        zoonPermission.setModificationUser(currentUser);
+        zoonPermission.setModificationDate(createdAt);
+
         checkPropertiesValidity(zoonPermission);
 
         List<ObjectId> affectedEntityIds = findAllChildSinergiaEntityIds(sinergiaEntityId, tenantId);
@@ -122,6 +128,11 @@ public class SinergiaPermissionService implements SinergiaPermissionUseCase {
         zoonPermission.setId(new ObjectId());
 
         SinergiaPermission oldZoonPermission = findById(oldPermissionId, sinergiaEntityId, tenantId);
+
+        zoonPermission.setCreationUser(oldZoonPermission.getCreationUser());
+        zoonPermission.setCreationDate(oldZoonPermission.getCreationDate());
+        zoonPermission.setModificationUser(currentUser);
+        zoonPermission.setModificationDate(new Date());
 
         checkComponentChanges(oldZoonPermission, zoonPermission, tenantId, currentUser);
 
