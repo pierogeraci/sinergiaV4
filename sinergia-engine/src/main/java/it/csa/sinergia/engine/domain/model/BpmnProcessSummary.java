@@ -2,7 +2,8 @@ package it.csa.sinergia.engine.domain.model;
 
 /**
  * Riga dell'elenco dei processi: stato della bozza (se c'è), ultima versione numerata e ultima pubblicata.
- * Gli id delle versioni sono quelli dell'archivio.
+ * {@code publishedVersions} elenca tutte le versioni attualmente pubblicate (dalla più recente): quelle
+ * ritirate o fallite non compaiono. Gli id delle versioni sono quelli dell'archivio.
  */
 public record BpmnProcessSummary(
         String processKey,
@@ -12,5 +13,6 @@ public record BpmnProcessSummary(
         Integer latestVersion,
         BpmnProcessVersion.Status latestVersionStatus,
         Integer latestPublishedVersion,
-        String latestPublishedContainerId) {
+        String latestPublishedContainerId,
+        java.util.List<Integer> publishedVersions) {
 }

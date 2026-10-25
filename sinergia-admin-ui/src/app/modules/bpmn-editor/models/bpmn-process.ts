@@ -16,6 +16,8 @@ export interface IBpmnProcessSummary {
   latestVersionStatus: BpmnVersionStatus | null;
   latestPublishedVersion: number | null;
   latestPublishedContainerId: string | null;
+  /** Versioni attualmente pubblicate, dalla più recente (ritirate e fallite escluse). */
+  publishedVersions?: number[] | null;
 }
 
 export interface IBpmnProcessVersion {

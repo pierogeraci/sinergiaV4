@@ -59,7 +59,7 @@
               <span *ngIf="p.draftId"> ({{ 'bpmn.ui.status.revision' | translate }} {{ p.draftRevision }})</span>
             </td>
             <td>{{ p.latestVersion ?? '—' }}</td>
-            <td>{{ p.latestPublishedVersion ?? '—' }}</td>
+            <td>{{ publishedVersionsLabel(p) }}</td>
             <td class="bpmn-list__actions">
               <button type="button" class="bpmn-btn" *ngIf="p.latestVersion"
                       [attr.aria-expanded]="expandedKey === p.processKey" (click)="toggleVersions(p)">

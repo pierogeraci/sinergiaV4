@@ -147,6 +147,12 @@ export class BpmnEditorComponent implements OnInit, OnDestroy {
     return /^[A-Za-z][A-Za-z0-9_.-]{0,99}$/.test(key) && !key.endsWith('.') && !key.includes('..');
   }
 
+  /** Numeri delle versioni ancora pubblicate («v4», «v4, v3»); «—» se nessuna. */
+  publishedVersionsLabel(p: IBpmnProcessSummary): string {
+    const list = p.publishedVersions ?? (p.latestPublishedVersion != null ? [p.latestPublishedVersion] : []);
+    return list.length > 0 ? list.map(n => `v${n}`).join(', ') : '—';
+  }
+
   versionStatusLabel(v: IBpmnProcessVersion): string {
     return this.statusLabel({ latestVersionStatus: v.status } as IBpmnProcessSummary);
   }

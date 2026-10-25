@@ -26,17 +26,6 @@
   </configuration>
   <containers>
     <container>
-      <containerId>master.sinergia.processo_1.0.3</containerId>
-      <releaseId>
-        <groupId>it.csa.sinergia.process</groupId>
-        <artifactId>master.sinergia.processo</artifactId>
-        <version>1.0.3</version>
-      </releaseId>
-      <status>STARTED</status>
-      <configItems/>
-      <messages/>
-    </container>
-    <container>
       <containerId>master.sinergia.processo_1.0.4</containerId>
       <releaseId>
         <groupId>it.csa.sinergia.process</groupId>
@@ -64,17 +53,6 @@
         <groupId>it.csa.sinergia.process</groupId>
         <artifactId>master.sinergia.processo</artifactId>
         <version>1.0.1</version>
-      </releaseId>
-      <status>STARTED</status>
-      <configItems/>
-      <messages/>
-    </container>
-    <container>
-      <containerId>master.sinergia.processo_1.0.2</containerId>
-      <releaseId>
-        <groupId>it.csa.sinergia.process</groupId>
-        <artifactId>master.sinergia.processo</artifactId>
-        <version>1.0.2</version>
       </releaseId>
       <status>STARTED</status>
       <configItems/>

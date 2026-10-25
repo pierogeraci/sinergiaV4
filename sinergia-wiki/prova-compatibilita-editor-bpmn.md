@@ -410,7 +410,7 @@ correnti che usano il suo container e il numero di istanze KIE attive o sospese.
 * `containerId` e artefatto Maven restano come storico; il numero di versione non viene riusato.
   Una ripetizione su una versione già ritirata restituisce lo stato senza toccare KIE.
 
-Nell'Admin il pulsante «Versioni» dell'elenco mostra le versioni numerate; per quelle pubblicate
+Nell'elenco dei processi la colonna «Versioni pubblicate» mostra solo quelle ancora pubblicate (`publishedVersions` del riepilogo, per esempio «v4» o «v4, v3»). Il pulsante «Versioni» dell'elenco mostra le versioni numerate; per quelle pubblicate
 «Ritira dalla pubblicazione» legge prima l'uso: se la versione è in uso elenca entità, workflow e
 istanze attive, altrimenti chiede conferma. Collaudo (25/10/2026): `BpmnUnpublicationServiceTest`,
 `BpmnProcessIdentityTest` e, sul KIE locale, `BpmnPublicationKieTest` (ritiro reale del container

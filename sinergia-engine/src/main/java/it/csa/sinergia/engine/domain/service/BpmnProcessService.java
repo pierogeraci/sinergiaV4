@@ -41,12 +41,15 @@ public class BpmnProcessService implements BpmnProcessUseCase {
             BpmnProcessVersion published = versions.stream()
                     .filter(v -> v.getStatus() == Status.PUBLISHED && v.getVersion() != null)
                     .max(java.util.Comparator.comparingInt(BpmnProcessVersion::getVersion)).orElse(null);
+            List<Integer> publishedVersions = versions.stream()
+                    .filter(v -> v.getStatus() == Status.PUBLISHED && v.getVersion() != null)
+                    .map(BpmnProcessVersion::getVersion).sorted(java.util.Comparator.reverseOrder()).toList();
             BpmnProcessVersion reference = draft != null ? draft : latest;
             result.add(new BpmnProcessSummary(key, reference.getName(),
                     draft == null ? null : draft.getId(), draft == null ? null : draft.getRevision(),
                     latest == null ? null : latest.getVersion(), latest == null ? null : latest.getStatus(),
                     published == null ? null : published.getVersion(),
-                    published == null ? null : published.getContainerId()));
+                    published == null ? null : published.getContainerId(), publishedVersions));
         });
         return result;
     }
