@@ -3,6 +3,7 @@ const http = require('node:http');
 const https = require('node:https');
 const fs = require('node:fs');
 const path = require('node:path');
+const zlib = require('node:zlib');
 const kind = process.argv[2];
 if (!['admin', 'client'].includes(kind)) throw Error('Usage: serve-ui.js admin|client [dist-directory]');
 const workspace = path.resolve(__dirname, '../..');
@@ -18,6 +19,42 @@ let adminRoot = path.join(workspace, 'sinergia-admin-ui/dist/sinergia-admin-ui')
 if (fs.existsSync(path.join(adminRoot, 'browser/index.html'))) adminRoot = path.join(adminRoot, 'browser');
 const adminTarget = new URL(process.env.SINERGIA_ADMIN_API_TARGET || 'http://127.0.0.1:8085');
 if (!['http:', 'https:'].includes(adminTarget.protocol)) throw Error('Invalid Admin API target protocol');
+// The BPMN publication answers only when KIE has finished (engine limit 180 s by default).
+const proxyTimeout = Number(process.env.SINERGIA_UI_PROXY_TIMEOUT_MS || 30000);
+const publicationTimeout = Number(process.env.SINERGIA_UI_PUBLICATION_TIMEOUT_MS || 300000);
+const isPublication = (method, pathname) => method === 'POST' && /^\/api\/bpmn-process\/[^/]+\/publish$/.test(pathname);
+const compressible = new Set(['.js', '.css', '.json', '.svg', '.map']);
+// Compressed copies kept in memory, invalidated when size or mtime change; bounded in total size.
+const gzipCache = new Map();
+let gzipCacheBytes = 0;
+const GZIP_CACHE_LIMIT = Number(process.env.SINERGIA_UI_GZIP_CACHE_BYTES || 64 * 1024 * 1024);
+function gzipped(file, stat) {
+  const key = `${stat.size}:${stat.mtimeMs}`;
+  const cached = gzipCache.get(file);
+  if (cached && cached.key === key) return cached.promise;
+  if (cached) { gzipCache.delete(file); gzipCacheBytes -= cached.bytes; }
+  const entry = { key, bytes: 0 };
+  entry.promise = fs.promises.readFile(file)
+    .then(data => new Promise((resolve, reject) => zlib.gzip(data, { level: 6 }, (e, out) => e ? reject(e) : resolve(out))))
+    .then(out => {
+      if (gzipCache.get(file) !== entry) return out;
+      if (gzipCacheBytes + out.length > GZIP_CACHE_LIMIT) gzipCache.delete(file);
+      else { entry.bytes = out.length; gzipCacheBytes += out.length; }
+      return out;
+    }, error => { if (gzipCache.get(file) === entry) gzipCache.delete(file); throw error; });
+  gzipCache.set(file, entry);
+  return entry.promise;
+}
+// A static file may be cached for good only when requested with ?v= equal to the checksum
+// declared by a version.json next to it (the BPMN editor bundle): a new bundle means a new URL.
+function immutableVersion(file, query) {
+  const v = new URLSearchParams(query).get('v');
+  if (!v || v.length < 16) return false;
+  try {
+    const manifest = JSON.parse(fs.readFileSync(path.join(path.dirname(file), 'version.json'), 'utf8'));
+    return typeof manifest.sha256 === 'string' && manifest.sha256.startsWith(v);
+  } catch { return false; }
+}
 const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css',
   '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg',
   '.woff': 'font/woff', '.woff2': 'font/woff2', '.ico': 'image/x-icon', '.map': 'application/json' };
@@ -46,7 +83,7 @@ http.createServer((req, res) => {
       path: identity ? requestPath.replace(/^\/identity/, '') || '/' : requestPath,
       method: req.method, headers: { ...req.headers, host: destination.host }
     }, reply => { res.writeHead(reply.statusCode, reply.headers); reply.pipe(res); });
-    upstream.setTimeout(30000, () => upstream.destroy());
+    upstream.setTimeout(isPublication(req.method, pathname) ? publicationTimeout : proxyTimeout, () => upstream.destroy());
     upstream.on('error', () => {
       if (!res.headersSent) res.writeHead(502, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ message: 'Sinergia backend unavailable' }));
@@ -66,12 +103,29 @@ http.createServer((req, res) => {
     if (path.extname(pathname)) { res.writeHead(404).end(); return; }
     file = path.join(staticRoot, 'index.html');
   }
-  res.writeHead(200, { 'Content-Type': mime[path.extname(file)] || 'application/octet-stream',
-    'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
-  if (req.method === 'HEAD') res.end();
-  else if (mountedAdmin && path.extname(file) === '.html') {
-    res.end(fs.readFileSync(file, 'utf8').replace(/<base\s+href=["'][^"']*["']\s*\/?>/i, '<base href="/admin/">'));
+  const headers = { 'Content-Type': mime[path.extname(file)] || 'application/octet-stream',
+    'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
+  const query = req.url.includes('?') ? req.url.slice(req.url.indexOf('?') + 1) : '';
+  if (!['.html', '.json'].includes(path.extname(file)) && immutableVersion(file, query)) {
+    headers['Cache-Control'] = 'public, max-age=31536000, immutable';
   }
+  if (mountedAdmin && path.extname(file) === '.html') {
+    res.writeHead(200, headers);
+    if (req.method === 'HEAD') res.end();
+    else res.end(fs.readFileSync(file, 'utf8').replace(/<base\s+href=["'][^"']*["']\s*\/?>/i, '<base href="/admin/">'));
+    return;
+  }
+  const stat = fs.statSync(file);
+  if (compressible.has(path.extname(file)) && stat.size > 1024 && /\bgzip\b/.test(req.headers['accept-encoding'] || '')) {
+    gzipped(file, stat).then(body => {
+      res.writeHead(200, { ...headers, 'Content-Encoding': 'gzip', 'Content-Length': body.length, 'Vary': 'Accept-Encoding' });
+      res.end(req.method === 'HEAD' ? undefined : body);
+    }, () => { if (!res.headersSent) res.writeHead(500); res.end(); });
+    return;
+  }
+  res.writeHead(200, { ...headers, 'Content-Length': stat.size,
+    ...(compressible.has(path.extname(file)) ? { 'Vary': 'Accept-Encoding' } : {}) });
+  if (req.method === 'HEAD') res.end();
   else fs.createReadStream(file).on('error', () => res.destroy()).pipe(res);
 }).listen(Number(process.env.SINERGIA_UI_PORT || (kind === 'client' ? 5000 : 4200)),
   process.env.SINERGIA_UI_HOST || '0.0.0.0', () => console.log(`Sinergia ${kind} UI ready`));

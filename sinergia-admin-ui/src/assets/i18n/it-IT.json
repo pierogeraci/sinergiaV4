@@ -1155,6 +1155,7 @@
     "BPMN_PACKAGE_ENTRY_NOT_FOUND": "Il file non è presente nel pacchetto pubblicato",
     "BPMN_PACKAGE_UNREADABLE": "Il pacchetto pubblicato non è leggibile",
     "BPMN_PROCESS_PUBLISHED": "Il processo è stato pubblicato",
+    "BPMN_PUBLICATION_STATUS_UNKNOWN": "Esito della pubblicazione non ancora disponibile: controllare lo stato nell'elenco dei processi",
     "BPMN_PROCESS_UNSUPPORTED_ELEMENTS": "Correggere gli errori di validazione del diagramma prima di pubblicare"
   },
   "bpmn": {
@@ -1223,6 +1224,7 @@
       "publishingButton": "Pubblicazione…",
       "publish": "Pubblica",
       "publishProgress": "Pubblicazione in corso ({{elapsed}} s, stato {{status}}): il server compila il processo, avvia il container e prova un'istanza. Non chiudere la pagina.",
+      "publishFollowing": "Risposta del server non ricevuta: la pubblicazione prosegue sul server e lo stato viene seguito fino alla conclusione.",
       "publishSuccess": "Pubblicata la versione {{version}}",
       "inContainer": " nel container ",
       "draftClosed": "La bozza è chiusa: per modificare il processo riaprilo dall'elenco.",

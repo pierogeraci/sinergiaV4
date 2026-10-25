@@ -252,8 +252,8 @@ contenuto resta stabile.</p>
   significato mantenere;</li>
 <li>gateway con default non valido, attributi di default discordanti o rami
   condizionati mancanti sono esposti come problemi strutturati; il salvataggio
-  non è bloccato in questa fase. La pubblicazione dovrà rifiutare i problemi
-  bloccanti quando sarà implementato il passo A9.</li>
+  non è bloccato. La pubblicazione rifiuta invece ogni problema con severità
+  <code>ERROR</code> (vedi <a href="#pubblicazione-verificata-engine">Pubblicazione verificata</a>).</li>
 </ul>
 <p>I problemi hanno un codice stabile, un id dell'elemento e parametri: l'Admin
 potrà tradurli senza ricevere messaggi localizzati dal server.</p>
@@ -379,8 +379,8 @@ timestamp ZIP fissi, così input e coordinate identici producono gli stessi byte
 Rifiuta coordinate non sicure, BPMN con errori di validazione e diagrammi con
 zero o più di un processo. Gli avvisi restano nel risultato.</p>
 <p>Le issue vengono persistite con severità (<code>WARNING</code> o <code>ERROR</code>) e parametri
-stabili. Il builder Java è pronto; installazione atomica nel repository Maven e
-pubblicazione su KIE sono passi successivi distinti.</p>
+stabili. Installazione nel repository Maven e pubblicazione su KIE sono descritte in
+<a href="#pubblicazione-verificata-engine">Pubblicazione verificata</a>.</p>
 <p>Gli script task, i task Rest e i service task eseguono codice o chiamate di rete
 dal server KIE. La pubblicazione dei processi deve restare riservata agli
 amministratori.</p>
@@ -434,10 +434,17 @@ ancora H2 in memoria, ma questo non è stato provato sul server.</p>
   "Refused to apply style" per i CSS: sono innocui.</li>
 <li>L'asset si copia nella build con lo stesso meccanismo già usato per Monaco
   (<code>assets</code> in <code>angular.json</code> con <code>glob</code>/<code>input</code>/<code>output</code>).</li>
-<li><code>serve-ui.js</code> invia <code>Cache-Control: no-store</code> e non comprime: il file da 13,7 MB
-  viene riscaricato a ogni apertura. Compresso con gzip pesa 3,2 MB. Per
-  l'integrazione servono cache con nome versionato e compressione, sia in
-  <code>serve-ui.js</code> sia nel server web di produzione.</li>
+<li>Cache e compressione (<code>serve-ui.js</code>, usato su Replit e su Rocky): <code>host.html</code> carica
+  <code>index.js?v=&lt;primi 16 caratteri dello SHA-256&gt;</code>. Il server confronta <code>v</code> con lo
+  <code>sha256</code> di <code>version.json</code> nella stessa cartella: se coincide risponde con
+  <code>Cache-Control: public, max-age=31536000, immutable</code>, altrimenti <code>no-store</code>.
+  Pagine HTML e file JSON restano sempre <code>no-store</code>. I file JS, CSS, JSON, SVG e
+  mappe oltre 1 KB sono inviati con gzip se il browser lo accetta: l'editor passa da
+  13,7 MB a 3,3 MB. La copia compressa resta in memoria finché il file non cambia
+  (limite complessivo 64 MB, <code>SINERGIA_UI_GZIP_CACHE_BYTES</code>); la prima richiesta
+  dopo l'avvio comprime in circa 1 s. Un nuovo editor richiede di aggiornare
+  checksum e riferimento in <code>host.html</code>: <code>npm run check:bpmn-i18n</code> fallisce se non
+  corrispondono. Test: <code>sinergia-infra/linux/test_serve_ui.py</code>.</li>
 <li>Il pacchetto originale contiene solo l'inglese. L'Admin applica la localizzazione
   parziale descritta sotto, senza ricompilare l'editor.</li>
 </ul>
@@ -506,20 +513,18 @@ modifica file, configurazione del server o dati.</p>
 <h2 id="requisiti-per-le-fasi-successive">Requisiti per le fasi successive</h2>
 <ol>
 <li>Pagina Admin dedicata e caricamento su richiesta, non nel bundle principale:
-   implementato in B1 su <code>/bpmn-processes</code>, protetto dal guard di autenticazione.
-   La pagina lazy-load del componente e aggiunge lo script standalone 10.1.0 solo
-   quando viene aperta; il bundle principale non contiene i 13,7 MB dell'editor.
-   La voce è presente nel menu Admin. Salvataggio delle bozze, problemi dal motore
-   e pubblicazione restano nei passi successivi.</li>
+   implementato su <code>/bpmn-processes</code>, protetto dal guard di autenticazione e
+   presente nel menu Admin. Lo script standalone 10.1.0 viene caricato solo
+   all'apertura della pagina. La pagina gestisce bozze, problemi rilevati dal
+   motore, importazione dal pacchetto in uso e pubblicazione.</li>
 <li>Validazione lato engine, normalizzazione e problemi strutturati su bozza:
-   implementati in A3–A6. L'Admin deve mostrarli e la pubblicazione deve
-   bloccare gli errori.</li>
-<li>Costruzione KJAR deterministica Java con BPMN e SVG: implementata in A7.
-   Installazione atomica nel repository Maven e nuovo container per versione:
-   da completare in A8–A9.</li>
+   implementati. L'Admin li mostra e la pubblicazione blocca gli errori.</li>
+<li>Costruzione KJAR deterministica Java con BPMN e SVG, installazione atomica nel
+   repository Maven e nuovo container per versione: implementati.</li>
 <li>Esito della pubblicazione basato su stato <code>STARTED</code> e avvio di prova, non sul
-   codice HTTP.</li>
-<li>Cache e compressione dell'asset dell'editor.</li>
+   codice HTTP: implementato.</li>
+<li>Cache e compressione dell'asset dell'editor: implementate in <code>serve-ui.js</code>
+   (vedi <a href="#caricamento-nelladmin">Caricamento nell'Admin</a>).</li>
 <li>Persistenza delle istanze KIE: risolta su Replit (<a href="persistenza-kie.html">Persistenza delle istanze KIE</a>),
    da decidere per Rocky.</li>
 </ol>
@@ -550,13 +555,24 @@ modifica file, configurazione del server o dati.</p>
 <p>Esiti: qualsiasi errore o il superamento di <code>BPMN_PUBLICATION_TIMEOUT_SECONDS</code> (default 180) lascia la versione
 <code>FAILED</code> con <code>failureCode</code> (<code>BPMN_INVALID</code>, <code>ARTIFACT_INSTALL_FAILED</code>, <code>CONTAINER_DEPLOY_FAILED</code>,
 <code>CONTAINER_NOT_STARTED</code>, <code>PROCESS_NOT_IN_CATALOG</code>, <code>PROCESS_IMAGE_MISSING</code>, <code>TEST_INSTANCE_FAILED</code>,
-<code>TEST_INSTANCE_NOT_REMOVED</code>, <code>PUBLICATION_TIMEOUT</code>) e <code>failureDetail</code>, consultabili con <code>GET /api/bpmn-process/{id}/status</code>;
+<code>TEST_INSTANCE_NOT_REMOVED</code>, <code>PUBLICATION_TIMEOUT</code>, <code>PUBLICATION_UNEXPECTED_ERROR</code>, <code>PUBLICATION_INTERRUPTED</code>) e <code>failureDetail</code>, consultabili con <code>GET /api/bpmn-process/{id}/status</code>;
 istanza e container creati dal tentativo vengono rimossi. Un container fermo (non STARTED) che non compare
 come STARTED entro il timeout è un <code>PUBLICATION_TIMEOUT</code>.</p>
 <p>Ripetizioni: la richiesta su una versione già <code>PUBLISHED</code> o <code>FAILED</code> restituisce lo stato senza toccare KIE;
 su una <code>PUBLISHING</code> risponde <code>BPMN_PROCESS_INVALID_STATE</code>. Un container residuo non STARTED con lo stesso id
 viene rimosso e ricreato, mai duplicato. Per riprovare una versione fallita serve una nuova bozza (il numero
-non si riusa). Una versione rimasta <code>PUBLISHING</code> per un crash del servizio non si recupera da sola.</p>
+non si riusa).</p>
+<p>Recupero: una versione rimasta <code>PUBLISHING</code> oltre il timeout più 30 secondi (per esempio dopo un
+riavvio dell'engine) viene riconciliata come <code>FAILED</code> con codice <code>PUBLICATION_INTERRUPTED</code>, dopo aver
+rimosso istanze e container residui su KIE. Il controllo parte all'avvio dell'engine e si ripete ogni
+minuto; si può chiedere anche con <code>POST /api/bpmn-process/publications/recover</code>. Se la rimozione su
+KIE non riesce, la versione resta <code>PUBLISHING</code> e si riprova al passaggio successivo.</p>
+<p>Risposta persa: la richiesta di pubblicazione resta aperta fino alla conclusione. <code>serve-ui.js</code> le
+concede 300 secondi (<code>SINERGIA_UI_PUBLICATION_TIMEOUT_MS</code>; le altre chiamate 30 secondi,
+<code>SINERGIA_UI_PROXY_TIMEOUT_MS</code>). Se la risposta si perde comunque (proxy, rete), l'engine prosegue e
+l'Admin non segnala un errore: continua a leggere lo stato ogni 2 secondi fino a <code>PUBLISHED</code> o
+<code>FAILED</code>, per al massimo 10 minuti, poi rimanda all'elenco dei processi. Un codice di errore
+dell'engine, come una pubblicazione già in corso, viene invece mostrato.</p>
 <p>Collaudo (KIE locale Replit, 25/10/2026): <code>BpmnPublicationKieTest</code> (attivo con <code>KIE_TEST_URL</code>) pubblica
 <code>prova-completa</code> (variabili <code>esito</code>, <code>responsabile</code>, <code>itemId</code> lette da KIE), verifica STARTED, zero istanze
 attive e ripetizione senza nuovi container, poi rimuove il container; con uno script non compilabile KIE rifiuta il container

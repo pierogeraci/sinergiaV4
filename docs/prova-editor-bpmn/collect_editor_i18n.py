@@ -24,6 +24,11 @@ def check_dictionaries(assets=ASSETS, expected_version=None):
     digest = hashlib.sha256((assets / "vendor/kie-bpmn/index.js").read_bytes()).hexdigest()
     if manifest.get("sha256") != digest:
         errors.append("L'asset dell'editor è cambiato: aggiornare versione, checksum e raccolta delle traduzioni.")
+    # Il bundle è servito con cache permanente solo se richiesto con ?v= uguale al checksum:
+    # host.html deve puntare alla versione dichiarata, altrimenti il browser terrebbe quella vecchia.
+    host = (assets / "vendor/kie-bpmn/host.html").read_text()
+    if f'src="index.js?v={digest[:16]}"' not in host:
+        errors.append("host.html non carica index.js?v=<primi 16 caratteri del checksum>: aggiornare il riferimento.")
     if expected_version and expected_version != version:
         errors.append(f"Versione richiesta {expected_version}, asset distribuito {version}: rivedere i dizionari.")
     dictionaries = {}

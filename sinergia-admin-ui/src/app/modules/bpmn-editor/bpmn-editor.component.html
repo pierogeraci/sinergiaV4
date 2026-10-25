@@ -108,6 +108,7 @@
 
     <div *ngIf="publishing" class="bpmn-panel bpmn-panel--progress" role="status">
       {{ 'bpmn.ui.publishProgress' | translate: {elapsed: publishElapsed, status: (publicationStatusKey | translate)} }}
+      <div *ngIf="publishFollowing" class="bpmn-panel__detail">{{ 'bpmn.ui.publishFollowing' | translate }}</div>
     </div>
 
     <div *ngIf="result" class="bpmn-panel" [class.bpmn-panel--ok]="result.status === 'PUBLISHED'"

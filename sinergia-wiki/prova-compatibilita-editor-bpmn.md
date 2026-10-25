@@ -73,8 +73,8 @@ Implementata nell'engine la normalizzazione server (`BpmnGatewayNormalizer`):
   significato mantenere;
 * gateway con default non valido, attributi di default discordanti o rami
   condizionati mancanti sono esposti come problemi strutturati; il salvataggio
-  non è bloccato in questa fase. La pubblicazione dovrà rifiutare i problemi
-  bloccanti quando sarà implementato il passo A9.
+  non è bloccato. La pubblicazione rifiuta invece ogni problema con severità
+  `ERROR` (vedi [Pubblicazione verificata](#pubblicazione-verificata-engine)).
 
 I problemi hanno un codice stabile, un id dell'elemento e parametri: l'Admin
 potrà tradurli senza ricevere messaggi localizzati dal server.
@@ -167,8 +167,8 @@ Rifiuta coordinate non sicure, BPMN con errori di validazione e diagrammi con
 zero o più di un processo. Gli avvisi restano nel risultato.
 
 Le issue vengono persistite con severità (`WARNING` o `ERROR`) e parametri
-stabili. Il builder Java è pronto; installazione atomica nel repository Maven e
-pubblicazione su KIE sono passi successivi distinti.
+stabili. Installazione nel repository Maven e pubblicazione su KIE sono descritte in
+[Pubblicazione verificata](#pubblicazione-verificata-engine).
 
 Gli script task, i task Rest e i service task eseguono codice o chiamate di rete
 dal server KIE. La pubblicazione dei processi deve restare riservata agli
@@ -203,10 +203,17 @@ ancora H2 in memoria, ma questo non è stato provato sul server.
   "Refused to apply style" per i CSS: sono innocui.
 * L'asset si copia nella build con lo stesso meccanismo già usato per Monaco
   (`assets` in `angular.json` con `glob`/`input`/`output`).
-* `serve-ui.js` invia `Cache-Control: no-store` e non comprime: il file da 13,7 MB
-  viene riscaricato a ogni apertura. Compresso con gzip pesa 3,2 MB. Per
-  l'integrazione servono cache con nome versionato e compressione, sia in
-  `serve-ui.js` sia nel server web di produzione.
+* Cache e compressione (`serve-ui.js`, usato su Replit e su Rocky): `host.html` carica
+  `index.js?v=<primi 16 caratteri dello SHA-256>`. Il server confronta `v` con lo
+  `sha256` di `version.json` nella stessa cartella: se coincide risponde con
+  `Cache-Control: public, max-age=31536000, immutable`, altrimenti `no-store`.
+  Pagine HTML e file JSON restano sempre `no-store`. I file JS, CSS, JSON, SVG e
+  mappe oltre 1 KB sono inviati con gzip se il browser lo accetta: l'editor passa da
+  13,7 MB a 3,3 MB. La copia compressa resta in memoria finché il file non cambia
+  (limite complessivo 64 MB, `SINERGIA_UI_GZIP_CACHE_BYTES`); la prima richiesta
+  dopo l'avvio comprime in circa 1 s. Un nuovo editor richiede di aggiornare
+  checksum e riferimento in `host.html`: `npm run check:bpmn-i18n` fallisce se non
+  corrispondono. Test: `sinergia-infra/linux/test_serve_ui.py`.
 * Il pacchetto originale contiene solo l'inglese. L'Admin applica la localizzazione
   parziale descritta sotto, senza ricompilare l'editor.
 
@@ -291,20 +298,18 @@ modifica file, configurazione del server o dati.
 ## Requisiti per le fasi successive
 
 1. Pagina Admin dedicata e caricamento su richiesta, non nel bundle principale:
-   implementato in B1 su `/bpmn-processes`, protetto dal guard di autenticazione.
-   La pagina lazy-load del componente e aggiunge lo script standalone 10.1.0 solo
-   quando viene aperta; il bundle principale non contiene i 13,7 MB dell'editor.
-   La voce è presente nel menu Admin. Salvataggio delle bozze, problemi dal motore
-   e pubblicazione restano nei passi successivi.
+   implementato su `/bpmn-processes`, protetto dal guard di autenticazione e
+   presente nel menu Admin. Lo script standalone 10.1.0 viene caricato solo
+   all'apertura della pagina. La pagina gestisce bozze, problemi rilevati dal
+   motore, importazione dal pacchetto in uso e pubblicazione.
 2. Validazione lato engine, normalizzazione e problemi strutturati su bozza:
-   implementati in A3–A6. L'Admin deve mostrarli e la pubblicazione deve
-   bloccare gli errori.
-3. Costruzione KJAR deterministica Java con BPMN e SVG: implementata in A7.
-   Installazione atomica nel repository Maven e nuovo container per versione:
-   da completare in A8–A9.
+   implementati. L'Admin li mostra e la pubblicazione blocca gli errori.
+3. Costruzione KJAR deterministica Java con BPMN e SVG, installazione atomica nel
+   repository Maven e nuovo container per versione: implementati.
 4. Esito della pubblicazione basato su stato `STARTED` e avvio di prova, non sul
-   codice HTTP.
-5. Cache e compressione dell'asset dell'editor.
+   codice HTTP: implementato.
+5. Cache e compressione dell'asset dell'editor: implementate in `serve-ui.js`
+   (vedi [Caricamento nell'Admin](#caricamento-nelladmin)).
 6. Persistenza delle istanze KIE: risolta su Replit ([Persistenza delle istanze KIE](persistenza-kie.md)),
    da decidere per Rocky.
 
@@ -336,14 +341,27 @@ modifica file, configurazione del server o dati.
 Esiti: qualsiasi errore o il superamento di `BPMN_PUBLICATION_TIMEOUT_SECONDS` (default 180) lascia la versione
 `FAILED` con `failureCode` (`BPMN_INVALID`, `ARTIFACT_INSTALL_FAILED`, `CONTAINER_DEPLOY_FAILED`,
 `CONTAINER_NOT_STARTED`, `PROCESS_NOT_IN_CATALOG`, `PROCESS_IMAGE_MISSING`, `TEST_INSTANCE_FAILED`,
-`TEST_INSTANCE_NOT_REMOVED`, `PUBLICATION_TIMEOUT`) e `failureDetail`, consultabili con `GET /api/bpmn-process/{id}/status`;
+`TEST_INSTANCE_NOT_REMOVED`, `PUBLICATION_TIMEOUT`, `PUBLICATION_UNEXPECTED_ERROR`, `PUBLICATION_INTERRUPTED`) e `failureDetail`, consultabili con `GET /api/bpmn-process/{id}/status`;
 istanza e container creati dal tentativo vengono rimossi. Un container fermo (non STARTED) che non compare
 come STARTED entro il timeout è un `PUBLICATION_TIMEOUT`.
 
 Ripetizioni: la richiesta su una versione già `PUBLISHED` o `FAILED` restituisce lo stato senza toccare KIE;
 su una `PUBLISHING` risponde `BPMN_PROCESS_INVALID_STATE`. Un container residuo non STARTED con lo stesso id
 viene rimosso e ricreato, mai duplicato. Per riprovare una versione fallita serve una nuova bozza (il numero
-non si riusa). Una versione rimasta `PUBLISHING` per un crash del servizio non si recupera da sola.
+non si riusa).
+
+Recupero: una versione rimasta `PUBLISHING` oltre il timeout più 30 secondi (per esempio dopo un
+riavvio dell'engine) viene riconciliata come `FAILED` con codice `PUBLICATION_INTERRUPTED`, dopo aver
+rimosso istanze e container residui su KIE. Il controllo parte all'avvio dell'engine e si ripete ogni
+minuto; si può chiedere anche con `POST /api/bpmn-process/publications/recover`. Se la rimozione su
+KIE non riesce, la versione resta `PUBLISHING` e si riprova al passaggio successivo.
+
+Risposta persa: la richiesta di pubblicazione resta aperta fino alla conclusione. `serve-ui.js` le
+concede 300 secondi (`SINERGIA_UI_PUBLICATION_TIMEOUT_MS`; le altre chiamate 30 secondi,
+`SINERGIA_UI_PROXY_TIMEOUT_MS`). Se la risposta si perde comunque (proxy, rete), l'engine prosegue e
+l'Admin non segnala un errore: continua a leggere lo stato ogni 2 secondi fino a `PUBLISHED` o
+`FAILED`, per al massimo 10 minuti, poi rimanda all'elenco dei processi. Un codice di errore
+dell'engine, come una pubblicazione già in corso, viene invece mostrato.
 
 Collaudo (KIE locale Replit, 25/10/2026): `BpmnPublicationKieTest` (attivo con `KIE_TEST_URL`) pubblica
 `prova-completa` (variabili `esito`, `responsabile`, `itemId` lette da KIE), verifica STARTED, zero istanze

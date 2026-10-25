@@ -59,6 +59,8 @@ class EditorI18nTest(unittest.TestCase):
             vendor.mkdir(parents=True)
             catalogues.mkdir(parents=True)
             (vendor / "index.js").write_bytes(b"editor")
+            (vendor / "host.html").write_text(
+                f'<script src="index.js?v={hashlib.sha256(b"editor").hexdigest()[:16]}"></script>')
             (vendor / "version.json").write_text(json.dumps({
                 "editorVersion": "test", "sha256": hashlib.sha256(b"editor").hexdigest()}))
             for language in ("en", "it-IT"):
@@ -71,7 +73,9 @@ class EditorI18nTest(unittest.TestCase):
             self.assertTrue(any("editorVersion" in error for error in errors))
             self.assertTrue(any("chiavi mancanti" in error for error in errors))
             (vendor / "index.js").write_bytes(b"new-editor")
-            self.assertTrue(any("asset" in error for error in check_dictionaries(assets)[2]))
+            errors = check_dictionaries(assets)[2]
+            self.assertTrue(any("asset" in error for error in errors))
+            self.assertTrue(any("host.html" in error for error in errors))
 
 
 if __name__ == "__main__":

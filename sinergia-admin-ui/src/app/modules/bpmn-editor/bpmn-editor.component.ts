@@ -1,6 +1,7 @@
 import { ChangeDetectorRef, Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 
 import { HttpBpmnProcessService } from './services/http-bpmn-process.service';
@@ -53,6 +54,9 @@ export class BpmnEditorComponent implements OnInit, OnDestroy {
   publishing = false;
   publishElapsed = 0;
   publishStatus = '';
+  /** La risposta della pubblicazione si è persa: lo stato viene seguito interrogando il server. */
+  publishFollowing = false;
+  private followingStatus = false;
   result: IBpmnProcessVersion | null = null;
   private publishTimer?: ReturnType<typeof setInterval>;
   private editor?: BpmnEditorApi;
@@ -280,26 +284,69 @@ export class BpmnEditorComponent implements OnInit, OnDestroy {
     const id = this.current.draftId;
     if (!id || !window.confirm(this._translate.instant('bpmn.ui.confirmPublish'))) return;
     this.publishing = true;
+    this.publishFollowing = false;
+    this.followingStatus = false;
     this.publishElapsed = 0;
     this.publishStatus = 'PUBLISHING';
     const started = Date.now();
     this.publishTimer = setInterval(() => {
       this.publishElapsed = Math.round((Date.now() - started) / 1000);
-      firstValueFrom(this._http.statusQuiet(id)).then(v => { this.publishStatus = v.status; this._cdr.markForCheck(); })
-        .catch(() => undefined);
+      if (!this.followingStatus) {
+        firstValueFrom(this._http.statusQuiet(id)).then(v => { this.publishStatus = v.status; this._cdr.markForCheck(); })
+          .catch(() => undefined);
+      }
       this._cdr.markForCheck();
     }, 2000);
     try {
       this.result = await firstValueFrom(this._http.publish(id));
-      if (this.result.status === 'PUBLISHED') this._snackbarSrv.viewNotice('done', 'BPMN_PROCESS_PUBLISHED');
-    } catch {
-      // errore già mostrato dal servizio; lo stato reale resta leggibile dall'elenco
+    } catch (error) {
+      // Un codice dell'engine (es. pubblicazione già in corso) va mostrato; una risposta persa per
+      // timeout di un proxy o connessione caduta no: il server prosegue e l'esito si legge dallo stato.
+      const code = BpmnEditorComponent.engineErrorCode(error);
+      if (code) this._snackbarSrv.viewNotice('error', code);
+      this.followingStatus = true;
+      this.publishFollowing = !code;
+      this._cdr.markForCheck();
+      this.result = await this.followPublication(id, started);
     } finally {
       clearInterval(this.publishTimer);
       this.publishing = false;
+      this.followingStatus = false;
+      this.publishFollowing = false;
       this._cdr.markForCheck();
     }
+    if (this.result?.status === 'PUBLISHED') this._snackbarSrv.viewNotice('done', 'BPMN_PROCESS_PUBLISHED');
   }
+
+  /** Codice di errore restituito dall'engine; null per errori di rete, proxy o gateway. */
+  private static engineErrorCode(error: unknown): string | null {
+    const body = error instanceof HttpErrorResponse ? error.error : null;
+    return typeof body === 'string' && /^[A-Z][A-Z0-9_]+$/.test(body.trim()) ? body.trim() : null;
+  }
+
+  /**
+   * Interroga lo stato finché la versione non è PUBLISHED o FAILED. Null se la pubblicazione non è
+   * partita (versione ancora bozza) o se il limite scade: in quel caso l'esito resta leggibile dall'elenco.
+   */
+  private async followPublication(id: string, started: number): Promise<IBpmnProcessVersion | null> {
+    while (!this.destroyed && Date.now() - started < BpmnEditorComponent.FOLLOW_LIMIT_MS) {
+      try {
+        const v = await firstValueFrom(this._http.statusQuiet(id));
+        this.publishStatus = v.status;
+        this._cdr.markForCheck();
+        if (v.status === 'PUBLISHED' || v.status === 'FAILED') return v;
+        if (v.status !== 'PUBLISHING') return null;
+      } catch {
+        // rete o proxy momentaneamente non raggiungibili: si riprova
+      }
+      await new Promise(resolve => setTimeout(resolve, 2000));
+    }
+    if (!this.destroyed) this._snackbarSrv.viewNotice('error', 'BPMN_PUBLICATION_STATUS_UNKNOWN');
+    return null;
+  }
+
+  /** Oltre il limite di pubblicazione dell'engine (180 s) e il recupero automatico delle pubblicazioni interrotte. */
+  private static readonly FOLLOW_LIMIT_MS = 10 * 60_000;
 
   /** L'editor accetta getContent solo a inizializzazione finita (può richiedere più di un minuto). */
   private async waitUntilReady(editor: BpmnEditorApi): Promise<void> {

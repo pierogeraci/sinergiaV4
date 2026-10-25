@@ -69,3 +69,9 @@ fissa da un nome come `Name` o `Properties`.
 **How to apply:** estendere la copertura soltanto su widget identificati come
 statici, mai su contenitori generici, valori, albero o diagramma. Alla nuova
 versione rieseguire raccolta e prove di collisione dei nomi; vedere la wiki.
+
+## Cache del bundle e risposta della pubblicazione
+`host.html` carica `index.js?v=<sha16>`; `serve-ui.js` dà cache permanente solo se `v` coincide con `version.json`. Nuovo editor = aggiornare checksum e riferimento insieme (il controllo i18n fallisce altrimenti).
+La pubblicazione è una richiesta lunga: il proxy UI ha un timeout dedicato e l'Admin, se la risposta si perde, segue `/status` invece di mostrare errore.
+**Why:** senza versione nell'URL la cache servirebbe il bundle vecchio; con il proxy a 30 s l'Admin dava errore mentre l'engine pubblicava.
+**How to apply:** ogni nuova chiamata lunga verso l'engine richiede lo stesso trattamento.

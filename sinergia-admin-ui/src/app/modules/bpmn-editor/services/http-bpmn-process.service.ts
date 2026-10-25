@@ -53,9 +53,12 @@ export class HttpBpmnProcessService {
     return this._http.get<IBpmnProcessVersion>(this.url(`/${encodeURIComponent(id)}/status`));
   }
 
-  /** Pubblica la bozza; la risposta arriva a pubblicazione conclusa (PUBLISHED o FAILED). */
+  /**
+   * Pubblica la bozza; la risposta arriva a pubblicazione conclusa (PUBLISHED o FAILED).
+   * Senza avvisi automatici: se la connessione cade, il server continua e il chiamante segue lo stato.
+   */
   publish(id: string): Observable<IBpmnProcessVersion> {
-    return this._http.post<IBpmnProcessVersion>(this.url(`/${encodeURIComponent(id)}/publish`), null).pipe(this.handle());
+    return this._http.post<IBpmnProcessVersion>(this.url(`/${encodeURIComponent(id)}/publish`), null);
   }
 
   /** Processi contenuti nel pacchetto già pubblicato (sinergia-workflows). */
