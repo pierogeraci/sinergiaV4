@@ -98,6 +98,37 @@ class BpmnPublicationKieTest {
         System.out.println("KIE-REJECT " + result.getFailureCode() + ": " + result.getFailureDetail());
     }
 
+    @Test
+    void realKieProcessCompletedDuringTestStartIsPublished() throws Exception {
+        KieServicesConfiguration conf = KieServicesFactory.newRestConfiguration(System.getenv("KIE_TEST_URL"),
+                System.getenv("KIE_SERVER_USER"), System.getenv("KIE_SERVER_PASSWORD"));
+        conf.setMarshallingFormat(MarshallingFormat.JSON);
+        conf.setTimeout(120_000);
+        var factory = mock(KieServicesClientFactory.class);
+        when(factory.getClientForTenant(anyString())).thenReturn(KieServicesFactory.newKieServicesClient(conf));
+        var adapter = new KieBpmnContainerAdapter(factory);
+        ReflectionTestUtils.setField(adapter, "mavenRepository", System.getProperty("user.home") + "/.m2/repository");
+
+        // Nessuno stato di attesa: l'istanza è già COMPLETED al ritorno dell'avvio e KIE darebbe 404 all'abort.
+        String bpmn = new String(getClass().getResourceAsStream("/bpmn/approval-process.bpmn2").readAllBytes(), StandardCharsets.UTF_8)
+                .replace("<bpmn2:userTask id=\"_approve\" name=\"Approve\">",
+                        "<bpmn2:scriptTask id=\"_approve\" name=\"Approve\" scriptFormat=\"http://www.java.com/java\">")
+                .replace("</bpmn2:userTask>", "<bpmn2:script>int x = 1;</bpmn2:script></bpmn2:scriptTask>");
+        var repo = new BpmnPublicationServiceTest.InMemoryRepository();
+        var service = new BpmnPublicationService(repo, adapter, Duration.ofSeconds(150), Duration.ofSeconds(1));
+        String id = repo.createDraft("tenant_a", "kie-auto-" + System.currentTimeMillis(), "Automatico", bpmn, List.of(), "admin").getId();
+
+        var published = service.publish("tenant_a", id, "admin");
+        try {
+            assertEquals(Status.PUBLISHED, published.getStatus(), published.getFailureCode() + " " + published.getFailureDetail());
+            assertEquals(0, adapter.countActiveInstances("tenant_a", published.getContainerId()));
+        } finally {
+            if (published.getContainerId() != null) {
+                adapter.disposeContainer("tenant_a", published.getContainerId());
+            }
+        }
+    }
+
     private static int containerCount(BpmnContainerPort port, String id) {
         return port.findContainer("tenant_a", id).isPresent() ? 1 : 0;
     }

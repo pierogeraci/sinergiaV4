@@ -61,7 +61,6 @@ sinergia.engine:
       kie-server-password: ${KIE_SERVER_PASSWORD:admin}
       kie-query-page-size: 10
       # Pubblicazione processi: tempo massimo complessivo e repository Maven letto da KIE
-      maven-repository: ${BPMN_MAVEN_REPOSITORY:${user.home}/.m2/repository}
       publication-timeout-seconds: ${BPMN_PUBLICATION_TIMEOUT_SECONDS:180}
       maven-repository: ${BPMN_MAVEN_REPOSITORY:${user.home}/.m2/repository}
       business-central-uri: ${BUSINESS_CENTRAL_URL:http://localhost:8081}/business-central/rest/users

@@ -109,6 +109,22 @@ public class BpmnPublicationServiceTest {
     }
 
     @Test
+    void processCompletedDuringStartIsPublishedWithoutAbort() {
+        kie.stateAfterStart = 2;
+        var v = service(Duration.ofSeconds(5)).publish(TENANT, draft(), "admin");
+        assertEquals(Status.PUBLISHED, v.getStatus());
+        assertFalse(kie.calls.contains("abort"), "un'istanza già conclusa non va abortita (KIE risponde 404)");
+    }
+
+    @Test
+    void instanceStillActiveAfterAbortIsNotPublished() {
+        kie.abortIgnored = true;
+        var v = service(Duration.ofSeconds(5)).publish(TENANT, draft(), "admin");
+        assertEquals(BpmnPublicationService.FAILURE_INSTANCE_CLEANUP, v.getFailureCode());
+        assertTrue(kie.containers.isEmpty());
+    }
+
+    @Test
     void remainingActiveInstanceIsNotPublished() {
         kie.activeAfterAbort = 1;
         var v = service(Duration.ofSeconds(5)).publish(TENANT, draft(), "admin");
@@ -206,7 +222,8 @@ public class BpmnPublicationServiceTest {
         final Set<String> installed = new HashSet<>();
         String finalStatus = "STARTED";
         String message;
-        boolean processPresent = true, startFails;
+        boolean processPresent = true, startFails, abortIgnored;
+        Integer instanceState, stateAfterStart = 1;
         long createDelay, activeAfterAbort, uninterruptibleCreateMillis;
         int createCount;
         Map<String, Object> startedWith;
@@ -248,10 +265,16 @@ public class BpmnPublicationServiceTest {
             calls.add("start");
             if (startFails) throw new IllegalStateException("variabile mancante");
             startedWith = vars;
+            instanceState = stateAfterStart;
             return 7;
         }
 
-        public void abortInstance(String t, String c, long i) { calls.add("abort"); }
+        public void abortInstance(String t, String c, long i) {
+            calls.add("abort");
+            if (!abortIgnored && Integer.valueOf(1).equals(instanceState)) instanceState = 3;
+        }
+
+        public Optional<Integer> findInstanceState(String t, long i) { return Optional.ofNullable(instanceState); }
 
         public boolean containerExists(String t, String id) { return containers.containsKey(id); }
 

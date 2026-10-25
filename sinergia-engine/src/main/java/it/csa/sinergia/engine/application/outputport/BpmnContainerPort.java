@@ -47,6 +47,12 @@ public interface BpmnContainerPort {
 
     void abortInstance(String tenantId, String containerId, long instanceId);
 
+    /**
+     * Stato dell'istanza come lo riporta il server (1 attiva, 2 completata, 3 abortita, 4 sospesa), vuoto se
+     * il server non la conosce. Un processo senza stati di attesa termina già durante l'avvio.
+     */
+    Optional<Integer> findInstanceState(String tenantId, long instanceId);
+
     /** Identificativi delle istanze attive (o sospese) del container. */
     java.util.List<Long> listActiveInstanceIds(String tenantId, String containerId);
 

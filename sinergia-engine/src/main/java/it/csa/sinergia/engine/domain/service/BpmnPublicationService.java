@@ -45,6 +45,8 @@ public class BpmnPublicationService implements BpmnPublicationUseCase {
     private static final Duration STALE_GRACE = Duration.ofSeconds(30);
 
     static final String GROUP_ID = "it.csa.sinergia.process";
+    /** Stati delle istanze KIE (ProcessInstance.STATE_*). */
+    static final int INSTANCE_ACTIVE = 1, INSTANCE_COMPLETED = 2, INSTANCE_ABORTED = 3, INSTANCE_SUSPENDED = 4;
     private static final int DETAIL_MAX = 1500;
     private static final ExecutorService EXECUTOR = Executors.newCachedThreadPool(r -> {
         Thread t = new Thread(r, "bpmn-publication");
@@ -213,7 +215,19 @@ public class BpmnPublicationService implements BpmnPublicationUseCase {
         }
         run.instanceId = instanceId;
         try {
-            container.abortInstance(tenant, containerId, instanceId);
+            // Un processo senza stati di attesa è già concluso al ritorno dell'avvio: non c'è niente da abortire.
+            Integer state = container.findInstanceState(tenant, instanceId).orElseThrow(() -> new StepFailure(
+                    FAILURE_INSTANCE_START, "Istanza di prova " + instanceId + " non trovata dopo l'avvio", null));
+            if (state == INSTANCE_ACTIVE || state == INSTANCE_SUSPENDED) {
+                container.abortInstance(tenant, containerId, instanceId);
+                state = container.findInstanceState(tenant, instanceId).orElse(null);
+                if (state == null || state != INSTANCE_ABORTED) {
+                    throw new StepFailure(FAILURE_INSTANCE_CLEANUP,
+                            "Istanza di prova ancora in stato " + state + " dopo l'abort", null);
+                }
+            } else if (state != INSTANCE_COMPLETED && state != INSTANCE_ABORTED) {
+                throw new StepFailure(FAILURE_INSTANCE_START, "Istanza di prova in stato inatteso " + state, null);
+            }
             run.instanceId = null;
             long active = container.countActiveInstances(tenant, containerId);
             if (active != 0) {

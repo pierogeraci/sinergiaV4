@@ -40,3 +40,8 @@ Fonte unica degli elementi non ammessi: `BpmnElementPolicy` (codici UNSUPPORTED_
 
 **Why:** dopo il merge coesistevano due controlli con codici diversi e issue duplicate.
 **How to apply:** nuovi controlli sugli elementi vanno nella policy; i test engine non vanno scritti contro `ELEMENT_NOT_ALLOWED`.
+
+Avvio di prova in pubblicazione: KIE esegue in modo sincrono fino al primo stato di attesa. Un processo senza attese è COMPLETED al ritorno dello start e l'abort dà 404; gli script prima della prima attesa producono effetti reali (misurato su KIE 7.74 scrivendo un file).
+
+**Why:** la pubblicazione falliva su processi interamente automatici; gli effetti esterni della prova sono una scelta aperta con l'utente.
+**How to apply:** rileggere lo stato dell'istanza prima di abortire; non presumere che la prova sia priva di effetti.

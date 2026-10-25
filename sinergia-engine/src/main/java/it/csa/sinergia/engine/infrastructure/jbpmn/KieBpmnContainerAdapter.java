@@ -160,6 +160,19 @@ public class KieBpmnContainerAdapter implements BpmnContainerPort {
     }
 
     @Override
+    public Optional<Integer> findInstanceState(String tenantId, long instanceId) {
+        try {
+            var instance = kie(tenantId).getServicesClient(QueryServicesClient.class).findProcessInstanceById(instanceId);
+            return instance == null ? Optional.empty() : Optional.ofNullable(instance.getState());
+        } catch (org.kie.server.api.exception.KieServicesHttpException e) {
+            if (e.getHttpCode() != null && e.getHttpCode() == 404) {
+                return Optional.empty();
+            }
+            throw e;
+        }
+    }
+
+    @Override
     public long countActiveInstances(String tenantId, String containerId) {
         Long count = kie(tenantId).getServicesClient(QueryServicesClient.class)
                 .countProcessInstancesByContainerId(containerId, ACTIVE);

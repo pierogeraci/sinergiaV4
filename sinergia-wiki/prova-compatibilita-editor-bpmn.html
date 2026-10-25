@@ -461,7 +461,11 @@ ancora H2 in memoria, ma questo non è stato provato sul server.</p>
 <li>Container <code>&lt;tenant&gt;.&lt;processKey&gt;_1.0.&lt;n&gt;</code> creato e riletto fino a <code>STARTED</code>; una risposta HTTP positiva non basta.</li>
 <li>Processo presente nel catalogo del container e immagine SVG servita (se la versione ha un SVG).</li>
 <li>Istanza di prova avviata con le variabili dichiarate (valori neutri per String/Integer/Long/Double/Boolean;
-   altri tipi non valorizzati), poi abortita e verificato che non restino istanze attive.</li>
+   altri tipi non valorizzati), poi abortita e verificato che non restino istanze attive. Lo stato
+   dell'istanza viene riletto: se il processo non ha stati di attesa è già COMPLETED al ritorno dell'avvio
+   (KIE risponderebbe 404 all'abort) e la prova è riuscita; un'istanza attiva deve risultare ABORTED dopo l'abort.
+   Misurato su KIE 7.74: gli script eseguiti prima del primo stato di attesa girano davvero durante la prova,
+   con i loro effetti esterni (file, chiamate di rete).</li>
 </ol>
 <p>Esiti: qualsiasi errore o il superamento di <code>BPMN_PUBLICATION_TIMEOUT_SECONDS</code> (default 180) lascia la versione
 <code>FAILED</code> con <code>failureCode</code> (<code>BPMN_INVALID</code>, <code>ARTIFACT_INSTALL_FAILED</code>, <code>CONTAINER_DEPLOY_FAILED</code>,
