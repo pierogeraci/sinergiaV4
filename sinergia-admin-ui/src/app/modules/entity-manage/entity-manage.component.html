@@ -24,7 +24,7 @@
           <!-- BUTTON OPEN CLOSE SIDENAV -->
           <div *ngIf="!isHideEntitiesMenu">
             <button type="button" aria-label="Apri o riduci menu entità" [attr.aria-expanded]="!opened"
-              class="border-0 p-0 zs-bg-seashell zs-height--56 ms-2 mt-3 position-sticky zs-top--8 start-0 zs-ml--less4 zs-width--24 float-start d-flex align-items-center zs-text-color--carbongray zs-cursor--pointer"
+              class="border-0 p-0 zs-bg-seashell zs-height--56 ms-2 mt-3 position-sticky zs-top--8 start-0 zs-ml--less4 zs-width--24 float-start d-flex align-items-center zs-text-color--carbongray zs-cursor--pointer bg-[#f5f7fa]"
               (click)="opened = !opened">
               <mat-icon *ngIf="opened">chevron_right</mat-icon>
               <mat-icon *ngIf="!opened">chevron_left</mat-icon>
