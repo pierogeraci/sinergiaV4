@@ -111,6 +111,7 @@ HTML generato: aggiornare il Markdown e rigenerare entrambi i formati prima di p
 <li><a href="#normalizzazione-dei-gateway-ed-errori-duplicati">Normalizzazione dei gateway ed errori duplicati</a></li>
 <li><a href="#esecuzione-su-kie-server">Esecuzione su KIE Server</a></li>
 <li><a href="#elementi-ammessi">Elementi ammessi</a></li>
+<li><a href="#controllo-lato-server-bpmnelementpolicy">Controllo lato server (BpmnElementPolicy)</a></li>
 <li><a href="#persistenza-delle-istanze-kie">Persistenza delle istanze KIE</a></li>
 <li><a href="#caricamento-nelladmin">Caricamento nell&#x27;Admin</a></li>
 <li><a href="#requisiti-per-le-fasi-successive">Requisiti per le fasi successive</a></li>
@@ -340,6 +341,21 @@ not find work item handler") quando il processo contiene un elemento senza handl
 <code>META-INF/kie-deployment-descriptor.xml</code>, senza toccare il server.</p>
 <p>Lista proposta per la prima versione: solo gli elementi della riga "Funziona"
 senza descriptor. Gli altri vanno rifiutati dal server prima del deploy.</p>
+<h3 id="controllo-lato-server-bpmnelementpolicy">Controllo lato server (<code>BpmnElementPolicy</code>)</h3>
+<p>Il controllo è per tipo di elemento, non per nome del task: i task personalizzati
+(Log, Rest, Email, WebService) escono dall'editor come <code>task</code> con <code>drools:taskName</code>.
+Sono rifiutati con <code>UNSUPPORTED_ELEMENT</code> (parametri <code>type</code> ed eventualmente <code>taskName</code>):
+<code>task</code>, <code>serviceTask</code>, <code>sendTask</code>, <code>receiveTask</code>, <code>manualTask</code>, <code>adHocSubProcess</code>,
+<code>transaction</code>, gateway inclusivo, basato su eventi e complesso. Altre prove su KIE:
+<code>task</code> semplice e gateway inclusivo falliscono già al deploy; l'evento intermedio senza
+definizione (none) funziona ed è ammesso.</p>
+<p>Definizioni di evento ammesse: timer, segnale, errore, terminate. Le altre (messaggio,
+condizionale, compensazione, escalation, link, annullamento) danno
+<code>UNSUPPORTED_EVENT_DEFINITION</code> sull'evento che le contiene. Cicli: solo il
+multi-istanza sul sottoprocesso; altri cicli danno <code>UNSUPPORTED_LOOP</code>.
+<code>META-INF/kie-deployment-descriptor.xml</code> nel pacchetto dà <code>UNSUPPORTED_PACKAGE_FILE</code>
+(<code>checkPackageEntries</code>, da usare nella costruzione del KJAR). Gli elementi non
+ammessi non vengono mai modificati né rimossi.</p>
 <p>Gli script task, i task Rest e i service task eseguono codice o chiamate di rete
 dal server KIE. La pubblicazione dei processi deve restare riservata agli
 amministratori.</p>

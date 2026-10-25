@@ -114,6 +114,7 @@ public final class BpmnGatewayNormalizer {
                 }
             }
         }
+        issues.addAll(BpmnElementPolicy.check(doc));
         return new Result(changed ? serialize(doc) : bpmn, changed, issues);
     }
 

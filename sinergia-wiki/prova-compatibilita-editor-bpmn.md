@@ -129,6 +129,24 @@ Gli handler si abilitano per singolo KJAR con
 Lista proposta per la prima versione: solo gli elementi della riga "Funziona"
 senza descriptor. Gli altri vanno rifiutati dal server prima del deploy.
 
+### Controllo lato server (`BpmnElementPolicy`)
+
+Il controllo è per tipo di elemento, non per nome del task: i task personalizzati
+(Log, Rest, Email, WebService) escono dall'editor come `task` con `drools:taskName`.
+Sono rifiutati con `UNSUPPORTED_ELEMENT` (parametri `type` ed eventualmente `taskName`):
+`task`, `serviceTask`, `sendTask`, `receiveTask`, `manualTask`, `adHocSubProcess`,
+`transaction`, gateway inclusivo, basato su eventi e complesso. Altre prove su KIE:
+`task` semplice e gateway inclusivo falliscono già al deploy; l'evento intermedio senza
+definizione (none) funziona ed è ammesso.
+
+Definizioni di evento ammesse: timer, segnale, errore, terminate. Le altre (messaggio,
+condizionale, compensazione, escalation, link, annullamento) danno
+`UNSUPPORTED_EVENT_DEFINITION` sull'evento che le contiene. Cicli: solo il
+multi-istanza sul sottoprocesso; altri cicli danno `UNSUPPORTED_LOOP`.
+`META-INF/kie-deployment-descriptor.xml` nel pacchetto dà `UNSUPPORTED_PACKAGE_FILE`
+(`checkPackageEntries`, da usare nella costruzione del KJAR). Gli elementi non
+ammessi non vengono mai modificati né rimossi.
+
 Gli script task, i task Rest e i service task eseguono codice o chiamate di rete
 dal server KIE. La pubblicazione dei processi deve restare riservata agli
 amministratori.

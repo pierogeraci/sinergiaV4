@@ -27,3 +27,6 @@ Se l'id coincide ma il contenuto differisce, conserva entrambe le definizioni e 
 
 **Why:** l'editor BPMN 10.1.0 duplica definizioni `<error>`; KIE 7.74 le accetta, ma affidarsi a questa tolleranza può rendere il comportamento fragile quando le definizioni divergono.
 **How to apply:** applicare la normalizzazione su ingresso e prima di fornire le bozze all'editor; non eliminare definizioni conflittuali automaticamente.
+
+Elementi ammessi: controllo per tipo (`BpmnElementPolicy`), non per `drools:taskName` (i custom Log/Rest/Email/WebService sono `bpmn:task`).
+Misurato: `task` semplice e gateway inclusivo falliscono al deploy; evento intermedio none funziona. Il descriptor nel pacchetto è controllato a parte (`checkPackageEntries`).
