@@ -5,7 +5,7 @@ import { firstValueFrom } from 'rxjs';
 
 import { HttpBpmnProcessService } from './services/http-bpmn-process.service';
 import { SnackbarService } from '../shared/components/widget-snackbar/services/snackbar.service';
-import { IBpmnProcessSummary, IBpmnProcessVersion } from './models/bpmn-process';
+import { IBpmnIssue, IBpmnPackageProcess, IBpmnProcessSummary, IBpmnProcessVersion } from './models/bpmn-process';
 
 interface BpmnEditorApi {
   close(): void;
@@ -37,6 +37,9 @@ export class BpmnEditorComponent implements OnInit, OnDestroy {
   newKey = '';
   newName = '';
 
+  // processi del pacchetto già pubblicato, non ancora presenti nell'archivio
+  packageProcesses: IBpmnPackageProcess[] = [];
+
   // editor
   view: 'list' | 'editor' = 'list';
   loading = false;
@@ -44,6 +47,12 @@ export class BpmnEditorComponent implements OnInit, OnDestroy {
   errorMessage = '';
   dirty = false;
   current: { draftId: string | null; revision: number | null; processKey: string; name: string } | null = null;
+  issues: IBpmnIssue[] = [];
+  publishing = false;
+  publishElapsed = 0;
+  publishStatus = '';
+  result: IBpmnProcessVersion | null = null;
+  private publishTimer?: ReturnType<typeof setInterval>;
   private editor?: BpmnEditorApi;
   private frame?: HTMLIFrameElement;
   private destroyed = false;
@@ -58,15 +67,36 @@ export class BpmnEditorComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.destroyed = true;
+    clearInterval(this.publishTimer);
     this.closeEditor();
   }
 
   reloadList(): void {
     this.listLoading = true;
     this._http.list().subscribe({
-      next: list => { this.processes = list; this.listLoading = false; },
+      next: list => { this.processes = list; this.listLoading = false; this.reloadPackage(); },
       error: () => { this.listLoading = false; }
     });
+  }
+
+  private reloadPackage(): void {
+    this._http.packageProcesses().subscribe({
+      next: list => {
+        const known = new Set(this.processes.map(p => p.processKey));
+        this.packageProcesses = list.filter(p => !known.has(p.processId));
+      },
+      error: () => { this.packageProcesses = []; }
+    });
+  }
+
+  async importFromPackage(p: IBpmnPackageProcess): Promise<void> {
+    try {
+      const content = await firstValueFrom(this._http.packageContent(p.fileName));
+      await this.openEditor({ draftId: null, revision: null, processKey: content.processId,
+        name: content.name || content.processId }, content.bpmn, []);
+    } catch {
+      // errore già mostrato dal servizio
+    }
   }
 
   statusLabel(p: IBpmnProcessSummary): string {
@@ -102,7 +132,7 @@ export class BpmnEditorComponent implements OnInit, OnDestroy {
       if (p.draftId) {
         version = await firstValueFrom(this._http.get(p.draftId));
         await this.openEditor({ draftId: version.id, revision: version.revision, processKey: p.processKey,
-          name: version.name }, version.bpmn ?? '');
+          name: version.name }, version.bpmn ?? '', version.validationIssues ?? []);
       } else {
         // Nessuna bozza: la modifica parte dall'ultima versione e crea la bozza al primo salvataggio.
         const versions = await firstValueFrom(this._http.versions(p.processKey));
@@ -110,7 +140,7 @@ export class BpmnEditorComponent implements OnInit, OnDestroy {
         if (!latest) return;
         version = await firstValueFrom(this._http.get(latest.id));
         await this.openEditor({ draftId: null, revision: null, processKey: p.processKey, name: version.name },
-          version.bpmn ?? '');
+          version.bpmn ?? '', []);
       }
     } catch {
       // errore già mostrato dal servizio
@@ -118,7 +148,8 @@ export class BpmnEditorComponent implements OnInit, OnDestroy {
   }
 
   async backToList(): Promise<void> {
-    if (this.dirty && !window.confirm('Ci sono modifiche non salvate. Uscire dall’editor?')) return;
+    if (this.publishing) return;
+    if (this.dirty && !this.result && !window.confirm('Ci sono modifiche non salvate. Uscire dall’editor?')) return;
     this.closeEditor();
     this.view = 'list';
     this.current = null;
@@ -132,8 +163,8 @@ export class BpmnEditorComponent implements OnInit, OnDestroy {
     }
   }
 
-  async save(): Promise<void> {
-    if (!this.editor || !this.current || this.saving) return;
+  async save(): Promise<boolean> {
+    if (!this.editor || !this.current || this.saving || this.result) return false;
     this.saving = true;
     try {
       const bpmn = await this.editor.getContent();
@@ -152,19 +183,26 @@ export class BpmnEditorComponent implements OnInit, OnDestroy {
       this.current.revision = saved.revision;
       this.editor.markAsSaved();
       this.dirty = false;
+      this.issues = this.sortIssues(saved.validationIssues ?? []);
       this._snackbarSrv.viewNotice('done', created ? 'BPMN_PROCESS_CREATED' : 'BPMN_PROCESS_SAVED');
+      return true;
     } catch (error) {
       if (typeof error !== 'string') {
         this._snackbarSrv.viewNotice('error', 'INTERNAL_SERVER_ERROR');
       }
+      return false;
     } finally {
       this.saving = false;
       this._cdr.markForCheck();
     }
   }
 
-  private async openEditor(current: NonNullable<BpmnEditorComponent['current']>, content: string): Promise<void> {
+  private async openEditor(current: NonNullable<BpmnEditorComponent['current']>, content: string,
+                           issues: IBpmnIssue[] = []): Promise<void> {
     this.closeEditor();
+    this.issues = this.sortIssues(issues);
+    this.result = null;
+    this.publishing = false;
     this.current = current;
     this.dirty = false;
     this.errorMessage = '';
@@ -193,6 +231,62 @@ export class BpmnEditorComponent implements OnInit, OnDestroy {
         : 'Impossibile caricare l’editor BPMN.';
     } finally {
       this.loading = false;
+      this._cdr.markForCheck();
+    }
+  }
+
+  get errorIssues(): IBpmnIssue[] {
+    return this.issues.filter(i => i.severity !== 'WARNING');
+  }
+
+  get warningIssues(): IBpmnIssue[] {
+    return this.issues.filter(i => i.severity === 'WARNING');
+  }
+
+  /** Parametri del messaggio tradotto: valori mancanti diventano testo vuoto, non «undefined». */
+  issueParams(issue: IBpmnIssue): Record<string, string> {
+    const p = issue.params ?? {};
+    return {
+      ...p,
+      name: p['name'] ? `«${p['name']}»` : '',
+      taskName: p['taskName'] ? ` (${p['taskName']})` : ''
+    };
+  }
+
+  private sortIssues(issues: IBpmnIssue[]): IBpmnIssue[] {
+    return [...issues].sort((a, b) => Number(b.severity !== 'WARNING') - Number(a.severity !== 'WARNING'));
+  }
+
+  /** Salva (se serve), blocca se ci sono errori, poi pubblica seguendo lo stato finché il server non conclude. */
+  async publish(): Promise<void> {
+    if (!this.current || this.publishing || this.saving || this.result) return;
+    if (this.dirty || !this.current.draftId) {
+      if (!(await this.save())) return;
+    }
+    if (this.errorIssues.length > 0) {
+      this._snackbarSrv.viewNotice('error', 'BPMN_PROCESS_UNSUPPORTED_ELEMENTS');
+      return;
+    }
+    const id = this.current.draftId;
+    if (!id || !window.confirm('Pubblicare il processo? Verrà creata una nuova versione numerata, non modificabile.')) return;
+    this.publishing = true;
+    this.publishElapsed = 0;
+    this.publishStatus = 'PUBLISHING';
+    const started = Date.now();
+    this.publishTimer = setInterval(() => {
+      this.publishElapsed = Math.round((Date.now() - started) / 1000);
+      firstValueFrom(this._http.statusQuiet(id)).then(v => { this.publishStatus = v.status; this._cdr.markForCheck(); })
+        .catch(() => undefined);
+      this._cdr.markForCheck();
+    }, 2000);
+    try {
+      this.result = await firstValueFrom(this._http.publish(id));
+      if (this.result.status === 'PUBLISHED') this._snackbarSrv.viewNotice('done', 'BPMN_PROCESS_PUBLISHED');
+    } catch {
+      // errore già mostrato dal servizio; lo stato reale resta leggibile dall'elenco
+    } finally {
+      clearInterval(this.publishTimer);
+      this.publishing = false;
       this._cdr.markForCheck();
     }
   }

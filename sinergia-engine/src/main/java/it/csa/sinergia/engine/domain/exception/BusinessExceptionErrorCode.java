@@ -512,4 +512,8 @@ public interface BusinessExceptionErrorCode {
     String BPMN_PROCESS_XML_INVALID_ERROR_CODE = "BPMN_PROCESS_XML_INVALID";
     /** Processi BPMN: la bozza contiene elementi non supportati nella prima versione. */
     String BPMN_PROCESS_UNSUPPORTED_ELEMENTS_ERROR_CODE = "BPMN_PROCESS_UNSUPPORTED_ELEMENTS";
+    /** Processi BPMN: il file richiesto non è nel pacchetto già pubblicato. */
+    String BPMN_PACKAGE_ENTRY_NOT_FOUND_ERROR_CODE = "BPMN_PACKAGE_ENTRY_NOT_FOUND";
+    /** Processi BPMN: il pacchetto già pubblicato non è leggibile o contiene un BPMN non valido. */
+    String BPMN_PACKAGE_UNREADABLE_ERROR_CODE = "BPMN_PACKAGE_UNREADABLE";
 }

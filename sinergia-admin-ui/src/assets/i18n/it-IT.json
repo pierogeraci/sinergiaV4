@@ -1151,6 +1151,37 @@
     "BPMN_PROCESS_TOO_LARGE": "Il diagramma è troppo grande per essere salvato",
     "BPMN_PROCESS_XML_INVALID": "Il diagramma non è un BPMN valido",
     "BPMN_PROCESS_SAVED": "La bozza del processo è stata salvata",
-    "BPMN_PROCESS_CREATED": "La bozza del processo è stata creata"
+    "BPMN_PROCESS_CREATED": "La bozza del processo è stata creata",
+    "BPMN_PACKAGE_ENTRY_NOT_FOUND": "Il file non è presente nel pacchetto pubblicato",
+    "BPMN_PACKAGE_UNREADABLE": "Il pacchetto pubblicato non è leggibile",
+    "BPMN_PROCESS_PUBLISHED": "Il processo è stato pubblicato"
+  },
+  "bpmn": {
+    "issues": {
+      "UNSUPPORTED_ELEMENT": "Elemento «{{type}}» non eseguito dal server dei workflow{{taskName}}",
+      "UNSUPPORTED_EVENT_DEFINITION": "Definizione di evento «{{type}}» non supportata",
+      "UNSUPPORTED_LOOP": "Ciclo «{{type}}» non supportato",
+      "UNSUPPORTED_PACKAGE_FILE": "Il pacchetto contiene un file non ammesso: {{file}}",
+      "USER_TASK_WITHOUT_ACTOR_GROUP": "Il task utente {{name}} non ha attore né gruppo assegnato",
+      "SUBPROCESS_WITHOUT_OUTGOING_FLOW": "Il sottoprocesso {{name}} non ha flussi in uscita",
+      "GATEWAY_DEFAULT_NOT_OUTGOING": "Il flusso predefinito {{flow}} non esce dal gateway",
+      "GATEWAY_DEFAULT_MISMATCH": "Flusso predefinito incoerente: {{default}} / {{dg}}",
+      "GATEWAY_BRANCH_WITHOUT_CONDITION": "Ramo senza condizione sul gateway {{gateway}}",
+      "ERROR_DEFINITION_CONFLICT": "Definizione di errore duplicata o in conflitto ({{id}})",
+      "RUNS_DURING_TEST_START": "Lo script di «{{name}}» ({{type}}) viene eseguito durante l'avvio di prova della pubblicazione"
+    },
+    "failures": {
+      "BPMN_INVALID": "Il BPMN contiene errori bloccanti",
+      "ARTIFACT_INSTALL_FAILED": "Installazione del pacchetto non riuscita",
+      "CONTAINER_NOT_STARTED": "Il container non è stato avviato dal server dei workflow",
+      "CONTAINER_DEPLOY_FAILED": "Creazione del container non riuscita",
+      "PROCESS_NOT_IN_CATALOG": "Il processo non risulta nel catalogo del container",
+      "PROCESS_IMAGE_MISSING": "Il container non serve l'immagine del processo",
+      "TEST_INSTANCE_FAILED": "L'avvio di prova del processo è fallito",
+      "TEST_INSTANCE_NOT_REMOVED": "L'istanza di prova non è stata rimossa",
+      "PUBLICATION_TIMEOUT": "Pubblicazione non completata nel tempo massimo",
+      "PUBLICATION_UNEXPECTED_ERROR": "Errore imprevisto durante la pubblicazione",
+      "PUBLICATION_INTERRUPTED": "Pubblicazione interrotta"
+    }
   }
 }

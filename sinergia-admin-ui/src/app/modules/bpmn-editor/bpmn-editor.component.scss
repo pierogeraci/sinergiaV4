@@ -184,3 +184,67 @@
   height: 100%;
   border: 0;
 }
+
+.bpmn-page__actions {
+  display: flex;
+  gap: 10px;
+}
+
+.bpmn-package {
+  margin-top: 18px;
+  padding: 14px;
+  border: 1px solid #dce2e9;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.bpmn-package h2 {
+  margin: 0 0 4px;
+  font-size: 16px;
+}
+
+.bpmn-package ul {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bpmn-package li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 0;
+  border-top: 1px solid #edf0f4;
+}
+
+.bpmn-panel {
+  flex: 0 0 auto;
+  margin-bottom: 10px;
+  padding: 10px 14px;
+  border: 1px solid #dce2e9;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 14px;
+  max-height: 180px;
+  overflow: auto;
+}
+
+.bpmn-panel--progress { border-color: #3b4fd8; background: #eef0fd; }
+.bpmn-panel--ok { border-color: #2f8f4e; background: #eaf6ee; }
+.bpmn-panel--error { border-color: #c0392b; background: #fbeceb; }
+.bpmn-panel--warn { border-color: #c98a00; background: #fff6e0; }
+.bpmn-panel__detail { margin: 4px 0; color: #5a2420; font-family: monospace; font-size: 12px; }
+
+.bpmn-issues {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
+
+.bpmn-issues__sev {
+  display: inline-block;
+  min-width: 52px;
+  font-weight: 600;
+  color: #a12622;
+}
+
+.bpmn-issues__warn .bpmn-issues__sev { color: #a15c00; }

@@ -28,6 +28,19 @@ export interface IBpmnProcessVersion {
   bpmn?: string | null;
   svg?: string | null;
   validationIssues?: IBpmnIssue[] | null;
+  containerId?: string | null;
+  failureCode?: string | null;
+  failureDetail?: string | null;
+}
+
+export interface IBpmnPackageProcess {
+  fileName: string;
+  processId: string;
+  name: string;
+}
+
+export interface IBpmnPackageContent extends IBpmnPackageProcess {
+  bpmn: string;
 }
 
 export interface IBpmnDraftRequest {

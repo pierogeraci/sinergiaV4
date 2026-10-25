@@ -53,6 +53,17 @@
         </tbody>
       </table>
     </div>
+
+    <section *ngIf="packageProcesses.length > 0" class="bpmn-package">
+      <h2>Pacchetto già pubblicato</h2>
+      <p>Processi del pacchetto sinergia-workflows non ancora presenti nell'archivio: aprili nell'editor e salvali come bozza.</p>
+      <ul>
+        <li *ngFor="let p of packageProcesses">
+          <span>{{ p.name || p.processId }} <code>{{ p.processId }}</code></span>
+          <button type="button" class="bpmn-btn" (click)="importFromPackage(p)">Importa nell'editor</button>
+        </li>
+      </ul>
+    </section>
   </ng-container>
 
   <!-- Editor -->
@@ -71,10 +82,51 @@
           </p>
         </div>
       </div>
-      <button type="button" class="bpmn-btn bpmn-btn--primary" (click)="save()" [disabled]="saving || loading || !!errorMessage">
-        {{ saving ? 'Salvataggio…' : 'Salva bozza' }}
-      </button>
+      <div class="bpmn-page__actions">
+        <button type="button" class="bpmn-btn" (click)="save()"
+                [disabled]="saving || publishing || loading || !!errorMessage || !!result">
+          {{ saving ? 'Salvataggio…' : 'Salva bozza' }}
+        </button>
+        <button type="button" class="bpmn-btn bpmn-btn--primary" (click)="publish()"
+                [disabled]="saving || publishing || loading || !!errorMessage || !!result">
+          {{ publishing ? 'Pubblicazione…' : 'Pubblica' }}
+        </button>
+      </div>
     </header>
+
+    <div *ngIf="publishing" class="bpmn-panel bpmn-panel--progress" role="status">
+      Pubblicazione in corso ({{ publishElapsed }} s, stato {{ publishStatus }}): il server compila il processo,
+      avvia il container e prova un'istanza. Non chiudere la pagina.
+    </div>
+
+    <div *ngIf="result" class="bpmn-panel" [class.bpmn-panel--ok]="result.status === 'PUBLISHED'"
+         [class.bpmn-panel--error]="result.status !== 'PUBLISHED'" role="status">
+      <ng-container *ngIf="result.status === 'PUBLISHED'">
+        Pubblicata la versione {{ result.version }}<span *ngIf="result.containerId"> nel container <code>{{ result.containerId }}</code></span>.
+        La bozza è chiusa: per modificare il processo riaprilo dall'elenco.
+      </ng-container>
+      <ng-container *ngIf="result.status !== 'PUBLISHED'">
+        Pubblicazione non riuscita (versione {{ result.version }}):
+        <strong>{{ result.failureCode ? ('bpmn.failures.' + result.failureCode | translate) : '' }}</strong>
+        <div *ngIf="result.failureDetail" class="bpmn-panel__detail">{{ result.failureDetail }}</div>
+        Per riprovare riapri il processo dall'elenco: la modifica crea una nuova bozza dal contenuto di questa versione.
+      </ng-container>
+    </div>
+
+    <div *ngIf="issues.length > 0" class="bpmn-panel" [class.bpmn-panel--error]="errorIssues.length > 0"
+         [class.bpmn-panel--warn]="errorIssues.length === 0" role="status">
+      <strong>
+        Validazione: {{ errorIssues.length }} errori, {{ warningIssues.length }} avvisi
+        <span *ngIf="errorIssues.length > 0">— la pubblicazione è bloccata finché ci sono errori</span>
+      </strong>
+      <ul class="bpmn-issues">
+        <li *ngFor="let i of issues" [class.bpmn-issues__warn]="i.severity === 'WARNING'">
+          <span class="bpmn-issues__sev">{{ i.severity === 'WARNING' ? 'Avviso' : 'Errore' }}</span>
+          {{ 'bpmn.issues.' + i.code | translate: issueParams(i) }}
+          <code *ngIf="i.elementId">{{ i.elementId }}</code>
+        </li>
+      </ul>
+    </div>
 
     <div class="bpmn-page__workspace" [attr.aria-busy]="loading">
       <div #editorHost class="bpmn-page__editor" aria-label="Editor diagrammi BPMN"></div>

@@ -51,3 +51,6 @@ Decisione dell'utente: avviso WARNING `RUNS_DURING_TEST_START` sul codice prima 
 ## Editor nell'Admin Angular
 Aprire l'editor nello stesso documento dell'app Angular lo lascia in attesa per sempre ("does not return a Promise"): zone.js sostituisce Promise. Va ospitato in un iframe same-origin (host.html). Prima dell'init getContent può restare sospeso: tentativi con timeout.
 **Why:** collaudo browser B2. **How to apply:** ogni nuova integrazione dell'editor in Angular.
+
+## Import dal pacchetto pubblicato
+Il BPMN del processo già in uso (sinergia-workflows) si legge dal KJAR nel repository Maven, non da KIE (che non espone il sorgente). La pubblicazione è sincrona: l'avanzamento in UI è solo stato + secondi (nessun passo intermedio dal server). Processo vuoto: la validazione non lo blocca, KIE sì ("no start node").

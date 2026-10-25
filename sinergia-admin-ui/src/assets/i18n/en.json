@@ -1046,6 +1046,37 @@
     "BPMN_PROCESS_TOO_LARGE": "The diagram is too large to be saved",
     "BPMN_PROCESS_XML_INVALID": "The diagram is not valid BPMN",
     "BPMN_PROCESS_SAVED": "The process draft has been saved",
-    "BPMN_PROCESS_CREATED": "The process draft has been created"
+    "BPMN_PROCESS_CREATED": "The process draft has been created",
+    "BPMN_PACKAGE_ENTRY_NOT_FOUND": "The file is not in the published package",
+    "BPMN_PACKAGE_UNREADABLE": "The published package is unreadable",
+    "BPMN_PROCESS_PUBLISHED": "The process has been published"
+  },
+  "bpmn": {
+    "issues": {
+      "UNSUPPORTED_ELEMENT": "Element «{{type}}» is not executed by the workflow server{{taskName}}",
+      "UNSUPPORTED_EVENT_DEFINITION": "Event definition «{{type}}» is not supported",
+      "UNSUPPORTED_LOOP": "Loop «{{type}}» is not supported",
+      "UNSUPPORTED_PACKAGE_FILE": "The package contains a disallowed file: {{file}}",
+      "USER_TASK_WITHOUT_ACTOR_GROUP": "User task {{name}} has no actor or group assigned",
+      "SUBPROCESS_WITHOUT_OUTGOING_FLOW": "Sub-process {{name}} has no outgoing flow",
+      "GATEWAY_DEFAULT_NOT_OUTGOING": "Default flow {{flow}} does not leave the gateway",
+      "GATEWAY_DEFAULT_MISMATCH": "Inconsistent default flow: {{default}} / {{dg}}",
+      "GATEWAY_BRANCH_WITHOUT_CONDITION": "Branch without condition on gateway {{gateway}}",
+      "ERROR_DEFINITION_CONFLICT": "Duplicate or conflicting error definition ({{id}})",
+      "RUNS_DURING_TEST_START": "The script of «{{name}}» ({{type}}) runs during the publication test start"
+    },
+    "failures": {
+      "BPMN_INVALID": "The BPMN contains blocking errors",
+      "ARTIFACT_INSTALL_FAILED": "Package installation failed",
+      "CONTAINER_NOT_STARTED": "The workflow server did not start the container",
+      "CONTAINER_DEPLOY_FAILED": "Container creation failed",
+      "PROCESS_NOT_IN_CATALOG": "The process is not in the container catalog",
+      "PROCESS_IMAGE_MISSING": "The container does not serve the process image",
+      "TEST_INSTANCE_FAILED": "The process test start failed",
+      "TEST_INSTANCE_NOT_REMOVED": "The test instance was not removed",
+      "PUBLICATION_TIMEOUT": "Publication not completed within the time limit",
+      "PUBLICATION_UNEXPECTED_ERROR": "Unexpected error during publication",
+      "PUBLICATION_INTERRUPTED": "Publication interrupted"
+    }
   }
 }
