@@ -1154,7 +1154,8 @@
     "BPMN_PROCESS_CREATED": "La bozza del processo è stata creata",
     "BPMN_PACKAGE_ENTRY_NOT_FOUND": "Il file non è presente nel pacchetto pubblicato",
     "BPMN_PACKAGE_UNREADABLE": "Il pacchetto pubblicato non è leggibile",
-    "BPMN_PROCESS_PUBLISHED": "Il processo è stato pubblicato"
+    "BPMN_PROCESS_PUBLISHED": "Il processo è stato pubblicato",
+    "BPMN_PROCESS_UNSUPPORTED_ELEMENTS": "Correggere gli errori di validazione del diagramma prima di pubblicare"
   },
   "bpmn": {
     "issues": {
@@ -1182,6 +1183,68 @@
       "PUBLICATION_TIMEOUT": "Pubblicazione non completata nel tempo massimo",
       "PUBLICATION_UNEXPECTED_ERROR": "Errore imprevisto durante la pubblicazione",
       "PUBLICATION_INTERRUPTED": "Pubblicazione interrotta"
+    },
+    "ui": {
+      "title": "Processi BPMN",
+      "listDescription": "Crea una bozza o riapri un processo esistente per modificarlo.",
+      "cancel": "Annulla",
+      "newProcess": "Nuovo processo",
+      "key": "Chiave",
+      "name": "Nome",
+      "keyPlaceholder": "es. approvazione.ordini",
+      "namePlaceholder": "Nome mostrato nell’elenco",
+      "createOpenEditor": "Crea e apri editor",
+      "invalidKey": "La chiave inizia con una lettera e usa solo lettere, numeri, punto, trattino e underscore.",
+      "loadingProcesses": "Caricamento dei processi…",
+      "emptyProcesses": "Nessun processo presente.",
+      "status": {
+        "heading": "Stato",
+        "draft": "Bozza",
+        "published": "Pubblicata",
+        "publishing": "In pubblicazione",
+        "failed": "Pubblicazione fallita",
+        "none": "—",
+        "revision": "revisione"
+      },
+      "latestVersion": "Ultima versione",
+      "publishedVersion": "Pubblicata",
+      "openDraft": "Apri bozza",
+      "edit": "Modifica",
+      "publishedPackage": "Pacchetto già pubblicato",
+      "packageDescription": "Processi del pacchetto sinergia-workflows non ancora presenti nell'archivio: aprili nell'editor e salvali come bozza.",
+      "importInEditor": "Importa nell'editor",
+      "backToList": "← Elenco",
+      "processNameAria": "Nome del processo",
+      "draftRevision": "· bozza, revisione {{revision}}",
+      "draftOnFirstSave": "· la bozza viene creata al primo salvataggio",
+      "unsavedChanges": "· modifiche non salvate",
+      "saving": "Salvataggio…",
+      "saveDraft": "Salva bozza",
+      "publishingButton": "Pubblicazione…",
+      "publish": "Pubblica",
+      "publishProgress": "Pubblicazione in corso ({{elapsed}} s, stato {{status}}): il server compila il processo, avvia il container e prova un'istanza. Non chiudere la pagina.",
+      "publishSuccess": "Pubblicata la versione {{version}}",
+      "inContainer": " nel container ",
+      "draftClosed": "La bozza è chiusa: per modificare il processo riaprilo dall'elenco.",
+      "publishFailure": "Pubblicazione non riuscita (versione {{version}}):",
+      "retryPublish": "Per riprovare riapri il processo dall'elenco: la modifica crea una nuova bozza dal contenuto di questa versione.",
+      "validationSummary": "Validazione: {{errors}} errori, {{warnings}} avvisi",
+      "publishBlocked": "— la pubblicazione è bloccata finché ci sono errori",
+      "warning": "Avviso",
+      "error": "Errore",
+      "loadingEditor": "Caricamento dell’editor BPMN…",
+      "editorLoadFailure": "Impossibile caricare l’editor BPMN.",
+      "editorLoadError": "L’editor ha segnalato un errore durante il caricamento.",
+      "editorTitle": "Editor diagrammi BPMN",
+      "editorAria": "Editor diagrammi BPMN",
+      "confirmLeave": "Ci sono modifiche non salvate. Uscire dall’editor?",
+      "confirmPublish": "Pubblicare il processo? Verrà creata una nuova versione numerata, non modificabile.",
+      "errors": {
+        "timeout": "L’inizializzazione dell’editor ha superato il tempo massimo.",
+        "hostUnavailable": "Il contenitore dell’editor non è disponibile.",
+        "apiMissing": "Il pacchetto caricato non espone l’API BPMN prevista.",
+        "resourceUnavailable": "La risorsa dell’editor non è raggiungibile."
+      }
     }
   }
 }

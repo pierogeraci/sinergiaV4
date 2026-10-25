@@ -54,3 +54,18 @@ Aprire l'editor nello stesso documento dell'app Angular lo lascia in attesa per 
 
 ## Import dal pacchetto pubblicato
 Il BPMN del processo già in uso (sinergia-workflows) si legge dal KJAR nel repository Maven, non da KIE (che non espone il sorgente). La pubblicazione è sincrona: l'avanzamento in UI è solo stato + secondi (nessun passo intermedio dal server). Processo vuoto: la validazione non lo blocca, KIE sì ("no start node").
+
+## Localizzazione parziale approvata
+L'italiano dell'editor è intenzionalmente parziale, tramite dizionari legati alla
+versione e osservazione dei soli controlli fissi; non ricompilare il pacchetto
+standalone per inseguire una copertura integrale. I nomi scritti dall'utente non
+vanno tradotti nemmeno quando coincidono con un'etichetta inglese dell'interfaccia.
+
+**Why:** l'utente ha approvato questo compromesso in B5, accettando che alcuni
+messaggi restino inglesi per evitare una build dedicata da mantenere a ogni
+aggiornamento. Un confronto globale per testo esatto non distingue un'etichetta
+fissa da un nome come `Name` o `Properties`.
+
+**How to apply:** estendere la copertura soltanto su widget identificati come
+statici, mai su contenitori generici, valori, albero o diagramma. Alla nuova
+versione rieseguire raccolta e prove di collisione dei nomi; vedere la wiki.

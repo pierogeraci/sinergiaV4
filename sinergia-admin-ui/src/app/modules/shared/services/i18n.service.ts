@@ -37,7 +37,8 @@ export class I18nService {
    */
   public setLocale(locale: string): void {
     if (LANGUAGES_AVAILABLE.includes(locale)) {
-      this.translate.use(locale);
+      // The supported English locale uses the existing en.json catalogue.
+      this.translate.use(locale === 'en-GB' ? 'en' : locale);
     } else if (this.getCurrentLocale() === undefined) {
       this.useDefaultLang();
     }

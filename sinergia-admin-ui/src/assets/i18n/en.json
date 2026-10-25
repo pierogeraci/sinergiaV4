@@ -1049,7 +1049,8 @@
     "BPMN_PROCESS_CREATED": "The process draft has been created",
     "BPMN_PACKAGE_ENTRY_NOT_FOUND": "The file is not in the published package",
     "BPMN_PACKAGE_UNREADABLE": "The published package is unreadable",
-    "BPMN_PROCESS_PUBLISHED": "The process has been published"
+    "BPMN_PROCESS_PUBLISHED": "The process has been published",
+    "BPMN_PROCESS_UNSUPPORTED_ELEMENTS": "Fix the diagram validation errors before publishing"
   },
   "bpmn": {
     "issues": {
@@ -1077,6 +1078,68 @@
       "PUBLICATION_TIMEOUT": "Publication not completed within the time limit",
       "PUBLICATION_UNEXPECTED_ERROR": "Unexpected error during publication",
       "PUBLICATION_INTERRUPTED": "Publication interrupted"
+    },
+    "ui": {
+      "title": "BPMN processes",
+      "listDescription": "Create a draft or reopen an existing process to edit it.",
+      "cancel": "Cancel",
+      "newProcess": "New process",
+      "key": "Key",
+      "name": "Name",
+      "keyPlaceholder": "e.g. order.approval",
+      "namePlaceholder": "Name shown in the list",
+      "createOpenEditor": "Create and open editor",
+      "invalidKey": "The key must start with a letter and contain only letters, numbers, dot, hyphen and underscore.",
+      "loadingProcesses": "Loading processes…",
+      "emptyProcesses": "No processes found.",
+      "status": {
+        "heading": "Status",
+        "draft": "Draft",
+        "published": "Published",
+        "publishing": "Publishing",
+        "failed": "Publication failed",
+        "none": "—",
+        "revision": "revision"
+      },
+      "latestVersion": "Latest version",
+      "publishedVersion": "Published",
+      "openDraft": "Open draft",
+      "edit": "Edit",
+      "publishedPackage": "Published package",
+      "packageDescription": "Processes in the sinergia-workflows package that are not yet in the archive: open them in the editor and save as a draft.",
+      "importInEditor": "Import into editor",
+      "backToList": "← List",
+      "processNameAria": "Process name",
+      "draftRevision": "· draft, revision {{revision}}",
+      "draftOnFirstSave": "· the draft will be created on first save",
+      "unsavedChanges": "· unsaved changes",
+      "saving": "Saving…",
+      "saveDraft": "Save draft",
+      "publishingButton": "Publishing…",
+      "publish": "Publish",
+      "publishProgress": "Publishing ({{elapsed}} s, status {{status}}): the server builds the process, starts the container, and tests an instance. Do not close this page.",
+      "publishSuccess": "Version {{version}} published",
+      "inContainer": " in container ",
+      "draftClosed": "The draft is closed. Reopen the process from the list to edit it.",
+      "publishFailure": "Publication failed (version {{version}}):",
+      "retryPublish": "To retry, reopen the process from the list. Editing creates a new draft from this version.",
+      "validationSummary": "Validation: {{errors}} errors, {{warnings}} warnings",
+      "publishBlocked": "— publication is blocked until all errors are fixed",
+      "warning": "Warning",
+      "error": "Error",
+      "loadingEditor": "Loading the BPMN editor…",
+      "editorLoadFailure": "Unable to load the BPMN editor.",
+      "editorLoadError": "The editor reported an error while loading.",
+      "editorTitle": "BPMN diagram editor",
+      "editorAria": "BPMN diagram editor",
+      "confirmLeave": "There are unsaved changes. Leave the editor?",
+      "confirmPublish": "Publish this process? A new numbered, immutable version will be created.",
+      "errors": {
+        "timeout": "The editor took too long to initialize.",
+        "hostUnavailable": "The editor container is unavailable.",
+        "apiMissing": "The loaded package does not expose the expected BPMN API.",
+        "resourceUnavailable": "The editor resource is unreachable."
+      }
     }
   }
 }

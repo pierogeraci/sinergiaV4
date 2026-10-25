@@ -2,24 +2,149 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Editor BPMN</title>
-<style>html,body{margin:0;height:100%}#editor{position:absolute;inset:0}</style>
+<style>html,body{margin:0;height:100%;width:100%;overflow:hidden}#editor{position:absolute;inset:0}</style>
 </head>
 <body>
 <div id="editor"></div>
 <!--
-  L'editor gira in questa pagina e non nell'app Angular: zone.js sostituisce Promise e
-  l'editor non riconosce più come Promise quelle restituite dal proprio envelope.
+  L'editor gira fuori da zone.js: Angular sostituisce Promise e l'editor non
+  riconosce più le proprie risposte come Promise. Le traduzioni sono versionate
+  insieme all'asset standalone e applicate solo ai controlli fissi dell'interfaccia.
 -->
 <script src="index.js"></script>
 <script>
-  window.openEditor = function (initialContent, onError) {
-    return window.__editor = window.bpmn.Editor.open({
+  const editorVersionUrl = new URL("version.json", document.baseURI);
+  const translationUrl = (locale) => new URL(`../../bpmn-editor/i18n/${locale}.json`, document.baseURI);
+  // Only static widgets: never diagram labels, explorer entries, field values,
+  // select options, code editors or user-created names in arbitrary buttons.
+  const fixedTextSelector = [
+    '.kie-palette',
+    'label[data-field="fieldLabel"] [data-field="labelText"]',
+    '.kie-wb-common-forms-groups-collapse-panel-anchor',
+    '.zoom-selector-menu [data-field="levelItemText"]',
+    '[data-i18n-key]',
+    '[data-ouia-component-id="collapse-docks-button-Properties"] ~ h3'
+  ].join(', ');
+  const fixedAttributeSelector = [
+    '.kie-palette-category-widget-button',
+    'button[data-title]',
+    '[data-i18n-key]',
+    '[data-field="helpMessage"]',
+    'input[placeholder]',
+    'textarea[placeholder]'
+  ].join(', ');
+  const sourceCandidates = window.__bpmnUiSources = new Set();
+
+  async function loadTranslations(locale) {
+    const [versionResponse, translationResponse] = await Promise.all([
+      fetch(editorVersionUrl),
+      fetch(translationUrl(locale))
+    ]);
+    if (!versionResponse.ok || !translationResponse.ok) {
+      throw new Error("editor i18n assets unavailable");
+    }
+    const version = await versionResponse.json();
+    const dictionary = await translationResponse.json();
+    if (dictionary.editorVersion !== version.editorVersion) {
+      console.warn("BPMN editor translations do not match the bundled editor version");
+      return {};
+    }
+    return dictionary.translations || {};
+  }
+
+  function replaceTextNode(node, translations) {
+    const source = node.nodeValue.trim();
+    if (!source || !Object.prototype.hasOwnProperty.call(translations, source)) return;
+    if (translations[source] === source) return;
+    const start = node.nodeValue.indexOf(source);
+    node.nodeValue = node.nodeValue.slice(0, start) + translations[source]
+      + node.nodeValue.slice(start + source.length);
+  }
+
+  function translateDocument(doc, translations) {
+    if (!doc || !doc.documentElement) return;
+    const walker = doc.createTreeWalker(doc.body || doc.documentElement, NodeFilter.SHOW_TEXT);
+    const textNodes = [];
+    while (walker.nextNode()) textNodes.push(walker.currentNode);
+    for (const node of textNodes) {
+      const parent = node.parentElement;
+      if (!parent || parent.closest('svg, [contenteditable="true"], input, textarea, select, .kie-editor-canvas')) continue;
+      if (parent.closest(fixedTextSelector)) {
+        if (/[A-Za-z]/.test(node.nodeValue)) sourceCandidates.add(node.nodeValue.trim());
+        replaceTextNode(node, translations);
+      }
+    }
+
+    for (const element of doc.querySelectorAll(fixedAttributeSelector)) {
+      for (const attribute of ['title', 'placeholder', 'aria-label', 'data-title', 'data-original-title']) {
+        if (element.matches('input, textarea') && attribute !== 'placeholder') continue;
+        const value = element.getAttribute(attribute);
+        if (value) sourceCandidates.add(value);
+        if (value && Object.prototype.hasOwnProperty.call(translations, value)
+            && translations[value] !== value) {
+          element.setAttribute(attribute, translations[value]);
+        }
+      }
+    }
+  }
+
+  function observeEditorDocuments(translations) {
+    const observed = new WeakSet();
+    const pending = new WeakSet();
+    const watchedFrames = new WeakSet();
+    const schedule = (doc) => {
+      if (pending.has(doc)) return;
+      pending.add(doc);
+      requestAnimationFrame(() => {
+        pending.delete(doc);
+        translateDocument(doc, translations);
+        observeFrames(doc);
+      });
+    };
+    const observe = (doc) => {
+      if (!doc || !doc.documentElement || observed.has(doc)) return;
+      observed.add(doc);
+      const observer = new MutationObserver(() => schedule(doc));
+      observer.observe(doc.documentElement, {
+        subtree: true,
+        childList: true,
+        characterData: true,
+        attributes: true,
+        attributeFilter: ['title', 'placeholder', 'aria-label', 'data-title', 'data-original-title']
+      });
+      schedule(doc);
+    };
+    const observeFrames = (doc) => {
+      for (const frame of doc.querySelectorAll('iframe')) {
+        if (!watchedFrames.has(frame)) {
+          watchedFrames.add(frame);
+          frame.addEventListener('load', () => {
+            try { observe(frame.contentDocument); } catch (_) { /* skip cross-origin frames */ }
+          });
+        }
+        try { if (frame.contentDocument?.documentElement) observe(frame.contentDocument); } catch (_) { /* skip */ }
+      }
+    };
+    observe(document);
+  }
+
+  window.openEditor = async function (initialContent, locale, onError) {
+    let translations = {};
+    try {
+      translations = await loadTranslations(locale === "en" ? "en" : "it-IT");
+    } catch (error) {
+      console.warn("BPMN editor translations could not be loaded; using the editor's default language", error);
+    }
+    const editor = window.__editor = window.bpmn.Editor.open({
       container: document.getElementById("editor"),
       initialContent: Promise.resolve(initialContent),
       readOnly: false,
       onError: onError
     });
+    observeEditorDocuments(translations);
+    return editor;
   };
 </script>
 </body>

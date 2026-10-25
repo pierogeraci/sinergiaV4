@@ -115,8 +115,13 @@ HTML generato: aggiornare il Markdown e rigenerare entrambi i formati prima di p
 <li><a href="#assegnatari-sottoprocessi-e-pacchetto-kjar">Assegnatari, sottoprocessi e pacchetto KJAR</a></li>
 <li><a href="#persistenza-delle-istanze-kie">Persistenza delle istanze KIE</a></li>
 <li><a href="#caricamento-nelladmin">Caricamento nell&#x27;Admin</a></li>
+<li><a href="#localizzazione-admin-ed-editor-b4-e-b5">Localizzazione Admin ed editor (B4 e B5)</a></li>
+<li><a href="#pagina-admin">Pagina Admin</a></li>
+<li><a href="#interfaccia-interna-delleditor">Interfaccia interna dell&#x27;editor</a></li>
+<li><a href="#raccolta-e-controllo-automatico">Raccolta e controllo automatico</a></li>
 <li><a href="#requisiti-per-le-fasi-successive">Requisiti per le fasi successive</a></li>
 <li><a href="#pubblicazione-verificata-engine">Pubblicazione verificata (engine)</a></li>
+<li><a href="#dopo-la-pubblicazione-b6">Dopo la pubblicazione (B6)</a></li>
 <li><a href="#come-ripetere-la-prova">Come ripetere la prova</a></li>
 <li><a href="#limiti-della-prova">Limiti della prova</a></li></ul></details>
 <article><h1 id="prova-di-compatibilità-delleditor-bpmn-fase-0">Prova di compatibilità dell'editor BPMN (Fase 0)</h1>
@@ -433,9 +438,71 @@ ancora H2 in memoria, ma questo non è stato provato sul server.</p>
   viene riscaricato a ogni apertura. Compresso con gzip pesa 3,2 MB. Per
   l'integrazione servono cache con nome versionato e compressione, sia in
   <code>serve-ui.js</code> sia nel server web di produzione.</li>
-<li>L'editor è disponibile solo in inglese: il pacchetto non contiene traduzioni
-  italiane.</li>
+<li>Il pacchetto originale contiene solo l'inglese. L'Admin applica la localizzazione
+  parziale descritta sotto, senza ricompilare l'editor.</li>
 </ul>
+<h2 id="localizzazione-admin-ed-editor-b4-e-b5">Localizzazione Admin ed editor (B4 e B5)</h2>
+<h3 id="pagina-admin">Pagina Admin</h3>
+<p>Pulsanti, stati, segnaposto, conferme, messaggi di caricamento, errori e riepiloghi
+di validazione usano i cataloghi esistenti <code>assets/i18n/en.json</code> e
+<code>assets/i18n/it-IT.json</code>: sezioni <code>bpmn.ui</code>, <code>bpmn.issues</code>, <code>bpmn.failures</code> e
+codici <code>outcome.BPMN_*</code>. I parametri (nomi, identificativi, versione, secondi)
+restano dati, non chiavi di traduzione. I dettagli tecnici restituiti da KIE
+rimangono nel testo originale; il messaggio corrispondente al codice è tradotto.
+Il locale supportato <code>en-GB</code> viene ricondotto al file esistente <code>en.json</code>.</p>
+<h3 id="interfaccia-interna-delleditor">Interfaccia interna dell'editor</h3>
+<p>I due cataloghi dedicati sono:</p>
+<ul>
+<li><code>sinergia-admin-ui/src/assets/bpmn-editor/i18n/en.json</code></li>
+<li><code>sinergia-admin-ui/src/assets/bpmn-editor/i18n/it-IT.json</code></li>
+</ul>
+<p>Ogni catalogo dichiara <code>editorVersion</code> e associa testi inglesi esatti alle
+traduzioni. La versione dell'asset distribuito e il suo SHA-256 sono dichiarati in
+<code>assets/vendor/kie-bpmn/version.json</code>. Un cambio dell'asset senza aggiornamento
+del manifest o una versione del dizionario differente fanno fallire il controllo.</p>
+<p>La pagina host dell'iframe riceve la lingua dell'Admin. Un <code>MutationObserver</code>
+segue anche i documenti annidati dello stesso sito e traduce testi, titoli e
+segnaposto delle parti fisse individuate da selettori specifici: palette,
+etichette e sezioni delle proprietà, intestazioni, comandi statici e menu zoom.
+I nuovi pannelli sono elaborati quando vengono creati. Nessuna sostituzione
+globale sul documento o sul BPMN: valori dei campi, opzioni e nomi definiti
+dall'utente, albero degli elementi, codice e diagramma non vengono tradotti.
+Anche se un task si chiama <code>Name</code> o un processo <code>Properties</code>, il nome resta tale.
+Cambiare il dizionario non modifica il file del processo.</p>
+<p>La copertura è <strong>intenzionalmente parziale</strong>. Messaggi composti dinamicamente,
+testi disegnati nel canvas (inclusi alcuni suggerimenti iniziali), tooltip non
+riconducibili a controlli fissi e parti non ancora censite possono restare in
+inglese. Non estendere i selettori a contenitori generici per tradurre più testo:
+si rischia di cambiare la visualizzazione di dati dell'utente. La traduzione
+integrale richiederebbe una build dedicata dell'editor dai sorgenti.</p>
+<h3 id="raccolta-e-controllo-automatico">Raccolta e controllo automatico</h3>
+<pre><code class="language-bash">cd sinergia-admin-ui
+npm run check:bpmn-i18n
+</code></pre>
+<p>Il comando esegue cinque controlli rapidi (parità delle chiavi e dei parametri
+Admin, codici di errore engine, versione, checksum e casi negativi), poi avvia
+Chromium riusando il server della prova di compatibilità. Usa <strong>l'asset realmente
+distribuito nell'Admin</strong>, non un pacchetto diverso nella cache della prova.
+Apre tutte le categorie della palette, le sezioni delle proprietà di processo,
+task umano ed eventi, l'esplorazione e il menu zoom. Le etichette raccolte ma
+assenti dai dizionari causano esito non zero. La successiva prova in italiano
+verifica anche i nomi coincidenti con chiavi di traduzione, i campi, i segnaposto
+creati dopo il caricamento e l'integrità del BPMN.</p>
+<p>Per conservare il rapporto di una nuova versione:</p>
+<pre><code class="language-bash">python3 docs/prova-editor-bpmn/collect_editor_i18n.py \
+  --version 10.1.0 --check --output /tmp/bpmn-editor-i18n.json
+python3 docs/prova-editor-bpmn/collect_editor_i18n.py --check --static-only
+</code></pre>
+<p>Dopo un aggiornamento dell'editor: aggiornare asset, versione e checksum,
+rieseguire la raccolta, aggiungere le nuove chiavi a <strong>entrambi</strong> i cataloghi,
+verificare i selettori e ripetere le prove. Una raccolta non più capace di aprire
+palette o pannelli non viene considerata riuscita.</p>
+<p>Il test integrato <code>python3 sinergia-admin-ui/tests/bpmn-i18n.py</code> verifica la
+pagina Admin autenticata in entrambe le lingue, senza salvare o pubblicare
+processi. Legge le credenziali solo dalle variabili E2E già configurate.
+Poiché l'Admin seleziona l'italiano al bootstrap, per la sola pagina del browser
+di test intercetta il bundle e seleziona il locale inglese supportato; non
+modifica file, configurazione del server o dati.</p>
 <h2 id="requisiti-per-le-fasi-successive">Requisiti per le fasi successive</h2>
 <ol>
 <li>Pagina Admin dedicata e caricamento su richiesta, non nel bundle principale:
@@ -495,6 +562,17 @@ non si riusa). Una versione rimasta <code>PUBLISHING</code> per un crash del ser
 attive e ripetizione senza nuovi container, poi rimuove il container; con uno script non compilabile KIE rifiuta il container
 (<code>CONTAINER_DEPLOY_FAILED</code> con l'errore di compilazione) e non resta alcun container. <code>BpmnPublicationServiceTest</code>
 copre timeout, container mai avviato, processo assente, istanza non rimossa, ripetizioni e conflitti.</p>
+<h2 id="dopo-la-pubblicazione-b6">Dopo la pubblicazione (B6)</h2>
+<ul>
+<li>Ogni versione pubblicata ha un container KIE proprio. L'elenco dei container e dei
+  processi selezionabili nell'Admin viene letto dal KIE Server, quindi il processo
+  compare tra quelli selezionabili appena il container è avviato. Lo stesso id di
+  processo in container di versioni diverse viene elencato per ciascun container
+  (prima ne compariva uno solo, e poteva essere quello vecchio).</li>
+<li>Le entità già configurate restano sul container precedente finché non vengono
+  riconfigurate nell'Admin con il nuovo container e processo.</li>
+<li>Le istanze già aperte continuano sul loro container: non migrano alla nuova versione.</li>
+</ul>
 <h2 id="come-ripetere-la-prova">Come ripetere la prova</h2>
 <p>Gli strumenti richiedono Python con Playwright e il Chromium di sistema
 (<code>/repl/tools/bin/chromium</code>). Le credenziali KIE si leggono dall'ambiente

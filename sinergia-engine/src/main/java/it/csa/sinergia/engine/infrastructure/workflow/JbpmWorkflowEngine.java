@@ -276,9 +276,11 @@ public class JbpmWorkflowEngine implements WorkflowEngineOutputPort {
             QueryServicesClient queryServicesClient = kieClient.getServicesClient(QueryServicesClient.class);
             List<ProcessDefinition> allDefinitions = queryServicesClient.findProcesses(0, Integer.MAX_VALUE);
 
+            // Chiave = container + processo: lo stesso id di processo in container diversi
+            // (versioni pubblicate dall'editor BPMN) non deve far sparire quello nuovo.
             Map<String, ProcessDefinition> latestDefinitions = allDefinitions.stream()
                     .collect(Collectors.toMap(
-                            ProcessDefinition::getId,
+                            def -> def.getContainerId() + "\u0000" + def.getId(),
                             Function.identity(),
                             (existing, replacement) -> existing.getVersion().compareTo(replacement.getVersion())  >= 0 ? existing : replacement
                     ));

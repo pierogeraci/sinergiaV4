@@ -3,50 +3,59 @@
   <ng-container *ngIf="view === 'list'">
     <header class="bpmn-page__header">
       <div>
-        <h1>Processi BPMN</h1>
-        <p>Crea una bozza o riapri un processo esistente per modificarlo.</p>
+        <h1>{{ 'bpmn.ui.title' | translate }}</h1>
+        <p>{{ 'bpmn.ui.listDescription' | translate }}</p>
       </div>
       <button type="button" class="bpmn-btn bpmn-btn--primary" (click)="toggleNewForm()">
-        {{ showNewForm ? 'Annulla' : 'Nuovo processo' }}
+        {{ (showNewForm ? 'bpmn.ui.cancel' : 'bpmn.ui.newProcess') | translate }}
       </button>
     </header>
 
     <form *ngIf="showNewForm" class="bpmn-new" novalidate (submit)="$event.preventDefault(); createNew()">
       <label>
-        Chiave
+        {{ 'bpmn.ui.key' | translate }}
         <input type="text" name="key" [value]="newKey" (input)="newKey = $any($event.target).value"
-               maxlength="100" placeholder="es. approvazione.ordini" autocomplete="off">
+               maxlength="100" [placeholder]="'bpmn.ui.keyPlaceholder' | translate" autocomplete="off">
       </label>
       <label>
-        Nome
+        {{ 'bpmn.ui.name' | translate }}
         <input type="text" name="name" [value]="newName" (input)="newName = $any($event.target).value"
-               placeholder="Nome mostrato nell’elenco" autocomplete="off">
+               [placeholder]="'bpmn.ui.namePlaceholder' | translate" autocomplete="off">
       </label>
-      <button type="submit" class="bpmn-btn bpmn-btn--primary" [disabled]="!newFormValid">Crea e apri editor</button>
+      <button type="submit" class="bpmn-btn bpmn-btn--primary" [disabled]="!newFormValid">
+        {{ 'bpmn.ui.createOpenEditor' | translate }}
+      </button>
       <small *ngIf="newKey && !newFormValid" class="bpmn-new__hint">
-        La chiave inizia con una lettera e usa solo lettere, numeri, punto, trattino e underscore.
+        {{ 'bpmn.ui.invalidKey' | translate }}
       </small>
     </form>
 
     <div class="bpmn-list" [attr.aria-busy]="listLoading">
-      <p *ngIf="listLoading" role="status">Caricamento dei processi…</p>
-      <p *ngIf="!listLoading && processes.length === 0">Nessun processo presente.</p>
+      <p *ngIf="listLoading" role="status">{{ 'bpmn.ui.loadingProcesses' | translate }}</p>
+      <p *ngIf="!listLoading && processes.length === 0">{{ 'bpmn.ui.emptyProcesses' | translate }}</p>
       <table *ngIf="!listLoading && processes.length > 0">
         <thead>
           <tr>
-            <th>Nome</th><th>Chiave</th><th>Stato</th><th>Ultima versione</th><th>Pubblicata</th><th></th>
+            <th>{{ 'bpmn.ui.name' | translate }}</th>
+            <th>{{ 'bpmn.ui.key' | translate }}</th>
+            <th>{{ 'bpmn.ui.status.heading' | translate }}</th>
+            <th>{{ 'bpmn.ui.latestVersion' | translate }}</th>
+            <th>{{ 'bpmn.ui.publishedVersion' | translate }}</th>
+            <th></th>
           </tr>
         </thead>
         <tbody>
           <tr *ngFor="let p of processes">
             <td>{{ p.name }}</td>
             <td><code>{{ p.processKey }}</code></td>
-            <td>{{ statusLabel(p) }}<span *ngIf="p.draftId"> (revisione {{ p.draftRevision }})</span></td>
+            <td>{{ statusLabel(p) | translate }}
+              <span *ngIf="p.draftId"> ({{ 'bpmn.ui.status.revision' | translate }} {{ p.draftRevision }})</span>
+            </td>
             <td>{{ p.latestVersion ?? '—' }}</td>
             <td>{{ p.latestPublishedVersion ?? '—' }}</td>
             <td class="bpmn-list__actions">
               <button type="button" class="bpmn-btn" (click)="openProcess(p)">
-                {{ p.draftId ? 'Apri bozza' : 'Modifica' }}
+                {{ (p.draftId ? 'bpmn.ui.openDraft' : 'bpmn.ui.edit') | translate }}
               </button>
             </td>
           </tr>
@@ -55,12 +64,14 @@
     </div>
 
     <section *ngIf="packageProcesses.length > 0" class="bpmn-package">
-      <h2>Pacchetto già pubblicato</h2>
-      <p>Processi del pacchetto sinergia-workflows non ancora presenti nell'archivio: aprili nell'editor e salvali come bozza.</p>
+      <h2>{{ 'bpmn.ui.publishedPackage' | translate }}</h2>
+      <p>{{ 'bpmn.ui.packageDescription' | translate }}</p>
       <ul>
         <li *ngFor="let p of packageProcesses">
           <span>{{ p.name || p.processId }} <code>{{ p.processId }}</code></span>
-          <button type="button" class="bpmn-btn" (click)="importFromPackage(p)">Importa nell'editor</button>
+          <button type="button" class="bpmn-btn" (click)="importFromPackage(p)">
+            {{ 'bpmn.ui.importInEditor' | translate }}
+          </button>
         </li>
       </ul>
     </section>
@@ -70,58 +81,59 @@
   <ng-container *ngIf="view === 'editor' && current">
     <header class="bpmn-page__header">
       <div class="bpmn-page__title">
-        <button type="button" class="bpmn-btn" (click)="backToList()">← Elenco</button>
+        <button type="button" class="bpmn-btn" (click)="backToList()">{{ 'bpmn.ui.backToList' | translate }}</button>
         <div>
-          <input class="bpmn-page__name" type="text" aria-label="Nome del processo" [value]="current.name"
+          <input class="bpmn-page__name" type="text" [value]="current.name"
+                 [attr.aria-label]="'bpmn.ui.processNameAria' | translate"
                  (input)="onNameInput($any($event.target).value)">
           <p>
             <code>{{ current.processKey }}</code>
-            <span *ngIf="current.draftId"> · bozza, revisione {{ current.revision }}</span>
-            <span *ngIf="!current.draftId"> · la bozza viene creata al primo salvataggio</span>
-            <span *ngIf="dirty" class="bpmn-page__dirty"> · modifiche non salvate</span>
+            <span *ngIf="current.draftId"> {{ 'bpmn.ui.draftRevision' | translate: {revision: current.revision} }}</span>
+            <span *ngIf="!current.draftId"> {{ 'bpmn.ui.draftOnFirstSave' | translate }}</span>
+            <span *ngIf="dirty" class="bpmn-page__dirty"> {{ 'bpmn.ui.unsavedChanges' | translate }}</span>
           </p>
         </div>
       </div>
       <div class="bpmn-page__actions">
         <button type="button" class="bpmn-btn" (click)="save()"
                 [disabled]="saving || publishing || loading || !!errorMessage || !!result">
-          {{ saving ? 'Salvataggio…' : 'Salva bozza' }}
+          {{ (saving ? 'bpmn.ui.saving' : 'bpmn.ui.saveDraft') | translate }}
         </button>
         <button type="button" class="bpmn-btn bpmn-btn--primary" (click)="publish()"
                 [disabled]="saving || publishing || loading || !!errorMessage || !!result">
-          {{ publishing ? 'Pubblicazione…' : 'Pubblica' }}
+          {{ (publishing ? 'bpmn.ui.publishingButton' : 'bpmn.ui.publish') | translate }}
         </button>
       </div>
     </header>
 
     <div *ngIf="publishing" class="bpmn-panel bpmn-panel--progress" role="status">
-      Pubblicazione in corso ({{ publishElapsed }} s, stato {{ publishStatus }}): il server compila il processo,
-      avvia il container e prova un'istanza. Non chiudere la pagina.
+      {{ 'bpmn.ui.publishProgress' | translate: {elapsed: publishElapsed, status: (publicationStatusKey | translate)} }}
     </div>
 
     <div *ngIf="result" class="bpmn-panel" [class.bpmn-panel--ok]="result.status === 'PUBLISHED'"
          [class.bpmn-panel--error]="result.status !== 'PUBLISHED'" role="status">
       <ng-container *ngIf="result.status === 'PUBLISHED'">
-        Pubblicata la versione {{ result.version }}<span *ngIf="result.containerId"> nel container <code>{{ result.containerId }}</code></span>.
-        La bozza è chiusa: per modificare il processo riaprilo dall'elenco.
+        {{ 'bpmn.ui.publishSuccess' | translate: {version: result.version} }}
+        <span *ngIf="result.containerId">{{ 'bpmn.ui.inContainer' | translate }}<code>{{ result.containerId }}</code></span>.
+        {{ 'bpmn.ui.draftClosed' | translate }}
       </ng-container>
       <ng-container *ngIf="result.status !== 'PUBLISHED'">
-        Pubblicazione non riuscita (versione {{ result.version }}):
+        {{ 'bpmn.ui.publishFailure' | translate: {version: result.version} }}
         <strong>{{ result.failureCode ? ('bpmn.failures.' + result.failureCode | translate) : '' }}</strong>
         <div *ngIf="result.failureDetail" class="bpmn-panel__detail">{{ result.failureDetail }}</div>
-        Per riprovare riapri il processo dall'elenco: la modifica crea una nuova bozza dal contenuto di questa versione.
+        {{ 'bpmn.ui.retryPublish' | translate }}
       </ng-container>
     </div>
 
     <div *ngIf="issues.length > 0" class="bpmn-panel" [class.bpmn-panel--error]="errorIssues.length > 0"
          [class.bpmn-panel--warn]="errorIssues.length === 0" role="status">
       <strong>
-        Validazione: {{ errorIssues.length }} errori, {{ warningIssues.length }} avvisi
-        <span *ngIf="errorIssues.length > 0">— la pubblicazione è bloccata finché ci sono errori</span>
+        {{ 'bpmn.ui.validationSummary' | translate: {errors: errorIssues.length, warnings: warningIssues.length} }}
+        <span *ngIf="errorIssues.length > 0">{{ 'bpmn.ui.publishBlocked' | translate }}</span>
       </strong>
       <ul class="bpmn-issues">
         <li *ngFor="let i of issues" [class.bpmn-issues__warn]="i.severity === 'WARNING'">
-          <span class="bpmn-issues__sev">{{ i.severity === 'WARNING' ? 'Avviso' : 'Errore' }}</span>
+          <span class="bpmn-issues__sev">{{ (i.severity === 'WARNING' ? 'bpmn.ui.warning' : 'bpmn.ui.error') | translate }}</span>
           {{ 'bpmn.issues.' + i.code | translate: issueParams(i) }}
           <code *ngIf="i.elementId">{{ i.elementId }}</code>
         </li>
@@ -129,13 +141,14 @@
     </div>
 
     <div class="bpmn-page__workspace" [attr.aria-busy]="loading">
-      <div #editorHost class="bpmn-page__editor" aria-label="Editor diagrammi BPMN"></div>
+      <div #editorHost class="bpmn-page__editor" [attr.aria-label]="'bpmn.ui.editorAria' | translate"></div>
 
       <div *ngIf="loading && !errorMessage" class="bpmn-page__status" role="status">
-        Caricamento dell’editor BPMN…
+        {{ 'bpmn.ui.loadingEditor' | translate }}
       </div>
       <div *ngIf="errorMessage" class="bpmn-page__error" role="alert">
-        {{ errorMessage }}
+        {{ errorMessage | translate }}
+        <span *ngIf="errorDetail">{{ errorDetail }}</span>
       </div>
     </div>
   </ng-container>

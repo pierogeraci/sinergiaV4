@@ -6,7 +6,8 @@
     "start": "ng serve",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test"
+    "test": "ng test",
+    "check:bpmn-i18n": "python3 ../docs/prova-editor-bpmn/test_editor_i18n.py && python3 ../docs/prova-editor-bpmn/collect_editor_i18n.py --check"
   },
   "private": true,
   "dependencies": {

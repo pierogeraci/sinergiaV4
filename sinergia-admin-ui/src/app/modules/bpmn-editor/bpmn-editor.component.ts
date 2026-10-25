@@ -1,10 +1,11 @@
 import { ChangeDetectorRef, Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { firstValueFrom } from 'rxjs';
 
 import { HttpBpmnProcessService } from './services/http-bpmn-process.service';
 import { SnackbarService } from '../shared/components/widget-snackbar/services/snackbar.service';
+import { I18nService } from '../shared/services/i18n.service';
 import { IBpmnIssue, IBpmnPackageProcess, IBpmnProcessSummary, IBpmnProcessVersion } from './models/bpmn-process';
 
 interface BpmnEditorApi {
@@ -16,7 +17,7 @@ interface BpmnEditorApi {
 }
 
 interface BpmnHostWindow extends Window {
-  openEditor?: (initialContent: string, onError: () => void) => BpmnEditorApi;
+  openEditor?: (initialContent: string, language: string, onError: () => void) => Promise<BpmnEditorApi>;
 }
 
 /** Elenco dei processi, creazione e apertura di una bozza nell'editor, salvataggio con controllo di revisione. */
@@ -45,6 +46,7 @@ export class BpmnEditorComponent implements OnInit, OnDestroy {
   loading = false;
   saving = false;
   errorMessage = '';
+  errorDetail = '';
   dirty = false;
   current: { draftId: string | null; revision: number | null; processKey: string; name: string } | null = null;
   issues: IBpmnIssue[] = [];
@@ -59,6 +61,8 @@ export class BpmnEditorComponent implements OnInit, OnDestroy {
 
   constructor(private _http: HttpBpmnProcessService,
               private _snackbarSrv: SnackbarService,
+              private _translate: TranslateService,
+              private _i18nSrv: I18nService,
               private _cdr: ChangeDetectorRef) {}
 
   ngOnInit(): void {
@@ -100,13 +104,17 @@ export class BpmnEditorComponent implements OnInit, OnDestroy {
   }
 
   statusLabel(p: IBpmnProcessSummary): string {
-    if (p.draftId) return 'Bozza';
+    if (p.draftId) return 'bpmn.ui.status.draft';
     switch (p.latestVersionStatus) {
-      case 'PUBLISHED': return 'Pubblicata';
-      case 'PUBLISHING': return 'In pubblicazione';
-      case 'FAILED': return 'Pubblicazione fallita';
-      default: return '—';
+      case 'PUBLISHED': return 'bpmn.ui.status.published';
+      case 'PUBLISHING': return 'bpmn.ui.status.publishing';
+      case 'FAILED': return 'bpmn.ui.status.failed';
+      default: return 'bpmn.ui.status.none';
     }
+  }
+
+  get publicationStatusKey(): string {
+    return this.statusLabel({ latestVersionStatus: this.publishStatus } as IBpmnProcessSummary);
   }
 
   toggleNewForm(): void {
@@ -149,7 +157,7 @@ export class BpmnEditorComponent implements OnInit, OnDestroy {
 
   async backToList(): Promise<void> {
     if (this.publishing) return;
-    if (this.dirty && !this.result && !window.confirm('Ci sono modifiche non salvate. Uscire dall’editor?')) return;
+    if (this.dirty && !this.result && !window.confirm(this._translate.instant('bpmn.ui.confirmLeave'))) return;
     this.closeEditor();
     this.view = 'list';
     this.current = null;
@@ -206,15 +214,17 @@ export class BpmnEditorComponent implements OnInit, OnDestroy {
     this.current = current;
     this.dirty = false;
     this.errorMessage = '';
+    this.errorDetail = '';
     this.loading = true;
     this.view = 'editor';
     this._cdr.detectChanges();
     try {
       const frameWindow = await this.loadHostFrame();
       if (this.destroyed) return;
-      const editor = frameWindow.openEditor!(content, () => {
+      const locale = (this._i18nSrv.getCurrentLocale() || 'it-IT').startsWith('en') ? 'en' : 'it-IT';
+      const editor = await frameWindow.openEditor!(content, locale, () => {
         if (!this.destroyed) {
-          this.errorMessage = 'L’editor ha segnalato un errore durante il caricamento.';
+          this.errorMessage = 'bpmn.ui.editorLoadError';
           this._cdr.markForCheck();
         }
       });
@@ -226,9 +236,9 @@ export class BpmnEditorComponent implements OnInit, OnDestroy {
       await this.waitUntilReady(editor);
     } catch (error) {
       if (this.destroyed) return;
-      this.errorMessage = error instanceof Error
-        ? `Impossibile caricare l’editor BPMN: ${error.message}`
-        : 'Impossibile caricare l’editor BPMN.';
+      this.errorMessage = 'bpmn.ui.editorLoadFailure';
+      this.errorDetail = error instanceof Error && error.message.startsWith('bpmn.ui.errors.')
+        ? this._translate.instant(error.message) : '';
     } finally {
       this.loading = false;
       this._cdr.markForCheck();
@@ -268,7 +278,7 @@ export class BpmnEditorComponent implements OnInit, OnDestroy {
       return;
     }
     const id = this.current.draftId;
-    if (!id || !window.confirm('Pubblicare il processo? Verrà creata una nuova versione numerata, non modificabile.')) return;
+    if (!id || !window.confirm(this._translate.instant('bpmn.ui.confirmPublish'))) return;
     this.publishing = true;
     this.publishElapsed = 0;
     this.publishStatus = 'PUBLISHING';
@@ -304,7 +314,7 @@ export class BpmnEditorComponent implements OnInit, OnDestroy {
         ]);
         return;
       } catch {
-        if (Date.now() > deadline) throw new Error('inizializzazione troppo lunga.');
+        if (Date.now() > deadline) throw new Error('bpmn.ui.errors.timeout');
         await new Promise(resolve => setTimeout(resolve, 1000));
       }
     }
@@ -320,16 +330,16 @@ export class BpmnEditorComponent implements OnInit, OnDestroy {
   /** Carica la pagina che ospita l'editor in un iframe dello stesso sito, fuori da zone.js. */
   private loadHostFrame(): Promise<BpmnHostWindow> {
     const host = this.editorHost?.nativeElement;
-    if (!host) return Promise.reject(new Error('contenitore non disponibile.'));
+    if (!host) return Promise.reject(new Error('bpmn.ui.errors.hostUnavailable'));
     return new Promise<BpmnHostWindow>((resolve, reject) => {
       const frame = document.createElement('iframe');
-      frame.title = 'Editor diagrammi BPMN';
+      frame.title = this._translate.instant('bpmn.ui.editorTitle');
       frame.className = 'bpmn-page__frame';
       frame.onload = () => {
         const win = frame.contentWindow as BpmnHostWindow | null;
-        win?.openEditor ? resolve(win) : reject(new Error('Il pacchetto caricato non espone l’API BPMN prevista.'));
+        win?.openEditor ? resolve(win) : reject(new Error('bpmn.ui.errors.apiMissing'));
       };
-      frame.onerror = () => reject(new Error('Risorsa editor non raggiungibile.'));
+      frame.onerror = () => reject(new Error('bpmn.ui.errors.resourceUnavailable'));
       frame.src = new URL('assets/vendor/kie-bpmn/host.html', document.baseURI).toString();
       host.appendChild(frame);
       this.frame = frame;
