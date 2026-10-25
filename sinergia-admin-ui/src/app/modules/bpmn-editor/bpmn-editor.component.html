@@ -1,3 +1,9 @@
+<app-widget-header (toggleMenu)="drawer.toggle()"></app-widget-header>
+<mat-drawer-container class="bpmn-shell">
+  <mat-drawer #drawer class="zs-bg-ghostwhite zs-scrollbar" mode="over">
+    <app-widget-main-menu></app-widget-main-menu>
+  </mat-drawer>
+  <mat-drawer-content>
 <main class="bpmn-page">
   <!-- Elenco dei processi -->
   <ng-container *ngIf="view === 'list'">
@@ -154,3 +160,5 @@
     </div>
   </ng-container>
 </main>
+  </mat-drawer-content>
+</mat-drawer-container>
