@@ -69,7 +69,7 @@
             <mat-select formControlName="container"
                         placeholder="{{'form.workflow.placeholder.container' | translate}}">
               <mat-option *ngFor="let option of containers" [value]="option.containerId">
-                {{ option.containerName }}
+                {{ option.containerId }}
               </mat-option>
             </mat-select>
             @if (workflowForm.get('container')?.invalid && workflowForm.get('container')?.touched) {
