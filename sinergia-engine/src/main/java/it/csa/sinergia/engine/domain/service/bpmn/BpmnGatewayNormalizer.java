@@ -1,0 +1,183 @@
+package it.csa.sinergia.engine.domain.service.bpmn;
+
+import it.csa.sinergia.engine.domain.model.BpmnProcessVersion.Issue;
+import org.w3c.dom.Document;
+import org.w3c.dom.Element;
+import org.w3c.dom.Node;
+import org.w3c.dom.NodeList;
+import org.xml.sax.InputSource;
+import org.xml.sax.SAXException;
+
+import javax.xml.XMLConstants;
+import javax.xml.parsers.DocumentBuilderFactory;
+import javax.xml.parsers.ParserConfigurationException;
+import javax.xml.transform.OutputKeys;
+import javax.xml.transform.TransformerFactory;
+import javax.xml.transform.dom.DOMSource;
+import javax.xml.transform.stream.StreamResult;
+import java.io.IOException;
+import java.io.StringReader;
+import java.io.StringWriter;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Rende coerente il ramo di default dei gateway esclusivi e controlla i rami condizionati.
+ *
+ * <p>L'editor scrive il ramo di default sia nell'attributo standard {@code default} sia in {@code drools:dg}
+ * e, aprendo un BPMN che ha solo {@code default}, lo perde. Senza default il gateway ha un ramo senza
+ * condizione e KIE rifiuta la pubblicazione ("Split does not have a constraint"). Per questo:
+ * <ul>
+ *   <li>solo {@code default}: si aggiunge {@code drools:dg} con l'id del flusso;</li>
+ *   <li>solo {@code drools:dg}: si ricava {@code default} dall'id (il valore può essere {@code "nome : id"});</li>
+ *   <li>entrambi ma diversi: nessuna scelta silenziosa, si segnala il problema;</li>
+ *   <li>ogni ramo uscente, tranne il default, deve avere una condizione (verificato su KIE 7.74, anche
+ *       quando esiste un default).</li>
+ * </ul>
+ * Un gateway con un solo ramo uscente (convergente) non viene toccato. Il testo non viene riscritto se
+ * non serve alcuna modifica.
+ */
+public final class BpmnGatewayNormalizer {
+
+    public static final String ISSUE_DEFAULT_NOT_OUTGOING = "GATEWAY_DEFAULT_NOT_OUTGOING";
+    public static final String ISSUE_DEFAULT_MISMATCH = "GATEWAY_DEFAULT_MISMATCH";
+    public static final String ISSUE_BRANCH_WITHOUT_CONDITION = "GATEWAY_BRANCH_WITHOUT_CONDITION";
+
+    static final String BPMN_NS = "http://www.omg.org/spec/BPMN/20100524/MODEL";
+    static final String DROOLS_NS = "http://www.jboss.org/drools";
+
+    /** @param bpmn il testo normalizzato (identico all'originale se {@code changed} è falso) */
+    public record Result(String bpmn, boolean changed, List<Issue> issues) {
+    }
+
+    /** Il testo non è XML ben formato (o contiene una DOCTYPE, che non viene mai accettata). */
+    public static class InvalidXmlException extends RuntimeException {
+        public InvalidXmlException(Throwable cause) {
+            super("BPMN non è XML valido", cause);
+        }
+    }
+
+    private BpmnGatewayNormalizer() {
+    }
+
+    public static Result normalize(String bpmn) {
+        Document doc = parse(bpmn);
+        Element root = doc.getDocumentElement();
+        Map<String, List<Element>> outgoingBySource = new LinkedHashMap<>();
+        Map<String, Element> flowsById = new LinkedHashMap<>();
+        for (Element flow : elements(doc, "sequenceFlow")) {
+            outgoingBySource.computeIfAbsent(flow.getAttribute("sourceRef"), k -> new ArrayList<>()).add(flow);
+            flowsById.put(flow.getAttribute("id"), flow);
+        }
+
+        List<Issue> issues = new ArrayList<>();
+        boolean changed = false;
+        for (Element gateway : elements(doc, "exclusiveGateway")) {
+            String gatewayId = gateway.getAttribute("id");
+            List<Element> outgoing = outgoingBySource.getOrDefault(gatewayId, List.of());
+            if (outgoing.size() < 2) continue;
+
+            String standard = gateway.getAttribute("default");
+            String dg = gateway.getAttributeNS(DROOLS_NS, "dg");
+            String defaultId = standard;
+
+            if (!standard.isEmpty() && !dg.isEmpty()) {
+                if (!dgFlowId(dg).equals(standard)) {
+                    issues.add(new Issue(ISSUE_DEFAULT_MISMATCH, gatewayId, Map.of("default", standard, "dg", dg)));
+                    continue;
+                }
+            } else if (!standard.isEmpty()) {
+                if (isOutgoing(outgoing, standard)) {
+                    setDg(root, gateway, standard);
+                    changed = true;
+                }
+            } else if (!dg.isEmpty()) {
+                defaultId = dgFlowId(dg);
+                if (isOutgoing(outgoing, defaultId)) {
+                    gateway.setAttribute("default", defaultId);
+                    changed = true;
+                }
+            }
+
+            if (!defaultId.isEmpty() && !isOutgoing(outgoing, defaultId)) {
+                issues.add(new Issue(ISSUE_DEFAULT_NOT_OUTGOING, gatewayId, Map.of("flow", defaultId)));
+                continue;
+            }
+            for (Element flow : outgoing) {
+                if (flow.getAttribute("id").equals(defaultId)) continue;
+                if (!hasCondition(flow)) {
+                    issues.add(new Issue(ISSUE_BRANCH_WITHOUT_CONDITION, flow.getAttribute("id"),
+                            Map.of("gateway", gatewayId)));
+                }
+            }
+        }
+        return new Result(changed ? serialize(doc) : bpmn, changed, issues);
+    }
+
+    /** {@code drools:dg} contiene l'id del flusso, oppure {@code "nome : id"}: conta l'ultimo segmento. */
+    static String dgFlowId(String dg) {
+        int separator = dg.lastIndexOf(" : ");
+        return (separator < 0 ? dg : dg.substring(separator + 3)).trim();
+    }
+
+    private static boolean isOutgoing(List<Element> outgoing, String flowId) {
+        return outgoing.stream().anyMatch(f -> f.getAttribute("id").equals(flowId));
+    }
+
+    private static boolean hasCondition(Element flow) {
+        for (Node n = flow.getFirstChild(); n != null; n = n.getNextSibling()) {
+            if (n instanceof Element e && BPMN_NS.equals(e.getNamespaceURI())
+                    && "conditionExpression".equals(e.getLocalName())) {
+                String text = e.getTextContent();
+                return text != null && !text.isBlank();
+            }
+        }
+        return false;
+    }
+
+    private static void setDg(Element root, Element gateway, String flowId) {
+        String prefix = root.lookupPrefix(DROOLS_NS);
+        if (prefix == null) {
+            prefix = "drools";
+            root.setAttributeNS(XMLConstants.XMLNS_ATTRIBUTE_NS_URI, "xmlns:drools", DROOLS_NS);
+        }
+        gateway.setAttributeNS(DROOLS_NS, prefix + ":dg", flowId);
+    }
+
+    private static List<Element> elements(Document doc, String localName) {
+        NodeList nodes = doc.getElementsByTagNameNS(BPMN_NS, localName);
+        List<Element> list = new ArrayList<>(nodes.getLength());
+        for (int i = 0; i < nodes.getLength(); i++) list.add((Element) nodes.item(i));
+        return list;
+    }
+
+    private static Document parse(String bpmn) {
+        try {
+            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+            factory.setNamespaceAware(true);
+            factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
+            factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
+            factory.setXIncludeAware(false);
+            factory.setExpandEntityReferences(false);
+            return factory.newDocumentBuilder().parse(new InputSource(new StringReader(bpmn)));
+        } catch (SAXException | IOException | ParserConfigurationException e) {
+            throw new InvalidXmlException(e);
+        }
+    }
+
+    private static String serialize(Document doc) {
+        try {
+            var transformer = TransformerFactory.newInstance().newTransformer();
+            transformer.setOutputProperty(OutputKeys.ENCODING, "UTF-8");
+            transformer.setOutputProperty(OutputKeys.INDENT, "no");
+            transformer.setOutputProperty(OutputKeys.STANDALONE, "no");
+            StringWriter out = new StringWriter();
+            transformer.transform(new DOMSource(doc), new StreamResult(out));
+            return out.toString();
+        } catch (javax.xml.transform.TransformerException e) {
+            throw new IllegalStateException("Serializzazione del BPMN non riuscita", e);
+        }
+    }
+}

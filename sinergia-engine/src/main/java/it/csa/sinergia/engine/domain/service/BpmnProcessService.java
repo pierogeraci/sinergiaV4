@@ -8,6 +8,7 @@ import it.csa.sinergia.engine.domain.exception.ResourceNotFoundBusinessException
 import it.csa.sinergia.engine.domain.model.BpmnProcessSummary;
 import it.csa.sinergia.engine.domain.model.BpmnProcessVersion;
 import it.csa.sinergia.engine.domain.model.BpmnProcessVersion.Status;
+import it.csa.sinergia.engine.domain.service.bpmn.BpmnGatewayNormalizer;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -61,14 +62,27 @@ public class BpmnProcessService implements BpmnProcessUseCase {
 
     @Override
     public BpmnProcessVersion get(String tenantId, String id) {
-        return repository.findById(tenantId, id).orElseThrow(() -> new ResourceNotFoundBusinessException(
+        BpmnProcessVersion version = repository.findById(tenantId, id).orElseThrow(() -> new ResourceNotFoundBusinessException(
                 "Versione del processo non trovata", BusinessExceptionErrorCode.BPMN_PROCESS_VERSION_NOT_FOUND_ERROR_CODE));
+        if (version.getStatus() == Status.DRAFT) {
+            // Il contenuto per l'editor è sempre normalizzato (l'editor perde il default dei gateway se manca drools:dg).
+            // Una bozza già salvata non cambia: la normalizzazione non è persistita finché l'utente non salva.
+            try {
+                var normalized = BpmnGatewayNormalizer.normalize(version.getBpmn());
+                version.setBpmn(normalized.bpmn());
+                version.setValidationIssues(new ArrayList<>(normalized.issues()));
+            } catch (BpmnGatewayNormalizer.InvalidXmlException e) {
+                // Contenuto salvato non leggibile: si restituisce com'è, l'editor segnalerà l'errore.
+            }
+        }
+        return version;
     }
 
     @Override
     public BpmnProcessVersion createDraft(String tenantId, String processKey, String name, String bpmn, String user) {
         requireSize(bpmn);
-        return repository.createDraft(tenantId, processKey, name, bpmn, user);
+        var normalized = normalize(bpmn);
+        return repository.createDraft(tenantId, processKey, name, normalized.bpmn(), normalized.issues(), user);
     }
 
     @Override
@@ -76,8 +90,18 @@ public class BpmnProcessService implements BpmnProcessUseCase {
                                         String svg, String user) {
         requireSize(bpmn);
         requireSize(svg);
-        // Controlli e problemi rilevati sono gestiti dai passi successivi: qui si salva il contenuto così com'è.
-        return repository.saveDraft(tenantId, id, expectedRevision, name, bpmn, svg, List.of(), user);
+        var normalized = normalize(bpmn);
+        return repository.saveDraft(tenantId, id, expectedRevision, name, normalized.bpmn(), svg, normalized.issues(), user);
+    }
+
+    private static BpmnGatewayNormalizer.Result normalize(String bpmn) {
+        if (bpmn == null || bpmn.isBlank()) throw new IllegalArgumentException("bpmn obbligatorio");
+        try {
+            return BpmnGatewayNormalizer.normalize(bpmn);
+        } catch (BpmnGatewayNormalizer.InvalidXmlException e) {
+            throw new BusinessRuleViolationException("Il BPMN non è XML valido",
+                    BusinessExceptionErrorCode.BPMN_PROCESS_XML_INVALID_ERROR_CODE);
+        }
     }
 
     private static void requireSize(String content) {

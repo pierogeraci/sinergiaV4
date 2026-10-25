@@ -53,7 +53,7 @@ contenuto resta stabile.
 
 | Differenza | Effetto su KIE | Mitigazione |
 |------------|----------------|-------------|
-| Il `default` standard del gateway viene perso se manca l'attributo `drools:dg` | Deploy **fallito**: "Split does not have a constraint" | Prima di salvare, ricavare `drools:dg` dal `default` (o viceversa) e rifiutare gateway esclusivi senza default né condizione su ogni ramo |
+| Il `default` standard del gateway viene perso se manca l'attributo `drools:dg` | Deploy **fallito**: "Split does not have a constraint" (anche un ramo non di default senza condizione lo fa fallire, con o senza default) | Prima di salvare, ricavare `drools:dg` dal `default` (o viceversa) e rifiutare gateway esclusivi senza default né condizione su ogni ramo |
 | Gli id dei segnali diventano un hash; il nome resta | Nessuno: KIE segnala per nome | Usare sempre il nome del segnale nelle API e nelle regole |
 | `cancelActivity` diventa `drools:boundaryca` | Nessuno | — |
 | Aggiunti `TaskName` e `Skippable` agli user task | Nessuno: il nome del task resta quello originale | — |

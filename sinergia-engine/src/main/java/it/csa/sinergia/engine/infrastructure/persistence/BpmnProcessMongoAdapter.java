@@ -44,7 +44,8 @@ public class BpmnProcessMongoAdapter implements BpmnProcessRepository {
     }
 
     @Override
-    public BpmnProcessVersion createDraft(String databaseName, String processKey, String name, String bpmn, String user) {
+    public BpmnProcessVersion createDraft(String databaseName, String processKey, String name, String bpmn,
+                                          List<BpmnProcessVersion.Issue> issues, String user) {
         BpmnProcessVersion.requireValidProcessKey(processKey);
         requireText(bpmn, "bpmn");
         return inDb(databaseName, () -> {
@@ -55,6 +56,8 @@ public class BpmnProcessMongoAdapter implements BpmnProcessRepository {
             doc.setStatus(Status.DRAFT.name());
             doc.setRevision(1);
             doc.setBpmn(bpmn);
+            doc.setValidationIssues(issues == null ? new java.util.ArrayList<>()
+                    : new java.util.ArrayList<>(issues.stream().map(BpmnProcessMongoAdapter::toDocument).toList()));
             doc.setCreationUser(user);
             doc.setCreationDate(now);
             doc.setModificationUser(user);

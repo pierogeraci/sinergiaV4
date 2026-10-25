@@ -14,7 +14,8 @@ import java.util.Optional;
 public interface BpmnProcessRepository {
 
     /** Crea la bozza. Una sola bozza per processo: se esiste già, {@code BPMN_PROCESS_DRAFT_ALREADY_EXISTS}. */
-    BpmnProcessVersion createDraft(String databaseName, String processKey, String name, String bpmn, String user);
+    BpmnProcessVersion createDraft(String databaseName, String processKey, String name, String bpmn,
+                                   List<BpmnProcessVersion.Issue> issues, String user);
 
     /**
      * Aggiorna la bozza solo se la revisione corrisponde a {@code expectedRevision}

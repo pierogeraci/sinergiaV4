@@ -52,9 +52,12 @@ class BpmnProcessMongoAdapterTest {
     }
 
     @AfterEach
-    void stop() {
+    void stop() throws InterruptedException {
         if (client != null) client.close();
-        if (database != null) database.destroy();
+        if (database != null) {
+            database.destroy();
+            database.waitFor(20, java.util.concurrent.TimeUnit.SECONDS);
+        }
     }
 
     private static String code(Runnable r) {
@@ -63,17 +66,17 @@ class BpmnProcessMongoAdapterTest {
 
     @Test
     void oneDraftPerProcessAndValidKey() {
-        repo.createDraft(DB, "sinergia.Approval", "Approval", BPMN, "admin");
+        repo.createDraft(DB, "sinergia.Approval", "Approval", BPMN, null, "admin");
         assertEquals(BusinessExceptionErrorCode.BPMN_PROCESS_DRAFT_ALREADY_EXISTS_ERROR_CODE,
-                code(() -> repo.createDraft(DB, "sinergia.Approval", "Altra", BPMN, "admin")));
+                code(() -> repo.createDraft(DB, "sinergia.Approval", "Altra", BPMN, null, "admin")));
         assertEquals(BusinessExceptionErrorCode.BPMN_PROCESS_KEY_INVALID_ERROR_CODE,
-                code(() -> repo.createDraft(DB, "../x", "x", BPMN, "admin")));
-        repo.createDraft(DB, "sinergia.Other", "Other", BPMN, "admin");
+                code(() -> repo.createDraft(DB, "../x", "x", BPMN, null, "admin")));
+        repo.createDraft(DB, "sinergia.Other", "Other", BPMN, null, "admin");
     }
 
     @Test
     void saveDraftDetectsConcurrentEdit() {
-        var draft = repo.createDraft(DB, "p", "P", BPMN, "a");
+        var draft = repo.createDraft(DB, "p", "P", BPMN, null, "a");
         assertEquals(1, draft.getRevision());
         var saved = repo.saveDraft(DB, draft.getId(), 1, "P2", "<x/>", "<svg/>",
                 List.of(new BpmnProcessVersion.Issue("ELEMENT_NOT_ALLOWED", "t1", Map.of("type", "serviceTask"))), "b");
@@ -87,7 +90,7 @@ class BpmnProcessMongoAdapterTest {
 
     @Test
     void versionsAreSequentialAndFailedNumberIsNeverReused() {
-        var d1 = repo.createDraft(DB, "p", "P", BPMN, "a");
+        var d1 = repo.createDraft(DB, "p", "P", BPMN, null, "a");
         var c1 = repo.claimForPublication(DB, d1.getId(), "a");
         assertEquals(Status.PUBLISHING, c1.getStatus());
         assertEquals(1, c1.getVersion());
@@ -98,24 +101,24 @@ class BpmnProcessMongoAdapterTest {
         assertEquals(Status.FAILED, failed.getStatus());
         assertEquals(1, failed.getVersion());
 
-        var d2 = repo.createDraft(DB, "p", "P", BPMN, "a");
+        var d2 = repo.createDraft(DB, "p", "P", BPMN, null, "a");
         assertEquals(2, repo.claimForPublication(DB, d2.getId(), "a").getVersion());
         var published = repo.markPublished(DB, d2.getId(), "p_2", "a");
         assertEquals("p_2", published.getContainerId());
         assertNotNull(published.getPublishedDate());
 
-        var d3 = repo.createDraft(DB, "p", "P", BPMN, "a");
+        var d3 = repo.createDraft(DB, "p", "P", BPMN, null, "a");
         var all = repo.findByProcessKey(DB, "p");
         assertEquals(List.of(d3.getId(), d2.getId(), d1.getId()), all.stream().map(BpmnProcessVersion::getId).toList());
         assertEquals(d2.getId(), repo.findLatestPublished(DB, "p").orElseThrow().getId());
         // Altro processo: numerazione indipendente.
-        var other = repo.createDraft(DB, "q", "Q", BPMN, "a");
+        var other = repo.createDraft(DB, "q", "Q", BPMN, null, "a");
         assertEquals(1, repo.claimForPublication(DB, other.getId(), "a").getVersion());
     }
 
     @Test
     void transitionsOutOfOrderAreRejectedWithoutChanges() {
-        var d = repo.createDraft(DB, "p", "P", BPMN, "a");
+        var d = repo.createDraft(DB, "p", "P", BPMN, null, "a");
         assertEquals(BusinessExceptionErrorCode.BPMN_PROCESS_INVALID_STATE_ERROR_CODE,
                 code(() -> repo.markPublished(DB, d.getId(), "p_1", "a")));
         assertEquals(BusinessExceptionErrorCode.BPMN_PROCESS_INVALID_STATE_ERROR_CODE,
@@ -133,7 +136,7 @@ class BpmnProcessMongoAdapterTest {
 
     @Test
     void concurrentClaimsOfTheSameDraftHaveOneWinnerAndOneNumber() throws Exception {
-        var d = repo.createDraft(DB, "p", "P", BPMN, "a");
+        var d = repo.createDraft(DB, "p", "P", BPMN, null, "a");
         ExecutorService pool = Executors.newFixedThreadPool(8);
         CountDownLatch go = new CountDownLatch(1);
         List<Future<String>> results = new ArrayList<>();
@@ -157,14 +160,14 @@ class BpmnProcessMongoAdapterTest {
         assertEquals(7, outcomes.stream().filter(BusinessExceptionErrorCode.BPMN_PROCESS_INVALID_STATE_ERROR_CODE::equals).count());
         // Nessun numero sprecato: la prossima versione è la 2.
         repo.markPublished(DB, d.getId(), "p_1", "a");
-        var next = repo.createDraft(DB, "p", "P", BPMN, "a");
+        var next = repo.createDraft(DB, "p", "P", BPMN, null, "a");
         assertEquals(2, repo.claimForPublication(DB, next.getId(), "a").getVersion());
     }
 
     @Test
     void tenantsAreIsolated() {
-        repo.createDraft("tenant_a", "p", "P", BPMN, "a");
-        repo.createDraft("tenant_b", "p", "P", BPMN, "a");
+        repo.createDraft("tenant_a", "p", "P", BPMN, null, "a");
+        repo.createDraft("tenant_b", "p", "P", BPMN, null, "a");
         assertEquals(1, repo.findByProcessKey("tenant_a", "p").size());
         assertEquals(1, repo.findByProcessKey("tenant_b", "p").size());
         assertThrows(IllegalArgumentException.class, () -> repo.findByProcessKey("", "p"));

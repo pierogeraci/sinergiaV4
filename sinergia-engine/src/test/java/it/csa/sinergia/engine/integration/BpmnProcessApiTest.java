@@ -57,9 +57,12 @@ class BpmnProcessApiTest {
     }
 
     @AfterEach
-    void stop() {
+    void stop() throws InterruptedException {
         if (client != null) client.close();
-        if (database != null) database.destroy();
+        if (database != null) {
+            database.destroy();
+            database.waitFor(20, java.util.concurrent.TimeUnit.SECONDS);
+        }
     }
 
     private static String json(String processKey, String bpmn, Integer revision) {
@@ -85,6 +88,24 @@ class BpmnProcessApiTest {
     }
 
     @Test
+    void gatewayDefaultIsNormalizedOnSaveAndOpen() throws Exception {
+        String xml = "<bpmn2:definitions xmlns:bpmn2='http://www.omg.org/spec/BPMN/20100524/MODEL'>"
+                + "<bpmn2:process id='p'><bpmn2:exclusiveGateway id='_g' default='_f2'/>"
+                + "<bpmn2:sequenceFlow id='_f1' sourceRef='_g' targetRef='_e'/>"
+                + "<bpmn2:sequenceFlow id='_f2' sourceRef='_g' targetRef='_e'/></bpmn2:process></bpmn2:definitions>";
+        var created = http.perform(post("/api/bpmn-process").contentType(MediaType.APPLICATION_JSON).content(json("pg", xml, null)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.bpmn").value(org.hamcrest.Matchers.containsString("drools:dg=\"_f2\"")))
+                .andExpect(jsonPath("$.validationIssues[0].code").value("GATEWAY_BRANCH_WITHOUT_CONDITION"))
+                .andExpect(jsonPath("$.validationIssues[0].elementId").value("_f1"))
+                .andReturn().getResponse().getContentAsString();
+        String id = new com.fasterxml.jackson.databind.ObjectMapper().readTree(created).get("id").asText();
+        http.perform(get("/api/bpmn-process/" + id)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.bpmn").value(org.hamcrest.Matchers.containsString("drools:dg=\"_f2\"")))
+                .andExpect(jsonPath("$.validationIssues[0].elementId").value("_f1"));
+    }
+
+    @Test
     void draftLifecycleOverHttp() throws Exception {
         var created = http.perform(post("/api/bpmn-process").contentType(MediaType.APPLICATION_JSON)
                         .content(json("sinergia.Approval", "<a/>", null)))
@@ -100,6 +121,8 @@ class BpmnProcessApiTest {
                 .andExpect(status().isConflict()).andExpect(content().string("BPMN_PROCESS_KEY_INVALID"));
         http.perform(post("/api/bpmn-process").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"processKey\":\"p2\",\"bpmn\":\"\"}")).andExpect(status().isBadRequest());
+        http.perform(post("/api/bpmn-process").contentType(MediaType.APPLICATION_JSON).content(json("p3", "<a>", null)))
+                .andExpect(status().isConflict()).andExpect(content().string("BPMN_PROCESS_XML_INVALID"));
 
         http.perform(put("/api/bpmn-process/" + id).contentType(MediaType.APPLICATION_JSON).content(json(null, "<c/>", 1)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.revision").value(2)).andExpect(jsonPath("$.bpmn").value("<c/>"));

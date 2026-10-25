@@ -508,4 +508,6 @@ public interface BusinessExceptionErrorCode {
     String BPMN_PROCESS_VERSION_NOT_FOUND_ERROR_CODE = "BPMN_PROCESS_VERSION_NOT_FOUND";
     /** Processi BPMN: BPMN o SVG oltre la dimensione massima. */
     String BPMN_PROCESS_TOO_LARGE_ERROR_CODE = "BPMN_PROCESS_TOO_LARGE";
+    /** Processi BPMN: il contenuto non è XML ben formato. */
+    String BPMN_PROCESS_XML_INVALID_ERROR_CODE = "BPMN_PROCESS_XML_INVALID";
 }

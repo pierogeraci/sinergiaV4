@@ -17,3 +17,7 @@ Regole da rispettare quando si pubblica BPMN uscito dall'editor:
 
 **Why:** misurato su KIE 7.74 a Replit; un deploy SUCCESS non prova che il processo parta.
 **How to apply:** validare con la lista ammessa prima del deploy e fare un avvio di prova reale.
+
+Gateway esclusivo (misurato su KIE 7.74): il deploy fallisce se un ramo uscente NON di default non ha condizione, anche con default presente;
+un BPMN con solo `default` (senza `drools:dg`) fatto deployare direttamente a KIE funziona: `drools:dg` serve solo perché l'editor non perda il default.
+`drools:dg` può valere `id` oppure `nome : id`. Il normalizzatore server è `BpmnGatewayNormalizer` (engine, domain/service/bpmn).
