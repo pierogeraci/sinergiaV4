@@ -1,0 +1,86 @@
+package it.csa.sinergia.engine.infrastructure.rest.controller.admin;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import it.csa.sinergia.engine.application.inputport.BpmnProcessUseCase;
+import it.csa.sinergia.engine.domain.model.BpmnProcessSummary;
+import it.csa.sinergia.engine.infrastructure.rest.data.request.admin.BpmnProcessDraftRequest;
+import it.csa.sinergia.engine.infrastructure.rest.data.response.admin.BpmnProcessVersionResponse;
+import it.csa.sinergia.engine.infrastructure.security.AdminAccessGuard;
+import it.csa.sinergia.engine.infrastructure.security.SecurityUtils;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+/**
+ * Processi BPMN e loro versioni. Riservato agli amministratori: i processi possono eseguire script sul
+ * server dei workflow. Errori: corpo = codice di errore, per la traduzione nell'Admin.
+ */
+@RestController
+@RequestMapping("/api/bpmn-process")
+@RequiredArgsConstructor
+@Tag(name = "BpmnProcess", description = "Bozze e versioni dei processi BPMN (solo amministratori)")
+public class BpmnProcessController {
+
+    private final BpmnProcessUseCase useCase;
+    private final SecurityUtils securityUtils;
+    private final AdminAccessGuard adminGuard;
+
+    @GetMapping
+    @Operation(summary = "Elenco dei processi con bozza, ultima versione e ultima pubblicata")
+    public ResponseEntity<List<BpmnProcessSummary>> list() {
+        adminGuard.requireAdmin();
+        return ResponseEntity.ok(useCase.listProcesses(securityUtils.getRealmNameFromToken()));
+    }
+
+    @GetMapping("/by-key/{processKey}/versions")
+    @Operation(summary = "Bozza e versioni di un processo, senza BPMN né SVG")
+    public ResponseEntity<List<BpmnProcessVersionResponse>> versions(@PathVariable String processKey) {
+        adminGuard.requireAdmin();
+        return ResponseEntity.ok(useCase.listVersions(securityUtils.getRealmNameFromToken(), processKey).stream()
+                .map(BpmnProcessVersionResponse::from).toList());
+    }
+
+    @GetMapping("/{id}")
+    @Operation(summary = "Dettaglio di una versione, con BPMN e SVG")
+    public ResponseEntity<BpmnProcessVersionResponse> get(@PathVariable String id) {
+        adminGuard.requireAdmin();
+        return ResponseEntity.ok(BpmnProcessVersionResponse.from(
+                useCase.get(securityUtils.getRealmNameFromToken(), id)));
+    }
+
+    @GetMapping("/{id}/status")
+    @Operation(summary = "Stato di una versione (bozza, in pubblicazione, pubblicata, fallita), senza BPMN né SVG")
+    public ResponseEntity<BpmnProcessVersionResponse> status(@PathVariable String id) {
+        adminGuard.requireAdmin();
+        var v = useCase.get(securityUtils.getRealmNameFromToken(), id);
+        v.setBpmn(null);
+        v.setSvg(null);
+        return ResponseEntity.ok(BpmnProcessVersionResponse.from(v));
+    }
+
+    @PostMapping
+    @Operation(summary = "Crea la bozza di un processo (una sola bozza per processo)")
+    public ResponseEntity<BpmnProcessVersionResponse> create(@Valid @RequestBody BpmnProcessDraftRequest request) {
+        adminGuard.requireAdmin();
+        return ResponseEntity.ok(BpmnProcessVersionResponse.from(useCase.createDraft(
+                securityUtils.getRealmNameFromToken(), request.getProcessKey(), request.getName(),
+                request.getBpmn(), securityUtils.getUsernameFromToken())));
+    }
+
+    @PutMapping("/{id}")
+    @Operation(summary = "Salva la bozza; rifiutato se la revisione è cambiata nel frattempo")
+    public ResponseEntity<BpmnProcessVersionResponse> save(@PathVariable String id,
+                                                           @Valid @RequestBody BpmnProcessDraftRequest request) {
+        adminGuard.requireAdmin();
+        if (request.getRevision() == null) {
+            throw new IllegalArgumentException("revision obbligatoria");
+        }
+        return ResponseEntity.ok(BpmnProcessVersionResponse.from(useCase.saveDraft(
+                securityUtils.getRealmNameFromToken(), id, request.getRevision(), request.getName(),
+                request.getBpmn(), request.getSvg(), securityUtils.getUsernameFromToken())));
+    }
+}

@@ -40,5 +40,8 @@ public interface BpmnProcessRepository {
     /** Bozza (se presente) e versioni numerate, dalla più recente. */
     List<BpmnProcessVersion> findByProcessKey(String databaseName, String processKey);
 
+    /** Tutte le versioni di tutti i processi, senza BPMN né SVG (elenchi leggeri). */
+    List<BpmnProcessVersion> findAllSummaries(String databaseName);
+
     Optional<BpmnProcessVersion> findLatestPublished(String databaseName, String processKey);
 }

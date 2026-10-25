@@ -506,4 +506,6 @@ public interface BusinessExceptionErrorCode {
     String BPMN_PROCESS_INVALID_STATE_ERROR_CODE = "BPMN_PROCESS_INVALID_STATE";
     /** Processi BPMN: versione non trovata. */
     String BPMN_PROCESS_VERSION_NOT_FOUND_ERROR_CODE = "BPMN_PROCESS_VERSION_NOT_FOUND";
+    /** Processi BPMN: BPMN o SVG oltre la dimensione massima. */
+    String BPMN_PROCESS_TOO_LARGE_ERROR_CODE = "BPMN_PROCESS_TOO_LARGE";
 }

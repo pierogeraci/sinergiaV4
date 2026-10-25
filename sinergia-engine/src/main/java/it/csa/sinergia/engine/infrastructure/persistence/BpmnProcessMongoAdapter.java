@@ -164,6 +164,16 @@ public class BpmnProcessMongoAdapter implements BpmnProcessRepository {
     }
 
     @Override
+    public List<BpmnProcessVersion> findAllSummaries(String databaseName) {
+        return inDb(databaseName, () -> {
+            Query query = new Query().with(Sort.by(Sort.Direction.ASC, "processKey").and(Sort.by(Sort.Direction.DESC, "version")));
+            query.fields().exclude("bpmn", "svg");
+            return mongoTemplate.find(query, BpmnProcessVersionDocument.class, COLLECTION).stream()
+                    .map(BpmnProcessMongoAdapter::toModel).toList();
+        });
+    }
+
+    @Override
     public Optional<BpmnProcessVersion> findLatestPublished(String databaseName, String processKey) {
         BpmnProcessVersion.requireValidProcessKey(processKey);
         return inDb(databaseName, () -> Optional.ofNullable(mongoTemplate.findOne(

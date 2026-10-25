@@ -1,0 +1,123 @@
+package it.csa.sinergia.engine.integration;
+
+import com.mongodb.client.MongoClient;
+import com.mongodb.client.MongoClients;
+import it.csa.sinergia.engine.domain.exception.AccessDeniedBusinessException;
+import it.csa.sinergia.engine.domain.service.BpmnProcessService;
+import it.csa.sinergia.engine.infrastructure.config.mongodb.TenantMongoDatabaseFactory;
+import it.csa.sinergia.engine.infrastructure.exception.CommonExceptionHandler;
+import it.csa.sinergia.engine.infrastructure.persistence.BpmnProcessMongoAdapter;
+import it.csa.sinergia.engine.infrastructure.rest.controller.admin.BpmnProcessController;
+import it.csa.sinergia.engine.infrastructure.security.AdminAccessGuard;
+import it.csa.sinergia.engine.infrastructure.security.SecurityUtils;
+import org.bson.Document;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.junit.jupiter.api.io.TempDir;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+
+import java.net.ServerSocket;
+import java.nio.file.Path;
+
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+/** Contratto HTTP dell'API dei processi BPMN su Mongo reale; l'autorizzazione è simulata dal guard. */
+@EnabledIfEnvironmentVariable(named = "LOOKUP_TEST_MONGOD", matches = ".+")
+class BpmnProcessApiTest {
+    @TempDir Path temp;
+    Process database;
+    MongoClient client;
+    MockMvc http;
+    AdminAccessGuard guard;
+
+    @BeforeEach
+    void setup() throws Exception {
+        int port;
+        try (ServerSocket socket = new ServerSocket(0)) { port = socket.getLocalPort(); }
+        database = new ProcessBuilder(System.getenv("LOOKUP_TEST_MONGOD"), "--dbpath", temp.toString(),
+                "--bind_ip", "127.0.0.1", "--port", String.valueOf(port), "--quiet")
+                .redirectErrorStream(true).redirectOutput(temp.resolve("mongo.log").toFile()).start();
+        client = MongoClients.create("mongodb://127.0.0.1:" + port + "/?serverSelectionTimeoutMS=10000");
+        client.getDatabase("admin").runCommand(new Document("ping", 1));
+        var repo = new BpmnProcessMongoAdapter(new MongoTemplate(new TenantMongoDatabaseFactory(client, "default_db")));
+        var security = mock(SecurityUtils.class);
+        when(security.getRealmNameFromToken()).thenReturn("tenant_a");
+        when(security.getUsernameFromToken()).thenReturn("admin");
+        guard = mock(AdminAccessGuard.class);
+        http = MockMvcBuilders.standaloneSetup(new BpmnProcessController(new BpmnProcessService(repo), security, guard))
+                .setControllerAdvice(new CommonExceptionHandler()).build();
+    }
+
+    @AfterEach
+    void stop() {
+        if (client != null) client.close();
+        if (database != null) database.destroy();
+    }
+
+    private static String json(String processKey, String bpmn, Integer revision) {
+        return "{" + (processKey == null ? "" : "\"processKey\":\"" + processKey + "\",")
+                + "\"name\":\"Approvazione\",\"bpmn\":\"" + bpmn + "\""
+                + (revision == null ? "" : ",\"revision\":" + revision) + "}";
+    }
+
+    @Test
+    void nonAdminIsRejectedOnEveryEndpoint() throws Exception {
+        doThrow(new AccessDeniedBusinessException("no", "FORBIDDEN")).when(guard).requireAdmin();
+        http.perform(get("/api/bpmn-process")).andExpect(status().isForbidden()).andExpect(content().string("FORBIDDEN"));
+        http.perform(get("/api/bpmn-process/by-key/p/versions")).andExpect(status().isForbidden());
+        http.perform(get("/api/bpmn-process/abc")).andExpect(status().isForbidden());
+        http.perform(get("/api/bpmn-process/abc/status")).andExpect(status().isForbidden());
+        http.perform(post("/api/bpmn-process").contentType(MediaType.APPLICATION_JSON).content(json("p", "<x/>", null)))
+                .andExpect(status().isForbidden());
+        http.perform(put("/api/bpmn-process/abc").contentType(MediaType.APPLICATION_JSON).content(json(null, "<x/>", 1)))
+                .andExpect(status().isForbidden());
+        // Nulla è stato scritto.
+        doNothing().when(guard).requireAdmin();
+        http.perform(get("/api/bpmn-process")).andExpect(status().isOk()).andExpect(content().json("[]"));
+    }
+
+    @Test
+    void draftLifecycleOverHttp() throws Exception {
+        var created = http.perform(post("/api/bpmn-process").contentType(MediaType.APPLICATION_JSON)
+                        .content(json("sinergia.Approval", "<a/>", null)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("DRAFT"))
+                .andExpect(jsonPath("$.revision").value(1)).andExpect(jsonPath("$.creationUser").value("admin"))
+                .andReturn().getResponse().getContentAsString();
+        String id = new com.fasterxml.jackson.databind.ObjectMapper().readTree(created).get("id").asText();
+
+        http.perform(post("/api/bpmn-process").contentType(MediaType.APPLICATION_JSON)
+                        .content(json("sinergia.Approval", "<b/>", null)))
+                .andExpect(status().isConflict()).andExpect(content().string("BPMN_PROCESS_DRAFT_ALREADY_EXISTS"));
+        http.perform(post("/api/bpmn-process").contentType(MediaType.APPLICATION_JSON).content(json("../x", "<b/>", null)))
+                .andExpect(status().isConflict()).andExpect(content().string("BPMN_PROCESS_KEY_INVALID"));
+        http.perform(post("/api/bpmn-process").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"processKey\":\"p2\",\"bpmn\":\"\"}")).andExpect(status().isBadRequest());
+
+        http.perform(put("/api/bpmn-process/" + id).contentType(MediaType.APPLICATION_JSON).content(json(null, "<c/>", 1)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.revision").value(2)).andExpect(jsonPath("$.bpmn").value("<c/>"));
+        http.perform(put("/api/bpmn-process/" + id).contentType(MediaType.APPLICATION_JSON).content(json(null, "<d/>", 1)))
+                .andExpect(status().isConflict()).andExpect(content().string("BPMN_PROCESS_DRAFT_REVISION_CONFLICT"));
+        http.perform(put("/api/bpmn-process/" + id).contentType(MediaType.APPLICATION_JSON).content(json(null, "<d/>", null)))
+                .andExpect(status().isBadRequest());
+
+        http.perform(get("/api/bpmn-process/" + id)).andExpect(status().isOk()).andExpect(jsonPath("$.bpmn").value("<c/>"));
+        http.perform(get("/api/bpmn-process/" + id + "/status")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("DRAFT")).andExpect(jsonPath("$.bpmn").doesNotExist());
+        http.perform(get("/api/bpmn-process/by-key/sinergia.Approval/versions")).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(id)).andExpect(jsonPath("$[0].bpmn").doesNotExist());
+        http.perform(get("/api/bpmn-process")).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].processKey").value("sinergia.Approval"))
+                .andExpect(jsonPath("$[0].draftId").value(id)).andExpect(jsonPath("$[0].draftRevision").value(2));
+        http.perform(get("/api/bpmn-process/000000000000000000000000")).andExpect(status().isNotFound())
+                .andExpect(content().string("BPMN_PROCESS_VERSION_NOT_FOUND"));
+        http.perform(get("/api/bpmn-process/non-un-id")).andExpect(status().isNotFound());
+    }
+}
