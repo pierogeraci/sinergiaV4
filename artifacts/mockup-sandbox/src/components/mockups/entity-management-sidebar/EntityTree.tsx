@@ -67,7 +67,6 @@ export function EntityTree() {
   const matches = useMemo(() => entities.filter((entity) => (
     !normalizedQuery
     || entity.label.toLocaleLowerCase('it').includes(normalizedQuery)
-    || entity.key.toLocaleLowerCase('it').includes(normalizedQuery)
   )), [normalizedQuery]);
 
   function addLeaf(event: FormEvent<HTMLFormElement>) {
@@ -135,8 +134,8 @@ export function EntityTree() {
           <p>Ricerca in primo piano</p>
         </div>
       </header>
-      <section className="tree-search-tools" aria-label="Cerca entità">
-        <label className="tree-search-label" htmlFor="tree-search-input">Trova una definizione</label>
+      <section className="tree-search-tools" aria-label="Cerca nella descrizione delle entità">
+        <label className="tree-search-label" htmlFor="tree-search-input">Cerca descrizione entità</label>
         <div className="tree-search-field">
           <Icon name="search" size={19} />
           <input
@@ -144,7 +143,7 @@ export function EntityTree() {
             type="search"
             value={query}
             onChange={(event) => setQuery(event.currentTarget.value)}
-            placeholder="Etichetta o chiave tecnica"
+            placeholder="Descrizione dell'entità"
             autoComplete="off"
             aria-controls="tree-definition-results"
           />
@@ -156,7 +155,7 @@ export function EntityTree() {
         </div>
         <div className="tree-search-meta" aria-live="polite">
           <span>{normalizedQuery ? <><strong>{matches.length}</strong> risultati</> : 'Tutte le definizioni'}</span>
-          <span>Etichetta · chiave</span>
+          <span>Solo descrizione</span>
         </div>
       </section>
       <div className="tree-compact-caption">
@@ -170,7 +169,7 @@ export function EntityTree() {
             <div className="tree-empty-state" role="status">
               <Icon name="manage_search" size={22} />
               <strong>Nessuna definizione trovata</strong>
-              <span>Prova con un’altra etichetta o chiave tecnica.</span>
+              <span>Prova con un’altra descrizione dell’entità.</span>
             </div>
           ) : matches.map((entity) => {
             const index = entities.findIndex((item) => item.id === entity.id);
