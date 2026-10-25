@@ -1,125 +1,100 @@
-<div class="zs-width--300">
-
-  <div *ngIf="!opened" class="pt-3 pe-2 float-end">
-    <div class="zs-bg-seashell zs-size--40 rounded-circle d-flex justify-content-center align-items-center zs-text-color--alluminium zs-cursor--pointer">
-      <mat-icon>account_tree</mat-icon>
+<aside class="entities-sidebar" [class.is-collapsed]="!opened" [attr.aria-label]="italian ? 'Gestione entità' : 'Entity management'">
+  <header class="sidebar-header">
+    <span class="sidebar-mark"><mat-icon>account_tree</mat-icon></span>
+    <div *ngIf="opened" class="sidebar-heading">
+      <h2>{{'header.entity-menu.title' | translate}}</h2>
+      <p>{{italian ? 'Ricerca in primo piano' : 'Search at a glance'}}</p>
     </div>
-  </div>
+    <button *ngIf="opened && buttonCloseChartMenu()" class="sidebar-button sidebar-close" type="button"
+            [attr.aria-label]="italian ? 'Chiudi menu entità' : 'Close entity menu'" (click)="setMenu.emit()">
+      <mat-icon>close</mat-icon>
+    </button>
+  </header>
 
-  <div *ngIf="opened" class="mb-5">
-
-    <div class="d-flex justify-content-start align-items-center p-3">
-      <div class="zs-size--40 zs-bg-mercury zs-borders__border-radius--50 zs-align-items--center-o-v">
-        <mat-icon class="zs-text-color--carbongray">account_tree</mat-icon>
+  <ng-container *ngIf="opened">
+    <section class="sidebar-search">
+      <label for="entity-description-search">{{italian ? 'Cerca descrizione entità' : 'Search entity description'}}</label>
+      <div class="sidebar-search-field">
+        <mat-icon>search</mat-icon>
+        <input id="entity-description-search" type="search" [value]="searchQuery"
+               (input)="filterEntities($any($event.target).value)"
+               [placeholder]="italian ? 'Descrizione dell’entità' : 'Entity description'"
+               autocomplete="off" aria-controls="entity-menu-tree">
+        <button *ngIf="searchQuery" type="button" class="sidebar-button"
+                [attr.aria-label]="italian ? 'Cancella ricerca' : 'Clear search'" (click)="filterEntities('')">
+          <mat-icon>close</mat-icon>
+        </button>
       </div>
-
-      <div class="mx-2">
-        <p class="zs-font-size--16 zs-font-weight--700 zs-text-color--dark mb-1">
-          {{'header.entity-menu.title' | translate}}
-        </p>
-        <p class="zs-font-size--14 zs-text-color--carbongray zs-font-weight--400 zs-line-height--1_2 mb-0">
-          {{'header.entity-menu.subtitle' | translate}}
-        </p>
+      <div class="sidebar-search-meta">
+        <span aria-live="polite">{{searchQuery.trim() ? visibleEntities.length + (italian ? ' risultati' : ' results') : (italian ? 'Tutte le definizioni' : 'All definitions')}}</span>
+        <span>{{italian ? 'Solo descrizione' : 'Description only'}}</span>
       </div>
-
-      <!-- Button close chart menu - window size < 767px -->
-      <button class="ms-auto zs-mr--less8" mat-icon-button *ngIf="buttonCloseChartMenu()" (click)="setMenu.emit()">
-        <mat-icon>close</mat-icon>
-      </button>
-
+    </section>
+    <div class="sidebar-caption">
+      <span>{{searchQuery.trim() ? (italian ? 'Risultati ricerca' : 'Search results') : (italian ? 'Elenco entità' : 'Entity list')}}</span>
+      <span class="sidebar-caption-line"></span><span>{{visibleEntities.length}}</span>
     </div>
-
-    <!--menu-->
-    <ng-container *ngIf="menu.length !== 0">
-      <div class="px-0 py-1 zs-menu__admin text-truncate">
-        <mat-tree [dataSource]="dataSource" [treeControl]="treeControl">
-          <!-- This is the tree node template for leaf nodes -->
-          <mat-tree-node *matTreeNodeDef="let data" [matTreeNodePadding]="data.level"
-                         class="d-flex align-items-center zs-height--40 pe-1 zs-hover-bg-mercury"
-                         [ngClass]="{ 'zs-mat-tree-custom-draft-node' : data.node.deliveryStatus === draftDeliveryStatus}"
-                         [matTooltip]="'header.entity-menu.draft-entity' | translate"
-                         [matTooltipDisabled]="data.node.delivertStatus !== draftDeliveryStatus"
-                         (click)="$event.stopPropagation()">
-            <!-- use a disabled button to provide padding for tree leaf -->
-            <button mat-icon-button disabled>
-              <mat-icon class="mat-icon-rtl-mirror" disabled></mat-icon>
-            </button>
-            <!-- icon of voice -->
-            <mat-icon
-              class="zs-font-size--18 d-flex align-items-center opacity-75" [ngClass]="data.node.iconColor">{{data.node.icon}}</mat-icon>
-
-            <!-- label of voice -->
-            <div class="text-truncate text-capitalize zs-font-weight--500 zs-cursor--pointer">
-              <div class="zs-width--150 text-truncate" (click)="idSelectedNode !== data.node.id ? gotoSelectedMenuVoice(data.node): null">
-                {{data.node.name}}
-              </div>
-            </div>
-
-            <!-- icon actions-->
-            <ng-container
-              *ngIf="data.node.actions?.deleteAction && (!data.node.actions?.matMenuActions || data.node.actions?.matMenuActions.length === 0)">
-              <mat-icon
-                class="zs-cursor--pointer ms-auto d-flex align-items-center zs-text-color--carbongray zs-icon__size--20">
-                cancel
-              </mat-icon>
-            </ng-container>
-          </mat-tree-node>
-
-          <!-- This is the tree node template for expandable nodes -->
-          <mat-tree-node *matTreeNodeDef="let data; when: hasChild" [matTreeNodePadding]="data.level"
-                         class="d-flex zs-height--40 pe-1 zs-hover-bg-mercury"
-                         [ngClass]="{'zs-mat-tree-custom-selected-node' : idSelectedNode === data.node.id, 'zs-mat-tree-custom-draft-node' : data.node.deliveryStatus === draftDeliveryStatus}"
-                         [matTooltip]="'header.entity-menu.draft-entity' | translate"
-                         [matTooltipDisabled]="data.node.delivertStatus !== draftDeliveryStatus"
-                         (click)="$event.stopPropagation()">
-            <!-- Icon service -->
-            <button mat-icon-button matTreeNodeToggle
-                    [attr.aria-label]="'Toggle ' + data.node.name"
-                    (click)="!!data.node.hasChildToWsRest && treeControl.isExpanded(data) ? gotoSelectedMenuVoice(data.node): null">
-              <mat-icon class="mat-icon-rtl-mirror">
-                {{treeControl.isExpanded(data) ? 'expand_more' : 'chevron_right'}}
-              </mat-icon>
-            </button>
-            <!-- icon of voice -->
-            <div *ngIf="data.node.icon">
-              <mat-icon
-                class="zs-font-size--18 d-flex align-items-center opacity-75"
-                [ngClass]="!!data.node.iconColor && data.node.deliveryStatus != draftDeliveryStatus ? data.node.iconColor : 'zs-text-color--carbongray'">{{data.node.icon}}</mat-icon>
-            </div>
-            <!-- label of voice + button -->
-            <div class="text-truncate zs-font-weight--500 zs-cursor--pointer d-flex justify-content-between align-items-center w-100">
-              <div class="zs-width--150 text-truncate" (click)="idSelectedNode !== data.node.id ? gotoSelectedMenuVoice(data.node): null">
-                {{data.node.name | translate}}
-              </div>
-              <mat-icon *ngIf="data.node.entityType === 'entity' && (data.node.syncStatus === 'ERROR' || data.node.syncStatus === 'PENDING')"
-                        class="sync-indicator ms-1"
-                        [class.text-danger]="data.node.syncStatus === 'ERROR'"
-                        [class.text-warning]="data.node.syncStatus === 'PENDING'"
-                        [matTooltip]="('form.entity.sync.' + data.node.syncStatus) | translate"
-                        [attr.aria-label]="('form.entity.sync.' + data.node.syncStatus) | translate">
-                {{data.node.syncStatus === 'ERROR' ? 'cloud_off' : 'cloud_sync'}}
-              </mat-icon>
-
-              <!-- Only show the button if this is a first-level (child) item and ! systemEntity-->
-              <ng-container *ngIf="((data.level === 1 || data.node.entityType === entityTypeChildrenTree.propertyStructured) && !data.node.systemEntity)">
-                <button mat-icon-button (click)="onAddChildClick(data.node)" class="ms-2">
-                  <mat-icon color="primary">add</mat-icon>
-                </button>
-              </ng-container>
-            </div>
-          </mat-tree-node>
-        </mat-tree>
+    <div class="sidebar-scroll" [attr.aria-busy]="loading">
+      <p *ngIf="loading" class="sidebar-status" role="status">{{italian ? 'Caricamento entità…' : 'Loading entities…'}}</p>
+      <div *ngIf="loadError" class="sidebar-status" role="alert">
+        <p>{{italian ? 'Impossibile caricare le entità.' : 'Unable to load entities.'}}</p>
+        <button type="button" class="sidebar-retry" (click)="getEntitiesMenu()">{{italian ? 'Riprova' : 'Retry'}}</button>
       </div>
-    </ng-container>
-
-    <ng-container *ngIf="this.menu.length === 0">
-      <div class="d-flex justify-content-center mx-2 my-2">
-        {{'header.entity-menu.label-no-element' | translate}}
+      <p *ngIf="childrenError" class="sidebar-status" role="alert">{{italian ? 'Impossibile caricare le voci. Seleziona nuovamente la categoria per riprovare.' : 'Unable to load entries. Select the category again to retry.'}}</p>
+      <mat-tree id="entity-menu-tree" [dataSource]="dataSource" [treeControl]="treeControl"
+                [attr.aria-label]="italian ? 'Entità e configurazioni' : 'Entities and configuration'">
+        <mat-tree-node *matTreeNodeDef="let data" [matTreeNodePadding]="data.level" [matTreeNodePaddingIndent]="18"
+                       class="sidebar-row" [class.root-row]="data.level === 0"
+                       [class.category-row]="data.level === 1" [class.leaf-row]="data.level > 1"
+                       [class.is-selected]="isSelected(data.node)"
+                       [class.is-draft]="data.node.deliveryStatus === draftDeliveryStatus"
+                       [attr.data-node-id]="data.node.id" [attr.data-entity-type]="data.node.entityType"
+                       [attr.data-parent-id]="data.node.parentNode"
+                       [attr.aria-expanded]="data.expandable ? treeControl.isExpanded(data) : null"
+                       [attr.aria-busy]="loadingNodes.has(nodeKey(data.node))"
+                       [matTooltip]="'header.entity-menu.draft-entity' | translate"
+                       [matTooltipDisabled]="data.node.deliveryStatus !== draftDeliveryStatus">
+          <button *ngIf="data.expandable; else leafSpacer" type="button" class="sidebar-button sidebar-toggle"
+                  [disabled]="loadingNodes.has(nodeKey(data.node))"
+                  [attr.aria-label]="(treeControl.isExpanded(data) ? (italian ? 'Comprimi ' : 'Collapse ') : (italian ? 'Espandi ' : 'Expand ')) + (nodeLabel(data.node) | translate)"
+                  [attr.aria-expanded]="treeControl.isExpanded(data)" (click)="toggleNode(data)">
+            <mat-icon>{{treeControl.isExpanded(data) ? 'expand_more' : 'chevron_right'}}</mat-icon>
+          </button>
+          <ng-template #leafSpacer><span class="sidebar-leaf-dot" aria-hidden="true"></span></ng-template>
+          <button type="button" class="sidebar-node" [attr.aria-current]="isSelected(data.node) ? 'page' : null"
+                  [title]="(nodeLabel(data.node) | translate) + (data.node.entityName ? ' (' + data.node.entityName + ')' : '')"
+                  (click)="activateNode(data.node)">
+            <span class="sidebar-node-icon" *ngIf="data.level < 2 || data.node.entityType === entityTypeChildrenTree.propertyStructured">
+              <mat-icon>{{data.node.icon || (data.node.entityType === entityTypeChildrenTree.propertyStructured ? 'grass' : 'eco')}}</mat-icon>
+            </span>
+            <span class="sidebar-node-copy">
+              <span class="sidebar-node-label">{{nodeLabel(data.node) | translate}}</span>
+              <span *ngIf="data.level === 0" class="sidebar-node-key">({{data.node.entityName}})</span>
+            </span>
+            <mat-icon *ngIf="data.level > 1" class="sidebar-edit-icon">edit</mat-icon>
+          </button>
+          <mat-icon *ngIf="data.node.entityType === 'entity' && (data.node.syncStatus === 'ERROR' || data.node.syncStatus === 'PENDING')"
+                    class="sync-indicator" [class.sync-error]="data.node.syncStatus === 'ERROR'"
+                    [matTooltip]="('form.entity.sync.' + data.node.syncStatus) | translate"
+                    [attr.aria-label]="('form.entity.sync.' + data.node.syncStatus) | translate">
+            {{data.node.syncStatus === 'ERROR' ? 'cloud_off' : 'cloud_sync'}}
+          </mat-icon>
+          <button *ngIf="(data.level === 1 || data.node.entityType === entityTypeChildrenTree.propertyStructured) && !data.node.systemEntity"
+                  type="button" class="sidebar-button sidebar-add"
+                  [attr.aria-label]="(italian ? 'Aggiungi ' : 'Add ') + (nodeLabel(data.node) | translate)"
+                  [title]="(italian ? 'Aggiungi ' : 'Add ') + (nodeLabel(data.node) | translate)"
+                  (click)="onAddChildClick(data.node)">
+            <mat-icon>add</mat-icon>
+          </button>
+          <span *ngIf="data.node.actions?.deleteAction && !data.node.actions?.matMenuActions?.length"
+                class="sidebar-legacy-action"><mat-icon>cancel</mat-icon></span>
+        </mat-tree-node>
+      </mat-tree>
+      <div *ngIf="!loading && !loadError && !visibleEntities.length" class="sidebar-status" role="status">
+        <mat-icon>manage_search</mat-icon>
+        <p>{{searchQuery.trim() ? (italian ? 'Nessuna entità trovata. Prova con un’altra descrizione.' : 'No entity found. Try another description.') : ('header.entity-menu.label-no-element' | translate)}}</p>
       </div>
-    </ng-container>
-
-  </div>
-
-</div>
-
-
+    </div>
+    <footer class="sidebar-footer"><span>{{italian ? 'Gestione entità' : 'Entity management'}}</span><strong>SINERGIA</strong></footer>
+  </ng-container>
+</aside>

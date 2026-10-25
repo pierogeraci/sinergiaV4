@@ -1,4 +1,4 @@
-import {Component, EventEmitter, Input, OnDestroy, OnInit, Output} from '@angular/core';
+import {ChangeDetectorRef, Component, EventEmitter, Input, OnDestroy, OnInit, Output} from '@angular/core';
 import {ISubscriptionCollection} from '../../../shared/models/general-interface';
 import {FlatTreeControl} from '@angular/cdk/tree';
 import {ActivatedRoute, Router} from '@angular/router';
@@ -74,6 +74,77 @@ export class EntitiesMenuComponent implements OnInit, OnDestroy {
   draftDeliveryStatus = DRAFT_ENTITY_STATUS;
   // const entity type
   entityTypeChildrenTree = ENTITY_TYPE_CHILDREN_TREE;
+  searchQuery = '';
+  loading = false;
+  loadError = false;
+  childrenError = false;
+  loadingNodes = new Set<string>();
+  private expandedKeys = new Set<string>();
+  private selectedKey = '';
+
+  get italian(): boolean { return this.language === DEFAULT_LANGUAGE; }
+
+  get visibleEntities(): IEntityMenuVoice[] {
+    const query = this.searchQuery.trim().toLocaleLowerCase();
+    return this.menu.filter(entity => !query || this.entityDescription(entity).toLocaleLowerCase().includes(query));
+  }
+
+  entityDescription(node: any): string {
+    return (this.italian ? node.labelSingleIT : node.labelSingleEN)
+      || node.labelSingleIT || node.labelSingleEN || '';
+  }
+
+  nodeLabel(node: any): string {
+    return node.entityType === this.entityTypeChildrenTree.entity
+      ? this.entityDescription(node) || node.entityName : node.name;
+  }
+
+  nodeKey(node: any): string {
+    return `${node.parentNode || ''}:${node.entityType || ''}:${node.id}`;
+  }
+
+  isSelected(node: any): boolean {
+    return this.selectedKey ? this.selectedKey === this.nodeKey(node)
+      : !!this.idSelectedNode && this.idSelectedNode === node.id;
+  }
+
+  filterEntities(value: string): void {
+    this.searchQuery = value;
+    this.setMatTreeDataSource();
+  }
+
+  async toggleNode(data: any): Promise<void> {
+    const key = this.nodeKey(data.node);
+    if (this.loadingNodes.has(key)) { return; }
+    if (this.treeControl.isExpanded(data)) {
+      this.expandedKeys.delete(key);
+      this.treeControl.collapse(data);
+      return;
+    }
+    if (data.node.hasChildToWsRest) {
+      await this.activateNode(data.node);
+    } else {
+      this.expandedKeys.add(key);
+      this.treeControl.expand(data);
+    }
+  }
+
+  async activateNode(node: any): Promise<void> {
+    const key = this.nodeKey(node);
+    if (this.loadingNodes.has(key)) { return; }
+    this.childrenError = false;
+    this.loadingNodes.add(key);
+    try {
+      await this.gotoSelectedMenuVoice(node);
+      this.selectedKey = key;
+      this.idSelectedNode = node.id;
+    } catch {
+      this.childrenError = true;
+    } finally {
+      this.loadingNodes.delete(key);
+      this._cdr.markForCheck();
+    }
+  }
 
   /**
    * @constructor entities menu
@@ -89,7 +160,8 @@ export class EntitiesMenuComponent implements OnInit, OnDestroy {
               private _route: ActivatedRoute,
               private _httpEntitySrv: HttpEntityService,
               private _manageEntityMenuSrv: ManageEntityMenuService,
-              private _dialog: MatDialog
+              private _dialog: MatDialog,
+              private _cdr: ChangeDetectorRef
   ) {
     // hide button on desk
     this.screenWidth = window.innerWidth;
@@ -111,6 +183,7 @@ export class EntitiesMenuComponent implements OnInit, OnDestroy {
     this.language = this._I18nSrv.getCurrentLanguage();
 
     // get main menu from wsRest
+    this.setMatTreeDataSource();
     this.getEntitiesMenu();
 
     //subscription for action to organization chart menu
@@ -164,13 +237,18 @@ export class EntitiesMenuComponent implements OnInit, OnDestroy {
   /**
    * Get Main menu
    */
-  getEntitiesMenu(): void {
+  async getEntitiesMenu(): Promise<void> {
+    this.loading = true;
+    this.loadError = false;
+    for (const data of this.treeControl.dataNodes || []) {
+      if (this.treeControl.isExpanded(data)) { this.expandedKeys.add(this.nodeKey(data.node)); }
+    }
     // get all entities
-    this._httpEntitySrv.getAllEntities([DRAFT_ENTITY_STATUS, PUBLISH_ENTITY_STATUS])
-      .subscribe({
-        next: (response: any) => {
+    try {
+          const response = await firstValueFrom(
+            this._httpEntitySrv.getAllEntities([DRAFT_ENTITY_STATUS, PUBLISH_ENTITY_STATUS]));
 
-          this.menu = response.map(parent => {
+          this.menu = response.map((parent: any) => {
             parent.entityType = 'entity';
             parent.name = (this.language === DEFAULT_LANGUAGE ? parent.labelSingleIT : parent.labelSingleEN) + '(' + parent.entityName + ')';
             parent.iconColor = parent.systemEntity ? 'zs-text-color--orange' : 'zs-text-color--green';
@@ -191,12 +269,26 @@ export class EntitiesMenuComponent implements OnInit, OnDestroy {
             return parent;
           });
 
+          // Rehydrate open branches after a real form saves/version-updates a component.
+          // The catalogue response deliberately omits entity components.
+          for (const entity of this.menu) {
+            const categories = (entity.children || []).filter(child => this.expandedKeys.has(this.nodeKey(child)));
+            if (categories.length) {
+              try {
+                const detail = await firstValueFrom(this._httpEntitySrv.getEntity(entity.id));
+                for (const category of categories) { await this.getEntityById(category, detail); }
+              } catch {
+                this.childrenError = true;
+              }
+            }
+          }
           this.setMatTreeDataSource();
-        },
-        error: (error: any) => {
-          // visualizzazione errore gestito nel service
-        }
-      });
+    } catch {
+      this.loadError = true;
+    } finally {
+      this.loading = false;
+      this._cdr.markForCheck();
+    }
   }
 
   /**
@@ -204,13 +296,14 @@ export class EntitiesMenuComponent implements OnInit, OnDestroy {
    * @param {boolean} expanded - default false
    */
   setMatTreeDataSource(expanded = false): void {
+    for (const data of this.treeControl.dataNodes || []) {
+      if (this.treeControl.isExpanded(data)) { this.expandedKeys.add(this.nodeKey(data.node)); }
+    }
     this.dataSource = new MatTreeFlatDataSource(this.treeControl, this.treeFlattener);
-    this.dataSource.data = this.menu;
+    this.dataSource.data = this.visibleEntities;
 
-    if (!expanded) {
-      this.treeControl.collapseAll();
-    } else {
-      this.treeControl.expandAll();
+    for (const data of this.treeControl.dataNodes || []) {
+      if (expanded || this.expandedKeys.has(this.nodeKey(data.node))) { this.treeControl.expand(data); }
     }
   }
 
@@ -229,6 +322,7 @@ export class EntitiesMenuComponent implements OnInit, OnDestroy {
       case 'update':
         // update view of organization chart menu by property this.menu
         this.idSelectedNode = null;
+        this.selectedKey = '';
         // set mat tree data source
         this.setMatTreeDataSource();
         break;
@@ -236,6 +330,8 @@ export class EntitiesMenuComponent implements OnInit, OnDestroy {
       case 'selected-node':
         // set selected node
         this.idSelectedNode = response.data;
+        this.selectedKey = '';
+        this._cdr.markForCheck();
         break;
 
       case 'load-children-tree':
@@ -320,7 +416,7 @@ export class EntitiesMenuComponent implements OnInit, OnDestroy {
         this.calculateExpandNodeChildren(menuNode.id, menuNode.parentNode);
 
         // imposta il nodo selezionato (serve per evidenziare)
-        this.idSelectedNode = menuNode.name;
+        this.idSelectedNode = menuNode.id;
 
         if (menuNode.entityType === this.entityTypeChildrenTree.propertyStructured) {
           this._router.navigate([menuNode.path]);
@@ -379,13 +475,14 @@ export class EntitiesMenuComponent implements OnInit, OnDestroy {
     });
 
     // exapand node
+    if (keyParent < 0 || key < 0) { return; }
     this.treeControl.expand(this.treeControl.dataNodes[keyParent]);
 
     if (this.treeControl.dataNodes[key].node.entityType === this.entityTypeChildrenTree.propertyStructured) {
       let keyPropertyParent = this.treeControl.dataNodes.findIndex(object => {
         return object.node.parentNode === parentId && object.node.entityType === this.entityTypeChildrenTree.property;
       });
-      this.treeControl.expand(this.treeControl.dataNodes[keyPropertyParent]);
+      if (keyPropertyParent >= 0) { this.treeControl.expand(this.treeControl.dataNodes[keyPropertyParent]); }
     }
     this.treeControl.expand(this.treeControl.dataNodes[key]);
 
@@ -427,15 +524,14 @@ export class EntitiesMenuComponent implements OnInit, OnDestroy {
    * @param menuNode
    * @private
    */
-  private async getEntityById(menuNode: any): Promise<void> {
+  private async getEntityById(menuNode: any, entity?: IEntity): Promise<void> {
     try {
-      const response: IEntity = await firstValueFrom(
+      const response: IEntity = entity || await firstValueFrom(
         this._httpEntitySrv.getEntity(menuNode.parentNode)
       );
       switch (menuNode.entityType) {
         case this.entityTypeChildrenTree.action:
-          menuNode.children = response.actions;
-          menuNode.children = response.actions.map(elem => {
+          menuNode.children = (response.actions || []).map(elem => {
             elem['path'] = !menuNode.systemEntity ? 'entity-manage/:entityId/action/:id' : 'entity-manage/:entityId/system-action/:id';
             elem['path'] = elem['path'].replace(':entityId', menuNode.parentNode).replace(':id', elem.id)
             return elem
@@ -443,18 +539,18 @@ export class EntitiesMenuComponent implements OnInit, OnDestroy {
           break;
         case this.entityTypeChildrenTree.property:
           menuNode.children = [
-            ...response.properties.filter((elem: IProperty) => !elem.structuredId)
+             ...(response.properties || []).filter((elem: IProperty) => !elem.structuredId)
               .map(elem => ({
               ...elem,
               name: elem.propertyName,
               path: !menuNode.systemEntity && !elem.systemProperty ? `entity-manage/${menuNode.parentNode}/simple-property/${elem.id}` : `entity-manage/${menuNode.parentNode}/system-simple-property/${elem.id}`,
               entityType: this.entityTypeChildrenTree.propertySimple
             })),
-            ...response.structuredProperties.map(elem => ({
+             ...(response.structuredProperties || []).map(elem => ({
               ...elem,
               systemEntity: menuNode.systemEntity,
               path: !menuNode.systemEntity ? `entity-manage/${menuNode.parentNode}/structured-property/${elem.id}` : `entity-manage/${menuNode.parentNode}/system-structured-property/${elem.id}`,
-              children: elem.properties.map(e => ({
+               children: (elem.properties || []).map(e => ({
                 ...e,
                 name: e.propertyName,
                 path: !menuNode.systemEntity ? `entity-manage/${menuNode.parentNode}/simple-property/${e.id}` : `entity-manage/${menuNode.parentNode}/system-simple-property/${e.id}`,
@@ -469,7 +565,7 @@ export class EntitiesMenuComponent implements OnInit, OnDestroy {
           break;
 
         case this.entityTypeChildrenTree.contained:
-          menuNode.children = response.contents.map((elem: any) => {
+          menuNode.children = (response.contents || []).map((elem: any) => {
             elem.name = this.language === DEFAULT_LANGUAGE ? elem.labelIT : elem.labelEN;
             elem.path = !menuNode.systemEntity ? 'entity-manage/:entityId/content/:id' : 'entity-manage/:entityId/system-content/:id';
             elem.path = elem.path.replace(':entityId', menuNode.parentNode).replace(':id', elem.id);
@@ -478,14 +574,14 @@ export class EntitiesMenuComponent implements OnInit, OnDestroy {
           break;
 
         case this.entityTypeChildrenTree.permission:
-          menuNode.children = response.permissions.map((elem: any) => {
+          menuNode.children = (response.permissions || []).map((elem: any) => {
             elem.path = !menuNode.systemEntity ? 'entity-manage/:entityId/permission/:id': 'entity-manage/:entityId/system-permission/:id';
             elem.path = elem.path.replace(':entityId', menuNode.parentNode).replace(':id', elem.id);
             return elem;
           });
           break;
         case this.entityTypeChildrenTree.job:
-          menuNode.children = response.jobs.map((elem: any) => {
+          menuNode.children = (response.jobs || []).map((elem: any) => {
             elem.name = elem.jobName;
             elem.path = 'entity-manage/:entityId/job/:id';
             elem.path = !menuNode.systemEntity ? 'entity-manage/:entityId/job/:id' : 'entity-manage/:entityId/system-job/:id';
@@ -495,29 +591,33 @@ export class EntitiesMenuComponent implements OnInit, OnDestroy {
           });
           break;
         case this.entityTypeChildrenTree.policy:
-          menuNode.children = response.policies.map((elem: any) => {
+          menuNode.children = (response.policies || []).map((elem: any) => {
             elem.path = !menuNode.systemEntity ? 'entity-manage/:entityId/policy/:id' : 'entity-manage/:entityId/system-policy/:id';
             elem.path = elem.path.replace(':entityId', menuNode.parentNode).replace(':id', elem.id);
             return elem;
           });
           break;
         case this.entityTypeChildrenTree.workflow:
-          menuNode.children = response.workflows.map(elem => {
+          menuNode.children = (response.workflows || []).map(elem => {
             elem['path'] = !menuNode.systemEntity ? 'entity-manage/:entityId/workflow/:id' : 'entity-manage/:entityId/system-workflow/:id';
             elem['path'] = elem['path'].replace(':entityId', menuNode.parentNode).replace(':id', elem.id);
             return elem
           });
           break;
         case this.entityTypeChildrenTree.layout:
-          menuNode.children = response.layouts.map(elem => {
+          menuNode.children = (response.layouts || []).map(elem => {
             elem['path'] = !menuNode.systemEntity ? 'entity-manage/:entityId/layout/:id' : 'entity-manage/:entityId/system-layout/:id';
             elem['path'] = elem['path'].replace(':entityId', menuNode.parentNode).replace(':id', elem.id);
             return elem
           });
           break;
       }
+      for (const child of menuNode.children || []) {
+        child.parentNode = menuNode.parentNode;
+        child.entityType = child.entityType || 'leaf';
+      }
     } catch (error) {
-      // gestione errore
+      throw error;
     }
   }
 }

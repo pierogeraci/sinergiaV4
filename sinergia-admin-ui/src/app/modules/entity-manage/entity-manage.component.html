@@ -23,12 +23,12 @@
 
           <!-- BUTTON OPEN CLOSE SIDENAV -->
           <div *ngIf="!isHideEntitiesMenu">
-            <div
-              class="zs-bg-seashell zs-height--56 ms-2 mt-3 position-sticky zs-top--8 start-0 zs-ml--less4 zs-width--24 float-start d-flex align-items-center zs-text-color--carbongray zs-cursor--pointer"
+            <button type="button" aria-label="Apri o riduci menu entità" [attr.aria-expanded]="!opened"
+              class="border-0 p-0 zs-bg-seashell zs-height--56 ms-2 mt-3 position-sticky zs-top--8 start-0 zs-ml--less4 zs-width--24 float-start d-flex align-items-center zs-text-color--carbongray zs-cursor--pointer"
               (click)="opened = !opened">
               <mat-icon *ngIf="opened">chevron_right</mat-icon>
               <mat-icon *ngIf="!opened">chevron_left</mat-icon>
-            </div>
+            </button>
           </div>
           <mat-drawer #drawer [mode]="getSidenavMode()" [opened]="!opened" class="overflow-hidden mb-3">
             <app-entities-menu [opened]="!opened" (setMenu)="opened = !opened"></app-entities-menu>
