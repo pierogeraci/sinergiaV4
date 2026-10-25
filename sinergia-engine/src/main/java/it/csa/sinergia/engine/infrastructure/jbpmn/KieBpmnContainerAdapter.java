@@ -19,6 +19,7 @@ import org.springframework.stereotype.Component;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -42,7 +43,12 @@ public class KieBpmnContainerAdapter implements BpmnContainerPort {
 
     @Override
     public void installArtifact(BuildResult kjar) {
-        Path dir = Path.of(mavenRepository, kjar.groupId().replace('.', '/'), kjar.artifactId(), kjar.version());
+        Path root = Path.of(mavenRepository).toAbsolutePath().normalize();
+        Path dir = root.resolve(kjar.groupId().replace('.', '/')).resolve(kjar.artifactId())
+                .resolve(kjar.version()).normalize();
+        if (!dir.startsWith(root)) {
+            throw new IllegalStateException("Percorso dell'artefatto fuori dal repository Maven");
+        }
         try {
             Files.createDirectories(dir);
             writeOnce(dir.resolve(kjar.artifactId() + "-" + kjar.version() + ".jar"), kjar.jarBytes());
@@ -61,9 +67,17 @@ public class KieBpmnContainerAdapter implements BpmnContainerPort {
             }
             return;
         }
-        Path temp = target.resolveSibling(target.getFileName() + ".tmp");
-        Files.write(temp, content);
-        Files.move(temp, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+        Path temp = Files.createTempFile(target.getParent(), target.getFileName().toString(), ".tmp");
+        try {
+            Files.write(temp, content);
+            // Senza REPLACE_EXISTING: se un altro tentativo ha scritto nel frattempo, il rename fallisce
+            // (FileAlreadyExists/AtomicMoveNotSupported) e si riconfronta il contenuto.
+            Files.move(temp, target, StandardCopyOption.ATOMIC_MOVE);
+        } catch (FileAlreadyExistsException e) {
+            writeOnce(target, content);
+        } finally {
+            Files.deleteIfExists(temp);
+        }
     }
 
     @Override

@@ -101,7 +101,7 @@ class BpmnProcessMongoAdapterTest {
         var blocked = repo.findById(DB, draft.getId()).orElseThrow();
         assertEquals(Status.DRAFT, blocked.getStatus());
         assertNull(blocked.getVersion());
-        assertEquals("ELEMENT_NOT_ALLOWED", blocked.getValidationIssues().get(0).code());
+        assertEquals("UNSUPPORTED_ELEMENT", blocked.getValidationIssues().get(0).code());
         assertEquals("legacy-service", blocked.getValidationIssues().get(0).elementId());
 
         var saved = repo.saveDraft(DB, draft.getId(), 1, "P", BPMN, null, List.of(), "admin");

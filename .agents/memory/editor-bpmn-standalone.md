@@ -35,3 +35,8 @@ Gli avvisi/errori BPMN devono mantenere esplicita la severità nel modello e in 
 
 **Why:** la revisione umana senza assegnatario è un problema operativo, ma non deve impedire il pacchetto; un sottoprocesso che termina senza flusso uscente invece non è eseguibile da KIE.
 **How to apply:** non appiattire le issue in una lista di errori equivalenti; il chiamante della pubblicazione deve bloccare solo `ERROR`, mentre l'Admin mostra i `WARNING`.
+
+Fonte unica degli elementi non ammessi: `BpmnElementPolicy` (codici UNSUPPORTED_*); il normalizzatore non ha più `ELEMENT_NOT_ALLOWED`. Il claim di pubblicazione blocca su qualunque issue con severity ERROR.
+
+**Why:** dopo il merge coesistevano due controlli con codici diversi e issue duplicate.
+**How to apply:** nuovi controlli sugli elementi vanno nella policy; i test engine non vanno scritti contro `ELEMENT_NOT_ALLOWED`.

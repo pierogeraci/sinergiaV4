@@ -172,7 +172,7 @@ class BpmnProcessApiTest {
         var createdResponse = http.perform(post("/api/bpmn-process").contentType(MediaType.APPLICATION_JSON)
                         .content(json("unsupported-first", xml, null)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.validationIssues[0].code").value("ELEMENT_NOT_ALLOWED"))
+                .andExpect(jsonPath("$.validationIssues[0].code").value("UNSUPPORTED_ELEMENT"))
                 .andExpect(jsonPath("$.validationIssues[0].elementId").value("nested-service"))
                 .andExpect(jsonPath("$.validationIssues[0].params.type").value("serviceTask"))
                 .andExpect(jsonPath("$.bpmn").value(org.hamcrest.Matchers.containsString("<bpmn2:serviceTask id='nested-service'/>")))
@@ -193,7 +193,7 @@ class BpmnProcessApiTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.revision").value(2))
                 .andExpect(jsonPath("$.validationIssues[0].elementId").value("nested-log"))
-                .andExpect(jsonPath("$.validationIssues[0].params.taskType").value("Log"));
+                .andExpect(jsonPath("$.validationIssues[0].params.type").value("task"));
     }
 
     private static int occurrences(String text, String needle) {

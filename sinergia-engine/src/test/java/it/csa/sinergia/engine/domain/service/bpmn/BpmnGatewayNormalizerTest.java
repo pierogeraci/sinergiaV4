@@ -199,14 +199,12 @@ class BpmnGatewayNormalizerTest {
         assertFalse(result.changed());
         assertEquals(xml, result.bpmn(), "i nodi vietati restano nella bozza senza modifiche");
         assertEquals(List.of("service", "send", "receive", "log", "rest", "email", "webservice",
-                        "message-end", "nested-service"),
+                        "message-end", "nested-service", "nested"),
                 result.issues().stream().map(Issue::elementId).toList());
-        assertTrue(result.issues().stream().allMatch(i -> ISSUE_ELEMENT_NOT_ALLOWED.equals(i.code())));
+        assertEquals("UNSUPPORTED_ELEMENT", result.issues().get(0).code());
         assertEquals("serviceTask", result.issues().get(0).params().get("type"));
-        assertEquals("task", result.issues().get(3).params().get("type"));
-        assertEquals("Log", result.issues().get(3).params().get("taskType"));
+        assertEquals("UNSUPPORTED_EVENT_DEFINITION", result.issues().get(7).code());
         assertEquals("messageEventDefinition", result.issues().get(7).params().get("type"));
-        assertEquals("endEvent", result.issues().get(7).params().get("eventType"));
     }
 
     @Test
@@ -220,7 +218,7 @@ class BpmnGatewayNormalizerTest {
                 + "<bpmn2:intermediateThrowEvent id='signal-send'><bpmn2:signalEventDefinition/></bpmn2:intermediateThrowEvent>"
                 + "</bpmn2:process>");
 
-        assertTrue(normalize(xml).issues().isEmpty());
+        assertTrue(normalize(xml).issues().stream().noneMatch(i -> i.code().startsWith("UNSUPPORTED_")));
     }
 
     private static String definitions(String body) {

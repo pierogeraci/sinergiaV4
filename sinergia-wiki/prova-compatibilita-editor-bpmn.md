@@ -232,7 +232,7 @@ ancora H2 in memoria, ma questo non è stato provato sul server.
 `PUBLISHED` solo dopo queste verifiche su KIE, rilette dal server:
 
 1. KJAR deterministico (stessi contenuti = stessi byte) installato nel repository Maven letto da KIE
-   (`BPMN_MAVEN_REPOSITORY`, default `~/.m2/repository`); un artefatto diverso già presente blocca la pubblicazione.
+   (`BPMN_MAVEN_REPOSITORY`, default `~/.m2/repository`, chiave `sinergia.engine.config.bpmn.maven-repository`). Scrittura atomica (file temporaneo + rename, nessun residuo); stessi byte = nuovo tentativo senza modifiche; byte diversi o percorso fuori dal repository = errore, mai sovrascrittura.
 2. Container `<tenant>.<processKey>_1.0.<n>` creato e riletto fino a `STARTED`; una risposta HTTP positiva non basta.
 3. Processo presente nel catalogo del container e immagine SVG servita (se la versione ha un SVG).
 4. Istanza di prova avviata con le variabili dichiarate (valori neutri per String/Integer/Long/Double/Boolean;

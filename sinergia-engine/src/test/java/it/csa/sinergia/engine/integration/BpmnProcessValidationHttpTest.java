@@ -60,7 +60,8 @@ class BpmnProcessValidationHttpTest {
         when(security.getRealmNameFromToken()).thenReturn("tenant-a");
         when(security.getUsernameFromToken()).thenReturn("admin");
         http = MockMvcBuilders.standaloneSetup(
-                        new BpmnProcessController(new BpmnProcessService(repository), security,
+                        new BpmnProcessController(new BpmnProcessService(repository),
+                                mock(it.csa.sinergia.engine.application.inputport.BpmnPublicationUseCase.class), security,
                                 mock(AdminAccessGuard.class)))
                 .setControllerAdvice(new CommonExceptionHandler())
                 .build();
@@ -73,7 +74,7 @@ class BpmnProcessValidationHttpTest {
 
         http.perform(post("/api/bpmn-process").contentType(MediaType.APPLICATION_JSON).content(request))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.validationIssues[0].code").value("ELEMENT_NOT_ALLOWED"))
+                .andExpect(jsonPath("$.validationIssues[0].code").value("UNSUPPORTED_ELEMENT"))
                 .andExpect(jsonPath("$.validationIssues[0].elementId").value("unsupported-receive"))
                 .andExpect(jsonPath("$.validationIssues[0].params.type").value("receiveTask"))
                 .andExpect(jsonPath("$.bpmn").value(org.hamcrest.Matchers.containsString("unsupported-receive")));

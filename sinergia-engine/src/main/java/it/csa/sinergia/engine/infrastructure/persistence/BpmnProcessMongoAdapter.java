@@ -115,7 +115,7 @@ public class BpmnProcessMongoAdapter implements BpmnProcessRepository {
             Query unchangedDraft = new Query(Criteria.where("_id").is(draft.getId())
                     .and("status").is(Status.DRAFT.name()).and("revision").is(draft.getRevision()));
             boolean hasUnsupportedElements = validation.issues().stream()
-                    .anyMatch(issue -> BpmnGatewayNormalizer.ISSUE_ELEMENT_NOT_ALLOWED.equals(issue.code()));
+                    .anyMatch(issue -> issue.severity() == BpmnProcessVersion.IssueSeverity.ERROR);
             if (hasUnsupportedElements) {
                 mongoTemplate.updateFirst(unchangedDraft,
                         new Update().set("validationIssues",

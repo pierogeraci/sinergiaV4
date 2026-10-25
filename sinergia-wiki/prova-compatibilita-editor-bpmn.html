@@ -116,6 +116,7 @@ HTML generato: aggiornare il Markdown e rigenerare entrambi i formati prima di p
 <li><a href="#persistenza-delle-istanze-kie">Persistenza delle istanze KIE</a></li>
 <li><a href="#caricamento-nelladmin">Caricamento nell&#x27;Admin</a></li>
 <li><a href="#requisiti-per-le-fasi-successive">Requisiti per le fasi successive</a></li>
+<li><a href="#pubblicazione-verificata-engine">Pubblicazione verificata (engine)</a></li>
 <li><a href="#come-ripetere-la-prova">Come ripetere la prova</a></li>
 <li><a href="#limiti-della-prova">Limiti della prova</a></li></ul></details>
 <article><h1 id="prova-di-compatibilità-delleditor-bpmn-fase-0">Prova di compatibilità dell'editor BPMN (Fase 0)</h1>
@@ -451,6 +452,32 @@ ancora H2 in memoria, ma questo non è stato provato sul server.</p>
 <li>Persistenza delle istanze KIE: risolta su Replit (<a href="persistenza-kie.html">Persistenza delle istanze KIE</a>),
    da decidere per Rocky.</li>
 </ol>
+<h2 id="pubblicazione-verificata-engine">Pubblicazione verificata (engine)</h2>
+<p><code>POST /api/bpmn-process/{id}/publish</code> (solo amministratori) pubblica una bozza. La versione diventa
+<code>PUBLISHED</code> solo dopo queste verifiche su KIE, rilette dal server:</p>
+<ol>
+<li>KJAR deterministico (stessi contenuti = stessi byte) installato nel repository Maven letto da KIE
+   (<code>BPMN_MAVEN_REPOSITORY</code>, default <code>~/.m2/repository</code>, chiave <code>sinergia.engine.config.bpmn.maven-repository</code>). Scrittura atomica (file temporaneo + rename, nessun residuo); stessi byte = nuovo tentativo senza modifiche; byte diversi o percorso fuori dal repository = errore, mai sovrascrittura.</li>
+<li>Container <code>&lt;tenant&gt;.&lt;processKey&gt;_1.0.&lt;n&gt;</code> creato e riletto fino a <code>STARTED</code>; una risposta HTTP positiva non basta.</li>
+<li>Processo presente nel catalogo del container e immagine SVG servita (se la versione ha un SVG).</li>
+<li>Istanza di prova avviata con le variabili dichiarate (valori neutri per String/Integer/Long/Double/Boolean;
+   altri tipi non valorizzati), poi abortita e verificato che non restino istanze attive.</li>
+</ol>
+<p>Esiti: qualsiasi errore o il superamento di <code>BPMN_PUBLICATION_TIMEOUT_SECONDS</code> (default 180) lascia la versione
+<code>FAILED</code> con <code>failureCode</code> (<code>BPMN_INVALID</code>, <code>ARTIFACT_INSTALL_FAILED</code>, <code>CONTAINER_DEPLOY_FAILED</code>,
+<code>CONTAINER_NOT_STARTED</code>, <code>PROCESS_NOT_IN_CATALOG</code>, <code>PROCESS_IMAGE_MISSING</code>, <code>TEST_INSTANCE_FAILED</code>,
+<code>TEST_INSTANCE_NOT_REMOVED</code>, <code>PUBLICATION_TIMEOUT</code>) e <code>failureDetail</code>, consultabili con <code>GET /api/bpmn-process/{id}/status</code>;
+istanza e container creati dal tentativo vengono rimossi. Un container fermo (non STARTED) che non compare
+come STARTED entro il timeout è un <code>PUBLICATION_TIMEOUT</code>.</p>
+<p>Ripetizioni: la richiesta su una versione già <code>PUBLISHED</code> o <code>FAILED</code> restituisce lo stato senza toccare KIE;
+su una <code>PUBLISHING</code> risponde <code>BPMN_PROCESS_INVALID_STATE</code>. Un container residuo non STARTED con lo stesso id
+viene rimosso e ricreato, mai duplicato. Per riprovare una versione fallita serve una nuova bozza (il numero
+non si riusa). Una versione rimasta <code>PUBLISHING</code> per un crash del servizio non si recupera da sola.</p>
+<p>Collaudo (KIE locale Replit, 25/10/2026): <code>BpmnPublicationKieTest</code> (attivo con <code>KIE_TEST_URL</code>) pubblica
+<code>prova-completa</code> (variabili <code>esito</code>, <code>responsabile</code>, <code>itemId</code> lette da KIE), verifica STARTED, zero istanze
+attive e ripetizione senza nuovi container, poi rimuove il container; con uno script non compilabile KIE rifiuta il container
+(<code>CONTAINER_DEPLOY_FAILED</code> con l'errore di compilazione) e non resta alcun container. <code>BpmnPublicationServiceTest</code>
+copre timeout, container mai avviato, processo assente, istanza non rimossa, ripetizioni e conflitti.</p>
 <h2 id="come-ripetere-la-prova">Come ripetere la prova</h2>
 <p>Gli strumenti richiedono Python con Playwright e il Chromium di sistema
 (<code>/repl/tools/bin/chromium</code>). Le credenziali KIE si leggono dall'ambiente
