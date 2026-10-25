@@ -129,4 +129,4 @@
 - [Persistenza istanze KIE](kie-instances-h2.md) — Replit: PostgreSQL sinergia_jbpm, niente DDL all'avvio, timer su file legati al DB; Rocky ancora H2 (dedotto).
 - [Archivio processi BPMN](bpmn-archive-versioning.md) — bozza senza numero, numerazione al claim con findAndModify condizionali; FAILED non riusa il numero.
 - [Pubblicazione BPMN verificata](bpmn-publication-verification.md) — PUBLISHED solo con verifiche KIE; id processo = chiave; ritiro bloccato da entità correnti o istanze attive.
-- [Palette Sinergia per la Home Admin](sinergia-admin-home-palette.md) — mantenere il blu brand e gli accenti blu-teal Sinergia nelle schermate Admin e nelle loro varianti.
+- [Palette Sinergia nell’Admin](sinergia-admin-home-palette.md) — mantenere blu brand e accenti blu-teal nelle schermate Admin e nelle proposte della login.
