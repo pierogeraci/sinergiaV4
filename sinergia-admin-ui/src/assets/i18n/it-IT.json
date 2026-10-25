@@ -1142,6 +1142,15 @@
     "FAILED_GENERATE_ZIP_FILE_ERROR_CODE": "FAILED_GENERATE_ZIP_FILE",
     "FAILED_GENERATE_FILE_CONTENT_ERROR_CODE": "FAILED_GENERATE_FILE_CONTENT",
     "FAILED_READ_FILE_CONTENT_ERROR_CODE": "FAILED_READ_FILE_CONTENT",
-    "INVALID_STATUS_TRANSITION_ERROR_CODE": "INVALID_STATUS_TRANSITION_ERROR_CODE"
+    "INVALID_STATUS_TRANSITION_ERROR_CODE": "INVALID_STATUS_TRANSITION_ERROR_CODE",
+    "BPMN_PROCESS_KEY_INVALID": "La chiave del processo non è valida: inizia con una lettera e usa solo lettere, numeri, punto, trattino e underscore (max 100)",
+    "BPMN_PROCESS_DRAFT_ALREADY_EXISTS": "Esiste già una bozza per questo processo",
+    "BPMN_PROCESS_DRAFT_REVISION_CONFLICT": "La bozza è stata modificata da un altro utente: riapri il processo per ottenere l'ultima revisione",
+    "BPMN_PROCESS_INVALID_STATE": "Operazione non consentita nello stato attuale della versione",
+    "BPMN_PROCESS_VERSION_NOT_FOUND": "Versione del processo non trovata",
+    "BPMN_PROCESS_TOO_LARGE": "Il diagramma è troppo grande per essere salvato",
+    "BPMN_PROCESS_XML_INVALID": "Il diagramma non è un BPMN valido",
+    "BPMN_PROCESS_SAVED": "La bozza del processo è stata salvata",
+    "BPMN_PROCESS_CREATED": "La bozza del processo è stata creata"
   }
 }

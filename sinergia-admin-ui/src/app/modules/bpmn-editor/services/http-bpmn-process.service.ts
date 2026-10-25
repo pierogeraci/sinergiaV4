@@ -1,0 +1,50 @@
+import { Injectable } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { catchError, Observable, throwError } from 'rxjs';
+
+import { EnvironmentService } from '../../shared/services/environment.service';
+import { SnackbarService } from '../../shared/components/widget-snackbar/services/snackbar.service';
+import { IBpmnDraftRequest, IBpmnProcessSummary, IBpmnProcessVersion } from '../models/bpmn-process';
+
+/** Chiamate alle API admin dei processi BPMN di sinergia-engine. Gli errori arrivano come codice e sono mostrati tradotti. */
+@Injectable({ providedIn: 'root' })
+export class HttpBpmnProcessService {
+  private readonly baseUrl = 'api/bpmn-process';
+
+  constructor(private _http: HttpClient,
+              private _environmentSrv: EnvironmentService,
+              private _snackbarSrv: SnackbarService) {}
+
+  private url(path = ''): string {
+    return this._environmentSrv.basePath + this.baseUrl + path;
+  }
+
+  private handle<T>() {
+    return catchError<T, Observable<never>>(err => {
+      const code = typeof err?.error === 'string' && err.error ? err.error : 'INTERNAL_SERVER_ERROR';
+      this._snackbarSrv.viewNotice('error', code);
+      return throwError(() => code);
+    });
+  }
+
+  list(): Observable<IBpmnProcessSummary[]> {
+    return this._http.get<IBpmnProcessSummary[]>(this.url()).pipe(this.handle());
+  }
+
+  versions(processKey: string): Observable<IBpmnProcessVersion[]> {
+    return this._http.get<IBpmnProcessVersion[]>(this.url(`/by-key/${encodeURIComponent(processKey)}/versions`))
+      .pipe(this.handle());
+  }
+
+  get(id: string): Observable<IBpmnProcessVersion> {
+    return this._http.get<IBpmnProcessVersion>(this.url(`/${encodeURIComponent(id)}`)).pipe(this.handle());
+  }
+
+  createDraft(request: IBpmnDraftRequest): Observable<IBpmnProcessVersion> {
+    return this._http.post<IBpmnProcessVersion>(this.url(), request).pipe(this.handle());
+  }
+
+  saveDraft(id: string, request: IBpmnDraftRequest): Observable<IBpmnProcessVersion> {
+    return this._http.put<IBpmnProcessVersion>(this.url(`/${encodeURIComponent(id)}`), request).pipe(this.handle());
+  }
+}

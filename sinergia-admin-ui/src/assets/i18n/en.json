@@ -1037,6 +1037,15 @@
     "FAILED_GENERATE_ZIP_FILE_ERROR_CODE": "FAILED_GENERATE_ZIP_FILE",
     "FAILED_GENERATE_FILE_CONTENT_ERROR_CODE": "FAILED_GENERATE_FILE_CONTENT",
     "FAILED_READ_FILE_CONTENT_ERROR_CODE": "FAILED_READ_FILE_CONTENT",
-    "INVALID_STATUS_TRANSITION_ERROR_CODE": "INVALID_STATUS_TRANSITION_ERROR_CODE"
+    "INVALID_STATUS_TRANSITION_ERROR_CODE": "INVALID_STATUS_TRANSITION_ERROR_CODE",
+    "BPMN_PROCESS_KEY_INVALID": "Invalid process key: it must start with a letter and use only letters, digits, dot, hyphen and underscore (max 100)",
+    "BPMN_PROCESS_DRAFT_ALREADY_EXISTS": "A draft already exists for this process",
+    "BPMN_PROCESS_DRAFT_REVISION_CONFLICT": "The draft was changed by another user: reopen the process to get the latest revision",
+    "BPMN_PROCESS_INVALID_STATE": "Operation not allowed in the current version state",
+    "BPMN_PROCESS_VERSION_NOT_FOUND": "Process version not found",
+    "BPMN_PROCESS_TOO_LARGE": "The diagram is too large to be saved",
+    "BPMN_PROCESS_XML_INVALID": "The diagram is not valid BPMN",
+    "BPMN_PROCESS_SAVED": "The process draft has been saved",
+    "BPMN_PROCESS_CREATED": "The process draft has been created"
   }
 }

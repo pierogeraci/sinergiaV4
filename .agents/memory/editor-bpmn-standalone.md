@@ -47,3 +47,7 @@ Decisione dell'utente: avviso WARNING `RUNS_DURING_TEST_START` sul codice prima 
 
 **Why:** la pubblicazione falliva su processi interamente automatici; bloccare gli script iniziali sarebbe troppo restrittivo.
 **How to apply:** rileggere lo stato dell'istanza prima di abortire; non presumere che la prova sia priva di effetti.
+
+## Editor nell'Admin Angular
+Aprire l'editor nello stesso documento dell'app Angular lo lascia in attesa per sempre ("does not return a Promise"): zone.js sostituisce Promise. Va ospitato in un iframe same-origin (host.html). Prima dell'init getContent può restare sospeso: tentativi con timeout.
+**Why:** collaudo browser B2. **How to apply:** ogni nuova integrazione dell'editor in Angular.

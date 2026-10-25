@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Editor BPMN</title>
+<style>html,body{margin:0;height:100%}#editor{position:absolute;inset:0}</style>
+</head>
+<body>
+<div id="editor"></div>
+<!--
+  L'editor gira in questa pagina e non nell'app Angular: zone.js sostituisce Promise e
+  l'editor non riconosce più come Promise quelle restituite dal proprio envelope.
+-->
+<script src="index.js"></script>
+<script>
+  window.openEditor = function (initialContent, onError) {
+    return window.__editor = window.bpmn.Editor.open({
+      container: document.getElementById("editor"),
+      initialContent: Promise.resolve(initialContent),
+      readOnly: false,
+      onError: onError
+    });
+  };
+</script>
+</body>
+</html>

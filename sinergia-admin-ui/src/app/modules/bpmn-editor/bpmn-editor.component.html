@@ -1,19 +1,90 @@
 <main class="bpmn-page">
-  <header class="bpmn-page__header">
-    <div>
-      <h1>Editor BPMN</h1>
-      <p>Modella il diagramma BPMN. Il salvataggio e la pubblicazione saranno collegati nei passaggi successivi.</p>
-    </div>
-  </header>
+  <!-- Elenco dei processi -->
+  <ng-container *ngIf="view === 'list'">
+    <header class="bpmn-page__header">
+      <div>
+        <h1>Processi BPMN</h1>
+        <p>Crea una bozza o riapri un processo esistente per modificarlo.</p>
+      </div>
+      <button type="button" class="bpmn-btn bpmn-btn--primary" (click)="toggleNewForm()">
+        {{ showNewForm ? 'Annulla' : 'Nuovo processo' }}
+      </button>
+    </header>
 
-  <div class="bpmn-page__workspace" [attr.aria-busy]="loading">
-    <div #editorHost class="bpmn-page__editor" aria-label="Editor diagrammi BPMN"></div>
+    <form *ngIf="showNewForm" class="bpmn-new" novalidate (submit)="$event.preventDefault(); createNew()">
+      <label>
+        Chiave
+        <input type="text" name="key" [value]="newKey" (input)="newKey = $any($event.target).value"
+               maxlength="100" placeholder="es. approvazione.ordini" autocomplete="off">
+      </label>
+      <label>
+        Nome
+        <input type="text" name="name" [value]="newName" (input)="newName = $any($event.target).value"
+               placeholder="Nome mostrato nell’elenco" autocomplete="off">
+      </label>
+      <button type="submit" class="bpmn-btn bpmn-btn--primary" [disabled]="!newFormValid">Crea e apri editor</button>
+      <small *ngIf="newKey && !newFormValid" class="bpmn-new__hint">
+        La chiave inizia con una lettera e usa solo lettere, numeri, punto, trattino e underscore.
+      </small>
+    </form>
 
-    <div *ngIf="loading && !errorMessage" class="bpmn-page__status" role="status">
-      Caricamento dell’editor BPMN…
+    <div class="bpmn-list" [attr.aria-busy]="listLoading">
+      <p *ngIf="listLoading" role="status">Caricamento dei processi…</p>
+      <p *ngIf="!listLoading && processes.length === 0">Nessun processo presente.</p>
+      <table *ngIf="!listLoading && processes.length > 0">
+        <thead>
+          <tr>
+            <th>Nome</th><th>Chiave</th><th>Stato</th><th>Ultima versione</th><th>Pubblicata</th><th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let p of processes">
+            <td>{{ p.name }}</td>
+            <td><code>{{ p.processKey }}</code></td>
+            <td>{{ statusLabel(p) }}<span *ngIf="p.draftId"> (revisione {{ p.draftRevision }})</span></td>
+            <td>{{ p.latestVersion ?? '—' }}</td>
+            <td>{{ p.latestPublishedVersion ?? '—' }}</td>
+            <td class="bpmn-list__actions">
+              <button type="button" class="bpmn-btn" (click)="openProcess(p)">
+                {{ p.draftId ? 'Apri bozza' : 'Modifica' }}
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
     </div>
-    <div *ngIf="errorMessage" class="bpmn-page__error" role="alert">
-      {{ errorMessage }}
+  </ng-container>
+
+  <!-- Editor -->
+  <ng-container *ngIf="view === 'editor' && current">
+    <header class="bpmn-page__header">
+      <div class="bpmn-page__title">
+        <button type="button" class="bpmn-btn" (click)="backToList()">← Elenco</button>
+        <div>
+          <input class="bpmn-page__name" type="text" aria-label="Nome del processo" [value]="current.name"
+                 (input)="onNameInput($any($event.target).value)">
+          <p>
+            <code>{{ current.processKey }}</code>
+            <span *ngIf="current.draftId"> · bozza, revisione {{ current.revision }}</span>
+            <span *ngIf="!current.draftId"> · la bozza viene creata al primo salvataggio</span>
+            <span *ngIf="dirty" class="bpmn-page__dirty"> · modifiche non salvate</span>
+          </p>
+        </div>
+      </div>
+      <button type="button" class="bpmn-btn bpmn-btn--primary" (click)="save()" [disabled]="saving || loading || !!errorMessage">
+        {{ saving ? 'Salvataggio…' : 'Salva bozza' }}
+      </button>
+    </header>
+
+    <div class="bpmn-page__workspace" [attr.aria-busy]="loading">
+      <div #editorHost class="bpmn-page__editor" aria-label="Editor diagrammi BPMN"></div>
+
+      <div *ngIf="loading && !errorMessage" class="bpmn-page__status" role="status">
+        Caricamento dell’editor BPMN…
+      </div>
+      <div *ngIf="errorMessage" class="bpmn-page__error" role="alert">
+        {{ errorMessage }}
+      </div>
     </div>
-  </div>
+  </ng-container>
 </main>
