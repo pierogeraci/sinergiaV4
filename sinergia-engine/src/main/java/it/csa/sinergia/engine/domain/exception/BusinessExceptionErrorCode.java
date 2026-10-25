@@ -496,4 +496,14 @@ public interface BusinessExceptionErrorCode {
      */
     String BUSINESS_RULE_VIOLATION_HIERARCHY_CONTENT_NOT_REMOVABLE_ERROR_CODE = "BUSINESS_RULE_VIOLATION_HIERARCHY_CONTENT_NOT_REMOVABLE";
 
+    /** Processi BPMN: chiave del processo non valida. */
+    String BPMN_PROCESS_KEY_INVALID_ERROR_CODE = "BPMN_PROCESS_KEY_INVALID";
+    /** Processi BPMN: esiste già una bozza per lo stesso processo. */
+    String BPMN_PROCESS_DRAFT_ALREADY_EXISTS_ERROR_CODE = "BPMN_PROCESS_DRAFT_ALREADY_EXISTS";
+    /** Processi BPMN: la bozza è stata modificata da qualcun altro (revisione diversa). */
+    String BPMN_PROCESS_DRAFT_REVISION_CONFLICT_ERROR_CODE = "BPMN_PROCESS_DRAFT_REVISION_CONFLICT";
+    /** Processi BPMN: transizione di stato non consentita per la versione. */
+    String BPMN_PROCESS_INVALID_STATE_ERROR_CODE = "BPMN_PROCESS_INVALID_STATE";
+    /** Processi BPMN: versione non trovata. */
+    String BPMN_PROCESS_VERSION_NOT_FOUND_ERROR_CODE = "BPMN_PROCESS_VERSION_NOT_FOUND";
 }

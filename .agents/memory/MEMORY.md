@@ -127,3 +127,4 @@
 - [PDF manuali e pacchetto Rocky](pdf-manuali-e-pacchetto-aggiornamento.md) — generatore PDF generico, sequenza build/ZIP di aggiornamento, quirk JDK11/entity.
 - [Editor BPMN standalone](editor-bpmn-standalone.md) — 10.1.0 scelto; drools:dg, <error> duplicati, handler mancanti: deploy OK ma avvio 500.
 - [Persistenza istanze KIE](kie-instances-h2.md) — Replit: PostgreSQL sinergia_jbpm, niente DDL all'avvio, timer su file legati al DB; Rocky ancora H2 (dedotto).
+- [Archivio processi BPMN](bpmn-archive-versioning.md) — bozza senza numero, numerazione al claim con findAndModify condizionali; FAILED non riusa il numero.
