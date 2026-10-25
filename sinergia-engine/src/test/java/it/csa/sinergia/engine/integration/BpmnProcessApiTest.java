@@ -54,7 +54,8 @@ class BpmnProcessApiTest {
         when(security.getRealmNameFromToken()).thenReturn("tenant_a");
         when(security.getUsernameFromToken()).thenReturn("admin");
         guard = mock(AdminAccessGuard.class);
-        http = MockMvcBuilders.standaloneSetup(new BpmnProcessController(new BpmnProcessService(repo), mock(BpmnPublicationUseCase.class), security, guard))
+        http = MockMvcBuilders.standaloneSetup(new BpmnProcessController(new BpmnProcessService(repo), mock(BpmnPublicationUseCase.class),
+                mock(it.csa.sinergia.engine.application.inputport.BpmnUnpublicationUseCase.class), security, guard))
                 .setControllerAdvice(new CommonExceptionHandler()).build();
     }
 
@@ -175,14 +176,16 @@ class BpmnProcessApiTest {
                 .andExpect(jsonPath("$.validationIssues[0].code").value("UNSUPPORTED_ELEMENT"))
                 .andExpect(jsonPath("$.validationIssues[0].elementId").value("nested-service"))
                 .andExpect(jsonPath("$.validationIssues[0].params.type").value("serviceTask"))
-                .andExpect(jsonPath("$.bpmn").value(org.hamcrest.Matchers.containsString("<bpmn2:serviceTask id='nested-service'/>")))
+                // Il processo prende la chiave come id: il testo viene riscritto (virgolette doppie).
+                .andExpect(jsonPath("$.bpmn").value(org.hamcrest.Matchers.containsString("<bpmn2:serviceTask id=\"nested-service\"/>")))
+                .andExpect(jsonPath("$.bpmn").value(org.hamcrest.Matchers.containsString("id=\"unsupported-first\"")))
                 .andReturn().getResponse().getContentAsString();
         var mapper = new com.fasterxml.jackson.databind.ObjectMapper();
         String id = mapper.readTree(createdResponse).get("id").asText();
 
         http.perform(get("/api/bpmn-process/" + id)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.validationIssues[0].elementId").value("nested-service"))
-                .andExpect(jsonPath("$.bpmn").value(org.hamcrest.Matchers.containsString("id='nested-service'")));
+                .andExpect(jsonPath("$.bpmn").value(org.hamcrest.Matchers.containsString("id=\"nested-service\"")));
 
         String updatedXml = "<bpmn2:definitions xmlns:bpmn2='http://www.omg.org/spec/BPMN/20100524/MODEL'>"
                 + "<bpmn2:process id='p'><bpmn2:subProcess id='nested'>"

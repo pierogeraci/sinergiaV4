@@ -48,4 +48,10 @@ public interface BpmnProcessRepository {
     List<BpmnProcessVersion> findStalePublishing(String databaseName, java.util.Date olderThan);
 
     Optional<BpmnProcessVersion> findLatestPublished(String databaseName, String processKey);
+
+    /**
+     * Pubblicata -> ritirata, da chiamare solo dopo aver rimosso il container da KIE. Il container resta
+     * registrato sulla versione come storico. {@code BPMN_PROCESS_INVALID_STATE} se non è pubblicata.
+     */
+    BpmnProcessVersion markUnpublished(String databaseName, String id, String user);
 }

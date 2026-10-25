@@ -9,6 +9,7 @@ import it.csa.sinergia.engine.domain.model.BpmnProcessSummary;
 import it.csa.sinergia.engine.domain.model.BpmnProcessVersion;
 import it.csa.sinergia.engine.domain.model.BpmnProcessVersion.Status;
 import it.csa.sinergia.engine.domain.service.bpmn.BpmnGatewayNormalizer;
+import it.csa.sinergia.engine.domain.service.bpmn.BpmnProcessIdentity;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -68,7 +69,8 @@ public class BpmnProcessService implements BpmnProcessUseCase {
             // Il contenuto per l'editor è sempre normalizzato (l'editor perde il default dei gateway se manca drools:dg).
             // Una bozza già salvata non cambia: la normalizzazione non è persistita finché l'utente non salva.
             try {
-                var normalized = BpmnGatewayNormalizer.normalize(version.getBpmn());
+                var normalized = BpmnGatewayNormalizer.normalize(
+                        BpmnProcessIdentity.apply(version.getBpmn(), version.getProcessKey(), version.getName()));
                 version.setBpmn(normalized.bpmn());
                 version.setValidationIssues(new ArrayList<>(normalized.issues()));
             } catch (BpmnGatewayNormalizer.InvalidXmlException e) {
@@ -81,7 +83,8 @@ public class BpmnProcessService implements BpmnProcessUseCase {
     @Override
     public BpmnProcessVersion createDraft(String tenantId, String processKey, String name, String bpmn, String user) {
         requireSize(bpmn);
-        var normalized = normalize(bpmn);
+        BpmnProcessVersion.requireValidProcessKey(processKey);
+        var normalized = normalize(bpmn, processKey, name == null || name.isBlank() ? processKey : name);
         return repository.createDraft(tenantId, processKey, name, normalized.bpmn(), normalized.issues(), user);
     }
 
@@ -90,14 +93,17 @@ public class BpmnProcessService implements BpmnProcessUseCase {
                                         String svg, String user) {
         requireSize(bpmn);
         requireSize(svg);
-        var normalized = normalize(bpmn);
+        BpmnProcessVersion draft = repository.findById(tenantId, id).orElseThrow(() -> new ResourceNotFoundBusinessException(
+                "Versione del processo non trovata", BusinessExceptionErrorCode.BPMN_PROCESS_VERSION_NOT_FOUND_ERROR_CODE));
+        var normalized = normalize(bpmn, draft.getProcessKey(), name == null || name.isBlank() ? draft.getName() : name);
         return repository.saveDraft(tenantId, id, expectedRevision, name, normalized.bpmn(), svg, normalized.issues(), user);
     }
 
-    private static BpmnGatewayNormalizer.Result normalize(String bpmn) {
+    /** Normalizza i gateway e allinea id e nome del processo a chiave e nome scelti nell'Admin. */
+    private static BpmnGatewayNormalizer.Result normalize(String bpmn, String processKey, String name) {
         if (bpmn == null || bpmn.isBlank()) throw new IllegalArgumentException("bpmn obbligatorio");
         try {
-            return BpmnGatewayNormalizer.normalize(bpmn);
+            return BpmnGatewayNormalizer.normalize(BpmnProcessIdentity.apply(bpmn, processKey, name));
         } catch (BpmnGatewayNormalizer.InvalidXmlException e) {
             throw new BusinessRuleViolationException("Il BPMN non è XML valido",
                     BusinessExceptionErrorCode.BPMN_PROCESS_XML_INVALID_ERROR_CODE);

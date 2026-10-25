@@ -516,4 +516,10 @@ public interface BusinessExceptionErrorCode {
     String BPMN_PACKAGE_ENTRY_NOT_FOUND_ERROR_CODE = "BPMN_PACKAGE_ENTRY_NOT_FOUND";
     /** Processi BPMN: il pacchetto già pubblicato non è leggibile o contiene un BPMN non valido. */
     String BPMN_PACKAGE_UNREADABLE_ERROR_CODE = "BPMN_PACKAGE_UNREADABLE";
+    /** Processi BPMN: la versione è usata dal workflow di un'entità corrente e non può essere ritirata. */
+    String BPMN_PROCESS_IN_USE_ERROR_CODE = "BPMN_PROCESS_IN_USE";
+    /** Processi BPMN: la versione ha istanze di workflow attive o sospese e non può essere ritirata. */
+    String BPMN_PROCESS_HAS_ACTIVE_INSTANCES_ERROR_CODE = "BPMN_PROCESS_HAS_ACTIVE_INSTANCES";
+    /** Processi BPMN: il server dei workflow non ha rimosso il container. */
+    String BPMN_PROCESS_UNPUBLISH_FAILED_ERROR_CODE = "BPMN_PROCESS_UNPUBLISH_FAILED";
 }

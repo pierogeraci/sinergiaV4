@@ -1145,7 +1145,7 @@
     "FAILED_GENERATE_FILE_CONTENT_ERROR_CODE": "FAILED_GENERATE_FILE_CONTENT",
     "FAILED_READ_FILE_CONTENT_ERROR_CODE": "FAILED_READ_FILE_CONTENT",
     "INVALID_STATUS_TRANSITION_ERROR_CODE": "INVALID_STATUS_TRANSITION_ERROR_CODE",
-    "BPMN_PROCESS_KEY_INVALID": "La chiave del processo non è valida: inizia con una lettera e usa solo lettere, numeri, punto, trattino e underscore (max 100)",
+    "BPMN_PROCESS_KEY_INVALID": "La chiave del processo non è valida: inizia con una lettera e usa solo lettere, numeri, punto, trattino e underscore, senza punti doppi o finali (max 100)",
     "BPMN_PROCESS_DRAFT_ALREADY_EXISTS": "Esiste già una bozza per questo processo",
     "BPMN_PROCESS_DRAFT_REVISION_CONFLICT": "La bozza è stata modificata da un altro utente: riapri il processo per ottenere l'ultima revisione",
     "BPMN_PROCESS_INVALID_STATE": "Operazione non consentita nello stato attuale della versione",
@@ -1158,7 +1158,11 @@
     "BPMN_PACKAGE_UNREADABLE": "Il pacchetto pubblicato non è leggibile",
     "BPMN_PROCESS_PUBLISHED": "Il processo è stato pubblicato",
     "BPMN_PUBLICATION_STATUS_UNKNOWN": "Esito della pubblicazione non ancora disponibile: controllare lo stato nell'elenco dei processi",
-    "BPMN_PROCESS_UNSUPPORTED_ELEMENTS": "Correggere gli errori di validazione del diagramma prima di pubblicare"
+    "BPMN_PROCESS_UNSUPPORTED_ELEMENTS": "Correggere gli errori di validazione del diagramma prima di pubblicare",
+    "BPMN_PROCESS_IN_USE": "La versione è usata dal workflow di un'entità: scollegala prima di ritirarla",
+    "BPMN_PROCESS_HAS_ACTIVE_INSTANCES": "La versione ha istanze di workflow attive: non può essere ritirata",
+    "BPMN_PROCESS_UNPUBLISH_FAILED": "Il server dei workflow non ha rimosso il container: la versione resta pubblicata",
+    "BPMN_PROCESS_UNPUBLISHED": "La versione è stata ritirata dalla pubblicazione"
   },
   "bpmn": {
     "issues": {
@@ -1197,7 +1201,7 @@
       "keyPlaceholder": "es. approvazione.ordini",
       "namePlaceholder": "Nome mostrato nell’elenco",
       "createOpenEditor": "Crea e apri editor",
-      "invalidKey": "La chiave inizia con una lettera e usa solo lettere, numeri, punto, trattino e underscore.",
+      "invalidKey": "La chiave inizia con una lettera e usa solo lettere, numeri, punto, trattino e underscore, senza punti doppi o finali. Diventa l’identificativo della definizione nei workflow delle entità.",
       "loadingProcesses": "Caricamento dei processi…",
       "emptyProcesses": "Nessun processo presente.",
       "status": {
@@ -1207,7 +1211,8 @@
         "publishing": "In pubblicazione",
         "failed": "Pubblicazione fallita",
         "none": "—",
-        "revision": "revisione"
+        "revision": "revisione",
+        "unpublished": "Ritirata"
       },
       "latestVersion": "Ultima versione",
       "publishedVersion": "Pubblicata",
@@ -1248,7 +1253,19 @@
         "hostUnavailable": "Il contenitore dell’editor non è disponibile.",
         "apiMissing": "Il pacchetto caricato non espone l’API BPMN prevista.",
         "resourceUnavailable": "La risorsa dell’editor non è raggiungibile."
-      }
+      },
+      "versions": "Versioni",
+      "hideVersions": "Nascondi versioni",
+      "loadingVersions": "Caricamento delle versioni…",
+      "version": "Versione",
+      "container": "Container",
+      "publishedOn": "Pubblicata il",
+      "unpublish": "Ritira dalla pubblicazione",
+      "unpublishing": "Ritiro…",
+      "confirmUnpublish": "Ritirare dalla pubblicazione la versione {{version}}? Il container {{container}} verrà rimosso dal server dei workflow e la versione non sarà più selezionabile nei workflow delle entità. Il numero di versione non verrà riusato.",
+      "unpublishBlocked": "La versione {{version}} non può essere ritirata perché è in uso:",
+      "usedByEntity": "entità «{{entity}}», workflow «{{workflow}}»",
+      "activeInstances": "{{count}} istanze di workflow attive o sospese su questa versione"
     }
   }
 }

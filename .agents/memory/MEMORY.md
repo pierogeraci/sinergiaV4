@@ -128,4 +128,4 @@
 - [Editor BPMN standalone](editor-bpmn-standalone.md) — 10.1.0 scelto; drools:dg, <error> duplicati, handler mancanti: deploy OK ma avvio 500.
 - [Persistenza istanze KIE](kie-instances-h2.md) — Replit: PostgreSQL sinergia_jbpm, niente DDL all'avvio, timer su file legati al DB; Rocky ancora H2 (dedotto).
 - [Archivio processi BPMN](bpmn-archive-versioning.md) — bozza senza numero, numerazione al claim con findAndModify condizionali; FAILED non riusa il numero.
-- [Pubblicazione BPMN verificata](bpmn-publication-verification.md) — PUBLISHED solo con container STARTED + istanza di prova pulita; collaudo su KIE locale con KIE_TEST_URL.
+- [Pubblicazione BPMN verificata](bpmn-publication-verification.md) — PUBLISHED solo con verifiche KIE; id processo = chiave; ritiro bloccato da entità correnti o istanze attive.

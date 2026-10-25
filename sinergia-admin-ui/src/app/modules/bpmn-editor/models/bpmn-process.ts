@@ -1,4 +1,4 @@
-export type BpmnVersionStatus = 'DRAFT' | 'PUBLISHING' | 'PUBLISHED' | 'FAILED';
+export type BpmnVersionStatus = 'DRAFT' | 'PUBLISHING' | 'PUBLISHED' | 'FAILED' | 'UNPUBLISHED';
 
 export interface IBpmnIssue {
   code: string;
@@ -31,6 +31,25 @@ export interface IBpmnProcessVersion {
   containerId?: string | null;
   failureCode?: string | null;
   failureDetail?: string | null;
+  publishedDate?: string | null;
+  unpublishedDate?: string | null;
+  unpublishedUser?: string | null;
+}
+
+/** Workflow di un'entità corrente che usa il container di una versione pubblicata. */
+export interface IBpmnEntityWorkflowReference {
+  entityId: string;
+  entityName: string;
+  entityLabel?: string | null;
+  workflowName: string;
+}
+
+/** Chi usa una versione pubblicata: se qualcosa la usa non può essere ritirata. */
+export interface IBpmnProcessUsage {
+  containerId: string;
+  containerPresent: boolean;
+  activeInstances: number;
+  entityWorkflows: IBpmnEntityWorkflowReference[];
 }
 
 export interface IBpmnPackageProcess {

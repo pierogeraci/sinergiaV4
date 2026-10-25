@@ -380,6 +380,42 @@ copre timeout, container mai avviato, processo assente, istanza non rimossa, rip
   riconfigurate nell'Admin con il nuovo container e processo.
 * Le istanze già aperte continuano sul loro container: non migrano alla nuova versione.
 
+### Identità del processo
+
+L'editor crea i processi nuovi con `id="default"` e `name="default"`: con quell'id ogni processo
+pubblicato compariva come «default» nella tendina «Definizione» del workflow dell'entità. Ora
+l'engine allinea l'identità del processo alla bozza (`BpmnProcessIdentity`):
+
+* `id` del `<process>` = chiave del processo (`processKey`), `name` = nome della bozza;
+* i riferimenti al vecchio id (`processRef` del pool, `bpmnElement` del diagramma, `elementRef`)
+  vengono riscritti; l'id dello scenario di simulazione (`bpsim:Scenario`) non viene toccato;
+* l'allineamento avviene alla creazione e al salvataggio della bozza, alla lettura di una bozza e
+  prima di costruire il KJAR. Un testo già allineato resta invariato.
+
+Per questo la chiave non può finire con un punto né contenere due punti di seguito (stessa regola
+nell'Admin e nell'engine). Le versioni pubblicate prima di questa modifica restano con id `default`:
+per avere la definizione con il nome reale serve una nuova bozza pubblicata.
+
+### Ritiro dalla pubblicazione
+
+`GET /api/bpmn-process/{id}/usage` restituisce, per una versione `PUBLISHED`, i workflow delle entità
+correnti che usano il suo container e il numero di istanze KIE attive o sospese.
+`POST /api/bpmn-process/{id}/unpublish` ritira la versione:
+
+* rifiutato con `BPMN_PROCESS_IN_USE` se un workflow non chiuso di un'entità corrente
+  (`latestVersion=true`, `endDate` nullo) punta al container; le versioni ritirate delle entità non bloccano;
+* rifiutato con `BPMN_PROCESS_HAS_ACTIVE_INSTANCES` se su KIE ci sono istanze attive o sospese;
+* altrimenti il container viene rimosso e l'assenza riletta da KIE (`BPMN_PROCESS_UNPUBLISH_FAILED` se
+  resta); la versione passa a `UNPUBLISHED` con data e utente. Container già assente: si allinea solo lo stato;
+* `containerId` e artefatto Maven restano come storico; il numero di versione non viene riusato.
+  Una ripetizione su una versione già ritirata restituisce lo stato senza toccare KIE.
+
+Nell'Admin il pulsante «Versioni» dell'elenco mostra le versioni numerate; per quelle pubblicate
+«Ritira dalla pubblicazione» legge prima l'uso: se la versione è in uso elenca entità, workflow e
+istanze attive, altrimenti chiede conferma. Collaudo (25/10/2026): `BpmnUnpublicationServiceTest`,
+`BpmnProcessIdentityTest` e, sul KIE locale, `BpmnPublicationKieTest` (ritiro reale del container
+di prova, chiave con trattini come id di processo).
+
 ## Come ripetere la prova
 
 Gli strumenti richiedono Python con Playwright e il Chromium di sistema

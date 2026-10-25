@@ -22,7 +22,9 @@ import java.util.regex.Pattern;
 public class BpmnProcessVersion {
 
     public enum Status {
-        DRAFT, PUBLISHING, PUBLISHED, FAILED
+        DRAFT, PUBLISHING, PUBLISHED, FAILED,
+        /** Pubblicata e poi ritirata: il container è stato rimosso da KIE, il numero di versione resta usato. */
+        UNPUBLISHED
     }
 
     public enum IssueSeverity {
@@ -63,9 +65,14 @@ public class BpmnProcessVersion {
     private String modificationUser;
     private Date modificationDate;
     private Date publishedDate;
+    /** Valorizzati quando la versione viene ritirata dalla pubblicazione. */
+    private Date unpublishedDate;
+    private String unpublishedUser;
 
     public static String requireValidProcessKey(String processKey) {
-        if (processKey == null || !PROCESS_KEY.matcher(processKey).matches()) {
+        // La chiave diventa l'id del processo BPMN e il nome del suo file nel KJAR: niente punti finali o doppi.
+        if (processKey == null || !PROCESS_KEY.matcher(processKey).matches()
+                || processKey.endsWith(".") || processKey.contains("..")) {
             throw new BusinessRuleViolationException("Chiave del processo non valida",
                     BusinessExceptionErrorCode.BPMN_PROCESS_KEY_INVALID_ERROR_CODE);
         }

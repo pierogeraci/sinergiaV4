@@ -51,7 +51,8 @@
           </tr>
         </thead>
         <tbody>
-          <tr *ngFor="let p of processes">
+          <ng-container *ngFor="let p of processes">
+          <tr>
             <td>{{ p.name }}</td>
             <td><code>{{ p.processKey }}</code></td>
             <td>{{ statusLabel(p) | translate }}
@@ -60,11 +61,67 @@
             <td>{{ p.latestVersion ?? '—' }}</td>
             <td>{{ p.latestPublishedVersion ?? '—' }}</td>
             <td class="bpmn-list__actions">
+              <button type="button" class="bpmn-btn" *ngIf="p.latestVersion"
+                      [attr.aria-expanded]="expandedKey === p.processKey" (click)="toggleVersions(p)">
+                {{ (expandedKey === p.processKey ? 'bpmn.ui.hideVersions' : 'bpmn.ui.versions') | translate }}
+              </button>
               <button type="button" class="bpmn-btn" (click)="openProcess(p)">
                 {{ (p.draftId ? 'bpmn.ui.openDraft' : 'bpmn.ui.edit') | translate }}
               </button>
             </td>
           </tr>
+          <tr *ngIf="expandedKey === p.processKey" class="bpmn-versions">
+            <td colspan="6">
+              <p *ngIf="versionsLoading" role="status">{{ 'bpmn.ui.loadingVersions' | translate }}</p>
+              <table *ngIf="!versionsLoading && versionRows.length > 0">
+                <thead>
+                  <tr>
+                    <th>{{ 'bpmn.ui.version' | translate }}</th>
+                    <th>{{ 'bpmn.ui.status.heading' | translate }}</th>
+                    <th>{{ 'bpmn.ui.container' | translate }}</th>
+                    <th>{{ 'bpmn.ui.publishedOn' | translate }}</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <ng-container *ngFor="let v of versionRows">
+                  <tr>
+                    <td>{{ v.version }}</td>
+                    <td>{{ versionStatusLabel(v) | translate }}
+                      <span *ngIf="v.status === 'UNPUBLISHED' && v.unpublishedDate">
+                        ({{ v.unpublishedDate | date: 'dd/MM/yyyy HH:mm' }})</span>
+                    </td>
+                    <td><code *ngIf="v.containerId">{{ v.containerId }}</code><span *ngIf="!v.containerId">—</span></td>
+                    <td>{{ v.publishedDate ? (v.publishedDate | date: 'dd/MM/yyyy HH:mm') : '—' }}</td>
+                    <td class="bpmn-list__actions">
+                      <button type="button" class="bpmn-btn bpmn-btn--danger" *ngIf="v.status === 'PUBLISHED'"
+                              [disabled]="!!unpublishingId" (click)="unpublish(v)">
+                        {{ (unpublishingId === v.id ? 'bpmn.ui.unpublishing' : 'bpmn.ui.unpublish') | translate }}
+                      </button>
+                    </td>
+                  </tr>
+                  <tr *ngIf="blockedUsage?.id === v.id">
+                    <td colspan="5">
+                      <div class="bpmn-panel bpmn-panel--warn" role="alert">
+                        <strong>{{ 'bpmn.ui.unpublishBlocked' | translate: {version: v.version} }}</strong>
+                        <ul *ngIf="blockedUsage!.usage.entityWorkflows.length > 0" class="bpmn-usage">
+                          <li *ngFor="let w of blockedUsage!.usage.entityWorkflows">
+                            {{ 'bpmn.ui.usedByEntity' | translate: {entity: w.entityLabel || w.entityName, workflow: w.workflowName} }}
+                            <code>{{ w.entityName }}</code>
+                          </li>
+                        </ul>
+                        <div *ngIf="blockedUsage!.usage.activeInstances > 0">
+                          {{ 'bpmn.ui.activeInstances' | translate: {count: blockedUsage!.usage.activeInstances} }}
+                        </div>
+                      </div>
+                    </td>
+                  </tr>
+                  </ng-container>
+                </tbody>
+              </table>
+            </td>
+          </tr>
+          </ng-container>
         </tbody>
       </table>
     </div>

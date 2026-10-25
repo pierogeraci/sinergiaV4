@@ -168,6 +168,39 @@ app-widget-header {
 
 .bpmn-list__actions {
   text-align: right !important;
+  white-space: nowrap;
+}
+
+.bpmn-list__actions .bpmn-btn + .bpmn-btn {
+  margin-left: 8px;
+}
+
+.bpmn-btn--danger {
+  border-color: #c0392b;
+  color: #a12622;
+}
+
+.bpmn-versions > td {
+  padding: 4px 14px 14px 32px;
+  background: #f7f9fb;
+}
+
+.bpmn-versions table {
+  font-size: 13px;
+}
+
+.bpmn-versions th,
+.bpmn-versions td {
+  padding: 6px 10px;
+}
+
+.bpmn-versions p {
+  padding: 8px 0;
+}
+
+.bpmn-usage {
+  margin: 6px 0 0;
+  padding-left: 18px;
 }
 
 .bpmn-page__title {

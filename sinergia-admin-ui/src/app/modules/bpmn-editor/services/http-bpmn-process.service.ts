@@ -4,7 +4,9 @@ import { catchError, Observable, throwError } from 'rxjs';
 
 import { EnvironmentService } from '../../shared/services/environment.service';
 import { SnackbarService } from '../../shared/components/widget-snackbar/services/snackbar.service';
-import { IBpmnDraftRequest, IBpmnPackageContent, IBpmnPackageProcess, IBpmnProcessSummary, IBpmnProcessVersion } from '../models/bpmn-process';
+import {
+  IBpmnDraftRequest, IBpmnPackageContent, IBpmnPackageProcess, IBpmnProcessSummary, IBpmnProcessUsage, IBpmnProcessVersion
+} from '../models/bpmn-process';
 
 /** Chiamate alle API admin dei processi BPMN di sinergia-engine. Gli errori arrivano come codice e sono mostrati tradotti. */
 @Injectable({ providedIn: 'root' })
@@ -59,6 +61,17 @@ export class HttpBpmnProcessService {
    */
   publish(id: string): Observable<IBpmnProcessVersion> {
     return this._http.post<IBpmnProcessVersion>(this.url(`/${encodeURIComponent(id)}/publish`), null);
+  }
+
+  /** Workflow di entità correnti e istanze attive che usano una versione pubblicata. */
+  usage(id: string): Observable<IBpmnProcessUsage> {
+    return this._http.get<IBpmnProcessUsage>(this.url(`/${encodeURIComponent(id)}/usage`)).pipe(this.handle());
+  }
+
+  /** Ritira una versione pubblicata (rimuove il container dal server dei workflow). */
+  unpublish(id: string): Observable<IBpmnProcessVersion> {
+    return this._http.post<IBpmnProcessVersion>(this.url(`/${encodeURIComponent(id)}/unpublish`), null)
+      .pipe(this.handle());
   }
 
   /** Processi contenuti nel pacchetto già pubblicato (sinergia-workflows). */

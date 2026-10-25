@@ -251,7 +251,8 @@ public class BpmnPublicationServiceTest {
 
         public void disposeContainer(String t, String id) {
             calls.add("dispose");
-            if (createCount > 0 && containers.remove(id) != null && uninterruptibleCreateMillis > 0) calls.add("dispose-late");
+            boolean removed = containers.remove(id) != null;
+            if (createCount > 0 && removed && uninterruptibleCreateMillis > 0) calls.add("dispose-late");
         }
 
         public Optional<ProcessInfo> findProcess(String t, String c, String p) {
@@ -342,11 +343,21 @@ public class BpmnPublicationServiceTest {
 
         public Optional<BpmnProcessVersion> findLatestPublished(String db, String key) { return Optional.empty(); }
 
+        public synchronized BpmnProcessVersion markUnpublished(String db, String id, String user) {
+            var v = byId.get(id);
+            if (v.getStatus() != Status.PUBLISHED) {
+                throw new BusinessRuleViolationException("stato " + v.getStatus(), "BPMN_PROCESS_INVALID_STATE");
+            }
+            v.setStatus(Status.UNPUBLISHED);
+            v.setUnpublishedUser(user);
+            return copy(v);
+        }
+
         BpmnProcessVersion copy(BpmnProcessVersion v) {
             var c = new BpmnProcessVersion();
             c.setId(v.getId()); c.setProcessKey(v.getProcessKey()); c.setName(v.getName()); c.setBpmn(v.getBpmn());
             c.setSvg(v.getSvg()); c.setStatus(v.getStatus()); c.setVersion(v.getVersion());
-            c.setContainerId(v.getContainerId()); c.setFailureCode(v.getFailureCode()); c.setFailureDetail(v.getFailureDetail());
+            c.setContainerId(v.getContainerId()); c.setUnpublishedUser(v.getUnpublishedUser()); c.setFailureCode(v.getFailureCode()); c.setFailureDetail(v.getFailureDetail());
             return c;
         }
     }

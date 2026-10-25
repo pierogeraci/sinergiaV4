@@ -122,6 +122,8 @@ HTML generato: aggiornare il Markdown e rigenerare entrambi i formati prima di p
 <li><a href="#requisiti-per-le-fasi-successive">Requisiti per le fasi successive</a></li>
 <li><a href="#pubblicazione-verificata-engine">Pubblicazione verificata (engine)</a></li>
 <li><a href="#dopo-la-pubblicazione-b6">Dopo la pubblicazione (B6)</a></li>
+<li><a href="#identità-del-processo">Identità del processo</a></li>
+<li><a href="#ritiro-dalla-pubblicazione">Ritiro dalla pubblicazione</a></li>
 <li><a href="#come-ripetere-la-prova">Come ripetere la prova</a></li>
 <li><a href="#limiti-della-prova">Limiti della prova</a></li></ul></details>
 <article><h1 id="prova-di-compatibilità-delleditor-bpmn-fase-0">Prova di compatibilità dell'editor BPMN (Fase 0)</h1>
@@ -589,6 +591,38 @@ copre timeout, container mai avviato, processo assente, istanza non rimossa, rip
   riconfigurate nell'Admin con il nuovo container e processo.</li>
 <li>Le istanze già aperte continuano sul loro container: non migrano alla nuova versione.</li>
 </ul>
+<h3 id="identità-del-processo">Identità del processo</h3>
+<p>L'editor crea i processi nuovi con <code>id="default"</code> e <code>name="default"</code>: con quell'id ogni processo
+pubblicato compariva come «default» nella tendina «Definizione» del workflow dell'entità. Ora
+l'engine allinea l'identità del processo alla bozza (<code>BpmnProcessIdentity</code>):</p>
+<ul>
+<li><code>id</code> del <code>&lt;process&gt;</code> = chiave del processo (<code>processKey</code>), <code>name</code> = nome della bozza;</li>
+<li>i riferimenti al vecchio id (<code>processRef</code> del pool, <code>bpmnElement</code> del diagramma, <code>elementRef</code>)
+  vengono riscritti; l'id dello scenario di simulazione (<code>bpsim:Scenario</code>) non viene toccato;</li>
+<li>l'allineamento avviene alla creazione e al salvataggio della bozza, alla lettura di una bozza e
+  prima di costruire il KJAR. Un testo già allineato resta invariato.</li>
+</ul>
+<p>Per questo la chiave non può finire con un punto né contenere due punti di seguito (stessa regola
+nell'Admin e nell'engine). Le versioni pubblicate prima di questa modifica restano con id <code>default</code>:
+per avere la definizione con il nome reale serve una nuova bozza pubblicata.</p>
+<h3 id="ritiro-dalla-pubblicazione">Ritiro dalla pubblicazione</h3>
+<p><code>GET /api/bpmn-process/{id}/usage</code> restituisce, per una versione <code>PUBLISHED</code>, i workflow delle entità
+correnti che usano il suo container e il numero di istanze KIE attive o sospese.
+<code>POST /api/bpmn-process/{id}/unpublish</code> ritira la versione:</p>
+<ul>
+<li>rifiutato con <code>BPMN_PROCESS_IN_USE</code> se un workflow non chiuso di un'entità corrente
+  (<code>latestVersion=true</code>, <code>endDate</code> nullo) punta al container; le versioni ritirate delle entità non bloccano;</li>
+<li>rifiutato con <code>BPMN_PROCESS_HAS_ACTIVE_INSTANCES</code> se su KIE ci sono istanze attive o sospese;</li>
+<li>altrimenti il container viene rimosso e l'assenza riletta da KIE (<code>BPMN_PROCESS_UNPUBLISH_FAILED</code> se
+  resta); la versione passa a <code>UNPUBLISHED</code> con data e utente. Container già assente: si allinea solo lo stato;</li>
+<li><code>containerId</code> e artefatto Maven restano come storico; il numero di versione non viene riusato.
+  Una ripetizione su una versione già ritirata restituisce lo stato senza toccare KIE.</li>
+</ul>
+<p>Nell'Admin il pulsante «Versioni» dell'elenco mostra le versioni numerate; per quelle pubblicate
+«Ritira dalla pubblicazione» legge prima l'uso: se la versione è in uso elenca entità, workflow e
+istanze attive, altrimenti chiede conferma. Collaudo (25/10/2026): <code>BpmnUnpublicationServiceTest</code>,
+<code>BpmnProcessIdentityTest</code> e, sul KIE locale, <code>BpmnPublicationKieTest</code> (ritiro reale del container
+di prova, chiave con trattini come id di processo).</p>
 <h2 id="come-ripetere-la-prova">Come ripetere la prova</h2>
 <p>Gli strumenti richiedono Python con Playwright e il Chromium di sistema
 (<code>/repl/tools/bin/chromium</code>). Le credenziali KIE si leggono dall'ambiente

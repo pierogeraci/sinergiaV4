@@ -4,6 +4,8 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import it.csa.sinergia.engine.application.inputport.BpmnProcessUseCase;
 import it.csa.sinergia.engine.application.inputport.BpmnPublicationUseCase;
+import it.csa.sinergia.engine.application.inputport.BpmnUnpublicationUseCase;
+import it.csa.sinergia.engine.domain.model.BpmnProcessUsage;
 import it.csa.sinergia.engine.domain.model.BpmnProcessSummary;
 import it.csa.sinergia.engine.infrastructure.rest.data.request.admin.BpmnProcessDraftRequest;
 import it.csa.sinergia.engine.infrastructure.rest.data.response.admin.BpmnProcessVersionResponse;
@@ -28,6 +30,7 @@ public class BpmnProcessController {
 
     private final BpmnProcessUseCase useCase;
     private final BpmnPublicationUseCase publication;
+    private final BpmnUnpublicationUseCase unpublication;
     private final SecurityUtils securityUtils;
     private final AdminAccessGuard adminGuard;
 
@@ -101,6 +104,22 @@ public class BpmnProcessController {
     public ResponseEntity<BpmnProcessVersionResponse> publish(@PathVariable String id) {
         adminGuard.requireAdmin();
         return ResponseEntity.ok(BpmnProcessVersionResponse.from(publication.publish(
+                securityUtils.getRealmNameFromToken(), id, securityUtils.getUsernameFromToken())));
+    }
+
+    @GetMapping("/{id}/usage")
+    @Operation(summary = "Uso di una versione pubblicata: workflow di entità correnti che la usano e istanze attive su KIE")
+    public ResponseEntity<BpmnProcessUsage> usage(@PathVariable String id) {
+        adminGuard.requireAdmin();
+        return ResponseEntity.ok(unpublication.usage(securityUtils.getRealmNameFromToken(), id));
+    }
+
+    @PostMapping("/{id}/unpublish")
+    @Operation(summary = "Ritira una versione pubblicata rimuovendo il container da KIE. Rifiutato (409) se un workflow "
+            + "di un'entità corrente la usa (BPMN_PROCESS_IN_USE) o se ha istanze attive (BPMN_PROCESS_HAS_ACTIVE_INSTANCES)")
+    public ResponseEntity<BpmnProcessVersionResponse> unpublish(@PathVariable String id) {
+        adminGuard.requireAdmin();
+        return ResponseEntity.ok(BpmnProcessVersionResponse.from(unpublication.unpublish(
                 securityUtils.getRealmNameFromToken(), id, securityUtils.getUsernameFromToken())));
     }
 }

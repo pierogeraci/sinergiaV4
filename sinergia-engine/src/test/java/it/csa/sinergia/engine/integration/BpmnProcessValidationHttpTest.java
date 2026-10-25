@@ -61,7 +61,8 @@ class BpmnProcessValidationHttpTest {
         when(security.getUsernameFromToken()).thenReturn("admin");
         http = MockMvcBuilders.standaloneSetup(
                         new BpmnProcessController(new BpmnProcessService(repository),
-                                mock(it.csa.sinergia.engine.application.inputport.BpmnPublicationUseCase.class), security,
+                                mock(it.csa.sinergia.engine.application.inputport.BpmnPublicationUseCase.class),
+                                mock(it.csa.sinergia.engine.application.inputport.BpmnUnpublicationUseCase.class), security,
                                 mock(AdminAccessGuard.class)))
                 .setControllerAdvice(new CommonExceptionHandler())
                 .build();

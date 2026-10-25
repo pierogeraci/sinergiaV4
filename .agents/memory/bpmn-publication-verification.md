@@ -8,3 +8,12 @@ PUBLISHED solo con container riletto STARTED, processo a catalogo e istanza di p
 **How to apply:** ogni modifica ai passi di pubblicazione deve mantenere la pulizia anche per chiamate KIE che terminano dopo il timeout. Dettagli: sinergia-wiki/prova-compatibilita-editor-bpmn.md.
 
 Aperto su Rocky (rinviato dall'utente il 25/10/2026): l'installer non imposta `BPMN_MAVEN_REPOSITORY`, quindi l'engine scrive in `~/.m2` del suo utente mentre KIE legge `{root}/maven`; pubblicazione e importazione dal pacchetto falliranno finché non si allinea. Da verificare anche se i container pubblicati sopravvivono al riavvio di KIE gestito da Business Central.
+
+## Identità del processo e ritiro (25/10/2026)
+L'id del `<process>` è sempre la chiave della bozza e il name è il nome della bozza: l'editor crea `id="default"` e la tendina «Definizione» del workflow entità mostrerebbe «default» per tutti.
+**Why:** l'utente non poteva scegliere una definizione diversa da default; le versioni pubblicate prima della correzione restano «default» finché non si ripubblica da una nuova bozza.
+**How to apply:** chiavi senza "." finale né ".."; KIE accetta id con trattini (collaudato).
+
+Ritiro (UNPUBLISHED): bloccato solo da workflow non chiusi di entità correnti (latestVersion=true, endDate null) e da istanze KIE attive/sospese; containerId e artefatto restano, numero mai riusato.
+**Why:** scelta concordata; le versioni ritirate delle entità non devono impedire la pulizia.
+**How to apply:** nei collaudi usare solo l'endpoint usage o mock: i container reali `master.sinergia.processo_*` sono dati dell'utente.

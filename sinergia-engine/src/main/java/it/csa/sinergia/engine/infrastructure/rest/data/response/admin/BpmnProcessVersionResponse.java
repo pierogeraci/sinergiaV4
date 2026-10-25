@@ -23,12 +23,15 @@ public record BpmnProcessVersionResponse(
         Date creationDate,
         String modificationUser,
         Date modificationDate,
-        Date publishedDate) {
+        Date publishedDate,
+        Date unpublishedDate,
+        String unpublishedUser) {
 
     public static BpmnProcessVersionResponse from(BpmnProcessVersion v) {
         return new BpmnProcessVersionResponse(v.getId(), v.getProcessKey(), v.getName(), v.getStatus(), v.getVersion(),
                 v.getRevision(), v.getBpmn(), v.getSvg(), v.getValidationIssues(), v.getContainerId(),
                 v.getFailureCode(), v.getFailureDetail(), v.getCreationUser(), v.getCreationDate(),
-                v.getModificationUser(), v.getModificationDate(), v.getPublishedDate());
+                v.getModificationUser(), v.getModificationDate(), v.getPublishedDate(),
+                v.getUnpublishedDate(), v.getUnpublishedUser());
     }
 }

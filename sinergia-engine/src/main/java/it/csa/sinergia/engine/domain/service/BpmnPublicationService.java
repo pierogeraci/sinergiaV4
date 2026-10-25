@@ -10,6 +10,7 @@ import it.csa.sinergia.engine.domain.exception.ResourceNotFoundBusinessException
 import it.csa.sinergia.engine.domain.model.BpmnProcessVersion;
 import it.csa.sinergia.engine.domain.model.BpmnProcessVersion.Status;
 import it.csa.sinergia.engine.domain.service.bpmn.BpmnKjarBuilder;
+import it.csa.sinergia.engine.domain.service.bpmn.BpmnProcessIdentity;
 import it.csa.sinergia.engine.domain.service.bpmn.BpmnTestStartAnalyzer;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -97,7 +98,7 @@ public class BpmnPublicationService implements BpmnPublicationUseCase {
         BpmnProcessVersion current = repository.findById(tenantId, id).orElseThrow(() -> new ResourceNotFoundBusinessException(
                 "Versione del processo non trovata", BusinessExceptionErrorCode.BPMN_PROCESS_VERSION_NOT_FOUND_ERROR_CODE));
         switch (current.getStatus()) {
-            case PUBLISHED, FAILED -> {
+            case PUBLISHED, FAILED, UNPUBLISHED -> {
                 return stripContent(current);
             }
             case PUBLISHING -> throw new BusinessRuleViolationException("Pubblicazione già in corso",
@@ -184,7 +185,10 @@ public class BpmnPublicationService implements BpmnPublicationUseCase {
     private void execute(String tenant, BpmnProcessVersion v, String containerId, Run run) {
         BpmnKjarBuilder.BuildResult kjar;
         try {
-            kjar = new BpmnKjarBuilder().build(v.getBpmn(), v.getSvg(), GROUP_ID, artifactId(tenant, v), version(v));
+            // Bozze salvate prima dell'allineamento possono avere ancora id/nome «default»: il processo pubblicato
+            // ha sempre id = chiave e nome = nome della versione.
+            String bpmn = BpmnProcessIdentity.apply(v.getBpmn(), v.getProcessKey(), v.getName());
+            kjar = new BpmnKjarBuilder().build(bpmn, v.getSvg(), GROUP_ID, artifactId(tenant, v), version(v));
         } catch (BpmnKjarBuilder.BuildException e) {
             throw new StepFailure(FAILURE_BPMN_INVALID, "Il BPMN contiene errori bloccanti: "
                     + e.getIssues().stream().map(i -> i.code() + (i.elementId() == null ? "" : "@" + i.elementId()))

@@ -10,7 +10,9 @@ import { WidgetMainMenuComponent } from '../shared/components/widget-main-menu/w
 import { HttpBpmnProcessService } from './services/http-bpmn-process.service';
 import { SnackbarService } from '../shared/components/widget-snackbar/services/snackbar.service';
 import { I18nService } from '../shared/services/i18n.service';
-import { IBpmnIssue, IBpmnPackageProcess, IBpmnProcessSummary, IBpmnProcessVersion } from './models/bpmn-process';
+import {
+  IBpmnIssue, IBpmnPackageProcess, IBpmnProcessSummary, IBpmnProcessUsage, IBpmnProcessVersion
+} from './models/bpmn-process';
 
 interface BpmnEditorApi {
   close(): void;
@@ -41,6 +43,14 @@ export class BpmnEditorComponent implements OnInit, OnDestroy {
   showNewForm = false;
   newKey = '';
   newName = '';
+
+  // versioni del processo aperto nell'elenco, con il ritiro dalla pubblicazione
+  expandedKey: string | null = null;
+  versionRows: IBpmnProcessVersion[] = [];
+  versionsLoading = false;
+  /** Versione il cui ritiro è bloccato, con chi la usa. */
+  blockedUsage: { id: string; usage: IBpmnProcessUsage } | null = null;
+  unpublishingId: string | null = null;
 
   // processi del pacchetto già pubblicato, non ancora presenti nell'archivio
   packageProcesses: IBpmnPackageProcess[] = [];
@@ -116,6 +126,7 @@ export class BpmnEditorComponent implements OnInit, OnDestroy {
       case 'PUBLISHED': return 'bpmn.ui.status.published';
       case 'PUBLISHING': return 'bpmn.ui.status.publishing';
       case 'FAILED': return 'bpmn.ui.status.failed';
+      case 'UNPUBLISHED': return 'bpmn.ui.status.unpublished';
       default: return 'bpmn.ui.status.none';
     }
   }
@@ -130,8 +141,71 @@ export class BpmnEditorComponent implements OnInit, OnDestroy {
     this.newName = '';
   }
 
+  /** La chiave diventa l'id del processo BPMN: niente punti finali o doppi (stessa regola dell'engine). */
   get newFormValid(): boolean {
-    return /^[A-Za-z][A-Za-z0-9_.-]{0,99}$/.test(this.newKey.trim());
+    const key = this.newKey.trim();
+    return /^[A-Za-z][A-Za-z0-9_.-]{0,99}$/.test(key) && !key.endsWith('.') && !key.includes('..');
+  }
+
+  versionStatusLabel(v: IBpmnProcessVersion): string {
+    return this.statusLabel({ latestVersionStatus: v.status } as IBpmnProcessSummary);
+  }
+
+  toggleVersions(p: IBpmnProcessSummary): void {
+    if (this.expandedKey === p.processKey) {
+      this.expandedKey = null;
+      return;
+    }
+    this.expandedKey = p.processKey;
+    this.loadVersions(p.processKey);
+  }
+
+  private loadVersions(processKey: string): void {
+    this.versionsLoading = true;
+    this.versionRows = [];
+    this.blockedUsage = null;
+    this._http.versions(processKey).subscribe({
+      next: list => {
+        if (this.expandedKey !== processKey) return;
+        this.versionRows = list.filter(v => v.status !== 'DRAFT');
+        this.versionsLoading = false;
+        this._cdr.markForCheck();
+      },
+      error: () => { this.versionsLoading = false; this._cdr.markForCheck(); }
+    });
+  }
+
+  /**
+   * Ritira una versione pubblicata. Prima legge chi la usa: se un workflow di un'entità o un'istanza attiva
+   * la usa, il ritiro è bloccato e viene mostrato perché; altrimenti chiede conferma. Il server ripete i controlli.
+   */
+  async unpublish(v: IBpmnProcessVersion): Promise<void> {
+    if (this.unpublishingId || v.status !== 'PUBLISHED') return;
+    this.blockedUsage = null;
+    this.unpublishingId = v.id;
+    this._cdr.markForCheck();
+    try {
+      const usage = await firstValueFrom(this._http.usage(v.id));
+      if (usage.entityWorkflows.length > 0 || usage.activeInstances > 0) {
+        this.blockedUsage = { id: v.id, usage };
+        return;
+      }
+      if (!window.confirm(this._translate.instant('bpmn.ui.confirmUnpublish',
+        { version: v.version, container: v.containerId }))) return;
+      await firstValueFrom(this._http.unpublish(v.id));
+      this._snackbarSrv.viewNotice('done', 'BPMN_PROCESS_UNPUBLISHED');
+      const key = this.expandedKey;
+      this.reloadList();
+      if (key) {
+        this.expandedKey = key;
+        this.loadVersions(key);
+      }
+    } catch {
+      // errore già mostrato dal servizio
+    } finally {
+      this.unpublishingId = null;
+      this._cdr.markForCheck();
+    }
   }
 
   async createNew(): Promise<void> {

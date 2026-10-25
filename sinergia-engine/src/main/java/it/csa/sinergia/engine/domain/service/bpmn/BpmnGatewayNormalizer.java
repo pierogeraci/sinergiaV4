@@ -215,7 +215,7 @@ public final class BpmnGatewayNormalizer {
         return list;
     }
 
-    private static Document parse(String bpmn) {
+    static Document parse(String bpmn) {
         try {
             DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
             factory.setNamespaceAware(true);
@@ -229,7 +229,7 @@ public final class BpmnGatewayNormalizer {
         }
     }
 
-    private static String serialize(Document doc) {
+    static String serialize(Document doc) {
         try {
             var transformer = TransformerFactory.newInstance().newTransformer();
             transformer.setOutputProperty(OutputKeys.ENCODING, "UTF-8");

@@ -38,6 +38,8 @@ public class BpmnProcessVersionDocument {
     private String modificationUser;
     private Date modificationDate;
     private Date publishedDate;
+    private Date unpublishedDate;
+    private String unpublishedUser;
 
     @Data
     @NoArgsConstructor

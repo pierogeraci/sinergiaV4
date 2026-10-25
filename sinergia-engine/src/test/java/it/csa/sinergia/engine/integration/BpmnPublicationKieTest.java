@@ -53,18 +53,25 @@ class BpmnPublicationKieTest {
             var state = adapter.findContainer("tenant_a", published.getContainerId()).orElseThrow();
             assertTrue(state.started());
             assertEquals(0, adapter.countActiveInstances("tenant_a", published.getContainerId()));
-            var process = adapter.findProcess("tenant_a", published.getContainerId(), "sinergia.ProvaCompleta").orElseThrow();
+            var process = adapter.findProcess("tenant_a", published.getContainerId(), key).orElseThrow();
             assertTrue(process.variables().keySet().containsAll(List.of("esito", "responsabile", "itemId")), process.variables().toString());
 
             int containersBefore = containerCount(adapter, published.getContainerId());
             var again = service.publish("tenant_a", id, "admin");
             assertEquals(published.getContainerId(), again.getContainerId());
             assertEquals(containersBefore, containerCount(adapter, published.getContainerId()));
+
+            // Ritiro: nessun workflow di entità lo usa, nessuna istanza attiva -> container rimosso davvero.
+            var unpublication = new it.csa.sinergia.engine.domain.service.BpmnUnpublicationService(repo, adapter,
+                    (db, containerId) -> List.of());
+            assertTrue(unpublication.usage("tenant_a", id).unpublishable());
+            assertEquals(Status.UNPUBLISHED, unpublication.unpublish("tenant_a", id, "admin").getStatus());
+            assertFalse(adapter.containerExists("tenant_a", published.getContainerId()));
         } finally {
-            if (published.getContainerId() != null) {
+            if (published.getContainerId() != null && adapter.containerExists("tenant_a", published.getContainerId())) {
                 adapter.disposeContainer("tenant_a", published.getContainerId());
-                assertTrue(adapter.findContainer("tenant_a", published.getContainerId()).isEmpty());
             }
+            assertTrue(adapter.findContainer("tenant_a", published.getContainerId()).isEmpty());
         }
     }
 
