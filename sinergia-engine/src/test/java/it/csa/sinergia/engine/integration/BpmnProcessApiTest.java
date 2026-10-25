@@ -24,6 +24,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import java.net.ServerSocket;
 import java.nio.file.Path;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -103,6 +104,50 @@ class BpmnProcessApiTest {
         http.perform(get("/api/bpmn-process/" + id)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.bpmn").value(org.hamcrest.Matchers.containsString("drools:dg=\"_f2\"")))
                 .andExpect(jsonPath("$.validationIssues[0].elementId").value("_f1"));
+    }
+
+    @Test
+    void identicalErrorDefinitionsAreDeduplicatedWhenDraftIsCreated() throws Exception {
+        String xml = "<bpmn2:definitions xmlns:bpmn2='http://www.omg.org/spec/BPMN/20100524/MODEL'>"
+                + "<bpmn2:error id='ERR_APPROVAL' errorCode='ERR_APPROVAL'/>"
+                + "<bpmn2:error errorCode='ERR_APPROVAL' id='ERR_APPROVAL'/>"
+                + "<bpmn2:process id='p'><bpmn2:boundaryEvent id='_catch'>"
+                + "<bpmn2:errorEventDefinition errorRef='ERR_APPROVAL'/>"
+                + "</bpmn2:boundaryEvent></bpmn2:process></bpmn2:definitions>";
+        var response = http.perform(post("/api/bpmn-process").contentType(MediaType.APPLICATION_JSON)
+                        .content(json("approval", xml, null)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.validationIssues").isEmpty())
+                .andReturn().getResponse().getContentAsString();
+        var objectMapper = new com.fasterxml.jackson.databind.ObjectMapper();
+        String id = objectMapper.readTree(response).get("id").asText();
+        String savedBpmn = objectMapper.readTree(response).get("bpmn").asText();
+        assertEquals(1, occurrences(savedBpmn, "<bpmn2:error "));
+        assertEquals(1, occurrences(savedBpmn, "errorRef=\"ERR_APPROVAL\""));
+        http.perform(get("/api/bpmn-process/" + id)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.bpmn").value(savedBpmn));
+    }
+
+    @Test
+    void conflictingErrorDefinitionsArePreservedAndReported() throws Exception {
+        String xml = "<bpmn2:definitions xmlns:bpmn2='http://www.omg.org/spec/BPMN/20100524/MODEL'>"
+                + "<bpmn2:error id='ERR_APPROVAL' errorCode='ERR_APPROVAL'/>"
+                + "<bpmn2:error id='ERR_APPROVAL' errorCode='OTHER'/>"
+                + "</bpmn2:definitions>";
+        var response = http.perform(post("/api/bpmn-process").contentType(MediaType.APPLICATION_JSON)
+                        .content(json("approval-conflict", xml, null)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.validationIssues[0].code").value("ERROR_DEFINITION_CONFLICT"))
+                .andExpect(jsonPath("$.validationIssues[0].elementId").value("ERR_APPROVAL"))
+                .andReturn().getResponse().getContentAsString();
+        String savedBpmn = new com.fasterxml.jackson.databind.ObjectMapper().readTree(response).get("bpmn").asText();
+        assertEquals(2, occurrences(savedBpmn, "<bpmn2:error "));
+    }
+
+    private static int occurrences(String text, String needle) {
+        int count = 0;
+        for (int from = 0; (from = text.indexOf(needle, from)) >= 0; from += needle.length()) count++;
+        return count;
     }
 
     @Test

@@ -108,6 +108,7 @@ HTML generato: aggiornare il Markdown e rigenerare entrambi i formati prima di p
 <details class="toc"><summary>In questa pagina</summary><ul><li><a href="#decisione">Decisione</a></li>
 <li><a href="#cosa-è-stato-provato">Cosa è stato provato</a></li>
 <li><a href="#differenze-introdotte-dalleditor">Differenze introdotte dall&#x27;editor</a></li>
+<li><a href="#normalizzazione-dei-gateway-ed-errori-duplicati">Normalizzazione dei gateway ed errori duplicati</a></li>
 <li><a href="#esecuzione-su-kie-server">Esecuzione su KIE Server</a></li>
 <li><a href="#elementi-ammessi">Elementi ammessi</a></li>
 <li><a href="#persistenza-delle-istanze-kie">Persistenza delle istanze KIE</a></li>
@@ -230,6 +231,24 @@ contenuto resta stabile.</p>
 </tr>
 </tbody>
 </table></div>
+<h3 id="normalizzazione-dei-gateway-ed-errori-duplicati">Normalizzazione dei gateway ed errori duplicati</h3>
+<p>Implementata nell'engine la normalizzazione server (<code>BpmnGatewayNormalizer</code>):</p>
+<ul>
+<li>all'apertura, alla creazione e al salvataggio della bozza, se il gateway ha solo
+  <code>default</code> viene aggiunto <code>drools:dg</code>; se ha solo <code>drools:dg</code> viene ricavato
+  <code>default</code> (anche con il formato <code>nome : id</code>);</li>
+<li>definizioni <code>&lt;error&gt;</code> con lo stesso id e lo stesso contenuto vengono ridotte a
+  una, senza rimuovere i riferimenti <code>errorRef</code>;</li>
+<li>definizioni con lo stesso id ma contenuto diverso sono conservate e registrate
+  come problema <code>ERROR_DEFINITION_CONFLICT</code>: il server non sceglie quale
+  significato mantenere;</li>
+<li>gateway con default non valido, attributi di default discordanti o rami
+  condizionati mancanti sono esposti come problemi strutturati; il salvataggio
+  non è bloccato in questa fase. La pubblicazione dovrà rifiutare i problemi
+  bloccanti quando sarà implementato il passo A9.</li>
+</ul>
+<p>I problemi hanno un codice stabile, un id dell'elemento e parametri: l'Admin
+potrà tradurli senza ricevere messaggi localizzati dal server.</p>
 <p>Il percorso confrontato in modo semantico è quello che KIE esegue: processo,
 variabili, nodi, flussi, condizioni, script, timer, segnali, assegnazioni e
 mapping. Id generati, ordine degli elementi e grafica non vengono confrontati.</p>

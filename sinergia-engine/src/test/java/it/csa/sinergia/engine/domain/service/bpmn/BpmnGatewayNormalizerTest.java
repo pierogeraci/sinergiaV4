@@ -30,6 +30,16 @@ class BpmnGatewayNormalizerTest {
                 + "</bpmn2:process></bpmn2:definitions>";
     }
 
+    private static String bpmnWithErrors(String errors) {
+        return "<bpmn2:definitions xmlns:bpmn2=\"http://www.omg.org/spec/BPMN/20100524/MODEL\" "
+                + "xmlns:drools=\"http://www.jboss.org/drools\">"
+                + "<bpmn2:error id=\"ERR_RIAPERTURA\" errorCode=\"ERR_RIAPERTURA\"/>"
+                + errors
+                + "<bpmn2:process id=\"p\"><bpmn2:boundaryEvent id=\"_catch\">"
+                + "<bpmn2:errorEventDefinition errorRef=\"ERR_RIAPERTURA\"/>"
+                + "</bpmn2:boundaryEvent></bpmn2:process></bpmn2:definitions>";
+    }
+
     private static String attr(String bpmn, String name) {
         var m = java.util.regex.Pattern.compile("<bpmn2:exclusiveGateway[^>]* " + name + "=\"([^\"]*)\"").matcher(bpmn);
         return m.find() ? m.group(1) : null;
@@ -120,6 +130,60 @@ class BpmnGatewayNormalizerTest {
                 .replace("<bpmn2:process id=\"p\" isExecutable=\"true\">", "<bpmn2:process id=\"p\"><bpmn2:subProcess id=\"_sp\">")
                 .replace("</bpmn2:process>", "</bpmn2:subProcess></bpmn2:process>");
         assertEquals("_f2", attr(normalize(nested).bpmn(), "drools:dg"));
+    }
+
+    @Test
+    void identicalErrorDefinitionsAreRemovedButReferencesRemain() {
+        // Come nell'output reale dell'editor: due definizioni identiche con lo stesso id.
+        String xml = bpmnWithErrors("<bpmn2:error errorCode=\"ERR_RIAPERTURA\" id=\"ERR_RIAPERTURA\"/>");
+        var result = normalize(xml);
+        assertTrue(result.changed());
+        assertTrue(result.issues().isEmpty());
+        assertEquals(1, occurrences(result.bpmn(), "<bpmn2:error "));
+        assertEquals(1, occurrences(result.bpmn(), "errorRef=\"ERR_RIAPERTURA\""));
+        var again = normalize(result.bpmn());
+        assertEquals(result.bpmn(), again.bpmn());
+        assertFalse(again.changed());
+    }
+
+    @Test
+    void conflictingDefinitionsWithSameIdArePreservedAndReported() {
+        String xml = bpmnWithErrors("<bpmn2:error id=\"ERR_RIAPERTURA\" errorCode=\"DIFFERENT\"/>");
+        var result = normalize(xml);
+        assertFalse(result.changed());
+        assertEquals(2, occurrences(result.bpmn(), "<bpmn2:error "));
+        assertEquals(List.of(new Issue(ISSUE_ERROR_DEFINITION_CONFLICT, "ERR_RIAPERTURA",
+                java.util.Map.of("id", "ERR_RIAPERTURA"))), result.issues());
+    }
+
+    @Test
+    void unrelatedErrorsAndErrorEventDefinitionsAreNotDeduplicated() {
+        String xml = "<bpmn2:definitions xmlns:bpmn2=\"http://www.omg.org/spec/BPMN/20100524/MODEL\">"
+                + "<bpmn2:error id=\"E1\" errorCode=\"C1\"/><bpmn2:error id=\"E2\" errorCode=\"C2\"/>"
+                + "<bpmn2:process id=\"p\"><bpmn2:errorEventDefinition id=\"D1\" errorRef=\"E1\"/>"
+                + "<bpmn2:errorEventDefinition id=\"D1\" errorRef=\"E1\"/></bpmn2:process></bpmn2:definitions>";
+        var result = normalize(xml);
+        assertFalse(result.changed());
+        assertTrue(result.issues().isEmpty());
+        assertEquals(2, occurrences(result.bpmn(), "<bpmn2:error "));
+        assertEquals(2, occurrences(result.bpmn(), "<bpmn2:errorEventDefinition "));
+    }
+
+    @Test
+    void errorsWithoutIdsAreNotMistakenForDuplicates() {
+        String xml = "<bpmn2:definitions xmlns:bpmn2=\"http://www.omg.org/spec/BPMN/20100524/MODEL\">"
+                + "<bpmn2:error errorCode=\"C1\"/><bpmn2:error errorCode=\"C1\"/>"
+                + "</bpmn2:definitions>";
+        var result = normalize(xml);
+        assertFalse(result.changed());
+        assertTrue(result.issues().isEmpty());
+        assertEquals(2, occurrences(result.bpmn(), "<bpmn2:error "));
+    }
+
+    private static int occurrences(String text, String needle) {
+        int count = 0;
+        for (int from = 0; (from = text.indexOf(needle, from)) >= 0; from += needle.length()) count++;
+        return count;
     }
 
     @Test

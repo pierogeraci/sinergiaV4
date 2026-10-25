@@ -19,9 +19,11 @@ import java.io.IOException;
 import java.io.StringReader;
 import java.io.StringWriter;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 
 /**
  * Rende coerente il ramo di default dei gateway esclusivi e controlla i rami condizionati.
@@ -44,6 +46,7 @@ public final class BpmnGatewayNormalizer {
     public static final String ISSUE_DEFAULT_NOT_OUTGOING = "GATEWAY_DEFAULT_NOT_OUTGOING";
     public static final String ISSUE_DEFAULT_MISMATCH = "GATEWAY_DEFAULT_MISMATCH";
     public static final String ISSUE_BRANCH_WITHOUT_CONDITION = "GATEWAY_BRANCH_WITHOUT_CONDITION";
+    public static final String ISSUE_ERROR_DEFINITION_CONFLICT = "ERROR_DEFINITION_CONFLICT";
 
     static final String BPMN_NS = "http://www.omg.org/spec/BPMN/20100524/MODEL";
     static final String DROOLS_NS = "http://www.jboss.org/drools";
@@ -66,14 +69,12 @@ public final class BpmnGatewayNormalizer {
         Document doc = parse(bpmn);
         Element root = doc.getDocumentElement();
         Map<String, List<Element>> outgoingBySource = new LinkedHashMap<>();
-        Map<String, Element> flowsById = new LinkedHashMap<>();
         for (Element flow : elements(doc, "sequenceFlow")) {
             outgoingBySource.computeIfAbsent(flow.getAttribute("sourceRef"), k -> new ArrayList<>()).add(flow);
-            flowsById.put(flow.getAttribute("id"), flow);
         }
 
         List<Issue> issues = new ArrayList<>();
-        boolean changed = false;
+        boolean changed = deduplicateErrors(doc, issues);
         for (Element gateway : elements(doc, "exclusiveGateway")) {
             String gatewayId = gateway.getAttribute("id");
             List<Element> outgoing = outgoingBySource.getOrDefault(gatewayId, List.of());
@@ -114,6 +115,65 @@ public final class BpmnGatewayNormalizer {
             }
         }
         return new Result(changed ? serialize(doc) : bpmn, changed, issues);
+    }
+
+    /**
+     * Elimina le definizioni BPMN `<error>` duplicate con lo stesso id e lo stesso contenuto.
+     * Se un id ricorre con definizioni diverse, le conserva tutte e registra un problema: scegliere
+     * automaticamente una definizione in conflitto potrebbe cambiare il significato dei riferimenti
+     * `errorRef` presenti nel processo.
+     */
+    private static boolean deduplicateErrors(Document doc, List<Issue> issues) {
+        Map<String, Element> firstById = new HashMap<>();
+        Map<String, String> signatureById = new HashMap<>();
+        boolean changed = false;
+        for (Element error : elements(doc, "error")) {
+            String id = error.getAttribute("id");
+            if (id.isBlank()) continue;
+
+            String signature = elementSignature(error);
+            Element first = firstById.putIfAbsent(id, error);
+            if (first == null) {
+                signatureById.put(id, signature);
+            } else if (signatureById.get(id).equals(signature)) {
+                error.getParentNode().removeChild(error);
+                changed = true;
+            } else {
+                issues.add(new Issue(ISSUE_ERROR_DEFINITION_CONFLICT, id, Map.of("id", id)));
+            }
+        }
+        return changed;
+    }
+
+    /** Firma XML indipendente dall'ordine degli attributi e dal solo whitespace di formattazione. */
+    private static String elementSignature(Element element) {
+        StringBuilder signature = new StringBuilder();
+        signature.append('{').append(element.getNamespaceURI()).append('}')
+                .append(element.getLocalName()).append(attributesSignature(element)).append('[');
+        for (Node child = element.getFirstChild(); child != null; child = child.getNextSibling()) {
+            if (child instanceof Element childElement) {
+                signature.append(elementSignature(childElement));
+            } else if (child.getNodeType() == Node.TEXT_NODE || child.getNodeType() == Node.CDATA_SECTION_NODE) {
+                String text = child.getNodeValue();
+                if (text != null && !text.isBlank()) {
+                    signature.append("#text:").append(text);
+                }
+            }
+        }
+        return signature.append("]]").toString();
+    }
+
+    private static String attributesSignature(Element element) {
+        Map<String, String> attributes = new TreeMap<>();
+        var nodes = element.getAttributes();
+        for (int i = 0; i < nodes.getLength(); i++) {
+            Node attribute = nodes.item(i);
+            if (XMLConstants.XMLNS_ATTRIBUTE_NS_URI.equals(attribute.getNamespaceURI())) continue;
+            String key = "{" + attribute.getNamespaceURI() + "}" +
+                    (attribute.getLocalName() == null ? attribute.getNodeName() : attribute.getLocalName());
+            attributes.put(key, attribute.getNodeValue());
+        }
+        return attributes.toString();
     }
 
     /** {@code drools:dg} contiene l'id del flusso, oppure {@code "nome : id"}: conta l'ultimo segmento. */

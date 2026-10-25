@@ -59,6 +59,26 @@ contenuto resta stabile.
 | Aggiunti `TaskName` e `Skippable` agli user task | Nessuno: il nome del task resta quello originale | — |
 | `<error>` duplicato con lo stesso id | Tollerato da KIE 7.74 | Eliminare i duplicati prima del deploy, per non dipendere dalla tolleranza del parser |
 
+### Normalizzazione dei gateway ed errori duplicati
+
+Implementata nell'engine la normalizzazione server (`BpmnGatewayNormalizer`):
+
+* all'apertura, alla creazione e al salvataggio della bozza, se il gateway ha solo
+  `default` viene aggiunto `drools:dg`; se ha solo `drools:dg` viene ricavato
+  `default` (anche con il formato `nome : id`);
+* definizioni `<error>` con lo stesso id e lo stesso contenuto vengono ridotte a
+  una, senza rimuovere i riferimenti `errorRef`;
+* definizioni con lo stesso id ma contenuto diverso sono conservate e registrate
+  come problema `ERROR_DEFINITION_CONFLICT`: il server non sceglie quale
+  significato mantenere;
+* gateway con default non valido, attributi di default discordanti o rami
+  condizionati mancanti sono esposti come problemi strutturati; il salvataggio
+  non è bloccato in questa fase. La pubblicazione dovrà rifiutare i problemi
+  bloccanti quando sarà implementato il passo A9.
+
+I problemi hanno un codice stabile, un id dell'elemento e parametri: l'Admin
+potrà tradurli senza ricevere messaggi localizzati dal server.
+
 Il percorso confrontato in modo semantico è quello che KIE esegue: processo,
 variabili, nodi, flussi, condizioni, script, timer, segnali, assegnazioni e
 mapping. Id generati, ordine degli elementi e grafica non vengono confrontati.

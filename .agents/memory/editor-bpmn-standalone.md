@@ -21,3 +21,9 @@ Regole da rispettare quando si pubblica BPMN uscito dall'editor:
 Gateway esclusivo (misurato su KIE 7.74): il deploy fallisce se un ramo uscente NON di default non ha condizione, anche con default presente;
 un BPMN con solo `default` (senza `drools:dg`) fatto deployare direttamente a KIE funziona: `drools:dg` serve solo perché l'editor non perda il default.
 `drools:dg` può valere `id` oppure `nome : id`. Il normalizzatore server è `BpmnGatewayNormalizer` (engine, domain/service/bpmn).
+
+Il normalizzatore deduplica solo `<error>` con lo stesso id e contenuto XML semanticamente identico (namespace/local-name, attributi indipendenti dall'ordine e figli); preserva i riferimenti `errorRef`.
+Se l'id coincide ma il contenuto differisce, conserva entrambe le definizioni e restituisce `ERROR_DEFINITION_CONFLICT`: non scegliere arbitrariamente quale errore intende il diagramma.
+
+**Why:** l'editor BPMN 10.1.0 duplica definizioni `<error>`; KIE 7.74 le accetta, ma affidarsi a questa tolleranza può rendere il comportamento fragile quando le definizioni divergono.
+**How to apply:** applicare la normalizzazione su ingresso e prima di fornire le bozze all'editor; non eliminare definizioni conflittuali automaticamente.
