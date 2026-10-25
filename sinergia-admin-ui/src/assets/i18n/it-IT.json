@@ -9,7 +9,7 @@
     "organization-chart": "Organigramma",
     "application-role": "Definizione ruoli applicativi",
     "user": "Gestione utenti",
-    "bpmn-processes": "Processi BPMN",
+    "bpmn-processes": "Processi Workflow",
     "profile-tooltip": "Profilo",
     "entity-menu": {
       "title": "Entità",
@@ -1192,7 +1192,7 @@
       "PUBLICATION_INTERRUPTED": "Pubblicazione interrotta"
     },
     "ui": {
-      "title": "Processi BPMN",
+      "title": "Processi Workflow",
       "listDescription": "Crea una bozza o riapri un processo esistente per modificarlo.",
       "cancel": "Annulla",
       "newProcess": "Nuovo processo",

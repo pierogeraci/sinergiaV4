@@ -4,7 +4,7 @@
     "menu-label": "Main menu",
     "homepage": "Home Page",
     "profile": "Profile",
-    "bpmn-processes": "BPMN processes",
+    "bpmn-processes": "Workflow Processes",
     "entity-menu": {
       "title": "Entities",
       "subtitle": "Tree view",
@@ -1091,7 +1091,7 @@
       "PUBLICATION_INTERRUPTED": "Publication interrupted"
     },
     "ui": {
-      "title": "BPMN processes",
+      "title": "Workflow Processes",
       "listDescription": "Create a draft or reopen an existing process to edit it.",
       "cancel": "Cancel",
       "newProcess": "New process",

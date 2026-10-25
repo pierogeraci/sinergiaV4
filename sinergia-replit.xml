@@ -37,6 +37,17 @@
       <messages/>
     </container>
     <container>
+      <containerId>master.sinergia.processo_1.0.5</containerId>
+      <releaseId>
+        <groupId>it.csa.sinergia.process</groupId>
+        <artifactId>master.sinergia.processo</artifactId>
+        <version>1.0.5</version>
+      </releaseId>
+      <status>STARTED</status>
+      <configItems/>
+      <messages/>
+    </container>
+    <container>
       <containerId>sinergia-workflows_1.0.0</containerId>
       <releaseId>
         <groupId>it.csa.sinergia</groupId>
@@ -52,6 +63,17 @@
       <releaseId>
         <groupId>it.csa.sinergia.process</groupId>
         <artifactId>master.sinergia.processo</artifactId>
+        <version>1.0.1</version>
+      </releaseId>
+      <status>STARTED</status>
+      <configItems/>
+      <messages/>
+    </container>
+    <container>
+      <containerId>master.sinergia.ApprovalProcess_1.0.1</containerId>
+      <releaseId>
+        <groupId>it.csa.sinergia.process</groupId>
+        <artifactId>master.sinergia.ApprovalProcess</artifactId>
         <version>1.0.1</version>
       </releaseId>
       <status>STARTED</status>
