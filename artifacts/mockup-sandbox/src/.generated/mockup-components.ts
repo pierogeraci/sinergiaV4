@@ -18,9 +18,9 @@ export const modules: ModuleMap = {
   "./components/mockups/zoon-admin-layout/PresetsInherit.tsx": () => import("../components/mockups/zoon-admin-layout/PresetsInherit.tsx"),
   "./components/mockups/zoon-admin-layout/VisualEditorCentral.tsx": () => import("../components/mockups/zoon-admin-layout/VisualEditorCentral.tsx"),
   "./components/mockups/zoon-admin-layout/VisualEditorTray.tsx": () => import("../components/mockups/zoon-admin-layout/VisualEditorTray.tsx"),
+  "./components/mockups/zoon-folder-tree/Current.tsx": () => import("../components/mockups/zoon-folder-tree/Current.tsx"),
+  "./components/mockups/zoon-folder-tree/Refined.tsx": () => import("../components/mockups/zoon-folder-tree/Refined.tsx"),
   "./components/mockups/zoon-multi-entity-list/EntityRail.tsx": () => import("../components/mockups/zoon-multi-entity-list/EntityRail.tsx"),
   "./components/mockups/zoon-multi-entity-list/GroupedSections.tsx": () => import("../components/mockups/zoon-multi-entity-list/GroupedSections.tsx"),
-  "./components/mockups/zoon-multi-entity-list/TabsPerEntity.tsx": () => import("../components/mockups/zoon-multi-entity-list/TabsPerEntity.tsx"),
-  "./components/mockups/zoon-folder-tree/Current.tsx": () => import("../components/mockups/zoon-folder-tree/Current.tsx"),
-  "./components/mockups/zoon-folder-tree/Refined.tsx": () => import("../components/mockups/zoon-folder-tree/Refined.tsx")
+  "./components/mockups/zoon-multi-entity-list/TabsPerEntity.tsx": () => import("../components/mockups/zoon-multi-entity-list/TabsPerEntity.tsx")
 };
