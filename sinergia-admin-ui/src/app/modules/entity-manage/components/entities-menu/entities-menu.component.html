@@ -1,6 +1,6 @@
 <aside class="entities-sidebar" [class.is-collapsed]="!opened" [attr.aria-label]="italian ? 'Gestione entità' : 'Entity management'">
   <header class="sidebar-header">
-    <span class="sidebar-mark"><mat-icon>account_tree</mat-icon></span>
+    <span class="sidebar-mark" aria-hidden="true"><mat-icon>view_agenda</mat-icon></span>
     <div *ngIf="opened" class="sidebar-heading">
       <h2>{{'header.entity-menu.title' | translate}}</h2>
       <p>{{italian ? 'Ricerca in primo piano' : 'Search at a glance'}}</p>
