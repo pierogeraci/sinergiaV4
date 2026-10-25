@@ -335,3 +335,100 @@
 .tree-compact-status-dot { background: #4f8798; }
 .tree-compact-footer-code { color: #71818a; }
 .entity-tree-compact button:focus-visible { outline-color: #23445c; }
+
+.tree-category-branch { width: 100%; }
+.tree-category-row { display: flex; align-items: center; gap: 2px; min-height: 34px; }
+.tree-category-row .tree-compact-child {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+  min-height: 34px;
+  gap: 4px;
+}
+.tree-category-row .tree-compact-child-rail { display: none; }
+.tree-category-row .tree-compact-child-order { margin-left: auto; }
+.tree-category-add {
+  display: grid;
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border: 0;
+  border-radius: 5px;
+  color: #4f8798;
+  background: transparent;
+  cursor: pointer;
+}
+.tree-category-add:hover { color: #19364b; background: #e4edf1; }
+.tree-category-add:focus-visible { outline: 2px solid #23445c; outline-offset: 1px; }
+.tree-category-leaves {
+  margin: 0 3px 3px 18px;
+  padding: 2px 0 3px 10px;
+  border-left: 1px solid #cbdde4;
+}
+.tree-leaf-row {
+  display: flex;
+  width: 100%;
+  min-height: 31px;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 7px;
+  border: 0;
+  border-radius: 4px;
+  color: #344e5d;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+}
+.tree-leaf-row:hover, .tree-leaf-row.is-selected { color: #19364b; background: #edf3f5; }
+.tree-leaf-row > .mi { margin-left: auto; color: #4f8798; opacity: 0; }
+.tree-leaf-row:hover > .mi, .tree-leaf-row:focus-visible > .mi { opacity: 1; }
+.tree-leaf-dot { flex: 0 0 5px; width: 5px; height: 5px; border-radius: 50%; background: #83aab7; }
+.tree-leaf-copy { display: flex; min-width: 0; flex: 1; align-items: baseline; gap: 5px; overflow: hidden; }
+.tree-leaf-copy > span { overflow: hidden; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.tree-leaf-copy code { overflow: hidden; color: #82939a; font-family: monospace; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+.tree-inline-add { display: grid; gap: 6px; margin: 3px 6px 8px 14px; padding: 10px; border: 1px solid #cbdde4; border-radius: 7px; background: #f7f9fa; }
+.tree-inline-add label, .tree-leaf-editor label { color: #344e5d; font-size: 11px; font-weight: 600; }
+.tree-inline-add input, .tree-leaf-editor input {
+  width: 100%;
+  min-height: 36px;
+  padding: 7px 9px;
+  border: 1px solid #cbdde4;
+  border-radius: 5px;
+  color: #19364b;
+  background: #fff;
+}
+.tree-inline-add input:focus, .tree-leaf-editor input:focus { border-color: #4f8798; outline: 2px solid rgb(79 135 152 / 18%); }
+.tree-inline-add > div { display: flex; align-items: center; gap: 8px; }
+.tree-inline-add button, .tree-edit-save, .tree-edit-cancel {
+  min-height: 32px;
+  padding: 6px 10px;
+  border: 1px solid #23445c;
+  border-radius: 5px;
+  color: #fff;
+  background: #23445c;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 600;
+}
+.tree-inline-add button + button, .tree-edit-cancel { color: #23445c; background: transparent; }
+.tree-inline-add button:focus-visible, .tree-edit-back:focus-visible, .tree-edit-save:focus-visible, .tree-edit-cancel:focus-visible {
+  outline: 2px solid #4f8798;
+  outline-offset: 2px;
+}
+.tree-edit-screen { background: #f7f9fa; }
+.tree-edit-back { display: grid; flex: 0 0 30px; width: 30px; height: 34px; place-items: center; border: 0; border-radius: 5px; color: #23445c; background: transparent; cursor: pointer; }
+.tree-edit-screen .tree-compact-heading p { max-width: 270px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tree-leaf-editor { display: grid; align-content: start; gap: 10px; max-width: 380px; margin: 26px auto; padding: 20px; border: 1px solid #dce5e9; border-radius: 9px; background: #fff; box-shadow: 0 5px 18px rgb(35 68 92 / 7%); }
+.tree-leaf-editor strong { margin: -6px 0 7px; color: #19364b; font-size: 16px; }
+.tree-edit-eyebrow { color: #71818a; font-size: 9px; font-weight: 700; letter-spacing: .12em; }
+.tree-edit-save { display: inline-flex; align-items: center; justify-content: center; gap: 7px; margin-top: 8px; }
+.tree-edit-note { margin: 2px 0 0; color: #71818a; font-size: 10px; line-height: 1.5; }
+.tree-compact-footer [aria-live] { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+@media (max-width: 420px) {
+  .tree-leaf-copy { flex-wrap: wrap; gap: 1px 5px; }
+  .tree-leaf-row { gap: 5px; }
+  .tree-leaf-copy > span { font-size: 10px; }
+  .tree-leaf-copy code { font-size: 8px; }
+}

@@ -222,3 +222,128 @@
   background: #f7f9fa;
   border-color: #dce5e9;
 }
+
+.sections-category-wrap { width: 100%; }
+.sections-category-row { display: flex; min-height: 34px; align-items: center; gap: 2px; }
+.sections-category-row .sections-child {
+  display: flex;
+  min-width: 0;
+  min-height: 34px;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  cursor: pointer;
+  justify-content: flex-start;
+  text-align: left;
+  font-size: 11px;
+}
+.sections-category-row .sections-child > span:nth-of-type(3) { overflow: hidden; flex: 1; text-overflow: ellipsis; white-space: nowrap; }
+.sections-leaf-count { color: #71818a; font-size: 9px; }
+.sections-category-add {
+  display: grid;
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border: 0;
+  border-radius: 5px;
+  color: #4f8798;
+  background: transparent;
+  cursor: pointer;
+}
+.sections-category-add:hover { color: #19364b; background: #e4edf1; }
+.sections-category-add:focus-visible,
+.sections-leaf-row:focus-visible,
+.sections-edit-back:focus-visible,
+.sections-inline-add button:focus-visible,
+.sections-edit-save:focus-visible,
+.sections-edit-cancel:focus-visible { outline: 2px solid #23445c; outline-offset: 1px; }
+.sections-category-leaves { display: grid; margin: 0 2px 4px 15px; padding-left: 9px; border-left: 1px solid #cbdde4; }
+.sections-leaf-row {
+  display: flex;
+  width: 100%;
+  min-height: 31px;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 4px;
+  color: #344e5d;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+}
+.sections-leaf-row:hover,
+.sections-leaf-row[aria-current='page'] { color: #19364b; background: #edf3f5; }
+.sections-leaf-row > .mi { flex: 0 0 auto; color: #4f8798; }
+.sections-leaf-row > span { overflow: hidden; flex: 1; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; }
+.sections-leaf-row code { color: #82939a; font-family: monospace; font-size: 8px; }
+.sections-inline-add {
+  display: grid;
+  gap: 6px;
+  margin: 3px 2px 8px 14px;
+  padding: 10px;
+  border: 1px solid #cbdde4;
+  border-radius: 7px;
+  background: #f7f9fa;
+}
+.sections-inline-add label,
+.sections-leaf-editor label { color: #344e5d; font-size: 11px; font-weight: 600; }
+.sections-inline-add input,
+.sections-leaf-editor input {
+  width: 100%;
+  min-height: 36px;
+  padding: 7px 9px;
+  border: 1px solid #cbdde4;
+  border-radius: 5px;
+  color: #19364b;
+  background: #fff;
+}
+.sections-inline-add input:focus,
+.sections-leaf-editor input:focus { border-color: #4f8798; outline: 2px solid rgb(79 135 152 / 18%); }
+.sections-inline-add button,
+.sections-edit-save,
+.sections-edit-cancel {
+  min-height: 32px;
+  justify-self: start;
+  padding: 6px 10px;
+  border: 1px solid #23445c;
+  border-radius: 5px;
+  color: #fff;
+  background: #23445c;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 600;
+}
+.sections-inline-add button + button,
+.sections-edit-cancel { color: #23445c; background: transparent; }
+.sections-edit-screen { display: flex; flex-direction: column; background: #f7f9fa; }
+.sections-edit-back { display: grid; flex: 0 0 30px; width: 30px; height: 34px; place-items: center; border: 0; border-radius: 5px; color: #23445c; background: transparent; cursor: pointer; }
+.sections-edit-screen .sections-heading p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sections-leaf-editor {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  max-width: 380px;
+  margin: 26px auto;
+  padding: 20px;
+  border: 1px solid #dce5e9;
+  border-radius: 9px;
+  background: #fff;
+  box-shadow: 0 5px 18px rgb(35 68 92 / 7%);
+}
+.sections-leaf-editor > strong { margin: -6px 0 7px; color: #19364b; font-size: 16px; }
+.sections-edit-eyebrow { color: #71818a; font-size: 9px; font-weight: 700; letter-spacing: .12em; }
+.sections-edit-save { display: inline-flex; align-items: center; justify-content: center; gap: 7px; margin-top: 8px; }
+.sections-edit-note { margin: 2px 0 0; color: #71818a; font-size: 10px; line-height: 1.5; }
+.sections-footer > span:first-child { overflow: hidden; flex: 1; text-overflow: ellipsis; white-space: nowrap; }
+
+@media (max-width: 420px) {
+  .sections-leaf-row { gap: 3px; padding-inline: 4px; }
+  .sections-leaf-row > span { font-size: 9px; }
+  .sections-leaf-row code { font-size: 7px; }
+}
