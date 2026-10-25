@@ -13,3 +13,8 @@ dalle vecchie JVM, rendendo le risposte non affidabili.
 **How to apply:** correlare porta, PID, directory di lavoro e processo proprietario
 prima di diagnosticare il codice. Fermare soltanto le istanze applicative duplicate
 identificate, poi riavviare i workflow esistenti; non coinvolgere i processi database.
+
+Per fermare un server UI temporaneo non usare `pkill -f "serve-ui.js admin|client"`: la
+riga di comando è identica a quella dei server reali (4200/5000), distinti solo da
+SINERGIA_UI_PORT nell'ambiente. Selezionare i PID leggendo /proc/<pid>/environ.
+

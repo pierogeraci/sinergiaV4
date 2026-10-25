@@ -23,3 +23,7 @@ sinergia-utils/target/
 /deliverables/rocky/
 /deliverables/rocky/*.zip
 /sinergia-infra/linux/out/aggiornamento-rocky-*/
+
+# Prova editor BPMN: pacchetti npm scaricati, artefatti generati
+/docs/prova-editor-bpmn/.cache/
+/docs/prova-editor-bpmn/out/

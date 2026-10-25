@@ -94,7 +94,7 @@
 - [Aggiornamenti parziali Mongo](mongo-partial-null-updates.md) — null omesso conserva il valore precedente; normalizzare la collection in scrittura come in lettura e verificare rileggendo.
 - [Documentazione centralizzata](documentation-location.md) — contenuti in sinergia-wiki; nei moduli solo README di rinvio.
 - [Engine e cataloghi](engine-endpoint-and-catalog-identity.md) — URL esplicito per ambiente, identità engine per cataloghi e preferenze; UI statica da ricostruire prima del browser.
-- [Processi orfani dei workflow](orphan-workflow-processes.md) — porte occupate e vecchie istanze HTTP dopo la ripresa: correlare PID e workflow prima del debug.
+- [Processi orfani dei workflow](orphan-workflow-processes.md) — porte occupate dopo la ripresa: correlare PID e workflow; server UI distinti solo dalla porta in env.
 - [Navigazione Admin](admin-navigation-boundaries.md) — accessi diretti a ruoli applicativi e utenti; le loro liste non mostrano il menu dell'organigramma.
 - [Favicon dei front-end](frontend-favicon-source.md) — usare in entrambi i front-end l'asset `assets/ico/sinergia-icon.ico`, come richiesto dall'utente.
 - [Welcome login Client](client-login-welcome-art.md) — sfondo illustrato e scritta PNG devono apparire nella login, inclusi nella build anche su mobile.
@@ -125,3 +125,5 @@
 - [Item creati da regola nel Client](rule-created-items-client-open.md) — senza data.entityJcrName la riga appare ma il dettaglio non si apre; link lista = prima colonna link valorizzata.
 - [Metodi file/allegati/lookup su SinergiaSDK](sdk-file-methods.md) — SDK espone ora upload/allegati/entità/lookup/update; deleteAttachment richiede collectionName; proxy read-only con allow-list.
 - [PDF manuali e pacchetto Rocky](pdf-manuali-e-pacchetto-aggiornamento.md) — generatore PDF generico, sequenza build/ZIP di aggiornamento, quirk JDK11/entity.
+- [Editor BPMN standalone](editor-bpmn-standalone.md) — 10.1.0 scelto; drools:dg, <error> duplicati, handler mancanti: deploy OK ma avvio 500.
+- [Istanze KIE in H2](kie-instances-h2.md) — al riavvio container tornano, istanze perse, id ripartono da 1; anche Rocky (dedotto).

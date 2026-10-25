@@ -1,0 +1,19 @@
+---
+name: Editor BPMN standalone e pubblicazione su KIE
+description: Difetti dell'editor kie-editors-standalone e handler mancanti su KIE emersi nella prova di compatibilità.
+---
+
+Scelta: `@kie-tools/kie-editors-standalone` 10.1.0. La 0.32.0 produce output identico,
+quindi non serve come ripiego. Decisione e dettagli: sinergia-wiki/prova-compatibilita-editor-bpmn.md.
+
+Regole da rispettare quando si pubblica BPMN uscito dall'editor:
+- il `default` standard del gateway sopravvive solo se c'è anche `drools:dg`; senza, il
+  deploy KIE fallisce ("Split does not have a constraint"). Normalizzare lato server.
+- `<error>` può uscire duplicato con lo stesso id: deduplicare.
+- un sottoprocesso embedded richiede un flusso uscente normale anche se termina sempre in errore.
+- il deploy riesce anche con elementi senza work-item handler (Log, Rest, Email, WebService,
+  service/send/receive task, invio messaggio); fallisce solo l'avvio dell'istanza (500).
+  Gli handler si abilitano per KJAR con META-INF/kie-deployment-descriptor.xml.
+
+**Why:** misurato su KIE 7.74 a Replit; un deploy SUCCESS non prova che il processo parta.
+**How to apply:** validare con la lista ammessa prima del deploy e fare un avvio di prova reale.
