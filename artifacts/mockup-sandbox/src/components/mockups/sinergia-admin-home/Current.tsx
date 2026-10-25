@@ -118,6 +118,20 @@ export function Current() {
                           </div>
                         </button>
                       </div>
+
+                      <div className="col-md-4 col-12">
+                        <button type="button" className="border rounded-3 p-3 h-100 w-100 d-flex align-items-start gap-3 zs-hover-card zs-cursor--pointer text-start" onClick={noop}>
+                          <div className="d-flex align-items-center justify-content-center">
+                            <Icon name="account_tree" className="zs-text-color--carbongray zs-font-size--24" />
+                          </div>
+                          <div>
+                            <div className="zs-font-weight--700">Gestione workflow</div>
+                            <small className="zs-text-color--carbongray d-block">
+                              Crea e modifica graficamente i processi BPMN e gestisci le bozze e le versioni pubblicate.
+                            </small>
+                          </div>
+                        </button>
+                      </div>
                     </div>
                   </div>
                 </div>

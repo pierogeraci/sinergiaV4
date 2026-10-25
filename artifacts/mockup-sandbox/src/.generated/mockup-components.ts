@@ -2,7 +2,10 @@
 type ModuleMap = Record<string, () => Promise<Record<string, unknown>>>;
 export const modules: ModuleMap = {
   "./components/mockups/sinergia-admin-home/Administration.tsx": () => import("../components/mockups/sinergia-admin-home/Administration.tsx"),
+  "./components/mockups/sinergia-admin-home/Aree.tsx": () => import("../components/mockups/sinergia-admin-home/Aree.tsx"),
   "./components/mockups/sinergia-admin-home/Current.tsx": () => import("../components/mockups/sinergia-admin-home/Current.tsx"),
+  "./components/mockups/sinergia-admin-home/Indice.tsx": () => import("../components/mockups/sinergia-admin-home/Indice.tsx"),
+  "./components/mockups/sinergia-admin-home/Panoramica.tsx": () => import("../components/mockups/sinergia-admin-home/Panoramica.tsx"),
   "./components/mockups/zoon-admin-layout/FloatingCanvas.tsx": () => import("../components/mockups/zoon-admin-layout/FloatingCanvas.tsx"),
   "./components/mockups/zoon-admin-layout/PresetsInherit.tsx": () => import("../components/mockups/zoon-admin-layout/PresetsInherit.tsx"),
   "./components/mockups/zoon-admin-layout/VisualEditorCentral.tsx": () => import("../components/mockups/zoon-admin-layout/VisualEditorCentral.tsx"),
