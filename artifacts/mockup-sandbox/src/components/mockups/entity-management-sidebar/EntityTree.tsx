@@ -160,7 +160,7 @@ export function EntityTree() {
         </div>
       </section>
       <div className="tree-compact-caption">
-        <span>{normalizedQuery ? 'RISULTATI RICERCA' : 'DEFINIZIONI'}</span>
+         <span>{normalizedQuery ? 'RISULTATI RICERCA' : 'Elenco entità'}</span>
         <span className="tree-compact-caption-line" />
         <span className="tree-compact-caption-count">{matches.length}</span>
       </div>
