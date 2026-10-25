@@ -662,6 +662,8 @@
       "manage-entity-sub": "Crea e modifica le entità gestite dal sistema e definisci tutti gli elementi associati a ciascuna entità.",
       "manage-organization-chart": "Gestione organigramma",
       "manage-organization-chart-sub": "Organizza la struttura gerarchica del sistema definendo gruppi, ruoli e profili applicativi per modellare correttamente i permessi degli utenti.",
+      "manage-workflow": "Gestione workflow",
+      "manage-workflow-sub": "Crea e modifica graficamente i processi BPMN, salva le bozze e pubblica nuove versioni.",
       "manage-rule": "Gestione regole",
       "manage-rule-sub": "Crea regole per gestire comportamenti personalizzati, automatizzare processi e collegarle alle entità del sistema."
     },

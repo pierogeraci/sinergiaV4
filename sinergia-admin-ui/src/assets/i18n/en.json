@@ -636,6 +636,12 @@
       "description": "Description"
     }
   },
+  "home": {
+    "client": {
+      "manage-workflow": "Workflow management",
+      "manage-workflow-sub": "Create and visually edit BPMN processes, save drafts and publish new versions."
+    }
+  },
   "dialog": {
     "rule-test": {
       "title": "Test Janino rule",
