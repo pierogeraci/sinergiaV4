@@ -401,10 +401,14 @@
 .is-selected .tree-compact-label { color: #19364b; }
 .tree-compact-children { border-color: #cbdde4; }
 .tree-compact-child { color: #627a86; }
-.tree-compact-child:hover,
+.tree-compact-child:hover {
+  color: #23445c;
+  background: #f5f7fa;
+}
 .tree-compact-child.is-selected {
   color: #23445c;
   background: #f5f7fa;
+  font-weight: 700;
 }
 .tree-compact-child-rail { background: #cbdde4; }
 .tree-compact-child-icon { color: #4f8798; }
