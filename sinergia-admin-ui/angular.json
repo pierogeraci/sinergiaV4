@@ -37,8 +37,7 @@
                 "ignore": [
                   "**/backup/**",
                   "**/sinergia-logo*",
-                  "**/sinergia-welcome*",
-                  "**/LogoSinergia.svg"
+                  "**/sinergia-welcome*"
                 ]
               },
               {
@@ -127,8 +126,7 @@
                 "ignore": [
                   "**/backup/**",
                   "**/sinergia-logo*",
-                  "**/sinergia-welcome*",
-                  "**/LogoSinergia.svg"
+                  "**/sinergia-welcome*"
                 ]
               }
             ],

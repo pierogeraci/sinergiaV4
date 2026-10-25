@@ -76,11 +76,20 @@
   gap: 19px;
 }
 
-.sg-workspace-logo {
+.sg-workspace-wordmark {
+  display: flex;
+  align-items: center;
+  width: 192px;
+  min-height: 53px;
+  padding: 9px 13px;
+  border-radius: 5px;
+  background: #f8fafb;
+}
+
+.sg-workspace-wordmark img {
   display: block;
-  width: 145px;
+  width: 100%;
   height: auto;
-  filter: brightness(0) invert(1);
 }
 
 .sg-workspace-product {
@@ -91,56 +100,16 @@
 }
 
 .sg-workspace-story {
-  max-width: 440px;
+  max-width: 510px;
   margin: 64px 0 72px;
 }
 
-.sg-workspace-mark {
-  display: grid;
-  width: 54px;
-  height: 54px;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 5px;
-  margin-bottom: 38px;
-  transform: rotate(-8deg);
-}
-
-.sg-workspace-mark span {
-  display: block;
-  border: 1px solid rgb(240 248 250 / 55%);
-  border-radius: 2px;
-}
-
-.sg-workspace-mark span:nth-child(2) {
-  background: var(--sgw-accent);
-  border-color: var(--sgw-accent);
-}
-
-.sg-workspace-mark span:nth-child(3) {
-  background: rgb(240 248 250 / 16%);
-}
-
-.sg-workspace-kicker {
-  margin: 0 0 13px;
-  color: #b9cdd6;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: .04em;
-}
-
-.sg-workspace-story h1 {
-  margin: 0;
-  color: #f7fafb;
-  font: 600 clamp(34px, 4vw, 52px)/1.12 'Manrope', sans-serif;
-  letter-spacing: -.055em;
-}
-
 .sg-workspace-description {
-  max-width: 340px;
-  margin: 21px 0 0;
-  color: #c3d2d9;
-  font-size: 14px;
-  line-height: 1.75;
+  max-width: 490px;
+  margin: 0;
+  color: #e0e9ed;
+  font: 500 clamp(23px, 2.45vw, 32px)/1.48 'Manrope', sans-serif;
+  letter-spacing: -.035em;
 }
 
 .sg-workspace-rail-footer {
@@ -182,6 +151,15 @@
   display: none;
 }
 
+.sg-workspace-mobile-wordmark {
+  display: block;
+  width: 126px;
+  height: auto;
+  padding: 5px 7px;
+  border-radius: 4px;
+  background: #f8fafb;
+}
+
 .sg-workspace-section-label {
   display: flex;
   align-items: center;
@@ -204,6 +182,17 @@
   color: var(--sgw-brand-deep);
   font: 700 34px/1.2 'Manrope', sans-serif;
   letter-spacing: -.045em;
+}
+
+.sg-workspace-form-title {
+  display: block;
+  min-height: 57px;
+}
+
+.sg-workspace-login-logo {
+  display: block;
+  width: min(100%, 265px);
+  height: auto;
 }
 
 .sg-workspace-intro {
@@ -426,16 +415,10 @@
     left: 23px;
     display: flex;
     align-items: center;
-    gap: 14px;
+    gap: 10px;
   }
 
-  .sg-workspace-mobile-brand img {
-    display: block;
-    width: 112px;
-    height: auto;
-  }
-
-  .sg-workspace-mobile-brand span {
+  .sg-workspace-mobile-product {
     padding-left: 13px;
     border-left: 1px solid #d1dfe4;
     color: #607b89;
@@ -449,8 +432,8 @@
     padding-top: 70px;
   }
 
-  .sg-workspace-form-wrap h2 {
-    font-size: 30px;
+  .sg-workspace-form-title {
+    font-size: 28px;
   }
 
   .sg-workspace-footer {

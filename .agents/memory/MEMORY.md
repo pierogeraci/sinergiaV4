@@ -130,3 +130,4 @@
 - [Archivio processi BPMN](bpmn-archive-versioning.md) — bozza senza numero, numerazione al claim con findAndModify condizionali; FAILED non riusa il numero.
 - [Pubblicazione BPMN verificata](bpmn-publication-verification.md) — PUBLISHED solo con verifiche KIE; id processo = chiave; ritiro bloccato da entità correnti o istanze attive.
 - [Palette Sinergia nell’Admin](sinergia-admin-home-palette.md) — mantenere blu brand e accenti blu-teal nelle schermate Admin e nelle proposte della login.
+- [Stato Angular e vista ferma](angular-event-view-scheduling.md) — un evento può aggiornare lo stato senza ridisegnare il DOM e senza eccezioni; verificare anche il secondo clic.

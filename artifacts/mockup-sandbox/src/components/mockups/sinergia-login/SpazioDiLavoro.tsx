@@ -1,5 +1,4 @@
 import { useState, type FormEvent } from 'react';
-import sinergiaWordmark from '../sinergia-admin-home/assets/sinergia-wordmark.svg';
 import './spazio-di-lavoro.css';
 
 export function SpazioDiLavoro() {
@@ -21,19 +20,13 @@ export function SpazioDiLavoro() {
     <main className="sg-workspace">
       <aside className="sg-workspace-rail" aria-label="Sinergia">
         <div className="sg-workspace-rail-top">
-          <img className="sg-workspace-logo" src={sinergiaWordmark} alt="Sinergia" />
+          <div className="sg-workspace-wordmark">
+            <img src="/__mockup/images/sinergia-login-workspace-logo.svg" alt="Sinergia" />
+          </div>
           <span className="sg-workspace-product">AMMINISTRAZIONE</span>
         </div>
 
         <div className="sg-workspace-story">
-          <div className="sg-workspace-mark" aria-hidden="true">
-            <span />
-            <span />
-            <span />
-            <span />
-          </div>
-          <p className="sg-workspace-kicker">Il tuo spazio di lavoro</p>
-          <h1>Le attività<br />iniziano da qui.</h1>
           <p className="sg-workspace-description">
             Configurazione, accessi e processi aziendali: entra nel pannello di
             amministrazione.
@@ -48,8 +41,12 @@ export function SpazioDiLavoro() {
 
       <section className="sg-workspace-main" aria-labelledby="sg-workspace-title">
         <header className="sg-workspace-mobile-brand">
-          <img src={sinergiaWordmark} alt="Sinergia" />
-          <span>AMMINISTRAZIONE</span>
+          <img
+            className="sg-workspace-mobile-wordmark"
+            src="/__mockup/images/sinergia-login-workspace-logo.svg"
+            alt="Sinergia"
+          />
+          <span className="sg-workspace-mobile-product">AMMINISTRAZIONE</span>
         </header>
 
         <div className="sg-workspace-form-wrap">
@@ -57,8 +54,10 @@ export function SpazioDiLavoro() {
             <span className="sg-workspace-section-line" aria-hidden="true" />
             ACCESSO AMMINISTRATORI
           </div>
-          <h2 id="sg-workspace-title">Bentornato</h2>
-          <p className="sg-workspace-intro">Accedi al pannello di amministrazione.</p>
+        <h2 id="sg-workspace-title" className="sg-workspace-form-title">
+          Accedi
+        </h2>
+          <p className="sg-workspace-intro">Al pannello di amministrazione.</p>
 
           <form className="sg-workspace-form" onSubmit={handleSubmit}>
             <div className="sg-workspace-field">
@@ -137,7 +136,7 @@ export function SpazioDiLavoro() {
         </div>
 
         <footer className="sg-workspace-footer">
-          <span>Sinergia</span>
+          <span>Sinergia - Modeler</span>
           <span className="sg-workspace-footer-separator" aria-hidden="true">/</span>
           <span>Area amministrativa</span>
         </footer>
