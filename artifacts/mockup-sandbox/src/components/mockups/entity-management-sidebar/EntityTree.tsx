@@ -128,13 +128,12 @@ export function EntityTree() {
 
   return (
     <aside className="entity-sidebar-demo entity-tree-compact" aria-label="Gestione entità">
-      <header className="tree-compact-header">
-        <div className="tree-compact-mark"><Icon name="account_tree" /></div>
+      <header className="tree-compact-header tree-compact-header--search">
+        <div className="tree-compact-mark tree-compact-mark--search"><Icon name="account_tree" /></div>
         <div className="tree-compact-heading">
           <h1>Entità</h1>
-          <p>Vista ad albero</p>
+          <p>Ricerca in primo piano</p>
         </div>
-        <span className="tree-compact-count" aria-label={`${entities.length} entità`}>{String(entities.length).padStart(2, '0')}</span>
       </header>
       <section className="tree-search-tools" aria-label="Cerca entità">
         <label className="tree-search-label" htmlFor="tree-search-input">Trova una definizione</label>
