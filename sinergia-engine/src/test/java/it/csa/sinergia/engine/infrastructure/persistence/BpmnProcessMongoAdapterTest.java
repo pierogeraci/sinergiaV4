@@ -32,7 +32,8 @@ import static org.junit.jupiter.api.Assertions.*;
 @EnabledIfEnvironmentVariable(named = "LOOKUP_TEST_MONGOD", matches = ".+")
 class BpmnProcessMongoAdapterTest {
     static final String DB = "tenant_a";
-    static final String BPMN = "<bpmn2:definitions/>";
+    static final String BPMN = "<bpmn2:definitions xmlns:bpmn2='http://www.omg.org/spec/BPMN/20100524/MODEL'>"
+            + "<bpmn2:process id='p'/></bpmn2:definitions>";
 
     @TempDir Path temp;
     Process database;
@@ -86,6 +87,27 @@ class BpmnProcessMongoAdapterTest {
         assertEquals(BusinessExceptionErrorCode.BPMN_PROCESS_DRAFT_REVISION_CONFLICT_ERROR_CODE,
                 code(() -> repo.saveDraft(DB, draft.getId(), 1, null, "<y/>", null, null, "c")));
         assertEquals("<x/>", repo.findById(DB, draft.getId()).orElseThrow().getBpmn());
+    }
+
+    @Test
+    void publicationRevalidatesLegacyDraftAndDoesNotConsumeVersionWhenBlocked() {
+        String unsupported = "<bpmn2:definitions xmlns:bpmn2='http://www.omg.org/spec/BPMN/20100524/MODEL'>"
+                + "<bpmn2:process id='p'><bpmn2:serviceTask id='legacy-service'/></bpmn2:process>"
+                + "</bpmn2:definitions>";
+        var draft = repo.createDraft(DB, "p", "P", unsupported, null, "admin");
+
+        assertEquals(BusinessExceptionErrorCode.BPMN_PROCESS_UNSUPPORTED_ELEMENTS_ERROR_CODE,
+                code(() -> repo.claimForPublication(DB, draft.getId(), "admin")));
+        var blocked = repo.findById(DB, draft.getId()).orElseThrow();
+        assertEquals(Status.DRAFT, blocked.getStatus());
+        assertNull(blocked.getVersion());
+        assertEquals("ELEMENT_NOT_ALLOWED", blocked.getValidationIssues().get(0).code());
+        assertEquals("legacy-service", blocked.getValidationIssues().get(0).elementId());
+
+        var saved = repo.saveDraft(DB, draft.getId(), 1, "P", BPMN, null, List.of(), "admin");
+        assertTrue(saved.getValidationIssues().isEmpty());
+        assertEquals(1, repo.claimForPublication(DB, draft.getId(), "admin").getVersion(),
+                "un tentativo bloccato non consuma un numero di versione");
     }
 
     @Test

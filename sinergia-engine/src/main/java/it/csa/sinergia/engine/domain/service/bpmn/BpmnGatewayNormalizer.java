@@ -23,6 +23,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 
 /**
@@ -47,9 +48,13 @@ public final class BpmnGatewayNormalizer {
     public static final String ISSUE_DEFAULT_MISMATCH = "GATEWAY_DEFAULT_MISMATCH";
     public static final String ISSUE_BRANCH_WITHOUT_CONDITION = "GATEWAY_BRANCH_WITHOUT_CONDITION";
     public static final String ISSUE_ERROR_DEFINITION_CONFLICT = "ERROR_DEFINITION_CONFLICT";
+    public static final String ISSUE_ELEMENT_NOT_ALLOWED = "ELEMENT_NOT_ALLOWED";
 
     static final String BPMN_NS = "http://www.omg.org/spec/BPMN/20100524/MODEL";
     static final String DROOLS_NS = "http://www.jboss.org/drools";
+    private static final Set<String> UNSUPPORTED_TASK_NAMES = Set.of("log", "rest", "email", "webservice");
+    private static final Set<String> UNSUPPORTED_ELEMENT_TYPES =
+            Set.of("serviceTask", "sendTask", "receiveTask");
 
     /** @param bpmn il testo normalizzato (identico all'originale se {@code changed} è falso) */
     public record Result(String bpmn, boolean changed, List<Issue> issues) {
@@ -75,6 +80,7 @@ public final class BpmnGatewayNormalizer {
 
         List<Issue> issues = new ArrayList<>();
         boolean changed = deduplicateErrors(doc, issues);
+        findUnsupportedElements(doc, issues);
         for (Element gateway : elements(doc, "exclusiveGateway")) {
             String gatewayId = gateway.getAttribute("id");
             List<Element> outgoing = outgoingBySource.getOrDefault(gatewayId, List.of());
@@ -116,6 +122,72 @@ public final class BpmnGatewayNormalizer {
         }
         issues.addAll(BpmnElementPolicy.check(doc));
         return new Result(changed ? serialize(doc) : bpmn, changed, issues);
+    }
+
+    /**
+     * Rileva i nodi senza handler disponibile nella prima versione. La ricerca usa tutti i discendenti
+     * BPMN, quindi include anche i task dentro sottoprocessi embedded, senza riscrivere i nodi.
+     */
+    private static void findUnsupportedElements(Document doc, List<Issue> issues) {
+        for (Element element : elements(doc, "*")) {
+            String type = element.getLocalName();
+            if (UNSUPPORTED_ELEMENT_TYPES.contains(type)) {
+                issues.add(new Issue(ISSUE_ELEMENT_NOT_ALLOWED, element.getAttribute("id"),
+                        Map.of("type", type)));
+            } else if ("task".equals(type)) {
+                String customTaskName = customTaskName(element);
+                if (isUnsupportedTaskName(customTaskName)) {
+                    issues.add(new Issue(ISSUE_ELEMENT_NOT_ALLOWED, element.getAttribute("id"),
+                            Map.of("type", "task", "taskType", customTaskName)));
+                }
+            } else if (isUnsupportedTaskName(type.endsWith("Task")
+                    ? type.substring(0, type.length() - "Task".length()) : type)) {
+                // Compatibilità con task custom serializzati come elementi BPMN dedicati.
+                issues.add(new Issue(ISSUE_ELEMENT_NOT_ALLOWED, element.getAttribute("id"),
+                        Map.of("type", type)));
+            } else if ("messageEventDefinition".equals(type) && isMessageSend(element)) {
+                Element event = (Element) element.getParentNode();
+                issues.add(new Issue(ISSUE_ELEMENT_NOT_ALLOWED, event.getAttribute("id"),
+                        Map.of("type", type, "eventType", event.getLocalName())));
+            }
+        }
+    }
+
+    private static boolean isMessageSend(Element messageDefinition) {
+        Node parent = messageDefinition.getParentNode();
+        if (!(parent instanceof Element event) || !BPMN_NS.equals(event.getNamespaceURI())) return false;
+        return "intermediateThrowEvent".equals(event.getLocalName())
+                || "endEvent".equals(event.getLocalName());
+    }
+
+    private static String customTaskName(Element task) {
+        String taskName = task.getAttribute("taskName");
+        if (!taskName.isBlank()) return taskName.trim();
+        if (isUnsupportedTaskName(task.getAttribute("name"))) return task.getAttribute("name").trim();
+
+        for (Element input : descendants(task, "dataInput")) {
+            if (!"TaskName".equalsIgnoreCase(input.getAttribute("name"))) continue;
+            String inputId = input.getAttribute("id");
+            for (Element association : descendants(task, "dataInputAssociation")) {
+                if (!inputId.equals(association.getAttribute("targetRef"))) continue;
+                for (Element from : descendants(association, "from")) {
+                    String value = from.getTextContent();
+                    if (isUnsupportedTaskName(value)) return value.trim();
+                }
+            }
+        }
+        return null;
+    }
+
+    private static boolean isUnsupportedTaskName(String name) {
+        return name != null && UNSUPPORTED_TASK_NAMES.contains(name.trim().toLowerCase(java.util.Locale.ROOT));
+    }
+
+    private static List<Element> descendants(Element parent, String localName) {
+        NodeList nodes = parent.getElementsByTagNameNS(BPMN_NS, localName);
+        List<Element> result = new ArrayList<>(nodes.getLength());
+        for (int i = 0; i < nodes.getLength(); i++) result.add((Element) nodes.item(i));
+        return result;
     }
 
     /**

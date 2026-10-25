@@ -163,6 +163,39 @@ class BpmnProcessApiTest {
                 .andExpect(jsonPath("$[0].validationIssues[0].severity").value("WARNING"));
     }
 
+    @Test
+    void unsupportedNestedElementsAreReturnedAndRetainedAcrossDraftSaveAndRead() throws Exception {
+        String xml = "<bpmn2:definitions xmlns:bpmn2='http://www.omg.org/spec/BPMN/20100524/MODEL'>"
+                + "<bpmn2:process id='p'><bpmn2:subProcess id='nested'>"
+                + "<bpmn2:serviceTask id='nested-service'/></bpmn2:subProcess></bpmn2:process>"
+                + "</bpmn2:definitions>";
+        var createdResponse = http.perform(post("/api/bpmn-process").contentType(MediaType.APPLICATION_JSON)
+                        .content(json("unsupported-first", xml, null)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.validationIssues[0].code").value("ELEMENT_NOT_ALLOWED"))
+                .andExpect(jsonPath("$.validationIssues[0].elementId").value("nested-service"))
+                .andExpect(jsonPath("$.validationIssues[0].params.type").value("serviceTask"))
+                .andExpect(jsonPath("$.bpmn").value(org.hamcrest.Matchers.containsString("<bpmn2:serviceTask id='nested-service'/>")))
+                .andReturn().getResponse().getContentAsString();
+        var mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+        String id = mapper.readTree(createdResponse).get("id").asText();
+
+        http.perform(get("/api/bpmn-process/" + id)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.validationIssues[0].elementId").value("nested-service"))
+                .andExpect(jsonPath("$.bpmn").value(org.hamcrest.Matchers.containsString("id='nested-service'")));
+
+        String updatedXml = "<bpmn2:definitions xmlns:bpmn2='http://www.omg.org/spec/BPMN/20100524/MODEL'>"
+                + "<bpmn2:process id='p'><bpmn2:subProcess id='nested'>"
+                + "<bpmn2:task id='nested-log' name='Log'/></bpmn2:subProcess></bpmn2:process>"
+                + "</bpmn2:definitions>";
+        http.perform(put("/api/bpmn-process/" + id).contentType(MediaType.APPLICATION_JSON)
+                        .content(json(null, updatedXml, 1)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.revision").value(2))
+                .andExpect(jsonPath("$.validationIssues[0].elementId").value("nested-log"))
+                .andExpect(jsonPath("$.validationIssues[0].params.taskType").value("Log"));
+    }
+
     private static int occurrences(String text, String needle) {
         int count = 0;
         for (int from = 0; (from = text.indexOf(needle, from)) >= 0; from += needle.length()) count++;

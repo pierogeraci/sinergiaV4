@@ -180,6 +180,62 @@ class BpmnGatewayNormalizerTest {
         assertEquals(2, occurrences(result.bpmn(), "<bpmn2:error "));
     }
 
+    @Test
+    void unsupportedElementsAndCustomTasksAreReportedWithoutChangingThemIncludingNestedTasks() {
+        String xml = definitions("<bpmn2:process id='p'>"
+                + "<bpmn2:serviceTask id='service' name='Java service'/>"
+                + "<bpmn2:sendTask id='send'/>"
+                + "<bpmn2:receiveTask id='receive'/>"
+                + customTask("log", "Log")
+                + customTask("rest", "Rest")
+                + customTask("email", "Email")
+                + customTask("webservice", "WebService")
+                + "<bpmn2:endEvent id='message-end'><bpmn2:messageEventDefinition id='message-def'/></bpmn2:endEvent>"
+                + "<bpmn2:subProcess id='nested'><bpmn2:serviceTask id='nested-service'/></bpmn2:subProcess>"
+                + "</bpmn2:process>");
+
+        var result = normalize(xml);
+
+        assertFalse(result.changed());
+        assertEquals(xml, result.bpmn(), "i nodi vietati restano nella bozza senza modifiche");
+        assertEquals(List.of("service", "send", "receive", "log", "rest", "email", "webservice",
+                        "message-end", "nested-service"),
+                result.issues().stream().map(Issue::elementId).toList());
+        assertTrue(result.issues().stream().allMatch(i -> ISSUE_ELEMENT_NOT_ALLOWED.equals(i.code())));
+        assertEquals("serviceTask", result.issues().get(0).params().get("type"));
+        assertEquals("task", result.issues().get(3).params().get("type"));
+        assertEquals("Log", result.issues().get(3).params().get("taskType"));
+        assertEquals("messageEventDefinition", result.issues().get(7).params().get("type"));
+        assertEquals("endEvent", result.issues().get(7).params().get("eventType"));
+    }
+
+    @Test
+    void supportedTaskAndEventTypesDoNotProduceUnsupportedElementIssues() {
+        String xml = definitions("<bpmn2:process id='p'>"
+                + "<bpmn2:scriptTask id='script'/>"
+                + "<bpmn2:userTask id='user'/>"
+                + "<bpmn2:businessRuleTask id='rule'/>"
+                + "<bpmn2:callActivity id='call'/>"
+                + "<bpmn2:intermediateCatchEvent id='signal-wait'><bpmn2:signalEventDefinition/></bpmn2:intermediateCatchEvent>"
+                + "<bpmn2:intermediateThrowEvent id='signal-send'><bpmn2:signalEventDefinition/></bpmn2:intermediateThrowEvent>"
+                + "</bpmn2:process>");
+
+        assertTrue(normalize(xml).issues().isEmpty());
+    }
+
+    private static String definitions(String body) {
+        return "<bpmn2:definitions xmlns:bpmn2='http://www.omg.org/spec/BPMN/20100524/MODEL'>"
+                + body + "</bpmn2:definitions>";
+    }
+
+    private static String customTask(String id, String taskName) {
+        return "<bpmn2:task id='" + id + "' name='Custom work item'>"
+                + "<bpmn2:ioSpecification><bpmn2:dataInput id='" + id + "-name' name='TaskName'/>"
+                + "</bpmn2:ioSpecification><bpmn2:dataInputAssociation targetRef='" + id + "-name'>"
+                + "<bpmn2:assignment><bpmn2:from>" + taskName + "</bpmn2:from></bpmn2:assignment>"
+                + "</bpmn2:dataInputAssociation></bpmn2:task>";
+    }
+
     private static int occurrences(String text, String needle) {
         int count = 0;
         for (int from = 0; (from = text.indexOf(needle, from)) >= 0; from += needle.length()) count++;

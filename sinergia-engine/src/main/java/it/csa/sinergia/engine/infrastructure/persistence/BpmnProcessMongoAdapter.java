@@ -7,6 +7,7 @@ import it.csa.sinergia.engine.domain.exception.BusinessRuleViolationException;
 import it.csa.sinergia.engine.domain.exception.ResourceNotFoundBusinessException;
 import it.csa.sinergia.engine.domain.model.BpmnProcessVersion;
 import it.csa.sinergia.engine.domain.model.BpmnProcessVersion.Status;
+import it.csa.sinergia.engine.domain.service.bpmn.BpmnGatewayNormalizer;
 import it.csa.sinergia.engine.infrastructure.config.mongodb.TenantContext;
 import it.csa.sinergia.engine.infrastructure.persistence.entity.BpmnProcessVersionDocument;
 import it.csa.sinergia.engine.infrastructure.persistence.entity.BpmnProcessVersionDocument.IssueDocument;
@@ -100,11 +101,35 @@ public class BpmnProcessMongoAdapter implements BpmnProcessRepository {
     @Override
     public BpmnProcessVersion claimForPublication(String databaseName, String id, String user) {
         return inDb(databaseName, () -> {
+            BpmnProcessVersionDocument draft = load(id);
+            if (!Status.DRAFT.name().equals(draft.getStatus())) {
+                throw invalidState(draft, Status.DRAFT);
+            }
+            BpmnGatewayNormalizer.Result validation;
+            try {
+                validation = BpmnGatewayNormalizer.normalize(draft.getBpmn());
+            } catch (BpmnGatewayNormalizer.InvalidXmlException e) {
+                throw new BusinessRuleViolationException("Il BPMN non è XML valido",
+                        BusinessExceptionErrorCode.BPMN_PROCESS_XML_INVALID_ERROR_CODE);
+            }
+            Query unchangedDraft = new Query(Criteria.where("_id").is(draft.getId())
+                    .and("status").is(Status.DRAFT.name()).and("revision").is(draft.getRevision()));
+            boolean hasUnsupportedElements = validation.issues().stream()
+                    .anyMatch(issue -> BpmnGatewayNormalizer.ISSUE_ELEMENT_NOT_ALLOWED.equals(issue.code()));
+            if (hasUnsupportedElements) {
+                mongoTemplate.updateFirst(unchangedDraft,
+                        new Update().set("validationIssues",
+                                validation.issues().stream().map(BpmnProcessMongoAdapter::toDocument).toList()),
+                        COLLECTION);
+                throw new BusinessRuleViolationException("Il BPMN contiene elementi non supportati",
+                        BusinessExceptionErrorCode.BPMN_PROCESS_UNSUPPORTED_ELEMENTS_ERROR_CODE);
+            }
+
             // Prima si occupa la bozza (una sola richiesta vince), poi si numera: il numero non si spreca
             // quando due richieste si contendono la stessa bozza.
             Date now = new Date();
             BpmnProcessVersionDocument claimed = mongoTemplate.findAndModify(
-                    new Query(Criteria.where("_id").is(objectId(id)).and("status").is(Status.DRAFT.name())),
+                    unchangedDraft,
                     new Update().set("status", Status.PUBLISHING.name()).set("modificationUser", user)
                             .set("modificationDate", now),
                     returnNew(), BpmnProcessVersionDocument.class, COLLECTION);
