@@ -4,6 +4,7 @@
     "menu-label": "Main menu",
     "homepage": "Home Page",
     "profile": "Profile",
+    "bpmn-processes": "BPMN processes",
     "entity-menu": {
       "title": "Entities",
       "subtitle": "Tree view",

@@ -110,10 +110,11 @@ class BpmnPublicationKieTest {
         ReflectionTestUtils.setField(adapter, "mavenRepository", System.getProperty("user.home") + "/.m2/repository");
 
         // Nessuno stato di attesa: l'istanza è già COMPLETED al ritorno dell'avvio e KIE darebbe 404 all'abort.
+        // Lo script fallisce se la variabile di prova non arriva: verifica che KIE accetti la variabile non dichiarata.
         String bpmn = new String(getClass().getResourceAsStream("/bpmn/approval-process.bpmn2").readAllBytes(), StandardCharsets.UTF_8)
                 .replace("<bpmn2:userTask id=\"_approve\" name=\"Approve\">",
                         "<bpmn2:scriptTask id=\"_approve\" name=\"Approve\" scriptFormat=\"http://www.java.com/java\">")
-                .replace("</bpmn2:userTask>", "<bpmn2:script>int x = 1;</bpmn2:script></bpmn2:scriptTask>");
+                .replace("</bpmn2:userTask>", "<bpmn2:script>if (!Boolean.TRUE.equals(kcontext.getVariable(\"sinergiaPublicationTest\"))) throw new RuntimeException(\"variabile di prova assente\");</bpmn2:script></bpmn2:scriptTask>");
         var repo = new BpmnPublicationServiceTest.InMemoryRepository();
         var service = new BpmnPublicationService(repo, adapter, Duration.ofSeconds(150), Duration.ofSeconds(1));
         String id = repo.createDraft("tenant_a", "kie-auto-" + System.currentTimeMillis(), "Automatico", bpmn, List.of(), "admin").getId();

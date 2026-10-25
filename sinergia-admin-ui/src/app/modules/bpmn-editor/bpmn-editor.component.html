@@ -1,0 +1,19 @@
+<main class="bpmn-page">
+  <header class="bpmn-page__header">
+    <div>
+      <h1>Editor BPMN</h1>
+      <p>Modella il diagramma BPMN. Il salvataggio e la pubblicazione saranno collegati nei passaggi successivi.</p>
+    </div>
+  </header>
+
+  <div class="bpmn-page__workspace" [attr.aria-busy]="loading">
+    <div #editorHost class="bpmn-page__editor" aria-label="Editor diagrammi BPMN"></div>
+
+    <div *ngIf="loading && !errorMessage" class="bpmn-page__status" role="status">
+      Caricamento dell’editor BPMN…
+    </div>
+    <div *ngIf="errorMessage" class="bpmn-page__error" role="alert">
+      {{ errorMessage }}
+    </div>
+  </div>
+</main>

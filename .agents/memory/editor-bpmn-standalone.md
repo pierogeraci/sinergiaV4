@@ -43,5 +43,7 @@ Fonte unica degli elementi non ammessi: `BpmnElementPolicy` (codici UNSUPPORTED_
 
 Avvio di prova in pubblicazione: KIE esegue in modo sincrono fino al primo stato di attesa. Un processo senza attese è COMPLETED al ritorno dello start e l'abort dà 404; gli script prima della prima attesa producono effetti reali (misurato su KIE 7.74 scrivendo un file).
 
-**Why:** la pubblicazione falliva su processi interamente automatici; gli effetti esterni della prova sono una scelta aperta con l'utente.
+Decisione dell'utente: avviso WARNING `RUNS_DURING_TEST_START` sul codice prima della prima attesa + variabile `sinergiaPublicationTest=true` nella prova (KIE accetta la variabile non dichiarata, verificato); niente blocco.
+
+**Why:** la pubblicazione falliva su processi interamente automatici; bloccare gli script iniziali sarebbe troppo restrittivo.
 **How to apply:** rileggere lo stato dell'istanza prima di abortire; non presumere che la prova sia priva di effetti.

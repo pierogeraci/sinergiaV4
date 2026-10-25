@@ -56,6 +56,8 @@ export const POLICY_ID_FORM_PATH = POLICY_FORM_PATH + '/:id';
 export const SYSTEM_POLICY_ID_FORM_PATH = ':entityId/system-policy' + '/:id';
 // organizaztion chart module path
 export const ORGANIZATION_CHART = 'organization-chart';
+// BPMN editor route
+export const BPMN_PROCESS_PATH = 'bpmn-processes';
 // group form path
 export const GROUP_FORM_PATH = 'group';
 export const GROUP_ID_FORM_PATH = GROUP_FORM_PATH + '/:id';
@@ -209,6 +211,17 @@ export const MAIN_MENU: IMenu[] = [
     "key": "userManagement",
     "style": null,
     "label": "header.user",
+    "children": []
+  },
+  {
+    "id": 8,
+    "icon": "account_tree",
+    "externalPath": "0",
+    "path": `/${BPMN_PROCESS_PATH}`,
+    "order": 8,
+    "key": "bpmn-processes",
+    "style": null,
+    "label": "header.bpmn-processes",
     "children": []
   }
   // ,{

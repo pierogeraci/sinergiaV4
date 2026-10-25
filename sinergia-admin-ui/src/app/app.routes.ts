@@ -5,7 +5,13 @@ import { inject } from '@angular/core';
 import { KeycloakService } from './modules/shared/services/keycloak.service';
 
 // settings
-import { CLIENT_PATH, ENTITY_MANAGE, HOME_PATH, ORGANIZATION_CHART } from './modules/shared/models/settings';
+import {
+  BPMN_PROCESS_PATH,
+  CLIENT_PATH,
+  ENTITY_MANAGE,
+  HOME_PATH,
+  ORGANIZATION_CHART
+} from './modules/shared/models/settings';
 
 /** Guard riutilizzabile: funziona sia in mode=keycloak che in mode=local */
 function authGuard(): boolean {
@@ -61,5 +67,11 @@ export const routes: Routes = [
     canActivate: [authGuard],
     loadChildren: () =>
       import('./modules/organization-chart/organization-chart.module').then(m => m.OrganizationChartModule)
+  },
+  {
+    path: BPMN_PROCESS_PATH,
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./modules/bpmn-editor/bpmn-editor.component').then(m => m.BpmnEditorComponent)
   }
 ];

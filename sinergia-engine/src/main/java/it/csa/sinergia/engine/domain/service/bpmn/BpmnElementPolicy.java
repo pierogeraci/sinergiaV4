@@ -92,6 +92,7 @@ public final class BpmnElementPolicy {
                 issues.add(new Issue(ISSUE_SUBPROCESS_WITHOUT_OUTGOING_FLOW, subprocess.getAttribute("id"), params));
             }
         }
+        issues.addAll(BpmnTestStartAnalyzer.check(doc));
         return issues;
     }
 

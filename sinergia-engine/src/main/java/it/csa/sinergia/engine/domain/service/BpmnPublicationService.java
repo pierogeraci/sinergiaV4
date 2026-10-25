@@ -10,6 +10,7 @@ import it.csa.sinergia.engine.domain.exception.ResourceNotFoundBusinessException
 import it.csa.sinergia.engine.domain.model.BpmnProcessVersion;
 import it.csa.sinergia.engine.domain.model.BpmnProcessVersion.Status;
 import it.csa.sinergia.engine.domain.service.bpmn.BpmnKjarBuilder;
+import it.csa.sinergia.engine.domain.service.bpmn.BpmnTestStartAnalyzer;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -209,7 +210,11 @@ public class BpmnPublicationService implements BpmnPublicationUseCase {
         }
         long instanceId;
         try {
-            instanceId = container.startInstance(tenant, containerId, kjar.processId(), defaults(process.variables()));
+            Map<String, Object> variables = defaults(process.variables());
+            // Gli script che girano prima della prima attesa (avvisi RUNS_DURING_TEST_START) possono saltare
+            // gli effetti esterni controllando questa variabile.
+            variables.put(BpmnTestStartAnalyzer.TEST_START_VARIABLE, Boolean.TRUE);
+            instanceId = container.startInstance(tenant, containerId, kjar.processId(), variables);
         } catch (RuntimeException e) {
             throw new StepFailure(FAILURE_INSTANCE_START, "Avvio dell'istanza di prova fallito: " + e.getMessage(), e);
         }

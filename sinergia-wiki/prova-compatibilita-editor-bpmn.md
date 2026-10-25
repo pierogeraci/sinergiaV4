@@ -212,8 +212,12 @@ ancora H2 in memoria, ma questo non è stato provato sul server.
 
 ## Requisiti per le fasi successive
 
-1. Pagina o componente Admin dedicato, con l'editor caricato su richiesta e non
-   nel bundle principale.
+1. Pagina Admin dedicata e caricamento su richiesta, non nel bundle principale:
+   implementato in B1 su `/bpmn-processes`, protetto dal guard di autenticazione.
+   La pagina lazy-load del componente e aggiunge lo script standalone 10.1.0 solo
+   quando viene aperta; il bundle principale non contiene i 13,7 MB dell'editor.
+   La voce è presente nel menu Admin. Salvataggio delle bozze, problemi dal motore
+   e pubblicazione restano nei passi successivi.
 2. Validazione lato engine, normalizzazione e problemi strutturati su bozza:
    implementati in A3–A6. L'Admin deve mostrarli e la pubblicazione deve
    bloccare gli errori.
@@ -241,6 +245,15 @@ ancora H2 in memoria, ma questo non è stato provato sul server.
    (KIE risponderebbe 404 all'abort) e la prova è riuscita; un'istanza attiva deve risultare ABORTED dopo l'abort.
    Misurato su KIE 7.74: gli script eseguiti prima del primo stato di attesa girano davvero durante la prova,
    con i loro effetti esterni (file, chiamate di rete).
+   Per questo:
+   - ogni script task, business rule task, call activity e script onEntry/onExit raggiungibile dall'evento
+     di inizio prima del primo stato di attesa (task umano, evento intermedio in attesa) produce l'avviso
+     `RUNS_DURING_TEST_START` (severità WARNING, parametri `type` e `name`), che non blocca la pubblicazione.
+     L'analisi sovrastima: segue tutti i rami dei gateway e prosegue dopo i sottoprocessi embedded; non segue
+     eventi di bordo, sottoprocessi a evento e segnali verso altri processi;
+   - l'avvio di prova passa sempre la variabile `sinergiaPublicationTest=true` (non serve dichiararla nel
+     processo). Uno script con effetti esterni deve saltarli quando la variabile vale `true`, ad esempio:
+     `if (Boolean.TRUE.equals(kcontext.getVariable("sinergiaPublicationTest"))) return;`
 
 Esiti: qualsiasi errore o il superamento di `BPMN_PUBLICATION_TIMEOUT_SECONDS` (default 180) lascia la versione
 `FAILED` con `failureCode` (`BPMN_INVALID`, `ARTIFACT_INSTALL_FAILED`, `CONTAINER_DEPLOY_FAILED`,

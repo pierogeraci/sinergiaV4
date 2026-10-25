@@ -45,7 +45,7 @@ public class BpmnPublicationServiceTest {
         assertEquals(Status.PUBLISHED, v.getStatus());
         assertEquals("tenant_a.approval_1.0.1", v.getContainerId());
         assertEquals(List.of("install", "find", "create", "find", "process", "start", "abort", "count"), kie.calls);
-        assertEquals(Map.of("x", ""), kie.startedWith);
+        assertEquals(Map.of("x", "", "sinergiaPublicationTest", true), kie.startedWith);
         assertTrue(kie.containers.containsKey(v.getContainerId()));
     }
 
