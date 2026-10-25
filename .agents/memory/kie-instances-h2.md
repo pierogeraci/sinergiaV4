@@ -1,14 +1,19 @@
 ---
-name: Istanze KIE in H2 in memoria
-description: Al riavvio di KIE i container tornano ma le istanze di processo si perdono e gli id ripartono da 1.
+name: Persistenza istanze KIE
+description: KIE su Replit usa PostgreSQL sinergia_jbpm (non più H2); vincoli di avvio, timer su file, avviso DDL atteso; Rocky ancora H2.
 ---
 
-KIE Server usa il datasource ExampleDS (H2 in memoria). Dopo un riavvio dell'infrastruttura
-i container registrati tornano STARTED, ma le istanze di processo spariscono e la
-numerazione riparte da 1. L'installer Rocky (install.py) non cambia datasource: stesso
-rischio dedotto dal codice, non provato sul server.
+Su Replit KIE salva istanze/task/timer in PostgreSQL `sinergia_jbpm` (dal 25/10/2026).
+Installazione esplicita una tantum; all'avvio, se il DB manca, KIE non parte (nessun ritorno
+automatico a H2). Rocky non modificato: rischio H2 dedotto dal codice, non provato.
 
-**Why:** gli item Sinergia che conservano l'id istanza possono puntare a un'istanza
-inesistente o a una nuova istanza con lo stesso numero.
-**How to apply:** non dare per persistenti le istanze nei test che attraversano un riavvio;
-segnalare il rischio finché non viene configurato un datasource reale.
+- Utente KIE senza DDL: l'`hbm2ddl=update` fissato nel WAR tenta sempre
+  `IDX_EventTypes_element` (rimosso apposta da jBPM 7.73) → WARN atteso. Altri errori DDL = divergenza.
+- Timer EJB e `*-jbpmSessionId.ser` stanno su file in WildFly e valgono solo col DB che li ha
+  creati: un marker con l'id di installazione mette in quarantena quelli estranei.
+- Id = valore della sequenza (non hilo): l'allineamento oltre gli id citati in Mongo usa setval.
+- Il backup Replit non include `sinergia_jbpm` né i file di timer/sessione.
+
+**Why:** il collaudo con riavvio ha conservato istanze, task e numerazione, e il timer è scattato
+dopo il riavvio; un timer H2 rimasto sarebbe scattato su una nuova istanza con lo stesso numero.
+**How to apply:** dettagli in sinergia-wiki/persistenza-kie.md; per Rocky segnalare ancora il rischio.

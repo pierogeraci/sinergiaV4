@@ -87,6 +87,7 @@ tr,img{break-inside:avoid}.table-wrap{overflow:visible}.table-wrap table{min-wid
 <li><a href="manuale-workflow-sinergia.html">Creare e utilizzare un workflow</a></li>
 <li><a href="modello-entita.html">Modello delle entità</a></li>
 <li><a href="modello-runtime.html">Istanze, gerarchie e versioni</a></li>
+<li><a href="persistenza-kie.html">Persistenza delle istanze KIE (Replit)</a></li>
 <li><a href="persistenza.html">Persistenza e ricerca</a></li>
 <li><a href="prova-compatibilita-editor-bpmn.html" aria-current="page">Prova di compatibilità dell&#x27;editor BPMN (Fase 0)</a></li>
 <li><a href="regole-progetto-rest-sinergiasdk.html">Regole REST di Progetto con SinergiaSDK</a></li>
@@ -135,8 +136,8 @@ pubblicazione su KIE:</p>
    di prova reale, perché un deploy con esito <code>SUCCESS</code> non garantisce che il
    processo parta.</li>
 </ol>
-<p>Va inoltre risolto, indipendentemente dall'editor, il rischio sulla
-<a href="#persistenza-delle-istanze-kie">persistenza delle istanze KIE</a>.</p>
+<p>La <a href="persistenza-kie.html">persistenza delle istanze KIE</a> è stata risolta su Replit;
+resta aperta per l'installazione Rocky.</p>
 <h2 id="cosa-è-stato-provato">Cosa è stato provato</h2>
 <div class="table-wrap"><table>
 <thead>
@@ -175,7 +176,7 @@ pubblicazione su KIE:</p>
 <tr>
 <td>Riavvio dell'infrastruttura</td>
 <td>riavvio del workflow <code>infrastructure</code></td>
-<td>Container ricreati, istanze perse</td>
+<td>Container ricreati, istanze perse (con H2; risolto poi su Replit, vedi <a href="persistenza-kie.html">Persistenza delle istanze KIE</a>)</td>
 </tr>
 <tr>
 <td>Caricamento dall'Admin statico (<code>serve-ui.js</code>) e da <code>ng serve</code></td>
@@ -324,19 +325,15 @@ senza descriptor. Gli altri vanno rifiutati dal server prima del deploy.</p>
 dal server KIE. La pubblicazione dei processi deve restare riservata agli
 amministratori.</p>
 <h2 id="persistenza-delle-istanze-kie">Persistenza delle istanze KIE</h2>
-<p>Dopo il riavvio del workflow <code>infrastructure</code>:</p>
-<ul>
-<li>i container vengono ricreati, perché sono registrati in <code>sinergia-replit.xml</code>;</li>
-<li><strong>le istanze di processo vanno perse</strong>: KIE usa il datasource <code>ExampleDS</code>, cioè
-  H2 in memoria;</li>
-<li>la numerazione delle istanze riparte da 1.</li>
-</ul>
-<p>Gli item di Sinergia che conservano l'id di un'istanza possono quindi puntare,
-dopo un riavvio, a un'istanza inesistente o a una nuova istanza con lo stesso
-numero. Leggendo <code>sinergia-infra/linux/install.py</code> risulta che neanche
-l'installazione Rocky configura un datasource persistente. Questo punto è
-dedotto dal codice e non è stato provato sul server Rocky. Il rischio esiste anche
-senza l'editor e va affrontato separatamente.</p>
+<p>Durante la prova, dopo il riavvio del workflow <code>infrastructure</code>, i container
+venivano ricreati (sono registrati in <code>sinergia-replit.xml</code>). Le istanze di
+processo invece andavano perse e la numerazione ripartiva da 1, perché KIE usava
+<code>ExampleDS</code>, cioè H2 in memoria.</p>
+<p><strong>Risolto su Replit il 25/10/2026:</strong> KIE ora usa PostgreSQL (<code>sinergia_jbpm</code>) e il
+collaudo con riavvio ha conservato istanze, task, timer e numerazione. Vedi
+<a href="persistenza-kie.html">Persistenza delle istanze KIE</a>. L'installazione Rocky non è
+stata modificata: dal codice di <code>sinergia-infra/linux/install.py</code> risulta che usa
+ancora H2 in memoria, ma questo non è stato provato sul server.</p>
 <h2 id="caricamento-nelladmin">Caricamento nell'Admin</h2>
 <div class="table-wrap"><table>
 <thead>
@@ -396,8 +393,8 @@ senza l'editor e va affrontato separatamente.</p>
 <li>Esito della pubblicazione basato su stato <code>STARTED</code> e avvio di prova, non sul
    codice HTTP.</li>
 <li>Cache e compressione dell'asset dell'editor.</li>
-<li>Decisione separata sulla persistenza delle istanze KIE (datasource reale al
-   posto di H2 in memoria).</li>
+<li>Persistenza delle istanze KIE: risolta su Replit (<a href="persistenza-kie.html">Persistenza delle istanze KIE</a>),
+   da decidere per Rocky.</li>
 </ol>
 <h2 id="come-ripetere-la-prova">Come ripetere la prova</h2>
 <p>Gli strumenti richiedono Python con Playwright e il Chromium di sistema

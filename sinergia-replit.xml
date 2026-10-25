@@ -8,8 +8,18 @@
         <type>java.lang.String</type>
       </config-item>
       <config-item>
+        <name>org.kie.server.persistence.dialect</name>
+        <value>org.hibernate.dialect.PostgreSQL95Dialect</value>
+        <type>java.lang.String</type>
+      </config-item>
+      <config-item>
         <name>org.kie.server.id</name>
         <value>sinergia-replit</value>
+        <type>java.lang.String</type>
+      </config-item>
+      <config-item>
+        <name>org.kie.server.persistence.ds</name>
+        <value>java:jboss/datasources/SinergiaJbpmDS</value>
         <type>java.lang.String</type>
       </config-item>
     </configItems>

@@ -23,8 +23,8 @@ pubblicazione su KIE:
    di prova reale, perché un deploy con esito `SUCCESS` non garantisce che il
    processo parta.
 
-Va inoltre risolto, indipendentemente dall'editor, il rischio sulla
-[persistenza delle istanze KIE](#persistenza-delle-istanze-kie).
+La [persistenza delle istanze KIE](persistenza-kie.md) è stata risolta su Replit;
+resta aperta per l'installazione Rocky.
 
 ## Cosa è stato provato
 
@@ -35,7 +35,7 @@ Va inoltre risolto, indipendentemente dall'editor, il rischio sulla
 | Processo nuovo con tutti gli elementi richiesti | `fixtures/prova-completa.bpmn2` | Eseguito su KIE dopo il passaggio nell'editor |
 | KJAR costruito a mano con l'SVG di `getPreview()` | `kie_prova.py` | Deploy `STARTED`, immagine SVG servita da KIE, entrambi i percorsi completati |
 | Elementi e handler eseguiti davvero da KIE | `whitelist_kie.py` | Vedi [Elementi ammessi](#elementi-ammessi) |
-| Riavvio dell'infrastruttura | riavvio del workflow `infrastructure` | Container ricreati, istanze perse |
+| Riavvio dell'infrastruttura | riavvio del workflow `infrastructure` | Container ricreati, istanze perse (con H2; risolto poi su Replit, vedi [Persistenza delle istanze KIE](persistenza-kie.md)) |
 | Caricamento dall'Admin statico (`serve-ui.js`) e da `ng serve` | `ui_serve_check.py` | Funziona in entrambi i casi, anche sotto `/admin/` |
 
 Il processo di prova `sinergia.ProvaCompleta` contiene: script task, user task con
@@ -115,19 +115,16 @@ amministratori.
 
 ## Persistenza delle istanze KIE
 
-Dopo il riavvio del workflow `infrastructure`:
+Durante la prova, dopo il riavvio del workflow `infrastructure`, i container
+venivano ricreati (sono registrati in `sinergia-replit.xml`). Le istanze di
+processo invece andavano perse e la numerazione ripartiva da 1, perché KIE usava
+`ExampleDS`, cioè H2 in memoria.
 
-* i container vengono ricreati, perché sono registrati in `sinergia-replit.xml`;
-* **le istanze di processo vanno perse**: KIE usa il datasource `ExampleDS`, cioè
-  H2 in memoria;
-* la numerazione delle istanze riparte da 1.
-
-Gli item di Sinergia che conservano l'id di un'istanza possono quindi puntare,
-dopo un riavvio, a un'istanza inesistente o a una nuova istanza con lo stesso
-numero. Leggendo `sinergia-infra/linux/install.py` risulta che neanche
-l'installazione Rocky configura un datasource persistente. Questo punto è
-dedotto dal codice e non è stato provato sul server Rocky. Il rischio esiste anche
-senza l'editor e va affrontato separatamente.
+**Risolto su Replit il 25/10/2026:** KIE ora usa PostgreSQL (`sinergia_jbpm`) e il
+collaudo con riavvio ha conservato istanze, task, timer e numerazione. Vedi
+[Persistenza delle istanze KIE](persistenza-kie.md). L'installazione Rocky non è
+stata modificata: dal codice di `sinergia-infra/linux/install.py` risulta che usa
+ancora H2 in memoria, ma questo non è stato provato sul server.
 
 ## Caricamento nell'Admin
 
@@ -164,8 +161,8 @@ senza l'editor e va affrontato separatamente.
 4. Esito della pubblicazione basato su stato `STARTED` e avvio di prova, non sul
    codice HTTP.
 5. Cache e compressione dell'asset dell'editor.
-6. Decisione separata sulla persistenza delle istanze KIE (datasource reale al
-   posto di H2 in memoria).
+6. Persistenza delle istanze KIE: risolta su Replit ([Persistenza delle istanze KIE](persistenza-kie.md)),
+   da decidere per Rocky.
 
 ## Come ripetere la prova
 

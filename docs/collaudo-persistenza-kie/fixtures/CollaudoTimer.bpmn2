@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Collaudo persistenza KIE: un timer che scade dopo il riavvio. -->
+<bpmn2:definitions xmlns:bpmn2="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                   xmlns:drools="http://www.jboss.org/drools"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   id="_collaudo-timer-defs" targetNamespace="http://www.omg.org/bpmn20">
+  <bpmn2:itemDefinition id="_attesaItem" structureRef="String"/>
+  <bpmn2:process id="sinergia.CollaudoTimer" drools:packageName="it.csa.sinergia.prova"
+                 drools:version="1.0" name="CollaudoTimer" isExecutable="true">
+    <bpmn2:property id="attesa" itemSubjectRef="_attesaItem"/>
+    <bpmn2:startEvent id="_start" name="Inizio">
+      <bpmn2:outgoing>_f1</bpmn2:outgoing>
+    </bpmn2:startEvent>
+    <bpmn2:intermediateCatchEvent id="_timer" name="Attesa">
+      <bpmn2:incoming>_f1</bpmn2:incoming>
+      <bpmn2:outgoing>_f2</bpmn2:outgoing>
+      <bpmn2:timerEventDefinition>
+        <bpmn2:timeDuration xsi:type="bpmn2:tFormalExpression">#{attesa}</bpmn2:timeDuration>
+      </bpmn2:timerEventDefinition>
+    </bpmn2:intermediateCatchEvent>
+    <bpmn2:endEvent id="_end" name="Fine">
+      <bpmn2:incoming>_f2</bpmn2:incoming>
+    </bpmn2:endEvent>
+    <bpmn2:sequenceFlow id="_f1" sourceRef="_start" targetRef="_timer"/>
+    <bpmn2:sequenceFlow id="_f2" sourceRef="_timer" targetRef="_end"/>
+  </bpmn2:process>
+</bpmn2:definitions>

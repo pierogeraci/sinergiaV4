@@ -115,7 +115,9 @@ automaticamente disponibile. Helpers di backup possono leggere
 configurazioni stantie: il runtime esplicito è fonte dell'ambiente.
 
 Engine usa JDK24; KIE/WildFly può richiedere un JDK distinto e
-configurazione `standalone-full.xml` per i servizi. Lo script
+configurazione `standalone-full.xml` per i servizi. Su Replit KIE salva
+istanze, task e timer in PostgreSQL (`sinergia_jbpm`), installato una
+sola volta: vedi [Persistenza delle istanze KIE](persistenza-kie.md). Lo script
 add-user di vecchie distribuzioni può essere incompatibile col JDK
 nuovo: provisioning utenti va verificato separatamente, non
 risolto pubblicando password o hash reali nel wiki.

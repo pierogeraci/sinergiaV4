@@ -126,4 +126,4 @@
 - [Metodi file/allegati/lookup su SinergiaSDK](sdk-file-methods.md) — SDK espone ora upload/allegati/entità/lookup/update; deleteAttachment richiede collectionName; proxy read-only con allow-list.
 - [PDF manuali e pacchetto Rocky](pdf-manuali-e-pacchetto-aggiornamento.md) — generatore PDF generico, sequenza build/ZIP di aggiornamento, quirk JDK11/entity.
 - [Editor BPMN standalone](editor-bpmn-standalone.md) — 10.1.0 scelto; drools:dg, <error> duplicati, handler mancanti: deploy OK ma avvio 500.
-- [Istanze KIE in H2](kie-instances-h2.md) — al riavvio container tornano, istanze perse, id ripartono da 1; anche Rocky (dedotto).
+- [Persistenza istanze KIE](kie-instances-h2.md) — Replit: PostgreSQL sinergia_jbpm, niente DDL all'avvio, timer su file legati al DB; Rocky ancora H2 (dedotto).

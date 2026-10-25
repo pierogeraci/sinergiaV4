@@ -50,6 +50,10 @@ HTTP 200 può contenere `type=FAILURE`, per esempio container assente.
 La verifica deve includere catalogo container, avvio del container,
 Process ID, deploy e istanza reale; healthcheck o sola porta non basta.
 
+Su Replit istanze, task e timer KIE sono persistiti in PostgreSQL
+(`sinergia_jbpm`) e sopravvivono al riavvio: vedi
+[Persistenza delle istanze KIE](persistenza-kie.md).
+
 ## Business Central: gestione utenti
 
 JbpmnAdapter usa `java.net.http.HttpClient`, ObjectMapper e Basic Auth:

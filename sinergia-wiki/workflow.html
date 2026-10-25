@@ -87,6 +87,7 @@ tr,img{break-inside:avoid}.table-wrap{overflow:visible}.table-wrap table{min-wid
 <li><a href="manuale-workflow-sinergia.html">Creare e utilizzare un workflow</a></li>
 <li><a href="modello-entita.html">Modello delle entità</a></li>
 <li><a href="modello-runtime.html">Istanze, gerarchie e versioni</a></li>
+<li><a href="persistenza-kie.html">Persistenza delle istanze KIE (Replit)</a></li>
 <li><a href="persistenza.html">Persistenza e ricerca</a></li>
 <li><a href="prova-compatibilita-editor-bpmn.html">Prova di compatibilità dell&#x27;editor BPMN (Fase 0)</a></li>
 <li><a href="regole-progetto-rest-sinergiasdk.html">Regole REST di Progetto con SinergiaSDK</a></li>
@@ -206,6 +207,9 @@ verificarne il formato.</p>
 <p>HTTP 200 può contenere <code>type=FAILURE</code>, per esempio container assente.
 La verifica deve includere catalogo container, avvio del container,
 Process ID, deploy e istanza reale; healthcheck o sola porta non basta.</p>
+<p>Su Replit istanze, task e timer KIE sono persistiti in PostgreSQL
+(<code>sinergia_jbpm</code>) e sopravvivono al riavvio: vedi
+<a href="persistenza-kie.html">Persistenza delle istanze KIE</a>.</p>
 <h2 id="business-central-gestione-utenti">Business Central: gestione utenti</h2>
 <p>JbpmnAdapter usa <code>java.net.http.HttpClient</code>, ObjectMapper e Basic Auth:
 header <code>Authorization: Basic &lt;credenziali-codificate&gt;</code> costruito
