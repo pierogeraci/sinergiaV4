@@ -226,6 +226,36 @@ ancora H2 in memoria, ma questo non è stato provato sul server.
 6. Persistenza delle istanze KIE: risolta su Replit ([Persistenza delle istanze KIE](persistenza-kie.md)),
    da decidere per Rocky.
 
+## Pubblicazione verificata (engine)
+
+`POST /api/bpmn-process/{id}/publish` (solo amministratori) pubblica una bozza. La versione diventa
+`PUBLISHED` solo dopo queste verifiche su KIE, rilette dal server:
+
+1. KJAR deterministico (stessi contenuti = stessi byte) installato nel repository Maven letto da KIE
+   (`BPMN_MAVEN_REPOSITORY`, default `~/.m2/repository`); un artefatto diverso già presente blocca la pubblicazione.
+2. Container `<tenant>.<processKey>_1.0.<n>` creato e riletto fino a `STARTED`; una risposta HTTP positiva non basta.
+3. Processo presente nel catalogo del container e immagine SVG servita (se la versione ha un SVG).
+4. Istanza di prova avviata con le variabili dichiarate (valori neutri per String/Integer/Long/Double/Boolean;
+   altri tipi non valorizzati), poi abortita e verificato che non restino istanze attive.
+
+Esiti: qualsiasi errore o il superamento di `BPMN_PUBLICATION_TIMEOUT_SECONDS` (default 180) lascia la versione
+`FAILED` con `failureCode` (`BPMN_INVALID`, `ARTIFACT_INSTALL_FAILED`, `CONTAINER_DEPLOY_FAILED`,
+`CONTAINER_NOT_STARTED`, `PROCESS_NOT_IN_CATALOG`, `PROCESS_IMAGE_MISSING`, `TEST_INSTANCE_FAILED`,
+`TEST_INSTANCE_NOT_REMOVED`, `PUBLICATION_TIMEOUT`) e `failureDetail`, consultabili con `GET /api/bpmn-process/{id}/status`;
+istanza e container creati dal tentativo vengono rimossi. Un container fermo (non STARTED) che non compare
+come STARTED entro il timeout è un `PUBLICATION_TIMEOUT`.
+
+Ripetizioni: la richiesta su una versione già `PUBLISHED` o `FAILED` restituisce lo stato senza toccare KIE;
+su una `PUBLISHING` risponde `BPMN_PROCESS_INVALID_STATE`. Un container residuo non STARTED con lo stesso id
+viene rimosso e ricreato, mai duplicato. Per riprovare una versione fallita serve una nuova bozza (il numero
+non si riusa). Una versione rimasta `PUBLISHING` per un crash del servizio non si recupera da sola.
+
+Collaudo (KIE locale Replit, 25/10/2026): `BpmnPublicationKieTest` (attivo con `KIE_TEST_URL`) pubblica
+`prova-completa` (variabili `esito`, `responsabile`, `itemId` lette da KIE), verifica STARTED, zero istanze
+attive e ripetizione senza nuovi container, poi rimuove il container; con uno script non compilabile KIE rifiuta il container
+(`CONTAINER_DEPLOY_FAILED` con l'errore di compilazione) e non resta alcun container. `BpmnPublicationServiceTest`
+copre timeout, container mai avviato, processo assente, istanza non rimossa, ripetizioni e conflitti.
+
 ## Come ripetere la prova
 
 Gli strumenti richiedono Python con Playwright e il Chromium di sistema

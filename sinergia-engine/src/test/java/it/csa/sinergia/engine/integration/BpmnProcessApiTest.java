@@ -3,6 +3,7 @@ package it.csa.sinergia.engine.integration;
 import com.mongodb.client.MongoClient;
 import com.mongodb.client.MongoClients;
 import it.csa.sinergia.engine.domain.exception.AccessDeniedBusinessException;
+import it.csa.sinergia.engine.application.inputport.BpmnPublicationUseCase;
 import it.csa.sinergia.engine.domain.service.BpmnProcessService;
 import it.csa.sinergia.engine.infrastructure.config.mongodb.TenantMongoDatabaseFactory;
 import it.csa.sinergia.engine.infrastructure.exception.CommonExceptionHandler;
@@ -53,7 +54,7 @@ class BpmnProcessApiTest {
         when(security.getRealmNameFromToken()).thenReturn("tenant_a");
         when(security.getUsernameFromToken()).thenReturn("admin");
         guard = mock(AdminAccessGuard.class);
-        http = MockMvcBuilders.standaloneSetup(new BpmnProcessController(new BpmnProcessService(repo), security, guard))
+        http = MockMvcBuilders.standaloneSetup(new BpmnProcessController(new BpmnProcessService(repo), mock(BpmnPublicationUseCase.class), security, guard))
                 .setControllerAdvice(new CommonExceptionHandler()).build();
     }
 

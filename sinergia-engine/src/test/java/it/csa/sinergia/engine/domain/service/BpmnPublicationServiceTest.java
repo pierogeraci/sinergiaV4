@@ -1,0 +1,296 @@
+package it.csa.sinergia.engine.domain.service;
+
+import it.csa.sinergia.engine.application.outputport.BpmnContainerPort;
+import it.csa.sinergia.engine.application.outputport.BpmnProcessRepository;
+import it.csa.sinergia.engine.domain.exception.BusinessRuleViolationException;
+import it.csa.sinergia.engine.domain.model.BpmnProcessVersion;
+import it.csa.sinergia.engine.domain.model.BpmnProcessVersion.Status;
+import it.csa.sinergia.engine.domain.service.bpmn.BpmnKjarBuilder;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.*;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/** Regole di pubblicazione con KIE simulato: lo stato PUBLISHED dipende solo da verifiche reali. */
+public class BpmnPublicationServiceTest {
+
+    static final String TENANT = "tenant_a";
+    String bpmn;
+    InMemoryRepository repo;
+    FakeKie kie;
+
+    @BeforeEach
+    void setup() throws IOException {
+        bpmn = new String(getClass().getResourceAsStream("/bpmn/approval-process.bpmn2").readAllBytes(), StandardCharsets.UTF_8);
+        repo = new InMemoryRepository();
+        kie = new FakeKie();
+    }
+
+    BpmnPublicationService service(Duration timeout) {
+        return new BpmnPublicationService(repo, kie, timeout, Duration.ofMillis(10));
+    }
+
+    String draft() {
+        return repo.createDraft(TENANT, "approval", "Approvazione", bpmn, List.of(), "admin").getId();
+    }
+
+    @Test
+    void publishesOnlyAfterStartedContainerCatalogAndTestInstance() {
+        var v = service(Duration.ofSeconds(5)).publish(TENANT, draft(), "admin");
+        assertEquals(Status.PUBLISHED, v.getStatus());
+        assertEquals("tenant_a.approval_1.0.1", v.getContainerId());
+        assertEquals(List.of("install", "find", "create", "find", "process", "start", "abort", "count"), kie.calls);
+        assertEquals(Map.of("x", ""), kie.startedWith);
+        assertTrue(kie.containers.containsKey(v.getContainerId()));
+    }
+
+    @Test
+    void containerNeverStartedIsTimedOutFailedAndCleanedUp() {
+        kie.finalStatus = "CREATING";
+        var v = service(Duration.ofMillis(300)).publish(TENANT, draft(), "admin");
+        assertEquals(Status.FAILED, v.getStatus());
+        assertEquals(BpmnPublicationService.FAILURE_TIMEOUT, v.getFailureCode());
+        assertTrue(kie.containers.isEmpty(), "il container non avviato non deve restare");
+        assertNull(v.getContainerId());
+    }
+
+    @Test
+    void failedContainerKeepsKieMessage() {
+        kie.finalStatus = "FAILED";
+        kie.message = "compilazione: errore alla riga 3";
+        var v = service(Duration.ofSeconds(5)).publish(TENANT, draft(), "admin");
+        assertEquals(Status.FAILED, v.getStatus());
+        assertTrue(v.getFailureDetail().contains("riga 3"));
+        assertTrue(kie.containers.isEmpty());
+    }
+
+    @Test
+    void timeoutInsideKieCallLeavesFailedVersionAndNoContainer() {
+        kie.createDelay = 2000;
+        var v = service(Duration.ofMillis(200)).publish(TENANT, draft(), "admin");
+        assertEquals(Status.FAILED, v.getStatus());
+        assertEquals(BpmnPublicationService.FAILURE_TIMEOUT, v.getFailureCode());
+        assertTrue(kie.containers.isEmpty());
+    }
+
+    @Test
+    void uninterruptibleKieCallCompletingAfterTimeoutIsStillCleanedUp() throws Exception {
+        kie.uninterruptibleCreateMillis = 700;
+        var v = service(Duration.ofMillis(200)).publish(TENANT, draft(), "admin");
+        assertEquals(BpmnPublicationService.FAILURE_TIMEOUT, v.getFailureCode());
+        long deadline = System.currentTimeMillis() + 5000;
+        while (System.currentTimeMillis() < deadline && (kie.createCount == 0 || !kie.calls.contains("dispose-late"))) {
+            Thread.sleep(50);
+        }
+        Thread.sleep(300);
+        assertTrue(kie.containers.isEmpty(), "il container creato in ritardo deve essere rimosso");
+    }
+
+    @Test
+    void processMissingFromCatalogIsFailed() {
+        kie.processPresent = false;
+        var v = service(Duration.ofSeconds(5)).publish(TENANT, draft(), "admin");
+        assertEquals(BpmnPublicationService.FAILURE_PROCESS_NOT_IN_CATALOG, v.getFailureCode());
+        assertTrue(kie.containers.isEmpty());
+    }
+
+    @Test
+    void testInstanceFailureIsFailedAndRemovesContainer() {
+        kie.startFails = true;
+        var v = service(Duration.ofSeconds(5)).publish(TENANT, draft(), "admin");
+        assertEquals(Status.FAILED, v.getStatus());
+        assertEquals(BpmnPublicationService.FAILURE_INSTANCE_START, v.getFailureCode());
+        assertTrue(kie.containers.isEmpty());
+    }
+
+    @Test
+    void remainingActiveInstanceIsNotPublished() {
+        kie.activeAfterAbort = 1;
+        var v = service(Duration.ofSeconds(5)).publish(TENANT, draft(), "admin");
+        assertEquals(BpmnPublicationService.FAILURE_INSTANCE_CLEANUP, v.getFailureCode());
+        assertTrue(kie.containers.isEmpty());
+    }
+
+    @Test
+    void invalidBpmnFailsBeforeTouchingKie() {
+        String id = repo.createDraft(TENANT, "broken", "x", "<definitions/>", List.of(), "admin").getId();
+        var v = service(Duration.ofSeconds(5)).publish(TENANT, id, "admin");
+        assertEquals(BpmnPublicationService.FAILURE_BPMN_INVALID, v.getFailureCode());
+        assertEquals(List.of(), kie.calls);
+    }
+
+    @Test
+    void repeatedRequestsDoNotCreateAnythingNew() {
+        String id = draft();
+        var s = service(Duration.ofSeconds(5));
+        var first = s.publish(TENANT, id, "admin");
+        int callsAfterFirst = kie.calls.size();
+        var second = s.publish(TENANT, id, "admin");
+        assertEquals(first.getContainerId(), second.getContainerId());
+        assertEquals(callsAfterFirst, kie.calls.size());
+        assertEquals(1, kie.installed.size());
+
+        kie.processPresent = false;
+        String failedId = repo.createDraft(TENANT, "other", "o", bpmn, List.of(), "admin").getId();
+        var failed = s.publish(TENANT, failedId, "admin");
+        int calls = kie.calls.size();
+        var again = s.publish(TENANT, failedId, "admin");
+        assertEquals(failed.getFailureCode(), again.getFailureCode());
+        assertEquals(calls, kie.calls.size(), "un FAILED resta consultabile senza nuove chiamate a KIE");
+    }
+
+    @Test
+    void publicationInProgressIsAConflict() {
+        String id = draft();
+        repo.claimForPublication(TENANT, id, "altro");
+        assertThrows(BusinessRuleViolationException.class, () -> service(Duration.ofSeconds(5)).publish(TENANT, id, "admin"));
+        assertEquals(List.of(), kie.calls);
+    }
+
+    @Test
+    void staleContainerFromEarlierAttemptIsRecreatedNotDuplicated() {
+        String id = draft();
+        kie.containers.put("tenant_a.approval_1.0.1", "FAILED");
+        var v = service(Duration.ofSeconds(5)).publish(TENANT, id, "admin");
+        assertEquals(Status.PUBLISHED, v.getStatus());
+        assertEquals(1, kie.containers.size());
+        assertEquals(1, kie.createCount);
+    }
+
+    @Test
+    void kjarIsDeterministic() {
+        var a = new BpmnKjarBuilder().build(bpmn, "<svg/>", "it.x", "a", "1.0.1");
+        var b = new BpmnKjarBuilder().build(bpmn, "<svg/>", "it.x", "a", "1.0.1");
+        assertArrayEquals(a.jarBytes(), b.jarBytes());
+        assertEquals("sinergia.ApprovalProcess", a.processId());
+    }
+
+    @Test
+    void defaultsCoverDeclaredTypesOnly() {
+        var values = BpmnPublicationService.defaults(Map.of("a", "String", "b", "java.lang.Integer",
+                "c", "Boolean", "d", "com.x.Custom"));
+        assertEquals(Map.of("a", "", "b", 0, "c", false), values);
+    }
+
+    static class FakeKie implements BpmnContainerPort {
+        final List<String> calls = Collections.synchronizedList(new ArrayList<>());
+        final Map<String, String> containers = new java.util.concurrent.ConcurrentHashMap<>();
+        final Set<String> installed = new HashSet<>();
+        String finalStatus = "STARTED";
+        String message;
+        boolean processPresent = true, startFails;
+        long createDelay, activeAfterAbort, uninterruptibleCreateMillis;
+        int createCount;
+        Map<String, Object> startedWith;
+
+        public void installArtifact(BpmnKjarBuilder.BuildResult kjar) {
+            calls.add("install");
+            installed.add(kjar.artifactId() + kjar.version());
+        }
+
+        public Optional<ContainerState> findContainer(String t, String id) {
+            calls.add("find");
+            String status = containers.get(id);
+            return status == null ? Optional.empty() : Optional.of(new ContainerState(status, message));
+        }
+
+        public ContainerState createContainer(String t, String id, BpmnKjarBuilder.BuildResult kjar) {
+            calls.add("create");
+            createCount++;
+            long end = System.currentTimeMillis() + uninterruptibleCreateMillis;
+            while (System.currentTimeMillis() < end) { Thread.onSpinWait(); }
+            try { Thread.sleep(createDelay); } catch (InterruptedException e) { Thread.currentThread().interrupt(); throw new IllegalStateException(e); }
+            containers.put(id, finalStatus);
+            return new ContainerState("CREATING", null);
+        }
+
+        public void disposeContainer(String t, String id) {
+            calls.add("dispose");
+            if (createCount > 0 && containers.remove(id) != null && uninterruptibleCreateMillis > 0) calls.add("dispose-late");
+        }
+
+        public Optional<ProcessInfo> findProcess(String t, String c, String p) {
+            calls.add("process");
+            return processPresent ? Optional.of(new ProcessInfo(p, Map.of("x", "String", "y", "com.x.Custom"))) : Optional.empty();
+        }
+
+        public String getProcessImage(String t, String c, String p) { return "<svg/>"; }
+
+        public long startInstance(String t, String c, String p, Map<String, Object> vars) {
+            calls.add("start");
+            if (startFails) throw new IllegalStateException("variabile mancante");
+            startedWith = vars;
+            return 7;
+        }
+
+        public void abortInstance(String t, String c, long i) { calls.add("abort"); }
+
+        public long countActiveInstances(String t, String c) { calls.add("count"); return activeAfterAbort; }
+    }
+
+    public static class InMemoryRepository implements BpmnProcessRepository {
+        final Map<String, BpmnProcessVersion> byId = new LinkedHashMap<>();
+        final Map<String, Integer> counters = new HashMap<>();
+
+        public BpmnProcessVersion createDraft(String db, String key, String name, String bpmn, List<BpmnProcessVersion.Issue> issues, String user) {
+            var v = new BpmnProcessVersion();
+            v.setId(UUID.randomUUID().toString());
+            v.setProcessKey(key);
+            v.setName(name);
+            v.setBpmn(bpmn);
+            v.setStatus(Status.DRAFT);
+            byId.put(v.getId(), v);
+            return v;
+        }
+
+        public BpmnProcessVersion saveDraft(String db, String id, int rev, String name, String bpmn, String svg, List<BpmnProcessVersion.Issue> issues, String user) {
+            throw new UnsupportedOperationException();
+        }
+
+        public synchronized BpmnProcessVersion claimForPublication(String db, String id, String user) {
+            var v = byId.get(id);
+            if (v.getStatus() != Status.DRAFT) throw new IllegalStateException("stato");
+            v.setStatus(Status.PUBLISHING);
+            v.setVersion(counters.merge(v.getProcessKey(), 1, Integer::sum));
+            return copy(v);
+        }
+
+        public synchronized BpmnProcessVersion markPublished(String db, String id, String containerId, String user) {
+            var v = byId.get(id);
+            v.setStatus(Status.PUBLISHED);
+            v.setContainerId(containerId);
+            return copy(v);
+        }
+
+        public synchronized BpmnProcessVersion markFailed(String db, String id, String code, String detail, String user) {
+            var v = byId.get(id);
+            v.setStatus(Status.FAILED);
+            v.setFailureCode(code);
+            v.setFailureDetail(detail);
+            return copy(v);
+        }
+
+        public synchronized Optional<BpmnProcessVersion> findById(String db, String id) {
+            return Optional.ofNullable(byId.get(id)).map(this::copy);
+        }
+
+        public List<BpmnProcessVersion> findByProcessKey(String db, String key) { return List.of(); }
+
+        public List<BpmnProcessVersion> findAllSummaries(String db) { return List.of(); }
+
+        public Optional<BpmnProcessVersion> findLatestPublished(String db, String key) { return Optional.empty(); }
+
+        BpmnProcessVersion copy(BpmnProcessVersion v) {
+            var c = new BpmnProcessVersion();
+            c.setId(v.getId()); c.setProcessKey(v.getProcessKey()); c.setName(v.getName()); c.setBpmn(v.getBpmn());
+            c.setSvg(v.getSvg()); c.setStatus(v.getStatus()); c.setVersion(v.getVersion());
+            c.setContainerId(v.getContainerId()); c.setFailureCode(v.getFailureCode()); c.setFailureDetail(v.getFailureDetail());
+            return c;
+        }
+    }
+}

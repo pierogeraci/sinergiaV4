@@ -3,6 +3,7 @@ package it.csa.sinergia.engine.infrastructure.rest.controller.admin;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import it.csa.sinergia.engine.application.inputport.BpmnProcessUseCase;
+import it.csa.sinergia.engine.application.inputport.BpmnPublicationUseCase;
 import it.csa.sinergia.engine.domain.model.BpmnProcessSummary;
 import it.csa.sinergia.engine.infrastructure.rest.data.request.admin.BpmnProcessDraftRequest;
 import it.csa.sinergia.engine.infrastructure.rest.data.response.admin.BpmnProcessVersionResponse;
@@ -26,6 +27,7 @@ import java.util.List;
 public class BpmnProcessController {
 
     private final BpmnProcessUseCase useCase;
+    private final BpmnPublicationUseCase publication;
     private final SecurityUtils securityUtils;
     private final AdminAccessGuard adminGuard;
 
@@ -82,5 +84,14 @@ public class BpmnProcessController {
         return ResponseEntity.ok(BpmnProcessVersionResponse.from(useCase.saveDraft(
                 securityUtils.getRealmNameFromToken(), id, request.getRevision(), request.getName(),
                 request.getBpmn(), request.getSvg(), securityUtils.getUsernameFromToken())));
+    }
+
+    @PostMapping("/{id}/publish")
+    @Operation(summary = "Pubblica la bozza: PUBLISHED solo con container STARTED e istanza di prova riuscita; "
+            + "altrimenti FAILED con failureCode. Ripetibile: una versione già conclusa non crea nulla di nuovo")
+    public ResponseEntity<BpmnProcessVersionResponse> publish(@PathVariable String id) {
+        adminGuard.requireAdmin();
+        return ResponseEntity.ok(BpmnProcessVersionResponse.from(publication.publish(
+                securityUtils.getRealmNameFromToken(), id, securityUtils.getUsernameFromToken())));
     }
 }
