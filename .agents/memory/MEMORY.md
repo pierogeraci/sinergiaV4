@@ -132,3 +132,4 @@
 - [Palette Sinergia nell’Admin](sinergia-admin-home-palette.md) — mantenere blu brand e accenti blu-teal nelle schermate Admin e nelle proposte della login.
 - [Stato Angular e vista ferma](angular-event-view-scheduling.md) — un evento può aggiornare lo stato senza ridisegnare il DOM e senza eccezioni; verificare anche il secondo clic.
 - [Ambito ricerca barra entità](entity-sidebar-search-scope.md) — ricerca solo nella descrizione: esclusione delle chiavi tecniche scelta esplicita, non limite da correggere.
+- [Colore azioni Nuovo nell'Admin](admin-create-button-color.md) — pulsanti di creazione `#23445c` con testo bianco; non applicare lo stile a Salva o ad altre azioni.

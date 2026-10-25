@@ -16,3 +16,9 @@
 html, body { height: 100%; }
 body { margin: 0; font-family: Roboto, "Helvetica Neue", sans-serif; }
 
+button.sg-new-action-button.mat-mdc-unelevated-button {
+  --mdc-filled-button-container-color: #23445c;
+  --mdc-filled-button-label-text-color: #fff;
+  --mat-mdc-button-persistent-ripple-color: #fff;
+}
+
