@@ -77,6 +77,8 @@
             </span>
             <mat-icon *ngIf="data.level > 1" class="sidebar-edit-icon">edit</mat-icon>
           </button>
+          <mat-icon *ngIf="data.node.deliveryStatus === draftDeliveryStatus" class="draft-indicator"
+                    [attr.aria-label]="'header.entity-menu.draft-entity' | translate">star</mat-icon>
           <mat-icon *ngIf="data.node.entityType === 'entity' && (data.node.syncStatus === 'ERROR' || data.node.syncStatus === 'PENDING')"
                     class="sync-indicator" [class.sync-error]="data.node.syncStatus === 'ERROR'"
                     [matTooltip]="('form.entity.sync.' + data.node.syncStatus) | translate"

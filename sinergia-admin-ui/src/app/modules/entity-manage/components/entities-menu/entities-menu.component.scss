@@ -54,6 +54,7 @@ mat-icon { flex-shrink: 0; color: var(--sidebar-blue); font-size: 18px; width: 1
 .sidebar-footer strong { font-size: 9px; letter-spacing: .1em; }
 .sidebar-status { padding: 16px 10px; font-size: 12px; text-align: center; }
 .sidebar-retry { border: 1px solid var(--sidebar-blue); border-radius: 6px; padding: 6px 12px; background: #fff; color: var(--sidebar-blue); }
+.draft-indicator { margin-right: 6px; color: #f28c28; }
 .sync-indicator { margin-right: 5px; }
 .sync-error { border-bottom: 2px solid #be3946; }
 .sidebar-legacy-action { display: flex; }
