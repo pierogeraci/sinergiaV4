@@ -51,6 +51,28 @@ def main():
     for name in ("update-with-schema.py", "mongo-transfer.cjs"):
         shutil.copy2(HERE / name, package / "bin" / name)
     (package / "bin/update-with-schema.py").chmod(0o755)
+    shutil.copy2(HERE / "kie-persistence.py", package / "bin/kie-persistence.py")
+    (package / "bin/kie-persistence.py").chmod(0o755)
+    # Driver JDBC e schema jBPM ufficiali, con checksum fissati: nessun download sul server.
+    spec_kie = importlib.util.spec_from_file_location(
+        "replit_kie", ROOT / "sinergia-infra/scripts/replit_kie_persistence.py")
+    replit_kie = importlib.util.module_from_spec(spec_kie)
+    spec_kie.loader.exec_module(replit_kie)
+    kie = package / "kie"
+    kie.mkdir()
+    driver = replit_kie.fetch(replit_kie.DRIVER)
+    shutil.copy2(driver, kie / replit_kie.DRIVER["file"])
+    with zipfile.ZipFile(replit_kie.fetch(replit_kie.DDL)) as archive:
+        schema_sql = archive.read(replit_kie.DDL["entry"])
+    schema_name = "postgresql-bytea-jbpm-schema-7.74.1.Final.sql"
+    (kie / schema_name).write_bytes(schema_sql)
+    (kie / "artifacts.json").write_text(json.dumps({
+        "format": "sinergia-rocky-kie-persistence-v1",
+        "driver": {"file": replit_kie.DRIVER["file"], "version": "42.7.14",
+                   "sha256": updater.digest(kie / replit_kie.DRIVER["file"])},
+        "schema": {"file": schema_name, "version": "7.74.1.Final",
+                   "sha256": updater.digest(kie / schema_name)},
+    }, indent=2) + "\n")
     schema = package / "schema"
     schema.mkdir()
     manifest_schema = json.loads((HERE / "schema-updates/migrations.json").read_text())
@@ -70,7 +92,7 @@ def main():
         old.unlink()  # la guida del solo codice e sostituita da quella completa
     shutil.copy2(GUIDE, package / "docs" / GUIDE.name)
     (package / "docs" / (GUIDE.stem + ".html")).write_text(
-        html(GUIDE.read_text(), "Aggiornamento Sinergia su Rocky: build e schema"))
+        html(GUIDE.read_text(), "Aggiornamento Sinergia su Rocky: build, schema e persistenza KIE"))
     manifest = json.loads((package / "update.json").read_text())
     manifest["preserved"] = [p for p in manifest["preserved"] if p != "database data and schema"]
     manifest["preserved"].append("database data (verified before and after the schema correction)")
@@ -80,12 +102,15 @@ def main():
                   "data verification", "code update", "service restart"],
         "schemaMigrations": [item["id"] for item in manifest_schema["migrations"]],
         "databaseRestore": "bin/update-with-schema.py --restore-db BACKUP_DATI",
+        "kiePersistence": {"entrypoint": "bin/kie-persistence.py",
+                           "steps": ["--create-db", "--activate"],
+                           "rollback": "bin/kie-persistence.py --rollback BACKUP_KIE"},
         "packagedUtc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
     }
     (package / "update.json").write_text(json.dumps(manifest, indent=2) + "\n")
     (package / "SHA256SUMS").write_text(updater.checksums(package))
     updater.verify(package)
-    for script in ("update-code.py", "update-with-schema.py"):
+    for script in ("update-code.py", "update-with-schema.py", "kie-persistence.py"):
         subprocess.run(["python3", str(package / "bin" / script), "--package", str(package),
                         "--check"], check=True)
     archive = args.output / (NAME + ".zip")

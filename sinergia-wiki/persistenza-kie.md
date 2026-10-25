@@ -7,9 +7,14 @@ PostgreSQL, nel database `sinergia_jbpm`. Prima usava `ExampleDS`, cioè H2 in
 memoria: a ogni riavvio dell'infrastruttura le istanze andavano perse e la
 numerazione ripartiva da 1.
 
-**Ambito.** Solo l'ambiente Replit. L'installer Rocky (`sinergia-infra/linux/install.py`)
-non è stato modificato. Leggendo il codice risulta che anche su Rocky KIE usa H2
-in memoria, ma questo non è stato provato sul server.
+**Ambito.** Questa pagina descrive l'ambiente Replit. L'installer Rocky
+(`sinergia-infra/linux/install.py`) non è stato modificato: leggendo il codice
+risulta che su Rocky KIE usa H2 in memoria, ma non è stato provato sul server.
+Per un server Rocky già installato la stessa configurazione si applica con
+`bin/kie-persistence.py`, vedi la sezione 9 di
+[Aggiornamento su Rocky](aggiornamento-rocky-build-e-schema.md). Differenze su Rocky:
+l'utente `sinergia_jbpm` ha una password casuale (TCP SCRAM, non trust), passata a
+WildFly con `${env.KIE_DB_PASSWORD}`, driver e schema sono nello ZIP e non si scarica nulla.
 
 Le istanze create prima del passaggio non sono recuperabili: esistevano solo in
 memoria.
@@ -140,6 +145,6 @@ python3 docs/collaudo-persistenza-kie/collaudo.py pulisci
   `sinergia_acceptance` e dichiara `externalKieStateIncluded: false`. Il database
   `sinergia_jbpm` e i file di timer/sessione non sono inclusi: un ripristino
   riporta gli item Sinergia ma non le istanze di workflow corrispondenti.
-* **Rocky.** Nessuna modifica: resta il rischio dedotto delle istanze in H2.
+* **Rocky.** Procedura preparata, non eseguita su un server reale (sezione 9 della guida di aggiornamento).
 * **Timer.** Restano nel file store di WildFly, non nel database. È adatto a un
   solo nodo KIE, come su Replit.

@@ -135,3 +135,4 @@
 - [Stato Angular e vista ferma](angular-event-view-scheduling.md) — un evento può aggiornare lo stato senza ridisegnare il DOM e senza eccezioni; verificare anche il secondo clic.
 - [Ambito ricerca barra entità](entity-sidebar-search-scope.md) — ricerca solo nella descrizione: esclusione delle chiavi tecniche scelta esplicita, non limite da correggere.
 - [Colore azioni Nuovo nell'Admin](admin-create-button-color.md) — pulsanti di creazione `#23445c` con testo bianco; non applicare lo stile a Salva o ad altre azioni.
+- [Persistenza KIE su Rocky](kie-rocky-persistence.md) — kie-persistence.py: create-db/activate/rollback; update-with-schema esclude sinergia_jbpm; non provato su VM.

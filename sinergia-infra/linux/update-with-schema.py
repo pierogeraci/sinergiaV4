@@ -38,6 +38,9 @@ spec.loader.exec_module(updater)
 SCHEMA_FORMAT = "sinergia-rocky-schema-update-v1"
 DATA_FORMAT = "sinergia-rocky-data-backup-v1"
 MONGO_DATABASES = ("SinergiaEngine",)  # il tenant viene aggiunto dall'istanza
+# Persistenza KIE (kie-persistence.py): KIE resta attivo e scrive durante
+# l'aggiornamento, quindi non e confrontabile prima/dopo. Ne viene salvato solo un dump.
+KIE_DATABASES = ("sinergia_jbpm",)
 
 
 def run(command, *, data=None, output=None):
@@ -113,6 +116,8 @@ class Target:
             if connectable != "t":
                 raise RuntimeError("Database non collegabile: backup non completo")
             identifier(name)
+            if name in KIE_DATABASES:
+                continue  # stato KIE: scritto da KIE anche durante l'aggiornamento
             result.append(name)
         if self.database not in result:
             raise RuntimeError("Database dell'istanza assente")
@@ -246,8 +251,11 @@ def backup(target, directory):
     databases = target.databases()
     for name in databases:
         target.dump(name, data / "postgres" / (name + ".dump"))
+    kie = [name for name in KIE_DATABASES if target.exists(name)]
+    for name in kie:
+        target.dump(name, data / "postgres" / (name + ".kie.dump"))
     target.mongo("export", directory=str(data / "mongo"), databases=target.mongo_databases())
-    manifest = {"format": DATA_FORMAT, "postgres": databases,
+    manifest = {"format": DATA_FORMAT, "postgres": databases, "kieDumps": kie,
                 "mongo": target.mongo_databases(),
                 "createdUtc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
                 "warning": "Contiene dati personali e credenziali: non pubblicare."}

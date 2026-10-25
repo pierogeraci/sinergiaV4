@@ -1,11 +1,13 @@
-# Aggiornamento di Sinergia su Rocky: build, backup e schema
+# Aggiornamento di Sinergia su Rocky: build, schema e persistenza KIE
 
 Questa procedura aggiorna un server Rocky già installato con un unico ZIP,
 `sinergia-rocky-aggiornamento.zip`. Lo ZIP contiene:
 
 - i build dei nove servizi e di Admin UI e Client UI;
 - la correzione dello schema PostgreSQL rispetto alla versione installata;
-- lo script che esegue backup, correzione, verifica dei dati e sostituzione dei build.
+- lo script che esegue backup, correzione, verifica dei dati e sostituzione dei build;
+- lo script `bin/kie-persistence.py`, con driver e schema jBPM, che crea le strutture
+  PostgreSQL per KIE e ne attiva la persistenza (sezione 9, passo separato).
 
 Lo script è `bin/update-with-schema.py` e fa tutto in un'unica esecuzione, in
 quest'ordine:
@@ -66,13 +68,15 @@ python3 sinergia-infra/linux/build-full-update-package.py \
 
 Il primo comando rifiuta un build vecchio, incompleto o compilato per il Java
 sbagliato. Il secondo aggiunge lo script, le correzioni di schema, il driver
-MongoDB per Node.js e questa guida. Poi controlla lo ZIP e scrive il file `.sha256`.
+MongoDB per Node.js, lo script e gli artefatti per la persistenza KIE (sezione 9)
+e questa guida. Poi controlla lo ZIP e scrive il file `.sha256`.
 
 Test della procedura su PostgreSQL 16 e MongoDB temporanei, senza toccare i
 database in uso:
 
 ```bash
 python3 sinergia-infra/linux/test_update_with_schema.py -v
+python3 sinergia-infra/linux/test_kie_persistence.py -v
 ```
 
 ## 2. Prima di iniziare (sul server)
@@ -208,9 +212,119 @@ servizio entità. Non serve ripubblicare tutto.
   di sincronizzazione:
   `sudo journalctl -u sinergia-test-sinergia-entity --since "-15 min"`.
 
+## 9. Persistenza di KIE su PostgreSQL
+
+L'installazione Rocky originale lascia KIE su H2 in memoria (dedotto dal codice
+dell'installer, non verificato sul server): a ogni riavvio di KIE istanze, task e
+timer vanno persi. Questo passo, **separato e facoltativo**, porta KIE su
+PostgreSQL con la stessa configurazione collaudata su Replit
+([Persistenza delle istanze KIE](persistenza-kie.md)). Si esegue **dopo**
+l'aggiornamento dei build, con gli script dello stesso ZIP. Non serve accesso a
+Internet: driver JDBC (`postgresql-42.7.14`) e schema ufficiale jBPM 7.74.1
+(variante `bytea`) sono nello ZIP, con checksum.
+
+**Che cosa cambia sul server**
+
+| Elemento | Dopo il passo |
+| --- | --- |
+| Database | nuovo `sinergia_jbpm` nel PostgreSQL dell'istanza, proprietario `sinergia_jbpm_owner` (senza login) |
+| Utente di KIE | `sinergia_jbpm`, password casuale, solo `SELECT/INSERT/UPDATE/DELETE`, nessun DDL; password in `/etc/sinergia/NOME/kie-db.env` (solo root) e in `kie.env` |
+| KIE | modulo WildFly `org.postgresql` in `/opt/sinergia-NOME/kie/modules`, datasource `SinergiaJbpmDS` in `standalone-full.xml` (la password è `${env.KIE_DB_PASSWORD}`, mai scritta nel file), quattro proprietà `-Dorg.kie...` aggiunte a `JAVA_OPTS` in `kie.env` |
+| Sequenze | `process_instance_info_id_seq` e `task_id_seq` portate oltre gli id già citati negli item in MongoDB, per non riusare numeri |
+| Timer e id di sessione | i file di KIE che non appartengono al nuovo database sono **spostati** in `standalone/data/quarantena-kie-DATA/`, non cancellati |
+
+Non cambiano Business Central, Keycloak, SELinux, firewall, build e altre configurazioni.
+Se il database non esiste o è incompleto KIE non viene portato su H2 né avviato in
+modo silenzioso: lo script si ferma.
+
+**Attenzione: le istanze KIE attive ora vanno perse.** Esistono solo in memoria e
+non sono migrabili: spariscono comunque a ogni riavvio di KIE. Gli item Sinergia
+che le citano restano, ma il loro workflow non è più recuperabile. Il passo
+`--activate` rifiuta di procedere se ci sono istanze attive (o se KIE non risponde
+e non si può contarle) a meno di `--accept-lost-instances`. Meglio completarle
+prima.
+
+### 9.1 Controlli senza modifiche
+
+```bash
+python3 bin/kie-persistence.py --check
+sudo python3 bin/kie-persistence.py --instance test --preflight
+```
+
+Mostra lo stato del database (`assente`, `installato`, `INCOMPLETO`), la
+configurazione KIE corrente (H2 o PostgreSQL) e il numero di istanze attive.
+
+### 9.2 Creare le strutture PostgreSQL (KIE non viene toccato)
+
+```bash
+sudo python3 bin/kie-persistence.py --instance test --create-db --confirm test
+```
+
+Crea ruoli e database, applica lo schema ufficiale in un'unica transazione come
+`sinergia_jbpm_owner`, concede all'utente di KIE solo i diritti sui dati,
+allinea le sequenze e registra l'identificativo di installazione nel commento del
+database. Poi verifica con un login SCRAM che l'utente legga i dati e **non**
+possa creare tabelle. Si può rieseguire: su un database già installato non cambia
+nulla; su uno incompleto si ferma senza cancellare.
+
+### 9.3 Attivare la persistenza (manutenzione di pochi minuti)
+
+```bash
+sudo python3 bin/kie-persistence.py --instance test --activate \
+  --maintenance --confirm test
+```
+
+Ordine: backup di `standalone-full.xml` e `kie.env` in
+`/opt/sinergia-NOME/backups/kie-persistence-DATA-ID/` (percorso stampato come
+`BACKUP_KIE=`), arresto dei servizi applicativi e di KIE, scrittura della
+configurazione, quarantena dei file di timer/sessione, riavvio di KIE, attesa
+dei container `STARTED` e controllo che KIE abbia sessioni aperte sul database,
+riavvio dei servizi applicativi che erano attivi. Con `--leave-stopped` i
+servizi applicativi restano fermi.
+
+Dopo l'avvio il log di KIE mostra un `WARN GenerationTarget encountered
+exception` per `IDX_EventTypes_element` (`permission denied`): è atteso. Qualunque
+altro errore DDL no.
+
+### 9.4 Ritorno a H2
+
+```bash
+sudo python3 bin/kie-persistence.py --instance test --rollback \
+  /opt/sinergia-test/backups/kie-persistence-... --maintenance --confirm test
+```
+
+Ripristina `standalone-full.xml` e `kie.env`, sposta timer e sessioni del periodo
+PostgreSQL in quarantena e riavvia. Il database `sinergia_jbpm` non viene toccato.
+Anche dopo il ritorno le istanze create in PostgreSQL non sono visibili a KIE.
+
+### 9.5 Collaudo
+
+- `sudo systemctl status sinergia-test-kie.service` attivo e porta KIE aperta.
+- Business Central: il server `sinergia-test` risulta connesso e il container
+  `sinergia-workflows_1.0.0` è `STARTED`.
+- Avviare un workflow con un task utente, riavviare **solo** KIE
+  (`sudo systemctl restart sinergia-test-kie.service`) e verificare che istanza e
+  task siano ancora presenti con lo stesso id.
+- Nel Client UI aprire un item con workflow e completare il task.
+- Con SELinux attivo: `sudo ausearch -m avc -ts recent` non deve mostrare rifiuti per
+  la connessione di KIE alla porta PostgreSQL.
+
+### 9.6 Backup e aggiornamenti successivi
+
+`update-with-schema.py` **non** ferma KIE: `sinergia_jbpm` cambia anche durante
+l'aggiornamento e non può essere confrontato prima e dopo. Per questo è escluso da
+verifica e ripristino automatico, ma ne viene salvato un dump separato
+(`data/postgres/sinergia_jbpm.kie.dump`) nel backup dati. Il dump va ripristinato
+a mano, insieme ai file di timer/sessione dello stesso momento, solo se serve
+tornare a uno stato coerente con MongoDB.
+
 ## Limiti
 
-- Il backup esclude lo stato di KIE e Business Central, che la procedura non modifica.
+- Il backup automatico dei dati non ripristina KIE e Business Central (vedi 9.6).
+- Il passo 9 è stato collaudato su PostgreSQL e MongoDB temporanei e, per datasource
+  e driver, su un WildFly 26.1.3 reale (connessione SCRAM con password da variabile
+  d'ambiente: riuscita). Non è stato eseguito su una VM Rocky: restano da
+  verificare permessi SELinux, unità systemd e avvio completo di KIE.
 - Il backup MongoDB rifiuta viste e collection speciali: in quel caso la
   procedura si ferma prima di cambiare i dati e riavvia i servizi.
 - Il backup contiene dati personali e credenziali. Resta nella cartella privata
