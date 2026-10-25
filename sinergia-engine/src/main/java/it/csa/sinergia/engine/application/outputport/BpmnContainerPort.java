@@ -27,6 +27,12 @@ public interface BpmnContainerPort {
 
     Optional<ContainerState> findContainer(String tenantId, String containerId);
 
+    /**
+     * Conferma affidabile dell'esistenza del container, dall'elenco del server. A differenza di
+     * {@link #findContainer} lancia un'eccezione se il server non risponde: l'assenza è sempre confermata.
+     */
+    boolean containerExists(String tenantId, String containerId);
+
     /** Chiede la creazione del container (il server compila il BPMN) e restituisce lo stato dichiarato. */
     ContainerState createContainer(String tenantId, String containerId, BpmnKjarBuilder.BuildResult kjar);
 
@@ -40,6 +46,9 @@ public interface BpmnContainerPort {
     long startInstance(String tenantId, String containerId, String processId, Map<String, Object> variables);
 
     void abortInstance(String tenantId, String containerId, long instanceId);
+
+    /** Identificativi delle istanze attive (o sospese) del container. */
+    java.util.List<Long> listActiveInstanceIds(String tenantId, String containerId);
 
     /** Numero di istanze attive del container. */
     long countActiveInstances(String tenantId, String containerId);

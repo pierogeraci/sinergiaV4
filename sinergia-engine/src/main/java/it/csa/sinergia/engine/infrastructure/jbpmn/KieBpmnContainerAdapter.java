@@ -90,6 +90,18 @@ public class KieBpmnContainerAdapter implements BpmnContainerPort {
     }
 
     @Override
+    public boolean containerExists(String tenantId, String containerId) {
+        ServiceResponse<org.kie.server.api.model.KieContainerResourceList> response =
+                kie(tenantId).listContainers();
+        if (response == null || response.getType() != ServiceResponse.ResponseType.SUCCESS || response.getResult() == null) {
+            throw new IllegalStateException("Elenco dei container non disponibile: "
+                    + (response == null ? "nessuna risposta" : response.getMsg()));
+        }
+        var list = response.getResult().getContainers();
+        return list != null && list.stream().anyMatch(c -> containerId.equals(c.getContainerId()));
+    }
+
+    @Override
     public ContainerState createContainer(String tenantId, String containerId, BuildResult kjar) {
         KieContainerResource resource = new KieContainerResource(containerId,
                 new ReleaseId(kjar.groupId(), kjar.artifactId(), kjar.version()));
@@ -138,6 +150,13 @@ public class KieBpmnContainerAdapter implements BpmnContainerPort {
     @Override
     public void abortInstance(String tenantId, String containerId, long instanceId) {
         kie(tenantId).getServicesClient(ProcessServicesClient.class).abortProcessInstance(containerId, instanceId);
+    }
+
+    @Override
+    public List<Long> listActiveInstanceIds(String tenantId, String containerId) {
+        var found = kie(tenantId).getServicesClient(QueryServicesClient.class)
+                .findProcessInstancesByContainerId(containerId, ACTIVE, 0, 1000);
+        return found == null ? List.of() : found.stream().map(i -> i.getId()).toList();
     }
 
     @Override

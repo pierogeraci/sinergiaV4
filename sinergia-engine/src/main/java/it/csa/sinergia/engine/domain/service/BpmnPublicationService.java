@@ -41,6 +41,9 @@ public class BpmnPublicationService implements BpmnPublicationUseCase {
     public static final String FAILURE_TIMEOUT = "PUBLICATION_TIMEOUT";
     public static final String FAILURE_UNEXPECTED = "PUBLICATION_UNEXPECTED_ERROR";
 
+    public static final String FAILURE_INTERRUPTED = "PUBLICATION_INTERRUPTED";
+    private static final Duration STALE_GRACE = Duration.ofSeconds(30);
+
     static final String GROUP_ID = "it.csa.sinergia.process";
     private static final int DETAIL_MAX = 1500;
     private static final ExecutorService EXECUTOR = Executors.newCachedThreadPool(r -> {
@@ -138,6 +141,40 @@ public class BpmnPublicationService implements BpmnPublicationUseCase {
             }
             log.error("Pubblicazione {} fallita in modo inatteso", id, cause);
             return fail(tenantId, id, user, FAILURE_UNEXPECTED, String.valueOf(cause));
+        }
+    }
+
+    @Override
+    public java.util.List<BpmnProcessVersion> recoverStalePublications(String tenantId, String user) {
+        // Un tentativo vivo termina da solo entro il timeout: oltre timeout + margine è orfano.
+        java.util.Date limit = new java.util.Date(System.currentTimeMillis() - timeout.toMillis() - STALE_GRACE.toMillis());
+        java.util.List<BpmnProcessVersion> recovered = new java.util.ArrayList<>();
+        for (BpmnProcessVersion stale : repository.findStalePublishing(tenantId, limit)) {
+            try {
+                if (stale.getVersion() != null) {
+                    removeResidues(tenantId, containerId(tenantId, stale));
+                }
+                recovered.add(fail(tenantId, stale.getId(), user, FAILURE_INTERRUPTED,
+                        "Pubblicazione interrotta da un riavvio del servizio: container e istanze residui rimossi"));
+                log.warn("Pubblicazione {} (processo {}) riconciliata come FAILED", stale.getId(), stale.getProcessKey());
+            } catch (RuntimeException e) {
+                log.warn("Recupero della pubblicazione {} non riuscito, resta in corso: {}", stale.getId(), e.getMessage());
+            }
+        }
+        return recovered;
+    }
+
+    /** Come cleanup, ma verifica l'esito: se un residuo resta, lancia e la versione non viene chiusa. */
+    private void removeResidues(String tenant, String containerId) {
+        if (!container.containerExists(tenant, containerId)) {
+            return;
+        }
+        for (Long instanceId : container.listActiveInstanceIds(tenant, containerId)) {
+            container.abortInstance(tenant, containerId, instanceId);
+        }
+        container.disposeContainer(tenant, containerId);
+        if (container.containerExists(tenant, containerId)) {
+            throw new IllegalStateException("Container " + containerId + " ancora presente dopo la rimozione");
         }
     }
 

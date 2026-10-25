@@ -177,6 +177,29 @@ public class BpmnPublicationServiceTest {
         assertEquals(Map.of("a", "", "b", 0, "c", false), values);
     }
 
+    @Test
+    void stalePublishingIsFailedAndResiduesRemoved() {
+        String id = draft();
+        var claimed = repo.claimForPublication(TENANT, id, "admin");
+        kie.containers.put(BpmnPublicationService.containerId(TENANT, claimed), "STARTED");
+        kie.createCount = 1;
+        var recovered = service(Duration.ofSeconds(5)).recoverStalePublications(TENANT, "system");
+        assertEquals(1, recovered.size());
+        assertEquals(Status.FAILED, recovered.get(0).getStatus());
+        assertEquals(BpmnPublicationService.FAILURE_INTERRUPTED, recovered.get(0).getFailureCode());
+        assertTrue(kie.containers.isEmpty());
+        assertTrue(kie.calls.contains("abort"));
+    }
+
+    @Test
+    void recentPublishingIsLeftAloneUntilStale() {
+        repo.claimForPublication(TENANT, draft(), "admin");
+        repo.respectStaleLimit = true;
+        assertTrue(service(Duration.ofSeconds(5)).recoverStalePublications(TENANT, "system").isEmpty());
+        repo.respectStaleLimit = false;
+        assertEquals(1, service(Duration.ofSeconds(5)).recoverStalePublications(TENANT, "system").size());
+    }
+
     static class FakeKie implements BpmnContainerPort {
         final List<String> calls = Collections.synchronizedList(new ArrayList<>());
         final Map<String, String> containers = new java.util.concurrent.ConcurrentHashMap<>();
@@ -230,6 +253,10 @@ public class BpmnPublicationServiceTest {
 
         public void abortInstance(String t, String c, long i) { calls.add("abort"); }
 
+        public boolean containerExists(String t, String id) { return containers.containsKey(id); }
+
+        public List<Long> listActiveInstanceIds(String t, String c) { calls.add("list"); return List.of(7L); }
+
         public long countActiveInstances(String t, String c) { calls.add("count"); return activeAfterAbort; }
     }
 
@@ -273,6 +300,13 @@ public class BpmnPublicationServiceTest {
             v.setFailureCode(code);
             v.setFailureDetail(detail);
             return copy(v);
+        }
+
+        boolean respectStaleLimit;
+
+        public synchronized List<BpmnProcessVersion> findStalePublishing(String db, Date olderThan) {
+            if (respectStaleLimit) return List.of();
+            return byId.values().stream().filter(v -> v.getStatus() == Status.PUBLISHING).map(this::copy).toList();
         }
 
         public synchronized Optional<BpmnProcessVersion> findById(String db, String id) {

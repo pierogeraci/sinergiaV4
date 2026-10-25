@@ -86,6 +86,15 @@ public class BpmnProcessController {
                 request.getBpmn(), request.getSvg(), securityUtils.getUsernameFromToken())));
     }
 
+    @PostMapping("/publications/recover")
+    @Operation(summary = "Riconcilia le pubblicazioni rimaste in corso oltre il timeout: rimuove i residui su KIE "
+            + "e le porta a FAILED. Restituisce le versioni recuperate")
+    public ResponseEntity<List<BpmnProcessVersionResponse>> recoverPublications() {
+        adminGuard.requireAdmin();
+        return ResponseEntity.ok(publication.recoverStalePublications(securityUtils.getRealmNameFromToken(),
+                securityUtils.getUsernameFromToken()).stream().map(BpmnProcessVersionResponse::from).toList());
+    }
+
     @PostMapping("/{id}/publish")
     @Operation(summary = "Pubblica la bozza: PUBLISHED solo con container STARTED e istanza di prova riuscita; "
             + "altrimenti FAILED con failureCode. Ripetibile: una versione già conclusa non crea nulla di nuovo")

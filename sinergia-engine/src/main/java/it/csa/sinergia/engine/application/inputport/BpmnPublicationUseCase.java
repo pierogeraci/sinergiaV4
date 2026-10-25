@@ -12,4 +12,12 @@ public interface BpmnPublicationUseCase {
      * catalogo e istanza di prova avviata e rimossa.
      */
     BpmnProcessVersion publish(String tenantId, String id, String user);
+
+    /**
+     * Riconcilia le versioni rimaste in pubblicazione oltre il timeout (es. servizio fermato a metà):
+     * rimuove istanze e container residui su KIE e porta la versione a FAILED. Una versione il cui
+     * residuo non si riesce a rimuovere resta in pubblicazione e viene ritentata alla chiamata successiva.
+     * Restituisce le versioni portate a FAILED.
+     */
+    java.util.List<BpmnProcessVersion> recoverStalePublications(String tenantId, String user);
 }

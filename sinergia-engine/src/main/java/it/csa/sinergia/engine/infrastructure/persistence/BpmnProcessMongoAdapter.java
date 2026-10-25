@@ -202,6 +202,17 @@ public class BpmnProcessMongoAdapter implements BpmnProcessRepository {
     }
 
     @Override
+    public List<BpmnProcessVersion> findStalePublishing(String databaseName, Date olderThan) {
+        return inDb(databaseName, () -> {
+            Query query = new Query(Criteria.where("status").is(Status.PUBLISHING.name())
+                    .and("modificationDate").lt(olderThan));
+            query.fields().exclude("bpmn", "svg");
+            return mongoTemplate.find(query, BpmnProcessVersionDocument.class, COLLECTION).stream()
+                    .map(BpmnProcessMongoAdapter::toModel).toList();
+        });
+    }
+
+    @Override
     public Optional<BpmnProcessVersion> findLatestPublished(String databaseName, String processKey) {
         BpmnProcessVersion.requireValidProcessKey(processKey);
         return inDb(databaseName, () -> Optional.ofNullable(mongoTemplate.findOne(

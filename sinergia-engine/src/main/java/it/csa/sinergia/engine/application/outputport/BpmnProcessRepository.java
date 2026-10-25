@@ -44,5 +44,8 @@ public interface BpmnProcessRepository {
     /** Tutte le versioni di tutti i processi, senza BPMN né SVG (elenchi leggeri). */
     List<BpmnProcessVersion> findAllSummaries(String databaseName);
 
+    /** Versioni in pubblicazione, senza BPMN né SVG, non modificate dopo {@code olderThan}. */
+    List<BpmnProcessVersion> findStalePublishing(String databaseName, java.util.Date olderThan);
+
     Optional<BpmnProcessVersion> findLatestPublished(String databaseName, String processKey);
 }
