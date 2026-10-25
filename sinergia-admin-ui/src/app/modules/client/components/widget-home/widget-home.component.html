@@ -1,109 +1,53 @@
-<div class="container-fluid p-3 mx-2 zs-bg-whitesmoke position-relative">
-  <div class="row mt-4">
-    <div class="col-lg-12">
-      <div class="row">
-        <!-- Title -->
-        <div class="col-12 d-flex justify-content-center p-0 my-5">
-          <div class="zs-bg-white rounded-3 mb-3 d-flex justify-content-end align-items-center px-5 py-3">
-            <h1 class="zs-font-condesed zs-font-size--32 zs-text-color--darkblue text-uppercase mb-0">
-              {{ 'home.client.title' | translate }}
-            </h1>
-          </div>
+<main class="admin-home">
+  <div class="admin-home__main">
+    <header class="admin-home__heading">
+      <div class="admin-home__intro">
+        <div class="admin-home__eyebrow">
+          <span aria-hidden="true"></span>
+          {{ 'home.client.eyebrow' | translate }}
         </div>
-
-        <!-- Welcome Message -->
-        <div class="col-12">
-          <div class="zs-bg-white rounded-3 p-4 mx-2">
-            <p class="zs-font-size--16 mb-4 zs-text-color--carbongray">
-              {{ 'home.client.subtitle' | translate }}
-            </p>
-
-            <!-- Shortcut Boxes -->
-            <div class="row g-3">
-              <div class="col-md-4 col-12">
-                <button type="button" class="border rounded-3 p-3 h-100 w-100 bg-white text-start d-flex align-items-start gap-3 zs-hover-card zs-cursor--pointer" (click)="goToApplicationRoles()">
-                  <mat-icon class="zs-text-color--carbongray zs-font-size--24">admin_panel_settings</mat-icon>
-                  <div>
-                    <div class="zs-font-weight--700">{{ 'header.application-role' | translate }}</div>
-                  </div>
-                </button>
-              </div>
-
-              <div class="col-md-4 col-12">
-                <button type="button" class="border rounded-3 p-3 h-100 w-100 bg-white text-start d-flex align-items-start gap-3 zs-hover-card zs-cursor--pointer" (click)="goToUsers()">
-                  <mat-icon class="zs-text-color--carbongray zs-font-size--24">manage_accounts</mat-icon>
-                  <div>
-                    <div class="zs-font-weight--700">{{ 'header.user' | translate }}</div>
-                  </div>
-                </button>
-              </div>
-
-              <!-- Box 1: Entità -->
-              <div class="col-md-4 col-12">
-                <div class="border rounded-3 p-3 h-100 d-flex align-items-start gap-3 zs-hover-card zs-cursor--pointer" (click)="goToEntityList()">
-                  <div class=" d-flex align-items-center justify-content-center">
-                    <mat-icon class="zs-text-color--carbongray zs-font-size--24">view_agenda</mat-icon>
-                  </div>
-                  <div>
-                    <div class="zs-font-weight--700">
-                      {{ 'home.client.manage-entity' | translate }}
-                    </div>
-                    <small class="zs-text-color--carbongray d-block">
-                      {{ 'home.client.manage-entity-sub' | translate }}
-                    </small>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Box 2: Organigramma -->
-              <div class="col-md-4 col-12">
-                <div class="border rounded-3 p-3 h-100 d-flex align-items-start gap-3 zs-hover-card zs-cursor--pointer" (click)="goToOrganizationChart()">
-                  <div class=" d-flex align-items-center justify-content-center">
-                    <mat-icon class="zs-text-color--carbongray zs-font-size--24">schema</mat-icon>
-                  </div>
-                  <div>
-                    <div class="zs-font-weight--700">
-                      {{ 'home.client.manage-organization-chart' | translate }}
-                    </div>
-                    <small class="zs-text-color--carbongray d-block">
-                      {{ 'home.client.manage-organization-chart-sub' | translate }}
-                    </small>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Box 3: Regole -->
-              <div class="col-md-4 col-12">
-                <div class="border rounded-3 p-3 h-100 d-flex align-items-start gap-3 zs-hover-card zs-cursor--pointer" (click)="goToRuleList()">
-                  <div class=" d-flex align-items-center justify-content-center">
-                    <mat-icon class="zs-text-color--carbongray zs-font-size--24">rule</mat-icon>
-                  </div>
-                  <div>
-                    <div class="zs-font-weight--700">
-                      {{ 'home.client.manage-rule' | translate }}
-                    </div>
-                    <small class="zs-text-color--carbongray d-block">
-                      {{ 'home.client.manage-rule-sub' | translate }}
-                    </small>
-                  </div>
-                </div>
-              </div>
-              <div class="col-md-4 col-12">
-                <button type="button" class="border rounded-3 p-3 h-100 w-100 bg-white text-start d-flex align-items-start gap-3 zs-hover-card zs-cursor--pointer" (click)="goToWorkflows()">
-                  <mat-icon class="zs-text-color--carbongray zs-font-size--24">account_tree</mat-icon>
-                  <div>
-                    <div class="zs-font-weight--700">{{ 'home.client.manage-workflow' | translate }}</div>
-                    <small class="zs-text-color--carbongray d-block">
-                      {{ 'home.client.manage-workflow-sub' | translate }}
-                    </small>
-                  </div>
-                </button>
-              </div>
-            </div>
-            <!-- End Boxes -->
-          </div>
-        </div>
+        <h1>{{ 'home.client.title' | translate }}</h1>
+        <p>{{ 'home.client.subtitle' | translate }}</p>
       </div>
-    </div>
+
+      <label class="admin-home__search">
+        <mat-icon aria-hidden="true">search</mat-icon>
+        <input
+          type="search"
+          [value]="query"
+          (input)="query = $any($event.target).value"
+          [attr.aria-label]="'home.client.search' | translate"
+          [placeholder]="'home.client.search' | translate">
+      </label>
+    </header>
+
+    <section class="admin-home__areas" [attr.aria-label]="'home.client.section' | translate">
+      <div class="admin-home__section-heading">
+        <h2>{{ 'home.client.section' | translate }}</h2>
+        <span aria-live="polite">{{ 'home.client.area-count' | translate: {count: visibleAreas.length} }}</span>
+      </div>
+
+      <div class="admin-home__grid">
+        <button
+          *ngFor="let area of visibleAreas; let i = index"
+          type="button"
+          class="admin-home__card"
+          [style.--card-delay]="(i * 45) + 'ms'"
+          (click)="openArea(area)">
+          <span class="admin-home__icon" aria-hidden="true">
+            <mat-icon>{{ area.icon }}</mat-icon>
+          </span>
+          <span class="admin-home__card-copy">
+            <strong>{{ area.title | translate }}</strong>
+            <small>{{ area.description | translate }}</small>
+          </span>
+          <mat-icon class="admin-home__arrow" aria-hidden="true">arrow_forward</mat-icon>
+        </button>
+      </div>
+
+      <div *ngIf="query.trim() && visibleAreas.length === 0" class="admin-home__empty" role="status">
+        {{ 'home.client.no-results' | translate: {query: query} }}
+      </div>
+    </section>
   </div>
-</div>
+</main>

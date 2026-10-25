@@ -638,8 +638,25 @@
   },
   "home": {
     "client": {
+      "eyebrow": "Workspace",
+      "title": "Administration panel",
+      "subtitle": "Sinergia configuration, all in one place.",
+      "section": "Configuration",
+      "search": "Search a section",
+      "area-count": "{{count}} areas",
+      "no-results": "No sections match “{{query}}”.",
+      "manage-entity": "Entity management",
+      "manage-entity-sub": "Configure entities and their elements.",
+      "manage-organization-chart": "Organization chart",
+      "manage-organization-chart-sub": "Organize groups, roles and profiles.",
+      "manage-users": "User management",
+      "manage-users-sub": "View and configure users.",
+      "manage-roles": "Application role definitions",
+      "manage-roles-sub": "Manage access profiles.",
+      "manage-rule": "Rule management",
+      "manage-rule-sub": "Define behaviors and conditions.",
       "manage-workflow": "Workflow management",
-      "manage-workflow-sub": "Create and visually edit BPMN processes, save drafts and publish new versions."
+      "manage-workflow-sub": "Create and edit BPMN workflows."
     }
   },
   "dialog": {

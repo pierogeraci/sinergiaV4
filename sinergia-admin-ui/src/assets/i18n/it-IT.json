@@ -656,16 +656,25 @@
   },
   "home": {
     "client": {
-      "title": "Pannello di Amministrazione",
-      "subtitle": "Accedi rapidamente alle principali funzionalità di configurazione dell'applicativo.",
+      "eyebrow": "Ambiente di lavoro",
+      "title": "Pannello di amministrazione",
+      "subtitle": "Le configurazioni di Sinergia, in un unico luogo.",
+      "section": "Configurazione",
+      "search": "Cerca una sezione",
+      "area-count": "{{count}} aree",
+      "no-results": "Nessuna sezione corrisponde a «{{query}}».",
       "manage-entity": "Gestione entità",
-      "manage-entity-sub": "Crea e modifica le entità gestite dal sistema e definisci tutti gli elementi associati a ciascuna entità.",
+      "manage-entity-sub": "Configura le entità e i relativi elementi.",
       "manage-organization-chart": "Gestione organigramma",
-      "manage-organization-chart-sub": "Organizza la struttura gerarchica del sistema definendo gruppi, ruoli e profili applicativi per modellare correttamente i permessi degli utenti.",
+      "manage-organization-chart-sub": "Organizza gruppi, ruoli e profili.",
+      "manage-users": "Gestione utenti",
+      "manage-users-sub": "Consulta e configura gli utenti.",
+      "manage-roles": "Definizione ruoli applicativi",
+      "manage-roles-sub": "Gestisci i profili di accesso.",
       "manage-workflow": "Gestione workflow",
-      "manage-workflow-sub": "Crea e modifica graficamente i processi BPMN, salva le bozze e pubblica nuove versioni.",
+      "manage-workflow-sub": "Crea e modifica processi grafici BPMN.",
       "manage-rule": "Gestione regole",
-      "manage-rule-sub": "Crea regole per gestire comportamenti personalizzati, automatizzare processi e collegarle alle entità del sistema."
+      "manage-rule-sub": "Definisci comportamenti e condizioni."
     },
     "organization-chart": {
       "title": "Gestione Organigramma"
