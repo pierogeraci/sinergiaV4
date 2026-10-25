@@ -12,7 +12,7 @@
         <h1>{{ 'bpmn.ui.title' | translate }}</h1>
         <p>{{ 'bpmn.ui.listDescription' | translate }}</p>
       </div>
-      <button type="button" class="bpmn-btn bpmn-btn--primary" (click)="toggleNewForm()">
+      <button type="button" class="bpmn-btn" [class.bpmn-btn--sinergia]="!showNewForm" (click)="toggleNewForm()">
         {{ (showNewForm ? 'bpmn.ui.cancel' : 'bpmn.ui.newProcess') | translate }}
       </button>
     </header>
@@ -28,7 +28,7 @@
         <input type="text" name="name" [value]="newName" (input)="newName = $any($event.target).value"
                [placeholder]="'bpmn.ui.namePlaceholder' | translate" autocomplete="off">
       </label>
-      <button type="submit" class="bpmn-btn bpmn-btn--primary" [disabled]="!newFormValid">
+      <button type="submit" class="bpmn-btn bpmn-btn--sinergia" [disabled]="!newFormValid">
         {{ 'bpmn.ui.createOpenEditor' | translate }}
       </button>
       <small *ngIf="newKey && !newFormValid" class="bpmn-new__hint">
