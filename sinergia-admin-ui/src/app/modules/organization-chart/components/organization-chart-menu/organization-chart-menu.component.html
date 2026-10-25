@@ -1,45 +1,35 @@
-<div class="zs-width--300">
-
-  <div *ngIf="!opened" class="pt-3 pe-2 float-end">
-    <div
-      class="zs-bg-seashell zs-size--40 rounded-circle d-flex justify-content-center align-items-center zs-text-color--alluminium zs-cursor--pointer">
-      <mat-icon>account_tree</mat-icon>
-    </div>
+<aside class="org-chart-sidebar" [class.is-collapsed]="!opened">
+  <div *ngIf="!opened" class="sidebar-collapsed-mark" aria-hidden="true">
+    <span class="sidebar-mark"><mat-icon>account_tree</mat-icon></span>
   </div>
 
-  <div *ngIf="opened" class="mb-5">
-    <div class="d-flex justify-content-start align-items-center p-3">
-      <div class="zs-size--40 zs-bg-mercury zs-borders__border-radius--50 zs-align-items--center-o-v">
-        <mat-icon class="zs-text-color--carbongray">account_tree</mat-icon>
+  <ng-container *ngIf="opened">
+    <header class="sidebar-header">
+      <span class="sidebar-mark" aria-hidden="true">
+        <mat-icon>account_tree</mat-icon>
+      </span>
+      <div class="sidebar-heading">
+        <h2>{{ 'header.group-menu.title' | translate }}</h2>
+        <p>{{ 'header.group-menu.subtitle' | translate }}</p>
       </div>
-
-      <div class="mx-2">
-        <p class="zs-font-size--16 zs-font-weight--700 zs-text-color--dark mb-1">
-          {{ 'header.group-menu.title' | translate }}
-        </p>
-        <p class="zs-font-size--14 zs-text-color--carbongray zs-font-weight--400 zs-line-height--1_2 mb-0">
-          {{ 'header.group-menu.subtitle' | translate }}
-        </p>
-      </div>
-
-      <!-- Button close chart menu - window size < 767px -->
-      <button class="ms-auto zs-mr--less8" mat-icon-button *ngIf="buttonCloseChartMenu()" (click)="setMenu.emit()">
+      <button class="sidebar-button sidebar-close" type="button" mat-icon-button
+              *ngIf="buttonCloseChartMenu()" (click)="setMenu.emit()"
+              [attr.aria-label]="'Chiudi menu organizzazione' | translate">
         <mat-icon>close</mat-icon>
       </button>
+    </header>
 
-    </div>
-
-    <!-- menu -->
-    <ng-container *ngIf="!!menu && menu?.length > 0">
-      <div class="px-0 py-1 zs-menu__admin text-truncate">
-        <mat-tree [dataSource]="dataSource" [treeControl]="treeControl">
-          <!-- This is the tree node template for leaf nodes -->
-          <mat-tree-node *matTreeNodeDef="let data" [matTreeNodePadding]="data.level"
-                         class="d-flex align-items-center zs-height--40 pe-1 zs-hover-bg-mercury zs-hover__leafNodeIcon-visible"
-                         [ngClass]="{'zs-mat-tree-custom-selected-node' : !!data.node.new || idSelectedNode === data.node.id}"
+    <div class="sidebar-scroll" role="region" [attr.aria-label]="'header.group-menu.title' | translate">
+      <ng-container *ngIf="!!menu && menu?.length > 0">
+        <mat-tree class="org-tree" [dataSource]="dataSource" [treeControl]="treeControl">
+          <!-- Leaf nodes -->
+          <mat-tree-node *matTreeNodeDef="let data" [matTreeNodePadding]="data.level" [matTreeNodePaddingIndent]="18"
+                         class="sidebar-row leaf-row"
+                         [class.is-selected]="isSelected(data.node)"
+                         [class.is-draft]="!!data.node.new"
                          (click)="$event.stopPropagation()">
             <ng-container *ngIf="data.expandable">
-              <button mat-icon-button matTreeNodeToggle
+              <button class="sidebar-button" type="button" mat-icon-button matTreeNodeToggle
                       [attr.aria-label]="'Toggle ' + data.node.label"
                       (click)="treeControl.isExpanded(data) ? onExpandClick(data) : null">
                 <mat-icon class="mat-icon-rtl-mirror">
@@ -48,94 +38,86 @@
               </button>
             </ng-container>
             <ng-container *ngIf="!data.expandable">
-              <div class="zs-ml-48"></div>
+              <span class="sidebar-leaf-dot" aria-hidden="true"></span>
             </ng-container>
-            <!-- icon of voice -->
-            <mat-icon
-              class="zs-text-color--carbongray zs-font-size--18 d-flex align-items-center opacity-75" [ngClass]="{'zs-text-color--orange' : !data.node.id.includes(baseIdRole)}">
-              {{ data.node.icon }}
-            </mat-icon>
-            <!-- label of voice -->
-            <div
-              class="text-truncate zs-font-weight--500 zs-cursor--pointer d-flex justify-content-between align-items-center w-100">
-              <div class="zs-width--150 text-truncate" (click)="gotoSelectedMenuVoice(data.node)">
-                {{ data.node.name?.toLowerCase() | translate }}
-                <span *ngIf="data.node.label">
+            <span class="sidebar-node-icon" *ngIf="data.node.icon" aria-hidden="true">
+              <mat-icon [ngClass]="{'is-role-icon': !data.node.id.includes(baseIdRole)}">
+                {{ data.node.icon }}
+              </mat-icon>
+            </span>
+            <button type="button" class="sidebar-node" (click)="gotoSelectedMenuVoice(data.node)"
+                    [attr.aria-current]="isSelected(data.node) ? 'page' : null"
+                    [matTooltip]="(data.node.name?.toLowerCase() | translate) + (data.node.label ? ' (' + (data.node.label?.toLowerCase() | translate) + ')' : '')"
+                    matTooltipPosition="above">
+              <span class="sidebar-node-copy">
+                <span class="sidebar-node-label">{{ data.node.name?.toLowerCase() | translate }}</span>
+                <span class="sidebar-node-key" *ngIf="data.node.label">
                   ({{ data.node.label?.toLowerCase() | translate }})
                 </span>
-              </div>
-            </div>
+              </span>
+            </button>
           </mat-tree-node>
 
-          <!-- This is the tree node template for expandable nodes -->
-          <mat-tree-node *matTreeNodeDef="let data; when: hasChild" [matTreeNodePadding]="data.level"
-                         class="d-flex align-items-center zs-height--40 pe-1 zs-hover-bg-mercury zs-hover__expandableNodeIcon-visible"
-                         [ngClass]="{'zs-mat-tree-custom-selected-node' : idSelectedNode === data.node.id}"
+          <!-- Expandable nodes -->
+          <mat-tree-node *matTreeNodeDef="let data; when: hasChild" [matTreeNodePadding]="data.level" [matTreeNodePaddingIndent]="18"
+                         class="sidebar-row category-row"
+                         [class.is-selected]="isSelected(data.node)"
                          (click)="$event.stopPropagation()">
-            <!-- Icon service -->
-            <button mat-icon-button matTreeNodeToggle
+            <button class="sidebar-button" type="button" mat-icon-button matTreeNodeToggle
                     [attr.aria-label]="'Toggle ' + data.node.name"
                     (click)="treeControl.isExpanded(data) ? onExpandClick(data) : null">
               <mat-icon class="mat-icon-rtl-mirror">
                 {{ treeControl.isExpanded(data) ? 'expand_more' : 'chevron_right' }}
               </mat-icon>
             </button>
-            <!-- icon of voice -->
-            <div *ngIf="data.node.icon">
-              <mat-icon
-                class="zs-text-color--carbongray zs-font-size--18 d-flex align-items-center opacity-75" [ngClass]="{'zs-text-color--orange' : !data.node.id.includes(baseIdRole)}">
+            <span class="sidebar-node-icon" *ngIf="data.node.icon" aria-hidden="true">
+              <mat-icon [ngClass]="{'is-role-icon': !data.node.id.includes(baseIdRole)}">
                 {{ data.node.icon }}
               </mat-icon>
-            </div>
-
-            <!--label of voice -->
-            <div class="d-flex align-items-center w-100">
-              <div
-                class="d-flex align-items-center justify-content-between text-truncate px-0 text-capitalize zs-font-weight--500 text-start zs-cursor--pointer">
-                <div class="text-truncate zs-width--150" (click)="gotoSelectedMenuVoice(data.node)"
-                     [ngClass]="{'zs-width--120' : data.level > 1}">
-                  {{ data.node.name?.toLowerCase() | translate }}
-                  <span *ngIf="data.node.label">
+            </span>
+            <button type="button" class="sidebar-node" (click)="gotoSelectedMenuVoice(data.node)"
+                    [attr.aria-current]="isSelected(data.node) ? 'page' : null"
+                    [matTooltip]="(data.node.name?.toLowerCase() | translate) + (data.node.label ? ' (' + (data.node.label?.toLowerCase() | translate) + ')' : '')"
+                    matTooltipPosition="above">
+              <span class="sidebar-node-copy">
+                <span class="sidebar-node-label">{{ data.node.name?.toLowerCase() | translate }}</span>
+                <span class="sidebar-node-key" *ngIf="data.node.label">
                   ({{ data.node.label?.toLowerCase() | translate }})
                 </span>
-                </div>
-<!--                 add nuo role button -->
-                <ng-container *ngIf="data.node.type === 'role' && data.node.id.includes(baseIdRole)">
-                  <button mat-icon-button class="ms-auto" (click)="onCreateNewRole(data.node)" matTooltip="{{'Crea nuovo ruolo' | translate}}">
-                    <mat-icon>add</mat-icon>
-                  </button>
-                </ng-container>
-                <!-- add new profile button -->
-                <ng-container *ngIf="data.node.type === 'role' && !data.node.id.includes(baseIdRole)">
-                  <button mat-icon-button (click)="onCreateNewProfile(data.node)" matTooltip="{{'Crea nuovo profilo' | translate}}">
-                    <mat-icon>add</mat-icon>
-                  </button>
-                </ng-container>
-              </div>
-            </div>
+              </span>
+            </button>
+            <ng-container *ngIf="data.node.type === 'role' && data.node.id.includes(baseIdRole)">
+              <button type="button" class="sidebar-button sidebar-add" mat-icon-button
+                      (click)="onCreateNewRole(data.node)"
+                      [attr.aria-label]="'Crea nuovo ruolo' | translate"
+                      matTooltip="{{ 'Crea nuovo ruolo' | translate }}">
+                <mat-icon>add</mat-icon>
+              </button>
+            </ng-container>
+            <ng-container *ngIf="data.node.type === 'role' && !data.node.id.includes(baseIdRole)">
+              <button type="button" class="sidebar-button sidebar-add" mat-icon-button
+                      (click)="onCreateNewProfile(data.node)"
+                      [attr.aria-label]="'Crea nuovo profilo' | translate"
+                      matTooltip="{{ 'Crea nuovo profilo' | translate }}">
+                <mat-icon>add</mat-icon>
+              </button>
+            </ng-container>
           </mat-tree-node>
         </mat-tree>
-      </div>
-    </ng-container>
+      </ng-container>
 
-    <ng-container *ngIf="!!menu && menu?.length === 0">
-      <div class="d-flex justify-content-center mx-2 my-2">
-        {{ 'header.group-menu.label-no-element' | translate }}
-      </div>
-    </ng-container>
+      <ng-container *ngIf="!!menu && menu?.length === 0">
+        <p class="sidebar-empty">{{ 'header.group-menu.label-no-element' | translate }}</p>
+      </ng-container>
+    </div>
 
-    <!-- Button create new group -->
-    <div class="d-flex justify-content-center mx-2 my-4">
-      <button mat-flat-button
-              class="sg-new-action-button rounded-pill px-4 py-1 zs-text-color--white zs-text-uppercase zs-letter-spacing--05 mb-sm-2"
+    <footer class="sidebar-footer">
+      <button mat-flat-button type="button" class="sidebar-create-group sg-new-action-button"
               (click)="createNewGroup()">
         <mat-icon>add</mat-icon>
         {{ 'header.group-menu.new-group' | translate }}
       </button>
-    </div>
-
-  </div>
-
-</div>
-
+    </footer>
+  </ng-container>
+</aside>
 

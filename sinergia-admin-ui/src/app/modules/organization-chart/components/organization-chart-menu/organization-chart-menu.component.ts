@@ -119,6 +119,14 @@ export class OrganizationChartMenuComponent implements OnInit, OnDestroy {
   hasChild = (_: number, node: any) => node.expandable;
 
   /**
+   * Resolve the active tree item from the route, including direct links and history navigation.
+   */
+  isSelected(node: any): boolean {
+    const segments = this._router.parseUrl(this._router.url).root.children['primary']?.segments;
+    return !!node?.id && !!segments?.length && segments[segments.length - 1].path === node.id;
+  }
+
+  /**
    * Tree flattener to convert a normal type of node to node with children & level information.
    * Transform nested nodes of type `T` to flattened nodes of type `F`.
    */
