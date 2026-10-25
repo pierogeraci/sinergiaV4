@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import './_group.css';
 import './entitytree.css';
 import { entities, selectedEntityId, childItems } from './_shared/data';
@@ -54,6 +54,7 @@ function makeLeafMap(): LeafMap {
 }
 
 export function EntityTree() {
+  const [query, setQuery] = useState('');
   const [expandedEntity, setExpandedEntity] = useState<string>(selectedEntityId);
   const [expandedCategory, setExpandedCategory] = useState<string>('property');
   const [selected, setSelected] = useState<string>(selectedEntityId);
@@ -62,6 +63,12 @@ export function EntityTree() {
   const [newName, setNewName] = useState('');
   const [editing, setEditing] = useState<EditState | null>(null);
   const [message, setMessage] = useState('');
+  const normalizedQuery = query.trim().toLocaleLowerCase('it');
+  const matches = useMemo(() => entities.filter((entity) => (
+    !normalizedQuery
+    || entity.label.toLocaleLowerCase('it').includes(normalizedQuery)
+    || entity.key.toLocaleLowerCase('it').includes(normalizedQuery)
+  )), [normalizedQuery]);
 
   function addLeaf(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -129,10 +136,45 @@ export function EntityTree() {
         </div>
         <span className="tree-compact-count" aria-label={`${entities.length} entità`}>{String(entities.length).padStart(2, '0')}</span>
       </header>
-      <div className="tree-compact-caption"><span>DEFINIZIONI</span><span className="tree-compact-caption-line" /></div>
-      <nav className="tree-compact-list" aria-label="Albero delle entità">
+      <section className="tree-search-tools" aria-label="Cerca entità">
+        <label className="tree-search-label" htmlFor="tree-search-input">Trova una definizione</label>
+        <div className="tree-search-field">
+          <Icon name="search" size={19} />
+          <input
+            id="tree-search-input"
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.currentTarget.value)}
+            placeholder="Etichetta o chiave tecnica"
+            autoComplete="off"
+            aria-controls="tree-definition-results"
+          />
+          {query && (
+            <button type="button" className="tree-search-clear" onClick={() => setQuery('')} aria-label="Cancella ricerca">
+              <Icon name="close" size={18} />
+            </button>
+          )}
+        </div>
+        <div className="tree-search-meta" aria-live="polite">
+          <span>{normalizedQuery ? <><strong>{matches.length}</strong> risultati</> : 'Tutte le definizioni'}</span>
+          <span>Etichetta · chiave</span>
+        </div>
+      </section>
+      <div className="tree-compact-caption">
+        <span>{normalizedQuery ? 'RISULTATI RICERCA' : 'DEFINIZIONI'}</span>
+        <span className="tree-compact-caption-line" />
+        <span className="tree-compact-caption-count">{matches.length}</span>
+      </div>
+      <nav className="tree-compact-list" id="tree-definition-results" aria-label="Albero delle entità">
         <div role="tree" aria-label="Entità e categorie">
-          {entities.map((entity, index) => {
+          {matches.length === 0 ? (
+            <div className="tree-empty-state" role="status">
+              <Icon name="manage_search" size={22} />
+              <strong>Nessuna definizione trovata</strong>
+              <span>Prova con un’altra etichetta o chiave tecnica.</span>
+            </div>
+          ) : matches.map((entity) => {
+            const index = entities.findIndex((item) => item.id === entity.id);
             const isExpanded = expandedEntity === entity.id;
             const isSelected = selected === entity.id;
             return (
