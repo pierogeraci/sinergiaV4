@@ -539,3 +539,15 @@
     padding: 11px 12px;
   }
 }
+
+/* Keep every icon glyph consistently in Sinergia blue. */
+.entity-tree-compact .mi {
+  color: #23445c;
+}
+
+.tree-compact-mark--search {
+  color: #23445c;
+  background: #f5f7fa;
+  border: 1px solid #d4e1e7;
+  box-shadow: none;
+}
