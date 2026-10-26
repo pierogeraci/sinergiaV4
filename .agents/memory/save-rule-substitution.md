@@ -28,3 +28,16 @@ emergere di colpo i valori segnaposto che nessuno aveva mai notato, perché prim
 Qui quasi tutte le entità puntavano allo stesso template di esempio, che non compilava nemmeno e non
 salvava nulla: ogni salvataggio rispondeva 500. Prima di attivare un campo dormiente, ispezionare che
 valori contiene già in tutti i documenti.
+
+## Confine fra persistenza e avvio del workflow
+
+Mantenere `sdk.saveItem` come sola persistenza. L'avvio automatico del workflow dopo
+la prima SALVA standard del Client è un'orchestrazione dell'azione, non una nuova
+semantica implicita dell'SDK. Non avviare istanze su item storici al semplice Salva.
+
+**Why:** le regole possono orchestrare già un avvio esplicito; cambiarne la semantica
+può duplicare le istanze. Avviare un workflow su un item storico esegue anche le regole
+automatiche configurate, quindi non è una semplice correzione della visualizzazione.
+
+**How to apply:** preservare questo confine nelle modifiche al salvataggio; per
+inserire nel workflow un item esistente ottenere un consenso esplicito prima di eseguirne le regole.

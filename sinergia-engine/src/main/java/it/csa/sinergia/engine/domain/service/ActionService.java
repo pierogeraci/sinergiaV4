@@ -48,6 +48,7 @@ public class ActionService implements ActionUseCase {
     private final SinergiaPolicyUseCase zoonPolicyUseCase;
     private final ItemSaveUseCase itemSaveUseCase;
     private final ItemDeleteUseCase itemDeleteUseCase;
+    private final ItemWorkflowStartService itemWorkflowStartService;
 
     /**
      * Esegue una singola azione su un Item risolvendo la regola associata all'azione.
@@ -138,7 +139,14 @@ public class ActionService implements ActionUseCase {
                 return executeSaveRule(ruleUseCase.findById(sinergiaEntity.getSecurityRuleId(), tenantId), sinergiaEntity, action, item);
             }
             log.debug("Action '{}' is SALVA type — using built-in save path", actionName);
+            boolean creation = item.getId() == null;
+            if (creation) {
+                itemWorkflowStartService.prepareCreatedItem(sinergiaEntity, item);
+            }
             Item savedItem = itemSaveUseCase.save(sinergiaEntity, item);
+            if (creation) {
+                savedItem = itemWorkflowStartService.startCreatedItem(sinergiaEntity, savedItem);
+            }
             return getActionResponse(savedItem, sinergiaEntity, action.getLabel(), false, Collections.emptyMap());
         }
 

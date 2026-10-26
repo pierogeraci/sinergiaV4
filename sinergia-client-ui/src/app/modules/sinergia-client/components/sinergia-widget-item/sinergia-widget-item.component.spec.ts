@@ -1,26 +1,20 @@
-import { async, ComponentFixture, TestBed } from '@angular/core/testing';
-
+// Bootstrap the legacy module import cycle before importing a deep component.
+import '../../../../sinergia.module';
 import { SinergiaWidgetItemComponent } from './sinergia-widget-item.component';
 
 describe('SinergiaWidgetItemComponent', () => {
   let component: SinergiaWidgetItemComponent;
-  let fixture: ComponentFixture<SinergiaWidgetItemComponent>;
-
-  beforeEach(async(() => {
-    TestBed.configureTestingModule({
-      declarations: [ SinergiaWidgetItemComponent ]
-    })
-    .compileComponents();
-  }));
 
   beforeEach(() => {
-    fixture = TestBed.createComponent(SinergiaWidgetItemComponent);
-    component = fixture.componentInstance;
-    fixture.detectChanges();
-  });
-
-  it('should create', () => {
-    expect(component).toBeTruthy();
+    // Exercise the header's pure read methods without booting the item editor and its HTTP services.
+    component = Object.create(SinergiaWidgetItemComponent.prototype);
+    (component as any)._zFormValidationSrv = {
+      getFieldValue: (value: any, name?: string) => {
+        const first = Array.isArray(value) ? value[0] : value;
+        const selected = name ? first?.[name] : first;
+        return selected?.it ?? selected ?? '';
+      }
+    };
   });
 
   it('shows an explicit state when no workflow instance exists', () => {
@@ -36,13 +30,22 @@ describe('SinergiaWidgetItemComponent', () => {
         workflowInstanceId: '42'
       }
     } as any;
-    (component as any)._zFormValidationSrv = {
-      getFieldValue: (value: any, name?: string) => {
-        const first = Array.isArray(value) ? value[0] : value;
-        return name ? first?.[name] ?? '' : value;
-      }
-    } as any;
     expect(component.hasWorkflowInstance()).toBeTrue();
     expect(component.getWorkflowState()).toBe('Calcolo protocollo');
+  });
+
+  it('uses the translated root label when the workflow state is empty', () => {
+    component.item = {details: {
+      data: {workflow: [{state: '', instanceId: 42}]},
+      workflowStateMultilingualLabel: {it: 'Verifica'}
+    }} as any;
+    expect(component.getWorkflowState()).toBe('Verifica');
+  });
+
+  it('does not treat invalid instance identifiers as started workflows', () => {
+    for (const instanceId of [null, '', 'null', 0, -1, 'invalid']) {
+      component.item = {details: {data: {workflow: [{instanceId}]}}} as any;
+      expect(component.hasWorkflowInstance()).toBeFalse();
+    }
   });
 });

@@ -91,8 +91,14 @@ public class BeanConfig {
     }
 
     @Bean
-    ActionService actionService(CodeEngineOutPort codeEngineOutPort, MongoDbOutputPort<ItemDocument> mongoDbOutputPort, ItemDocumentMapper itemDocumentMapper, RuleUseCase ruleUseCase, SinergiaActionUseCase actionUseCase, SinergiaEntityUseCase sinergiaEntityUseCase, SinergiaPolicyUseCase zoonPolicyUseCase, ItemSaveUseCase itemSaveUseCase, ItemDeleteUseCase itemDeleteUseCase) {
-        return new ActionService(codeEngineOutPort, mongoDbOutputPort, itemDocumentMapper, ruleUseCase, actionUseCase, sinergiaEntityUseCase, zoonPolicyUseCase, itemSaveUseCase, itemDeleteUseCase);
+    ActionService actionService(CodeEngineOutPort codeEngineOutPort, MongoDbOutputPort<ItemDocument> mongoDbOutputPort, ItemDocumentMapper itemDocumentMapper, RuleUseCase ruleUseCase, SinergiaActionUseCase actionUseCase, SinergiaEntityUseCase sinergiaEntityUseCase, SinergiaPolicyUseCase zoonPolicyUseCase, ItemSaveUseCase itemSaveUseCase, ItemDeleteUseCase itemDeleteUseCase, ItemWorkflowStartService itemWorkflowStartService) {
+        return new ActionService(codeEngineOutPort, mongoDbOutputPort, itemDocumentMapper, ruleUseCase, actionUseCase, sinergiaEntityUseCase, zoonPolicyUseCase, itemSaveUseCase, itemDeleteUseCase, itemWorkflowStartService);
+    }
+
+    @Bean
+    ItemWorkflowStartService itemWorkflowStartService(SinergiaWorkflowUseCase workflowUseCase,
+            MongoDbOutputPort<ItemDocument> mongoDbOutputPort, ItemDocumentMapper itemDocumentMapper) {
+        return new ItemWorkflowStartService(workflowUseCase, mongoDbOutputPort, itemDocumentMapper);
     }
 
     /**
