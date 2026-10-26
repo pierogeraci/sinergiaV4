@@ -114,6 +114,17 @@
       <messages/>
     </container>
     <container>
+      <containerId>master.sinergia.processo_1.0.6</containerId>
+      <releaseId>
+        <groupId>it.csa.sinergia.process</groupId>
+        <artifactId>master.sinergia.processo</artifactId>
+        <version>1.0.6</version>
+      </releaseId>
+      <status>STARTED</status>
+      <configItems/>
+      <messages/>
+    </container>
+    <container>
       <containerId>verifica-fine-e2e6_1.0.0</containerId>
       <releaseId>
         <groupId>it.csa.sinergia.prova</groupId>

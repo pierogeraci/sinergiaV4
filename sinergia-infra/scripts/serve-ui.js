@@ -110,12 +110,16 @@ http.createServer((req, res) => {
     headers['Cache-Control'] = 'public, max-age=31536000, immutable';
   }
   if (mountedAdmin && path.extname(file) === '.html') {
+    let html;
+    try { html = fs.readFileSync(file, 'utf8'); } catch (e) { res.writeHead(503); res.end(); return; }
     res.writeHead(200, headers);
     if (req.method === 'HEAD') res.end();
-    else res.end(fs.readFileSync(file, 'utf8').replace(/<base\s+href=["'][^"']*["']\s*\/?>/i, '<base href="/admin/">'));
+    else res.end(html.replace(/<base\s+href=["'][^"']*["']\s*\/?>/i, '<base href="/admin/">'));
     return;
   }
-  const stat = fs.statSync(file);
+  // Durante una ricostruzione della dist i file spariscono per qualche secondo: rispondere 503, mai terminare il processo.
+  let stat;
+  try { stat = fs.statSync(file); } catch (e) { res.writeHead(503, { 'Retry-After': '5' }); res.end(); return; }
   if (compressible.has(path.extname(file)) && stat.size > 1024 && /\bgzip\b/.test(req.headers['accept-encoding'] || '')) {
     gzipped(file, stat).then(body => {
       res.writeHead(200, { ...headers, 'Content-Encoding': 'gzip', 'Content-Length': body.length, 'Vary': 'Accept-Encoding' });
