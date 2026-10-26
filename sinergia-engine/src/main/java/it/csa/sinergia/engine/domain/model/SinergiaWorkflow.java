@@ -16,6 +16,7 @@ public class SinergiaWorkflow {
     private String label;
     private ObjectId entityId;
     private SinergiaProcess process;
+    private java.util.List<SinergiaDataBinding> dataBindings;
     private String creationUser;
     private Date creationDate;
     private String modificationUser;

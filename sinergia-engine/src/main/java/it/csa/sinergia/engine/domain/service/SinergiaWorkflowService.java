@@ -38,6 +38,9 @@ import static it.csa.sinergia.engine.infrastructure.persistence.PersistenceConst
 @Slf4j
 public class SinergiaWorkflowService implements SinergiaWorkflowUseCase {
 
+    /** Campo dell'item con il nome del nodo End raggiunto (esito finale filtrabile). */
+    public static final String WORKFLOW_OUTCOME_FIELD = "workflowOutcome";
+
     @Value("${sinergia.engine.config.workflow.admin-user-id}")
     private String USER_ADMIN_ID;
 
@@ -97,7 +100,7 @@ public class SinergiaWorkflowService implements SinergiaWorkflowUseCase {
     }
 
     @Override
-    public Map<String, String> signal(ObjectId itemId,  String tenantId, String itemCollection, String containerId, String processId, Long processInstanceId, Long taskId, List<SinergiaNode> zoonNodeDefinition, String assigneeProfileId, Map<String, Object> params) {
+    public Map<String, String> signal(ObjectId itemId,  String tenantId, String itemCollection, String containerId, String processId, Long processInstanceId, Long taskId, List<SinergiaNode> zoonNodeDefinition, String assigneeProfileId, Map<String, Object> params, Map<String, Object> processVariables) {
 
         Map<String, String> nextTaskInfo = new HashMap<>();
 
@@ -117,7 +120,7 @@ public class SinergiaWorkflowService implements SinergiaWorkflowUseCase {
         SinergiaNode actualZoonNode = null;
 
         if (processInstanceId == null) {
-            processInstanceId = workflowEngineOutputPort.startProcessInstance(containerId, processId, tenantId);
+            processInstanceId = workflowEngineOutputPort.startProcessInstance(containerId, processId, tenantId, processVariables);
 
             Optional<List<TaskSummary>> readyTasks = workflowEngineOutputPort.getReadyTasks(processInstanceId, 0, tenantId);
 
@@ -156,6 +159,12 @@ public class SinergiaWorkflowService implements SinergiaWorkflowUseCase {
             }
 
             TaskInstance taskInstance = task.get();
+
+            // Le variabili si aggiornano prima di ogni completamento, così i gateway leggono i valori correnti.
+            if (processVariables != null && !processVariables.isEmpty()
+                    && !List.of(Status.Completed.name(), Status.Failed.name(), Status.Error.name(), Status.Exited.name(), Status.Obsolete.name()).contains(taskInstance.getStatus())) {
+                workflowEngineOutputPort.setProcessVariables(containerId, processInstanceId, processVariables, tenantId);
+            }
 
             SearchFilter filterProcessId = new SearchFilter("processId", SearchOperationType.EQ, SearchLogicalCondition.AND, processId);
             SearchFilter filterContainerId = new SearchFilter("containerId", SearchOperationType.EQ, SearchLogicalCondition.AND, containerId);
@@ -235,6 +244,14 @@ public class SinergiaWorkflowService implements SinergiaWorkflowUseCase {
                 mongoDbOutputPort.save(savedTask, tenantId, TASK_SUMMARY_COLLECTION_NAME);
                 mongoDbOutputPortItem.replaceFieldValue(
                         itemId, "taskSummary", savedTask, null, null, tenantId, itemCollection, assigneeProfileId
+                );
+
+                // Esito finale: nome del nodo End raggiunto, filtrabile come campo dell'item.
+                String outcomeName = endDefOpt.map(org.kie.server.api.model.definition.NodeDefinition::getName)
+                        .filter(n -> !n.isBlank())
+                        .orElse(processInstanceCompleted ? "Completed" : "Aborted");
+                mongoDbOutputPortItem.replaceFieldValue(
+                        itemId, "data." + WORKFLOW_OUTCOME_FIELD, outcomeName, null, null, tenantId, itemCollection, assigneeProfileId
                 );
 
                 nextTaskInfo.put(PROPERTY_INSTANCE_ID, String.valueOf(processInstanceId));

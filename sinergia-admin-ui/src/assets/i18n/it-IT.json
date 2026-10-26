@@ -148,7 +148,8 @@
         "cssClass": "Classe CSS",
         "type": "Tipo di azione",
         "icon": "Icona",
-        "iconColor": "Colore dell'icona"
+        "iconColor": "Colore dell'icona",
+        "workflowOutcome": "Esito per il workflow"
       },
       "placeholder": {
         "name": "Nome",
@@ -164,7 +165,8 @@
         "cssClass": "Classe CSS",
         "type": "Tipo di azione",
         "icon": "Icona",
-        "iconColor": "Colore dell'icona"
+        "iconColor": "Colore dell'icona",
+        "workflowOutcome": "Es. APPROVATO"
       },
       "option": {
         "type": {
@@ -175,6 +177,9 @@
         "rule": {
           "none": "— Nessuna regola —"
         }
+      },
+      "hint": {
+        "workflowOutcome": "Se la regola dell'azione completa il task, il processo riceve questo valore nella variabile «esito» (usabile nelle condizioni dei gateway)."
       }
     },
     "job": {
@@ -289,6 +294,15 @@
         "policy": "Policy",
         "labelEN": "Label En",
         "labelIT": "Label IT"
+      },
+      "bindings": {
+        "title": "Dati del processo",
+        "hint": "Le proprietà elencate vengono copiate nelle variabili del processo a ogni avanzamento (sola lettura per il processo). I nomi che iniziano per «sinergia» e «esito» sono riservati.",
+        "property": "Proprietà",
+        "variable": "Variabile del processo",
+        "variableInvalid": "Solo lettere, cifre e _, iniziale alfabetica",
+        "remove": "Rimuovi",
+        "add": "Aggiungi legame"
       }
     },
     "property": {

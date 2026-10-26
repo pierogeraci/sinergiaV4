@@ -20,6 +20,7 @@ public class SinergiaWorkflowMapper implements InputObj2DomainObjMapper<Sinergia
         zoonWorkflow.setLabel(inputRequest.getLabel());
         zoonWorkflow.setEntityId(stringToObjectId(inputRequest.getEntityId()));
         zoonWorkflow.setProcess(zoonProcessMapper.inputRequestObj2DomainObj(inputRequest.getProcess()));
+        zoonWorkflow.setDataBindings(inputRequest.getDataBindings());
         // Map audit fields if provided (useful on update and for completeness)
 
         return zoonWorkflow;
@@ -33,6 +34,7 @@ public class SinergiaWorkflowMapper implements InputObj2DomainObjMapper<Sinergia
         zoonWorkflowDTO.setLabel(domainObject.getLabel());
         zoonWorkflowDTO.setEntityId(objectIdToString(domainObject.getEntityId()));
         zoonWorkflowDTO.setProcess(zoonProcessMapper.domainObj2InputRequestObj(domainObject.getProcess()));
+        zoonWorkflowDTO.setDataBindings(domainObject.getDataBindings());
         // Map audit fields to include them in API responses
         zoonWorkflowDTO.setCreationUser(domainObject.getCreationUser());
         zoonWorkflowDTO.setCreationDate(domainObject.getCreationDate());

@@ -157,7 +157,14 @@ public class ActionService implements ActionUseCase {
         }
 
         Rule rule = ruleUseCase.findById(action.getRuleId(), tenantId);
-        Object ruleResponse = codeEngineOutPort.executeRule(rule.getName(), rule.getCode(), getParametersFromItem(item));
+        // L'esito dell'azione (se configurato) accompagna il signal che la regola eseguirà.
+        ActionOutcomeContext.set(action.getWorkflowOutcome());
+        Object ruleResponse;
+        try {
+            ruleResponse = codeEngineOutPort.executeRule(rule.getName(), rule.getCode(), getParametersFromItem(item));
+        } finally {
+            ActionOutcomeContext.clear();
+        }
         // Un'azione ELIMINA con regola cancella solo se la regola lo fa davvero: il flag inviato al
         // client viene dedotto dallo stato dell'item, non dal tipo dichiarato dell'azione.
         boolean deleted = action.getType() == SinergiaAction.ZoonActionType.ELIMINA && isNoLongerPersisted(item);
@@ -198,7 +205,13 @@ public class ActionService implements ActionUseCase {
     private Object executeSaveRule(Rule saveRule, SinergiaEntity sinergiaEntity, SinergiaAction action, Item item)
             throws CompileException, ClassNotFoundException, InvocationTargetException, NoSuchMethodException, InstantiationException, IllegalAccessException {
         log.debug("Action '{}' is SALVA type — built-in save replaced by rule '{}'", action.getName(), saveRule.getName());
-        Object ruleResponse = codeEngineOutPort.executeRule(saveRule.getName(), saveRule.getCode(), getParametersFromItem(item));
+        ActionOutcomeContext.set(action.getWorkflowOutcome());
+        Object ruleResponse;
+        try {
+            ruleResponse = codeEngineOutPort.executeRule(saveRule.getName(), saveRule.getCode(), getParametersFromItem(item));
+        } finally {
+            ActionOutcomeContext.clear();
+        }
 
         if (ruleResponse instanceof Item savedItem) {
             warnIfNotPersisted(savedItem, saveRule, sinergiaEntity);

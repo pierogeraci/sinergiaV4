@@ -11,6 +11,8 @@ import {HttpEntityService} from '../../services/http-entity.service';
 // interfaces
 import {
   IContainerDefinition,
+  IDataBinding,
+  IProperty,
   IEntity,
   INodeDefinition,
   IPolicy,
@@ -63,6 +65,8 @@ export class WidgetWorkflowFormComponent implements OnInit, OnDestroy {
   workflowNodes: INodeDefinition[];
   // policies list
   policiesList: IPolicy[];
+  // proprietà dell'entità collegabili alle variabili di processo
+  entityProperties: IProperty[] = [];
 
   /**
    * constructor workflow form
@@ -170,7 +174,8 @@ export class WidgetWorkflowFormComponent implements OnInit, OnDestroy {
       label: ['', Validators.required],
       process: ['', Validators.required],
       container: ['', Validators.required],
-      nodes: this.fb.array([])
+      nodes: this.fb.array([]),
+      dataBindings: this.fb.array([])
     });
   }
 
@@ -185,6 +190,7 @@ export class WidgetWorkflowFormComponent implements OnInit, OnDestroy {
     this.workflowForm.get('process').setValue(this.workflowObj.process);
 
     this.setFormValueNodes(this.workflowObj.process.nodes);
+    this.setFormValueBindings(this.workflowObj.dataBindings);
 
     // disabled form if systemEntity
     if (this.systemEntityFlg) {
@@ -306,7 +312,9 @@ export class WidgetWorkflowFormComponent implements OnInit, OnDestroy {
         jbpmId: this.workflowForm.get('process').value.jbpmId,
         id: this.workflowForm.get('process').value?.id,
         nodes: this.workflowForm.get('nodes').value
-      }
+      },
+      dataBindings: this.bindingsArray.getRawValue()
+        .filter((b: IDataBinding) => !!b.propertyName || !!b.variableName)
     }
 
     if (!this.idWorkflow) {
@@ -446,6 +454,34 @@ export class WidgetWorkflowFormComponent implements OnInit, OnDestroy {
     return isEqual(p1.jbpmId, p2.jbpmId);
   }
 
+  /** FormArray dei legami proprietà ↔ variabile di processo */
+  get bindingsArray(): FormArray {
+    return this.workflowForm.get('dataBindings') as FormArray;
+  }
+
+  private newBindingGroup(binding?: IDataBinding): FormGroup {
+    return this.fb.group({
+      propertyName: [binding?.propertyName || '', Validators.required],
+      variableName: [binding?.variableName || '', [Validators.required, Validators.pattern(/^[A-Za-z][A-Za-z0-9_]*$/)]]
+    });
+  }
+
+  private setFormValueBindings(bindings?: IDataBinding[]): void {
+    this.bindingsArray.clear();
+    (bindings || []).forEach(b => this.bindingsArray.push(this.newBindingGroup(b)));
+    if (this.systemEntityFlg) {
+      this.bindingsArray.disable();
+    }
+  }
+
+  addBinding(): void {
+    this.bindingsArray.push(this.newBindingGroup());
+  }
+
+  removeBinding(index: number): void {
+    this.bindingsArray.removeAt(index);
+  }
+
   /** get entity by id
    * @private
    */
@@ -454,6 +490,7 @@ export class WidgetWorkflowFormComponent implements OnInit, OnDestroy {
       .pipe(
         tap((entity: IEntity) => {
           this.policiesList = entity.policies;
+          this.entityProperties = entity.properties || [];
         })
       );
   }

@@ -158,6 +158,48 @@
           </div>
         </div>
       </ng-container>
+      <!-- DATI DEL PROCESSO: proprietà dell'item copiate nelle variabili del processo -->
+      <ng-container *ngIf="workflowForm.get('process')?.value">
+        <div class="row gx-5 mt-5">
+          <div class="mb-1 zs-text-color--carbongray zs-font-weight--500 zs-font-size--16 mt-2 text-center">
+            {{ 'form.workflow.bindings.title' | translate }}
+          </div>
+          <div class="mb-3 text-center zs-text-color--carbongray">
+            {{ 'form.workflow.bindings.hint' | translate }}
+          </div>
+          <div formArrayName="dataBindings">
+            <div class="row gx-3 align-items-center" *ngFor="let binding of bindingsArray.controls; let b = index" [formGroupName]="b">
+              <div class="col-md-5">
+                <mat-form-field class="w-100" appearance="fill">
+                  <mat-label>{{ 'form.workflow.bindings.property' | translate }}</mat-label>
+                  <mat-select formControlName="propertyName">
+                    <mat-option *ngFor="let prop of entityProperties" [value]="prop.propertyName">
+                      {{ prop.propertyName }}
+                    </mat-option>
+                  </mat-select>
+                </mat-form-field>
+              </div>
+              <div class="col-md-5">
+                <mat-form-field class="w-100" appearance="fill">
+                  <mat-label>{{ 'form.workflow.bindings.variable' | translate }}</mat-label>
+                  <input matInput formControlName="variableName">
+                  <mat-error>{{ 'form.workflow.bindings.variableInvalid' | translate }}</mat-error>
+                </mat-form-field>
+              </div>
+              <div class="col-md-2" *ngIf="!systemEntityFlg">
+                <button type="button" mat-stroked-button (click)="removeBinding(b)">
+                  {{ 'form.workflow.bindings.remove' | translate }}
+                </button>
+              </div>
+            </div>
+          </div>
+          <div class="mb-3" *ngIf="!systemEntityFlg">
+            <button type="button" mat-stroked-button (click)="addBinding()">
+              {{ 'form.workflow.bindings.add' | translate }}
+            </button>
+          </div>
+        </div>
+      </ng-container>
       <!-- ACTION -->
       <ng-container *ngIf="!systemEntityFlg">
         <div class="d-flex justify-content-end mt-3">

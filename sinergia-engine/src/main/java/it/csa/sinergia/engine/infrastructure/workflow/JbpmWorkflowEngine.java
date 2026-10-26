@@ -43,20 +43,37 @@ public class JbpmWorkflowEngine implements WorkflowEngineOutputPort {
     }
 
     @Override
-    public Long startProcessInstance(String containerId, String processId, String tenantId) {
+    public Long startProcessInstance(String containerId, String processId, String tenantId, Map<String, Object> variables) {
 
         Long processInstanceId = -1L;
 
         try {
             KieServicesClient kieServicesClient = this.kieServicesClientFactory.getClientForTenant(tenantId);
             ProcessServicesClient processServicesClient = kieServicesClient.getServicesClient(ProcessServicesClient.class);
-            processInstanceId = processServicesClient.startProcess(containerId, processId);
+            processInstanceId = (variables == null || variables.isEmpty())
+                    ? processServicesClient.startProcess(containerId, processId)
+                    : processServicesClient.startProcess(containerId, processId, variables);
 
         } catch (Exception e) {
             log.error("Failed to start process instance caused by {}", e.getMessage(), e);
             throw new TechnicalException("Failed to start process instance caused by : " + e.getMessage(), TECHNICAL_ERROR_FAILED_START_PROCESS_ERROR_CODE, e);
         }
         return processInstanceId;
+    }
+
+    @Override
+    public void setProcessVariables(String containerId, Long processInstanceId, Map<String, Object> variables, String tenantId) {
+        if (variables == null || variables.isEmpty()) {
+            return;
+        }
+        try {
+            KieServicesClient kieServicesClient = this.kieServicesClientFactory.getClientForTenant(tenantId);
+            ProcessServicesClient processServicesClient = kieServicesClient.getServicesClient(ProcessServicesClient.class);
+            processServicesClient.setProcessVariables(containerId, processInstanceId, variables);
+        } catch (Exception e) {
+            log.error("Failed to set process variables on instance {} caused by {}", processInstanceId, e.getMessage(), e);
+            throw new TechnicalException("Failed to set process variables caused by : " + e.getMessage(), TECHNICAL_ERROR_FAILED_START_PROCESS_ERROR_CODE, e);
+        }
     }
 
     @Override

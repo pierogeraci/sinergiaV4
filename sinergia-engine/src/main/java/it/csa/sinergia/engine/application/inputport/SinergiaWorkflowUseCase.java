@@ -15,7 +15,15 @@ public interface SinergiaWorkflowUseCase {
 
     String getProcessImage(String tenantId, String containerId, Long processInstanceId);
 
-    Map<String, String> signal(ObjectId itemId, String tenantId, String itemCollectionName, String containerId, String processId, Long processInstanceId, Long taskId, List<SinergiaNode> zoonNodeDefinition, String assigneeProfileId, Map<String, Object> params);
+    default Map<String, String> signal(ObjectId itemId, String tenantId, String itemCollectionName, String containerId, String processId, Long processInstanceId, Long taskId, List<SinergiaNode> zoonNodeDefinition, String assigneeProfileId, Map<String, Object> params) {
+        return signal(itemId, tenantId, itemCollectionName, containerId, processId, processInstanceId, taskId, zoonNodeDefinition, assigneeProfileId, params, Map.of());
+    }
+
+    /**
+     * @param processVariables variabili di processo da passare a KIE: all'avvio come variabili iniziali,
+     *                         ai signal successivi aggiornate sull'istanza prima di completare il task.
+     */
+    Map<String, String> signal(ObjectId itemId, String tenantId, String itemCollectionName, String containerId, String processId, Long processInstanceId, Long taskId, List<SinergiaNode> zoonNodeDefinition, String assigneeProfileId, Map<String, Object> params, Map<String, Object> processVariables);
 
     void assignTask(ObjectId itemId, String itemCollection, String containerId, Long taskId, SinergiaNode zoonNodeDefinition, String assigneeProfileId, String tenantId);
 

@@ -18,4 +18,5 @@ public class SinergiaWorkflowDocument extends BaseSinergiaDocument {
     private String label;
     private ObjectId entityId;
     private SinergiaProcessDocument process;
+    private java.util.List<it.csa.sinergia.engine.domain.model.SinergiaDataBinding> dataBindings;
 }

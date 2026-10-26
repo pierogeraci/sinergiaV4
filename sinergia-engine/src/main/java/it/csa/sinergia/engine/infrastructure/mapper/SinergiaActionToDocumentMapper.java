@@ -33,6 +33,7 @@ public class SinergiaActionToDocumentMapper implements DomainObj2OutputObjMapper
         document.setHidingCondition(domain.getHidingCondition());
         document.setDisabledCondition(domain.getDisabledCondition());
         document.setConfirmationMessage(domain.getConfirmationMessage());
+        document.setWorkflowOutcome(domain.getWorkflowOutcome());
         document.setCssClass(domain.getCssClass());
         document.setIcon(domain.getIcon());
         document.setIconColor(domain.getIconColor());
@@ -62,6 +63,7 @@ public class SinergiaActionToDocumentMapper implements DomainObj2OutputObjMapper
         zoonAction.setHidingCondition(entity.getHidingCondition());
         zoonAction.setDisabledCondition(entity.getDisabledCondition());
         zoonAction.setConfirmationMessage(entity.getConfirmationMessage());
+        zoonAction.setWorkflowOutcome(entity.getWorkflowOutcome());
         zoonAction.setCssClass(entity.getCssClass());
         zoonAction.setIcon(entity.getIcon());
         zoonAction.setIconColor(entity.getIconColor());

@@ -124,6 +124,7 @@ HTML generato: aggiornare il Markdown e rigenerare entrambi i formati prima di p
 <li><a href="#82-richiamare-unaltra-regola-da-una-regola">8.2 Richiamare un’altra regola da una regola</a></li>
 <li><a href="#83-saltare-direttamente-a-un-altro-stato">8.3 Saltare direttamente a un altro stato</a></li>
 <li><a href="#9-eseguire-unazione-automaticamente-entrando-in-uno-stato">9. Eseguire un’azione automaticamente entrando in uno stato</a></li>
+<li><a href="#dati-ed-esiti-del-processo">Dati ed esiti del processo</a></li>
 <li><a href="#10-checklist-di-collaudo-e-diagnosi">10. Checklist di collaudo e diagnosi</a></li>
 <li><a href="#11-limiti-e-modifiche-successive">11. Limiti e modifiche successive</a></li></ul></details>
 <article><p><a href="index.html">Indice del wiki</a> · <a href="workflow.html">Adapter e configurazione workflow</a></p>
@@ -455,6 +456,14 @@ public class ProgettoInviaInRevisione {
 <p>Quell’attività richiede un’implementazione e un collegamento al servizio/regola da eseguire, con autenticazione e gestione degli errori. La sola schermata Workflow Sinergia non crea questo collegamento e non offre, nei campi verificati, un’associazione “esegui questa Custom all’ingresso”.</p>
 <p>Per una prima configurazione è più semplice fare l’operazione nella regola di transizione prima di <code>signal</code>. Se l’operazione fallisce e la regola interrompe l’esecuzione, il task non viene completato. Le chiamate esterne già riuscite non vengono annullate automaticamente: per effetti reali, come invii o pagamenti, progetta idempotenza e recupero.</p>
 <p><a id="collaudo"></a></p>
+<h2 id="dati-ed-esiti-del-processo">Dati ed esiti del processo</h2>
+<ul>
+<li>Dichiarare nel BPMN, come variabili del processo, <code>sinergiaItemId</code>, <code>sinergiaEntityName</code>, <code>sinergiaCollection</code>, <code>sinergiaTenantId</code>, <code>esito</code> e le variabili dei legami: KIE ignora in silenzio quelle non dichiarate.</li>
+<li>Nel workflow, sezione «Dati del processo»: legare una proprietà dell'entità a una variabile (nomi con lettere, cifre e _; non iniziare per <code>sinergia</code>, <code>esito</code> è riservato).</li>
+<li>Nell'azione, campo «Esito per il workflow»: valore passato come <code>esito</code> quando la regola completa il task; usarlo nelle condizioni dei gateway.</li>
+<li>A processo concluso, il campo <code>workflowOutcome</code> dell'item contiene il nome del nodo End raggiunto. Per mostrarlo o filtrarlo nel Client serve una proprietà con quel nome.</li>
+<li>Ogni nodo End deve avere una policy: senza, l'item chiuso non è accessibile.</li>
+</ul>
 <h2 id="10-checklist-di-collaudo-e-diagnosi">10. Checklist di collaudo e diagnosi</h2>
 <ol>
 <li>Usa un nuovo progetto di prova e un BPMN distribuito correttamente.</li>

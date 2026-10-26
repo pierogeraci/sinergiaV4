@@ -26,6 +26,7 @@ public class SinergiaAction {
     private String hidingCondition;
     private String disabledCondition;
     private String confirmationMessage;
+    private String workflowOutcome;
     private String cssClass;
     private String icon;
     private String iconColor;

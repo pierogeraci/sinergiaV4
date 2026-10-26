@@ -110,7 +110,27 @@ public class SinergiaSDKService implements SinergiaSDKUseCase {
         SinergiaEntity sinergiaEntity = sinergiaEntityUseCase.findByNameLastVersion(entityName, tenantId);
         SinergiaWorkflow defaultWorkflow = sinergiaEntity.getDefaultWorkflow().orElseThrow(() -> new ResourceNotFoundBusinessException("Default workflow not found for entity: " + sinergiaEntity.getId(), RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE));
 
-        zoonWorkflowUseCase.signal(objectId, tenantId, itemCollectionName, containerId, processId, processInstanceId, taskId, defaultWorkflow.getProcess().getNodes(), profileId, params);
+        Map<String, Object> processVariables = processVariablesFor(objectId, sinergiaEntity, defaultWorkflow, itemCollectionName, tenantId);
+        zoonWorkflowUseCase.signal(objectId, tenantId, itemCollectionName, containerId, processId, processInstanceId, taskId, defaultWorkflow.getProcess().getNodes(), profileId, params, processVariables);
+    }
+
+    /**
+     * Variabili per KIE: correlazione item↔istanza, valori delle proprietà legate (letti dall'item
+     * persistito, non dal payload) ed eventuale esito dell'azione in corso.
+     */
+    private Map<String, Object> processVariablesFor(ObjectId itemId, SinergiaEntity entity, SinergiaWorkflow workflow, String collection, String tenantId) {
+        Map<String, Object> variables = new java.util.LinkedHashMap<>(
+                WorkflowVariables.correlation(itemId, entity.getEntityName(), collection, tenantId));
+        if (workflow.getDataBindings() != null && !workflow.getDataBindings().isEmpty() && itemId != null) {
+            mongoDbOutputPort.findById(itemId, tenantId, collection, ItemDocument.class)
+                    .map(ItemDocument::getData)
+                    .ifPresent(data -> variables.putAll(WorkflowVariables.boundValues(workflow.getDataBindings(), data)));
+        }
+        String outcome = ActionOutcomeContext.get();
+        if (outcome != null) {
+            variables.put(WorkflowVariables.OUTCOME, outcome);
+        }
+        return variables;
     }
 
     @Override
@@ -180,7 +200,8 @@ public class SinergiaSDKService implements SinergiaSDKUseCase {
         LinkedHashMap<String, Object> data = item.getItemDTO().getData();
         SinergiaWorkflow defaultWorkflow = sinergiaEntity.getDefaultWorkflow().orElseThrow(() -> new ResourceNotFoundBusinessException("Default workflow not found for entity: " + sinergiaEntity.getId(), RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE));
 
-        Map<String, String> signal = zoonWorkflowUseCase.signal(result.getId(), tenantId, item.getCollectionName(), item.getContainerId(), item.getProcessId(), null, null, defaultWorkflow.getProcess().getNodes(), profileCreationUser, parameters);
+        Map<String, Object> processVariables = processVariablesFor(result.getId(), sinergiaEntity, defaultWorkflow, item.getCollectionName(), tenantId);
+        Map<String, String> signal = zoonWorkflowUseCase.signal(result.getId(), tenantId, item.getCollectionName(), item.getContainerId(), item.getProcessId(), null, null, defaultWorkflow.getProcess().getNodes(), profileCreationUser, parameters, processVariables);
 
         result = mongoDbOutputPort.findById(result.getId(), tenantId, item.getCollectionName(), ItemDocument.class).orElseThrow(() -> new ResourceNotFoundBusinessException("ItemDocument after signal not found with id: " + document.getId(), RESOURCE_ITEM_NOT_FOUND_ERROR_CODE));
         Map<String, Object> workflowMap = Map.of(

@@ -1,6 +1,6 @@
 # Analisi: elementi BPMN dell'editor e integrazione con Sinergia
 
-Documento di analisi e proposta. **Nessuna modifica al codice è stata fatta.**
+Documento di analisi e proposta. **Le Fasi 1 e 2 (policy di fine; dati ed esiti) sono state realizzate nel codice**; il resto resta proposta. Vedi la sezione «Stato di realizzazione».
 Copre tutti gli elementi della palette dell'editor BPMN dell'Admin
 (`/bpmn-processes`, editor standalone kie-editors 10.1.0, motore jBPM 7.74) e
 per ciascuno indica come potrebbe collegarsi alle funzioni di Sinergia: entità,
@@ -33,6 +33,21 @@ Premesse fissate con l'utente:
 14. [Fonti verificate](#fonti-verificate)
 
 <a id="come-leggere-il-documento"></a>
+## Stato di realizzazione
+
+### Fase 1 — Policy di fine (realizzata)
+La scheda di un item chiuso usa la policy del nodo End raggiunto. Senza nodo End risolvibile o senza policy l'accesso è negato (mai la policy dell'ultimo task). Per un processo annullato vale la policy degli End configurati solo se tutti ne hanno una e coincidono. Gli item già chiusi non cambiano. Collaudata con test unitari; la prova completa su KIE reale non è conclusa.
+
+### Fase 2 — Dati ed esiti (realizzata)
+- **Correlazione (F1)**: all'avvio e a ogni avanzamento l'engine passa a KIE le variabili `sinergiaItemId` (ObjectId esadecimale), `sinergiaEntityName`, `sinergiaCollection`, `sinergiaTenantId`. Verificato su KIE reale: il processo le riceve.
+- **Esito finale**: a processo concluso il nome del nodo End raggiunto (oppure «Completed»/«Aborted») è scritto nel campo `workflowOutcome` dell'item.
+- **Esito di azione (U4)**: ogni azione ha il campo facoltativo «Esito per il workflow»; se la regola dell'azione completa il task, KIE riceve la variabile `esito`, usabile nelle condizioni dei gateway.
+- **Dati ↔ variabili (11.3)**: nel workflow si configurano legami proprietà → variabile; i valori correnti (letti dall'item salvato) sono copiati prima di ogni avanzamento. Verificato su KIE reale all'avvio.
+- Regole: i nomi che iniziano per `sinergia` e `esito` sono riservati; le proprietà devono esistere nell'entità; sono copiati solo scalari e liste di scalari (date in ISO, ObjectId in esadecimale). Le variabili servono a leggere dati, non decidono mai i permessi.
+- **Vincolo importante**: KIE ignora senza errore le variabili non dichiarate nel processo. Ogni variabile usata (correlazione, `esito`, legami) deve essere dichiarata come variabile del processo nel BPMN.
+- Configurazione nell'Admin: campo sull'azione e sezione «Dati del processo» nel form del workflow.
+- Non verificato su KIE reale: aggiornamento delle variabili dopo l'avvio, `esito` in un gateway, scrittura di `workflowOutcome`. Il campo `workflowOutcome` compare nel Client solo se è configurata una proprietà con quel nome.
+
 ## 1. Come leggere il documento
 
 ### Grado di certezza

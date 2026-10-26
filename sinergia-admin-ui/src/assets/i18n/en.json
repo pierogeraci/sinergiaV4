@@ -111,7 +111,8 @@
         "messaggioConferma": "Confirmation message",
         "classeCss": "CSS class",
         "icona": "Icon",
-        "coloreIcona": "Icon color"
+        "coloreIcona": "Icon color",
+        "workflowOutcome": "Workflow outcome"
       },
       "option": {
         "rule": {
@@ -122,6 +123,12 @@
           "delete": "Delete",
           "custom": "Custom (rule)"
         }
+      },
+      "placeholder": {
+        "workflowOutcome": "E.g. APPROVED"
+      },
+      "hint": {
+        "workflowOutcome": "When the action rule completes the task, the process receives this value in the «esito» variable (usable in gateway conditions)."
       }
     },
     "option": {
@@ -165,6 +172,17 @@
       },
       "usage-option": {
         "creation": "creation/save"
+      }
+    },
+    "workflow": {
+      "bindings": {
+        "title": "Process data",
+        "hint": "Listed properties are copied into process variables at every step (read-only for the process). Names starting with «sinergia» and «esito» are reserved.",
+        "property": "Property",
+        "variable": "Process variable",
+        "variableInvalid": "Letters, digits and _ only, starting with a letter",
+        "remove": "Remove",
+        "add": "Add binding"
       }
     }
   },

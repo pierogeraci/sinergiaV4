@@ -19,6 +19,7 @@ public class SinergiaWorkflowToDocumentMapper implements DomainObj2OutputObjMapp
         zoonWorkflowDocument.setLabel(domain.getLabel());
         zoonWorkflowDocument.setEntityId(domain.getEntityId());
         zoonWorkflowDocument.setProcess(zoonProcessToDocumentMapper.domainObj2OutputObject(domain.getProcess()));
+        zoonWorkflowDocument.setDataBindings(domain.getDataBindings());
         zoonWorkflowDocument.setModificationUser(domain.getModificationUser());
         zoonWorkflowDocument.setModificationDate(domain.getModificationDate());
         zoonWorkflowDocument.setCreationDate(domain.getCreationDate());
@@ -34,6 +35,7 @@ public class SinergiaWorkflowToDocumentMapper implements DomainObj2OutputObjMapp
         zoonWorkflow.setLabel(entity.getLabel());
         zoonWorkflow.setEntityId(entity.getEntityId());
         zoonWorkflow.setProcess(zoonProcessToDocumentMapper.outputObj2DomainObj(entity.getProcess()));
+        zoonWorkflow.setDataBindings(entity.getDataBindings());
         if (entity.getCreationDate()!=null)
             zoonWorkflow.setCreationDate(entity.getCreationDate());
         if (entity.getModificationDate()!=null)

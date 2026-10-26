@@ -322,6 +322,7 @@ public class WorkflowService implements WorkflowUseCase {
         if (workflow.getName() == null || workflow.getName().isEmpty()) {
             throw new BusinessRuleViolationException("Workflow name cannot be null or empty.", BUSINESS_RULE_VIOLATION_NAME_NULL_ERROR_CODE);
         }
+        WorkflowVariables.validate(workflow.getDataBindings(), sinergiaEntityUseCase.findById(entityId, tenantId));
 
         if (workflow2EntityUseCase.findAll(tenantId).stream().anyMatch(workflow2Entity -> workflow2Entity.getWorkflowId().equals(workflow.getId()))) {
             throw new BusinessRuleViolationException("Workflow with ID " + workflow.getId() + " already exists.", BUSINESS_RULE_VIOLATION_ID_ALREADY_EXISTS_ERROR_CODE);
@@ -342,6 +343,7 @@ public class WorkflowService implements WorkflowUseCase {
         if (!existingWorkflow.getName().equals(workflow.getName())) {
             throw new BusinessRuleViolationException("Workflow name cannot be changed.", BUSINESS_RULE_VIOLATION_NAME_IMMUTABILITY_ERROR_CODE);
         }
+        WorkflowVariables.validate(workflow.getDataBindings(), sinergiaEntityUseCase.findById(entityId, tenantId));
     }
 
     private void validateWorkflowForDeletion(ObjectId id, ObjectId entityId, String tenantId) {

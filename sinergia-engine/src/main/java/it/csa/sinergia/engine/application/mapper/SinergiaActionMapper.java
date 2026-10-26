@@ -38,6 +38,7 @@ public class SinergiaActionMapper implements InputObj2DomainObjMapper<SinergiaAc
         zoonAction.setHidingCondition(inputRequest.getHidingCondition());
         zoonAction.setDisabledCondition(inputRequest.getDisabledCondition());
         zoonAction.setConfirmationMessage(inputRequest.getConfirmationMessage());
+        zoonAction.setWorkflowOutcome(inputRequest.getWorkflowOutcome());
         zoonAction.setCssClass(inputRequest.getCssClass());
         zoonAction.setIcon(inputRequest.getIcon());
         zoonAction.setIconColor(inputRequest.getIconColor());
@@ -66,6 +67,7 @@ public class SinergiaActionMapper implements InputObj2DomainObjMapper<SinergiaAc
         dto.setHidingCondition(domainObject.getHidingCondition());
         dto.setDisabledCondition(domainObject.getDisabledCondition());
         dto.setConfirmationMessage(domainObject.getConfirmationMessage());
+        dto.setWorkflowOutcome(domainObject.getWorkflowOutcome());
         dto.setCssClass(domainObject.getCssClass());
         dto.setIcon(domainObject.getIcon());
         dto.setIconColor(domainObject.getIconColor());

@@ -146,5 +146,16 @@
       <configItems/>
       <messages/>
     </container>
+    <container>
+      <containerId>verifica-fine-e2e7_1.0.0</containerId>
+      <releaseId>
+        <groupId>it.csa.sinergia.prova</groupId>
+        <artifactId>verifica-fine-e2e7</artifactId>
+        <version>1.0.0</version>
+      </releaseId>
+      <status>STARTED</status>
+      <configItems/>
+      <messages/>
+    </container>
   </containers>
 </kie-server-state>

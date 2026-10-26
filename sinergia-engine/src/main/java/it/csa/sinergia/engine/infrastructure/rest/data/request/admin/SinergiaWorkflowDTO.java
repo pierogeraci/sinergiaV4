@@ -19,6 +19,7 @@ public class SinergiaWorkflowDTO {
     @NotEmpty(message = "NOT_EMPTY")
     private String entityId;
     private SinergiaProcessDTO process;
+    private java.util.List<it.csa.sinergia.engine.domain.model.SinergiaDataBinding> dataBindings;
     private String creationUser;
     private Date creationDate;
     private String modificationUser;

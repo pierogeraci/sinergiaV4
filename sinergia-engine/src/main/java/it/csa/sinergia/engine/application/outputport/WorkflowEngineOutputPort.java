@@ -12,7 +12,15 @@ import java.util.Optional;
 
 public interface WorkflowEngineOutputPort {
 
-    Long startProcessInstance(String containerId, String processId, String tenantId);
+    default Long startProcessInstance(String containerId, String processId, String tenantId) {
+        return startProcessInstance(containerId, processId, tenantId, Map.of());
+    }
+
+    /** Avvia l'istanza passando le variabili di processo (correlazione e dati legati). */
+    Long startProcessInstance(String containerId, String processId, String tenantId, Map<String, Object> variables);
+
+    /** Aggiorna variabili dell'istanza attiva; non fa avanzare il processo. */
+    void setProcessVariables(String containerId, Long processInstanceId, Map<String, Object> variables, String tenantId);
 
     Optional<ProcessInstance> getProcessInstanceById(String containerId, Long processInstanceId, String tenantId);
 

@@ -136,6 +136,7 @@ export interface IAction extends baseSinergiaDocument {
   hidingCondition?: string;
   disabledCondition?: string;
   confirmationMessage?: string;
+  workflowOutcome?: string;
   cssClass?: string;
   icon?: string;
   iconColor?: string;
@@ -181,6 +182,12 @@ export interface IWorkflow extends baseSinergiaDocument {
   label: string;
   entityId: string;
   process: IProcess;
+  dataBindings?: IDataBinding[];
+}
+
+export interface IDataBinding {
+  propertyName: string;
+  variableName: string;
 }
 
 export interface IProcess {

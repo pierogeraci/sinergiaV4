@@ -297,6 +297,14 @@ Per una prima configurazione è più semplice fare l’operazione nella regola d
 
 <a id="collaudo"></a>
 
+## Dati ed esiti del processo
+
+- Dichiarare nel BPMN, come variabili del processo, `sinergiaItemId`, `sinergiaEntityName`, `sinergiaCollection`, `sinergiaTenantId`, `esito` e le variabili dei legami: KIE ignora in silenzio quelle non dichiarate.
+- Nel workflow, sezione «Dati del processo»: legare una proprietà dell'entità a una variabile (nomi con lettere, cifre e _; non iniziare per `sinergia`, `esito` è riservato).
+- Nell'azione, campo «Esito per il workflow»: valore passato come `esito` quando la regola completa il task; usarlo nelle condizioni dei gateway.
+- A processo concluso, il campo `workflowOutcome` dell'item contiene il nome del nodo End raggiunto. Per mostrarlo o filtrarlo nel Client serve una proprietà con quel nome.
+- Ogni nodo End deve avere una policy: senza, l'item chiuso non è accessibile.
+
 ## 10. Checklist di collaudo e diagnosi
 
 1. Usa un nuovo progetto di prova e un BPMN distribuito correttamente.

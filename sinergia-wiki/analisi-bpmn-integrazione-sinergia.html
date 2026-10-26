@@ -107,6 +107,9 @@ tr,img{break-inside:avoid}.table-wrap{overflow:visible}.table-wrap table{min-wid
 <p class="format">Stesso contenuto della <a href="analisi-bpmn-integrazione-sinergia.md">versione Markdown</a>.
 HTML generato: aggiornare il Markdown e rigenerare entrambi i formati prima di pubblicare.</p>
 <details class="toc"><summary>In questa pagina</summary><ul><li><a href="#indice">Indice</a></li>
+<li><a href="#stato-di-realizzazione">Stato di realizzazione</a></li>
+<li><a href="#fase-1--policy-di-fine-realizzata">Fase 1 — Policy di fine (realizzata)</a></li>
+<li><a href="#fase-2--dati-ed-esiti-realizzata">Fase 2 — Dati ed esiti (realizzata)</a></li>
 <li><a href="#1-come-leggere-il-documento">1. Come leggere il documento</a></li>
 <li><a href="#grado-di-certezza">Grado di certezza</a></li>
 <li><a href="#livelli-di-complessità">Livelli di complessità</a></li>
@@ -158,7 +161,7 @@ HTML generato: aggiornare il Markdown e rigenerare entrambi i formati prima di p
 <li><a href="#decisioni-ancora-aperte">Decisioni ancora aperte</a></li>
 <li><a href="#14-fonti-verificate">14. Fonti verificate</a></li></ul></details>
 <article><h1 id="analisi-elementi-bpmn-delleditor-e-integrazione-con-sinergia">Analisi: elementi BPMN dell'editor e integrazione con Sinergia</h1>
-<p>Documento di analisi e proposta. <strong>Nessuna modifica al codice è stata fatta.</strong>
+<p>Documento di analisi e proposta. <strong>Le Fasi 1 e 2 (policy di fine; dati ed esiti) sono state realizzate nel codice</strong>; il resto resta proposta. Vedi la sezione «Stato di realizzazione».
 Copre tutti gli elementi della palette dell'editor BPMN dell'Admin
 (<code>/bpmn-processes</code>, editor standalone kie-editors 10.1.0, motore jBPM 7.74) e
 per ciascuno indica come potrebbe collegarsi alle funzioni di Sinergia: entità,
@@ -190,6 +193,20 @@ esterna.</p>
 <li><a href="#fonti-verificate">Fonti verificate</a></li>
 </ol>
 <p><a id="come-leggere-il-documento"></a></p>
+<h2 id="stato-di-realizzazione">Stato di realizzazione</h2>
+<h3 id="fase-1--policy-di-fine-realizzata">Fase 1 — Policy di fine (realizzata)</h3>
+<p>La scheda di un item chiuso usa la policy del nodo End raggiunto. Senza nodo End risolvibile o senza policy l'accesso è negato (mai la policy dell'ultimo task). Per un processo annullato vale la policy degli End configurati solo se tutti ne hanno una e coincidono. Gli item già chiusi non cambiano. Collaudata con test unitari; la prova completa su KIE reale non è conclusa.</p>
+<h3 id="fase-2--dati-ed-esiti-realizzata">Fase 2 — Dati ed esiti (realizzata)</h3>
+<ul>
+<li><strong>Correlazione (F1)</strong>: all'avvio e a ogni avanzamento l'engine passa a KIE le variabili <code>sinergiaItemId</code> (ObjectId esadecimale), <code>sinergiaEntityName</code>, <code>sinergiaCollection</code>, <code>sinergiaTenantId</code>. Verificato su KIE reale: il processo le riceve.</li>
+<li><strong>Esito finale</strong>: a processo concluso il nome del nodo End raggiunto (oppure «Completed»/«Aborted») è scritto nel campo <code>workflowOutcome</code> dell'item.</li>
+<li><strong>Esito di azione (U4)</strong>: ogni azione ha il campo facoltativo «Esito per il workflow»; se la regola dell'azione completa il task, KIE riceve la variabile <code>esito</code>, usabile nelle condizioni dei gateway.</li>
+<li><strong>Dati ↔ variabili (11.3)</strong>: nel workflow si configurano legami proprietà → variabile; i valori correnti (letti dall'item salvato) sono copiati prima di ogni avanzamento. Verificato su KIE reale all'avvio.</li>
+<li>Regole: i nomi che iniziano per <code>sinergia</code> e <code>esito</code> sono riservati; le proprietà devono esistere nell'entità; sono copiati solo scalari e liste di scalari (date in ISO, ObjectId in esadecimale). Le variabili servono a leggere dati, non decidono mai i permessi.</li>
+<li><strong>Vincolo importante</strong>: KIE ignora senza errore le variabili non dichiarate nel processo. Ogni variabile usata (correlazione, <code>esito</code>, legami) deve essere dichiarata come variabile del processo nel BPMN.</li>
+<li>Configurazione nell'Admin: campo sull'azione e sezione «Dati del processo» nel form del workflow.</li>
+<li>Non verificato su KIE reale: aggiornamento delle variabili dopo l'avvio, <code>esito</code> in un gateway, scrittura di <code>workflowOutcome</code>. Il campo <code>workflowOutcome</code> compare nel Client solo se è configurata una proprietà con quel nome.</li>
+</ul>
 <h2 id="1-come-leggere-il-documento">1. Come leggere il documento</h2>
 <h3 id="grado-di-certezza">Grado di certezza</h3>
 <div class="table-wrap"><table>
