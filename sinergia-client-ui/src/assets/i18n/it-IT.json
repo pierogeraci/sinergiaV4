@@ -127,6 +127,8 @@
   "sinergia-widget-item.header.favorite.icon": "Aggiungi questo item ai preferiti",
   "sinergia-widget-item.header.folder.tooltip": "Questa entità è una cartella",
   "sinergia-widget-item.header.state.label": "Stato",
+  "sinergia-widget-item.header.state.not-started": "Workflow non avviato",
+  "sinergia-widget-item.header.state.in-progress": "In corso",
   "sinergia-widget-item.action.placeholder": "Azioni",
   "sinergia-widget-item.tab-details.label": "Dettagli",
   "sinergia-widget-item.tab-asset.label": "Documenti",

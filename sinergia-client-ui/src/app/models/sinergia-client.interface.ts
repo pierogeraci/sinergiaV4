@@ -342,6 +342,9 @@ export interface IItem {
   permissions: IItemsPermissions;
   requiredAsset: IAsssetRequired;
   type: 'entity' | 'note';         // type of the entity to which the item belongs (required to set the navigation). Types currently managed 'entity', 'note'.
+  workflowInstanceId?: string | number | null;
+  workflowTaskId?: string | number | null;
+  workflowStateMultilingualLabel?: any;
 }
 
 export interface IItemDetails {

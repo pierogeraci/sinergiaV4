@@ -1435,7 +1435,34 @@ export class SinergiaWidgetItemComponent implements OnInit, OnDestroy {
     if (!this.item.details) {
       return '';
     }
-    return this._zFormValidationSrv.getFieldValue(this.item.details.data.workflow, 'state') as string;
+    const workflow = this.item.details.data?.workflow;
+    const state = workflow
+      ? this._zFormValidationSrv.getFieldValue(workflow, 'state')
+      : '';
+    if (state !== null && state !== undefined && String(state).trim() !== '') {
+      return String(state);
+    }
+
+    // Compatibility fallback for responses that expose the computed state at the DTO root.
+    const label = this.item.details.workflowStateMultilingualLabel;
+    if (label) {
+      const value = this._zFormValidationSrv.getFieldValue(label);
+      if (value !== null && value !== undefined && String(value).trim() !== '') {
+        return String(value);
+      }
+    }
+    return '';
+  }
+
+  /** The item may exist without ever having started its configured default workflow. */
+  hasWorkflowInstance(): boolean {
+    const rawId = this.item?.details?.workflowInstanceId
+      ?? this.item?.details?.data?.workflow?.[0]?.instanceId;
+    if (rawId === null || rawId === undefined || rawId === '') {
+      return false;
+    }
+    const instanceId = Number(rawId);
+    return Number.isFinite(instanceId) && instanceId > 0;
   }
 
   /**
