@@ -22,8 +22,7 @@ interface BpmnEditorApi {
   subscribeToContentChanges(callback: (isDirty: boolean) => void): (isDirty: boolean) => void;
   canvas: {
     getNodeIds(): Promise<string[]>;
-    getBorderColor(nodeId: string): Promise<string | null>;
-    setBorderColor(nodeId: string, color: string | null): Promise<void>;
+    applyState(nodeId: string, state: 'invalid' | 'none'): Promise<void>;
     centerNode(nodeId: string): Promise<void>;
   };
 }
@@ -83,7 +82,7 @@ export class BpmnEditorComponent implements OnInit, OnDestroy {
   private validationTimer?: ReturnType<typeof setTimeout>;
   private validationSequence = 0;
   private highlightSequence = 0;
-  private readonly originalNodeBorderColors = new Map<string, string | null>();
+  private readonly highlightedNodeIds = new Set<string>();
   private destroyed = false;
 
   constructor(private _http: HttpBpmnProcessService,
@@ -410,20 +409,19 @@ export class BpmnEditorComponent implements OnInit, OnDestroy {
       const unsupportedIds = new Set(issues.filter(i => this.isUnsupportedIssue(i) && i.elementId
         && nodeIds.has(i.elementId)).map(i => i.elementId!));
 
-      for (const [nodeId, originalColor] of [...this.originalNodeBorderColors]) {
+      for (const nodeId of [...this.highlightedNodeIds]) {
         if (unsupportedIds.has(nodeId)) continue;
         if (nodeIds.has(nodeId)) {
-          await editor.canvas.setBorderColor(nodeId, originalColor);
+          await editor.canvas.applyState(nodeId, 'none');
         }
-        this.originalNodeBorderColors.delete(nodeId);
+        this.highlightedNodeIds.delete(nodeId);
         if (sequence !== this.highlightSequence) return;
       }
       for (const nodeId of unsupportedIds) {
         if (sequence !== this.highlightSequence || editor !== this.editor) return;
-        if (!this.originalNodeBorderColors.has(nodeId)) {
-          this.originalNodeBorderColors.set(nodeId, await editor.canvas.getBorderColor(nodeId));
-        }
-        await editor.canvas.setBorderColor(nodeId, '#c0392b');
+        // Stato visuale del canvas, non una modifica al colore configurato nel BPMN.
+        await editor.canvas.applyState(nodeId, 'invalid');
+        this.highlightedNodeIds.add(nodeId);
       }
     } catch {
       // L'editor può ancora ricostruire il canvas mentre cambia il diagramma.
@@ -532,7 +530,7 @@ export class BpmnEditorComponent implements OnInit, OnDestroy {
     this.highlightSequence++;
     this.editor?.close();
     this.editor = undefined;
-    this.originalNodeBorderColors.clear();
+    this.highlightedNodeIds.clear();
     this.frame?.remove();
     this.frame = undefined;
   }

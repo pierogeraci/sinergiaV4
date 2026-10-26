@@ -75,3 +75,15 @@ versione rieseguire raccolta e prove di collisione dei nomi; vedere la wiki.
 La pubblicazione è una richiesta lunga: il proxy UI ha un timeout dedicato e l'Admin, se la risposta si perde, segue `/status` invece di mostrare errore.
 **Why:** senza versione nell'URL la cache servirebbe il bundle vecchio; con il proxy a 30 s l'Admin dava errore mentre l'engine pubblicava.
 **How to apply:** ogni nuova chiamata lunga verso l'engine richiede lo stesso trattamento.
+
+## Confronti del contenuto durante i test del canvas
+Due chiamate consecutive a `getContent()` possono rigenerare gli ID del documento,
+della collaborazione e del partecipante anche senza modifiche dell'utente.
+Il confronto testuale integrale produce quindi falsi positivi.
+
+**Why:** verificato controllando che un'evidenziazione puramente visuale non cambi
+la definizione del processo: le differenze rimaste erano solo questi ID generati.
+
+**How to apply:** confrontare semanticamente processo e BPMNDiagram quando si
+testano interventi visuali; non dedurre una modifica del modello dalla sola
+disuguaglianza delle stringhe XML.
