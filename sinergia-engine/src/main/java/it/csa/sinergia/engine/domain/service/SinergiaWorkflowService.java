@@ -14,6 +14,7 @@ import it.csa.sinergia.engine.domain.model.search.SearchOperationType;
 import it.csa.sinergia.engine.infrastructure.mapper.NodeDefinitionMapper;
 import it.csa.sinergia.engine.infrastructure.mapper.TaskSummaryMapper;
 import it.csa.sinergia.engine.infrastructure.mapper.SinergiaNodeToDocumentMapper;
+import it.csa.sinergia.engine.infrastructure.persistence.entity.SinergiaNodeDocument;
 import it.csa.sinergia.engine.infrastructure.persistence.entity.TaskSummaryDocument;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -219,7 +220,17 @@ public class SinergiaWorkflowService implements SinergiaWorkflowUseCase {
                         : Optional.empty();
 
 
-                savedTask.asEndCard(savedTask, processInstanceCompleted ? "Completed" : "Aborted", endInstOpt.orElse(null), endDefOpt.orElse(null), assigneeProfileId);
+                // La policy di un item chiuso è quella del nodo End di configurazione, mai quella
+                // dell'ultimo task. Senza nodo o senza policy la scheda resta senza policy: negata.
+                SinergiaNode policyNode = resolveTerminalPolicyNode(
+                        zoonNodeDefinition, processInstanceCompleted, endDefOpt.orElse(null)).orElse(null);
+                if (policyNode == null || policyNode.getPolicyId() == null) {
+                    log.warn("Item {}: nessuna policy End risolvibile (processo {}); l'item chiuso non sarà accessibile finché la configurazione non è corretta",
+                            itemId, processInstanceCompleted ? "Completed" : "Aborted");
+                }
+
+                savedTask.asEndCard(savedTask, processInstanceCompleted ? "Completed" : "Aborted", endInstOpt.orElse(null), endDefOpt.orElse(null), assigneeProfileId,
+                        toPolicyHolder(policyNode));
 
                 mongoDbOutputPort.save(savedTask, tenantId, TASK_SUMMARY_COLLECTION_NAME);
                 mongoDbOutputPortItem.replaceFieldValue(
@@ -247,6 +258,50 @@ public class SinergiaWorkflowService implements SinergiaWorkflowUseCase {
         nextTaskInfo.put(PROPERTY_TASK_ID, String.valueOf(taskId));
 
         return nextTaskInfo;
+    }
+
+    /**
+     * Individua il nodo End di configurazione che governa l'item a processo concluso.
+     * <ul>
+     *   <li>Se KIE ha indicato il nodo End raggiunto, vale quello (corrispondenza per {@code uniqueId}).</li>
+     *   <li>Con processo completato e nodo End non risolto: nessun nodo (accesso negato).</li>
+     *   <li>Con processo annullato e nessun End raggiunto: il riferimento è la policy degli End
+     *       configurati, ammessa solo se tutti ne hanno una e coincidono; altrimenti la scelta
+     *       sarebbe ambigua e non si deduce nulla (accesso negato).</li>
+     * </ul>
+     */
+    static Optional<SinergiaNode> resolveTerminalPolicyNode(List<SinergiaNode> configuredNodes, boolean completed, NodeDefinition endDefinition) {
+        if (configuredNodes == null || configuredNodes.isEmpty()) {
+            return Optional.empty();
+        }
+        if (endDefinition != null && endDefinition.getUniqueId() != null) {
+            return configuredNodes.stream()
+                    .filter(n -> endDefinition.getUniqueId().equals(n.getUniqueId()))
+                    .findFirst();
+        }
+        if (completed) {
+            return Optional.empty();
+        }
+        List<SinergiaNode> endNodes = configuredNodes.stream()
+                .filter(n -> "EndNode".equals(n.getType()))
+                .toList();
+        if (endNodes.isEmpty() || endNodes.stream().anyMatch(n -> n.getPolicyId() == null)) {
+            return Optional.empty();
+        }
+        if (endNodes.stream().map(SinergiaNode::getPolicyId).distinct().count() != 1) {
+            return Optional.empty();
+        }
+        return Optional.of(endNodes.get(0));
+    }
+
+    private static SinergiaNodeDocument toPolicyHolder(SinergiaNode node) {
+        if (node == null) {
+            return null;
+        }
+        SinergiaNodeDocument holder = new SinergiaNodeDocument();
+        holder.setPolicyId(node.getPolicyId());
+        holder.setPolicyName(node.getPolicyName());
+        return holder;
     }
 
     private TaskSummaryDocument getReadyTaskSummaryDocument(List<TaskSummary> readyTasks, Long processInstanceId, String tenantId, String assigneeProfileId) {

@@ -32,12 +32,30 @@ public class TaskSummaryDocument extends BaseSinergiaDocument{
 
     private SinergiaNodeDocument zoonWorkflowNode;
 
+    /** Identificatore tecnico del task fittizio che rappresenta la chiusura del processo. */
+    public static final long END_CARD_TASK_ID = -1L;
+
+    /**
+     * Indica se il riepilogo è la scheda di chiusura scritta a fine processo. Metodo statico
+     * di proposito: un getter booleano finirebbe nella serializzazione JSON del documento.
+     */
+    public static boolean isEndCard(TaskSummaryDocument summary) {
+        return summary != null && summary.getTaskId() != null && summary.getTaskId() == END_CARD_TASK_ID;
+    }
+
+    /**
+     * Trasforma il riepilogo nella scheda di chiusura. La policy della scheda è esclusivamente
+     * quella di {@code policyNode} (nodo End di configurazione): se è null o senza policy la
+     * scheda resta senza policy e l'accesso viene negato. La policy dell'ultimo task non viene
+     * mai ereditata.
+     */
     public TaskSummaryDocument asEndCard(
             TaskSummaryDocument doc,                       // documento già salvato (verrà aggiornato)
             String terminalStatus,                         // "Completed" | "Aborted"
             org.kie.server.api.model.instance.NodeInstance endInst,   // può essere null su Aborted
             org.kie.server.api.model.definition.NodeDefinition endDef,// può essere null su Aborted
-            String closedByProfileId                       // chi ha completato l’ultimo step (opzionale)
+            String closedByProfileId,                      // chi ha completato l’ultimo step (opzionale)
+            SinergiaNodeDocument policyNode                // nodo End di configurazione (può essere null)
     ) {
         // Nome "umano"
         String endName =
@@ -57,7 +75,7 @@ public class TaskSummaryDocument extends BaseSinergiaDocument{
                 : new java.util.Date();
 
         // Aggiorna i campi del documento esistente
-        doc.setTaskId(-1L);
+        doc.setTaskId(END_CARD_TASK_ID);
         doc.setName(endName);
         doc.setSubject(subject);
         doc.setDescription(description);
@@ -73,8 +91,12 @@ public class TaskSummaryDocument extends BaseSinergiaDocument{
         // Mantieni campi di processo già presenti: processInstanceId, processId, containerId, correlationKey, processType, parentId (null)
         doc.setParentId(null);
 
-        // Zoon node “di fine”
-        SinergiaNodeDocument z = doc.getZoonWorkflowNode() != null ? doc.getZoonWorkflowNode() : new SinergiaNodeDocument();
+        // Nodo "di fine": sempre nuovo, mai il nodo del task precedente (porterebbe la sua policy).
+        SinergiaNodeDocument z = new SinergiaNodeDocument();
+        if (policyNode != null) {
+            z.setPolicyId(policyNode.getPolicyId());
+            z.setPolicyName(policyNode.getPolicyName());
+        }
         z.setType("Completed".equals(terminalStatus) ? "EndNode" : "ProcessAbort");
         z.setLabel(endName);
 

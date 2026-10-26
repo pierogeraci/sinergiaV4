@@ -102,6 +102,11 @@ public class ActionService implements ActionUseCase {
                                 nodePolicy.getAces(), item.getCurrentUserInfo(), tenantId),
                         sinergiaEntity);
                 permittedActions = zoonPolicyUseCase.getActionListFromJobList(nodeJobList);
+            } else if (TaskSummaryDocument.isEndCard(persistedSummary)) {
+                // Processo concluso senza policy End risolvibile: fail-closed. Ricadere sulla policy
+                // del nodo iniziale concederebbe a un item chiuso i permessi della creazione.
+                log.warn("Item '{}' chiuso senza policy End: nessuna azione consentita", item.getId());
+                permittedActions = List.of();
             } else {
                 // Item was persisted via SALVA (no JBpm workflow state): re-authorize via start-node policy,
                 // which is the scope that originally governed its creation and any subsequent SALVA operations.

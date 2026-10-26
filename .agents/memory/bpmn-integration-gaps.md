@@ -4,7 +4,7 @@ description: perché molti elementi BPMN ammessi non funzionano davvero con Sine
 ---
 - L'item segue KIE solo durante creazione/signal/assignTask: nessuna variabile di correlazione all'avvio, nessun callback da KIE, nessuna riconciliazione. Timer, segnali, rami paralleli, call activity e multi-istanza parallela lasciano l'item disallineato.
 - Un'attesa non umana dopo un signal (o subito dopo l'inizio) produce "Nessun task pronto" dopo che KIE ha già avanzato; in creazione l'item è già salvato.
-- La scheda di fine conserva il policyId dell'ultimo task umano: la policy del nodo di fine non è applicata (dedotto dal codice, da provare).
+- Policy di fine: ora la scheda di fine usa la policy del nodo End (uniqueId); senza policy/nodo la scheda resta senza policy e ActionService e SDK search negano (mai ricadere su Start). Annullato: solo se tutti gli End hanno la stessa policy, altrimenti nega. Chiusi storici invariati; non provato con un processo reale.
 - Il selettore policy dell'Admin appare su tutti i nodi, ma a runtime contano solo task umano corrente e StartNode.
 - Decisione utente per la policy finale: obbligatoria su End; accesso negato se manca; Aborted usa una policy End configurata (riferimento esplicito se ambiguo); i chiusi storici restano invariati fino a bonifica approvata; la policy End può consentire scrittura e azioni.
 - Analisi completa con fondamenta F1–F7 e fasi: sinergia-wiki/analisi-bpmn-integrazione-sinergia.md.

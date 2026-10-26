@@ -594,6 +594,10 @@ public class SinergiaSDKService implements SinergiaSDKUseCase {
             TaskSummaryDocument taskSummary = item.getTaskSummary();
             SinergiaNodeDocument zoonNode = taskSummary != null ? taskSummary.getZoonWorkflowNode() : null;
             if (zoonNode == null || zoonNode.getPolicyId() == null) {
+                // Item chiuso senza policy End: fail-closed, mai trattato come pubblico.
+                if (TaskSummaryDocument.isEndCard(taskSummary)) {
+                    continue;
+                }
                 // No workflow state → item accessible without policy filtering
                 Item mapped = itemDocumentMapper.outputObj2DomainObj(item);
                 populateJcrUUID(mapped, item.getId());
