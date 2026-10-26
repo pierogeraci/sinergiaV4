@@ -154,7 +154,8 @@ HTML generato: aggiornare il Markdown e rigenerare entrambi i formati prima di p
 <li><a href="#12-percorso-di-realizzazione-proposto">12. Percorso di realizzazione proposto</a></li>
 <li><a href="#13-rischi-trasversali-e-decisioni-aperte">13. Rischi trasversali e decisioni aperte</a></li>
 <li><a href="#rischi">Rischi</a></li>
-<li><a href="#decisioni-da-prendere">Decisioni da prendere</a></li>
+<li><a href="#decisioni-fissate-fase-0">Decisioni fissate (Fase 0)</a></li>
+<li><a href="#decisioni-ancora-aperte">Decisioni ancora aperte</a></li>
 <li><a href="#14-fonti-verificate">14. Fonti verificate</a></li></ul></details>
 <article><h1 id="analisi-elementi-bpmn-delleditor-e-integrazione-con-sinergia">Analisi: elementi BPMN dell'editor e integrazione con Sinergia</h1>
 <p>Documento di analisi e proposta. <strong>Nessuna modifica al codice è stata fatta.</strong>
@@ -404,7 +405,7 @@ servono alcune <strong>fondamenta comuni</strong> (<a href="#fondamenta-comuni-p
 <td>Fine semplice / terminazione</td>
 <td>Ammessi</td>
 <td>Sì, con un difetto sulla policy finale [Codice]</td>
-<td>Policy ed esito finali</td>
+<td>Policy obbligatoria del nodo End raggiunto; la policy finale può concedere permessi e azioni, incluso scrivere</td>
 <td>Basso → Medio</td>
 </tr>
 <tr>
@@ -722,9 +723,18 @@ in caso di errore di rete; ordine degli eventi.</p>
 <p><strong>Proposta.</strong></p>
 <ol>
 <li>Correggere la scheda di fine: applicare la policy del nodo di fine
-   raggiunto (o una "policy di chiusura" dell'entità), non quella dell'ultimo
-   task. Complessità <strong>Basso</strong>, ma cambia i permessi degli item già chiusi:
-   serve una decisione su quelli esistenti.</li>
+   raggiunto, non quella dell'ultimo task. La policy è obbligatoria; se manca,
+   segnalare l'errore di configurazione e negare l'accesso. La policy finale
+   può concedere permessi di scrittura e azioni: la sola chiusura del processo
+   non rende l'item automaticamente di sola lettura. Complessità <strong>Basso</strong>,
+   ma cambia i permessi dei nuovi item chiusi.</li>
+<li>Per i processi annullati senza un End raggiunto, applicare la policy di un
+   End configurato. Se il workflow ha più End con policy diverse, va indicato
+   esplicitamente quale End è il riferimento per l'annullamento; mai ereditare
+   la policy del task precedente.</li>
+<li>Gli item già chiusi mantengono i permessi attualmente persistiti finché
+   non viene approvata una bonifica esplicita. Non ricalcolare la policy
+   storica automaticamente alla lettura.</li>
 <li>Nell'Admin mostrare il selettore di policy solo sui nodi dove ha effetto
    (inizio, task umani, fine e, dopo F2/F3, attese non umane), con una nota
    per gli altri. <strong>Basso</strong>.</li>
@@ -1143,6 +1153,14 @@ attivo di tipo "attesa").</p>
 <p><strong>[Codice]</strong> A fine processo Sinergia scrive una scheda di fine con stato
 <code>Completed</code> o <code>Aborted</code> e il nome del nodo di fine raggiunto. La policy resta
 quella dell'ultimo task (vedi <a href="#31-modello-autorizzativo">3.1</a>).</p>
+<p><strong>Decisione Fase 0.</strong> Per <code>Completed</code> si applica la policy obbligatoria del
+nodo End raggiunto; se manca, configurazione non valida e accesso negato. La
+policy può concedere anche scrittura e azioni: la modalità sola lettura non è
+implicita. Per <code>Aborted</code>, in assenza di un End raggiunto, si usa la policy di
+un End configurato; se ce ne sono più di uno con policy diverse, il riferimento
+va dichiarato esplicitamente. In nessun caso si eredita la policy dell'ultimo
+task. Gli item già chiusi prima della correzione mantengono i permessi
+persistiti, finché non viene approvata una bonifica.</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -1464,14 +1482,22 @@ inizio segnale restano fuori, salvo una richiesta specifica.</p>
   l'item indietro. Ogni fase che introduce attese deve definire cosa succede
   se KIE avanza e l'aggiornamento dell'item fallisce.</li>
 </ul>
-<h3 id="decisioni-da-prendere">Decisioni da prendere</h3>
+<h3 id="decisioni-fissate-fase-0">Decisioni fissate (Fase 0)</h3>
+<ol>
+<li><strong>Policy End.</strong> Obbligatoria; End senza policy è un errore di configurazione
+   e non concede accesso.</li>
+<li><strong>Processo annullato.</strong> Usare la policy di un End configurato; se la scelta
+   non è univoca, indicare l'End di riferimento.</li>
+<li><strong>Item già chiusi.</strong> Lasciarli invariati finché non viene approvata una
+   bonifica; niente ricalcolo automatico alla lettura.</li>
+<li><strong>Permessi dopo la chiusura.</strong> La policy End può concedere scrittura e
+   azioni; la sola lettura non è un vincolo implicito.</li>
+</ol>
+<h3 id="decisioni-ancora-aperte">Decisioni ancora aperte</h3>
 <ol>
 <li><strong>Uscita verso l'esterno.</strong> <code>sinergia-api</code> è il confine anche in uscita
    (connettori centralizzati) oppure resta solo ingresso e le uscite hanno un
    componente dedicato? Le regole Janino oggi possono chiamare URL liberi.</li>
-<li><strong>Policy degli item chiusi.</strong> Con la correzione F6.1 gli item già chiusi
-   cambiano permessi (dalla policy dell'ultimo task a quella del nodo di
-   fine). Ricalcolare tutti o solo i nuovi?</li>
 <li><strong>Riallineamento.</strong> Solo riconciliazione alla lettura (Medio) o anche
    eventi da KIE con codice installato nel server KIE (Alto)?</li>
 <li><strong>Profilo tecnico.</strong> Chi risulta autore delle modifiche fatte da timer,

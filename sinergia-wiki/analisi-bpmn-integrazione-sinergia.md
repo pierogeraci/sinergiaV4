@@ -98,7 +98,7 @@ Stato pubblicazione = esito del controllo `BpmnElementPolicy` prima del deploy.
 | Escalation | Bloccato | No | Escalation = notifica al responsabile dell'organigramma | Medio → Alto |
 | Compensazione | Bloccato | No | Regole di annullamento | Alto (bassa priorità) |
 | Condizionale (attesa) | Bloccato | No | Sostituire con segnale | Alto |
-| Fine semplice / terminazione | Ammessi | Sì, con un difetto sulla policy finale [Codice] | Policy ed esito finali | Basso → Medio |
+| Fine semplice / terminazione | Ammessi | Sì, con un difetto sulla policy finale [Codice] | Policy obbligatoria del nodo End raggiunto; la policy finale può concedere permessi e azioni, incluso scrivere | Basso → Medio |
 | Fine segnale / messaggio / escalation / compensazione | Segnale ammesso, gli altri bloccati | Parziale | Come gli eventi di invio | Medio → Alto |
 | Sottoprocesso incorporato | Ammesso | Probabile sì [Ipotesi] | Raggruppare fasi; verificare policy dei nodi interni | Basso |
 | Sottoprocesso riutilizzabile (call activity) | Ammesso | **Rischio**: task del processo figlio invisibili | Processo figlio su item figlio | Alto |
@@ -308,13 +308,22 @@ in caso di errore di rete; ordine degli eventi.
 **Proposta.**
 
 1. Correggere la scheda di fine: applicare la policy del nodo di fine
-   raggiunto (o una "policy di chiusura" dell'entità), non quella dell'ultimo
-   task. Complessità **Basso**, ma cambia i permessi degli item già chiusi:
-   serve una decisione su quelli esistenti.
-2. Nell'Admin mostrare il selettore di policy solo sui nodi dove ha effetto
+   raggiunto, non quella dell'ultimo task. La policy è obbligatoria; se manca,
+   segnalare l'errore di configurazione e negare l'accesso. La policy finale
+   può concedere permessi di scrittura e azioni: la sola chiusura del processo
+   non rende l'item automaticamente di sola lettura. Complessità **Basso**,
+   ma cambia i permessi dei nuovi item chiusi.
+2. Per i processi annullati senza un End raggiunto, applicare la policy di un
+   End configurato. Se il workflow ha più End con policy diverse, va indicato
+   esplicitamente quale End è il riferimento per l'annullamento; mai ereditare
+   la policy del task precedente.
+3. Gli item già chiusi mantengono i permessi attualmente persistiti finché
+   non viene approvata una bonifica esplicita. Non ricalcolare la policy
+   storica automaticamente alla lettura.
+4. Nell'Admin mostrare il selettore di policy solo sui nodi dove ha effetto
    (inizio, task umani, fine e, dopo F2/F3, attese non umane), con una nota
    per gli altri. **Basso**.
-3. Dopo F2/F3: policy per le attese non umane (cosa si può fare mentre il
+5. Dopo F2/F3: policy per le attese non umane (cosa si può fare mentre il
    processo aspetta un timer o una risposta esterna). **Medio**.
 
 ### F7 — Confine esterno con `sinergia-api` — **Alto**
@@ -504,6 +513,15 @@ attivo di tipo "attesa").
 **[Codice]** A fine processo Sinergia scrive una scheda di fine con stato
 `Completed` o `Aborted` e il nome del nodo di fine raggiunto. La policy resta
 quella dell'ultimo task (vedi [3.1](#31-modello-autorizzativo)).
+
+**Decisione Fase 0.** Per `Completed` si applica la policy obbligatoria del
+nodo End raggiunto; se manca, configurazione non valida e accesso negato. La
+policy può concedere anche scrittura e azioni: la modalità sola lettura non è
+implicita. Per `Aborted`, in assenza di un End raggiunto, si usa la policy di
+un End configurato; se ce ne sono più di uno con policy diverse, il riferimento
+va dichiarato esplicitamente. In nessun caso si eredita la policy dell'ultimo
+task. Gli item già chiusi prima della correzione mantengono i permessi
+persistiti, finché non viene approvata una bonifica.
 
 | Evento | Significato | Oggi | Proposta Sinergia | Complessità |
 |---|---|---|---|---|
@@ -700,20 +718,28 @@ inizio segnale restano fuori, salvo una richiesta specifica.
   l'item indietro. Ogni fase che introduce attese deve definire cosa succede
   se KIE avanza e l'aggiornamento dell'item fallisce.
 
-### Decisioni da prendere
+### Decisioni fissate (Fase 0)
+
+1. **Policy End.** Obbligatoria; End senza policy è un errore di configurazione
+   e non concede accesso.
+2. **Processo annullato.** Usare la policy di un End configurato; se la scelta
+   non è univoca, indicare l'End di riferimento.
+3. **Item già chiusi.** Lasciarli invariati finché non viene approvata una
+   bonifica; niente ricalcolo automatico alla lettura.
+4. **Permessi dopo la chiusura.** La policy End può concedere scrittura e
+   azioni; la sola lettura non è un vincolo implicito.
+
+### Decisioni ancora aperte
 
 1. **Uscita verso l'esterno.** `sinergia-api` è il confine anche in uscita
    (connettori centralizzati) oppure resta solo ingresso e le uscite hanno un
    componente dedicato? Le regole Janino oggi possono chiamare URL liberi.
-2. **Policy degli item chiusi.** Con la correzione F6.1 gli item già chiusi
-   cambiano permessi (dalla policy dell'ultimo task a quella del nodo di
-   fine). Ricalcolare tutti o solo i nuovi?
-3. **Riallineamento.** Solo riconciliazione alla lettura (Medio) o anche
+2. **Riallineamento.** Solo riconciliazione alla lettura (Medio) o anche
    eventi da KIE con codice installato nel server KIE (Alto)?
-4. **Profilo tecnico.** Chi risulta autore delle modifiche fatte da timer,
+3. **Profilo tecnico.** Chi risulta autore delle modifiche fatte da timer,
    handler e messaggi esterni: un profilo di sistema per entità, per processo
    o per tenant?
-5. **"Responsabile" nell'organigramma.** Per escalation e solleciti serve
+4. **"Responsabile" nell'organigramma.** Per escalation e solleciti serve
    sapere chi è il responsabile di un gruppo: esiste già un dato utilizzabile
    o va aggiunto?
 
