@@ -1274,3 +1274,17 @@ mtime_ms = 1792361632181
 storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/105cc0f9-245e-49b8-9cf9-0bb7185f2a02/695a8a1b-f14c-4e5a-9cc2-f6fb347fed91"
 storage_version_token = "1792361636623252"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "Ms4XO9d0QyBvBWgoajoK2"
+uri = "file://sinergia-wiki/analisi-bpmn-integrazione-sinergia.pdf"
+type = "pdf"
+title = "Analisi BPMN e integrazione con Sinergia (PDF)"
+description = "Documento di analisi completo, 31 pagine. La versione Markdown e il link al PDF sono anche nell’indice della wiki."
+logical_id = "20a98ee0-0569-4608-a3fc-7afbae9ed949"
+content_hash = "sha256:a0087c1e3780c64d9316b76585cbb687bdff259a7a89c473c6aa7a7826420560"
+size = 160434
+mtime_ms = 1793023165838
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/20a98ee0-0569-4608-a3fc-7afbae9ed949/2666c2ef-15ab-478d-8b78-8987433aa52f"
+storage_version_token = "1793023196381327"
+content_type = "application/pdf"
