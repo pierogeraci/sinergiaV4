@@ -224,22 +224,22 @@
       <messages/>
     </container>
     <container>
-      <containerId>master.sinergia.processo_1.0.10</containerId>
+      <containerId>master.sinergia.processo_1.0.11</containerId>
       <releaseId>
         <groupId>it.csa.sinergia.process</groupId>
         <artifactId>master.sinergia.processo</artifactId>
-        <version>1.0.10</version>
+        <version>1.0.11</version>
       </releaseId>
       <status>STARTED</status>
       <configItems/>
       <messages/>
     </container>
     <container>
-      <containerId>master.sinergia.processo_1.0.11</containerId>
+      <containerId>master.sinergia.processo_1.0.12</containerId>
       <releaseId>
         <groupId>it.csa.sinergia.process</groupId>
         <artifactId>master.sinergia.processo</artifactId>
-        <version>1.0.11</version>
+        <version>1.0.12</version>
       </releaseId>
       <status>STARTED</status>
       <configItems/>

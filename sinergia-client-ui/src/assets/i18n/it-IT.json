@@ -164,6 +164,7 @@
   "sinergia-item-assets.delete": "Eliminare",
   "sinergia-item-info-assets.close": "Chiudi",
   "sinergia-item-info-assets.close.tooltip": "Chiudere info",
+  "sinergia-item-workflow-chart.load-error": "Impossibile caricare il diagramma del workflow.",
   "sinergia-item-workflow-chart.close": "Chiudi",
   "sinergia-item-workflow-chart.close.tooltip": "Chiudere",
   "sinergia-item-workflow-chart.img-not-available.label": "Immagina non disponibile.",

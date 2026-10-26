@@ -3,7 +3,7 @@ import {HttpClient, HttpHeaders} from '@angular/common/http';
 
 // etx lib
 import {Observable, throwError} from 'rxjs';
-import {catchError, map} from 'rxjs/operators';
+import {catchError, map, timeout} from 'rxjs/operators';
 
 // services
 import {SinergiaWidgetItemPathService} from './sinergia-widget-item-path.service';
@@ -269,15 +269,18 @@ export class SinergiaWidgetItemHttpService {
    * @param {string} itemId
    * @return {Observable<any>} Observable del rest di getItemWorkflow
    */
-  getItemWorkflow(itemId: string): Observable<any> {
+  getItemWorkflow(itemId: string, collectionName: string): Observable<string> {
     const url = this.zwItemPathSrv.getItemWorkflow();
 
-    // set header parameter itemJCRUUID
+    // Il controller richiede entrambi gli header con questi nomi esatti.
     let headers = new HttpHeaders();
-    headers = headers.append('itemJCRUUID', itemId);
+    headers = headers.append('itemId', itemId);
+    headers = headers.append('collectionName', collectionName);
 
     return this.http.get<any>(url, {headers})
       .pipe(
+        // Anche una risposta d'errore interrotta fra microservizi deve fermare lo spinner.
+        timeout(15000),
         map((response: IResultResponse) => {
           return response.data;
         }),

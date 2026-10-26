@@ -87,3 +87,14 @@ la definizione del processo: le differenze rimaste erano solo questi ID generati
 **How to apply:** confrontare semanticamente processo e BPMNDiagram quando si
 testano interventi visuali; non dedurre una modifica del modello dalla sola
 disuguaglianza delle stringhe XML.
+
+## Immagine dell'istanza KIE
+Un processo distribuito e funzionante può non avere il diagramma visualizzabile:
+KIE non genera automaticamente un SVG dal solo BPMN presente nel KJAR.
+
+**Why:** verificato su un processo attivo con task corrente valido; KIE segnalava
+`Could not find SVG image file` e il pacchetto conteneva il BPMN ma nessun SVG.
+
+**How to apply:** distinguere il recupero dell'istanza dalla disponibilità del
+diagramma. Controllare il contenuto del KJAR prima di attribuire l'errore a ID,
+permessi o stato del processo. Non ripubblicare versioni in uso senza consenso.

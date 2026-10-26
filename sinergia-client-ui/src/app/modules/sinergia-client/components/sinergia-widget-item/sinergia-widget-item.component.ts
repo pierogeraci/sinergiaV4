@@ -1296,8 +1296,14 @@ export class SinergiaWidgetItemComponent implements OnInit, OnDestroy {
    * Show chart of workflow state
    */
   showWorkflowChart(): void {
-    const config = Z_INFO_WORKFLOW_CHART_DIALOG_CONFIG;
-    config.data = this.item.details.data.jcrUUID;
+    const entityName = this.item.details.data.entityJcrName;
+    const config = {
+      ...Z_INFO_WORKFLOW_CHART_DIALOG_CONFIG,
+      data: {
+        itemId: this.item.details.data.jcrUUID,
+        collectionName: entityName.endsWith('Instances') ? entityName : `${entityName}Instances`
+      }
+    };
     const StatusChartDialogRef = this._matDialog.open(SinergiaItemWorkflowChartComponent, config);
   }
   // ITEM ACTIONS - end //////////////////////////////////////////////////

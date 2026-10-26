@@ -5,6 +5,9 @@ import it.csa.sinergia.engine.domain.model.*;
 import it.csa.sinergia.engine.domain.model.search.SearchFilter;
 import it.csa.sinergia.engine.domain.model.search.SearchSortOrder;
 import it.csa.sinergia.engine.infrastructure.persistence.entity.ItemDocument;
+import it.csa.sinergia.engine.domain.exception.ResourceNotFoundBusinessException;
+import java.nio.charset.StandardCharsets;
+import static it.csa.sinergia.engine.domain.exception.BusinessExceptionErrorCode.RESOURCE_PROCESS_IMAGE_NOT_FOUND_ERROR_CODE;
 import it.csa.sinergia.engine.infrastructure.rest.data.request.admin.ItemDTO;
 import it.csa.sinergia.engine.infrastructure.rest.data.request.search.SearchCriteriaDTO;
 import it.csa.sinergia.engine.infrastructure.rest.data.response.wsimpl.LocalizationsDescriptor;
@@ -22,6 +25,7 @@ import static it.csa.sinergia.engine.domain.model.search.SearchType.MY_ITEMS;
 import static it.csa.sinergia.engine.domain.model.search.SearchType.OTHER_ITEMS;
 import static it.csa.sinergia.engine.domain.utils.ConstEntityProperty.DATA;
 import static it.csa.sinergia.engine.domain.utils.ConstEntityProperty.PROPERTY_TITLE;
+import static it.csa.sinergia.engine.domain.utils.ConstEntityProperty.PROPERTY_INSTANCE_ID;
 import static it.csa.sinergia.engine.domain.utils.ConstResponse.KEY;
 
 @RequiredArgsConstructor
@@ -43,7 +47,28 @@ public class UtilityService implements UtilityUseCase {
     @Override
     public byte[] getWorkflowImage(String itemId, String tenantId, String collectionName) {
         ItemDocument itemDocument = itemUseCase.getItemDocument(itemId, tenantId, collectionName);
-        return zoonWorkflowUseCase.getProcessImage(tenantId, itemDocument.getContainerId(), Long.valueOf(itemDocument.getWorkflowInstanceId())).getBytes();
+        // Il riepilogo del task è autorevole; data.workflow può essere vuoto sugli item correnti.
+        Long instanceId = itemDocument.getTaskSummary() == null
+                ? null : itemDocument.getTaskSummary().getProcessInstanceId();
+        if (instanceId == null) {
+            var workflow = itemDocument.getData() == null ? null : itemDocument.getWorkflowPropertyList();
+            if (workflow != null && !workflow.isEmpty()) {
+                Object value = workflow.get(0).get(PROPERTY_INSTANCE_ID);
+                if (value != null) {
+                    try {
+                        instanceId = Long.valueOf(value.toString());
+                    } catch (NumberFormatException ignored) {
+                        // Un riferimento legacy malformato non identifica un'istanza.
+                    }
+                }
+            }
+        }
+        if (instanceId == null || instanceId <= 0 || itemDocument.getContainerId() == null) {
+            throw new ResourceNotFoundBusinessException("Workflow instance not available for item",
+                    RESOURCE_PROCESS_IMAGE_NOT_FOUND_ERROR_CODE);
+        }
+        return zoonWorkflowUseCase.getProcessImage(tenantId, itemDocument.getContainerId(), instanceId)
+                .getBytes(StandardCharsets.UTF_8);
     }
 
     @Override
