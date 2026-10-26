@@ -37,6 +37,17 @@
       <messages/>
     </container>
     <container>
+      <containerId>verifica-fine-e2e2_1.0.0</containerId>
+      <releaseId>
+        <groupId>it.csa.sinergia.prova</groupId>
+        <artifactId>verifica-fine-e2e2</artifactId>
+        <version>1.0.0</version>
+      </releaseId>
+      <status>STARTED</status>
+      <configItems/>
+      <messages/>
+    </container>
+    <container>
       <containerId>master.sinergia.processo_1.0.5</containerId>
       <releaseId>
         <groupId>it.csa.sinergia.process</groupId>
@@ -48,10 +59,43 @@
       <messages/>
     </container>
     <container>
+      <containerId>verifica-fine-e2e4_1.0.0</containerId>
+      <releaseId>
+        <groupId>it.csa.sinergia.prova</groupId>
+        <artifactId>verifica-fine-e2e4</artifactId>
+        <version>1.0.0</version>
+      </releaseId>
+      <status>STARTED</status>
+      <configItems/>
+      <messages/>
+    </container>
+    <container>
+      <containerId>verifica-fine-e2e6_1.0.0</containerId>
+      <releaseId>
+        <groupId>it.csa.sinergia.prova</groupId>
+        <artifactId>verifica-fine-e2e6</artifactId>
+        <version>1.0.0</version>
+      </releaseId>
+      <status>STARTED</status>
+      <configItems/>
+      <messages/>
+    </container>
+    <container>
       <containerId>sinergia-workflows_1.0.0</containerId>
       <releaseId>
         <groupId>it.csa.sinergia</groupId>
         <artifactId>sinergia-workflows</artifactId>
+        <version>1.0.0</version>
+      </releaseId>
+      <status>STARTED</status>
+      <configItems/>
+      <messages/>
+    </container>
+    <container>
+      <containerId>verifica-fine-e2e_1.0.0</containerId>
+      <releaseId>
+        <groupId>it.csa.sinergia.prova</groupId>
+        <artifactId>verifica-fine-e2e</artifactId>
         <version>1.0.0</version>
       </releaseId>
       <status>STARTED</status>
@@ -75,6 +119,28 @@
         <groupId>it.csa.sinergia.process</groupId>
         <artifactId>master.sinergia.ApprovalProcess</artifactId>
         <version>1.0.1</version>
+      </releaseId>
+      <status>STARTED</status>
+      <configItems/>
+      <messages/>
+    </container>
+    <container>
+      <containerId>verifica-fine-e2e3_1.0.0</containerId>
+      <releaseId>
+        <groupId>it.csa.sinergia.prova</groupId>
+        <artifactId>verifica-fine-e2e3</artifactId>
+        <version>1.0.0</version>
+      </releaseId>
+      <status>STARTED</status>
+      <configItems/>
+      <messages/>
+    </container>
+    <container>
+      <containerId>verifica-fine-e2e5_1.0.0</containerId>
+      <releaseId>
+        <groupId>it.csa.sinergia.prova</groupId>
+        <artifactId>verifica-fine-e2e5</artifactId>
+        <version>1.0.0</version>
       </releaseId>
       <status>STARTED</status>
       <configItems/>
