@@ -128,46 +128,50 @@ class ClientWorkflowCreationTest {
 
     @Test
     @SuppressWarnings("unchecked")
-    void custom_action_uses_the_persisted_workflow_not_empty_or_new_client_config() throws Exception {
-        for (String clientContainer : List.of("", "new-container")) {
+    void advancing_uses_the_persisted_version_not_empty_headers_or_the_latest_configuration() throws Exception {
+        for (String suppliedContainer : List.of("", "untrusted-container")) {
             MongoDbOutputPort<ItemDocument> mongo = mock(MongoDbOutputPort.class);
-            CodeEngineOutPort code = mock(CodeEngineOutPort.class);
             SinergiaEntityUseCase entities = mock(SinergiaEntityUseCase.class);
             SinergiaActionUseCase actions = mock(SinergiaActionUseCase.class);
             SinergiaPolicyUseCase policies = mock(SinergiaPolicyUseCase.class);
             RuleUseCase rules = mock(RuleUseCase.class);
+            CodeEngineOutPort code = mock(CodeEngineOutPort.class);
             SinergiaAction advance = new SinergiaAction();
-            advance.setName("Avanza");
+            advance.setName("advance");
             advance.setType(SinergiaAction.ZoonActionType.CUSTOM);
             advance.setRuleId(new ObjectId());
             Rule rule = new Rule();
-            rule.setName("advance");
-            rule.setCode("rule-code");
+            rule.setName("AdvanceRule");
+            rule.setCode("test-code");
             when(entities.findByNameLastVersion("protocol", "tenant")).thenReturn(entity);
-            when(actions.findByName("Avanza", entity.getId(), "tenant")).thenReturn(advance);
+            when(actions.findByName("advance", entity.getId(), "tenant")).thenReturn(advance);
             when(policies.findByPolicyId(any(), eq("tenant"))).thenReturn(List.of(new SinergiaPolicy()));
             when(policies.getActionListFromJobList(any())).thenReturn(List.of(advance));
             when(rules.findById(advance.getRuleId(), "tenant")).thenReturn(rule);
             ItemDocument persisted = new ItemDocument();
-            persisted.setContainerId("original-container");
+            persisted.setContainerId("original-container-v1");
             persisted.setProcessId("original-process");
             when(mongo.findByIdNotDeleted(id, "tenant", "protocolInstances", ItemDocument.class))
                     .thenReturn(Optional.of(persisted));
             Item input = item(true);
-            input.setContexVariable("tenant", clientContainer, "client-process", input.getCurrentUserInfo());
-            when(code.executeRule(eq("advance"), eq("rule-code"), anyMap())).thenAnswer(invocation -> {
-                Map<String, Object> parameters = invocation.getArgument(2);
-                assertThat(input.getContainerId()).isEqualTo("original-container");
-                assertThat(input.getProcessId()).isEqualTo("original-process");
-                assertThat(parameters).containsEntry("containerId", "original-container")
-                        .containsEntry("processId", "original-process");
+            input.setContainerId(suppliedContainer);
+            input.setProcessId(suppliedContainer.isEmpty() ? "" : "untrusted-process");
+            when(code.executeRule(eq("AdvanceRule"), eq("test-code"), anyMap())).thenAnswer(call -> {
+                Map<String, Object> parameters = call.getArgument(2);
+                assertThat(parameters.get("containerId")).isEqualTo("original-container-v1");
+                assertThat(parameters.get("processId")).isEqualTo("original-process");
+                Item ruleItem = ((List<Item>) parameters.get("itemList")).get(0);
+                assertThat(ruleItem.getContainerId()).isEqualTo("original-container-v1");
+                assertThat(ruleItem.getProcessId()).isEqualTo("original-process");
                 return null;
             });
-            ActionService service = new ActionService(code, mongo, new ItemDocumentMapper(), rules,
-                    actions, entities, policies, mock(ItemSaveUseCase.class),
+            ActionService service = new ActionService(code, mongo, new ItemDocumentMapper(),
+                    rules, actions, entities, policies, mock(ItemSaveUseCase.class),
                     mock(ItemDeleteUseCase.class), mock(ItemWorkflowStartService.class));
-            service.executeSingleAction("Avanza", input);
-            verify(code).executeRule(eq("advance"), eq("rule-code"), anyMap());
+
+            service.executeSingleAction("advance", input);
+
+            verify(code).executeRule(eq("AdvanceRule"), eq("test-code"), anyMap());
         }
     }
 

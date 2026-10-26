@@ -138,3 +138,4 @@
 - [Persistenza KIE su Rocky](kie-rocky-persistence.md) — kie-persistence.py: create-db/activate/rollback; update-with-schema esclude sinergia_jbpm; non provato su VM.
 - [Limiti integrazione BPMN ↔ item](bpmn-integration-gaps.md) — item allineato a KIE solo su signal; attese/paralleli disallineano; policy di fine non applicata; analisi in wiki.
 - [Callback KIE e riallineamento](kie-callback-listener.md) — listener nel KJAR, isInterrupting esplicito, nome entità vs collection, Rocky da configurare.
+- [SVG KIE e output umani](kie-svg-test-semantics.md) — ID statici non provano il nodo attivo; un output task assente può cancellare l'esito prima del gateway.

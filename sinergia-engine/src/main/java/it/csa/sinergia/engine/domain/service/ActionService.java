@@ -92,8 +92,10 @@ public class ActionService implements ActionUseCase {
                     .orElseThrow(() -> new ResourceNotFoundBusinessException(
                             "Persisted item not found: " + item.getId(),
                             RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE));
-            // Un item esistente appartiene all'istanza già avviata, non al container
-            // (anche vuoto o di una versione nuova) inviato dalla configurazione Client.
+            // Il Client può inviare header vuoti (o una configurazione aggiornata), ma
+            // l'istanza appartiene al container/versione con cui è stata creata.
+            // Anche le regole e i salvataggi successivi devono usare quel contesto:
+            // non quello della richiesta né il workflow predefinito corrente.
             item.setContainerId(cachedPersistedDocument.getContainerId());
             item.setProcessId(cachedPersistedDocument.getProcessId());
             TaskSummaryDocument persistedSummary = cachedPersistedDocument.getTaskSummary();

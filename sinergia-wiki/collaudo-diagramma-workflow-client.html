@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="generator" content="Sinergia — generazione documentale da Markdown">
+<title>Collaudo end-to-end del diagramma workflow nel Client · Wiki Sinergia</title>
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light;--ink:#20344a;--accent:#24618b;--line:#dce5ec}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;background:#f3f6f9;color:var(--ink);font:16px/1.7 system-ui,sans-serif}
+a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:3px}
+a:focus-visible,summary:focus-visible{outline:3px solid #267ba8;outline-offset:4px}
+.skip{position:absolute;left:12px;top:-70px;background:white;padding:8px}.skip:focus{top:8px}
+header{background:#17364f;color:white;padding:22px 32px}header a{color:white}
+.brand{font-size:22px;font-weight:700;text-decoration:none}
+.edition{font-size:13px;opacity:.85;margin-left:16px}
+.layout{display:grid;grid-template-columns:280px minmax(0,1fr);max-width:1500px;margin:auto}
+aside{padding:28px 22px;border-right:1px solid var(--line)}
+aside details{position:sticky;top:24px}aside summary{cursor:pointer;font-weight:700}
+aside ul{padding:0;list-style:none;margin:12px 0}aside a{display:block;padding:7px 10px;
+line-height:1.4;font-size:14px;text-decoration:none;border-radius:5px}
+aside a[aria-current=page]{background:#e0ebf4;font-weight:700}
+main{min-width:0;background:white;margin:24px;padding:36px 44px;border-radius:8px}
+.format{font-size:13px;border-bottom:1px solid var(--line);padding-bottom:14px;color:#526a7d}
+.toc{background:#f3f7fb;padding:18px 24px;border-radius:6px;margin:24px 0}
+.toc summary{font-weight:700;cursor:pointer}.toc ul{margin:8px 0;padding-left:20px}
+h1{font-size:34px;line-height:1.25;margin:28px 0}h2{font-size:25px;line-height:1.4;
+margin-top:42px;border-top:1px solid var(--line);padding-top:24px}
+h3{font-size:20px;margin-top:30px}h4{font-size:17px}
+img{max-width:100%;height:auto}p,li,td,th{overflow-wrap:anywhere}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:20px 0}
+th,td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+th{background:#edf3f8}tr:nth-child(even){background:#fafcfe}
+.table-wrap{overflow-x:auto;margin:20px 0}.table-wrap table{margin:0;min-width:540px}
+code{font: .9em ui-monospace,Consolas,monospace;background:#edf2f6;padding:2px 5px}
+pre{background:#172c40;color:#eef4fa;padding:20px;border-radius:6px;overflow:auto;
+font-size:13px;line-height:1.6}pre code{background:none;padding:0;font-size:inherit}
+blockquote{border-left:4px solid var(--accent);margin:24px 0;padding:4px 20px;background:#f3f7fb}
+.diagram-source{font-size:13px;color:#526a7d;margin-bottom:-12px}
+footer{font-size:13px;color:#526a7d;border-top:1px solid var(--line);padding-top:20px;margin-top:40px}
+@media(max-width:850px){.layout{display:block}aside{border-right:0;border-bottom:1px solid var(--line)}
+aside details{position:static}main{margin:0;padding:24px}header{padding:18px 24px}
+.edition{display:block;margin:4px 0 0}h1{font-size:28px}.toc{padding:14px}}
+@media print{header,aside,.format,.toc,.skip{display:none}.layout{display:block}
+body,main{background:white;margin:0;padding:0}a{color:inherit}h2,h3{break-after:avoid}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f3f3;color:black}
+tr,img{break-inside:avoid}.table-wrap{overflow:visible}.table-wrap table{min-width:0}}
+</style>
+</head>
+<body>
+<a class="skip" href="#document-content">Salta al contenuto</a>
+<header><a class="brand" href="index.html">Sinergia · documentazione</a>
+<span class="edition">Edizione HTML · disponibile offline</span></header>
+<div class="layout">
+<aside><details open><summary>Capitoli e manuali</summary><nav aria-label="Documentazione"><ul><li><a href="index.html">Documentazione Sinergia</a></li>
+<li><a href="aggiornamento-codice-rocky.html">Aggiornamento dei servizi e delle interfacce Sinergia su Rocky</a></li>
+<li><a href="aggiornamento-rocky-build-e-schema.html">Aggiornamento di Sinergia su Rocky: build, schema e persistenza KIE</a></li>
+<li><a href="analisi-bpmn-integrazione-sinergia.html">Analisi: elementi BPMN dell&#x27;editor e integrazione con Sinergia</a></li>
+<li><a href="api-esterna-autenticazione.html">API esterna: autenticazione locale</a></li>
+<li><a href="api-esterna-guida.html">Manuale dei servizi REST Sinergia</a></li>
+<li><a href="api-esterna-integrazioni-hl7.html">Credenziali di integrazione e HL7</a></li>
+<li><a href="api-esterna-limiti.html">Limiti ed errori dell&#x27;API esterna</a></li>
+<li><a href="api-esterna-percorso-operativo.html">Percorso operativo di integrazione esterna</a></li>
+<li><a href="architettura.html">Panoramica e architettura</a></li>
+<li><a href="backup-db-rocky-per-confronto.html">Backup MongoDB e PostgreSQL Rocky per il confronto con Replit</a></li>
+<li><a href="backup-replit-riavvio.html">Backup dei database Replit per il prossimo riavvio</a></li>
+<li><a href="cambio-tipo-base-entita.html">Cambio del tipo base di un’entità esistente</a></li>
+<li><a href="cataloghi-applicazioni-engine.html">Cataloghi e applicazioni sul nuovo engine</a></li>
+<li><a href="collaudo-diagramma-workflow-client.html" aria-current="page">Collaudo end-to-end del diagramma workflow nel Client</a></li>
+<li><a href="collaudo-ripristino-replit-rocky.html">Procedura di collaudo del trasferimento Replit → Rocky</a></li>
+<li><a href="componenti.html">Componenti e flussi</a></li>
+<li><a href="controllo-endpoint-migrazione.html">Controllo degli endpoint prima di trasferire i database</a></li>
+<li><a href="esportazione-db-rocky-verso-replit.html">Esportare MongoDB e PostgreSQL da Rocky verso Replit</a></li>
+<li><a href="eventi.html">Eventi e integrazioni</a></li>
+<li><a href="file-gridfs.html">File binari e GridFS</a></li>
+<li><a href="gitops.html">GitOps e gestione dei rilasci</a></li>
+<li><a href="identita-notifiche.html">Notifiche: identità del destinatario e collaudo</a></li>
+<li><a href="importazione-rocky-replit.html">Importazione dei dati Rocky nel runtime Replit</a></li>
+<li><a href="installazione-ambienti.html">Installazione e gestione degli ambienti</a></li>
+<li><a href="installazione-rocky-linux.html">Installazione Sinergia su Rocky Linux 10.1</a></li>
+<li><a href="manuale-admin-sinergia.html">Manuale completo Admin Sinergia</a></li>
+<li><a href="manuale-api-esterna-sinergia.html">Manuale API esterna Sinergia / CSA</a></li>
+<li><a href="manuale-notifiche.html">Manuale delle notifiche Sinergia</a></li>
+<li><a href="manuale-regole.html">Manuale delle regole Java</a></li>
+<li><a href="manuale-servizi-rest.html">Manuale dei servizi REST Sinergia</a></li>
+<li><a href="manuale-sinergiadk.html">Manuale completo di SinergiaSDK</a></li>
+<li><a href="manuale-workflow-sinergia.html">Creare e utilizzare un workflow</a></li>
+<li><a href="modello-entita.html">Modello delle entità</a></li>
+<li><a href="modello-runtime.html">Istanze, gerarchie e versioni</a></li>
+<li><a href="persistenza-kie.html">Persistenza delle istanze KIE (Replit)</a></li>
+<li><a href="persistenza.html">Persistenza e ricerca</a></li>
+<li><a href="prova-compatibilita-editor-bpmn.html">Prova di compatibilità dell&#x27;editor BPMN (Fase 0)</a></li>
+<li><a href="regole-progetto-rest-sinergiasdk.html">Regole REST di Progetto con SinergiaSDK</a></li>
+<li><a href="riferimenti-ricerca-filtri.html">Ricerca dei record collegabili (weakreference)</a></li>
+<li><a href="riparazione-permessi-aggiornamento-rocky.html">Riparazione dei permessi dopo l&#x27;aggiornamento del codice</a></li>
+<li><a href="ripristino-db-replit-rocky.html">Ripristino dei database Replit su Rocky</a></li>
+<li><a href="sicurezza-identita.html">Identità e sicurezza</a></li>
+<li><a href="sincronizzazione-eliminazione-entita.html">Eliminazione delle entità dal catalogo Client</a></li>
+<li><a href="storico-attivita.html">Storico delle attività</a></li>
+<li><a href="sviluppo-test.html">Sviluppo e test</a></li>
+<li><a href="test-di-regressione-11102026.html">Test di regressione — 11102026</a></li>
+<li><a href="valori-disponibili-client.html">Valori disponibili nelle tendine Client</a></li>
+<li><a href="verifica-installazione-rocky.html">Verifica e accesso all&#x27;installazione Rocky Linux</a></li>
+<li><a href="workflow-stato-e-avanzamento.html">Stato e avanzamento del workflow nel Client</a></li>
+<li><a href="workflow.html">Workflow: servizi e configurazione</a></li></ul></nav></details></aside>
+<main id="document-content">
+<p class="format">Stesso contenuto della <a href="collaudo-diagramma-workflow-client.md">versione Markdown</a>.
+HTML generato: aggiornare il Markdown e rigenerare entrambi i formati prima di pubblicare.</p>
+<details class="toc"><summary>In questa pagina</summary><ul><li><a href="#obiettivo-e-perimetro">Obiettivo e perimetro</a></li>
+<li><a href="#prerequisiti">Prerequisiti</a></li>
+<li><a href="#esecuzione">Esecuzione</a></li>
+<li><a href="#condizioni-di-successo">Condizioni di successo</a></li>
+<li><a href="#risultati-e-pulizia">Risultati e pulizia</a></li>
+<li><a href="#prove-complementari">Prove complementari</a></li></ul></details>
+<article><h1 id="collaudo-end-to-end-del-diagramma-workflow-nel-client">Collaudo end-to-end del diagramma workflow nel Client</h1>
+<p><a href="index.html">Indice</a> · <a href="workflow.html">Workflow</a> · <a href="prova-compatibilita-editor-bpmn.html">Compatibilità editor</a></p>
+<h2 id="obiettivo-e-perimetro">Obiettivo e perimetro</h2>
+<p>Il collaudo <code>sinergia-client-ui/tests/browser/workflow_state.py</code> attraversa servizi
+e browser reali: designer Admin, salvataggio della preview, pubblicazione su KIE,
+creazione di item dal Client, apertura del popup <strong>Stato</strong>, avanzamenti e chiusura.
+Non intercetta le risposte HTTP e non sostituisce immagini o token nel browser.</p>
+<p>Ogni esecuzione genera una chiave casuale <code>e2eChart</code> con 32 cifre esadecimali,
+una nuova bozza BPMN, un container, un'entità e una regola dedicati. La bozza XML
+viene preparata tramite API per rendere ripetibile il disegno; viene poi aperta
+nel designer reale dell'Admin, che genera e salva l'SVG e pubblica il processo
+con i propri pulsanti. Non è un collaudo del trascinamento dei singoli elementi
+nella palette.</p>
+<p>Il processo contiene Revisione, un gateway esclusivo e due rami:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Primo popup</th>
+<th>Azione</th>
+<th>Secondo popup</th>
+<th>Azione</th>
+<th>Popup finale</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Approvazione</td>
+<td>Revisione attiva</td>
+<td>Approva collaudo</td>
+<td>Conferma approvazione attiva</td>
+<td>Concludi collaudo</td>
+<td>Approvato, processo completato</td>
+</tr>
+<tr>
+<td>Rifiuto</td>
+<td>Revisione attiva</td>
+<td>Rifiuta collaudo</td>
+<td>Conferma rifiuto attiva</td>
+<td>Concludi collaudo</td>
+<td>Rifiutato, processo completato</td>
+</tr>
+</tbody>
+</table></div>
+<p>La seconda attività umana mantiene il processo in attesa: la diramazione non
+viene verificata soltanto osservando il nome dell'esito finale.</p>
+<p>L'esito configurato sull'azione alimenta la variabile di processo <code>esito</code>.
+I task della fixture non rimappano un output omonimo: la regola chiama
+<code>sdk.signal(item)</code> senza parametri di output e una mappatura vuota cancellerebbe
+l'esito prima del gateway.</p>
+<h2 id="prerequisiti">Prerequisiti</h2>
+<ul>
+<li>Ambiente locale di collaudo avviato, con tutti i servizi della catena Client,
+  engine e KIE, e front-end statici aggiornati.</li>
+<li>Autenticazione locale e account amministratore abilitato anche nel Client.</li>
+<li>Python con Playwright e Chromium in <code>/repl/tools/bin/chromium</code>, come gli altri
+  collaudi browser del progetto.</li>
+<li>Variabili private <code>SINERGIA_E2E_FULL_USER</code>, <code>SINERGIA_E2E_FULL_PASSWORD</code>,
+  <code>KIE_SERVER_USER</code>, <code>KIE_SERVER_PASSWORD</code> disponibili al processo.</li>
+<li>Esecuzione esclusivamente in un ambiente di prova: il test pubblica realmente
+  un processo e modifica dati, ma soltanto quelli creati dalla propria esecuzione.</li>
+</ul>
+<p>Le credenziali non vengono riportate nei risultati, nelle eccezioni del browser
+o in tracce di rete. Non passarle come argomenti della riga di comando.</p>
+<h2 id="esecuzione">Esecuzione</h2>
+<p>Dalla radice del repository, su Replit con il runtime KIE già configurato:</p>
+<pre><code class="language-bash">source sinergia-infra/linux/cache/replit-kie.env
+python sinergia-client-ui/tests/browser/workflow_state.py
+</code></pre>
+<p>Gli indirizzi predefiniti sono Admin <code>http://127.0.0.1:5000/admin</code>, Client
+<code>http://127.0.0.1:5000</code>, engine <code>http://127.0.0.1:8085</code> e REST KIE
+<code>http://127.0.0.1:18180/kie-server/services/rest/server</code>.
+Si possono sostituire con <code>--admin-url</code>, <code>--client-url</code>, <code>--engine-url</code>,
+<code>--kie-url</code>; devono riferirsi allo stesso ambiente di collaudo.</p>
+<p>I controlli rapidi dell'oracolo, senza credenziali né servizi, si eseguono con:</p>
+<pre><code class="language-bash">python -m unittest discover -s sinergia-client-ui/tests/browser -p test_workflow_state.py
+</code></pre>
+<h2 id="condizioni-di-successo">Condizioni di successo</h2>
+<p>Il test verifica:</p>
+<ol>
+<li>Il designer carica il processo nuovo e salva una preview SVG non vuota.</li>
+<li>La pubblicazione reale raggiunge <code>PUBLISHED</code>, con il container mostrato
+   nell'Admin.</li>
+<li>Il Client crea due item univoci, senza riutilizzare record applicativi.</li>
+<li>A ogni passo istanza, processo, container e stato di KIE corrispondono a quelli
+   attesi; il task attivo appartiene al ramo scelto.</li>
+<li>L'etichetta Stato del Client è aggiornata senza ricaricare la pagina e il popup
+   si apre nuovamente dopo ogni azione.</li>
+<li>L'immagine effettivamente caricata nel popup è SVG, ha dimensioni naturali
+   non nulle ed evidenzia soltanto il nodo corrente. I nodi precedenti e il ramo
+   opposto non possono rimanere attivi.</li>
+<li>A chiusura KIE dichiara l'istanza completata, l'End raggiunto è segnato come
+   completato e non rimangono nodi attivi.</li>
+<li>Gli item sono eliminati e il container ritirato; un errore di pulizia fa
+   fallire l'esecuzione.</li>
+</ol>
+<p>L'oracolo riconosce sia l'SVG Stunner/KIE (bordo blu per attività corrente,
+sfondo grigio per nodi attraversati) sia la decorazione del diagramma archiviato
+dell'engine. La sola presenza dell'ID di un nodo nell'SVG non è sufficiente.
+Le prove negative rifiutano immagini vuote, nodo fermo alla Revisione, ramo
+sbagliato, marcatura residua e conclusione ancora segnata come attiva.</p>
+<p>Il collaudo ha anche rilevato un avanzamento con container vuoto negli header
+del Client. Per un item esistente l'engine ripristina ora container e processo
+dal documento persistito prima di eseguire l'azione. Non usa la versione corrente
+del workflow dell'entità per sostituire quella dell'istanza.
+<code>ClientWorkflowCreationTest</code> verifica il caso di header vuoti e quello di
+header discordanti con la versione salvata.</p>
+<h2 id="risultati-e-pulizia">Risultati e pulizia</h2>
+<p>I risultati locali sono in
+<code>generated-artifacts/workflow-state/&lt;chiave-esecuzione&gt;/</code>, esclusi da Git e
+dalla distribuzione:</p>
+<ul>
+<li><code>report.json</code>: identificativi dei soli dati di prova, verifiche, eventuale
+  punto di errore e risultati della pulizia;</li>
+<li><code>designer.svg</code>: preview salvata dall'Admin;</li>
+<li>un SVG per ciascuno dei sei stati osservati;</li>
+<li>una schermata del popup per ogni stato verificato.</li>
+</ul>
+<p>La pulizia è eseguita anche in caso di errore: risolve la pubblicazione per ID,
+interrompe soltanto eventuali istanze del proprio container, elimina gli item
+rimasti, ritira la propria entità, ritira il processo e cancella la propria regola.
+Una creazione con risposta persa viene risolta cercando il marcatore esatto
+esclusivamente nell'entità dell'esecuzione.</p>
+<p>Rimangono le tracce storiche previste dall'applicazione (versione BPMN ritirata,
+configurazioni ritirate, cancellazioni logiche e audit); il test non elimina
+fisicamente lo storico e non ripulisce container o item di altre esecuzioni.
+In caso di interruzione forzata del processo, consultare il report prima di
+qualsiasi intervento manuale: il blocco di pulizia non può eseguire dopo un
+arresto del sistema o una terminazione forzata.</p>
+<h2 id="prove-complementari">Prove complementari</h2>
+<ul>
+<li><code>sinergia-admin-ui/tests/bpmn-preview-required.py</code>: una preview assente o
+  fallita deve bloccare la pubblicazione prima di qualsiasi scrittura.</li>
+<li><code>BpmnPublicationKieTest</code> nell'engine: verifica pubblicazione, errori semantici
+  KIE e ritiro del container.</li>
+<li><code>sinergia-client-ui/tests/workflow-chart.regression.test.mjs</code>: regressioni
+  del trasporto immagine nel componente Client.</li>
+</ul>
+<p>Questo scenario non copre timer, segnali asincroni, rami paralleli, migrazione di
+istanze o riavvio di KIE.</p></article>
+<footer><a href="index.html">Indice del wiki</a> · Nessun servizio applicativo necessario per consultare questi documenti.</footer>
+</main></div>
+</body></html>
