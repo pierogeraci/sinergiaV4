@@ -26,6 +26,7 @@ MICROSERVICE_USER_MANAGER_URL = "http://localhost:8082"
 [userenv.development]
 SINERGIA_RUNTIME_CONFIG = "/home/runner/workspace/sinergia-infra/local/acceptance-runtime.sh"
 SINERGIA_ENGINE_API_URL = "http://localhost:8085/ws-impl"
+WORKFLOW_ADMIN_USER_ID = "sinergia"
 
 [workflows]
 runButton = "Project"

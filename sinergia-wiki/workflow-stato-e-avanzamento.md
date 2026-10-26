@@ -48,6 +48,41 @@ Nomi, tipi e mapping degli output devono coincidere con il BPMN.
 Il Client espone l'azione solo ai profili autorizzati dalla policy corrente.
 Il successivo caricamento mostra il nuovo nodo o la conclusione del processo.
 
+### Esempio configurato: Protocollo
+
+Il workflow predefinito di Protocollo segue questo percorso:
+
+**Avvio → In lavorazione (task umano) → Elaborazione automatica → Completato**.
+
+La prima azione **Salva** di un nuovo Protocollo avvia il workflow e lascia l'item
+**In lavorazione**. Nei protocolli esistenti senza istanza non avviene alcun avvio
+automatico.
+
+Nel task umano, **Azioni → Avanza** chiede conferma ed esegue la regola Action
+`AvanzaProtocollo`, che richiama `sdk.signal(item)`. Questa azione non salva
+eventuali modifiche alla form: usare prima **Salva**, se necessario.
+
+La policy del task umano mantiene i ruoli `administrator` e `backOffice` e i
+permessi della policy originaria. Il job `jbAvanzaProtocollo` aggiunge soltanto
+l'azione di avanzamento. Negli altri nodi rimane la policy originaria: **Avanza**
+non è autorizzata fuori dal task umano.
+
+Dopo il clic, il processo raggiunge il task automatico già configurato con
+`ProgettoLeggiMeteo`. Il suo successo consente di raggiungere **Completato**;
+un errore del servizio esterno non deve essere trattato come conclusione.
+
+### Identità tecnica KIE
+
+`WORKFLOW_ADMIN_USER_ID` deve coincidere con l'utente tecnico autenticato dalla
+connessione KIE del tenant, e il BPMN deve ammettere quell'utente fra i potenziali
+assegnatari del task umano. Nell'ambiente Replit corrente entrambi usano `sinergia`.
+Il profilo applicativo assegnatario resta distinto dall'utente tecnico KIE.
+
+Non abilitare `org.kie.server.bypass.auth.user` per aggirare un disallineamento:
+KIE può consentire la lettura del task ma negarne l'avvio, restituendo un 404
+fuorviante con «Could not find task instance», mentre nel log del server compare
+`PermissionDeniedException`. Correggere invece le identità tecniche per ambiente.
+
 ## Avvio non riuscito
 
 Persistenza dell'item e avvio KIE non sono un'unica transazione.
