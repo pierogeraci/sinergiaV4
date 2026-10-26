@@ -65,6 +65,22 @@ class BpmnKjarBuilderTest {
     }
 
     @Test
+    void withTenantAddsServerGeneratedListenerDescriptorAndClass() throws Exception {
+        var result = builder.build(fixture("approval-process.bpmn2"), null, GROUP, ARTIFACT, VERSION, "master");
+        Map<String, byte[]> entries = readEntries(result.jarBytes());
+        String descriptor = new String(entries.get("META-INF/kie-deployment-descriptor.xml"), StandardCharsets.UTF_8);
+        assertTrue(descriptor.contains("it.csa.sinergia.kiehook.SinergiaCallbackListener"));
+        assertEquals("tenantId=master\n", new String(entries.get("META-INF/sinergia-hook.properties"), StandardCharsets.UTF_8));
+        byte[] hook = entries.get("it/csa/sinergia/kiehook/SinergiaCallbackListener.class");
+        assertNotNull(hook);
+        assertEquals(55, ((hook[6] & 0xff) << 8) | (hook[7] & 0xff), "il listener deve essere compilato per Java 11");
+        assertThrows(IllegalArgumentException.class,
+                () -> builder.build(fixture("approval-process.bpmn2"), null, GROUP, ARTIFACT, VERSION, " "));
+        assertFalse(readEntries(builder.build(fixture("approval-process.bpmn2"), null, GROUP, ARTIFACT, VERSION).jarBytes())
+                .containsKey("META-INF/kie-deployment-descriptor.xml"));
+    }
+
+    @Test
     void outputIsByteForByteDeterministicAndIncludesSvgAtTheReferencePath() throws Exception {
         String bpmn = fixture("prova-completa.bpmn2");
         String svg = "<svg xmlns=\"http://www.w3.org/2000/svg\"><title>Processo</title></svg>";

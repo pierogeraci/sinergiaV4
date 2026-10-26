@@ -125,6 +125,7 @@ HTML generato: aggiornare il Markdown e rigenerare entrambi i formati prima di p
 <li><a href="#83-saltare-direttamente-a-un-altro-stato">8.3 Saltare direttamente a un altro stato</a></li>
 <li><a href="#9-eseguire-unazione-automaticamente-entrando-in-uno-stato">9. Eseguire un’azione automaticamente entrando in uno stato</a></li>
 <li><a href="#dati-ed-esiti-del-processo">Dati ed esiti del processo</a></li>
+<li><a href="#attese-e-segnali">Attese e segnali</a></li>
 <li><a href="#10-checklist-di-collaudo-e-diagnosi">10. Checklist di collaudo e diagnosi</a></li>
 <li><a href="#11-limiti-e-modifiche-successive">11. Limiti e modifiche successive</a></li></ul></details>
 <article><p><a href="index.html">Indice del wiki</a> · <a href="workflow.html">Adapter e configurazione workflow</a></p>
@@ -332,6 +333,10 @@ HTML generato: aggiornare il Markdown e rigenerare entrambi i formati prima di p
 <td><code>sdk.signal(item, workflowParams)</code></td>
 <td>Richiede un task valido, completa quello corrente e aggiorna lo stato persistito secondo il BPMN.</td>
 </tr>
+<tr>
+<td><code>sdk.sendSignal(item, "nome", null)</code></td>
+<td>Invia un segnale BPMN alla sola istanza dell'item (anche senza task umano) e riallinea subito l'item. Nome: lettere, cifre, <code>_</code>, <code>.</code>, <code>-</code>. Solo dati scalari come payload.</td>
+</tr>
 </tbody>
 </table></div>
 <p><strong>Procedura consigliata:</strong> prepara un’azione separata di creazione con workflow, con una regola che controlli che l’item sia nuovo e utilizzi il percorso <code>sdk.save(item, parameters)</code>. L’item deve provenire dal normale form dell’entità, con contesto, container e processo valorizzati. L’azione deve essere autorizzata nella policy Start.</p>
@@ -463,6 +468,15 @@ public class ProgettoInviaInRevisione {
 <li>Nell'azione, campo «Esito per il workflow»: valore passato come <code>esito</code> quando la regola completa il task; usarlo nelle condizioni dei gateway.</li>
 <li>A processo concluso, il campo <code>workflowOutcome</code> dell'item contiene il nome del nodo End raggiunto. Per mostrarlo o filtrarlo nel Client serve una proprietà con quel nome.</li>
 <li>Ogni nodo End deve avere una policy: senza, l'item chiuso non è accessibile.</li>
+</ul>
+<h2 id="attese-e-segnali">Attese e segnali</h2>
+<ul>
+<li><strong>Attese non umane</strong>: timer, segnali e messaggi non hanno un task. L'item mostra stato «Waiting» e il nome del nodo di attesa; i permessi e le azioni vengono dalla policy configurata su quel nodo (nodo senza policy = accesso negato). Configurare nel workflow anche i nodi di attesa (timer, evento intermedio) e i nodi End.</li>
+<li><strong>Azione «Invia segnale»</strong>: azione Custom la cui regola chiama <code>sdk.sendSignal(item, "riprendi", null);</code>. Il segnale raggiunge solo l'istanza dell'item. L'azione va concessa nella policy del nodo di attesa.</li>
+<li><strong>Riallineamento</strong>: l'item torna allo stato reale di KIE (nuovo task, nuova attesa, chiusura) all'apertura del dettaglio e, per i processi pubblicati dall'editor, a ogni avanzamento tramite un listener nel KJAR che avvisa l'engine (<code>/internal/workflow/callback</code>, segreto condiviso <code>WORKFLOW_CALLBACK_TOKEN</code>; in sviluppo il segreto compare nella riga di comando di KIE). Senza listener resta il riallineamento all'apertura.</li>
+<li><strong>Scadenze</strong>: un timer di confine interrompente su un task chiude l'item al nodo End collegato; un sotto-processo evento con avvio a segnale annulla il processo.</li>
+<li><strong>Vincoli BPMN verificati</strong>: il start event del sotto-processo evento deve avere <code>isInterrupting="true"</code> esplicito (senza, il segnale non lo attiva); le variabili <code>sinergia*</code> devono essere dichiarate, altrimenti il callback non trova l'item.</li>
+<li><strong>Limiti</strong>: le liste non riallineano gli item; i container pubblicati prima di questa funzione non hanno il listener; su Rocky servono le proprietà <code>sinergia.callback.url</code> e <code>sinergia.callback.token</code> nella JVM di KIE (non ancora configurate).</li>
 </ul>
 <h2 id="10-checklist-di-collaudo-e-diagnosi">10. Checklist di collaudo e diagnosi</h2>
 <ol>

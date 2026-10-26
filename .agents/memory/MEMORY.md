@@ -137,3 +137,4 @@
 - [Colore azioni Nuovo nell'Admin](admin-create-button-color.md) — pulsanti di creazione `#23445c` con testo bianco; non applicare lo stile a Salva o ad altre azioni.
 - [Persistenza KIE su Rocky](kie-rocky-persistence.md) — kie-persistence.py: create-db/activate/rollback; update-with-schema esclude sinergia_jbpm; non provato su VM.
 - [Limiti integrazione BPMN ↔ item](bpmn-integration-gaps.md) — item allineato a KIE solo su signal; attese/paralleli disallineano; policy di fine non applicata; analisi in wiki.
+- [Callback KIE e riallineamento](kie-callback-listener.md) — listener nel KJAR, isInterrupting esplicito, nome entità vs collection, Rocky da configurare.

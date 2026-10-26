@@ -188,7 +188,7 @@ public class BpmnPublicationService implements BpmnPublicationUseCase {
             // Bozze salvate prima dell'allineamento possono avere ancora id/nome «default»: il processo pubblicato
             // ha sempre id = chiave e nome = nome della versione.
             String bpmn = BpmnProcessIdentity.apply(v.getBpmn(), v.getProcessKey(), v.getName());
-            kjar = new BpmnKjarBuilder().build(bpmn, v.getSvg(), GROUP_ID, artifactId(tenant, v), version(v));
+            kjar = new BpmnKjarBuilder().build(bpmn, v.getSvg(), GROUP_ID, artifactId(tenant, v), version(v), tenant);
         } catch (BpmnKjarBuilder.BuildException e) {
             throw new StepFailure(FAILURE_BPMN_INVALID, "Il BPMN contiene errori bloccanti: "
                     + e.getIssues().stream().map(i -> i.code() + (i.elementId() == null ? "" : "@" + i.elementId()))

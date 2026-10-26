@@ -73,7 +73,33 @@ public final class BpmnKjarBuilder {
         }
     }
 
+    /** Nome del listener di callback inserito nei KJAR del server. */
+    static final String HOOK_CLASS = "it.csa.sinergia.kiehook.SinergiaCallbackListener";
+    private static final String HOOK_RESOURCE = "kie-hook/" + HOOK_CLASS.replace('.', '/') + ".class";
+    private static final String HOOK_CLASS_ENTRY = HOOK_CLASS.replace('.', '/') + ".class";
+    /** Descriptor generato dal server: l'unico ammesso, solo per registrare il listener. */
+    private static final String HOOK_DESCRIPTOR =
+            "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n"
+                    + "<deployment-descriptor xsi:schemaLocation=\"http://www.jboss.org/jbpm deployment-descriptor.xsd\""
+                    + " xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\n"
+                    + "  <event-listeners>\n"
+                    + "    <event-listener>\n"
+                    + "      <resolver>reflection</resolver>\n"
+                    + "      <identifier>" + HOOK_CLASS + "</identifier>\n"
+                    + "      <parameters/>\n"
+                    + "    </event-listener>\n"
+                    + "  </event-listeners>\n"
+                    + "</deployment-descriptor>\n";
+
     public BuildResult build(String bpmnText, String svgText, String groupId, String artifactId, String version) {
+        return build(bpmnText, svgText, groupId, artifactId, version, null);
+    }
+
+    /**
+     * Con {@code tenantId} il KJAR include il listener che avvisa il server a ogni avanzamento del processo
+     * (riallineamento degli item). Senza tenant il KJAR non ha descriptor né listener.
+     */
+    public BuildResult build(String bpmnText, String svgText, String groupId, String artifactId, String version, String tenantId) {
         validateCoordinates(groupId, artifactId, version);
         BpmnGatewayNormalizer.Result normalized = BpmnGatewayNormalizer.normalize(bpmnText);
         List<Issue> errors = normalized.issues().stream()
@@ -98,8 +124,28 @@ public final class BpmnKjarBuilder {
         if (!BpmnElementPolicy.checkPackageEntries(entries.keySet()).isEmpty()) {
             throw new IllegalStateException("Il KJAR generato contiene un file non ammesso");
         }
+        if (tenantId != null) {
+            if (tenantId.isBlank() || tenantId.chars().anyMatch(Character::isISOControl)) {
+                throw new IllegalArgumentException("tenant non valido per il listener");
+            }
+            // Aggiunti dopo il controllo: il descriptor dell'utente resta vietato, questo è generato dal server.
+            put(entries, BpmnElementPolicy.DEPLOYMENT_DESCRIPTOR, HOOK_DESCRIPTOR);
+            put(entries, "META-INF/sinergia-hook.properties", "tenantId=" + tenantId.replace("\\", "\\\\") + "\n");
+            entries.put(HOOK_CLASS_ENTRY, loadHookClass());
+        }
         return new BuildResult(groupId, artifactId, version, process.id(), process.packageName(),
                 zip(entries), pomXml, normalized.issues());
+    }
+
+    private static byte[] loadHookClass() {
+        try (java.io.InputStream in = BpmnKjarBuilder.class.getClassLoader().getResourceAsStream(HOOK_RESOURCE)) {
+            if (in == null) {
+                throw new IllegalStateException("Listener di callback assente dal pacchetto del server");
+            }
+            return in.readAllBytes();
+        } catch (IOException e) {
+            throw new IllegalStateException("Lettura del listener di callback non riuscita", e);
+        }
     }
 
     private static void validateCoordinates(String groupId, String artifactId, String version) {

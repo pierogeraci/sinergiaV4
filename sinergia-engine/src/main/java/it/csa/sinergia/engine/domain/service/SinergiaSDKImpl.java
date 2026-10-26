@@ -146,6 +146,15 @@ public class SinergiaSDKImpl implements SinergiaSDK {
     }
 
     @Override
+    public void sendSignal(Item item, String signalName, Map<String, Object> data) {
+        ensureWritable("sendSignal");
+        if (item.getCurrentUserInfo() == null || item.getCurrentUserInfo().get(CURRENT_PROFILE) == null) {
+            throw new IllegalArgumentException("Current profile info is required to send a signal");
+        }
+        sinergiaSDKUseCase.sendSignal(item, (String) item.getCurrentUserInfo().get(CURRENT_PROFILE), signalName, data);
+    }
+
+    @Override
     public void assignTask(Item item, String profileId) {
         ensureWritable("assignTask");
         sinergiaSDKUseCase.assignTask(item, profileId, item.getTenantId());

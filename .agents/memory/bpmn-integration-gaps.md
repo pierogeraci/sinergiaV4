@@ -2,8 +2,7 @@
 name: Limiti di integrazione BPMN ↔ item
 description: perché molti elementi BPMN ammessi non funzionano davvero con Sinergia; leggere prima di abilitare nuovi elementi
 ---
-- L'item segue KIE solo durante creazione/signal/assignTask (le variabili di correlazione ci sono, ma nessuno le usa ancora): nessun callback da KIE, nessuna riconciliazione. Timer, segnali, rami paralleli, call activity e multi-istanza parallela lasciano l'item disallineato.
-- Un'attesa non umana dopo un signal (o subito dopo l'inizio) produce "Nessun task pronto" dopo che KIE ha già avanzato; in creazione l'item è già salvato.
+- Fase 4 fatta: timer/segnali/scadenze/sotto-processi evento riallineano l'item (lettura + callback da KIE); restano disallineati rami paralleli, call activity, multi-istanza, lane (Fase 3 non fatta). Dettagli in kie-callback-listener.md.
 - Policy di fine: ora la scheda di fine usa la policy del nodo End (uniqueId); senza policy/nodo la scheda resta senza policy e ActionService e SDK search negano (mai ricadere su Start). Annullato: solo se tutti gli End hanno la stessa policy, altrimenti nega. Chiusi storici invariati. Provato su KIE reale (gateway con due End, policy distinte).
 - Il nodo corrente (con policy) va salvato nel riepilogo del task a creazione E a ogni avanzamento: senza, l'item creato è invisibile (404 sul GET, che passa da search con filtro policy) e perde le azioni. Nodo non configurato = nessuna policy = accesso negato.
 - Harness collaudo: azione SALVA con regola `sdk.save(item, {tenantId,currentUserInfo})` per creare; il task deve essere Ready per gruppo `kie-server`; execute/action vuole `containerId`/`processId` in query; ogni nuova prova usa nomi nuovi (entità, regola, container) perché i resti restano nel DB e in sinergia-replit.xml.

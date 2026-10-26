@@ -134,6 +134,29 @@ public class SinergiaSDKService implements SinergiaSDKUseCase {
     }
 
     @Override
+    public void sendSignal(Item item, String profileId, String signalName, Map<String, Object> data) {
+        if (item.getId() == null) {
+            throw new IllegalArgumentException("Il segnale richiede un item già salvato");
+        }
+        Object payload = null;
+        if (data != null && !data.isEmpty()) {
+            Map<String, Object> scalars = new java.util.LinkedHashMap<>();
+            for (Map.Entry<String, Object> e : data.entrySet()) {
+                Object v = e.getValue();
+                if (v != null && !(v instanceof String || v instanceof Number || v instanceof Boolean)) {
+                    throw new IllegalArgumentException("Il dato '" + e.getKey() + "' del segnale non è scalare");
+                }
+                scalars.put(e.getKey(), v);
+            }
+            payload = scalars;
+        }
+        String tenantId = item.getTenantId();
+        SinergiaEntity sinergiaEntity = sinergiaEntityUseCase.findByNameLastVersion(item.getEntityName(), tenantId);
+        SinergiaWorkflow defaultWorkflow = sinergiaEntity.getDefaultWorkflow().orElseThrow(() -> new ResourceNotFoundBusinessException("Default workflow not found for entity: " + sinergiaEntity.getId(), RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE));
+        zoonWorkflowUseCase.sendSignal(item.getId(), tenantId, item.getCollectionName(), signalName, payload, defaultWorkflow.getProcess().getNodes(), profileId);
+    }
+
+    @Override
     public void assignTask(Item item, String profileId, String tenantId) {
 
         String entityName = item.getEntityName();

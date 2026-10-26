@@ -65,4 +65,19 @@ public interface WorkflowEngineOutputPort {
     Optional<NodeDefinition> findCompletedEndNodeDefinition(String containerId, Long processInstanceId, String tenantId);
 
     Optional<org.kie.server.api.model.instance.NodeInstance> findCompletedEndNodeInstance(Long processInstanceId, String tenantId);
+
+    /** Nodi attualmente attivi dell'istanza (attese non umane incluse). */
+    List<org.kie.server.api.model.instance.NodeInstance> findActiveNodeInstances(Long processInstanceId, String tenantId);
+
+    /** Definizione statica del nodo corrispondente a un'istanza di nodo (per id, poi per nome e tipo). */
+    Optional<NodeDefinition> findNodeDefinition(String containerId, String processId, org.kie.server.api.model.instance.NodeInstance nodeInstance, String tenantId);
+
+    /** Invia un segnale alla sola istanza indicata; mai un segnale globale del container. */
+    void signalProcessInstance(String containerId, Long processInstanceId, String signalName, Object payload, String tenantId);
+
+    /** Valori correnti delle variabili dell'istanza (anche conclusa), come stringhe. */
+    Map<String, String> getProcessVariables(Long processInstanceId, String tenantId);
+
+    /** Task attivi (pronti, riservati o in corso) dell'istanza. */
+    List<TaskSummary> findActiveTasks(Long processInstanceId, String tenantId);
 }

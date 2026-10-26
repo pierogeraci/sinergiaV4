@@ -550,4 +550,78 @@ public class JbpmWorkflowEngine implements WorkflowEngineOutputPort {
             );
         }
     }
+
+    @Override
+    public List<org.kie.server.api.model.instance.NodeInstance> findActiveNodeInstances(Long processInstanceId, String tenantId) {
+        try {
+            QueryServicesClient query = kieServicesClientFactory.getClientForTenant(tenantId).getServicesClient(QueryServicesClient.class);
+            List<org.kie.server.api.model.instance.NodeInstance> found = query.findActiveNodeInstances(processInstanceId, 0, 200);
+            return found == null ? List.of() : found;
+        } catch (Exception ex) {
+            throw new TechnicalException("Failed to retrieve active nodes for process instance id = " + processInstanceId + " caused by " + ex.getMessage(),
+                    TECHNICAL_ERROR_FAILED_RETRIVE_PROCESSED_NODE_ERROR_CODE, ex);
+        }
+    }
+
+    @Override
+    public Optional<NodeDefinition> findNodeDefinition(String containerId, String processId, org.kie.server.api.model.instance.NodeInstance nodeInstance, String tenantId) {
+        try {
+            ProcessServicesClient proc = kieServicesClientFactory.getClientForTenant(tenantId).getServicesClient(ProcessServicesClient.class);
+            ProcessDefinition definition = proc.getProcessDefinition(containerId, processId);
+            if (definition == null || definition.getNodes() == null) {
+                return Optional.empty();
+            }
+            String nodeId = nodeInstance.getNodeId();
+            Optional<NodeDefinition> byId = definition.getNodes().stream()
+                    .filter(nd -> nodeId != null && nodeId.equals(nd.getId())).findFirst();
+            if (byId.isPresent()) {
+                return byId;
+            }
+            return definition.getNodes().stream()
+                    .filter(nd -> nodeInstance.getName() != null && nodeInstance.getName().equals(nd.getName())
+                            && nodeInstance.getNodeType() != null && nodeInstance.getNodeType().equals(nd.getType()))
+                    .findFirst();
+        } catch (Exception ex) {
+            throw new TechnicalException("Failed to resolve node definition caused by " + ex.getMessage(),
+                    TECHNICAL_ERROR_FAILED_RETRIVE_PROCESSED_NODE_ERROR_CODE, ex);
+        }
+    }
+
+    @Override
+    public void signalProcessInstance(String containerId, Long processInstanceId, String signalName, Object payload, String tenantId) {
+        try {
+            ProcessServicesClient proc = kieServicesClientFactory.getClientForTenant(tenantId).getServicesClient(ProcessServicesClient.class);
+            proc.signalProcessInstance(containerId, processInstanceId, signalName, payload);
+        } catch (Exception ex) {
+            throw new TechnicalException("Failed to signal process instance " + processInstanceId + " caused by " + ex.getMessage(),
+                    TECHNICAL_ERROR_FAILED_START_PROCESS_ERROR_CODE, ex);
+        }
+    }
+
+    @Override
+    public List<TaskSummary> findActiveTasks(Long processInstanceId, String tenantId) {
+        List<TaskSummary> tasks = new ArrayList<>();
+        tasks.addAll(getReadyTasks(processInstanceId, 0, tenantId).orElse(List.of()));
+        tasks.addAll(getReservedTasks(processInstanceId, 0, tenantId).orElse(List.of()));
+        tasks.addAll(getInProgressTasks(processInstanceId, 0, tenantId).orElse(List.of()));
+        return tasks;
+    }
+
+    @Override
+    public Map<String, String> getProcessVariables(Long processInstanceId, String tenantId) {
+        try {
+            QueryServicesClient query = kieServicesClientFactory.getClientForTenant(tenantId).getServicesClient(QueryServicesClient.class);
+            List<org.kie.server.api.model.instance.VariableInstance> vars = query.findVariablesCurrentState(processInstanceId);
+            Map<String, String> result = new java.util.HashMap<>();
+            if (vars != null) {
+                for (org.kie.server.api.model.instance.VariableInstance v : vars) {
+                    result.put(v.getVariableName(), v.getValue());
+                }
+            }
+            return result;
+        } catch (Exception ex) {
+            throw new TechnicalException("Failed to read variables of process instance " + processInstanceId + " caused by " + ex.getMessage(),
+                    TECHNICAL_ERROR_FAILED_RETRIVE_PROCESS_ERROR_CODE, ex);
+        }
+    }
 }

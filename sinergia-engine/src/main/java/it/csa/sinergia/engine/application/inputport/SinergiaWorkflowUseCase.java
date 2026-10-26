@@ -34,4 +34,10 @@ public interface SinergiaWorkflowUseCase {
     String getProcessDefinitionImage(String tenantId, String containerId, String processId);
 
     NodeDefinition getNodeDefinitionsByTaskId(String tenantId, Long taskId);
+
+    /** Riallinea l'item allo stato reale dell'istanza KIE; idempotente. @return true se è cambiato. */
+    boolean reconcile(ObjectId itemId, String tenantId, String itemCollection, List<SinergiaNode> nodes, String actorProfileId);
+
+    /** Segnale alla sola istanza dell'item (mai globale), seguito dal riallineamento. */
+    void sendSignal(ObjectId itemId, String tenantId, String itemCollection, String signalName, Object payload, List<SinergiaNode> nodes, String actorProfileId);
 }

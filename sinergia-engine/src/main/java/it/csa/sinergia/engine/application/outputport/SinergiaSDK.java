@@ -44,6 +44,12 @@ public interface SinergiaSDK {
 
     void signal(Item item, Map<String, Object> workflowParams);
 
+    /**
+     * Invia un segnale BPMN alla sola istanza di workflow dell'item (mai globale) e riallinea l'item.
+     * Diverso da {@link #signal(Item)}, che completa il task corrente. Il payload ammette solo valori scalari.
+     */
+    void sendSignal(Item item, String signalName, Map<String, Object> data);
+
     void assignTask(Item item, String userId);
 
     Object executeRule(String name, Map<String, Object> params) throws CompileException, ClassNotFoundException, InvocationTargetException, NoSuchMethodException, InstantiationException, IllegalAccessException;

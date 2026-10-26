@@ -53,6 +53,9 @@ public class ItemController {
     private final ItemUseCase itemUseCase;
     private final ItemHierarchyMoveUseCase itemHierarchyMoveUseCase;
     private final ItemDocumentMapper itemDocumentMapper;
+    /** Non nel costruttore: i test costruiscono il controller a mano; assente = nessun riallineamento. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private it.csa.sinergia.engine.domain.service.ItemWorkflowReconciler workflowReconciler;
 
     @PostMapping("/item/search/paged")
     @Operation(summary = "Salva query paginata", description = "Salva una ricerca con paginazione")
@@ -237,6 +240,10 @@ public class ItemController {
             @PathVariable String itemId,
             @RequestParam String collectionName) throws CloneNotSupportedException {
         Map<String, Object> currentUserInfo = createCurrentUserInfo(currentGroup, currentRole, currentProfile, currentUser);
+        // Aprire un item lo riallinea a KIE (timer, segnali, rami paralleli avanzati senza passare dal Client).
+        if (workflowReconciler != null && ObjectId.isValid(itemId)) {
+            workflowReconciler.reconcileOnRead(new ObjectId(itemId), collectionName, tenantId);
+        }
         SearchCriteriaDTO criteria = new SearchCriteriaDTO();
         criteria.setEntityList(new ArrayList<>(List.of(collectionName)));
         criteria.setPageNumber(0);

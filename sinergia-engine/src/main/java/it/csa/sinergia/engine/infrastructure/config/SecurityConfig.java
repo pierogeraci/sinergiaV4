@@ -82,7 +82,7 @@ public class SecurityConfig {
                                 "/v3/api-docs/**",
                                 "/swagger-ui/**",
                                 "/swagger-ui.html",
-                                "/ws-impl/**", "/internal/notification-identity").permitAll()
+                                "/ws-impl/**", "/internal/notification-identity", "/internal/workflow/callback").permitAll()
                         .anyRequest().authenticated()
                 )
                 .oauth2ResourceServer(oauth2 -> oauth2

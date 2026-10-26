@@ -48,6 +48,28 @@
       <messages/>
     </container>
     <container>
+      <containerId>attesa-e2e9_1.0.0</containerId>
+      <releaseId>
+        <groupId>it.csa.sinergia.prova</groupId>
+        <artifactId>attesa-e2e9</artifactId>
+        <version>1.0.0</version>
+      </releaseId>
+      <status>STARTED</status>
+      <configItems/>
+      <messages/>
+    </container>
+    <container>
+      <containerId>attesa-e2e9y_1.0.0</containerId>
+      <releaseId>
+        <groupId>it.csa.sinergia.prova</groupId>
+        <artifactId>attesa-e2e9y</artifactId>
+        <version>1.0.0</version>
+      </releaseId>
+      <status>STARTED</status>
+      <configItems/>
+      <messages/>
+    </container>
+    <container>
       <containerId>verifica-fine-e2e5_1.0.0</containerId>
       <releaseId>
         <groupId>it.csa.sinergia.prova</groupId>
@@ -162,6 +184,17 @@
       <releaseId>
         <groupId>it.csa.sinergia.prova</groupId>
         <artifactId>verifica-fine-e2e7</artifactId>
+        <version>1.0.0</version>
+      </releaseId>
+      <status>STARTED</status>
+      <configItems/>
+      <messages/>
+    </container>
+    <container>
+      <containerId>attesa-e2e9x_1.0.0</containerId>
+      <releaseId>
+        <groupId>it.csa.sinergia.prova</groupId>
+        <artifactId>attesa-e2e9x</artifactId>
         <version>1.0.0</version>
       </releaseId>
       <status>STARTED</status>

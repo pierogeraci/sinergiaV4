@@ -154,6 +154,7 @@ Nel codice attuale esistono due percorsi diversi:
 | `sdk.save(item, parameters)` su item nuovo, senza ID | Usa il percorso di creazione che salva l’item e avvia il processo, assegnando il primo task umano. |
 | `sdk.save(item, parameters)` su item già esistente | Aggiorna l’item; non è un comando per avviare il workflow di un documento già salvato senza istanza. |
 | `sdk.signal(item, workflowParams)` | Richiede un task valido, completa quello corrente e aggiorna lo stato persistito secondo il BPMN. |
+| `sdk.sendSignal(item, "nome", null)` | Invia un segnale BPMN alla sola istanza dell'item (anche senza task umano) e riallinea subito l'item. Nome: lettere, cifre, `_`, `.`, `-`. Solo dati scalari come payload. |
 
 **Procedura consigliata:** prepara un’azione separata di creazione con workflow, con una regola che controlli che l’item sia nuovo e utilizzi il percorso `sdk.save(item, parameters)`. L’item deve provenire dal normale form dell’entità, con contesto, container e processo valorizzati. L’azione deve essere autorizzata nella policy Start.
 
@@ -304,6 +305,15 @@ Per una prima configurazione è più semplice fare l’operazione nella regola d
 - Nell'azione, campo «Esito per il workflow»: valore passato come `esito` quando la regola completa il task; usarlo nelle condizioni dei gateway.
 - A processo concluso, il campo `workflowOutcome` dell'item contiene il nome del nodo End raggiunto. Per mostrarlo o filtrarlo nel Client serve una proprietà con quel nome.
 - Ogni nodo End deve avere una policy: senza, l'item chiuso non è accessibile.
+
+## Attese e segnali
+
+- **Attese non umane**: timer, segnali e messaggi non hanno un task. L'item mostra stato «Waiting» e il nome del nodo di attesa; i permessi e le azioni vengono dalla policy configurata su quel nodo (nodo senza policy = accesso negato). Configurare nel workflow anche i nodi di attesa (timer, evento intermedio) e i nodi End.
+- **Azione «Invia segnale»**: azione Custom la cui regola chiama `sdk.sendSignal(item, "riprendi", null);`. Il segnale raggiunge solo l'istanza dell'item. L'azione va concessa nella policy del nodo di attesa.
+- **Riallineamento**: l'item torna allo stato reale di KIE (nuovo task, nuova attesa, chiusura) all'apertura del dettaglio e, per i processi pubblicati dall'editor, a ogni avanzamento tramite un listener nel KJAR che avvisa l'engine (`/internal/workflow/callback`, segreto condiviso `WORKFLOW_CALLBACK_TOKEN`; in sviluppo il segreto compare nella riga di comando di KIE). Senza listener resta il riallineamento all'apertura.
+- **Scadenze**: un timer di confine interrompente su un task chiude l'item al nodo End collegato; un sotto-processo evento con avvio a segnale annulla il processo.
+- **Vincoli BPMN verificati**: il start event del sotto-processo evento deve avere `isInterrupting="true"` esplicito (senza, il segnale non lo attiva); le variabili `sinergia*` devono essere dichiarate, altrimenti il callback non trova l'item.
+- **Limiti**: le liste non riallineano gli item; i container pubblicati prima di questa funzione non hanno il listener; su Rocky servono le proprietà `sinergia.callback.url` e `sinergia.callback.token` nella JVM di KIE (non ancora configurate).
 
 ## 10. Checklist di collaudo e diagnosi
 

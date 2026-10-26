@@ -1,6 +1,6 @@
 # Analisi: elementi BPMN dell'editor e integrazione con Sinergia
 
-Documento di analisi e proposta. **Le Fasi 1 e 2 (policy di fine; dati ed esiti) sono state realizzate nel codice**; il resto resta proposta. Vedi la sezione «Stato di realizzazione».
+Documento di analisi e proposta. **Le Fasi 1, 2 e 4 (policy di fine; dati ed esiti; attese e segnali) sono state realizzate nel codice**; il resto resta proposta. Vedi la sezione «Stato di realizzazione».
 Copre tutti gli elementi della palette dell'editor BPMN dell'Admin
 (`/bpmn-processes`, editor standalone kie-editors 10.1.0, motore jBPM 7.74) e
 per ciascuno indica come potrebbe collegarsi alle funzioni di Sinergia: entità,
@@ -48,6 +48,14 @@ La scheda di un item chiuso usa la policy del nodo End raggiunto. Senza nodo End
 - Configurazione nell'Admin: campo sull'azione e sezione «Dati del processo» nel form del workflow.
 - Verificato su KIE reale: aggiornamento di una variabile legata dopo l'avvio, `esito` letto da un gateway esclusivo (APPROVATO → End «Approvato», altro valore → End «Rifiutato»), scrittura di `workflowOutcome` con il nome dell'End raggiunto. Il campo `workflowOutcome` compare nel Client solo se è configurata una proprietà con quel nome.
 - Correzione emersa dal collaudo: l'avanzamento non salvava il nodo corrente (e quindi la sua policy) nel riepilogo del task. Un item creato con workflow risultava invisibile (404) e dopo ogni passaggio perdeva le azioni del nuovo stato. Ora creazione e avanzamento salvano il nodo configurato del task pronto; se il nodo non è configurato nel workflow l'item resta senza policy e l'accesso è negato. Corretto anche un errore 500 nella risposta della creazione (stato del workflow letto come testo).
+
+### Fase 4 — Attese e segnali (realizzata)
+- **Riallineamento (F2)**: l'engine confronta l'item con l'istanza KIE (task attivo, nodo di attesa, chiusura) in modo idempotente; avviene all'apertura dell'item e da un callback. Le liste non riallineano.
+- **Eventi da KIE (F2-C)**: i KJAR pubblicati dal server contengono un listener (descriptor generato dal server, il descriptor dell'utente resta vietato) che dopo ogni avanzamento chiama l'engine con un segreto condiviso; l'item si ricava dalle variabili di correlazione e si accetta solo se punta a quel container e quell'istanza.
+- **Attese non umane**: stato «Waiting», nome e policy del nodo di attesa corrente.
+- **Segnali**: `sdk.sendSignal` (solo all'istanza dell'item) e azione Custom «Invia segnale».
+- **Provato su KIE reale**: timer intermedio (item passa al task successivo senza leggerlo, circa 6 s per un timer di 4 s), segnale tramite azione fino al nodo End, timer di confine (item chiuso al nodo «Scaduto» senza interazione), sotto-processo evento a segnale (item annullato, policy End dell'annullamento), riallineamento all'apertura su un container senza listener.
+- **Scoperte**: il sotto-processo evento a segnale funziona solo con `isInterrupting="true"` esplicito sull'avvio; la lettura dell'item riceve il nome dell'entità, non della collection (corretto nel riallineamento). Non fanno parte della fase: lane, U1/U2, multi-istanza sequenziale (Fase 3).
 
 ## 1. Come leggere il documento
 

@@ -14,6 +14,8 @@ public interface SinergiaSDKUseCase {
 
     void signal(Item item, String userAdminId, Map<String, Object> params);
 
+    void sendSignal(Item item, String profileId, String signalName, Map<String, Object> data);
+
     void assignTask(Item item, String profileId, String tenantId);
 
     Item createItem(Item item, Map<String, Object> parameters);

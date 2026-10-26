@@ -272,6 +272,9 @@
                 <configuration>
                     <source>${maven.compiler.source}</source>
                     <target>${maven.compiler.target}</target>
+                    <excludes>
+                        <exclude>it/csa/sinergia/kiehook/**</exclude>
+                    </excludes>
                     <annotationProcessorPaths>
                         <path>
                             <groupId>org.projectlombok</groupId>
@@ -280,6 +283,41 @@
                         </path>
                     </annotationProcessorPaths>
                 </configuration>
+                <executions>
+                    <!-- Listener inserito nei KJAR: gira nella JVM 11 di KIE, quindi bytecode Java 11 in una cartella a parte. -->
+                    <execution>
+                        <id>kie-hook</id>
+                        <phase>compile</phase>
+                        <goals><goal>compile</goal></goals>
+                        <configuration>
+                            <release>11</release>
+                            <excludes combine.self="override"/>
+                            <includes><include>it/csa/sinergia/kiehook/**</include></includes>
+                            <compileSourceRoots>
+                                <compileSourceRoot>${project.basedir}/src/main/java</compileSourceRoot>
+                            </compileSourceRoots>
+                            <outputDirectory>${project.build.directory}/kie-hook-classes</outputDirectory>
+                            <annotationProcessorPaths combine.self="override"/>
+                            <proc>none</proc>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <artifactId>maven-resources-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>copy-kie-hook</id>
+                        <phase>process-classes</phase>
+                        <goals><goal>copy-resources</goal></goals>
+                        <configuration>
+                            <outputDirectory>${project.build.outputDirectory}/kie-hook</outputDirectory>
+                            <resources>
+                                <resource><directory>${project.build.directory}/kie-hook-classes</directory></resource>
+                            </resources>
+                        </configuration>
+                    </execution>
+                </executions>
             </plugin>
 
 

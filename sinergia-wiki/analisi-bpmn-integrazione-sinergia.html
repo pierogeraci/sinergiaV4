@@ -110,6 +110,7 @@ HTML generato: aggiornare il Markdown e rigenerare entrambi i formati prima di p
 <li><a href="#stato-di-realizzazione">Stato di realizzazione</a></li>
 <li><a href="#fase-1--policy-di-fine-realizzata">Fase 1 — Policy di fine (realizzata)</a></li>
 <li><a href="#fase-2--dati-ed-esiti-realizzata">Fase 2 — Dati ed esiti (realizzata)</a></li>
+<li><a href="#fase-4--attese-e-segnali-realizzata">Fase 4 — Attese e segnali (realizzata)</a></li>
 <li><a href="#1-come-leggere-il-documento">1. Come leggere il documento</a></li>
 <li><a href="#grado-di-certezza">Grado di certezza</a></li>
 <li><a href="#livelli-di-complessità">Livelli di complessità</a></li>
@@ -161,7 +162,7 @@ HTML generato: aggiornare il Markdown e rigenerare entrambi i formati prima di p
 <li><a href="#decisioni-ancora-aperte">Decisioni ancora aperte</a></li>
 <li><a href="#14-fonti-verificate">14. Fonti verificate</a></li></ul></details>
 <article><h1 id="analisi-elementi-bpmn-delleditor-e-integrazione-con-sinergia">Analisi: elementi BPMN dell'editor e integrazione con Sinergia</h1>
-<p>Documento di analisi e proposta. <strong>Le Fasi 1 e 2 (policy di fine; dati ed esiti) sono state realizzate nel codice</strong>; il resto resta proposta. Vedi la sezione «Stato di realizzazione».
+<p>Documento di analisi e proposta. <strong>Le Fasi 1, 2 e 4 (policy di fine; dati ed esiti; attese e segnali) sono state realizzate nel codice</strong>; il resto resta proposta. Vedi la sezione «Stato di realizzazione».
 Copre tutti gli elementi della palette dell'editor BPMN dell'Admin
 (<code>/bpmn-processes</code>, editor standalone kie-editors 10.1.0, motore jBPM 7.74) e
 per ciascuno indica come potrebbe collegarsi alle funzioni di Sinergia: entità,
@@ -207,6 +208,15 @@ esterna.</p>
 <li>Configurazione nell'Admin: campo sull'azione e sezione «Dati del processo» nel form del workflow.</li>
 <li>Verificato su KIE reale: aggiornamento di una variabile legata dopo l'avvio, <code>esito</code> letto da un gateway esclusivo (APPROVATO → End «Approvato», altro valore → End «Rifiutato»), scrittura di <code>workflowOutcome</code> con il nome dell'End raggiunto. Il campo <code>workflowOutcome</code> compare nel Client solo se è configurata una proprietà con quel nome.</li>
 <li>Correzione emersa dal collaudo: l'avanzamento non salvava il nodo corrente (e quindi la sua policy) nel riepilogo del task. Un item creato con workflow risultava invisibile (404) e dopo ogni passaggio perdeva le azioni del nuovo stato. Ora creazione e avanzamento salvano il nodo configurato del task pronto; se il nodo non è configurato nel workflow l'item resta senza policy e l'accesso è negato. Corretto anche un errore 500 nella risposta della creazione (stato del workflow letto come testo).</li>
+</ul>
+<h3 id="fase-4--attese-e-segnali-realizzata">Fase 4 — Attese e segnali (realizzata)</h3>
+<ul>
+<li><strong>Riallineamento (F2)</strong>: l'engine confronta l'item con l'istanza KIE (task attivo, nodo di attesa, chiusura) in modo idempotente; avviene all'apertura dell'item e da un callback. Le liste non riallineano.</li>
+<li><strong>Eventi da KIE (F2-C)</strong>: i KJAR pubblicati dal server contengono un listener (descriptor generato dal server, il descriptor dell'utente resta vietato) che dopo ogni avanzamento chiama l'engine con un segreto condiviso; l'item si ricava dalle variabili di correlazione e si accetta solo se punta a quel container e quell'istanza.</li>
+<li><strong>Attese non umane</strong>: stato «Waiting», nome e policy del nodo di attesa corrente.</li>
+<li><strong>Segnali</strong>: <code>sdk.sendSignal</code> (solo all'istanza dell'item) e azione Custom «Invia segnale».</li>
+<li><strong>Provato su KIE reale</strong>: timer intermedio (item passa al task successivo senza leggerlo, circa 6 s per un timer di 4 s), segnale tramite azione fino al nodo End, timer di confine (item chiuso al nodo «Scaduto» senza interazione), sotto-processo evento a segnale (item annullato, policy End dell'annullamento), riallineamento all'apertura su un container senza listener.</li>
+<li><strong>Scoperte</strong>: il sotto-processo evento a segnale funziona solo con <code>isInterrupting="true"</code> esplicito sull'avvio; la lettura dell'item riceve il nome dell'entità, non della collection (corretto nel riallineamento). Non fanno parte della fase: lane, U1/U2, multi-istanza sequenziale (Fase 3).</li>
 </ul>
 <h2 id="1-come-leggere-il-documento">1. Come leggere il documento</h2>
 <h3 id="grado-di-certezza">Grado di certezza</h3>

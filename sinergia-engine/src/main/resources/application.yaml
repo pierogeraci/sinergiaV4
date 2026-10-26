@@ -69,6 +69,7 @@ sinergia.engine:
       page-number: ${SEARCH_PAGE_NUMBER:0}
     workflow:
       admin-user-id: ${WORKFLOW_ADMIN_USER_ID:admin}
+      callback-token: ${WORKFLOW_CALLBACK_TOKEN:}
     hierarchy:
       max-depth: ${HIERARCHY_MAX_DEPTH:20}
 keycloak:

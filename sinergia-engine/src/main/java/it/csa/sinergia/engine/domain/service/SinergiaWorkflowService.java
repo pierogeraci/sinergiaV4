@@ -124,8 +124,9 @@ public class SinergiaWorkflowService implements SinergiaWorkflowUseCase {
 
             Optional<List<TaskSummary>> readyTasks = workflowEngineOutputPort.getReadyTasks(processInstanceId, 0, tenantId);
 
-            if(readyTasks.isEmpty()){
-                throw new ResourceNotFoundBusinessException("Nessun task pronto trovato", RESOURCE_TASK_NOT_FOUND_ERROR_CODE);
+            if (readyTasks.orElse(List.of()).isEmpty()) {
+                // Nessun task umano subito dopo l'avvio: processo già concluso o in attesa non umana.
+                return startWithoutHumanTask(itemId, tenantId, itemCollection, containerId, processId, processInstanceId, zoonNodeDefinition, assigneeProfileId);
             }
 
             TaskSummaryDocument readyTaskSummaryDocument = getReadyTaskSummaryDocument(readyTasks.get(), processInstanceId, tenantId, assigneeProfileId);
@@ -212,48 +213,17 @@ public class SinergiaWorkflowService implements SinergiaWorkflowUseCase {
             boolean processInstanceCompleted = workflowEngineOutputPort.isProcessInstanceCompleted(containerId, processInstanceId, tenantId);
             boolean processInstanceAborted = workflowEngineOutputPort.isProcessInstanceAborted(containerId, processInstanceId, tenantId);
 
-            if (readyTasks.isEmpty() && !(processInstanceCompleted || processInstanceAborted)) {
-                throw new ResourceNotFoundBusinessException("Nessun task pronto trovato", RESOURCE_TASK_NOT_FOUND_ERROR_CODE);
+            if (readyTasks.orElse(List.of()).isEmpty() && !(processInstanceCompleted || processInstanceAborted)) {
+                // Attesa non umana (timer, segnale...): KIE ha già avanzato, l'item passa allo stato di attesa.
+                reconcileActive(itemId, tenantId, itemCollection, containerId, processId, processInstanceId, zoonNodeDefinition, assigneeProfileId, savedTask);
+                nextTaskInfo.put(PROPERTY_INSTANCE_ID, String.valueOf(processInstanceId));
+                nextTaskInfo.put(PROPERTY_TASK_ID, String.valueOf(savedTask.getTaskId()));
+                return nextTaskInfo;
             }
 
             // 2) se il processo è finito, aggiorna la collection con le info di END e ritorna
             if (processInstanceCompleted || processInstanceAborted) {
-
-                // end node runtime (potrebbe essere empty in caso di ABORT)
-                Optional<org.kie.server.api.model.instance.NodeInstance> endInstOpt =
-                        workflowEngineOutputPort.findCompletedEndNodeInstance(processInstanceId, tenantId);
-
-                // definizione statica dell’end (se disponibile)
-                Optional<org.kie.server.api.model.definition.NodeDefinition> endDefOpt = endInstOpt.isPresent()
-                        ? workflowEngineOutputPort.findCompletedEndNodeDefinition(containerId, processInstanceId, tenantId)
-                        : Optional.empty();
-
-
-                // La policy di un item chiuso è quella del nodo End di configurazione, mai quella
-                // dell'ultimo task. Senza nodo o senza policy la scheda resta senza policy: negata.
-                SinergiaNode policyNode = resolveTerminalPolicyNode(
-                        zoonNodeDefinition, processInstanceCompleted, endDefOpt.orElse(null)).orElse(null);
-                if (policyNode == null || policyNode.getPolicyId() == null) {
-                    log.warn("Item {}: nessuna policy End risolvibile (processo {}); l'item chiuso non sarà accessibile finché la configurazione non è corretta",
-                            itemId, processInstanceCompleted ? "Completed" : "Aborted");
-                }
-
-                savedTask.asEndCard(savedTask, processInstanceCompleted ? "Completed" : "Aborted", endInstOpt.orElse(null), endDefOpt.orElse(null), assigneeProfileId,
-                        toPolicyHolder(policyNode));
-
-                mongoDbOutputPort.save(savedTask, tenantId, TASK_SUMMARY_COLLECTION_NAME);
-                mongoDbOutputPortItem.replaceFieldValue(
-                        itemId, "taskSummary", savedTask, null, null, tenantId, itemCollection, assigneeProfileId
-                );
-
-                // Esito finale: nome del nodo End raggiunto, filtrabile come campo dell'item.
-                String outcomeName = endDefOpt.map(org.kie.server.api.model.definition.NodeDefinition::getName)
-                        .filter(n -> !n.isBlank())
-                        .orElse(processInstanceCompleted ? "Completed" : "Aborted");
-                mongoDbOutputPortItem.replaceFieldValue(
-                        itemId, "data." + WORKFLOW_OUTCOME_FIELD, outcomeName, null, null, tenantId, itemCollection, assigneeProfileId
-                );
-
+                closeItem(itemId, tenantId, itemCollection, containerId, processInstanceId, processInstanceCompleted, zoonNodeDefinition, assigneeProfileId, savedTask);
                 nextTaskInfo.put(PROPERTY_INSTANCE_ID, String.valueOf(processInstanceId));
                 nextTaskInfo.put(PROPERTY_TASK_ID, String.valueOf(taskId)); // opzionale: ultimo task gestito
                 return nextTaskInfo;
@@ -280,6 +250,205 @@ public class SinergiaWorkflowService implements SinergiaWorkflowUseCase {
         nextTaskInfo.put(PROPERTY_TASK_ID, String.valueOf(taskId));
 
         return nextTaskInfo;
+    }
+
+
+    @SuppressWarnings("unchecked")
+    private Optional<it.csa.sinergia.engine.infrastructure.persistence.entity.ItemDocument> findItem(ObjectId itemId, String tenantId, String itemCollection) {
+        return ((MongoDbOutputPort<it.csa.sinergia.engine.infrastructure.persistence.entity.ItemDocument>) mongoDbOutputPortItem)
+                .findById(itemId, tenantId, itemCollection, it.csa.sinergia.engine.infrastructure.persistence.entity.ItemDocument.class);
+    }
+
+    /** Stato di un item che attende un evento non umano (timer, segnale, messaggio): nessun task associato. */
+    public static final String WAITING_STATUS = "Waiting";
+    public static final long WAITING_TASK_ID = 0L;
+
+    private static final java.util.Set<String> CONTAINER_NODE_TYPES = java.util.Set.of(
+            "SubProcessNode", "CompositeContextNode", "CompositeNode", "EventSubProcessNode", "ForEachNode", "DynamicNode", "StartNode");
+
+    private final java.util.concurrent.ConcurrentHashMap<Long, Object> instanceLocks = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private Map<String, String> startWithoutHumanTask(ObjectId itemId, String tenantId, String itemCollection, String containerId, String processId,
+                                                      Long processInstanceId, List<SinergiaNode> nodes, String assigneeProfileId) {
+        TaskSummaryDocument base = new TaskSummaryDocument();
+        base.setProcessInstanceId(processInstanceId);
+        base.setProcessId(processId);
+        base.setContainerId(containerId);
+        base.setCorrelationKey(String.valueOf(processInstanceId));
+        base.setCreationUser(assigneeProfileId);
+        base.setCreationDate(Date.from(Instant.now()));
+        base.setModificationUser(assigneeProfileId);
+        base.setModificationDate(Date.from(Instant.now()));
+        base.setTenantId(tenantId);
+        base.setTaskId(WAITING_TASK_ID);
+        base.setStatus(WAITING_STATUS);
+        TaskSummaryDocument saved = mongoDbOutputPort.save(base, tenantId, TASK_SUMMARY_COLLECTION_NAME);
+        boolean completed = workflowEngineOutputPort.isProcessInstanceCompleted(containerId, processInstanceId, tenantId);
+        boolean aborted = workflowEngineOutputPort.isProcessInstanceAborted(containerId, processInstanceId, tenantId);
+        if (completed || aborted) {
+            closeItem(itemId, tenantId, itemCollection, containerId, processInstanceId, completed, nodes, assigneeProfileId, saved);
+        } else {
+            reconcileActive(itemId, tenantId, itemCollection, containerId, processId, processInstanceId, nodes, assigneeProfileId, saved);
+        }
+        Map<String, String> info = new HashMap<>();
+        info.put(PROPERTY_INSTANCE_ID, String.valueOf(processInstanceId));
+        info.put(PROPERTY_TASK_ID, String.valueOf(saved.getTaskId()));
+        return info;
+    }
+
+    /**
+     * Riallinea il riepilogo dell'item allo stato reale dell'istanza KIE. Idempotente: non scrive se
+     * lo stato coincide, quindi può essere chiamata alla lettura, da un evento di KIE o più volte
+     * per lo stesso evento. Gli item già chiusi non cambiano mai.
+     *
+     * @return true se il riepilogo è stato modificato
+     */
+    @Override
+    public boolean reconcile(ObjectId itemId, String tenantId, String itemCollection, List<SinergiaNode> nodes, String actorProfileId) {
+        if (tenantId == null || itemId == null || itemCollection == null) {
+            throw new IllegalArgumentException(TENANT_ID_NULL_ERROR_CODE);
+        }
+        it.csa.sinergia.engine.infrastructure.persistence.entity.ItemDocument item = findItem(itemId, tenantId, itemCollection)
+                .orElse(null);
+        TaskSummaryDocument summary = item == null ? null : item.getTaskSummary();
+        if (summary == null || summary.getProcessInstanceId() == null || summary.getContainerId() == null
+                || TaskSummaryDocument.isEndCard(summary)) {
+            return false;
+        }
+        String actor = actorProfileId != null ? actorProfileId
+                : summary.getActualOwner() != null ? summary.getActualOwner() : item.getCreationUser();
+        Long pid = summary.getProcessInstanceId();
+        synchronized (instanceLocks.computeIfAbsent(pid, k -> new Object())) {
+            boolean completed = workflowEngineOutputPort.isProcessInstanceCompleted(summary.getContainerId(), pid, tenantId);
+            boolean aborted = workflowEngineOutputPort.isProcessInstanceAborted(summary.getContainerId(), pid, tenantId);
+            if (completed || aborted) {
+                closeItem(itemId, tenantId, itemCollection, summary.getContainerId(), pid, completed, nodes, actor, summary);
+                return true;
+            }
+            return reconcileActive(itemId, tenantId, itemCollection, summary.getContainerId(), summary.getProcessId(), pid, nodes, actor, summary);
+        }
+    }
+
+    /** Istanza attiva: task umano corrente oppure, senza task, il nodo di attesa corrente. */
+    private boolean reconcileActive(ObjectId itemId, String tenantId, String itemCollection, String containerId, String processId, Long processInstanceId,
+                                    List<SinergiaNode> nodes, String actor, TaskSummaryDocument current) {
+        List<TaskSummary> tasks = workflowEngineOutputPort.findActiveTasks(processInstanceId, tenantId);
+        if (!tasks.isEmpty()) {
+            TaskSummary task = tasks.stream().min(java.util.Comparator.comparing(TaskSummary::getId)).orElseThrow();
+            if (current.getTaskId() != null && current.getTaskId().equals(task.getId())) {
+                return false;
+            }
+            TaskSummaryDocument next = getReadyTaskSummaryDocument(List.of(task), processInstanceId, tenantId, actor);
+            next.setId(current.getId());
+            next.setActualOwner(actor);
+            next.setZoonWorkflowNode(resolveConfiguredNode(nodes, tenantId, next.getTaskId())
+                    .map(zoonNodeToDocumentMapper::domainObj2OutputObject).orElse(null));
+            mongoDbOutputPort.save(next, tenantId, TASK_SUMMARY_COLLECTION_NAME);
+            mongoDbOutputPortItem.replaceFieldValue(itemId, "taskSummary", next, null, null, tenantId, itemCollection, actor);
+            return true;
+        }
+        org.kie.server.api.model.instance.NodeInstance waitNode = workflowEngineOutputPort.findActiveNodeInstances(processInstanceId, tenantId).stream()
+                .filter(n -> n.getNodeType() == null || !CONTAINER_NODE_TYPES.contains(n.getNodeType()))
+                .max(java.util.Comparator.comparing(n -> Optional.ofNullable(n.getDate()).orElse(new Date(0L))))
+                .orElse(null);
+        if (waitNode == null) {
+            log.warn("Item {}: istanza {} attiva senza task né nodo di attesa riconoscibile", itemId, processInstanceId);
+            return false;
+        }
+        NodeDefinition definition = workflowEngineOutputPort.findNodeDefinition(containerId, processId, waitNode, tenantId).orElse(null);
+        String uniqueId = definition != null ? definition.getUniqueId() : null;
+        if (current.getTaskId() != null && current.getTaskId() == WAITING_TASK_ID
+                && current.getZoonWorkflowNode() != null && uniqueId != null
+                && uniqueId.equals(current.getZoonWorkflowNode().getUniqueId())
+                && java.util.Objects.equals(current.getName(), waitNode.getName())) {
+            return false;
+        }
+        Optional<SinergiaNode> configured = nodes == null || uniqueId == null ? Optional.empty()
+                : nodes.stream().filter(n -> uniqueId.equals(n.getUniqueId())).findFirst();
+        if (configured.isEmpty()) {
+            log.warn("Item {}: nodo di attesa '{}' ({}) non configurato nel workflow; l'item resterà senza policy", itemId, waitNode.getName(), uniqueId);
+        }
+        Date now = Date.from(Instant.now());
+        current.setTaskId(WAITING_TASK_ID);
+        current.setName(waitNode.getName());
+        current.setSubject("In attesa");
+        current.setDescription("Waiting at node: " + waitNode.getNodeType());
+        current.setStatus(WAITING_STATUS);
+        current.setPriority(null);
+        current.setSkipable(Boolean.FALSE);
+        current.setActualOwner(actor);
+        current.setActivationTime(waitNode.getDate() != null ? waitNode.getDate() : now);
+        current.setExpirationTime(null);
+        current.setModificationUser(actor);
+        current.setModificationDate(now);
+        current.setZoonWorkflowNode(configured.map(zoonNodeToDocumentMapper::domainObj2OutputObject).orElse(null));
+        mongoDbOutputPort.save(current, tenantId, TASK_SUMMARY_COLLECTION_NAME);
+        mongoDbOutputPortItem.replaceFieldValue(itemId, "taskSummary", current, null, null, tenantId, itemCollection, actor);
+        return true;
+    }
+
+    /**
+     * Invia un segnale alla sola istanza dell'item e riallinea subito l'item. Un item senza
+     * istanza attiva, o già chiuso, non può ricevere segnali.
+     */
+    @Override
+    public void sendSignal(ObjectId itemId, String tenantId, String itemCollection, String signalName, Object payload, List<SinergiaNode> nodes, String actorProfileId) {
+        if (signalName == null || !signalName.matches("[A-Za-z0-9_.-]{1,100}")) {
+            throw new IllegalArgumentException("Nome del segnale non valido: ammessi lettere, numeri, '_', '.', '-' (max 100)");
+        }
+        it.csa.sinergia.engine.infrastructure.persistence.entity.ItemDocument item = findItem(itemId, tenantId, itemCollection)
+                .orElseThrow(() -> new ResourceNotFoundBusinessException("Item non trovato: " + itemId, RESOURCE_ITEM_NOT_FOUND_ERROR_CODE));
+        TaskSummaryDocument summary = item.getTaskSummary();
+        if (summary == null || summary.getProcessInstanceId() == null || summary.getContainerId() == null
+                || TaskSummaryDocument.isEndCard(summary)) {
+            throw new IllegalArgumentException(BUSINESS_RULE_INCOSISTENT_TASK_STATUS_ERROR_CODE);
+        }
+        workflowEngineOutputPort.signalProcessInstance(summary.getContainerId(), summary.getProcessInstanceId(), signalName, payload, tenantId);
+        reconcile(itemId, tenantId, itemCollection, nodes, actorProfileId);
+    }
+
+    /**
+     * Chiude l'item a processo concluso: scheda di fine con la policy del nodo End, esito finale.
+     * Condiviso da avanzamento, riconciliazione e callback di KIE.
+     */
+    private void closeItem(ObjectId itemId, String tenantId, String itemCollection, String containerId, Long processInstanceId,
+                           boolean processInstanceCompleted, List<SinergiaNode> zoonNodeDefinition, String assigneeProfileId,
+                           TaskSummaryDocument savedTask) {
+        // end node runtime (potrebbe essere empty in caso di ABORT)
+        Optional<org.kie.server.api.model.instance.NodeInstance> endInstOpt =
+                workflowEngineOutputPort.findCompletedEndNodeInstance(processInstanceId, tenantId);
+
+        // definizione statica dell’end (se disponibile)
+        Optional<org.kie.server.api.model.definition.NodeDefinition> endDefOpt = endInstOpt.isPresent()
+                ? workflowEngineOutputPort.findCompletedEndNodeDefinition(containerId, processInstanceId, tenantId)
+                : Optional.empty();
+
+
+        // La policy di un item chiuso è quella del nodo End di configurazione, mai quella
+        // dell'ultimo task. Senza nodo o senza policy la scheda resta senza policy: negata.
+        SinergiaNode policyNode = resolveTerminalPolicyNode(
+                zoonNodeDefinition, processInstanceCompleted, endDefOpt.orElse(null)).orElse(null);
+        if (policyNode == null || policyNode.getPolicyId() == null) {
+            log.warn("Item {}: nessuna policy End risolvibile (processo {}); l'item chiuso non sarà accessibile finché la configurazione non è corretta",
+                    itemId, processInstanceCompleted ? "Completed" : "Aborted");
+        }
+
+        savedTask.asEndCard(savedTask, processInstanceCompleted ? "Completed" : "Aborted", endInstOpt.orElse(null), endDefOpt.orElse(null), assigneeProfileId,
+                toPolicyHolder(policyNode));
+
+        mongoDbOutputPort.save(savedTask, tenantId, TASK_SUMMARY_COLLECTION_NAME);
+        mongoDbOutputPortItem.replaceFieldValue(
+                itemId, "taskSummary", savedTask, null, null, tenantId, itemCollection, assigneeProfileId
+        );
+
+        // Esito finale: nome del nodo End raggiunto, filtrabile come campo dell'item.
+        String outcomeName = endDefOpt.map(org.kie.server.api.model.definition.NodeDefinition::getName)
+                .filter(n -> !n.isBlank())
+                .orElse(processInstanceCompleted ? "Completed" : "Aborted");
+        mongoDbOutputPortItem.replaceFieldValue(
+                itemId, "data." + WORKFLOW_OUTCOME_FIELD, outcomeName, null, null, tenantId, itemCollection, assigneeProfileId
+        );
+
     }
 
     /**
