@@ -1,0 +1,1553 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="generator" content="Sinergia — generazione documentale da Markdown">
+<title>Analisi: elementi BPMN dell&#x27;editor e integrazione con Sinergia · Wiki Sinergia</title>
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light;--ink:#20344a;--accent:#24618b;--line:#dce5ec}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;background:#f3f6f9;color:var(--ink);font:16px/1.7 system-ui,sans-serif}
+a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:3px}
+a:focus-visible,summary:focus-visible{outline:3px solid #267ba8;outline-offset:4px}
+.skip{position:absolute;left:12px;top:-70px;background:white;padding:8px}.skip:focus{top:8px}
+header{background:#17364f;color:white;padding:22px 32px}header a{color:white}
+.brand{font-size:22px;font-weight:700;text-decoration:none}
+.edition{font-size:13px;opacity:.85;margin-left:16px}
+.layout{display:grid;grid-template-columns:280px minmax(0,1fr);max-width:1500px;margin:auto}
+aside{padding:28px 22px;border-right:1px solid var(--line)}
+aside details{position:sticky;top:24px}aside summary{cursor:pointer;font-weight:700}
+aside ul{padding:0;list-style:none;margin:12px 0}aside a{display:block;padding:7px 10px;
+line-height:1.4;font-size:14px;text-decoration:none;border-radius:5px}
+aside a[aria-current=page]{background:#e0ebf4;font-weight:700}
+main{min-width:0;background:white;margin:24px;padding:36px 44px;border-radius:8px}
+.format{font-size:13px;border-bottom:1px solid var(--line);padding-bottom:14px;color:#526a7d}
+.toc{background:#f3f7fb;padding:18px 24px;border-radius:6px;margin:24px 0}
+.toc summary{font-weight:700;cursor:pointer}.toc ul{margin:8px 0;padding-left:20px}
+h1{font-size:34px;line-height:1.25;margin:28px 0}h2{font-size:25px;line-height:1.4;
+margin-top:42px;border-top:1px solid var(--line);padding-top:24px}
+h3{font-size:20px;margin-top:30px}h4{font-size:17px}
+img{max-width:100%;height:auto}p,li,td,th{overflow-wrap:anywhere}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:20px 0}
+th,td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+th{background:#edf3f8}tr:nth-child(even){background:#fafcfe}
+.table-wrap{overflow-x:auto;margin:20px 0}.table-wrap table{margin:0;min-width:540px}
+code{font: .9em ui-monospace,Consolas,monospace;background:#edf2f6;padding:2px 5px}
+pre{background:#172c40;color:#eef4fa;padding:20px;border-radius:6px;overflow:auto;
+font-size:13px;line-height:1.6}pre code{background:none;padding:0;font-size:inherit}
+blockquote{border-left:4px solid var(--accent);margin:24px 0;padding:4px 20px;background:#f3f7fb}
+.diagram-source{font-size:13px;color:#526a7d;margin-bottom:-12px}
+footer{font-size:13px;color:#526a7d;border-top:1px solid var(--line);padding-top:20px;margin-top:40px}
+@media(max-width:850px){.layout{display:block}aside{border-right:0;border-bottom:1px solid var(--line)}
+aside details{position:static}main{margin:0;padding:24px}header{padding:18px 24px}
+.edition{display:block;margin:4px 0 0}h1{font-size:28px}.toc{padding:14px}}
+@media print{header,aside,.format,.toc,.skip{display:none}.layout{display:block}
+body,main{background:white;margin:0;padding:0}a{color:inherit}h2,h3{break-after:avoid}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f3f3;color:black}
+tr,img{break-inside:avoid}.table-wrap{overflow:visible}.table-wrap table{min-width:0}}
+</style>
+</head>
+<body>
+<a class="skip" href="#document-content">Salta al contenuto</a>
+<header><a class="brand" href="index.html">Sinergia · documentazione</a>
+<span class="edition">Edizione HTML · disponibile offline</span></header>
+<div class="layout">
+<aside><details open><summary>Capitoli e manuali</summary><nav aria-label="Documentazione"><ul><li><a href="index.html">Documentazione Sinergia</a></li>
+<li><a href="aggiornamento-codice-rocky.html">Aggiornamento dei servizi e delle interfacce Sinergia su Rocky</a></li>
+<li><a href="aggiornamento-rocky-build-e-schema.html">Aggiornamento di Sinergia su Rocky: build, schema e persistenza KIE</a></li>
+<li><a href="analisi-bpmn-integrazione-sinergia.html" aria-current="page">Analisi: elementi BPMN dell&#x27;editor e integrazione con Sinergia</a></li>
+<li><a href="api-esterna-autenticazione.html">API esterna: autenticazione locale</a></li>
+<li><a href="api-esterna-guida.html">Manuale dei servizi REST Sinergia</a></li>
+<li><a href="api-esterna-integrazioni-hl7.html">Credenziali di integrazione e HL7</a></li>
+<li><a href="api-esterna-limiti.html">Limiti ed errori dell&#x27;API esterna</a></li>
+<li><a href="api-esterna-percorso-operativo.html">Percorso operativo di integrazione esterna</a></li>
+<li><a href="architettura.html">Panoramica e architettura</a></li>
+<li><a href="backup-db-rocky-per-confronto.html">Backup MongoDB e PostgreSQL Rocky per il confronto con Replit</a></li>
+<li><a href="backup-replit-riavvio.html">Backup dei database Replit per il prossimo riavvio</a></li>
+<li><a href="cambio-tipo-base-entita.html">Cambio del tipo base di un’entità esistente</a></li>
+<li><a href="cataloghi-applicazioni-engine.html">Cataloghi e applicazioni sul nuovo engine</a></li>
+<li><a href="collaudo-ripristino-replit-rocky.html">Procedura di collaudo del trasferimento Replit → Rocky</a></li>
+<li><a href="componenti.html">Componenti e flussi</a></li>
+<li><a href="controllo-endpoint-migrazione.html">Controllo degli endpoint prima di trasferire i database</a></li>
+<li><a href="esportazione-db-rocky-verso-replit.html">Esportare MongoDB e PostgreSQL da Rocky verso Replit</a></li>
+<li><a href="eventi.html">Eventi e integrazioni</a></li>
+<li><a href="file-gridfs.html">File binari e GridFS</a></li>
+<li><a href="gitops.html">GitOps e gestione dei rilasci</a></li>
+<li><a href="identita-notifiche.html">Notifiche: identità del destinatario e collaudo</a></li>
+<li><a href="importazione-rocky-replit.html">Importazione dei dati Rocky nel runtime Replit</a></li>
+<li><a href="installazione-ambienti.html">Installazione e gestione degli ambienti</a></li>
+<li><a href="installazione-rocky-linux.html">Installazione Sinergia su Rocky Linux 10.1</a></li>
+<li><a href="manuale-admin-sinergia.html">Manuale completo Admin Sinergia</a></li>
+<li><a href="manuale-api-esterna-sinergia.html">Manuale API esterna Sinergia / CSA</a></li>
+<li><a href="manuale-notifiche.html">Manuale delle notifiche Sinergia</a></li>
+<li><a href="manuale-regole.html">Manuale delle regole Java</a></li>
+<li><a href="manuale-servizi-rest.html">Manuale dei servizi REST Sinergia</a></li>
+<li><a href="manuale-sinergiadk.html">Manuale completo di SinergiaSDK</a></li>
+<li><a href="manuale-workflow-sinergia.html">Creare e utilizzare un workflow</a></li>
+<li><a href="modello-entita.html">Modello delle entità</a></li>
+<li><a href="modello-runtime.html">Istanze, gerarchie e versioni</a></li>
+<li><a href="persistenza-kie.html">Persistenza delle istanze KIE (Replit)</a></li>
+<li><a href="persistenza.html">Persistenza e ricerca</a></li>
+<li><a href="prova-compatibilita-editor-bpmn.html">Prova di compatibilità dell&#x27;editor BPMN (Fase 0)</a></li>
+<li><a href="regole-progetto-rest-sinergiasdk.html">Regole REST di Progetto con SinergiaSDK</a></li>
+<li><a href="riferimenti-ricerca-filtri.html">Ricerca dei record collegabili (weakreference)</a></li>
+<li><a href="riparazione-permessi-aggiornamento-rocky.html">Riparazione dei permessi dopo l&#x27;aggiornamento del codice</a></li>
+<li><a href="ripristino-db-replit-rocky.html">Ripristino dei database Replit su Rocky</a></li>
+<li><a href="sicurezza-identita.html">Identità e sicurezza</a></li>
+<li><a href="sincronizzazione-eliminazione-entita.html">Eliminazione delle entità dal catalogo Client</a></li>
+<li><a href="storico-attivita.html">Storico delle attività</a></li>
+<li><a href="sviluppo-test.html">Sviluppo e test</a></li>
+<li><a href="test-di-regressione-11102026.html">Test di regressione — 11102026</a></li>
+<li><a href="valori-disponibili-client.html">Valori disponibili nelle tendine Client</a></li>
+<li><a href="verifica-installazione-rocky.html">Verifica e accesso all&#x27;installazione Rocky Linux</a></li>
+<li><a href="workflow.html">Workflow: servizi e configurazione</a></li></ul></nav></details></aside>
+<main id="document-content">
+<p class="format">Stesso contenuto della <a href="analisi-bpmn-integrazione-sinergia.md">versione Markdown</a>.
+HTML generato: aggiornare il Markdown e rigenerare entrambi i formati prima di pubblicare.</p>
+<details class="toc"><summary>In questa pagina</summary><ul><li><a href="#indice">Indice</a></li>
+<li><a href="#1-come-leggere-il-documento">1. Come leggere il documento</a></li>
+<li><a href="#grado-di-certezza">Grado di certezza</a></li>
+<li><a href="#livelli-di-complessità">Livelli di complessità</a></li>
+<li><a href="#2-sintesi">2. Sintesi</a></li>
+<li><a href="#risultato-principale">Risultato principale</a></li>
+<li><a href="#tabella-riassuntiva">Tabella riassuntiva</a></li>
+<li><a href="#3-come-funziona-oggi">3. Come funziona oggi</a></li>
+<li><a href="#31-modello-autorizzativo">3.1 Modello autorizzativo</a></li>
+<li><a href="#32-avvio-e-avanzamento">3.2 Avvio e avanzamento</a></li>
+<li><a href="#33-pacchetto-pubblicato">3.3 Pacchetto pubblicato</a></li>
+<li><a href="#34-confini-e-canali-esistenti">3.4 Confini e canali esistenti</a></li>
+<li><a href="#4-fondamenta-comuni-prerequisiti">4. Fondamenta comuni (prerequisiti)</a></li>
+<li><a href="#f1--correlazione-item--istanza--basso--medio">F1 — Correlazione item ↔ istanza — Basso / Medio</a></li>
+<li><a href="#f2--riallineamento-dello-stato--medio-riconciliazione--alto-eventi-da-kie">F2 — Riallineamento dello stato — Medio (riconciliazione) / Alto (eventi da KIE)</a></li>
+<li><a href="#f3--stato-di-workflow-multiplo--alto">F3 — Stato di workflow multiplo — Alto</a></li>
+<li><a href="#f4--servizi-governati-dentro-kie-work-item-handler--alto">F4 — Servizi governati dentro KIE (work item handler) — Alto</a></li>
+<li><a href="#f5--canale-autenticato-kie--engine--alto">F5 — Canale autenticato KIE → engine — Alto</a></li>
+<li><a href="#f6--policy-per-nodo-generalizzata--medio">F6 — Policy per nodo generalizzata — Medio</a></li>
+<li><a href="#f7--confine-esterno-con-sinergia-api--alto">F7 — Confine esterno con sinergia-api — Alto</a></li>
+<li><a href="#5-attività-task">5. Attività (task)</a></li>
+<li><a href="#51-user-task">5.1 User task</a></li>
+<li><a href="#52-business-rule-task">5.2 Business Rule task</a></li>
+<li><a href="#53-script-task">5.3 Script task</a></li>
+<li><a href="#54-service-task-scheda-ingranaggi">5.4 Service task (scheda ingranaggi)</a></li>
+<li><a href="#55-task-personalizzati-scheda-cubo">5.5 Task personalizzati (scheda cubo)</a></li>
+<li><a href="#56-send-task-receive-task-manual-task">5.6 Send task, Receive task, Manual task</a></li>
+<li><a href="#6-eventi-di-inizio">6. Eventi di inizio</a></li>
+<li><a href="#7-eventi-intermedi">7. Eventi intermedi</a></li>
+<li><a href="#71-problema-comune-delle-attese">7.1 Problema comune delle attese</a></li>
+<li><a href="#72-eventi-in-attesa-catch">7.2 Eventi in attesa (catch)</a></li>
+<li><a href="#73-eventi-di-invio-throw">7.3 Eventi di invio (throw)</a></li>
+<li><a href="#8-eventi-di-fine">8. Eventi di fine</a></li>
+<li><a href="#9-sottoprocessi">9. Sottoprocessi</a></li>
+<li><a href="#91-incorporato-embedded">9.1 Incorporato (embedded)</a></li>
+<li><a href="#92-riutilizzabile-call-activity">9.2 Riutilizzabile (call activity)</a></li>
+<li><a href="#93-sottoprocesso-evento">9.3 Sottoprocesso evento</a></li>
+<li><a href="#94-ad-hoc">9.4 Ad hoc</a></li>
+<li><a href="#95-istanza-multipla">9.5 Istanza multipla</a></li>
+<li><a href="#10-gateway">10. Gateway</a></li>
+<li><a href="#11-contenitore-milestone-dati-e-artefatti">11. Contenitore, Milestone, dati e artefatti</a></li>
+<li><a href="#111-contenitore-corsia">11.1 Contenitore (corsia)</a></li>
+<li><a href="#112-milestone">11.2 Milestone</a></li>
+<li><a href="#113-oggetto-dati">11.3 Oggetto dati</a></li>
+<li><a href="#114-annotazione-e-gruppo">11.4 Annotazione e gruppo</a></li>
+<li><a href="#12-percorso-di-realizzazione-proposto">12. Percorso di realizzazione proposto</a></li>
+<li><a href="#13-rischi-trasversali-e-decisioni-aperte">13. Rischi trasversali e decisioni aperte</a></li>
+<li><a href="#rischi">Rischi</a></li>
+<li><a href="#decisioni-da-prendere">Decisioni da prendere</a></li>
+<li><a href="#14-fonti-verificate">14. Fonti verificate</a></li></ul></details>
+<article><h1 id="analisi-elementi-bpmn-delleditor-e-integrazione-con-sinergia">Analisi: elementi BPMN dell'editor e integrazione con Sinergia</h1>
+<p>Documento di analisi e proposta. <strong>Nessuna modifica al codice è stata fatta.</strong>
+Copre tutti gli elementi della palette dell'editor BPMN dell'Admin
+(<code>/bpmn-processes</code>, editor standalone kie-editors 10.1.0, motore jBPM 7.74) e
+per ciascuno indica come potrebbe collegarsi alle funzioni di Sinergia: entità,
+item, regole, organigramma, policy/ACE, Job, azioni, notifiche, email e API
+esterna.</p>
+<p>Premesse fissate con l'utente:</p>
+<ul>
+<li>un workflow vive dentro un'istanza (item) di un'entità;</li>
+<li>oggi solo lo <strong>User task</strong> è collegabile a una policy, tramite
+  l'assegnazione fatta nella configurazione dell'entità;</li>
+<li><code>sinergia-api</code> è il <strong>confine verso l'esterno</strong>: tutto ciò che entra da
+  sistemi esterni o esce verso di essi passa da lì, come canale non fidato.</li>
+</ul>
+<h2 id="indice">Indice</h2>
+<ol>
+<li><a href="#come-leggere-il-documento">Come leggere il documento</a></li>
+<li><a href="#sintesi">Sintesi</a></li>
+<li><a href="#come-funziona-oggi">Come funziona oggi</a></li>
+<li><a href="#fondamenta-comuni-prerequisiti">Fondamenta comuni (prerequisiti)</a></li>
+<li><a href="#attivita-task">Attività (task)</a></li>
+<li><a href="#eventi-di-inizio">Eventi di inizio</a></li>
+<li><a href="#eventi-intermedi">Eventi intermedi</a></li>
+<li><a href="#eventi-di-fine">Eventi di fine</a></li>
+<li><a href="#sottoprocessi">Sottoprocessi</a></li>
+<li><a href="#gateway">Gateway</a></li>
+<li><a href="#contenitore-milestone-dati-e-artefatti">Contenitore, Milestone, dati e artefatti</a></li>
+<li><a href="#percorso-di-realizzazione-proposto">Percorso di realizzazione proposto</a></li>
+<li><a href="#rischi-trasversali-e-decisioni-aperte">Rischi trasversali e decisioni aperte</a></li>
+<li><a href="#fonti-verificate">Fonti verificate</a></li>
+</ol>
+<p><a id="come-leggere-il-documento"></a></p>
+<h2 id="1-come-leggere-il-documento">1. Come leggere il documento</h2>
+<h3 id="grado-di-certezza">Grado di certezza</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Etichetta</th>
+<th>Significato</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>[Codice]</strong></td>
+<td>Ricavato leggendo i sorgenti attuali. Non è una prova di esecuzione.</td>
+</tr>
+<tr>
+<td><strong>[Prova KIE]</strong></td>
+<td>Eseguito davvero su KIE 7.74 durante la prova di compatibilità (vedi <a href="prova-compatibilita-editor-bpmn.html">Prova di compatibilità</a>).</td>
+</tr>
+<tr>
+<td><strong>[Ipotesi]</strong></td>
+<td>Deduzione da verificare prima di progettare.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="livelli-di-complessità">Livelli di complessità</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Livello</th>
+<th>Cosa implica</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Basso</strong></td>
+<td>Un solo componente (Admin <em>oppure</em> engine), nessun nuovo contratto fra servizi, nessun cambio del modello dati. Validazioni, messaggi, documentazione, piccole estensioni della configurazione.</td>
+</tr>
+<tr>
+<td><strong>Medio</strong></td>
+<td>Engine <strong>e</strong> Admin/Client, un nuovo contratto interno o una nuova operazione dello SDK, eventualmente un campo nuovo sul modello. Nessun codice installato dentro KIE.</td>
+</tr>
+<tr>
+<td><strong>Alto</strong></td>
+<td>Codice o configurazione dentro KIE (work item handler, listener, descriptor), comunicazione asincrona KIE → engine, cambio del modello dello stato del workflow sull'item, nuove superfici esposte su <code>sinergia-api</code>, oppure migrazione di dati/istanze esistenti.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Le stime sono relative fra loro: indicano quanto lavoro e quanto rischio serve
+rispetto agli altri elementi, non giorni-persona.</p>
+<p><a id="sintesi"></a></p>
+<h2 id="2-sintesi">2. Sintesi</h2>
+<h3 id="risultato-principale">Risultato principale</h3>
+<p>La maggior parte degli elementi BPMN <strong>non è limitata dal motore KIE</strong> ma dal
+modo in cui Sinergia segue il processo. Oggi Sinergia:</p>
+<ul>
+<li>avvia l'istanza senza dirle a quale item appartiene;</li>
+<li>scopre dove si trova il processo solo quando qualcuno esegue un <code>signal</code>;</li>
+<li>tiene traccia di <strong>un solo</strong> task umano pronto per item;</li>
+<li>non riceve nulla da KIE quando il processo avanza da solo (timer, segnali,
+  errori, rami paralleli).</li>
+</ul>
+<p>Per questo anche elementi già ammessi dalla pubblicazione (timer, segnali,
+gateway parallelo, call activity, multi-istanza) possono lasciare l'item in uno
+stato che non corrisponde a quello di KIE. Prima di aggiungere elementi nuovi
+servono alcune <strong>fondamenta comuni</strong> (<a href="#fondamenta-comuni-prerequisiti">sezione 4</a>).</p>
+<h3 id="tabella-riassuntiva">Tabella riassuntiva</h3>
+<p>Stato pubblicazione = esito del controllo <code>BpmnElementPolicy</code> prima del deploy.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Elemento</th>
+<th>Stato pubblicazione</th>
+<th>Funziona davvero con Sinergia oggi</th>
+<th>Proposta in breve</th>
+<th>Complessità</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>User task</td>
+<td>Ammesso</td>
+<td>Sì (sequenziale)</td>
+<td>Notifica all'ingresso, assegnatario dall'organigramma, scadenze</td>
+<td>Basso → Medio</td>
+</tr>
+<tr>
+<td>Business rule task</td>
+<td>Ammesso</td>
+<td><strong>No</strong>: il KJAR non contiene regole, il nodo non fa nulla [Ipotesi]</td>
+<td>Avviso in pubblicazione; poi task "Regola Sinergia"</td>
+<td>Basso (avviso) / Alto (esecuzione)</td>
+</tr>
+<tr>
+<td>Script task</td>
+<td>Ammesso</td>
+<td>Sì, ma isolato da Sinergia</td>
+<td>Solo calcolo su variabili; vietare I/O</td>
+<td>Basso / Medio</td>
+</tr>
+<tr>
+<td>Service task (ingranaggi)</td>
+<td>Bloccato</td>
+<td>No</td>
+<td>Catalogo di servizi Sinergia governati</td>
+<td>Alto</td>
+</tr>
+<tr>
+<td>Task personalizzati (cubo: Email, Log, Rest, WebService)</td>
+<td>Bloccati</td>
+<td>No</td>
+<td>Email → communicator, Log → storico item, Rest/WebService → uscita da <code>sinergia-api</code></td>
+<td>Alto</td>
+</tr>
+<tr>
+<td>Inizio semplice</td>
+<td>Ammesso</td>
+<td>Sì (creazione item)</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Inizio messaggio</td>
+<td>Bloccato</td>
+<td>No</td>
+<td>Creazione item da sistema esterno via <code>sinergia-api</code></td>
+<td>Medio (senza BPMN) / Alto (con BPMN)</td>
+</tr>
+<tr>
+<td>Inizio segnale</td>
+<td>Bloccato</td>
+<td>No</td>
+<td>Sconsigliato: istanza senza item</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Inizio timer</td>
+<td>Bloccato</td>
+<td>No</td>
+<td>Pianificazione Sinergia che crea item</td>
+<td>Alto</td>
+</tr>
+<tr>
+<td>Inizio errore / escalation / compensazione</td>
+<td>Bloccati</td>
+<td>No</td>
+<td>Solo dentro sottoprocesso evento</td>
+<td>vedi sottoprocessi</td>
+</tr>
+<tr>
+<td>Inizio condizionale</td>
+<td>Bloccato</td>
+<td>No</td>
+<td>Sostituire con regola al salvataggio + segnale</td>
+<td>Alto</td>
+</tr>
+<tr>
+<td>Intermedio timer (attesa e bordo)</td>
+<td>Ammesso</td>
+<td><strong>Parziale</strong>: KIE avanza, l'item non lo sa</td>
+<td>Riallineamento stato + scadenze</td>
+<td>Medio → Alto</td>
+</tr>
+<tr>
+<td>Intermedio messaggio (attesa)</td>
+<td>Bloccato</td>
+<td>No</td>
+<td>Messaggio esterno all'item via <code>sinergia-api</code></td>
+<td>Alto</td>
+</tr>
+<tr>
+<td>Intermedio segnale (attesa / invio)</td>
+<td>Ammesso</td>
+<td><strong>Parziale</strong>: nessun modo Sinergia di inviarlo</td>
+<td><code>sdk.sendSignal</code>, azione "Invia segnale"</td>
+<td>Medio</td>
+</tr>
+<tr>
+<td>Collegamento (link)</td>
+<td>Bloccato</td>
+<td>—</td>
+<td>Solo grafico; ammettere se KIE 7.74 lo esegue</td>
+<td>Basso</td>
+</tr>
+<tr>
+<td>Errore (bordo / fine)</td>
+<td>Ammesso</td>
+<td>Parziale</td>
+<td>Errori delle regole/servizi → codici BPMN</td>
+<td>Medio</td>
+</tr>
+<tr>
+<td>Escalation</td>
+<td>Bloccato</td>
+<td>No</td>
+<td>Escalation = notifica al responsabile dell'organigramma</td>
+<td>Medio → Alto</td>
+</tr>
+<tr>
+<td>Compensazione</td>
+<td>Bloccato</td>
+<td>No</td>
+<td>Regole di annullamento</td>
+<td>Alto (bassa priorità)</td>
+</tr>
+<tr>
+<td>Condizionale (attesa)</td>
+<td>Bloccato</td>
+<td>No</td>
+<td>Sostituire con segnale</td>
+<td>Alto</td>
+</tr>
+<tr>
+<td>Fine semplice / terminazione</td>
+<td>Ammessi</td>
+<td>Sì, con un difetto sulla policy finale [Codice]</td>
+<td>Policy ed esito finali</td>
+<td>Basso → Medio</td>
+</tr>
+<tr>
+<td>Fine segnale / messaggio / escalation / compensazione</td>
+<td>Segnale ammesso, gli altri bloccati</td>
+<td>Parziale</td>
+<td>Come gli eventi di invio</td>
+<td>Medio → Alto</td>
+</tr>
+<tr>
+<td>Sottoprocesso incorporato</td>
+<td>Ammesso</td>
+<td>Probabile sì [Ipotesi]</td>
+<td>Raggruppare fasi; verificare policy dei nodi interni</td>
+<td>Basso</td>
+</tr>
+<tr>
+<td>Sottoprocesso riutilizzabile (call activity)</td>
+<td>Ammesso</td>
+<td><strong>Rischio</strong>: task del processo figlio invisibili</td>
+<td>Processo figlio su item figlio</td>
+<td>Alto</td>
+</tr>
+<tr>
+<td>Sottoprocesso evento</td>
+<td>Ammesso (timer/segnale/errore)</td>
+<td>Parziale</td>
+<td>"Annulla pratica", scadenza globale</td>
+<td>Medio</td>
+</tr>
+<tr>
+<td>Sottoprocesso ad hoc</td>
+<td>Bloccato</td>
+<td>No</td>
+<td>Già coperto da azioni e Job</td>
+<td>Sconsigliato</td>
+</tr>
+<tr>
+<td>Istanza multipla</td>
+<td>Ammesso (su sottoprocesso)</td>
+<td><strong>Rischio</strong>: più task contemporanei</td>
+<td>Revisione parallela da gruppo dell'organigramma</td>
+<td>Alto (parallela) / Medio (sequenziale)</td>
+</tr>
+<tr>
+<td>Gateway esclusivo</td>
+<td>Ammesso</td>
+<td>Sì, con variabili da <code>signal</code></td>
+<td>Esito dell'azione → variabile</td>
+<td>Basso</td>
+</tr>
+<tr>
+<td>Gateway parallelo</td>
+<td>Ammesso</td>
+<td><strong>Rischio</strong>: solo il primo task è seguito</td>
+<td>Più task attivi per item</td>
+<td>Alto</td>
+</tr>
+<tr>
+<td>Gateway inclusivo / complesso</td>
+<td>Bloccati</td>
+<td>No (deploy fallito in prova)</td>
+<td>Sconsigliati</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Gateway basato su eventi</td>
+<td>Bloccato</td>
+<td>No</td>
+<td>"Risposta o scadenza"</td>
+<td>Alto</td>
+</tr>
+<tr>
+<td>Contenitore (corsia)</td>
+<td>Grafico</td>
+<td>Nessun effetto</td>
+<td>Corsia = unità dell'organigramma, policy suggerita</td>
+<td>Basso → Medio</td>
+</tr>
+<tr>
+<td>Milestone</td>
+<td>Bloccato (task personalizzato)</td>
+<td>No</td>
+<td>Traguardo visibile sull'item</td>
+<td>Medio</td>
+</tr>
+<tr>
+<td>Oggetto dati</td>
+<td>Grafico / variabile</td>
+<td>Nessun legame con l'item</td>
+<td>Variabile ↔ proprietà dell'entità</td>
+<td>Medio</td>
+</tr>
+<tr>
+<td>Annotazione, gruppo</td>
+<td>Grafici</td>
+<td>Nessun effetto</td>
+<td>Documentazione nell'Admin</td>
+<td>Basso</td>
+</tr>
+</tbody>
+</table></div>
+<p><a id="come-funziona-oggi"></a></p>
+<h2 id="3-come-funziona-oggi">3. Come funziona oggi</h2>
+<p>Questa sezione riassume i fatti su cui si basa tutta l'analisi.</p>
+<h3 id="31-modello-autorizzativo">3.1 Modello autorizzativo</h3>
+<p>Nodo del workflow → Policy → ACE → Job → (permessi + azioni). Il Job <strong>non</strong> è
+un'attività pianificata. Le azioni sono Salva, Elimina e Custom (Custom esegue
+una regola Java Janino). Fonte: <a href="manuale-workflow-sinergia.html">Manuale workflow</a>,
+<a href="manuale-regole.html">Regole</a>.</p>
+<ul>
+<li><strong>[Codice]</strong> L'ACE individua chi è abilitato con questi tipi di principal:
+  <code>EVERYONE</code>, <code>APPLICATION_ROLE</code>, <code>GROUP</code>, <code>ROLE</code>, <code>GENERIC_PRINCIPAL</code>; la
+  sorgente può essere <code>LIST</code>, <code>ROLE</code>, <code>PROFILE</code>, <code>RULE</code>, <code>COMPONENT</code>. È qui
+  che l'<strong>organigramma</strong> (gruppi, ruoli, profili) entra nel workflow.</li>
+<li><strong>[Codice]</strong> L'Admin, in "Gestione dei nodi del Workflow", mostra un
+  selettore di policy ed etichette per <strong>ogni</strong> nodo restituito da KIE, di
+  qualunque tipo (gateway, script, eventi compresi).</li>
+<li><strong>[Codice]</strong> A runtime però la policy viene letta solo da:</li>
+<li>il nodo del task umano corrente salvato nell'item, dentro <code>taskSummary</code>;</li>
+<li>il nodo di tipo <code>StartNode</code>, per item nuovi o item senza stato di workflow.
+  Le policy assegnate a gateway, script ed eventi intermedi non hanno effetto.</li>
+<li><strong>[Codice] Difetto rilevato sulla fine.</strong> Quando il processo termina, la
+  "scheda di fine" (<code>TaskSummaryDocument.asEndCard</code>) riusa il nodo salvato
+  del task precedente e cambia solo tipo, etichetta e <code>uniqueId</code>. Il
+  <code>policyId</code> resta quello dell'<strong>ultimo task umano</strong>. La policy configurata
+  sul nodo di fine non viene applicata. Da confermare con una prova reale.</li>
+</ul>
+<h3 id="32-avvio-e-avanzamento">3.2 Avvio e avanzamento</h3>
+<ul>
+<li><strong>[Codice]</strong> La creazione di un item (<code>sdk.save</code> su item nuovo o creazione
+  dal Client) <strong>salva prima l'item su MongoDB</strong> e poi avvia il processo.</li>
+<li><strong>[Codice]</strong> L'avvio chiama <code>startProcess(containerId, processId)</code> <strong>senza
+  variabili</strong>: KIE non conosce l'id dell'item, l'entità, la collection né il
+  tenant applicativo.</li>
+<li><strong>[Codice]</strong> Dopo l'avvio Sinergia cerca i task in stato <code>Ready</code> e prende il
+  <strong>primo</strong> (<code>readyTasks.get(0)</code>). Se non ce n'è nessuno, la creazione fallisce
+  con "Nessun task pronto trovato". L'item però è già stato salvato.</li>
+<li><strong>[Codice]</strong> <code>signal</code> completa il task corrente (assegna se serve, avvia,
+  completa con i parametri passati) usando un utente tecnico KIE, poi legge di
+  nuovo i task pronti. Se il processo non è finito e non ci sono task pronti,
+  restituisce errore <strong>dopo</strong> che KIE ha già completato il task.</li>
+<li><strong>[Codice]</strong> I parametri di <code>signal</code> diventano l'output del task, mappato nel
+  BPMN sulle variabili di processo. È l'unico canale dati Sinergia → processo.</li>
+<li><strong>[Codice]</strong> Nell'engine non esistono attività pianificate (<code>@Scheduled</code>) né
+  endpoint chiamati da KIE: lo stato dell'item si aggiorna solo durante
+  creazione, <code>signal</code> e <code>assignTask</code>.</li>
+<li><strong>[Codice]</strong> Attori e gruppi scritti nello User task del BPMN non decidono
+  chi può agire in Sinergia: il task viene preso in carico in KIE da un utente
+  tecnico e l'accesso è deciso dalla policy del nodo. In pubblicazione un User
+  task senza attore o gruppo dà solo un avviso.</li>
+</ul>
+<h3 id="33-pacchetto-pubblicato">3.3 Pacchetto pubblicato</h3>
+<ul>
+<li><strong>[Codice]</strong> Ogni versione pubblicata è un KJAR con <strong>un solo</strong> BPMN,
+  <code>kmodule.xml</code>, POM e immagine. Niente regole DRL/DMN, niente
+  <code>kie-deployment-descriptor.xml</code> (rifiutato in costruzione).</li>
+<li><strong>[Prova KIE]</strong> Senza descriptor il deploy riesce anche con elementi privi di
+  handler, ma l'avvio dell'istanza fallisce con HTTP 500. Per questo
+  <code>BpmnElementPolicy</code> blocca service task, task personalizzati, send/receive/
+  manual task, ad hoc, transazioni, gateway inclusivo/basato su eventi/complesso
+  e le definizioni di evento messaggio, escalation, compensazione,
+  condizionale, link e annullamento.</li>
+<li><strong>[Codice]</strong> L'avvio di prova dalla pagina dei processi esegue davvero gli
+  script raggiungibili prima del primo stato di attesa (avviso
+  <code>RUNS_DURING_TEST_START</code>).</li>
+<li><strong>[Codice]</strong> Il client KIE è configurato per tenant (URL e credenziali), ma
+  più tenant possono puntare allo stesso server KIE.</li>
+</ul>
+<h3 id="34-confini-e-canali-esistenti">3.4 Confini e canali esistenti</h3>
+<ul>
+<li><code>sinergia-api</code> espone login, item (lettura, creazione, azioni, note,
+  allegati, tag, asset), ricerca, regole (<code>POST /users/profiles/items/rules/</code>),
+  notifiche e HL7 via REST (JWT o <code>X-API-Key</code>). Lo stato del workflow si legge
+  con <code>GET /users/profiles/items/workflow/</code>. Non esiste un'operazione per
+  inviare un evento a un processo.</li>
+<li>Notifiche interne: engine → core → user-manager (<code>sdk.notify</code>,
+  <code>sdk.notifyLinkItem</code>). Email: engine → communicator → SMTP
+  (<code>sdk.sendMailTemplate</code> e simili), con coda e invio pianificato nel
+  communicator.</li>
+<li>Le regole Janino possono già fare chiamate HTTP in uscita (esempio
+  <code>esempi-regole/ProgettoInviaDatiRest.java</code>). È un'uscita verso l'esterno
+  che <strong>non</strong> passa da <code>sinergia-api</code>.</li>
+<li><strong>[Codice]</strong> Nell'engine il percorso <code>/ws-impl/**</code> è accessibile senza
+  autenticazione. Non va usato come canale di ritorno da KIE.</li>
+</ul>
+<p><a id="fondamenta-comuni-prerequisiti"></a></p>
+<h2 id="4-fondamenta-comuni-prerequisiti">4. Fondamenta comuni (prerequisiti)</h2>
+<p>Quasi tutte le proposte delle sezioni successive dipendono da queste
+fondamenta. Sono numerate F1–F7 e richiamate nel resto del documento.</p>
+<h3 id="f1--correlazione-item--istanza--basso--medio">F1 — Correlazione item ↔ istanza — <strong>Basso / Medio</strong></h3>
+<p><strong>Problema.</strong> KIE non sa a quale item appartiene un'istanza.</p>
+<p><strong>Proposta.</strong> All'avvio passare variabili di processo riservate e in sola
+lettura per convenzione: <code>sinergiaItemId</code> (hex completo dell'ObjectId),
+<code>sinergiaEntityName</code>, <code>sinergiaCollection</code>, <code>sinergiaTenantId</code>. Indicizzare
+sull'item <code>processInstanceId</code> + <code>containerId</code> (già presenti nel task summary)
+per trovare l'item partendo da un'istanza.</p>
+<p><strong>Traccia.</strong> <code>startProcessInstance</code> con mappa di variabili; il BPMN deve
+dichiararle (l'Admin può aggiungerle automaticamente in creazione bozza, o il
+server segnalarne l'assenza come avviso). Ricerca inversa: le collection sono
+per entità, quindi serve l'entità oppure un indice di correlazione separato
+(collection <code>workflowCorrelation</code> per tenant).</p>
+<p><strong>Rischi.</strong> Mai fidarsi delle variabili per l'autorizzazione: servono solo a
+ritrovare l'item; l'identità resta decisa da Sinergia. ObjectId sempre come
+hex ai confini.</p>
+<h3 id="f2--riallineamento-dello-stato--medio-riconciliazione--alto-eventi-da-kie">F2 — Riallineamento dello stato — <strong>Medio (riconciliazione) / Alto (eventi da KIE)</strong></h3>
+<p><strong>Problema.</strong> Timer, segnali, errori e rami paralleli fanno avanzare KIE senza
+che l'item lo sappia.</p>
+<p><strong>Opzioni.</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Opzione</th>
+<th>Come</th>
+<th>Complessità</th>
+<th>Note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A. Riconciliazione alla lettura</td>
+<td>Quando si apre o si cerca un item con istanza attiva, l'engine rilegge da KIE i nodi attivi e aggiorna <code>taskSummary</code> se diverso</td>
+<td>Medio</td>
+<td>Semplice; costo di una chiamata KIE per apertura; non genera notifiche tempestive</td>
+</tr>
+<tr>
+<td>B. Riconciliazione periodica</td>
+<td>Attività pianificata nell'engine che, per tenant, confronta istanze attive e item</td>
+<td>Medio</td>
+<td>Ritardo pari al periodo; da coordinare con più istanze dell'engine</td>
+</tr>
+<tr>
+<td>C. Eventi da KIE</td>
+<td><code>ProcessEventListener</code> installato in KIE che chiama l'engine su F5 a ogni ingresso/uscita di nodo</td>
+<td>Alto</td>
+<td>Tempestivo; codice dentro KIE, descriptor, autenticazione, ritentativi</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Raccomandazione.</strong> A subito (rende affidabile la visualizzazione), C quando
+servono notifiche o automatismi all'ingresso dei nodi. B solo se C non è
+possibile.</p>
+<h3 id="f3--stato-di-workflow-multiplo--alto">F3 — Stato di workflow multiplo — <strong>Alto</strong></h3>
+<p><strong>Problema.</strong> L'item ha un solo <code>taskSummary</code>. Gateway paralleli,
+multi-istanza e call activity producono più nodi attivi contemporaneamente.</p>
+<p><strong>Proposta.</strong> Aggiungere all'item una lista di "punti attivi" (task umani e
+attese non umane: timer, segnale, messaggio), ognuno con nodo, policy, stato e
+assegnatario. Le autorizzazioni diventano: unione dei permessi delle policy dei
+punti attivi <strong>a cui l'utente partecipa</strong>, e <code>signal</code> deve indicare quale task
+completa. Il <code>taskSummary</code> attuale resta come "punto principale" per
+compatibilità con Client, ricerca (<code>workflow_ended</code>) e API.</p>
+<p><strong>Rischi.</strong> Cambio del modello dati con migrazione, filtri di ricerca da
+rivedere, regole esistenti che leggono <code>taskSummary</code>. L'unione dei permessi va
+progettata con attenzione: non deve dare a chi lavora su un ramo i permessi di
+un altro ramo.</p>
+<h3 id="f4--servizi-governati-dentro-kie-work-item-handler--alto">F4 — Servizi governati dentro KIE (work item handler) — <strong>Alto</strong></h3>
+<p><strong>Problema.</strong> Service task e task personalizzati richiedono handler; oggi il
+descriptor è vietato per evitare codice arbitrario.</p>
+<p><strong>Proposta.</strong> Un piccolo catalogo di handler <strong>scritti e firmati da Sinergia</strong>,
+installati sul server KIE una volta sola e abilitati nel KJAR da un descriptor
+<strong>generato dal server</strong> (mai caricato dall'utente). Ogni handler non fa lavoro
+applicativo: chiama l'engine su F5 e completa il work item con la risposta.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Handler</th>
+<th>Effetto in Sinergia</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SinergiaRule</code></td>
+<td>Esegue una regola del tenant per nome, con item e variabili di input</td>
+</tr>
+<tr>
+<td><code>SinergiaNotify</code></td>
+<td>Notifica interna a profili risolti dall'organigramma</td>
+</tr>
+<tr>
+<td><code>SinergiaEmail</code></td>
+<td>Email con template tramite communicator</td>
+</tr>
+<tr>
+<td><code>SinergiaUpdateItem</code></td>
+<td>Aggiorna proprietà dell'item (solo quelle dichiarate)</td>
+</tr>
+<tr>
+<td><code>SinergiaHistory</code></td>
+<td>Scrive una voce nello storico dell'item (sostituisce "Log")</td>
+</tr>
+<tr>
+<td><code>SinergiaOutbound</code></td>
+<td>Chiamata verso l'esterno tramite connettore di <code>sinergia-api</code> (F7)</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>BpmnElementPolicy</code> ammetterebbe <code>task</code>/<code>serviceTask</code> solo se il nome
+dell'handler è nel catalogo e i parametri obbligatori sono presenti.</p>
+<p><strong>Rischi.</strong> Esecuzione sincrona dentro la transazione KIE: un handler lento
+blocca l'istanza. Usare completamento asincrono (l'handler registra la
+richiesta, l'engine completa il work item quando ha finito). Idempotenza con
+chiave <code>workItemId</code>. L'avvio di prova non deve eseguire handler con effetti
+(modalità simulata).</p>
+<h3 id="f5--canale-autenticato-kie--engine--alto">F5 — Canale autenticato KIE → engine — <strong>Alto</strong></h3>
+<p><strong>Problema.</strong> Handler e listener devono chiamare l'engine; <code>/ws-impl/**</code> oggi
+non è autenticato.</p>
+<p><strong>Proposta.</strong> Endpoint interno dedicato (es. <code>/internal/workflow/callback</code>)
+con credenziale tecnica per tenant e verifica che il tenant dichiarato
+coincida con il container chiamante. L'identità applicativa dell'operazione
+(chi "agisce") è un profilo tecnico di sistema configurato per entità o per
+processo, non l'utente dell'ultimo <code>signal</code>.</p>
+<p><strong>Rischi.</strong> Credenziali nel server KIE da gestire come segreti; ripetizioni
+in caso di errore di rete; ordine degli eventi.</p>
+<h3 id="f6--policy-per-nodo-generalizzata--medio">F6 — Policy per nodo generalizzata — <strong>Medio</strong></h3>
+<p><strong>Proposta.</strong></p>
+<ol>
+<li>Correggere la scheda di fine: applicare la policy del nodo di fine
+   raggiunto (o una "policy di chiusura" dell'entità), non quella dell'ultimo
+   task. Complessità <strong>Basso</strong>, ma cambia i permessi degli item già chiusi:
+   serve una decisione su quelli esistenti.</li>
+<li>Nell'Admin mostrare il selettore di policy solo sui nodi dove ha effetto
+   (inizio, task umani, fine e, dopo F2/F3, attese non umane), con una nota
+   per gli altri. <strong>Basso</strong>.</li>
+<li>Dopo F2/F3: policy per le attese non umane (cosa si può fare mentre il
+   processo aspetta un timer o una risposta esterna). <strong>Medio</strong>.</li>
+</ol>
+<h3 id="f7--confine-esterno-con-sinergia-api--alto">F7 — Confine esterno con <code>sinergia-api</code> — <strong>Alto</strong></h3>
+<p><strong>Ingresso.</strong> Nuova operazione su <code>sinergia-api</code>, ad esempio
+<code>POST /users/profiles/items/workflow/events/</code>, con item, nome evento
+(messaggio o segnale) e dati. Controlli: JWT o <code>X-API-Key</code> con permesso
+esplicito per evento ed entità; il nome evento deve essere fra quelli che il
+nodo attivo dell'item sta aspettando; dimensione e schema dei dati limitati;
+chiave di idempotenza obbligatoria; esito distinto (accettato / non in attesa /
+già ricevuto).</p>
+<p><strong>Uscita.</strong> Decisione da prendere (vedi <a href="#rischi-trasversali-e-decisioni-aperte">sezione 13</a>):
+se <code>sinergia-api</code> è il confine anche in uscita, servono "connettori" dichiarati
+in configurazione (URL di destinazione in allow-list, credenziali come
+segreti, tempi massimi, registro delle chiamate). Gli handler F4 e le regole
+chiamerebbero il connettore per nome, non un URL libero.</p>
+<p><a id="attivita-task"></a></p>
+<h2 id="5-attività-task">5. Attività (task)</h2>
+<h3 id="51-user-task">5.1 User task</h3>
+<p><strong>BPMN.</strong> Lavoro svolto da una persona; il processo aspetta il completamento.</p>
+<p><strong>Oggi.</strong> Ammesso e funzionante per processi sequenziali. Policy del nodo →
+ACE → Job: decide chi vede l'item, quali campi può modificare e quali azioni
+può eseguire. Completamento con <code>signal</code> (da azione o regola).</p>
+<p><strong>Proposte.</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Proposta</th>
+<th>Collegamento Sinergia</th>
+<th>Complessità</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>U1</td>
+<td>Notifica all'ingresso nel task</td>
+<td>Quando <code>signal</code> produce un nuovo task pronto, l'engine notifica i profili che la policy del nodo abilita (ACE risolte sull'organigramma)</td>
+<td>Basso / Medio</td>
+</tr>
+<tr>
+<td>U2</td>
+<td>Assegnatario esplicito dall'organigramma</td>
+<td>Proprietà "assegnatario" sul nodo (gruppo, ruolo, profilo o regola <code>principal</code>), usata da <code>assignTask</code> automatico; visibile come "in carico a" nel Client</td>
+<td>Medio</td>
+</tr>
+<tr>
+<td>U3</td>
+<td>Scadenza del task</td>
+<td>Timer di bordo non interrompente → notifica/email; interrompente → passaggio di fase. Richiede F2</td>
+<td>Medio (non interrompente con F2-A) / Alto (con F2-C)</td>
+</tr>
+<tr>
+<td>U4</td>
+<td>Esito come variabile</td>
+<td>Parametro configurabile per azione ("esito = APPROVATO") passato a <code>signal</code> e usato dai gateway</td>
+<td>Basso</td>
+</tr>
+<tr>
+<td>U5</td>
+<td>Più task contemporanei</td>
+<td>Rami paralleli e multi-istanza</td>
+<td>Alto (F3)</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Rischi.</strong> U1 deve calcolare i destinatari con le stesse regole delle ACE
+(incluse sorgenti <code>RULE</code>) senza duplicare la logica. U2 non deve diventare un
+secondo canale autorizzativo: l'assegnatario indica chi lavora, la policy
+resta chi può.</p>
+<h3 id="52-business-rule-task">5.2 Business Rule task</h3>
+<p><strong>BPMN.</strong> Esegue regole (in jBPM: un gruppo di regole DRL o una decisione DMN
+contenuti nel KJAR).</p>
+<p><strong>Oggi.</strong> Ammesso in pubblicazione. <strong>[Prova KIE]</strong> Funziona se il KJAR
+contiene le regole DRL. <strong>[Codice]</strong> Il KJAR pubblicato da Sinergia contiene
+solo il BPMN: <strong>[Ipotesi]</strong> con DRL il nodo attraversa senza effetti; con DMN
+l'avvio potrebbe fallire. Le regole di Sinergia sono classi Java Janino
+eseguite nell'engine, non DRL.</p>
+<p><strong>Proposte.</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Proposta</th>
+<th>Complessità</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>B1</td>
+<td>In pubblicazione: avviso (o errore) quando un Business Rule task non ha regole nel pacchetto</td>
+<td>Basso</td>
+</tr>
+<tr>
+<td>B2</td>
+<td>Task "Regola Sinergia" (handler <code>SinergiaRule</code>, F4/F5): esegue una regola del tenant per nome, con l'item (F1) e le variabili di input; l'output torna come variabili per i gateway. Nuovo utilizzo di regola <code>workflow</code> con contratto <code>Map → Map</code></td>
+<td>Alto</td>
+</tr>
+<tr>
+<td>B3</td>
+<td>Ammettere DRL/DMN scritti nell'Admin dentro il KJAR</td>
+<td>Alto, sconsigliato: secondo linguaggio di regole, senza accesso ai dati Sinergia</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Rischi.</strong> B2 eredita il rischio già noto delle regole Janino (codice Java
+arbitrario nell'engine). La regola deve girare con un profilo tecnico
+dichiarato, con lo SDK che rispetta le policy, e mai durante l'avvio di prova.</p>
+<h3 id="53-script-task">5.3 Script task</h3>
+<p><strong>BPMN.</strong> Codice eseguito dal motore.</p>
+<p><strong>Oggi.</strong> Ammesso e funzionante. Gira <strong>nella JVM di KIE</strong>, con i permessi del
+server KIE, senza accesso a Sinergia. Viene eseguito anche dall'avvio di prova
+se si trova prima del primo stato di attesa.</p>
+<p><strong>Proposte.</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Proposta</th>
+<th>Complessità</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S1</td>
+<td>Linea guida: script solo per calcoli su variabili di processo (preparare variabili per i gateway, normalizzare valori)</td>
+<td>Basso</td>
+</tr>
+<tr>
+<td>S2</td>
+<td>Controllo statico in pubblicazione: avviso se lo script usa I/O, reflection, <code>Runtime</code>, <code>System</code>, rete</td>
+<td>Medio (euristico, non è una garanzia)</td>
+</tr>
+<tr>
+<td>S3</td>
+<td>Per tutto ciò che tocca dati Sinergia usare la "Regola Sinergia" (B2), non lo script</td>
+<td>—</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Rischi.</strong> Chi può pubblicare un BPMN può eseguire codice nel server KIE: il
+permesso di pubblicazione va trattato come permesso amministrativo forte.</p>
+<h3 id="54-service-task-scheda-ingranaggi">5.4 Service task (scheda ingranaggi)</h3>
+<p><strong>BPMN.</strong> Chiama un servizio applicativo.</p>
+<p><strong>Oggi.</strong> Bloccato (<code>UNSUPPORTED_ELEMENT</code>). <strong>[Prova KIE]</strong> Con descriptor e
+handler registrato funziona.</p>
+<p><strong>Proposta.</strong> Ammettere solo i servizi del catalogo F4. Nell'editor l'utente
+sceglie il servizio e compila i parametri; il server verifica che il servizio
+esista e che il descriptor generato contenga solo handler del catalogo.</p>
+<p><strong>Complessità.</strong> <strong>Alto</strong> (F1, F4, F5; F7 per i servizi esterni).</p>
+<h3 id="55-task-personalizzati-scheda-cubo">5.5 Task personalizzati (scheda cubo)</h3>
+<p>Escono dall'editor come <code>task</code> con <code>drools:taskName</code>. Oggi bloccati; con
+descriptor <strong>[Prova KIE]</strong> Log e Rest funzionano, Email e WebService non
+provati.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Task</th>
+<th>Collegamento proposto</th>
+<th>Complessità</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Email</td>
+<td><code>SinergiaEmail</code>: template del communicator, destinatari risolti da organigramma o proprietà dell'item; mai indirizzi liberi da variabili non controllate</td>
+<td>Alto (F4)</td>
+</tr>
+<tr>
+<td>Log</td>
+<td><code>SinergiaHistory</code>: voce nello storico dell'item, visibile nel Client</td>
+<td>Medio (con F4 già pronto)</td>
+</tr>
+<tr>
+<td>Rest</td>
+<td><code>SinergiaOutbound</code> tramite connettore di <code>sinergia-api</code> (F7). L'handler Rest standard di jBPM resta vietato: chiama URL liberi dal server KIE</td>
+<td>Alto</td>
+</tr>
+<tr>
+<td>WebService</td>
+<td>Come Rest; SOAP solo se un connettore lo prevede</td>
+<td>Alto</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="56-send-task-receive-task-manual-task">5.6 Send task, Receive task, Manual task</h3>
+<ul>
+<li><strong>Send task</strong> = invio di un messaggio: come "Fine/Intermedio messaggio" in
+  uscita (F4 + F7). <strong>Alto</strong>.</li>
+<li><strong>Receive task</strong> = attesa di un messaggio: come "Intermedio messaggio" in
+  attesa (F7 ingresso). <strong>Alto</strong>.</li>
+<li><strong>Manual task</strong> = lavoro fuori sistema, senza interazione: in Sinergia
+  equivale a uno User task con policy di sola lettura e azione "Fatto".
+  Proposta: non ammetterlo e documentare l'alternativa. <strong>Basso</strong>.</li>
+</ul>
+<p><a id="eventi-di-inizio"></a></p>
+<h2 id="6-eventi-di-inizio">6. Eventi di inizio</h2>
+<p>In Sinergia l'istanza nasce <strong>dalla creazione di un item</strong>. Ogni evento di
+inizio che crea istanze "da sole" produrrebbe un processo senza item. Per
+questo, a livello di processo principale, la proposta è di mantenere solo
+l'inizio semplice e spostare il "perché nasce" su meccanismi Sinergia.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Evento</th>
+<th>Significato BPMN</th>
+<th>Oggi</th>
+<th>Proposta Sinergia</th>
+<th>Complessità</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Inizio</strong> (semplice)</td>
+<td>Avvio esplicito</td>
+<td>Ammesso; usato dalla creazione item; policy del nodo <code>StartNode</code> governa la creazione</td>
+<td>Nessuna modifica; aggiungere variabili F1</td>
+<td>Basso</td>
+</tr>
+<tr>
+<td><strong>Messaggio</strong></td>
+<td>Istanza creata da un messaggio</td>
+<td>Bloccato</td>
+<td>Il sistema esterno <strong>crea l'item</strong> via <code>sinergia-api</code> (operazione già esistente); la creazione avvia il processo. Variante BPMN: un "Inizio messaggio" dichiara solo il nome del messaggio accettato, che <code>sinergia-api</code> usa per autorizzare la creazione</td>
+<td>Medio (solo creazione via API, nome messaggio come metadato) / Alto (correlazione e deduplicazione)</td>
+</tr>
+<tr>
+<td><strong>Segnale</strong></td>
+<td>Avvio di tutte le definizioni in ascolto</td>
+<td>Bloccato</td>
+<td>Sconsigliato: un segnale potrebbe avviare istanze di più entità/tenant sullo stesso server KIE, senza item</td>
+<td>—</td>
+</tr>
+<tr>
+<td><strong>Timer</strong></td>
+<td>Avvio pianificato</td>
+<td>Bloccato</td>
+<td>"Pianificazione" Sinergia per entità: regola di creazione eseguita a orari definiti, che crea item (e quindi istanze). Nome diverso da "Job" per non confonderlo con il Job autorizzativo</td>
+<td>Alto</td>
+</tr>
+<tr>
+<td><strong>Errore</strong></td>
+<td>Solo in sottoprocesso evento</td>
+<td>Ammesso lì</td>
+<td>Vedi <a href="#93-sottoprocesso-evento">9.3</a></td>
+<td>—</td>
+</tr>
+<tr>
+<td><strong>Escalation</strong></td>
+<td>Solo in sottoprocesso evento</td>
+<td>Bloccato</td>
+<td>Vedi escalation in <a href="#eventi-intermedi">7</a></td>
+<td>Medio → Alto</td>
+</tr>
+<tr>
+<td><strong>Compensazione</strong></td>
+<td>Solo in sottoprocesso evento</td>
+<td>Bloccato</td>
+<td>Vedi compensazione</td>
+<td>Alto</td>
+</tr>
+<tr>
+<td><strong>Condizionale</strong></td>
+<td>Avvio quando una condizione diventa vera</td>
+<td>Bloccato</td>
+<td><strong>[Ipotesi]</strong> in jBPM valuta fatti/variabili di sessione che Sinergia non fornisce. Sostituire con regola eseguita al salvataggio di un item che ne crea un altro</td>
+<td>Alto</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Rischi comuni.</strong> Ogni creazione automatica deve avere un profilo tecnico
+con policy di inizio esplicita, rispettare quote e tenant, ed essere
+idempotente (non creare due item per lo stesso messaggio o la stessa
+scadenza).</p>
+<p><a id="eventi-intermedi"></a></p>
+<h2 id="7-eventi-intermedi">7. Eventi intermedi</h2>
+<h3 id="71-problema-comune-delle-attese">7.1 Problema comune delle attese</h3>
+<p><strong>[Codice]</strong> Se dopo un <code>signal</code> il processo si ferma su un'attesa non umana
+(timer, segnale, messaggio) Sinergia non trova task pronti e restituisce
+errore, anche se KIE ha già completato il task. Se l'attesa è subito dopo
+l'inizio, la creazione dell'item fallisce lasciando l'item salvato senza
+stato. Qualunque attesa non umana richiede quindi <strong>F2</strong> e la
+rappresentazione dell'attesa sull'item (<strong>F3</strong> in forma ridotta: un punto
+attivo di tipo "attesa").</p>
+<h3 id="72-eventi-in-attesa-catch">7.2 Eventi in attesa (catch)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Evento</th>
+<th>Significato</th>
+<th>Oggi</th>
+<th>Proposta Sinergia</th>
+<th>Complessità</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Timer</strong></td>
+<td>Aspetta una durata/data</td>
+<td>Ammesso, <strong>[Prova KIE]</strong> funziona; item non aggiornato</td>
+<td>Fase "In attesa fino al…" visibile sull'item; durata da proprietà dell'item (variabile F1, es. data scadenza); al termine riallineamento F2 e notifica U1</td>
+<td>Medio (con F2-A) / Alto (con F2-C)</td>
+</tr>
+<tr>
+<td><strong>Timer di bordo</strong></td>
+<td>Scadenza su un task</td>
+<td>Ammesso; <strong>[Prova KIE]</strong> funziona</td>
+<td>Scadenze e solleciti (U3). Interrompente: il task scade, l'item passa alla fase successiva; le azioni sul task vecchio devono dare un errore chiaro, non un errore generico di stato</td>
+<td>Medio → Alto</td>
+</tr>
+<tr>
+<td><strong>Messaggio</strong></td>
+<td>Aspetta un messaggio correlato</td>
+<td>Bloccato</td>
+<td>Risposta di un sistema esterno all'item tramite F7 ingresso. Nella stessa istanza jBPM riceve il messaggio come segnale <code>Message-&lt;nome&gt;</code></td>
+<td>Alto</td>
+</tr>
+<tr>
+<td><strong>Segnale</strong></td>
+<td>Aspetta un segnale</td>
+<td>Ammesso; <strong>[Prova KIE]</strong> funziona; nessun modo Sinergia di inviarlo</td>
+<td>Nuovo <code>sdk.sendSignal(item, nome, dati)</code> e azione Custom "Invia segnale" (es. "Riapri", "Sospendi"). Distinguere dal <code>sdk.signal</code> attuale, che <strong>completa il task</strong></td>
+<td>Medio</td>
+</tr>
+<tr>
+<td><strong>Collegamento</strong> (link)</td>
+<td>Salto grafico nello stesso livello</td>
+<td>Bloccato</td>
+<td>Nessun significato applicativo. Provare su KIE 7.74; se funziona, ammetterlo</td>
+<td>Basso</td>
+</tr>
+<tr>
+<td><strong>Errore</strong> (solo bordo)</td>
+<td>Cattura un errore</td>
+<td>Ammesso; <strong>[Prova KIE]</strong> funziona</td>
+<td>Ramo di gestione per errori di regole e servizi (F4): l'eccezione di una "Regola Sinergia" con codice dichiarato diventa errore BPMN con lo stesso codice</td>
+<td>Medio</td>
+</tr>
+<tr>
+<td><strong>Escalation</strong> (bordo / attesa)</td>
+<td>Segnalazione a un livello superiore senza fermare</td>
+<td>Bloccato</td>
+<td>Escalation = notifica al <strong>responsabile</strong> del gruppo nell'organigramma (o a un ruolo configurato), più eventuale cambio di assegnatario. Richiede che l'organigramma esprima il "responsabile"</td>
+<td>Medio (notifica) / Alto (riassegnazione)</td>
+</tr>
+<tr>
+<td><strong>Compensazione</strong> (bordo)</td>
+<td>Collega un'attività di annullamento</td>
+<td>Bloccato</td>
+<td>Regola di annullamento associata a un'attività con effetti (es. annullare una prenotazione inviata)</td>
+<td>Alto</td>
+</tr>
+<tr>
+<td><strong>Condizionale</strong></td>
+<td>Aspetta che una condizione diventi vera</td>
+<td>Bloccato</td>
+<td><strong>[Ipotesi]</strong> servirebbe sincronizzare i dati dell'item come variabili a ogni salvataggio. Più semplice: una regola al salvataggio invia un segnale quando la condizione è vera</td>
+<td>Alto (sconsigliato)</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="73-eventi-di-invio-throw">7.3 Eventi di invio (throw)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Evento</th>
+<th>Significato</th>
+<th>Oggi</th>
+<th>Proposta Sinergia</th>
+<th>Complessità</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Segnale</strong></td>
+<td>Invia un segnale</td>
+<td>Ammesso; <strong>[Prova KIE]</strong> funziona</td>
+<td>Coordinare item collegati: segnale a un'altra istanza (es. item padre nella gerarchia). Limitare l'ambito all'istanza o a istanze correlate dall'engine; mai segnali globali, che su un server KIE condiviso potrebbero raggiungere altri tenant <strong>[Ipotesi]</strong></td>
+<td>Medio (ambito istanza) / Alto (fra item, via F2-C/F5)</td>
+</tr>
+<tr>
+<td><strong>Collegamento</strong></td>
+<td>Salto grafico</td>
+<td>Bloccato</td>
+<td>Come sopra</td>
+<td>Basso</td>
+</tr>
+<tr>
+<td><strong>Messaggio</strong></td>
+<td>Invia un messaggio</td>
+<td>Bloccato</td>
+<td>Messaggio verso sistema esterno tramite connettore F7, con dati scelti esplicitamente (mai l'item intero)</td>
+<td>Alto</td>
+</tr>
+<tr>
+<td><strong>Escalation</strong></td>
+<td>Solleva un'escalation</td>
+<td>Bloccato</td>
+<td>Come escalation in attesa: notifica al responsabile; la cattura nel processo decide la reazione</td>
+<td>Medio → Alto</td>
+</tr>
+<tr>
+<td><strong>Compensazione</strong></td>
+<td>Avvia le compensazioni</td>
+<td>Bloccato</td>
+<td>Esegue le regole di annullamento registrate</td>
+<td>Alto</td>
+</tr>
+</tbody>
+</table></div>
+<p><a id="eventi-di-fine"></a></p>
+<h2 id="8-eventi-di-fine">8. Eventi di fine</h2>
+<p><strong>[Codice]</strong> A fine processo Sinergia scrive una scheda di fine con stato
+<code>Completed</code> o <code>Aborted</code> e il nome del nodo di fine raggiunto. La policy resta
+quella dell'ultimo task (vedi <a href="#31-modello-autorizzativo">3.1</a>).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Evento</th>
+<th>Significato</th>
+<th>Oggi</th>
+<th>Proposta Sinergia</th>
+<th>Complessità</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Fine</strong></td>
+<td>Il percorso termina</td>
+<td>Ammesso</td>
+<td>Policy del nodo di fine applicata (F6.1); <strong>esito</strong> del processo (nome del nodo di fine o variabile) scritto in una proprietà dell'item, filtrabile in ricerca</td>
+<td>Basso (policy) / Medio (esito in proprietà)</td>
+</tr>
+<tr>
+<td><strong>Terminazione</strong></td>
+<td>Termina l'intera istanza, anche i rami paralleli</td>
+<td>Ammesso; <strong>[Prova KIE]</strong> funziona</td>
+<td>Uguale a Fine; con F3 deve chiudere tutti i punti attivi dell'item</td>
+<td>Basso (oggi) / Medio (con F3)</td>
+</tr>
+<tr>
+<td><strong>Errore</strong></td>
+<td>Termina con un errore</td>
+<td>Ammesso</td>
+<td>Nel processo principale: esito "errore" sull'item, notifica all'amministratore dell'entità. <strong>[Ipotesi]</strong> l'istanza può risultare interrotta: verificare come la vede <code>isProcessInstanceAborted</code></td>
+<td>Medio</td>
+</tr>
+<tr>
+<td><strong>Segnale</strong></td>
+<td>Termina inviando un segnale</td>
+<td>Ammesso</td>
+<td>Avvisa altri item collegati (es. il padre chiude quando tutti i figli finiscono)</td>
+<td>Medio → Alto</td>
+</tr>
+<tr>
+<td><strong>Messaggio</strong></td>
+<td>Termina inviando un messaggio</td>
+<td>Bloccato</td>
+<td>Esito comunicato al sistema esterno che ha originato l'item (F7 uscita)</td>
+<td>Alto</td>
+</tr>
+<tr>
+<td><strong>Escalation</strong></td>
+<td>Termina con escalation</td>
+<td>Bloccato</td>
+<td>Notifica al responsabile (come 7.2)</td>
+<td>Medio → Alto</td>
+</tr>
+<tr>
+<td><strong>Compensazione</strong></td>
+<td>Termina avviando compensazioni</td>
+<td>Bloccato</td>
+<td>Annullamenti (come 7.2)</td>
+<td>Alto</td>
+</tr>
+</tbody>
+</table></div>
+<p><a id="sottoprocessi"></a></p>
+<h2 id="9-sottoprocessi">9. Sottoprocessi</h2>
+<h3 id="91-incorporato-embedded">9.1 Incorporato (embedded)</h3>
+<p><strong>Oggi.</strong> Ammesso; <strong>[Prova KIE]</strong> funziona. Deve avere un flusso uscente
+anche se termina sempre con un errore.</p>
+<p><strong>Punto da verificare.</strong> <strong>[Ipotesi]</strong> Se l'elenco dei nodi letto da KIE per la
+configurazione dell'entità non include i nodi interni al sottoprocesso, gli
+User task interni non hanno una policy configurabile e l'avanzamento fallisce
+con "Node Definition not found". Va provato prima di promuoverne l'uso.</p>
+<p><strong>Proposta.</strong> Usarlo per raggruppare fasi e per gli eventi di bordo (scadenza
+o annullamento di un intero blocco di task). Nell'Admin mostrare i nodi
+interni con il nome del sottoprocesso come prefisso. <strong>Basso</strong> (se la verifica
+è positiva), <strong>Medio</strong> altrimenti.</p>
+<h3 id="92-riutilizzabile-call-activity">9.2 Riutilizzabile (call activity)</h3>
+<p><strong>Oggi.</strong> Ammesso; <strong>[Prova KIE]</strong> funziona nella prova.</p>
+<p><strong>Rischi rilevati.</strong></p>
+<ul>
+<li><strong>[Codice]</strong> Sinergia cerca i task pronti solo per l'id dell'istanza
+  principale: i task del processo chiamato <strong>non sono visibili</strong>, quindi
+  l'item resta bloccato o va in errore.</li>
+<li><strong>[Ipotesi]</strong> Ogni versione pubblicata è un container separato con un solo
+  processo: un processo che ne chiama un altro pubblicato in un altro
+  container potrebbe non trovarlo. Da verificare.</li>
+</ul>
+<p><strong>Proposta.</strong> Modello Sinergia "<strong>processo figlio su item figlio</strong>": la call
+activity crea un item figlio (gerarchia esistente) di un'entità configurata,
+il cui processo è quello chiamato; il padre attende la fine del figlio
+(segnale di fine o F2). In alternativa, impacchettare nel KJAR i processi
+chiamati come dipendenze e gestire padre/figlio con F3.</p>
+<p><strong>Complessità.</strong> <strong>Alto</strong>. Fino ad allora conviene <strong>bloccarla</strong> in
+pubblicazione o almeno segnalarla con un avviso esplicito.</p>
+<h3 id="93-sottoprocesso-evento">9.3 Sottoprocesso evento</h3>
+<p><strong>Oggi.</strong> Ammesso se il suo evento di inizio è timer, segnale o errore.</p>
+<p><strong>Proposte.</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Caso</th>
+<th>Collegamento Sinergia</th>
+<th>Complessità</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>"Annulla pratica" in qualunque fase</td>
+<td>Azione Custom con <code>sdk.sendSignal</code> (7.2) → sottoprocesso evento interrompente → fine</td>
+<td>Medio</td>
+</tr>
+<tr>
+<td>Scadenza globale della pratica</td>
+<td>Timer non interrompente → notifica al responsabile</td>
+<td>Medio (con F2)</td>
+</tr>
+<tr>
+<td>Gestione centralizzata degli errori</td>
+<td>Errore da regola/servizio → notifica e fase "Da verificare"</td>
+<td>Medio</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="94-ad-hoc">9.4 Ad hoc</h3>
+<p><strong>Oggi.</strong> Bloccato.</p>
+<p><strong>Analisi.</strong> Un sottoprocesso ad hoc contiene attività senza ordine, avviate a
+scelta. In Sinergia questo è già il comportamento di un <strong>nodo con più azioni
+nel Job</strong>: l'utente sceglie cosa fare finché resta nella fase. Ammetterlo
+richiederebbe di attivare i frammenti via API KIE e di seguirne più task
+contemporaneamente (F3).</p>
+<p><strong>Proposta.</strong> Non ammetterlo; documentare l'alternativa (azioni Custom nel Job
+del nodo). Complessità se richiesto comunque: <strong>Alto</strong>.</p>
+<h3 id="95-istanza-multipla">9.5 Istanza multipla</h3>
+<p><strong>Oggi.</strong> Ammesso solo sul sottoprocesso; <strong>[Prova KIE]</strong> funziona. In
+parallelo crea più task pronti: Sinergia ne segue uno solo.</p>
+<p><strong>Proposta.</strong> "Revisione da parte di più persone": la collezione di ingresso
+sono i profili di un gruppo o ruolo dell'organigramma (calcolati
+dall'engine e passati come variabile), ogni istanza crea un task assegnato a
+un profilo (U2), la condizione di completamento decide quando basta (tutti,
+maggioranza, il primo).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Variante</th>
+<th>Complessità</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Sequenziale (un task alla volta)</td>
+<td>Medio: compatibile con il modello a task unico, serve U2</td>
+</tr>
+<tr>
+<td>Parallela</td>
+<td>Alto: richiede F3 e permessi per task</td>
+</tr>
+</tbody>
+</table></div>
+<p><a id="gateway"></a></p>
+<h2 id="10-gateway">10. Gateway</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Gateway</th>
+<th>Oggi</th>
+<th>Proposta Sinergia</th>
+<th>Complessità</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Esclusivo</strong></td>
+<td>Ammesso; <strong>[Prova KIE]</strong> funziona con condizioni Java e flusso di default; il server normalizza <code>default</code>/<code>drools:dg</code></td>
+<td>Condizioni sull'<strong>esito</strong> passato da <code>signal</code> (U4) o su valori dell'item copiati come variabili (F1/oggetto dati). Nell'Admin: elenco delle variabili disponibili per le condizioni</td>
+<td>Basso</td>
+</tr>
+<tr>
+<td><strong>Parallelo</strong></td>
+<td>Ammesso; <strong>[Prova KIE]</strong> funziona</td>
+<td>Fasi contemporanee (es. parere tecnico e parere legale). In Sinergia richiede F3; fino ad allora pubblicazione con avviso esplicito</td>
+<td>Alto</td>
+</tr>
+<tr>
+<td><strong>Inclusivo</strong></td>
+<td>Bloccato; <strong>[Prova KIE]</strong> deploy fallito</td>
+<td>Sconsigliato. Si ottiene con parallelo + esclusivi</td>
+<td>—</td>
+</tr>
+<tr>
+<td><strong>Basato su eventi</strong></td>
+<td>Bloccato</td>
+<td>"Aspetta la risposta esterna <strong>oppure</strong> la scadenza": primo fra messaggio (F7), segnale (<code>sendSignal</code>) e timer. Richiede F2 e lo stato di attesa</td>
+<td>Alto</td>
+</tr>
+<tr>
+<td><strong>Complesso</strong></td>
+<td>Bloccato</td>
+<td>Sconsigliato: semantica difficile da spiegare e da verificare</td>
+<td>—</td>
+</tr>
+</tbody>
+</table></div>
+<p><a id="contenitore-milestone-dati-e-artefatti"></a></p>
+<h2 id="11-contenitore-milestone-dati-e-artefatti">11. Contenitore, Milestone, dati e artefatti</h2>
+<h3 id="111-contenitore-corsia">11.1 Contenitore (corsia)</h3>
+<p><strong>[Ipotesi]</strong> Nella palette italiana "Contenitore" corrisponde alla corsia
+(lane). Non ha effetti di esecuzione in KIE.</p>
+<p><strong>Proposta.</strong> Corsia = unità dell'organigramma (gruppo o ruolo). In
+configurazione dell'entità l'Admin propone come policy predefinita dei task
+nella corsia quella associata all'unità con lo stesso nome, e segnala i task
+la cui policy è incoerente con la corsia. Non diventa un controllo
+autorizzativo: la policy resta l'unica fonte. <strong>Basso</strong> (solo suggerimento) /
+<strong>Medio</strong> (associazione corsia ↔ unità salvata).</p>
+<h3 id="112-milestone">11.2 Milestone</h3>
+<p><strong>BPMN/jBPM.</strong> Task personalizzato dei "case" jBPM: un traguardo raggiunto
+quando una condizione diventa vera. Esce come <code>task</code> con <code>taskName</code>
+Milestone: oggi bloccato.</p>
+<p><strong>Proposta.</strong> Traguardo Sinergia: nodo che, quando attraversato, scrive sulla
+proprietà "traguardi" dell'item un valore visibile nel Client e filtrabile
+(es. "Documentazione completa"). Senza handler: un evento intermedio "none"
+con nome convenzionale, rilevato da F2. Con handler: <code>SinergiaUpdateItem</code>.
+<strong>Medio</strong>.</p>
+<h3 id="113-oggetto-dati">11.3 Oggetto dati</h3>
+<p><strong>BPMN/jBPM.</strong> Rappresenta un dato; in jBPM è una variabile di processo.</p>
+<p><strong>Proposta.</strong> Legare un oggetto dati a una <strong>proprietà dell'entità</strong>:
+all'avvio e prima di ogni <code>signal</code> l'engine copia i valori delle proprietà
+legate nelle variabili (solo lettura per il processo); i task in uscita
+possono riscrivere solo le proprietà dichiarate scrivibili dal nodo
+corrente. Rende i gateway leggibili ("importo &gt; 10.000"). <strong>Medio</strong>.</p>
+<p><strong>Rischi.</strong> Copiare solo proprietà dichiarate, mai l'item intero; rispettare i
+permessi di lettura del nodo; tipi e date convertiti in modo esplicito.</p>
+<h3 id="114-annotazione-e-gruppo">11.4 Annotazione e gruppo</h3>
+<p>Solo documentazione. Proposta: mostrare le annotazioni nell'anteprima del
+processo e nel pannello del nodo in configurazione dell'entità. <strong>Basso</strong>.</p>
+<p><a id="percorso-di-realizzazione-proposto"></a></p>
+<h2 id="12-percorso-di-realizzazione-proposto">12. Percorso di realizzazione proposto</h2>
+<p>Ordine consigliato, dal minore al maggiore rischio. Ogni fase si appoggia
+alle precedenti.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Fase</th>
+<th>Contenuto</th>
+<th>Complessità</th>
+<th>Valore</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. Correzioni e chiarezza</td>
+<td>F6.1 policy di fine; F6.2 selettore policy solo dove ha effetto; B1 avviso Business Rule task vuoto; avviso su call activity, gateway parallelo e multi-istanza parallela; ammettere link se la prova riesce; verifica nodi interni al sottoprocesso</td>
+<td>Basso</td>
+<td>Evita configurazioni che sembrano funzionare ma non hanno effetto</td>
+</tr>
+<tr>
+<td>2. Dati ed esiti</td>
+<td>F1 correlazione; U4 esito come variabile; 11.3 oggetto dati ↔ proprietà; esito finale sull'item</td>
+<td>Medio</td>
+<td>Gateway e fine processo leggibili e collegati ai dati</td>
+</tr>
+<tr>
+<td>3. Persone e organigramma</td>
+<td>U1 notifica all'ingresso; U2 assegnatario; corsie (11.1); multi-istanza sequenziale</td>
+<td>Medio</td>
+<td>Il workflow "chiama" le persone giuste</td>
+</tr>
+<tr>
+<td>4. Attese e segnali</td>
+<td>F2-A riconciliazione; attesa non umana sull'item; <code>sdk.sendSignal</code> e azione "Invia segnale"; timer e scadenze; sottoprocessi evento</td>
+<td>Medio → Alto</td>
+<td>Scadenze, annullamenti, riaperture</td>
+</tr>
+<tr>
+<td>5. Servizi governati</td>
+<td>F4 + F5: Regola Sinergia, Notifica, Email, Storico, Aggiorna item; F2-C eventi da KIE; escalation</td>
+<td>Alto</td>
+<td>Automatismi senza script nella JVM di KIE</td>
+</tr>
+<tr>
+<td>6. Confine esterno</td>
+<td>F7 ingresso (messaggi all'item) e uscita (connettori); messaggi in attesa/invio; gateway basato su eventi; send/receive task</td>
+<td>Alto</td>
+<td>Integrazione con sistemi esterni controllata</td>
+</tr>
+<tr>
+<td>7. Parallelismo</td>
+<td>F3 punti attivi multipli; gateway parallelo; multi-istanza parallela; call activity come item figlio</td>
+<td>Alto</td>
+<td>Processi complessi</td>
+</tr>
+</tbody>
+</table></div>
+<p>Compensazione, gateway inclusivo e complesso, ad hoc, inizio condizionale e
+inizio segnale restano fuori, salvo una richiesta specifica.</p>
+<p><a id="rischi-trasversali-e-decisioni-aperte"></a></p>
+<h2 id="13-rischi-trasversali-e-decisioni-aperte">13. Rischi trasversali e decisioni aperte</h2>
+<h3 id="rischi">Rischi</h3>
+<ul>
+<li><strong>Istanze attive e versioni.</strong> Ogni versione pubblicata è un container
+  separato; le istanze già avviate restano sulla versione vecchia. Ogni
+  elemento nuovo deve funzionare anche con item creati prima, senza variabili
+  F1 (riconoscerli e trattarli come "modello vecchio").</li>
+<li><strong>Tenant.</strong> Mai un fallback sul tenant tecnico; segnali e messaggi devono
+  raggiungere solo istanze del tenant che li invia. Con più tenant sullo
+  stesso server KIE i segnali globali vanno esclusi.</li>
+<li><strong>Idempotenza.</strong> Messaggi esterni, callback di handler e riconciliazioni
+  possono arrivare più volte: chiave di idempotenza per evento e per work item.</li>
+<li><strong>Avvio di prova.</strong> Esegue già gli script; non deve mai eseguire handler con
+  effetti reali (email, chiamate esterne, scritture).</li>
+<li><strong>Codice eseguibile.</strong> Script task (JVM di KIE) e regole Janino (engine) sono
+  già esecuzione di codice arbitrario da parte di chi li configura. Le nuove
+  funzioni non devono allargare questa superficie a utenti non amministrativi
+  né a sistemi esterni.</li>
+<li><strong>Confine esterno.</strong> Ogni nuova operazione su <code>sinergia-api</code> richiede
+  autenticazione, permesso esplicito per entità/evento, limiti di quota e
+  stati di errore distinti. Il logging attuale di <code>sinergia-api</code> può
+  registrare contenuti: i dati dei messaggi vanno considerati esposti nei log
+  finché non si interviene.</li>
+<li><strong>Errori parziali.</strong> Oggi creazione e <code>signal</code> possono lasciare KIE avanti e
+  l'item indietro. Ogni fase che introduce attese deve definire cosa succede
+  se KIE avanza e l'aggiornamento dell'item fallisce.</li>
+</ul>
+<h3 id="decisioni-da-prendere">Decisioni da prendere</h3>
+<ol>
+<li><strong>Uscita verso l'esterno.</strong> <code>sinergia-api</code> è il confine anche in uscita
+   (connettori centralizzati) oppure resta solo ingresso e le uscite hanno un
+   componente dedicato? Le regole Janino oggi possono chiamare URL liberi.</li>
+<li><strong>Policy degli item chiusi.</strong> Con la correzione F6.1 gli item già chiusi
+   cambiano permessi (dalla policy dell'ultimo task a quella del nodo di
+   fine). Ricalcolare tutti o solo i nuovi?</li>
+<li><strong>Riallineamento.</strong> Solo riconciliazione alla lettura (Medio) o anche
+   eventi da KIE con codice installato nel server KIE (Alto)?</li>
+<li><strong>Profilo tecnico.</strong> Chi risulta autore delle modifiche fatte da timer,
+   handler e messaggi esterni: un profilo di sistema per entità, per processo
+   o per tenant?</li>
+<li><strong>"Responsabile" nell'organigramma.</strong> Per escalation e solleciti serve
+   sapere chi è il responsabile di un gruppo: esiste già un dato utilizzabile
+   o va aggiunto?</li>
+</ol>
+<p><a id="fonti-verificate"></a></p>
+<h2 id="14-fonti-verificate">14. Fonti verificate</h2>
+<p>Sorgenti letti per questa analisi (engine: <code>sinergia-engine/src/main/java/it/csa/sinergia/engine/</code>):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Fonte</th>
+<th>Fatti ricavati</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>domain/service/bpmn/BpmnElementPolicy.java</code></td>
+<td>Elementi e definizioni di evento ammessi/bloccati, avviso User task senza attore, descriptor vietato</td>
+</tr>
+<tr>
+<td><code>domain/service/bpmn/BpmnKjarBuilder.java</code></td>
+<td>Contenuto del KJAR: un BPMN, <code>kmodule.xml</code> vuoto, POM, SVG</td>
+</tr>
+<tr>
+<td><code>domain/service/SinergiaWorkflowService.java</code></td>
+<td>Avvio, primo task pronto, <code>signal</code>, errori in assenza di task pronti, scheda di fine</td>
+</tr>
+<tr>
+<td><code>infrastructure/workflow/JbpmWorkflowEngine.java</code></td>
+<td>Avvio senza variabili, query task per istanza, ricerca nodo di fine</td>
+</tr>
+<tr>
+<td><code>infrastructure/persistence/entity/TaskSummaryDocument.java</code></td>
+<td><code>asEndCard</code> conserva il <code>policyId</code> del nodo precedente</td>
+</tr>
+<tr>
+<td><code>domain/service/ActionService.java</code>, <code>domain/service/ItemService.java</code></td>
+<td>Policy dal nodo persistito o dal <code>StartNode</code></td>
+</tr>
+<tr>
+<td><code>domain/service/SinergiaSDKService.java</code></td>
+<td>Creazione item prima dell'avvio; <code>signal</code>, <code>assignTask</code>, <code>executeRule</code></td>
+</tr>
+<tr>
+<td><code>domain/model/SinergiaPrincipalType.java</code>, <code>SinergiaPolicySourceType.java</code></td>
+<td>Principal e sorgenti delle ACE</td>
+</tr>
+<tr>
+<td><code>infrastructure/config/SecurityConfig.java</code></td>
+<td><code>/ws-impl/**</code> senza autenticazione</td>
+</tr>
+<tr>
+<td><code>sinergia-admin-ui/.../widget-workflow-form</code></td>
+<td>Selettore policy su ogni nodo</td>
+</tr>
+<tr>
+<td><code>communicator</code></td>
+<td>Coda email e invio pianificato</td>
+</tr>
+<tr>
+<td><a href="prova-compatibilita-editor-bpmn.html">Prova di compatibilità</a></td>
+<td>Esiti reali su KIE 7.74</td>
+</tr>
+<tr>
+<td><a href="manuale-workflow-sinergia.html">Manuale workflow</a>, <a href="manuale-regole.html">Regole</a>, <a href="manuale-notifiche.html">Notifiche</a>, <a href="api-esterna-guida.html">API esterna</a>, <a href="sinergia-api.openapi.json">sinergia-api.openapi.json</a></td>
+<td>Comportamento documentato e superfici esistenti</td>
+</tr>
+</tbody>
+</table></div>
+<p>Non sono state eseguite prove nuove su KIE per questo documento: i punti
+<strong>[Ipotesi]</strong> vanno verificati prima di progettare le relative fasi.</p></article>
+<footer><a href="index.html">Indice del wiki</a> · Nessun servizio applicativo necessario per consultare questi documenti.</footer>
+</main></div>
+</body></html>

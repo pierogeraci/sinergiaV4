@@ -56,7 +56,8 @@ tr,img{break-inside:avoid}.table-wrap{overflow:visible}.table-wrap table{min-wid
 <div class="layout">
 <aside><details open><summary>Capitoli e manuali</summary><nav aria-label="Documentazione"><ul><li><a href="index.html">Documentazione Sinergia</a></li>
 <li><a href="aggiornamento-codice-rocky.html">Aggiornamento dei servizi e delle interfacce Sinergia su Rocky</a></li>
-<li><a href="aggiornamento-rocky-build-e-schema.html">Aggiornamento di Sinergia su Rocky: build, backup e schema</a></li>
+<li><a href="aggiornamento-rocky-build-e-schema.html">Aggiornamento di Sinergia su Rocky: build, schema e persistenza KIE</a></li>
+<li><a href="analisi-bpmn-integrazione-sinergia.html">Analisi: elementi BPMN dell&#x27;editor e integrazione con Sinergia</a></li>
 <li><a href="api-esterna-autenticazione.html">API esterna: autenticazione locale</a></li>
 <li><a href="api-esterna-guida.html">Manuale dei servizi REST Sinergia</a></li>
 <li><a href="api-esterna-integrazioni-hl7.html">Credenziali di integrazione e HL7</a></li>
@@ -118,9 +119,14 @@ HTML generato: aggiornare il Markdown e rigenerare entrambi i formati prima di p
 PostgreSQL, nel database <code>sinergia_jbpm</code>. Prima usava <code>ExampleDS</code>, cioè H2 in
 memoria: a ogni riavvio dell'infrastruttura le istanze andavano perse e la
 numerazione ripartiva da 1.</p>
-<p><strong>Ambito.</strong> Solo l'ambiente Replit. L'installer Rocky (<code>sinergia-infra/linux/install.py</code>)
-non è stato modificato. Leggendo il codice risulta che anche su Rocky KIE usa H2
-in memoria, ma questo non è stato provato sul server.</p>
+<p><strong>Ambito.</strong> Questa pagina descrive l'ambiente Replit. L'installer Rocky
+(<code>sinergia-infra/linux/install.py</code>) non è stato modificato: leggendo il codice
+risulta che su Rocky KIE usa H2 in memoria, ma non è stato provato sul server.
+Per un server Rocky già installato la stessa configurazione si applica con
+<code>bin/kie-persistence.py</code>, vedi la sezione 9 di
+<a href="aggiornamento-rocky-build-e-schema.html">Aggiornamento su Rocky</a>. Differenze su Rocky:
+l'utente <code>sinergia_jbpm</code> ha una password casuale (TCP SCRAM, non trust), passata a
+WildFly con <code>${env.KIE_DB_PASSWORD}</code>, driver e schema sono nello ZIP e non si scarica nulla.</p>
 <p>Le istanze create prima del passaggio non sono recuperabili: esistevano solo in
 memoria.</p>
 <h2 id="componenti">Componenti</h2>
@@ -289,7 +295,7 @@ python3 docs/collaudo-persistenza-kie/collaudo.py pulisci
   <code>sinergia_acceptance</code> e dichiara <code>externalKieStateIncluded: false</code>. Il database
   <code>sinergia_jbpm</code> e i file di timer/sessione non sono inclusi: un ripristino
   riporta gli item Sinergia ma non le istanze di workflow corrispondenti.</li>
-<li><strong>Rocky.</strong> Nessuna modifica: resta il rischio dedotto delle istanze in H2.</li>
+<li><strong>Rocky.</strong> Procedura preparata, non eseguita su un server reale (sezione 9 della guida di aggiornamento).</li>
 <li><strong>Timer.</strong> Restano nel file store di WildFly, non nel database. È adatto a un
   solo nodo KIE, come su Replit.</li>
 </ul></article>

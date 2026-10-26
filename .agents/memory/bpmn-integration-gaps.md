@@ -1,0 +1,13 @@
+---
+name: Limiti di integrazione BPMN ↔ item
+description: perché molti elementi BPMN ammessi non funzionano davvero con Sinergia; leggere prima di abilitare nuovi elementi
+---
+- L'item segue KIE solo durante creazione/signal/assignTask: nessuna variabile di correlazione all'avvio, nessun callback da KIE, nessuna riconciliazione. Timer, segnali, rami paralleli, call activity e multi-istanza parallela lasciano l'item disallineato.
+- Un'attesa non umana dopo un signal (o subito dopo l'inizio) produce "Nessun task pronto" dopo che KIE ha già avanzato; in creazione l'item è già salvato.
+- La scheda di fine conserva il policyId dell'ultimo task umano: la policy del nodo di fine non è applicata (dedotto dal codice, da provare).
+- Il selettore policy dell'Admin appare su tutti i nodi, ma a runtime contano solo task umano corrente e StartNode.
+- Analisi completa con fondamenta F1–F7 e fasi: sinergia-wiki/analisi-bpmn-integrazione-sinergia.md.
+- La verifica della wiki rifiuta le pagine che contengono la stringa "zoon" (anche nei nomi di campo del codice).
+
+**Why:** emerso dall'analisi richiesta dall'utente; l'utente ha chiesto solo analisi, nessuna implementazione.
+**How to apply:** prima di ammettere elementi BPMN o progettare automatismi, partire dalle fondamenta (correlazione, riallineamento, stato multiplo) e verificare i punti marcati come ipotesi.

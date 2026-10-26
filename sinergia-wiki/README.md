@@ -126,6 +126,7 @@ procedura di [pubblicazione documentale](gitops.md#pubblicazione-documentale).
 | [Workflow](workflow.md) | Business Central, KIE Server, adapter, configurazione e avanzamento |
 | [Manuale operativo workflow](manuale-workflow-sinergia.md) | Guida completa stampabile: BPMN, azioni, permessi, avvio, transizioni, automatismi e diagnostica |
 | [Prova di compatibilità dell'editor BPMN](prova-compatibilita-editor-bpmn.md) | Fase 0: editor standalone 10.1.0, round-trip, esecuzione su KIE, elementi ammessi, caricamento nell'Admin |
+| [Analisi elementi BPMN e integrazione](analisi-bpmn-integrazione-sinergia.md) | Ogni elemento della palette: stato attuale, collegamento a entità, regole, organigramma, policy, notifiche e `sinergia-api`, complessità e fasi |
 | [Persistenza delle istanze KIE](persistenza-kie.md) | Replit: istanze, task e timer KIE in PostgreSQL, installazione, avvio, collaudo con riavvio e limiti |
 | [Regole Java](manuale-regole.md) | Janino, sette utilizzi, configurazione Admin, contratti di ritorno ed esempi |
 | [SinergiaSDK](manuale-sinergiadk.md) | Tutti i metodi pubblici per item, workflow, ricerca, contesto, email, notifiche e test read-only |
