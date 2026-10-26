@@ -84,11 +84,11 @@ public class SinergiaSDKService implements SinergiaSDKUseCase {
             throw new IllegalArgumentException(COLLECTION_NAME_NULL_ERROR_CODE);
         }
 
-        if (item.getContainerId() == null) {
+        if (item.getContainerId() == null || item.getContainerId().isBlank()) {
             throw new IllegalArgumentException(CONTAINER_ID_NULL_ERROR_CODE);
         }
 
-        if(item.getProcessId() == null){
+        if(item.getProcessId() == null || item.getProcessId().isBlank()){
             throw new IllegalArgumentException(PROCESS_ID_NULL_ERROR_CODE);
         }
 

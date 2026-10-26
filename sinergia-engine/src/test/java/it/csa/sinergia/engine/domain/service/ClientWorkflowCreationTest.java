@@ -126,6 +126,51 @@ class ClientWorkflowCreationTest {
         verifyAction(false);
     }
 
+    @Test
+    @SuppressWarnings("unchecked")
+    void custom_action_uses_the_persisted_workflow_not_empty_or_new_client_config() throws Exception {
+        for (String clientContainer : List.of("", "new-container")) {
+            MongoDbOutputPort<ItemDocument> mongo = mock(MongoDbOutputPort.class);
+            CodeEngineOutPort code = mock(CodeEngineOutPort.class);
+            SinergiaEntityUseCase entities = mock(SinergiaEntityUseCase.class);
+            SinergiaActionUseCase actions = mock(SinergiaActionUseCase.class);
+            SinergiaPolicyUseCase policies = mock(SinergiaPolicyUseCase.class);
+            RuleUseCase rules = mock(RuleUseCase.class);
+            SinergiaAction advance = new SinergiaAction();
+            advance.setName("Avanza");
+            advance.setType(SinergiaAction.ZoonActionType.CUSTOM);
+            advance.setRuleId(new ObjectId());
+            Rule rule = new Rule();
+            rule.setName("advance");
+            rule.setCode("rule-code");
+            when(entities.findByNameLastVersion("protocol", "tenant")).thenReturn(entity);
+            when(actions.findByName("Avanza", entity.getId(), "tenant")).thenReturn(advance);
+            when(policies.findByPolicyId(any(), eq("tenant"))).thenReturn(List.of(new SinergiaPolicy()));
+            when(policies.getActionListFromJobList(any())).thenReturn(List.of(advance));
+            when(rules.findById(advance.getRuleId(), "tenant")).thenReturn(rule);
+            ItemDocument persisted = new ItemDocument();
+            persisted.setContainerId("original-container");
+            persisted.setProcessId("original-process");
+            when(mongo.findByIdNotDeleted(id, "tenant", "protocolInstances", ItemDocument.class))
+                    .thenReturn(Optional.of(persisted));
+            Item input = item(true);
+            input.setContexVariable("tenant", clientContainer, "client-process", input.getCurrentUserInfo());
+            when(code.executeRule(eq("advance"), eq("rule-code"), anyMap())).thenAnswer(invocation -> {
+                Map<String, Object> parameters = invocation.getArgument(2);
+                assertThat(input.getContainerId()).isEqualTo("original-container");
+                assertThat(input.getProcessId()).isEqualTo("original-process");
+                assertThat(parameters).containsEntry("containerId", "original-container")
+                        .containsEntry("processId", "original-process");
+                return null;
+            });
+            ActionService service = new ActionService(code, mongo, new ItemDocumentMapper(), rules,
+                    actions, entities, policies, mock(ItemSaveUseCase.class),
+                    mock(ItemDeleteUseCase.class), mock(ItemWorkflowStartService.class));
+            service.executeSingleAction("Avanza", input);
+            verify(code).executeRule(eq("advance"), eq("rule-code"), anyMap());
+        }
+    }
+
     @SuppressWarnings("unchecked")
     private void verifyAction(boolean creation) throws Exception {
         MongoDbOutputPort<ItemDocument> mongo = mock(MongoDbOutputPort.class);

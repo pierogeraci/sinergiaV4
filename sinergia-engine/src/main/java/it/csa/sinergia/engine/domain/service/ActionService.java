@@ -92,6 +92,10 @@ public class ActionService implements ActionUseCase {
                     .orElseThrow(() -> new ResourceNotFoundBusinessException(
                             "Persisted item not found: " + item.getId(),
                             RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE));
+            // Un item esistente appartiene all'istanza già avviata, non al container
+            // (anche vuoto o di una versione nuova) inviato dalla configurazione Client.
+            item.setContainerId(cachedPersistedDocument.getContainerId());
+            item.setProcessId(cachedPersistedDocument.getProcessId());
             TaskSummaryDocument persistedSummary = cachedPersistedDocument.getTaskSummary();
             SinergiaNodeDocument workflowNode = persistedSummary != null ? persistedSummary.getZoonWorkflowNode() : null;
             if (workflowNode != null && workflowNode.getPolicyId() != null) {
