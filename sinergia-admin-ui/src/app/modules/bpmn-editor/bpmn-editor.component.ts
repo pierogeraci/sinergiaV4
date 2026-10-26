@@ -20,6 +20,12 @@ interface BpmnEditorApi {
   getPreview(): Promise<string | undefined>;
   markAsSaved(): void;
   subscribeToContentChanges(callback: (isDirty: boolean) => void): (isDirty: boolean) => void;
+  canvas: {
+    getNodeIds(): Promise<string[]>;
+    getBorderColor(nodeId: string): Promise<string | null>;
+    setBorderColor(nodeId: string, color: string | null): Promise<void>;
+    centerNode(nodeId: string): Promise<void>;
+  };
 }
 
 interface BpmnHostWindow extends Window {
@@ -74,6 +80,10 @@ export class BpmnEditorComponent implements OnInit, OnDestroy {
   private publishTimer?: ReturnType<typeof setInterval>;
   private editor?: BpmnEditorApi;
   private frame?: HTMLIFrameElement;
+  private validationTimer?: ReturnType<typeof setTimeout>;
+  private validationSequence = 0;
+  private highlightSequence = 0;
+  private readonly originalNodeBorderColors = new Map<string, string | null>();
   private destroyed = false;
 
   constructor(private _http: HttpBpmnProcessService,
@@ -276,9 +286,12 @@ export class BpmnEditorComponent implements OnInit, OnDestroy {
         name, bpmn, svg, revision: this.current.revision ?? undefined
       }));
       this.current.revision = saved.revision;
+      clearTimeout(this.validationTimer);
+      this.validationSequence++;
       this.editor.markAsSaved();
       this.dirty = false;
       this.issues = this.sortIssues(saved.validationIssues ?? []);
+      void this.updateUnsupportedNodeHighlights(this.issues);
       this._snackbarSrv.viewNotice('done', created ? 'BPMN_PROCESS_CREATED' : 'BPMN_PROCESS_SAVED');
       return true;
     } catch (error) {
@@ -317,10 +330,12 @@ export class BpmnEditorComponent implements OnInit, OnDestroy {
       });
       editor.subscribeToContentChanges(isDirty => {
         this.dirty = isDirty;
+        this.scheduleValidation(editor);
         this._cdr.markForCheck();
       });
       this.editor = editor;
       await this.waitUntilReady(editor);
+      await this.validateEditorContent(editor);
     } catch (error) {
       if (this.destroyed) return;
       this.errorMessage = 'bpmn.ui.editorLoadFailure';
@@ -352,6 +367,67 @@ export class BpmnEditorComponent implements OnInit, OnDestroy {
 
   private sortIssues(issues: IBpmnIssue[]): IBpmnIssue[] {
     return [...issues].sort((a, b) => Number(b.severity !== 'WARNING') - Number(a.severity !== 'WARNING'));
+  }
+
+  isUnsupportedIssue(issue: IBpmnIssue): boolean {
+    return issue.severity !== 'WARNING' && [
+      'UNSUPPORTED_ELEMENT', 'UNSUPPORTED_EVENT_DEFINITION', 'UNSUPPORTED_LOOP'
+    ].includes(issue.code);
+  }
+
+  focusIssue(issue: IBpmnIssue): void {
+    if (issue.elementId && this.isUnsupportedIssue(issue)) {
+      void this.editor?.canvas.centerNode(issue.elementId).catch(() => undefined);
+    }
+  }
+
+  private scheduleValidation(editor: BpmnEditorApi): void {
+    clearTimeout(this.validationTimer);
+    this.validationTimer = setTimeout(() => void this.validateEditorContent(editor), 500);
+  }
+
+  private async validateEditorContent(editor: BpmnEditorApi): Promise<void> {
+    const sequence = ++this.validationSequence;
+    try {
+      const bpmn = await editor.getContent();
+      const issues = await firstValueFrom(this._http.validate(bpmn));
+      if (this.destroyed || this.editor !== editor || sequence !== this.validationSequence) return;
+      this.issues = this.sortIssues(issues ?? []);
+      await this.updateUnsupportedNodeHighlights(this.issues);
+      this._cdr.markForCheck();
+    } catch {
+      // Una modifica temporaneamente non valida non deve interrompere l'editor né mostrare errori HTTP a ogni battitura.
+    }
+  }
+
+  private async updateUnsupportedNodeHighlights(issues: IBpmnIssue[]): Promise<void> {
+    const editor = this.editor;
+    if (!editor) return;
+    const sequence = ++this.highlightSequence;
+    try {
+      const nodeIds = new Set(await editor.canvas.getNodeIds());
+      if (sequence !== this.highlightSequence || editor !== this.editor) return;
+      const unsupportedIds = new Set(issues.filter(i => this.isUnsupportedIssue(i) && i.elementId
+        && nodeIds.has(i.elementId)).map(i => i.elementId!));
+
+      for (const [nodeId, originalColor] of [...this.originalNodeBorderColors]) {
+        if (unsupportedIds.has(nodeId)) continue;
+        if (nodeIds.has(nodeId)) {
+          await editor.canvas.setBorderColor(nodeId, originalColor);
+        }
+        this.originalNodeBorderColors.delete(nodeId);
+        if (sequence !== this.highlightSequence) return;
+      }
+      for (const nodeId of unsupportedIds) {
+        if (sequence !== this.highlightSequence || editor !== this.editor) return;
+        if (!this.originalNodeBorderColors.has(nodeId)) {
+          this.originalNodeBorderColors.set(nodeId, await editor.canvas.getBorderColor(nodeId));
+        }
+        await editor.canvas.setBorderColor(nodeId, '#c0392b');
+      }
+    } catch {
+      // L'editor può ancora ricostruire il canvas mentre cambia il diagramma.
+    }
   }
 
   /** Salva (se serve), blocca se ci sono errori, poi pubblica seguendo lo stato finché il server non conclude. */
@@ -451,8 +527,12 @@ export class BpmnEditorComponent implements OnInit, OnDestroy {
   }
 
   private closeEditor(): void {
+    clearTimeout(this.validationTimer);
+    this.validationSequence++;
+    this.highlightSequence++;
     this.editor?.close();
     this.editor = undefined;
+    this.originalNodeBorderColors.clear();
     this.frame?.remove();
     this.frame = undefined;
   }

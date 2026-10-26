@@ -1148,6 +1148,8 @@
     },
     "ui": {
       "title": "Workflow Processes",
+      "unsupportedNode": "Not implemented",
+      "focusUnsupportedNode": "Center the not implemented element in the diagram",
       "listDescription": "Create a draft or reopen an existing process to edit it.",
       "cancel": "Cancel",
       "newProcess": "New process",

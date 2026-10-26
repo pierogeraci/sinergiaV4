@@ -6,6 +6,7 @@ import it.csa.sinergia.engine.domain.service.BpmnProcessService;
 import it.csa.sinergia.engine.application.outputport.BpmnProcessRepository;
 import it.csa.sinergia.engine.infrastructure.exception.CommonExceptionHandler;
 import it.csa.sinergia.engine.infrastructure.rest.controller.admin.BpmnProcessController;
+import it.csa.sinergia.engine.domain.exception.AccessDeniedBusinessException;
 import it.csa.sinergia.engine.infrastructure.security.AdminAccessGuard;
 import it.csa.sinergia.engine.infrastructure.security.SecurityUtils;
 import org.junit.jupiter.api.BeforeEach;
@@ -34,11 +35,13 @@ class BpmnProcessValidationHttpTest {
             + "</bpmn2:definitions>";
 
     private final AtomicReference<BpmnProcessVersion> storedDraft = new AtomicReference<>();
+    private BpmnProcessRepository repository;
+    private AdminAccessGuard adminGuard;
     private MockMvc http;
 
     @BeforeEach
     void setup() {
-        BpmnProcessRepository repository = mock(BpmnProcessRepository.class);
+        repository = mock(BpmnProcessRepository.class);
         when(repository.createDraft(anyString(), anyString(), anyString(), anyString(), anyList(), anyString()))
                 .thenAnswer(invocation -> {
                     BpmnProcessVersion draft = new BpmnProcessVersion();
@@ -59,11 +62,12 @@ class BpmnProcessValidationHttpTest {
         SecurityUtils security = mock(SecurityUtils.class);
         when(security.getRealmNameFromToken()).thenReturn("tenant-a");
         when(security.getUsernameFromToken()).thenReturn("admin");
+        adminGuard = mock(AdminAccessGuard.class);
         http = MockMvcBuilders.standaloneSetup(
                         new BpmnProcessController(new BpmnProcessService(repository),
                                 mock(it.csa.sinergia.engine.application.inputport.BpmnPublicationUseCase.class),
                                 mock(it.csa.sinergia.engine.application.inputport.BpmnUnpublicationUseCase.class), security,
-                                mock(AdminAccessGuard.class)))
+                                adminGuard))
                 .setControllerAdvice(new CommonExceptionHandler())
                 .build();
     }
@@ -85,5 +89,29 @@ class BpmnProcessValidationHttpTest {
                 .andExpect(jsonPath("$.validationIssues[0].elementId").value("unsupported-receive"))
                 .andExpect(jsonPath("$.validationIssues[0].params.type").value("receiveTask"))
                 .andExpect(jsonPath("$.bpmn").value(org.hamcrest.Matchers.containsString("unsupported-receive")));
+    }
+
+    @Test
+    void validateReportsUnsupportedNodesWithoutCreatingDraft() throws Exception {
+        String request = new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(
+                java.util.Map.of("bpmn", BPMN));
+
+        http.perform(post("/api/bpmn-process/validate").contentType(MediaType.APPLICATION_JSON).content(request))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].code").value("UNSUPPORTED_ELEMENT"))
+                .andExpect(jsonPath("$[0].elementId").value("unsupported-receive"))
+                .andExpect(jsonPath("$[0].params.type").value("receiveTask"));
+
+        org.mockito.Mockito.verifyNoInteractions(repository);
+    }
+
+    @Test
+    void validateRequiresAdmin() throws Exception {
+        doThrow(new AccessDeniedBusinessException("no", "FORBIDDEN")).when(adminGuard).requireAdmin();
+
+        http.perform(post("/api/bpmn-process/validate").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"bpmn\":\"" + BPMN.replace("\"", "\\\"") + "\"}"))
+                .andExpect(status().isForbidden())
+                .andExpect(content().string("FORBIDDEN"));
     }
 }

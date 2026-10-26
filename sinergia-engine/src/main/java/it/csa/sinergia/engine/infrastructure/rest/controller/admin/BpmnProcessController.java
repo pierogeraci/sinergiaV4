@@ -5,6 +5,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import it.csa.sinergia.engine.application.inputport.BpmnProcessUseCase;
 import it.csa.sinergia.engine.application.inputport.BpmnPublicationUseCase;
 import it.csa.sinergia.engine.application.inputport.BpmnUnpublicationUseCase;
+import it.csa.sinergia.engine.domain.model.BpmnProcessVersion.Issue;
 import it.csa.sinergia.engine.domain.model.BpmnProcessUsage;
 import it.csa.sinergia.engine.domain.model.BpmnProcessSummary;
 import it.csa.sinergia.engine.infrastructure.rest.data.request.admin.BpmnProcessDraftRequest;
@@ -55,6 +56,13 @@ public class BpmnProcessController {
         adminGuard.requireAdmin();
         return ResponseEntity.ok(BpmnProcessVersionResponse.from(
                 useCase.get(securityUtils.getRealmNameFromToken(), id)));
+    }
+
+    @PostMapping("/validate")
+    @Operation(summary = "Valida un BPMN senza creare o aggiornare una bozza")
+    public ResponseEntity<List<Issue>> validate(@Valid @RequestBody BpmnProcessDraftRequest request) {
+        adminGuard.requireAdmin();
+        return ResponseEntity.ok(useCase.validate(request.getBpmn()));
     }
 
     @GetMapping("/{id}/status")

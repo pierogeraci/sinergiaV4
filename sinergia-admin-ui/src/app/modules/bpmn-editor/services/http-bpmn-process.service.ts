@@ -5,7 +5,8 @@ import { catchError, Observable, throwError } from 'rxjs';
 import { EnvironmentService } from '../../shared/services/environment.service';
 import { SnackbarService } from '../../shared/components/widget-snackbar/services/snackbar.service';
 import {
-  IBpmnDraftRequest, IBpmnPackageContent, IBpmnPackageProcess, IBpmnProcessSummary, IBpmnProcessUsage, IBpmnProcessVersion
+  IBpmnDraftRequest, IBpmnIssue, IBpmnPackageContent, IBpmnPackageProcess, IBpmnProcessSummary, IBpmnProcessUsage,
+  IBpmnProcessVersion
 } from '../models/bpmn-process';
 
 /** Chiamate alle API admin dei processi BPMN di sinergia-engine. Gli errori arrivano come codice e sono mostrati tradotti. */
@@ -40,6 +41,11 @@ export class HttpBpmnProcessService {
 
   get(id: string): Observable<IBpmnProcessVersion> {
     return this._http.get<IBpmnProcessVersion>(this.url(`/${encodeURIComponent(id)}`)).pipe(this.handle());
+  }
+
+  /** Controllo senza effetti collaterali: usato dal designer mentre il BPMN è aperto. */
+  validate(bpmn: string): Observable<IBpmnIssue[]> {
+    return this._http.post<IBpmnIssue[]>(this.url('/validate'), { bpmn });
   }
 
   createDraft(request: IBpmnDraftRequest): Observable<IBpmnProcessVersion> {

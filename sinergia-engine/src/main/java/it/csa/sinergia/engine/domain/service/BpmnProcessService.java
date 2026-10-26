@@ -84,6 +84,21 @@ public class BpmnProcessService implements BpmnProcessUseCase {
     }
 
     @Override
+    public List<BpmnProcessVersion.Issue> validate(String bpmn) {
+        requireSize(bpmn);
+        if (bpmn == null || bpmn.isBlank()) {
+            throw new BusinessRuleViolationException("BPMN obbligatorio",
+                    BusinessExceptionErrorCode.BPMN_PROCESS_XML_INVALID_ERROR_CODE);
+        }
+        try {
+            return BpmnGatewayNormalizer.normalize(bpmn).issues();
+        } catch (BpmnGatewayNormalizer.InvalidXmlException e) {
+            throw new BusinessRuleViolationException("Il BPMN non è XML valido",
+                    BusinessExceptionErrorCode.BPMN_PROCESS_XML_INVALID_ERROR_CODE);
+        }
+    }
+
+    @Override
     public BpmnProcessVersion createDraft(String tenantId, String processKey, String name, String bpmn, String user) {
         requireSize(bpmn);
         BpmnProcessVersion.requireValidProcessKey(processKey);

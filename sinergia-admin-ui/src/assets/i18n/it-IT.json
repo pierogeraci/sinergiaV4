@@ -1222,6 +1222,8 @@
     },
     "ui": {
       "title": "Processi Workflow",
+      "unsupportedNode": "Non implementata",
+      "focusUnsupportedNode": "Centra nel diagramma l'elemento non implementato",
       "listDescription": "Crea una bozza o riapri un processo esistente per modificarlo.",
       "cancel": "Annulla",
       "newProcess": "Nuovo processo",

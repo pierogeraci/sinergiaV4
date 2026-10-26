@@ -83,6 +83,9 @@ class BpmnProcessApiTest {
         http.perform(get("/api/bpmn-process/abc/status")).andExpect(status().isForbidden());
         http.perform(post("/api/bpmn-process").contentType(MediaType.APPLICATION_JSON).content(json("p", "<x/>", null)))
                 .andExpect(status().isForbidden());
+        http.perform(post("/api/bpmn-process/validate").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"bpmn\":\"<a/>\"}"))
+                .andExpect(status().isForbidden());
         http.perform(put("/api/bpmn-process/abc").contentType(MediaType.APPLICATION_JSON).content(json(null, "<x/>", 1)))
                 .andExpect(status().isForbidden());
         // Nulla è stato scritto.

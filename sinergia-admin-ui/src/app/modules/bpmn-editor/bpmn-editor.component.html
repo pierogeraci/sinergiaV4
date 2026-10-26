@@ -197,9 +197,17 @@
       </strong>
       <ul class="bpmn-issues">
         <li *ngFor="let i of issues" [class.bpmn-issues__warn]="i.severity === 'WARNING'">
+          <button *ngIf="isUnsupportedIssue(i)" type="button" class="bpmn-issues__unsupported"
+                  (click)="focusIssue(i)" [attr.aria-label]="'bpmn.ui.unsupportedNode' | translate">
+            {{ 'bpmn.ui.unsupportedNode' | translate }}
+          </button>
           <span class="bpmn-issues__sev">{{ (i.severity === 'WARNING' ? 'bpmn.ui.warning' : 'bpmn.ui.error') | translate }}</span>
           {{ 'bpmn.issues.' + i.code | translate: issueParams(i) }}
-          <code *ngIf="i.elementId">{{ i.elementId }}</code>
+          <button *ngIf="i.elementId && isUnsupportedIssue(i)" type="button" class="bpmn-issues__node"
+                  (click)="focusIssue(i)" [attr.aria-label]="'bpmn.ui.focusUnsupportedNode' | translate">
+            {{ i.elementId }}
+          </button>
+          <code *ngIf="i.elementId && !isUnsupportedIssue(i)">{{ i.elementId }}</code>
         </li>
       </ul>
     </div>

@@ -2,6 +2,7 @@ package it.csa.sinergia.engine.application.inputport;
 
 import it.csa.sinergia.engine.domain.model.BpmnProcessSummary;
 import it.csa.sinergia.engine.domain.model.BpmnProcessVersion;
+import it.csa.sinergia.engine.domain.model.BpmnProcessVersion.Issue;
 
 import java.util.List;
 
@@ -15,6 +16,9 @@ public interface BpmnProcessUseCase {
 
     /** Versione completa, con BPMN e SVG. */
     BpmnProcessVersion get(String tenantId, String id);
+
+    /** Valida il contenuto BPMN senza creare o aggiornare una bozza. */
+    List<Issue> validate(String bpmn);
 
     BpmnProcessVersion createDraft(String tenantId, String processKey, String name, String bpmn, String user);
 
