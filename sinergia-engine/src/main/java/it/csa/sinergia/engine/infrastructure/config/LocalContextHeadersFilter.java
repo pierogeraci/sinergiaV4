@@ -58,6 +58,7 @@ public class LocalContextHeadersFilter extends OncePerRequestFilter {
         // Notification ownership must use only the verified JWT and explicit profile selection.
         return "/internal/notification-identity".equals(request.getServletPath())
                 || "/internal/workflow/callback".equals(request.getServletPath())
+                || "/internal/workflow/rule-task".equals(request.getServletPath())
                 || CatalogIdentityFilter.isCatalog(request.getServletPath());
     }
 

@@ -599,6 +599,17 @@ public class JbpmWorkflowEngine implements WorkflowEngineOutputPort {
     }
 
     @Override
+    public void completeWorkItem(String containerId, Long processInstanceId, Long workItemId, Map<String, Object> results, String tenantId) {
+        try {
+            ProcessServicesClient proc = kieServicesClientFactory.getClientForTenant(tenantId).getServicesClient(ProcessServicesClient.class);
+            proc.completeWorkItem(containerId, processInstanceId, workItemId, results == null ? new java.util.HashMap<>() : results);
+        } catch (Exception ex) {
+            throw new TechnicalException("Failed to complete work item " + workItemId + " of process instance " + processInstanceId + " caused by " + ex.getMessage(),
+                    TECHNICAL_ERROR_FAILED_START_PROCESS_ERROR_CODE, ex);
+        }
+    }
+
+    @Override
     public List<TaskSummary> findActiveTasks(Long processInstanceId, String tenantId) {
         List<TaskSummary> tasks = new ArrayList<>();
         tasks.addAll(getReadyTasks(processInstanceId, 0, tenantId).orElse(List.of()));

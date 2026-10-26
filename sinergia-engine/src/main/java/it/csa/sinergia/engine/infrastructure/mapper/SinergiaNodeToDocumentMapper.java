@@ -16,6 +16,8 @@ public class SinergiaNodeToDocumentMapper implements DomainObj2OutputObjMapper<S
         zoonNodeDocument.setLabel(domain.getLabel().getIt()); // Assuming label is stored in Italian
         zoonNodeDocument.setPolicyId(domain.getPolicyId());
         zoonNodeDocument.setPolicyName(domain.getPolicyName());
+        zoonNodeDocument.setRuleId(domain.getRuleId());
+        zoonNodeDocument.setRuleName(domain.getRuleName());
         zoonNodeDocument.setType(domain.getType());
         zoonNodeDocument.setUniqueId(domain.getUniqueId());
         return zoonNodeDocument;
@@ -29,6 +31,8 @@ public class SinergiaNodeToDocumentMapper implements DomainObj2OutputObjMapper<S
         zoonNode.setLabel(new Multilingual(entity.getLabel(), entity.getLabel())); // Assuming label is the same in both languages
         zoonNode.setPolicyId(entity.getPolicyId());
         zoonNode.setPolicyName(entity.getPolicyName());
+        zoonNode.setRuleId(entity.getRuleId());
+        zoonNode.setRuleName(entity.getRuleName());
         zoonNode.setType(entity.getType());
         zoonNode.setUniqueId(entity.getUniqueId());
         return zoonNode;

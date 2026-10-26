@@ -16,6 +16,8 @@ public class SinergiaNodeMapper implements InputObj2DomainObjMapper<SinergiaNode
         zoonNode.setLabel(new Multilingual(inputRequest.getLabelIT(), inputRequest.getLabelEN()));
         zoonNode.setPolicyId(stringToObjectId(inputRequest.getPolicyId()));
         zoonNode.setPolicyName(inputRequest.getPolicyName());
+        zoonNode.setRuleId(stringToObjectId(inputRequest.getRuleId()));
+        zoonNode.setRuleName(inputRequest.getRuleName());
         zoonNode.setType(inputRequest.getType());
         zoonNode.setUniqueId(inputRequest.getUniqueId());
         return zoonNode;
@@ -30,6 +32,8 @@ public class SinergiaNodeMapper implements InputObj2DomainObjMapper<SinergiaNode
         zoonNodeDTO.setLabelEN(domainObject.getLabel().getEn());
         zoonNodeDTO.setPolicyId(objectIdToString(domainObject.getPolicyId()));
         zoonNodeDTO.setPolicyName(domainObject.getPolicyName());
+        zoonNodeDTO.setRuleId(objectIdToString(domainObject.getRuleId()));
+        zoonNodeDTO.setRuleName(domainObject.getRuleName());
         zoonNodeDTO.setType(domainObject.getType());
         zoonNodeDTO.setUniqueId(domainObject.getUniqueId());
         return zoonNodeDTO;

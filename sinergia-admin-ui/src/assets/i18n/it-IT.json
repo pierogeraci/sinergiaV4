@@ -292,6 +292,7 @@
       },
       "select": {
         "policy": "Policy",
+        "rule": "Regola da eseguire",
         "labelEN": "Label En",
         "labelIT": "Label IT"
       },

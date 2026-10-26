@@ -202,6 +202,8 @@ export interface INode {
   jbpmId: number;
   policyName?: string;
   policyId: string;
+  ruleId?: string;
+  ruleName?: string;
   labelIT: string;
   labelEN: string;
 }

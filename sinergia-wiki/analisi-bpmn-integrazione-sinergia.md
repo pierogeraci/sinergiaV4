@@ -104,7 +104,7 @@ Stato pubblicazione = esito del controllo `BpmnElementPolicy` prima del deploy.
 | Elemento | Stato pubblicazione | Funziona davvero con Sinergia oggi | Proposta in breve | Complessità |
 |---|---|---|---|---|
 | User task | Ammesso | Sì (sequenziale) | Notifica all'ingresso, assegnatario dall'organigramma, scadenze | Basso → Medio |
-| Business rule task | Ammesso | **No**: il KJAR non contiene regole, il nodo non fa nulla [Ipotesi] | Avviso in pubblicazione; poi task "Regola Sinergia" | Basso (avviso) / Alto (esecuzione) |
+| Business rule task | Ammesso | **Sì**: nel KJAR generato dal server diventa un task con work item "SinergiaRule"; il server esegue la regola assegnata al nodo (profilo tecnico), poi completa il nodo con l'esito nella variabile `esito` | Avviso in pubblicazione (il test di avvio lo eseguirebbe) | Basso |
 | Script task | Ammesso | Sì, ma isolato da Sinergia | Solo calcolo su variabili; vietare I/O | Basso / Medio |
 | Service task (ingranaggi) | Bloccato | No | Catalogo di servizi Sinergia governati | Alto |
 | Task personalizzati (cubo: Email, Log, Rest, WebService) | Bloccati | No | Email → communicator, Log → storico item, Rest/WebService → uscita da `sinergia-api` | Alto |
@@ -790,3 +790,16 @@ Sorgenti letti per questa analisi (engine: `sinergia-engine/src/main/java/it/csa
 
 Le prove su KIE reale delle Fasi 1 e 2 sono riportate nello «Stato di realizzazione»;
 gli altri punti **[Ipotesi]** vanno verificati prima di progettare le relative fasi.
+
+
+## Business rule task: esecuzione della regola assegnata al nodo
+
+Nell'Admin, sui nodi Business rule task del workflow dell'entità si assegna una **Regola** (obbligatoria; la policy resta facoltativa).
+
+- Il processo **attende** la regola: il nodo si completa solo a regola riuscita. Se la regola restituisce un testo, questo diventa la variabile `esito` (usabile nelle condizioni dei gateway; il processo deve dichiararla).
+- La regola gira con un **profilo tecnico** di sistema, configurato nel server con `WORKFLOW_RULE_TASK_USER_ID` e `WORKFLOW_RULE_TASK_PROFILE_ID`. Senza configurazione il nodo resta fermo con errore visibile sull'item.
+- Se la regola fallisce il processo **resta fermo** sul nodo e l'item mostra lo stato "RuleError" ("Regola non riuscita") con il messaggio d'errore.
+- L'item si ricava dalle variabili di correlazione `sinergiaItemId`, `sinergiaCollection`, `sinergiaTenantId` e deve risultare collegato a quel container e a quell'istanza.
+- Funziona solo per KJAR generati dal server con il tenant (stessa condizione dei callback: proprietà `sinergia.callback.url` e `sinergia.callback.token` in KIE).
+- Senza policy sul nodo l'item non è visibile durante l'esecuzione: assegnare una policy di sola lettura se serve.
+- Limite noto: non esiste ancora un comando di ripetizione dalla UI; dopo un errore la ripetizione richiede un nuovo avvio della richiesta dal server.

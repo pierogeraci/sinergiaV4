@@ -15,6 +15,8 @@ public class SinergiaNodeDTO {
     private String labelEN;
     private String policyId;
     private String policyName;
+    private String ruleId;
+    private String ruleName;
     private String type;
     private String uniqueId;
 }

@@ -9,3 +9,9 @@ description: listener nel KJAR, segreto condiviso, trappole scoperte nel collaud
 
 **Why:** il collaudo ha mostrato tre difetti invisibili ai test unitari.
 **How to apply:** ogni nuovo elemento BPMN con eventi va provato su KIE reale con container nuovo e senza leggere l'item prima del controllo su Mongo.
+
+## Business rule task (esecuzione regola)
+- Il KJAR del server converte `businessRuleTask` in `task` con work item `SinergiaRule`; l'handler (mvel, `ksession`) chiama l'engine e NON completa il work item: lo completa l'engine a regola riuscita.
+- Senza `ioSpecification`+`dataOutputAssociation` verso `esito` KIE scarta il risultato del work item: i gateway prendono sempre il default. Il converter la aggiunge solo se il processo dichiara `esito`.
+- Errore regola = item "RuleError", processo fermo; nessun comando di retry ancora. Profilo tecnico da env WORKFLOW_RULE_TASK_USER_ID/PROFILE_ID.
+**Why:** scelte confermate dall'utente (attesa, profilo tecnico, stop in errore).

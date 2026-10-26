@@ -75,6 +75,9 @@ public interface WorkflowEngineOutputPort {
     /** Invia un segnale alla sola istanza indicata; mai un segnale globale del container. */
     void signalProcessInstance(String containerId, Long processInstanceId, String signalName, Object payload, String tenantId);
 
+    /** Completa il work item di un nodo di tipo task dell'istanza, con i risultati da copiare nelle variabili. */
+    void completeWorkItem(String containerId, Long processInstanceId, Long workItemId, Map<String, Object> results, String tenantId);
+
     /** Valori correnti delle variabili dell'istanza (anche conclusa), come stringhe. */
     Map<String, String> getProcessVariables(Long processInstanceId, String tenantId);
 

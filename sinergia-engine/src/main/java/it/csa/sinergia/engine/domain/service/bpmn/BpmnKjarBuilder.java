@@ -75,6 +75,9 @@ public final class BpmnKjarBuilder {
 
     /** Nome del listener di callback inserito nei KJAR del server. */
     static final String HOOK_CLASS = "it.csa.sinergia.kiehook.SinergiaCallbackListener";
+    static final String RULE_HANDLER_CLASS = "it.csa.sinergia.kiehook.SinergiaRuleTaskHandler";
+    private static final String RULE_HANDLER_RESOURCE = "kie-hook/" + RULE_HANDLER_CLASS.replace('.', '/') + ".class";
+    private static final String RULE_HANDLER_ENTRY = RULE_HANDLER_CLASS.replace('.', '/') + ".class";
     private static final String HOOK_RESOURCE = "kie-hook/" + HOOK_CLASS.replace('.', '/') + ".class";
     private static final String HOOK_CLASS_ENTRY = HOOK_CLASS.replace('.', '/') + ".class";
     /** Descriptor generato dal server: l'unico ammesso, solo per registrare il listener. */
@@ -89,6 +92,14 @@ public final class BpmnKjarBuilder {
                     + "      <parameters/>\n"
                     + "    </event-listener>\n"
                     + "  </event-listeners>\n"
+                    + "  <work-item-handlers>\n"
+                    + "    <work-item-handler>\n"
+                    + "      <resolver>mvel</resolver>\n"
+                    + "      <identifier>new " + RULE_HANDLER_CLASS + "(ksession)</identifier>\n"
+                    + "      <parameters/>\n"
+                    + "      <name>" + BpmnGatewayNormalizer.RULE_TASK_NAME + "</name>\n"
+                    + "    </work-item-handler>\n"
+                    + "  </work-item-handlers>\n"
                     + "</deployment-descriptor>\n";
 
     public BuildResult build(String bpmnText, String svgText, String groupId, String artifactId, String version) {
@@ -117,7 +128,9 @@ public final class BpmnKjarBuilder {
         put(entries, "META-INF/maven/" + groupId + "/" + artifactId + "/pom.xml", pomXml);
         put(entries, "META-INF/maven/" + groupId + "/" + artifactId + "/pom.properties",
                 "groupId=" + groupId + "\nartifactId=" + artifactId + "\nversion=" + version + "\n");
-        put(entries, packageFolder + fileStem + ".bpmn2", normalized.bpmn());
+        // Con il listener (tenant) i Business rule task diventano work item eseguiti dal server.
+        String kjarBpmn = tenantId != null ? BpmnGatewayNormalizer.convertBusinessRuleTasks(normalized.bpmn()) : normalized.bpmn();
+        put(entries, packageFolder + fileStem + ".bpmn2", kjarBpmn);
         if (svgText != null && !svgText.isEmpty()) {
             put(entries, packageFolder + process.id() + "-svg.svg", svgText);
         }
@@ -131,14 +144,15 @@ public final class BpmnKjarBuilder {
             // Aggiunti dopo il controllo: il descriptor dell'utente resta vietato, questo è generato dal server.
             put(entries, BpmnElementPolicy.DEPLOYMENT_DESCRIPTOR, HOOK_DESCRIPTOR);
             put(entries, "META-INF/sinergia-hook.properties", "tenantId=" + tenantId.replace("\\", "\\\\") + "\n");
-            entries.put(HOOK_CLASS_ENTRY, loadHookClass());
+            entries.put(HOOK_CLASS_ENTRY, loadHookClass(HOOK_RESOURCE));
+            entries.put(RULE_HANDLER_ENTRY, loadHookClass(RULE_HANDLER_RESOURCE));
         }
         return new BuildResult(groupId, artifactId, version, process.id(), process.packageName(),
                 zip(entries), pomXml, normalized.issues());
     }
 
-    private static byte[] loadHookClass() {
-        try (java.io.InputStream in = BpmnKjarBuilder.class.getClassLoader().getResourceAsStream(HOOK_RESOURCE)) {
+    private static byte[] loadHookClass(String resource) {
+        try (java.io.InputStream in = BpmnKjarBuilder.class.getClassLoader().getResourceAsStream(resource)) {
             if (in == null) {
                 throw new IllegalStateException("Listener di callback assente dal pacchetto del server");
             }

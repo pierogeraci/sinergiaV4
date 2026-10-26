@@ -70,6 +70,8 @@ sinergia.engine:
     workflow:
       admin-user-id: ${WORKFLOW_ADMIN_USER_ID:admin}
       callback-token: ${WORKFLOW_CALLBACK_TOKEN:}
+      rule-task-user-id: ${WORKFLOW_RULE_TASK_USER_ID:}
+      rule-task-profile-id: ${WORKFLOW_RULE_TASK_PROFILE_ID:}
     hierarchy:
       max-depth: ${HIERARCHY_MAX_DEPTH:20}
 keycloak:

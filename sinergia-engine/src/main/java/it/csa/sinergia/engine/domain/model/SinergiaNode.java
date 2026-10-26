@@ -14,6 +14,9 @@ public class SinergiaNode {
     private Multilingual label;
     private ObjectId policyId;
     private String policyName;
+    /** Regola eseguita dal workflow quando il processo raggiunge un Business rule task. */
+    private ObjectId ruleId;
+    private String ruleName;
     private String type;
     private String uniqueId;
 }

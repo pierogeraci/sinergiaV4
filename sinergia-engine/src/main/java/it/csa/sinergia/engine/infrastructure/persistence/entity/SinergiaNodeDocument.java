@@ -18,6 +18,8 @@ public class SinergiaNodeDocument extends BaseSinergiaDocument {
     private String label;
     private ObjectId policyId;
     private String policyName;
+    private ObjectId ruleId;
+    private String ruleName;
     private String type;
     private String uniqueId;
 }

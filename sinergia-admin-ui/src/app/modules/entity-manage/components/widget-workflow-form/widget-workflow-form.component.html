@@ -136,6 +136,18 @@
                   </mat-form-field>
                 </div>
 
+                <!-- Select: Regola (solo Business rule task) -->
+                <div class="col-md-4" *ngIf="isRuleNode(node.get('type')?.value)">
+                  <mat-form-field class="w-100" appearance="fill">
+                    <mat-label>{{ 'form.workflow.select.rule' | translate }}</mat-label>
+                    <mat-select formControlName="ruleId" required>
+                      <mat-option *ngFor="let rule of ruleList" [value]="rule.id">
+                        {{ rule.name }}
+                      </mat-option>
+                    </mat-select>
+                  </mat-form-field>
+                </div>
+
                 <!-- Input: Etichetta IT -->
                 <div class="col-md-4">
                   <mat-form-field class="w-100" appearance="fill">

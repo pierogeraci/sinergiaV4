@@ -125,6 +125,17 @@
       <messages/>
     </container>
     <container>
+      <containerId>regola-e2e_1.0.0</containerId>
+      <releaseId>
+        <groupId>it.csa.sinergia.prova</groupId>
+        <artifactId>regola-e2e</artifactId>
+        <version>1.0.0</version>
+      </releaseId>
+      <status>STARTED</status>
+      <configItems/>
+      <messages/>
+    </container>
+    <container>
       <containerId>sinergia-workflows_1.0.0</containerId>
       <releaseId>
         <groupId>it.csa.sinergia</groupId>
@@ -195,6 +206,17 @@
       <releaseId>
         <groupId>it.csa.sinergia.prova</groupId>
         <artifactId>attesa-e2e9x</artifactId>
+        <version>1.0.0</version>
+      </releaseId>
+      <status>STARTED</status>
+      <configItems/>
+      <messages/>
+    </container>
+    <container>
+      <containerId>regola-e2f_1.0.0</containerId>
+      <releaseId>
+        <groupId>it.csa.sinergia.prova</groupId>
+        <artifactId>regola-e2f</artifactId>
         <version>1.0.0</version>
       </releaseId>
       <status>STARTED</status>

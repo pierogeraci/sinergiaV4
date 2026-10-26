@@ -81,6 +81,33 @@ class BpmnKjarBuilderTest {
     }
 
     @Test
+    void withTenantBusinessRuleTasksBecomeServerRuleWorkItemsAndHandlerIsPackaged() throws Exception {
+        String bpmn = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><bpmn2:definitions xmlns:bpmn2=\"http://www.omg.org/spec/BPMN/20100524/MODEL\" "
+                + "xmlns:drools=\"http://www.jboss.org/drools\" id=\"d\" targetNamespace=\"http://x\"><bpmn2:process id=\"it.csa.regola.Regola\" drools:packageName=\"it.csa.regola\" name=\"R\" isExecutable=\"true\">"
+                + "<bpmn2:startEvent id=\"s\"><bpmn2:outgoing>f1</bpmn2:outgoing></bpmn2:startEvent>"
+                + "<bpmn2:businessRuleTask id=\"b\" name=\"Calcola\" implementation=\"http://www.jboss.org/drools/rule\"><bpmn2:incoming>f1</bpmn2:incoming><bpmn2:outgoing>f2</bpmn2:outgoing></bpmn2:businessRuleTask>"
+                + "<bpmn2:endEvent id=\"e\"><bpmn2:incoming>f2</bpmn2:incoming></bpmn2:endEvent>"
+                + "<bpmn2:sequenceFlow id=\"f1\" sourceRef=\"s\" targetRef=\"b\"/><bpmn2:sequenceFlow id=\"f2\" sourceRef=\"b\" targetRef=\"e\"/>"
+                + "</bpmn2:process></bpmn2:definitions>";
+        Map<String, byte[]> entries = readEntries(builder.build(bpmn, null, GROUP, ARTIFACT, VERSION, "master").jarBytes());
+        String kjarBpmn = entries.entrySet().stream().filter(e -> e.getKey().endsWith(".bpmn2"))
+                .map(e -> new String(e.getValue(), StandardCharsets.UTF_8)).findFirst().orElseThrow();
+        assertFalse(kjarBpmn.contains("businessRuleTask"));
+        assertTrue(kjarBpmn.contains("taskName=\"SinergiaRule\""));
+        assertTrue(kjarBpmn.contains("id=\"b\""));
+        String descriptor = new String(entries.get("META-INF/kie-deployment-descriptor.xml"), StandardCharsets.UTF_8);
+        assertTrue(descriptor.contains("new it.csa.sinergia.kiehook.SinergiaRuleTaskHandler(ksession)"));
+        assertTrue(descriptor.contains("<name>SinergiaRule</name>"));
+        byte[] handler = entries.get("it/csa/sinergia/kiehook/SinergiaRuleTaskHandler.class");
+        assertNotNull(handler);
+        assertEquals(55, ((handler[6] & 0xff) << 8) | (handler[7] & 0xff));
+        // Senza tenant (nessun handler) il nodo resta com'è.
+        String plain = new String(readEntries(builder.build(bpmn, null, GROUP, ARTIFACT, VERSION).jarBytes()).entrySet().stream()
+                .filter(e -> e.getKey().endsWith(".bpmn2")).findFirst().orElseThrow().getValue(), StandardCharsets.UTF_8);
+        assertTrue(plain.contains("businessRuleTask"));
+    }
+
+    @Test
     void outputIsByteForByteDeterministicAndIncludesSvgAtTheReferencePath() throws Exception {
         String bpmn = fixture("prova-completa.bpmn2");
         String svg = "<svg xmlns=\"http://www.w3.org/2000/svg\"><title>Processo</title></svg>";

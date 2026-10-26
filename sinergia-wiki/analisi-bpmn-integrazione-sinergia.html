@@ -160,7 +160,8 @@ HTML generato: aggiornare il Markdown e rigenerare entrambi i formati prima di p
 <li><a href="#rischi">Rischi</a></li>
 <li><a href="#decisioni-fissate-fase-0">Decisioni fissate (Fase 0)</a></li>
 <li><a href="#decisioni-ancora-aperte">Decisioni ancora aperte</a></li>
-<li><a href="#14-fonti-verificate">14. Fonti verificate</a></li></ul></details>
+<li><a href="#14-fonti-verificate">14. Fonti verificate</a></li>
+<li><a href="#business-rule-task-esecuzione-della-regola-assegnata-al-nodo">Business rule task: esecuzione della regola assegnata al nodo</a></li></ul></details>
 <article><h1 id="analisi-elementi-bpmn-delleditor-e-integrazione-con-sinergia">Analisi: elementi BPMN dell'editor e integrazione con Sinergia</h1>
 <p>Documento di analisi e proposta. <strong>Le Fasi 1, 2 e 4 (policy di fine; dati ed esiti; attese e segnali) sono state realizzate nel codice</strong>; il resto resta proposta. Vedi la sezione «Stato di realizzazione».
 Copre tutti gli elementi della palette dell'editor BPMN dell'Admin
@@ -306,9 +307,9 @@ servono alcune <strong>fondamenta comuni</strong> (<a href="#fondamenta-comuni-p
 <tr>
 <td>Business rule task</td>
 <td>Ammesso</td>
-<td><strong>No</strong>: il KJAR non contiene regole, il nodo non fa nulla [Ipotesi]</td>
-<td>Avviso in pubblicazione; poi task "Regola Sinergia"</td>
-<td>Basso (avviso) / Alto (esecuzione)</td>
+<td><strong>Sì</strong>: nel KJAR generato dal server diventa un task con work item "SinergiaRule"; il server esegue la regola assegnata al nodo (profilo tecnico), poi completa il nodo con l'esito nella variabile <code>esito</code></td>
+<td>Avviso in pubblicazione (il test di avvio lo eseguirebbe)</td>
+<td>Basso</td>
 </tr>
 <tr>
 <td>Script task</td>
@@ -1601,7 +1602,18 @@ inizio segnale restano fuori, salvo una richiesta specifica.</p>
 </tbody>
 </table></div>
 <p>Le prove su KIE reale delle Fasi 1 e 2 sono riportate nello «Stato di realizzazione»;
-gli altri punti <strong>[Ipotesi]</strong> vanno verificati prima di progettare le relative fasi.</p></article>
+gli altri punti <strong>[Ipotesi]</strong> vanno verificati prima di progettare le relative fasi.</p>
+<h2 id="business-rule-task-esecuzione-della-regola-assegnata-al-nodo">Business rule task: esecuzione della regola assegnata al nodo</h2>
+<p>Nell'Admin, sui nodi Business rule task del workflow dell'entità si assegna una <strong>Regola</strong> (obbligatoria; la policy resta facoltativa).</p>
+<ul>
+<li>Il processo <strong>attende</strong> la regola: il nodo si completa solo a regola riuscita. Se la regola restituisce un testo, questo diventa la variabile <code>esito</code> (usabile nelle condizioni dei gateway; il processo deve dichiararla).</li>
+<li>La regola gira con un <strong>profilo tecnico</strong> di sistema, configurato nel server con <code>WORKFLOW_RULE_TASK_USER_ID</code> e <code>WORKFLOW_RULE_TASK_PROFILE_ID</code>. Senza configurazione il nodo resta fermo con errore visibile sull'item.</li>
+<li>Se la regola fallisce il processo <strong>resta fermo</strong> sul nodo e l'item mostra lo stato "RuleError" ("Regola non riuscita") con il messaggio d'errore.</li>
+<li>L'item si ricava dalle variabili di correlazione <code>sinergiaItemId</code>, <code>sinergiaCollection</code>, <code>sinergiaTenantId</code> e deve risultare collegato a quel container e a quell'istanza.</li>
+<li>Funziona solo per KJAR generati dal server con il tenant (stessa condizione dei callback: proprietà <code>sinergia.callback.url</code> e <code>sinergia.callback.token</code> in KIE).</li>
+<li>Senza policy sul nodo l'item non è visibile durante l'esecuzione: assegnare una policy di sola lettura se serve.</li>
+<li>Limite noto: non esiste ancora un comando di ripetizione dalla UI; dopo un errore la ripetizione richiede un nuovo avvio della richiesta dal server.</li>
+</ul></article>
 <footer><a href="index.html">Indice del wiki</a> · Nessun servizio applicativo necessario per consultare questi documenti.</footer>
 </main></div>
 </body></html>

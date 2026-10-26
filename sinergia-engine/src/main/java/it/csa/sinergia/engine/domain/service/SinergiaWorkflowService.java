@@ -387,6 +387,25 @@ public class SinergiaWorkflowService implements SinergiaWorkflowUseCase {
         return true;
     }
 
+    public static final String RULE_ERROR_STATUS = "RuleError";
+
+    @Override
+    public void markRuleTaskFailure(ObjectId itemId, String tenantId, String itemCollection, String message) {
+        it.csa.sinergia.engine.infrastructure.persistence.entity.ItemDocument item = findItem(itemId, tenantId, itemCollection).orElse(null);
+        TaskSummaryDocument summary = item == null ? null : item.getTaskSummary();
+        if (summary == null || TaskSummaryDocument.isEndCard(summary)) {
+            return;
+        }
+        String text = message == null ? "Errore sconosciuto" : message.length() > 500 ? message.substring(0, 500) : message;
+        summary.setStatus(RULE_ERROR_STATUS);
+        summary.setSubject("Regola non riuscita");
+        summary.setDescription(text);
+        summary.setModificationDate(Date.from(Instant.now()));
+        mongoDbOutputPort.save(summary, tenantId, TASK_SUMMARY_COLLECTION_NAME);
+        mongoDbOutputPortItem.replaceFieldValue(itemId, "taskSummary", summary, null, null, tenantId, itemCollection,
+                summary.getActualOwner());
+    }
+
     /**
      * Invia un segnale alla sola istanza dell'item e riallinea subito l'item. Un item senza
      * istanza attiva, o già chiuso, non può ricevere segnali.

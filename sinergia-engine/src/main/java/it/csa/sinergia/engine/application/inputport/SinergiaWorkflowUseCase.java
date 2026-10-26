@@ -35,6 +35,9 @@ public interface SinergiaWorkflowUseCase {
 
     NodeDefinition getNodeDefinitionsByTaskId(String tenantId, Long taskId);
 
+    /** Registra sull'item che la regola del nodo non è riuscita: il processo resta fermo sul nodo. */
+    void markRuleTaskFailure(ObjectId itemId, String tenantId, String itemCollection, String message);
+
     /** Riallinea l'item allo stato reale dell'istanza KIE; idempotente. @return true se è cambiato. */
     boolean reconcile(ObjectId itemId, String tenantId, String itemCollection, List<SinergiaNode> nodes, String actorProfileId);
 

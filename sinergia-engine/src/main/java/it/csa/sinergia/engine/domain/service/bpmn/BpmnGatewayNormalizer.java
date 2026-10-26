@@ -208,6 +208,62 @@ public final class BpmnGatewayNormalizer {
         gateway.setAttributeNS(DROOLS_NS, prefix + ":dg", flowId);
     }
 
+    /** Nome del work item che il server registra per i Business rule task (handler del KJAR). */
+    public static final String RULE_TASK_NAME = "SinergiaRule";
+
+    /**
+     * Trasforma i Business rule task in task con work item {@code SinergiaRule}: KIE non ha regole Sinergia
+     * da eseguire, quindi il nodo chiede al server di eseguire la regola assegnata e attende il completamento.
+     * Solo per il KJAR generato dal server (che include l'handler); il BPMN pubblicato non cambia.
+     */
+    public static String convertBusinessRuleTasks(String bpmn) {
+        Document doc = parse(bpmn);
+        List<Element> tasks = elements(doc, "businessRuleTask");
+        if (tasks.isEmpty()) {
+            return bpmn;
+        }
+        Element root = doc.getDocumentElement();
+        String prefix = root.lookupPrefix(DROOLS_NS);
+        if (prefix == null) {
+            prefix = "drools";
+            root.setAttributeNS(XMLConstants.XMLNS_ATTRIBUTE_NS_URI, "xmlns:drools", DROOLS_NS);
+        }
+        boolean declaresEsito = elements(doc, "property").stream().anyMatch(e -> "esito".equals(e.getAttribute("id")));
+        for (Element task : tasks) {
+            String bpmnPrefix = task.getPrefix();
+            String qualified = (bpmnPrefix == null || bpmnPrefix.isEmpty() ? "" : bpmnPrefix + ":") + "task";
+            task.removeAttribute("implementation");
+            Element renamed = (Element) doc.renameNode(task, BPMN_NS, qualified);
+            renamed.setAttributeNS(DROOLS_NS, prefix + ":taskName", RULE_TASK_NAME);
+            if (declaresEsito) {
+                // Senza questa associazione KIE scarta il risultato del work item: l'esito non arriverebbe ai gateway.
+                String p = bpmnPrefix == null || bpmnPrefix.isEmpty() ? "" : bpmnPrefix + ":";
+                String outId = task.getAttribute("id") + "_esitoOutput";
+                Element io = doc.createElementNS(BPMN_NS, p + "ioSpecification");
+                Element dataOutput = doc.createElementNS(BPMN_NS, p + "dataOutput");
+                dataOutput.setAttribute("id", outId);
+                dataOutput.setAttribute("name", "esito");
+                io.appendChild(dataOutput);
+                io.appendChild(doc.createElementNS(BPMN_NS, p + "inputSet"));
+                Element outputSet = doc.createElementNS(BPMN_NS, p + "outputSet");
+                Element ref = doc.createElementNS(BPMN_NS, p + "dataOutputRefs");
+                ref.setTextContent(outId);
+                outputSet.appendChild(ref);
+                io.appendChild(outputSet);
+                Element association = doc.createElementNS(BPMN_NS, p + "dataOutputAssociation");
+                Element source = doc.createElementNS(BPMN_NS, p + "sourceRef");
+                source.setTextContent(outId);
+                Element target = doc.createElementNS(BPMN_NS, p + "targetRef");
+                target.setTextContent("esito");
+                association.appendChild(source);
+                association.appendChild(target);
+                renamed.appendChild(io);
+                renamed.appendChild(association);
+            }
+        }
+        return serialize(doc);
+    }
+
     private static List<Element> elements(Document doc, String localName) {
         NodeList nodes = doc.getElementsByTagNameNS(BPMN_NS, localName);
         List<Element> list = new ArrayList<>(nodes.getLength());

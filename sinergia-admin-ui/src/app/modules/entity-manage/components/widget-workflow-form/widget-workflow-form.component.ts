@@ -25,6 +25,9 @@ import {ISubscriptionCollection} from '../../../shared/models/general-interface'
 // settings
 import {Z_CONFIRM_DIALOG_CONFIG} from '../../../shared/models/settings';
 import {SYSTEM_WORKFLOW} from '../../models/settings';
+import {HttpRuleService} from '../../../client/services/http-rule.service';
+import {IRule} from '../../../client/models/interface';
+import {ACTION_RULE} from '../../../client/models/settings';
 
 // components
 import {
@@ -65,6 +68,8 @@ export class WidgetWorkflowFormComponent implements OnInit, OnDestroy {
   workflowNodes: INodeDefinition[];
   // policies list
   policiesList: IPolicy[];
+  /** Regole assegnabili ai nodi Business rule task (stesso uso delle regole di azione). */
+  ruleList: IRule[] = [];
   // proprietà dell'entità collegabili alle variabili di processo
   entityProperties: IProperty[] = [];
 
@@ -85,7 +90,8 @@ export class WidgetWorkflowFormComponent implements OnInit, OnDestroy {
     private _httpWorkflowService: HttpWorkflowService,
     private _httpEntitySrv: HttpEntityService,
     private _manageEntityMenuSrv: ManageEntityMenuService,
-    private _matDialog: MatDialog
+    private _matDialog: MatDialog,
+    private _httpRuleSrv: HttpRuleService
   ) {
     // init var
     this.isLoading = false;
@@ -102,6 +108,12 @@ export class WidgetWorkflowFormComponent implements OnInit, OnDestroy {
 
     // load containers
     this.loadContainers();
+    this._httpRuleSrv.getAllRule(ACTION_RULE).subscribe({next: rules => this.ruleList = rules});
+  }
+
+  /** Il Business rule task è l'unico work item ammesso: il server lo fa eseguire con la regola assegnata. */
+  isRuleNode(type: string | null | undefined): boolean {
+    return type === 'WorkItemNode' || type === 'RuleSetNode';
   }
 
   // Lifecycle hooks - Angular  (start)
@@ -311,7 +323,11 @@ export class WidgetWorkflowFormComponent implements OnInit, OnDestroy {
         container: this.workflowForm.get('container').value,
         jbpmId: this.workflowForm.get('process').value.jbpmId,
         id: this.workflowForm.get('process').value?.id,
-        nodes: this.workflowForm.get('nodes').value
+        nodes: this.workflowForm.get('nodes').value.map((n: any) => ({
+          ...n,
+          ruleId: n.ruleId || null,
+          ruleName: this.ruleList.find(r => r.id === n.ruleId)?.name ?? null
+        }))
       },
       dataBindings: this.bindingsArray.getRawValue()
         .filter((b: IDataBinding) => !!b.propertyName || !!b.variableName)
@@ -406,6 +422,7 @@ export class WidgetWorkflowFormComponent implements OnInit, OnDestroy {
             uniqueId: [{value: n.uniqueId, disabled: this.systemEntityFlg}],
             id: [{value: null, disabled: this.systemEntityFlg}],
             policyId: [{value: '', disabled: this.systemEntityFlg}],
+            ruleId: [{value: '', disabled: this.systemEntityFlg}, this.isRuleNode(n.type) ? [Validators.required] : []],
             labelIT: [{value: '', disabled: this.systemEntityFlg}],
             labelEN: [{value: '', disabled: this.systemEntityFlg}],
           })
@@ -424,6 +441,7 @@ export class WidgetWorkflowFormComponent implements OnInit, OnDestroy {
             uniqueId: [{value: node?.uniqueId ?? n.uniqueId, disabled: this.systemEntityFlg}],
             id: [{value: n.id, disabled: this.systemEntityFlg}],
             policyId: [{value: n.policyId, disabled: this.systemEntityFlg}],
+            ruleId: [{value: n.ruleId ?? '', disabled: this.systemEntityFlg}, this.isRuleNode(node?.type ?? n.type) ? [Validators.required] : []],
             labelIT: [{value: n.labelIT, disabled: this.systemEntityFlg}],
             labelEN: [{value: n.labelEN, disabled: this.systemEntityFlg}]
           })
