@@ -19,6 +19,29 @@ public class Multilingual {
         this.en = translations;
     }
 
+    /**
+     * Converte lo stato di workflow comunque rappresentato (testo del task letto da KIE,
+     * mappa it/en deserializzata, etichetta tradotta) in {@link Multilingual}.
+     * Restituisce {@code null} per valori assenti o di tipo non riconosciuto.
+     */
+    public static Multilingual from(Object value) {
+        if (value == null || value instanceof Multilingual) {
+            return (Multilingual) value;
+        }
+        if (value instanceof String text) {
+            return new Multilingual(text);
+        }
+        if (value instanceof LabelTranslationDTO label) {
+            return new Multilingual(label.getIt(), label.getEn());
+        }
+        if (value instanceof Map<?, ?> map) {
+            Object it = map.get("it");
+            Object en = map.get("en");
+            return new Multilingual(it != null ? String.valueOf(it) : null, en != null ? String.valueOf(en) : null);
+        }
+        return null;
+    }
+
     @Override
     public String toString() {
         return "{\"it\":\"" + it + "\", \"en\":\"" + en + "\"}";

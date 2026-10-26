@@ -36,7 +36,7 @@ Premesse fissate con l'utente:
 ## Stato di realizzazione
 
 ### Fase 1 — Policy di fine (realizzata)
-La scheda di un item chiuso usa la policy del nodo End raggiunto. Senza nodo End risolvibile o senza policy l'accesso è negato (mai la policy dell'ultimo task). Per un processo annullato vale la policy degli End configurati solo se tutti ne hanno una e coincidono. Gli item già chiusi non cambiano. Collaudata con test unitari; la prova completa su KIE reale non è conclusa.
+La scheda di un item chiuso usa la policy del nodo End raggiunto. Senza nodo End risolvibile o senza policy l'accesso è negato (mai la policy dell'ultimo task). Per un processo annullato vale la policy degli End configurati solo se tutti ne hanno una e coincidono. Gli item già chiusi non cambiano. Collaudata con test unitari e su KIE reale: con due End su un gateway, ciascun item chiuso riceve la policy del proprio End (azioni e campi scrivibili diversi); la policy End che concede scrittura permette di salvare l'item chiuso.
 
 ### Fase 2 — Dati ed esiti (realizzata)
 - **Correlazione (F1)**: all'avvio e a ogni avanzamento l'engine passa a KIE le variabili `sinergiaItemId` (ObjectId esadecimale), `sinergiaEntityName`, `sinergiaCollection`, `sinergiaTenantId`. Verificato su KIE reale: il processo le riceve.
@@ -46,7 +46,8 @@ La scheda di un item chiuso usa la policy del nodo End raggiunto. Senza nodo End
 - Regole: i nomi che iniziano per `sinergia` e `esito` sono riservati; le proprietà devono esistere nell'entità; sono copiati solo scalari e liste di scalari (date in ISO, ObjectId in esadecimale). Le variabili servono a leggere dati, non decidono mai i permessi.
 - **Vincolo importante**: KIE ignora senza errore le variabili non dichiarate nel processo. Ogni variabile usata (correlazione, `esito`, legami) deve essere dichiarata come variabile del processo nel BPMN.
 - Configurazione nell'Admin: campo sull'azione e sezione «Dati del processo» nel form del workflow.
-- Non verificato su KIE reale: aggiornamento delle variabili dopo l'avvio, `esito` in un gateway, scrittura di `workflowOutcome`. Il campo `workflowOutcome` compare nel Client solo se è configurata una proprietà con quel nome.
+- Verificato su KIE reale: aggiornamento di una variabile legata dopo l'avvio, `esito` letto da un gateway esclusivo (APPROVATO → End «Approvato», altro valore → End «Rifiutato»), scrittura di `workflowOutcome` con il nome dell'End raggiunto. Il campo `workflowOutcome` compare nel Client solo se è configurata una proprietà con quel nome.
+- Correzione emersa dal collaudo: l'avanzamento non salvava il nodo corrente (e quindi la sua policy) nel riepilogo del task. Un item creato con workflow risultava invisibile (404) e dopo ogni passaggio perdeva le azioni del nuovo stato. Ora creazione e avanzamento salvano il nodo configurato del task pronto; se il nodo non è configurato nel workflow l'item resta senza policy e l'accesso è negato. Corretto anche un errore 500 nella risposta della creazione (stato del workflow letto come testo).
 
 ## 1. Come leggere il documento
 
@@ -779,5 +780,5 @@ Sorgenti letti per questa analisi (engine: `sinergia-engine/src/main/java/it/csa
 | [Prova di compatibilità](prova-compatibilita-editor-bpmn.md) | Esiti reali su KIE 7.74 |
 | [Manuale workflow](manuale-workflow-sinergia.md), [Regole](manuale-regole.md), [Notifiche](manuale-notifiche.md), [API esterna](api-esterna-guida.md), [sinergia-api.openapi.json](sinergia-api.openapi.json) | Comportamento documentato e superfici esistenti |
 
-Non sono state eseguite prove nuove su KIE per questo documento: i punti
-**[Ipotesi]** vanno verificati prima di progettare le relative fasi.
+Le prove su KIE reale delle Fasi 1 e 2 sono riportate nello «Stato di realizzazione»;
+gli altri punti **[Ipotesi]** vanno verificati prima di progettare le relative fasi.

@@ -145,6 +145,10 @@ public class SinergiaWorkflowService implements SinergiaWorkflowUseCase {
                         return new ResourceNotFoundBusinessException("Node Definition not found", RESOURCE_NODE_DEFINITION_NOT_FOUND_ERROR_CODE);
                     });
 
+            // Il nodo (con la sua policy) va sul riepilogo del task: senza, l'item creato non è
+            // visibile né azionabile, perché lettura e azioni si autorizzano dalla policy del nodo.
+            savedTask.setZoonWorkflowNode(zoonNodeToDocumentMapper.domainObj2OutputObject(actualZoonNode));
+
             assignTask(itemId, tenantId, itemCollection, containerId, taskId, assigneeProfileId, savedTask);
 
         } else {
@@ -175,10 +179,6 @@ public class SinergiaWorkflowService implements SinergiaWorkflowUseCase {
             searchCriteria.setFilters(List.of(filterProcessId,filterContainerId,filterProcessInstanceId,filterTaskId,filterTenantId));
 
             TaskSummaryDocument savedTask = mongoDbOutputPort.search(searchCriteria, tenantId, TASK_SUMMARY_COLLECTION_NAME,TaskSummaryDocument.class).getItems().get(0);
-
-            if(actualZoonNode!=null) {
-                savedTask.setZoonWorkflowNode(zoonNodeToDocumentMapper.domainObj2OutputObject(actualZoonNode));
-            }
 
             // SE IL TASK È RESERVED IL SIGNAL ASSEGNA IL TASK AL PROFILO INDICATO, LO AVVIA E LO COMPLETA SPOSTANDO IL WORKFLOW AL TASK SUCCESSIVO
             if(Status.Ready.name().equals(taskInstance.getStatus())) {
@@ -265,6 +265,11 @@ public class SinergiaWorkflowService implements SinergiaWorkflowUseCase {
 
             nextTask.setActualOwner(assigneeProfileId);
             nextTask.setStatus(Status.Ready.name());
+            // Policy del nuovo stato: nodo di configurazione con lo stesso uniqueId del task pronto.
+            // Se il nodo non è configurato resta senza policy e l'accesso è negato (fail-closed).
+            nextTask.setZoonWorkflowNode(resolveConfiguredNode(zoonNodeDefinition, tenantId, nextTask.getTaskId())
+                    .map(zoonNodeToDocumentMapper::domainObj2OutputObject)
+                    .orElse(null));
             mongoDbOutputPort.save(nextTask, tenantId, TASK_SUMMARY_COLLECTION_NAME);
 
             mongoDbOutputPortItem.replaceFieldValue(itemId, "taskSummary", nextTask, null, null, tenantId, itemCollection, assigneeProfileId);
@@ -309,6 +314,20 @@ public class SinergiaWorkflowService implements SinergiaWorkflowUseCase {
             return Optional.empty();
         }
         return Optional.of(endNodes.get(0));
+    }
+
+    private Optional<SinergiaNode> resolveConfiguredNode(List<SinergiaNode> configuredNodes, String tenantId, Long taskId) {
+        if (configuredNodes == null || taskId == null) {
+            return Optional.empty();
+        }
+        NodeDefinition definition = this.getNodeDefinitionsByTaskId(tenantId, taskId);
+        Optional<SinergiaNode> node = configuredNodes.stream()
+                .filter(n -> n.getUniqueId() != null && n.getUniqueId().equals(definition.getUniqueId()))
+                .findFirst();
+        if (node.isEmpty()) {
+            log.warn("Task {} (nodo {}): nessun nodo configurato nel workflow; l'item resterà senza policy", taskId, definition.getUniqueId());
+        }
+        return node;
     }
 
     private static SinergiaNodeDocument toPolicyHolder(SinergiaNode node) {

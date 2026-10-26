@@ -66,6 +66,6 @@ public class ItemDocument extends BaseSinergiaDocument {
     }
 
     public Multilingual getWorkflowStateMultilingualLabel() {
-        return (Multilingual) getWorkflow().get("state");
+        return Multilingual.from(getWorkflow().get("state"));
     }
 }

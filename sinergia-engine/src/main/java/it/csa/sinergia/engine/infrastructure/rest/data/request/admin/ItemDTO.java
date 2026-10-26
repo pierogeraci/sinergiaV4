@@ -71,7 +71,7 @@ public class ItemDTO {
 
     public Multilingual getWorkflowStateMultilingualLabel() {
         Map<String, Object> wf = this.getWorkflow();
-        return wf != null ? (Multilingual) wf.get("state") : null;
+        return wf != null ? Multilingual.from(wf.get("state")) : null;
     }
 
     public String getEntityName() {

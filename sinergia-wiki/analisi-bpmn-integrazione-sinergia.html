@@ -195,7 +195,7 @@ esterna.</p>
 <p><a id="come-leggere-il-documento"></a></p>
 <h2 id="stato-di-realizzazione">Stato di realizzazione</h2>
 <h3 id="fase-1--policy-di-fine-realizzata">Fase 1 — Policy di fine (realizzata)</h3>
-<p>La scheda di un item chiuso usa la policy del nodo End raggiunto. Senza nodo End risolvibile o senza policy l'accesso è negato (mai la policy dell'ultimo task). Per un processo annullato vale la policy degli End configurati solo se tutti ne hanno una e coincidono. Gli item già chiusi non cambiano. Collaudata con test unitari; la prova completa su KIE reale non è conclusa.</p>
+<p>La scheda di un item chiuso usa la policy del nodo End raggiunto. Senza nodo End risolvibile o senza policy l'accesso è negato (mai la policy dell'ultimo task). Per un processo annullato vale la policy degli End configurati solo se tutti ne hanno una e coincidono. Gli item già chiusi non cambiano. Collaudata con test unitari e su KIE reale: con due End su un gateway, ciascun item chiuso riceve la policy del proprio End (azioni e campi scrivibili diversi); la policy End che concede scrittura permette di salvare l'item chiuso.</p>
 <h3 id="fase-2--dati-ed-esiti-realizzata">Fase 2 — Dati ed esiti (realizzata)</h3>
 <ul>
 <li><strong>Correlazione (F1)</strong>: all'avvio e a ogni avanzamento l'engine passa a KIE le variabili <code>sinergiaItemId</code> (ObjectId esadecimale), <code>sinergiaEntityName</code>, <code>sinergiaCollection</code>, <code>sinergiaTenantId</code>. Verificato su KIE reale: il processo le riceve.</li>
@@ -205,7 +205,8 @@ esterna.</p>
 <li>Regole: i nomi che iniziano per <code>sinergia</code> e <code>esito</code> sono riservati; le proprietà devono esistere nell'entità; sono copiati solo scalari e liste di scalari (date in ISO, ObjectId in esadecimale). Le variabili servono a leggere dati, non decidono mai i permessi.</li>
 <li><strong>Vincolo importante</strong>: KIE ignora senza errore le variabili non dichiarate nel processo. Ogni variabile usata (correlazione, <code>esito</code>, legami) deve essere dichiarata come variabile del processo nel BPMN.</li>
 <li>Configurazione nell'Admin: campo sull'azione e sezione «Dati del processo» nel form del workflow.</li>
-<li>Non verificato su KIE reale: aggiornamento delle variabili dopo l'avvio, <code>esito</code> in un gateway, scrittura di <code>workflowOutcome</code>. Il campo <code>workflowOutcome</code> compare nel Client solo se è configurata una proprietà con quel nome.</li>
+<li>Verificato su KIE reale: aggiornamento di una variabile legata dopo l'avvio, <code>esito</code> letto da un gateway esclusivo (APPROVATO → End «Approvato», altro valore → End «Rifiutato»), scrittura di <code>workflowOutcome</code> con il nome dell'End raggiunto. Il campo <code>workflowOutcome</code> compare nel Client solo se è configurata una proprietà con quel nome.</li>
+<li>Correzione emersa dal collaudo: l'avanzamento non salvava il nodo corrente (e quindi la sua policy) nel riepilogo del task. Un item creato con workflow risultava invisibile (404) e dopo ogni passaggio perdeva le azioni del nuovo stato. Ora creazione e avanzamento salvano il nodo configurato del task pronto; se il nodo non è configurato nel workflow l'item resta senza policy e l'accesso è negato. Corretto anche un errore 500 nella risposta della creazione (stato del workflow letto come testo).</li>
 </ul>
 <h2 id="1-come-leggere-il-documento">1. Come leggere il documento</h2>
 <h3 id="grado-di-certezza">Grado di certezza</h3>
@@ -1589,8 +1590,8 @@ inizio segnale restano fuori, salvo una richiesta specifica.</p>
 </tr>
 </tbody>
 </table></div>
-<p>Non sono state eseguite prove nuove su KIE per questo documento: i punti
-<strong>[Ipotesi]</strong> vanno verificati prima di progettare le relative fasi.</p></article>
+<p>Le prove su KIE reale delle Fasi 1 e 2 sono riportate nello «Stato di realizzazione»;
+gli altri punti <strong>[Ipotesi]</strong> vanno verificati prima di progettare le relative fasi.</p></article>
 <footer><a href="index.html">Indice del wiki</a> · Nessun servizio applicativo necessario per consultare questi documenti.</footer>
 </main></div>
 </body></html>
