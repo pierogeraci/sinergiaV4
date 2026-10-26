@@ -1108,6 +1108,7 @@
     "BPMN_PROCESS_TOO_LARGE": "The diagram is too large to be saved",
     "BPMN_PROCESS_XML_INVALID": "The diagram is not valid BPMN",
     "BPMN_PROCESS_SAVED": "The process draft has been saved",
+    "BPMN_DIAGRAM_PREVIEW_MISSING": "SVG preview unavailable. Wait for the diagram to load and save again. The process has not been published.",
     "BPMN_PROCESS_CREATED": "The process draft has been created",
     "BPMN_PACKAGE_ENTRY_NOT_FOUND": "The file is not in the published package",
     "BPMN_PACKAGE_UNREADABLE": "The published package is unreadable",

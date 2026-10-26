@@ -84,7 +84,8 @@ public class BpmnProcessMongoAdapter implements BpmnProcessRepository {
                     .set("modificationDate", new Date())
                     .inc("revision", 1);
             if (StringUtils.isNotBlank(name)) update.set("name", name);
-            if (svg != null) update.set("svg", svg);
+            // BPMN e anteprima costituiscono uno snapshot: mai conservare un'immagine di una bozza precedente.
+            update.set("svg", svg);
             BpmnProcessVersionDocument updated = mongoTemplate.findAndModify(
                     new Query(Criteria.where("_id").is(objectId(id)).and("status").is(Status.DRAFT.name())
                             .and("revision").is(expectedRevision)),

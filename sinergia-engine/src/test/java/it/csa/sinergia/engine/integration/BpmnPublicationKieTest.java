@@ -29,6 +29,8 @@ import static org.mockito.Mockito.when;
  */
 @EnabledIfEnvironmentVariable(named = "KIE_TEST_URL", matches = ".+")
 class BpmnPublicationKieTest {
+    private static final String SVG = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"200\" height=\"100\">"
+            + "<rect width=\"180\" height=\"80\"/></svg>";
 
     @Test
     void realKiePublishesVerifiesAndCleansUp() throws Exception {
@@ -45,7 +47,9 @@ class BpmnPublicationKieTest {
         var repo = new BpmnPublicationServiceTest.InMemoryRepository();
         var service = new BpmnPublicationService(repo, adapter, Duration.ofSeconds(150), Duration.ofSeconds(1));
         String key = "kie-test-" + System.currentTimeMillis();
-        String id = repo.createDraft("tenant_a", key, "Prova", bpmn, List.of(), "admin").getId();
+        var draft = repo.createDraft("tenant_a", key, "Prova", bpmn, List.of(), "admin");
+        draft.setSvg(SVG);
+        String id = draft.getId();
 
         var published = service.publish("tenant_a", id, "admin");
         try {
@@ -71,7 +75,9 @@ class BpmnPublicationKieTest {
             if (published.getContainerId() != null && adapter.containerExists("tenant_a", published.getContainerId())) {
                 adapter.disposeContainer("tenant_a", published.getContainerId());
             }
-            assertTrue(adapter.findContainer("tenant_a", published.getContainerId()).isEmpty());
+            if (published.getContainerId() != null) {
+                assertTrue(adapter.findContainer("tenant_a", published.getContainerId()).isEmpty());
+            }
         }
     }
 
@@ -94,7 +100,9 @@ class BpmnPublicationKieTest {
                 .replace("</bpmn2:userTask>", "</bpmn2:scriptTask>");
         var repo = new BpmnPublicationServiceTest.InMemoryRepository();
         var service = new BpmnPublicationService(repo, adapter, Duration.ofSeconds(150), Duration.ofSeconds(1));
-        String id = repo.createDraft("tenant_a", "kie-bad-" + System.currentTimeMillis(), "Rotto", bpmn, List.of(), "admin").getId();
+        var draft = repo.createDraft("tenant_a", "kie-bad-" + System.currentTimeMillis(), "Rotto", bpmn, List.of(), "admin");
+        draft.setSvg(SVG);
+        String id = draft.getId();
 
         var result = service.publish("tenant_a", id, "admin");
         assertEquals(Status.FAILED, result.getStatus());
@@ -124,7 +132,9 @@ class BpmnPublicationKieTest {
                 .replace("</bpmn2:userTask>", "<bpmn2:script>if (!Boolean.TRUE.equals(kcontext.getVariable(\"sinergiaPublicationTest\"))) throw new RuntimeException(\"variabile di prova assente\");</bpmn2:script></bpmn2:scriptTask>");
         var repo = new BpmnPublicationServiceTest.InMemoryRepository();
         var service = new BpmnPublicationService(repo, adapter, Duration.ofSeconds(150), Duration.ofSeconds(1));
-        String id = repo.createDraft("tenant_a", "kie-auto-" + System.currentTimeMillis(), "Automatico", bpmn, List.of(), "admin").getId();
+        var draft = repo.createDraft("tenant_a", "kie-auto-" + System.currentTimeMillis(), "Automatico", bpmn, List.of(), "admin");
+        draft.setSvg(SVG);
+        String id = draft.getId();
 
         var published = service.publish("tenant_a", id, "admin");
         try {

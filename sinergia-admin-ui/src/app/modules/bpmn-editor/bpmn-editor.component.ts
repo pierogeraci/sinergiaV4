@@ -272,7 +272,17 @@ export class BpmnEditorComponent implements OnInit, OnDestroy {
     this.saving = true;
     try {
       const bpmn = await this.editor.getContent();
-      const svg = (await this.editor.getPreview()) ?? null;
+      let svg: string | null;
+      try {
+        svg = (await this.editor.getPreview()) ?? null;
+      } catch {
+        this._snackbarSrv.viewNotice('error', 'BPMN_DIAGRAM_PREVIEW_MISSING');
+        return false;
+      }
+      if (!svg?.trim()) {
+        this._snackbarSrv.viewNotice('error', 'BPMN_DIAGRAM_PREVIEW_MISSING');
+        return false;
+      }
       const name = this.current.name.trim() || this.current.processKey;
       let created = false;
       if (!this.current.draftId) {

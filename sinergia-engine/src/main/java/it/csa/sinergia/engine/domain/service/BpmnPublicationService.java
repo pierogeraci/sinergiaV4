@@ -10,6 +10,7 @@ import it.csa.sinergia.engine.domain.exception.ResourceNotFoundBusinessException
 import it.csa.sinergia.engine.domain.model.BpmnProcessVersion;
 import it.csa.sinergia.engine.domain.model.BpmnProcessVersion.Status;
 import it.csa.sinergia.engine.domain.service.bpmn.BpmnKjarBuilder;
+import it.csa.sinergia.engine.domain.service.bpmn.BpmnSvgValidator;
 import it.csa.sinergia.engine.domain.service.bpmn.BpmnProcessIdentity;
 import it.csa.sinergia.engine.domain.service.bpmn.BpmnTestStartAnalyzer;
 import lombok.extern.slf4j.Slf4j;
@@ -185,6 +186,11 @@ public class BpmnPublicationService implements BpmnPublicationUseCase {
     private void execute(String tenant, BpmnProcessVersion v, String containerId, Run run) {
         BpmnKjarBuilder.BuildResult kjar;
         try {
+            BpmnSvgValidator.requireValid(v.getSvg());
+        } catch (IllegalArgumentException e) {
+            throw new StepFailure(FAILURE_IMAGE_MISSING, e.getMessage(), e);
+        }
+        try {
             // Bozze salvate prima dell'allineamento possono avere ancora id/nome «default»: il processo pubblicato
             // ha sempre id = chiave e nome = nome della versione.
             String bpmn = BpmnProcessIdentity.apply(v.getBpmn(), v.getProcessKey(), v.getName());
@@ -206,11 +212,12 @@ public class BpmnPublicationService implements BpmnPublicationUseCase {
         var process = container.findProcess(tenant, containerId, kjar.processId()).orElseThrow(() -> new StepFailure(
                 FAILURE_PROCESS_NOT_IN_CATALOG, "Il processo " + kjar.processId() + " non risulta nel catalogo del container "
                 + containerId, null));
-        if (v.getSvg() != null && !v.getSvg().isBlank()) {
+        try {
             String image = container.getProcessImage(tenant, containerId, kjar.processId());
-            if (image == null || !image.contains("<svg")) {
-                throw new StepFailure(FAILURE_IMAGE_MISSING, "Il container non serve l'immagine SVG del processo", null);
-            }
+            BpmnSvgValidator.requireValid(image);
+        } catch (RuntimeException e) {
+            throw new StepFailure(FAILURE_IMAGE_MISSING,
+                    "Il container non serve un diagramma SVG valido del processo: " + e.getMessage(), e);
         }
         long instanceId;
         try {

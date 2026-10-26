@@ -98,3 +98,12 @@ KIE non genera automaticamente un SVG dal solo BPMN presente nel KJAR.
 **How to apply:** distinguere il recupero dell'istanza dalla disponibilità del
 diagramma. Controllare il contenuto del KJAR prima di attribuire l'errore a ID,
 permessi o stato del processo. Non ripubblicare versioni in uso senza consenso.
+
+Il lookup immagini di KIE 7.74 richiede nel KJAR la risorsa
+`<drools:packageName come cartelle>/<process id completo>-svg.svg`: non il solo
+ultimo segmento dell'id, né il nome del file BPMN.
+
+**Why:** confermato con KJAR Java distribuito su KIE reale e lettura tramite
+UIServicesClient, usando un id processo con prefisso diverso dal package.
+**How to apply:** mantenere questo contratto nelle nuove pubblicazioni e provare
+la lettura dell'immagine, non soltanto la presenza dell'entry ZIP.

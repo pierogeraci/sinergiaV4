@@ -22,6 +22,7 @@ class BpmnKjarBuilderTest {
     private static final String GROUP = "it.csa.sinergia.prova";
     private static final String ARTIFACT = "approval-workflow";
     private static final String VERSION = "1.2.3";
+    private static final String SVG = "<svg xmlns=\"http://www.w3.org/2000/svg\"><rect width=\"100\" height=\"50\"/></svg>";
 
     private final BpmnKjarBuilder builder = new BpmnKjarBuilder();
 
@@ -43,14 +44,15 @@ class BpmnKjarBuilderTest {
 
     @Test
     void buildsTheSameMinimalKjarLayoutAsThePythonReference() throws Exception {
-        var result = builder.build(fixture("approval-process.bpmn2"), null, GROUP, ARTIFACT, VERSION);
+        var result = builder.build(fixture("approval-process.bpmn2"), SVG, GROUP, ARTIFACT, VERSION);
         Map<String, byte[]> entries = readEntries(result.jarBytes());
         String propertiesPath = "META-INF/maven/" + GROUP + "/" + ARTIFACT + "/pom.properties";
         String pomPath = "META-INF/maven/" + GROUP + "/" + ARTIFACT + "/pom.xml";
         String bpmnPath = "it/csa/sinergia/workflows/ApprovalProcess.bpmn2";
         assertEquals("sinergia.ApprovalProcess", result.processId());
         assertEquals("it.csa.sinergia.workflows", result.packageName());
-        assertEquals(List.of("META-INF/kmodule.xml", propertiesPath, pomPath, bpmnPath),
+        assertEquals(List.of("META-INF/kmodule.xml", propertiesPath, pomPath, bpmnPath,
+                        "it/csa/sinergia/workflows/sinergia.ApprovalProcess-svg.svg"),
                 new ArrayList<>(entries.keySet()));
         assertEquals("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
                         + "<kmodule xmlns=\"http://www.drools.org/xsd/kmodule\"/>\n",
@@ -66,7 +68,7 @@ class BpmnKjarBuilderTest {
 
     @Test
     void withTenantAddsServerGeneratedListenerDescriptorAndClass() throws Exception {
-        var result = builder.build(fixture("approval-process.bpmn2"), null, GROUP, ARTIFACT, VERSION, "master");
+        var result = builder.build(fixture("approval-process.bpmn2"), SVG, GROUP, ARTIFACT, VERSION, "master");
         Map<String, byte[]> entries = readEntries(result.jarBytes());
         String descriptor = new String(entries.get("META-INF/kie-deployment-descriptor.xml"), StandardCharsets.UTF_8);
         assertTrue(descriptor.contains("it.csa.sinergia.kiehook.SinergiaCallbackListener"));
@@ -75,8 +77,8 @@ class BpmnKjarBuilderTest {
         assertNotNull(hook);
         assertEquals(55, ((hook[6] & 0xff) << 8) | (hook[7] & 0xff), "il listener deve essere compilato per Java 11");
         assertThrows(IllegalArgumentException.class,
-                () -> builder.build(fixture("approval-process.bpmn2"), null, GROUP, ARTIFACT, VERSION, " "));
-        assertFalse(readEntries(builder.build(fixture("approval-process.bpmn2"), null, GROUP, ARTIFACT, VERSION).jarBytes())
+                () -> builder.build(fixture("approval-process.bpmn2"), SVG, GROUP, ARTIFACT, VERSION, " "));
+        assertFalse(readEntries(builder.build(fixture("approval-process.bpmn2"), SVG, GROUP, ARTIFACT, VERSION).jarBytes())
                 .containsKey("META-INF/kie-deployment-descriptor.xml"));
     }
 
@@ -89,7 +91,7 @@ class BpmnKjarBuilderTest {
                 + "<bpmn2:endEvent id=\"e\"><bpmn2:incoming>f2</bpmn2:incoming></bpmn2:endEvent>"
                 + "<bpmn2:sequenceFlow id=\"f1\" sourceRef=\"s\" targetRef=\"b\"/><bpmn2:sequenceFlow id=\"f2\" sourceRef=\"b\" targetRef=\"e\"/>"
                 + "</bpmn2:process></bpmn2:definitions>";
-        Map<String, byte[]> entries = readEntries(builder.build(bpmn, null, GROUP, ARTIFACT, VERSION, "master").jarBytes());
+        Map<String, byte[]> entries = readEntries(builder.build(bpmn, SVG, GROUP, ARTIFACT, VERSION, "master").jarBytes());
         String kjarBpmn = entries.entrySet().stream().filter(e -> e.getKey().endsWith(".bpmn2"))
                 .map(e -> new String(e.getValue(), StandardCharsets.UTF_8)).findFirst().orElseThrow();
         assertFalse(kjarBpmn.contains("businessRuleTask"));
@@ -102,7 +104,7 @@ class BpmnKjarBuilderTest {
         assertNotNull(handler);
         assertEquals(55, ((handler[6] & 0xff) << 8) | (handler[7] & 0xff));
         // Senza tenant (nessun handler) il nodo resta com'è.
-        String plain = new String(readEntries(builder.build(bpmn, null, GROUP, ARTIFACT, VERSION).jarBytes()).entrySet().stream()
+        String plain = new String(readEntries(builder.build(bpmn, SVG, GROUP, ARTIFACT, VERSION).jarBytes()).entrySet().stream()
                 .filter(e -> e.getKey().endsWith(".bpmn2")).findFirst().orElseThrow().getValue(), StandardCharsets.UTF_8);
         assertTrue(plain.contains("businessRuleTask"));
     }
@@ -110,7 +112,7 @@ class BpmnKjarBuilderTest {
     @Test
     void outputIsByteForByteDeterministicAndIncludesSvgAtTheReferencePath() throws Exception {
         String bpmn = fixture("prova-completa.bpmn2");
-        String svg = "<svg xmlns=\"http://www.w3.org/2000/svg\"><title>Processo</title></svg>";
+        String svg = SVG;
         var first = builder.build(bpmn, svg, GROUP, ARTIFACT, VERSION);
         var second = builder.build(bpmn, svg, GROUP, ARTIFACT, VERSION);
         assertArrayEquals(first.jarBytes(), second.jarBytes());
@@ -142,7 +144,7 @@ class BpmnKjarBuilderTest {
         String warningOnly = "<bpmn2:definitions xmlns:bpmn2=\"http://www.omg.org/spec/BPMN/20100524/MODEL\" "
                 + "xmlns:drools=\"http://www.jboss.org/drools\"><bpmn2:process id=\"p\" "
                 + "drools:packageName=\"it.csa.test\"><bpmn2:userTask id=\"u\"/></bpmn2:process></bpmn2:definitions>";
-        var built = builder.build(warningOnly, null, GROUP, ARTIFACT, VERSION);
+        var built = builder.build(warningOnly, SVG, GROUP, ARTIFACT, VERSION);
         assertEquals(1, built.validationIssues().size());
         assertEquals(IssueSeverity.WARNING, built.validationIssues().get(0).severity());
     }
@@ -160,10 +162,24 @@ class BpmnKjarBuilderTest {
 
     @Test
     void returnedJarBytesCannotBeMutatedByTheCaller() throws Exception {
-        var result = builder.build(fixture("approval-process.bpmn2"), null, GROUP, ARTIFACT, VERSION);
+        var result = builder.build(fixture("approval-process.bpmn2"), SVG, GROUP, ARTIFACT, VERSION);
         byte[] firstCopy = result.jarBytes();
         byte[] original = firstCopy.clone();
         firstCopy[0] = (byte) (firstCopy[0] ^ 0xff);
         assertArrayEquals(original, result.jarBytes());
+    }
+
+    @Test
+    void missingOrInvalidSvgBlocksKjarEvenWithValidBpmn() throws Exception {
+        String bpmn = fixture("approval-process.bpmn2");
+        for (String svg : new String[]{null, "", " \n", "<svg/>", "<html><svg/></html>",
+                "<svg xmlns=\"http://www.w3.org/2000/svg\">",
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"><title>vuoto</title></svg>",
+                "<!DOCTYPE svg [<!ENTITY x SYSTEM \"file:///etc/passwd\">]>"
+                        + "<svg xmlns=\"http://www.w3.org/2000/svg\"><text>&x;</text></svg>"}) {
+            var error = assertThrows(IllegalArgumentException.class,
+                    () -> builder.build(bpmn, svg, GROUP, ARTIFACT, VERSION));
+            assertTrue(error.getMessage().contains("SVG"));
+        }
     }
 }

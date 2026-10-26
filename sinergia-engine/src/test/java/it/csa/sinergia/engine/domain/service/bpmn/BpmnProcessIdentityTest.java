@@ -53,7 +53,9 @@ class BpmnProcessIdentityTest {
         String bpmn = new String(getClass().getResourceAsStream("/bpmn/approval-process.bpmn2").readAllBytes(),
                 StandardCharsets.UTF_8);
         String out = BpmnProcessIdentity.apply(bpmn, "approvazione.fatture", "Approvazione fatture");
-        var kjar = new BpmnKjarBuilder().build(out, null, "it.csa.sinergia.process", "tenant.approvazione.fatture", "1.0.1");
+        var kjar = new BpmnKjarBuilder().build(out,
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"><rect width=\"100\" height=\"50\"/></svg>",
+                "it.csa.sinergia.process", "tenant.approvazione.fatture", "1.0.1");
         assertEquals("approvazione.fatture", kjar.processId());
     }
 

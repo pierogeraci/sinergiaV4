@@ -20,6 +20,7 @@ import static org.junit.jupiter.api.Assertions.*;
 public class BpmnPublicationServiceTest {
 
     static final String TENANT = "tenant_a";
+    static final String SVG = "<svg xmlns=\"http://www.w3.org/2000/svg\"><rect width=\"100\" height=\"50\"/></svg>";
     String bpmn;
     InMemoryRepository repo;
     FakeKie kie;
@@ -36,7 +37,9 @@ public class BpmnPublicationServiceTest {
     }
 
     String draft() {
-        return repo.createDraft(TENANT, "approval", "Approvazione", bpmn, List.of(), "admin").getId();
+        var v = repo.createDraft(TENANT, "approval", "Approvazione", bpmn, List.of(), "admin");
+        v.setSvg(SVG);
+        return v.getId();
     }
 
     @Test
@@ -44,9 +47,47 @@ public class BpmnPublicationServiceTest {
         var v = service(Duration.ofSeconds(5)).publish(TENANT, draft(), "admin");
         assertEquals(Status.PUBLISHED, v.getStatus());
         assertEquals("tenant_a.approval_1.0.1", v.getContainerId());
-        assertEquals(List.of("install", "find", "create", "find", "process", "start", "abort", "count"), kie.calls);
+        assertEquals(List.of("install", "find", "create", "find", "process", "image", "start", "abort", "count"), kie.calls);
         assertEquals(Map.of("x", "", "sinergiaPublicationTest", true), kie.startedWith);
         assertTrue(kie.containers.containsKey(v.getContainerId()));
+    }
+
+    @Test
+    void missingOrInvalidArchivedSvgFailsBeforeAnyKieWrite() {
+        for (String svg : new String[]{null, "", " ", "<svg/>", "<html/>"}) {
+            setupForSvg(svg);
+            kie.containers.put("container-gia-in-uso", "STARTED");
+            var v = service(Duration.ofSeconds(5)).publish(TENANT, repo.byId.keySet().iterator().next(), "admin");
+            assertEquals(Status.FAILED, v.getStatus());
+            assertEquals(BpmnPublicationService.FAILURE_IMAGE_MISSING, v.getFailureCode());
+            assertTrue(v.getFailureDetail().contains("SVG"));
+            assertTrue(kie.calls.isEmpty(), "non deve installare né toccare container");
+            assertEquals(Map.of("container-gia-in-uso", "STARTED"), kie.containers);
+        }
+    }
+
+    private void setupForSvg(String svg) {
+        repo = new InMemoryRepository();
+        kie = new FakeKie();
+        repo.byId.get(draft()).setSvg(svg);
+    }
+
+    @Test
+    void missingMalformedOrUnavailableKieImageFailsAndCleansOnlyNewContainer() {
+        for (String image : new String[]{null, "", "<svg/>", "<!-- <svg -->", "<html/>"}) {
+            setupForSvg(SVG);
+            kie.image = image;
+            kie.containers.put("container-gia-in-uso", "STARTED");
+            var v = service(Duration.ofSeconds(5)).publish(TENANT, repo.byId.keySet().iterator().next(), "admin");
+            assertEquals(BpmnPublicationService.FAILURE_IMAGE_MISSING, v.getFailureCode());
+            assertFalse(kie.calls.contains("start"), "non avviare la prova senza immagine valida");
+            assertEquals(Map.of("container-gia-in-uso", "STARTED"), kie.containers);
+        }
+        setupForSvg(SVG);
+        kie.imageThrows = true;
+        var v = service(Duration.ofSeconds(5)).publish(TENANT, repo.byId.keySet().iterator().next(), "admin");
+        assertEquals(BpmnPublicationService.FAILURE_IMAGE_MISSING, v.getFailureCode());
+        assertTrue(kie.containers.isEmpty());
     }
 
     @Test
@@ -135,6 +176,7 @@ public class BpmnPublicationServiceTest {
     @Test
     void invalidBpmnFailsBeforeTouchingKie() {
         String id = repo.createDraft(TENANT, "broken", "x", "<definitions/>", List.of(), "admin").getId();
+        repo.byId.get(id).setSvg(SVG);
         var v = service(Duration.ofSeconds(5)).publish(TENANT, id, "admin");
         assertEquals(BpmnPublicationService.FAILURE_BPMN_INVALID, v.getFailureCode());
         assertEquals(List.of(), kie.calls);
@@ -180,8 +222,8 @@ public class BpmnPublicationServiceTest {
 
     @Test
     void kjarIsDeterministic() {
-        var a = new BpmnKjarBuilder().build(bpmn, "<svg/>", "it.x", "a", "1.0.1");
-        var b = new BpmnKjarBuilder().build(bpmn, "<svg/>", "it.x", "a", "1.0.1");
+        var a = new BpmnKjarBuilder().build(bpmn, SVG, "it.x", "a", "1.0.1");
+        var b = new BpmnKjarBuilder().build(bpmn, SVG, "it.x", "a", "1.0.1");
         assertArrayEquals(a.jarBytes(), b.jarBytes());
         assertEquals("sinergia.ApprovalProcess", a.processId());
     }
@@ -222,6 +264,8 @@ public class BpmnPublicationServiceTest {
         final Set<String> installed = new HashSet<>();
         String finalStatus = "STARTED";
         String message;
+        String image = SVG;
+        boolean imageThrows;
         boolean processPresent = true, startFails, abortIgnored;
         Integer instanceState, stateAfterStart = 1;
         long createDelay, activeAfterAbort, uninterruptibleCreateMillis;
@@ -260,7 +304,11 @@ public class BpmnPublicationServiceTest {
             return processPresent ? Optional.of(new ProcessInfo(p, Map.of("x", "String", "y", "com.x.Custom"))) : Optional.empty();
         }
 
-        public String getProcessImage(String t, String c, String p) { return "<svg/>"; }
+        public String getProcessImage(String t, String c, String p) {
+            calls.add("image");
+            if (imageThrows) throw new IllegalStateException("immagine non disponibile");
+            return image;
+        }
 
         public long startInstance(String t, String c, String p, Map<String, Object> vars) {
             calls.add("start");

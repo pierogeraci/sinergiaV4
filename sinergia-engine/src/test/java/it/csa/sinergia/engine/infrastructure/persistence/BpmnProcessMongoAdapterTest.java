@@ -90,6 +90,15 @@ class BpmnProcessMongoAdapterTest {
     }
 
     @Test
+    void savingWithoutPreviewClearsThePreviousSvg() {
+        var draft = repo.createDraft(DB, "preview", "Preview", BPMN, null, "a");
+        var withImage = repo.saveDraft(DB, draft.getId(), 1, "Preview", BPMN, "<svg/>", null, "a");
+        assertEquals("<svg/>", withImage.getSvg());
+        repo.saveDraft(DB, draft.getId(), 2, "Preview", BPMN, null, null, "a");
+        assertNull(repo.findById(DB, draft.getId()).orElseThrow().getSvg());
+    }
+
+    @Test
     void publicationRevalidatesLegacyDraftAndDoesNotConsumeVersionWhenBlocked() {
         String unsupported = "<bpmn2:definitions xmlns:bpmn2='http://www.omg.org/spec/BPMN/20100524/MODEL'>"
                 + "<bpmn2:process id='p'><bpmn2:serviceTask id='legacy-service'/></bpmn2:process>"

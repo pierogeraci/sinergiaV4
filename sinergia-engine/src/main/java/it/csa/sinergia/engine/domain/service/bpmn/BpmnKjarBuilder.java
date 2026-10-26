@@ -119,6 +119,7 @@ public final class BpmnKjarBuilder {
         if (!errors.isEmpty()) throw new BuildException(errors);
 
         ProcessInfo process = readProcessInfo(normalized.bpmn());
+        BpmnSvgValidator.requireValid(svgText);
         String packageFolder = process.packageName().replace('.', '/') + "/";
         String fileStem = process.id().substring(process.id().lastIndexOf('.') + 1);
         String pomXml = pomXml(groupId, artifactId, version);
@@ -131,9 +132,7 @@ public final class BpmnKjarBuilder {
         // Con il listener (tenant) i Business rule task diventano work item eseguiti dal server.
         String kjarBpmn = tenantId != null ? BpmnGatewayNormalizer.convertBusinessRuleTasks(normalized.bpmn()) : normalized.bpmn();
         put(entries, packageFolder + fileStem + ".bpmn2", kjarBpmn);
-        if (svgText != null && !svgText.isEmpty()) {
-            put(entries, packageFolder + process.id() + "-svg.svg", svgText);
-        }
+        put(entries, packageFolder + process.id() + "-svg.svg", svgText);
         if (!BpmnElementPolicy.checkPackageEntries(entries.keySet()).isEmpty()) {
             throw new IllegalStateException("Il KJAR generato contiene un file non ammesso");
         }
