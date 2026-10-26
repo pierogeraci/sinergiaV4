@@ -9,6 +9,7 @@ import org.kie.server.client.KieServicesClient;
 import org.kie.server.client.KieServicesConfiguration;
 import org.kie.server.client.KieServicesFactory;
 import org.springframework.stereotype.Component;
+import org.springframework.beans.factory.annotation.Value;
 
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
@@ -21,6 +22,9 @@ import static it.csa.sinergia.engine.infrastructure.persistence.PersistenceConst
 public class KieServicesClientFactory {
 
     private final SinergiaWorkflowManagerConfigService workflowConfigService;
+
+    @Value("${sinergia.engine.config.workflow.http-timeout-ms:60000}")
+    private long requestTimeoutMs = 60_000L;
 
     // Cache: tenantId -> KieServicesClient (thread-safe)
     private final ConcurrentMap<String, KieServicesClient> clientCache = new ConcurrentHashMap<>();
@@ -46,6 +50,9 @@ public class KieServicesClientFactory {
             KieServicesConfiguration conf = KieServicesFactory.newRestConfiguration(
                     config.getUrl(), config.getUsername(), config.getPassword());
             conf.setMarshallingFormat(MarshallingFormat.JSON);
+            // Il default KIE (5s) può scadere durante la compilazione del KJAR: il container
+            // nasce comunque e il client esclude l'endpoint, mascherando il timeout come NoEndpoint.
+            conf.setTimeout(requestTimeoutMs);
 
             // LOG 1 – cosa vede la configuration
             log.info("KIE config for tenant {}: url={}, conf.capabilities={}",

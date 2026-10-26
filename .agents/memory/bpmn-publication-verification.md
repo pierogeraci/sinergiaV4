@@ -7,6 +7,17 @@ PUBLISHED solo con container riletto STARTED, processo a catalogo e istanza di p
 **Why:** createContainer può rispondere positivo con container FAILED/CREATING; FAILED conserva il numero versione (nessun riuso) quindi il retry non ricrea nulla.
 **How to apply:** ogni modifica ai passi di pubblicazione deve mantenere la pulizia anche per chiamate KIE che terminano dopo il timeout. Dettagli: sinergia-wiki/prova-compatibilita-editor-bpmn.md.
 
+Il timeout HTTP del client KIE deve lasciare tempo alla compilazione di un KJAR
+e restare compatibile con il limite complessivo della pubblicazione.
+
+**Why:** il default di 5 secondi ha prodotto `NoEndpointFoundException` mentre
+KIE completava comunque l'avvio poco dopo; il messaggio non indicava credenziali
+errate né un server spento. Prima di riprovare verificare anche i container
+effettivamente creati, perché il tentativo fallito può aver lasciato un residuo.
+
+**How to apply:** confrontare i tempi del client con i log di avvio KIE e rimuovere
+soltanto i residui del proprio tentativo, mai versioni dell'utente o istanze attive.
+
 Aperto su Rocky (rinviato dall'utente il 25/10/2026): l'installer non imposta `BPMN_MAVEN_REPOSITORY`, quindi l'engine scrive in `~/.m2` del suo utente mentre KIE legge `{root}/maven`; pubblicazione e importazione dal pacchetto falliranno finché non si allinea. Da verificare anche se i container pubblicati sopravvivono al riavvio di KIE gestito da Business Central.
 
 ## Identità del processo e ritiro (25/10/2026)
