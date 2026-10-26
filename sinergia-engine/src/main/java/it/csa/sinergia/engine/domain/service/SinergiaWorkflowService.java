@@ -3,7 +3,9 @@ package it.csa.sinergia.engine.domain.service;
 
 import it.csa.sinergia.engine.application.inputport.SinergiaWorkflowUseCase;
 import it.csa.sinergia.engine.application.outputport.MongoDbOutputPort;
+import it.csa.sinergia.engine.application.outputport.BpmnProcessRepository;
 import it.csa.sinergia.engine.application.outputport.WorkflowEngineOutputPort;
+import it.csa.sinergia.engine.domain.exception.BaseSinergiaBusinessException;
 import it.csa.sinergia.engine.domain.exception.ResourceNotFoundBusinessException;
 import it.csa.sinergia.engine.domain.exception.TechnicalException;
 import it.csa.sinergia.engine.domain.model.*;
@@ -16,6 +18,7 @@ import it.csa.sinergia.engine.infrastructure.mapper.TaskSummaryMapper;
 import it.csa.sinergia.engine.infrastructure.mapper.SinergiaNodeToDocumentMapper;
 import it.csa.sinergia.engine.infrastructure.persistence.entity.SinergiaNodeDocument;
 import it.csa.sinergia.engine.infrastructure.persistence.entity.TaskSummaryDocument;
+import it.csa.sinergia.engine.domain.service.bpmn.BpmnDiagramSvgRenderer;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.bson.types.ObjectId;
@@ -26,7 +29,18 @@ import org.kie.server.api.model.instance.TaskSummary;
 import org.springframework.beans.factory.annotation.Value;
 
 import java.time.Instant;
+import java.io.StringReader;
+import java.io.StringWriter;
+import java.util.Set;
 import java.util.*;
+import javax.xml.XMLConstants;
+import javax.xml.parsers.DocumentBuilderFactory;
+import javax.xml.transform.OutputKeys;
+import javax.xml.transform.TransformerFactory;
+import javax.xml.transform.dom.DOMSource;
+import javax.xml.transform.stream.StreamResult;
+import org.w3c.dom.Element;
+import org.xml.sax.InputSource;
 
 import static it.csa.sinergia.engine.domain.exception.BusinessExceptionErrorCode.*;
 import static it.csa.sinergia.engine.domain.utils.ConstEntityProperty.PROPERTY_INSTANCE_ID;
@@ -56,6 +70,8 @@ public class SinergiaWorkflowService implements SinergiaWorkflowUseCase {
 
     private final SinergiaNodeToDocumentMapper zoonNodeToDocumentMapper;
 
+    private final BpmnProcessRepository bpmnProcessRepository;
+
 
     @Override
     public List<NodeDefinitionModel> getWorkflowNodes(String tenantId, String containerId, String processId) {
@@ -77,7 +93,13 @@ public class SinergiaWorkflowService implements SinergiaWorkflowUseCase {
     }
 
     @Override
-    public String getProcessImage(String tenantId, String containerId, Long processInstanceId) {
+    public String getProcessImage(
+            String tenantId,
+            String containerId,
+            String processId,
+            Long processInstanceId,
+            String itemNodeId,
+            String itemTaskStatus) {
 
         if (containerId == null) {
             throw new IllegalArgumentException(CONTAINER_ID_NULL_ERROR_CODE);
@@ -89,14 +111,215 @@ public class SinergiaWorkflowService implements SinergiaWorkflowUseCase {
             throw new IllegalArgumentException(TENANT_ID_NULL_ERROR_CODE);
         }
 
-        Optional<String> result = workflowEngineOutputPort.getProcessInstancesImage(containerId, processInstanceId, tenantId);
-        if(result.isEmpty()){
-            throw new ResourceNotFoundBusinessException("Process Image con containerId " + containerId + " e processInstanceId " + processInstanceId + "non trovato", RESOURCE_PROCESS_IMAGE_NOT_FOUND_ERROR_CODE);
+        Optional<String> result;
+        try {
+            result = workflowEngineOutputPort.getProcessInstancesImage(containerId, processInstanceId, tenantId);
+        } catch (RuntimeException e) {
+            if (!isRecoverableImageLookupFailure(e)) {
+                throw e;
+            }
+            log.info("Immagine KIE non recuperabile per il container {}; uso BPMN archiviato", containerId);
+            result = Optional.empty();
         }
-        Base64.Encoder encoder = Base64.getEncoder();
-        return encoder.encodeToString(result.get().getBytes());
+        if (result.isPresent()) {
+            return Base64.getEncoder().encodeToString(result.get().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        }
 
+        // KIE può non avere l'SVG nel KJAR. Recupera solo la copia archiviata con l'esatto
+        // container/versione; non ricostruisce né modifica il pacchetto distribuito.
+        List<BpmnProcessVersion> matches = bpmnProcessRepository.findByContainerId(tenantId, containerId).stream()
+                .filter(v -> processId == null || processId.isBlank() || processId.equals(v.getProcessKey()))
+                .toList();
+        if (matches.size() != 1) {
+            throw new ResourceNotFoundBusinessException(
+                        "Versione archiviata non univoca per container/processo",
+                        RESOURCE_PROCESS_IMAGE_NOT_FOUND_ERROR_CODE);
+        }
+        BpmnProcessVersion published = matches.get(0);
+        String archivedSvg = published.getSvg();
+        if (archivedSvg == null || archivedSvg.isBlank()) {
+            archivedSvg = new BpmnDiagramSvgRenderer().render(published.getBpmn(), processId);
+        }
 
+        List<String> activeNodeIds;
+        try {
+            activeNodeIds = workflowEngineOutputPort.findActiveNodeInstances(processInstanceId, tenantId).stream()
+                    .map(org.kie.server.api.model.instance.NodeInstance::getNodeId)
+                    .filter(Objects::nonNull)
+                    .collect(java.util.stream.Collectors.toCollection(LinkedHashSet::new))
+                    .stream().toList();
+        } catch (RuntimeException e) {
+            if (!isMissingKieModule(e) || !isActiveTaskStatus(itemTaskStatus) || isBlank(itemNodeId)) throw e;
+            activeNodeIds = List.of();
+        }
+
+        if (activeNodeIds.isEmpty() && isActiveTaskStatus(itemTaskStatus) && !isBlank(itemNodeId)) {
+            activeNodeIds = List.of(itemNodeId);
+        } else if (!activeNodeIds.isEmpty()
+                && !BpmnDiagramStateRenderer.canMark(archivedSvg, activeNodeIds)
+                && isActiveTaskStatus(itemTaskStatus)
+                && !isBlank(itemNodeId)
+                && BpmnDiagramStateRenderer.canMark(archivedSvg, List.of(itemNodeId))) {
+            // KIE can report an internal numeric node id; the item snapshot keeps the BPMN uniqueId
+            // for the current human task and is used only when it maps into this exact version.
+            activeNodeIds = List.of(itemNodeId);
+        }
+        if (activeNodeIds.isEmpty()) {
+            boolean completed = workflowEngineOutputPort.isProcessInstanceCompleted(containerId, processInstanceId, tenantId);
+            boolean aborted = workflowEngineOutputPort.isProcessInstanceAborted(containerId, processInstanceId, tenantId);
+            if (completed) {
+                String endNodeId = workflowEngineOutputPort.findCompletedEndNodeInstance(processInstanceId, tenantId)
+                        .map(org.kie.server.api.model.instance.NodeInstance::getNodeId).orElse(null);
+                if (endNodeId != null && BpmnDiagramStateRenderer.canMark(archivedSvg, List.of(endNodeId))) {
+                    activeNodeIds = List.of(endNodeId);
+                } else if ("Completed".equalsIgnoreCase(itemTaskStatus)
+                        && !isBlank(itemNodeId)
+                        && BpmnDiagramStateRenderer.canMark(archivedSvg, List.of(itemNodeId))) {
+                    activeNodeIds = List.of(itemNodeId);
+                }
+                return encodeSvg(BpmnDiagramStateRenderer.render(archivedSvg, activeNodeIds, "completed"));
+            }
+            if (aborted) {
+                return encodeSvg(BpmnDiagramStateRenderer.render(archivedSvg, List.of(), "aborted"));
+            }
+            throw new ResourceNotFoundBusinessException("Stato corrente del workflow non disponibile",
+                    RESOURCE_PROCESS_IMAGE_NOT_FOUND_ERROR_CODE);
+        }
+        return encodeSvg(BpmnDiagramStateRenderer.render(archivedSvg, activeNodeIds, "active"));
+
+    }
+
+    private static boolean isRecoverableImageLookupFailure(Throwable error) {
+        for (Throwable current = error; current != null; current = current.getCause()) {
+            if (current instanceof BaseSinergiaBusinessException businessException
+                    && TECHNICAL_ERROR_FAILED_RETRIVE_PROCESSED_IMAGE_ERROR_CODE.equals(businessException.getErrorCode())) {
+                return true;
+            }
+            String message = current.getMessage();
+            if (message != null && (message.contains("Could not find SVG image file")
+                    || message.contains("Cannot find KieModule"))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean isBlank(String value) {
+        return value == null || value.isBlank();
+    }
+
+    private static boolean isActiveTaskStatus(String status) {
+        return status != null && Set.of("Created", "Ready", "Reserved", "InProgress", "Suspended")
+                .contains(status);
+    }
+
+    private static boolean isMissingKieModule(Throwable error) {
+        for (Throwable current = error; current != null; current = current.getCause()) {
+            String message = current.getMessage();
+            if (message != null && (message.contains("Cannot find KieModule")
+                    || message.contains("Container not found")
+                    || message.contains("is not instantiated"))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static String encodeSvg(String svg) {
+        return Base64.getEncoder().encodeToString(svg.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    }
+
+    /** Decorazione della copia d'archivio: i nodi correnti derivano solo dall'istanza KIE richiesta. */
+    static final class BpmnDiagramStateRenderer {
+        private static final String SVG_NS = "http://www.w3.org/2000/svg";
+
+        static String render(String svg, List<String> currentNodeIds, String state) {
+            try {
+                DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+                factory.setNamespaceAware(true);
+                factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
+                factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
+                factory.setFeature("http://xml.org/sax/features/external-general-entities", false);
+                factory.setFeature("http://xml.org/sax/features/external-parameter-entities", false);
+                factory.setXIncludeAware(false);
+                factory.setExpandEntityReferences(false);
+                var document = factory.newDocumentBuilder().parse(new InputSource(new StringReader(svg)));
+                Element root = document.getDocumentElement();
+                if (!SVG_NS.equals(root.getNamespaceURI()) || !"svg".equals(root.getLocalName())) {
+                    throw new IllegalArgumentException("Il diagramma archiviato non è SVG");
+                }
+                Set<String> ids = new HashSet<>(currentNodeIds == null ? List.of() : currentNodeIds);
+                Set<String> markedIds = new HashSet<>();
+                var groups = document.getElementsByTagNameNS(SVG_NS, "g");
+                for (int i = 0; i < groups.getLength(); i++) {
+                    Element group = (Element) groups.item(i);
+                    String nodeId = group.getAttribute("bpmn2nodeid");
+                    if (nodeId.isBlank()) nodeId = group.getAttribute("data-element-id");
+                    if (nodeId.isBlank()) nodeId = group.getAttribute("id");
+                    if (ids.contains(nodeId)) {
+                        group.setAttribute("data-sinergia-state", state);
+                        String oldClass = group.getAttribute("class");
+                        group.setAttribute("class", (oldClass + " sinergia-current-node").trim());
+                        markedIds.add(nodeId);
+                    }
+                }
+                if (!markedIds.containsAll(ids)) {
+                    throw new IllegalStateException("I nodi runtime non corrispondono al diagramma archiviato");
+                }
+                if ("aborted".equals(state)) {
+                    Element label = document.createElementNS(SVG_NS, "text");
+                    label.setAttribute("x", "12");
+                    label.setAttribute("y", "24");
+                    label.setAttribute("fill", "#9f1239");
+                    label.setAttribute("font-family", "sans-serif");
+                    label.setAttribute("font-size", "16");
+                    label.setAttribute("font-weight", "600");
+                    label.setTextContent("Workflow interrotto");
+                    root.appendChild(label);
+                }
+                Element style = document.createElementNS(SVG_NS, "style");
+                style.setTextContent(".sinergia-current-node[data-sinergia-state='active']{filter:drop-shadow(0 0 5px #007cf8)}"
+                        + ".sinergia-current-node[data-sinergia-state='completed']{filter:drop-shadow(0 0 5px #16803c)}");
+                root.insertBefore(style, root.getFirstChild());
+                TransformerFactory transformerFactory = TransformerFactory.newInstance();
+                transformerFactory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
+                var transformer = transformerFactory.newTransformer();
+                transformer.setOutputProperty(OutputKeys.OMIT_XML_DECLARATION, "yes");
+                StringWriter output = new StringWriter();
+                transformer.transform(new DOMSource(document), new StreamResult(output));
+                return output.toString();
+            } catch (RuntimeException e) {
+                throw e;
+            } catch (Exception e) {
+                throw new IllegalStateException("Il diagramma BPMN archiviato non è leggibile", e);
+            }
+        }
+
+        static boolean canMark(String svg, List<String> nodeIds) {
+            try {
+                DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+                factory.setNamespaceAware(true);
+                factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
+                factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
+                factory.setFeature("http://xml.org/sax/features/external-general-entities", false);
+                factory.setFeature("http://xml.org/sax/features/external-parameter-entities", false);
+                factory.setXIncludeAware(false);
+                factory.setExpandEntityReferences(false);
+                var document = factory.newDocumentBuilder().parse(new InputSource(new StringReader(svg)));
+                Set<String> presentIds = new HashSet<>();
+                var groups = document.getElementsByTagNameNS(SVG_NS, "g");
+                for (int i = 0; i < groups.getLength(); i++) {
+                    Element group = (Element) groups.item(i);
+                    String nodeId = group.getAttribute("bpmn2nodeid");
+                    if (nodeId.isBlank()) nodeId = group.getAttribute("data-element-id");
+                    if (nodeId.isBlank()) nodeId = group.getAttribute("id");
+                    if (!nodeId.isBlank()) presentIds.add(nodeId);
+                }
+                return presentIds.containsAll(nodeIds);
+            } catch (Exception e) {
+                return false;
+            }
+        }
     }
 
     @Override

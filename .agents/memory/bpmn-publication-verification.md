@@ -28,3 +28,9 @@ L'id del `<process>` è sempre la chiave della bozza e il name è il nome della 
 Ritiro (UNPUBLISHED): bloccato solo da workflow non chiusi di entità correnti (latestVersion=true, endDate null) e da istanze KIE attive/sospese; containerId e artefatto restano, numero mai riusato.
 **Why:** scelta concordata; le versioni ritirate delle entità non devono impedire la pulizia.
 **How to apply:** nei collaudi usare solo l'endpoint usage o mock: i container reali `master.sinergia.processo_*` sono dati dell'utente.
+
+## Diagrammi mancanti nelle versioni già pubblicate
+Se KIE non restituisce l'immagine, generare l'SVG dalle coordinate BPMN-DI della versione archiviata che corrisponde esattamente a container e processo. Evidenziare il nodo da KIE quando disponibile; usare il nodo del TaskSummary solo se è attivo e mappato nel diagramma della stessa versione. Fallire in modo esplicito su versione ambigua, nodo non mappabile o errore KIE non relativo all'immagine. Non riscrivere né ripubblicare il KJAR per aggiungere l'SVG.
+
+**Why:** un KJAR pubblicato può non contenere l'SVG pur avendo BPMN-DI completo; modificare container o pacchetti attivi rischia di alterare istanze in corso.
+**How to apply:** il fallback deve restare in sola lettura, legato all'identità della versione, e va verificato dalla popup Client autenticata con un'istanza reale e il nodo corrente visibile.

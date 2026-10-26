@@ -49,6 +49,9 @@ public interface BpmnProcessRepository {
 
     Optional<BpmnProcessVersion> findLatestPublished(String databaseName, String processKey);
 
+    /** Versioni pubblicate (o ritirate) con l'esatto container KIE; il chiamante deve rifiutare ambiguità. */
+    List<BpmnProcessVersion> findByContainerId(String databaseName, String containerId);
+
     /**
      * Pubblicata -> ritirata, da chiamare solo dopo aver rimosso il container da KIE. Il container resta
      * registrato sulla versione come storico. {@code BPMN_PROCESS_INVALID_STATE} se non è pubblicata.

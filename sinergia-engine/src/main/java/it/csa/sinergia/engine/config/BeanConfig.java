@@ -349,8 +349,12 @@ public class BeanConfig {
 
 
     @Bean
-    SinergiaWorkflowService zoonWorkflowServiceConfigurationService(WorkflowEngineOutputPort workflowEngineOutputPort, MongoDbOutputPort<TaskSummaryDocument> mongoDbOutputPort, MongoDbOutputPort<?> mongoDbOutputPortItem, NodeDefinitionMapper nodeDefinitionMapper, TaskSummaryMapper taskSummaryMapper, SinergiaNodeToDocumentMapper zoonNodeToDocumentMapper) {
-        return new SinergiaWorkflowService(workflowEngineOutputPort, mongoDbOutputPort, mongoDbOutputPortItem, nodeDefinitionMapper, taskSummaryMapper, zoonNodeToDocumentMapper);
+    SinergiaWorkflowService zoonWorkflowServiceConfigurationService(WorkflowEngineOutputPort workflowEngineOutputPort,
+            MongoDbOutputPort<TaskSummaryDocument> mongoDbOutputPort, MongoDbOutputPort<?> mongoDbOutputPortItem,
+            NodeDefinitionMapper nodeDefinitionMapper, TaskSummaryMapper taskSummaryMapper,
+            SinergiaNodeToDocumentMapper zoonNodeToDocumentMapper, BpmnProcessRepository bpmnProcessRepository) {
+        return new SinergiaWorkflowService(workflowEngineOutputPort, mongoDbOutputPort, mongoDbOutputPortItem,
+                nodeDefinitionMapper, taskSummaryMapper, zoonNodeToDocumentMapper, bpmnProcessRepository);
     }
 
     @Bean

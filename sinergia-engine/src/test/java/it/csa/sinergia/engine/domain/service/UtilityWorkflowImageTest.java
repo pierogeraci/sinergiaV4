@@ -5,6 +5,7 @@ import it.csa.sinergia.engine.application.inputport.SinergiaWorkflowUseCase;
 import it.csa.sinergia.engine.domain.exception.ResourceNotFoundBusinessException;
 import it.csa.sinergia.engine.infrastructure.persistence.entity.ItemDocument;
 import it.csa.sinergia.engine.infrastructure.persistence.entity.TaskSummaryDocument;
+import it.csa.sinergia.engine.infrastructure.persistence.entity.SinergiaNodeDocument;
 import org.junit.jupiter.api.Test;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -31,8 +32,13 @@ class UtilityWorkflowImageTest {
         ItemDocument item = item();
         TaskSummaryDocument task = new TaskSummaryDocument();
         task.setProcessInstanceId(69L);
+        task.setStatus("Reserved");
+        SinergiaNodeDocument currentNode = new SinergiaNodeDocument();
+        currentNode.setUniqueId("node-current");
+        task.setZoonWorkflowNode(currentNode);
         item.setTaskSummary(task);
-        when(workflows.getProcessImage("master", "container", 69L)).thenReturn("encoded-svg");
+        when(workflows.getProcessImage("master", "container", null, 69L, "node-current", "Reserved"))
+                .thenReturn("encoded-svg");
         assertArrayEquals("encoded-svg".getBytes(StandardCharsets.UTF_8),
                 service.getWorkflowImage("item", "master", "protocolInstances"));
     }
@@ -40,7 +46,7 @@ class UtilityWorkflowImageTest {
     @Test
     void historicalWorkflowWithoutTaskSummaryStillWorks() {
         item().setData(new LinkedHashMap<>(Map.of("workflow", List.of(Map.of("instanceId", "12")))));
-        when(workflows.getProcessImage("master", "container", 12L)).thenReturn("image");
+        when(workflows.getProcessImage("master", "container", null, 12L, null, null)).thenReturn("image");
         assertArrayEquals("image".getBytes(StandardCharsets.UTF_8),
                 service.getWorkflowImage("item", "master", "protocolInstances"));
     }

@@ -246,8 +246,20 @@ public class JbpmWorkflowEngine implements WorkflowEngineOutputPort {
             String processInstanceImage = uiServicesClient.getProcessInstanceImage(containerId, processInstanceId);
             return StringUtils.isEmpty(processInstanceImage) ? Optional.empty() : Optional.of(processInstanceImage);
         } catch (Exception ex) {
+            if (exceptionChainContains(ex, "Could not find SVG image file")
+                    || exceptionChainContains(ex, "Cannot find KieModule")) {
+                log.info("Immagine KIE non disponibile per il container {}; recupero dalla versione archiviata", containerId);
+                return Optional.empty();
+            }
             throw new TechnicalException("Failed to retrive the Process Image on process instance with id = " + processInstanceId + " caused by " + ex.getMessage(), TECHNICAL_ERROR_FAILED_RETRIVE_PROCESSED_IMAGE_ERROR_CODE, ex);
         }
+    }
+
+    private static boolean exceptionChainContains(Throwable error, String expected) {
+        for (Throwable current = error; current != null; current = current.getCause()) {
+            if (current.getMessage() != null && current.getMessage().contains(expected)) return true;
+        }
+        return false;
     }
 
     @Override

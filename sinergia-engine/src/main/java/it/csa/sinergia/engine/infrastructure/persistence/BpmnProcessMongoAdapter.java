@@ -223,6 +223,16 @@ public class BpmnProcessMongoAdapter implements BpmnProcessRepository {
     }
 
     @Override
+    public List<BpmnProcessVersion> findByContainerId(String databaseName, String containerId) {
+        if (StringUtils.isBlank(containerId)) return List.of();
+        return inDb(databaseName, () -> mongoTemplate.find(
+                new Query(Criteria.where("containerId").is(containerId)
+                        .and("status").in(Status.PUBLISHED.name(), Status.UNPUBLISHED.name())),
+                BpmnProcessVersionDocument.class, COLLECTION).stream()
+                .map(BpmnProcessMongoAdapter::toModel).toList());
+    }
+
+    @Override
     public BpmnProcessVersion markUnpublished(String databaseName, String id, String user) {
         Date now = new Date();
         return inDb(databaseName, () -> {

@@ -390,6 +390,7 @@ public class BpmnPublicationServiceTest {
         public List<BpmnProcessVersion> findAllSummaries(String db) { return List.of(); }
 
         public Optional<BpmnProcessVersion> findLatestPublished(String db, String key) { return Optional.empty(); }
+        public List<BpmnProcessVersion> findByContainerId(String db, String containerId) { return List.of(); }
 
         public synchronized BpmnProcessVersion markUnpublished(String db, String id, String user) {
             var v = byId.get(id);

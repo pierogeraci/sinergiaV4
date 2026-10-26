@@ -13,7 +13,13 @@ public interface SinergiaWorkflowUseCase {
 
     List<NodeDefinitionModel> getWorkflowNodes(String tenantId, String containerId, String processId);
 
-    String getProcessImage(String tenantId, String containerId, Long processInstanceId);
+    String getProcessImage(
+            String tenantId,
+            String containerId,
+            String processId,
+            Long processInstanceId,
+            String itemNodeId,
+            String itemTaskStatus);
 
     default Map<String, String> signal(ObjectId itemId, String tenantId, String itemCollectionName, String containerId, String processId, Long processInstanceId, Long taskId, List<SinergiaNode> zoonNodeDefinition, String assigneeProfileId, Map<String, Object> params) {
         return signal(itemId, tenantId, itemCollectionName, containerId, processId, processInstanceId, taskId, zoonNodeDefinition, assigneeProfileId, params, Map.of());

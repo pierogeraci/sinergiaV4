@@ -67,7 +67,21 @@ public class UtilityService implements UtilityUseCase {
             throw new ResourceNotFoundBusinessException("Workflow instance not available for item",
                     RESOURCE_PROCESS_IMAGE_NOT_FOUND_ERROR_CODE);
         }
-        return zoonWorkflowUseCase.getProcessImage(tenantId, itemDocument.getContainerId(), instanceId)
+        String processId = itemDocument.getProcessId();
+        if (processId == null && itemDocument.getTaskSummary() != null) {
+            processId = itemDocument.getTaskSummary().getProcessId();
+        }
+        String itemNodeId = null;
+        String itemTaskStatus = null;
+        var taskSummary = itemDocument.getTaskSummary();
+        if (taskSummary != null && instanceId.equals(taskSummary.getProcessInstanceId())) {
+            itemTaskStatus = taskSummary.getStatus();
+            if (taskSummary.getZoonWorkflowNode() != null) {
+                itemNodeId = taskSummary.getZoonWorkflowNode().getUniqueId();
+            }
+        }
+        return zoonWorkflowUseCase.getProcessImage(
+                        tenantId, itemDocument.getContainerId(), processId, instanceId, itemNodeId, itemTaskStatus)
                 .getBytes(StandardCharsets.UTF_8);
     }
 

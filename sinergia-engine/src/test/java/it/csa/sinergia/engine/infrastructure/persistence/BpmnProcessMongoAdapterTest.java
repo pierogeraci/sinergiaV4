@@ -137,6 +137,8 @@ class BpmnProcessMongoAdapterTest {
         var published = repo.markPublished(DB, d2.getId(), "p_2", "a");
         assertEquals("p_2", published.getContainerId());
         assertNotNull(published.getPublishedDate());
+        assertEquals(List.of(d2.getId()), repo.findByContainerId(DB, "p_2").stream()
+                .map(BpmnProcessVersion::getId).toList());
 
         var d3 = repo.createDraft(DB, "p", "P", BPMN, null, "a");
         var all = repo.findByProcessKey(DB, "p");
@@ -156,11 +158,14 @@ class BpmnProcessMongoAdapterTest {
                 code(() -> repo.markFailed(DB, d.getId(), "X", null, "a")));
         repo.claimForPublication(DB, d.getId(), "a");
         repo.markPublished(DB, d.getId(), "p_1", "a");
+        assertEquals(d.getId(), repo.findByContainerId(DB, "p_1").get(0).getId());
         assertEquals(BusinessExceptionErrorCode.BPMN_PROCESS_INVALID_STATE_ERROR_CODE,
                 code(() -> repo.claimForPublication(DB, d.getId(), "a")));
         assertEquals(BusinessExceptionErrorCode.BPMN_PROCESS_INVALID_STATE_ERROR_CODE,
                 code(() -> repo.markFailed(DB, d.getId(), "X", null, "a")));
         assertEquals(Status.PUBLISHED, repo.findById(DB, d.getId()).orElseThrow().getStatus());
+        repo.markUnpublished(DB, d.getId(), "a");
+        assertEquals(Status.UNPUBLISHED, repo.findByContainerId(DB, "p_1").get(0).getStatus());
         assertEquals(BusinessExceptionErrorCode.BPMN_PROCESS_VERSION_NOT_FOUND_ERROR_CODE,
                 code(() -> repo.markFailed(DB, "000000000000000000000000", "X", null, "a")));
     }
