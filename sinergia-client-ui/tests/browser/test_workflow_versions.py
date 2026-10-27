@@ -1,6 +1,9 @@
 """Offline controls for the version coexistence scenario and multi-container cleanup."""
+import os
+from types import SimpleNamespace
 import unittest
 from xml.etree import ElementTree as ET
+from unittest.mock import Mock, patch
 
 from workflow_fixture import NODES, bpmn
 from workflow_versions import second_version, version_bpmn, VersionScenario
@@ -9,6 +12,44 @@ import test_workflow_state
 
 
 class VersionFixtureTest(unittest.TestCase):
+    def test_restart_assignee_uses_real_enabled_restricted_profile(self):
+        runner = object.__new__(VersionScenario)
+        runner.args = SimpleNamespace(engine_url="http://engine")
+        anonymous, authenticated = Mock(), Mock()
+        anonymous.call.return_value = {"success": True, "accessToken": "local-test-token"}
+        authenticated.call.return_value = [{
+            "jcrUUID": "64b000000000000000000001", "enabled": True,
+            "current": True, "roleName": "backOffice"}]
+        with patch.dict(os.environ, {
+                "SINERGIA_E2E_RESTRICTED_USER": "restricted-e2e",
+                "SINERGIA_E2E_RESTRICTED_PASSWORD": "not-a-real-password"}), \
+                patch("workflow_versions.Api", side_effect=[anonymous, authenticated]) as api:
+            runner.resolve_test_assignee()
+
+        self.assertEqual("64b000000000000000000001", runner.assignment_owner)
+        self.assertEqual("restricted-e2e", runner.assignee_username)
+        anonymous.call.assert_called_once_with("POST", "/public/local-auth/login", {
+            "username": "restricted-e2e", "password": "not-a-real-password"})
+        authenticated.call.assert_called_once_with(
+            "GET", "/ws-impl/auth/users/profiles",
+            extra_headers={"x-username": "restricted-e2e", "x-tenant-id": "master"})
+        self.assertEqual(2, api.call_count)
+
+    def test_assigned_item_search_uses_clients_my_items_scope(self):
+        runner = object.__new__(VersionScenario)
+        runner.assignee_api = Mock()
+        runner.assignee_username = "restricted-e2e"
+        runner.entity_name = "e2e-owned"
+        runner.assignee_api.call.return_value = [{"data": {"titolo": "assigned"}}]
+
+        self.assertEqual([{"data": {"titolo": "assigned"}}], runner.assigned_items())
+
+        runner.assignee_api.call.assert_called_once_with(
+            "POST", "/ws-impl/item/search/paged",
+            {"entityList": ["e2e-owned"], "pageNumber": 0, "pageSize": 50,
+             "filters": [], "searchType": "MY_ITEMS"},
+            extra_headers={"x-username": "restricted-e2e", "x-tenant-id": "master"})
+
     def test_browser_assertion_does_not_leak_page_or_account_data(self):
         self.assertEqual("Browser expectation failed", safe_failure(AssertionError(
             'Locator expected to be visible\nAria snapshot:\nprivate account data')))

@@ -9,7 +9,7 @@ import traceback
 from playwright.sync_api import sync_playwright, expect
 
 from workflow_fixture import NODES, bpmn
-from workflow_state import Scenario, safe_failure, walk
+from workflow_state import Api, Scenario, safe_failure, walk
 from workflow_restart import KieRestart
 from weakreferences import owned_record
 
@@ -268,6 +268,116 @@ public class {self.rule_name} {{
         self.manual_oracle_installed = True
         self.journal()
 
+    def resolve_test_assignee(self):
+        """Resolve the enabled Back Office profile from the real restricted E2E account."""
+        username = os.environ["SINERGIA_E2E_RESTRICTED_USER"]
+        password = os.environ["SINERGIA_E2E_RESTRICTED_PASSWORD"]
+        anonymous = Api(self.args.engine_url)
+        login = anonymous.call("POST", "/public/local-auth/login",
+                               {"username": username, "password": password})
+        assert login.get("success") and login.get("accessToken"), \
+            "Restricted E2E account could not authenticate"
+        self.assignee_api = Api(self.args.engine_url, "Bearer " + login["accessToken"])
+        profiles = self.assignee_api.call(
+            "GET", "/ws-impl/auth/users/profiles",
+            extra_headers={"x-username": username, "x-tenant-id": "master"})
+        matching = [profile for profile in profiles
+                    if profile.get("enabled") is not False
+                    and profile.get("current") is True
+                    and (profile.get("roleName") or "").casefold() == "backoffice"
+                    and isinstance(profile.get("jcrUUID"), str)
+                    and len(profile["jcrUUID"]) == 24
+                    and all(character in "0123456789abcdefABCDEF"
+                            for character in profile["jcrUUID"])]
+        assert len(matching) == 1, \
+            "Restricted E2E account must have exactly one active Back Office profile"
+        self.assignee_username = username
+        self.assignment_owner = matching[0]["jcrUUID"]
+
+    def assigned_items(self):
+        """Use the same MY_ITEMS scope as the Client to identify this profile's tasks."""
+        return self.assignee_api.call(
+            "POST", "/ws-impl/item/search/paged",
+            {"entityList": [self.entity_name], "pageNumber": 0, "pageSize": 50,
+             "filters": [], "searchType": "MY_ITEMS"},
+            extra_headers={"x-username": self.assignee_username, "x-tenant-id": "master"})
+
+    def login_restricted_client(self, page):
+        page.goto(self.args.client_url)
+        page.locator("sinergia-widget-login input").first.fill(self.assignee_username)
+        page.locator('sinergia-widget-login input[type=password]').fill(
+            os.environ["SINERGIA_E2E_RESTRICTED_PASSWORD"])
+        page.locator("sinergia-widget-login button[mat-flat-button]").click()
+        expect(page.locator("sinergia-widget-login")).to_have_count(0, timeout=60000)
+
+    def resume_task_as_assignee(self, admin_page, item, peers):
+        """Resume exactly the V2 task assigned to the real profile through the Client."""
+        peer_before = [self.snapshot(peer) for peer in peers]
+        self.open_item(admin_page, item)
+        self.action(admin_page, "Riassegna collaudo")
+        assigned = [task for task in self.snapshot(item)["tasks"] if task[1] == "Reserved"]
+        assert len(assigned) == 1, "Real assignee must own exactly one active V2 task"
+        assert peer_before == [self.snapshot(peer) for peer in peers], \
+            "Assigning the V2 task changed an unassigned instance"
+
+        browser = admin_page.context.browser
+        assignee_page = browser.new_page(viewport={"width": 1440, "height": 1000})
+        assignee_page.on("dialog", lambda dialog: dialog.accept())
+        try:
+            self.login_restricted_client(assignee_page)
+            expect(assignee_page.locator("sinergia-widget-todo-list")).to_be_visible(timeout=60000)
+            expect(assignee_page.locator(
+                "sinergia-widget-todo-list .mat-badge-content")).to_be_visible(timeout=60000)
+            task_rows = self.assigned_items()
+            markers = [row.get("data", {}).get("titolo") for row in task_rows]
+            assert markers == [item["marker"]], \
+                "Client MY_ITEMS must contain only the task assigned to this profile"
+            assert all(peer["marker"] not in markers for peer in peers), \
+                "An unassigned V1 or sentinel item appeared in the assignee's Client task list"
+
+            self.open_item(assignee_page, item)
+            before_task = self.snapshot(item)
+            active = [task for task in before_task["tasks"] if task[1] == "Reserved"]
+            assert len(active) == 1 and active[0][0] == assigned[0][0], \
+                "Client opened a different task than the one assigned"
+            action_requests = []
+            assignee_page.on(
+                "request",
+                lambda request: action_requests.append(request.url)
+                if "/items/actions" in request.url and request.method in ("PUT", "POST") else None)
+            self.action(assignee_page, "Segnale manuale collaudo")
+            assert len(action_requests) == 1, \
+                "The assignee's Client must submit the workflow action exactly once"
+            self.chart(assignee_page, item, "_yes")
+            after_task = self.snapshot(item)
+            successors = [task for task in after_task["tasks"]
+                          if task[1] in ("Ready", "Reserved", "InProgress", "Suspended")]
+            assert len(successors) == 1 and successors[0][0] != active[0][0], \
+                "The Client action must complete the assigned task exactly once"
+            assert after_task["state"] == before_task["state"] == 1 \
+                and after_task["instance"] == before_task["instance"] \
+                and after_task["container"] == before_task["container"] \
+                and after_task["process"] == before_task["process"], \
+                "Assignee action changed the process identity or state"
+            assert peer_before == [self.snapshot(peer) for peer in peers], \
+                "The assignee action changed an unassigned V1 or sentinel instance"
+            after_markers = [row.get("data", {}).get("titolo") for row in self.assigned_items()]
+            assert after_markers == [item["marker"]], \
+                "Client MY_ITEMS no longer resolves the assignee's active successor task"
+
+            self.report["checks"].append({
+                "clientTaskResumeAfterRestart": {
+                    "item": item["id"], "branch": item["branch"],
+                    "taskBefore": active[0][0], "successorTask": successors[0][0],
+                    "assignedTaskCount": 1, "actionRequestCount": len(action_requests),
+                    "actionExecutedOnce": True,
+                    "unassignedPeersUnchanged": [peer["id"] for peer in peers],
+                    "realRestrictedProfile": True,
+                }})
+            self.journal()
+        finally:
+            assignee_page.close()
+
     def restart_with_open_instances(self, page, sentinel):
         """Establish owners, restart only KIE, then inspect persistence before opening V1/V2."""
         self.install_oracle()
@@ -302,7 +412,8 @@ public class {self.rule_name} {{
         self.report["restart"].update(evidence, after=after, completed=True,
                                       persistedPolicyAndOwnerChecked=True)
         # Post-restart assignment must change the owner, not repeat an idempotent write.
-        self.assignment_owner = self.key[-24:][::-1]
+        assert getattr(self, "assignment_owner", None), \
+            "Resolve the real restricted E2E profile before restarting KIE"
         self.install_oracle()
         self.journal()
 
@@ -461,10 +572,12 @@ public class {self.rule_name} {{
         self.chart(page, new, "_review")
         if self.args.restart_kie:
             self.restart_with_open_instances(page, sentinel)
+            self.resume_task_as_assignee(page, new, [old, sentinel])
         self.open_item(page, old)
         self.manual_commands(page, old, [new, sentinel])
-        self.open_item(page, new)
-        self.manual_commands(page, new, [old, sentinel])
+        if not self.args.restart_kie:
+            self.open_item(page, new)
+            self.manual_commands(page, new, [old, sentinel])
         if self.args.restart_kie:
             self.restart_after_manual_commands(page, sentinel)
             for item in (old, new):
@@ -510,9 +623,14 @@ def main():
                         "sinergia-infra/linux/cache/wildfly-26.1.3.Final")
     parser.add_argument("--kie-controller", default="127.0.0.1:20090")
     args = parser.parse_args()
-    for key in ("SINERGIA_E2E_FULL_USER", "SINERGIA_E2E_FULL_PASSWORD", "KIE_SERVER_USER", "KIE_SERVER_PASSWORD"):
+    for key in ("SINERGIA_E2E_FULL_USER", "SINERGIA_E2E_FULL_PASSWORD",
+                "KIE_SERVER_USER", "KIE_SERVER_PASSWORD"):
         if not os.environ.get(key):
             parser.error("Missing environment variable: " + key)
+    if args.restart_kie:
+        for key in ("SINERGIA_E2E_RESTRICTED_USER", "SINERGIA_E2E_RESTRICTED_PASSWORD"):
+            if not os.environ.get(key):
+                parser.error("Missing environment variable: " + key)
     scenario = VersionScenario(args)
     try:
         scenario.authenticate_api()
@@ -523,6 +641,8 @@ def main():
                 admin.on("dialog", lambda d: d.accept())
                 scenario.publish(admin)
                 scenario.fixtures()
+                if args.restart_kie:
+                    scenario.resolve_test_assignee()
                 client = browser.new_page(viewport={"width": 1440, "height": 1000})
                 client.on("dialog", lambda d: d.accept())
                 scenario.coexist(admin, client)

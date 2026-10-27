@@ -33,10 +33,12 @@ class Api:
     def __init__(self, base, authorization=None):
         self.base, self.authorization = base.rstrip("/"), authorization
 
-    def call(self, method, path, body=None, absent=False):
+    def call(self, method, path, body=None, absent=False, extra_headers=None):
         headers = {"Content-Type": "application/json", "Accept": "application/json"}
         if self.authorization:
             headers["Authorization"] = self.authorization
+        if extra_headers:
+            headers.update(extra_headers)
         request = urllib.request.Request(self.base + path,
                                          json.dumps(body).encode() if body is not None else None,
                                          headers, method=method)
