@@ -75,7 +75,8 @@ class RestartTest(unittest.TestCase):
         runner.args = SimpleNamespace(wildfly_home=Path("/cache/wildfly"), kie_controller="local",
                                       restart_kie=False)
         runner.report = {"checks": []}
-        for method in ("install_oracle", "open_item", "action", "journal"):
+        for method in ("install_oracle", "open_item", "action", "journal",
+                       "signal_with_lost_response_retry"):
             setattr(runner, method, Mock())
         runner.kie = Mock()
         return runner
@@ -166,12 +167,15 @@ class RestartTest(unittest.TestCase):
         runner.manual_commands(Mock(), target, others)
 
         self.assertEqual(
-            ["Riassegna collaudo", "Segnale manuale collaudo", "Riassegna collaudo"],
+            ["Riassegna collaudo", "Riassegna collaudo"],
             [call.args[1] for call in runner.action.call_args_list])
+        runner.signal_with_lost_response_retry.assert_called_once_with(
+            runner.action.call_args.args[0], target)
         self.assertEqual(["_review", "_yes", "_yes"],
                          [call.args[2] for call in runner.chart.call_args_list])
         result = runner.report["checks"][-1]
-        self.assertEqual(["assignTask", "sendSignal", "assignTask(successor)", "startTask"],
+        self.assertEqual(["assignTask", "sendSignal", "sendSignal(retry)",
+                          "assignTask(successor)", "startTask"],
                          result["manualCommands"])
         self.assertEqual(202, result["postSignalTaskId"])
         self.assertEqual("InProgress", result["postSignalTaskStatus"])
@@ -197,6 +201,32 @@ class RestartTest(unittest.TestCase):
             VersionScenario.assert_completed_snapshot(duplicated, 202)
         with self.assertRaisesRegex(AssertionError, "active node"):
             VersionScenario.assert_completed_snapshot(active_node, 202)
+
+    def test_mid_process_retry_oracle_requires_one_successor_and_expected_node(self):
+        after_signal = {
+            "state": 1,
+            "tasks": [(101, "Completed", "review-owner"), (202, "Ready", None)],
+            "nodes": [("_yes", 4)],
+        }
+        successor = VersionScenario.assert_single_successor_snapshot(
+            after_signal, 101, "_yes")
+        self.assertEqual((202, "Ready", None), successor)
+        self.assertEqual(
+            successor,
+            VersionScenario.assert_single_successor_snapshot(
+                after_signal, 101, "_yes", expected_task_id=202))
+
+        duplicate_successor = {
+            **after_signal,
+            "tasks": after_signal["tasks"] + [(203, "Ready", None)],
+        }
+        skipped_node = {**after_signal, "nodes": [("_endYes", 5)]}
+        with self.assertRaisesRegex(AssertionError, "exactly one successor task"):
+            VersionScenario.assert_single_successor_snapshot(
+                duplicate_successor, 101, "_yes")
+        with self.assertRaisesRegex(AssertionError, "expected active workflow node"):
+            VersionScenario.assert_single_successor_snapshot(
+                skipped_node, 101, "_yes", expected_task_id=202)
 
     @patch("workflow_versions.KieRestart")
     def test_second_restart_fails_if_a_signaled_task_or_node_changes(self, restart):

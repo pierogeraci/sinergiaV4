@@ -486,7 +486,7 @@ public class {self.rule_name} {{
         assigned = [task for task in self.snapshot(target)["tasks"] if task[1] == "Reserved"]
         assert len(assigned) == 1, "assignTask must leave one active review task"
         assert before == [self.snapshot(item) for item in others], "Assignment changed another instance"
-        self.action(page, "Segnale manuale collaudo")
+        self.signal_with_lost_response_retry(page, target)
         self.chart(page, target, "_yes")
         # The interrupting signal replaces the review task. Assign its successor
         # too, so the second restart can prove the new owner on a task still active.
@@ -512,7 +512,8 @@ public class {self.rule_name} {{
         assert before == [self.snapshot(item) for item in others], \
             "Manual commands changed another instance"
         self.report["checks"].append({"manualCommands": [
-                                          "assignTask", "sendSignal", "assignTask(successor)",
+                                          "assignTask", "sendSignal", "sendSignal(retry)",
+                                          "assignTask(successor)",
                                           *(["startTask"] if target.get("resumeTaskId") else [])],
                                       "item": target["id"], "isolatedFrom": [i["id"] for i in others],
                                       "afterKieRestart": bool(self.report.get("restart", {}).get("completed")),
@@ -533,6 +534,86 @@ public class {self.rule_name} {{
             "The completed task is missing or duplicated"
         assert not state["nodes"], "Completed process still has an active node"
         return matching[0]
+
+    @staticmethod
+    def assert_single_successor_snapshot(state, previous_task_id, expected_node,
+                                         expected_task_id=None):
+        active = [task for task in state["tasks"]
+                  if task[1] in ("Ready", "Reserved", "InProgress", "Suspended")]
+        assert state["state"] == 1, "The workflow is not active after the action"
+        assert len(active) == 1 and active[0][0] != previous_task_id, \
+            "The action must leave exactly one successor task"
+        if expected_task_id is not None:
+            assert active[0][0] == expected_task_id, \
+                "Retry changed the active successor task"
+        assert len(state["nodes"]) == 1 and state["nodes"][0][0] == expected_node, \
+            "The action must leave only the expected active workflow node"
+        return active[0]
+
+    def signal_with_lost_response_retry(self, page, item):
+        """Drop the successful non-terminal action response, then retry it in the Client."""
+        before = self.snapshot(item)
+        current = [task for task in before["tasks"]
+                   if task[1] in ("Ready", "Reserved", "InProgress", "Suspended")]
+        expected_review = "_v2_review" if item["branch"] == "v2" else "_review"
+        expected_successor = "_v2_yes" if item["branch"] == "v2" else "_yes"
+        assert before["state"] == 1 and len(current) == 1, \
+            "Exactly one active review task must exist before the signal"
+        assert len(before["nodes"]) == 1 and before["nodes"][0][0] == expected_review, \
+            "The signal must start from the expected review node"
+        task_id = current[0][0]
+        dropped = {}
+
+        def drop_response_after_server_transition(route):
+            response = route.fetch()
+            dropped["status"] = response.status
+            dropped["state"] = self.snapshot(item)
+            route.abort("failed")
+
+        page.route("**/items/actions**", drop_response_after_server_transition)
+        try:
+            page.get_by_role("button", name="Azioni", exact=True).click()
+            with page.expect_request_failed(
+                    lambda request: "/items/actions" in request.url
+                    and request.method in ("PUT", "POST"), timeout=90000):
+                page.locator(".cdk-overlay-container").get_by_text(
+                    "Segnale manuale collaudo", exact=True).click()
+            assert dropped.get("status") is not None and 200 <= dropped["status"] < 300, \
+                "The first non-terminal action did not succeed on the server"
+            first_successor = self.assert_single_successor_snapshot(
+                dropped["state"], task_id, expected_successor)
+            after_lost_response = self.snapshot(item)
+            self.assert_single_successor_snapshot(
+                after_lost_response, task_id, expected_successor, first_successor[0])
+            assert after_lost_response == dropped["state"], \
+                "Workflow state changed after the successful action response was dropped"
+
+            # The Client page still offers the action because its response was lost.
+            page.get_by_role("button", name="Azioni", exact=True).click()
+            with page.expect_response(lambda response: "/items/actions" in response.url
+                                      and response.request.method in ("PUT", "POST"),
+                                      timeout=90000) as retried:
+                page.locator(".cdk-overlay-container").get_by_text(
+                    "Segnale manuale collaudo", exact=True).click()
+            retry_status = retried.value.status
+            page.wait_for_load_state("networkidle")
+            after_retry = self.snapshot(item)
+            successor = self.assert_single_successor_snapshot(
+                after_retry, task_id, expected_successor, first_successor[0])
+            assert after_retry == after_lost_response, \
+                "Retry created another task or advanced the workflow node"
+        finally:
+            page.unroute("**/items/actions**", drop_response_after_server_transition)
+
+        self.report["checks"].append({
+            "midProcessLostResponseRetry": {
+                "item": item["id"], "instance": item["instance"],
+                "previousTaskId": task_id, "successorTaskId": successor[0],
+                "firstRequestAccepted": True, "firstResponseDropped": True,
+                "retryResponseStatus": retry_status, "activeTaskCountAfterRetry": 1,
+                "activeNodeAfterRetry": expected_successor, "retryDidNotAdvanceTwice": True}})
+        self.journal()
+        return successor
 
     def complete_with_lost_response_retry(self, page, item):
         """Drop only the successful first response, then retry from the same Client page."""
