@@ -166,13 +166,13 @@
   },
   {
     "path": "centralizzazione-log-rocky.html",
-    "bytes": 28283,
-    "sha256": "1b1e9ab31ebd62935b61d8030b4df3844716472bafa715faabc38b87184bc803"
+    "bytes": 30057,
+    "sha256": "1f5b2cf8ea61c4ddc9e0de4a3b11c5dc203633e8b6cd42db3e30a658ef7bfb2e"
   },
   {
     "path": "centralizzazione-log-rocky.md",
-    "bytes": 13963,
-    "sha256": "16abb4938e5f7a7781493f47c5f2bb94597d02800242da3578bb51debbf3c6b1"
+    "bytes": 15532,
+    "sha256": "22cba361372d5a0c15ffeddca4d97054beda7ecef1c44af26cb9aecc388b1e1d"
   },
   {
     "path": "collaudo-diagramma-workflow-client.html",

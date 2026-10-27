@@ -67,6 +67,12 @@ class RenderTest(unittest.TestCase):
         self.assertIn("GF_USERS_ALLOW_SIGN_UP=false", grafana)
         self.assertNotIn("PASSWORD", grafana)
 
+    def test_grafana_can_bind_to_the_server_lan_address(self):
+        a = o.parse(["render", "--output", "/tmp/unused", "--grafana-listen-address", "192.168.2.70"])
+        grafana = o.rendered(a)["/etc/systemd/system/grafana-server.service.d/60-sinergia.conf"][0]
+        self.assertIn("GF_SERVER_HTTP_ADDR=192.168.2.70", grafana)
+        self.assertEqual(o.grafana_health_url(a), "http://192.168.2.70:3000/api/health")
+
     def test_unit_relabel_selects_only_this_instance(self):
         alloy = self.files["/etc/alloy/config.alloy"][0]
         keep = hcl_string(alloy, "regex")

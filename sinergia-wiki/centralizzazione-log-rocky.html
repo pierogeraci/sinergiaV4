@@ -144,8 +144,10 @@ modificare il codice applicativo</strong>.</p>
 <p>Il <code>log-manager</code> resta dedicato all'audit funzionale (widget Storia): non viene
 sostituito né modificato. I file di log Java in <code>/opt/sinergia-test/data/logs</code>
 restano come copia di emergenza.</p>
-<p>Tutti i componenti ascoltano solo su <code>127.0.0.1</code>. Lo script non apre porte nel
-firewall, non modifica SELinux e non riavvia i servizi Sinergia.</p>
+<p>Per impostazione predefinita tutti i componenti ascoltano solo su <code>127.0.0.1</code>.
+Grafana può essere legato a un indirizzo IPv4 del server; l'eventuale apertura
+del firewall resta un passaggio esplicito dell'operatore. Lo script non modifica
+SELinux e non riavvia i servizi Sinergia.</p>
 <h2 id="cosa-viene-installato">Cosa viene installato</h2>
 <div class="table-wrap"><table>
 <thead>
@@ -175,7 +177,7 @@ firewall, non modifica SELinux e non riavvia i servizi Sinergia.</p>
 <tr>
 <td>Grafana OSS</td>
 <td>13.2.4</td>
-<td>3000</td>
+<td>3000 (loopback predefinito; indirizzo configurabile)</td>
 <td><code>/var/lib/grafana</code></td>
 <td>768 MB</td>
 </tr>
@@ -208,7 +210,7 @@ le versioni provate; <code>--latest</code> installa le ultime disponibili.</p>
 </tr>
 <tr>
 <td><code>/etc/systemd/system/{loki,alloy,grafana-server}.service.d/60-sinergia.conf</code></td>
-<td>limiti di risorse, riavvio, ascolto locale di Grafana</td>
+<td>limiti di risorse, riavvio, indirizzo di ascolto Grafana</td>
 </tr>
 <tr>
 <td><code>/etc/grafana/provisioning/...</code> e <code>/etc/grafana/dashboards/sinergia/</code></td>
@@ -249,7 +251,8 @@ installati:</p>
 find /tmp/obs-anteprima -type f
 </code></pre>
 <h2 id="3-installare">3. Installare</h2>
-<pre><code class="language-bash">sudo python3 /opt/sinergia-test/install-observability.py --instance test install
+<pre><code class="language-bash">sudo python3 /opt/sinergia-test/install-observability.py --instance test \
+  --grafana-listen-address 192.168.2.70 install
 </code></pre>
 <p>L'operazione dura alcuni minuti ed è ripetibile. In ordine, lo script:</p>
 <ol>
@@ -270,10 +273,14 @@ find /tmp/obs-anteprima -type f
    ciascuno sia pronto.</li>
 <li>Esegue la verifica descritta al passo successivo.</li>
 </ol>
+<p><code>--grafana-listen-address 192.168.2.70</code> fa ascoltare Grafana sull'IP LAN del
+server invece che solo sul loopback. L'indirizzo deve essere assegnato al server.
+Senza questa opzione, l'installazione rimane locale e si usa il tunnel SSH.</p>
 <p>Codici di uscita: <code>0</code> riuscito, <code>1</code> verifica con problemi, <code>2</code> errore durante
 un comando.</p>
 <h2 id="4-verificare">4. Verificare</h2>
-<pre><code class="language-bash">sudo python3 /opt/sinergia-test/install-observability.py --instance test verify
+<pre><code class="language-bash">sudo python3 /opt/sinergia-test/install-observability.py --instance test \
+  --grafana-listen-address 192.168.2.70 verify
 </code></pre>
 <p>La verifica mostra:</p>
 <ul>
@@ -300,10 +307,17 @@ un comando.</p>
 </code></pre>
 <p>e condividere l'output, che non contiene password.</p>
 <h2 id="5-aprire-grafana">5. Aprire Grafana</h2>
-<p>Dal computer dell'operatore, con un tunnel SSH come per le altre interfacce:</p>
-<pre><code class="language-bash">ssh -N -o ExitOnForwardFailure=yes -L 3000:127.0.0.1:3000 -l UTENTE_SSH SERVER_ROCKY
+<p>Per consentire l'accesso a tutti i client della rete che raggiunge l'IP LAN del
+server, selezionare la zona firewalld associata all'interfaccia LAN:</p>
+<pre><code class="language-bash">sudo firewall-cmd --get-active-zones
 </code></pre>
-<p>Visitare <code>http://localhost:3000</code>, utente <code>admin</code>. La password iniziale si
+<p>Aprire la porta TCP 3000 <strong>nella zona LAN</strong>, non necessariamente nella zona
+predefinita:</p>
+<pre><code class="language-bash">sudo firewall-cmd --permanent --zone=ZONA_LAN --add-port=3000/tcp
+sudo firewall-cmd --reload
+</code></pre>
+<p>Poi, da ciascun client della rete, visitare <code>http://192.168.2.70:3000</code> e
+accedere con l'utente <code>admin</code>. La password iniziale si
 legge sul server e non va inviata in chat:</p>
 <pre><code class="language-bash">sudo cat /etc/sinergia/observability/grafana-admin.env
 </code></pre>
@@ -312,7 +326,13 @@ eliminare il file:</p>
 <pre><code class="language-bash">sudo rm /etc/sinergia/observability/grafana-admin.env
 </code></pre>
 <p>Grafana si avvia anche senza il file. Le esecuzioni successive dello script non
-generano una nuova password se il database di Grafana esiste già.</p>
+generano una nuova password se il database di Grafana esiste già. Se si
+riesegue <code>install</code> o <code>verify</code> con Grafana esposto in LAN, passare di nuovo
+<code>--grafana-listen-address 192.168.2.70</code>.</p>
+<p>In alternativa, mantenere Grafana solo su loopback e usare il tunnel SSH:</p>
+<pre><code class="language-bash">ssh -N -o ExitOnForwardFailure=yes -L 3000:127.0.0.1:3000 -l UTENTE_SSH SERVER_ROCKY
+</code></pre>
+<p>Visitare <code>http://localhost:3000</code>.</p>
 <p>Se la password admin va reimpostata, eseguire il comando sotto. La nuova
 password va digitata e confermata con Invio, così non resta nella cronologia
 della shell:</p>
@@ -492,7 +512,12 @@ pacchetti all'ultima versione del repository.</p>
 </code></pre>
 <p><code>remove</code> rinomina le configurazioni Sinergia in <code>*.sinergia-removed-&lt;data&gt;</code>.
 Pacchetti, dati e journal persistente restano. Lo script stampa i comandi
-per eliminarli definitivamente, da eseguire solo se si è certi.</p>
+per eliminarli definitivamente, da eseguire solo se si è certi. Se era stata
+aperta la porta Grafana in firewalld, <code>remove</code> non la chiude: rimuoverla
+esplicitamente dalla stessa zona LAN:</p>
+<pre><code class="language-bash">sudo firewall-cmd --permanent --zone=ZONA_LAN --remove-port=3000/tcp
+sudo firewall-cmd --reload
+</code></pre>
 <h2 id="sicurezza">Sicurezza</h2>
 <ul>
 <li>Chi accede a Grafana vede i log di tutti i servizi. Proteggere la password
@@ -503,9 +528,12 @@ per eliminarli definitivamente, da eseguire solo se si è certi.</p>
   È una protezione parziale: formati diversi possono sfuggire. Journal e file
   Java conservano il testo originale.</li>
 <li>Alloy legge il journal tramite i gruppi <code>systemd-journal</code> e <code>adm</code>.</li>
-<li>Per default Grafana non è esposto sulla rete. Se servisse l'accesso in LAN,
-  valutarlo a parte con una regola firewalld limitata agli indirizzi
-  autorizzati e HTTPS. Preferire il tunnel SSH.</li>
+<li>L'accesso di rete è disattivato per impostazione predefinita. Se si configura
+  l'IP LAN, aprire la porta solo nella zona firewalld dell'interfaccia LAN.
+  Tutti i client che raggiungono quell'interfaccia possono vedere la schermata
+  di login; solo utenti autenticati vedono i log. Non inoltrare la porta 3000
+  dal router verso Internet. Per reti non fidate usare un accesso con HTTPS o
+  mantenere il tunnel SSH.</li>
 </ul>
 <h2 id="limiti-e-stato-della-verifica">Limiti e stato della verifica</h2>
 <ul>

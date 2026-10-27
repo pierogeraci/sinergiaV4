@@ -141,4 +141,4 @@
 - [Callback KIE e riallineamento](kie-callback-listener.md) — listener nel KJAR, isInterrupting esplicito, nome entità vs collection, Rocky da configurare.
 - [SVG KIE e output umani](kie-svg-test-semantics.md) — ID statici non provano il nodo attivo; un output task assente può cancellare l'esito prima del gateway.
 - [Convivenza versioni workflow](workflow-version-coexistence.md) — il default vale solo per item nuovi; container/processo scelgono nodi e binding; policy risolta sull'entità corrente.
-- [Log centralizzati Rocky](rocky-log-observability.md) — journald→Alloy→Loki→Grafana senza codice; config Loki prima dell'RPM, drop-in journald zz-, password Grafana.
+- [Log centralizzati Rocky](rocky-log-observability.md) — journald→Alloy→Loki→Grafana; Grafana in LAN solo su bind esplicito e zona firewalld.

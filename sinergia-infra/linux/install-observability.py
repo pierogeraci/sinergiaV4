@@ -18,6 +18,7 @@ Uso tipico sul server:
 import argparse
 import datetime
 import glob
+import ipaddress
 import json
 import os
 import re
@@ -312,7 +313,7 @@ After=loki.service
 
 [Service]
 EnvironmentFile=-{GRAFANA_ENV}
-Environment=GF_SERVER_HTTP_ADDR=127.0.0.1
+Environment=GF_SERVER_HTTP_ADDR={a.grafana_listen_address}
 Environment=GF_SERVER_HTTP_PORT={a.grafana_port}
 Environment=GF_USERS_ALLOW_SIGN_UP=false
 Environment=GF_AUTH_ANONYMOUS_ENABLED=false
@@ -500,10 +501,15 @@ def wait_http(url, expect, seconds):
     raise RuntimeError(f"{url} non pronto dopo {seconds}s ({last})")
 
 
-def port_open(port):
+def port_open(port, address="127.0.0.1"):
     with socket.socket() as probe:
         probe.settimeout(1)
-        return probe.connect_ex(("127.0.0.1", port)) == 0
+        return probe.connect_ex((address, port)) == 0
+
+
+def grafana_health_url(a):
+    address = f"[{a.grafana_listen_address}]" if ":" in a.grafana_listen_address else a.grafana_listen_address
+    return f"http://{address}:{a.grafana_port}/api/health"
 
 
 def active(unit):
@@ -529,8 +535,14 @@ def preflight(a):
         raise SystemExit(f"Istanza Sinergia '{a.instance}' non trovata in /etc/sinergia.")
     for port, unit in ((a.loki_port, "loki"), (a.loki_grpc_port, "loki"),
                        (a.alloy_port, "alloy"), (a.grafana_port, "grafana-server")):
-        if port_open(port) and not active(unit):
+        address = a.grafana_listen_address if unit == "grafana-server" else "127.0.0.1"
+        if port_open(port, address) and not active(unit):
             raise SystemExit(f"Porta {port} già occupata da un altro processo (attesa per {unit}).")
+    try:
+        with socket.socket() as probe:
+            probe.bind((a.grafana_listen_address, 0))
+    except OSError as exc:
+        raise SystemExit(f"Indirizzo Grafana {a.grafana_listen_address} non disponibile sul server: {exc}") from exc
     free = shutil.disk_usage("/var").free / 2**30
     if free < a.min_free_gb:
         raise SystemExit(f"Spazio libero su /var {free:.1f} GiB < {a.min_free_gb} GiB richiesti.")
@@ -652,14 +664,15 @@ def install(a):
     wait_http(f"http://127.0.0.1:{a.alloy_port}/-/ready", "", 90)
     log("Avvio di Grafana")
     run("systemctl", "restart", "grafana-server")
-    wait_http(f"http://127.0.0.1:{a.grafana_port}/api/health", '"ok"', 180)
+    wait_http(grafana_health_url(a), '"ok"', 180)
 
     state = {"installed": started.isoformat(timespec="seconds"), "instance": a.instance,
              "packages": {p: run("rpm", "-q", p, capture=True).stdout.strip()
                           for p in ("loki", "alloy", "grafana")},
              "ports": {"loki": a.loki_port, "loki_grpc": a.loki_grpc_port,
                        "alloy": a.alloy_port, "grafana": a.grafana_port},
-             "retention_days": a.retention_days}
+             "retention_days": a.retention_days,
+             "grafana_listen_address": a.grafana_listen_address}
     (STATE_DIR / "state.json").write_text(json.dumps(state, indent=2) + "\n")
     log("Installazione completata; attendo 20 secondi la prima ricezione dei log")
     time.sleep(20)
@@ -698,7 +711,7 @@ def verify(a, since=None):
             problems.append(f"{unit} non attivo")
     for name, url, expect in (("Loki", f"http://127.0.0.1:{a.loki_port}/ready", "ready"),
                               ("Alloy", f"http://127.0.0.1:{a.alloy_port}/-/ready", ""),
-                              ("Grafana", f"http://127.0.0.1:{a.grafana_port}/api/health", '"ok"')):
+                              ("Grafana", grafana_health_url(a), '"ok"')):
         try:
             status, body = http_get(url)
             ok = status == 200 and expect in body
@@ -775,8 +788,10 @@ def verify(a, since=None):
         return 1
     where = (f"password iniziale admin in {GRAFANA_ENV}" if GRAFANA_ENV.exists()
              else "password admin già personalizzata")
-    print(f"Verifica completata. Grafana: http://127.0.0.1:{a.grafana_port} (tramite tunnel SSH); "
-          f"{where}")
+    access = (f"http://{a.grafana_listen_address}:{a.grafana_port}"
+              if a.grafana_listen_address != "127.0.0.1"
+              else f"http://127.0.0.1:{a.grafana_port} (tramite tunnel SSH)")
+    print(f"Verifica completata. Grafana: {access}; {where}")
     return 0
 
 
@@ -820,6 +835,8 @@ def parse(argv=None):
     p.add_argument("--loki-grpc-port", type=int, default=9095)
     p.add_argument("--alloy-port", type=int, default=12345)
     p.add_argument("--grafana-port", type=int, default=3000)
+    p.add_argument("--grafana-listen-address", default="127.0.0.1",
+                   help="IPv4 locale su cui ascolta Grafana (default 127.0.0.1)")
     p.add_argument("--min-free-gb", type=float, default=10)
     p.add_argument("--rpm-dir", help="installare da RPM locali invece che dal repository")
     p.add_argument("--latest", action="store_true", help="ultime versioni invece di quelle provate")
@@ -833,6 +850,13 @@ def parse(argv=None):
         p.error("--journal-retention: usare ad esempio 30d")
     if a.retention_days < 1:
         p.error("--retention-days deve essere almeno 1")
+    try:
+        parsed_address = ipaddress.IPv4Address(a.grafana_listen_address)
+        if (parsed_address.is_unspecified or parsed_address.is_multicast
+                or parsed_address == ipaddress.IPv4Address("255.255.255.255")):
+            raise ValueError("serve un indirizzo IPv4 unicast assegnato al server")
+    except ValueError as exc:
+        p.error(f"--grafana-listen-address non valido: {exc}")
     if a.action == "render" and not a.output:
         p.error("render richiede --output")
     return a
