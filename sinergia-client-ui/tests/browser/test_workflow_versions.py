@@ -191,6 +191,16 @@ class VersionFixtureTest(unittest.TestCase):
                           if f.get("sourceRef") == prefix + "_mergeYes")
             self.assertEqual(prefix + "_yes", merged.get("targetRef"))
 
+    def test_v2_rejection_node_leads_to_rejected_end_not_approval(self):
+        ns = {"b": "http://www.omg.org/spec/BPMN/20100524/MODEL"}
+        root = ET.fromstring(second_version("owned"))
+        flows = root.findall(".//b:sequenceFlow", ns)
+        rejection_targets = [flow.get("targetRef") for flow in flows
+                             if flow.get("sourceRef") == "_v2_no"]
+
+        self.assertEqual(["_v2_endNo"], rejection_targets)
+        self.assertNotIn("_v2_yes", rejection_targets)
+
     def test_manual_oracle_reads_persisted_policy_without_reconciling_it_first(self):
         runner = object.__new__(VersionScenario)
         runner.key, runner.rule_name = "a" * 32, "OwnedRule"

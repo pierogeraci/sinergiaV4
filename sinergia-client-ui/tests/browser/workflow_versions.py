@@ -54,6 +54,10 @@ def second_version(key):
 
 
 class VersionScenario(Scenario):
+    @staticmethod
+    def versioned_node(item, node):
+        return ("_v2" if item["branch"] == "v2" else "") + node
+
     def publish(self, page, xml=None, login=True):
         super().publish(page, xml or version_bpmn(self.key), login)
 
@@ -183,10 +187,10 @@ public class {self.rule_name} {{
         expect(page.get_by_role("tab", name=self.label, exact=True)).to_have_attribute("aria-selected", "true")
         page.wait_for_load_state("networkidle")
 
-    def create_item(self, page, branch):
+    def create_item(self, page, branch, marker_suffix=None):
         self.select_catalog(page)
         page.get_by_role("button", name="Nuovo", exact=True).first.click()
-        marker = self.key + branch
+        marker = self.key + (marker_suffix or branch)
         page.get_by_label("Titolo collaudo", exact=True).fill(marker)
         item = {"branch": branch, "marker": marker, "id": None, "instance": None,
                 "container": self.container, "url": None, "expectedNode": "_review"}
@@ -214,7 +218,7 @@ public class {self.rule_name} {{
         mapping = {prefix + k: (v[0], v[1] + (" V2" if prefix else "")) for k, v in NODES.items()}
         try:
             self.container = item["container"]
-            expected = prefix + node
+            expected = self.versioned_node(item, node)
             excluded = tuple(k for k in set(mapping) | set(NODES) if k != expected)
             self.check_chart(page, item, expected, excluded, completed, nodes=mapping)
             if not completed:
@@ -991,8 +995,8 @@ public class {self.rule_name} {{
         current = [task for task in before["tasks"]
                    if task[1] in ("Ready", "Reserved", "InProgress", "Suspended")]
         prefix = "_v2" if item["branch"] == "v2" else ""
-        expected_review = prefix + "_review"
-        expected_successor = prefix + successor_node
+        expected_review = self.versioned_node(item, "_review")
+        expected_successor = self.versioned_node(item, successor_node)
         assert before["state"] == 1 and len(current) == 1, \
             "Exactly one active review task must exist before the action"
         assert len(before["nodes"]) == 1 and before["nodes"][0][0] == expected_review, \
@@ -1180,6 +1184,15 @@ public class {self.rule_name} {{
         self.chart(page, sentinel, "_endNo", True)
         self.action(page, "Elimina")
         sentinel["deleted"] = True
+
+        rejection = self.create_item(page, "v2", marker_suffix="v2-rejection")
+        self.chart(page, rejection, "_review")
+        self.reject_with_lost_response_retry(page, rejection)
+        self.chart(page, rejection, "_no")
+        self.action(page, "Concludi collaudo")
+        self.chart(page, rejection, "_endNo", True)
+        self.action(page, "Elimina")
+        rejection["deleted"] = True
         self.journal()
 
 
