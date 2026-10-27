@@ -9,8 +9,13 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
 import java.time.Duration;
+import java.util.Base64;
 import java.util.Properties;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -80,10 +85,12 @@ public class SinergiaCallbackListener extends DefaultProcessEventListener {
 
     private void notifyServer(long processInstanceId, String containerId) {
         String url = System.getProperty("sinergia.callback.url");
-        String token = System.getProperty("sinergia.callback.token");
-        if (tenantId == null || containerId == null || url == null || url.isBlank() || token == null || token.isBlank()) {
+        String sharedSecret = System.getProperty("sinergia.callback.token");
+        if (tenantId == null || containerId == null || url == null || url.isBlank()
+                || sharedSecret == null || sharedSecret.isBlank()) {
             return;
         }
+        String token = tenantToken(sharedSecret, tenantId);
         String key = containerId + "#" + processInstanceId;
         // Eventi ravvicinati sulla stessa istanza: un solo callback, dopo il commit della transazione di KIE.
         if (PENDING.putIfAbsent(key, Boolean.TRUE) != null) {
@@ -122,5 +129,16 @@ public class SinergiaCallbackListener extends DefaultProcessEventListener {
 
     private static String escape(String s) {
         return s.replace("\\", "\\\\").replace("\"", "\\\"");
+    }
+
+    private static String tenantToken(String sharedSecret, String tenantId) {
+        try {
+            Mac mac = Mac.getInstance("HmacSHA256");
+            mac.init(new SecretKeySpec(sharedSecret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+            return "v1." + Base64.getUrlEncoder().withoutPadding()
+                    .encodeToString(mac.doFinal(tenantId.getBytes(StandardCharsets.UTF_8)));
+        } catch (GeneralSecurityException e) {
+            throw new IllegalStateException("Could not derive tenant callback token", e);
+        }
     }
 }

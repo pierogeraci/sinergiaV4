@@ -7,9 +7,13 @@ description: listener nel KJAR, segreto condiviso, trappole scoperte nel collaud
 - Una chiamata senza token restituisce 500 (non 401) per l'exception handler globale: fail-closed comunque.
 - Rocky: proprietà `sinergia.callback.url/token` nella JVM di KIE ancora da configurare; container vecchi senza listener.
 - Il callback accetta la correlazione solo se `sinergiaTenantId` è presente e coincide col tenant della richiesta; tenant assente o diverso viene rifiutato.
+- Il segreto callback condiviso è solo una chiave radice: ogni listener firma il token con HMAC-SHA256 sul tenant del KJAR e l'engine rifiuta il token grezzo o quello di un altro tenant. Listener e verificatore devono restare allineati.
 
 **Why:** il collaudo ha mostrato tre difetti invisibili ai test unitari.
 **How to apply:** ogni nuovo elemento BPMN con eventi va provato su KIE reale con container nuovo e senza leggere l'item prima del controllo su Mongo. Non rendere facoltativa la variabile tenant nei callback.
+
+**Why:** il token globale consentiva il replay dello stesso callback usando un tenant diverso nel payload.
+**How to apply:** dopo aver aggiornato il listener generato nei KJAR, rigenerare e ridistribuire quelli preesistenti; non aggiungere fallback al token grezzo.
 
 ## Business rule task (esecuzione regola)
 - Il KJAR del server converte `businessRuleTask` in `task` con work item `SinergiaRule`; l'handler (mvel, `ksession`) chiama l'engine e NON completa il work item: lo completa l'engine a regola riuscita.

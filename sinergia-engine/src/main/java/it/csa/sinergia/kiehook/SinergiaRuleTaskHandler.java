@@ -9,12 +9,17 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
 import java.time.Duration;
+import java.util.Base64;
 import java.util.Properties;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.io.InputStream;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
 
 /**
  * Handler del Business rule task, inserito nel KJAR dal server Sinergia (bytecode Java 11).
@@ -46,11 +51,13 @@ public class SinergiaRuleTaskHandler implements WorkItemHandler {
     @Override
     public void executeWorkItem(WorkItem workItem, WorkItemManager manager) {
         String base = System.getProperty("sinergia.callback.url");
-        String token = System.getProperty("sinergia.callback.token");
+        String sharedSecret = System.getProperty("sinergia.callback.token");
         Object deployment = session.getEnvironment().get("deploymentId");
-        if (tenantId == null || deployment == null || base == null || base.isBlank() || token == null || token.isBlank()) {
+        if (tenantId == null || deployment == null || base == null || base.isBlank()
+                || sharedSecret == null || sharedSecret.isBlank()) {
             return;
         }
+        String token = tenantToken(sharedSecret, tenantId);
         String url = base.endsWith("/callback") ? base.substring(0, base.length() - "/callback".length()) + "/rule-task" : base;
         String body = "{\"tenantId\":\"" + escape(tenantId) + "\",\"containerId\":\"" + escape(deployment.toString())
                 + "\",\"processInstanceId\":" + workItem.getProcessInstanceId() + ",\"workItemId\":" + workItem.getId() + "}";
@@ -99,5 +106,16 @@ public class SinergiaRuleTaskHandler implements WorkItemHandler {
 
     private static String escape(String s) {
         return s.replace("\\", "\\\\").replace("\"", "\\\"");
+    }
+
+    private static String tenantToken(String sharedSecret, String tenantId) {
+        try {
+            Mac mac = Mac.getInstance("HmacSHA256");
+            mac.init(new SecretKeySpec(sharedSecret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+            return "v1." + Base64.getUrlEncoder().withoutPadding()
+                    .encodeToString(mac.doFinal(tenantId.getBytes(StandardCharsets.UTF_8)));
+        } catch (GeneralSecurityException e) {
+            throw new IllegalStateException("Could not derive tenant callback token", e);
+        }
     }
 }
