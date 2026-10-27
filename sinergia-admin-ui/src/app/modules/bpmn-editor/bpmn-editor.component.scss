@@ -15,6 +15,11 @@ app-widget-header {
   min-height: 0;
 }
 
+app-widget-footer {
+  display: block;
+  flex: 0 0 auto;
+}
+
 .bpmn-page {
   display: flex;
   flex-direction: column;
@@ -22,12 +27,6 @@ app-widget-header {
   min-height: 0;
   padding: 20px 24px 24px;
   background: #f5f7fa;
-}
-
-.bpmn-page--list {
-  height: calc(100vh - 145px);
-  height: calc(100dvh - 145px);
-  min-height: 280px;
 }
 
 .bpmn-page__header {
