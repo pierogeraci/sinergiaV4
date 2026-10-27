@@ -4,7 +4,7 @@
     <app-widget-main-menu></app-widget-main-menu>
   </mat-drawer>
   <mat-drawer-content>
-<main class="bpmn-page">
+<main class="bpmn-page" [class.bpmn-page--list]="view === 'list'">
   <!-- Elenco dei processi -->
   <ng-container *ngIf="view === 'list'">
     <header class="bpmn-page__header">

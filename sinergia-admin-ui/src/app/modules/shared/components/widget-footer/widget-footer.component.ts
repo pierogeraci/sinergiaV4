@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, Input } from '@angular/core';
 import { TranslateModule } from '@ngx-translate/core';
 import { MatIconModule } from '@angular/material/icon';
 
@@ -10,5 +10,5 @@ import { MatIconModule } from '@angular/material/icon';
   imports: [TranslateModule, MatIconModule]
 })
 export class WidgetFooterComponent {
-
+  @Input() fixed = true;
 }
