@@ -587,7 +587,7 @@ public class {self.rule_name} {{
         assigned = [task for task in self.snapshot(target)["tasks"] if task[1] == "Reserved"]
         assert len(assigned) == 1, "assignTask must leave one active review task"
         assert before == [self.snapshot(item) for item in others], "Assignment changed another instance"
-        self.signal_with_lost_response_retry(page, target)
+        self.signal_with_lost_response_reload(page, target)
         self.chart(page, target, "_yes")
         # The interrupting signal replaces the review task. Assign its successor
         # too, so the second restart can prove the new owner on a task still active.
@@ -651,9 +651,68 @@ public class {self.rule_name} {{
             "The action must leave only the expected active workflow node"
         return active[0]
 
-    def signal_with_lost_response_retry(self, page, item):
-        return self.nonterminal_action_with_lost_response_retry(
-            page, item, "Segnale manuale collaudo", "_yes", "approval")
+    def signal_with_lost_response_reload(self, page, item):
+        """Drop a successful non-terminal response, then reopen the persisted successor."""
+        before = self.snapshot(item)
+        current = [task for task in before["tasks"]
+                   if task[1] in ("Ready", "Reserved", "InProgress", "Suspended")]
+        expected_review = "_v2_review" if item["branch"] == "v2" else "_review"
+        expected_successor = "_v2_yes" if item["branch"] == "v2" else "_yes"
+        assert before["state"] == 1 and len(current) == 1, \
+            "Exactly one active review task must exist before the signal"
+        assert len(before["nodes"]) == 1 and before["nodes"][0][0] == expected_review, \
+            "The signal must start from the expected review node"
+        task_id = current[0][0]
+        dropped = {}
+
+        def drop_response_after_server_transition(route):
+            response = route.fetch()
+            dropped["status"] = response.status
+            dropped["state"] = self.snapshot(item)
+            route.abort("failed")
+
+        page.route("**/items/actions**", drop_response_after_server_transition)
+        try:
+            page.get_by_role("button", name="Azioni", exact=True).click()
+            with page.expect_request_failed(
+                    lambda request: "/items/actions" in request.url
+                    and request.method in ("PUT", "POST"), timeout=90000):
+                page.locator(".cdk-overlay-container").get_by_text(
+                    "Segnale manuale collaudo", exact=True).click()
+            assert dropped.get("status") is not None and 200 <= dropped["status"] < 300, \
+                "The first non-terminal action did not succeed on the server"
+            first_successor = self.assert_single_successor_snapshot(
+                dropped["state"], task_id, expected_successor)
+            after_lost_response = self.snapshot(item)
+            self.assert_single_successor_snapshot(
+                after_lost_response, task_id, expected_successor, first_successor[0])
+            assert after_lost_response == dropped["state"], \
+                "Workflow state changed after the successful action response was dropped"
+
+        finally:
+            page.unroute("**/items/actions**", drop_response_after_server_transition)
+
+        # The old page did not receive the transition result. Reopening the item
+        # must load its persisted successor instead of reusing the stale view.
+        page.reload()
+        self.open_item(page, item)
+        after_reload = self.snapshot(item)
+        successor = self.assert_single_successor_snapshot(
+            after_reload, task_id, expected_successor, first_successor[0])
+        assert after_reload == after_lost_response, \
+            "Reload changed the persisted successor task or active workflow node"
+        self.chart(page, item, "_yes")
+
+        self.report["checks"].append({
+            "midProcessLostResponseReload": {
+                "item": item["id"], "instance": item["instance"],
+                "previousTaskId": task_id, "successorTaskId": successor[0],
+                "firstRequestAccepted": True, "firstResponseDropped": True,
+                "reloadedAndReopened": True, "activeTaskCountAfterReload": 1,
+                "activeNodeAfterReload": expected_successor,
+                "clientChartMatchesKieAfterReload": True}})
+        self.journal()
+        return successor
 
     def reject_with_lost_response_retry(self, page, item):
         return self.nonterminal_action_with_lost_response_retry(

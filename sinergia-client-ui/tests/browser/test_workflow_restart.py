@@ -1,5 +1,6 @@
 """Offline guards for real-JVM restart and persistence orchestration."""
 import json
+from contextlib import nullcontext
 from pathlib import Path
 from types import SimpleNamespace
 import unittest
@@ -76,7 +77,6 @@ class RestartTest(unittest.TestCase):
                                       restart_kie=False)
         runner.report = {"checks": []}
         for method in ("install_oracle", "open_item", "action", "journal",
-                       "signal_with_lost_response_retry",
                        "nonterminal_action_with_lost_response_retry"):
             setattr(runner, method, Mock())
         runner.kie = Mock()
@@ -152,6 +152,7 @@ class RestartTest(unittest.TestCase):
     def test_manual_commands_assigns_the_active_successor_before_second_restart(self):
         runner = self.scenario()
         runner.args.restart_kie = True
+        runner.signal_with_lost_response_reload = Mock()
         target, *others = runner.items
         runner.chart = Mock(side_effect=lambda _page, item, node, completed=False:
                             item.update(expectedNode=node))
@@ -170,7 +171,7 @@ class RestartTest(unittest.TestCase):
         self.assertEqual(
             ["Riassegna collaudo", "Riassegna collaudo"],
             [call.args[1] for call in runner.action.call_args_list])
-        runner.signal_with_lost_response_retry.assert_called_once_with(
+        runner.signal_with_lost_response_reload.assert_called_once_with(
             runner.action.call_args.args[0], target)
         self.assertEqual(["_review", "_yes", "_yes"],
                          [call.args[2] for call in runner.chart.call_args_list])
@@ -186,6 +187,42 @@ class RestartTest(unittest.TestCase):
             "PUT", "/containers/v1/tasks/202/states/started", {})
         self.assertTrue(result["activeSuccessorOwnerChecked"])
         self.assertEqual("_yes", result["postSignalNode"])
+
+    def test_lost_nonterminal_response_reloads_and_reopens_the_same_item(self):
+        runner = self.scenario()
+        item = runner.items[0]
+        before = {"state": 1, "tasks": [(101, "Reserved", "owner")],
+                  "nodes": [("_review", 1)]}
+        successor_state = {
+            "state": 1, "tasks": [(101, "Completed", "owner"), (202, "Ready", None)],
+            "nodes": [("_yes", 2)],
+        }
+        runner.snapshot = Mock(side_effect=[
+            before, successor_state, successor_state, successor_state])
+        runner.chart = Mock()
+        page = Mock()
+        page.expect_request_failed.return_value = nullcontext()
+        intercepted = {}
+        response = SimpleNamespace(status=204)
+        route = Mock()
+        route.fetch.return_value = response
+        page.route.side_effect = lambda _pattern, handler: intercepted.update(handler=handler)
+        page.locator.return_value.get_by_text.return_value.click.side_effect = (
+            lambda **_kwargs: intercepted["handler"](route))
+
+        successor = runner.signal_with_lost_response_reload(page, item)
+
+        self.assertEqual((202, "Ready", None), successor)
+        page.reload.assert_called_once_with()
+        runner.open_item.assert_called_once_with(page, item)
+        runner.chart.assert_called_once_with(page, item, "_yes")
+        route.abort.assert_called_once_with("failed")
+        self.assertEqual("midProcessLostResponseReload", next(iter(
+            runner.report["checks"][-1])))
+        check = runner.report["checks"][-1]["midProcessLostResponseReload"]
+        self.assertTrue(check["firstResponseDropped"])
+        self.assertTrue(check["reloadedAndReopened"])
+        self.assertTrue(check["clientChartMatchesKieAfterReload"])
 
     def test_completion_snapshot_accepts_one_completed_task_without_active_nodes(self):
         completed = {"state": 2, "tasks": [(202, "Completed", "synthetic-owner")], "nodes": []}
