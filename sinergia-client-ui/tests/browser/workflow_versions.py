@@ -652,16 +652,26 @@ public class {self.rule_name} {{
         return active[0]
 
     def signal_with_lost_response_retry(self, page, item):
-        """Drop the successful non-terminal action response, then retry it in the Client."""
+        return self.nonterminal_action_with_lost_response_retry(
+            page, item, "Segnale manuale collaudo", "_yes", "approval")
+
+    def reject_with_lost_response_retry(self, page, item):
+        return self.nonterminal_action_with_lost_response_retry(
+            page, item, "Rifiuta collaudo", "_no", "rejection")
+
+    def nonterminal_action_with_lost_response_retry(
+            self, page, item, action_name, successor_node, branch_name):
+        """Drop a successful non-terminal action response, then retry in the same Client page."""
         before = self.snapshot(item)
         current = [task for task in before["tasks"]
                    if task[1] in ("Ready", "Reserved", "InProgress", "Suspended")]
-        expected_review = "_v2_review" if item["branch"] == "v2" else "_review"
-        expected_successor = "_v2_yes" if item["branch"] == "v2" else "_yes"
+        prefix = "_v2" if item["branch"] == "v2" else ""
+        expected_review = prefix + "_review"
+        expected_successor = prefix + successor_node
         assert before["state"] == 1 and len(current) == 1, \
-            "Exactly one active review task must exist before the signal"
+            "Exactly one active review task must exist before the action"
         assert len(before["nodes"]) == 1 and before["nodes"][0][0] == expected_review, \
-            "The signal must start from the expected review node"
+            "The action must start from the expected review node"
         task_id = current[0][0]
         dropped = {}
 
@@ -678,7 +688,7 @@ public class {self.rule_name} {{
                     lambda request: "/items/actions" in request.url
                     and request.method in ("PUT", "POST"), timeout=90000):
                 page.locator(".cdk-overlay-container").get_by_text(
-                    "Segnale manuale collaudo", exact=True).click()
+                    action_name, exact=True).click()
             assert dropped.get("status") is not None and 200 <= dropped["status"] < 300, \
                 "The first non-terminal action did not succeed on the server"
             first_successor = self.assert_single_successor_snapshot(
@@ -695,7 +705,7 @@ public class {self.rule_name} {{
                                       and response.request.method in ("PUT", "POST"),
                                       timeout=90000) as retried:
                 page.locator(".cdk-overlay-container").get_by_text(
-                    "Segnale manuale collaudo", exact=True).click()
+                    action_name, exact=True).click()
             retry_status = retried.value.status
             page.wait_for_load_state("networkidle")
             after_retry = self.snapshot(item)
@@ -707,8 +717,9 @@ public class {self.rule_name} {{
             page.unroute("**/items/actions**", drop_response_after_server_transition)
 
         self.report["checks"].append({
-            "midProcessLostResponseRetry": {
+            "nonterminalActionLostResponseRetry": {
                 "item": item["id"], "instance": item["instance"],
+                "action": action_name, "branch": branch_name,
                 "previousTaskId": task_id, "successorTaskId": successor[0],
                 "firstRequestAccepted": True, "firstResponseDropped": True,
                 "retryResponseStatus": retry_status, "activeTaskCountAfterRetry": 1,
@@ -832,7 +843,7 @@ public class {self.rule_name} {{
         old["deleted"] = True
         self.open_item(page, sentinel)
         self.chart(page, sentinel, "_review")
-        self.action(page, "Rifiuta collaudo")
+        self.reject_with_lost_response_retry(page, sentinel)
         self.chart(page, sentinel, "_no")
         self.action(page, "Concludi collaudo")
         self.chart(page, sentinel, "_endNo", True)

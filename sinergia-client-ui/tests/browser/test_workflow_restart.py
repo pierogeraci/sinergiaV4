@@ -76,7 +76,8 @@ class RestartTest(unittest.TestCase):
                                       restart_kie=False)
         runner.report = {"checks": []}
         for method in ("install_oracle", "open_item", "action", "journal",
-                       "signal_with_lost_response_retry"):
+                       "signal_with_lost_response_retry",
+                       "nonterminal_action_with_lost_response_retry"):
             setattr(runner, method, Mock())
         runner.kie = Mock()
         return runner
@@ -227,6 +228,43 @@ class RestartTest(unittest.TestCase):
         with self.assertRaisesRegex(AssertionError, "expected active workflow node"):
             VersionScenario.assert_single_successor_snapshot(
                 skipped_node, 101, "_yes", expected_task_id=202)
+
+    def test_rejection_retry_uses_the_rejection_action_and_node(self):
+        runner = self.scenario()
+        item = runner.items[0]
+        runner.nonterminal_action_with_lost_response_retry.return_value = (202, "Ready", None)
+
+        result = runner.reject_with_lost_response_retry("same-client-page", item)
+
+        self.assertEqual((202, "Ready", None), result)
+        runner.nonterminal_action_with_lost_response_retry.assert_called_once_with(
+            "same-client-page", item, "Rifiuta collaudo", "_no", "rejection")
+
+    def test_rejection_retry_oracle_requires_one_task_on_rejection_node(self):
+        after_rejection = {
+            "state": 1,
+            "tasks": [(101, "Completed", "review-owner"), (202, "Ready", None)],
+            "nodes": [("_no", 4)],
+        }
+        successor = VersionScenario.assert_single_successor_snapshot(
+            after_rejection, 101, "_no")
+        self.assertEqual((202, "Ready", None), successor)
+        self.assertEqual(
+            successor,
+            VersionScenario.assert_single_successor_snapshot(
+                after_rejection, 101, "_no", expected_task_id=202))
+
+        duplicate_successor = {
+            **after_rejection,
+            "tasks": after_rejection["tasks"] + [(203, "Ready", None)],
+        }
+        advanced_to_approval = {**after_rejection, "nodes": [("_yes", 5)]}
+        with self.assertRaisesRegex(AssertionError, "exactly one successor task"):
+            VersionScenario.assert_single_successor_snapshot(
+                duplicate_successor, 101, "_no")
+        with self.assertRaisesRegex(AssertionError, "expected active workflow node"):
+            VersionScenario.assert_single_successor_snapshot(
+                advanced_to_approval, 101, "_no", expected_task_id=202)
 
     @patch("workflow_versions.KieRestart")
     def test_second_restart_fails_if_a_signaled_task_or_node_changes(self, restart):
