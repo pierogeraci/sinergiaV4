@@ -294,13 +294,14 @@ class RestartTest(unittest.TestCase):
     def test_rejection_retry_uses_the_rejection_action_and_node(self):
         runner = self.scenario()
         item = runner.items[0]
+        peer = runner.items[1]
         runner.nonterminal_action_with_lost_response_retry.return_value = (202, "Ready", None)
 
-        result = runner.reject_with_lost_response_retry("same-client-page", item)
+        result = runner.reject_with_lost_response_retry("same-client-page", item, [peer])
 
         self.assertEqual((202, "Ready", None), result)
         runner.nonterminal_action_with_lost_response_retry.assert_called_once_with(
-            "same-client-page", item, "Rifiuta collaudo", "_no", "rejection")
+            "same-client-page", item, "Rifiuta collaudo", "_no", "rejection", [peer])
 
     def test_v2_rejection_retry_targets_the_versioned_rejection_node(self):
         runner = self.scenario()
@@ -341,6 +342,22 @@ class RestartTest(unittest.TestCase):
         with self.assertRaisesRegex(AssertionError, "expected active workflow node"):
             VersionScenario.assert_single_successor_snapshot(
                 advanced_to_approval, 101, "_no", expected_task_id=202)
+
+    def test_peer_snapshot_oracle_detects_task_node_and_state_changes(self):
+        before = {"peer-1": {
+            "state": 1,
+            "tasks": [(301, "Ready", None)],
+            "nodes": [("_yes", 7)],
+        }}
+        VersionScenario.assert_peer_snapshots_unchanged(before, dict(before), "Request")
+
+        changed_task = {"peer-1": {**before["peer-1"], "tasks": [(302, "Ready", None)]}}
+        changed_node = {"peer-1": {**before["peer-1"], "nodes": [("_no", 8)]}}
+        changed_state = {"peer-1": {**before["peer-1"], "state": 2}}
+        for changed in (changed_task, changed_node, changed_state):
+            with self.subTest(snapshot=changed):
+                with self.assertRaisesRegex(AssertionError, "changed another active workflow"):
+                    VersionScenario.assert_peer_snapshots_unchanged(before, changed, "Request")
 
     def test_v2_rejection_retry_oracle_requires_one_task_on_v2_rejection_node(self):
         after_rejection = {

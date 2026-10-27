@@ -929,6 +929,10 @@ public class {self.rule_name} {{
             "The action must leave only the expected active workflow node"
         return active[0]
 
+    @staticmethod
+    def assert_peer_snapshots_unchanged(before, after, stage):
+        assert before == after, f"{stage} changed another active workflow"
+
     def signal_with_lost_response_reload(self, page, item):
         """Drop a successful action response and reopen its persisted fields and successor."""
         before = self.snapshot(item)
@@ -998,14 +1002,20 @@ public class {self.rule_name} {{
         self.journal()
         return successor
 
-    def reject_with_lost_response_retry(self, page, item):
+    def reject_with_lost_response_retry(self, page, item, peers=()):
         return self.nonterminal_action_with_lost_response_retry(
-            page, item, "Rifiuta collaudo", "_no", "rejection")
+            page, item, "Rifiuta collaudo", "_no", "rejection", peers)
 
     def nonterminal_action_with_lost_response_retry(
-            self, page, item, action_name, successor_node, branch_name):
+            self, page, item, action_name, successor_node, branch_name, peers=()):
         """Drop a successful non-terminal action response, then retry in the same Client page."""
         before = self.snapshot(item)
+        peers_before = {peer["id"]: self.snapshot(peer) for peer in peers}
+        for peer_id, state in peers_before.items():
+            active = [task for task in state["tasks"]
+                      if task[1] in ("Ready", "Reserved", "InProgress", "Suspended")]
+            assert state["state"] == 1 and len(active) == 1 and state["nodes"], \
+                f"Control workflow {peer_id} must remain active during the retry"
         current = [task for task in before["tasks"]
                    if task[1] in ("Ready", "Reserved", "InProgress", "Suspended")]
         prefix = "_v2" if item["branch"] == "v2" else ""
@@ -1022,6 +1032,9 @@ public class {self.rule_name} {{
             response = route.fetch()
             dropped["status"] = response.status
             dropped["state"] = self.snapshot(item)
+            dropped["peers"] = {peer["id"]: self.snapshot(peer) for peer in peers}
+            self.assert_peer_snapshots_unchanged(
+                peers_before, dropped["peers"], "The initial action")
             route.abort("failed")
 
         page.route("**/items/actions**", drop_response_after_server_transition)
@@ -1041,8 +1054,14 @@ public class {self.rule_name} {{
                 after_lost_response, task_id, expected_successor, first_successor[0])
             assert after_lost_response == dropped["state"], \
                 "Workflow state changed after the successful action response was dropped"
+            peers_after_first = {peer["id"]: self.snapshot(peer) for peer in peers}
+            self.assert_peer_snapshots_unchanged(
+                peers_before, peers_after_first, "The first action request")
 
             # The Client page still offers the action because its response was lost.
+            peers_before_retry = {peer["id"]: self.snapshot(peer) for peer in peers}
+            self.assert_peer_snapshots_unchanged(
+                peers_before, peers_before_retry, "Before the retry request")
             page.get_by_role("button", name="Azioni", exact=True).click()
             with page.expect_response(lambda response: "/items/actions" in response.url
                                       and response.request.method in ("PUT", "POST"),
@@ -1056,6 +1075,9 @@ public class {self.rule_name} {{
                 after_retry, task_id, expected_successor, first_successor[0])
             assert after_retry == after_lost_response, \
                 "Retry created another task or advanced the workflow node"
+            peers_after_retry = {peer["id"]: self.snapshot(peer) for peer in peers}
+            self.assert_peer_snapshots_unchanged(
+                peers_before_retry, peers_after_retry, "The retry request")
         finally:
             page.unroute("**/items/actions**", drop_response_after_server_transition)
 
@@ -1066,7 +1088,11 @@ public class {self.rule_name} {{
                 "previousTaskId": task_id, "successorTaskId": successor[0],
                 "firstRequestAccepted": True, "firstResponseDropped": True,
                 "retryResponseStatus": retry_status, "activeTaskCountAfterRetry": 1,
-                "activeNodeAfterRetry": expected_successor, "retryDidNotAdvanceTwice": True}})
+                "activeNodeAfterRetry": expected_successor, "retryDidNotAdvanceTwice": True,
+                "unrelatedActiveWorkflowsUnchanged": list(peers_before),
+                "peerSnapshotsBefore": peers_before,
+                "peerSnapshotsAfterFirstRequest": dropped["peers"],
+                "peerSnapshotsAfterRetry": peers_after_retry}})
         self.journal()
         return successor
 
@@ -1199,13 +1225,16 @@ public class {self.rule_name} {{
         new["deleted"] = True
         self.open_item(page, old)
         self.chart(page, old, "_yes")
+        self.open_item(page, sentinel)
+        self.chart(page, sentinel, "_review")
+        self.reject_with_lost_response_retry(page, sentinel, [old])
+        self.chart(page, sentinel, "_no")
+        self.open_item(page, old)
         self.complete_with_lost_response_retry(page, old)
         self.chart(page, old, "_endYes", True)
         self.action(page, "Elimina")
         old["deleted"] = True
         self.open_item(page, sentinel)
-        self.chart(page, sentinel, "_review")
-        self.reject_with_lost_response_retry(page, sentinel)
         self.chart(page, sentinel, "_no")
         self.action(page, "Concludi collaudo")
         self.chart(page, sentinel, "_endNo", True)
