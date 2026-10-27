@@ -152,8 +152,9 @@ public class SinergiaSDKService implements SinergiaSDKUseCase {
         }
         String tenantId = item.getTenantId();
         SinergiaEntity sinergiaEntity = sinergiaEntityUseCase.findByNameLastVersion(item.getEntityName(), tenantId);
-        SinergiaWorkflow defaultWorkflow = sinergiaEntity.getDefaultWorkflow().orElseThrow(() -> new ResourceNotFoundBusinessException("Default workflow not found for entity: " + sinergiaEntity.getId(), RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE));
-        zoonWorkflowUseCase.sendSignal(item.getId(), tenantId, item.getCollectionName(), signalName, payload, defaultWorkflow.getProcess().getNodes(), profileId);
+        SinergiaWorkflow instanceWorkflow = WorkflowVersionResolver.forInstance(
+                sinergiaEntity, item.getContainerId(), item.getProcessId());
+        zoonWorkflowUseCase.sendSignal(item.getId(), tenantId, item.getCollectionName(), signalName, payload, instanceWorkflow.getProcess().getNodes(), profileId);
     }
 
     @Override
@@ -165,11 +166,11 @@ public class SinergiaSDKService implements SinergiaSDKUseCase {
         Long taskId = item.getWorkflowTaskId();
 
         SinergiaEntity sinergiaEntity = sinergiaEntityUseCase.findByNameLastVersion(entityName, tenantId);
-        SinergiaWorkflow defaultWorkflow = sinergiaEntity.getDefaultWorkflow().orElseThrow(() -> new ResourceNotFoundBusinessException("Default workflow not found for entity: " + sinergiaEntity.getId(), RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE));
+        SinergiaWorkflow instanceWorkflow = WorkflowVersionResolver.forInstance(sinergiaEntity, containerId, item.getProcessId());
 
         NodeDefinition nodeDefinition = zoonWorkflowUseCase.getNodeDefinitionsByTaskId(tenantId, taskId);
 
-        SinergiaNode zoonNode = defaultWorkflow.getProcess().getNodes().stream()
+        SinergiaNode zoonNode = instanceWorkflow.getProcess().getNodes().stream()
                 .filter(n -> n.getUniqueId().equals(nodeDefinition.getUniqueId()))
                 .findFirst().orElseThrow(() -> new ResourceNotFoundBusinessException("Node Definition for taskId " + taskId + " not found", RESOURCE_NODE_DEFINITION_NOT_FOUND_ERROR_CODE));
 

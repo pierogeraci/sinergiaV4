@@ -177,6 +177,15 @@ class Scenario:
         self.journal()
         return self.api.call("GET", "/api/sinergiaentity/" + self.entity_id)
 
+    def fixture_rule(self):
+        return signal_rule(self.rule_name)
+
+    def fixture_actions(self):
+        return (
+            ("save", "Salva", "Salva", None), ("yes", "Approva collaudo", "Custom", "YES"),
+            ("no", "Rifiuta collaudo", "Custom", "NO"), ("finish", "Concludi collaudo", "Custom", "DONE"),
+            ("delete", "Elimina", "Elimina", None))
+
     def fixtures(self):
         entity = self.api.call("POST", "/api/sinergiaentity/", {
             "entityName": self.entity_name, "custom": True, "labelSingleIT": self.label,
@@ -192,14 +201,11 @@ class Scenario:
             "type": "STRING", "widget": "textbox", "entityId": eid, "option": "NONE",
             "searchable": True, "sortable": True, "tableColumn": True, "title": True})
         rule = self.api.call("POST", "/api/rule/", {
-            "name": self.rule_name, "code": signal_rule(self.rule_name), "language": "java", "usage": "ACTION"})
+            "name": self.rule_name, "code": self.fixture_rule(), "language": "java", "usage": "ACTION"})
         self.rule_id = rule["id"]
         self.journal()
         actions = []
-        for name, label, kind, outcome in (
-                ("save", "Salva", "Salva", None), ("yes", "Approva collaudo", "Custom", "YES"),
-                ("no", "Rifiuta collaudo", "Custom", "NO"), ("finish", "Concludi collaudo", "Custom", "DONE"),
-                ("delete", "Elimina", "Elimina", None)):
+        for name, label, kind, outcome in self.fixture_actions():
             actions.append(self.api.call("POST", f"/api/sinergiaentity/{eid}/action", {
                 "name": name, "labelIT": label, "labelEN": label, "type": kind, "components": [],
                 "ruleId": self.rule_id if kind == "Custom" else None, "workflowOutcome": outcome,

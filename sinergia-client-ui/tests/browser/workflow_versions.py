@@ -13,10 +13,39 @@ from workflow_state import Scenario, safe_failure, walk
 from weakreferences import owned_record
 
 
+def version_bpmn(key):
+    """An interrupting, instance-scoped manual signal moves review to the YES task."""
+    xml = bpmn(key)
+    xml = xml.replace(' <bpmn2:process ', ' <bpmn2:signal id="manualSignal" name="e2e.manual"/>\n <bpmn2:process ')
+    xml = xml.replace('sourceRef="_choice" targetRef="_yes"', 'sourceRef="_choice" targetRef="_mergeYes"')
+    return xml.replace('  <bpmn2:exclusiveGateway', """
+  <bpmn2:boundaryEvent id="_manual" name="Segnale manuale" attachedToRef="_review" cancelActivity="true">
+    <bpmn2:signalEventDefinition signalRef="manualSignal"/>
+  </bpmn2:boundaryEvent>
+  <bpmn2:sequenceFlow id="_manualFlow" sourceRef="_manual" targetRef="_mergeYes"/>
+  <bpmn2:exclusiveGateway id="_mergeYes" name="Unione" gatewayDirection="Converging"/>
+  <bpmn2:sequenceFlow id="_mergedFlow" sourceRef="_mergeYes" targetRef="_yes"/>
+  <bpmn2:exclusiveGateway""").replace("</bpmndi:BPMNPlane>", """
+  <bpmndi:BPMNShape id="shape_manual" bpmnElement="_manual">
+    <dc:Bounds x="280" y="240" width="36" height="36"/>
+  </bpmndi:BPMNShape>
+  <bpmndi:BPMNShape id="shape_mergeYes" bpmnElement="_mergeYes">
+    <dc:Bounds x="440" y="78" width="46" height="46"/>
+  </bpmndi:BPMNShape>
+  <bpmndi:BPMNEdge id="edge_manualFlow" bpmnElement="_manualFlow">
+    <di:waypoint x="298" y="258"/><di:waypoint x="460" y="258"/>
+    <di:waypoint x="463" y="124"/>
+  </bpmndi:BPMNEdge>
+  <bpmndi:BPMNEdge id="edge_mergedFlow" bpmnElement="_mergedFlow">
+    <di:waypoint x="486" y="101"/><di:waypoint x="500" y="101"/>
+  </bpmndi:BPMNEdge>
+ </bpmndi:BPMNPlane>""")
+
+
 def second_version(key):
     """Distinct IDs AND labels make a wrong-version diagram/configuration observable."""
-    xml = bpmn(key)
-    for node in sorted(NODES, key=len, reverse=True):
+    xml = version_bpmn(key)
+    for node in sorted(set(NODES) | {"_manual", "_mergeYes"}, key=len, reverse=True):
         xml = xml.replace(node, "_v2" + node)
     for label in sorted({n[1] for n in NODES.values()}, key=len, reverse=True):
         xml = xml.replace(label, label + " V2")
@@ -24,8 +53,83 @@ def second_version(key):
 
 
 class VersionScenario(Scenario):
-    def create_item(self, page, branch):
+    def publish(self, page, xml=None, login=True):
+        super().publish(page, xml or version_bpmn(self.key), login)
+
+    def fixture_actions(self):
+        return super().fixture_actions() + (
+            ("assign", "Riassegna collaudo", "Custom", "ASSIGN"),
+            ("manual", "Segnale manuale collaudo", "Custom", "MANUAL"))
+
+    def fixture_rule(self):
+        # A synthetic assignee belongs only to these disposable items, never to a business account.
+        assignee = self.key[-24:]
+        peer_ids = ", ".join('"' + item["id"] + '"' for item in getattr(self, "items", []) if item.get("id"))
+        checks = ""
+        for container, policy in getattr(self, "version_policies", {}).items():
+            checks += f"""
+   if ("{container}".equals(item.getContainerId()) &&
+       (saved.getTaskSummary().getZoonWorkflowNode() == null ||
+        !"{policy}".equals(saved.getTaskSummary().getZoonWorkflowNode().getPolicyId().toHexString()))) {{
+     throw new IllegalStateException("Wrong persisted version policy");
+   }}"""
+        return f"""
+import it.csa.sinergia.engine.application.outputport.SinergiaSDK;
+import it.csa.sinergia.engine.domain.model.Item;
+import it.csa.sinergia.engine.domain.service.ActionOutcomeContext;
+import java.util.List;
+import java.util.Map;
+public class {self.rule_name} {{
+ public Object run(Map parameters) {{
+  SinergiaSDK sdk = (SinergiaSDK) parameters.get("sinergiaSDK");
+  Item item = (Item) ((List) parameters.get("itemList")).get(0);
+  String command = ActionOutcomeContext.get();
+  Map peers = new java.util.LinkedHashMap();
+  if ("ASSIGN".equals(command) || "MANUAL".equals(command)) {{
+   String[] ids = new String[] {{{peer_ids}}};
+   for (int i = 0; i < ids.length; i++) {{
+    if (!ids[i].equals(item.getId().toHexString())) {{
+     peers.put(ids[i], sdk.getItemById(ids[i], item.getCollectionName(), parameters).getTaskSummary());
+    }}
+   }}
+  }}
+  if ("ASSIGN".equals(command)) {{
+   sdk.assignTask(item, "{assignee}");
+  }} else if ("MANUAL".equals(command)) {{
+   sdk.sendSignal(item, "e2e.manual", java.util.Collections.singletonMap("source", "sdk"));
+  }} else {{
+   sdk.signal(item);
+  }}
+  Item saved = sdk.getItemById(item.getId().toHexString(), item.getCollectionName(), parameters);
+  if (!item.getContainerId().equals(saved.getContainerId()) ||
+      !item.getProcessId().equals(saved.getProcessId()) ||
+      !item.getWorkflowInstanceId().equals(saved.getWorkflowInstanceId())) {{
+   throw new IllegalStateException("Manual command changed process identity");
+  }}
+  if ("ASSIGN".equals(command) && (!"{assignee}".equals(saved.getTaskSummary().getActualOwner()) ||
+      !item.getWorkflowTaskId().equals(saved.getWorkflowTaskId()))) {{
+   throw new IllegalStateException("Assignment did not preserve the task or change the owner");
+  }}
+  {checks}
+  for (Object peerId : peers.keySet()) {{
+   Item peer = sdk.getItemById((String) peerId, item.getCollectionName(), parameters);
+   if (!peers.get(peerId).equals(peer.getTaskSummary())) {{
+    throw new IllegalStateException("Manual command changed another item's persisted workflow");
+   }}
+  }}
+  return null;
+ }}
+}}"""
+
+    def select_catalog(self, page):
+        # Initial dashboard requests can replace the selected panel after a premature click.
+        page.wait_for_load_state("networkidle")
         page.get_by_role("tab", name=self.label, exact=True).evaluate("e => e.click()")
+        expect(page.get_by_role("tab", name=self.label, exact=True)).to_have_attribute("aria-selected", "true")
+        page.wait_for_load_state("networkidle")
+
+    def create_item(self, page, branch):
+        self.select_catalog(page)
         page.get_by_role("button", name="Nuovo", exact=True).first.click()
         marker = self.key + branch
         page.get_by_label("Titolo collaudo", exact=True).fill(marker)
@@ -39,8 +143,11 @@ class VersionScenario(Scenario):
         rows = [r for r in walk(self.kie.call(
             "GET", f"/queries/containers/{self.container}/process/instances?status=1"))
                 if "process-instance-id" in r]
-        assert len(rows) == 1, "Exactly one owned active instance expected"
-        item["instance"] = rows[0]["process-instance-id"]
+        known = {i["instance"] for i in self.items if i["instance"] is not None}
+        created = [r for r in rows if r["process-instance-id"] not in known]
+        assert len(created) == 1 and created[0]["process-id"] == self.key, \
+            "Exactly one new owned active instance expected"
+        item["instance"] = created[0]["process-instance-id"]
         item["url"] = page.url
         self.journal()
         return item
@@ -80,9 +187,19 @@ class VersionScenario(Scenario):
         nodes = self.api.call("POST", "/api/workflow/nodes", {
             "containerId": self.container, "processId": self.key})
         policy = next(n["policyId"] for n in old["process"]["nodes"] if n.get("policyId"))
+        source = next(p for p in full["policies"] if p["id"] == policy)
+        second_policy = self.api.call("POST", f"/api/sinergiapolicy/{self.entity_id}/policy", {
+            "name": self.key + "PolicyV2", "label": self.label + " V2",
+            "entityId": self.entity_id, "aces": source["aces"]})
+        # Adding a relation versions the entity; never POST the workflow against its retired ID.
+        full = self.current_entity()
+        old = next(w for w in full["workflows"] if w["id"] == full["defaultWorkflowId"])
+        policy = next(n["policyId"] for n in old["process"]["nodes"] if n.get("policyId"))
+        second_policy = next(p for p in full["policies"] if p["name"] == self.key + "PolicyV2")
+        assert second_policy["id"] != policy, "Version policies must differ"
         mapping = {"_v2" + k: v for k, v in NODES.items()}
         configured = [{"jbpmId": n["nodeId"], "uniqueId": n["uniqueId"], "type": n["type"],
-                       "policyId": policy, "labelIT": mapping[n["uniqueId"]][1] + " V2",
+                       "policyId": second_policy["id"], "labelIT": mapping[n["uniqueId"]][1] + " V2",
                        "labelEN": mapping[n["uniqueId"]][1] + " V2"}
                       for n in nodes if n["uniqueId"] in mapping]
         assert {n["uniqueId"] for n in configured} == set(mapping), "V2 catalog differs"
@@ -96,8 +213,44 @@ class VersionScenario(Scenario):
         assert full["defaultWorkflowId"] == workflow["id"], "Default workflow change not persisted"
         if full.get("deliveryStatus") != 1:
             self.api.call("PUT", f"/api/sinergiaentity/{self.entity_id}/deliverystatus/1")
+        self.version_policies = {old["process"]["container"]: policy, self.container: second_policy["id"]}
         self.report["checks"].append("Default changed to V2 while V1 instance remains active")
         self.journal()
+
+    def snapshot(self, item):
+        """Read only; no item reconciliation that could hide a command's bad write."""
+        instance = self.kie.call("GET", f"/containers/{item['container']}/processes/instances/{item['instance']}")
+        active = self.kie.call("GET", f"/queries/processes/instances/{item['instance']}/nodes/instances?activeOnly=true")
+        return {"state": instance["process-instance-state"],
+                "container": instance["container-id"], "process": instance["process-id"],
+                "nodes": sorted((r["node-id"], r["node-instance-id"])
+                                for r in walk(active) if "node-id" in r)}
+
+    def manual_commands(self, page, target, others):
+        if not getattr(self, "manual_oracle_installed", False):
+            updated_rule = self.api.call("PUT", f"/api/rule/{self.rule_id}", {
+                "id": self.rule_id, "name": self.rule_name, "code": self.fixture_rule(),
+                "language": "java", "usage": "ACTION"})
+            self.rule_id = updated_rule["id"]
+            self.manual_oracle_installed = True
+            self.journal()
+        before = [self.snapshot(item) for item in others]
+        self.action(page, "Riassegna collaudo")
+        self.chart(page, target, "_review")
+        assert before == [self.snapshot(item) for item in others], "Assignment changed another instance"
+        self.action(page, "Segnale manuale collaudo")
+        self.chart(page, target, "_yes")
+        assert before == [self.snapshot(item) for item in others], "Manual signal changed another instance"
+        self.report["checks"].append({"manualCommands": ["assignTask", "sendSignal"],
+                                      "item": target["id"], "isolatedFrom": [i["id"] for i in others],
+                                      "policyCheckedBeforeReadReconciliation": True})
+        self.journal()
+
+    def open_item(self, page, item):
+        page.goto(self.args.client_url)
+        self.select_catalog(page)
+        page.get_by_role("link", name=item["marker"], exact=True).click()
+        expect(page.get_by_label("Titolo collaudo", exact=True)).to_have_value(item["marker"])
 
     def coexist(self, admin, page):
         page.goto(self.args.client_url)
@@ -107,34 +260,40 @@ class VersionScenario(Scenario):
         expect(page.locator("sinergia-widget-login")).to_have_count(0, timeout=60000)
         old = self.create_item(page, "v1")
         self.chart(page, old, "_review")
+        page.goto(self.args.client_url)
+        sentinel = self.create_item(page, "sentinel")
         self.publish(admin, second_version(self.key), login=False)
         assert self.versions[0]["container"] != self.container, "V2 reused V1 container"
         self.replace_default()
         # Refresh configuration via a real navigation/login session, not token injection.
         page.reload()
-        self.chart(page, old, "_review")
-        self.action(page, "Approva collaudo")
-        self.chart(page, old, "_yes")
-        # Keep V1 open while creating V2; both instances must coexist.
+        # Both V1 items remain at review while a new V2 item starts at its distinct review.
         page.goto(self.args.client_url)
         new = self.create_item(page, "v2")
         assert new["instance"] != old["instance"], "New item reused the old instance"
         self.chart(page, new, "_review")
-        self.action(page, "Rifiuta collaudo")
-        self.chart(page, new, "_no")
+        self.open_item(page, old)
+        self.manual_commands(page, old, [new, sentinel])
+        self.open_item(page, new)
+        self.manual_commands(page, new, [old, sentinel])
         self.action(page, "Concludi collaudo")
-        self.chart(page, new, "_endNo", True)
+        self.chart(page, new, "_endYes", True)
         self.action(page, "Elimina")
         new["deleted"] = True
-        page.goto(self.args.client_url)
-        page.get_by_role("tab", name=self.label, exact=True).evaluate("e => e.click()")
-        page.get_by_role("link", name=old["marker"], exact=True).click()
-        expect(page.get_by_label("Titolo collaudo", exact=True)).to_have_value(old["marker"])
+        self.open_item(page, old)
         self.chart(page, old, "_yes")
         self.action(page, "Concludi collaudo")
         self.chart(page, old, "_endYes", True)
         self.action(page, "Elimina")
         old["deleted"] = True
+        self.open_item(page, sentinel)
+        self.chart(page, sentinel, "_review")
+        self.action(page, "Rifiuta collaudo")
+        self.chart(page, sentinel, "_no")
+        self.action(page, "Concludi collaudo")
+        self.chart(page, sentinel, "_endNo", True)
+        self.action(page, "Elimina")
+        sentinel["deleted"] = True
         self.journal()
 
 

@@ -10,6 +10,7 @@ import it.csa.sinergia.engine.infrastructure.persistence.entity.TaskSummaryDocum
 import it.csa.sinergia.engine.infrastructure.rest.data.request.admin.ItemDTO;
 import org.bson.types.ObjectId;
 import org.junit.jupiter.api.Test;
+import org.kie.server.api.model.definition.NodeDefinition;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -38,6 +39,7 @@ class WorkflowVersionCoexistenceTest {
     private static SinergiaWorkflow workflow(String container, String nodeId) {
         SinergiaNode node = new SinergiaNode();
         node.setUniqueId(nodeId);
+        node.setPolicyId(new ObjectId());
         SinergiaProcess process = new SinergiaProcess();
         process.setContainer(container);
         process.setJbpmId("same-process");
@@ -103,6 +105,81 @@ class WorkflowVersionCoexistenceTest {
         clearInvocations(engine);
         assertThatThrownBy(() -> sdk.signal(item, "profile", Map.of())).isInstanceOf(IllegalArgumentException.class);
         verifyNoInteractions(engine);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void sdk_manual_commands_keep_each_items_nodes_and_policy_after_default_change() {
+        SinergiaWorkflowUseCase engine = mock(SinergiaWorkflowUseCase.class);
+        SinergiaEntityUseCase entities = mock(SinergiaEntityUseCase.class);
+        when(entities.findByNameLastVersion("owned", "tenant")).thenReturn(entity);
+        SinergiaSDKService sdk = new SinergiaSDKService(engine, mock(MongoDbOutputPort.class),
+                new ItemDocumentMapper(), mock(CommunicationOutputPort.class), mock(UserManagementInterface.class),
+                mock(GroupServiceTXFacade.class), mock(RoleManagementInterface.class),
+                mock(SinergiaApplicationRoleUseCase.class), mock(RuleUseCase.class), entities,
+                mock(ProfileManagementInterface.class), mock(SinergiaPolicyUseCase.class),
+                mock(ItemValidationUseCase.class), mock(ItemUseCase.class));
+        assertThat(first.getProcess().getNodes().get(0).getPolicyId())
+                .isNotEqualTo(second.getProcess().getNodes().get(0).getPolicyId());
+        long taskId = 17L;
+        for (SinergiaWorkflow version : List.of(first, second)) {
+            ObjectId id = new ObjectId();
+            Item item = manualItem(id, version.getProcess().getContainer(), "same-process", taskId);
+            SinergiaNode node = version.getProcess().getNodes().get(0);
+            NodeDefinition definition = new NodeDefinition();
+            definition.setUniqueId(node.getUniqueId());
+            when(engine.getNodeDefinitionsByTaskId("tenant", taskId)).thenReturn(definition);
+
+            sdk.assignTask(item, "new-assignee", "tenant");
+            sdk.sendSignal(item, "profile", "manual.continue", Map.of("result", "ok"));
+            sdk.sendSignal(item, "profile", "manual.empty", Map.of());
+
+            verify(engine).getNodeDefinitionsByTaskId("tenant", taskId);
+            verify(engine).assignTask(eq(id), eq("ownedInstances"), eq(version.getProcess().getContainer()),
+                    eq(taskId), same(node), eq("new-assignee"), eq("tenant"));
+            verify(engine).sendSignal(eq(id), eq("tenant"), eq("ownedInstances"), eq("manual.continue"),
+                    eq(Map.of("result", "ok")), same(version.getProcess().getNodes()), eq("profile"));
+            verify(engine).sendSignal(eq(id), eq("tenant"), eq("ownedInstances"), eq("manual.empty"),
+                    isNull(), same(version.getProcess().getNodes()), eq("profile"));
+            verifyNoMoreInteractions(engine);
+            clearInvocations(engine);
+            taskId++;
+        }
+        // Even if KIE reports the V2 node, assigning a V1 item must not select it.
+        NodeDefinition wrongNode = new NodeDefinition();
+        wrongNode.setUniqueId("_v2_review");
+        when(engine.getNodeDefinitionsByTaskId("tenant", 17L)).thenReturn(wrongNode);
+        assertThatThrownBy(() -> sdk.assignTask(manualItem(itemId, "container-v1", "same-process", 17L),
+                "profile", "tenant")).isInstanceOf(RuntimeException.class);
+        verify(engine).getNodeDefinitionsByTaskId("tenant", 17L);
+        verifyNoMoreInteractions(engine);
+        clearInvocations(engine);
+
+        for (String container : List.of("missing", "")) {
+            assertManualCommandsDenied(sdk, manualItem(itemId, container, "same-process", 17L));
+        }
+        assertManualCommandsDenied(sdk, manualItem(itemId, "container-v1", "wrong-process", 17L));
+        entity.setWorkflows(new ArrayList<>(List.of(second)));
+        assertManualCommandsDenied(sdk, manualItem(itemId, "container-v1", "same-process", 17L));
+        entity.getWorkflows().addAll(List.of(first, first));
+        assertManualCommandsDenied(sdk, manualItem(itemId, "container-v1", "same-process", 17L));
+        verifyNoInteractions(engine);
+    }
+
+    private Item manualItem(ObjectId id, String container, String process, long taskId) {
+        ItemDTO dto = new ItemDTO();
+        dto.setData(new LinkedHashMap<>(Map.of("entityName", "owned", "itemId", id.toHexString(),
+                "workflow", List.of(Map.of("taskId", taskId, "instanceId", taskId + 100)))));
+        Item item = new Item(dto);
+        item.setContexVariable("tenant", container, process, Map.of());
+        return item;
+    }
+
+    private void assertManualCommandsDenied(SinergiaSDKService sdk, Item item) {
+        assertThatThrownBy(() -> sdk.assignTask(item, "profile", "tenant"))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> sdk.sendSignal(item, "profile", "manual.continue", Map.of()))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test

@@ -149,24 +149,39 @@ python sinergia-client-ui/tests/browser/workflow_versions.py
 La sequenza verificata è:
 
 1. Creare e pubblicare dal designer la prima versione di un processo univoco,
-   configurare un'entità dedicata e creare dal Client un item in Revisione.
+   configurare un'entità dedicata e creare dal Client due item in Revisione:
+   il primo riceverà i comandi, il secondo fungerà da istanza sentinella.
 2. Lasciare aperta quell'istanza mentre il designer salva e pubblica la seconda
    versione **della stessa chiave processo**, in un container diverso.
    Tutti gli ID dei nodi e le etichette della seconda versione sono diversi
    (prefisso `_v2` e suffisso `V2`): diagrammi o configurazioni scambiati non
    possono superare il controllo.
 3. Aggiungere all'entità il workflow della seconda versione e sceglierlo come
-   predefinito, mantenendo configurato anche il primo workflow.
-4. Ricaricare realmente il Client e verificare che il vecchio item mostri ancora
-   Revisione della prima versione e avanzi a Conferma approvazione nel container
-   originario.
-5. Mantenere aperta la prima istanza e creare un secondo item. Questo deve usare
-   la seconda versione, con nuova istanza KIE e nodi `V2`, avanzare sul ramo di
-   rifiuto e concludersi nel proprio container.
-6. Riaprire il primo item e concluderlo sul ramo di approvazione della prima
-   versione. A ogni apertura di Stato si verifica l'immagine realmente caricata
-   dal popup, non una preview preparata dal test.
-7. Confermare su KIE la conclusione di entrambe le istanze e l'assenza di nodi
+   predefinito, mantenendo configurato anche il primo workflow. Le due versioni
+   usano policy con ID distinti, pur concedendo le stesse azioni di collaudo.
+4. Ricaricare realmente il Client e creare un terzo item. Questo deve usare
+   la seconda versione, con nuova istanza KIE e nodi `V2`, mentre entrambi gli
+   item precedenti rimangono nel container V1.
+5. Riaprire il primo item ed eseguire **Riassegna collaudo** (`sdk.assignTask`):
+   cambiare il proprietario del solo task di prova, mantenendone ID, istanza,
+   container e policy V1. Il destinatario è un ID sintetico limitato agli item
+   usa e getta: non vengono creati né modificati account reali.
+6. Eseguire **Segnale manuale collaudo** (`sdk.sendSignal`), che invia
+   `e2e.manual` alla sola istanza selezionata. Un evento boundary interrompe
+   Revisione e porta a Conferma approvazione. La regola rilegge direttamente
+   l'item persistito tramite SDK e verifica la policy della versione **prima**
+   che una lettura del Client possa riallineare e nascondere una scrittura errata.
+7. Ripetere riassegnazione e segnale sull'item V2, verificando policy e nodi V2.
+   Prima e dopo ciascun comando confrontare stato e nodi attivi KIE delle altre
+   due istanze: il segnale ha lo stesso nome in entrambi i container e non deve
+   propagarsi ad altre istanze, neppure alla sentinella nello stesso container.
+   La regola confronta inoltre i riepiloghi workflow persistiti degli altri item
+   prima e dopo ciascun comando, inclusi proprietario, nodo e policy.
+8. Concludere i due item sul ramo di approvazione e verificare che la sentinella
+   sia ancora in Revisione; far avanzare quest'ultima sul ramo di rifiuto usando
+   `sdk.signal`. A ogni apertura di Stato si verifica l'immagine realmente
+   caricata dal popup, non una preview preparata dal test.
+9. Confermare su KIE la conclusione di tutte le istanze e l'assenza di nodi
    ancora attivi; eliminare gli item e ritirare entrambi i container.
 
 Il default dell'entità governa soltanto gli item nuovi. Per quelli esistenti,
@@ -198,8 +213,11 @@ mvn -s ../maven-settings.xml -Dtest=WorkflowVersionCoexistenceTest,ClientWorkflo
 I controlli Java coprono il contesto persistito delle azioni, la selezione
 separata di nodi e binding per container, il rifiuto delle configurazioni
 mancanti o ambigue e il riallineamento della prima istanza dopo il cambio del
-default. I controlli Python verificano l'indipendenza dei nodi e la pulizia
-anche in caso di errore su una delle due versioni.
+default. Per `assignTask` e `sendSignal` controllano anche nodi e policy di
+ciascuna versione, payload scalare/vuoto, mancata selezione di un nodo dell'altra
+versione e assenza di chiamate al motore quando la configurazione non è univoca.
+I controlli Python verificano l'indipendenza dei nodi, il percorso del segnale
+manuale e la pulizia anche in caso di errore su una delle due versioni.
 
 Non sono inclusi riavvii di KIE, cancellazione della configurazione del primo
 workflow, migrazione di istanze, timer o segnali automatici.

@@ -3,7 +3,7 @@ import unittest
 from xml.etree import ElementTree as ET
 
 from workflow_fixture import NODES, bpmn
-from workflow_versions import second_version
+from workflow_versions import second_version, version_bpmn, VersionScenario
 from workflow_state import Scenario, safe_failure
 import test_workflow_state
 
@@ -20,11 +20,46 @@ class VersionFixtureTest(unittest.TestCase):
         first, second = ET.fromstring(bpmn("owned")), ET.fromstring(second_version("owned"))
         self.assertEqual(first.find("b:process", ns).get("id"), second.find("b:process", ns).get("id"))
         shapes = {s.get("bpmnElement") for s in second.findall(".//di:BPMNShape", ns)}
-        self.assertEqual({"_v2" + n for n in NODES}, shapes)
+        self.assertEqual({"_v2" + n for n in set(NODES) | {"_manual", "_mergeYes"}}, shapes)
         self.assertTrue(set(NODES).isdisjoint(shapes))
         for task in second.findall(".//b:userTask", ns):
             self.assertTrue(task.get("name").endswith(" V2"))
         self.assertIn('return "YES".equals(esito)', second_version("owned"))
+
+    def test_both_versions_catch_the_same_signal_on_their_own_review(self):
+        ns = {"b": "http://www.omg.org/spec/BPMN/20100524/MODEL"}
+        for xml, prefix in ((version_bpmn("owned"), ""), (second_version("owned"), "_v2")):
+            root = ET.fromstring(xml)
+            self.assertEqual("e2e.manual", root.find("b:signal", ns).get("name"))
+            boundary = root.find(".//b:boundaryEvent", ns)
+            self.assertEqual(prefix + "_review", boundary.get("attachedToRef"))
+            self.assertEqual("true", boundary.get("cancelActivity"))
+            self.assertEqual("manualSignal", boundary.find("b:signalEventDefinition", ns).get("signalRef"))
+            flow = next(f for f in root.findall(".//b:sequenceFlow", ns)
+                        if f.get("sourceRef") == prefix + "_manual")
+            self.assertEqual(prefix + "_mergeYes", flow.get("targetRef"))
+            merged = next(f for f in root.findall(".//b:sequenceFlow", ns)
+                          if f.get("sourceRef") == prefix + "_mergeYes")
+            self.assertEqual(prefix + "_yes", merged.get("targetRef"))
+
+    def test_manual_oracle_reads_persisted_policy_without_reconciling_it_first(self):
+        runner = object.__new__(VersionScenario)
+        runner.key, runner.rule_name = "a" * 32, "OwnedRule"
+        runner.version_policies = {"container-v1": "policy-v1", "container-v2": "policy-v2"}
+        runner.items = [{"id": "a" * 24}, {"id": "b" * 24}]
+        code = runner.fixture_rule()
+        self.assertIn("sdk.assignTask(item,", code)
+        self.assertIn('sdk.sendSignal(item, "e2e.manual"', code)
+        self.assertIn('sdk.getItemById(', code)
+        self.assertIn('getActualOwner()', code)
+        self.assertIn('"policy-v1".equals(', code)
+        self.assertIn('"policy-v2".equals(', code)
+        self.assertIn('peers.put(ids[i], sdk.getItemById', code)
+        self.assertIn('peers.get(peerId).equals(peer.getTaskSummary())', code)
+        self.assertIn('"' + "a" * 24 + '"', code)
+        self.assertIn('"' + "b" * 24 + '"', code)
+        self.assertNotIn("Map.of", code)
+        self.assertNotIn("reconcile", code)
 
     def test_cleanup_handles_both_versions_even_when_first_abort_fails(self):
         runner = test_workflow_state.CleanupAssertionsTest().runner()
