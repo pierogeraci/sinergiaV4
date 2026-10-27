@@ -1,4 +1,9 @@
 {
+  "footer": {
+    "copyright": "Copyright (c): CSA S.c.p.a. Tutti i diritti riservati.",
+    "functioning": "Il funzionamento di Sinergi@ è reso possibile dal software Open Source.",
+    "privacyPolicy": "Policy privacy"
+  },
   "header": {
     "menu": "Menu",
     "menu-label": "Menu principale",
