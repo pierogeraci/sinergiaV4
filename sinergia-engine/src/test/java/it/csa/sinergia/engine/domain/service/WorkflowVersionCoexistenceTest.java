@@ -5,12 +5,18 @@ import it.csa.sinergia.engine.application.outputport.*;
 import it.csa.sinergia.engine.application.service.GroupServiceTXFacade;
 import it.csa.sinergia.engine.domain.model.*;
 import it.csa.sinergia.engine.infrastructure.mapper.ItemDocumentMapper;
+import it.csa.sinergia.engine.infrastructure.mapper.NodeDefinitionMapper;
+import it.csa.sinergia.engine.infrastructure.mapper.SinergiaNodeToDocumentMapper;
+import it.csa.sinergia.engine.infrastructure.mapper.TaskSummaryMapper;
 import it.csa.sinergia.engine.infrastructure.persistence.entity.ItemDocument;
+import it.csa.sinergia.engine.infrastructure.persistence.entity.SinergiaNodeDocument;
 import it.csa.sinergia.engine.infrastructure.persistence.entity.TaskSummaryDocument;
 import it.csa.sinergia.engine.infrastructure.rest.data.request.admin.ItemDTO;
 import org.bson.types.ObjectId;
 import org.junit.jupiter.api.Test;
 import org.kie.server.api.model.definition.NodeDefinition;
+import org.kie.server.api.model.instance.TaskSummary;
+import org.mockito.ArgumentCaptor;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -262,5 +268,138 @@ class WorkflowVersionCoexistenceTest {
         reconciler.reconcileItem(itemId, "owned", "tenant");
 
         verify(engine).reconcile(itemId, "tenant", "ownedInstances", first.getProcess().getNodes(), null);
+    }
+
+    @Test
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    void reconciliation_keeps_same_item_id_and_shared_process_names_inside_each_tenant() {
+        String tenantA = "tenant-a";
+        String tenantB = "tenant-b";
+        String collection = "sharedEntityInstances";
+        String processId = "same-process";
+        ObjectId sharedItemId = new ObjectId("507f1f77bcf86cd799439011");
+        ObjectId entityIdA = new ObjectId();
+        ObjectId entityIdB = new ObjectId();
+        ObjectId policyA = new ObjectId();
+        ObjectId policyB = new ObjectId();
+        SinergiaEntity entityA = tenantWorkflowEntity("container-a", "_tenant_a_review", policyA);
+        SinergiaEntity entityB = tenantWorkflowEntity("container-b", "_tenant_b_review", policyB);
+        ItemDocument itemA = workflowItem(entityIdA, tenantA, "container-a", processId);
+        ItemDocument itemB = workflowItem(entityIdB, tenantB, "container-b", processId);
+
+        SinergiaEntityUseCase entities = mock(SinergiaEntityUseCase.class);
+        when(entities.getEntityNameById(entityIdA, tenantA)).thenReturn("sharedEntity");
+        when(entities.getEntityNameById(entityIdB, tenantB)).thenReturn("sharedEntity");
+        when(entities.findByNameLastVersion("sharedEntity", tenantA)).thenReturn(entityA);
+        when(entities.findByNameLastVersion("sharedEntity", tenantB)).thenReturn(entityB);
+
+        MongoDbOutputPort<ItemDocument> itemMongo = mock(MongoDbOutputPort.class);
+        when(itemMongo.findById(sharedItemId, tenantA, collection, ItemDocument.class)).thenReturn(Optional.of(itemA));
+        when(itemMongo.findById(sharedItemId, tenantB, collection, ItemDocument.class)).thenReturn(Optional.of(itemB));
+        MongoDbOutputPort<TaskSummaryDocument> taskMongo = mock(MongoDbOutputPort.class);
+
+        WorkflowEngineOutputPort kie = mock(WorkflowEngineOutputPort.class);
+        TaskSummary taskA = activeTask(101L, "container-a", processId, 42L);
+        TaskSummary taskB = activeTask(202L, "container-b", processId, 42L);
+        when(kie.findActiveTasks(42L, tenantA)).thenReturn(List.of(taskA));
+        when(kie.findActiveTasks(42L, tenantB)).thenReturn(List.of(taskB));
+        NodeDefinition definitionA = new NodeDefinition();
+        definitionA.setUniqueId("_tenant_a_review");
+        NodeDefinition definitionB = new NodeDefinition();
+        definitionB.setUniqueId("_tenant_b_review");
+        when(kie.findNodeDefinitionByTaskId(101L, tenantA)).thenReturn(Optional.of(definitionA));
+        when(kie.findNodeDefinitionByTaskId(202L, tenantB)).thenReturn(Optional.of(definitionB));
+
+        SinergiaWorkflowService workflowService = new SinergiaWorkflowService(
+                kie, taskMongo, itemMongo, new NodeDefinitionMapper(), new TaskSummaryMapper(),
+                new SinergiaNodeToDocumentMapper(), mock(BpmnProcessRepository.class));
+        ItemWorkflowReconciler reconciler = new ItemWorkflowReconciler(
+                workflowService, entities, kie, itemMongo);
+
+        assertThat(reconciler.reconcileItem(sharedItemId, "sharedEntity", tenantA)).isTrue();
+        assertThat(reconciler.reconcileItem(sharedItemId, "sharedEntity", tenantB)).isTrue();
+
+        verify(itemMongo, times(2)).findById(sharedItemId, tenantA, collection, ItemDocument.class);
+        verify(itemMongo, times(2)).findById(sharedItemId, tenantB, collection, ItemDocument.class);
+        verify(entities).findByNameLastVersion("sharedEntity", tenantA);
+        verify(entities).findByNameLastVersion("sharedEntity", tenantB);
+        verify(kie).findActiveTasks(42L, tenantA);
+        verify(kie).findActiveTasks(42L, tenantB);
+        verify(kie).findNodeDefinitionByTaskId(101L, tenantA);
+        verify(kie).findNodeDefinitionByTaskId(202L, tenantB);
+        verify(kie).isProcessInstanceCompleted("container-a", 42L, tenantA);
+        verify(kie).isProcessInstanceAborted("container-a", 42L, tenantA);
+        verify(kie).isProcessInstanceCompleted("container-b", 42L, tenantB);
+        verify(kie).isProcessInstanceAborted("container-b", 42L, tenantB);
+
+        ArgumentCaptor<TaskSummaryDocument> savedSummaries = ArgumentCaptor.forClass(TaskSummaryDocument.class);
+        ArgumentCaptor<String> summaryDatabases = ArgumentCaptor.forClass(String.class);
+        ArgumentCaptor<String> summaryCollections = ArgumentCaptor.forClass(String.class);
+        verify(taskMongo, times(2)).save(savedSummaries.capture(), summaryDatabases.capture(), summaryCollections.capture());
+        assertThat(summaryDatabases.getAllValues()).containsExactly(tenantA, tenantB);
+        assertThat(summaryCollections.getAllValues()).containsOnly("TaskSummaryDocument");
+        assertThat(savedSummaries.getAllValues()).extracting(TaskSummaryDocument::getTenantId)
+                .containsExactly(tenantA, tenantB);
+        assertThat(savedSummaries.getAllValues()).extracting(TaskSummaryDocument::getContainerId)
+                .containsExactly("container-a", "container-b");
+        assertThat(savedSummaries.getAllValues()).extracting(TaskSummaryDocument::getProcessId)
+                .containsOnly(processId);
+        assertThat(savedSummaries.getAllValues()).extracting(TaskSummaryDocument::getZoonWorkflowNode)
+                .extracting(SinergiaNodeDocument::getUniqueId)
+                .containsExactly("_tenant_a_review", "_tenant_b_review");
+        assertThat(savedSummaries.getAllValues()).extracting(TaskSummaryDocument::getZoonWorkflowNode)
+                .extracting(SinergiaNodeDocument::getPolicyId)
+                .containsExactly(policyA, policyB);
+
+        verify(itemMongo).replaceFieldValue(sharedItemId, "taskSummary",
+                savedSummaries.getAllValues().get(0), null, null, tenantA, collection, "owner-tenant-a");
+        verify(itemMongo).replaceFieldValue(sharedItemId, "taskSummary",
+                savedSummaries.getAllValues().get(1), null, null, tenantB, collection, "owner-tenant-b");
+    }
+
+    private static SinergiaEntity tenantWorkflowEntity(String container, String nodeId, ObjectId policyId) {
+        SinergiaNode node = new SinergiaNode();
+        node.setUniqueId(nodeId);
+        node.setLabel(new Multilingual(nodeId, nodeId));
+        node.setPolicyId(policyId);
+        SinergiaProcess process = new SinergiaProcess();
+        process.setContainer(container);
+        process.setJbpmId("same-process");
+        process.setNodes(List.of(node));
+        SinergiaWorkflow workflow = new SinergiaWorkflow();
+        workflow.setId(new ObjectId());
+        workflow.setProcess(process);
+        SinergiaEntity entity = new SinergiaEntity();
+        entity.setEntityName("sharedEntity");
+        entity.setWorkflows(new ArrayList<>(List.of(workflow)));
+        return entity;
+    }
+
+    private static ItemDocument workflowItem(ObjectId entityId, String tenant, String container, String processId) {
+        ItemDocument item = new ItemDocument();
+        item.setSinergiaEntityModelId(entityId);
+        TaskSummaryDocument summary = new TaskSummaryDocument();
+        summary.setId(new ObjectId());
+        summary.setTenantId(tenant);
+        summary.setTaskId(1L);
+        summary.setProcessInstanceId(42L);
+        summary.setContainerId(container);
+        summary.setProcessId(processId);
+        summary.setActualOwner("owner-" + tenant);
+        item.setTaskSummary(summary);
+        return item;
+    }
+
+    private static TaskSummary activeTask(Long taskId, String container, String processId, Long instanceId) {
+        TaskSummary task = mock(TaskSummary.class);
+        when(task.getId()).thenReturn(taskId);
+        when(task.getContainerId()).thenReturn(container);
+        when(task.getProcessId()).thenReturn(processId);
+        when(task.getProcessInstanceId()).thenReturn(instanceId);
+        when(task.getName()).thenReturn("Review");
+        when(task.getSubject()).thenReturn("Review");
+        when(task.getStatus()).thenReturn("Ready");
+        when(task.getActualOwner()).thenReturn("owner-" + (container.endsWith("a") ? "tenant-a" : "tenant-b"));
+        return task;
     }
 }
