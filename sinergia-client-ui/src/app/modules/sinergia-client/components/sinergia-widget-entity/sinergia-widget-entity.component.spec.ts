@@ -55,3 +55,29 @@ describe('entity tab filters after an earlier advanced search', () => {
     expect(component.removeLeakedSearchFromEntityTab(filters)).toBeNull();
   });
 });
+
+describe('workplace task-list polling', () => {
+  it('restarts the task query without dropping filters or the loaded page size', () => {
+    const component: any = Object.create(SinergiaWidgetEntityComponent.prototype);
+    const filters: any = {
+      searchId: 'old-search',
+      limit: '100',
+      search: [{type: 'system', rsqlPF: 'widget', rsqlSF: 'myItems'}]
+    };
+    component.appliedFilters = filters;
+    component.listParams = {searchId: 'old-search', limit: 100};
+    component.labelFilterApplied = {labelPeriodUpdate: 'old refresh label'};
+    component.killSearchId = jasmine.createSpy('killSearchId');
+    component.receiveFilters = jasmine.createSpy('receiveFilters');
+
+    component.refreshMyItems();
+
+    expect(component.killSearchId).toHaveBeenCalled();
+    expect(component.listParams.searchId).toBeNull();
+    expect(component.appliedFilters.searchId).toBeNull();
+    expect(component.appliedFilters.limit).toBe('100');
+    expect(component.appliedFilters.search).toEqual(filters.search);
+    expect(component.labelFilterApplied.labelPeriodUpdate).toBe('');
+    expect(component.receiveFilters).toHaveBeenCalledWith(component.appliedFilters);
+  });
+});

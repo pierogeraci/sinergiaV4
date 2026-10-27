@@ -411,6 +411,16 @@ public class {self.rule_name} {{
     def assigned_markers(rows):
         return sorted(row.get("data", {}).get("titolo") for row in rows)
 
+    @staticmethod
+    def client_task_markers(page):
+        return sorted(value.strip() for value in page.locator(
+            "sinergia-widget-entity tr[mat-row] a").all_text_contents() if value.strip())
+
+    @staticmethod
+    def client_todo_badge(page):
+        return int(page.locator(
+            "sinergia-widget-todo-list .mat-badge-content").inner_text().strip())
+
     def assert_assignment_transfer(self, former_api, former_username,
                                    former_profile_id, new_api, new_username, new_profile_id,
                                    item, former_before, new_before, assigned_to_former):
@@ -568,18 +578,46 @@ public class {self.rule_name} {{
             expect(former_page.locator("sinergia-widget-todo-list")).to_be_visible(timeout=60000)
             expect(former_page.get_by_role("link", name=item["marker"], exact=True)).to_be_visible(
                 timeout=60000)
+            former_unrelated_before = [
+                marker for marker in self.client_task_markers(former_page) if marker != item["marker"]]
+            restricted_unrelated_before = [
+                marker for marker in self.client_task_markers(assignee_page) if marker != item["marker"]]
+            former_badge_before = self.client_todo_badge(former_page)
+            restricted_badge_before = self.client_todo_badge(assignee_page)
+            former_url = former_page.url
+            restricted_url = assignee_page.url
 
-            assignee_page.reload()
-            expect(assignee_page.locator("sinergia-widget-todo-list")).to_be_visible(timeout=60000)
-            expect(assignee_page.get_by_role("link", name=item["marker"], exact=True)).to_have_count(0)
+            self.open_item(admin_page, item)
+            self.action(admin_page, "Riassegna collaudo")
+            full_after_final, restricted_after_final = self.assert_assignment_transfer(
+                self.previous_profile_api, self.previous_profile_username, self.previous_assignment_owner,
+                self.assignee_api, self.assignee_username, self.assignment_owner,
+                item, full_after, restricted_after, assigned_to_former=False)
+            final_transfer = self.snapshot(item)
+            self.assert_started_task_progress_preserved(
+                before_transfer, final_transfer, assigned[0][0])
 
-            former_page.reload()
-            expect(former_page.locator("sinergia-widget-todo-list")).to_be_visible(timeout=60000)
-            expect(former_page.get_by_role("link", name=item["marker"], exact=True)).to_be_visible(
-                timeout=60000)
-            assert item["marker"] not in restricted_after and item["marker"] in full_after
+            expect(former_page.get_by_role("link", name=item["marker"], exact=True)).to_have_count(
+                0, timeout=45000)
+            expect(assignee_page.get_by_role("link", name=item["marker"], exact=True)).to_be_visible(
+                timeout=45000)
+            assert [marker for marker in self.client_task_markers(former_page)
+                    if marker != item["marker"]] == former_unrelated_before, \
+                "The former profile's unrelated Client task rows changed during reassignment"
+            assert [marker for marker in self.client_task_markers(assignee_page)
+                    if marker != item["marker"]] == restricted_unrelated_before, \
+                "The receiving profile's unrelated Client task rows changed during reassignment"
+            expect(former_page.locator(
+                "sinergia-widget-todo-list .mat-badge-content")).to_have_text(
+                    str(former_badge_before - 1), timeout=45000)
+            expect(assignee_page.locator(
+                "sinergia-widget-todo-list .mat-badge-content")).to_have_text(
+                    str(restricted_badge_before + 1), timeout=45000)
+            assert former_page.url == former_url and assignee_page.url == restricted_url, \
+                "Client task lists navigated instead of refreshing in place"
+            assert item["marker"] not in full_after_final and item["marker"] in restricted_after_final
 
-            self.open_item(former_page, item)
+            self.open_item(assignee_page, item)
             before_task = self.snapshot(item)
             self.assert_started_task_progress_preserved(
                 before_transfer, before_task, assigned[0][0])
@@ -587,14 +625,14 @@ public class {self.rule_name} {{
             assert len(active) == 1 and active[0][0] == assigned[0][0], \
                 "Client opened a different InProgress task than the one assigned"
             action_requests = []
-            former_page.on(
+            assignee_page.on(
                 "request",
                 lambda request: action_requests.append(request.url)
                 if "/items/actions" in request.url and request.method in ("PUT", "POST") else None)
-            self.action(former_page, "Segnale manuale collaudo")
+            self.action(assignee_page, "Segnale manuale collaudo")
             assert len(action_requests) == 1, \
                 "The receiving profile's Client must submit the workflow action exactly once"
-            self.chart(former_page, item, "_yes")
+            self.chart(assignee_page, item, "_yes")
             after_task = self.snapshot(item)
             completed = [task for task in after_task["tasks"] if task[0] == active[0][0]]
             assert len(completed) == 1 and completed[0][1] == "Completed", \
@@ -684,8 +722,11 @@ public class {self.rule_name} {{
                     "taskId": assigned[0][0],
                     "statusBeforeAndAfterTransfer": "InProgress",
                     "processStateBeforeAndAfterTransfer": 1,
-                    "formerProfileNoLongerSeesAfterReload": True,
-                    "receivingProfileSeesAfterReload": True,
+                    "formerProfilePreviouslySawTask": True,
+                    "formerNoLongerSeesWithoutReload": True,
+                    "newProfileSeesWithoutReload": True,
+                    "supportedRefreshIntervalMs": 15000,
+                    "unrelatedRowsAndBadgesPreserved": True,
                     "completedExactlyOnce": True,
                     "unrelatedTasksPreserved": True,
                 }})

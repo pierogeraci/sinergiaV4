@@ -114,6 +114,23 @@ class VersionFixtureTest(unittest.TestCase):
         self.assertEqual(["fixture-item", "unrelated-restricted"], restricted_after)
         self.assertEqual(4, runner.assigned_items_for.call_count)
 
+    def test_client_task_list_snapshots_read_rows_and_badge_without_page_navigation(self):
+        runner = object.__new__(VersionScenario)
+        page = Mock()
+        row_links = Mock()
+        badge = Mock()
+        row_links.all_text_contents.return_value = [" unrelated-b ", "fixture-item", "unrelated-a "]
+        badge.inner_text.return_value = "3"
+        page.locator.side_effect = [row_links, badge]
+
+        self.assertEqual(["fixture-item", "unrelated-a", "unrelated-b"],
+                         runner.client_task_markers(page))
+        self.assertEqual(3, runner.client_todo_badge(page))
+        self.assertEqual(
+            ["sinergia-widget-entity tr[mat-row] a",
+             "sinergia-widget-todo-list .mat-badge-content"],
+            [call.args[0] for call in page.locator.call_args_list])
+
     def test_started_task_reassignment_preserves_identity_and_progress(self):
         before = {
             "state": 1, "container": "fixture-container", "process": "fixture-process",

@@ -403,6 +403,11 @@ export class SinergiaWidgetEntityComponent implements OnInit, OnDestroy, OnChang
     this.subscriptionCollection.timer$ =
       this.timer$
         .subscribe(val => {
+          if (val > 0 && !this.isLoading
+            && this.uncleanMode?.entityName === 'myItems' && !!this.appliedFilters) {
+            this.refreshMyItems();
+          }
+
           let result = differenceInSeconds(new Date(), this.timestamp);
           if (!!result) {
             if (result < 60) {
@@ -1703,6 +1708,18 @@ export class SinergiaWidgetEntityComponent implements OnInit, OnDestroy, OnChang
    */
   refreshTimer(): void {
     this._reset.next(void 0);
+  }
+
+  /**
+   * Refresh the workplace task list without discarding its filters or loaded page size.
+   */
+  private refreshMyItems(): void {
+    this.killSearchId();
+    this.listParams.searchId = null;
+    this.appliedFilters.searchId = null;
+    this.timestamp = new Date();
+    this.labelFilterApplied.labelPeriodUpdate = '';
+    this.receiveFilters(this.appliedFilters);
   }
 
   /**

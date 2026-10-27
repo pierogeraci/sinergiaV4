@@ -26,6 +26,7 @@ import {
 // ext lib
 import {cloneDeep} from 'lodash';
 import {filter} from 'rxjs/operators';
+import {timer} from 'rxjs';
 declare var google: any;
 
 @Component({
@@ -113,6 +114,14 @@ export class SinergiaWidgetTodoListComponent implements OnInit, OnDestroy {
 
   // Lifecycle hooks - Angular  (start)
   ngOnInit(): void {
+    this.subscriptionCollection.refreshTodoList =
+      timer(15000, 15000)
+        .subscribe(() => {
+          if (!this.isLoading && Array.isArray(this.entities) && this.entities.length > 0) {
+            this.loadChart();
+          }
+        });
+
     this.subscriptionCollection.getWidgetsConfig =
       this._zStoreSrv.getPropertySubject$(['clientConfig', 'widgets', this.entityName])
         .pipe(
