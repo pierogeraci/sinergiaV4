@@ -55,6 +55,8 @@ def main():
     (package / "bin/kie-persistence.py").chmod(0o755)
     shutil.copy2(HERE / "kie-kjar-update.py", package / "bin/kie-kjar-update.py")
     (package / "bin/kie-kjar-update.py").chmod(0o755)
+    shutil.copy2(HERE / "install-observability.py", package / "bin/install-observability.py")
+    (package / "bin/install-observability.py").chmod(0o755)
     kjar_dir = ROOT / "sinergia-infra/kie/sinergia-kjar"
     kjar_jar = kjar_dir / "target/sinergia-workflows-1.0.0.jar"
     log = HERE / "out/update-build-sinergia-kjar.log"

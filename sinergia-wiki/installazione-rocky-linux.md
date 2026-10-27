@@ -200,6 +200,10 @@ Se un servizio non riparte, controllare anche `journalctl`, spazio disco, memori
 e `ausearch -m AVC -ts recent` per eventuali dinieghi SELinux. Non usare
 `setenforce 0` come soluzione automatica.
 
+Per consultare dal browser i log di tutti i servizi, con ricerca e
+conservazione di 30 giorni, vedere
+[Centralizzazione dei log su Rocky Linux](centralizzazione-log-rocky.md).
+
 ## 7. Backup della nuova installazione
 
 Nessun backup dei vecchi dati viene incluso. Dopo aver configurato il nuovo test:

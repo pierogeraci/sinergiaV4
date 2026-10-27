@@ -18,6 +18,9 @@ I Markdown sono la fonte unica: rigenerare gli HTML con la
 * [Verifica e accesso all'installazione Rocky Linux](verifica-installazione-rocky.md)
   — avvio, tunnel SSH e smoke operativo con consenso, login Admin/Client,
   configurazione minima, primo item, Business Central e pulizia mirata.
+* [Centralizzazione dei log su Rocky Linux](centralizzazione-log-rocky.md) —
+  journal persistente, Alloy, Loki e Grafana con script di installazione e
+  verifica, ricerca, conservazione e riduzione del rumore.
 
 * [Manuale dei servizi REST](manuale-servizi-rest.md) — guida all'integrazione,
   catalogo completo e utilizzo di Swagger.
@@ -137,4 +140,5 @@ procedura di [pubblicazione documentale](gitops.md#pubblicazione-documentale).
 | [Cataloghi e applicazioni](cataloghi-applicazioni-engine.md) | Endpoint engine, tab, ricerca, preferenze e caricamento Client |
 | [Storico delle attività](storico-attivita.md) | Proprietà delle attività, paginazione, archiviazione ed errori del widget |
 | [Installazione e ambienti](installazione-ambienti.md) | Database nuovi, prerequisiti, runtime esplicito, locale, Kubernetes/AKS, bootstrap e diagnostica |
+| [Centralizzazione dei log su Rocky Linux](centralizzazione-log-rocky.md) | journald persistente, Alloy, Loki, Grafana: installazione, verifica, consultazione, conservazione e limiti |
 | [GitOps e gestione dei rilasci](gitops.md) | Repository, pipeline, branching, onboarding e replica degli ambienti |
