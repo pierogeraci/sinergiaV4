@@ -272,7 +272,10 @@ class Scenario:
         with page.expect_response(lambda r: "/items/actions" in r.url
                                   and r.request.method in ("PUT", "POST"), timeout=90000) as pending:
             page.locator(".cdk-overlay-container").get_by_text(label, exact=True).click()
-        assert pending.value.ok, "Client action failed"
+        if not pending.value.ok:
+            # Do not read error bodies: nested service errors may never finish streaming.
+            raise AssertionError(
+                f"Client action failed: {label} (HTTP {pending.value.status})")
         result = pending.value.json()
         page.wait_for_load_state("networkidle")
         return result

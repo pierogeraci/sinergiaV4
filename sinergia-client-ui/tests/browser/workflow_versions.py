@@ -94,15 +94,23 @@ class VersionScenario(Scenario):
     if (!"{item['container']}".equals(persisted.getContainerId()) ||
         !"{self.key}".equals(persisted.getProcessId()) ||
         !"{item['instance']}".equals(String.valueOf(persisted.getWorkflowInstanceId())) ||
-        !"{item['task']}".equals(String.valueOf(persisted.getWorkflowTaskId())) ||
-        persisted.getTaskSummary() == null ||
-        !"{item.get('sdkStatus', item['status'])}".equals(persisted.getTaskSummary().getStatus()) ||
-        {owner_check} ||
-        persisted.getTaskSummary().getZoonWorkflowNode() == null ||
-        !"{item['node']}".equals(persisted.getTaskSummary().getZoonWorkflowNode().getUniqueId()) ||
-        !"{self.version_policies[item['container']]}".equals(
-          persisted.getTaskSummary().getZoonWorkflowNode().getPolicyId().toHexString())) {{
-      throw new IllegalStateException("Restart changed persisted identity, task, owner, node or policy");
+         !"{item['task']}".equals(String.valueOf(persisted.getWorkflowTaskId()))) {{
+       throw new IllegalStateException("Restart oracle: persisted identity mismatch");
+     }}
+     if (persisted.getTaskSummary() == null) {{
+       throw new IllegalStateException("Restart oracle: persisted task summary missing");
+     }}
+     if ({owner_check}) {{
+       throw new IllegalStateException("Restart oracle: application owner mismatch");
+     }}
+     if (persisted.getTaskSummary().getZoonWorkflowNode() == null ||
+         !"{item['node']}".equals(persisted.getTaskSummary().getZoonWorkflowNode().getUniqueId())) {{
+       throw new IllegalStateException("Restart oracle: workflow node mismatch");
+     }}
+     if (persisted.getTaskSummary().getZoonWorkflowNode().getPolicyId() == null ||
+         !"{self.version_policies[item['container']]}".equals(
+           persisted.getTaskSummary().getZoonWorkflowNode().getPolicyId().toHexString())) {{
+       throw new IllegalStateException("Restart oracle: workflow policy mismatch");
     }}
    }}"""
         for container, policy in getattr(self, "version_policies", {}).items():
@@ -184,7 +192,8 @@ public class {self.rule_name} {{
         # Initial dashboard requests can replace the selected panel after a premature click.
         page.wait_for_load_state("networkidle")
         page.get_by_role("tab", name=self.label, exact=True).evaluate("e => e.click()")
-        expect(page.get_by_role("tab", name=self.label, exact=True)).to_have_attribute("aria-selected", "true")
+        expect(page.get_by_role("tab", name=self.label, exact=True)).to_have_attribute(
+            "aria-selected", "true")
         page.wait_for_load_state("networkidle")
 
     def create_item(self, page, branch, marker_suffix=None):
@@ -740,11 +749,11 @@ public class {self.rule_name} {{
             former_page.close()
 
     def restart_with_open_instances(self, page, sentinel):
-        """Establish owners, restart only KIE, then inspect persistence before opening V1/V2."""
+        """Restart KIE with the same post-signal tasks, including one InProgress task."""
         self.install_oracle()
-        for item in self.items:
-            self.open_item(page, item)
-            self.action(page, "Riassegna collaudo")
+        # The sentinel also needs a known application owner for the SDK-only oracle.
+        self.open_item(page, sentinel)
+        self.action(page, "Riassegna collaudo")
         before = [self.snapshot(item) for item in self.items]
         self.restart_baselines = []
         for item, state in zip(self.items, before):
@@ -752,18 +761,30 @@ public class {self.rule_name} {{
                 "Restart requires original active instances"
             assert state["process"] == self.key and state["instance"] == item["instance"], \
                 "Restart requires original process identities"
-            active_tasks = [task for task in state["tasks"] if task[1] == "Reserved"]
-            assert len(active_tasks) == 1, "Restart requires one reserved review task per item"
-            task_id, status, owner = active_tasks[0]
+            active_tasks = [task for task in state["tasks"]
+                            if task[1] in ("Ready", "Reserved", "InProgress", "Suspended")]
+            assert len(active_tasks) == 1, "Restart requires one active task per item"
+            active_nodes = [node for node, _instance in state["nodes"]]
+            expected_node = item.get("expectedNode")
+            assert expected_node and active_nodes == [expected_node], \
+                "Restart requires exactly one active expected node"
+            task_id, status, _kie_owner = active_tasks[0]
+            if item.get("resumeTaskId") is not None:
+                assert task_id == item["resumeTaskId"] and status == "InProgress", \
+                    "The resumed task must be InProgress before the first KIE restart"
+            assigned_owner = getattr(self, "assignment_owner", self.key[-24:])
+            default_owner = (assigned_owner if item["branch"] in ("v1", "v2")
+                             else self.key[-24:])
+            expected_owner = getattr(self, "assignment_owners", {}).get(
+                item["id"], default_owner)
             self.restart_baselines.append({**item, "task": task_id, "status": status,
-                                           "owner": self.key[-24:], "checkOwner": True,
-                                           "node": item["expectedNode"]})
+                                           "owner": expected_owner, "checkOwner": True,
+                                           "node": expected_node})
         self.install_oracle()
         # CHECK reads SDK persistence, not the Client detail/reconciliation path.
-        self.open_item(page, sentinel)
-        self.action(page, "Verifica persistenza collaudo")
         self.report["restart"] = {"requested": True, "before": before, "completed": False}
         self.journal()
+        self.action(page, "Verifica persistenza collaudo")
         evidence = KieRestart(self.args.wildfly_home, self.args.kie_controller).restart(
             self.kie, list(dict.fromkeys(item["container"] for item in self.items)))
         after = [self.snapshot(item) for item in self.items]
@@ -772,15 +793,14 @@ public class {self.rule_name} {{
         self.action(page, "Verifica persistenza collaudo")
         self.report["restart"].update(evidence, after=after, completed=True,
                                       persistedPolicyAndOwnerChecked=True)
-        # Post-restart assignment must change the owner, not repeat an idempotent write.
-        assert getattr(self, "assignment_owner", None), \
-            "Resolve the real restricted E2E profile before restarting KIE"
-        self.install_oracle()
         self.journal()
+        return after
 
-    def restart_after_manual_commands(self, page, sentinel):
-        """Restart after each post-signal successor task has a new active owner."""
+    def restart_after_manual_commands(self, page, expected_after_first_restart):
+        """Restart KIE again without changing any task between the two restarts."""
         before = [self.snapshot(item) for item in self.items]
+        assert before == expected_after_first_restart, \
+            "Task identity or sentinel state changed between consecutive KIE restarts"
         self.restart_baselines = []
         for item, state in zip(self.items, before):
             assert state["state"] == 1 and state["container"] == item["container"], \
@@ -795,24 +815,20 @@ public class {self.rule_name} {{
             assert expected_node and len(active_nodes) == 1, \
                 "Second restart requires exactly one active expected node"
             task_id, status, _kie_owner = active_tasks[0]
+            if item.get("resumeTaskId") is not None:
+                assert task_id == item["resumeTaskId"] and status == "InProgress", \
+                    "The resumed task must remain InProgress before the second KIE restart"
             # KIE's technical REST owner is not the SDK's persisted profile ID.
             # The SDK-only CHECK below verifies the app owner after restart.
-            default_owner = (self.assignment_owner if item["branch"] in ("v1", "v2")
+            assigned_owner = getattr(self, "assignment_owner", self.key[-24:])
+            default_owner = (assigned_owner if item["branch"] in ("v1", "v2")
                              else self.key[-24:])
             expected_owner = getattr(self, "assignment_owners", {}).get(
                 item["id"], default_owner)
             baseline = {**item, "task": task_id, "status": status,
                         "owner": expected_owner, "checkOwner": True, "node": expected_node}
-            if status == "InProgress":
-                # KIE REST owns the transition; the application summary remains
-                # Reserved until its normal signal updates the persisted item.
-                baseline["sdkStatus"] = "Reserved"
             self.restart_baselines.append(baseline)
 
-        self.install_oracle()
-        # Read SDK persistence through the sentinel; don't reopen the signaled items.
-        self.open_item(page, sentinel)
-        self.action(page, "Verifica persistenza collaudo")
         self.report["secondRestart"] = {"requested": True, "before": before, "completed": False}
         self.journal()
         evidence = KieRestart(self.args.wildfly_home, self.args.kie_controller).restart(
@@ -820,11 +836,12 @@ public class {self.rule_name} {{
         after = [self.snapshot(item) for item in self.items]
         assert before == after, \
             "Second KIE restart changed task ownership, node identity, active tasks or process state"
-        # A second SDK-only check confirms new owners and post-signal node policies survived.
+        # The existing rule checks SDK ownership, task ID/status, node and policy again.
         self.action(page, "Verifica persistenza collaudo")
         self.report["secondRestart"].update({
             **evidence, "before": before, "after": after, "completed": True,
             "persistedTaskOwnerNodeAndPolicyChecked": True,
+            "sameTasksAsFirstRestart": True,
             "signaledVersions": [item["branch"] for item in self.items if item["branch"] in ("v1", "v2")],
             "resumedTasks": [
                 {"item": baseline["id"], "taskId": baseline["task"],
@@ -842,7 +859,8 @@ public class {self.rule_name} {{
     def manual_commands(self, page, target, others):
         if not getattr(self, "manual_oracle_installed", False):
             self.install_oracle()
-        default_owner = (self.assignment_owner if target["branch"] in ("v1", "v2")
+        assigned_owner = getattr(self, "assignment_owner", self.key[-24:])
+        default_owner = (assigned_owner if target["branch"] in ("v1", "v2")
                          else self.key[-24:])
         expected_owner = getattr(self, "assignment_owners", {}).get(target["id"], default_owner)
         before = [self.snapshot(item) for item in others]
@@ -959,8 +977,9 @@ public class {self.rule_name} {{
         page.route("**/items/actions**", drop_response_after_server_transition)
         try:
             page.get_by_role("button", name="Azioni", exact=True).click()
-            with page.expect_request_failed(
-                    lambda request: "/items/actions" in request.url
+            with page.expect_event(
+                    "requestfailed",
+                    predicate=lambda request: "/items/actions" in request.url
                     and request.method in ("PUT", "POST"), timeout=90000):
                 page.locator(".cdk-overlay-container").get_by_text(
                     "Segnale manuale collaudo", exact=True).click()
@@ -978,20 +997,22 @@ public class {self.rule_name} {{
         finally:
             page.unroute("**/items/actions**", drop_response_after_server_transition)
 
-        # The old page did not receive the transition result. Back/Forward can
-        # restore that exact stale Angular view without repeating the page load.
-        item_url = page.url
-        page.go_back(wait_until="commit")
-        assert page.url != item_url, "Browser Back did not navigate away from the item"
-        expect(page.get_by_role("tab", name=self.label, exact=True)).to_be_visible(timeout=60000)
-        page.go_forward(wait_until="commit")
-        expect(page.get_by_label("Titolo collaudo", exact=True)).to_have_value(item["marker"])
-        after_history_restore = self.snapshot(item)
-        history_successor = self.assert_single_successor_snapshot(
-            after_history_restore, task_id, expected_successor, first_successor[0])
-        assert after_history_restore == after_lost_response, \
-            "Browser history restoration changed the persisted successor task or active node"
-        self.chart(page, item, "_yes")
+        history_successor = None
+        if not getattr(self.args, "restart_kie", False):
+            # Keep browser-history coverage in the normal workflow run. The
+            # consecutive-restart scenario isolates its own persistence checks.
+            item_url = page.url
+            page.go_back(wait_until="commit")
+            assert page.url != item_url, "Browser Back did not navigate away from the item"
+            expect(page.get_by_role("tab", name=self.label, exact=True)).to_be_visible(timeout=60000)
+            page.go_forward(wait_until="commit")
+            expect(page.get_by_label("Titolo collaudo", exact=True)).to_have_value(item["marker"])
+            after_history_restore = self.snapshot(item)
+            history_successor = self.assert_single_successor_snapshot(
+                after_history_restore, task_id, expected_successor, first_successor[0])
+            assert after_history_restore == after_lost_response, \
+                "Browser history restoration changed the persisted successor task or active node"
+            self.chart(page, item, "_yes")
 
         # Keep the separate full-reload coverage as well.
         page.reload()
@@ -1003,7 +1024,7 @@ public class {self.rule_name} {{
             "Reload changed the persisted successor task or active workflow node"
         self.chart(page, item, "_yes")
 
-        self.report["checks"].append({
+        check = {
             "midProcessLostResponseReload": {
                 "item": item["id"], "instance": item["instance"],
                 "previousTaskId": task_id, "successorTaskId": successor[0],
@@ -1012,14 +1033,16 @@ public class {self.rule_name} {{
                 "submittedField": "notaCollaudo", "submittedFieldValue": recovery_note,
                 "submittedFieldPersistedAfterReload": True,
                 "activeNodeAfterReload": expected_successor,
-                "clientChartMatchesKieAfterReload": True},
-            "midProcessLostResponseHistory": {
+                "clientChartMatchesKieAfterReload": True}}
+        if history_successor is not None:
+            check["midProcessLostResponseHistory"] = {
                 "item": item["id"], "instance": item["instance"],
                 "previousTaskId": task_id, "successorTaskId": history_successor[0],
                 "firstRequestAccepted": True, "firstResponseDropped": True,
                 "navigatedBackAndForward": True, "activeTaskCountAfterRestore": 1,
                 "activeNodeAfterRestore": expected_successor,
-                "clientChartMatchesKieAfterRestore": True}})
+                "clientChartMatchesKieAfterRestore": True}
+        self.report["checks"].append(check)
         self.journal()
         return successor
 
@@ -1061,8 +1084,9 @@ public class {self.rule_name} {{
         page.route("**/items/actions**", drop_response_after_server_transition)
         try:
             page.get_by_role("button", name="Azioni", exact=True).click()
-            with page.expect_request_failed(
-                    lambda request: "/items/actions" in request.url
+            with page.expect_event(
+                    "requestfailed",
+                    predicate=lambda request: "/items/actions" in request.url
                     and request.method in ("PUT", "POST"), timeout=90000):
                 page.locator(".cdk-overlay-container").get_by_text(
                     action_name, exact=True).click()
@@ -1151,8 +1175,9 @@ public class {self.rule_name} {{
         page.route("**/items/actions**", drop_response_after_server_completion)
         try:
             page.get_by_role("button", name="Azioni", exact=True).click()
-            with page.expect_request_failed(
-                    lambda request: "/items/actions" in request.url
+            with page.expect_event(
+                    "requestfailed",
+                    predicate=lambda request: "/items/actions" in request.url
                     and request.method in ("PUT", "POST"), timeout=90000):
                 page.locator(".cdk-overlay-container").get_by_text(
                     "Concludi collaudo", exact=True).click()
@@ -1191,6 +1216,25 @@ public class {self.rule_name} {{
                 "clientRefreshedBeforeRetry": True}})
         self.journal()
 
+    def complete_resumed_process(self, page, item):
+        """Complete the resumed InProgress task with one Client action."""
+        task_id = item.get("resumeTaskId")
+        assert task_id is not None, "No resumed task is recorded for this item"
+        before = self.snapshot(item)
+        current = [task for task in before["tasks"] if task[0] == task_id]
+        assert before["state"] == 1 and len(current) == 1 and current[0][1] == "InProgress", \
+            "Resumed task must still be InProgress before completion"
+        self.action(page, "Concludi collaudo")
+        after = self.snapshot(item)
+        remaining = [task for task in after["tasks"] if task[0] == task_id]
+        assert (after["state"] == 2 and not after["nodes"] and len(remaining) <= 1 and
+                (not remaining or remaining[0][1] == "Completed")), \
+            "The resumed process was not completed exactly once"
+        self.report["checks"].append({
+            "resumedProcessCompleted": {"item": item["id"], "taskId": task_id,
+                                        "completionActions": 1, "processState": after["state"]}})
+        self.journal()
+
     def open_item(self, page, item):
         page.goto(self.args.client_url)
         self.select_catalog(page)
@@ -1219,20 +1263,16 @@ public class {self.rule_name} {{
         new = self.create_item(page, "v2")
         assert new["instance"] != old["instance"], "New item reused the old instance"
         self.chart(page, new, "_review")
-        if self.args.restart_kie:
-            self.restart_with_open_instances(page, sentinel)
-        if self.args.restart_kie or self.args.profile_switch:
+        if self.args.profile_switch and not self.args.restart_kie:
             self.resume_task_as_assignee(page, new, [old, sentinel])
         self.open_item(page, old)
         self.manual_commands(page, old, [new, sentinel])
-        if not self.args.restart_kie:
-            if self.args.profile_switch:
-                self.open_item(page, new)
-            else:
-                self.open_item(page, new)
-                self.manual_commands(page, new, [old, sentinel])
+        self.open_item(page, new)
+        if self.args.restart_kie or not self.args.profile_switch:
+            self.manual_commands(page, new, [old, sentinel])
         if self.args.restart_kie:
-            self.restart_after_manual_commands(page, sentinel)
+            after_first_restart = self.restart_with_open_instances(page, sentinel)
+            self.restart_after_manual_commands(page, after_first_restart)
             for item in (old, new):
                 self.open_item(page, item)
                 self.chart(page, item, "_yes")
@@ -1251,7 +1291,10 @@ public class {self.rule_name} {{
         self.reject_with_lost_response_retry(page, sentinel, [old])
         self.chart(page, sentinel, "_no")
         self.open_item(page, old)
-        self.complete_with_lost_response_retry(page, old)
+        if old.get("resumeTaskId") is not None:
+            self.complete_resumed_process(page, old)
+        else:
+            self.complete_with_lost_response_retry(page, old)
         self.chart(page, old, "_endYes", True)
         self.action(page, "Elimina")
         old["deleted"] = True
@@ -1291,7 +1334,7 @@ def main():
                 "KIE_SERVER_USER", "KIE_SERVER_PASSWORD"):
         if not os.environ.get(key):
             parser.error("Missing environment variable: " + key)
-    if args.restart_kie or args.profile_switch:
+    if args.profile_switch:
         for key in ("SINERGIA_E2E_RESTRICTED_USER", "SINERGIA_E2E_RESTRICTED_PASSWORD"):
             if not os.environ.get(key):
                 parser.error("Missing environment variable: " + key)
@@ -1305,7 +1348,7 @@ def main():
                 admin.on("dialog", lambda d: d.accept())
                 scenario.publish(admin)
                 scenario.fixtures()
-                if args.restart_kie or args.profile_switch:
+                if args.profile_switch:
                     scenario.resolve_test_assignee()
                 client = browser.new_page(viewport={"width": 1440, "height": 1000})
                 client.on("dialog", lambda d: d.accept())

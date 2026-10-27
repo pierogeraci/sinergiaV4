@@ -26,3 +26,14 @@ rispetto alla navigazione del browser; il suo errore non dimostra un guasto dell
 **How to apply:** per testare risposte ritardate o incomplete, acquisire prima
 la risposta reale tramite `fetch` nel browser autenticato e riutilizzarla nella
 risposta intercettata. Non disabilitare TLS nell'app per far passare il test.
+
+## Eventi di richiesta in Playwright Python
+
+In questo runtime `Page` non espone `expect_request_failed`; usare
+`expect_event("requestfailed", predicate=...)` per attendere una richiesta fallita.
+
+**Why:** una risposta intercettata e annullata correttamente produceva un
+`AttributeError` prima che il test potesse controllare lo stato persistito.
+
+**How to apply:** verificare l'API della versione installata e preferire
+`expect_event` quando manca il metodo di convenienza.

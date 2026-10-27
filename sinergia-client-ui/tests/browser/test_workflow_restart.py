@@ -89,21 +89,32 @@ class RestartTest(unittest.TestCase):
                 for item in runner.items]
 
     @patch("workflow_versions.KieRestart")
-    def test_all_baselines_are_checked_before_manual_commands(self, restart):
+    def test_first_restart_checks_in_progress_task_and_persisted_baselines(self, restart):
         runner = self.scenario()
         states = self.snapshots(runner)
+        states[0]["tasks"] = [(110, "InProgress", runner.key[-24:])]
+        states[0]["nodes"] = [("_yes", 1)]
+        runner.items[0]["expectedNode"] = "_yes"
         runner.snapshot = Mock(side_effect=states + states)
         restart.return_value.restart.return_value = {"currentJvmStart": 200, "previousJvmStart": 100}
-        runner.restart_with_open_instances(Mock(), runner.items[1])
+        after = runner.restart_with_open_instances(Mock(), runner.items[1])
         self.assertTrue(runner.report["restart"]["completed"])
+        self.assertEqual(states, after)
         self.assertEqual(2, sum(call.args[1] == "Verifica persistenza collaudo"
                                 for call in runner.action.call_args_list))
         self.assertEqual(3, len(runner.restart_baselines))
+        self.assertEqual("InProgress", runner.restart_baselines[0]["status"])
         code = runner.fixture_rule()
         self.assertIn('if ("CHECK".equals(command))', code)
         for item in runner.items:
             self.assertIn(f'sdk.getItemById("{item["id"]}"', code)
-        self.assertIn("Restart changed persisted identity, task, owner, node or policy", code)
+        for reason in (
+                "Restart oracle: persisted identity mismatch",
+                "Restart oracle: persisted task summary missing",
+                "Restart oracle: application owner mismatch",
+                "Restart oracle: workflow node mismatch",
+                "Restart oracle: workflow policy mismatch"):
+            self.assertIn(reason, code)
         self.assertNotEqual(runner.key[-24:], runner.assignment_owner)
 
     @patch("workflow_versions.KieRestart")
@@ -119,13 +130,15 @@ class RestartTest(unittest.TestCase):
             states[index]["tasks"] = [(states[index]["instance"] + 200, status, owner)]
             runner.items[index]["expectedNode"] = node
         runner.snapshot = Mock(side_effect=states + states)
+        runner.report["restart"] = {"completed": True, "after": states}
         restart.return_value.restart.return_value = {
             "currentJvmStart": 300, "previousJvmStart": 200, "databaseRestore": False}
 
-        runner.restart_after_manual_commands(Mock(), runner.items[1])
+        runner.restart_after_manual_commands(Mock(), states)
 
         self.assertTrue(runner.report["secondRestart"]["completed"])
         self.assertTrue(runner.report["secondRestart"]["persistedTaskOwnerNodeAndPolicyChecked"])
+        self.assertTrue(runner.report["secondRestart"]["sameTasksAsFirstRestart"])
         self.assertEqual(["v1", "v2"], runner.report["secondRestart"]["signaledVersions"])
         self.assertEqual(states, runner.report["secondRestart"]["before"])
         self.assertEqual(states, runner.report["secondRestart"]["after"])
@@ -135,12 +148,14 @@ class RestartTest(unittest.TestCase):
             [item["owner"] for item in runner.restart_baselines])
         self.assertTrue(all(item["checkOwner"] for item in runner.restart_baselines))
         self.assertEqual("InProgress", runner.restart_baselines[0]["status"])
-        self.assertEqual("Reserved", runner.restart_baselines[0]["sdkStatus"])
         self.assertEqual([{
             "item": runner.items[0]["id"], "taskId": states[0]["instance"] + 200,
             "status": "InProgress", "owner": runner.assignment_owner,
             "kieOwner": "new-owner-v1", "node": "_yes", "policy": "policy-v1",
         }], runner.report["secondRestart"]["resumedTasks"])
+        self.assertEqual(states, runner.report["restart"]["after"])
+        self.assertEqual(states, runner.report["secondRestart"]["before"])
+        self.assertEqual(states, runner.report["secondRestart"]["after"])
         code = runner.fixture_rule()
         self.assertIn(f'java.util.Objects.equals("{runner.assignment_owner}"', code)
         self.assertIn(f'java.util.Objects.equals("{runner.key[-24:]}"', code)
@@ -206,7 +221,7 @@ class RestartTest(unittest.TestCase):
         page.url = "http://client/item"
         page.go_back.side_effect = lambda **_kwargs: setattr(page, "url", "http://client/")
         page.go_forward.side_effect = lambda **_kwargs: setattr(page, "url", "http://client/item")
-        page.expect_request_failed.return_value = nullcontext()
+        page.expect_event.return_value = nullcontext()
         intercepted = {}
         response = SimpleNamespace(status=204)
         route = Mock()
@@ -244,6 +259,37 @@ class RestartTest(unittest.TestCase):
         self.assertEqual(1, history_check["activeTaskCountAfterRestore"])
         self.assertEqual("_yes", history_check["activeNodeAfterRestore"])
         self.assertTrue(history_check["clientChartMatchesKieAfterRestore"])
+
+    def test_kie_restart_fixture_skips_only_the_separate_browser_history_check(self):
+        runner = self.scenario()
+        runner.args.restart_kie = True
+        item = runner.items[0]
+        item["marker"] = "owned-item-marker"
+        before = {"state": 1, "tasks": [(101, "Reserved", "owner")],
+                  "nodes": [("_review", 1)]}
+        successor_state = {
+            "state": 1, "tasks": [(101, "Completed", "owner"), (202, "Ready", None)],
+            "nodes": [("_yes", 2)],
+        }
+        runner.snapshot = Mock(side_effect=[before, successor_state, successor_state, successor_state])
+        runner.chart = Mock()
+        page = Mock()
+        page.expect_event.return_value = nullcontext()
+        intercepted = {}
+        route = Mock()
+        route.fetch.return_value = SimpleNamespace(status=204)
+        page.route.side_effect = lambda _pattern, handler: intercepted.update(handler=handler)
+        page.locator.return_value.get_by_text.return_value.click.side_effect = (
+            lambda **_kwargs: intercepted["handler"](route))
+
+        with patch("workflow_versions.expect"):
+            runner.signal_with_lost_response_reload(page, item)
+
+        page.go_back.assert_not_called()
+        page.go_forward.assert_not_called()
+        page.reload.assert_called_once_with()
+        self.assertIn("midProcessLostResponseReload", runner.report["checks"][-1])
+        self.assertNotIn("midProcessLostResponseHistory", runner.report["checks"][-1])
 
     def test_reopening_item_checks_the_submitted_field_value(self):
         runner = object.__new__(VersionScenario)
@@ -396,6 +442,21 @@ class RestartTest(unittest.TestCase):
             VersionScenario.assert_single_successor_snapshot(
                 advanced_to_approval, 101, "_v2_no", expected_task_id=202)
 
+    def test_completed_process_can_omit_closed_task_from_kie_active_task_query(self):
+        runner = self.scenario()
+        item = runner.items[0]
+        item["resumeTaskId"] = 202
+        before = {"state": 1, "tasks": [(202, "InProgress", "kie-owner")], "nodes": [("_yes", 4)]}
+        after = {"state": 2, "tasks": [], "nodes": []}
+        runner.snapshot = Mock(side_effect=[before, after])
+
+        runner.complete_resumed_process(Mock(), item)
+
+        runner.action.assert_called_once_with(unittest.mock.ANY, "Concludi collaudo")
+        result = runner.report["checks"][-1]["resumedProcessCompleted"]
+        self.assertEqual(1, result["completionActions"])
+        self.assertEqual(2, result["processState"])
+
     @patch("workflow_versions.KieRestart")
     def test_second_restart_fails_if_a_signaled_task_or_node_changes(self, restart):
         runner = self.scenario()
@@ -406,13 +467,28 @@ class RestartTest(unittest.TestCase):
         changed = [dict(state) for state in states]
         changed[0]["tasks"] = [(999, "Ready", None)]
         runner.snapshot = Mock(side_effect=states + changed)
+        runner.report["restart"] = {"completed": True, "after": states}
         restart.return_value.restart.return_value = {}
 
         with self.assertRaisesRegex(AssertionError, "Second KIE restart changed"):
-            runner.restart_after_manual_commands(Mock(), runner.items[1])
+            runner.restart_after_manual_commands(Mock(), states)
 
         self.assertFalse(runner.report["secondRestart"]["completed"])
         self.assertNotIn("after", runner.report["secondRestart"])
+
+    @patch("workflow_versions.KieRestart")
+    def test_second_restart_requires_the_same_task_and_unchanged_sentinel(self, restart):
+        runner = self.scenario()
+        states = self.snapshots(runner)
+        changed = [dict(state) for state in states]
+        changed[0]["tasks"] = [(999, "InProgress", "new-owner-v1")]
+        runner.snapshot = Mock(return_value=changed)
+        runner.report["restart"] = {"completed": True, "after": states}
+
+        with self.assertRaisesRegex(AssertionError, "between consecutive KIE restarts"):
+            runner.restart_after_manual_commands(Mock(), states)
+
+        restart.assert_not_called()
 
     @patch("workflow_versions.KieRestart")
     def test_changed_task_after_restart_fails_before_manual_signal(self, restart):
