@@ -53,6 +53,8 @@ Dalla radice del repository, su Replit con il runtime KIE già configurato:
 ```bash
 source sinergia-infra/linux/cache/replit-kie.env
 python sinergia-client-ui/tests/browser/workflow_state.py
+# Timer e segnale esterno, con popup lasciato aperto:
+python sinergia-client-ui/tests/browser/workflow_async.py
 ```
 
 Gli indirizzi predefiniti sono Admin `http://127.0.0.1:5000/admin`, Client
@@ -134,9 +136,6 @@ arresto del sistema o una terminazione forzata.
 - `sinergia-client-ui/tests/workflow-chart.regression.test.mjs`: regressioni
   del trasporto immagine nel componente Client.
 
-Questo scenario non copre timer, segnali asincroni, rami paralleli, migrazione di
-istanze o riavvio di KIE.
-
 ## Convivenza di due pubblicazioni con istanze aperte
 
 Il collaudo complementare `sinergia-client-ui/tests/browser/workflow_versions.py`
@@ -204,3 +203,67 @@ anche in caso di errore su una delle due versioni.
 
 Non sono inclusi riavvii di KIE, cancellazione della configurazione del primo
 workflow, migrazione di istanze, timer o segnali automatici.
+## Eventi asincroni: timer e segnale esterno
+
+`workflow_async.py` riusa autenticazione reale, designer, pubblicazione,
+configurazione e pulizia dello scenario principale, ma crea un **nuovo processo**
+e un solo item dedicato:
+
+| Passo | Evento reale | Stato atteso nel Client e nel popup | Nodi attivi KIE |
+|---|---|---|---|
+| Creazione | Salva nel Client | Attesa timer | `_timer` |
+| Avanzamento automatico | Scadenza timer BPMN `PT40S` | Attesa segnale | `_signal` |
+| Chiusura automatica | Segnale REST KIE, indirizzato alla sola istanza creata | Concluso automaticamente | Nessuno, istanza in stato `2` |
+
+Il segnale ha un nome univoco per esecuzione e viene inviato a
+`/containers/{container}/processes/instances/{id}/signal/{nome}`: non è un
+broadcast, un'azione del Client o la chiamata SDK che completa un task umano.
+Il processo dichiara le variabili di correlazione item/collection/tenant usate
+dal listener reale del KJAR.
+
+Dopo il primo popup, la finestra rimane **aperta** durante entrambi gli eventi.
+Il test controlla anche l'etichetta Stato dietro il popup: non chiude e riapre la
+form, non ricarica la pagina e non intercetta risposte. Registra e rifiuta
+qualsiasi navigazione della pagina principale o richiesta di azione del Client
+fra il primo controllo e la conclusione. Un valore modificato nella form ma
+non salvato deve rimanere intatto dopo entrambi gli aggiornamenti.
+
+La prova iniziale senza aggiornamento periodico ha rilevato il difetto reale:
+KIE era già su `_signal`, mentre il Client mostrava ancora «Attesa timer».
+Il Client ora rilegge i dettagli ogni 5 secondi per aggiornare **soltanto**
+workflow e identificativi di istanza/task; non ricostruisce la form e non
+sostituisce i valori applicativi. Le risposte superate da navigazione, azioni o
+nuovi dettagli vengono scartate e le letture non si sovrappongono. Una lettura
+interrotta scade entro 15 secondi; gli errori non fermano i tentativi successivi.
+Il popup aperto rilegge il diagramma ogni 5 secondi, senza spinner a ogni
+aggiornamento; in caso di errore non mantiene visibile un'immagine obsoleta.
+Entrambi gli aggiornamenti si interrompono alla distruzione del componente.
+
+Per ogni stato, il report riporta etichetta, ID dell'istanza, stato del processo,
+insieme esatto dei nodi attivi KIE e marcature dell'immagine effettivamente
+caricata. Non basta che KIE contenga il nodo atteso fra altri nodi attivi.
+A conclusione anche l'insieme dei nodi KIE deve essere vuoto.
+Gli SVG e le schermate sono salvati nella stessa directory dei risultati dello
+scenario principale. La pulizia, anche dopo un fallimento, opera esclusivamente
+sugli identificativi e sul marcatore della nuova esecuzione.
+
+**Esito reale verificato il 27 ottobre 2026:** nuovo processo pubblicato dal
+designer, istanza KIE `108`; `_timer` → `_signal` → `_end`, con etichette e
+diagramma concordi in tutti e tre i passaggi. Alla fine KIE riportava stato `2`
+e nessun nodo attivo. Popup sempre aperto, nessuna navigazione o azione Client
+fra le transizioni, valore non salvato conservato, item eliminato e container
+ritirato; nessun errore di pulizia. Il report locale è
+`generated-artifacts/workflow-state/e2eChart13fff7fc4e76499b8886b6290255997f/report.json`.
+Questo risultato riguarda l'ambiente di collaudo Replit, non una VM Rocky.
+
+I controlli rapidi comprendono la fixture asincrona, immagini ferme al timer o
+al segnale e, in `tests/workflow-chart.regression.test.mjs`, aggiornamento del
+popup aperto, conservazione dei valori non salvati, risposte tardive,
+non sovrapposizione delle richieste e ripresa dopo errore:
+
+```bash
+cd sinergia-client-ui
+node --test tests/workflow-chart.regression.test.mjs
+```
+
+Gli scenari non coprono rami paralleli, migrazione di istanze o riavvio di KIE.

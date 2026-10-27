@@ -38,6 +38,7 @@ const {SinergiaItemWorkflowChartComponent: Chart} = load(
   `${directory}/components/sinergia-item-workflow-chart/sinergia-item-workflow-chart.component.ts`);
 const {SinergiaWidgetItemHttpService: Service} = load(
   `${directory}/services/sinergia-widget-item-http.service.ts`);
+const {workflowStateRefresh} = load(`${directory}/services/workflow-state-refresh.ts`);
 const b64 = value => Buffer.from(value).toString('base64');
 const svg = '<svg xmlns="http://www.w3.org/2000/svg"><text>In lavorazione</text></svg>';
 function chart(response) {
@@ -79,6 +80,30 @@ test('invalid images are rejected and closing unsubscribes from pending requests
   component.ngOnDestroy();
   assert.equal(response.observed, false);
 });
+test('an open chart refreshes without flicker or overlapping requests and stops on close', () => {
+  const scheduler = new TestScheduler(() => {});
+  scheduler.run(() => {
+    const pending = new Subject();
+    let calls = 0;
+    const component = new Chart({}, {itemId: 'owned', collectionName: 'ownedInstances'}, {
+      getItemWorkflow: () => ++calls === 1 ? pending : of(b64(svg.replace('In lavorazione', 'Concluso')))
+    }, {getCurrentLanguage: () => 'it'});
+    component.ngOnInit();
+    scheduler.schedule(() => {
+      assert.equal(calls, 1);
+      pending.next(b64(svg));
+      pending.complete();
+      assert.equal(component.isLoading, false);
+    }, 6000);
+    scheduler.schedule(() => {
+      assert.equal(calls, 2);
+      assert.match(atob(component.urlWorkflow.split(',')[1]), /Concluso/);
+      assert.equal(component.isLoading, false);
+      component.ngOnDestroy();
+    }, 10001);
+    scheduler.schedule(() => assert.equal(calls, 2), 16000);
+  });
+});
 test('an interrupted response cannot leave the workflow popup loading indefinitely', () => {
   const scheduler = new TestScheduler((actual, expected) => assert.deepEqual(actual, expected));
   scheduler.run(({cold, flush}) => {
@@ -88,5 +113,102 @@ test('an interrupted response cannot leave the workflow popup loading indefinite
     service.getItemWorkflow('item', 'protocolInstances').subscribe({error: value => error = value});
     flush();
     assert.equal(error.name, 'TimeoutError');
+  });
+});
+
+function snapshot(state = 'timer') {
+  return {data: {workflow: [{state}], titolo: 'unsaved'},
+    workflowInstanceId: 73, workflowTaskId: -2, workflowStateMultilingualLabel: {it: state}};
+}
+
+test('automatic refresh changes only workflow metadata, preserving unsaved fields', () => {
+  const scheduler = new TestScheduler(() => {});
+  scheduler.run(() => {
+    const details = snapshot();
+    const target = {id: 'owned', entityName: 'ownedEntity', details};
+    const response = snapshot('signal');
+    response.data.titolo = 'persisted';
+    const subscription = workflowStateRefresh(() => target, () => of(response),
+      () => assert.fail('unexpected error'), 5).subscribe();
+    scheduler.schedule(() => {
+      assert.equal(details.data.workflow[0].state, 'signal');
+      assert.equal(details.workflowStateMultilingualLabel.it, 'signal');
+      assert.equal(details.data.titolo, 'unsaved');
+      subscription.unsubscribe();
+    }, 6);
+  });
+});
+
+test('workflow refresh rejects late responses and never overlaps requests', () => {
+  const scheduler = new TestScheduler(() => {});
+  scheduler.run(() => {
+    let target = {id: 'one', entityName: 'entity', details: snapshot()};
+    const old = target.details;
+    const pending = new Subject();
+    let calls = 0;
+    const subscription = workflowStateRefresh(() => target, () => {calls++; return pending;},
+      () => assert.fail('unexpected error'), 5).subscribe();
+    scheduler.schedule(() => {
+      assert.equal(calls, 1);
+      target = {id: 'two', entityName: 'entity', details: snapshot('other')};
+      pending.next(snapshot('signal'));
+      assert.equal(old.data.workflow[0].state, 'timer');
+      assert.equal(target.details.data.workflow[0].state, 'other');
+      subscription.unsubscribe();
+      assert.equal(pending.observed, false);
+    }, 16);
+  });
+});
+
+test('workflow refresh skips loading targets and retries a failed read', () => {
+  const scheduler = new TestScheduler(() => {});
+  scheduler.run(() => {
+    const target = {id: 'owned', entityName: 'entity', details: snapshot()};
+    let ready = false, calls = 0, errors = 0;
+    const subscription = workflowStateRefresh(() => ready ? target : null,
+      () => ++calls === 1 ? throwError(() => new Error('unavailable')) : of(snapshot('completed')),
+      () => errors++, 5).subscribe();
+    scheduler.schedule(() => ready = true, 6);
+    scheduler.schedule(() => {
+      assert.equal(errors, 1);
+      assert.equal(calls, 2);
+      assert.equal(target.details.data.workflow[0].state, 'completed');
+      assert.equal(target.details.data.titolo, 'unsaved');
+      subscription.unsubscribe();
+    }, 16);
+  });
+});
+
+test('workflow refresh discards old details after an action on the same item', () => {
+  const scheduler = new TestScheduler(() => {});
+  scheduler.run(() => {
+    const target = {id: 'owned', entityName: 'entity', details: snapshot()};
+    const pending = new Subject();
+    const subscription = workflowStateRefresh(() => target, () => pending,
+      () => assert.fail('unexpected error'), 5).subscribe();
+    scheduler.schedule(() => {
+      target.details = snapshot('newer-action-result');
+      pending.next(snapshot('obsolete-read'));
+      assert.equal(target.details.data.workflow[0].state, 'newer-action-result');
+      subscription.unsubscribe();
+    }, 6);
+  });
+});
+
+test('an interrupted workflow read times out and permits the next refresh', () => {
+  const scheduler = new TestScheduler(() => {});
+  scheduler.run(() => {
+    const target = {id: 'owned', entityName: 'entity', details: snapshot()};
+    const stalled = new Subject();
+    let calls = 0, errors = 0;
+    const subscription = workflowStateRefresh(() => target,
+      () => ++calls === 1 ? stalled : of(snapshot('recovered')), () => errors++, 5000).subscribe();
+    scheduler.schedule(() => {
+      assert.equal(errors, 1);
+      assert.equal(stalled.observed, false);
+      assert.equal(calls, 2);
+      assert.equal(target.details.data.workflow[0].state, 'recovered');
+      subscription.unsubscribe();
+    }, 25001);
   });
 });

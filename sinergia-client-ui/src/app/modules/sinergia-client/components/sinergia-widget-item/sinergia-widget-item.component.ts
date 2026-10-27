@@ -23,6 +23,7 @@ import {SinergiaAssignHttpService} from './components/sinergia-widget-assign-col
 import {SinergiaSdkService} from '../../../sinergia-common/services/sinergia-sdk.service';
 import {SinergiaCheckViewSpinnerFullPageService} from '../../../../services/sinergia-check-view-spinner-full-page.service';
 import {WidgetItemService} from './services/widget-item.service';
+import {workflowStateRefresh} from './services/workflow-state-refresh';
 import {SinergiaFormValidationService} from '../../../sinergia-common/services/sinergia-form-validation.service';
 import {SinergiaFormCollectionService} from '../../../sinergia-common/services/sinergia-form-collection.service';
 import {SinergiaWindowOnresizeService} from '../../../sinergia-common/services/sinergia-window-onresize.service';
@@ -290,6 +291,12 @@ export class SinergiaWidgetItemComponent implements OnInit, OnDestroy {
 
     // @override
     this._zLookupUtilitySrv.getAdditionalConfig = this._zWEntitySrv.getEntityConfiguration.bind(this._zWEntitySrv);
+
+    this.subscriptionCollection.workflowStateRefresh = workflowStateRefresh(
+      () => !this.isLoading && this.item?.id && this.hasWorkflowInstance() ? this.item : null,
+      (id, entityName) => this._zItemHttpSrv.getItemDetails(id, entityName),
+      () => console.warn('Impossibile aggiornare lo stato workflow; nuovo tentativo automatico.')
+    ).subscribe();
   }
 
   ngOnDestroy(): void {

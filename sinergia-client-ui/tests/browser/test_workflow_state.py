@@ -8,6 +8,8 @@ from xml.etree import ElementTree as ET
 from workflow_assertions import assert_diagram, image_svg
 from workflow_fixture import NODES, bpmn, signal_rule
 from workflow_state import Api, ApiError, Scenario
+from workflow_async_fixture import NODES as ASYNC_NODES, bpmn as async_bpmn
+from workflow_async import AsyncScenario
 
 
 def diagram(node="_review", state="active", extra=""):
@@ -18,7 +20,44 @@ def diagram(node="_review", state="active", extra=""):
       </g>{extra}</svg>"""
 
 
+class PublicationCompatibilityTest(unittest.TestCase):
+    def test_publication_uses_async_fixture_by_default_and_keeps_explicit_versions(self):
+        runner = AsyncScenario.__new__(AsyncScenario)
+        runner.key = "e2eChartUnique"
+        runner.admin_login = MagicMock()
+        runner.publish_draft = MagicMock()
+        page = object()
+        runner.publish(page)
+        runner.admin_login.assert_called_once_with(page)
+        runner.publish_draft.assert_called_once_with(page, async_bpmn(runner.key))
+        runner.admin_login.reset_mock()
+        runner.publish_draft.reset_mock()
+        runner.publish(page, "<explicit-version/>", login=False)
+        runner.admin_login.assert_not_called()
+        runner.publish_draft.assert_called_once_with(page, "<explicit-version/>")
+
+
 class DiagramAssertionsTest(unittest.TestCase):
+    def test_async_fixture_has_timer_scoped_signal_correlation_and_real_di(self):
+        xml = ET.fromstring(async_bpmn("e2eChartUnique"))
+        ns = {"b": "http://www.omg.org/spec/BPMN/20100524/MODEL",
+              "di": "http://www.omg.org/spec/BPMN/20100524/DI"}
+        process = xml.find("b:process", ns)
+        self.assertEqual([], process.findall("b:userTask", ns))
+        self.assertEqual("PT40S", process.find(".//b:timeDuration", ns).text)
+        self.assertEqual("e2eChartUniqueSignal", process.find(".//b:signalEventDefinition", ns).get("signalRef"))
+        self.assertEqual({"sinergiaItemId", "sinergiaCollection", "sinergiaTenantId"},
+                         {p.get("name") for p in process.findall("b:property", ns)})
+        self.assertEqual(set(ASYNC_NODES), {s.get("bpmnElement") for s in xml.findall(".//di:BPMNShape", ns)})
+
+    def test_async_oracle_rejects_stale_timer_and_signal_after_completion(self):
+        assert_diagram(diagram("_timer"), "_timer", ("_signal",))
+        assert_diagram(diagram("_signal"), "_signal", ("_timer",))
+        assert_diagram(diagram("_end", "completed"), "_end", ("_timer", "_signal"), True)
+        for stale, expected, completed in (("_timer", "_signal", False), ("_signal", "_end", True)):
+            with self.assertRaises(AssertionError):
+                assert_diagram(diagram(stale), expected, completed=completed)
+
     def test_current_and_completed_markers(self):
         assert_diagram(diagram(), "_review", ("_yes", "_no"))
         assert_diagram(diagram("_endYes", "completed"), "_endYes", ("_review",), True)

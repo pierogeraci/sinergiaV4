@@ -86,6 +86,9 @@ def safe_failure(error):
 
 
 class Scenario:
+    nodes = NODES
+    fixture_bpmn = staticmethod(bpmn)
+
     def __init__(self, args):
         self.args = args
         self.key = "e2eChart" + uuid.uuid4().hex
@@ -119,7 +122,7 @@ class Scenario:
     def publish(self, page, xml=None, login=True):
         if login:
             self.admin_login(page)
-        self.publish_draft(page, xml or bpmn(self.key))
+        self.publish_draft(page, xml or self.fixture_bpmn(self.key))
 
     def admin_login(self, page):
         page.goto(self.args.admin_url + "/auth")
@@ -143,7 +146,7 @@ class Scenario:
         expect(publish).to_be_enabled(timeout=180000)
         frame = next(f for f in page.frames if "/kie-bpmn/host.html" in f.url)
         content = frame.evaluate("async () => await window.__editor.getContent()")
-        assert self.key in content and "_choice" in content, "Designer did not load the test process"
+        assert self.key in content and all(n in content for n in self.nodes), "Designer did not load the test process"
         with page.expect_response(lambda r: "/api/bpmn-process/" in r.url and
                                   r.request.method == "PUT", timeout=120000) as save:
             page.get_by_role("button", name="Salva bozza", exact=True).click()
@@ -222,11 +225,11 @@ class Scenario:
         workflow_nodes = []
         for node in nodes:
             uid = node["uniqueId"]
-            if uid in NODES:
+            if uid in self.nodes:
                 workflow_nodes.append({"jbpmId": node["nodeId"], "uniqueId": uid,
                                        "type": node["type"], "policyId": policy["id"],
-                                       "labelIT": NODES[uid][1], "labelEN": NODES[uid][1]})
-        assert {n["uniqueId"] for n in workflow_nodes} == set(NODES), "KIE node catalog differs"
+                                       "labelIT": self.nodes[uid][1], "labelEN": self.nodes[uid][1]})
+        assert {n["uniqueId"] for n in workflow_nodes} == set(self.nodes), "KIE node catalog differs"
         workflow = self.api.call("POST", f"/api/sinergiaworkflow/{eid}/workflow", {
             "name": self.key + "Workflow", "label": self.label, "entityId": eid,
             "process": {"jbpmId": self.key, "container": self.container, "nodes": workflow_nodes}})
@@ -255,24 +258,25 @@ class Scenario:
     def instance(self, iid):
         return self.kie.call("GET", f"/containers/{self.container}/processes/instances/{iid}")
 
-    def check_chart(self, page, item, node, excluded, completed=False, nodes=None):
-        nodes = nodes or NODES
+    def check_chart(self, page, item, node, excluded, completed=False, nodes=None,
+                    keep_open=False, already_open=False):
+        nodes = nodes or self.nodes
         iid = item["instance"]
         instance = until(lambda: self.instance(iid), "Missing real KIE instance")
         assert instance["process-instance-id"] == iid
         assert instance["container-id"] == self.container
         assert instance["process-id"] == self.key
         assert instance["process-instance-state"] == (2 if completed else 1), "Wrong real instance state"
-        if not completed:
-            active = self.kie.call("GET", f"/queries/processes/instances/{iid}/nodes/instances?activeOnly=true")
-            rows = [r for r in walk(active) if "node-id" in r]
-            assert any(r.get("node-id") == node for r in rows), "KIE active node differs from expected branch"
+        active = self.kie.call("GET", f"/queries/processes/instances/{iid}/nodes/instances?activeOnly=true")
+        rows = [r for r in walk(active) if "node-id" in r]
+        assert {r["node-id"] for r in rows} == (set() if completed else {node}), "KIE active nodes differ"
         # Click the real Stato link, reopen after every action (no page reload).
         state_link = page.locator('a[tabindex]').filter(has_text=nodes[node][1])
-        expect(state_link).to_be_visible(timeout=30000)
-        with page.expect_response(lambda r: "/items/workflow" in r.url, timeout=60000) as response:
-            state_link.click()
-        assert response.value.ok, "Popup chart request failed"
+        expect(state_link).to_be_visible(timeout=60000)
+        if not already_open:
+            with page.expect_response(lambda r: "/items/workflow" in r.url, timeout=60000) as response:
+                state_link.click()
+            assert response.value.ok, "Popup chart request failed"
         dialog = page.locator("sinergia-item-workflow-chart")
         image = dialog.locator("img")
         expect(image).to_be_visible(timeout=30000)
@@ -280,7 +284,14 @@ class Scenario:
           const img = document.querySelector('sinergia-item-workflow-chart img');
           return img && img.complete && img.naturalWidth > 0 && img.naturalHeight > 0;
         }""")
-        svg = image_svg(image.get_attribute("src"))
+        def rendered():
+            svg = image_svg(image.get_attribute("src"))
+            try:
+                assert_diagram(svg, node, excluded, completed)
+                return svg
+            except AssertionError:
+                return None
+        svg = until(rendered, "Open popup did not update to the real KIE node", timeout=30)
         tag = f"{item['branch']}-{node}"
         (self.output / f"{tag}.svg").write_text(svg)
         marks = assert_diagram(svg, node, excluded, completed)
@@ -288,10 +299,15 @@ class Scenario:
                                                        animations="disabled")
         self.report["checks"].append({"branch": item["branch"], "node": node,
                                       "state": "completed" if completed else "active",
-                                      "highlighted": marks})
+                                      "highlighted": marks,
+                                      "kieActiveNodes": sorted({r["node-id"] for r in rows}),
+                                      "kieInstance": iid,
+                                      "kieProcessState": instance["process-instance-state"],
+                                      "stateLabel": state_link.inner_text().strip()})
         self.journal()
-        dialog.get_by_role("button").click()
-        expect(dialog).to_have_count(0)
+        if not keep_open:
+            dialog.get_by_role("button").click()
+            expect(dialog).to_have_count(0)
 
     def client(self, page):
         page.goto(self.args.client_url)
@@ -424,7 +440,7 @@ class Scenario:
         assert not errors, "Cleanup incomplete: " + ", ".join(errors)
 
 
-def main():
+def main(scenario_type=Scenario):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--admin-url", default="http://127.0.0.1:5000/admin")
     parser.add_argument("--client-url", default="http://127.0.0.1:5000")
@@ -434,7 +450,7 @@ def main():
     for key in ("SINERGIA_E2E_FULL_USER", "SINERGIA_E2E_FULL_PASSWORD", "KIE_SERVER_USER", "KIE_SERVER_PASSWORD"):
         if not os.environ.get(key):
             parser.error("Missing environment variable: " + key)
-    scenario = Scenario(args)
+    scenario = scenario_type(args)
     try:
         scenario.authenticate_api()
         with sync_playwright() as playwright:
@@ -454,7 +470,7 @@ def main():
         # Only controlled errors are displayed: Playwright call logs can contain password fills.
         import traceback
         frames = traceback.extract_tb(error.__traceback__)
-        local = [f for f in frames if Path(f.filename).name in ("workflow_state.py", "workflow_assertions.py")]
+        local = [f for f in frames if Path(f.filename).name in ("workflow_state.py", "workflow_assertions.py", "workflow_async.py")]
         location = f"{Path(local[-1].filename).name}:{local[-1].lineno}" if local else "setup"
         scenario.report["failure"] = {"type": type(error).__name__, "location": location}
         if isinstance(error, ApiError):
@@ -473,7 +489,7 @@ def main():
         print("Report:", scenario.output / "report.json")
     if not scenario.report.get("passed") or scenario.report.get("cleanupErrors"):
         return 1
-    print("OK: designer, publication, six rendered workflow states, both branches, cleanup")
+    print("OK: designer, publication, rendered workflow states, KIE comparison, cleanup")
     return 0
 
 

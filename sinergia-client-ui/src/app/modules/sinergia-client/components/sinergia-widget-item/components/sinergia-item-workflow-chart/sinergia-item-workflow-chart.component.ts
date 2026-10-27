@@ -1,5 +1,6 @@
 import {Component, Inject, OnDestroy, OnInit} from '@angular/core';
 import {MAT_DIALOG_DATA, MatDialogRef} from '@angular/material/dialog';
+import {timer} from 'rxjs';
 
 // models
 import {ISubscriptionCollection} from '../../../../../../models';
@@ -27,6 +28,7 @@ export class SinergiaItemWorkflowChartComponent implements OnInit, OnDestroy {
   urlWorkflow: string;
   // error message
   errorMessage: string;
+  private requestInFlight = false;
 
   /**
    * Sinergia item - dialog status chart
@@ -52,10 +54,17 @@ export class SinergiaItemWorkflowChartComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    this.subscriptionCollection.refreshWorkflow =
+      timer(5000, 5000).subscribe(() => {
+        if (!this.requestInFlight) {
+          this.getWorkflowChart(false);
+        }
+      });
   }
 
   ngOnDestroy(): void {
     this.subscriptionCollection.getItemWorkflow?.unsubscribe();
+    this.subscriptionCollection.refreshWorkflow?.unsubscribe();
   }
 
   /**
@@ -68,13 +77,16 @@ export class SinergiaItemWorkflowChartComponent implements OnInit, OnDestroy {
   /**
    * Get Workflow chart
    */
-  private getWorkflowChart(): void {
+  private getWorkflowChart(initial = true): void {
     // set condition for view spinner
-    this.isLoading = true;
+    this.isLoading = initial;
+    this.requestInFlight = true;
     //   // do rest for results
     this.subscriptionCollection.getItemWorkflow =
       this.zwItemHttpSrv.getItemWorkflow(this.data.itemId, this.data.collectionName)
         .subscribe((response: string) => {
+          this.errorMessage = '';
+          this.urlWorkflow = '';
 
           if (!!response) {
             this.urlWorkflow = this.workflowImageUrl(response);
@@ -87,9 +99,12 @@ export class SinergiaItemWorkflowChartComponent implements OnInit, OnDestroy {
           }
           // set condition stop view spinner
           this.isLoading = false;
+          this.requestInFlight = false;
         }, (err) => {
           // set condition stop view spinner
           this.isLoading = false;
+          this.requestInFlight = false;
+          this.urlWorkflow = '';
           this.errorMessage = err?.error?.messageMultilingual?.[this.language]
             || 'sinergia-item-workflow-chart.load-error';
         });
