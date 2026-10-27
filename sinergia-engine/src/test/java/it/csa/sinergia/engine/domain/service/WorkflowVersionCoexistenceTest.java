@@ -23,8 +23,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.Future;
 
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
@@ -357,6 +359,60 @@ class WorkflowVersionCoexistenceTest {
                 savedSummaries.getAllValues().get(0), null, null, tenantA, collection, "owner-tenant-a");
         verify(itemMongo).replaceFieldValue(sharedItemId, "taskSummary",
                 savedSummaries.getAllValues().get(1), null, null, tenantB, collection, "owner-tenant-b");
+    }
+
+    @Test
+    void reconciliation_locks_are_isolated_between_tenants_with_the_same_instance_id() throws Exception {
+        String tenantA = "tenant-a";
+        String tenantB = "tenant-b";
+        String collection = "sharedEntityInstances";
+        ObjectId sharedItemId = new ObjectId("507f1f77bcf86cd799439011");
+        MongoDbOutputPort<TaskSummaryDocument> taskMongo = mock(MongoDbOutputPort.class);
+        MongoDbOutputPort<ItemDocument> itemMongo = mock(MongoDbOutputPort.class);
+        ItemDocument itemA = workflowItem(new ObjectId(), tenantA, "container-a", "same-process");
+        ItemDocument itemB = workflowItem(new ObjectId(), tenantB, "container-b", "same-process");
+        when(itemMongo.findById(sharedItemId, tenantA, collection, ItemDocument.class)).thenReturn(Optional.of(itemA));
+        when(itemMongo.findById(sharedItemId, tenantB, collection, ItemDocument.class)).thenReturn(Optional.of(itemB));
+
+        CountDownLatch tenantAEnteredReconciliation = new CountDownLatch(1);
+        CountDownLatch tenantBEnteredReconciliation = new CountDownLatch(1);
+        CountDownLatch releaseTenantA = new CountDownLatch(1);
+        WorkflowEngineOutputPort kie = mock(WorkflowEngineOutputPort.class);
+        when(kie.isProcessInstanceCompleted(anyString(), eq(42L), anyString())).thenAnswer(invocation -> {
+            String tenantId = invocation.getArgument(2);
+            if (tenantA.equals(tenantId)) {
+                tenantAEnteredReconciliation.countDown();
+                if (!releaseTenantA.await(5, TimeUnit.SECONDS)) {
+                    throw new IllegalStateException("Timed out waiting to release tenant A reconciliation");
+                }
+            } else if (tenantB.equals(tenantId)) {
+                tenantBEnteredReconciliation.countDown();
+            }
+            return false;
+        });
+
+        SinergiaWorkflowService service = new SinergiaWorkflowService(
+                kie, taskMongo, itemMongo, new NodeDefinitionMapper(), new TaskSummaryMapper(),
+                new SinergiaNodeToDocumentMapper(), mock(BpmnProcessRepository.class));
+        var executor = Executors.newFixedThreadPool(2);
+        try {
+            Future<Boolean> reconciliationA = executor.submit(
+                    () -> service.reconcile(sharedItemId, tenantA, collection, List.of(), null));
+            assertThat(tenantAEnteredReconciliation.await(5, TimeUnit.SECONDS)).isTrue();
+
+            Future<Boolean> reconciliationB = executor.submit(
+                    () -> service.reconcile(sharedItemId, tenantB, collection, List.of(), null));
+            assertThat(tenantBEnteredReconciliation.await(2, TimeUnit.SECONDS))
+                    .as("tenant B should enter reconciliation while tenant A is still holding its lock")
+                    .isTrue();
+            releaseTenantA.countDown();
+
+            assertThat(reconciliationA.get(5, TimeUnit.SECONDS)).isFalse();
+            assertThat(reconciliationB.get(5, TimeUnit.SECONDS)).isFalse();
+        } finally {
+            releaseTenantA.countDown();
+            executor.shutdownNow();
+        }
     }
 
     private static SinergiaEntity tenantWorkflowEntity(String container, String nodeId, ObjectId policyId) {

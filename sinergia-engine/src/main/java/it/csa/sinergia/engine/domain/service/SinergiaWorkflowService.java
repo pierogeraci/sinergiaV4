@@ -489,7 +489,9 @@ public class SinergiaWorkflowService implements SinergiaWorkflowUseCase {
     private static final java.util.Set<String> CONTAINER_NODE_TYPES = java.util.Set.of(
             "SubProcessNode", "CompositeContextNode", "CompositeNode", "EventSubProcessNode", "ForEachNode", "DynamicNode", "StartNode");
 
-    private final java.util.concurrent.ConcurrentHashMap<Long, Object> instanceLocks = new java.util.concurrent.ConcurrentHashMap<>();
+    private record ReconciliationLockKey(String tenantId, Long processInstanceId) {}
+
+    private final java.util.concurrent.ConcurrentHashMap<ReconciliationLockKey, Object> instanceLocks = new java.util.concurrent.ConcurrentHashMap<>();
 
     private Map<String, String> startWithoutHumanTask(ObjectId itemId, String tenantId, String itemCollection, String containerId, String processId,
                                                       Long processInstanceId, List<SinergiaNode> nodes, String assigneeProfileId) {
@@ -541,7 +543,8 @@ public class SinergiaWorkflowService implements SinergiaWorkflowUseCase {
         String actor = actorProfileId != null ? actorProfileId
                 : summary.getActualOwner() != null ? summary.getActualOwner() : item.getCreationUser();
         Long pid = summary.getProcessInstanceId();
-        synchronized (instanceLocks.computeIfAbsent(pid, k -> new Object())) {
+        ReconciliationLockKey lockKey = new ReconciliationLockKey(tenantId, pid);
+        synchronized (instanceLocks.computeIfAbsent(lockKey, k -> new Object())) {
             boolean completed = workflowEngineOutputPort.isProcessInstanceCompleted(summary.getContainerId(), pid, tenantId);
             boolean aborted = workflowEngineOutputPort.isProcessInstanceAborted(summary.getContainerId(), pid, tenantId);
             if (completed || aborted) {
