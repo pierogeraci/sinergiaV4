@@ -81,7 +81,7 @@ class VersionScenario(Scenario):
         !"{item['instance']}".equals(String.valueOf(persisted.getWorkflowInstanceId())) ||
         !"{item['task']}".equals(String.valueOf(persisted.getWorkflowTaskId())) ||
         persisted.getTaskSummary() == null ||
-        !"{item['status']}".equals(persisted.getTaskSummary().getStatus()) ||
+        !"{item.get('sdkStatus', item['status'])}".equals(persisted.getTaskSummary().getStatus()) ||
         {owner_check} ||
         persisted.getTaskSummary().getZoonWorkflowNode() == null ||
         !"{item['node']}".equals(persisted.getTaskSummary().getZoonWorkflowNode().getUniqueId()) ||
@@ -327,9 +327,13 @@ public class {self.rule_name} {{
             # The SDK-only CHECK below verifies the app owner after restart.
             expected_owner = (self.assignment_owner if item["branch"] in ("v1", "v2")
                               else self.key[-24:])
-            self.restart_baselines.append({**item, "task": task_id, "status": status,
-                                           "owner": expected_owner, "checkOwner": True,
-                                           "node": expected_node})
+            baseline = {**item, "task": task_id, "status": status,
+                        "owner": expected_owner, "checkOwner": True, "node": expected_node}
+            if status == "InProgress":
+                # KIE REST owns the transition; the application summary remains
+                # Reserved until its normal signal updates the persisted item.
+                baseline["sdkStatus"] = "Reserved"
+            self.restart_baselines.append(baseline)
 
         self.install_oracle()
         # Read SDK persistence through the sentinel; don't reopen the signaled items.
@@ -348,6 +352,16 @@ public class {self.rule_name} {{
             **evidence, "before": before, "after": after, "completed": True,
             "persistedTaskOwnerNodeAndPolicyChecked": True,
             "signaledVersions": [item["branch"] for item in self.items if item["branch"] in ("v1", "v2")],
+            "resumedTasks": [
+                {"item": baseline["id"], "taskId": baseline["task"],
+                 "status": baseline["status"], "owner": baseline["owner"],
+                 "kieOwner": next(task[2] for task in before[index]["tasks"]
+                                  if task[0] == baseline["task"]),
+                 "node": baseline["node"],
+                 "policy": self.version_policies[baseline["container"]]}
+                for index, baseline in enumerate(self.restart_baselines)
+                if baseline["status"] == "InProgress"
+            ],
         })
         self.journal()
 
@@ -370,10 +384,25 @@ public class {self.rule_name} {{
         successor = [task for task in self.snapshot(target)["tasks"] if task[1] == "Reserved"]
         assert len(successor) == 1 and successor[0][0] != assigned[0][0], \
             "sendSignal must leave one newly assigned successor task"
+        if self.args.restart_kie and target["branch"] == "v1":
+            task_id, _status, kie_owner = successor[0]
+            self.kie.call(
+                "PUT", f"/containers/{target['container']}/tasks/{task_id}/states/started", {})
+            started = [task for task in self.snapshot(target)["tasks"] if task[0] == task_id]
+            assert len(started) == 1 and started[0][1] == "InProgress", \
+                "Successor task did not enter InProgress before KIE restart"
+            assert started[0][2] == kie_owner, "Starting the successor task changed its KIE owner"
+            successor = started
+            target["resumeTaskId"] = task_id
+            target["resumeKieOwner"] = kie_owner
+            self.report["checks"].append({
+                "taskStartedBeforeRestart": {"item": target["id"], "taskId": task_id,
+                                             "status": "InProgress", "kieOwner": kie_owner}})
         assert before == [self.snapshot(item) for item in others], \
             "Manual commands changed another instance"
         self.report["checks"].append({"manualCommands": [
-                                          "assignTask", "sendSignal", "assignTask(successor)"],
+                                          "assignTask", "sendSignal", "assignTask(successor)",
+                                          *(["startTask"] if target.get("resumeTaskId") else [])],
                                       "item": target["id"], "isolatedFrom": [i["id"] for i in others],
                                       "afterKieRestart": bool(self.report.get("restart", {}).get("completed")),
                                       "assignedOwnerInSdk": expected_owner,
@@ -383,6 +412,25 @@ public class {self.rule_name} {{
                                       "postSignalNode": target["expectedNode"],
                                        "activeSuccessorOwnerChecked": True,
                                        "policyCheckedBeforeReadReconciliation": True})
+        self.journal()
+
+    def complete_resumed_process(self, page, item):
+        """Complete the resumed InProgress task with one Client action."""
+        task_id = item.get("resumeTaskId")
+        assert task_id is not None, "No resumed task is recorded for this item"
+        before = self.snapshot(item)
+        current = [task for task in before["tasks"] if task[0] == task_id]
+        assert before["state"] == 1 and len(current) == 1 and current[0][1] == "InProgress", \
+            "Resumed task must still be InProgress before completion"
+        self.action(page, "Concludi collaudo")
+        after = self.snapshot(item)
+        completed = [task for task in after["tasks"] if task[0] == task_id]
+        assert after["state"] == 2 and len(completed) == 1 and completed[0][1] == "Completed", \
+            "The resumed process was not completed exactly once"
+        assert not after["nodes"], "Completed process still has an active node"
+        self.report["checks"].append({
+            "resumedProcessCompleted": {"item": item["id"], "taskId": task_id,
+                                        "completionActions": 1, "processState": after["state"]}})
         self.journal()
 
     def open_item(self, page, item):
@@ -432,7 +480,10 @@ public class {self.rule_name} {{
         new["deleted"] = True
         self.open_item(page, old)
         self.chart(page, old, "_yes")
-        self.action(page, "Concludi collaudo")
+        if old.get("resumeTaskId") is not None:
+            self.complete_resumed_process(page, old)
+        else:
+            self.action(page, "Concludi collaudo")
         self.chart(page, old, "_endYes", True)
         self.action(page, "Elimina")
         old["deleted"] = True

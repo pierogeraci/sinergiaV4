@@ -72,7 +72,8 @@ class RestartTest(unittest.TestCase):
             {"id": "item-v2", "instance": 12, "container": "v2", "branch": "v2",
              "expectedNode": "_review"}]
         runner.version_policies = {"v1": "policy-v1", "v2": "policy-v2"}
-        runner.args = SimpleNamespace(wildfly_home=Path("/cache/wildfly"), kie_controller="local")
+        runner.args = SimpleNamespace(wildfly_home=Path("/cache/wildfly"), kie_controller="local",
+                                      restart_kie=False)
         runner.report = {"checks": []}
         for method in ("install_oracle", "open_item", "action", "journal"):
             setattr(runner, method, Mock())
@@ -112,7 +113,8 @@ class RestartTest(unittest.TestCase):
                 (1, "_review", runner.key[-24:]),
                 (2, "_v2_yes", "new-owner-v2")):
             states[index]["nodes"] = [(node, index + 1)]
-            states[index]["tasks"] = [(states[index]["instance"] + 200, "Reserved", owner)]
+            status = "InProgress" if index == 0 else "Reserved"
+            states[index]["tasks"] = [(states[index]["instance"] + 200, status, owner)]
             runner.items[index]["expectedNode"] = node
         runner.snapshot = Mock(side_effect=states + states)
         restart.return_value.restart.return_value = {
@@ -130,6 +132,13 @@ class RestartTest(unittest.TestCase):
             [runner.assignment_owner, runner.key[-24:], runner.assignment_owner],
             [item["owner"] for item in runner.restart_baselines])
         self.assertTrue(all(item["checkOwner"] for item in runner.restart_baselines))
+        self.assertEqual("InProgress", runner.restart_baselines[0]["status"])
+        self.assertEqual("Reserved", runner.restart_baselines[0]["sdkStatus"])
+        self.assertEqual([{
+            "item": runner.items[0]["id"], "taskId": states[0]["instance"] + 200,
+            "status": "InProgress", "owner": runner.assignment_owner,
+            "kieOwner": "new-owner-v1", "node": "_yes", "policy": "policy-v1",
+        }], runner.report["secondRestart"]["resumedTasks"])
         code = runner.fixture_rule()
         self.assertIn(f'java.util.Objects.equals("{runner.assignment_owner}"', code)
         self.assertIn(f'java.util.Objects.equals("{runner.key[-24:]}"', code)
@@ -140,6 +149,7 @@ class RestartTest(unittest.TestCase):
 
     def test_manual_commands_assigns_the_active_successor_before_second_restart(self):
         runner = self.scenario()
+        runner.args.restart_kie = True
         target, *others = runner.items
         runner.chart = Mock(side_effect=lambda _page, item, node, completed=False:
                             item.update(expectedNode=node))
@@ -149,6 +159,7 @@ class RestartTest(unittest.TestCase):
             {"tasks": [(101, "Reserved", "kie-review-owner")]},  # review task
             unchanged, unchanged,  # peers after initial assignment
             {"tasks": [(202, "Reserved", "kie-successor-owner")]},  # new task
+            {"tasks": [(202, "InProgress", "kie-successor-owner")]},  # started successor
             unchanged, unchanged,  # peers after signal and reassignment
         ])
 
@@ -160,11 +171,30 @@ class RestartTest(unittest.TestCase):
         self.assertEqual(["_review", "_yes", "_yes"],
                          [call.args[2] for call in runner.chart.call_args_list])
         result = runner.report["checks"][-1]
-        self.assertEqual(["assignTask", "sendSignal", "assignTask(successor)"],
+        self.assertEqual(["assignTask", "sendSignal", "assignTask(successor)", "startTask"],
                          result["manualCommands"])
         self.assertEqual(202, result["postSignalTaskId"])
+        self.assertEqual("InProgress", result["postSignalTaskStatus"])
+        self.assertEqual(202, target["resumeTaskId"])
+        self.assertEqual("kie-successor-owner", target["resumeKieOwner"])
+        runner.kie.call.assert_called_once_with(
+            "PUT", "/containers/v1/tasks/202/states/started", {})
         self.assertTrue(result["activeSuccessorOwnerChecked"])
         self.assertEqual("_yes", result["postSignalNode"])
+
+    def test_resumed_process_is_completed_with_exactly_one_client_action(self):
+        runner = self.scenario()
+        item = runner.items[0]
+        item["resumeTaskId"] = 202
+        before = {"state": 1, "tasks": [(202, "InProgress", "kie-owner")], "nodes": [("_yes", 4)]}
+        after = {"state": 2, "tasks": [(202, "Completed", "kie-owner")], "nodes": []}
+        runner.snapshot = Mock(side_effect=[before, after])
+
+        runner.complete_resumed_process(Mock(), item)
+
+        runner.action.assert_called_once_with(unittest.mock.ANY, "Concludi collaudo")
+        self.assertEqual(1, runner.report["checks"][-1]["resumedProcessCompleted"]["completionActions"])
+        self.assertEqual(2, runner.report["checks"][-1]["resumedProcessCompleted"]["processState"])
 
     @patch("workflow_versions.KieRestart")
     def test_second_restart_fails_if_a_signaled_task_or_node_changes(self, restart):
