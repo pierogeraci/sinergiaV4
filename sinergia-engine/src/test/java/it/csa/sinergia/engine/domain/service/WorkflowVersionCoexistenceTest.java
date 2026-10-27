@@ -166,12 +166,70 @@ class WorkflowVersionCoexistenceTest {
         verifyNoInteractions(engine);
     }
 
+    @Test
+    void sdk_manual_commands_isolate_tenants_with_the_same_process_and_signal_names() {
+        SinergiaWorkflowUseCase engine = mock(SinergiaWorkflowUseCase.class);
+        SinergiaEntityUseCase entities = mock(SinergiaEntityUseCase.class);
+        SinergiaEntity tenantAEntity = tenantEntity("_tenant_a_review");
+        SinergiaEntity tenantBEntity = tenantEntity("_tenant_b_review");
+        when(entities.findByNameLastVersion("owned", "tenant-a")).thenReturn(tenantAEntity);
+        when(entities.findByNameLastVersion("owned", "tenant-b")).thenReturn(tenantBEntity);
+        SinergiaSDKService sdk = new SinergiaSDKService(engine, mock(MongoDbOutputPort.class),
+                new ItemDocumentMapper(), mock(CommunicationOutputPort.class), mock(UserManagementInterface.class),
+                mock(GroupServiceTXFacade.class), mock(RoleManagementInterface.class),
+                mock(SinergiaApplicationRoleUseCase.class), mock(RuleUseCase.class), entities,
+                mock(ProfileManagementInterface.class), mock(SinergiaPolicyUseCase.class),
+                mock(ItemValidationUseCase.class), mock(ItemUseCase.class));
+
+        SinergiaNode tenantANode = tenantAEntity.getWorkflows().get(0).getProcess().getNodes().get(0);
+        SinergiaNode tenantBNode = tenantBEntity.getWorkflows().get(0).getProcess().getNodes().get(0);
+        assertThat(tenantANode.getUniqueId()).isNotEqualTo(tenantBNode.getUniqueId());
+        assertThat(tenantANode.getPolicyId()).isNotEqualTo(tenantBNode.getPolicyId());
+
+        for (String tenant : List.of("tenant-a", "tenant-b")) {
+            boolean isTenantA = tenant.equals("tenant-a");
+            SinergiaNode expectedNode = isTenantA ? tenantANode : tenantBNode;
+            List<SinergiaNode> expectedNodes = (isTenantA ? tenantAEntity : tenantBEntity)
+                    .getWorkflows().get(0).getProcess().getNodes();
+            ObjectId id = new ObjectId();
+            long taskId = 17L;
+            Item item = manualItem(id, tenant, "shared-container", "same-process", taskId);
+            NodeDefinition definition = new NodeDefinition();
+            definition.setUniqueId(expectedNode.getUniqueId());
+            when(engine.getNodeDefinitionsByTaskId(tenant, taskId)).thenReturn(definition);
+
+            sdk.assignTask(item, "assignee-" + tenant, tenant);
+            sdk.sendSignal(item, "profile-" + tenant, "manual.shared-signal", Map.of("tenant", tenant));
+
+            verify(entities, times(2)).findByNameLastVersion("owned", tenant);
+            verify(engine).getNodeDefinitionsByTaskId(tenant, taskId);
+            verify(engine).assignTask(eq(id), eq(item.getCollectionName()), eq("shared-container"),
+                    eq(taskId), same(expectedNode), eq("assignee-" + tenant), eq(tenant));
+            verify(engine).sendSignal(eq(id), eq(tenant), eq(item.getCollectionName()),
+                    eq("manual.shared-signal"), eq(Map.of("tenant", tenant)), same(expectedNodes),
+                    eq("profile-" + tenant));
+            verifyNoMoreInteractions(engine, entities);
+            clearInvocations(engine, entities);
+        }
+    }
+
+    private SinergiaEntity tenantEntity(String nodeId) {
+        SinergiaEntity tenantEntity = new SinergiaEntity();
+        tenantEntity.setEntityName("owned");
+        tenantEntity.setWorkflows(new ArrayList<>(List.of(workflow("shared-container", nodeId))));
+        return tenantEntity;
+    }
+
     private Item manualItem(ObjectId id, String container, String process, long taskId) {
+        return manualItem(id, "tenant", container, process, taskId);
+    }
+
+    private Item manualItem(ObjectId id, String tenant, String container, String process, long taskId) {
         ItemDTO dto = new ItemDTO();
         dto.setData(new LinkedHashMap<>(Map.of("entityName", "owned", "itemId", id.toHexString(),
                 "workflow", List.of(Map.of("taskId", taskId, "instanceId", taskId + 100)))));
         Item item = new Item(dto);
-        item.setContexVariable("tenant", container, process, Map.of());
+        item.setContexVariable(tenant, container, process, Map.of());
         return item;
     }
 
