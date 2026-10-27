@@ -978,8 +978,22 @@ public class {self.rule_name} {{
         finally:
             page.unroute("**/items/actions**", drop_response_after_server_transition)
 
-        # The old page did not receive the transition result. Reopening the item
-        # must load its persisted successor instead of reusing the stale view.
+        # The old page did not receive the transition result. Back/Forward can
+        # restore that exact stale Angular view without repeating the page load.
+        item_url = page.url
+        page.go_back(wait_until="commit")
+        assert page.url != item_url, "Browser Back did not navigate away from the item"
+        expect(page.get_by_role("tab", name=self.label, exact=True)).to_be_visible(timeout=60000)
+        page.go_forward(wait_until="commit")
+        expect(page.get_by_label("Titolo collaudo", exact=True)).to_have_value(item["marker"])
+        after_history_restore = self.snapshot(item)
+        history_successor = self.assert_single_successor_snapshot(
+            after_history_restore, task_id, expected_successor, first_successor[0])
+        assert after_history_restore == after_lost_response, \
+            "Browser history restoration changed the persisted successor task or active node"
+        self.chart(page, item, "_yes")
+
+        # Keep the separate full-reload coverage as well.
         page.reload()
         self.open_item(page, item)
         after_reload = self.snapshot(item)
@@ -998,7 +1012,14 @@ public class {self.rule_name} {{
                 "submittedField": "notaCollaudo", "submittedFieldValue": recovery_note,
                 "submittedFieldPersistedAfterReload": True,
                 "activeNodeAfterReload": expected_successor,
-                "clientChartMatchesKieAfterReload": True}})
+                "clientChartMatchesKieAfterReload": True},
+            "midProcessLostResponseHistory": {
+                "item": item["id"], "instance": item["instance"],
+                "previousTaskId": task_id, "successorTaskId": history_successor[0],
+                "firstRequestAccepted": True, "firstResponseDropped": True,
+                "navigatedBackAndForward": True, "activeTaskCountAfterRestore": 1,
+                "activeNodeAfterRestore": expected_successor,
+                "clientChartMatchesKieAfterRestore": True}})
         self.journal()
         return successor
 

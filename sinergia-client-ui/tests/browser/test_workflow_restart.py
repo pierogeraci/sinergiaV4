@@ -190,7 +190,9 @@ class RestartTest(unittest.TestCase):
 
     def test_lost_nonterminal_response_reloads_and_reopens_the_same_item(self):
         runner = self.scenario()
+        runner.label = "Owned workflow"
         item = runner.items[0]
+        item["marker"] = "owned-item-marker"
         before = {"state": 1, "tasks": [(101, "Reserved", "owner")],
                   "nodes": [("_review", 1)]}
         successor_state = {
@@ -198,9 +200,12 @@ class RestartTest(unittest.TestCase):
             "nodes": [("_yes", 2)],
         }
         runner.snapshot = Mock(side_effect=[
-            before, successor_state, successor_state, successor_state])
+            before, successor_state, successor_state, successor_state, successor_state])
         runner.chart = Mock()
         page = Mock()
+        page.url = "http://client/item"
+        page.go_back.side_effect = lambda **_kwargs: setattr(page, "url", "http://client/")
+        page.go_forward.side_effect = lambda **_kwargs: setattr(page, "url", "http://client/item")
         page.expect_request_failed.return_value = nullcontext()
         intercepted = {}
         response = SimpleNamespace(status=204)
@@ -210,25 +215,35 @@ class RestartTest(unittest.TestCase):
         page.locator.return_value.get_by_text.return_value.click.side_effect = (
             lambda **_kwargs: intercepted["handler"](route))
 
-        successor = runner.signal_with_lost_response_reload(page, item)
+        with patch("workflow_versions.expect") as browser_expect:
+            successor = runner.signal_with_lost_response_reload(page, item)
 
         self.assertEqual((202, "Ready", None), successor)
-        page.get_by_label.assert_called_once_with("Nota collaudo", exact=True)
+        page.get_by_label.assert_any_call("Nota collaudo", exact=True)
+        page.get_by_label.assert_any_call("Titolo collaudo", exact=True)
         page.get_by_label.return_value.fill.assert_called_once_with(
             "saved-after-lost-response-v1")
+        page.go_back.assert_called_once_with(wait_until="commit")
+        page.go_forward.assert_called_once_with(wait_until="commit")
         page.reload.assert_called_once_with()
         runner.open_item.assert_called_once_with(page, item)
-        runner.chart.assert_called_once_with(page, item, "_yes")
+        self.assertEqual(2, runner.chart.call_count)
+        self.assertEqual([call.args for call in runner.chart.call_args_list],
+                         [(page, item, "_yes"), (page, item, "_yes")])
+        self.assertEqual(2, browser_expect.call_count)
         route.abort.assert_called_once_with("failed")
-        self.assertEqual("midProcessLostResponseReload", next(iter(
-            runner.report["checks"][-1])))
-        check = runner.report["checks"][-1]["midProcessLostResponseReload"]
-        self.assertTrue(check["firstResponseDropped"])
-        self.assertTrue(check["reloadedAndReopened"])
-        self.assertEqual("notaCollaudo", check["submittedField"])
-        self.assertEqual("saved-after-lost-response-v1", check["submittedFieldValue"])
-        self.assertTrue(check["submittedFieldPersistedAfterReload"])
-        self.assertTrue(check["clientChartMatchesKieAfterReload"])
+        reload_check = runner.report["checks"][-1]["midProcessLostResponseReload"]
+        history_check = runner.report["checks"][-1]["midProcessLostResponseHistory"]
+        self.assertTrue(reload_check["firstResponseDropped"])
+        self.assertTrue(reload_check["reloadedAndReopened"])
+        self.assertEqual("notaCollaudo", reload_check["submittedField"])
+        self.assertEqual("saved-after-lost-response-v1", reload_check["submittedFieldValue"])
+        self.assertTrue(reload_check["submittedFieldPersistedAfterReload"])
+        self.assertTrue(reload_check["clientChartMatchesKieAfterReload"])
+        self.assertTrue(history_check["navigatedBackAndForward"])
+        self.assertEqual(1, history_check["activeTaskCountAfterRestore"])
+        self.assertEqual("_yes", history_check["activeNodeAfterRestore"])
+        self.assertTrue(history_check["clientChartMatchesKieAfterRestore"])
 
     def test_reopening_item_checks_the_submitted_field_value(self):
         runner = object.__new__(VersionScenario)
@@ -312,7 +327,7 @@ class RestartTest(unittest.TestCase):
 
         self.assertEqual((202, "Ready", None), result)
         runner.nonterminal_action_with_lost_response_retry.assert_called_once_with(
-            "same-client-page", item, "Rifiuta collaudo", "_no", "rejection")
+            "same-client-page", item, "Rifiuta collaudo", "_no", "rejection", ())
         self.assertEqual("v2", item["branch"])
         self.assertEqual("_v2_review", runner.versioned_node(item, "_review"))
         self.assertEqual("_v2_no", runner.versioned_node(item, "_no"))
