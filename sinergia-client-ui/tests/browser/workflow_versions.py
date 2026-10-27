@@ -60,12 +60,14 @@ class VersionScenario(Scenario):
     def fixture_actions(self):
         return super().fixture_actions() + (
             ("assign", "Riassegna collaudo", "Custom", "ASSIGN"),
+            ("assignPrevious", "Riassegna al profilo precedente collaudo", "Custom", "ASSIGN_PREVIOUS"),
             ("manual", "Segnale manuale collaudo", "Custom", "MANUAL"),
             ("check", "Verifica persistenza collaudo", "Custom", "CHECK"))
 
     def fixture_rule(self):
-        # A synthetic assignee belongs only to these disposable items, never to a business account.
+        # Offline rule-generation tests use disposable fallback IDs; E2E resolves both real profiles.
         assignee = getattr(self, "assignment_owner", self.key[-24:])
+        previous_assignee = getattr(self, "previous_assignment_owner", self.key[-24:])
         peer_ids = ", ".join('"' + item["id"] + '"' for item in getattr(self, "items", []) if item.get("id"))
         checks = ""
         baseline_checks = ""
@@ -113,7 +115,7 @@ public class {self.rule_name} {{
    return null;
   }}
   Map peers = new java.util.LinkedHashMap();
-  if ("ASSIGN".equals(command) || "MANUAL".equals(command)) {{
+  if ("ASSIGN".equals(command) || "ASSIGN_PREVIOUS".equals(command) || "MANUAL".equals(command)) {{
    String[] ids = new String[] {{{peer_ids}}};
    for (int i = 0; i < ids.length; i++) {{
     if (!ids[i].equals(item.getId().toHexString())) {{
@@ -121,8 +123,9 @@ public class {self.rule_name} {{
     }}
    }}
   }}
-  if ("ASSIGN".equals(command)) {{
-   sdk.assignTask(item, "{assignee}");
+  if ("ASSIGN".equals(command) || "ASSIGN_PREVIOUS".equals(command)) {{
+   String owner = "ASSIGN_PREVIOUS".equals(command) ? "{previous_assignee}" : "{assignee}";
+   sdk.assignTask(item, owner);
   }} else if ("MANUAL".equals(command)) {{
    sdk.sendSignal(item, "e2e.manual", java.util.Collections.singletonMap("source", "sdk"));
   }} else {{
@@ -134,9 +137,12 @@ public class {self.rule_name} {{
       !item.getWorkflowInstanceId().equals(saved.getWorkflowInstanceId())) {{
    throw new IllegalStateException("Manual command changed process identity");
   }}
-  if ("ASSIGN".equals(command) && (!"{assignee}".equals(saved.getTaskSummary().getActualOwner()) ||
-      !item.getWorkflowTaskId().equals(saved.getWorkflowTaskId()))) {{
-   throw new IllegalStateException("Assignment did not preserve the task or change the owner");
+  if ("ASSIGN".equals(command) || "ASSIGN_PREVIOUS".equals(command)) {{
+   String expectedOwner = "ASSIGN_PREVIOUS".equals(command) ? "{previous_assignee}" : "{assignee}";
+   if (!expectedOwner.equals(saved.getTaskSummary().getActualOwner()) ||
+       !item.getWorkflowTaskId().equals(saved.getWorkflowTaskId())) {{
+    throw new IllegalStateException("Assignment did not preserve the task or change the owner");
+   }}
   }}
   {checks}
   for (Object peerId : peers.keySet()) {{
@@ -272,41 +278,93 @@ public class {self.rule_name} {{
         """Resolve the enabled Back Office profile from the real restricted E2E account."""
         username = os.environ["SINERGIA_E2E_RESTRICTED_USER"]
         password = os.environ["SINERGIA_E2E_RESTRICTED_PASSWORD"]
+        restricted = self.resolve_test_profile(username, password, role_name="backoffice")
+        full_username = os.environ["SINERGIA_E2E_FULL_USER"]
+        full = self.resolve_test_profile(full_username, os.environ["SINERGIA_E2E_FULL_PASSWORD"])
+        assert full["profile_id"] != restricted["profile_id"], \
+            "The E2E accounts must resolve to distinct active profiles"
+        self.assignee_api = restricted["api"]
+        self.assignee_username = username
+        self.assignment_owner = restricted["profile_id"]
+        self.previous_profile_api = full["api"]
+        self.previous_profile_username = full_username
+        self.previous_assignment_owner = full["profile_id"]
+
+    def resolve_test_profile(self, username, password, role_name=None):
         anonymous = Api(self.args.engine_url)
         login = anonymous.call("POST", "/public/local-auth/login",
                                {"username": username, "password": password})
         assert login.get("success") and login.get("accessToken"), \
-            "Restricted E2E account could not authenticate"
-        self.assignee_api = Api(self.args.engine_url, "Bearer " + login["accessToken"])
-        profiles = self.assignee_api.call(
+            "E2E account could not authenticate"
+        account_api = Api(self.args.engine_url, "Bearer " + login["accessToken"])
+        profiles = account_api.call(
             "GET", "/ws-impl/auth/users/profiles",
             extra_headers={"x-username": username, "x-tenant-id": "master"})
         matching = [profile for profile in profiles
-                    if profile.get("enabled") is not False
+                    if profile.get("enabled") is True
                     and profile.get("current") is True
-                    and (profile.get("roleName") or "").casefold() == "backoffice"
+                    and (role_name is None or (profile.get("roleName") or "").casefold() == role_name)
                     and isinstance(profile.get("jcrUUID"), str)
                     and len(profile["jcrUUID"]) == 24
                     and all(character in "0123456789abcdefABCDEF"
                             for character in profile["jcrUUID"])]
         assert len(matching) == 1, \
-            "Restricted E2E account must have exactly one active Back Office profile"
-        self.assignee_username = username
-        self.assignment_owner = matching[0]["jcrUUID"]
+            f"E2E account must have exactly one active{(' ' + role_name) if role_name else ''} profile"
+        return {"api": account_api, "username": username, "profile_id": matching[0]["jcrUUID"]}
 
     def assigned_items(self):
         """Use the same MY_ITEMS scope as the Client to identify this profile's tasks."""
-        return self.assignee_api.call(
+        return self.assigned_items_for(
+            self.assignee_api, self.assignee_username, self.assignment_owner)
+
+    def assigned_items_for(self, account_api, username, profile_id):
+        return account_api.call(
             "POST", "/ws-impl/item/search/paged",
             {"entityList": [self.entity_name], "pageNumber": 0, "pageSize": 50,
              "filters": [], "searchType": "MY_ITEMS"},
-            extra_headers={"x-username": self.assignee_username, "x-tenant-id": "master"})
+            extra_headers={"x-username": username, "x-tenant-id": "master",
+                           "x-profile-id": profile_id})
+
+    @staticmethod
+    def assigned_markers(rows):
+        return sorted(row.get("data", {}).get("titolo") for row in rows)
+
+    def assert_assignment_transfer(self, former_api, former_username,
+                                   former_profile_id, new_api, new_username, new_profile_id,
+                                   item, former_before, new_before, assigned_to_former):
+        former_after = self.assigned_markers(self.assigned_items_for(
+            former_api, former_username, former_profile_id))
+        new_after = self.assigned_markers(self.assigned_items_for(new_api, new_username, new_profile_id))
+        marker = item["marker"]
+        expected_former = sorted(
+            former_before + [marker] if assigned_to_former
+            else [value for value in former_before if value != marker])
+        expected_new = sorted(
+            ([value for value in new_before if value != marker] if assigned_to_former
+             else new_before + [marker]))
+        assert former_after == expected_former, \
+            "Reassignment changed the former profile's unrelated Client tasks"
+        assert new_after == expected_new, \
+            "Reassignment changed the new profile's unrelated Client tasks"
+        assert (marker in former_after) is assigned_to_former, \
+            "Task visibility does not match its new owner for the former profile"
+        assert (marker in new_after) is (not assigned_to_former), \
+            "Task visibility does not match its new owner for the receiving profile"
+        return former_after, new_after
 
     def login_restricted_client(self, page):
         page.goto(self.args.client_url)
         page.locator("sinergia-widget-login input").first.fill(self.assignee_username)
         page.locator('sinergia-widget-login input[type=password]').fill(
             os.environ["SINERGIA_E2E_RESTRICTED_PASSWORD"])
+        page.locator("sinergia-widget-login button[mat-flat-button]").click()
+        expect(page.locator("sinergia-widget-login")).to_have_count(0, timeout=60000)
+
+    def login_previous_profile_client(self, page):
+        page.goto(self.args.client_url)
+        page.locator("sinergia-widget-login input").first.fill(self.previous_profile_username)
+        page.locator('sinergia-widget-login input[type=password]').fill(
+            os.environ["SINERGIA_E2E_FULL_PASSWORD"])
         page.locator("sinergia-widget-login button[mat-flat-button]").click()
         expect(page.locator("sinergia-widget-login")).to_have_count(0, timeout=60000)
 
@@ -323,17 +381,52 @@ public class {self.rule_name} {{
         browser = admin_page.context.browser
         assignee_page = browser.new_page(viewport={"width": 1440, "height": 1000})
         assignee_page.on("dialog", lambda dialog: dialog.accept())
+        former_page = browser.new_page(viewport={"width": 1440, "height": 1000})
+        former_page.on("dialog", lambda dialog: dialog.accept())
         try:
             self.login_restricted_client(assignee_page)
             expect(assignee_page.locator("sinergia-widget-todo-list")).to_be_visible(timeout=60000)
             expect(assignee_page.locator(
                 "sinergia-widget-todo-list .mat-badge-content")).to_be_visible(timeout=60000)
             task_rows = self.assigned_items()
-            markers = [row.get("data", {}).get("titolo") for row in task_rows]
-            assert markers == [item["marker"]], \
-                "Client MY_ITEMS must contain only the task assigned to this profile"
+            markers = self.assigned_markers(task_rows)
+            assert item["marker"] in markers, \
+                "Client MY_ITEMS must contain the task assigned to this profile"
             assert all(peer["marker"] not in markers for peer in peers), \
                 "An unassigned V1 or sentinel item appeared in the assignee's Client task list"
+
+            # Move the task through both real E2E profiles, then verify exact queue deltas.
+            full_before = self.assigned_markers(self.assigned_items_for(
+                self.previous_profile_api, self.previous_profile_username,
+                self.previous_assignment_owner))
+            restricted_before = markers
+            assert item["marker"] not in full_before, \
+                "The former profile already sees a task assigned to the restricted profile"
+            self.open_item(admin_page, item)
+            self.action(admin_page, "Riassegna al profilo precedente collaudo")
+            full_after_first, restricted_after_first = self.assert_assignment_transfer(
+                self.previous_profile_api, self.previous_profile_username, self.previous_assignment_owner,
+                self.assignee_api, self.assignee_username, self.assignment_owner,
+                item, full_before, restricted_before, assigned_to_former=True)
+            self.login_previous_profile_client(former_page)
+            expect(former_page.locator("sinergia-widget-todo-list")).to_be_visible(timeout=60000)
+            expect(former_page.get_by_role("link", name=item["marker"], exact=True)).to_be_visible(
+                timeout=60000)
+            self.open_item(admin_page, item)
+            self.action(admin_page, "Riassegna collaudo")
+            full_after_final, restricted_after_final = self.assert_assignment_transfer(
+                self.previous_profile_api, self.previous_profile_username, self.previous_assignment_owner,
+                self.assignee_api, self.assignee_username, self.assignment_owner,
+                item, full_after_first, restricted_after_first, assigned_to_former=False)
+
+            former_page.reload()
+            expect(former_page.locator("sinergia-widget-todo-list")).to_be_visible(timeout=60000)
+            expect(former_page.get_by_role("link", name=item["marker"], exact=True)).to_have_count(0)
+
+            assignee_page.reload()
+            expect(assignee_page.locator("sinergia-widget-todo-list")).to_be_visible(timeout=60000)
+            expect(assignee_page.get_by_role("link", name=item["marker"], exact=True)).to_be_visible(timeout=60000)
+            assert item["marker"] not in full_after_final and item["marker"] in restricted_after_final
 
             self.open_item(assignee_page, item)
             before_task = self.snapshot(item)
@@ -373,10 +466,18 @@ public class {self.rule_name} {{
                     "actionExecutedOnce": True,
                     "unassignedPeersUnchanged": [peer["id"] for peer in peers],
                     "realRestrictedProfile": True,
+                },
+                "reassignedTaskVisibility": {
+                    "item": item["id"],
+                    "formerProfilePreviouslySawTask": True,
+                    "formerNoLongerSeesAfterReload": True,
+                    "newProfileSeesAfterReload": True,
+                    "unrelatedTasksPreserved": True,
                 }})
             self.journal()
         finally:
             assignee_page.close()
+            former_page.close()
 
     def restart_with_open_instances(self, page, sentinel):
         """Establish owners, restart only KIE, then inspect persistence before opening V1/V2."""
