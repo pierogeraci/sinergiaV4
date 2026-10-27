@@ -275,6 +275,119 @@ class WorkflowVersionCoexistenceTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
+    void callback_recovers_on_a_later_delivery_after_correlation_variables_are_missing() {
+        String tenant = "tenant-owner";
+        String container = "container-owner";
+        String collection = "sharedEntityInstances";
+        Long processInstanceId = 73L;
+        ObjectId entityId = new ObjectId();
+        ItemDocument persisted = workflowItem(entityId, tenant, container, "same-process");
+        persisted.getTaskSummary().setProcessInstanceId(processInstanceId);
+
+        SinergiaWorkflowUseCase workflow = mock(SinergiaWorkflowUseCase.class);
+        SinergiaEntityUseCase entities = mock(SinergiaEntityUseCase.class);
+        MongoDbOutputPort<ItemDocument> itemMongo = mock(MongoDbOutputPort.class);
+        WorkflowEngineOutputPort kie = mock(WorkflowEngineOutputPort.class);
+        when(kie.getProcessVariables(processInstanceId, tenant))
+                .thenReturn(null)
+                .thenReturn(callbackVariables(itemId, tenant, collection));
+        when(itemMongo.findById(itemId, tenant, collection, ItemDocument.class)).thenReturn(Optional.of(persisted));
+        when(entities.getEntityNameById(entityId, tenant)).thenReturn("sharedEntity");
+        when(entities.findByNameLastVersion("sharedEntity", tenant))
+                .thenReturn(tenantWorkflowEntity(container, "_owner_review", new ObjectId()));
+        when(workflow.reconcile(eq(itemId), eq(tenant), eq(collection), anyList(), isNull())).thenReturn(true);
+        ItemWorkflowReconciler reconciler = new ItemWorkflowReconciler(workflow, entities, kie, itemMongo);
+
+        assertThat(reconciler.reconcileFromEvent(tenant, container, processInstanceId)).isFalse();
+        assertThat(reconciler.reconcileFromEvent(tenant, container, processInstanceId)).isTrue();
+
+        verify(itemMongo, times(2)).findById(itemId, tenant, collection, ItemDocument.class);
+        verify(workflow).reconcile(itemId, tenant, collection,
+                entities.findByNameLastVersion("sharedEntity", tenant).getWorkflows().get(0).getProcess().getNodes(),
+                null);
+        verify(itemMongo, never()).findById(any(), eq("different-tenant"), anyString(), eq(ItemDocument.class));
+    }
+
+    @Test
+    void callback_rejects_invalid_item_ids_without_looking_up_or_changing_an_item() {
+        String tenant = "tenant-owner";
+        Long processInstanceId = 74L;
+        SinergiaWorkflowUseCase workflow = mock(SinergiaWorkflowUseCase.class);
+        WorkflowEngineOutputPort kie = mock(WorkflowEngineOutputPort.class);
+        MongoDbOutputPort<ItemDocument> itemMongo = mock(MongoDbOutputPort.class);
+        when(kie.getProcessVariables(processInstanceId, tenant)).thenReturn(Map.of(
+                WorkflowVariables.ITEM_ID, "not-an-object-id",
+                WorkflowVariables.COLLECTION, "sharedEntityInstances",
+                WorkflowVariables.TENANT_ID, tenant));
+        ItemWorkflowReconciler reconciler = new ItemWorkflowReconciler(
+                workflow, mock(SinergiaEntityUseCase.class), kie, itemMongo);
+
+        assertThat(reconciler.reconcileFromEvent(tenant, "container-owner", processInstanceId)).isFalse();
+
+        verifyNoInteractions(workflow, itemMongo);
+    }
+
+    @Test
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    void item_read_recovers_after_transient_callback_lookup_failure_using_only_the_owner_tenant() {
+        String tenantA = "tenant-a";
+        String tenantB = "tenant-b";
+        String collection = "sharedEntityInstances";
+        String processId = "same-process";
+        String containerA = "container-a";
+        Long processInstanceId = 75L;
+        ObjectId sharedItemId = new ObjectId("507f1f77bcf86cd799439011");
+        ObjectId entityIdA = new ObjectId();
+        ObjectId entityIdB = new ObjectId();
+        ItemDocument itemA = workflowItem(entityIdA, tenantA, containerA, processId);
+        ItemDocument itemB = workflowItem(entityIdB, tenantB, "container-b", processId);
+        itemA.getTaskSummary().setProcessInstanceId(processInstanceId);
+        itemB.getTaskSummary().setProcessInstanceId(processInstanceId);
+
+        SinergiaEntity entityA = tenantWorkflowEntity(containerA, "_tenant_a_review", new ObjectId());
+        SinergiaEntityUseCase entities = mock(SinergiaEntityUseCase.class);
+        when(entities.getEntityNameById(entityIdA, tenantA)).thenReturn("sharedEntity");
+        when(entities.findByNameLastVersion("sharedEntity", tenantA)).thenReturn(entityA);
+
+        MongoDbOutputPort<ItemDocument> itemMongo = mock(MongoDbOutputPort.class);
+        when(itemMongo.findById(sharedItemId, tenantA, collection, ItemDocument.class)).thenReturn(Optional.of(itemA));
+        when(itemMongo.findById(sharedItemId, tenantB, collection, ItemDocument.class)).thenReturn(Optional.of(itemB));
+        MongoDbOutputPort<TaskSummaryDocument> taskMongo = mock(MongoDbOutputPort.class);
+
+        WorkflowEngineOutputPort kie = mock(WorkflowEngineOutputPort.class);
+        when(kie.getProcessVariables(processInstanceId, tenantA)).thenThrow(new IllegalStateException("temporary KIE lookup failure"));
+        TaskSummary currentTask = activeTask(901L, containerA, processId, processInstanceId);
+        when(kie.findActiveTasks(processInstanceId, tenantA)).thenReturn(List.of(currentTask));
+        NodeDefinition definition = new NodeDefinition();
+        definition.setUniqueId("_tenant_a_review");
+        when(kie.findNodeDefinitionByTaskId(901L, tenantA)).thenReturn(Optional.of(definition));
+
+        SinergiaWorkflowService workflowService = new SinergiaWorkflowService(
+                kie, taskMongo, itemMongo, new NodeDefinitionMapper(), new TaskSummaryMapper(),
+                new SinergiaNodeToDocumentMapper(), mock(BpmnProcessRepository.class));
+        ItemWorkflowReconciler reconciler = new ItemWorkflowReconciler(workflowService, entities, kie, itemMongo);
+
+        assertThatThrownBy(() -> reconciler.reconcileFromEvent(tenantA, containerA, processInstanceId))
+                .isInstanceOf(IllegalStateException.class);
+        reconciler.reconcileOnRead(sharedItemId, "sharedEntity", tenantA);
+
+        verify(kie).findActiveTasks(processInstanceId, tenantA);
+        verify(kie, never()).findActiveTasks(processInstanceId, tenantB);
+        verify(itemMongo, atLeastOnce()).findById(sharedItemId, tenantA, collection, ItemDocument.class);
+        verify(itemMongo, never()).replaceFieldValue(eq(sharedItemId), eq("taskSummary"), any(),
+                isNull(), isNull(), eq(tenantB), eq(collection), anyString());
+        ArgumentCaptor<TaskSummaryDocument> savedSummary = ArgumentCaptor.forClass(TaskSummaryDocument.class);
+        verify(taskMongo).save(savedSummary.capture(), eq(tenantA), eq("TaskSummaryDocument"));
+        assertThat(savedSummary.getValue().getTaskId()).isEqualTo(901L);
+        assertThat(savedSummary.getValue().getTenantId()).isEqualTo(tenantA);
+        verify(itemMongo).replaceFieldValue(eq(sharedItemId), eq("taskSummary"),
+                argThat(value -> ((TaskSummaryDocument) value).getTaskId().equals(901L)
+                        && tenantA.equals(((TaskSummaryDocument) value).getTenantId())),
+                isNull(), isNull(), eq(tenantA), eq(collection), anyString());
+    }
+
+    @Test
     @SuppressWarnings({"unchecked", "rawtypes"})
     void reconciliation_keeps_same_item_id_and_shared_process_names_inside_each_tenant() {
         String tenantA = "tenant-a";
