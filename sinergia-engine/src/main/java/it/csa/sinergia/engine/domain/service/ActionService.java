@@ -102,8 +102,10 @@ public class ActionService implements ActionUseCase {
             SinergiaNodeDocument workflowNode = persistedSummary != null ? persistedSummary.getZoonWorkflowNode() : null;
             if (workflowNode != null && workflowNode.getPolicyId() != null) {
                 // Item is in a JBpm workflow: authorize via the current workflow-node policy
+                // Le relazioni di configurazione vengono trasferite all'entità corrente durante
+                // il versionamento; l'id modello dell'item può invece restare quello storico.
                 SinergiaPolicy nodePolicy = zoonPolicyUseCase.findByIdAndEntityId(
-                        workflowNode.getPolicyId(), item.getSinergiaEntityModelId(), tenantId);
+                        workflowNode.getPolicyId(), sinergiaEntity.getId(), tenantId);
                 List<SinergiaJob> nodeJobList = zoonPolicyUseCase.resolveJobsAgainstEntityDefinition(
                         zoonPolicyUseCase.getJobListFromAceList(
                                 nodePolicy.getAces(), item.getCurrentUserInfo(), tenantId),

@@ -166,13 +166,13 @@
   },
   {
     "path": "collaudo-diagramma-workflow-client.html",
-    "bytes": 17348,
-    "sha256": "705ce778869733d6b647ba5f04a0260b8263917e931721289e42096b2685289a"
+    "bytes": 21456,
+    "sha256": "7109d18e46d9d2772d8a8dfe86b891e39d8f4d4900057199a9c41d76bec227c5"
   },
   {
     "path": "collaudo-diagramma-workflow-client.md",
-    "bytes": 6819,
-    "sha256": "54d878a568d3d677336d9cbf90f0565c8da58aafad8c268cba2abcec548cba86"
+    "bytes": 10499,
+    "sha256": "06fdce6619889aebf4a3e518c52aeb6833979e7c28a40f5023eed9b028120299"
   },
   {
     "path": "collaudo-ripristino-replit-rocky.html",

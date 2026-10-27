@@ -75,6 +75,16 @@ def walk(value):
             yield from walk(child)
 
 
+def safe_failure(error):
+    """Playwright AssertionError can embed a full page snapshot, including account data."""
+    if isinstance(error, ApiError):
+        return str(error)
+    if type(error) is AssertionError:
+        text = str(error)
+        return text if "\n" not in text and len(text) < 200 else "Browser expectation failed"
+    return None
+
+
 class Scenario:
     def __init__(self, args):
         self.args = args
@@ -86,6 +96,7 @@ class Scenario:
         self.kie = Api(args.kie_url, "Basic " + base64.b64encode(
             (os.environ["KIE_SERVER_USER"] + ":" + os.environ["KIE_SERVER_PASSWORD"]).encode()).decode())
         self.draft = self.container = self.entity_id = self.rule_id = None
+        self.versions = []
         self.items = []
         self.report = {"run": self.key, "checks": [], "cleanup": []}
         self.output = OUTPUT / self.key
@@ -96,6 +107,7 @@ class Scenario:
         (self.output / "report.json").write_text(json.dumps({
             **self.report, "processVersion": self.draft, "container": self.container,
             "entity": self.entity_id, "rule": self.rule_id, "items": self.items,
+            "versions": self.versions,
         }, indent=2), encoding="utf-8")
 
     def authenticate_api(self):
@@ -104,16 +116,25 @@ class Scenario:
             "password": os.environ["SINERGIA_E2E_FULL_PASSWORD"]})["accessToken"]
         self.api.authorization = "Bearer " + token
 
-    def publish(self, page):
+    def publish(self, page, xml=None, login=True):
+        if login:
+            self.admin_login(page)
+        self.publish_draft(page, xml or bpmn(self.key))
+
+    def admin_login(self, page):
         page.goto(self.args.admin_url + "/auth")
         page.locator("input[type=text],input[name=username]").fill(os.environ["SINERGIA_E2E_FULL_USER"])
         page.locator("input[type=password]").fill(os.environ["SINERGIA_E2E_FULL_PASSWORD"])
         page.locator("button[type=submit]").click()
         page.wait_for_url("**/client/**", timeout=60000)
+
+    def publish_draft(self, page, xml):
         # Seed only the XML, not the SVG: the real designer must generate and save its preview.
         draft = self.api.call("POST", "/api/bpmn-process", {
-            "processKey": self.key, "name": self.label, "bpmn": bpmn(self.key)})
+            "processKey": self.key, "name": self.label, "bpmn": xml})
         self.draft = draft["id"]
+        version = {"id": self.draft, "container": None}
+        self.versions.append(version)
         self.journal()
         page.goto(self.args.admin_url + "/bpmn-processes")
         row = page.locator("tr").filter(has=page.get_by_text(self.key, exact=True))
@@ -130,11 +151,13 @@ class Scenario:
         saved = self.api.call("GET", "/api/bpmn-process/" + self.draft)
         assert "<svg" in saved["svg"], "Designer did not persist a real preview"
         (self.output / "designer.svg").write_text(saved["svg"])
+        (self.output / f"designer-{self.draft}.svg").write_text(saved["svg"])
         expect(publish).to_be_enabled(timeout=30000)
         publish.click()
         published = until(lambda: self.publication_done(), "Publication did not finish", timeout=300)
         assert published["status"] == "PUBLISHED", "Real KIE publication failed"
         self.container = published["containerId"]
+        version["container"] = self.container
         self.journal()
         expect(page.get_by_text(self.container, exact=True)).to_be_visible(timeout=30000)
         self.report["checks"].append("Admin designer preview saved and container published")
@@ -232,7 +255,8 @@ class Scenario:
     def instance(self, iid):
         return self.kie.call("GET", f"/containers/{self.container}/processes/instances/{iid}")
 
-    def check_chart(self, page, item, node, excluded, completed=False):
+    def check_chart(self, page, item, node, excluded, completed=False, nodes=None):
+        nodes = nodes or NODES
         iid = item["instance"]
         instance = until(lambda: self.instance(iid), "Missing real KIE instance")
         assert instance["process-instance-id"] == iid
@@ -244,7 +268,7 @@ class Scenario:
             rows = [r for r in walk(active) if "node-id" in r]
             assert any(r.get("node-id") == node for r in rows), "KIE active node differs from expected branch"
         # Click the real Stato link, reopen after every action (no page reload).
-        state_link = page.locator('a[tabindex]').filter(has_text=NODES[node][1])
+        state_link = page.locator('a[tabindex]').filter(has_text=nodes[node][1])
         expect(state_link).to_be_visible(timeout=30000)
         with page.expect_response(lambda r: "/items/workflow" in r.url, timeout=60000) as response:
             state_link.click()
@@ -319,23 +343,36 @@ class Scenario:
                 errors.append(name)
             self.journal()
 
-        if self.draft:
+        versions = getattr(self, "versions", None) or (
+            [{"id": self.draft, "container": self.container}] if self.draft else [])
+        for version in versions:
+            version["resolved"] = False
             # Publication may have succeeded even if the browser lost its response.
-            def resolve():
-                version = self.api.call("GET", f"/api/bpmn-process/{self.draft}")
-                assert version["processKey"] == self.key
-                self.container = version.get("containerId") or self.container
-            attempt("resolve-owned-publication", resolve)
-        if self.container:
-            assert self.container.endswith(self.key + "_1.0.1"), "Refusing cleanup of an unowned container"
+            def resolve(version=version):
+                saved = self.api.call("GET", f"/api/bpmn-process/{version['id']}")
+                assert saved["processKey"] == self.key
+                container = saved.get("containerId") or version["container"]
+                if container:
+                    assert re.fullmatch(r".+\." + re.escape(self.key) + r"_1\.0\.[1-9][0-9]*", container), \
+                        "Refusing cleanup of an unowned container"
+                version["container"] = container
+                version["resolved"] = True
+            attempt("resolve-owned-publication-" + version["id"], resolve)
+            if not version["resolved"]:
+                continue
+            container = version["container"]
+            if container:
+                # Validate again if resolving failed, before making any destructive KIE call.
+                assert re.fullmatch(r".+\." + re.escape(self.key) + r"_1\.0\.[1-9][0-9]*", container), \
+                    "Refusing cleanup of an unowned container"
 
-            def abort():
-                instances = self.kie.call("GET", f"/queries/containers/{self.container}/process/instances?status=1")
-                for row in walk(instances):
-                    if "process-instance-id" in row:
-                        assert row["process-id"] == self.key
-                        self.kie.call("DELETE", f"/containers/{self.container}/processes/instances/{row['process-instance-id']}")
-            attempt("abort-owned-active-instances", abort)
+                def abort(container=container):
+                    instances = self.kie.call("GET", f"/queries/containers/{container}/process/instances?status=1&status=4")
+                    for row in walk(instances):
+                        if "process-instance-id" in row and row.get("process-instance-state") in (1, 4):
+                            assert row["process-id"] == self.key
+                            self.kie.call("DELETE", f"/containers/{container}/processes/instances/{row['process-instance-id']}")
+                attempt("abort-owned-active-instances-" + version["id"], abort)
         if any(not item.get("id") for item in self.items):
             def resolve_items():
                 assert re.fullmatch(r"e2eChart[0-9a-f]{32}", self.entity_name)
@@ -370,14 +407,16 @@ class Scenario:
                 assert entity["entityName"] == self.entity_name and self.entity_name.startswith("e2eChart")
                 self.api.call("DELETE", f"/api/sinergiaentity/{self.entity_id}")
             attempt("retire-owned-entity", delete_entity)
-        if self.container:
-            def unpublish():
-                self.api.call("POST", f"/api/bpmn-process/{self.draft}/unpublish")
-                state = self.api.call("GET", f"/api/bpmn-process/{self.draft}/status")
+        for version in versions:
+            if not version["container"] or not version.get("resolved"):
+                continue
+            def unpublish(version=version):
+                self.api.call("POST", f"/api/bpmn-process/{version['id']}/unpublish")
+                state = self.api.call("GET", f"/api/bpmn-process/{version['id']}/status")
                 assert state["status"] == "UNPUBLISHED"
-                container = self.kie.call("GET", f"/containers/{self.container}", absent=True)
+                container = self.kie.call("GET", f"/containers/{version['container']}", absent=True)
                 assert container is None or container.get("type") == "FAILURE", "Container still deployed"
-            attempt("unpublish-and-confirm-container-removed", unpublish)
+            attempt("unpublish-and-confirm-container-removed-" + version["id"], unpublish)
         if self.rule_id:
             attempt("delete-owned-rule", lambda: self.api.call("DELETE", f"/api/rule/{self.rule_id}"))
         self.report["cleanupErrors"] = errors
@@ -421,7 +460,7 @@ def main():
         if isinstance(error, ApiError):
             scenario.report["failure"]["endpoint"] = str(error)
         elif type(error) is AssertionError:
-            scenario.report["failure"]["assertion"] = str(error)
+            scenario.report["failure"]["assertion"] = safe_failure(error)
         print(f"FAIL {type(error).__name__} at {location}", file=sys.stderr)
         return 1
     finally:

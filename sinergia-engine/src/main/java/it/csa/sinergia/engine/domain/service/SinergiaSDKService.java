@@ -108,10 +108,10 @@ public class SinergiaSDKService implements SinergiaSDKUseCase {
         Long taskId = item.getWorkflowTaskId();
 
         SinergiaEntity sinergiaEntity = sinergiaEntityUseCase.findByNameLastVersion(entityName, tenantId);
-        SinergiaWorkflow defaultWorkflow = sinergiaEntity.getDefaultWorkflow().orElseThrow(() -> new ResourceNotFoundBusinessException("Default workflow not found for entity: " + sinergiaEntity.getId(), RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE));
+        SinergiaWorkflow instanceWorkflow = WorkflowVersionResolver.forInstance(sinergiaEntity, containerId, processId);
 
-        Map<String, Object> processVariables = processVariablesFor(objectId, sinergiaEntity, defaultWorkflow, itemCollectionName, tenantId);
-        zoonWorkflowUseCase.signal(objectId, tenantId, itemCollectionName, containerId, processId, processInstanceId, taskId, defaultWorkflow.getProcess().getNodes(), profileId, params, processVariables);
+        Map<String, Object> processVariables = processVariablesFor(objectId, sinergiaEntity, instanceWorkflow, itemCollectionName, tenantId);
+        zoonWorkflowUseCase.signal(objectId, tenantId, itemCollectionName, containerId, processId, processInstanceId, taskId, instanceWorkflow.getProcess().getNodes(), profileId, params, processVariables);
     }
 
     /**

@@ -116,7 +116,7 @@ class CleanupAssertionsTest(unittest.TestCase):
         runner.kie.call.side_effect = [RuntimeError("unavailable"), None]
         with self.assertRaises(AssertionError):
             runner.cleanup()
-        self.assertIn("abort-owned-active-instances", runner.report["cleanupErrors"])
+        self.assertIn("abort-owned-active-instances-owned-version", runner.report["cleanupErrors"])
         runner.api.call.assert_any_call("DELETE", "/api/rule/owned-rule")
 
     def test_cleanup_refuses_unrelated_container(self):

@@ -54,8 +54,9 @@ public class ItemWorkflowReconciler {
         String entityName = item.getSinergiaEntityModelId() != null
                 ? entityUseCase.getEntityNameById(item.getSinergiaEntityModelId(), tenantId) : collection;
         SinergiaEntity entity = entityUseCase.findByNameLastVersion(entityName, tenantId);
-        List<SinergiaNode> nodes = entity.getDefaultWorkflow()
-                .map(w -> w.getProcess().getNodes()).orElse(List.of());
+        TaskSummaryDocument summary = item.getTaskSummary();
+        List<SinergiaNode> nodes = WorkflowVersionResolver.forInstance(
+                entity, summary.getContainerId(), summary.getProcessId()).getProcess().getNodes();
         return workflowUseCase.reconcile(itemId, tenantId, collection, nodes, null);
     }
 

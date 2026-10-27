@@ -25,3 +25,16 @@ e il consumo dell'autorizzazione; non riarmarlo. Preparare le UI con comandi
 una tantum e riavviare il workflow soltanto dopo aver identificato la causa.
 Per i prerequisiti Maven dopo una ricreazione, seguire
 [Bootstrap Replit](replit-infra-bootstrap.md).
+
+## Cache Maven condivisa a freddo
+
+Evitare build Maven concorrenti dei microservizi quando devono scaricare gli
+stessi artefatti mancanti nella cache condivisa.
+
+**Why:** due build hanno conteso il medesimo file temporaneo `.pom.part`;
+una è fallita con «No such file or directory» pur senza difetti nelle dipendenze.
+Il workflow appariva avviato ma il servizio non è mai arrivato ad aprire la porta.
+
+**How to apply:** se il download fallisce per un file `.part` scomparso,
+attendere la fine delle altre build e riavviare soltanto quella fallita;
+non cambiare versioni o repository Maven per questo errore.

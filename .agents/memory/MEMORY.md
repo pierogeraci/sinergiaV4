@@ -139,3 +139,4 @@
 - [Limiti integrazione BPMN ↔ item](bpmn-integration-gaps.md) — item allineato a KIE solo su signal; attese/paralleli disallineano; policy di fine non applicata; analisi in wiki.
 - [Callback KIE e riallineamento](kie-callback-listener.md) — listener nel KJAR, isInterrupting esplicito, nome entità vs collection, Rocky da configurare.
 - [SVG KIE e output umani](kie-svg-test-semantics.md) — ID statici non provano il nodo attivo; un output task assente può cancellare l'esito prima del gateway.
+- [Convivenza versioni workflow](workflow-version-coexistence.md) — il default vale solo per item nuovi; container/processo scelgono nodi e binding; policy risolta sull'entità corrente.

@@ -151,6 +151,13 @@ class ClientWorkflowCreationTest {
             ItemDocument persisted = new ItemDocument();
             persisted.setContainerId("original-container-v1");
             persisted.setProcessId("original-process");
+            TaskSummaryDocument summary = new TaskSummaryDocument();
+            var node = new it.csa.sinergia.engine.infrastructure.persistence.entity.SinergiaNodeDocument();
+            node.setPolicyId(new ObjectId());
+            summary.setZoonWorkflowNode(node);
+            persisted.setTaskSummary(summary);
+            when(policies.findByIdAndEntityId(node.getPolicyId(), entity.getId(), "tenant"))
+                    .thenReturn(new SinergiaPolicy());
             when(mongo.findByIdNotDeleted(id, "tenant", "protocolInstances", ItemDocument.class))
                     .thenReturn(Optional.of(persisted));
             Item input = item(true);
@@ -171,6 +178,7 @@ class ClientWorkflowCreationTest {
 
             service.executeSingleAction("advance", input);
 
+            verify(policies).findByIdAndEntityId(node.getPolicyId(), entity.getId(), "tenant");
             verify(code).executeRule(eq("AdvanceRule"), eq("test-code"), anyMap());
         }
     }

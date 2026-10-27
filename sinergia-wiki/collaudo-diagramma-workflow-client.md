@@ -136,3 +136,71 @@ arresto del sistema o una terminazione forzata.
 
 Questo scenario non copre timer, segnali asincroni, rami paralleli, migrazione di
 istanze o riavvio di KIE.
+
+## Convivenza di due pubblicazioni con istanze aperte
+
+Il collaudo complementare `sinergia-client-ui/tests/browser/workflow_versions.py`
+usa gli stessi prerequisiti e gli stessi argomenti di connessione:
+
+```bash
+source sinergia-infra/linux/cache/replit-kie.env
+python sinergia-client-ui/tests/browser/workflow_versions.py
+```
+
+La sequenza verificata è:
+
+1. Creare e pubblicare dal designer la prima versione di un processo univoco,
+   configurare un'entità dedicata e creare dal Client un item in Revisione.
+2. Lasciare aperta quell'istanza mentre il designer salva e pubblica la seconda
+   versione **della stessa chiave processo**, in un container diverso.
+   Tutti gli ID dei nodi e le etichette della seconda versione sono diversi
+   (prefisso `_v2` e suffisso `V2`): diagrammi o configurazioni scambiati non
+   possono superare il controllo.
+3. Aggiungere all'entità il workflow della seconda versione e sceglierlo come
+   predefinito, mantenendo configurato anche il primo workflow.
+4. Ricaricare realmente il Client e verificare che il vecchio item mostri ancora
+   Revisione della prima versione e avanzi a Conferma approvazione nel container
+   originario.
+5. Mantenere aperta la prima istanza e creare un secondo item. Questo deve usare
+   la seconda versione, con nuova istanza KIE e nodi `V2`, avanzare sul ramo di
+   rifiuto e concludersi nel proprio container.
+6. Riaprire il primo item e concluderlo sul ramo di approvazione della prima
+   versione. A ogni apertura di Stato si verifica l'immagine realmente caricata
+   dal popup, non una preview preparata dal test.
+7. Confermare su KIE la conclusione di entrambe le istanze e l'assenza di nodi
+   ancora attivi; eliminare gli item e ritirare entrambi i container.
+
+Il default dell'entità governa soltanto gli item nuovi. Per quelli esistenti,
+oltre a ripristinare container e processo dal documento persistito, l'SDK e il
+riallineamento alla lettura risolvono i nodi e i binding dalla configurazione
+che corrisponde esattamente a quel container e a quel processo. Non ripiegano
+sul default se la corrispondenza è assente o ambigua: l'azione viene bloccata.
+Le configurazioni dei workflow ancora utilizzati devono quindi rimanere
+associate all'entità. Non si tratta di una migrazione delle istanze.
+L'autorizzazione mantiene la policy del nodo dell'istanza, ma la risolve
+sull'entità corrente: il versionamento trasferisce le relazioni di
+configurazione e l'ID modello storico dell'item non è più una relazione valida.
+
+La pulizia tenta separatamente ogni versione anche se una delle operazioni
+fallisce, verifica la proprietà dei container prima di toccarli e conferma
+l'assenza di entrambi da KIE. Restano soltanto le tracce storiche previste
+dall'applicazione. Le cartelle dei risultati contengono `versions`, container e
+istanze nel `report.json`, la preview di ogni pubblicazione, SVG e schermate
+dei popup. Nessuna credenziale viene salvata nel report.
+
+Controlli rapidi aggiuntivi:
+
+```bash
+python -m unittest discover -s sinergia-client-ui/tests/browser -p 'test_workflow*.py'
+cd sinergia-engine
+mvn -s ../maven-settings.xml -Dtest=WorkflowVersionCoexistenceTest,ClientWorkflowCreationTest test
+```
+
+I controlli Java coprono il contesto persistito delle azioni, la selezione
+separata di nodi e binding per container, il rifiuto delle configurazioni
+mancanti o ambigue e il riallineamento della prima istanza dopo il cambio del
+default. I controlli Python verificano l'indipendenza dei nodi e la pulizia
+anche in caso di errore su una delle due versioni.
+
+Non sono inclusi riavvii di KIE, cancellazione della configurazione del primo
+workflow, migrazione di istanze, timer o segnali automatici.
