@@ -10,15 +10,13 @@
     </div>
 
     <!-- Logo -->
-    <div class="my-auto">
-      <img *ngIf="!logo" src="assets/images/sinergia-wordmark.svg"
-           class="img-fluid zs-height-max--40 zs-cursor--pointer zs-img-rendering-contrast"
-           matTooltip="{{'header.homepage' | translate}}"
-           (click)="goToHome()">
-      <img *ngIf="!!logo" [src]="logo" class="img-fluid zs-height-max--40 zs-cursor--pointer zs-img-rendering-contrast"
-           matTooltip="{{'header.homepage' | translate}}"
-           (click)="goToHome()">
-    </div>
+    <button type="button" class="admin-header__brand"
+            [attr.aria-label]="'header.homepage' | translate"
+            matTooltip="{{'header.homepage' | translate}}"
+            (click)="goToHome()">
+      <img [src]="logo || 'assets/images/LogoSinergia.svg'" alt="Sinergia"
+           width="144" height="30">
+    </button>
   </div>
 
   <!-- Header middle -->
