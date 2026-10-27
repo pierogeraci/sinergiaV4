@@ -53,6 +53,26 @@ def main():
     (package / "bin/update-with-schema.py").chmod(0o755)
     shutil.copy2(HERE / "kie-persistence.py", package / "bin/kie-persistence.py")
     (package / "bin/kie-persistence.py").chmod(0o755)
+    shutil.copy2(HERE / "kie-kjar-update.py", package / "bin/kie-kjar-update.py")
+    (package / "bin/kie-kjar-update.py").chmod(0o755)
+    kjar_dir = ROOT / "sinergia-infra/kie/sinergia-kjar"
+    kjar_jar = kjar_dir / "target/sinergia-workflows-1.0.0.jar"
+    log = HERE / "out/update-build-sinergia-kjar.log"
+    if (not kjar_jar.is_file() or not log.is_file() or "BUILD SUCCESS" not in log.read_text()
+            or any(p.stat().st_mtime > kjar_jar.stat().st_mtime
+                   for p in [kjar_dir / "pom.xml", *(kjar_dir / "src").rglob("*")] if p.is_file())):
+        raise RuntimeError("KJAR non compilato o non aggiornato")
+    kjar = package / "kjar"
+    kjar.mkdir()
+    shutil.copy2(kjar_jar, kjar / kjar_jar.name)
+    shutil.copy2(kjar_dir / "pom.xml", kjar / "sinergia-workflows-1.0.0.pom")
+    (kjar / "artifacts.json").write_text(json.dumps({
+        "format": "sinergia-rocky-kjar-v1", "groupId": "it.csa.sinergia",
+        "artifactId": "sinergia-workflows", "version": "1.0.0",
+        "container": "sinergia-workflows_1.0.0", "process": "sinergia.ApprovalProcess",
+        "files": {n: updater.digest(kjar / n) for n in
+                  ("sinergia-workflows-1.0.0.jar", "sinergia-workflows-1.0.0.pom")},
+    }, indent=2) + "\n")
     # Driver JDBC e schema jBPM ufficiali, con checksum fissati: nessun download sul server.
     spec_kie = importlib.util.spec_from_file_location(
         "replit_kie", ROOT / "sinergia-infra/scripts/replit_kie_persistence.py")
@@ -102,6 +122,9 @@ def main():
                   "data verification", "code update", "service restart"],
         "schemaMigrations": [item["id"] for item in manifest_schema["migrations"]],
         "databaseRestore": "bin/update-with-schema.py --restore-db BACKUP_DATI",
+        "kjarUpdate": {"entrypoint": "bin/kie-kjar-update.py",
+                       "steps": ["--preflight", "--apply"],
+                       "rollback": "bin/kie-kjar-update.py --rollback BACKUP_KJAR"},
         "kiePersistence": {"entrypoint": "bin/kie-persistence.py",
                            "steps": ["--create-db", "--activate"],
                            "rollback": "bin/kie-persistence.py --rollback BACKUP_KIE"},
@@ -110,7 +133,8 @@ def main():
     (package / "update.json").write_text(json.dumps(manifest, indent=2) + "\n")
     (package / "SHA256SUMS").write_text(updater.checksums(package))
     updater.verify(package)
-    for script in ("update-code.py", "update-with-schema.py", "kie-persistence.py"):
+    for script in ("update-code.py", "update-with-schema.py", "kie-persistence.py",
+                   "kie-kjar-update.py"):
         subprocess.run(["python3", str(package / "bin" / script), "--package", str(package),
                         "--check"], check=True)
     archive = args.output / (NAME + ".zip")

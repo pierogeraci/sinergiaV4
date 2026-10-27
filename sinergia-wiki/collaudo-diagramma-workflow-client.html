@@ -329,17 +329,17 @@ callback automatici.</p>
    propagarsi ad altre istanze, neppure alla sentinella nello stesso container.
    La regola confronta inoltre i riepiloghi workflow persistiti degli altri item
    prima e dopo ciascun comando, inclusi proprietario, nodo e policy.</li>
- <li>Con <code>--restart-kie</code>, riavviare KIE una seconda volta dopo riassegnazione e
-    segnale su V1 e V2. Verificare il nuovo proprietario dei task successivi
-    ancora attivi, il nuovo nodo e la policy di ciascuna versione, le identità
-    delle istanze e la sentinella ancora in Revisione. Poi riaprire gli item
-    approvati e controllare il diagramma senza ripetere né il segnale né altri
-    avanzamenti.</li>
- <li>Concludere i due item sul ramo di approvazione e verificare che la sentinella
+<li>Con <code>--restart-kie</code>, riavviare KIE una seconda volta dopo riassegnazione e
+   segnale su V1 e V2. Verificare il nuovo proprietario dei task successivi
+   ancora attivi, il nuovo nodo e la policy di ciascuna versione, le identità
+   delle istanze e la sentinella ancora in Revisione. Poi riaprire gli item
+   approvati e controllare il diagramma senza ripetere né il segnale né altri
+   avanzamenti.</li>
+<li>Concludere i due item sul ramo di approvazione e verificare che la sentinella
    sia ancora in Revisione; far avanzare quest'ultima sul ramo di rifiuto usando
    <code>sdk.signal</code>. A ogni apertura di Stato si verifica l'immagine realmente
    caricata dal popup, non una preview preparata dal test.</li>
- <li>Confermare su KIE la conclusione di tutte le istanze e l'assenza di nodi
+<li>Confermare su KIE la conclusione di tutte le istanze e l'assenza di nodi
    ancora attivi; eliminare gli item e ritirare entrambi i container.</li>
 </ol>
 <p>Il default dell'entità governa soltanto gli item nuovi. Per quelli esistenti,

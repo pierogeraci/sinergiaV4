@@ -7,7 +7,9 @@ Questa procedura aggiorna un server Rocky già installato con un unico ZIP,
 - la correzione dello schema PostgreSQL rispetto alla versione installata;
 - lo script che esegue backup, correzione, verifica dei dati e sostituzione dei build;
 - lo script `bin/kie-persistence.py`, con driver e schema jBPM, che crea le strutture
-  PostgreSQL per KIE e ne attiva la persistenza (sezione 9, passo separato).
+  PostgreSQL per KIE e ne attiva la persistenza (sezione 9, passo separato);
+- il KJAR dei workflow e lo script `bin/kie-kjar-update.py`, che lo installa e ricrea
+  il container su KIE (sezione 10, passo separato).
 
 Lo script è `bin/update-with-schema.py` e fa tutto in un'unica esecuzione, in
 quest'ordine:
@@ -54,7 +56,20 @@ Le collection MongoDB non richiedono correzioni.
 
 ## 1. Preparare lo ZIP (su Replit)
 
-Compilare `sinergia-utils` (con `install`), i nove servizi e le due UI.
+**Comando unico.** Ricompila `sinergia-utils`, i nove servizi (Java 11, engine con Java 24),
+il KJAR, Admin UI e Client UI, poi genera lo ZIP e il file `.sha256`:
+
+```bash
+bash sinergia-infra/linux/build-update-all.sh            # output in linux/out/aggiornamento-rocky-DATA
+bash sinergia-infra/linux/build-update-all.sh /percorso/nuova-dir
+```
+
+Si ferma al primo errore e scrive i log in `sinergia-infra/linux/out/`. Le build sono
+lunghe: lanciarlo in background. Il build production delle UI sostituisce la `dist`
+servita in sviluppo; per la preview rifare `ng build --configuration development`.
+Con `USE_INSTALLED_NODE_MODULES=0` le UI usano `npm ci` invece dei moduli installati.
+
+**Passi manuali (equivalenti).** Compilare `sinergia-utils` (con `install`), i nove servizi e le due UI.
 Ogni log va scritto in `sinergia-infra/linux/out/update-build-NOME.log`. Usare
 Java 11 per i servizi e Java 24 per `sinergia-engine`. Poi, entro un'ora dalla
 compilazione:
@@ -317,6 +332,33 @@ verifica e ripristino automatico, ma ne viene salvato un dump separato
 (`data/postgres/sinergia_jbpm.kie.dump`) nel backup dati. Il dump va ripristinato
 a mano, insieme ai file di timer/sessione dello stesso momento, solo se serve
 tornare a uno stato coerente con MongoDB.
+
+## 10. Aggiornamento del KJAR e del container KIE
+
+Il KJAR (`sinergia-workflows`, processi BPMN) è nello ZIP in `kjar/`, con checksum.
+`bin/kie-kjar-update.py` non ferma servizi e non riavvia KIE: copia il KJAR nel
+repository Maven dell'istanza (`/opt/sinergia-NOME/maven/it/csa/sinergia/sinergia-workflows/VERSIONE`)
+e ricrea il container `sinergia-workflows_VERSIONE` con l'API REST di KIE.
+
+```bash
+python3 bin/kie-kjar-update.py --check
+sudo python3 bin/kie-kjar-update.py --instance test --preflight
+sudo python3 bin/kie-kjar-update.py --instance test --apply --confirm test
+```
+
+- Il preflight mostra se il container esiste, le istanze attive e se il KJAR installato
+  coincide. Non modifica nulla.
+- `--apply` salva i file precedenti in `/opt/sinergia-NOME/backups/kjar-DATA`
+  (`BACKUP_KJAR=`), installa il KJAR, elimina e ricrea il container e verifica
+  `STARTED`, la release attesa e la definizione `sinergia.ApprovalProcess`. Se il KJAR è
+  già identico e il container esiste, non fa nulla.
+- Se il container ha istanze attive la procedura si ferma: completarle, oppure
+  ripetere con `--accept-active-instances`. Con la persistenza PostgreSQL (sezione 9)
+  le istanze restano nel database; senza, il ricaricamento del container non le conserva.
+- Rollback: `sudo python3 bin/kie-kjar-update.py --instance test --rollback BACKUP_KJAR --confirm test`.
+- Ordine consigliato: aggiornamento dei build, persistenza KIE (se non attiva), KJAR.
+
+Questa procedura non è stata eseguita su una VM Rocky.
 
 ## Limiti
 

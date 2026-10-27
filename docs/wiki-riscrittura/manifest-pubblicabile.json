@@ -16,13 +16,13 @@
   },
   {
     "path": "aggiornamento-rocky-build-e-schema.html",
-    "bytes": 29878,
-    "sha256": "0b148cde9ba6e20ef1552d9b0a450e32d0fff5f346e845dc2d2befcc1ede4267"
+    "bytes": 32809,
+    "sha256": "b23f7a37b7353fbe6bf3d5812e319d4fda07456246e15bd70fbfd7b5b8b05649"
   },
   {
     "path": "aggiornamento-rocky-build-e-schema.md",
-    "bytes": 15884,
-    "sha256": "4404a2367681ece532894ec401acc9e677ef606fa19e3ad97dc9179a40b29a0f"
+    "bytes": 18252,
+    "sha256": "51a44ed0bd55a32ef60f3d15af3abd53947504c4c9c2eace9865be57083b102d"
   },
   {
     "path": "analisi-bpmn-integrazione-sinergia.html",
@@ -166,13 +166,13 @@
   },
   {
     "path": "collaudo-diagramma-workflow-client.html",
-    "bytes": 23073,
-    "sha256": "c04b0ba0a0c55c7f17a7088cd26b6bd083c8608d269c34fb65ad6cac95c0ab85"
+    "bytes": 30599,
+    "sha256": "5e2d011a0f004047b4a27a6c7769c39484939f8bdcaf67bd5890ae9b1a31eeb2"
   },
   {
     "path": "collaudo-diagramma-workflow-client.md",
-    "bytes": 11999,
-    "sha256": "9e3989018f3447d92aada0ebd6703708655455073cd72903e96aff6a5979b6f9"
+    "bytes": 18633,
+    "sha256": "3865802518447260cf4a439170d41345996c99c5f79a923d787abc96a971f93d"
   },
   {
     "path": "collaudo-ripristino-replit-rocky.html",
@@ -391,13 +391,13 @@
   },
   {
     "path": "manuale-workflow-sinergia.html",
-    "bytes": 41556,
-    "sha256": "123ccd0e54859ca9155d5fc705f97f4d8f23c2b9476ecac9bcb709494cdc9420"
+    "bytes": 41764,
+    "sha256": "3e9d79040518aaabd9a65b434dda29f9751714f89efc6b361e73385ebf22d290"
   },
   {
     "path": "manuale-workflow-sinergia.md",
-    "bytes": 25856,
-    "sha256": "71312cdbebc41c99833f26cf93dc7710c6f042b602bbd8916624fdf0a840a508"
+    "bytes": 26064,
+    "sha256": "60f7688170f86197c06cee0a6ecf4975c4909e56120a82141cdb2d62a79a9d9b"
   },
   {
     "path": "manuale-workflow-sinergia.pdf",
