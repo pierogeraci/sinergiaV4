@@ -75,6 +75,7 @@ def environment(c, root, conf):
         "KIE_SERVER_USER": "sinergia", "KIE_SERVER_PASSWORD": c["kie_password"],
         "BUSINESS_CENTRAL_URL": url("business-central") + "/business-central",
         "CORS_URL": f"http://localhost:{p['admin-ui']},http://localhost:{p['client-ui']}",
+        "SINERGIA_ENGINE_CONFIG_BPMN_MAVEN_REPOSITORY": root / "maven",
         "SPRING_LIQUIBASE_ENABLED": "false", "SPRING_SQL_INIT_MODE": "never",
         "SPRING_JPA_HIBERNATE_DDL_AUTO": "none",
     }
