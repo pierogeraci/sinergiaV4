@@ -62,12 +62,21 @@ class VersionScenario(Scenario):
             ("assign", "Riassegna collaudo", "Custom", "ASSIGN"),
             ("assignPrevious", "Riassegna al profilo precedente collaudo", "Custom", "ASSIGN_PREVIOUS"),
             ("manual", "Segnale manuale collaudo", "Custom", "MANUAL"),
-            ("check", "Verifica persistenza collaudo", "Custom", "CHECK"))
+            ("check", "Verifica persistenza collaudo", "Custom", "CHECK"),
+            ("actor", "Verifica profilo collaudo", "Custom", "ACTOR"))
 
     def fixture_rule(self):
         # Offline rule-generation tests use disposable fallback IDs; E2E resolves both real profiles.
         assignee = getattr(self, "assignment_owner", self.key[-24:])
         previous_assignee = getattr(self, "previous_assignment_owner", self.key[-24:])
+        assignment_owners = getattr(self, "assignment_owners", {})
+        assignment_owner_checks = "\n".join(
+            f'   if ("{item_id}".equals(item.getId().toHexString())) assignedOwner = "{owner}";'
+            for item_id, owner in assignment_owners.items())
+        expected_action_profiles = getattr(self, "expected_action_profiles", {})
+        expected_action_profile_checks = "\n".join(
+            f'   if ("{item_id}".equals(item.getId().toHexString())) expectedActionProfile = "{owner}";'
+            for item_id, owner in expected_action_profiles.items())
         peer_ids = ", ".join('"' + item["id"] + '"' for item in getattr(self, "items", []) if item.get("id"))
         checks = ""
         baseline_checks = ""
@@ -110,10 +119,22 @@ public class {self.rule_name} {{
   SinergiaSDK sdk = (SinergiaSDK) parameters.get("sinergiaSDK");
   Item item = (Item) ((List) parameters.get("itemList")).get(0);
   String command = ActionOutcomeContext.get();
+   String assignedOwner = "{assignee}";
+{assignment_owner_checks}
   if ("CHECK".equals(command)) {{
    {baseline_checks}
    return null;
   }}
+   if ("ACTOR".equals(command)) {{
+    String expectedActionProfile = null;
+{expected_action_profile_checks}
+    Map currentUserInfo = (Map) parameters.get("currentUserInfo");
+    if (expectedActionProfile == null ||
+        !expectedActionProfile.equals(currentUserInfo.get("currentProfile"))) {{
+     throw new IllegalStateException("Client action used a different profile identity");
+    }}
+    return null;
+   }}
   Map peers = new java.util.LinkedHashMap();
   if ("ASSIGN".equals(command) || "ASSIGN_PREVIOUS".equals(command) || "MANUAL".equals(command)) {{
    String[] ids = new String[] {{{peer_ids}}};
@@ -124,7 +145,7 @@ public class {self.rule_name} {{
    }}
   }}
   if ("ASSIGN".equals(command) || "ASSIGN_PREVIOUS".equals(command)) {{
-   String owner = "ASSIGN_PREVIOUS".equals(command) ? "{previous_assignee}" : "{assignee}";
+   String owner = "ASSIGN_PREVIOUS".equals(command) ? "{previous_assignee}" : assignedOwner;
    sdk.assignTask(item, owner);
   }} else if ("MANUAL".equals(command)) {{
    sdk.sendSignal(item, "e2e.manual", java.util.Collections.singletonMap("source", "sdk"));
@@ -138,7 +159,7 @@ public class {self.rule_name} {{
    throw new IllegalStateException("Manual command changed process identity");
   }}
   if ("ASSIGN".equals(command) || "ASSIGN_PREVIOUS".equals(command)) {{
-   String expectedOwner = "ASSIGN_PREVIOUS".equals(command) ? "{previous_assignee}" : "{assignee}";
+   String expectedOwner = "ASSIGN_PREVIOUS".equals(command) ? "{previous_assignee}" : assignedOwner;
    if (!expectedOwner.equals(saved.getTaskSummary().getActualOwner()) ||
        !item.getWorkflowTaskId().equals(saved.getWorkflowTaskId())) {{
     throw new IllegalStateException("Assignment did not preserve the task or change the owner");
@@ -275,10 +296,20 @@ public class {self.rule_name} {{
         self.journal()
 
     def resolve_test_assignee(self):
-        """Resolve the enabled Back Office profile from the real restricted E2E account."""
+        """Resolve a restricted account with two enabled profiles and a distinct former owner."""
         username = os.environ["SINERGIA_E2E_RESTRICTED_USER"]
         password = os.environ["SINERGIA_E2E_RESTRICTED_PASSWORD"]
-        restricted = self.resolve_test_profile(username, password, role_name="backoffice")
+        restricted = self.resolve_test_profile(username, password)
+        current = restricted["profile"]
+        enabled = [profile for profile in restricted["profiles"]
+                   if profile.get("enabled") is True
+                   and isinstance(profile.get("jcrUUID"), str)
+                   and len(profile["jcrUUID"]) == 24
+                   and all(character in "0123456789abcdefABCDEF" for character in profile["jcrUUID"])]
+        assert len({profile["jcrUUID"] for profile in enabled}) >= 2, \
+            "Restricted E2E account must have at least two enabled profiles"
+        alternate = next(profile for profile in enabled
+                         if profile["jcrUUID"] != current["jcrUUID"])
         full_username = os.environ["SINERGIA_E2E_FULL_USER"]
         full = self.resolve_test_profile(full_username, os.environ["SINERGIA_E2E_FULL_PASSWORD"])
         assert full["profile_id"] != restricted["profile_id"], \
@@ -286,9 +317,20 @@ public class {self.rule_name} {{
         self.assignee_api = restricted["api"]
         self.assignee_username = username
         self.assignment_owner = restricted["profile_id"]
+        self.alternate_assignment_owner = alternate["jcrUUID"]
+        self.assignee_profiles = [current, alternate]
         self.previous_profile_api = full["api"]
         self.previous_profile_username = full_username
         self.previous_assignment_owner = full["profile_id"]
+
+    def current_assignee_profile(self):
+        """Read which profile the account currently has selected."""
+        profiles = self.assignee_api.call(
+            "GET", "/ws-impl/auth/users/profiles",
+            extra_headers={"x-username": self.assignee_username, "x-tenant-id": "master"})
+        current = [profile for profile in profiles if profile.get("current") is True]
+        assert len(current) == 1, "The Client account must have exactly one selected profile"
+        return current[0]
 
     def resolve_test_profile(self, username, password, role_name=None):
         anonymous = Api(self.args.engine_url)
@@ -310,12 +352,52 @@ public class {self.rule_name} {{
                             for character in profile["jcrUUID"])]
         assert len(matching) == 1, \
             f"E2E account must have exactly one active{(' ' + role_name) if role_name else ''} profile"
-        return {"api": account_api, "username": username, "profile_id": matching[0]["jcrUUID"]}
+        return {"api": account_api, "username": username, "profile": matching[0],
+                "profiles": profiles, "profile_id": matching[0]["jcrUUID"]}
+
+    def select_assignee_profile(self, page, profile_id):
+        """Switch through the Client picker and confirm the server-selected identity."""
+        if self.current_assignee_profile().get("jcrUUID") == profile_id:
+            return
+
+        profiles = self.assignee_api.call(
+            "GET", "/ws-impl/auth/users/profiles",
+            extra_headers={"x-username": self.assignee_username, "x-tenant-id": "master"})
+        target = next(profile for profile in profiles if profile.get("jcrUUID") == profile_id)
+        current_id = self.current_assignee_profile()["jcrUUID"]
+        switchable = [profile for profile in profiles if profile.get("jcrUUID") != current_id]
+        target_index = next(index for index, profile in enumerate(switchable)
+                            if profile.get("jcrUUID") == profile_id)
+
+        page.locator("button[mat-mini-fab][aria-label]").last.click()
+        profile_rows = page.locator(
+            "sinergia-list-profiles .sinergia-widget-profile__profile-line")
+        expect(profile_rows).to_have_count(len(switchable), timeout=30000)
+        row = profile_rows.nth(target_index)
+        descriptions = target.get("roleDescriptionMultilingual") or {}
+        visible_name = next((value for value in descriptions.values() if value), None)
+        if visible_name:
+            expect(row).to_contain_text(visible_name)
+        with page.expect_response(lambda response:
+                                  "currentlyUsed" in response.url
+                                  and response.request.method == "PUT",
+                                  timeout=30000):
+            with page.expect_response(
+                    lambda response: "entities/todolist" in response.url
+                    and response.request.method == "GET",
+                    timeout=60000) as chart_response:
+                row.click()
+        expect(page.locator("sinergia-list-profiles")).to_have_count(0, timeout=30000)
+        page.wait_for_load_state("networkidle")
+        assert self.current_assignee_profile().get("jcrUUID") == profile_id, \
+            "Client profile picker did not select the requested profile identity"
+        return self.todo_count_from_response(chart_response.value)
 
     def assigned_items(self):
         """Use the same MY_ITEMS scope as the Client to identify this profile's tasks."""
         return self.assigned_items_for(
-            self.assignee_api, self.assignee_username, self.assignment_owner)
+            self.assignee_api, self.assignee_username,
+            self.current_assignee_profile()["jcrUUID"])
 
     def assigned_items_for(self, account_api, username, profile_id):
         return account_api.call(
@@ -370,6 +452,22 @@ public class {self.rule_name} {{
             (task[0], task[1]) for task in after["tasks"]], \
             "Reassignment changed task identities or statuses"
 
+    def client_todo_count(self, page):
+        """Read the actual Client To-do widget response after a full profile refresh."""
+        with page.expect_response(
+                lambda response: "entities/todolist" in response.url
+                and response.request.method == "GET",
+                timeout=60000) as chart_response:
+            page.reload(wait_until="networkidle")
+        return self.todo_count_from_response(chart_response.value)
+
+    @staticmethod
+    def todo_count_from_response(response):
+        payload = response.json()
+        entries = payload.get("data", payload) if isinstance(payload, dict) else payload
+        assert isinstance(entries, list), "Client To-do chart must return an entry list"
+        return sum(int(entry.get("value", 0)) for entry in entries if isinstance(entry, dict))
+
     def login_restricted_client(self, page):
         page.goto(self.args.client_url)
         page.locator("sinergia-widget-login input").first.fill(self.assignee_username)
@@ -387,14 +485,26 @@ public class {self.rule_name} {{
         expect(page.locator("sinergia-widget-login")).to_have_count(0, timeout=60000)
 
     def resume_task_as_assignee(self, admin_page, item, peers):
-        """Resume exactly the V2 task assigned to the real profile through the Client."""
+        """Verify that Client task visibility and actions follow the selected profile."""
+        other_item = peers[0]
+        self.assignment_owners = {
+            item["id"]: self.assignment_owner,
+            other_item["id"]: self.alternate_assignment_owner,
+            peers[1]["id"]: self.assignment_owner,
+        }
+        self.expected_action_profiles = {
+            item["id"]: self.assignment_owner,
+            other_item["id"]: self.alternate_assignment_owner,
+        }
+        self.install_oracle()
+        for target in (other_item, item):
+            self.open_item(admin_page, target)
+            self.action(admin_page, "Riassegna collaudo")
+            active = [task for task in self.snapshot(target)["tasks"] if task[1] == "Reserved"]
+            assert len(active) == 1, "Each enabled profile must receive one active task"
         peer_before = [self.snapshot(peer) for peer in peers]
-        self.open_item(admin_page, item)
-        self.action(admin_page, "Riassegna collaudo")
         assigned = [task for task in self.snapshot(item)["tasks"] if task[1] == "Reserved"]
-        assert len(assigned) == 1, "Real assignee must own exactly one active V2 task"
-        assert peer_before == [self.snapshot(peer) for peer in peers], \
-            "Assigning the V2 task changed an unassigned instance"
+        assert len(assigned) == 1, "Selected profile must own exactly one active V2 task"
 
         browser = admin_page.context.browser
         assignee_page = browser.new_page(viewport={"width": 1440, "height": 1000})
@@ -408,10 +518,22 @@ public class {self.rule_name} {{
                 "sinergia-widget-todo-list .mat-badge-content")).to_be_visible(timeout=60000)
             task_rows = self.assigned_items()
             markers = self.assigned_markers(task_rows)
-            assert item["marker"] in markers, \
-                "Client MY_ITEMS must contain the task assigned to this profile"
-            assert all(peer["marker"] not in markers for peer in peers), \
-                "An unassigned V1 or sentinel item appeared in the assignee's Client task list"
+            assert set(markers) == {item["marker"], peers[1]["marker"]}, \
+                "Selected profile must see only its two assigned Client tasks"
+            assert other_item["marker"] not in markers, \
+                "Client task search included a task assigned to another profile"
+            assert self.client_todo_count(assignee_page) == 2, \
+                "Client To-do widget must show both tasks assigned to the selected profile"
+            primary_actor_requests = []
+            assignee_page.on(
+                "request",
+                lambda request: primary_actor_requests.append(request.url)
+                if "/items/actions" in request.url and request.method in ("PUT", "POST") else None)
+            before_primary_actor_check = self.snapshot(item)
+            self.action(assignee_page, "Verifica profilo collaudo")
+            assert len(primary_actor_requests) == 1 \
+                and self.snapshot(item) == before_primary_actor_check, \
+                "The primary profile action must use its selected identity without changing the task"
 
             # Start the exact reserved task, then transfer it while KIE reports InProgress.
             self.kie.call(
@@ -487,21 +609,75 @@ public class {self.rule_name} {{
                 and after_task["process"] == before_task["process"], \
                 "Receiving profile action changed the process identity or state"
             assert peer_before == [self.snapshot(peer) for peer in peers], \
-                "The receiving profile action changed an unassigned V1 or sentinel instance"
-            after_markers = self.assigned_markers(self.assigned_items_for(
-                self.previous_profile_api, self.previous_profile_username,
-                self.previous_assignment_owner))
-            assert item["marker"] in after_markers, \
-                "Client MY_ITEMS no longer resolves the receiving profile's active successor task"
+                "The assignee action changed an unassigned V1 or sentinel instance"
+
+            assert self.current_assignee_profile().get("jcrUUID") == self.assignment_owner, \
+                "The V2 Client action must run with its assigned profile selected"
+            alternate_todo_count = self.select_assignee_profile(
+                assignee_page, self.alternate_assignment_owner)
+            alternate_rows = self.assigned_items()
+            alternate_markers = [row.get("data", {}).get("titolo") for row in alternate_rows]
+            assert alternate_markers == [other_item["marker"]], \
+                "Client MY_ITEMS must change to the task assigned to the newly selected profile"
+            assert alternate_todo_count == 1, \
+                "Client To-do widget must change to the alternate profile without a page reload"
+
+            self.open_item(assignee_page, other_item)
+            alternate_before = self.snapshot(other_item)
+            alternate_active = [task for task in alternate_before["tasks"] if task[1] == "Reserved"]
+            assert len(alternate_active) == 1, \
+                "Alternate profile must open its own reserved task"
+            assert self.current_assignee_profile().get("jcrUUID") == self.alternate_assignment_owner, \
+                "The alternate profile task must be acted on under that selected identity"
+            alternate_actor_requests = []
+            assignee_page.on(
+                "request",
+                lambda request: alternate_actor_requests.append(request.url)
+                if "/items/actions" in request.url and request.method in ("PUT", "POST") else None)
+            before_alternate_actor_check = self.snapshot(other_item)
+            self.action(assignee_page, "Verifica profilo collaudo")
+            assert len(alternate_actor_requests) == 1 \
+                and self.snapshot(other_item) == before_alternate_actor_check, \
+                "The alternate profile check must use its profile identity without changing the task"
+            alternate_action_requests = []
+            assignee_page.on(
+                "request",
+                lambda request: alternate_action_requests.append(request.url)
+                if "/items/actions" in request.url and request.method in ("PUT", "POST") else None)
+            self.action(assignee_page, "Riassegna collaudo")
+            assert len(alternate_action_requests) == 1, \
+                "The alternate profile's Client action must be submitted exactly once"
+            self.chart(assignee_page, other_item, "_review")
+            alternate_after = self.snapshot(other_item)
+            alternate_active_after = [task for task in alternate_after["tasks"]
+                                      if task[1] == "Reserved"]
+            assert len(alternate_active_after) == 1 \
+                and alternate_active_after[0][0] == alternate_active[0][0], \
+                "The alternate profile action must preserve its own active task"
+            assert [row.get("data", {}).get("titolo") for row in self.assigned_items()] \
+                == [other_item["marker"]], \
+                "The alternate profile must retain only its own active successor task"
+            assert peer_before[1] == self.snapshot(peers[1]), \
+                "A profile action changed an unrelated sentinel instance"
+            self.select_assignee_profile(assignee_page, self.assignment_owner)
+            assert self.current_assignee_profile().get("jcrUUID") == self.assignment_owner, \
+                "The profile switch test must restore the account's initial selected profile"
 
             self.report["checks"].append({
-                "clientTaskCompletionAfterReassignment": {
+                "clientTasksFollowSelectedProfile": {
                     "item": item["id"], "branch": item["branch"],
                     "taskBefore": active[0][0], "successorTask": successors[0][0],
-                    "assignedTaskCount": 1, "actionRequestCount": len(action_requests),
+                    "assignedTaskCount": len(markers), "actionRequestCount": len(action_requests),
                     "actionExecutedOnce": True,
                     "unassignedPeersUnchanged": [peer["id"] for peer in peers],
-                    "realReceivingProfile": True,
+                    "realRestrictedProfile": True,
+                    "alternateItem": other_item["id"],
+                    "profileIdentityActionCount": len(primary_actor_requests) + len(alternate_actor_requests),
+                    "alternateActionRequestCount": len(alternate_action_requests),
+                    "alternateActionExecutedOnce": True,
+                    "profileTasksSeparated": True,
+                    "sentinelTaskStayedAssignedToPrimaryProfile": peers[1]["id"],
+                    "realAccountWithMultipleEnabledProfiles": True,
                 },
                 "reassignedInProgressTask": {
                     "item": item["id"],
@@ -576,8 +752,10 @@ public class {self.rule_name} {{
             task_id, status, _kie_owner = active_tasks[0]
             # KIE's technical REST owner is not the SDK's persisted profile ID.
             # The SDK-only CHECK below verifies the app owner after restart.
-            expected_owner = (self.assignment_owner if item["branch"] in ("v1", "v2")
-                              else self.key[-24:])
+            default_owner = (self.assignment_owner if item["branch"] in ("v1", "v2")
+                             else self.key[-24:])
+            expected_owner = getattr(self, "assignment_owners", {}).get(
+                item["id"], default_owner)
             baseline = {**item, "task": task_id, "status": status,
                         "owner": expected_owner, "checkOwner": True, "node": expected_node}
             if status == "InProgress":
@@ -619,7 +797,9 @@ public class {self.rule_name} {{
     def manual_commands(self, page, target, others):
         if not getattr(self, "manual_oracle_installed", False):
             self.install_oracle()
-        expected_owner = getattr(self, "assignment_owner", self.key[-24:])
+        default_owner = (self.assignment_owner if target["branch"] in ("v1", "v2")
+                         else self.key[-24:])
+        expected_owner = getattr(self, "assignment_owners", {}).get(target["id"], default_owner)
         before = [self.snapshot(item) for item in others]
         self.action(page, "Riassegna collaudo")
         self.chart(page, target, "_review")
@@ -922,12 +1102,16 @@ public class {self.rule_name} {{
         self.chart(page, new, "_review")
         if self.args.restart_kie:
             self.restart_with_open_instances(page, sentinel)
+        if self.args.restart_kie or self.args.profile_switch:
             self.resume_task_as_assignee(page, new, [old, sentinel])
         self.open_item(page, old)
         self.manual_commands(page, old, [new, sentinel])
         if not self.args.restart_kie:
-            self.open_item(page, new)
-            self.manual_commands(page, new, [old, sentinel])
+            if self.args.profile_switch:
+                self.open_item(page, new)
+            else:
+                self.open_item(page, new)
+                self.manual_commands(page, new, [old, sentinel])
         if self.args.restart_kie:
             self.restart_after_manual_commands(page, sentinel)
             for item in (old, new):
@@ -966,6 +1150,8 @@ def main():
     parser.add_argument("--kie-url", default="http://127.0.0.1:18180/kie-server/services/rest/server")
     parser.add_argument("--restart-kie", action="store_true",
                         help="Restart only local KIE with V1/V2 open; never restore databases")
+    parser.add_argument("--profile-switch", action="store_true",
+                        help="Run the multi-profile Client task visibility and action checks without restarting KIE")
     parser.add_argument("--wildfly-home", type=Path, default=Path(__file__).resolve().parents[3] /
                         "sinergia-infra/linux/cache/wildfly-26.1.3.Final")
     parser.add_argument("--kie-controller", default="127.0.0.1:20090")
@@ -974,7 +1160,7 @@ def main():
                 "KIE_SERVER_USER", "KIE_SERVER_PASSWORD"):
         if not os.environ.get(key):
             parser.error("Missing environment variable: " + key)
-    if args.restart_kie:
+    if args.restart_kie or args.profile_switch:
         for key in ("SINERGIA_E2E_RESTRICTED_USER", "SINERGIA_E2E_RESTRICTED_PASSWORD"):
             if not os.environ.get(key):
                 parser.error("Missing environment variable: " + key)
@@ -988,7 +1174,7 @@ def main():
                 admin.on("dialog", lambda d: d.accept())
                 scenario.publish(admin)
                 scenario.fixtures()
-                if args.restart_kie:
+                if args.restart_kie or args.profile_switch:
                     scenario.resolve_test_assignee()
                 client = browser.new_page(viewport={"width": 1440, "height": 1000})
                 client.on("dialog", lambda d: d.accept())

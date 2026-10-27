@@ -20,7 +20,9 @@ class VersionFixtureTest(unittest.TestCase):
         restricted_anonymous.call.return_value = {"success": True, "accessToken": "restricted-token"}
         restricted_authenticated.call.return_value = [{
             "jcrUUID": "64b000000000000000000001", "enabled": True,
-            "current": True, "roleName": "backOffice"}]
+            "current": True, "roleName": "backOffice"},
+            {"jcrUUID": "64b000000000000000000003", "enabled": True,
+             "current": False, "roleName": "Reviewer"}]
         full_anonymous.call.return_value = {"success": True, "accessToken": "full-token"}
         full_authenticated.call.return_value = [{
             "jcrUUID": "64b000000000000000000002", "enabled": True,
@@ -36,6 +38,7 @@ class VersionFixtureTest(unittest.TestCase):
             runner.resolve_test_assignee()
 
         self.assertEqual("64b000000000000000000001", runner.assignment_owner)
+        self.assertEqual("64b000000000000000000003", runner.alternate_assignment_owner)
         self.assertEqual("64b000000000000000000002", runner.previous_assignment_owner)
         self.assertEqual("restricted-e2e", runner.assignee_username)
         self.assertEqual("full-e2e", runner.previous_profile_username)
@@ -51,6 +54,24 @@ class VersionFixtureTest(unittest.TestCase):
             "GET", "/ws-impl/auth/users/profiles",
             extra_headers={"x-username": "full-e2e", "x-tenant-id": "master"})
         self.assertEqual(4, api.call_count)
+        self.assertEqual(2, len(runner.assignee_profiles))
+        self.assertEqual("restricted-e2e", runner.assignee_username)
+        self.assertEqual("full-e2e", runner.previous_profile_username)
+
+    def test_restart_assignee_requires_two_enabled_profiles(self):
+        runner = object.__new__(VersionScenario)
+        runner.args = SimpleNamespace(engine_url="http://engine")
+        anonymous, authenticated = Mock(), Mock()
+        anonymous.call.return_value = {"success": True, "accessToken": "local-test-token"}
+        authenticated.call.return_value = [{
+            "jcrUUID": "64b000000000000000000001", "enabled": True,
+            "current": True, "roleName": "backOffice"}]
+        with patch.dict(os.environ, {
+                "SINERGIA_E2E_RESTRICTED_USER": "restricted-e2e",
+                "SINERGIA_E2E_RESTRICTED_PASSWORD": "not-a-real-password"}), \
+                patch("workflow_versions.Api", side_effect=[anonymous, authenticated]):
+            with self.assertRaisesRegex(AssertionError, "at least two enabled profiles"):
+                runner.resolve_test_assignee()
 
     def test_assigned_item_search_uses_clients_my_items_scope(self):
         runner = object.__new__(VersionScenario)
@@ -58,6 +79,7 @@ class VersionFixtureTest(unittest.TestCase):
         runner.assignee_username = "restricted-e2e"
         runner.assignment_owner = "64b000000000000000000001"
         runner.entity_name = "e2e-owned"
+        runner.current_assignee_profile = Mock(return_value={"jcrUUID": "profile-current"})
         runner.assignee_api.call.return_value = [{"data": {"titolo": "assigned"}}]
 
         self.assertEqual([{"data": {"titolo": "assigned"}}], runner.assigned_items())
@@ -67,7 +89,7 @@ class VersionFixtureTest(unittest.TestCase):
             {"entityList": ["e2e-owned"], "pageNumber": 0, "pageSize": 50,
              "filters": [], "searchType": "MY_ITEMS"},
             extra_headers={"x-username": "restricted-e2e", "x-tenant-id": "master",
-                           "x-profile-id": "64b000000000000000000001"})
+                           "x-profile-id": "profile-current"})
 
     def test_transfer_queue_deltas_preserve_unrelated_tasks_for_both_profiles(self):
         runner = object.__new__(VersionScenario)
@@ -159,11 +181,21 @@ class VersionFixtureTest(unittest.TestCase):
         runner.previous_assignment_owner = "64b000000000000000000002"
         runner.version_policies = {"container-v1": "policy-v1", "container-v2": "policy-v2"}
         runner.items = [{"id": "a" * 24}, {"id": "b" * 24}]
+        runner.assignment_owner = "c" * 24
+        runner.previous_assignment_owner = "2" * 24
+        runner.assignment_owners = {"a" * 24: "d" * 24, "b" * 24: "e" * 24}
+        runner.expected_action_profiles = {"a" * 24: "f" * 24, "b" * 24: "1" * 24}
         code = runner.fixture_rule()
         self.assertIn("sdk.assignTask(item,", code)
-        self.assertIn('"ASSIGN_PREVIOUS".equals(command)', code)
-        self.assertIn('"ASSIGN_PREVIOUS".equals(command) ? "64b000000000000000000002" : '
-                      '"64b000000000000000000001"', code)
+        self.assertIn('String owner = "ASSIGN_PREVIOUS".equals(command) ? '
+                      '"222222222222222222222222" : assignedOwner;', code)
+        self.assertIn('"aaaaaaaaaaaaaaaaaaaaaaaa".equals(item.getId().toHexString())', code)
+        self.assertIn('assignedOwner = "dddddddddddddddddddddddd"', code)
+        self.assertIn('assignedOwner = "eeeeeeeeeeeeeeeeeeeeeeee"', code)
+        self.assertIn('expectedActionProfile = "ffffffffffffffffffffffff"', code)
+        self.assertIn('expectedActionProfile = "111111111111111111111111"', code)
+        self.assertIn('"ACTOR".equals(command)', code)
+        self.assertIn('currentUserInfo.get("currentProfile")', code)
         self.assertIn('sdk.sendSignal(item, "e2e.manual"', code)
         self.assertIn('sdk.getItemById(', code)
         self.assertIn('getActualOwner()', code)
