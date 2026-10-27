@@ -262,15 +262,16 @@ usa gli stessi prerequisiti e gli stessi argomenti di connessione:</p>
 <pre><code class="language-bash">source sinergia-infra/linux/cache/replit-kie.env
 python sinergia-client-ui/tests/browser/workflow_versions.py
 </code></pre>
-<p>Per verificare anche la persistenza dopo un <strong>riavvio reale della JVM KIE</strong>:</p>
+<p>Per verificare anche la persistenza dopo <strong>due riavvii reali della JVM KIE</strong>:</p>
 <pre><code class="language-bash">source sinergia-infra/linux/cache/replit-kie.env
 python sinergia-client-ui/tests/browser/workflow_versions.py --restart-kie
 </code></pre>
 <p>Questa modalità interrompe brevemente <strong>tutto KIE</strong>, non soltanto i container
 del test: eseguirla in un ambiente di collaudo senza altre prove concorrenti.
 Usa <code>jboss-cli.sh</code> locale con <code>:shutdown(restart=true)</code>; il wrapper WildFly
-avvia una nuova JVM. Non riavvia il workflow infrastructure, non esegue script
-di inizializzazione o restore e non modifica i database. Percorsi e management
+avvia ogni volta una nuova JVM. Non riavvia il workflow infrastructure e non
+esegue script di inizializzazione o restore. Il test crea e rimuove soltanto le
+proprie risorse dedicate; non modifica dati estranei. Percorsi e management
 controller si possono indicare con <code>--wildfly-home</code> e <code>--kie-controller</code>
 (default Replit: porta <code>20090</code>, JDK11 accanto alla directory WildFly).</p>
 <p>Con V1, V2 e sentinella ancora in Revisione, assegna prima i task a un
@@ -282,9 +283,17 @@ istanza, task, proprietario applicativo e policy originali, senza riaprire
 prima i dettagli V1/V2 (che potrebbero riallineare i dati).
 Ripete quindi <code>assignTask</code>, con un proprietario sintetico <strong>diverso</strong>, e
 <code>sendSignal</code> su entrambe le versioni, mantenendo i controlli di isolamento
-sulla sentinella e sull'altra versione. Il <code>report.json</code> include le evidenze
-del riavvio e distingue i comandi eseguiti dopo di esso. La pulizia resta
-limitata alle risorse dedicate e conserva i controlli di proprietà dei container.
+sulla sentinella e sull'altra versione. Il segnale sostituisce il task di
+Revisione; il test riassegna anche il task successivo ancora attivo, così il
+nuovo proprietario può essere verificato dopo il secondo restart. Con
+<code>--restart-kie</code>, riavvia KIE prima delle conclusioni: confronta task attivi,
+proprietari, nodi e istanze prima/dopo; una regola SDK verifica inoltre task,
+stato, proprietario, nodo univoco e policy persistiti, senza riaprire prima
+V1/V2. Controlla anche che la sentinella sia ancora in Revisione, poi conclude
+entrambe le versioni e fa avanzare la sentinella. Il <code>report.json</code> conserva le
+evidenze di entrambi i riavvii.
+La pulizia resta limitata alle risorse dedicate e conserva i controlli di
+proprietà dei container.
 Questa prova riguarda comandi manuali: non dimostra la ripresa di timer o
 callback automatici.</p>
 <p>La sequenza verificata è:</p>
@@ -309,20 +318,28 @@ callback automatici.</p>
    usa e getta: non vengono creati né modificati account reali.</li>
 <li>Eseguire <strong>Segnale manuale collaudo</strong> (<code>sdk.sendSignal</code>), che invia
    <code>e2e.manual</code> alla sola istanza selezionata. Un evento boundary interrompe
-   Revisione e porta a Conferma approvazione. La regola rilegge direttamente
-   l'item persistito tramite SDK e verifica la policy della versione <strong>prima</strong>
-   che una lettura del Client possa riallineare e nascondere una scrittura errata.</li>
-<li>Ripetere riassegnazione e segnale sull'item V2, verificando policy e nodi V2.
+   Revisione e crea il task Conferma approvazione. Riassegnare anche questo
+   nuovo task con <strong>Riassegna collaudo</strong>; la regola SDK verifica il nuovo
+   proprietario e la policy della versione <strong>prima</strong> che una lettura del Client
+   possa riallineare e nascondere una scrittura errata.</li>
+<li>Ripetere riassegnazione, segnale e riassegnazione del task successivo
+   sull'item V2, verificando policy e nodi V2.
    Prima e dopo ciascun comando confrontare stato e nodi attivi KIE delle altre
    due istanze: il segnale ha lo stesso nome in entrambi i container e non deve
    propagarsi ad altre istanze, neppure alla sentinella nello stesso container.
    La regola confronta inoltre i riepiloghi workflow persistiti degli altri item
    prima e dopo ciascun comando, inclusi proprietario, nodo e policy.</li>
-<li>Concludere i due item sul ramo di approvazione e verificare che la sentinella
+ <li>Con <code>--restart-kie</code>, riavviare KIE una seconda volta dopo riassegnazione e
+    segnale su V1 e V2. Verificare il nuovo proprietario dei task successivi
+    ancora attivi, il nuovo nodo e la policy di ciascuna versione, le identità
+    delle istanze e la sentinella ancora in Revisione. Poi riaprire gli item
+    approvati e controllare il diagramma senza ripetere né il segnale né altri
+    avanzamenti.</li>
+ <li>Concludere i due item sul ramo di approvazione e verificare che la sentinella
    sia ancora in Revisione; far avanzare quest'ultima sul ramo di rifiuto usando
    <code>sdk.signal</code>. A ogni apertura di Stato si verifica l'immagine realmente
    caricata dal popup, non una preview preparata dal test.</li>
-<li>Confermare su KIE la conclusione di tutte le istanze e l'assenza di nodi
+ <li>Confermare su KIE la conclusione di tutte le istanze e l'assenza di nodi
    ancora attivi; eliminare gli item e ritirare entrambi i container.</li>
 </ol>
 <p>Il default dell'entità governa soltanto gli item nuovi. Per quelli esistenti,

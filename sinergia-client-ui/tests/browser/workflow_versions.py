@@ -70,6 +70,9 @@ class VersionScenario(Scenario):
         checks = ""
         baseline_checks = ""
         for item in getattr(self, "restart_baselines", []):
+            owner = "null" if item["owner"] is None else f'"{item["owner"]}"'
+            owner_check = (f"!java.util.Objects.equals({owner}, persisted.getTaskSummary().getActualOwner())"
+                           if item.get("checkOwner", True) else "false")
             baseline_checks += f"""
    {{
     Item persisted = sdk.getItemById("{item['id']}", item.getCollectionName(), parameters);
@@ -78,11 +81,13 @@ class VersionScenario(Scenario):
         !"{item['instance']}".equals(String.valueOf(persisted.getWorkflowInstanceId())) ||
         !"{item['task']}".equals(String.valueOf(persisted.getWorkflowTaskId())) ||
         persisted.getTaskSummary() == null ||
-        !"{self.key[-24:]}".equals(persisted.getTaskSummary().getActualOwner()) ||
+        !"{item['status']}".equals(persisted.getTaskSummary().getStatus()) ||
+        {owner_check} ||
         persisted.getTaskSummary().getZoonWorkflowNode() == null ||
+        !"{item['node']}".equals(persisted.getTaskSummary().getZoonWorkflowNode().getUniqueId()) ||
         !"{self.version_policies[item['container']]}".equals(
           persisted.getTaskSummary().getZoonWorkflowNode().getPolicyId().toHexString())) {{
-     throw new IllegalStateException("Restart changed persisted identity, task, owner or policy");
+      throw new IllegalStateException("Restart changed persisted identity, task, owner, node or policy");
     }}
    }}"""
         for container, policy in getattr(self, "version_policies", {}).items():
@@ -157,7 +162,7 @@ public class {self.rule_name} {{
         marker = self.key + branch
         page.get_by_label("Titolo collaudo", exact=True).fill(marker)
         item = {"branch": branch, "marker": marker, "id": None, "instance": None,
-                "container": self.container, "url": None}
+                "container": self.container, "url": None, "expectedNode": "_review"}
         self.items.append(item)
         self.journal()
         result = self.action(page, "Salva")
@@ -185,6 +190,8 @@ public class {self.rule_name} {{
             expected = prefix + node
             excluded = tuple(k for k in set(mapping) | set(NODES) if k != expected)
             self.check_chart(page, item, expected, excluded, completed, nodes=mapping)
+            if not completed:
+                item["expectedNode"] = expected
             svg = (self.output / f"{item['branch']}-{expected}.svg").read_text()
             from xml.etree import ElementTree as ET
             ids = {value for element in ET.fromstring(svg).iter()
@@ -276,7 +283,10 @@ public class {self.rule_name} {{
                 "Restart requires original process identities"
             active_tasks = [task for task in state["tasks"] if task[1] == "Reserved"]
             assert len(active_tasks) == 1, "Restart requires one reserved review task per item"
-            self.restart_baselines.append({**item, "task": active_tasks[0][0]})
+            task_id, status, owner = active_tasks[0]
+            self.restart_baselines.append({**item, "task": task_id, "status": status,
+                                           "owner": self.key[-24:], "checkOwner": True,
+                                           "node": item["expectedNode"]})
         self.install_oracle()
         # CHECK reads SDK persistence, not the Client detail/reconciliation path.
         self.open_item(page, sentinel)
@@ -296,20 +306,83 @@ public class {self.rule_name} {{
         self.install_oracle()
         self.journal()
 
+    def restart_after_manual_commands(self, page, sentinel):
+        """Restart after each post-signal successor task has a new active owner."""
+        before = [self.snapshot(item) for item in self.items]
+        self.restart_baselines = []
+        for item, state in zip(self.items, before):
+            assert state["state"] == 1 and state["container"] == item["container"], \
+                "Second restart requires original active instances"
+            assert state["process"] == self.key and state["instance"] == item["instance"], \
+                "Second restart requires original process identities"
+            active_tasks = [task for task in state["tasks"]
+                            if task[1] in ("Ready", "Reserved", "InProgress", "Suspended")]
+            assert len(active_tasks) == 1, "Second restart requires one active task per item"
+            active_nodes = [node for node, _instance in state["nodes"]]
+            expected_node = item.get("expectedNode")
+            assert expected_node and len(active_nodes) == 1, \
+                "Second restart requires exactly one active expected node"
+            task_id, status, _kie_owner = active_tasks[0]
+            # KIE's technical REST owner is not the SDK's persisted profile ID.
+            # The SDK-only CHECK below verifies the app owner after restart.
+            expected_owner = (self.assignment_owner if item["branch"] in ("v1", "v2")
+                              else self.key[-24:])
+            self.restart_baselines.append({**item, "task": task_id, "status": status,
+                                           "owner": expected_owner, "checkOwner": True,
+                                           "node": expected_node})
+
+        self.install_oracle()
+        # Read SDK persistence through the sentinel; don't reopen the signaled items.
+        self.open_item(page, sentinel)
+        self.action(page, "Verifica persistenza collaudo")
+        self.report["secondRestart"] = {"requested": True, "before": before, "completed": False}
+        self.journal()
+        evidence = KieRestart(self.args.wildfly_home, self.args.kie_controller).restart(
+            self.kie, list(dict.fromkeys(item["container"] for item in self.items)))
+        after = [self.snapshot(item) for item in self.items]
+        assert before == after, \
+            "Second KIE restart changed task ownership, node identity, active tasks or process state"
+        # A second SDK-only check confirms new owners and post-signal node policies survived.
+        self.action(page, "Verifica persistenza collaudo")
+        self.report["secondRestart"].update({
+            **evidence, "before": before, "after": after, "completed": True,
+            "persistedTaskOwnerNodeAndPolicyChecked": True,
+            "signaledVersions": [item["branch"] for item in self.items if item["branch"] in ("v1", "v2")],
+        })
+        self.journal()
+
     def manual_commands(self, page, target, others):
         if not getattr(self, "manual_oracle_installed", False):
             self.install_oracle()
+        expected_owner = getattr(self, "assignment_owner", self.key[-24:])
         before = [self.snapshot(item) for item in others]
         self.action(page, "Riassegna collaudo")
         self.chart(page, target, "_review")
+        assigned = [task for task in self.snapshot(target)["tasks"] if task[1] == "Reserved"]
+        assert len(assigned) == 1, "assignTask must leave one active review task"
         assert before == [self.snapshot(item) for item in others], "Assignment changed another instance"
         self.action(page, "Segnale manuale collaudo")
         self.chart(page, target, "_yes")
-        assert before == [self.snapshot(item) for item in others], "Manual signal changed another instance"
-        self.report["checks"].append({"manualCommands": ["assignTask", "sendSignal"],
+        # The interrupting signal replaces the review task. Assign its successor
+        # too, so the second restart can prove the new owner on a task still active.
+        self.action(page, "Riassegna collaudo")
+        self.chart(page, target, "_yes")
+        successor = [task for task in self.snapshot(target)["tasks"] if task[1] == "Reserved"]
+        assert len(successor) == 1 and successor[0][0] != assigned[0][0], \
+            "sendSignal must leave one newly assigned successor task"
+        assert before == [self.snapshot(item) for item in others], \
+            "Manual commands changed another instance"
+        self.report["checks"].append({"manualCommands": [
+                                          "assignTask", "sendSignal", "assignTask(successor)"],
                                       "item": target["id"], "isolatedFrom": [i["id"] for i in others],
                                       "afterKieRestart": bool(self.report.get("restart", {}).get("completed")),
-                                      "policyCheckedBeforeReadReconciliation": True})
+                                      "assignedOwnerInSdk": expected_owner,
+                                      "kieOwnerBeforeSignal": assigned[0][2],
+                                       "postSignalTaskId": successor[0][0],
+                                       "postSignalTaskStatus": successor[0][1],
+                                      "postSignalNode": target["expectedNode"],
+                                       "activeSuccessorOwnerChecked": True,
+                                       "policyCheckedBeforeReadReconciliation": True})
         self.journal()
 
     def open_item(self, page, item):
@@ -344,6 +417,15 @@ public class {self.rule_name} {{
         self.manual_commands(page, old, [new, sentinel])
         self.open_item(page, new)
         self.manual_commands(page, new, [old, sentinel])
+        if self.args.restart_kie:
+            self.restart_after_manual_commands(page, sentinel)
+            for item in (old, new):
+                self.open_item(page, item)
+                self.chart(page, item, "_yes")
+            self.open_item(page, sentinel)
+            self.chart(page, sentinel, "_review")
+            # Do not let the following action run on the sentinel.
+            self.open_item(page, new)
         self.action(page, "Concludi collaudo")
         self.chart(page, new, "_endYes", True)
         self.action(page, "Elimina")

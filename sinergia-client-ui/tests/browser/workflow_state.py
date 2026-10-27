@@ -268,11 +268,14 @@ class Scenario:
                     keep_open=False, already_open=False):
         nodes = nodes or self.nodes
         iid = item["instance"]
-        instance = until(lambda: self.instance(iid), "Missing real KIE instance")
+        expected_state = 2 if completed else 1
+        instance = until(
+            lambda: (current if (current := self.instance(iid)).get("process-instance-state") == expected_state
+                     else None),
+            "Wrong real instance state")
         assert instance["process-instance-id"] == iid
         assert instance["container-id"] == self.container
         assert instance["process-id"] == self.key
-        assert instance["process-instance-state"] == (2 if completed else 1), "Wrong real instance state"
         active = self.kie.call("GET", f"/queries/processes/instances/{iid}/nodes/instances?activeOnly=true")
         rows = [r for r in walk(active) if "node-id" in r]
         assert {r["node-id"] for r in rows} == (set() if completed else {node}), "KIE active nodes differ"

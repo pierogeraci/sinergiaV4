@@ -63,10 +63,14 @@ class RestartTest(unittest.TestCase):
     def scenario(self):
         runner = object.__new__(VersionScenario)
         runner.key, runner.rule_name = "e2eChart" + "a" * 31 + "b", "OwnedRule"
+        runner.assignment_owner = runner.key[-24:][::-1]
         runner.items = [
-            {"id": "item-v1", "instance": 10, "container": "v1"},
-            {"id": "sentinel", "instance": 11, "container": "v1"},
-            {"id": "item-v2", "instance": 12, "container": "v2"}]
+            {"id": "item-v1", "instance": 10, "container": "v1", "branch": "v1",
+             "expectedNode": "_review"},
+            {"id": "sentinel", "instance": 11, "container": "v1", "branch": "sentinel",
+             "expectedNode": "_review"},
+            {"id": "item-v2", "instance": 12, "container": "v2", "branch": "v2",
+             "expectedNode": "_review"}]
         runner.version_policies = {"v1": "policy-v1", "v2": "policy-v2"}
         runner.args = SimpleNamespace(wildfly_home=Path("/cache/wildfly"), kie_controller="local")
         runner.report = {"checks": []}
@@ -78,7 +82,7 @@ class RestartTest(unittest.TestCase):
     def snapshots(self, runner):
         return [{"state": 1, "container": item["container"], "process": runner.key,
                  "instance": item["instance"], "nodes": [("_review", 1)],
-                 "tasks": [(item["instance"] + 100, "Reserved", "technical-owner")]}
+                 "tasks": [(item["instance"] + 100, "Reserved", runner.key[-24:])]}
                 for item in runner.items]
 
     @patch("workflow_versions.KieRestart")
@@ -96,8 +100,89 @@ class RestartTest(unittest.TestCase):
         self.assertIn('if ("CHECK".equals(command))', code)
         for item in runner.items:
             self.assertIn(f'sdk.getItemById("{item["id"]}"', code)
-        self.assertIn("Restart changed persisted identity, task, owner or policy", code)
+        self.assertIn("Restart changed persisted identity, task, owner, node or policy", code)
         self.assertNotEqual(runner.key[-24:], runner.assignment_owner)
+
+    @patch("workflow_versions.KieRestart")
+    def test_second_restart_checks_signaled_tasks_and_keeps_sentinel_unchanged(self, restart):
+        runner = self.scenario()
+        states = self.snapshots(runner)
+        for index, node, owner in (
+                (0, "_yes", "new-owner-v1"),
+                (1, "_review", runner.key[-24:]),
+                (2, "_v2_yes", "new-owner-v2")):
+            states[index]["nodes"] = [(node, index + 1)]
+            states[index]["tasks"] = [(states[index]["instance"] + 200, "Reserved", owner)]
+            runner.items[index]["expectedNode"] = node
+        runner.snapshot = Mock(side_effect=states + states)
+        restart.return_value.restart.return_value = {
+            "currentJvmStart": 300, "previousJvmStart": 200, "databaseRestore": False}
+
+        runner.restart_after_manual_commands(Mock(), runner.items[1])
+
+        self.assertTrue(runner.report["secondRestart"]["completed"])
+        self.assertTrue(runner.report["secondRestart"]["persistedTaskOwnerNodeAndPolicyChecked"])
+        self.assertEqual(["v1", "v2"], runner.report["secondRestart"]["signaledVersions"])
+        self.assertEqual(states, runner.report["secondRestart"]["before"])
+        self.assertEqual(states, runner.report["secondRestart"]["after"])
+        restart.return_value.restart.assert_called_once_with(runner.kie, ["v1", "v2"])
+        self.assertEqual(
+            [runner.assignment_owner, runner.key[-24:], runner.assignment_owner],
+            [item["owner"] for item in runner.restart_baselines])
+        self.assertTrue(all(item["checkOwner"] for item in runner.restart_baselines))
+        code = runner.fixture_rule()
+        self.assertIn(f'java.util.Objects.equals("{runner.assignment_owner}"', code)
+        self.assertIn(f'java.util.Objects.equals("{runner.key[-24:]}"', code)
+        for node in ("_yes", "_v2_yes", "_review"):
+            self.assertIn(
+                f'!"{node}".equals(persisted.getTaskSummary().getZoonWorkflowNode().getUniqueId())',
+                code)
+
+    def test_manual_commands_assigns_the_active_successor_before_second_restart(self):
+        runner = self.scenario()
+        target, *others = runner.items
+        runner.chart = Mock(side_effect=lambda _page, item, node, completed=False:
+                            item.update(expectedNode=node))
+        unchanged = {"state": 1, "tasks": []}
+        runner.snapshot = Mock(side_effect=[
+            unchanged, unchanged,  # peers before either command
+            {"tasks": [(101, "Reserved", "kie-review-owner")]},  # review task
+            unchanged, unchanged,  # peers after initial assignment
+            {"tasks": [(202, "Reserved", "kie-successor-owner")]},  # new task
+            unchanged, unchanged,  # peers after signal and reassignment
+        ])
+
+        runner.manual_commands(Mock(), target, others)
+
+        self.assertEqual(
+            ["Riassegna collaudo", "Segnale manuale collaudo", "Riassegna collaudo"],
+            [call.args[1] for call in runner.action.call_args_list])
+        self.assertEqual(["_review", "_yes", "_yes"],
+                         [call.args[2] for call in runner.chart.call_args_list])
+        result = runner.report["checks"][-1]
+        self.assertEqual(["assignTask", "sendSignal", "assignTask(successor)"],
+                         result["manualCommands"])
+        self.assertEqual(202, result["postSignalTaskId"])
+        self.assertTrue(result["activeSuccessorOwnerChecked"])
+        self.assertEqual("_yes", result["postSignalNode"])
+
+    @patch("workflow_versions.KieRestart")
+    def test_second_restart_fails_if_a_signaled_task_or_node_changes(self, restart):
+        runner = self.scenario()
+        states = self.snapshots(runner)
+        for index, node in ((0, "_yes"), (1, "_review"), (2, "_v2_yes")):
+            states[index]["nodes"] = [(node, index + 1)]
+            runner.items[index]["expectedNode"] = node
+        changed = [dict(state) for state in states]
+        changed[0]["tasks"] = [(999, "Ready", None)]
+        runner.snapshot = Mock(side_effect=states + changed)
+        restart.return_value.restart.return_value = {}
+
+        with self.assertRaisesRegex(AssertionError, "Second KIE restart changed"):
+            runner.restart_after_manual_commands(Mock(), runner.items[1])
+
+        self.assertFalse(runner.report["secondRestart"]["completed"])
+        self.assertNotIn("after", runner.report["secondRestart"])
 
     @patch("workflow_versions.KieRestart")
     def test_changed_task_after_restart_fails_before_manual_signal(self, restart):
