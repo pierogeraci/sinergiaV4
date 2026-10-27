@@ -2,9 +2,12 @@ package it.csa.sinergia.engine.domain.service;
 
 import it.csa.sinergia.engine.application.inputport.*;
 import it.csa.sinergia.engine.application.outputport.EventHandler;
+import it.csa.sinergia.engine.application.outputport.BpmnContainerPort;
+import it.csa.sinergia.engine.application.outputport.WorkflowItemUsagePort;
 import it.csa.sinergia.engine.domain.event.RegisterSinergiaWorkflowEvent;
 import it.csa.sinergia.engine.domain.exception.BusinessRuleViolationException;
 import it.csa.sinergia.engine.domain.exception.ResourceNotFoundBusinessException;
+import it.csa.sinergia.engine.domain.exception.WorkflowInUseException;
 import it.csa.sinergia.engine.domain.model.*;
 import org.bson.types.ObjectId;
 import org.kie.server.api.model.definition.NodeDefinition;
@@ -22,13 +25,17 @@ public class WorkflowService implements WorkflowUseCase {
     private final Workflow2EntityUseCase workflow2EntityUseCase;
     private final Policy2WorkflowUseCase policy2WorkflowUseCase;
     private final EventHandler eventOutputPort;
+    private final BpmnContainerPort containers;
+    private final WorkflowItemUsagePort itemUsage;
 
-    public WorkflowService(SinergiaEntityUseCase sinergiaEntityUseCase, Workflow2EntityUseCase workflow2EntityUseCase, Policy2WorkflowUseCase policy2WorkflowUseCase, EventHandler eventOutputPort, SinergiaWorkflowUseCase zoonWorkflowUseCase) {
+    public WorkflowService(SinergiaEntityUseCase sinergiaEntityUseCase, Workflow2EntityUseCase workflow2EntityUseCase, Policy2WorkflowUseCase policy2WorkflowUseCase, EventHandler eventOutputPort, SinergiaWorkflowUseCase zoonWorkflowUseCase, BpmnContainerPort containers, WorkflowItemUsagePort itemUsage) {
         this.sinergiaEntityUseCase = sinergiaEntityUseCase;
         this.workflow2EntityUseCase = workflow2EntityUseCase;
         this.policy2WorkflowUseCase = policy2WorkflowUseCase;
         this.eventOutputPort = eventOutputPort;
         this.zoonWorkflowUseCase = zoonWorkflowUseCase;
+        this.containers = containers;
+        this.itemUsage = itemUsage;
     }
 
 
@@ -323,6 +330,7 @@ public class WorkflowService implements WorkflowUseCase {
             throw new BusinessRuleViolationException("Workflow name cannot be null or empty.", BUSINESS_RULE_VIOLATION_NAME_NULL_ERROR_CODE);
         }
         WorkflowVariables.validate(workflow.getDataBindings(), sinergiaEntityUseCase.findById(entityId, tenantId));
+        validateUniqueProcess(workflow, entityId, tenantId);
 
         if (workflow2EntityUseCase.findAll(tenantId).stream().anyMatch(workflow2Entity -> workflow2Entity.getWorkflowId().equals(workflow.getId()))) {
             throw new BusinessRuleViolationException("Workflow with ID " + workflow.getId() + " already exists.", BUSINESS_RULE_VIOLATION_ID_ALREADY_EXISTS_ERROR_CODE);
@@ -344,6 +352,8 @@ public class WorkflowService implements WorkflowUseCase {
             throw new BusinessRuleViolationException("Workflow name cannot be changed.", BUSINESS_RULE_VIOLATION_NAME_IMMUTABILITY_ERROR_CODE);
         }
         WorkflowVariables.validate(workflow.getDataBindings(), sinergiaEntityUseCase.findById(entityId, tenantId));
+        validateUniqueProcess(workflow, entityId, tenantId);
+        ensureUnused(existingWorkflow, sinergiaEntityUseCase.findById(entityId, tenantId), tenantId);
     }
 
     private void validateWorkflowForDeletion(ObjectId id, ObjectId entityId, String tenantId) {
@@ -351,12 +361,62 @@ public class WorkflowService implements WorkflowUseCase {
             throw new IllegalArgumentException(OBJECT_ID_NULL_ERROR_CODE);
         }
 
-        findByIdAndEntityId(id, entityId, tenantId);
+        SinergiaWorkflow workflow = findByIdAndEntityId(id, entityId, tenantId);
 
         SinergiaEntity entity = sinergiaEntityUseCase.findById(entityId, tenantId);
         if (entity.getDefaultWorkflowId() != null && entity.getDefaultWorkflowId().equals(id)) {
             throw new BusinessRuleViolationException("Cannot delete the default workflow for entity ID " + entityId, BUSINESS_RULE_VIOLATION_CANNOT_DELETE_DEFAULT_WORKFLOW_ERROR_CODE);
         }
+        ensureUnused(workflow, entity, tenantId);
+    }
+
+    private void validateUniqueProcess(SinergiaWorkflow workflow, ObjectId entityId, String tenantId) {
+        SinergiaProcess process = workflow.getProcess();
+        if (process == null || process.getContainer() == null || process.getContainer().isBlank()
+                || process.getJbpmId() == null || process.getJbpmId().isBlank()) {
+            throw new WorkflowInUseException("Selezionare un container e una definizione di processo.",
+                    "WORKFLOW_IDENTITY_REQUIRED");
+        }
+        List<SinergiaWorkflow> workflows = sinergiaEntityUseCase.findById(entityId, tenantId).getWorkflows();
+        if (workflows != null && workflows.stream().anyMatch(w -> w != null
+                && !java.util.Objects.equals(w.getId(), workflow.getId()) && w.getProcess() != null
+                && process.getContainer().equals(w.getProcess().getContainer())
+                && process.getJbpmId().equals(w.getProcess().getJbpmId()))) {
+            throw new WorkflowInUseException("Esiste già una configurazione per questo container e processo "
+                    + "nell'entità. Usare un container univoco per la nuova versione.",
+                    "WORKFLOW_PROCESS_ALREADY_CONFIGURED");
+        }
+    }
+
+    private void ensureUnused(SinergiaWorkflow workflow, SinergiaEntity entity, String tenantId) {
+        SinergiaProcess process = workflow.getProcess();
+        if (process == null || process.getContainer() == null || process.getContainer().isBlank()
+                || process.getJbpmId() == null || process.getJbpmId().isBlank()) {
+            throw usageUnavailable();
+        }
+        boolean used;
+        try {
+            used = itemUsage.hasOpenItems(tenantId, entity.getEntityName(),
+                    process.getContainer(), process.getJbpmId())
+                    || containers.countActiveInstances(tenantId, process.getContainer()) > 0;
+        } catch (RuntimeException ex) {
+            // Un errore di lettura non dimostra che il workflow sia inutilizzato.
+            throw usageUnavailable();
+        }
+        if (used) {
+            throw new WorkflowInUseException("Impossibile eliminare o sostituire il workflow: "
+                    + "esistono pratiche aperte o istanze attive/sospese nel suo container. "
+                    + "Il cambio del predefinito non sposta le pratiche esistenti. "
+                    + "Conservare questa configurazione fino alla loro chiusura; "
+                    + "per le nuove pratiche creare un workflow con un container distinto.",
+                    "WORKFLOW_IN_USE");
+        }
+    }
+
+    private WorkflowInUseException usageUnavailable() {
+        return new WorkflowInUseException("Impossibile verificare l'utilizzo del workflow. "
+                + "Nessuna modifica eseguita: riprovare quando i servizi sono disponibili.",
+                "WORKFLOW_USAGE_UNAVAILABLE");
     }
 
     @Override

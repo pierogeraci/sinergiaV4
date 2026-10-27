@@ -200,8 +200,10 @@ public class BeanConfig {
             Workflow2EntityUseCase workflow2EntityUseCase,
             Policy2WorkflowUseCase policy2WorkflowUseCase,
             EventHandler eventOutputPort,
-            SinergiaWorkflowUseCase zoonWorkflowUseCase) {
-        return new WorkflowService(sinergiaEntityUseCase, workflow2EntityUseCase, policy2WorkflowUseCase, eventOutputPort, zoonWorkflowUseCase);
+            SinergiaWorkflowUseCase zoonWorkflowUseCase,
+            it.csa.sinergia.engine.application.outputport.BpmnContainerPort containers,
+            it.csa.sinergia.engine.application.outputport.WorkflowItemUsagePort itemUsage) {
+        return new WorkflowService(sinergiaEntityUseCase, workflow2EntityUseCase, policy2WorkflowUseCase, eventOutputPort, zoonWorkflowUseCase, containers, itemUsage);
     }
 
     @Bean

@@ -26,3 +26,16 @@ supera la verifica di appartenenza della policy.
 **How to apply:** scegliere l'entità corrente dal contesto verificato dal server,
 mai dal payload, preservando la policy del nodo invece di ricadere sul nodo
 iniziale o sul nuovo workflow predefinito.
+
+Il salvataggio sostitutivo di un workflow resta bloccato finché sono aperte
+pratiche o istanze nel suo container, anche per modifiche apparentemente
+cosmetiche. Per una nuova versione usare un container distinto e cambiare solo
+il default; non migrare automaticamente gli item.
+
+**Why:** congelare la configurazione in uso evita di cambiare implicitamente
+nodi, policy o binding delle pratiche precedenti. La scelta è conservativa:
+nessuna istanza deve dipendere da una configurazione sostituita.
+
+**How to apply:** non introdurre eccezioni «solo etichetta» nel salvataggio
+sostitutivo senza separare prima gli aggiornamenti realmente non distruttivi.
+Un controllo non disponibile deve negare l'operazione, non autorizzarla.

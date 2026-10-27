@@ -5,6 +5,7 @@ import it.csa.sinergia.engine.domain.exception.BusinessRuleViolationException;
 import it.csa.sinergia.engine.domain.exception.ItemValidationException;
 import it.csa.sinergia.engine.domain.exception.ResourceNotFoundBusinessException;
 import it.csa.sinergia.engine.domain.exception.TechnicalException;
+import it.csa.sinergia.engine.domain.exception.WorkflowInUseException;
 import lombok.extern.slf4j.Slf4j;
 import org.codehaus.commons.compiler.CompileException;
 import org.springframework.http.HttpStatus;
@@ -25,6 +26,12 @@ import static it.csa.sinergia.engine.domain.exception.BusinessExceptionErrorCode
 @ControllerAdvice
 @Slf4j
 public class CommonExceptionHandler {
+
+    @ExceptionHandler(WorkflowInUseException.class)
+    public ResponseEntity<Map<String, String>> handleWorkflowInUse(WorkflowInUseException ex) {
+        return ResponseEntity.status("WORKFLOW_USAGE_UNAVAILABLE".equals(ex.getErrorCode()) ? 503 : 409)
+                .body(Map.of("code", ex.getErrorCode(), "message", ex.getMessage()));
+    }
 
     @ExceptionHandler(ResourceNotFoundBusinessException.class)
     public ResponseEntity<String> handleResourceNotFound(ResourceNotFoundBusinessException ex) {

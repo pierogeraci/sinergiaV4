@@ -9,6 +9,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import it.csa.sinergia.engine.application.inputport.SinergiaEntityUseCase;
 import it.csa.sinergia.engine.application.mapper.SinergiaEntityMapper;
 import it.csa.sinergia.engine.domain.service.SinergiaEntitySyncService;
+import it.csa.sinergia.engine.domain.service.WorkflowConfigurationIntegrity;
 import it.csa.sinergia.engine.domain.exception.BusinessRuleViolationException;
 import it.csa.sinergia.engine.domain.model.SinergiaEntity;
 import it.csa.sinergia.engine.domain.model.search.SearchCriteria;
@@ -100,6 +101,10 @@ public class SinergiaEntityController {
         String currentUser = securityUtils.getCurrentUserInfo().get("preferred_username").toString();
         String tenantId = securityUtils.getRealmNameFromToken();
 
+        SinergiaEntity persisted = sinergiaEntityUseCase.findById(id, tenantId);
+        WorkflowConfigurationIntegrity.requireUnchanged(persisted.getWorkflows(), sinergiaEntity.getWorkflows());
+        sinergiaEntity.setId(id);
+        sinergiaEntity.setWorkflows(persisted.getWorkflows());
         SinergiaEntityDTO updatedSinergiaEntityDTO = sinergiaEntityMapper.domainObj2InputRequestObj(sinergiaEntityUseCase.update(sinergiaEntity, tenantId, currentUser));
         return ResponseEntity.ok(updatedSinergiaEntityDTO);
     }

@@ -728,6 +728,11 @@
     }
   },
   "outcome": {
+    "WORKFLOW_IN_USE": "Cannot delete or replace the workflow: open records or active/suspended instances still use its container. Changing the default does not move existing records. Keep this configuration until they close; use a distinct container for a new workflow.",
+    "WORKFLOW_USAGE_UNAVAILABLE": "Workflow usage could not be checked. No changes were made: retry when the services are available.",
+    "WORKFLOW_PROCESS_ALREADY_CONFIGURED": "This entity already has a configuration for this container and process. Use a unique container for the new version.",
+    "WORKFLOW_IDENTITY_REQUIRED": "Select a container and process definition.",
+    "WORKFLOW_DEDICATED_ENDPOINT_REQUIRED": "Edit workflows from their own forms, where open-record usage is checked.",
     "LAYOUT_GRID_APPLY_PARTIAL": "On some devices the width does not fit in the row.",
     "LAYOUT_FIELD_OTHER_SECTION": "The field is already in another section (other device).",
     "LAYOUT_GRID_NO_SPACE": "There is not enough space in the target row.",

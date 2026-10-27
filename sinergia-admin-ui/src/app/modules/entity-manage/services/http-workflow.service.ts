@@ -5,6 +5,7 @@ import {catchError, map, Observable, tap, throwError} from 'rxjs';
 // services
 import {PathWorkflowService} from './path-workflow.service';
 import {SnackbarService} from '../../shared/components/widget-snackbar/services/snackbar.service';
+import {workflowError} from './workflow-error';
 
 // interfaces
 import {
@@ -37,7 +38,7 @@ export class HttpWorkflowService {
    * Generic HTTP error handling
    */
   private handleError(err: any): Observable<never> {
-    this._snackbarSrv.viewNotice('error', err?.error || 'INTERNAL_SERVER_ERROR');
+    this._snackbarSrv.viewNotice('error', workflowError(err));
     return throwError(() => err);
   }
 

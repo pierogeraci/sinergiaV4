@@ -176,7 +176,10 @@ public class KieBpmnContainerAdapter implements BpmnContainerPort {
     public long countActiveInstances(String tenantId, String containerId) {
         Long count = kie(tenantId).getServicesClient(QueryServicesClient.class)
                 .countProcessInstancesByContainerId(containerId, ACTIVE);
-        return count == null ? 0 : count;
+        if (count == null) {
+            throw new IllegalStateException("Il server KIE non ha restituito il conteggio delle istanze");
+        }
+        return count;
     }
 
     private KieServicesClient kie(String tenantId) {
