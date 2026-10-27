@@ -6,6 +6,7 @@ import { firstValueFrom } from 'rxjs';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { WidgetHeaderComponent } from '../shared/components/widget-header/widget-header.component';
 import { WidgetMainMenuComponent } from '../shared/components/widget-main-menu/widget-main-menu.component';
+import { WidgetFooterComponent } from '../shared/components/widget-footer/widget-footer.component';
 
 import { HttpBpmnProcessService } from './services/http-bpmn-process.service';
 import { SnackbarService } from '../shared/components/widget-snackbar/services/snackbar.service';
@@ -35,7 +36,10 @@ interface BpmnHostWindow extends Window {
 @Component({
   selector: 'app-bpmn-editor',
   standalone: true,
-  imports: [CommonModule, TranslateModule, MatSidenavModule, WidgetHeaderComponent, WidgetMainMenuComponent],
+  imports: [
+    CommonModule, TranslateModule, MatSidenavModule,
+    WidgetHeaderComponent, WidgetMainMenuComponent, WidgetFooterComponent
+  ],
   templateUrl: './bpmn-editor.component.html',
   styleUrl: './bpmn-editor.component.scss'
 })
