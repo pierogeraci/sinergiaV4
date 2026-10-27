@@ -352,6 +352,24 @@ public class {self.rule_name} {{
             "Task visibility does not match its new owner for the receiving profile"
         return former_after, new_after
 
+    @staticmethod
+    def assert_started_task_progress_preserved(before, after, task_id):
+        """Reassignment may change ownership, but must not restart or advance the task."""
+        for field in ("state", "container", "process", "instance", "nodes"):
+            assert before[field] == after[field], \
+                f"Reassignment changed the workflow {field}"
+        assert before["state"] == after["state"] == 1, \
+            "Reassignment changed the active process state"
+        before_task = [task for task in before["tasks"] if task[0] == task_id]
+        after_task = [task for task in after["tasks"] if task[0] == task_id]
+        assert len(before_task) == len(after_task) == 1, \
+            "Reassignment lost or duplicated the started task"
+        assert before_task[0][1] == after_task[0][1] == "InProgress", \
+            "Reassignment changed the started task's workflow status"
+        assert [(task[0], task[1]) for task in before["tasks"]] == [
+            (task[0], task[1]) for task in after["tasks"]], \
+            "Reassignment changed task identities or statuses"
+
     def login_restricted_client(self, page):
         page.goto(self.args.client_url)
         page.locator("sinergia-widget-login input").first.fill(self.assignee_username)
@@ -395,83 +413,104 @@ public class {self.rule_name} {{
             assert all(peer["marker"] not in markers for peer in peers), \
                 "An unassigned V1 or sentinel item appeared in the assignee's Client task list"
 
-            # Move the task through both real E2E profiles, then verify exact queue deltas.
+            # Start the exact reserved task, then transfer it while KIE reports InProgress.
+            self.kie.call(
+                "PUT", f"/containers/{item['container']}/tasks/{assigned[0][0]}/states/started", {})
+            before_transfer = self.snapshot(item)
+            started = [task for task in before_transfer["tasks"] if task[0] == assigned[0][0]]
+            assert len(started) == 1 and started[0][1] == "InProgress", \
+                "The reassignment fixture task must be InProgress before transfer"
+            assert before_transfer["instance"] == item["instance"] \
+                and before_transfer["container"] == item["container"] \
+                and before_transfer["process"] == self.key \
+                and before_transfer["state"] == 1, \
+                "Started fixture task has the wrong active process identity"
+
+            restricted_before = markers
             full_before = self.assigned_markers(self.assigned_items_for(
                 self.previous_profile_api, self.previous_profile_username,
                 self.previous_assignment_owner))
-            restricted_before = markers
             assert item["marker"] not in full_before, \
-                "The former profile already sees a task assigned to the restricted profile"
+                "The receiving profile already sees a task assigned to the restricted profile"
             self.open_item(admin_page, item)
             self.action(admin_page, "Riassegna al profilo precedente collaudo")
-            full_after_first, restricted_after_first = self.assert_assignment_transfer(
-                self.previous_profile_api, self.previous_profile_username, self.previous_assignment_owner,
+            after_transfer = self.snapshot(item)
+            self.assert_started_task_progress_preserved(
+                before_transfer, after_transfer, assigned[0][0])
+            restricted_after, full_after = self.assert_assignment_transfer(
                 self.assignee_api, self.assignee_username, self.assignment_owner,
-                item, full_before, restricted_before, assigned_to_former=True)
+                self.previous_profile_api, self.previous_profile_username, self.previous_assignment_owner,
+                item, restricted_before, full_before, assigned_to_former=False)
+
             self.login_previous_profile_client(former_page)
             expect(former_page.locator("sinergia-widget-todo-list")).to_be_visible(timeout=60000)
             expect(former_page.get_by_role("link", name=item["marker"], exact=True)).to_be_visible(
                 timeout=60000)
-            self.open_item(admin_page, item)
-            self.action(admin_page, "Riassegna collaudo")
-            full_after_final, restricted_after_final = self.assert_assignment_transfer(
-                self.previous_profile_api, self.previous_profile_username, self.previous_assignment_owner,
-                self.assignee_api, self.assignee_username, self.assignment_owner,
-                item, full_after_first, restricted_after_first, assigned_to_former=False)
-
-            former_page.reload()
-            expect(former_page.locator("sinergia-widget-todo-list")).to_be_visible(timeout=60000)
-            expect(former_page.get_by_role("link", name=item["marker"], exact=True)).to_have_count(0)
 
             assignee_page.reload()
             expect(assignee_page.locator("sinergia-widget-todo-list")).to_be_visible(timeout=60000)
-            expect(assignee_page.get_by_role("link", name=item["marker"], exact=True)).to_be_visible(timeout=60000)
-            assert item["marker"] not in full_after_final and item["marker"] in restricted_after_final
+            expect(assignee_page.get_by_role("link", name=item["marker"], exact=True)).to_have_count(0)
 
-            self.open_item(assignee_page, item)
+            former_page.reload()
+            expect(former_page.locator("sinergia-widget-todo-list")).to_be_visible(timeout=60000)
+            expect(former_page.get_by_role("link", name=item["marker"], exact=True)).to_be_visible(
+                timeout=60000)
+            assert item["marker"] not in restricted_after and item["marker"] in full_after
+
+            self.open_item(former_page, item)
             before_task = self.snapshot(item)
-            active = [task for task in before_task["tasks"] if task[1] == "Reserved"]
+            self.assert_started_task_progress_preserved(
+                before_transfer, before_task, assigned[0][0])
+            active = [task for task in before_task["tasks"] if task[1] == "InProgress"]
             assert len(active) == 1 and active[0][0] == assigned[0][0], \
-                "Client opened a different task than the one assigned"
+                "Client opened a different InProgress task than the one assigned"
             action_requests = []
-            assignee_page.on(
+            former_page.on(
                 "request",
                 lambda request: action_requests.append(request.url)
                 if "/items/actions" in request.url and request.method in ("PUT", "POST") else None)
-            self.action(assignee_page, "Segnale manuale collaudo")
+            self.action(former_page, "Segnale manuale collaudo")
             assert len(action_requests) == 1, \
-                "The assignee's Client must submit the workflow action exactly once"
-            self.chart(assignee_page, item, "_yes")
+                "The receiving profile's Client must submit the workflow action exactly once"
+            self.chart(former_page, item, "_yes")
             after_task = self.snapshot(item)
+            completed = [task for task in after_task["tasks"] if task[0] == active[0][0]]
+            assert len(completed) == 1 and completed[0][1] == "Completed", \
+                "The reassigned InProgress task must be completed exactly once"
             successors = [task for task in after_task["tasks"]
                           if task[1] in ("Ready", "Reserved", "InProgress", "Suspended")]
             assert len(successors) == 1 and successors[0][0] != active[0][0], \
-                "The Client action must complete the assigned task exactly once"
+                "Completing the reassigned task must leave exactly one successor"
             assert after_task["state"] == before_task["state"] == 1 \
                 and after_task["instance"] == before_task["instance"] \
                 and after_task["container"] == before_task["container"] \
                 and after_task["process"] == before_task["process"], \
-                "Assignee action changed the process identity or state"
+                "Receiving profile action changed the process identity or state"
             assert peer_before == [self.snapshot(peer) for peer in peers], \
-                "The assignee action changed an unassigned V1 or sentinel instance"
-            after_markers = [row.get("data", {}).get("titolo") for row in self.assigned_items()]
-            assert after_markers == [item["marker"]], \
-                "Client MY_ITEMS no longer resolves the assignee's active successor task"
+                "The receiving profile action changed an unassigned V1 or sentinel instance"
+            after_markers = self.assigned_markers(self.assigned_items_for(
+                self.previous_profile_api, self.previous_profile_username,
+                self.previous_assignment_owner))
+            assert item["marker"] in after_markers, \
+                "Client MY_ITEMS no longer resolves the receiving profile's active successor task"
 
             self.report["checks"].append({
-                "clientTaskResumeAfterRestart": {
+                "clientTaskCompletionAfterReassignment": {
                     "item": item["id"], "branch": item["branch"],
                     "taskBefore": active[0][0], "successorTask": successors[0][0],
                     "assignedTaskCount": 1, "actionRequestCount": len(action_requests),
                     "actionExecutedOnce": True,
                     "unassignedPeersUnchanged": [peer["id"] for peer in peers],
-                    "realRestrictedProfile": True,
+                    "realReceivingProfile": True,
                 },
-                "reassignedTaskVisibility": {
+                "reassignedInProgressTask": {
                     "item": item["id"],
-                    "formerProfilePreviouslySawTask": True,
-                    "formerNoLongerSeesAfterReload": True,
-                    "newProfileSeesAfterReload": True,
+                    "taskId": assigned[0][0],
+                    "statusBeforeAndAfterTransfer": "InProgress",
+                    "processStateBeforeAndAfterTransfer": 1,
+                    "formerProfileNoLongerSeesAfterReload": True,
+                    "receivingProfileSeesAfterReload": True,
+                    "completedExactlyOnce": True,
                     "unrelatedTasksPreserved": True,
                 }})
             self.journal()

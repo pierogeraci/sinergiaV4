@@ -92,6 +92,33 @@ class VersionFixtureTest(unittest.TestCase):
         self.assertEqual(["fixture-item", "unrelated-restricted"], restricted_after)
         self.assertEqual(4, runner.assigned_items_for.call_count)
 
+    def test_started_task_reassignment_preserves_identity_and_progress(self):
+        before = {
+            "state": 1, "container": "fixture-container", "process": "fixture-process",
+            "instance": 501, "nodes": [("_review", 7)],
+            "tasks": [(9001, "InProgress", "restricted-kie-owner"),
+                      (9000, "Completed", "system")],
+        }
+        after = {
+            **before,
+            "tasks": [(9001, "InProgress", "full-kie-owner"),
+                      (9000, "Completed", "system")],
+        }
+
+        VersionScenario.assert_started_task_progress_preserved(before, after, 9001)
+
+        for changed in (
+                {**after, "state": 2},
+                {**after, "nodes": [("_yes", 8)]},
+                {**after, "tasks": [(9001, "Reserved", "full-kie-owner"),
+                                    (9000, "Completed", "system")]},
+                {**after, "tasks": [(9002, "InProgress", "full-kie-owner"),
+                                    (9000, "Completed", "system")]}):
+            with self.subTest(changed=changed):
+                with self.assertRaises(AssertionError):
+                    VersionScenario.assert_started_task_progress_preserved(
+                        before, changed, 9001)
+
     def test_browser_assertion_does_not_leak_page_or_account_data(self):
         self.assertEqual("Browser expectation failed", safe_failure(AssertionError(
             'Locator expected to be visible\nAria snapshot:\nprivate account data')))
