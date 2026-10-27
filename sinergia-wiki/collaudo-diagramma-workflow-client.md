@@ -146,6 +146,36 @@ source sinergia-infra/linux/cache/replit-kie.env
 python sinergia-client-ui/tests/browser/workflow_versions.py
 ```
 
+Per verificare anche la persistenza dopo un **riavvio reale della JVM KIE**:
+
+```bash
+source sinergia-infra/linux/cache/replit-kie.env
+python sinergia-client-ui/tests/browser/workflow_versions.py --restart-kie
+```
+
+Questa modalità interrompe brevemente **tutto KIE**, non soltanto i container
+del test: eseguirla in un ambiente di collaudo senza altre prove concorrenti.
+Usa `jboss-cli.sh` locale con `:shutdown(restart=true)`; il wrapper WildFly
+avvia una nuova JVM. Non riavvia il workflow infrastructure, non esegue script
+di inizializzazione o restore e non modifica i database. Percorsi e management
+controller si possono indicare con `--wildfly-home` e `--kie-controller`
+(default Replit: porta `20090`, JDK11 accanto alla directory WildFly).
+
+Con V1, V2 e sentinella ancora in Revisione, assegna prima i task a un
+proprietario sintetico dedicato e registra identità, nodi, ID/stato/proprietario
+tecnico dei task KIE. Dopo il riavvio richiede uno start-time JVM maggiore,
+entrambi i container `STARTED` e snapshot KIE identici. Una regola SDK di sola
+verifica legge inoltre le tre persistenze, controllando container, processo,
+istanza, task, proprietario applicativo e policy originali, senza riaprire
+prima i dettagli V1/V2 (che potrebbero riallineare i dati).
+Ripete quindi `assignTask`, con un proprietario sintetico **diverso**, e
+`sendSignal` su entrambe le versioni, mantenendo i controlli di isolamento
+sulla sentinella e sull'altra versione. Il `report.json` include le evidenze
+del riavvio e distingue i comandi eseguiti dopo di esso. La pulizia resta
+limitata alle risorse dedicate e conserva i controlli di proprietà dei container.
+Questa prova riguarda comandi manuali: non dimostra la ripresa di timer o
+callback automatici.
+
 La sequenza verificata è:
 
 1. Creare e pubblicare dal designer la prima versione di un processo univoco,
@@ -219,8 +249,9 @@ versione e assenza di chiamate al motore quando la configurazione non è univoca
 I controlli Python verificano l'indipendenza dei nodi, il percorso del segnale
 manuale e la pulizia anche in caso di errore su una delle due versioni.
 
-Non sono inclusi riavvii di KIE, cancellazione della configurazione del primo
-workflow, migrazione di istanze, timer o segnali automatici.
+Il riavvio di KIE è incluso soltanto con `--restart-kie`. Restano esclusi
+cancellazione della configurazione del primo workflow, migrazione di istanze,
+timer o segnali automatici.
 ## Eventi asincroni: timer e segnale esterno
 
 `workflow_async.py` riusa autenticazione reale, designer, pubblicazione,

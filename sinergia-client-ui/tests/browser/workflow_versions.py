@@ -10,6 +10,7 @@ from playwright.sync_api import sync_playwright, expect
 
 from workflow_fixture import NODES, bpmn
 from workflow_state import Scenario, safe_failure, walk
+from workflow_restart import KieRestart
 from weakreferences import owned_record
 
 
@@ -59,13 +60,31 @@ class VersionScenario(Scenario):
     def fixture_actions(self):
         return super().fixture_actions() + (
             ("assign", "Riassegna collaudo", "Custom", "ASSIGN"),
-            ("manual", "Segnale manuale collaudo", "Custom", "MANUAL"))
+            ("manual", "Segnale manuale collaudo", "Custom", "MANUAL"),
+            ("check", "Verifica persistenza collaudo", "Custom", "CHECK"))
 
     def fixture_rule(self):
         # A synthetic assignee belongs only to these disposable items, never to a business account.
-        assignee = self.key[-24:]
+        assignee = getattr(self, "assignment_owner", self.key[-24:])
         peer_ids = ", ".join('"' + item["id"] + '"' for item in getattr(self, "items", []) if item.get("id"))
         checks = ""
+        baseline_checks = ""
+        for item in getattr(self, "restart_baselines", []):
+            baseline_checks += f"""
+   {{
+    Item persisted = sdk.getItemById("{item['id']}", item.getCollectionName(), parameters);
+    if (!"{item['container']}".equals(persisted.getContainerId()) ||
+        !"{self.key}".equals(persisted.getProcessId()) ||
+        !"{item['instance']}".equals(String.valueOf(persisted.getWorkflowInstanceId())) ||
+        !"{item['task']}".equals(String.valueOf(persisted.getWorkflowTaskId())) ||
+        persisted.getTaskSummary() == null ||
+        !"{self.key[-24:]}".equals(persisted.getTaskSummary().getActualOwner()) ||
+        persisted.getTaskSummary().getZoonWorkflowNode() == null ||
+        !"{self.version_policies[item['container']]}".equals(
+          persisted.getTaskSummary().getZoonWorkflowNode().getPolicyId().toHexString())) {{
+     throw new IllegalStateException("Restart changed persisted identity, task, owner or policy");
+    }}
+   }}"""
         for container, policy in getattr(self, "version_policies", {}).items():
             checks += f"""
    if ("{container}".equals(item.getContainerId()) &&
@@ -84,6 +103,10 @@ public class {self.rule_name} {{
   SinergiaSDK sdk = (SinergiaSDK) parameters.get("sinergiaSDK");
   Item item = (Item) ((List) parameters.get("itemList")).get(0);
   String command = ActionOutcomeContext.get();
+  if ("CHECK".equals(command)) {{
+   {baseline_checks}
+   return null;
+  }}
   Map peers = new java.util.LinkedHashMap();
   if ("ASSIGN".equals(command) || "MANUAL".equals(command)) {{
    String[] ids = new String[] {{{peer_ids}}};
@@ -221,19 +244,61 @@ public class {self.rule_name} {{
         """Read only; no item reconciliation that could hide a command's bad write."""
         instance = self.kie.call("GET", f"/containers/{item['container']}/processes/instances/{item['instance']}")
         active = self.kie.call("GET", f"/queries/processes/instances/{item['instance']}/nodes/instances?activeOnly=true")
+        tasks = self.kie.call("GET", f"/queries/tasks/instances/process/{item['instance']}")
         return {"state": instance["process-instance-state"],
                 "container": instance["container-id"], "process": instance["process-id"],
+                "instance": instance["process-instance-id"],
+                "tasks": sorted((r["task-id"], r["task-status"], r.get("task-actual-owner"))
+                                for r in walk(tasks) if "task-id" in r),
                 "nodes": sorted((r["node-id"], r["node-instance-id"])
                                 for r in walk(active) if "node-id" in r)}
 
+    def install_oracle(self):
+        updated_rule = self.api.call("PUT", f"/api/rule/{self.rule_id}", {
+            "id": self.rule_id, "name": self.rule_name, "code": self.fixture_rule(),
+            "language": "java", "usage": "ACTION"})
+        self.rule_id = updated_rule["id"]
+        self.manual_oracle_installed = True
+        self.journal()
+
+    def restart_with_open_instances(self, page, sentinel):
+        """Establish owners, restart only KIE, then inspect persistence before opening V1/V2."""
+        self.install_oracle()
+        for item in self.items:
+            self.open_item(page, item)
+            self.action(page, "Riassegna collaudo")
+        before = [self.snapshot(item) for item in self.items]
+        self.restart_baselines = []
+        for item, state in zip(self.items, before):
+            assert state["state"] == 1 and state["container"] == item["container"], \
+                "Restart requires original active instances"
+            assert state["process"] == self.key and state["instance"] == item["instance"], \
+                "Restart requires original process identities"
+            active_tasks = [task for task in state["tasks"] if task[1] == "Reserved"]
+            assert len(active_tasks) == 1, "Restart requires one reserved review task per item"
+            self.restart_baselines.append({**item, "task": active_tasks[0][0]})
+        self.install_oracle()
+        # CHECK reads SDK persistence, not the Client detail/reconciliation path.
+        self.open_item(page, sentinel)
+        self.action(page, "Verifica persistenza collaudo")
+        self.report["restart"] = {"requested": True, "before": before, "completed": False}
+        self.journal()
+        evidence = KieRestart(self.args.wildfly_home, self.args.kie_controller).restart(
+            self.kie, list(dict.fromkeys(item["container"] for item in self.items)))
+        after = [self.snapshot(item) for item in self.items]
+        assert before == after, "KIE restart changed original instances, nodes, tasks or owners"
+        # Do not reopen V1/V2 first: a read/reconciliation must not repair a failed persistence check.
+        self.action(page, "Verifica persistenza collaudo")
+        self.report["restart"].update(evidence, after=after, completed=True,
+                                      persistedPolicyAndOwnerChecked=True)
+        # Post-restart assignment must change the owner, not repeat an idempotent write.
+        self.assignment_owner = self.key[-24:][::-1]
+        self.install_oracle()
+        self.journal()
+
     def manual_commands(self, page, target, others):
         if not getattr(self, "manual_oracle_installed", False):
-            updated_rule = self.api.call("PUT", f"/api/rule/{self.rule_id}", {
-                "id": self.rule_id, "name": self.rule_name, "code": self.fixture_rule(),
-                "language": "java", "usage": "ACTION"})
-            self.rule_id = updated_rule["id"]
-            self.manual_oracle_installed = True
-            self.journal()
+            self.install_oracle()
         before = [self.snapshot(item) for item in others]
         self.action(page, "Riassegna collaudo")
         self.chart(page, target, "_review")
@@ -243,6 +308,7 @@ public class {self.rule_name} {{
         assert before == [self.snapshot(item) for item in others], "Manual signal changed another instance"
         self.report["checks"].append({"manualCommands": ["assignTask", "sendSignal"],
                                       "item": target["id"], "isolatedFrom": [i["id"] for i in others],
+                                      "afterKieRestart": bool(self.report.get("restart", {}).get("completed")),
                                       "policyCheckedBeforeReadReconciliation": True})
         self.journal()
 
@@ -272,6 +338,8 @@ public class {self.rule_name} {{
         new = self.create_item(page, "v2")
         assert new["instance"] != old["instance"], "New item reused the old instance"
         self.chart(page, new, "_review")
+        if self.args.restart_kie:
+            self.restart_with_open_instances(page, sentinel)
         self.open_item(page, old)
         self.manual_commands(page, old, [new, sentinel])
         self.open_item(page, new)
@@ -303,6 +371,11 @@ def main():
     parser.add_argument("--client-url", default="http://127.0.0.1:5000")
     parser.add_argument("--engine-url", default="http://127.0.0.1:8085")
     parser.add_argument("--kie-url", default="http://127.0.0.1:18180/kie-server/services/rest/server")
+    parser.add_argument("--restart-kie", action="store_true",
+                        help="Restart only local KIE with V1/V2 open; never restore databases")
+    parser.add_argument("--wildfly-home", type=Path, default=Path(__file__).resolve().parents[3] /
+                        "sinergia-infra/linux/cache/wildfly-26.1.3.Final")
+    parser.add_argument("--kie-controller", default="127.0.0.1:20090")
     args = parser.parse_args()
     for key in ("SINERGIA_E2E_FULL_USER", "SINERGIA_E2E_FULL_PASSWORD", "KIE_SERVER_USER", "KIE_SERVER_PASSWORD"):
         if not os.environ.get(key):

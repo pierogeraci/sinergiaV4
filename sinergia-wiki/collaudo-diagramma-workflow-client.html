@@ -114,7 +114,8 @@ HTML generato: aggiornare il Markdown e rigenerare entrambi i formati prima di p
 <li><a href="#condizioni-di-successo">Condizioni di successo</a></li>
 <li><a href="#risultati-e-pulizia">Risultati e pulizia</a></li>
 <li><a href="#prove-complementari">Prove complementari</a></li>
-<li><a href="#convivenza-di-due-pubblicazioni-con-istanze-aperte">Convivenza di due pubblicazioni con istanze aperte</a></li></ul></details>
+<li><a href="#convivenza-di-due-pubblicazioni-con-istanze-aperte">Convivenza di due pubblicazioni con istanze aperte</a></li>
+<li><a href="#eventi-asincroni-timer-e-segnale-esterno">Eventi asincroni: timer e segnale esterno</a></li></ul></details>
 <article><h1 id="collaudo-end-to-end-del-diagramma-workflow-nel-client">Collaudo end-to-end del diagramma workflow nel Client</h1>
 <p><a href="index.html">Indice</a> · <a href="workflow.html">Workflow</a> · <a href="prova-compatibilita-editor-bpmn.html">Compatibilità editor</a></p>
 <h2 id="obiettivo-e-perimetro">Obiettivo e perimetro</h2>
@@ -183,6 +184,8 @@ o in tracce di rete. Non passarle come argomenti della riga di comando.</p>
 <p>Dalla radice del repository, su Replit con il runtime KIE già configurato:</p>
 <pre><code class="language-bash">source sinergia-infra/linux/cache/replit-kie.env
 python sinergia-client-ui/tests/browser/workflow_state.py
+# Timer e segnale esterno, con popup lasciato aperto:
+python sinergia-client-ui/tests/browser/workflow_async.py
 </code></pre>
 <p>Gli indirizzi predefiniti sono Admin <code>http://127.0.0.1:5000/admin</code>, Client
 <code>http://127.0.0.1:5000</code>, engine <code>http://127.0.0.1:8085</code> e REST KIE
@@ -253,14 +256,37 @@ arresto del sistema o una terminazione forzata.</p>
 <li><code>sinergia-client-ui/tests/workflow-chart.regression.test.mjs</code>: regressioni
   del trasporto immagine nel componente Client.</li>
 </ul>
-<p>Questo scenario non copre timer, segnali asincroni, rami paralleli, migrazione di
-istanze o riavvio di KIE.</p>
 <h2 id="convivenza-di-due-pubblicazioni-con-istanze-aperte">Convivenza di due pubblicazioni con istanze aperte</h2>
 <p>Il collaudo complementare <code>sinergia-client-ui/tests/browser/workflow_versions.py</code>
 usa gli stessi prerequisiti e gli stessi argomenti di connessione:</p>
 <pre><code class="language-bash">source sinergia-infra/linux/cache/replit-kie.env
 python sinergia-client-ui/tests/browser/workflow_versions.py
 </code></pre>
+<p>Per verificare anche la persistenza dopo un <strong>riavvio reale della JVM KIE</strong>:</p>
+<pre><code class="language-bash">source sinergia-infra/linux/cache/replit-kie.env
+python sinergia-client-ui/tests/browser/workflow_versions.py --restart-kie
+</code></pre>
+<p>Questa modalità interrompe brevemente <strong>tutto KIE</strong>, non soltanto i container
+del test: eseguirla in un ambiente di collaudo senza altre prove concorrenti.
+Usa <code>jboss-cli.sh</code> locale con <code>:shutdown(restart=true)</code>; il wrapper WildFly
+avvia una nuova JVM. Non riavvia il workflow infrastructure, non esegue script
+di inizializzazione o restore e non modifica i database. Percorsi e management
+controller si possono indicare con <code>--wildfly-home</code> e <code>--kie-controller</code>
+(default Replit: porta <code>20090</code>, JDK11 accanto alla directory WildFly).</p>
+<p>Con V1, V2 e sentinella ancora in Revisione, assegna prima i task a un
+proprietario sintetico dedicato e registra identità, nodi, ID/stato/proprietario
+tecnico dei task KIE. Dopo il riavvio richiede uno start-time JVM maggiore,
+entrambi i container <code>STARTED</code> e snapshot KIE identici. Una regola SDK di sola
+verifica legge inoltre le tre persistenze, controllando container, processo,
+istanza, task, proprietario applicativo e policy originali, senza riaprire
+prima i dettagli V1/V2 (che potrebbero riallineare i dati).
+Ripete quindi <code>assignTask</code>, con un proprietario sintetico <strong>diverso</strong>, e
+<code>sendSignal</code> su entrambe le versioni, mantenendo i controlli di isolamento
+sulla sentinella e sull'altra versione. Il <code>report.json</code> include le evidenze
+del riavvio e distingue i comandi eseguiti dopo di esso. La pulizia resta
+limitata alle risorse dedicate e conserva i controlli di proprietà dei container.
+Questa prova riguarda comandi manuali: non dimostra la ripresa di timer o
+callback automatici.</p>
 <p>La sequenza verificata è:</p>
 <ol>
 <li>Creare e pubblicare dal designer la prima versione di un processo univoco,
@@ -328,8 +354,87 @@ ciascuna versione, payload scalare/vuoto, mancata selezione di un nodo dell'altr
 versione e assenza di chiamate al motore quando la configurazione non è univoca.
 I controlli Python verificano l'indipendenza dei nodi, il percorso del segnale
 manuale e la pulizia anche in caso di errore su una delle due versioni.</p>
-<p>Non sono inclusi riavvii di KIE, cancellazione della configurazione del primo
-workflow, migrazione di istanze, timer o segnali automatici.</p></article>
+<p>Il riavvio di KIE è incluso soltanto con <code>--restart-kie</code>. Restano esclusi
+cancellazione della configurazione del primo workflow, migrazione di istanze,
+timer o segnali automatici.</p>
+<h2 id="eventi-asincroni-timer-e-segnale-esterno">Eventi asincroni: timer e segnale esterno</h2>
+<p><code>workflow_async.py</code> riusa autenticazione reale, designer, pubblicazione,
+configurazione e pulizia dello scenario principale, ma crea un <strong>nuovo processo</strong>
+e un solo item dedicato:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Passo</th>
+<th>Evento reale</th>
+<th>Stato atteso nel Client e nel popup</th>
+<th>Nodi attivi KIE</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Creazione</td>
+<td>Salva nel Client</td>
+<td>Attesa timer</td>
+<td><code>_timer</code></td>
+</tr>
+<tr>
+<td>Avanzamento automatico</td>
+<td>Scadenza timer BPMN <code>PT40S</code></td>
+<td>Attesa segnale</td>
+<td><code>_signal</code></td>
+</tr>
+<tr>
+<td>Chiusura automatica</td>
+<td>Segnale REST KIE, indirizzato alla sola istanza creata</td>
+<td>Concluso automaticamente</td>
+<td>Nessuno, istanza in stato <code>2</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Il segnale ha un nome univoco per esecuzione e viene inviato a
+<code>/containers/{container}/processes/instances/{id}/signal/{nome}</code>: non è un
+broadcast, un'azione del Client o la chiamata SDK che completa un task umano.
+Il processo dichiara le variabili di correlazione item/collection/tenant usate
+dal listener reale del KJAR.</p>
+<p>Dopo il primo popup, la finestra rimane <strong>aperta</strong> durante entrambi gli eventi.
+Il test controlla anche l'etichetta Stato dietro il popup: non chiude e riapre la
+form, non ricarica la pagina e non intercetta risposte. Registra e rifiuta
+qualsiasi navigazione della pagina principale o richiesta di azione del Client
+fra il primo controllo e la conclusione. Un valore modificato nella form ma
+non salvato deve rimanere intatto dopo entrambi gli aggiornamenti.</p>
+<p>La prova iniziale senza aggiornamento periodico ha rilevato il difetto reale:
+KIE era già su <code>_signal</code>, mentre il Client mostrava ancora «Attesa timer».
+Il Client ora rilegge i dettagli ogni 5 secondi per aggiornare <strong>soltanto</strong>
+workflow e identificativi di istanza/task; non ricostruisce la form e non
+sostituisce i valori applicativi. Le risposte superate da navigazione, azioni o
+nuovi dettagli vengono scartate e le letture non si sovrappongono. Una lettura
+interrotta scade entro 15 secondi; gli errori non fermano i tentativi successivi.
+Il popup aperto rilegge il diagramma ogni 5 secondi, senza spinner a ogni
+aggiornamento; in caso di errore non mantiene visibile un'immagine obsoleta.
+Entrambi gli aggiornamenti si interrompono alla distruzione del componente.</p>
+<p>Per ogni stato, il report riporta etichetta, ID dell'istanza, stato del processo,
+insieme esatto dei nodi attivi KIE e marcature dell'immagine effettivamente
+caricata. Non basta che KIE contenga il nodo atteso fra altri nodi attivi.
+A conclusione anche l'insieme dei nodi KIE deve essere vuoto.
+Gli SVG e le schermate sono salvati nella stessa directory dei risultati dello
+scenario principale. La pulizia, anche dopo un fallimento, opera esclusivamente
+sugli identificativi e sul marcatore della nuova esecuzione.</p>
+<p><strong>Esito reale verificato il 27 ottobre 2026:</strong> nuovo processo pubblicato dal
+designer, istanza KIE <code>108</code>; <code>_timer</code> → <code>_signal</code> → <code>_end</code>, con etichette e
+diagramma concordi in tutti e tre i passaggi. Alla fine KIE riportava stato <code>2</code>
+e nessun nodo attivo. Popup sempre aperto, nessuna navigazione o azione Client
+fra le transizioni, valore non salvato conservato, item eliminato e container
+ritirato; nessun errore di pulizia. Il report locale è
+<code>generated-artifacts/workflow-state/e2eChart13fff7fc4e76499b8886b6290255997f/report.json</code>.
+Questo risultato riguarda l'ambiente di collaudo Replit, non una VM Rocky.</p>
+<p>I controlli rapidi comprendono la fixture asincrona, immagini ferme al timer o
+al segnale e, in <code>tests/workflow-chart.regression.test.mjs</code>, aggiornamento del
+popup aperto, conservazione dei valori non salvati, risposte tardive,
+non sovrapposizione delle richieste e ripresa dopo errore:</p>
+<pre><code class="language-bash">cd sinergia-client-ui
+node --test tests/workflow-chart.regression.test.mjs
+</code></pre>
+<p>Gli scenari non coprono rami paralleli, migrazione di istanze o riavvio di KIE.</p></article>
 <footer><a href="index.html">Indice del wiki</a> · Nessun servizio applicativo necessario per consultare questi documenti.</footer>
 </main></div>
 </body></html>
