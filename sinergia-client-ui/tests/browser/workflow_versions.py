@@ -525,23 +525,74 @@ public class {self.rule_name} {{
                                        "policyCheckedBeforeReadReconciliation": True})
         self.journal()
 
-    def complete_resumed_process(self, page, item):
-        """Complete the resumed InProgress task with one Client action."""
-        task_id = item.get("resumeTaskId")
-        assert task_id is not None, "No resumed task is recorded for this item"
+    @staticmethod
+    def assert_completed_snapshot(state, task_id):
+        matching = [task for task in state["tasks"] if task[0] == task_id]
+        assert state["state"] == 2, "The process is not completed"
+        assert len(matching) == 1 and matching[0][1] == "Completed", \
+            "The completed task is missing or duplicated"
+        assert not state["nodes"], "Completed process still has an active node"
+        return matching[0]
+
+    def complete_with_lost_response_retry(self, page, item):
+        """Drop only the successful first response, then retry from the same Client page."""
         before = self.snapshot(item)
-        current = [task for task in before["tasks"] if task[0] == task_id]
-        assert before["state"] == 1 and len(current) == 1 and current[0][1] == "InProgress", \
-            "Resumed task must still be InProgress before completion"
-        self.action(page, "Concludi collaudo")
-        after = self.snapshot(item)
-        completed = [task for task in after["tasks"] if task[0] == task_id]
-        assert after["state"] == 2 and len(completed) == 1 and completed[0][1] == "Completed", \
-            "The resumed process was not completed exactly once"
-        assert not after["nodes"], "Completed process still has an active node"
+        if item.get("resumeTaskId") is not None:
+            task_id = item["resumeTaskId"]
+            current = [task for task in before["tasks"] if task[0] == task_id]
+            assert before["state"] == 1 and len(current) == 1 and current[0][1] == "InProgress", \
+                "Resumed task must still be InProgress before completion"
+        else:
+            current = [task for task in before["tasks"]
+                       if task[1] in ("Ready", "Reserved", "InProgress", "Suspended")]
+            assert before["state"] == 1 and len(current) == 1, \
+                "Exactly one active task must exist before completion"
+            task_id = current[0][0]
+
+        dropped = {}
+
+        def drop_response_after_server_completion(route):
+            response = route.fetch()
+            dropped["status"] = response.status
+            dropped["state"] = self.snapshot(item)
+            route.abort("failed")
+
+        page.route("**/items/actions**", drop_response_after_server_completion)
+        try:
+            page.get_by_role("button", name="Azioni", exact=True).click()
+            with page.expect_request_failed(
+                    lambda request: "/items/actions" in request.url
+                    and request.method in ("PUT", "POST"), timeout=90000):
+                page.locator(".cdk-overlay-container").get_by_text(
+                    "Concludi collaudo", exact=True).click()
+            assert dropped.get("status") is not None and 200 <= dropped["status"] < 300, \
+                "The first completion request did not succeed on the server"
+            self.assert_completed_snapshot(dropped["state"], task_id)
+            after_lost_response = self.snapshot(item)
+            self.assert_completed_snapshot(after_lost_response, task_id)
+
+            # The same page still has the stale action available because its response was lost.
+            page.get_by_role("button", name="Azioni", exact=True).click()
+            with page.expect_response(lambda response: "/items/actions" in response.url
+                                      and response.request.method in ("PUT", "POST"),
+                                      timeout=90000) as retried:
+                page.locator(".cdk-overlay-container").get_by_text(
+                    "Concludi collaudo", exact=True).click()
+            page.wait_for_load_state("networkidle")
+            retry_status = retried.value.status
+            after_retry = self.snapshot(item)
+            self.assert_completed_snapshot(after_retry, task_id)
+            assert after_retry == after_lost_response, \
+                "Retry changed the completed process, tasks, owners or active nodes"
+        finally:
+            page.unroute("**/items/actions**", drop_response_after_server_completion)
+
         self.report["checks"].append({
-            "resumedProcessCompleted": {"item": item["id"], "taskId": task_id,
-                                        "completionActions": 1, "processState": after["state"]}})
+            "lostResponseRetry": {
+                "item": item["id"], "instance": item["instance"], "taskId": task_id,
+                "firstRequestAccepted": True, "firstResponseDropped": True,
+                "retryResponseStatus": retry_status, "processStillCompleted": True,
+                "taskStateUnchanged": True, "activeNodesAfterRetry": 0}})
         self.journal()
 
     def open_item(self, page, item):
@@ -593,10 +644,7 @@ public class {self.rule_name} {{
         new["deleted"] = True
         self.open_item(page, old)
         self.chart(page, old, "_yes")
-        if old.get("resumeTaskId") is not None:
-            self.complete_resumed_process(page, old)
-        else:
-            self.action(page, "Concludi collaudo")
+        self.complete_with_lost_response_retry(page, old)
         self.chart(page, old, "_endYes", True)
         self.action(page, "Elimina")
         old["deleted"] = True

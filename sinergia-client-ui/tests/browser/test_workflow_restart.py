@@ -182,19 +182,21 @@ class RestartTest(unittest.TestCase):
         self.assertTrue(result["activeSuccessorOwnerChecked"])
         self.assertEqual("_yes", result["postSignalNode"])
 
-    def test_resumed_process_is_completed_with_exactly_one_client_action(self):
-        runner = self.scenario()
-        item = runner.items[0]
-        item["resumeTaskId"] = 202
-        before = {"state": 1, "tasks": [(202, "InProgress", "kie-owner")], "nodes": [("_yes", 4)]}
-        after = {"state": 2, "tasks": [(202, "Completed", "kie-owner")], "nodes": []}
-        runner.snapshot = Mock(side_effect=[before, after])
+    def test_completion_snapshot_accepts_one_completed_task_without_active_nodes(self):
+        completed = {"state": 2, "tasks": [(202, "Completed", "synthetic-owner")], "nodes": []}
+        task = VersionScenario.assert_completed_snapshot(completed, 202)
+        self.assertEqual(202, task[0])
+        self.assertEqual("Completed", task[1])
 
-        runner.complete_resumed_process(Mock(), item)
-
-        runner.action.assert_called_once_with(unittest.mock.ANY, "Concludi collaudo")
-        self.assertEqual(1, runner.report["checks"][-1]["resumedProcessCompleted"]["completionActions"])
-        self.assertEqual(2, runner.report["checks"][-1]["resumedProcessCompleted"]["processState"])
+    def test_completion_oracle_rejects_duplicate_tasks_and_active_nodes(self):
+        duplicated = {"state": 2, "tasks": [(202, "Completed", "owner"),
+                                            (202, "Completed", "owner")], "nodes": []}
+        active_node = {"state": 2, "tasks": [(202, "Completed", "owner")],
+                       "nodes": [("_yes", 4)]}
+        with self.assertRaisesRegex(AssertionError, "missing or duplicated"):
+            VersionScenario.assert_completed_snapshot(duplicated, 202)
+        with self.assertRaisesRegex(AssertionError, "active node"):
+            VersionScenario.assert_completed_snapshot(active_node, 202)
 
     @patch("workflow_versions.KieRestart")
     def test_second_restart_fails_if_a_signaled_task_or_node_changes(self, restart):
