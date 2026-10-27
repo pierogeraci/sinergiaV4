@@ -202,6 +202,10 @@ class Scenario:
             "propertyName": "titolo", "labelIT": "Titolo collaudo", "labelEN": "Titolo collaudo",
             "type": "STRING", "widget": "textbox", "entityId": eid, "option": "NONE",
             "searchable": True, "sortable": True, "tableColumn": True, "title": True})
+        note_prop = self.api.call("POST", f"/api/sinergiaentity/{eid}/property", {
+            "propertyName": "notaCollaudo", "labelIT": "Nota collaudo", "labelEN": "Nota collaudo",
+            "type": "STRING", "widget": "textbox", "entityId": eid, "option": "NONE",
+            "searchable": False, "sortable": False, "tableColumn": False, "title": False})
         rule = self.api.call("POST", "/api/rule/", {
             "name": self.rule_name, "code": self.fixture_rule(), "language": "java", "usage": "ACTION"})
         self.rule_id = rule["id"]
@@ -212,11 +216,15 @@ class Scenario:
                 "name": name, "labelIT": label, "labelEN": label, "type": kind, "components": [],
                 "ruleId": self.rule_id if kind == "Custom" else None, "workflowOutcome": outcome,
                 "icon": "check_circle", "iconColor": "#194866"}))
-        component = {"id": prop["id"], "entityId": eid, "name": "titolo", "properties": True,
-                     "content": False, "structuredProperties": False}
+        components = [
+            {"id": prop["id"], "entityId": eid, "name": "titolo", "properties": True,
+             "content": False, "structuredProperties": False},
+            {"id": note_prop["id"], "entityId": eid, "name": "notaCollaudo", "properties": True,
+             "content": False, "structuredProperties": False},
+        ]
         permission = self.api.call("POST", f"/api/sinergiaentity/{eid}/permission", {
             "name": self.key + "Permission", "label": self.label, "entityId": eid,
-            "readableComponent": [component], "writableComponent": [component],
+            "readableComponent": components, "writableComponent": components,
             "addableComponent": [], "removableComponent": []})
         job = self.api.call("POST", f"/api/sinergiajob/{eid}/", {
             "jobName": self.key + "Job", "label": self.label, "permissions": [permission],
@@ -241,12 +249,18 @@ class Scenario:
         workflow = self.api.call("POST", f"/api/sinergiaworkflow/{eid}/workflow", {
             "name": self.key + "Workflow", "label": self.label, "entityId": eid,
             "process": {"jbpmId": self.key, "container": self.container, "nodes": workflow_nodes}})
-        cell = {"componentId": prop["id"], "componentName": "titolo", "row": 1,
-                "startingCol": 1, "endingCol": 6, "property": True, "content": False, "structProperty": False}
+        cells = [
+            {"componentId": prop["id"], "componentName": "titolo", "row": 1,
+             "startingCol": 1, "endingCol": 6, "property": True, "content": False,
+             "structProperty": False},
+            {"componentId": note_prop["id"], "componentName": "notaCollaudo", "row": 2,
+             "startingCol": 1, "endingCol": 6, "property": True, "content": False,
+             "structProperty": False},
+        ]
         layout = self.api.call("POST", f"/api/sinergialayout/{eid}/layout", {
             "name": self.key + "Layout", "entityId": eid, "accordions": [{
                 "name": "Dati", "labelIT": "Dati", "labelEN": "Dati", "row": 0,
-                "mobile": [cell], "tablet": [cell], "laptop": [cell]}]})
+                "mobile": cells, "tablet": cells, "laptop": cells}]})
         full = self.current_entity()
         full.update(defaultWorkflowId=workflow["id"], defaultLayoutId=layout["id"])
         self.api.call("PUT", f"/api/sinergiaentity/{self.entity_id}", full)

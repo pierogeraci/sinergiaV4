@@ -213,6 +213,9 @@ class RestartTest(unittest.TestCase):
         successor = runner.signal_with_lost_response_reload(page, item)
 
         self.assertEqual((202, "Ready", None), successor)
+        page.get_by_label.assert_called_once_with("Nota collaudo", exact=True)
+        page.get_by_label.return_value.fill.assert_called_once_with(
+            "saved-after-lost-response-v1")
         page.reload.assert_called_once_with()
         runner.open_item.assert_called_once_with(page, item)
         runner.chart.assert_called_once_with(page, item, "_yes")
@@ -222,7 +225,29 @@ class RestartTest(unittest.TestCase):
         check = runner.report["checks"][-1]["midProcessLostResponseReload"]
         self.assertTrue(check["firstResponseDropped"])
         self.assertTrue(check["reloadedAndReopened"])
+        self.assertEqual("notaCollaudo", check["submittedField"])
+        self.assertEqual("saved-after-lost-response-v1", check["submittedFieldValue"])
+        self.assertTrue(check["submittedFieldPersistedAfterReload"])
         self.assertTrue(check["clientChartMatchesKieAfterReload"])
+
+    def test_reopening_item_checks_the_submitted_field_value(self):
+        runner = object.__new__(VersionScenario)
+        runner.args = SimpleNamespace(client_url="http://client")
+        runner.select_catalog = Mock()
+        page = Mock()
+        item = {"marker": "stable-item-marker", "expectedNote": "saved-after-lost-response-v1"}
+        browser_expect = Mock()
+
+        with patch("workflow_versions.expect", browser_expect):
+            runner.open_item(page, item)
+
+        page.goto.assert_called_once_with("http://client")
+        runner.select_catalog.assert_called_once_with(page)
+        page.get_by_role.assert_called_once_with(
+            "link", name="stable-item-marker", exact=True)
+        self.assertEqual(
+            ["stable-item-marker", "saved-after-lost-response-v1"],
+            [call.args[0] for call in browser_expect.return_value.to_have_value.call_args_list])
 
     def test_completion_snapshot_accepts_one_completed_task_without_active_nodes(self):
         completed = {"state": 2, "tasks": [(202, "Completed", "synthetic-owner")], "nodes": []}

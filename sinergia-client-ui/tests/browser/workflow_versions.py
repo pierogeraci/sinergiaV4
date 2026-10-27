@@ -691,7 +691,7 @@ public class {self.rule_name} {{
         return active[0]
 
     def signal_with_lost_response_reload(self, page, item):
-        """Drop a successful non-terminal response, then reopen the persisted successor."""
+        """Drop a successful action response and reopen its persisted fields and successor."""
         before = self.snapshot(item)
         current = [task for task in before["tasks"]
                    if task[1] in ("Ready", "Reserved", "InProgress", "Suspended")]
@@ -702,6 +702,9 @@ public class {self.rule_name} {{
         assert len(before["nodes"]) == 1 and before["nodes"][0][0] == expected_review, \
             "The signal must start from the expected review node"
         task_id = current[0][0]
+        recovery_note = f"saved-after-lost-response-{item['branch']}"
+        note = page.get_by_label("Nota collaudo", exact=True)
+        note.fill(recovery_note)
         dropped = {}
 
         def drop_response_after_server_transition(route):
@@ -727,6 +730,7 @@ public class {self.rule_name} {{
                 after_lost_response, task_id, expected_successor, first_successor[0])
             assert after_lost_response == dropped["state"], \
                 "Workflow state changed after the successful action response was dropped"
+            item["expectedNote"] = recovery_note
 
         finally:
             page.unroute("**/items/actions**", drop_response_after_server_transition)
@@ -748,6 +752,8 @@ public class {self.rule_name} {{
                 "previousTaskId": task_id, "successorTaskId": successor[0],
                 "firstRequestAccepted": True, "firstResponseDropped": True,
                 "reloadedAndReopened": True, "activeTaskCountAfterReload": 1,
+                "submittedField": "notaCollaudo", "submittedFieldValue": recovery_note,
+                "submittedFieldPersistedAfterReload": True,
                 "activeNodeAfterReload": expected_successor,
                 "clientChartMatchesKieAfterReload": True}})
         self.journal()
@@ -891,6 +897,8 @@ public class {self.rule_name} {{
         self.select_catalog(page)
         page.get_by_role("link", name=item["marker"], exact=True).click()
         expect(page.get_by_label("Titolo collaudo", exact=True)).to_have_value(item["marker"])
+        if "expectedNote" in item:
+            expect(page.get_by_label("Nota collaudo", exact=True)).to_have_value(item["expectedNote"])
 
     def coexist(self, admin, page):
         page.goto(self.args.client_url)
