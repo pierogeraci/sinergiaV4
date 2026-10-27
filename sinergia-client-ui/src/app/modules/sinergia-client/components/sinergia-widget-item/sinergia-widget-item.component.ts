@@ -1238,7 +1238,28 @@ export class SinergiaWidgetItemComponent implements OnInit, OnDestroy {
           if (!!this.actionSelect) {
             this.actionSelect.writeValue(undefined);
           }
+          this.reloadItemAfterActionFailure();
       });
+  }
+
+  /**
+   * An action request can fail after the server has committed it (for example, if its
+   * response was lost). Discard the submitted form snapshot and reload authoritative
+   * item details, including current permissions and available actions.
+   */
+  private reloadItemAfterActionFailure(): void {
+    if (!this.item?.id || this.item.id === 'create_new') {
+      return;
+    }
+
+    const itemFormSubKey = 'item_' +
+      (this.item.details?.data?.jcrUUID ?? this.item.details?.data?.entityJcrName ?? '');
+    this._zItemSrv.unsubscribeItemForm(itemFormSubKey);
+    this._zStoreSrv.setAssetsState('consultation', false);
+    this._zStoreSrv.setItemState('entityName', this.item.config.name);
+    this.itemSync.item = false;
+    this._zStoreSrv.resetItemStore();
+    this._zStoreSrv.setItemState('id', this.item.id);
   }
 
   // ITEM ACTIONS ////////////////////////////////////////////////////////
@@ -1465,6 +1486,12 @@ export class SinergiaWidgetItemComponent implements OnInit, OnDestroy {
       }
     }
     return '';
+  }
+
+  /** The end-card status is authoritative even when the final node has a display label. */
+  isWorkflowCompleted(): boolean {
+    const status = this.item?.details?.data?.workflow?.[0]?.status;
+    return typeof status === 'string' && status.toLowerCase() === 'completed';
   }
 
   /** The item may exist without ever having started its configured default workflow. */

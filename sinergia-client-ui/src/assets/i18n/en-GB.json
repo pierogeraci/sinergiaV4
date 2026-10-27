@@ -133,6 +133,7 @@
   "sinergia-widget-item.header.state.label": "State",
   "sinergia-widget-item.header.state.not-started": "Workflow not started",
   "sinergia-widget-item.header.state.in-progress": "In progress",
+  "sinergia-widget-item.header.state.completed": "Completed",
   "sinergia-item-assets.new-asset.title": "Upload new Document",
    "sinergia-item-assets-document.new-asset.drag-drop-file": "Drag a file here or use the button.",
    "sinergia-item-notes-attachements.attach-file": "Attach file",

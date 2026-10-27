@@ -75,7 +75,8 @@ public class ItemDocumentMapper implements DomainObj2OutputObjMapper<Item, ItemD
             Map<String, Object> workflowMap = Map.of(
                     PROPERTY_WORKFLOW_PROPERTY_STATE, entity.getTaskSummary().getName() != null ? entity.getTaskSummary().getName() : "",
                     PROPERTY_INSTANCE_ID, entity.getTaskSummary().getProcessInstanceId(),
-                    PROPERTY_TASK_ID, entity.getTaskSummary().getTaskId()
+                    PROPERTY_TASK_ID, entity.getTaskSummary().getTaskId(),
+                    "status", entity.getTaskSummary().getStatus() != null ? entity.getTaskSummary().getStatus() : ""
             );
             responseData.put(PROPERTY_WORKFLOW, List.of(workflowMap));
         }

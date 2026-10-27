@@ -107,7 +107,9 @@
                               <ng-container *ngIf="hasWorkflowInstance(); else workflowNotStarted">
                                 <a class="mb-0 text-truncate" href="javascript:void(0)" (click)="showWorkflowChart()"
                                    [tabindex]="getHeaderStateTabIndex()">
-                                  {{getWorkflowState() || ('sinergia-widget-item.header.state.in-progress' | translate)}}
+                                  <span data-testid="workflow-state">{{isWorkflowCompleted()
+                                    ? ('sinergia-widget-item.header.state.completed' | translate)
+                                    : (getWorkflowState() || ('sinergia-widget-item.header.state.in-progress' | translate))}}</span>
                                 </a>
                               </ng-container>
                               <ng-template #workflowNotStarted>

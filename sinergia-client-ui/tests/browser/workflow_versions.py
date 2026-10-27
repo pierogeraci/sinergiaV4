@@ -901,6 +901,20 @@ public class {self.rule_name} {{
         return matching[0]
 
     @staticmethod
+    def assert_completed_client_state(page):
+        state = page.get_by_test_id("workflow-state")
+        expect(state).to_be_visible(timeout=30000)
+        expect(state).to_have_text("Completato", timeout=30000)
+        # Completed actions must no longer be offered from the stale Client snapshot.
+        actions_button = page.get_by_role("button", name="Azioni", exact=True)
+        if actions_button.count():
+            actions_button.click()
+            expect(page.locator(".cdk-overlay-container").get_by_role(
+                "option", name="Concludi collaudo", exact=True)).to_have_count(0)
+            page.keyboard.press("Escape")
+        expect(page.get_by_role("button", name="Concludi collaudo", exact=True)).to_have_count(0)
+
+    @staticmethod
     def assert_single_successor_snapshot(state, previous_task_id, expected_node,
                                          expected_task_id=None):
         active = [task for task in state["tasks"]
@@ -1057,7 +1071,7 @@ public class {self.rule_name} {{
         return successor
 
     def complete_with_lost_response_retry(self, page, item):
-        """Drop only the successful first response, then retry from the same Client page."""
+        """Drop the success response, verify Client recovery, then replay the same request."""
         before = self.snapshot(item)
         if item.get("resumeTaskId") is not None:
             task_id = item["resumeTaskId"]
@@ -1074,8 +1088,16 @@ public class {self.rule_name} {{
         dropped = {}
 
         def drop_response_after_server_completion(route):
+            request = route.request
             response = route.fetch()
             dropped["status"] = response.status
+            dropped["url"] = request.url
+            dropped["method"] = request.method
+            dropped["headers"] = {
+                key: value for key, value in request.all_headers().items()
+                if key not in ("host", "content-length", "connection")
+            }
+            dropped["body"] = request.post_data
             dropped["state"] = self.snapshot(item)
             route.abort("failed")
 
@@ -1092,20 +1114,24 @@ public class {self.rule_name} {{
             self.assert_completed_snapshot(dropped["state"], task_id)
             after_lost_response = self.snapshot(item)
             self.assert_completed_snapshot(after_lost_response, task_id)
+            self.assert_completed_client_state(page)
 
-            # The same page still has the stale action available because its response was lost.
-            page.get_by_role("button", name="Azioni", exact=True).click()
-            with page.expect_response(lambda response: "/items/actions" in response.url
-                                      and response.request.method in ("PUT", "POST"),
-                                      timeout=90000) as retried:
-                page.locator(".cdk-overlay-container").get_by_text(
-                    "Concludi collaudo", exact=True).click()
-            page.wait_for_load_state("networkidle")
-            retry_status = retried.value.status
+            # Replay the exact submitted action after KIE is complete. The Client has
+            # already refreshed and removed the stale action, so this is the server retry.
+            retried = page.request.fetch(
+                dropped["url"], method=dropped["method"], headers=dropped["headers"],
+                data=dropped["body"])
+            retry_status = retried.status
             after_retry = self.snapshot(item)
             self.assert_completed_snapshot(after_retry, task_id)
             assert after_retry == after_lost_response, \
                 "Retry changed the completed process, tasks, owners or active nodes"
+            self.assert_completed_client_state(page)
+
+            # Verify a fresh page load still renders the server's completed state and actions.
+            page.reload()
+            expect(page.get_by_label("Titolo collaudo", exact=True)).to_have_value(item["marker"])
+            self.assert_completed_client_state(page)
         finally:
             page.unroute("**/items/actions**", drop_response_after_server_completion)
 
@@ -1114,7 +1140,8 @@ public class {self.rule_name} {{
                 "item": item["id"], "instance": item["instance"], "taskId": task_id,
                 "firstRequestAccepted": True, "firstResponseDropped": True,
                 "retryResponseStatus": retry_status, "processStillCompleted": True,
-                "taskStateUnchanged": True, "activeNodesAfterRetry": 0}})
+                "taskStateUnchanged": True, "activeNodesAfterRetry": 0,
+                "clientRefreshedBeforeRetry": True}})
         self.journal()
 
     def open_item(self, page, item):

@@ -42,6 +42,23 @@ describe('SinergiaWidgetItemComponent', () => {
     expect(component.getWorkflowState()).toBe('Verifica');
   });
 
+  it('recognizes and labels a completed workflow separately from its final node', () => {
+    component.item = {details: {
+      data: {workflow: [{state: 'Fine approvata', instanceId: 42, status: 'Completed'}]},
+      workflowInstanceId: '42'
+    }} as any;
+    expect(component.isWorkflowCompleted()).toBeTrue();
+    expect(component.getWorkflowState()).toBe('Fine approvata');
+  });
+
+  it('does not treat an active workflow as completed', () => {
+    component.item = {details: {
+      data: {workflow: [{state: 'Verifica', instanceId: 42, status: 'Reserved'}]},
+      workflowInstanceId: '42'
+    }} as any;
+    expect(component.isWorkflowCompleted()).toBeFalse();
+  });
+
   it('does not treat invalid instance identifiers as started workflows', () => {
     for (const instanceId of [null, '', 'null', 0, -1, 'invalid']) {
       component.item = {details: {data: {workflow: [{instanceId}]}}} as any;
