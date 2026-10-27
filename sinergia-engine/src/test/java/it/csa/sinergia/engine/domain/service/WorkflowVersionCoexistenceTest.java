@@ -415,6 +415,123 @@ class WorkflowVersionCoexistenceTest {
         }
     }
 
+    @Test
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    void reconciliation_closes_each_tenant_with_its_own_end_policy_and_persists_local_outcome() {
+        String tenantA = "tenant-a";
+        String tenantB = "tenant-b";
+        String collection = "sharedEntityInstances";
+        String processId = "same-process";
+        Long processInstanceId = 42L;
+        ObjectId sharedItemId = new ObjectId("507f1f77bcf86cd799439011");
+        ObjectId entityIdA = new ObjectId();
+        ObjectId entityIdB = new ObjectId();
+        ObjectId endPolicyA = new ObjectId();
+        ObjectId endPolicyB = new ObjectId();
+        SinergiaEntity entityA = terminalTenantEntity("container-a", "_tenant_a_end", endPolicyA);
+        SinergiaEntity entityB = terminalTenantEntity("container-b", "_tenant_b_end", endPolicyB);
+        ItemDocument itemA = workflowItem(entityIdA, tenantA, "container-a", processId);
+        ItemDocument itemB = workflowItem(entityIdB, tenantB, "container-b", processId);
+
+        SinergiaEntityUseCase entities = mock(SinergiaEntityUseCase.class);
+        when(entities.getEntityNameById(entityIdA, tenantA)).thenReturn("sharedEntity");
+        when(entities.getEntityNameById(entityIdB, tenantB)).thenReturn("sharedEntity");
+        when(entities.findByNameLastVersion("sharedEntity", tenantA)).thenReturn(entityA);
+        when(entities.findByNameLastVersion("sharedEntity", tenantB)).thenReturn(entityB);
+
+        MongoDbOutputPort<ItemDocument> itemMongo = mock(MongoDbOutputPort.class);
+        when(itemMongo.findById(sharedItemId, tenantA, collection, ItemDocument.class)).thenReturn(Optional.of(itemA));
+        when(itemMongo.findById(sharedItemId, tenantB, collection, ItemDocument.class)).thenReturn(Optional.of(itemB));
+        MongoDbOutputPort<TaskSummaryDocument> taskMongo = mock(MongoDbOutputPort.class);
+
+        WorkflowEngineOutputPort kie = mock(WorkflowEngineOutputPort.class);
+        when(kie.isProcessInstanceCompleted("container-a", processInstanceId, tenantA)).thenReturn(true);
+        when(kie.isProcessInstanceAborted("container-a", processInstanceId, tenantA)).thenReturn(false);
+        when(kie.isProcessInstanceCompleted("container-b", processInstanceId, tenantB)).thenReturn(false);
+        when(kie.isProcessInstanceAborted("container-b", processInstanceId, tenantB)).thenReturn(true);
+        org.kie.server.api.model.instance.NodeInstance reachedEnd = mock(
+                org.kie.server.api.model.instance.NodeInstance.class);
+        when(reachedEnd.getName()).thenReturn("Tenant A End");
+        when(kie.findCompletedEndNodeInstance(processInstanceId, tenantA)).thenReturn(Optional.of(reachedEnd));
+        when(kie.findCompletedEndNodeInstance(processInstanceId, tenantB)).thenReturn(Optional.empty());
+        NodeDefinition endDefinitionA = new NodeDefinition();
+        endDefinitionA.setUniqueId("_tenant_a_end");
+        endDefinitionA.setName("Tenant A End");
+        when(kie.findCompletedEndNodeDefinition("container-a", processInstanceId, tenantA))
+                .thenReturn(Optional.of(endDefinitionA));
+
+        SinergiaWorkflowService workflowService = new SinergiaWorkflowService(
+                kie, taskMongo, itemMongo, new NodeDefinitionMapper(), new TaskSummaryMapper(),
+                new SinergiaNodeToDocumentMapper(), mock(BpmnProcessRepository.class));
+        ItemWorkflowReconciler reconciler = new ItemWorkflowReconciler(workflowService, entities, kie, itemMongo);
+
+        assertThat(reconciler.reconcileItem(sharedItemId, "sharedEntity", tenantA)).isTrue();
+        assertThat(reconciler.reconcileItem(sharedItemId, "sharedEntity", tenantB)).isTrue();
+
+        verify(kie).isProcessInstanceCompleted("container-a", processInstanceId, tenantA);
+        verify(kie).isProcessInstanceAborted("container-a", processInstanceId, tenantA);
+        verify(kie).isProcessInstanceCompleted("container-b", processInstanceId, tenantB);
+        verify(kie).isProcessInstanceAborted("container-b", processInstanceId, tenantB);
+        verify(kie).findCompletedEndNodeInstance(processInstanceId, tenantA);
+        verify(kie).findCompletedEndNodeInstance(processInstanceId, tenantB);
+        verify(kie).findCompletedEndNodeDefinition("container-a", processInstanceId, tenantA);
+        verify(kie, never()).findCompletedEndNodeDefinition(anyString(), anyLong(), eq(tenantB));
+
+        ArgumentCaptor<TaskSummaryDocument> savedSummaries = ArgumentCaptor.forClass(TaskSummaryDocument.class);
+        ArgumentCaptor<String> summaryDatabases = ArgumentCaptor.forClass(String.class);
+        verify(taskMongo, times(2)).save(savedSummaries.capture(), summaryDatabases.capture(), eq("TaskSummaryDocument"));
+        assertThat(summaryDatabases.getAllValues()).containsExactly(tenantA, tenantB);
+        assertThat(savedSummaries.getAllValues()).extracting(TaskSummaryDocument::getTenantId)
+                .containsExactly(tenantA, tenantB);
+        assertThat(savedSummaries.getAllValues()).extracting(TaskSummaryDocument::getStatus)
+                .containsExactly("Completed", "Aborted");
+        assertThat(savedSummaries.getAllValues()).extracting(TaskSummaryDocument::getName)
+                .containsExactly("Tenant A End", "Process Aborted");
+        assertThat(savedSummaries.getAllValues()).extracting(TaskSummaryDocument::getZoonWorkflowNode)
+                .extracting(SinergiaNodeDocument::getPolicyId)
+                .containsExactly(endPolicyA, endPolicyB);
+        assertThat(savedSummaries.getAllValues()).extracting(TaskSummaryDocument::getZoonWorkflowNode)
+                .extracting(SinergiaNodeDocument::getUniqueId)
+                .containsExactly("_tenant_a_end", null);
+
+        ArgumentCaptor<String> updatedFields = ArgumentCaptor.forClass(String.class);
+        ArgumentCaptor<Object> updatedValues = ArgumentCaptor.forClass(Object.class);
+        ArgumentCaptor<String> itemDatabases = ArgumentCaptor.forClass(String.class);
+        ArgumentCaptor<String> actors = ArgumentCaptor.forClass(String.class);
+        verify(itemMongo, times(4)).replaceFieldValue(eq(sharedItemId), updatedFields.capture(),
+                updatedValues.capture(), isNull(), isNull(), itemDatabases.capture(), eq(collection), actors.capture());
+        assertThat(updatedFields.getAllValues()).containsExactly(
+                "taskSummary", "data.workflowOutcome", "taskSummary", "data.workflowOutcome");
+        assertThat(itemDatabases.getAllValues()).containsExactly(tenantA, tenantA, tenantB, tenantB);
+        assertThat(actors.getAllValues()).containsExactly(
+                "owner-tenant-a", "owner-tenant-a", "owner-tenant-b", "owner-tenant-b");
+        assertThat(updatedValues.getAllValues().get(1)).isEqualTo("Tenant A End");
+        assertThat(updatedValues.getAllValues().get(3)).isEqualTo("Aborted");
+    }
+
+    private static SinergiaEntity terminalTenantEntity(String container, String endNodeId, ObjectId endPolicy) {
+        SinergiaNode task = new SinergiaNode();
+        task.setUniqueId("_review");
+        task.setType("HumanTaskNode");
+        task.setPolicyId(new ObjectId());
+        SinergiaNode end = new SinergiaNode();
+        end.setUniqueId(endNodeId);
+        end.setType("EndNode");
+        end.setPolicyId(endPolicy);
+        end.setPolicyName("policy-" + endNodeId);
+        SinergiaProcess process = new SinergiaProcess();
+        process.setContainer(container);
+        process.setJbpmId("same-process");
+        process.setNodes(List.of(task, end));
+        SinergiaWorkflow workflow = new SinergiaWorkflow();
+        workflow.setId(new ObjectId());
+        workflow.setProcess(process);
+        SinergiaEntity entity = new SinergiaEntity();
+        entity.setEntityName("sharedEntity");
+        entity.setWorkflows(new ArrayList<>(List.of(workflow)));
+        return entity;
+    }
+
     private static SinergiaEntity tenantWorkflowEntity(String container, String nodeId, ObjectId policyId) {
         SinergiaNode node = new SinergiaNode();
         node.setUniqueId(nodeId);
