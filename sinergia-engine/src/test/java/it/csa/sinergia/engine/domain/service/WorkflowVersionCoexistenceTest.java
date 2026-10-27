@@ -23,6 +23,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
@@ -401,5 +403,117 @@ class WorkflowVersionCoexistenceTest {
         when(task.getStatus()).thenReturn("Ready");
         when(task.getActualOwner()).thenReturn("owner-" + (container.endsWith("a") ? "tenant-a" : "tenant-b"));
         return task;
+    }
+
+    @Test
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    void simultaneous_callbacks_with_colliding_ids_keep_each_tenant_item_and_policy_isolated() throws Exception {
+        String tenantA = "tenant-a";
+        String tenantB = "tenant-b";
+        String collection = "sharedEntityInstances";
+        String processId = "same-process";
+        String container = "shared-container";
+        Long processInstanceId = 42L;
+        Long taskId = 18L;
+        ObjectId sharedItemId = new ObjectId("507f1f77bcf86cd799439011");
+        ObjectId entityIdA = new ObjectId();
+        ObjectId entityIdB = new ObjectId();
+        ObjectId policyA = new ObjectId();
+        ObjectId policyB = new ObjectId();
+        SinergiaEntity entityA = tenantWorkflowEntity(container, "_tenant_a_review", policyA);
+        SinergiaEntity entityB = tenantWorkflowEntity(container, "_tenant_b_review", policyB);
+        ItemDocument itemA = workflowItem(entityIdA, tenantA, container, processId);
+        ItemDocument itemB = workflowItem(entityIdB, tenantB, container, processId);
+
+        SinergiaEntityUseCase entities = mock(SinergiaEntityUseCase.class);
+        when(entities.getEntityNameById(entityIdA, tenantA)).thenReturn("sharedEntity");
+        when(entities.getEntityNameById(entityIdB, tenantB)).thenReturn("sharedEntity");
+        when(entities.findByNameLastVersion("sharedEntity", tenantA)).thenReturn(entityA);
+        when(entities.findByNameLastVersion("sharedEntity", tenantB)).thenReturn(entityB);
+
+        MongoDbOutputPort<ItemDocument> itemMongo = mock(MongoDbOutputPort.class);
+        when(itemMongo.findById(sharedItemId, tenantA, collection, ItemDocument.class)).thenReturn(Optional.of(itemA));
+        when(itemMongo.findById(sharedItemId, tenantB, collection, ItemDocument.class)).thenReturn(Optional.of(itemB));
+        MongoDbOutputPort<TaskSummaryDocument> taskMongo = mock(MongoDbOutputPort.class);
+
+        WorkflowEngineOutputPort kie = mock(WorkflowEngineOutputPort.class);
+        when(kie.getProcessVariables(processInstanceId, tenantA)).thenReturn(callbackVariables(sharedItemId, tenantA, collection));
+        when(kie.getProcessVariables(processInstanceId, tenantB)).thenReturn(callbackVariables(sharedItemId, tenantB, collection));
+        TaskSummary taskA = activeTask(taskId, container, processId, processInstanceId);
+        TaskSummary taskB = activeTask(taskId, container, processId, processInstanceId);
+        when(kie.findActiveTasks(processInstanceId, tenantA)).thenReturn(List.of(taskA));
+        when(kie.findActiveTasks(processInstanceId, tenantB)).thenReturn(List.of(taskB));
+        NodeDefinition definitionA = new NodeDefinition();
+        definitionA.setUniqueId("_tenant_a_review");
+        NodeDefinition definitionB = new NodeDefinition();
+        definitionB.setUniqueId("_tenant_b_review");
+        when(kie.findNodeDefinitionByTaskId(taskId, tenantA)).thenReturn(Optional.of(definitionA));
+        when(kie.findNodeDefinitionByTaskId(taskId, tenantB)).thenReturn(Optional.of(definitionB));
+
+        SinergiaWorkflowService workflowService = new SinergiaWorkflowService(
+                kie, taskMongo, itemMongo, new NodeDefinitionMapper(), new TaskSummaryMapper(),
+                new SinergiaNodeToDocumentMapper(), mock(BpmnProcessRepository.class));
+        ItemWorkflowReconciler reconciler = new ItemWorkflowReconciler(workflowService, entities, kie, itemMongo);
+
+        var executor = Executors.newFixedThreadPool(2);
+        try {
+            var callbackA = executor.submit(() -> reconciler.reconcileFromEvent(tenantA, container, processInstanceId));
+            var callbackB = executor.submit(() -> reconciler.reconcileFromEvent(tenantB, container, processInstanceId));
+            assertThat(callbackA.get(10, TimeUnit.SECONDS)).isTrue();
+            assertThat(callbackB.get(10, TimeUnit.SECONDS)).isTrue();
+        } finally {
+            executor.shutdownNow();
+        }
+
+        when(kie.getProcessVariables(processInstanceId, tenantA))
+                .thenReturn(callbackVariables(sharedItemId, tenantB, collection));
+        assertThat(reconciler.reconcileFromEvent(tenantA, container, processInstanceId)).isFalse();
+        when(kie.getProcessVariables(processInstanceId, tenantA)).thenReturn(Map.of(
+                WorkflowVariables.ITEM_ID, sharedItemId.toHexString(),
+                WorkflowVariables.COLLECTION, collection));
+        assertThat(reconciler.reconcileFromEvent(tenantA, container, processInstanceId)).isFalse();
+
+        verify(itemMongo, times(3)).findById(sharedItemId, tenantA, collection, ItemDocument.class);
+        verify(itemMongo, times(3)).findById(sharedItemId, tenantB, collection, ItemDocument.class);
+        verify(entities).findByNameLastVersion("sharedEntity", tenantA);
+        verify(entities).findByNameLastVersion("sharedEntity", tenantB);
+        verify(kie, times(3)).getProcessVariables(processInstanceId, tenantA);
+        verify(kie).getProcessVariables(processInstanceId, tenantB);
+        verify(kie).findActiveTasks(processInstanceId, tenantA);
+        verify(kie).findActiveTasks(processInstanceId, tenantB);
+        verify(kie).findNodeDefinitionByTaskId(taskId, tenantA);
+        verify(kie).findNodeDefinitionByTaskId(taskId, tenantB);
+
+        ArgumentCaptor<TaskSummaryDocument> savedSummaries = ArgumentCaptor.forClass(TaskSummaryDocument.class);
+        ArgumentCaptor<String> summaryTenants = ArgumentCaptor.forClass(String.class);
+        verify(taskMongo, times(2)).save(savedSummaries.capture(), summaryTenants.capture(), anyString());
+        assertThat(summaryTenants.getAllValues()).containsExactlyInAnyOrder(tenantA, tenantB);
+        assertThat(savedSummaries.getAllValues()).extracting(TaskSummaryDocument::getTenantId)
+                .containsExactlyInAnyOrder(tenantA, tenantB);
+        assertThat(savedSummaries.getAllValues()).extracting(TaskSummaryDocument::getContainerId)
+                .containsOnly(container);
+        assertThat(savedSummaries.getAllValues()).extracting(TaskSummaryDocument::getProcessId)
+                .containsOnly(processId);
+        assertThat(savedSummaries.getAllValues()).extracting(TaskSummaryDocument::getZoonWorkflowNode)
+                .extracting(SinergiaNodeDocument::getUniqueId)
+                .containsExactlyInAnyOrder("_tenant_a_review", "_tenant_b_review");
+        assertThat(savedSummaries.getAllValues()).extracting(TaskSummaryDocument::getZoonWorkflowNode)
+                .extracting(SinergiaNodeDocument::getPolicyId)
+                .containsExactlyInAnyOrder(policyA, policyB);
+
+        verify(itemMongo).replaceFieldValue(eq(sharedItemId), eq("taskSummary"),
+                argThat(value -> tenantA.equals(((TaskSummaryDocument) value).getTenantId())
+                        && policyA.equals(((TaskSummaryDocument) value).getZoonWorkflowNode().getPolicyId())),
+                isNull(), isNull(), eq(tenantA), eq(collection), eq("owner-tenant-a"));
+        verify(itemMongo).replaceFieldValue(eq(sharedItemId), eq("taskSummary"),
+                argThat(value -> tenantB.equals(((TaskSummaryDocument) value).getTenantId())
+                        && policyB.equals(((TaskSummaryDocument) value).getZoonWorkflowNode().getPolicyId())),
+                isNull(), isNull(), eq(tenantB), eq(collection), eq("owner-tenant-b"));
+    }
+
+    private static Map<String, String> callbackVariables(ObjectId itemId, String tenant, String collection) {
+        return Map.of(WorkflowVariables.ITEM_ID, itemId.toHexString(),
+                WorkflowVariables.COLLECTION, collection,
+                WorkflowVariables.TENANT_ID, tenant);
     }
 }

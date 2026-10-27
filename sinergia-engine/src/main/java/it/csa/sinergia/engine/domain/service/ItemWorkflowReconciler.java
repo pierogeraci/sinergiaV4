@@ -66,6 +66,10 @@ public class ItemWorkflowReconciler {
      */
     public boolean reconcileFromEvent(String tenantId, String containerId, Long processInstanceId) {
         Map<String, String> vars = engine.getProcessVariables(processInstanceId, tenantId);
+        if (vars == null) {
+            log.warn("Evento KIE per l'istanza {}: variabili di correlazione non disponibili nel tenant {}", processInstanceId, tenantId);
+            return false;
+        }
         String rawItem = vars.get(WorkflowVariables.ITEM_ID);
         String collection = vars.get(WorkflowVariables.COLLECTION);
         String varTenant = vars.get(WorkflowVariables.TENANT_ID);
@@ -73,7 +77,7 @@ public class ItemWorkflowReconciler {
             log.warn("Evento KIE per l'istanza {}: variabili di correlazione assenti, nessun riallineamento", processInstanceId);
             return false;
         }
-        if (varTenant != null && !varTenant.equals(tenantId)) {
+        if (!tenantId.equals(varTenant)) {
             log.warn("Evento KIE per l'istanza {}: tenant incoerente, ignorato", processInstanceId);
             return false;
         }
