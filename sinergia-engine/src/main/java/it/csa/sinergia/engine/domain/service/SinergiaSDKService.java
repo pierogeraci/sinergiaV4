@@ -618,7 +618,7 @@ public class SinergiaSDKService implements SinergiaSDKUseCase {
         SinergiaProfileModel profileById = profileManagementInterface.getProfileById(profileId, tenantId);
         logger.info("|| PROFILE ID: " + profileId + " || description: " + profileById.getLabel());
         String userId = (String) currentUserInfo.get(CURRENT_USER);
-        UserModel userById = userManagementInterface.getUserById(tenantId, userId);
+        UserModel userById = userManagementInterface.getUserById(userId, tenantId);
         logger.info("|| USER ID: " + userId + " || description: " + userById.getUsername());
     }
 
