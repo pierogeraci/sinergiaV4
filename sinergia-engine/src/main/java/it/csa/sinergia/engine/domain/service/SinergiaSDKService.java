@@ -618,8 +618,13 @@ public class SinergiaSDKService implements SinergiaSDKUseCase {
         SinergiaProfileModel profileById = profileManagementInterface.getProfileById(profileId, tenantId);
         logger.info("|| PROFILE ID: " + profileId + " || description: " + profileById.getLabel());
         String userId = (String) currentUserInfo.get(CURRENT_USER);
-        UserModel userById = userManagementInterface.getUserById(userId, tenantId);
-        logger.info("|| USER ID: " + userId + " || description: " + userById.getUsername());
+        if (userId != null && org.bson.types.ObjectId.isValid(userId)) {
+            UserModel userById = userManagementInterface.getUserById(userId, tenantId);
+            logger.info("|| USER ID: " + userId + " || description: " + userById.getUsername());
+        } else {
+            // Dal Client CURRENT_USER contiene lo username, non l'ID: lo si scrive così com'è.
+            logger.info("|| USER: " + userId);
+        }
     }
 
     @Override
