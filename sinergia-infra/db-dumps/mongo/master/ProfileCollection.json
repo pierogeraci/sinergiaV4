@@ -1,1 +1,0 @@
-[{"_id":{"$oid":"6a805ce18540b645f1c08b45"},"name":"Default","description":"Profilo default","roleList":[{"$oid":"6a805cc58540b645f1c08b42"}],"_class":"ProfileZoonDocument","enabled":true,"label":"Profilo Default","roleId":{"$oid":"6a805cc58540b645f1c08b42"},"searchable":true,"tenantId":"master","userId":{"$oid":"6a8160467b8e31c3ff23160e"}}]

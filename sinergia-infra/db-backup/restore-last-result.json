@@ -1,8 +1,0 @@
-{
-  "snapshot": "sinergia-infra/db-backup/snapshots/20261011T123911Z-pre-next-replit-restart-20261011",
-  "sha256sums": "3b8c23ba1e028d5614d5a2eebe1f7bbc46cce030be1e044811f53918f23caceb",
-  "replaceExistingData": true,
-  "allowEmptyClusterInitialization": true,
-  "completedUtc": "2026-10-11T14:04:08.573975+00:00",
-  "status": "completed"
-}

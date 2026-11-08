@@ -1,8 +1,0 @@
-{
-  "pdf_sha256": "6522ad6886475964144d2633f0c3f47743a05f6e08bd6d9deb68ad4890ac481f",
-  "pages_reviewed": [1, 2, 22, 38, 86, 87, 88, 107, 112, 113, 114],
-  "method": "Pagine PDF renderizzate con PyMuPDF, foglio di contatto e lettura a risoluzione piena; screenshot HTML del manuale",
-  "outcome": "Copertina, indice, tabelle, JSON/cURL e HL7 leggibili. Nessun testo tagliato; codice lungo a capo visivo. La tabella ripete l'intestazione quando spezzata. Copiare gli esempi eseguibili da Markdown/HTML/OpenAPI, non dalle righe impaginate del PDF.",
-  "html_screenshot": "anteprima-html.jpg",
-  "application_ui_tested": false
-}

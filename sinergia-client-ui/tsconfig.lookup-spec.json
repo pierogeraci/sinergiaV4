@@ -1,6 +1,0 @@
-{
-  "extends": "./tsconfig.spec.json",
-  "include": [
-    "src/app/modules/sinergia-client/components/sinergia-widget-entity/services/lookup-search-filters.util.spec.ts"
-  ]
-}

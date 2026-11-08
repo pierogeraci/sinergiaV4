@@ -1,1 +1,0 @@
-[{"_id":{"$oid":"6a8058a68540b645f1c08b34"},"tenantId":"master","url":"http://localhost:8081/business-central/rest/","username":"admin","password":"admin","_class":"it.hndigee.zoonengine.infrastructure.persistence.entity.JbpmServerConfigDocument"}]

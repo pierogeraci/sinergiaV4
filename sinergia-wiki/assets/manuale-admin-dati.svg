@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="760" height="330" viewBox="0 0 760 330" role="img" aria-label="Configurazioni e item con persistenza separata">
-<rect width="760" height="330" fill="#f5f8fb"/>
-<g fill="white" stroke="#326b91" stroke-width="2"><rect x="15" y="20" width="230" height="170" rx="6"/><rect x="265" y="20" width="230" height="170" rx="6"/><rect x="515" y="20" width="230" height="170" rx="6"/><rect x="15" y="230" width="730" height="75" rx="6"/></g>
-<g font-family="DejaVu Sans" fill="#17364f" text-anchor="middle" font-size="17">
-<text x="130" y="49">Configurazione</text><text x="130" y="80" font-size="14">Entità e componenti</text><text x="130" y="104" font-size="14">Versione · pubblicazione</text><text x="130" y="128" font-size="14">MongoDB engine</text><text x="130" y="155" font-size="14">Proiezioni nei servizi SQL</text>
-<text x="380" y="49">Item runtime</text><text x="380" y="80" font-size="14">ID hex · dati · titolo</text><text x="380" y="104" font-size="14">MongoDB tenant/collection</text><text x="380" y="128" font-size="14">File e versioni: GridFS</text><text x="380" y="155" font-size="14">Padre distinto dal container</text>
-<text x="630" y="49">Workflow KIE</text><text x="630" y="80" font-size="14">Container · processo</text><text x="630" y="104" font-size="14">Istanza · task · nodo</text><text x="630" y="128" font-size="14">Persistenza del motore</text><text x="630" y="155" font-size="14">Correlazione con taskSummary</text>
-<text x="380" y="258">Contesto verificato di ogni operazione</text><text x="380" y="283" font-size="15">Tenant · utente · profilo corrente · ruolo · gruppo</text>
-</g></svg>

@@ -1,5 +1,0 @@
-Snapshot: 2026-08-17_post-salva-fix
-Creato: 2026-08-17 16:11:27
-PG: dump live heliumdb (post fix Salva-duplicati, task #71, azione custom)
-Mongo: da zoon-infra/db-dumps/mongo/master (dump del 17/08 11:31 — ultimo disponibile prima del reset)
-Nota: DB ZoonEngine non incluso (restore-db.sh gestisce solo db master)

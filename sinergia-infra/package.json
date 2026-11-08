@@ -1,7 +1,0 @@
-{
-  "name": "sinergia-infrastructure-tools",
-  "private": true,
-  "version": "1.0.0",
-  "engines": { "node": ">=20.19.0" },
-  "dependencies": { "mongodb": "7.7.0" }
-}

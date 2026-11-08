@@ -1,8 +1,0 @@
-{
-  "production": false,
-  "AUTH_MODE": "local",
-  "BASE_PATH_BE": "",
-  "BASE_PATH_KEYCLOAK": "/identity",
-  "REALM_KEYCLOAK": "master",
-  "CLIENT_KEYCLOAK": "sinergia-app"
-}
