@@ -1,0 +1,32 @@
+[
+  {
+    "_id": "6a81841d0bdc8b72ad57533a",
+    "policyId": "6a81841d0bdc8b72ad575337",
+    "childrenIds": [],
+    "_class": "it.hndigee.zoonengine.infrastructure.persistence.entity.Policy2WorkflowDocument"
+  },
+  {
+    "_id": "6a8184290bdc8b72ad575353",
+    "policyId": "6a8184290bdc8b72ad575350",
+    "childrenIds": [
+      "6a82051cfe5d275780ad6b7e"
+    ],
+    "_class": "it.hndigee.zoonengine.infrastructure.persistence.entity.Policy2WorkflowDocument"
+  },
+  {
+    "_id": "6a82e3c4cd3de203831f06ac",
+    "policyId": "6a82e3c4cd3de203831f06a9",
+    "childrenIds": [
+      "6a82051cfe5d275780ad6b7e"
+    ],
+    "_class": "it.hndigee.zoonengine.infrastructure.persistence.entity.Policy2WorkflowDocument"
+  },
+  {
+    "_id": "6a82e845cadcbd5c61de13c4",
+    "policyId": "6a82e845cadcbd5c61de13c1",
+    "childrenIds": [
+      "6a82e86fcadcbd5c61de1433"
+    ],
+    "_class": "it.hndigee.zoonengine.infrastructure.persistence.entity.Policy2WorkflowDocument"
+  }
+]

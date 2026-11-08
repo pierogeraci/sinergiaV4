@@ -1,0 +1,4 @@
+include: 
+  - project: zoon-refactoring-infra/zoon-utils-infra
+    ref: main
+    file: [pipeline-templates/full-maven.yml]

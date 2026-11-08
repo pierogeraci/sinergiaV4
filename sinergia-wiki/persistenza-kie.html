@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="generator" content="Sinergia — generazione documentale da Markdown">
+<title>Persistenza delle istanze KIE (Replit) · Wiki Sinergia</title>
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light;--ink:#20344a;--accent:#24618b;--line:#dce5ec}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;background:#f3f6f9;color:var(--ink);font:16px/1.7 system-ui,sans-serif}
+a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:3px}
+a:focus-visible,summary:focus-visible{outline:3px solid #267ba8;outline-offset:4px}
+.skip{position:absolute;left:12px;top:-70px;background:white;padding:8px}.skip:focus{top:8px}
+header{background:#17364f;color:white;padding:22px 32px}header a{color:white}
+.brand{font-size:22px;font-weight:700;text-decoration:none}
+.edition{font-size:13px;opacity:.85;margin-left:16px}
+.layout{display:grid;grid-template-columns:280px minmax(0,1fr);max-width:1500px;margin:auto}
+aside{padding:28px 22px;border-right:1px solid var(--line)}
+aside details{position:sticky;top:24px}aside summary{cursor:pointer;font-weight:700}
+aside ul{padding:0;list-style:none;margin:12px 0}aside a{display:block;padding:7px 10px;
+line-height:1.4;font-size:14px;text-decoration:none;border-radius:5px}
+aside a[aria-current=page]{background:#e0ebf4;font-weight:700}
+main{min-width:0;background:white;margin:24px;padding:36px 44px;border-radius:8px}
+.format{font-size:13px;border-bottom:1px solid var(--line);padding-bottom:14px;color:#526a7d}
+.toc{background:#f3f7fb;padding:18px 24px;border-radius:6px;margin:24px 0}
+.toc summary{font-weight:700;cursor:pointer}.toc ul{margin:8px 0;padding-left:20px}
+h1{font-size:34px;line-height:1.25;margin:28px 0}h2{font-size:25px;line-height:1.4;
+margin-top:42px;border-top:1px solid var(--line);padding-top:24px}
+h3{font-size:20px;margin-top:30px}h4{font-size:17px}
+img{max-width:100%;height:auto}p,li,td,th{overflow-wrap:anywhere}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:20px 0}
+th,td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+th{background:#edf3f8}tr:nth-child(even){background:#fafcfe}
+.table-wrap{overflow-x:auto;margin:20px 0}.table-wrap table{margin:0;min-width:540px}
+code{font: .9em ui-monospace,Consolas,monospace;background:#edf2f6;padding:2px 5px}
+pre{background:#172c40;color:#eef4fa;padding:20px;border-radius:6px;overflow:auto;
+font-size:13px;line-height:1.6}pre code{background:none;padding:0;font-size:inherit}
+blockquote{border-left:4px solid var(--accent);margin:24px 0;padding:4px 20px;background:#f3f7fb}
+.diagram-source{font-size:13px;color:#526a7d;margin-bottom:-12px}
+footer{font-size:13px;color:#526a7d;border-top:1px solid var(--line);padding-top:20px;margin-top:40px}
+@media(max-width:850px){.layout{display:block}aside{border-right:0;border-bottom:1px solid var(--line)}
+aside details{position:static}main{margin:0;padding:24px}header{padding:18px 24px}
+.edition{display:block;margin:4px 0 0}h1{font-size:28px}.toc{padding:14px}}
+@media print{header,aside,.format,.toc,.skip{display:none}.layout{display:block}
+body,main{background:white;margin:0;padding:0}a{color:inherit}h2,h3{break-after:avoid}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f3f3;color:black}
+tr,img{break-inside:avoid}.table-wrap{overflow:visible}.table-wrap table{min-width:0}}
+</style>
+</head>
+<body>
+<a class="skip" href="#document-content">Salta al contenuto</a>
+<header><a class="brand" href="index.html">Sinergia · documentazione</a>
+<span class="edition">Edizione HTML · disponibile offline</span></header>
+<div class="layout">
+<aside><details open><summary>Capitoli e manuali</summary><nav aria-label="Documentazione"><ul><li><a href="index.html">Documentazione Sinergia</a></li>
+<li><a href="aggiornamento-codice-rocky.html">Aggiornamento dei servizi e delle interfacce Sinergia su Rocky</a></li>
+<li><a href="aggiornamento-rocky-build-e-schema.html">Aggiornamento di Sinergia su Rocky: build, schema e persistenza KIE</a></li>
+<li><a href="analisi-bpmn-integrazione-sinergia.html">Analisi: elementi BPMN dell&#x27;editor e integrazione con Sinergia</a></li>
+<li><a href="api-esterna-autenticazione.html">API esterna: autenticazione locale</a></li>
+<li><a href="api-esterna-guida.html">Manuale dei servizi REST Sinergia</a></li>
+<li><a href="api-esterna-integrazioni-hl7.html">Credenziali di integrazione e HL7</a></li>
+<li><a href="api-esterna-limiti.html">Limiti ed errori dell&#x27;API esterna</a></li>
+<li><a href="api-esterna-percorso-operativo.html">Percorso operativo di integrazione esterna</a></li>
+<li><a href="architettura.html">Panoramica e architettura</a></li>
+<li><a href="backup-db-rocky-per-confronto.html">Backup MongoDB e PostgreSQL Rocky per il confronto con Replit</a></li>
+<li><a href="backup-replit-riavvio.html">Backup dei database Replit per il prossimo riavvio</a></li>
+<li><a href="cambio-tipo-base-entita.html">Cambio del tipo base di un’entità esistente</a></li>
+<li><a href="cataloghi-applicazioni-engine.html">Cataloghi e applicazioni sul nuovo engine</a></li>
+<li><a href="centralizzazione-log-rocky.html">Centralizzazione dei log su Rocky Linux</a></li>
+<li><a href="collaudo-diagramma-workflow-client.html">Collaudo end-to-end del diagramma workflow nel Client</a></li>
+<li><a href="collaudo-ricerca-filtri-documentale.html">Collaudo dei filtri data, TAG e ASSET nel Documentale</a></li>
+<li><a href="collaudo-ripristino-replit-rocky.html">Procedura di collaudo del trasferimento Replit → Rocky</a></li>
+<li><a href="componenti.html">Componenti e flussi</a></li>
+<li><a href="controllo-endpoint-migrazione.html">Controllo degli endpoint prima di trasferire i database</a></li>
+<li><a href="esportazione-db-rocky-verso-replit.html">Esportare MongoDB e PostgreSQL da Rocky verso Replit</a></li>
+<li><a href="eventi.html">Eventi e integrazioni</a></li>
+<li><a href="file-gridfs.html">File binari e GridFS</a></li>
+<li><a href="gitops.html">GitOps e gestione dei rilasci</a></li>
+<li><a href="identita-notifiche.html">Notifiche: identità del destinatario e collaudo</a></li>
+<li><a href="importazione-rocky-replit.html">Importazione dei dati Rocky nel runtime Replit</a></li>
+<li><a href="installazione-ambienti.html">Installazione e gestione degli ambienti</a></li>
+<li><a href="installazione-rocky-linux.html">Installazione Sinergia su Rocky Linux 10.1</a></li>
+<li><a href="manuale-admin-sinergia.html">Manuale completo Admin Sinergia</a></li>
+<li><a href="manuale-api-esterna-sinergia.html">Manuale API esterna Sinergia / CSA</a></li>
+<li><a href="manuale-notifiche.html">Manuale delle notifiche Sinergia</a></li>
+<li><a href="manuale-regole.html">Manuale delle regole Java</a></li>
+<li><a href="manuale-servizi-rest.html">Manuale dei servizi REST Sinergia</a></li>
+<li><a href="manuale-sinergiadk.html">Manuale completo di SinergiaSDK</a></li>
+<li><a href="manuale-workflow-sinergia.html">Creare e utilizzare un workflow</a></li>
+<li><a href="modello-entita.html">Modello delle entità</a></li>
+<li><a href="modello-runtime.html">Istanze, gerarchie e versioni</a></li>
+<li><a href="persistenza-kie.html" aria-current="page">Persistenza delle istanze KIE (Replit)</a></li>
+<li><a href="persistenza.html">Persistenza e ricerca</a></li>
+<li><a href="prova-compatibilita-editor-bpmn.html">Prova di compatibilità dell&#x27;editor BPMN (Fase 0)</a></li>
+<li><a href="regole-progetto-rest-sinergiasdk.html">Regole REST di Progetto con SinergiaSDK</a></li>
+<li><a href="riferimenti-ricerca-filtri.html">Ricerca dei record collegabili (weakreference)</a></li>
+<li><a href="riparazione-permessi-aggiornamento-rocky.html">Riparazione dei permessi dopo l&#x27;aggiornamento del codice</a></li>
+<li><a href="ripristino-db-replit-rocky.html">Ripristino dei database Replit su Rocky</a></li>
+<li><a href="sicurezza-identita.html">Identità e sicurezza</a></li>
+<li><a href="sincronizzazione-eliminazione-entita.html">Eliminazione delle entità dal catalogo Client</a></li>
+<li><a href="storico-attivita.html">Storico delle attività</a></li>
+<li><a href="sviluppo-test.html">Sviluppo e test</a></li>
+<li><a href="test-di-regressione-11102026.html">Test di regressione — 11102026</a></li>
+<li><a href="valori-disponibili-client.html">Valori disponibili nelle tendine Client</a></li>
+<li><a href="verifica-installazione-rocky.html">Verifica e accesso all&#x27;installazione Rocky Linux</a></li>
+<li><a href="workflow-stato-e-avanzamento.html">Stato e avanzamento del workflow nel Client</a></li>
+<li><a href="workflow.html">Workflow: servizi e configurazione</a></li></ul></nav></details></aside>
+<main id="document-content">
+<p class="format">Stesso contenuto della <a href="persistenza-kie.md">versione Markdown</a>.
+HTML generato: aggiornare il Markdown e rigenerare entrambi i formati prima di pubblicare.</p>
+<details class="toc"><summary>In questa pagina</summary><ul><li><a href="#componenti">Componenti</a></li>
+<li><a href="#installazione-una-sola-volta">Installazione (una sola volta)</a></li>
+<li><a href="#avvio-di-kie">Avvio di KIE</a></li>
+<li><a href="#timer-e-id-di-sessione">Timer e id di sessione</a></li>
+<li><a href="#avviso-atteso-nel-log">Avviso atteso nel log</a></li>
+<li><a href="#collaudo-eseguito-25102026">Collaudo eseguito (25/10/2026)</a></li>
+<li><a href="#limiti-noti">Limiti noti</a></li></ul></details>
+<article><h1 id="persistenza-delle-istanze-kie-replit">Persistenza delle istanze KIE (Replit)</h1>
+<p><a href="index.html">Indice</a> · <a href="workflow.html">Workflow</a> · <a href="prova-compatibilita-editor-bpmn.html">Prova di compatibilità dell'editor BPMN</a> · <a href="installazione-ambienti.html">Installazione e ambienti</a></p>
+<p>Su Replit, KIE Server salva istanze di processo, task, timer e storico in
+PostgreSQL, nel database <code>sinergia_jbpm</code>. Prima usava <code>ExampleDS</code>, cioè H2 in
+memoria: a ogni riavvio dell'infrastruttura le istanze andavano perse e la
+numerazione ripartiva da 1.</p>
+<p><strong>Ambito.</strong> Questa pagina descrive l'ambiente Replit. L'installer Rocky
+(<code>sinergia-infra/linux/install.py</code>) non è stato modificato: leggendo il codice
+risulta che su Rocky KIE usa H2 in memoria, ma non è stato provato sul server.
+Per un server Rocky già installato la stessa configurazione si applica con
+<code>bin/kie-persistence.py</code>, vedi la sezione 9 di
+<a href="aggiornamento-rocky-build-e-schema.html">Aggiornamento su Rocky</a>. Differenze su Rocky:
+l'utente <code>sinergia_jbpm</code> ha una password casuale (TCP SCRAM, non trust), passata a
+WildFly con <code>${env.KIE_DB_PASSWORD}</code>, driver e schema sono nello ZIP e non si scarica nulla.</p>
+<p>Le istanze create prima del passaggio non sono recuperabili: esistevano solo in
+memoria.</p>
+<h2 id="componenti">Componenti</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Elemento</th>
+<th>Valore</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Database</td>
+<td><code>sinergia_jbpm</code> su PostgreSQL 127.0.0.1:55433</td>
+</tr>
+<tr>
+<td>Proprietario dello schema</td>
+<td><code>sinergia_jbpm_owner</code>, senza login</td>
+</tr>
+<tr>
+<td>Utente di KIE</td>
+<td><code>sinergia_jbpm</code>: solo lettura e scrittura dei dati, nessun DDL</td>
+</tr>
+<tr>
+<td>Schema</td>
+<td><code>postgresql-bytea-jbpm-schema.sql</code> ufficiale di <code>org.jbpm:jbpm-db-scripts:7.74.1.Final</code></td>
+</tr>
+<tr>
+<td>Driver JDBC</td>
+<td><code>org.postgresql:postgresql:42.7.14</code>, modulo WildFly <code>org.postgresql</code></td>
+</tr>
+<tr>
+<td>Datasource</td>
+<td><code>java:jboss/datasources/SinergiaJbpmDS</code> in <code>standalone-full.xml</code></td>
+</tr>
+<tr>
+<td>Script</td>
+<td><code>sinergia-infra/scripts/replit_kie_persistence.py</code> (<code>install</code>, <code>prepare</code>)</td>
+</tr>
+<tr>
+<td>Avvio</td>
+<td><code>sinergia-infra/scripts/start-replit-kie.sh</code></td>
+</tr>
+<tr>
+<td>Collaudo</td>
+<td><code>docs/collaudo-persistenza-kie/collaudo.py</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Il database usa le trust auth del PostgreSQL locale (accesso solo da
+127.0.0.1), come gli altri database del workspace: non c'è alcuna password da
+gestire.</p>
+<p>Driver e script SQL vengono scaricati da Maven Central nella cache
+<code>sinergia-infra/linux/cache/kie-persistence/</code>, esclusa da Git. Se il file non
+corrisponde allo SHA-256 fissato nello script, viene rifiutato.</p>
+<h2 id="installazione-una-sola-volta">Installazione (una sola volta)</h2>
+<pre><code class="language-bash">python3 sinergia-infra/scripts/replit_kie_persistence.py install
+</code></pre>
+<p>Serve PostgreSQL attivo (workflow <code>infrastructure</code>) e MongoDB raggiungibile.
+Il comando:</p>
+<ol>
+<li>crea i due ruoli e il database;</li>
+<li>applica lo schema ufficiale come <code>sinergia_jbpm_owner</code>, in un'unica transazione;</li>
+<li>concede all'utente di KIE solo <code>SELECT/INSERT/UPDATE/DELETE</code> sulle tabelle e l'uso
+   delle sequenze, e toglie a tutti il diritto di creare oggetti nello schema;</li>
+<li>legge da MongoDB gli id più alti di istanze e task già citati dagli item
+   Sinergia (<code>taskSummary.processInstanceId</code>, <code>taskSummary.taskId</code>, <code>processInstanceId</code>,
+   <code>jbpmId</code>) e porta le sequenze <code>process_instance_info_id_seq</code> e <code>task_id_seq</code> oltre
+   quei valori;</li>
+<li>scrive sul database un identificativo di installazione (commento
+   <code>sinergia-kie-install:&lt;uuid&gt;</code>).</li>
+</ol>
+<p>Rieseguirlo su un database già installato non cambia nulla. Se il database
+esiste ma è incompleto, il comando si ferma senza cancellare: va esaminato a mano.</p>
+<p>Gli id generati da jBPM corrispondono al valore della sequenza (provato: istanze
+1, 2, 3 con sequenza a 1, 2, 3). Per questo l'allineamento usa <code>setval</code>
+direttamente.</p>
+<h2 id="avvio-di-kie">Avvio di KIE</h2>
+<p><code>start-replit-kie.sh</code> esegue <code>replit_kie_persistence.py prepare</code> prima di WildFly:</p>
+<ul>
+<li>attende PostgreSQL, fino a 120 s;</li>
+<li><strong>se il database non è installato, KIE non parte.</strong> Non esiste un ritorno
+  automatico a H2;</li>
+<li>installa o riallinea il modulo del driver e scrive datasource e driver in
+  <code>standalone-full.xml</code>. Il file è nella cache esclusa da Git, quindi lo script lo
+  ricostruisce anche dopo una reinstallazione di WildFly;</li>
+<li>passa a KIE <code>org.kie.server.persistence.ds</code>, il dialetto <code>PostgreSQL95Dialect</code> e
+  <code>org.kie.persistence.postgresql.useBytea/useText=true</code>, necessari per lo schema
+  <code>bytea</code>.</li>
+</ul>
+<p><code>ExampleDS</code> resta definito perché è il datasource predefinito di WildFly (<code>default-bindings</code>),
+ma KIE non lo usa più.</p>
+<h3 id="timer-e-id-di-sessione">Timer e id di sessione</h3>
+<p>WildFly conserva i timer EJB in file (<code>standalone/data/timer-service-data</code>), e
+per ogni container un file <code>*-jbpmSessionId.ser</code> con l'id della sessione da
+ricaricare dal database. Questi file sono validi solo insieme al database che li
+ha prodotti. Un timer creato con H2 per l'istanza 3 scatterebbe sulla nuova
+istanza 3 di PostgreSQL.</p>
+<p><code>prepare</code> confronta l'identificativo di installazione con
+<code>standalone/data/sinergia-kie-persistence.json</code>. Se manca o è diverso, sposta
+timer e file di sessione in <code>standalone/data/quarantena-kie-&lt;data&gt;/</code> senza
+cancellarli e registra il nuovo identificativo. Agli avvii successivi con lo
+stesso database non sposta nulla.</p>
+<p>Se <code>sinergia_jbpm</code> viene ripristinato da un backup, anche questi file devono
+appartenere allo stesso momento, altrimenti timer e sessioni non corrispondono.</p>
+<h3 id="avviso-atteso-nel-log">Avviso atteso nel log</h3>
+<p>A ogni avvio Hibernate, che in KIE ha <code>hibernate.hbm2ddl.auto=update</code> fissato nel
+pacchetto, tenta:</p>
+<pre><code>create index IDX_EventTypes_element on EventTypes (element)
+</code></pre>
+<p>Il tentativo fallisce con <code>permission denied</code> e compare come <code>WARN
+GenerationTarget encountered exception</code>. jBPM ha eliminato quell'indice di
+proposito nella 7.73 (<code>jbpm-7.72-to-7.73.sql</code>), ma la mappatura non è
+aggiornata. I permessi impediscono questa e qualunque altra modifica dello
+schema all'avvio. Qualsiasi <strong>altro</strong> errore DDL nel log significa invece che
+schema e mappatura divergono e va esaminato.</p>
+<h2 id="collaudo-eseguito-25102026">Collaudo eseguito (25/10/2026)</h2>
+<pre><code class="language-bash">source sinergia-infra/linux/cache/replit-kie.env
+export KIE_SERVER_USER KIE_SERVER_PASSWORD
+python3 docs/collaudo-persistenza-kie/collaudo.py prepara --secondi 300
+# riavvio del workflow infrastructure
+python3 docs/collaudo-persistenza-kie/collaudo.py verifica
+python3 docs/collaudo-persistenza-kie/collaudo.py pulisci
+</code></pre>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Verifica</th>
+<th>Esito</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Istanza con task utente aperto, attraverso il riavvio</td>
+<td>Istanza 1 ancora attiva, task 1 <code>Reserved</code> con lo stesso id</td>
+</tr>
+<tr>
+<td>Completamento del task dopo il riavvio</td>
+<td>Avvio e completamento HTTP 201, istanza completata</td>
+</tr>
+<tr>
+<td>Timer di 5 minuti avviato prima del riavvio</td>
+<td>Scattato alla scadenza (10:22:46), 4 minuti dopo il riavvio delle 10:18</td>
+</tr>
+<tr>
+<td>Numerazione</td>
+<td>Nuova istanza 3 e nuovo task 2: nessuna ripartenza da 1</td>
+</tr>
+<tr>
+<td>Container <code>sinergia-workflows_1.0.0</code></td>
+<td><code>STARTED</code> dopo entrambi i riavvii</td>
+</tr>
+<tr>
+<td>Utente KIE e DDL</td>
+<td><code>create table</code> rifiutato (<code>permission denied for schema public</code>)</td>
+</tr>
+<tr>
+<td>Altri servizi dopo il riavvio</td>
+<td>Tutte le porte rispondono</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="limiti-noti">Limiti noti</h2>
+<ul>
+<li><strong>Backup.</strong> <code>backup-replit-runtime.py</code> salva solo <code>postgres</code> e
+  <code>sinergia_acceptance</code> e dichiara <code>externalKieStateIncluded: false</code>. Il database
+  <code>sinergia_jbpm</code> e i file di timer/sessione non sono inclusi: un ripristino
+  riporta gli item Sinergia ma non le istanze di workflow corrispondenti.</li>
+<li><strong>Rocky.</strong> Procedura preparata, non eseguita su un server reale (sezione 9 della guida di aggiornamento).</li>
+<li><strong>Timer.</strong> Restano nel file store di WildFly, non nel database. È adatto a un
+  solo nodo KIE, come su Replit.</li>
+</ul></article>
+<footer><a href="index.html">Indice del wiki</a> · Nessun servizio applicativo necessario per consultare questi documenti.</footer>
+</main></div>
+</body></html>

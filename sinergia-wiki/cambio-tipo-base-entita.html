@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="generator" content="Sinergia — generazione documentale da Markdown">
+<title>Cambio del tipo base di un’entità esistente · Wiki Sinergia</title>
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light;--ink:#20344a;--accent:#24618b;--line:#dce5ec}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;background:#f3f6f9;color:var(--ink);font:16px/1.7 system-ui,sans-serif}
+a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:3px}
+a:focus-visible,summary:focus-visible{outline:3px solid #267ba8;outline-offset:4px}
+.skip{position:absolute;left:12px;top:-70px;background:white;padding:8px}.skip:focus{top:8px}
+header{background:#17364f;color:white;padding:22px 32px}header a{color:white}
+.brand{font-size:22px;font-weight:700;text-decoration:none}
+.edition{font-size:13px;opacity:.85;margin-left:16px}
+.layout{display:grid;grid-template-columns:280px minmax(0,1fr);max-width:1500px;margin:auto}
+aside{padding:28px 22px;border-right:1px solid var(--line)}
+aside details{position:sticky;top:24px}aside summary{cursor:pointer;font-weight:700}
+aside ul{padding:0;list-style:none;margin:12px 0}aside a{display:block;padding:7px 10px;
+line-height:1.4;font-size:14px;text-decoration:none;border-radius:5px}
+aside a[aria-current=page]{background:#e0ebf4;font-weight:700}
+main{min-width:0;background:white;margin:24px;padding:36px 44px;border-radius:8px}
+.format{font-size:13px;border-bottom:1px solid var(--line);padding-bottom:14px;color:#526a7d}
+.toc{background:#f3f7fb;padding:18px 24px;border-radius:6px;margin:24px 0}
+.toc summary{font-weight:700;cursor:pointer}.toc ul{margin:8px 0;padding-left:20px}
+h1{font-size:34px;line-height:1.25;margin:28px 0}h2{font-size:25px;line-height:1.4;
+margin-top:42px;border-top:1px solid var(--line);padding-top:24px}
+h3{font-size:20px;margin-top:30px}h4{font-size:17px}
+img{max-width:100%;height:auto}p,li,td,th{overflow-wrap:anywhere}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:20px 0}
+th,td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+th{background:#edf3f8}tr:nth-child(even){background:#fafcfe}
+.table-wrap{overflow-x:auto;margin:20px 0}.table-wrap table{margin:0;min-width:540px}
+code{font: .9em ui-monospace,Consolas,monospace;background:#edf2f6;padding:2px 5px}
+pre{background:#172c40;color:#eef4fa;padding:20px;border-radius:6px;overflow:auto;
+font-size:13px;line-height:1.6}pre code{background:none;padding:0;font-size:inherit}
+blockquote{border-left:4px solid var(--accent);margin:24px 0;padding:4px 20px;background:#f3f7fb}
+.diagram-source{font-size:13px;color:#526a7d;margin-bottom:-12px}
+footer{font-size:13px;color:#526a7d;border-top:1px solid var(--line);padding-top:20px;margin-top:40px}
+@media(max-width:850px){.layout{display:block}aside{border-right:0;border-bottom:1px solid var(--line)}
+aside details{position:static}main{margin:0;padding:24px}header{padding:18px 24px}
+.edition{display:block;margin:4px 0 0}h1{font-size:28px}.toc{padding:14px}}
+@media print{header,aside,.format,.toc,.skip{display:none}.layout{display:block}
+body,main{background:white;margin:0;padding:0}a{color:inherit}h2,h3{break-after:avoid}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f3f3;color:black}
+tr,img{break-inside:avoid}.table-wrap{overflow:visible}.table-wrap table{min-width:0}}
+</style>
+</head>
+<body>
+<a class="skip" href="#document-content">Salta al contenuto</a>
+<header><a class="brand" href="index.html">Sinergia · documentazione</a>
+<span class="edition">Edizione HTML · disponibile offline</span></header>
+<div class="layout">
+<aside><details open><summary>Capitoli e manuali</summary><nav aria-label="Documentazione"><ul><li><a href="index.html">Documentazione Sinergia</a></li>
+<li><a href="aggiornamento-codice-rocky.html">Aggiornamento dei servizi e delle interfacce Sinergia su Rocky</a></li>
+<li><a href="aggiornamento-rocky-build-e-schema.html">Aggiornamento di Sinergia su Rocky: build, schema e persistenza KIE</a></li>
+<li><a href="analisi-bpmn-integrazione-sinergia.html">Analisi: elementi BPMN dell&#x27;editor e integrazione con Sinergia</a></li>
+<li><a href="api-esterna-autenticazione.html">API esterna: autenticazione locale</a></li>
+<li><a href="api-esterna-guida.html">Manuale dei servizi REST Sinergia</a></li>
+<li><a href="api-esterna-integrazioni-hl7.html">Credenziali di integrazione e HL7</a></li>
+<li><a href="api-esterna-limiti.html">Limiti ed errori dell&#x27;API esterna</a></li>
+<li><a href="api-esterna-percorso-operativo.html">Percorso operativo di integrazione esterna</a></li>
+<li><a href="architettura.html">Panoramica e architettura</a></li>
+<li><a href="backup-db-rocky-per-confronto.html">Backup MongoDB e PostgreSQL Rocky per il confronto con Replit</a></li>
+<li><a href="backup-replit-riavvio.html">Backup dei database Replit per il prossimo riavvio</a></li>
+<li><a href="cambio-tipo-base-entita.html" aria-current="page">Cambio del tipo base di un’entità esistente</a></li>
+<li><a href="cataloghi-applicazioni-engine.html">Cataloghi e applicazioni sul nuovo engine</a></li>
+<li><a href="centralizzazione-log-rocky.html">Centralizzazione dei log su Rocky Linux</a></li>
+<li><a href="collaudo-diagramma-workflow-client.html">Collaudo end-to-end del diagramma workflow nel Client</a></li>
+<li><a href="collaudo-ricerca-filtri-documentale.html">Collaudo dei filtri data, TAG e ASSET nel Documentale</a></li>
+<li><a href="collaudo-ripristino-replit-rocky.html">Procedura di collaudo del trasferimento Replit → Rocky</a></li>
+<li><a href="componenti.html">Componenti e flussi</a></li>
+<li><a href="controllo-endpoint-migrazione.html">Controllo degli endpoint prima di trasferire i database</a></li>
+<li><a href="esportazione-db-rocky-verso-replit.html">Esportare MongoDB e PostgreSQL da Rocky verso Replit</a></li>
+<li><a href="eventi.html">Eventi e integrazioni</a></li>
+<li><a href="file-gridfs.html">File binari e GridFS</a></li>
+<li><a href="gitops.html">GitOps e gestione dei rilasci</a></li>
+<li><a href="identita-notifiche.html">Notifiche: identità del destinatario e collaudo</a></li>
+<li><a href="importazione-rocky-replit.html">Importazione dei dati Rocky nel runtime Replit</a></li>
+<li><a href="installazione-ambienti.html">Installazione e gestione degli ambienti</a></li>
+<li><a href="installazione-rocky-linux.html">Installazione Sinergia su Rocky Linux 10.1</a></li>
+<li><a href="manuale-admin-sinergia.html">Manuale completo Admin Sinergia</a></li>
+<li><a href="manuale-api-esterna-sinergia.html">Manuale API esterna Sinergia / CSA</a></li>
+<li><a href="manuale-notifiche.html">Manuale delle notifiche Sinergia</a></li>
+<li><a href="manuale-regole.html">Manuale delle regole Java</a></li>
+<li><a href="manuale-servizi-rest.html">Manuale dei servizi REST Sinergia</a></li>
+<li><a href="manuale-sinergiadk.html">Manuale completo di SinergiaSDK</a></li>
+<li><a href="manuale-workflow-sinergia.html">Creare e utilizzare un workflow</a></li>
+<li><a href="modello-entita.html">Modello delle entità</a></li>
+<li><a href="modello-runtime.html">Istanze, gerarchie e versioni</a></li>
+<li><a href="persistenza-kie.html">Persistenza delle istanze KIE (Replit)</a></li>
+<li><a href="persistenza.html">Persistenza e ricerca</a></li>
+<li><a href="prova-compatibilita-editor-bpmn.html">Prova di compatibilità dell&#x27;editor BPMN (Fase 0)</a></li>
+<li><a href="regole-progetto-rest-sinergiasdk.html">Regole REST di Progetto con SinergiaSDK</a></li>
+<li><a href="riferimenti-ricerca-filtri.html">Ricerca dei record collegabili (weakreference)</a></li>
+<li><a href="riparazione-permessi-aggiornamento-rocky.html">Riparazione dei permessi dopo l&#x27;aggiornamento del codice</a></li>
+<li><a href="ripristino-db-replit-rocky.html">Ripristino dei database Replit su Rocky</a></li>
+<li><a href="sicurezza-identita.html">Identità e sicurezza</a></li>
+<li><a href="sincronizzazione-eliminazione-entita.html">Eliminazione delle entità dal catalogo Client</a></li>
+<li><a href="storico-attivita.html">Storico delle attività</a></li>
+<li><a href="sviluppo-test.html">Sviluppo e test</a></li>
+<li><a href="test-di-regressione-11102026.html">Test di regressione — 11102026</a></li>
+<li><a href="valori-disponibili-client.html">Valori disponibili nelle tendine Client</a></li>
+<li><a href="verifica-installazione-rocky.html">Verifica e accesso all&#x27;installazione Rocky Linux</a></li>
+<li><a href="workflow-stato-e-avanzamento.html">Stato e avanzamento del workflow nel Client</a></li>
+<li><a href="workflow.html">Workflow: servizi e configurazione</a></li></ul></nav></details></aside>
+<main id="document-content">
+<p class="format">Stesso contenuto della <a href="cambio-tipo-base-entita.md">versione Markdown</a>.
+HTML generato: aggiornare il Markdown e rigenerare entrambi i formati prima di pubblicare.</p>
+<details class="toc"><summary>In questa pagina</summary><ul><li><a href="#conflitti">Conflitti</a></li>
+<li><a href="#relazioni-versioni-e-client">Relazioni, versioni e Client</a></li>
+<li><a href="#verifica-automatica">Verifica automatica</a></li></ul></details>
+<article><h1 id="cambio-del-tipo-base-di-unentità-esistente">Cambio del tipo base di un’entità esistente</h1>
+<p>Il salvataggio, sia in bozza sia pubblicato, importa in modo <strong>incrementale</strong> i campi
+della versione corrente della nuova base nel medesimo tenant.</p>
+<ul>
+<li>Aggiunge proprietà semplici, gruppi strutturati e figli annidati mancanti.</li>
+<li>Mantiene i campi locali e quelli precedentemente ereditati: cambiare o rimuovere
+  la base non equivale a cancellare campi.</li>
+<li>Per la stessa definizione (ID, nome, tipo e gruppo identici) mantiene la copia
+  locale, incluse etichette, validatori e listener. Nei gruppi aggiunge solo figli mancanti.</li>
+<li>Non importa layout, policy, permessi, workflow, azioni o job dalla nuova base.
+  Layout, policy e permessi locali mancanti nel payload sono conservati.</li>
+<li>Non modifica documenti degli item né valori già salvati. Non elimina versioni storiche
+  e non bonifica duplicati.</li>
+</ul>
+<h2 id="conflitti">Conflitti</h2>
+<p>Il nome dei campi è condiviso anche da layout e permessi, perciò è univoco nella
+definizione effettiva dell’entità, inclusi gruppi e figli. Un nome già occupato da
+un ID diverso, un tipo diverso o un diverso gruppo blocca l’operazione con
+<code>ENTITY_INHERITANCE_CONFLICT</code> prima di scrivere documenti, relazioni o eventi.
+Anche un ciclo di eredità è rifiutato prima della scrittura.</p>
+<p>Non si rinominano automaticamente i campi: rinominare può alterare chiavi dei dati,
+regole, layout e permessi. L’amministratore deve risolvere esplicitamente il conflitto
+nelle definizioni e riprovare. Questo vale anche per due versioni di un campo con
+ID differenti: la scelta fra personalizzazione locale e versione della base non
+viene indovinata.</p>
+<h2 id="relazioni-versioni-e-client">Relazioni, versioni e Client</h2>
+<p>I riferimenti alla base vengono risolti alla versione corrente per nome logico.
+Le relazioni campo→entità comprendono i figli annidati; il cambio di base riallinea
+la gerarchia dell’entità e dei suoi discendenti, anche sugli antenati.</p>
+<p>In bozza l’aggiornamento avviene sullo stesso ID. Per un’entità pubblicata si crea
+una nuova versione e si trasferiscono relazioni e riferimenti interni: gli ID
+delle definizioni dei campi e dei gruppi restano invariati.</p>
+<p>Si usa il normale evento di aggiornamento e il normale percorso di sincronizzazione
+Client, senza canali di sincronizzazione speciali. Verificare in Admin lo stato
+“Disponibile nel Client”; in caso di errore usare “Riprova sincronizzazione”.
+La pubblicazione e la sincronizzazione <strong>non</strong> configurano automaticamente layout
+o autorizzazioni per i nuovi campi: devono essere configurati dall’amministratore.
+Le autorizzazioni esistenti continuano a essere applicate, senza importare quelle
+della nuova base.</p>
+<h2 id="verifica-automatica">Verifica automatica</h2>
+<p>I test coprono prima assegnazione e successiva sostituzione, bozze e versioni
+pubblicate, preservazione delle personalizzazioni, gruppi con figli annidati e
+copie piatte obsolete, conflitti, cicli, base con ID storico, relazioni e gerarchia
+dei discendenti, payload Client ed emissione degli eventi di sincronizzazione.
+Non rappresentano un collaudo con PostgreSQL o del browser autenticato.</p>
+<p>Comandi per ripetere le verifiche (Maven richiede il JDK configurato per il progetto):</p>
+<pre><code class="language-bash">cd sinergia-engine
+mvn -s ../maven-settings.xml \
+  -Dtest=IncrementalEntityInheritanceTest,SinergiaEntityBaseChangeTest,SinergiaEntityServiceClientCatalogFlagTest,SinergiaEntityServiceLatestVersionTest,SinergiaEntityContentCascadeTest,EntityFormPayloadTest,SinergiaEntitySyncServiceTest test
+</code></pre>
+<pre><code class="language-bash">cd sinergia-admin-ui
+# Impostare CHROME_BIN se Chromium non è sul PATH.
+npx ng test --watch=false --ts-config=tsconfig.inheritance.spec.json \
+  --karma-config=karma.inheritance.conf.cjs \
+  --include=src/app/modules/entity-manage/models/entity-base-selection.spec.ts
+npm run build -- --configuration development
+</code></pre></article>
+<footer><a href="index.html">Indice del wiki</a> · Nessun servizio applicativo necessario per consultare questi documenti.</footer>
+</main></div>
+</body></html>

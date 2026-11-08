@@ -1,0 +1,40 @@
+<ng-container *ngIf="isPageSearchResults; else legacyResults">
+  <section class="search-results">
+    <div *ngIf="entities.length" class="search-results__tabs" role="tablist"
+         aria-label="Entità nei risultati della ricerca">
+      <button *ngFor="let entity of entities" type="button" role="tab"
+              class="search-results__tab"
+              [class.is-active]="activeEntity?.key === entity.key"
+              [attr.aria-selected]="activeEntity?.key === entity.key"
+              (click)="selectEntity(entity)">
+        {{ getEntityPluralLabel(entity) }}
+        <span *ngIf="hasCount(entity.key)" class="search-results__count"
+              [attr.aria-label]="language.startsWith('en') ? 'Matching records' : 'Record corrispondenti'">
+          {{ counts[entity.key] !== null ? counts[entity.key] : (countError ? '—' : '…') }}
+        </span>
+      </button>
+    </div>
+
+    <p *ngIf="!entities.length" class="search-results__empty" role="status">
+      {{ language.startsWith('en') ? 'No searchable entities are available for this search.' :
+        'Nessuna entità ricercabile disponibile per questa ricerca.' }}
+    </p>
+
+    <ng-container *ngFor="let entity of entities">
+    <sinergia-widget-entity *ngIf="activeEntity?.key === entity.key && activeMode && activeFilters"
+                            [uncleanMode]="activeMode"
+                            [hideHeader]="true"
+                            [homePagination]="true"
+                            [initialFilters]="activeFilters"
+                            [initialHomePageIndex]="activePageIndex"
+                            [initialHomePageSize]="activePageSize"
+                            [homeExpectedTotal]="counts[activeEntity.key]"
+                            (homePageStateChange)="savePageState($event)">
+    </sinergia-widget-entity>
+    </ng-container>
+  </section>
+</ng-container>
+
+<ng-template #legacyResults>
+  <sinergia-widget-entity></sinergia-widget-entity>
+</ng-template>

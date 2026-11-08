@@ -1,0 +1,142 @@
+{
+  "httpStatusCode": "200",
+  "message": "Operazione eseguita con successo",
+  "data": [
+            {
+              "id": 99875,
+              "system": "zoon-entity",
+              "idOwner": 1,
+              "idUserProfile": 12,
+              "userName": "f.defelice@mail.it",
+              "creationDate": "2020-07-20T12:02:40.473",
+              "type": "USER",
+              "level": "INFO",
+              "flagDelete": "0",
+              "activityMultilingual": {
+                "it": "getItemByJcrUUID",
+                "en": "getItemByJcrUUID"
+              },
+              "descriptionMultilingual": {
+                "it": "Visualizzazione dati dell'Item",
+                "en": "Item data visualization"
+              },
+              "idDataAssociated": "1857039a-7c50-4d29-9623-0678db212675",
+              "additionalData": "{\"title\":\"Microservizio 1\"}",
+              "additionalDataMultilingual": {
+                "state": {
+                  "it": "In Sviluppo",
+                  "en": "Devoping"
+                }
+              },
+              "additionalUserData": "{\"nominative\":\"Fabrizio De Felice\"}", // dett item
+              "additionalUserDataMultilingual": { // dett item role
+                "role": {
+                  "it": "ciao",
+                  "en": "hello"
+                }
+              }
+            },
+            {
+              "id": 99876,
+              "system": "zoon-entity",
+              "idOwner": 1,
+              "idUserProfile": 12,
+              "userName": "f.defelice@mail.it",
+              "creationDate": "2020-07-20T12:10:44.936",
+              "type": "USER",
+              "level": "INFO",
+              "flagDelete": "0",
+              "activityMultilingual": {
+                "it": "getItemByJcrUUID",
+                "en": "getItemByJcrUUID"
+              },
+              "descriptionMultilingual": {
+                "it": "Visualizzazione dati dell'Item",
+                "en": "Item data visualization"
+              },
+              "idDataAssociated": "1857039a-7c50-4d29-9623-0678db212675",
+              "additionalData": "{\"title\":\"Microservizio 1\"}",
+              "additionalDataMultilingual": {
+                "state": {
+                  "it": "In Sviluppo",
+                  "en": "Devoping"
+                }
+              },
+              "additionalUserData": "{\"nominative\":\"Fabrizio De Felice\"}",
+              "additionalUserDataMultilingual": {
+                "role": {
+                  "it": "ciao",
+                  "en": "hello"
+                }
+              }
+            },
+            {
+              "id": 99877,
+              "system": "zoon-entity",
+              "idOwner": 1,
+              "idUserProfile": 12,
+              "userName": "f.defelice@mail.it",
+              "creationDate": "2020-07-20T12:11:56.635",
+              "type": "USER",
+              "level": "INFO",
+              "flagDelete": "0",
+              "activityMultilingual": {
+                "it": "getItemByJcrUUID",
+                "en": "getItemByJcrUUID"
+              },
+              "descriptionMultilingual": {
+                "it": "Visualizzazione dati dell'Item",
+                "en": "Item data visualization"
+              },
+              "idDataAssociated": "1857039a-7c50-4d29-9623-0678db212675",
+              "additionalData": "{\"title\":\"Microservizio 1\"}",
+              "additionalDataMultilingual": {
+                "state": {
+                  "it": "In Sviluppo",
+                  "en": "Devoping"
+                }
+              },
+              "additionalUserData": "{\"nominative\":\"Fabrizio De Felice\"}",
+              "additionalUserDataMultilingual": {
+                "role": {
+                  "it": "ciao",
+                  "en": "hello"
+                }
+              }
+            },
+            {
+              "id": 99878,
+              "system": "zoon-entity",
+              "idOwner": 1,
+              "idUserProfile": 12,
+              "userName": "f.defelice@mail.it",
+              "creationDate": "2020-07-20T12:20:07.945",
+              "type": "USER",
+              "level": "INFO",
+              "flagDelete": "0",
+              "activityMultilingual": {
+                "it": "getItemByJcrUUID",
+                "en": "getItemByJcrUUID"
+              },
+              "descriptionMultilingual": {
+                "it": "Visualizzazione dati dell'Item",
+                "en": "Item data visualization"
+              },
+              "idDataAssociated": "49651f37-9828-4c27-84a0-6bfd76dd4194",
+              "additionalData": "{\"title\":\"Fabrizio De Felice - 2020-07-17\"}",
+              "additionalDataMultilingual": {
+                "state": {
+                  "it": "In Compilazione",
+                  "en": "Compiling"
+                }
+              },
+              "additionalUserData": "{\"nominative\":\"f.defelice@mail.it\"}",
+              "additionalUserDataMultilingual": {
+                "role": {
+                  "it": "Ruolo",
+                  "en": "Role"
+                }
+              }
+            }
+  ]
+}

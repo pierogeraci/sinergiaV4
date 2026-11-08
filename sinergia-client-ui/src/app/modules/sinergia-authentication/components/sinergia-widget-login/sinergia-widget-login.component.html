@@ -1,0 +1,64 @@
+<div class="container-fluid zs-align-items--center-o-v overflow-y-hidden">
+  <div class="row">
+    <div class="col-12">
+      <div class="px-3">
+        <!-- Logo -->
+        <div class="row pt-3 mb-4">
+          <div class="col-12 d-flex justify-content-center">
+            <div class="sinergia-image__login-logo sinergia-image__login-logo--brand" role="img" aria-label="Sinergia"></div>
+          </div>
+        </div>
+        <!-- Logo -->
+
+        <!-- Form -->
+        <form [formGroup]="sinergiaForm" id="sinergiaForm" autocomplete="off">
+          <!--Username -->
+            <sinergia-input tabindex="1" [language]="language" (keyup.enter)="doSignin()" [formCtl]="sinergiaForm.get('email')" [config]="properties.email" [attributes]="null"></sinergia-input>
+          <!--Username -->
+
+          <!--Password -->
+          <sinergia-input tabindex="1" [language]="language" (keyup.enter)="doSignin()" [formCtl]="sinergiaForm.get('password')" [config]="properties.password" [attributes]="properties.password"></sinergia-input>
+          <!--Password -->
+
+          <!-- Check Remember -->
+          <div class="row mb-4">
+            <div class="col-12 zs-text-color--carbongray text-start">
+              <sinergia-checkbox tabindex="1" [language]="language" (keyup.enter)="doSignin()" [formCtl]="sinergiaForm.get('rememberMe')" [config]="properties.rememberMe" [attributes]="null"></sinergia-checkbox>
+            </div>
+          </div>
+          <!-- Check Remember -->
+
+          <!-- Action Login -->
+          <div class="row mb-3">
+            <div class="col-12 text-center">
+              <button type="button" color="primary" mat-flat-button [tabindex]="3" (click)="doSignin()"
+                      class="sinergia__color--white text-uppercase zs-letter-spacing--05"
+                      matTooltip="{{'sinergia-authentication.w-login.login.tooltip' | translate}}">
+                {{'sinergia-authentication.w-login.login' | translate}}
+              </button>
+            </div>
+          </div>
+          <!-- Action Login -->
+
+
+          <!--Forgot Password -->
+          <div *ngIf="viewResetPassword" class="row">
+            <div class="col-12 text-center">
+              <a mat-button class="zs-text-color--electricblue zs-letter-spacing--05 text-uppercase" href="javascript:void(0)"
+                 [tabindex]="4" (click)="doViewForgotPassword()"
+                 matTooltip="{{'sinergia-authentication.w-login.forgot-password.tooltip' | translate}}">
+                {{'sinergia-authentication.w-login.forgot-password' | translate}}
+              </a>
+            </div>
+          </div>
+          <!--Forgot Password -->
+
+        </form>
+        <!-- Form -->
+      </div>
+
+    </div>
+  </div>
+</div>
+
+

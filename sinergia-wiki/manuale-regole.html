@@ -1,0 +1,1825 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="generator" content="Sinergia — generazione documentale da Markdown">
+<title>Manuale delle regole Java · Wiki Sinergia</title>
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light;--ink:#20344a;--accent:#24618b;--line:#dce5ec}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;background:#f3f6f9;color:var(--ink);font:16px/1.7 system-ui,sans-serif}
+a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:3px}
+a:focus-visible,summary:focus-visible{outline:3px solid #267ba8;outline-offset:4px}
+.skip{position:absolute;left:12px;top:-70px;background:white;padding:8px}.skip:focus{top:8px}
+header{background:#17364f;color:white;padding:22px 32px}header a{color:white}
+.brand{font-size:22px;font-weight:700;text-decoration:none}
+.edition{font-size:13px;opacity:.85;margin-left:16px}
+.layout{display:grid;grid-template-columns:280px minmax(0,1fr);max-width:1500px;margin:auto}
+aside{padding:28px 22px;border-right:1px solid var(--line)}
+aside details{position:sticky;top:24px}aside summary{cursor:pointer;font-weight:700}
+aside ul{padding:0;list-style:none;margin:12px 0}aside a{display:block;padding:7px 10px;
+line-height:1.4;font-size:14px;text-decoration:none;border-radius:5px}
+aside a[aria-current=page]{background:#e0ebf4;font-weight:700}
+main{min-width:0;background:white;margin:24px;padding:36px 44px;border-radius:8px}
+.format{font-size:13px;border-bottom:1px solid var(--line);padding-bottom:14px;color:#526a7d}
+.toc{background:#f3f7fb;padding:18px 24px;border-radius:6px;margin:24px 0}
+.toc summary{font-weight:700;cursor:pointer}.toc ul{margin:8px 0;padding-left:20px}
+h1{font-size:34px;line-height:1.25;margin:28px 0}h2{font-size:25px;line-height:1.4;
+margin-top:42px;border-top:1px solid var(--line);padding-top:24px}
+h3{font-size:20px;margin-top:30px}h4{font-size:17px}
+img{max-width:100%;height:auto}p,li,td,th{overflow-wrap:anywhere}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:20px 0}
+th,td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+th{background:#edf3f8}tr:nth-child(even){background:#fafcfe}
+.table-wrap{overflow-x:auto;margin:20px 0}.table-wrap table{margin:0;min-width:540px}
+code{font: .9em ui-monospace,Consolas,monospace;background:#edf2f6;padding:2px 5px}
+pre{background:#172c40;color:#eef4fa;padding:20px;border-radius:6px;overflow:auto;
+font-size:13px;line-height:1.6}pre code{background:none;padding:0;font-size:inherit}
+blockquote{border-left:4px solid var(--accent);margin:24px 0;padding:4px 20px;background:#f3f7fb}
+.diagram-source{font-size:13px;color:#526a7d;margin-bottom:-12px}
+footer{font-size:13px;color:#526a7d;border-top:1px solid var(--line);padding-top:20px;margin-top:40px}
+@media(max-width:850px){.layout{display:block}aside{border-right:0;border-bottom:1px solid var(--line)}
+aside details{position:static}main{margin:0;padding:24px}header{padding:18px 24px}
+.edition{display:block;margin:4px 0 0}h1{font-size:28px}.toc{padding:14px}}
+@media print{header,aside,.format,.toc,.skip{display:none}.layout{display:block}
+body,main{background:white;margin:0;padding:0}a{color:inherit}h2,h3{break-after:avoid}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f3f3;color:black}
+tr,img{break-inside:avoid}.table-wrap{overflow:visible}.table-wrap table{min-width:0}}
+</style>
+</head>
+<body>
+<a class="skip" href="#document-content">Salta al contenuto</a>
+<header><a class="brand" href="index.html">Sinergia · documentazione</a>
+<span class="edition">Edizione HTML · disponibile offline</span></header>
+<div class="layout">
+<aside><details open><summary>Capitoli e manuali</summary><nav aria-label="Documentazione"><ul><li><a href="index.html">Documentazione Sinergia</a></li>
+<li><a href="aggiornamento-codice-rocky.html">Aggiornamento dei servizi e delle interfacce Sinergia su Rocky</a></li>
+<li><a href="aggiornamento-rocky-build-e-schema.html">Aggiornamento di Sinergia su Rocky: build, schema e persistenza KIE</a></li>
+<li><a href="analisi-bpmn-integrazione-sinergia.html">Analisi: elementi BPMN dell&#x27;editor e integrazione con Sinergia</a></li>
+<li><a href="api-esterna-autenticazione.html">API esterna: autenticazione locale</a></li>
+<li><a href="api-esterna-guida.html">Manuale dei servizi REST Sinergia</a></li>
+<li><a href="api-esterna-integrazioni-hl7.html">Credenziali di integrazione e HL7</a></li>
+<li><a href="api-esterna-limiti.html">Limiti ed errori dell&#x27;API esterna</a></li>
+<li><a href="api-esterna-percorso-operativo.html">Percorso operativo di integrazione esterna</a></li>
+<li><a href="architettura.html">Panoramica e architettura</a></li>
+<li><a href="backup-db-rocky-per-confronto.html">Backup MongoDB e PostgreSQL Rocky per il confronto con Replit</a></li>
+<li><a href="backup-replit-riavvio.html">Backup dei database Replit per il prossimo riavvio</a></li>
+<li><a href="cambio-tipo-base-entita.html">Cambio del tipo base di un’entità esistente</a></li>
+<li><a href="cataloghi-applicazioni-engine.html">Cataloghi e applicazioni sul nuovo engine</a></li>
+<li><a href="centralizzazione-log-rocky.html">Centralizzazione dei log su Rocky Linux</a></li>
+<li><a href="collaudo-diagramma-workflow-client.html">Collaudo end-to-end del diagramma workflow nel Client</a></li>
+<li><a href="collaudo-ricerca-filtri-documentale.html">Collaudo dei filtri data, TAG e ASSET nel Documentale</a></li>
+<li><a href="collaudo-ripristino-replit-rocky.html">Procedura di collaudo del trasferimento Replit → Rocky</a></li>
+<li><a href="componenti.html">Componenti e flussi</a></li>
+<li><a href="controllo-endpoint-migrazione.html">Controllo degli endpoint prima di trasferire i database</a></li>
+<li><a href="esportazione-db-rocky-verso-replit.html">Esportare MongoDB e PostgreSQL da Rocky verso Replit</a></li>
+<li><a href="eventi.html">Eventi e integrazioni</a></li>
+<li><a href="file-gridfs.html">File binari e GridFS</a></li>
+<li><a href="gitops.html">GitOps e gestione dei rilasci</a></li>
+<li><a href="identita-notifiche.html">Notifiche: identità del destinatario e collaudo</a></li>
+<li><a href="importazione-rocky-replit.html">Importazione dei dati Rocky nel runtime Replit</a></li>
+<li><a href="installazione-ambienti.html">Installazione e gestione degli ambienti</a></li>
+<li><a href="installazione-rocky-linux.html">Installazione Sinergia su Rocky Linux 10.1</a></li>
+<li><a href="manuale-admin-sinergia.html">Manuale completo Admin Sinergia</a></li>
+<li><a href="manuale-api-esterna-sinergia.html">Manuale API esterna Sinergia / CSA</a></li>
+<li><a href="manuale-notifiche.html">Manuale delle notifiche Sinergia</a></li>
+<li><a href="manuale-regole.html" aria-current="page">Manuale delle regole Java</a></li>
+<li><a href="manuale-servizi-rest.html">Manuale dei servizi REST Sinergia</a></li>
+<li><a href="manuale-sinergiadk.html">Manuale completo di SinergiaSDK</a></li>
+<li><a href="manuale-workflow-sinergia.html">Creare e utilizzare un workflow</a></li>
+<li><a href="modello-entita.html">Modello delle entità</a></li>
+<li><a href="modello-runtime.html">Istanze, gerarchie e versioni</a></li>
+<li><a href="persistenza-kie.html">Persistenza delle istanze KIE (Replit)</a></li>
+<li><a href="persistenza.html">Persistenza e ricerca</a></li>
+<li><a href="prova-compatibilita-editor-bpmn.html">Prova di compatibilità dell&#x27;editor BPMN (Fase 0)</a></li>
+<li><a href="regole-progetto-rest-sinergiasdk.html">Regole REST di Progetto con SinergiaSDK</a></li>
+<li><a href="riferimenti-ricerca-filtri.html">Ricerca dei record collegabili (weakreference)</a></li>
+<li><a href="riparazione-permessi-aggiornamento-rocky.html">Riparazione dei permessi dopo l&#x27;aggiornamento del codice</a></li>
+<li><a href="ripristino-db-replit-rocky.html">Ripristino dei database Replit su Rocky</a></li>
+<li><a href="sicurezza-identita.html">Identità e sicurezza</a></li>
+<li><a href="sincronizzazione-eliminazione-entita.html">Eliminazione delle entità dal catalogo Client</a></li>
+<li><a href="storico-attivita.html">Storico delle attività</a></li>
+<li><a href="sviluppo-test.html">Sviluppo e test</a></li>
+<li><a href="test-di-regressione-11102026.html">Test di regressione — 11102026</a></li>
+<li><a href="valori-disponibili-client.html">Valori disponibili nelle tendine Client</a></li>
+<li><a href="verifica-installazione-rocky.html">Verifica e accesso all&#x27;installazione Rocky Linux</a></li>
+<li><a href="workflow-stato-e-avanzamento.html">Stato e avanzamento del workflow nel Client</a></li>
+<li><a href="workflow.html">Workflow: servizi e configurazione</a></li></ul></nav></details></aside>
+<main id="document-content">
+<p class="format">Stesso contenuto della <a href="manuale-regole.md">versione Markdown</a>.
+HTML generato: aggiornare il Markdown e rigenerare entrambi i formati prima di pubblicare.</p>
+<details class="toc"><summary>In questa pagina</summary><ul><li><a href="#gestione-nelladmin">Gestione nell&#x27;Admin</a></li>
+<li><a href="#janino-e-confine-applicativo">Janino e confine applicativo</a></li>
+<li><a href="#utilizzi-e-contratti">Utilizzi e contratti</a></li>
+<li><a href="#azioni-su-item">Azioni su Item</a></li>
+<li><a href="#azioni-a-livello-entità">Azioni a livello entità</a></li>
+<li><a href="#valori-dinamici">Valori dinamici</a></li>
+<li><a href="#principal">Principal</a></li>
+<li><a href="#validazione">Validazione</a></li>
+<li><a href="#esempio-titolo-contenente-la-parola-test">Esempio: titolo contenente la parola test</a></li>
+<li><a href="#titolo">Titolo</a></li>
+<li><a href="#creazione-e-salvataggio-sostitutivo">Creazione e salvataggio sostitutivo</a></li>
+<li><a href="#regole-e-workflow">Regole e workflow</a></li>
+<li><a href="#verifica-errori-e-buone-pratiche">Verifica, errori e buone pratiche</a></li>
+<li><a href="#riferimento-tecnico-cosa-si-può-usare-in-una-regola">Riferimento tecnico: cosa si può usare in una regola</a></li>
+<li><a href="#limiti-del-linguaggio-accettato-da-janino">Limiti del linguaggio accettato da Janino</a></li>
+<li><a href="#parametri-ricevuti-dalla-regola">Parametri ricevuti dalla regola</a></li>
+<li><a href="#1-classi-standard-di-java">1. Classi standard di Java</a></li>
+<li><a href="#2-classi-pubbliche-dellengine">2. Classi pubbliche dell&#x27;engine</a></li>
+<li><a href="#21-item">2.1 Item</a></li>
+<li><a href="#22-condizioni-di-validità-comuni">2.2 Condizioni di validità comuni</a></li>
+<li><a href="#23-sinergiasdk-tutti-i-metodi">2.3 SinergiaSDK: tutti i metodi</a></li>
+<li><a href="#24-ricerca">2.4 Ricerca</a></li>
+<li><a href="#25-modelli-di-identità-e-altri-oggetti">2.5 Modelli di identità e altri oggetti</a></li>
+<li><a href="#3-librerie-del-classpath-dellengine">3. Librerie del classpath dell&#x27;engine</a></li>
+<li><a href="#slf4j">SLF4J</a></li>
+<li><a href="#commons-lang-commons-text-commons-codec-jackson-e-gson">Commons Lang, Commons Text, Commons Codec, Jackson e Gson</a></li>
+<li><a href="#verifica-degli-esempi">Verifica degli esempi</a></li></ul></details>
+<article><h1 id="manuale-delle-regole-java">Manuale delle regole Java</h1>
+<p><a href="index.html">Indice</a> · <a href="manuale-sinergiadk.html">SDK</a> · <a href="workflow.html">Workflow</a></p>
+<h2 id="gestione-nelladmin">Gestione nell'Admin</h2>
+<p>Aprire <strong>Gestione regole → Regole</strong>, oppure la sezione Regole
+disponibile nella navigazione del tenant. Il form espone Nome,
+Lingua, Tipo di utilizzo e Codice; lingua corrente Java.
+Lista, creazione, modifica, duplicazione/cancellazione e test
+dipendono dai comandi realmente esposti e dai riferimenti in uso.</p>
+<p>Creazione: Nuova regola, nome tecnico stabile, Java, utilizzo,
+template, codice, salvataggio; riaprire e controllare sorgente
+persistito. Poi associare la regola alla configurazione prevista.
+Salvare una regola non la associa automaticamente a un'entità.
+Non cancellare una regola ancora usata da azioni o proprietà.</p>
+<p>Nome regola e <strong>nome della classe caricata</strong> devono coincidere.
+Con <code>package rules;</code> il nome deve essere, ad esempio,
+<code>rules.MyRule</code>; senza package, <code>MyRule</code>. Per evitare errori di
+ClassNotFound gli esempi completi qui non dichiarano package.
+Metodo pubblico <code>run(Map parameters)</code>; tipo di ritorno conforme
+all'utilizzo. Lista item va verificata prima di accedere al primo.</p>
+<p>Esempio non collaudato, regola chiamata <code>MyRule</code>:</p>
+<pre><code class="language-java">import java.util.Map;
+public class MyRule {
+    public Object run(Map parameters) {
+        if (parameters.get("sinergiaSDK") == null) {
+            throw new IllegalArgumentException("SDK non disponibile");
+        }
+        return null;
+    }
+}
+</code></pre>
+<p>Parametri comuni: <code>sinergiaSDK</code>, <code>logger</code>, <code>itemList</code>, <code>tenantId</code>,
+<code>currentUserInfo</code>, <code>currentUser</code>, <code>currentProfile</code>, <code>currentGroup</code>,
+<code>currentRole</code>, <code>containerId</code>, <code>processId</code>, <code>entityOrigin</code>, <code>textOrigin</code>.
+Non tutti i punti di invocazione forniscono ogni chiave.
+Il test Admin non ha il normale contesto di un Item.</p>
+<h2 id="janino-e-confine-applicativo">Janino e confine applicativo</h2>
+<p><code>CodeEngineOutputPort</code> è implementato da <code>JaninoJavaAdapter</code>;
+<code>ConstCodeEngine</code> definisce chiavi e metodi nel package
+<code>it.csa.sinergia.engine.infrastructure.codengine.utils</code>.
+L'adapter compila con <code>SimpleCompiler</code>, carica con
+<code>loadClass(rule.getName())</code>, crea istanza e invoca <code>run(Map)</code>
+tramite reflection.</p>
+<p class="diagram-source">Diagramma Mermaid — sorgente dichiarativo conservato integralmente</p><pre><code class="language-mermaid">sequenceDiagram
+ participant S as Servizio chiamante
+ participant A as JaninoJavaAdapter
+ participant C as SimpleCompiler
+ participant R as Classe regola
+ S-&gt;&gt;A: nome, codice e parametri
+ A-&gt;&gt;C: compilazione del sorgente
+ C--&gt;&gt;A: ClassLoader
+ A-&gt;&gt;R: loadClass(nome), istanza, run(Map)
+ R--&gt;&gt;A: Object
+ A--&gt;&gt;S: risultato oppure errore
+</code></pre>
+<p><code>testRule</code> compila/esegue secondo la procedura disponibile e
+usa lo SDK read-only per side effect standard.
+CompileException, ClassNotFoundException, NoSuchMethodException,
+InvocationTargetException, InstantiationException e IllegalAccessException
+vanno distinti dagli errori di validazione applicativa.
+Controllare messaggio, nome, imports, metodo e tipo di ritorno.</p>
+<p>Janino non è una sandbox: una regola è Java privilegiato sul server.
+Lo SDK di test blocca i metodi mutativi dello SDK, <strong>non qualsiasi
+file/network call Java</strong>. Limitare chi può scrivere/eseguire codice;
+non testare sorgenti non affidabili su dati reali.</p>
+<h2 id="utilizzi-e-contratti">Utilizzi e contratti</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Utilizzo tecnico</th>
+<th>Associazione</th>
+<th>Ritorno</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>action</code></td>
+<td>Azione Item</td>
+<td>Risultato atteso dall'azione, spesso mappa o Item</td>
+</tr>
+<tr>
+<td><code>entityaction</code></td>
+<td>Comando a livello entità</td>
+<td>Risultato del percorso dedicato</td>
+</tr>
+<tr>
+<td><code>values</code></td>
+<td>Proprietà con opzione Regola</td>
+<td>Lista valori o riferimenti nel formato previsto</td>
+</tr>
+<tr>
+<td><code>principal</code></td>
+<td>ACE con sorgente da regola</td>
+<td>Identificativi compatibili col matcher</td>
+</tr>
+<tr>
+<td><code>validation</code></td>
+<td><code>validationRuleId</code> entità</td>
+<td>Lista messaggi; null/vuota = valido</td>
+</tr>
+<tr>
+<td><code>title</code></td>
+<td><code>titleRuleId</code> entità</td>
+<td>String, null/vuota abilita fallback proprietà</td>
+</tr>
+<tr>
+<td><code>creation</code></td>
+<td><code>securityRuleId</code> entità</td>
+<td>Item/risultato del salvataggio sostitutivo</td>
+</tr>
+</tbody>
+</table></div>
+<p>Gli enum di configurazione possono essere maiuscoli; i valori serializzati
+di utilizzo sono quelli indicati. Non presumere che il selettore standard
+Admin offra tutte le combinazioni solo perché il backend le espone.</p>
+<h2 id="azioni-su-item">Azioni su Item</h2>
+<p>Procedura: creare regola ACTION → Gestione entità → Azioni →
+nome/label/tipo/regola → salvare → Job → policy/ACE → nodo workflow.
+Il layout mostra i dati, il permesso ne governa accesso,
+la policy rende disponibili i Job.</p>
+<p>SALVA usa regola dell'azione se presente, altrimenti
+<code>securityRuleId</code> dell'entità, altrimenti built-in.
+La regola sostituisce la persistenza, non si aggiunge automaticamente
+prima/dopo: deve chiamare <code>sdk.saveItem(item)</code> se vuole salvare.
+ELIMINA senza regola usa delete built-in; con regola esegue quella
+regola e l'esito deleted dipende dalla persistenza reale.
+CUSTOM richiede regola.
+Queste sono correzioni basate sui sorgenti alle descrizioni che
+escludevano SALVA da Janino o richiedevano sempre regola per ELIMINA.</p>
+<p>L'esecuzione ordinaria verifica l'azione nella policy del nodo
+persistito; non basta far comparire un pulsante.
+Script pre/post, condizioni hidden/disabled, conferma e componenti
+obbligatori sono configurazioni frontend complementari.
+Il risultato viene composto nella risposta azione secondo mapper;
+non garantire che qualsiasi Object sia direttamente renderizzato.</p>
+<h2 id="azioni-a-livello-entità">Azioni a livello entità</h2>
+<p><code>executeEntityAction</code> cerca l'azione nell'entità e ne esegue la regola.
+Può operare senza una singola istanza selezionata: controllare
+parametri del punto di chiamata, non assumere <code>itemList[0]</code>.
+Il template tecnico <code>entityaction</code> è vuoto; il collegamento
+backend esiste, mentre la selezione nel form Admin standard
+va confermata nella distribuzione. Non copiare un template ACTION
+senza adattarne il contesto.</p>
+<p>Il catalogo filtra le azioni per utilizzo ENTITYACTION, ma il
+percorso di esecuzione dedicato risolve azione/regola senza
+necessariamente ripetere quel filtro o la policy per Item.
+Una chiamata diretta non va considerata autorizzata solo perché
+la regola è di altro tipo. Non esporre a utenti non amministrativi
+senza una verifica specifica degli accessi e del tipo di regola.</p>
+<h2 id="valori-dinamici">Valori dinamici</h2>
+<p>Gestione entità → Proprietà → tipo/widget compatibile →
+Opzione valori = Regola → selezione VALUES → salva.
+Usi: combo, autocomplete, elenchi dipendenti da profilo,
+tenant, item di origine o testo digitato.</p>
+<p>Esempio non collaudato, nome <code>MyValuesRule</code>:</p>
+<pre><code class="language-java">import java.util.ArrayList;
+import java.util.Map;
+public class MyValuesRule {
+    public Object run(Map parameters) {
+        ArrayList&lt;String&gt; values = new ArrayList&lt;&gt;();
+        values.add("Valore A");
+        values.add("Valore B");
+        return values;
+    }
+}
+</code></pre>
+<p>Per proprietà di riferimento il consumer può richiedere oggetti
+Reference con ID, nome ed etichetta anziché semplici String.
+Verificare DTO della risposta, tipo e mapper della proprietà.
+Testare aggiornamento dei valori quando cambia dipendenza.
+Senza item o testo fornire lista vuota soltanto quando la semantica
+del lookup lo consente; non usarla per coprire un guasto.</p>
+<h2 id="principal">Principal</h2>
+<p>Gestione entità → Policy → ACE → tipo soggetto →
+sorgente <strong>da regola</strong> → regola PRINCIPAL. Il catalogo restituisce
+le regole selezionabili. Un risultato illustrativo:
+<code>List.of("ID_PRINCIPAL_DA_CONFIGURARE")</code>.
+È un esempio non collaudato, non un'autorizzazione valida.</p>
+<p>La disponibilità del selettore e la compilazione non provano il
+matching delle combinazioni RULE, COMPONENT, LIST, ROLE e PROFILE.
+Nel matcher corrente <code>checkPrincipalType</code> confronta il principal
+con gruppo/ruolo/profilo/utente e application role, ma non esegue
+la regola selezionata in base a <code>principalSourceType</code>.
+Quindi il catalogo RULE è disponibile, non una garanzia di
+principal dinamici effettivamente calcolati nell'autorizzazione.
+Non utilizzare una regola PRINCIPAL per concedere diritti finché
+non sia verificato il percorso che la invoca con tenant/profilo
+corretti e confronta gli identificativi reali.
+La regola non sostituisce i Job né genera una policy da sola.</p>
+<h2 id="validazione">Validazione</h2>
+<p>Gestione entità → modifica entità → Regola di validazione →
+selezionare VALIDATION. Il controllo server è eseguito nei
+percorsi condivisi di scrittura; titolo e validazione sono
+operativi, non semplici ID persistiti.
+Esito null/lista vuota = valido; messaggi non vuoti = blocco.
+Errore regola, ritorno non lista o elementi non String/null/vuoti
+falliscono chiusi. Non tornare lista vuota per mancanza dell'Item
+in una regola di integrità.</p>
+<h3 id="esempio-titolo-contenente-la-parola-test">Esempio: titolo contenente la parola test</h3>
+<p>Nome <code>ValidazioneTitoloTest</code>, Java, utilizzo <code>validation</code>.
+Associarla a <code>validationRuleId</code> dell'entità; campo <code>title</code> presente
+nel modello e nel permesso. Esempio completo <strong>non eseguito</strong>:</p>
+<pre><code class="language-java">import it.csa.sinergia.engine.domain.model.Item;
+import java.util.List;
+import java.util.ArrayList;
+import java.util.Map;
+import java.util.Locale;
+import org.slf4j.Logger;
+
+public class ValidazioneTitoloTest {
+    public List run(Map parameters) {
+        Object raw = parameters.get("itemList");
+        if (!(raw instanceof List)
+            || ((List) raw).size() != 1
+            || !(((List) raw).get(0) instanceof Item)) {
+            throw new IllegalArgumentException("Un item valido è richiesto");
+        }
+        Item item = (Item) ((List) raw).get(0);
+        Object value = item.getPropertyValue("title");
+        String title = value == null ? "" : value.toString();
+        ArrayList&lt;String&gt; errors = new ArrayList&lt;&gt;();
+        if (!title.toLowerCase(Locale.ROOT).matches("(?s).*\\btest\\b.*")) {
+            errors.add("Il titolo deve contenere almeno una parola test");
+        }
+        Object log = parameters.get("logger");
+        if (log instanceof Logger) {
+            ((Logger) log).info("Validazione titolo: {} errori", errors.size());
+        }
+        return errors;
+    }
+}
+</code></pre>
+<p>Preserva il controllo di parola intera case-insensitive: “testo”
+non basta, “Documento TEST” sì; null/vuoto non valido.
+Il flag dotall rende esplicito il caso multilinea. Non pubblicare
+il valore del titolo nel log.
+Altri casi: “Documento di Test”, “verbale test 2026”, “pratica (test)”
+validi; “Testata giornalistica”, “attestato di frequenza”, “test2026”
+invalidi. Variante sottostringa: <code>title.toLowerCase(Locale.ROOT).contains("test")</code>;
+variante solo “test” o “Test”: <code>title.matches(".*\\b[tT]est\\b.*")</code>.
+Sono regole di business diverse, da scegliere esplicitamente.
+La fonte prevedeva fallback da proprietà a <code>item.getTitle()</code>:
+l'esempio qui valida il campo effettivamente salvato ed evita di
+accettare un titolo derivato/stale quando <code>title</code> è stato svuotato.
+Prova prevista: titolo senza test→400/errore visibile nessuna scrittura;
+con test→save riuscito; sola compilazione non conclude il collaudo.</p>
+<h2 id="titolo">Titolo</h2>
+<p>Gestione entità → Regola titolo → TITLE.
+Esempio non collaudato: <code>run(Map)</code> restituisce <code>"Titolo calcolato"</code>.
+La regola ha precedenza sulle proprietà; null/blank ricade sul
+resolver delle proprietà. Tipo differente ed eccezioni bloccano.
+Il titolo viene ricalcolato e persistito sul salvataggio condiviso,
+non mantenuto arbitrariamente dopo aver svuotato i dati origine.
+Per processi di creazione con <code>save</code>, controllare la diversa catena.</p>
+<h2 id="creazione-e-salvataggio-sostitutivo">Creazione e salvataggio sostitutivo</h2>
+<p>Il campo <code>securityRuleId</code> collega CREATION. Nell'Admin la dicitura
+può presentare “Security Rule”: il significato verificato è
+regola di creazione/salvataggio, non sicurezza di accesso.
+Una regola ACTION sull'azione SALVA prevale.
+Non configurare simultaneamente regole con effetti ridondanti.</p>
+<pre><code class="language-java">// Frammento non collaudato: SDK e item già validati dal chiamante.
+Item saved = sdk.saveItem(item);
+return saved;
+</code></pre>
+<p>Se occorre <strong>creare con workflow</strong>, su item senza ID usare il
+percorso <code>sdk.save(item, parameters)</code>, con riferimenti processo,
+container e contesto completi. <code>saveItem</code> non avvia workflow;
+<code>save</code> su item già persistito non lo avvia successivamente.
+Non chiamarli entrambi per lo stesso evento.</p>
+<h2 id="regole-e-workflow">Regole e workflow</h2>
+<p>Regola = codice; azione = comando; Job = aggregazione operativa;
+ACE/policy = accesso; BPMN = percorso. Associare un'azione al nodo
+non la esegue all'ingresso. Solo <code>signal</code> esplicito completa il task.
+I parametri di signal sono output del task mappati nel BPMN,
+non una modifica diretta del nome del nodo.
+Guida completa <a href="manuale-workflow-sinergia.html">Workflow HTML</a>.</p>
+<h2 id="verifica-errori-e-buone-pratiche">Verifica, errori e buone pratiche</h2>
+<p>Separare tre prove:</p>
+<ol>
+<li>Configurazione: utilizzo, ID corrente, associazione e Job/policy.</li>
+<li>Compilazione: nome/classe, imports, <code>public run(Map)</code>.</li>
+<li>Esecuzione reale: parametri, risultato, effetti persistiti,
+   accessi negativi, tenant e stato workflow.</li>
+</ol>
+<p>Un codice compilabile ma non associato non viene invocato.
+Un lookup che ritorna lista String su campo Reference è un errore
+di contratto, non Janino. Un test read-only blocca save/delete/mail/
+notify/signal/assignTask/executeAction, ma consente letture,
+search, executeRule con lo stesso SDK protetto e log.</p>
+<p>Gestire null e liste vuote in modo esplicito; usare logger;
+non catchare errori per restituire successo; separare calcoli da
+effetti esterni. Per HTTP configurare endpoint autorizzato,
+timeout e controllo risposta senza hardcodare dominio aziendale.
+Segreti mai in codice o template. Evitare loop di regole ricorsivi,
+mappe condivise concorrenti e salvataggi successivi con payload vecchio.</p>
+<p>Checklist: nomi coerenti, tipo corretto, contesto reale, associazione
+corrente, risultati del contratto, prova negativa, rilettura dopo
+side effect, log senza dati riservati. Nessuno degli esempi qui
+è stato compilato o eseguito durante questa riscrittura.</p>
+<h2 id="riferimento-tecnico-cosa-si-può-usare-in-una-regola">Riferimento tecnico: cosa si può usare in una regola</h2>
+<p>Questa parte descrive tutto ciò che una regola può utilizzare: le classi
+standard di Java, le classi pubbliche dell'engine e le librerie presenti nel
+suo classpath. Gli esempi completi di questa parte <strong>sono stati compilati con
+Janino 3.1.12 contro il classpath reale dell'engine ed eseguiti</strong> con uno SDK
+simulato; la prova prova la compilazione e la logica locale, non gli effetti
+reali su dati, workflow o posta, che vanno collaudati sull'installazione.</p>
+<h3 id="limiti-del-linguaggio-accettato-da-janino">Limiti del linguaggio accettato da Janino</h3>
+<p>Le regole sono compilate da Janino, non da <code>javac</code>. Il linguaggio è un
+sottoinsieme di Java: ciò che segue è stato verificato compilando frammenti
+con la versione dell'engine.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Costrutto</th>
+<th>Esito</th>
+<th>Alternativa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Classi, interfacce, enum, classi interne e anonime</td>
+<td>funziona</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Generici, diamante <code>&lt;&gt;</code>, ciclo for-each, autoboxing, varargs</td>
+<td>funziona</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>switch</code> su stringhe e interi (forma classica), text block</td>
+<td>funziona</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>try</code>/<code>catch</code>/<code>finally</code> con un solo tipo per <code>catch</code></td>
+<td>funziona</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Metodi d'istanza di interfaccia (<code>list.sort(null)</code>)</td>
+<td>funziona</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Espressioni lambda <code>x -&gt; ...</code></td>
+<td><strong>non compila</strong> (NYI)</td>
+<td>classe anonima</td>
+</tr>
+<tr>
+<td>Riferimenti a metodo <code>Classe::metodo</code></td>
+<td><strong>non compila</strong></td>
+<td>classe anonima o ciclo</td>
+</tr>
+<tr>
+<td><code>var</code></td>
+<td><strong>non compila</strong></td>
+<td>tipo esplicito</td>
+</tr>
+<tr>
+<td><code>switch</code> come espressione (<code>case X -&gt;</code>)</td>
+<td><strong>non compila</strong></td>
+<td><code>switch</code> classico</td>
+</tr>
+<tr>
+<td><code>instanceof</code> con variabile (<code>o instanceof String s</code>)</td>
+<td><strong>non compila</strong></td>
+<td><code>instanceof</code> più cast</td>
+</tr>
+<tr>
+<td><code>try</code> con risorse</td>
+<td><strong>non compila</strong></td>
+<td><code>try</code>/<code>finally</code> con <code>close()</code></td>
+</tr>
+<tr>
+<td><code>catch (A \| B e)</code> con più tipi</td>
+<td><strong>non compila</strong> (NYI)</td>
+<td>più blocchi <code>catch</code></td>
+</tr>
+<tr>
+<td>Metodi statici di interfaccia: <code>List.of</code>, <code>Map.of</code>, <code>Set.of</code>, <code>Comparator.naturalOrder</code></td>
+<td><strong>non compila</strong> ("only available for target version 8+")</td>
+<td><code>Arrays.asList</code>, <code>new ArrayList</code>, <code>new HashMap</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Conseguenze pratiche:</p>
+<ul>
+<li>Non usare <code>List.of(...)</code>/<code>Map.of(...)</code>: l'esempio della sezione
+  «Principal» di questo manuale (<code>List.of("ID_PRINCIPAL_DA_CONFIGURARE")</code>) è
+  illustrativo e, scritto così in una regola, non compila; usare
+  <code>Arrays.asList("ID...")</code>.</li>
+<li>Il package <code>java.util.stream</code> esiste, ma senza lambda è poco utile: preferire
+  i cicli.</li>
+<li>I tipi grezzi (<code>List</code>, <code>Map</code>) sono accettati e sono lo stile degli esempi
+  ufficiali; i generici funzionano.</li>
+<li>Janino <strong>verifica le eccezioni controllate</strong> come <code>javac</code>: chiamare un
+  metodo che le dichiara (ad esempio <code>sdk.notify</code>, <code>sdk.executeRule</code>,
+  <code>Thread.sleep</code>) richiede un <code>try</code>/<code>catch</code> oppure <code>throws Exception</code> su
+  <code>run</code>, altrimenti la compilazione fallisce.</li>
+<li>Un errore di sintassi produce <code>CompileException</code>, con riga e colonna.</li>
+</ul>
+<h3 id="parametri-ricevuti-dalla-regola">Parametri ricevuti dalla regola</h3>
+<p><code>run(Map parameters)</code> riceve una mappa. Le costanti sono in
+<code>it.csa.sinergia.engine.infrastructure.codengine.utils.ConstCodeEngine</code>
+(<code>import static ...ConstCodeEngine.*;</code>).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Chiave</th>
+<th>Costante</th>
+<th>Tipo</th>
+<th>Contenuto</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sinergiaSDK</code></td>
+<td><code>SINERGIA_SDK</code></td>
+<td><code>SinergiaSDK</code></td>
+<td>accesso a item, workflow, posta, notifiche, identità</td>
+</tr>
+<tr>
+<td><code>logger</code></td>
+<td><code>RULE_LOGGER</code></td>
+<td><code>org.slf4j.Logger</code></td>
+<td>logger della regola</td>
+</tr>
+<tr>
+<td><code>itemList</code></td>
+<td><code>ITEM_LIST</code></td>
+<td><code>List</code> di <code>Item</code></td>
+<td>item su cui opera la regola</td>
+</tr>
+<tr>
+<td><code>tenantId</code></td>
+<td><code>TENANT_ID</code></td>
+<td><code>String</code></td>
+<td>tenant dell'operazione</td>
+</tr>
+<tr>
+<td><code>containerId</code></td>
+<td><code>CONTAINER_ID</code></td>
+<td><code>String</code></td>
+<td>container workflow</td>
+</tr>
+<tr>
+<td><code>processId</code></td>
+<td><code>PROCESS_ID</code></td>
+<td><code>String</code></td>
+<td>processo workflow</td>
+</tr>
+<tr>
+<td><code>currentUserInfo</code></td>
+<td><code>CURRENT_USER_INFO</code></td>
+<td><code>Map</code></td>
+<td>contesto dell'utente</td>
+</tr>
+<tr>
+<td><code>taskId</code>, <code>instanceId</code></td>
+<td>—</td>
+<td><code>Long</code></td>
+<td>task e istanza workflow dell'item</td>
+</tr>
+<tr>
+<td><code>entityOrigin</code>, <code>textOrigin</code></td>
+<td><code>ENTITY_ORIGIN</code>, <code>TEXT_ORIGIN</code></td>
+<td>—</td>
+<td>solo nei lookup</td>
+</tr>
+</tbody>
+</table></div>
+<p>Le chiavi realmente presenti dipendono dal punto di chiamata:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Punto di chiamata</th>
+<th>Chiavi fornite</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Azione su item, regola di salvataggio, titolo, validazione</td>
+<td><code>itemList</code> (un solo item), <code>taskId</code>, <code>instanceId</code>, <code>tenantId</code>, <code>containerId</code>, <code>processId</code>, <code>currentUserInfo</code>, più <code>sinergiaSDK</code> e <code>logger</code></td>
+</tr>
+<tr>
+<td>Azione a livello entità, regola eseguita via endpoint o da <code>sdk.executeRule</code></td>
+<td>solo quanto passato dal chiamante, più <code>sinergiaSDK</code> e <code>logger</code>; una regola inesistente invocata dall'endpoint restituisce una mappa vuota</td>
+</tr>
+<tr>
+<td>Test dalla pagina Regole dell'Admin</td>
+<td>parametri forniti nella richiesta di test, senza il normale contesto di un item</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>currentUserInfo</code> è una mappa con le chiavi <code>currentUser</code> (ID utente),
+<code>currentProfile</code> (ID profilo), <code>currentGroup</code> e <code>currentRole</code> (ID).
+Nei punti di chiamata della prima riga <strong><code>currentUser</code>, <code>currentProfile</code>,
+<code>currentGroup</code> e <code>currentRole</code> non sono chiavi di primo livello</strong>: leggerle da
+<code>currentUserInfo</code> (o da <code>item.getCurrentUserInfo()</code>).</p>
+<h2 id="1-classi-standard-di-java">1. Classi standard di Java</h2>
+<p>Sono utilizzabili tutte le classi del JDK 24 su cui gira l'engine, nei limiti
+sintattici sopra. Non esiste una lista bianca né una sandbox: una regola può
+leggere file, aprire connessioni di rete e usare le classi del server. È codice
+privilegiato; vedi «Janino e confine applicativo».</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Classi principali</th>
+<th>Uso tipico nelle regole</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>java.lang</code></td>
+<td><code>String</code>, <code>StringBuilder</code>, <code>Math</code>, <code>Integer</code>, <code>Long</code>, <code>Double</code>, <code>Boolean</code>, <code>Character</code>, <code>Objects</code>, <code>Enum</code>, eccezioni</td>
+<td>testo, numeri, controlli, errori</td>
+</tr>
+<tr>
+<td><code>java.util</code></td>
+<td><code>List</code>, <code>ArrayList</code>, <code>Map</code>, <code>HashMap</code>, <code>LinkedHashMap</code>, <code>Set</code>, <code>HashSet</code>, <code>Collections</code>, <code>Arrays</code>, <code>Iterator</code>, <code>Comparator</code>, <code>Optional</code>, <code>Objects</code>, <code>UUID</code>, <code>Base64</code>, <code>Locale</code>, <code>Date</code></td>
+<td>collezioni, ordinamenti, identificativi, codifiche</td>
+</tr>
+<tr>
+<td><code>java.util.regex</code></td>
+<td><code>Pattern</code>, <code>Matcher</code></td>
+<td>validazione di formati</td>
+</tr>
+<tr>
+<td><code>java.time</code></td>
+<td><code>LocalDate</code>, <code>LocalDateTime</code>, <code>OffsetDateTime</code>, <code>Instant</code>, <code>ZoneId</code>, <code>Duration</code>, <code>Period</code>, <code>DateTimeFormatter</code>, <code>temporal.ChronoUnit</code></td>
+<td>date, scadenze, fusi orari</td>
+</tr>
+<tr>
+<td><code>java.text</code></td>
+<td><code>DecimalFormat</code>, <code>DecimalFormatSymbols</code>, <code>SimpleDateFormat</code>, <code>NumberFormat</code></td>
+<td>formattazione per lingua</td>
+</tr>
+<tr>
+<td><code>java.math</code></td>
+<td><code>BigDecimal</code>, <code>BigInteger</code>, <code>RoundingMode</code></td>
+<td>importi e calcoli esatti</td>
+</tr>
+<tr>
+<td><code>java.nio.charset</code>, <code>java.nio.file</code></td>
+<td><code>StandardCharsets</code>, <code>Files</code>, <code>Path</code></td>
+<td>codifiche; file del server (con prudenza)</td>
+</tr>
+<tr>
+<td><code>java.net</code>, <code>java.net.http</code></td>
+<td><code>URI</code>, <code>URLEncoder</code>, <code>HttpClient</code>, <code>HttpRequest</code>, <code>HttpResponse</code></td>
+<td>chiamate HTTP a sistemi autorizzati</td>
+</tr>
+</tbody>
+</table></div>
+<p>Regole d'uso:</p>
+<ul>
+<li>Per importi usare <code>BigDecimal</code> con <code>RoundingMode</code>, mai <code>double</code>.</li>
+<li>Il fuso orario del server non è quello dell'utente: indicare <code>ZoneId</code>
+  (ad esempio <code>Europe/Rome</code>) quando la data ha rilievo legale.</li>
+<li>I valori data di un item possono essere <code>Date</code>, testo ISO o altro: convertire
+  con cautela, come in <code>ValidaDateProgetto.java</code>.</li>
+<li>Per le chiamate HTTP vedere <code>esempi-regole/ProgettoLeggiMeteo.java</code> e
+  <code>ProgettoInviaDatiRest.java</code>; configurare timeout e controllo dello stato.</li>
+</ul>
+<p>Esempio completo, collaudato con Janino:</p>
+<pre><code class="language-java">import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.nio.charset.StandardCharsets;
+import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Base64;
+import java.util.Collections;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+public class EsempioJavaStandard {
+
+    public Object run(Map parameters) {
+        Map result = new LinkedHashMap();
+
+        // Collezioni: liste, mappe, ordinamento e iterazione senza lambda.
+        List nomi = new ArrayList(Arrays.asList("Rossi", "Bianchi", "Verdi"));
+        Collections.sort(nomi);
+        Map conteggi = new LinkedHashMap();
+        for (Iterator it = nomi.iterator(); it.hasNext();) {
+            String nome = (String) it.next();
+            conteggi.put(nome, Integer.valueOf(nome.length()));
+        }
+        result.put("ordinati", nomi);
+        result.put("lunghezze", conteggi);
+
+        // Stringhe, StringBuilder e formattazione.
+        StringBuilder sb = new StringBuilder();
+        sb.append("Pratica ").append(String.format(Locale.ITALY, "%05d", 42));
+        result.put("codice", sb.toString());
+
+        // Espressioni regolari.
+        Matcher m = Pattern.compile("(\\d{4})-(\\d{2})-(\\d{2})").matcher("scadenza 2026-10-14");
+        if (m.find()) {
+            result.put("anno", m.group(1));
+        }
+
+        // Date e orari (java.time).
+        LocalDate inizio = LocalDate.of(2026, 10, 14);
+        LocalDate fine = inizio.plusDays(30);
+        result.put("giorni", Long.valueOf(ChronoUnit.DAYS.between(inizio, fine)));
+        result.put("fineIt", fine.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")));
+        OffsetDateTime adesso = OffsetDateTime.now(ZoneId.of("Europe/Rome"));
+        result.put("fusoOk", Boolean.valueOf(adesso != null));
+
+        // Importi: BigDecimal evita gli errori dei double.
+        BigDecimal imponibile = new BigDecimal("100.00");
+        BigDecimal iva = imponibile.multiply(new BigDecimal("0.22")).setScale(2, RoundingMode.HALF_UP);
+        result.put("totale", imponibile.add(iva).toPlainString());
+        DecimalFormat df = new DecimalFormat("#,##0.00", new DecimalFormatSymbols(Locale.ITALY));
+        result.put("totaleIt", df.format(imponibile.add(iva)));
+
+        // Identificativi e codifiche.
+        result.put("uuidLungo", Integer.valueOf(UUID.randomUUID().toString().length()));
+        String b64 = Base64.getEncoder().encodeToString("sinergia".getBytes(StandardCharsets.UTF_8));
+        result.put("base64", b64);
+        return result;
+    }
+}
+</code></pre>
+<h2 id="2-classi-pubbliche-dellengine">2. Classi pubbliche dell'engine</h2>
+<p>Package base: <code>it.csa.sinergia.engine</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Classe</th>
+<th>Package</th>
+<th>Ruolo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SinergiaSDK</code></td>
+<td><code>application.outputport</code></td>
+<td>API per le regole (sezione 2.3)</td>
+</tr>
+<tr>
+<td><code>Item</code></td>
+<td><code>domain.model</code></td>
+<td>un documento istanziato di un'entità</td>
+</tr>
+<tr>
+<td><code>ItemDTO</code>, <code>ItemPermissionsDTO</code>, <code>ItemActionDTO</code></td>
+<td><code>domain.model</code> e <code>infrastructure.rest.data.request.admin</code></td>
+<td>dati, permessi e azioni dell'item</td>
+</tr>
+<tr>
+<td><code>SearchCriteria</code>, <code>SearchFilter</code>, <code>SearchSortOrder</code> e relative enum</td>
+<td><code>domain.model.search</code></td>
+<td>ricerche</td>
+</tr>
+<tr>
+<td><code>UserModel</code>, <code>SinergiaProfileModel</code>, <code>GroupModel</code>, <code>RoleModel</code>, <code>SinergiaApplicationRole</code></td>
+<td><code>domain.model</code></td>
+<td>identità e ruoli</td>
+</tr>
+<tr>
+<td><code>Asset</code>, <code>FileDTO</code>, <code>Multilingual</code></td>
+<td><code>domain.model</code></td>
+<td>allegati e testi multilingua</td>
+</tr>
+<tr>
+<td><code>ConstCodeEngine</code></td>
+<td><code>infrastructure.codengine.utils</code></td>
+<td>costanti delle chiavi</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="21-item">2.1 Item</h3>
+<p><code>Item</code> è il contenitore passato in <code>itemList</code>. Le proprietà dell'entità sono
+nella mappa <code>getData()</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Metodo</th>
+<th>Restituisce</th>
+<th>Note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>getId()</code> / <code>setId(ObjectId)</code></td>
+<td><code>ObjectId</code></td>
+<td><code>null</code> per un item non ancora salvato; <code>getId().toHexString()</code> per l'ID testuale</td>
+</tr>
+<tr>
+<td><code>getTenantId()</code>, <code>getContainerId()</code>, <code>getProcessId()</code></td>
+<td><code>String</code></td>
+<td>contesto di esecuzione</td>
+</tr>
+<tr>
+<td><code>getCurrentUserInfo()</code></td>
+<td><code>Map</code></td>
+<td><code>currentUser</code>, <code>currentProfile</code>, <code>currentGroup</code>, <code>currentRole</code></td>
+</tr>
+<tr>
+<td><code>setContexVariable(tenantId, containerId, processId, currentUserInfo)</code></td>
+<td><code>void</code></td>
+<td>imposta insieme i quattro valori (il nome ha un solo «t» per compatibilità)</td>
+</tr>
+<tr>
+<td><code>getEntityName()</code></td>
+<td><code>String</code></td>
+<td>nome dell'entità, da <code>data.entityName</code></td>
+</tr>
+<tr>
+<td><code>getCollectionName()</code></td>
+<td><code>String</code></td>
+<td>nome entità + <code>Instances</code>; senza <code>entityName</code> darebbe un nome non valido</td>
+</tr>
+<tr>
+<td><code>getTitle()</code></td>
+<td><code>String</code></td>
+<td><code>data.title</code>; un valore non testuale causa <code>ClassCastException</code></td>
+</tr>
+<tr>
+<td><code>getData()</code></td>
+<td><code>Map</code></td>
+<td>tutte le proprietà; modificabile</td>
+</tr>
+<tr>
+<td><code>getPropertyValue(String nome)</code></td>
+<td><code>Object</code></td>
+<td>valore della proprietà, <code>null</code> se assente</td>
+</tr>
+<tr>
+<td><code>setPropertyValue(String nome, String valore)</code></td>
+<td><code>void</code></td>
+<td><strong>solo testo</strong>: per numeri, date, mappe e liste usare <code>getData().put(nome, valore)</code></td>
+</tr>
+<tr>
+<td><code>getWorkflow()</code></td>
+<td><code>Map</code></td>
+<td>prima voce del workflow o <code>null</code></td>
+</tr>
+<tr>
+<td><code>getWorkflowInstanceId()</code>, <code>getWorkflowTaskId()</code></td>
+<td><code>Long</code></td>
+<td><code>null</code> senza workflow; vedi avvertenza</td>
+</tr>
+<tr>
+<td><code>getWorkflowStateMultilingualLabel()</code></td>
+<td><code>Multilingual</code></td>
+<td>etichetta dello stato</td>
+</tr>
+<tr>
+<td><code>getSinergiaEntityModelId()</code></td>
+<td><code>String</code></td>
+<td>ID della definizione di entità usata</td>
+</tr>
+<tr>
+<td><code>getSinergiaParentId()</code></td>
+<td><code>ObjectId</code></td>
+<td>padre nella gerarchia, <code>null</code> se radice</td>
+</tr>
+<tr>
+<td><code>getSinergiaAncestors()</code></td>
+<td><code>List</code></td>
+<td>antenati; mai fornita dal client</td>
+</tr>
+<tr>
+<td><code>getItemDTO()</code></td>
+<td><code>ItemDTO</code></td>
+<td>dati, permessi, azioni</td>
+</tr>
+<tr>
+<td><code>getTaskSummary()</code></td>
+<td>documento task</td>
+<td>riepilogo del task KIE persistito</td>
+</tr>
+</tbody>
+</table></div>
+<p>Avvertenza: se la voce <code>workflow</code> esiste ma non contiene <code>instanceId</code> o
+<code>taskId</code>, <code>getWorkflowInstanceId()</code> e <code>getWorkflowTaskId()</code> falliscono con
+<code>NumberFormatException</code>. Proteggere la chiamata quando l'item può essere fuori
+dal workflow.</p>
+<p>Chiavi note di <code>data</code>: <code>itemId</code>, <code>entityName</code>, <code>title</code>, <code>containerId</code>,
+<code>repr</code> (rappresentazione per i riferimenti), <code>workflow</code> (lista di mappe con
+<code>state</code>, <code>instanceId</code>, <code>taskId</code>), <code>sinergiaFileAsset</code>, <code>favorite</code>.
+Un riferimento a un altro item è una mappa con <code>itemId</code>, <code>entityName</code> e
+<code>repr</code>; una proprietà strutturata è una mappa o una lista di mappe.</p>
+<p><code>ItemDTO</code> espone <code>getData()</code>, <code>getPermissions()</code> (<code>ItemPermissionsDTO</code> con
+liste <code>visible</code>, <code>writable</code>, <code>addable</code>, <code>removable</code>), <code>getActions()</code> (lista di
+<code>ItemActionDTO</code>: <code>name</code>, <code>labelMultilingual</code>, <code>color</code>, <code>icon</code>, <code>actionType</code>,
+<code>system</code>, <code>required</code>, …), <code>getRequiredAsset()</code>, <code>getType()</code> e i metodi di
+workflow già visti.</p>
+<p>Esempio completo di lettura del contesto (compilato ed eseguito):</p>
+<pre><code class="language-java">import it.csa.sinergia.engine.domain.model.Item;
+import org.slf4j.Logger;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import static it.csa.sinergia.engine.infrastructure.codengine.utils.ConstCodeEngine.*;
+
+public class EsempioContesto {
+
+    public Object run(Map parameters) {
+        // 1. Parametri: la chiave itemList può mancare o essere vuota.
+        Object raw = parameters.get(ITEM_LIST);
+        if (!(raw instanceof List) || ((List) raw).isEmpty()) {
+            throw new IllegalArgumentException("La regola richiede un item");
+        }
+        Item item = (Item) ((List) raw).get(0);
+        Logger logger = (Logger) parameters.get(RULE_LOGGER);
+        Map currentUserInfo = (Map) parameters.get(CURRENT_USER_INFO);
+
+        Map out = new LinkedHashMap();
+
+        // 2. Identità e posizione dell'item.
+        out.put("id", item.getId() == null ? null : item.getId().toHexString());
+        out.put("entita", item.getEntityName());
+        out.put("collection", item.getCollectionName());
+        out.put("tenant", item.getTenantId());
+        out.put("container", item.getContainerId());
+        out.put("processo", item.getProcessId());
+        out.put("titolo", item.getTitle());
+        out.put("padre", item.getSinergiaParentId() == null ? null : item.getSinergiaParentId().toHexString());
+        out.put("antenati", Integer.valueOf(item.getSinergiaAncestors().size()));
+
+        // 3. Proprietà semplici e strutturate.
+        Object descrizione = item.getPropertyValue("description");
+        out.put("descrizione", descrizione == null ? "" : descrizione.toString());
+        item.setPropertyValue("description", "Descrizione aggiornata dalla regola");
+        Object record = item.getData().get("indirizzo");
+        if (record instanceof Map) {
+            out.put("citta", ((Map) record).get("citta"));
+        }
+
+        // 4. Riferimenti ad altri item: mappa con itemId, entityName e repr.
+        Object riferimento = item.getData().get("responsabile");
+        if (riferimento instanceof Map) {
+            out.put("responsabileId", ((Map) riferimento).get("itemId"));
+        }
+
+        // 5. Stato del workflow.
+        out.put("istanzaWorkflow", item.getWorkflowInstanceId());
+        out.put("taskWorkflow", item.getWorkflowTaskId());
+
+        // 6. Contesto dell'utente (la mappa può non contenere tutte le chiavi).
+        if (currentUserInfo != null) {
+            out.put("profilo", currentUserInfo.get(CURRENT_PROFILE));
+            out.put("ruolo", currentUserInfo.get(CURRENT_ROLE));
+            out.put("gruppo", currentUserInfo.get(CURRENT_GROUP));
+        }
+        if (logger != null) {
+            logger.info("Contesto letto per l'entità {}", item.getEntityName());
+        }
+        return out;
+    }
+}
+</code></pre>
+<h3 id="22-condizioni-di-validità-comuni">2.2 Condizioni di validità comuni</h3>
+<ul>
+<li>Gli ID item sono <code>ObjectId</code> in forma di 24 caratteri esadecimali.</li>
+<li>I metodi dello SDK che ricevono una mappa <code>parameters</code> leggono da questa
+  <code>tenantId</code> e, per le cancellazioni e la ricerca, <code>currentUserInfo</code>: una
+  chiave mancante produce un errore, non un valore predefinito.</li>
+<li>I metodi che modificano dati, workflow o posta sono bloccati dallo SDK in
+  modalità test (<code>IllegalStateException</code>); le letture restano consentite.</li>
+</ul>
+<h3 id="23-sinergiasdk-tutti-i-metodi">2.3 SinergiaSDK: tutti i metodi</h3>
+<p>La regola lo ottiene con <code>(SinergiaSDK) parameters.get(SINERGIA_SDK)</code>.
+La colonna «Test» indica il comportamento nello SDK read-only.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Metodo</th>
+<th>Parametri</th>
+<th>Restituisce</th>
+<th>Test</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>save</code></td>
+<td><code>Item item</code>, <code>Map parameters</code></td>
+<td><code>Item</code></td>
+<td>bloccato</td>
+</tr>
+<tr>
+<td><code>saveItem</code></td>
+<td><code>Item item</code></td>
+<td><code>Item</code></td>
+<td>bloccato</td>
+</tr>
+<tr>
+<td><code>getItemById</code></td>
+<td><code>String itemId</code>, <code>String collectionName</code>, <code>Map parameters</code> (<code>tenantId</code>)</td>
+<td><code>Item</code></td>
+<td>consentito</td>
+</tr>
+<tr>
+<td><code>deleteItemById</code></td>
+<td><code>String itemId</code>, <code>String collectionName</code>, <code>Map parameters</code> (<code>tenantId</code>, <code>currentUserInfo</code>)</td>
+<td><code>boolean</code></td>
+<td>bloccato</td>
+</tr>
+<tr>
+<td><code>deleteItem</code></td>
+<td><code>Item item</code></td>
+<td><code>boolean</code></td>
+<td>bloccato</td>
+</tr>
+<tr>
+<td><code>deleteItems</code></td>
+<td><code>List items</code>, <code>Map parameters</code> (<code>tenantId</code>, <code>currentUserInfo</code>)</td>
+<td><code>void</code></td>
+<td>bloccato</td>
+</tr>
+<tr>
+<td><code>deleteItemsByIds</code></td>
+<td><code>List&lt;String&gt; ids</code>, <code>String collectionName</code>, <code>Map parameters</code></td>
+<td><code>void</code></td>
+<td>bloccato</td>
+</tr>
+<tr>
+<td><code>search</code></td>
+<td><code>SearchCriteria</code>, <code>String collectionName</code>, <code>Map parameters</code></td>
+<td><code>List&lt;Item&gt;</code></td>
+<td>consentito</td>
+</tr>
+<tr>
+<td><code>signal</code></td>
+<td><code>Item item</code> oppure <code>Item item, Map workflowParams</code></td>
+<td><code>void</code></td>
+<td>bloccato</td>
+</tr>
+<tr>
+<td><code>assignTask</code></td>
+<td><code>Item item</code>, <code>String profileId</code></td>
+<td><code>void</code></td>
+<td>bloccato</td>
+</tr>
+<tr>
+<td><code>executeRule</code></td>
+<td><code>String name</code>, <code>Map params</code></td>
+<td><code>Object</code></td>
+<td>consentito</td>
+</tr>
+<tr>
+<td><code>executeAction</code></td>
+<td><code>String name</code>, <code>Item item</code>, <code>Map parameters</code></td>
+<td><code>Object</code></td>
+<td>bloccato</td>
+</tr>
+<tr>
+<td><code>sendFullMail</code></td>
+<td><code>email</code>, <code>lingua</code>, <code>template</code>, <code>Map variabili</code>, <code>cc</code>, <code>ccn</code>, <code>oggetto</code>, <code>tpl_inv_cfz</code>, <code>List&lt;Asset&gt;</code></td>
+<td><code>void</code></td>
+<td>bloccato</td>
+</tr>
+<tr>
+<td><code>sendGenericMail</code></td>
+<td><code>UserModel</code>, <code>String testo</code></td>
+<td><code>void</code></td>
+<td>bloccato</td>
+</tr>
+<tr>
+<td><code>sendMailTextAndTemplate</code></td>
+<td><code>UserModel</code> o <code>String email</code>, <code>String testo</code>, <code>String template</code></td>
+<td><code>void</code></td>
+<td>bloccato</td>
+</tr>
+<tr>
+<td><code>sendMailTemplate</code></td>
+<td><code>UserModel</code> o <code>String email</code>, <code>String template</code></td>
+<td><code>void</code></td>
+<td>bloccato</td>
+</tr>
+<tr>
+<td><code>sendMailMapTemplate</code></td>
+<td><code>UserModel</code>, <code>String template</code>, <code>Map variabili</code></td>
+<td><code>void</code></td>
+<td>bloccato</td>
+</tr>
+<tr>
+<td><code>sendApprovalMail</code></td>
+<td><code>UserModel mittente</code>, <code>UserModel destinatario</code>, <code>String nomeEntita</code></td>
+<td><code>void</code></td>
+<td>bloccato</td>
+</tr>
+<tr>
+<td><code>notify</code></td>
+<td><code>String idUtenteMittente</code>, <code>String idProfiloDestinatario</code>, <code>String testo</code></td>
+<td><code>void</code></td>
+<td>bloccato</td>
+</tr>
+<tr>
+<td><code>notifyLinkItem</code></td>
+<td><code>idUtenteMittente</code>, <code>idProfiloDestinatario</code>, <code>testo</code>, <code>Item</code></td>
+<td><code>void</code></td>
+<td>bloccato</td>
+</tr>
+<tr>
+<td><code>getCurrentUser</code></td>
+<td><code>Item</code></td>
+<td><code>UserModel</code></td>
+<td>consentito</td>
+</tr>
+<tr>
+<td><code>getCurrentProfile</code></td>
+<td><code>Item</code></td>
+<td><code>SinergiaProfileModel</code></td>
+<td>consentito</td>
+</tr>
+<tr>
+<td><code>getCurrentProfileName</code></td>
+<td><code>Item</code></td>
+<td><code>String</code> (etichetta del profilo)</td>
+<td>consentito</td>
+</tr>
+<tr>
+<td><code>setCurrentProfile</code></td>
+<td><code>String profileId</code>, <code>Item</code></td>
+<td><code>void</code></td>
+<td>consentito</td>
+</tr>
+<tr>
+<td><code>getCurrentGroup</code></td>
+<td><code>Item</code></td>
+<td><code>GroupModel</code></td>
+<td>consentito</td>
+</tr>
+<tr>
+<td><code>getCurrentRole</code></td>
+<td><code>Item</code></td>
+<td><code>RoleModel</code></td>
+<td>consentito</td>
+</tr>
+<tr>
+<td><code>getCurrentApplicationRole</code></td>
+<td><code>Item</code></td>
+<td><code>SinergiaApplicationRole</code></td>
+<td>consentito</td>
+</tr>
+<tr>
+<td><code>loggerStartRule</code></td>
+<td><code>Map parameters</code>, <code>Logger</code>, <code>String nomeRegola</code></td>
+<td><code>void</code></td>
+<td>consentito</td>
+</tr>
+</tbody>
+</table></div>
+<p>Semantica dei metodi che richiedono più attenzione:</p>
+<ul>
+<li><strong><code>save</code> e <code>saveItem</code>.</strong> <code>saveItem</code> esegue la persistenza built-in
+  dell'azione SALVA (validazione, merge dei soli campi modificabili, asset,
+  audit) e non avvia il workflow. <code>save</code> su item senza ID lo crea e avvia il
+  workflow configurato (servono container, processo e contesto validi); su
+  item con ID lo aggiorna senza avviare un processo. Usarne uno solo per lo
+  stesso evento.</li>
+<li><strong>Cancellazioni.</strong> Sono logiche. Passare <code>tenantId</code> e <code>currentUserInfo</code>
+  nella mappa dove richiesto. <code>deleteItem</code> usa il contesto dell'item.</li>
+<li><strong><code>signal</code>.</strong> Richiede <code>currentProfile</code> in <code>currentUserInfo</code> (altrimenti
+  <code>IllegalArgumentException</code>) e un item con container, processo e task. I
+  parametri sono gli output del task e vengono mappati nel BPMN.</li>
+<li><strong><code>assignTask</code>.</strong> Il secondo argomento è un ID <strong>profilo</strong>.</li>
+<li><strong><code>executeRule</code>.</strong> Esegue per nome una regola del tenant indicato in
+  <code>params[tenantId]</code>; i parametri sono solo quelli passati. In modalità test
+  la regola chiamata riceve lo stesso SDK protetto.</li>
+<li><strong><code>executeAction</code>.</strong> Richiede <code>tenantId</code> nei parametri; aggiunge alla mappa
+  passata <code>itemList</code>, <code>taskId</code> e <code>instanceId</code> (la modifica avviene sulla mappa
+  del chiamante: passarne una copia).</li>
+<li><strong><code>search</code>.</strong> Richiede <code>tenantId</code> nei parametri. Gli item privi di nodo
+  workflow non sono filtrati dalle policy del nodo.</li>
+<li><strong><code>notify</code>.</strong> Mittente = ID utente, destinatario = ID <strong>profilo</strong>.
+  <code>notifyLinkItem</code> richiede un item già persistito.</li>
+<li><strong>Identità.</strong> I metodi <code>getCurrent*</code> leggono gli ID da
+  <code>item.getCurrentUserInfo()</code>. <code>getCurrentApplicationRole</code> risolve il ruolo
+  applicativo a partire dal ruolo corrente.</li>
+</ul>
+<p>Avvertenza sulla posta, rilevata leggendo il codice: nelle varianti con
+<code>UserModel</code>, <code>sendGenericMail(UserModel, testo)</code> e
+<code>sendMailTemplate(UserModel, template)</code> non inoltrano il testo né il nome del
+template e passano al servizio di comunicazione gli argomenti in un ordine
+diverso da quello atteso. Finché non sono corretti, per inviare posta
+affidabile usare <code>sendMailTextAndTemplate</code>, <code>sendMailMapTemplate</code>,
+<code>sendMailTemplate(String email, ...)</code> o <code>sendFullMail</code>, e verificare sempre il
+messaggio ricevuto.</p>
+<p>Esempi completi, uno per area.</p>
+<p><strong>Salvataggio, lettura e cancellazione</strong></p>
+<pre><code class="language-java">import it.csa.sinergia.engine.application.outputport.SinergiaSDK;
+import it.csa.sinergia.engine.domain.model.Item;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import static it.csa.sinergia.engine.infrastructure.codengine.utils.ConstCodeEngine.*;
+
+public class EsempioSalvataggio {
+
+    public Object run(Map parameters) {
+        SinergiaSDK sdk = (SinergiaSDK) parameters.get(SINERGIA_SDK);
+        Item item = (Item) ((List) parameters.get(ITEM_LIST)).get(0);
+        String tenantId = item.getTenantId();
+
+        // Parametri richiesti da save, getItemById e dalle cancellazioni per id.
+        Map base = new HashMap();
+        base.put(TENANT_ID, tenantId);
+        base.put(CURRENT_USER_INFO, item.getCurrentUserInfo());
+
+        // saveItem: persistenza built-in, senza avvio del workflow.
+        item.setPropertyValue("description", "Salvato dalla regola");
+        Item salvato = sdk.saveItem(item);
+
+        // save: crea (item senza id, con workflow) oppure aggiorna.
+        Item ricaricato = sdk.save(salvato, base);
+
+        // getItemById: legge un item per id esadecimale (24 caratteri) e collection.
+        Item letto = sdk.getItemById(ricaricato.getId().toHexString(), ricaricato.getCollectionName(), base);
+
+        // Cancellazioni (logiche). Usarne UNA sola per lo stesso scopo.
+        boolean eliminato = sdk.deleteItem(letto);
+        boolean eliminatoPerId = sdk.deleteItemById(letto.getId().toHexString(), letto.getCollectionName(), base);
+
+        List altri = new ArrayList();
+        altri.add(letto);
+        sdk.deleteItems(altri, base);
+
+        List ids = new ArrayList();
+        ids.add(letto.getId().toHexString());
+        sdk.deleteItemsByIds(ids, letto.getCollectionName(), base);
+
+        Map out = new HashMap();
+        out.put("eliminato", Boolean.valueOf(eliminato));
+        out.put("eliminatoPerId", Boolean.valueOf(eliminatoPerId));
+        return out;
+    }
+}
+</code></pre>
+<p><strong>Workflow</strong></p>
+<pre><code class="language-java">import it.csa.sinergia.engine.application.outputport.SinergiaSDK;
+import it.csa.sinergia.engine.domain.model.Item;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import static it.csa.sinergia.engine.infrastructure.codengine.utils.ConstCodeEngine.*;
+
+public class EsempioWorkflow {
+
+    public Object run(Map parameters) {
+        SinergiaSDK sdk = (SinergiaSDK) parameters.get(SINERGIA_SDK);
+        Item item = (Item) ((List) parameters.get(ITEM_LIST)).get(0);
+
+        // Assegna il task corrente a un profilo (ID del profilo, non dell'utente).
+        String profiloDestinatario = (String) item.getCurrentUserInfo().get(CURRENT_PROFILE);
+        sdk.assignTask(item, profiloDestinatario);
+
+        // signal senza parametri: completa il task corrente.
+        // signal con parametri: l'output viene mappato nel BPMN.
+        Map esito = new HashMap();
+        esito.put("esito", "approvato");
+        sdk.signal(item, esito);
+        // sdk.signal(item);   // variante senza parametri
+        return null;
+    }
+}
+</code></pre>
+<p><strong>Posta e notifiche</strong></p>
+<pre><code class="language-java">import it.csa.sinergia.engine.application.outputport.SinergiaSDK;
+import it.csa.sinergia.engine.domain.model.Item;
+import it.csa.sinergia.engine.domain.model.UserModel;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import static it.csa.sinergia.engine.infrastructure.codengine.utils.ConstCodeEngine.*;
+
+public class EsempioComunicazioni {
+
+    public Object run(Map parameters) {
+        SinergiaSDK sdk = (SinergiaSDK) parameters.get(SINERGIA_SDK);
+        Item item = (Item) ((List) parameters.get(ITEM_LIST)).get(0);
+        UserModel utente = sdk.getCurrentUser(item);
+        String idUtente = (String) item.getCurrentUserInfo().get(CURRENT_USER);
+        String idProfilo = (String) item.getCurrentUserInfo().get(CURRENT_PROFILE);
+
+        // Notifiche interne: mittente = ID utente, destinatario = ID profilo.
+        try {
+            sdk.notify(idUtente, idProfilo, "Pratica pronta per la revisione");
+        } catch (Exception e) {
+            throw new IllegalStateException("Notifica non inviata", e);
+        }
+        sdk.notifyLinkItem(idUtente, idProfilo, "Nuova pratica assegnata", item);
+
+        // Email semplici.
+        sdk.sendGenericMail(utente, "Testo libero dell'email");
+        sdk.sendMailTextAndTemplate(utente, "Testo aggiuntivo", "template-pratica");
+        sdk.sendMailTextAndTemplate(utente.getEmail(), "Testo aggiuntivo", "template-pratica");
+        sdk.sendMailTemplate(utente, "template-pratica");
+        sdk.sendMailTemplate(utente.getEmail(), "template-pratica");
+
+        // Email con variabili del template.
+        Map variabili = new HashMap();
+        variabili.put("titolo", item.getTitle());
+        variabili.put("scadenza", "2026-12-31");
+        sdk.sendMailMapTemplate(utente, "template-scadenza", variabili);
+
+        // Email di approvazione fra due utenti.
+        sdk.sendApprovalMail(utente, utente, item.getEntityName());
+
+        // Email completa: lingua, cc, ccn, oggetto e allegati (lista vuota se assenti).
+        List allegati = new ArrayList();
+        sdk.sendFullMail(utente.getEmail(), "it", "template-pratica", variabili,
+                null, null, "Oggetto del messaggio", null, allegati);
+        return null;
+    }
+}
+</code></pre>
+<p><strong>Utente, profilo, gruppo e ruolo</strong></p>
+<pre><code class="language-java">import it.csa.sinergia.engine.application.outputport.SinergiaSDK;
+import it.csa.sinergia.engine.domain.model.GroupModel;
+import it.csa.sinergia.engine.domain.model.Item;
+import it.csa.sinergia.engine.domain.model.RoleModel;
+import it.csa.sinergia.engine.domain.model.SinergiaApplicationRole;
+import it.csa.sinergia.engine.domain.model.SinergiaProfileModel;
+import it.csa.sinergia.engine.domain.model.UserModel;
+
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import static it.csa.sinergia.engine.infrastructure.codengine.utils.ConstCodeEngine.*;
+
+public class EsempioIdentita {
+
+    public Object run(Map parameters) {
+        SinergiaSDK sdk = (SinergiaSDK) parameters.get(SINERGIA_SDK);
+        Item item = (Item) ((List) parameters.get(ITEM_LIST)).get(0);
+
+        UserModel utente = sdk.getCurrentUser(item);
+        SinergiaProfileModel profilo = sdk.getCurrentProfile(item);
+        GroupModel gruppo = sdk.getCurrentGroup(item);
+        RoleModel ruolo = sdk.getCurrentRole(item);
+        SinergiaApplicationRole ruoloApplicativo = sdk.getCurrentApplicationRole(item);
+
+        Map out = new LinkedHashMap();
+        out.put("utente", utente.getUsername());
+        out.put("email", utente.getEmail());
+        out.put("profilo", sdk.getCurrentProfileName(item));
+        out.put("profiloId", profilo.getId() == null ? null : profilo.getId().toHexString());
+        out.put("gruppo", gruppo.getName());
+        out.put("ruolo", ruolo.getName());
+        out.put("ruoloApplicativo", ruoloApplicativo.getRoleName());
+
+        // Cambia il profilo nel solo contesto in memoria di questa esecuzione.
+        String altroProfilo = (String) item.getCurrentUserInfo().get(CURRENT_PROFILE);
+        sdk.setCurrentProfile(altroProfilo, item);
+        return out;
+    }
+}
+</code></pre>
+<p><strong>Esecuzione di altre regole e azioni</strong></p>
+<pre><code class="language-java">import it.csa.sinergia.engine.application.outputport.SinergiaSDK;
+import it.csa.sinergia.engine.domain.model.Item;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import static it.csa.sinergia.engine.infrastructure.codengine.utils.ConstCodeEngine.*;
+
+public class EsempioRegoleAnnidate {
+
+    public Object run(Map parameters) throws Exception {
+        SinergiaSDK sdk = (SinergiaSDK) parameters.get(SINERGIA_SDK);
+        Item item = (Item) ((List) parameters.get(ITEM_LIST)).get(0);
+
+        // executeRule: esegue per nome un'altra regola; i parametri sono quelli del chiamante.
+        Map figli = new HashMap();
+        figli.put(TENANT_ID, item.getTenantId());
+        figli.put(ITEM_LIST, parameters.get(ITEM_LIST));
+        figli.put(CURRENT_USER_INFO, item.getCurrentUserInfo());
+        Object calcolo = sdk.executeRule("CalcolaImporti", figli);
+
+        // executeAction: esegue per nome un'azione dell'entità sull'item.
+        Object esito = sdk.executeAction("approva", item, figli);
+
+        Map out = new HashMap();
+        out.put("calcolo", calcolo);
+        out.put("esito", esito);
+        return out;
+    }
+}
+</code></pre>
+<h3 id="24-ricerca">2.4 Ricerca</h3>
+<p><code>SearchCriteria</code> contiene <code>filters</code> (<code>List</code> di <code>SearchFilter</code>),
+<code>lookupRestrictions</code>, <code>pageNumber</code> (da 0), <code>pageSize</code>, <code>sortOrder</code>
+(<code>SearchSortOrder(campo, direzione)</code>) e <code>countResults</code>.
+<code>SearchFilter</code> ha <code>fieldName</code>, <code>operationType</code>, <code>logicalCondition</code> e <code>value</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Enum</th>
+<th>Valori</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SearchOperationType</code></td>
+<td><code>EQ</code>, <code>GT</code>, <code>GTE</code>, <code>LT</code>, <code>LTE</code>, <code>NE</code>, <code>IN</code>, <code>NIN</code>, <code>CONTAINS</code></td>
+</tr>
+<tr>
+<td><code>SearchLogicalCondition</code></td>
+<td><code>AND</code>, <code>OR</code>, <code>OR_GROUPED</code>, <code>AND_MANDATORY</code></td>
+</tr>
+<tr>
+<td><code>SearchSortDirection</code></td>
+<td><code>ASC</code>, <code>DESC</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>I campi dei documenti si indicano con il prefisso <code>data.</code> (ad esempio
+<code>data.title</code>). Il mapper storico unisce i filtri <code>AND</code> e <code>OR</code>; per un gruppo
+di alternative combinato con altri vincoli usare <code>OR_GROUPED</code>, per un vincolo
+che deve sempre valere <code>AND_MANDATORY</code>. Il nome della collection è quello
+restituito da <code>Item.getCollectionName()</code>.</p>
+<pre><code class="language-java">import it.csa.sinergia.engine.application.outputport.SinergiaSDK;
+import it.csa.sinergia.engine.domain.model.Item;
+import it.csa.sinergia.engine.domain.model.search.SearchCriteria;
+import it.csa.sinergia.engine.domain.model.search.SearchFilter;
+import it.csa.sinergia.engine.domain.model.search.SearchLogicalCondition;
+import it.csa.sinergia.engine.domain.model.search.SearchOperationType;
+import it.csa.sinergia.engine.domain.model.search.SearchSortDirection;
+import it.csa.sinergia.engine.domain.model.search.SearchSortOrder;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import static it.csa.sinergia.engine.infrastructure.codengine.utils.ConstCodeEngine.*;
+
+public class EsempioRicerca {
+
+    public Object run(Map parameters) {
+        SinergiaSDK sdk = (SinergiaSDK) parameters.get(SINERGIA_SDK);
+        Item item = (Item) ((List) parameters.get(ITEM_LIST)).get(0);
+
+        // Filtro: titolo contenente "fattura".
+        SearchFilter titolo = new SearchFilter();
+        titolo.setFieldName("data.title");
+        titolo.setOperationType(SearchOperationType.CONTAINS);
+        titolo.setLogicalCondition(SearchLogicalCondition.AND);
+        titolo.setValue("fattura");
+
+        // Filtro: stato in una lista di valori.
+        List stati = new ArrayList();
+        stati.add("APERTA");
+        stati.add("IN_CORSO");
+        SearchFilter stato = new SearchFilter();
+        stato.setFieldName("data.stato");
+        stato.setOperationType(SearchOperationType.IN);
+        stato.setLogicalCondition(SearchLogicalCondition.AND);
+        stato.setValue(stati);
+
+        List filtri = new ArrayList();
+        filtri.add(titolo);
+        filtri.add(stato);
+
+        SearchCriteria criteri = new SearchCriteria();
+        criteri.setFilters(filtri);
+        criteri.setPageNumber(0);
+        criteri.setPageSize(20);
+        criteri.setSortOrder(new SearchSortOrder("creationDate", SearchSortDirection.DESC));
+
+        Map ricerca = new HashMap();
+        ricerca.put(TENANT_ID, item.getTenantId());
+        ricerca.put(CURRENT_USER_INFO, item.getCurrentUserInfo());
+
+        List trovati = sdk.search(criteri, "sinergiaDocInstances", ricerca);
+        Map out = new HashMap();
+        out.put("trovati", Integer.valueOf(trovati.size()));
+        return out;
+    }
+}
+</code></pre>
+<h3 id="25-modelli-di-identità-e-altri-oggetti">2.5 Modelli di identità e altri oggetti</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Classe</th>
+<th>Campi leggibili con <code>getXxx()</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>UserModel</code></td>
+<td><code>id</code>, <code>keycloakId</code>, <code>firstName</code>, <code>lastName</code>, <code>username</code>, <code>email</code>, <code>enabled</code>, <code>searchable</code>, <code>tenantId</code>, <code>roles</code>, <code>profiles</code>, <code>defaultProfile</code>, <code>profileRoles</code></td>
+</tr>
+<tr>
+<td><code>SinergiaProfileModel</code></td>
+<td><code>id</code>, <code>name</code>, <code>roleId</code>, <code>roleName</code>, <code>userId</code>, <code>userFullName</code>, <code>email</code>, <code>label</code>, <code>enabled</code>, <code>searchable</code></td>
+</tr>
+<tr>
+<td><code>GroupModel</code></td>
+<td><code>id</code>, <code>name</code>, <code>label</code>, <code>keycloakId</code>, <code>containerGroup</code>, <code>parentId</code>, <code>childrenGroups</code>, <code>childrenRoles</code>, <code>tenantId</code></td>
+</tr>
+<tr>
+<td><code>RoleModel</code></td>
+<td><code>id</code>, <code>name</code>, <code>label</code>, <code>keycloakId</code>, <code>associatedGroupId</code>, <code>associatedGroupName</code>, <code>applicationRoleKey</code>, <code>applicationRoleName</code>, <code>users</code></td>
+</tr>
+<tr>
+<td><code>SinergiaApplicationRole</code></td>
+<td><code>id</code>, <code>parentId</code>, <code>roleName</code>, <code>description</code>, <code>sinergiaJobs</code>, più i campi di audit</td>
+</tr>
+<tr>
+<td><code>Asset</code></td>
+<td><code>originalFileName</code>, <code>fileDTO</code> (<code>FileDTO</code>: <code>name</code>, <code>extension</code>, <code>fileContent</code> come <code>byte[]</code>)</td>
+</tr>
+<tr>
+<td><code>Multilingual</code></td>
+<td><code>it</code>, <code>en</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>I campi di audit (<code>creationUser</code>, <code>creationDate</code>, <code>modificationUser</code>,
+<code>modificationDate</code>, <code>cancellationUser</code>, <code>cancellationDate</code>, <code>endDate</code>) sono
+presenti nei modelli che estendono la base comune.</p>
+<p>Eccezione di dominio: <code>BaseSinergiaBusinessException</code>
+(<code>it.csa.sinergia.engine.domain.exception</code>) è usata dagli esempi ufficiali per
+segnalare un errore di business con codice e messaggio.</p>
+<h2 id="3-librerie-del-classpath-dellengine">3. Librerie del classpath dell'engine</h2>
+<p>Le regole sono eseguite nello stesso class loader dell'applicazione:
+<strong>ogni libreria inclusa nel servizio è visibile</strong>, senza dichiararla altrove.
+L'elenco seguente deriva dal pacchetto dell'engine corrente (221 archivi);
+le versioni cambiano con l'aggiornamento del servizio, quindi controllare
+quelle in uso prima di dipendere da un metodo recente.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Libreria (versione)</th>
+<th>Package</th>
+<th>A cosa serve in una regola</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SLF4J 2.0 + Logback 1.5</td>
+<td><code>org.slf4j</code></td>
+<td><code>Logger</code> ricevuto in <code>logger</code>; messaggi con segnaposto <code>{}</code></td>
+</tr>
+<tr>
+<td>Apache Commons Lang 3.17</td>
+<td><code>org.apache.commons.lang3</code></td>
+<td><code>StringUtils</code>, <code>NumberUtils</code>, <code>ArrayUtils</code>, <code>Validate</code></td>
+</tr>
+<tr>
+<td>Apache Commons Text</td>
+<td><code>org.apache.commons.text</code></td>
+<td>escape (<code>StringEscapeUtils</code>), <code>StringSubstitutor</code>, distanze fra testi</td>
+</tr>
+<tr>
+<td>Apache Commons Codec 1.17</td>
+<td><code>org.apache.commons.codec</code></td>
+<td><code>DigestUtils</code> (impronte), <code>Hex</code>, <code>Base64</code></td>
+</tr>
+<tr>
+<td>Apache Commons IO 2.7</td>
+<td><code>org.apache.commons.io</code></td>
+<td><code>IOUtils</code>, <code>FilenameUtils</code>, <code>FileUtils</code></td>
+</tr>
+<tr>
+<td>Apache Commons Math 3</td>
+<td><code>org.apache.commons.math3</code></td>
+<td>statistica e calcolo numerico</td>
+</tr>
+<tr>
+<td>Jackson 2.18</td>
+<td><code>com.fasterxml.jackson</code></td>
+<td><code>ObjectMapper</code>: conversione JSON/YAML</td>
+</tr>
+<tr>
+<td>Gson 2.11</td>
+<td><code>com.google.gson</code></td>
+<td><code>Gson</code>: conversione JSON</td>
+</tr>
+<tr>
+<td>Guava 20</td>
+<td><code>com.google.common</code></td>
+<td><code>Joiner</code>, <code>Splitter</code>, <code>Preconditions</code>, collezioni (versione datata)</td>
+</tr>
+<tr>
+<td>Apache HttpClient 4.5</td>
+<td><code>org.apache.http</code></td>
+<td>chiamate HTTP alternative a <code>java.net.http</code></td>
+</tr>
+<tr>
+<td>Jersey Client / RESTEasy</td>
+<td><code>org.glassfish.jersey</code>, <code>org.jboss.resteasy</code></td>
+<td>client REST JAX-RS</td>
+</tr>
+<tr>
+<td>BSON e driver MongoDB 5.2</td>
+<td><code>org.bson</code>, <code>com.mongodb</code></td>
+<td><code>ObjectId</code>, <code>Document</code>; accesso diretto alla base da evitare</td>
+</tr>
+<tr>
+<td>Spring Framework 6.2</td>
+<td><code>org.springframework</code></td>
+<td>utilità (<code>StringUtils</code>, <code>Assert</code>); non usare il contesto Spring</td>
+</tr>
+<tr>
+<td>PDFBox 2.0 e Apache Tika core 2.8</td>
+<td><code>org.apache.pdfbox</code>, <code>org.apache.tika</code></td>
+<td>lettura di PDF, rilevazione del tipo di file</td>
+</tr>
+<tr>
+<td>Thumbnailator 0.4</td>
+<td><code>net.coobird.thumbnailator</code></td>
+<td>ridimensionamento di immagini</td>
+</tr>
+<tr>
+<td>Jakarta Mail, Validation, Servlet</td>
+<td><code>jakarta.mail</code>, <code>jakarta.validation</code></td>
+<td>tipi di base; l'invio posta passa dallo SDK</td>
+</tr>
+<tr>
+<td>CloudEvents 4.0</td>
+<td><code>io.cloudevents</code></td>
+<td>eventi (uso riservato all'infrastruttura)</td>
+</tr>
+<tr>
+<td>Keycloak Admin Client 24, Nimbus JOSE</td>
+<td><code>org.keycloak</code>, <code>com.nimbusds</code></td>
+<td>identità e JWT: non invocarli dalle regole</td>
+</tr>
+<tr>
+<td>KIE Server API/Client 7.74, Drools, jBPM</td>
+<td><code>org.kie</code>, <code>org.drools</code></td>
+<td>workflow: usare lo SDK, non i client diretti</td>
+</tr>
+<tr>
+<td>Janino 3.1</td>
+<td><code>org.codehaus.janino</code></td>
+<td>il compilatore stesso</td>
+</tr>
+<tr>
+<td>Lombok, JUnit, Hamcrest</td>
+<td>—</td>
+<td>strumenti di sviluppo: non utilizzabili in modo utile nelle regole</td>
+</tr>
+</tbody>
+</table></div>
+<p>Criteri di scelta:</p>
+<ul>
+<li>Preferire <strong>SLF4J</strong>, <strong>Commons Lang</strong>, <code>java.time</code> e <code>BigDecimal</code> per il
+  lavoro quotidiano.</li>
+<li>Usare lo <strong>SDK</strong>, non i client Keycloak, KIE o MongoDB: lo SDK applica
+  tenant, permessi, validazione e storico; l'accesso diretto li aggira.</li>
+<li>Non usare librerie che richiedono lambda o API recenti di Java con Janino
+  (l'errore è di compilazione, non di libreria).</li>
+<li>Una libreria non presente nell'elenco non può essere aggiunta dalla regola:
+  va inclusa nell'engine e ricostruito il servizio.</li>
+</ul>
+<h3 id="slf4j">SLF4J</h3>
+<pre><code class="language-java">Logger logger = (Logger) parameters.get(RULE_LOGGER);
+logger.info("Pratica {} validata per il tenant {}", titolo, tenantId);
+logger.warn("Campo {} mancante", "dataInizio");
+logger.error("Errore nel calcolo", eccezione);
+</code></pre>
+<p>Non registrare password, token o dati personali non necessari.</p>
+<h3 id="commons-lang-commons-text-commons-codec-jackson-e-gson">Commons Lang, Commons Text, Commons Codec, Jackson e Gson</h3>
+<p>Esempio completo, compilato ed eseguito:</p>
+<pre><code class="language-java">import com.fasterxml.jackson.databind.ObjectMapper;
+import com.google.gson.Gson;
+import org.apache.commons.codec.digest.DigestUtils;
+import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.math.NumberUtils;
+import org.apache.commons.text.StringEscapeUtils;
+import org.slf4j.Logger;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+import static it.csa.sinergia.engine.infrastructure.codengine.utils.ConstCodeEngine.*;
+
+public class EsempioLibrerie {
+
+    public Object run(Map parameters) throws Exception {
+        Logger logger = (Logger) parameters.get(RULE_LOGGER);
+        Map out = new LinkedHashMap();
+
+        // commons-lang3: controlli su stringhe e numeri.
+        out.put("vuota", Boolean.valueOf(StringUtils.isBlank("   ")));
+        out.put("maiuscola", StringUtils.capitalize("sinergia"));
+        out.put("riempita", StringUtils.leftPad("7", 5, '0'));
+        out.put("numero", Integer.valueOf(NumberUtils.toInt("12x", -1)));
+
+        // commons-text: escape per HTML.
+        out.put("html", StringEscapeUtils.escapeHtml4("&lt;b&gt;A &amp; B&lt;/b&gt;"));
+
+        // commons-codec: impronta SHA-256 (non per password).
+        out.put("sha256", DigestUtils.sha256Hex("sinergia"));
+
+        // Jackson e Gson: conversione da/verso JSON.
+        Map dati = new LinkedHashMap();
+        dati.put("codice", "P-001");
+        String json = new ObjectMapper().writeValueAsString(dati);
+        Map letto = (Map) new ObjectMapper().readValue(json, Map.class);
+        out.put("json", json);
+        out.put("gson", new Gson().toJson(letto));
+
+        if (logger != null) {
+            logger.info("Librerie verificate: {}", out.keySet());
+        }
+        return out;
+    }
+}
+</code></pre>
+<p>Metodi di uso frequente:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Classe</th>
+<th>Metodi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>StringUtils</code></td>
+<td><code>isBlank</code>, <code>isNotBlank</code>, <code>trimToEmpty</code>, <code>defaultIfBlank</code>, <code>capitalize</code>, <code>leftPad</code>, <code>abbreviate</code>, <code>substringBetween</code>, <code>join</code>, <code>containsIgnoreCase</code></td>
+</tr>
+<tr>
+<td><code>NumberUtils</code></td>
+<td><code>toInt(testo, predefinito)</code>, <code>toDouble</code>, <code>isCreatable</code></td>
+</tr>
+<tr>
+<td><code>StringEscapeUtils</code></td>
+<td><code>escapeHtml4</code>, <code>escapeJson</code>, <code>escapeXml11</code>, <code>unescapeHtml4</code></td>
+</tr>
+<tr>
+<td><code>DigestUtils</code></td>
+<td><code>sha256Hex</code>, <code>md5Hex</code> (non adatti a conservare password)</td>
+</tr>
+<tr>
+<td><code>ObjectMapper</code></td>
+<td><code>writeValueAsString(oggetto)</code>, <code>readValue(json, Map.class)</code></td>
+</tr>
+<tr>
+<td><code>Gson</code></td>
+<td><code>toJson(oggetto)</code>, <code>fromJson(json, Map.class)</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Con Jackson e Gson usare tipi grezzi (<code>Map.class</code>) o classi concrete: i tipi
+generici anonimi (<code>new TypeReference&lt;...&gt;() {}</code>) non sono provati in Janino.</p>
+<h3 id="verifica-degli-esempi">Verifica degli esempi</h3>
+<p>Gli esempi di questa parte sono stati compilati con Janino 3.1.12 usando le
+classi e le librerie del pacchetto dell'engine, poi eseguiti con uno SDK
+simulato e un item di prova: l'esito è stato positivo per tutti e nove.
+Non sono stati eseguiti su un'installazione reale. Prima di usarli,
+sostituire nomi di entità, di template, di regole e di proprietà con quelli
+configurati, e collaudare gli effetti (salvataggio, workflow, posta,
+notifiche) su dati di prova.</p></article>
+<footer><a href="index.html">Indice del wiki</a> · Nessun servizio applicativo necessario per consultare questi documenti.</footer>
+</main></div>
+</body></html>

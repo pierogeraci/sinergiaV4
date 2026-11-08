@@ -1,0 +1,105 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+.eutalia-login {
+  --eu-blue: #005aa9;
+  --eu-deep: #003f77;
+  --eu-navy: #002f87;
+  --eu-gold: #c99700;
+  --eu-bg: #f4f7fa;
+  --eu-line: #e5e7eb;
+  --eu-text: #1f2937;
+  --eu-muted: #6b7280;
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: minmax(420px, 46%) minmax(480px, 54%);
+  color: var(--eu-text);
+  background: #fff;
+  font-family: Inter, 'Segoe UI', system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+.eutalia-login * { box-sizing: border-box; }
+.eutalia-login button, .eutalia-login input { font: inherit; }
+.eutalia-login button { cursor: pointer; }
+.eutalia-login__brand {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 56px clamp(40px, 6vw, 100px);
+  overflow: hidden;
+  background: linear-gradient(145deg, #fff 4%, var(--eu-bg) 57%, #e8f1fa 100%);
+  border-right: 1px solid var(--eu-line);
+}
+.eutalia-login__brand::before {
+  content: '';
+  position: absolute;
+  top: 0; bottom: 0; right: 0;
+  width: 4px;
+  background: linear-gradient(180deg, var(--eu-gold), var(--eu-blue));
+}
+.eutalia-login__brand-inner { width: min(100%, 490px); }
+.eutalia-login__logo { display: block; width: min(286px, 78%); height: auto; margin: 0 0 clamp(64px, 9vh, 105px); }
+.eutalia-login__story { max-width: 460px; }
+.eutalia-login__kicker, .eutalia-login__eyebrow {
+  font-size: 10px; font-weight: 800; letter-spacing: .14em; color: var(--eu-blue);
+}
+.eutalia-login__story h1 {
+  max-width: 450px; margin: 14px 0 16px; color: var(--eu-navy);
+  font-size: clamp(35px, 4vw, 54px); line-height: 1.08; letter-spacing: -.055em; font-weight: 800;
+}
+.eutalia-login__story > p { max-width: 430px; margin: 0; color: var(--eu-muted); font-size: 16px; line-height: 1.65; }
+.eutalia-login__line { width: 44px; height: 3px; margin: 32px 0 23px; background: var(--eu-gold); }
+.eutalia-login__story ul { display: grid; gap: 15px; margin: 0; padding: 0; list-style: none; }
+.eutalia-login__story li { position: relative; padding-left: 23px; color: var(--eu-deep); font-size: 13px; font-weight: 600; }
+.eutalia-login__story li::before { content: ''; position: absolute; top: 7px; left: 0; width: 8px; height: 8px; border-radius: 50%; background: var(--eu-gold); }
+.eutalia-login__edition { display: block; margin-top: clamp(48px, 8vh, 88px); font-size: 9px; font-weight: 700; letter-spacing: .13em; color: #9ca3af; }
+.eutalia-login__panel { display: flex; align-items: center; justify-content: center; padding: 58px clamp(36px, 8vw, 128px); }
+.eutalia-login__panel-inner { position: relative; width: min(100%, 440px); padding-top: 16px; }
+.eutalia-login__language { position: absolute; top: -54px; right: 0; display: flex; align-items: center; gap: 8px; color: #c2c8d0; font-size: 12px; }
+.eutalia-login__language button { padding: 4px 2px; border: 0; background: none; color: #9ca3af; font-size: 11px; font-weight: 700; letter-spacing: .07em; }
+.eutalia-login__language button.active { color: var(--eu-blue); }
+.eutalia-login__intro { margin-bottom: 36px; }
+.eutalia-login__intro h2 { margin: 12px 0 8px; color: var(--eu-navy); font-size: 32px; letter-spacing: -.04em; line-height: 1.15; font-weight: 800; }
+.eutalia-login__intro p { margin: 0; color: var(--eu-muted); font-size: 14px; line-height: 1.6; }
+.eutalia-login__form { display: grid; gap: 20px; }
+.eutalia-login__field { display: grid; gap: 9px; color: #4b5563; font-size: 12px; font-weight: 700; }
+.eutalia-login__field > input, .eutalia-login__password {
+  width: 100%; height: 50px; border: 1px solid #d9dee5; border-radius: 6px; background: #fff;
+  transition: border-color .18s, box-shadow .18s;
+}
+.eutalia-login__field > input, .eutalia-login__password input { padding: 0 14px; color: var(--eu-text); font-size: 13px; outline: none; }
+.eutalia-login__field input::placeholder { color: #a1a8b2; }
+.eutalia-login__field > input:focus, .eutalia-login__password:focus-within { border-color: var(--eu-blue); box-shadow: 0 0 0 3px rgb(0 90 169 / 10%); }
+.eutalia-login__password { display: flex; align-items: center; }
+.eutalia-login__password input { flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; }
+.eutalia-login__password button { margin-right: 13px; padding: 4px; border: 0; background: transparent; color: var(--eu-blue); font-size: 9px; font-weight: 800; letter-spacing: .06em; }
+.eutalia-login__options { display: flex; justify-content: space-between; align-items: center; gap: 14px; margin-top: -1px; }
+.eutalia-login__remember { display: flex; align-items: center; gap: 9px; color: #4b5563; font-size: 12px; }
+.eutalia-login__remember input { width: 16px; height: 16px; margin: 0; accent-color: var(--eu-blue); }
+.eutalia-login__text-button, .eutalia-login__back { padding: 0; border: 0; background: none; color: var(--eu-blue); font-size: 11px; font-weight: 700; }
+.eutalia-login__submit { display: flex; align-items: center; justify-content: center; gap: 11px; height: 48px; margin-top: 4px; border: 1px solid var(--eu-blue); border-radius: 6px; background: var(--eu-blue); color: #fff; font-size: 11px; font-weight: 800; letter-spacing: .09em; transition: background .18s, transform .18s; }
+.eutalia-login__submit:hover { background: var(--eu-deep); transform: translateY(-1px); }
+.eutalia-login__submit span { font-size: 18px; font-weight: 400; }
+.eutalia-login__notice { margin: -4px 0 0; padding: 10px 12px; border-left: 3px solid var(--eu-gold); background: #fff8e4; color: #705719; font-size: 11px; line-height: 1.5; }
+.eutalia-login__back { justify-self: center; margin-top: -6px; }
+.eutalia-login__footer { margin-top: 56px; text-align: center; color: #8b929d; font-size: 11px; }
+.eutalia-login__footer-mark { display: grid; place-items: center; width: 27px; height: 27px; margin: 0 auto 13px; border: 1px solid #d6dce3; border-radius: 50%; color: var(--eu-blue); font-size: 12px; font-weight: 800; }
+.eutalia-login__footer small { display: block; margin-top: 8px; color: #a0a6af; font-size: 10px; }
+@media (max-width: 820px) {
+  .eutalia-login { grid-template-columns: 1fr; }
+  .eutalia-login__brand { min-height: 166px; justify-content: flex-start; padding: 25px 28px; border-right: 0; border-bottom: 1px solid var(--eu-line); }
+  .eutalia-login__brand::before { top: auto; right: 0; bottom: 0; left: 0; width: auto; height: 3px; background: linear-gradient(90deg, var(--eu-gold), var(--eu-blue)); }
+  .eutalia-login__brand-inner { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+  .eutalia-login__logo { width: min(230px, 52vw); margin: 0; }
+  .eutalia-login__story, .eutalia-login__edition { display: none; }
+  .eutalia-login__panel { padding: 53px 26px 35px; }
+  .eutalia-login__panel-inner { max-width: 440px; }
+  .eutalia-login__language { top: -36px; }
+  .eutalia-login__footer { margin-top: 42px; }
+}
+@media (max-width: 420px) {
+  .eutalia-login__brand { min-height: 128px; padding: 18px 22px; }
+  .eutalia-login__logo { width: 190px; }
+  .eutalia-login__panel { padding: 48px 23px 28px; }
+  .eutalia-login__intro { margin-bottom: 28px; }
+}

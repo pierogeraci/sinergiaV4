@@ -1,0 +1,92 @@
+/*
+  ███████╗ ██████╗  ██████╗ ███╗   ██╗    ███████╗████████╗██╗   ██╗██╗     ███████╗███████╗
+  ╚══███╔╝██╔═══██╗██╔═══██╗████╗  ██║    ██╔════╝╚══██╔══╝╚██╗ ██╔╝██║     ██╔════╝██╔════╝
+    ███╔╝ ██║   ██║██║   ██║██╔██╗ ██║    ███████╗   ██║    ╚████╔╝ ██║     █████╗  ███████╗
+   ███╔╝  ██║   ██║██║   ██║██║╚██╗██║    ╚════██║   ██║     ╚██╔╝  ██║     ██╔══╝  ╚════██║
+  ███████╗╚██████╔╝╚██████╔╝██║ ╚████║    ███████║   ██║      ██║   ███████╗███████╗███████║
+  ╚══════╝ ╚═════╝  ╚═════╝ ╚═╝  ╚═══╝    ╚══════╝   ╚═╝      ╚═╝   ╚══════╝╚══════╝╚══════╝
+*/
+
+@import "./variables";
+
+/**********  DOM Elements  **********/
+
+html, body { height: 100%; }
+body { margin: 0; font-family: Roboto, "Helvetica Neue", sans-serif; font-size: 14px;}// TODO Andera ??? non viene sovrascritto? da typography?, se si a cosa serve?
+
+
+/********** Sizing - DATA PICKER **********/
+
+.data-picker__input-w-100 {
+  width: 100px !important;
+}
+
+.data-picker__input-w-180 {
+  width: 180px;
+}
+
+.data-picker__list-w-178 {
+  width: 178px;
+}
+
+.data-picker__list-h-180 {
+  height: 180px;
+}
+
+/********* BORDERS AND BOXES *********/
+
+.zs-borders__border-radius--circle {
+  border-radius: 50%;
+}
+
+.zs-box-sizing--unset {
+  box-sizing: unset;
+}
+
+.zs-button__cursor--cursor-pointer {
+  cursor: pointer;
+}
+
+/* MAT CARD */
+
+.mat-card-header-text {
+  margin: 0px !important;
+}
+
+/********** HIDE ANGULAR SHADOW **********/
+
+.mat-card:not([class*=mat-elevation-z]) {
+  box-shadow: none !important;
+}
+
+.mat-expansion-panel:not([class*=mat-elevation-z]) {
+  box-shadow: none;
+}
+
+zoon-lookup-create-new .mat-expansion-panel:not([class*=mat-elevation-z]) {
+  box-shadow: none;
+}
+
+// ALTEZZA COLONNA TABBELLA ASSET RIDOTTA PER CREARE SEPARATORI
+.zoon-table__actionIcon--height {
+  height: calc(100% - 10px) !important;
+}
+
+/********** SIDENAV **********/
+
+zoon-lookup-create-new .zoon-item-details__content-container {
+  height: calc(100vh - 260px) !important;
+}
+
+mat-tab-body-wrapper
+
+/* container app list dialog */
+.zoon-widget-app-list__container {
+  width: 270px !important;
+}
+
+/* container app launcher dialog */
+.zoon-widget-app-launcher__container {
+  width: 800px !important;
+}
+

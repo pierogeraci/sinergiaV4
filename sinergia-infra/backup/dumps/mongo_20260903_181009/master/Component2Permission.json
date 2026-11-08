@@ -1,0 +1,112 @@
+[
+  {
+    "_id": "6a81739d0bdc8b72ad5752af",
+    "componentId": "6a81739d0bdc8b72ad5752aa",
+    "childrenIds": [],
+    "_class": "it.hndigee.zoonengine.infrastructure.persistence.entity.Component2PermissionDocument"
+  },
+  {
+    "_id": "6a8173d00bdc8b72ad5752bb",
+    "componentId": "6a8173d00bdc8b72ad5752b6",
+    "childrenIds": [
+      "6a8183850bdc8b72ad5752e0"
+    ],
+    "_class": "it.hndigee.zoonengine.infrastructure.persistence.entity.Component2PermissionDocument"
+  },
+  {
+    "_id": "6a82b9c0d33e427a55c11707",
+    "componentId": "6a82b9c0d33e427a55c11702",
+    "childrenIds": [],
+    "_class": "it.hndigee.zoonengine.infrastructure.persistence.entity.Component2PermissionDocument"
+  },
+  {
+    "_id": "6a82b9f4d33e427a55c117fc",
+    "componentId": "6a82b9f4d33e427a55c117f7",
+    "childrenIds": [],
+    "_class": "it.hndigee.zoonengine.infrastructure.persistence.entity.Component2PermissionDocument"
+  },
+  {
+    "_id": "6a82bac2d33e427a55c118d0",
+    "componentId": "6a82bac2d33e427a55c118cb",
+    "childrenIds": [],
+    "_class": "it.hndigee.zoonengine.infrastructure.persistence.entity.Component2PermissionDocument"
+  },
+  {
+    "_id": "6a82bacad33e427a55c119a4",
+    "componentId": "6a82bacad33e427a55c1199f",
+    "childrenIds": [
+      "6a999e96c9b51454eccac8d5"
+    ],
+    "_class": "it.hndigee.zoonengine.infrastructure.persistence.entity.Component2PermissionDocument"
+  },
+  {
+    "_id": "6a82bb06d33e427a55c11a78",
+    "componentId": "6a82bb06d33e427a55c11a73",
+    "childrenIds": [],
+    "_class": "it.hndigee.zoonengine.infrastructure.persistence.entity.Component2PermissionDocument"
+  },
+  {
+    "_id": "6a8722260a68860a98353ce0",
+    "componentId": "6a8722260a68860a98353cdb",
+    "childrenIds": [
+      "6a8723490a68860a98353f84"
+    ],
+    "_class": "it.hndigee.zoonengine.infrastructure.persistence.entity.Component2PermissionDocument"
+  },
+  {
+    "_id": "6a8722c30a68860a98353e04",
+    "componentId": "6a8722c30a68860a98353deb",
+    "childrenIds": [
+      "6a999e96c9b51454eccac8d5"
+    ],
+    "_class": "it.hndigee.zoonengine.infrastructure.persistence.entity.Component2PermissionDocument"
+  },
+  {
+    "_id": "6a99ad2b6b0b270c1ad12bc2",
+    "componentId": "6a99ad2b6b0b270c1ad12bbd",
+    "childrenIds": [],
+    "_class": "it.hndigee.zoonengine.infrastructure.persistence.entity.Component2PermissionDocument"
+  },
+  {
+    "_id": "6a99ad2b6b0b270c1ad12bd2",
+    "componentId": "6a99ad2b6b0b270c1ad12bcd",
+    "childrenIds": [],
+    "_class": "it.hndigee.zoonengine.infrastructure.persistence.entity.Component2PermissionDocument"
+  },
+  {
+    "_id": "6a99ad2b6b0b270c1ad12be1",
+    "componentId": "6a99ad2b6b0b270c1ad12bdc",
+    "childrenIds": [],
+    "_class": "it.hndigee.zoonengine.infrastructure.persistence.entity.Component2PermissionDocument"
+  },
+  {
+    "_id": "6a99ad2c6b0b270c1ad12bf6",
+    "componentId": "6a99ad2c6b0b270c1ad12bf3",
+    "childrenIds": [],
+    "_class": "it.hndigee.zoonengine.infrastructure.persistence.entity.Component2PermissionDocument"
+  },
+  {
+    "_id": "6a99ad2c6b0b270c1ad12c11",
+    "componentId": "6a99ad2c6b0b270c1ad12c0c",
+    "childrenIds": [],
+    "_class": "it.hndigee.zoonengine.infrastructure.persistence.entity.Component2PermissionDocument"
+  },
+  {
+    "_id": "6a99ad2c6b0b270c1ad12c2e",
+    "componentId": "6a99ad2c6b0b270c1ad12c2b",
+    "childrenIds": [],
+    "_class": "it.hndigee.zoonengine.infrastructure.persistence.entity.Component2PermissionDocument"
+  },
+  {
+    "_id": "6a99ad2c6b0b270c1ad12c51",
+    "componentId": "6a99ad2c6b0b270c1ad12c4c",
+    "childrenIds": [],
+    "_class": "it.hndigee.zoonengine.infrastructure.persistence.entity.Component2PermissionDocument"
+  },
+  {
+    "_id": "6a99ad2d6b0b270c1ad12c74",
+    "componentId": "6a99ad2d6b0b270c1ad12c71",
+    "childrenIds": [],
+    "_class": "it.hndigee.zoonengine.infrastructure.persistence.entity.Component2PermissionDocument"
+  }
+]

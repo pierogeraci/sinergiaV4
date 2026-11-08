@@ -1,0 +1,24 @@
+<app-widget-header (toggleMenu)="onToggleMenu($event)"></app-widget-header>
+<!-- Page Body  -->
+<div class="w-100 client-shell__body">
+  <mat-drawer-container class="p-0 client-shell__drawer zs-sidenav-remove-backdrop">
+    <mat-drawer #drawer class="zs-bg-ghostwhite zs-scrollbar" mode="over">
+      <app-widget-main-menu></app-widget-main-menu>
+    </mat-drawer>
+
+    <mat-drawer-content class="p-0 zs-scrollbar zs-bg-white client-shell__content">
+
+      <!-- second line Header-->
+      <ng-container *ngIf="secondLineHeader">
+        <app-widget-second-header [secondLineHeader]="secondLineHeader"></app-widget-second-header>
+      </ng-container>
+
+      <div class="container-fluid px-0">
+        <router-outlet></router-outlet>
+      </div>
+    </mat-drawer-content>
+
+  </mat-drawer-container>
+</div>
+
+<app-widget-footer [fixed]="false"></app-widget-footer>

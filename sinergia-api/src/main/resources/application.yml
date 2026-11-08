@@ -1,0 +1,113 @@
+server:
+  port: ${PORT:8090}
+  max-http-header-size: 16KB
+  tomcat:
+    connection-timeout: 20s
+    max-swallow-size: 12MB
+  servlet:
+    context-path: /sinergia-api
+
+auth:
+  mode: ${AUTH_MODE:local}
+local:
+  jwt:
+    public-key-path: ${LOCAL_JWT_PUBLIC_KEY_PATH:/home/runner/workspace/sinergia-infra/config/local-jwt/public.pem}
+    allowed-issuers: ${LOCAL_JWT_ISSUER:http://localhost:8085/local-auth},${LOCAL_CLIENT_JWT_ISSUER:http://localhost:8083/local-auth}
+api:
+  integrations:
+    registry-path: ${API_INTEGRATIONS_REGISTRY_PATH:}
+    private-key-path: ${API_INTEGRATIONS_PRIVATE_KEY_PATH:}
+    issuer: ${LOCAL_JWT_ISSUER:http://localhost:8085/local-auth}
+  hl7:
+    max-message-bytes: 262144
+  transport:
+    connect-timeout-ms: 3000
+    read-timeout-ms: 30000
+  limits:
+    request-bytes: 12582912
+    file-bytes: 10485760
+    requests-per-minute: 120
+    tracked-clients: 10000
+    concurrent-requests: 16
+  identity:
+    engine-url: ${SINERGIA_ENGINE_API_URL:http://127.0.0.1:8085}
+    connect-timeout-ms: 3000
+    read-timeout-ms: 10000
+
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+logging:
+  level:
+    org.springframework.web: OFF
+    it.csa.sinergia.api: DEBUG
+  file:
+    name: logs/sinergia-api.log
+springdoc:
+  swagger-ui:
+    enabled: true
+spring:
+  application:
+    name: sinergia-api
+  profiles:
+    active: "dev"
+  jmx:
+    default-domain: sinergia-api
+  freemarker:
+    check-template-location: false
+url:
+  logManagerSystem: ${MICROSERVICE_LOG_SYSMANAGER_URL:http://localhost:8080}/log-manager/logs/system/
+  core: ${MICROSERVICE_CORE_URL:http://localhost:8088}/sinergia-core/
+mllp:
+  enabled: false
+---
+#DEV
+spring:
+  config:
+    activate:
+      on-profile: dev
+springdoc:
+  swagger-ui:
+    enabled: true
+cors:
+  url: ${CORS_URL:http://localhost:4200}
+
+---
+#PROD
+spring:
+  config:
+    activate:
+      on-profile: prod
+springdoc:
+  swagger-ui:
+    enabled: false
+cors:
+  url: ${CORS_URL:http://localhost:4200}
+
+---
+#KEYCLOAK
+keycloak:
+  realm-claim-name: realm
+  group-claim-name: groupMembership
+  role-claim-name: roles
+  keycloak-claim-name: sub
+  username-claim-name: preferred_username
+  fullname-claim-name: name
+  email-claim-name: email
+
+---
+#HEADERS
+headers:
+  username: x-username
+  tenant: x-tenant-id
+  role: x-role-id
+  group: x-group-id
+  profile: x-profile-id

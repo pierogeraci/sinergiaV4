@@ -1,0 +1,35 @@
+{
+  "format": "sinergia-rocky-schema-update-v1",
+  "note": "Correzioni rispetto alla versione installata il 2026-10-04. La sonda deve riconoscere lo stato prima di qualunque modifica.",
+  "migrations": [
+    {
+      "id": "20261010-expand-entity-date-pattern",
+      "file": "20261010-expand-entity-date-pattern.sql",
+      "database": "instance",
+      "description": "Formato data/ora delle proprieta entita: da 10 a 50 caratteri.",
+      "probe": "SELECT coalesce((SELECT character_maximum_length::text FROM information_schema.columns WHERE table_schema = 'sinergia_entity' AND table_name = 'wid_cpt_ent_tab' AND column_name = 'dat_ptn' AND data_type = 'character varying'), 'assente');",
+      "pending": [
+        "10"
+      ],
+      "applied": [
+        "50"
+      ]
+    },
+    {
+      "id": "20261107-add-entity-open-property",
+      "file": "20261107-add-entity-open-property.sql",
+      "database": "instance",
+      "description": "Campo scelto per Apri sulle entita: nuova colonna nom_cpt_ape.",
+      "probe": "SELECT CASE WHEN EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'sinergia_entity' AND table_name = 'ana_ent_tab' AND column_name = 'nom_cpt_ape') THEN 'presente' ELSE 'assente' END;",
+      "addedColumns": [
+        "sinergia_entity.ana_ent_tab.nom_cpt_ape"
+      ],
+      "pending": [
+        "assente"
+      ],
+      "applied": [
+        "presente"
+      ]
+    }
+  ]
+}

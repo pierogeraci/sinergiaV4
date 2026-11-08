@@ -1,0 +1,127 @@
+{
+  "pages": 43,
+  "bookmarks": [
+    [
+      1,
+      "1 Architettura della soluzione",
+      4
+    ],
+    [
+      1,
+      "2 Gestione utenti",
+      7
+    ],
+    [
+      1,
+      "3 Gestione ruolo applicativo",
+      9
+    ],
+    [
+      1,
+      "4 Gestione organigramma",
+      10
+    ],
+    [
+      1,
+      "5 Manuale SinergiaSDK",
+      12
+    ],
+    [
+      1,
+      "6 Gestione regole",
+      18
+    ],
+    [
+      1,
+      "7 Gestione eventi e notifiche",
+      24
+    ],
+    [
+      1,
+      "8 Gestione entità",
+      26
+    ],
+    [
+      2,
+      "8.1 Gestione proprietà",
+      28
+    ],
+    [
+      2,
+      "8.2 Gestione contenuti",
+      31
+    ],
+    [
+      2,
+      "8.3 Gestione permessi",
+      32
+    ],
+    [
+      2,
+      "8.4 Gestione azioni",
+      33
+    ],
+    [
+      2,
+      "8.5 Gestione Job",
+      35
+    ],
+    [
+      2,
+      "8.6 Gestione policy",
+      35
+    ],
+    [
+      2,
+      "8.7 Gestione layout",
+      37
+    ],
+    [
+      2,
+      "8.8 Gestione workflow",
+      38
+    ],
+    [
+      1,
+      "9 Manuale workflow Sinergia con esempi",
+      40
+    ]
+  ],
+  "links": 34,
+  "fonts_embedded": {
+    "AAAAAA+DejaVuSans-Bold": true,
+    "AAAAAA+DejaVuSans": true,
+    "AAAAAA+DejaVuSansMono": true
+  },
+  "text_characters": 114863,
+  "outside_safe_area": [],
+  "rendered_pages": [
+    1,
+    2,
+    4,
+    7,
+    9,
+    10,
+    12,
+    18,
+    24,
+    26,
+    28,
+    31,
+    32,
+    33,
+    35,
+    37,
+    38,
+    40,
+    43
+  ],
+  "failures": [],
+  "markdown_sha256": "5e92cbdd8e9863cbba8b3c5ccf53e61f27658df3907d9a39b047882619aae394",
+  "pdf_sha256": "33c04f3a770c5cda4277be0cd2855ac4b1d45d9b5c7eada59991ba9471b79c62",
+  "inventory_rows": 825,
+  "current_sources": 106,
+  "sdk_signatures": 31,
+  "missing_coverage": [],
+  "verification": "Statica/documentale. Nessun backend, DB o invio; copertura nominale distinta da revisione semantica."
+}

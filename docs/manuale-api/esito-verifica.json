@@ -1,0 +1,76 @@
+{
+  "openapi_validation": "openapi-spec-validator 0.7.2: PASS, OpenAPI 3.0.1",
+  "coverage": {
+    "controller_operations": 57,
+    "openapi_operations": 57,
+    "paths": 44,
+    "by_controller": {
+      "AuthenticationController.java": 5,
+      "HL7Controller.java": 1,
+      "ItemManagerController.java": 37,
+      "UserManagerController.java": 14
+    }
+  },
+  "examples": {
+    "json_blocks_parsed": 67,
+    "shell_blocks_syntax_checked": 74,
+    "operation_curls_checked": 57,
+    "request_response_examples_schema_checked": true,
+    "curl_executed": 0,
+    "hl7_sent": 0,
+    "status": "Sintassi e forme valide; esempi illustrativi non eseguiti"
+  },
+  "markdown_html": {
+    "pages_checked": 35,
+    "mismatches": []
+  },
+  "pdf": {
+    "pages": 114,
+    "bookmarks": 91,
+    "links": 182,
+    "used_fonts": [
+      "DejaVuSans",
+      "DejaVuSans-Bold",
+      "DejaVuSansMono"
+    ],
+    "embedded_fonts": {
+      "AAAAAA+DejaVuSans-Bold": true,
+      "AAAAAA+DejaVuSans": true,
+      "AAAAAA+DejaVuSansMono": true
+    },
+    "out_of_page_spans": [],
+    "source_sha256": "8c9a7822c5221d0c7c33de4af441ddde0af855c05f33364a41c7e084819461f6",
+    "all_operation_paths_and_bookmarks": true,
+    "all_code_blocks_searchable": true,
+    "visual_sample_pages": [
+      1,
+      2,
+      22,
+      38,
+      86,
+      88,
+      107,
+      112,
+      114
+    ]
+  },
+  "publication_scan": {
+    "canonical_names": true,
+    "secret_patterns_checked": 4,
+    "note": "Rilevatori mirati e esempi creati sintetici; non letti env, registri o chiavi"
+  },
+  "wiki": {
+    "sources": 52,
+    "archive_files": 45,
+    "archive_hashes_unchanged": true,
+    "published_files": 77,
+    "local_links_checked": 2192,
+    "html_pages": 35,
+    "html_synchronized": true,
+    "markdown_headings": 586,
+    "forbidden_matches": 0,
+    "failures": [],
+    "verification": "Documentale/offline; nessun test applicativo, deploy o database avviato"
+  },
+  "failures": []
+}

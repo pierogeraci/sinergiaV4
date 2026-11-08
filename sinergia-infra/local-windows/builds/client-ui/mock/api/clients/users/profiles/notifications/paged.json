@@ -1,0 +1,127 @@
+{
+  "code": 200,
+  "messageMultilingual": null,
+  "data": {
+    "content": [
+      {
+        "id": 3,
+        "idUserProfile": 14,
+        "message": "messaggio not3",
+        "creationDate": "2020-07-17T13:05:44.494",
+        "read": "0",
+        "itemJcrUUID": "string",
+        "itemTitle": "titolo",
+        "entityJcrName": "rapportinoGiornaliero",
+        "userNotificationSender": {
+          "id": 7,
+          "idOrganization": 1,
+          "jcrUUID": "33b55c37-ace5-434a-95d3-6c80b93ed899",
+          "active": "1",
+          "temporary": "1",
+          "creationDate": "2020-07-16T17:12:25.76",
+          "lastPasswordModificationDate": "2020-07-16T17:12:25.762",
+          "username": "s.burigosimoes@mail.it",
+          "password": "eyJhbGciOiJIUzM4NCJ9.eyJzdWIiOiIhdE5HwqNPNnJSYW5SakFWRXUifQ.D0dTF-Jp3iGXFCz4thX3d0d2ioeGu_ql90zL25DtE5jFXBMoBI2DPMuonYoPybJI",
+          "jcrPassword": "eyJhbGciOiJIUzM4NCJ9.eyJzdWIiOiIxc2kjQkBFUzAjZSJ9.T9bHio-jZrwMJe-vdaIBCo1I3lNKM0Nd5ixDNwtRv977dSh9idCX5_GUTqgsRYsd",
+          "emailAddress": "simone.burigosimoes@isiway.it",
+          "userFistName": "Simone",
+          "userSurname": "Burigo Simoes",
+          "fileAvatar": null,
+          "nameFileAvatar": null,
+          "extensionFileAvatar": null,
+          "phoneNumber": null,
+          "employeeSerialNumber": "!tNG£O6rRanRjAVEu",
+          "syncSession": "2020-07-16 17:12:24.658"
+        }
+      },
+      {
+        "id": 2,
+        "idUserProfile": 14,
+        "message": "messaggio not2",
+        "creationDate": "2020-07-17T13:05:39.776",
+        "read": "0",
+        "itemJcrUUID": "string",
+        "itemTitle": "titolo",
+        "entityJcrName": "rapportinoGiornaliero",
+        "userNotificationSender": {
+          "id": 7,
+          "idOrganization": 1,
+          "jcrUUID": "33b55c37-ace5-434a-95d3-6c80b93ed899",
+          "active": "1",
+          "temporary": "1",
+          "creationDate": "2020-07-16T17:12:25.76",
+          "lastPasswordModificationDate": "2020-07-16T17:12:25.762",
+          "username": "s.burigosimoes@mail.it",
+          "password": "eyJhbGciOiJIUzM4NCJ9.eyJzdWIiOiIhdE5HwqNPNnJSYW5SakFWRXUifQ.D0dTF-Jp3iGXFCz4thX3d0d2ioeGu_ql90zL25DtE5jFXBMoBI2DPMuonYoPybJI",
+          "jcrPassword": "eyJhbGciOiJIUzM4NCJ9.eyJzdWIiOiIxc2kjQkBFUzAjZSJ9.T9bHio-jZrwMJe-vdaIBCo1I3lNKM0Nd5ixDNwtRv977dSh9idCX5_GUTqgsRYsd",
+          "emailAddress": "simone.burigosimoes@isiway.it",
+          "userFistName": "Simone",
+          "userSurname": "Burigo Simoes",
+          "fileAvatar": null,
+          "nameFileAvatar": null,
+          "extensionFileAvatar": null,
+          "phoneNumber": null,
+          "employeeSerialNumber": "!tNG£O6rRanRjAVEu",
+          "syncSession": "2020-07-16 17:12:24.658"
+        }
+      },
+      {
+        "id": 1,
+        "idUserProfile": 14,
+        "message": "messaggio not",
+        "creationDate": "2020-07-17T13:04:31.816",
+        "read": "0",
+        "itemJcrUUID": "string",
+        "itemTitle": "titolo",
+        "entityJcrName": "rapportinoGiornaliero",
+        "userNotificationSender": {
+          "id": 7,
+          "idOrganization": 1,
+          "jcrUUID": "33b55c37-ace5-434a-95d3-6c80b93ed899",
+          "active": "1",
+          "temporary": "1",
+          "creationDate": "2020-07-16T17:12:25.76",
+          "lastPasswordModificationDate": "2020-07-16T17:12:25.762",
+          "username": "s.burigosimoes@mail.it",
+          "password": "eyJhbGciOiJIUzM4NCJ9.eyJzdWIiOiIhdE5HwqNPNnJSYW5SakFWRXUifQ.D0dTF-Jp3iGXFCz4thX3d0d2ioeGu_ql90zL25DtE5jFXBMoBI2DPMuonYoPybJI",
+          "jcrPassword": "eyJhbGciOiJIUzM4NCJ9.eyJzdWIiOiIxc2kjQkBFUzAjZSJ9.T9bHio-jZrwMJe-vdaIBCo1I3lNKM0Nd5ixDNwtRv977dSh9idCX5_GUTqgsRYsd",
+          "emailAddress": "simone.burigosimoes@isiway.it",
+          "userFistName": "Simone",
+          "userSurname": "Burigo Simoes",
+          "fileAvatar": null,
+          "nameFileAvatar": null,
+          "extensionFileAvatar": null,
+          "phoneNumber": null,
+          "employeeSerialNumber": "!tNG£O6rRanRjAVEu",
+          "syncSession": "2020-07-16 17:12:24.658"
+        }
+      }
+    ],
+    "number": 0,
+    "size": 100,
+    "totalElements": 3,
+    "pageable": {
+      "sort": {
+        "sorted": false,
+        "unsorted": true,
+        "empty": true
+      },
+      "offset": 0,
+      "pageSize": 100,
+      "pageNumber": 0,
+      "unpaged": false,
+      "paged": true
+    },
+    "last": true,
+    "totalPages": 1,
+    "sort": {
+      "sorted": false,
+      "unsorted": true,
+      "empty": true
+    },
+    "first": true,
+    "numberOfElements": 3,
+    "empty": false
+  },
+  "timestamp": "2020-07-17T14:43:54.815"
+}

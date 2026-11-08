@@ -1,0 +1,36 @@
+<div class="container-fluid">
+
+  <!-- Title -->
+  <div class="row">
+    <div class="col-12 pt-4 pb-2 px-4">
+      <div class="mat-title zs-font-size--16 zs-text-color--dark font-weight-600">
+        {{data.title | translate}}
+      </div>
+    </div>
+
+    <div class="col-12 px-4 mb-4">
+      <!--  Message -->
+      <div class="d-flex">
+        {{data.message  | translate}}
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Action -->
+<div class="d-flex flex-wrap justify-content-end mx-2 my-2 my-sm-0">
+
+  <button mat-stroked-button class="zs-border-darkblue zs-text-uppercase zs-letter-spacing--05 mb-sm-2 me-2"
+          (click)="rejectDialog()"
+          matTooltip="{{'dialog.confirm-dialog.reject-label' | translate}}">
+    {{'dialog.confirm-dialog.reject-label' | translate}}
+  </button>
+
+  <button mat-flat-button class="zs-bg-red zs-text-uppercase zs-text-color--white zs-letter-spacing--05 mb-sm-2"
+          [ngClass]="data.styleButtonConfim"
+          (click)="acceptDialog()"
+          matTooltip="{{data.labelButtonConfim | translate}}">
+    {{data.labelButtonConfim | translate}}
+  </button>
+</div>

@@ -1,0 +1,38 @@
+[
+  {
+    "_id": "6a8160467b8e31c3ff23160e",
+    "keycloakId": "local-admin-uuid-001",
+    "firstName": "Piero",
+    "lastName": "Geraci",
+    "username": "admin",
+    "email": "piero.geraci@gmail.com",
+    "enabled": true,
+    "searchable": true,
+    "roleList": [
+      "6a805cc58540b645f1c08b42"
+    ],
+    "profileList": [
+      {
+        "_id": "6a805ce18540b645f1c08b45",
+        "userId": "6a8160467b8e31c3ff23160e",
+        "name": "Default",
+        "roleId": "6a805cc58540b645f1c08b42",
+        "label": "Profilo Default",
+        "enabled": true,
+        "searchable": true
+      }
+    ],
+    "defaultProfile": {
+      "_id": "6a805ce18540b645f1c08b45",
+      "userId": "6a8160467b8e31c3ff23160e",
+      "name": "Default",
+      "roleId": "6a805cc58540b645f1c08b42",
+      "label": "Profilo Default",
+      "enabled": true,
+      "searchable": true
+    },
+    "modificationUser": "admin",
+    "modificationDate": "2026-08-16T07:49:55.945Z",
+    "_class": "it.hndigee.zoonengine.infrastructure.persistence.entity.UserZoonDocument"
+  }
+]

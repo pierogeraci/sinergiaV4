@@ -1,0 +1,63 @@
+@use '@angular/material' as mat;
+@import 'src/assets/scss/extended-classes';
+// set class for mat-dialog-title
+.sinergia-widget-notification__title {
+  height: 64px;
+  padding-left: 24px;
+  padding-right: 8px;
+  margin-bottom: 0;
+}
+
+// set class for mat-dialog-content
+.sinergia-widget-notification__content {
+  max-width: 400px;
+  max-height: 500px;
+  min-height: 146px;
+margin: 0;
+  padding: 0
+}
+
+// notification details line
+.sinergia-widget-notifications__line {
+  min-height: 96px !important;
+  padding: 8px 16px;
+}
+// notification details line background color for unread
+.sinergia-widget-notifications__line--unread {
+  background-color: mat.get-color-from-palette(mat.$grey-palette, 100);
+}
+
+// notification image
+.sinergia-widget-notifications__image {
+  height: 48px;
+  width: 48px;
+  border-radius: 50% !important;
+  border: 1px solid transparent;
+}
+
+// notification avatar with initials of sender
+.sinergia-widget-notifications__sender-initials {
+  height: 48px;
+  width: 48px;
+  border-radius: 50% !important;
+  border: none;
+  background-color: orange;
+  text-align: center;
+  font-size: 1.375rem;
+  cursor: default;
+  margin: 0 auto;
+}
+
+// notification icon for mark read single notification
+.sinergia-widget-notification__icon-read {
+  color: mat.get-color-from-palette(mat.$grey-palette, 600) !important;
+}
+
+// notification icon for mark unread single notification
+.sinergia-widget-notification__icon-unread {
+  cursor: pointer;
+  font-size: 20px !important;
+  height: auto !important;
+  width: auto !important;
+  color: mat.get-color-from-palette(mat.$grey-palette, 400) !important;
+}

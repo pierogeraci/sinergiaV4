@@ -1,0 +1,30 @@
+footer.sinergia-footer {
+  background-color: #23445c !important;
+  min-height: 52px;
+  padding: 6px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+}
+
+.sinergia-footer__content {
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.sinergia-footer__privacy {
+  display: inline-flex;
+  width: 32px;
+  height: 24px;
+  margin-left: 4px;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
+.sinergia-footer__privacy mat-icon {
+  width: 20px;
+  height: 20px;
+  font-size: 20px;
+}

@@ -1,0 +1,197 @@
+import { TestBed } from '@angular/core/testing';
+import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+
+import { SinergiaWidgetEntityHttpService } from './sinergia-widget-entity-http.service';
+import { SinergiaWidgetEntityPathService } from './sinergia-widget-entity-path.service';
+import { SinergiaLocaleService } from '../../../../../services/sinergia-locale.service';
+import { SinergiaClientService } from '../../../services';
+import { SinergiaUtilitiesService } from '../../../../sinergia-common/services/sinergia-utilities.service';
+
+import { IEntitysFilters } from '../../../../../models';
+
+describe('SinergiaWidgetEntityHttpService', () => {
+  let service: SinergiaWidgetEntityHttpService;
+  let httpMock: HttpTestingController;
+
+  const SEARCH_URL = '/test/search/paged';
+
+  /**
+   * Build the minimal filter object the widgets send to postSearchPaged.
+   * @param search the raw (possibly grouped) filter list
+   */
+  const buildFilters = (search: any[]): IEntitysFilters => ({
+    search,
+    searchId: null,
+    orderBy: null,
+    type: null
+  } as any as IEntitysFilters);
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      imports: [HttpClientTestingModule],
+      providers: [
+        SinergiaWidgetEntityHttpService,
+        { provide: SinergiaWidgetEntityPathService, useValue: { getSearchPaged: () => SEARCH_URL } },
+        { provide: SinergiaLocaleService, useValue: { getCurrentLanguage: () => 'it-IT' } },
+        { provide: SinergiaClientService, useValue: {} },
+        { provide: SinergiaUtilitiesService, useValue: { viewSnackBar: () => undefined } }
+      ]
+    });
+    service = TestBed.inject(SinergiaWidgetEntityHttpService);
+    httpMock = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => {
+    httpMock.verify();
+  });
+
+  it('should be created', () => {
+    expect(service).toBeTruthy();
+  });
+
+  it('translates the "myItems" workplace widget filter into searchType MY_ITEMS', () => {
+    service.postSearchPaged(buildFilters([
+      [{ type: 'system', rsqlPF: 'widget', rsqlSF: 'myItems', operator: '==' }],
+      'AND',
+      []
+    ]), 'myItems').subscribe();
+
+    const req = httpMock.expectOne(SEARCH_URL);
+    expect(req.request.body.searchType).toBe('MY_ITEMS');
+    // the widget marker itself must not reach the engine as a SearchFilter
+    expect(JSON.stringify(req.request.body.searchFilters || [])).not.toContain('widget');
+    req.flush([]);
+  });
+
+  it('translates the "myFavoritesItems" workplace widget filter into searchType FAVORITES', () => {
+    service.postSearchPaged(buildFilters([
+      [{ type: 'system', rsqlPF: 'widget', rsqlSF: 'myFavoritesItems', operator: '==' }],
+      'AND',
+      []
+    ]), 'myFavoritesItems').subscribe();
+
+    const req = httpMock.expectOne(SEARCH_URL);
+    expect(req.request.body.searchType).toBe('FAVORITES');
+    req.flush([]);
+  });
+
+  it('leaves searchType unset for a widget with no scope of its own', () => {
+    service.postSearchPaged(buildFilters([
+      [{ type: 'system', rsqlPF: 'widget', rsqlSF: 'someOtherWidget', operator: '==' }]
+    ]), 'someOtherWidget').subscribe();
+
+    const req = httpMock.expectOne(SEARCH_URL);
+    expect(req.request.body.searchType).toBeFalsy();
+    req.flush([]);
+  });
+
+  it('keeps the explicit item-scope combobox working alongside the widget filter', () => {
+    service.postSearchPaged(buildFilters([
+      [{ type: 'system', rsqlPF: 'item', rsqlSF: '3', operator: '==' }]
+    ]), 'searchResults').subscribe();
+
+    const req = httpMock.expectOne(SEARCH_URL);
+    expect(req.request.body.searchType).toBe('FAVORITES');
+    req.flush([]);
+  });
+
+  it('still forwards real property filters together with the widget scope', () => {
+    service.postSearchPaged(buildFilters([
+      [{ type: 'system', rsqlPF: 'widget', rsqlSF: 'myItems', operator: '==' }],
+      'AND',
+      [{ type: 'custom', rsqlPF: 'titolo', rsqlSF: 'contratto', operator: '=*=' }]
+    ]), 'myItems').subscribe();
+
+    const req = httpMock.expectOne(SEARCH_URL);
+    expect(req.request.body.searchType).toBe('MY_ITEMS');
+    const sent = JSON.stringify(req.request.body);
+    expect(sent).toContain('data.titolo');
+    expect(sent).toContain('CONTAINS');
+    req.flush([]);
+  });
+
+  it('keeps ordinary lists at ten rows and allows the explicit Home paginator size', () => {
+    const ordinary = buildFilters([]);
+    ordinary.limit = '100';
+    service.postSearchPaged(ordinary, 'myItems').subscribe();
+    const ordinaryRequest = httpMock.expectOne(SEARCH_URL);
+    expect(ordinaryRequest.request.body.pageSize).toBe(10);
+    ordinaryRequest.flush([]);
+
+    const home = buildFilters([]);
+    home.limit = '20';
+    service.postSearchPaged(home, 'myItems', undefined, undefined, [], 20).subscribe();
+    const homeRequest = httpMock.expectOne(SEARCH_URL);
+    expect(homeRequest.request.body.pageSize).toBe(20);
+    homeRequest.flush([]);
+  });
+
+  it('requests only aggregate counts for the recent-entity tabs', () => {
+    const filters = [
+      {fieldName: 'modificationUser', operationType: 'EQ', logicalCondition: 'AND_MANDATORY', value: 'luca'},
+      {fieldName: 'modificationDate', operationType: 'GTE', logicalCondition: 'AND_MANDATORY', value: '2026-10-08T12:00:00.000Z'}
+    ];
+    let result: any;
+    service.postEntitySearchCounts(['documento', 'protocollo'], filters, 'RECENT').subscribe(value => result = value);
+
+    const req = httpMock.expectOne(SEARCH_URL);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.headers.get('collectionName')).toBe('documento');
+    expect(req.request.body.countOnly).toBeTrue();
+    expect(req.request.body.countScope).toBe('RECENT');
+    expect(req.request.body.entityList).toEqual(['documento', 'protocollo']);
+    expect(req.request.body.filters).toEqual(filters);
+    expect(req.request.body.pageSize).toBe(1);
+    req.flush({data: {documento: 17, protocollo: 4}});
+
+    expect(result).toEqual({documento: 17, protocollo: 4});
+  });
+
+  it('normalizes search-page filters before requesting count-only entity totals', () => {
+    const parameters: any = {
+      limit: '10',
+      search: [{type: 'general', rsqlPF: 'general', rsqlSF: 'protocollo'}]
+    };
+    let result: any;
+    service.postEntitySearchCounts(['documento', 'protocollo'], parameters, 'SEARCH').subscribe(value => result = value);
+
+    const req = httpMock.expectOne(SEARCH_URL);
+    expect(req.request.body.countOnly).toBeTrue();
+    expect(req.request.body.countScope).toBe('SEARCH');
+    expect(req.request.body.pageSize).toBe(1);
+    expect(req.request.body.entityList).toEqual(['documento', 'protocollo']);
+    expect(req.request.body.filters).toEqual([{
+      fieldName: 'sinergiaGeneralSearch',
+      operationType: 'EQ',
+      logicalCondition: 'AND',
+      value: 'protocollo'
+    }]);
+    req.flush({data: {documento: 8, protocollo: 3}});
+    expect(result).toEqual({documento: 8, protocollo: 3});
+  });
+
+  it('adds fixed homepage filters without changing the stored UI search filters', () => {
+    const fixedFilters = [
+      {
+        fieldName: 'modificationUser',
+        operationType: 'EQ',
+        logicalCondition: 'AND_MANDATORY',
+        value: 'luca'
+      },
+      {
+        fieldName: 'modificationDate',
+        operationType: 'GTE',
+        logicalCondition: 'AND_MANDATORY',
+        value: '2026-10-01T00:00:00.000Z'
+      }
+    ];
+    const parameters = buildFilters([]);
+
+    service.postSearchPaged(parameters, 'documento', undefined, undefined, fixedFilters).subscribe();
+
+    const req = httpMock.expectOne(SEARCH_URL);
+    expect(req.request.body.filters).toEqual(fixedFilters);
+    expect(parameters.search).toEqual([]);
+    req.flush([]);
+  });
+});

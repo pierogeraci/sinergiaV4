@@ -1,0 +1,74 @@
+server:
+  port: 8088
+  servlet:
+    context-path: /sinergia-core
+logging:
+  level:
+    org.springframework.web: OFF
+    it.csa.sinergia.core: DEBUG
+  file:
+    name: logs/sinergia-core.log
+springdoc:
+  swagger-ui:
+    enabled: true
+spring:
+  application:
+    name: sinergia-core
+  profiles:
+    active: "dev"
+  jmx:
+    default-domain: sinergia-core
+  freemarker:
+    check-template-location: false
+security:
+  internal:
+    # Chiave condivisa richiesta sugli endpoint interni (@NoTokenValidation) di zoon-core.
+    # Se vuota, le chiamate restano accettate (comportamento storico) ma vengono tracciate a log.
+    api-key: ${INTERNAL_API_KEY:}
+url:
+  userManager: ${MICROSERVICE_USER_MANAGER_URL:http://localhost:8082}/sinergia-user-manager/
+  configurator: ${MICROSERVICE_CONFIGURATOR_URL:http://localhost:8087}/sinergia-configurator/
+  entity: ${MICROSERVICE_ENTITY_URL:http://localhost:8084}/sinergia-entity/
+  engine: ${MICROSERVICE_ENGINE_URL:http://localhost:8085}/ws-impl/
+  communicator: ${MICROSERVICE_COMMUNICATOR_URL:http://localhost:8099}/communicator/
+  logManager: ${MICROSERVICE_LOG_MANAGER_URL:http://localhost:8080}/log-manager/logs/
+
+---
+#DEV
+spring:
+  config:
+    activate:
+      on-profile: dev
+springdoc:
+  swagger-ui:
+    enabled: true
+cors:
+  url: ${CORS_URL:http://localhost:4200}
+
+---
+#PROD
+spring:
+  config:
+    activate:
+      on-profile: prod
+springdoc:
+  swagger-ui:
+    enabled: false
+cors:
+  url: ${CORS_URL:http://localhost:4200}
+
+---
+#AUTH MODE
+auth:
+  mode: ${AUTH_MODE:keycloak}
+
+---
+#HEADERS
+headers:
+  username: x-username
+  tenant: x-tenant-id
+  role: x-role-id
+  group: x-group-id
+  profile: x-profile-id
+  userid: x-user-id
+  traceid: x-trace-id

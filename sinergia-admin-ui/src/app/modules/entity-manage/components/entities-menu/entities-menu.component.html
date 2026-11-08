@@ -1,0 +1,113 @@
+<aside class="entities-sidebar" [class.is-collapsed]="!opened" [attr.aria-label]="italian ? 'Gestione entità' : 'Entity management'">
+  <header class="sidebar-header">
+    <span class="sidebar-mark" aria-hidden="true"><mat-icon>view_agenda</mat-icon></span>
+    <div *ngIf="opened" class="sidebar-heading">
+      <h2>{{'header.entity-menu.title' | translate}}</h2>
+      <p>{{italian ? 'Ricerca in primo piano' : 'Search at a glance'}}</p>
+    </div>
+    <button *ngIf="opened && buttonCloseChartMenu()" class="sidebar-button sidebar-close" type="button"
+            [attr.aria-label]="italian ? 'Chiudi menu entità' : 'Close entity menu'" (click)="setMenu.emit()">
+      <mat-icon>close</mat-icon>
+    </button>
+  </header>
+
+  <ng-container *ngIf="opened">
+    <section class="sidebar-search bg-[#f5f7fa]">
+      <label for="entity-description-search">{{italian ? 'Cerca descrizione entità' : 'Search entity description'}}</label>
+      <div class="sidebar-search-field">
+        <mat-icon>search</mat-icon>
+        <input id="entity-description-search" type="search" [value]="searchQuery"
+               (input)="filterEntities($any($event.target).value)"
+               [placeholder]="italian ? 'Descrizione dell’entità' : 'Entity description'"
+               autocomplete="off" aria-controls="entity-menu-tree">
+        <button *ngIf="searchQuery" type="button" class="sidebar-button"
+                [attr.aria-label]="italian ? 'Cancella ricerca' : 'Clear search'" (click)="filterEntities('')">
+          <mat-icon>close</mat-icon>
+        </button>
+      </div>
+      <div class="sidebar-search-meta">
+        <a *ngIf="!searchQuery.trim(); else searchResultCount" class="sidebar-definitions-link"
+           routerLink="/entity-manage/entities">{{italian ? 'Tutte le definizioni' : 'All definitions'}}</a>
+        <ng-template #searchResultCount>
+          <span aria-live="polite">{{visibleEntities.length + (italian ? ' risultati' : ' results')}}</span>
+        </ng-template>
+        <span>{{italian ? 'Solo descrizione' : 'Description only'}}</span>
+      </div>
+    </section>
+    <div class="sidebar-caption">
+      <span>{{searchQuery.trim() ? (italian ? 'Risultati ricerca' : 'Search results') : (italian ? 'Elenco entità' : 'Entity list')}}</span>
+      <span class="sidebar-caption-line"></span><span>{{visibleEntities.length}}</span>
+    </div>
+    <div class="sidebar-scroll" [attr.aria-busy]="loading">
+      <p *ngIf="loading" class="sidebar-status" role="status">{{italian ? 'Caricamento entità…' : 'Loading entities…'}}</p>
+      <div *ngIf="loadError" class="sidebar-status" role="alert">
+        <p>{{italian ? 'Impossibile caricare le entità.' : 'Unable to load entities.'}}</p>
+        <button type="button" class="sidebar-retry" (click)="getEntitiesMenu()">{{italian ? 'Riprova' : 'Retry'}}</button>
+      </div>
+      <p *ngIf="childrenError" class="sidebar-status" role="alert">{{italian ? 'Impossibile caricare le voci. Seleziona nuovamente la categoria per riprovare.' : 'Unable to load entries. Select the category again to retry.'}}</p>
+      <mat-tree id="entity-menu-tree" [dataSource]="dataSource" [treeControl]="treeControl"
+                [attr.aria-label]="italian ? 'Entità e configurazioni' : 'Entities and configuration'">
+        <mat-tree-node *matTreeNodeDef="let data" [matTreeNodePadding]="data.level" [matTreeNodePaddingIndent]="18"
+                       class="sidebar-row" [class.root-row]="data.level === 0"
+                       [class.category-row]="data.level === 1" [class.leaf-row]="data.level > 1"
+                       [class.is-selected]="isSelected(data.node)"
+                       [class.is-draft]="data.node.deliveryStatus === draftDeliveryStatus"
+                       [attr.data-node-id]="data.node.id" [attr.data-entity-type]="data.node.entityType"
+                       [attr.data-parent-id]="data.node.parentNode"
+                       [attr.aria-expanded]="data.expandable ? treeControl.isExpanded(data) : null"
+                       [attr.aria-busy]="loadingNodes.has(nodeKey(data.node))"
+                       [matTooltip]="'header.entity-menu.draft-entity' | translate"
+                       [matTooltipDisabled]="data.node.deliveryStatus !== draftDeliveryStatus">
+          <button *ngIf="data.expandable; else leafSpacer" type="button" class="sidebar-button sidebar-toggle"
+                  [disabled]="loadingNodes.has(nodeKey(data.node))"
+                  [attr.aria-label]="(treeControl.isExpanded(data) ? (italian ? 'Comprimi ' : 'Collapse ') : (italian ? 'Espandi ' : 'Expand ')) + (nodeLabel(data.node) | translate)"
+                  [attr.aria-expanded]="treeControl.isExpanded(data)" (click)="toggleNode(data)">
+            <mat-icon>{{treeControl.isExpanded(data) ? 'expand_more' : 'chevron_right'}}</mat-icon>
+          </button>
+          <ng-template #leafSpacer><span class="sidebar-leaf-dot" aria-hidden="true"></span></ng-template>
+          <button type="button" class="sidebar-node" [attr.aria-current]="isSelected(data.node) ? 'page' : null"
+                  [title]="(nodeLabel(data.node) | translate) + (data.node.entityName ? ' (' + data.node.entityName + ')' : '')"
+                  (click)="activateNode(data.node)">
+            <span class="sidebar-node-icon" *ngIf="data.level < 2 || data.node.entityType === entityTypeChildrenTree.propertyStructured">
+              <mat-icon>{{data.node.icon || (data.node.entityType === entityTypeChildrenTree.propertyStructured ? 'grass' : 'eco')}}</mat-icon>
+            </span>
+            <span class="sidebar-node-copy">
+              <span class="sidebar-node-label">{{nodeLabel(data.node) | translate}}</span>
+              <span *ngIf="data.level === 0" class="sidebar-node-key">({{data.node.entityName}})</span>
+            </span>
+             <span *ngIf="data.node.openLink" class="sidebar-open-link"
+                   [matTooltip]="'header.entity-menu.open-link' | translate"
+                   [attr.aria-label]="'header.entity-menu.open-link' | translate"
+                   role="img">
+               <mat-icon aria-hidden="true">open_in_new</mat-icon>
+               <span>{{ 'header.entity-menu.open-link' | translate }}</span>
+             </span>
+            <mat-icon *ngIf="data.level > 1" class="sidebar-edit-icon">edit</mat-icon>
+          </button>
+          <mat-icon *ngIf="data.node.deliveryStatus === draftDeliveryStatus" class="draft-indicator"
+                    [attr.aria-label]="'header.entity-menu.draft-entity' | translate">star</mat-icon>
+          <mat-icon *ngIf="data.node.entityType === 'entity' && (data.node.syncStatus === 'ERROR' || data.node.syncStatus === 'PENDING')"
+                    class="sync-indicator" [class.sync-error]="data.node.syncStatus === 'ERROR'"
+                    [matTooltip]="('form.entity.sync.' + data.node.syncStatus) | translate"
+                    [attr.aria-label]="('form.entity.sync.' + data.node.syncStatus) | translate">
+            {{data.node.syncStatus === 'ERROR' ? 'cloud_off' : 'cloud_sync'}}
+          </mat-icon>
+          <button *ngIf="(data.level === 1 || data.node.entityType === entityTypeChildrenTree.propertyStructured) && !data.node.systemEntity"
+                  type="button" class="sidebar-button sidebar-add"
+                  [attr.aria-label]="(italian ? 'Aggiungi ' : 'Add ') + (nodeLabel(data.node) | translate)"
+                  [title]="(italian ? 'Aggiungi ' : 'Add ') + (nodeLabel(data.node) | translate)"
+                  (click)="onAddChildClick(data.node)">
+            <mat-icon>add</mat-icon>
+          </button>
+          <span *ngIf="data.node.actions?.deleteAction && !data.node.actions?.matMenuActions?.length"
+                class="sidebar-legacy-action"><mat-icon>cancel</mat-icon></span>
+        </mat-tree-node>
+      </mat-tree>
+      <div *ngIf="!loading && !loadError && !visibleEntities.length" class="sidebar-status" role="status">
+        <mat-icon>manage_search</mat-icon>
+        <p>{{searchQuery.trim() ? (italian ? 'Nessuna entità trovata. Prova con un’altra descrizione.' : 'No entity found. Try another description.') : ('header.entity-menu.label-no-element' | translate)}}</p>
+      </div>
+    </div>
+    <footer class="sidebar-footer"><span>{{italian ? 'Gestione entità' : 'Entity management'}}</span><strong>SINERGIA</strong></footer>
+  </ng-container>
+</aside>

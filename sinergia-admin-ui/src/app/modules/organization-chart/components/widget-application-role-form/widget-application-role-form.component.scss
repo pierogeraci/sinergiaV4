@@ -1,0 +1,130 @@
+:host {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+.application-role-form-page {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: calc(100vh - 145px);
+  height: calc(100dvh - 145px);
+  min-height: 280px;
+  overflow: hidden;
+  color: #24364b;
+}
+
+.application-role-form-page__header {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 14px;
+}
+
+.application-role-form-page__heading {
+  min-width: 0;
+}
+
+.application-role-form-page__heading h1 {
+  margin: 0;
+  color: #24364b;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.application-role-form-page__heading p {
+  margin: 5px 0 0;
+  color: #637287;
+  font-size: 14px;
+}
+
+.application-role-form-page__audit {
+  flex: 0 1 440px;
+  padding: 12px 16px;
+  border: 1px solid #dce2e9;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.application-role-form-page__audit p {
+  margin: 0;
+  color: #637287;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.application-role-form-page__audit strong {
+  color: #24364b;
+  font-weight: 600;
+}
+
+.application-role-form-page__card {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: 20px 24px 16px;
+  border: 1px solid #dce2e9;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.application-role-form-page__card .mat-mdc-form-field {
+  width: 100%;
+}
+
+.application-role-form-page__card .selected-list-scroll {
+  border-color: #dce2e9;
+  border-radius: 6px;
+}
+
+.application-role-form-page__card .item-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.application-role-form-page__actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid #edf0f4;
+}
+
+@media (max-width: 700px) {
+  .application-role-form-page {
+    height: calc(100vh - 145px);
+    height: calc(100dvh - 145px);
+    min-height: 260px;
+  }
+
+  .application-role-form-page__header {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .application-role-form-page__audit {
+    flex-basis: auto;
+    width: 100%;
+  }
+
+  .application-role-form-page__card {
+    padding: 16px;
+  }
+
+  .application-role-form-page__card .row.gx-5 {
+    --bs-gutter-x: 1.5rem;
+  }
+
+  .application-role-form-page__actions {
+    justify-content: flex-start;
+  }
+}

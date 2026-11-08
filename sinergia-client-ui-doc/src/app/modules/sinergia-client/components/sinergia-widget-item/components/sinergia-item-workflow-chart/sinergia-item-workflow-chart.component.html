@@ -1,0 +1,29 @@
+<div mat-dialog-title class="d-flex align-items-center sinergia-dialog__title--orange sinergia-widget-status-chart-dialog__title">
+  <h2 class="mb-0">{{'Workflow' | translate}}</h2>
+  <button mat-icon-button class="ms-auto zs-size--48" (click)="doCloseDialog()">
+    <mat-icon>close</mat-icon>
+  </button>
+</div>
+<div mat-dialog-content class="sinergia-widget-status-chart-dialog__content zs-scrollbar position-relative">
+  <div *ngIf="!isLoading">
+   <img *ngIf="urlWorkflow" [src]="urlWorkflow" alt='sinergia-item-workflow-chart.img-not-available.label'/>
+    <span *ngIf="errorMessage">{{errorMessage | translate}}</span>
+  </div>
+  <!-- Spinner-->
+  <div *ngIf="isLoading">
+    <div class="position-absolute zs-position-top--50 zs-position-start--50 zs-position-translate--middle w-100 h-100 zs-bg-overlay zs-zindex__999">
+      <mat-progress-spinner strokeWidth="2" [diameter]="50"
+                            color="primary"
+                            mode="indeterminate"
+                            class="mx-auto position-absolute zs-position-top--50 zs-position-start--50 zs-position-translate--middle">
+      </mat-progress-spinner>
+    </div>
+  </div>
+
+</div>
+<!--<div mat-dialog-actions class="float-end sinergia-p-8 mb-0">
+  <button mat-button color="primary" (click)="doCloseDialog()"
+          matTooltip="{{'sinergia-item-workflow-chart.close.tooltip' | translate}}">
+    {{'sinergia-item-workflow-chart.close' | translate}}
+  </button>
+</div>-->

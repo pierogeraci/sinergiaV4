@@ -1,0 +1,154 @@
+:host {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+.application-roles-page {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: calc(100vh - 145px);
+  height: calc(100dvh - 145px);
+  min-height: 280px;
+  color: #24364b;
+  background: #f5f7fa;
+}
+
+.application-roles-page__header {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 14px;
+}
+
+.application-roles-page__heading {
+  min-width: 0;
+}
+
+.application-roles-page__heading h1 {
+  margin: 0;
+  color: #24364b;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.application-roles-page__heading p {
+  margin: 5px 0 0;
+  color: #637287;
+  font-size: 14px;
+}
+
+.application-roles-page__actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.application-roles-page__icon-button.mat-mdc-icon-button {
+  width: 40px;
+  height: 40px;
+  padding: 8px;
+  border: 1px solid #dce2e9;
+  border-radius: 6px;
+  background: #fff;
+  color: #23445c;
+}
+
+.application-roles-page__icon-button.mat-mdc-icon-button:hover {
+  background: #f5f7fa;
+}
+
+.application-roles-page__content {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid #dce2e9;
+  border-radius: 8px;
+  background: #fff !important;
+}
+
+.application-roles-page__table-scroll {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: auto;
+  background: #fff;
+}
+
+.application-roles-page__table-content {
+  min-width: 100%;
+  background: #fff;
+}
+
+.application-roles-page__table {
+  width: 100%;
+  background: #fff;
+}
+
+.application-roles-page__table .mat-mdc-header-cell,
+.application-roles-page__table .mat-mdc-cell {
+  padding: 10px 14px;
+  border-bottom: 1px solid #edf0f4;
+}
+
+.application-roles-page__table .mat-mdc-header-cell {
+  background: #fff;
+  color: #24364b;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.application-roles-page__table .mat-mdc-cell {
+  color: #44546a;
+  font-size: 14px;
+}
+
+.application-roles-page__table .mat-mdc-row {
+  background: #fff;
+}
+
+.application-roles-page__table .mat-mdc-row:hover {
+  background: #f5f7fa;
+}
+
+.application-roles-page__table a {
+  color: #23445c;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.application-roles-page__table a:hover {
+  text-decoration: underline;
+}
+
+.application-roles-page__empty {
+  padding: 24px;
+  color: #637287;
+  text-align: center;
+}
+
+@media (max-width: 700px) {
+  .application-roles-page {
+    height: calc(100vh - 145px);
+    height: calc(100dvh - 145px);
+    min-height: 260px;
+  }
+
+  .application-roles-page__header {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .application-roles-page__actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+}

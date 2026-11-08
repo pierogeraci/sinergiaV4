@@ -1,0 +1,1 @@
+[{"_id":{"$oid":"6a8169cbfc04f6e702e614aa"},"tenantId":"master","roleName":"ADMIN","description":"Ruolo amministratore","zoonJobs":[],"version":{"$numberInt":"1"},"latestVersion":true,"creationUser":"admin","creationDate":{"$date":{"$numberLong":"1786866123184"}},"modificationUser":"admin","modificationDate":{"$date":{"$numberLong":"1786866123184"}}}]

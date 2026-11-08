@@ -1,0 +1,379 @@
+{
+  "httpStatusCode": "200",
+  "message": "Operazione eseguita con successo",
+  "data": [
+    {
+      "id": "1",
+      "idEntity": "fe",
+      "actions": [
+          {
+            "id": "id action",
+            "labelMultilingual": {"it": "Accetta", "en": "Accept"}
+          },
+          {
+            "id": "id action",
+            "labelMultilingual": {"it": "Accetta", "en": "Accept"}
+          }
+        ],
+      "describer": {
+        "favorite": true
+      },
+      "properties": [
+        {
+          "key": "title",
+          "value": "FrontEnd"
+        },
+        {
+          "key": "privacy",
+          "value": "false"
+        },
+        {
+          "key": "subtitle",
+          "value": "sono Fr En"
+        },
+        {
+          "key": "email",
+          "value": "alex@gmail.com"
+        },
+        {
+          "key": "maincat",
+          "value": ["cat1","cat4", "cat7"]
+        },
+        {
+          "key": "maincat1",
+          "value": ["cat1","cat4", "cat7"]
+        },
+        {
+          "key": "creationDate",
+          "value": "2020-01-25T23:30:00.000Z"
+        },
+        {
+          "key": "verification",
+          "value": "true"
+        },
+        {
+          "key": "ragsoc",
+          "value": {
+            "id": "",
+            "title": "A - Obj",
+            "ragsoc": "a"
+          }
+        },
+        {
+          "key": "formag",
+          "value": "valore formag"
+        }
+      ]
+    },
+    {
+      "id": "2",
+      "idEntity": "be",
+      "actions": [
+        {
+          "id": "id action",
+          "labelMultilingual": {"it": "Rifiuta", "en": "Refuses"}
+        }
+      ],
+      "describer": {
+        "favorite": true
+      },
+      "properties": [
+        {
+          "key": "title",
+          "value": "BackEnd"
+        },
+        {
+          "key": "privacy",
+          "value": "false"
+        },
+        {
+          "key": "subtitle",
+          "value": "sono Ba En"
+        },
+        {
+          "key": "email",
+          "value": "Alessio3@gmail.com"
+        },
+        {
+          "key": "maincat",
+          "value": ["cat1", "cat3", "cat7"]
+        },
+        {
+          "key": "creationDate",
+          "value": "2020-01-02T15:30:00.000Z"
+        },
+        {
+          "key": "verification",
+          "value": "false"
+        },
+        {
+          "key": "ragsoc",
+          "value": {
+            "id": "",
+            "title": "A - Obj",
+            "ragsoc": ""
+          }
+        },
+        {
+          "key": "formag",
+          "value": "valore formag"
+        }
+      ]
+    },
+    {
+      "id": "3",
+      "idEntity": "be",
+      "actions": [
+        {
+          "id": "id action",
+          "labelMultilingual": {"it": "Rifiuta", "en": "Refuses"}
+        }
+      ],
+      "describer": {
+        "favorite": true
+      },
+      "properties": [
+        {
+          "key": "title",
+          "value": "BackEnd7"
+        },
+        {
+          "key": "privacy",
+          "value": "false"
+        },
+        {
+          "key": "subtitle",
+          "value": "sono Ba En"
+        },
+        {
+          "key": "email",
+          "value": "Alessio2@gmail.com"
+        },
+        {
+          "key": "maincat",
+          "value": ["cat1", "cat4", "cat2"]
+        },
+        {
+          "key": "creationDate",
+          "value": "2020-01-25T15:30:00.000Z"
+        },
+        {
+          "key": "ragsoc",
+          "value": {
+            "id": "",
+            "title": "B - Obj",
+            "ragsoc": ""
+          }
+        },
+        {
+          "key": "formag",
+          "value": "valore formag"
+        }
+      ]
+    },
+    {
+      "id": "4",
+      "idEntity": "be",
+      "actions": [
+        {
+          "id": "id action",
+          "labelMultilingual": {"it": "Rifiuta", "en": "Refuses"}
+        }
+      ],
+      "describer": {
+        "favorite": true
+      },
+      "properties": [
+        {
+          "key": "title",
+          "value": "BackEnd4"
+        },
+        {
+          "key": "privacy",
+          "value": "false"
+        },
+        {
+          "key": "subtitle",
+          "value": "sono Ba En"
+        },
+        {
+          "key": "email",
+          "value": "alessio4@gmail.com"
+        },
+        {
+          "key": "maincat",
+          "value": ["cat111", "cat22", "cat21"]
+        },
+        {
+          "key": "creationDate",
+          "value": "2020-01-29T15:30:00.000Z"
+        },
+        {
+          "key": "ragsoc",
+          "value": {
+            "id": "",
+            "title": "a - Obj",
+            "ragsoc": ""
+          }
+        },
+        {
+          "key": "formag",
+          "value": "valore formag"
+        }
+      ]
+    },
+    {
+      "id": "5",
+      "idEntity": "be",
+      "actions": [
+        {
+          "id": "id action",
+          "labelMultilingual": {"it": "Rifiuta", "en": "Refuses"}
+        }
+      ],
+      "describer": {
+        "favorite": true
+      },
+      "properties": [
+        {
+          "key": "title",
+          "value": "BackEnd5"
+        },
+        {
+          "key": "privacy",
+          "value": "false"
+        },
+        {
+          "key": "subtitle",
+          "value": "sono Ba En"
+        },
+        {
+          "key": "email",
+          "value": "Alessio1@gmail.com"
+        },
+        {
+          "key": "maincat",
+          "value": ["cat12", "cat1", "cat122"]
+        },
+        {
+          "key": "creationDate",
+          "value": "2020-01-19T15:30:00.000Z"
+        },
+        {
+          "key": "ragsoc",
+          "value": {
+            "id": "",
+            "title": "C - Obj",
+            "ragsoc": "z"
+          }
+        },
+        {
+          "key": "formag",
+          "value": "valore formag"
+        }
+      ]
+    },
+    {
+      "id": "6",
+      "idEntity": "be",
+      "actions": [
+        {
+          "id": "id action",
+          "labelMultilingual": {"it": "Rifiuta", "en": "Refuses"}
+        }
+      ],
+      "describer": {
+        "favorite": true
+      },
+      "properties": [
+        {
+          "key": "title",
+          "value": "BackEnd1"
+        },
+        {
+          "key": "privacy",
+          "value": "false"
+        },
+        {
+          "key": "subtitle",
+          "value": "sono Ba En"
+        },
+        {
+          "key": "email",
+          "value": "Alessio7@gmail.com"
+        },
+        {
+          "key": "maincat",
+          "value": ["cat10", "cat20", "cat4"]
+        },
+        {
+          "key": "creationDate",
+          "value": "2020-01-24T15:30:00.000Z"
+        },
+        {
+          "key": "ragsoc",
+          "value": {
+            "id": "",
+            "title": "C - Obj",
+            "ragsoc": "a"
+          }
+        },
+        {
+          "key": "formag",
+          "value": "valore formag"
+        }
+      ]
+    },
+    {
+      "id": "7",
+      "idEntity": "be",
+      "actions": [
+        {
+          "id": "id action",
+          "labelMultilingual": {"it": "Rifiuta", "en": "Refuses"}
+        }
+      ],
+      "describer": {
+        "favorite": true
+      },
+      "properties": [
+        {
+          "key": "title",
+          "value": "BackEnd8"
+        },
+        {
+          "key": "privacy",
+          "value": "false"
+        },
+        {
+          "key": "subtitle",
+          "value": "sono Ba En"
+        },
+        {
+          "key": "email",
+          "value": "alessio5@gmail.com"
+        },
+        {
+          "key": "maincat",
+          "value": ["cat10", "cat3", "cat20"]
+        },
+        {
+          "key": "creationDate",
+          "value": "2020-01-22T15:30:00.000Z"
+        },
+        {
+          "key": "ragsoc",
+          "value": {
+            "id": "",
+            "title": "C - Obj",
+            "ragsoc": "d"
+          }
+        },
+        {
+          "key": "formag",
+          "value": "valore formag"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,301 @@
+[
+  {
+    "_id": "6a82b5bc705a212dd02afa44",
+    "containerId": "",
+    "processId": "",
+    "type": "entity",
+    "data": {
+      "itemId": null,
+      "jcrUUID": null,
+      "favorite": "0",
+      "hasCollaborator": "0",
+      "isCollaborator": "0",
+      "matchingSearch": [],
+      "containerId": null,
+      "containerJcrUUID": null,
+      "entityName": "Documento",
+      "entityJcrName": "Documento",
+      "entityLabelMultilingual": {
+        "it": "Documento",
+        "en": "Documento"
+      },
+      "title": "prova",
+      "repr": null,
+      "roleId": "entityContainerId",
+      "groupId": "entityContainerEntityContainerId",
+      "titolo": "prova",
+      "descrizione": "prova",
+      "workflow": [],
+      "zoonFileAsset": {}
+    },
+    "permissions": {
+      "visible": [
+        "titolo",
+        "descrizione"
+      ],
+      "writable": [
+        "descrizione",
+        "titolo"
+      ],
+      "addable": [],
+      "removable": []
+    },
+    "actions": [
+      {
+        "name": "azionedoc",
+        "labelMultilingual": {
+          "it": "Salva",
+          "en": "Salva"
+        },
+        "disabledIf": "",
+        "hiddenIf": "",
+        "postAction": "",
+        "preAction": "",
+        "actionType": "Salva",
+        "system": false,
+        "required": [
+          "descrizione",
+          "titolo"
+        ]
+      }
+    ],
+    "requiredAsset": {},
+    "currentUserInfo": {
+      "currentUser": "admin",
+      "currentRole": "6a805cc58540b645f1c08b42",
+      "currentProfile": "6a805ce18540b645f1c08b45",
+      "currentGroup": "6a8169cbfc04f6e702e614a9"
+    },
+    "zoonEntityModelId": "6a8210f8705a212dd02afa43",
+    "creationUser": "admin",
+    "creationDate": "2026-08-17T07:18:20.383Z",
+    "modificationUser": "admin",
+    "modificationDate": "2026-08-17T07:18:20.383Z",
+    "tenantId": "master",
+    "_class": "it.hndigee.zoonengine.infrastructure.persistence.entity.ItemDocument"
+  },
+  {
+    "_id": "6a82c3f85abce52a20370f42",
+    "containerId": "",
+    "processId": "",
+    "type": "entity",
+    "data": {
+      "itemId": "6a82c3f85abce52a20370f42",
+      "jcrUUID": "6a82c3f85abce52a20370f42",
+      "favorite": [
+        {
+          "itemId": "6a805ce18540b645f1c08b45",
+          "entityName": "profile",
+          "entityLabelMultilingual": "profile",
+          "repr": {
+            "it": "Profilo Default",
+            "en": "Profilo Default",
+            "_class": "it.hndigee.zoonengine.domain.model.Multilingual"
+          }
+        }
+      ],
+      "hasCollaborator": "0",
+      "isCollaborator": "0",
+      "matchingSearch": [],
+      "containerId": null,
+      "containerJcrUUID": null,
+      "entityName": "Documento",
+      "entityJcrName": "Documento",
+      "entityLabelMultilingual": {
+        "it": "Documento",
+        "en": "Documento"
+      },
+      "title": "test2",
+      "repr": null,
+      "roleId": "entityContainerId",
+      "groupId": "entityContainerEntityContainerId",
+      "titolo": "test2",
+      "descrizione": "prova",
+      "workflow": [],
+      "zoonFileAsset": {
+        "documentoAsset": {
+          "assetList": [
+            {
+              "modifyForServer": {
+                "upload": {
+                  "size": 398382,
+                  "mimeType": "application",
+                  "contentType": "application/pdf",
+                  "name": "TEST.pdf",
+                  "tempFile": {
+                    "gridFSFile": {
+                      "id": {
+                        "value": {
+                          "timestamp": 1787241937,
+                          "date": "2026-08-20T16:05:37.000+00:00"
+                        },
+                        "bsonType": "OBJECT_ID",
+                        "array": false,
+                        "null": false,
+                        "double": false,
+                        "boolean": false,
+                        "binary": false,
+                        "number": false,
+                        "document": false,
+                        "string": false,
+                        "int32": false,
+                        "int64": false,
+                        "decimal128": false,
+                        "objectId": true,
+                        "dbpointer": false,
+                        "timestamp": false,
+                        "dateTime": false,
+                        "symbol": false,
+                        "regularExpression": false,
+                        "javaScript": false,
+                        "javaScriptWithScope": false
+                      },
+                      "filename": "TEST.pdf",
+                      "length": 398382,
+                      "chunkSize": 261120,
+                      "uploadDate": "2026-08-20T16:05:37.391+00:00",
+                      "metadata": {
+                        "_contentType": "application/pdf",
+                        "fileType": "pdf",
+                        "creationProfile": "6a805ce18540b645f1c08b45",
+                        "creationDate": "2026-08-20T16:05:36.969+00:00",
+                        "modificationProfile": null,
+                        "modificationDate": "2026-08-20T16:05:36.969+00:00",
+                        "description": null,
+                        "itemId": null,
+                        "version": null,
+                        "mimeType": "application",
+                        "endDate": null
+                      },
+                      "objectId": {
+                        "timestamp": 1787241937,
+                        "date": "2026-08-20T16:05:37.000+00:00"
+                      }
+                    }
+                  },
+                  "Id": {
+                    "timestamp": 1787241937,
+                    "date": "2026-08-20T16:05:37.000+00:00"
+                  }
+                }
+              },
+              "resources": {
+                "structuredJcrUUID": null,
+                "fileExtension": ".pdf",
+                "mimeType": "application",
+                "fileSize": 398382,
+                "fileSizeUserFriendly": 398382,
+                "originalFilename": "TEST.pdf",
+                "Id": {
+                  "timestamp": 1787241937,
+                  "date": "2026-08-20T16:05:37.000+00:00"
+                },
+                "version": null
+              }
+            }
+          ],
+          "entityJcrName": "documentoAsset",
+          "entityLabelMultilingual": {
+            "it": "File",
+            "en": "File"
+          }
+        },
+        "asset": {
+          "assetList": [
+            {
+              "itemId": "6a99b39ca408a856a1296885",
+              "favorite": "0",
+              "hasCollaborator": "0",
+              "isCollaborator": "0",
+              "matchingSearch": [],
+              "entityName": "zoonNote",
+              "entityLabelMultilingual": {
+                "it": "Zoon Note",
+                "en": "Zoon Note",
+                "_class": "it.hndigee.zoonengine.domain.model.Multilingual"
+              },
+              "repr": {
+                "it": "Zoon Note",
+                "en": "Zoon Note",
+                "_class": "it.hndigee.zoonengine.domain.model.Multilingual"
+              },
+              "title": "una nota di prova",
+              "description": "<p>nota di prova</p>",
+              "creatorUser": "admin",
+              "text": null,
+              "pinned": null,
+              "items": [
+                {
+                  "itemId": "6a82c3f85abce52a20370f42",
+                  "entityName": "Documento",
+                  "entityLabelMultilingual": {
+                    "it": "Documento",
+                    "en": "Documento",
+                    "_class": "it.hndigee.zoonengine.domain.model.Multilingual"
+                  },
+                  "repr": {
+                    "it": "test2",
+                    "en": "test2",
+                    "_class": "it.hndigee.zoonengine.domain.model.Multilingual"
+                  }
+                }
+              ],
+              "workflow": [
+                {}
+              ],
+              "creationDate": "2026-09-03T17:51:24.815Z",
+              "modificationDate": "2026-09-03T17:51:24.815Z"
+            }
+          ]
+        }
+      },
+      "creationDate": "2026-08-17T08:19:03.845+00:00",
+      "modificationDate": "2026-08-17T08:19:03.845+00:00"
+    },
+    "permissions": {
+      "visible": [
+        "titolo",
+        "descrizione"
+      ],
+      "writable": [
+        "descrizione",
+        "titolo"
+      ],
+      "addable": [],
+      "removable": []
+    },
+    "actions": [
+      {
+        "name": "azionedoc",
+        "labelMultilingual": {
+          "it": "Salva",
+          "en": "Salva"
+        },
+        "disabledIf": "",
+        "hiddenIf": "",
+        "postAction": "",
+        "preAction": "",
+        "actionType": "Salva",
+        "system": false,
+        "required": [
+          "descrizione",
+          "titolo"
+        ]
+      }
+    ],
+    "requiredAsset": {},
+    "currentUserInfo": {
+      "currentUser": "admin",
+      "currentRole": "6a805cc58540b645f1c08b42",
+      "currentProfile": "6a805ce18540b645f1c08b45",
+      "currentGroup": "6a8169cbfc04f6e702e614a9"
+    },
+    "zoonEntityModelId": "6a82c0205abce52a20370f41",
+    "creationUser": "admin",
+    "creationDate": "2026-08-17T08:19:03.845Z",
+    "modificationUser": "admin",
+    "modificationDate": "2026-08-20T16:09:19.160Z",
+    "tenantId": "master",
+    "_class": "it.hndigee.zoonengine.infrastructure.persistence.entity.ItemDocument"
+  }
+]

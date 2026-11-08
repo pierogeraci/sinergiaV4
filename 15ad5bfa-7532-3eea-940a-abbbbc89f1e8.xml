@@ -1,0 +1,13 @@
+<kie-server-state>
+  <controllers/>
+  <configuration>
+    <configItems>
+      <config-item>
+        <name>org.kie.server.id</name>
+        <value>15ad5bfa-7532-3eea-940a-abbbbc89f1e8</value>
+        <type>java.lang.String</type>
+      </config-item>
+    </configItems>
+  </configuration>
+  <containers/>
+</kie-server-state>

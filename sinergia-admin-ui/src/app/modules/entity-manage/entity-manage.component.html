@@ -1,0 +1,48 @@
+<app-widget-header (toggleMenu)="onToggleMenu($event)"></app-widget-header>
+<!-- Page Body  -->
+<div class="w-100 zs-height--sidenav">
+  <mat-drawer-container class="p-0 zs-height--sidenav vh-100 zs-sidenav-remove-backdrop">
+    <mat-drawer #drawer class="zs-bg-ghostwhite zs-scrollbar" mode="over">
+      <app-widget-main-menu></app-widget-main-menu>
+    </mat-drawer>
+
+    <div class="p-0 zs-scrollbar overflow-hidden zs-bg-white">
+
+      <!-- second line Header-->
+      <ng-container *ngIf="secondLineHeader">
+        <app-widget-second-header [secondLineHeader]="secondLineHeader"></app-widget-second-header>
+      </ng-container>
+
+      <!-- Sidenav del modulo entity manage -->
+      <div class="w-100 zs-height--sidenav">
+        <mat-drawer-container
+          class="zs-height--drawer-container zs-sidenav--show-closed border-top h-100 overflow-hidden"
+          [hasBackdrop]="screenWidth < 768 ? true : null" (backdropClick)="screenWidth < 768 ? opened = true : null"
+          [ngClass]="{'zs-ml--less56': isHideEntitiesMenu}">
+          <!--        -->
+
+          <!-- BUTTON OPEN CLOSE SIDENAV -->
+          <div *ngIf="!isHideEntitiesMenu">
+            <button type="button" aria-label="Apri o riduci menu entità" [attr.aria-expanded]="!opened"
+              class="border-0 p-0 zs-bg-seashell zs-height--56 ms-2 mt-3 position-sticky zs-top--8 start-0 zs-ml--less4 zs-width--24 float-start d-flex align-items-center zs-text-color--carbongray zs-cursor--pointer bg-[#f5f7fa]"
+              (click)="opened = !opened">
+              <mat-icon *ngIf="opened">chevron_right</mat-icon>
+              <mat-icon *ngIf="!opened">chevron_left</mat-icon>
+            </button>
+          </div>
+          <mat-drawer #drawer [mode]="getSidenavMode()" [opened]="!opened" class="overflow-hidden mb-3">
+            <app-entities-menu [opened]="!opened" (setMenu)="opened = !opened"></app-entities-menu>
+          </mat-drawer>
+
+          <div class="container-fluid px-4 py-3 bg-[#f5f7fa]">
+            <router-outlet></router-outlet>
+          </div>
+
+        </mat-drawer-container>
+      </div>
+    </div>
+
+  </mat-drawer-container>
+</div>
+
+<app-widget-footer></app-widget-footer>

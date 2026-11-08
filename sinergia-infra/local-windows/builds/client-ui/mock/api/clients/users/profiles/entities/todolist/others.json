@@ -1,0 +1,18 @@
+{
+  "httpStatusCode": "200",
+  "message": "Operazione eseguita con successo",
+  "data": [
+    {
+      "idEntity": "fe",
+      "labelMultilingual": {"it": "Front-End", "en": "F-E"},
+      "value": 7,
+      "rsql": "rsql"
+    },
+    {
+      "idEntity": "be",
+      "labelMultilingual": {"it": "Back-End", "en": "B-E"},
+      "value": 6,
+      "rsql": "rsql"
+    }
+  ]
+}

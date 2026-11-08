@@ -1,0 +1,258 @@
+<div class="entity-management-form-page position-relative zs-scrollbar"
+     *ngIf="!isLoading">
+
+
+  <div class="row">
+    <div class="col-lg-7 col-md-6 col-sm-12 px-3">
+      <ng-container *ngIf="!!idWorkflow">
+        <div class="zs-font-size--16 zs-font-weight--500 zs-text-color--dark zs-line-height--1_8">
+          {{ workflowObj?.name }}
+        </div>
+      </ng-container>
+      <ng-container *ngIf="!idWorkflow">
+        <div class="zs-font-size--16 zs-font-weight--500 zs-text-color--orange zs-line-height--1_8">
+          {{ 'form.workflow.title' | translate }}
+        </div>
+      </ng-container>
+      <p class="zs-font-size--16 zs-text-color--warmgrey">
+        {{ 'form.workflow.subtitle' | translate }}
+      </p>
+    </div>
+
+    <ng-container *ngIf="!!idWorkflow">
+      <div class="col-lg-5 col-md-6 col-sm-12 zs-bg-whitesmoke d-flex align-items-center p-0">
+        <div class="p-3">
+          <p class="zs-font-size--14 zs-text-color--alluminium mb-0">
+            <strong>{{ 'form.creationDate-label' | translate }}</strong>
+            {{ workflowObj?.creationDate | date : 'dd/MM/yyyy HH:mm' }}
+            <strong>{{ workflowObj?.creationUser }}</strong>
+          </p>
+          <p class="zs-font-size--14 zs-text-color--alluminium mb-0">
+            <strong>{{ 'form.latModifiedDate-label' | translate }}</strong>
+            {{ workflowObj?.modificationDate | date : 'dd/MM/yyyy HH:mm' }}
+            <strong>{{ workflowObj?.modificationUser }}</strong>
+            <strong>{{ 'Admin' }}</strong>
+          </p>
+        </div>
+      </div>
+    </ng-container>
+
+    <!-- FORM PRINCIPAL -->
+    <form [formGroup]="workflowForm" class="container-fluid mt-5">
+
+      <!-- Name + Label fields -->
+      <div class="row gx-5 mt-3">
+        <div class="col-md-6 d-flex align-items-center">
+          <mat-form-field class="w-100" appearance="fill">
+            <mat-label>{{ 'form.workflow.label.name' | translate }}</mat-label>
+            <input matInput formControlName="name" placeholder="{{'form.workflow.placeholder.name' | translate}}">
+            @if (workflowForm.get('name')?.invalid && workflowForm.get('name')?.touched) {
+              <mat-error>{{ 'form.invalid-value' | translate }}</mat-error>
+            }
+          </mat-form-field>
+        </div>
+
+        <div class="col-md-6 d-flex align-items-center">
+          <mat-form-field class="w-100" appearance="fill">
+            <mat-label>{{ 'form.workflow.label.label' | translate }}</mat-label>
+            <input matInput formControlName="label" placeholder="{{'form.workflow.placeholder.label' | translate}}">
+            @if (workflowForm.get('label')?.invalid && workflowForm.get('label')?.touched) {
+              <mat-error>{{ 'form.invalid-value' | translate }}</mat-error>
+            }
+          </mat-form-field>
+        </div>
+
+        <!-- Container -->
+        <div class="col-md-6 d-flex align-items-center">
+          <mat-form-field class="w-100" appearance="fill">
+            <mat-label>{{ 'form.workflow.label.container' | translate }}</mat-label>
+            <mat-select formControlName="container"
+                        placeholder="{{'form.workflow.placeholder.container' | translate}}">
+              <mat-option *ngFor="let option of containers" [value]="option.containerId">
+                {{ option.containerId }}
+              </mat-option>
+            </mat-select>
+            @if (workflowForm.get('container')?.invalid && workflowForm.get('container')?.touched) {
+              <mat-error>{{ 'form.invalid-value' | translate }}</mat-error>
+            }
+          </mat-form-field>
+        </div>
+        <div class="col-md-6 d-flex align-items-center">
+          <mat-form-field class="w-100" appearance="fill">
+            <mat-label>{{ 'form.workflow.label.process' | translate }}</mat-label>
+            <mat-select formControlName="process"
+                        placeholder="{{'form.workflow.placeholder.process' | translate}}"
+                        [compareWith]="compareProcess">
+              <mat-option *ngFor="let option of processesDefinition" [value]="option">
+                {{ option.processName }}
+              </mat-option>
+            </mat-select>
+            @if (workflowForm.get('process')?.invalid && workflowForm.get('process')?.touched) {
+              <mat-error>{{ 'form.invalid-value' | translate }}</mat-error>
+            }
+          </mat-form-field>
+        </div>
+      </div>
+
+      <!-- Definizione -->
+      <div class=" row gx-5 mt-3">
+        <!-- SVG diagram image -->
+        <div class="col-md-12 ">
+          <div *ngIf="base64" class="mt-4 text-center">
+            <div class="mb-2 zs-text-color--carbongray zs-font-weight--500 zs-font-size--16 mt-2">
+              {{ 'form.workflow.label.diagram-title' | translate }}
+            </div>
+            <img
+              [src]="base64"
+              alt="Workflow Diagram"
+              class="img-fluid border rounded shadow-sm"
+              style="max-height: 400px; width: auto;"
+            />
+          </div>
+        </div>
+      </div>
+      <!--TODO LABERL PER I NODI e il tittlo piu piccolo -->
+      <ng-container *ngIf="nodesArray.controls?.length > 0">
+        <div class=" row gx-5 mt-3">
+          <div class="mb-2 zs-text-color--carbongray zs-font-weight--500 zs-font-size--16 mt-2 text-center">
+            Gestione dei nodi del Workflow
+          </div>
+          <div formArrayName="nodes">
+            <!-- POLICIES SECTION BY NODE -->
+            <div class="mt-5" *ngFor="let node of nodesArray.controls; let i = index" [formGroupName]="i">
+              <div class="mb-3 zs-text-color--carbongray zs-font-size--16">
+                {{ node.get('type')?.value }} {{ node.get('name')?.value }}
+              </div>
+              <div class="row gx-3">
+                <!-- Select: Policy -->
+                <div class="col-md-4">
+                  <mat-form-field class="w-100" appearance="fill">
+                    <mat-label>{{ 'form.workflow.select.policy' | translate }}</mat-label>
+                    <mat-select formControlName="policyId">
+                      <mat-option *ngFor="let pol of policiesList" [value]="pol.id">
+                        {{ pol.name }}
+                      </mat-option>
+                    </mat-select>
+                  </mat-form-field>
+                </div>
+
+                <!-- Select: Regola (solo Business rule task) -->
+                <div class="col-md-4" *ngIf="isRuleNode(node.get('type')?.value)">
+                  <mat-form-field class="w-100" appearance="fill">
+                    <mat-label>{{ 'form.workflow.select.rule' | translate }}</mat-label>
+                    <mat-select formControlName="ruleId" required>
+                      <mat-option *ngFor="let rule of ruleList" [value]="rule.id">
+                        {{ rule.name }}
+                      </mat-option>
+                    </mat-select>
+                  </mat-form-field>
+                </div>
+
+                <!-- Input: Etichetta IT -->
+                <div class="col-md-4">
+                  <mat-form-field class="w-100" appearance="fill">
+                    <mat-label>{{ 'form.workflow.select.labelIT' | translate }}</mat-label>
+                    <input matInput formControlName="labelIT"
+                           placeholder="{{'form.workflow.select.labelIT' | translate }}">
+                  </mat-form-field>
+                </div>
+
+                <!-- Input: Etichetta EN -->
+                <div class="col-md-4">
+                  <mat-form-field class="w-100" appearance="fill">
+                    <mat-label>{{ 'form.workflow.select.labelEN' | translate }}</mat-label>
+                    <input matInput formControlName="labelEN"
+                           placeholder="{{'form.workflow.select.labelEN' | translate }}">
+                  </mat-form-field>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </ng-container>
+      <!-- DATI DEL PROCESSO: proprietà dell'item copiate nelle variabili del processo -->
+      <ng-container *ngIf="workflowForm.get('process')?.value">
+        <div class="row gx-5 mt-5">
+          <div class="mb-1 zs-text-color--carbongray zs-font-weight--500 zs-font-size--16 mt-2 text-center">
+            {{ 'form.workflow.bindings.title' | translate }}
+          </div>
+          <div class="mb-3 text-center zs-text-color--carbongray">
+            {{ 'form.workflow.bindings.hint' | translate }}
+          </div>
+          <div formArrayName="dataBindings">
+            <div class="row gx-3 align-items-center" *ngFor="let binding of bindingsArray.controls; let b = index" [formGroupName]="b">
+              <div class="col-md-5">
+                <mat-form-field class="w-100" appearance="fill">
+                  <mat-label>{{ 'form.workflow.bindings.property' | translate }}</mat-label>
+                  <mat-select formControlName="propertyName">
+                    <mat-option *ngFor="let prop of entityProperties" [value]="prop.propertyName">
+                      {{ prop.propertyName }}
+                    </mat-option>
+                  </mat-select>
+                </mat-form-field>
+              </div>
+              <div class="col-md-5">
+                <mat-form-field class="w-100" appearance="fill">
+                  <mat-label>{{ 'form.workflow.bindings.variable' | translate }}</mat-label>
+                  <input matInput formControlName="variableName">
+                  <mat-error>{{ 'form.workflow.bindings.variableInvalid' | translate }}</mat-error>
+                </mat-form-field>
+              </div>
+              <div class="col-md-2" *ngIf="!systemEntityFlg">
+                <button type="button" mat-stroked-button (click)="removeBinding(b)">
+                  {{ 'form.workflow.bindings.remove' | translate }}
+                </button>
+              </div>
+            </div>
+          </div>
+          <div class="mb-3" *ngIf="!systemEntityFlg">
+            <button type="button" mat-stroked-button (click)="addBinding()">
+              {{ 'form.workflow.bindings.add' | translate }}
+            </button>
+          </div>
+        </div>
+      </ng-container>
+      <!-- ACTION -->
+      <ng-container *ngIf="!systemEntityFlg">
+        <div class="d-flex justify-content-end mt-3">
+          <div class="col-md-12 mb-4">
+            <div class="d-flex justify-content-end flex-wrap m-0 sm-m-0 m-lg-2" [ngClass]="{'float-end': !idWorkflow}">
+              <button mat-stroked-button
+                      class="zs-border-darkblue zs-text-uppercase zs-letter-spacing--05 mb-sm-2 me-2 ms-lg-5 ms-md-4 ms-0 mb-2"
+                      matTooltip="{{'form.undo' | translate}}">
+                {{ 'form.undo' | translate }}
+              </button>
+              <!-- save button-->
+              <button type="button" mat-flat-button [color]="'primary'"
+                      (click)="saveWorkflow()"
+                      [disabled]="workflowForm.invalid"
+                      class="zs-text-uppercase zs-letter-spacing--05 mb-sm-2 me-2 mb-2"
+                      matTooltip="{{'form.save' | translate}}">
+                {{ 'form.save' | translate }}
+              </button>
+              <button *ngIf="!!idWorkflow" type="button" mat-flat-button [color]="'warn'"
+                      class="zs-text-uppercase zs-letter-spacing--05 me-sm-2 mb-2"
+                      (click)="deleteWorkflow()"
+                      matTooltip="{{'form.delete' | translate}}">
+                {{ 'form.delete' | translate }}
+              </button>
+            </div>
+          </div>
+        </div>
+      </ng-container>
+    </form>
+  </div>
+</div>
+
+<!-- Spinner -->
+<div *ngIf="isLoading">
+  <div
+    class="position-absolute zs-position-top--50 zs-position-start--50 zs-position-translate--middle w-100 h-100 zs-bg-overlay zs-zindex--999">
+    <mat-progress-spinner strokeWidth="2" [diameter]="50"
+                          color="primary"
+                          mode="indeterminate"
+                          class="mx-auto position-absolute zs-position-top--50 zs-position-start--50 zs-position-translate--middle">
+    </mat-progress-spinner>
+  </div>
+</div>
+

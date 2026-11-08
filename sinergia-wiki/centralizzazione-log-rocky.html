@@ -1,0 +1,560 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="generator" content="Sinergia — generazione documentale da Markdown">
+<title>Centralizzazione dei log su Rocky Linux · Wiki Sinergia</title>
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light;--ink:#20344a;--accent:#24618b;--line:#dce5ec}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;background:#f3f6f9;color:var(--ink);font:16px/1.7 system-ui,sans-serif}
+a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:3px}
+a:focus-visible,summary:focus-visible{outline:3px solid #267ba8;outline-offset:4px}
+.skip{position:absolute;left:12px;top:-70px;background:white;padding:8px}.skip:focus{top:8px}
+header{background:#17364f;color:white;padding:22px 32px}header a{color:white}
+.brand{font-size:22px;font-weight:700;text-decoration:none}
+.edition{font-size:13px;opacity:.85;margin-left:16px}
+.layout{display:grid;grid-template-columns:280px minmax(0,1fr);max-width:1500px;margin:auto}
+aside{padding:28px 22px;border-right:1px solid var(--line)}
+aside details{position:sticky;top:24px}aside summary{cursor:pointer;font-weight:700}
+aside ul{padding:0;list-style:none;margin:12px 0}aside a{display:block;padding:7px 10px;
+line-height:1.4;font-size:14px;text-decoration:none;border-radius:5px}
+aside a[aria-current=page]{background:#e0ebf4;font-weight:700}
+main{min-width:0;background:white;margin:24px;padding:36px 44px;border-radius:8px}
+.format{font-size:13px;border-bottom:1px solid var(--line);padding-bottom:14px;color:#526a7d}
+.toc{background:#f3f7fb;padding:18px 24px;border-radius:6px;margin:24px 0}
+.toc summary{font-weight:700;cursor:pointer}.toc ul{margin:8px 0;padding-left:20px}
+h1{font-size:34px;line-height:1.25;margin:28px 0}h2{font-size:25px;line-height:1.4;
+margin-top:42px;border-top:1px solid var(--line);padding-top:24px}
+h3{font-size:20px;margin-top:30px}h4{font-size:17px}
+img{max-width:100%;height:auto}p,li,td,th{overflow-wrap:anywhere}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:20px 0}
+th,td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+th{background:#edf3f8}tr:nth-child(even){background:#fafcfe}
+.table-wrap{overflow-x:auto;margin:20px 0}.table-wrap table{margin:0;min-width:540px}
+code{font: .9em ui-monospace,Consolas,monospace;background:#edf2f6;padding:2px 5px}
+pre{background:#172c40;color:#eef4fa;padding:20px;border-radius:6px;overflow:auto;
+font-size:13px;line-height:1.6}pre code{background:none;padding:0;font-size:inherit}
+blockquote{border-left:4px solid var(--accent);margin:24px 0;padding:4px 20px;background:#f3f7fb}
+.diagram-source{font-size:13px;color:#526a7d;margin-bottom:-12px}
+footer{font-size:13px;color:#526a7d;border-top:1px solid var(--line);padding-top:20px;margin-top:40px}
+@media(max-width:850px){.layout{display:block}aside{border-right:0;border-bottom:1px solid var(--line)}
+aside details{position:static}main{margin:0;padding:24px}header{padding:18px 24px}
+.edition{display:block;margin:4px 0 0}h1{font-size:28px}.toc{padding:14px}}
+@media print{header,aside,.format,.toc,.skip{display:none}.layout{display:block}
+body,main{background:white;margin:0;padding:0}a{color:inherit}h2,h3{break-after:avoid}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f3f3;color:black}
+tr,img{break-inside:avoid}.table-wrap{overflow:visible}.table-wrap table{min-width:0}}
+</style>
+</head>
+<body>
+<a class="skip" href="#document-content">Salta al contenuto</a>
+<header><a class="brand" href="index.html">Sinergia · documentazione</a>
+<span class="edition">Edizione HTML · disponibile offline</span></header>
+<div class="layout">
+<aside><details open><summary>Capitoli e manuali</summary><nav aria-label="Documentazione"><ul><li><a href="index.html">Documentazione Sinergia</a></li>
+<li><a href="aggiornamento-codice-rocky.html">Aggiornamento dei servizi e delle interfacce Sinergia su Rocky</a></li>
+<li><a href="aggiornamento-rocky-build-e-schema.html">Aggiornamento di Sinergia su Rocky: build, schema e persistenza KIE</a></li>
+<li><a href="analisi-bpmn-integrazione-sinergia.html">Analisi: elementi BPMN dell&#x27;editor e integrazione con Sinergia</a></li>
+<li><a href="api-esterna-autenticazione.html">API esterna: autenticazione locale</a></li>
+<li><a href="api-esterna-guida.html">Manuale dei servizi REST Sinergia</a></li>
+<li><a href="api-esterna-integrazioni-hl7.html">Credenziali di integrazione e HL7</a></li>
+<li><a href="api-esterna-limiti.html">Limiti ed errori dell&#x27;API esterna</a></li>
+<li><a href="api-esterna-percorso-operativo.html">Percorso operativo di integrazione esterna</a></li>
+<li><a href="architettura.html">Panoramica e architettura</a></li>
+<li><a href="backup-db-rocky-per-confronto.html">Backup MongoDB e PostgreSQL Rocky per il confronto con Replit</a></li>
+<li><a href="backup-replit-riavvio.html">Backup dei database Replit per il prossimo riavvio</a></li>
+<li><a href="cambio-tipo-base-entita.html">Cambio del tipo base di un’entità esistente</a></li>
+<li><a href="cataloghi-applicazioni-engine.html">Cataloghi e applicazioni sul nuovo engine</a></li>
+<li><a href="centralizzazione-log-rocky.html" aria-current="page">Centralizzazione dei log su Rocky Linux</a></li>
+<li><a href="collaudo-diagramma-workflow-client.html">Collaudo end-to-end del diagramma workflow nel Client</a></li>
+<li><a href="collaudo-ricerca-filtri-documentale.html">Collaudo dei filtri data, TAG e ASSET nel Documentale</a></li>
+<li><a href="collaudo-ripristino-replit-rocky.html">Procedura di collaudo del trasferimento Replit → Rocky</a></li>
+<li><a href="componenti.html">Componenti e flussi</a></li>
+<li><a href="controllo-endpoint-migrazione.html">Controllo degli endpoint prima di trasferire i database</a></li>
+<li><a href="esportazione-db-rocky-verso-replit.html">Esportare MongoDB e PostgreSQL da Rocky verso Replit</a></li>
+<li><a href="eventi.html">Eventi e integrazioni</a></li>
+<li><a href="file-gridfs.html">File binari e GridFS</a></li>
+<li><a href="gitops.html">GitOps e gestione dei rilasci</a></li>
+<li><a href="identita-notifiche.html">Notifiche: identità del destinatario e collaudo</a></li>
+<li><a href="importazione-rocky-replit.html">Importazione dei dati Rocky nel runtime Replit</a></li>
+<li><a href="installazione-ambienti.html">Installazione e gestione degli ambienti</a></li>
+<li><a href="installazione-rocky-linux.html">Installazione Sinergia su Rocky Linux 10.1</a></li>
+<li><a href="manuale-admin-sinergia.html">Manuale completo Admin Sinergia</a></li>
+<li><a href="manuale-api-esterna-sinergia.html">Manuale API esterna Sinergia / CSA</a></li>
+<li><a href="manuale-notifiche.html">Manuale delle notifiche Sinergia</a></li>
+<li><a href="manuale-regole.html">Manuale delle regole Java</a></li>
+<li><a href="manuale-servizi-rest.html">Manuale dei servizi REST Sinergia</a></li>
+<li><a href="manuale-sinergiadk.html">Manuale completo di SinergiaSDK</a></li>
+<li><a href="manuale-workflow-sinergia.html">Creare e utilizzare un workflow</a></li>
+<li><a href="modello-entita.html">Modello delle entità</a></li>
+<li><a href="modello-runtime.html">Istanze, gerarchie e versioni</a></li>
+<li><a href="persistenza-kie.html">Persistenza delle istanze KIE (Replit)</a></li>
+<li><a href="persistenza.html">Persistenza e ricerca</a></li>
+<li><a href="prova-compatibilita-editor-bpmn.html">Prova di compatibilità dell&#x27;editor BPMN (Fase 0)</a></li>
+<li><a href="regole-progetto-rest-sinergiasdk.html">Regole REST di Progetto con SinergiaSDK</a></li>
+<li><a href="riferimenti-ricerca-filtri.html">Ricerca dei record collegabili (weakreference)</a></li>
+<li><a href="riparazione-permessi-aggiornamento-rocky.html">Riparazione dei permessi dopo l&#x27;aggiornamento del codice</a></li>
+<li><a href="ripristino-db-replit-rocky.html">Ripristino dei database Replit su Rocky</a></li>
+<li><a href="sicurezza-identita.html">Identità e sicurezza</a></li>
+<li><a href="sincronizzazione-eliminazione-entita.html">Eliminazione delle entità dal catalogo Client</a></li>
+<li><a href="storico-attivita.html">Storico delle attività</a></li>
+<li><a href="sviluppo-test.html">Sviluppo e test</a></li>
+<li><a href="test-di-regressione-11102026.html">Test di regressione — 11102026</a></li>
+<li><a href="valori-disponibili-client.html">Valori disponibili nelle tendine Client</a></li>
+<li><a href="verifica-installazione-rocky.html">Verifica e accesso all&#x27;installazione Rocky Linux</a></li>
+<li><a href="workflow-stato-e-avanzamento.html">Stato e avanzamento del workflow nel Client</a></li>
+<li><a href="workflow.html">Workflow: servizi e configurazione</a></li></ul></nav></details></aside>
+<main id="document-content">
+<p class="format">Stesso contenuto della <a href="centralizzazione-log-rocky.md">versione Markdown</a>.
+HTML generato: aggiornare il Markdown e rigenerare entrambi i formati prima di pubblicare.</p>
+<details class="toc"><summary>In questa pagina</summary><ul><li><a href="#scopo-e-scelte">Scopo e scelte</a></li>
+<li><a href="#cosa-viene-installato">Cosa viene installato</a></li>
+<li><a href="#prerequisiti">Prerequisiti</a></li>
+<li><a href="#1-portare-lo-script-sul-server">1. Portare lo script sul server</a></li>
+<li><a href="#2-revisione-facoltativa-delle-configurazioni">2. Revisione facoltativa delle configurazioni</a></li>
+<li><a href="#3-installare">3. Installare</a></li>
+<li><a href="#4-verificare">4. Verificare</a></li>
+<li><a href="#5-aprire-grafana">5. Aprire Grafana</a></li>
+<li><a href="#6-consultare-i-log">6. Consultare i log</a></li>
+<li><a href="#conservazione-e-spazio">Conservazione e spazio</a></li>
+<li><a href="#ridurre-il-rumore-facoltativo">Ridurre il rumore (facoltativo)</a></li>
+<li><a href="#aggiornare-o-rimuovere">Aggiornare o rimuovere</a></li>
+<li><a href="#sicurezza">Sicurezza</a></li>
+<li><a href="#limiti-e-stato-della-verifica">Limiti e stato della verifica</a></li></ul></details>
+<article><h1 id="centralizzazione-dei-log-su-rocky-linux">Centralizzazione dei log su Rocky Linux</h1>
+<h2 id="scopo-e-scelte">Scopo e scelte</h2>
+<p>Raccogliere in un solo punto, consultabile dal browser, i log tecnici di tutti
+i servizi dell'istanza Sinergia sul server Rocky Linux 10.1, <strong>senza
+modificare il codice applicativo</strong>.</p>
+<pre><code class="language-text">servizi sinergia-test-*  →  journald (persistente)  →  Grafana Alloy  →  Loki  →  Grafana
+</code></pre>
+<ul>
+<li><strong>journald</strong> riceve già stdout e stderr di ogni unità <code>sinergia-test-*</code>.
+  È già persistente se il server è stato preparato con <code>install-os.sh</code>, con un
+  limite di 1 GB. Lo script porta il limite a 4 GB e aggiunge una
+  conservazione massima di 30 giorni.</li>
+<li><strong>Grafana Alloy</strong> legge il journal e tiene solo le unità dell'istanza.
+  Raggruppa gli stack trace Java su un solo evento, riconosce il livello
+  e maschera credenziali e token.</li>
+<li><strong>Loki</strong> conserva i log, per 30 giorni di default.</li>
+<li><strong>Grafana</strong> fornisce la ricerca e una dashboard già pronta.</li>
+</ul>
+<p>Il <code>log-manager</code> resta dedicato all'audit funzionale (widget Storia): non viene
+sostituito né modificato. I file di log Java in <code>/opt/sinergia-test/data/logs</code>
+restano come copia di emergenza.</p>
+<p>Per impostazione predefinita tutti i componenti ascoltano solo su <code>127.0.0.1</code>.
+Grafana può essere legato a un indirizzo IPv4 del server; l'eventuale apertura
+del firewall resta un passaggio esplicito dell'operatore. Lo script non modifica
+SELinux e non riavvia i servizi Sinergia.</p>
+<h2 id="cosa-viene-installato">Cosa viene installato</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Componente</th>
+<th>Versione provata</th>
+<th>Porta (solo locale)</th>
+<th>Dati</th>
+<th>Limite memoria</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Loki</td>
+<td>3.7.9</td>
+<td>3100 HTTP, 9095 gRPC</td>
+<td><code>/var/lib/loki</code></td>
+<td>1200 MB</td>
+</tr>
+<tr>
+<td>Grafana Alloy</td>
+<td>1.21.2</td>
+<td>12345</td>
+<td><code>/var/lib/alloy</code></td>
+<td>600 MB</td>
+</tr>
+<tr>
+<td>Grafana OSS</td>
+<td>13.2.4</td>
+<td>3000 (loopback predefinito; indirizzo configurabile)</td>
+<td><code>/var/lib/grafana</code></td>
+<td>768 MB</td>
+</tr>
+</tbody>
+</table></div>
+<p>I pacchetti provengono dal repository RPM ufficiale Grafana
+(<code>rpm.grafana.com</code>), con verifica GPG. Il file <code>/etc/yum.repos.d/grafana.repo</code>
+limita il repository a questi tre pacchetti. Per default lo script installa
+le versioni provate; <code>--latest</code> installa le ultime disponibili.</p>
+<p>File scritti dallo script, tutti marcati «Generato da install-observability.py»:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>File</th>
+<th>Contenuto</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/etc/systemd/journald.conf.d/zz-sinergia-observability.conf</code></td>
+<td>journal persistente, 4 GB massimi, 30 giorni, rate limit ampliato</td>
+</tr>
+<tr>
+<td><code>/etc/loki/config.yml</code></td>
+<td>Loki locale, archivio su filesystem, conservazione e compattazione</td>
+</tr>
+<tr>
+<td><code>/etc/alloy/config.alloy</code> e <code>CUSTOM_ARGS</code> in <code>/etc/sysconfig/alloy</code></td>
+<td>lettura del journal, elaborazione, invio a Loki</td>
+</tr>
+<tr>
+<td><code>/etc/systemd/system/{loki,alloy,grafana-server}.service.d/60-sinergia.conf</code></td>
+<td>limiti di risorse, riavvio, indirizzo di ascolto Grafana</td>
+</tr>
+<tr>
+<td><code>/etc/grafana/provisioning/...</code> e <code>/etc/grafana/dashboards/sinergia/</code></td>
+<td>sorgente dati Loki e dashboard «Sinergia test - Log»</td>
+</tr>
+<tr>
+<td><code>/etc/sinergia/observability/</code></td>
+<td>password iniziale Grafana (solo root) e <code>state.json</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Se un file esiste già con contenuto diverso e senza marcatura, lo script ne
+salva prima una copia <code>*.sinergia-bak-&lt;data&gt;</code>.</p>
+<h2 id="prerequisiti">Prerequisiti</h2>
+<ul>
+<li>Accesso sudo al server e istanza <code>test</code> già installata.</li>
+<li>Accesso Internet verso <code>rpm.grafana.com</code>. In alternativa, RPM scaricati
+  altrove e passati con <code>--rpm-dir</code>.</li>
+<li>Almeno 10 GB liberi in <code>/var</code> (controllato) e circa 2,5 GB di RAM
+  disponibile (segnalato se manca).</li>
+<li>Porte 3000, 3100, 9095 e 12345 libere su <code>127.0.0.1</code> (controllato).</li>
+<li>SELinux può restare in modalità enforcing.</li>
+</ul>
+<h2 id="1-portare-lo-script-sul-server">1. Portare lo script sul server</h2>
+<p>Lo script è autonomo: non dipende dagli altri file del pacchetto. Si trova in
+<code>sinergia-infra/linux/install-observability.py</code> nel repository e in <code>bin/</code> dei
+pacchetti di aggiornamento completi.</p>
+<p>Dal computer dell'operatore:</p>
+<pre><code class="language-bash">scp install-observability.py UTENTE_SSH@SERVER_ROCKY:/tmp/
+</code></pre>
+<p>Sul server:</p>
+<pre><code class="language-bash">sudo install -m 0755 -o root -g root /tmp/install-observability.py /opt/sinergia-test/install-observability.py
+</code></pre>
+<h2 id="2-revisione-facoltativa-delle-configurazioni">2. Revisione facoltativa delle configurazioni</h2>
+<p>Senza root e senza modificare nulla, si possono generare i file che verranno
+installati:</p>
+<pre><code class="language-bash">python3 /opt/sinergia-test/install-observability.py render --instance test --output /tmp/obs-anteprima
+find /tmp/obs-anteprima -type f
+</code></pre>
+<h2 id="3-installare">3. Installare</h2>
+<pre><code class="language-bash">sudo python3 /opt/sinergia-test/install-observability.py --instance test \
+  --grafana-listen-address 192.168.2.70 install
+</code></pre>
+<p>L'operazione dura alcuni minuti ed è ripetibile. In ordine, lo script:</p>
+<ol>
+<li>Controlla sistema, istanza, porte, spazio e memoria, e riporta lo stato
+   di SELinux.</li>
+<li>Configura il journal come persistente. Il suo file ha un nome che lo fa
+   applicare dopo quello di <code>install-os.sh</code>, quindi i suoi valori prevalgono.
+   <code>systemd-journald</code> viene riavviato, ma i servizi Sinergia no.</li>
+<li>Aggiunge il repository Grafana.</li>
+<li>Prepara utente e configurazione di Loki <strong>prima</strong> di installare il pacchetto.
+   L'RPM di Loki avvia subito il servizio: senza questo passaggio partirebbe
+   con la configurazione di esempio, in ascolto su tutte le interfacce.</li>
+<li>Installa <code>loki</code>, <code>alloy</code> e <code>grafana</code>, poi scrive le configurazioni e genera
+   la password iniziale di Grafana.</li>
+<li>Ripristina le etichette SELinux sui percorsi creati e valida le
+   configurazioni con i binari installati.</li>
+<li>Abilita e avvia Loki, Alloy e Grafana in quest'ordine, attendendo che
+   ciascuno sia pronto.</li>
+<li>Esegue la verifica descritta al passo successivo.</li>
+</ol>
+<p><code>--grafana-listen-address 192.168.2.70</code> fa ascoltare Grafana sull'IP LAN del
+server invece che solo sul loopback. L'indirizzo deve essere assegnato al server.
+Senza questa opzione, l'installazione rimane locale e si usa il tunnel SSH.</p>
+<p>Codici di uscita: <code>0</code> riuscito, <code>1</code> verifica con problemi, <code>2</code> errore durante
+un comando.</p>
+<h2 id="4-verificare">4. Verificare</h2>
+<pre><code class="language-bash">sudo python3 /opt/sinergia-test/install-observability.py --instance test \
+  --grafana-listen-address 192.168.2.70 verify
+</code></pre>
+<p>La verifica mostra:</p>
+<ul>
+<li>stato e prontezza di Loki, Alloy e Grafana;</li>
+<li>righe ricevute in Loki nell'ultima ora, per servizio;</li>
+<li>occupazione del journal e dei dati Loki;</li>
+<li>valori effettivi di journald, con un avviso se un altro file li sovrascrive;</li>
+<li>contesto SELinux dei processi, atteso <code>unconfined_service_t</code>.</li>
+</ul>
+<p>Riporta come <strong>PROBLEMA</strong>:</p>
+<ul>
+<li>un servizio fermo;</li>
+<li>nessun log ricevuto;</li>
+<li>journal non persistente;</li>
+<li>dinieghi SELinux per loki, alloy o grafana.</li>
+</ul>
+<p>Riporta come <strong>AVVISO</strong>:</p>
+<ul>
+<li>servizi attivi rimasti in silenzio nell'ultima ora;</li>
+<li>messaggi soppressi da journald.</li>
+</ul>
+<p>Se compaiono dinieghi SELinux, <strong>non</strong> disattivare SELinux. Raccogliere:</p>
+<pre><code class="language-bash">sudo ausearch -m AVC,USER_AVC -ts today -i | grep -E 'comm=(loki|alloy|grafana)'
+</code></pre>
+<p>e condividere l'output, che non contiene password.</p>
+<h2 id="5-aprire-grafana">5. Aprire Grafana</h2>
+<p>Per consentire l'accesso a tutti i client della rete che raggiunge l'IP LAN del
+server, selezionare la zona firewalld associata all'interfaccia LAN:</p>
+<pre><code class="language-bash">sudo firewall-cmd --get-active-zones
+</code></pre>
+<p>Aprire la porta TCP 3000 <strong>nella zona LAN</strong>, non necessariamente nella zona
+predefinita:</p>
+<pre><code class="language-bash">sudo firewall-cmd --permanent --zone=ZONA_LAN --add-port=3000/tcp
+sudo firewall-cmd --reload
+</code></pre>
+<p>Poi, da ciascun client della rete, visitare <code>http://192.168.2.70:3000</code> e
+accedere con l'utente <code>admin</code>. La password iniziale si
+legge sul server e non va inviata in chat:</p>
+<pre><code class="language-bash">sudo cat /etc/sinergia/observability/grafana-admin.env
+</code></pre>
+<p>Dopo il primo accesso, cambiarla dal profilo utente di Grafana, quindi
+eliminare il file:</p>
+<pre><code class="language-bash">sudo rm /etc/sinergia/observability/grafana-admin.env
+</code></pre>
+<p>Grafana si avvia anche senza il file. Le esecuzioni successive dello script non
+generano una nuova password se il database di Grafana esiste già. Se si
+riesegue <code>install</code> o <code>verify</code> con Grafana esposto in LAN, passare di nuovo
+<code>--grafana-listen-address 192.168.2.70</code>.</p>
+<p>In alternativa, mantenere Grafana solo su loopback e usare il tunnel SSH:</p>
+<pre><code class="language-bash">ssh -N -o ExitOnForwardFailure=yes -L 3000:127.0.0.1:3000 -l UTENTE_SSH SERVER_ROCKY
+</code></pre>
+<p>Visitare <code>http://localhost:3000</code>.</p>
+<p>Se la password admin va reimpostata, eseguire il comando sotto. La nuova
+password va digitata e confermata con Invio, così non resta nella cronologia
+della shell:</p>
+<pre><code class="language-bash">sudo -u grafana /usr/share/grafana/bin/grafana cli --homepath /usr/share/grafana --config /etc/grafana/grafana.ini --configOverrides "cfg:default.paths.data=/var/lib/grafana" admin reset-admin-password --password-from-stdin
+</code></pre>
+<h2 id="6-consultare-i-log">6. Consultare i log</h2>
+<p>La dashboard <strong>Sinergia → Sinergia test - Log</strong> offre tre filtri:</p>
+<ul>
+<li><strong>Servizio</strong>, con scelta multipla;</li>
+<li><strong>Livello</strong>;</li>
+<li><strong>Cerca</strong>, un'espressione regolare che non distingue maiuscole e minuscole.</li>
+</ul>
+<p>I pannelli sono tre:</p>
+<ul>
+<li>errori e avvisi per servizio nel tempo;</li>
+<li>volume di righe per servizio;</li>
+<li>elenco dei log, con lo stack trace completo in un unico evento.</li>
+</ul>
+<p>Etichette disponibili:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Etichetta</th>
+<th>Valori</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>instance</code></td>
+<td><code>test</code></td>
+</tr>
+<tr>
+<td><code>service</code></td>
+<td>nome del servizio, es. <code>sinergia-engine</code>, <code>kie</code>, <code>postgres</code>, <code>mongo</code></td>
+</tr>
+<tr>
+<td><code>level</code></td>
+<td><code>TRACE</code>, <code>DEBUG</code>, <code>INFO</code>, <code>WARN</code>, <code>ERROR</code>, <code>FATAL</code></td>
+</tr>
+<tr>
+<td><code>unit</code></td>
+<td>unità systemd, es. <code>sinergia-test-sinergia-core.service</code></td>
+</tr>
+<tr>
+<td><code>host</code></td>
+<td>nome del server</td>
+</tr>
+</tbody>
+</table></div>
+<p>Esempi da usare in <strong>Explore</strong> (sorgente «Loki Sinergia»):</p>
+<pre><code class="language-text">{instance="test", service="sinergia-engine"}
+{instance="test", level=~"ERROR|FATAL"}
+{instance="test"} |= "6720f1c2a9b3"
+{instance="test", service=~"sinergia-core|sinergia-engine"} |~ "(?i)timeout|refused"
+sum by (service) (count_over_time({instance="test", level="ERROR"}[5m]))
+</code></pre>
+<p>Non c'è un identificativo di correlazione fra servizi. Per seguire una
+richiesta si combinano finestra temporale e valori presenti nel testo, come
+l'ID dell'item, l'utente o l'ID dell'istanza di processo.</p>
+<p>I livelli di PostgreSQL e MongoDB sono ricondotti alla stessa scala: <code>LOG</code>
+diventa <code>INFO</code> e <code>WARNING</code> diventa <code>WARN</code>. Le righe senza un livello
+riconoscibile, ad esempio i messaggi iniziali della JVM, non hanno
+l'etichetta <code>level</code>: per vederle tutte lasciare il filtro Livello su <em>All</em>.</p>
+<h2 id="conservazione-e-spazio">Conservazione e spazio</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Dove</th>
+<th>Regola di default</th>
+<th>Opzione</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Loki</td>
+<td>30 giorni, cancellazione automatica</td>
+<td><code>--retention-days</code></td>
+</tr>
+<tr>
+<td>Journal</td>
+<td>4 GB o 30 giorni, il primo limite raggiunto</td>
+<td><code>--journal-max-use</code>, <code>--journal-retention</code></td>
+</tr>
+<tr>
+<td>File Java in <code>/opt/sinergia-test/data/logs</code></td>
+<td>rotazione propria di Spring Boot</td>
+<td>invariata</td>
+</tr>
+</tbody>
+</table></div>
+<p>Con i livelli di log attuali il volume può essere elevato. Controllare
+l'occupazione con <code>verify</code> nei primi giorni e, se serve, ridurre il rumore come
+indicato sotto.</p>
+<p>Per cambiare un valore, rieseguire <code>install</code> con l'opzione desiderata, ad
+esempio:</p>
+<pre><code class="language-bash">sudo python3 /opt/sinergia-test/install-observability.py --instance test --retention-days 14 install
+</code></pre>
+<h2 id="ridurre-il-rumore-facoltativo">Ridurre il rumore (facoltativo)</h2>
+<p>La configurazione inclusa nei servizi registra a livello <code>DEBUG</code> i package
+applicativi. Alcuni servizi registrano inoltre a livello <code>TRACE</code>:</p>
+<ul>
+<li><code>org.hibernate.type.descriptor.sql.BasicBinder</code>, in communicator,
+  log-manager, configurator, entity e user-manager;</li>
+<li><code>org.keycloak</code> nell'engine, che registra anche <code>org.mongodb</code> a livello
+  <code>DEBUG</code>.</li>
+</ul>
+<p><code>BasicBinder</code> scrive i valori dei parametri SQL, che possono contenere dati
+personali.</p>
+<p>Per abbassare i livelli senza ricompilare, aggiungere righe ai file
+<code>/etc/sinergia/test/&lt;servizio&gt;.env</code> e riavviare solo quel servizio:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Servizio</th>
+<th>Righe da aggiungere</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>sinergia-engine</td>
+<td><code>LOGGING_LEVEL_IT_CSA_SINERGIA_ENGINE="INFO"</code>, <code>LOGGING_LEVEL_ORG_MONGODB="INFO"</code>, <code>LOGGING_LEVEL_ORG_KEYCLOAK="WARN"</code></td>
+</tr>
+<tr>
+<td>sinergia-core</td>
+<td><code>LOGGING_LEVEL_IT_CSA_SINERGIA_CORE="INFO"</code></td>
+</tr>
+<tr>
+<td>sinergia-client</td>
+<td><code>LOGGING_LEVEL_IT_CSA_SINERGIA_CLIENT="INFO"</code></td>
+</tr>
+<tr>
+<td>sinergia-api</td>
+<td><code>LOGGING_LEVEL_IT_CSA_SINERGIA_API="INFO"</code></td>
+</tr>
+<tr>
+<td>sinergia-entity</td>
+<td><code>LOGGING_LEVEL_IT_CSA_SINERGIA_ENTITY="INFO"</code></td>
+</tr>
+<tr>
+<td>sinergia-configurator</td>
+<td><code>LOGGING_LEVEL_IT_CSA_SINERGIA_CONFIGURATOR="INFO"</code></td>
+</tr>
+<tr>
+<td>sinergia-user-manager</td>
+<td><code>LOGGING_LEVEL_IT_CSA_SINERGIA_USER="INFO"</code></td>
+</tr>
+<tr>
+<td>communicator</td>
+<td><code>LOGGING_LEVEL_IT_CSA_SINERGIA_COMMUNICATOR="INFO"</code></td>
+</tr>
+<tr>
+<td>log-manager</td>
+<td><code>LOGGING_LEVEL_IT_CSA_SINERGIA_LOG_MANAGER="INFO"</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Il nome del logger va indicato esattamente: impostare il solo
+<code>it.csa.sinergia</code> non basta, perché vince il livello del package più
+specifico.</p>
+<p>Il logger <code>BasicBinder</code> contiene maiuscole, che le variabili <code>LOGGING_LEVEL_*</code>
+non possono rappresentare. Nei cinque servizi che lo usano aggiungere quindi
+anche questa riga, con gli apici singoli esterni:</p>
+<pre><code class="language-text">SPRING_APPLICATION_JSON='{"logging":{"level":{"org.hibernate.type.descriptor.sql.BasicBinder":"INFO"}}}'
+</code></pre>
+<p>Poi:</p>
+<pre><code class="language-bash">sudo systemctl restart sinergia-test-sinergia-engine
+sudo python3 /opt/sinergia-test/release/bin/manage.py --instance test status
+</code></pre>
+<p>Una reinstallazione o un aggiornamento che rigenera i file <code>.env</code> rimuove
+queste righe: annotarle e riapplicarle.</p>
+<h2 id="aggiornare-o-rimuovere">Aggiornare o rimuovere</h2>
+<p>Per aggiornare le configurazioni, o reinstallare dopo un aggiornamento dello
+script, rieseguire <code>install</code>. Con <code>--latest</code> lo script aggiorna anche i
+pacchetti all'ultima versione del repository.</p>
+<p>Per fermare e disabilitare Loki, Alloy e Grafana:</p>
+<pre><code class="language-bash">sudo python3 /opt/sinergia-test/install-observability.py --instance test remove
+</code></pre>
+<p><code>remove</code> rinomina le configurazioni Sinergia in <code>*.sinergia-removed-&lt;data&gt;</code>.
+Pacchetti, dati e journal persistente restano. Lo script stampa i comandi
+per eliminarli definitivamente, da eseguire solo se si è certi. Se era stata
+aperta la porta Grafana in firewalld, <code>remove</code> non la chiude: rimuoverla
+esplicitamente dalla stessa zona LAN:</p>
+<pre><code class="language-bash">sudo firewall-cmd --permanent --zone=ZONA_LAN --remove-port=3000/tcp
+sudo firewall-cmd --reload
+</code></pre>
+<h2 id="sicurezza">Sicurezza</h2>
+<ul>
+<li>Chi accede a Grafana vede i log di tutti i servizi. Proteggere la password
+  admin e non creare utenti superflui. Registrazione libera e accesso anonimo
+  sono disattivati.</li>
+<li>Il mascheramento agisce solo sulla copia in Loki. Copre valori dopo
+  <code>password</code>, <code>pwd</code>, <code>secret</code>, <code>token</code>, <code>apikey</code>, oltre a <code>Bearer …</code> e ai JWT.
+  È una protezione parziale: formati diversi possono sfuggire. Journal e file
+  Java conservano il testo originale.</li>
+<li>Alloy legge il journal tramite i gruppi <code>systemd-journal</code> e <code>adm</code>.</li>
+<li>L'accesso di rete è disattivato per impostazione predefinita. Se si configura
+  l'IP LAN, aprire la porta solo nella zona firewalld dell'interfaccia LAN.
+  Tutti i client che raggiungono quell'interfaccia possono vedere la schermata
+  di login; solo utenti autenticati vedono i log. Non inoltrare la porta 3000
+  dal router verso Internet. Per reti non fidate usare un accesso con HTTPS o
+  mantenere il tunnel SSH.</li>
+</ul>
+<h2 id="limiti-e-stato-della-verifica">Limiti e stato della verifica</h2>
+<ul>
+<li>Verificato nel workspace con i binari ufficiali delle versioni indicate:</li>
+<li>configurazioni accettate da <code>loki -verify-config</code> e <code>alloy validate</code>;</li>
+<li>pipeline reale Alloy → Loki su righe Spring Boot, WildFly, PostgreSQL
+    e MongoDB, con aggregazione degli stack trace, livelli, mascheramento
+    e scarto delle unità estranee;</li>
+<li>Grafana 13.2.4 con sorgente dati e dashboard provisionate, query della
+    dashboard riuscite, accesso anonimo rifiutato.</li>
+<li><strong>Non</strong> verificati sul server Rocky reale: installazione con <code>dnf</code>, unità
+  systemd, journald persistente, SELinux enforcing e lettura effettiva del
+  journal. La prima esecuzione di <code>install</code> e <code>verify</code> costituisce il
+  collaudo: conservare l'output.</li>
+<li>Se Alloy resta fermo più di 72 ore, al riavvio non recupera le righe più
+  vecchie, che restano comunque nel journal. Con Loki fermo, Alloy ritenta
+  fino a circa 7 giorni.</li>
+<li>Lo stack trace viene riconosciuto dalla riga iniziale con data o orario.
+  Righe di formato insolito possono risultare eventi separati.</li>
+</ul></article>
+<footer><a href="index.html">Indice del wiki</a> · Nessun servizio applicativo necessario per consultare questi documenti.</footer>
+</main></div>
+</body></html>

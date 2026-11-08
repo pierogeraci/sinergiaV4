@@ -1,0 +1,12 @@
+{
+  "/identity": {
+    "target": "http://127.0.0.1:8000",
+    "pathRewrite": { "^/identity": "" },
+    "changeOrigin": true
+  },
+  "/sinergia-client": {
+    "target": "http://localhost:8083",
+    "secure": false,
+    "changeOrigin": true
+  }
+}

@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="generator" content="Sinergia — generazione documentale da Markdown">
+<title>Backup MongoDB e PostgreSQL Rocky per il confronto con Replit · Wiki Sinergia</title>
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light;--ink:#20344a;--accent:#24618b;--line:#dce5ec}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;background:#f3f6f9;color:var(--ink);font:16px/1.7 system-ui,sans-serif}
+a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:3px}
+a:focus-visible,summary:focus-visible{outline:3px solid #267ba8;outline-offset:4px}
+.skip{position:absolute;left:12px;top:-70px;background:white;padding:8px}.skip:focus{top:8px}
+header{background:#17364f;color:white;padding:22px 32px}header a{color:white}
+.brand{font-size:22px;font-weight:700;text-decoration:none}
+.edition{font-size:13px;opacity:.85;margin-left:16px}
+.layout{display:grid;grid-template-columns:280px minmax(0,1fr);max-width:1500px;margin:auto}
+aside{padding:28px 22px;border-right:1px solid var(--line)}
+aside details{position:sticky;top:24px}aside summary{cursor:pointer;font-weight:700}
+aside ul{padding:0;list-style:none;margin:12px 0}aside a{display:block;padding:7px 10px;
+line-height:1.4;font-size:14px;text-decoration:none;border-radius:5px}
+aside a[aria-current=page]{background:#e0ebf4;font-weight:700}
+main{min-width:0;background:white;margin:24px;padding:36px 44px;border-radius:8px}
+.format{font-size:13px;border-bottom:1px solid var(--line);padding-bottom:14px;color:#526a7d}
+.toc{background:#f3f7fb;padding:18px 24px;border-radius:6px;margin:24px 0}
+.toc summary{font-weight:700;cursor:pointer}.toc ul{margin:8px 0;padding-left:20px}
+h1{font-size:34px;line-height:1.25;margin:28px 0}h2{font-size:25px;line-height:1.4;
+margin-top:42px;border-top:1px solid var(--line);padding-top:24px}
+h3{font-size:20px;margin-top:30px}h4{font-size:17px}
+img{max-width:100%;height:auto}p,li,td,th{overflow-wrap:anywhere}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:20px 0}
+th,td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+th{background:#edf3f8}tr:nth-child(even){background:#fafcfe}
+.table-wrap{overflow-x:auto;margin:20px 0}.table-wrap table{margin:0;min-width:540px}
+code{font: .9em ui-monospace,Consolas,monospace;background:#edf2f6;padding:2px 5px}
+pre{background:#172c40;color:#eef4fa;padding:20px;border-radius:6px;overflow:auto;
+font-size:13px;line-height:1.6}pre code{background:none;padding:0;font-size:inherit}
+blockquote{border-left:4px solid var(--accent);margin:24px 0;padding:4px 20px;background:#f3f7fb}
+.diagram-source{font-size:13px;color:#526a7d;margin-bottom:-12px}
+footer{font-size:13px;color:#526a7d;border-top:1px solid var(--line);padding-top:20px;margin-top:40px}
+@media(max-width:850px){.layout{display:block}aside{border-right:0;border-bottom:1px solid var(--line)}
+aside details{position:static}main{margin:0;padding:24px}header{padding:18px 24px}
+.edition{display:block;margin:4px 0 0}h1{font-size:28px}.toc{padding:14px}}
+@media print{header,aside,.format,.toc,.skip{display:none}.layout{display:block}
+body,main{background:white;margin:0;padding:0}a{color:inherit}h2,h3{break-after:avoid}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f3f3;color:black}
+tr,img{break-inside:avoid}.table-wrap{overflow:visible}.table-wrap table{min-width:0}}
+</style>
+</head>
+<body>
+<a class="skip" href="#document-content">Salta al contenuto</a>
+<header><a class="brand" href="index.html">Sinergia · documentazione</a>
+<span class="edition">Edizione HTML · disponibile offline</span></header>
+<div class="layout">
+<aside><details open><summary>Capitoli e manuali</summary><nav aria-label="Documentazione"><ul><li><a href="index.html">Documentazione Sinergia</a></li>
+<li><a href="aggiornamento-codice-rocky.html">Aggiornamento dei servizi e delle interfacce Sinergia su Rocky</a></li>
+<li><a href="aggiornamento-rocky-build-e-schema.html">Aggiornamento di Sinergia su Rocky: build, schema e persistenza KIE</a></li>
+<li><a href="analisi-bpmn-integrazione-sinergia.html">Analisi: elementi BPMN dell&#x27;editor e integrazione con Sinergia</a></li>
+<li><a href="api-esterna-autenticazione.html">API esterna: autenticazione locale</a></li>
+<li><a href="api-esterna-guida.html">Manuale dei servizi REST Sinergia</a></li>
+<li><a href="api-esterna-integrazioni-hl7.html">Credenziali di integrazione e HL7</a></li>
+<li><a href="api-esterna-limiti.html">Limiti ed errori dell&#x27;API esterna</a></li>
+<li><a href="api-esterna-percorso-operativo.html">Percorso operativo di integrazione esterna</a></li>
+<li><a href="architettura.html">Panoramica e architettura</a></li>
+<li><a href="backup-db-rocky-per-confronto.html" aria-current="page">Backup MongoDB e PostgreSQL Rocky per il confronto con Replit</a></li>
+<li><a href="backup-replit-riavvio.html">Backup dei database Replit per il prossimo riavvio</a></li>
+<li><a href="cambio-tipo-base-entita.html">Cambio del tipo base di un’entità esistente</a></li>
+<li><a href="cataloghi-applicazioni-engine.html">Cataloghi e applicazioni sul nuovo engine</a></li>
+<li><a href="centralizzazione-log-rocky.html">Centralizzazione dei log su Rocky Linux</a></li>
+<li><a href="collaudo-diagramma-workflow-client.html">Collaudo end-to-end del diagramma workflow nel Client</a></li>
+<li><a href="collaudo-ricerca-filtri-documentale.html">Collaudo dei filtri data, TAG e ASSET nel Documentale</a></li>
+<li><a href="collaudo-ripristino-replit-rocky.html">Procedura di collaudo del trasferimento Replit → Rocky</a></li>
+<li><a href="componenti.html">Componenti e flussi</a></li>
+<li><a href="controllo-endpoint-migrazione.html">Controllo degli endpoint prima di trasferire i database</a></li>
+<li><a href="esportazione-db-rocky-verso-replit.html">Esportare MongoDB e PostgreSQL da Rocky verso Replit</a></li>
+<li><a href="eventi.html">Eventi e integrazioni</a></li>
+<li><a href="file-gridfs.html">File binari e GridFS</a></li>
+<li><a href="gitops.html">GitOps e gestione dei rilasci</a></li>
+<li><a href="identita-notifiche.html">Notifiche: identità del destinatario e collaudo</a></li>
+<li><a href="importazione-rocky-replit.html">Importazione dei dati Rocky nel runtime Replit</a></li>
+<li><a href="installazione-ambienti.html">Installazione e gestione degli ambienti</a></li>
+<li><a href="installazione-rocky-linux.html">Installazione Sinergia su Rocky Linux 10.1</a></li>
+<li><a href="manuale-admin-sinergia.html">Manuale completo Admin Sinergia</a></li>
+<li><a href="manuale-api-esterna-sinergia.html">Manuale API esterna Sinergia / CSA</a></li>
+<li><a href="manuale-notifiche.html">Manuale delle notifiche Sinergia</a></li>
+<li><a href="manuale-regole.html">Manuale delle regole Java</a></li>
+<li><a href="manuale-servizi-rest.html">Manuale dei servizi REST Sinergia</a></li>
+<li><a href="manuale-sinergiadk.html">Manuale completo di SinergiaSDK</a></li>
+<li><a href="manuale-workflow-sinergia.html">Creare e utilizzare un workflow</a></li>
+<li><a href="modello-entita.html">Modello delle entità</a></li>
+<li><a href="modello-runtime.html">Istanze, gerarchie e versioni</a></li>
+<li><a href="persistenza-kie.html">Persistenza delle istanze KIE (Replit)</a></li>
+<li><a href="persistenza.html">Persistenza e ricerca</a></li>
+<li><a href="prova-compatibilita-editor-bpmn.html">Prova di compatibilità dell&#x27;editor BPMN (Fase 0)</a></li>
+<li><a href="regole-progetto-rest-sinergiasdk.html">Regole REST di Progetto con SinergiaSDK</a></li>
+<li><a href="riferimenti-ricerca-filtri.html">Ricerca dei record collegabili (weakreference)</a></li>
+<li><a href="riparazione-permessi-aggiornamento-rocky.html">Riparazione dei permessi dopo l&#x27;aggiornamento del codice</a></li>
+<li><a href="ripristino-db-replit-rocky.html">Ripristino dei database Replit su Rocky</a></li>
+<li><a href="sicurezza-identita.html">Identità e sicurezza</a></li>
+<li><a href="sincronizzazione-eliminazione-entita.html">Eliminazione delle entità dal catalogo Client</a></li>
+<li><a href="storico-attivita.html">Storico delle attività</a></li>
+<li><a href="sviluppo-test.html">Sviluppo e test</a></li>
+<li><a href="test-di-regressione-11102026.html">Test di regressione — 11102026</a></li>
+<li><a href="valori-disponibili-client.html">Valori disponibili nelle tendine Client</a></li>
+<li><a href="verifica-installazione-rocky.html">Verifica e accesso all&#x27;installazione Rocky Linux</a></li>
+<li><a href="workflow-stato-e-avanzamento.html">Stato e avanzamento del workflow nel Client</a></li>
+<li><a href="workflow.html">Workflow: servizi e configurazione</a></li></ul></nav></details></aside>
+<main id="document-content">
+<p class="format">Stesso contenuto della <a href="backup-db-rocky-per-confronto.md">versione Markdown</a>.
+HTML generato: aggiornare il Markdown e rigenerare entrambi i formati prima di pubblicare.</p>
+<details class="toc"><summary>In questa pagina</summary><ul><li><a href="#prima-di-iniziare">Prima di iniziare</a></li>
+<li><a href="#1-copiare-lo-script-sul-server">1. Copiare lo script sul server</a></li>
+<li><a href="#2-creare-lo-zip-dal-terminale-rocky">2. Creare lo ZIP dal terminale Rocky</a></li>
+<li><a href="#3-verificare-e-trasferire">3. Verificare e trasferire</a></li>
+<li><a href="#contenuto-dello-zip">Contenuto dello ZIP</a></li>
+<li><a href="#verifica-locale-dello-script">Verifica locale dello script</a></li></ul></details>
+<article><h1 id="backup-mongodb-e-postgresql-rocky-per-il-confronto-con-replit">Backup MongoDB e PostgreSQL Rocky per il confronto con Replit</h1>
+<p>Questa procedura esporta tutti i database PostgreSQL non template e tutti i
+database MongoDB esportati da <code>mongodump</code> nell'istanza Sinergia selezionata.
+MongoDB <code>local</code>, che contiene stato tecnico della replica, è escluso dal tool.
+Sono inclusi BSON, metadata/indici Mongo, GridFS, schemi e dati PostgreSQL,
+sequenze, permessi e ruoli tecnici PostgreSQL.</p>
+<p>Lo ZIP serve per analizzare IP, porte, URL, percorsi e confrontare i dati.
+Non contiene configurazioni esterne, repository o persistenza KIE/Business
+Central fuori dai database esportati. Non è il formato accettato da
+<code>install.py --restore</code> e non è un backup completo dell'intera applicazione.</p>
+<h2 id="prima-di-iniziare">Prima di iniziare</h2>
+<ul>
+<li>Eseguire su Rocky della <strong>nuova installazione nativa Sinergia</strong>; non su
+  Replit e non su installazioni storiche con una struttura diversa.</li>
+<li>Verificare il nome dell'istanza: per <code>test</code> esiste
+  <code>/etc/sinergia/test/instance.json</code>.</li>
+<li>Servono Python 3, <code>runuser</code>, <code>psql</code>, <code>pg_dump</code>, <code>pg_dumpall</code>, <code>pg_restore</code> e
+  <code>mongodump</code>. Sono strumenti dell'installazione; non viene installato nulla.</li>
+<li>I servizi non sono fermati né riavviati. Evitare attività e modifiche
+  durante l'esportazione, per quanto possibile. Senza una sospensione
+  coordinata di tutti gli scrittori, timer e integrazioni compresi, i due
+  dump non sono una fotografia simultanea. Il manifest lo dichiara.</li>
+<li>Non fermare KIE prima di aver verificato la persistenza: lo stato in
+  memoria potrebbe andare perso.</li>
+<li>Serve spazio per i dump temporanei e lo ZIP insieme: indicativamente
+  almeno due volte la dimensione complessiva dei dump, più margine.</li>
+<li>Gli archivi contengono dati personali, hash di password e possibili
+  credenziali tecniche. Lo ZIP <strong>non è cifrato</strong>. Non pubblicarlo, non
+  inserirlo in Git e non incollare il contenuto in chat.</li>
+</ul>
+<h2 id="1-copiare-lo-script-sul-server">1. Copiare lo script sul server</h2>
+<p>Dalla Shell del progetto Replit, con accesso SSH al server:</p>
+<pre><code class="language-bash">scp sinergia-infra/linux/backup-databases-for-comparison.py \
+  UTENTE@SERVER_ROCKY:/tmp/backup-databases-for-comparison.py
+</code></pre>
+<p>Sostituire <code>UTENTE</code> e <code>SERVER_ROCKY</code> con l'account e l'indirizzo effettivi.
+In alternativa trasferire soltanto questo file con SFTP. Lo script è
+autonomo: non richiede <code>common.py</code> né le configurazioni private di Replit.</p>
+<h2 id="2-creare-lo-zip-dal-terminale-rocky">2. Creare lo ZIP dal terminale Rocky</h2>
+<pre><code class="language-bash">ZIP="$HOME/backup-rocky-db-$(date +%Y%m%d-%H%M%S).zip"
+sudo python3 /tmp/backup-databases-for-comparison.py \
+  --instance test \
+  --output "$ZIP"
+</code></pre>
+<p>Se l'istanza non è <code>test</code>, cambiare solo il valore di <code>--instance</code>.
+Non usare <code>set -x</code> e non stampare le configurazioni.</p>
+<p>In caso di successo viene mostrato il percorso e lo SHA-256 dello ZIP.
+Con <code>sudo</code> normale il file viene assegnato all'utente che ha eseguito il
+comando, con permessi <code>600</code>. Eseguendo direttamente come root resta di root.
+Un archivio esistente non viene sovrascritto. In caso di errore non viene
+pubblicato uno ZIP come riuscito; correggere il problema prima di riprovare.</p>
+<h2 id="3-verificare-e-trasferire">3. Verificare e trasferire</h2>
+<pre><code class="language-bash">sha256sum "$ZIP"
+ls -lh "$ZIP"
+</code></pre>
+<p>Scaricare lo ZIP con SFTP/SCP su un computer fidato e trasferirlo al progetto
+solo con accesso privato autorizzato. Confrontare lo SHA-256 dopo il trasferimento.
+Conservare la copia originale Rocky fino al termine dell'analisi.</p>
+<h2 id="contenuto-dello-zip">Contenuto dello ZIP</h2>
+<ul>
+<li><code>postgres/globals.sql</code>: ruoli e altre definizioni globali.</li>
+<li><code>postgres/database-NNN.dump</code>: un dump custom per ciascun database.</li>
+<li><code>mongo/</code>: tutti i database esportati, compreso il tenant e <code>SinergiaEngine</code>.</li>
+<li><code>manifest.json</code>: associazione nomi database/file, ambito, versioni dei tool
+  e intervallo temporale; nessuna password di connessione nel manifest.</li>
+<li><code>SHA256SUMS</code>: checksum dei file interni.</li>
+</ul>
+<p>I dump PostgreSQL sono verificati con <code>pg_restore --list</code>; lo ZIP è verificato
+tramite CRC. Questi controlli non equivalgono a un ripristino di prova.
+Lo script non controlla gli URL: produce gli archivi necessari all'analisi.</p>
+<h2 id="verifica-locale-dello-script">Verifica locale dello script</h2>
+<pre><code class="language-bash">python3 -m unittest discover -s sinergia-infra/linux \
+  -p 'test_backup_databases_for_comparison.py' -v
+</code></pre>
+<p>I test usano comandi simulati, non i database attivi e non un server Rocky.</p></article>
+<footer><a href="index.html">Indice del wiki</a> · Nessun servizio applicativo necessario per consultare questi documenti.</footer>
+</main></div>
+</body></html>

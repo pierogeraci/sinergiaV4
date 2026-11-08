@@ -1,0 +1,11 @@
+{
+  "markdown_openapi_identical": true,
+  "pdf_identical": true,
+  "pdf_sha256": "6522ad6886475964144d2633f0c3f47743a05f6e08bd6d9deb68ad4890ac481f",
+  "hashes": {
+    "manuale-api-esterna-sinergia.md": "8c9a7822c5221d0c7c33de4af441ddde0af855c05f33364a41c7e084819461f6",
+    "sinergia-api.openapi.json": "73aa95d8c0cf444eeecd9b52ca77da574683f211ebee002cf4d09fc9bc1d4359",
+    "manuale-api-esterna-sinergia.pdf": "6522ad6886475964144d2633f0c3f47743a05f6e08bd6d9deb68ad4890ac481f"
+  },
+  "note": "Stessi input, font DejaVu e librerie; nessun servizio o esempio eseguito."
+}

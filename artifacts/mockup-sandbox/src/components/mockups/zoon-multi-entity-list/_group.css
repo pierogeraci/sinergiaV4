@@ -1,0 +1,13 @@
+@import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Material+Icons&display=swap');
+.ml{font:13px/1.4 Roboto,Arial,sans-serif;color:#2b3038;background:#fff;min-height:100vh;display:flex;flex-direction:column}
+.ml *{box-sizing:border-box}
+.ml .mi{font-family:'Material Icons';font-size:20px;line-height:1;font-weight:400;font-style:normal;display:inline-block;vertical-align:middle;-webkit-font-feature-settings:'liga';font-feature-settings:'liga'}
+.ml button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
+.ml table{border-collapse:collapse;width:100%}
+.ml th{font-weight:500;text-align:left;padding:10px 12px;color:#2b3038;white-space:nowrap;border-bottom:1px solid #d9dce3;background:#fff}
+.ml td{padding:7px 12px;border-bottom:1px solid #e6e8ee;white-space:nowrap}
+.ml tr:hover td{background:#f6f7fb}
+.ml a{color:#1a73e8;cursor:pointer}
+.ml .chip{display:inline-block;padding:3px 12px;border-radius:14px;background:#e0e0e0;font-size:12px}
+.ml .btn{border:1px solid #cfd3dc;border-radius:4px;padding:5px 14px;background:#f2f3f6}
+.ml .num{display:inline-block;min-width:20px;padding:0 6px;border-radius:10px;background:#e4e7f0;font-size:11px;font-weight:500;text-align:center;margin-left:8px;color:#32385a}

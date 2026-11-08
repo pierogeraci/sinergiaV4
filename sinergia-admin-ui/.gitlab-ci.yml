@@ -1,0 +1,5 @@
+include:
+  - project: sinergia-refactoring-infra/sinergia-utils-infra
+    ref: main
+    file:
+      - pipeline-templates/full-npm-gui.yml
