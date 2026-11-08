@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="generator" content="Sinergia — generazione documentale da Markdown">
+<title>Persistenza e ricerca · Wiki Sinergia</title>
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light;--ink:#20344a;--accent:#24618b;--line:#dce5ec}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;background:#f3f6f9;color:var(--ink);font:16px/1.7 system-ui,sans-serif}
+a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:3px}
+a:focus-visible,summary:focus-visible{outline:3px solid #267ba8;outline-offset:4px}
+.skip{position:absolute;left:12px;top:-70px;background:white;padding:8px}.skip:focus{top:8px}
+header{background:#17364f;color:white;padding:22px 32px}header a{color:white}
+.brand{font-size:22px;font-weight:700;text-decoration:none}
+.edition{font-size:13px;opacity:.85;margin-left:16px}
+.layout{display:grid;grid-template-columns:280px minmax(0,1fr);max-width:1500px;margin:auto}
+aside{padding:28px 22px;border-right:1px solid var(--line)}
+aside details{position:sticky;top:24px}aside summary{cursor:pointer;font-weight:700}
+aside ul{padding:0;list-style:none;margin:12px 0}aside a{display:block;padding:7px 10px;
+line-height:1.4;font-size:14px;text-decoration:none;border-radius:5px}
+aside a[aria-current=page]{background:#e0ebf4;font-weight:700}
+main{min-width:0;background:white;margin:24px;padding:36px 44px;border-radius:8px}
+.format{font-size:13px;border-bottom:1px solid var(--line);padding-bottom:14px;color:#526a7d}
+.toc{background:#f3f7fb;padding:18px 24px;border-radius:6px;margin:24px 0}
+.toc summary{font-weight:700;cursor:pointer}.toc ul{margin:8px 0;padding-left:20px}
+h1{font-size:34px;line-height:1.25;margin:28px 0}h2{font-size:25px;line-height:1.4;
+margin-top:42px;border-top:1px solid var(--line);padding-top:24px}
+h3{font-size:20px;margin-top:30px}h4{font-size:17px}
+img{max-width:100%;height:auto}p,li,td,th{overflow-wrap:anywhere}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:20px 0}
+th,td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+th{background:#edf3f8}tr:nth-child(even){background:#fafcfe}
+.table-wrap{overflow-x:auto;margin:20px 0}.table-wrap table{margin:0;min-width:540px}
+code{font: .9em ui-monospace,Consolas,monospace;background:#edf2f6;padding:2px 5px}
+pre{background:#172c40;color:#eef4fa;padding:20px;border-radius:6px;overflow:auto;
+font-size:13px;line-height:1.6}pre code{background:none;padding:0;font-size:inherit}
+blockquote{border-left:4px solid var(--accent);margin:24px 0;padding:4px 20px;background:#f3f7fb}
+.diagram-source{font-size:13px;color:#526a7d;margin-bottom:-12px}
+footer{font-size:13px;color:#526a7d;border-top:1px solid var(--line);padding-top:20px;margin-top:40px}
+@media(max-width:850px){.layout{display:block}aside{border-right:0;border-bottom:1px solid var(--line)}
+aside details{position:static}main{margin:0;padding:24px}header{padding:18px 24px}
+.edition{display:block;margin:4px 0 0}h1{font-size:28px}.toc{padding:14px}}
+@media print{header,aside,.format,.toc,.skip{display:none}.layout{display:block}
+body,main{background:white;margin:0;padding:0}a{color:inherit}h2,h3{break-after:avoid}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f3f3;color:black}
+tr,img{break-inside:avoid}.table-wrap{overflow:visible}.table-wrap table{min-width:0}}
+</style>
+</head>
+<body>
+<a class="skip" href="#document-content">Salta al contenuto</a>
+<header><a class="brand" href="index.html">Sinergia · documentazione</a>
+<span class="edition">Edizione HTML · disponibile offline</span></header>
+<div class="layout">
+<aside><details open><summary>Capitoli e manuali</summary><nav aria-label="Documentazione"><ul><li><a href="index.html">Documentazione Sinergia</a></li>
+<li><a href="aggiornamento-codice-rocky.html">Aggiornamento dei servizi e delle interfacce Sinergia su Rocky</a></li>
+<li><a href="aggiornamento-rocky-build-e-schema.html">Aggiornamento di Sinergia su Rocky: build, schema e persistenza KIE</a></li>
+<li><a href="analisi-bpmn-integrazione-sinergia.html">Analisi: elementi BPMN dell&#x27;editor e integrazione con Sinergia</a></li>
+<li><a href="api-esterna-autenticazione.html">API esterna: autenticazione locale</a></li>
+<li><a href="api-esterna-guida.html">Manuale dei servizi REST Sinergia</a></li>
+<li><a href="api-esterna-integrazioni-hl7.html">Credenziali di integrazione e HL7</a></li>
+<li><a href="api-esterna-limiti.html">Limiti ed errori dell&#x27;API esterna</a></li>
+<li><a href="api-esterna-percorso-operativo.html">Percorso operativo di integrazione esterna</a></li>
+<li><a href="architettura.html">Panoramica e architettura</a></li>
+<li><a href="backup-db-rocky-per-confronto.html">Backup MongoDB e PostgreSQL Rocky per il confronto con Replit</a></li>
+<li><a href="backup-replit-riavvio.html">Backup dei database Replit per il prossimo riavvio</a></li>
+<li><a href="cambio-tipo-base-entita.html">Cambio del tipo base di un’entità esistente</a></li>
+<li><a href="cataloghi-applicazioni-engine.html">Cataloghi e applicazioni sul nuovo engine</a></li>
+<li><a href="centralizzazione-log-rocky.html">Centralizzazione dei log su Rocky Linux</a></li>
+<li><a href="collaudo-diagramma-workflow-client.html">Collaudo end-to-end del diagramma workflow nel Client</a></li>
+<li><a href="collaudo-ricerca-filtri-documentale.html">Collaudo dei filtri data, TAG e ASSET nel Documentale</a></li>
+<li><a href="collaudo-ripristino-replit-rocky.html">Procedura di collaudo del trasferimento Replit → Rocky</a></li>
+<li><a href="componenti.html">Componenti e flussi</a></li>
+<li><a href="controllo-endpoint-migrazione.html">Controllo degli endpoint prima di trasferire i database</a></li>
+<li><a href="esportazione-db-rocky-verso-replit.html">Esportare MongoDB e PostgreSQL da Rocky verso Replit</a></li>
+<li><a href="eventi.html">Eventi e integrazioni</a></li>
+<li><a href="file-gridfs.html">File binari e GridFS</a></li>
+<li><a href="gitops.html">GitOps e gestione dei rilasci</a></li>
+<li><a href="identita-notifiche.html">Notifiche: identità del destinatario e collaudo</a></li>
+<li><a href="importazione-rocky-replit.html">Importazione dei dati Rocky nel runtime Replit</a></li>
+<li><a href="installazione-ambienti.html">Installazione e gestione degli ambienti</a></li>
+<li><a href="installazione-rocky-linux.html">Installazione Sinergia su Rocky Linux 10.1</a></li>
+<li><a href="manuale-admin-sinergia.html">Manuale completo Admin Sinergia</a></li>
+<li><a href="manuale-api-esterna-sinergia.html">Manuale API esterna Sinergia / CSA</a></li>
+<li><a href="manuale-notifiche.html">Manuale delle notifiche Sinergia</a></li>
+<li><a href="manuale-regole.html">Manuale delle regole Java</a></li>
+<li><a href="manuale-servizi-rest.html">Manuale dei servizi REST Sinergia</a></li>
+<li><a href="manuale-sinergiadk.html">Manuale completo di SinergiaSDK</a></li>
+<li><a href="manuale-workflow-sinergia.html">Creare e utilizzare un workflow</a></li>
+<li><a href="modello-entita.html">Modello delle entità</a></li>
+<li><a href="modello-runtime.html">Istanze, gerarchie e versioni</a></li>
+<li><a href="persistenza-kie.html">Persistenza delle istanze KIE (Replit)</a></li>
+<li><a href="persistenza.html" aria-current="page">Persistenza e ricerca</a></li>
+<li><a href="prova-compatibilita-editor-bpmn.html">Prova di compatibilità dell&#x27;editor BPMN (Fase 0)</a></li>
+<li><a href="regole-progetto-rest-sinergiasdk.html">Regole REST di Progetto con SinergiaSDK</a></li>
+<li><a href="riferimenti-ricerca-filtri.html">Ricerca dei record collegabili (weakreference)</a></li>
+<li><a href="riparazione-permessi-aggiornamento-rocky.html">Riparazione dei permessi dopo l&#x27;aggiornamento del codice</a></li>
+<li><a href="ripristino-db-replit-rocky.html">Ripristino dei database Replit su Rocky</a></li>
+<li><a href="sicurezza-identita.html">Identità e sicurezza</a></li>
+<li><a href="sincronizzazione-eliminazione-entita.html">Eliminazione delle entità dal catalogo Client</a></li>
+<li><a href="storico-attivita.html">Storico delle attività</a></li>
+<li><a href="sviluppo-test.html">Sviluppo e test</a></li>
+<li><a href="test-di-regressione-11102026.html">Test di regressione — 11102026</a></li>
+<li><a href="valori-disponibili-client.html">Valori disponibili nelle tendine Client</a></li>
+<li><a href="verifica-installazione-rocky.html">Verifica e accesso all&#x27;installazione Rocky Linux</a></li>
+<li><a href="workflow-stato-e-avanzamento.html">Stato e avanzamento del workflow nel Client</a></li>
+<li><a href="workflow.html">Workflow: servizi e configurazione</a></li></ul></nav></details></aside>
+<main id="document-content">
+<p class="format">Stesso contenuto della <a href="persistenza.md">versione Markdown</a>.
+HTML generato: aggiornare il Markdown e rigenerare entrambi i formati prima di pubblicare.</p>
+<details class="toc"><summary>In questa pagina</summary><ul><li><a href="#database-e-selezione-del-tenant">Database e selezione del tenant</a></li>
+<li><a href="#adapter-e-contratti">Adapter e contratti</a></li>
+<li><a href="#aggiornamenti-parziali">Aggiornamenti parziali</a></li>
+<li><a href="#cancellazione-logica">Cancellazione logica</a></li>
+<li><a href="#ricerca">Ricerca</a></li>
+<li><a href="#oggetti">Oggetti</a></li>
+<li><a href="#filtri-virtuali-e-contenuti">Filtri virtuali e contenuti</a></li>
+<li><a href="#array-ed-embedded">Array ed embedded</a></li>
+<li><a href="#mongock">Mongock</a></li>
+<li><a href="#documenti-inizializzati-e-tracking">Documenti inizializzati e tracking</a></li>
+<li><a href="#prima-installazione-mongodb">Prima installazione MongoDB</a></li></ul></details>
+<article><h1 id="persistenza-e-ricerca">Persistenza e ricerca</h1>
+<p><a href="index.html">Indice</a> · <a href="modello-runtime.html">Modello runtime</a> · <a href="file-gridfs.html">GridFS</a></p>
+<h2 id="database-e-selezione-del-tenant">Database e selezione del tenant</h2>
+<p><code>SinergiaEngine</code> contiene configurazioni tecniche comuni:
+<code>AssociationConfig</code>, <code>RuleConfigurationDocument</code>, <code>KieServerConfig</code>,
+<code>BusinessCentralServerConfig</code>. Non è un tenant.</p>
+<p>Ogni tenant contiene definizioni, gerarchie, ruoli applicativi, relazioni,
+utenti/gruppi/ruoli/profili, regole applicative, eventi, istanze e GridFS.
+Un tenant <code>master</code> conserva questo nome.
+Le collection canoniche sono <code>SinergiaEntityModel</code>,
+<code>SinergiaEntityHierarchy</code>, <code>SinergiaApplicationRoleModel</code>,
+<code>SinergiaApplicationRoleHierarchy</code>, <code>GroupCollection</code>, <code>RoleCollection</code>,
+<code>UserCollection</code>, <code>ProfileCollection</code>.</p>
+<p>Gli adapter ricevono <code>databaseName</code> esplicito. Il wrapper <code>inDb</code> valida
+il nome, salva il contesto precedente, imposta <code>TenantContext</code>, esegue
+l'operazione e ripristina/pulisce il contesto in <code>finally</code>, anche su errore.
+Questo evita contaminazione fra chiamate sullo stesso thread;
+il chiamante deve comunque fornire il tenant autorizzato. Un parametro
+libero non garantisce isolamento da solo.</p>
+<h2 id="adapter-e-contratti">Adapter e contratti</h2>
+<p><code>MongoDbAdapter&lt;T&gt;</code> implementa <code>MongoDbOutputPort</code> nel package
+<code>it.csa.sinergia.engine.infrastructure.persistence</code>.
+<code>MongoTemplate</code>, Criteria e operatori Mongo restano negli adapter.
+Un documento <code>@Document</code> può ereditare metadati comuni dalla base.
+<code>PersistenceConstant</code> centralizza database tecnico, nomi, campi e GridFS.</p>
+<p>Campi ricorrenti: <code>creator</code>, <code>creationDate</code>, <code>lastModifiedAuthor</code>,
+<code>lastModifiedDate</code>, <code>enabled</code>, <code>label</code>, <code>searchable</code>; altre classi
+usano <code>creationUser</code>/<code>modificationUser</code>. Verificare la classe e il
+mapper, non normalizzare l'audit inventando colonne uniformi.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Operazione</th>
+<th>Semantica</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>save(entity, databaseName, collectionName)</code></td>
+<td>Inserisce/aggiorna secondo ID</td>
+</tr>
+<tr>
+<td><code>upsert(...)</code></td>
+<td>Inserimento o aggiornamento condizionato</td>
+</tr>
+<tr>
+<td><code>update(...)</code></td>
+<td>Aggiornamento parziale dei campi valorizzati</td>
+</tr>
+<tr>
+<td><code>findById(...)</code></td>
+<td>Optional; non presumere filtro di validità se non specificato</td>
+</tr>
+<tr>
+<td><code>findByIdNotDeleted(...)</code></td>
+<td>Solo documento attivo</td>
+</tr>
+<tr>
+<td><code>findDocumentByFieldEqualsTo(...)</code></td>
+<td>Ricerca singola per campo</td>
+</tr>
+<tr>
+<td><code>findDocumentByMultiFieldEqualsTo(...)</code></td>
+<td>Ricerca singola con più uguaglianze</td>
+</tr>
+<tr>
+<td><code>findDocumentListByFieldEqualsTo(...)</code></td>
+<td>Lista per campo</td>
+</tr>
+<tr>
+<td><code>findAll(...)</code>, <code>findByIds(...)</code></td>
+<td>Ricerca multipla</td>
+</tr>
+<tr>
+<td><code>logicalDelete(id, databaseName, collectionName, username)</code></td>
+<td>Marca documento attivo e restituisce esito</td>
+</tr>
+<tr>
+<td>ricerca paginata</td>
+<td>Query dei risultati e count senza paginazione</td>
+</tr>
+</tbody>
+</table></div>
+<p>Altre primitive pubbliche: <code>findByChild</code>, <code>searchByAttributeInArray</code>,
+<code>findDocumentByFieldEqualsToNotDeleted</code>, <code>deleteBulkByIds</code>,
+<code>deleteById</code>, <code>searchByCriteria</code>, <code>findAllNotDeleted</code> e metodi
+di modifica array esposti dal port corrente. Delete fisico/bulk
+non è il delete logico degli Item: usarlo solo nel caso d'uso
+autorizzato e dopo controllo dell'integrità.
+<code>replaceFieldValue</code> supporta sostituzione anche di riferimenti,
+<code>addIdToField</code>/<code>removeIdFromField</code> aggiornano le liste,
+<code>findAllIdsByChildId</code> risolve consumatori, <code>addChildDocumentToList</code>/
+<code>removeChildDocumentFromList</code> gestiscono embedded,
+<code>updateSubItemById</code> modifica un campo del subdocumento.
+<code>ensureAscendingIndex</code> è idempotente per un indice ascendente;
+<code>dropCollection</code> è una primitiva distruttiva, non una procedura
+di inizializzazione o una soluzione ordinaria di diagnostica.</p>
+<p>Validare entità, database e collection; preservare ID e audit.
+Assenza di dati è Optional/lista vuota/boolean secondo il metodo:
+il dominio decide se è una risorsa mancante o un risultato normale.
+L'infrastruttura può comunque sollevare errori tecnici e, in alcuni
+adapter attuali, anche eccezioni di business: “non lancia mai” non è
+una garanzia corretta.</p>
+<h3 id="aggiornamenti-parziali">Aggiornamenti parziali</h3>
+<p>Null omesso può <strong>conservare il valore precedente</strong>. Se l'intento è
+svuotare un campo, non basta costruire un oggetto con quel campo null:
+usare il contratto esplicito di unset/set del percorso previsto.
+Rileggere dopo la scrittura per confermare l'effetto.
+La normalizzazione della collection deve essere identica in
+lettura e scrittura.</p>
+<h3 id="cancellazione-logica">Cancellazione logica</h3>
+<p><code>endDate=null</code> indica documento attivo; un valore indica fine validità.
+La cancellazione seleziona ID attivo, imposta fine e audit e ritorna
+true se modifica un documento. False può indicare assenza o già
+cancellato, non autorizza un retry con un tenant diverso.</p>
+<p>Le ricerche ordinarie “non cancellati” includono il filtro; ricerche
+storiche e primitive raw richiedono attenzione separata.
+Soft delete mantiene lo storico ma non è una retention infinita
+approvata né un meccanismo automatico di ripristino di tutto il grafo.</p>
+<h2 id="ricerca">Ricerca</h2>
+<h3 id="oggetti">Oggetti</h3>
+<p><code>SearchCriteria</code>: <code>filters</code>, <code>pageNumber</code>, <code>pageSize</code>, <code>sortOrder</code>.
+Non espone un campo generico <code>searchType</code> nel modello attuale.
+<code>SearchFilter</code>: campo, operatore, condizione logica e valore.
+<code>SearchSortOrder</code>: campo e direzione ASC/DESC.
+<code>SearchResults&lt;T&gt;</code> descrive risultati, totale, pagina, dimensione e pagine.</p>
+<p>Gli operatori attuali sono EQ, NE, GT, GTE, LT, LTE, IN, NIN, CONTAINS.
+CONTAINS viene tradotto in confronto testuale secondo il mapper;
+non pubblicare STARTS_WITH come enum se non disponibile.
+Conversioni di tipi e ObjectId dipendono dal campo.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Condizione</th>
+<th>Uso</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>AND</td>
+<td>Blocco AND secondo la composizione del mapper</td>
+</tr>
+<tr>
+<td>OR</td>
+<td>Alternative secondo la composizione compatibile del mapper</td>
+</tr>
+<tr>
+<td>OR_GROUPED</td>
+<td>Alternative in un <code>$or</code> racchiuso in AND con gli altri vincoli</td>
+</tr>
+<tr>
+<td>AND_MANDATORY</td>
+<td>Vincolo in AND con l'intero risultato, non eludibile tramite OR</td>
+</tr>
+</tbody>
+</table></div>
+<p>Il mapper compatibile combina blocchi AND e OR con una <strong>unione</strong>:
+non trattare una lista mista come normale AND globale.
+Per ricerca libera su più campi usare OR_GROUPED; per parent scope,
+tenant/proprietà obbligatoria usare il vincolo obbligatorio previsto.
+Non modificare la semantica compatibile dentro una nuova regola.</p>
+<p>Esempio non collaudato:</p>
+<pre><code class="language-java">SearchFilter filter = new SearchFilter(
+    "data.title", SearchOperationType.CONTAINS,
+    SearchLogicalCondition.OR_GROUPED, "approvazione");
+SearchCriteria criteria = new SearchCriteria();
+criteria.setFilters(List.of(filter));
+criteria.setPageNumber(0);
+criteria.setPageSize(20);
+criteria.setSortOrder(
+    new SearchSortOrder("creationDate", SearchSortDirection.DESC));
+</code></pre>
+<p>Import dal package <code>it.csa.sinergia.engine.domain.model.search</code>.
+Il paging usa pagina <strong>zero-based</strong>, tradotta in skip/limit mediante
+PageRequest; non applicare <code>(page-1)*size</code> al modello attuale.
+Count deve usare gli stessi filtri senza paging. Risultato vuoto
+valido: lista vuota e totale zero, non errore di connessione mascherato.
+La proiezione ACE post-ricerca può ridurre la pagina rispetto al count raw.</p>
+<h3 id="filtri-virtuali-e-contenuti">Filtri virtuali e contenuti</h3>
+<p><code>sinergiaGeneralSearch</code> è la ricerca generica multi-campo;
+<code>sinergiaTagSearch</code>, <code>sinergiaAssetSearch</code>, <code>sinergiaParentSearch</code>
+sono contratti virtuali, non necessariamente campi Mongo materializzati.
+Il Client normalizza anche workflow concluso verso status task IN/NIN,
+e filtri TAG/ASSET verso la ricerca generica secondo il relativo servizio.
+In liste a cartelle le colonne filtrabili derivano dal contenuto reale
+di search e parent scope, non soltanto dal catalogo <code>contents</code>.
+Al cambio cartella invalidare filtri custom non più applicabili.</p>
+<h2 id="array-ed-embedded">Array ed embedded</h2>
+<p>Usare aggiornamenti mirati per ID e campo quando possibile:
+<code>$addToSet</code> evita duplicati, <code>$push</code> aggiunge in coda, <code>$pull</code> rimuove.
+<code>arrayFilters</code> identifica elementi embedded per modifiche selettive.
+Audit e validità devono seguire l'operazione.</p>
+<p>Questo riduce round-trip, payload e sovrascritture concorrenti.
+Atomicità della singola update Mongo non implica atomicità fra
+collection, GridFS o microservizi. Controllare esito/matched count e
+non applicare “read-modify-save” sull'intera proiezione filtrata.</p>
+<h2 id="mongock">Mongock</h2>
+<p>Le ChangeUnit nel package <code>infrastructure.changelog</code> gestiscono
+dati tecnici iniziali: associazioni tipi/widget e template delle
+regole in <code>SinergiaEngine</code>. Il framework registra esecuzioni e lock;
+<code>@Execution</code> applica la change, <code>@RollbackExecution</code> gestisce il
+rollback dichiarato. ID e ordine devono essere stabili e univoci.</p>
+<p>Nuova change: definire obiettivo, database di destinazione, prerequisiti,
+ordine, idempotenza, comportamento di rollback, poi provare su
+replica set isolato. Non modificare una change già applicata per
+forzarne riesecuzione; non cancellare manualmente tracking/lock.
+Rollback non garantisce annullamento di effetti esterni.</p>
+<p>Le ChangeUnit di provisioning KIE con credenziali fisse non
+sono parte del nuovo bootstrap. Configurazioni KIE reali per il
+tenant si forniscono separatamente.
+Le collection interne Mongock non devono essere precreate con indici
+arbitrari. Il template <code>entityaction</code> è intenzionalmente vuoto
+finché l'autore non lo scrive; non sostituirlo con codice inventato.</p>
+<h3 id="documenti-inizializzati-e-tracking">Documenti inizializzati e tracking</h3>
+<p><code>AssociationConfigDocument</code> contiene <code>id</code>, <code>type</code>, <code>values</code>
+(mappa di liste String), <code>placeholder</code>, <code>entityType</code>, <code>multipleLookup</code>,
+<code>actionCreation</code>, <code>multiple</code>, <code>filters</code>, <code>patterndate</code> (mappa String).
+I seed distinguono Boolean, Date, Double, Long, String e WeakReference.
+<code>RuleConfigurationDocument</code> contiene <code>id</code>, <code>language</code>, <code>ruleType</code>,
+<code>ruleCode</code>: i template dei sette utilizzi sono letti dal classpath
+con <code>getResourceAsStream</code>, non sono regole business già attive.
+Il codice non sostituisce la configurazione esplicita di un tenant.</p>
+<p>Le collection tecniche del runner sono <code>mongockChangeLog</code>
+(changeId, autore, timestamp, order, executionId, stato secondo
+versione runner) e <code>mongockLock</code> (chiave, owner, stato/scadenza).
+Sequenza: avvio runner → acquisizione lock → lettura change applicate →
+esecuzione mancanti → registrazione esito → rilascio lock.
+L'annotazione <code>@ChangeUnit</code> dichiara id/order/author.
+Le change operano tramite <code>MongoDbOutputPort</code> sui documenti
+di configurazione, senza aggiungere logica business.
+Rollback vuoto non offre recupero automatico; conservare il record
+d'esecuzione e definire una nuova change invece di forzare riesecuzioni.</p>
+<h2 id="prima-installazione-mongodb">Prima installazione MongoDB</h2>
+<p>Procedura documentata, <strong>non eseguita in questa riscrittura</strong>:</p>
+<ol>
+<li>Preparare replica set nuovo, PRIMARY disponibile, driver Node <code>mongodb</code>.</li>
+<li>Fornire <code>MONGODB_URI</code> tramite configurazione sicura, senza stampare URI.</li>
+<li>Passare tenant esplicito ed eventualmente un JSON di definizioni nuove.</li>
+</ol>
+<pre><code class="language-text">node sinergia-infra/db/mongodb/init-sinergia-engine.js master [definizioni-nuove.json]
+</code></pre>
+<p>Formato illustrativo non installato automaticamente:</p>
+<pre><code class="language-json">[
+  {"entityName":"documento","labelSingleIT":"Documento","sinergiaDoc":true},
+  {"entityName":"cartella","labelSingleIT":"Cartella","sinergiaFolder":true}
+]
+</code></pre>
+<p>L'initializer controlla database tecnico e tenant prima di scrivere e
+rifiuta collection preesistenti. Non è drop, restore, migrazione o riuso
+parziale. Le creazioni non sono una transazione unica: dopo interruzione
+il retry fallisce e occorre una nuova istanza vuota, senza pulizia automatica.
+Per aggiungere tenant a installazione esistente serve un percorso distinto.</p>
+<p>Accetta nomi, etichette, icona/colore e flag booleani previsti; rifiuta
+campi sconosciuti, componenti annidati non costruiti dall'Admin,
+metadati esportati, ObjectId preassegnati, nomi riservati, duplicati
+e tipi errati. ID, tenant, classe, versione e stato sono assegnati
+dall'initializer. Definizioni DRAFT nascoste dal catalogo; configurare
+proprietà, accessi, layout e workflow prima della pubblicazione.</p>
+<p>Indici delle istanze: <code>sinergiaParentId</code> e <code>sinergiaAncestors</code>;
+GridFS è predisposto nel tenant. Non creare identità Mongo indipendenti
+da quelle dei servizi utenti. Snapshot non sono input.</p>
+<p>La prova precedente riportata in un documento di installazione copriva
+isolamento, indici, rifiuto export/retry e seed tecnici simulati.
+Non equivale a un collaudo end-to-end: Mongock, sincronizzazione SQL
+e KIE richiedono una prova coordinata sui database nuovi.</p></article>
+<footer><a href="index.html">Indice del wiki</a> · Nessun servizio applicativo necessario per consultare questi documenti.</footer>
+</main></div>
+</body></html>

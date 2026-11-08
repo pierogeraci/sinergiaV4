@@ -1,0 +1,10 @@
+// _theme.scss
+@use '@angular/material' as mat;
+
+//  class for orange title
+// es: background: mat.get-color-from-palette(mat.$orange-palette, 800);
+.zoon-dialog__title--orange {
+  background: mat.get-color-from-palette($zoon-app-primary);
+  color: white;
+}
+

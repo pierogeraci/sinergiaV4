@@ -1,0 +1,131 @@
+<!-- Creo campo Autocomplete Multiplo per Copia-->
+<div class="mt-5 w-100">
+
+  <!-- Title -->
+  <p class="mt-0 fw-bold pb-3" [ngClass]="{'sinergia__error': !isValid()}">
+    {{config.entityComponentFormConfig.labelMultilingual[language]}}
+  </p>
+  <!-- Title -->
+
+  <mat-form-field [color]="'accent'" class="w-100 zs-width-max--320" appearance="fill">
+
+    <mat-label>{{'sinergia-item-details.lookup-multiple.placeholder-field' | translate}}</mat-label>
+    <mat-icon matPrefix class="zs-text-color--alluminium">search</mat-icon>
+
+    <input type="text" matInput
+           #inputFieldAutocomplete
+           [formControl]="lookupFormCtl"
+           [matAutocomplete]="suggestedListGroup">
+
+    <mat-autocomplete #suggestedListGroup="matAutocomplete"
+                      class="position-relative"
+                      [displayWith]="displaySelectedValue"
+                      (closed)="closeAutocompleteLookup(inputFieldAutocomplete)">
+      <mat-option *ngFor="let elem of suggestedList"
+                  [value]="elem"
+                  matTooltip="{{viewAsText(elem)}}"
+                  (onSelectionChange)="selectItem($event, elem)">
+        {{viewAsText(elem)}}
+      </mat-option>
+
+      <!-- Autocomplete actions -->
+      <div class="autocomplete-bottom-bar p-0 sinergia__sticky-bottom border-top zs-bg-white">
+        <!--list of actions by permissions-->
+        <mat-option *ngFor="let action of lookupActions" [value]="action"
+                    (onSelectionChange)="executeLookupAction($event, action )">
+          {{action.labelMultilingual[language]}}
+        </mat-option>
+
+        <!--list of action advanced list-->
+        <mat-option [hidden]="!!config.additionalFieldsConfig?.hiddenAdvancedSearchAction"
+                    [value]="avancedSearchLookupAction"
+                    (onSelectionChange)="executeLookupAction($event, avancedSearchLookupAction)">
+          {{avancedSearchLookupAction.labelMultilingual[language]}}
+        </mat-option>
+      </div>
+      <!-- Autocomplete actions -->
+
+    </mat-autocomplete>
+    <mat-hint class="sinergia__error" *ngIf="!isValid()">
+      {{'sinergia-error.information.invalid' | translate}}
+    </mat-hint>
+  </mat-form-field>
+
+  <div class="zs-scrollbar">
+    <table role=table mat-table matSort [dataSource]="lookup.source" class="w-100 sinergia-table mb-4">
+      <ng-container *ngFor="let col of lookup.displayedColumns"
+                    [matColumnDef]="col">
+        <th mat-header-cell mat-sort-header *matHeaderCellDef
+            [disabled]="true"
+            [ngSwitch]="lookup.tableConfig[col].type"
+            [ngClass]="lookup.tableConfig[col].style">
+
+          <!-- Icon: only view, no action -->
+          <div *ngSwitchCase="'actionIcon'"
+               class="d-flex align-items-center sinergia-table__actionIcon--height"
+               [ngClass]="lookup.tableConfig[col].style">
+          </div>
+
+          <!-- Default case -->
+          <div *ngSwitchDefault class="text-truncate"
+               matTooltip="{{lookup.tableConfig[col].labelMultilingual[language]}}">
+            {{lookup.tableConfig[col].labelMultilingual[language]}}
+          </div>
+        </th>
+
+        <td mat-cell *matCellDef="let record"
+            [ngSwitch]="lookup.tableConfig[col].type">
+
+          <div *ngSwitchCase="'datetime'" class="text-truncate"
+               matTooltip="{{record[col] | sinergiaDate: 'shortDate' : lookup.tableConfig[col].datePattern : col}}">
+            {{!!record[col] ? (record[col] | sinergiaDate: 'shortDate' : lookup.tableConfig[col].datePattern : col) : ''}}
+          </div>
+
+          <!-- Icon: action -->
+          <div *ngSwitchCase="'actionIcon'" class="d-flex align-items-center sinergia-table__actionIcon--height zs-text-color--carbongray">
+            <mat-icon class="sinergia-cursor--pointer" [tabIndex]="0"
+                      attr.aria-label="{{'sinergia-filters.button-delete' | translate}}"
+                      (keydown.enter)="executeTableIconAction(col, record)"
+                      (keydown.delete)="col === 'remove' ? executeTableIconAction(col, record) : null"
+                      (click)="executeTableIconAction(col, record)"
+                      [hidden]="!record.isNew &&
+                      ((config.multeplicity === 1 && !this.config.permissions.writable) ||
+                      (config.multeplicity > 1 && !config.permissions.removable))">
+              {{lookup.tableConfig[col].icon}}
+            </mat-icon>
+          </div>
+
+          <!-- case boolean-->
+          <div *ngSwitchCase="'boolean'" class="d-flex align-items-center sinergia__color--light">
+            <mat-icon *ngIf="record[col] !== '1'">check_box_outline_blank</mat-icon>
+            <mat-icon *ngIf="record[col] === '1'">check_box</mat-icon>
+          </div>
+
+          <!-- Default case -->
+          <div *ngSwitchDefault class="text-truncate"
+               matTooltip="{{viewAsText(record[col])}}">
+            {{viewAsText(record[col])}}
+          </div>
+        </td>
+      </ng-container>
+      <!-- Altre Colonne -->
+
+      <tr mat-header-row *matHeaderRowDef="lookup.displayedColumns"></tr>
+      <tr mat-row *matRowDef="let row; columns: lookup.displayedColumns;"></tr>
+    </table>
+
+    <!-- Empty list -->
+    <div class="text-center py-3 mb-3" *ngIf="!lookup.source.data || lookup.source.data.length === 0">
+      <span>{{'sinergia-client.w-to-do-list.label-no-element' | translate}}</span>
+    </div>
+  </div>
+
+  <!-- Button for new lookup multiple copy-->
+  <button role="button" type="button" mat-flat-button
+          class="zs-bg-darkblue zs-text-color--white text-uppercase zs-letter-spacing--05 float-end ms-2 mt-3"
+          *ngIf="isAddableLookupMultipleCopy()"
+          (click)="addLookupMultileCopyData()"
+          matTooltip="{{'sinergia-item-details.lookup-multiple-copy.labelButton' | translate}}">
+    {{'sinergia-item-details.lookup-multiple-copy.labelButton' | translate}}
+  </button>
+</div>

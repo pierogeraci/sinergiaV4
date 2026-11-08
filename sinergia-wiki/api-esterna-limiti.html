@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="generator" content="Sinergia — generazione documentale da Markdown">
+<title>Limiti ed errori dell&#x27;API esterna · Wiki Sinergia</title>
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light;--ink:#20344a;--accent:#24618b;--line:#dce5ec}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;background:#f3f6f9;color:var(--ink);font:16px/1.7 system-ui,sans-serif}
+a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:3px}
+a:focus-visible,summary:focus-visible{outline:3px solid #267ba8;outline-offset:4px}
+.skip{position:absolute;left:12px;top:-70px;background:white;padding:8px}.skip:focus{top:8px}
+header{background:#17364f;color:white;padding:22px 32px}header a{color:white}
+.brand{font-size:22px;font-weight:700;text-decoration:none}
+.edition{font-size:13px;opacity:.85;margin-left:16px}
+.layout{display:grid;grid-template-columns:280px minmax(0,1fr);max-width:1500px;margin:auto}
+aside{padding:28px 22px;border-right:1px solid var(--line)}
+aside details{position:sticky;top:24px}aside summary{cursor:pointer;font-weight:700}
+aside ul{padding:0;list-style:none;margin:12px 0}aside a{display:block;padding:7px 10px;
+line-height:1.4;font-size:14px;text-decoration:none;border-radius:5px}
+aside a[aria-current=page]{background:#e0ebf4;font-weight:700}
+main{min-width:0;background:white;margin:24px;padding:36px 44px;border-radius:8px}
+.format{font-size:13px;border-bottom:1px solid var(--line);padding-bottom:14px;color:#526a7d}
+.toc{background:#f3f7fb;padding:18px 24px;border-radius:6px;margin:24px 0}
+.toc summary{font-weight:700;cursor:pointer}.toc ul{margin:8px 0;padding-left:20px}
+h1{font-size:34px;line-height:1.25;margin:28px 0}h2{font-size:25px;line-height:1.4;
+margin-top:42px;border-top:1px solid var(--line);padding-top:24px}
+h3{font-size:20px;margin-top:30px}h4{font-size:17px}
+img{max-width:100%;height:auto}p,li,td,th{overflow-wrap:anywhere}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:20px 0}
+th,td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+th{background:#edf3f8}tr:nth-child(even){background:#fafcfe}
+.table-wrap{overflow-x:auto;margin:20px 0}.table-wrap table{margin:0;min-width:540px}
+code{font: .9em ui-monospace,Consolas,monospace;background:#edf2f6;padding:2px 5px}
+pre{background:#172c40;color:#eef4fa;padding:20px;border-radius:6px;overflow:auto;
+font-size:13px;line-height:1.6}pre code{background:none;padding:0;font-size:inherit}
+blockquote{border-left:4px solid var(--accent);margin:24px 0;padding:4px 20px;background:#f3f7fb}
+.diagram-source{font-size:13px;color:#526a7d;margin-bottom:-12px}
+footer{font-size:13px;color:#526a7d;border-top:1px solid var(--line);padding-top:20px;margin-top:40px}
+@media(max-width:850px){.layout{display:block}aside{border-right:0;border-bottom:1px solid var(--line)}
+aside details{position:static}main{margin:0;padding:24px}header{padding:18px 24px}
+.edition{display:block;margin:4px 0 0}h1{font-size:28px}.toc{padding:14px}}
+@media print{header,aside,.format,.toc,.skip{display:none}.layout{display:block}
+body,main{background:white;margin:0;padding:0}a{color:inherit}h2,h3{break-after:avoid}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f3f3;color:black}
+tr,img{break-inside:avoid}.table-wrap{overflow:visible}.table-wrap table{min-width:0}}
+</style>
+</head>
+<body>
+<a class="skip" href="#document-content">Salta al contenuto</a>
+<header><a class="brand" href="index.html">Sinergia · documentazione</a>
+<span class="edition">Edizione HTML · disponibile offline</span></header>
+<div class="layout">
+<aside><details open><summary>Capitoli e manuali</summary><nav aria-label="Documentazione"><ul><li><a href="index.html">Documentazione Sinergia</a></li>
+<li><a href="aggiornamento-codice-rocky.html">Aggiornamento dei servizi e delle interfacce Sinergia su Rocky</a></li>
+<li><a href="aggiornamento-rocky-build-e-schema.html">Aggiornamento di Sinergia su Rocky: build, schema e persistenza KIE</a></li>
+<li><a href="analisi-bpmn-integrazione-sinergia.html">Analisi: elementi BPMN dell&#x27;editor e integrazione con Sinergia</a></li>
+<li><a href="api-esterna-autenticazione.html">API esterna: autenticazione locale</a></li>
+<li><a href="api-esterna-guida.html">Manuale dei servizi REST Sinergia</a></li>
+<li><a href="api-esterna-integrazioni-hl7.html">Credenziali di integrazione e HL7</a></li>
+<li><a href="api-esterna-limiti.html" aria-current="page">Limiti ed errori dell&#x27;API esterna</a></li>
+<li><a href="api-esterna-percorso-operativo.html">Percorso operativo di integrazione esterna</a></li>
+<li><a href="architettura.html">Panoramica e architettura</a></li>
+<li><a href="backup-db-rocky-per-confronto.html">Backup MongoDB e PostgreSQL Rocky per il confronto con Replit</a></li>
+<li><a href="backup-replit-riavvio.html">Backup dei database Replit per il prossimo riavvio</a></li>
+<li><a href="cambio-tipo-base-entita.html">Cambio del tipo base di un’entità esistente</a></li>
+<li><a href="cataloghi-applicazioni-engine.html">Cataloghi e applicazioni sul nuovo engine</a></li>
+<li><a href="centralizzazione-log-rocky.html">Centralizzazione dei log su Rocky Linux</a></li>
+<li><a href="collaudo-diagramma-workflow-client.html">Collaudo end-to-end del diagramma workflow nel Client</a></li>
+<li><a href="collaudo-ricerca-filtri-documentale.html">Collaudo dei filtri data, TAG e ASSET nel Documentale</a></li>
+<li><a href="collaudo-ripristino-replit-rocky.html">Procedura di collaudo del trasferimento Replit → Rocky</a></li>
+<li><a href="componenti.html">Componenti e flussi</a></li>
+<li><a href="controllo-endpoint-migrazione.html">Controllo degli endpoint prima di trasferire i database</a></li>
+<li><a href="esportazione-db-rocky-verso-replit.html">Esportare MongoDB e PostgreSQL da Rocky verso Replit</a></li>
+<li><a href="eventi.html">Eventi e integrazioni</a></li>
+<li><a href="file-gridfs.html">File binari e GridFS</a></li>
+<li><a href="gitops.html">GitOps e gestione dei rilasci</a></li>
+<li><a href="identita-notifiche.html">Notifiche: identità del destinatario e collaudo</a></li>
+<li><a href="importazione-rocky-replit.html">Importazione dei dati Rocky nel runtime Replit</a></li>
+<li><a href="installazione-ambienti.html">Installazione e gestione degli ambienti</a></li>
+<li><a href="installazione-rocky-linux.html">Installazione Sinergia su Rocky Linux 10.1</a></li>
+<li><a href="manuale-admin-sinergia.html">Manuale completo Admin Sinergia</a></li>
+<li><a href="manuale-api-esterna-sinergia.html">Manuale API esterna Sinergia / CSA</a></li>
+<li><a href="manuale-notifiche.html">Manuale delle notifiche Sinergia</a></li>
+<li><a href="manuale-regole.html">Manuale delle regole Java</a></li>
+<li><a href="manuale-servizi-rest.html">Manuale dei servizi REST Sinergia</a></li>
+<li><a href="manuale-sinergiadk.html">Manuale completo di SinergiaSDK</a></li>
+<li><a href="manuale-workflow-sinergia.html">Creare e utilizzare un workflow</a></li>
+<li><a href="modello-entita.html">Modello delle entità</a></li>
+<li><a href="modello-runtime.html">Istanze, gerarchie e versioni</a></li>
+<li><a href="persistenza-kie.html">Persistenza delle istanze KIE (Replit)</a></li>
+<li><a href="persistenza.html">Persistenza e ricerca</a></li>
+<li><a href="prova-compatibilita-editor-bpmn.html">Prova di compatibilità dell&#x27;editor BPMN (Fase 0)</a></li>
+<li><a href="regole-progetto-rest-sinergiasdk.html">Regole REST di Progetto con SinergiaSDK</a></li>
+<li><a href="riferimenti-ricerca-filtri.html">Ricerca dei record collegabili (weakreference)</a></li>
+<li><a href="riparazione-permessi-aggiornamento-rocky.html">Riparazione dei permessi dopo l&#x27;aggiornamento del codice</a></li>
+<li><a href="ripristino-db-replit-rocky.html">Ripristino dei database Replit su Rocky</a></li>
+<li><a href="sicurezza-identita.html">Identità e sicurezza</a></li>
+<li><a href="sincronizzazione-eliminazione-entita.html">Eliminazione delle entità dal catalogo Client</a></li>
+<li><a href="storico-attivita.html">Storico delle attività</a></li>
+<li><a href="sviluppo-test.html">Sviluppo e test</a></li>
+<li><a href="test-di-regressione-11102026.html">Test di regressione — 11102026</a></li>
+<li><a href="valori-disponibili-client.html">Valori disponibili nelle tendine Client</a></li>
+<li><a href="verifica-installazione-rocky.html">Verifica e accesso all&#x27;installazione Rocky Linux</a></li>
+<li><a href="workflow-stato-e-avanzamento.html">Stato e avanzamento del workflow nel Client</a></li>
+<li><a href="workflow.html">Workflow: servizi e configurazione</a></li></ul></nav></details></aside>
+<main id="document-content">
+<p class="format">Stesso contenuto della <a href="api-esterna-limiti.md">versione Markdown</a>.
+HTML generato: aggiornare il Markdown e rigenerare entrambi i formati prima di pubblicare.</p>
+<details class="toc"><summary>In questa pagina</summary><ul><li><a href="#configurazione">Configurazione</a></li>
+<li><a href="#verifiche-ripetibili">Verifiche ripetibili</a></li></ul></details>
+<article><h1 id="limiti-ed-errori-dellapi-esterna">Limiti ed errori dell'API esterna</h1>
+<p>Il confine REST <code>/sinergia-api/v1/api/</code> applica i limiti anche al login,
+prima della verifica dell'identità. Health e documentazione non consumano quota.
+Le risposte normalizzate hanno <code>{"message":"CODICE_STABILE","data":null}</code>.
+Non contengono corpi, stack trace o URL dei servizi interni.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Caso</th>
+<th>HTTP / codice</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>JSON, parametri, parti multipart o HL7 non validi</td>
+<td>400 / INVALID_REQUEST</td>
+</tr>
+<tr>
+<td>Metodo o formato non supportato</td>
+<td>405 / METHOD_NOT_ALLOWED, 415 / UNSUPPORTED_MEDIA_TYPE</td>
+</tr>
+<tr>
+<td>Corpo oltre il limite</td>
+<td>413 / REQUEST_TOO_LARGE</td>
+</tr>
+<tr>
+<td>Singolo file oltre il limite</td>
+<td>413 / UPLOAD_TOO_LARGE</td>
+</tr>
+<tr>
+<td>Quota esaurita</td>
+<td>429 / RATE_LIMIT_EXCEEDED, Retry-After: 60</td>
+</tr>
+<tr>
+<td>Troppe richieste simultanee</td>
+<td>503 / REQUEST_CAPACITY_EXCEEDED, Retry-After: 1</td>
+</tr>
+<tr>
+<td>Connessione downstream non disponibile</td>
+<td>503 / DOWNSTREAM_UNAVAILABLE</td>
+</tr>
+<tr>
+<td>Timeout downstream</td>
+<td>504 / DOWNSTREAM_TIMEOUT</td>
+</tr>
+<tr>
+<td>Risposta downstream illeggibile o redirect</td>
+<td>502 / DOWNSTREAM_INVALID_RESPONSE</td>
+</tr>
+<tr>
+<td>Errore HTTP downstream</td>
+<td>stesso status 4xx/5xx / DOWNSTREAM_HTTP_&lt;status&gt;</td>
+</tr>
+</tbody>
+</table></div>
+<p>La verifica dell'identità conserva le proprie regole fail-closed: 503
+<code>IDENTITY_SERVICE_UNAVAILABLE</code>, oppure 504 <code>IDENTITY_SERVICE_TIMEOUT</code>.
+Gli errori di dominio locali conservano il formato ResultResponse esistente.
+La normalizzazione non modifica logging o autorizzazioni.</p>
+<h2 id="configurazione">Configurazione</h2>
+<p>Proprietà Spring (disponibili anche come variabili uppercase con underscore):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Proprietà</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>api.transport.connect-timeout-ms</td>
+<td>3000</td>
+</tr>
+<tr>
+<td>api.transport.read-timeout-ms</td>
+<td>30000</td>
+</tr>
+<tr>
+<td>api.identity.connect-timeout-ms</td>
+<td>3000</td>
+</tr>
+<tr>
+<td>api.identity.read-timeout-ms</td>
+<td>10000</td>
+</tr>
+<tr>
+<td>api.limits.request-bytes</td>
+<td>12582912 (12 MiB, inclusi metadati multipart)</td>
+</tr>
+<tr>
+<td>api.limits.file-bytes</td>
+<td>10485760 (10 MiB per file)</td>
+</tr>
+<tr>
+<td>api.limits.requests-per-minute</td>
+<td>120</td>
+</tr>
+<tr>
+<td>api.limits.tracked-clients</td>
+<td>10000</td>
+</tr>
+<tr>
+<td>api.limits.concurrent-requests</td>
+<td>16</td>
+</tr>
+</tbody>
+</table></div>
+<p>Valori positivi obbligatori; il massimo configurabile del corpo è 64 MiB.
+La dimensione è verificata sia con Content-Length sia durante la lettura:
+omettere la lunghezza o usare chunked non aggira il limite. Il corpo viene
+bufferizzato in memoria entro il limite; il numero di richieste simultanee
+limita anche questa occupazione. Nessun retry applicativo e nessun redirect
+automatico per le chiamate generali. I timeout sono di connessione e inattività
+di lettura, non una deadline assoluta dell'operazione o una cancellazione remota.
+Un timeout su una scrittura non prova che il servizio remoto non abbia salvato:
+non ripetere automaticamente operazioni non idempotenti.</p>
+<p>La quota usa l'indirizzo remoto del socket, una finestra fissa di 60 secondi
+e memoria locale all'istanza. Non si fida di X-Forwarded-For. Dietro un proxy,
+i chiamanti possono condividere la quota del proxy: configurare quote per
+chiamante sul gateway fidato prima della pubblicazione. Un riavvio azzera le
+quote; più repliche hanno quote indipendenti. Se la tabella degli IP è piena,
+i nuovi IP ricevono 429 fino alla finestra successiva.</p>
+<p>Tomcat limita gli header a 16 KiB e l'attesa di connessione a 20 secondi.
+Errori rifiutati dal connettore prima dei filtri possono avere il formato nativo
+del server. Per protezione da slowloris e durata totale del caricamento,
+configurare anche deadline e limiti al reverse proxy.</p>
+<h2 id="verifiche-ripetibili">Verifiche ripetibili</h2>
+<p>Installare prima <code>sinergia-utils</code> nel repository Maven locale, poi:</p>
+<pre><code class="language-sh">cd sinergia-api
+mvn -s ../maven-settings.xml -Djacoco.skip=true test
+</code></pre>
+<p>La suite avvia un servlet container e un server HTTP downstream temporanei,
+con identità sintetiche e senza modificare dati applicativi. Copre upload
+accettati/rifiutati, guasti e status downstream, timeout, JSON errato, JWT
+obbligatorio, quota IP, saturazione della tabella IP e body senza Content-Length.</p></article>
+<footer><a href="index.html">Indice del wiki</a> · Nessun servizio applicativo necessario per consultare questi documenti.</footer>
+</main></div>
+</body></html>

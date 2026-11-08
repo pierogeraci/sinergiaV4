@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="generator" content="Sinergia — generazione documentale da Markdown">
+<title>Ripristino dei database Replit su Rocky · Wiki Sinergia</title>
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light;--ink:#20344a;--accent:#24618b;--line:#dce5ec}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;background:#f3f6f9;color:var(--ink);font:16px/1.7 system-ui,sans-serif}
+a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:3px}
+a:focus-visible,summary:focus-visible{outline:3px solid #267ba8;outline-offset:4px}
+.skip{position:absolute;left:12px;top:-70px;background:white;padding:8px}.skip:focus{top:8px}
+header{background:#17364f;color:white;padding:22px 32px}header a{color:white}
+.brand{font-size:22px;font-weight:700;text-decoration:none}
+.edition{font-size:13px;opacity:.85;margin-left:16px}
+.layout{display:grid;grid-template-columns:280px minmax(0,1fr);max-width:1500px;margin:auto}
+aside{padding:28px 22px;border-right:1px solid var(--line)}
+aside details{position:sticky;top:24px}aside summary{cursor:pointer;font-weight:700}
+aside ul{padding:0;list-style:none;margin:12px 0}aside a{display:block;padding:7px 10px;
+line-height:1.4;font-size:14px;text-decoration:none;border-radius:5px}
+aside a[aria-current=page]{background:#e0ebf4;font-weight:700}
+main{min-width:0;background:white;margin:24px;padding:36px 44px;border-radius:8px}
+.format{font-size:13px;border-bottom:1px solid var(--line);padding-bottom:14px;color:#526a7d}
+.toc{background:#f3f7fb;padding:18px 24px;border-radius:6px;margin:24px 0}
+.toc summary{font-weight:700;cursor:pointer}.toc ul{margin:8px 0;padding-left:20px}
+h1{font-size:34px;line-height:1.25;margin:28px 0}h2{font-size:25px;line-height:1.4;
+margin-top:42px;border-top:1px solid var(--line);padding-top:24px}
+h3{font-size:20px;margin-top:30px}h4{font-size:17px}
+img{max-width:100%;height:auto}p,li,td,th{overflow-wrap:anywhere}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:20px 0}
+th,td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+th{background:#edf3f8}tr:nth-child(even){background:#fafcfe}
+.table-wrap{overflow-x:auto;margin:20px 0}.table-wrap table{margin:0;min-width:540px}
+code{font: .9em ui-monospace,Consolas,monospace;background:#edf2f6;padding:2px 5px}
+pre{background:#172c40;color:#eef4fa;padding:20px;border-radius:6px;overflow:auto;
+font-size:13px;line-height:1.6}pre code{background:none;padding:0;font-size:inherit}
+blockquote{border-left:4px solid var(--accent);margin:24px 0;padding:4px 20px;background:#f3f7fb}
+.diagram-source{font-size:13px;color:#526a7d;margin-bottom:-12px}
+footer{font-size:13px;color:#526a7d;border-top:1px solid var(--line);padding-top:20px;margin-top:40px}
+@media(max-width:850px){.layout{display:block}aside{border-right:0;border-bottom:1px solid var(--line)}
+aside details{position:static}main{margin:0;padding:24px}header{padding:18px 24px}
+.edition{display:block;margin:4px 0 0}h1{font-size:28px}.toc{padding:14px}}
+@media print{header,aside,.format,.toc,.skip{display:none}.layout{display:block}
+body,main{background:white;margin:0;padding:0}a{color:inherit}h2,h3{break-after:avoid}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f3f3;color:black}
+tr,img{break-inside:avoid}.table-wrap{overflow:visible}.table-wrap table{min-width:0}}
+</style>
+</head>
+<body>
+<a class="skip" href="#document-content">Salta al contenuto</a>
+<header><a class="brand" href="index.html">Sinergia · documentazione</a>
+<span class="edition">Edizione HTML · disponibile offline</span></header>
+<div class="layout">
+<aside><details open><summary>Capitoli e manuali</summary><nav aria-label="Documentazione"><ul><li><a href="index.html">Documentazione Sinergia</a></li>
+<li><a href="aggiornamento-codice-rocky.html">Aggiornamento dei servizi e delle interfacce Sinergia su Rocky</a></li>
+<li><a href="aggiornamento-rocky-build-e-schema.html">Aggiornamento di Sinergia su Rocky: build, schema e persistenza KIE</a></li>
+<li><a href="analisi-bpmn-integrazione-sinergia.html">Analisi: elementi BPMN dell&#x27;editor e integrazione con Sinergia</a></li>
+<li><a href="api-esterna-autenticazione.html">API esterna: autenticazione locale</a></li>
+<li><a href="api-esterna-guida.html">Manuale dei servizi REST Sinergia</a></li>
+<li><a href="api-esterna-integrazioni-hl7.html">Credenziali di integrazione e HL7</a></li>
+<li><a href="api-esterna-limiti.html">Limiti ed errori dell&#x27;API esterna</a></li>
+<li><a href="api-esterna-percorso-operativo.html">Percorso operativo di integrazione esterna</a></li>
+<li><a href="architettura.html">Panoramica e architettura</a></li>
+<li><a href="backup-db-rocky-per-confronto.html">Backup MongoDB e PostgreSQL Rocky per il confronto con Replit</a></li>
+<li><a href="backup-replit-riavvio.html">Backup dei database Replit per il prossimo riavvio</a></li>
+<li><a href="cambio-tipo-base-entita.html">Cambio del tipo base di un’entità esistente</a></li>
+<li><a href="cataloghi-applicazioni-engine.html">Cataloghi e applicazioni sul nuovo engine</a></li>
+<li><a href="centralizzazione-log-rocky.html">Centralizzazione dei log su Rocky Linux</a></li>
+<li><a href="collaudo-diagramma-workflow-client.html">Collaudo end-to-end del diagramma workflow nel Client</a></li>
+<li><a href="collaudo-ricerca-filtri-documentale.html">Collaudo dei filtri data, TAG e ASSET nel Documentale</a></li>
+<li><a href="collaudo-ripristino-replit-rocky.html">Procedura di collaudo del trasferimento Replit → Rocky</a></li>
+<li><a href="componenti.html">Componenti e flussi</a></li>
+<li><a href="controllo-endpoint-migrazione.html">Controllo degli endpoint prima di trasferire i database</a></li>
+<li><a href="esportazione-db-rocky-verso-replit.html">Esportare MongoDB e PostgreSQL da Rocky verso Replit</a></li>
+<li><a href="eventi.html">Eventi e integrazioni</a></li>
+<li><a href="file-gridfs.html">File binari e GridFS</a></li>
+<li><a href="gitops.html">GitOps e gestione dei rilasci</a></li>
+<li><a href="identita-notifiche.html">Notifiche: identità del destinatario e collaudo</a></li>
+<li><a href="importazione-rocky-replit.html">Importazione dei dati Rocky nel runtime Replit</a></li>
+<li><a href="installazione-ambienti.html">Installazione e gestione degli ambienti</a></li>
+<li><a href="installazione-rocky-linux.html">Installazione Sinergia su Rocky Linux 10.1</a></li>
+<li><a href="manuale-admin-sinergia.html">Manuale completo Admin Sinergia</a></li>
+<li><a href="manuale-api-esterna-sinergia.html">Manuale API esterna Sinergia / CSA</a></li>
+<li><a href="manuale-notifiche.html">Manuale delle notifiche Sinergia</a></li>
+<li><a href="manuale-regole.html">Manuale delle regole Java</a></li>
+<li><a href="manuale-servizi-rest.html">Manuale dei servizi REST Sinergia</a></li>
+<li><a href="manuale-sinergiadk.html">Manuale completo di SinergiaSDK</a></li>
+<li><a href="manuale-workflow-sinergia.html">Creare e utilizzare un workflow</a></li>
+<li><a href="modello-entita.html">Modello delle entità</a></li>
+<li><a href="modello-runtime.html">Istanze, gerarchie e versioni</a></li>
+<li><a href="persistenza-kie.html">Persistenza delle istanze KIE (Replit)</a></li>
+<li><a href="persistenza.html">Persistenza e ricerca</a></li>
+<li><a href="prova-compatibilita-editor-bpmn.html">Prova di compatibilità dell&#x27;editor BPMN (Fase 0)</a></li>
+<li><a href="regole-progetto-rest-sinergiasdk.html">Regole REST di Progetto con SinergiaSDK</a></li>
+<li><a href="riferimenti-ricerca-filtri.html">Ricerca dei record collegabili (weakreference)</a></li>
+<li><a href="riparazione-permessi-aggiornamento-rocky.html">Riparazione dei permessi dopo l&#x27;aggiornamento del codice</a></li>
+<li><a href="ripristino-db-replit-rocky.html" aria-current="page">Ripristino dei database Replit su Rocky</a></li>
+<li><a href="sicurezza-identita.html">Identità e sicurezza</a></li>
+<li><a href="sincronizzazione-eliminazione-entita.html">Eliminazione delle entità dal catalogo Client</a></li>
+<li><a href="storico-attivita.html">Storico delle attività</a></li>
+<li><a href="sviluppo-test.html">Sviluppo e test</a></li>
+<li><a href="test-di-regressione-11102026.html">Test di regressione — 11102026</a></li>
+<li><a href="valori-disponibili-client.html">Valori disponibili nelle tendine Client</a></li>
+<li><a href="verifica-installazione-rocky.html">Verifica e accesso all&#x27;installazione Rocky Linux</a></li>
+<li><a href="workflow-stato-e-avanzamento.html">Stato e avanzamento del workflow nel Client</a></li>
+<li><a href="workflow.html">Workflow: servizi e configurazione</a></li></ul></nav></details></aside>
+<main id="document-content">
+<p class="format">Stesso contenuto della <a href="ripristino-db-replit-rocky.md">versione Markdown</a>.
+HTML generato: aggiornare il Markdown e rigenerare entrambi i formati prima di pubblicare.</p>
+<details class="toc"><summary>In questa pagina</summary><ul><li><a href="#ambito-e-conseguenze">Ambito e conseguenze</a></li>
+<li><a href="#prerequisiti">Prerequisiti</a></li>
+<li><a href="#correzioni-precedenti-mantenute">Correzioni precedenti mantenute</a></li>
+<li><a href="#scaricare-estrarre-e-verificare">Scaricare, estrarre e verificare</a></li>
+<li><a href="#eseguire-il-ripristino">Eseguire il ripristino</a></li>
+<li><a href="#avvio-controllato-e-collaudo">Avvio controllato e collaudo</a></li>
+<li><a href="#kjar-100-locale-diverso-da-quello-incluso">KJAR 1.0.0 locale diverso da quello incluso</a></li>
+<li><a href="#ritorno-ai-database-precedenti">Ritorno ai database precedenti</a></li>
+<li><a href="#limiti-della-verifica">Limiti della verifica</a></li></ul></details>
+<article><h1 id="ripristino-dei-database-replit-su-rocky">Ripristino dei database Replit su Rocky</h1>
+<p>Aggiornamento del 4 ottobre 2026: il nuovo ZIP riutilizza il backup Replit delle
+<strong>15:49 Europe/Rome</strong>, verificato e lasciato immutato. Non riutilizza i vecchi
+dump legacy. L'autorizzazione al ripristino una tantum su Replit resta separata
+e non è inclusa nello ZIP Rocky.</p>
+<h2 id="ambito-e-conseguenze">Ambito e conseguenze</h2>
+<p>Questo ZIP contiene i database applicativi aggiornati di Replit: PostgreSQL
+<code>sinergia_acceptance</code>, MongoDB <code>master</code> e <code>SinergiaEngine</code>. Il dump PostgreSQL
+comprende schemi, dati, indici, vincoli e sequenze. Mongo comprende documenti
+BSON, indici e opzioni delle collection, inclusi gli allegati GridFS se presenti.
+Non vengono importati account tecnici Mongo o ruoli globali PostgreSQL.</p>
+<p>La procedura <strong>sostituisce integralmente i dati applicativi dell'istanza Rocky</strong>,
+senza unire identità indipendenti. Utenti, password applicative, ruoli, profili,
+permessi, entità e identificativi diventano quelli della sorgente Replit.
+Le credenziali del server e le chiavi JWT Rocky non vengono cambiate.
+I servizi rimangono fermi al termine, anche in caso di errore.</p>
+<p>È una migrazione dei database, <strong>non un backup completo del server</strong>. Non contiene
+la persistenza KIE/H2, timer, sessioni, repository Business Central, chiavi JWT,
+JAR o build UI. Non certifica la continuazione di workflow già attivi.
+La definizione di un processo in Mongo non equivale al suo deployment KIE.
+Il pacchetto include ora il <strong>KJAR e POM <code>it.csa.sinergia:sinergia-workflows:1.0.0</code></strong>
+e un controllo del container <code>sinergia-workflows_1.0.0</code> e delle definizioni reali.
+Questo aggiunge il necessario per distribuire il processo standard mancante,
+non trasferisce istanze, task o timer già in esecuzione.
+Usare prima un clone Rocky isolato. Non usarlo per trasferire processi in corso
+senza una migrazione separata della loro persistenza.</p>
+<p>Lo ZIP contiene password tecniche e dati personali nei dump, non nella guida.
+<strong>Non è cifrato:</strong> trasferirlo tramite SSH/SFTP o un altro canale protetto,
+conservarlo con permessi privati e non pubblicarlo in Git.</p>
+<h2 id="prerequisiti">Prerequisiti</h2>
+<ul>
+<li>Installazione nativa Sinergia Rocky già completata, istanza <code>test</code> o nome scelto.</li>
+<li>Configurazione <code>/etc/sinergia/NOME/instance.json</code> e file <code>READY</code>.</li>
+<li>PostgreSQL 16 e MongoDB 8, tenant <code>master</code>, ruolo SQL applicativo <code>sinergia</code>.</li>
+<li><code>python3</code>, <code>node</code>, <code>unzip</code>, <code>psql</code>, <code>pg_dump</code>, <code>pg_restore</code>, <code>runuser</code>, <code>systemctl</code>.</li>
+<li>Dipendenza MongoDB Node già inclusa nella release installata, sotto
+  <code>/opt/sinergia-NOME/release/bin/node_modules</code>. Non serve installare pacchetti online.</li>
+<li>Spazio sufficiente per il backup completo preventivo Rocky, copie dei dump,
+  due database PostgreSQL temporanei e due database Mongo temporanei.</li>
+<li>Release Rocky compatibile con la sorgente: in particolare configurazioni,
+  indice di unicità delle entità e form trasferiti devono essere supportati dai JAR.</li>
+<li>KIE e Business Central Rocky configurati per il tenant <code>master</code>.</li>
+<li>Nessun writer esterno, job cron o accesso SQL/Mongo diretto durante la manutenzione.</li>
+<li>URL completo del Client Rocky raggiungibile dai destinatari, con <code>/</code> finale.</li>
+</ul>
+<p>Il backup sorgente è stato acquisito a servizi attivi: non si dichiara una
+transazione atomica fra i due database. Il suo timestamp è riportato nel manifest;
+gli aggiornamenti Replit successivi alle 15:49 non sono in questo ZIP.</p>
+<p>La procedura non installa servizi, non avvia Keycloak, non disabilita SELinux
+e non cambia porte, password DB, unità systemd o file di configurazione.</p>
+<h2 id="correzioni-precedenti-mantenute">Correzioni precedenti mantenute</h2>
+<p>Le configurazioni tecniche vengono lette <strong>dal Rocky attuale al momento del
+ripristino</strong>, non dal vecchio backup Rocky né da questo progetto:</p>
+<ul>
+<li>Conservazione dei record tecnici SQL engine e SMTP dell'istanza scelta:
+  URL, porta, percorso dell'engine e credenziali corretti rimangono quelli Rocky.</li>
+<li>Configurazione KIE per tenant/tipo: si mantengono tutti i campi tecnici Rocky,
+  credenziali, endpoint, indici e opzioni. Gli identificativi applicativi
+  sorgente restano conservati; duplicati o abbinamenti assenti bloccano la procedura.</li>
+<li>Conservazione di Business Central Rocky, assente nel backup Replit.</li>
+<li>Nessuna importazione di ruoli globali PostgreSQL, account tecnici Mongo,
+  password DB, chiavi JWT, file systemd, WAR o configurazioni del server.
+  Le correzioni SELinux e del provider locale WildFly/Business Central non
+  vengono sovrascritte. Non si disabilita SELinux.</li>
+<li>Il container KIE già distribuito e funzionante <strong>non viene eliminato,
+  sostituito o ridistribuito</strong>. La verifica controlla anche <code>sinergia.ApprovalProcess</code>,
+  non soltanto HTTP 200 o la presenza di un nome nel form.</li>
+</ul>
+<p>Non sono incluse build di Client/Admin o JAR dei microservizi. In particolare,
+la correzione recente del caricamento asincrono dei nodi nell'Admin Replit è
+una modifica frontend, non un dato: per averla su Rocky serve aggiornare la
+release UI, separatamente dal ripristino dei database. Gli accessi LAN e le
+configurazioni proxy/firewall Rocky restano invariati.</p>
+<h2 id="scaricare-estrarre-e-verificare">Scaricare, estrarre e verificare</h2>
+<p>Scaricare ZIP e file <code>.sha256</code> dal progetto e copiarli, per esempio con SFTP,
+in una directory privata sul server. Eseguire come operatore:</p>
+<pre><code class="language-bash">umask 077
+mkdir -p "$HOME/ripristino-sinergia"
+cd "$HOME/ripristino-sinergia"
+# Copiare qui sinergia-replit-rocky-db.zip e il relativo .sha256.
+sha256sum -c sinergia-replit-rocky-db.zip.sha256
+unzip sinergia-replit-rocky-db.zip
+cd sinergia-replit-rocky
+python3 bin/migrate-replit-rocky.py --check
+</code></pre>
+<p>Lo script controlla i checksum di <strong>tutti</strong> i file e rifiuta file aggiuntivi
+o mancanti. Non modificare i file estratti. I checksum rilevano corruzioni:
+non sostituiscono la provenienza attendibile dello ZIP.</p>
+<h2 id="eseguire-il-ripristino">Eseguire il ripristino</h2>
+<p>Chiudere gli accessi degli utenti e sospendere eventuali writer esterni.
+Individuare l'URL reale del Client tramite la configurazione del proxy/server;
+non usare <code>localhost</code>. Sostituire l'URL di esempio nel comando:</p>
+<pre><code class="language-bash">sudo python3 bin/migrate-replit-rocky.py \
+  --instance test \
+  --maintenance \
+  --confirm-replace test \
+  --ack-workflow-excluded \
+  --client-url 'https://CLIENT-REALE.example/sinergia/'
+</code></pre>
+<p><code>--confirm-replace</code> deve coincidere con il nome dell'istanza.
+<code>--ack-workflow-excluded</code> conferma che si è compreso il limite sulla
+persistenza workflow esterna. Non risolve né certifica tale limite.
+Il percorso pubblico dipende dal proxy Rocky: il comando non lo indovina.</p>
+<p>La procedura:</p>
+<ol>
+<li>Controlla pacchetto, configurazione e versione PostgreSQL; prende un lock
+   per impedire migrazioni concorrenti.</li>
+<li>Ferma solo i servizi dell'istanza scelta, inclusi KIE e Business Central;
+   PostgreSQL e Mongo restano attivi. Non avvia alcun servizio.</li>
+<li>Crea <code>/opt/sinergia-NOME/backups/pre-replit-IDENTIFICATIVO</code> con dump
+   SQL, dump BSON applicativi, configurazione, stato locale KIE/Business Central,
+   business-data, Maven e file XML/JSON di stato. Un backup incompleto blocca
+   la procedura prima della sostituzione.</li>
+<li>Prepara copie dei dump. Mantiene la configurazione tecnica dell'engine
+   e SMTP Rocky; SMTP viene comunque disattivato.</li>
+<li>Conserva l'intera configurazione tecnica KIE Rocky, abbinando tenant e tipo,
+   e gli indici/opzioni delle due collection tecniche.
+   Conserva Business Central Rocky, assente nei dati Replit. Rifiuta
+   configurazioni KIE mancanti o ambigue: non usa credenziali Replit come fallback.</li>
+<li>Importa PostgreSQL e Mongo in database temporanei; conserva tutti gli ID.
+   Sostituisce nei template il vecchio collegamento locale con <code>--client-url</code>.</li>
+<li>Riesporta il PostgreSQL corretto e ne prova un secondo ripristino.
+   Confronta contenuti, colonne/default, vincoli, indici e stato delle sequenze.
+   Mongo viene confrontato per contenuto BSON canonico, collection,
+   indici e opzioni, non soltanto per conteggio.</li>
+<li>Solo dopo i controlli cambia i database effettivi. Il precedente SQL rimane
+   anche come <code>sinergia_previous_IDENTIFICATIVO</code>. Mongo viene sostituito soltanto
+   per <code>master</code> e <code>SinergiaEngine</code>, mai <code>admin</code>, <code>local</code> o <code>config</code>.</li>
+<li>Ripete il confronto finale e lascia i servizi fermi.</li>
+</ol>
+<p>PostgreSQL e Mongo <strong>non possono effettuare un commit comune</strong>. Il file
+<code>recovery.json</code> registra le fasi. Un errore durante la sostituzione può lasciare
+i due database temporaneamente non allineati: non avviare i servizi; usare
+la procedura di ritorno sotto. Non eseguire ripetutamente il ripristino sopra
+uno stato parziale pensando che ripari automaticamente i dati.</p>
+<h2 id="avvio-controllato-e-collaudo">Avvio controllato e collaudo</h2>
+<p>Prima dell'avvio, verificare deployment e artefatti KIE necessari alle
+definizioni trasferite. Lo script mantiene lo stato KIE Rocky: non importa
+quello Replit e non dichiara presenti container che non ha controllato.
+Consultare i manuali di installazione/collaudo per gli artefatti mancanti.</p>
+<p>Il controllo e il recupero del precedente problema del container mancante
+sono ora inclusi. Dopo il ripristino dei database, avviare <strong>soltanto KIE e
+Business Central</strong> e verificare:</p>
+<pre><code class="language-bash">sudo systemctl start sinergia-test-kie.service sinergia-test-business-central.service
+sudo python3 bin/check-rocky-workflows.py --instance test
+</code></pre>
+<p>Lo script legge la configurazione KIE corrente dal Mongo Rocky, usa l'account
+Rocky senza mostrarlo e controlla catalogo, stato STARTED, coordinate Maven e
+definizioni dei processi richiesti dalle entità correnti. Un HTTP 200 con
+esito KIE FAILURE non è considerato successo. Nessuna istanza viene avviata.</p>
+<p><strong>Solo se il container standard è realmente assente</strong>, eseguire:</p>
+<pre><code class="language-bash">sudo python3 bin/check-rocky-workflows.py --instance test --deploy-missing
+</code></pre>
+<p>Questo installa il KJAR/POM incluso nel repository Maven locale dell'istanza e
+distribuisce <code>sinergia-workflows_1.0.0</code>, usando l'endpoint/credenziali Rocky.
+Non sostituisce un container esistente, non sovrascrive artefatti differenti
+con le stesse coordinate e non inventa deployment per altri processi custom.
+Se il container è FAILED, punta a un altro artefatto o non espone il processo
+atteso, lasciare i servizi applicativi fermi e correggere il deployment
+localmente. Dopo il controllo positivo avviare i microservizi e le UI.</p>
+<h3 id="kjar-100-locale-diverso-da-quello-incluso">KJAR 1.0.0 locale diverso da quello incluso</h3>
+<p>Il messaggio «Artefatto Rocky diverso» non autorizza a cancellare o sostituire
+il JAR/POM sul server. Un hash ZIP diverso può dipendere dalla compilazione:
+non dimostra né un errore né equivalenza del processo.</p>
+<p>Se il container è assente ma il server conserva un artefatto locale già
+preparato, usare esplicitamente quello Rocky:</p>
+<pre><code class="language-bash">sudo python3 bin/check-rocky-workflows.py \
+  --instance test \
+  --deploy-missing \
+  --use-existing-artifact
+</code></pre>
+<p>Il controllo legge soltanto JAR/POM locali e verifica le coordinate Maven,
+il modulo KIE e gli identificativi BPMN richiesti dai dati. Solo dopo questi
+controlli richiede il deployment del container assente; quindi verifica
+STARTED e le definizioni reali attraverso KIE. Non certifica equivalenza
+semantica fra i BPMN Rocky e Replit e non invia richieste API di avvio istanze.
+Il deployment può attivare eventuali timer o avvii automatici definiti nel BPMN
+locale: usare questa opzione solo se si intende riattivare quel workflow Rocky.
+Non cambia JAR/POM,
+credenziali o database e non sostituisce container esistenti.
+Se l'artefatto non supera i controlli, il deployment non viene tentato:
+lasciare i servizi applicativi fermi. Non serve ripetere il ripristino DB.</p>
+<p>Nel backup preventivo, <code>recovery.json</code> elenca i servizi precedentemente attivi.
+Riaprire prima KIE/Business Central solo se necessari e controllarne i log:</p>
+<pre><code class="language-bash">sudo systemctl start sinergia-test-kie.service sinergia-test-business-central.service
+sudo journalctl -u sinergia-test-kie.service -n 80 --no-pager
+sudo systemctl start sinergia-test-log-manager.service
+sudo systemctl start sinergia-test-communicator.service \
+  sinergia-test-sinergia-user-manager.service \
+  sinergia-test-sinergia-configurator.service \
+  sinergia-test-sinergia-entity.service
+sudo systemctl start sinergia-test-sinergia-engine.service
+sudo systemctl start sinergia-test-sinergia-core.service \
+  sinergia-test-sinergia-client.service sinergia-test-sinergia-api.service
+sudo systemctl start sinergia-test-admin-ui.service sinergia-test-client-ui.service
+</code></pre>
+<p>Avviare soltanto i servizi previsti nell'istanza. Questi comandi assumono
+il nome <code>test</code>: cambiarlo in tutti i nomi se diverso.
+Aspettare la disponibilità dei servizi, non solo l'esito di <code>systemctl start</code>.
+Su un clone bloccare anche le altre integrazioni reali esterne.</p>
+<p>Verificare login Admin/Client con le credenziali <strong>applicative Replit</strong>, utenti,
+gruppi, profili, ruoli, permessi consentiti e negati, entità pubblicate e bozze,
+form e sincronizzazione Client. Creare/modificare un record di prova, controllare
+i link nei template e l'avvio di un workflow con il corretto container KIE.
+Verificare allegati se presenti. Ripetere dopo un riavvio.
+Chiavi JWT Rocky conservate possono invalidare sessioni Replit: fare un login nuovo.</p>
+<p>La configurazione SMTP è preservata ma <code>flg_att='0'</code>. Riabilitarla nella
+configurazione applicativa solo dopo aver verificato destinatari, account e invii.
+Non cancellare il backup preventivo o il database precedente prima del collaudo.</p>
+<h2 id="ritorno-ai-database-precedenti">Ritorno ai database precedenti</h2>
+<p>Se un controllo fallisce, tenere chiusi gli accessi. Non perdere nuove scritture:
+questa procedura è pensata prima di ammettere gli utenti dopo la migrazione.
+Individuare il percorso stampato dal primo ripristino, non usare automaticamente
+il backup più recente creato da una ripetizione fallita.</p>
+<pre><code class="language-bash">sudo python3 bin/migrate-replit-rocky.py \
+  --instance test \
+  --maintenance \
+  --confirm-replace test \
+  --ack-workflow-excluded \
+  --rollback /opt/sinergia-test/backups/pre-replit-IDENTIFICATIVO-ORIGINALE
+</code></pre>
+<p>Il ritorno verifica i checksum del backup originale, salva preventivamente
+anche lo stato corrente e usa database temporanei per controllare il ripristino.
+Ripristina le configurazioni SQL/Mongo originali, incluso lo stato SMTP originale.
+Lascia i servizi fermi.</p>
+<p>La migrazione non modifica filesystem KIE, repository Business Central o file
+di configurazione. Il comando opzionale <code>check-rocky-workflows.py --deploy-missing</code>
+può invece aggiungere il KJAR nel repository Maven e il deployment nello stato
+KIE: annotare se è stato usato. Il ritorno sopra ripristina soltanto i database. Se dopo
+l'avvio sono cambiati anche quei file o lo stato KIE, il ritorno DB non basta:
+mantenere tutti i servizi fermi e ripristinare anche <code>config</code> e <code>state</code> dal
+backup originale con una procedura amministrativa dedicata, verificando
+proprietari, etichette SELinux e coerenza dello stato. Non copiare quei file
+sopra processi attivi e non usare un backup live come certificazione.</p>
+<h2 id="limiti-della-verifica">Limiti della verifica</h2>
+<p>Il pacchetto è controllato su Replit tramite ricomposizione del backup verificato e ripristino isolato dei
+database. La prova Mongo è stata eseguita su MongoDB 7 di Replit; la destinazione
+prevista è MongoDB 8 Rocky e il suo confronto viene eseguito dalla procedura
+durante il ripristino. Tale prova non sostituisce il collaudo su Rocky, i controlli di release,
+proxy, SELinux, login e workflow. Non si promette un ripristino “senza problemi”
+in un ambiente non collaudato. Una copia identica dei dati non prova che KIE
+abbia tutti i processi né che un account SMTP sia ancora valido.</p></article>
+<footer><a href="index.html">Indice del wiki</a> · Nessun servizio applicativo necessario per consultare questi documenti.</footer>
+</main></div>
+</body></html>

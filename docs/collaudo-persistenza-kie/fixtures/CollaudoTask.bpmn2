@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Collaudo persistenza KIE: un task utente che resta aperto attraverso il riavvio. -->
+<bpmn2:definitions xmlns:bpmn2="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                   xmlns:drools="http://www.jboss.org/drools"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   id="_collaudo-task-defs" targetNamespace="http://www.omg.org/bpmn20">
+  <bpmn2:itemDefinition id="_responsabileItem" structureRef="String"/>
+  <bpmn2:itemDefinition id="__verifica_TaskNameInputXItem" structureRef="Object"/>
+  <bpmn2:process id="sinergia.CollaudoTask" drools:packageName="it.csa.sinergia.prova"
+                 drools:version="1.0" name="CollaudoTask" isExecutable="true">
+    <bpmn2:property id="responsabile" itemSubjectRef="_responsabileItem"/>
+    <bpmn2:startEvent id="_start" name="Inizio">
+      <bpmn2:outgoing>_f1</bpmn2:outgoing>
+    </bpmn2:startEvent>
+    <bpmn2:userTask id="_verifica" name="Verifica">
+      <bpmn2:incoming>_f1</bpmn2:incoming>
+      <bpmn2:outgoing>_f2</bpmn2:outgoing>
+      <bpmn2:ioSpecification>
+        <bpmn2:dataInput id="_verifica_TaskNameInputX" itemSubjectRef="__verifica_TaskNameInputXItem" name="TaskName"/>
+        <bpmn2:inputSet>
+          <bpmn2:dataInputRefs>_verifica_TaskNameInputX</bpmn2:dataInputRefs>
+        </bpmn2:inputSet>
+        <bpmn2:outputSet/>
+      </bpmn2:ioSpecification>
+      <bpmn2:dataInputAssociation>
+        <bpmn2:targetRef>_verifica_TaskNameInputX</bpmn2:targetRef>
+        <bpmn2:assignment>
+          <bpmn2:from xsi:type="bpmn2:tFormalExpression">Verifica</bpmn2:from>
+          <bpmn2:to xsi:type="bpmn2:tFormalExpression">_verifica_TaskNameInputX</bpmn2:to>
+        </bpmn2:assignment>
+      </bpmn2:dataInputAssociation>
+      <bpmn2:potentialOwner>
+        <bpmn2:resourceAssignmentExpression>
+          <bpmn2:formalExpression>#{responsabile}</bpmn2:formalExpression>
+        </bpmn2:resourceAssignmentExpression>
+      </bpmn2:potentialOwner>
+    </bpmn2:userTask>
+    <bpmn2:endEvent id="_end" name="Fine">
+      <bpmn2:incoming>_f2</bpmn2:incoming>
+    </bpmn2:endEvent>
+    <bpmn2:sequenceFlow id="_f1" sourceRef="_start" targetRef="_verifica"/>
+    <bpmn2:sequenceFlow id="_f2" sourceRef="_verifica" targetRef="_end"/>
+  </bpmn2:process>
+</bpmn2:definitions>

@@ -1,0 +1,1 @@
+[{"_id":{"$oid":"6a82b3a3fbcda5ad0c13ab33"},"tenantId":"master","password":"admin1!","type":"BUSINESS_CENTRAL","url":"http://localhost:8081","username":"admin"}]

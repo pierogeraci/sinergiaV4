@@ -1,0 +1,155 @@
+<!-- Header aligned with the filters panel -->
+<div class="sinergia-folder-tree__header d-flex justify-content-between align-items-center border-bottom py-1 position-relative">
+  <h2 class="zs-font-size--16 zs-font-weight--500 zs-letter-spacing--025 zs-line-height--1_5 mb-0 mx-2">
+    {{ 'sinergia-folder-tree.title' | translate }}
+  </h2>
+  <button role="button" type="button" mat-icon-button
+          attr.aria-label="{{'sinergia-folder-tree.close' | translate}}"
+          (click)="closeSideNav()">
+    <mat-icon>close</mat-icon>
+  </button>
+</div>
+
+<div class="sinergia-folder-tree__content zs-scrollbar">
+
+  <!-- root level: no folder selected, the list shows every item of the entity -->
+  <div class="sinergia-folder-tree__node sinergia-folder-tree__root"
+       [class.sinergia-folder-tree__node--selected]="!selectedNode">
+    <span class="sinergia-folder-tree__node-spacer"></span>
+    <button type="button" class="sinergia-folder-tree__select"
+            [attr.aria-current]="!selectedNode ? 'true' : null"
+            [attr.aria-label]="'sinergia-folder-tree.show-all' | translate:{entity: rootLabel()}"
+            [title]="'sinergia-folder-tree.show-all' | translate:{entity: rootLabel()}"
+            (click)="selectNode(null)">
+      <mat-icon aria-hidden="true">home</mat-icon>
+      <span class="sinergia-folder-tree__node-label">{{ rootLabel() || ('sinergia-folder-tree.root' | translate) }}</span>
+    </button>
+
+    <button *ngIf="rootCreationOptions.length" type="button" mat-icon-button class="sinergia-folder-tree__create"
+            [matMenuTriggerFor]="rootCreateMenu"
+            [matTooltip]="'sinergia-folder-tree.create-in' | translate:{name: rootLabel()}"
+            [attr.aria-label]="'sinergia-folder-tree.create-in' | translate:{name: rootLabel()}">
+      <mat-icon>add</mat-icon>
+    </button>
+    <mat-menu #rootCreateMenu="matMenu" class="sinergia-folder-tree-create-menu">
+      <button mat-menu-item *ngFor="let option of rootCreationOptions" (click)="createNew(option, null)">
+        <mat-icon>{{ option.sinergiaFolder ? 'create_new_folder' : 'note_add' }}</mat-icon>
+        <span>{{ optionLabel(option) }}</span>
+      </button>
+    </mat-menu>
+  </div>
+
+  <mat-tree [dataSource]="treeDataSource" [treeControl]="treeControl">
+
+    <!-- folder without sub-folders -->
+    <mat-tree-node *matTreeNodeDef="let node">
+      <div class="sinergia-folder-tree__node"
+           [class.sinergia-folder-tree__node--selected]="selectedNode?.id === node.id">
+        <span class="sinergia-folder-tree__node-spacer"></span>
+        <button type="button" class="sinergia-folder-tree__select"
+                [attr.aria-current]="selectedNode?.id === node.id ? 'true' : null"
+                [title]="node.title" (click)="selectNode(node)">
+          <mat-icon aria-hidden="true">{{ selectedNode?.id === node.id ? 'folder_open' : 'folder' }}</mat-icon>
+          <span class="sinergia-folder-tree__node-label">{{ node.title }}</span>
+        </button>
+
+        <button type="button" mat-icon-button class="sinergia-folder-tree__create"
+                [matMenuTriggerFor]="leafCreateMenu"
+                [matTooltip]="'sinergia-folder-tree.create-in' | translate:{name: node.title}"
+                [attr.aria-label]="'sinergia-folder-tree.create-in' | translate:{name: node.title}"
+                (click)="loadNodeCreationOptions(node)">
+          <mat-icon>add</mat-icon>
+        </button>
+        <mat-menu #leafCreateMenu="matMenu" class="sinergia-folder-tree-create-menu">
+          <button mat-menu-item *ngIf="node.creationOptionsLoading" disabled>
+            <span>{{ 'sinergia-folder-tree.loading' | translate }}</span>
+          </button>
+          <button mat-menu-item
+                  *ngIf="!node.creationOptionsLoading && node.creationOptions && node.creationOptions.length === 0"
+                  disabled>
+            <span>{{ 'sinergia-folder-tree.no-creation-options' | translate }}</span>
+          </button>
+          <button mat-menu-item *ngFor="let option of node.creationOptions" (click)="createNew(option, node.id)">
+            <mat-icon>{{ option.sinergiaFolder ? 'create_new_folder' : 'note_add' }}</mat-icon>
+            <span>{{ optionLabel(option) }}</span>
+          </button>
+        </mat-menu>
+      </div>
+    </mat-tree-node>
+
+    <!-- expandable folder -->
+    <mat-nested-tree-node *matTreeNodeDef="let node; when: hasChild">
+      <div class="sinergia-folder-tree__node"
+           [class.sinergia-folder-tree__node--selected]="selectedNode?.id === node.id">
+        <button type="button" mat-icon-button class="sinergia-folder-tree__toggle"
+                [attr.aria-label]="((treeControl.isExpanded(node) ? 'sinergia-folder-tree.collapse' : 'sinergia-folder-tree.expand') | translate) + ' ' + node.title"
+                [attr.aria-expanded]="treeControl.isExpanded(node)"
+                (click)="toggleNode(node)">
+          <mat-icon>{{ treeControl.isExpanded(node) ? 'expand_more' : 'chevron_right' }}</mat-icon>
+        </button>
+        <button type="button" class="sinergia-folder-tree__select"
+                [attr.aria-current]="selectedNode?.id === node.id ? 'true' : null"
+                [title]="node.title" (click)="selectAndExpandNode(node)">
+          <mat-icon aria-hidden="true">{{ selectedNode?.id === node.id ? 'folder_open' : 'folder' }}</mat-icon>
+          <span class="sinergia-folder-tree__node-label">{{ node.title }}</span>
+        </button>
+
+        <mat-spinner *ngIf="node.loading" [diameter]="16" class="me-2"></mat-spinner>
+
+        <button type="button" mat-icon-button class="sinergia-folder-tree__create"
+                [matMenuTriggerFor]="nodeCreateMenu"
+                [matTooltip]="'sinergia-folder-tree.create-in' | translate:{name: node.title}"
+                [attr.aria-label]="'sinergia-folder-tree.create-in' | translate:{name: node.title}"
+                (click)="loadNodeCreationOptions(node)">
+          <mat-icon>add</mat-icon>
+        </button>
+        <mat-menu #nodeCreateMenu="matMenu" class="sinergia-folder-tree-create-menu">
+          <button mat-menu-item *ngIf="node.creationOptionsLoading" disabled>
+            <span>{{ 'sinergia-folder-tree.loading' | translate }}</span>
+          </button>
+          <button mat-menu-item
+                  *ngIf="!node.creationOptionsLoading && node.creationOptions && node.creationOptions.length === 0"
+                  disabled>
+            <span>{{ 'sinergia-folder-tree.no-creation-options' | translate }}</span>
+          </button>
+          <button mat-menu-item *ngFor="let option of node.creationOptions" (click)="createNew(option, node.id)">
+            <mat-icon>{{ option.sinergiaFolder ? 'create_new_folder' : 'note_add' }}</mat-icon>
+            <span>{{ optionLabel(option) }}</span>
+          </button>
+        </mat-menu>
+      </div>
+      <div *ngIf="treeControl.isExpanded(node)" class="sinergia-folder-tree__children">
+        <ng-container matTreeNodeOutlet></ng-container>
+        <div *ngIf="node.loadError" class="sinergia-folder-tree__feedback" role="alert">
+          {{ 'sinergia-folder-tree.load-error' | translate }}
+          <button type="button" mat-button (click)="onNodeToggle(node)">
+            {{ 'sinergia-folder-tree.retry' | translate }}
+          </button>
+        </div>
+      </div>
+    </mat-nested-tree-node>
+  </mat-tree>
+
+  <div *ngIf="treeLoading" class="sinergia-folder-tree__feedback" role="status">
+    <mat-spinner [diameter]="18"></mat-spinner>
+    {{ 'sinergia-folder-tree.loading' | translate }}
+  </div>
+
+  <div *ngIf="rootsLoadError" class="sinergia-folder-tree__feedback" role="alert">
+    {{ 'sinergia-folder-tree.load-error' | translate }}
+    <button type="button" mat-button (click)="loadRoots()">
+      {{ 'sinergia-folder-tree.retry' | translate }}
+    </button>
+  </div>
+
+  <div *ngIf="!treeLoading && !rootsLoadError && treeDataSource.data?.length === 0" class="px-3 py-2">
+    {{ 'sinergia-folder-tree.empty' | translate }}
+    <div *ngIf="rootCreationOptions.length" class="mt-2">
+      <button type="button" mat-stroked-button
+              (click)="createNew(rootCreationOptions[0], null)">
+        <mat-icon>create_new_folder</mat-icon>
+        {{ 'sinergia-folder-tree.create' | translate }} {{ optionLabel(rootCreationOptions[0]) }}
+      </button>
+    </div>
+  </div>
+</div>

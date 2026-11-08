@@ -1,0 +1,148 @@
+- [auth-mode-local](auth-mode-local.md) — JWT locale senza Keycloak: pattern @Conditional, raw-type cast, Map<?,?>, guard Angular, chiavi RSA.
+- [Libreria condivisa ricostruita](zoon-utils-stub.md) — stub locale, non sorgente originale privato; installare sinergia-utils prima dei consumatori.
+- [Zoon microservizi porte e stato](zoon-services-ports.md) — mappa completa di porte, JAR e dipendenze inter-servizio.
+- [zoon-engine infra setup](zoon-engine-infra.md) — JDK24, MongoDB RS (directConnection), KIE Server (standalone-full.xml), JbpmConfig @Lazy.
+- [Pacchetto installazione locale](local-install-package.md) — seed admin collaudato su DB pulito: colonne reali usd_utn/pwd_hash, hash Test1234! verificato, dump senza migrazioni V2.
+- [Admin UI e2e browser testing](admin-ui-e2e.md) — CORS_URL con :5000, catalogo contents = entità zoonDoc (seed Mongo), no mutazioni manuali Mongo (500 su PUT), fix NG0100.
+- [Replit infra bootstrap](replit-infra-bootstrap.md) — runtime esplicito; niente restore legacy. Recupero autorizzato una tantum, servizi bloccati fino al successo di entrambi i DB.
+- [WildFly KIE user su Replit](wildfly-kie-user.md) — add-user.sh non funziona con JDK 24; scrivere direttamente in application-users.properties con hash MD5.
+- [npm firewall workarounds](npm-firewall-workarounds.md) — pacchetti bloccati (403 CVE): vendor tgz + overrides con path assoluto; mirror Maven per repo.spring.io.
+- [Client UI su Replit](client-ui-replit.md) — ng serve :4200 dentro lo script infrastructure (limite 10 workflow), proxy /zoon-client→8083, tabella user_login da creare a mano.
+- [Angular basePath slash](angular-basepath-fix.md) — INTERNAL_SERVER_ERROR locale: BASE_PATH_BE senza / finale rompe gli URL; EnvironmentService normalizza ora il valore.
+- [Copertura Client UI](clientui-coverage.md) — test curl sintetici danno falsi negativi (header/DTO); gap reali: GET items/rules 404, search Angular TypeError, histories/paged crash JDK, restore collaudato.
+- [Keycloak dual-mode](keycloak-dual-mode.md) — KC26 admin-cli=token lightweight senza claim custom; client zoon-app+mapper, script idempotente, REALM_KEYCLOAK vince sull'hostname.
+- [MongoDB seed post-reset](mongo-seed-post-reset.md) — ricetta completa per client login dopo reset: ZoonApplicationRoleModel→GroupCollection→RoleCollection→ProfileCollection→UserCollection (profileList embedded, searchable:true).
+- [Engine ACE null principal NPE](engine-ace-null-principal.md) — checkPrincipalType() NPE su getPrincipal() null per EVERYONE ACE; guard aggiunto + null-check entityPolicies in ItemService.
+- [Engine search entityList NPE fix](engine-search-entitylist-fix.md) — entityList null in search/paged: fix con @RequestParam collectionName in ItemController; items/rules 404 è falso positivo (gestito dal frontend).
+- [HttpHeaders undefined guard](httpheaders-undefined-guard.md) — tutti i loop Object.entries→headers.append devono usare value == null (non === null); servizi item-detail non ancora fixati.
+- [Visualizzazione datetime](datetime-display.md) — i campi datetime devono mostrare data e ora anche con pattern configurato solo per l’orario.
+- [entity-creatable flg_cre](entity-creatable-flg-cre.md) — isCreatable() sovrascrive flg_cre in memoria se containerId è vuoto; fix guard + sync engine→PostgreSQL via evento.
+- [sync-engine-to-entity](sync-engine-to-entity.md) — sync PUT /sync/entity/: 3 bug (URL context path, mapEntity JCR 500, frameworkServerConfig null); fix try-catch + idOrg=1L fallback.
+- [salva-action-engine-fix](salva-action-engine-fix.md) — SALVA action: usare path built-in (skip regola), guard su getTaskSummary/getWorkflowTaskId null per item nuovi.
+- [mdc-css-migration](mdc-css-migration.md) — MDC: classi CSS rinominate; ai menu overlay si assegna la classe con `class`, non con l'attributo `panelClass`.
+- [entity-sync-manual-trigger](entity-sync-manual-trigger.md) — dopo code fix a SyncServiceImpl: ritriggerare con PUT /zoon-entity/sync/entity/ (no auth); conferma da log "creati fieldset 'Dettagli'".
+- [item-getbyid-engine-fix](item-getbyid-engine-fix.md) — entità Documento 404: endpoint GET /ws-impl/entitiesCustom/{itemId} mancante in engine; aggiunto + entity fix collectionName + try-catch log.
+- [entity-sync-startup-runner](entity-sync-startup-runner.md) — ApplicationReadyEvent in zoon-engine ri-sincronizza automaticamente tutte le entità MongoDB verso zoon-entity al riavvio (no più curl manuale).
+- [log-manager Gson HttpServletRequest cascade](log-manager-gson-httprequest.md) — LogAspect gson.toJson(args) su HttpServletRequest scatena cascata InaccessibleObjectException su Java 19; fix: filtrare ServletRequest/Response dagli args.
+- [Snapshot autorizzativi annidati](action-label-policy-ace-jobs.md) — policy/job scelgono l’accesso, ma campi e label vanno risolti dalle definizioni correnti; se mancanti, negare.
+- [Item action label stale in ItemDocument](item-action-label-stale.md) — le azioni con label sono serializzate nell'ItemDocument; ItemService.search() ora ricalcola sempre i label dalla definizione corrente dell'entità via overrideActionsFromLatestEntity().
+- [Janino rule execution](janino-rule-execution.md) — regole eseguite via loadClass(rule.getName()); alias data.itemId/jcrUUID sempre riallineati all'ObjectId, mai fallback su jcrUUID stale.
+- [Ricerca free-text tabella](general-search-filter-table.md) — generalEntity→zoonGeneralSearch; mapper legacy AND∪OR intoccabile, usare OR_GROUPED per gruppi in AND.
+- [Filtri ricerca globale: workflow_ended, TAG, ASSET](search-filter-workflow-tag-asset.md) — toSearchFilter() in zoon-widget-entity-http.service.ts: workflow_ended→taskSummary.status IN/NIN; TAG/ASSET→zoonGeneralSearch.
+- [KIE tenant esplicito](kie-container-tenantid-mismatch.md) — nella nuova installazione niente fallback sul tenant tecnico: configurazioni per il tenant reale, altrimenti negare.
+- [Esiti semantici KIE REST](kie-rest-semantic-status.md) — un container assente può dare HTTP 200/FAILURE; usare il catalogo e verificare deploy e istanza reale.
+- [Tenant nei weak reference](weak-reference-tenant.md) — nelle note e nei riferimenti Mongo il tenant va propagato esplicitamente, mai sostituito dall’ID dell’item.
+- [Visualizzazione minima dei riferimenti](weakreference-display-policy.md) — senza colonne lookup, mostrare la rappresentazione del riferimento senza attivare altri campi della destinazione.
+- [Ricerca dei riferimenti](weakreference-search-contract.md) — gruppi Client preservati; configurazione e destinatari sempre obbligatori, senza alterare la ricerca legacy.
+- [Note e allegati tecnici](technical-notes-attachments.md) — in reset locale, salvarli senza workflow e collegarli al Documento; file binari in GridFS.
+- [Riferimenti a configurazioni versionate](versioned-configuration-routes.md) — una rotta Admin può conservare ID storici; risolvere entità e layout correnti prima di scrivere.
+- [Pannello asset embedded](asset-embedded-panel.md) — la config dell'entità asset non arriva con i widget; item senza asset non hanno la voce in zoonFileAsset; upload automatico.
+- [Embedded asset fixes](embedded-asset-fixes.md) — 4 bug root: getAssets() chiave hardcoded, SALVA non committa modifyForServer, permessi campo-livello non iniettati, jcrUUID null su asset pending.
+- [Configurazione colonne Asset](asset-table-config-resolution.md) — il tab Asset deve risolvere la config dell'entità contenuta reale, non il flag `zoonDoc` del Documento padre.
+- [Asset embedded no-policy fallback](asset-no-policy-fallback.md) — documentoAsset ha 0 policy; injectContentEntityFieldPermissions ora usa entity.properties come fallback → documenta il motivo del fallback.
+- [Cascata content→entity](content-entity-cascade.md) — aggiornamenti in place senza cascata inversa; propagare solo alle versioni correnti e ritirare le relazioni superate.
+- [PostgreSQL locale su Replit](local-postgresql-recovery.md) — il modulo espone solo i binari: avvio persistente, socket in /tmp e restore via TCP devono essere gestiti dall’infrastruttura.
+- [Backup e ambienti](backup-runtime-config.md) — helper legacy non adatti al runtime nuovo; verificare nomi DB, stato KIE e configurazioni prima del restore.
+- [Contratto errori di login](login-error-contract.md) — il 401 del login può essere uno stack trace o un corpo vuoto: normalizzare sempre codice e messaggio; l'interceptor deve ignorarlo.
+- [Messaggi errore fra microservizi](error-message-nesting-microservices.md) — ogni hop reincapsula il corpo come stringa in `message`: l'Angular riceve JSON annidato e non mostra nulla.
+- [Validazione item fail-closed](item-validation-fail-closed.md) — l'entità va risolta dal documento persistito, mai dal payload; entità non risolvibile = scrittura bloccata.
+- [Versionamento asset embedded](asset-versioning-embedded.md) — asset GridFS legacy embedded possono non avere metadata.itemId: il versionamento deve risolverli anche per ObjectId.
+- [Regola che sostituisce il salvataggio](save-rule-substitution.md) — la regola dell'entità salva al posto del built-in; logica condivisa, nessun fallback, campo riusato.
+- [tenantId assente sull'entità](entity-tenantid-not-populated.md) — il servizio non popola il tenant sul dominio: propagarlo sempre dal contesto della richiesta.
+- [Titolo item calcolo e persistenza](item-title-never-persisted.md) — titolo derivato ma persistito: ricalcolarlo sempre in scrittura, chi vince fra regola e proprietà, bonifiche all'avvio.
+- [Limite processi container](replit-pid-ceiling.md) — pids.max ~1024: con tutto avviato non parte una nuova JVM; l'errore mente parlando di memoria.
+- [Regola invocata dal client](client-invoked-rule-parameters.md) — l'endpoint regole esegue per nome con parametri del chiamante: canale per regole a fasi senza toccare i 4 microservizi.
+- [Template che svuota UI non correlate](angular-cd-abort-blank-ui.md) — un'eccezione di template ferma il change detection: dialoghi vuoti con dati corretti; liste vuote sono "vere".
+- [Ciclo di import spec Angular](angular-spec-import-cycle.md) — errore TDZ nelle spec che importano file profondi: mettere zoon.module come primo import.
+- [Spec Angular e bootstrap](admin-ui-spec-bootstrap.md) — bootstrap implicito nei test dei front-end; --include non isola la compilazione TypeScript delle spec.
+- [Campi di configurazione morti](dead-configuration-fields.md) — campo in Admin UI salvato ma mai messo nel DTO: cercarlo prima di costruire aggiramenti; attivarlo cambia i dati esistenti.
+- [Chiavi delle tendine](available-option-keys.md) — preservare i valori letterali legacy; estrarre codici dalle etichette richiede una migrazione concordata.
+- [Preferiti server-owned](favorites-server-owned.md) — lista per-profilo persistita, flag scalare esposto: ogni save generico deve ripristinare il valore persistito o cancella i preferiti altrui.
+- [Permessi virtuali (tag)](virtual-permissions-tag.md) — nomi che il Client cerca ma non sono componenti: flag sul permesso, risolti dopo Policy/ACE e applicati anche in scrittura.
+- [Versione entità ritirata](retired-entity-version-resolution.md) — l'id definizione salvato sull'item può non risolvere: ricadere sul nome, lista vuota invece di 404; lookup che lanciano vanificano i null-guard.
+- [Catena notifiche interne](notification-chain-contract.md) — il nome del campo item è il contratto fra i tre hop; header sensibili mai come parametri dei controller (aspect di log).
+- [Contratto titolo nei log](log-title-contract.md) — risolvere il titolo dall’item prima della serializzazione e usare JSON null, mai la stringa sentinel `"null"`.
+- [Contratto header impliciti](implicit-request-header-contract.md) — `@RequestHeader()` senza nome: l'header atteso è il nome del parametro Java; se manca esce 500, non 400.
+- [Tag come risorsa tecnica](tag-as-item-entity.md) — il tag non richiede ZoonEntity "tag"; zoonTag sul dominio abilita la capability; tagAddable/tagRemovable rimossi dal form permessi.
+- [Seed entità tag](tag-entity-seed.md) — OBSOLETO dopo il refactoring tag-come-risorsa-tecnica; seed-tag-entity.js va rimosso dall'infrastruttura.
+- [mapTagResponse ObjectId hex](map-tag-response-hex.md) — mapTagResponse deve usare toHexString() su tag.getId(); senza, Angular riceve un oggetto e l'header tagId è undefined.
+- [Risorse interne senza workflow](tag-associate-fix.md) — "errore ma il dato c'è dopo il refresh": creazione generica che salva e poi apre un workflow inesistente; ogni retry lascia un orfano.
+- [Storage item e gerarchia](item-hierarchy-storage-model.md) — containerId non è un padre (è KIE), item non versionati, collection per entità, ACE post-filtro rompe count e regole di integrità.
+- [Creazione con padre esplicito (Fase 4 gerarchia)](hierarchy-create-with-parent.md) — zoonAncestors mai dal client, ammissibilità via contents byReference, nessuna entità reale ha ancora questo content configurato.
+- [Spostamento gerarchia e riparazione (Fase 5)](hierarchy-move-repair.md) — validazione totale prima di scrivere, prefisso discendenti sostituito via search raw, schema reale ZoonContentDocument per testare byReference.
+- [Cancellazione e integrità gerarchia (Fase 6)](hierarchy-delete-integrity.md) — blocco su ZoonSDKService.deleteItem* (non solo su un endpoint nuovo), cascade come API separata, check senza filtro ACE.
+- [Autorizzazioni e visibilità nell'albero (Fase 7)](hierarchy-ace-visibility.md) — children/subtree/breadcrumb ereditano l'ACE standard per-item, nessun canale autorizzativo su zoonAncestors, breadcrumb parziale by design.
+- [Cartelle: lista standard + pannello albero](hierarchy-folder-list-panel.md) — filtro virtuale sul padre fail-closed; vincolo di ambito AND_MANDATORY, mai AND (il mapper unisce AND∪OR).
+- [Tab Client e catalogo ricerca](client-tab-publication.md) — tab e ricerca usano ambiti distinti; entrambi richiedono pubblicazione e ACE, ma solo la ricerca richiede `searchable`.
+- [Creazione in gerarchia (Fase 8): endpoint e test diretto](hierarchy-create-in-folder.md) — creationOptions fail-closed, parentId propagato via header su tutta la catena new-item, e come bypassare l'UI (login/recaptcha) per testare via curl.
+- [Liste facoltative nei permessi](optional-permission-lists.md) — permessi persistiti possono omettere addable/removable; aggiornare contenuti senza dereferenziare liste nulle.
+- [Nomi dei contenuti nei permessi](content-permission-display-names.md) — il contenuto può essere multiplo ma sparire dal menu se il riferimento ha name nullo.
+- [Nomi dei riferimenti ai contenuti](content-reference-persisted-before-enrichment.md) — arricchire prima del save e preservare i metadati durante la cascata di versionamento; gli storici richiedono lookup per ID.
+- [ObjectId BSON via JSON](objectid-json-boundaries.md) — Jackson può ridurre l'ObjectId a timestamp/data; ai confini HTTP e CloudEvent usare sempre l'hex completo.
+- [Etichette catalogo vs configurazione](catalog-vs-config-labels.md) — catalogo=plurale, config=singolare; titolo lista=plurale dal sync; cache di sessione nei lookup.
+- [Stili dell'albero Angular](angular-tree-style-delivery.md) — JS compilato non basta: controllare CSS servito e schermata autenticata se l'albero sembra non stilizzato.
+- [APP_ID rompe gli stili dei componenti](app-id-breaks-component-styles.md) — APP_ID con `.`/`:` genera selettori di attributo invalidi: il browser scarta tutti i CSS con incapsulamento emulato.
+- [Ispezione headless Client UI](client-ui-headless-inspection.md) — iniettare il JWT in sessionStorage per saltare il login, poi misurare la catena di altezze invece di aggiungere CSS a tentativi.
+- [Selettore host senza incapsulamento](angular-host-no-encapsulation.md) — con ViewEncapsulation.None, `:host` può restare letterale nel CSS e non selezionare il drawer.
+- [Figli asincroni nell'albero CDK](angular-cdk-nested-tree-lazy.md) — i nodi annidati CDK non vedono un array figli assegnato dopo il caricamento; serve un flusso per nodo.
+- [Avvio workflow Maven](maven-workflow-readiness.md) — un restart riuscito può precedere l'apertura della porta Java; attendere anche la fine della sincronizzazione di avvio.
+- [Classificazione lista asset](asset-list-entity-classification.md) — solo entità con flag documento/asset; classificare riga per riga e con lookup indipendente dallo stato di pubblicazione.
+- [Azioni: built-in o regola](action-builtin-vs-rule.md) — Salva/Elimina senza regola eseguono il built-in, Custom la esige; cancellazione a cascata: ordine, note multi-parent, pulizia parziale = errore.
+- [Pannello Filtri per liste a cartelle](folder-filter-field-aggregation.md) — colonne filtrabili derivate dal contenuto reale (search+zoonParentSearch), mai da `contents`/permessi; invalidare i filtri custom fuori scope al cambio cartella.
+- [Contratto rinomina Sinergia/CSA](approved-sinergia-rename-contract.md) — nomi canonici approvati per la nuova installazione; rileggere il documento prima di implementare.
+- [Prima installazione PostgreSQL](postgresql-first-install.md) — SQL autorevole, niente DDL automatico all'avvio; seed widget dalle organizzazioni, non dalle entità già presenti.
+- [Aggiornamenti parziali Mongo](mongo-partial-null-updates.md) — null omesso conserva il valore precedente; normalizzare la collection in scrittura come in lettura e verificare rileggendo.
+- [Documentazione centralizzata](documentation-location.md) — contenuti in sinergia-wiki; nei moduli solo README di rinvio.
+- [Engine e cataloghi](engine-endpoint-and-catalog-identity.md) — URL esplicito per ambiente, identità engine per cataloghi e preferenze; UI statica da ricostruire prima del browser.
+- [Processi orfani dei workflow](orphan-workflow-processes.md) — porte occupate dopo la ripresa: correlare PID e workflow; server UI distinti solo dalla porta in env.
+- [Navigazione Admin](admin-navigation-boundaries.md) — accessi diretti a ruoli applicativi e utenti; le loro liste non mostrano il menu dell'organigramma.
+- [Favicon dei front-end](frontend-favicon-source.md) — usare in entrambi i front-end l'asset `assets/ico/sinergia-icon.ico`, come richiesto dall'utente.
+- [Welcome login Client](client-login-welcome-art.md) — sfondo illustrato e scritta PNG devono apparire nella login, inclusi nella build anche su mobile.
+- [UI della preview](default-preview-ui.md) — preview Documentale; Client originale spento anche nell'avvio generale, Admin accessibile separatamente.
+- [Ruolo dell’API esterna](external-api-role.md) — sinergia-api è destinato all’interfaccia verso sistemi esterni; trattarlo come confine non fidato.
+- [Limiti del confine API](external-api-limits.md) — status distinti prima della traduzione legacy; quote locali non equivalgono a quote distribuite per cliente.
+- [Autenticazione GitHub](git-authentication.md) — integrazione Active e accesso Git sono distinti; Account Secret collegato e askpass temporaneo, senza credenziali negli URL.
+- [Installazione Rocky Linux](rocky-linux-installation.md) — senza storico; SELinux, provider locali e collaudo con consenso dell’operatore.
+- [Logger Java con underscore](java-logger-configuration.md) — usare il nome esatto via JSON Spring; verificare con credenziali fittizie prima di quelle reali.
+- [Tester browser non disponibile](browser-testing-runtime.md) — se il callback rifiuta testing, usare il browser locale e non esporre credenziali nei report.
+- [Amministratore iniziale](initial-administrator.md) — il primo admin deve comparire in Gestione utenti, non essere soltanto una credenziale di bootstrap.
+- [Identità nelle cancellazioni asincrone](entity-sync-delete-identity.md) — DELETE per identità sincronizzata; mai cancellare un omonimo attivo o indovinare gli ID legacy.
+- [Dimensione asset scaricabili](asset-library-size.md) — schede limitate a 100 MiB; distribuire grandi archivi in parti con ricomposizione e checksum finale.
+- [Proprietà strutturate importate](structured-property-imports.md) — i figli annidati sono autorevoli: le copie piatte importate possono riferirsi a versioni precedenti.
+- [Cambio incrementale del tipo base](incremental-base-inheritance.md) — preservare vecchi campi e configurazioni locali; conflitti espliciti, mai importare autorizzazioni dalla nuova base.
+- [API di configurazione](configuration-api-versioning.md) — creare permessi e job tramite API dedicate; un errore di versionamento aggregato può lasciare relazioni parziali.
+- [Layout entità nella form Client](entity-layout-client-form.md) — associato>primo>nessuno; con layout solo campi collocati (no Dettagli); null = «Nessuno»; valori lunghi bloccano la sync.
+- [Proprietà di audit virtuali](virtual-audit-properties.md) — id fissi, non persistite; omonima reale vince; i test payload distinguono i 4 campi virtuali.
+- [Collaudo e2e lookup](e2e-weakref-lookup.md) — header identità admin in auth local, colonne solo con una entità, multipli con add/remove, navigazione a stato.
+- [Sola lettura item in cartella](item-readonly-config-vs-folder.md) — causa = policy entità (ruolo ristretto con permesso di scrittura), non il Client; filtro latestVersion+endDate null.
+- [Proposte grafiche in attesa di verifica](ui-proposals-pending-review.md) — conservare mockup lista multi-entità Client e gestione layout Admin; implementare solo dopo l'indicazione successiva dell'utente.
+- [Porte UI e build statica](ui-ports-and-static-serve.md) — Client=5000, Admin=4200, dist statica: ricostruire con ng build per vedere le modifiche.
+- [Sync con riferimenti ritirati](sync-retired-reference-target.md) — salvataggio Admin non arriva al Client: guardare Events in ERROR (target weakreference su versione con endDate).
+- [Regole editor layout Admin](layout-editor-rules.md) — D1-D6 approvate: finestra, eredita, permessi scorrono, asset fuori griglia, no vuoti, una sezione per campo.
+- [Import ZIP Rocky su Replit](rocky-import-procedure.md) — sequenza collaudata: stage SQL manuale, prepare/apply, riavvio DB+infrastructure, difetto noto accettato.
+- [Item senza modello di entità](item-missing-entity-model-id.md) — modello deciso dal server; definizione corrente per nome (findById esclude versioni chiuse); riparazione per versione alla creazione.
+- [Campi delle righe asset](asset-row-fields-source.md) — campi dall'entità asset, non dall'ospite; righe vecchie non migrano alla rinomina; '_' nei nomi rompe le tendine.
+- [Item creati da regola nel Client](rule-created-items-client-open.md) — senza data.entityJcrName la riga appare ma il dettaglio non si apre; link lista = prima colonna link valorizzata.
+- [Metodi file/allegati/lookup su SinergiaSDK](sdk-file-methods.md) — SDK espone ora upload/allegati/entità/lookup/update; deleteAttachment richiede collectionName; proxy read-only con allow-list.
+- [PDF manuali e pacchetto Rocky](pdf-manuali-e-pacchetto-aggiornamento.md) — generatore PDF generico, sequenza build/ZIP di aggiornamento, quirk JDK11/entity.
+- [Editor BPMN standalone](editor-bpmn-standalone.md) — 10.1.0 scelto; drools:dg, <error> duplicati, handler mancanti: deploy OK ma avvio 500.
+- [Persistenza istanze KIE](kie-instances-h2.md) — Replit: PostgreSQL sinergia_jbpm, niente DDL all'avvio, timer su file legati al DB; Rocky ancora H2 (dedotto).
+- [Oracoli di test per restart KIE](kie-restart-test-oracles.md) — l'owner SDK applicativo e l'owner REST tecnico di KIE vanno verificati separatamente.
+- [Archivio processi BPMN](bpmn-archive-versioning.md) — bozza senza numero, numerazione al claim con findAndModify condizionali; FAILED non riusa il numero.
+- [Pubblicazione BPMN verificata](bpmn-publication-verification.md) — PUBLISHED solo con verifiche KIE; id processo = chiave; ritiro bloccato da entità correnti o istanze attive.
+- [Palette Sinergia nell’Admin](sinergia-admin-home-palette.md) — mantenere blu brand e accenti blu-teal nelle schermate Admin e nelle proposte della login.
+- [Stile condiviso delle schermate di gestione](management-pages-bpmn-style.md) — liste e form di utenti/ruoli/regole/entità e pagine dell'organigramma coerenti con Processi Workflow.
+- [Storico audit mancante](configuration-audit-history.md) — non ricostruire date e autori delle configurazioni da ObjectId o audit del contenitore.
+- [Stato Angular e vista ferma](angular-event-view-scheduling.md) — un evento può aggiornare lo stato senza ridisegnare il DOM e senza eccezioni; verificare anche il secondo clic.
+- [Ambito ricerca barra entità](entity-sidebar-search-scope.md) — ricerca solo nella descrizione: esclusione delle chiavi tecniche scelta esplicita, non limite da correggere.
+- [Colore azioni Nuovo nell'Admin](admin-create-button-color.md) — pulsanti di creazione `#23445c` con testo bianco; non applicare lo stile a Salva o ad altre azioni.
+- [Persistenza KIE su Rocky](kie-rocky-persistence.md) — kie-persistence.py: create-db/activate/rollback; update-with-schema esclude sinergia_jbpm; non provato su VM.
+- [Limiti integrazione BPMN ↔ item](bpmn-integration-gaps.md) — item allineato a KIE solo su signal; attese/paralleli disallineano; policy di fine non applicata; analisi in wiki.
+- [Callback KIE e riallineamento](kie-callback-listener.md) — listener nel KJAR, isInterrupting esplicito, nome entità vs collection, Rocky da configurare.
+- [SVG KIE e output umani](kie-svg-test-semantics.md) — ID statici non provano il nodo attivo; un output task assente può cancellare l'esito prima del gateway.
+- [Convivenza versioni workflow](workflow-version-coexistence.md) — il default vale solo per item nuovi; container/processo scelgono nodi e binding; policy risolta sull'entità corrente.
+- [Log centralizzati Rocky](rocky-log-observability.md) — journald→Alloy→Loki→Grafana; Grafana in LAN solo su bind esplicito e zona firewalld.
+- [Pagina Ricerca Documentale](client-doc-search-page.md) — count-only replica filtri e ACL; paginare fino a 10 righe visibili perché il post-filtro può accorciare le pagine candidate.
+- [Layout widget entità condiviso](shared-widget-layout-scope.md) — flex generico sull'area righe azzera l'altezza in Home; vincoli solo nella pagina, misurare l'altezza delle righe.
+- [Conteggi e autorizzazioni](exact-count-authorization.md) — il raggruppamento resta esatto solo se la firma contiene tutte le dipendenze per-item della visibilità della lista.
+- [Campo per Apri](entity-open-field-choice.md) — scelta unica validata dal server; rinomina la porta, eliminazione bloccata; copiata solo alla creazione da base.

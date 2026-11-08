@@ -1,0 +1,86 @@
+server:
+  port: 8087
+  servlet:
+    context-path: /sinergia-configurator
+logging:
+  level:
+    org.springframework.web: OFF
+    org.hibernate: ERROR
+    it.csa.sinergia.configurator: DEBUG
+    org.hibernate.type.descriptor.sql.BasicBinder: TRACE
+  file:
+    name: logs/sinergia-configurator.log
+springdoc:
+  swagger-ui:
+    enabled: true
+spring:
+  application:
+    name: sinergia-configurator
+  profiles:
+    active: "dev"
+  jmx:
+    default-domain: sinergia-configurator
+  freemarker:
+    check-template-location: false
+  liquibase:
+    change-log: classpath:liquibase/changelog/db.changelog-master.xml
+    enabled: false
+  jpa:
+    hibernate:
+      ddl-auto: none
+    database: POSTGRESQL
+    show-sql: true
+    open-in-view: true
+    properties:
+      hibernate:
+        default_schema: sinergia_configurator
+        jdbc:
+          lob:
+            non_contextual_creation: true
+  datasource:
+    url: jdbc:postgresql://${PGHOST:localhost}:${PGPORT:5432}/${PGDATABASE:postgres}
+    username: ${PGUSER:sinergia}
+    password: ${PGPASSWORD}
+    driverClassName: org.postgresql.Driver
+    hikari:
+      minimumIdle: 1
+      maximumPoolSize: 3
+  sql:
+    init:
+      mode: never
+      platform: postgres
+url:
+  logManagerSystem: ${MICROSERVICE_LOG_SYSMANAGER_URL:http://localhost:8080}/log-manager/logs/system/
+
+---
+#DEV
+spring:
+  config:
+    activate:
+      on-profile: dev
+springdoc:
+  swagger-ui:
+    enabled: false
+cors:
+  url: ${CORS_URL:http://localhost:4200}
+
+---
+#PROD
+spring:
+  config:
+    activate:
+      on-profile: prod
+springdoc:
+  swagger-ui:
+    enabled: false
+cors:
+  url: ${CORS_URL:http://localhost:4200}
+
+---
+#HEADERS
+headers:
+  username: x-username
+  tenant: x-tenant-id
+  role: x-role-id
+  group: x-group-id
+  profile: x-profile-id

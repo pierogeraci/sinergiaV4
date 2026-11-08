@@ -1,0 +1,12 @@
+@import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Material+Icons&display=swap');
+.al{font:13px/1.4 Roboto,Arial,sans-serif;color:#2b3038;background:#fff;min-height:100vh;display:flex;flex-direction:column}
+.al *{box-sizing:border-box}
+.al .mi{text-transform:none;letter-spacing:normal;white-space:nowrap;overflow:hidden;font-family:'Material Icons';font-size:20px;line-height:1;font-weight:400;font-style:normal;display:inline-block;vertical-align:middle;font-feature-settings:'liga'}
+.al button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
+.al .btn{border:1px solid #cfd3dc;border-radius:4px;padding:6px 14px;background:#fff;text-transform:uppercase;letter-spacing:.5px;font-size:12px;font-weight:500;color:#32385a;display:inline-flex;gap:6px;align-items:center}
+.al .btn.p{background:#32385a;color:#fff;border-color:#32385a}
+.al .dev{padding:6px 12px;border-radius:4px;border:1px solid transparent;display:inline-flex;gap:6px;align-items:center;font-size:12px;font-weight:500;letter-spacing:.5px;text-transform:uppercase}
+.al .dev.on{box-shadow:0 0 0 2px #32385a}
+.al input.f{border:0;border-bottom:1px solid #999;padding:6px 2px;font:inherit;width:100%;background:transparent}
+.al .chip{display:inline-block;padding:1px 8px;border-radius:10px;background:#e4e7f0;font-size:11px;color:#32385a}
+.al .sel{outline:2px solid #e8622c;outline-offset:1px}

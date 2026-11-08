@@ -1,0 +1,454 @@
+/* HEIGTH & WIDTH */
+
+/* Dialog login confirmation */
+.zs-widget-confirm-dialog__container {
+  width: 500px;
+  min-width: 340px;
+}
+
+/* Dialog entity preview */
+.zs-widget-entity-preview-dialog__container {
+  width: 500px;
+  min-width: 340px;
+  max-height: 800px;
+}
+
+/**********  WORKPLACE/HOME  **********/
+
+/*height of the widget container - small*/
+.workplace__container-widget-height--smaller {
+  height: 264px;
+}
+/* height of the widget container - large */
+.workplace__container-widget-height--bigger {
+  /*height: 504px;*/
+  height: calc(100vh - 480px);
+}
+
+/* Detail container width above the table */
+
+.workplace__favorite-details--width{
+  max-width: calc(100% - 350px) !important;
+}
+
+/* height of the div container entity */
+
+sinergia-workplace .zs__height-sidenv-container {
+  height: calc(100% - 140px) !important;
+}
+
+@-moz-document url-prefix() {
+  sinergia-workplace .zs__height-sidenv-container {
+    height: calc(100% - 140px) !important;
+  }
+}
+
+sinergia-widget-home .sinergia__height-table{
+  max-height: 350px !important;
+}
+
+/* Columns */
+
+.sinergia-col {
+  width: auto !important;
+}
+
+.sinergia-col-es {
+  min-width: 32px !important;
+  width: 32px !important;
+}
+
+.sinergia-col-sm {
+  max-width: 100px !important;
+}
+
+.sinergia-col-md {
+  max-width: 150px !important;
+}
+
+.sinergia-col-lg {
+  max-width: 200px !important;
+}
+
+.sinergia-col-xl {
+  max-width: 300px !important;
+}
+
+/* List */
+
+.zs-height-container{
+  max-height: calc(100vh - 168px);
+}
+
+.zs-height--content-list{
+  height: calc(100vh - 289px);
+}
+
+.zs-height--content-list-inside{
+  height: 300px !important;
+}
+
+/* Sizing height -width  */
+
+.zs-size--16{
+  height: 16px !important;
+  width: 16px !important;
+}
+
+.zs-size--24{
+  height: 24px !important;
+  width: 24px !important;
+}
+
+.zs-size--32{
+  height: 32px !important;
+  width: 32px !important;
+}
+
+.zs-size--40{
+  height: 40px !important;
+  width: 40px !important;
+}
+
+.zs-size--42{
+  height: 48px !important;
+  width: 48px !important;
+}
+
+.zs-size--48{
+  height: 48px !important;
+  width: 48px !important;
+}
+
+.zs-size--56{
+  height: 56px !important;
+  width: 56px !important;
+}
+
+/* Min widht */
+
+.zs-width-min-150{
+  min-width: 150px;
+}
+
+.zs-width-min-200{
+  min-width: 200px;
+}
+
+.zs-width-min-300{
+  min-width: 300px;
+}
+
+/* Use in mat tree - node */
+.zs-width--120 {
+  width: 120px !important;
+}
+
+.zs-width--150 {
+  width: 150px;
+}
+
+/* Use in button select */
+.zs-width--200 {
+  width: 200px;
+}
+
+.zs-width--250 {
+  width: 250px;
+}
+
+.zs-width--300 {
+  width: 300px;
+}
+
+/* Use in input advanced search */
+.zs-width--567 {
+  width: 567px !important;
+}
+
+/* Max widht */
+
+.zs-width-max--120{
+  max-width: 120px;
+}
+
+.zs-width-max--150{
+  max-width: 150px;
+}
+
+.zs-width-max--250 {
+  max-width: 250px;
+}
+
+.zs-width-max--280 {
+  max-width: 280px;
+}
+
+.zs-width-max--300 {
+  max-width: 300px;
+}
+
+.zs-width-max--320 {
+  max-width: 320px;
+}
+
+.zs-width-max--350 {
+  max-width: 350px;
+}
+
+.zs-width-max--content {
+  max-width: max-content;
+}
+
+.zs-width--8 {
+  width: 8px !important;
+}
+
+.zs-width--16 {
+  width: 16px !important;
+}
+
+.zs-width--24 {
+  width: 24px !important;
+}
+
+.zs-width--40 {
+  width: 40px !important;
+}
+
+.zs-width--42{
+  width: 42px !important;
+}
+
+.zs-width--48{
+  width: 48px !important;
+}
+
+.zs-width--56 {
+  width: 56px !important;
+}
+
+.zs-width--64 {
+  width: 64px !important;
+}
+
+/* HEIGHT */
+
+/* min  height*/
+
+.zs-height-min--96{
+  min-height: 96px;
+}
+
+.zs-height-min--184{
+  min-height: 184px;
+}
+
+.zs-height-min--300{
+  min-height: 300px;
+}
+
+.zs-height-min--400{
+  min-height: 400px;
+}
+
+.zs-height-min--430{
+  min-height: 430px;
+}
+
+.zs-height--32 {
+  height: 32px !important;
+}
+
+.zs-height--40 {
+  height: 40px !important;
+}
+
+.zs-height--42 {
+  height: 42px !important;
+}
+
+.zs-height--48{
+  height: 48px !important;
+}
+
+.zs-height--52 {
+  height: 52px !important;
+}
+
+.zs-height--56 {
+  height: 56px !important;
+}
+
+.zs-height--60 {
+  height: 60px !important;
+}
+
+.zs-height--64 {
+  height: 64px !important;
+}
+
+/* Use in admin dashboard */
+.zs-height--160 {
+  height: 160px !important;
+}
+
+.zs-height--136 {
+  height: 136px !important;
+}
+
+/* Use in sidenav menu */
+/*.zs-height--sidenav{
+  height: calc(100vh - 125px)!important;
+}*/
+
+.zs-height--drawer-container{
+  height: calc(100% - 40px);
+}
+
+.zs-height-max--40 {
+  max-height: 40px !important;
+}
+
+/* use in bar item view for TAG-chiplist */
+.zs-height-max--72 {
+  max-height: 72px !important;
+}
+
+.zs-height-max--250 {
+  max-height: 250px !important;
+}
+
+/* use chart box - Desc column */
+.zs-height-max--300 {
+  max-height: 300px !important;
+}
+
+/* use entity preview */
+.zs-height-max--700 {
+  max-height: 700px !important;
+}
+
+/* Use in preview entity's list */
+.zs-height--144{
+  height: 144px;
+}
+
+/* Use in table */
+.zs-height--250{
+  height: 250px;
+}
+
+/* Use in chart box -  home dashboard */
+.zs-height--380{
+  height: 380px;
+}
+
+/* Use in chart box -  home dashboard */
+.zs-height--500{
+  height: 500px;
+}
+
+/* Use in preview dialog */
+.zs-height--750{
+  height: 750px;
+}
+
+/* Use in dashboard */
+.zs-height--dashboard{
+  height: calc(100vh - 80px);
+}
+
+/* use in notifications cotainer */
+.zs-height-max--496{
+  max-height: 496px;
+}
+
+/* width used for dialog app navigation */
+.zs-dialog-width--s{
+  width: 400px;
+}
+
+/* width used for dialog app launcher */
+.zs-dialog-width--m {
+  width: 576px;
+}
+
+/**********  SIDENAV  **********/
+
+.zs__height-sidenv-container {
+  height: calc(100% - 68px) !important;
+}
+
+/********* IMAGES BACKGROUND SIZE *********/
+
+.zs-img__bg-size--cover{
+  background-size: cover;
+  -moz-background-size: cover;
+  -webkit-background-size: cover;
+  -o-background-size: cover;
+  image-rendering: -moz-crisp-edges;
+  image-resolution: from-image;
+}
+
+.zs-img__b-bg-size--contain {
+  background-size: contain;
+}
+
+.zs-profile__circle-rounded--46 {
+  height: 46px !important;
+  width: 46px !important;
+  border-radius: 50%;
+}
+
+/* use in the profile in dialog */
+
+.zs-profile__circle-rounded--72 {
+  height: 72px !important;
+  width: 72px !important;
+  border-radius: 50%;
+}
+
+.zs-profile__circle-rounded--80 {
+  height: 80px !important;
+  width: 80px !important;
+  border-radius: 50%;
+}
+
+/* use in dashboard box count */
+
+.zs-box-count__rounded--30 {
+  border-radius: 30px;
+}
+
+/* use in the icon circle in workplace */
+
+.zs-box-sizing--unset {
+  box-sizing: unset;
+}
+
+/********* DATA PICKER *********/
+
+.zs-data-picker__input-w-100 {
+  width: 100px;
+}
+
+.zs-data-picker__input-w-120 {
+  width: 120px;
+}
+
+.zs-data-picker__input-w-180 {
+  width: 180px;
+}
+
+.zs-data-picker__list-w-120 {
+  width: 120px;
+}
+
+.zs-data-picker__list-w-178 {
+  width: 178px;
+}
+
+.zs-data-picker__list-h-180 {
+  height: 180px;
+}

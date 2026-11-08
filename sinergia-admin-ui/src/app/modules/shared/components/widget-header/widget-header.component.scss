@@ -1,0 +1,31 @@
+mat-toolbar {
+  display: flex;
+  align-items: center;
+  //height: 64px; // o la tua altezza desiderata
+}
+
+.admin-header__brand {
+  display: inline-flex;
+  flex: 0 0 144px;
+  align-items: center;
+  justify-content: center;
+  width: 144px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.admin-header__brand img {
+  display: block;
+  width: 144px;
+  height: 30px;
+  object-fit: contain;
+}
+
+.admin-header__brand:focus-visible {
+  outline: 2px solid #23445c;
+  outline-offset: 2px;
+  border-radius: 4px;
+}

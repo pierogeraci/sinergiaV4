@@ -1,0 +1,1 @@
+[{"_id":{"$oid":"6a8173360bdc8b72ad5752a6"},"entityId":{"$oid":"6a82e86fcadcbd5c61de1438"},"childrenIds":[],"_class":"it.hndigee.zoonengine.infrastructure.persistence.entity.ZoonEntityHierarchyListDocument","modificationDate":{"$date":{"$numberLong":"1786964079810"}},"modificationUser":"admin"}]

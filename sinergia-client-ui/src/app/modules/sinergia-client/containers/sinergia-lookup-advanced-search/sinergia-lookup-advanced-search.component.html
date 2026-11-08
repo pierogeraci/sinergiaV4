@@ -1,0 +1,232 @@
+<div class="container-fluid m-0 p-0">
+  <!--mat Header-->
+  <mat-toolbar class="w-100 border-bottom zs-bg-white d-flex justify-content-between">
+    <div class="h-100">
+      <!-- Title & icon -->
+      <div class="h-100 w-100 d-flex align-items-center">
+        <button role="button" mat-icon-button class="zs-text-color--carbongray zs-icon__size--xxl" (click)="doPreviousPage()"
+                attr.aria-label="{{'sinergia-setting.go-back.tooltip' | translate}}">
+          <mat-icon matTooltip="{{'sinergia-setting.go-back.tooltip' | translate}}">arrow_back</mat-icon>
+        </button>
+        <span class="zs-font-size--16 zs-font-weight--500 m-0 ms-3">{{'sinergia-lookup-advanced-search.title' | translate}}</span>
+      </div>
+      <!-- Title & icon -->
+    </div>
+  </mat-toolbar>
+  <!--mat Header-->
+
+  <div class="sinergia-container__router-outler overflow-hidden position-relative">
+
+    <div class="sinergia-widget-container">
+      <div class=" ms-0 me-0">
+        <!-- header: start -->
+        <div class="row m-0 zs-bg-seashell m-0 px-3 d-flex flex-column sinergia-details__header">
+          <div class="col-12 sinergia-details__header-line d-flex justify-content-end">
+
+            <!--  button refresh data -->
+            <div class="float-end mx-1 d-flex align-items-center" *ngIf="!!multiplicityGreaterThanOne">
+              <button role="button" type="button" mat-flat-button color="accent" class="float-end mx-1 text-uppercase zs-letter-spacing--05"
+                      matTooltip="{{'sinergia-lookup-advanced-search.include-all.button' | translate}}"
+                      [disabled] ="selectionGroup?.multipleSelection?.selection.selected.length === 0"
+                      [ngClass]="selectionGroup?.multipleSelection?.selection.selected.length != 0 ? 'zs-bg-darkblue' : null"
+                      (click)="doInsertAllItemsSelected()">
+                {{'sinergia-lookup-advanced-search.include-all.button' | translate}}
+              </button>
+            </div>
+
+            <!-- Filtri: start -->
+
+            <div class="sinergia-details__header--trd-line-left sinergia-text__truncate-long d-flex align-items-center">
+
+              <!--  search filter -->
+              <div class="w-100 sinergia-container__filter-table d-flex align-items-center float-end zs-bg-white rounded">
+                <mat-icon class="zs-text-color--carbongray mx-1 sinergia-cursor--pointer" (click)="applyFilter()">search</mat-icon>
+                <!-- Input for the filter -->
+                <input type="text" class="sinergia-details__filter-input zs-width--567"
+                       placeholder="{{'sinergia-widget-entity.filter.placeholder' | translate}}"
+                       [(ngModel)]="filteredValue"
+                       (keydown.enter)="applyFilter()">
+                <!-- Close icon in the input -->
+                <mat-icon class="zs-text-color--carbongray sinergia-cursor--pointer mx-1" [tabindex]="0"
+                          [hidden]="doClearFilterIconHidden()"
+                          (keydown.enter)="doClearFilterValue()"
+                          (click)="doClearFilterValue()">close
+                </mat-icon>
+              </div>
+            </div>
+
+            <!--  actions: start    -->
+            <div class="sinergia-details__header--trd-line-right sinergia-details__flex--end d-flex align-items-center">
+
+              <!--  button select for manage table's columns -->
+              <div class="float-end ms-1">
+                <button role="button" mat-icon-button type="button"
+                        matTooltip="{{'sinergia-widget-entity.icon-visible-data.tooltip' | translate}}"
+                        class="zs-size--48"
+                        [tabindex]="-1">
+                  <mat-icon class="zs-text-color--carbongray sinergia-element__select--icon-button">format_list_bulleted</mat-icon>
+                  <mat-select class="zs-scrollbar sinergia-details-header__select-mat-input"
+                              multiple
+                              panelClass="select-mat-input-panel"
+                              [(ngModel)]="colsManager"
+                              [compareWith]="doTableColsCompare"
+                              (selectionChange)="updateTableCols($event)">
+                    <mat-option *ngFor="let option of tableConfig | sinergiaColsManager"
+                                [value]="option">{{option.labelMultilingual[language]}}</mat-option>
+                  </mat-select>
+                </button>
+              </div>
+
+              <!--  button refresh data -->
+              <div class="float-end ms-2">
+                <button role="button" role="button" mat-icon-button class="zs-text-color--carbongray zs-size--48"
+                        attr.aria-label="{{'sinergia-widget-entity.icon-refresh.tooltip' | translate}}"
+                        (click)="doRefreshData()">
+                  <mat-icon matTooltip="{{'sinergia-widget-entity.icon-refresh.tooltip' | translate}}">update</mat-icon>
+                </button>
+              </div>
+
+              <!--  button filters -->
+              <div class="float-end ms-1">
+                <button role="button" mat-icon-button class="zs-text-color--carbongray zs-size--48" (click)="sidenavFilter.toggle()"
+                        attr.aria-label="{{'sinergia-widget-entity.icon-filter.tooltip' | translate}}">
+                  <mat-icon class="zs-text-color--carbongray" matTooltip="{{'sinergia-widget-entity.icon-filter.tooltip' | translate}}"
+                            attr.aria-label="{{'sinergia-widget-entity.icon-filter.tooltip' | translate}}">filter_alt</mat-icon>
+                </button>
+              </div>
+
+            </div>
+            <!--  actions: end    -->
+          </div>
+        </div>
+        <!-- header: end -->
+
+        <!-- sidenav container: start-->
+        <mat-sidenav-container class="zs-scrollbar sinergia__height-sidenv-container zs-bg-white" [hasBackdrop]="false">
+          <!-- mat sidenav - filter component-->
+          <mat-sidenav #sidenavFilter mode="side" position="end" [opened]="false"
+                       [mode]="screenWidth > 840 ? 'side' : 'over'">
+            <sinergia-filters [lookupTargets]="lookupTargets" (closeFilterSidenav)="sidenavFilter.close()"></sinergia-filters>
+          </mat-sidenav>
+          <!-- mat sidenav content - entity table-->
+          <mat-sidenav-content class="overflow-hidden">
+
+            <!-- contenitore tabella: start  -->
+            <div (scroll)="onTableScroll($event)" class="w-100 sinergia__height-table-list zs-scrollbar">
+
+              <table role=table #lookupTable mat-table matSort *ngIf="!!tableConfig"
+                     class="w-100 mat-table mat-elevation-z0"
+                     [dataSource]="advancedViewItemsList"
+                     [matSortStart]="'desc'"
+                     [matSortActive]="listParams.sortActive"
+                     [matSortDirection]="listParams.sortDirection"
+                     (matSortChange)="sortItemList($event)">
+                <!-- Position Column -->
+                <ng-container *ngFor="let name of displayedColumns"
+                              [matColumnDef]="name"
+                              [sticky]="tableConfig[name].fixedPosition === 'start'"
+                              [stickyEnd]="tableConfig[name].fixedPosition === 'end'">
+                  <th mat-header-cell
+                      mat-sort-header
+                      *matHeaderCellDef
+                      [disabled]="tableConfig[name].sortable !== '1'"
+                      [ngSwitch]="tableConfig[name].type"
+                      [ngClass]="tableConfig[name].style">
+
+                    <div *ngSwitchCase="'checkbox'" role="checkbox"
+                         class="text-start sinergia-table__checkbox--height">
+                      <mat-checkbox type="checkbox" color="primary"
+                                    [indeterminate]="doVerifySelectionHasValue(name)"
+                                    [checked]="doIsAllSelected(name)"
+                                    (change)="$event ? doColMasterToggle(name) : null">
+                      </mat-checkbox>
+                    </div>
+
+                    <!-- select: icon + action -->
+                    <div *ngSwitchCase="'commonActions'">
+                      {{tableConfig[name].labelMultilingual[language]}}
+                    </div>
+
+                    <div *ngSwitchDefault matTooltip="{{tableConfig[name].labelMultilingual[language]}}"
+                         class="text-truncate">
+                      {{tableConfig[name].labelMultilingual[language]}}
+                    </div>
+                  </th>
+
+                  <td mat-cell *matCellDef="let item" [ngClass]="tableConfig[name].style"
+                      [ngSwitch]="tableConfig[name].type">
+                    <!-- case multiple selection -->
+                    <div *ngSwitchCase="'checkbox'" role="checkbox"
+                         class="sinergia-table__checkbox--height">
+                      <mat-checkbox type="checkbox" color="primary"
+                                    (change)="$event ? toogleRowselected(name, item) : null"
+                                    [checked]="doIsRowSelected(name, item)"
+                                    class="pe-3">
+                      </mat-checkbox>
+                    </div>
+
+                    <!-- case date -->
+                    <div *ngSwitchCase="'datetime'" class="text-truncate"
+                         matTooltip="{{item.data[name] | sinergiaDate: 'shortDate' : tableConfig[name].datePattern : name}}">
+                      {{!!item.data[name] ? (item.data[name] | sinergiaDate: 'shortDate' : tableConfig[name].datePattern : name) : ''}}
+                    </div>
+                    <!-- case boolean-->
+                    <div *ngSwitchCase="'boolean'" class="d-flex align-items-center sinergia__color--light">
+                      <mat-icon *ngIf="item.data[name] !== '1'">check_box_outline_blank</mat-icon>
+                      <mat-icon *ngIf="item.data[name] === '1'">check_box</mat-icon>
+                    </div>
+
+                    <!-- select for action -->
+                    <div *ngSwitchCase="'commonActions'" class="sinergia-container--button-select float-end ms-3">
+                      <button type="button" mat-flat-button color="accent" class="w-100 zs-bg-darkblue"
+                              matTooltip="{{'sinergia-lookup-advanced-search.enter-single.button' | translate}}"
+                              (click)="doInsertItemSelected(item)">
+                        {{'sinergia-lookup-advanced-search.enter-single.button' | translate}}
+                      </button>
+                    </div>
+
+                    <!-- Default case: string, long, double, date -->
+                    <div *ngSwitchDefault [class.mat-chip]="name==='entityLabelMultilingual'"
+                         class="sinergia-col-sm me-1 d-inline-block text-truncate"
+                         matTooltip="{{doViewAsText(name, item.data[name])}}">
+                      {{doViewAsText(name, item.data[name])}}
+                    </div>
+                  </td>
+                </ng-container>
+
+
+                <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+                <tr mat-row *matRowDef="let row; columns: displayedColumns;">
+
+              </table>
+
+              <!-- Mat-Table -->
+
+              <!-- Empty list -->
+              <div class="text-center pt-3" *ngIf="advancedViewItemsList.data.length === 0 && !isLoading">
+                <span>{{'sinergia-client.w-to-do-list.label-no-element' | translate}}</span>
+              </div>
+
+            </div>
+            <!-- contenitore tabella: end  -->
+
+          </mat-sidenav-content>
+        </mat-sidenav-container>
+        <!-- sidenav container: end-->
+
+      </div>
+    </div>
+
+    <!-- Spinner -->
+    <div *ngIf="isLoading">
+      <div class="position-absolute zs-position-top--50 zs-position-start--50 zs-position-translate--middle w-100 h-100 zs-bg-overlay zs-zindex__999">
+        <mat-progress-spinner strokeWidth="2" [diameter]="50"
+                              color="primary"
+                              mode="indeterminate"
+                              class="mx-auto position-absolute zs-position-top--50 zs-position-start--50 zs-position-translate--middle">
+        </mat-progress-spinner>
+      </div>
+    </div>
+
+  </div>
+</div>

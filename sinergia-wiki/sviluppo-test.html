@@ -1,0 +1,621 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="generator" content="Sinergia — generazione documentale da Markdown">
+<title>Sviluppo e test · Wiki Sinergia</title>
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light;--ink:#20344a;--accent:#24618b;--line:#dce5ec}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;background:#f3f6f9;color:var(--ink);font:16px/1.7 system-ui,sans-serif}
+a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:3px}
+a:focus-visible,summary:focus-visible{outline:3px solid #267ba8;outline-offset:4px}
+.skip{position:absolute;left:12px;top:-70px;background:white;padding:8px}.skip:focus{top:8px}
+header{background:#17364f;color:white;padding:22px 32px}header a{color:white}
+.brand{font-size:22px;font-weight:700;text-decoration:none}
+.edition{font-size:13px;opacity:.85;margin-left:16px}
+.layout{display:grid;grid-template-columns:280px minmax(0,1fr);max-width:1500px;margin:auto}
+aside{padding:28px 22px;border-right:1px solid var(--line)}
+aside details{position:sticky;top:24px}aside summary{cursor:pointer;font-weight:700}
+aside ul{padding:0;list-style:none;margin:12px 0}aside a{display:block;padding:7px 10px;
+line-height:1.4;font-size:14px;text-decoration:none;border-radius:5px}
+aside a[aria-current=page]{background:#e0ebf4;font-weight:700}
+main{min-width:0;background:white;margin:24px;padding:36px 44px;border-radius:8px}
+.format{font-size:13px;border-bottom:1px solid var(--line);padding-bottom:14px;color:#526a7d}
+.toc{background:#f3f7fb;padding:18px 24px;border-radius:6px;margin:24px 0}
+.toc summary{font-weight:700;cursor:pointer}.toc ul{margin:8px 0;padding-left:20px}
+h1{font-size:34px;line-height:1.25;margin:28px 0}h2{font-size:25px;line-height:1.4;
+margin-top:42px;border-top:1px solid var(--line);padding-top:24px}
+h3{font-size:20px;margin-top:30px}h4{font-size:17px}
+img{max-width:100%;height:auto}p,li,td,th{overflow-wrap:anywhere}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:20px 0}
+th,td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+th{background:#edf3f8}tr:nth-child(even){background:#fafcfe}
+.table-wrap{overflow-x:auto;margin:20px 0}.table-wrap table{margin:0;min-width:540px}
+code{font: .9em ui-monospace,Consolas,monospace;background:#edf2f6;padding:2px 5px}
+pre{background:#172c40;color:#eef4fa;padding:20px;border-radius:6px;overflow:auto;
+font-size:13px;line-height:1.6}pre code{background:none;padding:0;font-size:inherit}
+blockquote{border-left:4px solid var(--accent);margin:24px 0;padding:4px 20px;background:#f3f7fb}
+.diagram-source{font-size:13px;color:#526a7d;margin-bottom:-12px}
+footer{font-size:13px;color:#526a7d;border-top:1px solid var(--line);padding-top:20px;margin-top:40px}
+@media(max-width:850px){.layout{display:block}aside{border-right:0;border-bottom:1px solid var(--line)}
+aside details{position:static}main{margin:0;padding:24px}header{padding:18px 24px}
+.edition{display:block;margin:4px 0 0}h1{font-size:28px}.toc{padding:14px}}
+@media print{header,aside,.format,.toc,.skip{display:none}.layout{display:block}
+body,main{background:white;margin:0;padding:0}a{color:inherit}h2,h3{break-after:avoid}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f3f3;color:black}
+tr,img{break-inside:avoid}.table-wrap{overflow:visible}.table-wrap table{min-width:0}}
+</style>
+</head>
+<body>
+<a class="skip" href="#document-content">Salta al contenuto</a>
+<header><a class="brand" href="index.html">Sinergia · documentazione</a>
+<span class="edition">Edizione HTML · disponibile offline</span></header>
+<div class="layout">
+<aside><details open><summary>Capitoli e manuali</summary><nav aria-label="Documentazione"><ul><li><a href="index.html">Documentazione Sinergia</a></li>
+<li><a href="aggiornamento-codice-rocky.html">Aggiornamento dei servizi e delle interfacce Sinergia su Rocky</a></li>
+<li><a href="aggiornamento-rocky-build-e-schema.html">Aggiornamento di Sinergia su Rocky: build, schema e persistenza KIE</a></li>
+<li><a href="analisi-bpmn-integrazione-sinergia.html">Analisi: elementi BPMN dell&#x27;editor e integrazione con Sinergia</a></li>
+<li><a href="api-esterna-autenticazione.html">API esterna: autenticazione locale</a></li>
+<li><a href="api-esterna-guida.html">Manuale dei servizi REST Sinergia</a></li>
+<li><a href="api-esterna-integrazioni-hl7.html">Credenziali di integrazione e HL7</a></li>
+<li><a href="api-esterna-limiti.html">Limiti ed errori dell&#x27;API esterna</a></li>
+<li><a href="api-esterna-percorso-operativo.html">Percorso operativo di integrazione esterna</a></li>
+<li><a href="architettura.html">Panoramica e architettura</a></li>
+<li><a href="backup-db-rocky-per-confronto.html">Backup MongoDB e PostgreSQL Rocky per il confronto con Replit</a></li>
+<li><a href="backup-replit-riavvio.html">Backup dei database Replit per il prossimo riavvio</a></li>
+<li><a href="cambio-tipo-base-entita.html">Cambio del tipo base di un’entità esistente</a></li>
+<li><a href="cataloghi-applicazioni-engine.html">Cataloghi e applicazioni sul nuovo engine</a></li>
+<li><a href="centralizzazione-log-rocky.html">Centralizzazione dei log su Rocky Linux</a></li>
+<li><a href="collaudo-diagramma-workflow-client.html">Collaudo end-to-end del diagramma workflow nel Client</a></li>
+<li><a href="collaudo-ricerca-filtri-documentale.html">Collaudo dei filtri data, TAG e ASSET nel Documentale</a></li>
+<li><a href="collaudo-ripristino-replit-rocky.html">Procedura di collaudo del trasferimento Replit → Rocky</a></li>
+<li><a href="componenti.html">Componenti e flussi</a></li>
+<li><a href="controllo-endpoint-migrazione.html">Controllo degli endpoint prima di trasferire i database</a></li>
+<li><a href="esportazione-db-rocky-verso-replit.html">Esportare MongoDB e PostgreSQL da Rocky verso Replit</a></li>
+<li><a href="eventi.html">Eventi e integrazioni</a></li>
+<li><a href="file-gridfs.html">File binari e GridFS</a></li>
+<li><a href="gitops.html">GitOps e gestione dei rilasci</a></li>
+<li><a href="identita-notifiche.html">Notifiche: identità del destinatario e collaudo</a></li>
+<li><a href="importazione-rocky-replit.html">Importazione dei dati Rocky nel runtime Replit</a></li>
+<li><a href="installazione-ambienti.html">Installazione e gestione degli ambienti</a></li>
+<li><a href="installazione-rocky-linux.html">Installazione Sinergia su Rocky Linux 10.1</a></li>
+<li><a href="manuale-admin-sinergia.html">Manuale completo Admin Sinergia</a></li>
+<li><a href="manuale-api-esterna-sinergia.html">Manuale API esterna Sinergia / CSA</a></li>
+<li><a href="manuale-notifiche.html">Manuale delle notifiche Sinergia</a></li>
+<li><a href="manuale-regole.html">Manuale delle regole Java</a></li>
+<li><a href="manuale-servizi-rest.html">Manuale dei servizi REST Sinergia</a></li>
+<li><a href="manuale-sinergiadk.html">Manuale completo di SinergiaSDK</a></li>
+<li><a href="manuale-workflow-sinergia.html">Creare e utilizzare un workflow</a></li>
+<li><a href="modello-entita.html">Modello delle entità</a></li>
+<li><a href="modello-runtime.html">Istanze, gerarchie e versioni</a></li>
+<li><a href="persistenza-kie.html">Persistenza delle istanze KIE (Replit)</a></li>
+<li><a href="persistenza.html">Persistenza e ricerca</a></li>
+<li><a href="prova-compatibilita-editor-bpmn.html">Prova di compatibilità dell&#x27;editor BPMN (Fase 0)</a></li>
+<li><a href="regole-progetto-rest-sinergiasdk.html">Regole REST di Progetto con SinergiaSDK</a></li>
+<li><a href="riferimenti-ricerca-filtri.html">Ricerca dei record collegabili (weakreference)</a></li>
+<li><a href="riparazione-permessi-aggiornamento-rocky.html">Riparazione dei permessi dopo l&#x27;aggiornamento del codice</a></li>
+<li><a href="ripristino-db-replit-rocky.html">Ripristino dei database Replit su Rocky</a></li>
+<li><a href="sicurezza-identita.html">Identità e sicurezza</a></li>
+<li><a href="sincronizzazione-eliminazione-entita.html">Eliminazione delle entità dal catalogo Client</a></li>
+<li><a href="storico-attivita.html">Storico delle attività</a></li>
+<li><a href="sviluppo-test.html" aria-current="page">Sviluppo e test</a></li>
+<li><a href="test-di-regressione-11102026.html">Test di regressione — 11102026</a></li>
+<li><a href="valori-disponibili-client.html">Valori disponibili nelle tendine Client</a></li>
+<li><a href="verifica-installazione-rocky.html">Verifica e accesso all&#x27;installazione Rocky Linux</a></li>
+<li><a href="workflow-stato-e-avanzamento.html">Stato e avanzamento del workflow nel Client</a></li>
+<li><a href="workflow.html">Workflow: servizi e configurazione</a></li></ul></nav></details></aside>
+<main id="document-content">
+<p class="format">Stesso contenuto della <a href="sviluppo-test.md">versione Markdown</a>.
+HTML generato: aggiornare il Markdown e rigenerare entrambi i formati prima di pubblicare.</p>
+<details class="toc"><summary>In questa pagina</summary><ul><li><a href="#conteggi-esatti-della-ricerca-correttezza-e-prestazioni">Conteggi esatti della ricerca: correttezza e prestazioni</a></li>
+<li><a href="#collaudo-mongo-e-riproduzione-della-misura">Collaudo Mongo e riproduzione della misura</a></li>
+<li><a href="#matrice-delle-regressioni-conteggiolista">Matrice delle regressioni conteggio/lista</a></li>
+<li><a href="#regressione-dei-riferimenti-nel-client">Regressione dei riferimenti nel Client</a></li>
+<li><a href="#prerequisiti-e-matrice">Prerequisiti e matrice</a></li>
+<li><a href="#variabili-dellambiente">Variabili dell&#x27;ambiente</a></li>
+<li><a href="#esecuzione-e-pulizia">Esecuzione e pulizia</a></li>
+<li><a href="#package-engine">Package engine</a></li>
+<li><a href="#regole-di-progettazione-e-stato-reale">Regole di progettazione e stato reale</a></li>
+<li><a href="#percorsi-di-estensione">Percorsi di estensione</a></li>
+<li><a href="#nuova-funzionalità-rest">Nuova funzionalità REST</a></li>
+<li><a href="#nuovo-componente-esterno">Nuovo componente esterno</a></li>
+<li><a href="#mapping">Mapping</a></li>
+<li><a href="#error-handling">Error handling</a></li>
+<li><a href="#strategia-di-test">Strategia di test</a></li>
+<li><a href="#ambiti-minimi">Ambiti minimi</a></li>
+<li><a href="#criterio-di-consegna">Criterio di consegna</a></li></ul></details>
+<article><h1 id="sviluppo-e-test">Sviluppo e test</h1>
+<p><a href="index.html">Indice</a> · <a href="persistenza.html">Persistenza</a> · <a href="manuale-regole.html">Regole</a></p>
+<h2 id="conteggi-esatti-della-ricerca-correttezza-e-prestazioni">Conteggi esatti della ricerca: correttezza e prestazioni</h2>
+<p>I totali delle schede Ricerca e dei documenti recenti non sono stimati.
+L'espansione testo libero/TAG/ASSET viene eseguita una sola volta tramite lo
+stesso costruttore della lista. NORMAL/MY_ITEMS/OTHER_ITEMS/FAVORITES conservano
+gli stessi filtri della lista. Lookup, filtri virtuali di cartella ed entità
+fuori catalogo restano rifiutati dal conteggio ricerca.</p>
+<p>MongoDB esegue <code>$match</code> con lo stesso mapper e conversione tipizzata della lista
+(inclusi ID stringa, <code>endDate</code> e semantica legacy AND/OR), ignorando paginazione e
+ordinamento del chiamante. Raggruppa poi per <code>data.entityName</code>, presenza di
+<code>taskSummary</code>, ID e nome della policy del nodo. Il servizio applica a ciascun
+gruppo lo stesso controllo ACE corrente della lista, non gli snapshot persistiti:
+senza workflow include; con workflow risolve prima l'ID, poi il nome della policy
+se l'ID non esiste più; nodo/policy/entità non risolvibili negano l'accesso.
+Il totale usa <code>long</code>, con cache delle decisioni limitata alla richiesta.
+<code>allowDiskUse</code> gestisce anche molte firme storiche; nessun indice viene creato.</p>
+<p><strong>Vincolo:</strong> se l'autorizzazione della lista inizia a dipendere da altri dati
+per-item, estendere prima la firma del raggruppamento. Non sommare gruppi che
+potrebbero avere decisioni autorizzative diverse.</p>
+<h3 id="collaudo-mongo-e-riproduzione-della-misura">Collaudo Mongo e riproduzione della misura</h3>
+<p><code>ItemCountMongoTest</code> usa MongoDB reale senza Docker, Spring Boot o servizi
+applicativi; crea ed elimina esclusivamente database <code>count_test_&lt;UUID&gt;</code>.
+Non utilizzare URI di produzione. Esempio con Mongo di prova sulla porta 27039:</p>
+<pre><code class="language-sh">export JAVA_HOME="$PWD/sinergia-infra/linux/cache/jdk24"
+export PATH="$JAVA_HOME/bin:$PATH"
+cd sinergia-engine
+mvn -s ../maven-settings.xml \
+  '-Dtest=ItemCountMongoTest,ItemService*Test,SearchCriteriaMapperTest,SearchMatchFieldLabelsTest' \
+  '-Dsinergia.count.mongoUri=mongodb://127.0.0.1:27039/?serverSelectionTimeoutMS=3000' \
+  -Dsinergia.count.benchmark=true test
+</code></pre>
+<p>Senza <code>sinergia.count.mongoUri</code> i test Mongo sono esplicitamente saltati:
+rimangono attivi i test unitari, compreso il conteggio oltre 2³¹.
+Senza <code>sinergia.count.benchmark=true</code> si eseguono le sole regressioni Mongo.</p>
+<p>Metodo: 1.000/10.000/100.000 documenti sintetici, payload aggiuntivo di 2.048
+caratteri, solo indice <code>_id</code>. Otto casi ripetuti di workflow assente/null,
+policy ammessa/negata, ID ritirato con nome valido, nodo assente/vuoto e policy
+non risolvibile; un documento ogni undici cancellato logicamente.
+Riscaldamento e mediana di tre esecuzioni, senza filtri e con testo libero non
+indicizzato; uguaglianza dei totali verificata a ogni ripetizione.
+La baseline legge documenti completi a blocchi di 500 ordinati per <code>_id</code>,
+con conteggio candidati disabilitato. Non ricostruisce i filtri a ogni blocco e
+non chiama ACE: è una stima conservativa del costo precedente. Il nuovo percorso
+include espansione e un servizio ACE simulato deterministico, senza rete.</p>
+<p>Risultati locali: MongoDB 7.0.16 standalone, Java 24, cache WiredTiger 256 MiB,
+Replit di sviluppo. <strong>Non sono una previsione dei tempi in produzione.</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align: right;">Documenti</th>
+<th style="text-align: center;">Testo libero</th>
+<th style="text-align: right;">Baseline, ms</th>
+<th style="text-align: right;">Raggruppamento, ms</th>
+<th style="text-align: right;">Gruppi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">1.000</td>
+<td style="text-align: center;">no</td>
+<td style="text-align: right;">13</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">6</td>
+</tr>
+<tr>
+<td style="text-align: right;">1.000</td>
+<td style="text-align: center;">sì</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">6</td>
+</tr>
+<tr>
+<td style="text-align: right;">10.000</td>
+<td style="text-align: center;">no</td>
+<td style="text-align: right;">186</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">6</td>
+</tr>
+<tr>
+<td style="text-align: right;">10.000</td>
+<td style="text-align: center;">sì</td>
+<td style="text-align: right;">92</td>
+<td style="text-align: right;">11</td>
+<td style="text-align: right;">6</td>
+</tr>
+<tr>
+<td style="text-align: right;">100.000</td>
+<td style="text-align: center;">no</td>
+<td style="text-align: right;">8.451</td>
+<td style="text-align: right;">138</td>
+<td style="text-align: right;">6</td>
+</tr>
+<tr>
+<td style="text-align: right;">100.000</td>
+<td style="text-align: center;">sì</td>
+<td style="text-align: right;">4.189</td>
+<td style="text-align: right;">138</td>
+<td style="text-align: right;">6</td>
+</tr>
+</tbody>
+</table></div>
+<p>Non vengono più trasferiti documenti completi né eseguiti skip sempre più
+profondi per contare. Una aggregazione per entità restituisce le firme distinte
+invece dei candidati. Senza indice la scansione Mongo rimane proporzionale ai
+candidati; se ogni documento contiene una firma policy diversa aumentano anche
+i gruppi restituiti. Non è un conteggio O(1).</p>
+<h3 id="matrice-delle-regressioni-conteggiolista">Matrice delle regressioni conteggio/lista</h3>
+<p>I test leggono tutte le pagine candidate da dieci e sommano le righe
+autorizzate: una pagina parziale o vuota non è considerata la fine.
+Per tutti e quattro gli ambiti Item confrontano nessun filtro, campo specifico,
+testo libero, TAG, ASSET, combinazioni con vincoli obbligatori, legacy AND/OR,
+zero risultati e ID stringa. Coprono workflow assente/null, nodi vuoti/mancanti,
+priorità ID sul nome, ripiego sul nome per ID ritirato, entità non risolvibile,
+cambio ACE fra richieste, equivalenza recenti/ricerca/pagine, filtri originali
+immutati e irrilevanza della paginazione chiamante.</p>
+<p>Non modificano archivi applicativi: il collaudo data/TAG/ASSET con documenti
+di business reali rimane distinto. Come la lista esistente, il conteggio non
+garantisce una fotografia transazionale tra richieste diverse quando documenti
+o policy cambiano nel frattempo.</p>
+<h2 id="regressione-dei-riferimenti-nel-client">Regressione dei riferimenti nel Client</h2>
+<p>Il collaudo browser permanente si trova in
+<code>sinergia-client-ui/tests/browser/weakreferences.py</code>. Usa Playwright Python e
+Chromium, il modulo di login reale e le risposte dei servizi effettivi.
+Non simula risposte, non inietta token e non modifica configurazioni o record
+di lavoro esistenti. Va eseguito su un ambiente di collaudo già avviato.</p>
+<h3 id="prerequisiti-e-matrice">Prerequisiti e matrice</h3>
+<p>Le fixture sono entità dedicate con prefisso <code>e2e</code>, create dallo script
+idempotente <code>sinergia-client-ui/tests/browser/build_fixtures.py</code> (credenziali
+solo da <code>SINERGIA_E2E_FULL_*</code>; non modifica entità o record di lavoro). Crea tre
+destinazioni (<code>e2eTargetNone</code>, <code>e2eTargetDedicated</code> con colonne lookup,
+<code>e2eTargetHidden</code> leggibile solo dall'amministratore) e quattro sorgenti
+(<code>e2eRefSingleNone</code>, <code>e2eRefMultipleNone</code>, <code>e2eRefSingleDedicated</code>,
+<code>e2eRefMultipleDedicated</code>). I record destinazione si creano una volta e sono
+riutilizzabili: il collaudo non li elimina.</p>
+<p>Vincoli emersi dal collaudo reale:</p>
+<ul>
+<li>un riferimento multiplo richiede i permessi <code>addable</code> e <code>removable</code> sulla
+  proprietà, altrimenti l'input resta disabilitato;</li>
+<li>ogni modifica a un permesso pubblica una nuova versione dell'entità con un
+  nuovo id: cercare sempre le entità per nome;</li>
+<li>le colonne lookup si leggono dalla configurazione dell'entità destinazione
+  e solo se la proprietà riferisce una sola entità; con più entità il Client
+  usa una configurazione generica. I casi con colonne dedicate riferiscono
+  quindi solo <code>e2eTargetDedicated</code>, il record riservato non è ricercabile da
+  essi (<code>hiddenSearchable: false</code>) e il controllo positivo per l'utente
+  completo usa i valori privati delle colonne;</li>
+<li>se il riferimento multiplo non ha colonne lookup compare solo <code>Riferimento</code>.</li>
+</ul>
+<p>Ogni utente esegue gli otto casi (quattro configurazioni, prima senza valori e
+poi con un riferimento preesistente). Il test verifica ricerca, selezione,
+salvataggio, riapertura dalla lista, conservazione del valore preesistente nei
+multipli, intestazioni delle colonne, assenza di record e proprietà non
+autorizzati nelle risposte e nell'interfaccia, ed errori JavaScript.</p>
+<h3 id="variabili-dellambiente">Variabili dell'ambiente</h3>
+<p>Conservare le credenziali esclusivamente nei secret dell'ambiente:</p>
+<ul>
+<li><code>SINERGIA_E2E_FULL_USER</code>, <code>SINERGIA_E2E_FULL_PASSWORD</code>;</li>
+<li><code>SINERGIA_E2E_RESTRICTED_USER</code>, <code>SINERGIA_E2E_RESTRICTED_PASSWORD</code>.</li>
+</ul>
+<p>Le impostazioni non riservate sono:</p>
+<ul>
+<li><code>SINERGIA_E2E_BASE_URL</code>: origine del Client nell'ambiente di collaudo;</li>
+<li><code>SINERGIA_E2E_FIXTURES</code>: percorso del manifest JSON delle fixture;</li>
+<li><code>SINERGIA_E2E_CHROMIUM</code>: percorso facoltativo del Chromium già installato;</li>
+<li><code>SINERGIA_E2E_ACTORS</code>: facoltativo, per eseguire solo <code>FULL</code> o <code>RESTRICTED</code>;</li>
+<li><code>SINERGIA_E2E_DEBUG=1</code>: stampa scenario e riga dell'errore e salva
+  <code>debug-failure.png</code> (senza log di chiamata né credenziali).</li>
+</ul>
+<p>Il manifest ha <code>cases</code> con esattamente le quattro combinazioni. Ogni caso
+contiene <code>name</code>, <code>tab</code> (scheda della sorgente), <code>titleLabel</code>, <code>lookupLabel</code>,
+<code>multiple</code>, <code>columns</code> (<code>none</code> o <code>dedicated</code>), <code>search</code>, <code>visible</code>,
+<code>preexisting</code>, <code>hidden</code>, <code>privateFields</code>, <code>privateValues</code> ed
+<code>expectedHeaders</code>. I tre riferimenti sono <code>{ "id": "&lt;ObjectId hex&gt;", "label":
+"&lt;etichetta univoca&gt;" }</code>, con <code>display</code> facoltativo quando la tabella mostra
+valori di colonna invece del titolo. <code>expectedHeaders</code> elenca per <code>FULL</code> e
+<code>RESTRICTED</code> le sole colonne dati (vuote per un singolo mostrato come chip).
+<code>hiddenSearchable: false</code> indica che il record riservato non rientra
+nell'ambito di ricerca del caso. Proprietà globali obbligatorie:
+<code>saveResponsePattern</code>, <code>readResponsePattern</code>, <code>searchResponsePattern</code>
+(espressioni sugli URL effettivi, specifiche degli endpoint degli item).
+Facoltativi: <code>loginPath</code>, <code>saveButton</code>, <code>deleteButton</code>,
+<code>listSearchPlaceholder</code>, <code>multipleSearchLabel</code>. Se mancano credenziali,
+fixture o casi, il comando fallisce senza saltare nulla.</p>
+<h3 id="esecuzione-e-pulizia">Esecuzione e pulizia</h3>
+<pre><code class="language-sh">python sinergia-client-ui/tests/browser/weakreferences.py
+python -m unittest discover -s sinergia-client-ui/tests/browser -v
+cd sinergia-client-ui &amp;&amp; npm run test:weakreferences
+</code></pre>
+<p>Ogni caso crea una sorgente con un marcatore casuale
+<code>sinergia-e2e-weakref-…</code>. La navigazione del Client è guidata dallo stato,
+quindi il test usa l'interfaccia (scheda, filtro della lista per marcatore,
+link della riga) e non URL diretti; i form dei multipli restano modificati e
+richiedono la conferma di uscita. La pulizia nel blocco finale può eliminare solo
+gli item creati dall'esecuzione corrente: l'identità viene ricavata dalla
+risposta di creazione e il marcatore esatto viene ricontrollato nella form.
+Non si eliminano tutti i record con un prefisso tramite una query.
+Alla fine viene eseguito anche il logout tramite l'interfaccia reale:
+chiudere soltanto il browser non chiude la sessione registrata dal server.
+Il registro in <code>generated-artifacts/weakreferences/</code> contiene solo ID,
+marcatore e percorso di riapertura, mai credenziali o risposte dei servizi.
+Se la creazione ha un esito incerto, l'identità non viene indovinata: il
+registro rimane per una verifica manuale. Qualunque pulizia incompleta fa
+fallire il comando. Report, token, trace e screenshot del login non vengono
+salvati.</p>
+<p>Le verifiche di livello inferiore sono:</p>
+<ul>
+<li>Angular: <code>sinergia-lookup-extended.component.spec.ts</code>, selezione singola e
+  multipla, duplicati, riapertura, fallback senza mutazioni della destinazione
+  e colonne dedicate;</li>
+<li>Engine: <code>WeakreferenceClientContractTest</code> e <code>ItemServiceRelatedItemsTest</code>,
+  identità, rappresentazione, propagazione del chiamante e record negati;</li>
+<li>Engine: <code>WeakreferenceSyncPathsTest</code>, due bootstrap consecutivi, parità del
+  payload evento e aggiornamento rispetto alla definizione persistita;</li>
+<li>Entity: <code>SyncServiceImplAssetIdempotencyTest</code>, due sync consecutive senza
+  duplicati e cambio del riferimento da multiplo a singolo.</li>
+</ul>
+<p>Questi test non sostituiscono il collaudo browser autenticato: in particolare
+la presenza di proprietà negate nelle risposte effettive va verificata con
+le due utenze e le fixture predisposte.</p>
+<p>Il comando Angular usa un tsconfig dedicato per evitare che errori nelle
+spec non selezionate blocchino questa regressione. Il token dell'ambiente
+è separato dall'entrypoint per evitare che un import dei servizi avvii
+l'applicazione dentro Karma. Anche una suite Angular pulita non sostituisce
+la verifica dell'assenza di errori nel browser autenticato.</p>
+<h2 id="package-engine">Package engine</h2>
+<p>Radice <code>it.csa.sinergia.engine</code>:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Responsabilità</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>application.inputport</code></td>
+<td>Casi d'uso invocabili, API applicative</td>
+</tr>
+<tr>
+<td><code>application.outputport</code></td>
+<td>Contratti verso storage, IDM, KIE, codice e comunicazioni</td>
+</tr>
+<tr>
+<td><code>application.service</code></td>
+<td>Orchestrazione e TxFacade dove previste</td>
+</tr>
+<tr>
+<td><code>application.mapper</code></td>
+<td>Mapper inbound e contratti di trasformazione</td>
+</tr>
+<tr>
+<td><code>domain.model</code></td>
+<td>Modelli, value object, aggregate e oggetti di ricerca</td>
+</tr>
+<tr>
+<td><code>domain.service</code></td>
+<td>Invarianti, salvataggi, autorizzazioni e gestione versioni</td>
+</tr>
+<tr>
+<td><code>domain.exception</code></td>
+<td>Eccezioni e codici applicativi</td>
+</tr>
+<tr>
+<td><code>domain.event</code> e <code>domain.event.listener</code></td>
+<td>Eventi e reazioni del dominio</td>
+</tr>
+<tr>
+<td><code>infrastructure.rest</code></td>
+<td>Controller, request/response DTO e validazione sintattica</td>
+</tr>
+<tr>
+<td><code>infrastructure.persistence</code></td>
+<td>Adapter Mongo/GridFS e documenti</td>
+</tr>
+<tr>
+<td><code>infrastructure.mapper</code></td>
+<td>Modello→documento/sistema esterno e inverso</td>
+</tr>
+<tr>
+<td><code>infrastructure.workflow</code>, <code>infrastructure.jbpmn</code></td>
+<td>KIE e Business Central</td>
+</tr>
+<tr>
+<td><code>infrastructure.idm</code>, <code>infrastructure.codengine</code></td>
+<td>Identità e Janino</td>
+</tr>
+<tr>
+<td><code>infrastructure.event</code>, <code>infrastructure.exception</code></td>
+<td>Pubblicazione e conversione errori HTTP</td>
+</tr>
+<tr>
+<td><code>config</code></td>
+<td>Composizione bean e configurazione di sicurezza/servizi</td>
+</tr>
+</tbody>
+</table></div>
+<p>Il package è un criterio di organizzazione; controllare la collocazione
+della specifica classe prima di scrivere import.
+Config collega implementazioni dei port, mapper, adapter e servizi.
+Scansione Spring e annotazioni di configurazione non devono sostituire
+una composizione esplicita delle dipendenze.</p>
+<h2 id="regole-di-progettazione-e-stato-reale">Regole di progettazione e stato reale</h2>
+<p>Obiettivo: dominio indipendente dalla tecnologia, port nell'application,
+adapter senza regole di business, controller sottili.
+Nel codice attuale sono presenti dipendenze ObjectId/Lombok, listener
+Spring e traduzioni business negli adapter. Perciò queste sono
+linee guida da applicare alle estensioni, non divieti universalmente
+già soddisfatti.</p>
+<p>Domain service valida semanticamente; DTO/controller valida formato.
+Application coordina i casi d'uso; Infrastructure restituisce
+oggetti/Optional/liste o errori tecnici secondo contratto.
+Transazioni sulle TxFacade che implementano l'input port, dove
+previste: un metodo rappresenta un caso d'uso.
+Replica set è necessario per transazioni Mongo. Chiamate REST,
+KIE, SMTP e GridFS non diventano atomicamente distribuibili.</p>
+<h2 id="percorsi-di-estensione">Percorsi di estensione</h2>
+<h3 id="nuova-funzionalità-rest">Nuova funzionalità REST</h3>
+<ol>
+<li>Definire caso d'uso e invarianti, inclusi negativi e tenant.</li>
+<li>Creare/estendere input port, modelli e domain service.</li>
+<li>Definire request/response DTO e validazione sintattica.</li>
+<li>Definire documenti di persistenza se necessari.</li>
+<li>Implementare mapper inbound e outbound dedicati.</li>
+<li>Esporre controller sottile che invoca l'input port.</li>
+<li>Collegare bean in Config e transazione nella facade applicativa.</li>
+<li>Aggiungere test sul comportamento e sugli errori.</li>
+</ol>
+<h3 id="nuovo-componente-esterno">Nuovo componente esterno</h3>
+<p>Definire output port; implementare adapter e oggetti di dialogo
+in Infrastructure; comporre in Config. Per sostituire tecnologia
+riscrivere adapter e DTO tecnici preservando il port, senza
+spostare client tecnologici nei servizi di dominio.
+Per nuove primitive Mongo estendere il port esistente e <code>MongoDbAdapter</code>;
+la scelta business della collection rimane nel caso d'uso.
+Per file usare l'adapter GridFS; per configurazioni tecniche valutare
+una ChangeUnit, non un bootstrap con credenziali fisse.</p>
+<h2 id="mapping">Mapping</h2>
+<p>“Entity” nel contesto mapper può indicare un <code>*Document @Document</code>,
+non necessariamente <code>SinergiaEntity</code>.
+La formulazione corretta è <strong>vietato il mapping diretto privo di
+mapper dedicato</strong>, non vietata la conversione DTO↔dominio in sé.</p>
+<p><code>InputObj2DomainObjMapper&lt;T,U&gt;</code> espone andata e ritorno inbound;
+<code>DomainObj2OutputObjMapper&lt;T,U&gt;</code> espone andata e ritorno verso documento,
+Keycloak, KIE o output DTO. Il codice attuale colloca contratti e
+implementazioni in più aree; verificare import invece di imporre
+la descrizione teorica di un dominio puro.</p>
+<p>Aggiornamento tipico: DTO completo→dominio→regole→output object→audit→save.
+Non presumere che tutti i DTO update siano patch o tutti sostituzioni
+integrali: primitive Mongo parziali e merge Item sono contratti distinti.
+Audit: preservare creazione; aggiornare modifica; cancellazione secondo
+percorso. Campi spesso <code>creationUser</code>, <code>creationDate</code>, <code>modificationUser</code>,
+<code>modificationDate</code>, <code>cancellationUser</code>, <code>cancellationDate</code>, ma documenti
+base possono usare nomi differenti.</p>
+<p>Ai confini JSON ObjectId deve essere hex completo. Jackson può
+serializzarlo come oggetto timestamp/data se il mapper non lo converte.
+Collezioni opzionali possono essere null; non dereferenziarle.
+Ogni append di header deve escludere sia null sia undefined.</p>
+<h2 id="error-handling">Error handling</h2>
+<p><code>CommonExceptionHandler</code>, <code>@ControllerAdvice</code>, traduce:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Eccezione</th>
+<th>HTTP</th>
+<th>Payload attuale</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ResourceNotFoundBusinessException</td>
+<td>404</td>
+<td>Stringa errorCode</td>
+</tr>
+<tr>
+<td>BusinessRuleViolationException</td>
+<td>409</td>
+<td>Stringa errorCode</td>
+</tr>
+<tr>
+<td>AuthorizationDeniedException</td>
+<td>403</td>
+<td>Codice forbidden</td>
+</tr>
+<tr>
+<td>TechnicalException</td>
+<td>500</td>
+<td>Stringa errorCode</td>
+</tr>
+<tr>
+<td>IllegalArgumentException</td>
+<td>400</td>
+<td>Messaggio</td>
+</tr>
+<tr>
+<td>MethodArgumentNotValidException</td>
+<td>400</td>
+<td>Mappa campo→messaggio</td>
+</tr>
+<tr>
+<td>Exception non specificata</td>
+<td>500</td>
+<td>Codice internal server error</td>
+</tr>
+<tr>
+<td>ItemValidationException</td>
+<td>400</td>
+<td>Messaggi della validazione secondo handler dedicato</td>
+</tr>
+</tbody>
+</table></div>
+<p>Codici in <code>BusinessExceptionErrorCode</code>, usati dal frontend per i18n.
+Non inventare il valore letterale di una costante dal suo nome.
+I microservizi possono reincapsulare il JSON come stringa in <code>message</code>:
+il Client deve estrarre il messaggio utile senza mostrare stack
+o nascondere l'errore. ServletRequest/Response non vanno serializzati
+nel log aspect; su JDK modulari la riflessione Gson può causare
+InaccessibleObjectException.</p>
+<h2 id="strategia-di-test">Strategia di test</h2>
+<p>Le specifiche architetturali richiedono verifiche di integrazione
+reali su servizi, adapter, mapping, sicurezza, persistenza e
+workflow, usando componenti esterni simulati ma protocolli reali.
+I sorgenti contengono anche test unitari, Mockito, test controller
+e script Python/browser. Non è corretto dire “non esistono test
+unitari” o “ogni servizio è già coperto”: sono obiettivi, non misure.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Base</th>
+<th>Uso descritto</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>TestContainersManager</td>
+<td>Contesto Spring, MongoDB, Keycloak con import realm e stub jBPM</td>
+</tr>
+<tr>
+<td>TestContainersManagerLight</td>
+<td>Setup ridotto per test che non richiedono intero IDM/workflow</td>
+</tr>
+<tr>
+<td>TestContainersManagerRS</td>
+<td>MongoDB replica set, verifica PRIMARY, Keycloak e server jBPM simulato</td>
+</tr>
+</tbody>
+</table></div>
+<p>Per transazioni usare RS: avviare Mongo con replSet, eseguire initiate,
+attendere PRIMARY via driver prima delle assertion; non basta una
+porta aperta. WireMock simula KIE/Business Central nei test dove
+previsto; realm import Keycloak prepara identità per il test.
+Le caratteristiche effettive dipendono dalla classe corrente:
+leggere setup/teardown e riuso container, non avviare tutte le basi
+indiscriminatamente.</p>
+<p>Su workstation con Docker autorizzato:</p>
+<pre><code class="language-bash">cd sinergia-engine
+mvn test
+</code></pre>
+<p><strong>Comando non eseguito in questa riscrittura</strong>. Su Replit non
+usare Docker/Testcontainers come workaround automatico;
+scegliere test senza container o un ambiente esterno adatto.
+Se Maven settings sono necessari, specificare il file verificato
+per quell'ambiente. Installare la libreria condivisa prima dei consumatori.
+L'engine nel workspace usa JDK24; le sorgenti infrastrutturali che
+citano Java 8 non sono istruzioni per compilarlo.</p>
+<h3 id="ambiti-minimi">Ambiti minimi</h3>
+<ul>
+<li>CRUD, assenza, duplicati, metadati e mapper round-trip.</li>
+<li>Ereditarietà, versionamento, relazioni e ID ritirati.</li>
+<li>Tenant/thread isolation e ripristino contesto su errore.</li>
+<li>Policy/ACE positive e negative, profili disabilitati/altrui.</li>
+<li>Search logica mista, gruppi OR, vincoli obbligatori e paging/count.</li>
+<li>GridFS upload, nuova versione, soft/hard delete, thumbnail e restore.</li>
+<li>Janino compile/run, ritorni invalidi e SDK test read-only.</li>
+<li>KIE avvio/task/completamento/errori semantici e retry.</li>
+<li>Eventi persistenza/publicazione, listener e failure.</li>
+<li>Notifiche, cataloghi e storico con engine non disponibile.</li>
+</ul>
+<p>Frontend: build non prova rendering; browser reale necessario per
+CSS, modali, albero lazy e filtri. Errori di template possono fermare
+change detection e svuotare aree non correlate.
+Test sintetici curl con header/DTO errati possono produrre falsi
+negativi. Testa regola non prova associazione all'entità o side effect.
+Conservare i casi negativi nelle rinomine e nel refactoring.</p>
+<h3 id="criterio-di-consegna">Criterio di consegna</h3>
+<p>Registrare comando, ambiente, prerequisiti, esito e limiti.
+Una verifica statica non si presenta come test live; una prova
+precedente non si presenta come rieseguita. Collaudo applicativo
+e deployment sono attività separate da questa documentazione.</p></article>
+<footer><a href="index.html">Indice del wiki</a> · Nessun servizio applicativo necessario per consultare questi documenti.</footer>
+</main></div>
+</body></html>

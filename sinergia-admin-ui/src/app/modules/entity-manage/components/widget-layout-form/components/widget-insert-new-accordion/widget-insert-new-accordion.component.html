@@ -1,0 +1,66 @@
+<div class="container-fluid">
+  <!-- Title -->
+  <div class="row">
+    <div class="col-12 pt-4 pb-2 px-4">
+      <div class="mat-title zs-font-size--16 zs-text-color--dark font-weight-600">
+        {{ (editing ? 'dialog.new-accordion.edit-title' : 'dialog.new-accordion.title') | translate }}
+      </div>
+    </div>
+
+    <form [formGroup]="form">
+      <!-- Name Field -->
+      <div class="col-12 px-4 mb-3">
+        <mat-form-field appearance="fill" class="w-100">
+          <mat-label>{{ 'dialog.new-accordion.name' | translate }}</mat-label>
+          <input matInput formControlName="name" required/>
+          <mat-error *ngIf="form.get('name')?.hasError('required')">
+            {{ 'form.invalid-value' | translate }}
+          </mat-error>
+        </mat-form-field>
+      </div>
+
+      <!-- Label IT Field -->
+      <div class="col-12 px-4 mb-3">
+        <mat-form-field appearance="fill" class="w-100">
+          <mat-label>{{ 'dialog.new-accordion.labelIT' | translate }}</mat-label>
+          <input matInput formControlName="labelIT" required/>
+          <mat-error *ngIf="form.get('labelIT')?.hasError('required')">
+            {{ 'form.invalid-value' | translate }}
+          </mat-error>
+        </mat-form-field>
+      </div>
+
+      <!-- Label EN Field -->
+      <div class="col-12 px-4 mb-3">
+        <mat-form-field appearance="fill" class="w-100">
+          <mat-label>{{ 'dialog.new-accordion.labelEN' | translate }}</mat-label>
+          <input matInput formControlName="labelEN" required/>
+          <mat-error *ngIf="form.get('labelEN')?.hasError('required')">
+            {{ 'form.invalid-value' | translate }}
+          </mat-error>
+        </mat-form-field>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Action Buttons -->
+<div class="d-flex flex-wrap justify-content-end mx-2 my-2 my-sm-0">
+  <button
+    mat-stroked-button
+    class="zs-border-darkblue zs-letter-spacing--05 mb-sm-2 me-2"
+    (click)="onCancel()"
+    matTooltip="{{ 'dialog.new-accordion.buttons.cancel' | translate }}">
+    {{ 'dialog.new-accordion.buttons.cancel' | translate }}
+  </button>
+
+  <button
+    mat-flat-button
+    class="zs-text-color--white zs-letter-spacing--05 mb-sm-2"
+    [ngClass]="{ 'zs-bg-red zs-text-color--white': form.valid }"
+    [disabled]="form.invalid"
+    (click)="onConfirm()"
+    matTooltip="{{ 'dialog.new-accordion.buttons.confirm' | translate }}">
+    {{ 'dialog.new-accordion.buttons.confirm' | translate }}
+  </button>
+</div>

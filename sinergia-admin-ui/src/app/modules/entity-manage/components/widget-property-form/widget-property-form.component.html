@@ -1,0 +1,479 @@
+<div class="entity-management-form-page position-relative zs-scrollbar"
+     *ngIf="!isLoading">
+
+
+  <div class="row">
+    <div class="col-lg-7 col-md-6 col-sm-12 px-3">
+      <!-- Title -->
+      <ng-container *ngIf="!!idProperty">
+        <div class="zs-font-size--16 zs-font-weight--500 zs-text-color--dark zs-line-height--1_8">
+          {{ propertyObj?.propertyName }}
+        </div>
+      </ng-container>
+      <ng-container *ngIf="!idProperty">
+        <div class="zs-font-size--16 zs-font-weight--500 zs-text-color--orange zs-line-height--1_8">
+          {{ !structuredId ? 'form.property.new-title' : 'form.property.new-title-sub-property' | translate }}
+        </div>
+      </ng-container>
+      <!-- Subtitle -->
+      <p
+        class="zs-font-size--16 zs-text-color--warmgrey">{{ (!structuredId ? "form.property.title" : "form.property.title-sub-property") | translate }}</p>
+    </div>
+
+    <ng-container *ngIf="!!idProperty">
+      <div class="col-lg-5 col-md-6 col-sm-12 zs-bg-whitesmoke d-flex align-items-center p-0">
+        <div class="p-3">
+          <p class="zs-font-size--14 zs-text-color--alluminium mb-0">
+            <strong>{{ 'form.creationDate-label' | translate }}</strong>
+            {{ propertyObj?.creationDate | date : 'dd/MM/yyyy HH:mm' }}
+            <strong>{{ propertyObj?.creationUser }}</strong>
+          </p>
+          <p class="zs-font-size--14 zs-text-color--alluminium mb-0">
+            <strong>{{ 'form.latModifiedDate-label' | translate }}</strong>
+            {{ propertyObj?.modificationDate | date : 'dd/MM/yyyy HH:mm' }}
+            <strong>{{ propertyObj?.modificationUser }}</strong>
+            <strong>{{ 'Admin' }}</strong>
+          </p>
+        </div>
+      </div>
+    </ng-container>
+
+    <form [formGroup]="propertyForm" class="container-fluid mt-5">
+
+      <!--  Nome -->
+      <div class="row gx-5 mt-3">
+        <div class="col-lg-6 col-md-6 col-sm-12 d-flex align-items-center">
+          <mat-form-field appearance="fill" class="w-100">
+            <mat-label>{{ 'form.property.label.propertyName' | translate }}</mat-label>
+            <input placeholder="{{'form.property.placeholder.propertyName' | translate}}"
+                   matInput
+                   formControlName="propertyName"
+            >
+            @if (propertyForm.get('propertyName')?.invalid && propertyForm.get('propertyName')?.touched) {
+              <mat-error>{{ 'form.invalid-value' | translate }}</mat-error>
+            }
+          </mat-form-field>
+        </div>
+
+        <ng-container *ngIf="!!structuredId && !!idProperty && false">
+          <div class="col-lg-6 col-md-6 col-sm-12 d-flex align-items-center">
+            <mat-form-field appearance="fill" class="w-100">
+              <mat-label>{{ 'form.property.label.structuredId' | translate }}</mat-label>
+              <input placeholder="{{'form.property.placeholder.structuredId' | translate}}"
+                     matInput
+                     formControlName="structuredValue"
+              >
+            </mat-form-field>
+          </div>
+        </ng-container>
+      </div>
+
+      <!--   Label     -->
+      <div class="row gx-5 mt-3">
+        <div class="col-lg-6 col-md-6 col-sm-12 d-flex align-items-center">
+          <mat-form-field appearance="fill" class="w-100">
+            <mat-label>{{ 'form.property.label.labelIT' | translate }}</mat-label>
+            <input placeholder="{{'form.property.placeholder.labelIT' | translate}}"
+                   matInput
+                   formControlName="labelIT"
+            >
+            @if (propertyForm.get('labelIT')?.invalid && propertyForm.get('labelIT')?.touched) {
+              <mat-error>{{ 'form.invalid-value' | translate }}</mat-error>
+            }
+          </mat-form-field>
+        </div>
+        <div class="col-lg-6 col-md-6 col-sm-12 d-flex align-items-center">
+          <mat-form-field appearance="fill" class="w-100">
+            <mat-label>{{ 'form.property.label.labelEN' | translate }}</mat-label>
+            <input placeholder="{{'form.property.placeholder.labelEN' | translate}}"
+                   matInput
+                   formControlName="labelEN"
+            >
+            @if (propertyForm.get('labelEN')?.invalid && propertyForm.get('labelEN')?.touched) {
+              <mat-error>{{ 'form.invalid-value' | translate }}</mat-error>
+            }
+          </mat-form-field>
+        </div>
+      </div>
+      <!--      Type / Multeplicity -->
+      <div class="row gx-5 mt-3">
+        <div class="col-lg-6 col-md-6 col-sm-12 d-flex align-items-center">
+          <mat-form-field class="w-100">
+            <mat-label>{{ 'form.property.label.type' | translate }}</mat-label>
+            <mat-select formControlName="type" placeholder="{{'form.property.placeholder.type' | translate}}">
+              @for (type of Object.keys(this.config); track type) {
+                <mat-option [value]="type">{{ type }}</mat-option>
+              }
+            </mat-select>
+            @if (propertyForm.get('type')?.invalid && propertyForm.get('type')?.touched) {
+              <mat-error>{{ 'form.invalid-value' | translate }}</mat-error>
+            }
+          </mat-form-field>
+        </div>
+
+        <!-- Multiplicity + conditional field -->
+        <ng-container *ngIf="filteredTypeConfig?.multiple">
+          <div class="col-lg-6 col-md-6 col-sm-12 d-flex align-items-center">
+            <mat-slide-toggle formControlName="multiple" class="me-3">
+              {{ 'form.property.label.multiple' | translate }}
+            </mat-slide-toggle>
+          </div>
+        </ng-container>
+      </div>
+
+      <!--       PlaceHolder -->
+      <ng-container *ngIf="!!config[propertyForm.get('type').value]?.placeholder">
+        <!--   Etichette     -->
+        <div class="row gx-5 mt-3">
+          <div class="col-lg-6 col-md-6 col-sm-12 d-flex align-items-center">
+            <mat-form-field appearance="fill" class="w-100">
+              <mat-label>{{ 'form.property.label.placeholderIT' | translate }}</mat-label>
+              <input placeholder="{{'form.property.placeholder.placeholderIT' | translate}}"
+                     matInput
+                     formControlName="placeholderIT"
+              >
+              @if (propertyForm.get('placeholderIT')?.invalid && propertyForm.get('placeholderIT')?.touched) {
+                <mat-error>{{ 'form.invalid-value' | translate }}</mat-error>
+              }
+            </mat-form-field>
+          </div>
+          <div class="col-lg-6 col-md-6 col-sm-12 d-flex align-items-center">
+            <mat-form-field appearance="fill" class="w-100">
+              <mat-label>{{ 'form.property.label.placeholderEN' | translate }}</mat-label>
+              <input placeholder="{{'form.property.placeholder.placeholderEN' | translate}}"
+                     matInput
+                     formControlName="placeholderEN"
+              >
+              @if (propertyForm.get('placeholderEN')?.invalid && propertyForm.get('placeholderEN')?.touched) {
+                <mat-error>{{ 'form.invalid-value' | translate }}</mat-error>
+              }
+            </mat-form-field>
+          </div>
+        </div>
+      </ng-container>
+
+      <!-- Valori disponibili -->
+      <div class="row gx-5 mt-3">
+        <div class="col-lg-12 col-md-12 col-sm-12 d-flex align-items-center">
+          <mat-label>{{ 'form.property.label.option' | translate }}</mat-label>
+          <mat-radio-group aria-label="Select an option" formControlName="option">
+            <mat-radio-button [value]="propertyOption.NONE">{{ 'form.property.label.none' | translate }}
+            </mat-radio-button>
+            <mat-radio-button *ngIf="!!filteredTypeConfig?.values?.[propertyOption.STRING]"
+                              [value]="propertyOption.STRING">{{ 'form.property.label.string' | translate }}
+            </mat-radio-button>
+            <mat-radio-button *ngIf="!!filteredTypeConfig?.values?.[propertyOption.RULE]"
+                              [value]="propertyOption.RULE">{{ 'form.property.label.rule' | translate }}
+            </mat-radio-button>
+          </mat-radio-group>
+          @if (propertyForm.get('option')?.invalid && propertyForm.get('option')?.touched) {
+            <mat-error>{{ 'form.invalid-value' | translate }}</mat-error>
+          }
+        </div>
+      </div>
+
+      <!--       def valori disponibili-->
+      <div class="row gx-5 mt-3">
+        <ng-container *ngIf="propertyForm.get('option')?.value === propertyOption.STRING">
+          <div class="col-lg-6 col-md-6 col-sm-12 d-flex align-items-center">
+            <mat-form-field class="w-100">
+              <mat-label>{{ 'form.property.label.stringValue' | translate }}</mat-label>
+              <input matInput type="text" formControlName="stringValue"
+                     placeholder="{{ 'form.property.placeholder.stringValue' | translate }}">
+              @if (propertyForm.get('stringValue')?.invalid && propertyForm.get('stringValue')?.touched) {
+                <mat-error>{{ 'form.invalid-value' | translate }}</mat-error>
+              }
+            </mat-form-field>
+          </div>
+        </ng-container>
+        <ng-container *ngIf="propertyForm.get('option')?.value === propertyOption.RULE">
+          <div class="col-lg-6 col-md-6 col-sm-12 d-flex align-items-center">
+            <mat-form-field class="w-100">
+              <mat-label>{{ 'form.property.label.ruleValueId' | translate }}</mat-label>
+              <mat-select formControlName="ruleValueId">
+                <mat-option *ngFor="let rule of ruleList" [value]="rule.id">
+                  {{ rule.name }}
+                </mat-option>
+              </mat-select>
+              @if (propertyForm.get('ruleValueId')?.invalid && propertyForm.get('ruleValueId')?.touched) {
+                <mat-error>{{ 'form.invalid-value' | translate }}</mat-error>
+              }
+            </mat-form-field>
+          </div>
+        </ng-container>
+      </div>
+
+      <!--      widget type / placeholder widget-->
+      <div class="row gx-5" [ngClass]="!!propertyForm.get('type').value ? 'mt-3' : ''">
+        <ng-container *ngIf="!!propertyForm.get('type').value">
+          <div class="col-lg-6 col-md-6 col-sm-12 d-flex align-items-center">
+            <mat-form-field class="w-100">
+              <mat-label>{{ 'form.property.label.widget' | translate }}</mat-label>
+              <mat-select formControlName="widget"
+                          placeholder="{{'form.property.placeholder.widget' | translate}}">
+                <mat-option *ngFor="let type of filteredTypeConfig?.values[propertyForm.get('option').value]"
+                            [value]="type">{{ type }}
+                </mat-option>
+              </mat-select>
+              @if (propertyForm.get('widget')?.invalid && propertyForm.get('widget')?.touched) {
+                <mat-error>{{ 'form.invalid-value' | translate }}</mat-error>
+              }
+            </mat-form-field>
+          </div>
+        </ng-container>
+      </div>
+
+      <ng-container *ngIf="!!config[propertyForm.get('type').value]?.entityType">
+        <!--   entity type / Including descendants    -->
+        <div formArrayName="entityReferenceList" class="mt-1">
+          <div *ngFor="let group of entityReferenceList.controls; let i = index"
+               [formGroupName]="i"
+               class="p-3 border rounded mb-2">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <h6 class="m-0"> {{ 'form.property.label.entityTypeReferences' | translate }} {{ i + 1 }}</h6>
+              <ng-container *ngIf="!systemEntityFlg">
+                <button mat-icon-button (click)="removeReferenceType(i)">
+                  <mat-icon>close</mat-icon>
+                </button>
+              </ng-container>
+            </div>
+            <div class="row">
+              <div class="col-md-8 col-sm-12">
+                <mat-form-field appearance="fill" class="w-100">
+                  <mat-label>{{ 'form.property.label.entityReferencedId' | translate }}</mat-label>
+                  <mat-select formControlName="entityReferencedId"
+                              placeholder="{{'form.property.placeholder.entityReferencedId' | translate}}"
+                              [compareWith]="compareEntities">
+                    <mat-option *ngFor="let entity of allEntityForWeakreference" [value]="entity">
+                      {{ entity.entityName }}
+                    </mat-option>
+                  </mat-select>
+                  @if (group.get('entityReferencedId')?.invalid && group.get('entityReferencedId')?.touched) {
+                    <mat-error>{{ 'form.invalid-value' | translate }}</mat-error>
+                  }
+                </mat-form-field>
+              </div>
+              <div class="col-md-4 col-sm-12 d-flex align-items-center">
+                <mat-slide-toggle formControlName="includeDiscendant">
+                  {{ 'form.property.label.includeDiscendant' | translate }}
+                </mat-slide-toggle>
+              </div>
+            </div>
+
+          </div>
+        </div>
+        <div class="mb-4 d-flex align-items-center" *ngIf="!systemEntityFlg">
+          <button mat-stroked-button color="primary" type="button" (click)="addReferenceType()">
+            <mat-icon>add</mat-icon>
+            {{ 'form.property.label.addEntityTypeReference' | translate }}
+          </button>
+
+          <div class="ps-4">
+            {{ 'form.property.label.infoEntityTypeReference' | translate }}
+          </div>
+        </div>
+      </ng-container>
+
+      <!--   multipleLookup / actionCreation    -->
+      <div class="row gx-5"
+           [ngClass]="!!config[propertyForm.get('type').value]?.multipleLookup || !!config[propertyForm.get('type').value]?.actionCreation ? 'mt-4' : ''">
+        <ng-container *ngIf="!!config[propertyForm.get('type').value]?.multipleLookup">
+          <div class="col-lg-3 col-md-3 col-sm-6 d-flex align-items-center">
+            <mat-slide-toggle
+              formControlName="multipleLookup">
+              {{ 'form.property.label.multipleLookup' | translate }}
+            </mat-slide-toggle>
+            @if (propertyForm.get('multipleLookup')?.invalid && propertyForm.get('multipleLookup')?.touched) {
+              <mat-error>{{ 'form.invalid-value' | translate }}</mat-error>
+            }
+          </div>
+        </ng-container>
+        <ng-container *ngIf="!!config[propertyForm.get('type').value]?.actionCreation">
+          <div class="col-lg-3 col-md-3 col-sm-6 d-flex align-items-center">
+            <mat-slide-toggle
+              formControlName="createAction">
+              {{ 'form.property.label.createAction' | translate }}
+            </mat-slide-toggle>
+            @if (propertyForm.get('createAction')?.invalid && propertyForm.get('createAction')?.touched) {
+              <mat-error>{{ 'form.invalid-value' | translate }}</mat-error>
+            }
+          </div>
+        </ng-container>
+      </div>
+
+      <!--  DatePattern -->
+      <ng-container
+        *ngIf="!!config[propertyForm.get('type').value]?.patterndate && config[propertyForm.get('type').value]?.patterndate?.length > 0">
+        <div class="row gx-5 mt-2"
+             [ngClass]="!!config[propertyForm.get('type').value]?.patterndate && config[propertyForm.get('type').value]?.patterndate?.length > 0 ? 'mt-4' : ''">
+          <div class="col-lg-6 col-md-6 col-sm-12 d-flex align-items-center">
+            <mat-form-field class="w-100">
+              <mat-label>{{ 'form.property.label.datePattern' | translate }}</mat-label>
+              <mat-select formControlName="datePattern"
+                          placeholder="{{'form.property.placeholder.datePattern' | translate}}">
+                <mat-option *ngFor="let pattern of config[propertyForm.get('type').value].patterndate"
+                            [value]="pattern.key">{{ pattern.key }} {{ pattern.value }}
+                </mat-option>
+              </mat-select>
+              @if (propertyForm.get('datePattern')?.invalid && propertyForm.get('datePattern')?.touched) {
+                <mat-error>{{ 'form.invalid-value' | translate }}</mat-error>
+              }
+            </mat-form-field>
+          </div>
+        </div>
+      </ng-container>
+
+
+      <!--   Searchable / orderable / entity table column / lookup table column     -->
+      <div class="row gx-5 mt-3">
+        <div class="col-lg-3 col-md-3 col-sm-6 d-flex align-items-center">
+          <mat-slide-toggle
+            formControlName="searchable">
+            {{ 'form.property.label.searchable' | translate }}
+          </mat-slide-toggle>
+          @if (propertyForm.get('searchable')?.invalid && propertyForm.get('searchable')?.touched) {
+            <mat-error>{{ 'form.invalid-value' | translate }}</mat-error>
+          }
+        </div>
+        <div class="col-lg-3 col-md-3 col-sm-6 d-flex align-items-center">
+          <mat-slide-toggle
+            formControlName="sortable">
+            {{ 'form.property.label.sortable' | translate }}
+          </mat-slide-toggle>
+          @if (propertyForm.get('sortable')?.invalid && propertyForm.get('sortable')?.touched) {
+            <mat-error>{{ 'form.invalid-value' | translate }}</mat-error>
+          }
+        </div>
+        <div class="col-lg-3 col-md-3 col-sm-6 d-flex align-items-center">
+          <mat-slide-toggle
+            formControlName="tableColumn">
+            {{ 'form.property.label.canBeTableColumn' | translate }}
+          </mat-slide-toggle>
+          @if (propertyForm.get('canBeTableColumn')?.invalid && propertyForm.get('canBeTableColumn')?.touched) {
+            <mat-error>{{ 'form.invalid-value' | translate }}</mat-error>
+          }
+        </div>
+        <div *ngIf="!structuredId && !systemEntityFlg" class="col-12 d-flex flex-column align-items-start mt-3 order-last">
+            <mat-slide-toggle formControlName="openLink">
+              {{ 'form.property.label.openLink' | translate }}
+            </mat-slide-toggle>
+            <small *ngIf="!canUseAsOpenLink" class="text-muted" role="note">
+              {{ 'form.property.openLink.unavailable' | translate }}
+            </small>
+            <small *ngIf="openChoiceToConfigure && !propertyForm.get('openLink')?.value" class="text-warning" role="note">
+              {{ 'form.property.openLink.toConfigure' | translate }}
+            </small>
+            <small *ngIf="openChoiceLoading" class="text-muted" role="status">
+              {{ 'form.property.openLink.loading' | translate }}
+            </small>
+            <small *ngIf="openChoiceLoadError" class="text-danger" role="alert">
+              {{ 'form.property.openLink.loadError' | translate }}
+              <button type="button" mat-button (click)="loadOpenChoice()">
+                {{ language === 'en' ? 'Retry' : 'Riprova' }}
+              </button>
+            </small>
+            <small *ngIf="openChoiceReplacementLabel && propertyForm.get('openLink')?.value" class="text-muted" role="note">
+              {{ 'form.property.openLink.replacement' | translate: { label: openChoiceReplacementLabel } }}
+            </small>
+            <small *ngIf="openChoiceSaveError" class="text-danger" role="alert">
+              {{ 'form.property.openLink.saveError' | translate }}
+            </small>
+        </div>
+        <div class="col-lg-3 col-md-3 col-sm-6 d-flex align-items-center">
+          <mat-slide-toggle
+            formControlName="lookupTableColumn">
+            {{ 'form.property.label.canBeLookupTableColumn' | translate }}
+          </mat-slide-toggle>
+          @if (propertyForm.get('lookupTableColumn')?.invalid &&
+          propertyForm.get('lookupTableColumn')?.touched) {
+            <mat-error>{{ 'form.invalid-value' | translate }}</mat-error>
+          }
+        </div>
+      </div>
+
+      <!--      Change event listner -->
+      <div class="row gx-5 mt-3">
+        <div class="col-lg-12 col-md-12 col-sm-12 d-flex align-items-center">
+          <div class="w-100">
+            <mat-label class="">{{ 'form.property.label.listener' | translate }}</mat-label>
+            <div class="zs-monaco-bordered p-1 mt-2">
+              <ngx-monaco-editor
+                [options]="editorOptions"
+                formControlName="listener"
+                style="height:300px; display:block;" class="w-100 zs-scrollbar">
+              </ngx-monaco-editor>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Campi: Validatori -->
+      <div class="row gx-5 mt-3">
+        <!-- Validatori -->
+        <div class="col-lg-6 col-md-6 col-sm-12 d-flex align-items-center">
+          <mat-form-field class="w-100">
+            <mat-label>{{ 'form.property.label.validator' | translate }}</mat-label>
+            <input matInput type="text" formControlName="validator"
+                   placeholder="{{ 'form.property.placeholder.validator' | translate }}">
+            @if (propertyForm.get('validator')?.invalid && propertyForm.get('validator')?.touched) {
+              <mat-error>{{ 'form.invalid-value' | translate }}</mat-error>
+            }
+          </mat-form-field>
+        </div>
+        <ng-container *ngIf="!!config[propertyForm.get('type').value]?.filters">
+          <div class="col-lg-6 col-md-6 col-sm-12 d-flex align-items-center">
+            <mat-form-field class="w-100">
+              <mat-label>{{ 'form.property.label.filters' | translate }}</mat-label>
+              <input matInput type="text" formControlName="filters"
+                     placeholder="{{ 'form.property.placeholder.filters' | translate }}">
+            </mat-form-field>
+            @if (propertyForm.get('filters')?.invalid && propertyForm.get('filters')?.touched) {
+              <mat-error>{{ 'form.invalid-value' | translate }}</mat-error>
+            }
+          </div>
+        </ng-container>
+      </div>
+
+      <!-- ACTION -->
+      <ng-container *ngIf="!systemEntityFlg">
+        <div class="d-flex justify-content-end mt-3">
+          <div class="col-md-12 mb-4">
+            <div class="d-flex justify-content-end flex-wrap m-0 sm-m-0 m-lg-2" [ngClass]="{'float-end': !idProperty}">
+              <button mat-stroked-button
+                      class="zs-border-darkblue zs-text-uppercase zs-letter-spacing--05 mb-sm-2 me-2 ms-lg-5 ms-md-4 ms-0 mb-2"
+                      matTooltip="{{'form.undo' | translate}}">
+                {{ 'form.undo' | translate }}
+              </button>
+              <!-- save button-->
+              <button type="button" mat-flat-button [color]="'primary'"
+                      class="zs-text-uppercase zs-letter-spacing--05 mb-sm-2 me-2 mb-2"
+                      matTooltip="{{'form.save' | translate}}"
+                       [disabled]="propertyForm.invalid || !canSaveProperty"
+                      (click)="saveProperty()">
+                {{ 'form.save' | translate }}
+              </button>
+              <button *ngIf="!!idProperty" type="button" mat-flat-button [color]="'warn'"
+                      class="zs-text-uppercase zs-letter-spacing--05 me-sm-2 mb-2"
+                      (click)="deleteProperty()"
+                      matTooltip="{{'form.delete' | translate}}">
+                {{ 'form.delete' | translate }}
+              </button>
+            </div>
+          </div>
+        </div>
+      </ng-container>
+    </form>
+  </div>
+</div>
+
+<!-- Spinner -->
+<div *ngIf="isLoading">
+  <div
+    class="position-absolute zs-position-top--50 zs-position-start--50 zs-position-translate--middle w-100 h-100 zs-bg-overlay zs-zindex--999">
+    <mat-progress-spinner strokeWidth="2" [diameter]="50"
+                          color="primary"
+                          mode="indeterminate"
+                          class="mx-auto position-absolute zs-position-top--50 zs-position-start--50 zs-position-translate--middle">
+    </mat-progress-spinner>
+  </div>
+</div>

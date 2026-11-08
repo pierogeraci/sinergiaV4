@@ -1,0 +1,438 @@
+<div class="entity-management-form-page position-relative zs-scrollbar"
+     *ngIf="!isLoading">
+
+
+  <div class="row">
+    <ng-container *ngIf="!!idEntity && entityObj?.deliveryStatus === draftDeliveryStatus">
+      <div class="col-12 p-0 mb-2">
+
+        <div class="zs-mat-tree-custom-draft-node zs-font-weight--600 zs-font-size--16 d-flex align-items-center p-2">
+          <mat-icon class="pe-5">warning</mat-icon>
+          {{ "form.entity.draw-title" | translate }}
+        </div>
+      </div>
+    </ng-container>
+    <div class="col-lg-7 col-md-6 col-sm-12 px-3">
+      <!-- Title -->
+      <ng-container *ngIf="!!idEntity">
+        <div class="zs-font-size--16 zs-font-weight--500 zs-text-color--dark zs-line-height--1_8">
+          {{ entityObj?.entityName }}
+        </div>
+      </ng-container>
+      <ng-container *ngIf="!idEntity">
+        <div class="zs-font-size--16 zs-font-weight--500 zs-text-color--orange zs-line-height--1_8">
+          {{ "form.entity.new-title" | translate }}
+        </div>
+      </ng-container>
+      <!-- Subtitle -->
+      <p
+        class="zs-font-size--16 zs-text-color--warmgrey">{{ "form.entity.title" | translate }}</p>
+    </div>
+    <ng-container *ngIf="!!idEntity">
+      <div class="col-lg-5 col-md-6 col-sm-12 zs-bg-whitesmoke d-flex align-items-center p-0">
+        <div class="p-3">
+          <p class="zs-font-size--14 zs-text-color--alluminium mb-0">
+            <strong>{{ 'form.creationDate-label' | translate }}</strong>
+            {{ entityObj?.creationDate | date : 'dd/MM/yyyy HH:mm' }}
+            <strong>{{ entityObj?.creationUser }}</strong>
+          </p>
+          <p class="zs-font-size--14 zs-text-color--alluminium mb-0">
+            <strong>{{ 'form.latModifiedDate-label' | translate }}</strong>
+            {{ entityObj?.modificationDate | date : 'dd/MM/yyyy HH:mm' }}
+            <strong>{{ entityObj?.modificationUser }}</strong>
+          </p>
+        </div>
+      </div>
+    </ng-container>
+    <div class="col-12 mt-2" *ngIf="!!idEntity && entitySyncStatus as sync">
+      <div class="d-flex align-items-center gap-2" aria-live="polite"
+           [ngClass]="{'text-danger': sync.status === 'ERROR'}">
+        <mat-icon aria-hidden="true">
+          {{ sync.status === 'PROCESSED' ? 'cloud_done' : sync.status === 'ERROR' ? 'cloud_off' : 'cloud_sync' }}
+        </mat-icon>
+        <strong>{{ 'form.entity.sync.label' | translate }}</strong>
+        <span>{{ ('form.entity.sync.' + sync.status) | translate }}</span>
+        <span *ngIf="sync.lastAttemptDate">
+          {{ sync.lastAttemptDate | date : 'dd/MM/yyyy HH:mm' }}
+        </span>
+        <button *ngIf="sync.status === 'ERROR'" type="button" mat-stroked-button
+                (click)="retryEntitySync()">
+          {{ 'form.entity.sync.retry' | translate }}
+        </button>
+      </div>
+      <p *ngIf="sync.status === 'ERROR' && sync.errorMessage" class="mb-0 mt-1" role="alert">
+        {{ 'form.entity.sync.errorDetail' | translate }}: {{ sync.errorMessage }}
+      </p>
+    </div>
+
+    <form [formGroup]="entityForm" class="container-fluid">
+
+      <!--  Nome -->
+      <div class="row gx-5 mt-3">
+        <div class="col-lg-6 col-md-6 col-sm-12 d-flex align-items-center">
+          <mat-form-field appearance="fill" class="w-100">
+            <mat-label>{{ 'form.entity.label.entityName' | translate }}</mat-label>
+            <input placeholder="{{'form.entity.placeholder.entityName' | translate}}"
+                   matInput
+                   formControlName="entityName"
+            >
+            @if (entityForm.get('entityName')?.invalid && entityForm.get('entityName')?.touched) {
+              <mat-error>{{ 'form.invalid-value' | translate }}</mat-error>
+            }
+          </mat-form-field>
+        </div>
+      </div>
+
+      <!--  Tipo base   -->
+      <div class="row gx-5 mt-3">
+        <div class="col-lg-12 col-md-12 col-sm-12 d-flex align-items-center">
+          <mat-form-field appearance="fill" class="w-100">
+            <mat-label>{{ 'form.entity.label.parentId' | translate }}</mat-label>
+            <mat-select formControlName="parentId" placeholder="{{'form.entity.placeholder.parentId' | translate}}"
+                        [compareWith]="compareEntities"
+                        (selectionChange)="onChangeEntityParent($event)">
+              <mat-option></mat-option>
+              @for (type of allEntities; track type) {
+                <mat-option [value]="type">{{ type.labelSingleIT }} ({{ type.entityName }})</mat-option>
+              }
+            </mat-select>
+            @if (entityForm.get('parentId')?.invalid && entityForm.get('parentId')?.touched) {
+              <mat-error>{{ 'form.invalid-value' | translate }}</mat-error>
+            }
+          </mat-form-field>
+        </div>
+        @if (hasBaseChanged) {
+          <p class="col-12" role="status">{{ 'form.entity.baseChangeNotice' | translate }}</p>
+        }
+        @if (saveErrorMessage) {
+          <p class="col-12 text-danger" role="alert">{{ saveErrorMessage }}</p>
+        }
+      </div>
+
+      <!--      Etichette Singolare -->
+      <div class="row gx-5 mt-3">
+        <div class="col-lg-6 col-md-6 col-sm-12 d-flex align-items-center">
+          <mat-form-field class="w-100">
+            <mat-label>{{ 'form.entity.label.labelSingleIT' | translate }}</mat-label>
+            <input placeholder="{{'form.entity.placeholder.labelSingleIT' | translate}}"
+                   matInput
+                   formControlName="labelSingleIT"
+            >
+            @if (entityForm.get('labelSingleIT')?.invalid && entityForm.get('labelSingleIT')?.touched) {
+              <mat-error>{{ 'form.invalid-value' | translate }}</mat-error>
+            }
+          </mat-form-field>
+        </div>
+        <div class="col-lg-6 col-md-6 col-sm-12 d-flex align-items-center">
+          <mat-form-field class="w-100">
+            <mat-label>{{ 'form.entity.label.labelSingleEN' | translate }}</mat-label>
+            <input placeholder="{{'form.entity.placeholder.labelSingleEN' | translate}}"
+                   matInput
+                   formControlName="labelSingleEN"
+            >
+            @if (entityForm.get('labelSingleEN')?.invalid && entityForm.get('labelSingleEN')?.touched) {
+              <mat-error>{{ 'form.invalid-value' | translate }}</mat-error>
+            }
+          </mat-form-field>
+        </div>
+      </div>
+
+      <!--      Etichette Plurale -->
+      <div class="row gx-5 mt-3">
+        <div class="col-lg-6 col-md-6 col-sm-12 d-flex align-items-center">
+          <mat-form-field class="w-100">
+            <mat-label>{{ 'form.entity.label.labelMultiIT' | translate }}</mat-label>
+            <input placeholder="{{'form.entity.placeholder.labelMultiIT' | translate}}"
+                   matInput
+                   formControlName="labelMultiIT"
+            >
+            @if (entityForm.get('labelMultiIT')?.invalid && entityForm.get('labelMultiIT')?.touched) {
+              <mat-error>{{ 'form.invalid-value' | translate }}</mat-error>
+            }
+          </mat-form-field>
+        </div>
+        <div class="col-lg-6 col-md-6 col-sm-12 d-flex align-items-center">
+          <mat-form-field class="w-100">
+            <mat-label>{{ 'form.entity.label.labelMultiEN' | translate }}</mat-label>
+            <input placeholder="{{'form.entity.placeholder.labelMultiEN' | translate}}"
+                   matInput
+                   formControlName="labelMultiEN"
+            >
+            @if (entityForm.get('labelMultiEN')?.invalid && entityForm.get('labelMultiEN')?.touched) {
+              <mat-error>{{ 'form.invalid-value' | translate }}</mat-error>
+            }
+          </mat-form-field>
+        </div>
+      </div>
+
+      <!-- Icona e colore icona  -->
+      <div class="row gx-5 mt-3">
+        <div class="col-lg-6 col-md-6 col-sm-12 d-flex align-items-center">
+          <mat-form-field class="w-100">
+            <mat-label>{{ 'form.entity.label.icon' | translate }}</mat-label>
+            <mat-icon class="zs-cursor--pointer zs-text-color--carbongray zs-icon__size--20" matPrefix
+                      matTooltip=" {{'form.entity.label.infoTooltip' | translate}}" (click)="openInfoIcon($event)">info
+            </mat-icon>
+            <input placeholder="{{'form.entity.placeholder.icon' | translate}}"
+                   matInput
+                   formControlName="icon"
+            >
+            @if (entityForm.get('icon')?.invalid && entityForm.get('icon')?.touched) {
+              <mat-error>{{ 'form.invalid-value' | translate }}</mat-error>
+            }
+          </mat-form-field>
+        </div>
+
+        <div class="col-lg-6 col-md-6 col-sm-12 d-flex align-items-center">
+          <mat-form-field class="w-100">
+            <mat-label>{{ 'form.entity.label.color' | translate }}</mat-label>
+            <input placeholder="{{'form.entity.placeholder.color' | translate}}"
+                   matInput
+                   formControlName="color"
+            >
+            @if (entityForm.get('color')?.invalid && entityForm.get('color')?.touched) {
+              <mat-error>{{ 'form.invalid-value' | translate }}</mat-error>
+            }
+          </mat-form-field>
+        </div>
+      </div>
+
+      <!--  searchable / creatable / sinergiaDoc -->
+      <div class="row gx-5 mt-3">
+        <div class="col-lg-4 col-md-6 col-sm-12 d-flex align-items-center">
+          <mat-slide-toggle formControlName="searchable" class="me-3">
+            {{ 'form.entity.label.searchable' | translate }}
+          </mat-slide-toggle>
+        </div>
+        <div class="col-lg-4 col-md-6 col-sm-12 d-flex align-items-center">
+          <mat-slide-toggle formControlName="creatable" class="me-3"
+                            matTooltip="{{ 'form.entity.label.creatableTooltip' | translate }}">
+            {{ 'form.entity.label.creatable' | translate }}
+          </mat-slide-toggle>
+        </div>
+        <div class="col-lg-4 col-md-6 col-sm-12 d-flex align-items-center">
+          <mat-slide-toggle formControlName="sinergiaDoc" class="me-3"
+                            matTooltip="{{ 'form.entity.label.sinergiaDocTooltip' | translate }}">
+            {{ 'form.entity.label.sinergiaDoc' | translate }}
+          </mat-slide-toggle>
+        </div>
+      </div>
+      <!--  sinergiaNote / sinergiaAttachment / sinergiaTag -->
+      <div class="row gx-5 mt-3">
+        <div class="col-lg-4 col-md-6 col-sm-12 d-flex align-items-center">
+          <mat-slide-toggle formControlName="sinergiaNote" class="me-3"
+                            matTooltip="{{ 'form.entity.label.sinergiaNoteTooltip' | translate }}">
+            {{ 'form.entity.label.sinergiaNote' | translate }}
+          </mat-slide-toggle>
+        </div>
+        <div class="col-lg-4 col-md-6 col-sm-12 d-flex align-items-center">
+          <mat-slide-toggle formControlName="sinergiaAttachment" class="me-3"
+                            matTooltip="{{ 'form.entity.label.sinergiaAttachmentTooltip' | translate }}">
+            {{ 'form.entity.label.sinergiaAttachment' | translate }}
+          </mat-slide-toggle>
+        </div>
+        <div class="col-lg-4 col-md-6 col-sm-12 d-flex align-items-center">
+          <mat-slide-toggle formControlName="sinergiaTag" class="me-3"
+                            matTooltip="{{ 'form.entity.label.sinergiaTagTooltip' | translate }}">
+            {{ 'form.entity.label.sinergiaTag' | translate }}
+          </mat-slide-toggle>
+        </div>
+      </div>
+      <!--  sinergiaFolder / showInClientCatalog -->
+      <div class="row gx-5 mt-3">
+        <div class="col-lg-4 col-md-6 col-sm-12 d-flex align-items-center">
+          <mat-slide-toggle formControlName="sinergiaFolder" class="me-3"
+                            matTooltip="{{ 'form.entity.label.sinergiaFolderTooltip' | translate }}">
+            {{ 'form.entity.label.sinergiaFolder' | translate }}
+          </mat-slide-toggle>
+        </div>
+        <div class="col-lg-4 col-md-6 col-sm-12 d-flex align-items-center">
+          <mat-slide-toggle formControlName="showInClientCatalog" class="me-3"
+                            matTooltip="{{ 'form.entity.label.showInClientCatalogTooltip' | translate }}">
+            {{ 'form.entity.label.showInClientCatalog' | translate }}
+          </mat-slide-toggle>
+        </div>
+        <div class="col-lg-4 col-md-6 col-sm-12 d-flex align-items-center">
+          <mat-slide-toggle formControlName="showAuditColumns" class="me-3"
+                            matTooltip="{{ 'form.entity.label.showAuditColumnsTooltip' | translate }}">
+            {{ 'form.entity.label.showAuditColumns' | translate }}
+          </mat-slide-toggle>
+        </div>
+      </div>
+      <!--  Campo per Apri   -->
+      <div class="row gx-5 mt-3" *ngIf="openChoiceRequired">
+        <div class="col-lg-12 col-md-12 col-sm-12 d-flex align-items-center">
+          <mat-form-field appearance="fill" class="w-100">
+            <mat-label>{{ 'form.entity.label.openProperty' | translate }}</mat-label>
+            <mat-select formControlName="openPropertyName" required>
+              @for (property of openEligibleProperties; track property.propertyName) {
+                <mat-option [value]="property.propertyName">{{ (language === 'en' ? property.labelEN : property.labelIT) || property.propertyName }}</mat-option>
+              }
+            </mat-select>
+            <mat-hint>{{ 'form.entity.label.openPropertyHint' | translate }}</mat-hint>
+          </mat-form-field>
+        </div>
+        <div class="col-12" *ngIf="openChoiceMissing">
+          <small class="text-danger" role="alert">{{ 'form.entity.label.openPropertyToConfigure' | translate }}</small>
+        </div>
+      </div>
+      <!--  Layout   -->
+      <div class="row gx-5 mt-3" *ngIf="!!idEntity">
+        <div class="col-lg-12 col-md-12 col-sm-12 d-flex align-items-center">
+          <mat-form-field appearance="fill" class="w-100">
+            <mat-label>{{ 'form.entity.label.layout' | translate }}</mat-label>
+            <mat-select formControlName="defaultLayoutId" placeholder="{{'form.entity.placeholder.layout' | translate}}">
+              <mat-option [value]="''">{{ 'form.entity.label.layoutNone' | translate }}</mat-option>
+              @for (layout of entityForm.get('layouts')?.value ?? []; track layout.id) {
+                <mat-option [value]="layout.id">{{ layout.name }}</mat-option>
+              }
+            </mat-select>
+            <mat-hint>{{ 'form.entity.label.layoutHint' | translate }}</mat-hint>
+            @if (entityForm.get('defaultLayoutId')?.invalid && entityForm.get('defaultLayoutId')?.touched) {
+              <mat-error>{{ 'form.invalid-value' | translate }}</mat-error>
+            }
+          </mat-form-field>
+        </div>
+      </div>
+
+      <!--  Regole  -->
+      <div class="row gx-5 mt-3">
+        <div class="col-lg-6 col-md-6 col-sm-6 d-flex align-items-center">
+          <mat-form-field appearance="fill" class="w-100">
+            <mat-label>{{ 'form.entity.label.validationRuleId' | translate }}</mat-label>
+            <mat-select formControlName="validationRuleId"
+                        placeholder="{{'form.entity.placeholder.validationRuleId' | translate}}">
+              <mat-option></mat-option>
+              @for (rule of ruleList[validationRule]; track rule) {
+                <mat-option [value]="rule.id">{{ rule.name }}</mat-option>
+              }
+            </mat-select>
+            @if (entityForm.get('validationRuleId')?.invalid && entityForm.get('validationRuleId')?.touched) {
+              <mat-error>{{ 'form.invalid-value' | translate }}</mat-error>
+            }
+          </mat-form-field>
+        </div>
+
+        <div class="col-lg-6 col-md-6 col-sm-6 d-flex align-items-center">
+          <mat-form-field appearance="fill" class="w-100">
+            <mat-label>{{ 'form.entity.label.securityRuleId' | translate }}</mat-label>
+            <mat-select formControlName="securityRuleId"
+                        placeholder="{{'form.entity.placeholder.securityRuleId' | translate}}">
+              <mat-option></mat-option>
+              @for (rule of ruleList[creationRule]; track rule) {
+                <mat-option [value]="rule.id">{{ rule.name }}</mat-option>
+              }
+            </mat-select>
+            @if (entityForm.get('securityRuleId')?.invalid && entityForm.get('securityRuleId')?.touched) {
+              <mat-error>{{ 'form.invalid-value' | translate }}</mat-error>
+            }
+          </mat-form-field>
+        </div>
+
+        <div class="col-lg-6 col-md-6 col-sm-6 d-flex align-items-center">
+          <mat-form-field appearance="fill" class="w-100">
+            <mat-label>{{ 'form.entity.label.titleRuleId' | translate }}</mat-label>
+            <mat-select formControlName="titleRuleId"
+                        placeholder="{{'form.entity.placeholder.titleRuleId' | translate}}">
+              <mat-option></mat-option>
+              @for (rule of ruleList[titleRule]; track rule) {
+                <mat-option [value]="rule.id">{{ rule.name }}</mat-option>
+              }
+            </mat-select>
+            @if (entityForm.get('titleRuleId')?.invalid && entityForm.get('titleRuleId')?.touched) {
+              <mat-error>{{ 'form.invalid-value' | translate }}</mat-error>
+            }
+          </mat-form-field>
+        </div>
+      </div>
+      <!--    default workflow / template html -->
+      <ng-container *ngIf="!!idEntity">
+        <div class="row gx-5 mt-3">
+          <div class="col-lg-6 col-md-6 col-sm-12 d-flex align-items-center">
+            <mat-form-field appearance="fill" class="w-100">
+              <mat-label>{{ 'form.entity.label.templateHtml' | translate }}</mat-label>
+              <input matInput type="text" formControlName="templateHtml"
+                     placeholder="{{ 'form.entity.placeholder.templateHtml' | translate }}">
+            </mat-form-field>
+          </div>
+          <div class="col-lg-6 col-md-6 col-sm-12 d-flex align-items-center">
+            <mat-form-field appearance="fill" class="w-100">
+              <mat-label>{{ 'form.entity.label.defaultWorkflowId' | translate }}</mat-label>
+              <mat-select formControlName="defaultWorkflowId"
+                          placeholder="{{'form.entity.placeholder.defaultWorkflowId' | translate}}">
+                <mat-option></mat-option>
+                @for (workflow of entityObj?.workflows ?? []; track workflow) {
+                  <mat-option [value]="workflow.id">{{ workflow.name }} ({{ workflow.label }})</mat-option>
+                }
+              </mat-select>
+              @if (entityForm.get('defaultWorkflowId')?.invalid && entityForm.get('defaultWorkflowId')?.touched) {
+                <mat-error>{{ 'form.invalid-value' | translate }}</mat-error>
+              }
+            </mat-form-field>
+          </div>
+        </div>
+      </ng-container>
+
+      <!--      Change precaricamento -->
+      <div class="row gx-5 mt-3">
+        <div class="col-lg-12 col-md-12 col-sm-12 d-flex align-items-center">
+          <div class="w-100 mb-4">
+            <mat-label class="mb-1">{{ 'form.entity.label.jsScript' | translate }}</mat-label>
+            <div class="zs-monaco-bordered p-1">
+              <ngx-monaco-editor
+                [options]="editorOptions"
+                formControlName="jsScript"
+                style="height:300px; display:block;" class="w-100 zs-scrollbar">
+              </ngx-monaco-editor>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ACTION -->
+      <div class="d-flex justify-content-end mt-3">
+        <div class="col-md-12 mb-4">
+          <div class="d-flex justify-content-end flex-wrap m-0 sm-m-0 m-lg-2" [ngClass]="{'float-end': !idEntity}">
+            <button mat-stroked-button
+                    class="zs-border-darkblue zs-text-uppercase zs-letter-spacing--05 mb-sm-2 me-2 ms-lg-5 ms-md-4 ms-0 mb-2"
+                    matTooltip="{{'form.undo' | translate}}">
+              {{ 'form.undo' | translate }}
+            </button>
+            <button *ngIf="!entityObj?.systemEntity" type="button" mat-flat-button [color]="'primary'"
+                    class="zs-text-uppercase zs-letter-spacing--05 mb-sm-2 me-2 mb-2"
+                    matTooltip="{{'form.save' | translate}}"
+                    [disabled]="entityForm.invalid || openChoiceMissing"
+                    (click)="saveEntity()">
+              {{ 'form.save' | translate }}
+            </button>
+            <button *ngIf="!!idEntity && !entityObj?.systemEntity" type="button" mat-flat-button [color]="'warn'"
+                    class="zs-text-uppercase zs-letter-spacing--05 me-sm-2 mb-2"
+                    (click)="deleteEntity()"
+                    matTooltip="{{'form.delete' | translate}}">
+              {{ 'form.delete' | translate }}
+            </button>
+            <button *ngIf="!!idEntity && entityObj?.deliveryStatus === draftDeliveryStatus && !entityObj?.systemEntity"
+                    type="button" mat-flat-button
+                    class="zs-text-uppercase zs-letter-spacing--05 me-sm-2 mb-2 zs-bg-yellow"
+                    (click)="publishEntity()"
+                    matTooltip="{{'form.publish' | translate}}">
+              {{ 'form.publish' | translate }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Spinner -->
+<div *ngIf="isLoading">
+  <div
+    class="position-absolute zs-position-top--50 zs-position-start--50 zs-position-translate--middle w-100 h-100 zs-bg-overlay zs-zindex--999">
+    <mat-progress-spinner strokeWidth="2" [diameter]="50"
+                          color="primary"
+                          mode="indeterminate"
+                          class="mx-auto position-absolute zs-position-top--50 zs-position-start--50 zs-position-translate--middle">
+    </mat-progress-spinner>
+  </div>
+</div>

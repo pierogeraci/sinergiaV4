@@ -1,0 +1,132 @@
+{
+  "data": {
+    "jcrUUID": "3dcb5b24-5c83-454a-928e-afe52c1321b5",
+    "idEntity": 432,
+    "check": null,
+    "structuredFiles": [],
+    "structuredNotes": [],
+    "workflow": [
+      {
+        "jcrUUIdStructured": "281d74f6-3d46-4326-a0db-c2a70db379b4",
+        "potentialOwners": [
+          {
+            "jcrUUID": "3a767751-7dbb-467a-9f3a-47215881ddb8",
+            "idEntity": 419,
+            "description": "Fabrizio De Felice"
+          }
+        ],
+        "assignedBy": null,
+        "instanceId": "7291",
+        "dueDate": null,
+        "ended": "0",
+        "progress": null,
+        "workflowName": null,
+        "state": "InCompilazione",
+        "assignee": null,
+        "taskId": "7291#7297#sid-A10292BE-40BB-4DA3-9168-C39AB9497B85",
+        "backupOwners": null,
+        "policy": null
+      }
+    ],
+    "oldAssignees": null,
+    "lastModified": "2020-07-03T10:14:35.095Z",
+    "lastModifiedBy": {
+      "jcrUUID": "d927b877-ab7b-40fc-8b47-a4ebdd48944d",
+      "idEntity": 421,
+      "description": "Fabrizio De Felice - Sviluppatore Java Jr",
+      "jcrUUIDRole": "59eeefc8-baa1-490d-a321-8e7b7256e918",
+      "jcrUUIDGroup": "d97013ca-07c0-4786-be91-0e0602356f0d"
+    },
+    "creationDate": "2020-07-03T10:14:35.084Z",
+    "creator": {
+      "jcrUUID": "d927b877-ab7b-40fc-8b47-a4ebdd48944d",
+      "idEntity": 421,
+      "description": "Fabrizio De Felice - Sviluppatore Java Jr",
+      "jcrUUIDRole": "59eeefc8-baa1-490d-a321-8e7b7256e918",
+      "jcrUUIDGroup": "d97013ca-07c0-4786-be91-0e0602356f0d"
+    },
+    "description": null,
+    "name": null,
+    "authorized": null,
+    "zoonDocs": null,
+    "subtitle": null,
+    "attivita": [],
+    "responsabile": null,
+    "data": "2020-07-03T10:14:35.083Z",
+    "risorsa": {
+      "jcrUUID": "3a767751-7dbb-467a-9f3a-47215881ddb8",
+      "idEntity": 419,
+      "description": "Fabrizio De Felice"
+    },
+    "title": null
+  },
+  "actions": [
+    {
+      "name": "acSaveEntity",
+      "labelMultilingual": "{\"it\":\"Salva\", \"en\":\"Save\"}",
+      "color": null,
+      "icon": null,
+      "system": false,
+      "required": [
+        "data",
+        "responsabile",
+        "risorsa",
+        "subtitle",
+        "title"
+      ]
+    },
+    {
+      "name": "acInviaRapportinoGiornaliero",
+      "labelMultilingual": "{\"it\":\"Invia Rapportino Giornaliero\", \"en\":\"Send Daily Report\"}",
+      "color": null,
+      "icon": null,
+      "system": false,
+      "required": [
+        "attivita",
+        "attivita_descrizione",
+        "attivita_oraInizio",
+        "data",
+        "responsabile",
+        "risorsa",
+        "subtitle",
+        "title"
+      ]
+    },
+    {
+      "name": "acDeleteEntity",
+      "labelMultilingual": "{\"it\":\"Elimina\", \"en\":\"Delete\"}",
+      "color": null,
+      "icon": null,
+      "system": false,
+      "required": []
+    }
+  ],
+  "permissions": {
+    "visible": [
+      "attivita",
+      "attivita_descrizione",
+      "attivita_oraFine",
+      "attivita_oraInizio",
+      "data",
+      "responsabile",
+      "risorsa"
+    ],
+    "writable": [
+      "attivita",
+      "attivita_descrizione",
+      "attivita_oraFine",
+      "attivita_oraInizio",
+      "responsabile",
+      "risorsa",
+      "data",
+      "subtitle",
+      "title"
+    ],
+    "addable": [
+      "attivita"
+    ],
+    "removable": [
+      "attivita"
+    ]
+  }
+}

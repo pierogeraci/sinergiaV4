@@ -1,0 +1,3460 @@
+{
+  "httpStatusCode": "200",
+  "message": "Operazione eseguita con successo",
+  "data": [
+    {
+      "id": "fe",
+      "path": "front-end",
+      "labelMultilingual": {"it": "Front-End", "en": "F-E"},
+      "title": "FrontEnd",
+      "subtitle": "The best",
+      "icon": "insert_drive_file",
+      "color": "#1976d2",
+      "actions": [
+        {
+          "id": "acCreaSelezione",
+          "labelMultilingual": {"it": "Nuovo", "en": "New"},
+          "icon": null,
+          "color": null
+        }
+      ],
+      "filter": {
+        "hidden": true,
+        "expanded": true,
+        "filters": ["da rivedere la struttura del singono filtro: dovro ancora lavorare con xpath?"]
+      },
+      "dataSelect": {
+        "formag": ["val1", "val2", "val3"],
+        "iban": ["iban1", "iban2", "iban3"]
+      },
+      "details": {
+        "additional" : {
+          "entity": {
+            "commonActions": true,
+            "favorites": true,
+            "actions": [ ]
+          },
+          "item": {
+            "documents": {}
+          },
+          "asset": {
+            "actions": [
+              {
+                "id": "acDelete",
+                "type": "actionIcon",
+                "labelMultilingual": {"it": "Cancellare", "en": "Delete"},
+                "tooltipMultilingual":  {"it": "Cancellare il file", "en": "Delete file"},
+                "icon": "delete",
+                "color": null
+              },
+              {
+                "id": "acScarica",
+                "type": "actionIcon",
+                "labelMultilingual": {"it": "Scarica", "en": "Scarica"},
+                "tooltipMultilingual":  {"it": "Scarica file", "en": "Scarica file"},
+                "icon": "cloud_download",
+                "color": null
+              },
+              {
+                "id": "infoAsset",
+                "type": "actionIcon",
+                "labelMultilingual": {"it": "Info", "en": "Info"},
+                "tooltipMultilingual":  {"it": "Info asset", "en": "Info asset"},
+                "icon": "info",
+                "color": null
+              }
+            ]
+          }
+        },
+        "properties": [
+          {
+            "key": "privacy",
+            "table": null,
+            "form": {
+              "type": "checkbox",
+              "addition": null,
+              "labelMultilingual": {"it": "Privacy", "en": "Privacy"},
+              "placeholderMultilingual": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4",
+              "validators": null,
+              "multeplicity": 1
+            }
+          },
+          {
+            "key": "title",
+            "table": {
+              "type": "link",
+              "labelMultilingual": {"it": "Titolo", "en": "Title"},
+              "sortable": true,
+              "filterable": true,
+              "persistent": true,
+              "sticky": "start",
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": {
+              "type": "input",
+              "addition": null,
+              "labelMultilingual": {"it": "Ragione Sociale", "en": "Rag Soc"},
+              "placeholderMultilingual": {"it": "Ragione Sociale", "en": "Rag Soc"},
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4",
+              "multeplicity": 1
+            }
+          },
+          {
+            "key": "email",
+            "table": {
+              "type": "mailto",
+              "labelMultilingual": {"it": "Email", "en": "E-mail"},
+              "sortable": true,
+              "filterable": true,
+              "persistent": true,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-sm"
+            },
+            "form": {
+              "type": "input",
+              "addition": null,
+              "labelMultilingual": {"it": "Email", "en": "E-mail"},
+              "placeholderMultilingual": {"it": "Email", "en": "E-mail"},
+              "validators": ["email"],
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4",
+              "multeplicity": 1
+            }
+          },
+          {
+            "key": "subtitle",
+            "table": {
+              "type": "text",
+              "labelMultilingual": {"it": "Sottotitolo", "en": "Subtitle"},
+              "sortable": false,
+              "filterable": false,
+              "persistent": false,
+              "sticky": null,
+              "viewed": false,
+              "class": "zoon-col-sm"
+            },
+            "form": {
+              "type": "textarea",
+              "addition": null,
+              "labelMultilingual": {"it": "Note", "en": "Note"},
+              "placeholderMultilingual": {"it": "Note", "en": "Note"},
+              "validators": [
+                "required"
+              ],
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4",
+              "multeplicity": 1
+            }
+          },
+          {
+            "key": "creationDate",
+            "table": {
+              "type": "datetime",
+              "labelMultilingual": {"it": "Data accettazione", "en": "Date"},
+              "sortable": true,
+              "filterable": true,
+              "persistent": false,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-sm"
+            },
+            "form": {
+              "type": "datetime",
+              "addition": {
+                "pattern": "LLLL"
+              },
+              "labelMultilingual": {"it": "Data accettazione", "en": "Date"},
+              "placeholderMultilingual": {"it": "Data accettazione", "en": "Date"},
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-8 col-lg-8",
+              "multeplicity": 1
+            }
+          },
+          {
+            "key": "ragsoc",
+            "table": {
+              "type": "text",
+              "labelMultilingual": {"it": "Ragione Sociale", "en": "Rag Soc"},
+              "sortable": true,
+              "filterable": true,
+              "persistent": false,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": {
+              "type": "input",
+              "addition": null,
+              "labelMultilingual": {"it": "Ragione Sociale", "en": "Rag Soc"},
+              "placeholderMultilingual": {"it": "Ragione Sociale", "en": "Rag Soc"},
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4",
+              "multeplicity": 1
+            }
+          },
+          {
+            "key": "formag",
+            "table": null,
+            "form": {
+              "type": "select",
+              "addition": {
+                "parameter": "vedere meglio i parametri per getComboBox (per popolare la select)"
+              },
+              "labelMultilingual": {"it": "Forma giuridica", "en": "Formag"},
+              "placeholderMultilingual": {"it": "Forma giuridica", "en": "Formag"},
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4",
+              "multeplicity": 1
+            }
+          },
+          {
+            "key": "maincat",
+            "table": {
+              "type": "text",
+              "labelMultilingual": {"it": "Categoria principale", "en": "Cat Prin"},
+              "sortable": true,
+              "filterable": true,
+              "persistent": false,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-xl"
+            },
+            "form": {
+              "type": "autocomplete",
+              "addition": {
+                "entity": "categoria",
+                "property": "title",
+                "formControlName": "lookupMaincat"
+              },
+              "labelMultilingual": {"it": "Categoria principale", "en": "Cat Prin"},
+              "placeholderMultilingual": {"it": "Categoria principale", "en": "Cat Prin"},
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4",
+              "multeplicity": 2
+            }
+          },
+          {
+            "key": "maincat1",
+            "table": {
+              "type": "text",
+              "labelMultilingual": {"it": "Categoria principale", "en": "Cat Prin"},
+              "sortable": true,
+              "filterable": true,
+              "persistent": false,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-xl"
+            },
+            "form": {
+              "type": "autocomplete",
+              "addition": {
+                "entity": "categoria",
+                "property": "title",
+                "formControlName": "lookupMaincat"
+              },
+              "labelMultilingual": {"it": "Categoria principale", "en": "Cat Prin"},
+              "placeholderMultilingual": {"it": "Categoria principale", "en": "Cat Prin"},
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4",
+              "multeplicity": 1
+            }
+          },
+          {
+            "key": "verification",
+            "table": null,
+            "form": {
+              "type": "checkbox",
+              "addition": null,
+              "labelMultilingual": {"it": "Verifica", "en": "Verification"},
+              "placeholderMultilingual": {"it": "Verifica", "en": "Verification"},
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4",
+              "multeplicity": 1
+            }
+          },
+          {
+            "key": "consent",
+            "table": null,
+            "form": {
+              "type": "slideToggle",
+              "addition": null,
+              "labelMultilingual": {"it": "Consenso", "en": "Consent"},
+              "placeholderMultilingual": {"it": "Consenso", "en": "Consent"},
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4",
+              "multeplicity": 1
+            }
+          },
+          {
+            "key": "password",
+            "table": null,
+            "form": {
+              "type": "password",
+              "addition": null,
+              "labelMultilingual": {"it": "Password", "en": "Password"},
+              "placeholderMultilingual": {"it": "password", "en": "password"},
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4",
+              "multeplicity": 1
+            }
+          },
+          {
+            "key": "awarded",
+            "table": null,
+            "form": {
+              "type": "dependency",
+              "addition": {
+                "dependency": "formag"
+              },
+              "labelMultilingual": {"it": "Aggiudicatario", "en": "Awarded"},
+              "placeholderMultilingual": {"it": "Aggiudicatario", "en": "Awarded"},
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4",
+              "multeplicity": 1
+            }
+          },
+          {
+            "key": "strpr",
+            "table": null,
+            "form": {
+              "type": "structuredprop",
+              "addition": {
+                "properties": [
+                  {
+                    "key": "name",
+                    "table": {
+                      "type": "text",
+                      "labelMultilingual": {"it": "Istituto di credito", "en": "Isttt di crdt"},
+                      "sortable": true,
+                      "filterable": true,
+                      "persistent": true,
+                      "sticky": "start",
+                      "viewed": true,
+                      "class": "zoon-col-xl"
+                    },
+                    "form": {
+                      "type": "input",
+                      "addition": null,
+                      "labelMultilingual": {"it": "Istituto di credito", "en": "Isttt di crdt"},
+                      "placeholderMultilingual": {"it": "Istituto di credito", "en": "Isttt di crdt"},
+                      "validators": null,
+                      "class": "col-12",
+                      "multeplicity": 1
+                    }
+                  },
+                  {
+                    "key": "iban",
+                    "table": {
+                      "type": "select",
+                      "labelMultilingual": {"it": "IBAN", "en": "iban"},
+                      "sortable": false,
+                      "filterable": true,
+                      "persistent": false,
+                      "sticky": null,
+                      "viewed": true,
+                      "class": "zoon-col-xl"
+                    },
+                    "form": {
+                      "type": "select",
+                      "addition": null,
+                      "labelMultilingual": {"it": "IBAN", "en": "iban"},
+                      "placeholderMultilingual": {"it": "IBAN", "en": "iban"},
+                      "validators": null,
+                      "class": "col-xs-12 col-sm-12 col-md-6 col-lg-6",
+                      "multeplicity": 1
+                    }
+                  },
+                  {
+                    "key": "swift",
+                    "table": {
+                      "type": "text",
+                      "labelMultilingual": {"it": "SWIFT", "en": "swift"},
+                      "sortable": true,
+                      "filterable": true,
+                      "persistent": false,
+                      "sticky": null,
+                      "viewed": true,
+                      "class": "zoon-col-xl"
+                    },
+                    "form": {
+                      "type": "input",
+                      "addition": null,
+                      "labelMultilingual": {"it": "SWIFT", "en": "swift"},
+                      "placeholderMultilingual": {"it": "SWIFT", "en": "swift"},
+                      "validators": null,
+                      "class": "col-xs-12 col-sm-12 col-md-6 col-lg-6",
+                      "multeplicity": 1
+                    }
+                  },
+                  {
+                    "key": "accountholder",
+                    "table": {
+                      "type": "text",
+                      "labelMultilingual": {"it": "Intestatario", "en": "accountholder"},
+                      "sortable": false,
+                      "filterable": true,
+                      "persistent": true,
+                      "sticky": "start",
+                      "viewed": true,
+                      "class": "zoon-col-xl"
+                    },
+                    "form": {
+                      "type": "autocomplete",
+                      "addition": null,
+                      "labelMultilingual": {"it": "Intestatario", "en": "Accountholder"},
+                      "placeholderMultilingual": {"it": "Intestatario", "en": "Accountholder"},
+                      "validators": null,
+                      "class": "col-12",
+                      "multeplicity": 1
+                    }
+                  }
+                ],
+                "actions": [
+                  {
+                    "id": "acDelete",
+                    "type": "actionIcon",
+                    "labelMultilingual": {"it": "Cancellare", "en": "Delete"},
+                    "tooltipMultilingual":  {"it": "Cancellare il file", "en": "Delete file"},
+                    "icon": "delete",
+                    "color": null
+                  }
+                ]
+              },
+              "labelMultilingual": {"it": "Bank Account", "en": "Bnk Accnt"},
+              "placeholderMultilingual": null,
+              "validators": null,
+              "class": "col-12",
+              "multeplicity": null
+            }
+          },
+          {
+            "key": "strpr2",
+            "table": null,
+            "form": {
+              "type": "structuredprop",
+              "addition": {
+                "properties": [
+                  {
+                    "key": "name2",
+                    "table": {
+                      "type": "text",
+                      "labelMultilingual": {"it": "Istituto di credito2", "en": "Isttt di crdt"},
+                      "sortable": true,
+                      "filterable": true,
+                      "persistent": true,
+                      "sticky": "start",
+                      "viewed": true,
+                      "class": "zoon-col-xl"
+                    },
+                    "form": {
+                      "type": "input",
+                      "addition": null,
+                      "labelMultilingual": {"it": "Istituto di credito2", "en": "Isttt di crdt"},
+                      "placeholderMultilingual": {"it": "Istituto di credito2", "en": "Isttt di crdt"},
+                      "validators": null,
+                      "class": "col-12",
+                      "multeplicity": 1
+                    }
+                  },
+                  {
+                    "key": "iban2",
+                    "table": {
+                      "type": "select",
+                      "labelMultilingual": {"it": "IBAN2", "en": "iban"},
+                      "sortable": false,
+                      "filterable": true,
+                      "persistent": false,
+                      "sticky": null,
+                      "viewed": true,
+                      "class": "zoon-col-xl"
+                    },
+                    "form": {
+                      "type": "select",
+                      "addition": null,
+                      "labelMultilingual": {"it": "IBAN2", "en": "iban"},
+                      "placeholderMultilingual": {"it": "IBAN2", "en": "iban"},
+                      "validators": null,
+                      "class": "col-xs-12 col-sm-12 col-md-6 col-lg-6",
+                      "multeplicity": 1
+                    }
+                  },
+                  {
+                    "key": "swift2",
+                    "table": {
+                      "type": "text",
+                      "labelMultilingual": {"it": "SWIFT2", "en": "swift"},
+                      "sortable": true,
+                      "filterable": true,
+                      "persistent": false,
+                      "sticky": null,
+                      "viewed": true,
+                      "class": "zoon-col-xl"
+                    },
+                    "form": {
+                      "type": "input",
+                      "addition": null,
+                      "labelMultilingual": {"it": "SWIFT2", "en": "swift"},
+                      "placeholderMultilingual": {"it": "SWIFT2", "en": "swift"},
+                      "validators": null,
+                      "class": "col-xs-12 col-sm-12 col-md-6 col-lg-6",
+                      "multeplicity": 1
+                    }
+                  },
+                  {
+                    "key": "accountholder2",
+                    "table": {
+                      "type": "text",
+                      "labelMultilingual": {"it": "Intestatario2", "en": "accountholder"},
+                      "sortable": false,
+                      "filterable": true,
+                      "persistent": true,
+                      "sticky": "start",
+                      "viewed": true,
+                      "class": "zoon-col-xl"
+                    },
+                    "form": {
+                      "type": "input",
+                      "addition": null,
+                      "labelMultilingual": {"it": "Intestatario2", "en": "Accountholder"},
+                      "placeholderMultilingual": {"it": "Intestatario2", "en": "Accountholder"},
+                      "validators": null,
+                      "class": "col-12",
+                      "multeplicity": 1
+                    }
+                  }
+                ],
+                "actions": [
+                  {
+                    "id": "acDelete",
+                    "type": "actionIcon",
+                    "labelMultilingual": {"it": "Cancellare", "en": "Delete"},
+                    "tooltipMultilingual":  {"it": "Cancellare il file", "en": "Delete file"},
+                    "icon": "delete",
+                    "color": null
+                  }
+                ]
+              },
+              "labelMultilingual": {"it": "Bank Account2", "en": "Bnk Accnt2"},
+              "placeholderMultilingual": null,
+              "validators": null,
+              "class": "col-12",
+              "multeplicity": null
+            }
+          }
+
+        ],
+        "sections": [
+          {
+            "labelMultilingual": {"it": "Sezione Azienda1", "en": "Sezione Azienda 1"},
+            "fields": ["title", "email", "creationDate",  "subtitle"]
+          },
+          {
+            "labelMultilingual": {"it": "Sezione Azienda2", "en": "Sezione Azienda 2"},
+            "fields": ["ragsoc", "consent", "verification", "formag", "maincat", "maincat1"]
+          },
+          {
+            "labelMultilingual": {"it": "Sezione Azienda3", "en": "Sezione Azienda 3"},
+            "fields": ["password", "awarded"]
+          },
+          {
+            "labelMultilingual": {"it": "Structured properties", "en": "Str prop"},
+            "fields": ["strpr"]
+          },
+          {
+            "labelMultilingual": {"it": "Structured properties2", "en": "Str prop2"},
+            "fields": ["strpr2"]
+          }
+        ],
+        "asset": [
+          {
+            "key": "type",
+            "table": {
+              "labelMultilingual": {"it": "Tipo", "en": "Type"},
+              "type": "img",
+              "sortable": true,
+              "filterable": true,
+              "persistent": true,
+              "sticky": "start",
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": null
+          },
+          {
+            "key": "name",
+            "table": {
+              "labelMultilingual": {"it": "Nome file", "en": "Name file"},
+              "type": "text",
+              "sortable": true,
+              "filterable": true,
+              "persistent": true,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": null
+          },
+          {
+            "key": "desc",
+            "table": null,
+            "form": {
+              "type": "input",
+              "addition": null,
+              "labelMultilingual": {"it": "Descrizione", "en": "Description"},
+              "placeholderMultilingual": {"it": "Descrizione", "en": "Description"},
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4"
+            }
+          },
+          {
+            "key": "owner",
+            "table": {
+              "labelMultilingual": {"it": "Proprietario", "en": "Owner"},
+              "type": "text",
+              "sortable": true,
+              "filterable": true,
+              "persistent": true,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": null
+          },
+          {
+            "key": "size",
+            "table": {
+              "labelMultilingual": {"it": "Dimensione", "en": "Size"},
+              "type": "text",
+              "sortable": true,
+              "filterable": true,
+              "persistent": true,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": null
+          },
+          {
+            "key": "upload_date",
+            "table": {
+              "labelMultilingual": {"it": "Data caricamento", "en": "Upload date"},
+              "type": "date",
+              "sortable": true,
+              "filterable": true,
+              "persistent": true,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": null
+          },
+          {
+            "key": "expiration_date",
+            "table": {
+              "labelMultilingual": {"it": "Data scadenza", "en": "Expiration date"},
+              "type": "date",
+              "sortable": true,
+              "filterable": true,
+              "persistent": true,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": {
+              "type": "date",
+              "addition": {
+                "pattern": "LLLL"
+              },
+              "labelMultilingual": {"it": "Data scadenza", "en": "Expiration date"},
+              "placeholderMultilingual": {"it": "Data scadenza", "en": "Expiration date"},
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4"
+            }
+          },
+          {
+            "key": "note",
+            "table": null,
+            "form": {
+              "type": "textarea",
+              "addition": null,
+              "labelMultilingual": {"it": "Note", "en": "Note en"},
+              "placeholderMultilingual": {"it": "Note", "en": "Note en"},
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "be",
+      "path": "back-end",
+      "labelMultilingual": {"it": "Back-End", "en": "B-E"},
+      "title": "BackEnd",
+      "subtitle": "Without FE they don't exist",
+      "icon": "insert_drive_file",
+      "color": "#388e3c",
+      "actions": [
+        {
+          "id": "acCreaSelezione",
+          "labelMultilingual": {"it": "Nuovo", "en": "New"},
+          "icon": null,
+          "color": null
+        }
+      ],
+      "filter": {
+        "hidden": true,
+        "expanded": true,
+        "filters": ["da rivedere la struttura del singono filtro: dovro ancora lavorare con xpath?"]
+      },
+      "details": {
+        "additional" : {
+            "entity": {
+              "commonActions": true,
+              "favorites": true,
+              "actions": [ ]
+            },
+            "asset": {
+              "actions": [
+                {
+                  "id": "acDelete",
+                  "type": "actionIcon",
+                  "labelMultilingual": {"it": "Cancellare", "en": "Delete"},
+                  "tooltipMultilingual":  {"it": "Cancellare il file", "en": "Delete file"},
+                  "icon": "delete",
+                  "color": null
+                },
+                {
+                  "id": "acScarica",
+                  "type": "actionIcon",
+                  "labelMultilingual": {"it": "Scarica", "en": "Scarica"},
+                  "tooltipMultilingual":  {"it": "Scarica file", "en": "Scarica file"},
+                  "icon": "cloud_download",
+                  "color": null
+                },
+                {
+                  "id": "infoAsset",
+                  "type": "actionIcon",
+                  "labelMultilingual": {"it": "Info", "en": "Info"},
+                  "tooltipMultilingual":  {"it": "Info asset", "en": "Info asset"},
+                  "icon": "info",
+                  "color": null
+                }
+              ]
+            }
+        },
+        "properties": [
+          {
+            "key": "privacy",
+            "table": {
+              "type": "check",
+              "labelMultilingual": {"it": "Privacy", "en": "Privacy"},
+              "sortable": true,
+              "filterable": false,
+              "persistent": false,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-es"
+            },
+            "form": {
+              "type": "checkbox",
+              "addition": null,
+              "labelMultilingual": {"it": "Privacy", "en": "Privacy"},
+              "placeholderMultilingual": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4",
+              "validators": null
+            }
+          },
+          {
+            "key": "title",
+            "table": {
+              "type": "link",
+              "labelMultilingual": {"it": "Titolo", "en": "Title"},
+              "sortable": true,
+              "filterable": true,
+              "persistent": true,
+              "sticky": "start",
+              "viewed": true,
+              "class": "zoon-col-sm"
+            },
+            "form": {
+              "type": "input",
+              "addition": null,
+              "labelMultilingual": {"it": "Ragione Sociale", "en": "Rag Soc"},
+              "placeholderMultilingual": {"it": "Ragione Sociale", "en": "Rag Soc"},
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4"
+            }
+          },
+          {
+            "key": "email",
+            "table": {
+              "type": "mailto",
+              "labelMultilingual": {"it": "Email", "en": "E-mail"},
+              "sortable": true,
+              "filterable": true,
+              "persistent": true,
+              "sticky": "start",
+              "viewed": true,
+              "class": "zoon-col-sm"
+            },
+            "form": {
+              "type": "input",
+              "addition": null,
+              "labelMultilingual": {"it": "Email", "en": "E-mail"},
+              "placeholderMultilingual": {"it": "Email", "en": "E-mail"},
+              "validators": ["email"],
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4"
+            }
+          },
+          {
+            "key": "subtitle",
+            "table": {
+              "type": "text",
+              "labelMultilingual": {"it": "Sottotitolo", "en": "Subtitle"},
+              "sortable": false,
+              "filterable": false,
+              "persistent": false,
+              "sticky": null,
+              "viewed": false,
+              "class": "zoon-col-lg"
+            },
+            "form": null
+          },
+          {
+            "key": "creationDate",
+            "table": {
+              "type": "date",
+              "labelMultilingual": {"it": "Data accettazione", "en": "Date"},
+              "sortable": true,
+              "filterable": true,
+              "persistent": false,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-sm"
+            },
+            "form": {
+              "type": "date",
+              "addition": null,
+              "labelMultilingual": {"it": "Data accettazione", "en": "Date"},
+              "placeholderMultilingual": {"it": "Data accettazione", "en": "Date"},
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4"
+            }
+          },
+          {
+            "key": "ragsoc",
+            "table": {
+              "type": "text",
+              "labelMultilingual": {"it": "Ragione Sociale", "en": "Rag Soc"},
+              "sortable": true,
+              "filterable": true,
+              "persistent": false,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": {
+              "type": "input",
+              "addition": null,
+              "labelMultilingual": {"it": "Ragione Sociale", "en": "Rag Soc"},
+              "placeholderMultilingual": {"it": "Ragione Sociale", "en": "Rag Soc"},
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4"
+            }
+          },
+          {
+            "key": "formag",
+            "table": null,
+            "form": {
+              "type": "select",
+              "addition": {
+                "parameter": "vedere meglio i parametri per getComboBox (per popolare la select)"
+              },
+              "labelMultilingual": {"it": "Forma giuridica", "en": "Formag"},
+              "placeholderMultilingual": {"it": "Forma giuridica", "en": "Formag"},
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4"
+            }
+          },
+          {
+            "key": "maincat",
+            "table": {
+              "type": "text",
+              "labelMultilingual": {"it": "Categoria principale", "en": "Cat Prin"},
+              "sortable": true,
+              "filterable": true,
+              "persistent": false,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-lg"
+            },
+            "form": {
+              "type": "autocomplete",
+              "addition": {
+                "entity": "categoria",
+                "property": "title",
+                "formControlName": "lookupMaincat"
+              },
+              "labelMultilingual": {"it": "Categoria principale", "en": "Cat Prin"},
+              "placeholderMultilingual": {"it": "Categoria principale", "en": "Cat Prin"},
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4"
+            }
+          }
+        ],
+        "sections": [
+          {
+            "title": "Sezione Azienda",
+            "fields": ["dataacc", "ragsoc", "formag"]
+          },
+          {
+            "title": "Sezione Azienda",
+            "fields": ["dataacc", "ragsoc", "formag"]
+          }
+        ],
+        "asset": [
+          {
+            "key": "type",
+            "table": {
+              "labelMultilingual": {"it": "Tipo", "en": "Type"},
+              "type": "img",
+              "sortable": true,
+              "filterable": true,
+              "persistent": true,
+              "sticky": "start",
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": null
+          },
+          {
+            "key": "name",
+            "table": {
+              "labelMultilingual": {"it": "Nome file", "en": "Name file"},
+              "type": "text",
+              "sortable": true,
+              "filterable": true,
+              "persistent": true,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": null
+          },
+          {
+            "key": "desc",
+            "table": null,
+            "form": {
+              "type": "input",
+              "addition": null,
+              "labelMultilingual": {"it": "Descrizione", "en": "Description"},
+              "placeholderMultilingual": {"it": "Descrizione", "en": "Description"},
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4"
+            }
+          },
+          {
+            "key": "owner",
+            "table": {
+              "labelMultilingual": {"it": "Proprietario", "en": "Owner"},
+              "type": "text",
+              "sortable": true,
+              "filterable": true,
+              "persistent": true,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": null
+          },
+          {
+            "key": "size",
+            "table": {
+              "labelMultilingual": {"it": "Dimensione", "en": "Size"},
+              "type": "text",
+              "sortable": true,
+              "filterable": true,
+              "persistent": true,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": null
+          },
+          {
+            "key": "upload_date",
+            "table": {
+              "labelMultilingual": {"it": "Data caricamento", "en": "Upload date"},
+              "type": "date",
+              "sortable": true,
+              "filterable": true,
+              "persistent": true,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": null
+          },
+          {
+            "key": "expiration_date",
+            "table": {
+              "labelMultilingual": {"it": "Data scadenza", "en": "Expiration date"},
+              "type": "date",
+              "sortable": true,
+              "filterable": true,
+              "persistent": true,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": {
+              "type": "date",
+              "addition": null,
+              "labelMultilingual": {"it": "Data scadenza", "en": "Expiration date"},
+              "placeholderMultilingual": {"it": "Data scadenza", "en": "Expiration date"},
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4"
+            }
+          },
+          {
+            "key": "note",
+            "table": null,
+            "form": {
+              "type": "textarea",
+              "addition": null,
+              "labelMultilingual": {"it": "Note", "en": "Note en"},
+              "placeholderMultilingual": {"it": "Note", "en": "Note en"},
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "be2",
+      "path": "back-end2",
+      "labelMultilingual": {"it": "Back-Endq", "en": "B-E"},
+      "title": "BackEnd",
+      "subtitle": "Without FE they don't exist",
+      "icon": "insert_drive_file",
+      "color": "#388e3c",
+      "actions": [
+        {
+          "id": "acCreaSelezione",
+          "labelMultilingual": {"it": "Nuovo", "en": "New"},
+          "icon": null,
+          "color": null
+        }
+      ],
+      "filter": {
+        "hidden": true,
+        "expanded": true,
+        "filters": ["da rivedere la struttura del singono filtro: dovro ancora lavorare con xpath?"]
+      },
+      "details": {
+        "additional" : {
+          "entity": {
+            "commonActions": true,
+            "favorites": true,
+            "actions": [ ]
+          },
+          "asset": {
+            "actions": [
+              {
+                "id": "acDelete",
+                "type": "actionIcon",
+                "labelMultilingual": {"it": "Cancellare", "en": "Delete"},
+                "tooltipMultilingual":  {"it": "Cancellare il file", "en": "Delete file"},
+                "icon": "delete",
+                "color": null
+              },
+              {
+                "id": "acScarica",
+                "type": "actionIcon",
+                "labelMultilingual": {"it": "Scarica", "en": "Scarica"},
+                "tooltipMultilingual":  {"it": "Scarica file", "en": "Scarica file"},
+                "icon": "cloud_download",
+                "color": null
+              },
+              {
+                "id": "infoAsset",
+                "type": "actionIcon",
+                "labelMultilingual": {"it": "Info", "en": "Info"},
+                "tooltipMultilingual":  {"it": "Info asset", "en": "Info asset"},
+                "icon": "info",
+                "color": null
+              }
+            ]
+          }
+        },
+        "properties": [
+          {
+            "key": "privacy",
+            "table": {
+              "type": "check",
+              "labelMultilingual": {"it": "Privacy", "en": "Privacy"},
+              "sortable": true,
+              "filterable": false,
+              "persistent": false,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-es"
+            },
+            "form": {
+              "type": "checkbox",
+              "addition": null,
+              "labelMultilingual": {"it": "Privacy", "en": "Privacy"},
+              "placeholderMultilingual": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4",
+              "validators": null
+            }
+          },
+          {
+            "key": "title",
+            "table": {
+              "type": "link",
+              "labelMultilingual": {"it": "Titolo", "en": "Title"},
+              "sortable": true,
+              "filterable": true,
+              "persistent": true,
+              "sticky": "start",
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": {
+              "type": "input",
+              "addition": null,
+              "labelMultilingual": {"it": "Ragione Sociale", "en": "Rag Soc"},
+              "placeholderMultilingual": {"it": "Ragione Sociale", "en": "Rag Soc"},
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4"
+            }
+          },
+          {
+            "key": "email",
+            "table": {
+              "type": "mailto",
+              "labelMultilingual": {"it": "Email", "en": "E-mail"},
+              "sortable": true,
+              "filterable": true,
+              "persistent": true,
+              "sticky": "start",
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": {
+              "type": "input",
+              "addition": null,
+              "labelMultilingual": {"it": "Email", "en": "E-mail"},
+              "placeholderMultilingual": {"it": "Email", "en": "E-mail"},
+              "validators": ["email"],
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4"
+            }
+          },
+          {
+            "key": "subtitle",
+            "table": {
+              "type": "text",
+              "labelMultilingual": {"it": "Sottotitolo", "en": "Subtitle"},
+              "sortable": false,
+              "filterable": false,
+              "persistent": false,
+              "sticky": null,
+              "viewed": false,
+              "class": "zoon-col-md"
+            },
+            "form": null
+          },
+          {
+            "key": "creationDate",
+            "table": {
+              "type": "date",
+              "labelMultilingual": {"it": "Data accettazione", "en": "Date"},
+              "sortable": true,
+              "filterable": true,
+              "persistent": false,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": {
+              "type": "date",
+              "addition": null,
+              "labelMultilingual": {"it": "Data accettazione", "en": "Date"},
+              "placeholderMultilingual": {"it": "Data accettazione", "en": "Date"},
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4"
+            }
+          },
+          {
+            "key": "ragsoc",
+            "table": {
+              "type": "text",
+              "labelMultilingual": {"it": "Ragione Sociale", "en": "Rag Soc"},
+              "sortable": true,
+              "filterable": true,
+              "persistent": false,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": {
+              "type": "input",
+              "addition": null,
+              "labelMultilingual": {"it": "Ragione Sociale", "en": "Rag Soc"},
+              "placeholderMultilingual": {"it": "Ragione Sociale", "en": "Rag Soc"},
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4"
+            }
+          },
+          {
+            "key": "formag",
+            "table": null,
+            "form": {
+              "type": "select",
+              "addition": {
+                "parameter": "vedere meglio i parametri per getComboBox (per popolare la select)"
+              },
+              "labelMultilingual": {"it": "Forma giuridica", "en": "Formag"},
+              "placeholderMultilingual": {"it": "Forma giuridica", "en": "Formag"},
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4"
+            }
+          },
+          {
+            "key": "maincat",
+            "table": {
+              "type": "text",
+              "labelMultilingual": {"it": "Categoria principale", "en": "Cat Prin"},
+              "sortable": true,
+              "filterable": true,
+              "persistent": false,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": {
+              "type": "autocomplete",
+              "addition": {
+                "entity": "categoria",
+                "property": "title",
+                "formControlName": "lookupMaincat"
+              },
+              "labelMultilingual": {"it": "Categoria principale", "en": "Cat Prin"},
+              "placeholderMultilingual": {"it": "Categoria principale", "en": "Cat Prin"},
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4"
+            }
+          }
+        ],
+        "sections": [
+          {
+            "title": "Sezione Azienda",
+            "fields": ["dataacc", "ragsoc", "formag"]
+          },
+          {
+            "title": "Sezione Azienda",
+            "fields": ["dataacc", "ragsoc", "formag"]
+          }
+        ],
+        "asset": [
+          {
+            "key": "type",
+            "table": {
+              "labelMultilingual": {"it": "Tipo", "en": "Type"},
+              "type": "img",
+              "sortable": true,
+              "filterable": true,
+              "persistent": true,
+              "sticky": "start",
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": null
+          },
+          {
+            "key": "name",
+            "table": {
+              "labelMultilingual": {"it": "Nome file", "en": "Name file"},
+              "type": "text",
+              "sortable": true,
+              "filterable": true,
+              "persistent": true,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": null
+          },
+          {
+            "key": "desc",
+            "table": null,
+            "form": {
+              "type": "input",
+              "addition": null,
+              "labelMultilingual": {"it": "Descrizione", "en": "Description"},
+              "placeholderMultilingual": {"it": "Descrizione", "en": "Description"},
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4"
+            }
+          },
+          {
+            "key": "owner",
+            "table": {
+              "labelMultilingual": {"it": "Proprietario", "en": "Owner"},
+              "type": "text",
+              "sortable": true,
+              "filterable": true,
+              "persistent": true,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": null
+          },
+          {
+            "key": "size",
+            "table": {
+              "labelMultilingual": {"it": "Dimensione", "en": "Size"},
+              "type": "text",
+              "sortable": true,
+              "filterable": true,
+              "persistent": true,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": null
+          },
+          {
+            "key": "upload_date",
+            "table": {
+              "labelMultilingual": {"it": "Data caricamento", "en": "Upload date"},
+              "type": "date",
+              "sortable": true,
+              "filterable": true,
+              "persistent": true,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": null
+          },
+          {
+            "key": "expiration_date",
+            "table": {
+              "labelMultilingual": {"it": "Data scadenza", "en": "Expiration date"},
+              "type": "date",
+              "sortable": true,
+              "filterable": true,
+              "persistent": true,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": {
+              "type": "date",
+              "addition": null,
+              "labelMultilingual": {"it": "Data scadenza", "en": "Expiration date"},
+              "placeholderMultilingual": {"it": "Data scadenza", "en": "Expiration date"},
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4"
+            }
+          },
+          {
+            "key": "note",
+            "table": null,
+            "form": {
+              "type": "textarea",
+              "addition": null,
+              "labelMultilingual": {"it": "Note", "en": "Note en"},
+              "placeholderMultilingual": {"it": "Note", "en": "Note en"},
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "be3",
+      "path": "back-end3",
+      "labelMultilingual": {"it": "Back-Endqw", "en": "B-E"},
+      "title": "BackEnd",
+      "subtitle": "Without FE they don't exist",
+      "icon": "insert_drive_file",
+      "color": "#388e3c",
+      "actions": [
+        {
+          "id": "acCreaSelezione",
+          "labelMultilingual": {"it": "Nuovo", "en": "New"},
+          "icon": null,
+          "color": null
+        }
+      ],
+      "filter": {
+        "hidden": true,
+        "expanded": true,
+        "filters": ["da rivedere la struttura del singono filtro: dovro ancora lavorare con xpath?"]
+      },
+      "details": {
+        "additional" : {
+          "entity": {
+            "commonActions": true,
+            "favorites": true,
+            "actions": [ ]
+          },
+          "asset": {
+            "actions": [
+              {
+                "id": "acDelete",
+                "type": "actionIcon",
+                "labelMultilingual": {"it": "Cancellare", "en": "Delete"},
+                "tooltipMultilingual":  {"it": "Cancellare il file", "en": "Delete file"},
+                "icon": "delete",
+                "color": null
+              },
+              {
+                "id": "acScarica",
+                "type": "actionIcon",
+                "labelMultilingual": {"it": "Scarica", "en": "Scarica"},
+                "tooltipMultilingual":  {"it": "Scarica file", "en": "Scarica file"},
+                "icon": "cloud_download",
+                "color": null
+              },
+              {
+                "id": "infoAsset",
+                "type": "actionIcon",
+                "labelMultilingual": {"it": "Info", "en": "Info"},
+                "tooltipMultilingual":  {"it": "Info asset", "en": "Info asset"},
+                "icon": "info",
+                "color": null
+              }
+            ]
+          }
+        },
+        "properties": [
+          {
+            "key": "privacy",
+            "table": {
+              "type": "check",
+              "labelMultilingual": {"it": "Privacy", "en": "Privacy"},
+              "sortable": true,
+              "filterable": false,
+              "persistent": false,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-es"
+            },
+            "form": {
+              "type": "checkbox",
+              "addition": null,
+              "labelMultilingual": {"it": "Privacy", "en": "Privacy"},
+              "placeholderMultilingual": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4",
+              "validators": null
+            }
+          },
+          {
+            "key": "title",
+            "table": {
+              "type": "link",
+              "labelMultilingual": {"it": "Titolo", "en": "Title"},
+              "sortable": true,
+              "filterable": true,
+              "persistent": true,
+              "sticky": "start",
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": {
+              "type": "input",
+              "addition": null,
+              "labelMultilingual": {"it": "Ragione Sociale", "en": "Rag Soc"},
+              "placeholderMultilingual": {"it": "Ragione Sociale", "en": "Rag Soc"},
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4"
+            }
+          },
+          {
+            "key": "email",
+            "table": {
+              "type": "mailto",
+              "labelMultilingual": {"it": "Email", "en": "E-mail"},
+              "sortable": true,
+              "filterable": true,
+              "persistent": true,
+              "sticky": "start",
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": {
+              "type": "input",
+              "addition": null,
+              "labelMultilingual": {"it": "Email", "en": "E-mail"},
+              "placeholderMultilingual": {"it": "Email", "en": "E-mail"},
+              "validators": ["email"],
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4"
+            }
+          },
+          {
+            "key": "subtitle",
+            "table": {
+              "type": "text",
+              "labelMultilingual": {"it": "Sottotitolo", "en": "Subtitle"},
+              "sortable": false,
+              "filterable": false,
+              "persistent": false,
+              "sticky": null,
+              "viewed": false,
+              "class": "zoon-col-md"
+            },
+            "form": null
+          },
+          {
+            "key": "creationDate",
+            "table": {
+              "type": "date",
+              "labelMultilingual": {"it": "Data accettazione", "en": "Date"},
+              "sortable": true,
+              "filterable": true,
+              "persistent": false,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": {
+              "type": "date",
+              "addition": null,
+              "labelMultilingual": {"it": "Data accettazione", "en": "Date"},
+              "placeholderMultilingual": {"it": "Data accettazione", "en": "Date"},
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4"
+            }
+          },
+          {
+            "key": "ragsoc",
+            "table": {
+              "type": "text",
+              "labelMultilingual": {"it": "Ragione Sociale", "en": "Rag Soc"},
+              "sortable": true,
+              "filterable": true,
+              "persistent": false,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": {
+              "type": "input",
+              "addition": null,
+              "labelMultilingual": {"it": "Ragione Sociale", "en": "Rag Soc"},
+              "placeholderMultilingual": {"it": "Ragione Sociale", "en": "Rag Soc"},
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4"
+            }
+          },
+          {
+            "key": "formag",
+            "table": null,
+            "form": {
+              "type": "select",
+              "addition": {
+                "parameter": "vedere meglio i parametri per getComboBox (per popolare la select)"
+              },
+              "labelMultilingual": {"it": "Forma giuridica", "en": "Formag"},
+              "placeholderMultilingual": {"it": "Forma giuridica", "en": "Formag"},
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4"
+            }
+          },
+          {
+            "key": "maincat",
+            "table": {
+              "type": "text",
+              "labelMultilingual": {"it": "Categoria principale", "en": "Cat Prin"},
+              "sortable": true,
+              "filterable": true,
+              "persistent": false,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": {
+              "type": "autocomplete",
+              "addition": {
+                "entity": "categoria",
+                "property": "title",
+                "formControlName": "lookupMaincat"
+              },
+              "labelMultilingual": {"it": "Categoria principale", "en": "Cat Prin"},
+              "placeholderMultilingual": {"it": "Categoria principale", "en": "Cat Prin"},
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4"
+            }
+          }
+        ],
+        "sections": [
+          {
+            "title": "Sezione Azienda",
+            "fields": ["dataacc", "ragsoc", "formag"]
+          },
+          {
+            "title": "Sezione Azienda",
+            "fields": ["dataacc", "ragsoc", "formag"]
+          }
+        ],
+        "asset": [
+          {
+            "key": "type",
+            "table": {
+              "labelMultilingual": {"it": "Tipo", "en": "Type"},
+              "type": "img",
+              "sortable": true,
+              "filterable": true,
+              "persistent": true,
+              "sticky": "start",
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": null
+          },
+          {
+            "key": "name",
+            "table": {
+              "labelMultilingual": {"it": "Nome file", "en": "Name file"},
+              "type": "text",
+              "sortable": true,
+              "filterable": true,
+              "persistent": true,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": null
+          },
+          {
+            "key": "desc",
+            "table": null,
+            "form": {
+              "type": "input",
+              "addition": null,
+              "labelMultilingual": {"it": "Descrizione", "en": "Description"},
+              "placeholderMultilingual": {"it": "Descrizione", "en": "Description"},
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4"
+            }
+          },
+          {
+            "key": "owner",
+            "table": {
+              "labelMultilingual": {"it": "Proprietario", "en": "Owner"},
+              "type": "text",
+              "sortable": true,
+              "filterable": true,
+              "persistent": true,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": null
+          },
+          {
+            "key": "size",
+            "table": {
+              "labelMultilingual": {"it": "Dimensione", "en": "Size"},
+              "type": "text",
+              "sortable": true,
+              "filterable": true,
+              "persistent": true,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": null
+          },
+          {
+            "key": "upload_date",
+            "table": {
+              "labelMultilingual": {"it": "Data caricamento", "en": "Upload date"},
+              "type": "date",
+              "sortable": true,
+              "filterable": true,
+              "persistent": true,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": null
+          },
+          {
+            "key": "expiration_date",
+            "table": {
+              "labelMultilingual": {"it": "Data scadenza", "en": "Expiration date"},
+              "type": "date",
+              "sortable": true,
+              "filterable": true,
+              "persistent": true,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": {
+              "type": "date",
+              "addition": null,
+              "labelMultilingual": {"it": "Data scadenza", "en": "Expiration date"},
+              "placeholderMultilingual": {"it": "Data scadenza", "en": "Expiration date"},
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4"
+            }
+          },
+          {
+            "key": "note",
+            "table": null,
+            "form": {
+              "type": "textarea",
+              "addition": null,
+              "labelMultilingual": {"it": "Note", "en": "Note en"},
+              "placeholderMultilingual": {"it": "Note", "en": "Note en"},
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "be4",
+      "path": "back-end4",
+      "labelMultilingual": {"it": "Back-Endqwe", "en": "B-E"},
+      "title": "BackEnd",
+      "subtitle": "Without FE they don't exist",
+      "icon": "insert_drive_file",
+      "color": "#388e3c",
+      "actions": [
+        {
+          "id": "acCreaSelezione",
+          "labelMultilingual": {"it": "Nuovo", "en": "New"},
+          "icon": null,
+          "color": null
+        }
+      ],
+      "filter": {
+        "hidden": true,
+        "expanded": true,
+        "filters": ["da rivedere la struttura del singono filtro: dovro ancora lavorare con xpath?"]
+      },
+      "details": {
+        "additional" : {
+          "entity": {
+            "commonActions": true,
+            "favorites": true,
+            "actions": [ ]
+          },
+          "asset": {
+            "actions": [
+              {
+                "id": "acDelete",
+                "type": "actionIcon",
+                "labelMultilingual": {"it": "Cancellare", "en": "Delete"},
+                "tooltipMultilingual":  {"it": "Cancellare il file", "en": "Delete file"},
+                "icon": "delete",
+                "color": null
+              },
+              {
+                "id": "acScarica",
+                "type": "actionIcon",
+                "labelMultilingual": {"it": "Scarica", "en": "Scarica"},
+                "tooltipMultilingual":  {"it": "Scarica file", "en": "Scarica file"},
+                "icon": "cloud_download",
+                "color": null
+              },
+              {
+                "id": "infoAsset",
+                "type": "actionIcon",
+                "labelMultilingual": {"it": "Info", "en": "Info"},
+                "tooltipMultilingual":  {"it": "Info asset", "en": "Info asset"},
+                "icon": "info",
+                "color": null
+              }
+            ]
+          }
+        },
+        "properties": [
+          {
+            "key": "privacy",
+            "table": {
+              "type": "check",
+              "labelMultilingual": {"it": "Privacy", "en": "Privacy"},
+              "sortable": true,
+              "filterable": false,
+              "persistent": false,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-es"
+            },
+            "form": {
+              "type": "checkbox",
+              "addition": null,
+              "labelMultilingual": {"it": "Privacy", "en": "Privacy"},
+              "placeholderMultilingual": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4",
+              "validators": null
+            }
+          },
+          {
+            "key": "title",
+            "table": {
+              "type": "link",
+              "labelMultilingual": {"it": "Titolo", "en": "Title"},
+              "sortable": true,
+              "filterable": true,
+              "persistent": true,
+              "sticky": "start",
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": {
+              "type": "input",
+              "addition": null,
+              "labelMultilingual": {"it": "Ragione Sociale", "en": "Rag Soc"},
+              "placeholderMultilingual": {"it": "Ragione Sociale", "en": "Rag Soc"},
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4"
+            }
+          },
+          {
+            "key": "email",
+            "table": {
+              "type": "mailto",
+              "labelMultilingual": {"it": "Email", "en": "E-mail"},
+              "sortable": true,
+              "filterable": true,
+              "persistent": true,
+              "sticky": "start",
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": {
+              "type": "input",
+              "addition": null,
+              "labelMultilingual": {"it": "Email", "en": "E-mail"},
+              "placeholderMultilingual": {"it": "Email", "en": "E-mail"},
+              "validators": ["email"],
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4"
+            }
+          },
+          {
+            "key": "subtitle",
+            "table": {
+              "type": "text",
+              "labelMultilingual": {"it": "Sottotitolo", "en": "Subtitle"},
+              "sortable": false,
+              "filterable": false,
+              "persistent": false,
+              "sticky": null,
+              "viewed": false,
+              "class": "zoon-col-md"
+            },
+            "form": null
+          },
+          {
+            "key": "creationDate",
+            "table": {
+              "type": "date",
+              "labelMultilingual": {"it": "Data accettazione", "en": "Date"},
+              "sortable": true,
+              "filterable": true,
+              "persistent": false,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": {
+              "type": "date",
+              "addition": null,
+              "labelMultilingual": {"it": "Data accettazione", "en": "Date"},
+              "placeholderMultilingual": {"it": "Data accettazione", "en": "Date"},
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4"
+            }
+          },
+          {
+            "key": "ragsoc",
+            "table": {
+              "type": "text",
+              "labelMultilingual": {"it": "Ragione Sociale", "en": "Rag Soc"},
+              "sortable": true,
+              "filterable": true,
+              "persistent": false,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": {
+              "type": "input",
+              "addition": null,
+              "labelMultilingual": {"it": "Ragione Sociale", "en": "Rag Soc"},
+              "placeholderMultilingual": {"it": "Ragione Sociale", "en": "Rag Soc"},
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4"
+            }
+          },
+          {
+            "key": "formag",
+            "table": null,
+            "form": {
+              "type": "select",
+              "addition": {
+                "parameter": "vedere meglio i parametri per getComboBox (per popolare la select)"
+              },
+              "labelMultilingual": {"it": "Forma giuridica", "en": "Formag"},
+              "placeholderMultilingual": {"it": "Forma giuridica", "en": "Formag"},
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4"
+            }
+          },
+          {
+            "key": "maincat",
+            "table": {
+              "type": "text",
+              "labelMultilingual": {"it": "Categoria principale", "en": "Cat Prin"},
+              "sortable": true,
+              "filterable": true,
+              "persistent": false,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": {
+              "type": "autocomplete",
+              "addition": {
+                "entity": "categoria",
+                "property": "title",
+                "formControlName": "lookupMaincat"
+              },
+              "labelMultilingual": {"it": "Categoria principale", "en": "Cat Prin"},
+              "placeholderMultilingual": {"it": "Categoria principale", "en": "Cat Prin"},
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4"
+            }
+          }
+        ],
+        "sections": [
+          {
+            "title": "Sezione Azienda",
+            "fields": ["dataacc", "ragsoc", "formag"]
+          },
+          {
+            "title": "Sezione Azienda",
+            "fields": ["dataacc", "ragsoc", "formag"]
+          }
+        ],
+        "asset": [
+          {
+            "key": "type",
+            "table": {
+              "labelMultilingual": {"it": "Tipo", "en": "Type"},
+              "type": "img",
+              "sortable": true,
+              "filterable": true,
+              "persistent": true,
+              "sticky": "start",
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": null
+          },
+          {
+            "key": "name",
+            "table": {
+              "labelMultilingual": {"it": "Nome file", "en": "Name file"},
+              "type": "text",
+              "sortable": true,
+              "filterable": true,
+              "persistent": true,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": null
+          },
+          {
+            "key": "desc",
+            "table": null,
+            "form": {
+              "type": "input",
+              "addition": null,
+              "labelMultilingual": {"it": "Descrizione", "en": "Description"},
+              "placeholderMultilingual": {"it": "Descrizione", "en": "Description"},
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4"
+            }
+          },
+          {
+            "key": "owner",
+            "table": {
+              "labelMultilingual": {"it": "Proprietario", "en": "Owner"},
+              "type": "text",
+              "sortable": true,
+              "filterable": true,
+              "persistent": true,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": null
+          },
+          {
+            "key": "size",
+            "table": {
+              "labelMultilingual": {"it": "Dimensione", "en": "Size"},
+              "type": "text",
+              "sortable": true,
+              "filterable": true,
+              "persistent": true,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": null
+          },
+          {
+            "key": "upload_date",
+            "table": {
+              "labelMultilingual": {"it": "Data caricamento", "en": "Upload date"},
+              "type": "date",
+              "sortable": true,
+              "filterable": true,
+              "persistent": true,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": null
+          },
+          {
+            "key": "expiration_date",
+            "table": {
+              "labelMultilingual": {"it": "Data scadenza", "en": "Expiration date"},
+              "type": "date",
+              "sortable": true,
+              "filterable": true,
+              "persistent": true,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": {
+              "type": "date",
+              "addition": null,
+              "labelMultilingual": {"it": "Data scadenza", "en": "Expiration date"},
+              "placeholderMultilingual": {"it": "Data scadenza", "en": "Expiration date"},
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4"
+            }
+          },
+          {
+            "key": "note",
+            "table": null,
+            "form": {
+              "type": "textarea",
+              "addition": null,
+              "labelMultilingual": {"it": "Note", "en": "Note en"},
+              "placeholderMultilingual": {"it": "Note", "en": "Note en"},
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "be5",
+      "path": "back-end5",
+      "labelMultilingual": {"it": "Back-Endqwer", "en": "B-E"},
+      "title": "BackEnd",
+      "subtitle": "Without FE they don't exist",
+      "icon": "insert_drive_file",
+      "color": "#388e3c",
+      "actions": [
+        {
+          "id": "acCreaSelezione",
+          "labelMultilingual": {"it": "Nuovo", "en": "New"},
+          "icon": null,
+          "color": null
+        }
+      ],
+      "filter": {
+        "hidden": true,
+        "expanded": true,
+        "filters": ["da rivedere la struttura del singono filtro: dovro ancora lavorare con xpath?"]
+      },
+      "details": {
+        "additional" : {
+          "entity": {
+            "commonActions": true,
+            "favorites": true,
+            "actions": [ ]
+          },
+          "asset": {
+            "actions": [
+              {
+                "id": "acDelete",
+                "type": "actionIcon",
+                "labelMultilingual": {"it": "Cancellare", "en": "Delete"},
+                "tooltipMultilingual":  {"it": "Cancellare il file", "en": "Delete file"},
+                "icon": "delete",
+                "color": null
+              },
+              {
+                "id": "acScarica",
+                "type": "actionIcon",
+                "labelMultilingual": {"it": "Scarica", "en": "Scarica"},
+                "tooltipMultilingual":  {"it": "Scarica file", "en": "Scarica file"},
+                "icon": "cloud_download",
+                "color": null
+              },
+              {
+                "id": "infoAsset",
+                "type": "actionIcon",
+                "labelMultilingual": {"it": "Info", "en": "Info"},
+                "tooltipMultilingual":  {"it": "Info asset", "en": "Info asset"},
+                "icon": "info",
+                "color": null
+              }
+            ]
+          }
+        },
+        "properties": [
+          {
+            "key": "privacy",
+            "table": {
+              "type": "check",
+              "labelMultilingual": {"it": "Privacy", "en": "Privacy"},
+              "sortable": true,
+              "filterable": false,
+              "persistent": false,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-es"
+            },
+            "form": {
+              "type": "checkbox",
+              "addition": null,
+              "labelMultilingual": {"it": "Privacy", "en": "Privacy"},
+              "placeholderMultilingual": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4",
+              "validators": null
+            }
+          },
+          {
+            "key": "title",
+            "table": {
+              "type": "link",
+              "labelMultilingual": {"it": "Titolo", "en": "Title"},
+              "sortable": true,
+              "filterable": true,
+              "persistent": true,
+              "sticky": "start",
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": {
+              "type": "input",
+              "addition": null,
+              "labelMultilingual": {"it": "Ragione Sociale", "en": "Rag Soc"},
+              "placeholderMultilingual": {"it": "Ragione Sociale", "en": "Rag Soc"},
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4"
+            }
+          },
+          {
+            "key": "email",
+            "table": {
+              "type": "mailto",
+              "labelMultilingual": {"it": "Email", "en": "E-mail"},
+              "sortable": true,
+              "filterable": true,
+              "persistent": true,
+              "sticky": "start",
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": {
+              "type": "input",
+              "addition": null,
+              "labelMultilingual": {"it": "Email", "en": "E-mail"},
+              "placeholderMultilingual": {"it": "Email", "en": "E-mail"},
+              "validators": ["email"],
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4"
+            }
+          },
+          {
+            "key": "subtitle",
+            "table": {
+              "type": "text",
+              "labelMultilingual": {"it": "Sottotitolo", "en": "Subtitle"},
+              "sortable": false,
+              "filterable": false,
+              "persistent": false,
+              "sticky": null,
+              "viewed": false,
+              "class": "zoon-col-md"
+            },
+            "form": null
+          },
+          {
+            "key": "creationDate",
+            "table": {
+              "type": "date",
+              "labelMultilingual": {"it": "Data accettazione", "en": "Date"},
+              "sortable": true,
+              "filterable": true,
+              "persistent": false,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": {
+              "type": "date",
+              "addition": null,
+              "labelMultilingual": {"it": "Data accettazione", "en": "Date"},
+              "placeholderMultilingual": {"it": "Data accettazione", "en": "Date"},
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4"
+            }
+          },
+          {
+            "key": "ragsoc",
+            "table": {
+              "type": "text",
+              "labelMultilingual": {"it": "Ragione Sociale", "en": "Rag Soc"},
+              "sortable": true,
+              "filterable": true,
+              "persistent": false,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": {
+              "type": "input",
+              "addition": null,
+              "labelMultilingual": {"it": "Ragione Sociale", "en": "Rag Soc"},
+              "placeholderMultilingual": {"it": "Ragione Sociale", "en": "Rag Soc"},
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4"
+            }
+          },
+          {
+            "key": "formag",
+            "table": null,
+            "form": {
+              "type": "select",
+              "addition": {
+                "parameter": "vedere meglio i parametri per getComboBox (per popolare la select)"
+              },
+              "labelMultilingual": {"it": "Forma giuridica", "en": "Formag"},
+              "placeholderMultilingual": {"it": "Forma giuridica", "en": "Formag"},
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4"
+            }
+          },
+          {
+            "key": "maincat",
+            "table": {
+              "type": "text",
+              "labelMultilingual": {"it": "Categoria principale", "en": "Cat Prin"},
+              "sortable": true,
+              "filterable": true,
+              "persistent": false,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": {
+              "type": "autocomplete",
+              "addition": {
+                "entity": "categoria",
+                "property": "title",
+                "formControlName": "lookupMaincat"
+              },
+              "labelMultilingual": {"it": "Categoria principale", "en": "Cat Prin"},
+              "placeholderMultilingual": {"it": "Categoria principale", "en": "Cat Prin"},
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4"
+            }
+          }
+        ],
+        "sections": [
+          {
+            "title": "Sezione Azienda",
+            "fields": ["dataacc", "ragsoc", "formag"]
+          },
+          {
+            "title": "Sezione Azienda",
+            "fields": ["dataacc", "ragsoc", "formag"]
+          }
+        ],
+        "asset": [
+          {
+            "key": "type",
+            "table": {
+              "labelMultilingual": {"it": "Tipo", "en": "Type"},
+              "type": "img",
+              "sortable": true,
+              "filterable": true,
+              "persistent": true,
+              "sticky": "start",
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": null
+          },
+          {
+            "key": "name",
+            "table": {
+              "labelMultilingual": {"it": "Nome file", "en": "Name file"},
+              "type": "text",
+              "sortable": true,
+              "filterable": true,
+              "persistent": true,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": null
+          },
+          {
+            "key": "desc",
+            "table": null,
+            "form": {
+              "type": "input",
+              "addition": null,
+              "labelMultilingual": {"it": "Descrizione", "en": "Description"},
+              "placeholderMultilingual": {"it": "Descrizione", "en": "Description"},
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4"
+            }
+          },
+          {
+            "key": "owner",
+            "table": {
+              "labelMultilingual": {"it": "Proprietario", "en": "Owner"},
+              "type": "text",
+              "sortable": true,
+              "filterable": true,
+              "persistent": true,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": null
+          },
+          {
+            "key": "size",
+            "table": {
+              "labelMultilingual": {"it": "Dimensione", "en": "Size"},
+              "type": "text",
+              "sortable": true,
+              "filterable": true,
+              "persistent": true,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": null
+          },
+          {
+            "key": "upload_date",
+            "table": {
+              "labelMultilingual": {"it": "Data caricamento", "en": "Upload date"},
+              "type": "date",
+              "sortable": true,
+              "filterable": true,
+              "persistent": true,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": null
+          },
+          {
+            "key": "expiration_date",
+            "table": {
+              "labelMultilingual": {"it": "Data scadenza", "en": "Expiration date"},
+              "type": "date",
+              "sortable": true,
+              "filterable": true,
+              "persistent": true,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": {
+              "type": "date",
+              "addition": null,
+              "labelMultilingual": {"it": "Data scadenza", "en": "Expiration date"},
+              "placeholderMultilingual": {"it": "Data scadenza", "en": "Expiration date"},
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4"
+            }
+          },
+          {
+            "key": "note",
+            "table": null,
+            "form": {
+              "type": "textarea",
+              "addition": null,
+              "labelMultilingual": {"it": "Note", "en": "Note en"},
+              "placeholderMultilingual": {"it": "Note", "en": "Note en"},
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "be6",
+      "path": "back-end6",
+      "labelMultilingual": {"it": "Back-Endqwert", "en": "B-E"},
+      "title": "BackEnd",
+      "subtitle": "Without FE they don't exist",
+      "icon": "insert_drive_file",
+      "color": "#388e3c",
+      "actions": [
+        {
+          "id": "acCreaSelezione",
+          "labelMultilingual": {"it": "Nuovo", "en": "New"},
+          "icon": null,
+          "color": null
+        }
+      ],
+      "filter": {
+        "hidden": true,
+        "expanded": true,
+        "filters": ["da rivedere la struttura del singono filtro: dovro ancora lavorare con xpath?"]
+      },
+      "details": {
+        "additional" : {
+          "entity": {
+            "commonActions": true,
+            "favorites": true,
+            "actions": [ ]
+          },
+          "asset": {
+            "actions": [
+              {
+                "id": "acDelete",
+                "type": "actionIcon",
+                "labelMultilingual": {"it": "Cancellare", "en": "Delete"},
+                "tooltipMultilingual":  {"it": "Cancellare il file", "en": "Delete file"},
+                "icon": "delete",
+                "color": null
+              },
+              {
+                "id": "acScarica",
+                "type": "actionIcon",
+                "labelMultilingual": {"it": "Scarica", "en": "Scarica"},
+                "tooltipMultilingual":  {"it": "Scarica file", "en": "Scarica file"},
+                "icon": "cloud_download",
+                "color": null
+              },
+              {
+                "id": "infoAsset",
+                "type": "actionIcon",
+                "labelMultilingual": {"it": "Info", "en": "Info"},
+                "tooltipMultilingual":  {"it": "Info asset", "en": "Info asset"},
+                "icon": "info",
+                "color": null
+              }
+            ]
+          }
+        },
+        "properties": [
+          {
+            "key": "privacy",
+            "table": {
+              "type": "check",
+              "labelMultilingual": {"it": "Privacy", "en": "Privacy"},
+              "sortable": true,
+              "filterable": false,
+              "persistent": false,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-es"
+            },
+            "form": {
+              "type": "checkbox",
+              "addition": null,
+              "labelMultilingual": {"it": "Privacy", "en": "Privacy"},
+              "placeholderMultilingual": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4",
+              "validators": null
+            }
+          },
+          {
+            "key": "title",
+            "table": {
+              "type": "link",
+              "labelMultilingual": {"it": "Titolo", "en": "Title"},
+              "sortable": true,
+              "filterable": true,
+              "persistent": true,
+              "sticky": "start",
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": {
+              "type": "input",
+              "addition": null,
+              "labelMultilingual": {"it": "Ragione Sociale", "en": "Rag Soc"},
+              "placeholderMultilingual": {"it": "Ragione Sociale", "en": "Rag Soc"},
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4"
+            }
+          },
+          {
+            "key": "email",
+            "table": {
+              "type": "mailto",
+              "labelMultilingual": {"it": "Email", "en": "E-mail"},
+              "sortable": true,
+              "filterable": true,
+              "persistent": true,
+              "sticky": "start",
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": {
+              "type": "input",
+              "addition": null,
+              "labelMultilingual": {"it": "Email", "en": "E-mail"},
+              "placeholderMultilingual": {"it": "Email", "en": "E-mail"},
+              "validators": ["email"],
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4"
+            }
+          },
+          {
+            "key": "subtitle",
+            "table": {
+              "type": "text",
+              "labelMultilingual": {"it": "Sottotitolo", "en": "Subtitle"},
+              "sortable": false,
+              "filterable": false,
+              "persistent": false,
+              "sticky": null,
+              "viewed": false,
+              "class": "zoon-col-md"
+            },
+            "form": null
+          },
+          {
+            "key": "creationDate",
+            "table": {
+              "type": "date",
+              "labelMultilingual": {"it": "Data accettazione", "en": "Date"},
+              "sortable": true,
+              "filterable": true,
+              "persistent": false,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": {
+              "type": "date",
+              "addition": null,
+              "labelMultilingual": {"it": "Data accettazione", "en": "Date"},
+              "placeholderMultilingual": {"it": "Data accettazione", "en": "Date"},
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4"
+            }
+          },
+          {
+            "key": "ragsoc",
+            "table": {
+              "type": "text",
+              "labelMultilingual": {"it": "Ragione Sociale", "en": "Rag Soc"},
+              "sortable": true,
+              "filterable": true,
+              "persistent": false,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": {
+              "type": "input",
+              "addition": null,
+              "labelMultilingual": {"it": "Ragione Sociale", "en": "Rag Soc"},
+              "placeholderMultilingual": {"it": "Ragione Sociale", "en": "Rag Soc"},
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4"
+            }
+          },
+          {
+            "key": "formag",
+            "table": null,
+            "form": {
+              "type": "select",
+              "addition": {
+                "parameter": "vedere meglio i parametri per getComboBox (per popolare la select)"
+              },
+              "labelMultilingual": {"it": "Forma giuridica", "en": "Formag"},
+              "placeholderMultilingual": {"it": "Forma giuridica", "en": "Formag"},
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4"
+            }
+          },
+          {
+            "key": "maincat",
+            "table": {
+              "type": "text",
+              "labelMultilingual": {"it": "Categoria principale", "en": "Cat Prin"},
+              "sortable": true,
+              "filterable": true,
+              "persistent": false,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": {
+              "type": "autocomplete",
+              "addition": {
+                "entity": "categoria",
+                "property": "title",
+                "formControlName": "lookupMaincat"
+              },
+              "labelMultilingual": {"it": "Categoria principale", "en": "Cat Prin"},
+              "placeholderMultilingual": {"it": "Categoria principale", "en": "Cat Prin"},
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4"
+            }
+          }
+        ],
+        "sections": [
+          {
+            "title": "Sezione Azienda",
+            "fields": ["dataacc", "ragsoc", "formag"]
+          },
+          {
+            "title": "Sezione Azienda",
+            "fields": ["dataacc", "ragsoc", "formag"]
+          }
+        ],
+        "asset": [
+          {
+            "key": "type",
+            "table": {
+              "labelMultilingual": {"it": "Tipo", "en": "Type"},
+              "type": "img",
+              "sortable": true,
+              "filterable": true,
+              "persistent": true,
+              "sticky": "start",
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": null
+          },
+          {
+            "key": "name",
+            "table": {
+              "labelMultilingual": {"it": "Nome file", "en": "Name file"},
+              "type": "text",
+              "sortable": true,
+              "filterable": true,
+              "persistent": true,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": null
+          },
+          {
+            "key": "desc",
+            "table": null,
+            "form": {
+              "type": "input",
+              "addition": null,
+              "labelMultilingual": {"it": "Descrizione", "en": "Description"},
+              "placeholderMultilingual": {"it": "Descrizione", "en": "Description"},
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4"
+            }
+          },
+          {
+            "key": "owner",
+            "table": {
+              "labelMultilingual": {"it": "Proprietario", "en": "Owner"},
+              "type": "text",
+              "sortable": true,
+              "filterable": true,
+              "persistent": true,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": null
+          },
+          {
+            "key": "size",
+            "table": {
+              "labelMultilingual": {"it": "Dimensione", "en": "Size"},
+              "type": "text",
+              "sortable": true,
+              "filterable": true,
+              "persistent": true,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": null
+          },
+          {
+            "key": "upload_date",
+            "table": {
+              "labelMultilingual": {"it": "Data caricamento", "en": "Upload date"},
+              "type": "date",
+              "sortable": true,
+              "filterable": true,
+              "persistent": true,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": null
+          },
+          {
+            "key": "expiration_date",
+            "table": {
+              "labelMultilingual": {"it": "Data scadenza", "en": "Expiration date"},
+              "type": "date",
+              "sortable": true,
+              "filterable": true,
+              "persistent": true,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": {
+              "type": "date",
+              "addition": null,
+              "labelMultilingual": {"it": "Data scadenza", "en": "Expiration date"},
+              "placeholderMultilingual": {"it": "Data scadenza", "en": "Expiration date"},
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4"
+            }
+          },
+          {
+            "key": "note",
+            "table": null,
+            "form": {
+              "type": "textarea",
+              "addition": null,
+              "labelMultilingual": {"it": "Note", "en": "Note en"},
+              "placeholderMultilingual": {"it": "Note", "en": "Note en"},
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "be7",
+      "path": "back-end7",
+      "labelMultilingual": {"it": "Back-Endqwertyu", "en": "B-E"},
+      "title": "BackEnd",
+      "subtitle": "Without FE they don't exist",
+      "icon": "insert_drive_file",
+      "color": "#388e3c",
+      "actions": [
+        {
+          "id": "acCreaSelezione",
+          "labelMultilingual": {"it": "Nuovo", "en": "New"},
+          "icon": null,
+          "color": null
+        }
+      ],
+      "filter": {
+        "hidden": true,
+        "expanded": true,
+        "filters": ["da rivedere la struttura del singono filtro: dovro ancora lavorare con xpath?"]
+      },
+      "details": {
+        "additional" : {
+          "entity": {
+            "commonActions": true,
+            "favorites": true,
+            "actions": [ ]
+          },
+          "asset": {
+            "actions": [
+              {
+                "id": "acDelete",
+                "type": "actionIcon",
+                "labelMultilingual": {"it": "Cancellare", "en": "Delete"},
+                "tooltipMultilingual":  {"it": "Cancellare il file", "en": "Delete file"},
+                "icon": "delete",
+                "color": null
+              },
+              {
+                "id": "acScarica",
+                "type": "actionIcon",
+                "labelMultilingual": {"it": "Scarica", "en": "Scarica"},
+                "tooltipMultilingual":  {"it": "Scarica file", "en": "Scarica file"},
+                "icon": "cloud_download",
+                "color": null
+              },
+              {
+                "id": "infoAsset",
+                "type": "actionIcon",
+                "labelMultilingual": {"it": "Info", "en": "Info"},
+                "tooltipMultilingual":  {"it": "Info asset", "en": "Info asset"},
+                "icon": "info",
+                "color": null
+              }
+            ]
+          }
+        },
+        "properties": [
+          {
+            "key": "privacy",
+            "table": {
+              "type": "check",
+              "labelMultilingual": {"it": "Privacy", "en": "Privacy"},
+              "sortable": true,
+              "filterable": false,
+              "persistent": false,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-es"
+            },
+            "form": {
+              "type": "checkbox",
+              "addition": null,
+              "labelMultilingual": {"it": "Privacy", "en": "Privacy"},
+              "placeholderMultilingual": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4",
+              "validators": null
+            }
+          },
+          {
+            "key": "title",
+            "table": {
+              "type": "link",
+              "labelMultilingual": {"it": "Titolo", "en": "Title"},
+              "sortable": true,
+              "filterable": true,
+              "persistent": true,
+              "sticky": "start",
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": {
+              "type": "input",
+              "addition": null,
+              "labelMultilingual": {"it": "Ragione Sociale", "en": "Rag Soc"},
+              "placeholderMultilingual": {"it": "Ragione Sociale", "en": "Rag Soc"},
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4"
+            }
+          },
+          {
+            "key": "email",
+            "table": {
+              "type": "mailto",
+              "labelMultilingual": {"it": "Email", "en": "E-mail"},
+              "sortable": true,
+              "filterable": true,
+              "persistent": true,
+              "sticky": "start",
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": {
+              "type": "input",
+              "addition": null,
+              "labelMultilingual": {"it": "Email", "en": "E-mail"},
+              "placeholderMultilingual": {"it": "Email", "en": "E-mail"},
+              "validators": ["email"],
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4"
+            }
+          },
+          {
+            "key": "subtitle",
+            "table": {
+              "type": "text",
+              "labelMultilingual": {"it": "Sottotitolo", "en": "Subtitle"},
+              "sortable": false,
+              "filterable": false,
+              "persistent": false,
+              "sticky": null,
+              "viewed": false,
+              "class": "zoon-col-md"
+            },
+            "form": null
+          },
+          {
+            "key": "creationDate",
+            "table": {
+              "type": "date",
+              "labelMultilingual": {"it": "Data accettazione", "en": "Date"},
+              "sortable": true,
+              "filterable": true,
+              "persistent": false,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": {
+              "type": "date",
+              "addition": null,
+              "labelMultilingual": {"it": "Data accettazione", "en": "Date"},
+              "placeholderMultilingual": {"it": "Data accettazione", "en": "Date"},
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4"
+            }
+          },
+          {
+            "key": "ragsoc",
+            "table": {
+              "type": "text",
+              "labelMultilingual": {"it": "Ragione Sociale", "en": "Rag Soc"},
+              "sortable": true,
+              "filterable": true,
+              "persistent": false,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": {
+              "type": "input",
+              "addition": null,
+              "labelMultilingual": {"it": "Ragione Sociale", "en": "Rag Soc"},
+              "placeholderMultilingual": {"it": "Ragione Sociale", "en": "Rag Soc"},
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4"
+            }
+          },
+          {
+            "key": "formag",
+            "table": null,
+            "form": {
+              "type": "select",
+              "addition": {
+                "parameter": "vedere meglio i parametri per getComboBox (per popolare la select)"
+              },
+              "labelMultilingual": {"it": "Forma giuridica", "en": "Formag"},
+              "placeholderMultilingual": {"it": "Forma giuridica", "en": "Formag"},
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4"
+            }
+          },
+          {
+            "key": "maincat",
+            "table": {
+              "type": "text",
+              "labelMultilingual": {"it": "Categoria principale", "en": "Cat Prin"},
+              "sortable": true,
+              "filterable": true,
+              "persistent": false,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": {
+              "type": "autocomplete",
+              "addition": {
+                "entity": "categoria",
+                "property": "title",
+                "formControlName": "lookupMaincat"
+              },
+              "labelMultilingual": {"it": "Categoria principale", "en": "Cat Prin"},
+              "placeholderMultilingual": {"it": "Categoria principale", "en": "Cat Prin"},
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4"
+            }
+          }
+        ],
+        "sections": [
+          {
+            "title": "Sezione Azienda",
+            "fields": ["dataacc", "ragsoc", "formag"]
+          },
+          {
+            "title": "Sezione Azienda",
+            "fields": ["dataacc", "ragsoc", "formag"]
+          }
+        ],
+        "asset": [
+          {
+            "key": "type",
+            "table": {
+              "labelMultilingual": {"it": "Tipo", "en": "Type"},
+              "type": "img",
+              "sortable": true,
+              "filterable": true,
+              "persistent": true,
+              "sticky": "start",
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": null
+          },
+          {
+            "key": "name",
+            "table": {
+              "labelMultilingual": {"it": "Nome file", "en": "Name file"},
+              "type": "text",
+              "sortable": true,
+              "filterable": true,
+              "persistent": true,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": null
+          },
+          {
+            "key": "desc",
+            "table": null,
+            "form": {
+              "type": "input",
+              "addition": null,
+              "labelMultilingual": {"it": "Descrizione", "en": "Description"},
+              "placeholderMultilingual": {"it": "Descrizione", "en": "Description"},
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4"
+            }
+          },
+          {
+            "key": "owner",
+            "table": {
+              "labelMultilingual": {"it": "Proprietario", "en": "Owner"},
+              "type": "text",
+              "sortable": true,
+              "filterable": true,
+              "persistent": true,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": null
+          },
+          {
+            "key": "size",
+            "table": {
+              "labelMultilingual": {"it": "Dimensione", "en": "Size"},
+              "type": "text",
+              "sortable": true,
+              "filterable": true,
+              "persistent": true,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": null
+          },
+          {
+            "key": "upload_date",
+            "table": {
+              "labelMultilingual": {"it": "Data caricamento", "en": "Upload date"},
+              "type": "date",
+              "sortable": true,
+              "filterable": true,
+              "persistent": true,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": null
+          },
+          {
+            "key": "expiration_date",
+            "table": {
+              "labelMultilingual": {"it": "Data scadenza", "en": "Expiration date"},
+              "type": "date",
+              "sortable": true,
+              "filterable": true,
+              "persistent": true,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": {
+              "type": "date",
+              "addition": null,
+              "labelMultilingual": {"it": "Data scadenza", "en": "Expiration date"},
+              "placeholderMultilingual": {"it": "Data scadenza", "en": "Expiration date"},
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4"
+            }
+          },
+          {
+            "key": "note",
+            "table": null,
+            "form": {
+              "type": "textarea",
+              "addition": null,
+              "labelMultilingual": {"it": "Note", "en": "Note en"},
+              "placeholderMultilingual": {"it": "Note", "en": "Note en"},
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "be8",
+      "path": "back-end8",
+      "labelMultilingual": {"it": "Back-Endqwertyui", "en": "B-E"},
+      "title": "BackEnd",
+      "subtitle": "Without FE they don't exist",
+      "icon": "insert_drive_file",
+      "color": "#388e3c",
+      "actions": [
+        {
+          "id": "acCreaSelezione",
+          "labelMultilingual": {"it": "Nuovo", "en": "New"},
+          "icon": null,
+          "color": null
+        }
+      ],
+      "filter": {
+        "hidden": true,
+        "expanded": true,
+        "filters": ["da rivedere la struttura del singono filtro: dovro ancora lavorare con xpath?"]
+      },
+      "details": {
+        "additional" : {
+          "entity": {
+            "commonActions": true,
+            "favorites": true,
+            "actions": [ ]
+          },
+          "asset": {
+            "actions": [
+              {
+                "id": "acDelete",
+                "type": "actionIcon",
+                "labelMultilingual": {"it": "Cancellare", "en": "Delete"},
+                "tooltipMultilingual":  {"it": "Cancellare il file", "en": "Delete file"},
+                "icon": "delete",
+                "color": null
+              },
+              {
+                "id": "acScarica",
+                "type": "actionIcon",
+                "labelMultilingual": {"it": "Scarica", "en": "Scarica"},
+                "tooltipMultilingual":  {"it": "Scarica file", "en": "Scarica file"},
+                "icon": "cloud_download",
+                "color": null
+              },
+              {
+                "id": "infoAsset",
+                "type": "actionIcon",
+                "labelMultilingual": {"it": "Info", "en": "Info"},
+                "tooltipMultilingual":  {"it": "Info asset", "en": "Info asset"},
+                "icon": "info",
+                "color": null
+              }
+            ]
+          }
+        },
+        "properties": [
+          {
+            "key": "privacy",
+            "table": {
+              "type": "check",
+              "labelMultilingual": {"it": "Privacy", "en": "Privacy"},
+              "sortable": true,
+              "filterable": false,
+              "persistent": false,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-es"
+            },
+            "form": {
+              "type": "checkbox",
+              "addition": null,
+              "labelMultilingual": {"it": "Privacy", "en": "Privacy"},
+              "placeholderMultilingual": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4",
+              "validators": null
+            }
+          },
+          {
+            "key": "title",
+            "table": {
+              "type": "link",
+              "labelMultilingual": {"it": "Titolo", "en": "Title"},
+              "sortable": true,
+              "filterable": true,
+              "persistent": true,
+              "sticky": "start",
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": {
+              "type": "input",
+              "addition": null,
+              "labelMultilingual": {"it": "Ragione Sociale", "en": "Rag Soc"},
+              "placeholderMultilingual": {"it": "Ragione Sociale", "en": "Rag Soc"},
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4"
+            }
+          },
+          {
+            "key": "email",
+            "table": {
+              "type": "mailto",
+              "labelMultilingual": {"it": "Email", "en": "E-mail"},
+              "sortable": true,
+              "filterable": true,
+              "persistent": true,
+              "sticky": "start",
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": {
+              "type": "input",
+              "addition": null,
+              "labelMultilingual": {"it": "Email", "en": "E-mail"},
+              "placeholderMultilingual": {"it": "Email", "en": "E-mail"},
+              "validators": ["email"],
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4"
+            }
+          },
+          {
+            "key": "subtitle",
+            "table": {
+              "type": "text",
+              "labelMultilingual": {"it": "Sottotitolo", "en": "Subtitle"},
+              "sortable": false,
+              "filterable": false,
+              "persistent": false,
+              "sticky": null,
+              "viewed": false,
+              "class": "zoon-col-md"
+            },
+            "form": null
+          },
+          {
+            "key": "creationDate",
+            "table": {
+              "type": "date",
+              "labelMultilingual": {"it": "Data accettazione", "en": "Date"},
+              "sortable": true,
+              "filterable": true,
+              "persistent": false,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": {
+              "type": "date",
+              "addition": null,
+              "labelMultilingual": {"it": "Data accettazione", "en": "Date"},
+              "placeholderMultilingual": {"it": "Data accettazione", "en": "Date"},
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4"
+            }
+          },
+          {
+            "key": "ragsoc",
+            "table": {
+              "type": "text",
+              "labelMultilingual": {"it": "Ragione Sociale", "en": "Rag Soc"},
+              "sortable": true,
+              "filterable": true,
+              "persistent": false,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": {
+              "type": "input",
+              "addition": null,
+              "labelMultilingual": {"it": "Ragione Sociale", "en": "Rag Soc"},
+              "placeholderMultilingual": {"it": "Ragione Sociale", "en": "Rag Soc"},
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4"
+            }
+          },
+          {
+            "key": "formag",
+            "table": null,
+            "form": {
+              "type": "select",
+              "addition": {
+                "parameter": "vedere meglio i parametri per getComboBox (per popolare la select)"
+              },
+              "labelMultilingual": {"it": "Forma giuridica", "en": "Formag"},
+              "placeholderMultilingual": {"it": "Forma giuridica", "en": "Formag"},
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4"
+            }
+          },
+          {
+            "key": "maincat",
+            "table": {
+              "type": "text",
+              "labelMultilingual": {"it": "Categoria principale", "en": "Cat Prin"},
+              "sortable": true,
+              "filterable": true,
+              "persistent": false,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": {
+              "type": "autocomplete",
+              "addition": {
+                "entity": "categoria",
+                "property": "title",
+                "formControlName": "lookupMaincat"
+              },
+              "labelMultilingual": {"it": "Categoria principale", "en": "Cat Prin"},
+              "placeholderMultilingual": {"it": "Categoria principale", "en": "Cat Prin"},
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4"
+            }
+          }
+        ],
+        "sections": [
+          {
+            "labelMultilingual": {"it": "Sezione Azienda1", "en": "Sezione Azienda 1"},
+            "fields": ["creationDate", "ragsoc", "formag"]
+          },
+          {
+            "labelMultilingual": {"it": "Sezione Azienda2", "en": "Sezione Azienda 2"},
+            "fields": ["creationDate", "ragsoc", "formag"]
+          }
+        ],
+        "asset": [
+          {
+            "key": "type",
+            "table": {
+              "labelMultilingual": {"it": "Tipo", "en": "Type"},
+              "type": "img",
+              "sortable": true,
+              "filterable": true,
+              "persistent": true,
+              "sticky": "start",
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": null
+          },
+          {
+            "key": "name",
+            "table": {
+              "labelMultilingual": {"it": "Nome file", "en": "Name file"},
+              "type": "text",
+              "sortable": true,
+              "filterable": true,
+              "persistent": true,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": null
+          },
+          {
+            "key": "desc",
+            "table": null,
+            "form": {
+              "type": "input",
+              "addition": null,
+              "labelMultilingual": {"it": "Descrizione", "en": "Description"},
+              "placeholderMultilingual": {"it": "Descrizione", "en": "Description"},
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4"
+            }
+          },
+          {
+            "key": "owner",
+            "table": {
+              "labelMultilingual": {"it": "Proprietario", "en": "Owner"},
+              "type": "text",
+              "sortable": true,
+              "filterable": true,
+              "persistent": true,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": null
+          },
+          {
+            "key": "size",
+            "table": {
+              "labelMultilingual": {"it": "Dimensione", "en": "Size"},
+              "type": "text",
+              "sortable": true,
+              "filterable": true,
+              "persistent": true,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": null
+          },
+          {
+            "key": "upload_date",
+            "table": {
+              "labelMultilingual": {"it": "Data caricamento", "en": "Upload date"},
+              "type": "date",
+              "sortable": true,
+              "filterable": true,
+              "persistent": true,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": null
+          },
+          {
+            "key": "expiration_date",
+            "table": {
+              "labelMultilingual": {"it": "Data scadenza", "en": "Expiration date"},
+              "type": "date",
+              "sortable": true,
+              "filterable": true,
+              "persistent": true,
+              "sticky": null,
+              "viewed": true,
+              "class": "zoon-col-md"
+            },
+            "form": {
+              "type": "date",
+              "addition": null,
+              "labelMultilingual": {"it": "Data scadenza", "en": "Expiration date"},
+              "placeholderMultilingual": {"it": "Data scadenza", "en": "Expiration date"},
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4"
+            }
+          },
+          {
+            "key": "note",
+            "table": null,
+            "form": {
+              "type": "textarea",
+              "addition": null,
+              "labelMultilingual": {"it": "Note", "en": "Note en"},
+              "placeholderMultilingual": {"it": "Note", "en": "Note en"},
+              "validators": null,
+              "class": "col-xs-12 col-sm-12 col-md-4 col-lg-4"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

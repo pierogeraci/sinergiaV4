@@ -1,0 +1,168 @@
+
+/**********  FLEX  **********/
+
+/* Align item - vertical and horizontal centered */
+
+.zs-align-items--center-o-v {
+  display: flex !important;
+  align-items: center!important;
+  justify-content: center!important;
+}
+
+/* ABSOLUTE POSITION */
+
+.position-absolute{
+  position: absolute;
+}
+
+.zoon__sticky-bottom {
+  position: sticky;
+  bottom: 0px;
+}
+
+.zs-position-translate--middle {
+  transform: translate(-50%,-50%)!important;
+}
+
+.zs-position-translate-middle--x {
+  transform: translateX(-50%)!important;
+}
+
+.zs-position-translate-middle--y {
+  transform: translateY(-50%) !important;
+}
+
+.zs-position-top--50 {
+  top: 50% !important;
+}
+
+.zs-position-top--0 {
+  top: 0 !important;
+}
+
+.zs-position-bottom--0 {
+  bottom: 0 !important;
+}
+
+.zs-position-start--50 {
+  left: 50% !important;
+}
+
+.zs-position-start--25 {
+  left: 25% !important;
+}
+
+.zs-position-start--0 {
+  left: 0 !important;
+}
+
+.zs-position-end--0 {
+  right: 0 !important;
+}
+
+.zs-position-end--25 {
+  right: 25% !important;
+}
+
+.zs-position-end--50 {
+  right: 50% !important;
+}
+
+/* Z-INDEX  */
+
+.zs-zindex__999{
+  z-index: 999;
+}
+
+.zs-zindex__1010{
+  z-index: 1010 !important;
+}
+
+/**********  MARGIN & PADDING  **********/
+
+/**********  Margin less  **********/
+
+/* MARGIN LESS Left - right - top - bottom */
+
+.zs-ml--less4 {
+  margin-left: -4px !important
+}
+
+.zs-ml--less8 {
+  margin-left: -8px !important;
+}
+
+.zs-mr--less8 {
+  margin-right: -8px !important;
+}
+
+.zs-ml--less16 {
+  margin-left: -16px !important;
+}
+
+.zs-mr--less16 {
+  margin-right: -16px !important;
+}
+
+.zs-ml--less24 {
+  margin-left: -24px !important
+}
+
+.zs-mr--less24 {
+  margin-right: -24px !important
+}
+
+.zs-ml--less32 {
+  margin-left: -32px !important
+}
+
+.zs-mr--less32 {
+  margin-right: -32px !important
+}
+
+/* Top less */
+
+.zs-mt--less2 {
+  margin-top: -2px !important
+}
+
+.zs-mt--less4 {
+  margin-top: -4px !important
+}
+
+.zs-mt--less8 {
+  margin-top: -8px !important
+}
+
+.zs-mt--less16 {
+  margin-top: -16px !important
+}
+
+.zs-mt--less24 {
+  margin-top: -24px !important
+}
+
+.zs-mt--less28{
+  margin-top: -28px !important;
+}
+
+.zs-mt--less32{
+  margin-top: -32px !important;
+}
+
+/* Bottom less */
+
+.zs-mb--less8 {
+  margin-bottom: -8px !important
+}
+
+.zs-mb--less16 {
+  margin-bottom: -16px !important
+}
+
+.zs-mb--less24 {
+  margin-bottom: -24px !important
+}
+
+
+

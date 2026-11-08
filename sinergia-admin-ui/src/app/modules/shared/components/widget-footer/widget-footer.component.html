@@ -1,0 +1,18 @@
+<!--Footer-->
+<footer class="bottom-0 end-0 w-100 sinergia-footer zs-text-color--white zs-zindex--999"
+        [class.position-fixed]="fixed">
+  <div class="sinergia-footer__content text-center">
+    <div class="d-flex align-items-center justify-content-center flex-wrap">
+      <span>{{ 'footer.copyright' | translate }}</span>
+      <a class="sinergia-footer__privacy zs-text-color--white"
+         href="https://www.csadocuments.com/privacy-policy/"
+         target="_blank"
+         rel="noopener noreferrer"
+         [attr.aria-label]="'footer.privacyPolicy' | translate"
+         [attr.title]="'footer.privacyPolicy' | translate">
+        <mat-icon aria-hidden="true">policy</mat-icon>
+      </a>
+    </div>
+    <div>{{ 'footer.functioning' | translate }}</div>
+  </div>
+</footer>

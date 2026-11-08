@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="generator" content="Sinergia — generazione documentale da Markdown">
+<title>Panoramica e architettura · Wiki Sinergia</title>
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light;--ink:#20344a;--accent:#24618b;--line:#dce5ec}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;background:#f3f6f9;color:var(--ink);font:16px/1.7 system-ui,sans-serif}
+a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:3px}
+a:focus-visible,summary:focus-visible{outline:3px solid #267ba8;outline-offset:4px}
+.skip{position:absolute;left:12px;top:-70px;background:white;padding:8px}.skip:focus{top:8px}
+header{background:#17364f;color:white;padding:22px 32px}header a{color:white}
+.brand{font-size:22px;font-weight:700;text-decoration:none}
+.edition{font-size:13px;opacity:.85;margin-left:16px}
+.layout{display:grid;grid-template-columns:280px minmax(0,1fr);max-width:1500px;margin:auto}
+aside{padding:28px 22px;border-right:1px solid var(--line)}
+aside details{position:sticky;top:24px}aside summary{cursor:pointer;font-weight:700}
+aside ul{padding:0;list-style:none;margin:12px 0}aside a{display:block;padding:7px 10px;
+line-height:1.4;font-size:14px;text-decoration:none;border-radius:5px}
+aside a[aria-current=page]{background:#e0ebf4;font-weight:700}
+main{min-width:0;background:white;margin:24px;padding:36px 44px;border-radius:8px}
+.format{font-size:13px;border-bottom:1px solid var(--line);padding-bottom:14px;color:#526a7d}
+.toc{background:#f3f7fb;padding:18px 24px;border-radius:6px;margin:24px 0}
+.toc summary{font-weight:700;cursor:pointer}.toc ul{margin:8px 0;padding-left:20px}
+h1{font-size:34px;line-height:1.25;margin:28px 0}h2{font-size:25px;line-height:1.4;
+margin-top:42px;border-top:1px solid var(--line);padding-top:24px}
+h3{font-size:20px;margin-top:30px}h4{font-size:17px}
+img{max-width:100%;height:auto}p,li,td,th{overflow-wrap:anywhere}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:20px 0}
+th,td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+th{background:#edf3f8}tr:nth-child(even){background:#fafcfe}
+.table-wrap{overflow-x:auto;margin:20px 0}.table-wrap table{margin:0;min-width:540px}
+code{font: .9em ui-monospace,Consolas,monospace;background:#edf2f6;padding:2px 5px}
+pre{background:#172c40;color:#eef4fa;padding:20px;border-radius:6px;overflow:auto;
+font-size:13px;line-height:1.6}pre code{background:none;padding:0;font-size:inherit}
+blockquote{border-left:4px solid var(--accent);margin:24px 0;padding:4px 20px;background:#f3f7fb}
+.diagram-source{font-size:13px;color:#526a7d;margin-bottom:-12px}
+footer{font-size:13px;color:#526a7d;border-top:1px solid var(--line);padding-top:20px;margin-top:40px}
+@media(max-width:850px){.layout{display:block}aside{border-right:0;border-bottom:1px solid var(--line)}
+aside details{position:static}main{margin:0;padding:24px}header{padding:18px 24px}
+.edition{display:block;margin:4px 0 0}h1{font-size:28px}.toc{padding:14px}}
+@media print{header,aside,.format,.toc,.skip{display:none}.layout{display:block}
+body,main{background:white;margin:0;padding:0}a{color:inherit}h2,h3{break-after:avoid}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f3f3;color:black}
+tr,img{break-inside:avoid}.table-wrap{overflow:visible}.table-wrap table{min-width:0}}
+</style>
+</head>
+<body>
+<a class="skip" href="#document-content">Salta al contenuto</a>
+<header><a class="brand" href="index.html">Sinergia · documentazione</a>
+<span class="edition">Edizione HTML · disponibile offline</span></header>
+<div class="layout">
+<aside><details open><summary>Capitoli e manuali</summary><nav aria-label="Documentazione"><ul><li><a href="index.html">Documentazione Sinergia</a></li>
+<li><a href="aggiornamento-codice-rocky.html">Aggiornamento dei servizi e delle interfacce Sinergia su Rocky</a></li>
+<li><a href="aggiornamento-rocky-build-e-schema.html">Aggiornamento di Sinergia su Rocky: build, schema e persistenza KIE</a></li>
+<li><a href="analisi-bpmn-integrazione-sinergia.html">Analisi: elementi BPMN dell&#x27;editor e integrazione con Sinergia</a></li>
+<li><a href="api-esterna-autenticazione.html">API esterna: autenticazione locale</a></li>
+<li><a href="api-esterna-guida.html">Manuale dei servizi REST Sinergia</a></li>
+<li><a href="api-esterna-integrazioni-hl7.html">Credenziali di integrazione e HL7</a></li>
+<li><a href="api-esterna-limiti.html">Limiti ed errori dell&#x27;API esterna</a></li>
+<li><a href="api-esterna-percorso-operativo.html">Percorso operativo di integrazione esterna</a></li>
+<li><a href="architettura.html" aria-current="page">Panoramica e architettura</a></li>
+<li><a href="backup-db-rocky-per-confronto.html">Backup MongoDB e PostgreSQL Rocky per il confronto con Replit</a></li>
+<li><a href="backup-replit-riavvio.html">Backup dei database Replit per il prossimo riavvio</a></li>
+<li><a href="cambio-tipo-base-entita.html">Cambio del tipo base di un’entità esistente</a></li>
+<li><a href="cataloghi-applicazioni-engine.html">Cataloghi e applicazioni sul nuovo engine</a></li>
+<li><a href="centralizzazione-log-rocky.html">Centralizzazione dei log su Rocky Linux</a></li>
+<li><a href="collaudo-diagramma-workflow-client.html">Collaudo end-to-end del diagramma workflow nel Client</a></li>
+<li><a href="collaudo-ricerca-filtri-documentale.html">Collaudo dei filtri data, TAG e ASSET nel Documentale</a></li>
+<li><a href="collaudo-ripristino-replit-rocky.html">Procedura di collaudo del trasferimento Replit → Rocky</a></li>
+<li><a href="componenti.html">Componenti e flussi</a></li>
+<li><a href="controllo-endpoint-migrazione.html">Controllo degli endpoint prima di trasferire i database</a></li>
+<li><a href="esportazione-db-rocky-verso-replit.html">Esportare MongoDB e PostgreSQL da Rocky verso Replit</a></li>
+<li><a href="eventi.html">Eventi e integrazioni</a></li>
+<li><a href="file-gridfs.html">File binari e GridFS</a></li>
+<li><a href="gitops.html">GitOps e gestione dei rilasci</a></li>
+<li><a href="identita-notifiche.html">Notifiche: identità del destinatario e collaudo</a></li>
+<li><a href="importazione-rocky-replit.html">Importazione dei dati Rocky nel runtime Replit</a></li>
+<li><a href="installazione-ambienti.html">Installazione e gestione degli ambienti</a></li>
+<li><a href="installazione-rocky-linux.html">Installazione Sinergia su Rocky Linux 10.1</a></li>
+<li><a href="manuale-admin-sinergia.html">Manuale completo Admin Sinergia</a></li>
+<li><a href="manuale-api-esterna-sinergia.html">Manuale API esterna Sinergia / CSA</a></li>
+<li><a href="manuale-notifiche.html">Manuale delle notifiche Sinergia</a></li>
+<li><a href="manuale-regole.html">Manuale delle regole Java</a></li>
+<li><a href="manuale-servizi-rest.html">Manuale dei servizi REST Sinergia</a></li>
+<li><a href="manuale-sinergiadk.html">Manuale completo di SinergiaSDK</a></li>
+<li><a href="manuale-workflow-sinergia.html">Creare e utilizzare un workflow</a></li>
+<li><a href="modello-entita.html">Modello delle entità</a></li>
+<li><a href="modello-runtime.html">Istanze, gerarchie e versioni</a></li>
+<li><a href="persistenza-kie.html">Persistenza delle istanze KIE (Replit)</a></li>
+<li><a href="persistenza.html">Persistenza e ricerca</a></li>
+<li><a href="prova-compatibilita-editor-bpmn.html">Prova di compatibilità dell&#x27;editor BPMN (Fase 0)</a></li>
+<li><a href="regole-progetto-rest-sinergiasdk.html">Regole REST di Progetto con SinergiaSDK</a></li>
+<li><a href="riferimenti-ricerca-filtri.html">Ricerca dei record collegabili (weakreference)</a></li>
+<li><a href="riparazione-permessi-aggiornamento-rocky.html">Riparazione dei permessi dopo l&#x27;aggiornamento del codice</a></li>
+<li><a href="ripristino-db-replit-rocky.html">Ripristino dei database Replit su Rocky</a></li>
+<li><a href="sicurezza-identita.html">Identità e sicurezza</a></li>
+<li><a href="sincronizzazione-eliminazione-entita.html">Eliminazione delle entità dal catalogo Client</a></li>
+<li><a href="storico-attivita.html">Storico delle attività</a></li>
+<li><a href="sviluppo-test.html">Sviluppo e test</a></li>
+<li><a href="test-di-regressione-11102026.html">Test di regressione — 11102026</a></li>
+<li><a href="valori-disponibili-client.html">Valori disponibili nelle tendine Client</a></li>
+<li><a href="verifica-installazione-rocky.html">Verifica e accesso all&#x27;installazione Rocky Linux</a></li>
+<li><a href="workflow-stato-e-avanzamento.html">Stato e avanzamento del workflow nel Client</a></li>
+<li><a href="workflow.html">Workflow: servizi e configurazione</a></li></ul></nav></details></aside>
+<main id="document-content">
+<p class="format">Stesso contenuto della <a href="architettura.md">versione Markdown</a>.
+HTML generato: aggiornare il Markdown e rigenerare entrambi i formati prima di pubblicare.</p>
+<details class="toc"><summary>In questa pagina</summary><ul><li><a href="#finalità-del-framework">Finalità del framework</a></li>
+<li><a href="#diagramma-complessivo">Diagramma complessivo</a></li>
+<li><a href="#principi">Principi</a></li>
+<li><a href="#architettura-esagonale">Architettura esagonale</a></li>
+<li><a href="#cqrs-light">CQRS light</a></li>
+<li><a href="#integrazione-a-eventi">Integrazione a eventi</a></li>
+<li><a href="#mapper-come-confine">Mapper come confine</a></li>
+<li><a href="#stack-e-responsabilità">Stack e responsabilità</a></li></ul></details>
+<article><h1 id="panoramica-e-architettura">Panoramica e architettura</h1>
+<p><a href="index.html">Indice</a> · <a href="componenti.html">Componenti</a> · <a href="sviluppo-test.html">Sviluppo</a></p>
+<h2 id="finalità-del-framework">Finalità del framework</h2>
+<p>Sinergia è una piattaforma low-code per costruire applicazioni basate su
+entità configurabili, processi BPMN, policy, permessi e regole Java.
+L'amministratore definisce il modello in Admin UI; l'engine lo interpreta
+a runtime per produrre strutture, dati e capacità visibili nel Client UI.
+Una modifica di configurazione non richiede necessariamente un rilascio
+software, ma richiede controllo dei riferimenti, pubblicazione e collaudo.</p>
+<p>L'evoluzione del motore ha introdotto MongoDB per il dominio dinamico,
+GridFS per i binari, jBPM/KIE per i processi e Keycloak per l'identità.
+Questo non significa che tutti i dati siano in MongoDB: microservizi,
+applicazioni, notifiche e log mantengono persistenza relazionale.
+La continuità delle integrazioni è affidata a DTO e adapter espliciti,
+non a una promessa di compatibilità universale fra qualsiasi distribuzione.</p>
+<h2 id="diagramma-complessivo">Diagramma complessivo</h2>
+<p><img alt="Architettura Sinergia: frontend, servizi e sistemi esterni" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMTAwIiBoZWlnaHQ9IjY5MCIgdmlld0JveD0iMCAwIDExMDAgNjkwIiByb2xlPSJpbWciIGFyaWEtbGFiZWxsZWRieT0idGl0bGUgZGVzYyI+Cjx0aXRsZSBpZD0idGl0bGUiPkFyY2hpdGV0dHVyYSBsb2dpY2EgU2luZXJnaWE8L3RpdGxlPgo8ZGVzYyBpZD0iZGVzYyI+QWRtaW4gVUkgY29uZmlndXJhIGwnZW5naW5lLiBDbGllbnQgVUkgYXR0cmF2ZXJzYSBDbGllbnQgZSBDb3JlLiBMJ2VuZ2luZSBpbnRlZ3JhIE1vbmdvREIsIEdyaWRGUywgS2V5Y2xvYWsgZSBLSUUuIEkgc2Vydml6aSBTUUwgZ2VzdGlzY29ubyBjb25maWd1cmF6aW9uaSwgaWRlbnRpdMOgLCBub3RpZmljaGUgZSBsb2cuPC9kZXNjPgo8ZGVmcz48bWFya2VyIGlkPSJhcnJvdyIgbWFya2VyV2lkdGg9IjEwIiBtYXJrZXJIZWlnaHQ9IjEwIiByZWZYPSI5IiByZWZZPSI1IiBvcmllbnQ9ImF1dG8iPjxwYXRoIGQ9Ik0wIDBMMTAgNUwwIDEwIiBmaWxsPSJub25lIiBzdHJva2U9IiM0NzYyN2MiLz48L21hcmtlcj48L2RlZnM+CjxyZWN0IHdpZHRoPSIxMTAwIiBoZWlnaHQ9IjY5MCIgZmlsbD0iI2Y0ZjdmYSIvPgo8ZyBmb250LWZhbWlseT0iQXJpYWwsc2Fucy1zZXJpZiIgZmlsbD0iIzE5MzQ0ZSI+Cjx0ZXh0IHg9IjQwIiB5PSI0NSIgZm9udC1zaXplPSIyNyIgZm9udC13ZWlnaHQ9ImJvbGQiPlNpbmVyZ2lhIMK3IGFyY2hpdGV0dHVyYSBsb2dpY2E8L3RleHQ+Cjx0ZXh0IHg9IjQwIiB5PSI3MyIgZm9udC1zaXplPSIxNSI+TmFtZXNwYWNlIENTQSDCtyBmbHVzc2kgaW5kaWNhdGl2aSwgaW5kaXBlbmRlbnRpIGRhZ2xpIGhvc3QgZGVsbCdhbWJpZW50ZTwvdGV4dD4KPGcgZmlsbD0iI2ZmZiIgc3Ryb2tlPSIjNjM4NGEyIiBzdHJva2Utd2lkdGg9IjIiPgo8cmVjdCB4PSI0MCIgeT0iMTE1IiB3aWR0aD0iMjMwIiBoZWlnaHQ9IjY1IiByeD0iOCIvPjxyZWN0IHg9IjMzNSIgeT0iMTE1IiB3aWR0aD0iMjMwIiBoZWlnaHQ9IjY1IiByeD0iOCIvPgo8cmVjdCB4PSI2MzAiIHk9IjExNSIgd2lkdGg9IjE4MCIgaGVpZ2h0PSI2NSIgcng9IjgiLz48cmVjdCB4PSI4NjUiIHk9IjExNSIgd2lkdGg9IjE5NSIgaGVpZ2h0PSI2NSIgcng9IjgiLz4KPHJlY3QgeD0iMzM1IiB5PSIyMzUiIHdpZHRoPSIyMzAiIGhlaWdodD0iNzUiIHJ4PSI4Ii8+CjxyZWN0IHg9IjQwIiB5PSIzNjUiIHdpZHRoPSIyMzAiIGhlaWdodD0iOTAiIHJ4PSI4Ii8+PHJlY3QgeD0iMzM1IiB5PSIzNjUiIHdpZHRoPSIyMzAiIGhlaWdodD0iOTAiIHJ4PSI4Ii8+CjxyZWN0IHg9IjYzMCIgeT0iMzY1IiB3aWR0aD0iMTgwIiBoZWlnaHQ9IjkwIiByeD0iOCIvPjxyZWN0IHg9Ijg2NSIgeT0iMzY1IiB3aWR0aD0iMTk1IiBoZWlnaHQ9IjkwIiByeD0iOCIvPgo8cmVjdCB4PSI0MCIgeT0iNTI1IiB3aWR0aD0iMjMwIiBoZWlnaHQ9IjEwMCIgcng9IjgiLz48cmVjdCB4PSIzMzUiIHk9IjUyNSIgd2lkdGg9IjIzMCIgaGVpZ2h0PSIxMDAiIHJ4PSI4Ii8+CjxyZWN0IHg9IjYzMCIgeT0iNTI1IiB3aWR0aD0iMTgwIiBoZWlnaHQ9IjEwMCIgcng9IjgiLz48cmVjdCB4PSI4NjUiIHk9IjUyNSIgd2lkdGg9IjE5NSIgaGVpZ2h0PSIxMDAiIHJ4PSI4Ii8+CjwvZz4KPGcgZm9udC1zaXplPSIxOCIgdGV4dC1hbmNob3I9Im1pZGRsZSI+Cjx0ZXh0IHg9IjE1NSIgeT0iMTUzIj5BZG1pbiBVSTwvdGV4dD48dGV4dCB4PSI0NTAiIHk9IjE1MyI+Q2xpZW50IFVJPC90ZXh0Pjx0ZXh0IHg9IjcyMCIgeT0iMTUzIj5zaW5lcmdpYS1jbGllbnQ8L3RleHQ+PHRleHQgeD0iOTYyIiB5PSIxNTMiPnNpbmVyZ2lhLWNvcmUgLyBhcGk8L3RleHQ+Cjx0ZXh0IHg9IjQ1MCIgeT0iMjY3IiBmb250LXdlaWdodD0iYm9sZCI+c2luZXJnaWEtZW5naW5lPC90ZXh0Pjx0ZXh0IHg9IjQ1MCIgeT0iMjkxIiBmb250LXNpemU9IjE0Ij5kb21pbmlvIMK3IHJlZ29sZSDCtyBTREsgwrcgZXZlbnRpPC90ZXh0Pgo8dGV4dCB4PSIxNTUiIHk9IjQwMyI+TW9uZ29EQiAvIEdyaWRGUzwvdGV4dD48dGV4dCB4PSIxNTUiIHk9IjQyNyIgZm9udC1zaXplPSIxNCI+bW9kZWxsaSDCtyBpdGVtIMK3IGJpbmFyaTwvdGV4dD4KPHRleHQgeD0iNDUwIiB5PSI0MDMiPktleWNsb2FrPC90ZXh0Pjx0ZXh0IHg9IjQ1MCIgeT0iNDI3IiBmb250LXNpemU9IjE0Ij5pZGVudGl0w6AgwrcgT0lEQyAvIEpXVDwvdGV4dD4KPHRleHQgeD0iNzIwIiB5PSI0MDIiPktJRSBTZXJ2ZXI8L3RleHQ+PHRleHQgeD0iNzIwIiB5PSI0MjciIGZvbnQtc2l6ZT0iMTQiPnByb2Nlc3NpIMK3IHRhc2s8L3RleHQ+Cjx0ZXh0IHg9Ijk2MiIgeT0iNDAyIj5CdXNpbmVzcyBDZW50cmFsPC90ZXh0Pjx0ZXh0IHg9Ijk2MiIgeT0iNDI3IiBmb250LXNpemU9IjE0Ij5CUE1OIMK3IEtKQVIgwrcgZGVwbG95PC90ZXh0Pgo8dGV4dCB4PSIxNTUiIHk9IjU2MCI+c2luZXJnaWEtZW50aXR5PC90ZXh0Pjx0ZXh0IHg9IjE1NSIgeT0iNTg1Ij5zaW5lcmdpYS1jb25maWd1cmF0b3I8L3RleHQ+PHRleHQgeD0iMTU1IiB5PSI2MDkiIGZvbnQtc2l6ZT0iMTQiPmNhdGFsb2doaSDCtyBjb25maWd1cmF6aW9uaSBTUUw8L3RleHQ+Cjx0ZXh0IHg9IjQ1MCIgeT0iNTY1Ij5zaW5lcmdpYS11c2VyLW1hbmFnZXI8L3RleHQ+PHRleHQgeD0iNDUwIiB5PSI1OTUiIGZvbnQtc2l6ZT0iMTQiPmlkZW50aXTDoCBTUUwgwrcgbm90aWZpY2hlPC90ZXh0Pgo8dGV4dCB4PSI3MjAiIHk9IjU2NSI+bG9nLW1hbmFnZXI8L3RleHQ+PHRleHQgeD0iNzIwIiB5PSI1OTUiIGZvbnQtc2l6ZT0iMTQiPmF0dGl2aXTDoCDCtyBhdWRpdCBTUUw8L3RleHQ+Cjx0ZXh0IHg9Ijk2MiIgeT0iNTY1Ij5jb21tdW5pY2F0b3I8L3RleHQ+PHRleHQgeD0iOTYyIiB5PSI1OTUiIGZvbnQtc2l6ZT0iMTQiPmVtYWlsIMK3IHRlbXBsYXRlPC90ZXh0Pgo8L2c+CjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzQ3NjI3YyIgc3Ryb2tlLXdpZHRoPSIyIiBtYXJrZXItZW5kPSJ1cmwoI2Fycm93KSI+CjxwYXRoIGQ9Ik01NjUgMTQ2SDYzMCIvPjxwYXRoIGQ9Ik04MTAgMTQ2SDg2NSIvPjxwYXRoIGQ9Ik0xNTUgMTgwVjI3MkgzMzUiLz48cGF0aCBkPSJNOTYyIDE4MFYyNzJINTY1Ii8+CjxwYXRoIGQ9Ik00MDAgMzEwVjMzNUgxNTVWMzY1Ii8+PHBhdGggZD0iTTQ1MCAzMTBWMzY1Ii8+PHBhdGggZD0iTTUwMCAzMTBWMzM1SDcyMFYzNjUiLz4KPHBhdGggZD0iTTg2NSA0MTBIODEwIi8+PHBhdGggZD0iTTEwNjAgMTQ2SDEwODBWNTAwSDE1NVY1MjUiLz4KPHBhdGggZD0iTTQ1MCA1MDBWNTI1Ii8+PHBhdGggZD0iTTcyMCA1MDBWNTI1Ii8+PHBhdGggZD0iTTk2MiA1MDBWNTI1Ii8+CjwvZz4KPHRleHQgeD0iNDAiIHk9IjY2NSIgZm9udC1zaXplPSIxNCI+U2NoZW1hIGRvY3VtZW50YWxlOiBuZXNzdW5hIGluZGljYXppb25lIGRpIGRpc3BvbmliaWxpdMOgLCBkb21pbmkgbyBhdHRyaWJ1emlvbmUgbGVnYWxlLjwvdGV4dD4KPC9nPjwvc3ZnPg=="/></p>
+<p>Il diagramma è ricreato, non un'immagine di un ambiente attualmente in
+esecuzione. Le frecce rappresentano relazioni logiche, non ogni singola
+chiamata REST. Dettaglio dei percorsi in <a href="componenti.html">Componenti</a>.</p>
+<h2 id="principi">Principi</h2>
+<h3 id="architettura-esagonale">Architettura esagonale</h3>
+<p>Il dominio esprime significato e regole di business; gli input port
+esprimono casi d'uso; gli output port espongono le dipendenze richieste.
+Gli adapter traducono tali contratti verso MongoDB, Keycloak, KIE,
+GridFS, Janino e microservizi REST. Il punto di composizione Spring
+costruisce i servizi e collega le implementazioni.</p>
+<pre><code class="language-text">REST DTO → mapper → input port → servizio di dominio → output port
+                                                       ↓
+                                                    adapter
+                                                       ↓
+                                        MongoDB / KIE / IDM / REST
+</code></pre>
+<p>È un criterio di separazione, non l'affermazione che ogni classe sia
+tecnologicamente pura: nel codice attuale esistono ObjectId, Lombok e
+riferimenti a rappresentazioni infrastrutturali anche nei modelli o servizi.
+Le estensioni devono ridurre queste dipendenze, non prenderle a modello.</p>
+<h3 id="cqrs-light">CQRS light</h3>
+<p>Si distinguono modello di configurazione (<code>SinergiaEntity</code>), istanza
+persistita (<code>ItemDocument</code>) e proiezione di lettura (<code>ItemDTO</code>).
+Il DTO viene arricchito e filtrato rispetto a profilo, policy e Job.
+Non è event sourcing; non implica database separati per comandi e query
+né ricostruzione automatica dei dati dal solo event store.</p>
+<p class="diagram-source">Diagramma Mermaid — sorgente dichiarativo conservato integralmente</p><pre><code class="language-mermaid">flowchart LR
+ E[SinergiaEntity e componenti] --&gt; P[Policy e ACE]
+ P --&gt; J[Job: permessi e azioni]
+ E --&gt; I[ItemDocument nel tenant]
+ I --&gt; D[ItemDTO per il profilo]
+ J --&gt; D
+ D --&gt; UI[Client UI]
+ UI --&gt; A[Azione autorizzata]
+ A --&gt; R[Built-in oppure regola Java]
+ R --&gt; DB[Persistenza]
+ R --&gt; K[KIE se richiesto]
+</code></pre>
+<p>Le definizioni versionate non sono copie dei dati di business e una
+proiezione filtrata non deve sostituire integralmente il documento originale.
+Per questo <code>saveItem</code> esegue merge dei soli campi editabili.</p>
+<h3 id="integrazione-a-eventi">Integrazione a eventi</h3>
+<p>Il dominio produce eventi, un port li pubblica, l'infrastruttura usa
+Spring Application Events e una rappresentazione CloudEvents.
+Listener e event store consentono propagazione e tracciamento.
+Affidabilità, ordinamento, retry e idempotenza vanno verificati:
+la pubblicazione di un evento non dimostra consegna esattamente una volta.</p>
+<h3 id="mapper-come-confine">Mapper come confine</h3>
+<p>DTO ↔ dominio, dominio ↔ documento e dominio ↔ sistema esterno
+sono trasformazioni distinte. Etichette, ID e audit devono sopravvivere
+a ogni passaggio; ObjectId ai confini HTTP/eventi deve essere una stringa
+hex completa. Non esporre documenti Mongo direttamente come DTO.</p>
+<h2 id="stack-e-responsabilità">Stack e responsabilità</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Tecnologia</th>
+<th>Impiego</th>
+<th>Precauzione</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Java, Spring Boot</td>
+<td>IoC, REST, sicurezza, eventi e gestione infrastrutturale</td>
+<td>Versione JDK dipendente dal modulo</td>
+</tr>
+<tr>
+<td>Angular</td>
+<td>Admin UI e Client UI</td>
+<td>Build e configurazione ambiente separate</td>
+</tr>
+<tr>
+<td>MongoDB, Spring Data</td>
+<td>Modelli, relazioni, identità engine e istanze per tenant</td>
+<td>Replica set per transazioni</td>
+</tr>
+<tr>
+<td>GridFS</td>
+<td>Binari, metadati, versioni, thumbnail</td>
+<td>Non equivale a versionare l'Item</td>
+</tr>
+<tr>
+<td>PostgreSQL</td>
+<td>Configurazione SQL, user manager, notifiche e log</td>
+<td>Installer espliciti su database nuovi</td>
+</tr>
+<tr>
+<td>Janino</td>
+<td>Compilazione ed esecuzione di sorgenti Java configurati</td>
+<td>Codice privilegiato, non sandbox</td>
+</tr>
+<tr>
+<td>Mongock</td>
+<td>ChangeUnit per dati tecnici di configurazione</td>
+<td>Non sostituisce bootstrap e provisioning</td>
+</tr>
+<tr>
+<td>Keycloak</td>
+<td>OIDC/JWT e amministrazione identità in modalità dedicata</td>
+<td>Separare client applicativo e amministrativo</td>
+</tr>
+<tr>
+<td>Business Central</td>
+<td>Progettazione, build e distribuzione BPMN/KJAR</td>
+<td>Non è il runtime dei processi</td>
+</tr>
+<tr>
+<td>KIE Server / jBPM</td>
+<td>Istanze, task e avanzamento dei processi</td>
+<td>Controllare esito semantico oltre a HTTP</td>
+</tr>
+<tr>
+<td>Jackson, Lombok, SLF4J</td>
+<td>JSON, generazione boilerplate e logging</td>
+<td>Non registrare segreti</td>
+</tr>
+<tr>
+<td>GitLab CI, registry, Kubernetes, Helm, ArgoCD</td>
+<td>Modello operativo di build e rilascio</td>
+<td>Disponibilità e versioni da confermare</td>
+</tr>
+</tbody>
+</table></div>
+<p>Docker e Testcontainers sono strumenti per ambienti esterni compatibili,
+non prerequisiti applicabili al workspace Replit. L'uso di Argo Rollouts,
+autoscaling o delivery progressivo è un'opzione infrastrutturale, non una
+funzionalità accertata nella distribuzione esaminata.</p></article>
+<footer><a href="index.html">Indice del wiki</a> · Nessun servizio applicativo necessario per consultare questi documenti.</footer>
+</main></div>
+</body></html>

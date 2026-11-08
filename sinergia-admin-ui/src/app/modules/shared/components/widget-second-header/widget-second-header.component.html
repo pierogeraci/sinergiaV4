@@ -1,0 +1,23 @@
+<!-- second line for info page -->
+<ng-container *ngIf="secondLineHeader.type === 'info'" class="zs-bg-orange">
+  <div class="w-auto zs-width-max--content zs-height--56 zs-bg-whitesmoke border-end border-1 zs-border-platinum d-flex justify-content-start align-items-center px-3">
+    <mat-icon class="zs-text-color--carbongray zs-icon__size--md">{{secondLineHeader.icon}}</mat-icon>
+    <h1 class="zs-font-size--16 zs-font-weight--700 zs-line-height--1_2 mx-2 mb-0 text-truncate">
+      {{secondLineHeader.label | translate}}
+    </h1>
+  </div>
+</ng-container>
+
+<!-- second line for immersive page -->
+<ng-container *ngIf="secondLineHeader.type === 'immersive'">
+  <div class="p-2 border-bottom border-1 zs-border-platinum">
+    <div class="h-100 w-100 d-flex align-items-center">
+      <button mat-icon-button class="zs-text-color--carbongray">
+        <mat-icon (click)="goToPreviousPage()">{{secondLineHeader.icon}}</mat-icon>
+      </button>
+      <span class="zs-font-size--16 zs-font-weight--500 m-0 ms-3">
+          {{secondLineHeader.label[language]}}
+        </span>
+    </div>
+  </div>
+</ng-container>

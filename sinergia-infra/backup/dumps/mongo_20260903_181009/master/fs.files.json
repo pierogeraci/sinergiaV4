@@ -1,0 +1,33 @@
+[
+  {
+    "_id": "6a8725d10a68860a98353f99",
+    "filename": "TEST.pdf",
+    "length": 398382,
+    "chunkSize": 261120,
+    "uploadDate": "2026-08-20T16:05:37.391Z",
+    "metadata": {
+      "_contentType": "application/pdf",
+      "fileType": "pdf",
+      "creationProfile": "6a805ce18540b645f1c08b45",
+      "creationDate": "2026-08-20T16:05:36.969Z",
+      "modificationProfile": null,
+      "modificationDate": "2026-08-20T16:05:36.969Z",
+      "description": null,
+      "itemId": null,
+      "version": null,
+      "mimeType": "application",
+      "endDate": null,
+      "thumbnailId": "6a8725d20a68860a98353f9c"
+    }
+  },
+  {
+    "_id": "6a8725d20a68860a98353f9c",
+    "filename": "thumbnail_application/pdf",
+    "length": 2470,
+    "chunkSize": 261120,
+    "uploadDate": "2026-08-20T16:05:38.262Z",
+    "metadata": {
+      "_contentType": "image/jpeg"
+    }
+  }
+]

@@ -1,0 +1,19 @@
+{
+  "markdown_sha256": "5e92cbdd8e9863cbba8b3c5ccf53e61f27658df3907d9a39b047882619aae394",
+  "engine_artifact_sha256": "4e595aee4a7f62254dadc13a22b90e3de73c96132ad2132fa22b8a873c95fd8f",
+  "engine_artifact": "sinergia-engine/target/sinergia-engine-0.0.1-SNAPSHOT.jar",
+  "java": "openjdk version \"24.0.2\" 2025-07-15",
+  "compiled": [
+    "AvanzaRevisioneDemo",
+    "RiepilogoEntitaDemo",
+    "CategorieDocumentoDemo",
+    "PrincipalRevisoreDemo",
+    "ValidaDocumentoDemo",
+    "TitoloDocumentoDemo",
+    "SalvaDocumentoDemo",
+    "RifiutaDocumentoDemo"
+  ],
+  "method_verified": "run(java.util.Map), costruttore senza argomenti",
+  "executed": [],
+  "verification": "Janino cook offline su classpath dell'artefatto locale esistente; non è un test degli endpoint, dei dati o dell'autorizzazione. Nessuna invocazione delle regole."
+}

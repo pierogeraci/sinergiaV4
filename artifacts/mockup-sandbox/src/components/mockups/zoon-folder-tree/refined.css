@@ -1,0 +1,163 @@
+.zoon-folder-tree--refined .zoon-preview__panel {
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.zoon-folder-tree--refined .zoon-preview__header {
+  padding: 9px 13px;
+  border-bottom-color: #e7ecf2;
+}
+
+.zoon-folder-tree--refined .zoon-preview__header h2 {
+  color: #243a5c;
+  font-weight: 700;
+}
+
+.zoon-folder-tree--refined .zoon-preview__content {
+  padding: 12px 10px;
+}
+
+.zoon-folder-tree--refined .zoon-folder-tree__node {
+  display: flex;
+  align-items: center;
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  margin: 2px 0;
+  padding: 2px 4px;
+  border-radius: 7px;
+  color: #374861;
+  transition: background-color .15s ease;
+}
+
+.zoon-folder-tree--refined .zoon-folder-tree__node:hover {
+  background: #f2f6fb;
+}
+
+.zoon-folder-tree--refined .zoon-folder-tree__node--selected {
+  background: #eaf1fc;
+  color: #1c4d91;
+  font-weight: 600;
+}
+
+.zoon-folder-tree--refined .zoon-folder-tree__node--selected::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 3px;
+  background: #3673c6;
+}
+
+.zoon-folder-tree--refined .zoon-folder-tree__root {
+  margin-bottom: 9px;
+  border-bottom: 1px solid #edf0f4;
+  border-radius: 7px 7px 0 0;
+  font-weight: 600;
+}
+
+.zoon-folder-tree--refined .zoon-folder-tree__roots {
+  padding-top: 1px;
+}
+
+.zoon-folder-tree--refined .zoon-folder-tree__toggle,
+.zoon-folder-tree--refined .zoon-folder-tree__create {
+  display: inline-flex;
+  flex: 0 0 36px;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #60728a;
+}
+
+.zoon-folder-tree--refined .zoon-folder-tree__toggle:hover,
+.zoon-folder-tree--refined .zoon-folder-tree__create:hover {
+  background: rgba(27, 78, 145, .09);
+  color: #1d4f94;
+}
+
+.zoon-folder-tree--refined .zoon-folder-tree__create .material-icons {
+  font-size: 20px;
+}
+
+.zoon-folder-tree--refined .zoon-folder-tree__select {
+  display: inline-flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  min-height: 36px;
+  padding: 0 3px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  font-weight: inherit;
+}
+
+.zoon-folder-tree--refined .zoon-folder-tree__select .material-icons {
+  flex: 0 0 24px;
+  color: #788aa1;
+}
+
+.zoon-folder-tree--refined .zoon-folder-tree__node--selected .zoon-folder-tree__select .material-icons {
+  color: #3673c6;
+}
+
+.zoon-folder-tree--refined .zoon-folder-tree__node-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.zoon-folder-tree--refined .zoon-folder-tree__node-spacer {
+  flex: 0 0 36px;
+}
+
+.zoon-folder-tree--refined .zoon-folder-tree__children {
+  margin-left: 22px;
+  padding-left: 15px;
+  border-left: 1px solid #d8e2ee;
+}
+
+.zoon-folder-tree--refined .zoon-folder-tree__children > .zoon-folder-tree__branch {
+  position: relative;
+}
+
+.zoon-folder-tree--refined .zoon-folder-tree__children > .zoon-folder-tree__branch > .zoon-folder-tree__node::before {
+  content: '';
+  position: absolute;
+  left: -15px;
+  top: 24px;
+  width: 14px;
+  border-top: 1px solid #d8e2ee;
+}
+
+.zoon-folder-tree--refined .zoon-folder-tree__children > .zoon-folder-tree__branch:last-child::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  left: -16px;
+  top: 25px;
+  bottom: 0;
+  width: 2px;
+  background: #fff;
+}
+
+.zoon-folder-tree--refined .zoon-folder-tree__node:focus-within {
+  outline: 2px solid #8fb2e2;
+  outline-offset: -2px;
+}
+
+@media (max-width: 410px) {
+  .zoon-folder-tree--refined.zoon-preview { padding: 12px; }
+}

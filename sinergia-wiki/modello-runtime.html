@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="generator" content="Sinergia — generazione documentale da Markdown">
+<title>Istanze, gerarchie e versioni · Wiki Sinergia</title>
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light;--ink:#20344a;--accent:#24618b;--line:#dce5ec}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;background:#f3f6f9;color:var(--ink);font:16px/1.7 system-ui,sans-serif}
+a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:3px}
+a:focus-visible,summary:focus-visible{outline:3px solid #267ba8;outline-offset:4px}
+.skip{position:absolute;left:12px;top:-70px;background:white;padding:8px}.skip:focus{top:8px}
+header{background:#17364f;color:white;padding:22px 32px}header a{color:white}
+.brand{font-size:22px;font-weight:700;text-decoration:none}
+.edition{font-size:13px;opacity:.85;margin-left:16px}
+.layout{display:grid;grid-template-columns:280px minmax(0,1fr);max-width:1500px;margin:auto}
+aside{padding:28px 22px;border-right:1px solid var(--line)}
+aside details{position:sticky;top:24px}aside summary{cursor:pointer;font-weight:700}
+aside ul{padding:0;list-style:none;margin:12px 0}aside a{display:block;padding:7px 10px;
+line-height:1.4;font-size:14px;text-decoration:none;border-radius:5px}
+aside a[aria-current=page]{background:#e0ebf4;font-weight:700}
+main{min-width:0;background:white;margin:24px;padding:36px 44px;border-radius:8px}
+.format{font-size:13px;border-bottom:1px solid var(--line);padding-bottom:14px;color:#526a7d}
+.toc{background:#f3f7fb;padding:18px 24px;border-radius:6px;margin:24px 0}
+.toc summary{font-weight:700;cursor:pointer}.toc ul{margin:8px 0;padding-left:20px}
+h1{font-size:34px;line-height:1.25;margin:28px 0}h2{font-size:25px;line-height:1.4;
+margin-top:42px;border-top:1px solid var(--line);padding-top:24px}
+h3{font-size:20px;margin-top:30px}h4{font-size:17px}
+img{max-width:100%;height:auto}p,li,td,th{overflow-wrap:anywhere}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:20px 0}
+th,td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+th{background:#edf3f8}tr:nth-child(even){background:#fafcfe}
+.table-wrap{overflow-x:auto;margin:20px 0}.table-wrap table{margin:0;min-width:540px}
+code{font: .9em ui-monospace,Consolas,monospace;background:#edf2f6;padding:2px 5px}
+pre{background:#172c40;color:#eef4fa;padding:20px;border-radius:6px;overflow:auto;
+font-size:13px;line-height:1.6}pre code{background:none;padding:0;font-size:inherit}
+blockquote{border-left:4px solid var(--accent);margin:24px 0;padding:4px 20px;background:#f3f7fb}
+.diagram-source{font-size:13px;color:#526a7d;margin-bottom:-12px}
+footer{font-size:13px;color:#526a7d;border-top:1px solid var(--line);padding-top:20px;margin-top:40px}
+@media(max-width:850px){.layout{display:block}aside{border-right:0;border-bottom:1px solid var(--line)}
+aside details{position:static}main{margin:0;padding:24px}header{padding:18px 24px}
+.edition{display:block;margin:4px 0 0}h1{font-size:28px}.toc{padding:14px}}
+@media print{header,aside,.format,.toc,.skip{display:none}.layout{display:block}
+body,main{background:white;margin:0;padding:0}a{color:inherit}h2,h3{break-after:avoid}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f3f3;color:black}
+tr,img{break-inside:avoid}.table-wrap{overflow:visible}.table-wrap table{min-width:0}}
+</style>
+</head>
+<body>
+<a class="skip" href="#document-content">Salta al contenuto</a>
+<header><a class="brand" href="index.html">Sinergia · documentazione</a>
+<span class="edition">Edizione HTML · disponibile offline</span></header>
+<div class="layout">
+<aside><details open><summary>Capitoli e manuali</summary><nav aria-label="Documentazione"><ul><li><a href="index.html">Documentazione Sinergia</a></li>
+<li><a href="aggiornamento-codice-rocky.html">Aggiornamento dei servizi e delle interfacce Sinergia su Rocky</a></li>
+<li><a href="aggiornamento-rocky-build-e-schema.html">Aggiornamento di Sinergia su Rocky: build, schema e persistenza KIE</a></li>
+<li><a href="analisi-bpmn-integrazione-sinergia.html">Analisi: elementi BPMN dell&#x27;editor e integrazione con Sinergia</a></li>
+<li><a href="api-esterna-autenticazione.html">API esterna: autenticazione locale</a></li>
+<li><a href="api-esterna-guida.html">Manuale dei servizi REST Sinergia</a></li>
+<li><a href="api-esterna-integrazioni-hl7.html">Credenziali di integrazione e HL7</a></li>
+<li><a href="api-esterna-limiti.html">Limiti ed errori dell&#x27;API esterna</a></li>
+<li><a href="api-esterna-percorso-operativo.html">Percorso operativo di integrazione esterna</a></li>
+<li><a href="architettura.html">Panoramica e architettura</a></li>
+<li><a href="backup-db-rocky-per-confronto.html">Backup MongoDB e PostgreSQL Rocky per il confronto con Replit</a></li>
+<li><a href="backup-replit-riavvio.html">Backup dei database Replit per il prossimo riavvio</a></li>
+<li><a href="cambio-tipo-base-entita.html">Cambio del tipo base di un’entità esistente</a></li>
+<li><a href="cataloghi-applicazioni-engine.html">Cataloghi e applicazioni sul nuovo engine</a></li>
+<li><a href="centralizzazione-log-rocky.html">Centralizzazione dei log su Rocky Linux</a></li>
+<li><a href="collaudo-diagramma-workflow-client.html">Collaudo end-to-end del diagramma workflow nel Client</a></li>
+<li><a href="collaudo-ricerca-filtri-documentale.html">Collaudo dei filtri data, TAG e ASSET nel Documentale</a></li>
+<li><a href="collaudo-ripristino-replit-rocky.html">Procedura di collaudo del trasferimento Replit → Rocky</a></li>
+<li><a href="componenti.html">Componenti e flussi</a></li>
+<li><a href="controllo-endpoint-migrazione.html">Controllo degli endpoint prima di trasferire i database</a></li>
+<li><a href="esportazione-db-rocky-verso-replit.html">Esportare MongoDB e PostgreSQL da Rocky verso Replit</a></li>
+<li><a href="eventi.html">Eventi e integrazioni</a></li>
+<li><a href="file-gridfs.html">File binari e GridFS</a></li>
+<li><a href="gitops.html">GitOps e gestione dei rilasci</a></li>
+<li><a href="identita-notifiche.html">Notifiche: identità del destinatario e collaudo</a></li>
+<li><a href="importazione-rocky-replit.html">Importazione dei dati Rocky nel runtime Replit</a></li>
+<li><a href="installazione-ambienti.html">Installazione e gestione degli ambienti</a></li>
+<li><a href="installazione-rocky-linux.html">Installazione Sinergia su Rocky Linux 10.1</a></li>
+<li><a href="manuale-admin-sinergia.html">Manuale completo Admin Sinergia</a></li>
+<li><a href="manuale-api-esterna-sinergia.html">Manuale API esterna Sinergia / CSA</a></li>
+<li><a href="manuale-notifiche.html">Manuale delle notifiche Sinergia</a></li>
+<li><a href="manuale-regole.html">Manuale delle regole Java</a></li>
+<li><a href="manuale-servizi-rest.html">Manuale dei servizi REST Sinergia</a></li>
+<li><a href="manuale-sinergiadk.html">Manuale completo di SinergiaSDK</a></li>
+<li><a href="manuale-workflow-sinergia.html">Creare e utilizzare un workflow</a></li>
+<li><a href="modello-entita.html">Modello delle entità</a></li>
+<li><a href="modello-runtime.html" aria-current="page">Istanze, gerarchie e versioni</a></li>
+<li><a href="persistenza-kie.html">Persistenza delle istanze KIE (Replit)</a></li>
+<li><a href="persistenza.html">Persistenza e ricerca</a></li>
+<li><a href="prova-compatibilita-editor-bpmn.html">Prova di compatibilità dell&#x27;editor BPMN (Fase 0)</a></li>
+<li><a href="regole-progetto-rest-sinergiasdk.html">Regole REST di Progetto con SinergiaSDK</a></li>
+<li><a href="riferimenti-ricerca-filtri.html">Ricerca dei record collegabili (weakreference)</a></li>
+<li><a href="riparazione-permessi-aggiornamento-rocky.html">Riparazione dei permessi dopo l&#x27;aggiornamento del codice</a></li>
+<li><a href="ripristino-db-replit-rocky.html">Ripristino dei database Replit su Rocky</a></li>
+<li><a href="sicurezza-identita.html">Identità e sicurezza</a></li>
+<li><a href="sincronizzazione-eliminazione-entita.html">Eliminazione delle entità dal catalogo Client</a></li>
+<li><a href="storico-attivita.html">Storico delle attività</a></li>
+<li><a href="sviluppo-test.html">Sviluppo e test</a></li>
+<li><a href="test-di-regressione-11102026.html">Test di regressione — 11102026</a></li>
+<li><a href="valori-disponibili-client.html">Valori disponibili nelle tendine Client</a></li>
+<li><a href="verifica-installazione-rocky.html">Verifica e accesso all&#x27;installazione Rocky Linux</a></li>
+<li><a href="workflow-stato-e-avanzamento.html">Stato e avanzamento del workflow nel Client</a></li>
+<li><a href="workflow.html">Workflow: servizi e configurazione</a></li></ul></nav></details></aside>
+<main id="document-content">
+<p class="format">Stesso contenuto della <a href="modello-runtime.md">versione Markdown</a>.
+HTML generato: aggiornare il Markdown e rigenerare entrambi i formati prima di pubblicare.</p>
+<details class="toc"><summary>In questa pagina</summary><ul><li><a href="#collection-e-relazioni">Collection e relazioni</a></li>
+<li><a href="#ereditarietà-delle-definizioni">Ereditarietà delle definizioni</a></li>
+<li><a href="#versionamento-delle-definizioni">Versionamento delle definizioni</a></li>
+<li><a href="#item-documento-e-dto">Item, documento e DTO</a></li>
+<li><a href="#proprietà-e-weak-reference">Proprietà e weak reference</a></li>
+<li><a href="#contenuti-e-asset">Contenuti e asset</a></li>
+<li><a href="#permessi-e-azioni-runtime">Permessi e azioni runtime</a></li>
+<li><a href="#titolo-validazione-e-preferiti">Titolo, validazione e preferiti</a></li>
+<li><a href="#gerarchia-degli-item">Gerarchia degli Item</a></li>
+<li><a href="#limiti-delle-garanzie">Limiti delle garanzie</a></li></ul></details>
+<article><h1 id="istanze-gerarchie-e-versioni">Istanze, gerarchie e versioni</h1>
+<p><a href="index.html">Indice</a> · <a href="modello-entita.html">Modello delle entità</a></p>
+<h2 id="collection-e-relazioni">Collection e relazioni</h2>
+<p>Le definizioni del tenant sono in <code>SinergiaEntityModel</code>, la gerarchia in
+<code>SinergiaEntityHierarchy</code>; la classe documento non determina da sola il
+nome della collection. Le collection delle relazioni sono indicate dai
+servizi: non aggiungere automaticamente suffissi <code>Collection</code> o <code>Document</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Relazione</th>
+<th>Riferimento</th>
+<th>Lista dei consumatori</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Property2Entity</td>
+<td><code>propertyId</code></td>
+<td><code>entityIds</code></td>
+</tr>
+<tr>
+<td>Property2Structured</td>
+<td><code>propertyId</code></td>
+<td><code>childrenIds</code> dei blocchi</td>
+</tr>
+<tr>
+<td>Content2Entity</td>
+<td><code>contentId</code></td>
+<td><code>childrenIds</code></td>
+</tr>
+<tr>
+<td>Layout2Entity</td>
+<td><code>layoutId</code></td>
+<td><code>childrenIds</code></td>
+</tr>
+<tr>
+<td>Workflow2Entity</td>
+<td><code>workflowId</code></td>
+<td><code>childrenIds</code></td>
+</tr>
+<tr>
+<td>Policy2Entity</td>
+<td><code>policyId</code></td>
+<td><code>childrenIds</code></td>
+</tr>
+<tr>
+<td>Job2Entity</td>
+<td><code>jobId</code></td>
+<td><code>childrenIds</code></td>
+</tr>
+<tr>
+<td>Permission2Entity</td>
+<td><code>permissionId</code></td>
+<td><code>childrenIds</code></td>
+</tr>
+<tr>
+<td>Action2Entity</td>
+<td><code>actionId</code></td>
+<td><code>entityIds</code></td>
+</tr>
+<tr>
+<td>Policy2Workflow</td>
+<td><code>policyId</code></td>
+<td>Workflow utilizzatori</td>
+</tr>
+<tr>
+<td>Job2Policy</td>
+<td><code>jobId</code></td>
+<td>Policy utilizzatrici</td>
+</tr>
+<tr>
+<td>Permission2Job</td>
+<td><code>permissionId</code></td>
+<td>Job utilizzatori</td>
+</tr>
+<tr>
+<td>Action2Job</td>
+<td><code>actionId</code></td>
+<td>Job utilizzatori</td>
+</tr>
+<tr>
+<td>Job2ApplicationRole</td>
+<td><code>jobId</code></td>
+<td>Application role utilizzatori</td>
+</tr>
+<tr>
+<td>Component2Permission</td>
+<td>Component</td>
+<td>Permessi che lo riferiscono</td>
+</tr>
+<tr>
+<td>Component2Layout</td>
+<td>Component</td>
+<td>Layout che lo riferiscono</td>
+</tr>
+</tbody>
+</table></div>
+<p>Le relazioni ereditano ID, audit e metadati dalla base documento.
+Per le ultime relazioni consultare i rispettivi DTO/documenti prima di
+scrivere una query: questa tabella ne indica la semantica, non inventa
+campi singolari <code>jobId</code>/<code>policyId</code> per ogni coppia.
+<code>Property2Structured</code> ha <code>propertyId</code> e <code>childrenIds</code>: non una coppia
+<code>structuredPropertyId</code>/<code>propertyIds</code> inversa.</p>
+<p>I servizi creano i legami, aggiungono/rimuovono consumatori, ricercano
+per ID del componente e del consumatore, eliminano associazioni inutili
+e pubblicano eventi. L'unicità logica del record per componente va
+distinta dalla presenza di un indice Mongo che la imponga.</p>
+<p class="diagram-source">Diagramma Mermaid — sorgente dichiarativo conservato integralmente</p><pre><code class="language-mermaid">flowchart TD
+ E[SinergiaEntity: versione] --&gt; C[Componenti embedded]
+ C --&gt; R[Relazioni inverse di utilizzo]
+ R --&gt; E
+ E --&gt; H[Gerarchia definizioni: entityId e childrenIds]
+ E --&gt; I[ItemDocument: sinergiaEntityModelId]
+ I --&gt; D[DTO filtrato per profilo]
+</code></pre>
+<h2 id="ereditarietà-delle-definizioni">Ereditarietà delle definizioni</h2>
+<p><code>parentId</code> nella definizione e <code>entityId</code>/<code>childrenIds</code> nella gerarchia
+realizzano una adjacency list N-livello. Esempio non collaudato:
+A root, B figlia di A, C figlia di B; le liste sono A→[B], B→[C], C→[].
+Riusare un componente in più entità non significa avere più padri per
+la stessa entità: il riferimento padre è singolo.</p>
+<p>In creazione il figlio eredita componenti e le relazioni inverse
+registrano il nuovo utilizzatore. Se A e B usano P e B riceve una
+proprietà distinta P2, A può continuare a usare P mentre il legame
+di B viene spostato su P2. È necessario riallineare sia lista embedded
+sia relazione inversa.</p>
+<h2 id="versionamento-delle-definizioni">Versionamento delle definizioni</h2>
+<p>L'aggiornamento di una definizione pubblicata crea una nuova versione;
+la precedente viene ritirata (<code>latestVersion=false</code>, chiusura della
+validità), la nuova ha ID distinto e numero incrementato.
+Componenti vengono copiati/riallineati secondo i servizi; non tutti
+gli oggetti hanno invariabilmente un nuovo ID a ogni aggiornamento.</p>
+<p>La gerarchia sostituisce vecchio ID con nuovo ID nelle liste dei padri,
+aggiorna <code>parentId</code> dei figli e sposta il nodo sulla versione corrente.
+Le relazioni di proprietà, contenuti, Job, permessi, azioni, policy,
+workflow e layout devono seguire lo stesso passaggio.
+Le operazioni in-place dedicate sono diverse: non creano una versione
+e mantengono metadati di creazione.</p>
+<p>Un URL Admin può contenere una versione ritirata: riaprire la corrente
+prima di scrivere. La cascata contenuto→entità deve ignorare
+consumatori storici, ritirare relazioni superate ed evitare ricorsione
+inversa. Non descrivere l'intero processo come atomicamente garantito:
+le transazioni richiedono supporto replica set e il coinvolgimento di
+servizi esterni non è una singola transazione Mongo.</p>
+<p>Il runtime può risolvere una definizione ritirata per nome; non
+convertire indiscriminatamente ogni assenza in successo o definizione
+vuota, soprattutto sul percorso di scrittura/validazione.</p>
+<h2 id="item-documento-e-dto">Item, documento e DTO</h2>
+<p>Le istanze sono in <code>&lt;entityName&gt;Instances</code>.
+<code>Item</code> è il wrapper di dominio, <code>ItemDocument</code> la persistenza,
+<code>ItemDTO</code> la vista per il Client.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Campo del documento</th>
+<th>Utilizzo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ID e audit ereditati</td>
+<td>Identità della singola istanza, validità e autore</td>
+</tr>
+<tr>
+<td><code>sinergiaEntityModelId</code></td>
+<td>Definizione/versione d'origine</td>
+</tr>
+<tr>
+<td><code>data</code></td>
+<td>LinkedHashMap con proprietà e metadati runtime</td>
+</tr>
+<tr>
+<td><code>containerId</code>, <code>processId</code>, <code>type</code></td>
+<td>Riferimenti workflow e tipo</td>
+</tr>
+<tr>
+<td><code>permissions</code></td>
+<td>ItemPermissionsDTO, ricalcolato nel contesto corrente</td>
+</tr>
+<tr>
+<td><code>actions</code></td>
+<td>ItemActionDTO; label e definizioni correnti devono prevalere su snapshot</td>
+</tr>
+<tr>
+<td><code>requiredAsset</code></td>
+<td>Mappa dei requisiti sui contenuti</td>
+</tr>
+<tr>
+<td><code>currentUserInfo</code></td>
+<td>Contesto operativo; non prova autonomamente identità</td>
+</tr>
+<tr>
+<td><code>taskSummary</code></td>
+<td>Nodo e informazioni del task persistito</td>
+</tr>
+<tr>
+<td><code>sinergiaParentId</code></td>
+<td>Padre nella gerarchia degli Item</td>
+</tr>
+<tr>
+<td><code>sinergiaAncestors</code></td>
+<td>Lista di antenati, prodotta dal server</td>
+</tr>
+</tbody>
+</table></div>
+<p>Titolo e altri valori possono essere in <code>data</code>, non assumere campi
+top-level <code>title</code> e <code>tenantId</code> in ogni documento.
+Metadati di proiezione includono <code>itemId</code>, <code>jcrUUID</code>, nome/label entità,
+titolo, repr, preferito, collaborazione e informazioni workflow.
+<code>itemId</code> e <code>jcrUUID</code> devono essere riallineati all'ObjectId corrente;
+non utilizzare un identificativo residuo come fallback.</p>
+<h3 id="proprietà-e-weak-reference">Proprietà e weak reference</h3>
+<p>Proprietà autorizzate diventano chiavi <code>data</code>; le strutturate sono
+liste di record con ID e valori figli. Weak reference contiene ID,
+entità destinazione, label e rappresentazione sintetica, non il record
+completo dell'altro Item. Propagare il tenant esplicitamente anche nelle
+note e nei riferimenti: l'ID dell'Item non è un tenant.</p>
+<h3 id="contenuti-e-asset">Contenuti e asset</h3>
+<p><code>sinergiaFileAsset</code> ospita i contenuti/asset autorizzati,
+<code>sinergiaAssetVersion</code> i riferimenti alle versioni secondo il contratto.
+Un Item senza asset può non contenere ancora la voce dedicata.
+Upload, conferma e salvataggio dei riferimenti sono passi distinti.
+Le proprietà editabili dell'entità contenuta richiedono una risoluzione
+dedicata; la configurazione del padre non basta.</p>
+<p>I file vivono in GridFS; le note tecniche in <code>sinergiaNoteInstances</code>,
+gli allegati in <code>sinergiaAttachmentInstances</code>.
+I tag sono risorse tecniche: non occorre creare una definizione
+artificiale di entità <code>tag</code>. Il flag <code>sinergiaTag</code> abilita la capability.</p>
+<h3 id="permessi-e-azioni-runtime">Permessi e azioni runtime</h3>
+<p>Le liste <code>visible</code>, <code>writable</code>, <code>addable</code>, <code>removable</code> vengono dai
+Job ottenuti attraverso policy/ACE e contesto verificato.
+Ogni azione conserva nome, label, icona, colore, condizioni hidden/disabled,
+script pre/post, tipo, conferma e componenti richiesti.
+Il layout e le condizioni frontend non concedono accesso.</p>
+<p>Il nodo workflow <strong>persistito</strong>, non il taskSummary fornito dal browser,
+determina l'autorizzazione. Per Item nuovi o senza stato jBPM si usa
+la policy Start; il fallback alle policy entità è limitato a Start
+senza ACE, non all'utente che non trova azioni consentite.</p>
+<h2 id="titolo-validazione-e-preferiti">Titolo, validazione e preferiti</h2>
+<p>Il titolo è derivato ma persistito a ogni salvataggio nel percorso
+condiviso. La regola TITLE decide quando restituisce una String non
+vuota; null/vuoto ricade sulle proprietà. Errore di esecuzione o
+tipo inatteso blocca la scrittura. Senza regola si usa la proprietà
+stringa ricercabile individuata dal resolver, non un vecchio titolo
+conservato anche dopo aver svuotato il campo.</p>
+<p>La validazione risolve l'entità dal documento persistito quando
+disponibile, non da un nome arbitrario nel payload; se non è
+risolvibile, la scrittura viene bloccata. Ritorno null/lista vuota
+significa valido; lista di messaggi String non vuoti significa
+rifiuto; tipo diverso, messaggio nullo/vuoto o regola non eseguibile
+è errore tecnico. La validazione UI resta distinta.</p>
+<p>I preferiti sono server-owned e per profilo: il DTO espone un flag
+scalare, mentre la persistenza conserva l'insieme dei profili.
+Un save generico deve mantenere quelli degli altri utenti.</p>
+<h2 id="gerarchia-degli-item">Gerarchia degli Item</h2>
+<p>È distinta dall'ereditarietà delle definizioni. <code>containerId</code> è KIE,
+non una cartella. Padre esplicito e antenati governano l'albero.
+L'ammissibilità dipende dai contenuti <code>byReference</code>, dalla pubblicazione
+e dagli accessi. Gli antenati non si accettano dal Client.</p>
+<p>Creazione: interrogare le opzioni ammissibili e propagare <code>parentId</code>
+nella catena di creazione. Spostamento: validare il nuovo ambito,
+impedire cicli, poi sostituire il prefisso degli antenati dei discendenti.
+Children, subtree e breadcrumb applicano l'ACE standard per Item;
+un breadcrumb parziale è possibile quando un antenato non è visibile.
+I vincoli di parent scope restano obbligatori anche con filtri OR.</p>
+<p>Il controllo di integrità su figli e discendenti deve vedere i dati
+raw, non la sola lista filtrata per ACE. Il conteggio raw può
+differire da quello visibile. La cancellazione ordinaria non può
+eludere i blocchi passando dallo SDK.
+La cascata è un'operazione dedicata: prevalidare l'intero insieme,
+rispettare l'ordine, preservare risorse condivise (es. note multi-parent),
+segnalare pulizia parziale come errore. Non usare pulizia manuale Mongo
+per correggere un albero.</p>
+<h2 id="limiti-delle-garanzie">Limiti delle garanzie</h2>
+<p>Versioni di definizioni, versioni di file e stato workflow sono tre
+cicli diversi. Gli Item non diventano automaticamente versionati a ogni
+save. La lista di definizioni può conservare lo storico, ma non è
+uno storico completo di tutte le modifiche dei dati.
+Permessi post-filtro e paginazione raw non garantiscono conteggi
+visibili perfetti. Le regole devono considerare questi limiti.</p></article>
+<footer><a href="index.html">Indice del wiki</a> · Nessun servizio applicativo necessario per consultare questi documenti.</footer>
+</main></div>
+</body></html>

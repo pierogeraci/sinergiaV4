@@ -1,0 +1,413 @@
+<div class="layout-editor" *ngIf="!isLoading">
+
+    <!-- Intestazione: titolo, stato e azioni -->
+    <header class="layout-editor__header">
+        <div class="layout-editor__title">
+            <div *ngIf="!!idLayout" class="zs-font-size--16 zs-font-weight--500 zs-text-color--dark">
+                {{ layoutObj?.name }}
+            </div>
+            <div *ngIf="!idLayout" class="zs-font-size--16 zs-font-weight--500 zs-text-color--orange">
+                {{ 'form.layout.new-title' | translate }}
+            </div>
+            <div class="layout-editor__meta">
+                <ng-container *ngIf="!!idLayout">
+                    <span>
+                        <strong>{{ 'form.creationDate-label' | translate }}</strong>
+                        {{ layoutObj?.creationDate | date : 'dd/MM/yyyy HH:mm' }} · {{ layoutObj?.creationUser }}
+                    </span>
+                    <span>
+                        <strong>{{ 'form.latModifiedDate-label' | translate }}</strong>
+                        {{ layoutObj?.modificationDate | date : 'dd/MM/yyyy HH:mm' }} · {{ layoutObj?.modificationUser }}
+                    </span>
+                </ng-container>
+                <span class="layout-editor__status" [class.layout-editor__status--dirty]="hasUnsavedChanges()"
+                      role="status">
+                    {{ (hasUnsavedChanges() ? 'form.layout.status-unsaved'
+                        : (idLayout ? 'form.layout.status-saved' : 'form.layout.status-new')) | translate }}
+                </span>
+            </div>
+        </div>
+
+        <div class="layout-editor__actions">
+            <button mat-stroked-button type="button" class="layout-editor__icon-btn"
+                    [disabled]="!store.canUndo"
+                    (click)="undo()"
+                    [attr.aria-label]="'form.layout.undo-tooltip' | translate"
+                    matTooltip="{{ 'form.layout.undo-tooltip' | translate }}">
+                <mat-icon>undo</mat-icon>
+            </button>
+            <button mat-stroked-button type="button" class="layout-editor__icon-btn"
+                    [disabled]="!store.canRedo"
+                    (click)="redo()"
+                    [attr.aria-label]="'form.layout.redo-tooltip' | translate"
+                    matTooltip="{{ 'form.layout.redo-tooltip' | translate }}">
+                <mat-icon>redo</mat-icon>
+            </button>
+            <ng-container *ngIf="!systemEntityFlg">
+                <button mat-stroked-button
+                        class="zs-border-darkblue zs-text-uppercase zs-letter-spacing--05"
+                        matTooltip="{{'form.undo' | translate}}"
+                        type="button">
+                    {{ 'form.undo' | translate }}
+                </button>
+                <button mat-flat-button color="primary" type="button"
+                        class="zs-text-uppercase zs-letter-spacing--05"
+                        [disabled]="layoutForm.invalid"
+                        (click)="saveLayout()"
+                        matTooltip="{{'form.save' | translate}}">
+                    <mat-icon>save</mat-icon>
+                    {{ 'form.save' | translate }}
+                </button>
+                <button *ngIf="idLayout" mat-flat-button color="warn"
+                        class="zs-text-uppercase zs-letter-spacing--05"
+                        type="button" (click)="deleteLayout()"
+                        matTooltip="{{'form.delete' | translate}}">
+                    {{ 'form.delete' | translate }}
+                </button>
+            </ng-container>
+        </div>
+    </header>
+
+    <form [formGroup]="layoutForm" class="layout-editor__body">
+
+        <!-- Tela: la form del Client per il dispositivo selezionato -->
+        <section class="layout-editor__stage zs-scrollbar">
+
+            <!-- Nome (solo per un layout nuovo: dopo il primo salvataggio non è modificabile) -->
+            <mat-form-field *ngIf="!idLayout" appearance="fill" class="layout-editor__name">
+                <mat-label>{{ 'form.layout.label.name' | translate }}</mat-label>
+                <input placeholder="{{'form.layout.placeholder.name' | translate}}" matInput formControlName="name"/>
+                @if (layoutForm.get('name')?.invalid && layoutForm.get('name')?.touched) {
+                    <mat-error>{{ 'form.invalid-value' | translate }}</mat-error>
+                }
+            </mat-form-field>
+
+            <div class="layout-editor__stage-bar">
+                <div class="device-tabs" role="tablist">
+                    <button *ngFor="let d of objectKeys(devices)"
+                            type="button" role="tab"
+                            class="device-tab"
+                            [class.device-tab--active]="selectedDevice === d"
+                            [attr.aria-selected]="selectedDevice === d"
+                            [ngStyle]="{'background-color': deviceColor[d]}"
+                            (click)="setDevice(d)">
+                        <mat-icon>{{ getDeviceIcon(devices[d]) }}</mat-icon>
+                        {{ devices[d] | uppercase }}
+                    </button>
+                </div>
+                <span class="layout-editor__hint">
+                    {{ 'form.layout.device-hint.' + currentDevice | translate }} · {{ 'form.layout.grid-hint' | translate }}
+                </span>
+            </div>
+
+            <!-- Problemi trovati al salvataggio: si aggiornano mentre si corregge -->
+            <div *ngIf="showIssues && layoutIssues.length" class="issues"
+                 [class.issues--error]="layoutErrorCount > 0"
+                 role="alert">
+                <div class="issues__head">
+                    <mat-icon>{{ layoutErrorCount > 0 ? 'error' : 'warning' }}</mat-icon>
+                    <strong *ngIf="layoutErrorCount > 0">
+                        {{ 'form.layout.issues.errors-title' | translate: {count: layoutErrorCount} }}
+                    </strong>
+                    <strong *ngIf="layoutErrorCount === 0">
+                        {{ 'form.layout.issues.warnings-title' | translate: {count: layoutWarningCount} }}
+                    </strong>
+                    <span class="issues__spacer"></span>
+                    <button *ngIf="layoutErrorCount === 0" mat-flat-button color="primary" type="button"
+                            class="zs-text-uppercase zs-letter-spacing--05"
+                            (click)="saveAnyway()">
+                        {{ 'form.layout.issues.save-anyway' | translate }}
+                    </button>
+                    <button mat-icon-button type="button" (click)="showIssues = false"
+                            [attr.aria-label]="'form.layout.issues.close' | translate"
+                            matTooltip="{{ 'form.layout.issues.close' | translate }}">
+                        <mat-icon>close</mat-icon>
+                    </button>
+                </div>
+                <ul class="issues__list">
+                    <li *ngFor="let issue of layoutIssues; trackBy: trackByIssue">
+                        <button type="button" class="issues__item" [class.issues__item--warning]="issue.severity === 'warning'"
+                                (click)="goToIssue(issue)">
+                            <mat-icon>{{ issue.severity === 'error' ? 'error_outline' : 'info_outline' }}</mat-icon>
+                            <span>{{ 'form.layout.issues.' + issue.code | translate: {
+                                section: sectionLabel(issue.section),
+                                sections: sectionLabels(issue.sections),
+                                device: issue.device ? (deviceLabelKey($any(issue.device)) | translate) : '',
+                                field: fieldLabel(issue.field),
+                                row: (issue.row ?? 0) + 1
+                            } }}</span>
+                        </button>
+                    </li>
+                </ul>
+            </div>
+
+            <div class="canvas" [style.width.px]="canvasWidth">
+                <div cdkDropList
+                     id="sectionList"
+                     class="canvas__sections"
+                     [cdkDropListData]="sections"
+                     (cdkDropListDropped)="dropSection($event)">
+
+                    <div class="section-card" *ngFor="let section of sections; let ai = index" cdkDrag cdkDragLockAxis="y"
+                         [attr.data-section]="ai"
+                         [class.section-card--issue]="sectionHasError(ai)">
+                        <div class="section-card__header">
+                            <button mat-icon-button type="button" cdkDragHandle class="section-card__handle"
+                                    [attr.aria-label]="'form.layout.drag-accordion-tooltip' | translate"
+                                    matTooltip="{{ 'form.layout.drag-accordion-tooltip' | translate }}">
+                                <mat-icon>drag_indicator</mat-icon>
+                            </button>
+                            <div class="section-card__title">
+                                <strong>{{ section.labelIT }}</strong>
+                                <span>{{ section.labelEN }} · {{ section.name }}</span>
+                            </div>
+                            <button *ngIf="ai > 0" mat-icon-button type="button" (click)="moveAccordionUp(ai)"
+                                    [attr.aria-label]="'form.layout.up-accordion-tooltip' | translate"
+                                    matTooltip="{{ 'form.layout.up-accordion-tooltip' | translate }}">
+                                <mat-icon>arrow_upward</mat-icon>
+                            </button>
+                            <button *ngIf="ai < sections.length - 1" mat-icon-button type="button" (click)="moveAccordionDown(ai)"
+                                    [attr.aria-label]="'form.layout.down-accordion-tooltip' | translate"
+                                    matTooltip="{{ 'form.layout.down-accordion-tooltip' | translate }}">
+                                <mat-icon>arrow_downward</mat-icon>
+                            </button>
+                            <button mat-icon-button type="button" (click)="editSection(ai)"
+                                    [attr.aria-label]="'form.layout.edit-accordion-tooltip' | translate"
+                                    matTooltip="{{ 'form.layout.edit-accordion-tooltip' | translate }}">
+                                <mat-icon>edit</mat-icon>
+                            </button>
+                            <button mat-icon-button type="button" (click)="removeAccordion(ai)"
+                                    [attr.aria-label]="'form.layout.delete-accordion-tooltip' | translate"
+                                    matTooltip="{{ 'form.layout.delete-accordion-tooltip' | translate }}">
+                                <mat-icon>delete</mat-icon>
+                            </button>
+                        </div>
+
+                        <div class="section-card__body">
+                            <!-- Righe: griglia a 12 colonne, i campi occupano le colonne reali (scarti inclusi) -->
+                            <ng-container *ngFor="let row of getUniqueRows(section[currentDevice])">
+                            <!-- Inserimento di una riga nuova prima di questa (per portare un campo più in alto) -->
+                            <div class="row-gap"
+                                 cdkDropList
+                                 [id]="'accordion-' + ai + '-gap-' + row"
+                                 [cdkDropListData]="[]"
+                                 [cdkDropListConnectedTo]="getRowConnections()"
+                                 [attr.aria-label]="'form.layout.drop-insert-row' | translate"
+                                 (cdkDropListDropped)="drop($event, ai, {before: row})"></div>
+                            <div class="grid-row"
+                                 #rowEl
+                                 cdkDropList
+                                 cdkDropListOrientation="horizontal"
+                                 [id]="'accordion-' + ai + '-row-' + row"
+                                 [cdkDropListData]="getFieldsByRow(section[currentDevice], row)"
+                                 [cdkDropListConnectedTo]="getRowConnections()"
+                                 (cdkDropListDropped)="drop($event, ai, row)">
+                                <div class="grid-row__guide" aria-hidden="true">
+                                    <span *ngFor="let c of columnArray"></span>
+                                </div>
+
+                                <div class="field-box"
+                                     *ngFor="let field of getFieldsByRow(section[currentDevice], row); trackBy: trackByField"
+                                     cdkDrag
+                                     [cdkDragData]="field"
+                                     [attr.data-field]="ai + ':' + field.componentId"
+                                     tabindex="0"
+                                     [style.grid-column]="gridColumn(ai, field)"
+                                     [class.field-box--selected]="isSelected(ai, field)"
+                                     [attr.aria-pressed]="isSelected(ai, field)"
+                                     (click)="selectField(ai, field)"
+                                     (keydown.enter)="selectField(ai, field)"
+                                     (keydown.delete)="removeFieldAt(ai, field)">
+                                    <div class="field-box__label" [title]="field.componentName">{{ field.componentName }}</div>
+                                    <div class="field-box__type">
+                                        <mat-icon>{{ fieldIcon(field) }}</mat-icon>
+                                        <span>{{ fieldTypeKey(field) | translate }}</span>
+                                        <span class="field-box__width">{{ 'form.layout.width' | translate: {width: displayWidth(ai, field)} }}</span>
+                                    </div>
+
+                                    <ng-container *ngIf="isSelected(ai, field)">
+                                        <button mat-icon-button type="button" class="field-box__remove"
+                                                (click)="removeFieldAt(ai, field); $event.stopPropagation()"
+                                                (mousedown)="$event.stopPropagation()"
+                                                [attr.aria-label]="'form.layout.remove-field-tooltip' | translate"
+                                                matTooltip="{{ 'form.layout.remove-field-tooltip' | translate }}">
+                                            <mat-icon>close</mat-icon>
+                                        </button>
+                                        <span class="field-box__handle"
+                                              role="slider"
+                                              tabindex="0"
+                                              aria-valuemin="1"
+                                              [attr.aria-valuemax]="12"
+                                              [attr.aria-valuenow]="displayWidth(ai, field)"
+                                              [attr.aria-label]="'form.layout.resize-field-tooltip' | translate"
+                                              matTooltip="{{ 'form.layout.resize-field-tooltip' | translate }}"
+                                              (pointerdown)="startResize($event, ai, field, rowEl)"
+                                              (mousedown)="$event.stopPropagation()"
+                                              (touchstart)="$event.stopPropagation()"
+                                              (click)="$event.stopPropagation()"
+                                              (keydown)="onResizeKey($event, ai, field)">
+                                            <mat-icon>drag_indicator</mat-icon>
+                                        </span>
+                                    </ng-container>
+                                </div>
+                            </div>
+                            </ng-container>
+
+                            <!-- Nuova riga in fondo alla sezione -->
+                            <div class="new-row-drop"
+                                 cdkDropList
+                                 [id]="'accordion-' + ai + '-row-new'"
+                                 [cdkDropListData]="[]"
+                                 [cdkDropListConnectedTo]="getRowConnections()"
+                                 (cdkDropListDropped)="drop($event, ai, 'new')">
+                                {{ 'form.layout.drop-new-row' | translate }}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <button mat-stroked-button color="primary" type="button" class="canvas__add" (click)="addSection()">
+                    <mat-icon>add</mat-icon>
+                    {{ 'form.layout.add-section' | translate }}
+                </button>
+            </div>
+        </section>
+
+        <!-- Pannello destro: campo selezionato e campi disponibili -->
+        <aside class="layout-editor__panel">
+
+            <!-- Campo selezionato -->
+            <section class="inspector" aria-live="polite">
+                <div class="layout-editor__panel-title">{{ 'form.layout.selected-field' | translate }}</div>
+                <ng-container *ngIf="selectedField as field; else noSelection">
+                    <div class="inspector__name">
+                        <span [title]="field.componentName">{{ field.componentName }}</span>
+                        <span class="chip">
+                            <mat-icon>{{ fieldIcon(field) }}</mat-icon>{{ fieldTypeKey(field) | translate }}
+                        </span>
+                    </div>
+                    <div class="inspector__where">
+                        {{ 'form.layout.position' | translate: {section: sections[selection!.section]?.labelIT, row: field.row + 1} }}
+                    </div>
+
+                    <div class="inspector__label">
+                        {{ 'form.layout.width-on' | translate: {device: (deviceLabelKey(currentDevice) | translate)} }}:
+                        <strong>{{ 'form.layout.width' | translate: {width: displayWidth(selection!.section, field)} }}</strong>
+                    </div>
+                    <div class="width-picker" role="group" [attr.aria-label]="'form.layout.resize-field-tooltip' | translate">
+                        <button *ngFor="let c of columnArray; let k = index"
+                                type="button"
+                                class="width-picker__cell"
+                                [class.width-picker__cell--on]="k < displayWidth(selection!.section, field)"
+                                [disabled]="k + 1 > maxWidth(selection!.section, field)"
+                                [attr.aria-label]="'form.layout.width-cell' | translate: {width: k + 1}"
+                                [attr.aria-pressed]="k + 1 === displayWidth(selection!.section, field)"
+                                [title]="'form.layout.width-cell' | translate: {width: k + 1}"
+                                (click)="setFieldWidth(selection!.section, field, k + 1)"></button>
+                    </div>
+
+                    <mat-checkbox class="inspector__apply-all" [checked]="applyAllDevices"
+                                  (change)="applyAllDevices = $event.checked">
+                        {{ 'form.layout.apply-all' | translate }}
+                    </mat-checkbox>
+                    <div class="inspector__note">{{ 'form.layout.apply-all-hint' | translate }}</div>
+
+                    <div class="inspector__label">{{ 'form.layout.other-devices' | translate }}</div>
+                    <ul class="inspector__devices">
+                        <li *ngFor="let d of otherDeviceWidths(selection!.section, field.componentId)">
+                            <mat-icon>{{ getDeviceIcon(d.device) }}</mat-icon>
+                            <span>{{ deviceLabelKey(d.device) | translate }}</span>
+                            <strong *ngIf="d.width !== null">{{ 'form.layout.width' | translate: {width: d.width} }}</strong>
+                            <em *ngIf="d.width === null">{{ 'form.layout.not-placed' | translate }}</em>
+                        </li>
+                    </ul>
+
+                    <button mat-stroked-button type="button" class="inspector__remove"
+                            (click)="removeFieldAt(selection!.section, field)">
+                        <mat-icon>close</mat-icon>
+                        {{ 'form.layout.remove-field' | translate }}
+                    </button>
+                </ng-container>
+                <ng-template #noSelection>
+                    <p class="inspector__empty">{{ 'form.layout.no-selection' | translate }}</p>
+                </ng-template>
+            </section>
+
+            <!-- Campi disponibili -->
+            <section class="palette zs-scrollbar">
+                <div class="layout-editor__panel-title">
+                    {{ 'form.layout.available-fields' | translate }} · {{ allComponents.length }}
+                    <span class="palette__in-use">{{ 'form.layout.in-use-count' | translate: {count: paletteInUse} }}</span>
+                </div>
+                <div class="palette__search">
+                    <mat-icon>search</mat-icon>
+                    <input type="search"
+                           [value]="fieldSearch"
+                           (input)="fieldSearch = $any($event.target).value"
+                           [placeholder]="'form.layout.search-placeholder' | translate"
+                           [attr.aria-label]="'form.layout.search-placeholder' | translate"/>
+                    <button *ngIf="fieldSearch" type="button" class="palette__clear"
+                            [attr.aria-label]="'form.layout.clear-search' | translate"
+                            (click)="fieldSearch = ''">
+                        <mat-icon>close</mat-icon>
+                    </button>
+                </div>
+
+                <div cdkDropList
+                     id="availableList"
+                     [cdkDropListData]="paletteEntries"
+                     [cdkDropListConnectedTo]="getConnectedDropLists()"
+                     cdkDropListSortingDisabled
+                     (cdkDropListDropped)="dropAvailable($event)"
+                     class="available-list">
+                    <div class="palette-item"
+                         *ngFor="let entry of paletteEntries; trackBy: trackByEntry"
+                         cdkDrag
+                         [cdkDragData]="entry.component"
+                         [cdkDragDisabled]="entry.state === 'here' || entry.state === 'auto'"
+                         [class.palette-item--here]="entry.state === 'here'"
+                         [class.palette-item--auto]="entry.state === 'auto'"
+                         [class.palette-item--selected]="entry.state === 'here' && selection?.componentId === entry.component.id"
+                         [attr.tabindex]="entry.state === 'here' ? 0 : null"
+                         [attr.role]="entry.state === 'here' ? 'button' : null"
+                         (click)="focusPlaced(entry)"
+                         (keydown.enter)="focusPlaced(entry)">
+                        <mat-icon class="palette-item__grip">{{ entry.state === 'here' ? 'check_circle' : entry.state === 'auto' ? 'lock' : 'drag_indicator' }}</mat-icon>
+                        <mat-icon class="palette-item__type">{{ componentIcon(entry.component) }}</mat-icon>
+                        <span class="palette-item__name" [title]="entry.component.name">{{ entry.component.name }}</span>
+                        <ng-container [ngSwitch]="entry.state">
+                            <span *ngSwitchCase="'here'" class="palette-item__state"
+                                  matTooltip="{{ 'form.layout.state.here' | translate }}">
+                                {{ 'form.layout.state.here-chip' | translate }}
+                            </span>
+                            <span *ngSwitchCase="'auto'" class="chip"
+                                  matTooltip="{{ 'form.layout.state.auto' | translate }}">
+                                {{ 'form.layout.state.auto-chip' | translate }}
+                            </span>
+                            <span *ngSwitchCase="'other'" class="chip chip--other"
+                                  matTooltip="{{ 'form.layout.state.other' | translate: {section: sections[entry.section!]?.labelIT} }}">
+                                {{ 'form.layout.state.other-chip' | translate }}
+                            </span>
+                            <span *ngSwitchDefault class="chip chip--new">{{ 'form.layout.state.new' | translate }}</span>
+                        </ng-container>
+                    </div>
+                    <p *ngIf="!paletteEntries.length" class="palette__empty">{{ 'form.layout.no-results' | translate }}</p>
+                </div>
+            </section>
+        </aside>
+    </form>
+</div>
+
+<!-- Spinner -->
+<div *ngIf="isLoading">
+    <div class="position-absolute w-100 h-100 zs-bg-overlay">
+        <mat-progress-spinner
+                strokeWidth="2"
+                [diameter]="50"
+                color="primary"
+                mode="indeterminate"
+                class="mx-auto position-absolute top-50 start-50 translate-middle"
+        >
+        </mat-progress-spinner>
+    </div>
+</div>
