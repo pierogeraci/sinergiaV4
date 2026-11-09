@@ -22,6 +22,16 @@ né disattivare la verifica dei permessi per far apparire la voce.
 
 ## Configurazioni già aperte nel Client
 
+Confrontare la sessione abituale con una sessione privata pulita prima di cambiare
+configurazione o autorizzazioni. Disabilitare la cache HTTP non svuota lo stato
+applicativo conservato nella sessione del browser.
+
+**Why:** l'utente ha confermato che un'entità assente da «Nuovo» nella sessione
+abituale compariva in incognito, con la medesima configurazione sul server.
+
+**How to apply:** verificare il menu sia con configurazioni già memorizzate sia in
+una sessione nuova; non considerare un semplice reload una prova di dati aggiornati.
+
 Una pagina entità può avere in memoria una configurazione precedente (per esempio,
 `creatable='0'`) anche quando l'API ora restituisce `'1'`. Ricaricare la configurazione
 all'ingresso nella pagina e aggiornare anche le opzioni di creazione derivate dall'albero
