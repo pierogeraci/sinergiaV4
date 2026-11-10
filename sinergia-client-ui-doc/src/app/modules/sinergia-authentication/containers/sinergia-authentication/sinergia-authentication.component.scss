@@ -150,7 +150,7 @@ $tx2: #6b7280;
     }
 
     .doc-login__form .mat-mdc-unelevated-button.mat-primary {
-      --mdc-filled-button-container-color: #{$blue};
+      --mdc-filled-button-container-color: #{$blue-d};
       --mdc-filled-button-label-text-color: #fff;
       width: 100%;
       height: 44px;
@@ -158,7 +158,7 @@ $tx2: #6b7280;
       font-weight: 700;
 
       &:hover {
-        --mdc-filled-button-container-color: #{$blue-d};
+        --mdc-filled-button-container-color: #002f5c;
       }
     }
 
