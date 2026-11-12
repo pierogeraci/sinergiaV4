@@ -11,6 +11,8 @@ import it.csa.sinergia.engine.domain.exception.WorkflowInUseException;
 import it.csa.sinergia.engine.domain.model.*;
 import org.bson.types.ObjectId;
 import org.kie.server.api.model.definition.NodeDefinition;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -19,6 +21,8 @@ import java.util.Optional;
 import static it.csa.sinergia.engine.domain.exception.BusinessExceptionErrorCode.*;
 
 public class WorkflowService implements WorkflowUseCase {
+
+    private static final Logger log = LoggerFactory.getLogger(WorkflowService.class);
 
     private final SinergiaWorkflowUseCase zoonWorkflowUseCase;
     private final SinergiaEntityUseCase sinergiaEntityUseCase;
@@ -160,9 +164,29 @@ public class WorkflowService implements WorkflowUseCase {
     @Override
     public List<SinergiaWorkflow> findAll(String tenantId) {
         List<Workflow2Entity> allRelations = workflow2EntityUseCase.findAll(tenantId);
-        return allRelations.stream().map(workflow2Entity ->
-                findByIdAndEntityId(workflow2Entity.getWorkflowId(), workflow2Entity.getChildrenIds().get(0), tenantId)
-        ).toList();
+        return allRelations.stream()
+                .map(workflow2Entity -> findInCurrentEntity(workflow2Entity, tenantId))
+                .flatMap(Optional::stream)
+                .toList();
+    }
+
+    /**
+     * Risolve il workflow di una relazione cercandolo fra le entità in vigore che la relazione elenca.
+     * Una relazione può puntare soltanto a versioni ritirate dell'entità (ad esempio dopo l'eliminazione
+     * del workflow): in quel caso il workflow non fa più parte della configurazione corrente e viene
+     * escluso, invece di far fallire con un 404 ogni operazione che elenca i workflow del tenant.
+     */
+    private Optional<SinergiaWorkflow> findInCurrentEntity(Workflow2Entity relation, String tenantId) {
+        for (ObjectId entityId : relation.getChildrenIds()) {
+            try {
+                return Optional.of(findByIdAndEntityId(relation.getWorkflowId(), entityId, tenantId));
+            } catch (ResourceNotFoundBusinessException ex) {
+                log.debug("Workflow {} non risolto nell'entità {}: {}", relation.getWorkflowId(), entityId, ex.getMessage());
+            }
+        }
+        log.warn("Relazione Workflow2Entity {} ignorata: il workflow {} non appartiene ad alcuna entità in vigore fra {}",
+                relation.getId(), relation.getWorkflowId(), relation.getChildrenIds());
+        return Optional.empty();
     }
 
     /**
@@ -266,6 +290,13 @@ public class WorkflowService implements WorkflowUseCase {
 
         entity.getWorkflows().removeIf(workflow -> workflow.getId().equals(id));
         SinergiaEntity newEntity = sinergiaEntityUseCase.update(entity, tenantId, currentUser);
+
+        // Il versionamento riallinea solo i workflow ancora presenti: senza questo passaggio la
+        // relazione del workflow eliminato resterebbe sulla versione ritirata dell'entità.
+        Workflow2Entity relation = workflow2EntityUseCase.findByWorkflowId(id, tenantId);
+        if (relation.getChildrenIds() != null && relation.getChildrenIds().contains(entityId)) {
+            workflow2EntityUseCase.removeChildFromWorkflow(relation.getId(), entityId, tenantId, currentUser);
+        }
 
         publishDeletionEvent(workflowToDelete, tenantId, currentUser);
 

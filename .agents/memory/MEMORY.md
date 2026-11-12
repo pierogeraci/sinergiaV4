@@ -146,3 +146,4 @@
 - [Layout widget entità condiviso](shared-widget-layout-scope.md) — flex generico sull'area righe azzera l'altezza in Home; vincoli solo nella pagina, misurare l'altezza delle righe.
 - [Conteggi e autorizzazioni](exact-count-authorization.md) — il raggruppamento resta esatto solo se la firma contiene tutte le dipendenze per-item della visibilità della lista.
 - [Campo per Apri](entity-open-field-choice.md) — scelta unica validata dal server; rinomina la porta, eliminazione bloccata; copiata solo alla creazione da base.
+- [Relazioni workflow su versioni ritirate](workflow-relation-retired-entity.md) — una relazione verso sole versioni chiuse bloccava la creazione di workflow; ignorarla, staccarla all'eliminazione.
