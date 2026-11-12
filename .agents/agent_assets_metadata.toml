@@ -1288,3 +1288,31 @@ mtime_ms = 1793024815902
 storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/20a98ee0-0569-4608-a3fc-7afbae9ed949/2369bcf4-67f5-44ba-aa6b-a9db0f0df241"
 storage_version_token = "1793024840344911"
 content_type = "application/pdf"
+
+[[outputs]]
+id = "Yp3rlX_gmP1fri0a3YZMq"
+uri = "file://generated-artifacts/sinergia-rocky-engine-fix-workflow.zip"
+type = "unspecified"
+title = "Aggiornamento motore Rocky — correzione workflow"
+description = "ZIP del solo motore, 74 MiB circa. Include JAR compilato, istruzioni per test, backup e ripristino, checksum e manifest dei 28 test superati."
+logical_id = "a262b349-794f-415f-a806-1c1da3a0791d"
+content_hash = "sha256:08481c3cb08a946a5fb9de1a8061721e5d3e4cbf44e35ec41c5a169424102dcc"
+size = 77189820
+mtime_ms = 1794527490957
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:0de80294-d04f-4259-b048-e24c4787703c/a262b349-794f-415f-a806-1c1da3a0791d/18539037-d2b1-4c85-bb1a-6a70d614c3bc"
+storage_version_token = "1794527500193711"
+content_type = "application/octet-stream"
+
+[[outputs]]
+id = "kYiXTCLUJZUHU97Hy0Fp0"
+uri = "file://generated-artifacts/sinergia-rocky-engine-fix-workflow.zip.sha256"
+type = "unspecified"
+title = "Checksum SHA-256 del pacchetto"
+description = "Per verificare l’integrità dello ZIP scaricato."
+logical_id = "52fb5f42-d28c-4806-a579-d5b51557b7da"
+content_hash = "sha256:d7533ca708e5278ee5ffcdb0f65438a4cd7979ee7cf5a9b48712fddd29c28c87"
+size = 105
+mtime_ms = 1794527491976
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:0de80294-d04f-4259-b048-e24c4787703c/52fb5f42-d28c-4806-a579-d5b51557b7da/c9ae94ac-5c36-4912-8d6b-fa8975a06939"
+storage_version_token = "1794527500783557"
+content_type = "application/octet-stream"
