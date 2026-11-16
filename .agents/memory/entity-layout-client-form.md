@@ -5,6 +5,17 @@ description: Vincoli da rispettare quando si tocca la catena layout Admin → si
 
 # Layout dell'entità → form del Client
 
+## Scheda in sola lettura nel Documentale
+
+In `sinergia-client-ui-doc`, anche la scheda entità in sola lettura deve
+organizzare i campi secondo il layout configurato nell'Admin.
+Con «solo anteprima» l'utente intende questa scheda, non l'anteprima PDF/immagine.
+
+**Why:** requisito esplicito e significato di «anteprima» chiarito dall'utente.
+
+**How to apply:** mantenere sezioni, ordine e griglia del layout anche quando
+i campi non sono modificabili, rispettando i permessi di visibilità.
+
 Il layout effettivo è: quello associato, altrimenti il primo della lista, altrimenti
 nessuno. Ogni percorso di sincronizzazione deve applicare la stessa regola.
 
