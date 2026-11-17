@@ -51,8 +51,7 @@ public class ItemWorkflowReconciler {
             return false;
         }
         ItemDocument item = found.get();
-        String entityName = item.getSinergiaEntityModelId() != null
-                ? entityUseCase.getEntityNameById(item.getSinergiaEntityModelId(), tenantId) : collection;
+        String entityName = entityNameOf(item, collection, entityUseCase, tenantId);
         SinergiaEntity entity = entityUseCase.findByNameLastVersion(entityName, tenantId);
         TaskSummaryDocument summary = item.getTaskSummary();
         List<SinergiaNode> nodes = WorkflowVersionResolver.forInstance(
@@ -89,5 +88,19 @@ public class ItemWorkflowReconciler {
             return false;
         }
         return reconcileItem(itemId, collection, tenantId);
+    }
+
+    /**
+     * Nome dell'entità dell'item. Il nome persistito nei dati è stabile; l'id di versione, invece, punta alla
+     * definizione con cui l'item è stato creato e smette di risolvere appena l'entità viene modificata.
+     */
+    static String entityNameOf(ItemDocument item, String collection,
+                               it.csa.sinergia.engine.application.inputport.SinergiaEntityUseCase entityUseCase, String tenantId) {
+        Object stored = item.getData() == null ? null : item.getData().get("entityName");
+        if (stored instanceof String name && !name.isBlank()) {
+            return name;
+        }
+        return item.getSinergiaEntityModelId() != null
+                ? entityUseCase.getEntityNameById(item.getSinergiaEntityModelId(), tenantId) : collection;
     }
 }

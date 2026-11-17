@@ -799,7 +799,7 @@ gli altri punti **[Ipotesi]** vanno verificati prima di progettare le relative f
 Nell'Admin, sui nodi Business rule task del workflow dell'entità si assegna una **Regola** (obbligatoria; la policy resta facoltativa).
 
 - Il processo **attende** la regola: il nodo si completa solo a regola riuscita. Se la regola restituisce un testo, questo diventa la variabile `esito` (usabile nelle condizioni dei gateway; il processo deve dichiararla).
-- La regola gira con un **profilo tecnico** di sistema, configurato nel server con `WORKFLOW_RULE_TASK_USER_ID` e `WORKFLOW_RULE_TASK_PROFILE_ID`. Senza configurazione il nodo resta fermo con errore visibile sull'item.
+- La regola gira con un **profilo tecnico** di sistema, configurato nel server con `WORKFLOW_RULE_TASK_USER_ID` e `WORKFLOW_RULE_TASK_PROFILE_ID`. Senza configurazione il nodo resta fermo con errore visibile sull'item. Su Replit i due valori sono variabili d'ambiente di sviluppo (utente `admin`, profilo ADMIN). L'entità dell'item si ricava dal nome salvato nei dati, perché l'id di versione smette di risolvere dopo una modifica di configurazione.
 - Se la regola fallisce il processo **resta fermo** sul nodo e l'item mostra lo stato "RuleError" ("Regola non riuscita") con il messaggio d'errore.
 - L'item si ricava dalle variabili di correlazione `sinergiaItemId`, `sinergiaCollection`, `sinergiaTenantId` e deve risultare collegato a quel container e a quell'istanza.
 - Funziona solo per KJAR generati dal server con il tenant (stessa condizione dei callback: proprietà `sinergia.callback.url` e `sinergia.callback.token` in KIE).

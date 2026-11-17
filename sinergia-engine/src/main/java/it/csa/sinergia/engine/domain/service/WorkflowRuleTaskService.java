@@ -99,8 +99,7 @@ public class WorkflowRuleTaskService {
             NodeDefinition definition = engine.findNodeDefinition(containerId, summary.getProcessId(), nodeInstance, tenantId)
                     .orElseThrow(() -> new IllegalStateException("definizione del nodo non trovata"));
             ItemDocument document = itemPort.findById(itemId, tenantId, collection, ItemDocument.class).orElseThrow();
-            String entityName = document.getSinergiaEntityModelId() != null
-                    ? entityUseCase.getEntityNameById(document.getSinergiaEntityModelId(), tenantId) : collection;
+            String entityName = ItemWorkflowReconciler.entityNameOf(document, collection, entityUseCase, tenantId);
             SinergiaEntity entity = entityUseCase.findByNameLastVersion(entityName, tenantId);
             List<SinergiaNode> nodes = entity.getDefaultWorkflow().map(w -> w.getProcess().getNodes()).orElse(List.of());
             String uniqueId = definition.getUniqueId();

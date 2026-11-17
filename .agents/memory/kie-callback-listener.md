@@ -28,3 +28,9 @@ description: listener nel KJAR, segreto condiviso, trappole scoperte nel collaud
 La pubblicazione dichiara da sola le variabili `sinergia*` ed `esito` mancanti nel KJAR (solo con tenant), prima della conversione delle regole.
 **Why:** l'utente non voleva doverle scrivere a mano in ogni BPMN; KIE le scarta se non dichiarate.
 **How to apply:** i legami dati restano da dichiarare a mano; non toccare le variabili già presenti.
+
+## Regola che non parte: cause verificate in Replit
+- RuleError "SinergiaEntity not found with id": l'item punta alla versione di entità chiusa da una modifica di configurazione; ora il nome si legge da data.entityName (ItemWorkflowReconciler.entityNameOf), non dall'id di versione.
+- RuleError "profilo tecnico ... non configurato": servono WORKFLOW_RULE_TASK_USER_ID (username) e WORKFLOW_RULE_TASK_PROFILE_ID (id profilo); su Replit sono variabili d'ambiente `development` (admin / profilo ADMIN).
+- L'handler KIE riprova solo ~1 minuto: dopo il fallimento serve rieseguire POST /internal/workflow/rule-task con token HMAC del tenant (calcolabile dall'env del processo engine, senza mostrarlo).
+**Why:** l'utente ha visto l'istanza ferma su «Regola Sinergia» dopo aver avviato l'azione.
