@@ -1,3 +1,4 @@
+- [Verifica delle utility Java](standalone-java-verification.md) — uscita zero non sufficiente: verificare sempre la scrittura completa rileggendo il risultato.
 - [auth-mode-local](auth-mode-local.md) — JWT locale senza Keycloak: pattern @Conditional, raw-type cast, Map<?,?>, guard Angular, chiavi RSA.
 - [Libreria condivisa ricostruita](zoon-utils-stub.md) — stub locale, non sorgente originale privato; installare sinergia-utils prima dei consumatori.
 - [Zoon microservizi porte e stato](zoon-services-ports.md) — mappa completa di porte, JAR e dipendenze inter-servizio.
