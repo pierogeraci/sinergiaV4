@@ -158,6 +158,17 @@
       <messages/>
     </container>
     <container>
+      <containerId>master.sinergia.EsempioRegolaGateway_1.0.1</containerId>
+      <releaseId>
+        <groupId>it.csa.sinergia.process</groupId>
+        <artifactId>master.sinergia.EsempioRegolaGateway</artifactId>
+        <version>1.0.1</version>
+      </releaseId>
+      <status>STARTED</status>
+      <configItems/>
+      <messages/>
+    </container>
+    <container>
       <containerId>attesa-e2e9_1.0.0</containerId>
       <releaseId>
         <groupId>it.csa.sinergia.prova</groupId>
