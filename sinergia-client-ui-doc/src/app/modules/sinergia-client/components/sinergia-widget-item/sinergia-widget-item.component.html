@@ -68,7 +68,7 @@
                   <span class="eu-state-pill" *ngIf="item.id !== 'create_new'">
                     <span aria-hidden="true" [class.is-done]="isWorkflowCompleted()"></span>
                     {{!hasWorkflowInstance() ? ('sinergia-widget-item.header.state.not-started' | translate)
-                      : (isWorkflowCompleted() ? ('sinergia-widget-item.header.state.completed' | translate)
+                      : (isWorkflowCompleted() ? (getWorkflowState() || ('sinergia-widget-item.header.state.completed' | translate))
                       : (getWorkflowState() || ('sinergia-widget-item.header.state.in-progress' | translate)))}}
                   </span>
                   <span class="eu-state-pill eu-state-pill--shared" *ngIf="item?.details?.data?.hasCollaborator === '1'">
