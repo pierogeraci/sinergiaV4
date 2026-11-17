@@ -19,4 +19,6 @@ description: listener nel KJAR, segreto condiviso, trappole scoperte nel collaud
 - Il KJAR del server converte `businessRuleTask` in `task` con work item `SinergiaRule`; l'handler (mvel, `ksession`) chiama l'engine e NON completa il work item: lo completa l'engine a regola riuscita.
 - Senza `ioSpecification`+`dataOutputAssociation` verso `esito` KIE scarta il risultato del work item: i gateway prendono sempre il default. Il converter la aggiunge solo se il processo dichiara `esito`.
 - Errore regola = item "RuleError", processo fermo; nessun comando di retry ancora. Profilo tecnico da env WORKFLOW_RULE_TASK_USER_ID/PROFILE_ID.
+- Se nella JVM di KIE mancano `sinergia.callback.url/token` l'handler esce in silenzio: nessuna riga nei log dell'engine e item fermo senza RuleError. Log engine vuoti = sospettare prima la configurazione KIE.
+- `sinergiaSDK.signal` completa solo task umani: non può far avanzare un Business rule task (errore TASK_ID_NULL con taskId 0).
 **Why:** scelte confermate dall'utente (attesa, profilo tecnico, stop in errore).
