@@ -17,3 +17,15 @@ e con un'istanza di prova su KIE Replit (task senza gruppo rimasto Created, Nomi
 GroupId (non un ActorId): un solo utente assegnato fa nascere il task Reserved e il motore, che cerca
 solo task Ready all'avvio e dopo ogni avanzamento, lo scambierebbe per "nessun task umano".
 Nel BPMN dell'editor il GroupId è una dataInputAssociation, non un attributo del userTask.
+
+## Regole e gateway: verifica reale
+Business Rule Task Sinergia e gateway esclusivi non richiedono il gruppo del task umano.
+Verificato su KIE locale con task umano → regola Sinergia reale → gateway → due End:
+sia APPROVATO sia RIFIUTATO hanno completato il processo sul ramo corretto, con il gruppo
+presente soltanto sul task umano anche nell'XML effettivamente distribuito.
+
+**Why:** il gruppo autorizza il ciclo del task umano; la regola usa invece l'handler
+Sinergia e il callback autenticato, e il gateway valuta l'esito senza assegnatari.
+**How to apply:** non aggiungere GroupId a regole o gateway. Per ripetere il collaudo
+configurare un profilo tecnico dedicato alle regole e leggere le variabili dallo storico
+dopo la chiusura: l'endpoint delle variabili attive restituisce 404 a processo concluso.
