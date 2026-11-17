@@ -6,7 +6,6 @@ import it.csa.sinergia.engine.infrastructure.persistence.entity.SinergiaNodeDocu
 import it.csa.sinergia.engine.infrastructure.persistence.entity.TaskSummaryDocument;
 import org.bson.types.ObjectId;
 import org.junit.jupiter.api.Test;
-import org.kie.server.api.model.definition.NodeDefinition;
 
 import java.util.List;
 import java.util.Optional;
@@ -32,12 +31,6 @@ class EndNodePolicyResolutionTest {
         return n;
     }
 
-    private static NodeDefinition endDefinition(String uniqueId) {
-        NodeDefinition def = new NodeDefinition();
-        def.setUniqueId(uniqueId);
-        return def;
-    }
-
     private static TaskSummaryDocument lastTaskSummary() {
         TaskSummaryDocument doc = new TaskSummaryDocument();
         doc.setTaskId(7L);
@@ -56,10 +49,39 @@ class EndNodePolicyResolutionTest {
                 node("task", "HumanTaskNode", TASK_POLICY, "policy-task"),
                 node("end", "EndNode", END_POLICY, "policy-end"));
 
-        Optional<SinergiaNode> resolved = SinergiaWorkflowService.resolveTerminalPolicyNode(nodes, true, endDefinition("end"));
+        Optional<SinergiaNode> resolved = SinergiaWorkflowService.resolveTerminalPolicyNode(nodes, true, "end");
 
         assertThat(resolved).isPresent();
         assertThat(resolved.get().getPolicyId()).isEqualTo(END_POLICY);
+    }
+
+    @Test
+    void multipleEndsKeepTheirOwnPolicies() {
+        List<SinergiaNode> nodes = List.of(
+                node("task", "HumanTaskNode", TASK_POLICY, "policy-task"),
+                node("endApproved", "EndNode", END_POLICY, "policy-approved"),
+                node("endRejected", "EndNode", OTHER_END_POLICY, "policy-rejected"));
+
+        assertThat(SinergiaWorkflowService.resolveTerminalPolicyNode(nodes, true, "endApproved"))
+                .map(SinergiaNode::getPolicyId).contains(END_POLICY);
+        assertThat(SinergiaWorkflowService.resolveTerminalPolicyNode(nodes, true, "endRejected"))
+                .map(SinergiaNode::getPolicyId).contains(OTHER_END_POLICY);
+    }
+
+    @Test
+    void endCardKeepsTheReachedEndIdentifiersFromHistoryWhenDefinitionIsMissing() {
+        TaskSummaryDocument card = lastTaskSummary();
+        org.kie.server.api.model.instance.NodeInstance reached = org.kie.server.api.model.instance.NodeInstance.builder()
+                .nodeId("_end_approved").name("Approvato").nodeType("EndNode").build();
+        SinergiaNodeDocument endPolicy = new SinergiaNodeDocument();
+        endPolicy.setPolicyId(END_POLICY);
+
+        card.asEndCard(card, "Completed", reached, null, "profile", endPolicy);
+
+        assertThat(card.getName()).isEqualTo("Approvato");
+        assertThat(card.getZoonWorkflowNode().getUniqueId()).isEqualTo("_end_approved");
+        assertThat(card.getZoonWorkflowNode().getLabel()).isEqualTo("Approvato");
+        assertThat(card.getZoonWorkflowNode().getPolicyId()).isEqualTo(END_POLICY);
     }
 
     @Test
@@ -67,7 +89,8 @@ class EndNodePolicyResolutionTest {
         List<SinergiaNode> nodes = List.of(node("end", "EndNode", END_POLICY, "policy-end"));
 
         assertThat(SinergiaWorkflowService.resolveTerminalPolicyNode(nodes, true, null)).isEmpty();
-        assertThat(SinergiaWorkflowService.resolveTerminalPolicyNode(nodes, true, endDefinition("unknown"))).isEmpty();
+        assertThat(SinergiaWorkflowService.resolveTerminalPolicyNode(nodes, true, " ")).isEmpty();
+        assertThat(SinergiaWorkflowService.resolveTerminalPolicyNode(nodes, true, "unknown")).isEmpty();
     }
 
     @Test

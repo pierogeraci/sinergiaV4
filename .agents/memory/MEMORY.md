@@ -147,3 +147,5 @@
 - [Conteggi e autorizzazioni](exact-count-authorization.md) — il raggruppamento resta esatto solo se la firma contiene tutte le dipendenze per-item della visibilità della lista.
 - [Campo per Apri](entity-open-field-choice.md) — scelta unica validata dal server; rinomina la porta, eliminazione bloccata; copiata solo alla creazione da base.
 - [Relazioni workflow su versioni ritirate](workflow-relation-retired-entity.md) — una relazione verso sole versioni chiuse bloccava la creazione di workflow; ignorarla, staccarla all'eliminazione.
+- [Identità End raggiunto KIE](kie-end-node-identity.md) — nodeId storico = uniqueId BPMN (non id Long); End spesso senza nome; schede di fine vecchie mai rielaborate.
+- [Gruppo kie-server nei task](kie-task-group-requirement.md) — senza gruppo il task resta Created; alternativa: utente tecnico Business Administrator via org.jbpm.ht.admin.group.

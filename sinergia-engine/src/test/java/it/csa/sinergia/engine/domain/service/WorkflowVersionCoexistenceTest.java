@@ -622,6 +622,139 @@ class WorkflowVersionCoexistenceTest {
         assertThat(updatedValues.getAllValues().get(3)).isEqualTo("Aborted");
     }
 
+    private record ClosureFixture(SinergiaWorkflowService service, WorkflowEngineOutputPort kie,
+                                  MongoDbOutputPort<TaskSummaryDocument> taskMongo, ItemDocument item) {}
+
+    @SuppressWarnings("unchecked")
+    private ClosureFixture closureFixture(String tenant, String collection, boolean completed) {
+        ItemDocument item = workflowItem(new ObjectId(), tenant, "master.wfGatewayTest_1.0.7", "wfGatewayTest");
+        MongoDbOutputPort<ItemDocument> itemMongo = mock(MongoDbOutputPort.class);
+        when(itemMongo.findById(itemId, tenant, collection, ItemDocument.class)).thenReturn(Optional.of(item));
+        MongoDbOutputPort<TaskSummaryDocument> taskMongo = mock(MongoDbOutputPort.class);
+        WorkflowEngineOutputPort kie = mock(WorkflowEngineOutputPort.class);
+        when(kie.isProcessInstanceCompleted("master.wfGatewayTest_1.0.7", 42L, tenant)).thenReturn(completed);
+        when(kie.isProcessInstanceAborted("master.wfGatewayTest_1.0.7", 42L, tenant)).thenReturn(!completed);
+        SinergiaWorkflowService service = new SinergiaWorkflowService(
+                kie, taskMongo, itemMongo, new NodeDefinitionMapper(), new TaskSummaryMapper(),
+                new SinergiaNodeToDocumentMapper(), mock(BpmnProcessRepository.class));
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "endNodeLookupRetryDelaysMs", new long[]{1L, 1L});
+        return new ClosureFixture(service, kie, taskMongo, item);
+    }
+
+    private static List<SinergiaNode> gatewayNodes(ObjectId approvedPolicy, ObjectId rejectedPolicy) {
+        SinergiaNode start = new SinergiaNode();
+        start.setUniqueId("_start");
+        start.setType("StartNode");
+        start.setPolicyId(new ObjectId());
+        SinergiaNode approved = new SinergiaNode();
+        approved.setUniqueId("_end_ok");
+        approved.setType("EndNode");
+        approved.setPolicyId(approvedPolicy);
+        approved.setPolicyName(approvedPolicy == null ? null : "policy-ok");
+        SinergiaNode rejected = new SinergiaNode();
+        rejected.setUniqueId("_end_ko");
+        rejected.setType("EndNode");
+        rejected.setPolicyId(rejectedPolicy);
+        rejected.setPolicyName(rejectedPolicy == null ? null : "policy-ko");
+        return List.of(start, approved, rejected);
+    }
+
+    private static TaskSummaryDocument savedCard(ClosureFixture f, String tenant) {
+        ArgumentCaptor<TaskSummaryDocument> saved = ArgumentCaptor.forClass(TaskSummaryDocument.class);
+        verify(f.taskMongo()).save(saved.capture(), eq(tenant), eq("TaskSummaryDocument"));
+        return saved.getValue();
+    }
+
+    @Test
+    void new_closure_waits_for_delayed_end_history_and_uses_history_uniqueId_when_definition_is_missing() {
+        String tenant = "tenant-a";
+        String collection = "projectInstances";
+        ObjectId approved = new ObjectId();
+        ObjectId rejected = new ObjectId();
+        ClosureFixture f = closureFixture(tenant, collection, true);
+        org.kie.server.api.model.instance.NodeInstance end = org.kie.server.api.model.instance.NodeInstance.builder()
+                .nodeId("_end_ko").name("Respinto").nodeType("EndNode").build();
+        when(f.kie().findCompletedEndNodeInstance(42L, tenant))
+                .thenReturn(Optional.empty(), Optional.empty(), Optional.of(end));
+        when(f.kie().findCompletedEndNodeDefinition("master.wfGatewayTest_1.0.7", 42L, tenant)).thenReturn(Optional.empty());
+
+        assertThat(f.service().reconcile(itemId, tenant, collection, gatewayNodes(approved, rejected), null)).isTrue();
+
+        verify(f.kie(), times(3)).findCompletedEndNodeInstance(42L, tenant);
+        TaskSummaryDocument card = savedCard(f, tenant);
+        assertThat(TaskSummaryDocument.isEndCard(card)).isTrue();
+        assertThat(card.getName()).isEqualTo("Respinto");
+        assertThat(card.getZoonWorkflowNode().getUniqueId()).isEqualTo("_end_ko");
+        assertThat(card.getZoonWorkflowNode().getPolicyId()).isEqualTo(rejected);
+        assertThat(card.getZoonWorkflowNode().getPolicyName()).isEqualTo("policy-ko");
+    }
+
+    @Test
+    void new_closure_without_end_history_after_retries_is_denied_and_does_not_borrow_other_policies() {
+        String tenant = "tenant-a";
+        String collection = "projectInstances";
+        ClosureFixture f = closureFixture(tenant, collection, true);
+        when(f.kie().findCompletedEndNodeInstance(42L, tenant)).thenReturn(Optional.empty());
+
+        assertThat(f.service().reconcile(itemId, tenant, collection, gatewayNodes(new ObjectId(), new ObjectId()), null)).isTrue();
+
+        verify(f.kie(), times(3)).findCompletedEndNodeInstance(42L, tenant);
+        verify(f.kie(), never()).findCompletedEndNodeDefinition(anyString(), anyLong(), anyString());
+        TaskSummaryDocument card = savedCard(f, tenant);
+        assertThat(card.getStatus()).isEqualTo("Completed");
+        assertThat(card.getZoonWorkflowNode().getPolicyId()).isNull();
+        assertThat(card.getZoonWorkflowNode().getUniqueId()).isNull();
+    }
+
+    @Test
+    void reached_end_configured_without_policy_stays_denied() {
+        String tenant = "tenant-a";
+        String collection = "projectInstances";
+        ClosureFixture f = closureFixture(tenant, collection, true);
+        org.kie.server.api.model.instance.NodeInstance end = org.kie.server.api.model.instance.NodeInstance.builder()
+                .nodeId("_end_ok").name("Approvato").nodeType("EndNode").build();
+        when(f.kie().findCompletedEndNodeInstance(42L, tenant)).thenReturn(Optional.of(end));
+        when(f.kie().findCompletedEndNodeDefinition("master.wfGatewayTest_1.0.7", 42L, tenant))
+                .thenReturn(Optional.of(NodeDefinition.builder().id(3L).uniqueId("_end_ok").name("Approvato").type("EndNode").build()));
+
+        f.service().reconcile(itemId, tenant, collection, gatewayNodes(null, new ObjectId()), null);
+
+        verify(f.kie(), times(1)).findCompletedEndNodeInstance(42L, tenant);
+        TaskSummaryDocument card = savedCard(f, tenant);
+        assertThat(card.getZoonWorkflowNode().getUniqueId()).isEqualTo("_end_ok");
+        assertThat(card.getZoonWorkflowNode().getJbpmId()).isEqualTo(3);
+        assertThat(card.getZoonWorkflowNode().getPolicyId()).isNull();
+    }
+
+    @Test
+    void aborted_closure_does_not_wait_for_end_history() {
+        String tenant = "tenant-a";
+        String collection = "projectInstances";
+        ObjectId shared = new ObjectId();
+        ClosureFixture f = closureFixture(tenant, collection, false);
+        when(f.kie().findCompletedEndNodeInstance(42L, tenant)).thenReturn(Optional.empty());
+
+        f.service().reconcile(itemId, tenant, collection, gatewayNodes(shared, shared), null);
+
+        verify(f.kie(), times(1)).findCompletedEndNodeInstance(42L, tenant);
+        TaskSummaryDocument card = savedCard(f, tenant);
+        assertThat(card.getStatus()).isEqualTo("Aborted");
+        assertThat(card.getZoonWorkflowNode().getPolicyId()).isEqualTo(shared);
+    }
+
+    @Test
+    void existing_end_card_without_policy_is_never_reprocessed() {
+        String tenant = "tenant-a";
+        String collection = "projectInstances";
+        ClosureFixture f = closureFixture(tenant, collection, true);
+        f.item().getTaskSummary().asEndCard(f.item().getTaskSummary(), "Completed", null, null, "owner", null);
+
+        assertThat(f.service().reconcile(itemId, tenant, collection, gatewayNodes(new ObjectId(), new ObjectId()), null)).isFalse();
+
+        verifyNoInteractions(f.kie(), f.taskMongo());
+        assertThat(f.item().getTaskSummary().getZoonWorkflowNode().getPolicyId()).isNull();
+    }
+
     private static SinergiaEntity terminalTenantEntity(String container, String endNodeId, ObjectId endPolicy) {
         SinergiaNode task = new SinergiaNode();
         task.setUniqueId("_review");

@@ -59,8 +59,8 @@ public class TaskSummaryDocument extends BaseSinergiaDocument{
     ) {
         // Nome "umano"
         String endName =
-                (endDef != null && endDef.getName() != null) ? endDef.getName()
-                        : (endInst != null && endInst.getName() != null) ? endInst.getName()
+                (endDef != null && endDef.getName() != null && !endDef.getName().isBlank()) ? endDef.getName()
+                        : (endInst != null && endInst.getName() != null && !endInst.getName().isBlank()) ? endInst.getName()
                         : ( "Completed".equals(terminalStatus) ? "Process End" : "Process Aborted" );
 
         // Header/descrizione
@@ -106,6 +106,9 @@ public class TaskSummaryDocument extends BaseSinergiaDocument{
             try {
                 z.setJbpmId(endDef.getId() != null ? endDef.getId().intValue() : null);
             } catch (NumberFormatException ignore) {/* lascio null */}
+        } else if (endInst != null && endInst.getNodeId() != null && !endInst.getNodeId().isBlank()) {
+            // Nello storico KIE nodeId è lo UniqueId BPMN del nodo raggiunto.
+            z.setUniqueId(endInst.getNodeId());
         }
         doc.setZoonWorkflowNode(z);
 

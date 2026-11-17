@@ -18,6 +18,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -461,24 +462,7 @@ public class JbpmWorkflowEngine implements WorkflowEngineOutputPort {
                     proc.getProcessDefinition(containerId, processId);
             if (procDef == null || procDef.getNodes() == null) return Optional.empty();
 
-            final String endNodeId   = endInst.getNodeId();
-            final String endNodeName = endInst.getName();
-            final String endNodeType = endInst.getNodeType();
-
-            // 1) match primario su id
-            Optional<org.kie.server.api.model.definition.NodeDefinition> byId = procDef.getNodes().stream()
-                    .filter(nd -> endNodeId != null && endNodeId.equals(nd.getId()))
-                    .findFirst();
-
-            if (byId.isPresent()) return byId;
-
-            // 2) fallback su (name + type) per resilienza
-            return procDef.getNodes().stream()
-                    .filter(nd ->
-                            (endNodeName != null && endNodeName.equals(nd.getName())) &&
-                                    (endNodeType != null && endNodeType.equals(nd.getType()))
-                    )
-                    .findFirst();
+            return matchEndDefinition(endInst, procDef.getNodes(), processInstanceId);
 
         } catch (Exception ex) {
             log.error("Failed to resolve end node definition for process instance {}: {}", processInstanceId, ex.getMessage(), ex);
@@ -487,6 +471,49 @@ public class JbpmWorkflowEngine implements WorkflowEngineOutputPort {
                     TECHNICAL_ERROR_FAILED_RETRIVE_PROCESSED_NODE_ERROR_CODE, ex
             );
         }
+    }
+
+    /**
+     * Collega l'End raggiunto alla sua definizione. Nello storico KIE {@code nodeId} è lo UniqueId
+     * BPMN del nodo (testo), mentre {@code NodeDefinition.id} è l'identificativo numerico interno:
+     * il confronto va fatto su {@code uniqueId}. Il ripiego su nome e tipo vale solo se il nome è
+     * valorizzato e individua un unico nodo; un risultato ambiguo non viene mai scelto.
+     */
+    static Optional<org.kie.server.api.model.definition.NodeDefinition> matchEndDefinition(
+            org.kie.server.api.model.instance.NodeInstance endInst,
+            Collection<org.kie.server.api.model.definition.NodeDefinition> nodes,
+            Long processInstanceId) {
+        if (endInst == null || nodes == null || nodes.isEmpty()) {
+            return Optional.empty();
+        }
+        final String endNodeId = endInst.getNodeId();
+        if (endNodeId != null && !endNodeId.isBlank()) {
+            List<org.kie.server.api.model.definition.NodeDefinition> byUniqueId = nodes.stream()
+                    .filter(nd -> endNodeId.equals(nd.getUniqueId()))
+                    .toList();
+            if (byUniqueId.size() == 1) {
+                return Optional.of(byUniqueId.get(0));
+            }
+            if (byUniqueId.size() > 1) {
+                log.warn("Istanza {}: più nodi con uniqueId {} nella definizione; End non risolto", processInstanceId, endNodeId);
+                return Optional.empty();
+            }
+        }
+        final String endNodeName = endInst.getName();
+        final String endNodeType = endInst.getNodeType();
+        if (endNodeName == null || endNodeName.isBlank() || endNodeType == null) {
+            return Optional.empty();
+        }
+        List<org.kie.server.api.model.definition.NodeDefinition> byNameAndType = nodes.stream()
+                .filter(nd -> endNodeName.equals(nd.getName()) && endNodeType.equals(nd.getType()))
+                .toList();
+        if (byNameAndType.size() == 1) {
+            return Optional.of(byNameAndType.get(0));
+        }
+        if (byNameAndType.size() > 1) {
+            log.warn("Istanza {}: più nodi End chiamati '{}'; End non risolto", processInstanceId, endNodeName);
+        }
+        return Optional.empty();
     }
 
     @Override

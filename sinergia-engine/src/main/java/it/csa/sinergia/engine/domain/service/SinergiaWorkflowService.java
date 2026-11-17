@@ -58,6 +58,9 @@ public class SinergiaWorkflowService implements SinergiaWorkflowUseCase {
     @Value("${sinergia.engine.config.workflow.admin-user-id}")
     private String USER_ADMIN_ID;
 
+    /** Attese fra i tentativi di lettura dell'End raggiunto (solo processo completato, chiusura in corso). */
+    private long[] endNodeLookupRetryDelaysMs = {250L, 750L};
+
     private final WorkflowEngineOutputPort workflowEngineOutputPort;
 
     private final MongoDbOutputPort<TaskSummaryDocument> mongoDbOutputPort;
@@ -661,21 +664,31 @@ public class SinergiaWorkflowService implements SinergiaWorkflowUseCase {
                            TaskSummaryDocument savedTask) {
         // end node runtime (potrebbe essere empty in caso di ABORT)
         Optional<org.kie.server.api.model.instance.NodeInstance> endInstOpt =
-                workflowEngineOutputPort.findCompletedEndNodeInstance(processInstanceId, tenantId);
+                findReachedEndNode(processInstanceId, tenantId, processInstanceCompleted);
 
         // definizione statica dell’end (se disponibile)
         Optional<org.kie.server.api.model.definition.NodeDefinition> endDefOpt = endInstOpt.isPresent()
                 ? workflowEngineOutputPort.findCompletedEndNodeDefinition(containerId, processInstanceId, tenantId)
                 : Optional.empty();
 
+        // UniqueId BPMN dell'End raggiunto: dalla definizione oppure, se questa non è disponibile,
+        // dallo storico KIE, dove nodeId è lo stesso UniqueId (non l'id numerico interno).
+        String reachedEndUniqueId = endDefOpt
+                .map(org.kie.server.api.model.definition.NodeDefinition::getUniqueId)
+                .filter(id -> !id.isBlank())
+                .or(() -> endInstOpt
+                        .map(org.kie.server.api.model.instance.NodeInstance::getNodeId)
+                        .filter(id -> !id.isBlank()))
+                .orElse(null);
 
         // La policy di un item chiuso è quella del nodo End di configurazione, mai quella
         // dell'ultimo task. Senza nodo o senza policy la scheda resta senza policy: negata.
         SinergiaNode policyNode = resolveTerminalPolicyNode(
-                zoonNodeDefinition, processInstanceCompleted, endDefOpt.orElse(null)).orElse(null);
+                zoonNodeDefinition, processInstanceCompleted, reachedEndUniqueId).orElse(null);
         if (policyNode == null || policyNode.getPolicyId() == null) {
-            log.warn("Item {}: nessuna policy End risolvibile (processo {}); l'item chiuso non sarà accessibile finché la configurazione non è corretta",
-                    itemId, processInstanceCompleted ? "Completed" : "Aborted");
+            log.warn("Item {}: nessuna policy End risolvibile (processo {}, {}); l'item chiuso non sarà accessibile finché la configurazione non è corretta",
+                    itemId, processInstanceCompleted ? "Completed" : "Aborted",
+                    describeMissingEndPolicy(processInstanceId, processInstanceCompleted, endInstOpt.isPresent(), reachedEndUniqueId, policyNode));
         }
 
         savedTask.asEndCard(savedTask, processInstanceCompleted ? "Completed" : "Aborted", endInstOpt.orElse(null), endDefOpt.orElse(null), assigneeProfileId,
@@ -689,11 +702,55 @@ public class SinergiaWorkflowService implements SinergiaWorkflowUseCase {
         // Esito finale: nome del nodo End raggiunto, filtrabile come campo dell'item.
         String outcomeName = endDefOpt.map(org.kie.server.api.model.definition.NodeDefinition::getName)
                 .filter(n -> !n.isBlank())
+                .or(() -> endInstOpt.map(org.kie.server.api.model.instance.NodeInstance::getName).filter(n -> !n.isBlank()))
                 .orElse(processInstanceCompleted ? "Completed" : "Aborted");
         mongoDbOutputPortItem.replaceFieldValue(
                 itemId, "data." + WORKFLOW_OUTCOME_FIELD, outcomeName, null, null, tenantId, itemCollection, assigneeProfileId
         );
 
+    }
+
+    /**
+     * Cerca nello storico KIE l'End raggiunto. Con processo completato lo storico può non essere
+     * ancora consultabile nell'istante in cui lo stato risulta Completed: si ritenta un numero
+     * limitato di volte. Con processo annullato l'assenza di un End è normale e non si ritenta.
+     * Vale solo per la chiusura in corso: le schede di fine già salvate non vengono riesaminate.
+     */
+    private Optional<org.kie.server.api.model.instance.NodeInstance> findReachedEndNode(Long processInstanceId, String tenantId,
+                                                                                         boolean processInstanceCompleted) {
+        Optional<org.kie.server.api.model.instance.NodeInstance> end =
+                workflowEngineOutputPort.findCompletedEndNodeInstance(processInstanceId, tenantId);
+        if (end.isPresent() || !processInstanceCompleted) {
+            return end;
+        }
+        for (long delay : endNodeLookupRetryDelaysMs) {
+            try {
+                Thread.sleep(delay);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return Optional.empty();
+            }
+            end = workflowEngineOutputPort.findCompletedEndNodeInstance(processInstanceId, tenantId);
+            if (end.isPresent()) {
+                log.info("Istanza {}: End raggiunto disponibile nello storico KIE dopo un nuovo tentativo", processInstanceId);
+                return end;
+            }
+        }
+        return Optional.empty();
+    }
+
+    private static String describeMissingEndPolicy(Long processInstanceId, boolean completed, boolean endFound,
+                                                   String reachedEndUniqueId, SinergiaNode policyNode) {
+        if (completed && !endFound) {
+            return "End raggiunto non trovato nello storico KIE per l'istanza " + processInstanceId;
+        }
+        if (reachedEndUniqueId == null) {
+            return completed ? "End raggiunto senza identificativo BPMN" : "End configurati assenti, senza policy o con policy diverse";
+        }
+        if (policyNode == null) {
+            return "End " + reachedEndUniqueId + " non presente nella configurazione del workflow";
+        }
+        return "End " + reachedEndUniqueId + " configurato senza policy";
     }
 
     /**
@@ -706,13 +763,13 @@ public class SinergiaWorkflowService implements SinergiaWorkflowUseCase {
      *       sarebbe ambigua e non si deduce nulla (accesso negato).</li>
      * </ul>
      */
-    static Optional<SinergiaNode> resolveTerminalPolicyNode(List<SinergiaNode> configuredNodes, boolean completed, NodeDefinition endDefinition) {
+    static Optional<SinergiaNode> resolveTerminalPolicyNode(List<SinergiaNode> configuredNodes, boolean completed, String reachedEndUniqueId) {
         if (configuredNodes == null || configuredNodes.isEmpty()) {
             return Optional.empty();
         }
-        if (endDefinition != null && endDefinition.getUniqueId() != null) {
+        if (reachedEndUniqueId != null && !reachedEndUniqueId.isBlank()) {
             return configuredNodes.stream()
-                    .filter(n -> endDefinition.getUniqueId().equals(n.getUniqueId()))
+                    .filter(n -> reachedEndUniqueId.equals(n.getUniqueId()))
                     .findFirst();
         }
         if (completed) {
