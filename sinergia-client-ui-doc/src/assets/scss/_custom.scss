@@ -2300,3 +2300,24 @@ table.favorite-table th, table.favorite-table td {
     display: none !important;
   }
 }
+
+/* Liste dentro i form (asset e lookup multipli): stessa tipografia degli altri campi,
+   sia in lettura sia in modifica (etichetta 13px grigia, valori 13px scuri). */
+sinergia-form table.sinergia-table {
+  font-size: 13px;
+}
+
+sinergia-form table.sinergia-table th.mat-mdc-header-cell,
+sinergia-form table.sinergia-table th[mat-header-cell] {
+  color: #8491a0;
+  font-size: 13px;
+  font-weight: 400;
+  height: 44px;
+}
+
+sinergia-form table.sinergia-table td.mat-mdc-cell,
+sinergia-form table.sinergia-table td[mat-cell] {
+  color: rgba(0, 0, 0, 0.87);
+  font-size: 13px;
+  font-weight: 400;
+}
