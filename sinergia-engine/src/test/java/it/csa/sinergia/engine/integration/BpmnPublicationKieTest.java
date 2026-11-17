@@ -147,6 +147,106 @@ class BpmnPublicationKieTest {
         }
     }
 
+    /**
+     * Gruppo tecnico aggiunto in pubblicazione: ogni forma di assegnazione nasce Ready, l'utente tecnico KIE la prende
+     * in carico e il processo arriva alla fine passando per rami paralleli, sottoprocesso e gateway esclusivo.
+     * Con un gruppo che l'utente tecnico non possiede, KIE rifiuta il claim e la diagnostica lo riconosce.
+     */
+    @Test
+    void realKieTechnicalGroupLetsTheTechnicalUserDriveEveryTask() throws Exception {
+        KieServicesConfiguration conf = KieServicesFactory.newRestConfiguration(System.getenv("KIE_TEST_URL"),
+                System.getenv("KIE_SERVER_USER"), System.getenv("KIE_SERVER_PASSWORD"));
+        conf.setMarshallingFormat(MarshallingFormat.JSON);
+        conf.setTimeout(120_000);
+        var client = KieServicesFactory.newKieServicesClient(conf);
+        var factory = mock(KieServicesClientFactory.class);
+        when(factory.getClientForTenant(anyString())).thenReturn(client);
+        var adapter = new KieBpmnContainerAdapter(factory);
+        ReflectionTestUtils.setField(adapter, "mavenRepository", System.getProperty("user.home") + "/.m2/repository");
+        String user = System.getenv("KIE_SERVER_USER");
+        String group = System.getenv().getOrDefault("KIE_TECHNICAL_GROUP", "kie-server");
+        var processes = client.getServicesClient(org.kie.server.client.ProcessServicesClient.class);
+        var tasks = client.getServicesClient(org.kie.server.client.UserTaskServicesClient.class);
+
+        String bpmn = new String(getClass().getResourceAsStream("/bpmn/gruppo-tecnico.bpmn2").readAllBytes(), StandardCharsets.UTF_8);
+        var repo = new BpmnPublicationServiceTest.InMemoryRepository();
+        var service = new BpmnPublicationService(repo, adapter, Duration.ofSeconds(150), Duration.ofSeconds(1), group);
+        String key = "kie-group-" + System.currentTimeMillis();
+        var draft = repo.createDraft("tenant_a", key, "Gruppo tecnico", bpmn, List.of(), "admin");
+        draft.setSvg(SVG);
+        var published = service.publish("tenant_a", draft.getId(), "admin");
+        String containerId = published.getContainerId();
+        List<Long> started = new java.util.ArrayList<>();
+        try {
+            assertEquals(Status.PUBLISHED, published.getStatus(), published.getFailureCode() + " " + published.getFailureDetail());
+
+            // gruppi valorizzato + ramo di default; gruppi assente + ramo condizionato.
+            for (var variables : List.<java.util.Map<String, Object>>of(java.util.Map.of("gruppi", "ufficio"),
+                    java.util.Map.of("esito", "NO"))) {
+                long pid = processes.startProcess(containerId, key, variables);
+                started.add(pid);
+                java.util.Map<String, List<String>> owners = new java.util.TreeMap<>();
+                for (int step = 0; step < 20; step++) {
+                    assertTrue(tasks.findTasksByStatusByProcessInstanceId(pid, List.of("Created", "Reserved"), 0, 50).isEmpty(),
+                            "nessun task Created/Reserved: il motore vede solo i Ready");
+                    var ready = tasks.findTasksByStatusByProcessInstanceId(pid, List.of("Ready"), 0, 50);
+                    if (ready.isEmpty()) break;
+                    for (var task : ready) {
+                        var instance = tasks.getTaskInstance(containerId, task.getId(), false, false, true);
+                        owners.put(task.getName(), instance.getPotentialOwners());
+                        tasks.claimTask(containerId, task.getId(), user);
+                        tasks.startTask(containerId, task.getId(), user);
+                        tasks.completeTask(containerId, task.getId(), user, java.util.Map.of());
+                    }
+                }
+                System.out.println("KIE-GROUP " + variables + " -> " + owners);
+                assertEquals(java.util.Set.of("Senza gruppo", "Gruppo di business", "Solo attore", "Gruppo da espressione",
+                        "Gruppo tecnico già presente"), owners.keySet());
+                owners.values().forEach(o -> assertTrue(o.contains(group), o.toString()));
+                assertEquals(1, owners.get("Gruppo tecnico già presente").stream().filter(group::equals).count());
+                assertTrue(owners.get("Gruppo di business").contains("ufficio"));
+                assertTrue(owners.get("Solo attore").contains("mario"));
+                assertEquals(2, processes.getProcessInstance(containerId, pid).getState(), "processo completato");
+                var ends = processes.findNodeInstancesByType(containerId, pid, "END", 0, 100).stream()
+                        .map(org.kie.server.api.model.instance.NodeInstance::getName).toList();
+                assertTrue(ends.contains(variables.containsKey("esito") ? "Rifiutato" : "Approvato"), ends.toString());
+            }
+        } finally {
+            for (Long pid : started) {
+                try { processes.abortProcessInstance(containerId, pid); } catch (RuntimeException ignored) { }
+            }
+            if (containerId != null && adapter.containerExists("tenant_a", containerId)) {
+                adapter.disposeContainer("tenant_a", containerId);
+            }
+        }
+
+        // Gruppo che l'utente tecnico non possiede: task Ready ma claim negato, riconosciuto dalla diagnostica.
+        var denied = new BpmnPublicationService(repo, adapter, Duration.ofSeconds(150), Duration.ofSeconds(1), "gruppo-non-posseduto");
+        var other = repo.createDraft("tenant_a", key + "-neg", "Gruppo non posseduto", bpmn, List.of(), "admin");
+        other.setSvg(SVG);
+        var negative = denied.publish("tenant_a", other.getId(), "admin");
+        String negContainer = negative.getContainerId();
+        Long negPid = null;
+        try {
+            assertEquals(Status.PUBLISHED, negative.getStatus(), negative.getFailureCode() + " " + negative.getFailureDetail());
+            negPid = processes.startProcess(negContainer, key + "-neg");
+            var ready = tasks.findTasksByStatusByProcessInstanceId(negPid, List.of("Ready"), 0, 50);
+            assertEquals(1, ready.size());
+            long taskId = ready.get(0).getId();
+            RuntimeException error = assertThrows(RuntimeException.class, () -> tasks.claimTask(negContainer, taskId, user));
+            System.out.println("KIE-GROUP-DENIED " + error.getMessage());
+            assertTrue((boolean) ReflectionTestUtils.invokeMethod(
+                    it.csa.sinergia.engine.infrastructure.workflow.JbpmWorkflowEngine.class, "isPermissionDenied", error));
+        } finally {
+            if (negPid != null) {
+                try { processes.abortProcessInstance(negContainer, negPid); } catch (RuntimeException ignored) { }
+            }
+            if (negContainer != null && adapter.containerExists("tenant_a", negContainer)) {
+                adapter.disposeContainer("tenant_a", negContainer);
+            }
+        }
+    }
+
     private static int containerCount(BpmnContainerPort port, String id) {
         return port.findContainer("tenant_a", id).isPresent() ? 1 : 0;
     }

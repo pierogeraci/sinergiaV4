@@ -338,6 +338,33 @@ modifica file, configurazione del server o dati.
      processo). Uno script con effetti esterni deve saltarli quando la variabile vale `true`, ad esempio:
      `if (Boolean.TRUE.equals(kcontext.getVariable("sinergiaPublicationTest"))) return;`
 
+### Gruppo tecnico nei task umani
+
+Il motore prende in carico, avvia e completa i task con l'utente tecnico KIE del tenant e cerca solo task
+`Ready`. Per questo, alla pubblicazione, ogni task umano del BPMN (anche nei sottoprocessi) riceve fra i
+gruppi (`GroupId`) il **gruppo tecnico** configurato:
+
+- configurazione `BPMN_TASK_TECHNICAL_GROUP` (chiave `sinergia.engine.config.bpmn.task-technical-group`),
+  predefinito `kie-server`, il ruolo che le installazioni assegnano all'utente tecnico. Un valore con virgole,
+  spazi ai bordi o espressioni `#{...}` blocca l'avvio dell'engine; un valore vuoto disattiva la funzione
+  (avviso nel log);
+- GroupId assente o vuoto: viene creato con il solo gruppo tecnico. GroupId con gruppi o espressioni
+  (`ufficio`, `#{gruppi}`): il gruppo tecnico si aggiunge con la virgola. Già presente: nessuna modifica,
+  quindi i BPMN che contengono già `kie-server` restano identici;
+- l'attore (`ActorId`, potential owner) non viene toccato e non viene mai aggiunto un attore: con un solo
+  attore il task nascerebbe `Reserved` e il motore non lo troverebbe;
+- GroupId mappato da una variabile di processo (associazione con `sourceRef`) non si può estendere in modo
+  sicuro: il task resta com'è e il log della pubblicazione lo elenca. Il valore a runtime deve includere il
+  gruppo tecnico;
+- la modifica riguarda solo la copia del BPMN nel KJAR: la bozza nell'editor non cambia e il KJAR resta
+  deterministico (stessa bozza = stessi byte). L'avviso dell'editor sui task senza attore o gruppo resta,
+  ma è informativo: il task sarà assegnato al solo gruppo tecnico.
+
+Le assegnazioni KIE non decidono chi agisce in Sinergia: visibilità e azioni restano quelle delle policy del
+nodo. Le versioni già pubblicate e le istanze avviate non cambiano: per applicare il gruppo serve pubblicare
+una nuova versione. Se l'utente tecnico non appartiene al gruppo configurato, KIE rifiuta la presa in carico
+(HTTP 403, `does not have permissions`) e il log dell'engine lo indica esplicitamente con il nome del gruppo.
+
 Esiti: qualsiasi errore o il superamento di `BPMN_PUBLICATION_TIMEOUT_SECONDS` (default 180) lascia la versione
 `FAILED` con `failureCode` (`BPMN_INVALID`, `ARTIFACT_INSTALL_FAILED`, `CONTAINER_DEPLOY_FAILED`,
 `CONTAINER_NOT_STARTED`, `PROCESS_NOT_IN_CATALOG`, `PROCESS_IMAGE_MISSING`, `TEST_INSTANCE_FAILED`,

@@ -89,7 +89,7 @@ Un End conclude il processo. Se dopo l’approvazione vuoi consentire altre tran
 9. Esegui Build e distribuisci la versione del progetto su KIE Server. Le voci esatte possono essere “Build & Deploy” o distribuzione tramite il container, secondo la versione dell’interfaccia.
 10. Verifica che il container sia avviato e che esponga il Process ID corretto.
 
-**Due livelli di assegnazione:** la configurazione actor/group del task KIE non sostituisce le ACE Sinergia. Il servizio Sinergia usa anche un utente tecnico KIE per assegnare, avviare e completare i task, e conserva il proprietario applicativo come profilo Sinergia. Configura entrambi i livelli in modo coerente.
+**Due livelli di assegnazione:** la configurazione actor/group del task KIE non sostituisce le ACE Sinergia. Il servizio Sinergia usa anche un utente tecnico KIE per assegnare, avviare e completare i task, e conserva il proprietario applicativo come profilo Sinergia. Configura entrambi i livelli in modo coerente. Per i processi pubblicati dall’editor BPMN dell’Admin, il gruppo tecnico (predefinito `kie-server`) viene aggiunto automaticamente a ogni task umano nella versione pubblicata: non serve scriverlo nel diagramma, ma vale solo per le nuove pubblicazioni.
 
 I parametri passati da una regola al completamento sono output del task. Non basta scrivere `esito` nel codice Java: l’output e il relativo mapping devono esistere nel BPMN, altrimenti il gateway può non ricevere il valore atteso.
 

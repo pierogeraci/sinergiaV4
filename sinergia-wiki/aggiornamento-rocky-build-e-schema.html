@@ -74,6 +74,7 @@ tr,img{break-inside:avoid}.table-wrap{overflow:visible}.table-wrap table{min-wid
 <li><a href="collaudo-ripristino-replit-rocky.html">Procedura di collaudo del trasferimento Replit → Rocky</a></li>
 <li><a href="componenti.html">Componenti e flussi</a></li>
 <li><a href="controllo-endpoint-migrazione.html">Controllo degli endpoint prima di trasferire i database</a></li>
+<li><a href="design-system-eutalia.html">Design system Eutalia Documentale</a></li>
 <li><a href="esportazione-db-rocky-verso-replit.html">Esportare MongoDB e PostgreSQL da Rocky verso Replit</a></li>
 <li><a href="eventi.html">Eventi e integrazioni</a></li>
 <li><a href="file-gridfs.html">File binari e GridFS</a></li>
@@ -94,6 +95,7 @@ tr,img{break-inside:avoid}.table-wrap{overflow:visible}.table-wrap table{min-wid
 <li><a href="persistenza-kie.html">Persistenza delle istanze KIE (Replit)</a></li>
 <li><a href="persistenza.html">Persistenza e ricerca</a></li>
 <li><a href="prova-compatibilita-editor-bpmn.html">Prova di compatibilità dell&#x27;editor BPMN (Fase 0)</a></li>
+<li><a href="recupero-build-rocky-20261108.html">Recupero delle funzionalità della build Rocky dell&#x27;8 novembre 2026</a></li>
 <li><a href="regole-progetto-rest-sinergiasdk.html">Regole REST di Progetto con SinergiaSDK</a></li>
 <li><a href="riferimenti-ricerca-filtri.html">Ricerca dei record collegabili (weakreference)</a></li>
 <li><a href="riparazione-permessi-aggiornamento-rocky.html">Riparazione dei permessi dopo l&#x27;aggiornamento del codice</a></li>
@@ -127,12 +129,13 @@ HTML generato: aggiornare il Markdown e rigenerare entrambi i formati prima di p
 <li><a href="#95-collaudo">9.5 Collaudo</a></li>
 <li><a href="#96-backup-e-aggiornamenti-successivi">9.6 Backup e aggiornamenti successivi</a></li>
 <li><a href="#10-aggiornamento-del-kjar-e-del-container-kie">10. Aggiornamento del KJAR e del container KIE</a></li>
+<li><a href="#11-client-documentale-sinergia-client-doc-e-client-doc-ui">11. Client Documentale (sinergia-client-doc e client-doc-ui)</a></li>
 <li><a href="#limiti">Limiti</a></li></ul></details>
 <article><h1 id="aggiornamento-di-sinergia-su-rocky-build-schema-e-persistenza-kie">Aggiornamento di Sinergia su Rocky: build, schema e persistenza KIE</h1>
 <p>Questa procedura aggiorna un server Rocky già installato con un unico ZIP,
 <code>sinergia-rocky-aggiornamento.zip</code>. Lo ZIP contiene:</p>
 <ul>
-<li>i build dei nove servizi e di Admin UI e Client UI;</li>
+<li>i build dei dieci servizi (compreso <code>sinergia-client-doc</code>) e di Admin UI, Client UI e Client Documentale (<code>client-doc</code>);</li>
 <li>la correzione dello schema PostgreSQL rispetto alla versione installata;</li>
 <li>lo script che esegue backup, correzione, verifica dei dati e sostituzione dei build;</li>
 <li>lo script <code>bin/kie-persistence.py</code>, con driver e schema jBPM, che crea le strutture
@@ -489,6 +492,58 @@ sudo python3 bin/kie-kjar-update.py --instance test --apply --confirm test
 <li>Ordine consigliato: aggiornamento dei build, persistenza KIE (se non attiva), KJAR.</li>
 </ul>
 <p>Questa procedura non è stata eseguita su una VM Rocky.</p>
+<h2 id="11-client-documentale-sinergia-client-doc-e-client-doc-ui">11. Client Documentale (sinergia-client-doc e client-doc-ui)</h2>
+<p>Il Client Documentale è composto da due servizi, affiancati al Client standard:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Servizio</th>
+<th>Porta (offset 0)</th>
+<th>Funzione</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sinergia-client-doc</code></td>
+<td>8086</td>
+<td>BFF Documentale (stesso database e chiavi JWT di <code>sinergia-client</code>)</td>
+</tr>
+<tr>
+<td><code>client-doc-ui</code></td>
+<td>5000</td>
+<td>UI Documentale</td>
+</tr>
+<tr>
+<td><code>client-ui</code></td>
+<td>5001</td>
+<td>UI del Client standard (spostata dalla 5000)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Le porte seguono l'offset dell'istanza. Entrambi sono gestiti da <code>manage.py</code>
+come tutti gli altri servizi (<code>start|stop|restart|status|logs|doctor</code>, nome servizio
+<code>sinergia-client-doc</code> o <code>client-doc-ui</code>).</p>
+<p><strong>Installazioni nuove</strong> (<code>install.py</code>): li creano già. <strong>Istanze esistenti</strong>:
+l'aggiornamento dei build (sezione 4) sostituisce jar e UI Documentale in <code>release/</code> ma,
+finché non esistono le unità systemd, li salta senza errori. Per crearli, una sola volta,
+dopo l'aggiornamento:</p>
+<pre><code class="language-bash">sudo python3 bin/install-client-doc.py --instance test --preflight
+sudo python3 bin/install-client-doc.py --instance test --apply --confirm test
+</code></pre>
+<p>Lo script copia ambiente e unità da quelli di <code>sinergia-client</code> e <code>client-ui</code> (nessuna
+nuova credenziale), imposta <code>environment.json</code> della UI (tenant, <code>AUTH_MODE=local</code>),
+aggiunge le porte a <code>instance.json</code> e le unità al target, avvia solo i due servizi nuovi e
+attende l'apertura delle porte. Se sono già installati non fa nulla. Non modifica database,
+KIE, Client, Admin, SELinux, firewall: le porte delle UI (5000 e 5001) vanno aperte nel firewall
+solo se serve l'accesso dalla LAN. Sulle istanze esistenti lo script sposta <code>client-ui</code>
+dalla 5000 alla 5001 (file ambiente, CORS di <code>sinergia-client</code>, <code>instance.json</code>) e lo riavvia:
+il Client standard cambia indirizzo, quindi avvisare gli utenti.</p>
+<p>Dopo l'installazione, gli aggiornamenti successivi (sezione 4) fermano, sostituiscono e
+riavviano anche i due servizi Documentale, se erano attivi. Il rollback del codice li include.
+Il Documentale non richiede correzioni di schema proprie.</p>
+<p>Collaudo: <code>sudo python3 bin/manage.py --instance test doctor</code> mostra i due servizi;
+aprire <code>http://SERVER:5000/</code> e accedere con un utente Sinergia.</p>
+<p>Non eseguito su una VM Rocky.</p>
 <h2 id="limiti">Limiti</h2>
 <ul>
 <li>Il backup automatico dei dati non ripristina KIE e Business Central (vedi 9.6).</li>

@@ -34,6 +34,10 @@ public class JbpmWorkflowEngine implements WorkflowEngineOutputPort {
     @Value("${sinergia.engine.config.bpmn.kie-query-page-size}")
     private Integer pageSize;
 
+    /** Gruppo tecnico aggiunto ai task umani in pubblicazione: citato nella diagnostica dei rifiuti KIE. */
+    @Value("${sinergia.engine.config.bpmn.task-technical-group:}")
+    private String technicalGroup;
+
     private final KieServicesClientFactory kieServicesClientFactory;
     private final ProcessDefinitionModelToJbpmProcessDefinition processDefinitionMapper;
 
@@ -137,6 +141,31 @@ public class JbpmWorkflowEngine implements WorkflowEngineOutputPort {
             throw new TechnicalException("Failed to retrive the in progress task list on process instance with id = " + processInstanceId + " caused by " + ex.getMessage(),TECHNICAL_ERROR_FAILED_RETRIVE_INPROGRESS_TASK_ERROR_CODE, ex);
         }
     }
+    /**
+     * KIE rifiuta le operazioni sul task (403, "does not have permissions") quando l'utente tecnico del tenant non è
+     * potential owner: di norma perché non possiede il gruppo tecnico aggiunto in pubblicazione, o perché il processo
+     * è stato pubblicato prima dell'aggiunta automatica e il task ha solo gruppi di business.
+     */
+    void logIfTechnicalGroupDenied(String operation, String containerId, Long taskId, Exception e) {
+        if (!isPermissionDenied(e)) return;
+        log.error("KIE ha negato '{}' sul task {} del container {} all'utente tecnico del tenant: l'utente KIE deve "
+                        + "possedere il gruppo tecnico '{}' (sinergia.engine.config.bpmn.task-technical-group) e il "
+                        + "processo deve essere stato pubblicato con l'aggiunta automatica del gruppo",
+                operation, taskId, containerId, StringUtils.isBlank(technicalGroup) ? "<non configurato>" : technicalGroup);
+    }
+
+    static boolean isPermissionDenied(Throwable e) {
+        for (Throwable t = e; t != null; t = t.getCause() == t ? null : t.getCause()) {
+            String message = t.getMessage();
+            if (message != null && (message.contains("does not have permissions")
+                    || message.contains("PermissionDeniedException") || message.contains("Error code: 403"))) {
+                return true;
+            }
+            if (t.getClass().getSimpleName().equals("PermissionDeniedException")) return true;
+        }
+        return false;
+    }
+
     @Override
     public String assignTask(String containerId, Long taskId, String userId, String tenantId) {
         try{
@@ -144,6 +173,7 @@ public class JbpmWorkflowEngine implements WorkflowEngineOutputPort {
             UserTaskServicesClient userTaskServicesClient = kieServicesClient.getServicesClient(UserTaskServicesClient.class);
             userTaskServicesClient.claimTask(containerId, taskId, userId);
         }catch (Exception e){
+            logIfTechnicalGroupDenied("Claim", containerId, taskId, e);
             log.error("Failed to assignTask instance caused by {}", e.getMessage(), e);
             throw new TechnicalException("Failed to assignTask instance caused by : " + e.getMessage(), TECHNICAL_ERROR_FAILED_ASSIGN_TASK_ERROR_CODE, e);
         }
@@ -158,6 +188,7 @@ public class JbpmWorkflowEngine implements WorkflowEngineOutputPort {
             UserTaskServicesClient userTaskServicesClient = kieServicesClient.getServicesClient(UserTaskServicesClient.class);
             userTaskServicesClient.startTask(containerId, taskId, userId);
         }catch (Exception e){
+            logIfTechnicalGroupDenied("Start", containerId, taskId, e);
             log.error("Failed to startTask instance caused by {}", e.getMessage(), e);
             throw new TechnicalException("Failed to startTask instance caused by : " + e.getMessage(), TECHNICAL_ERROR_FAILED_START_TASK_ERROR_CODE,e);
         }
@@ -173,6 +204,7 @@ public class JbpmWorkflowEngine implements WorkflowEngineOutputPort {
             UserTaskServicesClient userTaskServicesClient = kieServicesClient.getServicesClient(UserTaskServicesClient.class);
             userTaskServicesClient.completeTask(containerId, taskId, userId, params);
         }catch (Exception e){
+            logIfTechnicalGroupDenied("Complete", containerId, taskId, e);
             log.error("Failed to completeTask instance caused by {}", e.getMessage(), e);
             throw new TechnicalException("Failed to completeTask instance caused by : " + e.getMessage(), TECHNICAL_ERROR_FAILED_COMPLETE_TASK_ERROR_CODE,e);
         }

@@ -47,10 +47,17 @@ public final class BpmnKjarBuilder {
             String packageName,
             byte[] jarBytes,
             String pomXml,
-            List<Issue> validationIssues) {
+            List<Issue> validationIssues,
+            List<String> technicalGroupSkippedTaskIds) {
         public BuildResult {
             jarBytes = jarBytes.clone();
             validationIssues = List.copyOf(validationIssues);
+            technicalGroupSkippedTaskIds = List.copyOf(technicalGroupSkippedTaskIds);
+        }
+
+        public BuildResult(String groupId, String artifactId, String version, String processId, String packageName,
+                           byte[] jarBytes, String pomXml, List<Issue> validationIssues) {
+            this(groupId, artifactId, version, processId, packageName, jarBytes, pomXml, validationIssues, List.of());
         }
 
         @Override
@@ -102,6 +109,21 @@ public final class BpmnKjarBuilder {
                     + "  </work-item-handlers>\n"
                     + "</deployment-descriptor>\n";
 
+    /** Gruppo tecnico aggiunto al GroupId dei task umani del KJAR; null = BPMN dei task invariato. */
+    private final String technicalGroup;
+
+    public BpmnKjarBuilder() {
+        this(null);
+    }
+
+    /**
+     * @param technicalGroup gruppo garantito nel GroupId di ogni task umano della copia inserita nel KJAR
+     *                       (vedi {@link BpmnTechnicalGroupAssigner}); null per non modificare i task
+     */
+    public BpmnKjarBuilder(String technicalGroup) {
+        this.technicalGroup = technicalGroup == null ? null : BpmnTechnicalGroupAssigner.requireValidGroup(technicalGroup);
+    }
+
     public BuildResult build(String bpmnText, String svgText, String groupId, String artifactId, String version) {
         return build(bpmnText, svgText, groupId, artifactId, version, null);
     }
@@ -131,6 +153,13 @@ public final class BpmnKjarBuilder {
                 "groupId=" + groupId + "\nartifactId=" + artifactId + "\nversion=" + version + "\n");
         // Con il listener (tenant) i Business rule task diventano work item eseguiti dal server.
         String kjarBpmn = tenantId != null ? BpmnGatewayNormalizer.convertBusinessRuleTasks(normalized.bpmn()) : normalized.bpmn();
+        List<String> groupSkipped = List.of();
+        if (technicalGroup != null) {
+            // Solo la copia nel KJAR: la bozza salvata resta quella dell'editor.
+            BpmnTechnicalGroupAssigner.Result assigned = BpmnTechnicalGroupAssigner.apply(kjarBpmn, technicalGroup);
+            kjarBpmn = assigned.bpmn();
+            groupSkipped = assigned.skippedTaskIds();
+        }
         put(entries, packageFolder + fileStem + ".bpmn2", kjarBpmn);
         put(entries, packageFolder + process.id() + "-svg.svg", svgText);
         if (!BpmnElementPolicy.checkPackageEntries(entries.keySet()).isEmpty()) {
@@ -147,7 +176,7 @@ public final class BpmnKjarBuilder {
             entries.put(RULE_HANDLER_ENTRY, loadHookClass(RULE_HANDLER_RESOURCE));
         }
         return new BuildResult(groupId, artifactId, version, process.id(), process.packageName(),
-                zip(entries), pomXml, normalized.issues());
+                zip(entries), pomXml, normalized.issues(), groupSkipped);
     }
 
     private static byte[] loadHookClass(String resource) {

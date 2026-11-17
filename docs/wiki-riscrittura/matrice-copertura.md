@@ -56,6 +56,9 @@ generata dagli stessi Markdown; sincronizzazione controllata dal verificatore.
   - [Mapper come confine](../../sinergia-wiki/architettura.md#mapper-come-confine)
   - [Stack e responsabilità](../../sinergia-wiki/architettura.md#stack-e-responsabilità)
   - [Sviluppo e test](../../sinergia-wiki/sviluppo-test.md#sviluppo-e-test)
+  - [Conteggi esatti della ricerca: correttezza e prestazioni](../../sinergia-wiki/sviluppo-test.md#conteggi-esatti-della-ricerca-correttezza-e-prestazioni)
+  - [Collaudo Mongo e riproduzione della misura](../../sinergia-wiki/sviluppo-test.md#collaudo-mongo-e-riproduzione-della-misura)
+  - [Matrice delle regressioni conteggio/lista](../../sinergia-wiki/sviluppo-test.md#matrice-delle-regressioni-conteggiolista)
   - [Regressione dei riferimenti nel Client](../../sinergia-wiki/sviluppo-test.md#regressione-dei-riferimenti-nel-client)
   - [Prerequisiti e matrice](../../sinergia-wiki/sviluppo-test.md#prerequisiti-e-matrice)
   - [Variabili dell'ambiente](../../sinergia-wiki/sviluppo-test.md#variabili-dellambiente)
@@ -203,6 +206,9 @@ generata dagli stessi Markdown; sincronizzazione controllata dal verificatore.
 - Contenuto unico / accorpamento / incongruenza: Estensione REST, port esterno, sostituzione adapter, primitive Mongo e confini GridFS.
 - Sezioni destinazione navigabili:
   - [Sviluppo e test](../../sinergia-wiki/sviluppo-test.md#sviluppo-e-test)
+  - [Conteggi esatti della ricerca: correttezza e prestazioni](../../sinergia-wiki/sviluppo-test.md#conteggi-esatti-della-ricerca-correttezza-e-prestazioni)
+  - [Collaudo Mongo e riproduzione della misura](../../sinergia-wiki/sviluppo-test.md#collaudo-mongo-e-riproduzione-della-misura)
+  - [Matrice delle regressioni conteggio/lista](../../sinergia-wiki/sviluppo-test.md#matrice-delle-regressioni-conteggiolista)
   - [Regressione dei riferimenti nel Client](../../sinergia-wiki/sviluppo-test.md#regressione-dei-riferimenti-nel-client)
   - [Prerequisiti e matrice](../../sinergia-wiki/sviluppo-test.md#prerequisiti-e-matrice)
   - [Variabili dell'ambiente](../../sinergia-wiki/sviluppo-test.md#variabili-dellambiente)
@@ -335,6 +341,9 @@ generata dagli stessi Markdown; sincronizzazione controllata dal verificatore.
 - Contenuto unico / accorpamento / incongruenza: Eccezioni, codici, i18n, status HTTP e payload; aggiunta validazione Item attuale.
 - Sezioni destinazione navigabili:
   - [Sviluppo e test](../../sinergia-wiki/sviluppo-test.md#sviluppo-e-test)
+  - [Conteggi esatti della ricerca: correttezza e prestazioni](../../sinergia-wiki/sviluppo-test.md#conteggi-esatti-della-ricerca-correttezza-e-prestazioni)
+  - [Collaudo Mongo e riproduzione della misura](../../sinergia-wiki/sviluppo-test.md#collaudo-mongo-e-riproduzione-della-misura)
+  - [Matrice delle regressioni conteggio/lista](../../sinergia-wiki/sviluppo-test.md#matrice-delle-regressioni-conteggiolista)
   - [Regressione dei riferimenti nel Client](../../sinergia-wiki/sviluppo-test.md#regressione-dei-riferimenti-nel-client)
   - [Prerequisiti e matrice](../../sinergia-wiki/sviluppo-test.md#prerequisiti-e-matrice)
   - [Variabili dell'ambiente](../../sinergia-wiki/sviluppo-test.md#variabili-dellambiente)
@@ -517,6 +526,9 @@ generata dagli stessi Markdown; sincronizzazione controllata dal verificatore.
 - Contenuto unico / accorpamento / incongruenza: Tre basi container, RS/PRIMARY, realm/stub, copertura richiesta e test reali; niente test inventati.
 - Sezioni destinazione navigabili:
   - [Sviluppo e test](../../sinergia-wiki/sviluppo-test.md#sviluppo-e-test)
+  - [Conteggi esatti della ricerca: correttezza e prestazioni](../../sinergia-wiki/sviluppo-test.md#conteggi-esatti-della-ricerca-correttezza-e-prestazioni)
+  - [Collaudo Mongo e riproduzione della misura](../../sinergia-wiki/sviluppo-test.md#collaudo-mongo-e-riproduzione-della-misura)
+  - [Matrice delle regressioni conteggio/lista](../../sinergia-wiki/sviluppo-test.md#matrice-delle-regressioni-conteggiolista)
   - [Regressione dei riferimenti nel Client](../../sinergia-wiki/sviluppo-test.md#regressione-dei-riferimenti-nel-client)
   - [Prerequisiti e matrice](../../sinergia-wiki/sviluppo-test.md#prerequisiti-e-matrice)
   - [Variabili dell'ambiente](../../sinergia-wiki/sviluppo-test.md#variabili-dellambiente)
@@ -854,6 +866,9 @@ generata dagli stessi Markdown; sincronizzazione controllata dal verificatore.
 - Contenuto unico / accorpamento / incongruenza: Mapper bidirezionali, DTO/documenti, validazione sintattica/semantica, mutabilità e audit.
 - Sezioni destinazione navigabili:
   - [Sviluppo e test](../../sinergia-wiki/sviluppo-test.md#sviluppo-e-test)
+  - [Conteggi esatti della ricerca: correttezza e prestazioni](../../sinergia-wiki/sviluppo-test.md#conteggi-esatti-della-ricerca-correttezza-e-prestazioni)
+  - [Collaudo Mongo e riproduzione della misura](../../sinergia-wiki/sviluppo-test.md#collaudo-mongo-e-riproduzione-della-misura)
+  - [Matrice delle regressioni conteggio/lista](../../sinergia-wiki/sviluppo-test.md#matrice-delle-regressioni-conteggiolista)
   - [Regressione dei riferimenti nel Client](../../sinergia-wiki/sviluppo-test.md#regressione-dei-riferimenti-nel-client)
   - [Prerequisiti e matrice](../../sinergia-wiki/sviluppo-test.md#prerequisiti-e-matrice)
   - [Variabili dell'ambiente](../../sinergia-wiki/sviluppo-test.md#variabili-dellambiente)
@@ -896,6 +911,9 @@ generata dagli stessi Markdown; sincronizzazione controllata dal verificatore.
 - Contenuto unico / accorpamento / incongruenza: Layer, TxFacade, transazioni e eccezioni; linee guida vs dipendenze effettive.
 - Sezioni destinazione navigabili:
   - [Sviluppo e test](../../sinergia-wiki/sviluppo-test.md#sviluppo-e-test)
+  - [Conteggi esatti della ricerca: correttezza e prestazioni](../../sinergia-wiki/sviluppo-test.md#conteggi-esatti-della-ricerca-correttezza-e-prestazioni)
+  - [Collaudo Mongo e riproduzione della misura](../../sinergia-wiki/sviluppo-test.md#collaudo-mongo-e-riproduzione-della-misura)
+  - [Matrice delle regressioni conteggio/lista](../../sinergia-wiki/sviluppo-test.md#matrice-delle-regressioni-conteggiolista)
   - [Regressione dei riferimenti nel Client](../../sinergia-wiki/sviluppo-test.md#regressione-dei-riferimenti-nel-client)
   - [Prerequisiti e matrice](../../sinergia-wiki/sviluppo-test.md#prerequisiti-e-matrice)
   - [Variabili dell'ambiente](../../sinergia-wiki/sviluppo-test.md#variabili-dellambiente)
@@ -1643,6 +1661,9 @@ generata dagli stessi Markdown; sincronizzazione controllata dal verificatore.
 - Contenuto unico / accorpamento / incongruenza: Input/output port, orchestrazione, mapper e facades; package canonico.
 - Sezioni destinazione navigabili:
   - [Sviluppo e test](../../sinergia-wiki/sviluppo-test.md#sviluppo-e-test)
+  - [Conteggi esatti della ricerca: correttezza e prestazioni](../../sinergia-wiki/sviluppo-test.md#conteggi-esatti-della-ricerca-correttezza-e-prestazioni)
+  - [Collaudo Mongo e riproduzione della misura](../../sinergia-wiki/sviluppo-test.md#collaudo-mongo-e-riproduzione-della-misura)
+  - [Matrice delle regressioni conteggio/lista](../../sinergia-wiki/sviluppo-test.md#matrice-delle-regressioni-conteggiolista)
   - [Regressione dei riferimenti nel Client](../../sinergia-wiki/sviluppo-test.md#regressione-dei-riferimenti-nel-client)
   - [Prerequisiti e matrice](../../sinergia-wiki/sviluppo-test.md#prerequisiti-e-matrice)
   - [Variabili dell'ambiente](../../sinergia-wiki/sviluppo-test.md#variabili-dellambiente)
@@ -1676,6 +1697,9 @@ generata dagli stessi Markdown; sincronizzazione controllata dal verificatore.
 - Contenuto unico / accorpamento / incongruenza: Composition root, bean, adapter e configurazione.
 - Sezioni destinazione navigabili:
   - [Sviluppo e test](../../sinergia-wiki/sviluppo-test.md#sviluppo-e-test)
+  - [Conteggi esatti della ricerca: correttezza e prestazioni](../../sinergia-wiki/sviluppo-test.md#conteggi-esatti-della-ricerca-correttezza-e-prestazioni)
+  - [Collaudo Mongo e riproduzione della misura](../../sinergia-wiki/sviluppo-test.md#collaudo-mongo-e-riproduzione-della-misura)
+  - [Matrice delle regressioni conteggio/lista](../../sinergia-wiki/sviluppo-test.md#matrice-delle-regressioni-conteggiolista)
   - [Regressione dei riferimenti nel Client](../../sinergia-wiki/sviluppo-test.md#regressione-dei-riferimenti-nel-client)
   - [Prerequisiti e matrice](../../sinergia-wiki/sviluppo-test.md#prerequisiti-e-matrice)
   - [Variabili dell'ambiente](../../sinergia-wiki/sviluppo-test.md#variabili-dellambiente)
@@ -1708,6 +1732,9 @@ generata dagli stessi Markdown; sincronizzazione controllata dal verificatore.
 - Contenuto unico / accorpamento / incongruenza: Entità/value object, servizi, eventi/eccezioni; purezza come obiettivo.
 - Sezioni destinazione navigabili:
   - [Sviluppo e test](../../sinergia-wiki/sviluppo-test.md#sviluppo-e-test)
+  - [Conteggi esatti della ricerca: correttezza e prestazioni](../../sinergia-wiki/sviluppo-test.md#conteggi-esatti-della-ricerca-correttezza-e-prestazioni)
+  - [Collaudo Mongo e riproduzione della misura](../../sinergia-wiki/sviluppo-test.md#collaudo-mongo-e-riproduzione-della-misura)
+  - [Matrice delle regressioni conteggio/lista](../../sinergia-wiki/sviluppo-test.md#matrice-delle-regressioni-conteggiolista)
   - [Regressione dei riferimenti nel Client](../../sinergia-wiki/sviluppo-test.md#regressione-dei-riferimenti-nel-client)
   - [Prerequisiti e matrice](../../sinergia-wiki/sviluppo-test.md#prerequisiti-e-matrice)
   - [Variabili dell'ambiente](../../sinergia-wiki/sviluppo-test.md#variabili-dellambiente)
@@ -1755,6 +1782,9 @@ generata dagli stessi Markdown; sincronizzazione controllata dal verificatore.
 - Contenuto unico / accorpamento / incongruenza: REST/persistence/IDM/workflow/Janino/events e mapper.
 - Sezioni destinazione navigabili:
   - [Sviluppo e test](../../sinergia-wiki/sviluppo-test.md#sviluppo-e-test)
+  - [Conteggi esatti della ricerca: correttezza e prestazioni](../../sinergia-wiki/sviluppo-test.md#conteggi-esatti-della-ricerca-correttezza-e-prestazioni)
+  - [Collaudo Mongo e riproduzione della misura](../../sinergia-wiki/sviluppo-test.md#collaudo-mongo-e-riproduzione-della-misura)
+  - [Matrice delle regressioni conteggio/lista](../../sinergia-wiki/sviluppo-test.md#matrice-delle-regressioni-conteggiolista)
   - [Regressione dei riferimenti nel Client](../../sinergia-wiki/sviluppo-test.md#regressione-dei-riferimenti-nel-client)
   - [Prerequisiti e matrice](../../sinergia-wiki/sviluppo-test.md#prerequisiti-e-matrice)
   - [Variabili dell'ambiente](../../sinergia-wiki/sviluppo-test.md#variabili-dellambiente)
@@ -1824,6 +1854,9 @@ generata dagli stessi Markdown; sincronizzazione controllata dal verificatore.
   - [Mapper come confine](../../sinergia-wiki/architettura.md#mapper-come-confine)
   - [Stack e responsabilità](../../sinergia-wiki/architettura.md#stack-e-responsabilità)
   - [Sviluppo e test](../../sinergia-wiki/sviluppo-test.md#sviluppo-e-test)
+  - [Conteggi esatti della ricerca: correttezza e prestazioni](../../sinergia-wiki/sviluppo-test.md#conteggi-esatti-della-ricerca-correttezza-e-prestazioni)
+  - [Collaudo Mongo e riproduzione della misura](../../sinergia-wiki/sviluppo-test.md#collaudo-mongo-e-riproduzione-della-misura)
+  - [Matrice delle regressioni conteggio/lista](../../sinergia-wiki/sviluppo-test.md#matrice-delle-regressioni-conteggiolista)
   - [Regressione dei riferimenti nel Client](../../sinergia-wiki/sviluppo-test.md#regressione-dei-riferimenti-nel-client)
   - [Prerequisiti e matrice](../../sinergia-wiki/sviluppo-test.md#prerequisiti-e-matrice)
   - [Variabili dell'ambiente](../../sinergia-wiki/sviluppo-test.md#variabili-dellambiente)
@@ -1874,6 +1907,9 @@ generata dagli stessi Markdown; sincronizzazione controllata dal verificatore.
   - [Mapper come confine](../../sinergia-wiki/architettura.md#mapper-come-confine)
   - [Stack e responsabilità](../../sinergia-wiki/architettura.md#stack-e-responsabilità)
   - [Sviluppo e test](../../sinergia-wiki/sviluppo-test.md#sviluppo-e-test)
+  - [Conteggi esatti della ricerca: correttezza e prestazioni](../../sinergia-wiki/sviluppo-test.md#conteggi-esatti-della-ricerca-correttezza-e-prestazioni)
+  - [Collaudo Mongo e riproduzione della misura](../../sinergia-wiki/sviluppo-test.md#collaudo-mongo-e-riproduzione-della-misura)
+  - [Matrice delle regressioni conteggio/lista](../../sinergia-wiki/sviluppo-test.md#matrice-delle-regressioni-conteggiolista)
   - [Regressione dei riferimenti nel Client](../../sinergia-wiki/sviluppo-test.md#regressione-dei-riferimenti-nel-client)
   - [Prerequisiti e matrice](../../sinergia-wiki/sviluppo-test.md#prerequisiti-e-matrice)
   - [Variabili dell'ambiente](../../sinergia-wiki/sviluppo-test.md#variabili-dellambiente)
@@ -1946,6 +1982,9 @@ generata dagli stessi Markdown; sincronizzazione controllata dal verificatore.
   - [Mapper come confine](../../sinergia-wiki/architettura.md#mapper-come-confine)
   - [Stack e responsabilità](../../sinergia-wiki/architettura.md#stack-e-responsabilità)
   - [Sviluppo e test](../../sinergia-wiki/sviluppo-test.md#sviluppo-e-test)
+  - [Conteggi esatti della ricerca: correttezza e prestazioni](../../sinergia-wiki/sviluppo-test.md#conteggi-esatti-della-ricerca-correttezza-e-prestazioni)
+  - [Collaudo Mongo e riproduzione della misura](../../sinergia-wiki/sviluppo-test.md#collaudo-mongo-e-riproduzione-della-misura)
+  - [Matrice delle regressioni conteggio/lista](../../sinergia-wiki/sviluppo-test.md#matrice-delle-regressioni-conteggiolista)
   - [Regressione dei riferimenti nel Client](../../sinergia-wiki/sviluppo-test.md#regressione-dei-riferimenti-nel-client)
   - [Prerequisiti e matrice](../../sinergia-wiki/sviluppo-test.md#prerequisiti-e-matrice)
   - [Variabili dell'ambiente](../../sinergia-wiki/sviluppo-test.md#variabili-dellambiente)

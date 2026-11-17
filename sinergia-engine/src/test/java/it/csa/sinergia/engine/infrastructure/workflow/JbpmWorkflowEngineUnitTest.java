@@ -55,4 +55,13 @@ class JbpmWorkflowEngineUnitTest {
                 engine.getReadyTasks(randomId, 1, "tenant-id")
         );
     }
+
+    @Test
+    void permissionDeniedFromKieIsRecognisedForTheTechnicalGroupDiagnostic() {
+        org.junit.jupiter.api.Assertions.assertTrue(JbpmWorkflowEngine.isPermissionDenied(new RuntimeException(
+                "Error code: 403, message: User '[UserImpl:'sinergia']' does not have permissions to execute operation 'Claim' on task id 7")));
+        org.junit.jupiter.api.Assertions.assertTrue(JbpmWorkflowEngine.isPermissionDenied(
+                new RuntimeException("wrapper", new IllegalStateException("org.kie.internal.task.exception.PermissionDeniedException"))));
+        org.junit.jupiter.api.Assertions.assertFalse(JbpmWorkflowEngine.isPermissionDenied(new RuntimeException("Connection refused")));
+    }
 }

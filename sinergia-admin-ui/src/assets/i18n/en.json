@@ -1156,7 +1156,7 @@
       "UNSUPPORTED_EVENT_DEFINITION": "Event definition «{{type}}» is not supported",
       "UNSUPPORTED_LOOP": "Loop «{{type}}» is not supported",
       "UNSUPPORTED_PACKAGE_FILE": "The package contains a disallowed file: {{file}}",
-      "USER_TASK_WITHOUT_ACTOR_GROUP": "User task {{name}} has no actor or group assigned",
+      "USER_TASK_WITHOUT_ACTOR_GROUP": "User task {{name}} has no actor or group: on publication it will be assigned only to the technical group",
       "SUBPROCESS_WITHOUT_OUTGOING_FLOW": "Sub-process {{name}} has no outgoing flow",
       "GATEWAY_DEFAULT_NOT_OUTGOING": "Default flow {{flow}} does not leave the gateway",
       "GATEWAY_DEFAULT_MISMATCH": "Inconsistent default flow: {{default}} / {{dg}}",

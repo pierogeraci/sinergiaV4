@@ -105,6 +105,9 @@ public final class BpmnElementPolicy {
                 return true;
             }
         }
+        if (hasAssignedInput(userTask, Set.of("ActorId", BpmnTechnicalGroupAssigner.GROUP_INPUT))) {
+            return true;
+        }
         var attributes = userTask.getAttributes();
         for (int i = 0; i < attributes.getLength(); i++) {
             Node attribute = attributes.item(i);
@@ -113,6 +116,44 @@ public final class BpmnElementPolicy {
                     && !attribute.getNodeValue().isBlank()) {
                 return true;
             }
+        }
+        return false;
+    }
+
+    /**
+     * Forma dell'editor: ActorId/GroupId come dataInput del task, valorizzati da un'assegnazione non vuota
+     * o da una variabile di processo.
+     */
+    private static boolean hasAssignedInput(Element userTask, Set<String> inputNames) {
+        Set<String> inputIds = new java.util.HashSet<>();
+        NodeList inputs = userTask.getElementsByTagNameNS(BpmnGatewayNormalizer.BPMN_NS, "dataInput");
+        for (int i = 0; i < inputs.getLength(); i++) {
+            Element input = (Element) inputs.item(i);
+            if (input.getParentNode().getParentNode() == userTask && inputNames.contains(input.getAttribute("name"))) {
+                inputIds.add(input.getAttribute("id"));
+            }
+        }
+        if (inputIds.isEmpty()) return false;
+        for (Node child = userTask.getFirstChild(); child != null; child = child.getNextSibling()) {
+            if (!(child instanceof Element association)
+                    || !BpmnGatewayNormalizer.BPMN_NS.equals(association.getNamespaceURI())
+                    || !"dataInputAssociation".equals(association.getLocalName())) continue;
+            String target = null;
+            boolean valued = false;
+            for (Node part = association.getFirstChild(); part != null; part = part.getNextSibling()) {
+                if (!(part instanceof Element e) || !BpmnGatewayNormalizer.BPMN_NS.equals(e.getNamespaceURI())) continue;
+                switch (e.getLocalName()) {
+                    case "targetRef" -> target = e.getTextContent().trim();
+                    case "sourceRef", "transformation" -> valued |= !e.getTextContent().isBlank();
+                    case "assignment" -> {
+                        NodeList from = e.getElementsByTagNameNS(BpmnGatewayNormalizer.BPMN_NS, "from");
+                        valued |= from.getLength() > 0 && !from.item(0).getTextContent().isBlank();
+                    }
+                    default -> {
+                    }
+                }
+            }
+            if (valued && inputIds.contains(target)) return true;
         }
         return false;
     }

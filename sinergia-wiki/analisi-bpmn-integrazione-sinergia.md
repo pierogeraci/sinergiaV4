@@ -189,7 +189,9 @@ una regola Java Janino). Fonte: [Manuale workflow](manuale-workflow-sinergia.md)
 * **[Codice]** Attori e gruppi scritti nello User task del BPMN non decidono
   chi può agire in Sinergia: il task viene preso in carico in KIE da un utente
   tecnico e l'accesso è deciso dalla policy del nodo. In pubblicazione un User
-  task senza attore o gruppo dà solo un avviso.
+  task senza attore o gruppo dà solo un avviso; la copia nel KJAR riceve
+  comunque il gruppo tecnico (predefinito `kie-server`), vedi
+  [Gruppo tecnico nei task umani](prova-compatibilita-editor-bpmn.md#gruppo-tecnico-nei-task-umani).
 
 ### 3.3 Pacchetto pubblicato
 

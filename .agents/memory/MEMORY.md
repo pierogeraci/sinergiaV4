@@ -149,5 +149,5 @@
 - [Campo per Apri](entity-open-field-choice.md) — scelta unica validata dal server; rinomina la porta, eliminazione bloccata; copiata solo alla creazione da base.
 - [Relazioni workflow su versioni ritirate](workflow-relation-retired-entity.md) — una relazione verso sole versioni chiuse bloccava la creazione di workflow; ignorarla, staccarla all'eliminazione.
 - [Identità End raggiunto KIE](kie-end-node-identity.md) — nodeId storico = uniqueId BPMN (non id Long); End spesso senza nome; schede di fine vecchie mai rielaborate.
-- [Gruppo kie-server nei task](kie-task-group-requirement.md) — senza gruppo il task resta Created; aggiungere il gruppo tecnico in pubblicazione, mai un ActorId (task Reserved).
+- [Gruppo kie-server nei task](kie-task-group-requirement.md) — la pubblicazione aggiunge il gruppo tecnico (mai un ActorId); GroupId da variabile escluso, versioni vecchie invariate.
 - [Copia entità per collaudo e2e](e2e-entity-copy-relations.md) — clone solo Mongo insufficiente: servono collezioni relazionali, cleanup + DELETE sync, restart engine senza waitForPort.

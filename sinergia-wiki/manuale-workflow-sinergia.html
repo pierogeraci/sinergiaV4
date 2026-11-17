@@ -74,6 +74,7 @@ tr,img{break-inside:avoid}.table-wrap{overflow:visible}.table-wrap table{min-wid
 <li><a href="collaudo-ripristino-replit-rocky.html">Procedura di collaudo del trasferimento Replit → Rocky</a></li>
 <li><a href="componenti.html">Componenti e flussi</a></li>
 <li><a href="controllo-endpoint-migrazione.html">Controllo degli endpoint prima di trasferire i database</a></li>
+<li><a href="design-system-eutalia.html">Design system Eutalia Documentale</a></li>
 <li><a href="esportazione-db-rocky-verso-replit.html">Esportare MongoDB e PostgreSQL da Rocky verso Replit</a></li>
 <li><a href="eventi.html">Eventi e integrazioni</a></li>
 <li><a href="file-gridfs.html">File binari e GridFS</a></li>
@@ -94,6 +95,7 @@ tr,img{break-inside:avoid}.table-wrap{overflow:visible}.table-wrap table{min-wid
 <li><a href="persistenza-kie.html">Persistenza delle istanze KIE (Replit)</a></li>
 <li><a href="persistenza.html">Persistenza e ricerca</a></li>
 <li><a href="prova-compatibilita-editor-bpmn.html">Prova di compatibilità dell&#x27;editor BPMN (Fase 0)</a></li>
+<li><a href="recupero-build-rocky-20261108.html">Recupero delle funzionalità della build Rocky dell&#x27;8 novembre 2026</a></li>
 <li><a href="regole-progetto-rest-sinergiasdk.html">Regole REST di Progetto con SinergiaSDK</a></li>
 <li><a href="riferimenti-ricerca-filtri.html">Ricerca dei record collegabili (weakreference)</a></li>
 <li><a href="riparazione-permessi-aggiornamento-rocky.html">Riparazione dei permessi dopo l&#x27;aggiornamento del codice</a></li>
@@ -267,7 +269,7 @@ HTML generato: aggiornare il Markdown e rigenerare entrambi i formati prima di p
 <li>Esegui Build e distribuisci la versione del progetto su KIE Server. Le voci esatte possono essere “Build &amp; Deploy” o distribuzione tramite il container, secondo la versione dell’interfaccia.</li>
 <li>Verifica che il container sia avviato e che esponga il Process ID corretto.</li>
 </ol>
-<p><strong>Due livelli di assegnazione:</strong> la configurazione actor/group del task KIE non sostituisce le ACE Sinergia. Il servizio Sinergia usa anche un utente tecnico KIE per assegnare, avviare e completare i task, e conserva il proprietario applicativo come profilo Sinergia. Configura entrambi i livelli in modo coerente.</p>
+<p><strong>Due livelli di assegnazione:</strong> la configurazione actor/group del task KIE non sostituisce le ACE Sinergia. Il servizio Sinergia usa anche un utente tecnico KIE per assegnare, avviare e completare i task, e conserva il proprietario applicativo come profilo Sinergia. Configura entrambi i livelli in modo coerente. Per i processi pubblicati dall’editor BPMN dell’Admin, il gruppo tecnico (predefinito <code>kie-server</code>) viene aggiunto automaticamente a ogni task umano nella versione pubblicata: non serve scriverlo nel diagramma, ma vale solo per le nuove pubblicazioni.</p>
 <p>I parametri passati da una regola al completamento sono output del task. Non basta scrivere <code>esito</code> nel codice Java: l’output e il relativo mapping devono esistere nel BPMN, altrimenti il gateway può non ricevere il valore atteso.</p>
 <p><a id="accessi"></a></p>
 <h2 id="4-preparare-azioni-permessi-job-e-policy-nelladmin">4. Preparare azioni, permessi, Job e policy nell’Admin</h2>

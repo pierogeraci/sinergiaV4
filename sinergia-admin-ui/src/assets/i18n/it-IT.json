@@ -1226,7 +1226,7 @@
       "UNSUPPORTED_EVENT_DEFINITION": "Definizione di evento «{{type}}» non supportata",
       "UNSUPPORTED_LOOP": "Ciclo «{{type}}» non supportato",
       "UNSUPPORTED_PACKAGE_FILE": "Il pacchetto contiene un file non ammesso: {{file}}",
-      "USER_TASK_WITHOUT_ACTOR_GROUP": "Il task utente {{name}} non ha attore né gruppo assegnato",
+      "USER_TASK_WITHOUT_ACTOR_GROUP": "Il task utente {{name}} non ha attore né gruppo: in pubblicazione verrà assegnato solo al gruppo tecnico",
       "SUBPROCESS_WITHOUT_OUTGOING_FLOW": "Il sottoprocesso {{name}} non ha flussi in uscita",
       "GATEWAY_DEFAULT_NOT_OUTGOING": "Il flusso predefinito {{flow}} non esce dal gateway",
       "GATEWAY_DEFAULT_MISMATCH": "Flusso predefinito incoerente: {{default}} / {{dg}}",

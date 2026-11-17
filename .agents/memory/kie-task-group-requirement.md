@@ -1,6 +1,6 @@
 ---
 name: Gruppo kie-server nei task BPMN
-description: perché i task umani devono avere un gruppo e come evitare di scrivere kie-server
+description: perché i task umani devono avere un gruppo; ora la pubblicazione lo aggiunge da sola, con quali limiti
 ---
 Il motore avanza i task chiamando KIE con l'utente tecnico del tenant (senza bypass.auth.user
 il parametro userId viene ignorato). Il gruppo `kie-server` funziona perché è un ruolo WildFly
@@ -29,3 +29,13 @@ Sinergia e il callback autenticato, e il gateway valuta l'esito senza assegnatar
 **How to apply:** non aggiungere GroupId a regole o gateway. Per ripetere il collaudo
 configurare un profilo tecnico dedicato alle regole e leggere le variabili dallo storico
 dopo la chiusura: l'endpoint delle variabili attive restituisce 404 a processo concluso.
+
+## Gruppo aggiunto in pubblicazione (implementato, nov 2026)
+La pubblicazione dall'editor aggiunge il gruppo tecnico configurato (predefinito `kie-server`) al GroupId
+di ogni task umano nella sola copia del KJAR. Limiti voluti: GroupId mappato da variabile (sourceRef) non
+viene esteso (solo log); le versioni già pubblicate non cambiano; l'avviso dell'editor sulla bozza resta.
+**Why:** collaudato su KIE reale: tutte le forme (vuoto, business, solo attore, `#{expr}`, già presente)
+nascono Ready e l'utente tecnico le chiude; con un gruppo non posseduto il claim dà 403.
+**How to apply:** non aggiungere più `kie-server` a mano nei nuovi BPMN; se un task non avanza,
+controllare prima che l'utente tecnico abbia il ruolo configurato. Il create della bozza ignora l'SVG:
+per una pubblicazione via API salvare l'SVG con un PUT, altrimenti FAILED con immagine mancante.

@@ -62,6 +62,9 @@ sinergia.engine:
       kie-query-page-size: 10
       # Pubblicazione processi: tempo massimo complessivo e repository Maven letto da KIE
       publication-timeout-seconds: ${BPMN_PUBLICATION_TIMEOUT_SECONDS:180}
+      # Gruppo aggiunto in pubblicazione al GroupId di ogni task umano (solo nel KJAR, la bozza non cambia).
+      # Deve essere un ruolo dell'utente KIE tecnico del tenant; vuoto = nessuna aggiunta.
+      task-technical-group: ${BPMN_TASK_TECHNICAL_GROUP:kie-server}
       maven-repository: ${BPMN_MAVEN_REPOSITORY:${user.home}/.m2/repository}
       business-central-uri: ${BUSINESS_CENTRAL_URL:http://localhost:8081}/business-central/rest/users
     search:

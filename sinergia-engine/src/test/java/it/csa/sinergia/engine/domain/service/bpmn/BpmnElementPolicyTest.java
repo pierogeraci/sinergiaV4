@@ -53,6 +53,32 @@ class BpmnElementPolicyTest {
         assertTrue(issues("<bpmn2:userTask id=\"_approve\" groupId=\"approvers\"/>").isEmpty());
     }
 
+    private static String editorInput(String name, String association) {
+        return "<bpmn2:userTask id=\"_approve\" name=\"Approve\"><bpmn2:ioSpecification>"
+                + "<bpmn2:dataInput id=\"_approve_In\" name=\"" + name + "\"/><bpmn2:inputSet>"
+                + "<bpmn2:dataInputRefs>_approve_In</bpmn2:dataInputRefs></bpmn2:inputSet><bpmn2:outputSet/>"
+                + "</bpmn2:ioSpecification>" + association + "</bpmn2:userTask>";
+    }
+
+    private static String assignment(String value) {
+        return "<bpmn2:dataInputAssociation><bpmn2:targetRef>_approve_In</bpmn2:targetRef><bpmn2:assignment>"
+                + "<bpmn2:from>" + value + "</bpmn2:from><bpmn2:to>_approve_In</bpmn2:to></bpmn2:assignment>"
+                + "</bpmn2:dataInputAssociation>";
+    }
+
+    @Test
+    void groupOrActorAsEditorDataInputIsRecognised() {
+        assertTrue(issues(editorInput("GroupId", assignment("kie-server"))).isEmpty());
+        assertTrue(issues(editorInput("ActorId", assignment("#{actor}"))).isEmpty());
+        assertTrue(issues(editorInput("GroupId", "<bpmn2:dataInputAssociation><bpmn2:sourceRef>gruppi</bpmn2:sourceRef>"
+                + "<bpmn2:targetRef>_approve_In</bpmn2:targetRef></bpmn2:dataInputAssociation>")).isEmpty());
+        // Vuoto, senza associazione o su un altro input: resta l'avviso.
+        for (String body : List.of(editorInput("GroupId", assignment(" ")), editorInput("GroupId", ""),
+                editorInput("TaskName", assignment("kie-server")))) {
+            assertEquals(List.of(ISSUE_USER_TASK_WITHOUT_ACTOR_GROUP), issues(body).stream().map(Issue::code).toList(), body);
+        }
+    }
+
     @Test
     void embeddedSubProcessWithoutNormalOutgoingFlowIsAnError() {
         assertEquals(List.of(new Issue(ISSUE_SUBPROCESS_WITHOUT_OUTGOING_FLOW, "_embedded",

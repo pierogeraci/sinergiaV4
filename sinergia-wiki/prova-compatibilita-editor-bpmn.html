@@ -74,6 +74,7 @@ tr,img{break-inside:avoid}.table-wrap{overflow:visible}.table-wrap table{min-wid
 <li><a href="collaudo-ripristino-replit-rocky.html">Procedura di collaudo del trasferimento Replit → Rocky</a></li>
 <li><a href="componenti.html">Componenti e flussi</a></li>
 <li><a href="controllo-endpoint-migrazione.html">Controllo degli endpoint prima di trasferire i database</a></li>
+<li><a href="design-system-eutalia.html">Design system Eutalia Documentale</a></li>
 <li><a href="esportazione-db-rocky-verso-replit.html">Esportare MongoDB e PostgreSQL da Rocky verso Replit</a></li>
 <li><a href="eventi.html">Eventi e integrazioni</a></li>
 <li><a href="file-gridfs.html">File binari e GridFS</a></li>
@@ -94,6 +95,7 @@ tr,img{break-inside:avoid}.table-wrap{overflow:visible}.table-wrap table{min-wid
 <li><a href="persistenza-kie.html">Persistenza delle istanze KIE (Replit)</a></li>
 <li><a href="persistenza.html">Persistenza e ricerca</a></li>
 <li><a href="prova-compatibilita-editor-bpmn.html" aria-current="page">Prova di compatibilità dell&#x27;editor BPMN (Fase 0)</a></li>
+<li><a href="recupero-build-rocky-20261108.html">Recupero delle funzionalità della build Rocky dell&#x27;8 novembre 2026</a></li>
 <li><a href="regole-progetto-rest-sinergiasdk.html">Regole REST di Progetto con SinergiaSDK</a></li>
 <li><a href="riferimenti-ricerca-filtri.html">Ricerca dei record collegabili (weakreference)</a></li>
 <li><a href="riparazione-permessi-aggiornamento-rocky.html">Riparazione dei permessi dopo l&#x27;aggiornamento del codice</a></li>
@@ -126,6 +128,7 @@ HTML generato: aggiornare il Markdown e rigenerare entrambi i formati prima di p
 <li><a href="#raccolta-e-controllo-automatico">Raccolta e controllo automatico</a></li>
 <li><a href="#requisiti-per-le-fasi-successive">Requisiti per le fasi successive</a></li>
 <li><a href="#pubblicazione-verificata-engine">Pubblicazione verificata (engine)</a></li>
+<li><a href="#gruppo-tecnico-nei-task-umani">Gruppo tecnico nei task umani</a></li>
 <li><a href="#dopo-la-pubblicazione-b6">Dopo la pubblicazione (B6)</a></li>
 <li><a href="#identità-del-processo">Identità del processo</a></li>
 <li><a href="#ritiro-dalla-pubblicazione">Ritiro dalla pubblicazione</a></li>
@@ -559,6 +562,31 @@ modifica file, configurazione del server o dati.</p>
      processo). Uno script con effetti esterni deve saltarli quando la variabile vale <code>true</code>, ad esempio:
      <code>if (Boolean.TRUE.equals(kcontext.getVariable("sinergiaPublicationTest"))) return;</code></li>
 </ol>
+<h3 id="gruppo-tecnico-nei-task-umani">Gruppo tecnico nei task umani</h3>
+<p>Il motore prende in carico, avvia e completa i task con l'utente tecnico KIE del tenant e cerca solo task
+<code>Ready</code>. Per questo, alla pubblicazione, ogni task umano del BPMN (anche nei sottoprocessi) riceve fra i
+gruppi (<code>GroupId</code>) il <strong>gruppo tecnico</strong> configurato:</p>
+<ul>
+<li>configurazione <code>BPMN_TASK_TECHNICAL_GROUP</code> (chiave <code>sinergia.engine.config.bpmn.task-technical-group</code>),
+  predefinito <code>kie-server</code>, il ruolo che le installazioni assegnano all'utente tecnico. Un valore con virgole,
+  spazi ai bordi o espressioni <code>#{...}</code> blocca l'avvio dell'engine; un valore vuoto disattiva la funzione
+  (avviso nel log);</li>
+<li>GroupId assente o vuoto: viene creato con il solo gruppo tecnico. GroupId con gruppi o espressioni
+  (<code>ufficio</code>, <code>#{gruppi}</code>): il gruppo tecnico si aggiunge con la virgola. Già presente: nessuna modifica,
+  quindi i BPMN che contengono già <code>kie-server</code> restano identici;</li>
+<li>l'attore (<code>ActorId</code>, potential owner) non viene toccato e non viene mai aggiunto un attore: con un solo
+  attore il task nascerebbe <code>Reserved</code> e il motore non lo troverebbe;</li>
+<li>GroupId mappato da una variabile di processo (associazione con <code>sourceRef</code>) non si può estendere in modo
+  sicuro: il task resta com'è e il log della pubblicazione lo elenca. Il valore a runtime deve includere il
+  gruppo tecnico;</li>
+<li>la modifica riguarda solo la copia del BPMN nel KJAR: la bozza nell'editor non cambia e il KJAR resta
+  deterministico (stessa bozza = stessi byte). L'avviso dell'editor sui task senza attore o gruppo resta,
+  ma è informativo: il task sarà assegnato al solo gruppo tecnico.</li>
+</ul>
+<p>Le assegnazioni KIE non decidono chi agisce in Sinergia: visibilità e azioni restano quelle delle policy del
+nodo. Le versioni già pubblicate e le istanze avviate non cambiano: per applicare il gruppo serve pubblicare
+una nuova versione. Se l'utente tecnico non appartiene al gruppo configurato, KIE rifiuta la presa in carico
+(HTTP 403, <code>does not have permissions</code>) e il log dell'engine lo indica esplicitamente con il nome del gruppo.</p>
 <p>Esiti: qualsiasi errore o il superamento di <code>BPMN_PUBLICATION_TIMEOUT_SECONDS</code> (default 180) lascia la versione
 <code>FAILED</code> con <code>failureCode</code> (<code>BPMN_INVALID</code>, <code>ARTIFACT_INSTALL_FAILED</code>, <code>CONTAINER_DEPLOY_FAILED</code>,
 <code>CONTAINER_NOT_STARTED</code>, <code>PROCESS_NOT_IN_CATALOG</code>, <code>PROCESS_IMAGE_MISSING</code>, <code>TEST_INSTANCE_FAILED</code>,

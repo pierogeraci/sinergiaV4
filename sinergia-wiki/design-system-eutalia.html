@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="generator" content="Sinergia — generazione documentale da Markdown">
+<title>Design system Eutalia Documentale · Wiki Sinergia</title>
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light;--ink:#20344a;--accent:#24618b;--line:#dce5ec}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;background:#f3f6f9;color:var(--ink);font:16px/1.7 system-ui,sans-serif}
+a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:3px}
+a:focus-visible,summary:focus-visible{outline:3px solid #267ba8;outline-offset:4px}
+.skip{position:absolute;left:12px;top:-70px;background:white;padding:8px}.skip:focus{top:8px}
+header{background:#17364f;color:white;padding:22px 32px}header a{color:white}
+.brand{font-size:22px;font-weight:700;text-decoration:none}
+.edition{font-size:13px;opacity:.85;margin-left:16px}
+.layout{display:grid;grid-template-columns:280px minmax(0,1fr);max-width:1500px;margin:auto}
+aside{padding:28px 22px;border-right:1px solid var(--line)}
+aside details{position:sticky;top:24px}aside summary{cursor:pointer;font-weight:700}
+aside ul{padding:0;list-style:none;margin:12px 0}aside a{display:block;padding:7px 10px;
+line-height:1.4;font-size:14px;text-decoration:none;border-radius:5px}
+aside a[aria-current=page]{background:#e0ebf4;font-weight:700}
+main{min-width:0;background:white;margin:24px;padding:36px 44px;border-radius:8px}
+.format{font-size:13px;border-bottom:1px solid var(--line);padding-bottom:14px;color:#526a7d}
+.toc{background:#f3f7fb;padding:18px 24px;border-radius:6px;margin:24px 0}
+.toc summary{font-weight:700;cursor:pointer}.toc ul{margin:8px 0;padding-left:20px}
+h1{font-size:34px;line-height:1.25;margin:28px 0}h2{font-size:25px;line-height:1.4;
+margin-top:42px;border-top:1px solid var(--line);padding-top:24px}
+h3{font-size:20px;margin-top:30px}h4{font-size:17px}
+img{max-width:100%;height:auto}p,li,td,th{overflow-wrap:anywhere}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:20px 0}
+th,td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+th{background:#edf3f8}tr:nth-child(even){background:#fafcfe}
+.table-wrap{overflow-x:auto;margin:20px 0}.table-wrap table{margin:0;min-width:540px}
+code{font: .9em ui-monospace,Consolas,monospace;background:#edf2f6;padding:2px 5px}
+pre{background:#172c40;color:#eef4fa;padding:20px;border-radius:6px;overflow:auto;
+font-size:13px;line-height:1.6}pre code{background:none;padding:0;font-size:inherit}
+blockquote{border-left:4px solid var(--accent);margin:24px 0;padding:4px 20px;background:#f3f7fb}
+.diagram-source{font-size:13px;color:#526a7d;margin-bottom:-12px}
+footer{font-size:13px;color:#526a7d;border-top:1px solid var(--line);padding-top:20px;margin-top:40px}
+@media(max-width:850px){.layout{display:block}aside{border-right:0;border-bottom:1px solid var(--line)}
+aside details{position:static}main{margin:0;padding:24px}header{padding:18px 24px}
+.edition{display:block;margin:4px 0 0}h1{font-size:28px}.toc{padding:14px}}
+@media print{header,aside,.format,.toc,.skip{display:none}.layout{display:block}
+body,main{background:white;margin:0;padding:0}a{color:inherit}h2,h3{break-after:avoid}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f3f3;color:black}
+tr,img{break-inside:avoid}.table-wrap{overflow:visible}.table-wrap table{min-width:0}}
+</style>
+</head>
+<body>
+<a class="skip" href="#document-content">Salta al contenuto</a>
+<header><a class="brand" href="index.html">Sinergia · documentazione</a>
+<span class="edition">Edizione HTML · disponibile offline</span></header>
+<div class="layout">
+<aside><details open><summary>Capitoli e manuali</summary><nav aria-label="Documentazione"><ul><li><a href="index.html">Documentazione Sinergia</a></li>
+<li><a href="aggiornamento-codice-rocky.html">Aggiornamento dei servizi e delle interfacce Sinergia su Rocky</a></li>
+<li><a href="aggiornamento-rocky-build-e-schema.html">Aggiornamento di Sinergia su Rocky: build, schema e persistenza KIE</a></li>
+<li><a href="analisi-bpmn-integrazione-sinergia.html">Analisi: elementi BPMN dell&#x27;editor e integrazione con Sinergia</a></li>
+<li><a href="api-esterna-autenticazione.html">API esterna: autenticazione locale</a></li>
+<li><a href="api-esterna-guida.html">Manuale dei servizi REST Sinergia</a></li>
+<li><a href="api-esterna-integrazioni-hl7.html">Credenziali di integrazione e HL7</a></li>
+<li><a href="api-esterna-limiti.html">Limiti ed errori dell&#x27;API esterna</a></li>
+<li><a href="api-esterna-percorso-operativo.html">Percorso operativo di integrazione esterna</a></li>
+<li><a href="architettura.html">Panoramica e architettura</a></li>
+<li><a href="backup-db-rocky-per-confronto.html">Backup MongoDB e PostgreSQL Rocky per il confronto con Replit</a></li>
+<li><a href="backup-replit-riavvio.html">Backup dei database Replit per il prossimo riavvio</a></li>
+<li><a href="cambio-tipo-base-entita.html">Cambio del tipo base di un’entità esistente</a></li>
+<li><a href="cataloghi-applicazioni-engine.html">Cataloghi e applicazioni sul nuovo engine</a></li>
+<li><a href="centralizzazione-log-rocky.html">Centralizzazione dei log su Rocky Linux</a></li>
+<li><a href="collaudo-diagramma-workflow-client.html">Collaudo end-to-end del diagramma workflow nel Client</a></li>
+<li><a href="collaudo-ricerca-filtri-documentale.html">Collaudo dei filtri data, TAG e ASSET nel Documentale</a></li>
+<li><a href="collaudo-ripristino-replit-rocky.html">Procedura di collaudo del trasferimento Replit → Rocky</a></li>
+<li><a href="componenti.html">Componenti e flussi</a></li>
+<li><a href="controllo-endpoint-migrazione.html">Controllo degli endpoint prima di trasferire i database</a></li>
+<li><a href="design-system-eutalia.html" aria-current="page">Design system Eutalia Documentale</a></li>
+<li><a href="esportazione-db-rocky-verso-replit.html">Esportare MongoDB e PostgreSQL da Rocky verso Replit</a></li>
+<li><a href="eventi.html">Eventi e integrazioni</a></li>
+<li><a href="file-gridfs.html">File binari e GridFS</a></li>
+<li><a href="gitops.html">GitOps e gestione dei rilasci</a></li>
+<li><a href="identita-notifiche.html">Notifiche: identità del destinatario e collaudo</a></li>
+<li><a href="importazione-rocky-replit.html">Importazione dei dati Rocky nel runtime Replit</a></li>
+<li><a href="installazione-ambienti.html">Installazione e gestione degli ambienti</a></li>
+<li><a href="installazione-rocky-linux.html">Installazione Sinergia su Rocky Linux 10.1</a></li>
+<li><a href="manuale-admin-sinergia.html">Manuale completo Admin Sinergia</a></li>
+<li><a href="manuale-api-esterna-sinergia.html">Manuale API esterna Sinergia / CSA</a></li>
+<li><a href="manuale-notifiche.html">Manuale delle notifiche Sinergia</a></li>
+<li><a href="manuale-regole.html">Manuale delle regole Java</a></li>
+<li><a href="manuale-servizi-rest.html">Manuale dei servizi REST Sinergia</a></li>
+<li><a href="manuale-sinergiadk.html">Manuale completo di SinergiaSDK</a></li>
+<li><a href="manuale-workflow-sinergia.html">Creare e utilizzare un workflow</a></li>
+<li><a href="modello-entita.html">Modello delle entità</a></li>
+<li><a href="modello-runtime.html">Istanze, gerarchie e versioni</a></li>
+<li><a href="persistenza-kie.html">Persistenza delle istanze KIE (Replit)</a></li>
+<li><a href="persistenza.html">Persistenza e ricerca</a></li>
+<li><a href="prova-compatibilita-editor-bpmn.html">Prova di compatibilità dell&#x27;editor BPMN (Fase 0)</a></li>
+<li><a href="recupero-build-rocky-20261108.html">Recupero delle funzionalità della build Rocky dell&#x27;8 novembre 2026</a></li>
+<li><a href="regole-progetto-rest-sinergiasdk.html">Regole REST di Progetto con SinergiaSDK</a></li>
+<li><a href="riferimenti-ricerca-filtri.html">Ricerca dei record collegabili (weakreference)</a></li>
+<li><a href="riparazione-permessi-aggiornamento-rocky.html">Riparazione dei permessi dopo l&#x27;aggiornamento del codice</a></li>
+<li><a href="ripristino-db-replit-rocky.html">Ripristino dei database Replit su Rocky</a></li>
+<li><a href="sicurezza-identita.html">Identità e sicurezza</a></li>
+<li><a href="sincronizzazione-eliminazione-entita.html">Eliminazione delle entità dal catalogo Client</a></li>
+<li><a href="storico-attivita.html">Storico delle attività</a></li>
+<li><a href="sviluppo-test.html">Sviluppo e test</a></li>
+<li><a href="test-di-regressione-11102026.html">Test di regressione — 11102026</a></li>
+<li><a href="valori-disponibili-client.html">Valori disponibili nelle tendine Client</a></li>
+<li><a href="verifica-installazione-rocky.html">Verifica e accesso all&#x27;installazione Rocky Linux</a></li>
+<li><a href="workflow-stato-e-avanzamento.html">Stato e avanzamento del workflow nel Client</a></li>
+<li><a href="workflow.html">Workflow: servizi e configurazione</a></li></ul></nav></details></aside>
+<main id="document-content">
+<p class="format">Stesso contenuto della <a href="design-system-eutalia.md">versione Markdown</a>.
+HTML generato: aggiornare il Markdown e rigenerare entrambi i formati prima di pubblicare.</p>
+<details class="toc"><summary>In questa pagina</summary><ul><li><a href="#principi">Principi</a></li>
+<li><a href="#token">Token</a></li>
+<li><a href="#colori">Colori</a></li>
+<li><a href="#tipografia">Tipografia</a></li>
+<li><a href="#forma-e-spazio">Forma e spazio</a></li>
+<li><a href="#componenti">Componenti</a></li>
+<li><a href="#pagina-del-record-mock-up-aggiunta-dopo-la-prima-estrazione">Pagina del record (mock-up, aggiunta dopo la prima estrazione)</a></li>
+<li><a href="#applicazione-al-client">Applicazione al Client</a></li>
+<li><a href="#pagina-del-record-nel-client-item">Pagina del record nel Client (/item/&lt;id&gt;)</a></li>
+<li><a href="#piano-di-allineamento-al-mock-up-e-stato-8-novembre-2026">Piano di allineamento al mock-up e stato (8 novembre 2026)</a></li>
+<li><a href="#condivisione-engine">Condivisione (engine)</a></li></ul></details>
+<article><h1 id="design-system-eutalia-documentale">Design system Eutalia Documentale</h1>
+<p>Estratto dal mock-up «Documentale Eutalia» (<code>artifacts/mockup-sandbox/src/components/mockups/eutalia-documentale/</code>: <code>home.css</code>, <code>login.css</code>, <code>Home.tsx</code>, <code>Login.tsx</code>). Descrive ciò che il mock-up usa già; nessuna schermata è stata modificata.</p>
+<h2 id="principi">Principi</h2>
+<ul>
+<li>Interfaccia amministrativa densa, chiara, con testi piccoli (10-13 px) e molta struttura (schede, tabelle, tab).</li>
+<li>Il blu istituzionale guida azioni e stato attivo; l'oro è solo un accento (preferiti, bordi decorativi, stato «salvato»).</li>
+<li>Etichette di sezione e intestazioni di tabella in maiuscolo, grassetto, con spaziatura aumentata.</li>
+</ul>
+<h2 id="token">Token</h2>
+<h3 id="colori">Colori</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Token</th>
+<th>Valore</th>
+<th>Uso</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>blue</code></td>
+<td><code>#005aa9</code></td>
+<td>Azione primaria, tab/nav attivo, link, focus</td>
+</tr>
+<tr>
+<td><code>blue-d</code></td>
+<td><code>#003f77</code></td>
+<td>Hover primario, testo tab attivo</td>
+</tr>
+<tr>
+<td><code>blue-l</code></td>
+<td><code>#e8f1fa</code></td>
+<td>Sfondo hover icone, badge contatore attivo, voce selezionata</td>
+</tr>
+<tr>
+<td><code>navy</code></td>
+<td><code>#002f87</code></td>
+<td>Titoli, marchio</td>
+</tr>
+<tr>
+<td><code>gold</code></td>
+<td><code>#c99700</code></td>
+<td>Accento (preferiti, decorazioni)</td>
+</tr>
+<tr>
+<td><code>bg</code></td>
+<td><code>#f4f7fa</code></td>
+<td>Sfondo pagina</td>
+</tr>
+<tr>
+<td><code>surface</code></td>
+<td><code>#ffffff</code></td>
+<td>Schede, header, popup</td>
+</tr>
+<tr>
+<td><code>line</code></td>
+<td><code>#e5e7eb</code></td>
+<td>Bordi di schede e separatori</td>
+</tr>
+<tr>
+<td><code>line-2</code></td>
+<td><code>#d1d5db</code></td>
+<td>Bordi di campi e pulsanti</td>
+</tr>
+<tr>
+<td><code>tx</code></td>
+<td><code>#1f2937</code></td>
+<td>Testo principale</td>
+</tr>
+<tr>
+<td><code>tx2</code></td>
+<td><code>#6b7280</code></td>
+<td>Testo secondario, intestazioni</td>
+</tr>
+<tr>
+<td><code>green</code> / <code>green-l</code></td>
+<td><code>#15803d</code> / <code>#effaf2</code></td>
+<td>Stato positivo (completato)</td>
+</tr>
+<tr>
+<td><code>saved</code></td>
+<td>testo <code>#a16f00</code>, sfondo <code>#fff8e2</code>, bordo <code>#ebcf83</code></td>
+<td>Stato «salvato»</td>
+</tr>
+<tr>
+<td><code>th-bg</code></td>
+<td><code>#f8fafc</code></td>
+<td>Intestazione tabella e hover di riga di navigazione</td>
+</tr>
+<tr>
+<td><code>badge-bg</code> / <code>badge-tx</code></td>
+<td><code>#edf1f5</code> / <code>#66717e</code></td>
+<td>Contatori nei tab</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="tipografia">Tipografia</h3>
+<ul>
+<li>Famiglia: Inter (400, 500, 600, 700, 800), con fallback <code>'Segoe UI', system-ui, sans-serif</code>.</li>
+<li>Base 13 px, interlinea 1.45.</li>
+<li>Scala usata: 9, 10, 11, 12, 13, 14, 15, 18, 19 px. Titoli di pagina 18-19 px/800; titolo scheda 11 px/800 maiuscolo con <code>letter-spacing: .045em</code>; intestazioni tabella 10 px/800 maiuscolo con <code>.035em</code>; corpo tabella 11 px.</li>
+</ul>
+<h3 id="forma-e-spazio">Forma e spazio</h3>
+<ul>
+<li>Raggi: 3, 5, 6 (pulsanti, campi), 7, 8 (schede), 9 (badge), 10 (popup).</li>
+<li>Altezze: header 58 px; pulsante 34 px (piccolo 27 px); riga di tab 43 px; intestazione tabella 38 px; campo del popup 36 px.</li>
+<li>Padding schede 13-16 px; gap tipici 6, 10, 12, 16, 24 px.</li>
+<li>Ombra solo sul popup: <code>0 24px 80px #16233440</code>; sfondo oscurato <code>#1825366e</code>.</li>
+<li>Focus: contorno 2 px <code>blue</code>, offset 2 px.</li>
+</ul>
+<h2 id="componenti">Componenti</h2>
+<ul>
+<li><strong>Header</strong>: bianco, 58 px, bordo inferiore <code>line</code>, sticky. Logo a sinistra, navigazione principale (Home, Ricerca) con sottolineatura 3 px blu sull'attiva, icone e utente a destra.</li>
+<li><strong>Pulsante</strong> <code>.dh-btn</code>: bianco, bordo <code>line-2</code>, raggio 6, 12 px/700; hover bordo e testo blu. Varianti: <code>--primary</code> (blu pieno, testo bianco), <code>--small</code>, <code>--saved</code>.</li>
+<li><strong>Scheda</strong> <code>.dh-card</code>: bordo <code>line</code>, raggio 8, sfondo bianco; intestazione con icona grigio-azzurra (<code>#9fb1bf</code>) e titolo maiuscolo.</li>
+<li><strong>Tab</strong> <code>.dh-tabs</code>: 12 px/700, sottolineatura 3 px blu sull'attivo; contatore in pillola (<code>badge-bg</code>, blu chiaro se attivo).</li>
+<li><strong>Tabella</strong> <code>.dh-table</code>: intestazione <code>th-bg</code> maiuscola, celle 11 px, link in blu 700, filtri per colonna sotto l'intestazione, colonna azioni con icone da 36 px.</li>
+<li><strong>Badge entità</strong>: pillole colorate per entità (testo scuro su sfondo tenue della stessa tinta).</li>
+<li><strong>Popup</strong> <code>.dh-modal</code>: larghezza max 540 px, raggio 10, intestazione con titolo 16-18 px navy e X, corpo con etichette 11 px/700 <code>tx2</code>, azioni a destra (Annulla, Continua primario).</li>
+<li><strong>Login</strong>: due colonne (46%/54%): pannello illustrato a sinistra con titolo navy e punti elenco con bullet oro; modulo a destra con pulsante blu pieno.</li>
+</ul>
+<h2 id="pagina-del-record-mock-up-aggiunta-dopo-la-prima-estrazione">Pagina del record (mock-up, aggiunta dopo la prima estrazione)</h2>
+<p>Componenti nuovi, classi <code>.eu-*</code> in <code>documentale.css</code>: intestazione del record (simbolo 31 px, titolo, pillole di stato, metadati separati da barre), barra «Successivo» con contatore, tab (Anteprima, Dettaglio, Documenti e collegamenti, Storia), tabella chiave/valore dei dati del file, anteprima della prima pagina, schede «Azioni sul file», pulsanti Modifica / Salva modifiche / Annulla.</p>
+<p><strong>Incoerenza da risolvere:</strong> questa pagina usa una palette e caratteri diversi dalla Home e dal Login: blu <code>#075ca8</code> (dark <code>#06467f</code>, pale <code>#eaf2fa</code>), navy <code>#152f50</code>, testo <code>#263548</code>, DM Sans per il testo e Manrope per i titoli, base 12 px. I token sopra (Inter, blu <code>#005aa9</code>) restano quelli di riferimento perché sono già usati dal Client; nel Client la pagina del record è stata realizzata con questi token (vedi sotto).</p>
+<h2 id="applicazione-al-client">Applicazione al Client</h2>
+<p>Nel Client Angular i token sono ora variabili CSS globali <code>--eu-*</code> in <code>src/assets/scss/_custom.scss</code> (<code>blue</code>, <code>blue-d</code>, <code>blue-l</code>, <code>navy</code>, <code>line</code>, <code>line-2</code>, <code>tx</code>, <code>tx2</code>). Le usa il pulsante «Nuovo» con il suo popup (<code>sinergia-new-entity-button</code>). Le altre schermate del Client mantengono i loro stili: vanno migrate gradualmente alle variabili.</p>
+<h2 id="pagina-del-record-nel-client-item">Pagina del record nel Client (<code>/item/&lt;id&gt;</code>)</h2>
+<p>Implementata nel solo front-end <code>sinergia-client-ui-doc</code> (nessun servizio Java modificato), con i token <code>--eu-*</code> del Client (palette e caratteri della Home, non quelli divergenti del mock-up).</p>
+<ul>
+<li><strong>Barra risultati</strong>: «Torna all'elenco», posizione «n di N · elenco», Precedente/Successivo. Il contesto è la pagina dell'elenco da cui si è aperto il record (righe ordinate, filtrate e paginate), salvato in sessionStorage; senza contesto (deep link) si vede solo il ritorno. In modifica il cambio record è disabilitato.</li>
+<li><strong>Intestazione</strong>: simbolo, titolo, pillole (entità, stato workflow, condiviso), preferito, metadati (assegnatari, storia dell'istanza, ultimo aggiornamento), tag. Azioni: eventuale azione personalizzata in evidenza, menu «Azioni» (modifica, copia collegamento <code>item-details/&lt;entità&gt;/&lt;id&gt;</code>, preferiti, tag, collaboratori, note, altre azioni configurate), Modifica / Annulla / Salva modifiche.</li>
+<li><strong>Lettura e modifica</strong>: un record esistente si apre in lettura, uno nuovo in modifica. In lettura il form riceve una copia dei dati senza permessi di scrittura (restano tag, note e allegati del record); i permessi completi restano nei dati del record usati dalle azioni, e il server resta comunque il controllo finale. Annulla scarta le modifiche; un Salva riuscito riporta in lettura. Il cambio di tab non scarta le modifiche.</li>
+<li><strong>Tab</strong>: Anteprima (solo se l'entità contiene asset), Dettagli, Documenti e collegamenti (con il numero di documenti), Storia.</li>
+<li><strong>Anteprima</strong>: PDF nel visore del browser con navigazione di pagina propria (totale letto dal nodo <code>/Pages</code> del file, indicativo) o immagine; metadati dell'entità asset (proprietà di audit vuote nascoste) e dati del file; azioni Scarica, Stampa, «Versioni e anteprima completa». Senza documenti mostra lo stato vuoto a tutta larghezza; senza permessi di visibilità sull'entità asset, il messaggio dedicato.</li>
+<li><strong>Campi data/ora</strong>: il selettore applica lo stato abilitato/disabilitato ai controlli del form (l'attributo <code>disabled</code> non ha effetto con i reactive form); prima di questa correzione la parte data restava modificabile anche su campi in sola lettura.</li>
+</ul>
+<h2 id="piano-di-allineamento-al-mock-up-e-stato-8-novembre-2026">Piano di allineamento al mock-up e stato (8 novembre 2026)</h2>
+<p>Complessità: <strong>Bassa</strong> = solo front-end, componenti già esistenti; <strong>Media</strong> = front-end esteso o integrazione con API esistenti; <strong>Alta</strong> = modifiche ai servizi Java o regole di autorizzazione.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Passo</th>
+<th>Complessità</th>
+<th>Stato</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Layout generale, header, token <code>--eu-*</code></td>
+<td>Bassa</td>
+<td>Fatto</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Home: Recenti, Workflow (con «Assegnato a»), Preferiti</td>
+<td>Bassa</td>
+<td>Fatto</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Pagina record: intestazione, pillole, Precedente/Successivo</td>
+<td>Media</td>
+<td>Fatto</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Anteprima documento principale</td>
+<td>Bassa</td>
+<td>Fatto</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Dettagli in lettura/modifica</td>
+<td>Media</td>
+<td>Fatto</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Documenti e collegamenti</td>
+<td>Alta</td>
+<td>Fatto</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Storia</td>
+<td>Media</td>
+<td>Fatto</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Preferiti (stella in lista e nel record, card Home)</td>
+<td>Bassa</td>
+<td>Fatto</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Tag: dialog con ricerca, creazione con Invio, chip nell'intestazione</td>
+<td>Media</td>
+<td>Fatto</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Note e allegati: pannello laterale con contatore, upload, nuova nota</td>
+<td>Media</td>
+<td>Fatto</td>
+</tr>
+<tr>
+<td>11</td>
+<td>Workflow e assegnati: «Assegnatario» / «Altri assegnatari» nel record, colonna nella Home</td>
+<td>Alta</td>
+<td>Fatto</td>
+</tr>
+<tr>
+<td>12</td>
+<td>Condividi con altri: scelta profili, permesso lettura/modifica, elenco e rimozione</td>
+<td>Alta</td>
+<td>Fatto</td>
+</tr>
+<tr>
+<td>13</td>
+<td>Collaudo con un secondo utente reale</td>
+<td>Media</td>
+<td>Da fare</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="condivisione-engine">Condivisione (engine)</h3>
+<ul>
+<li>Le condivisioni sono in <code>data.collaborators</code> dell'item e sono gestite solo dal server (endpoint <code>/ws-impl/collaborator</code>): un salvataggio generico le conserva.</li>
+<li><code>read</code> = sola visibilità; <code>modify</code> = campi scrivibili e salvataggio, mai le transizioni di workflow. Una voce per profilo; non si condivide con se stessi; <code>modify</code> solo se chi condivide può salvare.</li>
+<li>Profili condivisibili: engine <code>/collaborator/profiles</code> → entity → core → BFF <code>/clients/users/profiles/items/collaborators/profiles/</code>.</li>
+<li><code>workflowAssignee</code> e <code>workflowPotentialOwners</code> sono calcolati in lettura dall'engine e non vengono salvati.</li>
+</ul></article>
+<footer><a href="index.html">Indice del wiki</a> · Nessun servizio applicativo necessario per consultare questi documenti.</footer>
+</main></div>
+</body></html>

@@ -82,6 +82,30 @@ class BpmnKjarBuilderTest {
                 .containsKey("META-INF/kie-deployment-descriptor.xml"));
     }
 
+    private static String kjarBpmn(BpmnKjarBuilder.BuildResult result) throws Exception {
+        return readEntries(result.jarBytes()).entrySet().stream().filter(e -> e.getKey().endsWith(".bpmn2"))
+                .map(e -> new String(e.getValue(), StandardCharsets.UTF_8)).findFirst().orElseThrow();
+    }
+
+    @Test
+    void technicalGroupIsAddedOnlyToTheKjarCopyAndDeterministically() throws Exception {
+        String draft = fixture("approval-process.bpmn2");
+        String copy = new String(draft);
+        BpmnKjarBuilder withGroup = new BpmnKjarBuilder("kie-server");
+        var first = withGroup.build(draft, SVG, GROUP, ARTIFACT, VERSION, "master");
+        var second = withGroup.build(draft, SVG, GROUP, ARTIFACT, VERSION, "master");
+        assertArrayEquals(first.jarBytes(), second.jarBytes(), "stesso BPMN, stesso KJAR (recupero e ripubblicazione)");
+        assertEquals(copy, draft);
+        String bpmn = kjarBpmn(first);
+        assertTrue(bpmn.contains(">kie-server<"), bpmn);
+        assertTrue(first.technicalGroupSkippedTaskIds().isEmpty());
+        // L'avviso dell'editor riguarda la bozza, quindi resta anche se il KJAR ha il gruppo.
+        assertTrue(first.validationIssues().stream().anyMatch(i ->
+                i.code().equals(BpmnElementPolicy.ISSUE_USER_TASK_WITHOUT_ACTOR_GROUP)));
+        assertFalse(kjarBpmn(builder.build(draft, SVG, GROUP, ARTIFACT, VERSION, "master")).contains("kie-server"));
+        assertThrows(IllegalArgumentException.class, () -> new BpmnKjarBuilder(" "));
+    }
+
     @Test
     void withTenantBusinessRuleTasksBecomeServerRuleWorkItemsAndHandlerIsPackaged() throws Exception {
         String bpmn = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><bpmn2:definitions xmlns:bpmn2=\"http://www.omg.org/spec/BPMN/20100524/MODEL\" "

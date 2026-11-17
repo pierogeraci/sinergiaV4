@@ -53,6 +53,34 @@ public class BpmnPublicationServiceTest {
     }
 
     @Test
+    void publishedKjarCarriesTheTechnicalGroupWhileTheDraftStaysUnchanged() throws IOException {
+        String id = draft();
+        String draftBefore = repo.byId.get(id).getBpmn();
+        var v = new BpmnPublicationService(repo, kie, Duration.ofSeconds(5), Duration.ofMillis(10), "gruppo-tecnico")
+                .publish(TENANT, id, "admin");
+        assertEquals(Status.PUBLISHED, v.getStatus());
+        String kjarBpmn = kjarBpmn(kie.lastKjar);
+        assertTrue(kjarBpmn.contains(">gruppo-tecnico<"), kjarBpmn);
+        assertEquals(draftBefore, repo.byId.get(id).getBpmn(), "la bozza non deve cambiare");
+        assertFalse(draftBefore.contains("gruppo-tecnico"));
+        // Senza configurazione (costruttore di test) i task restano come nell'editor.
+        setupForSvg(SVG);
+        service(Duration.ofSeconds(5)).publish(TENANT, repo.byId.keySet().iterator().next(), "admin");
+        assertFalse(kjarBpmn(kie.lastKjar).contains("gruppo-tecnico"));
+        assertThrows(IllegalArgumentException.class,
+                () -> new BpmnPublicationService(repo, kie, Duration.ofSeconds(5), Duration.ofMillis(10), "a,b"));
+    }
+
+    private static String kjarBpmn(BpmnKjarBuilder.BuildResult kjar) throws IOException {
+        try (var zip = new java.util.zip.ZipInputStream(new java.io.ByteArrayInputStream(kjar.jarBytes()), StandardCharsets.UTF_8)) {
+            for (var entry = zip.getNextEntry(); entry != null; entry = zip.getNextEntry()) {
+                if (entry.getName().endsWith(".bpmn2")) return new String(zip.readAllBytes(), StandardCharsets.UTF_8);
+            }
+        }
+        throw new AssertionError("BPMN assente dal KJAR");
+    }
+
+    @Test
     void missingOrInvalidArchivedSvgFailsBeforeAnyKieWrite() {
         for (String svg : new String[]{null, "", " ", "<svg/>", "<html/>"}) {
             setupForSvg(svg);
@@ -262,6 +290,7 @@ public class BpmnPublicationServiceTest {
         final List<String> calls = Collections.synchronizedList(new ArrayList<>());
         final Map<String, String> containers = new java.util.concurrent.ConcurrentHashMap<>();
         final Set<String> installed = new HashSet<>();
+        volatile BpmnKjarBuilder.BuildResult lastKjar;
         String finalStatus = "STARTED";
         String message;
         String image = SVG;
@@ -274,6 +303,7 @@ public class BpmnPublicationServiceTest {
 
         public void installArtifact(BpmnKjarBuilder.BuildResult kjar) {
             calls.add("install");
+            lastKjar = kjar;
             installed.add(kjar.artifactId() + kjar.version());
         }
 

@@ -12,6 +12,7 @@ import it.csa.sinergia.engine.domain.model.BpmnProcessVersion.Status;
 import it.csa.sinergia.engine.domain.service.bpmn.BpmnKjarBuilder;
 import it.csa.sinergia.engine.domain.service.bpmn.BpmnSvgValidator;
 import it.csa.sinergia.engine.domain.service.bpmn.BpmnProcessIdentity;
+import it.csa.sinergia.engine.domain.service.bpmn.BpmnTechnicalGroupAssigner;
 import it.csa.sinergia.engine.domain.service.bpmn.BpmnTestStartAnalyzer;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -61,19 +62,33 @@ public class BpmnPublicationService implements BpmnPublicationUseCase {
     private final BpmnContainerPort container;
     private final Duration timeout;
     private final Duration pollInterval;
+    /** Gruppo tecnico aggiunto ai task umani del KJAR; null se disattivato dalla configurazione. */
+    private final String technicalGroup;
 
     @Autowired
     public BpmnPublicationService(BpmnProcessRepository repository, BpmnContainerPort container,
-                                  @Value("${sinergia.engine.config.bpmn.publication-timeout-seconds:180}") long timeoutSeconds) {
-        this(repository, container, Duration.ofSeconds(timeoutSeconds), Duration.ofMillis(500));
+                                  @Value("${sinergia.engine.config.bpmn.publication-timeout-seconds:180}") long timeoutSeconds,
+                                  @Value("${sinergia.engine.config.bpmn.task-technical-group}") String technicalGroup) {
+        this(repository, container, Duration.ofSeconds(timeoutSeconds), Duration.ofMillis(500), technicalGroup);
+        if (this.technicalGroup == null) {
+            log.warn("Gruppo tecnico dei task umani non configurato: i BPMN pubblicati non ricevono il gruppo automatico");
+        }
     }
 
     public BpmnPublicationService(BpmnProcessRepository repository, BpmnContainerPort container,
                                   Duration timeout, Duration pollInterval) {
+        this(repository, container, timeout, pollInterval, null);
+    }
+
+    public BpmnPublicationService(BpmnProcessRepository repository, BpmnContainerPort container,
+                                  Duration timeout, Duration pollInterval, String technicalGroup) {
         this.repository = repository;
         this.container = container;
         this.timeout = timeout;
         this.pollInterval = pollInterval;
+        // Valore non valido = errore all'avvio, non un task che non avanza dopo la pubblicazione.
+        this.technicalGroup = technicalGroup == null || technicalGroup.isBlank()
+                ? null : BpmnTechnicalGroupAssigner.requireValidGroup(technicalGroup);
     }
 
     /** Errore di un passo: codice stabile per la versione fallita + dettaglio. */
@@ -194,13 +209,18 @@ public class BpmnPublicationService implements BpmnPublicationUseCase {
             // Bozze salvate prima dell'allineamento possono avere ancora id/nome «default»: il processo pubblicato
             // ha sempre id = chiave e nome = nome della versione.
             String bpmn = BpmnProcessIdentity.apply(v.getBpmn(), v.getProcessKey(), v.getName());
-            kjar = new BpmnKjarBuilder().build(bpmn, v.getSvg(), GROUP_ID, artifactId(tenant, v), version(v), tenant);
+            kjar = new BpmnKjarBuilder(technicalGroup).build(bpmn, v.getSvg(), GROUP_ID, artifactId(tenant, v), version(v), tenant);
         } catch (BpmnKjarBuilder.BuildException e) {
             throw new StepFailure(FAILURE_BPMN_INVALID, "Il BPMN contiene errori bloccanti: "
                     + e.getIssues().stream().map(i -> i.code() + (i.elementId() == null ? "" : "@" + i.elementId()))
                     .collect(java.util.stream.Collectors.joining(", ")), e);
         } catch (RuntimeException e) {
             throw new StepFailure(FAILURE_BPMN_INVALID, e.getMessage(), e);
+        }
+        if (!kjar.technicalGroupSkippedTaskIds().isEmpty()) {
+            log.warn("Processo {}: GroupId da variabile nei task {}, gruppo tecnico '{}' non aggiunto; "
+                            + "il valore a runtime deve includerlo perché il motore possa prendere in carico i task",
+                    v.getProcessKey(), kjar.technicalGroupSkippedTaskIds(), technicalGroup);
         }
         try {
             container.installArtifact(kjar);
