@@ -7,3 +7,4 @@ description: come generare i PDF dei manuali e lo ZIP di aggiornamento senza rip
 - Servizi con JDK 11 (cache/jdk11), engine con JDK 24; sinergia-entity ha test che non compilano su JDK 11 (Stream.toList): usare -Dmaven.test.skip=true.
 - Lanciare le build lunghe con run_in_background del tool: un nohup in una chiamata normale viene ucciso.
 **Why:** tentativi sprecati in sessione; **How to apply:** riusare questa sequenza.
+- Verifica MongoDB del backup (mongo-transfer.cjs): errore "Invalid string length" = firma costruita con un'unica stringa oltre il limite V8 su collection con file binari; ora digest per documento. I messaggi dell'helper sono nascosti da update-with-schema.py: per diagnosticare rieseguire l'helper copiato in /tmp, mai modificare lo ZIP estratto (verifica file per file).

@@ -39,7 +39,9 @@ async function main() {
     return result;
   }
   function signature(docs) {
-    return digest(docs.map(doc => canonical(doc)).sort().join('\n'));
+    // Un digest per documento: una stringa unica con tutti i documenti supera il limite di V8
+    // (~512 MiB) nelle collection con file binari (GridFS).
+    return digest(docs.map(doc => digest(canonical(doc))).sort().join('\n'));
   }
   function indexes(list) {
     // v/ns are server-generated; preserve compound key order explicitly.
