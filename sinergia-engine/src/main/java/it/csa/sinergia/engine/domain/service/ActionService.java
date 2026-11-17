@@ -124,6 +124,15 @@ public class ActionService implements ActionUseCase {
             }
         }
         boolean isPermitted = permittedActions.stream().anyMatch(a -> a.getName().equals(actionName));
+        if (!isPermitted && action.getType() == SinergiaAction.ZoonActionType.SALVA
+                && cachedPersistedDocument != null
+                && it.csa.sinergia.engine.domain.utils.ItemCollaborators.MODIFY.equals(
+                        it.csa.sinergia.engine.domain.utils.ItemCollaborators.accessOf(
+                                cachedPersistedDocument.getData(),
+                                java.util.Objects.toString(item.getCurrentUserInfo().get(CURRENT_PROFILE), null)))) {
+            // Item condiviso in modifica: è ammesso il solo salvataggio, non le transizioni.
+            isPermitted = true;
+        }
         if (!isPermitted) {
             log.warn("Action '{}' not permitted for current user on entity '{}'", actionName, item.getEntityName());
             throw new BusinessRuleViolationException(

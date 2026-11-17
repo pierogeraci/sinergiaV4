@@ -107,7 +107,10 @@ class ItemServiceExistingItemTest {
                         new ItemVisibilityCount(
                                 ENTITY_NAME, false, null, "removed-policy", 30),
                         new ItemVisibilityCount(
-                                null, false, allow.getId(), "allowed", 100)));
+                                null, false, allow.getId(), "allowed", 100)))
+                // La seconda query conta soltanto gli item condivisi nei gruppi negati.
+                // Questa fixture non contiene condivisioni.
+                .thenReturn(List.of());
         SearchCriteriaDTO request = new SearchCriteriaDTO();
         request.setEntityList(List.of(ENTITY_NAME));
         assertThat(service.countSearchItemsByEntity(request, TENANT_ID, CURRENT_USER_INFO))

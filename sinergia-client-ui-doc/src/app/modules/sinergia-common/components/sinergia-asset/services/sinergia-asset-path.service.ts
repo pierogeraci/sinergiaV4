@@ -14,6 +14,7 @@ export class SinergiaAssetPathService {
   itemFilePath = '/clients/users/profiles/items/files/download';
   itemFilePreviewPath = '/clients/users/profiles/items/files/preview';
   lockAssetPath = '/clients/users/profiles/items/assets/lock';
+  principalAssetPath = '/clients/users/profiles/items/assets/principal';
   unlockAssetPath = '/clients/users/profiles/items/assets/unlock';
   itemAssetsAllPath = '/clients/users/profiles/items/assets/all';
   itemAssetsPath = '/clients/users/profiles/items/assets';
@@ -29,6 +30,7 @@ export class SinergiaAssetPathService {
   private _UPDATE_VERSION_ASSET = (CONFIG.MOCK.uploadItemAsset ? CONFIG.SINERGIA_MOCK_PATH : this._sinergiaSvr.getBuildCongif().sinergiaBasePath) + this.updateVersionPath + (CONFIG.MOCK.uploadItemAsset ? '.json' : '/');
   private _ITEM_FILE = (CONFIG.MOCK.itemAsset ? CONFIG.SINERGIA_MOCK_PATH : this._sinergiaSvr.getBuildCongif().sinergiaBasePath) + this.itemFilePath + (CONFIG.MOCK.itemAsset ? '.json' : '/');
   private _ITEM_FILE_PREVIEW = (CONFIG.MOCK.itemAsset ? CONFIG.SINERGIA_MOCK_PATH : this._sinergiaSvr.getBuildCongif().sinergiaBasePath) + this.itemFilePreviewPath + (CONFIG.MOCK.itemAsset ? '.json' : '/');
+  private _PRINCIPAL_ASSET = this._sinergiaSvr.getBuildCongif().sinergiaBasePath + this.principalAssetPath + '/';
   private _LOCK_ASSET = (CONFIG.MOCK.itemAsset ? CONFIG.SINERGIA_MOCK_PATH : this._sinergiaSvr.getBuildCongif().sinergiaBasePath) + this.lockAssetPath + (CONFIG.MOCK.itemAsset ? '.json' : '/');
   private _UNLOCK_ASSET = (CONFIG.MOCK.itemAsset ? CONFIG.SINERGIA_MOCK_PATH : this._sinergiaSvr.getBuildCongif().sinergiaBasePath) + this.unlockAssetPath + (CONFIG.MOCK.itemAsset ? '.json' : '/');
   private _ITEM_ASSET = (CONFIG.MOCK.itemAsset ? CONFIG.SINERGIA_MOCK_PATH : this._sinergiaSvr.getBuildCongif().sinergiaBasePath) + this.itemAssetsPath + (CONFIG.MOCK.itemAsset ? '.json' : '/');
@@ -74,6 +76,11 @@ export class SinergiaAssetPathService {
    */
   getPreviewAsset(): string {
     return this._ITEM_FILE_PREVIEW;
+  }
+
+  /** Path del servizio che imposta il documento principale */
+  getAssetPrincipal(): string {
+    return this._PRINCIPAL_ASSET;
   }
 
   /**

@@ -9,24 +9,29 @@ import subprocess
 import sys
 import urllib.request
 
-from common import SERVICES, load, pg, require_root, run, unit_name
+from common import SERVICES, installed, load, pg, port, require_root, run, unit_name
 
 
 def doctor(root, c):
     bad = False
     for service, base in SERVICES.items():
+        if not installed(c, service):
+            print(f"{service}: non installato (eseguire bin/install-client-doc.py)")
+            continue
         active = subprocess.run(["systemctl", "is-active", "--quiet", unit_name(c, service)]).returncode == 0
         try:
-            with socket.create_connection(("127.0.0.1", c["ports"][service]), timeout=2):
+            with socket.create_connection(("127.0.0.1", port(c, service)), timeout=2):
                 listening = True
         except OSError:
             listening = False
-        print(f"{service}: active={active} listening={listening} port={c['ports'][service]}")
+        print(f"{service}: active={active} listening={listening} port={port(c, service)}")
         bad |= not (active and listening)
     try:
         pg(root, c, "-d", c["database"], "-c", "SELECT 1", capture=True)
-        for ui in ("admin-ui", "client-ui"):
-            with urllib.request.urlopen(f"http://127.0.0.1:{c['ports'][ui]}/", timeout=10) as res:
+        for ui in ("admin-ui", "client-ui", "client-doc-ui"):
+            if not installed(c, ui):
+                continue
+            with urllib.request.urlopen(f"http://127.0.0.1:{port(c, ui)}/", timeout=10) as res:
                 assert res.status == 200 and b"<html" in res.read(4096).lower()
         auth = base64.b64encode(("sinergia:" + c["kie_password"]).encode()).decode()
         req = urllib.request.Request(
@@ -59,7 +64,9 @@ def main():
     args = p.parse_args()
     require_root()
     root, conf, c = load(args.instance)
-    selected = list(SERVICES) if args.service == "all" else [args.service]
+    selected = [s for s in SERVICES if installed(c, s)] if args.service == "all" else [args.service]
+    if not installed(c, selected[0]):
+        p.error(f"{selected[0]} non e installato su questa istanza: eseguire bin/install-client-doc.py")
     if args.action == "doctor":
         return doctor(root, c)
     if args.action in ("start", "restart") and not (conf / "READY").exists():

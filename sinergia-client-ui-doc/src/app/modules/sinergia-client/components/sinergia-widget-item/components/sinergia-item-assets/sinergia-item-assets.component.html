@@ -212,6 +212,14 @@
                   </div>
 
                   <div [ngClass]="{'border-top': !asset.owner || !!asset?.owner?.myProfile}">
+                    <!-- imposta come documento principale (il principale è il primo della lista) -->
+                    <button role="button" mat-menu-item class="zs-text-color--carbongray"
+                            *ngIf="assetList.data[0] !== asset && !!asset.jcrUUID && verifyPrermissionAction(asset.entityJcrName, 'writable')"
+                            (click)="setPrincipal(asset)">
+                      <mat-icon>star_outline</mat-icon>
+                      <span>Imposta come principale</span>
+                    </button>
+
                     <!-- disabled lock document when form is modified AND is not just locked-->
                     <button role="button" *ngIf="!!consultation && !asset.owner && verifyPrermissionAction(asset.entityJcrName, 'writable')" disabled mat-menu-item class="zs-text-color--carbongray">
                       <mat-icon>edit</mat-icon>
@@ -253,6 +261,13 @@
               <div class="sinergia__matmenu-hidden-mobile">
                 <div *ngSwitchCase="'multiple_icon_actions'"
                      class="ps-2 d-flex align-items-center border-start border-end sinergia__matmenu-hidden-mobile">
+                  <!-- imposta come documento principale -->
+                  <button role="button" mat-icon-button class="zs-size--48 sinergia-zs-height--48 zs-text-color--carbongray"
+                          *ngIf="assetList.data[0] !== asset && !!asset.jcrUUID && verifyPrermissionAction(asset.entityJcrName, 'writable')"
+                          matTooltip="Imposta come principale" aria-label="Imposta come principale"
+                          (click)="setPrincipal(asset)">
+                    <mat-icon role="img">star_outline</mat-icon>
+                  </button>
                   <!-- action download -->
                   <button role="button" mat-icon-button class="zs-size--48 sinergia-zs-height--48 zs-text-color--carbongray"
                           [disabled]="doDisabledIconAction(asset,'iconAction_download')"

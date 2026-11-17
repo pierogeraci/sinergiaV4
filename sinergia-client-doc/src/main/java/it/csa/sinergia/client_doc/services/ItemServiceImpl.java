@@ -269,6 +269,15 @@ public class ItemServiceImpl implements ItemService {
     }
 
     @Override
+    public Object setPrincipalAsset(String itemId, String assetId, String collectionName) {
+        HttpHeaders requestHeaders = new HttpHeaders();
+        requestHeaders.set(ConstantsParameters.ITEM_ID, itemId);
+        requestHeaders.set(ConstantsParameters.ASSET_ID, assetId);
+        requestHeaders.set(ConstantsParameters.COLLECTION_NAME, collectionName);
+        return restTemplate.putForObject(ConstantsUrl.Core.PRINCIPAL_ASSET, null, requestHeaders, Object.class);
+    }
+
+    @Override
     public Object lockAsset(String itemId, String collectionName) {
         HttpHeaders requestHeaders = new HttpHeaders();
         requestHeaders.set(ConstantsParameters.ITEM_ID, itemId);
@@ -377,6 +386,14 @@ public class ItemServiceImpl implements ItemService {
         requestHeaders.set(ConstantsParameters.ITEM_JCRUUID, itemId);
         requestHeaders.set(ConstantsParameters.COLLECTION_NAME, collectionName);
         return restTemplate.getForObject(ConstantsUrl.Core.GET_COLLABORATORS, requestHeaders, Object.class);
+    }
+
+    @Override
+    public Object getShareableProfiles(String itemId, String collectionName) {
+        HttpHeaders requestHeaders = new HttpHeaders();
+        requestHeaders.set(ConstantsParameters.ITEM_JCRUUID, itemId);
+        requestHeaders.set(ConstantsParameters.COLLECTION_NAME, collectionName);
+        return restTemplate.getForObject(ConstantsUrl.Core.GET_COLLABORATOR_PROFILES, requestHeaders, Object.class);
     }
 
     @Override

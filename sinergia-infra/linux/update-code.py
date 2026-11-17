@@ -18,8 +18,14 @@ import uuid
 SERVICES = (
     "log-manager", "communicator", "sinergia-user-manager",
     "sinergia-configurator", "sinergia-entity", "sinergia-engine",
-    "sinergia-core", "sinergia-client", "sinergia-api", "admin-ui", "client-ui",
+    "sinergia-core", "sinergia-client", "sinergia-client-doc", "sinergia-api",
+    "admin-ui", "client-ui", "client-doc-ui",
 )
+# Aggiunti dopo la prima distribuzione: sulle istanze che non li hanno ancora (nessuna
+# unita systemd) l'aggiornamento li salta; si creano con bin/install-client-doc.py.
+OPTIONAL_SERVICES = ("sinergia-client-doc", "client-doc-ui")
+OPTIONAL_PORTS = {"sinergia-client-doc": 8086, "client-doc-ui": 5000}
+UI_KINDS = ("admin", "client", "client-doc")
 TARGETS = ("jars", "ui", "bin/serve-ui.js")
 FORMAT = "sinergia-rocky-code-update-v1"
 
@@ -109,6 +115,17 @@ def unit(instance, service):
     return f"sinergia-{instance}-{service}.service"
 
 
+def installed(instance, service):
+    return service not in OPTIONAL_SERVICES or (
+        Path("/etc/systemd/system") / unit(instance, service)).is_file()
+
+
+def service_port(config, service):
+    if service in config["ports"]:
+        return config["ports"][service]
+    return OPTIONAL_PORTS[service] + config.get("offset", 0)
+
+
 def active(instance, service):
     return subprocess.run(["systemctl", "is-active", "--quiet", unit(instance, service)],
                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
@@ -136,6 +153,9 @@ def preflight(instance, recovering=False):
         elif not recovering:
             raise ValueError("Configurazione UI mancante: " + kind)
     for service in SERVICES:
+        if not installed(instance, service):
+            print(service + ": non installato su questa istanza, saltato (vedi bin/install-client-doc.py)")
+            continue
         if not (conf / (service + ".env")).is_file():
             raise ValueError("File ambiente servizio mancante: " + service)
         execution = command("systemctl", "show", unit(instance, service),
@@ -154,14 +174,15 @@ def preflight(instance, recovering=False):
 
 def stop(instance):
     for service in reversed(SERVICES):
-        command("systemctl", "stop", unit(instance, service))
+        if installed(instance, service):
+            command("systemctl", "stop", unit(instance, service))
     if any(active(instance, service) for service in SERVICES):
         raise RuntimeError("Servizi ancora attivi; sostituzione bloccata")
 
 
 def start(instance, config, selected, timeout):
     for service in SERVICES:
-        if service not in selected:
+        if service not in selected or not installed(instance, service):
             continue
         command("systemctl", "start", unit(instance, service))
         deadline = time.monotonic() + timeout
@@ -169,7 +190,7 @@ def start(instance, config, selected, timeout):
         while time.monotonic() < deadline:
             if active(instance, service):
                 try:
-                    with socket.create_connection(("127.0.0.1", config["ports"][service]), timeout=2):
+                    with socket.create_connection(("127.0.0.1", service_port(config, service)), timeout=2):
                         ready = True
                         break
                 except OSError:
@@ -188,7 +209,7 @@ def prepare_targets(source, root, work):
         copy(source / target, prepared)
         if target == "ui":
             # Preserve the exact destination runtime settings, including unknown keys.
-            for kind in ("admin", "client"):
+            for kind in UI_KINDS:
                 relative = Path(kind) / "assets/environment/environment.json"
                 current = destination / relative
                 if current.is_file():
@@ -226,7 +247,8 @@ def execute(args):
     if manifest.get("format") != FORMAT or manifest.get("services") != list(SERVICES):
         raise ValueError("Formato aggiornamento non supportato")
     required = [f"jars/{service}.jar" for service in SERVICES if not service.endswith("-ui")]
-    required += ["bin/serve-ui.js", "ui/admin/index.html", "ui/client/index.html"]
+    required += ["bin/serve-ui.js", "ui/admin/index.html", "ui/client/index.html",
+                 "ui/client-doc/index.html"]
     if not all((package / path).is_file() for path in required):
         raise ValueError("Pacchetto compilato incompleto")
     if args.check:

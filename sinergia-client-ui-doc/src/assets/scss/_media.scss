@@ -12,12 +12,12 @@
 
   .sinergia-container__router-outler {
     padding: 0px !important;
-    height: calc(100vh - 166px);
+    height: calc(100vh - 150px);
   }
 
   @-moz-document url-prefix() {
     .sinergia-container__router-outler {
-      height: calc(100vh - 166px);
+      height: calc(100vh - 150px);
     }
   }
 
@@ -98,7 +98,7 @@
 
   .sinergia-container__router-outler {
     padding: 0px !important;
-    height: calc( 100vh - 160px);
+    height: calc( 100vh - 144px);
   }
 
  sinergia-settings .sinergia-container__router-outler {
@@ -141,7 +141,7 @@
 
   .sinergia-container__router-outler {
     padding: 0px !important;
-    height: calc( 100vh - 162px);
+    height: calc( 100vh - 146px);
   }
 
   // todo da rimuovere classe sinergia__height-sidenv-container e inserire quelle specifiche per  ogni componente

@@ -1,55 +1,23 @@
-<div class="container-fluid position-relative h-100">
-  <div class="row">
-      <!-- Container: Change language -->
-      <div class="container-fluid mt-5">
-        <p class="px-4 zs-font-size--14 zs-font-weight--700">
-          {{'sinergia-settings.general-settings.language.title' | translate}}
-        </p>
-      </div>
-      <!-- form -->
-      <form *ngIf="!isLoading" [formGroup]="sinergiaForm" id="sinergiaForm" autocomplete="off">
-        <div class="container-fluid mb-5 p-0">
-          <div class="row mt-md-4 d-flex align-items-center px-5">
-            <div class="col-12 col-lg-1 col-md-12 col-sm-12"></div>
-            <div class="col-12 col-lg-2 col-md-3 col-sm-8">
-              <p class="zs-font-size--14 zs-font-weight--700 mb-1">
-                {{'sinergia-settings.general-settings.language.subtitle' | translate}}
-              </p>
-              <p>
-                {{'sinergia-settings.general-settings.language.description' | translate}}
-              </p>
-            </div>
-            <div class="col-12 col-lg-3 col-md-4 col-sm-8 d-flex align-items-center">
-              <sinergia-select [language]="language" [formCtl]="sinergiaForm.get('language')" [config]="config" [optionsList]="optionlist"></sinergia-select>
-            </div>
-            <!-- Actions -->
-            <!--TODO andrea sistemare classe quando button è disabled-->
-            <div class="col-md-2 col-sm-12 mt-5 mt-md-0">
-              <button mat-flat-button color="primary"
-                      class="zs-text-color--white text-uppercase zs-letter-spacing--05 ms-1"
-                      matTooltip="{{'sinergia-settings.change-password-settings.save.button' | translate}}"
-                      [disabled]="!sinergiaForm.dirty || !sinergiaForm.value.language"
-                      (click)="sendGeneralSettigs()">
-                {{'sinergia-settings.change-password-settings.save.button' | translate}}
-              </button>
-            </div>
-          </div>
-        </div>
-        <!-- Container: Change language -->
-      </form>
+<div class="eu-gen position-relative">
+  <header class="eu-gen-head">
+    <span class="eu-gen-kicker">LINGUA</span>
+    <h2>{{'sinergia-settings.general-settings.language.subtitle' | translate}}</h2>
+    <p>{{'sinergia-settings.general-settings.language.description' | translate}}</p>
+  </header>
 
-  </div>
-
-  <!-- New Spinner  -->
-  <div *ngIf="isLoading">
-    <div
-      class="position-absolute zs-position-top--50 zs-position-start--50 zs-position-translate--middle w-100 h-100 zs-bg-overlay">
-      <mat-progress-spinner strokeWidth="2" [diameter]="50"
-                            color="primary"
-                            mode="indeterminate"
-                            class="mx-auto position-absolute zs-position-top--50 zs-position-start--50 zs-position-translate--middle">
-      </mat-progress-spinner>
+  <form *ngIf="!isLoading" [formGroup]="sinergiaForm" id="sinergiaForm" autocomplete="off" class="eu-gen-form">
+    <div class="eu-gen-select">
+      <sinergia-select [language]="language" [formCtl]="sinergiaForm.get('language')" [config]="config" [optionsList]="optionlist"></sinergia-select>
     </div>
-  </div>
+    <button type="button" class="eu-gen-save"
+            [disabled]="!sinergiaForm.dirty || !sinergiaForm.value.language"
+            (click)="sendGeneralSettigs()">
+      {{'sinergia-settings.change-password-settings.save.button' | translate}}
+    </button>
+  </form>
 
+  <!-- Spinner -->
+  <div *ngIf="isLoading" class="eu-gen-loading">
+    <mat-progress-spinner strokeWidth="2" [diameter]="40" color="primary" mode="indeterminate"></mat-progress-spinner>
+  </div>
 </div>

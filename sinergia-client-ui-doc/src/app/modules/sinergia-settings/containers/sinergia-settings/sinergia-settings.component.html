@@ -1,5 +1,5 @@
 <!--mat Header-->
-<mat-toolbar class="w-100 border-bottom zs-bg-white d-flex justify-content-between">
+<mat-toolbar class="eu-set-head w-100 d-flex justify-content-between">
   <div class="h-100">
     <!-- Title & icon -->
     <div class="h-100 w-100 d-flex align-items-center">
@@ -8,7 +8,7 @@
               (click)="doViewPreviousPage()">
         <mat-icon matTooltip="{{'sinergia-setting.go-back.tooltip' | translate}}">arrow_back</mat-icon>
       </button>
-      <span class="zs-font-size--16 zs-font-weight--600 zs-text-color--carbongray m-0 ms-2">{{'sinergia-settings.title' | translate}}</span>
+      <span class="eu-set-title m-0 ms-2">{{'sinergia-settings.title' | translate}}</span>
     </div>
     <!-- Title & icon -->
   </div>
@@ -23,8 +23,8 @@
     <div class="d-flex flex-column mx-2">
       <!-- Initials Profile -->
       <button role="button" *ngIf="!hasProfileImage" matTooltip="{{'sinergia-client.header.profile-tooltip' | translate}}" (click)="doOpenProfile($event)"
-              mat-mini-fab class="zs-bg-darkblue zs-align-items--center-o-v mat-elevation-z0 zs-img__bg-size--cover">
-        <h1 class="zs-font-size--18 zs-align-items--center-o-v m-0">
+              mat-mini-fab class="eu-set-avatar zs-align-items--center-o-v mat-elevation-z0 zs-img__bg-size--cover">
+        <h1 class="zs-align-items--center-o-v m-0">
           {{userInitials}}
         </h1>
       </button>
@@ -41,29 +41,22 @@
 <!--mat Header-->
 
 <!-- App body content -->
-<div>
-  <div class="ps-0 pe-0">
-    <!-- Tabs di navigazione -->
-    <nav mat-tab-nav-bar [tabPanel]="tabPanel" role="navigation">
-      <span mat-tab-link
-            *ngFor="let tab of tabs"
-            [active]="isTabActive(tab)"
-            (click)="doViewSettingsContent(tab)"
-            (keydown.enter)="doViewSettingsContent(tab)">
-        {{tab.labelMultilingual[language] | translate}}
-      </span>
-    </nav>
-    <!-- Tabs di navigazione -->
-  </div>
+<div class="eu-set-page">
+  <!-- Tabs di navigazione -->
+  <nav class="eu-set-tabs" role="tablist">
+    <button type="button" role="tab" *ngFor="let tab of tabs"
+            [class.is-active]="isTabActive(tab)" [attr.aria-selected]="isTabActive(tab)"
+            (click)="doViewSettingsContent(tab)">
+      {{tab.labelMultilingual[language] | translate}}
+    </button>
+  </nav>
+  <!-- Tabs di navigazione -->
 
-  <div class="sinergia-container__router-outler zs-scrollbar">
-    <!-- router-outlet -->
-    <mat-tab-nav-panel #tabPanel>
+  <div class="eu-set-body zs-scrollbar">
+    <section class="eu-set-card">
       <router-outlet></router-outlet>
-    </mat-tab-nav-panel>
-    <!-- router-outlet -->
+    </section>
   </div>
-
 </div>
 <!-- App body content -->
 

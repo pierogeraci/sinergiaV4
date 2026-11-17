@@ -17,6 +17,8 @@ public interface AssetUseCase {
 
     Boolean deleteItemVersion(String itemId, String version, String collectionName, String tenantId, String currentUser);
 
+    Boolean setPrincipalAsset(String itemId, String assetId, String collectionName, String tenantId);
+
     Object lockVersionableAsset(String itemId, String collectionName, String tenantId, String currentUser);
 
     Object unlockVersionableAsset(String jcrUUID, String collectionName, String tenantId, String currentUser);

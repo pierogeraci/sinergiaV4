@@ -1,167 +1,110 @@
-<div class="sinergia__auto-container position-relative sinergia-notes-attachs">
+<div class="position-relative sinergia-notes-attachs eu-notes-panel">
 
-  <!-- Header Title -->
-  <div class="d-flex justify-content-between">
-    <div class="pt-2">
-      <h2 class="zs-font-size--16 zs-font-weight--700 zs-text-color--dark zs-letter-spacing--025 zs-line-height--1_5 text-truncate mat-card-title mb-0 pb-0">{{'sinergia-item-notes-attachements.title' | translate}}</h2>
-      <p class="mb-0 sinergia__font-size--14 text-truncate mat-card-subtitle pb-2">{{'sinergia-item-notes-attachements.subtitle' | translate}}</p>
+  <!-- Intestazione -->
+  <header class="eu-notes-head">
+    <div>
+      <span class="eu-card-kicker">NOTE E ALLEGATI</span>
+      <h2>{{'sinergia-item-notes-attachements.title' | translate}}
+        <b class="eu-count" *ngIf="notesAttachsList.length > 0">{{notesAttachsList.length}}</b></h2>
+      <p>{{'sinergia-item-notes-attachements.subtitle' | translate}}</p>
     </div>
-    <div class="p-2">
-      <button role="button"mat-icon-button (click)="doCloseSideNav()">
-        <mat-icon>chevron_right</mat-icon>
-      </button>
-    </div>
+    <button type="button" class="eu-icon-button" (click)="doCloseSideNav()" aria-label="Chiudi note e allegati">
+      <mat-icon>close</mat-icon>
+    </button>
+  </header>
+
+  <!-- Caricamento allegati -->
+  <div class="eu-notes-upload" sinergiaDragDrop
+       [class.is-disabled]="!permissionStructuredFiles.addable || (!!item && !item.data.jcrUUID)"
+       (click)="fileInput.click()"
+       (onFileDropped)="doUploadFile($event)">
+    <mat-icon aria-hidden="true">cloud_upload</mat-icon>
+    <span>{{'sinergia-item-assets-document.new-asset.drag-drop-file' | translate}}</span>
+    <button type="button" class="eu-outline-button"
+            [disabled]="!permissionStructuredFiles.addable || !item?.data?.jcrUUID || isLoading"
+            (click)="$event.stopPropagation(); fileInput.click()">
+      <mat-icon aria-hidden="true">attach_file</mat-icon>
+      {{'sinergia-item-notes-attachements.attach-file' | translate}}
+    </button>
+    <input hidden type="file" #fileInput
+           [disabled]="!permissionStructuredFiles.addable || !item?.data?.jcrUUID || isLoading"
+           (change)="doUploadFile($event)">
   </div>
 
+  <!-- Nuova nota -->
+  <button type="button" class="eu-notes-create"
+          [disabled]="!permissionStructuredNotes.addable || (!!item && !item.data.jcrUUID)"
+          (click)="doOpenInsertNewNote($event)">
+    <mat-icon aria-hidden="true">add_comment</mat-icon> {{'sinergia-item-assets.create-note.link-label' | translate}}
+  </button>
 
-  <!-- End Header Title -->
+  <!-- Elenco -->
+  <div class="eu-notes-list sinergia-notes-attachs__list-container" role="region" tabindex="0"
+       [attr.aria-label]="'sinergia-client.w-note.title' | translate">
+    <div role="list" *ngIf="!isLoading">
+      <article role="listitem" class="eu-note-card sinergia-notes-attachs-card" *ngFor="let record of notesAttachsList"
+               [class.is-note]="record.entityJcrName === 'sinergiaNote'"
+               (click)="doOpenInsertNewNote($event,record)">
+        <span class="eu-note-icon" aria-hidden="true">
+          <mat-icon>{{record.entityJcrName === 'sinergiaNote' ? 'notes' : 'attach_file'}}</mat-icon>
+        </span>
 
-  <div class="sinergia-widget-container border-0">
-
-    <!--  Sostituisco il tag <mat-card> per eliminare lo style -->
-    <!--<mat-card  style="height: calc(100vh - 388px)" [ngClass]="{ 'sinergia-notes-attachs__disabled--color': !this.item || (!!this.item && !this.item.data.jcrUUID)}">-->
-    <mat-card class="p-0">
-
-      <mat-card-content class="sinergia-notes-attachs__content">
-        <!--  Contentitore drag & drop    -->
-
-        <div class="w-100 mb-2 rounded sinergia-notes-attachs__upload"
-             [ngClass]="{'sinergia-notes-attachs__disabled--container': !permissionStructuredFiles.addable || (!!item && !item.data.jcrUUID)}">
-
-          <div class="w-100 sinergia-item-asset-document__drag-drop--container text-center pt-3 pb-0 rounded" sinergiaDragDrop
-               (click)="fileInput.click()"
-               (onFileDropped)="doUploadFile($event)">
-            <h4 class="m-0 text-secondary">{{'sinergia-item-assets-document.new-asset.drag-drop-file' | translate}}</h4>
-
-            <mat-icon class="zs-text-color--orange sinergia-item-asset-document__drag-drop--icon  p-0">cloud_upload</mat-icon>
-            <div class="w-100 text-truncate mb-1">{{files ? files.name : ''}}</div>
-            <button type="button"
-                    mat-stroked-button
-                    class="mt-2 mb-2"
-                    [disabled]="!permissionStructuredFiles.addable || !item?.data?.jcrUUID || isLoading"
-                    (click)="$event.stopPropagation(); fileInput.click()">
-              <mat-icon>attach_file</mat-icon>
-              {{'sinergia-item-notes-attachements.attach-file' | translate}}
-            </button>
-            <input hidden type="file" #fileInput
-                   [disabled]="!permissionStructuredFiles.addable || !item?.data?.jcrUUID || isLoading"
-                   (change)="doUploadFile($event)">
-          </div>
+        <div class="eu-note-body">
+          <span class="eu-note-kind">{{record.entityJcrName === 'sinergiaNote' ? 'Nota' : 'Allegato'}}</span>
+          <ng-container *ngIf="record.entityJcrName === 'sinergiaNote'; else attachmentTitle">
+            <strong tabindex="0" (keydown.enter)="doOpenInsertNewNote($event,record)">{{record.title}}</strong>
+            <span class="eu-note-text text-break" [innerHTML]="record.description" (click)="$event.stopPropagation()"></span>
+          </ng-container>
+          <ng-template #attachmentTitle>
+            <a class="sinergia-notes-attachs-card__filename" href="javascript:void(0)"
+               matTooltip="{{'sinergia-item-assets.download.tooltip' | translate}}"
+               (click)="doDownloadAttach(record)">{{record.originalFilename || record.title || 'Allegato'}}</a>
+          </ng-template>
+          <time>{{record.creationDate | sinergiaDate: 'medium' : null : 'creationDate'}}</time>
         </div>
-        <!--  Contentitore drag & drop    -->
 
-        <!-- link for Add new Note -->
-        <div [ngClass]="{'sinergia-notes-attachs__disabled--container': !permissionStructuredNotes.addable || (!!item && !item.data.jcrUUID)}" class="border-bottom pb-2 sinergia-notes-attachs__create">
-          <button role="button" class="zs-text-color--electricblue text-uppercase zs-letter-spacing--05" mat-button href="javascript:void(0)" (click)="doOpenInsertNewNote($event)" matTooltip="{{'sinergia-item-assets.create-note.link-label' | translate}}"
-             [tabindex]="!permissionStructuredNotes.addable || (!!item && !item.data.jcrUUID) ? -1 : 0">
-            {{'sinergia-item-assets.create-note.link-label' | translate}}
+        <div *ngIf="cancelButtonNoteAttach[record.jcrUUID]; else deleteAction"
+             class="eu-note-confirm" (click)="$event.stopPropagation()">
+          <button type="button" class="eu-danger-button"
+                  (click)="doRemoveNotesAttachs(record,$event)"
+                  (keydown.enter)="doRemoveNotesAttachs(record,$event)">
+            <mat-icon aria-hidden="true">delete</mat-icon> {{'sinergia-notes&attach.button-delete' | translate}}
           </button>
+          <button type="button" class="eu-icon-button" (click)="doCancelRemoveNotesAttachs(record.jcrUUID,$event)"
+                  aria-label="Annulla eliminazione"><mat-icon>close</mat-icon></button>
         </div>
-        <!-- Add new Note -->
 
-        <!-- notes list -->
-        <div class="sinergia-notes-attachs__list-container"
-             role="region"
-             tabindex="0"
-             [attr.aria-label]="'sinergia-client.w-note.title' | translate">
-          <div role="list" *ngIf="!isLoading">
-            <div role="listitem" class="mx-1 border-bottom d-flex align-items-start gap-2 sinergia-notes-attachs-card" *ngFor="let record of notesAttachsList"
-                 (click)="doOpenInsertNewNote($event,record)"
-                 [ngClass]="{'sinergia-cursor--pointer' : record.entityJcrName === 'sinergiaNote'}">
-            <mat-icon aria-hidden="true" class="zs-text-color--carbongray flex-shrink-0 sinergia-notes-attachs-card__icon">
-              {{record.icon || (record.entityJcrName === 'sinergiaNote' ? 'notes' : 'attach_file')}}
-            </mat-icon>
+        <ng-template #deleteAction>
+          <button type="button" class="eu-icon-button"
+                  *ngIf="((record.entityJcrName === 'sinergiaNote' && permissionStructuredNotes.removable) ||
+                          (record.entityJcrName === 'sinergiaAttachment' && permissionStructuredFiles.removable)) &&
+                          !!item && !!item.data.jcrUUID"
+                  (click)="doConfirmRemoveNotesAttachs(record.jcrUUID,$event)"
+                  (keydown.delete)="doConfirmRemoveNotesAttachs(record.jcrUUID, $event)"
+                  matTooltip="{{'sinergia-item-assets.delete.tooltip' | translate}}"
+                  attr.aria-label="{{'sinergia-item-assets.delete.tooltip' | translate}}">
+            <mat-icon>delete_outline</mat-icon>
+          </button>
+        </ng-template>
+      </article>
+    </div>
+    <p *ngIf="notesAttachsList.length === 0 && !isLoading" class="eu-empty-note">Nessuna nota o allegato.</p>
+  </div>
 
-            <div class="sinergia-notes-attachs-card__body flex-grow-1">
-              <div class="sinergia-notes-attachs-card__title zs-font-size--14 zs-font-weight--600 zs-text-color--electricblue"
-                   [tabindex]="record.entityJcrName === 'sinergiaNote' ? 0 : -1"
-                   (keydown.enter)="record.entityJcrName === 'sinergiaNote' && doOpenInsertNewNote($event,record)">
-                <ng-container *ngIf="record.entityJcrName === 'sinergiaNote'; else attachmentTitle">
-                  {{record.title}}
-                </ng-container>
-                <ng-template #attachmentTitle>
-                  <a class="sinergia-notes-attachs-card__filename"
-                     href="javascript:void(0)"
-                     matTooltip="{{'sinergia-item-assets.download.tooltip' | translate}}"
-                     (click)="doDownloadAttach(record)">
-                    {{record.originalFilename || record.title || 'Allegato'}}
-                  </a>
-                </ng-template>
-              </div>
-
-              <span *ngIf="record.entityJcrName === 'sinergiaNote'"
-                    class="sinergia-notes-attachs-card__description text-break"
-                    [innerHTML]="record.description"
-                    (click)="$event.stopPropagation()"></span>
-
-              <span class="sinergia-notes-attachs-card__date zs-font-size--12 zs-text-color--carbongray">
-                {{record.creationDate | sinergiaDate: 'medium' : null : 'creationDate'}}
-              </span>
-            </div>
-
-            <div *ngIf="cancelButtonNoteAttach[record.jcrUUID]; else deleteAction"
-                 class="sinergia-notes-attachs-card__confirm ms-auto align-self-start"
-                 (click)="$event.stopPropagation()">
-              <button role="button" type="button" mat-stroked-button color="warn"
-                      (click)="doRemoveNotesAttachs(record,$event)"
-                      (keydown.enter)="doRemoveNotesAttachs(record,$event)"
-                      matTooltip="{{'sinergia-notes&attach.button-delete' | translate}}">
-                <mat-icon>delete</mat-icon>
-                <span>{{'sinergia-notes&attach.button-delete' | translate}}</span>
-              </button>
-              <button role="button" type="button" mat-icon-button
-                      class="sinergia-notes-attachs-card__cancel"
-                      (click)="doCancelRemoveNotesAttachs(record.jcrUUID,$event)"
-                      aria-label="Annulla eliminazione">
-                <mat-icon>close</mat-icon>
-              </button>
-            </div>
-
-            <ng-template #deleteAction>
-              <button role="button"
-                      *ngIf="((record.entityJcrName === 'sinergiaNote' && permissionStructuredNotes.removable) ||
-                              (record.entityJcrName === 'sinergiaAttachment' && permissionStructuredFiles.removable)) &&
-                              !!item && !!item.data.jcrUUID"
-                      mat-icon-button
-                       class="ms-auto align-self-start flex-shrink-0"
-                      (click)="doConfirmRemoveNotesAttachs(record.jcrUUID,$event)"
-                      (keydown.delete)="doConfirmRemoveNotesAttachs(record.jcrUUID, $event)"
-                      matTooltip="{{'sinergia-item-assets.delete.tooltip' | translate}}"
-                      attr.aria-label="{{'sinergia-item-assets.delete.tooltip' | translate}}">
-                <mat-icon class="zs-text-color--carbongray">delete</mat-icon>
-              </button>
-            </ng-template>
-            </div>
-          </div>
-          <div *ngIf="notesAttachsList.length === 0 && !isLoading" class="text-center pt-3">{{'sinergia-client.w-to-do-list.label-no-element' | translate}}</div>
-        </div>
-        <!-- notes list -->
-
-      </mat-card-content>
-    </mat-card>
-
-    <div class="position-fixed end-0 d-flex zs-zindex__1010 sinergia-notes-attachs__popup-container">
-      <div *ngFor="let note of notesPopup" class="bottomright align-self-end">
-        <sinergia-create-new-note [data]="note"
-                              (closeNote)=closeNote($event)
-                              (createNote)="createNote($event)"
-                              (updateNote)="updateNote($event)"
-                              (deleteNote)="deleteNotes($event)"
-                              class="child"></sinergia-create-new-note>
-      </div>
+  <div class="position-fixed end-0 d-flex zs-zindex__1010 sinergia-notes-attachs__popup-container">
+    <div *ngFor="let note of notesPopup" class="bottomright align-self-end">
+      <sinergia-create-new-note [data]="note"
+                            (closeNote)=closeNote($event)
+                            (createNote)="createNote($event)"
+                            (updateNote)="updateNote($event)"
+                            (deleteNote)="deleteNotes($event)"
+                            class="child"></sinergia-create-new-note>
     </div>
   </div>
 
   <!-- Spinner -->
-  <div *ngIf="isLoading">
-    <div class="position-absolute zs-position-top--50 zs-position-start--50 zs-position-translate--middle w-100 h-100 zs-bg-overlay zs-zindex__999">
-      <mat-progress-spinner strokeWidth="2" [diameter]="50"
-                            color="primary"
-                            mode="indeterminate"
-                            class="mx-auto position-absolute zs-position-top--50 zs-position-start--50 zs-position-translate--middle">
-      </mat-progress-spinner>
-    </div>
+  <div class="eu-notes-loading" *ngIf="isLoading">
+    <mat-progress-spinner strokeWidth="2" [diameter]="36" color="primary" mode="indeterminate"></mat-progress-spinner>
   </div>
-
 </div>
 <a #anchorElement href="#" class="d-none"></a>

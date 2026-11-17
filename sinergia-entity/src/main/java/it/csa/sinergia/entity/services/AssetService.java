@@ -88,6 +88,11 @@ public interface AssetService {
      * @param collectionName
      * @return Object
      */
+    Object setPrincipal(String itemId, String assetId, String collectionName);
+
+    /**
+     * Lock asset.
+     */
     Object lock(String itemId, String collectionName);
 
     /**

@@ -461,6 +461,16 @@ public class ItemManagerController {
         return new ResponseEntity<>(new ResultResponse(null, service.findAvailableValuesByFilters(entityType, propertyNameList, itemId, collectionName)), HttpStatus.OK);
     }
 
+    /** Imposta il documento principale dell'item. */
+    @TrackTime
+    @PutMapping(value = "/assets/principal/")
+    @Operation(description = "Set the main document of the item")
+    public ResponseEntity<ResultResponse> setPrincipalAsset(HttpServletRequest request, @RequestHeader() String itemId,
+                                                            @RequestHeader() String assetId,
+                                                            @RequestHeader() String collectionName) {
+        return new ResponseEntity<>(new ResultResponse(null, service.setPrincipalAsset(itemId, assetId, collectionName)), HttpStatus.OK);
+    }
+
     /**
      * {@value ConstantsDoc#METHOD_ASSET_LOCK}
      *
@@ -729,6 +739,17 @@ public class ItemManagerController {
     public ResponseEntity<ResultResponse> getItemCollaborators(HttpServletRequest request, @Parameter(description = ConstantsDoc.FIELD_ITEM_JCR_UUID, required = true) @RequestHeader() String itemId,
                                                                @Parameter(description = ConstantsDoc.COLLECTION_NAME, required = true) @RequestHeader() String collectionName) {
         return new ResponseEntity<>(new ResultResponse(null, service.getCollaborators(itemId, collectionName)), HttpStatus.OK);
+    }
+
+    /**
+     * Profili con cui l'item può essere condiviso.
+     */
+    @TrackTime
+    @GetMapping(value = "/collaborators/profiles/")
+    @Operation(description = ConstantsDoc.METHOD_GET_ITEM_COLLABORATORS)
+    public ResponseEntity<ResultResponse> getItemShareableProfiles(HttpServletRequest request, @Parameter(description = ConstantsDoc.FIELD_ITEM_JCR_UUID, required = true) @RequestHeader() String itemId,
+                                                                   @Parameter(description = ConstantsDoc.COLLECTION_NAME, required = true) @RequestHeader() String collectionName) {
+        return new ResponseEntity<>(new ResultResponse(null, service.getShareableProfiles(itemId, collectionName)), HttpStatus.OK);
     }
 
     /**

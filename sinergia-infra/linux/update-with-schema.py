@@ -222,7 +222,7 @@ def verify_package(package):
         raise ValueError("Formato aggiornamento non supportato")
     required = [f"jars/{s}.jar" for s in updater.SERVICES if not s.endswith("-ui")]
     required += ["bin/serve-ui.js", "bin/update-code.py", "bin/mongo-transfer.cjs",
-                 "ui/admin/index.html", "ui/client/index.html"]
+                 "ui/admin/index.html", "ui/client/index.html", "ui/client-doc/index.html"]
     if not all((package / path).is_file() for path in required):
         raise ValueError("Pacchetto compilato incompleto")
     return manifest, load_schema(package)

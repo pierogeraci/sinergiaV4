@@ -52,6 +52,7 @@ import static it.csa.sinergia.engine.domain.model.search.SearchOperationType.EQ;
 import static it.csa.sinergia.engine.domain.model.search.SearchOperationType.IN;
 import static it.csa.sinergia.engine.domain.model.search.SearchType.ZOON_GENERAL_SEARCH;
 import static it.csa.sinergia.engine.domain.utils.ConstEntityProperty.*;
+import it.csa.sinergia.engine.domain.utils.ItemCollaborators;
 import static it.csa.sinergia.engine.domain.utils.ConstResponse.*;
 import static it.csa.sinergia.engine.infrastructure.codengine.utils.ConstCodeEngine.*;
 
@@ -141,13 +142,17 @@ public class ItemService implements ItemUseCase {
             List<SinergiaPolicy> currentPolicies = latestEntity != null
                     ? getCurrentPoliciesForItem(item, latestEntity)
                     : List.of();
-            if (currentPolicies.isEmpty()
-                    || zoonPolicyUseCase.getAceListFromPolicyList(
-                            currentPolicies, currentUserInfo, tenantId).isEmpty()) {
+            boolean policyGrantsAccess = !currentPolicies.isEmpty()
+                    && !zoonPolicyUseCase.getAceListFromPolicyList(
+                            currentPolicies, currentUserInfo, tenantId).isEmpty();
+            // La condivisione ("Condividi con altri") rende visibile il singolo item al profilo
+            // anche quando la policy del nodo corrente non lo prevede.
+            if (!policyGrantsAccess && ItemCollaborators.accessOf(item.getData(), currentProfileId(currentUserInfo)) == null) {
                 continue;
             }
 
             ItemDTO dto = mapToItemDTOWithJcrUUID(item, currentUserInfo);
+            exposeWorkflowAssignees(dto, item, currentPolicies, tenantId);
             overrideActionsFromLatestEntity(dto, item, tenantId, currentUserInfo, latestEntityCache);
             fillTitleFallback(dto, tenantId, latestEntityCache);
             refreshPermissionsFromLatestEntity(dto, item, tenantId, currentUserInfo, latestEntityCache);
@@ -336,6 +341,7 @@ public class ItemService implements ItemUseCase {
         entityCache.put(entityName, entity);
         Map<List<SinergiaPolicy>, Boolean> policyAccessCache = new HashMap<>();
         long visibleCount = 0;
+        List<ItemVisibilityCount> deniedGroups = new ArrayList<>();
         for (ItemVisibilityCount group : mongoDbOutputPort.countItemVisibilityGroups(
                 criteria, tenantId, entityName + INSTANCES)) {
             if (group.workflowFree()) {
@@ -359,9 +365,45 @@ public class ItemService implements ItemUseCase {
                     !zoonPolicyUseCase.getAceListFromPolicyList(
                             policies, currentUserInfo, tenantId).isEmpty())) {
                 visibleCount += group.count();
+            } else {
+                deniedGroups.add(group);
             }
         }
+        if (!deniedGroups.isEmpty()) {
+            visibleCount += countSharedInDeniedGroups(criteria, entityName, tenantId, currentUserInfo, deniedGroups);
+        }
         return visibleCount;
+    }
+
+    /**
+     * Gli item condivisi con il profilo sono visibili anche dove la policy li nega (come in
+     * search()): si ricontano i soli gruppi negati restringendo ai documenti condivisi.
+     */
+    private long countSharedInDeniedGroups(SearchCriteria criteria, String entityName, String tenantId,
+                                           Map<String, Object> currentUserInfo,
+                                           List<ItemVisibilityCount> deniedGroups) {
+        String profileId = currentProfileId(currentUserInfo);
+        if (profileId == null) {
+            return 0;
+        }
+        {
+            SearchCriteria shared = criteria.clone();
+            shared.getFilters().add(hierarchyFieldFilter(
+                    DATA + ItemCollaborators.PROPERTY_COLLABORATORS + "." + ItemCollaborators.FIELD_PROFILE_ID,
+                    EQ, profileId, AND_MANDATORY));
+            long count = 0;
+            for (ItemVisibilityCount group : mongoDbOutputPort.countItemVisibilityGroups(
+                    shared, tenantId, entityName + INSTANCES)) {
+                boolean denied = deniedGroups.stream().anyMatch(d -> !d.workflowFree()
+                        && Objects.equals(d.entityName(), group.entityName())
+                        && Objects.equals(d.policyId(), group.policyId())
+                        && Objects.equals(d.policyName(), group.policyName()));
+                if (denied) {
+                    count += group.count();
+                }
+            }
+            return count;
+        }
     }
 
     private void overrideActionsFromLatestEntity(ItemDTO dto, ItemDocument item, String tenantId,
@@ -412,6 +454,16 @@ public class ItemService implements ItemUseCase {
                     .map(a -> a.getName() != null ? authoritativeByName.get(a.getName()) : null)
                     .filter(Objects::nonNull)
                     .toList();
+            if (ItemCollaborators.MODIFY.equals(
+                    ItemCollaborators.accessOf(item.getData(), currentProfileId(currentUserInfo)))) {
+                // Condivisione in modifica: si aggiunge il solo salvataggio, mai le transizioni.
+                List<SinergiaAction> withSave = new ArrayList<>(resolvedActions);
+                authoritativeByName.values().stream()
+                        .filter(a -> a.getType() == SinergiaAction.ZoonActionType.SALVA)
+                        .filter(a -> withSave.stream().noneMatch(r -> a.getName().equals(r.getName())))
+                        .forEach(withSave::add);
+                resolvedActions = withSave;
+            }
             dto.setActions(getActionsItemDTO(resolvedActions));
             log.debug("overrideActionsFromLatestEntity: entity '{}' (id {}), {} azioni: {}",
                     entityName, latestEntity.getId(), resolvedActions.size(),
@@ -471,7 +523,109 @@ public class ItemService implements ItemUseCase {
             dto.getData().put("jcrUUID", idHex);
         }
         collapseFavoriteForCurrentProfile(dto, currentUserInfo);
+        collapseCollaboratorsForCurrentProfile(dto, currentUserInfo);
         return dto;
+    }
+
+    /**
+     * La lista delle condivisioni resta sul server (la gestiscono gli endpoint dedicati): al
+     * client arrivano solo i flag storici hasCollaborator/isCollaborator.
+     */
+    private void collapseCollaboratorsForCurrentProfile(ItemDTO dto, Map<String, Object> currentUserInfo) {
+        if (dto == null || dto.getData() == null) {
+            return;
+        }
+        Map<String, Object> data = dto.getData();
+        boolean shared = !ItemCollaborators.read(data).isEmpty();
+        boolean collaborator = ItemCollaborators.accessOf(data, currentProfileId(currentUserInfo)) != null;
+        data.remove(ItemCollaborators.PROPERTY_COLLABORATORS);
+        data.put(PROPERTY_HAS_COLLABORATOR, shared ? "1" : "0");
+        data.put(PROPERTY_IS_COLLABORATOR, collaborator ? "1" : "0");
+    }
+
+    private static String currentProfileId(Map<String, Object> currentUserInfo) {
+        Object profile = currentUserInfo != null ? currentUserInfo.get(CURRENT_PROFILE) : null;
+        return profile != null ? profile.toString() : null;
+    }
+
+    /**
+     * Espone in lettura chi ha in carico l'attività corrente (actualOwner di KIE, che qui è
+     * l'id del profilo) e chi altro può prenderla (i principal delle ACE della policy del
+     * nodo corrente). Le chiavi sono solo di visualizzazione: i salvataggi le scartano.
+     */
+    private void exposeWorkflowAssignees(ItemDTO dto, ItemDocument item, List<SinergiaPolicy> currentPolicies,
+                                         String tenantId) {
+        if (dto == null || dto.getData() == null || item.getTaskSummary() == null
+                || TaskSummaryDocument.isEndCard(item.getTaskSummary())) {
+            return;
+        }
+        String owner = item.getTaskSummary().getActualOwner();
+        if (owner != null && !owner.isBlank()) {
+            String label = owner;
+            if (ObjectId.isValid(owner)) {
+                try {
+                    SinergiaProfileModel profile = profileManagementInterface.getProfileById(owner, tenantId);
+                    if (profile != null) {
+                        String fullName = profile.getUserFullName();
+                        String profileLabel = profile.getLabel();
+                        label = fullName != null && !fullName.isBlank()
+                                ? (profileLabel != null && !profileLabel.isBlank() && !profileLabel.equals(fullName)
+                                        ? fullName + " (" + profileLabel + ")" : fullName)
+                                : (profileLabel != null ? profileLabel : owner);
+                    }
+                } catch (Exception e) {
+                    log.debug("Assegnatario {} non risolvibile: {}", owner, e.toString());
+                }
+            }
+            dto.getData().put(ItemCollaborators.VIEW_WORKFLOW_ASSIGNEE, label);
+        }
+        List<String> principals = new ArrayList<>();
+        for (SinergiaPolicy policy : currentPolicies) {
+            if (policy.getAces() == null) {
+                continue;
+            }
+            for (SinergiaAce ace : policy.getAces()) {
+                String name;
+                if (ace.getPrincipalType() == SinergiaPrincipalType.EVERYONE || ace.getPrincipal() == null) {
+                    name = SinergiaPrincipalType.EVERYONE.getLabel();
+                } else {
+                    Reference principal = ace.getPrincipal();
+                    name = principal.getLabelIT() != null && !principal.getLabelIT().isBlank()
+                            ? principal.getLabelIT() : principal.getName();
+                }
+                if (name != null && !name.isBlank() && !principals.contains(name)) {
+                    principals.add(name);
+                }
+            }
+        }
+        if (!principals.isEmpty()) {
+            dto.getData().put(ItemCollaborators.VIEW_WORKFLOW_POTENTIAL_OWNERS, String.join(", ", principals));
+        }
+    }
+
+    /**
+     * Permessi aggiuntivi di chi ha ricevuto l'item in condivisione: tutti i campi visibili,
+     * scrivibili solo con il permesso "modify". Si sommano a quelli della policy.
+     */
+    private void applyCollaboratorPermissions(ItemPermissionsDTO permissions, ItemDocument item,
+                                              SinergiaEntity entity, Map<String, Object> currentUserInfo,
+                                              java.util.Set<String> systemNames) {
+        String access = ItemCollaborators.accessOf(item.getData(), currentProfileId(currentUserInfo));
+        if (access == null || entity.getProperties() == null) {
+            return;
+        }
+        for (SinergiaProperty property : entity.getProperties()) {
+            if (property == null || property.getPropertyName() == null) {
+                continue;
+            }
+            if (!permissions.getVisible().contains(property.getPropertyName())) {
+                permissions.addVisible(property.getPropertyName());
+            }
+            if (ItemCollaborators.MODIFY.equals(access) && !systemNames.contains(property.getPropertyName())
+                    && !permissions.getWritable().contains(property.getPropertyName())) {
+                permissions.getWritable().add(property.getPropertyName());
+            }
+        }
     }
 
     /**
@@ -2205,6 +2359,7 @@ public class ItemService implements ItemUseCase {
             currentPermissions.getAddable().removeAll(systemNames);
             currentPermissions.getRemovable().removeAll(systemNames);
 
+            applyCollaboratorPermissions(currentPermissions, item, entity, currentUserInfo, systemNames);
             injectEntityFlagPermissions(currentPermissions, entity);
             injectContentEntityFieldPermissions(currentPermissions, entity, tenantId, currentUserInfo);
             dto.setPermissions(currentPermissions);

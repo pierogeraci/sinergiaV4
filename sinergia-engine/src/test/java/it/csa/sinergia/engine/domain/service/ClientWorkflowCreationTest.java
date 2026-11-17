@@ -77,7 +77,8 @@ class ClientWorkflowCreationTest {
                 eq(WorkflowVariables.correlation(id, "protocol", "protocolInstances", "tenant")));
         assertThat(result.getWorkflowInstanceId()).isEqualTo(42L);
         assertThat(result.getData().get("workflow")).isEqualTo(
-                List.of(Map.of("state", "Verifica protocollo", "instanceId", 42L, "taskId", 7L)));
+                List.of(Map.of("state", "Verifica protocollo", "instanceId", 42L, "taskId", 7L,
+                        "status", "")));
         assertThat(result.getContainerId()).isEqualTo("configured-container");
         assertThat(result.getData().get("jcrUUID")).isEqualTo(id.toHexString());
     }

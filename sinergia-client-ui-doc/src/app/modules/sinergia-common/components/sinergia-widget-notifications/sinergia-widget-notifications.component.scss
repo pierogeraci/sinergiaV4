@@ -61,3 +61,30 @@ margin: 0;
   width: auto !important;
   color: mat.get-color-from-palette(mat.$grey-palette, 400) !important;
 }
+
+// Stile Eutalia (mockup Documentale)
+::ng-deep .sinergia-widget-notifications__container .mat-mdc-dialog-surface {
+  border-radius: 7px !important; box-shadow: 0 22px 60px #0c1e3235 !important; border: 1px solid #e5e7eb;
+}
+.eu-notif { min-width: 380px; color: #263a50; font-size: 13px; }
+.eu-notif-head { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid #e8edf2; }
+.eu-notif-title { color: #263a50; font: 700 16px/1.3 "Manrope", "DM Sans", sans-serif; }
+.eu-notif-link { color: var(--eu-blue); font-size: 12px; font-weight: 700; text-decoration: none; &:hover { text-decoration: underline; } }
+.eu-notif-row {
+  gap: 10px; padding: 10px 16px; border-bottom: 1px solid #edf0f4;
+  &.is-unread { background: var(--eu-blue-l); }
+}
+.eu-notif-avatar {
+  width: 36px; height: 36px; border-radius: 50%; background: var(--eu-blue); color: #fff; object-fit: cover; flex: 0 0 auto;
+  mat-icon { font-size: 20px; width: 20px; height: 20px; color: #fff; }
+}
+.eu-notif-item { color: var(--eu-blue); font-weight: 700; text-decoration: none; }
+.eu-notif-kind { color: #7890a6; font-size: 10px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }
+.eu-notif-empty { padding: 28px 16px; text-align: center; color: #79889a; }
+.eu-notif-foot {
+  display: flex; align-items: center; justify-content: flex-end; gap: 4px; padding: 6px 12px;
+  border-top: 1px solid #edf0f4; background: #fbfcfd; color: #4f6074; font-size: 12px; font-weight: 600;
+}
+.eu-notif-gear { color: #65758a; }
+.eu-notif-gear.mat-mdc-icon-button { width: 36px; height: 36px; padding: 6px; }
+.eu-notif { min-width: 0 !important; }

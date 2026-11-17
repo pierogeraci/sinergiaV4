@@ -278,6 +278,9 @@ public interface ItemService {
      * @param collectionName
      * @return Object
      */
+    Object setPrincipalAsset(String itemId, String assetId, String collectionName);
+
+    /** Lock. */
     Object lockAsset(String itemId, String collectionName);
 
     /**
@@ -393,6 +396,9 @@ public interface ItemService {
      * @return Object
      */
     Object getCollaborators(String itemId, String collectionName);
+
+    /** Profili con cui l'item può essere condiviso. */
+    Object getShareableProfiles(String itemId, String collectionName);
 
     /**
      * {@value ConstantsDoc#METHOD_ADD_ITEM_COLLABORATORS}

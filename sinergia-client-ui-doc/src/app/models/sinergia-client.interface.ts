@@ -397,6 +397,8 @@ export interface IItemAction {
   confirmationMessage?: string;
   disabledIf?: string;
   hiddenIf?: string;
+  /** Tipo dell'azione configurato in Admin UI: 'Salva', 'Elimina' o 'Custom'. */
+  actionType?: string;
 }
 
 /**
@@ -431,6 +433,9 @@ export interface IItemData {
   workflow: any;
   hasCollaborator: string;
   isCollaborator: string;
+  // Viste calcolate dall'engine (non persistite): chi ha in carico il nodo corrente e chi può prenderlo.
+  workflowAssignee?: string;
+  workflowPotentialOwners?: string;
   sinergiaFileAsset: IFileAssetCollection;
   entityLabelMultilingual: IMultilingual;
 }

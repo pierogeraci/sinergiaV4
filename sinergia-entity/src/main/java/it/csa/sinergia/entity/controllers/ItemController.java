@@ -375,6 +375,17 @@ public class ItemController {
     }
 
     /**
+     * Profili con cui l'item può essere condiviso.
+     */
+    @TrackTime
+    @GetMapping(value = "/collaborators/profiles/")
+    @Operation(description = ConstantsSwagger.SWAGGER_GET_COLLABORATORS)
+    public ResponseEntity<List<Object>> getShareableProfiles(@Parameter(description = ConstantsDoc.DOC_USED_JCR_UUID_ITEM, required = true) @RequestHeader() String itemId,
+                                                             @Parameter(description = ConstantsDoc.COLLECTION_NAME, required = true) @RequestHeader() String collectionName) {
+        return new ResponseEntity<>(service.getShareableProfiles(itemId, collectionName), HttpStatus.OK);
+    }
+
+    /**
      * {@value ConstantsDoc#DOC_ADD_COLLABORATOR}
      *
      * @param itemId         {@value ConstantsDoc#DOC_USED_JCR_UUID_ITEM}

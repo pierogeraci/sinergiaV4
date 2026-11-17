@@ -25,12 +25,13 @@ build() {  # modulo, jdk, goal, nome-log
 }
 build sinergia-utils 11 install sinergia-utils
 for s in log-manager communicator sinergia-user-manager sinergia-configurator sinergia-entity \
-         sinergia-client sinergia-core sinergia-api; do build "$s" 11 package "$s"; done
+         sinergia-client sinergia-client-doc sinergia-core sinergia-api; do build "$s" 11 package "$s"; done
 build sinergia-engine 24 package sinergia-engine
 build sinergia-infra/kie/sinergia-kjar 11 install sinergia-kjar
-for ui in admin client; do
+for ui in admin client client-doc; do
   echo "== BUILD sinergia-$ui-ui (production)"
-  (cd "$ROOT/sinergia-$ui-ui"
+  dir="sinergia-$ui-ui"; [[ "$ui" != client-doc ]] || dir=sinergia-client-ui-doc
+  (cd "$ROOT/$dir"
    [[ "${USE_INSTALLED_NODE_MODULES:-1}" = 1 ]] || npm ci --legacy-peer-deps
    npm run build) > "$OUT/ui-$ui.log" 2>&1 || { tail -30 "$OUT/ui-$ui.log" >&2; exit 1; }
 done

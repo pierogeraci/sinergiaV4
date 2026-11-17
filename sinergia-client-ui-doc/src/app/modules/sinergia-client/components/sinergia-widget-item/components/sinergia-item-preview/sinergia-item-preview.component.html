@@ -1,0 +1,86 @@
+<div class="eu-workspace" [class.eu-workspace--single]="!panelVisible">
+  <!-- Anteprima del documento: resta a sinistra in tutti i tab del record -->
+  <aside class="eu-preview-panel" aria-label="Anteprima del documento" *ngIf="panelVisible">
+    <div class="eu-preview-heading">
+      <span><mat-icon aria-hidden="true">description</mat-icon>
+        {{previewKind === 'pdf' ? (page === 1 ? 'Prima pagina' : 'Pagina ' + page) : 'Anteprima'}}</span>
+      <button type="button" *ngIf="!!selectedAsset" (click)="download()">
+        <mat-icon aria-hidden="true">download</mat-icon> Scarica il documento completo
+      </button>
+    </div>
+
+    <div class="eu-paper-scroll">
+      <div *ngIf="isLoading || previewKind === 'loading'" class="eu-preview-state">
+        <mat-progress-spinner mode="indeterminate" [diameter]="36" strokeWidth="2"></mat-progress-spinner>
+      </div>
+
+      <iframe *ngIf="!isLoading && previewKind === 'pdf'" class="eu-paper-frame" [src]="pdfSrc"
+              [attr.aria-label]="'Anteprima pagina ' + page + ' del documento'" title="Anteprima del documento"></iframe>
+
+      <img *ngIf="!isLoading && previewKind === 'image'" class="eu-paper-image" [src]="imageSrc" [alt]="assetName(selectedAsset)">
+
+      <div *ngIf="!isLoading && previewKind === 'none'" class="eu-preview-state">
+        <mat-icon aria-hidden="true">{{loadError || !canView ? 'block' : (selectedAsset ? 'visibility_off' : 'description')}}</mat-icon>
+        <strong>{{loadError ? 'Impossibile caricare i documenti'
+          : (!canView ? 'Non hai i permessi per vedere i documenti'
+          : (selectedAsset ? 'Anteprima non disponibile per questo formato' : 'Nessun documento allegato'))}}</strong>
+        <span *ngIf="!!selectedAsset && canView">Puoi scaricare il documento completo.</span>
+        <span *ngIf="!selectedAsset && canView && !loadError">Aggiungi un documento dal tab «Documenti e collegamenti».</span>
+      </div>
+    </div>
+
+    <div class="eu-preview-footer" *ngIf="!!selectedAsset">
+      <span class="text-truncate"><mat-icon aria-hidden="true">description</mat-icon> {{fileSummary}}</span>
+      <div *ngIf="previewKind === 'pdf'">
+        <button type="button" aria-label="Pagina precedente" [disabled]="page <= 1" (click)="changePage(-1)"><mat-icon>chevron_left</mat-icon></button>
+        <span>{{page}}<ng-container *ngIf="pageCount"> / {{pageCount}}</ng-container></span>
+        <button type="button" aria-label="Pagina successiva" [disabled]="!!pageCount && page >= pageCount" (click)="changePage(1)"><mat-icon>chevron_right</mat-icon></button>
+      </div>
+    </div>
+  </aside>
+
+  <section class="eu-detail-area">
+    <!-- Tab «Anteprima»: metadati del documento -->
+    <ng-container *ngIf="showSummary && !!selectedAsset">
+      <div class="eu-card">
+        <div class="eu-card-eyebrow">
+          <span>{{isPrincipal(selectedAsset) ? 'DOCUMENTO PRINCIPALE' : ((entityLabel || 'Documento') | uppercase)}}</span>
+          <mat-icon class="eu-help-icon" aria-hidden="false" aria-label="Informazioni"
+                    matTooltip="Metadati del file mostrato nell'anteprima a sinistra">help_outline</mat-icon>
+        </div>
+
+        <div class="eu-asset-switch" *ngIf="assets.length > 1" role="tablist" aria-label="Documenti allegati">
+          <button type="button" role="tab" *ngFor="let asset of assets"
+                  [class.is-active]="asset === selectedAsset" [attr.aria-selected]="asset === selectedAsset"
+                  (click)="selectAsset(asset)">{{assetName(asset)}}</button>
+        </div>
+
+        <div class="eu-metadata-table" *ngIf="metadata.length > 0; else noMetadata">
+          <div class="eu-metadata-row" *ngFor="let row of metadata">
+            <span>{{row.label}}</span><strong>{{row.value}}</strong>
+          </div>
+          <div class="eu-metadata-row">
+            <span>Ruolo</span>
+            <strong><span class="eu-role-pill">{{isPrincipal(selectedAsset) ? 'PRINCIPALE' : 'ALLEGATO'}}</span></strong>
+          </div>
+        </div>
+        <ng-template #noMetadata>
+          <p class="eu-empty-note">{{isLoading ? 'Caricamento dei metadati…' : 'Nessun metadato da mostrare.'}}</p>
+        </ng-template>
+      </div>
+
+      <div class="eu-card eu-file-actions">
+        <h2>AZIONI SUL FILE</h2>
+        <div>
+          <button type="button" (click)="download()"><mat-icon aria-hidden="true">download</mat-icon> Scarica</button>
+          <button type="button" (click)="print()" [disabled]="previewKind !== 'pdf' && previewKind !== 'image'"><mat-icon aria-hidden="true">print</mat-icon> Stampa</button>
+          <button type="button" (click)="openFullPreview()"><mat-icon aria-hidden="true">open_in_full</mat-icon> Versioni e anteprima completa</button>
+        </div>
+      </div>
+      <p class="eu-helper-copy">L'anteprima mostra il documento principale. Gli altri documenti e gli allegati sono nel tab «Documenti e collegamenti».</p>
+    </ng-container>
+
+    <!-- Altri tab: contenuto della pagina del record -->
+    <ng-content></ng-content>
+  </section>
+</div>

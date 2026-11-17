@@ -478,6 +478,14 @@ public class JcrEntityServiceImpl implements JcrEntityService {
     }
 
     @Override
+    public Object getShareableProfiles(String itemId, String collectionName) {
+        HttpHeaders requestHeaders = new HttpHeaders();
+        requestHeaders.set(ConstantsParameters.ITEM_ID, itemId);
+        requestHeaders.set(ConstantsParameters.COLLECTION_NAME, collectionName);
+        return restTemplate.getForObject(ConstantsUrl.Entity.GET_COLLABORATOR_PROFILES, requestHeaders, Object.class);
+    }
+
+    @Override
     public Object addCollaborators(String itemId, String profileIdList, String permission, Boolean notify, String text, String collectionName) {
         boolean result = true;
 
@@ -558,6 +566,15 @@ public class JcrEntityServiceImpl implements JcrEntityService {
     @Override
     public Object getSearchableEntitiesForProfile() {
         return restTemplate.getForObject(ConstantsUrl.Entity.GET_SEARCHABLE_ENTITIES_FOR_PROFILE, new HttpHeaders(), Object.class);
+    }
+
+    @Override
+    public Object setPrincipalAsset(String itemId, String assetId, String collectionName) {
+        HttpHeaders requestHeaders = new HttpHeaders();
+        requestHeaders.set(ConstantsParameters.ITEM_ID, itemId);
+        requestHeaders.set("assetId", assetId);
+        requestHeaders.set(ConstantsParameters.COLLECTION_NAME, collectionName);
+        return restTemplate.putForObject(ConstantsUrl.Entity.ASSET_PRINCIPAL, null, requestHeaders, Object.class);
     }
 
     @Override

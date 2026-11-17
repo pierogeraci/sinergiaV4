@@ -28,6 +28,8 @@ export class SinergiaNotesAttachsComponent implements OnInit, OnDestroy, OnChang
   @ViewChild('sidenavNote') sidenav: MatSidenav;
   @Input() item: any;
   @Output() closeNoteSidenav: EventEmitter<any> = new EventEmitter();
+  /** Note e allegati caricati: la pagina del record mostra il contatore e gli allegati nel tab dei documenti. */
+  @Output() listChange: EventEmitter<any[]> = new EventEmitter();
 
   // store all subscriptions to make .unsubscribe (subscriptionCollection.indexName.unsubscribe)
   subscriptionCollection: ISubscriptionCollection;
@@ -124,6 +126,7 @@ export class SinergiaNotesAttachsComponent implements OnInit, OnDestroy, OnChang
     // not permission visible for permissionStructuredFiles and permissionStructuredNotes
     if ((!this.permissionStructuredFiles.visible && !this.permissionStructuredNotes.visible) || !this.item.data.jcrUUID) {
       this.notesAttachsList = [];
+      this.listChange.emit([]);
       // set condition stop spinner
       this.isLoading = false;
       return;
@@ -150,6 +153,7 @@ export class SinergiaNotesAttachsComponent implements OnInit, OnDestroy, OnChang
               return elem;
             });
             this.notesAttachsList = response;
+            this.listChange.emit(response);
             // set condition stop spinner
             this.isLoading = false;
 

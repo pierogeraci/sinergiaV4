@@ -127,8 +127,10 @@ public class ConstantsUrl {
         public final static Entity GET_WORKFLOW_IMAGE = new Entity("jcr/entities/items/workflow/image/");
         public final static Entity GET_PROPERTIES_AVAILABLE_VALUES = new Entity("jcr/entities/items/properties/available/values/");
         public final static Entity GET_COLLABORATORS = new Entity("jcr/entities/items/collaborators/");
+        public final static Entity GET_COLLABORATOR_PROFILES = new Entity("jcr/entities/items/collaborators/profiles/");
         public final static Entity ADD_COLLABORATORS = new Entity("jcr/entities/items/collaborators/");
         public final static Entity REMOVE_COLLABORATORS = new Entity("jcr/entities/items/collaborators/");
+        public final static Entity ASSET_PRINCIPAL = new Entity("jcr/entities/users/profiles/items/assets/principal/");
         public final static Entity ASSET_LOCK = new Entity("jcr/entities/users/profiles/items/assets/lock/");
         public final static Entity ASSET_UNLOCK = new Entity("jcr/entities/users/profiles/items/assets/unlock/");
         public final static Entity GET_RELATED_ITEMS = new Entity("jcr/entities/items/relatedItems/");

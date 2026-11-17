@@ -35,6 +35,8 @@ export const ZW_SEARCH_INPUT_DIALOG_CONFIG = {
 // configuration for notifications dialog
 export const ZW_NOTIFICATIONS_DIALOG_CONFIG = {
   panelClass: 'sinergia-widget-notifications__container',
+  width: '400px',
+  maxWidth: 'calc(100vw - 16px)',
   backdropClass: 'cdk-overlay-transparent-backdrop',
   position: { right: '64px', top: '56px' },
   hasBackdrop: true,

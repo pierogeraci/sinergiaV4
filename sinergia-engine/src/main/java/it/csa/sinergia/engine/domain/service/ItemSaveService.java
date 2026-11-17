@@ -126,15 +126,23 @@ public class ItemSaveService implements ItemSaveUseCase {
             // questa protezione riscriverebbe quel flag sopra la lista, cancellando i preferiti
             // di tutti gli altri utenti a ogni salvataggio di un campo qualsiasi.
             Object persistedFavorite = persisted.getData().get(PROPERTY_FAVORITE);
+            java.util.Map<String, Object> persistedSharing = new java.util.HashMap<>();
+            persistedSharing.put(it.csa.sinergia.engine.domain.utils.ItemCollaborators.PROPERTY_COLLABORATORS,
+                    persisted.getData().get(it.csa.sinergia.engine.domain.utils.ItemCollaborators.PROPERTY_COLLABORATORS));
             // Notes/attachments are persisted by their own endpoints. A parent
             // form can still hold the snapshot from before those operations.
             preserveTechnicalReferences(persisted.getData(), fromRequest.getData());
             persisted.getData().putAll(fromRequest.getData());
             persisted.getData().put(PROPERTY_FAVORITE, persistedFavorite);
+            // Anche le condivisioni sono di proprietà del server (endpoint dedicati).
+            it.csa.sinergia.engine.domain.utils.ItemCollaborators.restoreServerOwned(
+                    persisted.getData(), persistedSharing);
             document = persisted;
         } else {
             document = itemDocumentMapper.domainObj2OutputObject(item);
             if (document.getData() != null) document.getData().keySet().removeAll(auditNames);
+            // Un item nuovo non ha condivisioni: il payload non può crearle.
+            it.csa.sinergia.engine.domain.utils.ItemCollaborators.restoreServerOwned(document.getData(), null);
             // Il legame con la definizione dell'entità è deciso dal server: è la stessa versione
             // usata per titolo e validazione. Copiarlo dal payload lasciava item senza modello
             // quando il client non lo rimandava, rendendoli poi non risolvibili.

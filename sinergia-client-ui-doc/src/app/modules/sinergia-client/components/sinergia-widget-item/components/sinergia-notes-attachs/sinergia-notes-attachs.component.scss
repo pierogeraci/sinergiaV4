@@ -156,3 +156,66 @@
     padding: 0 6px;
   }
 }
+
+// ---- Pannello Note e allegati (grafica Eutalia, sinergia-wiki/design-system-eutalia.md) ----
+.eu-notes-panel {
+  height: 100%; display: flex; flex-direction: column; min-height: 0; color: #1f2937; font-size: 13px;
+  button { cursor: pointer; font: inherit; }
+  button:disabled { cursor: default; opacity: .5; }
+  .mat-icon { width: 18px; height: 18px; font-size: 18px; line-height: 18px; flex: 0 0 auto; }
+}
+.eu-notes-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; padding: 14px 0 10px; border-bottom: 1px solid #edf0f4;
+  .eu-card-kicker { color: #7890a6; font-size: 11px; font-weight: 800; letter-spacing: .055em; }
+  h2 { display: flex; align-items: center; gap: 8px; margin: 3px 0; color: #263a50; font: 700 17px/1.3 "Manrope", "DM Sans", sans-serif; }
+  p { margin: 0; color: #79889a; font-size: 12px; }
+}
+.eu-count {
+  min-width: 20px; height: 20px; display: inline-grid; place-items: center; padding: 0 6px; border-radius: 10px;
+  background: var(--eu-blue-l); color: var(--eu-blue); font-size: 11px;
+}
+.eu-notes-upload {
+  display: flex; flex-direction: column; align-items: center; gap: 6px; margin-top: 12px; padding: 14px 10px;
+  border: 1px dashed #b8c9da; border-radius: 6px; background: #f7fafd; color: #6b7c90; text-align: center; font-size: 12px; cursor: pointer;
+  > .mat-icon { width: 26px; height: 26px; font-size: 26px; line-height: 26px; color: #6e8cab; }
+  &.is-disabled { opacity: .55; pointer-events: none; }
+}
+.eu-notes-create {
+  display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 34px; margin: 10px 0 6px;
+  border: 1px solid var(--eu-line-2); border-radius: 4px; background: #fff; color: var(--eu-blue); font-weight: 700;
+  &:hover:not(:disabled) { border-color: #9ab6d2; background: #f8fbfe; }
+}
+.eu-notes-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+.eu-note-card {
+  display: flex; align-items: flex-start; gap: 10px; padding: 10px 2px; border-bottom: 1px solid #edf0f4;
+  &.is-note { cursor: pointer; }
+  &.is-note:hover { background: #f9fbfd; }
+}
+.eu-note-icon {
+  width: 30px; height: 30px; display: grid; place-items: center; flex: 0 0 auto;
+  border: 1px solid #e3eaf1; border-radius: 4px; background: #f7fafd; color: #6e8cab;
+}
+.eu-note-body {
+  min-width: 0; flex: 1 1 auto; display: flex; flex-direction: column; gap: 2px;
+  strong, a { color: #3b4d63; font-weight: 700; overflow-wrap: anywhere; }
+  a { color: var(--eu-blue); text-decoration: none; }
+  time { color: #8491a0; font-size: 11px; }
+}
+.eu-note-kind { color: #8492a1; font-size: 10px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+.eu-note-text { color: #5d6d80; font-size: 12px; max-height: 60px; overflow: hidden; }
+.eu-note-confirm { display: flex; align-items: center; gap: 4px; }
+.eu-icon-button {
+  width: 30px; height: 30px; display: grid; place-items: center; flex: 0 0 auto; padding: 0;
+  border: 0; border-radius: 4px; background: transparent; color: #66778a;
+  &:hover:not(:disabled) { background: #f1f6fb; color: var(--eu-blue); }
+}
+.eu-outline-button {
+  min-height: 32px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px;
+  border: 1px solid var(--eu-line-2); border-radius: 4px; background: #fff; color: #4f6074; font-size: 12px; font-weight: 700;
+}
+.eu-danger-button {
+  min-height: 30px; display: inline-flex; align-items: center; gap: 4px; padding: 0 10px;
+  border: 1px solid #f1c3be; border-radius: 4px; background: #fff5f4; color: #b42318; font-size: 12px; font-weight: 700;
+}
+.eu-empty-note { margin: 14px 4px; color: #8995a3; font-size: 12px; text-align: center; }
+.eu-notes-loading { position: absolute; inset: 0; display: grid; place-items: center; background: #ffffffb3; }

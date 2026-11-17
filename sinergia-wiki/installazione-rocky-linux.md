@@ -158,12 +158,13 @@ Le porte HTTP e dei database sono su `127.0.0.1`, non pubblicate in Internet.
 Dal proprio PC:
 
 ```bash
-ssh -L 4200:127.0.0.1:4200 -L 5000:127.0.0.1:5000 \
+ssh -L 4200:127.0.0.1:4200 -L 5000:127.0.0.1:5000 -L 5001:127.0.0.1:5001 \
     -L 18081:127.0.0.1:18081 -L 18180:127.0.0.1:18180 utente@SERVER
 ```
 
 - Admin: `http://localhost:4200`.
-- Client: `http://localhost:5000`.
+- Client: `http://localhost:5001`.
+- Client Documentale: `http://localhost:5000`.
 - Business Central: `http://localhost:18081/business-central`.
 - KIE Server: `http://localhost:18180/kie-server/services/rest/server`.
 

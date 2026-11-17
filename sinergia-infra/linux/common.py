@@ -14,9 +14,24 @@ SERVICES = {
     "log-manager": 8080, "communicator": 8099, "sinergia-user-manager": 8082,
     "sinergia-configurator": 8087, "sinergia-entity": 8084, "sinergia-client": 8083,
     "sinergia-core": 8088, "sinergia-api": 8090, "sinergia-engine": 8085,
-    "admin-ui": 4200, "client-ui": 5000, "kie": 18180, "business-central": 18081,
+    # Documentale: BFF dedicato e UI Documentale sulla 5000, Client standard sulla 5001.
+    "sinergia-client-doc": 8086, "admin-ui": 4200, "client-ui": 5001, "client-doc-ui": 5000, "kie": 18180, "business-central": 18081,
     "postgres": 15432, "mongo": 37017,
 }
+
+
+# Servizi aggiunti dopo la prima distribuzione: assenti nelle istanze create prima.
+OPTIONAL_SERVICES = ("sinergia-client-doc", "client-doc-ui")
+
+
+def installed(c, service):
+    """Un servizio opzionale e installato solo se esiste la sua unita systemd."""
+    return service not in OPTIONAL_SERVICES or (Path("/etc/systemd/system") / unit_name(c, service)).is_file()
+
+
+def port(c, service):
+    """Porta del servizio; le istanze precedenti non hanno le chiavi dei servizi opzionali."""
+    return c["ports"].get(service) or ports(c["offset"])[service]
 
 
 def paths(name):

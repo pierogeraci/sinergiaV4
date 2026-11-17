@@ -36,6 +36,7 @@ import {SinergiaFiltersComponent} from './components/sinergia-widget-entity/comp
 import {SinergiaFolderTreeComponent} from './components/sinergia-widget-entity/components/sinergia-folder-tree/sinergia-folder-tree.component';
 import {SinergiaItemDetailsComponent} from './components/sinergia-widget-item/components/sinergia-item-details/sinergia-item-details.component';
 import {SinergiaItemAssetsComponent} from './components/sinergia-widget-item/components/sinergia-item-assets/sinergia-item-assets.component';
+import {SinergiaItemPreviewComponent} from './components/sinergia-widget-item/components/sinergia-item-preview/sinergia-item-preview.component';
 import {SinergiaItemInfoAssetComponent} from './components/sinergia-widget-item/components/sinergia-item-info-asset/sinergia-item-info-asset.component';
 import {SinergiaItemHistoryComponent} from './components/sinergia-widget-item/components/sinergia-item-history/sinergia-item-history.component';
 import {SinergiaItemRelatedComponent} from './components/sinergia-widget-item/components/sinergia-item-related/sinergia-item-related.component';
@@ -94,6 +95,7 @@ import {MatChipsModule} from "@angular/material/chips";
     SinergiaFolderTreeComponent,
     SinergiaItemAllrelatedComponent,
     SinergiaItemAssetsComponent,
+    SinergiaItemPreviewComponent,
     SinergiaItemDetailsComponent,
     SinergiaItemInfoAssetComponent,
     SinergiaItemHistoryComponent,

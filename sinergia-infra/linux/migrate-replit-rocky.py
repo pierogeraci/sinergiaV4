@@ -14,7 +14,7 @@ from urllib.parse import quote, urlsplit
 import uuid
 
 APPLICATIONS = (
-    "admin-ui", "client-ui", "sinergia-api", "sinergia-core",
+    "admin-ui", "client-ui", "client-doc-ui", "sinergia-client-doc", "sinergia-api", "sinergia-core",
     "sinergia-client", "sinergia-engine", "sinergia-entity",
     "sinergia-configurator", "sinergia-user-manager", "communicator",
     "log-manager", "kie", "business-central",

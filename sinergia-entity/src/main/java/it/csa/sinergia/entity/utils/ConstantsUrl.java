@@ -22,6 +22,7 @@ public class ConstantsUrl {
         public final static Framework RESTORE_ASSET_VERSION = new Framework("/item/asset/version/restore");
         public final static Framework UPDATE_ASSET_VERSION = new Framework("/item/asset/version/new");
         public final static Framework UPLOAD_TEMPORARY_FILE = new Framework("/upload");
+        public final static Framework PRINCIPAL_ASSET = new Framework("/item/asset/principal");
         public final static Framework LOCK_ASSET = new Framework("/item/asset/lock");
         public final static Framework UNLOCK_ASSET = new Framework("/item/asset/unlock");
         public final static Framework GET_CHART_TODO_LIST = new Framework("/myActionToDoChart");
@@ -71,6 +72,7 @@ public class ConstantsUrl {
         public final static Framework DOWNLOAD_MULTI = new Framework("/downloadMultiFile");
         public final static Framework GET_RELATED_ITEMS = new Framework("/item/related");
         public final static Framework GET_COLLABORATOR = new Framework("/collaborator");
+        public final static Framework GET_COLLABORATOR_PROFILES = new Framework("/collaborator/profiles");
         public final static Framework POST_COLLABORATOR = new Framework("/collaborator");
         public final static Framework DELETE_COLLABORATOR = new Framework("/collaborator");
         public final static Framework GET_ALL_TAGS = new Framework("/tag");

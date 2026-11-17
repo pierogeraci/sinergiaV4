@@ -133,5 +133,5 @@ http.createServer((req, res) => {
     ...(compressible.has(path.extname(file)) ? { 'Vary': 'Accept-Encoding' } : {}) });
   if (req.method === 'HEAD') res.end();
   else fs.createReadStream(file).on('error', () => res.destroy()).pipe(res);
-}).listen(Number(process.env.SINERGIA_UI_PORT || ({ admin: 4200, client: 5000, 'client-doc': 5000 }[kind])),
+}).listen(Number(process.env.SINERGIA_UI_PORT || ({ admin: 4200, client: 5001, 'client-doc': 5000 }[kind])),
   process.env.SINERGIA_UI_HOST || '0.0.0.0', () => console.log(`Sinergia ${kind} UI ready`));

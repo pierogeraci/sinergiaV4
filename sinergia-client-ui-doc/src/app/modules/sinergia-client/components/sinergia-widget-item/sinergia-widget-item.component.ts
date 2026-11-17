@@ -1,5 +1,5 @@
 import {SinergiaBreadcrumbService} from '../../services/sinergia-breadcrumb.service';
-import {Component, ComponentRef, ElementRef, OnDestroy, OnInit, ViewChild, ViewEncapsulation} from '@angular/core';
+import {Component, ComponentRef, ElementRef, OnDestroy, OnInit, TemplateRef, ViewChild, ViewEncapsulation} from '@angular/core';
 import {UntypedFormControl, UntypedFormGroup} from '@angular/forms';
 import {Location} from '@angular/common';
 import {animate, state, style, transition, trigger} from '@angular/animations';
@@ -11,6 +11,8 @@ import {MatDialog} from '@angular/material/dialog';
 import {SinergiaItemTagComponent} from './components/sinergia-item-tag/sinergia-item-tag.component';
 import {SinergiaItemWorkflowChartComponent} from './components/sinergia-item-workflow-chart/sinergia-item-workflow-chart.component';
 import {SinergiaWidgetAssignCollaboratorComponent} from './components/sinergia-widget-assign-collaborator/sinergia-widget-assign-collaborator.component';
+import {SinergiaItemPreviewComponent} from './components/sinergia-item-preview/sinergia-item-preview.component';
+import {SinergiaNotesAttachsComponent} from './components/sinergia-notes-attachs/sinergia-notes-attachs.component';
 
 // services
 import {SinergiaWidgetItemHttpService} from './services/sinergia-widget-item-http.service';
@@ -30,6 +32,7 @@ import {SinergiaFormCollectionService} from '../../../sinergia-common/services/s
 import {SinergiaWindowOnresizeService} from '../../../sinergia-common/services/sinergia-window-onresize.service';
 import {SinergiaLookupUtilityService} from '../../../sinergia-common/components/sinergia-form-wrappers/components/sinergia-lookup/services/sinergia-lookup-utility.service';
 import {SinergiaWidgetEntityService} from '../sinergia-widget-entity/services/sinergia-widget-entity.service';
+import {IRecordNavigationRow, SinergiaRecordNavigationService} from '../../services/sinergia-record-navigation.service';
 
 // models
 import {
@@ -37,13 +40,21 @@ import {
   IMultilingual, IPermissions, ISubscriptionCollection, ITag} from '../../../../models';
 
 // const
-import {IMPORTED_ACTIONS_TYPE, IMPORTED_ACTIONS_TYPE_POST_ACTION, IMPORTED_ACTIONS_TYPE_PRE_ACTION, ITEM_HEADER_FIELDS, NAME_ENTITY_SEARCH_RESULT, NAME_PERMISSION_TAG_SYSTEM, Z_INFO_WORKFLOW_CHART_DIALOG_CONFIG,
+import {IMPORTED_ACTIONS_TYPE, IMPORTED_ACTIONS_TYPE_POST_ACTION, IMPORTED_ACTIONS_TYPE_PRE_ACTION, ITEM_HEADER_FIELDS, NAME_ENTITY_SEARCH_RESULT, NAME_PERMISSION_ATTACHMENT_SYSTEM, NAME_PERMISSION_NOTES_SYSTEM, NAME_PERMISSION_TAG_SYSTEM, Z_INFO_WORKFLOW_CHART_DIALOG_CONFIG,
   Z_ITEM_ASSIGN_COLLABORATOR_DIALOG_CONFIG, Z_ITEM_TAGS_DIALOG_CONFIG} from '../../config/config';
 import {ERROR_MESSAGE_DISCREPANCY_DATA, FAIL_ERROR_EXECUTE_ACTIONS, FAIL_ERROR_PERMISSION_ITEM} from '../../../sinergia-common/config/config';
-import {LOOKUP_CREATE_NEW_PATH, Z_BUTTON_BACK_ITEM} from '../../../../config/config';
+import {ITEM_DETAILS, LOOKUP_CREATE_NEW_PATH, Z_BUTTON_BACK_ITEM} from '../../../../config/config';
+
+/** Sezioni (tab) della pagina del record. */
+export type RecordSection = 'anteprima' | 'dettaglio' | 'documenti' | 'storia';
+
+/** Permessi indipendenti dal salvataggio del record: restano attivi anche in lettura. */
+const RECORD_INDEPENDENT_PERMISSIONS = [NAME_PERMISSION_TAG_SYSTEM, NAME_PERMISSION_NOTES_SYSTEM, NAME_PERMISSION_ATTACHMENT_SYSTEM];
+/** Liste di permessi che abilitano una modifica dei dati del record. */
+const RECORD_WRITE_PERMISSION_LISTS = ['writable', 'addable', 'removable'];
 
 // ext lib
-import {keyBy, cloneDeep, isEqual} from 'lodash';
+import {keyBy, cloneDeep, isEqual, omitBy, isNil} from 'lodash';
 import {filter} from 'rxjs/operators';
 import {noop} from 'rxjs';
 
@@ -70,11 +81,21 @@ export class SinergiaWidgetItemComponent implements OnInit, OnDestroy {
     this.state = (this.state === 'default' ? 'rotated' : 'default');
   }
 
+  @ViewChild('resultControls', {static: true}) resultControlsTpl: TemplateRef<unknown>;
   @ViewChild(MatTabGroup) tabGroup: MatTabGroup;
   // select with item actions
   @ViewChild('actionSelect') actionSelect: MatSelect;
   //
   @ViewChild('itemContainer',  { read: ElementRef }) itemContainer: ElementRef;
+  /** Anteprima dei documenti: riusata dal tab «Documenti e collegamenti» per aprire e scaricare i file. */
+  @ViewChild('previewCmp') previewCmp: SinergiaItemPreviewComponent;
+  @ViewChild(SinergiaNotesAttachsComponent) notesAttachsCmp: SinergiaNotesAttachsComponent;
+  /** Documenti del record (asset) con nome, descrizione e data. */
+  documentAssets: any[] = [];
+  /** Note e allegati tecnici del record. */
+  notesAttachs: any[] = [];
+  /** Attività della storia (consultazioni escluse), dopo la prima apertura del tab. */
+  historyCount: number = null;
 
   // store all subscriptions to make .unsubscribe (subscriptionCollection.indexName.unsubscribe)
   subscriptionCollection: ISubscriptionCollection;
@@ -126,6 +147,19 @@ export class SinergiaWidgetItemComponent implements OnInit, OnDestroy {
   accordionTag: boolean;
   tagList: ITag[];
 
+  /** Modalità della pagina: lettura (false) o modifica (true). Locale al componente. */
+  editMode = false;
+  /** Record per cui è stata decisa la modalità: cambiando record si riparte in lettura. */
+  private editModeItemId: string = null;
+  /** L'utente può passare in modifica (permessi di scrittura e azione Salva disponibili). */
+  canEdit = false;
+  /** Sezione (tab) visibile. */
+  activeSection: RecordSection = 'dettaglio';
+  /** Numero di documenti allegati, per il contatore del tab. */
+  documentCount: number = null;
+  /** Posizione del record nell'elenco di provenienza. */
+  recordNavigation: {label: string; index: number; total: number; previous: IRecordNavigationRow; next: IRecordNavigationRow} = null;
+
   /**
    * Widget items - view details of the item: details, assets, history
    * @constructor
@@ -170,7 +204,8 @@ export class SinergiaWidgetItemComponent implements OnInit, OnDestroy {
               private _zWindowOnResizeSrv: SinergiaWindowOnresizeService,
               private _zLookupUtilitySrv: SinergiaLookupUtilityService,
               private _zWEntitySrv: SinergiaWidgetEntityService,
-              private _zBreadcrumbSrv: SinergiaBreadcrumbService) {
+              private _zBreadcrumbSrv: SinergiaBreadcrumbService,
+              private _zRecordNavigationSrv: SinergiaRecordNavigationService) {
     // init variables
     this.subscriptionCollection = {} as ISubscriptionCollection;
     // get current language
@@ -220,6 +255,8 @@ export class SinergiaWidgetItemComponent implements OnInit, OnDestroy {
 
   // Lifecycle hooks - Angular  (start)
   ngOnInit(): void {
+    // differito: la barra del percorso appartiene a un componente già verificato in questo ciclo
+    Promise.resolve().then(() => this._zBreadcrumbSrv.controls$.next(this.resultControlsTpl));
     this.subscriptionCollection.fullPageSpinner =
       this._zCheckViewSpinner.getViewSpinnerFullPage$()
         .subscribe(responce => {
@@ -289,6 +326,7 @@ export class SinergiaWidgetItemComponent implements OnInit, OnDestroy {
         )
         .subscribe( (response: number) => {
           this.selectedTab = response;
+          this.activeSection = this.sectionFromIndex(response);
         });
 
     // @override
@@ -302,6 +340,11 @@ export class SinergiaWidgetItemComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    Promise.resolve().then(() => {
+      if (this._zBreadcrumbSrv.controls$.value === this.resultControlsTpl) {
+        this._zBreadcrumbSrv.controls$.next(null);
+      }
+    });
     // salvare nello store lo stato di consultation delle form
     if (!!this.sinergiaForm && !!this.item?.buffer) {
       this.setConsultationItemForm();
@@ -691,7 +734,28 @@ export class SinergiaWidgetItemComponent implements OnInit, OnDestroy {
     return this.item?.config?.sinergiaFolder === true;
   }
 
+  /** Valore del campo scelto come «Apri» dell'entità (colonna di tipo link), se valorizzato. */
+  private get openFieldValue(): string {
+    const openField = this.item?.config?.entityComponentList
+      ?.find(elem => elem?.entityComponentTableConfig?.type === 'link');
+    const value = openField ? this.item?.details?.data?.[openField.name] : null;
+    if (typeof value === 'string' || typeof value === 'number') {
+      return String(value).trim();
+    }
+    if (value && typeof value === 'object') {
+      const text = this._zUtilitiesSrv.getObjValue(value as any);
+      return text ? String(text).trim() : '';
+    }
+    return '';
+  }
+
+  /** L'ultima voce del percorso mostra il campo scelto come «Apri». */
+  private updateBreadcrumbLabel(): void {
+    this._zBreadcrumbSrv.setLeafLabel(this.openFieldValue || null);
+  }
+
   processItemConfig(): void {
+    this.updateBreadcrumbLabel();
     // set  item header fields
     this.itemHeaderFields = ITEM_HEADER_FIELDS;
 
@@ -713,14 +777,12 @@ export class SinergiaWidgetItemComponent implements OnInit, OnDestroy {
 
         // add form-control-name to the form
         this._zUtilitiesSrv.addFormControl(this.sinergiaForm, fieldConfig.name, disabled);
-        this.titleFormControl = this.sinergiaForm.controls['title'] as UntypedFormControl;
-        if (fieldConfig.name === 'title' && !!this.titleFormControl) {
-          // il percorso (breadcrumb) mostra il titolo dell'istanza aperta
-          this._zBreadcrumbSrv.setLeafLabel(this.titleFormControl.value);
-          this.subscriptionCollection.breadcrumbTitle?.unsubscribe();
-          this.subscriptionCollection.breadcrumbTitle =
-            this.titleFormControl.valueChanges.subscribe(value => this._zBreadcrumbSrv.setLeafLabel(value));
+        // il controllo può esistere già (cambio fra lettura e modifica): riallineare lo stato
+        const control = this.sinergiaForm.get(fieldConfig.name);
+        if (!!control && control.disabled !== disabled) {
+          disabled ? control.disable({emitEvent: false}) : control.enable({emitEvent: false});
         }
+        this.titleFormControl = this.sinergiaForm.controls['title'] as UntypedFormControl;
       }
     }
 
@@ -800,8 +862,345 @@ export class SinergiaWidgetItemComponent implements OnInit, OnDestroy {
     this.getLookupValueBuffer(itemDtls);
     this._zStoreSrv.setItemStore('current', itemDtls);
 
-    return itemDtls;
+    this.resolveEditMode(itemDtls);
+
+    // In lettura la form riceve permessi senza scrittura; lo store conserva quelli reali,
+    // che restano la base del payload delle azioni.
+    return this.editMode ? itemDtls : this.toReadOnlyItem(itemDtls);
   }
+
+  // READ / EDIT MODE ////////////////////////////////////////////////////
+  /**
+   * Decide la modalità all'apertura di un record: i nuovi record sono sempre in modifica,
+   * quelli esistenti si aprono in lettura salvo modifiche non salvate (ad esempio al
+   * ritorno da una lookup). Ricaricare lo stesso record conserva la modalità corrente.
+   * @param {IItem} itemDtls
+   */
+  private resolveEditMode(itemDtls: IItem): void {
+    const itemId = this.item.id === 'create_new' ? 'create_new' : (itemDtls?.data?.jcrUUID || this.item.id);
+    const hasPendingChanges = !!this.item.buffer && !this.sameRecordData(itemDtls?.data, this.item.buffer.data);
+
+    if (itemId === 'create_new') {
+      this.editMode = true;
+    } else if (this.editModeItemId !== itemId) {
+      this.editMode = hasPendingChanges;
+      this.recordNavigation = this.buildRecordNavigation(itemId);
+    } else if (!this.editMode && hasPendingChanges) {
+      this.editMode = true;
+    }
+
+    if (this.editModeItemId !== itemId) {
+      this.editModeItemId = itemId;
+      this.documentCount = null;
+      this.documentAssets = [];
+      this.historyCount = null;
+      this.activeSection = !this.editMode && this.hasAssetContent ? 'anteprima' : 'dettaglio';
+    }
+
+    // le liste svuotate dalla consultazione (formPermissions) non abilitano la modifica
+    this.canEdit = itemId !== 'create_new'
+      && !this._zStoreSrv.getItemState('formActions')
+      && this.hasRecordWritePermissions(itemDtls?.permissions)
+      && !!this.findSaveAction(itemDtls?.actions);
+  }
+
+  /**
+   * Copia del record con i soli permessi indipendenti dal salvataggio (tag, note, allegati).
+   * @param {IItem} itemDtls
+   * @return {IItem}
+   */
+  private toReadOnlyItem(itemDtls: IItem): IItem {
+    const readOnly = {...itemDtls, permissions: {...itemDtls.permissions}} as IItem;
+    for (const list of RECORD_WRITE_PERMISSION_LISTS) {
+      readOnly.permissions[list] = (itemDtls.permissions?.[list] || [])
+        .filter(name => RECORD_INDEPENDENT_PERMISSIONS.includes(name));
+    }
+    return readOnly;
+  }
+
+  /**
+   * Il record ha almeno un campo o contenuto modificabile tramite il salvataggio.
+   * @param {any} permissions
+   * @return {boolean}
+   */
+  private hasRecordWritePermissions(permissions: any): boolean {
+    return RECORD_WRITE_PERMISSION_LISTS
+      .some(list => (permissions?.[list] || []).some(name => !RECORD_INDEPENDENT_PERMISSIONS.includes(name)));
+  }
+
+  /**
+   * Prima azione di salvataggio configurata sull'entità.
+   * @param {IItemAction[]} actions
+   * @return {IItemAction}
+   */
+  private findSaveAction(actions: IItemAction[]): IItemAction {
+    return (actions || []).find(action => action?.system === false && action.actionType === 'Salva'
+      && !this.isIndividualActionButtonHidden(action)) || null;
+  }
+
+  /** Azione eseguita da «Salva modifiche». */
+  get saveAction(): IItemAction {
+    return this.findSaveAction(this.itemActions?.generals);
+  }
+
+  /** Azioni del menu: tutte tranne il salvataggio, che passa da «Salva modifiche». */
+  get menuActions(): IItemAction[] {
+    return (this.itemActions?.generals || []).filter(action => action.actionType !== 'Salva');
+  }
+
+  /** Prima azione personalizzata, mostrata come pulsante in testata (es. «Protocolla»). */
+  get featuredAction(): IItemAction {
+    return this.menuActions.find(action => action.actionType === 'Custom' && !this.isIndividualActionButtonHidden(action)) || null;
+  }
+
+  /** Azioni personalizzate e di eliminazione nel menu, esclusa quella in evidenza. */
+  get otherMenuActions(): IItemAction[] {
+    const featured = this.featuredAction;
+    return this.menuActions.filter(action => action !== featured);
+  }
+
+  /** Azioni di sistema mostrate come pulsanti (il ritorno all'elenco è nella barra di navigazione). */
+  get systemActions(): IItemAction[] {
+    return (this.itemActions?.individuals || []).filter(action => action.name !== 'back');
+  }
+
+  /** L'entità prevede documenti allegati (entità contenute di tipo asset). */
+  get hasAssetContent(): boolean {
+    return (this.item?.config?.entityComponentList || [])
+      .some(prop => prop.componentType === 'containedEntity' && prop.type === 'asset');
+  }
+
+  /** Il tab «Documenti e collegamenti» ha contenuto. */
+  get showDocumentsSection(): boolean {
+    return this.showDocumentsTab || this.hasAssetContent || !!this.isViewSidenavRelated || this.recordAttachments.length > 0;
+  }
+
+  /**
+   * Confronto dei dati del record che ignora le chiavi vuote: la form aggiunge ai dati
+   * correnti i campi configurati non valorizzati (null o undefined), che non sono modifiche.
+   */
+  private sameRecordData(first: any, second: any): boolean {
+    const normalize = (data: any) => (data && typeof data === 'object') ? omitBy(data, isNil) : data;
+    return isEqual(normalize(first), normalize(second));
+  }
+
+  /** Collection delle istanze del record (es. 'entryProtocolInstances'). */
+  get recordCollectionName(): string {
+    const entityJcrName: string = this.item?.details?.data?.entityJcrName || '';
+    return entityJcrName.endsWith('Instances') ? entityJcrName : `${entityJcrName}Instances`;
+  }
+
+  /** Allegati tecnici del record (le note restano nel pannello laterale). */
+  get recordAttachments(): any[] {
+    return this.notesAttachs.filter(elem => elem.entityJcrName !== 'sinergiaNote');
+  }
+
+  /** Scarica un allegato tecnico dal tab dei documenti. */
+  downloadAttachment(attachment: any): void {
+    this.notesAttachsCmp?.doDownloadAttach(attachment);
+  }
+
+  /** Il record ha modifiche non ancora salvate. */
+  hasUnsavedChanges(): boolean {
+    return !!this.item?.buffer && (
+      !!this.sinergiaForm?.dirty ||
+      this.verifyModifyAssetList(this.item.buffer) ||
+      !this.sameRecordData(this.item.buffer.data, this._zStoreSrv.getItemStore('current')?.data));
+  }
+
+  /** Passa in modifica: la form riceve i permessi reali del record. */
+  beginEdit(section: RecordSection = 'dettaglio'): void {
+    if (!this.canEdit || this.editMode || !this.item.buffer) {
+      return;
+    }
+    this.editMode = true;
+    this.item.details = this.loadItemFromItemState();
+    this.processItemConfig();
+    this.selectSection(section);
+  }
+
+  /** Scarta le modifiche locali e torna in lettura (per un nuovo record torna all'elenco). */
+  cancelEdit(): void {
+    if (this.item.id === 'create_new') {
+      this.executeAction({...Z_BUTTON_BACK_ITEM, name: 'cancel'} as IItemAction);
+      return;
+    }
+    this.executeAction({...Z_BUTTON_BACK_ITEM, name: 'reset'} as IItemAction);
+    this.editMode = false;
+    this.item.details = this.loadItemFromItemState();
+    this.processItemConfig();
+  }
+
+  /** Esegue l'azione Salva dell'entità con le regole, le conferme e le validazioni configurate. */
+  saveEdit(): void {
+    const action = this.saveAction;
+    if (!action) {
+      return;
+    }
+    // gli errori di validazione sono evidenziati nella scheda del record
+    this.selectSection('dettaglio');
+    this.executeAction(action);
+  }
+
+  /**
+   * Mostra una sezione della pagina. L'indice numerico resta quello storico
+   * (0 = Dettaglio, 1 = Documenti se presente, poi Storia) per i componenti che lo usano.
+   * @param {RecordSection} section
+   */
+  selectSection(section: RecordSection): void {
+    this.activeSection = section;
+    const index = this.indexFromSection(section);
+    if (index !== null) {
+      this.setActiveTab(index);
+      this.activeSection = section;
+    } else if (!!this.sinergiaForm && !!this.item.buffer) {
+      this.setConsultationItemForm();
+    }
+  }
+
+  private indexFromSection(section: RecordSection): number {
+    switch (section) {
+      case 'dettaglio':
+        return 0;
+      case 'documenti':
+        return this.showDocumentsTab ? 1 : null;
+      case 'storia':
+        return this.showDocumentsTab ? 2 : 1;
+      default:
+        return null;
+    }
+  }
+
+  private sectionFromIndex(index: number): RecordSection {
+    if (index === 0) {
+      return 'dettaglio';
+    }
+    if (this.showDocumentsTab) {
+      return index === 1 ? 'documenti' : 'storia';
+    }
+    return 'storia';
+  }
+
+  /** Contatore del tab «Documenti e collegamenti»: documenti e allegati. */
+  get documentTabCount(): number {
+    if (this.documentCount === null && this.recordAttachments.length === 0) {
+      return null;
+    }
+    return (this.documentCount || 0) + this.recordAttachments.length;
+  }
+
+  /** Aggiorna il contatore dei documenti mostrato sul tab. */
+  setDocumentCount(count: number): void {
+    this.documentCount = count;
+  }
+
+  // RECORD NAVIGATION ////////////////////////////////////////////////////
+  /**
+   * Posizione del record nell'elenco da cui è stato aperto.
+   * @param {string} itemId
+   */
+  private buildRecordNavigation(itemId: string): any {
+    const context = this._zRecordNavigationSrv.getContext();
+    const index = (context?.rows || []).findIndex(row => row.id === itemId);
+    if (index < 0) {
+      return null;
+    }
+    return {
+      label: context.label,
+      index: index + 1,
+      total: context.rows.length,
+      previous: context.rows[index - 1] || null,
+      next: context.rows[index + 1] || null
+    };
+  }
+
+  /**
+   * Apre il record precedente o successivo dell'elenco. In modifica bisogna prima
+   * salvare o annullare, così nessuna modifica va persa.
+   * @param {IRecordNavigationRow} row
+   */
+  openSiblingRecord(row: IRecordNavigationRow): void {
+    if (!row || this.editMode || this.isLoading) {
+      return;
+    }
+    this._zStoreSrv.setItemStore('current', undefined);
+    this._zStoreSrv.setItemState('formActions', undefined);
+    this._zStoreSrv.setItemState('formPermissions', undefined);
+    this._zStoreSrv.setItemState('entityName', row.entityName);
+    this._zStoreSrv.setItemState('id', row.id);
+  }
+
+  /** Etichetta del ritorno all'elenco in base al percorso di provenienza. */
+  get returnLabel(): string {
+    const trail = this._zBreadcrumbSrv.trail$.value || [];
+    if (trail.some(crumb => crumb.kind === 'results')) {
+      return 'Risultati ricerca';
+    }
+    if (trail.some(crumb => crumb.kind === 'search')) {
+      return 'Ricerca';
+    }
+    return 'Torna all\'elenco';
+  }
+
+  /** Torna all'elenco di provenienza. */
+  goBack(): void {
+    this.executeAction(Z_BUTTON_BACK_ITEM as IItemAction);
+  }
+
+  /** Copia negli appunti il collegamento diretto al record. */
+  copyRecordLink(): void {
+    const data = this.item?.details?.data;
+    if (!data?.jcrUUID || !data?.entityJcrName) {
+      return;
+    }
+    const base = document.baseURI.endsWith('/') ? document.baseURI : document.baseURI + '/';
+    const link = `${base}${ITEM_DETAILS}/${data.entityJcrName}/${data.jcrUUID}`;
+    const done = () => this._zUtilitiesSrv.viewSnackBar('done', {it: 'Collegamento copiato', en: 'Link copied'});
+    const fallback = () => {
+      const input = document.createElement('textarea');
+      input.value = link;
+      input.style.position = 'fixed';
+      input.style.opacity = '0';
+      document.body.appendChild(input);
+      input.select();
+      const copied = document.execCommand('copy');
+      input.remove();
+      copied ? done() : this._zUtilitiesSrv.viewSnackBar('info', {it: `Collegamento: ${link}`, en: `Link: ${link}`});
+    };
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(link).then(done, fallback);
+    } else {
+      fallback();
+    }
+  }
+
+  /** Data dell'ultima modifica, se restituita dal servizio. */
+  get lastModified(): string {
+    const details: any = this.item?.details;
+    const value = details?.modificationDate || details?.data?.modificationDate || details?.creationDate || details?.data?.creationDate;
+    if (!value || isNaN(Date.parse(value))) {
+      return '';
+    }
+    const date = new Date(value);
+    return `${date.toLocaleDateString('it-IT')} ${date.toLocaleTimeString('it-IT', {hour: '2-digit', minute: '2-digit'})}`;
+  }
+
+  /** Titolo mostrato in lettura. */
+  get recordTitle(): string {
+    const openValue = this.openFieldValue;
+    if (openValue) {
+      return openValue;
+    }
+    const title = this.titleFormControl?.value;
+    if (typeof title === 'string' && title.trim()) {
+      return title;
+    }
+    // titolo calcolato dal server (campo radice della risposta), poi l'etichetta dell'entità
+    const serverTitle = (this.item?.details as any)?.title || (this.item?.buffer as any)?.title;
+    return (typeof serverTitle === 'string' && serverTitle.trim() && serverTitle !== 'null')
+      ? serverTitle : (this.item?.config?.labelMultilingual?.[this.language] || '');
+  }
+  // READ / EDIT MODE - end //////////////////////////////////////////////
 
   /**
    * Restore lookup value from BufferItemInfo and push into itemDtls
@@ -1194,6 +1593,12 @@ export class SinergiaWidgetItemComponent implements OnInit, OnDestroy {
               return;
             }
 
+            // dopo un salvataggio riuscito la pagina torna in lettura
+            const leaveEditMode = this.editMode && action.actionType === 'Salva';
+            if (leaveEditMode) {
+              this.editMode = false;
+            }
+
             // nel caso in cui ci sia codice js importato non viene aggiornato id del item nello store => non viene eseguito il processo dei refresh dei dati del item
             // di conseguenza non vengono effettuate le unsubscribe legato a sinergiaForm
             // come richiesto da P.Geraci riunione del 23/04/2021
@@ -1216,6 +1621,10 @@ export class SinergiaWidgetItemComponent implements OnInit, OnDestroy {
               // reset itemState
               this._zStoreSrv.resetItemStore();
               this._zStoreSrv.setItemState('id', this.item.id); // scatena il subscribe del id item -> scatena getItemDetails dal BE
+            } else if (leaveEditMode && !!this._zStoreSrv.getItemStore('current')) {
+              // con codice importato il record non viene ricaricato: si applica solo la modalità lettura
+              this.item.details = this.toReadOnlyItem(this._zStoreSrv.getItemStore('current'));
+              this.processItemConfig();
             }
           } else {
             // Importante!!! nel caso in cui ci sia un'azione deleted e ci sia del js importato in postAction, la navigazione deve essere gestita nell'imported code,
@@ -1303,7 +1712,7 @@ export class SinergiaWidgetItemComponent implements OnInit, OnDestroy {
     const itemCurrent = this._zStoreSrv.getItemStore('current');
     itemCurrent.data.favorite = favorite;
     this._zStoreSrv.setItemStore('current', itemCurrent);
-    this.item.details = itemCurrent;
+    this.item.details = this.editMode ? itemCurrent : this.toReadOnlyItem(itemCurrent);
 
     const itemOriginal = this._zStoreSrv.getItemStore('original');
     itemOriginal.data.favorite = favorite;
@@ -1334,8 +1743,12 @@ export class SinergiaWidgetItemComponent implements OnInit, OnDestroy {
    */
   showWorkflowChart(): void {
     const entityName = this.item.details.data.entityJcrName;
-    const config = {
+    const config: any = {
       ...Z_INFO_WORKFLOW_CHART_DIALOG_CONFIG,
+      backdropClass: 'eu-dialog-backdrop',
+      panelClass: ['sinergia-widget-workflow-chart__container', 'eu-dialog-panel'],
+      width: '860px',
+      maxWidth: 'calc(100vw - 32px)',
       data: {
         itemId: this.item.details.data.jcrUUID,
         collectionName: entityName.endsWith('Instances') ? entityName : `${entityName}Instances`
@@ -1383,7 +1796,7 @@ export class SinergiaWidgetItemComponent implements OnInit, OnDestroy {
           !!this.item.buffer ?
               !this.sinergiaForm.dirty &&
               !this.verifyModifyAssetList(this.item.buffer) &&
-              isEqual(this.item.buffer.data, this.item.details.data):
+              this.sameRecordData(this.item.buffer.data, this.item.details.data):
               true;
       default:
         return false;
@@ -1398,7 +1811,7 @@ export class SinergiaWidgetItemComponent implements OnInit, OnDestroy {
     return !!this.sinergiaForm &&
     !!this.item.buffer ?
       this.verifyModifyAssetList(this.item.buffer) ||
-      !isEqual(this.item.buffer.data, this.item.details?.data) ||
+      !this.sameRecordData(this.item.buffer.data, this.item.details?.data) ||
       !this.item?.details?.data?.jcrUUID ||
       this.item.details?.data?.isCollaborator === '1' :
       true;
@@ -1456,7 +1869,11 @@ export class SinergiaWidgetItemComponent implements OnInit, OnDestroy {
     if (!this.item.details) {
       return '';
     }
-    return this._zFormValidationSrv.getFieldValue(this.item.details.data.workflow, 'assignee') as string;
+    const legacy = this.item.details.data?.workflow
+      ? this._zFormValidationSrv.getFieldValue(this.item.details.data.workflow, 'assignee') as string
+      : '';
+    // L'engine espone chi ha in carico l'attività corrente (actualOwner risolto in nome).
+    return legacy || this.item.details.data?.workflowAssignee || '';
   }
 
   /**
@@ -1467,7 +1884,11 @@ export class SinergiaWidgetItemComponent implements OnInit, OnDestroy {
     if (!this.item.details) {
       return '';
     }
-    return this._zFormValidationSrv.getFieldValue(this.item.details.data.workflow, 'potentialOwners') as string;
+    const legacy = this.item.details.data?.workflow
+      ? this._zFormValidationSrv.getFieldValue(this.item.details.data.workflow, 'potentialOwners') as string
+      : '';
+    // Profili/ruoli che possono prendere in carico il nodo corrente (ACE della policy).
+    return legacy || this.item.details.data?.workflowPotentialOwners || '';
   }
 
   /**
@@ -1518,7 +1939,11 @@ export class SinergiaWidgetItemComponent implements OnInit, OnDestroy {
    * Method for open forgot password dialog
    */
   assignCollaborator(): void {
-    const config = Z_ITEM_ASSIGN_COLLABORATOR_DIALOG_CONFIG;
+    const config: any = cloneDeep(Z_ITEM_ASSIGN_COLLABORATOR_DIALOG_CONFIG);
+    config.backdropClass = 'eu-dialog-backdrop';
+    config.panelClass = ['sinergia-widget-item-assign-collaborator__container', 'eu-dialog-panel'];
+    config.width = '640px';
+    config.maxWidth = 'calc(100vw - 32px)';
 
     config.data = {
       item: this.item.details,
@@ -1533,16 +1958,16 @@ export class SinergiaWidgetItemComponent implements OnInit, OnDestroy {
     assignCollaboratorDialogRef.afterClosed()
       .subscribe(responce => {
         this.subscriptionCollection.getCollaboratorsList =
-          this._zAssignHttpSrv.getCollaborators(this.item.details.data.jcrUUID)
+          this._zAssignHttpSrv.getCollaborators(this.item.details.data.jcrUUID, this.recordCollectionName)
             .subscribe(response => {
-              const lenght = response.length;
+              const lenght = (response || []).length;
               // set item in store original
               this.item.buffer.data.hasCollaborator = lenght === 0 ? '0' : '1';
               this._zStoreSrv.setItemStore('original', this.item.buffer);
               // set item in store current
               this.item.details.data.hasCollaborator = lenght === 0 ? '0' : '1';
               this._zStoreSrv.setItemStore('current', this.item.details);
-            });
+            }, () => noop());
     });
   }
 
@@ -1567,12 +1992,12 @@ export class SinergiaWidgetItemComponent implements OnInit, OnDestroy {
         removable: !!this.permissionTags?.removable
       }
     };
-    //get coordinates of header
-    let datas = this.itemContainer.nativeElement.getBoundingClientRect();
-
-    //use coordinates of header to put tag dialog at right side of window
-    config.position.top = datas.top + "px";
-    config.position.left = datas.right - 280 + "px";
+    // dialog centrato con sfondo, come gli altri dialoghi della pagina del record
+    delete config.position;
+    config.backdropClass = 'eu-dialog-backdrop';
+    config.panelClass = ['sinergia-widget-item-tag__container', 'eu-dialog-panel'] as any;
+    (config as any).width = '440px';
+    (config as any).maxWidth = 'calc(100vw - 32px)';
     const tagsDialogRef = this._matDialog.open(SinergiaItemTagComponent, config);
   }
 
@@ -1601,7 +2026,7 @@ export class SinergiaWidgetItemComponent implements OnInit, OnDestroy {
       'consultation',
       this.sinergiaForm.dirty ||
             this.verifyModifyAssetList(this.item.buffer)||
-            !isEqual(this.item.buffer.data, this.item.details.data) ||
+            !this.sameRecordData(this.item.buffer.data, this.item.details.data) ||
             !!oldConsultation
     );
   }

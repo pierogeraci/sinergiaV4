@@ -36,14 +36,15 @@ build() {
    "${MVN[@]}" clean "$goal" -Dmaven.test.skip=true)
 }
 build sinergia-utils "$JAVA11" install
-services=(log-manager communicator sinergia-user-manager sinergia-configurator sinergia-entity sinergia-client sinergia-core sinergia-api sinergia-engine)
+services=(log-manager communicator sinergia-user-manager sinergia-configurator sinergia-entity sinergia-client sinergia-client-doc sinergia-core sinergia-api sinergia-engine)
 for service in "${services[@]}"; do
   java="$JAVA11"; [[ "$service" != sinergia-engine ]] || java="$JAVA24"
   build "$service" "$java"
 done
 build sinergia-infra/kie/sinergia-kjar "$JAVA11" install
-for ui in admin client; do
-  (cd "$ROOT/sinergia-$ui-ui"
+for ui in admin client client-doc; do
+  dir="sinergia-$ui-ui"; [[ "$ui" != client-doc ]] || dir=sinergia-client-ui-doc
+  (cd "$ROOT/$dir"
    # Build against the lockfile; existing dependencies are usable only in an
    # explicitly selected workspace build.
    if [[ "${USE_INSTALLED_NODE_MODULES:-0}" != 1 ]]; then npm ci --legacy-peer-deps; fi
@@ -62,8 +63,8 @@ for service in "${services[@]}" sinergia-utils; do
   [[ ${#jars[@]} = 1 ]] || { echo "Ambiguous/missing JAR: $service" >&2; exit 1; }
   cp "${jars[0]}" "$release/jars/$service.jar"
 done
-for ui in admin client; do
-  mapfile -t indexes < <(find "$ROOT/sinergia-$ui-ui/dist" -name index.html)
+for ui in admin client client-doc; do
+  mapfile -t indexes < <(find "$ROOT/$([[ "$ui" = client-doc ]] && echo sinergia-client-ui-doc || echo "sinergia-$ui-ui")/dist" -name index.html)
   [[ ${#indexes[@]} = 1 ]] || { echo "Missing/ambiguous UI: $ui" >&2; exit 1; }
   cp -R "$(dirname "${indexes[0]}")" "$release/ui/$ui"
 done

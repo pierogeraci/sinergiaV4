@@ -74,7 +74,9 @@ export class SinergiaComponent implements OnInit, OnDestroy {
     if (window.location.pathname.includes('/' + ITEM_DETAILS + '/')) {
       let params = window.location.pathname.split('/' + ITEM_DETAILS + '/')[1].split('/');
 
-      if (!!params[1] && !this._sinergiaSrv.hasPathUUID(params[0]) && this._sinergiaSrv.hasPathUUID(params[1])) {
+      // gli id degli item sono ObjectId esadecimali di 24 caratteri (gli UUID restano accettati)
+      const isItemId = (value: string): boolean => /^[0-9A-Fa-f]{24}$/.test(value || '') || this._sinergiaSrv.hasPathUUID(value || '');
+      if (!!params[1] && !this._sinergiaSrv.hasPathUUID(params[0]) && isItemId(params[1])) {
         item = [];
         // entity & item
         item[0] = params[0];

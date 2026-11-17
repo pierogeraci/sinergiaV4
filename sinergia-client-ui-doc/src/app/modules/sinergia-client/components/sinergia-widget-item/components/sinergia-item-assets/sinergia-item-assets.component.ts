@@ -3,10 +3,12 @@ import {
   AfterViewInit,
   Component,
   ElementRef,
+  EventEmitter,
   Input,
   OnChanges,
   OnDestroy,
   OnInit,
+  Output,
   SimpleChanges,
   ViewChild
 } from '@angular/core';
@@ -107,6 +109,8 @@ export class SinergiaItemAssetsComponent implements OnInit, OnDestroy, AfterView
   permissions: IItemsPermissions;
   // variabile for condition only view action
   consultation: boolean;
+  /** Emesso quando cambia il documento principale (id del nuovo principale). */
+  @Output() principalChange = new EventEmitter<string>();
   // files to upload
   files: any;
   // info message box info
@@ -856,6 +860,27 @@ export class SinergiaItemAssetsComponent implements OnInit, OnDestroy, AfterView
         error => {
           // set condition for stop spinner
           this.isLoading = false;
+        });
+  }
+
+  /** Rende principale il documento scelto: il server lo porta in testa all'elenco dei documenti del record. */
+  setPrincipal(asset: IAsset): void {
+    if (!this.hasItemContext()) {
+      return;
+    }
+    this.isLoading = true;
+    this._zAssetHttpSrv.setAssetPrincipal(this.item.data.jcrUUID, asset.jcrUUID, this.getItemCollectionName())
+      .subscribe(() => {
+          this._zUtilitiesSrv.viewSnackBar('done', {it: 'Documento principale aggiornato', en: 'Main document updated'});
+          this.getAssetsAll();
+          this.principalChange.emit(asset.jcrUUID);
+        },
+        error => {
+          this.isLoading = false;
+          this._zUtilitiesSrv.viewSnackBar('error', {
+            it: 'Impossibile impostare il documento principale',
+            en: 'Unable to set the main document'
+          });
         });
   }
 

@@ -451,6 +451,9 @@ public interface JcrEntityService {
      */
     Object getCollaborators(String itemId, String collectionName);
 
+    /** Profili con cui l'item può essere condiviso. */
+    Object getShareableProfiles(String itemId, String collectionName);
+
     /**
      * {@value ConstantsDoc#METHOD_ADD_ITEM_COLLABORATORS}
      *
@@ -505,6 +508,9 @@ public interface JcrEntityService {
      * @param collectionName
      * @return Object
      */
+    Object setPrincipalAsset(String itemId, String assetId, String collectionName);
+
+    /** Lock. */
     Object lockAsset(String itemId, String collectionName);
 
     /**

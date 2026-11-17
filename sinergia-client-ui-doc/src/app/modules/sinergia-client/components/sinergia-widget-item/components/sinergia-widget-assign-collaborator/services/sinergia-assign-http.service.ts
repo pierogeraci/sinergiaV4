@@ -40,8 +40,9 @@ export class SinergiaAssignHttpService {
     // add params to the header
     let headers = new HttpHeaders();
     for (const [key, value] of Object.entries(headerParameters)) {
+      if (value == null) continue; // guard: skip null/undefined
       // @ts-ignore
-      headers = headers.append(key, value);
+      headers = headers.append(key, String(value));
     }
 
     return this._http.post<any>(url, {}, {headers})
@@ -50,7 +51,7 @@ export class SinergiaAssignHttpService {
           return response;
         }),
         catchError(err => {
-          if (!!err.error && !!err.error.messageMultilingual[this._zLocaleSrv.getCurrentLanguage()]) {
+          if (!!err.error && !!err.error.messageMultilingual?.[this._zLocaleSrv.getCurrentLanguage()]) {
             this._zUtilitiesSrv.viewSnackBar('error', err.error.messageMultilingual);
           }
           return throwError(err);
@@ -60,16 +61,31 @@ export class SinergiaAssignHttpService {
 
   /**
    * Get collaborators list
-   * @param {string} itemJCRUUID
+   * @param {string} itemId
+   * @param {string} collectionName collection delle istanze (es. 'entryProtocolInstances')
    * @return {Observable<any>} Observable rest of getCollaborators
    */
-  getCollaborators(itemJCRUUID: string): Observable<any> {
+  /**
+   * Profili attivi con cui il record può essere condiviso (escluso il profilo corrente).
+   */
+  getShareableProfiles(itemId: string, collectionName: string): Observable<any[]> {
+    const url = `${this._zAssignPathSrv.getItemCollaborator()}profiles/`;
+
+    let headers = new HttpHeaders();
+    headers = headers.append('itemId', itemId);
+    headers = headers.append('collectionName', collectionName);
+
+    return this._http.get<any>(url, {headers})
+      .pipe(map((response: IResultResponse) => response.data || []));
+  }
+
+  getCollaborators(itemId: string, collectionName: string): Observable<any> {
     const url = this._zAssignPathSrv.getItemCollaborator();
 
-    // add params to the header
+    // header richiesti dal servizio sinergia-client-doc
     let headers = new HttpHeaders();
-      // @ts-ignore
-    headers = headers.append('itemJCRUUID', itemJCRUUID);
+    headers = headers.append('itemId', itemId);
+    headers = headers.append('collectionName', collectionName);
 
     return this._http.get<any>(url, {headers})
       .pipe(
@@ -84,18 +100,19 @@ export class SinergiaAssignHttpService {
 
   /**
    * Remove collaborator
-   * @param {string} itemJCRUUID
-   * @param {string} structuredJcrUUID
+   * @param {string} itemId
+   * @param {string} structuredId
+   * @param {string} collectionName
    * @return {Observable<any>} Observable rest of removeCollaborators
    */
-  removeCollaborators(itemJCRUUID: string, structuredJcrUUID: string): Observable<any> {
+  removeCollaborators(itemId: string, structuredId: string, collectionName: string): Observable<any> {
     const url = this._zAssignPathSrv.getItemCollaborator();
 
-    // add params to the header
+    // header richiesti dal servizio sinergia-client-doc
     let headers = new HttpHeaders();
-    // @ts-ignore
-    headers = headers.append('itemJCRUUID', itemJCRUUID);
-    headers = headers.append('structuredJcrUUID', structuredJcrUUID);
+    headers = headers.append('itemId', itemId);
+    headers = headers.append('structuredId', structuredId);
+    headers = headers.append('collectionName', collectionName);
 
     return this._http.delete<any>(url, {headers})
       .pipe(
@@ -103,7 +120,7 @@ export class SinergiaAssignHttpService {
           return response.data;
         }),
         catchError(err => {
-          if (!!err.error && !!err.error.messageMultilingual[this._zLocaleSrv.getCurrentLanguage()]) {
+          if (!!err.error && !!err.error.messageMultilingual?.[this._zLocaleSrv.getCurrentLanguage()]) {
             this._zUtilitiesSrv.viewSnackBar('error', err.error.messageMultilingual);
           }
           return throwError(err);

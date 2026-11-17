@@ -796,6 +796,17 @@ public class JcrEntityManagerController {
     }
 
     /**
+     * Profili con cui l'item può essere condiviso.
+     */
+    @TrackTime
+    @GetMapping(value = "/items/collaborators/profiles/")
+    @Operation(description = ConstantsDoc.METHOD_GET_ITEM_COLLABORATORS)
+    public ResponseEntity<Object> getItemShareableProfiles(@Parameter(description = ConstantsDoc.FIELD_ITEM_JCR_UUID, required = true) @RequestHeader() String itemId,
+                                                           @Parameter(description = ConstantsDoc.COLLECTION_NAME, required = true) @RequestHeader() String collectionName) {
+        return new ResponseEntity<>(service.getShareableProfiles(itemId, collectionName), HttpStatus.OK);
+    }
+
+    /**
      * {@value ConstantsDoc#METHOD_ADD_ITEM_COLLABORATORS}
      *
      * @param itemId        {@value ConstantsDoc#FIELD_ITEM_JCR_UUID}
@@ -844,6 +855,16 @@ public class JcrEntityManagerController {
     @Operation(description = ConstantsDoc.METHOD_EXECUTE_RULE)
     public ResponseEntity<Object> executeRule(@Parameter(description = ConstantsDoc.FIELD_GENERIC_OBJECT, required = true) @RequestBody() Object ruleDTO) {
         return new ResponseEntity<>(service.executeRule(ruleDTO), HttpStatus.OK);
+    }
+
+    /** Imposta il documento principale dell'item. */
+    @TrackTime
+    @PutMapping(value = "/users/profiles/items/assets/principal/")
+    @Operation(description = "Set the main document of the item")
+    public ResponseEntity<Object> setPrincipalAsset(@RequestHeader() String itemId,
+                                                    @RequestHeader() String assetId,
+                                                    @RequestHeader() String collectionName) {
+        return new ResponseEntity<>(service.setPrincipalAsset(itemId, assetId, collectionName), HttpStatus.OK);
     }
 
     /**

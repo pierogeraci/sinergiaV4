@@ -108,6 +108,15 @@ public class AssetServiceImpl implements AssetService {
     }
 
     @Override
+    public Object setPrincipal(String itemId, String assetId, String collectionName) {
+        Map<String, Object> queryParams = new LinkedHashMap<>();
+        queryParams.put("itemId", itemId);
+        queryParams.put("assetId", assetId);
+        queryParams.put("collectionName", collectionName);
+        return restTemplate.putForObject(ConstantsUrl.Framework.PRINCIPAL_ASSET, null, new HttpHeaders(), null, queryParams, Object.class);
+    }
+
+    @Override
     public Object lock(String itemId, String collectionName) {
         Map<String, Object> queryParams = new LinkedHashMap<>();
         queryParams.put("itemId", itemId);

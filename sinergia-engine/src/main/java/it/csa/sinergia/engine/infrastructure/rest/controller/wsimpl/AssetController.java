@@ -104,6 +104,16 @@ public class AssetController {
         return assetUseCase.deleteItemVersion(itemId, version, collectionName, tenantId, currentProfile);
     }
 
+    @PutMapping("/item/asset/principal")
+    @Operation(summary = "Documento principale", description = "Imposta il documento principale dell'item")
+    public Object setPrincipalAsset(
+            @RequestHeader(X_TENANT_ID) String tenantId,
+            @RequestParam String itemId,
+            @RequestParam String assetId,
+            @RequestParam String collectionName) {
+        return assetUseCase.setPrincipalAsset(itemId, assetId, collectionName, tenantId);
+    }
+
     @PutMapping("/item/asset/lock")
     @Operation(summary = "Blocca asset", description = "Blocca un asset versionabile")
     @ApiResponses(value = {

@@ -1,4 +1,4 @@
-import {Injectable} from '@angular/core';
+import {Injectable, TemplateRef} from '@angular/core';
 import {NavigationEnd, Router} from '@angular/router';
 import {BehaviorSubject} from 'rxjs';
 import {filter} from 'rxjs/operators';
@@ -25,6 +25,8 @@ const ITEM_DEFAULT_LABEL = 'Dettaglio';
 @Injectable({providedIn: 'root'})
 export class SinergiaBreadcrumbService {
   readonly trail$ = new BehaviorSubject<IBreadcrumb[]>([HOME]);
+  /** Controlli (ritorno, Precedente/Successivo) che la pagina del record mostra nella barra del percorso. */
+  readonly controls$ = new BehaviorSubject<TemplateRef<unknown> | null>(null);
   private lastItemUrl: string | null = null;
 
   constructor(private _router: Router) {

@@ -476,6 +476,29 @@ public class AssetService implements AssetUseCase {
 
     }
 
+    /** Imposta il documento principale dell'item: il principale è il primo documento della lista. */
+    @Override
+    public Boolean setPrincipalAsset(String itemId, String assetId, String collectionName, String tenantId) {
+        if (itemId == null) {
+            throw new IllegalArgumentException(ITEM_ID_NULL_ERROR_CODE);
+        }
+        if (collectionName == null) {
+            throw new IllegalArgumentException(COLLECTION_NAME_NULL_ERROR_CODE);
+        }
+        if (tenantId == null) {
+            throw new IllegalArgumentException(TENANT_ID_NULL_ERROR_CODE);
+        }
+        if (!collectionName.endsWith("Instances")) {
+            collectionName = collectionName + "Instances";
+        }
+        if (!mongoDbAdapter.moveAssetFirst(new ObjectId(itemId), assetId, tenantId, collectionName)) {
+            throw new BusinessRuleViolationException(
+                    "Asset not found among the item documents",
+                    BUSINESS_RULE_VIOLATION_ERROR_CODE);
+        }
+        return true;
+    }
+
     /**
      * Imposta il lock dell'asset versione-bile associato all'item, impedendo modifiche concorrenti lato UI/servizi.
      * L'operazione aggiorna il campo data.locked dell'Item a true.

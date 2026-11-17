@@ -204,6 +204,9 @@ public interface ItemService {
      */
     List<Object> getCollaborators(String itemId, String collectionName);
 
+    /** Profili attivi con cui l'item può essere condiviso (escluso il chiamante). */
+    List<Object> getShareableProfiles(String itemId, String collectionName);
+
     /**
      * {@value ConstantsDoc#DOC_ADD_COLLABORATOR}
      *

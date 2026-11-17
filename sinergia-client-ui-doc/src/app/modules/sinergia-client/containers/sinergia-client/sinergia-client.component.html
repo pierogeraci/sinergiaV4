@@ -100,8 +100,13 @@
           <div class="d-flex justify-content-between p-0">
             <sinergia-breadcrumb class="flex-grow-1" (navigate)="doGotoBreadcrumb($event)"></sinergia-breadcrumb>
 
+            <!-- Controlli del record aperto (ritorno e record vicini) -->
+            <ng-container *ngIf="recordControls$ | async as controls">
+              <ng-container *ngTemplateOutlet="controls"></ng-container>
+            </ng-container>
+
             <!-- Pulsante Nuovo: Home, Ricerca e Risultati -->
-            <div *ngIf="isHomeNavigationActive() || isSearchNavigationActive()"
+            <div *ngIf="isHomeNavigationActive() || (isSearchNavigationActive() && !isItemPageRoute())"
                  class="d-flex align-items-center px-2">
               <sinergia-new-entity-button></sinergia-new-entity-button>
             </div>
@@ -158,7 +163,7 @@
 
   <!-- Add class "top-100" after modify workplace -->
 
-  <footer class="position-fixed bottom-0 end-0 w-100 sinergia-footer zs-text-color--white zs-zindex__999 zs-height--48">
+  <footer class="position-fixed bottom-0 end-0 w-100 sinergia-footer zs-text-color--white zs-zindex__999 zs-height--32">
     <div class="d-flex flex-row">
     </div>
   </footer>

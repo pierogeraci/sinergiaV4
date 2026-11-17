@@ -1,11 +1,11 @@
-<div class="container-fluid p-0 position-relative">
+<div class="eu-notif container-fluid p-0 position-relative">
 <!-- dialof title  -->
-<div class="d-flex align-items-center py-3 px-3 border-bottom">
-  <div class="float-start text-truncate zs-font-size--16 zs-font-weight--700">
+<div class="eu-notif-head">
+  <div class="eu-notif-title text-truncate">
     {{'sinergia-client.w-notification.title' | translate}}
   </div>
-  <div  class="float-end ms-auto me-0 text-truncate zs-font-weight--400">
-    <a class="text-decoration-none" href="javascript:void(0)" (click)="doMarkAllNotifications()">{{'sinergia-client.w-notification.mark-all-as-read' | translate}}</a>
+  <div class="ms-auto me-0" style="white-space:nowrap">
+    <a class="eu-notif-link" href="javascript:void(0)" (click)="doMarkAllNotifications()">{{'sinergia-client.w-notification.mark-all-as-read' | translate}}</a>
   </div>
 </div>
 <!-- dialog title  -->
@@ -15,16 +15,16 @@
   <div class="container p-0 zs-height-max--496 zs-scrollbar">
     <!-- List notification container -->
     <div *ngFor="let notification of notifications"
-         class="d-flex border-bottom py-2 px-3" [ngClass]="{'zs-bg-water sinergia-widget-notifications__line--unread': notification.read === '0'}">
+         class="eu-notif-row d-flex" [class.is-unread]="notification.read === '0'">
 
         <!-- Avatar  -->
         <div class="zs-align-items--center-o-v">
-          <img *ngIf="!!notification.userNotificationSender?.fileAvatar" [src]="notification.userNotificationSender?.fileAvatar" class="zs-size--48 rounded-circle">
+          <img *ngIf="!!notification.userNotificationSender?.fileAvatar" [src]="notification.userNotificationSender?.fileAvatar" class="eu-notif-avatar">
           <div *ngIf="!notification.userNotificationSender?.fileAvatar"
-               class="zs-size--48 rounded-circle d-flex justify-content-center align-items-center zs-bg-darkblue"
+               class="eu-notif-avatar d-flex justify-content-center align-items-center"
                matTooltip="{{notification.userNotificationSender?.username || notification.senderEngineUserId}}"
                matTooltipPosition="right">
-            <mat-icon class="zs-bg-darkblue zs-borders__border-radius--50 zs-box-sizing--unset zs-text-color--white sinergia-cursor--default">
+            <mat-icon class="sinergia-cursor--default">
               person_outline
             </mat-icon>
           </div>
@@ -33,7 +33,7 @@
 
         <!-- Notification's details  -->
               <div class="ps-2 pe-0 text-truncate">
-                <a class="text-decoration-none" href="javascript:void(0)"
+                <a class="eu-notif-item" href="javascript:void(0)"
                    (click)="doViewItemDetails(notification)"
                    matTooltip="{{notification.itemTitle}}">
                   {{notification.itemTitle}}</a>
@@ -46,7 +46,7 @@
                 </div>
 
                 <!-- line 2 : type -->
-                <div class="text-uppercase text-truncate p-0 zs-text-color--darkgray">
+                <div class="eu-notif-kind text-truncate">
                      <!--
                       DA VERIFICARE
                       [ngStyle]="{'color':  !!notification.entityColor ? notification.entityColor : '#777'}" -->
@@ -101,7 +101,7 @@
   </div>
 
   <!-- No notification message  -->
-  <div *ngIf="!loadError && !actionError && notifications.length === 0 && !isLoading" class="text-center pt-3">
+  <div *ngIf="!loadError && !actionError && notifications.length === 0 && !isLoading" class="eu-notif-empty">
     <span>{{'sinergia-client.w-to-do-list.label-no-element' | translate}}</span>
   </div>
 
@@ -109,11 +109,11 @@
 <!-- dialog content -->
 
 <!-- Row setting icon -->
-<div *ngIf="!isSettings" class="d-flex justify-content-end zs-align-items--center-o-v py-1 px-1">
+<div *ngIf="!isSettings" class="eu-notif-foot">
   <div class="text-truncate mx-1">
     {{'sinergia-client.w-notification.notification-settings' | translate}}
   </div>
-  <button role="button" mat-icon-button class="zs-text-color--carbongray zs-size--48" (click)="doViewSettings()"
+  <button role="button" mat-icon-button class="eu-notif-gear" (click)="doViewSettings()"
           attr.aria-label="{{'sinergia-client.header.setting-tooltip' | translate}}">
     <mat-icon matTooltip="{{'sinergia-client.header.setting-tooltip' | translate}}">settings</mat-icon>
   </button>

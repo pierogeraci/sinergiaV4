@@ -1,132 +1,145 @@
-import {Component, Input, OnDestroy, OnInit} from '@angular/core';
+import {Component, EventEmitter, Input, OnChanges, Output, OnDestroy, SimpleChanges} from '@angular/core';
+import {Subscription} from 'rxjs';
+import {finalize} from 'rxjs/operators';
 
 // models
-import {IHistories, IItem, IItemsHistoryPeriod, IMultilingual, ISubscriptionCollection} from '../../../../../../models';
-
-// const
-import {SINERGIA_ITEM_HISTORIES_PERIODS_DEFAULTS} from '../../../../config/config';
+import {IHistories, IItem} from '../../../../../../models';
 
 // services
 import {SinergiaWidgetItemHttpService} from '../../services/sinergia-widget-item-http.service';
 import {SinergiaLocaleService} from '../../../../../../services/sinergia-locale.service';
 
-// ext lib
-import {addDays, subDays, subMonths, subWeeks, subYears} from 'date-fns';
-import {finalize} from "rxjs/operators";
+/** Evento della timeline: attività consecutive uguali dello stesso utente sono raggruppate. */
+export interface IHistoryEvent {
+  date: string;
+  lastDate: string;
+  activity: string;
+  description: string;
+  state: string;
+  user: string;
+  role: string;
+  count: number;
+  consultation: boolean;
+}
 
+/** Tutta la storia del record: il servizio richiede un filtro sulla data. */
+const FULL_HISTORY_SEARCH = 'creationDate>=2000-01-01T00:00:00.000Z';
+
+/**
+ * Tab «Storia» della pagina del record: timeline delle attività registrate.
+ * Le consultazioni (visualizzazioni del record) sono nascoste per default.
+ */
 @Component({
   selector: 'sinergia-item-history',
   templateUrl: './sinergia-item-history.component.html',
   styleUrls: ['./sinergia-item-history.component.scss']
 })
-export class SinergiaItemHistoryComponent implements OnInit, OnDestroy {
+export class SinergiaItemHistoryComponent implements OnChanges, OnDestroy {
   @Input() item: IItem;
+  /** La storia si carica solo quando il tab è visibile. */
+  @Input() active = false;
+  /** Numero di attività (consultazioni escluse) per il contatore del tab. */
+  @Output() countChange = new EventEmitter<number>();
 
-  // store all subscriptions to make .unsubscribe (subscriptionCollection.indexName.unsubscribe)
-  subscriptionCollection: ISubscriptionCollection;
-  // current language
   language: string;
-  // item history
-  historyPeriods: IItemsHistoryPeriod[];
-  // data source
-  historyList: any[];
-  // spinner flag
-  isLoading: any[];
+  isLoading = false;
+  loadError = false;
+  showConsultations = false;
+  events: IHistoryEvent[] = [];
 
-  /**
-   * Widget items histories
-   * @constructor
-   * @param {SinergiaWidgetItemHttpService} zwItemHttpSrv
-   * @param {SinergiaLocaleService} zLocaleSrv
-   */
+  private loadedId: string = null;
+  private subscription: Subscription;
+
   constructor(private zwItemHttpSrv: SinergiaWidgetItemHttpService,
               private zLocaleSrv: SinergiaLocaleService) {
-
-     // init variables
-    this.subscriptionCollection = {} as ISubscriptionCollection;
-    this.historyList = [];
-    this.historyPeriods = [];
-    this.isLoading = [];
-    const defaultPeriods = SINERGIA_ITEM_HISTORIES_PERIODS_DEFAULTS;
-
-    for (const period of defaultPeriods) {
-      const dataPeriod = {} as IItemsHistoryPeriod;
-      dataPeriod.descriptionMultilingual = (Object.values(period)[0] as IMultilingual);
-      dataPeriod.key = Object.keys(period)[0];
-      dataPeriod.rsql = this.setRsqlDataPeriod(Object.keys(period)[0]);
-      // add configuration for period
-      this.historyPeriods.push(dataPeriod);
-      // set condition for view spinner
-      this.isLoading[Object.keys(period)[0]] = false;
-    }
-    // set language
     this.language = this.zLocaleSrv.getCurrentLanguage();
   }
 
-  // Lifecycle hooks - Angular  (start)
-  ngOnInit(): void {
+  ngOnChanges(changes: SimpleChanges): void {
+    const itemId = this.item?.data?.jcrUUID || null;
+    if (!itemId) {
+      this.loadedId = null;
+      this.events = [];
+      return;
+    }
+    // ricaricare quando si torna sul tab dopo una modifica del record
+    const key = itemId + '|' + ((this.item?.data as any)?.modificationDate ?? '');
+    if (this.active && key !== this.loadedId) {
+      this.loadedId = key;
+      this.load(itemId);
+    }
   }
 
   ngOnDestroy(): void {
-    for (const key of Object.keys(this.subscriptionCollection)) {
-      this.subscriptionCollection[key].unsubscribe();
-    }
+    this.subscription?.unsubscribe();
   }
-  // Lifecycle hooks - Angular  (fine)
 
-  /**
-   * Get item history
-   * @param {IItemsHistoryPeriod} period
-   */
-  getItemHistory(period: IItemsHistoryPeriod): void {
-    if (!!this.item.data.jcrUUID) {
+  /** Eventi mostrati: senza consultazioni, salvo richiesta esplicita. */
+  get visibleEvents(): IHistoryEvent[] {
+    return this.showConsultations ? this.events : this.events.filter(event => !event.consultation);
+  }
 
-      // set condition for view spinner
-      this.isLoading[period.key] = true;
-      // clear historyPeriod data record
-      this.historyList[period.key] = [];
-      const payload = {} as any;
-      payload.search = period.rsql;
-      payload.itemId = this.item.data.jcrUUID;
+  get consultationCount(): number {
+    return this.events.filter(event => event.consultation).reduce((total, event) => total + event.count, 0);
+  }
 
-      // do rest for results
-      this.subscriptionCollection.getItemDetails =
-        this.zwItemHttpSrv.getItemHistory(payload)
-          .pipe(
-            finalize(() => {
-              // set condition for stop spinner
-              this.isLoading[period.key] = false;
-            })
-          )
-          .subscribe((response: IHistories[]) => {
-            this.historyList[period.key] = response;
-          });
+  reload(): void {
+    const itemId = this.item?.data?.jcrUUID;
+    if (itemId) {
+      this.load(itemId);
     }
   }
 
-  /**
-   * Set data for different period
-   * @param {string} period
-   * @return string - rsql
-   */
-  setRsqlDataPeriod(period: string): string {
-    switch (period) {
-      case('today'):
-        return 'creationDate<' + addDays(new Date(), 1).toISOString().substr(0, 11) + '00:00:00.000Z' + ';creationDate>=' + new Date().toISOString().substr(0, 11) + '00:00:00.000Z';
-      case('yesterday'):
-        return 'creationDate<' + new Date().toISOString().substr(0, 11) + '00:00:00.000Z' + ';creationDate>' + subDays(new Date(), 1).toISOString().substr(0, 11) + '00:00:00.000Z';
-      case('last_3_days'):
-        return 'creationDate<' + subDays(new Date(), 1).toISOString().substr(0, 11) + '00:00:00.000Z' + ';creationDate>=' + subDays(new Date(), 3).toISOString().substr(0, 11) + '00:00:00.000Z';
-      case('last_week'):
-        return 'creationDate<' + subDays(new Date(), 3).toISOString().substr(0, 11) + '00:00:00.000Z' + ';creationDate>=' + subWeeks(new Date(), 1).toISOString().substr(0, 11) + '00:00:00.000Z';
-      case('last_month'):
-        return 'creationDate<' + subWeeks(new Date(), 1).toISOString().substr(0, 11) + '00:00:00.000Z' + ';creationDate>=' + subMonths(new Date(), 1).toISOString().substr(0, 11) + '00:00:00.000Z';
-      case('last_6_month'):
-        return 'creationDate<' + subMonths(new Date(), 1).toISOString().substr(0, 11) + '00:00:00.000Z' + ';creationDate>=' + subMonths(new Date(), 6).toISOString().substr(0, 11) + '00:00:00.000Z';
-      case('last_year'):
-        return 'creationDate<' + subMonths(new Date(), 6).toISOString().substr(0, 11) + '00:00:00.000Z' + ';creationDate>=' + subYears(new Date(), 1).toISOString().substr(0, 11) + '00:00:00.000Z';
-      default:
-        return 'creationDate<' + subYears(new Date(), 1).toISOString().substr(0, 11) + '00:00:00.000Z';
+  private load(itemId: string): void {
+    this.subscription?.unsubscribe();
+    this.isLoading = true;
+    this.loadError = false;
+    this.subscription = this.zwItemHttpSrv.getItemHistory({search: FULL_HISTORY_SEARCH, itemId})
+      .pipe(finalize(() => this.isLoading = false))
+      .subscribe((response: IHistories[]) => {
+        this.events = this.toEvents(response || []);
+        this.countChange.emit(this.events.filter(event => !event.consultation).length);
+      }, () => {
+        this.loadError = true;
+        this.events = [];
+      });
+  }
+
+  /** Ordina dalla più vecchia alla più recente e raggruppa le attività consecutive uguali. */
+  private toEvents(history: any[]): IHistoryEvent[] {
+    const sorted = [...history].sort((first, second) => Date.parse(first?.creationDate) - Date.parse(second?.creationDate));
+    const events: IHistoryEvent[] = [];
+    for (const entry of sorted) {
+      const activity = this.text(entry?.activityMultilingual) || entry?.activity || 'Attività';
+      const event: IHistoryEvent = {
+        date: entry?.creationDate,
+        lastDate: entry?.creationDate,
+        activity,
+        description: this.text(entry?.descriptionMultilingual),
+        state: this.text(entry?.additionalDataMultilingual?.state),
+        user: entry?.additionalUserData?.nominative || entry?.creationUser || 'Sistema',
+        role: this.text(entry?.additionalUserDataMultilingual?.role),
+        count: 1,
+        consultation: /^visualizzazione|^view/i.test(this.text(entry?.activityMultilingual, 'it') || activity)
+      };
+      const previous = events[events.length - 1];
+      if (previous && previous.activity === event.activity && previous.description === event.description && previous.user === event.user && previous.state === event.state) {
+        previous.count++;
+        previous.lastDate = event.date;
+      } else {
+        events.push(event);
+      }
     }
+    return events;
+  }
+
+  private text(value: any, language: string = this.language): string {
+    if (!value) {
+      return '';
+    }
+    if (typeof value === 'string') {
+      return value;
+    }
+    return value[language] || value.it || value.en || '';
   }
 }

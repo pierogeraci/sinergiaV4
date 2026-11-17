@@ -18,22 +18,26 @@
 
 <!--  Contentitore drag & drop    -->
 <div class="col-12 mt-3 position-relative" [ngClass]="{'col-md-12 col-lg-12' : config?.fields.length === 0}">
-  <div class="w-100 sinergia-item-asset-document__drag-drop--container zs-bg-whitesmoke text-center rounded" sinergiaDragDrop
+  <div class="w-100 sinergia-item-asset-document__drag-drop--container eu-asset-upload" sinergiaDragDrop
+       [class.has-file]="!!files"
        (click)="fileInput.click()"
        (onFileDropped)="uploadAsset($event)">
-    <h3 class="m-0">{{'sinergia-item-assets-document.new-asset.drag-drop-file' | translate}}</h3>
-    <mat-icon class="zs-text-color--orange sinergia-item-asset-document__drag-drop--icon  p-0">cloud_upload</mat-icon>
-    <div class="w-100 sinergia-text__truncate-long">{{files ? files.name : ''}}</div>
+    <mat-icon aria-hidden="true">cloud_upload</mat-icon>
+    <strong>{{files ? 'File pronto per il caricamento' : ('sinergia-item-assets-document.new-asset.drag-drop-file' | translate)}}</strong>
+    <span class="eu-asset-upload-name" *ngIf="files">{{files.name}}</span>
+    <button type="button" class="eu-outline-button" (click)="$event.stopPropagation(); fileInput.click()">
+      <mat-icon aria-hidden="true">attach_file</mat-icon> {{files ? 'Scegli un altro file' : 'Seleziona un file'}}
+    </button>
     <input hidden type="file" #fileInput (change)="uploadAsset($event.target.files)">
   </div>
 
   <!-- Bottoni -->
   <div class="w-100 text-end p-2" [hidden]="config?.fields.length === 0">
-    <button role="button" type="button" mat-button color="primary" class="text-uppercase" (click)="undoUpload($event)"
+    <button role="button" type="button" class="eu-outline-button" (click)="undoUpload($event)"
             matTooltip="{{'sinergia-item-assets.cancel.tooltip' | translate}}">
       {{'sinergia-item-assets.cancel.button' | translate}}
     </button>
-    <button role="button" type="button" mat-flat-button color="accent" class="text-uppercase float-end ms-2" (click)="saveAsset($event)"
+    <button role="button" type="button" class="eu-primary-button ms-2" (click)="saveAsset($event)"
             matTooltip="{{'sinergia-item-assets.send.tooltip' | translate}}"
             [disabled]="!isDisabledSent()">
       {{'sinergia-item-assets.send.button' | translate}}

@@ -31,7 +31,7 @@ class CodeUpdateTests(unittest.TestCase):
             for service in updater.SERVICES:
                 if not service.endswith("-ui"):
                     (tree / "jars" / (service + ".jar")).write_text(value)
-            for kind in ("admin", "client"):
+            for kind in updater.UI_KINDS:
                 settings = tree / f"ui/{kind}/assets/environment/environment.json"
                 settings.parent.mkdir(parents=True)
                 settings.write_text(json.dumps({"origin": value, "extra": {"unknown": True}}) + "\n")
@@ -296,6 +296,28 @@ class CodeUpdateTests(unittest.TestCase):
              patch.object(r, "stop"), patch.object(r, "command"), patch.object(r, "start"):
             repair_module.repair(self.repair_args(original))
         self.assertEqual(json.loads((original / "state.json").read_text())["phase"], "complete")
+
+
+class OptionalServicesTests(unittest.TestCase):
+    def test_documentale_is_optional_and_skipped_when_unit_missing(self):
+        self.assertEqual(set(updater.OPTIONAL_SERVICES), {"sinergia-client-doc", "client-doc-ui"})
+        with patch.object(updater.Path, "is_file", return_value=False):
+            self.assertFalse(updater.installed("test", "client-doc-ui"))
+            self.assertTrue(updater.installed("test", "sinergia-client"))
+        with patch.object(updater.Path, "is_file", return_value=True):
+            self.assertTrue(updater.installed("test", "sinergia-client-doc"))
+
+    def test_stop_and_start_ignore_missing_documentale(self):
+        calls = []
+        with patch.object(updater, "installed", side_effect=lambda i, s: s not in updater.OPTIONAL_SERVICES), \
+             patch.object(updater, "command", side_effect=lambda *a: calls.append(a)), \
+             patch.object(updater, "active", return_value=False):
+            updater.stop("test")
+        self.assertFalse([c for c in calls if "doc" in str(c)])
+
+    def test_legacy_instance_gets_default_ports_from_offset(self):
+        self.assertEqual(updater.service_port({"ports": {}, "offset": 10}, "client-doc-ui"), 5010)
+        self.assertEqual(updater.service_port({"ports": {"client-doc-ui": 7}}, "client-doc-ui"), 7)
 
 
 if __name__ == "__main__":

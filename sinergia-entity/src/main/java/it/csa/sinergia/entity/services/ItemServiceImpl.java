@@ -243,11 +243,20 @@ public class ItemServiceImpl implements ItemService {
     }
 
     @Override
+    public List<Object> getShareableProfiles(String itemId, String collectionName) {
+        Map<String, Object> queryParams = new LinkedHashMap<>();
+        queryParams.put("itemId", itemId);
+        queryParams.put("collectionName", collectionName);
+        return restTemplate.getForObject(ConstantsUrl.Framework.GET_COLLABORATOR_PROFILES, new HttpHeaders(), null, queryParams, List.class);
+    }
+
+    @Override
     public LinkedHashMap<String, Object> addCollaborator(String itemId, String profileJcrUUID, String permission, String collectionName) {
         Map<String, Object> queryParams = new LinkedHashMap<>();
         queryParams.put("itemId", itemId);
         queryParams.put("profileId", profileJcrUUID);
         queryParams.put("permission", permission);
+        queryParams.put("collectionName", collectionName);
         LinkedHashMap<String, Object> response = (LinkedHashMap<String, Object>) restTemplate.postForObject(ConstantsUrl.Framework.POST_COLLABORATOR, null, new HttpHeaders(), null, queryParams, Object.class);
         if (response == null) {
             response = new LinkedHashMap<>();
@@ -275,6 +284,7 @@ public class ItemServiceImpl implements ItemService {
         Map<String, Object> queryParams = new LinkedHashMap<>();
         queryParams.put("itemId", itemId);
         queryParams.put("structureJcrUUID", structuredId);
+        queryParams.put("collectionName", collectionName);
         LinkedHashMap<String, Object> response = (LinkedHashMap<String, Object>) restTemplate.deleteForObject(ConstantsUrl.Framework.DELETE_COLLABORATOR, new HttpHeaders(), null, queryParams, Object.class);
         if (response == null) {
             response = new LinkedHashMap<>();

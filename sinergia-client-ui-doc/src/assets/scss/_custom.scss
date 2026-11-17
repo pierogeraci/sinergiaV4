@@ -16,6 +16,18 @@ $sinergia-border-radius: 4px;
 html, body { height: 100%;}
 body { margin: 0; font-family: Roboto, "Helvetica Neue", sans-serif; }
 
+/* Token del design system Eutalia (sinergia-wiki/design-system-eutalia.md) */
+:root {
+  --eu-blue: #005aa9;
+  --eu-blue-d: #003f77;
+  --eu-blue-l: #e8f1fa;
+  --eu-navy: #002f87;
+  --eu-line: #e5e7eb;
+  --eu-line-2: #d1d5db;
+  --eu-tx: #1f2937;
+  --eu-tx2: #6b7280;
+}
+
 /*FIX fickering popux grafici*/
 svg > g > g:last-child { pointer-events: none }
 
@@ -187,7 +199,7 @@ sinergia-lookup-create-new .sinergia-container__router-outler {
 .sinergia-container__router-outlet--extended {
   padding: 0px !important;
   /*height: calc( 100vh - 0px) !important;*/
-  height: calc( 100vh - 48px) !important; // -161 (-1px width del border-bottom del header) [64+48+48(header+tab-bar+footer)]
+  height: calc( 100vh - 32px) !important;
   min-height: 240px;
   margin-bottom: 0px; /* Margine per visualizzare tutto il contenuto in basso, sennò viene nascosto dal footer */
 }

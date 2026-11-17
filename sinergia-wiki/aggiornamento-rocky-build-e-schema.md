@@ -3,7 +3,7 @@
 Questa procedura aggiorna un server Rocky già installato con un unico ZIP,
 `sinergia-rocky-aggiornamento.zip`. Lo ZIP contiene:
 
-- i build dei nove servizi e di Admin UI e Client UI;
+- i build dei dieci servizi (compreso `sinergia-client-doc`) e di Admin UI, Client UI e Client Documentale (`client-doc`);
 - la correzione dello schema PostgreSQL rispetto alla versione installata;
 - lo script che esegue backup, correzione, verifica dei dati e sostituzione dei build;
 - lo script `bin/kie-persistence.py`, con driver e schema jBPM, che crea le strutture
@@ -359,6 +359,48 @@ sudo python3 bin/kie-kjar-update.py --instance test --apply --confirm test
 - Ordine consigliato: aggiornamento dei build, persistenza KIE (se non attiva), KJAR.
 
 Questa procedura non è stata eseguita su una VM Rocky.
+
+## 11. Client Documentale (sinergia-client-doc e client-doc-ui)
+
+Il Client Documentale è composto da due servizi, affiancati al Client standard:
+
+| Servizio | Porta (offset 0) | Funzione |
+| --- | --- | --- |
+| `sinergia-client-doc` | 8086 | BFF Documentale (stesso database e chiavi JWT di `sinergia-client`) |
+| `client-doc-ui` | 5000 | UI Documentale |
+| `client-ui` | 5001 | UI del Client standard (spostata dalla 5000) |
+
+Le porte seguono l'offset dell'istanza. Entrambi sono gestiti da `manage.py`
+come tutti gli altri servizi (`start|stop|restart|status|logs|doctor`, nome servizio
+`sinergia-client-doc` o `client-doc-ui`).
+
+**Installazioni nuove** (`install.py`): li creano già. **Istanze esistenti**:
+l'aggiornamento dei build (sezione 4) sostituisce jar e UI Documentale in `release/` ma,
+finché non esistono le unità systemd, li salta senza errori. Per crearli, una sola volta,
+dopo l'aggiornamento:
+
+```bash
+sudo python3 bin/install-client-doc.py --instance test --preflight
+sudo python3 bin/install-client-doc.py --instance test --apply --confirm test
+```
+
+Lo script copia ambiente e unità da quelli di `sinergia-client` e `client-ui` (nessuna
+nuova credenziale), imposta `environment.json` della UI (tenant, `AUTH_MODE=local`),
+aggiunge le porte a `instance.json` e le unità al target, avvia solo i due servizi nuovi e
+attende l'apertura delle porte. Se sono già installati non fa nulla. Non modifica database,
+KIE, Client, Admin, SELinux, firewall: le porte delle UI (5000 e 5001) vanno aperte nel firewall
+solo se serve l'accesso dalla LAN. Sulle istanze esistenti lo script sposta `client-ui`
+dalla 5000 alla 5001 (file ambiente, CORS di `sinergia-client`, `instance.json`) e lo riavvia:
+il Client standard cambia indirizzo, quindi avvisare gli utenti.
+
+Dopo l'installazione, gli aggiornamenti successivi (sezione 4) fermano, sostituiscono e
+riavviano anche i due servizi Documentale, se erano attivi. Il rollback del codice li include.
+Il Documentale non richiede correzioni di schema proprie.
+
+Collaudo: `sudo python3 bin/manage.py --instance test doctor` mostra i due servizi;
+aprire `http://SERVER:5000/` e accedere con un utente Sinergia.
+
+Non eseguito su una VM Rocky.
 
 ## Limiti
 

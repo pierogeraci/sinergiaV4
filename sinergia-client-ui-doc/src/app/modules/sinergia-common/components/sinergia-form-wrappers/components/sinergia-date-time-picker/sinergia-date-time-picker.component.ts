@@ -528,30 +528,19 @@ export class SinergiaDateTimePickerComponent implements OnInit, OnChanges, After
     }
 
     /** Disabled */
-    // set disabled date
-    if (!!settings.date?.disabled) {
-      if (typeof settings.date.disabled.input === 'boolean') {
-        this.dateDisabled.input = settings.date.disabled.input;
-      }
-
-      if (typeof settings.date.disabled.picker === 'boolean') {
-        this.dateDisabled.picker = settings.date.disabled.picker;
-      }
-    }
-
-    // set disabled time
-    if (!!settings.time?.disabled) {
-      if (typeof settings.time.disabled.input === 'boolean') {
-        this.timeDisabled.input = settings.time.disabled.input;
-        if (this.timeDisabled.input) {
-          this.dateForm.controls.time.disable();
-        } else {
-          this.dateForm.controls.time.enable();
-        }
-      }
-
-      if (typeof settings.time.disabled.picker === 'boolean') {
-        this.timeDisabled.picker = settings.time.disabled.picker;
+    // Le impostazioni sono ricalcolate a ogni cambio di permessi (es. lettura -> modifica):
+    // un valore assente significa abilitato. Con i reactive form l'attributo [disabled]
+    // non ha effetto sugli input, quindi lo stato va applicato ai controlli.
+    this.dateDisabled.input = settings.date?.disabled?.input === true;
+    this.dateDisabled.picker = settings.date?.disabled?.picker === true;
+    this.timeDisabled.input = settings.time?.disabled?.input === true;
+    this.timeDisabled.picker = settings.time?.disabled?.picker === true;
+    for (const [name, disabled] of [['date', this.dateDisabled.input], ['time', this.timeDisabled.input]] as [string, boolean][]) {
+      const control = this.dateForm.controls[name];
+      if (disabled && control.enabled) {
+        control.disable({emitEvent: false});
+      } else if (!disabled && control.disabled) {
+        control.enable({emitEvent: false});
       }
     }
 

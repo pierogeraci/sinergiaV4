@@ -1,4 +1,4 @@
-import {Component, OnDestroy, OnInit, ViewChild} from '@angular/core';
+import {Component, OnDestroy, OnInit, TemplateRef, ViewChild} from '@angular/core';
 import {NavigationStart, Router, RouterEvent} from '@angular/router';
 import {MatSidenav} from '@angular/material/sidenav';
 import {MatDialog} from '@angular/material/dialog';
@@ -26,7 +26,7 @@ import {ISubscriptionCollection, ITab, IUserState, IEntitysFilters, IApp, IEntit
 
 // consts
 import {COUNT_TIMER, DEFAULT_TAB, NAME_ENTITY_SEARCH_RESULT} from '../../config/config';
-import {IBreadcrumb} from '../../services/sinergia-breadcrumb.service';
+import {IBreadcrumb, SinergiaBreadcrumbService} from '../../services/sinergia-breadcrumb.service';
 import {ZW_NOTIFICATIONS_DIALOG_CONFIG, ZW_PROFILE_DIALOG_CONFIG, ZW_SEARCH_INPUT_DIALOG_CONFIG} from '../../config/config';
 import {HOME_PATH, ITEM_PATH, ROOT_PATH, SEARCH_PAGE_PATH, SETTINGS_GENERAL_PATH} from '../../../../config/config';
 
@@ -103,7 +103,8 @@ export class SinergiaClientComponent implements OnInit, OnDestroy {
    * @param {SinergiaCommonHttpService} _zCommonHttpSrv
    * @param {SinergiaCheckViewSpinnerFullPageService} _zCheckViewSpinner
    */
-  constructor(private _router: Router,
+  constructor(private _zBreadcrumbSrv: SinergiaBreadcrumbService,
+              private _router: Router,
               private _matDialog: MatDialog,
               private _sinergiaSrv: SinergiaService,
               private _zCommonSrv: SinergiaCommonService,
@@ -139,6 +140,10 @@ export class SinergiaClientComponent implements OnInit, OnDestroy {
   }
 
   // Lifecycle hooks - Angular  (start)
+  get recordControls$(): Observable<TemplateRef<unknown> | null> {
+    return this._zBreadcrumbSrv.controls$;
+  }
+
   ngOnInit(): void {
     // sottoscrizione per visualizzazione dello spinner di caricamento full page
     this.subscriptionCollection.getViewSpinner =
@@ -803,11 +808,17 @@ export class SinergiaClientComponent implements OnInit, OnDestroy {
   }
 
   isSearchNavigationActive(): boolean {
-    return this._router.url.includes('search-results') || /^\/search(\/|$|\?)/.test(this._router.url);
+    return this._router.url.includes('search-results') ||
+      /^\/search(\/|$|\?)/.test(this._router.url) ||
+      /^\/item(\/|$|\?)/.test(this._router.url);
   }
 
   isSearchPageRoute(): boolean {
     return /^\/search(\/|$|\?)/.test(this._router.url);
+  }
+
+  isItemPageRoute(): boolean {
+    return /^\/item(\/|$|\?)/.test(this._router.url);
   }
 
   /**

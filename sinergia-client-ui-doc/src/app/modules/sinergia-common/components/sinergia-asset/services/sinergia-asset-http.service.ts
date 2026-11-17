@@ -148,6 +148,20 @@ export class SinergiaAssetHttpService {
   }
 
   /**
+   * Imposta il documento principale del record: diventa il primo della lista.
+   * @param {string} itemId - id del record che ospita i documenti
+   * @param {string} assetId - id del documento da rendere principale
+   * @param {string} collectionName - collezione Mongo del record
+   */
+  setAssetPrincipal(itemId: string, assetId: string, collectionName: string): Observable<any> {
+    let headers = new HttpHeaders();
+    headers = headers.append('itemId', itemId);
+    headers = headers.append('assetId', assetId);
+    headers = headers.append('collectionName', collectionName);
+    return this._http.put<any>(this._zAssetPathSrv.getAssetPrincipal(), null, {headers});
+  }
+
+  /**
    * Lock asset document
    * The backend (`PUT /clients/users/profiles/items/assets/lock/`) declares `@RequestHeader()`
    * without an explicit name, so the header names must match the Java parameter names:

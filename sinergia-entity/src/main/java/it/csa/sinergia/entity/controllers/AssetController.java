@@ -156,6 +156,16 @@ public class AssetController {
         return new ResponseEntity<>(service.getAllAssets(itemId, collectionName), HttpStatus.OK);
     }
 
+    /** Imposta il documento principale dell'item. */
+    @TrackTime
+    @PutMapping(value = "/principal/")
+    @Operation(description = ConstantsSwagger.SWAGGER_SAVE_ASSET)
+    public ResponseEntity<Object> setPrincipalAsset(@RequestHeader() String itemId,
+                                                    @RequestHeader() String assetId,
+                                                    @RequestHeader() String collectionName) {
+        return new ResponseEntity<>(service.setPrincipal(itemId, assetId, collectionName), HttpStatus.OK);
+    }
+
     /**
      * {@value ConstantsDoc#DOC_SAVE}
      *

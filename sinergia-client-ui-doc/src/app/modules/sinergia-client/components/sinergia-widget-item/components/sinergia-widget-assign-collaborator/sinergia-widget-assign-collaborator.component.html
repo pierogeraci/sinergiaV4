@@ -1,14 +1,51 @@
-<div class="pt-4">
-  <!--Title-->
-  <div class="d-flex justify-content-between bd-highlight px-4 pb-2 align-items-center">
-    <h2 class="zs-font-size--16 zs-text-color--dark zs-font-weight-600">{{'sinergia-widget-assign-collaborator.title' | translate}}</h2>
-  </div>
+<div class="eu-dialog eu-share-dialog">
+  <header class="eu-dialog-head">
+    <div>
+      <span class="eu-card-kicker">CONDIVISIONE</span>
+      <h2>{{'sinergia-widget-assign-collaborator.title' | translate}}</h2>
+      <p>Scegli i profili, il permesso e, se serve, una nota per chi riceve l'accesso.</p>
+    </div>
+    <button type="button" class="eu-icon-button" (click)="closeDialog()" aria-label="Chiudi"><mat-icon>close</mat-icon></button>
+  </header>
 
-  <!--Content-->
-  <div mat-dialog-content class="sinergia--item-assign-collaborator__content">
+  <div mat-dialog-content class="eu-dialog-body sinergia--item-assign-collaborator__content">
+    <section class="eu-share-picker" aria-labelledby="eu-share-picker-title">
+      <div class="eu-share-picker-head">
+        <label id="eu-share-picker-title" for="eu-share-search">Aggiungi profili</label>
+        <span *ngIf="selectedProfileIds.length" class="eu-share-count">{{selectedProfileIds.length}} selezionati</span>
+      </div>
+      <div class="eu-share-chips" *ngIf="selectedProfileIds.length">
+        <span class="eu-share-chip" *ngFor="let id of selectedProfileIds">
+          {{profileName(id)}}
+          <button type="button" (click)="toggleProfile(id)" [attr.aria-label]="'Rimuovi ' + profileName(id)"><mat-icon>close</mat-icon></button>
+        </span>
+      </div>
+      <div class="eu-share-search">
+        <mat-icon aria-hidden="true">search</mat-icon>
+        <input id="eu-share-search" type="search" [(ngModel)]="profileQuery" [ngModelOptions]="{standalone: true}"
+               placeholder="Cerca per nome, profilo o ruolo" autocomplete="off">
+      </div>
+      <p class="eu-empty-note" *ngIf="profilesLoading">Caricamento dei profili…</p>
+      <p class="eu-share-error" *ngIf="profilesError" role="alert">
+        <mat-icon aria-hidden="true">error_outline</mat-icon> Impossibile leggere l'elenco dei profili.
+      </p>
+      <ul class="eu-share-profiles" *ngIf="!profilesLoading && !profilesError" role="listbox" aria-multiselectable="true">
+        <li *ngFor="let p of filteredProfiles" role="option" [attr.aria-selected]="isProfileSelected(p.jcrUUID)">
+          <label>
+            <input type="checkbox" [checked]="isProfileSelected(p.jcrUUID)" (change)="toggleProfile(p.jcrUUID)">
+            <span class="eu-share-avatar" aria-hidden="true">{{(p.userFullName || p.label || '?').charAt(0)}}</span>
+            <span class="eu-share-profile-text">
+              <strong>{{p.userFullName || p.label}}</strong>
+              <small>{{p.profileLabel}}<ng-container *ngIf="p.roleName"> · {{p.roleName}}</ng-container></small>
+            </span>
+            <span class="eu-share-already" *ngIf="isAlreadyShared(p.jcrUUID)">già condiviso</span>
+          </label>
+        </li>
+        <li class="eu-empty-note" *ngIf="filteredProfiles.length === 0">Nessun profilo trovato.</li>
+      </ul>
+    </section>
 
-    <div *ngIf="!!config">
-      <!-- Form -->
+    <div *ngIf="!!config" class="eu-share-form">
       <sinergia-form [sinergiaForm]="sinergiaForm"
                  [fieldsList]="properties"
                  [properties]="config"
@@ -17,28 +54,28 @@
                  class="row">
       </sinergia-form>
     </div>
-    <!--Action-->
-    <div class="d-flex justify-content-end pb-3">
-
-      <!-- Cancel -->
-      <button type="button" mat-stroked-button
-              class="zs-border-darkblue zs-text-color--darkblue text-uppercase letter-spacing--05 me-2"
-              (click)="closeDialog()"
-              matTooltip="{{'sinergia-widget-assign-collaborator.undo-button.tooltip' | translate}}">
+    <p class="eu-share-error" *ngIf="shareError" role="alert">
+      <mat-icon aria-hidden="true">error_outline</mat-icon> {{shareError}}
+    </p>
+    <div class="eu-share-actions">
+      <button type="button" class="eu-outline-button" (click)="closeDialog()">
         {{'sinergia-widget-assign-collaborator.undo-button.label' | translate}}
       </button>
-
-      <!-- Add new collaborator -->
-      <button [disabled]="sinergiaForm.pristine || sinergiaForm.invalid" type="button" mat-flat-button color="primary"
-              class="zs-text-color--white text-uppercase zs-letter-spacing--05"
-              (click)="addNewCollaborator()"
-              matTooltip="{{'sinergia-widget-assign-collaborator.save-button.tooltip' | translate}}">
-        {{'sinergia-widget-assign-collaborator.save-button.label' | translate}}
+      <button type="button" class="eu-primary-button" [disabled]="sharing || selectedProfileIds.length === 0 || !sinergiaForm.get('permission')?.value"
+              (click)="addNewCollaborator()">
+        <mat-icon aria-hidden="true">group_add</mat-icon> Condividi
       </button>
     </div>
 
+    <h3 class="eu-share-subtitle">Chi ha l'accesso</h3>
+    <p class="eu-share-error" *ngIf="loadError" role="alert">
+      <mat-icon aria-hidden="true">error_outline</mat-icon>
+      Impossibile leggere l'elenco delle condivisioni: il servizio dei collaboratori non ha risposto.
+    </p>
+    <p class="eu-empty-note" *ngIf="!loadError && collaboratorsList?.length === 0">Il record non è ancora condiviso con altri profili.</p>
+
     <!--table-->
-    <div class="zs-scrollbar sinergia--item-assign-collaborator__table-container mb-3">
+    <div class="zs-scrollbar sinergia--item-assign-collaborator__table-container eu-share-table" *ngIf="collaboratorsList?.length > 0">
       <table mat-table matSort id="assignCollaborator" [dataSource]="collaboratorsList" class="w-100 sinergia-table" >
         <ng-container *ngFor="let col of displayedColumns"
                       [matColumnDef]="col">
@@ -73,17 +110,17 @@
 
               <!-- button-icon delete-->
               <button mat-icon-button class="align-middle"
-                      (click)="confirmRemoveCollaborator(record.structuredJcrUUID)"
-                      (keydown.delete)="confirmRemoveCollaborator(record.structuredJcrUUID)"
-                      [hidden]="!!cancelButtonCollaborator[record.structuredJcrUUID]">
+                      (click)="confirmRemoveCollaborator(collaboratorId(record))"
+                      (keydown.delete)="confirmRemoveCollaborator(collaboratorId(record))"
+                      [hidden]="!!cancelButtonCollaborator[collaboratorId(record)]">
                 <mat-icon class="zs-text-color--carbongray">delete</mat-icon>
               </button>
               <!-- button delete for confirm-->
               <button type="button" mat-flat-button color="warn"
                       class="zs-text-color--white text-uppercase zs-letter-spacing--05"
-                      (click)="removeCollaborator(record.structuredJcrUUID)"
-                      (keydown.delete)="removeCollaborator(record.structuredJcrUUID)"
-                      [hidden]="!cancelButtonCollaborator[record.structuredJcrUUID]"
+                      (click)="removeCollaborator(collaboratorId(record))"
+                      (keydown.delete)="removeCollaborator(collaboratorId(record))"
+                      [hidden]="!cancelButtonCollaborator[collaboratorId(record)]"
                       matTooltip="{{'sinergia-filters.button-delete.tooltip' | translate}}">
                 {{'sinergia-filters.button-delete' | translate}}
               </button>

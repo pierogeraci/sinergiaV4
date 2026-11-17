@@ -18,6 +18,10 @@ updater = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(updater)
 
 
+def ui_dir(kind):
+    return "sinergia-client-ui-doc" if kind == "client-doc" else f"sinergia-{kind}-ui"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", required=True, type=Path)
@@ -63,19 +67,22 @@ def main():
         shutil.copy2(jar, package / "jars" / (service + ".jar"))
         jars_manifest[service] = {"sourceArtifact": jar.name, "maxClassMajor": maximum,
                                   "java": 24 if service == "sinergia-engine" else 11}
-    for kind in ("admin", "client"):
-        indexes = list((ROOT / f"sinergia-{kind}-ui/dist").rglob("index.html"))
+    for kind in ("admin", "client", "client-doc"):
+        indexes = list((ROOT / ui_dir(kind) / "dist").rglob("index.html"))
         if len(indexes) != 1 or built.timestamp() - indexes[0].stat().st_mtime > 3600:
             raise RuntimeError("Build UI assente o non aggiornata: " + kind)
         shutil.copytree(indexes[0].parent, package / "ui" / kind)
         settings = package / f"ui/{kind}/assets/environment/environment.json"
+        if kind == "client-doc" and json.loads(settings.read_text()).get("BASE_PATH_BE") != "/sinergia-client-doc":
+            raise RuntimeError("UI Documentale con BASE_PATH_BE inatteso")
         # Destination runtime settings are always preserved by the updater.
         data = json.loads(settings.read_text())
         data.update({"production": True, "AUTH_MODE": "local"})
         settings.write_text(json.dumps(data, indent=2) + "\n")
         if not (package / f"ui/{kind}/assets/ico/sinergia-icon.ico").is_file():
             raise RuntimeError("Favicon Sinergia assente: " + kind)
-    for name in ("update-code.py", "repair-code-update.py", "backup-databases-for-comparison.py"):
+    for name in ("update-code.py", "repair-code-update.py", "backup-databases-for-comparison.py",
+                 "install-client-doc.py"):
         shutil.copy2(HERE / name, package / "bin" / name)
     shutil.copy2(ROOT / "sinergia-infra/scripts/serve-ui.js", package / "bin/serve-ui.js")
     shutil.copy2(ROOT / "scripts/test-search-results-widget.sql",
@@ -96,8 +103,8 @@ def main():
         "format": updater.FORMAT, "target": "Rocky Linux 10.1 x86_64",
         "builtUtc": built.isoformat(), "services": list(updater.SERVICES),
         "library": "sinergia-utils", "jars": jars_manifest,
-        "ui": {kind: json.loads((ROOT / f"sinergia-{kind}-ui/package.json").read_text())["version"]
-               for kind in ("admin", "client")},
+        "ui": {kind: json.loads((ROOT / ui_dir(kind) / "package.json").read_text())["version"]
+               for kind in ("admin", "client", "client-doc")},
         "preserved": ["Destination UI environment.json", "instance and env configuration",
                       "systemd units", "database data and schema", "JWT keys", "KIE and Business Central",
                       "SELinux configuration", "LAN/proxy/firewall configuration", "runtime JDKs"],

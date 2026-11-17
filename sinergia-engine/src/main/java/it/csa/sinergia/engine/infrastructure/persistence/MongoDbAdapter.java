@@ -979,6 +979,69 @@ public class MongoDbAdapter<T> implements MongoDbOutputPort<T> {
         return result;
     }
 
+    /**
+     * Rende principale un documento embedded: lo porta in testa alla propria lista e porta in testa
+     * il contenitore che lo ospita. Il principale è per convenzione il primo documento dell'item,
+     * quindi la scelta resta nel record senza introdurre campi nuovi.
+     *
+     * @return true se l'ordine è stato riscritto, false se il documento non è fra gli asset dell'item
+     */
+    @SuppressWarnings("unchecked")
+    public boolean moveAssetFirst(ObjectId id, String assetId, String databaseName, String collectionName) {
+        if (StringUtils.isEmpty(databaseName)) {
+            throw new IllegalArgumentException(DATABASE_NAME_NULL_ERROR_CODE);
+        }
+        if (StringUtils.isEmpty(collectionName)) {
+            throw new IllegalArgumentException(COLLECTION_NAME_NULL_ERROR_CODE);
+        }
+        if (id == null || StringUtils.isEmpty(assetId)) {
+            throw new IllegalArgumentException(DOCUMENT_ID_NULL_ERROR_CODE);
+        }
+        Query query = new Query(new Criteria().andOperator(Criteria.where("_id").is(id), Criteria.where("endDate").is(null)));
+        return Boolean.TRUE.equals(inDb(databaseName, () -> {
+            Document document = mongoTemplate.findOne(query, Document.class, collectionName);
+            Object data = document == null ? null : document.get("data");
+            Object rawAssets = data instanceof Map<?, ?> dataMap ? dataMap.get("sinergiaFileAsset") : null;
+            if (!(rawAssets instanceof Map<?, ?> assets)) {
+                return false;
+            }
+            String targetBucket = null;
+            int targetIndex = -1;
+            for (Map.Entry<?, ?> bucket : assets.entrySet()) {
+                if (!(bucket.getValue() instanceof Map<?, ?> bucketMap) || !(bucketMap.get("assetList") instanceof List<?> list)) {
+                    continue;
+                }
+                for (int i = 0; i < list.size(); i++) {
+                    if (list.get(i) instanceof Map<?, ?> row
+                            && (assetId.equals(String.valueOf(row.get("jcrUUID"))) || assetId.equals(String.valueOf(row.get("itemId"))))) {
+                        targetBucket = String.valueOf(bucket.getKey());
+                        targetIndex = i;
+                        break;
+                    }
+                }
+                if (targetBucket != null) {
+                    break;
+                }
+            }
+            if (targetBucket == null) {
+                return false;
+            }
+            Map<String, Object> reordered = new java.util.LinkedHashMap<>();
+            Map<String, Object> chosen = new java.util.LinkedHashMap<>((Map<String, Object>) assets.get(targetBucket));
+            List<Object> chosenList = new ArrayList<>((List<Object>) chosen.get("assetList"));
+            chosenList.add(0, chosenList.remove(targetIndex));
+            chosen.put("assetList", chosenList);
+            reordered.put(targetBucket, chosen);
+            for (Map.Entry<?, ?> bucket : assets.entrySet()) {
+                if (!String.valueOf(bucket.getKey()).equals(targetBucket)) {
+                    reordered.put(String.valueOf(bucket.getKey()), bucket.getValue());
+                }
+            }
+            mongoTemplate.updateFirst(query, new Update().set(DATA + "sinergiaFileAsset", reordered), collectionName);
+            return true;
+        }));
+    }
+
     @Override
     public List<T> findAll(String databaseName, String collectionName, Class<T> entityClass) {
 

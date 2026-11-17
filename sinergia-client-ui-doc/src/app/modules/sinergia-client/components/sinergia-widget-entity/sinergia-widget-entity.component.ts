@@ -93,6 +93,7 @@ import {catchError, filter, finalize, map, mergeMap, startWith, switchMap} from 
 import {cloneDeep, flattenDeep, intersectionBy, isEqual, keyBy} from 'lodash';
 import {forkJoin, from, fromEvent, noop, Observable, of, Subject, Subscription, timer} from 'rxjs';
 import {differenceInHours, differenceInMinutes, differenceInSeconds} from 'date-fns';
+import {SinergiaRecordNavigationService} from '../../services/sinergia-record-navigation.service';
 
 @Component({
   selector: 'sinergia-widget-entity',
@@ -280,7 +281,8 @@ export class SinergiaWidgetEntityComponent implements OnInit, OnDestroy, OnChang
               private _zWindowOnResizeSrv: SinergiaWindowOnresizeService,
               private _zSdkSrv: SinergiaSdkService,
               private host: ElementRef<HTMLElement>,
-              private changeDetector: ChangeDetectorRef) {
+              private changeDetector: ChangeDetectorRef,
+              private _zRecordNavigationSrv: SinergiaRecordNavigationService) {
     // get current language
     this.language = this.zLocaleSrv.getCurrentLanguage();
     // init variables
@@ -1109,6 +1111,8 @@ export class SinergiaWidgetEntityComponent implements OnInit, OnDestroy, OnChang
       // set path
       path = entityPath;
     } else { // type entity is 'entity'
+      // remember the visible rows so the record page can show «n di N» and previous/next
+      this.rememberRecordNavigation();
       // set in the store id item & id entity to view
       this._zStoreSrv.setItemState('id', item.data.jcrUUID);
       // save entityName of Item in store
@@ -1118,6 +1122,31 @@ export class SinergiaWidgetEntityComponent implements OnInit, OnDestroy, OnChang
     }
 
     this._sinergiaSrv.executeNavigate(path);
+  }
+
+  /**
+   * Salva le righe visibili dell'elenco (ordinate, filtrate e paginate come a video)
+   * per la navigazione «Precedente / Successivo» nella pagina del record.
+   */
+  private rememberRecordNavigation(): void {
+    let rows: any[] = [];
+    try {
+      rows = this.itemsList.sortData(this.itemsList.filteredData.slice(), this.itemsList.sort);
+      if (!!this.itemsList.paginator) {
+        const start = this.itemsList.paginator.pageIndex * this.itemsList.paginator.pageSize;
+        rows = rows.slice(start, start + this.itemsList.paginator.pageSize);
+      }
+    } catch (error) {
+      rows = this.itemsList?.data || [];
+    }
+    const config = this._zStoreSrv.getWidgetConfig(this.entityName) || this._zStoreSrv.getEntityConfig(this.entityName);
+    const label = config?.labelMultilingual ? String(this._zUtilitiesSrv.getObjValue(config.labelMultilingual)) : '';
+    this._zRecordNavigationSrv.setContext(
+      label,
+      rows
+        .filter(row => row?.type !== 'note' && !!row?.data?.jcrUUID && !!row?.data?.entityJcrName)
+        .map(row => ({id: row.data.jcrUUID, entityName: row.data.entityJcrName}))
+    );
   }
 
   /**
@@ -1670,6 +1699,27 @@ export class SinergiaWidgetEntityComponent implements OnInit, OnDestroy, OnChang
             this.displayedColumns.splice(Number(i + 1), 0, 'entityLabelMultilingual');
           }
         }
+      }
+
+      // Card Workflow della Home: chi ha in carico l'attività corrente (vista calcolata dall'engine).
+      if (this.uncleanMode?.entityName === 'myItems' && !this.displayedColumns.includes('workflowAssignee')) {
+        this.tableConfig.workflowAssignee = {
+          id: null,
+          name: 'workflowAssignee',
+          labelMultilingual: {it: 'Assegnato a', en: 'Assigned to'},
+          hidden: '0',
+          sortable: '0',
+          fixedPosition: null,
+          visible: '1',
+          entityTableColumn: '1',
+          searchable: '0',
+          style: 'sinergia-col-md',
+          type: 'string'
+        } as any;
+        const after = this.displayedColumns.indexOf('entityLabelMultilingual') >= 0
+          ? this.displayedColumns.indexOf('entityLabelMultilingual')
+          : this.displayedColumns.indexOf('title');
+        this.displayedColumns.splice(after + 1, 0, 'workflowAssignee');
       }
 
       if (this.showFolderTree) {

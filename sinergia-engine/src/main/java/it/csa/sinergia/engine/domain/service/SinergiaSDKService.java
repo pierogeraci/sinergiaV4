@@ -323,6 +323,8 @@ public class SinergiaSDKService implements SinergiaSDKUseCase {
             return;
         }
         document.getData().put(PROPERTY_FAVORITE, existingDocument.getData().get(PROPERTY_FAVORITE));
+        it.csa.sinergia.engine.domain.utils.ItemCollaborators.restoreServerOwned(
+                document.getData(), existingDocument.getData());
     }
 
     private void validateBeforeUpdate(Item item, ItemDocument existingDocument) {

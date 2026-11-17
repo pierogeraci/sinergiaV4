@@ -1,5 +1,5 @@
 import {Component, Inject, OnDestroy, OnInit, ViewEncapsulation} from '@angular/core';
-import {UntypedFormGroup} from '@angular/forms';
+import {UntypedFormControl, UntypedFormGroup, Validators} from '@angular/forms';
 import {MAT_DIALOG_DATA, MatDialogRef} from '@angular/material/dialog';
 
 // const
@@ -44,6 +44,17 @@ export class SinergiaWidgetAssignCollaboratorComponent implements OnInit, OnDest
   collaboratorsList: any[];
   // view icon or button for remove collaboratore
   cancelButtonCollaborator: any[];
+  // l'elenco di chi ha l'accesso non è stato caricato
+  loadError = false;
+  // profili con cui condividere
+  profiles: any[] = [];
+  profilesLoading = true;
+  profilesError = false;
+  profileQuery = '';
+  selectedProfileIds: string[] = [];
+  // esito dell'ultima condivisione
+  shareError = '';
+  sharing = false;
 
   /**
    * Widget Assign collaborators
@@ -78,6 +89,8 @@ export class SinergiaWidgetAssignCollaboratorComponent implements OnInit, OnDest
     this.setTableConfig();
     // get collaborator list
     this.getCollaboratorsList();
+    // profili condivisibili
+    this.loadProfiles();
   }
 
   // Lifecycle hooks - Angular  (start)
@@ -90,6 +103,17 @@ export class SinergiaWidgetAssignCollaboratorComponent implements OnInit, OnDest
     }
   }
   // Lifecycle hooks - Angular  (fine)
+
+  /** Collection delle istanze del record, richiesta dal servizio dei collaboratori. */
+  get collectionName(): string {
+    const entityJcrName: string = this.data?.dataForField?.entityJcrName || this.data?.item?.data?.entityJcrName || '';
+    return entityJcrName.endsWith('Instances') ? entityJcrName : `${entityJcrName}Instances`;
+  }
+
+  /** Identificativo del collaboratore restituito dal servizio. */
+  collaboratorId(record: any): string {
+    return record?.structuredJcrUUID || record?.structuredId || record?.id;
+  }
 
   /**
    * Close assign collaborats dialog
@@ -108,16 +132,13 @@ export class SinergiaWidgetAssignCollaboratorComponent implements OnInit, OnDest
     // initialize config form fields
   let propertiesConfig = keyBy(ASSIGN_COLLABORATOR_FORM_CONFIG, 'name');
 
-  // configurazione da entities per recuperare dalla property 'profileToShare' il filters passato da be
-  const entityConfigTmp = this._zStoreSrv.getEntityConfig(this.data.item.data.entityJcrName);
-
-  const filtersProfileToShare = entityConfigTmp.entityComponentList
-    .filter(elem => elem.name === 'profileToShare')
-    .map(elem => elem.filters)[0];
-          propertiesConfig.collaborator_profileToShare.filters = filtersProfileToShare;
+  // I profili si scelgono dall'elenco dedicato (non da una proprietà dell'entità).
+  delete propertiesConfig.collaborator_profileToShare;
+  this.sinergiaForm.addControl('collaborator_profileToShare', new UntypedFormControl([], Validators.required));
 
   // Check if it is allowed to assign with 'modify'
-  const actionTypeSave = this.data.item.actions.filter(elem => elem.actionType === 'save');
+  // l'azione di salvataggio ha actionType 'Salva' (valore configurato in Admin)
+  const actionTypeSave = (this.data.item.actions || []).filter(elem => ['Salva', 'save'].includes(elem.actionType));
   if (actionTypeSave.length === 0 ) {
     propertiesConfig.permission.additionalFieldsConfig.optionsList
       .filter(elem => elem.key === 'modify')
@@ -131,6 +152,54 @@ export class SinergiaWidgetAssignCollaboratorComponent implements OnInit, OnDest
   this.config =  propertiesConfig;
     // set array of properties
   this.properties = Object.keys(this.config);
+  }
+
+  /** Carica i profili con cui è possibile condividere il record. */
+  loadProfiles(): void {
+    this.profilesLoading = true;
+    this.subscriptionCollection.loadProfiles =
+      this._zAssignHttpSrv.getShareableProfiles(this.data.dataForField.itemJCRUUID, this.collectionName)
+        .pipe(finalize(() => this.profilesLoading = false))
+        .subscribe(list => {
+          this.profiles = list || [];
+          this.profilesError = false;
+        }, () => {
+          this.profiles = [];
+          this.profilesError = true;
+        });
+  }
+
+  get filteredProfiles(): any[] {
+    const q = (this.profileQuery || '').trim().toLowerCase();
+    if (!q) {
+      return this.profiles;
+    }
+    return this.profiles.filter(p => [p.label, p.userFullName, p.roleName]
+      .some(v => !!v && String(v).toLowerCase().includes(q)));
+  }
+
+  isProfileSelected(id: string): boolean {
+    return this.selectedProfileIds.includes(id);
+  }
+
+  toggleProfile(id: string): void {
+    this.selectedProfileIds = this.isProfileSelected(id)
+      ? this.selectedProfileIds.filter(x => x !== id)
+      : [...this.selectedProfileIds, id];
+    const control = this.sinergiaForm.get('collaborator_profileToShare');
+    control.setValue(this.selectedProfileIds);
+    control.markAsDirty();
+    this.sinergiaForm.markAsDirty();
+  }
+
+  profileName(id: string): string {
+    const found = this.profiles.find(p => p.jcrUUID === id);
+    return found ? found.label : id;
+  }
+
+  /** Profilo già presente fra chi ha l'accesso: una nuova condivisione ne aggiorna il permesso. */
+  isAlreadyShared(id: string): boolean {
+    return (this.collaboratorsList || []).some(c => c?.profileToShare?.itemId === id);
   }
 
   /**
@@ -183,7 +252,7 @@ export class SinergiaWidgetAssignCollaboratorComponent implements OnInit, OnDest
   addNewCollaborator(): void {
     const fields = cloneDeep(this.config);
 
-    ['collaborator_profileToShare', 'permission']
+    ['permission']
       .map(elem => {
         if (!!fields[elem]) {
           if (!fields[elem].entityComponentFormConfig.validator) {
@@ -197,36 +266,38 @@ export class SinergiaWidgetAssignCollaboratorComponent implements OnInit, OnDest
 
     this._zFormValidationSrv.checkReqFormFieldValidity(this.sinergiaForm, fields);
 
-    // for now it has no validator except required
-    // this._zFormValidationSrv.checkFormValidity(this.sinergiaForm, fields);
-
-    if (this.sinergiaForm.valid) {
+    if (this.sinergiaForm.valid && this.selectedProfileIds.length > 0) {
+      // header richiesti dal servizio sinergia-client-doc
       const headerParameters = {
-        itemJCRUUID: this.data.dataForField.itemJCRUUID,
-        notify: !!this.sinergiaForm.get('notify').value,
+        itemId: this.data.dataForField.itemJCRUUID,
+        collectionName: this.collectionName,
+        notify: (!!this.sinergiaForm.get('notify')?.value).toString(),
         permission: this.sinergiaForm.get('permission').value,
-        text: !!this.sinergiaForm.get('text').value ? this.sinergiaForm.get('text').value : '',
-        profileJcrUUIDList: ''
+        text: !!this.sinergiaForm.get('text')?.value ? this.sinergiaForm.get('text').value : '',
+        profileIdList: this.selectedProfileIds.join(',')
       };
-      // @ts-ignore
-      headerParameters.notify = headerParameters.notify.toString();
-
-      const collaboratorValue = this.sinergiaForm.get('collaborator_profileToShare').value;
-
-      for (const selected of collaboratorValue) {
-        headerParameters.profileJcrUUIDList = headerParameters.profileJcrUUIDList + selected.jcrUUID + ',';
-      }
-      headerParameters.profileJcrUUIDList = headerParameters.profileJcrUUIDList.slice(0, -1);
+      this.sharing = true;
+      this.shareError = '';
       this.subscriptionCollection.addNewCollaborator =
          this._zAssignHttpSrv.addNewCollaborator(headerParameters)
            .pipe(
              finalize(() => {
-               this.resetForm();
+               this.sharing = false;
                this.getCollaboratorsList();
              })
            )
-           .subscribe(response => { });
+           .subscribe(() => {
+             this.resetForm();
+           }, err => {
+             this.shareError = this.errorText(err, 'Condivisione non riuscita.');
+           });
     }
+  }
+
+  private errorText(err: any, fallback: string): string {
+    const body = err?.error;
+    const msg = body?.messageMultilingual?.[this.language] || body?.message;
+    return typeof msg === 'string' && msg.trim() && !msg.trim().startsWith('{') ? msg : fallback;
   }
 
   /**
@@ -234,11 +305,15 @@ export class SinergiaWidgetAssignCollaboratorComponent implements OnInit, OnDest
    */
   getCollaboratorsList(): void {
     this.subscriptionCollection.getCollaboratorsList =
-      this._zAssignHttpSrv.getCollaborators(this.data.dataForField.itemJCRUUID)
+      this._zAssignHttpSrv.getCollaborators(this.data.dataForField.itemJCRUUID, this.collectionName)
         .subscribe(response => {
           // reset button delete
           this.cancelButtonCollaborator = [];
-          this.collaboratorsList = response;
+          this.collaboratorsList = response || [];
+          this.loadError = false;
+        }, () => {
+          this.collaboratorsList = [];
+          this.loadError = true;
         });
   }
 
@@ -256,8 +331,11 @@ export class SinergiaWidgetAssignCollaboratorComponent implements OnInit, OnDest
    */
   removeCollaborator(structuredJcrUUID: string): void {
     this.subscriptionCollection.getCollaboratorsList =
-      this._zAssignHttpSrv.removeCollaborators(this.data.dataForField.itemJCRUUID, structuredJcrUUID)
-        .subscribe(response => {
+      this._zAssignHttpSrv.removeCollaborators(this.data.dataForField.itemJCRUUID, structuredJcrUUID, this.collectionName)
+        .subscribe(() => {
+          this.getCollaboratorsList();
+        }, err => {
+          this.shareError = this.errorText(err, 'Rimozione della condivisione non riuscita.');
           this.getCollaboratorsList();
         });
   }
@@ -267,5 +345,8 @@ export class SinergiaWidgetAssignCollaboratorComponent implements OnInit, OnDest
    */
   resetForm(): void {
     this.sinergiaForm.reset();
+    this.selectedProfileIds = [];
+    this.profileQuery = '';
+    this.sinergiaForm.get('collaborator_profileToShare')?.setValue([]);
   }
 }

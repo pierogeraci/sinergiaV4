@@ -86,6 +86,7 @@ public class ConstantsUrl {
         public final static Core GET_AVAILABLE_VALUES = new Core("jcr/entities/users/profiles/items/properties/available/values/");
         public final static Core GET_ALL_ITEM_ASSET = new Core("jcr/entities/users/profiles/items/assets/all/");
         public final static Core UPLOAD_TEMPORARY_FILE = new Core("jcr/entities/users/profiles/items/assets/upload/");
+        public final static Core PRINCIPAL_ASSET = new Core("jcr/entities/users/profiles/items/assets/principal/");
         public final static Core LOCK_ASSET = new Core("jcr/entities/users/profiles/items/assets/lock/");
         public final static Core UNlOCK_ASSET = new Core("jcr/entities/users/profiles/items/assets/unlock/");
         public final static Core DOWNLOAD_ASSET = new Core("jcr/entities/users/profiles/items/files/download/");
@@ -99,6 +100,7 @@ public class ConstantsUrl {
         public final static Core ITEM_ADD_FAVORITE = new Core("jcr/entities/users/profiles/items/favorites/");
         public final static Core ITEM_REMOVE_FAVORITE = new Core("jcr/entities/users/profiles/items/favorites/");
         public final static Core GET_COLLABORATORS = new Core("jcr/entities/items/collaborators/");
+        public final static Core GET_COLLABORATOR_PROFILES = new Core("jcr/entities/items/collaborators/profiles/");
         public final static Core ADD_COLLABORATORS = new Core("jcr/entities/items/collaborators/");
         public final static Core DELETE_COLLABORATORS = new Core("jcr/entities/items/collaborators/");
         public final static Core EXECUTE_RULE = new Core("jcr/entities/rules/");

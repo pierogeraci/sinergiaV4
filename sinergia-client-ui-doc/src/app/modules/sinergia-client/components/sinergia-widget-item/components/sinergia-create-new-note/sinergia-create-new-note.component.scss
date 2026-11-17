@@ -1,3 +1,25 @@
-.rotate180 {
-  rotation: 180deg;
+:host { display: block; }
+.eu-note-backdrop { position: fixed; inset: 0; z-index: 1009; background: #152a4166; }
+.eu-note-dialog {
+  position: fixed; z-index: 1010; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  width: min(640px, calc(100vw - 32px)); max-height: calc(100vh - 48px); display: flex; flex-direction: column;
+  background: #fff; border-radius: 7px; box-shadow: 0 22px 60px #0c1e3235;
+}
+.eu-note-form { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 14px 20px 6px; }
+.eu-note-field {
+  margin-bottom: 14px;
+  label { display: block; margin-bottom: 5px; color: #6f7f92; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+  input {
+    width: 100%; height: 38px; padding: 0 10px; border: 1px solid #ccd7e3; border-radius: 4px; outline: 0;
+    background: #fff; color: #263a50; font-size: 14px; font-weight: 600;
+    &:focus { border-color: #1f6fb2; box-shadow: 0 0 0 3px #e4eef8; }
+    &.is-invalid { border-color: #d92d20; }
+  }
+}
+.eu-note-error { display: block; margin-top: 4px; color: #b42318; font-size: 12px; }
+.eu-note-delete { margin-right: auto; }
+:host ::ng-deep .eu-note-editor {
+  .ck.ck-editor__main > .ck-editor__editable { min-height: 220px; max-height: 40vh; border-color: #ccd7e3; }
+  .ck.ck-toolbar { border-color: #ccd7e3; background: #f7fafd; border-radius: 4px 4px 0 0; }
+  .ck.ck-editor__editable:not(.ck-editor__nested-editable).ck-focused { border-color: #1f6fb2; box-shadow: 0 0 0 3px #e4eef8; }
 }

@@ -173,15 +173,19 @@ def setup_units(root, conf, c):
             continue
         elif service.endswith("-ui"):
             kind = service.removesuffix("-ui")
+            target = {"admin": "sinergia-engine", "client": "sinergia-client",
+                      "client-doc": "sinergia-client-doc"}[kind]
             local.update({"SINERGIA_UI_HOST": "127.0.0.1", "SINERGIA_UI_PORT": c["ports"][service],
-                          f"SINERGIA_{kind.upper()}_API_TARGET":
-                              f"http://127.0.0.1:{c['ports']['sinergia-engine' if kind == 'admin' else 'sinergia-client']}"})
+                          f"SINERGIA_{kind.upper().replace('-', '_')}_API_TARGET":
+                              f"http://127.0.0.1:{c['ports'][target]}"})
             commands[service] = f"/usr/bin/node {root}/release/bin/serve-ui.js {kind} {root}/release/ui/{kind}"
         else:
             local["SERVER_PORT"] = local["PORT"] = c["ports"][service]
             java = 24 if service == "sinergia-engine" else 11
-            if service == "sinergia-client":
+            if service in ("sinergia-client", "sinergia-client-doc"):
                 local["LOCAL_JWT_ISSUER"] = env["LOCAL_CLIENT_JWT_ISSUER"]
+            if service == "sinergia-client-doc":
+                local["CORS_URL"] += f",http://localhost:{c['ports']['client-doc-ui']},http://127.0.0.1:{c['ports']['client-doc-ui']}"
             commands[service] = (
                 f"{root}/runtime/jdk{java}/bin/java -Xms128m -Xmx768m"
                 f" -XX:ActiveProcessorCount=2 -Dserver.address=127.0.0.1"
@@ -319,7 +323,7 @@ def main():
     write(conf / "instance.json", json.dumps(c, indent=2) + "\n", 0o600)
     # Do not copy source trees, snapshots, build caches or credentials.
     shutil.copytree(release, root / "release")
-    for kind in ("admin", "client"):
+    for kind in ("admin", "client", "client-doc"):
         ui_config = root / f"release/ui/{kind}/assets/environment/environment.json"
         settings = json.loads(ui_config.read_text())
         settings.update({"REALM_KEYCLOAK": c["tenant"], "AUTH_MODE": "local", "production": True})

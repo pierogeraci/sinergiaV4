@@ -1,9 +1,26 @@
-.width-super {
-  width: calc(100% + 40px);
+// Tab «Storia»: timeline (grafica Eutalia, sinergia-wiki/design-system-eutalia.md)
+.eu-history { position: relative; min-height: 80px; }
+.eu-history-tools {
+  display: flex; justify-content: flex-end; padding: 4px 8px 0; color: #6b7c90; font-size: 12px;
+  label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; margin: 0; }
 }
-.width-super {
-  width: calc(100% + 40px);
+.eu-timeline { padding: 8px 12px 8px; }
+.eu-timeline article { position: relative; display: flex; gap: 16px; min-height: 84px; }
+.eu-timeline article:not(:last-child)::before {
+  position: absolute; top: 16px; bottom: -2px; left: 6px; width: 1px; content: ""; background: #dce5ee;
 }
-.width-super {
-  width: calc(100% + 40px);
+.eu-timeline-dot {
+  position: relative; z-index: 1; flex: 0 0 auto; width: 13px; height: 13px; margin-top: 3px;
+  border: 2px solid #93abc0; border-radius: 50%; background: #fff;
+  &.is-current { border-color: var(--eu-blue); background: var(--eu-blue); box-shadow: 0 0 0 3px #e4eef8; }
 }
+.eu-event-copy {
+  min-width: 0; padding-bottom: 14px;
+  time { color: #8491a0; font-size: 12px; }
+  h3 { margin: 3px 0; color: #3c4e62; font-size: 14px; font-weight: 700; }
+  p { margin: 0 0 4px; color: #77879a; font-size: 13px; }
+  > span { color: #54728e; font-size: 12px; }
+}
+.eu-event-count { color: #8491a0; font-weight: 600; }
+.eu-history-state { display: flex; justify-content: center; padding: 24px; }
+.eu-empty-note { margin: 12px 4px; color: #8995a3; font-size: 12px; a { color: var(--eu-blue); font-weight: 600; } }
