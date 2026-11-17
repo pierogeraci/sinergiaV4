@@ -107,7 +107,8 @@
 
       <!-- ACTION -->
       <div class="rules-form-page__actions">
-            <button mat-stroked-button
+            <button type="button" mat-stroked-button
+                    (click)="cancel()"
                     class="zs-border-darkblue zs-text-uppercase zs-letter-spacing--05"
                     matTooltip="{{'form.undo' | translate}}">
               {{ 'form.undo' | translate }}

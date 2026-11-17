@@ -232,6 +232,11 @@ export class WidgetRulesFormComponent implements OnInit {
     });
   }
 
+  /** Annulla: abbandona la modifica e torna alla lista delle regole. */
+  cancel(): void {
+    this._router.navigate(['/client/rules']);
+  }
+
   /**
    * Opens a dialog that executes the current, possibly unsaved, rule code.
    */
