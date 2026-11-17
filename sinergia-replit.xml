@@ -48,6 +48,17 @@
       <messages/>
     </container>
     <container>
+      <containerId>master.sinergia.EsempioRegolaGateway_1.0.2</containerId>
+      <releaseId>
+        <groupId>it.csa.sinergia.process</groupId>
+        <artifactId>master.sinergia.EsempioRegolaGateway</artifactId>
+        <version>1.0.2</version>
+      </releaseId>
+      <status>STARTED</status>
+      <configItems/>
+      <messages/>
+    </container>
+    <container>
       <containerId>master.e2eChart6770ec889c7b487aa85fb370f540c2ca_1.0.2</containerId>
       <releaseId>
         <groupId>it.csa.sinergia.process</groupId>
