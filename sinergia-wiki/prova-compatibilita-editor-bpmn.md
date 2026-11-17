@@ -338,6 +338,14 @@ modifica file, configurazione del server o dati.
      processo). Uno script con effetti esterni deve saltarli quando la variabile vale `true`, ad esempio:
      `if (Boolean.TRUE.equals(kcontext.getVariable("sinergiaPublicationTest"))) return;`
 
+### Variabili Sinergia dichiarate in pubblicazione
+
+KIE scarta in silenzio le variabili di processo non dichiarate. Alla pubblicazione, nella sola copia del
+BPMN inserita nel KJAR, Sinergia dichiara (tipo `String`) quelle che mancano fra `sinergiaItemId`,
+`sinergiaEntityName`, `sinergiaCollection`, `sinergiaTenantId` ed `esito`. Una variabile già presente
+(stesso id o nome) resta com'è, con il suo tipo; la bozza non cambia e l'operazione è ripetibile. Le variabili
+dei legami dati non sono incluse. Le versioni già pubblicate non cambiano: serve una nuova pubblicazione.
+
 ### Gruppo tecnico nei task umani
 
 Il motore prende in carico, avvia e completa i task con l'utente tecnico KIE del tenant e cerca solo task

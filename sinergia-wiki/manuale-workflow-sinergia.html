@@ -469,7 +469,7 @@ public class ProgettoInviaInRevisione {
 <p><a id="collaudo"></a></p>
 <h2 id="dati-ed-esiti-del-processo">Dati ed esiti del processo</h2>
 <ul>
-<li>Dichiarare nel BPMN, come variabili del processo, <code>sinergiaItemId</code>, <code>sinergiaEntityName</code>, <code>sinergiaCollection</code>, <code>sinergiaTenantId</code>, <code>esito</code> e le variabili dei legami: KIE ignora in silenzio quelle non dichiarate.</li>
+<li>Le variabili <code>sinergiaItemId</code>, <code>sinergiaEntityName</code>, <code>sinergiaCollection</code>, <code>sinergiaTenantId</code> ed <code>esito</code> vengono dichiarate automaticamente alla pubblicazione dall'editor, se mancano (solo nella copia inviata a KIE; quelle già presenti restano con il loro tipo). Vanno invece dichiarate a mano le variabili dei legami dati e, per processi non pubblicati dall'editor, anche queste: KIE ignora in silenzio quelle non dichiarate.</li>
 <li>Nel workflow, sezione «Dati del processo»: legare una proprietà dell'entità a una variabile (nomi con lettere, cifre e _; non iniziare per <code>sinergia</code>, <code>esito</code> è riservato).</li>
 <li>Nell'azione, campo «Esito per il workflow»: valore passato come <code>esito</code> quando la regola completa il task; usarlo nelle condizioni dei gateway.</li>
 <li>A processo concluso, il campo <code>workflowOutcome</code> dell'item contiene il nome del nodo End raggiunto. Per mostrarlo o filtrarlo nel Client serve una proprietà con quel nome.</li>

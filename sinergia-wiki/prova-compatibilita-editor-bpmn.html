@@ -128,6 +128,7 @@ HTML generato: aggiornare il Markdown e rigenerare entrambi i formati prima di p
 <li><a href="#raccolta-e-controllo-automatico">Raccolta e controllo automatico</a></li>
 <li><a href="#requisiti-per-le-fasi-successive">Requisiti per le fasi successive</a></li>
 <li><a href="#pubblicazione-verificata-engine">Pubblicazione verificata (engine)</a></li>
+<li><a href="#variabili-sinergia-dichiarate-in-pubblicazione">Variabili Sinergia dichiarate in pubblicazione</a></li>
 <li><a href="#gruppo-tecnico-nei-task-umani">Gruppo tecnico nei task umani</a></li>
 <li><a href="#dopo-la-pubblicazione-b6">Dopo la pubblicazione (B6)</a></li>
 <li><a href="#identità-del-processo">Identità del processo</a></li>
@@ -562,6 +563,12 @@ modifica file, configurazione del server o dati.</p>
      processo). Uno script con effetti esterni deve saltarli quando la variabile vale <code>true</code>, ad esempio:
      <code>if (Boolean.TRUE.equals(kcontext.getVariable("sinergiaPublicationTest"))) return;</code></li>
 </ol>
+<h3 id="variabili-sinergia-dichiarate-in-pubblicazione">Variabili Sinergia dichiarate in pubblicazione</h3>
+<p>KIE scarta in silenzio le variabili di processo non dichiarate. Alla pubblicazione, nella sola copia del
+BPMN inserita nel KJAR, Sinergia dichiara (tipo <code>String</code>) quelle che mancano fra <code>sinergiaItemId</code>,
+<code>sinergiaEntityName</code>, <code>sinergiaCollection</code>, <code>sinergiaTenantId</code> ed <code>esito</code>. Una variabile già presente
+(stesso id o nome) resta com'è, con il suo tipo; la bozza non cambia e l'operazione è ripetibile. Le variabili
+dei legami dati non sono incluse. Le versioni già pubblicate non cambiano: serve una nuova pubblicazione.</p>
 <h3 id="gruppo-tecnico-nei-task-umani">Gruppo tecnico nei task umani</h3>
 <p>Il motore prende in carico, avvia e completa i task con l'utente tecnico KIE del tenant e cerca solo task
 <code>Ready</code>. Per questo, alla pubblicazione, ogni task umano del BPMN (anche nei sottoprocessi) riceve fra i

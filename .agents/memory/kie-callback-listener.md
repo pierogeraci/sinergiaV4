@@ -23,3 +23,8 @@ description: listener nel KJAR, segreto condiviso, trappole scoperte nel collaud
 - Item "Waiting" con taskId 0 fermo su un nodo che l'utente chiama task umano: KIE non lo vede Ready/Reserved/InProgress (user task senza attori/gruppi resta `Created`, oppure è un task astratto). Serve gruppo `kie-server`.
 - `sinergiaSDK.signal` completa solo task umani: non può far avanzare un Business rule task (errore TASK_ID_NULL con taskId 0).
 **Why:** scelte confermate dall'utente (attesa, profilo tecnico, stop in errore).
+
+## Variabili sinergia* dichiarate in pubblicazione
+La pubblicazione dichiara da sola le variabili `sinergia*` ed `esito` mancanti nel KJAR (solo con tenant), prima della conversione delle regole.
+**Why:** l'utente non voleva doverle scrivere a mano in ogni BPMN; KIE le scarta se non dichiarate.
+**How to apply:** i legami dati restano da dichiarare a mano; non toccare le variabili già presenti.

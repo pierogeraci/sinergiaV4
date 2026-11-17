@@ -107,6 +107,17 @@ class BpmnKjarBuilderTest {
     }
 
     @Test
+    void sinergiaVariablesAreDeclaredOnlyInTheKjarCopyWhenThereIsATenant() throws Exception {
+        String draft = fixture("approval-process.bpmn2");
+        String withTenant = kjarBpmn(builder.build(draft, SVG, GROUP, ARTIFACT, VERSION, "master"));
+        for (String name : BpmnSinergiaVariables.NAMES) {
+            assertTrue(withTenant.contains("<bpmn2:property id=\"" + name + "\""), name);
+        }
+        assertFalse(kjarBpmn(builder.build(draft, SVG, GROUP, ARTIFACT, VERSION)).contains("sinergiaItemId"));
+        assertFalse(draft.contains("sinergiaItemId"));
+    }
+
+    @Test
     void withTenantBusinessRuleTasksBecomeServerRuleWorkItemsAndHandlerIsPackaged() throws Exception {
         String bpmn = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><bpmn2:definitions xmlns:bpmn2=\"http://www.omg.org/spec/BPMN/20100524/MODEL\" "
                 + "xmlns:drools=\"http://www.jboss.org/drools\" id=\"d\" targetNamespace=\"http://x\"><bpmn2:process id=\"it.csa.regola.Regola\" drools:packageName=\"it.csa.regola\" name=\"R\" isExecutable=\"true\">"

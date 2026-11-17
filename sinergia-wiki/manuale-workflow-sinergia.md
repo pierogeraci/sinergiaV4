@@ -300,7 +300,7 @@ Per una prima configurazione è più semplice fare l’operazione nella regola d
 
 ## Dati ed esiti del processo
 
-- Dichiarare nel BPMN, come variabili del processo, `sinergiaItemId`, `sinergiaEntityName`, `sinergiaCollection`, `sinergiaTenantId`, `esito` e le variabili dei legami: KIE ignora in silenzio quelle non dichiarate.
+- Le variabili `sinergiaItemId`, `sinergiaEntityName`, `sinergiaCollection`, `sinergiaTenantId` ed `esito` vengono dichiarate automaticamente alla pubblicazione dall'editor, se mancano (solo nella copia inviata a KIE; quelle già presenti restano con il loro tipo). Vanno invece dichiarate a mano le variabili dei legami dati e, per processi non pubblicati dall'editor, anche queste: KIE ignora in silenzio quelle non dichiarate.
 - Nel workflow, sezione «Dati del processo»: legare una proprietà dell'entità a una variabile (nomi con lettere, cifre e _; non iniziare per `sinergia`, `esito` è riservato).
 - Nell'azione, campo «Esito per il workflow»: valore passato come `esito` quando la regola completa il task; usarlo nelle condizioni dei gateway.
 - A processo concluso, il campo `workflowOutcome` dell'item contiene il nome del nodo End raggiunto. Per mostrarlo o filtrarlo nel Client serve una proprietà con quel nome.

@@ -152,7 +152,10 @@ public final class BpmnKjarBuilder {
         put(entries, "META-INF/maven/" + groupId + "/" + artifactId + "/pom.properties",
                 "groupId=" + groupId + "\nartifactId=" + artifactId + "\nversion=" + version + "\n");
         // Con il listener (tenant) i Business rule task diventano work item eseguiti dal server.
-        String kjarBpmn = tenantId != null ? BpmnGatewayNormalizer.convertBusinessRuleTasks(normalized.bpmn()) : normalized.bpmn();
+        // Prima le variabili: la conversione delle regole collega l'esito solo se il processo lo dichiara.
+        String kjarBpmn = tenantId != null
+                ? BpmnGatewayNormalizer.convertBusinessRuleTasks(BpmnSinergiaVariables.apply(normalized.bpmn()).bpmn())
+                : normalized.bpmn();
         List<String> groupSkipped = List.of();
         if (technicalGroup != null) {
             // Solo la copia nel KJAR: la bozza salvata resta quella dell'editor.
