@@ -397,6 +397,11 @@ public class SinergiaSDKImpl implements SinergiaSDK {
         }
         Map<String, Object> definition = new LinkedHashMap<>();
         definition.put("entityName", entity.getEntityName());
+        // Id in esadecimale: un ObjectId serializzato così com'è può diventare un timestamp.
+        definition.put("sinergiaEntityModelId", entity.getId() == null ? null : entity.getId().toHexString());
+        ObjectId baseId = entity.getParentId();
+        definition.put("baseEntityId", baseId == null ? null : baseId.toHexString());
+        definition.put("baseEntityName", baseId == null ? null : baseEntityNameOf(baseId, tenantOf(parameters)));
         definition.put("labelSingle", multilingualOf(entity.getLabelSingle()));
         definition.put("labelMulti", multilingualOf(entity.getLabelMulti()));
         List<Map<String, Object>> properties = new ArrayList<>();
@@ -421,6 +426,16 @@ public class SinergiaSDKImpl implements SinergiaSDK {
         }
         definition.put("properties", properties);
         return definition;
+    }
+
+    /** Nome del tipo base; null se la definizione non esiste più (la regola riceve comunque l'id). */
+    private String baseEntityNameOf(ObjectId baseId, String tenantId) {
+        try {
+            SinergiaEntity base = sinergiaEntityUseCase.findByIdNotDeleted(baseId, tenantId);
+            return base == null ? null : base.getEntityName();
+        } catch (it.csa.sinergia.engine.domain.exception.ResourceNotFoundBusinessException e) {
+            return null;
+        }
     }
 
     private static Map<String, Object> multilingualOf(Multilingual m) {

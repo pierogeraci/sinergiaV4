@@ -91,6 +91,18 @@ Un `Item` espone, fra gli altri, `getId()`, `getTitle()`, `getEntityName()`,
 `getCollectionName()`, `getTenantId()`, `getCurrentUserInfo()`, `getData()`,
 `getPropertyValue(name)`, `getWorkflowInstanceId()` e `getWorkflowTaskId()`.
 
+Identificativi dell'item, già convertiti in stringa esadecimale (da preferire
+quando l'id va salvato su un altro item o confrontato con una stringa):
+
+| Metodo | Contenuto |
+|---|---|
+| `getSinergiaEntityModelIdHex()` | id della definizione di entità dell'item; `null` se assente |
+| `getSinergiaParentIdHex()` | padre diretto nella gerarchia a cartelle; `null` alla radice |
+| `getSinergiaAncestorsHex()` | antenati dalla radice al padre diretto; lista vuota alla radice, mai `null` |
+
+Le versioni senza `Hex` (`getSinergiaEntityModelId()`, `getSinergiaParentId()`,
+`getSinergiaAncestors()`) restituiscono `ObjectId`.
+
 ## 3. Regole di correttezza
 
 ### Tenant e contesto
@@ -477,6 +489,9 @@ codificare nella regola valori che l'amministratore può cambiare.
 | Chiave | Contenuto |
 |---|---|
 | `entityName` | nome tecnico |
+| `sinergiaEntityModelId` | id della definizione restituita, in esadecimale (stesso valore di `getSinergiaEntityModelIdHex()` sugli item creati con questa versione) |
+| `baseEntityId` | id del tipo base da cui l'entità eredita, in esadecimale; `null` se l'entità non ha un tipo base |
+| `baseEntityName` | nome tecnico del tipo base; `null` se l'entità non ha un tipo base o se la definizione del tipo base non esiste più |
 | `labelSingle`, `labelMulti` | mappa `it` / `en` (singolare e plurale) |
 | `properties` | lista di mappe, una per proprietà |
 

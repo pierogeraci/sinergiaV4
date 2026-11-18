@@ -39,7 +39,8 @@ Il login via Angular UI (`/`) fa scattare spesso il flusso "password scaduta" co
 curl -X POST http://127.0.0.1:8083/zoon-client/authenticate/login/ \
   -H 'Content-Type: application/json' -d '{"username":"admin","password":"Test1234!"}'
 ```
-restituisce un JWT locale valido (campo `data`) senza passare dal gate password-scaduta. Usarlo come `Authorization: Bearer <token>` per colpire gli endpoint REST direttamente.
+restituisce un JWT locale valido (campo `data`) senza passare dal gate password-scaduta.
+Con il Client spento (8083 non attivo) il canale che funziona è l'engine: `POST http://127.0.0.1:8085/public/local-auth/login` con lo stesso corpo → campo `accessToken`. I login diretti su user-manager/core falliscono (header impliciti e frameworkServerConfig nullo). Per provare codice SDK senza scritture: `POST /api/rule/test` (SDK in sola lettura). Usarlo come `Authorization: Bearer <token>` per colpire gli endpoint REST direttamente.
 
 **Attenzione ai context-path**: ogni microservizio ha un `server.servlet.context-path` in `application.yml` (es. zoon-client → `/zoon-client`) più il `@RequestMapping` del controller (es. `ItemManagerController` → `/clients/users/profiles/items`): l'URL completo è `http://127.0.0.1:<port>/<context-path><request-mapping><path>`. Sbagliare uno dei due segmenti dà 404 generico che sembra "endpoint non esiste" ma è solo un path sbagliato.
 

@@ -105,4 +105,27 @@ public class Item {
         return ancestors != null ? ancestors : new java.util.ArrayList<>();
     }
 
+    /** Id del modello di entità in esadecimale; {@code null} se assente. */
+    public String getSinergiaEntityModelIdHex() {
+        ObjectId id = getSinergiaEntityModelId();
+        return id == null ? null : id.toHexString();
+    }
+
+    /** Padre diretto nella gerarchia a cartelle in esadecimale; {@code null} alla radice. */
+    public String getSinergiaParentIdHex() {
+        ObjectId id = getSinergiaParentId();
+        return id == null ? null : id.toHexString();
+    }
+
+    /** Antenati in esadecimale, dalla radice al padre diretto. Vuota alla radice, mai {@code null}. */
+    public java.util.List<String> getSinergiaAncestorsHex() {
+        java.util.List<String> result = new java.util.ArrayList<>();
+        for (ObjectId id : getSinergiaAncestors()) {
+            if (id != null) {
+                result.add(id.toHexString());
+            }
+        }
+        return result;
+    }
+
 }
