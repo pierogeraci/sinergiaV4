@@ -11,6 +11,7 @@ import it.csa.sinergia.engine.domain.model.Item;
 import it.csa.sinergia.engine.domain.model.Rule;
 import it.csa.sinergia.engine.domain.model.SinergiaEntity;
 import it.csa.sinergia.engine.domain.model.SinergiaNode;
+import it.csa.sinergia.engine.domain.model.SinergiaWorkflow;
 import it.csa.sinergia.engine.infrastructure.persistence.entity.ItemDocument;
 import it.csa.sinergia.engine.infrastructure.persistence.entity.TaskSummaryDocument;
 import lombok.RequiredArgsConstructor;
@@ -108,10 +109,19 @@ public class WorkflowRuleTaskService {
             if (node.getRuleId() == null) {
                 throw new IllegalStateException("nessuna regola assegnata al nodo '" + uniqueId + "'");
             }
+            // Legami della versione a cui appartiene l'istanza, risolti prima della regola: se mancano la
+            // regola non parte (nessun effetto sull'item senza poter completare il nodo).
+            SinergiaWorkflow instanceWorkflow = WorkflowVersionResolver.forInstance(entity, containerId, summary.getProcessId());
             Object result = execute(node, itemId, collection, tenantId, containerId, summary.getProcessId());
             Map<String, Object> results = new HashMap<>();
             if (result instanceof String s && WorkflowVariables.normalizeOutcome(s) != null) {
                 results.put(WorkflowVariables.OUTCOME, WorkflowVariables.normalizeOutcome(s));
+            }
+            // Come per i task umani: le proprietà legate (anche quelle appena scritte dalla regola) vanno
+            // nel processo prima del completamento, così i gateway successivi leggono i valori correnti.
+            Map<String, Object> bound = boundValues(instanceWorkflow, itemId, tenantId, collection);
+            if (!bound.isEmpty()) {
+                engine.setProcessVariables(containerId, processInstanceId, bound, tenantId);
             }
             engine.completeWorkItem(containerId, processInstanceId, workItemId, results, tenantId);
             log.info("Regola '{}' eseguita per l'item {} (istanza {}, work item {})", node.getRuleName(), itemId, processInstanceId, workItemId);
@@ -153,6 +163,17 @@ public class WorkflowRuleTaskService {
         parameters.put(PROCESS_ID, processId);
         parameters.put(CURRENT_USER_INFO, userInfo);
         return codeEngineOutPort.executeRule(rule.getName(), rule.getCode(), parameters);
+    }
+
+    /** Valori delle proprietà legate, letti dall'item persistito dopo la regola. */
+    private Map<String, Object> boundValues(SinergiaWorkflow workflow, ObjectId itemId, String tenantId, String collection) {
+        if (workflow.getDataBindings() == null || workflow.getDataBindings().isEmpty()) {
+            return Map.of();
+        }
+        return itemPort.findById(itemId, tenantId, collection, ItemDocument.class)
+                .map(ItemDocument::getData)
+                .map(data -> WorkflowVariables.boundValues(workflow.getDataBindings(), data))
+                .orElse(Map.of());
     }
 
     /** L'handler parte dentro la transazione di KIE: variabili, nodo e riepilogo possono comparire con qualche secondo di ritardo. */

@@ -9,6 +9,7 @@ description: perché molti elementi BPMN ammessi non funzionano davvero con Sine
 - Il selettore policy dell'Admin appare su tutti i nodi, ma a runtime contano solo task umano corrente e StartNode.
 - Decisione utente per la policy finale: obbligatoria su End; accesso negato se manca; Aborted usa una policy End configurata (riferimento esplicito se ambiguo); i chiusi storici restano invariati fino a bonifica approvata; la policy End può consentire scrittura e azioni.
 - Fase 2 realizzata: variabili di processo sono solo lettura dati (mai autorizzazione); `esito` e `sinergia*` riservati; campo item `workflowOutcome` = nome End. KIE ignora in silenzio le variabili NON dichiarate nel BPMN (verificato): vanno dichiarate. Provati su KIE reale: variabili legate aggiornate dopo l'avvio, gateway esclusivo su `esito`, scrittura workflowOutcome.
+- Business rule task: prima del completamento del work item l'engine ricopia ora anche le proprietà legate (rilette dopo la regola), come per i task umani; senza, un gateway su una variabile legata scritta dalla regola dà "XOR split could not find at least one valid outgoing connection" (riprodotto su KIE reale). Scelta utente: poter usare la variabile legata e non solo `esito`.
 - Analisi completa con fondamenta F1–F7 e fasi: sinergia-wiki/analisi-bpmn-integrazione-sinergia.md.
 - La verifica della wiki rifiuta le pagine che contengono la stringa "zoon" (anche nei nomi di campo del codice).
 
