@@ -43,12 +43,7 @@ public class KieBpmnContainerAdapter implements BpmnContainerPort {
 
     @Override
     public void installArtifact(BuildResult kjar) {
-        Path root = Path.of(mavenRepository).toAbsolutePath().normalize();
-        Path dir = root.resolve(kjar.groupId().replace('.', '/')).resolve(kjar.artifactId())
-                .resolve(kjar.version()).normalize();
-        if (!dir.startsWith(root)) {
-            throw new IllegalStateException("Percorso dell'artefatto fuori dal repository Maven");
-        }
+        Path dir = artifactDir(kjar.groupId(), kjar.artifactId(), kjar.version());
         try {
             Files.createDirectories(dir);
             writeOnce(dir.resolve(kjar.artifactId() + "-" + kjar.version() + ".jar"), kjar.jarBytes());
@@ -57,6 +52,15 @@ public class KieBpmnContainerAdapter implements BpmnContainerPort {
         } catch (IOException e) {
             throw new UncheckedIOException("Installazione dell'artefatto fallita: " + e.getMessage(), e);
         }
+    }
+
+    private Path artifactDir(String groupId, String artifactId, String version) {
+        Path root = Path.of(mavenRepository).toAbsolutePath().normalize();
+        Path dir = root.resolve(groupId.replace('.', '/')).resolve(artifactId).resolve(version).normalize();
+        if (!dir.startsWith(root)) {
+            throw new IllegalStateException("Percorso dell'artefatto fuori dal repository Maven");
+        }
+        return dir;
     }
 
     /** Un artefatto già presente identico è un nuovo tentativo; diverso significa versione non immutabile. */
@@ -102,9 +106,17 @@ public class KieBpmnContainerAdapter implements BpmnContainerPort {
     }
 
     @Override
-    public ContainerState createContainer(String tenantId, String containerId, BuildResult kjar) {
+    public boolean artifactInstalled(String groupId, String artifactId, String version) {
+        Path dir = artifactDir(groupId, artifactId, version);
+        return Files.isRegularFile(dir.resolve(artifactId + "-" + version + ".jar"))
+                && Files.isRegularFile(dir.resolve(artifactId + "-" + version + ".pom"));
+    }
+
+    @Override
+    public ContainerState createContainer(String tenantId, String containerId, String groupId, String artifactId,
+                                          String version) {
         KieContainerResource resource = new KieContainerResource(containerId,
-                new ReleaseId(kjar.groupId(), kjar.artifactId(), kjar.version()));
+                new ReleaseId(groupId, artifactId, version));
         ServiceResponse<KieContainerResource> response = kie(tenantId).createContainer(containerId, resource);
         if (response.getType() != ServiceResponse.ResponseType.SUCCESS) {
             return new ContainerState("FAILED", response.getMsg());

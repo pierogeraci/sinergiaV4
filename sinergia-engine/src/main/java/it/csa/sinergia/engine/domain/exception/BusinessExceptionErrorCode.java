@@ -525,4 +525,6 @@ public interface BusinessExceptionErrorCode {
     String BPMN_PROCESS_HAS_ACTIVE_INSTANCES_ERROR_CODE = "BPMN_PROCESS_HAS_ACTIVE_INSTANCES";
     /** Processi BPMN: il server dei workflow non ha rimosso il container. */
     String BPMN_PROCESS_UNPUBLISH_FAILED_ERROR_CODE = "BPMN_PROCESS_UNPUBLISH_FAILED";
+    /** Processi BPMN: il container della versione non è stato ricreato (STARTED) sul server dei workflow. */
+    String BPMN_PROCESS_REPUBLISH_FAILED_ERROR_CODE = "BPMN_PROCESS_REPUBLISH_FAILED";
 }

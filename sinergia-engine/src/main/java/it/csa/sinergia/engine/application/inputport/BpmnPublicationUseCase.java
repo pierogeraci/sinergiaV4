@@ -20,4 +20,16 @@ public interface BpmnPublicationUseCase {
      * Restituisce le versioni portate a FAILED.
      */
     java.util.List<BpmnProcessVersion> recoverStalePublications(String tenantId, String user);
+
+    /** Esito della ripubblicazione: {@code changed} falso se la versione era già pubblicata con container attivo. */
+    record Republication(BpmnProcessVersion version, boolean changed) {
+    }
+
+    /**
+     * Ripubblica una versione già numerata, mantenendo numero, artefatto e container: se è pubblicata e il
+     * container è STARTED non fa nulla; se è ritirata, o pubblicata ma col container assente su KIE, ricrea il
+     * container dall'artefatto esistente (ricostruito dal BPMN archiviato solo se manca) e lo verifica STARTED.
+     * Solo versioni PUBLISHED o UNPUBLISHED; nessuna istanza di prova, nessun nuovo numero di versione.
+     */
+    Republication republish(String tenantId, String id, String user);
 }

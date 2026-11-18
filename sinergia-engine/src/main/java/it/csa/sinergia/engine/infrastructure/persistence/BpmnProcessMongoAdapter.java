@@ -246,6 +246,21 @@ public class BpmnProcessMongoAdapter implements BpmnProcessRepository {
         });
     }
 
+    @Override
+    public BpmnProcessVersion markRepublished(String databaseName, String id, String user) {
+        Date now = new Date();
+        return inDb(databaseName, () -> {
+            BpmnProcessVersionDocument updated = mongoTemplate.findAndModify(
+                    new Query(Criteria.where("_id").is(objectId(id)).and("status").is(Status.UNPUBLISHED.name())),
+                    new Update().set("status", Status.PUBLISHED.name()).set("publishedDate", now)
+                            .unset("unpublishedDate").unset("unpublishedUser")
+                            .set("modificationUser", user).set("modificationDate", now),
+                    returnNew(), BpmnProcessVersionDocument.class, COLLECTION);
+            if (updated == null) throw invalidState(load(id), Status.UNPUBLISHED);
+            return toModel(updated);
+        });
+    }
+
     private BpmnProcessVersion transitionFromPublishing(String databaseName, String id, Update update, Status target) {
         return inDb(databaseName, () -> {
             BpmnProcessVersionDocument updated = mongoTemplate.findAndModify(

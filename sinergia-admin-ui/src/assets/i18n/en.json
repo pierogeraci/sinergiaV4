@@ -1148,7 +1148,10 @@
     "BPMN_PROCESS_IN_USE": "The version is used by an entity workflow: unlink it before unpublishing",
     "BPMN_PROCESS_HAS_ACTIVE_INSTANCES": "The version has active workflow instances: it cannot be unpublished",
     "BPMN_PROCESS_UNPUBLISH_FAILED": "The workflow server did not remove the container: the version is still published",
-    "BPMN_PROCESS_UNPUBLISHED": "The version has been unpublished"
+    "BPMN_PROCESS_UNPUBLISHED": "The version has been unpublished",
+    "BPMN_PROCESS_REPUBLISHED": "The version has been published with the same number and container",
+    "BPMN_PROCESS_ALREADY_PUBLISHED": "The version is already published and its container is running: nothing changed",
+    "BPMN_PROCESS_REPUBLISH_FAILED": "The workflow server did not start the container: the version was not published again"
   },
   "bpmn": {
     "issues": {
@@ -1250,6 +1253,10 @@
       "publishedOn": "Published on",
       "unpublish": "Unpublish",
       "unpublishing": "Unpublishing…",
+      "republishing": "Publishing…",
+      "republishHint": "Publish this version again with the same number and container",
+      "republishCheckHint": "Checks that the container is running on the workflow server and recreates it only if missing",
+      "confirmRepublish": "Publish version {{version}} again? Container {{container}} will be recreated on the workflow server with the same version and will be selectable again in entity workflows.",
       "confirmUnpublish": "Unpublish version {{version}}? Container {{container}} will be removed from the workflow server and the version will no longer be selectable in entity workflows. The version number will not be reused.",
       "unpublishBlocked": "Version {{version}} cannot be unpublished because it is in use:",
       "usedByEntity": "entity “{{entity}}”, workflow “{{workflow}}”",

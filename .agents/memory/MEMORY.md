@@ -150,4 +150,5 @@
 - [Relazioni workflow su versioni ritirate](workflow-relation-retired-entity.md) — una relazione verso sole versioni chiuse bloccava la creazione di workflow; ignorarla, staccarla all'eliminazione.
 - [Identità End raggiunto KIE](kie-end-node-identity.md) — nodeId storico = uniqueId BPMN (non id Long); End spesso senza nome; schede di fine vecchie mai rielaborate.
 - [Gruppo kie-server nei task](kie-task-group-requirement.md) — la pubblicazione aggiunge il gruppo tecnico (mai un ActorId); GroupId da variabile escluso, versioni vecchie invariate.
+- [Ripubblicazione BPMN](bpmn-republish-same-container.md) — stesso numero e container, niente istanza di prova; credenziali KIE reali in Mongo, non nello yaml.
 - [Copia entità per collaudo e2e](e2e-entity-copy-relations.md) — clone solo Mongo insufficiente: servono collezioni relazionali, cleanup + DELETE sync, restart engine senza waitForPort.

@@ -60,6 +60,7 @@ export class BpmnEditorComponent implements OnInit, OnDestroy {
   /** Versione il cui ritiro è bloccato, con chi la usa. */
   blockedUsage: { id: string; usage: IBpmnProcessUsage } | null = null;
   unpublishingId: string | null = null;
+  republishingId: string | null = null;
 
   // processi del pacchetto già pubblicato, non ancora presenti nell'archivio
   packageProcesses: IBpmnPackageProcess[] = [];
@@ -199,7 +200,7 @@ export class BpmnEditorComponent implements OnInit, OnDestroy {
    * la usa, il ritiro è bloccato e viene mostrato perché; altrimenti chiede conferma. Il server ripete i controlli.
    */
   async unpublish(v: IBpmnProcessVersion): Promise<void> {
-    if (this.unpublishingId || v.status !== 'PUBLISHED') return;
+    if (this.unpublishingId || this.republishingId || v.status !== 'PUBLISHED') return;
     this.blockedUsage = null;
     this.unpublishingId = v.id;
     this._cdr.markForCheck();
@@ -223,6 +224,34 @@ export class BpmnEditorComponent implements OnInit, OnDestroy {
       // errore già mostrato dal servizio
     } finally {
       this.unpublishingId = null;
+      this._cdr.markForCheck();
+    }
+  }
+
+  /**
+   * Ripubblica una versione con lo stesso numero e lo stesso container. Per una versione pubblicata il server
+   * ricrea il container solo se manca su KIE; per una ritirata chiede conferma.
+   */
+  async republish(v: IBpmnProcessVersion): Promise<void> {
+    if (this.republishingId || this.unpublishingId || (v.status !== 'PUBLISHED' && v.status !== 'UNPUBLISHED')) return;
+    if (v.status === 'UNPUBLISHED' && !window.confirm(this._translate.instant('bpmn.ui.confirmRepublish',
+      { version: v.version, container: v.containerId }))) return;
+    this.blockedUsage = null;
+    this.republishingId = v.id;
+    this._cdr.markForCheck();
+    try {
+      const result = await firstValueFrom(this._http.republish(v.id));
+      this._snackbarSrv.viewNotice('done', result.changed ? 'BPMN_PROCESS_REPUBLISHED' : 'BPMN_PROCESS_ALREADY_PUBLISHED');
+      const key = this.expandedKey;
+      this.reloadList();
+      if (key) {
+        this.expandedKey = key;
+        this.loadVersions(key);
+      }
+    } catch {
+      // errore già mostrato dal servizio
+    } finally {
+      this.republishingId = null;
       this._cdr.markForCheck();
     }
   }

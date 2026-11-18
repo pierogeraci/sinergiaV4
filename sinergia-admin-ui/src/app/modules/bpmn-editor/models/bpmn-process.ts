@@ -71,3 +71,9 @@ export interface IBpmnDraftRequest {
   svg?: string | null;
   revision?: number;
 }
+
+/** Esito della ripubblicazione: changed = false se la versione era già pubblicata con container attivo. */
+export interface IBpmnRepublication {
+  version: IBpmnProcessVersion;
+  changed: boolean;
+}

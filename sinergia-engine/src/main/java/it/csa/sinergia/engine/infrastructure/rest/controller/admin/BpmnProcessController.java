@@ -10,6 +10,7 @@ import it.csa.sinergia.engine.domain.model.BpmnProcessUsage;
 import it.csa.sinergia.engine.domain.model.BpmnProcessSummary;
 import it.csa.sinergia.engine.infrastructure.rest.data.request.admin.BpmnProcessDraftRequest;
 import it.csa.sinergia.engine.infrastructure.rest.data.response.admin.BpmnProcessVersionResponse;
+import it.csa.sinergia.engine.infrastructure.rest.data.response.admin.BpmnRepublicationResponse;
 import it.csa.sinergia.engine.infrastructure.security.AdminAccessGuard;
 import it.csa.sinergia.engine.infrastructure.security.SecurityUtils;
 import jakarta.validation.Valid;
@@ -112,6 +113,16 @@ public class BpmnProcessController {
     public ResponseEntity<BpmnProcessVersionResponse> publish(@PathVariable String id) {
         adminGuard.requireAdmin();
         return ResponseEntity.ok(BpmnProcessVersionResponse.from(publication.publish(
+                securityUtils.getRealmNameFromToken(), id, securityUtils.getUsernameFromToken())));
+    }
+
+    @PostMapping("/{id}/republish")
+    @Operation(summary = "Ripubblica una versione pubblicata o ritirata con lo stesso numero e lo stesso container. "
+            + "Nessun effetto se è pubblicata e il container è STARTED; altrimenti ricrea il container e lo verifica "
+            + "STARTED (BPMN_PROCESS_REPUBLISH_FAILED se non riesce)")
+    public ResponseEntity<BpmnRepublicationResponse> republish(@PathVariable String id) {
+        adminGuard.requireAdmin();
+        return ResponseEntity.ok(BpmnRepublicationResponse.from(publication.republish(
                 securityUtils.getRealmNameFromToken(), id, securityUtils.getUsernameFromToken())));
     }
 

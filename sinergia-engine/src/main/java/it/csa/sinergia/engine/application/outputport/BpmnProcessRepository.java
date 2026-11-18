@@ -57,4 +57,10 @@ public interface BpmnProcessRepository {
      * registrato sulla versione come storico. {@code BPMN_PROCESS_INVALID_STATE} se non è pubblicata.
      */
     BpmnProcessVersion markUnpublished(String databaseName, String id, String user);
+
+    /**
+     * Ritirata -> pubblicata, stessa versione e stesso container: da chiamare solo dopo aver verificato il
+     * container STARTED su KIE. {@code BPMN_PROCESS_INVALID_STATE} se non è ritirata.
+     */
+    BpmnProcessVersion markRepublished(String databaseName, String id, String user);
 }

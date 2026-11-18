@@ -25,6 +25,9 @@ public interface BpmnContainerPort {
     /** Rende disponibile il KJAR al server. Idempotente: stessi byte = nessuna modifica; byte diversi = errore. */
     void installArtifact(BpmnKjarBuilder.BuildResult kjar);
 
+    /** Vero se il KJAR (jar e pom) di questa versione è già nel repository Maven letto dal server. */
+    boolean artifactInstalled(String groupId, String artifactId, String version);
+
     Optional<ContainerState> findContainer(String tenantId, String containerId);
 
     /**
@@ -34,7 +37,12 @@ public interface BpmnContainerPort {
     boolean containerExists(String tenantId, String containerId);
 
     /** Chiede la creazione del container (il server compila il BPMN) e restituisce lo stato dichiarato. */
-    ContainerState createContainer(String tenantId, String containerId, BpmnKjarBuilder.BuildResult kjar);
+    default ContainerState createContainer(String tenantId, String containerId, BpmnKjarBuilder.BuildResult kjar) {
+        return createContainer(tenantId, containerId, kjar.groupId(), kjar.artifactId(), kjar.version());
+    }
+
+    /** Come sopra, per un artefatto già installato nel repository Maven (es. ripubblicazione della stessa versione). */
+    ContainerState createContainer(String tenantId, String containerId, String groupId, String artifactId, String version);
 
     void disposeContainer(String tenantId, String containerId);
 

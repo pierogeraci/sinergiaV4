@@ -6,7 +6,7 @@ import { EnvironmentService } from '../../shared/services/environment.service';
 import { SnackbarService } from '../../shared/components/widget-snackbar/services/snackbar.service';
 import {
   IBpmnDraftRequest, IBpmnIssue, IBpmnPackageContent, IBpmnPackageProcess, IBpmnProcessSummary, IBpmnProcessUsage,
-  IBpmnProcessVersion
+  IBpmnProcessVersion, IBpmnRepublication
 } from '../models/bpmn-process';
 
 /** Chiamate alle API admin dei processi BPMN di sinergia-engine. Gli errori arrivano come codice e sono mostrati tradotti. */
@@ -77,6 +77,15 @@ export class HttpBpmnProcessService {
   /** Ritira una versione pubblicata (rimuove il container dal server dei workflow). */
   unpublish(id: string): Observable<IBpmnProcessVersion> {
     return this._http.post<IBpmnProcessVersion>(this.url(`/${encodeURIComponent(id)}/unpublish`), null)
+      .pipe(this.handle());
+  }
+
+  /**
+   * Ripubblica una versione pubblicata o ritirata con lo stesso numero e lo stesso container.
+   * Se è già pubblicata con il container attivo il server non fa nulla.
+   */
+  republish(id: string): Observable<IBpmnRepublication> {
+    return this._http.post<IBpmnRepublication>(this.url(`/${encodeURIComponent(id)}/republish`), null)
       .pipe(this.handle());
   }
 

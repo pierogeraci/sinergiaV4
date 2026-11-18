@@ -286,6 +286,83 @@ public class BpmnPublicationServiceTest {
         assertEquals(1, service(Duration.ofSeconds(5)).recoverStalePublications(TENANT, "system").size());
     }
 
+    // --- ripubblicazione con stessa versione e stesso container ---
+
+    String published() {
+        var v = service(Duration.ofSeconds(5)).publish(TENANT, draft(), "admin");
+        assertEquals(Status.PUBLISHED, v.getStatus());
+        kie.calls.clear();
+        return v.getId();
+    }
+
+    @Test
+    void republishOfStartedPublishedVersionDoesNothing() {
+        String id = published();
+        var r = service(Duration.ofSeconds(5)).republish(TENANT, id, "admin");
+        assertFalse(r.changed());
+        assertEquals(Status.PUBLISHED, r.version().getStatus());
+        assertEquals(List.of("find"), kie.calls);
+    }
+
+    @Test
+    void republishOfUnpublishedVersionRecreatesSameContainerWithoutTestInstance() {
+        String id = published();
+        String containerId = repo.byId.get(id).getContainerId();
+        kie.containers.remove(containerId);
+        repo.markUnpublished(TENANT, id, "admin");
+        var r = service(Duration.ofSeconds(5)).republish(TENANT, id, "admin");
+        assertTrue(r.changed());
+        assertEquals(Status.PUBLISHED, r.version().getStatus());
+        assertEquals(1, r.version().getVersion());
+        assertEquals(containerId, r.version().getContainerId());
+        assertNull(repo.byId.get(id).getUnpublishedUser());
+        assertEquals("STARTED", kie.containers.get(containerId));
+        assertEquals(List.of("find", "installed?", "create-existing", "find"), kie.calls);
+    }
+
+    @Test
+    void republishOfPublishedVersionWithMissingContainerRestoresIt() {
+        String id = published();
+        String containerId = repo.byId.get(id).getContainerId();
+        kie.containers.remove(containerId);
+        var r = service(Duration.ofSeconds(5)).republish(TENANT, id, "admin");
+        assertTrue(r.changed());
+        assertEquals(Status.PUBLISHED, r.version().getStatus());
+        assertEquals("STARTED", kie.containers.get(containerId));
+    }
+
+    @Test
+    void republishRebuildsTheArtifactOnlyWhenMissing() {
+        String id = published();
+        kie.containers.clear();
+        kie.installed.clear();
+        service(Duration.ofSeconds(5)).republish(TENANT, id, "admin");
+        assertEquals(List.of("find", "installed?", "install", "create-existing", "find"), kie.calls);
+        assertEquals("1.0.1", kie.lastKjar.version());
+    }
+
+    @Test
+    void failedRepublishRemovesTheContainerAndKeepsTheVersionUnpublished() {
+        String id = published();
+        kie.containers.clear();
+        repo.markUnpublished(TENANT, id, "admin");
+        kie.finalStatus = "FAILED";
+        var e = assertThrows(BusinessRuleViolationException.class,
+                () -> service(Duration.ofSeconds(5)).republish(TENANT, id, "admin"));
+        assertEquals("BPMN_PROCESS_REPUBLISH_FAILED", e.getErrorCode());
+        assertTrue(kie.containers.isEmpty());
+        assertEquals(Status.UNPUBLISHED, repo.byId.get(id).getStatus());
+    }
+
+    @Test
+    void republishRejectsVersionsNeverPublished() {
+        String id = draft();
+        var e = assertThrows(BusinessRuleViolationException.class,
+                () -> service(Duration.ofSeconds(5)).republish(TENANT, id, "admin"));
+        assertEquals("BPMN_PROCESS_INVALID_STATE", e.getErrorCode());
+        assertTrue(kie.calls.isEmpty());
+    }
+
     static class FakeKie implements BpmnContainerPort {
         final List<String> calls = Collections.synchronizedList(new ArrayList<>());
         final Map<String, String> containers = new java.util.concurrent.ConcurrentHashMap<>();
@@ -319,6 +396,18 @@ public class BpmnPublicationServiceTest {
             long end = System.currentTimeMillis() + uninterruptibleCreateMillis;
             while (System.currentTimeMillis() < end) { Thread.onSpinWait(); }
             try { Thread.sleep(createDelay); } catch (InterruptedException e) { Thread.currentThread().interrupt(); throw new IllegalStateException(e); }
+            containers.put(id, finalStatus);
+            return new ContainerState("CREATING", null);
+        }
+
+        public boolean artifactInstalled(String g, String a, String v) {
+            calls.add("installed?");
+            return installed.contains(a + v);
+        }
+
+        public ContainerState createContainer(String t, String id, String g, String a, String v) {
+            calls.add("create-existing");
+            createCount++;
             containers.put(id, finalStatus);
             return new ContainerState("CREATING", null);
         }
@@ -429,6 +518,16 @@ public class BpmnPublicationServiceTest {
             }
             v.setStatus(Status.UNPUBLISHED);
             v.setUnpublishedUser(user);
+            return copy(v);
+        }
+
+        public synchronized BpmnProcessVersion markRepublished(String db, String id, String user) {
+            var v = byId.get(id);
+            if (v.getStatus() != Status.UNPUBLISHED) {
+                throw new BusinessRuleViolationException("stato " + v.getStatus(), "BPMN_PROCESS_INVALID_STATE");
+            }
+            v.setStatus(Status.PUBLISHED);
+            v.setUnpublishedUser(null);
             return copy(v);
         }
 

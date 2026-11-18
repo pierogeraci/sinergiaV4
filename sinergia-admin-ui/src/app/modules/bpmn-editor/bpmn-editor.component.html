@@ -94,8 +94,13 @@
                     <td><code *ngIf="v.containerId">{{ v.containerId }}</code><span *ngIf="!v.containerId">—</span></td>
                     <td>{{ v.publishedDate ? (v.publishedDate | date: 'dd/MM/yyyy HH:mm') : '—' }}</td>
                     <td class="bpmn-list__actions">
+                      <button type="button" class="bpmn-btn" *ngIf="v.status === 'PUBLISHED' || v.status === 'UNPUBLISHED'"
+                              [disabled]="!!republishingId || !!unpublishingId" (click)="republish(v)"
+                              [title]="(v.status === 'PUBLISHED' ? 'bpmn.ui.republishCheckHint' : 'bpmn.ui.republishHint') | translate">
+                        {{ (republishingId === v.id ? 'bpmn.ui.republishing' : 'bpmn.ui.publish') | translate }}
+                      </button>
                       <button type="button" class="bpmn-btn bpmn-btn--danger" *ngIf="v.status === 'PUBLISHED'"
-                              [disabled]="!!unpublishingId" (click)="unpublish(v)">
+                              [disabled]="!!unpublishingId || !!republishingId" (click)="unpublish(v)">
                         {{ (unpublishingId === v.id ? 'bpmn.ui.unpublishing' : 'bpmn.ui.unpublish') | translate }}
                       </button>
                     </td>

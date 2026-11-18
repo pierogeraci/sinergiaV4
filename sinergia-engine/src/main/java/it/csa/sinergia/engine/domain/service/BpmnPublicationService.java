@@ -22,6 +22,7 @@ import org.springframework.stereotype.Service;
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.*;
 
 /**
@@ -182,6 +183,105 @@ public class BpmnPublicationService implements BpmnPublicationUseCase {
             }
         }
         return recovered;
+    }
+
+    /**
+     * Serializzata: due richieste sulla stessa versione non devono creare o rimuovere il container l'una
+     * all'altra (operazione amministrativa rara).
+     */
+    @Override
+    public synchronized Republication republish(String tenantId, String id, String user) {
+        BpmnProcessVersion v = repository.findById(tenantId, id).orElseThrow(() -> new ResourceNotFoundBusinessException(
+                "Versione del processo non trovata", BusinessExceptionErrorCode.BPMN_PROCESS_VERSION_NOT_FOUND_ERROR_CODE));
+        if (v.getStatus() != Status.PUBLISHED && v.getStatus() != Status.UNPUBLISHED) {
+            throw new BusinessRuleViolationException("La versione è in stato " + v.getStatus()
+                    + ": si ripubblicano solo versioni pubblicate o ritirate",
+                    BusinessExceptionErrorCode.BPMN_PROCESS_INVALID_STATE_ERROR_CODE);
+        }
+        String containerId = containerId(tenantId, v);
+        // Il container registrato è quello a cui sono legate le istanze: se non coincide si rifiuta.
+        if (!containerId.equals(v.getContainerId())) {
+            throw republishFailed(v, "container registrato " + v.getContainerId() + " diverso da quello atteso " + containerId, null);
+        }
+        Optional<ContainerState> existing = container.findContainer(tenantId, containerId);
+        boolean created = false;
+        if (existing.isEmpty() || !existing.get().started()) {
+            restoreContainer(tenantId, v, containerId, existing.isPresent());
+            created = true;
+        }
+        if (v.getStatus() == Status.PUBLISHED) {
+            if (created) {
+                log.info("Versione {} del processo {}: container {} assente su KIE, ricreato", v.getVersion(),
+                        v.getProcessKey(), containerId);
+            }
+            return new Republication(stripContent(v), created);
+        }
+        log.info("Versione {} del processo {} ripubblicata nel container {}", v.getVersion(), v.getProcessKey(), containerId);
+        return new Republication(stripContent(repository.markRepublished(tenantId, id, user)), true);
+    }
+
+    /** Ricrea il container della versione e attende STARTED; se non ci riesce rimuove quanto creato e rifiuta. */
+    private void restoreContainer(String tenant, BpmnProcessVersion v, String containerId, boolean staleExists) {
+        String artifactId = artifactId(tenant, v);
+        String version = version(v);
+        boolean touched = false;
+        try {
+            if (!container.artifactInstalled(GROUP_ID, artifactId, version)) {
+                // Artefatto assente (repository ripulito o diverso): si ricostruisce dal BPMN archiviato della versione.
+                String bpmn = BpmnProcessIdentity.apply(v.getBpmn(), v.getProcessKey(), v.getName());
+                container.installArtifact(new BpmnKjarBuilder(technicalGroup)
+                        .build(bpmn, v.getSvg(), GROUP_ID, artifactId, version, tenant));
+            }
+            if (staleExists) {
+                // Container presente ma non STARTED (es. FAILED): si ricrea invece di riusarlo.
+                touched = true;
+                container.disposeContainer(tenant, containerId);
+            }
+            touched = true;
+            ContainerState declared = container.createContainer(tenant, containerId, GROUP_ID, artifactId, version);
+            if (declared != null && "FAILED".equals(declared.status())) {
+                throw new IllegalStateException("il server ha rifiutato il container: " + declared.message());
+            }
+            long deadline = System.currentTimeMillis() + timeout.toMillis();
+            ContainerState last = null;
+            while (System.currentTimeMillis() < deadline) {
+                last = container.findContainer(tenant, containerId).orElse(null);
+                if (last != null && last.started()) {
+                    return;
+                }
+                if (last != null && "FAILED".equals(last.status())) {
+                    throw new IllegalStateException("container in stato FAILED: " + last.message());
+                }
+                Thread.sleep(pollInterval.toMillis());
+            }
+            throw new IllegalStateException("container non STARTED entro " + timeout.toSeconds() + " secondi (stato: "
+                    + (last == null ? "assente" : last.status()) + ")");
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            disposeQuietly(tenant, containerId, touched);
+            throw republishFailed(v, "interrotta", e);
+        } catch (RuntimeException e) {
+            disposeQuietly(tenant, containerId, touched);
+            throw republishFailed(v, e.getMessage(), e);
+        }
+    }
+
+    private void disposeQuietly(String tenant, String containerId, boolean touched) {
+        if (!touched) return;
+        try {
+            if (container.findContainer(tenant, containerId).isPresent()) {
+                container.disposeContainer(tenant, containerId);
+            }
+        } catch (RuntimeException e) {
+            log.warn("Pulizia container {} fallita: {}", containerId, e.getMessage());
+        }
+    }
+
+    private static BusinessRuleViolationException republishFailed(BpmnProcessVersion v, String detail, Throwable cause) {
+        log.warn("Ripubblicazione della versione {} del processo {} non riuscita: {}", v.getVersion(), v.getProcessKey(),
+                detail, cause);
+        return new BusinessRuleViolationException("Ripubblicazione non riuscita: " + detail,
+                BusinessExceptionErrorCode.BPMN_PROCESS_REPUBLISH_FAILED_ERROR_CODE);
     }
 
     /** Come cleanup, ma verifica l'esito: se un residuo resta, lancia e la versione non viene chiusa. */

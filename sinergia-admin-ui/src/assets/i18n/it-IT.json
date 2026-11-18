@@ -1218,7 +1218,10 @@
     "BPMN_PROCESS_IN_USE": "La versione è usata dal workflow di un'entità: scollegala prima di ritirarla",
     "BPMN_PROCESS_HAS_ACTIVE_INSTANCES": "La versione ha istanze di workflow attive: non può essere ritirata",
     "BPMN_PROCESS_UNPUBLISH_FAILED": "Il server dei workflow non ha rimosso il container: la versione resta pubblicata",
-    "BPMN_PROCESS_UNPUBLISHED": "La versione è stata ritirata dalla pubblicazione"
+    "BPMN_PROCESS_UNPUBLISHED": "La versione è stata ritirata dalla pubblicazione",
+    "BPMN_PROCESS_REPUBLISHED": "La versione è stata pubblicata con lo stesso numero e lo stesso container",
+    "BPMN_PROCESS_ALREADY_PUBLISHED": "La versione è già pubblicata e il container è attivo: nessuna modifica",
+    "BPMN_PROCESS_REPUBLISH_FAILED": "Il server dei workflow non ha avviato il container: la versione non è stata ripubblicata"
   },
   "bpmn": {
     "issues": {
@@ -1320,6 +1323,10 @@
       "publishedOn": "Pubblicata il",
       "unpublish": "Ritira dalla pubblicazione",
       "unpublishing": "Ritiro…",
+      "republishing": "Pubblicazione…",
+      "republishHint": "Ripubblica questa versione con lo stesso numero e lo stesso container",
+      "republishCheckHint": "Verifica che il container sia attivo sul server dei workflow e lo ricrea solo se manca",
+      "confirmRepublish": "Ripubblicare la versione {{version}}? Il container {{container}} verrà ricreato sul server dei workflow con la stessa versione e tornerà selezionabile nei workflow delle entità.",
       "confirmUnpublish": "Ritirare dalla pubblicazione la versione {{version}}? Il container {{container}} verrà rimosso dal server dei workflow e la versione non sarà più selezionabile nei workflow delle entità. Il numero di versione non verrà riusato.",
       "unpublishBlocked": "La versione {{version}} non può essere ritirata perché è in uso:",
       "usedByEntity": "entità «{{entity}}», workflow «{{workflow}}»",
