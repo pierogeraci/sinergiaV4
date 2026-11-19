@@ -1316,3 +1316,59 @@ mtime_ms = 1794527491976
 storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:0de80294-d04f-4259-b048-e24c4787703c/52fb5f42-d28c-4806-a579-d5b51557b7da/c9ae94ac-5c36-4912-8d6b-fa8975a06939"
 storage_version_token = "1794527500783557"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "o46ZX3d3p4xwqIp2UIHQ8"
+uri = "file://generated-artifacts/mimit-logo/mimit-logo-login.svg"
+type = "image"
+title = "Logo MIMIT per la login (SVG)"
+description = "Emblema + «Ministero delle Imprese e del Made in Italy», 363x84, blu #0066CC, testo convertito in tracciati"
+logical_id = "5afd9651-4c60-4248-9042-9338c82a5b15"
+content_hash = "sha256:a19279f0adfe4acc5ad9f7f0b7cefa29ac65662100646cadd2472820f17a8740"
+size = 88257
+mtime_ms = 1795102192455
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:0de80294-d04f-4259-b048-e24c4787703c/5afd9651-4c60-4248-9042-9338c82a5b15/56ba8884-f27d-4dd7-9162-1e6bce653cc9"
+storage_version_token = "1795102214539551"
+content_type = "image/svg+xml"
+
+[[outputs]]
+id = "zxD59pvRbvBpRcf7YG36H"
+uri = "file://generated-artifacts/mimit-logo/mimit-logo-login.png"
+type = "image"
+title = "Logo MIMIT per la login (PNG trasparente)"
+description = "1452x336"
+logical_id = "c0b6fe4a-be64-439a-8e72-e044947f557f"
+content_hash = "sha256:8d55f2d0e66003c651b9f909fe3ca8baf8a5a73e24f7f71522263d3b502c4a21"
+size = 114485
+mtime_ms = 1795102192447
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:0de80294-d04f-4259-b048-e24c4787703c/c0b6fe4a-be64-439a-8e72-e044947f557f/8cbb7760-6dbc-49e3-8768-a5530e177947"
+storage_version_token = "1795102215115062"
+content_type = "image/png"
+
+[[outputs]]
+id = "zh4g2MxiniKPmoHtJDgor"
+uri = "file://generated-artifacts/mimit-logo/mimit-logo-header.svg"
+type = "image"
+title = "Logo MIMIT per la pagina interna (SVG)"
+description = "313x64, versione più compatta per la testata"
+logical_id = "8d78ee18-4654-40a7-839b-8b18545e568c"
+content_hash = "sha256:685c2ce51266b020e153979e17b3bc3e22f2a5ec265068bef1c9bf8feca300e6"
+size = 88219
+mtime_ms = 1795102193024
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:0de80294-d04f-4259-b048-e24c4787703c/8d78ee18-4654-40a7-839b-8b18545e568c/689452ab-77fd-4e36-aed0-bb922717ac38"
+storage_version_token = "1795102215708381"
+content_type = "image/svg+xml"
+
+[[outputs]]
+id = "d3a6bFmr0KtSaJqBbBrlw"
+uri = "file://generated-artifacts/mimit-logo/mimit-logo-header.png"
+type = "image"
+title = "Logo MIMIT per la pagina interna (PNG trasparente)"
+description = "1252x256"
+logical_id = "d736bc13-1977-49f9-824e-19ebba6af9e2"
+content_hash = "sha256:c2039a934c386f9dfc9cebb1a486651dc61d6b667e410861d5c74d70b9cf182a"
+size = 86773
+mtime_ms = 1795102193019
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:0de80294-d04f-4259-b048-e24c4787703c/d736bc13-1977-49f9-824e-19ebba6af9e2/ad005371-0648-4f15-8d5a-b412197c7022"
+storage_version_token = "1795102216248250"
+content_type = "image/png"
