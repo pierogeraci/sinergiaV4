@@ -413,7 +413,7 @@ compare nulla.
 `bin/kie-workflow-callback.py` imposta in `kie.env` `-Dsinergia.callback.url` (con la porta
 reale dell'engine) e `-Dsinergia.callback.token`, e in `sinergia-engine.env`
 `WORKFLOW_CALLBACK_TOKEN`, `WORKFLOW_RULE_TASK_USER_ID` (`admin`) e
-`WORKFLOW_RULE_TASK_PROFILE_ID` (l'unico profilo ADMIN attivo, oppure `--profile-id`).
+`WORKFLOW_RULE_TASK_PROFILE_ID` (il primo profilo attivo dell'utente `admin`, come risolve l'engine, oppure `--profile-id`).
 Il segreto viene generato una volta e non viene stampato; prima di scrivere salva una copia
 dei due file (`.bak-DATA`).
 

@@ -40,9 +40,12 @@ const {MongoClient} = createRequire(path.resolve(s.modules, 'package.json'))('mo
   const client = new MongoClient(s.uri, {serverSelectionTimeoutMS: 15000});
   try {
     await client.connect();
-    const docs = await client.db(s.tenant).collection('ProfileCollection')
-      .find({roleName: 'ADMIN'}, {projection: {_id: 1, enabled: 1}}).toArray();
-    console.log(JSON.stringify(docs.map(d => ({id: d._id.toString(), enabled: d.enabled !== false}))));
+    const db = client.db(s.tenant);
+    const user = await db.collection('UserCollection').findOne({username: s.user});
+    if (!user) { console.log('[]'); return; }
+    const docs = await db.collection('ProfileCollection')
+      .find({userId: user._id, enabled: true, endDate: null}, {projection: {_id: 1}}).sort({_id: 1}).toArray();
+    console.log(JSON.stringify(docs.map(d => ({id: d._id.toString(), enabled: true}))));
   } finally { await client.close(); }
 })().catch(() => { console.error('Lettura profili non riuscita'); process.exitCode = 1; });
 """
@@ -82,13 +85,15 @@ def find_admin_profile(root, package, c):
     modules = package / "tools"
     if not (modules / "node_modules/mongodb").is_dir():
         modules = root / "release/bin"
-    settings = json.dumps({"modules": str(modules), "uri": mongo_uri(c), "tenant": c["tenant"]})
+    settings = json.dumps({"modules": str(modules), "uri": mongo_uri(c), "tenant": c["tenant"], "user": TECH_USER})
     result = subprocess.run(["node", "-e", FIND_PROFILES], input=settings, text=True, capture_output=True)
     if result.returncode:
         fail("impossibile leggere i profili da MongoDB; indicare --profile-id")
     profiles = [p for p in json.loads(result.stdout) if p["enabled"]]
-    if len(profiles) != 1:
-        fail(f"trovati {len(profiles)} profili ADMIN attivi; indicare quello giusto con --profile-id")
+    if not profiles:
+        fail(f"l'utente {TECH_USER} non ha profili attivi; indicare --profile-id")
+    if len(profiles) > 1:
+        print(f"Nota: l'utente {TECH_USER} ha {len(profiles)} profili attivi; uso il primo, come fa l'engine")
     return profiles[0]["id"]
 
 
