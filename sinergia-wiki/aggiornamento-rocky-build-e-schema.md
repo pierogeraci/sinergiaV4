@@ -402,6 +402,36 @@ aprire `http://SERVER:5000/` e accedere con un utente Sinergia.
 
 Non eseguito su una VM Rocky.
 
+## 12. Collegamento KIE → engine (Business Rule Task)
+
+Il Business Rule Task funziona solo se la JVM di KIE conosce l'indirizzo dell'engine e il
+segreto condiviso, e se l'engine ha lo stesso segreto e un profilo tecnico con cui eseguire
+la regola. Le installazioni create prima di questa versione non scrivono queste impostazioni:
+senza, il processo resta fermo sul nodo, l'item non mostra errori e nei log dell'engine non
+compare nulla.
+
+`bin/kie-workflow-callback.py` imposta in `kie.env` `-Dsinergia.callback.url` (con la porta
+reale dell'engine) e `-Dsinergia.callback.token`, e in `sinergia-engine.env`
+`WORKFLOW_CALLBACK_TOKEN`, `WORKFLOW_RULE_TASK_USER_ID` (`admin`) e
+`WORKFLOW_RULE_TASK_PROFILE_ID` (l'unico profilo ADMIN attivo, oppure `--profile-id`).
+Il segreto viene generato una volta e non viene stampato; prima di scrivere salva una copia
+dei due file (`.bak-DATA`).
+
+```bash
+sudo python3 bin/kie-workflow-callback.py --instance test --preflight
+sudo python3 bin/kie-workflow-callback.py --instance test --apply --confirm test
+```
+
+- Il preflight non modifica nulla: mostra l'indirizzo attuale e quello da impostare, e se KIE
+  salva le istanze su PostgreSQL (sezione 9).
+- `--apply` riavvia l'engine e poi KIE (non Business Central) e verifica che l'engine
+  risponda sul callback. Senza persistenza PostgreSQL il riavvio di KIE perde le istanze aperte:
+  attivare prima la sezione 9.
+- Gli item rimasti fermi prima della correzione non ripartono da soli: creare un nuovo item.
+- Rollback: ripristinare le copie `.bak-DATA` e riavviare engine e KIE.
+
+Questa procedura non è stata eseguita su una VM Rocky.
+
 ## Limiti
 
 - Il backup automatico dei dati non ripristina KIE e Business Central (vedi 9.6).

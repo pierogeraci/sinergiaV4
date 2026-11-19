@@ -55,6 +55,8 @@ def main():
     (package / "bin/kie-persistence.py").chmod(0o755)
     shutil.copy2(HERE / "kie-kjar-update.py", package / "bin/kie-kjar-update.py")
     (package / "bin/kie-kjar-update.py").chmod(0o755)
+    shutil.copy2(HERE / "kie-workflow-callback.py", package / "bin/kie-workflow-callback.py")
+    (package / "bin/kie-workflow-callback.py").chmod(0o755)
     shutil.copy2(HERE / "install-observability.py", package / "bin/install-observability.py")
     (package / "bin/install-observability.py").chmod(0o755)
     kjar_dir = ROOT / "sinergia-infra/kie/sinergia-kjar"
@@ -136,7 +138,7 @@ def main():
     (package / "SHA256SUMS").write_text(updater.checksums(package))
     updater.verify(package)
     for script in ("update-code.py", "update-with-schema.py", "kie-persistence.py",
-                   "kie-kjar-update.py"):
+                   "kie-kjar-update.py", "kie-workflow-callback.py"):
         subprocess.run(["python3", str(package / "bin" / script), "--package", str(package),
                         "--check"], check=True)
     archive = args.output / (NAME + ".zip")
