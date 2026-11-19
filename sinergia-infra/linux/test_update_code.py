@@ -114,6 +114,29 @@ class CodeUpdateTests(unittest.TestCase):
         self.assertEqual((self.root / "release/ui/client/index.html").read_text(), "new")
         self.assertEqual(self.state["applied"], list(updater.TARGETS))
 
+    def test_update_preserves_customised_logo_only_when_present(self):
+        relative = updater.PRESERVED_UI_FILES[0]
+        logo = self.root / "release/ui" / relative
+        logo.parent.mkdir(parents=True, exist_ok=True)
+        logo.write_text("logo-server")
+        (self.package / "ui" / relative).parent.mkdir(parents=True, exist_ok=True)
+        (self.package / "ui" / relative).write_text("logo-pacchetto")
+        work = self.base / "work"
+        updater.prepare_targets(self.package, self.root, work)
+        with patch.object(updater, "command"):
+            updater.deploy_targets(self.root, work, self.state, self.backup)
+        self.assertEqual(logo.read_text(), "logo-server")
+
+    def test_logo_from_package_is_used_when_server_has_none(self):
+        relative = updater.PRESERVED_UI_FILES[0]
+        (self.package / "ui" / relative).parent.mkdir(parents=True, exist_ok=True)
+        (self.package / "ui" / relative).write_text("logo-pacchetto")
+        work = self.base / "work"
+        updater.prepare_targets(self.package, self.root, work)
+        with patch.object(updater, "command"):
+            updater.deploy_targets(self.root, work, self.state, self.backup)
+        self.assertEqual((self.root / "release/ui" / relative).read_text(), "logo-pacchetto")
+
     def test_restrictive_extraction_permissions_do_not_reach_runtime(self):
         for path in self.package.rglob("*"):
             if path.is_dir():
