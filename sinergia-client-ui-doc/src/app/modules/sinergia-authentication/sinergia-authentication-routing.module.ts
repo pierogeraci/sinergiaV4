@@ -18,10 +18,10 @@ const routes: Routes = [
     path: '', component: SinergiaAuthenticationComponent,
     children: [
       {path: LOGIN_PATH, component: SinergiaWidgetLoginComponent},
-      {path: CHANGE_PASSW_PATH, component: SinergiaWidgetChangePasswordComponent}
+      {path: CHANGE_PASSW_PATH, component: SinergiaWidgetChangePasswordComponent},
+      {path: 'recovery-password/:id', component: SinergiaRecoveryPasswordComponent}
     ]
-  },
-  {path: 'recovery-password/:id', component: SinergiaRecoveryPasswordComponent}
+  }
 ];
 
 @NgModule({
