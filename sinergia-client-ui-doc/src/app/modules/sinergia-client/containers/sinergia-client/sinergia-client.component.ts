@@ -1,4 +1,4 @@
-import {Component, OnDestroy, OnInit, TemplateRef, ViewChild} from '@angular/core';
+import {Component, inject, OnDestroy, OnInit, TemplateRef, ViewChild} from '@angular/core';
 import {NavigationStart, Router, RouterEvent} from '@angular/router';
 import {MatSidenav} from '@angular/material/sidenav';
 import {MatDialog} from '@angular/material/dialog';
@@ -29,6 +29,8 @@ import {COUNT_TIMER, DEFAULT_TAB, NAME_ENTITY_SEARCH_RESULT} from '../../config/
 import {IBreadcrumb, SinergiaBreadcrumbService} from '../../services/sinergia-breadcrumb.service';
 import {ZW_NOTIFICATIONS_DIALOG_CONFIG, ZW_PROFILE_DIALOG_CONFIG, ZW_SEARCH_INPUT_DIALOG_CONFIG} from '../../config/config';
 import {HOME_PATH, ITEM_PATH, ROOT_PATH, SEARCH_PAGE_PATH, SETTINGS_GENERAL_PATH} from '../../../../config/config';
+import {ConfiguredLogo} from '../../../../config/logo';
+import {ENV} from '../../../../../environment/environment.token';
 
 // ext lib
 import {keyBy, isEqual} from 'lodash';
@@ -42,6 +44,9 @@ import {MatTabNavPanel} from "@angular/material/tabs";
   styleUrls: ['./sinergia-client.component.scss']
 })
 export class SinergiaClientComponent implements OnInit, OnDestroy {
+
+  // logo della testata: chiave LOGO_HEADER di environment.json
+  readonly headerLogo = new ConfiguredLogo(inject(ENV), 'LOGO_HEADER');
 
   // Embedded resources are form components, not standalone navigation destinations.
   private readonly embeddedAssetEntityKeys = new Set<string>(['DocumentoAsset']);

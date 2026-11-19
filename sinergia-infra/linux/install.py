@@ -330,6 +330,10 @@ def main():
         write(ui_config, json.dumps(settings, indent=2) + "\n", 0o644)
     for directory in ("data/socket", "data/mongo", "business-data/git", "business-data/index", "runtime"):
         (root / directory).mkdir(parents=True, mode=0o700, exist_ok=True)
+    # Loghi per installazione (chiavi LOGO_* di environment.json): fuori da release/, mai
+    # toccata dagli aggiornamenti; un ripristino la riporta da state/branding.
+    (root / "branding").mkdir(exist_ok=True)
+    (root / "branding").chmod(0o755)
     for version in (11, 24):
         extract(release / f"runtime/jdk{version}.tar.gz", root / f"runtime/jdk{version}", strip=True)
     keyfile = root / "data/mongo-key"

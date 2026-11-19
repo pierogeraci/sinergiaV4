@@ -46,6 +46,16 @@ def main():
         shutil.copytree(conf, args.output / "config")
         for rel in ("business-data", "kie/standalone/data", "business-central/standalone/data", "maven"):
             shutil.copytree(root / rel, args.output / "state" / rel)
+        # Loghi per installazione: ripristinati da install.py --restore insieme al resto di state/.
+        if (root / "branding").is_dir():
+            shutil.copytree(root / "branding", args.output / "state/branding")
+        # environment.json delle UI (chiavi LOGO_* comprese): solo copia di riferimento, non
+        # ripristinata in automatico perche' install.py lo riscrive per la nuova istanza.
+        for kind in ("admin", "client", "client-doc"):
+            settings = root / f"release/ui/{kind}/assets/environment/environment.json"
+            if settings.is_file():
+                (args.output / "ui-config" / kind).mkdir(parents=True, exist_ok=True)
+                shutil.copy2(settings, args.output / "ui-config" / kind / "environment.json")
         (args.output / "state/data").mkdir(parents=True, exist_ok=True)
         for state in (root / "data").iterdir():
             if state.is_file() and state.suffix in (".xml", ".json"):

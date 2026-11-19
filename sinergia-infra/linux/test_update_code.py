@@ -114,28 +114,28 @@ class CodeUpdateTests(unittest.TestCase):
         self.assertEqual((self.root / "release/ui/client/index.html").read_text(), "new")
         self.assertEqual(self.state["applied"], list(updater.TARGETS))
 
-    def test_update_preserves_customised_logo_only_when_present(self):
-        relative = updater.PRESERVED_UI_FILES[0]
-        logo = self.root / "release/ui" / relative
-        logo.parent.mkdir(parents=True, exist_ok=True)
-        logo.write_text("logo-server")
-        (self.package / "ui" / relative).parent.mkdir(parents=True, exist_ok=True)
-        (self.package / "ui" / relative).write_text("logo-pacchetto")
+    def test_update_never_touches_branding_folder(self):
+        branding = self.root / "branding"
+        branding.mkdir()
+        (branding / "cliente-logo.svg").write_text("logo-server")
+        branding.chmod(0o750)
         work = self.base / "work"
         updater.prepare_targets(self.package, self.root, work)
-        with patch.object(updater, "command"):
+        with patch.object(updater, "command") as command:
             updater.deploy_targets(self.root, work, self.state, self.backup)
-        self.assertEqual(logo.read_text(), "logo-server")
+            updater.ensure_branding(self.root)
+        self.assertEqual((branding / "cliente-logo.svg").read_text(), "logo-server")
+        self.assertEqual(branding.stat().st_mode & 0o777, 0o750)
+        self.assertFalse(any(str(branding) in map(str, call.args) for call in command.call_args_list))
 
-    def test_logo_from_package_is_used_when_server_has_none(self):
-        relative = updater.PRESERVED_UI_FILES[0]
-        (self.package / "ui" / relative).parent.mkdir(parents=True, exist_ok=True)
-        (self.package / "ui" / relative).write_text("logo-pacchetto")
-        work = self.base / "work"
-        updater.prepare_targets(self.package, self.root, work)
-        with patch.object(updater, "command"):
-            updater.deploy_targets(self.root, work, self.state, self.backup)
-        self.assertEqual((self.root / "release/ui" / relative).read_text(), "logo-pacchetto")
+    def test_missing_branding_folder_is_created_readable(self):
+        with patch.object(updater, "command") as command:
+            updater.ensure_branding(self.root)
+        branding = self.root / "branding"
+        self.assertTrue(branding.is_dir())
+        self.assertEqual(branding.stat().st_mode & 0o777, 0o755)
+        self.assertEqual(list(branding.iterdir()), [])
+        command.assert_any_call("chown", "root:root", branding)
 
     def test_restrictive_extraction_permissions_do_not_reach_runtime(self):
         for path in self.package.rglob("*"):

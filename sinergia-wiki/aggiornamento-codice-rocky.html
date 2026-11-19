@@ -113,6 +113,7 @@ tr,img{break-inside:avoid}.table-wrap{overflow:visible}.table-wrap table{min-wid
 <p class="format">Stesso contenuto della <a href="aggiornamento-codice-rocky.md">versione Markdown</a>.
 HTML generato: aggiornare il Markdown e rigenerare entrambi i formati prima di pubblicare.</p>
 <details class="toc"><summary>In questa pagina</summary><ul><li><a href="#contenuto-e-limiti">Contenuto e limiti</a></li>
+<li><a href="#loghi-per-installazione-ui-documentale">Loghi per installazione (UI Documentale)</a></li>
 <li><a href="#prerequisiti">Prerequisiti</a></li>
 <li><a href="#1-trasferire-ed-estrarre-lo-zip">1. Trasferire ed estrarre lo ZIP</a></li>
 <li><a href="#2-backup-dati-prima-dellaggiornamento">2. Backup dati prima dell&#x27;aggiornamento</a></li>
@@ -149,6 +150,34 @@ ma non viene applicata automaticamente da questo aggiornamento del codice.</p>
 <p>I file <code>assets/environment/environment.json</code> di <strong>entrambe</strong> le UI vengono
 copiati byte per byte dalla versione Rocky corrente nella nuova build.
 Sono mantenute anche chiavi aggiuntive non conosciute allo script.</p>
+<h3 id="loghi-per-installazione-ui-documentale">Loghi per installazione (UI Documentale)</h3>
+<p>I loghi della login e della testata si impostano per ogni installazione, senza
+ricompilare, e restano invariati dopo gli aggiornamenti:</p>
+<ol>
+<li>copiare le immagini (svg, png, jpg, jpeg, webp, ico) in
+   <code>/opt/sinergia-NOME/branding/</code>, cartella fuori da <code>release/</code> che gli
+   aggiornamenti creano se manca e non toccano mai;</li>
+<li>in <code>/opt/sinergia-NOME/release/ui/client-doc/assets/environment/environment.json</code>
+   impostare le chiavi:</li>
+</ol>
+<p><code>json
+   "LOGO_LOGIN": "/branding/cliente-logo-login.svg",
+   "LOGO_HEADER": "/branding/cliente-logo-header.svg"</code></p>
+<ol start="3">
+<li>ricaricare la pagina (Ctrl+F5); non serve riavviare servizi.</li>
+</ol>
+<pre><code class="language-bash">sudo cp cliente-logo-*.svg /opt/sinergia-NOME/branding/
+sudo chown root:root /opt/sinergia-NOME/branding/*
+sudo chmod 644 /opt/sinergia-NOME/branding/*
+sudo restorecon -RF /opt/sinergia-NOME/branding
+</code></pre>
+<p>Senza chiavi resta il logo EUTALIA incluso nella build. Se il file indicato
+manca o il nome è sbagliato, la UI mostra il logo Sinergia
+(<code>assets/images/LogoSinergia.svg</code>) invece di un'immagine rotta. La cartella
+<code>branding</code> è servita solo per i formati immagine elencati e senza uscire dalla
+cartella. <code>backup.py</code> la salva in <code>state/branding</code> (ripristinata con
+<code>install.py --restore</code>) e salva una copia di riferimento degli
+<code>environment.json</code> in <code>ui-config/</code>.</p>
 <p>Non vengono riscritti <code>/etc/sinergia/NOME</code>, file <code>.env</code>, unità systemd,
 configurazioni proxy/firewall, porte o accessi LAN, password, chiavi JWT,
 runtime Java, database, filesystem KIE, WAR o repository Business Central.

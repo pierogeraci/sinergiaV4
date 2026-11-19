@@ -1,4 +1,4 @@
-import {Component, OnDestroy, OnInit} from '@angular/core';
+import {Component, inject, OnDestroy, OnInit} from '@angular/core';
 import {ActivatedRoute, Router} from '@angular/router';
 import {DateAdapter} from '@angular/material/core';
 
@@ -10,6 +10,8 @@ import {SinergiaCheckViewSpinnerFullPageService} from '../../../../services/sine
 
 // consts
 import {SINERGIA_CLIENT_UI_VERSION} from '../../../../config/config';
+import {ConfiguredLogo} from '../../../../config/logo';
+import {ENV} from '../../../../../environment/environment.token';
 import {CONFIGURATION_LANGUAGE} from '../../../sinergia-common/config/config';
 import {ISubscriptionCollection} from '../../../../models';
 
@@ -23,6 +25,8 @@ export class SinergiaAuthenticationComponent implements OnInit, OnDestroy {
   subscriptionCollection: ISubscriptionCollection;
   languages = CONFIGURATION_LANGUAGE;
   appVersion = SINERGIA_CLIENT_UI_VERSION;
+  // logo della login: chiave LOGO_LOGIN di environment.json
+  readonly logo = new ConfiguredLogo(inject(ENV), 'LOGO_LOGIN');
   // manage spinner full page
   viewSpinner: boolean;
   /**

@@ -152,3 +152,4 @@
 - [Gruppo kie-server nei task](kie-task-group-requirement.md) — la pubblicazione aggiunge il gruppo tecnico (mai un ActorId); GroupId da variabile escluso, versioni vecchie invariate.
 - [Ripubblicazione BPMN](bpmn-republish-same-container.md) — stesso numero e container, niente istanza di prova; credenziali KIE reali in Mongo, non nello yaml.
 - [Copia entità per collaudo e2e](e2e-entity-copy-relations.md) — clone solo Mongo insufficiente: servono collezioni relazionali, cleanup + DELETE sync, restart engine senza waitForPort.
+- [Loghi per installazione](branding-logos-per-instance.md) — /opt/sinergia-NOME/branding + chiavi LOGO_* in environment.json; release/ui è sostituita dagli aggiornamenti.

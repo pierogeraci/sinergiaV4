@@ -27,9 +27,6 @@ OPTIONAL_SERVICES = ("sinergia-client-doc", "client-doc-ui")
 OPTIONAL_PORTS = {"sinergia-client-doc": 8086, "client-doc-ui": 5000}
 UI_KINDS = ("admin", "client", "client-doc")
 TARGETS = ("jars", "ui", "bin/serve-ui.js")
-# File di personalizzazione del server (relativi a release/ui): se presenti sull'istanza
-# l'aggiornamento li conserva invece di sostituirli con quelli del pacchetto.
-PRESERVED_UI_FILES = ("client-doc/assets/images/eutalia-logo.svg",)
 FORMAT = "sinergia-rocky-code-update-v1"
 
 
@@ -217,12 +214,21 @@ def prepare_targets(source, root, work):
                 current = destination / relative
                 if current.is_file():
                     shutil.copy2(current, prepared / relative)
-            for relative in PRESERVED_UI_FILES:
-                current = destination / relative
-                if current.is_file() and not current.is_symlink():
-                    (prepared / relative).parent.mkdir(parents=True, exist_ok=True)
-                    shutil.copy2(current, prepared / relative)
         code_permissions(prepared)
+
+
+def ensure_branding(root):
+    """Loghi per installazione (chiavi LOGO_* di environment.json), fuori da release/.
+
+    Creata vuota se manca; se esiste non si tocca, ne il contenuto ne i permessi.
+    """
+    branding = root / "branding"
+    if branding.exists() or branding.is_symlink():
+        return
+    branding.mkdir()
+    branding.chmod(0o755)
+    command("chown", "root:root", branding)
+    command("restorecon", "-F", branding)
 
 
 def deploy_targets(root, work, state, backup):
@@ -326,6 +332,7 @@ def execute(args):
             state["phase"] = "installing"
             save_state(backup, state)
             deploy_targets(root, work, state, backup)
+            ensure_branding(root)
             state["phase"] = "installed"
             save_state(backup, state)
             verify(backup / "previous")

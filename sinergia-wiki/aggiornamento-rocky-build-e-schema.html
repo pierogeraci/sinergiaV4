@@ -130,6 +130,7 @@ HTML generato: aggiornare il Markdown e rigenerare entrambi i formati prima di p
 <li><a href="#96-backup-e-aggiornamenti-successivi">9.6 Backup e aggiornamenti successivi</a></li>
 <li><a href="#10-aggiornamento-del-kjar-e-del-container-kie">10. Aggiornamento del KJAR e del container KIE</a></li>
 <li><a href="#11-client-documentale-sinergia-client-doc-e-client-doc-ui">11. Client Documentale (sinergia-client-doc e client-doc-ui)</a></li>
+<li><a href="#12-collegamento-kie--engine-business-rule-task">12. Collegamento KIE → engine (Business Rule Task)</a></li>
 <li><a href="#limiti">Limiti</a></li></ul></details>
 <article><h1 id="aggiornamento-di-sinergia-su-rocky-build-schema-e-persistenza-kie">Aggiornamento di Sinergia su Rocky: build, schema e persistenza KIE</h1>
 <p>Questa procedura aggiorna un server Rocky già installato con un unico ZIP,
@@ -544,6 +545,31 @@ Il Documentale non richiede correzioni di schema proprie.</p>
 <p>Collaudo: <code>sudo python3 bin/manage.py --instance test doctor</code> mostra i due servizi;
 aprire <code>http://SERVER:5000/</code> e accedere con un utente Sinergia.</p>
 <p>Non eseguito su una VM Rocky.</p>
+<h2 id="12-collegamento-kie--engine-business-rule-task">12. Collegamento KIE → engine (Business Rule Task)</h2>
+<p>Il Business Rule Task funziona solo se la JVM di KIE conosce l'indirizzo dell'engine e il
+segreto condiviso, e se l'engine ha lo stesso segreto e un profilo tecnico con cui eseguire
+la regola. Le installazioni create prima di questa versione non scrivono queste impostazioni:
+senza, il processo resta fermo sul nodo, l'item non mostra errori e nei log dell'engine non
+compare nulla.</p>
+<p><code>bin/kie-workflow-callback.py</code> imposta in <code>kie.env</code> <code>-Dsinergia.callback.url</code> (con la porta
+reale dell'engine) e <code>-Dsinergia.callback.token</code>, e in <code>sinergia-engine.env</code>
+<code>WORKFLOW_CALLBACK_TOKEN</code>, <code>WORKFLOW_RULE_TASK_USER_ID</code> (<code>admin</code>) e
+<code>WORKFLOW_RULE_TASK_PROFILE_ID</code> (il primo profilo attivo dell'utente <code>admin</code>, come risolve l'engine, oppure <code>--profile-id</code>).
+Il segreto viene generato una volta e non viene stampato; prima di scrivere salva una copia
+dei due file (<code>.bak-DATA</code>).</p>
+<pre><code class="language-bash">sudo python3 bin/kie-workflow-callback.py --instance test --preflight
+sudo python3 bin/kie-workflow-callback.py --instance test --apply --confirm test
+</code></pre>
+<ul>
+<li>Il preflight non modifica nulla: mostra l'indirizzo attuale e quello da impostare, e se KIE
+  salva le istanze su PostgreSQL (sezione 9).</li>
+<li><code>--apply</code> riavvia l'engine e poi KIE (non Business Central) e verifica che l'engine
+  risponda sul callback. Senza persistenza PostgreSQL il riavvio di KIE perde le istanze aperte:
+  attivare prima la sezione 9.</li>
+<li>Gli item rimasti fermi prima della correzione non ripartono da soli: creare un nuovo item.</li>
+<li>Rollback: ripristinare le copie <code>.bak-DATA</code> e riavviare engine e KIE.</li>
+</ul>
+<p>Questa procedura non è stata eseguita su una VM Rocky.</p>
 <h2 id="limiti">Limiti</h2>
 <ul>
 <li>Il backup automatico dei dati non ripristina KIE e Business Central (vedi 9.6).</li>

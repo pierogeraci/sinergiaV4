@@ -33,6 +33,39 @@ I file `assets/environment/environment.json` di **entrambe** le UI vengono
 copiati byte per byte dalla versione Rocky corrente nella nuova build.
 Sono mantenute anche chiavi aggiuntive non conosciute allo script.
 
+### Loghi per installazione (UI Documentale)
+
+I loghi della login e della testata si impostano per ogni installazione, senza
+ricompilare, e restano invariati dopo gli aggiornamenti:
+
+1. copiare le immagini (svg, png, jpg, jpeg, webp, ico) in
+   `/opt/sinergia-NOME/branding/`, cartella fuori da `release/` che gli
+   aggiornamenti creano se manca e non toccano mai;
+2. in `/opt/sinergia-NOME/release/ui/client-doc/assets/environment/environment.json`
+   impostare le chiavi:
+
+   ```json
+   "LOGO_LOGIN": "/branding/cliente-logo-login.svg",
+   "LOGO_HEADER": "/branding/cliente-logo-header.svg"
+   ```
+
+3. ricaricare la pagina (Ctrl+F5); non serve riavviare servizi.
+
+```bash
+sudo cp cliente-logo-*.svg /opt/sinergia-NOME/branding/
+sudo chown root:root /opt/sinergia-NOME/branding/*
+sudo chmod 644 /opt/sinergia-NOME/branding/*
+sudo restorecon -RF /opt/sinergia-NOME/branding
+```
+
+Senza chiavi resta il logo EUTALIA incluso nella build. Se il file indicato
+manca o il nome è sbagliato, la UI mostra il logo Sinergia
+(`assets/images/LogoSinergia.svg`) invece di un'immagine rotta. La cartella
+`branding` è servita solo per i formati immagine elencati e senza uscire dalla
+cartella. `backup.py` la salva in `state/branding` (ripristinata con
+`install.py --restore`) e salva una copia di riferimento degli
+`environment.json` in `ui-config/`.
+
 Non vengono riscritti `/etc/sinergia/NOME`, file `.env`, unità systemd,
 configurazioni proxy/firewall, porte o accessi LAN, password, chiavi JWT,
 runtime Java, database, filesystem KIE, WAR o repository Business Central.

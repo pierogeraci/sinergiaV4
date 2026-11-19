@@ -6,6 +6,7 @@ import http.client
 import http.server
 import json
 import os
+import shutil
 import socket
 import subprocess
 import tempfile
@@ -53,12 +54,20 @@ class ServeUiTest(unittest.TestCase):
         cls.sha = hashlib.sha256(cls.bundle).hexdigest()
         (vendor / "version.json").write_text(json.dumps({"editorVersion": "t", "sha256": cls.sha}))
         (root / "small.js").write_text("x")
+        branding = Path(cls.tmp.name + "-branding")
+        cls.branding = branding
+        branding.mkdir()
+        (branding / "cliente-logo.svg").write_text("<svg xmlns='http://www.w3.org/2000/svg'/>")
+        (branding / "note.txt").write_text("non servito")
+        (Path(cls.tmp.name).parent / (Path(cls.tmp.name).name + "-segreto.svg")).write_text("segreto")
+        (branding / "link.svg").symlink_to(Path(cls.tmp.name).parent / (Path(cls.tmp.name).name + "-segreto.svg"))
         cls.backend = http.server.ThreadingHTTPServer(("127.0.0.1", 0), SlowBackend)
         threading.Thread(target=cls.backend.serve_forever, daemon=True).start()
         cls.port = free_port()
         env = {**os.environ, "SINERGIA_UI_PORT": str(cls.port), "SINERGIA_UI_HOST": "127.0.0.1",
                "SINERGIA_ADMIN_API_TARGET": f"http://127.0.0.1:{cls.backend.server_port}",
-               "SINERGIA_UI_PROXY_TIMEOUT_MS": "300", "SINERGIA_UI_PUBLICATION_TIMEOUT_MS": "5000"}
+               "SINERGIA_UI_PROXY_TIMEOUT_MS": "300", "SINERGIA_UI_PUBLICATION_TIMEOUT_MS": "5000",
+               "SINERGIA_BRANDING_DIR": str(branding)}
         cls.proc = subprocess.Popen(["node", str(SCRIPT), "admin", str(root)], env=env,
                                     stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         assert "ready" in cls.proc.stdout.readline()
@@ -68,6 +77,8 @@ class ServeUiTest(unittest.TestCase):
         cls.proc.terminate()
         cls.proc.wait()
         cls.backend.shutdown()
+        shutil.rmtree(cls.branding)
+        (Path(cls.tmp.name).parent / (Path(cls.tmp.name).name + "-segreto.svg")).unlink()
         cls.tmp.cleanup()
 
     def request(self, method, path, headers=None):
@@ -107,6 +118,21 @@ class ServeUiTest(unittest.TestCase):
         self.assertEqual((r.status, json.loads(body)["status"]), (200, "PUBLISHED"))
         r, _ = self.request("POST", "/api/bpmn-process/abc/other")
         self.assertEqual(r.status, 502)
+
+    def test_branding_serves_only_images_inside_the_folder(self):
+        r, body = self.request("GET", "/branding/cliente-logo.svg")
+        self.assertEqual((r.status, r.getheader("Content-Type")), (200, "image/svg+xml"))
+        self.assertIn("sandbox", r.getheader("Content-Security-Policy"))
+        self.assertEqual(r.getheader("Cache-Control"), "no-store")
+        self.assertTrue(body.startswith(b"<svg"))
+        for path in ("/branding/assente.svg", "/branding/note.txt", "/branding/..%2fsmall.js",
+                     "/branding/..%2f" + Path(self.tmp.name).name + "-segreto.svg",
+                     "/branding/link.svg", "/branding/"):
+            r, body = self.request("GET", path)
+            self.assertEqual(r.status, 404, path)
+            self.assertNotIn(b"segreto", body)
+        r, _ = self.request("POST", "/branding/cliente-logo.svg")
+        self.assertEqual(r.status, 405)
 
 
 if __name__ == "__main__":

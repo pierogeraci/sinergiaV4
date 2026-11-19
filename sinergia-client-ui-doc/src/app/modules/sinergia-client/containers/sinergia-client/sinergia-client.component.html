@@ -14,8 +14,8 @@
 
         <!-- Logo -->
         <div class="doc-header__brand">
-          <!-- Il logo si sostituisce modificando src/assets/images/eutalia-logo.svg -->
-          <img src="assets/images/eutalia-logo.svg" class="doc-header__logo" alt="Eutalia" role="img"
+          <!-- Logo impostabile per installazione con la chiave LOGO_HEADER di assets/environment/environment.json -->
+          <img [src]="headerLogo.src" (error)="headerLogo.useFallback()" class="doc-header__logo" alt="Eutalia" role="img"
                attr.aria-label="{{'sinergia-client.header.logo-tooltip' | translate}}"
                matTooltip="{{'sinergia-client.header.logo-tooltip' | translate}}" (click)="doGotoHome()">
         </div>

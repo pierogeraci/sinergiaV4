@@ -280,6 +280,32 @@ il nome caricato deve invece essere <code>rules.MyRule</code>.</p>
 <p>Un <code>Item</code> espone, fra gli altri, <code>getId()</code>, <code>getTitle()</code>, <code>getEntityName()</code>,
 <code>getCollectionName()</code>, <code>getTenantId()</code>, <code>getCurrentUserInfo()</code>, <code>getData()</code>,
 <code>getPropertyValue(name)</code>, <code>getWorkflowInstanceId()</code> e <code>getWorkflowTaskId()</code>.</p>
+<p>Identificativi dell'item, già convertiti in stringa esadecimale (da preferire
+quando l'id va salvato su un altro item o confrontato con una stringa):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Metodo</th>
+<th>Contenuto</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>getSinergiaEntityModelIdHex()</code></td>
+<td>id della definizione di entità dell'item; <code>null</code> se assente</td>
+</tr>
+<tr>
+<td><code>getSinergiaParentIdHex()</code></td>
+<td>padre diretto nella gerarchia a cartelle; <code>null</code> alla radice</td>
+</tr>
+<tr>
+<td><code>getSinergiaAncestorsHex()</code></td>
+<td>antenati dalla radice al padre diretto; lista vuota alla radice, mai <code>null</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Le versioni senza <code>Hex</code> (<code>getSinergiaEntityModelId()</code>, <code>getSinergiaParentId()</code>,
+<code>getSinergiaAncestors()</code>) restituiscono <code>ObjectId</code>.</p>
 <h2 id="3-regole-di-correttezza">3. Regole di correttezza</h2>
 <h3 id="tenant-e-contesto">Tenant e contesto</h3>
 <p>Letture, scritture, ricerche e workflow operano nel tenant dell'item o in quello
@@ -586,6 +612,18 @@ codificare nella regola valori che l'amministratore può cambiare.</p>
 <tr>
 <td><code>entityName</code></td>
 <td>nome tecnico</td>
+</tr>
+<tr>
+<td><code>sinergiaEntityModelId</code></td>
+<td>id della definizione restituita, in esadecimale (stesso valore di <code>getSinergiaEntityModelIdHex()</code> sugli item creati con questa versione)</td>
+</tr>
+<tr>
+<td><code>baseEntityId</code></td>
+<td>id del tipo base da cui l'entità eredita, in esadecimale; <code>null</code> se l'entità non ha un tipo base</td>
+</tr>
+<tr>
+<td><code>baseEntityName</code></td>
+<td>nome tecnico del tipo base; <code>null</code> se l'entità non ha un tipo base o se la definizione del tipo base non esiste più</td>
 </tr>
 <tr>
 <td><code>labelSingle</code>, <code>labelMulti</code></td>

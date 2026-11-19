@@ -59,7 +59,33 @@ function immutableVersion(file, query) {
 }
 const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css',
   '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg', '.webp': 'image/webp',
   '.woff': 'font/woff', '.woff2': 'font/woff2', '.ico': 'image/x-icon', '.map': 'application/json' };
+// Loghi per installazione (chiavi LOGO_* di environment.json): cartella del server fuori da
+// release/, che gli aggiornamenti non toccano. Su Rocky: /opt/sinergia-NOME/branding.
+const brandingRoot = path.resolve(process.env.SINERGIA_BRANDING_DIR || path.join(__dirname, '../../branding'));
+const brandingTypes = new Set(['.svg', '.png', '.jpg', '.jpeg', '.webp', '.ico']);
+function brandingFile(relative) {
+  if (!relative || !brandingTypes.has(path.extname(relative).toLowerCase())) return null;
+  try {
+    // realpath: nemmeno un link nella cartella puo' portare fuori da essa.
+    const base = fs.realpathSync(brandingRoot);
+    const file = fs.realpathSync(path.resolve(base, relative));
+    return file.startsWith(base + path.sep) && fs.statSync(file).isFile() ? file : null;
+  } catch { return null; }
+}
+function serveBranding(req, res, pathname) {
+  const file = brandingFile(pathname.slice('/branding/'.length));
+  let stat;
+  try { stat = file && fs.statSync(file); } catch { stat = null; }
+  if (!stat) { res.writeHead(404, { 'Cache-Control': 'no-store' }).end(); return; }
+  res.writeHead(200, { 'Content-Type': mime[path.extname(file).toLowerCase()], 'Content-Length': stat.size,
+    'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff',
+    // Un SVG aperto direttamente non deve poter eseguire script nell'origine dell'applicazione.
+    'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox" });
+  if (req.method === 'HEAD') res.end();
+  else fs.createReadStream(file).on('error', () => res.destroy()).pipe(res);
+}
 http.createServer((req, res) => {
   let pathname;
   try { pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname); }
@@ -94,6 +120,7 @@ http.createServer((req, res) => {
     return;
   }
   if (!['GET', 'HEAD'].includes(req.method)) { res.writeHead(405).end(); return; }
+  if (!mountedAdmin && pathname.startsWith('/branding/')) { serveBranding(req, res, pathname); return; }
   const staticRoot = mountedAdmin ? adminRoot : root;
   if (mountedAdmin && !fs.existsSync(path.join(staticRoot, 'index.html'))) {
     res.writeHead(503, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Admin UI non ancora disponibile');

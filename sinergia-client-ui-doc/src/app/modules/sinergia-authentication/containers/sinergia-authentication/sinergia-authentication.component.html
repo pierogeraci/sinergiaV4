@@ -3,8 +3,8 @@
   <!-- Lato SX: marchio e testo -->
   <aside class="doc-login__brand">
     <div class="doc-login__brand-in">
-      <!-- Il logo si sostituisce modificando il file src/assets/images/eutalia-logo.svg -->
-      <img class="doc-login__logo" src="assets/images/eutalia-logo.svg" alt="Eutalia">
+      <!-- Logo impostabile per installazione con la chiave LOGO_LOGIN di assets/environment/environment.json -->
+      <img class="doc-login__logo" [src]="logo.src" (error)="logo.useFallback()" alt="Eutalia">
       <div class="doc-login__brand-text">
         <h2>{{ 'sinergia-authentication.doc.brand.title' | translate }}</h2>
         <p class="doc-login__lead">{{ 'sinergia-authentication.doc.brand.subtitle' | translate }}</p>
