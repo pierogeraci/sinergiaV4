@@ -153,3 +153,4 @@
 - [Ripubblicazione BPMN](bpmn-republish-same-container.md) — stesso numero e container, niente istanza di prova; credenziali KIE reali in Mongo, non nello yaml.
 - [Copia entità per collaudo e2e](e2e-entity-copy-relations.md) — clone solo Mongo insufficiente: servono collezioni relazionali, cleanup + DELETE sync, restart engine senza waitForPort.
 - [Loghi per installazione](branding-logos-per-instance.md) — /opt/sinergia-NOME/branding + chiavi LOGO_* in environment.json; release/ui è sostituita dagli aggiornamenti.
+- [Ricostruzione runtime Replit](replit-rebuild-after-recreation.md) — cache runtime, npm firewall, utente KIE da Mongo, standalone/data: ordine per rimettere in piedi tutto dopo ricreazione.

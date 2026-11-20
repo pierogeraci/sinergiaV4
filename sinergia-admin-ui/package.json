@@ -49,6 +49,9 @@
     "typescript": "~5.7.2"
   },
   "overrides": {
-    "tar": "^7.4.3"
+    "tar": "^7.4.3",
+    "shell-quote": "file:/home/runner/workspace/sinergia-infra/linux/cache/vendor-npm/shell-quote-1.10.0.tgz",
+    "piscina": "file:/home/runner/workspace/sinergia-infra/linux/cache/vendor-npm/piscina-4.8.0.tgz",
+    "vite": "file:/home/runner/workspace/sinergia-infra/linux/cache/vendor-npm/vite-6.4.2.tgz"
   }
 }
