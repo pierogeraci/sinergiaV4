@@ -640,6 +640,7 @@ public class SinergiaSDKService implements SinergiaSDKUseCase {
         }
 
         SearchResults<ItemDocument> searchResults = mongoDbOutputPort.search(criteria, tenantId, collectionName, ItemDocument.class);
+        Map<String, Optional<SinergiaEntity>> currentEntityCache = new HashMap<>();
 
         for (ItemDocument item : searchResults.getItems()) {
 
@@ -656,8 +657,18 @@ public class SinergiaSDKService implements SinergiaSDKUseCase {
                 response.add(mapped);
                 continue;
             }
-            SinergiaPolicy zoonPolicy = zoonPolicyUseCase.findByIdAndEntityId(zoonNode.getPolicyId(), item.getSinergiaEntityModelId(), tenantId);
-            List<SinergiaAce> aceListFromPolicyList = zoonPolicyUseCase.getAceListFromPolicyList(List.of(zoonPolicy), currentUserInfo, tenantId);
+            // L'id modello salvato sull'item è quello della versione con cui è nato: dopo un
+            // versionamento può essere chiusa e la policy non risulta più collegata a lei. La policy
+            // del nodo va risolta sull'entità corrente (come nella ricerca della lista); se non
+            // risolvibile l'item resta escluso, senza far fallire l'intera ricerca.
+            Optional<SinergiaPolicy> zoonPolicy = resolveCurrentEntity(item, collectionName, tenantId, currentEntityCache)
+                    .flatMap(entity -> findNodePolicy(entity, zoonNode));
+            if (zoonPolicy.isEmpty()) {
+                log.warn("Ricerca SDK: item {} in {} escluso, policy del nodo (id {}, nome {}) non risolvibile sull'entità corrente",
+                        item.getId(), collectionName, zoonNode.getPolicyId(), zoonNode.getPolicyName());
+                continue;
+            }
+            List<SinergiaAce> aceListFromPolicyList = zoonPolicyUseCase.getAceListFromPolicyList(List.of(zoonPolicy.get()), currentUserInfo, tenantId);
             if (!aceListFromPolicyList.isEmpty()) {
                 Item mapped = itemDocumentMapper.outputObj2DomainObj(item);
                 populateJcrUUID(mapped, item.getId());
@@ -666,6 +677,44 @@ public class SinergiaSDKService implements SinergiaSDKUseCase {
         }
 
         return response;
+    }
+
+    /**
+     * Entità corrente (ultima versione pubblicata) dell'item, risolta per nome: prima
+     * {@code data.entityName}, poi il nome della collection senza il suffisso {@code Instances}.
+     */
+    private Optional<SinergiaEntity> resolveCurrentEntity(ItemDocument item, String collectionName, String tenantId,
+            Map<String, Optional<SinergiaEntity>> cache) {
+        Object nameValue = item.getData() != null ? item.getData().get(PROPERTY_ENTITY_NAME) : null;
+        String entityName = nameValue instanceof String s && !s.isBlank() ? s : null;
+        if (entityName == null && collectionName != null && collectionName.endsWith("Instances")) {
+            entityName = collectionName.substring(0, collectionName.length() - "Instances".length());
+        }
+        if (entityName == null || entityName.isBlank()) {
+            return Optional.empty();
+        }
+        return cache.computeIfAbsent(entityName, name -> {
+            try {
+                return Optional.ofNullable(sinergiaEntityUseCase.findByNameLastVersion(name, tenantId));
+            } catch (RuntimeException e) {
+                log.warn("Ricerca SDK: entità corrente '{}' non risolvibile: {}", name, e.getMessage());
+                return Optional.empty();
+            }
+        });
+    }
+
+    /** Policy del nodo nell'entità corrente: per id, poi per nome (gli id possono cambiare col versionamento). */
+    private static Optional<SinergiaPolicy> findNodePolicy(SinergiaEntity entity, SinergiaNodeDocument node) {
+        List<SinergiaPolicy> policies = entity.getPolicies() != null ? entity.getPolicies() : List.of();
+        Optional<SinergiaPolicy> byId = policies.stream()
+                .filter(policy -> node.getPolicyId().equals(policy.getId()))
+                .findFirst();
+        if (byId.isPresent() || node.getPolicyName() == null || node.getPolicyName().isBlank()) {
+            return byId;
+        }
+        return policies.stream()
+                .filter(policy -> node.getPolicyName().equals(policy.getName()))
+                .findFirst();
     }
 
 }

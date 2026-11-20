@@ -27,3 +27,9 @@ console su un item integro, e l'errore rischiava di degradare il resto della sch
   rotta non deve far fallire l'intera risposta).
 - Lato Angular, le chiamate dei pannelli accessori vanno sottoscritte con callback di errore che
   degradano a stato vuoto: la scheda item deve restare utilizzabile.
+
+**Anche la ricerca delle regole (SDK search):** la policy del nodo di ogni item va risolta
+sull'entità corrente (per nome: data.entityName, poi collection) — per id, poi per policyName del
+nodo. `findByIdAndEntityId` con l'id modello storico lancia "Policy2Entity relation not found"
+appena la versione è chiusa e interrompe l'intera regola (es. numerazione protocollo su Rocky).
+Item non risolvibile → escluso con warn, mai eccezione per tutta la ricerca.
