@@ -8,7 +8,8 @@ from release_content import sql_graph, validate_business_central
 
 release, repo = map(Path, sys.argv[1:])
 services = ["log-manager", "communicator", "sinergia-user-manager", "sinergia-configurator",
-            "sinergia-entity", "sinergia-client", "sinergia-core", "sinergia-api", "sinergia-engine"]
+            "sinergia-entity", "sinergia-client", "sinergia-core", "sinergia-api", "sinergia-client-api",
+            "sinergia-engine"]
 for service in services:
     with zipfile.ZipFile(release / "jars" / (service + ".jar")) as jar:
         if b"Main-Class:" not in jar.read("META-INF/MANIFEST.MF"):

@@ -12,11 +12,16 @@ import urllib.request
 from common import SERVICES, installed, load, pg, port, require_root, run, unit_name
 
 
+def installer(service):
+    """Script che aggiunge un servizio opzionale a un'istanza creata prima della sua introduzione."""
+    return "install-client-api.py" if service == "sinergia-client-api" else "install-client-doc.py"
+
+
 def doctor(root, c):
     bad = False
     for service, base in SERVICES.items():
         if not installed(c, service):
-            print(f"{service}: non installato (eseguire bin/install-client-doc.py)")
+            print(f"{service}: non installato (eseguire bin/{installer(service)})")
             continue
         active = subprocess.run(["systemctl", "is-active", "--quiet", unit_name(c, service)]).returncode == 0
         try:
@@ -66,7 +71,7 @@ def main():
     root, conf, c = load(args.instance)
     selected = [s for s in SERVICES if installed(c, s)] if args.service == "all" else [args.service]
     if not installed(c, selected[0]):
-        p.error(f"{selected[0]} non e installato su questa istanza: eseguire bin/install-client-doc.py")
+        p.error(f"{selected[0]} non e installato su questa istanza: eseguire bin/{installer(selected[0])}")
     if args.action == "doctor":
         return doctor(root, c)
     if args.action in ("start", "restart") and not (conf / "READY").exists():

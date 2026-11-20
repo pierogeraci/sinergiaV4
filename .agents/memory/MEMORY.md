@@ -156,3 +156,4 @@
 - [Loghi per installazione](branding-logos-per-instance.md) — /opt/sinergia-NOME/branding + chiavi LOGO_* in environment.json; release/ui è sostituita dagli aggiornamenti.
 - [Ricostruzione runtime Replit](replit-rebuild-after-recreation.md) — cache runtime, npm firewall, utente KIE da Mongo, standalone/data: ordine per rimettere in piedi tutto dopo ricreazione.
 - [Eliminazione entità con istanze](entity-delete-cascade-instances.md) — flag deleteInstances, 409 senza conferma; non collaudare DELETE su entità reali.
+- [Client API acquisizione documenti](client-api-intake.md) — microservizio nuovo, Salva standard, file verificato; upload restituisce chiave "Id" non "id".

@@ -36,7 +36,7 @@ build() {
    "${MVN[@]}" clean "$goal" -Dmaven.test.skip=true)
 }
 build sinergia-utils "$JAVA11" install
-services=(log-manager communicator sinergia-user-manager sinergia-configurator sinergia-entity sinergia-client sinergia-client-doc sinergia-core sinergia-api sinergia-engine)
+services=(log-manager communicator sinergia-user-manager sinergia-configurator sinergia-entity sinergia-client sinergia-client-doc sinergia-core sinergia-api sinergia-client-api sinergia-engine)
 for service in "${services[@]}"; do
   java="$JAVA11"; [[ "$service" != sinergia-engine ]] || java="$JAVA24"
   build "$service" "$java"
@@ -56,6 +56,7 @@ mkdir -p "$release"/{bin,jars,ui,runtime,sql,maven}
 cp "$HERE/"*.py "$HERE/"*.sh "$HERE/"*.js "$release/bin/"
 cp "$CACHE/"{jdk11.tar.gz,jdk24.tar.gz,wildfly.tar.gz,kie-server.war,business-central.war,runtime-lock.json} "$release/runtime/"
 cp "$ROOT/sinergia-infra/scripts/serve-ui.js" "$release/bin/"
+cp "$ROOT/sinergia-client-api/scripts/integration-keys.py" "$release/bin/client-api-integration-keys.py"
 cp "$ROOT/sinergia-infra/scripts/provision-sinergia-kie.js" "$release/bin/"
 cp "$ROOT/sinergia-infra/db/mongodb/init-sinergia-engine.js" "$release/bin/"
 for service in "${services[@]}" sinergia-utils; do

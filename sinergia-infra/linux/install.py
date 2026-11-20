@@ -70,6 +70,8 @@ def environment(c, root, conf):
         "LOCAL_JWT_PUBLIC_KEY_PATH": conf / "public.pem",
         "INTERNAL_API_KEY": c["internal_key"],
         "API_INTEGRATIONS_REGISTRY_PATH": root / "data/api-integrations.json",
+        # Registro separato: le chiavi di sinergia-client-api non aprono sinergia-api e viceversa.
+        "CLIENT_API_INTEGRATIONS_REGISTRY_PATH": root / "data/client-api-integrations.json",
         "API_INTEGRATIONS_PRIVATE_KEY_PATH": conf / "private_pkcs8.pem",
         "KIE_SERVER_HOST": "http://127.0.0.1", "KIE_SERVER_PORT": p["kie"],
         "KIE_SERVER_USER": "sinergia", "KIE_SERVER_PASSWORD": c["kie_password"],

@@ -82,9 +82,12 @@ def main():
         if not (package / f"ui/{kind}/assets/ico/sinergia-icon.ico").is_file():
             raise RuntimeError("Favicon Sinergia assente: " + kind)
     for name in ("update-code.py", "repair-code-update.py", "backup-databases-for-comparison.py",
-                 "install-client-doc.py"):
+                 "install-client-doc.py", "install-client-api.py"):
         shutil.copy2(HERE / name, package / "bin" / name)
     shutil.copy2(ROOT / "sinergia-infra/scripts/serve-ui.js", package / "bin/serve-ui.js")
+    # Emissione delle chiavi di sinergia-client-api sul server (registro distinto da sinergia-api).
+    shutil.copy2(ROOT / "sinergia-client-api/scripts/integration-keys.py",
+                 package / "bin/client-api-integration-keys.py")
     shutil.copy2(ROOT / "scripts/test-search-results-widget.sql",
                  package / "checks/test-search-results-widget.sql")
     guide = ROOT / "sinergia-wiki/aggiornamento-codice-rocky.md"

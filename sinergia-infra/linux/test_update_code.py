@@ -323,9 +323,11 @@ class CodeUpdateTests(unittest.TestCase):
 
 class OptionalServicesTests(unittest.TestCase):
     def test_documentale_is_optional_and_skipped_when_unit_missing(self):
-        self.assertEqual(set(updater.OPTIONAL_SERVICES), {"sinergia-client-doc", "client-doc-ui"})
+        self.assertEqual(set(updater.OPTIONAL_SERVICES),
+                         {"sinergia-client-doc", "client-doc-ui", "sinergia-client-api"})
         with patch.object(updater.Path, "is_file", return_value=False):
             self.assertFalse(updater.installed("test", "client-doc-ui"))
+            self.assertFalse(updater.installed("test", "sinergia-client-api"))
             self.assertTrue(updater.installed("test", "sinergia-client"))
         with patch.object(updater.Path, "is_file", return_value=True):
             self.assertTrue(updater.installed("test", "sinergia-client-doc"))

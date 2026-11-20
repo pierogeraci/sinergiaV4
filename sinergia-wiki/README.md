@@ -33,6 +33,9 @@ I Markdown sono la fonte unica: rigenerare gli HTML con la
 
 * [Autenticazione dell’API esterna](api-esterna-autenticazione.md) — JWT locale,
   tenant/profili e contratto di login.
+* [API acquisizione documenti](api-acquisizione-documenti.md) — servizio
+  sinergia-client-api: creazione del documento con avvio del workflow, file
+  verificato per dimensione e impronta, chiavi e codici di errore.
 * [Integrazioni e HL7](api-esterna-integrazioni-hl7.md) — API key, permessi,
   revoca/rotazione, validazione e ACK; listener MLLP legacy disabilitato.
 

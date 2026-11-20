@@ -100,6 +100,16 @@ public class BeanConfig {
         return new ActionService(codeEngineOutPort, mongoDbOutputPort, itemDocumentMapper, ruleUseCase, actionUseCase, sinergiaEntityUseCase, zoonPolicyUseCase, itemSaveUseCase, itemDeleteUseCase, itemWorkflowStartService);
     }
 
+    /** Acquisizione da sistemi esterni (sinergia-client-api) tramite la pipeline standard di Salva. */
+    @Bean
+    it.csa.sinergia.engine.domain.service.ExternalIntakeService externalIntakeService(
+            SinergiaEntityUseCase sinergiaEntityUseCase, ItemUseCase itemUseCase, ActionUseCase actionUseCase,
+            MongoDbOutputPort<ItemDocument> mongoDbOutputPort, FileUseCase fileUseCase,
+            it.csa.sinergia.engine.application.outputport.MongoDbFileManagementOutputPort<?> fileManagementOutputPort) {
+        return new it.csa.sinergia.engine.domain.service.ExternalIntakeService(sinergiaEntityUseCase, itemUseCase,
+                actionUseCase, mongoDbOutputPort, fileUseCase, fileManagementOutputPort);
+    }
+
     @Bean
     ItemWorkflowStartService itemWorkflowStartService(SinergiaWorkflowUseCase workflowUseCase,
             MongoDbOutputPort<ItemDocument> mongoDbOutputPort, ItemDocumentMapper itemDocumentMapper) {

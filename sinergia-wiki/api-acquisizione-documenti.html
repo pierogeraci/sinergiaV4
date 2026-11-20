@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="generator" content="Sinergia — generazione documentale da Markdown">
+<title>API acquisizione documenti (sinergia-client-api) · Wiki Sinergia</title>
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light;--ink:#20344a;--accent:#24618b;--line:#dce5ec}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;background:#f3f6f9;color:var(--ink);font:16px/1.7 system-ui,sans-serif}
+a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:3px}
+a:focus-visible,summary:focus-visible{outline:3px solid #267ba8;outline-offset:4px}
+.skip{position:absolute;left:12px;top:-70px;background:white;padding:8px}.skip:focus{top:8px}
+header{background:#17364f;color:white;padding:22px 32px}header a{color:white}
+.brand{font-size:22px;font-weight:700;text-decoration:none}
+.edition{font-size:13px;opacity:.85;margin-left:16px}
+.layout{display:grid;grid-template-columns:280px minmax(0,1fr);max-width:1500px;margin:auto}
+aside{padding:28px 22px;border-right:1px solid var(--line)}
+aside details{position:sticky;top:24px}aside summary{cursor:pointer;font-weight:700}
+aside ul{padding:0;list-style:none;margin:12px 0}aside a{display:block;padding:7px 10px;
+line-height:1.4;font-size:14px;text-decoration:none;border-radius:5px}
+aside a[aria-current=page]{background:#e0ebf4;font-weight:700}
+main{min-width:0;background:white;margin:24px;padding:36px 44px;border-radius:8px}
+.format{font-size:13px;border-bottom:1px solid var(--line);padding-bottom:14px;color:#526a7d}
+.toc{background:#f3f7fb;padding:18px 24px;border-radius:6px;margin:24px 0}
+.toc summary{font-weight:700;cursor:pointer}.toc ul{margin:8px 0;padding-left:20px}
+h1{font-size:34px;line-height:1.25;margin:28px 0}h2{font-size:25px;line-height:1.4;
+margin-top:42px;border-top:1px solid var(--line);padding-top:24px}
+h3{font-size:20px;margin-top:30px}h4{font-size:17px}
+img{max-width:100%;height:auto}p,li,td,th{overflow-wrap:anywhere}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:20px 0}
+th,td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+th{background:#edf3f8}tr:nth-child(even){background:#fafcfe}
+.table-wrap{overflow-x:auto;margin:20px 0}.table-wrap table{margin:0;min-width:540px}
+code{font: .9em ui-monospace,Consolas,monospace;background:#edf2f6;padding:2px 5px}
+pre{background:#172c40;color:#eef4fa;padding:20px;border-radius:6px;overflow:auto;
+font-size:13px;line-height:1.6}pre code{background:none;padding:0;font-size:inherit}
+blockquote{border-left:4px solid var(--accent);margin:24px 0;padding:4px 20px;background:#f3f7fb}
+.diagram-source{font-size:13px;color:#526a7d;margin-bottom:-12px}
+footer{font-size:13px;color:#526a7d;border-top:1px solid var(--line);padding-top:20px;margin-top:40px}
+@media(max-width:850px){.layout{display:block}aside{border-right:0;border-bottom:1px solid var(--line)}
+aside details{position:static}main{margin:0;padding:24px}header{padding:18px 24px}
+.edition{display:block;margin:4px 0 0}h1{font-size:28px}.toc{padding:14px}}
+@media print{header,aside,.format,.toc,.skip{display:none}.layout{display:block}
+body,main{background:white;margin:0;padding:0}a{color:inherit}h2,h3{break-after:avoid}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f3f3;color:black}
+tr,img{break-inside:avoid}.table-wrap{overflow:visible}.table-wrap table{min-width:0}}
+</style>
+</head>
+<body>
+<a class="skip" href="#document-content">Salta al contenuto</a>
+<header><a class="brand" href="index.html">Sinergia · documentazione</a>
+<span class="edition">Edizione HTML · disponibile offline</span></header>
+<div class="layout">
+<aside><details open><summary>Capitoli e manuali</summary><nav aria-label="Documentazione"><ul><li><a href="index.html">Documentazione Sinergia</a></li>
+<li><a href="aggiornamento-codice-rocky.html">Aggiornamento dei servizi e delle interfacce Sinergia su Rocky</a></li>
+<li><a href="aggiornamento-rocky-build-e-schema.html">Aggiornamento di Sinergia su Rocky: build, schema e persistenza KIE</a></li>
+<li><a href="analisi-bpmn-integrazione-sinergia.html">Analisi: elementi BPMN dell&#x27;editor e integrazione con Sinergia</a></li>
+<li><a href="api-acquisizione-documenti.html" aria-current="page">API acquisizione documenti (sinergia-client-api)</a></li>
+<li><a href="api-esterna-autenticazione.html">API esterna: autenticazione locale</a></li>
+<li><a href="api-esterna-guida.html">Manuale dei servizi REST Sinergia</a></li>
+<li><a href="api-esterna-integrazioni-hl7.html">Credenziali di integrazione e HL7</a></li>
+<li><a href="api-esterna-limiti.html">Limiti ed errori dell&#x27;API esterna</a></li>
+<li><a href="api-esterna-percorso-operativo.html">Percorso operativo di integrazione esterna</a></li>
+<li><a href="architettura.html">Panoramica e architettura</a></li>
+<li><a href="backup-db-rocky-per-confronto.html">Backup MongoDB e PostgreSQL Rocky per il confronto con Replit</a></li>
+<li><a href="backup-replit-riavvio.html">Backup dei database Replit per il prossimo riavvio</a></li>
+<li><a href="cambio-tipo-base-entita.html">Cambio del tipo base di un’entità esistente</a></li>
+<li><a href="cataloghi-applicazioni-engine.html">Cataloghi e applicazioni sul nuovo engine</a></li>
+<li><a href="centralizzazione-log-rocky.html">Centralizzazione dei log su Rocky Linux</a></li>
+<li><a href="collaudo-diagramma-workflow-client.html">Collaudo end-to-end del diagramma workflow nel Client</a></li>
+<li><a href="collaudo-ricerca-filtri-documentale.html">Collaudo dei filtri data, TAG e ASSET nel Documentale</a></li>
+<li><a href="collaudo-ripristino-replit-rocky.html">Procedura di collaudo del trasferimento Replit → Rocky</a></li>
+<li><a href="componenti.html">Componenti e flussi</a></li>
+<li><a href="controllo-endpoint-migrazione.html">Controllo degli endpoint prima di trasferire i database</a></li>
+<li><a href="design-system-eutalia.html">Design system Eutalia Documentale</a></li>
+<li><a href="esportazione-db-rocky-verso-replit.html">Esportare MongoDB e PostgreSQL da Rocky verso Replit</a></li>
+<li><a href="eventi.html">Eventi e integrazioni</a></li>
+<li><a href="file-gridfs.html">File binari e GridFS</a></li>
+<li><a href="gitops.html">GitOps e gestione dei rilasci</a></li>
+<li><a href="identita-notifiche.html">Notifiche: identità del destinatario e collaudo</a></li>
+<li><a href="importazione-rocky-replit.html">Importazione dei dati Rocky nel runtime Replit</a></li>
+<li><a href="installazione-ambienti.html">Installazione e gestione degli ambienti</a></li>
+<li><a href="installazione-rocky-linux.html">Installazione Sinergia su Rocky Linux 10.1</a></li>
+<li><a href="manuale-admin-sinergia.html">Manuale completo Admin Sinergia</a></li>
+<li><a href="manuale-api-esterna-sinergia.html">Manuale API esterna Sinergia / CSA</a></li>
+<li><a href="manuale-notifiche.html">Manuale delle notifiche Sinergia</a></li>
+<li><a href="manuale-regole.html">Manuale delle regole Java</a></li>
+<li><a href="manuale-servizi-rest.html">Manuale dei servizi REST Sinergia</a></li>
+<li><a href="manuale-sinergiadk.html">Manuale completo di SinergiaSDK</a></li>
+<li><a href="manuale-workflow-sinergia.html">Creare e utilizzare un workflow</a></li>
+<li><a href="modello-entita.html">Modello delle entità</a></li>
+<li><a href="modello-runtime.html">Istanze, gerarchie e versioni</a></li>
+<li><a href="persistenza-kie.html">Persistenza delle istanze KIE (Replit)</a></li>
+<li><a href="persistenza.html">Persistenza e ricerca</a></li>
+<li><a href="prova-compatibilita-editor-bpmn.html">Prova di compatibilità dell&#x27;editor BPMN (Fase 0)</a></li>
+<li><a href="recupero-build-rocky-20261108.html">Recupero delle funzionalità della build Rocky dell&#x27;8 novembre 2026</a></li>
+<li><a href="regole-progetto-rest-sinergiasdk.html">Regole REST di Progetto con SinergiaSDK</a></li>
+<li><a href="riferimenti-ricerca-filtri.html">Ricerca dei record collegabili (weakreference)</a></li>
+<li><a href="riparazione-permessi-aggiornamento-rocky.html">Riparazione dei permessi dopo l&#x27;aggiornamento del codice</a></li>
+<li><a href="ripristino-db-replit-rocky.html">Ripristino dei database Replit su Rocky</a></li>
+<li><a href="sicurezza-identita.html">Identità e sicurezza</a></li>
+<li><a href="sincronizzazione-eliminazione-entita.html">Eliminazione delle entità dal catalogo Client</a></li>
+<li><a href="storico-attivita.html">Storico delle attività</a></li>
+<li><a href="sviluppo-test.html">Sviluppo e test</a></li>
+<li><a href="test-di-regressione-11102026.html">Test di regressione — 11102026</a></li>
+<li><a href="valori-disponibili-client.html">Valori disponibili nelle tendine Client</a></li>
+<li><a href="verifica-installazione-rocky.html">Verifica e accesso all&#x27;installazione Rocky Linux</a></li>
+<li><a href="workflow-stato-e-avanzamento.html">Stato e avanzamento del workflow nel Client</a></li>
+<li><a href="workflow.html">Workflow: servizi e configurazione</a></li></ul></nav></details></aside>
+<main id="document-content">
+<p class="format">Stesso contenuto della <a href="api-acquisizione-documenti.md">versione Markdown</a>.
+HTML generato: aggiornare il Markdown e rigenerare entrambi i formati prima di pubblicare.</p>
+<details class="toc"><summary>In questa pagina</summary><ul><li><a href="#1-creare-un-documento">1. Creare un documento</a></li>
+<li><a href="#2-aggiungere-il-file-al-documento">2. Aggiungere il file al documento</a></li>
+<li><a href="#3-codici-di-errore">3. Codici di errore</a></li>
+<li><a href="#4-chiavi-di-integrazione-operatore">4. Chiavi di integrazione (operatore)</a></li>
+<li><a href="#5-installazione">5. Installazione</a></li>
+<li><a href="#limiti-noti">Limiti noti</a></li></ul></details>
+<article><h1 id="api-acquisizione-documenti-sinergia-client-api">API acquisizione documenti (sinergia-client-api)</h1>
+<p>Servizio REST dedicato ai sistemi esterni che depositano documenti in Sinergia.
+È un microservizio distinto da sinergia-api: chiavi, registro e permessi sono
+separati, e una chiave di uno dei due servizi non apre l'altro.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Voce</th>
+<th>Valore</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Servizio</td>
+<td><code>sinergia-client-api</code> 1.0.0</td>
+</tr>
+<tr>
+<td>Porta predefinita</td>
+<td>8091, solo <code>127.0.0.1</code></td>
+</tr>
+<tr>
+<td>Context path</td>
+<td><code>/sinergia-client-api</code></td>
+</tr>
+<tr>
+<td>Operazioni</td>
+<td><code>POST /v1/documents/</code> (crea), <code>POST /v1/documents/file/</code> (aggiunge il file)</td>
+</tr>
+<tr>
+<td>Autenticazione</td>
+<td>header <code>X-API-Key</code>, una sola chiave per richiesta</td>
+</tr>
+<tr>
+<td>Formato risposte</td>
+<td><code>{"message": CODICE, "data": {...}}</code> con <code>Cache-Control: no-store</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Gli esempi usano valori fittizi. <code>BASE_URL</code> comprende il context path ma non lo
+slash finale. L'esposizione verso la rete (TLS, proxy, firewall) è a carico
+dell'installazione: il servizio ascolta solo sull'interfaccia locale.</p>
+<pre><code class="language-sh">BASE_URL='https://documenti.example.invalid/sinergia-client-api'
+API_KEY="$(cat /percorso/protetto/chiave.txt)"
+</code></pre>
+<h2 id="1-creare-un-documento">1. Creare un documento</h2>
+<p><code>POST /v1/documents/</code> con corpo JSON (<code>Content-Type: application/json</code>, massimo 256 KiB).</p>
+<ul>
+<li>Le chiavi devono coincidere <strong>esattamente</strong> con i nomi delle proprietà
+  dell'entità <code>document</code> (maiuscole comprese). Ogni altra chiave è scartata ed
+  elencata in <code>discardedKeys</code>; anche i campi di sistema (<code>_id</code>, <code>itemId</code>,
+  <code>creationUser</code>, …) sono scartati.</li>
+<li><code>id_documento</code> è obbligatorio ed è l'identificativo del sistema di origine.
+  Se esiste già un documento con lo stesso valore la richiesta è respinta con
+  409 <code>ITEM_ALREADY_EXISTS</code> e <code>data.itemIds</code>; nulla viene modificato.</li>
+<li>I valori devono essere scalari (testo, numero, booleano o null). Oggetti e
+  liste producono 400 <code>INVALID_FIELD_VALUES</code>.</li>
+<li>Il salvataggio passa dall'azione Salva dell'entità con i permessi del
+  profilo di servizio, come se l'operatore usasse il Client: validazioni,
+  campi scrivibili, creabilità e regola di salvataggio restano in vigore.</li>
+<li>Dopo il salvataggio viene avviato il workflow predefinito dell'entità.</li>
+</ul>
+<pre><code class="language-sh">curl --request POST "$BASE_URL/v1/documents/" \
+  --header "X-API-Key: $API_KEY" \
+  --header 'Content-Type: application/json' \
+  --data-binary '{
+    "id_documento": "ORIG-2026-000123",
+    "nome_file": "referto.pdf",
+    "mime_type": "application/pdf",
+    "dimensione_byte": "48213",
+    "hash": "9f2c…64 caratteri esadecimali…",
+    "hash_algoritmo": "SHA-256"
+  }'
+</code></pre>
+<p>Esiti di successo (HTTP 201):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th><code>message</code></th>
+<th>Significato</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CREATED</code></td>
+<td>Documento salvato e workflow avviato (<code>data.workflow.started = true</code>, con <code>processInstanceId</code>, stato e nodo)</td>
+</tr>
+<tr>
+<td><code>CREATED_WITHOUT_WORKFLOW</code></td>
+<td>Documento salvato ma workflow <strong>non</strong> avviato: <code>data.workflow.started = false</code> e <code>data.workflow.error</code>. Il documento resta e non va ricreato</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>data</code> contiene anche <code>itemId</code> (identificativo Sinergia), <code>keyValue</code> e <code>discardedKeys</code>.</p>
+<p>Se la risposta va persa (timeout 504 <code>ENGINE_TIMEOUT</code>), ripetere la stessa
+richiesta: un documento già creato risponde 409 <code>ITEM_ALREADY_EXISTS</code> con il
+suo <code>itemId</code>, quindi la ripetizione non genera duplicati.</p>
+<h2 id="2-aggiungere-il-file-al-documento">2. Aggiungere il file al documento</h2>
+<p><code>POST /v1/documents/file/</code> in <code>multipart/form-data</code> con due parti:</p>
+<ul>
+<li><code>id_documento</code> (testo): identificativo usato alla creazione;</li>
+<li><code>file</code>: un solo file, non vuoto, al massimo 20 MiB.</li>
+</ul>
+<p>Il file viene accettato solo se corrisponde ai valori registrati sul documento:</p>
+<ul>
+<li>lunghezza in byte uguale a <code>dimensione_byte</code>;</li>
+<li>impronta uguale a <code>hash</code>, calcolata con <code>hash_algoritmo</code>. Algoritmi ammessi:
+  MD5, SHA-1, SHA-256, SHA-384, SHA-512 (sono accettate grafie come <code>sha256</code>).
+  L'impronta può essere esadecimale o Base64.</li>
+</ul>
+<p>Se uno dei tre valori manca o non è valido il file è respinto (422): la verifica
+non viene mai saltata. Il file è aggiunto al contenuto <code>AssetDocument</code> del
+documento; il nome del file diventa il titolo della riga.</p>
+<pre><code class="language-sh">curl --request POST "$BASE_URL/v1/documents/file/" \
+  --header "X-API-Key: $API_KEY" \
+  --form 'id_documento=ORIG-2026-000123' \
+  --form 'file=@referto.pdf'
+</code></pre>
+<p>Successo: 201 <code>FILE_ATTACHED</code> con <code>itemId</code>, <code>assetId</code>, <code>contentName</code>,
+<code>fileName</code>, <code>size</code> e <code>hashAlgorithm</code>. Lo stesso file inviato una seconda volta
+risponde 409 <code>FILE_ALREADY_ATTACHED</code> con l'<code>assetId</code> già presente.</p>
+<h2 id="3-codici-di-errore">3. Codici di errore</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>HTTP</th>
+<th><code>message</code></th>
+<th>Causa e azione</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>400</td>
+<td><code>JSON_OBJECT_REQUIRED</code>, <code>INVALID_JSON</code>, <code>KEY_VALUE_REQUIRED</code>, <code>INVALID_FIELD_VALUES</code></td>
+<td>Corpo non valido o <code>id_documento</code> assente</td>
+</tr>
+<tr>
+<td>400</td>
+<td><code>DOCUMENT_ID_REQUIRED</code>, <code>SINGLE_FILE_REQUIRED</code>, <code>UNEXPECTED_FILE_PART</code>, <code>EMPTY_FILE</code>, <code>FILE_NAME_REQUIRED</code>, <code>INVALID_FILE_NAME</code>, <code>INVALID_MULTIPART</code></td>
+<td>Richiesta multipart non conforme</td>
+</tr>
+<tr>
+<td>401</td>
+<td><code>INTEGRATION_KEY_REQUIRED</code>, <code>INVALID_INTEGRATION_KEY</code>, <code>AMBIGUOUS_CREDENTIALS</code></td>
+<td>Chiave assente, errata, scaduta o revocata; oppure inviata insieme a <code>Authorization</code></td>
+</tr>
+<tr>
+<td>403</td>
+<td><code>INTEGRATION_PERMISSION_DENIED</code></td>
+<td>La chiave non comprende l'operazione</td>
+</tr>
+<tr>
+<td>403</td>
+<td><code>ENTITY_NOT_CREATABLE</code>, <code>CREATE_NOT_PERMITTED</code>, <code>FIELDS_NOT_WRITABLE</code> (<code>data.fields</code>), <code>CONTENT_NOT_ADDABLE</code>, <code>ACCESS_DENIED</code>, <code>ACTION_NOT_PERMITTED</code></td>
+<td>Il profilo di servizio non ha i permessi necessari: correggere la policy, non la richiesta</td>
+</tr>
+<tr>
+<td>403</td>
+<td><code>IDENTITY_NOT_ALLOWED</code>, <code>IDENTITY_INCOMPLETE</code>, <code>IDENTITY_MISMATCH</code></td>
+<td>Utente o profilo della chiave disattivati o non coerenti</td>
+</tr>
+<tr>
+<td>404</td>
+<td><code>ITEM_NOT_FOUND</code></td>
+<td>Nessun documento con quell'<code>id_documento</code></td>
+</tr>
+<tr>
+<td>409</td>
+<td><code>ITEM_ALREADY_EXISTS</code></td>
+<td><code>id_documento</code> già presente (<code>data.itemIds</code>)</td>
+</tr>
+<tr>
+<td>409</td>
+<td><code>FILE_ALREADY_ATTACHED</code>, <code>CONTENT_ALREADY_PRESENT</code></td>
+<td>File identico già presente / contenuto a file singolo già occupato</td>
+</tr>
+<tr>
+<td>409</td>
+<td><code>AMBIGUOUS_ITEM</code></td>
+<td>Più documenti con lo stesso <code>id_documento</code> (dato da bonificare)</td>
+</tr>
+<tr>
+<td>409</td>
+<td><code>ENTITY_NOT_CONFIGURED</code>, <code>CONTENT_NOT_CONFIGURED</code>, <code>CONTENT_ENTITY_NOT_CONFIGURED</code>, <code>SAVE_ACTION_NOT_CONFIGURED</code>, <code>AMBIGUOUS_SAVE_ACTION</code>, <code>KEY_PROPERTY_NOT_CONFIGURED</code>, <code>CONFIGURATION_NOT_FOUND</code>, <code>BUSINESS_RULE_VIOLATION</code></td>
+<td>Configurazione dell'entità incompleta o regola che rifiuta</td>
+</tr>
+<tr>
+<td>413</td>
+<td><code>FILE_TOO_LARGE</code>, <code>REQUEST_TOO_LARGE</code></td>
+<td>Oltre i limiti di dimensione</td>
+</tr>
+<tr>
+<td>422</td>
+<td><code>FILE_SIZE_MISMATCH</code>, <code>FILE_HASH_MISMATCH</code></td>
+<td>Il file non corrisponde a quanto dichiarato</td>
+</tr>
+<tr>
+<td>422</td>
+<td><code>ITEM_FILE_SIZE_MISSING</code>, <code>ITEM_FILE_SIZE_INVALID</code>, <code>ITEM_FILE_HASH_MISSING</code>, <code>ITEM_FILE_HASH_INVALID</code>, <code>ITEM_HASH_ALGORITHM_MISSING</code>, <code>UNSUPPORTED_HASH_ALGORITHM</code></td>
+<td>Valori di controllo mancanti o non validi sul documento</td>
+</tr>
+<tr>
+<td>422</td>
+<td><code>VALIDATION_FAILED</code></td>
+<td>Validazioni dell'entità non superate (<code>data.messages</code>)</td>
+</tr>
+<tr>
+<td>429</td>
+<td><code>RATE_LIMIT_EXCEEDED</code></td>
+<td>Oltre 120 richieste al minuto dallo stesso indirizzo di rete</td>
+</tr>
+<tr>
+<td>502/503/504</td>
+<td><code>ENGINE_ERROR</code>, <code>ENGINE_UNAVAILABLE</code>, <code>ENGINE_TIMEOUT</code>, <code>INTEGRATION_REGISTRY_UNAVAILABLE</code>, <code>IDENTITY_SERVICE_UNAVAILABLE</code>, <code>REQUEST_CAPACITY_EXCEEDED</code></td>
+<td>Problema del servizio: ripetere più tardi, segnalare se persiste</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="4-chiavi-di-integrazione-operatore">4. Chiavi di integrazione (operatore)</h2>
+<p>Ogni chiave è legata a un utente e a un profilo di servizio Sinergia attivi:
+l'identità non arriva mai dal chiamante. Il profilo deve avere, sull'entità
+<code>document</code>, l'azione Salva, la scrittura dei campi inviati e l'aggiunta di
+<code>AssetDocument</code>. Usare un profilo dedicato all'integrazione, non quello di un
+operatore o dell'amministratore.</p>
+<p>Lo script scrive la chiave solo nel file indicato (permessi 600, mai
+sovrascritto) e non la stampa. Operazioni concedibili:
+<code>POST /v1/documents/</code> e <code>POST /v1/documents/file/</code>.</p>
+<pre><code class="language-sh">python3 bin/client-api-integration-keys.py \
+  --registry /opt/sinergia-ISTANZA/data/client-api-integrations.json \
+  issue --integration-id sistema-origine \
+  --tenant-id TENANT --user-id ID_UTENTE --username UTENTE_SERVIZIO \
+  --profile-id ID_PROFILO --expires-at 2027-12-31T23:59:59Z \
+  --permission 'POST /v1/documents/' --permission 'POST /v1/documents/file/' \
+  --key-file /root/chiave-sistema-origine.txt
+</code></pre>
+<p><code>rotate</code> emette una nuova chiave e disattiva la precedente; <code>revoke
+--integration-id …</code> la disattiva senza sostituirla. Il registro viene riletto a
+ogni richiesta: non serve riavviare il servizio. Su Replit lo script si trova
+in <code>sinergia-client-api/scripts/integration-keys.py</code> e il registro in
+<code>sinergia-infra/linux/cache/client-api/integrations.json</code> (fuori da git).</p>
+<h2 id="5-installazione">5. Installazione</h2>
+<ul>
+<li><strong>Replit:</strong> il servizio è avviato insieme a sinergia-api (stesso workflow),
+  dallo script <code>sinergia-infra/scripts/start-client-api.sh</code>.</li>
+<li><strong>Rocky, nuova installazione:</strong> <code>install.py</code> crea unità e ambiente come per
+  gli altri servizi.</li>
+<li><strong>Rocky, istanza esistente:</strong> dopo l'aggiornamento del codice eseguire una
+  sola volta
+  <code>sudo python3 bin/install-client-api.py --instance NOME --apply --confirm NOME</code>
+  (<code>--preflight</code> per la sola verifica). Non tocca database né altri servizi.</li>
+</ul>
+<p>Variabili utili: <code>CLIENT_API_INTEGRATIONS_REGISTRY_PATH</code> (registro),
+<code>SINERGIA_ENGINE_API_URL</code> (URL dell'engine), <code>CLIENT_API_FILE_BYTES</code> (limite
+file, predefinito 20 MiB), <code>CLIENT_API_DOCUMENT_*</code> (nomi di entità, chiave,
+contenuto e campi di controllo, con i valori predefiniti descritti sopra).</p>
+<h2 id="limiti-noti">Limiti noti</h2>
+<ul>
+<li>Il controllo dei duplicati su <code>id_documento</code> è serializzato all'interno di
+  un singolo engine; con più istanze dell'engine in parallelo servirebbe un
+  indice univoco sul database.</li>
+<li>Il workflow parte con la configurazione corrente dell'entità: se non può
+  partire il documento resta (<code>CREATED_WITHOUT_WORKFLOW</code>) e va avviato a mano.</li>
+<li>Le quote (richieste al minuto per indirizzo di rete, al massimo 4 richieste
+  in parallelo) sono per singola istanza del servizio. Dietro un proxy tutte le
+  richieste appaiono dallo stesso indirizzo e condividono la quota.</li>
+</ul></article>
+<footer><a href="index.html">Indice del wiki</a> · Nessun servizio applicativo necessario per consultare questi documenti.</footer>
+</main></div>
+</body></html>

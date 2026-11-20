@@ -18,13 +18,14 @@ import uuid
 SERVICES = (
     "log-manager", "communicator", "sinergia-user-manager",
     "sinergia-configurator", "sinergia-entity", "sinergia-engine",
-    "sinergia-core", "sinergia-client", "sinergia-client-doc", "sinergia-api",
+    "sinergia-core", "sinergia-client", "sinergia-client-doc", "sinergia-api", "sinergia-client-api",
     "admin-ui", "client-ui", "client-doc-ui",
 )
 # Aggiunti dopo la prima distribuzione: sulle istanze che non li hanno ancora (nessuna
-# unita systemd) l'aggiornamento li salta; si creano con bin/install-client-doc.py.
-OPTIONAL_SERVICES = ("sinergia-client-doc", "client-doc-ui")
-OPTIONAL_PORTS = {"sinergia-client-doc": 8086, "client-doc-ui": 5000}
+# unita systemd) l'aggiornamento li salta; si creano con bin/install-client-doc.py e
+# bin/install-client-api.py.
+OPTIONAL_SERVICES = ("sinergia-client-doc", "client-doc-ui", "sinergia-client-api")
+OPTIONAL_PORTS = {"sinergia-client-doc": 8086, "client-doc-ui": 5000, "sinergia-client-api": 8091}
 UI_KINDS = ("admin", "client", "client-doc")
 TARGETS = ("jars", "ui", "bin/serve-ui.js")
 FORMAT = "sinergia-rocky-code-update-v1"
@@ -154,7 +155,8 @@ def preflight(instance, recovering=False):
             raise ValueError("Configurazione UI mancante: " + kind)
     for service in SERVICES:
         if not installed(instance, service):
-            print(service + ": non installato su questa istanza, saltato (vedi bin/install-client-doc.py)")
+            hint = "install-client-api.py" if service == "sinergia-client-api" else "install-client-doc.py"
+            print(service + ": non installato su questa istanza, saltato (vedi bin/" + hint + ")")
             continue
         if not (conf / (service + ".env")).is_file():
             raise ValueError("File ambiente servizio mancante: " + service)
