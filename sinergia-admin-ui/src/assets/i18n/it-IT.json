@@ -736,6 +736,7 @@
       "accept-label": "Conferma",
       "reject-label": "Annulla",
       "delete-entity-message": "Si prega di confermare l'eliminazione della Entity",
+      "delete-entity-instances-message": "Questa entità ha {{count}} istanze. Vuoi eliminarle in cascata? Se rispondi Conferma verranno eliminati anche tutti i documenti collegati (note, allegati, elementi figli) e i processi in corso verranno interrotti.",
       "delete-action-message": "Si prega di confermare l'eliminazione della Azione",
       "delete-property-message": "Si prega di confermare l'eliminazione della Property",
       "delete-permission-message": "Si prega di confermare l'eliminazione del Permesso",

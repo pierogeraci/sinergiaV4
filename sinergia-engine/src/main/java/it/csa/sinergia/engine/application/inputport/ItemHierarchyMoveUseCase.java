@@ -61,4 +61,14 @@ public interface ItemHierarchyMoveUseCase {
      * @return numero di item cancellati (1 se non cascade, 1 + discendenti se cascade)
      */
     int deleteItemHierarchy(String itemId, boolean cascade, String tenantId, Map<String, Object> currentUserInfo);
+
+    /** Riferimento a un item di un sottoalbero: id, collection di appartenenza e profondità (lunghezza della catena antenati). */
+    record DescendantRef(org.bson.types.ObjectId id, String collectionName, int depth) {
+    }
+
+    /**
+     * Discendenti di {@code itemId} su tutte le collection delle entità applicative, senza filtro ACE.
+     * Non modifica nulla.
+     */
+    java.util.List<DescendantRef> findDescendants(org.bson.types.ObjectId itemId, String tenantId);
 }

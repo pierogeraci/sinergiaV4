@@ -147,6 +147,17 @@
       <messages/>
     </container>
     <container>
+      <containerId>master.sinergia-workflows_1.0.2</containerId>
+      <releaseId>
+        <groupId>it.csa.sinergia.process</groupId>
+        <artifactId>master.sinergia-workflows</artifactId>
+        <version>1.0.2</version>
+      </releaseId>
+      <status>STARTED</status>
+      <configItems/>
+      <messages/>
+    </container>
+    <container>
       <containerId>regola-e2f_1.0.0</containerId>
       <releaseId>
         <groupId>it.csa.sinergia.prova</groupId>

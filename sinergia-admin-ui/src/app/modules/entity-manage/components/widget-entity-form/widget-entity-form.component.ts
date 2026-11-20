@@ -230,25 +230,55 @@ export class WidgetEntityFormComponent implements OnInit, OnDestroy {
     // no delete system entity
     if(this.entityObj?.systemEntity) return;
 
-    const config = Z_CONFIRM_DIALOG_CONFIG;
-    config.data.message = 'dialog.confirm-dialog.delete-entity-message'
-    const deleteActionDialog = this._matDialog.open(WidgetConfirmDialogComponent, Z_CONFIRM_DIALOG_CONFIG);
+    const config = {...Z_CONFIRM_DIALOG_CONFIG, data: {...Z_CONFIRM_DIALOG_CONFIG.data,
+      message: 'dialog.confirm-dialog.delete-entity-message'}};
+    const deleteActionDialog = this._matDialog.open(WidgetConfirmDialogComponent, config);
     deleteActionDialog.afterClosed()
       .subscribe((response: boolean) => {
+        if (!response) return;
         this.isLoading = true;
-        if (response) {
-          this._httpEntitySrv.deleteEntity(this.idEntity)
-            .subscribe({
-              next: (response: any) => {
-                this.refreshEntityMenu();
-                this.isLoading = false;
-                this._router.navigate(['entity-manage/entities']);
-              },
-              error: (error: any) => {
-                this.isLoading = false;
-                // visualizzazione errore gestito nel service
+        // se l'entità ha istanze serve una seconda conferma per la cancellazione a cascata
+        this._httpEntitySrv.countEntityInstances(this.idEntity)
+          .subscribe({
+            next: (count: number) => {
+              if (!count) {
+                this.executeDeleteEntity(false);
+                return;
               }
-            });
+              this.isLoading = false;
+              const cascadeConfig = {...Z_CONFIRM_DIALOG_CONFIG, data: {...Z_CONFIRM_DIALOG_CONFIG.data,
+                message: 'dialog.confirm-dialog.delete-entity-instances-message',
+                messageParams: {count}}};
+              this._matDialog.open(WidgetConfirmDialogComponent, cascadeConfig).afterClosed()
+                .subscribe((cascade: boolean) => {
+                  if (cascade) {
+                    this.isLoading = true;
+                    this.executeDeleteEntity(true);
+                  }
+                });
+            },
+            error: () => {
+              this.isLoading = false;
+            }
+          });
+      });
+  }
+
+  /**
+   * Execute the delete call and leave the page on success
+   * @param {boolean} deleteInstances delete also the instances of the entity
+   */
+  private executeDeleteEntity(deleteInstances: boolean): void {
+    this._httpEntitySrv.deleteEntity(this.idEntity, deleteInstances)
+      .subscribe({
+        next: () => {
+          this.refreshEntityMenu();
+          this.isLoading = false;
+          this._router.navigate(['entity-manage/entities']);
+        },
+        error: () => {
+          this.isLoading = false;
+          // visualizzazione errore gestita nel service
         }
       });
   }

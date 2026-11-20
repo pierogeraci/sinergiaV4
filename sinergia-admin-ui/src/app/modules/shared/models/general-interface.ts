@@ -84,6 +84,7 @@ export type TypeSecondLineHeader = 'info' | 'immersive';
 export interface IConfirmDialog {
   title: string;
   message: string;
+  messageParams?: Record<string, any>;
   labelButtonConfim?: string;
   styleButtonConfim: string;
 }

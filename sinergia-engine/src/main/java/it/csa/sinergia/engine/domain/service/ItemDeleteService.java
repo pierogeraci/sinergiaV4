@@ -63,6 +63,25 @@ public class ItemDeleteService implements ItemDeleteUseCase {
             return false;
         }
 
+        cleanupLinkedResources(snapshot, itemId, tenantId);
+        return true;
+    }
+
+    @Override
+    public boolean deleteItemForEntityRemoval(ObjectId itemId, String tenantId, String collectionName, String username) {
+        ItemDocument snapshot = mongoDbOutputPort
+                .findByIdNotDeleted(itemId, tenantId, collectionName, ItemDocument.class)
+                .orElseThrow(() -> new ResourceNotFoundBusinessException(
+                        "ItemDocument not found with id: " + itemId, RESOURCE_ITEM_NOT_FOUND_ERROR_CODE));
+        if (!mongoDbOutputPort.logicalDelete(itemId, tenantId, collectionName, username)) {
+            log.warn("Entity removal: item {} was not deleted, linked resources are left untouched", itemId);
+            return false;
+        }
+        cleanupLinkedResources(snapshot, itemId, tenantId);
+        return true;
+    }
+
+    private void cleanupLinkedResources(ItemDocument snapshot, ObjectId itemId, String tenantId) {
         List<String> failures = new ArrayList<>();
         deleteLinkedTechnicalItems(snapshot, itemId.toHexString(), tenantId, failures);
         deleteItemFiles(itemId.toHexString(), tenantId, failures);
@@ -75,7 +94,6 @@ public class ItemDeleteService implements ItemDeleteUseCase {
                     TECHNICAL_ERROR_ERROR_CODE,
                     new Exception("Linked resources cleanup failed"));
         }
-        return true;
     }
 
     /**

@@ -119,6 +119,12 @@ public class BeanConfig {
         return new ItemDeleteService(sinergiaSDKUseCase, mongoDbOutputPort, fileManagementPort);
     }
 
+    /** Istanze di un'entità: conteggio e cancellazione a cascata prima dell'eliminazione dell'entità. */
+    @Bean
+    EntityInstancesService entityInstancesService(SinergiaEntityUseCase sinergiaEntityUseCase, SinergiaEntityHierarchyListUseCase hierarchyListUseCase, MongoDbOutputPort<ItemDocument> mongoDbOutputPort, ItemDeleteUseCase itemDeleteUseCase, ItemHierarchyMoveUseCase itemHierarchyMoveUseCase, BpmnContainerPort bpmnContainerPort) {
+        return new EntityInstancesService(sinergiaEntityUseCase, hierarchyListUseCase, mongoDbOutputPort, itemDeleteUseCase, itemHierarchyMoveUseCase, bpmnContainerPort);
+    }
+
     /**
      * Persistenza built-in dell'azione SALVA, condivisa fra ActionService (quando l'entità non ha
      * una regola di creazione/salvataggio) e SinergiaSDK.saveItem (usato dalla regola che la sostituisce).

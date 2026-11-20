@@ -27,6 +27,8 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+import it.csa.sinergia.engine.application.inputport.EntityInstancesUseCase;
+import static it.csa.sinergia.engine.domain.exception.BusinessExceptionErrorCode.BUSINESS_RULE_VIOLATION_ENTITY_HAS_INSTANCES_ERROR_CODE;
 import static it.csa.sinergia.engine.domain.exception.BusinessExceptionErrorCode.BUSINESS_RULE_VIOLATION_ID_NULL_DELETING_ZOON_ENTITY_ERROR_CODE;
 
 @Slf4j
@@ -37,6 +39,7 @@ import static it.csa.sinergia.engine.domain.exception.BusinessExceptionErrorCode
 public class SinergiaEntityController {
 
     private final SinergiaEntityUseCase sinergiaEntityUseCase;
+    private final EntityInstancesUseCase entityInstancesUseCase;
     private final SinergiaEntityMapper sinergiaEntityMapper;
     private final it.csa.sinergia.engine.application.mapper.SinergiaPropertyMapper sinergiaPropertyMapper;
     private final SecurityUtils securityUtils;
@@ -112,7 +115,8 @@ public class SinergiaEntityController {
     @DeleteMapping("/{id}")
     @Operation(summary = "Cancellazione sinergiaEntity", description = "Cancella un'entità Zoon identificata da ID")
     @ApiResponses(value = {@ApiResponse(responseCode = "200", description = "Entità cancellata con successo"), @ApiResponse(responseCode = "404", description = "Entità non trovata", content = @Content), @ApiResponse(responseCode = "500", description = "Errore interno del server", content = @Content)})
-    public ResponseEntity<Void> deleteSinergiaEntity(@PathVariable ObjectId id) {
+    public ResponseEntity<Void> deleteSinergiaEntity(@PathVariable ObjectId id,
+            @RequestParam(defaultValue = "false") boolean deleteInstances) {
         log.info("Deleting Zoon Entity with ID: {}", id);
 
         String currentUser = securityUtils.getCurrentUserInfo().get("preferred_username").toString();
@@ -122,9 +126,24 @@ public class SinergiaEntityController {
             throw new BusinessRuleViolationException("ID cannot be null", BUSINESS_RULE_VIOLATION_ID_NULL_DELETING_ZOON_ENTITY_ERROR_CODE);
         }
 
+        // Con istanze presenti l'eliminazione richiede la conferma esplicita della cascata.
+        if (entityInstancesUseCase.countInstances(id, tenantId) > 0) {
+            if (!deleteInstances) {
+                throw new BusinessRuleViolationException("Entity " + id + " still has instances; confirm cascade deletion",
+                        BUSINESS_RULE_VIOLATION_ENTITY_HAS_INSTANCES_ERROR_CODE);
+            }
+            entityInstancesUseCase.deleteInstances(id, tenantId, currentUser);
+        }
         sinergiaEntityUseCase.deleteById(id, tenantId, currentUser);
 
         return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/{id}/instances/count")
+    @Operation(summary = "Numero di istanze di una sinergiaEntity", description = "Conta le istanze dell'entità e delle sue entità figlie, senza filtri autorizzativi")
+    public ResponseEntity<Long> countSinergiaEntityInstances(@PathVariable ObjectId id) {
+        String tenantId = securityUtils.getRealmNameFromToken();
+        return ResponseEntity.ok(entityInstancesUseCase.countInstances(id, tenantId));
     }
 
     @PostMapping("/search")

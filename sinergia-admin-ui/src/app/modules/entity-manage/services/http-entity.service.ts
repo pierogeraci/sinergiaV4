@@ -115,8 +115,9 @@ export class HttpEntityService {
    * @param {string} idEntity
    * @returns {Observable<any>} Observable del rest di removeFavorites
    */
-  deleteEntity(idEntity: string): Observable<any> {
-    const url = this._pathEntitySrv.getEntity().replace('{id}', idEntity);
+  deleteEntity(idEntity: string, deleteInstances = false): Observable<any> {
+    const url = this._pathEntitySrv.getEntity().replace('{id}', idEntity)
+      + (deleteInstances ? '?deleteInstances=true' : '');
 
     return this._http.delete<any>(url)
       .pipe(
@@ -129,6 +130,16 @@ export class HttpEntityService {
                 return throwError(() => err);
         })
       );
+  }
+
+  /**
+   * Number of instances of the entity (and of its child entities)
+   * @param {string} idEntity
+   * @returns {Observable<number>}
+   */
+  countEntityInstances(idEntity: string): Observable<number> {
+    const url = this._pathEntitySrv.getEntity().replace('{id}', idEntity) + '/instances/count';
+    return this._http.get<number>(url);
   }
 
   /**

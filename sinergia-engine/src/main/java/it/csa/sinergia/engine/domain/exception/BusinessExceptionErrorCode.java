@@ -527,4 +527,6 @@ public interface BusinessExceptionErrorCode {
     String BPMN_PROCESS_UNPUBLISH_FAILED_ERROR_CODE = "BPMN_PROCESS_UNPUBLISH_FAILED";
     /** Processi BPMN: il container della versione non è stato ricreato (STARTED) sul server dei workflow. */
     String BPMN_PROCESS_REPUBLISH_FAILED_ERROR_CODE = "BPMN_PROCESS_REPUBLISH_FAILED";
+    /** Cancellazione di un'entità che ha ancora istanze, senza conferma esplicita della cascata. */
+    String BUSINESS_RULE_VIOLATION_ENTITY_HAS_INSTANCES_ERROR_CODE = "BUSINESS_RULE_VIOLATION_ENTITY_HAS_INSTANCES";
 }

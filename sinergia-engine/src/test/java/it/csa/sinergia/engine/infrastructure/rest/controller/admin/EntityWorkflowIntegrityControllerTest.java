@@ -27,7 +27,8 @@ class EntityWorkflowIntegrityControllerTest {
         var security = mock(SecurityUtils.class);
         when(security.getRealmNameFromToken()).thenReturn("tenant");
         when(security.getCurrentUserInfo()).thenReturn(Map.of("preferred_username", "admin"));
-        var controller = new SinergiaEntityController(service, mapper, mock(SinergiaPropertyMapper.class),
+        var controller = new SinergiaEntityController(service,
+                mock(it.csa.sinergia.engine.application.inputport.EntityInstancesUseCase.class), mapper, mock(SinergiaPropertyMapper.class),
                 security, mock(SinergiaEntitySyncService.class));
         ObjectId entityId = new ObjectId();
         SinergiaWorkflow first = new SinergiaWorkflow();

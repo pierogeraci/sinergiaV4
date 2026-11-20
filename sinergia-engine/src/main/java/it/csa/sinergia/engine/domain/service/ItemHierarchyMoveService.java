@@ -363,6 +363,14 @@ public class ItemHierarchyMoveService implements ItemHierarchyMoveUseCase {
         return entityNameObj != null ? String.valueOf(entityNameObj) : null;
     }
 
+    @Override
+    public List<DescendantRef> findDescendants(ObjectId itemId, String tenantId) {
+        return findDescendantsAcrossCollections(itemId, tenantId, resolveCandidateCollections(tenantId)).stream()
+                .map(r -> new DescendantRef(r.document().getId(), r.collectionName(),
+                        r.document().getSinergiaAncestors() != null ? r.document().getSinergiaAncestors().size() : 0))
+                .toList();
+    }
+
     private List<String> resolveCandidateCollections(String tenantId) {
         List<SinergiaEntity> entities = sinergiaEntityUseCase.findAllSinergiaEntityModel(tenantId);
         if (entities == null) {
