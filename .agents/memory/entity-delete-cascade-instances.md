@@ -6,3 +6,4 @@ description: DELETE /api/sinergiaentity/{id} con istanze richiede deleteInstance
 - Errore a metà: l'entità resta, ciò che è già cancellato resta cancellato.
 **Why:** conferma utente: ambito istanze+note+allegati+figli, No=nulla, workflow attivo=abort+delete.
 **How to apply:** MAI collaudare con DELETE su entità reali con count 0: il DELETE cancella davvero (definizione, riga hierarchy, relazioni). Collaudare su una copia creata apposta. Ripristino manuale: unset endDate in SinergiaEntityModel + reinserire SinergiaEntityHierarchy, riavviare engine per il sync.
+Il DELETE imposta anche cancellationDate/cancellationUser sul modello: oltre a endDate vanno rimossi, altrimenti il runner di sync all'avvio salta l'entità. Il DELETE rimuove la riga da ana_ent_tab: dopo il ripristino serve un nuovo salvataggio (PUT admin) per risincronizzare.
