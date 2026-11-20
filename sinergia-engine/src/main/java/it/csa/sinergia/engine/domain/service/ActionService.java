@@ -13,6 +13,7 @@ import it.csa.sinergia.engine.domain.exception.BusinessRuleViolationException;
 import it.csa.sinergia.engine.domain.exception.ResourceNotFoundBusinessException;
 import it.csa.sinergia.engine.domain.model.*;
 import it.csa.sinergia.engine.domain.utils.ItemTitleResolver;
+import it.csa.sinergia.engine.domain.utils.StartNodePolicyResolver;
 import it.csa.sinergia.engine.infrastructure.mapper.ItemDocumentMapper;
 import it.csa.sinergia.engine.infrastructure.persistence.entity.ItemDocument;
 import it.csa.sinergia.engine.infrastructure.rest.data.request.wsimpl.RuleBean;
@@ -291,18 +292,8 @@ public class ActionService implements ActionUseCase {
      * configurate, cade back sulle policy a livello di entità (workflow non ancora configurato).
      */
     private List<SinergiaAction> resolveStartNodeActions(SinergiaEntity sinergiaEntity, Map<String, Object> currentUserInfo, String tenantId) {
-        SinergiaWorkflow defaultWorkflow = sinergiaEntity.getDefaultWorkflow()
-                .orElseThrow(() -> new ResourceNotFoundBusinessException(
-                        "Default workflow not found for entity: " + sinergiaEntity.getEntityName(),
-                        RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE));
-        SinergiaNode startNode = defaultWorkflow.getProcess().getNodes().stream()
-                .filter(n -> "StartNode".equals(n.getType()))
-                .findFirst()
-                .orElseThrow(() -> new ResourceNotFoundBusinessException(
-                        "Start node not found for entity: " + sinergiaEntity.getEntityName(),
-                        RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE));
-        List<SinergiaPolicy> startPolicies = zoonPolicyUseCase.findByPolicyId(startNode.getPolicyId(), tenantId);
-        SinergiaPolicy policyStart = startPolicies.get(0);
+        // Stessa risoluzione di getNewEntityCustom: la policy appartiene all'entità richiesta (fail-closed).
+        SinergiaPolicy policyStart = StartNodePolicyResolver.resolve(sinergiaEntity);
         List<SinergiaJob> startJobList = zoonPolicyUseCase.resolveJobsAgainstEntityDefinition(
                 zoonPolicyUseCase.getJobListFromAceList(policyStart.getAces(), currentUserInfo, tenantId),
                 sinergiaEntity);

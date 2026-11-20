@@ -512,6 +512,7 @@ public class SinergiaEntityService implements SinergiaEntityUseCase{
         removeEntityFromPermissions(entity, tenantId, currentUser);
         removeEntityFromContents(entity, tenantId, currentUser);
         removeEntityFromWorkflows(entity, tenantId, currentUser);
+        removeEntityFromPolicies(entity, tenantId, currentUser);
 
         mongoDbOutputPort.logicalDelete(id, tenantId, COLLECTION_NAME, currentUser);
         publishEvent(entity, "/deletedSinergiaEntity", "SinergiaEntityDeleted", tenantId, currentUser);
@@ -1748,6 +1749,30 @@ public class SinergiaEntityService implements SinergiaEntityUseCase{
             Workflow2Entity relation = workflow2EntityUseCase.findByWorkflowId(workflow.getId(), tenantId);
             if (relation.getChildrenIds().contains(entity.getId())) {
                 workflow2EntityUseCase.removeChildFromWorkflow(relation.getId(), entity.getId(), tenantId, currentUser);
+            }
+        }
+    }
+
+    /**
+     * Stacca l'entità cancellata dalle relazioni Policy2Entity: altrimenti la relazione continua a
+     * puntare a una versione chiusa e chi la percorre (aggiornamento dei job nelle policy) trova un
+     * riferimento non risolvibile.
+     */
+    private void removeEntityFromPolicies(SinergiaEntity entity, String tenantId, String currentUser) {
+        if (entity.getPolicies() == null) return;
+
+        for (SinergiaPolicy policy : entity.getPolicies()) {
+            if (policy == null || policy.getId() == null) continue;
+            Policy2Entity relation;
+            try {
+                relation = policy2EntityUseCase.findByPolicyId(policy.getId(), tenantId);
+            } catch (ResourceNotFoundBusinessException e) {
+                log.warn("Cancellazione entità {}: relazione della policy {} assente, nulla da staccare",
+                        entity.getId(), policy.getId());
+                continue;
+            }
+            if (relation.getChildrenIds() != null && relation.getChildrenIds().contains(entity.getId())) {
+                policy2EntityUseCase.removeChildFromPolicy(relation.getId(), entity.getId(), tenantId, currentUser);
             }
         }
     }

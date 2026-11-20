@@ -30,12 +30,15 @@ class ClientWorkflowCreationTest {
         start.setType("StartNode");
         start.setPolicyId(new ObjectId());
         process.setNodes(List.of(start));
+        SinergiaPolicy startPolicy = new SinergiaPolicy();
+        startPolicy.setId(start.getPolicyId());
         process.setContainer("configured-container");
         process.setJbpmId("configured-process");
         workflow.setProcess(process);
         when(entity.getId()).thenReturn(new ObjectId());
         when(entity.getEntityName()).thenReturn("protocol");
         when(entity.getDefaultWorkflow()).thenReturn(Optional.of(workflow));
+        when(entity.getPolicies()).thenReturn(new java.util.ArrayList<>(List.of(startPolicy)));
     }
 
     private Item item(boolean persisted) {
@@ -146,8 +149,7 @@ class ClientWorkflowCreationTest {
             rule.setCode("test-code");
             when(entities.findByNameLastVersion("protocol", "tenant")).thenReturn(entity);
             when(actions.findByName("advance", entity.getId(), "tenant")).thenReturn(advance);
-            when(policies.findByPolicyId(any(), eq("tenant"))).thenReturn(List.of(new SinergiaPolicy()));
-            when(policies.getActionListFromJobList(any())).thenReturn(List.of(advance));
+                when(policies.getActionListFromJobList(any())).thenReturn(List.of(advance));
             when(rules.findById(advance.getRuleId(), "tenant")).thenReturn(rule);
             ItemDocument persisted = new ItemDocument();
             persisted.setContainerId("original-container-v1");
@@ -197,7 +199,6 @@ class ClientWorkflowCreationTest {
         save.setType(SinergiaAction.ZoonActionType.SALVA);
         when(entities.findByNameLastVersion("protocol", "tenant")).thenReturn(entity);
         when(actions.findByName("save", entity.getId(), "tenant")).thenReturn(save);
-        when(policies.findByPolicyId(any(), eq("tenant"))).thenReturn(List.of(new SinergiaPolicy()));
         when(policies.getActionListFromJobList(any())).thenReturn(List.of(save));
         Item input = item(!creation);
         Item saved = item(true);

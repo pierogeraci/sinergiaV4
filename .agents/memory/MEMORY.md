@@ -148,6 +148,7 @@
 - [Conteggi e autorizzazioni](exact-count-authorization.md) — il raggruppamento resta esatto solo se la firma contiene tutte le dipendenze per-item della visibilità della lista.
 - [Campo per Apri](entity-open-field-choice.md) — scelta unica validata dal server; rinomina la porta, eliminazione bloccata; copiata solo alla creazione da base.
 - [Relazioni workflow su versioni ritirate](workflow-relation-retired-entity.md) — una relazione verso sole versioni chiuse bloccava la creazione di workflow; ignorarla, staccarla all'eliminazione.
+- [Policy Start risolta sull'entità](start-policy-from-entity.md) — mai dal primo figlio di Policy2Entity: residui cancellati o copie di altre entità; delete stacca anche le policy.
 - [Identità End raggiunto KIE](kie-end-node-identity.md) — nodeId storico = uniqueId BPMN (non id Long); End spesso senza nome; schede di fine vecchie mai rielaborate.
 - [Gruppo kie-server nei task](kie-task-group-requirement.md) — la pubblicazione aggiunge il gruppo tecnico (mai un ActorId); GroupId da variabile escluso, versioni vecchie invariate.
 - [Ripubblicazione BPMN](bpmn-republish-same-container.md) — stesso numero e container, niente istanza di prova; credenziali KIE reali in Mongo, non nello yaml.

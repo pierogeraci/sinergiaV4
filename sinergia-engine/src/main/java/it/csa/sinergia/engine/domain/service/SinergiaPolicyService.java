@@ -247,8 +247,14 @@ public class SinergiaPolicyService implements SinergiaPolicyUseCase {
         List<SinergiaPolicy> policies = new ArrayList<>();
 
         for (ObjectId entityId : relations.getChildrenIds()) {
-            SinergiaPolicy policy = findByIdAndEntityId(policyId, entityId, tenantId);
-            policies.add(policy);
+            try {
+                policies.add(findByIdAndEntityId(policyId, entityId, tenantId));
+            } catch (ResourceNotFoundBusinessException e) {
+                // Residuo della relazione: entità cancellata, versione ritirata o policy non più
+                // presente nella definizione. Non deve bloccare le altre entità collegate.
+                log.warn("Policy {}: entità collegata {} ignorata perché non risolvibile ({})",
+                        policyId, entityId, e.getMessage());
+            }
         }
         return policies;
     }
