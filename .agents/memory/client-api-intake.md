@@ -19,3 +19,4 @@ description: Decisioni e trappole del servizio di acquisizione documenti da sist
 
 **How to apply:** prima di modificare intake o client-api rileggere la guida wiki `api-acquisizione-documenti.md`; dopo modifiche all'engine ricollaudare con curl l'attach reale, non solo i test unitari.
 - Collaudo 8 documenti: script `sinergia-client-api/scripts/collaudo-8-documenti.py`, manuale in wiki `manuale-client-api-collaudo-8-documenti.md/.pdf`. Chiave `collaudo-replit` in `linux/cache/client-api/collaudo-replit.key`; login Documentale admin/Test1234!.
+- Lettura/download: GET `/v1/documents/?id_documento=` e `/v1/documents/file/?id_documento=&id_file=`; l'engine rilegge via items.search (ACE+visible del profilo), asset valido solo se nella lista visibile dell'item. Le chiavi esistenti vanno ruotate con i permessi GET (GRANTABLE esplicito).

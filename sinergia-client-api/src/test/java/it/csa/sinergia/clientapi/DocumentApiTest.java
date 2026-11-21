@@ -28,6 +28,7 @@ import java.util.Map;
 
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -40,6 +41,7 @@ class DocumentApiTest {
 
     private static final String SECRET = "A".repeat(43);
     private static final String CREATE_KEY = "createkey." + SECRET;
+    private static final String READ_KEY = "readkey." + SECRET;
     private static final String FILE_KEY = "filekey." + SECRET;
     private static Path registry;
 
@@ -60,7 +62,8 @@ class DocumentApiTest {
         registry = Files.createTempFile("client-api-registry", ".json");
         Files.writeString(registry, "[" +
                 entry("createkey", digest, "\"POST /v1/documents/\"") + "," +
-                entry("filekey", digest, "\"POST /v1/documents/file/\"") + "]");
+                entry("filekey", digest, "\"POST /v1/documents/file/\"") + "," +
+                entry("readkey", digest, "\"GET /v1/documents/\",\"GET /v1/documents/file/\"") + "]");
         properties.add("client-api.integrations.registry-path", () -> registry.toString());
         properties.add("logging.file.name", () -> "");
     }
@@ -159,6 +162,37 @@ class DocumentApiTest {
                         .param("id_documento", "D-1").header("X-API-Key", FILE_KEY).with(SERVLET_PATH))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("EMPTY_FILE"));
+        verifyNoInteractions(engine);
+    }
+
+    @Test
+    void readForwardsTheTrimmedDocumentId() throws Exception {
+        when(engine.readDocument(any(), anyString())).thenReturn(ResponseEntity.ok(Map.of("message", "DOCUMENT", "data", Map.of())));
+        mvc.perform(get("/v1/documents/").param("id_documento", " D-1 ").header("X-API-Key", READ_KEY).with(SERVLET_PATH))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.message").value("DOCUMENT"));
+        verify(engine).readDocument(any(), eq("D-1"));
+    }
+
+    @Test
+    void downloadForwardsDocumentAndFileIds() throws Exception {
+        doReturn(ResponseEntity.ok(new byte[]{1, 2})).when(engine).downloadFile(any(), anyString(), anyString());
+        mvc.perform(get("/v1/documents/file/").param("id_documento", "D-1").param("id_file", " F-1 ")
+                        .header("X-API-Key", READ_KEY).with(SERVLET_PATH))
+                .andExpect(status().isOk());
+        verify(engine).downloadFile(any(), eq("D-1"), eq("F-1"));
+    }
+
+    @Test
+    void readOperationsNeedTheirOwnPermissionAndParameters() throws Exception {
+        mvc.perform(get("/v1/documents/").param("id_documento", "D-1").header("X-API-Key", CREATE_KEY).with(SERVLET_PATH))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.message").value("INTEGRATION_PERMISSION_DENIED"));
+        mvc.perform(get("/v1/documents/file/").param("id_documento", "D-1").header("X-API-Key", READ_KEY).with(SERVLET_PATH))
+                .andExpect(status().isBadRequest());
+        mvc.perform(get("/v1/documents/").param("id_documento", " ").header("X-API-Key", READ_KEY).with(SERVLET_PATH))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("DOCUMENT_ID_REQUIRED"));
         verifyNoInteractions(engine);
     }
 

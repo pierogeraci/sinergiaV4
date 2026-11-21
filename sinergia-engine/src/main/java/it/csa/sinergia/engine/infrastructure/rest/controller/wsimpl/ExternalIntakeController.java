@@ -96,6 +96,44 @@ public class ExternalIntakeController {
         return ResponseEntity.status(201).body(body((String) result.get("outcome"), result));
     }
 
+    @GetMapping(value = "/items", produces = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(summary = "Legge un item per chiave esterna", description = "Metadati visibili e allegati del contenuto")
+    public ResponseEntity<Map<String, Object>> read(
+            @RequestHeader(X_TENANT_ID) String tenantId,
+            @RequestHeader(X_GROUP_ID) String currentGroup,
+            @RequestHeader(X_ROLE_ID) String currentRole,
+            @RequestHeader(X_PROFILE_ID) String currentProfile,
+            @RequestHeader(X_USERNAME) String currentUser,
+            @RequestParam String entityName,
+            @RequestParam String keyProperty,
+            @RequestParam String keyValue,
+            @RequestParam String contentName) {
+        Map<String, Object> result = intake.read(entityName, keyProperty, keyValue, contentName, tenantId,
+                createCurrentUserInfo(currentGroup, currentRole, currentProfile, currentUser));
+        return ResponseEntity.ok(body((String) result.get("outcome"), result));
+    }
+
+    @GetMapping("/items/content")
+    @Operation(summary = "Scarica un allegato di un item", description = "L'allegato deve appartenere all'item indicato")
+    public ResponseEntity<byte[]> download(
+            @RequestHeader(X_TENANT_ID) String tenantId,
+            @RequestHeader(X_GROUP_ID) String currentGroup,
+            @RequestHeader(X_ROLE_ID) String currentRole,
+            @RequestHeader(X_PROFILE_ID) String currentProfile,
+            @RequestHeader(X_USERNAME) String currentUser,
+            @RequestParam String entityName,
+            @RequestParam String keyProperty,
+            @RequestParam String keyValue,
+            @RequestParam String contentName,
+            @RequestParam String assetId) {
+        ExternalIntakeService.DownloadedFile file = intake.download(entityName, keyProperty, keyValue, contentName,
+                assetId, tenantId, createCurrentUserInfo(currentGroup, currentRole, currentProfile, currentUser));
+        return ResponseEntity.ok()
+                .header("X-File-Name", java.net.URLEncoder.encode(file.fileName(), java.nio.charset.StandardCharsets.UTF_8))
+                .contentType(MediaType.APPLICATION_OCTET_STREAM)
+                .body(file.content());
+    }
+
     // Gestori locali: hanno la precedenza sul gestore globale, che risponde con testo libero.
 
     @ExceptionHandler(IntakeRejectedException.class)

@@ -30,7 +30,7 @@ import java.util.Set;
 @Service
 public class EngineIntakeClient {
     private static final Logger log = LoggerFactory.getLogger(EngineIntakeClient.class);
-    private static final Set<Integer> FORWARDED_STATUSES = Set.of(201, 400, 403, 404, 409, 413, 422);
+    private static final Set<Integer> FORWARDED_STATUSES = Set.of(200, 201, 400, 403, 404, 409, 413, 422);
 
     private final RestTemplate client;
     private final String engine;
@@ -79,6 +79,65 @@ public class EngineIntakeClient {
         return exchange(uri("/ws-impl/intake/items/content", params), new HttpEntity<>(content, headers), identity, "attach");
     }
 
+    public ResponseEntity<Map<String, Object>> readDocument(CallerIdentity identity, String documentId) {
+        HttpHeaders headers = identityHeaders(identity);
+        headers.setAccept(java.util.List.of(MediaType.APPLICATION_JSON));
+        return exchange(uri("/ws-impl/intake/items", readParams(documentId)), HttpMethod.GET,
+                new HttpEntity<>(headers), identity, "read");
+    }
+
+    /** Scarica un allegato: 200 con i byte del file, altrimenti l'errore nel formato standard. */
+    public ResponseEntity<?> downloadFile(CallerIdentity identity, String documentId, String assetId) {
+        Map<String, String> params = readParams(documentId);
+        params.put("assetId", assetId);
+        HttpHeaders headers = identityHeaders(identity);
+        headers.setAccept(java.util.List.of(MediaType.ALL));
+        ResponseEntity<byte[]> response;
+        try {
+            response = client.exchange(uri("/ws-impl/intake/items/content", params), HttpMethod.GET,
+                    new HttpEntity<>(headers), byte[].class);
+        } catch (RestClientException ex) {
+            for (Throwable cause = ex; cause != null; cause = cause.getCause()) {
+                if (cause instanceof java.net.SocketTimeoutException) return reply(504, "ENGINE_TIMEOUT", null);
+            }
+            log.warn("Engine non raggiungibile (download, chiave {})", identity.getIntegrationKeyId());
+            return reply(503, "ENGINE_UNAVAILABLE", null);
+        }
+        int status = response.getStatusCodeValue();
+        byte[] body = response.getBody();
+        if (status == 200 && body != null) {
+            String rawName = response.getHeaders().getFirst("X-File-Name");
+            String name = "file";
+            if (rawName != null) {
+                try { name = java.net.URLDecoder.decode(rawName, java.nio.charset.StandardCharsets.UTF_8); }
+                catch (IllegalArgumentException ignored) { }
+            }
+            name = name.replaceAll("[\\r\\n\"\\\\/]", "_");
+            log.info("Intake download -> 200 (chiave {})", identity.getIntegrationKeyId());
+            return ResponseEntity.ok()
+                    .header("Cache-Control", "no-store")
+                    .header("X-Content-Type-Options", "nosniff")
+                    .header("Content-Disposition", "attachment; filename=\"" + name.replace("\"", "_") + "\"")
+                    .contentType(MediaType.APPLICATION_OCTET_STREAM)
+                    .contentLength(body.length)
+                    .body(body);
+        }
+        Map<?, ?> parsed = null;
+        try {
+            if (body != null && body.length > 0) parsed = new com.fasterxml.jackson.databind.ObjectMapper().readValue(body, Map.class);
+        } catch (java.io.IOException ignored) { }
+        return mapErrorResponse(status, parsed, "download");
+    }
+
+    private Map<String, String> readParams(String documentId) {
+        Map<String, String> params = new LinkedHashMap<>();
+        params.put("entityName", documents.getEntityName());
+        params.put("keyProperty", documents.getKeyProperty());
+        params.put("keyValue", documentId);
+        params.put("contentName", documents.getContentName());
+        return params;
+    }
+
     /**
      * I valori passano come variabili del template: così vengono codificati anche i caratteri
      * riservati come '+' e '&amp;' (un '+' letterale verrebbe letto come spazio dall'engine).
@@ -91,9 +150,14 @@ public class EngineIntakeClient {
 
     private ResponseEntity<Map<String, Object>> exchange(URI uri, HttpEntity<?> request, CallerIdentity identity,
                                                          String operation) {
+        return exchange(uri, HttpMethod.POST, request, identity, operation);
+    }
+
+    private ResponseEntity<Map<String, Object>> exchange(URI uri, HttpMethod method, HttpEntity<?> request,
+                                                         CallerIdentity identity, String operation) {
         ResponseEntity<Map> response;
         try {
-            response = client.exchange(uri, HttpMethod.POST, request, Map.class);
+            response = client.exchange(uri, method, request, Map.class);
         } catch (RestClientException ex) {
             for (Throwable cause = ex; cause != null; cause = cause.getCause()) {
                 if (cause instanceof java.net.SocketTimeoutException) {
@@ -107,7 +171,15 @@ public class EngineIntakeClient {
             return reply(503, "ENGINE_UNAVAILABLE", null);
         }
         int status = response.getStatusCodeValue();
-        Map<?, ?> body = response.getBody();
+        ResponseEntity<Map<String, Object>> mapped = mapErrorResponse(status, response.getBody(), operation);
+        if (mapped.getStatusCodeValue() != 502) {
+            log.info("Intake {} -> {} {} (chiave {})", operation, status, mapped.getBody().get("message"),
+                    identity.getIntegrationKeyId());
+        }
+        return mapped;
+    }
+
+    private static ResponseEntity<Map<String, Object>> mapErrorResponse(int status, Map<?, ?> body, String operation) {
         Object code = body == null ? null : body.get("message");
         if (!FORWARDED_STATUSES.contains(status) || !(code instanceof String)
                 || !((String) code).matches("[A-Z][A-Z_]{0,63}")) {
@@ -115,7 +187,6 @@ public class EngineIntakeClient {
             return reply(502, "ENGINE_ERROR", null);
         }
         Object data = body.get("data");
-        log.info("Intake {} -> {} {} (chiave {})", operation, status, code, identity.getIntegrationKeyId());
         return reply(status, (String) code, data instanceof Map ? data : null);
     }
 

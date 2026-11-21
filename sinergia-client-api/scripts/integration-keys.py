@@ -15,7 +15,7 @@ import re
 import secrets
 import tempfile
 
-GRANTABLE = {"POST /v1/documents/", "POST /v1/documents/file/"}
+GRANTABLE = {"POST /v1/documents/", "POST /v1/documents/file/", "GET /v1/documents/", "GET /v1/documents/file/"}
 
 
 def atomic_write(path, content):

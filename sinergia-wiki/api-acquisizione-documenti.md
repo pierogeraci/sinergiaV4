@@ -96,6 +96,22 @@ Successo: 201 `FILE_ATTACHED` con `itemId`, `assetId`, `contentName`,
 `fileName`, `size` e `hashAlgorithm`. Lo stesso file inviato una seconda volta
 risponde 409 `FILE_ALREADY_ATTACHED` con l'`assetId` già presente.
 
+## 3b. Lettura e download
+
+Servono i permessi `GET /v1/documents/` e `GET /v1/documents/file/` sulla chiave. L'accesso segue Policy/ACE e campi visibili del profilo di servizio: un documento non visibile risponde 404 come uno inesistente.
+
+```sh
+# Metadati + elenco allegati AssetDocument
+curl -H "X-API-Key: $API_KEY" "$BASE_URL/v1/documents/?id_documento=$ID"
+```
+HTTP 200, `{"message":"DOCUMENT","data":{"itemId":"…","entityName":"document","data":{<campi visibili>},"assets":[{"assetId":"…","fileName":"…","size":634933,"extension":".pdf"}]}}`.
+
+```sh
+# Download: id_documento + assetId (id interno dell'allegato, dal passo precedente)
+curl -f -J -O -H "X-API-Key: $API_KEY" "$BASE_URL/v1/documents/file/?id_documento=$ID&id_file=$ASSET_ID"
+```
+HTTP 200, corpo binario con `Content-Disposition: attachment`. Errori: 404 `ITEM_NOT_FOUND`, 404 `ASSET_NOT_FOUND` (anche se l'allegato esiste ma appartiene a un altro documento), 400 `DOCUMENT_ID_REQUIRED`, 401/403 per chiave assente o priva del permesso.
+
 ## 3. Codici di errore
 
 | HTTP | `message` | Causa e azione |
@@ -128,7 +144,7 @@ operatore o dell'amministratore.
 
 Lo script scrive la chiave solo nel file indicato (permessi 600, mai
 sovrascritto) e non la stampa. Operazioni concedibili:
-`POST /v1/documents/` e `POST /v1/documents/file/`.
+`POST /v1/documents/`, `POST /v1/documents/file/`, `GET /v1/documents/` e `GET /v1/documents/file/`.
 
 ```sh
 python3 bin/client-api-integration-keys.py \

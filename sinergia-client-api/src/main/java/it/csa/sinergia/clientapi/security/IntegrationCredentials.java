@@ -19,7 +19,8 @@ import java.util.*;
 @Service
 public class IntegrationCredentials {
     /** Operazioni concedibili, una per voce: nessun permesso implicito o con caratteri jolly. */
-    public static final Set<String> GRANTABLE = Set.of("POST /v1/documents/", "POST /v1/documents/file/");
+    public static final Set<String> GRANTABLE = Set.of("POST /v1/documents/", "POST /v1/documents/file/",
+            "GET /v1/documents/", "GET /v1/documents/file/");
 
     private final Path registry;
     private final ObjectMapper mapper = new ObjectMapper();

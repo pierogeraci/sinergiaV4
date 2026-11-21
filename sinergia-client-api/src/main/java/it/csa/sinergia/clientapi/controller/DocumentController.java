@@ -6,7 +6,9 @@ import it.csa.sinergia.clientapi.security.ApiAccessFailure;
 import it.csa.sinergia.clientapi.security.CallerIdentity;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
@@ -26,6 +28,10 @@ import java.util.Map;
  *   l'esito è {@code CREATED_WITHOUT_WORKFLOW}.</li>
  *   <li>{@code POST /v1/documents/file/} — multipart con {@code id_documento} e {@code file}; il
  *   file deve corrispondere a dimensione e impronta registrate sul documento.</li>
+ *   <li>{@code GET /v1/documents/?id_documento=…} — metadati visibili al profilo di servizio e elenco
+ *   degli allegati {@code AssetDocument} (con {@code assetId}).</li>
+ *   <li>{@code GET /v1/documents/file/?id_documento=…&id_file=…} — scarica l'allegato; l'id deve
+ *   appartenere agli allegati del documento.</li>
  * </ul>
  */
 @RestController
@@ -68,5 +74,24 @@ public class DocumentController {
         String fileName = file.getOriginalFilename();
         if (fileName == null || fileName.isBlank()) throw new ApiAccessFailure(400, "FILE_NAME_REQUIRED");
         return engine.attachFile(identity, ids[0].trim(), fileName, file.getBytes());
+    }
+
+    @GetMapping(value = {"/v1/documents/", "/v1/documents"}, produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<Map<String, Object>> read(@RequestAttribute(CallerIdentity.ATTRIBUTE) CallerIdentity identity,
+                                                    @RequestParam(DOCUMENT_ID_PART) String documentId) {
+        return engine.readDocument(identity, requireId(documentId));
+    }
+
+    @GetMapping(value = {"/v1/documents/file/", "/v1/documents/file"})
+    public ResponseEntity<?> download(@RequestAttribute(CallerIdentity.ATTRIBUTE) CallerIdentity identity,
+                                      @RequestParam(DOCUMENT_ID_PART) String documentId,
+                                      @RequestParam("id_file") String fileId) {
+        if (fileId == null || fileId.isBlank()) throw new ApiAccessFailure(400, "FILE_ID_REQUIRED");
+        return engine.downloadFile(identity, requireId(documentId), fileId.trim());
+    }
+
+    private static String requireId(String documentId) {
+        if (documentId == null || documentId.isBlank()) throw new ApiAccessFailure(400, "DOCUMENT_ID_REQUIRED");
+        return documentId.trim();
     }
 }

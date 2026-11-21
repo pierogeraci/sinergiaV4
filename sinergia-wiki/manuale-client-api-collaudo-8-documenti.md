@@ -46,6 +46,7 @@ python3 sinergia-client-api/scripts/integration-keys.py \
   --profile-id 6b00e688dd5a313a0450bf17 \
   --expires-at 2027-12-31T23:59:59Z \
   --permission 'POST /v1/documents/' --permission 'POST /v1/documents/file/' \
+  --permission 'GET /v1/documents/' --permission 'GET /v1/documents/file/' \
   --key-file /percorso/protetto/chiave-integrazione.txt
 ```
 
@@ -191,6 +192,22 @@ curl -X POST "$BASE_URL/v1/documents/file/" \
 ```
 
 Risposta attesa, HTTP 201: `{"message":"FILE_ATTACHED","data":{"outcome":"FILE_ATTACHED","itemId":"…","assetId":"…","contentName":"AssetDocument","fileName":"Autorizzazione_Giorgio_Verdi.pdf","size":23221,"hashAlgorithm":"SHA-256"}}`. Se si invia di nuovo lo stesso file: 409 `FILE_ALREADY_ATTACHED`.
+
+### 4.3 Lettura e download
+
+Servono i permessi `GET /v1/documents/` e `GET /v1/documents/file/` sulla chiave. L'accesso segue Policy/ACE e campi visibili del profilo di servizio: un documento non visibile risponde 404 come uno inesistente.
+
+```sh
+# Metadati + elenco allegati AssetDocument
+curl -H "X-API-Key: $API_KEY" "$BASE_URL/v1/documents/?id_documento=$ID"
+```
+HTTP 200, `{"message":"DOCUMENT","data":{"itemId":"…","entityName":"document","data":{<campi visibili>},"assets":[{"assetId":"…","fileName":"…","size":634933,"extension":".pdf"}]}}`.
+
+```sh
+# Download: id_documento + assetId (id interno dell'allegato, dal passo precedente)
+curl -f -J -O -H "X-API-Key: $API_KEY" "$BASE_URL/v1/documents/file/?id_documento=$ID&id_file=$ASSET_ID"
+```
+HTTP 200, corpo binario con `Content-Disposition: attachment`. Errori: 404 `ITEM_NOT_FOUND`, 404 `ASSET_NOT_FOUND` (anche se l'allegato esiste ma appartiene a un altro documento), 400 `DOCUMENT_ID_REQUIRED`, 401/403 per chiave assente o priva del permesso.
 
 ## 5. Gli otto documenti
 

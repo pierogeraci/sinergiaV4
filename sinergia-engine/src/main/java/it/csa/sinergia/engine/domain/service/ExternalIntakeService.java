@@ -17,6 +17,10 @@ import it.csa.sinergia.engine.domain.model.SinergiaAction;
 import it.csa.sinergia.engine.domain.model.SinergiaContent;
 import it.csa.sinergia.engine.domain.model.SinergiaEntity;
 import it.csa.sinergia.engine.domain.model.SinergiaProperty;
+import it.csa.sinergia.engine.domain.model.search.SearchFilter;
+import it.csa.sinergia.engine.domain.model.search.SearchLogicalCondition;
+import it.csa.sinergia.engine.domain.model.search.SearchOperationType;
+import it.csa.sinergia.engine.infrastructure.rest.data.request.search.SearchCriteriaDTO;
 import it.csa.sinergia.engine.domain.utils.ConstResponse;
 import it.csa.sinergia.engine.domain.utils.FileDigests;
 import it.csa.sinergia.engine.domain.utils.KeyedLocks;
@@ -407,6 +411,117 @@ public class ExternalIntakeService {
         } catch (RuntimeException cleanup) {
             log.error("Intake: file {} caricato ma non collegato e non rimosso", fileId, cleanup);
         }
+    }
+
+
+    // ------------------------------------------------------------------------------------------
+    // Lettura
+    // ------------------------------------------------------------------------------------------
+
+    /** File scaricato: nome e contenuto. */
+    public record DownloadedFile(String fileName, byte[] content) {}
+
+    /**
+     * Metadati dell'item e allegati del contenuto indicato, con la stessa lettura del Client: ricerca
+     * per id con Policy/ACE del profilo chiamante. Un item non visibile è indistinguibile da uno
+     * inesistente (404). I campi restituiti sono solo quelli visibili al profilo.
+     */
+    public Map<String, Object> read(String entityName, String keyProperty, String keyValue, String contentName,
+                                    String tenantId, Map<String, Object> userInfo) {
+        VisibleItem visible = visibleItem(entityName, keyProperty, keyValue, contentName, tenantId, userInfo);
+        LinkedHashMap<String, Object> result = new LinkedHashMap<>();
+        result.put("outcome", "DOCUMENT");
+        result.put("itemId", visible.itemId());
+        result.put("entityName", entityName);
+        result.put("data", visible.metadata());
+        result.put("assets", visible.assets());
+        return result;
+    }
+
+    /** Scarica un allegato del contenuto: l'id deve appartenere agli allegati visibili dell'item. */
+    public DownloadedFile download(String entityName, String keyProperty, String keyValue, String contentName,
+                                   String assetId, String tenantId, Map<String, Object> userInfo) {
+        requireText(assetId, "ASSET_ID_REQUIRED");
+        VisibleItem visible = visibleItem(entityName, keyProperty, keyValue, contentName, tenantId, userInfo);
+        boolean belongs = visible.assets().stream().anyMatch(a -> assetId.equals(a.get("assetId")));
+        if (!belongs || !ObjectId.isValid(assetId)) throw new IntakeRejectedException(404, "ASSET_NOT_FOUND");
+        Optional<GridFsResource> stored = fileStore.getFileById(new ObjectId(assetId), tenantId);
+        if (stored.isEmpty()) throw new IntakeRejectedException(404, "ASSET_NOT_FOUND");
+        try (InputStream input = stored.get().getInputStream()) {
+            String name = visible.assets().stream().filter(a -> assetId.equals(a.get("assetId")))
+                    .map(a -> (String) a.get("fileName")).filter(Objects::nonNull).findFirst()
+                    .orElse(stored.get().getFilename());
+            return new DownloadedFile(name, input.readAllBytes());
+        } catch (IOException e) {
+            throw new IntakeRejectedException(503, "FILE_STORE_UNAVAILABLE");
+        }
+    }
+
+    private record VisibleItem(String itemId, Map<String, Object> metadata, List<Map<String, Object>> assets) {}
+
+    @SuppressWarnings("unchecked")
+    private VisibleItem visibleItem(String entityName, String keyProperty, String keyValue, String contentName,
+                                    String tenantId, Map<String, Object> userInfo) {
+        requireText(entityName, "ENTITY_NAME_REQUIRED");
+        requireText(keyProperty, "KEY_PROPERTY_REQUIRED");
+        requireText(contentName, "CONTENT_NAME_REQUIRED");
+        if (isBlank(keyValue)) throw new IntakeRejectedException(400, "KEY_VALUE_REQUIRED");
+        SinergiaEntity entity = resolveEntity(entityName, tenantId);
+        Map<String, SinergiaProperty> properties = dataProperties(entity);
+        if (!properties.containsKey(keyProperty)) {
+            throw new IntakeRejectedException(409, "KEY_PROPERTY_NOT_CONFIGURED", Map.of("keyProperty", keyProperty));
+        }
+        // Senza filtro ACE: serve solo a trovare l'id e a rifiutare i duplicati.
+        List<ItemDocument> found = findByKey(entityName, keyProperty, keyValue.trim(), tenantId);
+        if (found.isEmpty()) throw new IntakeRejectedException(404, "ITEM_NOT_FOUND");
+        if (found.size() > 1) throw new IntakeRejectedException(409, "AMBIGUOUS_ITEM");
+        String itemId = found.get(0).getId().toHexString();
+
+        SearchCriteriaDTO criteria = new SearchCriteriaDTO();
+        criteria.setEntityList(new ArrayList<>(List.of(entityName)));
+        criteria.setPageNumber(0);
+        criteria.setPageSize(1);
+        SearchFilter idFilter = new SearchFilter();
+        idFilter.setFieldName("_id");
+        idFilter.setOperationType(SearchOperationType.EQ);
+        idFilter.setLogicalCondition(SearchLogicalCondition.AND);
+        idFilter.setValue(found.get(0).getId());
+        criteria.setFilters(new ArrayList<>(List.of(idFilter)));
+        List<ItemDTO> visibleItems;
+        try {
+            visibleItems = items.search(criteria, tenantId, userInfo);
+        } catch (CloneNotSupportedException e) {
+            throw new IllegalStateException(e);
+        }
+        if (visibleItems == null || visibleItems.isEmpty()) throw new IntakeRejectedException(404, "ITEM_NOT_FOUND");
+        ItemDTO dto = visibleItems.get(0);
+        List<String> visibleNames = dto.getPermissions() == null || dto.getPermissions().getVisible() == null
+                ? List.of() : dto.getPermissions().getVisible();
+        Map<String, Object> data = dto.getData() == null ? Map.of() : dto.getData();
+
+        LinkedHashMap<String, Object> metadata = new LinkedHashMap<>();
+        for (String name : properties.keySet()) {
+            if (visibleNames.contains(name) && data.containsKey(name)) metadata.put(name, data.get(name));
+        }
+        List<Map<String, Object>> assets = new ArrayList<>();
+        if (visibleNames.contains(contentName) && data.get(PROPERTY_ZOON_FILE_ASSET) instanceof Map<?, ?> fileAssets
+                && fileAssets.get(contentName) instanceof Map<?, ?> entry
+                && entry.get(PROPERTY_ASSET_LIST) instanceof List<?> list) {
+            for (Object raw : list) {
+                if (!(raw instanceof Map<?, ?> asset)) continue;
+                String id = assetFileId(asset);
+                if (id == null) continue;
+                LinkedHashMap<String, Object> row = new LinkedHashMap<>();
+                row.put("assetId", id);
+                Map<?, ?> resources = asset.get(RESOURCES) instanceof Map<?, ?> r ? r : Map.of();
+                Object original = resources.get("originalFilename");
+                row.put("fileName", original != null ? original : asset.get("titolo"));
+                row.put("size", resources.get("fileSize"));
+                row.put("extension", resources.get("fileExtension"));
+                assets.add(row);
+            }
+        }
+        return new VisibleItem(itemId, metadata, assets);
     }
 
     // ------------------------------------------------------------------------------------------
