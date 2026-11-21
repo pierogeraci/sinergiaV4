@@ -49,6 +49,16 @@ public interface ItemService {
     Object getHierarchyRoots(String entityName, int pageNumber, int pageSize);
 
     /**
+     * Cartelle di primo livello di tutte le entità cartella presenti nel catalogo del Client
+     * del profilo corrente (pubblicate, autorizzate e visibili nel Client).
+     *
+     * @param pageNumber pagina richiesta per ciascuna entità cartella
+     * @param pageSize   dimensione pagina per ciascuna entità cartella
+     * @return Object lista di nodi (id, entityName, title, sinergiaFolder)
+     */
+    Object getHierarchyRootsAll(int pageNumber, int pageSize);
+
+    /**
      * Figli diretti di un item nella gerarchia a cartelle.
      *
      * @param parentId   id dell'item padre

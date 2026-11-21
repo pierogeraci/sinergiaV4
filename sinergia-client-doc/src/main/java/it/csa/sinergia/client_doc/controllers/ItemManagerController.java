@@ -106,6 +106,20 @@ public class ItemManagerController {
     }
 
     /**
+     * Cartelle di primo livello di tutte le entità cartella visibili nel Client del profilo.
+     *
+     * @return ResponseEntity
+     */
+    @TrackTime
+    @GetMapping(value = "/hierarchy/rootsAll")
+    @Operation(description = "Restituisce le cartelle di primo livello di tutte le entità cartella visibili nel Client")
+    public ResponseEntity<ResultResponse> getHierarchyRootsAll(HttpServletRequest request,
+                                                                @RequestParam(defaultValue = "0") int pageNumber,
+                                                                @RequestParam(defaultValue = "50") int pageSize) {
+        return new ResponseEntity<>(new ResultResponse(null, service.getHierarchyRootsAll(pageNumber, pageSize)), HttpStatus.OK);
+    }
+
+    /**
      * Figli diretti di un item nella gerarchia a cartelle.
      *
      * @param parentId id dell'item padre

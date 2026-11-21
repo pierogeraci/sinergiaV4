@@ -8,6 +8,11 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
 /**
  * {@value ConstantsDoc#CLASS_ITEM}
  *
@@ -59,6 +64,73 @@ public class ItemServiceImpl implements ItemService {
         queryParams.put("pageNumber", pageNumber);
         queryParams.put("pageSize", pageSize);
         return restTemplate.getForObject(ConstantsUrl.Core.GET_HIERARCHY_ROOTS.replace("{entityName}", entityName), requestHeaders, null, queryParams, Object.class);
+    }
+
+    @Override
+    public Object getHierarchyRootsAll(int pageNumber, int pageSize) {
+        // Il core resta l'autorità su pubblicazione, visibilità nel Client e permessi: qui si
+        // legge il suo catalogo senza il filtro "no cartelle" applicato alle liste del Documentale.
+        List<String> folderEntities = folderEntityNames(restTemplate.getForObject(
+                ConstantsUrl.Core.GET_ENTITIES, new HttpHeaders(), Object.class));
+        List<Object> perEntity = new ArrayList<>();
+        for (String entityName : folderEntities) {
+            // Un errore su una entità interrompe tutto: un elenco parziale sembrerebbe completo.
+            perEntity.add(getHierarchyRoots(entityName, pageNumber, pageSize));
+        }
+        return mergeRoots(perEntity);
+    }
+
+    /** Nomi delle entità cartella del catalogo, nell'ordine ricevuto. Forma inattesa = errore. */
+    static List<String> folderEntityNames(Object catalog) {
+        if (!(catalog instanceof List<?>)) {
+            throw new IllegalStateException("Expected an authorized entity catalog");
+        }
+        List<String> names = new ArrayList<>();
+        for (Object entity : (List<?>) catalog) {
+            if (!(entity instanceof Map<?, ?>)) {
+                throw new IllegalStateException("Invalid entity catalog entry");
+            }
+            Map<?, ?> entry = (Map<?, ?>) entity;
+            Object folder = entry.get("sinergiaFolder");
+            if (folder != null && !(folder instanceof Boolean)) {
+                throw new IllegalStateException("Invalid entity folder flag");
+            }
+            if (!Boolean.TRUE.equals(folder)) {
+                continue;
+            }
+            Object key = entry.get("key");
+            if (!(key instanceof String) || ((String) key).isBlank()) {
+                throw new IllegalStateException("Folder entity without a key");
+            }
+            if (!names.contains(key)) {
+                names.add((String) key);
+            }
+        }
+        return names;
+    }
+
+    /** Unisce le radici delle singole entità, solo cartelle, senza duplicati per id. */
+    static List<Object> mergeRoots(List<Object> perEntity) {
+        Map<String, Object> merged = new LinkedHashMap<>();
+        for (Object roots : perEntity) {
+            if (!(roots instanceof List<?>)) {
+                throw new IllegalStateException("Invalid hierarchy roots response");
+            }
+            for (Object node : (List<?>) roots) {
+                if (!(node instanceof Map<?, ?>)) {
+                    throw new IllegalStateException("Invalid hierarchy node");
+                }
+                Map<?, ?> entry = (Map<?, ?>) node;
+                Object id = entry.get("id");
+                if (!(id instanceof String) || ((String) id).isBlank()) {
+                    throw new IllegalStateException("Hierarchy node without an id");
+                }
+                if (Boolean.TRUE.equals(entry.get("sinergiaFolder"))) {
+                    merged.putIfAbsent((String) id, node);
+                }
+            }
+        }
+        return new ArrayList<>(merged.values());
     }
 
     @Override
