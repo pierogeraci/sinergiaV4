@@ -55,6 +55,11 @@ export class HttpIntegrationKeyService {
       .pipe(catchError(err => this.handleError(err)));
   }
 
+  delete(id: string): Observable<void> {
+    return this._http.delete<void>(this.url('/' + encodeURIComponent(id)))
+      .pipe(catchError(err => this.handleError(err)));
+  }
+
   /**
    * The engine answers {message: CODE, data}; the snackbar translates outcome.CODE.
    */

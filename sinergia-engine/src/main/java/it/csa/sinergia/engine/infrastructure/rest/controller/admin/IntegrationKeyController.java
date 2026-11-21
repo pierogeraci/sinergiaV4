@@ -72,6 +72,14 @@ public class IntegrationKeyController {
         return keys.revoke(tenant, id, actor());
     }
 
+    @DeleteMapping("/{id}")
+    @Operation(summary = "Elimina una chiave revocata", description = "409 se la chiave non è revocata o è stata importata dal registro file")
+    public ResponseEntity<Void> delete(@PathVariable String id) {
+        String tenant = adminTenant();
+        keys.delete(tenant, id, actor());
+        return ResponseEntity.noContent().build();
+    }
+
     @PostMapping("/import")
     @Operation(summary = "Importa il registro file di sinergia-api", description = "Solo impronte: nessun segreto viaggia")
     public Map<String, Object> importRegistry(@RequestBody List<Map<String, Object>> registry) {

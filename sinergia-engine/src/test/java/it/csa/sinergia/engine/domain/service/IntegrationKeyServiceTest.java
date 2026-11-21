@@ -60,6 +60,8 @@ class IntegrationKeyServiceTest {
             return store.values().stream().filter(d -> Objects.equals(value,
                     "keyId".equals(field) ? d.getKeyId() : d.getTenantId())).toList();
         });
+        when(keys.deleteById(any(), eq(IntegrationKeyService.DATABASE), eq(IntegrationKeyService.COLLECTION)))
+                .thenAnswer(i -> store.remove(i.<ObjectId>getArgument(0)) != null);
         when(keys.findById(any(), eq(IntegrationKeyService.DATABASE), eq(IntegrationKeyService.COLLECTION),
                 eq(IntegrationKeyDocument.class))).thenAnswer(i -> Optional.ofNullable(store.get(i.getArgument(0))));
 
@@ -120,6 +122,32 @@ class IntegrationKeyServiceTest {
 
         service.revoke(TENANT, issued.view().id(), "admin");
         assertDelegation(401, "INVALID_INTEGRATION_KEY", keyId, TENANT, "svc", TENANT, "svc", p, "CreaDocumento");
+    }
+
+    @Test
+    void onlyARevokedNonImportedKeyCanBeDeleted() {
+        IntegrationKeyService.IssuedKey issued = service.issue(TENANT, request(List.of("CreaDocumento")), "admin");
+        String id = issued.view().id();
+
+        IntakeRejectedException active = assertThrows(IntakeRejectedException.class, () -> service.delete(TENANT, id, "admin"));
+        assertEquals(409, active.getStatus());
+        assertEquals("KEY_NOT_REVOKED", active.getCode());
+        assertEquals(1, store.size());
+
+        assertThrows(IntakeRejectedException.class, () -> service.delete("altro", id, "admin"));
+        assertEquals(1, store.size());
+
+        service.revoke(TENANT, id, "admin");
+        store.values().iterator().next().setImported(true);
+        assertEquals("KEY_IMPORTED_NOT_DELETABLE",
+                assertThrows(IntakeRejectedException.class, () -> service.delete(TENANT, id, "admin")).getCode());
+        assertEquals(1, store.size());
+
+        store.values().iterator().next().setImported(false);
+        service.delete(TENANT, id, "admin");
+        assertTrue(store.isEmpty());
+        assertEquals("KEY_NOT_FOUND",
+                assertThrows(IntakeRejectedException.class, () -> service.delete(TENANT, id, "admin")).getCode());
     }
 
     private void assertDelegation(int status, String code, String keyId, String tokenTenant, String tokenUser,

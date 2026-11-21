@@ -245,6 +245,21 @@ export class WidgetIntegrationKeyFormComponent implements OnInit {
     });
   }
 
+  delete(): void {
+    if (!this.key || !this.isRevoked || this.key.imported) return;
+    this.confirm('integration-keys.confirm.delete', 'integration-keys.action.delete', () => {
+      this.isSaving = true;
+      this._keySrv.delete(this.key!.id).subscribe({
+        next: () => {
+          this.isSaving = false;
+          this._snackbarSrv.viewNotice('done', 'INTEGRATION_KEY_DELETED');
+          this.cancel();
+        },
+        error: () => this.isSaving = false
+      });
+    });
+  }
+
   cancel(): void {
     this._router.navigate(['/client/integration-keys']);
   }

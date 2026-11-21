@@ -195,6 +195,19 @@ public class IntegrationKeyService {
     }
 
     /**
+     * Elimina definitivamente una chiave già revocata. Una chiave attiva va prima revocata (409).
+     * Una chiave importata dal registro file non si elimina (409): senza il record revocato,
+     * sinergia-api tornerebbe a consultare la voce del registro file e la chiave tornerebbe valida.
+     */
+    public void delete(String tenantId, String id, String actor) {
+        IntegrationKeyDocument doc = owned(tenantId, id);
+        if (doc.getRevokedAt() == null) throw new IntakeRejectedException(409, "KEY_NOT_REVOKED");
+        if (Boolean.TRUE.equals(doc.getImported())) throw new IntakeRejectedException(409, "KEY_IMPORTED_NOT_DELETABLE");
+        if (!keys.deleteById(doc.getId(), DATABASE, COLLECTION)) throw new IntakeRejectedException(404, "KEY_NOT_FOUND");
+        log.info("Chiave di integrazione eliminata: {} (tenant {}, da {})", doc.getKeyId(), tenantId, actor);
+    }
+
+    /**
      * Import una tantum del registro file di sinergia-api (formato di {@code integration-keys.py}).
      * Si importano solo le voci del tenant corrente non ancora presenti; impronta, identità,
      * permessi e scadenza sono copiati senza conoscere i segreti, che restano quelli già distribuiti.

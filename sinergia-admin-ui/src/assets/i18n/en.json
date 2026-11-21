@@ -1160,6 +1160,7 @@
     "BPMN_PROCESS_REPUBLISH_FAILED": "The workflow server did not start the container: the version was not published again",
     "INTEGRATION_KEY_SAVED": "Key updated",
     "INTEGRATION_KEY_REVOKED": "Key revoked: it can no longer be used",
+    "INTEGRATION_KEY_DELETED": "Key deleted",
     "EXPIRY_IN_PAST": "The expiry must be in the future",
     "EXPIRY_REQUIRED": "Set the key expiry",
     "EXPIRY_TOO_FAR": "The expiry cannot exceed 5 years",
@@ -1177,6 +1178,8 @@
     "PROFILE_NOT_FOUND": "Profile not found",
     "USER_NOT_FOUND": "User not found",
     "KEY_REVOKED": "The key is revoked and cannot be changed",
+    "KEY_NOT_REVOKED": "Revoke the key before deleting it",
+    "KEY_IMPORTED_NOT_DELETABLE": "Keys imported from the file registry cannot be deleted: they stay revoked",
     "PROFILE_DISABLED": "The chosen profile is disabled",
     "PROFILE_NOT_OWNED": "The profile does not belong to the chosen user",
     "RULES_NOT_GRANTABLE": "Some rules do not exist or do not have API usage",
@@ -1352,12 +1355,14 @@
       "issue": "Issue key",
       "save": "Save",
       "rotate": "Rotate",
-      "revoke": "Revoke"
+      "revoke": "Revoke",
+      "delete": "Delete"
     },
     "confirm": {
       "title": "Confirm",
       "rotate": "Rotate the key «{{name}}»? The current key stops working immediately and the external system must use the new one.",
-      "revoke": "Permanently revoke the key «{{name}}»? The external system will no longer be able to call the services; this cannot be undone."
+      "revoke": "Permanently revoke the key «{{name}}»? The external system will no longer be able to call the services; this cannot be undone.",
+      "delete": "Permanently delete the key «{{name}}»? It disappears from the list and the history; this cannot be undone."
     },
     "issued": {
       "title": "Key issued",

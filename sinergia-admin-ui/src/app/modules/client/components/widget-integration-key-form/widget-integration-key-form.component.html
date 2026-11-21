@@ -152,6 +152,10 @@
           {{ 'integration-keys.action.revoke' | translate }}
         </button>
       </ng-container>
+      <button *ngIf="!isNew && isRevoked && !key?.imported" type="button" mat-flat-button color="warn" (click)="delete()"
+              [disabled]="isSaving" class="zs-text-uppercase zs-letter-spacing--05">
+        {{ 'integration-keys.action.delete' | translate }}
+      </button>
       <button *ngIf="isNew" type="button" mat-flat-button (click)="save()" [disabled]="!canSave()"
               class="sg-new-action-button zs-text-uppercase zs-letter-spacing--05">
         {{ 'integration-keys.action.issue' | translate }}

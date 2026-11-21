@@ -1229,6 +1229,7 @@
     "BPMN_PROCESS_REPUBLISH_FAILED": "Il server dei workflow non ha avviato il container: la versione non è stata ripubblicata",
     "INTEGRATION_KEY_SAVED": "Chiave aggiornata",
     "INTEGRATION_KEY_REVOKED": "Chiave revocata: non può più essere usata",
+    "INTEGRATION_KEY_DELETED": "Chiave eliminata",
     "EXPIRY_IN_PAST": "La scadenza deve essere futura",
     "EXPIRY_REQUIRED": "Indicare la scadenza della chiave",
     "EXPIRY_TOO_FAR": "La scadenza non può superare i 5 anni",
@@ -1246,6 +1247,8 @@
     "PROFILE_NOT_FOUND": "Profilo non trovato",
     "USER_NOT_FOUND": "Utente non trovato",
     "KEY_REVOKED": "La chiave è revocata e non può essere modificata",
+    "KEY_NOT_REVOKED": "Prima di eliminare la chiave occorre revocarla",
+    "KEY_IMPORTED_NOT_DELETABLE": "Le chiavi importate dal registro file non si possono eliminare: restano revocate",
     "PROFILE_DISABLED": "Il profilo scelto è disabilitato",
     "PROFILE_NOT_OWNED": "Il profilo non appartiene all'utente scelto",
     "RULES_NOT_GRANTABLE": "Alcune regole non esistono o non hanno uso API",
@@ -1421,12 +1424,14 @@
       "issue": "Emetti chiave",
       "save": "Salva",
       "rotate": "Ruota",
-      "revoke": "Revoca"
+      "revoke": "Revoca",
+      "delete": "Elimina"
     },
     "confirm": {
       "title": "Conferma",
       "rotate": "Ruotare la chiave «{{name}}»? La chiave attuale smette subito di funzionare e il sistema esterno dovrà usare la nuova.",
-      "revoke": "Revocare definitivamente la chiave «{{name}}»? Il sistema esterno non potrà più chiamare i servizi e l'operazione non è reversibile."
+      "revoke": "Revocare definitivamente la chiave «{{name}}»? Il sistema esterno non potrà più chiamare i servizi e l'operazione non è reversibile.",
+      "delete": "Eliminare definitivamente la chiave «{{name}}»? Sparisce dall'elenco e dallo storico e l'operazione non è reversibile."
     },
     "issued": {
       "title": "Chiave emessa",
