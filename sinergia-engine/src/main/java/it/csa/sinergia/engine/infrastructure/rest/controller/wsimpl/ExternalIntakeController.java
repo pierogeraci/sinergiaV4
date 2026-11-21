@@ -46,8 +46,12 @@ public class ExternalIntakeController {
 
     private final ExternalIntakeService intake;
 
-    @Value("${sinergia.engine.config.intake.max-file-bytes:20971520}")
+    @Value("${sinergia.engine.config.intake.max-file-bytes:104857600}")
     private long maxFileBytes;
+
+    /** Il file scaricato passa intero in memoria (engine e client-api): oltre questo limite 413. */
+    @Value("${sinergia.engine.config.intake.max-download-bytes:104857600}")
+    private long maxDownloadBytes;
 
     @PostMapping(value = "/items", consumes = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "Crea un item da JSON", description = "Chiavi = nomi delle proprietà; le altre vengono scartate")
@@ -127,7 +131,7 @@ public class ExternalIntakeController {
             @RequestParam String contentName,
             @RequestParam String assetId) {
         ExternalIntakeService.DownloadedFile file = intake.download(entityName, keyProperty, keyValue, contentName,
-                assetId, tenantId, createCurrentUserInfo(currentGroup, currentRole, currentProfile, currentUser));
+                assetId, maxDownloadBytes, tenantId, createCurrentUserInfo(currentGroup, currentRole, currentProfile, currentUser));
         return ResponseEntity.ok()
                 .header("X-File-Name", java.net.URLEncoder.encode(file.fileName(), java.nio.charset.StandardCharsets.UTF_8))
                 .contentType(MediaType.APPLICATION_OCTET_STREAM)

@@ -81,7 +81,7 @@ public class ClientApiProperties {
         /** Dimensione massima del JSON di creazione. */
         private int jsonBytes = 262144;
         /** Dimensione massima del file; deve coincidere con il limite dell'engine. */
-        private long fileBytes = 20971520;
+        private long fileBytes = 104857600;
         private int requestsPerMinute = 120;
         private int trackedClients = 10000;
         private int concurrentRequests = 4;

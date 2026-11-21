@@ -72,7 +72,7 @@ suo `itemId`, quindi la ripetizione non genera duplicati.
 `POST /v1/documents/file/` in `multipart/form-data` con due parti:
 
 * `id_documento` (testo): identificativo usato alla creazione;
-* `file`: un solo file, non vuoto, al massimo 20 MiB.
+* `file`: un solo file, non vuoto, al massimo 100 MiB.
 
 Il file viene accettato solo se corrisponde ai valori registrati sul documento:
 
@@ -110,7 +110,7 @@ HTTP 200, `{"message":"DOCUMENT","data":{"itemId":"…","entityName":"document",
 # Download: id_documento + assetId (id interno dell'allegato, dal passo precedente)
 curl -f -J -O -H "X-API-Key: $API_KEY" "$BASE_URL/v1/documents/file/?id_documento=$ID&id_file=$ASSET_ID"
 ```
-HTTP 200, corpo binario con `Content-Disposition: attachment`. Errori: 404 `ITEM_NOT_FOUND`, 404 `ASSET_NOT_FOUND` (anche se l'allegato esiste ma appartiene a un altro documento), 400 `DOCUMENT_ID_REQUIRED`, 401/403 per chiave assente o priva del permesso.
+HTTP 200, corpo binario con `Content-Disposition: attachment`; viene servita l'ultima versione dell'allegato (come nel Client) e `assets` riporta nome, dimensione e versione di quella. Il file passa intero in memoria: oltre 100 MiB (`sinergia.engine.config.intake.max-download-bytes`) la risposta è 413 `FILE_TOO_LARGE`. Errori: 404 `ITEM_NOT_FOUND`, 404 `ASSET_NOT_FOUND` (anche se l'allegato esiste ma appartiene a un altro documento), 400 `DOCUMENT_ID_REQUIRED`, 401/403 per chiave assente o priva del permesso.
 
 ## 3. Codici di errore
 
@@ -206,7 +206,7 @@ stesso container) e riprovare con un nuovo documento.
 
 Variabili utili: `CLIENT_API_INTEGRATIONS_REGISTRY_PATH` (registro),
 `SINERGIA_ENGINE_API_URL` (URL dell'engine), `CLIENT_API_FILE_BYTES` (limite
-file, predefinito 20 MiB), `CLIENT_API_DOCUMENT_*` (nomi di entità, chiave,
+file, predefinito 100 MiB), `CLIENT_API_DOCUMENT_*` (nomi di entità, chiave,
 contenuto e campi di controllo, con i valori predefiniti descritti sopra).
 
 ## Limiti noti

@@ -31,6 +31,6 @@ export CLIENT_API_INTEGRATIONS_REGISTRY_PATH="${CLIENT_API_INTEGRATIONS_REGISTRY
 export API_INTEGRATIONS_PRIVATE_KEY_PATH="${API_INTEGRATIONS_PRIVATE_KEY_PATH:-$ROOT/sinergia-infra/config/local-jwt/private_pkcs8.pem}"
 export SERVER_PORT=8091
 
-java -Xmx256m -Dserver.address=127.0.0.1 -jar target/sinergia-client-api-1.0.0.jar &
+java -Xmx768m -Dserver.address=127.0.0.1 -jar target/sinergia-client-api-1.0.0.jar &
 echo $! > "$PID_FILE"
 wait $!

@@ -438,23 +438,52 @@ public class ExternalIntakeService {
         return result;
     }
 
-    /** Scarica un allegato del contenuto: l'id deve appartenere agli allegati visibili dell'item. */
+    /**
+     * Scarica un allegato del contenuto: l'id deve appartenere agli allegati visibili dell'item. Come
+     * il download standard del Client si serve l'ultima versione del file; oltre {@code maxBytes} il
+     * file non viene letto (413), perché passa intero in memoria nei due servizi.
+     */
     public DownloadedFile download(String entityName, String keyProperty, String keyValue, String contentName,
-                                   String assetId, String tenantId, Map<String, Object> userInfo) {
+                                   String assetId, long maxBytes, String tenantId, Map<String, Object> userInfo) {
         requireText(assetId, "ASSET_ID_REQUIRED");
         VisibleItem visible = visibleItem(entityName, keyProperty, keyValue, contentName, tenantId, userInfo);
-        boolean belongs = visible.assets().stream().anyMatch(a -> assetId.equals(a.get("assetId")));
-        if (!belongs || !ObjectId.isValid(assetId)) throw new IntakeRejectedException(404, "ASSET_NOT_FOUND");
-        Optional<GridFsResource> stored = fileStore.getFileById(new ObjectId(assetId), tenantId);
-        if (stored.isEmpty()) throw new IntakeRejectedException(404, "ASSET_NOT_FOUND");
-        try (InputStream input = stored.get().getInputStream()) {
-            String name = visible.assets().stream().filter(a -> assetId.equals(a.get("assetId")))
-                    .map(a -> (String) a.get("fileName")).filter(Objects::nonNull).findFirst()
-                    .orElse(stored.get().getFilename());
-            return new DownloadedFile(name, input.readAllBytes());
+        Map<String, Object> row = visible.assets().stream().filter(a -> assetId.equals(a.get("assetId")))
+                .findFirst().orElseThrow(() -> new IntakeRejectedException(404, "ASSET_NOT_FOUND"));
+        GridFsResource stored = latestFile(assetId, tenantId)
+                .orElseThrow(() -> new IntakeRejectedException(404, "ASSET_NOT_FOUND"));
+        long length = stored.getGridFSFile().getLength();
+        if (length > maxBytes) {
+            throw new IntakeRejectedException(413, "FILE_TOO_LARGE", Map.of("size", length, "limit", maxBytes));
+        }
+        try (InputStream input = stored.getInputStream()) {
+            Object name = row.get("fileName");
+            return new DownloadedFile(name instanceof String n && !n.isBlank() ? n : stored.getFilename(),
+                    input.readAllBytes());
         } catch (IOException e) {
             throw new IntakeRejectedException(503, "FILE_STORE_UNAVAILABLE");
         }
+    }
+
+    /**
+     * Stessa risoluzione del download standard: ultima versione non cancellata per
+     * {@code metadata.itemId}; per gli asset legacy senza quel metadato, il file con id uguale
+     * all'asset, purché non cancellato logicamente.
+     */
+    private Optional<GridFsResource> latestFile(String assetId, String tenantId) {
+        Optional<GridFsResource> latest;
+        try {
+            latest = fileStore.getMaxVersionFileByItemId(assetId, tenantId);
+        } catch (RuntimeException e) {
+            // Più versioni con numerazione non leggibile: meglio un errore esplicito che un file a caso.
+            log.error("Intake: versioni del file {} non risolvibili", assetId, e);
+            throw new IntakeRejectedException(409, "ASSET_VERSION_UNRESOLVABLE");
+        }
+        if (latest != null && latest.isPresent()) return latest;
+        if (!ObjectId.isValid(assetId)) return Optional.empty();
+        Optional<GridFsResource> legacy = fileStore.getFileById(new ObjectId(assetId), tenantId);
+        if (legacy == null || legacy.isEmpty()) return Optional.empty();
+        org.bson.Document metadata = legacy.get().getGridFSFile().getMetadata();
+        return metadata != null && metadata.get("endDate") != null ? Optional.empty() : legacy;
     }
 
     private record VisibleItem(String itemId, Map<String, Object> metadata, List<Map<String, Object>> assets) {}
@@ -518,6 +547,16 @@ public class ExternalIntakeService {
                 row.put("fileName", original != null ? original : asset.get("titolo"));
                 row.put("size", resources.get("fileSize"));
                 row.put("extension", resources.get("fileExtension"));
+                row.put("version", null);
+                // Nome e dimensione dell'ultima versione, la stessa che viene scaricata: i dati
+                // della riga asset restano quelli del primo caricamento.
+                Optional<GridFsResource> latest = latestFile(id, tenantId);
+                if (latest.isPresent()) {
+                    if (!isBlank(latest.get().getFilename())) row.put("fileName", latest.get().getFilename());
+                    row.put("size", latest.get().getGridFSFile().getLength());
+                    org.bson.Document fileMetadata = latest.get().getGridFSFile().getMetadata();
+                    row.put("version", fileMetadata == null ? null : fileMetadata.get("version"));
+                }
                 assets.add(row);
             }
         }

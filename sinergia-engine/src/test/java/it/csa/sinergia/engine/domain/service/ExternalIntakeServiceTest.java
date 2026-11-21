@@ -13,7 +13,12 @@ import it.csa.sinergia.engine.domain.utils.FileDigests;
 import it.csa.sinergia.engine.infrastructure.persistence.entity.ItemDocument;
 import it.csa.sinergia.engine.infrastructure.persistence.entity.TaskSummaryDocument;
 import it.csa.sinergia.engine.infrastructure.rest.data.request.admin.ItemDTO;
+import com.mongodb.client.gridfs.model.GridFSFile;
+import org.bson.BsonObjectId;
+import org.bson.Document;
 import org.bson.types.ObjectId;
+import org.springframework.data.mongodb.gridfs.GridFsResource;
+import java.io.ByteArrayInputStream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -263,6 +268,168 @@ class ExternalIntakeServiceTest {
     }
 
     // ---- supporto ----
+
+    // ---- lettura e download ----
+
+    private static final String ASSET = new ObjectId().toHexString();
+
+    @Test
+    void readReturnsOnlyVisibleFieldsAndTheLatestVersionOfEachAsset() throws Exception {
+        stubReadable(visibleItem(List.of(KEY, "hash", CONTENT)));
+        GridFsResource v2 = stored("v2.pdf", "nuovo".getBytes(StandardCharsets.UTF_8), "2.0", null);
+        when(fileStore.getMaxVersionFileByItemId(ASSET, TENANT)).thenReturn(Optional.of(v2));
+
+        Map<String, Object> result = service.read(ENTITY, KEY, " D-1 ", CONTENT, TENANT, user);
+
+        assertEquals("DOCUMENT", result.get("outcome"));
+        assertEquals(Map.of(KEY, "D-1", "hash", "abc"), result.get("data"));
+        List<?> assets = (List<?>) result.get("assets");
+        assertEquals(1, assets.size());
+        Map<?, ?> asset = (Map<?, ?>) assets.get(0);
+        assertEquals(ASSET, asset.get("assetId"));
+        assertEquals("v2.pdf", asset.get("fileName"));
+        assertEquals(5L, asset.get("size"));
+        assertEquals("2.0", asset.get("version"));
+    }
+
+    @Test
+    void readHidesAssetsWhenTheContentIsNotVisible() throws Exception {
+        stubReadable(visibleItem(List.of(KEY)));
+        Map<String, Object> result = service.read(ENTITY, KEY, "D-1", CONTENT, TENANT, user);
+        assertEquals(List.of(), result.get("assets"));
+        assertEquals(Map.of(KEY, "D-1"), result.get("data"));
+    }
+
+    @Test
+    void anItemTheProfileCannotSeeIsNotFound() throws Exception {
+        stubReadable(null);
+        IntakeRejectedException ex = assertThrows(IntakeRejectedException.class,
+                () -> service.read(ENTITY, KEY, "D-1", CONTENT, TENANT, user));
+        assertEquals(404, ex.getStatus());
+        assertEquals("ITEM_NOT_FOUND", ex.getCode());
+    }
+
+    @Test
+    void readOfAnUnknownKeyIsNotFoundAndDuplicatesAreAmbiguous() {
+        when(mongo.findDocumentListByFieldEqualsTo(eq("data.id_documento"), eq("X"), eq(TENANT), anyString(), eq(ItemDocument.class)))
+                .thenReturn(List.of());
+        assertEquals("ITEM_NOT_FOUND", assertThrows(IntakeRejectedException.class,
+                () -> service.read(ENTITY, KEY, "X", CONTENT, TENANT, user)).getCode());
+        when(mongo.findDocumentListByFieldEqualsTo(eq("data.id_documento"), eq("Y"), eq(TENANT), anyString(), eq(ItemDocument.class)))
+                .thenReturn(List.of(persisted(new ObjectId(), null), persisted(new ObjectId(), null)));
+        IntakeRejectedException ex = assertThrows(IntakeRejectedException.class,
+                () -> service.read(ENTITY, KEY, "Y", CONTENT, TENANT, user));
+        assertEquals(409, ex.getStatus());
+        assertEquals("AMBIGUOUS_ITEM", ex.getCode());
+    }
+
+    @Test
+    void downloadServesTheLatestVersionNotTheOriginalFile() throws Exception {
+        stubReadable(visibleItem(List.of(KEY, CONTENT)));
+        byte[] latest = "versione 2".getBytes(StandardCharsets.UTF_8);
+        GridFsResource v2 = stored("v2.pdf", latest, "2.0", null);
+        when(fileStore.getMaxVersionFileByItemId(ASSET, TENANT)).thenReturn(Optional.of(v2));
+
+        ExternalIntakeService.DownloadedFile file = service.download(ENTITY, KEY, "D-1", CONTENT, ASSET, 1000, TENANT, user);
+
+        assertArrayEquals(latest, file.content());
+        assertEquals("v2.pdf", file.fileName());
+        verify(fileStore, never()).getFileById(any(), anyString());
+    }
+
+    @Test
+    void downloadFallsBackToTheLegacyFileButNotToADeletedOne() throws Exception {
+        stubReadable(visibleItem(List.of(KEY, CONTENT)));
+        when(fileStore.getMaxVersionFileByItemId(ASSET, TENANT)).thenReturn(Optional.empty());
+        byte[] legacy = "legacy".getBytes(StandardCharsets.UTF_8);
+        GridFsResource original = stored("orig.pdf", legacy, null, null);
+        doReturn(Optional.of(original)).when(fileStore).getFileById(new ObjectId(ASSET), TENANT);
+        assertArrayEquals(legacy, service.download(ENTITY, KEY, "D-1", CONTENT, ASSET, 1000, TENANT, user).content());
+
+        GridFsResource deleted = stored("orig.pdf", legacy, null, new Date());
+        doReturn(Optional.of(deleted)).when(fileStore).getFileById(new ObjectId(ASSET), TENANT);
+        IntakeRejectedException ex = assertThrows(IntakeRejectedException.class,
+                () -> service.download(ENTITY, KEY, "D-1", CONTENT, ASSET, 1000, TENANT, user));
+        assertEquals("ASSET_NOT_FOUND", ex.getCode());
+    }
+
+    @Test
+    void downloadRejectsFilesOfOtherItemsAndInvisibleContents() throws Exception {
+        stubReadable(visibleItem(List.of(KEY, CONTENT)));
+        String other = new ObjectId().toHexString();
+        IntakeRejectedException ex = assertThrows(IntakeRejectedException.class,
+                () -> service.download(ENTITY, KEY, "D-1", CONTENT, other, 1000, TENANT, user));
+        assertEquals(404, ex.getStatus());
+        assertEquals("ASSET_NOT_FOUND", ex.getCode());
+        verify(fileStore, never()).getMaxVersionFileByItemId(eq(other), anyString());
+        verify(fileStore, never()).getFileById(eq(new ObjectId(other)), anyString());
+
+        clearInvocations(fileStore);
+        stubReadable(visibleItem(List.of(KEY)));
+        assertEquals("ASSET_NOT_FOUND", assertThrows(IntakeRejectedException.class,
+                () -> service.download(ENTITY, KEY, "D-1", CONTENT, ASSET, 1000, TENANT, user)).getCode());
+        verifyNoInteractions(fileStore);
+    }
+
+    @Test
+    void downloadAboveTheLimitIsRejectedWithoutReadingTheFile() throws Exception {
+        stubReadable(visibleItem(List.of(KEY, CONTENT)));
+        GridFsResource big = stored("big.pdf", new byte[10], "1.0", null);
+        when(fileStore.getMaxVersionFileByItemId(ASSET, TENANT)).thenReturn(Optional.of(big));
+        IntakeRejectedException ex = assertThrows(IntakeRejectedException.class,
+                () -> service.download(ENTITY, KEY, "D-1", CONTENT, ASSET, 9, TENANT, user));
+        assertEquals(413, ex.getStatus());
+        assertEquals("FILE_TOO_LARGE", ex.getCode());
+        verify(big, never()).getInputStream();
+    }
+
+    @Test
+    void unreadableVersionsAreAnExplicitError() throws Exception {
+        stubReadable(visibleItem(List.of(KEY, CONTENT)));
+        when(fileStore.getMaxVersionFileByItemId(ASSET, TENANT)).thenThrow(new NullPointerException());
+        IntakeRejectedException ex = assertThrows(IntakeRejectedException.class,
+                () -> service.download(ENTITY, KEY, "D-1", CONTENT, ASSET, 1000, TENANT, user));
+        assertEquals(409, ex.getStatus());
+        assertEquals("ASSET_VERSION_UNRESOLVABLE", ex.getCode());
+    }
+
+    private void stubReadable(ItemDTO visible) throws Exception {
+        ObjectId id = new ObjectId();
+        when(mongo.findDocumentListByFieldEqualsTo(eq("data.id_documento"), eq("D-1"), eq(TENANT), anyString(), eq(ItemDocument.class)))
+                .thenReturn(List.of(persisted(id, null)));
+        when(items.search(any(), eq(TENANT), eq(user))).thenReturn(visible == null ? List.of() : List.of(visible));
+    }
+
+    private static ItemDTO visibleItem(List<String> visible) {
+        ItemDTO dto = new ItemDTO();
+        LinkedHashMap<String, Object> data = new LinkedHashMap<>();
+        data.put(KEY, "D-1");
+        data.put("hash", "abc");
+        data.put("dimensione_byte", "5");
+        data.put("creationUser", "admin");
+        LinkedHashMap<String, Object> resources = new LinkedHashMap<>();
+        resources.put("originalFilename", "v1.pdf");
+        resources.put("fileSize", 3L);
+        LinkedHashMap<String, Object> asset = new LinkedHashMap<>();
+        asset.put("jcrUUID", ASSET);
+        asset.put("resources", resources);
+        data.put("sinergiaFileAsset", Map.of(CONTENT, Map.of("assetList", List.of(asset))));
+        dto.setData(data);
+        ItemPermissionsDTO permissions = new ItemPermissionsDTO();
+        visible.forEach(permissions::addVisible);
+        dto.setPermissions(permissions);
+        return dto;
+    }
+
+    private static GridFsResource stored(String name, byte[] content, String version, Date endDate) throws Exception {
+        Document metadata = new Document("version", version).append("endDate", endDate);
+        GridFSFile file = new GridFSFile(new BsonObjectId(new ObjectId()), name, content.length, 255, new Date(), metadata);
+        GridFsResource resource = mock(GridFsResource.class);
+        when(resource.getGridFSFile()).thenReturn(file);
+        when(resource.getFilename()).thenReturn(name);
+        when(resource.getInputStream()).thenAnswer(i -> new ByteArrayInputStream(content));
+        return resource;
+    }
 
     private IntakeRejectedException attachError(byte[] content) {
         return assertThrows(IntakeRejectedException.class, () -> service.attachFile(ENTITY, KEY, "D-1", CONTENT,
