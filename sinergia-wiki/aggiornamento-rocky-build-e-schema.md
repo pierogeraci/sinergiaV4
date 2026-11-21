@@ -54,6 +54,16 @@ colonna manca, la procedura si rifiuta di proseguire.
 
 Le collection MongoDB non richiedono correzioni.
 
+## Servizi Client originale non avviati
+
+`sinergia-client` e `sinergia-client-ui` (unità `client-ui`) non vengono mai
+avviati. L'aggiornamento ne sostituisce i file, li ferma e crea per ciascuno un
+drop-in systemd (`10-non-avviare.conf`) con una condizione di avvio non
+soddisfatta: restano fermi anche con `--start-all`, con il target dell'istanza
+e dopo il riavvio del server. Per riabilitarli creare
+`/etc/sinergia/NOME/ABILITA-<servizio>` e avviare l'unità. Il Documentale non è
+interessato.
+
 ## 1. Preparare lo ZIP (su Replit)
 
 **Comando unico.** Ricompila `sinergia-utils`, i nove servizi (Java 11, engine con Java 24),

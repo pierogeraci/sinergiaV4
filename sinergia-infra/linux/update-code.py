@@ -26,6 +26,10 @@ SERVICES = (
 # bin/install-client-api.py.
 OPTIONAL_SERVICES = ("sinergia-client-doc", "client-doc-ui", "sinergia-client-api")
 OPTIONAL_PORTS = {"sinergia-client-doc": 8086, "client-doc-ui": 5000, "sinergia-client-api": 8091}
+# Client originale: i file vengono aggiornati ma i servizi non devono mai essere avviati.
+# Un drop-in systemd li rende non avviabili (anche da target e al riavvio del server);
+# per riabilitarli creare /etc/sinergia/NOME/ABILITA-<servizio> e riavviare l'unita.
+DISABLED_SERVICES = ("sinergia-client", "client-ui")
 UI_KINDS = ("admin", "client", "client-doc")
 TARGETS = ("jars", "ui", "bin/serve-ui.js")
 FORMAT = "sinergia-rocky-code-update-v1"
@@ -182,9 +186,32 @@ def stop(instance):
         raise RuntimeError("Servizi ancora attivi; sostituzione bloccata")
 
 
+def disable_services(instance):
+    """Rende non avviabili i servizi esclusi; idempotente, non tocca le unita originali."""
+    _, conf = paths(instance)
+    changed = False
+    for service in DISABLED_SERVICES:
+        dropin = Path("/etc/systemd/system") / (unit(instance, service) + ".d") / "10-non-avviare.conf"
+        text = ("[Unit]\n# Servizio disattivato dall'aggiornamento: non deve essere avviato.\n"
+                f"ConditionPathExists={conf / ('ABILITA-' + service)}\n")
+        if not dropin.is_file() or dropin.read_text() != text:
+            dropin.parent.mkdir(parents=True, exist_ok=True)
+            dropin.write_text(text)
+            dropin.chmod(0o644)
+            changed = True
+    if changed:
+        command("systemctl", "daemon-reload")
+    for service in DISABLED_SERVICES:
+        if (Path("/etc/systemd/system") / unit(instance, service)).is_file():
+            command("systemctl", "stop", unit(instance, service))
+    if any(active(instance, service) for service in DISABLED_SERVICES):
+        raise RuntimeError("Servizi disattivati ancora attivi")
+
+
 def start(instance, config, selected, timeout):
     for service in SERVICES:
-        if service not in selected or not installed(instance, service):
+        if (service not in selected or service in DISABLED_SERVICES
+                or not installed(instance, service)):
             continue
         command("systemctl", "start", unit(instance, service))
         deadline = time.monotonic() + timeout
@@ -335,6 +362,7 @@ def execute(args):
             save_state(backup, state)
             deploy_targets(root, work, state, backup)
             ensure_branding(root)
+            disable_services(args.instance)
             state["phase"] = "installed"
             save_state(backup, state)
             verify(backup / "previous")

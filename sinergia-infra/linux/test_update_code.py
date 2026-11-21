@@ -59,7 +59,7 @@ class CodeUpdateTests(unittest.TestCase):
              patch.object(updater, "preflight", return_value=(self.root, self.conf, {"ports": {}})), \
              patch.object(updater, "active", return_value=False), \
              patch.object(updater, "stop"), patch.object(updater, "command"), \
-             patch.object(updater, "start"):
+             patch.object(updater, "start"), patch.object(updater, "disable_services"):
             updater.execute(args or self.args())
 
     def test_checksum_accepts_complete_package(self):
@@ -214,6 +214,26 @@ class CodeUpdateTests(unittest.TestCase):
     def test_databases_kie_and_keycloak_are_not_managed(self):
         self.assertFalse(set(updater.SERVICES) & {"postgres", "mongo", "kie", "business-central", "keycloak"})
         self.assertEqual(updater.TARGETS, ("jars", "ui", "bin/serve-ui.js"))
+
+    def test_original_client_services_are_never_started_or_left_startable(self):
+        self.assertEqual(updater.DISABLED_SERVICES, ("sinergia-client", "client-ui"))
+        with patch.object(updater, "command") as command, \
+             patch.object(updater, "installed", return_value=True), \
+             patch.object(updater, "active", return_value=True), patch.object(updater, "service_port", return_value=1), \
+             patch.object(updater.socket, "create_connection"):
+            updater.start("test", {"ports": {}, "offset": 0}, list(updater.SERVICES), 1)
+        started = [c.args[1:] for c in command.call_args_list if c.args[0] == "systemctl"]
+        self.assertFalse(any("sinergia-client.service" in a[-1] or a[-1].endswith("-client-ui.service")
+                             for a in started))
+        dropins = self.base / "systemd"
+        real_path = updater.Path
+        with patch.object(updater, "command") as command, patch.object(updater, "active", return_value=False), \
+             patch.object(updater, "paths", return_value=(self.root, self.conf)), \
+             patch.object(updater, "Path", side_effect=lambda *a: dropins.joinpath(*a[1:]) if a and a[0] == "/etc/systemd/system" else real_path(*a)):
+            updater.disable_services("test")
+        for service in updater.DISABLED_SERVICES:
+            text = (dropins / f"sinergia-test-{service}.service.d/10-non-avviare.conf").read_text()
+            self.assertIn("ConditionPathExists=" + str(self.conf / ("ABILITA-" + service)), text)
 
     def test_invalid_instance_names_are_rejected(self):
         for value in ("../other", "TEST", "test/other"):

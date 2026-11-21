@@ -8,7 +8,7 @@ Sono disponibili due script indipendenti:
 - `sinergia-client-api/scripts/test-documenti-client-api.py` chiama gli endpoint documenti
   nativi di `sinergia-client-api`.
 
-Entrambi generano un JSON di prova dal file scelto, creano il Documento, allegano un file,
+Entrambi generano JSON di prova dai file scelti, creano il Documento, allegano il file,
 leggono metadati e allegati e scaricano un allegato. Usano solo Python 3 e la libreria standard.
 I log contengono JSON di richiesta e risposta, identificativi, codici HTTP e checksum; non
 contengono la chiave API. JSON, file scaricati e log vengono creati con permessi locali `600`.
@@ -66,26 +66,42 @@ I log possono contenere dati dei documenti: conservarli e trasmetterli in modo p
 L'installazione locale può avere porte e nomi diversi: non aprirle per far funzionare il test;
 configurare invece il reverse proxy e indicare gli URL HTTPS effettivi.
 
-## Generare 10 casi chiedendo i file dal prompt
+## Eseguire automaticamente 10 casi chiedendo prima i file dal prompt
 
-Entrambi gli script hanno il comando `genera-10`: chiede una per una le dieci path locali dei
-file da allegare. Accetta anche percorsi con spazi; se un percorso non esiste o non è leggibile,
-lo richiede di nuovo. Premendo `q` si annulla prima di creare i JSON.
+Il comando `collauda-10` chiede una per una le dieci path locali dei file da allegare. Accetta
+anche percorsi con spazi; se un percorso non esiste o non è leggibile, lo richiede di nuovo.
+Premendo `q` si annulla. Dopo aver raccolto tutte le path, chiede di digitare esattamente
+`COLLAUDA-10` per confermare che sul server verranno creati dieci documenti reali; digitando altro
+non invia richieste. La chiave viene letta da `--key-file` oppure richiesta con prompt nascosto.
 
 ```sh
-python3 test-documenti-regole.py genera-10 \
+python3 test-documenti-regole.py collauda-10 \
+  --base-url 'https://192.168.2.71/sinergia-api' \
+  --key-file /percorso/protetto/chiave-sinergia-api.txt \
   --output-dir ./test-output/regole-10
 
-python3 test-documenti-client-api.py genera-10 \
+python3 test-documenti-client-api.py collauda-10 \
+  --base-url 'https://192.168.2.71/sinergia-client-api' \
+  --key-file /percorso/protetto/chiave-client-api.txt \
   --output-dir ./test-output/client-api-10
 ```
 
-Per ogni file crea `caso-01.json` … `caso-10.json` con un `id_documento` univoco e hash/dimensione
-calcolati sul file scelto. Crea anche `manifest.json`, che associa numero del caso, `id_documento`,
-percorso del file da allegare, JSON, dimensione e hash. La generazione non invia richieste al
-server: usare poi i comandi `crea`, `allega`, `leggi` e `scarica` qui sotto per ciascun caso,
-copiando dal manifest il relativo percorso e ID. Se uno dei file di output esiste già, scegliere
-un'altra directory o usare `--force` per sostituire l'insieme di output.
+Solo dopo la conferma, per ognuno dei dieci file lo script genera un JSON con ID univoco, crea il
+Documento, allega il file, legge il Documento e gli allegati, poi scarica l'`assetId` restituito
+e confronta SHA-256 e dimensione con il file locale. La sequenza viene eseguita caso per caso:
+se la creazione fallisce, i passi dipendenti di quel caso sono saltati; un errore di rete
+interrompe il batch e lascia il report parziale.
+
+Nella directory di output trovi i dieci JSON, `manifest.json`, `risultati-collaudo.json` aggiornato
+dopo ogni passaggio e la directory `downloads/` con i file scaricati. Il log registra tutte le
+chiamate e le risposte, con la chiave oscurata. Al termine lo script restituisce esito OK solo se
+tutti e dieci i casi superano i quattro passaggi. `genera-10` è mantenuto come alias di
+`collauda-10`.
+
+Le creazioni persistono sul server e possono avviare workflow: lo script non cancella i documenti.
+Ogni nuova esecuzione usa ID nuovi e crea altri dieci documenti. `--force` sostituisce solo gli
+output locali, non annulla né evita le creazioni sul server. Se uno dei file di output esiste già,
+scegliere un'altra directory oppure usare `--force` consapevolmente.
 
 ## Copiare gli script sul computer di test
 
@@ -201,8 +217,8 @@ Per tutti i comandi si può impostare l'URL del reverse proxy con `--base-url`, 
   uno con `--id-documento`. Se si cambia il file dopo la generazione, rigenerare il JSON.
 - Il JSON generato contiene campi d'esempio: verificare e adattare `tipo_documento` e le altre
   proprietà ai valori ammessi dall'entità e alle regole aziendali dell'installazione.
-- Lo script di upload non crea automaticamente il Documento: eseguire prima `crea`, quindi
-  `allega`, poi `leggi`. Il GUID da passare al download è `assetId` restituito dall'allegato o
+- Per un singolo documento restano disponibili i comandi separati `crea`, `allega`, `leggi` e
+  `scarica`. Nel batch il GUID usato per il download è l'`assetId` restituito dall'allegato o
   dalla lista `assets`, non `id_documento`.
 - Per sicurezza, JSON e file scaricati non vengono sovrascritti se già esistono: scegliere un
   nuovo percorso o aggiungere `--force` al comando che genera o scarica il file.

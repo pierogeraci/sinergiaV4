@@ -33,6 +33,17 @@ I file `assets/environment/environment.json` di **entrambe** le UI vengono
 copiati byte per byte dalla versione Rocky corrente nella nuova build.
 Sono mantenute anche chiavi aggiuntive non conosciute allo script.
 
+### Servizi Client originale disattivati
+
+`sinergia-client` e `client-ui` **non vengono mai avviati**: i loro file sono
+aggiornati come gli altri, ma l'aggiornamento li ferma e crea per ciascuno il
+drop-in `/etc/systemd/system/sinergia-NOME-<servizio>.service.d/10-non-avviare.conf`
+con una condizione di avvio non soddisfatta. Restano fermi anche con
+`--start-all`, con il target `sinergia-NOME.target` e dopo il riavvio del server;
+`manage.py ... all` e `doctor` li escludono. Per riabilitarli: creare
+`/etc/sinergia/NOME/ABILITA-<servizio>` e avviare l'unità. Sinergia Documentale
+(`sinergia-client-doc`, `client-doc-ui`) non è interessato.
+
 ### Loghi per installazione (UI Documentale)
 
 I loghi della login e della testata si impostano per ogni installazione, senza

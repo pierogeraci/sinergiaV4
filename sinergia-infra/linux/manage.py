@@ -12,6 +12,10 @@ import urllib.request
 from common import SERVICES, installed, load, pg, port, require_root, run, unit_name
 
 
+# Servizi spenti per scelta: esclusi da "all" (si possono ancora indicare esplicitamente).
+DISABLED_SERVICES = ("sinergia-client", "client-ui")
+
+
 def installer(service):
     """Script che aggiunge un servizio opzionale a un'istanza creata prima della sua introduzione."""
     return "install-client-api.py" if service == "sinergia-client-api" else "install-client-doc.py"
@@ -20,6 +24,9 @@ def installer(service):
 def doctor(root, c):
     bad = False
     for service, base in SERVICES.items():
+        if service in DISABLED_SERVICES:
+            print(f"{service}: disattivato per scelta, non controllato")
+            continue
         if not installed(c, service):
             print(f"{service}: non installato (eseguire bin/{installer(service)})")
             continue
@@ -33,7 +40,7 @@ def doctor(root, c):
         bad |= not (active and listening)
     try:
         pg(root, c, "-d", c["database"], "-c", "SELECT 1", capture=True)
-        for ui in ("admin-ui", "client-ui", "client-doc-ui"):
+        for ui in ("admin-ui", "client-doc-ui"):
             if not installed(c, ui):
                 continue
             with urllib.request.urlopen(f"http://127.0.0.1:{port(c, ui)}/", timeout=10) as res:
@@ -69,7 +76,7 @@ def main():
     args = p.parse_args()
     require_root()
     root, conf, c = load(args.instance)
-    selected = [s for s in SERVICES if installed(c, s)] if args.service == "all" else [args.service]
+    selected = [s for s in SERVICES if installed(c, s) and s not in DISABLED_SERVICES] if args.service == "all" else [args.service]
     if not installed(c, selected[0]):
         p.error(f"{selected[0]} non e installato su questa istanza: eseguire bin/{installer(selected[0])}")
     if args.action == "doctor":
