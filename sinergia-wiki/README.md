@@ -39,7 +39,7 @@ I Markdown sono la fonte unica: rigenerare gli HTML con la
 * [Servizi API definiti da regole](api-regole-esterne.md) — nuovi servizi REST
   creati in Admin come regole con uso API e invocati per nome con una chiave di
   integrazione; gestione chiavi, codici di errore, esempi e collaudo.
-* [SinergiaApiSDK: riferimento](sinergia-api-sdk.md) — tutti i metodi, errori ed esempi.
+* [SinergiaSDK nelle regole API: riferimento](sinergia-api-sdk.md) — metodi attivi, metodi disattivati, errori ed esempi.
 * [Analisi regole `…Api` esistenti](analisi-regole-api-esistenti.md) — eseguibilità
   delle 26 regole salvate come servizi API.
 * [Integrazioni e HL7](api-esterna-integrazioni-hl7.md) — API key, permessi,

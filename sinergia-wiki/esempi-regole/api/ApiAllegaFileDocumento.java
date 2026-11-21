@@ -1,5 +1,5 @@
 import it.csa.sinergia.engine.domain.exception.IntakeRejectedException;
-import it.csa.sinergia.engine.domain.service.SinergiaApiSDK;
+import it.csa.sinergia.engine.application.outputport.SinergiaSDK;
 import org.slf4j.Logger;
 
 import java.util.HashMap;
@@ -19,7 +19,7 @@ import java.util.Map;
 public class ApiAllegaFileDocumento {
 
     public Object run(Map parameters) {
-        SinergiaApiSDK api = (SinergiaApiSDK) parameters.get("sinergiaApi");
+        SinergiaSDK sdk = (SinergiaSDK) parameters.get("sinergiaSDK");
         Logger logger = (Logger) parameters.get("logger");
         Map input = (Map) parameters.get("input");
         String fileId = (String) parameters.get("fileId");
@@ -32,10 +32,10 @@ public class ApiAllegaFileDocumento {
             throw new IntakeRejectedException(400, "DOCUMENT_ID_REQUIRED");
         }
 
-        Map attached = api.attachFile(fileId, "document", "id_documento", ((String) id).trim(),
+        Map attached = sdk.attachFile(fileId, "document", "id_documento", ((String) id).trim(),
                 "AssetDocument", "dimensione_byte", "hash", "hash_algoritmo", "titolo");
-        logger.info("ApiAllegaFileDocumento: " + api.getUploadedFileName(fileId) + " ("
-                + api.getUploadedFileSize(fileId) + " byte) allegato al documento " + id);
+        logger.info("ApiAllegaFileDocumento: " + sdk.getUploadedFileName(fileId) + " ("
+                + sdk.getUploadedFileSize(fileId) + " byte) allegato al documento " + id);
 
         Map result = new HashMap();
         result.put("status", 201);

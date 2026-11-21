@@ -18,10 +18,12 @@ public interface CodeEngineOutPort {
     Object executeRuleForTest(String ruleName, String code, Map<String, Object> parameters) throws CompileException, ClassNotFoundException, NoSuchMethodException, InvocationTargetException, InstantiationException, IllegalAccessException;
 
     /**
-     * Esegue una regola senza fornirle l'SDK generico: riceve solo i parametri indicati più il logger.
-     * Usato dalle regole con uso API, che lavorano esclusivamente con l'SDK legato all'identità.
+     * Esegue una regola con uso API: la regola riceve {@code sinergiaSDK} vincolato all'identità
+     * della chiave di integrazione ({@code context}), con attivi solo i metodi dell'uso API; tutti
+     * gli altri metodi dell'SDK sono disattivati.
      */
-    Object executeIsolatedRule(String ruleName, String code, Map<String, Object> parameters) throws CompileException, ClassNotFoundException, NoSuchMethodException, InvocationTargetException, InstantiationException, IllegalAccessException;
+    Object executeApiRule(String ruleName, String code, Map<String, Object> parameters,
+                          it.csa.sinergia.engine.domain.service.ApiRuleContext context) throws CompileException, ClassNotFoundException, NoSuchMethodException, InvocationTargetException, InstantiationException, IllegalAccessException;
 
     Class<?> compileRule(String ruleName, String code) throws CompileException, ClassNotFoundException, NoSuchMethodException, InvocationTargetException, InstantiationException, IllegalAccessException;
 }

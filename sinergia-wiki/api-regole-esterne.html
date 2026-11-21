@@ -106,7 +106,7 @@ tr,img{break-inside:avoid}.table-wrap{overflow:visible}.table-wrap table{min-wid
 <li><a href="ripristino-db-replit-rocky.html">Ripristino dei database Replit su Rocky</a></li>
 <li><a href="sicurezza-identita.html">Identità e sicurezza</a></li>
 <li><a href="sincronizzazione-eliminazione-entita.html">Eliminazione delle entità dal catalogo Client</a></li>
-<li><a href="sinergia-api-sdk.html">SinergiaApiSDK: riferimento completo</a></li>
+<li><a href="sinergia-api-sdk.html">SinergiaSDK nelle regole con uso API: riferimento completo</a></li>
 <li><a href="storico-attivita.html">Storico delle attività</a></li>
 <li><a href="sviluppo-test.html">Sviluppo e test</a></li>
 <li><a href="test-di-regressione-11102026.html">Test di regressione — 11102026</a></li>
@@ -120,7 +120,7 @@ HTML generato: aggiornare il Markdown e rigenerare entrambi i formati prima di p
 <details class="toc"><summary>In questa pagina</summary><ul><li><a href="#1-come-funziona">1. Come funziona</a></li>
 <li><a href="#2-guida-per-lamministratore">2. Guida per l&#x27;amministratore</a></li>
 <li><a href="#21-creare-la-regola">2.1 Creare la regola</a></li>
-<li><a href="#22-metodi-di-sinergiaapisdk">2.2 Metodi di SinergiaApiSDK</a></li>
+<li><a href="#22-metodi-di-sinergiasdk-attivi-nelluso-api">2.2 Metodi di SinergiaSDK attivi nell&#x27;uso API</a></li>
 <li><a href="#23-emettere-la-chiave">2.3 Emettere la chiave</a></li>
 <li><a href="#24-utenti-contemporanei">2.4 Utenti contemporanei</a></li>
 <li><a href="#3-guida-per-il-sistema-esterno">3. Guida per il sistema esterno</a></li>
@@ -194,8 +194,8 @@ questa pagina ne replicano le funzioni sul nuovo canale.</p>
 <td>Identificativo del file caricato in multipart; assente nelle chiamate JSON.</td>
 </tr>
 <tr>
-<td><code>sinergiaApi</code></td>
-<td><code>SinergiaApiSDK</code> legato all'identità della chiave.</td>
+<td><code>sinergiaSDK</code></td>
+<td><code>SinergiaSDK</code> (<code>it.csa.sinergia.engine.application.outputport.SinergiaSDK</code>) legato all'identità della chiave: sono attivi solo i metodi della sezione 2.2.</td>
 </tr>
 <tr>
 <td><code>logger</code></td>
@@ -212,7 +212,7 @@ questa pagina ne replicano le funzioni sul nuovo canale.</p>
 <p>Un esito vuoto o non conforme è un errore (500 <code>RULE_RESULT_INVALID</code>), mai una
 risposta 200 vuota. Un'eccezione <code>IntakeRejectedException(stato, codice)</code> non
 catturata diventa direttamente lo stato e il codice della risposta.</p>
-<h3 id="22-metodi-di-sinergiaapisdk">2.2 Metodi di SinergiaApiSDK</h3>
+<h3 id="22-metodi-di-sinergiasdk-attivi-nelluso-api">2.2 Metodi di SinergiaSDK attivi nell'uso API</h3>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -247,6 +247,14 @@ catturata diventa direttamente lo stato e il codice della risposta.</p>
 </tr>
 </tbody>
 </table></div>
+<p>Tutti gli altri metodi di <code>SinergiaSDK</code> (<code>search</code>, <code>getItemById</code>, <code>getItemByField</code>,
+<code>save</code>, <code>saveItem</code>, <code>updateItem</code>, <code>deleteItem…</code>, <code>signal</code>, <code>sendSignal</code>, <code>executeRule</code>,
+<code>executeAction</code>, mail e notifiche, <code>uploadFile</code>, gli allegati tecnici, <code>getEntityDefinition</code>,
+<code>getCurrent…</code>/<code>setCurrentProfile</code>) <strong>sono disattivati nell'uso API</strong>, perché non applicano
+le ACE o i campi scrivibili del profilo della chiave: la chiamata non esegue nulla e la
+risposta è 500 <code>SDK_METHOD_NOT_AVAILABLE_IN_API</code>. Un metodo aggiunto in futuro all'SDK è
+disattivato finché non viene verificato e abilitato nell'engine. La regola deve fare il cast
+all'interfaccia <code>SinergiaSDK</code>, non a <code>SinergiaSDKImpl</code>.</p>
 <p>Un item che il profilo non vede — per ACE, oppure perché le policy non gli
 rendono visibile alcun campo né il contenuto — risponde 404 <code>ITEM_NOT_FOUND</code>
 come un item inesistente.</p>

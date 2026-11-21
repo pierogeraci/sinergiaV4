@@ -1,4 +1,4 @@
-import it.csa.sinergia.engine.domain.service.SinergiaApiSDK;
+import it.csa.sinergia.engine.application.outputport.SinergiaSDK;
 import org.slf4j.Logger;
 
 import java.util.HashMap;
@@ -14,7 +14,10 @@ import java.util.Map;
  * Parametri ricevuti:
  *   input       oggetto JSON inviato dal chiamante (dati non fidati)
  *   fileId      id del file caricato in multipart (solo se presente)
- *   sinergiaApi SDK legato all'identità della chiave: applica Policy/ACE del profilo di servizio
+ *   sinergiaSDK SDK legato all'identità della chiave: applica Policy/ACE del profilo di servizio.
+ *               Nell'uso API sono attivi solo getCaller, createItem, attachFile, readItem,
+ *               downloadFile, getUploadedFileName, getUploadedFileSize; gli altri metodi
+ *               rispondono 500 SDK_METHOD_NOT_AVAILABLE_IN_API.
  *   logger
  *
  * Esito: mappa {status, code, data}. status = stato HTTP (200-599), code = codice stabile
@@ -24,16 +27,16 @@ import java.util.Map;
 public class MyApiRule {
 
     public Object run(Map parameters) {
-        SinergiaApiSDK api = (SinergiaApiSDK) parameters.get("sinergiaApi");
+        SinergiaSDK sdk = (SinergiaSDK) parameters.get("sinergiaSDK");
         Logger logger = (Logger) parameters.get("logger");
-        logger.info("Regola API MyApiRule chiamata da " + api.getCaller().get("username"));
+        logger.info("Regola API MyApiRule chiamata da " + sdk.getCaller().get("username"));
         Map input = (Map) parameters.get("input");
 
         // TODO: esempio, lettura di un documento per chiave esterna
-        // Map documento = api.readItem("Documento", "id_documento", (String) input.get("id"), "documentoAsset");
+        // Map documento = sdk.readItem("Documento", "id_documento", (String) input.get("id"), "documentoAsset");
 
         Map data = new HashMap();
-        data.put("caller", api.getCaller().get("username"));
+        data.put("caller", sdk.getCaller().get("username"));
 
         Map result = new HashMap();
         result.put("status", 200);

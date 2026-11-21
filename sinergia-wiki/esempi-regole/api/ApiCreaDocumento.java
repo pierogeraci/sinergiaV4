@@ -1,5 +1,5 @@
 import it.csa.sinergia.engine.domain.exception.IntakeRejectedException;
-import it.csa.sinergia.engine.domain.service.SinergiaApiSDK;
+import it.csa.sinergia.engine.application.outputport.SinergiaSDK;
 import org.slf4j.Logger;
 
 import java.util.HashMap;
@@ -21,7 +21,7 @@ public class ApiCreaDocumento {
     private static final String KEY = "id_documento";
 
     public Object run(Map parameters) {
-        SinergiaApiSDK api = (SinergiaApiSDK) parameters.get("sinergiaApi");
+        SinergiaSDK sdk = (SinergiaSDK) parameters.get("sinergiaSDK");
         Logger logger = (Logger) parameters.get("logger");
         Map input = (Map) parameters.get("input");
 
@@ -30,8 +30,8 @@ public class ApiCreaDocumento {
             throw new IntakeRejectedException(400, "DOCUMENT_ID_REQUIRED");
         }
 
-        Map created = api.createItem(ENTITY, KEY, input);
-        logger.info("ApiCreaDocumento: documento " + id + " creato da " + api.getCaller().get("username"));
+        Map created = sdk.createItem(ENTITY, KEY, input);
+        logger.info("ApiCreaDocumento: documento " + id + " creato da " + sdk.getCaller().get("username"));
 
         Map result = new HashMap();
         result.put("status", 201);

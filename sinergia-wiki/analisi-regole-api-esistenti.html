@@ -106,7 +106,7 @@ tr,img{break-inside:avoid}.table-wrap{overflow:visible}.table-wrap table{min-wid
 <li><a href="ripristino-db-replit-rocky.html">Ripristino dei database Replit su Rocky</a></li>
 <li><a href="sicurezza-identita.html">Identità e sicurezza</a></li>
 <li><a href="sincronizzazione-eliminazione-entita.html">Eliminazione delle entità dal catalogo Client</a></li>
-<li><a href="sinergia-api-sdk.html">SinergiaApiSDK: riferimento completo</a></li>
+<li><a href="sinergia-api-sdk.html">SinergiaSDK nelle regole con uso API: riferimento completo</a></li>
 <li><a href="storico-attivita.html">Storico delle attività</a></li>
 <li><a href="sviluppo-test.html">Sviluppo e test</a></li>
 <li><a href="test-di-regressione-11102026.html">Test di regressione — 11102026</a></li>
@@ -135,15 +135,25 @@ HTML generato: aggiornare il Markdown e rigenerare entrambi i formati prima di p
 Le quattro regole <code>ApiCreaDocumento</code>, <code>ApiAllegaFileDocumento</code>, <code>ApiLeggiDocumento</code> e
 <code>ApiScaricaFileDocumento</code> iniziano con <code>Api</code> e non fanno parte di questo elenco: sono già
 scritte per il canale API (vedi <a href="api-regole-esterne.html">api-regole-esterne.md</a>).</p>
+<blockquote>
+<p><strong>Aggiornamento (21 novembre 2026).</strong> La classe <code>SinergiaApiSDK</code> è stata rimossa: le regole
+con uso API ricevono ora <code>sinergiaSDK</code> (interfaccia <code>SinergiaSDK</code>) in modalità ristretta.
+Sono attivi solo <code>getCaller</code>, <code>createItem</code>, <code>attachFile</code>, <code>readItem</code>, <code>downloadFile</code>,
+<code>getUploadedFileName</code>, <code>getUploadedFileSize</code>; tutti gli altri metodi, che non applicano le ACE
+o i campi scrivibili del profilo, rispondono 500 <code>SDK_METHOD_NOT_AVAILABLE_IN_API</code>
+(<a href="sinergia-api-sdk.html">sinergia-api-sdk.md</a>, sezione 5). Le conclusioni non cambiano: le 26
+regole restano non eseguibili. Cambia il punto in cui le 11 regole che compilano si fermano:
+non più su «SDK non disponibile», ma alla prima chiamata a un metodo disattivato (B2, B7).</p>
+</blockquote>
 <h2 id="1-conclusione">1. Conclusione</h2>
 <p><strong>Nessuna delle 26 regole è eseguibile così com'è come servizio API.</strong> Il canale API accetta
-una regola solo se ha uso <code>API</code>, riceve <code>sinergiaApi</code> e <code>input</code> (non <code>sinergiaSDK</code> né i
+una regola solo se ha uso <code>API</code>, riceve <code>sinergiaSDK</code> in modalità API e <code>input</code> (non i
 parametri al livello superiore) e restituisce <code>{status, code, data}</code>. Le 26 regole sono state
 scritte per l'uso Azione con l'SDK generico <code>SinergiaSDK</code>, e tutte falliscono su più punti.</p>
 <p>Per <strong>11 regole</strong> il blocco è meno pesante (compilano, ma non girano nel canale). Per
 <strong>15 regole</strong> c'è anche un errore di compilazione nel motore Janino di questa installazione.
 Il resto dell'analisi spiega i blocchi regola per regola e che cosa si può riscrivere con
-<code>SinergiaApiSDK</code> (<a href="sinergia-api-sdk.html">sinergia-api-sdk.md</a>) oggi e che cosa richiederebbe
+i metodi di <code>SinergiaSDK</code> attivi nell'uso API (<a href="sinergia-api-sdk.html">sinergia-api-sdk.md</a>) oggi e che cosa richiederebbe
 nuovi metodi nell'SDK.</p>
 <h2 id="2-come-sono-state-verificate">2. Come sono state verificate</h2>
 <ol>
@@ -152,7 +162,7 @@ nuovi metodi nell'SDK.</p>
    identità e cartelle scritte nel codice.</li>
 <li>Prova reale con il motore dell'engine (<code>JaninoCodeEngine</code>, lo stesso che esegue le regole
    API): compilazione di ognuna delle 26 e, per quelle che compilano,
-   esecuzione isolata come avviene per le regole API (<code>sinergiaApi</code> e <code>input</code>, nessun
+   esecuzione isolata come avveniva allora per le regole API (<code>sinergiaApi</code> e <code>input</code>, nessun
    <code>sinergiaSDK</code>) con verifica del risultato tramite <code>ApiRuleService.toResult</code>.
    La prova usava un servizio di acquisizione simulato: non ha scritto dati. Il test
    temporaneo è stato rimosso dopo l'esecuzione.</li>
@@ -176,14 +186,14 @@ nuovi metodi nell'SDK.</p>
 </tr>
 <tr>
 <td>B2</td>
-<td>La regola legge <code>parameters.get("sinergiaSDK")</code> e, se è <code>null</code>, lancia <code>IllegalArgumentException("SDK non disponibile")</code></td>
-<td>Il canale API non fornisce mai l'SDK generico: <strong>tutte</strong> le regole che compilano falliscono qui, e l'utente riceve <code>500 INTERNAL_ERROR</code>.</td>
-<td>Usare <code>parameters.get("sinergiaApi")</code> (<code>SinergiaApiSDK</code>).</td>
+<td>La regola usa l'SDK generico (<code>saveItem</code>, <code>getItemById</code>, <code>search</code>...) letto da <code>parameters.get("sinergiaSDK")</code></td>
+<td>Alla prova di allora l'SDK non era fornito e le regole fallivano con «SDK non disponibile» (<code>500 INTERNAL_ERROR</code>). Oggi <code>sinergiaSDK</code> è fornito in modalità API e le regole si fermano alla prima chiamata a un metodo disattivato: <code>500 SDK_METHOD_NOT_AVAILABLE_IN_API</code>.</td>
+<td>Usare solo i metodi attivi nell'uso API (cast a <code>SinergiaSDK</code>, come già fanno tutte le 26).</td>
 </tr>
 <tr>
 <td>B3</td>
 <td>I campi di business sono letti dal livello superiore di <code>parameters</code> (<code>parameters.get("itemId")</code>, <code>parameters.keySet()</code>...)</td>
-<td>Nel canale API il corpo JSON è in <code>parameters.get("input")</code>: la regola vedrebbe solo <code>input</code>, <code>sinergiaApi</code>, <code>logger</code>.</td>
+<td>Nel canale API il corpo JSON è in <code>parameters.get("input")</code>: la regola vedrebbe solo <code>input</code>, <code>sinergiaSDK</code>, <code>logger</code>.</td>
 <td>Leggere da <code>Map input = (Map) parameters.get("input")</code>.</td>
 </tr>
 <tr>
@@ -196,18 +206,18 @@ nuovi metodi nell'SDK.</p>
 <td>B5</td>
 <td>Identità scritta nel codice: <code>DEFAULT_USER = "admin"</code>, <code>DEFAULT_PROFILE_ID</code>, <code>DEFAULT_GROUP_ID</code>, <code>DEFAULT_ROLE_ID</code> (20 regole su 26: tutte tranne le sei <code>Search…</code>)</td>
 <td>Con l'SDK generico la regola agirebbe sempre con il profilo <code>admin</code> e saltando le autorizzazioni della chiave. Nel canale API non si deve mai indicare un'identità: l'SDK usa quella della chiave.</td>
-<td>Eliminare le costanti: <code>SinergiaApiSDK</code> non accetta identità. È il blocco di sicurezza più importante.</td>
+<td>Eliminare le costanti: i metodi attivi nell'uso API non accettano identità. È il blocco di sicurezza più importante.</td>
 </tr>
 <tr>
 <td>B6</td>
 <td>Cartelle di destinazione scritte nel codice (<code>DEFAULT_PARENT_FOLDER_ID</code>, <code>DEFAULT_FOLDER_*</code>) in 9 regole <code>Upsert…</code></td>
-<td>L'item verrebbe messo in una cartella decisa dalla regola, non dall'utente; <code>SinergiaApiSDK</code> non conosce le cartelle.</td>
+<td>L'item verrebbe messo in una cartella decisa dalla regola, non dall'utente; i metodi attivi nell'uso API non conoscono le cartelle.</td>
 <td>Richiede un metodo SDK di creazione con cartella (vedi §6).</td>
 </tr>
 <tr>
 <td>B7</td>
-<td>Funzioni dell'SDK generico non presenti in <code>SinergiaApiSDK</code>: <code>saveItem</code>, <code>getItemById</code>, <code>search</code>, <code>getEntityDefinition</code>, <code>getItemByField</code>, <code>deleteItem</code>, <code>updateItem</code>, <code>uploadFile</code>, <code>addAttachment</code></td>
-<td>Non raggiungibili. È voluto: ricerche senza ACE e cancellazioni non devono essere raggiungibili da un confine esterno.</td>
+<td>Funzioni dell'SDK disattivate nell'uso API: <code>saveItem</code>, <code>getItemById</code>, <code>search</code>, <code>getEntityDefinition</code>, <code>getItemByField</code>, <code>deleteItem</code>, <code>updateItem</code>, <code>uploadFile</code>, <code>addAttachment</code></td>
+<td>Rispondono <code>500 SDK_METHOD_NOT_AVAILABLE_IN_API</code> senza eseguire nulla. È voluto: ricerche senza ACE e cancellazioni non devono essere raggiungibili da un confine esterno.</td>
 <td>Dipende dalla regola, vedi §5 e §6.</td>
 </tr>
 <tr>
@@ -219,7 +229,7 @@ nuovi metodi nell'SDK.</p>
 <tr>
 <td>B9</td>
 <td>Dipendenza da classi interne dell'engine (<code>ItemDTO</code>, <code>Item</code>, <code>SearchCriteria</code>, <code>ObjectId</code>, <code>jakarta.mail</code>)</td>
-<td>Le regole API lavorano solo con Map e <code>SinergiaApiSDK</code>.</td>
+<td>Le regole API lavorano solo con Map e i metodi di <code>SinergiaSDK</code> attivi nell'uso API.</td>
 <td>Non usare queste classi.</td>
 </tr>
 </tbody>
@@ -376,8 +386,8 @@ quando le stesse regole sono eseguite come Azione. Se queste regole risultano fu
 su un'altra installazione (ad esempio Rocky), va verificata la versione di Janino di quella
 macchina prima di riusare il codice qui: dalla prova qui non si può dedurre altro.</p>
 <h2 id="5-valutazione-regola-per-regola">5. Valutazione regola per regola</h2>
-<p>Giudizio: <strong>Riscrivibile oggi</strong> = si può ottenere lo stesso servizio con i metodi attuali di
-<code>SinergiaApiSDK</code>. <strong>Riscrivibile in parte</strong> = una parte del servizio sì, il resto no.
+<p>Giudizio: <strong>Riscrivibile oggi</strong> = si può ottenere lo stesso servizio con i metodi
+di <code>SinergiaSDK</code> attivi nell'uso API. <strong>Riscrivibile in parte</strong> = una parte del servizio sì, il resto no.
 <strong>Richiede nuovi metodi SDK</strong> = oggi non c'è modo sicuro di farlo nel canale API.</p>
 <h3 id="51-inserimento-e-modifica-upsert">5.1 Inserimento e modifica (<code>Upsert…</code>)</h3>
 <p>Tutte le <code>Upsert…</code> (Agreement, Application, Communication, Notice, Precontractual, Project,
@@ -481,7 +491,7 @@ Richiede che l'entità abbia una proprietà chiave esterna da indicare come <cod
   con i controlli di dimensione e impronta. Non copre l'upload verso più slot e gli allegati
   tecnici (<code>addAttachment</code>).</li>
 <li><strong>Conversioni dei valori</strong> (importi in decimale, anno, ecc.): vanno riscritte dentro la
-  regola con tipi Java standard; non le fornisce l'SDK API.</li>
+  regola con tipi Java standard; non le forniscono i metodi attivi nell'uso API.</li>
 </ul>
 <h3 id="52-ricerca-search">5.2 Ricerca (<code>Search…</code>)</h3>
 <div class="table-wrap"><table>
@@ -532,10 +542,10 @@ Richiede che l'entità abbia una proprietà chiave esterna da indicare come <cod
 </tr>
 </tbody>
 </table></div>
-<p><code>SinergiaApiSDK</code> ha solo <code>readItem</code>, che legge un item per chiave esterna. <strong>Non esiste
+<p>Nell'uso API l'SDK ha solo <code>readItem</code>, che legge un item per chiave esterna. <strong>Non esiste
 un metodo di ricerca.</strong> Il motivo è voluto: la ricerca dell'SDK generico non applica le ACE,
 quindi esporla all'esterno farebbe vedere item che il profilo di servizio non può vedere.
-Per realizzare questi servizi serve un nuovo metodo <code>searchItems</code> nell'SDK API, costruito
+Per realizzare questi servizi serve un nuovo metodo <code>searchItems</code> fra i metodi attivi nell'uso API, costruito
 sulla ricerca con ACE e paginata del Client (come la pagina Ricerca Documentale), con limite
 di righe per pagina e solo campi visibili al profilo.</p>
 <h3 id="53-cancellazione-delete">5.3 Cancellazione (<code>Delete…</code>)</h3>
@@ -575,8 +585,8 @@ di righe per pagina e solo campi visibili al profilo.</p>
 </tr>
 </tbody>
 </table></div>
-<p><strong>Non si consiglia di renderle esposte come servizi API.</strong> <code>SinergiaApiSDK</code> non ha
-cancellazioni per scelta di sicurezza. Inoltre il parametro <code>force</code> (salta i controlli
+<p><strong>Non si consiglia di renderle esposte come servizi API.</strong> Nell'uso API le cancellazioni
+sono disattivate per scelta di sicurezza. Inoltre il parametro <code>force</code> (salta i controlli
 referenziali) e <code>cascadeDelete</code> (cancella tutti i documenti collegati) permetterebbero a un
 sistema esterno una cancellazione a cascata di dati reali. Se servono, la scelta migliore è
 un'azione da Admin o Client, oppure un metodo SDK <code>deleteItem</code> dedicato che non accetti <code>force</code>
@@ -616,10 +626,10 @@ dal chiamante e che applichi sempre ACE e controlli di integrità.</p>
 <h2 id="6-che-cosa-serve-per-rendere-eseguibili-queste-regole">6. Che cosa serve per rendere eseguibili queste regole</h2>
 <p>In ordine di costo, a partire dal più utile:</p>
 <ol>
-<li><strong><code>updateItem(entità, proprietàChiave, valoreChiave, campi)</code> nell'SDK API.</strong> Stessa
+<li><strong><code>updateItem(entità, proprietàChiave, valoreChiave, campi)</code> fra i metodi attivi nell'uso API.</strong> Stessa
    logica dei campi scrivibili di <code>createItem</code>, Salva standard, ACE. Sblocca la parte di
    aggiornamento di tutte le <code>Upsert…</code> e di <code>AnnulProtocolApi</code>.</li>
-<li><strong><code>searchItems(entità, filtri, ordinamento, pagina, dimensione)</code> nell'SDK API.</strong> Con ACE,
+<li><strong><code>searchItems(entità, filtri, ordinamento, pagina, dimensione)</code> fra i metodi attivi nell'uso API.</strong> Con ACE,
    campi visibili, massimo righe per pagina. Sblocca le sei <code>Search…</code>.</li>
 <li><strong>Cartella di destinazione in <code>createItem</code></strong> (<code>parentId</code> verificato con le regole di
    ammissibilità della gerarchia già esistenti). Sblocca le <code>Upsert…</code> sotto cartella.</li>
@@ -633,7 +643,7 @@ copiate in nuove regole con uso <code>API</code> (ad esempio con lo stesso nome 
 con prefisso <code>Api</code>), lasciando intatte quelle esistenti per l'uso come Azione.</p>
 <h2 id="7-esempio-di-riscrittura-upsertprojectapi-solo-creazione">7. Esempio di riscrittura: <code>UpsertProjectApi</code> (solo creazione)</h2>
 <pre><code class="language-java">import it.csa.sinergia.engine.domain.exception.IntakeRejectedException;
-import it.csa.sinergia.engine.domain.service.SinergiaApiSDK;
+import it.csa.sinergia.engine.application.outputport.SinergiaSDK;
 import org.slf4j.Logger;
 
 import java.util.HashMap;
@@ -642,7 +652,7 @@ import java.util.Map;
 public class ApiCreaProgetto {
 
     public Object run(Map parameters) {
-        SinergiaApiSDK api = (SinergiaApiSDK) parameters.get("sinergiaApi");
+        SinergiaSDK sdk = (SinergiaSDK) parameters.get("sinergiaSDK");
         Logger logger = (Logger) parameters.get("logger");
         Map input = (Map) parameters.get("input");
 
@@ -651,8 +661,8 @@ public class ApiCreaProgetto {
             throw new IntakeRejectedException(400, "CUP_REQUIRED");
         }
         // Nessuna identità né cartella nel codice: valgono quelle della chiave.
-        Map created = api.createItem("project", "cup", input);
-        logger.info("Progetto creato da " + api.getCaller().get("username"));
+        Map created = sdk.createItem("project", "cup", input);
+        logger.info("Progetto creato da " + sdk.getCaller().get("username"));
 
         Map result = new HashMap();
         result.put("status", 201);

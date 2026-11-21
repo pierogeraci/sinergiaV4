@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="generator" content="Sinergia — generazione documentale da Markdown">
-<title>SinergiaApiSDK: riferimento completo · Wiki Sinergia</title>
+<title>SinergiaSDK nelle regole con uso API: riferimento completo · Wiki Sinergia</title>
 <link rel="icon" href="data:,">
 <style>
 :root{color-scheme:light;--ink:#20344a;--accent:#24618b;--line:#dce5ec}
@@ -106,7 +106,7 @@ tr,img{break-inside:avoid}.table-wrap{overflow:visible}.table-wrap table{min-wid
 <li><a href="ripristino-db-replit-rocky.html">Ripristino dei database Replit su Rocky</a></li>
 <li><a href="sicurezza-identita.html">Identità e sicurezza</a></li>
 <li><a href="sincronizzazione-eliminazione-entita.html">Eliminazione delle entità dal catalogo Client</a></li>
-<li><a href="sinergia-api-sdk.html" aria-current="page">SinergiaApiSDK: riferimento completo</a></li>
+<li><a href="sinergia-api-sdk.html" aria-current="page">SinergiaSDK nelle regole con uso API: riferimento completo</a></li>
 <li><a href="storico-attivita.html">Storico delle attività</a></li>
 <li><a href="sviluppo-test.html">Sviluppo e test</a></li>
 <li><a href="test-di-regressione-11102026.html">Test di regressione — 11102026</a></li>
@@ -126,13 +126,15 @@ HTML generato: aggiornare il Markdown e rigenerare entrambi i formati prima di p
 <li><a href="#34-map-readitementityname-keyproperty-keyvalue-contentname">3.4 Map readItem(entityName, keyProperty, keyValue, contentName)</a></li>
 <li><a href="#35-map-downloadfileentityname-keyproperty-keyvalue-contentname-assetid">3.5 Map downloadFile(entityName, keyProperty, keyValue, contentName, assetId)</a></li>
 <li><a href="#36-string-getuploadedfilenamefileid--long-getuploadedfilesizefileid">3.6 String getUploadedFileName(fileId) / long getUploadedFileSize(fileId)</a></li>
-<li><a href="#37-responsefile">3.7 responseFile()</a></li>
 <li><a href="#4-esempi-completi">4. Esempi completi</a></li>
-<li><a href="#5-che-cosa-lsdk-non-fa-oggi">5. Che cosa l&#x27;SDK non fa (oggi)</a></li></ul></details>
-<article><h1 id="sinergiaapisdk-riferimento-completo">SinergiaApiSDK: riferimento completo</h1>
-<p><code>SinergiaApiSDK</code> è la libreria che le regole con uso <strong>API</strong> usano per leggere e scrivere dati
-(nelle conversazioni è stata chiamata anche «SinergiaSdkApi»: è la stessa classe).
-Sorgente: <code>sinergia-engine/src/main/java/it/csa/sinergia/engine/domain/service/SinergiaApiSDK.java</code>.
+<li><a href="#5-metodi-disattivati-nelluso-api">5. Metodi disattivati nell&#x27;uso API</a></li></ul></details>
+<article><h1 id="sinergiasdk-nelle-regole-con-uso-api-riferimento-completo">SinergiaSDK nelle regole con uso API: riferimento completo</h1>
+<p>Le regole con uso <strong>API</strong> usano lo stesso <code>SinergiaSDK</code> delle altre regole
+(<code>it.csa.sinergia.engine.application.outputport.SinergiaSDK</code>, parametro <code>sinergiaSDK</code>), in una
+modalità ristretta. La classe separata <code>SinergiaApiSDK</code> (chiamata anche «SinergiaSdkApi») è
+stata rimossa: i suoi metodi sono ora nell'interfaccia <code>SinergiaSDK</code>.
+Sorgenti: <code>SinergiaSDK.java</code> (interfaccia), <code>ApiRuleContext.java</code> (identità della richiesta) e
+<code>ApiSinergiaSDKProxy.java</code> (metodi attivi nell'uso API) in <code>sinergia-engine</code>.
 Il quadro generale del canale è in <a href="api-regole-esterne.html">api-regole-esterne.md</a>; l'analisi
 delle regole esistenti con suffisso <code>Api</code> è in <a href="analisi-regole-api-esistenti.html">analisi-regole-api-esistenti.md</a>.</p>
 <h2 id="1-principi">1. Principi</h2>
@@ -140,12 +142,15 @@ delle regole esistenti con suffisso <code>Api</code> è in <a href="analisi-rego
 <li>Un'istanza per richiesta, legata all'identità verificata della chiave di integrazione
   (tenant, utente, profilo, ruolo, gruppo). <strong>Nessun metodo accetta un'identità</strong>: la regola
   non può agire come un altro utente.</li>
-<li>Tutte le operazioni passano dal servizio di acquisizione (<code>ExternalIntakeService</code>), che applica
-  Policy/ACE, campi scrivibili e contenuti aggiungibili del profilo di servizio.</li>
-<li>Non esistono: ricerca generica, modifica di un item esistente, cancellazione, segnali al
-  workflow, invio mail, upload arbitrario. Non sono raggiungibili dal canale API.</li>
-<li>L'SDK generico <code>SinergiaSDK</code> (<code>saveItem</code>, <code>search</code>, <code>deleteItem</code>, ...) <strong>non</strong> è fornito alle
-  regole API.</li>
+<li>Nell'uso API sono attivi solo i metodi della sezione 3. Passano dal servizio di acquisizione
+  (<code>ExternalIntakeService</code>), che applica Policy/ACE, campi scrivibili e contenuti aggiungibili
+  del profilo di servizio.</li>
+<li><strong>Metodi senza controlli disattivati.</strong> Gli altri metodi di <code>SinergiaSDK</code> non applicano le
+  ACE o i campi scrivibili del profilo della chiave e nell'uso API rispondono 500
+  <code>SDK_METHOD_NOT_AVAILABLE_IN_API</code> senza eseguire nulla (vedi sezione 5).</li>
+<li>Il parametro ricevuto è un oggetto ristretto, non il bean <code>SinergiaSDKImpl</code>: fare il cast
+  all'interfaccia <code>SinergiaSDK</code>. Fuori dall'uso API i metodi della sezione 3 rispondono con
+  un errore («disponibile solo nelle regole con uso API»).</li>
 </ul>
 <h2 id="2-contratto-della-regola">2. Contratto della regola</h2>
 <p>La classe ha lo stesso nome della regola e il metodo <code>public Object run(Map parameters)</code>.</p>
@@ -159,15 +164,15 @@ delle regole esistenti con suffisso <code>Api</code> è in <a href="analisi-rego
 <tbody>
 <tr>
 <td><code>input</code></td>
-<td><code>Map</code> con il JSON del chiamante, senza le chiavi riservate (<code>tenantId</code>, <code>currentUser*</code>, <code>sinergiaSDK</code>, <code>logger</code>, <code>sinergiaApi</code>, <code>fileId</code>, <code>itemList</code>, <code>containerId</code>, <code>processId</code>). Dati non fidati.</td>
+<td><code>Map</code> con il JSON del chiamante, senza le chiavi riservate (<code>tenantId</code>, <code>currentUser*</code>, <code>sinergiaSDK</code>, <code>logger</code>, <code>sinergiaApi</code> (nome storico, riservato), <code>fileId</code>, <code>itemList</code>, <code>containerId</code>, <code>processId</code>). Dati non fidati.</td>
 </tr>
 <tr>
 <td><code>fileId</code></td>
 <td>Id del file caricato in multipart; assente nelle chiamate JSON.</td>
 </tr>
 <tr>
-<td><code>sinergiaApi</code></td>
-<td>Il <code>SinergiaApiSDK</code>.</td>
+<td><code>sinergiaSDK</code></td>
+<td><code>SinergiaSDK</code> in modalità API (solo i metodi della sezione 3).</td>
 </tr>
 <tr>
 <td><code>logger</code></td>
@@ -183,7 +188,7 @@ non tipizzati e cast espliciti.</p>
 <h2 id="3-metodi">3. Metodi</h2>
 <h3 id="31-map-getcaller">3.1 <code>Map&lt;String,String&gt; getCaller()</code></h3>
 <p>Restituisce <code>tenantId</code>, <code>username</code>, <code>profileId</code> della chiave. Sola lettura.</p>
-<pre><code class="language-java">logger.info("Chiamata di " + api.getCaller().get("username"));
+<pre><code class="language-java">logger.info("Chiamata di " + sdk.getCaller().get("username"));
 </code></pre>
 <h3 id="32-map-createitemstring-entityname-string-keyproperty-map-fields">3.2 <code>Map createItem(String entityName, String keyProperty, Map fields)</code></h3>
 <p>Crea l'item (bozza + Salva standard). <code>fields</code>: nomi di proprietà dell'entità. Le chiavi non
@@ -222,7 +227,7 @@ scrivibili dal profilo o sconosciute sono scartate e restituite in <code>discard
 </tr>
 </tbody>
 </table></div>
-<pre><code class="language-java">Map created = api.createItem("document", "id_documento", input);
+<pre><code class="language-java">Map created = sdk.createItem("document", "id_documento", input);
 Map result = new HashMap();
 result.put("status", 201);
 result.put("code", created.get("outcome"));
@@ -270,14 +275,14 @@ devono coincidere con quelle dichiarate sull'item nelle proprietà indicate (gi�
 </tbody>
 </table></div>
 <pre><code class="language-java">String fileId = (String) parameters.get("fileId");
-Map attached = api.attachFile(fileId, "document", "id_documento", "DOC-1",
+Map attached = sdk.attachFile(fileId, "document", "id_documento", "DOC-1",
         "AssetDocument", "dimensione_byte", "hash", "hash_algoritmo", "titolo");
 </code></pre>
 <h3 id="34-map-readitementityname-keyproperty-keyvalue-contentname">3.4 <code>Map readItem(entityName, keyProperty, keyValue, contentName)</code></h3>
 <p>Metadati visibili al profilo e allegati del contenuto. Risposta: <code>outcome</code> <code>DOCUMENT</code>, <code>itemId</code>,
 <code>entityName</code>, <code>data</code>, <code>assets</code>. Item inesistente o non visibile = 404 <code>ITEM_NOT_FOUND</code>
 (stessa risposta); più item con la stessa chiave = 409 <code>AMBIGUOUS_ITEM</code>.</p>
-<pre><code class="language-java">Map doc = api.readItem("document", "id_documento", "DOC-1", "AssetDocument");
+<pre><code class="language-java">Map doc = sdk.readItem("document", "id_documento", "DOC-1", "AssetDocument");
 </code></pre>
 <h3 id="35-map-downloadfileentityname-keyproperty-keyvalue-contentname-assetid">3.5 <code>Map downloadFile(entityName, keyProperty, keyValue, contentName, assetId)</code></h3>
 <p>Sceglie l'ultima versione dell'allegato come risposta: se la regola termina con stato 2xx,
@@ -286,28 +291,26 @@ sinergia-api restituisce il file binario. Ritorna <code>fileName</code> e <code>
 Con stato non 2xx il file è ignorato.</p>
 <h3 id="36-string-getuploadedfilenamefileid--long-getuploadedfilesizefileid">3.6 <code>String getUploadedFileName(fileId)</code> / <code>long getUploadedFileSize(fileId)</code></h3>
 <p>Nome e dimensione del file della richiesta. Un <code>fileId</code> diverso o assente = 400 <code>FILE_REQUIRED</code>.</p>
-<h3 id="37-responsefile">3.7 <code>responseFile()</code></h3>
-<p>Uso interno dell'engine: non chiamarlo dalle regole.</p>
 <h2 id="4-esempi-completi">4. Esempi completi</h2>
 <p>Le quattro regole pronte sono in <a href="esempi-regole/api"><code>esempi-regole/api</code></a>:
 <code>ApiCreaDocumento</code>, <code>ApiAllegaFileDocumento</code>, <code>ApiLeggiDocumento</code>, <code>ApiScaricaFileDocumento</code>.</p>
 <p>Esempio combinato (creazione con campi minimi e lettura del risultato):</p>
 <pre><code class="language-java">import it.csa.sinergia.engine.domain.exception.IntakeRejectedException;
-import it.csa.sinergia.engine.domain.service.SinergiaApiSDK;
+import it.csa.sinergia.engine.application.outputport.SinergiaSDK;
 import java.util.HashMap;
 import java.util.Map;
 
 public class ApiCreaELeggi {
     public Object run(Map parameters) {
-        SinergiaApiSDK api = (SinergiaApiSDK) parameters.get("sinergiaApi");
+        SinergiaSDK sdk = (SinergiaSDK) parameters.get("sinergiaSDK");
         Map input = (Map) parameters.get("input");
         Object id = input == null ? null : input.get("id_documento");
         if (!(id instanceof String) || ((String) id).trim().isEmpty()) {
             throw new IntakeRejectedException(400, "DOCUMENT_ID_REQUIRED");
         }
-        api.createItem("document", "id_documento", input);
+        sdk.createItem("document", "id_documento", input);
         Map data = new HashMap();
-        data.put("document", api.readItem("document", "id_documento", ((String) id).trim(), "AssetDocument"));
+        data.put("document", sdk.readItem("document", "id_documento", ((String) id).trim(), "AssetDocument"));
         Map result = new HashMap();
         result.put("status", 201);
         result.put("code", "CREATED");
@@ -320,10 +323,62 @@ public class ApiCreaELeggi {
 <pre><code class="language-bash">curl -sS -X POST "$BASE/v1/api/rules/ApiCreaELeggi" -H "X-API-Key: $API_KEY" \
   -H "Content-Type: application/json" -d '{"id_documento":"DOC-1","titolo":"Offerta"}'
 </code></pre>
-<h2 id="5-che-cosa-lsdk-non-fa-oggi">5. Che cosa l'SDK non fa (oggi)</h2>
-<p>Modifica di item esistenti, ricerca, cancellazione, creazione in una cartella, più slot di file
-per chiamata, mail e segnali. Servono nuovi metodi nell'SDK Java (con ACE applicate): non si
-aggiungono dalle regole.</p></article>
+<h2 id="5-metodi-disattivati-nelluso-api">5. Metodi disattivati nell'uso API</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Metodi</th>
+<th>Perché sono disattivati</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>search</code></td>
+<td>Gli item senza workflow sono visibili senza policy; nessun filtro sui campi visibili né limite di pagina.</td>
+</tr>
+<tr>
+<td><code>getItemById</code>, <code>getItemByField</code></td>
+<td>Nessun controllo ACE.</td>
+</tr>
+<tr>
+<td><code>save</code>, <code>saveItem</code>, <code>updateItem</code></td>
+<td>Nessun controllo sui campi scrivibili del profilo.</td>
+</tr>
+<tr>
+<td><code>deleteItem</code>, <code>deleteItemById</code>, <code>deleteItems</code>, <code>deleteItemsByIds</code></td>
+<td>Nessun controllo ACE sull'item, solo vincoli di gerarchia.</td>
+</tr>
+<tr>
+<td><code>signal</code>, <code>sendSignal</code>, <code>assignTask</code></td>
+<td>Avanzano o riassegnano il workflow senza verifiche sul profilo.</td>
+</tr>
+<tr>
+<td><code>executeRule</code>, <code>executeAction</code></td>
+<td>Eseguirebbero regole interne con l'SDK completo.</td>
+</tr>
+<tr>
+<td><code>sendFullMail</code>, <code>sendGenericMail</code>, <code>sendMail…</code>, <code>sendApprovalMail</code>, <code>notify</code>, <code>notifyLinkItem</code></td>
+<td>Invii verso l'esterno senza autorizzazione del profilo.</td>
+</tr>
+<tr>
+<td><code>getCurrentUser</code>, <code>getCurrentProfile</code>, <code>getCurrentProfileName</code>, <code>getCurrentGroup</code>, <code>getCurrentRole</code>, <code>getCurrentApplicationRole</code>, <code>setCurrentProfile</code></td>
+<td>L'identità è quella della chiave: si legge con <code>getCaller()</code> e non si cambia.</td>
+</tr>
+<tr>
+<td><code>uploadFile</code>, <code>addAttachment</code>, <code>deleteAttachment</code>, <code>getFileContent</code>, <code>listAttachments</code></td>
+<td>File e allegati tecnici senza ACE sull'item.</td>
+</tr>
+<tr>
+<td><code>getEntityDefinition</code>, <code>loggerStartRule</code></td>
+<td>Leggono configurazione e parametri interni; per il log usare <code>logger</code>.</td>
+</tr>
+</tbody>
+</table></div>
+<p>La chiamata a uno di questi metodi interrompe la regola: la risposta è 500
+<code>SDK_METHOD_NOT_AVAILABLE_IN_API</code> e nel log dell'engine resta il nome del metodo. Un metodo
+aggiunto in futuro a <code>SinergiaSDK</code> è disattivato finché non viene verificato e abilitato
+nell'engine. Per modifiche, ricerche, cancellazioni o creazioni in cartella servono nuovi
+metodi con le ACE applicate: non si aggiungono dalle regole.</p></article>
 <footer><a href="index.html">Indice del wiki</a> · Nessun servizio applicativo necessario per consultare questi documenti.</footer>
 </main></div>
 </body></html>

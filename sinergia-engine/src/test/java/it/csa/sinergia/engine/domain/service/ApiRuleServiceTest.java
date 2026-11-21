@@ -1,6 +1,11 @@
 package it.csa.sinergia.engine.domain.service;
 
+import it.csa.sinergia.engine.application.inputport.FileUseCase;
+import it.csa.sinergia.engine.application.inputport.ItemSaveUseCase;
+import it.csa.sinergia.engine.application.inputport.NoteAndAttachmentUseCase;
 import it.csa.sinergia.engine.application.inputport.RuleUseCase;
+import it.csa.sinergia.engine.application.inputport.SinergiaEntityUseCase;
+import it.csa.sinergia.engine.application.inputport.SinergiaSDKUseCase;
 import it.csa.sinergia.engine.application.outputport.SinergiaSDK;
 import it.csa.sinergia.engine.domain.exception.IntakeRejectedException;
 import it.csa.sinergia.engine.domain.exception.ResourceNotFoundBusinessException;
@@ -30,6 +35,8 @@ class ApiRuleServiceTest {
     private RuleUseCase rules;
     private ExternalIntakeService intake;
     private ApiRuleService service;
+    private SinergiaSDKUseCase sdkUseCase;
+    private ItemSaveUseCase itemSave;
     private final Map<String, Object> user = new LinkedHashMap<>(Map.of(
             "currentProfile", "p-svc", "currentUser", "svc", "currentRole", "r1", "currentGroup", "g1"));
 
@@ -37,7 +44,10 @@ class ApiRuleServiceTest {
     void setUp() {
         rules = mock(RuleUseCase.class);
         intake = mock(ExternalIntakeService.class);
-        service = new ApiRuleService(rules, new JaninoCodeEngine(mock(SinergiaSDK.class)), intake);
+        sdkUseCase = mock(SinergiaSDKUseCase.class);
+        itemSave = mock(ItemSaveUseCase.class);
+        service = new ApiRuleService(rules, new JaninoCodeEngine(new SinergiaSDKImpl(sdkUseCase, itemSave,
+                mock(FileUseCase.class), mock(NoteAndAttachmentUseCase.class), mock(SinergiaEntityUseCase.class))), intake);
     }
 
     private void rule(String name, Rule.ZoonRuleUsage usage, String code) {
@@ -49,11 +59,11 @@ class ApiRuleServiceTest {
     }
 
     private static String ruleSource(String name, String body) {
-        return "import it.csa.sinergia.engine.domain.service.SinergiaApiSDK;\n"
+        return "import it.csa.sinergia.engine.application.outputport.SinergiaSDK;\n"
                 + "import java.util.*;\n"
                 + "public class " + name + " {\n"
                 + "  public Object run(Map parameters) {\n"
-                + "    SinergiaApiSDK api = (SinergiaApiSDK) parameters.get(\"sinergiaApi\");\n"
+                + "    SinergiaSDK api = (SinergiaSDK) parameters.get(\"sinergiaSDK\");\n"
                 + "    Map input = (Map) parameters.get(\"input\");\n"
                 + body
                 + "  }\n}\n";
@@ -62,8 +72,7 @@ class ApiRuleServiceTest {
     @Test
     void createRuleUsesTheVerifiedIdentityAndDiscardsTheCallerOne() {
         rule("CreaDocumento", Rule.ZoonRuleUsage.API, ruleSource("CreaDocumento",
-                "    if (parameters.get(\"sinergiaSDK\") != null) throw new IllegalStateException(\"sdk generico\");\n"
-                + "    Map fields = (Map) input.get(\"fields\");\n"
+"    Map fields = (Map) input.get(\"fields\");\n"
                 + "    Map created = api.createItem(\"Documento\", \"id_documento\", fields);\n"
                 + "    Map out = new HashMap();\n"
                 + "    out.put(\"status\", Integer.valueOf(201));\n"
@@ -105,7 +114,7 @@ class ApiRuleServiceTest {
                 + "    out.put(\"data\", data);\n"
                 + "    return out;\n"));
         Map<String, Object> input = new LinkedHashMap<>(Map.of("a", 1, "tenantId", "x", "currentProfile", "y",
-                "fileId", "z", "sinergiaApi", "w"));
+                "fileId", "z", "sinergiaApi", "w", "sinergiaSDK", "v"));
 
         ApiRuleService.Result result = service.execute("Echo", input, null, 1000, TENANT, user, "svc");
 
@@ -216,6 +225,82 @@ class ApiRuleServiceTest {
                 () -> service.execute("Rotta", Map.of(), null, 1, TENANT, user, "svc"));
         assertEquals(500, ex.getStatus());
         assertEquals("RULE_NOT_EXECUTABLE", ex.getCode());
+    }
+
+    @Test
+    void genericMethodsWithoutControlsAreDisabledAndExecuteNothing() {
+        Map<String, String> calls = new LinkedHashMap<>();
+        calls.put("Cerca", "api.search(new it.csa.sinergia.engine.domain.model.search.SearchCriteria(), \"documentInstances\", parameters);");
+        calls.put("Leggi", "api.getItemById(\"6ad77a87d0c364289b6d97f4\", \"documentInstances\", parameters);");
+        calls.put("PerCampo", "api.getItemByField(\"documentInstances\", \"id_documento\", \"D-1\", parameters);");
+        calls.put("Salva", "api.saveItem(new it.csa.sinergia.engine.domain.model.Item());");
+        calls.put("Aggiorna", "api.updateItem(\"6ad77a87d0c364289b6d97f4\", \"documentInstances\", input, parameters);");
+        calls.put("Cancella", "api.deleteItemById(\"6ad77a87d0c364289b6d97f4\", \"documentInstances\", parameters);");
+        calls.put("AltraRegola", "api.executeRule(\"Interna\", parameters);");
+        calls.put("Mail", "api.sendMailTemplate(\"a@b.it\", \"t\");");
+        calls.put("Carica", "api.uploadFile(\"a\", \"pdf\", new byte[]{1}, parameters);");
+        calls.put("Entita", "api.getEntityDefinition(\"document\", parameters);");
+        calls.put("Profilo", "api.setCurrentProfile(\"admin\", new it.csa.sinergia.engine.domain.model.Item());");
+        for (Map.Entry<String, String> call : calls.entrySet()) {
+            rule(call.getKey(), Rule.ZoonRuleUsage.API, ruleSource(call.getKey(),
+                    "    try {\n      " + call.getValue() + "\n    } catch (Exception e) {\n"
+                    + "      throw (RuntimeException) e;\n    }\n    return null;\n"));
+            Map<String, Object> input = new LinkedHashMap<>(Map.of("data", "x"));
+            input.put("tenantId", "altro");
+            IntakeRejectedException ex = assertThrows(IntakeRejectedException.class,
+                    () -> service.execute(call.getKey(), input, null, 1, TENANT, user, "svc"), call.getKey());
+            assertEquals(500, ex.getStatus(), call.getKey());
+            assertEquals("SDK_METHOD_NOT_AVAILABLE_IN_API", ex.getCode(), call.getKey());
+        }
+        verifyNoInteractions(sdkUseCase, itemSave, intake);
+    }
+
+    @Test
+    void theRuleCannotReachTheUnrestrictedImplementation() {
+        rule("Cast", Rule.ZoonRuleUsage.API, "import java.util.*;\n"
+                + "public class Cast {\n  public Object run(Map parameters) {\n"
+                + "    Object sdk = parameters.get(\"sinergiaSDK\");\n"
+                + "    Map out = new HashMap();\n    out.put(\"status\", Integer.valueOf(200));\n"
+                + "    out.put(\"code\", sdk instanceof it.csa.sinergia.engine.domain.service.SinergiaSDKImpl ? \"IMPL\" : \"PROXY\");\n"
+                + "    return out;\n  }\n}\n");
+        assertEquals("PROXY", service.execute("Cast", Map.of(), null, 1, TENANT, user, "svc").code());
+    }
+
+    /** Le quattro regole di esempio della wiki, compilate ed eseguite così come sono pubblicate. */
+    @Test
+    void wikiDocumentRulesRunWithTheRestrictedSdk() throws Exception {
+        java.nio.file.Path dir = java.nio.file.Path.of("../sinergia-wiki/esempi-regole/api");
+        org.junit.jupiter.api.Assumptions.assumeTrue(java.nio.file.Files.isDirectory(dir), "wiki non presente");
+        for (String name : List.of("ApiCreaDocumento", "ApiAllegaFileDocumento", "ApiLeggiDocumento", "ApiScaricaFileDocumento")) {
+            rule(name, Rule.ZoonRuleUsage.API, java.nio.file.Files.readString(dir.resolve(name + ".java")));
+        }
+        when(intake.create(eq("document"), eq("id_documento"), any(), eq(TENANT), any()))
+                .thenReturn(new LinkedHashMap<>(Map.of("outcome", "CREATED", "itemId", "i1")));
+        when(intake.attachFile(eq("document"), eq("id_documento"), eq("D-1"), eq("AssetDocument"), eq("titolo"),
+                any(), eq("a.pdf"), any(), eq(TENANT), any())).thenReturn(Map.of("outcome", "FILE_ATTACHED", "assetId", "a1"));
+        when(intake.read(eq("document"), eq("id_documento"), eq("D-1"), eq("AssetDocument"), eq(TENANT), any()))
+                .thenReturn(Map.of("outcome", "DOCUMENT", "itemId", "i1"));
+        when(intake.download(eq("document"), eq("id_documento"), eq("D-1"), eq("AssetDocument"), eq("a1"), eq(100L),
+                eq(TENANT), any())).thenReturn(new ExternalIntakeService.DownloadedFile("a.pdf", new byte[]{1, 2}));
+
+        ApiRuleService.Result created = service.execute("ApiCreaDocumento", Map.of("id_documento", "D-1"), null, 100, TENANT, user, "svc");
+        assertEquals(201, created.status());
+        assertEquals("CREATED", created.code());
+        ApiRuleService.Result attached = service.execute("ApiAllegaFileDocumento", Map.of("id_documento", "D-1"),
+                new ApiRuleService.Upload("a.pdf", new byte[]{1, 2}), 100, TENANT, user, "svc");
+        assertEquals(201, attached.status());
+        assertEquals("FILE_ATTACHED", attached.code());
+        ApiRuleService.Result read = service.execute("ApiLeggiDocumento", Map.of("id_documento", "D-1"), null, 100, TENANT, user, "svc");
+        assertEquals("DOCUMENT", read.code());
+        ApiRuleService.Result file = service.execute("ApiScaricaFileDocumento",
+                Map.of("id_documento", "D-1", "id_file", "a1"), null, 100, TENANT, user, "svc");
+        assertEquals(200, file.status());
+        assertEquals("a.pdf", file.file().fileName());
+
+        IntakeRejectedException missing = assertThrows(IntakeRejectedException.class, () -> service.execute(
+                "ApiCreaDocumento", Map.of(), null, 100, TENANT, user, "svc"));
+        assertEquals("DOCUMENT_ID_REQUIRED", missing.getCode());
+        verifyNoInteractions(sdkUseCase, itemSave);
     }
 
     private static void assertInvalid(Object outcome) {

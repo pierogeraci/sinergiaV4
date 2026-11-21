@@ -58,7 +58,7 @@ Il contratto della regola:
 | --- | --- |
 | `input` | Oggetto JSON inviato dal chiamante (`Map`). Dati non fidati: validarli. |
 | `fileId` | Identificativo del file caricato in multipart; assente nelle chiamate JSON. |
-| `sinergiaApi` | `SinergiaApiSDK` legato all'identità della chiave. |
+| `sinergiaSDK` | `SinergiaSDK` (`it.csa.sinergia.engine.application.outputport.SinergiaSDK`) legato all'identità della chiave: sono attivi solo i metodi della sezione 2.2. |
 | `logger` | Logger dell'engine. |
 
 La regola restituisce una mappa `{status, code, data}`:
@@ -71,7 +71,7 @@ Un esito vuoto o non conforme è un errore (500 `RULE_RESULT_INVALID`), mai una
 risposta 200 vuota. Un'eccezione `IntakeRejectedException(stato, codice)` non
 catturata diventa direttamente lo stato e il codice della risposta.
 
-### 2.2 Metodi di SinergiaApiSDK
+### 2.2 Metodi di SinergiaSDK attivi nell'uso API
 
 | Metodo | Effetto |
 | --- | --- |
@@ -81,6 +81,15 @@ catturata diventa direttamente lo stato e il codice della risposta.
 | `readItem(entità, proprietàChiave, valoreChiave, contenuto)` | Campi visibili e allegati del contenuto indicato. |
 | `downloadFile(entità, proprietàChiave, valoreChiave, contenuto, assetId)` | Sceglie come risposta l'ultima versione dell'allegato (file binario). |
 | `getUploadedFileName(fileId)`, `getUploadedFileSize(fileId)` | Nome e dimensione del file caricato. |
+
+Tutti gli altri metodi di `SinergiaSDK` (`search`, `getItemById`, `getItemByField`,
+`save`, `saveItem`, `updateItem`, `deleteItem…`, `signal`, `sendSignal`, `executeRule`,
+`executeAction`, mail e notifiche, `uploadFile`, gli allegati tecnici, `getEntityDefinition`,
+`getCurrent…`/`setCurrentProfile`) **sono disattivati nell'uso API**, perché non applicano
+le ACE o i campi scrivibili del profilo della chiave: la chiamata non esegue nulla e la
+risposta è 500 `SDK_METHOD_NOT_AVAILABLE_IN_API`. Un metodo aggiunto in futuro all'SDK è
+disattivato finché non viene verificato e abilitato nell'engine. La regola deve fare il cast
+all'interfaccia `SinergiaSDK`, non a `SinergiaSDKImpl`.
 
 Un item che il profilo non vede — per ACE, oppure perché le policy non gli
 rendono visibile alcun campo né il contenuto — risponde 404 `ITEM_NOT_FOUND`

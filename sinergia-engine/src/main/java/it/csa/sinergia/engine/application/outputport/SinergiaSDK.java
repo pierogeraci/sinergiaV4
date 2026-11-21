@@ -147,4 +147,45 @@ public interface SinergiaSDK {
      * audit del salvataggio standard. I valori null non sono ammessi.
      */
     Item updateItem(String itemId, String collectionName, Map<String, Object> fields, Map<String, Object> parameters);
+
+    // ---------- Regole con uso API (sinergia-api) ----------
+    //
+    // Disponibili solo quando la regola è eseguita da sinergia-api con una chiave di integrazione:
+    // l'identità è quella della chiave e non si indica. Policy/ACE, campi scrivibili e contenuti
+    // aggiungibili del profilo di servizio sono applicati dal servizio di acquisizione. Nell'uso
+    // API tutti gli altri metodi di questa interfaccia sono disattivati.
+
+    /** Tenant, username e profileId della chiave di integrazione (sola lettura). */
+    Map<String, String> getCaller();
+
+    /**
+     * Crea un item con la bozza e il Salva standard. Le chiavi non scrivibili o sconosciute sono
+     * scartate e restituite in {@code discardedKeys}; chiave esterna duplicata = 409.
+     */
+    Map<String, Object> createItem(String entityName, String keyProperty, Map<String, Object> fields);
+
+    /**
+     * Aggiunge al contenuto {@code contentName} dell'item il file caricato con la richiesta
+     * ({@code fileId}). Dimensione e impronta devono coincidere con le proprietà dell'item indicate.
+     * {@code titleProperty} può essere null.
+     */
+    Map<String, Object> attachFile(String fileId, String entityName, String keyProperty, String keyValue,
+                                   String contentName, String sizeProperty, String hashProperty,
+                                   String hashAlgorithmProperty, String titleProperty);
+
+    /** Metadati visibili al profilo e allegati del contenuto. Item non visibile = 404. */
+    Map<String, Object> readItem(String entityName, String keyProperty, String keyValue, String contentName);
+
+    /**
+     * Sceglie come risposta l'ultima versione dell'allegato {@code assetId}: con esito 2xx
+     * sinergia-api restituisce il file binario. Ritorna nome e dimensione del file.
+     */
+    Map<String, Object> downloadFile(String entityName, String keyProperty, String keyValue,
+                                     String contentName, String assetId);
+
+    /** Nome originale del file caricato con la richiesta. */
+    String getUploadedFileName(String fileId);
+
+    /** Dimensione in byte del file caricato con la richiesta. */
+    long getUploadedFileSize(String fileId);
 }

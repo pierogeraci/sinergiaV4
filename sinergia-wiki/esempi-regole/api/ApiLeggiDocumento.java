@@ -1,5 +1,5 @@
 import it.csa.sinergia.engine.domain.exception.IntakeRejectedException;
-import it.csa.sinergia.engine.domain.service.SinergiaApiSDK;
+import it.csa.sinergia.engine.application.outputport.SinergiaSDK;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -17,7 +17,7 @@ import java.util.Map;
 public class ApiLeggiDocumento {
 
     public Object run(Map parameters) {
-        SinergiaApiSDK api = (SinergiaApiSDK) parameters.get("sinergiaApi");
+        SinergiaSDK sdk = (SinergiaSDK) parameters.get("sinergiaSDK");
         Map input = (Map) parameters.get("input");
 
         Object id = input == null ? null : input.get("id_documento");
@@ -25,7 +25,7 @@ public class ApiLeggiDocumento {
             throw new IntakeRejectedException(400, "DOCUMENT_ID_REQUIRED");
         }
 
-        Map document = api.readItem("document", "id_documento", ((String) id).trim(), "AssetDocument");
+        Map document = sdk.readItem("document", "id_documento", ((String) id).trim(), "AssetDocument");
 
         Map result = new HashMap();
         result.put("status", 200);

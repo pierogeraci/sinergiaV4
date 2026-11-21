@@ -160,3 +160,4 @@
 - [Memoria engine e file grandi](engine-large-file-memory.md) — heap ridotto: una copia in più di un file grande = OOM; diagnosi con jcmd VM.info.
 - [Utenti di servizio e limite contemporanei](service-user-concurrency.md) — le chiavi contano nel limite utenti del tenant: 429, non un 503 transitorio.
 - [/ws-impl esposto dai proxy UI](ws-impl-public-exposure.md) — loopback e header non sono un confine: endpoint sensibili verificano un token firmato.
+- [SinergiaSDK in modalità API](api-rule-sdk-mode.md) — regole API: SDK unico con allow-list; metodi senza ACE disattivati (500 SDK_METHOD_NOT_AVAILABLE_IN_API).

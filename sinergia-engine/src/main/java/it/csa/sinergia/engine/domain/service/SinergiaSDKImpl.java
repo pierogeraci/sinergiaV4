@@ -43,6 +43,8 @@ public class SinergiaSDKImpl implements SinergiaSDK {
     private final NoteAndAttachmentUseCase noteAndAttachmentUseCase;
     private final SinergiaEntityUseCase sinergiaEntityUseCase;
     private boolean readOnly;
+    /** Contesto della richiesta sinergia-api; null fuori dall'uso API. */
+    private ApiRuleContext apiContext;
 
     public SinergiaSDKImpl(SinergiaSDKUseCase sinergiaSDKUseCase,
                            ItemSaveUseCase itemSaveUseCase,
@@ -64,6 +66,28 @@ public class SinergiaSDKImpl implements SinergiaSDK {
         SinergiaSDKImpl copy = new SinergiaSDKImpl(sinergiaSDKUseCase, itemSaveUseCase, fileUseCase, noteAndAttachmentUseCase, sinergiaEntityUseCase);
         copy.readOnly = true;
         return copy;
+    }
+
+    /**
+     * Copia vincolata a una richiesta sinergia-api: i metodi dell'uso API lavorano sul contesto
+     * (identità della chiave). L'esecuzione la espone alla regola solo tramite l'allow-list
+     * {@code ApiSinergiaSDKProxy}, che disattiva tutti gli altri metodi.
+     */
+    public SinergiaSDKImpl forApi(ApiRuleContext context) {
+        if (context == null) {
+            throw new IllegalArgumentException("Contesto API obbligatorio");
+        }
+        SinergiaSDKImpl copy = new SinergiaSDKImpl(sinergiaSDKUseCase, itemSaveUseCase, fileUseCase, noteAndAttachmentUseCase, sinergiaEntityUseCase);
+        copy.apiContext = context;
+        return copy;
+    }
+
+    private ApiRuleContext api(String operation) {
+        if (apiContext == null) {
+            throw new IllegalStateException("Metodo '" + operation
+                    + "' disponibile solo nelle regole con uso API eseguite da sinergia-api");
+        }
+        return apiContext;
     }
 
     private void ensureWritable(String operation) {
@@ -495,5 +519,46 @@ public class SinergiaSDKImpl implements SinergiaSDK {
         item.setContexVariable(tenantId, item.getContainerId(), item.getProcessId(), userInfo);
         item.getData().putAll(fields);
         return itemSaveUseCase.save(item);
+    }
+
+    // ---------- Regole con uso API ----------
+
+    @Override
+    public Map<String, String> getCaller() {
+        return api("getCaller").getCaller();
+    }
+
+    @Override
+    public Map<String, Object> createItem(String entityName, String keyProperty, Map<String, Object> fields) {
+        return api("createItem").createItem(entityName, keyProperty, fields);
+    }
+
+    @Override
+    public Map<String, Object> attachFile(String fileId, String entityName, String keyProperty, String keyValue,
+                                          String contentName, String sizeProperty, String hashProperty,
+                                          String hashAlgorithmProperty, String titleProperty) {
+        return api("attachFile").attachFile(fileId, entityName, keyProperty, keyValue, contentName, sizeProperty,
+                hashProperty, hashAlgorithmProperty, titleProperty);
+    }
+
+    @Override
+    public Map<String, Object> readItem(String entityName, String keyProperty, String keyValue, String contentName) {
+        return api("readItem").readItem(entityName, keyProperty, keyValue, contentName);
+    }
+
+    @Override
+    public Map<String, Object> downloadFile(String entityName, String keyProperty, String keyValue,
+                                            String contentName, String assetId) {
+        return api("downloadFile").downloadFile(entityName, keyProperty, keyValue, contentName, assetId);
+    }
+
+    @Override
+    public String getUploadedFileName(String fileId) {
+        return api("getUploadedFileName").getUploadedFileName(fileId);
+    }
+
+    @Override
+    public long getUploadedFileSize(String fileId) {
+        return api("getUploadedFileSize").getUploadedFileSize(fileId);
     }
 }

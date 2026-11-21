@@ -1,5 +1,5 @@
 import it.csa.sinergia.engine.domain.exception.IntakeRejectedException;
-import it.csa.sinergia.engine.domain.service.SinergiaApiSDK;
+import it.csa.sinergia.engine.application.outputport.SinergiaSDK;
 import org.slf4j.Logger;
 
 import java.util.HashMap;
@@ -19,7 +19,7 @@ import java.util.Map;
 public class ApiScaricaFileDocumento {
 
     public Object run(Map parameters) {
-        SinergiaApiSDK api = (SinergiaApiSDK) parameters.get("sinergiaApi");
+        SinergiaSDK sdk = (SinergiaSDK) parameters.get("sinergiaSDK");
         Logger logger = (Logger) parameters.get("logger");
         Map input = (Map) parameters.get("input");
 
@@ -32,7 +32,7 @@ public class ApiScaricaFileDocumento {
             throw new IntakeRejectedException(400, "FILE_ID_REQUIRED");
         }
 
-        Map file = api.downloadFile("document", "id_documento", ((String) id).trim(), "AssetDocument",
+        Map file = sdk.downloadFile("document", "id_documento", ((String) id).trim(), "AssetDocument",
                 ((String) fileId).trim());
         logger.info("ApiScaricaFileDocumento: " + file.get("fileName") + " del documento " + id);
 

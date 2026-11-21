@@ -25,10 +25,10 @@ import static it.csa.sinergia.engine.infrastructure.codengine.utils.ConstCodeEng
  * <ul>
  *   <li>{@code input}: oggetto JSON inviato dal chiamante (non fidato, senza le chiavi riservate);</li>
  *   <li>{@code fileId}: id del file caricato in multipart, se presente;</li>
- *   <li>{@code sinergiaApi}: {@link SinergiaApiSDK} legato all'identità verificata;</li>
+ *   <li>{@code sinergiaSDK}: l'SDK vincolato all'identità verificata, con attivi solo i metodi
+ *       dell'uso API (gli altri rispondono {@code SDK_METHOD_NOT_AVAILABLE_IN_API});</li>
  *   <li>{@code logger}.</li>
  * </ul>
- * L'SDK generico ({@code sinergiaSDK}) non viene fornito.
  *
  * <p>La regola restituisce una mappa {@code {status, code, data}}: {@code status} è lo stato HTTP
  * (200-599), {@code code} un codice stabile, {@code data} un oggetto facoltativo.</p>
@@ -39,11 +39,12 @@ public class ApiRuleService {
 
     public static final String PARAM_INPUT = "input";
     public static final String PARAM_FILE_ID = "fileId";
-    public static final String PARAM_API_SDK = "sinergiaApi";
+    /** Nome del vecchio SDK dedicato: resta riservato perché il chiamante non lo possa simulare. */
+    static final String LEGACY_API_SDK = "sinergiaApi";
 
     /** Chiavi che il chiamante non può inviare: identità e oggetti forniti dall'engine. */
     static final Set<String> RESERVED_INPUT_KEYS = Set.of(TENANT_ID, CURRENT_USER_INFO, CURRENT_USER,
-            CURRENT_PROFILE, CURRENT_GROUP, CURRENT_ROLE, SINERGIA_SDK, RULE_LOGGER, PARAM_API_SDK, PARAM_FILE_ID,
+            CURRENT_PROFILE, CURRENT_GROUP, CURRENT_ROLE, SINERGIA_SDK, RULE_LOGGER, LEGACY_API_SDK, PARAM_FILE_ID,
             ITEM_LIST, CONTAINER_ID, PROCESS_ID);
 
     private static final java.util.regex.Pattern CODE = java.util.regex.Pattern.compile("[A-Z][A-Z0-9_]{0,63}");
@@ -81,22 +82,21 @@ public class ApiRuleService {
                 if (!RESERVED_INPUT_KEYS.contains(key)) safeInput.put(key, value);
             });
         }
-        SinergiaApiSDK.UploadedFile uploaded = upload == null ? null
-                : new SinergiaApiSDK.UploadedFile(UUID.randomUUID().toString(), upload.fileName(), upload.content());
+        ApiRuleContext.UploadedFile uploaded = upload == null ? null
+                : new ApiRuleContext.UploadedFile(UUID.randomUUID().toString(), upload.fileName(), upload.content());
         Map<String, String> caller = new LinkedHashMap<>();
         caller.put("tenantId", tenantId);
         caller.put("username", username);
         caller.put("profileId", String.valueOf(userInfo.get(CURRENT_PROFILE)));
-        SinergiaApiSDK sdk = new SinergiaApiSDK(intake, tenantId, userInfo, caller, uploaded, maxDownloadBytes);
+        ApiRuleContext context = new ApiRuleContext(intake, tenantId, userInfo, caller, uploaded, maxDownloadBytes);
 
         Map<String, Object> parameters = new LinkedHashMap<>();
         parameters.put(PARAM_INPUT, safeInput);
         if (uploaded != null) parameters.put(PARAM_FILE_ID, uploaded.fileId());
-        parameters.put(PARAM_API_SDK, sdk);
 
         Object outcome;
         try {
-            outcome = codeEngine.executeIsolatedRule(rule.getName(), rule.getCode(), parameters);
+            outcome = codeEngine.executeApiRule(rule.getName(), rule.getCode(), parameters, context);
         } catch (InvocationTargetException e) {
             Throwable cause = e.getCause() == null ? e : e.getCause();
             if (cause instanceof RuntimeException runtime) throw runtime;
@@ -113,7 +113,7 @@ public class ApiRuleService {
             log.error("Regola API '{}' non compilabile o non invocabile: {}", ruleName, e.getMessage());
             throw new IntakeRejectedException(500, "RULE_NOT_EXECUTABLE");
         }
-        return toResult(ruleName, outcome, sdk.responseFile());
+        return toResult(ruleName, outcome, context.responseFile());
     }
 
     @SuppressWarnings("unchecked")
