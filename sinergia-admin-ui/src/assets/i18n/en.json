@@ -720,7 +720,9 @@
       "manage-rule": "Rule management",
       "manage-rule-sub": "Define behaviors and conditions.",
       "manage-workflow": "Workflow management",
-      "manage-workflow-sub": "Create and edit BPMN workflows."
+      "manage-workflow-sub": "Create and edit BPMN workflows.",
+      "manage-integration-keys": "Integration keys",
+      "manage-integration-keys-sub": "Issue and revoke keys for external systems."
     }
   },
   "dialog": {

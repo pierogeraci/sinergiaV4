@@ -5,9 +5,9 @@ import {TranslateService} from '@ngx-translate/core';
 // services
 import {SecondHeaderService} from '../../../shared/components/widget-second-header/services/second-header.service';
 import {KeycloakService} from '../../../shared/services/keycloak.service';
-import {APPLICATION_ROLE_LIST_PATH, USER_LIST_PATH, BPMN_PROCESS_PATH} from '../../../shared/models/settings';
+import {APPLICATION_ROLE_LIST_PATH, USER_LIST_PATH, BPMN_PROCESS_PATH, INTEGRATION_KEYS_LIST_PATH} from '../../../shared/models/settings';
 
-type HomeAreaAction = 'entities' | 'organization' | 'users' | 'roles' | 'rules' | 'workflows';
+type HomeAreaAction = 'entities' | 'organization' | 'users' | 'roles' | 'rules' | 'workflows' | 'integrationKeys';
 
 interface HomeArea {
   title: string;
@@ -31,7 +31,8 @@ export class WidgetHomeComponent implements OnInit {
     {title: 'home.client.manage-users', description: 'home.client.manage-users-sub', icon: 'manage_accounts', action: 'users'},
     {title: 'home.client.manage-roles', description: 'home.client.manage-roles-sub', icon: 'admin_panel_settings', action: 'roles'},
     {title: 'home.client.manage-rule', description: 'home.client.manage-rule-sub', icon: 'rule', action: 'rules'},
-    {title: 'home.client.manage-workflow', description: 'home.client.manage-workflow-sub', icon: 'account_tree', action: 'workflows'}
+    {title: 'home.client.manage-workflow', description: 'home.client.manage-workflow-sub', icon: 'account_tree', action: 'workflows'},
+    {title: 'home.client.manage-integration-keys', description: 'home.client.manage-integration-keys-sub', icon: 'vpn_key', action: 'integrationKeys'}
   ];
 
   /**
@@ -71,6 +72,7 @@ export class WidgetHomeComponent implements OnInit {
       case 'roles': this.goToApplicationRoles(); break;
       case 'rules': this.goToRuleList(); break;
       case 'workflows': this.goToWorkflows(); break;
+      case 'integrationKeys': this.goToIntegrationKeys(); break;
     }
   }
   // Lifecycle hooks - Angular  (end)
@@ -95,6 +97,10 @@ export class WidgetHomeComponent implements OnInit {
 
   goToUsers() {
     this._router.navigate(['organization-chart', USER_LIST_PATH]);
+  }
+
+  goToIntegrationKeys() {
+    this._router.navigate(['client', INTEGRATION_KEYS_LIST_PATH]);
   }
 
   goToWorkflows() {

@@ -714,7 +714,9 @@
       "manage-workflow": "Gestione workflow",
       "manage-workflow-sub": "Crea e modifica processi grafici BPMN.",
       "manage-rule": "Gestione regole",
-      "manage-rule-sub": "Definisci comportamenti e condizioni."
+      "manage-rule-sub": "Definisci comportamenti e condizioni.",
+      "manage-integration-keys": "Chiavi di integrazione",
+      "manage-integration-keys-sub": "Emetti e revoca le chiavi dei sistemi esterni."
     },
     "organization-chart": {
       "title": "Gestione Organigramma"
