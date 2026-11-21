@@ -146,6 +146,37 @@ ogni richiesta: non serve riavviare il servizio. Su Replit lo script si trova
 in `sinergia-client-api/scripts/integration-keys.py` e il registro in
 `sinergia-infra/linux/cache/client-api/integrations.json` (fuori da git).
 
+### 4.1 Profilo di servizio con permessi minimi
+
+Creare l'identità con le API di amministrazione (o con le schermate Admin
+equivalenti), in quest'ordine. Ogni scrittura di configurazione crea una nuova
+versione del Documento: rileggere sempre la versione corrente prima del passo
+successivo.
+
+1. Ruolo applicativo dedicato (es. `integrazioneDocumenti`).
+2. Ruolo dell'organigramma omonimo, nel gruppo dell'organizzazione.
+3. Utente di servizio (es. `integrazione.documenti`) con password casuale non
+   conservata: la chiave API sostituisce il login.
+4. Profilo che lega utente, ruolo organizzativo e ruolo applicativo.
+5. Permesso sull'entità `document` (es. `prDocIntegrazione`): lettura e scrittura
+   dei campi del Documento e di `AssetDocument`; `addable` solo `AssetDocument`;
+   nessun `removable`, nessun tag.
+6. Job (es. `jbDocIntegrazione`) con quel permesso e la sola azione Salva.
+7. Nella policy del Documento, una ACE di tipo ruolo applicativo per
+   `integrazioneDocumenti` con quel job.
+
+Nella chiave: `--user-id` è l'identificativo di autenticazione dell'utente
+(`keycloakId`), non l'id Mongo; `--profile-id` è l'id del profilo del passo 4.
+
+Collaudo su Replit (21/11/2026): creazione con avvio del workflow, allegato
+(201, poi 409 sul reinvio) e campo sconosciuto scartato, con l'utente di
+servizio registrato come autore.
+
+Se la creazione restituisce `CREATED_WITHOUT_WORKFLOW` con «Container … is not
+instantiated» nei log di KIE, il container del processo non è stato ricaricato
+dopo un riavvio: ripubblicare la versione BPMN dall'Admin (stesso numero e
+stesso container) e riprovare con un nuovo documento.
+
 ## 5. Installazione
 
 * **Replit:** il servizio è avviato insieme a sinergia-api (stesso workflow),

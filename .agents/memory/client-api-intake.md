@@ -12,6 +12,9 @@ description: Decisioni e trappole del servizio di acquisizione documenti da sist
 - L'entità AssetDocument è in Bozza: risolverla con la variante "any status", come il flusso asset standard.
 - `SINERGIA_ENGINE_API_URL` condivisa vale `.../ws-impl`: il client la normalizza togliendo il suffisso.
 - Su Replit (limite 10 workflow) parte in background dal workflow sinergia-api tramite script con pid file in `linux/cache/client-api` (registro chiavi nello stesso posto, fuori da git).
+- Profilo di servizio minimo (decisione utente): ruolo applicativo+organizzativo, utente, profilo, permesso, job solo Salva, ACE nella policy; ricetta in wiki §4.1. Nel registro chiavi `userId` = keycloakId (la notification-identity usa quello), non l'id Mongo.
+- Per configurare via API senza UI: JWT admin locale firmato con la chiave in `sinergia-infra/config/local-jwt` (10 minuti), mai stampato.
+- `CREATED_WITHOUT_WORKFLOW` dopo un riavvio dell'ambiente = container KIE non ricaricato, non permessi: `POST /api/bpmn-process/{id}/republish` lo ricrea.
 - Rocky: servizio opzionale (come client-doc); istanze esistenti con `install-client-api.py`.
 
 **How to apply:** prima di modificare intake o client-api rileggere la guida wiki `api-acquisizione-documenti.md`; dopo modifiche all'engine ricollaudare con curl l'attach reale, non solo i test unitari.
