@@ -14,6 +14,8 @@ Il comando collauda-10 (alias genera-10) chiede dieci percorsi prima di inviare
 creazione, allegato, lettura e download per ciascun documento.
 """
 
+from __future__ import annotations
+
 import argparse
 import datetime as dt
 import getpass
