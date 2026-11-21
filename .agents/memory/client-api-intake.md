@@ -18,3 +18,4 @@ description: Decisioni e trappole del servizio di acquisizione documenti da sist
 - Rocky: servizio opzionale (come client-doc); istanze esistenti con `install-client-api.py`.
 
 **How to apply:** prima di modificare intake o client-api rileggere la guida wiki `api-acquisizione-documenti.md`; dopo modifiche all'engine ricollaudare con curl l'attach reale, non solo i test unitari.
+- Collaudo 8 documenti: script `sinergia-client-api/scripts/collaudo-8-documenti.py`, manuale in wiki `manuale-client-api-collaudo-8-documenti.md/.pdf`. Chiave `collaudo-replit` in `linux/cache/client-api/collaudo-replit.key`; login Documentale admin/Test1234!.

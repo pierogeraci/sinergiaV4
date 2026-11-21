@@ -1372,3 +1372,17 @@ mtime_ms = 1795102193019
 storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:0de80294-d04f-4259-b048-e24c4787703c/d736bc13-1977-49f9-824e-19ebba6af9e2/ad005371-0648-4f15-8d5a-b412197c7022"
 storage_version_token = "1795102216248250"
 content_type = "image/png"
+
+[[outputs]]
+id = "BofTxIIbayPQ17M3OuSOZ"
+uri = "file://sinergia-wiki/manuale-client-api-collaudo-8-documenti.pdf"
+type = "pdf"
+title = "Manuale e collaudo API caricamento documenti"
+description = "Autenticazione, chiamate dettagliate e verbale degli 8 documenti con PDF."
+logical_id = "bbb1723c-f5b3-4de4-aed0-917adb0095d1"
+content_hash = "sha256:73630eda7b111f8feaa240bb514ddbe46d989f6996ad05eba5ef18701f38ae2b"
+size = 113147
+mtime_ms = 1795247261040
+storage_uri = "gcs://replit-rams-assets-kira/rams/assets/repl:88021b77-4203-42d1-8cc5-c8b03eb07550/bbb1723c-f5b3-4de4-aed0-917adb0095d1/255a1c2f-23d1-4de7-aba8-b74486b5325a"
+storage_version_token = "1795247269598222"
+content_type = "application/pdf"
