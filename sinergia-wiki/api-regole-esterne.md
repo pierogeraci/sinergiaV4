@@ -86,6 +86,9 @@ Un item che il profilo non vede — per ACE, oppure perché le policy non gli
 rendono visibile alcun campo né il contenuto — risponde 404 `ITEM_NOT_FOUND`
 come un item inesistente.
 
+Riferimento completo con firme, errori ed esempi: [sinergia-api-sdk.md](sinergia-api-sdk.md).
+Analisi delle regole `…Api` già salvate: [analisi-regole-api-esistenti.md](analisi-regole-api-esistenti.md).
+
 ### 2.3 Emettere la chiave
 
 Admin → menu **Chiavi di integrazione** → **Nuova chiave**.

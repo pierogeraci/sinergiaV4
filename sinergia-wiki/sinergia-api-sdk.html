@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="generator" content="Sinergia — generazione documentale da Markdown">
+<title>SinergiaApiSDK: riferimento completo · Wiki Sinergia</title>
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light;--ink:#20344a;--accent:#24618b;--line:#dce5ec}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;background:#f3f6f9;color:var(--ink);font:16px/1.7 system-ui,sans-serif}
+a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:3px}
+a:focus-visible,summary:focus-visible{outline:3px solid #267ba8;outline-offset:4px}
+.skip{position:absolute;left:12px;top:-70px;background:white;padding:8px}.skip:focus{top:8px}
+header{background:#17364f;color:white;padding:22px 32px}header a{color:white}
+.brand{font-size:22px;font-weight:700;text-decoration:none}
+.edition{font-size:13px;opacity:.85;margin-left:16px}
+.layout{display:grid;grid-template-columns:280px minmax(0,1fr);max-width:1500px;margin:auto}
+aside{padding:28px 22px;border-right:1px solid var(--line)}
+aside details{position:sticky;top:24px}aside summary{cursor:pointer;font-weight:700}
+aside ul{padding:0;list-style:none;margin:12px 0}aside a{display:block;padding:7px 10px;
+line-height:1.4;font-size:14px;text-decoration:none;border-radius:5px}
+aside a[aria-current=page]{background:#e0ebf4;font-weight:700}
+main{min-width:0;background:white;margin:24px;padding:36px 44px;border-radius:8px}
+.format{font-size:13px;border-bottom:1px solid var(--line);padding-bottom:14px;color:#526a7d}
+.toc{background:#f3f7fb;padding:18px 24px;border-radius:6px;margin:24px 0}
+.toc summary{font-weight:700;cursor:pointer}.toc ul{margin:8px 0;padding-left:20px}
+h1{font-size:34px;line-height:1.25;margin:28px 0}h2{font-size:25px;line-height:1.4;
+margin-top:42px;border-top:1px solid var(--line);padding-top:24px}
+h3{font-size:20px;margin-top:30px}h4{font-size:17px}
+img{max-width:100%;height:auto}p,li,td,th{overflow-wrap:anywhere}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:20px 0}
+th,td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+th{background:#edf3f8}tr:nth-child(even){background:#fafcfe}
+.table-wrap{overflow-x:auto;margin:20px 0}.table-wrap table{margin:0;min-width:540px}
+code{font: .9em ui-monospace,Consolas,monospace;background:#edf2f6;padding:2px 5px}
+pre{background:#172c40;color:#eef4fa;padding:20px;border-radius:6px;overflow:auto;
+font-size:13px;line-height:1.6}pre code{background:none;padding:0;font-size:inherit}
+blockquote{border-left:4px solid var(--accent);margin:24px 0;padding:4px 20px;background:#f3f7fb}
+.diagram-source{font-size:13px;color:#526a7d;margin-bottom:-12px}
+footer{font-size:13px;color:#526a7d;border-top:1px solid var(--line);padding-top:20px;margin-top:40px}
+@media(max-width:850px){.layout{display:block}aside{border-right:0;border-bottom:1px solid var(--line)}
+aside details{position:static}main{margin:0;padding:24px}header{padding:18px 24px}
+.edition{display:block;margin:4px 0 0}h1{font-size:28px}.toc{padding:14px}}
+@media print{header,aside,.format,.toc,.skip{display:none}.layout{display:block}
+body,main{background:white;margin:0;padding:0}a{color:inherit}h2,h3{break-after:avoid}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f3f3;color:black}
+tr,img{break-inside:avoid}.table-wrap{overflow:visible}.table-wrap table{min-width:0}}
+</style>
+</head>
+<body>
+<a class="skip" href="#document-content">Salta al contenuto</a>
+<header><a class="brand" href="index.html">Sinergia · documentazione</a>
+<span class="edition">Edizione HTML · disponibile offline</span></header>
+<div class="layout">
+<aside><details open><summary>Capitoli e manuali</summary><nav aria-label="Documentazione"><ul><li><a href="index.html">Documentazione Sinergia</a></li>
+<li><a href="aggiornamento-codice-rocky.html">Aggiornamento dei servizi e delle interfacce Sinergia su Rocky</a></li>
+<li><a href="aggiornamento-rocky-build-e-schema.html">Aggiornamento di Sinergia su Rocky: build, schema e persistenza KIE</a></li>
+<li><a href="analisi-bpmn-integrazione-sinergia.html">Analisi: elementi BPMN dell&#x27;editor e integrazione con Sinergia</a></li>
+<li><a href="analisi-regole-api-esistenti.html">Analisi delle regole salvate con nome terminante in Api</a></li>
+<li><a href="api-acquisizione-documenti.html">API acquisizione documenti (sinergia-client-api)</a></li>
+<li><a href="api-esterna-autenticazione.html">API esterna: autenticazione locale</a></li>
+<li><a href="api-esterna-guida.html">Manuale dei servizi REST Sinergia</a></li>
+<li><a href="api-esterna-integrazioni-hl7.html">Credenziali di integrazione e HL7</a></li>
+<li><a href="api-esterna-limiti.html">Limiti ed errori dell&#x27;API esterna</a></li>
+<li><a href="api-esterna-percorso-operativo.html">Percorso operativo di integrazione esterna</a></li>
+<li><a href="api-regole-esterne.html">Servizi API definiti da regole (sinergia-api)</a></li>
+<li><a href="architettura.html">Panoramica e architettura</a></li>
+<li><a href="backup-db-rocky-per-confronto.html">Backup MongoDB e PostgreSQL Rocky per il confronto con Replit</a></li>
+<li><a href="backup-replit-riavvio.html">Backup dei database Replit per il prossimo riavvio</a></li>
+<li><a href="cambio-tipo-base-entita.html">Cambio del tipo base di un’entità esistente</a></li>
+<li><a href="cataloghi-applicazioni-engine.html">Cataloghi e applicazioni sul nuovo engine</a></li>
+<li><a href="centralizzazione-log-rocky.html">Centralizzazione dei log su Rocky Linux</a></li>
+<li><a href="collaudo-diagramma-workflow-client.html">Collaudo end-to-end del diagramma workflow nel Client</a></li>
+<li><a href="collaudo-ricerca-filtri-documentale.html">Collaudo dei filtri data, TAG e ASSET nel Documentale</a></li>
+<li><a href="collaudo-ripristino-replit-rocky.html">Procedura di collaudo del trasferimento Replit → Rocky</a></li>
+<li><a href="componenti.html">Componenti e flussi</a></li>
+<li><a href="controllo-endpoint-migrazione.html">Controllo degli endpoint prima di trasferire i database</a></li>
+<li><a href="design-system-eutalia.html">Design system Eutalia Documentale</a></li>
+<li><a href="esportazione-db-rocky-verso-replit.html">Esportare MongoDB e PostgreSQL da Rocky verso Replit</a></li>
+<li><a href="eventi.html">Eventi e integrazioni</a></li>
+<li><a href="file-gridfs.html">File binari e GridFS</a></li>
+<li><a href="gitops.html">GitOps e gestione dei rilasci</a></li>
+<li><a href="identita-notifiche.html">Notifiche: identità del destinatario e collaudo</a></li>
+<li><a href="importazione-rocky-replit.html">Importazione dei dati Rocky nel runtime Replit</a></li>
+<li><a href="installazione-ambienti.html">Installazione e gestione degli ambienti</a></li>
+<li><a href="installazione-rocky-linux.html">Installazione Sinergia su Rocky Linux 10.1</a></li>
+<li><a href="manuale-admin-sinergia.html">Manuale completo Admin Sinergia</a></li>
+<li><a href="manuale-api-esterna-sinergia.html">Manuale API esterna Sinergia / CSA</a></li>
+<li><a href="manuale-client-api-collaudo-8-documenti.html">Manuale e test replicabile: caricamento documenti via REST (sinergia-client-api)</a></li>
+<li><a href="manuale-notifiche.html">Manuale delle notifiche Sinergia</a></li>
+<li><a href="manuale-regole.html">Manuale delle regole Java</a></li>
+<li><a href="manuale-servizi-rest.html">Manuale dei servizi REST Sinergia</a></li>
+<li><a href="manuale-sinergiadk.html">Manuale completo di SinergiaSDK</a></li>
+<li><a href="manuale-workflow-sinergia.html">Creare e utilizzare un workflow</a></li>
+<li><a href="modello-entita.html">Modello delle entità</a></li>
+<li><a href="modello-runtime.html">Istanze, gerarchie e versioni</a></li>
+<li><a href="persistenza-kie.html">Persistenza delle istanze KIE (Replit)</a></li>
+<li><a href="persistenza.html">Persistenza e ricerca</a></li>
+<li><a href="prova-compatibilita-editor-bpmn.html">Prova di compatibilità dell&#x27;editor BPMN (Fase 0)</a></li>
+<li><a href="recupero-build-rocky-20261108.html">Recupero delle funzionalità della build Rocky dell&#x27;8 novembre 2026</a></li>
+<li><a href="regole-progetto-rest-sinergiasdk.html">Regole REST di Progetto con SinergiaSDK</a></li>
+<li><a href="riferimenti-ricerca-filtri.html">Ricerca dei record collegabili (weakreference)</a></li>
+<li><a href="riparazione-permessi-aggiornamento-rocky.html">Riparazione dei permessi dopo l&#x27;aggiornamento del codice</a></li>
+<li><a href="ripristino-db-replit-rocky.html">Ripristino dei database Replit su Rocky</a></li>
+<li><a href="sicurezza-identita.html">Identità e sicurezza</a></li>
+<li><a href="sincronizzazione-eliminazione-entita.html">Eliminazione delle entità dal catalogo Client</a></li>
+<li><a href="sinergia-api-sdk.html" aria-current="page">SinergiaApiSDK: riferimento completo</a></li>
+<li><a href="storico-attivita.html">Storico delle attività</a></li>
+<li><a href="sviluppo-test.html">Sviluppo e test</a></li>
+<li><a href="test-di-regressione-11102026.html">Test di regressione — 11102026</a></li>
+<li><a href="valori-disponibili-client.html">Valori disponibili nelle tendine Client</a></li>
+<li><a href="verifica-installazione-rocky.html">Verifica e accesso all&#x27;installazione Rocky Linux</a></li>
+<li><a href="workflow-stato-e-avanzamento.html">Stato e avanzamento del workflow nel Client</a></li>
+<li><a href="workflow.html">Workflow: servizi e configurazione</a></li></ul></nav></details></aside>
+<main id="document-content">
+<p class="format">Stesso contenuto della <a href="sinergia-api-sdk.md">versione Markdown</a>.
+HTML generato: aggiornare il Markdown e rigenerare entrambi i formati prima di pubblicare.</p>
+<details class="toc"><summary>In questa pagina</summary><ul><li><a href="#1-principi">1. Principi</a></li>
+<li><a href="#2-contratto-della-regola">2. Contratto della regola</a></li>
+<li><a href="#3-metodi">3. Metodi</a></li>
+<li><a href="#31-map-getcaller">3.1 Map&lt;String,String&gt; getCaller()</a></li>
+<li><a href="#32-map-createitemstring-entityname-string-keyproperty-map-fields">3.2 Map createItem(String entityName, String keyProperty, Map fields)</a></li>
+<li><a href="#33-map-attachfilefileid-entityname-keyproperty-keyvalue-contentname-sizeproperty-hashproperty-hashalgorithmproperty-titleproperty">3.3 Map attachFile(fileId, entityName, keyProperty, keyValue, contentName, sizeProperty, hashProperty, hashAlgorithmProperty, titleProperty)</a></li>
+<li><a href="#34-map-readitementityname-keyproperty-keyvalue-contentname">3.4 Map readItem(entityName, keyProperty, keyValue, contentName)</a></li>
+<li><a href="#35-map-downloadfileentityname-keyproperty-keyvalue-contentname-assetid">3.5 Map downloadFile(entityName, keyProperty, keyValue, contentName, assetId)</a></li>
+<li><a href="#36-string-getuploadedfilenamefileid--long-getuploadedfilesizefileid">3.6 String getUploadedFileName(fileId) / long getUploadedFileSize(fileId)</a></li>
+<li><a href="#37-responsefile">3.7 responseFile()</a></li>
+<li><a href="#4-esempi-completi">4. Esempi completi</a></li>
+<li><a href="#5-che-cosa-lsdk-non-fa-oggi">5. Che cosa l&#x27;SDK non fa (oggi)</a></li></ul></details>
+<article><h1 id="sinergiaapisdk-riferimento-completo">SinergiaApiSDK: riferimento completo</h1>
+<p><code>SinergiaApiSDK</code> è la libreria che le regole con uso <strong>API</strong> usano per leggere e scrivere dati
+(nelle conversazioni è stata chiamata anche «SinergiaSdkApi»: è la stessa classe).
+Sorgente: <code>sinergia-engine/src/main/java/it/csa/sinergia/engine/domain/service/SinergiaApiSDK.java</code>.
+Il quadro generale del canale è in <a href="api-regole-esterne.html">api-regole-esterne.md</a>; l'analisi
+delle regole esistenti con suffisso <code>Api</code> è in <a href="analisi-regole-api-esistenti.html">analisi-regole-api-esistenti.md</a>.</p>
+<h2 id="1-principi">1. Principi</h2>
+<ul>
+<li>Un'istanza per richiesta, legata all'identità verificata della chiave di integrazione
+  (tenant, utente, profilo, ruolo, gruppo). <strong>Nessun metodo accetta un'identità</strong>: la regola
+  non può agire come un altro utente.</li>
+<li>Tutte le operazioni passano dal servizio di acquisizione (<code>ExternalIntakeService</code>), che applica
+  Policy/ACE, campi scrivibili e contenuti aggiungibili del profilo di servizio.</li>
+<li>Non esistono: ricerca generica, modifica di un item esistente, cancellazione, segnali al
+  workflow, invio mail, upload arbitrario. Non sono raggiungibili dal canale API.</li>
+<li>L'SDK generico <code>SinergiaSDK</code> (<code>saveItem</code>, <code>search</code>, <code>deleteItem</code>, ...) <strong>non</strong> è fornito alle
+  regole API.</li>
+</ul>
+<h2 id="2-contratto-della-regola">2. Contratto della regola</h2>
+<p>La classe ha lo stesso nome della regola e il metodo <code>public Object run(Map parameters)</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Chiave di <code>parameters</code></th>
+<th>Contenuto</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>input</code></td>
+<td><code>Map</code> con il JSON del chiamante, senza le chiavi riservate (<code>tenantId</code>, <code>currentUser*</code>, <code>sinergiaSDK</code>, <code>logger</code>, <code>sinergiaApi</code>, <code>fileId</code>, <code>itemList</code>, <code>containerId</code>, <code>processId</code>). Dati non fidati.</td>
+</tr>
+<tr>
+<td><code>fileId</code></td>
+<td>Id del file caricato in multipart; assente nelle chiamate JSON.</td>
+</tr>
+<tr>
+<td><code>sinergiaApi</code></td>
+<td>Il <code>SinergiaApiSDK</code>.</td>
+</tr>
+<tr>
+<td><code>logger</code></td>
+<td><code>org.slf4j.Logger</code>.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Esito: <code>Map</code> con <code>status</code> (numero 200-599), <code>code</code> (regex <code>^[A-Z][A-Z0-9_]{0,63}$</code>) e <code>data</code>
+(<code>Map</code> con chiavi stringa, oppure <code>null</code>). Altrimenti 500 <code>RULE_RESULT_INVALID</code>.
+Per rifiutare: <code>throw new IntakeRejectedException(stato, "CODICE")</code>. Un'altra eccezione dà 500.</p>
+<p>Il compilatore delle regole (Janino) non supporta i generics né le lambda: usare <code>Map</code>/<code>List</code>
+non tipizzati e cast espliciti.</p>
+<h2 id="3-metodi">3. Metodi</h2>
+<h3 id="31-map-getcaller">3.1 <code>Map&lt;String,String&gt; getCaller()</code></h3>
+<p>Restituisce <code>tenantId</code>, <code>username</code>, <code>profileId</code> della chiave. Sola lettura.</p>
+<pre><code class="language-java">logger.info("Chiamata di " + api.getCaller().get("username"));
+</code></pre>
+<h3 id="32-map-createitemstring-entityname-string-keyproperty-map-fields">3.2 <code>Map createItem(String entityName, String keyProperty, Map fields)</code></h3>
+<p>Crea l'item (bozza + Salva standard). <code>fields</code>: nomi di proprietà dell'entità. Le chiavi non
+scrivibili dal profilo o sconosciute sono scartate e restituite in <code>discardedKeys</code>.
+<code>keyProperty</code> è la proprietà-chiave esterna: obbligatoria nel payload.</p>
+<p>Risposta: <code>outcome</code> (<code>CREATED</code> o <code>CREATED_WITHOUT_WORKFLOW</code>), <code>itemId</code>, <code>entityName</code>,
+<code>keyProperty</code>, <code>keyValue</code>, <code>discardedKeys</code>, <code>workflow</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Stato</th>
+<th>Codice</th>
+<th>Quando</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>400</td>
+<td><code>JSON_OBJECT_REQUIRED</code>, <code>KEY_VALUE_REQUIRED</code>, <code>INVALID_FIELD_VALUES</code></td>
+<td>Payload o chiave mancanti, valori non validi</td>
+</tr>
+<tr>
+<td>403</td>
+<td><code>ENTITY_NOT_CREATABLE</code>, <code>FIELDS_NOT_WRITABLE</code></td>
+<td>Il profilo non può creare o scrivere</td>
+</tr>
+<tr>
+<td>409</td>
+<td><code>ITEM_ALREADY_EXISTS</code>, <code>KEY_PROPERTY_NOT_CONFIGURED</code>, <code>ENTITY_CONFIGURATION_INCOMPLETE</code>, <code>AMBIGUOUS_SAVE_ACTION</code>, <code>SAVE_ACTION_NOT_CONFIGURED</code></td>
+<td>Duplicato o configurazione entità</td>
+</tr>
+<tr>
+<td>422</td>
+<td><code>VALIDATION_FAILED</code></td>
+<td>Validazioni dell'entità</td>
+</tr>
+</tbody>
+</table></div>
+<pre><code class="language-java">Map created = api.createItem("document", "id_documento", input);
+Map result = new HashMap();
+result.put("status", 201);
+result.put("code", created.get("outcome"));
+result.put("data", created);
+return result;
+</code></pre>
+<h3 id="33-map-attachfilefileid-entityname-keyproperty-keyvalue-contentname-sizeproperty-hashproperty-hashalgorithmproperty-titleproperty">3.3 <code>Map attachFile(fileId, entityName, keyProperty, keyValue, contentName, sizeProperty, hashProperty, hashAlgorithmProperty, titleProperty)</code></h3>
+<p>Aggiunge il file multipart al contenuto <code>contentName</code> dell'item. Dimensione e impronta del file
+devono coincidere con quelle dichiarate sull'item nelle proprietà indicate (già create con
+<code>createItem</code>). <code>titleProperty</code> può essere <code>null</code>.</p>
+<p>Risposta: <code>outcome</code> <code>FILE_ATTACHED</code>, <code>itemId</code>, <code>assetId</code>, <code>contentName</code>, <code>fileName</code>, <code>size</code>,
+<code>hashAlgorithm</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Stato</th>
+<th>Codice</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>400</td>
+<td><code>FILE_REQUIRED</code>, <code>KEY_VALUE_REQUIRED</code>, <code>EMPTY_FILE</code>, <code>FILE_NAME_REQUIRED</code>, <code>INVALID_FILE_NAME</code>, <code>FILE_CHECK_PROPERTIES_REQUIRED</code></td>
+</tr>
+<tr>
+<td>403</td>
+<td><code>CONTENT_NOT_ADDABLE</code></td>
+</tr>
+<tr>
+<td>404</td>
+<td><code>ITEM_NOT_FOUND</code></td>
+</tr>
+<tr>
+<td>409</td>
+<td><code>CONTENT_NOT_CONFIGURED</code>, <code>AMBIGUOUS_ITEM</code>, <code>CONTENT_ALREADY_PRESENT</code>, <code>FILE_ALREADY_ATTACHED</code></td>
+</tr>
+<tr>
+<td>422</td>
+<td><code>ITEM_FILE_SIZE_MISSING/INVALID</code>, <code>FILE_SIZE_MISMATCH</code>, <code>ITEM_FILE_HASH_MISSING/INVALID</code>, <code>ITEM_HASH_ALGORITHM_MISSING</code>, <code>UNSUPPORTED_HASH_ALGORITHM</code>, <code>FILE_HASH_MISMATCH</code></td>
+</tr>
+<tr>
+<td>503</td>
+<td><code>FILE_STORE_UNAVAILABLE</code></td>
+</tr>
+</tbody>
+</table></div>
+<pre><code class="language-java">String fileId = (String) parameters.get("fileId");
+Map attached = api.attachFile(fileId, "document", "id_documento", "DOC-1",
+        "AssetDocument", "dimensione_byte", "hash", "hash_algoritmo", "titolo");
+</code></pre>
+<h3 id="34-map-readitementityname-keyproperty-keyvalue-contentname">3.4 <code>Map readItem(entityName, keyProperty, keyValue, contentName)</code></h3>
+<p>Metadati visibili al profilo e allegati del contenuto. Risposta: <code>outcome</code> <code>DOCUMENT</code>, <code>itemId</code>,
+<code>entityName</code>, <code>data</code>, <code>assets</code>. Item inesistente o non visibile = 404 <code>ITEM_NOT_FOUND</code>
+(stessa risposta); più item con la stessa chiave = 409 <code>AMBIGUOUS_ITEM</code>.</p>
+<pre><code class="language-java">Map doc = api.readItem("document", "id_documento", "DOC-1", "AssetDocument");
+</code></pre>
+<h3 id="35-map-downloadfileentityname-keyproperty-keyvalue-contentname-assetid">3.5 <code>Map downloadFile(entityName, keyProperty, keyValue, contentName, assetId)</code></h3>
+<p>Sceglie l'ultima versione dell'allegato come risposta: se la regola termina con stato 2xx,
+sinergia-api restituisce il file binario. Ritorna <code>fileName</code> e <code>size</code>. Errori: 404
+<code>ASSET_NOT_FOUND</code>, 413 <code>FILE_TOO_LARGE</code>, 409 <code>ASSET_VERSION_UNRESOLVABLE</code>, 503 <code>FILE_STORE_UNAVAILABLE</code>.
+Con stato non 2xx il file è ignorato.</p>
+<h3 id="36-string-getuploadedfilenamefileid--long-getuploadedfilesizefileid">3.6 <code>String getUploadedFileName(fileId)</code> / <code>long getUploadedFileSize(fileId)</code></h3>
+<p>Nome e dimensione del file della richiesta. Un <code>fileId</code> diverso o assente = 400 <code>FILE_REQUIRED</code>.</p>
+<h3 id="37-responsefile">3.7 <code>responseFile()</code></h3>
+<p>Uso interno dell'engine: non chiamarlo dalle regole.</p>
+<h2 id="4-esempi-completi">4. Esempi completi</h2>
+<p>Le quattro regole pronte sono in <a href="esempi-regole/api"><code>esempi-regole/api</code></a>:
+<code>ApiCreaDocumento</code>, <code>ApiAllegaFileDocumento</code>, <code>ApiLeggiDocumento</code>, <code>ApiScaricaFileDocumento</code>.</p>
+<p>Esempio combinato (creazione con campi minimi e lettura del risultato):</p>
+<pre><code class="language-java">import it.csa.sinergia.engine.domain.exception.IntakeRejectedException;
+import it.csa.sinergia.engine.domain.service.SinergiaApiSDK;
+import java.util.HashMap;
+import java.util.Map;
+
+public class ApiCreaELeggi {
+    public Object run(Map parameters) {
+        SinergiaApiSDK api = (SinergiaApiSDK) parameters.get("sinergiaApi");
+        Map input = (Map) parameters.get("input");
+        Object id = input == null ? null : input.get("id_documento");
+        if (!(id instanceof String) || ((String) id).trim().isEmpty()) {
+            throw new IntakeRejectedException(400, "DOCUMENT_ID_REQUIRED");
+        }
+        api.createItem("document", "id_documento", input);
+        Map data = new HashMap();
+        data.put("document", api.readItem("document", "id_documento", ((String) id).trim(), "AssetDocument"));
+        Map result = new HashMap();
+        result.put("status", 201);
+        result.put("code", "CREATED");
+        result.put("data", data);
+        return result;
+    }
+}
+</code></pre>
+<p>Chiamata:</p>
+<pre><code class="language-bash">curl -sS -X POST "$BASE/v1/api/rules/ApiCreaELeggi" -H "X-API-Key: $API_KEY" \
+  -H "Content-Type: application/json" -d '{"id_documento":"DOC-1","titolo":"Offerta"}'
+</code></pre>
+<h2 id="5-che-cosa-lsdk-non-fa-oggi">5. Che cosa l'SDK non fa (oggi)</h2>
+<p>Modifica di item esistenti, ricerca, cancellazione, creazione in una cartella, più slot di file
+per chiamata, mail e segnali. Servono nuovi metodi nell'SDK Java (con ACE applicate): non si
+aggiungono dalle regole.</p></article>
+<footer><a href="index.html">Indice del wiki</a> · Nessun servizio applicativo necessario per consultare questi documenti.</footer>
+</main></div>
+</body></html>
