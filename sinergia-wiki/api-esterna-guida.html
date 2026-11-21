@@ -64,6 +64,7 @@ tr,img{break-inside:avoid}.table-wrap{overflow:visible}.table-wrap table{min-wid
 <li><a href="api-esterna-integrazioni-hl7.html">Credenziali di integrazione e HL7</a></li>
 <li><a href="api-esterna-limiti.html">Limiti ed errori dell&#x27;API esterna</a></li>
 <li><a href="api-esterna-percorso-operativo.html">Percorso operativo di integrazione esterna</a></li>
+<li><a href="api-regole-esterne.html">Servizi API definiti da regole (sinergia-api)</a></li>
 <li><a href="architettura.html">Panoramica e architettura</a></li>
 <li><a href="backup-db-rocky-per-confronto.html">Backup MongoDB e PostgreSQL Rocky per il confronto con Replit</a></li>
 <li><a href="backup-replit-riavvio.html">Backup dei database Replit per il prossimo riavvio</a></li>
@@ -86,6 +87,7 @@ tr,img{break-inside:avoid}.table-wrap{overflow:visible}.table-wrap table{min-wid
 <li><a href="installazione-rocky-linux.html">Installazione Sinergia su Rocky Linux 10.1</a></li>
 <li><a href="manuale-admin-sinergia.html">Manuale completo Admin Sinergia</a></li>
 <li><a href="manuale-api-esterna-sinergia.html">Manuale API esterna Sinergia / CSA</a></li>
+<li><a href="manuale-client-api-collaudo-8-documenti.html">Manuale e test replicabile: caricamento documenti via REST (sinergia-client-api)</a></li>
 <li><a href="manuale-notifiche.html">Manuale delle notifiche Sinergia</a></li>
 <li><a href="manuale-regole.html">Manuale delle regole Java</a></li>
 <li><a href="manuale-servizi-rest.html">Manuale dei servizi REST Sinergia</a></li>
@@ -118,6 +120,7 @@ HTML generato: aggiornare il Markdown e rigenerare entrambi i formati prima di p
 <li><a href="#tenant-profilo-e-parametri">Tenant, profilo e parametri</a></li>
 <li><a href="#flussi-applicativi">Flussi applicativi</a></li>
 <li><a href="#errori-e-uso-affidabile">Errori e uso affidabile</a></li>
+<li><a href="#servizi-definiti-da-regole">Servizi definiti da regole</a></li>
 <li><a href="#hl7-e-vincoli-di-sicurezza">HL7 e vincoli di sicurezza</a></li>
 <li><a href="#manutenzione-del-riferimento">Manutenzione del riferimento</a></li></ul></details>
 <article><h1 id="manuale-dei-servizi-rest-sinergia">Manuale dei servizi REST Sinergia</h1>
@@ -218,6 +221,10 @@ Non ritentare automaticamente una scrittura senza conoscerne l'esito: non è
 documentata una garanzia generale di idempotenza. La normalizzazione degli errori
 downstream e i limiti configurabili sono descritti in
 <a href="api-esterna-limiti.html">Limiti ed errori dell'API</a>.</p>
+<h2 id="servizi-definiti-da-regole">Servizi definiti da regole</h2>
+<p>Servizi aggiuntivi possono essere creati in Admin come regole con uso API e
+invocati con <code>POST /sinergia-api/v1/api/rules/{nome}</code> e <code>X-API-Key</code>, senza
+ricompilare: vedere <a href="api-regole-esterne.html">Servizi API definiti da regole</a>.</p>
 <h2 id="hl7-e-vincoli-di-sicurezza">HL7 e vincoli di sicurezza</h2>
 <p>Il REST HL7 richiede JWT oppure <code>X-API-Key</code> con permesso esplicito. Le chiavi sono
 legate a tenant/profilo e possono essere revocate o ruotate senza riavvio.

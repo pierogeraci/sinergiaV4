@@ -89,6 +89,7 @@ non testare sorgenti non affidabili su dati reali.
 | `validation` | `validationRuleId` entità | Lista messaggi; null/vuota = valido |
 | `title` | `titleRuleId` entità | String, null/vuota abilita fallback proprietà |
 | `creation` | `securityRuleId` entità | Item/risultato del salvataggio sostitutivo |
+| `api` | Chiave di integrazione (Admin → Chiavi di integrazione) | Mappa `{status, code, data}`; vedi [Servizi API definiti da regole](api-regole-esterne.md) |
 
 Gli enum di configurazione possono essere maiuscoli; i valori serializzati
 di utilizzo sono quelli indicati. Non presumere che il selettore standard

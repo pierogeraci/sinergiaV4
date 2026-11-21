@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="generator" content="Sinergia — generazione documentale da Markdown">
+<title>Manuale e test replicabile: caricamento documenti via REST (sinergia-client-api) · Wiki Sinergia</title>
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light;--ink:#20344a;--accent:#24618b;--line:#dce5ec}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;background:#f3f6f9;color:var(--ink);font:16px/1.7 system-ui,sans-serif}
+a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:3px}
+a:focus-visible,summary:focus-visible{outline:3px solid #267ba8;outline-offset:4px}
+.skip{position:absolute;left:12px;top:-70px;background:white;padding:8px}.skip:focus{top:8px}
+header{background:#17364f;color:white;padding:22px 32px}header a{color:white}
+.brand{font-size:22px;font-weight:700;text-decoration:none}
+.edition{font-size:13px;opacity:.85;margin-left:16px}
+.layout{display:grid;grid-template-columns:280px minmax(0,1fr);max-width:1500px;margin:auto}
+aside{padding:28px 22px;border-right:1px solid var(--line)}
+aside details{position:sticky;top:24px}aside summary{cursor:pointer;font-weight:700}
+aside ul{padding:0;list-style:none;margin:12px 0}aside a{display:block;padding:7px 10px;
+line-height:1.4;font-size:14px;text-decoration:none;border-radius:5px}
+aside a[aria-current=page]{background:#e0ebf4;font-weight:700}
+main{min-width:0;background:white;margin:24px;padding:36px 44px;border-radius:8px}
+.format{font-size:13px;border-bottom:1px solid var(--line);padding-bottom:14px;color:#526a7d}
+.toc{background:#f3f7fb;padding:18px 24px;border-radius:6px;margin:24px 0}
+.toc summary{font-weight:700;cursor:pointer}.toc ul{margin:8px 0;padding-left:20px}
+h1{font-size:34px;line-height:1.25;margin:28px 0}h2{font-size:25px;line-height:1.4;
+margin-top:42px;border-top:1px solid var(--line);padding-top:24px}
+h3{font-size:20px;margin-top:30px}h4{font-size:17px}
+img{max-width:100%;height:auto}p,li,td,th{overflow-wrap:anywhere}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:20px 0}
+th,td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+th{background:#edf3f8}tr:nth-child(even){background:#fafcfe}
+.table-wrap{overflow-x:auto;margin:20px 0}.table-wrap table{margin:0;min-width:540px}
+code{font: .9em ui-monospace,Consolas,monospace;background:#edf2f6;padding:2px 5px}
+pre{background:#172c40;color:#eef4fa;padding:20px;border-radius:6px;overflow:auto;
+font-size:13px;line-height:1.6}pre code{background:none;padding:0;font-size:inherit}
+blockquote{border-left:4px solid var(--accent);margin:24px 0;padding:4px 20px;background:#f3f7fb}
+.diagram-source{font-size:13px;color:#526a7d;margin-bottom:-12px}
+footer{font-size:13px;color:#526a7d;border-top:1px solid var(--line);padding-top:20px;margin-top:40px}
+@media(max-width:850px){.layout{display:block}aside{border-right:0;border-bottom:1px solid var(--line)}
+aside details{position:static}main{margin:0;padding:24px}header{padding:18px 24px}
+.edition{display:block;margin:4px 0 0}h1{font-size:28px}.toc{padding:14px}}
+@media print{header,aside,.format,.toc,.skip{display:none}.layout{display:block}
+body,main{background:white;margin:0;padding:0}a{color:inherit}h2,h3{break-after:avoid}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f3f3;color:black}
+tr,img{break-inside:avoid}.table-wrap{overflow:visible}.table-wrap table{min-width:0}}
+</style>
+</head>
+<body>
+<a class="skip" href="#document-content">Salta al contenuto</a>
+<header><a class="brand" href="index.html">Sinergia · documentazione</a>
+<span class="edition">Edizione HTML · disponibile offline</span></header>
+<div class="layout">
+<aside><details open><summary>Capitoli e manuali</summary><nav aria-label="Documentazione"><ul><li><a href="index.html">Documentazione Sinergia</a></li>
+<li><a href="aggiornamento-codice-rocky.html">Aggiornamento dei servizi e delle interfacce Sinergia su Rocky</a></li>
+<li><a href="aggiornamento-rocky-build-e-schema.html">Aggiornamento di Sinergia su Rocky: build, schema e persistenza KIE</a></li>
+<li><a href="analisi-bpmn-integrazione-sinergia.html">Analisi: elementi BPMN dell&#x27;editor e integrazione con Sinergia</a></li>
+<li><a href="api-acquisizione-documenti.html">API acquisizione documenti (sinergia-client-api)</a></li>
+<li><a href="api-esterna-autenticazione.html">API esterna: autenticazione locale</a></li>
+<li><a href="api-esterna-guida.html">Manuale dei servizi REST Sinergia</a></li>
+<li><a href="api-esterna-integrazioni-hl7.html">Credenziali di integrazione e HL7</a></li>
+<li><a href="api-esterna-limiti.html">Limiti ed errori dell&#x27;API esterna</a></li>
+<li><a href="api-esterna-percorso-operativo.html">Percorso operativo di integrazione esterna</a></li>
+<li><a href="api-regole-esterne.html">Servizi API definiti da regole (sinergia-api)</a></li>
+<li><a href="architettura.html">Panoramica e architettura</a></li>
+<li><a href="backup-db-rocky-per-confronto.html">Backup MongoDB e PostgreSQL Rocky per il confronto con Replit</a></li>
+<li><a href="backup-replit-riavvio.html">Backup dei database Replit per il prossimo riavvio</a></li>
+<li><a href="cambio-tipo-base-entita.html">Cambio del tipo base di un’entità esistente</a></li>
+<li><a href="cataloghi-applicazioni-engine.html">Cataloghi e applicazioni sul nuovo engine</a></li>
+<li><a href="centralizzazione-log-rocky.html">Centralizzazione dei log su Rocky Linux</a></li>
+<li><a href="collaudo-diagramma-workflow-client.html">Collaudo end-to-end del diagramma workflow nel Client</a></li>
+<li><a href="collaudo-ricerca-filtri-documentale.html">Collaudo dei filtri data, TAG e ASSET nel Documentale</a></li>
+<li><a href="collaudo-ripristino-replit-rocky.html">Procedura di collaudo del trasferimento Replit → Rocky</a></li>
+<li><a href="componenti.html">Componenti e flussi</a></li>
+<li><a href="controllo-endpoint-migrazione.html">Controllo degli endpoint prima di trasferire i database</a></li>
+<li><a href="design-system-eutalia.html">Design system Eutalia Documentale</a></li>
+<li><a href="esportazione-db-rocky-verso-replit.html">Esportare MongoDB e PostgreSQL da Rocky verso Replit</a></li>
+<li><a href="eventi.html">Eventi e integrazioni</a></li>
+<li><a href="file-gridfs.html">File binari e GridFS</a></li>
+<li><a href="gitops.html">GitOps e gestione dei rilasci</a></li>
+<li><a href="identita-notifiche.html">Notifiche: identità del destinatario e collaudo</a></li>
+<li><a href="importazione-rocky-replit.html">Importazione dei dati Rocky nel runtime Replit</a></li>
+<li><a href="installazione-ambienti.html">Installazione e gestione degli ambienti</a></li>
+<li><a href="installazione-rocky-linux.html">Installazione Sinergia su Rocky Linux 10.1</a></li>
+<li><a href="manuale-admin-sinergia.html">Manuale completo Admin Sinergia</a></li>
+<li><a href="manuale-api-esterna-sinergia.html">Manuale API esterna Sinergia / CSA</a></li>
+<li><a href="manuale-client-api-collaudo-8-documenti.html" aria-current="page">Manuale e test replicabile: caricamento documenti via REST (sinergia-client-api)</a></li>
+<li><a href="manuale-notifiche.html">Manuale delle notifiche Sinergia</a></li>
+<li><a href="manuale-regole.html">Manuale delle regole Java</a></li>
+<li><a href="manuale-servizi-rest.html">Manuale dei servizi REST Sinergia</a></li>
+<li><a href="manuale-sinergiadk.html">Manuale completo di SinergiaSDK</a></li>
+<li><a href="manuale-workflow-sinergia.html">Creare e utilizzare un workflow</a></li>
+<li><a href="modello-entita.html">Modello delle entità</a></li>
+<li><a href="modello-runtime.html">Istanze, gerarchie e versioni</a></li>
+<li><a href="persistenza-kie.html">Persistenza delle istanze KIE (Replit)</a></li>
+<li><a href="persistenza.html">Persistenza e ricerca</a></li>
+<li><a href="prova-compatibilita-editor-bpmn.html">Prova di compatibilità dell&#x27;editor BPMN (Fase 0)</a></li>
+<li><a href="recupero-build-rocky-20261108.html">Recupero delle funzionalità della build Rocky dell&#x27;8 novembre 2026</a></li>
+<li><a href="regole-progetto-rest-sinergiasdk.html">Regole REST di Progetto con SinergiaSDK</a></li>
+<li><a href="riferimenti-ricerca-filtri.html">Ricerca dei record collegabili (weakreference)</a></li>
+<li><a href="riparazione-permessi-aggiornamento-rocky.html">Riparazione dei permessi dopo l&#x27;aggiornamento del codice</a></li>
+<li><a href="ripristino-db-replit-rocky.html">Ripristino dei database Replit su Rocky</a></li>
+<li><a href="sicurezza-identita.html">Identità e sicurezza</a></li>
+<li><a href="sincronizzazione-eliminazione-entita.html">Eliminazione delle entità dal catalogo Client</a></li>
+<li><a href="storico-attivita.html">Storico delle attività</a></li>
+<li><a href="sviluppo-test.html">Sviluppo e test</a></li>
+<li><a href="test-di-regressione-11102026.html">Test di regressione — 11102026</a></li>
+<li><a href="valori-disponibili-client.html">Valori disponibili nelle tendine Client</a></li>
+<li><a href="verifica-installazione-rocky.html">Verifica e accesso all&#x27;installazione Rocky Linux</a></li>
+<li><a href="workflow-stato-e-avanzamento.html">Stato e avanzamento del workflow nel Client</a></li>
+<li><a href="workflow.html">Workflow: servizi e configurazione</a></li></ul></nav></details></aside>
+<main id="document-content">
+<p class="format">Stesso contenuto della <a href="manuale-client-api-collaudo-8-documenti.md">versione Markdown</a>.
+HTML generato: aggiornare il Markdown e rigenerare entrambi i formati prima di pubblicare.</p>
+<details class="toc"><summary>In questa pagina</summary><ul><li><a href="#1-cosa-succede">1. Cosa succede</a></li>
+<li><a href="#2-autenticazione-la-chiave-di-integrazione">2. Autenticazione: la chiave di integrazione</a></li>
+<li><a href="#21-prerequisito-profilo-di-servizio">2.1 Prerequisito: profilo di servizio</a></li>
+<li><a href="#22-emissione-della-chiave-operatore-del-server">2.2 Emissione della chiave (operatore del server)</a></li>
+<li><a href="#3-preparazione-del-test">3. Preparazione del test</a></li>
+<li><a href="#4-le-due-chiamate-una-per-una">4. Le due chiamate, una per una</a></li>
+<li><a href="#43-lettura-e-download">4.3 Lettura e download</a></li>
+<li><a href="#5-gli-otto-documenti">5. Gli otto documenti</a></li>
+<li><a href="#6-verifica-nel-documentale">6. Verifica nel Documentale</a></li>
+<li><a href="#7-esiti-di-errore-più-comuni">7. Esiti di errore più comuni</a></li></ul></details>
+<article><h1 id="manuale-e-test-replicabile-caricamento-documenti-via-rest-sinergia-client-api">Manuale e test replicabile: caricamento documenti via REST (sinergia-client-api)</h1>
+<p>Guida passo per passo, utilizzabile da un utente esterno per ripetere da zero il test: dalla chiave di integrazione fino alla creazione di otto istanze <code>document</code> con il rispettivo PDF, visibili poi nel Documentale. Le chiamate sono tutte <code>curl</code> da shell Linux (bash); non servono script Python. Il solo passo che richiede un comando amministrativo è l'emissione della chiave (passo 2), eseguito una volta dall'operatore del server.</p>
+<p>Riferimento completo dei codici di errore: <code>api-acquisizione-documenti.md</code>.</p>
+<h2 id="1-cosa-succede">1. Cosa succede</h2>
+<p>Per ogni documento si fanno due chiamate, in quest'ordine:</p>
+<ol>
+<li><code>POST /v1/documents/</code> con un JSON: crea l'istanza <code>document</code>, la salva e avvia il workflow predefinito.</li>
+<li><code>POST /v1/documents/file/</code> con <code>id_documento</code> e il PDF: aggiunge il file al contenuto <code>AssetDocument</code>.</li>
+</ol>
+<p>Regole da conoscere:</p>
+<ul>
+<li>le chiavi del JSON devono coincidere <strong>esattamente</strong> con i nomi delle proprietà dell'entità <code>document</code>; le altre sono scartate e restituite in <code>discardedKeys</code> (nel test <code>protocollo_corrispondente_indirizzo</code> e <code>protocollo_corrispondente_citta</code> risultano scartate: l'entità non le ha);</li>
+<li><code>id_documento</code> è obbligatorio e unico: se esiste già, risposta 409 e nulla cambia;</li>
+<li>il file è accettato solo se dimensione e impronta coincidono con <code>dimensione_byte</code>, <code>hash</code> e <code>hash_algoritmo</code> del JSON, altrimenti 422;</li>
+<li>se il workflow non parte, il documento resta e l'esito è <code>CREATED_WITHOUT_WORKFLOW</code>.</li>
+</ul>
+<h2 id="2-autenticazione-la-chiave-di-integrazione">2. Autenticazione: la chiave di integrazione</h2>
+<p>Le chiamate non usano utente e password: ogni richiesta porta l'header <code>X-API-Key</code> con una chiave legata a un <strong>utente di servizio</strong> con permessi minimi (solo Salva, scrittura dei campi del Documento e aggiunta di <code>AssetDocument</code>). L'utente di servizio non ha una password utilizzabile: l'unica credenziale è la chiave.</p>
+<h3 id="21-prerequisito-profilo-di-servizio">2.1 Prerequisito: profilo di servizio</h3>
+<p>Deve esistere un profilo dedicato (ruolo applicativo, ruolo organizzativo, utente, profilo, permesso, job con la sola azione Salva, regola nella policy del Documento). I passi, in ordine, sono nella sezione 4.1 di <code>api-acquisizione-documenti.md</code>. Nell'ambiente Replit di collaudo esiste già:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Voce</th>
+<th>Valore</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tenant</td>
+<td><code>master</code></td>
+</tr>
+<tr>
+<td>Utente di servizio</td>
+<td><code>integrazione.documenti</code> (password: nessuna)</td>
+</tr>
+<tr>
+<td>Identificativo di autenticazione dell'utente (<code>--user-id</code>)</td>
+<td><code>01c1e3de-e1fd-42cc-9d79-5ea8a90f7617</code></td>
+</tr>
+<tr>
+<td>Profilo (<code>--profile-id</code>)</td>
+<td><code>6b00e688dd5a313a0450bf17</code> (<code>integrazioneDocumenti</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="22-emissione-della-chiave-operatore-del-server">2.2 Emissione della chiave (operatore del server)</h3>
+<p>Comando da eseguire sul server, una volta; non stampa la chiave: la scrive nel file indicato (permessi 600, mai sovrascritto, per cui il file non deve già esistere; per sostituire una chiave usare <code>rotate</code> al posto di <code>issue</code>).</p>
+<pre><code class="language-sh">python3 sinergia-client-api/scripts/integration-keys.py \
+  --registry sinergia-infra/linux/cache/client-api/integrations.json \
+  issue --integration-id sistema-origine --tenant-id master \
+  --user-id 01c1e3de-e1fd-42cc-9d79-5ea8a90f7617 \
+  --username integrazione.documenti \
+  --profile-id 6b00e688dd5a313a0450bf17 \
+  --expires-at 2027-12-31T23:59:59Z \
+  --permission 'POST /v1/documents/' --permission 'POST /v1/documents/file/' \
+  --permission 'GET /v1/documents/' --permission 'GET /v1/documents/file/' \
+  --key-file /percorso/protetto/chiave-integrazione.txt
+</code></pre>
+<p>La chiave va consegnata all'utente esterno con un canale sicuro. Il registro è riletto a ogni richiesta: non serve riavviare nulla. Per disattivarla: stesso comando con <code>revoke --integration-id sistema-origine</code>.</p>
+<p>Nell'ambiente Replit di collaudo è già emessa l'integrazione <code>collaudo-replit</code> (scade il 31/12/2026), con la chiave in <code>sinergia-infra/linux/cache/client-api/collaudo-replit.key</code>.</p>
+<h2 id="3-preparazione-del-test">3. Preparazione del test</h2>
+<p>Servono: <code>bash</code>, <code>curl</code>, <code>sha256sum</code>, <code>stat</code> (Linux) e otto PDF. Nel test si usano i file forniti: i PDF possono avere qualsiasi nome, <strong>il nome del documento in Sinergia è inventato</strong> a partire da nome e cognome dell'intestatario: <code>Autorizzazione_&lt;Nome&gt;_&lt;Cognome&gt;.pdf</code>.</p>
+<p>Definire la funzione <code>carica</code> (incollarla nella shell). Per ogni documento calcola da sola dimensione e SHA-256 del PDF, genera gli identificativi univoci, compone il JSON con i dati dell'intestatario ed esegue le due chiamate.</p>
+<pre><code class="language-sh">BASE_URL=http://127.0.0.1:8091/sinergia-client-api   # in produzione: https://HOST/sinergia-client-api
+API_KEY="$(cat /percorso/protetto/chiave-integrazione.txt)"
+uuid() { cat /proc/sys/kernel/random/uuid; }
+
+carica() {
+  PDF="$1"; NOME="$2"; COGNOME="$3"; CF="$4"; CITTA="$5"; INDIRIZZO="$6"
+  ID="$(uuid)"
+  NOME_FILE="Autorizzazione_${NOME}_${COGNOME}.pdf"
+  EMAIL="$(echo "${NOME}.${COGNOME}" | tr 'A-Z' 'a-z')@locale.test"
+  ORA="$(date +%Y-%m-%dT%H:%M:%S%:z)"
+  DIM="$(stat -c%s "$PDF")"
+  HASH="$(sha256sum "$PDF" | cut -d' ' -f1)"
+
+  echo "== $NOME $COGNOME ($ID)"
+  curl -s -w '\n[HTTP %{http_code}]\n' -X POST "$BASE_URL/v1/documents/" \
+    -H "X-API-Key: $API_KEY" -H 'Content-Type: application/json' \
+    --data-binary @- &lt;&lt;JSON
+{
+  "id_documento": "$ID",
+  "urn_documento": "urn:flexagon:documents:$ID:$NOME_FILE",
+  "nome_file": "$NOME_FILE",
+  "mime_type": "application/pdf",
+  "dimensione_byte": "$DIM",
+  "hash": "$HASH",
+  "hash_algoritmo": "SHA-256",
+  "data_acquisizione": "$ORA",
+  "tipo_documento": "Autorizzazione permesso L. 53",
+  "origine": "generato",
+  "firmato": "si",
+  "procedura": "Gestione del personale MIMIT",
+  "codice_processo": "Process_permesso_53",
+  "nome_processo": "Permessi per grave infermità (L. 53/2000)",
+  "id_istanza_processo": "$(uuid)",
+  "intestatario_id": "$(uuid)",
+  "intestatario_codice_fiscale": "$CF",
+  "intestatario_nome": "$NOME",
+  "intestatario_cognome": "$COGNOME",
+  "intestatario_email": "$EMAIL",
+  "autore_ruolo": "firmatario",
+  "id_pratica": "$(uuid)",
+  "protocollo_tipo": "R",
+  "protocollo_oggetto": "Permessi per grave infermità (L. 53/2000) - Autorizzazione permesso L. 53 - $NOME $COGNOME",
+  "protocollo_data_documento": "$ORA",
+  "protocollo_timbro": "no",
+  "protocollo_nome_file": "$NOME_FILE",
+  "protocollo_corrispondente_tipo": "F",
+  "protocollo_corrispondente_nome": "$NOME",
+  "protocollo_corrispondente_cognome": "$COGNOME",
+  "protocollo_corrispondente_email": "$EMAIL",
+  "protocollo_corrispondente_indirizzo": "$INDIRIZZO",
+  "protocollo_corrispondente_citta": "$CITTA"
+}
+JSON
+
+  curl -s -w '\n[HTTP %{http_code}]\n' -X POST "$BASE_URL/v1/documents/file/" \
+    -H "X-API-Key: $API_KEY" \
+    --form "id_documento=$ID" \
+    --form "file=@$PDF;filename=$NOME_FILE;type=application/pdf"
+}
+</code></pre>
+<h2 id="4-le-due-chiamate-una-per-una">4. Le due chiamate, una per una</h2>
+<p>La funzione esegue esattamente queste richieste. Esempio per Giorgio Verdi (<code>$PDF</code> è il percorso del PDF, <code>$ID</code> un UUID nuovo):</p>
+<p><strong>Calcolo dei valori di controllo</strong></p>
+<pre><code class="language-sh">stat -c%s "$PDF"                 # dimensione_byte
+sha256sum "$PDF" | cut -d' ' -f1 # hash (esadecimale) con hash_algoritmo = SHA-256
+</code></pre>
+<p><strong>Creazione dell'istanza</strong></p>
+<pre><code class="language-sh">curl -X POST "$BASE_URL/v1/documents/" \
+  -H "X-API-Key: $API_KEY" \
+  -H 'Content-Type: application/json' \
+  --data-binary '{
+    "id_documento": "031b7487-f6ba-412b-88a9-f89e35cf4b59",
+    "urn_documento": "urn:flexagon:documents:031b7487-f6ba-412b-88a9-f89e35cf4b59:Autorizzazione_Giorgio_Verdi.pdf",
+    "nome_file": "Autorizzazione_Giorgio_Verdi.pdf",
+    "mime_type": "application/pdf",
+    "dimensione_byte": "23221",
+    "hash": "23d20b7fc72e13918c29761b138c4a61ab5d46bce9879595ba61bec8c3f29",
+    "hash_algoritmo": "SHA-256",
+    "data_acquisizione": "2026-11-21T09:00:00+01:00",
+    "tipo_documento": "Autorizzazione permesso L. 53",
+    "origine": "generato",
+    "firmato": "si",
+    "procedura": "Gestione del personale MIMIT",
+    "codice_processo": "Process_permesso_53",
+    "nome_processo": "Permessi per grave infermità (L. 53/2000)",
+    "id_istanza_processo": "1a111b77-df81-11f1-9c84-aa083822ec7d",
+    "intestatario_id": "19686761-04d0-5d87-a7cd-79730e78b8e5",
+    "intestatario_codice_fiscale": "VRDGRG61A01H501N",
+    "intestatario_nome": "Giorgio",
+    "intestatario_cognome": "Verdi",
+    "intestatario_email": "giorgio.verdi@locale.test",
+    "autore_ruolo": "firmatario",
+    "id_pratica": "7f20c5da-79f2-40d6-a21f-3ec59a4bc288",
+    "protocollo_tipo": "R",
+    "protocollo_oggetto": "Permessi per grave infermità (L. 53/2000) - Autorizzazione permesso L. 53 - Giorgio Verdi",
+    "protocollo_data_documento": "2026-11-21T09:00:00+01:00",
+    "protocollo_timbro": "no",
+    "protocollo_nome_file": "Autorizzazione_Giorgio_Verdi.pdf",
+    "protocollo_corrispondente_tipo": "F",
+    "protocollo_corrispondente_nome": "Giorgio",
+    "protocollo_corrispondente_cognome": "Verdi",
+    "protocollo_corrispondente_email": "giorgio.verdi@locale.test"
+  }'
+</code></pre>
+<p>Risposta attesa, HTTP 201:</p>
+<pre><code class="language-json">{"message":"CREATED","data":{"outcome":"CREATED","itemId":"…","entityName":"document",
+ "keyProperty":"id_documento","keyValue":"031b7487-…","discardedKeys":[],
+ "workflow":{"started":true,"processInstanceId":24,"status":"Completed","node":"Process End"}}}
+</code></pre>
+<p><strong>Caricamento del PDF</strong> (multipart; il <code>filename</code> deve essere uguale a <code>nome_file</code>, perché diventa il titolo del documento):</p>
+<pre><code class="language-sh">curl -X POST "$BASE_URL/v1/documents/file/" \
+  -H "X-API-Key: $API_KEY" \
+  --form "id_documento=031b7487-f6ba-412b-88a9-f89e35cf4b59" \
+  --form "file=@$PDF;filename=Autorizzazione_Giorgio_Verdi.pdf;type=application/pdf"
+</code></pre>
+<p>Risposta attesa, HTTP 201: <code>{"message":"FILE_ATTACHED","data":{"outcome":"FILE_ATTACHED","itemId":"…","assetId":"…","contentName":"AssetDocument","fileName":"Autorizzazione_Giorgio_Verdi.pdf","size":23221,"hashAlgorithm":"SHA-256"}}</code>. Se si invia di nuovo lo stesso file: 409 <code>FILE_ALREADY_ATTACHED</code>.</p>
+<h3 id="43-lettura-e-download">4.3 Lettura e download</h3>
+<p>Servono i permessi <code>GET /v1/documents/</code> e <code>GET /v1/documents/file/</code> sulla chiave. L'accesso segue Policy/ACE e campi visibili del profilo di servizio: un documento non visibile risponde 404 come uno inesistente.</p>
+<pre><code class="language-sh"># Metadati + elenco allegati AssetDocument
+curl -H "X-API-Key: $API_KEY" "$BASE_URL/v1/documents/?id_documento=$ID"
+</code></pre>
+<p>HTTP 200, <code>{"message":"DOCUMENT","data":{"itemId":"…","entityName":"document","data":{&lt;campi visibili&gt;},"assets":[{"assetId":"…","fileName":"…","size":634933,"extension":".pdf"}]}}</code>.</p>
+<pre><code class="language-sh"># Download: id_documento + assetId (id interno dell'allegato, dal passo precedente)
+curl -f -J -O -H "X-API-Key: $API_KEY" "$BASE_URL/v1/documents/file/?id_documento=$ID&amp;id_file=$ASSET_ID"
+</code></pre>
+<p>HTTP 200, corpo binario con <code>Content-Disposition: attachment</code>; viene servita l'ultima versione dell'allegato (come nel Client) e <code>assets</code> riporta nome, dimensione e versione di quella. Il file passa intero in memoria: oltre 100 MiB (<code>sinergia.engine.config.intake.max-download-bytes</code>) la risposta è 413 <code>FILE_TOO_LARGE</code>. Errori: 404 <code>ITEM_NOT_FOUND</code>, 404 <code>ASSET_NOT_FOUND</code> (anche se l'allegato esiste ma appartiene a un altro documento), 400 <code>DOCUMENT_ID_REQUIRED</code>, 401/403 per chiave assente o priva del permesso.</p>
+<h2 id="5-gli-otto-documenti">5. Gli otto documenti</h2>
+<p>Eseguire, con <code>P</code> = cartella che contiene gli otto PDF (qualsiasi nome):</p>
+<pre><code class="language-sh">P=/percorso/dei/pdf
+carica "$P/documento1.pdf" Giorgio  Verdi    VRDGRG61A01H501N Roma     "Via delle Lanterne, 13"
+carica "$P/documento2.pdf" Maria    Rossi    RSSMRA70B41F205X Milano   "Via Torino, 21"
+carica "$P/documento3.pdf" Luca     Bianchi  BNCLCU82C15L219K Torino   "Corso Francia, 8"
+carica "$P/documento4.pdf" Anna     Ferrari  FRRNNA75D50D612Z Firenze  "Via dei Servi, 4"
+carica "$P/documento5.pdf" Paolo    Esposito SPSPLA68E10F839T Napoli   "Via Toledo, 120"
+carica "$P/documento6.pdf" Chiara   Romano   RMNCHR90F55A662Q Bari     "Via Sparano, 17"
+carica "$P/documento7.pdf" Marco    Colombo  CLMMRC85G20A794P Bergamo  "Via Pignolo, 2"
+carica "$P/documento8.pdf" Elena    Ricci    RCCLNE79H60G273W Palermo  "Via Maqueda, 55"
+</code></pre>
+<p>I documenti creati si chiameranno <code>Autorizzazione_Giorgio_Verdi.pdf</code>, <code>Autorizzazione_Maria_Rossi.pdf</code>, … <code>Autorizzazione_Elena_Ricci.pdf</code>. Ogni esecuzione genera <code>id_documento</code> nuovi (UUID), quindi il test si può ripetere senza 409; per riprovare lo stesso documento riusare lo stesso <code>ID</code>.</p>
+<p>Esito atteso per ciascuno: due risposte <code>[HTTP 201]</code>, <code>CREATED</code> con <code>workflow.started: true</code> e <code>FILE_ATTACHED</code>.</p>
+<h2 id="6-verifica-nel-documentale">6. Verifica nel Documentale</h2>
+<p>Accedere al Documentale con un utente applicativo che abbia accesso all'entità Documento (nell'ambiente Replit di collaudo: <code>admin</code> con password <code>Test1234!</code>) e aprire l'elenco <strong>Documento</strong>: ogni record ha come titolo il nome del file inventato e il PDF nel pannello Asset.</p>
+<h2 id="7-esiti-di-errore-più-comuni">7. Esiti di errore più comuni</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>HTTP</th>
+<th><code>message</code></th>
+<th>Cosa fare</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>401</td>
+<td><code>INVALID_INTEGRATION_KEY</code>, <code>INTEGRATION_KEY_REQUIRED</code></td>
+<td>Chiave errata, scaduta, revocata o mancante</td>
+</tr>
+<tr>
+<td>403</td>
+<td><code>FIELDS_NOT_WRITABLE</code>, <code>ACCESS_DENIED</code>, <code>ACTION_NOT_PERMITTED</code></td>
+<td>Il profilo di servizio non ha i permessi: correggere la policy</td>
+</tr>
+<tr>
+<td>404</td>
+<td><code>ITEM_NOT_FOUND</code></td>
+<td><code>id_documento</code> sconosciuto nella seconda chiamata</td>
+</tr>
+<tr>
+<td>409</td>
+<td><code>ITEM_ALREADY_EXISTS</code></td>
+<td><code>id_documento</code> già usato</td>
+</tr>
+<tr>
+<td>422</td>
+<td><code>FILE_SIZE_MISMATCH</code>, <code>FILE_HASH_MISMATCH</code></td>
+<td>Il PDF inviato non è quello descritto dal JSON</td>
+</tr>
+<tr>
+<td>201</td>
+<td><code>CREATED_WITHOUT_WORKFLOW</code></td>
+<td>Documento creato ma workflow non avviato (nei log di KIE: container non istanziato). Ripubblicare la versione BPMN dall'Admin; il documento non va ricreato</td>
+</tr>
+</tbody>
+</table></div></article>
+<footer><a href="index.html">Indice del wiki</a> · Nessun servizio applicativo necessario per consultare questi documenti.</footer>
+</main></div>
+</body></html>

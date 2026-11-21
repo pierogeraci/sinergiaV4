@@ -1,0 +1,31 @@
+<div class="issued-key">
+  <h2 class="issued-key__title">
+    {{ (data.rotated ? 'integration-keys.issued.rotated-title' : 'integration-keys.issued.title') | translate }}
+  </h2>
+  <p class="issued-key__name">{{ data.name }}</p>
+
+  <div class="issued-key__warning" role="alert">
+    <mat-icon>warning_amber</mat-icon>
+    <span>{{ 'integration-keys.issued.warning' | translate }}</span>
+  </div>
+
+  <label class="issued-key__label" for="issued-key-value">{{ 'integration-keys.issued.label' | translate }}</label>
+  <div class="issued-key__value">
+    <input #keyField id="issued-key-value" type="text" readonly [value]="data.key"
+           (focus)="keyField.select()" spellcheck="false" autocomplete="off">
+    <button type="button" mat-flat-button class="sg-new-action-button issued-key__copy" (click)="copy(keyField)">
+      <mat-icon>{{ copied ? 'check' : 'content_copy' }}</mat-icon>
+      {{ (copied ? 'integration-keys.issued.copied' : 'integration-keys.issued.copy') | translate }}
+    </button>
+  </div>
+  <p *ngIf="copyFailed" class="issued-key__error">{{ 'integration-keys.issued.copy-failed' | translate }}</p>
+
+  <p class="issued-key__usage">{{ 'integration-keys.issued.usage' | translate }}</p>
+
+  <div class="issued-key__actions">
+    <button type="button" mat-stroked-button class="zs-border-darkblue zs-text-uppercase zs-letter-spacing--05"
+            (click)="close()">
+      {{ 'integration-keys.issued.close' | translate }}
+    </button>
+  </div>
+</div>

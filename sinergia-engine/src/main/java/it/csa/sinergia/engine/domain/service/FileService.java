@@ -13,7 +13,6 @@ import it.csa.sinergia.engine.infrastructure.persistence.MongoDbFileManagementAd
 import it.csa.sinergia.engine.infrastructure.rest.data.request.wsimpl.FileDTO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.tika.Tika;
 import org.apache.tika.metadata.Metadata;
@@ -72,7 +71,8 @@ public class FileService implements FileUseCase {
 
         byte[] contentBytes = null;
         try {
-            contentBytes = IOUtils.toByteArray(fileModel.getContent());
+            // readAllBytes di un ByteArrayInputStream fa una sola copia esatta; IOUtils la raddoppiava.
+            contentBytes = fileModel.getContent().readAllBytes();
         } catch (IOException e) {
             throw new TechnicalException("Failed generate file content" , FAILED_GENERATE_FILE_CONTENT_ERROR_CODE, new Exception("Failed generate File Content"));
         }

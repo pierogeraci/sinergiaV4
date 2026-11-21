@@ -32,6 +32,11 @@ public class JaninoCodeEngine implements CodeEngineOutPort {
         return executeCompiledRule(ruleName, code, parameters, readOnlySDK());
     }
 
+    @Override
+    public Object executeIsolatedRule(String ruleName, String code, Map<String, Object> parameters) throws CompileException, ClassNotFoundException, NoSuchMethodException, InvocationTargetException, InstantiationException, IllegalAccessException {
+        return executeCompiledRule(ruleName, code, parameters, null);
+    }
+
     private Object executeCompiledRule(String ruleName, String code, Map<String, Object> parameters, SinergiaSDK executionSDK) throws CompileException, ClassNotFoundException, NoSuchMethodException, InvocationTargetException, InstantiationException, IllegalAccessException {
         if (code == null || code.isBlank()) {
             throw new IllegalArgumentException("Rule '" + ruleName + "' has no code to execute");
@@ -50,7 +55,12 @@ public class JaninoCodeEngine implements CodeEngineOutPort {
         Class<?> generatedClass = compiler.getClassLoader().loadClass(ruleName);
         Object instance = generatedClass.getDeclaredConstructor().newInstance();
         Method runMethod = generatedClass.getMethod(RUN_METHOD, Map.class);
-        parameters.put(SINERGIA_SDK, executionSDK);
+        if (executionSDK != null) {
+            parameters.put(SINERGIA_SDK, executionSDK);
+        } else {
+            // Esecuzione isolata: nessun SDK generico, anche se il chiamante ne avesse messo uno.
+            parameters.remove(SINERGIA_SDK);
+        }
         parameters.put(RULE_LOGGER, log);
         return runMethod.invoke(instance, parameters);
     }

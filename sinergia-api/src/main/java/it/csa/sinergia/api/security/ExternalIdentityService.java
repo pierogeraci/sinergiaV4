@@ -78,6 +78,8 @@ public class ExternalIdentityService {
         } catch (HttpStatusCodeException ex) {
             int status = ex.getRawStatusCode();
             if (status == 401) throw new ApiAccessFailure(401, "AUTHENTICATION_REQUIRED");
+            // Limite di utenti contemporanei del tenant: anche l'utente di servizio della chiave occupa un posto.
+            if (status == 429) throw new ApiAccessFailure(429, "MAX_CONCURRENT_USERS_REACHED");
             if (status == 400 || status == 403 || status == 404 || status == 409)
                 throw new ApiAccessFailure(403, "IDENTITY_NOT_ALLOWED");
             throw new ApiAccessFailure(503, "IDENTITY_SERVICE_UNAVAILABLE");

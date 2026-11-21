@@ -1,0 +1,470 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="generator" content="Sinergia — generazione documentale da Markdown">
+<title>Servizi API definiti da regole (sinergia-api) · Wiki Sinergia</title>
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light;--ink:#20344a;--accent:#24618b;--line:#dce5ec}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;background:#f3f6f9;color:var(--ink);font:16px/1.7 system-ui,sans-serif}
+a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:3px}
+a:focus-visible,summary:focus-visible{outline:3px solid #267ba8;outline-offset:4px}
+.skip{position:absolute;left:12px;top:-70px;background:white;padding:8px}.skip:focus{top:8px}
+header{background:#17364f;color:white;padding:22px 32px}header a{color:white}
+.brand{font-size:22px;font-weight:700;text-decoration:none}
+.edition{font-size:13px;opacity:.85;margin-left:16px}
+.layout{display:grid;grid-template-columns:280px minmax(0,1fr);max-width:1500px;margin:auto}
+aside{padding:28px 22px;border-right:1px solid var(--line)}
+aside details{position:sticky;top:24px}aside summary{cursor:pointer;font-weight:700}
+aside ul{padding:0;list-style:none;margin:12px 0}aside a{display:block;padding:7px 10px;
+line-height:1.4;font-size:14px;text-decoration:none;border-radius:5px}
+aside a[aria-current=page]{background:#e0ebf4;font-weight:700}
+main{min-width:0;background:white;margin:24px;padding:36px 44px;border-radius:8px}
+.format{font-size:13px;border-bottom:1px solid var(--line);padding-bottom:14px;color:#526a7d}
+.toc{background:#f3f7fb;padding:18px 24px;border-radius:6px;margin:24px 0}
+.toc summary{font-weight:700;cursor:pointer}.toc ul{margin:8px 0;padding-left:20px}
+h1{font-size:34px;line-height:1.25;margin:28px 0}h2{font-size:25px;line-height:1.4;
+margin-top:42px;border-top:1px solid var(--line);padding-top:24px}
+h3{font-size:20px;margin-top:30px}h4{font-size:17px}
+img{max-width:100%;height:auto}p,li,td,th{overflow-wrap:anywhere}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:20px 0}
+th,td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+th{background:#edf3f8}tr:nth-child(even){background:#fafcfe}
+.table-wrap{overflow-x:auto;margin:20px 0}.table-wrap table{margin:0;min-width:540px}
+code{font: .9em ui-monospace,Consolas,monospace;background:#edf2f6;padding:2px 5px}
+pre{background:#172c40;color:#eef4fa;padding:20px;border-radius:6px;overflow:auto;
+font-size:13px;line-height:1.6}pre code{background:none;padding:0;font-size:inherit}
+blockquote{border-left:4px solid var(--accent);margin:24px 0;padding:4px 20px;background:#f3f7fb}
+.diagram-source{font-size:13px;color:#526a7d;margin-bottom:-12px}
+footer{font-size:13px;color:#526a7d;border-top:1px solid var(--line);padding-top:20px;margin-top:40px}
+@media(max-width:850px){.layout{display:block}aside{border-right:0;border-bottom:1px solid var(--line)}
+aside details{position:static}main{margin:0;padding:24px}header{padding:18px 24px}
+.edition{display:block;margin:4px 0 0}h1{font-size:28px}.toc{padding:14px}}
+@media print{header,aside,.format,.toc,.skip{display:none}.layout{display:block}
+body,main{background:white;margin:0;padding:0}a{color:inherit}h2,h3{break-after:avoid}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f3f3;color:black}
+tr,img{break-inside:avoid}.table-wrap{overflow:visible}.table-wrap table{min-width:0}}
+</style>
+</head>
+<body>
+<a class="skip" href="#document-content">Salta al contenuto</a>
+<header><a class="brand" href="index.html">Sinergia · documentazione</a>
+<span class="edition">Edizione HTML · disponibile offline</span></header>
+<div class="layout">
+<aside><details open><summary>Capitoli e manuali</summary><nav aria-label="Documentazione"><ul><li><a href="index.html">Documentazione Sinergia</a></li>
+<li><a href="aggiornamento-codice-rocky.html">Aggiornamento dei servizi e delle interfacce Sinergia su Rocky</a></li>
+<li><a href="aggiornamento-rocky-build-e-schema.html">Aggiornamento di Sinergia su Rocky: build, schema e persistenza KIE</a></li>
+<li><a href="analisi-bpmn-integrazione-sinergia.html">Analisi: elementi BPMN dell&#x27;editor e integrazione con Sinergia</a></li>
+<li><a href="api-acquisizione-documenti.html">API acquisizione documenti (sinergia-client-api)</a></li>
+<li><a href="api-esterna-autenticazione.html">API esterna: autenticazione locale</a></li>
+<li><a href="api-esterna-guida.html">Manuale dei servizi REST Sinergia</a></li>
+<li><a href="api-esterna-integrazioni-hl7.html">Credenziali di integrazione e HL7</a></li>
+<li><a href="api-esterna-limiti.html">Limiti ed errori dell&#x27;API esterna</a></li>
+<li><a href="api-esterna-percorso-operativo.html">Percorso operativo di integrazione esterna</a></li>
+<li><a href="api-regole-esterne.html" aria-current="page">Servizi API definiti da regole (sinergia-api)</a></li>
+<li><a href="architettura.html">Panoramica e architettura</a></li>
+<li><a href="backup-db-rocky-per-confronto.html">Backup MongoDB e PostgreSQL Rocky per il confronto con Replit</a></li>
+<li><a href="backup-replit-riavvio.html">Backup dei database Replit per il prossimo riavvio</a></li>
+<li><a href="cambio-tipo-base-entita.html">Cambio del tipo base di un’entità esistente</a></li>
+<li><a href="cataloghi-applicazioni-engine.html">Cataloghi e applicazioni sul nuovo engine</a></li>
+<li><a href="centralizzazione-log-rocky.html">Centralizzazione dei log su Rocky Linux</a></li>
+<li><a href="collaudo-diagramma-workflow-client.html">Collaudo end-to-end del diagramma workflow nel Client</a></li>
+<li><a href="collaudo-ricerca-filtri-documentale.html">Collaudo dei filtri data, TAG e ASSET nel Documentale</a></li>
+<li><a href="collaudo-ripristino-replit-rocky.html">Procedura di collaudo del trasferimento Replit → Rocky</a></li>
+<li><a href="componenti.html">Componenti e flussi</a></li>
+<li><a href="controllo-endpoint-migrazione.html">Controllo degli endpoint prima di trasferire i database</a></li>
+<li><a href="design-system-eutalia.html">Design system Eutalia Documentale</a></li>
+<li><a href="esportazione-db-rocky-verso-replit.html">Esportare MongoDB e PostgreSQL da Rocky verso Replit</a></li>
+<li><a href="eventi.html">Eventi e integrazioni</a></li>
+<li><a href="file-gridfs.html">File binari e GridFS</a></li>
+<li><a href="gitops.html">GitOps e gestione dei rilasci</a></li>
+<li><a href="identita-notifiche.html">Notifiche: identità del destinatario e collaudo</a></li>
+<li><a href="importazione-rocky-replit.html">Importazione dei dati Rocky nel runtime Replit</a></li>
+<li><a href="installazione-ambienti.html">Installazione e gestione degli ambienti</a></li>
+<li><a href="installazione-rocky-linux.html">Installazione Sinergia su Rocky Linux 10.1</a></li>
+<li><a href="manuale-admin-sinergia.html">Manuale completo Admin Sinergia</a></li>
+<li><a href="manuale-api-esterna-sinergia.html">Manuale API esterna Sinergia / CSA</a></li>
+<li><a href="manuale-client-api-collaudo-8-documenti.html">Manuale e test replicabile: caricamento documenti via REST (sinergia-client-api)</a></li>
+<li><a href="manuale-notifiche.html">Manuale delle notifiche Sinergia</a></li>
+<li><a href="manuale-regole.html">Manuale delle regole Java</a></li>
+<li><a href="manuale-servizi-rest.html">Manuale dei servizi REST Sinergia</a></li>
+<li><a href="manuale-sinergiadk.html">Manuale completo di SinergiaSDK</a></li>
+<li><a href="manuale-workflow-sinergia.html">Creare e utilizzare un workflow</a></li>
+<li><a href="modello-entita.html">Modello delle entità</a></li>
+<li><a href="modello-runtime.html">Istanze, gerarchie e versioni</a></li>
+<li><a href="persistenza-kie.html">Persistenza delle istanze KIE (Replit)</a></li>
+<li><a href="persistenza.html">Persistenza e ricerca</a></li>
+<li><a href="prova-compatibilita-editor-bpmn.html">Prova di compatibilità dell&#x27;editor BPMN (Fase 0)</a></li>
+<li><a href="recupero-build-rocky-20261108.html">Recupero delle funzionalità della build Rocky dell&#x27;8 novembre 2026</a></li>
+<li><a href="regole-progetto-rest-sinergiasdk.html">Regole REST di Progetto con SinergiaSDK</a></li>
+<li><a href="riferimenti-ricerca-filtri.html">Ricerca dei record collegabili (weakreference)</a></li>
+<li><a href="riparazione-permessi-aggiornamento-rocky.html">Riparazione dei permessi dopo l&#x27;aggiornamento del codice</a></li>
+<li><a href="ripristino-db-replit-rocky.html">Ripristino dei database Replit su Rocky</a></li>
+<li><a href="sicurezza-identita.html">Identità e sicurezza</a></li>
+<li><a href="sincronizzazione-eliminazione-entita.html">Eliminazione delle entità dal catalogo Client</a></li>
+<li><a href="storico-attivita.html">Storico delle attività</a></li>
+<li><a href="sviluppo-test.html">Sviluppo e test</a></li>
+<li><a href="test-di-regressione-11102026.html">Test di regressione — 11102026</a></li>
+<li><a href="valori-disponibili-client.html">Valori disponibili nelle tendine Client</a></li>
+<li><a href="verifica-installazione-rocky.html">Verifica e accesso all&#x27;installazione Rocky Linux</a></li>
+<li><a href="workflow-stato-e-avanzamento.html">Stato e avanzamento del workflow nel Client</a></li>
+<li><a href="workflow.html">Workflow: servizi e configurazione</a></li></ul></nav></details></aside>
+<main id="document-content">
+<p class="format">Stesso contenuto della <a href="api-regole-esterne.md">versione Markdown</a>.
+HTML generato: aggiornare il Markdown e rigenerare entrambi i formati prima di pubblicare.</p>
+<details class="toc"><summary>In questa pagina</summary><ul><li><a href="#1-come-funziona">1. Come funziona</a></li>
+<li><a href="#2-guida-per-lamministratore">2. Guida per l&#x27;amministratore</a></li>
+<li><a href="#21-creare-la-regola">2.1 Creare la regola</a></li>
+<li><a href="#22-metodi-di-sinergiaapisdk">2.2 Metodi di SinergiaApiSDK</a></li>
+<li><a href="#23-emettere-la-chiave">2.3 Emettere la chiave</a></li>
+<li><a href="#24-utenti-contemporanei">2.4 Utenti contemporanei</a></li>
+<li><a href="#3-guida-per-il-sistema-esterno">3. Guida per il sistema esterno</a></li>
+<li><a href="#31-codici-di-errore-del-canale">3.1 Codici di errore del canale</a></li>
+<li><a href="#4-regole-di-esempio-i-servizi-di-sinergia-client-api">4. Regole di esempio: i servizi di sinergia-client-api</a></li>
+<li><a href="#5-collaudo">5. Collaudo</a></li>
+<li><a href="#limiti-noti">Limiti noti</a></li></ul></details>
+<article><h1 id="servizi-api-definiti-da-regole-sinergia-api">Servizi API definiti da regole (sinergia-api)</h1>
+<p>Un amministratore può pubblicare un nuovo servizio REST per i sistemi esterni
+senza ricompilare nulla: scrive in Admin una regola Java con uso <strong>API</strong> e la
+concede a una chiave di integrazione. Il sistema esterno la invoca per nome su
+sinergia-api. Il servizio è identificato solo dal nome della regola: non si
+configurano percorsi.</p>
+<p>sinergia-client-api resta attivo e invariato. Le quattro regole di esempio di
+questa pagina ne replicano le funzioni sul nuovo canale.</p>
+<h2 id="1-come-funziona">1. Come funziona</h2>
+<pre><code>sistema esterno ──X-API-Key──▶ sinergia-api ──identità della chiave──▶ engine
+                               POST /v1/api/rules/{nome}               esegue la regola
+                                                                        con un SDK legato
+                                                                        al profilo di servizio
+</code></pre>
+<ul>
+<li>La chiave determina tenant, utente e profilo di servizio. Tutto ciò che il
+  chiamante invia è un dato non fidato: l'identità non si può scegliere dal corpo
+  o dagli header.</li>
+<li>Una chiave esegue solo le regole che le sono state concesse. Una regola non
+  concessa, inesistente o con uso diverso da API risponde allo stesso modo
+  (403 <code>RULE_NOT_GRANTED</code>), così il chiamante non scopre quali regole esistono.</li>
+<li>Le operazioni dell'SDK applicano Policy, ACE, campi scrivibili e contenuti
+  aggiungibili del profilo di servizio. Una regola scritta male non può superare
+  i permessi del profilo: la sicurezza è nel codice Java dell'engine, non nel
+  testo della regola.</li>
+<li>Il file caricato non viaggia nei parametri della regola: la regola riceve solo
+  l'identificativo <code>fileId</code>. Limite 100 MiB per file, senza suddivisione in parti.</li>
+<li>Gli utenti di Admin e Client con login (Bearer) non possono chiamare questo
+  endpoint: serve sempre una chiave di integrazione (403 <code>INTEGRATION_KEY_REQUIRED</code>).</li>
+<li>Il canale interno dell'engine (<code>/ws-impl/api-rules/…</code>) non si fida dell'indirizzo
+  né degli header di identità, perché i proxy delle UI rendono <code>/ws-impl</code>
+  raggiungibile dall'esterno. sinergia-api invia un token di delega firmato e di
+  breve durata, legato alla chiave; l'engine rilegge la chiave dall'archivio e
+  verifica che sia attiva, che abbia la regola concessa e che tenant, utente e
+  profilo coincidano. Senza delega valida la risposta è 401/403
+  <code>INTEGRATION_DELEGATION_REQUIRED</code> e la regola non viene eseguita.</li>
+</ul>
+<h2 id="2-guida-per-lamministratore">2. Guida per l'amministratore</h2>
+<h3 id="21-creare-la-regola">2.1 Creare la regola</h3>
+<ol>
+<li>Admin → <strong>Regole</strong> → <strong>Nuova regola</strong>.</li>
+<li>Linguaggio <strong>Java</strong>, Uso <strong>API</strong>.</li>
+<li>Nome: quello con cui il sistema esterno chiamerà il servizio
+   (es. <code>ApiCreaDocumento</code>). La classe Java deve avere <strong>lo stesso nome</strong>.</li>
+<li>Codice: partire dal modello che l'editor propone per l'uso API, oppure da
+   uno degli esempi della sezione 4.</li>
+<li>Salvare. La regola è subito invocabile dalle chiavi a cui viene concessa.</li>
+</ol>
+<p>Il contratto della regola:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parametro ricevuto</th>
+<th>Contenuto</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>input</code></td>
+<td>Oggetto JSON inviato dal chiamante (<code>Map</code>). Dati non fidati: validarli.</td>
+</tr>
+<tr>
+<td><code>fileId</code></td>
+<td>Identificativo del file caricato in multipart; assente nelle chiamate JSON.</td>
+</tr>
+<tr>
+<td><code>sinergiaApi</code></td>
+<td><code>SinergiaApiSDK</code> legato all'identità della chiave.</td>
+</tr>
+<tr>
+<td><code>logger</code></td>
+<td>Logger dell'engine.</td>
+</tr>
+</tbody>
+</table></div>
+<p>La regola restituisce una mappa <code>{status, code, data}</code>:</p>
+<ul>
+<li><code>status</code>: stato HTTP fra 200 e 599;</li>
+<li><code>code</code>: codice stabile maiuscolo (lettere, cifre, <code>_</code>), es. <code>CREATED</code>;</li>
+<li><code>data</code>: mappa facoltativa restituita al chiamante.</li>
+</ul>
+<p>Un esito vuoto o non conforme è un errore (500 <code>RULE_RESULT_INVALID</code>), mai una
+risposta 200 vuota. Un'eccezione <code>IntakeRejectedException(stato, codice)</code> non
+catturata diventa direttamente lo stato e il codice della risposta.</p>
+<h3 id="22-metodi-di-sinergiaapisdk">2.2 Metodi di SinergiaApiSDK</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Metodo</th>
+<th>Effetto</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>getCaller()</code></td>
+<td>Tenant, utente e profilo della chiave (sola lettura).</td>
+</tr>
+<tr>
+<td><code>createItem(entità, proprietàChiave, campi)</code></td>
+<td>Crea l'item con il Salva standard; chiave duplicata = 409. Le chiavi non scrivibili dal profilo sono scartate e restituite in <code>discardedKeys</code>.</td>
+</tr>
+<tr>
+<td><code>attachFile(fileId, entità, proprietàChiave, valoreChiave, contenuto, proprietàDimensione, proprietàHash, proprietàAlgoritmo, proprietàTitolo)</code></td>
+<td>Verifica dimensione e impronta dichiarate sull'item e aggiunge il file al contenuto.</td>
+</tr>
+<tr>
+<td><code>readItem(entità, proprietàChiave, valoreChiave, contenuto)</code></td>
+<td>Campi visibili e allegati del contenuto indicato.</td>
+</tr>
+<tr>
+<td><code>downloadFile(entità, proprietàChiave, valoreChiave, contenuto, assetId)</code></td>
+<td>Sceglie come risposta l'ultima versione dell'allegato (file binario).</td>
+</tr>
+<tr>
+<td><code>getUploadedFileName(fileId)</code>, <code>getUploadedFileSize(fileId)</code></td>
+<td>Nome e dimensione del file caricato.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Un item che il profilo non vede — per ACE, oppure perché le policy non gli
+rendono visibile alcun campo né il contenuto — risponde 404 <code>ITEM_NOT_FOUND</code>
+come un item inesistente.</p>
+<h3 id="23-emettere-la-chiave">2.3 Emettere la chiave</h3>
+<p>Admin → menu <strong>Chiavi di integrazione</strong> → <strong>Nuova chiave</strong>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Campo</th>
+<th>Indicazioni</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Nome</td>
+<td>Per riconoscere il sistema esterno, es. «Protocollo regionale».</td>
+</tr>
+<tr>
+<td>Utente di servizio</td>
+<td>Utente dedicato all'integrazione, non una persona. Non si cambia dopo l'emissione.</td>
+</tr>
+<tr>
+<td>Profilo di servizio</td>
+<td>Profilo di quell'utente: le sue Policy/ACE limitano ciò che le regole possono fare.</td>
+</tr>
+<tr>
+<td>Regole API concesse</td>
+<td>Solo regole con uso API. Almeno una.</td>
+</tr>
+<tr>
+<td>Scadenza</td>
+<td>Fino alla fine del giorno scelto, al massimo 5 anni.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Con <strong>Emetti chiave</strong> la chiave in chiaro compare <strong>una sola volta</strong>, con il
+pulsante Copia. Consegnarla al sistema esterno in modo sicuro: non viene
+salvata e non sarà più visibile. In elenco resta solo l'identificativo pubblico
+(es. <code>k483d5139462e1fd9348b</code>).</p>
+<p>Dalla scheda della chiave:</p>
+<ul>
+<li><strong>Salva</strong>: cambia nome, regole concesse e scadenza; l'effetto è immediato.</li>
+<li><strong>Ruota</strong>: emette una nuova chiave e invalida subito la precedente.</li>
+<li><strong>Revoca</strong>: definitiva; la scheda diventa di sola lettura.</li>
+</ul>
+<p>Il profilo di servizio per i documenti (ruolo, utente, permesso, job con la sola
+azione Salva, policy) si prepara come in
+<a href="api-acquisizione-documenti.html">API acquisizione documenti, sezione 4.1</a>.</p>
+<h3 id="24-utenti-contemporanei">2.4 Utenti contemporanei</h3>
+<p>Ogni chiamata con chiave usa l'utente di servizio, che occupa un posto nel
+limite di utenti contemporanei del tenant come un utente con login. Se il
+limite è raggiunto la chiamata risponde 429 <code>MAX_CONCURRENT_USERS_REACHED</code>.
+Dimensionare il limite tenendo conto degli utenti di servizio.</p>
+<h2 id="3-guida-per-il-sistema-esterno">3. Guida per il sistema esterno</h2>
+<p>Indirizzo: <code>&lt;origine&gt;/sinergia-api/v1/api/rules/{nome-regola}</code>, metodo <code>POST</code>,
+header <code>X-API-Key: &lt;chiave&gt;</code>.</p>
+<p><strong>Chiamata JSON</strong></p>
+<pre><code class="language-bash">curl -sS -X POST "$BASE/v1/api/rules/ApiLeggiDocumento" \
+  -H "X-API-Key: $API_KEY" -H "Content-Type: application/json" \
+  -d '{"id_documento": "9b1c…"}'
+</code></pre>
+<p><strong>Chiamata con file (multipart)</strong>: parte <code>file</code> con il file, campo facoltativo
+<code>parameters</code> con l'oggetto JSON che la regola riceve come <code>input</code>.</p>
+<pre><code class="language-bash">curl -sS -X POST "$BASE/v1/api/rules/ApiAllegaFileDocumento" \
+  -H "X-API-Key: $API_KEY" \
+  -F "file=@offerta.pdf" \
+  -F 'parameters={"id_documento": "9b1c…"}'
+</code></pre>
+<p><strong>Risposta JSON</strong>: lo stato HTTP è quello deciso dalla regola, il corpo è
+<code>{"message": &lt;code&gt;, "data": {…}}</code>.</p>
+<p><strong>Risposta binaria</strong>: se la regola sceglie un file (download) e termina con
+2xx, il corpo è il file, con <code>Content-Type: application/octet-stream</code> e
+<code>Content-Disposition: attachment; filename="…"</code>.</p>
+<h3 id="31-codici-di-errore-del-canale">3.1 Codici di errore del canale</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Stato</th>
+<th>Codice</th>
+<th>Significato</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>400</td>
+<td><code>INVALID_PARAMETERS</code></td>
+<td><code>parameters</code> non è un oggetto JSON.</td>
+</tr>
+<tr>
+<td>400</td>
+<td><code>EMPTY_FILE</code>, <code>INVALID_FILE_NAME</code></td>
+<td>File vuoto o nome non valido.</td>
+</tr>
+<tr>
+<td>401</td>
+<td><code>INVALID_INTEGRATION_KEY</code></td>
+<td>Chiave assente, errata, scaduta, ruotata o revocata.</td>
+</tr>
+<tr>
+<td>401</td>
+<td><code>AMBIGUOUS_CREDENTIALS</code></td>
+<td>Chiave e Bearer insieme.</td>
+</tr>
+<tr>
+<td>403</td>
+<td><code>INTEGRATION_KEY_REQUIRED</code></td>
+<td>Chiamata con login Bearer invece della chiave.</td>
+</tr>
+<tr>
+<td>403</td>
+<td><code>RULE_NOT_GRANTED</code></td>
+<td>Regola non concessa alla chiave, inesistente o non di uso API.</td>
+</tr>
+<tr>
+<td>413</td>
+<td><code>UPLOAD_TOO_LARGE</code>, <code>PARAMETERS_TOO_LARGE</code></td>
+<td>File oltre 100 MiB o parametri troppo grandi.</td>
+</tr>
+<tr>
+<td>429</td>
+<td><code>MAX_CONCURRENT_USERS_REACHED</code></td>
+<td>Limite di utenti contemporanei del tenant (sezione 2.4).</td>
+</tr>
+<tr>
+<td>429</td>
+<td>quote del canale</td>
+<td>Limiti di frequenza descritti in <a href="api-esterna-limiti.html">Limiti</a>.</td>
+</tr>
+<tr>
+<td>500</td>
+<td><code>RULE_NOT_EXECUTABLE</code>, <code>RULE_EXECUTION_FAILED</code>, <code>RULE_RESULT_INVALID</code></td>
+<td>Regola non compilabile, errore non gestito o esito non conforme: va corretta in Admin.</td>
+</tr>
+<tr>
+<td>503</td>
+<td><code>INSUFFICIENT_MEMORY</code></td>
+<td>Memoria dell'engine esaurita da troppi file grandi insieme: riprovare.</td>
+</tr>
+<tr>
+<td>503 / 504</td>
+<td><code>RULE_SERVICE_UNAVAILABLE</code> / <code>RULE_SERVICE_TIMEOUT</code></td>
+<td>Engine non raggiungibile o lento.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Gli altri codici (es. <code>ITEM_NOT_FOUND</code>, <code>ITEM_ALREADY_EXISTS</code>,
+<code>FILE_HASH_MISMATCH</code>) li decide la regola o l'SDK; per le regole di esempio
+sono gli stessi di <a href="api-acquisizione-documenti.html#3-codici-di-errore">API acquisizione documenti</a>.</p>
+<h2 id="4-regole-di-esempio-i-servizi-di-sinergia-client-api">4. Regole di esempio: i servizi di sinergia-client-api</h2>
+<p>Sorgenti in <a href="esempi-regole/api"><code>esempi-regole/api</code></a>. Riferiti all'entità
+<code>document</code> con chiave <code>id_documento</code>, contenuto <code>AssetDocument</code>, titolo
+<code>titolo</code> e verifica su <code>dimensione_byte</code>, <code>hash</code>, <code>hash_algoritmo</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Regola</th>
+<th>Equivalente client-api</th>
+<th>Input</th>
+<th>Esito</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ApiCreaDocumento</code></td>
+<td><code>POST /v1/documents/</code></td>
+<td>JSON dei metadati con <code>id_documento</code></td>
+<td>201 <code>CREATED</code> / <code>CREATED_WITHOUT_WORKFLOW</code>; 409 <code>ITEM_ALREADY_EXISTS</code></td>
+</tr>
+<tr>
+<td><code>ApiAllegaFileDocumento</code></td>
+<td><code>POST /v1/documents/file/</code></td>
+<td>multipart, <code>parameters={"id_documento"}</code></td>
+<td>201 <code>FILE_ATTACHED</code> con <code>assetId</code>; 422 <code>FILE_SIZE_MISMATCH</code> / <code>FILE_HASH_MISMATCH</code>; 409 <code>FILE_ALREADY_ATTACHED</code></td>
+</tr>
+<tr>
+<td><code>ApiLeggiDocumento</code></td>
+<td><code>GET /v1/documents/</code></td>
+<td><code>{"id_documento"}</code></td>
+<td>200 <code>DOCUMENT</code> con campi visibili e <code>assets</code></td>
+</tr>
+<tr>
+<td><code>ApiScaricaFileDocumento</code></td>
+<td><code>GET /v1/documents/file/</code></td>
+<td><code>{"id_documento", "id_file"}</code></td>
+<td>200 file binario (ultima versione); 404 <code>ASSET_NOT_FOUND</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Per installarle: creare in Admin quattro regole Java con uso API, con nome e
+codice dei file di esempio, poi concederle alla chiave.</p>
+<h2 id="5-collaudo">5. Collaudo</h2>
+<p>Script: <code>sinergia-api/scripts/collaudo-regole-api.py</code> (la chiave da
+<code>API_KEY_FILE</code>, mai stampata). Per gli 8 PDF di
+<code>sinergia-client-api/collaudo/pdf</code> esegue crea → allega → leggi → scarica e
+confronta lo SHA-256 del file scaricato.</p>
+<p>Esito su Replit, 21/11/2026, regole e chiavi create dall'Admin:</p>
+<ul>
+<li>8 documenti: creazione 201, allegato 201, lettura 200 con 1 allegato,
+  download identico all'originale (SHA-256).</li>
+<li>File da 76 MB: 3 caricamenti in parallelo ripetuti 8 volte (24 file) tutti 201;
+  3 download paralleli identici all'originale.</li>
+<li>Casi negativi verificati: regola non concessa, regola inesistente, chiave
+  assente o falsa, utente Bearer, documento inesistente, item senza campi
+  visibili per il profilo (404), allegato di un altro documento, duplicato,
+  impronta e dimensione diverse, file vuoto, file oltre 100 MiB, rotazione
+  (vecchia chiave 401, nuova 200), regola tolta alla chiave, revoca.</li>
+<li>Canale interno: chiamate anonime, con header di identità falsificati o con il
+  login di un utente Admin respinte direttamente sull'engine, tramite il proxy
+  dell'Admin e tramite il proxy del Client (anche sotto <code>/admin/</code>).</li>
+<li>Admin: la chiave compare solo nella finestra di emissione o rotazione; la
+  scheda e l'elenco mostrano solo l'identificativo pubblico.</li>
+</ul>
+<h2 id="limiti-noti">Limiti noti</h2>
+<ul>
+<li>Il file è tenuto in memoria nell'engine durante il caricamento e il
+  download. Con heap ridotto (Replit: 768 MB) tre file da 76 MB insieme sono il
+  carico collaudato; oltre, l'engine risponde 503 <code>INSUFFICIENT_MEMORY</code>.</li>
+<li>Le chiavi importate dal vecchio registro conservano i permessi per percorso
+  storici; le nuove usano solo le regole concesse.</li>
+</ul></article>
+<footer><a href="index.html">Indice del wiki</a> · Nessun servizio applicativo necessario per consultare questi documenti.</footer>
+</main></div>
+</body></html>

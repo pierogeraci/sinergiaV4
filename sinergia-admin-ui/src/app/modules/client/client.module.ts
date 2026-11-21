@@ -20,6 +20,9 @@ import { WidgetRulesFormComponent } from './components/widget-rules-form/widget-
 import { WidgetRulesComponent } from './components/widget-rules-list/widget-rules-list.component';
 import { WidgetFilterSearchComponent } from '../shared/components/widget-filter-search/widget-filter-search.component';
 import { WidgetRuleTestDialogComponent } from './components/widget-rule-test-dialog/widget-rule-test-dialog.component';
+import { WidgetIntegrationKeysListComponent } from './components/widget-integration-keys-list/widget-integration-keys-list.component';
+import { WidgetIntegrationKeyFormComponent } from './components/widget-integration-key-form/widget-integration-key-form.component';
+import { WidgetIntegrationKeyIssuedDialogComponent } from './components/widget-integration-key-issued-dialog/widget-integration-key-issued-dialog.component';
 
 
 
@@ -30,7 +33,9 @@ import { WidgetRuleTestDialogComponent } from './components/widget-rule-test-dia
     WidgetAppsListComponent,
     WidgetRulesFormComponent,
     WidgetRulesComponent,
-    WidgetRuleTestDialogComponent
+    WidgetRuleTestDialogComponent,
+    WidgetIntegrationKeysListComponent,
+    WidgetIntegrationKeyFormComponent
   ],
   imports: [
     ClientRoutingModule,
@@ -40,6 +45,7 @@ import { WidgetRuleTestDialogComponent } from './components/widget-rule-test-dia
     WidgetMainMenuComponent,
     AngularMaterialModule,
     WidgetFilterSearchComponent,
+    WidgetIntegrationKeyIssuedDialogComponent,
     ...DEFAULT_IMPORTS
   ]
 })

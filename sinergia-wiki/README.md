@@ -36,6 +36,9 @@ I Markdown sono la fonte unica: rigenerare gli HTML con la
 * [API acquisizione documenti](api-acquisizione-documenti.md) — servizio
   sinergia-client-api: creazione del documento con avvio del workflow, file
   verificato per dimensione e impronta, chiavi e codici di errore.
+* [Servizi API definiti da regole](api-regole-esterne.md) — nuovi servizi REST
+  creati in Admin come regole con uso API e invocati per nome con una chiave di
+  integrazione; gestione chiavi, codici di errore, esempi e collaudo.
 * [Integrazioni e HL7](api-esterna-integrazioni-hl7.md) — API key, permessi,
   revoca/rotazione, validazione e ACK; listener MLLP legacy disabilitato.
 

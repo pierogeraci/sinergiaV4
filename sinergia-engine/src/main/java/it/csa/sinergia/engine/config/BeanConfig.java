@@ -110,6 +110,27 @@ public class BeanConfig {
                 actionUseCase, mongoDbOutputPort, fileUseCase, fileManagementOutputPort);
     }
 
+    /** Regole con uso API invocate da sinergia-api con l'identità della chiave di integrazione. */
+    @Bean
+    it.csa.sinergia.engine.domain.service.ApiRuleService apiRuleService(
+            it.csa.sinergia.engine.application.inputport.RuleUseCase ruleUseCase,
+            it.csa.sinergia.engine.application.outputport.CodeEngineOutPort codeEngineOutPort,
+            it.csa.sinergia.engine.domain.service.ExternalIntakeService externalIntakeService) {
+        return new it.csa.sinergia.engine.domain.service.ApiRuleService(ruleUseCase, codeEngineOutPort,
+                externalIntakeService);
+    }
+
+    /** Chiavi di integrazione di sinergia-api: solo impronta SHA-256, regole API concesse, scadenza. */
+    @Bean
+    it.csa.sinergia.engine.domain.service.IntegrationKeyService integrationKeyService(
+            MongoDbOutputPort<it.csa.sinergia.engine.infrastructure.persistence.entity.IntegrationKeyDocument> keyStore,
+            MongoDbOutputPort<it.csa.sinergia.engine.infrastructure.persistence.entity.UserSinergiaDocument> userStore,
+            MongoDbOutputPort<it.csa.sinergia.engine.infrastructure.persistence.entity.ProfileDocument> profileStore,
+            it.csa.sinergia.engine.application.inputport.RuleUseCase ruleUseCase) {
+        return new it.csa.sinergia.engine.domain.service.IntegrationKeyService(keyStore, userStore, profileStore,
+                ruleUseCase, java.time.Clock.systemUTC(), new java.security.SecureRandom());
+    }
+
     @Bean
     ItemWorkflowStartService itemWorkflowStartService(SinergiaWorkflowUseCase workflowUseCase,
             MongoDbOutputPort<ItemDocument> mongoDbOutputPort, ItemDocumentMapper itemDocumentMapper) {

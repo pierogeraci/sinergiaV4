@@ -45,7 +45,9 @@ public class ApiLimitsFilter extends OncePerRequestFilter {
             ApiAccessFailure.write(response, 429, "RATE_LIMIT_EXCEEDED");
             return;
         }
-        if (request.getContentLengthLong() > limits.getRequestBytes()) {
+        boolean ruleUpload = isRuleUpload(request);
+        long maxBytes = ruleUpload ? limits.getRuleRequestBytes() : limits.getRequestBytes();
+        if (request.getContentLengthLong() > maxBytes) {
             ApiAccessFailure.write(response, 413, "REQUEST_TOO_LARGE"); return;
         }
         if (!active.tryAcquire()) {
@@ -53,6 +55,15 @@ public class ApiLimitsFilter extends OncePerRequestFilter {
             ApiAccessFailure.write(response, 503, "REQUEST_CAPACITY_EXCEEDED"); return;
         }
         try {
+            if (ruleUpload) {
+                // Up to ~100 MiB: never held in memory here. The multipart resolver spools the file
+                // to a temporary file; this stream only stops chunked bodies beyond the limit.
+                ServletInputStream bounded = new BoundedInputStream(request.getInputStream(), maxBytes);
+                chain.doFilter(new HttpServletRequestWrapper(request) {
+                    @Override public ServletInputStream getInputStream() { return bounded; }
+                }, response);
+                return;
+            }
             byte[] body = request.getInputStream().readNBytes(limits.getRequestBytes() + 1);
             if (body.length > limits.getRequestBytes()) {
                 ApiAccessFailure.write(response, 413, "REQUEST_TOO_LARGE"); return;
@@ -77,5 +88,45 @@ public class ApiLimitsFilter extends OncePerRequestFilter {
         } catch (java.net.SocketTimeoutException ex) {
             if (!response.isCommitted()) ApiAccessFailure.write(response, 408, "REQUEST_TIMEOUT");
         } finally { active.release(); }
+    }
+
+    /** Multipart call of an API rule (POST /v1/api/rules/{name}); JSON calls keep the normal limit. */
+    static boolean isRuleUpload(HttpServletRequest request) {
+        String type = request.getContentType();
+        return "POST".equals(request.getMethod())
+                && it.csa.sinergia.api.security.IntegrationCredentials.ruleName(request.getServletPath()) != null
+                && type != null && type.toLowerCase(java.util.Locale.ROOT).startsWith("multipart/form-data");
+    }
+
+    /** Fails the read once more than {@code max} bytes arrive, whatever the declared length. */
+    static final class BoundedInputStream extends ServletInputStream {
+        private final ServletInputStream delegate;
+        private final long max;
+        private long count;
+
+        BoundedInputStream(ServletInputStream delegate, long max) {
+            this.delegate = delegate;
+            this.max = max;
+        }
+
+        private int counted(int n) throws IOException {
+            if (n > 0) {
+                count += n;
+                if (count > max) throw new IOException("REQUEST_TOO_LARGE");
+            }
+            return n;
+        }
+
+        @Override public int read() throws IOException {
+            int b = delegate.read();
+            if (b >= 0) counted(1);
+            return b;
+        }
+        @Override public int read(byte[] b, int off, int len) throws IOException {
+            return counted(delegate.read(b, off, len));
+        }
+        @Override public boolean isFinished() { return delegate.isFinished(); }
+        @Override public boolean isReady() { return delegate.isReady(); }
+        @Override public void setReadListener(ReadListener listener) { delegate.setReadListener(listener); }
     }
 }

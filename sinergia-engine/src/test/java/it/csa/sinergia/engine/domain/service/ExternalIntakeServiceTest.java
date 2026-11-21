@@ -310,6 +310,19 @@ class ExternalIntakeServiceTest {
     }
 
     @Test
+    void anItemWithoutAnyVisibleFieldOrContentIsNotFound() throws Exception {
+        // L'ACE lascia trovare l'item ma le policy del profilo non mostrano nulla: stessa risposta di un item inesistente.
+        stubReadable(visibleItem(List.of("creationUser")));
+        IntakeRejectedException read = assertThrows(IntakeRejectedException.class,
+                () -> service.read(ENTITY, KEY, "D-1", CONTENT, TENANT, user));
+        assertEquals(404, read.getStatus());
+        assertEquals("ITEM_NOT_FOUND", read.getCode());
+        IntakeRejectedException download = assertThrows(IntakeRejectedException.class,
+                () -> service.download(ENTITY, KEY, "D-1", CONTENT, ASSET, 1000, TENANT, user));
+        assertEquals("ITEM_NOT_FOUND", download.getCode());
+    }
+
+    @Test
     void readOfAnUnknownKeyIsNotFoundAndDuplicatesAreAmbiguous() {
         when(mongo.findDocumentListByFieldEqualsTo(eq("data.id_documento"), eq("X"), eq(TENANT), anyString(), eq(ItemDocument.class)))
                 .thenReturn(List.of());

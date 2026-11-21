@@ -157,3 +157,6 @@
 - [Ricostruzione runtime Replit](replit-rebuild-after-recreation.md) — cache runtime, npm firewall, utente KIE da Mongo, standalone/data: ordine per rimettere in piedi tutto dopo ricreazione.
 - [Eliminazione entità con istanze](entity-delete-cascade-instances.md) — flag deleteInstances, 409 senza conferma; non collaudare DELETE su entità reali.
 - [Client API acquisizione documenti](client-api-intake.md) — microservizio nuovo, Salva standard, file verificato; upload restituisce chiave "Id" non "id".
+- [Memoria engine e file grandi](engine-large-file-memory.md) — heap ridotto: una copia in più di un file grande = OOM; diagnosi con jcmd VM.info.
+- [Utenti di servizio e limite contemporanei](service-user-concurrency.md) — le chiavi contano nel limite utenti del tenant: 429, non un 503 transitorio.
+- [/ws-impl esposto dai proxy UI](ws-impl-public-exposure.md) — loopback e header non sono un confine: endpoint sensibili verificano un token firmato.

@@ -3,7 +3,6 @@ package it.csa.sinergia.api;
 import it.csa.sinergia.api.filter.RequestFilter;
 import it.csa.sinergia.api.interceptor.HeaderModifierInterceptor;
 import it.csa.sinergia.api.utils.ConstantsDoc;
-import it.csa.sinergia.utils.config.CustomCommonsMultipartResolver;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -42,11 +41,9 @@ public class Application {
     }
 
     @Bean(name = "multipartResolver")
-    public CustomCommonsMultipartResolver commonsMultipartResolver(it.csa.sinergia.api.config.ApiLimits limits) {
-        CustomCommonsMultipartResolver multipartResolver = new CustomCommonsMultipartResolver();
-        multipartResolver.setMaxUploadSize(limits.getRequestBytes());
-        multipartResolver.setMaxUploadSizePerFile(limits.getFileBytes());
-        return multipartResolver;
+    public org.springframework.web.multipart.MultipartResolver commonsMultipartResolver(
+            it.csa.sinergia.api.config.ApiLimits limits) {
+        return new it.csa.sinergia.api.config.PathAwareMultipartResolver(limits);
     }
 
     @Bean

@@ -47,7 +47,8 @@
       "rule-manage": "Gestione Regole",
       "organization-chart": "Gestione Organigramma",
       "entities": "Gestione Entità"
-    }
+    },
+    "integration-keys": "Chiavi di integrazione"
   },
   "form": {
     "creationDate-label": "Creazione",
@@ -601,7 +602,8 @@
         "description": "(descrizione facoltativa, visibile nella lista delle regole)"
       },
       "usage-option": {
-        "creation": "creazione/salvataggio"
+        "creation": "creazione/salvataggio",
+        "api": "API (servizio esterno)"
       }
     },
     "structure": {
@@ -1222,7 +1224,32 @@
     "BPMN_PROCESS_UNPUBLISHED": "La versione è stata ritirata dalla pubblicazione",
     "BPMN_PROCESS_REPUBLISHED": "La versione è stata pubblicata con lo stesso numero e lo stesso container",
     "BPMN_PROCESS_ALREADY_PUBLISHED": "La versione è già pubblicata e il container è attivo: nessuna modifica",
-    "BPMN_PROCESS_REPUBLISH_FAILED": "Il server dei workflow non ha avviato il container: la versione non è stata ripubblicata"
+    "BPMN_PROCESS_REPUBLISH_FAILED": "Il server dei workflow non ha avviato il container: la versione non è stata ripubblicata",
+    "INTEGRATION_KEY_SAVED": "Chiave aggiornata",
+    "INTEGRATION_KEY_REVOKED": "Chiave revocata: non può più essere usata",
+    "EXPIRY_IN_PAST": "La scadenza deve essere futura",
+    "EXPIRY_REQUIRED": "Indicare la scadenza della chiave",
+    "EXPIRY_TOO_FAR": "La scadenza non può superare i 5 anni",
+    "KEY_REQUEST_REQUIRED": "Dati della chiave mancanti",
+    "NAME_INVALID": "Nome della chiave non valido (max 100 caratteri)",
+    "NAME_REQUIRED": "Indicare il nome della chiave",
+    "PROFILE_REQUIRED": "Scegliere il profilo di servizio",
+    "REGISTRY_REQUIRED": "Registro da importare mancante",
+    "RULES_REQUIRED": "Concedere almeno una regola API",
+    "TOO_MANY_RULES": "Troppe regole concesse (max 200)",
+    "USER_REQUIRED": "Scegliere l'utente di servizio",
+    "ADMIN_REQUIRED": "Operazione riservata agli amministratori",
+    "TENANT_REQUIRED": "Organizzazione non riconosciuta",
+    "KEY_NOT_FOUND": "Chiave non trovata",
+    "PROFILE_NOT_FOUND": "Profilo non trovato",
+    "USER_NOT_FOUND": "Utente non trovato",
+    "KEY_REVOKED": "La chiave è revocata e non può essere modificata",
+    "PROFILE_DISABLED": "Il profilo scelto è disabilitato",
+    "PROFILE_NOT_OWNED": "Il profilo non appartiene all'utente scelto",
+    "RULES_NOT_GRANTABLE": "Alcune regole non esistono o non hanno uso API",
+    "USER_DISABLED": "L'utente scelto è disabilitato",
+    "USER_IDENTITY_INCOMPLETE": "L'utente scelto non ha un'identità completa (username o id di accesso mancante)",
+    "KEY_ID_UNAVAILABLE": "Impossibile generare un identificativo di chiave, riprovare"
   },
   "bpmn": {
     "issues": {
@@ -1332,6 +1359,83 @@
       "unpublishBlocked": "La versione {{version}} non può essere ritirata perché è in uso:",
       "usedByEntity": "entità «{{entity}}», workflow «{{workflow}}»",
       "activeInstances": "{{count}} istanze di workflow attive o sospese su questa versione"
+    }
+  },
+  "integration-keys": {
+    "title": "Chiavi di integrazione",
+    "list-description": "Chiavi con cui i sistemi esterni invocano le regole API su sinergia-api",
+    "new": "Nuova chiave",
+    "new-title": "Nuova chiave di integrazione",
+    "form-description": "Identità di servizio, regole API concesse e scadenza",
+    "empty": "Nessuna chiave di integrazione",
+    "load-failed": "Impossibile caricare le chiavi",
+    "no-rules": "nessuna regola",
+    "column": {
+      "name": "Nome",
+      "key-id": "Identificativo",
+      "user": "Utente",
+      "profile": "Profilo",
+      "rules": "Regole API",
+      "expires": "Scadenza",
+      "status": "Stato"
+    },
+    "status": {
+      "active": "Attiva",
+      "disabled": "Disabilitata",
+      "expired": "Scaduta",
+      "revoked": "Revocata"
+    },
+    "label": {
+      "name": "Nome",
+      "user": "Utente di servizio",
+      "profile": "Profilo di servizio",
+      "rules": "Regole API concesse",
+      "expires": "Scadenza",
+      "key-id": "Identificativo"
+    },
+    "hint": {
+      "name": "Per riconoscere il sistema esterno, es. «Protocollo regionale»",
+      "user": "La regola agisce con i permessi di questo utente",
+      "profile": "Policy e ACE applicate sono quelle di questo profilo",
+      "identity-fixed": "Utente e profilo non si cambiano dopo l'emissione: emettere una nuova chiave",
+      "rules": "Solo regole con uso «API»; ogni regola è invocabile come POST /v1/api/rules/{nome}",
+      "rules-optional": "Chiave importata: può restare senza regole e usare i soli percorsi storici",
+      "expires": "Fino alla fine del giorno scelto, al massimo 5 anni"
+    },
+    "no-profiles": "L'utente non ha profili attivi",
+    "no-grantable-rules": "Nessuna regola con uso «API»: crearla prima in Regole",
+    "rules-required": "Concedere almeno una regola",
+    "rule-unavailable": "non più disponibile",
+    "rules-unavailable-warning": "Rimuovere le regole non più disponibili (eliminate o con uso diverso da API) per salvare",
+    "legacy-permissions": "Percorsi storici importati",
+    "revoked-banner": "Chiave revocata il {{date}} da {{user}}: non può più essere usata né modificata.",
+    "imported-badge": "Importata dal registro",
+    "audit": {
+      "created": "Creata",
+      "modified": "Modificata",
+      "rotated": "Ultima rotazione"
+    },
+    "action": {
+      "issue": "Emetti chiave",
+      "save": "Salva",
+      "rotate": "Ruota",
+      "revoke": "Revoca"
+    },
+    "confirm": {
+      "title": "Conferma",
+      "rotate": "Ruotare la chiave «{{name}}»? La chiave attuale smette subito di funzionare e il sistema esterno dovrà usare la nuova.",
+      "revoke": "Revocare definitivamente la chiave «{{name}}»? Il sistema esterno non potrà più chiamare i servizi e l'operazione non è reversibile."
+    },
+    "issued": {
+      "title": "Chiave emessa",
+      "rotated-title": "Chiave ruotata",
+      "warning": "Copiare ora la chiave e consegnarla al sistema esterno in modo sicuro: non sarà più possibile visualizzarla. Se viene persa, ruotarla.",
+      "label": "Chiave",
+      "copy": "Copia",
+      "copied": "Copiata",
+      "copy-failed": "Copia automatica non riuscita: selezionare il testo e copiarlo manualmente",
+      "usage": "Il sistema esterno la invia nell'header X-API-Key a ogni chiamata.",
+      "close": "Ho copiato la chiave"
     }
   }
 }

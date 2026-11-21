@@ -1,5 +1,7 @@
 package it.csa.sinergia.engine.infrastructure.rest.controller.wsimpl;
 
+import it.csa.sinergia.engine.infrastructure.rest.controller.wsimpl.utils.RequestFileBodies;
+
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import it.csa.sinergia.engine.domain.exception.AccessDeniedBusinessException;
@@ -20,7 +22,6 @@ import org.springframework.web.bind.annotation.*;
 
 import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
-import java.io.InputStream;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -87,12 +88,7 @@ public class ExternalIntakeController {
             @RequestParam String hashAlgorithmProperty,
             @RequestParam(required = false) String titleProperty,
             HttpServletRequest request) throws IOException {
-        if (request.getContentLengthLong() > maxFileBytes) throw new IntakeRejectedException(413, "FILE_TOO_LARGE");
-        byte[] content;
-        try (InputStream input = request.getInputStream()) {
-            content = input.readNBytes((int) Math.min(Integer.MAX_VALUE - 8, maxFileBytes + 1));
-        }
-        if (content.length > maxFileBytes) throw new IntakeRejectedException(413, "FILE_TOO_LARGE");
+        byte[] content = RequestFileBodies.read(request, maxFileBytes);
         Map<String, Object> result = intake.attachFile(entityName, keyProperty, keyValue, contentName, titleProperty,
                 new ExternalIntakeService.FileExpectation(sizeProperty, hashProperty, hashAlgorithmProperty),
                 fileName, content, tenantId,
@@ -138,56 +134,7 @@ public class ExternalIntakeController {
                 .body(file.content());
     }
 
-    // Gestori locali: hanno la precedenza sul gestore globale, che risponde con testo libero.
-
-    @ExceptionHandler(IntakeRejectedException.class)
-    public ResponseEntity<Map<String, Object>> rejected(IntakeRejectedException ex) {
-        log.info("Intake rifiutato: {} {}", ex.getStatus(), ex.getCode());
-        return ResponseEntity.status(ex.getStatus()).body(body(ex.getCode(), ex.getDetails()));
-    }
-
-    @ExceptionHandler(ItemValidationException.class)
-    public ResponseEntity<Map<String, Object>> validation(ItemValidationException ex) {
-        List<String> messages = ex.getValidationMessages() == null ? List.of() : ex.getValidationMessages();
-        return ResponseEntity.status(422).body(body("VALIDATION_FAILED", Map.of("messages", messages)));
-    }
-
-    @ExceptionHandler(BusinessRuleViolationException.class)
-    public ResponseEntity<Map<String, Object>> businessRule(BusinessRuleViolationException ex) {
-        log.warn("Intake: regola di business violata: {}", ex.getErrorCode());
-        if (RESOURCE_ACTION_ENTITY_NOT_FOUND_ERROR_CODE.equals(ex.getErrorCode())) {
-            return ResponseEntity.status(403).body(body("ACTION_NOT_PERMITTED", Map.of()));
-        }
-        return ResponseEntity.status(409).body(body("BUSINESS_RULE_VIOLATION", Map.of()));
-    }
-
-    @ExceptionHandler(AccessDeniedBusinessException.class)
-    public ResponseEntity<Map<String, Object>> denied(AccessDeniedBusinessException ex) {
-        return ResponseEntity.status(403).body(body("ACCESS_DENIED", Map.of()));
-    }
-
-    @ExceptionHandler(ResourceNotFoundBusinessException.class)
-    public ResponseEntity<Map<String, Object>> notFound(ResourceNotFoundBusinessException ex) {
-        log.warn("Intake: risorsa di configurazione non trovata: {}", ex.getErrorCode());
-        return ResponseEntity.status(409).body(body("CONFIGURATION_NOT_FOUND", Map.of()));
-    }
-
-    @ExceptionHandler({HttpMessageNotReadableException.class, MissingServletRequestParameterException.class,
-            MissingRequestHeaderException.class})
-    public ResponseEntity<Map<String, Object>> badRequest(Exception ex) {
-        return ResponseEntity.status(400).body(body("INVALID_REQUEST", Map.of()));
-    }
-
-    @ExceptionHandler(Exception.class)
-    public ResponseEntity<Map<String, Object>> unexpected(Exception ex) {
-        log.error("Intake: errore inatteso", ex);
-        return ResponseEntity.status(500).body(body("INTERNAL_ERROR", Map.of()));
-    }
-
     private static Map<String, Object> body(String code, Map<String, Object> data) {
-        Map<String, Object> body = new LinkedHashMap<>();
-        body.put("message", code);
-        body.put("data", data);
-        return body;
+        return IntakeErrorAdvice.body(code, data);
     }
 }

@@ -81,6 +81,10 @@ export const RULE_FORM_PATH = 'rule';
 export const RULE_ID_FORM_PATH = RULE_FORM_PATH + '/:id';
 // rules list path
 export const RULES_LIST_PATH = 'rules';
+// integration keys (sinergia-api)
+export const INTEGRATION_KEYS_LIST_PATH = 'integration-keys';
+export const INTEGRATION_KEY_FORM_PATH = 'integration-key';
+export const INTEGRATION_KEY_ID_FORM_PATH = INTEGRATION_KEY_FORM_PATH + '/:id';
 /**
  * the languages available
  */
@@ -222,6 +226,17 @@ export const MAIN_MENU: IMenu[] = [
     "key": "bpmn-processes",
     "style": null,
     "label": "header.bpmn-processes",
+    "children": []
+  },
+  {
+    "id": 9,
+    "icon": "vpn_key",
+    "externalPath": "0",
+    "path": "/client/integration-keys",
+    "order": 9,
+    "key": "integration-keys",
+    "style": null,
+    "label": "header.integration-keys",
     "children": []
   }
   // ,{

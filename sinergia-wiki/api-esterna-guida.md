@@ -93,6 +93,12 @@ documentata una garanzia generale di idempotenza. La normalizzazione degli error
 downstream e i limiti configurabili sono descritti in
 [Limiti ed errori dell'API](api-esterna-limiti.md).
 
+## Servizi definiti da regole
+
+Servizi aggiuntivi possono essere creati in Admin come regole con uso API e
+invocati con `POST /sinergia-api/v1/api/rules/{nome}` e `X-API-Key`, senza
+ricompilare: vedere [Servizi API definiti da regole](api-regole-esterne.md).
+
 ## HL7 e vincoli di sicurezza
 
 Il REST HL7 richiede JWT oppure `X-API-Key` con permesso esplicito. Le chiavi sono

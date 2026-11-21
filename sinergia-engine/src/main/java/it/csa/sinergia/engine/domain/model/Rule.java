@@ -30,7 +30,9 @@ public class Rule {
         PRINCIPAL,
         VALUES,
         CREATION,
-        TITLE;
+        TITLE,
+        /** Servizio REST invocabile da sistemi esterni tramite sinergia-api (POST /v1/api/rules/{nome}). */
+        API;
     }
 
 }

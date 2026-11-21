@@ -15,7 +15,8 @@
       "subtitle": "Tree view",
       "label-no-element": "No entities available",
       "open-link": "Open"
-    }
+    },
+    "integration-keys": "Integration keys"
   },
   "form": {
     "creationDate-label": "Creation",
@@ -180,7 +181,8 @@
         "description": "Rule description"
       },
       "usage-option": {
-        "creation": "creation/save"
+        "creation": "creation/save",
+        "api": "API (external service)"
       }
     },
     "workflow": {
@@ -1153,7 +1155,32 @@
     "BPMN_PROCESS_UNPUBLISHED": "The version has been unpublished",
     "BPMN_PROCESS_REPUBLISHED": "The version has been published with the same number and container",
     "BPMN_PROCESS_ALREADY_PUBLISHED": "The version is already published and its container is running: nothing changed",
-    "BPMN_PROCESS_REPUBLISH_FAILED": "The workflow server did not start the container: the version was not published again"
+    "BPMN_PROCESS_REPUBLISH_FAILED": "The workflow server did not start the container: the version was not published again",
+    "INTEGRATION_KEY_SAVED": "Key updated",
+    "INTEGRATION_KEY_REVOKED": "Key revoked: it can no longer be used",
+    "EXPIRY_IN_PAST": "The expiry must be in the future",
+    "EXPIRY_REQUIRED": "Set the key expiry",
+    "EXPIRY_TOO_FAR": "The expiry cannot exceed 5 years",
+    "KEY_REQUEST_REQUIRED": "Key data missing",
+    "NAME_INVALID": "Invalid key name (max 100 characters)",
+    "NAME_REQUIRED": "Enter the key name",
+    "PROFILE_REQUIRED": "Choose the service profile",
+    "REGISTRY_REQUIRED": "Registry to import missing",
+    "RULES_REQUIRED": "Grant at least one API rule",
+    "TOO_MANY_RULES": "Too many granted rules (max 200)",
+    "USER_REQUIRED": "Choose the service user",
+    "ADMIN_REQUIRED": "Administrators only",
+    "TENANT_REQUIRED": "Organization not recognised",
+    "KEY_NOT_FOUND": "Key not found",
+    "PROFILE_NOT_FOUND": "Profile not found",
+    "USER_NOT_FOUND": "User not found",
+    "KEY_REVOKED": "The key is revoked and cannot be changed",
+    "PROFILE_DISABLED": "The chosen profile is disabled",
+    "PROFILE_NOT_OWNED": "The profile does not belong to the chosen user",
+    "RULES_NOT_GRANTABLE": "Some rules do not exist or do not have API usage",
+    "USER_DISABLED": "The chosen user is disabled",
+    "USER_IDENTITY_INCOMPLETE": "The chosen user has an incomplete identity (missing username or login id)",
+    "KEY_ID_UNAVAILABLE": "Could not generate a key identifier, try again"
   },
   "bpmn": {
     "issues": {
@@ -1263,6 +1290,83 @@
       "unpublishBlocked": "Version {{version}} cannot be unpublished because it is in use:",
       "usedByEntity": "entity “{{entity}}”, workflow “{{workflow}}”",
       "activeInstances": "{{count}} active or suspended workflow instances on this version"
+    }
+  },
+  "integration-keys": {
+    "title": "Integration keys",
+    "list-description": "Keys used by external systems to call API rules on sinergia-api",
+    "new": "New key",
+    "new-title": "New integration key",
+    "form-description": "Service identity, granted API rules and expiry",
+    "empty": "No integration keys",
+    "load-failed": "Unable to load the keys",
+    "no-rules": "no rules",
+    "column": {
+      "name": "Name",
+      "key-id": "Identifier",
+      "user": "User",
+      "profile": "Profile",
+      "rules": "API rules",
+      "expires": "Expiry",
+      "status": "Status"
+    },
+    "status": {
+      "active": "Active",
+      "disabled": "Disabled",
+      "expired": "Expired",
+      "revoked": "Revoked"
+    },
+    "label": {
+      "name": "Name",
+      "user": "Service user",
+      "profile": "Service profile",
+      "rules": "Granted API rules",
+      "expires": "Expiry",
+      "key-id": "Identifier"
+    },
+    "hint": {
+      "name": "To recognise the external system, e.g. «Regional registry»",
+      "user": "The rule acts with this user's permissions",
+      "profile": "Policies and ACEs of this profile apply",
+      "identity-fixed": "User and profile cannot change after issuance: issue a new key",
+      "rules": "Only rules with «API» usage; each rule is called as POST /v1/api/rules/{name}",
+      "rules-optional": "Imported key: it can stay without rules and use only its historical routes",
+      "expires": "Until the end of the chosen day, at most 5 years"
+    },
+    "no-profiles": "The user has no active profiles",
+    "no-grantable-rules": "No rule with «API» usage: create one first in Rules",
+    "rules-required": "Grant at least one rule",
+    "rule-unavailable": "no longer available",
+    "rules-unavailable-warning": "Remove the rules no longer available (deleted or not API usage) to save",
+    "legacy-permissions": "Imported historical routes",
+    "revoked-banner": "Key revoked on {{date}} by {{user}}: it can no longer be used or changed.",
+    "imported-badge": "Imported from registry",
+    "audit": {
+      "created": "Created",
+      "modified": "Modified",
+      "rotated": "Last rotation"
+    },
+    "action": {
+      "issue": "Issue key",
+      "save": "Save",
+      "rotate": "Rotate",
+      "revoke": "Revoke"
+    },
+    "confirm": {
+      "title": "Confirm",
+      "rotate": "Rotate the key «{{name}}»? The current key stops working immediately and the external system must use the new one.",
+      "revoke": "Permanently revoke the key «{{name}}»? The external system will no longer be able to call the services; this cannot be undone."
+    },
+    "issued": {
+      "title": "Key issued",
+      "rotated-title": "Key rotated",
+      "warning": "Copy the key now and hand it to the external system securely: it cannot be shown again. If it is lost, rotate it.",
+      "label": "Key",
+      "copy": "Copy",
+      "copied": "Copied",
+      "copy-failed": "Automatic copy failed: select the text and copy it manually",
+      "usage": "The external system sends it in the X-API-Key header on every call.",
+      "close": "I have copied the key"
     }
   }
 }

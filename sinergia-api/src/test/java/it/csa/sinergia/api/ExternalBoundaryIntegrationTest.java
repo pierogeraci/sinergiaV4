@@ -44,7 +44,7 @@ class ExternalBoundaryIntegrationTest {
             p.setRequestsPerMinute(1000); return p;
         }
         @Bean(name="multipartResolver")
-        it.csa.sinergia.utils.config.CustomCommonsMultipartResolver multipartResolver(ApiLimits p) {
+        org.springframework.web.multipart.MultipartResolver multipartResolver(ApiLimits p) {
             return new Application().commonsMultipartResolver(p);
         }
         @Bean FilterRegistrationBean<it.csa.sinergia.api.filter.ApiLimitsFilter> limitsFilter(ApiLimits p) {
@@ -74,6 +74,9 @@ class ExternalBoundaryIntegrationTest {
     @org.springframework.boot.web.server.LocalServerPort int port;
     @MockBean(name="apiJwtDecoder") JwtDecoder decoder;
     @MockBean ExternalIdentityService identity;
+    // Security beans not under test here: the context needs them to build the filter chain.
+    @MockBean it.csa.sinergia.api.security.IntegrationCredentials integrationCredentials;
+    @MockBean it.csa.sinergia.api.security.IntegrationTokenIssuer integrationTokenIssuer;
     @BeforeAll static void start() throws Exception {
         upstream = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         upstream.setExecutor(java.util.concurrent.Executors.newCachedThreadPool(r -> {

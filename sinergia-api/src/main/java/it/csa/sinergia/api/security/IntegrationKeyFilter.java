@@ -10,6 +10,10 @@ import java.util.Collections;
 
 public class IntegrationKeyFilter extends OncePerRequestFilter {
     static final String PROFILE_ATTRIBUTE = IntegrationKeyFilter.class.getName() + ".profile";
+    /** Rule name granted to the key for this request (set only on the rule endpoint). */
+    public static final String GRANTED_RULE_ATTRIBUTE = IntegrationKeyFilter.class.getName() + ".rule";
+    /** Credential of the key, kept to mint the delegation forwarded to the engine (rule endpoint only). */
+    public static final String CREDENTIAL_ATTRIBUTE = IntegrationKeyFilter.class.getName() + ".credential";
     private final IntegrationCredentials credentials;
     private final IntegrationTokenIssuer issuer;
     public IntegrationKeyFilter(IntegrationCredentials credentials, IntegrationTokenIssuer issuer) {
@@ -29,6 +33,11 @@ public class IntegrationKeyFilter extends OncePerRequestFilter {
             IntegrationCredentials.Credential credential =
                     credentials.authenticate(key, req.getMethod(), req.getServletPath());
             req.setAttribute(PROFILE_ATTRIBUTE, credential.profileId);
+            String rule = IntegrationCredentials.ruleName(req.getServletPath());
+            if (rule != null) {
+                req.setAttribute(GRANTED_RULE_ATTRIBUTE, rule);
+                req.setAttribute(CREDENTIAL_ATTRIBUTE, credential);
+            }
             SecurityContextHolder.getContext().setAuthentication(
                     new JwtAuthenticationToken(issuer.issue(credential), java.util.List.of()));
         } catch (ApiAccessFailure ex) {

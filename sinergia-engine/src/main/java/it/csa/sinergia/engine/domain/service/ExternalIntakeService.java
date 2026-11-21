@@ -526,6 +526,12 @@ public class ExternalIntakeService {
         ItemDTO dto = visibleItems.get(0);
         List<String> visibleNames = dto.getPermissions() == null || dto.getPermissions().getVisible() == null
                 ? List.of() : dto.getPermissions().getVisible();
+        // Un item che l'ACE lascia trovare ma su cui le policy del profilo non rendono visibile
+        // nessun campo né il contenuto è trattato come invisibile: altrimenti la risposta
+        // rivelerebbe la sua esistenza e il suo id.
+        if (properties.keySet().stream().noneMatch(visibleNames::contains) && !visibleNames.contains(contentName)) {
+            throw new IntakeRejectedException(404, "ITEM_NOT_FOUND");
+        }
         Map<String, Object> data = dto.getData() == null ? Map.of() : dto.getData();
 
         LinkedHashMap<String, Object> metadata = new LinkedHashMap<>();

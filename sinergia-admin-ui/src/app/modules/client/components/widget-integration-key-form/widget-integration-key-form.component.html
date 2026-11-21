@@ -1,0 +1,165 @@
+<main class="key-form-page">
+  <header class="key-form-page__header">
+    <div class="key-form-page__heading">
+      <h1 *ngIf="isNew">{{ 'integration-keys.new-title' | translate }}</h1>
+      <h1 *ngIf="!isNew">
+        {{ key?.name }}
+        <span *ngIf="status" class="key-form-page__status" [ngClass]="'key-form-page__status--' + status">
+          {{ 'integration-keys.status.' + status | translate }}
+        </span>
+      </h1>
+      <p>{{ 'integration-keys.form-description' | translate }}</p>
+    </div>
+    <div *ngIf="key" class="key-form-page__audit">
+      <p>
+        <strong>{{ 'integration-keys.label.key-id' | translate }}</strong>
+        <code>{{ key.keyId }}</code>
+        <span *ngIf="key.imported" class="key-form-page__badge">{{ 'integration-keys.imported-badge' | translate }}</span>
+      </p>
+      <p>
+        <strong>{{ 'integration-keys.audit.created' | translate }}</strong>
+        {{ key.creationDate | date : 'dd/MM/yyyy HH:mm' }} <strong>{{ key.creationUser }}</strong>
+      </p>
+      <p>
+        <strong>{{ 'integration-keys.audit.modified' | translate }}</strong>
+        {{ key.modificationDate | date : 'dd/MM/yyyy HH:mm' }} <strong>{{ key.modificationUser }}</strong>
+      </p>
+      <p *ngIf="key.rotatedAt">
+        <strong>{{ 'integration-keys.audit.rotated' | translate }}</strong>
+        {{ key.rotatedAt | date : 'dd/MM/yyyy HH:mm' }} <strong>{{ key.rotatedBy }}</strong>
+      </p>
+    </div>
+  </header>
+
+  <section class="key-form-page__card">
+    <div *ngIf="isLoading" class="key-form-page__spinner">
+      <mat-progress-spinner [diameter]="50" color="primary" mode="indeterminate" strokeWidth="2"></mat-progress-spinner>
+    </div>
+
+    <div *ngIf="!isLoading && loadFailed" class="key-form-page__empty">
+      {{ 'integration-keys.load-failed' | translate }}
+    </div>
+
+    <form *ngIf="!isLoading && !loadFailed" [formGroup]="form">
+      <div *ngIf="isRevoked" class="key-form-page__banner key-form-page__banner--revoked" role="status">
+        <mat-icon>block</mat-icon>
+        <span>{{ 'integration-keys.revoked-banner' | translate : {
+          date: (key?.revokedAt | date : 'dd/MM/yyyy HH:mm'), user: key?.revokedBy } }}</span>
+      </div>
+
+      <div class="row gx-5">
+        <div class="col-lg-6 col-md-6 col-sm-12">
+          <mat-form-field appearance="fill" class="w-100">
+            <mat-label>{{ 'integration-keys.label.name' | translate }}</mat-label>
+            <input matInput formControlName="name" maxlength="100" autocomplete="off">
+            <mat-hint>{{ 'integration-keys.hint.name' | translate }}</mat-hint>
+            @if (form.get('name')?.invalid && form.get('name')?.touched) {
+              <mat-error>{{ 'form.invalid-value' | translate }}</mat-error>
+            }
+          </mat-form-field>
+        </div>
+        <div class="col-lg-6 col-md-6 col-sm-12">
+          <mat-form-field appearance="fill" class="w-100">
+            <mat-label>{{ 'integration-keys.label.expires' | translate }}</mat-label>
+            <input matInput type="date" formControlName="expiresAt" [min]="minDate" [max]="maxDate">
+            <mat-hint>{{ 'integration-keys.hint.expires' | translate }}</mat-hint>
+            @if (form.get('expiresAt')?.invalid && form.get('expiresAt')?.touched) {
+              <mat-error>{{ 'form.invalid-value' | translate }}</mat-error>
+            }
+          </mat-form-field>
+        </div>
+      </div>
+
+      <div class="row gx-5 mt-3">
+        <div class="col-lg-6 col-md-6 col-sm-12">
+          <mat-form-field appearance="fill" class="w-100">
+            <mat-label>{{ 'integration-keys.label.user' | translate }}</mat-label>
+            <mat-select *ngIf="isNew" formControlName="userId" (selectionChange)="onUserChange($event.value)">
+              <mat-option *ngFor="let user of users" [value]="user.id">{{ userLabel(user) }}</mat-option>
+            </mat-select>
+            <input *ngIf="!isNew" matInput [value]="key?.username" disabled>
+            <mat-hint>{{ (isNew ? 'integration-keys.hint.user' : 'integration-keys.hint.identity-fixed') | translate }}</mat-hint>
+          </mat-form-field>
+        </div>
+        <div class="col-lg-6 col-md-6 col-sm-12">
+          <mat-form-field appearance="fill" class="w-100">
+            <mat-label>{{ 'integration-keys.label.profile' | translate }}</mat-label>
+            <mat-select *ngIf="isNew" formControlName="profileId">
+              <mat-option *ngFor="let profile of profiles" [value]="profile.id">{{ profileLabel(profile) }}</mat-option>
+            </mat-select>
+            <input *ngIf="!isNew" matInput [value]="key?.profileName || key?.profileId" disabled>
+            <mat-hint *ngIf="isNew && !profilesLoading && form.get('userId')?.value && profiles.length === 0"
+                      class="key-form-page__hint-warning">
+              {{ 'integration-keys.no-profiles' | translate }}
+            </mat-hint>
+            <mat-hint *ngIf="!(isNew && !profilesLoading && form.get('userId')?.value && profiles.length === 0)">
+              {{ 'integration-keys.hint.profile' | translate }}
+            </mat-hint>
+          </mat-form-field>
+        </div>
+      </div>
+
+      <div class="row gx-5 mt-3">
+        <div class="col-12">
+          <mat-form-field appearance="fill" class="w-100">
+            <mat-label>{{ 'integration-keys.label.rules' | translate }}</mat-label>
+            <mat-select formControlName="rules" multiple>
+              <mat-option *ngFor="let rule of ruleOptions" [value]="rule.name"
+                          [disabled]="rule.unavailable && !(form.get('rules')?.value || []).includes(rule.name)">
+                <span class="key-form-page__rule-name">{{ rule.name }}</span>
+                <span *ngIf="rule.description" class="key-form-page__rule-description"> — {{ rule.description }}</span>
+                <span *ngIf="rule.unavailable" class="key-form-page__rule-unavailable">
+                  ({{ 'integration-keys.rule-unavailable' | translate }})
+                </span>
+              </mat-option>
+            </mat-select>
+            <mat-hint>
+              {{ (rulesOptional ? 'integration-keys.hint.rules-optional' : 'integration-keys.hint.rules') | translate }}
+            </mat-hint>
+          </mat-form-field>
+          <p *ngIf="ruleOptions.length === 0" class="key-form-page__note">
+            {{ 'integration-keys.no-grantable-rules' | translate }}
+          </p>
+          <p *ngIf="hasUnavailableRules" class="key-form-page__note key-form-page__note--warning">
+            {{ 'integration-keys.rules-unavailable-warning' | translate }}
+          </p>
+          <p *ngIf="rulesMissing && form.get('rules')?.touched && !isRevoked" class="key-form-page__note key-form-page__note--warning">
+            {{ 'integration-keys.rules-required' | translate }}
+          </p>
+        </div>
+      </div>
+
+      <div *ngIf="key?.permissions?.length" class="key-form-page__legacy">
+        <strong>{{ 'integration-keys.legacy-permissions' | translate }}</strong>
+        <ul>
+          <li *ngFor="let permission of key?.permissions"><code>{{ permission }}</code></li>
+        </ul>
+      </div>
+    </form>
+
+    <div *ngIf="!isLoading && !loadFailed" class="key-form-page__actions">
+      <button type="button" mat-stroked-button (click)="cancel()"
+              class="zs-border-darkblue zs-text-uppercase zs-letter-spacing--05">
+        {{ 'form.undo' | translate }}
+      </button>
+      <ng-container *ngIf="!isNew && !isRevoked">
+        <button type="button" mat-stroked-button (click)="rotate()" [disabled]="isSaving"
+                class="zs-border-darkblue zs-text-uppercase zs-letter-spacing--05">
+          {{ 'integration-keys.action.rotate' | translate }}
+        </button>
+        <button type="button" mat-flat-button color="warn" (click)="revoke()" [disabled]="isSaving"
+                class="zs-text-uppercase zs-letter-spacing--05">
+          {{ 'integration-keys.action.revoke' | translate }}
+        </button>
+      </ng-container>
+      <button *ngIf="isNew" type="button" mat-flat-button (click)="save()" [disabled]="!canSave()"
+              class="sg-new-action-button zs-text-uppercase zs-letter-spacing--05">
+        {{ 'integration-keys.action.issue' | translate }}
+      </button>
+      <button *ngIf="!isNew && !isRevoked" type="button" mat-flat-button color="primary" (click)="save()"
+              [disabled]="!canSave()" class="zs-text-uppercase zs-letter-spacing--05">
+        {{ 'integration-keys.action.save' | translate }}
+      </button>
+    </div>
+  </section>
+</main>

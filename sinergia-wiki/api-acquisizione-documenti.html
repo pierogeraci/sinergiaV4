@@ -64,6 +64,7 @@ tr,img{break-inside:avoid}.table-wrap{overflow:visible}.table-wrap table{min-wid
 <li><a href="api-esterna-integrazioni-hl7.html">Credenziali di integrazione e HL7</a></li>
 <li><a href="api-esterna-limiti.html">Limiti ed errori dell&#x27;API esterna</a></li>
 <li><a href="api-esterna-percorso-operativo.html">Percorso operativo di integrazione esterna</a></li>
+<li><a href="api-regole-esterne.html">Servizi API definiti da regole (sinergia-api)</a></li>
 <li><a href="architettura.html">Panoramica e architettura</a></li>
 <li><a href="backup-db-rocky-per-confronto.html">Backup MongoDB e PostgreSQL Rocky per il confronto con Replit</a></li>
 <li><a href="backup-replit-riavvio.html">Backup dei database Replit per il prossimo riavvio</a></li>
@@ -86,6 +87,7 @@ tr,img{break-inside:avoid}.table-wrap{overflow:visible}.table-wrap table{min-wid
 <li><a href="installazione-rocky-linux.html">Installazione Sinergia su Rocky Linux 10.1</a></li>
 <li><a href="manuale-admin-sinergia.html">Manuale completo Admin Sinergia</a></li>
 <li><a href="manuale-api-esterna-sinergia.html">Manuale API esterna Sinergia / CSA</a></li>
+<li><a href="manuale-client-api-collaudo-8-documenti.html">Manuale e test replicabile: caricamento documenti via REST (sinergia-client-api)</a></li>
 <li><a href="manuale-notifiche.html">Manuale delle notifiche Sinergia</a></li>
 <li><a href="manuale-regole.html">Manuale delle regole Java</a></li>
 <li><a href="manuale-servizi-rest.html">Manuale dei servizi REST Sinergia</a></li>
@@ -115,8 +117,10 @@ tr,img{break-inside:avoid}.table-wrap{overflow:visible}.table-wrap table{min-wid
 HTML generato: aggiornare il Markdown e rigenerare entrambi i formati prima di pubblicare.</p>
 <details class="toc"><summary>In questa pagina</summary><ul><li><a href="#1-creare-un-documento">1. Creare un documento</a></li>
 <li><a href="#2-aggiungere-il-file-al-documento">2. Aggiungere il file al documento</a></li>
+<li><a href="#3b-lettura-e-download">3b. Lettura e download</a></li>
 <li><a href="#3-codici-di-errore">3. Codici di errore</a></li>
 <li><a href="#4-chiavi-di-integrazione-operatore">4. Chiavi di integrazione (operatore)</a></li>
+<li><a href="#41-profilo-di-servizio-con-permessi-minimi">4.1 Profilo di servizio con permessi minimi</a></li>
 <li><a href="#5-installazione">5. Installazione</a></li>
 <li><a href="#limiti-noti">Limiti noti</a></li></ul></details>
 <article><h1 id="api-acquisizione-documenti-sinergia-client-api">API acquisizione documenti (sinergia-client-api)</h1>
@@ -219,7 +223,7 @@ suo <code>itemId</code>, quindi la ripetizione non genera duplicati.</p>
 <p><code>POST /v1/documents/file/</code> in <code>multipart/form-data</code> con due parti:</p>
 <ul>
 <li><code>id_documento</code> (testo): identificativo usato alla creazione;</li>
-<li><code>file</code>: un solo file, non vuoto, al massimo 20 MiB.</li>
+<li><code>file</code>: un solo file, non vuoto, al massimo 100 MiB.</li>
 </ul>
 <p>Il file viene accettato solo se corrisponde ai valori registrati sul documento:</p>
 <ul>
@@ -239,6 +243,16 @@ documento; il nome del file diventa il titolo della riga.</p>
 <p>Successo: 201 <code>FILE_ATTACHED</code> con <code>itemId</code>, <code>assetId</code>, <code>contentName</code>,
 <code>fileName</code>, <code>size</code> e <code>hashAlgorithm</code>. Lo stesso file inviato una seconda volta
 risponde 409 <code>FILE_ALREADY_ATTACHED</code> con l'<code>assetId</code> già presente.</p>
+<h2 id="3b-lettura-e-download">3b. Lettura e download</h2>
+<p>Servono i permessi <code>GET /v1/documents/</code> e <code>GET /v1/documents/file/</code> sulla chiave. L'accesso segue Policy/ACE e campi visibili del profilo di servizio: un documento non visibile risponde 404 come uno inesistente.</p>
+<pre><code class="language-sh"># Metadati + elenco allegati AssetDocument
+curl -H "X-API-Key: $API_KEY" "$BASE_URL/v1/documents/?id_documento=$ID"
+</code></pre>
+<p>HTTP 200, <code>{"message":"DOCUMENT","data":{"itemId":"…","entityName":"document","data":{&lt;campi visibili&gt;},"assets":[{"assetId":"…","fileName":"…","size":634933,"extension":".pdf"}]}}</code>.</p>
+<pre><code class="language-sh"># Download: id_documento + assetId (id interno dell'allegato, dal passo precedente)
+curl -f -J -O -H "X-API-Key: $API_KEY" "$BASE_URL/v1/documents/file/?id_documento=$ID&amp;id_file=$ASSET_ID"
+</code></pre>
+<p>HTTP 200, corpo binario con <code>Content-Disposition: attachment</code>; viene servita l'ultima versione dell'allegato (come nel Client) e <code>assets</code> riporta nome, dimensione e versione di quella. Il file passa intero in memoria: oltre 100 MiB (<code>sinergia.engine.config.intake.max-download-bytes</code>) la risposta è 413 <code>FILE_TOO_LARGE</code>. Errori: 404 <code>ITEM_NOT_FOUND</code>, 404 <code>ASSET_NOT_FOUND</code> (anche se l'allegato esiste ma appartiene a un altro documento), 400 <code>DOCUMENT_ID_REQUIRED</code>, 401/403 per chiave assente o priva del permesso.</p>
 <h2 id="3-codici-di-errore">3. Codici di errore</h2>
 <div class="table-wrap"><table>
 <thead>
@@ -344,7 +358,7 @@ l'identità non arriva mai dal chiamante. Il profilo deve avere, sull'entità
 operatore o dell'amministratore.</p>
 <p>Lo script scrive la chiave solo nel file indicato (permessi 600, mai
 sovrascritto) e non la stampa. Operazioni concedibili:
-<code>POST /v1/documents/</code> e <code>POST /v1/documents/file/</code>.</p>
+<code>POST /v1/documents/</code>, <code>POST /v1/documents/file/</code>, <code>GET /v1/documents/</code> e <code>GET /v1/documents/file/</code>.</p>
 <pre><code class="language-sh">python3 bin/client-api-integration-keys.py \
   --registry /opt/sinergia-ISTANZA/data/client-api-integrations.json \
   issue --integration-id sistema-origine \
@@ -358,6 +372,33 @@ sovrascritto) e non la stampa. Operazioni concedibili:
 ogni richiesta: non serve riavviare il servizio. Su Replit lo script si trova
 in <code>sinergia-client-api/scripts/integration-keys.py</code> e il registro in
 <code>sinergia-infra/linux/cache/client-api/integrations.json</code> (fuori da git).</p>
+<h3 id="41-profilo-di-servizio-con-permessi-minimi">4.1 Profilo di servizio con permessi minimi</h3>
+<p>Creare l'identità con le API di amministrazione (o con le schermate Admin
+equivalenti), in quest'ordine. Ogni scrittura di configurazione crea una nuova
+versione del Documento: rileggere sempre la versione corrente prima del passo
+successivo.</p>
+<ol>
+<li>Ruolo applicativo dedicato (es. <code>integrazioneDocumenti</code>).</li>
+<li>Ruolo dell'organigramma omonimo, nel gruppo dell'organizzazione.</li>
+<li>Utente di servizio (es. <code>integrazione.documenti</code>) con password casuale non
+   conservata: la chiave API sostituisce il login.</li>
+<li>Profilo che lega utente, ruolo organizzativo e ruolo applicativo.</li>
+<li>Permesso sull'entità <code>document</code> (es. <code>prDocIntegrazione</code>): lettura e scrittura
+   dei campi del Documento e di <code>AssetDocument</code>; <code>addable</code> solo <code>AssetDocument</code>;
+   nessun <code>removable</code>, nessun tag.</li>
+<li>Job (es. <code>jbDocIntegrazione</code>) con quel permesso e la sola azione Salva.</li>
+<li>Nella policy del Documento, una ACE di tipo ruolo applicativo per
+   <code>integrazioneDocumenti</code> con quel job.</li>
+</ol>
+<p>Nella chiave: <code>--user-id</code> è l'identificativo di autenticazione dell'utente
+(<code>keycloakId</code>), non l'id Mongo; <code>--profile-id</code> è l'id del profilo del passo 4.</p>
+<p>Collaudo su Replit (21/11/2026): creazione con avvio del workflow, allegato
+(201, poi 409 sul reinvio) e campo sconosciuto scartato, con l'utente di
+servizio registrato come autore.</p>
+<p>Se la creazione restituisce <code>CREATED_WITHOUT_WORKFLOW</code> con «Container … is not
+instantiated» nei log di KIE, il container del processo non è stato ricaricato
+dopo un riavvio: ripubblicare la versione BPMN dall'Admin (stesso numero e
+stesso container) e riprovare con un nuovo documento.</p>
 <h2 id="5-installazione">5. Installazione</h2>
 <ul>
 <li><strong>Replit:</strong> il servizio è avviato insieme a sinergia-api (stesso workflow),
@@ -371,7 +412,7 @@ in <code>sinergia-client-api/scripts/integration-keys.py</code> e il registro in
 </ul>
 <p>Variabili utili: <code>CLIENT_API_INTEGRATIONS_REGISTRY_PATH</code> (registro),
 <code>SINERGIA_ENGINE_API_URL</code> (URL dell'engine), <code>CLIENT_API_FILE_BYTES</code> (limite
-file, predefinito 20 MiB), <code>CLIENT_API_DOCUMENT_*</code> (nomi di entità, chiave,
+file, predefinito 100 MiB), <code>CLIENT_API_DOCUMENT_*</code> (nomi di entità, chiave,
 contenuto e campi di controllo, con i valori predefiniti descritti sopra).</p>
 <h2 id="limiti-noti">Limiti noti</h2>
 <ul>

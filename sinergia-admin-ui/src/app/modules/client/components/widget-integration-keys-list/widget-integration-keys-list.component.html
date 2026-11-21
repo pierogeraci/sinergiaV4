@@ -1,0 +1,95 @@
+<main class="keys-page">
+  <header class="keys-page__header">
+    <div class="keys-page__heading">
+      <h1>{{ 'integration-keys.title' | translate }}</h1>
+      <p>{{ 'integration-keys.list-description' | translate }}</p>
+    </div>
+
+    <div class="keys-page__actions">
+      <button type="button"
+              (click)="gotoNewKey()"
+              class="sg-new-action-button zs-text-uppercase zs-letter-spacing--05"
+              mat-flat-button
+              matTooltip="{{ 'integration-keys.new' | translate }}">
+        {{ 'integration-keys.new' | translate }}
+      </button>
+
+      <button type="button"
+              (click)="refreshList()"
+              class="keys-page__icon-button"
+              mat-icon-button
+              matTooltip="{{ 'table.update-list' | translate }}"
+              attr.aria-label="{{ 'table.update-list' | translate }}">
+        <mat-icon>update</mat-icon>
+      </button>
+    </div>
+  </header>
+
+  <section class="keys-page__content">
+    <div class="keys-page__table-scroll zs-scrollbar">
+      <table [dataSource]="keys" class="w-100 sinergia-table keys-page__table" mat-table>
+
+        <ng-container matColumnDef="name">
+          <th *matHeaderCellDef mat-header-cell>{{ 'integration-keys.column.name' | translate }}</th>
+          <td *matCellDef="let key" mat-cell>
+            <a (click)="openKey(key)" href="javascript:void(0)" matTooltip="{{ key.name }}">{{ key.name }}</a>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="keyId">
+          <th *matHeaderCellDef mat-header-cell>{{ 'integration-keys.column.key-id' | translate }}</th>
+          <td *matCellDef="let key" mat-cell><code class="keys-page__key-id">{{ key.keyId }}</code></td>
+        </ng-container>
+
+        <ng-container matColumnDef="username">
+          <th *matHeaderCellDef mat-header-cell>{{ 'integration-keys.column.user' | translate }}</th>
+          <td *matCellDef="let key" mat-cell matTooltip="{{ key.username }}">{{ key.username }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="profileName">
+          <th *matHeaderCellDef mat-header-cell>{{ 'integration-keys.column.profile' | translate }}</th>
+          <td *matCellDef="let key" mat-cell matTooltip="{{ key.profileName || key.profileId }}">
+            {{ key.profileName || key.profileId }}
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="rules">
+          <th *matHeaderCellDef mat-header-cell>{{ 'integration-keys.column.rules' | translate }}</th>
+          <td *matCellDef="let key" mat-cell matTooltip="{{ rulesLabel(key) }}">
+            <span *ngIf="key.rules?.length; else noRules">{{ rulesLabel(key) }}</span>
+            <ng-template #noRules>
+              <span class="keys-page__muted">{{ 'integration-keys.no-rules' | translate }}</span>
+            </ng-template>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="expiresAt">
+          <th *matHeaderCellDef mat-header-cell>{{ 'integration-keys.column.expires' | translate }}</th>
+          <td *matCellDef="let key" mat-cell>{{ key.expiresAt | date : 'dd/MM/yyyy' }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="status">
+          <th *matHeaderCellDef mat-header-cell>{{ 'integration-keys.column.status' | translate }}</th>
+          <td *matCellDef="let key" mat-cell>
+            <span class="keys-page__status" [ngClass]="'keys-page__status--' + status(key)">
+              {{ 'integration-keys.status.' + status(key) | translate }}
+            </span>
+          </td>
+        </ng-container>
+
+        <tr *matHeaderRowDef="displayedColumns; sticky: true" mat-header-row></tr>
+        <tr *matRowDef="let row; columns: displayedColumns;" mat-row
+            [class.keys-page__row--inactive]="status(row) !== 'active'"></tr>
+      </table>
+
+      <div *ngIf="keys.length === 0 && !isLoading" class="keys-page__empty">
+        <span *ngIf="!loadFailed">{{ 'integration-keys.empty' | translate }}</span>
+        <span *ngIf="loadFailed">{{ 'integration-keys.load-failed' | translate }}</span>
+      </div>
+    </div>
+
+    <div *ngIf="isLoading" class="keys-page__spinner">
+      <mat-progress-spinner [diameter]="50" color="primary" mode="indeterminate" strokeWidth="2"></mat-progress-spinner>
+    </div>
+  </section>
+</main>
