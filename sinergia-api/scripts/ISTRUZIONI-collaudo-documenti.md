@@ -66,6 +66,27 @@ I log possono contenere dati dei documenti: conservarli e trasmetterli in modo p
 L'installazione locale può avere porte e nomi diversi: non aprirle per far funzionare il test;
 configurare invece il reverse proxy e indicare gli URL HTTPS effettivi.
 
+## Generare 10 casi chiedendo i file dal prompt
+
+Entrambi gli script hanno il comando `genera-10`: chiede una per una le dieci path locali dei
+file da allegare. Accetta anche percorsi con spazi; se un percorso non esiste o non è leggibile,
+lo richiede di nuovo. Premendo `q` si annulla prima di creare i JSON.
+
+```sh
+python3 test-documenti-regole.py genera-10 \
+  --output-dir ./test-output/regole-10
+
+python3 test-documenti-client-api.py genera-10 \
+  --output-dir ./test-output/client-api-10
+```
+
+Per ogni file crea `caso-01.json` … `caso-10.json` con un `id_documento` univoco e hash/dimensione
+calcolati sul file scelto. Crea anche `manifest.json`, che associa numero del caso, `id_documento`,
+percorso del file da allegare, JSON, dimensione e hash. La generazione non invia richieste al
+server: usare poi i comandi `crea`, `allega`, `leggi` e `scarica` qui sotto per ciascun caso,
+copiando dal manifest il relativo percorso e ID. Se uno dei file di output esiste già, scegliere
+un'altra directory o usare `--force` per sostituire l'insieme di output.
+
 ## Copiare gli script sul computer di test
 
 Portare entrambi i file Python sul computer da cui si eseguono i test. Serve Python 3.10 o
