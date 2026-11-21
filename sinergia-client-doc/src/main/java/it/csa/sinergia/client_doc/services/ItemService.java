@@ -50,13 +50,14 @@ public interface ItemService {
 
     /**
      * Cartelle di primo livello di tutte le entità cartella presenti nel catalogo del Client
-     * del profilo corrente (pubblicate, autorizzate e visibili nel Client).
+     * del profilo corrente (pubblicate, autorizzate e visibili nel Client), lette a pagine fino a
+     * un limite configurato.
      *
-     * @param pageNumber pagina richiesta per ciascuna entità cartella
-     * @param pageSize   dimensione pagina per ciascuna entità cartella
-     * @return Object lista di nodi (id, entityName, title, sinergiaFolder)
+     * @param pageSize dimensione di ogni pagina letta per ciascuna entità cartella
+     * @return Object oggetto con {@code roots} (nodi con childCount), {@code truncated} e
+     * {@code truncatedEntities} (entità per cui il limite di pagine è stato raggiunto)
      */
-    Object getHierarchyRootsAll(int pageNumber, int pageSize);
+    Object getHierarchyRootsAll(int pageSize);
 
     /**
      * Figli diretti di un item nella gerarchia a cartelle.
@@ -96,6 +97,56 @@ public interface ItemService {
     Object getHierarchyCreationOptions(String parentId);
 
     Object getHierarchyContentTypes(String parentId);
+
+    /**
+     * Figli diretti di una cartella, letti a pagine fino a un limite, con i conteggi dei figli
+     * diretti (totale, sottocartelle, elementi) per ogni figlio che è una cartella.
+     *
+     * @param parentId id della cartella
+     * @param pageSize dimensione di ogni pagina letta dal core
+     * @return Object con {@code children}, {@code truncated}
+     */
+    Object getHierarchyChildrenWithCounts(String parentId, int pageSize);
+
+    /**
+     * Cerca per titolo le cartelle raggiungibili nell'albero e ne restituisce il percorso.
+     *
+     * @param query testo cercato nel titolo (già validato)
+     * @return Object con {@code results} e {@code truncated}
+     */
+    Object searchHierarchyFolders(String query);
+
+    /**
+     * Sposta un item sotto una cartella, o alla radice se {@code newParentId} è assente.
+     * Un item ha un solo padre: lo spostamento lo toglie dalla cartella precedente.
+     *
+     * @param itemId         id dell'item da spostare
+     * @param newParentId      id della nuova cartella, null per la radice
+     * @param expectedParentId cartella in cui l'utente ha visto l'item: null = nessun controllo,
+     *                         stringa vuota = radice; se l'item nel frattempo è altrove, conflitto
+     * @param collectionName   collection dell'item
+     * @return Object risposta del core
+     */
+    Object moveHierarchyItem(String itemId, String newParentId, String expectedParentId, String collectionName);
+
+    /**
+     * Istanze esistenti che si possono inserire nella cartella: tipi non cartella ammessi e
+     * aggiungibili dal profilo, cercati per titolo o per id esatto, escluse quelle già presenti.
+     *
+     * @param parentId id della cartella di destinazione
+     * @param query    testo del titolo o id dell'istanza
+     * @return Object con results e truncated
+     */
+    Object searchHierarchyInsertCandidates(String parentId, String query);
+
+    /**
+     * Cancella una cartella vuota eseguendo la sua azione Elimina, se l'utente la può eseguire.
+     *
+     * @param itemId         id della cartella
+     * @param collectionName collection della cartella
+     * @return Object risposta dell'azione
+     */
+    Object deleteEmptyHierarchyFolder(String itemId, String collectionName);
 
     /**
      * {@value ConstantsDoc#METHOD_GET_NEW_ITEM}

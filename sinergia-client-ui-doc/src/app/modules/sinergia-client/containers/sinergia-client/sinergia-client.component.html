@@ -23,6 +23,7 @@
         <nav class="doc-header__nav" aria-label="Navigazione principale">
           <button type="button" [class.is-active]="isHomeNavigationActive()" (click)="doGotoHome()">Home</button>
           <button type="button" [class.is-active]="isSearchNavigationActive()" (click)="doGotoSearch()">Ricerca</button>
+          <button type="button" [class.is-active]="isFoldersNavigationActive()" (click)="doGotoFolders()">Cartelle</button>
         </nav>
 
         <!-- Start Icon Button & profile -->
@@ -146,6 +147,7 @@
       <div class="sinergia-container__router-outler overflow-hidden zs-bg-ghostwhite"
            [class.doc-route-container--workplace]="isWorkplaceRoute()"
            [class.doc-route-container--search]="isSearchPageRoute()"
+           [class.doc-route-container--folders]="isFoldersNavigationActive()"
            [class.doc-route-container--search-results]="isSearchNavigationActive() && !isSearchPageRoute()"
            [ngClass]="{'sinergia-container__router-outlet--extended' : !viewHeaderApp}" (click)="sidenav.close()">
         <!-- router-outlet -->

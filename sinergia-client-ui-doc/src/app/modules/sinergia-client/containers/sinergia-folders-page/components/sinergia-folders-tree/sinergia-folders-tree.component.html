@@ -1,0 +1,135 @@
+<div class="folders-search" role="search">
+  <mat-icon class="folders-search__icon" aria-hidden="true">search</mat-icon>
+  <input #searchInput type="search" class="folders-search__input" autocomplete="off"
+         [placeholder]="'sinergia-client.folders.search.placeholder' | translate" [attr.aria-label]="'sinergia-client.folders.search.aria' | translate"
+         [maxLength]="searchMax" [value]="searchText"
+         (input)="onSearchInput(searchInput.value)"
+         (keydown.escape)="clearSearch()">
+  <button *ngIf="searchText" type="button" class="folders-search__clear" [attr.aria-label]="'sinergia-client.folders.search.clear' | translate"
+          (click)="clearSearch(); searchInput.focus()">
+    <mat-icon>close</mat-icon>
+  </button>
+</div>
+
+<div *ngIf="searchTooShort()" class="folders-tree__feedback" role="status">
+  {{ 'sinergia-client.folders.search.short' | translate }}
+</div>
+
+<div *ngIf="searchLoading || searchResults !== null" class="folders-results" aria-live="polite">
+  <div *ngIf="searchLoading" class="folders-tree__feedback" role="status">
+    <mat-spinner [diameter]="16"></mat-spinner>
+    {{ 'sinergia-client.folders.search.loading' | translate }}
+  </div>
+  <ng-container *ngIf="!searchLoading && searchResults !== null">
+    <div *ngIf="searchError" class="folders-tree__feedback folders-tree__feedback--error" role="alert">
+      {{ 'sinergia-client.folders.search.error' | translate }}
+    </div>
+    <div *ngIf="!searchError && searchResults.length === 0" class="folders-tree__feedback">
+      {{ 'sinergia-client.folders.search.none' | translate }}
+    </div>
+    <ul *ngIf="searchResults.length" class="folders-results__list" [attr.aria-label]="'sinergia-client.folders.search.found' | translate">
+      <li *ngFor="let hit of searchResults; trackBy: trackHit">
+        <button type="button" class="folders-results__item" (click)="chooseHit(hit)">
+          <mat-icon class="folders-tree__icon" aria-hidden="true">folder</mat-icon>
+          <span class="folders-results__text">
+            <span class="folders-results__title">{{ hit.title }}</span>
+            <span *ngIf="hitPath(hit)" class="folders-results__path">{{ hitPath(hit) }}</span>
+          </span>
+        </button>
+      </li>
+    </ul>
+    <div *ngIf="searchTruncated" class="folders-tree__feedback folders-tree__feedback--warning" role="status">
+      {{ 'sinergia-client.folders.search.truncated' | translate }}
+    </div>
+  </ng-container>
+</div>
+
+<div *ngIf="revealFailed" class="folders-tree__feedback folders-tree__feedback--warning" role="status">
+  {{ 'sinergia-client.folders.reveal-failed' | translate }}
+</div>
+
+<div class="folders-tree" role="tree" [hidden]="searchLoading || searchResults !== null" [attr.aria-label]="'sinergia-client.folders.tree.aria' | translate">
+
+  <div *ngIf="loading" class="folders-tree__feedback" role="status">
+    <mat-spinner [diameter]="16"></mat-spinner>
+    {{ 'sinergia-client.folders.tree.loading' | translate }}
+  </div>
+
+  <div *ngIf="loadError" class="folders-tree__feedback folders-tree__feedback--error" role="alert">
+    {{ 'sinergia-client.folders.tree.error' | translate }}
+    <button type="button" class="folders-tree__retry" (click)="loadRoots()">{{ 'sinergia-client.folders.retry' | translate }}</button>
+  </div>
+
+  <div *ngIf="truncated" class="folders-tree__feedback folders-tree__feedback--warning" role="status">
+    {{ 'sinergia-client.folders.tree.truncated' | translate }}
+  </div>
+
+  <div *ngIf="!loading && !loadError && groups.length === 0" class="folders-tree__feedback">
+    {{ 'sinergia-client.folders.tree.none' | translate }}
+  </div>
+
+  <ng-container *ngFor="let group of groups; trackBy: trackGroup">
+    <div class="folders-tree__node folders-tree__node--group" role="treeitem" aria-level="1"
+         [attr.aria-expanded]="group.expanded">
+      <button type="button" class="folders-tree__caret"
+              [attr.aria-label]="(group.expanded ? 'sinergia-client.folders.tree.collapse' : 'sinergia-client.folders.tree.expand') | translate:{name: group.label}"
+              (click)="toggleGroup(group)">
+        <mat-icon>{{ group.expanded ? 'expand_more' : 'chevron_right' }}</mat-icon>
+      </button>
+      <button type="button" class="folders-tree__label" (click)="toggleGroup(group)">
+        <mat-icon class="folders-tree__icon" aria-hidden="true">folder_special</mat-icon>
+        <span class="folders-tree__title" [title]="group.label">{{ group.label }}</span>
+        <span class="folders-tree__count" [attr.aria-label]="'sinergia-client.folders.tree.folders-count' | translate:{n: group.roots.length}">{{ group.roots.length }}</span>
+      </button>
+    </div>
+    <div *ngIf="group.expanded" role="group">
+      <ng-container *ngFor="let entry of group.roots; trackBy: trackEntry">
+        <ng-container *ngTemplateOutlet="folderNode; context: {$implicit: entry, depth: 1}"></ng-container>
+      </ng-container>
+      <div *ngIf="group.truncated" class="folders-tree__feedback folders-tree__feedback--warning folders-tree__feedback--nested"
+           [style.padding-left.px]="30" role="status">
+        {{ 'sinergia-client.folders.tree.truncated-group' | translate:{label: group.label} }}
+      </div>
+    </div>
+  </ng-container>
+</div>
+
+<ng-template #folderNode let-entry let-depth="depth">
+  <div class="folders-tree__node" role="treeitem"
+       [attr.aria-level]="depth + 1"
+       [attr.aria-expanded]="canExpand(entry) ? entry.expanded : null"
+       [attr.aria-selected]="selectedId === entry.node.id"
+       [class.folders-tree__node--selected]="selectedId === entry.node.id"
+       [style.padding-left.px]="4 + depth * 14">
+    <button type="button" class="folders-tree__caret" [disabled]="!canExpand(entry)"
+            [attr.aria-label]="canExpand(entry) ? ((entry.expanded ? 'sinergia-client.folders.tree.collapse' : 'sinergia-client.folders.tree.expand') | translate:{name: entry.node.title}) : null"
+            [attr.aria-hidden]="canExpand(entry) ? null : 'true'"
+            (click)="toggle(entry)">
+      <mat-icon *ngIf="canExpand(entry)">{{ entry.expanded ? 'expand_more' : 'chevron_right' }}</mat-icon>
+    </button>
+    <button type="button" class="folders-tree__label"
+            [attr.aria-current]="selectedId === entry.node.id ? 'true' : null"
+            (click)="select(entry)">
+      <mat-icon class="folders-tree__icon" aria-hidden="true">{{ selectedId === entry.node.id ? 'folder_open' : 'folder' }}</mat-icon>
+      <span class="folders-tree__title" [title]="entry.node.title">{{ entry.node.title }}</span>
+      <span *ngIf="count(entry) !== null" class="folders-tree__count"
+            [attr.aria-label]="'sinergia-client.folders.tabs.direct' | translate:{n: count(entry)}">{{ count(entry) }}</span>
+    </button>
+    <mat-spinner *ngIf="entry.loading" [diameter]="14" class="folders-tree__spinner"></mat-spinner>
+  </div>
+
+  <div *ngIf="entry.expanded" role="group">
+    <ng-container *ngFor="let child of entry.children; trackBy: trackEntry">
+      <ng-container *ngTemplateOutlet="folderNode; context: {$implicit: child, depth: depth + 1}"></ng-container>
+    </ng-container>
+    <div *ngIf="entry.loadError" class="folders-tree__feedback folders-tree__feedback--error folders-tree__feedback--nested"
+         [style.padding-left.px]="22 + depth * 14" role="alert">
+      {{ 'sinergia-client.folders.tree.sub-error' | translate }}
+      <button type="button" class="folders-tree__retry" (click)="loadChildren(entry)">{{ 'sinergia-client.folders.retry' | translate }}</button>
+    </div>
+    <div *ngIf="entry.truncated" class="folders-tree__feedback folders-tree__feedback--warning folders-tree__feedback--nested"
+         [style.padding-left.px]="22 + depth * 14" role="status">
+      {{ 'sinergia-client.folders.tree.sub-truncated' | translate }}
+    </div>
+  </div>
+</ng-template>

@@ -46,6 +46,14 @@ import {SinergiaNotesAttachsComponent} from './components/sinergia-widget-item/c
 import {SinergiaWidgetItemComponent} from './components/sinergia-widget-item/sinergia-widget-item.component';
 import {SinergiaSearchPageComponent} from './containers/sinergia-search-page/sinergia-search-page.component';
 import {SinergiaSearchResultsComponent} from './containers/sinergia-search-results/sinergia-search-results.component';
+import {SinergiaFoldersPageComponent} from './containers/sinergia-folders-page/sinergia-folders-page.component';
+import {SinergiaFoldersTreeComponent} from './containers/sinergia-folders-page/components/sinergia-folders-tree/sinergia-folders-tree.component';
+import {SinergiaFolderContentsComponent} from './containers/sinergia-folders-page/components/sinergia-folder-contents/sinergia-folder-contents.component';
+import {SinergiaFolderHistoryComponent} from './containers/sinergia-folders-page/components/sinergia-folder-history/sinergia-folder-history.component';
+import {SinergiaFolderInsertDialogComponent} from './containers/sinergia-folders-page/components/sinergia-folder-insert-dialog/sinergia-folder-insert-dialog.component';
+import {SinergiaFolderRemoveDialogComponent} from './containers/sinergia-folders-page/components/sinergia-folder-remove-dialog/sinergia-folder-remove-dialog.component';
+import {SinergiaFolderDeleteDialogComponent} from './containers/sinergia-folders-page/components/sinergia-folder-delete-dialog/sinergia-folder-delete-dialog.component';
+import {SinergiaFolderDetailComponent} from './containers/sinergia-folders-page/components/sinergia-folder-detail/sinergia-folder-detail.component';
 import {SinergiaNewEntityButtonComponent} from './components/sinergia-new-entity-button/sinergia-new-entity-button.component';
 import {SinergiaBreadcrumbComponent} from './components/sinergia-breadcrumb/sinergia-breadcrumb.component';
 import {SinergiaLookupAdvancedSearchComponent} from './containers/sinergia-lookup-advanced-search/sinergia-lookup-advanced-search.component';
@@ -120,6 +128,14 @@ import {MatChipsModule} from "@angular/material/chips";
     SinergiaEntityHeaderActionsPipe,
     SinergiaLookupAdvancedSearchComponent,
     SinergiaSearchPageComponent,
+    SinergiaFoldersPageComponent,
+    SinergiaFoldersTreeComponent,
+    SinergiaFolderDetailComponent,
+    SinergiaFolderContentsComponent,
+    SinergiaFolderHistoryComponent,
+    SinergiaFolderInsertDialogComponent,
+    SinergiaFolderRemoveDialogComponent,
+    SinergiaFolderDeleteDialogComponent,
     SinergiaSearchResultsComponent,
     SinergiaBreadcrumbComponent,
     SinergiaNewEntityButtonComponent,

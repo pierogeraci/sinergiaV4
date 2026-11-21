@@ -1,9 +1,12 @@
 package it.csa.sinergia.client_doc.services;
 
 import it.csa.sinergia.client_doc.utils.*;
+import it.csa.sinergia.utils.exceptions.BadRequestException;
+import it.csa.sinergia.utils.exceptions.ConflictException;
 import it.csa.sinergia.utils.model.FileDTO;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -28,11 +31,20 @@ public class ItemServiceImpl implements ItemService {
      * @param restTemplate {@value ConstantsDoc#OTHER_PARAM_REST_TEMPLATE}
      */
     @Autowired
-    public ItemServiceImpl(RestTemplateB2B restTemplate) {
+    public ItemServiceImpl(RestTemplateB2B restTemplate, RequestScopedExecutor requestScopedExecutor,
+                           @Value("${hierarchy.roots.max-pages:4}") int rootsMaxPages) {
+        if (rootsMaxPages < 1) {
+            throw new IllegalArgumentException("hierarchy.roots.max-pages must be >= 1");
+        }
         this.restTemplate = restTemplate;
+        this.requestScopedExecutor = requestScopedExecutor;
+        this.rootsMaxPages = rootsMaxPages;
     }
 
+    private final int rootsMaxPages;
+
     private final RestTemplateB2B restTemplate;
+    private final RequestScopedExecutor requestScopedExecutor;
 
     @Override
     public Object getEntityActions(String entityType) {
@@ -67,17 +79,227 @@ public class ItemServiceImpl implements ItemService {
     }
 
     @Override
-    public Object getHierarchyRootsAll(int pageNumber, int pageSize) {
+    public Object getHierarchyRootsAll(int pageSize) {
+        if (pageSize < 1) {
+            throw new IllegalArgumentException("pageSize must be >= 1");
+        }
         // Il core resta l'autorità su pubblicazione, visibilità nel Client e permessi: qui si
         // legge il suo catalogo senza il filtro "no cartelle" applicato alle liste del Documentale.
         List<String> folderEntities = folderEntityNames(restTemplate.getForObject(
                 ConstantsUrl.Core.GET_ENTITIES, new HttpHeaders(), Object.class));
+        // Ogni entità si legge a pagine, in sequenza; le entità procedono in parallelo entro il
+        // limite configurato. Un errore su una pagina fallisce tutto: un elenco parziale
+        // sembrerebbe completo.
+        List<RootsRead> reads = requestScopedExecutor.mapAll(folderEntities,
+                entityName -> readRoots(page -> getHierarchyRoots(entityName, page, pageSize), rootsMaxPages));
         List<Object> perEntity = new ArrayList<>();
-        for (String entityName : folderEntities) {
-            // Un errore su una entità interrompe tutto: un elenco parziale sembrerebbe completo.
-            perEntity.add(getHierarchyRoots(entityName, pageNumber, pageSize));
+        List<String> truncatedEntities = new ArrayList<>();
+        for (int i = 0; i < reads.size(); i++) {
+            perEntity.add(reads.get(i).nodes);
+            if (reads.get(i).truncated) {
+                truncatedEntities.add(folderEntities.get(i));
+                log.warn("Radici dell'entità {} troncate al limite di {} pagine da {}",
+                        folderEntities.get(i), rootsMaxPages, pageSize);
+            }
         }
-        return mergeRoots(perEntity);
+        Map<String, Object> response = new LinkedHashMap<>();
+        response.put("roots", withChildCounts(mergeRoots(perEntity)));
+        response.put("truncated", !truncatedEntities.isEmpty());
+        response.put("truncatedEntities", truncatedEntities);
+        return response;
+    }
+
+    /** Nodi letti per una entità e indicatore di lettura interrotta dal limite di pagine. */
+    static final class RootsRead {
+        final List<Object> nodes;
+        final boolean truncated;
+
+        RootsRead(List<Object> nodes, boolean truncated) {
+            this.nodes = nodes;
+            this.truncated = truncated;
+        }
+    }
+
+    /** Legge una pagina di radici di una entità (numero di pagina da 0). */
+    interface RootsPageReader {
+        Object read(int pageNumber);
+    }
+
+    /**
+     * Legge le pagine delle radici di una entità finché non ne trova due consecutive vuote o
+     * raggiunge il limite. Il core estrae le radici dopo la paginazione e filtra per ACE dopo di
+     * essa, quindi una pagina può essere corta o vuota anche se ne seguono altre e il totale non è
+     * noto: la lettura è "troncata" quando l'ultima pagina consentita contiene ancora radici.
+     * Due pagine vuote consecutive sono il segnale di fine adottato; una cartella oltre un buco
+     * più largo non verrebbe trovata, limite accettato perché il core non espone un conteggio.
+     */
+    static RootsRead readRoots(RootsPageReader reader, int maxPages) {
+        List<Object> nodes = new ArrayList<>();
+        int emptyInARow = 0;
+        for (int page = 0; page < maxPages; page++) {
+            Object response = reader.read(page);
+            if (!(response instanceof List<?>)) {
+                throw new IllegalStateException("Invalid hierarchy roots response");
+            }
+            List<?> pageNodes = (List<?>) response;
+            nodes.addAll(pageNodes);
+            if (pageNodes.isEmpty()) {
+                if (++emptyInARow == 2) {
+                    return new RootsRead(nodes, false);
+                }
+            } else {
+                emptyInARow = 0;
+            }
+            if (page == maxPages - 1) {
+                return new RootsRead(nodes, !pageNodes.isEmpty());
+            }
+        }
+        return new RootsRead(nodes, false);
+    }
+
+    /** Chiavi aggiunte a ogni nodo: figli diretti visibili al profilo, null se ignoti. */
+    static final String CHILD_COUNT = "childCount";
+    static final String FOLDER_COUNT = "folderCount";
+    static final String ITEM_COUNT = "itemCount";
+
+    /**
+     * Arricchisce ogni nodo con il numero dei figli diretti visibili al profilo: totale,
+     * sottocartelle ed elementi. Il conteggio viene dai tipi di contenuto del core, che filtrano
+     * per ACE senza paginare. Le sottocartelle si riconoscono dal flag cartella della
+     * configurazione dell'entità, che non dipende dalla visibilità nel Client: le entità
+     * nascoste restano contate. Se la classificazione non è disponibile, restano noti solo
+     * il totale e le due parti sono null, mai stimate.
+     */
+    List<Object> withChildCounts(List<Object> nodes) {
+        List<List<?>> typesPerNode = requestScopedExecutor.mapAll(nodes, node -> {
+            String id = (String) ((Map<?, ?>) node).get("id");
+            try {
+                Object types = getHierarchyContentTypes(id);
+                sumContentTypeCounts(types);
+                return (List<?>) types;
+            } catch (RuntimeException e) {
+                // Un conteggio mancante è "sconosciuto", non zero: la cartella resta navigabile.
+                log.warn("Conteggio figli non disponibile per la cartella {}: {}", id, e.getMessage());
+                return null;
+            }
+        });
+        Map<String, Boolean> folderByEntity = null;
+        List<String> names = contentTypeEntityNames(typesPerNode);
+        if (!names.isEmpty()) {
+            try {
+                folderByEntity = folderFlags(restTemplate.getForObject(ConstantsUrl.Core.GET_ENTITIES_CONFIG,
+                        entityTypesHeader(names), Object.class), names);
+            } catch (RuntimeException e) {
+                log.warn("Classificazione cartelle/elementi non disponibile: {}", e.getMessage());
+            }
+        }
+        List<Object> result = new ArrayList<>();
+        for (int i = 0; i < nodes.size(); i++) {
+            List<?> types = typesPerNode.get(i);
+            Map<?, ?> node = (Map<?, ?>) nodes.get(i);
+            result.add(types == null
+                    ? withChildCounts(node, null, null, null)
+                    : splitCounts(node, types, names.isEmpty() ? Map.of() : folderByEntity));
+        }
+        return result;
+    }
+
+    private static HttpHeaders entityTypesHeader(List<String> names) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.set(ConstantsParameters.ENTITY_TYPES, String.join(",", names));
+        return headers;
+    }
+
+    /** Nomi distinti delle entità presenti nei tipi di contenuto (liste null escluse). */
+    static List<String> contentTypeEntityNames(List<List<?>> typesPerNode) {
+        List<String> names = new ArrayList<>();
+        for (List<?> types : typesPerNode) {
+            if (types == null) {
+                continue;
+            }
+            for (Object type : types) {
+                Object name = ((Map<?, ?>) type).get("entityName");
+                if (!(name instanceof String) || ((String) name).isBlank()) {
+                    throw new IllegalStateException("Hierarchy content type without an entity name");
+                }
+                if (!names.contains(name)) {
+                    names.add((String) name);
+                }
+            }
+        }
+        return names;
+    }
+
+    /** Estrae il flag cartella di ogni entità richiesta; entità mancante o flag assente = errore. */
+    static Map<String, Boolean> folderFlags(Object configs, List<String> expected) {
+        if (!(configs instanceof List<?>)) {
+            throw new IllegalStateException("Invalid entity configuration response");
+        }
+        Map<String, Boolean> flags = new LinkedHashMap<>();
+        for (Object config : (List<?>) configs) {
+            if (!(config instanceof Map<?, ?>)) {
+                throw new IllegalStateException("Invalid entity configuration");
+            }
+            Object name = ((Map<?, ?>) config).get("name");
+            Object folder = ((Map<?, ?>) config).get("sinergiaFolder");
+            if (!(name instanceof String) || !(folder instanceof Boolean)) {
+                throw new IllegalStateException("Entity configuration without folder flag");
+            }
+            flags.put((String) name, (Boolean) folder);
+        }
+        for (String name : expected) {
+            if (!flags.containsKey(name)) {
+                throw new IllegalStateException("Missing entity configuration for " + name);
+            }
+        }
+        return flags;
+    }
+
+    /** Totale e ripartizione cartelle/elementi; ripartizione null se la classificazione manca. */
+    static Map<Object, Object> splitCounts(Map<?, ?> node, List<?> types, Map<String, Boolean> folderByEntity) {
+        long total = sumContentTypeCounts(types);
+        if (folderByEntity == null) {
+            return withChildCounts(node, total, null, null);
+        }
+        long folders = 0;
+        for (Object type : types) {
+            Map<?, ?> entry = (Map<?, ?>) type;
+            Boolean folder = folderByEntity.get((String) entry.get("entityName"));
+            if (folder == null) {
+                throw new IllegalStateException("Unclassified entity " + entry.get("entityName"));
+            }
+            if (folder) {
+                folders += ((Number) entry.get("count")).longValue();
+            }
+        }
+        return withChildCounts(node, total, folders, total - folders);
+    }
+
+    static Map<Object, Object> withChildCounts(Map<?, ?> node, Long total, Long folders, Long items) {
+        Map<Object, Object> copy = new LinkedHashMap<>(node);
+        copy.put(CHILD_COUNT, total);
+        copy.put(FOLDER_COUNT, folders);
+        copy.put(ITEM_COUNT, items);
+        return copy;
+    }
+
+    /** Somma i conteggi dei tipi di contenuto. Forma inattesa = errore, mai un numero inventato. */
+    static long sumContentTypeCounts(Object contentTypes) {
+        if (!(contentTypes instanceof List<?>)) {
+            throw new IllegalStateException("Invalid hierarchy content types response");
+        }
+        long total = 0;
+        for (Object type : (List<?>) contentTypes) {
+            if (!(type instanceof Map<?, ?>)) {
+                throw new IllegalStateException("Invalid hierarchy content type");
+            }
+            Object count = ((Map<?, ?>) type).get("count");
+            if (!(count instanceof Number) || ((Number) count).longValue() < 0) {
+                throw new IllegalStateException("Invalid hierarchy content type count");
+            }
+            total += ((Number) count).longValue();
+        }
+        return total;
     }
 
     /** Nomi delle entità cartella del catalogo, nell'ordine ricevuto. Forma inattesa = errore. */
@@ -167,6 +389,426 @@ public class ItemServiceImpl implements ItemService {
     public Object getHierarchyContentTypes(String parentId) {
         HttpHeaders requestHeaders = new HttpHeaders();
         return restTemplate.getForObject(ConstantsUrl.Core.GET_HIERARCHY_CONTENT_TYPES.replace("{parentId}", parentId), requestHeaders, null, java.util.Collections.emptyMap(), Object.class);
+    }
+
+    @Override
+    public Object getHierarchyChildrenWithCounts(String parentId, int pageSize) {
+        if (pageSize < 1) {
+            throw new IllegalArgumentException("pageSize must be >= 1");
+        }
+        // Stessa lettura a pagine delle radici: il core filtra per ACE dopo la paginazione.
+        RootsRead read = readRoots(page -> getHierarchyChildren(parentId, page, pageSize), rootsMaxPages);
+        if (read.truncated) {
+            log.warn("Figli della cartella {} troncati al limite di {} pagine da {}", parentId, rootsMaxPages, pageSize);
+        }
+        Map<String, Object> response = new LinkedHashMap<>();
+        response.put("children", withFolderCounts(read.nodes));
+        response.put("truncated", read.truncated);
+        return response;
+    }
+
+    /** Aggiunge i conteggi alle sole cartelle, lasciando invariati gli altri nodi e l'ordine. */
+    List<Object> withFolderCounts(List<Object> nodes) {
+        List<Object> folders = new ArrayList<>();
+        for (Object node : nodes) {
+            if (isFolderNode(node)) {
+                folders.add(node);
+            }
+        }
+        List<Object> counted = withChildCounts(folders);
+        List<Object> result = new ArrayList<>();
+        int next = 0;
+        for (Object node : nodes) {
+            result.add(isFolderNode(node) ? counted.get(next++) : node);
+        }
+        return result;
+    }
+
+    /** Nodo valido (con id); cartella se il flag è vero. Forma inattesa = errore. */
+    static boolean isFolderNode(Object node) {
+        if (!(node instanceof Map<?, ?>)) {
+            throw new IllegalStateException("Invalid hierarchy node");
+        }
+        Map<?, ?> entry = (Map<?, ?>) node;
+        if (!(entry.get("id") instanceof String) || ((String) entry.get("id")).isBlank()) {
+            throw new IllegalStateException("Hierarchy node without an id");
+        }
+        return Boolean.TRUE.equals(entry.get("sinergiaFolder"));
+    }
+
+    /** Risultati massimi restituiti e candidati massimi di cui si risolve il percorso. */
+    static final int FOLDER_SEARCH_MAX_RESULTS = 50;
+    static final int FOLDER_SEARCH_MAX_CANDIDATES = 200;
+    static final int FOLDER_SEARCH_PAGE_SIZE = 50;
+
+    @Override
+    public Object searchHierarchyFolders(String query) {
+        // Radici ammesse: entità cartella del catalogo Client (come l'albero). Entità cercate:
+        // anche le cartelle ricercabili ma nascoste nel Client, perché le loro istanze possono
+        // essere sottocartelle visibili nell'albero.
+        List<String> rootEntities = folderEntityNames(restTemplate.getForObject(
+                ConstantsUrl.Core.GET_ENTITIES, new HttpHeaders(), Object.class));
+        List<String> searched = new ArrayList<>(rootEntities);
+        for (String name : folderEntityNames(restTemplate.getForObject(
+                ConstantsUrl.Core.GET_SEARCHABLE_ENTITIES, new HttpHeaders(), Object.class))) {
+            if (!searched.contains(name)) {
+                searched.add(name);
+            }
+        }
+        List<RootsRead> reads = requestScopedExecutor.mapAll(searched, entityName ->
+                readRoots(page -> searchFolderPage(entityName, query, page), rootsMaxPages));
+        boolean truncated = false;
+        Map<String, Map<?, ?>> candidates = new LinkedHashMap<>();
+        for (RootsRead read : reads) {
+            truncated |= read.truncated;
+            for (Object item : read.nodes) {
+                FolderHit hit = folderHit(item);
+                candidates.putIfAbsent(hit.id, (Map<?, ?>) item);
+            }
+        }
+        List<Map<?, ?>> toResolve = new ArrayList<>(candidates.values());
+        if (toResolve.size() > FOLDER_SEARCH_MAX_CANDIDATES) {
+            toResolve = toResolve.subList(0, FOLDER_SEARCH_MAX_CANDIDATES);
+            truncated = true;
+        }
+        List<Object> paths = requestScopedExecutor.mapAll(toResolve,
+                item -> getHierarchyBreadcrumb(folderHit(item).id));
+        List<Object> results = new ArrayList<>();
+        for (int i = 0; i < toResolve.size(); i++) {
+            Map<Object, Object> result = folderSearchResult(toResolve.get(i), paths.get(i), rootEntities);
+            if (result == null) {
+                continue;
+            }
+            if (results.size() == FOLDER_SEARCH_MAX_RESULTS) {
+                truncated = true;
+                break;
+            }
+            results.add(result);
+        }
+        Map<String, Object> response = new LinkedHashMap<>();
+        response.put("results", results);
+        response.put("truncated", truncated);
+        return response;
+    }
+
+    private Object searchFolderPage(String entityName, String query, int page) {
+        Map<String, Object> filter = new LinkedHashMap<>();
+        filter.put("fieldName", "data.title");
+        filter.put("operationType", "CONTAINS");
+        filter.put("logicalCondition", "AND");
+        filter.put("value", query);
+        Map<String, Object> search = new LinkedHashMap<>();
+        search.put("entityList", List.of(entityName));
+        search.put("filters", List.of(filter));
+        search.put("pageNumber", page);
+        search.put("pageSize", FOLDER_SEARCH_PAGE_SIZE);
+        HttpHeaders headers = new HttpHeaders();
+        headers.set(ConstantsParameters.COLLECTION_NAME, entityName);
+        return restTemplate.postForObject(ConstantsUrl.Core.POST_QUERY, search, headers, Object.class);
+    }
+
+    /** Identità e antenati di un item restituito dalla ricerca. Forma inattesa = errore. */
+    static final class FolderHit {
+        final String id;
+        final List<String> ancestors;
+
+        FolderHit(String id, List<String> ancestors) {
+            this.id = id;
+            this.ancestors = ancestors;
+        }
+    }
+
+    static FolderHit folderHit(Object item) {
+        if (!(item instanceof Map<?, ?>)) {
+            throw new IllegalStateException("Invalid search result");
+        }
+        Map<?, ?> entry = (Map<?, ?>) item;
+        Object data = entry.get("data");
+        Object id = data instanceof Map<?, ?> ? ((Map<?, ?>) data).get("itemId") : null;
+        if (!(id instanceof String) || ((String) id).isBlank()) {
+            throw new IllegalStateException("Search result without an id");
+        }
+        Object ancestors = entry.get("sinergiaAncestors");
+        List<String> ids = new ArrayList<>();
+        if (ancestors != null) {
+            if (!(ancestors instanceof List<?>)) {
+                throw new IllegalStateException("Invalid ancestors in search result");
+            }
+            for (Object ancestor : (List<?>) ancestors) {
+                if (!(ancestor instanceof String)) {
+                    throw new IllegalStateException("Invalid ancestor id in search result");
+                }
+                ids.add((String) ancestor);
+            }
+        }
+        return new FolderHit((String) id, ids);
+    }
+
+    /**
+     * Risultato con percorso, oppure null se la cartella non è raggiungibile nell'albero:
+     * percorso incompleto (un antenato non è visibile al profilo) o radice di un'entità non
+     * presente nel catalogo Client. Un percorso parziale non viene mai mostrato come completo.
+     */
+    static Map<Object, Object> folderSearchResult(Map<?, ?> item, Object breadcrumb, List<String> rootEntities) {
+        FolderHit hit = folderHit(item);
+        if (!(breadcrumb instanceof List<?>)) {
+            throw new IllegalStateException("Invalid breadcrumb response");
+        }
+        List<?> entries = (List<?>) breadcrumb;
+        if (entries.size() != hit.ancestors.size() + 1) {
+            return null;
+        }
+        List<Object> path = new ArrayList<>();
+        for (int i = 0; i < entries.size(); i++) {
+            if (!(entries.get(i) instanceof Map<?, ?>)) {
+                throw new IllegalStateException("Invalid breadcrumb entry");
+            }
+            Map<?, ?> entry = (Map<?, ?>) entries.get(i);
+            String expected = i < hit.ancestors.size() ? hit.ancestors.get(i) : hit.id;
+            if (!expected.equals(entry.get("id"))) {
+                return null;
+            }
+            if (i < hit.ancestors.size()) {
+                path.add(entry);
+            }
+        }
+        Object rootEntity = ((Map<?, ?>) entries.get(0)).get("entityName");
+        if (!rootEntities.contains(rootEntity)) {
+            return null;
+        }
+        Map<Object, Object> result = new LinkedHashMap<>();
+        result.put("id", hit.id);
+        result.put("entityName", item.get("entityName"));
+        result.put("title", item.get("title"));
+        result.put("sinergiaFolder", true);
+        result.put("path", path);
+        return result;
+    }
+
+    @Override
+    public Object moveHierarchyItem(String itemId, String newParentId, String expectedParentId, String collectionName) {
+        requireObjectId(itemId, "itemId");
+        if (newParentId != null) {
+            requireObjectId(newParentId, "newParentId");
+            if (newParentId.equals(itemId)) {
+                throw new BadRequestException("An item cannot be moved into itself");
+            }
+        }
+        if (expectedParentId != null && !expectedParentId.isEmpty()) {
+            requireObjectId(expectedParentId, "expectedParentId");
+        }
+        if (collectionName == null || collectionName.isBlank()) {
+            throw new BadRequestException("collectionName is required");
+        }
+        // Lettura con le autorizzazioni del profilo: chi non vede l'item non lo può spostare.
+        Object item = getItemById(itemId, collectionName);
+        if (expectedParentId != null) {
+            String current = currentParentId(item);
+            String expected = expectedParentId.isEmpty() ? null : expectedParentId;
+            if (!java.util.Objects.equals(current, expected)) {
+                throw new ConflictException("The item is no longer in the expected folder");
+            }
+        }
+        HttpHeaders requestHeaders = new HttpHeaders();
+        requestHeaders.set(ConstantsParameters.COLLECTION_NAME, collectionName);
+        Map<String, Object> queryParams = new LinkedHashMap<>();
+        if (newParentId != null) {
+            queryParams.put("newParentId", newParentId);
+        }
+        return restTemplate.postForObject(ConstantsUrl.Core.MOVE_HIERARCHY_ITEM.replace("{itemId}", itemId),
+                null, requestHeaders, null, queryParams, Object.class);
+    }
+
+    /** Cartella attuale dell'item letto; null se è alla radice. Forma inattesa = errore. */
+    static String currentParentId(Object item) {
+        if (!(item instanceof Map<?, ?>)) {
+            throw new IllegalStateException("Invalid item response");
+        }
+        Object parent = ((Map<?, ?>) item).get("sinergiaParentId");
+        if (parent == null) {
+            return null;
+        }
+        if (!(parent instanceof String) || !((String) parent).matches("[0-9a-fA-F]{24}")) {
+            throw new IllegalStateException("Invalid parent id in item response");
+        }
+        return (String) parent;
+    }
+
+    /** Pagine lette per tipo e risultati massimi restituiti dalla ricerca di istanze da inserire. */
+    static final int INSERT_SEARCH_MAX_PAGES = 2;
+    static final int INSERT_SEARCH_PAGE_SIZE = 25;
+    static final int INSERT_SEARCH_MAX_RESULTS = 50;
+
+    @Override
+    public Object searchHierarchyInsertCandidates(String parentId, String query) {
+        requireObjectId(parentId, "parentId");
+        // Tipi ammessi nella cartella e aggiungibili dal profilo, calcolati dal motore; lo
+        // spostamento li ricontrolla comunque. Qui solo le istanze non cartella (documenti).
+        List<String> types = insertableTypes(getHierarchyCreationOptions(parentId));
+        boolean byId = query.matches("[0-9a-fA-F]{24}");
+        List<RootsRead> reads = requestScopedExecutor.mapAll(types, entityName ->
+                readRoots(page -> searchInsertPage(entityName, query, byId, page), INSERT_SEARCH_MAX_PAGES));
+        boolean truncated = false;
+        Map<String, Object> results = new LinkedHashMap<>();
+        for (int i = 0; i < reads.size(); i++) {
+            truncated |= reads.get(i).truncated;
+            for (Object item : reads.get(i).nodes) {
+                FolderHit hit = folderHit(item);
+                Map<?, ?> entry = (Map<?, ?>) item;
+                String currentParent = currentParentId(entry);
+                if (hit.id.equals(parentId) || parentId.equals(currentParent) || results.containsKey(hit.id)) {
+                    continue;
+                }
+                if (results.size() == INSERT_SEARCH_MAX_RESULTS) {
+                    truncated = true;
+                    break;
+                }
+                Object entityName = entry.get("entityName");
+                Map<String, Object> result = new LinkedHashMap<>();
+                result.put("id", hit.id);
+                result.put("entityName", entityName instanceof String && !((String) entityName).isBlank()
+                        ? entityName : types.get(i));
+                result.put("title", entry.get("title"));
+                result.put("currentParentId", currentParent);
+                results.put(hit.id, result);
+            }
+        }
+        Map<String, Object> response = new LinkedHashMap<>();
+        response.put("results", new ArrayList<>(results.values()));
+        response.put("truncated", truncated);
+        return response;
+    }
+
+    /** Nomi dei tipi non cartella fra le opzioni di creazione. Forma inattesa = errore. */
+    static List<String> insertableTypes(Object options) {
+        if (!(options instanceof List<?>)) {
+            throw new IllegalStateException("Invalid creation options response");
+        }
+        List<String> names = new ArrayList<>();
+        for (Object option : (List<?>) options) {
+            if (!(option instanceof Map<?, ?>)) {
+                throw new IllegalStateException("Invalid creation option");
+            }
+            Map<?, ?> entry = (Map<?, ?>) option;
+            Object name = entry.get("entityName");
+            if (!(name instanceof String) || ((String) name).isBlank()) {
+                throw new IllegalStateException("Creation option without an entity name");
+            }
+            if (!Boolean.TRUE.equals(entry.get("sinergiaFolder")) && !names.contains(name)) {
+                names.add((String) name);
+            }
+        }
+        return names;
+    }
+
+    private Object searchInsertPage(String entityName, String query, boolean byId, int page) {
+        Map<String, Object> filter = new LinkedHashMap<>();
+        filter.put("fieldName", byId ? "data.itemId" : "data.title");
+        filter.put("operationType", byId ? "EQ" : "CONTAINS");
+        filter.put("logicalCondition", "AND");
+        filter.put("value", byId ? query.toLowerCase() : query);
+        Map<String, Object> search = new LinkedHashMap<>();
+        search.put("entityList", List.of(entityName));
+        search.put("filters", List.of(filter));
+        search.put("pageNumber", page);
+        search.put("pageSize", INSERT_SEARCH_PAGE_SIZE);
+        HttpHeaders headers = new HttpHeaders();
+        headers.set(ConstantsParameters.COLLECTION_NAME, entityName);
+        return restTemplate.postForObject(ConstantsUrl.Core.POST_QUERY, search, headers, Object.class);
+    }
+
+    static void requireObjectId(String value, String name) {
+        if (value == null || !value.matches("[0-9a-fA-F]{24}")) {
+            throw new BadRequestException(name + " is not a valid id");
+        }
+    }
+
+    @Override
+    public Object deleteEmptyHierarchyFolder(String itemId, String collectionName) {
+        requireObjectId(itemId, "itemId");
+        if (collectionName == null || collectionName.isBlank()) {
+            throw new BadRequestException("collectionName is required");
+        }
+        Object item = getItemById(itemId, collectionName);
+        String entityName = itemEntityName(item);
+        Map<String, Boolean> flags = folderFlags(restTemplate.getForObject(ConstantsUrl.Core.GET_ENTITIES_CONFIG,
+                entityTypesHeader(List.of(entityName)), Object.class), List.of(entityName));
+        if (!Boolean.TRUE.equals(flags.get(entityName))) {
+            throw new BadRequestException("The item is not a folder");
+        }
+        // Azione scelta fra quelle che il core ha già autorizzato per questo profilo sull'item.
+        String actionName = singleDeleteAction(item);
+        // Conteggio filtrato per ACE: serve a dare un messaggio chiaro. La garanzia vera è il
+        // controllo del motore, che rifiuta la cancellazione se esiste anche un solo figlio,
+        // visibile o no.
+        if (sumContentTypeCounts(getHierarchyContentTypes(itemId)) > 0) {
+            throw new ConflictException("The folder is not empty");
+        }
+        HttpHeaders requestHeaders = new HttpHeaders();
+        requestHeaders.set(ConstantsParameters.ACTION_NAME, actionName);
+        requestHeaders.set(ConstantsParameters.CONTAINER_JCRUUID, containerIdOf(item));
+        requestHeaders.set(ConstantsParameters.PROCESS_ID, "");
+        Object response = restTemplate.postForObject(ConstantsUrl.Core.EXECUTE_ITEM_ACTION, item, requestHeaders, Object.class);
+        requireDeleted(response);
+        return response;
+    }
+
+    static String itemEntityName(Object item) {
+        if (!(item instanceof Map<?, ?>)) {
+            throw new IllegalStateException("Invalid item response");
+        }
+        Object name = ((Map<?, ?>) item).get("entityName");
+        if (!(name instanceof String) || ((String) name).isBlank()) {
+            throw new IllegalStateException("Item without an entity name");
+        }
+        return (String) name;
+    }
+
+    /** Header obbligatorio nel core: vuoto per gli item senza workflow. */
+    static String containerIdOf(Object item) {
+        Object container = ((Map<?, ?>) item).get("containerId");
+        return container == null ? "" : String.valueOf(container);
+    }
+
+    /** Unica azione di tipo Elimina disponibile all'utente; nessuna o più d'una = conflitto. */
+    static String singleDeleteAction(Object item) {
+        if (!(item instanceof Map<?, ?>)) {
+            throw new IllegalStateException("Invalid item response");
+        }
+        Object actions = ((Map<?, ?>) item).get("actions");
+        if (!(actions instanceof List<?>)) {
+            throw new IllegalStateException("Item without an action list");
+        }
+        List<String> names = new ArrayList<>();
+        for (Object action : (List<?>) actions) {
+            if (!(action instanceof Map<?, ?>)) {
+                throw new IllegalStateException("Invalid item action");
+            }
+            Map<?, ?> entry = (Map<?, ?>) action;
+            if ("ELIMINA".equalsIgnoreCase(String.valueOf(entry.get("actionType")))) {
+                Object name = entry.get("name");
+                if (!(name instanceof String) || ((String) name).isBlank()) {
+                    throw new IllegalStateException("Delete action without a name");
+                }
+                if (!names.contains(name)) {
+                    names.add((String) name);
+                }
+            }
+        }
+        if (names.isEmpty()) {
+            throw new ConflictException("Delete is not available for this folder");
+        }
+        if (names.size() > 1) {
+            throw new ConflictException("More than one delete action is available: " + names);
+        }
+        return names.get(0);
+    }
+
+    /** L'azione deve dichiarare la cancellazione avvenuta: altrimenti la cartella c'è ancora. */
+    static void requireDeleted(Object response) {
+        if (!(response instanceof Map<?, ?>) || !Boolean.TRUE.equals(((Map<?, ?>) response).get("deleted"))) {
+            throw new ConflictException("The folder was not deleted");
+        }
     }
 
     @Override

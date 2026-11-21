@@ -3,7 +3,7 @@ import {NavigationEnd, Router} from '@angular/router';
 import {BehaviorSubject} from 'rxjs';
 import {filter} from 'rxjs/operators';
 
-export type BreadcrumbKind = 'home' | 'search' | 'results' | 'item';
+export type BreadcrumbKind = 'home' | 'search' | 'results' | 'folders' | 'item';
 
 export interface IBreadcrumb {
   kind: BreadcrumbKind;
@@ -13,6 +13,7 @@ export interface IBreadcrumb {
 const HOME: IBreadcrumb = {kind: 'home', label: 'Home'};
 const SEARCH: IBreadcrumb = {kind: 'search', label: 'Ricerca'};
 const RESULTS: IBreadcrumb = {kind: 'results', label: 'Risultati'};
+const FOLDERS: IBreadcrumb = {kind: 'folders', label: 'Cartelle'};
 const ITEM_DEFAULT_LABEL = 'Dettaglio';
 
 /**
@@ -59,6 +60,8 @@ export class SinergiaBreadcrumbService {
       this.next([HOME, SEARCH]);
     } else if (first === 'search-results') {
       this.next([HOME, SEARCH, RESULTS]);
+    } else if (first === 'folders') {
+      this.next([HOME, FOLDERS]);
     } else if (first === 'item') {
       // sotto-pagine dell'istanza (anteprima asset, correlati, lookup): il percorso resta quello dell'istanza
       if (/^\/item\/(asset_preview|all-related|lookup-)/.test(path)) {

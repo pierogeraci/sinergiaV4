@@ -100,6 +100,8 @@
 - [Favicon dei front-end](frontend-favicon-source.md) — usare in entrambi i front-end l'asset `assets/ico/sinergia-icon.ico`, come richiesto dall'utente.
 - [Welcome login Client](client-login-welcome-art.md) — sfondo illustrato e scritta PNG devono apparire nella login, inclusi nella build anche su mobile.
 - [UI della preview](default-preview-ui.md) — preview Documentale; Client originale spento anche nell'avvio generale, Admin accessibile separatamente.
+- [Pagina Cartelle: decisioni](folders-page-decisions.md) — solo client-doc e UI doc; conteggi diretti; sottocartelle nascoste mostrate; Cancella/ricerca/sposta inclusi.
+- [Chiamate parallele client-doc→core](client-doc-parallel-core-calls.md) — i thread del pool non hanno JWT né header: copiare e azzerare i contesti; conteggio ignoto = null.
 - [Ruolo dell’API esterna](external-api-role.md) — sinergia-api è destinato all’interfaccia verso sistemi esterni; trattarlo come confine non fidato.
 - [Limiti del confine API](external-api-limits.md) — status distinti prima della traduzione legacy; quote locali non equivalgono a quote distribuite per cliente.
 - [Autenticazione GitHub](git-authentication.md) — integrazione Active e accesso Git sono distinti; Account Secret collegato e askpass temporaneo, senza credenziali negli URL.
@@ -161,3 +163,5 @@
 - [Utenti di servizio e limite contemporanei](service-user-concurrency.md) — le chiavi contano nel limite utenti del tenant: 429, non un 503 transitorio.
 - [/ws-impl esposto dai proxy UI](ws-impl-public-exposure.md) — loopback e header non sono un confine: endpoint sensibili verificano un token firmato.
 - [SinergiaSDK in modalità API](api-rule-sdk-mode.md) — regole API: SDK unico con allow-list; metodi senza ACE disattivati (500 SDK_METHOD_NOT_AVAILABLE_IN_API).
+- [Traduzioni pagina Cartelle](folders-page-i18n.md) — chiavi sinergia-client.folders.* in it-IT/en-GB; pipe translate nei template, instant nel TS.
+- [Esecuzione spec pagina Cartelle](folders-page-unit-tests.md) — spec preesistente rotta blocca ng test: usare tsconfig temporaneo mirato + ChromeHeadlessNoSandbox.

@@ -22,8 +22,15 @@ export class SinergiaClientPathService {
   entitiesActionExecutePath = '/clients/users/profiles/items/entity/actions/execute';
   executionRulePath = '/clients/users/profiles/items/rules';
   hierarchyRootsPath = '/clients/users/profiles/items/hierarchy/roots';
+  hierarchyRootsAllPath = '/clients/users/profiles/items/hierarchy/rootsAll';
   hierarchyChildrenPath = '/clients/users/profiles/items/hierarchy/children';
+  hierarchyChildrenWithCountsPath = '/clients/users/profiles/items/hierarchy/childrenWithCounts';
+  hierarchySearchFoldersPath = '/clients/users/profiles/items/hierarchy/searchFolders';
+  hierarchyMovePath = '/clients/users/profiles/items/hierarchy/move';
+  hierarchyInsertCandidatesPath = '/clients/users/profiles/items/hierarchy/insertCandidates';
+  hierarchyDeleteFolderPath = '/clients/users/profiles/items/hierarchy/folder';
   hierarchySubtreePath = '/clients/users/profiles/items/hierarchy/subtree';
+  folderItemPath = '/clients/users/profiles/items/';
   hierarchyBreadcrumbPath = '/clients/users/profiles/items/hierarchy/breadcrumb';
   hierarchyCreationOptionsPath = '/clients/users/profiles/items/hierarchy/creationOptions';
   hierarchyContentTypesPath = '/clients/users/profiles/items/hierarchy/contentTypes';
@@ -51,8 +58,15 @@ export class SinergiaClientPathService {
   private _ENTITIES_ACTION_EXECUTE = (CONFIG.MOCK.entities ?      CONFIG.SINERGIA_MOCK_PATH : this._sinergiaSvr.getBuildCongif().sinergiaBasePath) + this.entitiesActionExecutePath + (CONFIG.MOCK.entities ? '.json' : '/');
   private _EXECUTE_RULE = (CONFIG.MOCK.entities ?             CONFIG.SINERGIA_MOCK_PATH : this._sinergiaSvr.getBuildCongif().sinergiaBasePath) + this.executionRulePath + (CONFIG.MOCK.entities ? '.json' : '/');
   private _HIERARCHY_ROOTS = this._sinergiaSvr.getBuildCongif().sinergiaBasePath + this.hierarchyRootsPath;
+  private _HIERARCHY_ROOTS_ALL = this._sinergiaSvr.getBuildCongif().sinergiaBasePath + this.hierarchyRootsAllPath;
   private _HIERARCHY_CHILDREN = this._sinergiaSvr.getBuildCongif().sinergiaBasePath + this.hierarchyChildrenPath;
+  private _HIERARCHY_CHILDREN_WITH_COUNTS = this._sinergiaSvr.getBuildCongif().sinergiaBasePath + this.hierarchyChildrenWithCountsPath;
+  private _HIERARCHY_SEARCH_FOLDERS = this._sinergiaSvr.getBuildCongif().sinergiaBasePath + this.hierarchySearchFoldersPath;
+  private _HIERARCHY_MOVE = this._sinergiaSvr.getBuildCongif().sinergiaBasePath + this.hierarchyMovePath;
+  private _HIERARCHY_INSERT_CANDIDATES = this._sinergiaSvr.getBuildCongif().sinergiaBasePath + this.hierarchyInsertCandidatesPath;
+  private _HIERARCHY_DELETE_FOLDER = this._sinergiaSvr.getBuildCongif().sinergiaBasePath + this.hierarchyDeleteFolderPath;
   private _HIERARCHY_SUBTREE = this._sinergiaSvr.getBuildCongif().sinergiaBasePath + this.hierarchySubtreePath;
+  private _FOLDER_ITEM = this._sinergiaSvr.getBuildCongif().sinergiaBasePath + this.folderItemPath;
   private _HIERARCHY_BREADCRUMB = this._sinergiaSvr.getBuildCongif().sinergiaBasePath + this.hierarchyBreadcrumbPath;
   private _HIERARCHY_CREATION_OPTIONS = this._sinergiaSvr.getBuildCongif().sinergiaBasePath + this.hierarchyCreationOptionsPath;
   private _HIERARCHY_CONTENT_TYPES = this._sinergiaSvr.getBuildCongif().sinergiaBasePath + this.hierarchyContentTypesPath;
@@ -169,12 +183,36 @@ export class SinergiaClientPathService {
     return `${this._HIERARCHY_ROOTS}/${entityName}`;
   }
 
+  getHierarchyRootsAll(): string {
+    return this._HIERARCHY_ROOTS_ALL;
+  }
+
   /**
    * Provide path to hierarchy direct children of an item
    * @return {string} return path
    */
   getHierarchyChildren(parentId: string): string {
     return `${this._HIERARCHY_CHILDREN}/${parentId}`;
+  }
+
+  getHierarchyChildrenWithCounts(parentId: string): string {
+    return `${this._HIERARCHY_CHILDREN_WITH_COUNTS}/${encodeURIComponent(parentId)}`;
+  }
+
+  getHierarchySearchFolders(): string {
+    return this._HIERARCHY_SEARCH_FOLDERS;
+  }
+
+  getHierarchyMove(itemId: string): string {
+    return `${this._HIERARCHY_MOVE}/${encodeURIComponent(itemId)}`;
+  }
+
+  getHierarchyInsertCandidates(parentId: string): string {
+    return `${this._HIERARCHY_INSERT_CANDIDATES}/${encodeURIComponent(parentId)}`;
+  }
+
+  getHierarchyDeleteFolder(itemId: string): string {
+    return `${this._HIERARCHY_DELETE_FOLDER}/${encodeURIComponent(itemId)}`;
   }
 
   /**
@@ -189,6 +227,11 @@ export class SinergiaClientPathService {
    * Provide path to hierarchy breadcrumb of an item
    * @return {string} return path
    */
+  /** Dettaglio di un item (cartella): id e collection viaggiano negli header. */
+  getFolderItem(): string {
+    return this._FOLDER_ITEM;
+  }
+
   getHierarchyBreadcrumb(itemId: string): string {
     return `${this._HIERARCHY_BREADCRUMB}/${itemId}`;
   }

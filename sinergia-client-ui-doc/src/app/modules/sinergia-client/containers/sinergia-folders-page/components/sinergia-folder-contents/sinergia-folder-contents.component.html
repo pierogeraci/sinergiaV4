@@ -1,0 +1,103 @@
+<div *ngIf="loading" class="fc-feedback" role="status">
+  <mat-spinner [diameter]="16"></mat-spinner>
+  {{ ckey('sinergia-client.folders.contents.reading') | translate }}
+</div>
+
+<div *ngIf="!loading && error" class="fc-feedback fc-feedback--error" role="alert">
+  {{ ckey('sinergia-client.folders.contents.error') | translate }}
+  <button type="button" class="fc-link" (click)="retry.emit()">{{ 'sinergia-client.folders.retry' | translate }}</button>
+</div>
+
+<ng-container *ngIf="!loading && !error && children">
+  <div *ngIf="truncated" class="fc-feedback fc-feedback--warning" role="status">
+    {{ ckey('sinergia-client.folders.contents.truncated') | translate }}
+  </div>
+
+  <!-- Sottocartelle -->
+  <section class="fc-card" aria-labelledby="fc-folders-title">
+    <div class="fc-card__head">
+      <h3 id="fc-folders-title" class="fc-eyebrow">
+        <mat-icon aria-hidden="true">folder</mat-icon>
+        {{ 'sinergia-client.folders.contents.subfolders' | translate }}
+        <span class="fc-cnt">{{ folders.length }}</span>
+      </h3>
+    </div>
+    <div *ngIf="folders.length === 0" class="fc-empty">{{ 'sinergia-client.folders.contents.no-subfolders' | translate }}</div>
+    <div *ngIf="folders.length" class="fc-tblwrap">
+      <table class="fc-table">
+        <thead>
+          <tr>
+            <th scope="col">{{ 'sinergia-client.folders.kind.sub' | translate }}</th>
+            <th scope="col" class="fc-num">{{ 'sinergia-client.folders.contents.subfolders' | translate }}</th>
+            <th scope="col" class="fc-num">{{ 'sinergia-client.folders.contents.documents' | translate }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let folder of folders; trackBy: trackNode">
+            <td>
+              <button type="button" class="fc-link fc-link--strong" (click)="openFolder.emit(folder)">
+                <mat-icon aria-hidden="true">folder</mat-icon>
+                <span>{{ folder.title }}</span>
+              </button>
+            </td>
+            <td class="fc-num">{{ count(folder.folderCount) ?? '—' }}</td>
+            <td class="fc-num">{{ count(folder.itemCount) ?? '—' }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Documenti, uno blocco per tipo -->
+  <section *ngIf="groups.length === 0" class="fc-card" aria-labelledby="fc-items-title">
+    <div class="fc-card__head">
+      <h3 id="fc-items-title" class="fc-eyebrow">
+        <mat-icon aria-hidden="true">description</mat-icon>
+        {{ 'sinergia-client.folders.contents.documents' | translate }}
+      </h3>
+    </div>
+    <div class="fc-empty">{{ ckey('sinergia-client.folders.contents.no-docs') | translate }}</div>
+  </section>
+
+  <section *ngFor="let group of groups; trackBy: trackGroup" class="fc-card"
+           [attr.aria-label]="'sinergia-client.folders.contents.group-aria' | translate:{label: group.label, n: group.items.length}">
+    <div class="fc-card__head">
+      <h3 class="fc-eyebrow">
+        <mat-icon aria-hidden="true">description</mat-icon>
+        {{ group.label }}
+        <span class="fc-cnt">{{ group.items.length }}</span>
+      </h3>
+    </div>
+    <div class="fc-tblwrap">
+      <table class="fc-table">
+        <thead>
+          <tr>
+            <th scope="col">{{ 'sinergia-client.folders.contents.title' | translate }}</th>
+            <th scope="col" class="fc-actions"><span class="visually-hidden">{{ 'sinergia-client.folders.contents.actions' | translate }}</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let item of group.items; trackBy: trackNode">
+            <td>
+              <button type="button" class="fc-link" (click)="openItem.emit(item)">
+                {{ item.title || ('sinergia-client.folders.untitled' | translate) }}
+              </button>
+            </td>
+            <td class="fc-actions">
+              <button type="button" class="fc-iconbtn" [title]="'sinergia-client.folders.contents.open' | translate"
+                      [attr.aria-label]="'sinergia-client.folders.contents.open-of' | translate:{title: item.title || ('sinergia-client.folders.untitled' | translate)}"
+                      (click)="openItem.emit(item)">
+                <mat-icon>visibility</mat-icon>
+              </button>
+              <button *ngIf="canRemove(item)" type="button" class="fc-iconbtn" [title]="'sinergia-client.folders.remove.title' | translate"
+                      [attr.aria-label]="'sinergia-client.folders.contents.remove-of' | translate:{title: item.title || ('sinergia-client.folders.untitled' | translate)}"
+                      (click)="removeItem.emit(item)">
+                <mat-icon>link_off</mat-icon>
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</ng-container>

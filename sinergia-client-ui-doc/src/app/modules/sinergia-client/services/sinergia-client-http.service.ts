@@ -1,5 +1,5 @@
 import {Injectable} from '@angular/core';
-import {HttpClient, HttpHeaders} from '@angular/common/http';
+import {HttpClient, HttpHeaders, HttpParams} from '@angular/common/http';
 
 // ext lib
 import {Observable, throwError} from 'rxjs';
@@ -10,6 +10,15 @@ import {SinergiaClientPathService} from './sinergia-client-path.service';
 import {SinergiaLocaleService} from '../../../services/sinergia-locale.service';
 import {SinergiaUtilitiesService} from '../../sinergia-common/services/sinergia-utilities.service';
 import {IResultResponse} from "../../../models";
+import {
+  IFolderChildrenResponse,
+  IFolderInsertCandidatesResponse,
+  IFolderItem,
+  IFolderMutationError,
+  IFolderMutationResponse,
+  IFolderRootsResponse,
+  IFolderSearchResponse
+} from '../containers/sinergia-folders-page/sinergia-folders.models';
 
 @Injectable()
 export class SinergiaClientHttpService {
@@ -350,6 +359,88 @@ export class SinergiaClientHttpService {
           return throwError(err.error);
         })
       );
+  }
+
+  /** Restituisce le radici di tutte le entità cartella visibili nel Client. */
+  getHierarchyRootsAll(pageSize = 50): Observable<IFolderRootsResponse> {
+    return this._http.get<IResultResponse>(this._zcPathSrv.getHierarchyRootsAll(), {
+      params: {pageSize}
+    }).pipe(
+      map(response => response.data as IFolderRootsResponse),
+      catchError(err => throwError(() => err.error ?? err))
+    );
+  }
+
+  /** Restituisce i figli diretti di una cartella e i conteggi per le sottocartelle. */
+  getHierarchyChildrenWithCounts(parentId: string, pageSize = 50): Observable<IFolderChildrenResponse> {
+    return this._http.get<IResultResponse>(this._zcPathSrv.getHierarchyChildrenWithCounts(parentId), {
+      params: {pageSize}
+    }).pipe(
+      map(response => response.data as IFolderChildrenResponse),
+      catchError(err => throwError(() => err.error ?? err))
+    );
+  }
+
+  /** Cerca cartelle e restituisce il percorso di ciascun risultato. */
+  searchHierarchyFolders(query: string): Observable<IFolderSearchResponse> {
+    return this._http.get<IResultResponse>(this._zcPathSrv.getHierarchySearchFolders(), {
+      params: {q: query}
+    }).pipe(
+      map(response => response.data as IFolderSearchResponse),
+      catchError(err => throwError(() => err.error ?? err))
+    );
+  }
+
+  /**
+   * Legge una cartella con i suoi dati e i permessi del profilo. Gli errori sono
+   * restituiti al chiamante senza messaggi a comparsa: la pagina li mostra al suo interno.
+   */
+  getFolderItem(itemId: string, collectionName: string): Observable<IFolderItem> {
+    const headers = new HttpHeaders({itemId, collectionName});
+    return this._http.get<IResultResponse>(this._zcPathSrv.getFolderItem(), {headers}).pipe(
+      map(response => response.data as IFolderItem),
+      catchError(err => throwError(() => err.error ?? err))
+    );
+  }
+
+  /**
+   * Sposta un item nella cartella indicata; parent assente significa radice.
+   * expectedParentId è la cartella in cui l'utente vede l'item (stringa vuota = radice):
+   * se nel frattempo è cambiata, il server rifiuta con 409. L'errore conserva lo status HTTP.
+   */
+  moveHierarchyItem(itemId: string, collectionName: string, newParentId?: string,
+                    expectedParentId?: string | null): Observable<IFolderMutationResponse> {
+    let params = new HttpParams();
+    if (newParentId) {
+      params = params.set('newParentId', newParentId);
+    }
+    if (expectedParentId !== undefined) {
+      params = params.set('expectedParentId', expectedParentId ?? '');
+    }
+    const headers = new HttpHeaders().set('collectionName', collectionName);
+    return this._http.post<IResultResponse>(this._zcPathSrv.getHierarchyMove(itemId), null, {headers, params}).pipe(
+      map(response => response.data as IFolderMutationResponse),
+      catchError(err => throwError((): IFolderMutationError => ({status: err?.status ?? 0, body: err?.error ?? null})))
+    );
+  }
+
+  /** Istanze esistenti inseribili nella cartella, per titolo o id esatto. */
+  searchHierarchyInsertCandidates(parentId: string, query: string): Observable<IFolderInsertCandidatesResponse> {
+    return this._http.get<IResultResponse>(this._zcPathSrv.getHierarchyInsertCandidates(parentId), {
+      params: {q: query}
+    }).pipe(
+      map(response => response.data as IFolderInsertCandidatesResponse),
+      catchError(err => throwError(() => err.error ?? err))
+    );
+  }
+
+  /** Cancella una cartella vuota autorizzata per il profilo corrente. L'errore conserva lo status HTTP. */
+  deleteEmptyHierarchyFolder(itemId: string, collectionName: string): Observable<IFolderMutationResponse> {
+    const headers = new HttpHeaders().set('collectionName', collectionName);
+    return this._http.delete<IResultResponse>(this._zcPathSrv.getHierarchyDeleteFolder(itemId), {headers}).pipe(
+      map(response => response.data as IFolderMutationResponse),
+      catchError(err => throwError((): IFolderMutationError => ({status: err?.status ?? 0, body: err?.error ?? null})))
+    );
   }
 
   /**

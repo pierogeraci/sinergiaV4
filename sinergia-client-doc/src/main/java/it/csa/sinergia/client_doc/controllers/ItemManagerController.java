@@ -8,6 +8,7 @@ import it.csa.sinergia.client_doc.services.ItemService;
 import it.csa.sinergia.client_doc.utils.ConstantsDoc;
 import it.csa.sinergia.client_doc.utils.ConstantsParameters;
 import it.csa.sinergia.client_doc.utils.Utils;
+import it.csa.sinergia.utils.exceptions.BadRequestException;
 import it.csa.sinergia.utils.exceptions.NotFoundException;
 import it.csa.sinergia.utils.model.FileDTO;
 import it.csa.sinergia.utils.utils.Multilingual;
@@ -108,15 +109,112 @@ public class ItemManagerController {
     /**
      * Cartelle di primo livello di tutte le entità cartella visibili nel Client del profilo.
      *
-     * @return ResponseEntity
+     * @param pageSize dimensione di ogni pagina letta dal core (1-200)
+     * @return ResponseEntity con roots, truncated e truncatedEntities
      */
     @TrackTime
     @GetMapping(value = "/hierarchy/rootsAll")
     @Operation(description = "Restituisce le cartelle di primo livello di tutte le entità cartella visibili nel Client")
     public ResponseEntity<ResultResponse> getHierarchyRootsAll(HttpServletRequest request,
-                                                                @RequestParam(defaultValue = "0") int pageNumber,
                                                                 @RequestParam(defaultValue = "50") int pageSize) {
-        return new ResponseEntity<>(new ResultResponse(null, service.getHierarchyRootsAll(pageNumber, pageSize)), HttpStatus.OK);
+        if (pageSize < 1 || pageSize > 200) {
+            throw new BadRequestException(null, null, null, "pageSize must be between 1 and 200");
+        }
+        return new ResponseEntity<>(new ResultResponse(null, service.getHierarchyRootsAll(pageSize)), HttpStatus.OK);
+    }
+
+    /**
+     * Figli diretti di una cartella con i conteggi dei figli diretti per ogni sottocartella.
+     *
+     * @param parentId id della cartella
+     * @param pageSize dimensione di ogni pagina letta dal core (1-200)
+     * @return ResponseEntity con children e truncated
+     */
+    @TrackTime
+    @GetMapping(value = "/hierarchy/childrenWithCounts/{parentId}")
+    @Operation(description = "Restituisce i figli diretti di una cartella con i conteggi (totale, sottocartelle, elementi) delle sottocartelle")
+    public ResponseEntity<ResultResponse> getHierarchyChildrenWithCounts(HttpServletRequest request, @PathVariable String parentId,
+                                                                          @RequestParam(defaultValue = "50") int pageSize) {
+        if (!parentId.matches("[0-9a-fA-F]{24}")) {
+            throw new BadRequestException(null, null, null, "parentId is not a valid id");
+        }
+        if (pageSize < 1 || pageSize > 200) {
+            throw new BadRequestException(null, null, null, "pageSize must be between 1 and 200");
+        }
+        return new ResponseEntity<>(new ResultResponse(null, service.getHierarchyChildrenWithCounts(parentId, pageSize)), HttpStatus.OK);
+    }
+
+    /**
+     * Cerca le cartelle per titolo e ne restituisce il percorso dalla radice.
+     *
+     * @param q testo da cercare (2-100 caratteri)
+     * @return ResponseEntity con results e truncated
+     */
+    @TrackTime
+    @GetMapping(value = "/hierarchy/searchFolders")
+    @Operation(description = "Cerca per titolo le cartelle raggiungibili nell'albero e restituisce il percorso di ciascuna")
+    public ResponseEntity<ResultResponse> searchHierarchyFolders(HttpServletRequest request, @RequestParam(required = false) String q) {
+        String query = q == null ? "" : q.trim();
+        if (query.length() < 2 || query.length() > 100) {
+            throw new BadRequestException(null, null, null, "q must be between 2 and 100 characters");
+        }
+        return new ResponseEntity<>(new ResultResponse(null, service.searchHierarchyFolders(query)), HttpStatus.OK);
+    }
+
+    /**
+     * Sposta un item sotto una cartella o, senza newParentId, alla radice.
+     *
+     * @param itemId         id dell'item
+     * @param newParentId      id della nuova cartella; assente = radice
+     * @param expectedParentId cartella in cui l'utente vede l'item (vuoto = radice); se presente e
+     *                         l'item nel frattempo è stato spostato, lo spostamento è rifiutato
+     * @param collectionName   collection dell'item
+     * @return ResponseEntity
+     */
+    @TrackTime
+    @PostMapping(value = "/hierarchy/move/{itemId}")
+    @Operation(description = "Sposta un item sotto una cartella, o alla radice se newParentId è assente; lo toglie dalla cartella precedente")
+    public ResponseEntity<ResultResponse> moveHierarchyItem(HttpServletRequest request, @PathVariable String itemId,
+                                                             @RequestParam(required = false) String newParentId,
+                                                             @RequestParam(required = false) String expectedParentId,
+                                                             @RequestHeader() String collectionName) {
+        String parent = newParentId == null || newParentId.isBlank() ? null : newParentId;
+        return new ResponseEntity<>(new ResultResponse(null,
+                service.moveHierarchyItem(itemId, parent, expectedParentId, collectionName)), HttpStatus.OK);
+    }
+
+    /**
+     * Istanze esistenti inseribili in una cartella.
+     *
+     * @param parentId id della cartella
+     * @param q        titolo (2-100 caratteri) o id esatto dell'istanza
+     * @return ResponseEntity con results e truncated
+     */
+    @TrackTime
+    @GetMapping(value = "/hierarchy/insertCandidates/{parentId}")
+    @Operation(description = "Cerca le istanze esistenti dei tipi ammessi e aggiungibili nella cartella, escluse quelle già presenti")
+    public ResponseEntity<ResultResponse> searchHierarchyInsertCandidates(HttpServletRequest request, @PathVariable String parentId,
+                                                                           @RequestParam(required = false) String q) {
+        String query = q == null ? "" : q.trim();
+        if (query.length() < 2 || query.length() > 100) {
+            throw new BadRequestException(null, null, null, "q must be between 2 and 100 characters");
+        }
+        return new ResponseEntity<>(new ResultResponse(null, service.searchHierarchyInsertCandidates(parentId, query)), HttpStatus.OK);
+    }
+
+    /**
+     * Cancella una cartella vuota.
+     *
+     * @param itemId         id della cartella
+     * @param collectionName collection della cartella
+     * @return ResponseEntity
+     */
+    @TrackTime
+    @DeleteMapping(value = "/hierarchy/folder/{itemId}")
+    @Operation(description = "Cancella una cartella vuota eseguendo la sua azione Elimina, se consentita al profilo")
+    public ResponseEntity<ResultResponse> deleteEmptyHierarchyFolder(HttpServletRequest request, @PathVariable String itemId,
+                                                                      @RequestHeader() String collectionName) {
+        return new ResponseEntity<>(new ResultResponse(null, service.deleteEmptyHierarchyFolder(itemId, collectionName)), HttpStatus.OK);
     }
 
     /**

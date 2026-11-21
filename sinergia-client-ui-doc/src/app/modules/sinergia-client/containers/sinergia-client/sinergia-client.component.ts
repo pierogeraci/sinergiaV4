@@ -28,7 +28,7 @@ import {ISubscriptionCollection, ITab, IUserState, IEntitysFilters, IApp, IEntit
 import {COUNT_TIMER, DEFAULT_TAB, NAME_ENTITY_SEARCH_RESULT} from '../../config/config';
 import {IBreadcrumb, SinergiaBreadcrumbService} from '../../services/sinergia-breadcrumb.service';
 import {ZW_NOTIFICATIONS_DIALOG_CONFIG, ZW_PROFILE_DIALOG_CONFIG, ZW_SEARCH_INPUT_DIALOG_CONFIG} from '../../config/config';
-import {HOME_PATH, ITEM_PATH, ROOT_PATH, SEARCH_PAGE_PATH, SETTINGS_GENERAL_PATH} from '../../../../config/config';
+import {FOLDERS_PATH, HOME_PATH, ITEM_PATH, ROOT_PATH, SEARCH_PAGE_PATH, SETTINGS_GENERAL_PATH} from '../../../../config/config';
 import {ConfiguredLogo} from '../../../../config/logo';
 import {ENV} from '../../../../../environment/environment.token';
 
@@ -785,6 +785,12 @@ export class SinergiaClientComponent implements OnInit, OnDestroy {
     this._sinergiaSrv.executeNavigate(SEARCH_PAGE_PATH);
   }
 
+  /** Apre la nuova pagina Cartelle. */
+  doGotoFolders(): void {
+    this._zStoreSrv.bufferCurrentState();
+    this._sinergiaSrv.executeNavigate(FOLDERS_PATH);
+  }
+
   /** Torna all'elenco dei risultati dell'ultima ricerca, con filtri, ordinamento e paginazione conservati. */
   private doGotoResults(): void {
     const widgets = this._zStoreSrv.getClientConfig('widgets');
@@ -800,6 +806,8 @@ export class SinergiaClientComponent implements OnInit, OnDestroy {
       this.doGotoSearch();
     } else if (crumb.kind === 'results') {
       this.doGotoResults();
+    } else if (crumb.kind === 'folders') {
+      this.doGotoFolders();
     }
   }
 
@@ -820,6 +828,10 @@ export class SinergiaClientComponent implements OnInit, OnDestroy {
 
   isSearchPageRoute(): boolean {
     return /^\/search(\/|$|\?)/.test(this._router.url);
+  }
+
+  isFoldersNavigationActive(): boolean {
+    return /^\/folders(\/|$|\?)/.test(this._router.url);
   }
 
   isItemPageRoute(): boolean {

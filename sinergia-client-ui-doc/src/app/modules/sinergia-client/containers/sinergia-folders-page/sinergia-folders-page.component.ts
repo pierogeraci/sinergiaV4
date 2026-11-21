@@ -1,0 +1,598 @@
+import {AfterViewInit, Component, ElementRef, OnDestroy, OnInit, QueryList, ViewChild, ViewChildren} from '@angular/core';
+import {MatDialog} from '@angular/material/dialog';
+import {forkJoin, Observable, of, Subject} from 'rxjs';
+import {catchError, map, shareReplay, switchMap, takeUntil, tap} from 'rxjs/operators';
+
+// services
+import {SinergiaClientHttpService} from '../../services';
+import {SinergiaStoreService} from '../../../../services/sinergia-store.service';
+import {SinergiaLocaleService} from '../../../../services/sinergia-locale.service';
+import {SinergiaService} from '../../../../services/sinergia.service';
+
+// const
+import {ITEM_PATH} from '../../../../config/config';
+
+// components
+import {SinergiaFoldersTreeComponent} from './components/sinergia-folders-tree/sinergia-folders-tree.component';
+import {
+  IFolderInsertDialogData,
+  IFolderInsertDialogResult,
+  SinergiaFolderInsertDialogComponent
+} from './components/sinergia-folder-insert-dialog/sinergia-folder-insert-dialog.component';
+import {
+  IFolderRemoveDialogData,
+  SinergiaFolderRemoveDialogComponent
+} from './components/sinergia-folder-remove-dialog/sinergia-folder-remove-dialog.component';
+import {
+  IFolderDeleteDialogData,
+  SinergiaFolderDeleteDialogComponent
+} from './components/sinergia-folder-delete-dialog/sinergia-folder-delete-dialog.component';
+
+// models
+import {IEntity} from '../../../../models';
+import {ISavedFoldersPage} from '../../../../models';
+import {IFolderEntityConfig, IFolderItem, IFolderNode, IFolderPathNode} from './sinergia-folders.models';
+
+/** Tipo di cartella che il profilo può creare alla radice. */
+export interface IFolderCreateOption {
+  entityName: string;
+  label: string;
+}
+
+/** Tipo creabile dentro la cartella selezionata, come restituito dal server. */
+export interface IFolderChildCreateOption {
+  entityName: string;
+  labelIT: string;
+  labelEN: string;
+  sinergiaFolder: boolean;
+}
+
+export type FolderTab = 'detail' | 'documents' | 'history';
+
+export interface IFolderTabDef {
+  id: FolderTab;
+  label: string;
+}
+
+/**
+ * Pagina Cartelle: albero a sinistra e scheda della cartella selezionata a destra
+ * (intestazione e tab Dettaglio, Documenti e collegamenti, Storia).
+ * La scheda scelta resta la stessa quando si cambia cartella.
+ */
+@Component({
+  selector: 'sinergia-folders-page',
+  templateUrl: './sinergia-folders-page.component.html',
+  styleUrls: ['./sinergia-folders-page.component.scss']
+})
+export class SinergiaFoldersPageComponent implements OnInit, AfterViewInit, OnDestroy {
+
+  readonly tabs: IFolderTabDef[] = [
+    {id: 'detail', label: 'sinergia-client.folders.tab.detail'},
+    {id: 'documents', label: 'sinergia-client.folders.tab.documents'},
+    {id: 'history', label: 'sinergia-client.folders.tab.history'}
+  ];
+
+  selected: IFolderNode | null = null;
+  activeTab: FolderTab = 'documents';
+
+  /** Percorso dalla radice alla cartella selezionata; null finché non è letto o se non è disponibile. */
+  path: IFolderPathNode[] | null = null;
+  pathLoading = false;
+  pathError = false;
+
+  /** Dati e permessi della cartella selezionata. */
+  item: IFolderItem | null = null;
+  itemLoading = false;
+  itemError = false;
+  /** Configurazione dell'entità della cartella; null se non disponibile. */
+  entityConfig: IFolderEntityConfig | null = null;
+
+  /** Figli diretti della cartella selezionata; null finché non sono letti. */
+  children: IFolderNode[] | null = null;
+  childrenLoading = false;
+  childrenError = false;
+  childrenTruncated = false;
+  /** Etichette dei tipi dei documenti contenuti. */
+  typeLabels: Record<string, string> = {};
+  /** Conteggio storia: null quando non è ancora noto o il server ha dato errore. */
+  historyCount: number | null = null;
+
+  /** Tipi di cartella creabili alla radice; vuoto finché le configurazioni non sono lette. */
+  createOptions: IFolderCreateOption[] = [];
+  createMenuOpen = false;
+
+  /** Tipi creabili nella cartella selezionata; null finché non sono letti o dopo un errore. */
+  childOptions: IFolderChildCreateOption[] | null = null;
+  childOptionsLoading = false;
+  childOptionsError = false;
+  /** Menu aperto fra quelli di sottocartella e documento. */
+  childMenu: 'folder' | 'document' | null = null;
+  private childOptions$ = new Subject<IFolderNode>();
+
+  /** La cartella aperta in precedenza non è più disponibile. */
+  restoreFailed = false;
+
+  @ViewChild(SinergiaFoldersTreeComponent) private tree: SinergiaFoldersTreeComponent;
+
+  private children$ = new Subject<IFolderNode>();
+
+  /** Configurazioni già lette, per non rileggerle a ogni selezione. */
+  private configCache = new Map<string, Observable<IFolderEntityConfig | null>>();
+
+  @ViewChildren('tabButton') private tabButtons: QueryList<ElementRef<HTMLButtonElement>>;
+
+  private select$ = new Subject<IFolderNode>();
+  private destroy$ = new Subject<void>();
+
+  constructor(private _zClientHttpSrv: SinergiaClientHttpService,
+              private _zStoreSrv: SinergiaStoreService,
+              private _zLocaleSrv: SinergiaLocaleService,
+              private _sinergiaSrv: SinergiaService,
+              private _dialog: MatDialog) {
+  }
+
+  ngOnInit(): void {
+    this.loadCreateOptions();
+    // switchMap: le opzioni di una cartella non più selezionata vengono scartate
+    this.childOptions$
+      .pipe(
+        tap(() => {
+          this.childOptions = null;
+          this.childOptionsError = false;
+          this.childOptionsLoading = true;
+          this.childMenu = null;
+        }),
+        switchMap(node => this._zClientHttpSrv.getHierarchyCreationOptions(node.id).pipe(
+          catchError(() => of('error' as const))
+        )),
+        takeUntil(this.destroy$)
+      )
+      .subscribe(options => {
+        this.childOptionsLoading = false;
+        if (options === 'error' || !Array.isArray(options)) {
+          this.childOptionsError = true;
+          return;
+        }
+        this.childOptions = (options as IFolderChildCreateOption[]).filter(option => !!option?.entityName);
+      });
+    this.children$
+      .pipe(
+        tap(() => {
+          this.children = null;
+          this.childrenError = false;
+          this.childrenTruncated = false;
+          this.childrenLoading = true;
+        }),
+        switchMap(node => this._zClientHttpSrv.getHierarchyChildrenWithCounts(node.id).pipe(
+          switchMap(response => {
+            const children = response?.children || [];
+            return this.loadTypeLabels(children).pipe(map(labels => ({response, children, labels})));
+          }),
+          catchError(() => of(null))
+        )),
+        takeUntil(this.destroy$)
+      )
+      .subscribe(result => {
+        this.childrenLoading = false;
+        if (!result) {
+          this.childrenError = true;
+          return;
+        }
+        this.typeLabels = result.labels;
+        this.children = result.children;
+        this.childrenTruncated = !!result.response?.truncated;
+      });
+
+    // switchMap: la risposta di una cartella non più selezionata viene scartata
+    this.select$
+      .pipe(
+        tap(() => {
+          this.path = null;
+          this.pathError = false;
+          this.pathLoading = true;
+        }),
+        switchMap(node => this._zClientHttpSrv.getHierarchyBreadcrumb(node.id).pipe(
+          catchError(() => of('error' as const))
+        )),
+        takeUntil(this.destroy$)
+      )
+      .subscribe(response => {
+        this.pathLoading = false;
+        if (response === 'error' || !Array.isArray(response) || response.length === 0) {
+          this.pathError = true;
+          return;
+        }
+        this.path = response as IFolderPathNode[];
+      });
+
+    this.select$
+      .pipe(
+        tap(() => {
+          this.item = null;
+          this.entityConfig = null;
+          this.itemError = false;
+          this.itemLoading = true;
+        }),
+        switchMap(node => forkJoin({
+          item: this._zClientHttpSrv.getFolderItem(node.id, node.entityName).pipe(
+            catchError(() => of(null))
+          ),
+          config: this.loadEntityConfig(node.entityName)
+        })),
+        takeUntil(this.destroy$)
+      )
+      .subscribe(({item, config}) => {
+        this.itemLoading = false;
+        this.item = item;
+        this.itemError = !item;
+        this.entityConfig = config;
+      });
+  }
+
+  /** Al ritorno da un documento si riapre la cartella che era selezionata, con la stessa scheda. */
+  ngAfterViewInit(): void {
+    const saved = this._zStoreSrv.getCurrentStateProperty('foldersPage') as ISavedFoldersPage | null;
+    if (!saved?.folderId || !this.tree) {
+      return;
+    }
+    this.activeTab = this.tabs.some(tab => tab.id === saved.tab) ? saved.tab : this.activeTab;
+    this._zClientHttpSrv.getHierarchyBreadcrumb(saved.folderId).pipe(
+      catchError(() => of('error' as const)),
+      takeUntil(this.destroy$)
+    ).subscribe(path => {
+      if (path === 'error' || !Array.isArray(path) || path.length === 0 ||
+        path[path.length - 1]?.id !== saved.folderId) {
+        // cartella cancellata, spostata fuori portata o non più visibile: nessuna selezione inventata
+        this.restoreFailed = true;
+        this._zStoreSrv.setCurrentStateProperty('foldersPage', null);
+        return;
+      }
+      void this.tree.restoreSelection({
+        id: saved.folderId,
+        entityName: saved.entityName,
+        title: saved.title,
+        sinergiaFolder: true,
+        path: path as IFolderPathNode[]
+      });
+    });
+  }
+
+  private saveSelection(): void {
+    if (this.selected) {
+      this._zStoreSrv.setCurrentStateProperty('foldersPage', {
+        folderId: this.selected.id,
+        entityName: this.selected.entityName,
+        title: this.selected.title,
+        tab: this.activeTab
+      });
+    }
+  }
+
+  /**
+   * Entità cartella del catalogo Client con creazione abilitata dalla configurazione.
+   * Se la configurazione non è leggibile l'entità resta fuori: nessuna creazione non verificata.
+   */
+  private loadCreateOptions(): void {
+    const entities = ((this._zStoreSrv.getClientInitConfig('entities') || []) as IEntity[])
+      .filter(entity => !!entity?.key && entity.sinergiaFolder === true);
+    if (entities.length === 0) {
+      return;
+    }
+    forkJoin(entities.map(entity => this.loadEntityConfig(entity.key))).pipe(
+      takeUntil(this.destroy$)
+    ).subscribe(configs => {
+      this.createOptions = entities
+        .map((entity, index) => ({entity, config: configs[index]}))
+        .filter(({config}) => config?.creatable === '1')
+        .map(({entity, config}) => ({
+          entityName: entity.key,
+          label: this.pickLabel(config?.labelMultilingual) || this.pickLabel(entity.labelMultilingual) || entity.key
+        }))
+        .sort((a, b) => a.label.localeCompare(b.label, 'it'));
+    });
+  }
+
+  /** Un solo tipo: si apre subito il modulo; più tipi: si sceglie dal menu. */
+  onNewFolder(): void {
+    if (this.createOptions.length === 1) {
+      this.createRootFolder(this.createOptions[0]);
+    } else if (this.createOptions.length > 1) {
+      this.createMenuOpen = !this.createMenuOpen;
+    }
+  }
+
+  closeCreateMenu(): void {
+    this.createMenuOpen = false;
+  }
+
+  /** Apre il modulo di una nuova cartella senza padre, con lo stesso flusso della creazione dalle liste. */
+  createRootFolder(option: IFolderCreateOption): void {
+    this.createMenuOpen = false;
+    this._zStoreSrv.bufferCurrentState();
+    this._zStoreSrv.setItemState('id', 'create_new');
+    this._zStoreSrv.setItemState('entityName', option.entityName);
+    // senza padre: si azzera anche un'eventuale cartella rimasta da una creazione precedente
+    this._zStoreSrv.setItemStateParentItem('sinergiaParentId', null);
+    this._sinergiaSrv.executeNavigate(ITEM_PATH);
+  }
+
+  /** Tipi creabili nella cartella selezionata, per sottocartelle o documenti. */
+  optionsOf(kind: 'folder' | 'document'): IFolderChildCreateOption[] {
+    return (this.childOptions || []).filter(option => (option.sinergiaFolder === true) === (kind === 'folder'));
+  }
+
+  optionLabel(option: IFolderChildCreateOption): string {
+    const english = this._zLocaleSrv.getCurrentLanguage() === 'en';
+    return (english ? option.labelEN : option.labelIT) || option.labelIT || option.labelEN || option.entityName;
+  }
+
+  /** Un solo tipo: si apre subito il modulo; più tipi: si sceglie dal menu. */
+  onCreateChild(kind: 'folder' | 'document'): void {
+    const options = this.optionsOf(kind);
+    if (options.length === 1) {
+      this.createChild(options[0]);
+    } else if (options.length > 1) {
+      this.childMenu = this.childMenu === kind ? null : kind;
+    }
+  }
+
+  /**
+   * Apre il modulo di nuovo elemento con la cartella selezionata come padre proposto.
+   * Il server ricontrolla contenuto e permessi al salvataggio.
+   */
+  createChild(option: IFolderChildCreateOption): void {
+    if (!this.selected) {
+      return;
+    }
+    this.childMenu = null;
+    this._zStoreSrv.bufferCurrentState();
+    this._zStoreSrv.setItemState('id', 'create_new');
+    this._zStoreSrv.setItemState('entityName', option.entityName);
+    this._zStoreSrv.setItemStateParentItem('sinergiaParentId', this.selected.id);
+    this._sinergiaSrv.executeNavigate(ITEM_PATH);
+  }
+
+  /** Tipi che il profilo può togliere dalla cartella selezionata; null finché la cartella non è letta. */
+  removableTypes(): string[] | null {
+    const removable = this.item?.permissions?.removable;
+    return Array.isArray(removable) ? removable : null;
+  }
+
+  /** Inserisce un documento esistente; se era in un'altra cartella viene spostato (lo dice la finestra). */
+  openInsert(): void {
+    const folder = this.selected;
+    const types = this.optionsOf('document');
+    if (!folder || types.length === 0) {
+      return;
+    }
+    const data: IFolderInsertDialogData = {
+      folder,
+      typeLabels: Object.fromEntries(types.map(option => [option.entityName, this.optionLabel(option)]))
+    };
+    this._dialog.open<SinergiaFolderInsertDialogComponent, IFolderInsertDialogData, IFolderInsertDialogResult>(
+      SinergiaFolderInsertDialogComponent, {data, disableClose: true, autoFocus: 'first-tabbable', maxWidth: '92vw'})
+      .afterClosed()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(result => {
+        if (!result) {
+          return;
+        }
+        if (result.previousParentId) {
+          this.tree?.adjustItemCount(result.previousParentId, -1);
+        }
+        this.afterContentChange(folder, +1);
+      });
+  }
+
+  /** Toglie il documento dalla cartella, dopo conferma: non viene cancellato. */
+  removeFromFolder(item: IFolderNode): void {
+    const folder = this.selected;
+    if (!folder) {
+      return;
+    }
+    const data: IFolderRemoveDialogData = {folder, item, typeLabel: this.typeLabels[item.entityName] || item.entityName};
+    this._dialog.open<SinergiaFolderRemoveDialogComponent, IFolderRemoveDialogData, boolean>(
+      SinergiaFolderRemoveDialogComponent, {data, disableClose: true, maxWidth: '92vw'})
+      .afterClosed()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(done => {
+        if (done) {
+          this.afterContentChange(folder, -1);
+        }
+      });
+  }
+
+  /**
+   * «Cancella cartella» solo se la cartella è letta come vuota (elenco completo, senza errori)
+   * e il profilo ha un'azione Elimina; il server ricontrolla vuoto e permessi.
+   */
+  canDeleteFolder(): boolean {
+    const hasDelete = !!this.item?.actions?.some(action => String(action?.actionType).toUpperCase() === 'ELIMINA');
+    return hasDelete && !!this.children && this.children.length === 0
+      && !this.childrenLoading && !this.childrenError && !this.childrenTruncated;
+  }
+
+  deleteFolder(): void {
+    const folder = this.selected;
+    if (!folder || !this.canDeleteFolder()) {
+      return;
+    }
+    const data: IFolderDeleteDialogData = {folder, pathText: this.path && this.path.length > 1 ? this.pathText() : ''};
+    this._dialog.open<SinergiaFolderDeleteDialogComponent, IFolderDeleteDialogData, boolean>(
+      SinergiaFolderDeleteDialogComponent, {data, disableClose: true, maxWidth: '92vw'})
+      .afterClosed()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(done => {
+        if (!done) {
+          return;
+        }
+        const parent = this.tree?.removeFolder(folder.id) ?? null;
+        this._zStoreSrv.setCurrentStateProperty('foldersPage', null);
+        if (parent) {
+          this.onFolderSelected(parent);
+        } else {
+          this.selected = null;
+          this.path = null;
+          this.item = null;
+          this.children = null;
+        }
+        this.deletedTitle = folder.title;
+      });
+  }
+
+  /** Titolo dell'ultima cartella cancellata, per il messaggio di conferma. */
+  deletedTitle: string | null = null;
+
+  /** Conteggi aggiornati e contenuto riletto, se la cartella è ancora quella selezionata. */
+  private afterContentChange(folder: IFolderNode, delta: number): void {
+    this.tree?.adjustItemCount(folder.id, delta);
+    if (this.selected?.id === folder.id) {
+      this.historyCount = null;
+      this.children$.next(this.selected);
+    }
+  }
+
+  retryChildOptions(): void {
+    if (this.selected) {
+      this.childOptions$.next(this.selected);
+    }
+  }
+
+  /** Configurazione dell'entità; un errore non resta in cache, così si riprova alla selezione successiva. */
+  private loadEntityConfig(entityName: string): Observable<IFolderEntityConfig | null> {
+    let cached = this.configCache.get(entityName);
+    if (!cached) {
+      cached = this._zClientHttpSrv.getEntities(entityName).pipe(
+        map((configs: IFolderEntityConfig[]) => (configs || []).find(config => config?.name === entityName) || null),
+        catchError(() => {
+          this.configCache.delete(entityName);
+          return of(null);
+        }),
+        shareReplay(1)
+      );
+      this.configCache.set(entityName, cached);
+    }
+    return cached;
+  }
+
+  /** Valore di una proprietà di creazione/modifica della cartella letta. */
+  audit(name: string): unknown {
+    return this.item?.data?.[name] ?? null;
+  }
+
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
+  }
+
+  onFolderSelected(node: IFolderNode): void {
+    this.selected = node;
+    this.restoreFailed = false;
+    this.deletedTitle = null;
+    this.saveSelection();
+    this.historyCount = null;
+    this.childOptions$.next(node);
+    this.select$.next(node);
+    this.children$.next(node);
+  }
+
+  /** Conteggio esatto dei figli diretti, non dei soli documenti. */
+  directChildrenCount(): number | null {
+    if (typeof this.selected?.childCount === 'number') {
+      return this.selected.childCount;
+    }
+    if (this.children && !this.childrenLoading && !this.childrenError && !this.childrenTruncated) {
+      return this.children.length;
+    }
+    return null;
+  }
+
+  reloadChildren(): void {
+    if (this.selected) {
+      this.children$.next(this.selected);
+    }
+  }
+
+  /** Sottocartella scelta dall'elenco: la si seleziona anche nell'albero. */
+  async openSubfolder(child: IFolderNode): Promise<void> {
+    const parentId = this.selected?.id;
+    const revealed = parentId && this.tree ? await this.tree.revealChild(parentId, child.id) : false;
+    if (!revealed) {
+      this.onFolderSelected(child);
+    }
+  }
+
+  /** Apre la scheda del documento, come dalle altre liste del Client. */
+  openItem(item: IFolderNode): void {
+    this._zStoreSrv.bufferCurrentState();
+    this._zStoreSrv.setItemState('id', item.id);
+    this._zStoreSrv.setItemState('entityName', item.entityName);
+    this._sinergiaSrv.executeNavigate(ITEM_PATH);
+  }
+
+  /** Etichette dei tipi dei documenti: catalogo Client, poi configurazione dell'entità, poi nome tecnico. */
+  private loadTypeLabels(children: IFolderNode[]): Observable<Record<string, string>> {
+    const names = [...new Set(children.filter(child => child?.sinergiaFolder !== true).map(child => child.entityName))];
+    if (names.length === 0) {
+      return of({});
+    }
+    return forkJoin(names.map(name => {
+      const fromCatalog = this.catalogLabel(name);
+      return fromCatalog ? of(fromCatalog) :
+        this.loadEntityConfig(name).pipe(map(config => this.pickLabel(config?.labelMultilingual) || name));
+    })).pipe(map(labels => Object.fromEntries(names.map((name, index) => [name, labels[index]]))));
+  }
+
+  private catalogLabel(name: string): string {
+    const entities = (this._zStoreSrv.getClientInitConfig('entities') || []) as IEntity[];
+    return this.pickLabel(entities.find(entity => entity.key === name)?.labelMultilingual);
+  }
+
+  private pickLabel(labels: {it?: string; en?: string} | null | undefined): string {
+    const language = this._zLocaleSrv.getCurrentLanguage();
+    return (language === 'en' ? labels?.en : labels?.it) || labels?.it || labels?.en || '';
+  }
+
+  /** Cartella radice (primo livello) o sottocartella; ignoto finché il percorso non è letto. */
+  isRoot(): boolean | null {
+    return this.path ? this.path.length === 1 : null;
+  }
+
+  /** Percorso leggibile, titoli separati da ›. */
+  pathText(): string {
+    return (this.path || []).map(step => step.title).join(' › ');
+  }
+
+  /** Etichetta dell'entità della cartella, con il nome tecnico come ultima scelta. */
+  entityLabel(): string {
+    const name = this.selected?.entityName;
+    const entities = (this._zStoreSrv.getClientInitConfig('entities') || []) as IEntity[];
+    // il catalogo copre le entità visibili nel Client; per le altre valgono l'item e la configurazione letti
+    const labels = entities.find(entity => entity.key === name)?.labelMultilingual
+      || (this.item?.data?.entityLabelMultilingual as {it?: string; en?: string} | undefined)
+      || this.entityConfig?.labelMultilingual;
+    const language = this._zLocaleSrv.getCurrentLanguage();
+    return (language === 'en' ? labels?.en : labels?.it) || labels?.it || labels?.en || name || '';
+  }
+
+  selectTab(tab: FolderTab): void {
+    this.activeTab = tab;
+    this.saveSelection();
+  }
+
+  /** Frecce, Home e Fine spostano la scheda attiva, come previsto per i tablist. */
+  onTabKeydown(event: KeyboardEvent, index: number): void {
+    const last = this.tabs.length - 1;
+    let next: number;
+    switch (event.key) {
+      case 'ArrowRight': next = index === last ? 0 : index + 1; break;
+      case 'ArrowLeft': next = index === 0 ? last : index - 1; break;
+      case 'Home': next = 0; break;
+      case 'End': next = last; break;
+      default: return;
+    }
+    event.preventDefault();
+    this.selectTab(this.tabs[next].id);
+    this.tabButtons.get(next)?.nativeElement.focus();
+  }
+}

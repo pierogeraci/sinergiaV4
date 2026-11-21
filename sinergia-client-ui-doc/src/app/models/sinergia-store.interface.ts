@@ -92,6 +92,15 @@ export interface IState {
   app: IApp;                            // selected app
   returnUuidStateFromSettings?: string; // uuid to restore from settings
   searchPageResults?: ISearchPageResultsState | null;
+  foldersPage?: ISavedFoldersPage | null;
+}
+
+/** Cartella e scheda aperte nella pagina Cartelle, per ritrovarle al ritorno da un documento. */
+export interface ISavedFoldersPage {
+  folderId: string;
+  entityName: string;
+  title: string;
+  tab: 'detail' | 'documents' | 'history';
 }
 
 /** Saved UI state for the dedicated document-search results page. */
@@ -259,6 +268,7 @@ export class CurrentState implements IState {
   app: IApp;
   returnUuidStateFromSettings: string;
   searchPageResults: ISearchPageResultsState | null;
+  foldersPage: ISavedFoldersPage | null;
 
   constructor() {
     this.entityName = undefined;
@@ -269,6 +279,7 @@ export class CurrentState implements IState {
     this.app = undefined;
     this.returnUuidStateFromSettings = undefined;
     this.searchPageResults = null;
+    this.foldersPage = null;
   }
 }
 

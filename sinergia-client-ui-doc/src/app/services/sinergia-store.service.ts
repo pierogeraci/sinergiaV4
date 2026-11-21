@@ -22,6 +22,7 @@ import {
   IEntityData,
   IApp,
   ISearchPageResultsState,
+  ISavedFoldersPage,
 } from '../models';
 
 // ext lib
@@ -38,7 +39,7 @@ export type authKeys = 'access_token' | 'refresh_token' | 'user' | 'profiles' | 
 export type clientConfigKeys = 'locale' | 'logo' | 'research' | 'initConfig' | 'app' | 'entities' | 'widgets';
 export type clientConfigInitKeys = 'apps' | 'entities' | 'searchableEntities';
 export type clientStateKeys = 'current' | 'queue' | 'stateBuffer' | 'entitysStateBuffer';
-export type currentStateKeys = 'entityName' | 'activePath' | 'entitysState' | 'itemState' | 'assetState' | 'app' | 'returnUuidStateFromSettings' | 'searchPageResults';
+export type currentStateKeys = 'entityName' | 'activePath' | 'entitysState' | 'itemState' | 'assetState' | 'app' | 'returnUuidStateFromSettings' | 'searchPageResults' | 'foldersPage';
 export type itemStateKeys = 'id' | 'entityName' | 'lookupEntityName' | 'lookupPropertyName' | 'formPermissions' | 'formActions' | 'itemStore' | 'structureErrors' | 'parentItem';
 export type itemStoreKeys = 'current' | 'original';
 export type itemParent = 'entityName' | 'property' | 'multeplicity' | 'jcrUUIDOrigin' | 'textOrigin' | 'sinergiaParentId';
@@ -355,7 +356,7 @@ export class SinergiaStoreService {
    * @param {string | IEntitysState | IAssetState | IApp} data
    */
   setCurrentStateProperty(key: currentStateKeys,
-                          data: string | IEntitysState | IAssetState | IApp | ISearchPageResultsState | null): void {
+                          data: string | IEntitysState | IAssetState | IApp | ISearchPageResultsState | ISavedFoldersPage | null): void {
     if (!!key) {
       const current = this.getClientState('current');
       if (!current) {
@@ -374,7 +375,7 @@ export class SinergiaStoreService {
    * @param {currentStateKeys} key (entityName, activePath, entitysState,itemState, assetState)
    * @returns {string | IEntitysState |IApp} Current state property value
    */
-  getCurrentStateProperty(key: currentStateKeys): string | IEntitysState | IAssetState | IApp | ISearchPageResultsState | null {
+  getCurrentStateProperty(key: currentStateKeys): string | IEntitysState | IAssetState | IApp | ISearchPageResultsState | ISavedFoldersPage | null {
     if (!!key) {
       return this.getStoreData(['clientState', 'current', key]);
     }
@@ -713,6 +714,8 @@ export class SinergiaStoreService {
       newCurrentState.returnUuidStateFromSettings = current.returnUuidStateFromSettings;
       // la ricerca dedicata deve rimanere attiva tornando dai dettagli ai risultati
       newCurrentState.searchPageResults = current.searchPageResults;
+      // l'ultima cartella aperta resta disponibile per tornare alla pagina Cartelle
+      newCurrentState.foldersPage = current.foldersPage;
       // init del prop current viene effettuata nel metodo setCurrentStateProperty
       this.setClientState('current', newCurrentState, false);
     }

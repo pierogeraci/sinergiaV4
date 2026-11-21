@@ -6,14 +6,16 @@
 }
 
 .doc-route-container--workplace,
-.doc-route-container--search {
+.doc-route-container--search,
+.doc-route-container--folders {
   overflow-x: hidden !important;
   overflow-y: auto !important;
   -webkit-overflow-scrolling: touch;
 }
 
 .doc-route-container--workplace .doc-router-panel,
-.doc-route-container--search .doc-router-panel {
+.doc-route-container--search .doc-router-panel,
+.doc-route-container--folders .doc-router-panel {
   display: block;
   min-height: 100%;
   overflow: visible;

@@ -12,6 +12,7 @@ import {SinergiaAssetPreviewComponent} from './components/sinergia-widget-item/c
 import {SinergiaItemAllrelatedComponent} from './components/sinergia-widget-item/components/sinergia-item-allrelated/sinergia-item-allrelated.component';
 import {SinergiaSearchPageComponent} from './containers/sinergia-search-page/sinergia-search-page.component';
 import {SinergiaSearchResultsComponent} from './containers/sinergia-search-results/sinergia-search-results.component';
+import {SinergiaFoldersPageComponent} from './containers/sinergia-folders-page/sinergia-folders-page.component';
 import {SinergiaLookupAdvancedSearchComponent} from './containers/sinergia-lookup-advanced-search/sinergia-lookup-advanced-search.component';
 
 // widgets
@@ -25,6 +26,7 @@ import {
   ASSET_PREVIEW_PATH_ID,
   HOME_PATH_APP_ID,
   HOME_PATH_ID,
+  FOLDERS_PATH_ID,
   ITEM_PATH_ID,
   LOOKUP_ADVANCED_SEARCH_PATH_ID,
   LOOKUP_CREATE_NEW_PATH_ID,
@@ -42,6 +44,7 @@ const routes: Routes = [
       {path: HOME_PATH_ID,                    component: SinergiaWorkplaceComponent, runGuardsAndResolvers: 'always'},
       {path: HOME_PATH_APP_ID,                component: SinergiaWorkplaceComponent, runGuardsAndResolvers: 'always'},
       {path: SEARCH_PAGE_PATH_ID,             component: SinergiaSearchPageComponent, runGuardsAndResolvers: 'always'},
+      {path: FOLDERS_PATH_ID,                 component: SinergiaFoldersPageComponent, runGuardsAndResolvers: 'always'},
       {path: SEARCH_PATH_ID,                  component: SinergiaSearchResultsComponent, runGuardsAndResolvers: 'always'},
       {path: ASSET_PREVIEW_PATH_ID,           component: SinergiaAssetPreviewComponent, runGuardsAndResolvers: 'always'},
       {path: LOOKUP_ADVANCED_SEARCH_PATH_ID,  component: SinergiaLookupAdvancedSearchComponent, runGuardsAndResolvers: 'always'},
