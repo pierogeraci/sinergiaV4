@@ -358,8 +358,10 @@ public class ActionService implements ActionUseCase {
      */
     @Override
     public Object executeMultiAction(String actionName, List<String> itemIdList, String tenantId, String collectionName) {
-        List<Object> response = new ArrayList<>();
-        for (String itemId : itemIdList) {
+        List<Object> results = new ArrayList<>();
+        int requestedCount = itemIdList != null ? itemIdList.size() : 0;
+        int failedCount = 0;
+        for (String itemId : itemIdList != null ? itemIdList : Collections.<String>emptyList()) {
             try {
                 Optional<ItemDocument> document = mongoDbOutputPort.findById(new ObjectId(itemId), tenantId, collectionName, ItemDocument.class);
                 if (document.isEmpty()) {
@@ -367,12 +369,22 @@ public class ActionService implements ActionUseCase {
                 }
                 Item item = itemDocumentMapper.outputObj2DomainObj(document.get());
                 Object ruleResponse = executeSingleAction(actionName, item);
-                response.add(ruleResponse);
+                results.add(ruleResponse);
             } catch (Exception e) {
-                //todo gestione exception e log
                 log.error("executeMultiAction exception", e);
+                failedCount++;
             }
         }
+        int succeededCount = results.size();
+        String status = failedCount == 0 ? "COMPLETED"
+                : succeededCount == 0 ? "FAILED" : "PARTIAL";
+
+        LinkedHashMap<String, Object> response = new LinkedHashMap<>();
+        response.put("status", status);
+        response.put("requestedCount", requestedCount);
+        response.put("succeededCount", succeededCount);
+        response.put("failedCount", failedCount);
+        response.put("results", results);
         return response;
     }
 

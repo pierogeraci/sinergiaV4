@@ -268,8 +268,19 @@ public class UserManagerController {
     @TrackTime
     @PostMapping(value = "/entities/actions/")
     @Operation(description = ConstantsDoc.METHOD_EXECUTE_MULTI_ITEM_ACTION)
-    public ResponseEntity<ResultResponse> runActionOnItems(HttpServletRequest request, @Parameter(description = ConstantsDoc.FIELD_ACTION_NAME, required = true) @RequestHeader() String actionName, @Parameter(description = ConstantsDoc.COLLECTION_NAME, required = true) @RequestHeader() String collectionName, @Parameter(description = ConstantsDoc.FIELD_ITEM_JCR_UUID_LIST, required = true) @RequestBody() List<String> jcrUUIDList) {
-        return new ResponseEntity<>(new ResultResponse(Multilingual.MSG_RESULT_ACTION_OK, service.runActionOnItems(actionName, jcrUUIDList, collectionName)), HttpStatus.OK);
+    public ResponseEntity<ResultResponse> runActionOnItems(HttpServletRequest request, @Parameter(description = ConstantsDoc.FIELD_ACTION_NAME, required = true) @RequestHeader() String actionName, @Parameter(description = ConstantsDoc.COLLECTION_NAME, required = true) @RequestHeader() String collectionName, @RequestHeader(value = "reportMultiActionOutcome", required = false, defaultValue = "false") boolean reportMultiActionOutcome, @Parameter(description = ConstantsDoc.FIELD_ITEM_JCR_UUID_LIST, required = true) @RequestBody() List<String> jcrUUIDList) {
+        Object result = service.runActionOnItems(actionName, jcrUUIDList, collectionName);
+        String message = Multilingual.MSG_RESULT_ACTION_OK;
+        if (reportMultiActionOutcome && result instanceof java.util.Map<?, ?>) {
+            java.util.Map<?, ?> summary = (java.util.Map<?, ?>) result;
+            Object status = summary.get("status");
+            if ("PARTIAL".equals(status)) {
+                message = Multilingual.MSG_RESULT_ACTION_PARTIAL;
+            } else if ("FAILED".equals(status)) {
+                message = Multilingual.MSG_RESULT_ACTION_FAILED;
+            }
+        }
+        return new ResponseEntity<>(new ResultResponse(message, result), HttpStatus.OK);
     }
 
     /**

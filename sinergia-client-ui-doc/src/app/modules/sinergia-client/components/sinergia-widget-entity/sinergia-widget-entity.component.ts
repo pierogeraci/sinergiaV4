@@ -1480,7 +1480,9 @@ export class SinergiaWidgetEntityComponent implements OnInit, OnDestroy, OnChang
         jcrUUID.push(item.data.jcrUUID);
       }
 
-      this.zwEntityHttpSrv.getEntitiesAction(action.name, jcrUUID)
+      this.zwEntityHttpSrv.getEntitiesAction(
+        action.name, jcrUUID, undefined, !this.homePagination || !!this.searchResult
+      )
         .subscribe(response => {
             this.commonActions = [];
             this.doRefreshData();

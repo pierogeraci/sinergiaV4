@@ -12,6 +12,7 @@ import { IEntitysFilters } from '../../../../../models';
 describe('SinergiaWidgetEntityHttpService', () => {
   let service: SinergiaWidgetEntityHttpService;
   let httpMock: HttpTestingController;
+  let viewSnackBarSpy: jasmine.Spy;
 
   const SEARCH_URL = '/test/search/paged';
   const ACTION_URL = '/test/actions';
@@ -28,6 +29,7 @@ describe('SinergiaWidgetEntityHttpService', () => {
   } as any as IEntitysFilters);
 
   beforeEach(() => {
+    const utilities = jasmine.createSpyObj('SinergiaUtilitiesService', ['viewSnackBar']);
     TestBed.configureTestingModule({
       imports: [HttpClientTestingModule],
       providers: [
@@ -38,11 +40,12 @@ describe('SinergiaWidgetEntityHttpService', () => {
         } },
         { provide: SinergiaLocaleService, useValue: { getCurrentLanguage: () => 'it-IT' } },
         { provide: SinergiaClientService, useValue: {} },
-        { provide: SinergiaUtilitiesService, useValue: { viewSnackBar: () => undefined } }
+        { provide: SinergiaUtilitiesService, useValue: utilities }
       ]
     });
     service = TestBed.inject(SinergiaWidgetEntityHttpService);
     httpMock = TestBed.inject(HttpTestingController);
+    viewSnackBarSpy = utilities.viewSnackBar;
   });
 
   afterEach(() => {
@@ -115,14 +118,74 @@ describe('SinergiaWidgetEntityHttpService', () => {
   });
 
   it('sends folder bulk actions with their entity collection', () => {
-    service.getEntitiesAction('ELIMINA', ['item-1', 'item-2'], 'documento').subscribe();
+    service.getEntitiesAction('ELIMINA', ['item-1', 'item-2'], 'documento', true).subscribe();
 
     const req = httpMock.expectOne(ACTION_URL);
     expect(req.request.method).toBe('POST');
     expect(req.request.headers.get('actionName')).toBe('ELIMINA');
     expect(req.request.headers.get('collectionName')).toBe('documento');
+    expect(req.request.headers.get('reportMultiActionOutcome')).toBe('true');
     expect(req.request.body).toEqual(['item-1', 'item-2']);
     req.flush({messageMultilingual: {it: 'Azione eseguita'}});
+  });
+
+  it('shows a warning with counts when a multi-action is partially successful', () => {
+    let result: any;
+    service.getEntitiesAction('APPROVA', ['item-1', 'item-2', 'item-3'], 'documento', true)
+      .subscribe(value => result = value);
+
+    const req = httpMock.expectOne(ACTION_URL);
+    req.flush({
+      messageMultilingual: {it: 'Azione completata solo in parte'},
+      data: {status: 'PARTIAL', requestedCount: 3, succeededCount: 2, failedCount: 1, results: []}
+    });
+
+    expect(viewSnackBarSpy).toHaveBeenCalledWith('warning', {
+      it: 'Azione completata solo in parte: aggiornati 2 di 3 record; 1 non aggiornati.',
+      en: 'Action partially completed: 2 of 3 records updated; 1 not updated.'
+    });
+    expect(result.succeededCount).toBe(2);
+  });
+
+  it('shows an error and no success notice when all selected records fail', () => {
+    service.getEntitiesAction('APPROVA', ['item-1', 'item-2'], 'documento', true).subscribe();
+
+    const req = httpMock.expectOne(ACTION_URL);
+    req.flush({
+      messageMultilingual: {it: 'Azione non completata'},
+      data: {status: 'FAILED', requestedCount: 2, succeededCount: 0, failedCount: 2, results: []}
+    });
+
+    expect(viewSnackBarSpy).toHaveBeenCalledOnceWith('error', {
+      it: 'Azione non completata: nessuno dei 2 record è stato aggiornato.',
+      en: 'Action failed: none of the 2 records were updated.'
+    });
+  });
+
+  it('keeps the success notice when every selected record succeeds', () => {
+    const message = {it: 'Operazione eseguita con successo', en: 'Operation completed successfully'};
+    service.getEntitiesAction('APPROVA', ['item-1', 'item-2'], 'documento', true).subscribe();
+
+    const req = httpMock.expectOne(ACTION_URL);
+    req.flush({
+      messageMultilingual: message,
+      data: {status: 'COMPLETED', requestedCount: 2, succeededCount: 2, failedCount: 0, results: []}
+    });
+
+    expect(viewSnackBarSpy).toHaveBeenCalledOnceWith('done', message);
+  });
+
+  it('preserves the existing success notification outside opt-in multi-actions', () => {
+    service.getEntitiesAction('APPROVA', ['item-1'], 'documento').subscribe();
+
+    const req = httpMock.expectOne(ACTION_URL);
+    const message = {it: 'Operazione eseguita con successo', en: 'Operation completed successfully'};
+    req.flush({
+      messageMultilingual: message,
+      data: {status: 'FAILED', requestedCount: 1, succeededCount: 0, failedCount: 1, results: []}
+    });
+
+    expect(viewSnackBarSpy).toHaveBeenCalledOnceWith('done', message);
   });
 
   it('keeps ordinary lists at ten rows and allows the explicit Home paginator size', () => {

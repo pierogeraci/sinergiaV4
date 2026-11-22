@@ -399,7 +399,8 @@ export class SinergiaWidgetEntityHttpService {
    * @param {string} jcrUUID
    * @returns {Observable<any>} Observable del rest di getEntitiesAction
    */
-  getEntitiesAction(actionName: string, jcrUUID: string[], collectionName?: string): Observable<any> {
+  getEntitiesAction(actionName: string, jcrUUID: string[], collectionName?: string,
+                    reportMultiActionOutcome = false): Observable<any> {
     // get path
     const url = this.zwEntityPathSrv.getEntitiesAction();
 
@@ -409,16 +410,40 @@ export class SinergiaWidgetEntityHttpService {
     if (collectionName) {
       headers = headers.append('collectionName', collectionName);
     }
+    if (reportMultiActionOutcome) {
+      headers = headers.append('reportMultiActionOutcome', 'true');
+    }
 
     return this.http.post<any>(url, jcrUUID, {headers})
       .pipe(
         map((response: IResultResponse) => {
+          if (reportMultiActionOutcome && response?.data?.status) {
+            const requested = Number(response.data.requestedCount) || jcrUUID.length;
+            const succeeded = Number(response.data.succeededCount) || 0;
+            const failed = Number(response.data.failedCount) || Math.max(0, requested - succeeded);
+            if (response.data.status === 'PARTIAL') {
+              this._zUtilitiesSrv.viewSnackBar('warning', {
+                it: `Azione completata solo in parte: aggiornati ${succeeded} di ${requested} record; ${failed} non aggiornati.`,
+                en: `Action partially completed: ${succeeded} of ${requested} records updated; ${failed} not updated.`
+              });
+              return response.data;
+            }
+            if (response.data.status === 'FAILED') {
+              this._zUtilitiesSrv.viewSnackBar('error', {
+                it: `Azione non completata: nessuno dei ${requested} record è stato aggiornato.`,
+                en: `Action failed: none of the ${requested} records were updated.`
+              });
+              return response.data;
+            }
+          }
           if (!!response.messageMultilingual) {
             this._zUtilitiesSrv.viewSnackBar('done', response.messageMultilingual);
           }
+          return reportMultiActionOutcome ? response?.data : undefined;
         }),
         catchError(err => {
-          if (!!err.error.messageMultilingual && !!err.error.messageMultilingual[this.zLocaleSrv.getCurrentLanguage()]) {
+          if (!!err?.error?.messageMultilingual &&
+              !!err.error.messageMultilingual[this.zLocaleSrv.getCurrentLanguage()]) {
             this._zUtilitiesSrv.viewSnackBar('error', err.error.messageMultilingual);
           }
           return throwError(err);

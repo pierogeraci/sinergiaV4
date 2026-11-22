@@ -553,13 +553,16 @@ export class SinergiaFoldersPageComponent implements OnInit, AfterViewInit, OnDe
     }
 
     this.bulkActionRunning = true;
-    this._zWidgetEntityHttpSrv.getEntitiesAction(request.action.name, ids, request.entityName)
+    this._zWidgetEntityHttpSrv.getEntitiesAction(request.action.name, ids, request.entityName, true)
       .pipe(
         takeUntil(this.destroy$),
         finalize(() => this.bulkActionRunning = false)
       )
       .subscribe({
-        next: () => this.afterContentChange(folder, type === 'ELIMINA' ? -ids.length : 0),
+        next: (result: any) => this.afterContentChange(
+          folder,
+          type === 'ELIMINA' ? -Number(result?.succeededCount ?? ids.length) : 0
+        ),
         // The HTTP service reports the localized error; keep the selection for retry.
         error: () => undefined
       });

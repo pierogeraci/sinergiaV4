@@ -12,6 +12,10 @@ public class Multilingual {
     // Costanti messaggi comuni (String — usabili direttamente in annotazioni Swagger e simili)
     public static final String MSG_RESULT_ACTION_OK =
             "{\"it\":\"Operazione eseguita con successo\",\"en\":\"Operation completed successfully\"}";
+    public static final String MSG_RESULT_ACTION_PARTIAL =
+            "{\"it\":\"Azione completata solo in parte: alcuni record non sono stati aggiornati\",\"en\":\"Action partially completed: some records were not updated\"}";
+    public static final String MSG_RESULT_ACTION_FAILED =
+            "{\"it\":\"Azione non completata: nessun record è stato aggiornato\",\"en\":\"Action failed: no records were updated\"}";
     public static final String MSG_SUCCESS_DELETE_NOTE =
             "{\"it\":\"Nota eliminata con successo\",\"en\":\"Note deleted successfully\"}";
     public static final String MSG_SUCCESS_CREATE_NOTE =
