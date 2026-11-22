@@ -31,7 +31,7 @@
       </div>
 
       <div class="float-end d-flex justify-content-end align-items-center pt-0">
-        <div *ngIf="commonActionSelection">
+        <div *ngIf="commonActionSelection && !showCommonActionsInToolbar">
           <!-- select common action-->
           <button role="button" type="button" mat-stroked-button color="primary" class="zs-width--200" [tabindex]="-1">
             <mat-select #actionSelect placeholder="{{'sinergia-widget-entity.common-action.placeholder' | translate}}"
@@ -111,7 +111,8 @@
     <!-- Line 3: start-->
     <div class="col-12 px-0 d-flex align-items-center justify-content-between">
       <!-- Filtri applicati: start -->
-      <div class="workplace__favorite-details--width float-start align-items-center pe-2">
+      <div *ngIf="!hideAppliedFilterSummary"
+           class="workplace__favorite-details--width float-start align-items-center pe-2">
         <!--Tolta icona clear filtri come richiesto da P.Geraci per rilascio del 7/08/2020-->
         <!--        <button *ngIf="showClearFilters" mat-button mat-icon-button matTooltip="{{'sinergia-widget-entity.clear-filters' | translate}}" (click)="doClearFilters()">
                   <mat-icon>clear</mat-icon>
@@ -125,6 +126,20 @@
 
       <!--  actions: start    -->
       <div class="float-end h-100 d-flex justify-content-end align-items-center">
+        <button *ngIf="commonActionSelection && showCommonActionsInToolbar"
+                role="button" type="button" mat-stroked-button color="primary"
+                class="zs-width--200 me-2"
+                [disabled]="commonActions.length === 0 || isLoading"
+                [tabindex]="-1">
+          <mat-select #toolbarActionSelect
+                      [placeholder]="'sinergia-widget-entity.common-action.placeholder' | translate"
+                      (selectionChange)="doExecuteSelectedCommonAction($event)">
+            <mat-option *ngFor="let action of commonActions" [value]="action">
+              {{action.labelMultilingual[language]}}
+            </mat-option>
+          </mat-select>
+        </button>
+
         <!-- Search in the table -->
         <div [ngClass]="!!searchResult ? 'border' : null" class="p-1 float-end ms-1 zs-bg-white rounded">
           <!-- Filter block -->
@@ -150,7 +165,7 @@
         <!--  button select for manage table's columns -->
         <div class="float-end ms-1 d-flex">
 
-          <button mat-icon-button type="button" role="button"
+          <button *ngIf="!unifiedListStyle" mat-icon-button type="button" role="button"
                   attr.aria-label="{{'sinergia-widget-entity.icon-visible-data.tooltip' | translate}}"
                   matTooltip="{{'sinergia-widget-entity.icon-visible-data.tooltip' | translate}}"
                   class="zs-size--48"
@@ -175,7 +190,7 @@
           </button>
 
           <!--  button refresh data -->
-          <button role="button" mat-icon-button class="zs-text-color--carbongray zs-size--48" (click)="doRefreshData()"
+          <button *ngIf="!hideRefreshButton" role="button" mat-icon-button class="zs-text-color--carbongray zs-size--48" (click)="doRefreshData()"
                   attr.aria-label="{{'sinergia-widget-entity.icon-refresh.tooltip' | translate}}"
                   [ngClass]="{'zs-text-color-carbongray' : searchResult}"
                   attr.aria-label="{{'sinergia-widget-entity.icon-refresh.tooltip' | translate}}">

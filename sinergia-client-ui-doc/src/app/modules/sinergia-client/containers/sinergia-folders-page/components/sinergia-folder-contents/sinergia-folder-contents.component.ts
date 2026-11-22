@@ -1,5 +1,4 @@
 import {Component, EventEmitter, HostListener, Input, OnChanges, Output, SimpleChanges} from '@angular/core';
-import {MatSelectChange} from '@angular/material/select';
 
 // services
 import {SinergiaLocaleService} from '../../../../../../services/sinergia-locale.service';
@@ -174,10 +173,10 @@ export class SinergiaFolderContentsComponent implements OnChanges {
     });
   }
 
-  runCommonAction(group: IFolderItemGroup, event: MatSelectChange): void {
-    const selectedAction = event?.value as IItemAction;
-    const action = this.commonActions(group).find(option => option.name === selectedAction?.name);
-    event?.source?.writeValue(null);
+  runCommonAction(group: IFolderItemGroup, event: Event): void {
+    const select = event.target as HTMLSelectElement;
+    const action = this.commonActions(group).find(option => option.name === select.value);
+    select.value = '';
     if (!action || this.bulkActionRunning) {
       return;
     }

@@ -5,8 +5,13 @@ description: Scelte approvate per la pagina Cartelle di sinergia-client-ui-doc (
 
 - Si interviene solo su `sinergia-client-doc` e `sinergia-client-ui-doc`; tutti gli altri servizi
   non vanno toccati. Le liste Home/Risultati possono condividere tema e ridimensionamento colonne:
-  Recenti riceve anche le funzioni concordate, Workflow e Preferiti solo lo stile e mantengono
-  i campi fissi.
+  Recenti e i Risultati Ricerca ricevono anche le funzioni concordate, Workflow e Preferiti solo
+  lo stile e mantengono i campi fissi.
+- La lista delle istanze in Cartelle è il riferimento visivo e funzionale: trasferire il suo stile
+  e le sue funzioni alle liste Home/Ricerca, senza modificare lo stile originale di Cartelle.
+- Nelle liste condivise va tolto il pulsante per scegliere i campi. Recenti in Home non mostra il
+  riepilogo «Record visualizzati», il pulsante ricarica o le azioni singole per riga; il menu delle
+  azioni comuni sta accanto alla ricerca.
 - Radici: tutte le entità cartella visibili nel catalogo Client del profilo.
 - Sottocartelle di entità nascoste nel Client: si mostrano comunque (il filtro vale solo per le radici).
 - Conteggi nei nodi: figli diretti esatti, non totali ricorsivi.
@@ -67,3 +72,10 @@ Il pulsante è sempre presente se il profilo ha almeno un tipo cartella creabile
 Le tabelle dei contenuti consentono la selezione multipla e mostrano soltanto azioni comuni di tipo `CUSTOM` o `ELIMINA`; `SALVA` resta esclusa. L'eliminazione multipla richiede sempre conferma.
 **Why:** richiesta esplicita dell'utente per operare su più record come nella lista Home.
 **How to apply:** mantenere il filtro per azioni comuni e la collection del gruppo; non esporre il salvataggio tra le azioni di questa pagina. «Togli dalla cartella» è esclusivo della lista Cartelle e non va aggiunto alle liste Home o Ricerca.
+
+## Home Recenti e Ricerca — allineamento alla lista Cartelle (22/11/2026)
+Recenti e Risultati Ricerca mantengono la selezione multipla e usano le azioni comuni accanto alla ricerca,
+solo `CUSTOM` e `ELIMINA`; nascondere il riepilogo di stato, ricarica, scelta campi e menu Azioni
+per riga. Il pulsante scelta campi resta nascosto anche nelle altre liste condivise.
+**Why:** l'utente ha verificato la schermata e ha indicato le differenze visibili da correggere.
+**How to apply:** applicare le modifiche al widget condiviso per Recenti/Risultati; Workflow e Preferiti ricevono soltanto lo stile. Non aggiungere «Togli dalla cartella» fuori dalla pagina Cartelle.

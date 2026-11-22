@@ -106,6 +106,7 @@ export class SinergiaWidgetEntityComponent implements OnInit, OnDestroy, OnChang
   // Material table
   @ViewChild('entityTable', {static: false}) entityTable: MatTable<any>;
   @ViewChild('actionSelect') actionSelect: MatSelect;
+  @ViewChild('toolbarActionSelect') toolbarActionSelect: MatSelect;
   @Input() uncleanMode: IUncleanMode;
   /** Usa il paginatore a pulsanti solo nei widget della Home Documentale. */
   @Input() homePagination = false;
@@ -113,6 +114,13 @@ export class SinergiaWidgetEntityComponent implements OnInit, OnDestroy, OnChang
   @Input() unifiedListStyle = false;
   /** Abilita il ridimensionamento delle colonne per le liste Recenti e Ricerca. */
   @Input() enableColumnResize = false;
+  /** Nasconde gli strumenti legacy e i dettagli di stato nella lista recente. */
+  @Input() hideAppliedFilterSummary = false;
+  @Input() hideRefreshButton = false;
+  /** Nasconde il menu di azioni singole per riga. */
+  @Input() hideRowActions = false;
+  /** Mostra le azioni comuni accanto alla ricerca invece che nell'intestazione estesa. */
+  @Input() showCommonActionsInToolbar = false;
   private columnWidths: Record<string, number> = {};
   private resizingColumn: {name: string; startX: number; startWidth: number} | null = null;
   private expectedHomeTotal: number | null = null;
@@ -1453,8 +1461,25 @@ export class SinergiaWidgetEntityComponent implements OnInit, OnDestroy, OnChang
       this.selectionGroup[name].selection.toggle(row);
     }
 
-    // @ts-ignore
-    this.commonActions = intersectionBy(...this.selectionGroup[name].selection.selected.map(item => item.actions), 'name');
+    const selectedItems = this.selectionGroup[name].selection.selected;
+    const commonActions = intersectionBy(
+      ...(selectedItems.map(item => item.actions || []) as any),
+      'name'
+    ) as unknown as IItemAction[];
+    if (this.showCommonActionsInToolbar) {
+      this.commonActions = commonActions.filter(action => {
+        const type = String(action?.actionType || '').trim().toUpperCase();
+        return (type === 'CUSTOM' || type === 'ELIMINA') &&
+          !action.hidden && !action.disabled &&
+          selectedItems.every(item => (item.actions || []).some(candidate =>
+            candidate.name === action.name &&
+            String(candidate.actionType || '').trim().toUpperCase() === type &&
+            !candidate.hidden && !candidate.disabled
+          ));
+      });
+    } else {
+      this.commonActions = commonActions;
+    }
   }
 
   /**
@@ -1463,14 +1488,13 @@ export class SinergiaWidgetEntityComponent implements OnInit, OnDestroy, OnChang
    */
   async doExecuteSelectedCommonAction(event: MatSelectChange): Promise<void> {
     const action = event.value;
+    event.source.writeValue(undefined);
     if (this._zWEntitySrv.executeActionValidity(this.selectionGroup.multipleSelection.selection.selected, action)) {
       // La conferma vale anche sulla selezione multipla: qui l'azione colpisce più item
       // contemporaneamente, quindi saltarla sarebbe ancora più dannoso.
       if (!await this.confirmActionIfRequired(action)) {
         // reset selected action
-        if (!!this.actionSelect) {
-          this.actionSelect.writeValue(undefined);
-        }
+        this.resetCommonActionSelect();
         return;
       }
 
@@ -1489,9 +1513,7 @@ export class SinergiaWidgetEntityComponent implements OnInit, OnDestroy, OnChang
           },
           error => {
             // reset selected action
-            if (!!this.actionSelect) {
-              this.actionSelect.writeValue(undefined);
-            }
+            this.resetCommonActionSelect();
           });
     } else {
       const errorMessage = cloneDeep(FAIL_ERROR_EXECUTE_ACTIONS);
@@ -1499,10 +1521,12 @@ export class SinergiaWidgetEntityComponent implements OnInit, OnDestroy, OnChang
       errorMessage.en = errorMessage.it.replace('{action}', action.labelMultilingual.en);
       this._zUtilitiesSrv.viewSnackBar('error', errorMessage);
       // reset selected action
-      if (!!this.actionSelect) {
-        this.actionSelect.writeValue(undefined);
-      }
+      this.resetCommonActionSelect();
     }
+  }
+
+  private resetCommonActionSelect(): void {
+    (this.toolbarActionSelect || this.actionSelect)?.writeValue(undefined);
   }
 
   // All for the table - end////////////////////
@@ -1520,9 +1544,7 @@ export class SinergiaWidgetEntityComponent implements OnInit, OnDestroy, OnChang
         // La conferma precede lo spinner: altrimenti girerebbe dietro la finestra di dialogo.
         if (!await this.confirmActionIfRequired(action)) {
           // reset selected action
-          if (!!this.actionSelect) {
-            this.actionSelect.writeValue(undefined);
-          }
+          this.resetCommonActionSelect();
           return;
         }
 
@@ -1778,7 +1800,7 @@ export class SinergiaWidgetEntityComponent implements OnInit, OnDestroy, OnChang
 
       // column actions in always visible for entity component
       // upgrade table config (add select col for actions)
-      if (this.entityConfig.showColumnAction === '1') {
+      if (this.entityConfig.showColumnAction === '1' && !this.hideRowActions) {
         this.tableConfig.actions = cloneDeep(ZW_ENTITY_ACTIONS_COL_CONFIG);
         this.displayedColumns.push('actions');
       }
@@ -1789,7 +1811,7 @@ export class SinergiaWidgetEntityComponent implements OnInit, OnDestroy, OnChang
 
       // check common actions header select
       if (this.entityConfig.showColumnMultipleSelection === '1' &&
-        this.entityConfig.showColumnAction === '1') {
+        (this.entityConfig.showColumnAction === '1' || this.showCommonActionsInToolbar)) {
         // view common action select
         this.commonActionSelection = true;
       }

@@ -177,9 +177,7 @@ describe('SinergiaFolderContentsComponent', () => {
 
     expect(component.commonActions(group).map(action => action.name)).toEqual(['INVIA', 'ELIMINA']);
     const emit = spyOn(component.commonAction, 'emit');
-    const select = {writeValue: jasmine.createSpy('writeValue')};
-    component.runCommonAction(group, {value: remove, source: select} as any);
-    expect(select.writeValue).toHaveBeenCalledWith(null);
+    component.runCommonAction(group, {target: {value: 'ELIMINA'}} as unknown as Event);
     expect(emit).toHaveBeenCalledWith(jasmine.objectContaining({
       entityName: 'document',
       action: remove,

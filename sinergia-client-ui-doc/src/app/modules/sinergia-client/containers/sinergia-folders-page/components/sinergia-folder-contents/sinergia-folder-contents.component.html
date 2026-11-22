@@ -73,17 +73,20 @@
         <span class="fc-cnt">{{ filteredItems(group).length }}</span>
       </h3>
       <div class="fc-card__tools">
-        <button type="button" mat-stroked-button color="primary" class="fc-action-picker"
-                [disabled]="bulkActionRunning || selectedCount(group) === 0 || commonActions(group).length === 0">
-          <mat-select [disabled]="bulkActionRunning || selectedCount(group) === 0 || commonActions(group).length === 0"
-                      [placeholder]="'sinergia-client.folders.contents.common-actions' | translate"
-                      [attr.aria-label]="'sinergia-client.folders.contents.actions' | translate"
-                      (selectionChange)="runCommonAction(group, $event)">
-            <mat-option *ngFor="let action of commonActions(group)" [value]="action">
+        <label class="fc-action-picker">
+          <mat-icon aria-hidden="true">checklist</mat-icon>
+          <select [disabled]="bulkActionRunning || selectedCount(group) === 0 || commonActions(group).length === 0"
+                  [attr.aria-label]="'sinergia-client.folders.contents.actions' | translate"
+                  (change)="runCommonAction(group, $event)">
+            <option value="">
+              {{ (selectedCount(group) ? 'sinergia-client.folders.contents.common-actions-count' : 'sinergia-client.folders.contents.common-actions') | translate:{count: selectedCount(group)} }}
+            </option>
+            <option *ngFor="let action of commonActions(group)" [value]="action.name">
               {{ actionLabel(action) }}
-            </mat-option>
-          </mat-select>
-        </button>
+            </option>
+          </select>
+          <mat-icon class="fc-action-picker__arrow" aria-hidden="true">expand_more</mat-icon>
+        </label>
         <label class="fc-search">
           <mat-icon aria-hidden="true">search</mat-icon>
           <input type="search" [attr.aria-label]="'sinergia-client.folders.contents.search-aria' | translate:{label: group.label}"
@@ -96,7 +99,7 @@
       </div>
     </div>
     <div class="fc-tblwrap" *ngIf="tableOf(group.entityName) as table">
-      <table class="fc-table fc-table--data sinergia-table sinergia-list-table sinergia-list-table--resizable">
+      <table class="fc-table fc-table--data">
         <colgroup>
           <col class="fc-select-col">
           <col *ngFor="let column of table.columns" [style.width.px]="columnWidth(group, column)">

@@ -43,6 +43,28 @@ describe('SinergiaWidgetEntityComponent', () => {
     expect(component.columnWidth('title')).toBe(156);
     expect(event.preventDefault).toHaveBeenCalled();
   });
+
+  it('offers only custom and delete actions in the recent-list toolbar', () => {
+    const toolbarComponent: any = Object.create(SinergiaWidgetEntityComponent.prototype);
+    toolbarComponent.showCommonActionsInToolbar = true;
+    toolbarComponent.selectionGroup = {
+      multipleSelection: {
+        selection: {
+          selected: [{
+            actions: [
+              {name: 'CUSTOM', actionType: 'CUSTOM', hidden: false, disabled: false},
+              {name: 'DELETE', actionType: 'ELIMINA', hidden: false, disabled: false},
+              {name: 'SAVE', actionType: 'SALVA', hidden: false, disabled: false}
+            ]
+          }]
+        }
+      }
+    };
+
+    toolbarComponent.findCommonActions('multipleSelection');
+
+    expect(toolbarComponent.commonActions.map((action: any) => action.name)).toEqual(['CUSTOM', 'DELETE']);
+  });
 });
 
 describe('entity tab filters after an earlier advanced search', () => {

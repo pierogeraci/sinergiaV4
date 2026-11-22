@@ -15,6 +15,16 @@
     vertical-align: middle;
   }
 
+  .sinergia-list-table tr.mat-mdc-header-row,
+  .sinergia-list-table tr.mat-header-row {
+    height: 40px !important;
+  }
+
+  .sinergia-list-table tr.mat-mdc-row,
+  .sinergia-list-table tr.mat-row {
+    height: 50px !important;
+  }
+
   .sinergia-list-table th {
     background: #f9fafb !important;
     color: #6b7280 !important;
