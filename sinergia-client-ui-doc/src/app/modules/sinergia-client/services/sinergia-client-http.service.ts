@@ -9,9 +9,10 @@ import {catchError, map} from 'rxjs/operators';
 import {SinergiaClientPathService} from './sinergia-client-path.service';
 import {SinergiaLocaleService} from '../../../services/sinergia-locale.service';
 import {SinergiaUtilitiesService} from '../../sinergia-common/services/sinergia-utilities.service';
-import {IResultResponse} from "../../../models";
+import {IEntity, IResultResponse} from "../../../models";
 import {
   IFolderChildrenResponse,
+  IFolderContentItem,
   IFolderInsertCandidatesResponse,
   IFolderItem,
   IFolderMutationError,
@@ -371,12 +372,44 @@ export class SinergiaClientHttpService {
     );
   }
 
+  /** Restituisce le entità cartella visibili nel Client, anche senza istanze. */
+  getHierarchyRootEntities(): Observable<IEntity[]> {
+    return this._http.get<IResultResponse>(this._zcPathSrv.getHierarchyRootEntities()).pipe(
+      map(response => (response.data || []) as IEntity[]),
+      catchError(err => throwError(() => err.error ?? err))
+    );
+  }
+
   /** Restituisce i figli diretti di una cartella e i conteggi per le sottocartelle. */
   getHierarchyChildrenWithCounts(parentId: string, pageSize = 50): Observable<IFolderChildrenResponse> {
     return this._http.get<IResultResponse>(this._zcPathSrv.getHierarchyChildrenWithCounts(parentId), {
       params: {pageSize}
     }).pipe(
       map(response => response.data as IFolderChildrenResponse),
+      catchError(err => throwError(() => err.error ?? err))
+    );
+  }
+
+  /**
+   * Una pagina del contenuto diretto di una cartella con tutti i campi degli item, letta con la
+   * stessa ricerca della lista risultati: il server applica il filtro sul padre a tutte le
+   * entità ammesse nelle cartelle, con gli stessi permessi e la stessa visibilità dei campi.
+   */
+  searchFolderContent(parentId: string, collectionName: string, pageNumber: number,
+                      pageSize = 100): Observable<IFolderContentItem[]> {
+    const headers = new HttpHeaders({collectionName});
+    const body = {
+      filters: [{fieldName: 'sinergiaParentSearch', operationType: 'EQ', logicalCondition: 'AND', value: parentId}],
+      pageNumber,
+      pageSize
+    };
+    return this._http.post<IResultResponse>(this._zcPathSrv.getFolderContentSearch(), body, {headers}).pipe(
+      map(response => {
+        if (!Array.isArray(response?.data)) {
+          throw new Error('Unexpected folder content response');
+        }
+        return response.data as IFolderContentItem[];
+      }),
       catchError(err => throwError(() => err.error ?? err))
     );
   }

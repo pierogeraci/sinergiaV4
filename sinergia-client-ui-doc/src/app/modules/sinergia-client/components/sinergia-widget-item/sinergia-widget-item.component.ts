@@ -1044,14 +1044,23 @@ export class SinergiaWidgetItemComponent implements OnInit, OnDestroy {
     return (this.itemActions?.individuals || []).filter(action => action.name !== 'back');
   }
 
-  /** L'entità prevede documenti allegati (entità contenute di tipo asset). */
+  /**
+   * L'entità prevede documenti allegati (entità contenute di tipo asset). Una cartella è solo un
+   * contenitore: anteprima e documenti non si mostrano, anche se la configurazione ha un asset.
+   */
   get hasAssetContent(): boolean {
+    if (this.isFolderEntity) {
+      return false;
+    }
     return (this.item?.config?.entityComponentList || [])
       .some(prop => prop.componentType === 'containedEntity' && prop.type === 'asset');
   }
 
   /** Il tab «Documenti e collegamenti» ha contenuto. */
   get showDocumentsSection(): boolean {
+    if (this.isFolderEntity) {
+      return false;
+    }
     return this.showDocumentsTab || this.hasAssetContent || !!this.isViewSidenavRelated || this.recordAttachments.length > 0;
   }
 

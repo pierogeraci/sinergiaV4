@@ -23,8 +23,10 @@ export class SinergiaClientPathService {
   executionRulePath = '/clients/users/profiles/items/rules';
   hierarchyRootsPath = '/clients/users/profiles/items/hierarchy/roots';
   hierarchyRootsAllPath = '/clients/users/profiles/items/hierarchy/rootsAll';
+  hierarchyRootEntitiesPath = '/clients/users/profiles/items/hierarchy/rootEntities';
   hierarchyChildrenPath = '/clients/users/profiles/items/hierarchy/children';
   hierarchyChildrenWithCountsPath = '/clients/users/profiles/items/hierarchy/childrenWithCounts';
+  folderContentSearchPath = '/clients/users/profiles/entities/search/paged/';
   hierarchySearchFoldersPath = '/clients/users/profiles/items/hierarchy/searchFolders';
   hierarchyMovePath = '/clients/users/profiles/items/hierarchy/move';
   hierarchyInsertCandidatesPath = '/clients/users/profiles/items/hierarchy/insertCandidates';
@@ -59,8 +61,10 @@ export class SinergiaClientPathService {
   private _EXECUTE_RULE = (CONFIG.MOCK.entities ?             CONFIG.SINERGIA_MOCK_PATH : this._sinergiaSvr.getBuildCongif().sinergiaBasePath) + this.executionRulePath + (CONFIG.MOCK.entities ? '.json' : '/');
   private _HIERARCHY_ROOTS = this._sinergiaSvr.getBuildCongif().sinergiaBasePath + this.hierarchyRootsPath;
   private _HIERARCHY_ROOTS_ALL = this._sinergiaSvr.getBuildCongif().sinergiaBasePath + this.hierarchyRootsAllPath;
+  private _HIERARCHY_ROOT_ENTITIES = this._sinergiaSvr.getBuildCongif().sinergiaBasePath + this.hierarchyRootEntitiesPath;
   private _HIERARCHY_CHILDREN = this._sinergiaSvr.getBuildCongif().sinergiaBasePath + this.hierarchyChildrenPath;
   private _HIERARCHY_CHILDREN_WITH_COUNTS = this._sinergiaSvr.getBuildCongif().sinergiaBasePath + this.hierarchyChildrenWithCountsPath;
+  private _FOLDER_CONTENT_SEARCH = this._sinergiaSvr.getBuildCongif().sinergiaBasePath + this.folderContentSearchPath;
   private _HIERARCHY_SEARCH_FOLDERS = this._sinergiaSvr.getBuildCongif().sinergiaBasePath + this.hierarchySearchFoldersPath;
   private _HIERARCHY_MOVE = this._sinergiaSvr.getBuildCongif().sinergiaBasePath + this.hierarchyMovePath;
   private _HIERARCHY_INSERT_CANDIDATES = this._sinergiaSvr.getBuildCongif().sinergiaBasePath + this.hierarchyInsertCandidatesPath;
@@ -187,6 +191,10 @@ export class SinergiaClientPathService {
     return this._HIERARCHY_ROOTS_ALL;
   }
 
+  getHierarchyRootEntities(): string {
+    return this._HIERARCHY_ROOT_ENTITIES;
+  }
+
   /**
    * Provide path to hierarchy direct children of an item
    * @return {string} return path
@@ -197,6 +205,11 @@ export class SinergiaClientPathService {
 
   getHierarchyChildrenWithCounts(parentId: string): string {
     return `${this._HIERARCHY_CHILDREN_WITH_COUNTS}/${encodeURIComponent(parentId)}`;
+  }
+
+  /** Ricerca della lista risultati, usata per leggere i campi del contenuto di una cartella. */
+  getFolderContentSearch(): string {
+    return this._FOLDER_CONTENT_SEARCH;
   }
 
   getHierarchySearchFolders(): string {

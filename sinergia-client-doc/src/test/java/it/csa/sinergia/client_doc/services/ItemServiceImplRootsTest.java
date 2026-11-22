@@ -20,6 +20,20 @@ class ItemServiceImplRootsTest {
     }
 
     @Test
+    void folderEntityEntriesKeepKeyAndLabelsWithoutDuplicates() {
+        Map<String, Object> labels = Map.of("it", "Archivio");
+        List<?> catalog = List.of(
+                Map.of("key", "Legacy", "labelMultilingual", Map.of("it", "Legacy")),
+                Map.of("key", "Archivio", "sinergiaFolder", true, "labelMultilingual", labels),
+                Map.of("key", "Archivio", "sinergiaFolder", true));
+        List<Map<String, Object>> entries = ItemServiceImpl.folderEntityEntries(catalog);
+        assertEquals(1, entries.size());
+        assertEquals("Archivio", entries.get(0).get("key"));
+        assertEquals(labels, entries.get(0).get("labelMultilingual"));
+        assertEquals(List.of(), ItemServiceImpl.folderEntityEntries(List.of(Map.of("key", "Legacy"))));
+    }
+
+    @Test
     void rejectsUnexpectedCatalogShapes() {
         assertThrows(IllegalStateException.class, () -> ItemServiceImpl.folderEntityNames(null));
         assertThrows(IllegalStateException.class, () -> ItemServiceImpl.folderEntityNames(Map.of()));

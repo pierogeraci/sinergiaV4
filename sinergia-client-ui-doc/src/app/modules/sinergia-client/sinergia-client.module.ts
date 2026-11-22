@@ -48,6 +48,7 @@ import {SinergiaSearchPageComponent} from './containers/sinergia-search-page/sin
 import {SinergiaSearchResultsComponent} from './containers/sinergia-search-results/sinergia-search-results.component';
 import {SinergiaFoldersPageComponent} from './containers/sinergia-folders-page/sinergia-folders-page.component';
 import {SinergiaFoldersTreeComponent} from './containers/sinergia-folders-page/components/sinergia-folders-tree/sinergia-folders-tree.component';
+import {SinergiaTableCellComponent} from './components/sinergia-table-cell/sinergia-table-cell.component';
 import {SinergiaFolderContentsComponent} from './containers/sinergia-folders-page/components/sinergia-folder-contents/sinergia-folder-contents.component';
 import {SinergiaFolderHistoryComponent} from './containers/sinergia-folders-page/components/sinergia-folder-history/sinergia-folder-history.component';
 import {SinergiaFolderInsertDialogComponent} from './containers/sinergia-folders-page/components/sinergia-folder-insert-dialog/sinergia-folder-insert-dialog.component';
@@ -132,6 +133,7 @@ import {MatChipsModule} from "@angular/material/chips";
     SinergiaFoldersTreeComponent,
     SinergiaFolderDetailComponent,
     SinergiaFolderContentsComponent,
+    SinergiaTableCellComponent,
     SinergiaFolderHistoryComponent,
     SinergiaFolderInsertDialogComponent,
     SinergiaFolderRemoveDialogComponent,

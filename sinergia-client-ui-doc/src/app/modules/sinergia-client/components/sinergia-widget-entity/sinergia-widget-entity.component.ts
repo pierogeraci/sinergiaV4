@@ -30,6 +30,7 @@ import {SinergiaService} from '../../../../services/sinergia.service';
 import {SinergiaSdkService} from '../../../sinergia-common/services/sinergia-sdk.service';
 import {SinergiaWindowOnresizeService} from '../../../sinergia-common/services/sinergia-window-onresize.service';
 import {SinergiaWidgetEntityService} from './services/sinergia-widget-entity.service';
+import {buildEntityTableConfig, moveLinkColumnFirst} from '../sinergia-table-cell/sinergia-table-columns';
 import {ICreationOption, IFolderContentType, IFolderCreateRequest} from './components/sinergia-folder-tree/sinergia-folder-tree.component';
 
 // Models
@@ -90,7 +91,7 @@ import {FAIL_ERROR_EXECUTE_ACTIONS, SUCCESS_UPDATED_ITEMS_LIST} from '../../../s
 
 // Exernal lib
 import {catchError, filter, finalize, map, mergeMap, startWith, switchMap} from 'rxjs/operators';
-import {cloneDeep, flattenDeep, intersectionBy, isEqual, keyBy} from 'lodash';
+import {cloneDeep, flattenDeep, intersectionBy, isEqual} from 'lodash';
 import {forkJoin, from, fromEvent, noop, Observable, of, Subject, Subscription, timer} from 'rxjs';
 import {differenceInHours, differenceInMinutes, differenceInSeconds} from 'date-fns';
 import {SinergiaRecordNavigationService} from '../../services/sinergia-record-navigation.service';
@@ -1299,12 +1300,7 @@ export class SinergiaWidgetEntityComponent implements OnInit, OnDestroy, OnChang
 
   /** La colonna scelta come collegamento Apri (tipo link) è la prima colonna dati della lista. */
   private moveLinkColumnFirst(columns: string[]): string[] {
-    const fixed = columns.filter(c => this.tableConfig?.[c]?.fixedPosition === 'start' && this.tableConfig[c].type !== 'link');
-    const link = columns.find(c => this.tableConfig?.[c]?.type === 'link');
-    if (!link) {
-      return columns;
-    }
-    return [...fixed, link, ...columns.filter(c => c !== link && !fixed.includes(c))];
+    return moveLinkColumnFirst(columns, this.tableConfig);
   }
 
   /**
@@ -1600,41 +1596,8 @@ export class SinergiaWidgetEntityComponent implements OnInit, OnDestroy, OnChang
     }
 
     if (this.entityConfig) {
-      this.tableConfig =
-        keyBy(this.entityConfig.entityComponentList
-          .filter(elem => elem.entityComponentTableConfig !== null && elem.entityComponentTableConfig.entityTableColumn === '1')
-          .map(
-            elem => {
-              const prop = {
-                name: elem.name
-              } as any;
-
-              // NOTA !!! Responsabilità di Alexandr
-              // Per le property visualizzate nella tabella veranno considerate ‘.type’ di ‘entityComponentTableConfig’,
-              // e non di ‘entityComponentWidget’, perche ultimi esprimono il tipo elemento html, non come visualizzare il dato nella tabella.
-              // Nella gestione del Form il type di  ‘entityComponentWidget’ prevarrà su ‘entityComponentFormConfig’,
-              // perche contiene ulteriori informazioni per form, necessarie , e che non sono presenti nel ‘entityComponentFormConfig’.
-              // Tutto questo casino, dovuto a 4 property ‘entityComponent……’, che gentilmente ci ritorna il BE tanto additato (WR)
-
-              // NOTA!!!
-              // esclusione: solo per il type date verra consultato 'entityComponentWidget' per prendere la property 'datePattern'
-              if (elem.type === 'datetime') {
-                if (elem.entityComponentWidget && elem.entityComponentWidget.datePattern) {
-                  prop.datePattern = elem.entityComponentWidget.datePattern;
-                } else {
-                  prop.datePatter = null;
-                }
-              }
-
-              // controll if elem has related elem
-              if (elem.idComponentRelated && !isNaN(elem.idComponentRelated)) {
-                prop.componentRelatedName = elem.name;
-                // get config of related property name
-                prop.name = (elem.entityComponentRelated as IEntityComponent).name;
-              }
-
-              return Object.assign(prop, elem.entityComponentTableConfig);
-            }), 'name');
+      // stesse colonne della pagina Cartelle: regole in sinergia-table-columns
+      this.tableConfig = buildEntityTableConfig(this.entityConfig.entityComponentList);
 
       // Folder contents can contain different entity types, so their columns must
       // describe each result rather than properties of the folder entity.

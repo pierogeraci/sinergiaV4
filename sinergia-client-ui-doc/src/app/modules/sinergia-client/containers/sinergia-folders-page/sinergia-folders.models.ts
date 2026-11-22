@@ -1,3 +1,6 @@
+import {ITableConfig} from '../../../../models';
+import {TITLE_LINK_COLUMN} from '../../components/sinergia-table-cell/sinergia-table-columns';
+
 /** Nodo restituito dalle API dell'albero delle cartelle e dei relativi contenuti. */
 export interface IFolderNode {
   id: string;
@@ -9,6 +12,27 @@ export interface IFolderNode {
   itemCount?: number | null;
   [property: string]: unknown;
 }
+
+/** Item del contenuto di una cartella con i suoi campi, come nella lista risultati. */
+export interface IFolderContentItem {
+  data: Record<string, any> & {itemId?: string; jcrUUID?: string};
+  entityName?: string;
+  [property: string]: unknown;
+}
+
+/** Colonne di un tipo di documento nella scheda della cartella. */
+export interface IFolderTypeTable {
+  /** Configurazione delle colonne per nome di campo. */
+  tableConfig: ITableConfig;
+  /** Colonne visibili nell'ordine della lista risultati. */
+  columns: string[];
+}
+
+/** Solo il titolo: tipo senza colonne visibili o con configurazione non leggibile. */
+export const TITLE_ONLY_TABLE: IFolderTypeTable = {
+  tableConfig: {title: TITLE_LINK_COLUMN},
+  columns: ['title']
+};
 
 export interface IFolderRootsResponse {
   roots: IFolderNode[];

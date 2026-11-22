@@ -25,3 +25,8 @@
 .sinergia-widget-profile__details-container {
   max-width: 250px;
 }
+
+// Tailwind non è compilato in questo front-end: la classe richiesta nel template va definita qui.
+[class~="bg-[#005aa9]"] {
+  background-color: #005aa9;
+}

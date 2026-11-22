@@ -8,7 +8,14 @@ description: Scelte approvate per la pagina Cartelle di sinergia-client-ui-doc (
 - Radici: tutte le entità cartella visibili nel catalogo Client del profilo.
 - Sottocartelle di entità nascoste nel Client: si mostrano comunque (il filtro vale solo per le radici).
 - Conteggi nei nodi: figli diretti esatti, non totali ricorsivi.
-- Contenuto: tabelle semplici per entità (niente scelta colonne/export).
+- Contenuto: una tabella per entità, impilate (non schede), con le colonne visibili configurate
+  sul server come nella lista risultati (niente scelta colonne/export). Entità senza colonne
+  visibili = solo Titolo cliccabile, come in Home (no data di modifica). Celle condivise con la
+  lista risultati tramite un componente cella comune (22/11/2026).
+- I campi delle righe vengono dalla ricerca paginata con filtro sul padre (una ricerca restituisce
+  tutti i tipi, sottocartelle incluse); l'elenco e l'ordine restano quelli dei figli con conteggi.
+  Pagine corte per il post-filtro ACE: continuare finché mancano id, entro un limite. Errore nei
+  campi = avviso con Riprova, l'elenco resta visibile.
 - Incluse: conteggi, Nuova cartella/sottocartella, Inserimento documento, tab Storia,
   Cancella cartella vuota, ricerca su tutte le cartelle, Inserisci istanza esistente e Togli.
 - Escluse: metadati ereditati, struttura automatica di sottocartelle, CUP, funzioni del mockup
@@ -42,3 +49,8 @@ Mostra solo cartelle raggiungibili nell'albero: percorso completo (breadcrumb = 
 e radice di un'entità visibile nel Client. `sinergiaAncestors` arriva come hex (ToStringSerializer).
 **Why:** il breadcrumb del motore è parziale per ACE; un risultato non navigabile nell'albero confonderebbe.
 **How to apply:** cartelle di entità né visibili né ricercabili non sono trovabili: limite noto.
+
+## Nuova cartella alla radice (22/11/2026)
+Il pulsante è sempre presente se il profilo ha almeno un tipo cartella creabile; un solo tipo apre direttamente il modulo, più tipi un menu; nessun tipo = azione nascosta. I tipi vengono da `GET .../hierarchy/rootEntities` (catalogo core con le sole cartelle), perché il catalogo iniziale delle liste del Documentale esclude le cartelle: leggere da lì lasciava l'elenco sempre vuoto. Resta il requisito `creatable === '1'` della configurazione per profilo.
+**Why:** scelta dell'utente; senza istanze l'albero vuoto non offriva nessuna creazione.
+**How to apply:** se il pulsante manca, controllare prima `creatable` nella config (`/entities/config/` con header `entityTypes`): un'entità senza workflow predefinito dà '0'. Il riavvio di client-doc fuori dal workflow va fatto con ShellExec in background, non con nohup in subshell (il processo muore).

@@ -1,0 +1,5 @@
+// La cella eredita dimensione e colore dalla tabella che la contiene.
+:host {
+  display: block;
+  min-width: 0;
+}

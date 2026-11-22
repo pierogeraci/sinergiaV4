@@ -167,3 +167,33 @@
 .fc-feedback--warning {
   color: #92400e;
 }
+
+// Tabelle dei documenti con le colonne configurate per l'entità: possono essere larghe,
+// quindi scorrono in orizzontale e la colonna delle azioni resta visibile a destra.
+.fc-table--data {
+  font-size: 13px;
+
+  th {
+    white-space: nowrap;
+  }
+
+  td {
+    max-width: 280px;
+    color: #374151;
+  }
+
+  .fc-actions {
+    position: sticky;
+    right: 0;
+    background: #fff;
+    white-space: nowrap;
+  }
+
+  th.fc-actions {
+    background: #f9fafb;
+  }
+
+  tbody tr:hover .fc-actions {
+    background: #f7fafd;
+  }
+}

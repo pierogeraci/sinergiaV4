@@ -1,5 +1,6 @@
 import {SinergiaFolderContentsComponent} from './sinergia-folder-contents.component';
-import {IFolderNode} from '../../sinergia-folders.models';
+import {IFolderNode, TITLE_ONLY_TABLE} from '../../sinergia-folders.models';
+import {SinergiaLocaleService} from '../../../../../../services/sinergia-locale.service';
 
 const node = (id: string, entityName: string, title: string, sinergiaFolder = false): IFolderNode =>
   ({id, entityName, title, sinergiaFolder});
@@ -8,7 +9,7 @@ describe('SinergiaFolderContentsComponent', () => {
   let component: SinergiaFolderContentsComponent;
 
   beforeEach(() => {
-    component = new SinergiaFolderContentsComponent();
+    component = new SinergiaFolderContentsComponent({getCurrentLanguage: () => 'it'} as SinergiaLocaleService);
   });
 
   it('separa sottocartelle e documenti, raggruppando i documenti per tipo', () => {
@@ -63,5 +64,24 @@ describe('SinergiaFolderContentsComponent', () => {
     expect(component.ckey('k')).toBe('k.root');
     component.isRoot = null;
     expect(component.ckey('k')).toBe('k.root');
+  });
+
+  it('usa le colonne del tipo e i campi letti, con il solo titolo come ripiego', () => {
+    const table = {
+      tableConfig: {
+        nome_file: {name: 'nome_file', labelMultilingual: {it: 'Nome File', en: 'File name'}, type: 'link', visible: '1'} as any,
+        origine: {name: 'origine', labelMultilingual: {it: 'Origine', en: 'Origin'}, type: 'string', visible: '1'} as any
+      },
+      columns: ['nome_file', 'origine']
+    };
+    component.typeTables = {document: table};
+    component.rows = {'3': {nome_file: 'a.pdf', origine: 'generato'}};
+    const item = node('3', 'document', 'A');
+
+    expect(component.tableOf('document')).toBe(table);
+    expect(component.tableOf('altro')).toBe(TITLE_ONLY_TABLE);
+    expect(component.columnLabel(table, 'origine')).toBe('Origine');
+    expect(component.valueOf(item, 'origine')).toBe('generato');
+    expect(component.valueOf(node('9', 'document', 'Senza campi'), 'title')).toBe('Senza campi');
   });
 });

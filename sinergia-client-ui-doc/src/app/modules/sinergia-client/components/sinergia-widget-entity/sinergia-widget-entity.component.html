@@ -335,27 +335,11 @@
                 </mat-icon>
               </div>
 
-              <!-- Link -->
-              <div *ngSwitchCase="'link'" class="text-truncate sinergia-cell-13">
-                <a *ngIf="item.data[name] !== null && item.data[name] !== undefined && item.data[name] !== ''; else emptyLink"
-                   href="javascript:void(0)" (click)="viewItemDetails(item)" matTooltip="{{item.data[name]}}">
-                  {{item.data[name]}}
-                </a>
-                <!-- Campo per Apri vuoto: nessuna icona, l'apertura resta nel pulsante Apri di riga -->
-                <ng-template #emptyLink></ng-template>
-              </div>
-
               <!--              TODO per adesso non eliminare, visualizziamo email come text, poi vediamo-->
               <!--              &lt;!&ndash; Mailto &ndash;&gt;-->
               <!--              <span *ngSwitchCase="'mailto'">-->
               <!--                <a [attr.href]="'mailto:' + item[name]">{{item[name]}}</a>-->
               <!--              </span>-->
-
-              <!-- date -->
-              <div *ngSwitchCase="'datetime'" class="text-truncate sinergia-cell-13"
-                   matTooltip="{{item.data[name] | sinergiaDate: 'shortDate' : tableConfig[name].datePattern ?? null : name}}">
-                {{!!item.data[name] ? (item.data[name] | sinergiaDate: 'shortDate' : tableConfig[name].datePattern ?? null : name) : ''}}
-              </div>
 
               <!-- select for commonActions-->
 
@@ -394,12 +378,6 @@
               <!--                </mat-option>-->
               <!--              </mat-select>-->
 
-              <!-- case boolean-->
-              <div *ngSwitchCase="'boolean'" class="d-flex align-items-center sinergia__color--light">
-                <mat-icon *ngIf="item.data[name] !== '1'">check_box_outline_blank</mat-icon>
-                <mat-icon *ngIf="item.data[name] === '1'">check_box</mat-icon>
-              </div>
-
               <!-- case matchingSearch-->
               <div *ngSwitchCase="'matchingSearch'" class="sinergia-widget-entity__matching-search">
                 <span class="mat-chip sinergia-widget-entity__match-chip" *ngFor="let match of foundInMatches(item, name)">
@@ -407,12 +385,12 @@
                 </span>
               </div>
 
-              <!-- Default case: string, long, double, date -->
-              <div *ngSwitchDefault [class.mat-chip]="name==='entityLabelMultilingual'"
-                   class="me-1 mt-2 d-inline-block zs-chip-text--truncate zs-text-color--carbongray"
-                   matTooltip="{{doViewWithoutHtml(name, item.data[name])}}"
-                   [innerHTML]="doViewWithoutHtml(name, item.data[name])">
-              </div>
+              <!-- Link, data, booleano e testo: cella condivisa con la pagina Cartelle -->
+              <sinergia-table-cell *ngSwitchDefault
+                                   [config]="tableConfig[name]"
+                                   [value]="item.data[name]"
+                                   [chip]="name === 'entityLabelMultilingual'"
+                                   (open)="viewItemDetails(item)"></sinergia-table-cell>
             </td>
           </ng-container>
           <!-- Altre Colonne -->

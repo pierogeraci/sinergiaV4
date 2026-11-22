@@ -6,7 +6,7 @@
       <div class="fp-tree__head">
         <h2 class="fp-tree__title">{{ 'sinergia-client.folders.title' | translate }}</h2>
         <div *ngIf="createOptions.length" class="fp-new" (keydown.escape)="closeCreateMenu()">
-          <button type="button" class="fp-new__btn" (click)="onNewFolder()"
+          <button type="button" class="fp-new__btn bg-[#005aa9]" (click)="onNewFolder()"
                   [attr.aria-haspopup]="createOptions.length > 1 ? 'menu' : null"
                   [attr.aria-expanded]="createOptions.length > 1 ? createMenuOpen : null">
             <mat-icon aria-hidden="true">create_new_folder</mat-icon>
@@ -112,6 +112,11 @@
               <mat-icon aria-hidden="true">link</mat-icon>
               {{ 'sinergia-client.folders.acts.insert' | translate }}
             </button>
+            <button *ngIf="item && !itemLoading && !itemError" type="button" class="fp-acts__btn fp-acts__btn--secondary"
+                    (click)="openItem(selected)">
+              <mat-icon aria-hidden="true">edit</mat-icon>
+              {{ 'sinergia-client.folders.acts.edit' | translate }}
+            </button>
             <button *ngIf="canDeleteFolder()" type="button" class="fp-acts__btn fp-acts__btn--secondary"
                     (click)="deleteFolder()">
               <mat-icon aria-hidden="true">delete_outline</mat-icon>
@@ -165,6 +170,8 @@
                                         [truncated]="childrenTruncated"
                                         [isRoot]="isRoot()"
                                         [typeLabels]="typeLabels"
+                                        [typeTables]="typeTables"
+                                        [rows]="contentRows"
                                         (openFolder)="openSubfolder($event)"
                                         (openItem)="openItem($event)"
                                         [removableTypes]="removableTypes()"

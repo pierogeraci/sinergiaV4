@@ -60,6 +60,14 @@ public interface ItemService {
     Object getHierarchyRootsAll(int pageSize);
 
     /**
+     * Entità cartella visibili nel Client del profilo, anche se non hanno ancora istanze: servono a
+     * offrire la creazione di una cartella di primo livello quando l'albero è vuoto.
+     *
+     * @return lista di oggetti con {@code key} e {@code labelMultilingual}
+     */
+    Object getHierarchyRootEntities();
+
+    /**
      * Figli diretti di un item nella gerarchia a cartelle.
      *
      * @param parentId   id dell'item padre

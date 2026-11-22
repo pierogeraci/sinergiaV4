@@ -31,7 +31,24 @@ import {
 // models
 import {IEntity} from '../../../../models';
 import {ISavedFoldersPage} from '../../../../models';
-import {IFolderEntityConfig, IFolderItem, IFolderNode, IFolderPathNode} from './sinergia-folders.models';
+import {
+  IFolderEntityConfig,
+  IFolderItem,
+  IFolderNode,
+  IFolderPathNode,
+  IFolderTypeTable,
+  TITLE_ONLY_TABLE
+} from './sinergia-folders.models';
+import {
+  buildEntityTableConfig,
+  moveLinkColumnFirst,
+  visibleTableColumns
+} from '../../components/sinergia-table-cell/sinergia-table-columns';
+
+/** Righe lette per pagina e pagine massime per i campi del contenuto di una cartella. */
+const CONTENT_PAGE_SIZE = 100;
+const CONTENT_MAX_PAGES = 5;
+
 
 /** Tipo di cartella che il profilo può creare alla radice. */
 export interface IFolderCreateOption {
@@ -94,6 +111,10 @@ export class SinergiaFoldersPageComponent implements OnInit, AfterViewInit, OnDe
   childrenTruncated = false;
   /** Etichette dei tipi dei documenti contenuti. */
   typeLabels: Record<string, string> = {};
+  /** Colonne di ciascun tipo di documento contenuto, come nella lista risultati. */
+  typeTables: Record<string, IFolderTypeTable> = {};
+  /** Campi dei documenti contenuti per id; null se non è stato possibile leggerli. */
+  contentRows: Record<string, Record<string, unknown>> | null = null;
   /** Conteggio storia: null quando non è ancora noto o il server ha dato errore. */
   historyCount: number | null = null;
 
@@ -166,7 +187,12 @@ export class SinergiaFoldersPageComponent implements OnInit, AfterViewInit, OnDe
         switchMap(node => this._zClientHttpSrv.getHierarchyChildrenWithCounts(node.id).pipe(
           switchMap(response => {
             const children = response?.children || [];
-            return this.loadTypeLabels(children).pipe(map(labels => ({response, children, labels})));
+            return forkJoin({
+              labels: this.loadTypeLabels(children),
+              tables: this.loadTypeTables(children),
+              // un errore nei campi non nasconde l'elenco: la scheda lo segnala a parte
+              rows: this.loadContentRows(node, children).pipe(catchError(() => of(null)))
+            }).pipe(map(({labels, tables, rows}) => ({response, children, labels, tables, rows})));
           }),
           catchError(() => of(null))
         )),
@@ -179,6 +205,8 @@ export class SinergiaFoldersPageComponent implements OnInit, AfterViewInit, OnDe
           return;
         }
         this.typeLabels = result.labels;
+        this.typeTables = result.tables;
+        this.contentRows = result.rows;
         this.children = result.children;
         this.childrenTruncated = !!result.response?.truncated;
       });
@@ -269,20 +297,27 @@ export class SinergiaFoldersPageComponent implements OnInit, AfterViewInit, OnDe
   }
 
   /**
-   * Entità cartella del catalogo Client con creazione abilitata dalla configurazione.
-   * Se la configurazione non è leggibile l'entità resta fuori: nessuna creazione non verificata.
+   * Entità cartella visibili nel Client con creazione abilitata dalla configurazione.
+   * Il catalogo iniziale delle liste esclude le cartelle, quindi si legge quello dedicato: così
+   * l'azione c'è anche quando non esiste ancora nessuna cartella. Se il catalogo o la
+   * configurazione di un'entità non sono leggibili, quell'entità resta fuori: nessuna creazione
+   * non verificata, e senza opzioni l'azione non compare.
    */
   private loadCreateOptions(): void {
-    const entities = ((this._zStoreSrv.getClientInitConfig('entities') || []) as IEntity[])
-      .filter(entity => !!entity?.key && entity.sinergiaFolder === true);
-    if (entities.length === 0) {
-      return;
-    }
-    forkJoin(entities.map(entity => this.loadEntityConfig(entity.key))).pipe(
+    this._zClientHttpSrv.getHierarchyRootEntities().pipe(
+      catchError(() => of([] as IEntity[])),
+      switchMap(catalog => {
+        const entities = (catalog || []).filter(entity => !!entity?.key);
+        if (entities.length === 0) {
+          return of([]);
+        }
+        return forkJoin(entities.map(entity => this.loadEntityConfig(entity.key))).pipe(
+          map(configs => entities.map((entity, index) => ({entity, config: configs[index]})))
+        );
+      }),
       takeUntil(this.destroy$)
-    ).subscribe(configs => {
-      this.createOptions = entities
-        .map((entity, index) => ({entity, config: configs[index]}))
+    ).subscribe(rows => {
+      this.createOptions = rows
         .filter(({config}) => config?.creatable === '1')
         .map(({entity, config}) => ({
           entityName: entity.key,
@@ -541,6 +576,50 @@ export class SinergiaFoldersPageComponent implements OnInit, AfterViewInit, OnDe
       return fromCatalog ? of(fromCatalog) :
         this.loadEntityConfig(name).pipe(map(config => this.pickLabel(config?.labelMultilingual) || name));
     })).pipe(map(labels => Object.fromEntries(names.map((name, index) => [name, labels[index]]))));
+  }
+
+  /**
+   * Colonne di ciascun tipo di documento: le colonne visibili configurate sull'entità, con le
+   * regole della lista risultati. Senza colonne visibili, o se la configurazione non è
+   * leggibile, si mostra solo il titolo.
+   */
+  private loadTypeTables(children: IFolderNode[]): Observable<Record<string, IFolderTypeTable>> {
+    const names = [...new Set(children.filter(child => child?.sinergiaFolder !== true).map(child => child.entityName))];
+    if (names.length === 0) {
+      return of({});
+    }
+    return forkJoin(names.map(name => this.loadEntityConfig(name).pipe(map(config => {
+      const tableConfig = buildEntityTableConfig(config?.entityComponentList as any);
+      const columns = moveLinkColumnFirst(visibleTableColumns(tableConfig), tableConfig);
+      return columns.length ? {tableConfig, columns} : TITLE_ONLY_TABLE;
+    })))).pipe(map(tables => Object.fromEntries(names.map((name, index) => [name, tables[index]]))));
+  }
+
+  /**
+   * Campi dei documenti contenuti, letti con la ricerca della lista risultati filtrata sulla
+   * cartella. Le pagine si leggono finché non sono stati trovati tutti i documenti
+   * dell'elenco, entro un massimo di pagine.
+   */
+  private loadContentRows(folder: IFolderNode, children: IFolderNode[]): Observable<Record<string, Record<string, unknown>>> {
+    const wanted = new Set(children.filter(child => child?.sinergiaFolder !== true && !!child.id).map(child => child.id));
+    const rows: Record<string, Record<string, unknown>> = {};
+    if (wanted.size === 0) {
+      return of(rows);
+    }
+    const page = (pageNumber: number): Observable<Record<string, Record<string, unknown>>> =>
+      this._zClientHttpSrv.searchFolderContent(folder.id, folder.entityName, pageNumber, CONTENT_PAGE_SIZE).pipe(
+        switchMap(items => {
+          for (const item of items) {
+            const id = (item?.data?.itemId || item?.data?.jcrUUID) as string | undefined;
+            if (id && wanted.has(id)) {
+              rows[id] = item.data;
+              wanted.delete(id);
+            }
+          }
+          return wanted.size === 0 || pageNumber + 1 >= CONTENT_MAX_PAGES ? of(rows) : page(pageNumber + 1);
+        })
+      );
+    return page(0);
   }
 
   private catalogLabel(name: string): string {

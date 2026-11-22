@@ -302,6 +302,37 @@ public class ItemServiceImpl implements ItemService {
         return total;
     }
 
+    @Override
+    public Object getHierarchyRootEntities() {
+        // Il core resta l'autorità su pubblicazione, visibilità nel Client e permessi. Il catalogo
+        // delle liste del Documentale esclude le cartelle, quindi qui si legge quello del core.
+        return folderEntityEntries(restTemplate.getForObject(
+                ConstantsUrl.Core.GET_ENTITIES, new HttpHeaders(), Object.class));
+    }
+
+    /** Chiave ed etichette delle entità cartella del catalogo, senza duplicati. Forma inattesa = errore. */
+    static List<Map<String, Object>> folderEntityEntries(Object catalog) {
+        List<Map<String, Object>> entries = new ArrayList<>();
+        Map<String, Map<?, ?>> byName = new LinkedHashMap<>();
+        for (String name : folderEntityNames(catalog)) {
+            byName.put(name, null);
+        }
+        for (Object entity : (List<?>) catalog) {
+            Map<?, ?> entry = (Map<?, ?>) entity;
+            Object key = entry.get("key");
+            if (Boolean.TRUE.equals(entry.get("sinergiaFolder")) && byName.get(key) == null) {
+                byName.put((String) key, entry);
+            }
+        }
+        byName.forEach((name, entry) -> {
+            Map<String, Object> out = new LinkedHashMap<>();
+            out.put("key", name);
+            out.put("labelMultilingual", entry == null ? null : entry.get("labelMultilingual"));
+            entries.add(out);
+        });
+        return entries;
+    }
+
     /** Nomi delle entità cartella del catalogo, nell'ordine ricevuto. Forma inattesa = errore. */
     static List<String> folderEntityNames(Object catalog) {
         if (!(catalog instanceof List<?>)) {

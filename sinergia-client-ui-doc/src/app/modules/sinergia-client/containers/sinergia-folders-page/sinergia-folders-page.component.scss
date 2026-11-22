@@ -363,6 +363,8 @@
   }
 }
 
+// Il progetto non usa Tailwind: la classe bg-[#005aa9] riceve il colore da qui.
+.fp-new__btn[class~="bg-[#005aa9]"],
 .fp-acts__btn[class~="bg-[#005aa9]"] {
   background: #005aa9;
 

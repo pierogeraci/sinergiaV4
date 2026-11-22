@@ -1,0 +1,29 @@
+<ng-container [ngSwitch]="config?.type">
+
+  <!-- Link: apre l'item -->
+  <div *ngSwitchCase="'link'" class="text-truncate sinergia-cell-13">
+    <a *ngIf="hasValue()" href="javascript:void(0)" (click)="open.emit()" matTooltip="{{value}}">
+      {{value}}
+    </a>
+    <!-- Campo per Apri vuoto: nessuna icona, l'apertura resta nel pulsante Apri di riga -->
+  </div>
+
+  <!-- Data -->
+  <div *ngSwitchCase="'datetime'" class="text-truncate sinergia-cell-13"
+       matTooltip="{{value | sinergiaDate: 'shortDate' : config.datePattern ?? null : config.name}}">
+    {{!!value ? (value | sinergiaDate: 'shortDate' : config.datePattern ?? null : config.name) : ''}}
+  </div>
+
+  <!-- Booleano -->
+  <div *ngSwitchCase="'boolean'" class="d-flex align-items-center sinergia__color--light">
+    <mat-icon *ngIf="value !== '1'">check_box_outline_blank</mat-icon>
+    <mat-icon *ngIf="value === '1'">check_box</mat-icon>
+  </div>
+
+  <!-- Testo: string, long, double, date -->
+  <div *ngSwitchDefault [class.mat-chip]="chip"
+       class="me-1 mt-2 d-inline-block zs-chip-text--truncate zs-text-color--carbongray"
+       matTooltip="{{text()}}"
+       [innerHTML]="text()">
+  </div>
+</ng-container>

@@ -1,7 +1,10 @@
 import {Component, EventEmitter, Input, OnChanges, Output} from '@angular/core';
 
+// services
+import {SinergiaLocaleService} from '../../../../../../services/sinergia-locale.service';
+
 // models
-import {IFolderNode} from '../../sinergia-folders.models';
+import {IFolderNode, IFolderTypeTable, TITLE_ONLY_TABLE} from '../../sinergia-folders.models';
 
 /** Documenti di uno stesso tipo contenuti nella cartella. */
 export interface IFolderItemGroup {
@@ -34,6 +37,10 @@ export class SinergiaFolderContentsComponent implements OnChanges {
   @Input() typeLabels: Record<string, string> = {};
   /** Tipi che il profilo può togliere dalla cartella; null se i permessi non sono noti. */
   @Input() removableTypes: string[] | null = null;
+  /** Colonne di ciascun tipo di documento, come nella lista risultati. */
+  @Input() typeTables: Record<string, IFolderTypeTable> = {};
+  /** Campi dei documenti per id; null se non è stato possibile leggerli. */
+  @Input() rows: Record<string, Record<string, unknown>> | null = null;
 
   @Output() openFolder = new EventEmitter<IFolderNode>();
   @Output() openItem = new EventEmitter<IFolderNode>();
@@ -42,6 +49,9 @@ export class SinergiaFolderContentsComponent implements OnChanges {
 
   folders: IFolderNode[] = [];
   groups: IFolderItemGroup[] = [];
+
+  constructor(private _zLocaleSrv: SinergiaLocaleService) {
+  }
 
   ngOnChanges(): void {
     const children = (this.children || []).filter(child => !!child?.id);
@@ -61,6 +71,24 @@ export class SinergiaFolderContentsComponent implements OnChanges {
         items: items.sort(SinergiaFolderContentsComponent.byTitle)
       }))
       .sort((a, b) => a.label.localeCompare(b.label, 'it'));
+  }
+
+  /** Colonne del tipo di documento; senza configurazione nota, solo il titolo. */
+  tableOf(entityName: string): IFolderTypeTable {
+    return this.typeTables?.[entityName] || TITLE_ONLY_TABLE;
+  }
+
+  /** Intestazione della colonna nella lingua corrente. */
+  columnLabel(table: IFolderTypeTable, column: string): string {
+    const labels = table.tableConfig[column]?.labelMultilingual;
+    const english = this._zLocaleSrv.getCurrentLanguage() === 'en';
+    return (english ? labels?.en : labels?.it) || labels?.it || labels?.en || column;
+  }
+
+  /** Valore del campo letto dalla ricerca; il titolo è noto anche senza i campi. */
+  valueOf(item: IFolderNode, column: string): unknown {
+    const value = this.rows?.[item.id]?.[column];
+    return value === undefined && column === 'title' ? item.title : value;
   }
 
   /** «Togli» solo con il permesso esplicito sul tipo; il server lo ricontrolla. */

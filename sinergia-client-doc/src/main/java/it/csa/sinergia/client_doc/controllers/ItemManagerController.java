@@ -124,6 +124,18 @@ public class ItemManagerController {
     }
 
     /**
+     * Entità cartella visibili nel Client del profilo, per creare una cartella di primo livello.
+     *
+     * @return ResponseEntity con la lista di {key, labelMultilingual}
+     */
+    @TrackTime
+    @GetMapping(value = "/hierarchy/rootEntities")
+    @Operation(description = "Restituisce le entità cartella visibili nel Client, anche senza istanze")
+    public ResponseEntity<ResultResponse> getHierarchyRootEntities(HttpServletRequest request) {
+        return new ResponseEntity<>(new ResultResponse(null, service.getHierarchyRootEntities()), HttpStatus.OK);
+    }
+
+    /**
      * Figli diretti di una cartella con i conteggi dei figli diretti per ogni sottocartella.
      *
      * @param parentId id della cartella
