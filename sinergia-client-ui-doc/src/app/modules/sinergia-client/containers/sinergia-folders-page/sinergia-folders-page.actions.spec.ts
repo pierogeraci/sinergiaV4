@@ -27,7 +27,7 @@ describe('SinergiaFoldersPageComponent bulk actions', () => {
 
   beforeEach(() => {
     sdk = jasmine.createSpyObj('SinergiaSdkService', ['openConfirmDialog']);
-    actionHttp = jasmine.createSpyObj('SinergiaWidgetEntityHttpService', ['getEntitiesAction']);
+    actionHttp = jasmine.createSpyObj('SinergiaWidgetEntityHttpService', ['runMultiAction']);
     tree = jasmine.createSpyObj('SinergiaFoldersTreeComponent', ['adjustItemCount']);
     component = new SinergiaFoldersPageComponent(
       {} as any,
@@ -47,7 +47,7 @@ describe('SinergiaFoldersPageComponent bulk actions', () => {
     (component as any).destroy$ = new Subject<void>();
     (component as any)._zWidgetEntitySrv = {executeActionValidity: () => true};
     (component as any)._translate = {instant: (_key: string, params: {count: number}) => `delete ${params.count}`};
-    actionHttp.getEntitiesAction.and.returnValue(of({}));
+    actionHttp.runMultiAction.and.returnValue(of({status: 'COMPLETED', requestedCount: 2, succeededCount: 2, failedCount: 0, results: []}));
   });
 
   it('chiede conferma e invia id e collection per una cancellazione multipla', async () => {
@@ -60,7 +60,10 @@ describe('SinergiaFoldersPageComponent bulk actions', () => {
       {it: 'delete 2', en: 'delete 2'},
       'zs-bg-red'
     );
-    expect(actionHttp.getEntitiesAction).toHaveBeenCalledWith('ELIMINA', ['item-1', 'item-2'], 'documento');
+    expect(actionHttp.runMultiAction).toHaveBeenCalledWith('ELIMINA', [
+      {id: 'item-1', entityName: 'documento'},
+      {id: 'item-2', entityName: 'documento'}
+    ]);
     expect(tree.adjustItemCount).toHaveBeenCalledWith('folder-1', -2);
     expect(component.bulkActionRunning).toBeFalse();
   });
@@ -70,7 +73,7 @@ describe('SinergiaFoldersPageComponent bulk actions', () => {
 
     await component.runFolderCommonAction(request);
 
-    expect(actionHttp.getEntitiesAction).not.toHaveBeenCalled();
+    expect(actionHttp.runMultiAction).not.toHaveBeenCalled();
     expect(tree.adjustItemCount).not.toHaveBeenCalled();
   });
 });

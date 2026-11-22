@@ -348,35 +348,50 @@ public class ActionService implements ActionUseCase {
 
     /**
      * Esegue un'azione su più item caricandoli dal database e invocando la regola associata.
-     * Gli errori sui singoli item vengono loggati e non interrompono l'elaborazione degli altri.
+     * Gli errori sui singoli item non interrompono l'elaborazione degli altri: vengono
+     * conteggiati e riportati nel riepilogo, insieme all'id dell'item e al motivo.
      *
-     * @param actionName     nome dell'azione da eseguire
-     * @param itemIdList     lista di id item su cui eseguire l'azione
-     * @param tenantId       identificativo del tenant
-     * @param collectionName nome della collezione Mongo dalla quale leggere gli item
-     * @return               lista delle risposte della regola per ciascun item elaborato
+     * @param actionName      nome dell'azione da eseguire
+     * @param itemIdList      lista di id item su cui eseguire l'azione
+     * @param tenantId        identificativo del tenant
+     * @param collectionName  nome della collezione Mongo dalla quale leggere gli item
+     * @param currentUserInfo identità dell'utente che richiede l'azione (gruppo, ruolo, profilo, utente)
+     * @return                riepilogo con stato COMPLETED/PARTIAL/FAILED, conteggi, risposte ed errori
      */
     @Override
-    public Object executeMultiAction(String actionName, List<String> itemIdList, String tenantId, String collectionName) {
+    public Object executeMultiAction(String actionName, List<String> itemIdList, String tenantId, String collectionName,
+                                     Map<String, Object> currentUserInfo) {
         List<Object> results = new ArrayList<>();
+        List<Map<String, Object>> failures = new ArrayList<>();
         int requestedCount = itemIdList != null ? itemIdList.size() : 0;
-        int failedCount = 0;
         for (String itemId : itemIdList != null ? itemIdList : Collections.<String>emptyList()) {
             try {
+                if (itemId == null || !ObjectId.isValid(itemId)) {
+                    throw new IllegalArgumentException("Invalid item id: " + itemId);
+                }
                 Optional<ItemDocument> document = mongoDbOutputPort.findById(new ObjectId(itemId), tenantId, collectionName, ItemDocument.class);
                 if (document.isEmpty()) {
-                    throw new ResourceNotFoundBusinessException("ItemDocument not found with id: " + itemId, RESOURCE_ACTION_NOT_FOUND_ERROR_CODE);
+                    throw new ResourceNotFoundBusinessException("ItemDocument not found with id: " + itemId
+                            + " in collection " + collectionName, RESOURCE_ACTION_NOT_FOUND_ERROR_CODE);
                 }
                 Item item = itemDocumentMapper.outputObj2DomainObj(document.get());
+                // L'identità persistita sul documento appartiene all'ultimo utente che lo ha
+                // salvato: autorizzare con quella concederebbe i suoi permessi al chiamante.
+                item.setCurrentUserInfo(currentUserInfo);
                 Object ruleResponse = executeSingleAction(actionName, item);
                 results.add(ruleResponse);
             } catch (Exception e) {
-                log.error("executeMultiAction exception", e);
-                failedCount++;
+                log.error("executeMultiAction: action '{}' failed on item '{}' (collection '{}')",
+                        actionName, itemId, collectionName, e);
+                LinkedHashMap<String, Object> failure = new LinkedHashMap<>();
+                failure.put("itemId", itemId);
+                failure.put("error", e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName());
+                failures.add(failure);
             }
         }
         int succeededCount = results.size();
-        String status = failedCount == 0 ? "COMPLETED"
+        int failedCount = failures.size();
+        String status = failedCount == 0 && succeededCount > 0 ? "COMPLETED"
                 : succeededCount == 0 ? "FAILED" : "PARTIAL";
 
         LinkedHashMap<String, Object> response = new LinkedHashMap<>();
@@ -385,6 +400,7 @@ public class ActionService implements ActionUseCase {
         response.put("succeededCount", succeededCount);
         response.put("failedCount", failedCount);
         response.put("results", results);
+        response.put("failures", failures);
         return response;
     }
 

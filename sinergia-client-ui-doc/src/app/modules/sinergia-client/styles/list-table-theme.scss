@@ -43,6 +43,13 @@
     color: inherit;
   }
 
+  // The widget's generic 13px utility also targets header descendants; keep
+  // column labels aligned with the 11.5px Cartelle table heading.
+  .sinergia-list-table th,
+  .sinergia-list-table th *:not(mat-icon):not(.mat-icon) {
+    font-size: 11.5px !important;
+  }
+
   .sinergia-list-table td {
     color: #374151 !important;
     font-family: Inter, Roboto, "Helvetica Neue", sans-serif;

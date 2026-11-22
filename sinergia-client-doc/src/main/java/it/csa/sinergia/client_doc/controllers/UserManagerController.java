@@ -271,7 +271,9 @@ public class UserManagerController {
     public ResponseEntity<ResultResponse> runActionOnItems(HttpServletRequest request, @Parameter(description = ConstantsDoc.FIELD_ACTION_NAME, required = true) @RequestHeader() String actionName, @Parameter(description = ConstantsDoc.COLLECTION_NAME, required = true) @RequestHeader() String collectionName, @RequestHeader(value = "reportMultiActionOutcome", required = false, defaultValue = "false") boolean reportMultiActionOutcome, @Parameter(description = ConstantsDoc.FIELD_ITEM_JCR_UUID_LIST, required = true) @RequestBody() List<String> jcrUUIDList) {
         Object result = service.runActionOnItems(actionName, jcrUUIDList, collectionName);
         String message = Multilingual.MSG_RESULT_ACTION_OK;
-        if (reportMultiActionOutcome && result instanceof java.util.Map<?, ?>) {
+        // Il messaggio segue sempre l'esito reale: anche chi non chiede il riepilogo
+        // non deve ricevere "azione eseguita" quando nessun record è stato aggiornato.
+        if (result instanceof java.util.Map<?, ?>) {
             java.util.Map<?, ?> summary = (java.util.Map<?, ?>) result;
             Object status = summary.get("status");
             if ("PARTIAL".equals(status)) {

@@ -36,5 +36,4 @@ esplicitamente se ha un built-in.
 - Una pulizia parziale non va mai presentata come cancellazione riuscita: l'errore risale al
   chiamante anche se l'item è già stato cancellato.
 
-**Nota aperta:** l'esecuzione multipla delle azioni continua a loggare e scartare gli errori per
-singolo item, quindi una cancellazione bulk parzialmente fallita può ancora apparire riuscita.
+L'esecuzione multipla riporta ora gli errori per item nel riepilogo: vedi multi-action-contract.md.

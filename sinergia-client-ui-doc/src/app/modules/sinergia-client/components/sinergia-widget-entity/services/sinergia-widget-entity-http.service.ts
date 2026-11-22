@@ -1,6 +1,6 @@
 import {Injectable} from '@angular/core';
 import {HttpClient, HttpHeaders} from '@angular/common/http';
-import {Observable, throwError} from 'rxjs';
+import {forkJoin, Observable, of, throwError} from 'rxjs';
 import {catchError, map} from 'rxjs/operators';
 import {buildDatePresetFilters} from './search-date-presets.util';
 import {LookupSearchContext, lookupSearchFilters} from './lookup-search-filters.util';
@@ -18,6 +18,37 @@ import {PAGE_STEP} from '../../../../../config/config';
 const AUDIT_FIELDS = ['creationDate', 'modificationDate', 'creationUser', 'modificationUser'];
 
 export type SearchCountScope = 'RECENT' | 'SEARCH';
+
+/** Record su cui eseguire un'azione multipla: id dell'item e nome dell'entità a cui appartiene. */
+export interface IMultiActionTarget {
+  id: string;
+  entityName: string;
+}
+
+/** Esito aggregato di un'azione multipla, anche quando coinvolge più tipi di entità. */
+export interface IMultiActionOutcome {
+  status: 'COMPLETED' | 'PARTIAL' | 'FAILED';
+  requestedCount: number;
+  succeededCount: number;
+  failedCount: number;
+  results: any[];
+}
+
+/** Errore emesso quando nessun record dell'azione multipla è stato aggiornato. */
+export class MultiActionFailedError extends Error {
+  constructor(public readonly outcome: IMultiActionOutcome) {
+    super('Multi action failed');
+  }
+}
+
+/** Gli item vivono nella collection `<entità>Instances`: mai il solo nome dell'entità. */
+export function multiActionCollectionName(entityName?: string | null): string | undefined {
+  const name = String(entityName ?? '').trim();
+  if (!name) {
+    return undefined;
+  }
+  return name.endsWith('Instances') ? name : `${name}Instances`;
+}
 
 @Injectable()
 export class SinergiaWidgetEntityHttpService {
@@ -449,6 +480,113 @@ export class SinergiaWidgetEntityHttpService {
           return throwError(err);
         })
       );
+  }
+
+  /**
+   * Esegue un'azione su più record, anche di entità diverse (es. risultati di ricerca).
+   * I record sono raggruppati per collection, perché il server legge gli item da una sola
+   * collection per chiamata; gli esiti dei gruppi vengono sommati in un unico riepilogo e
+   * l'utente riceve un solo messaggio coerente con l'esito reale.
+   * Se un record non ha l'entità di appartenenza la richiesta non parte affatto: inviarla
+   * con una collection indovinata farebbe fallire o colpire i record sbagliati.
+   * Emette errore (MultiActionFailedError) quando nessun record è stato aggiornato.
+   */
+  runMultiAction(actionName: string, targets: IMultiActionTarget[]): Observable<IMultiActionOutcome> {
+    const groups = new Map<string, string[]>();
+    for (const target of targets || []) {
+      const collectionName = multiActionCollectionName(target?.entityName);
+      if (!target?.id || !collectionName) {
+        const message = {
+          it: 'Azione non eseguita: impossibile determinare il tipo di uno o più record selezionati.',
+          en: 'Action not executed: the type of one or more selected records could not be determined.'
+        };
+        this._zUtilitiesSrv.viewSnackBar('error', message);
+        return throwError(() => new Error(message.en));
+      }
+      const ids = groups.get(collectionName) || [];
+      if (!ids.includes(target.id)) {
+        ids.push(target.id);
+      }
+      groups.set(collectionName, ids);
+    }
+    if (!groups.size) {
+      return throwError(() => new Error('No records selected'));
+    }
+
+    const url = this.zwEntityPathSrv.getEntitiesAction();
+    const calls = Array.from(groups.entries()).map(([collectionName, ids]) => {
+      const headers = new HttpHeaders()
+        .append('actionName', actionName)
+        .append('collectionName', collectionName)
+        .append('reportMultiActionOutcome', 'true');
+      return this.http.post<IResultResponse>(url, ids, {headers}).pipe(
+        map(response => this.toGroupOutcome(response, ids.length)),
+        // Un gruppo in errore non deve far perdere l'esito degli altri gruppi già eseguiti.
+        catchError(err => of({
+          requestedCount: ids.length, succeededCount: 0, failedCount: ids.length,
+          results: [] as any[], message: undefined, errorMessage: err?.error?.messageMultilingual
+        }))
+      );
+    });
+
+    return forkJoin(calls).pipe(
+      map(groupOutcomes => {
+        const outcome: IMultiActionOutcome = {
+          status: 'COMPLETED', requestedCount: 0, succeededCount: 0, failedCount: 0, results: []
+        };
+        for (const group of groupOutcomes) {
+          outcome.requestedCount += group.requestedCount;
+          outcome.succeededCount += group.succeededCount;
+          outcome.failedCount += group.failedCount;
+          outcome.results.push(...group.results);
+        }
+        outcome.status = outcome.succeededCount === 0 ? 'FAILED'
+          : outcome.failedCount > 0 ? 'PARTIAL' : 'COMPLETED';
+
+        if (outcome.status === 'COMPLETED') {
+          this._zUtilitiesSrv.viewSnackBar('done', groupOutcomes.find(g => !!g.message)?.message || {
+            it: 'Operazione eseguita con successo', en: 'Operation completed successfully'
+          });
+          return outcome;
+        }
+        if (outcome.status === 'PARTIAL') {
+          this._zUtilitiesSrv.viewSnackBar('warning', {
+            it: `Azione completata solo in parte: aggiornati ${outcome.succeededCount} di ${outcome.requestedCount} record; ${outcome.failedCount} non aggiornati.`,
+            en: `Action partially completed: ${outcome.succeededCount} of ${outcome.requestedCount} records updated; ${outcome.failedCount} not updated.`
+          });
+          return outcome;
+        }
+        // Se il server ha spiegato il motivo (es. permesso negato) è più utile del conteggio.
+        const serverMessage = groupOutcomes.length === 1 ? groupOutcomes[0].errorMessage : undefined;
+        this._zUtilitiesSrv.viewSnackBar('error',
+          serverMessage && serverMessage[this.zLocaleSrv.getCurrentLanguage()] ? serverMessage : {
+            it: `Azione non completata: nessuno dei ${outcome.requestedCount} record è stato aggiornato.`,
+            en: `Action failed: none of the ${outcome.requestedCount} records were updated.`
+          });
+        throw new MultiActionFailedError(outcome);
+      })
+    );
+  }
+
+  /** Riepilogo di una chiamata: conteggi del server, o ricavati dai risultati se mancanti. */
+  private toGroupOutcome(response: IResultResponse, requested: number): {
+    requestedCount: number; succeededCount: number; failedCount: number; results: any[];
+    message: any; errorMessage: any;
+  } {
+    const data: any = response?.data;
+    const results: any[] = Array.isArray(data?.results) ? data.results : Array.isArray(data) ? data : [];
+    const requestedCount = Math.max(requested, Number(data?.requestedCount) || 0);
+    const succeededCount = Math.min(requestedCount,
+      Number.isFinite(Number(data?.succeededCount)) && data?.succeededCount != null
+        ? Number(data.succeededCount) : results.length);
+    return {
+      requestedCount,
+      succeededCount,
+      failedCount: requestedCount - succeededCount,
+      results,
+      message: response?.messageMultilingual,
+      errorMessage: undefined
+    };
   }
 
   /**

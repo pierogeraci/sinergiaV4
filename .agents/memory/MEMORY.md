@@ -166,3 +166,5 @@
 - [SinergiaSDK in modalità API](api-rule-sdk-mode.md) — regole API: SDK unico con allow-list; metodi senza ACE disattivati (500 SDK_METHOD_NOT_AVAILABLE_IN_API).
 - [Traduzioni pagina Cartelle](folders-page-i18n.md) — chiavi sinergia-client.folders.* in it-IT/en-GB; pipe translate nei template, instant nel TS.
 - [Esecuzione spec pagina Cartelle](folders-page-unit-tests.md) — spec preesistente rotta blocca ng test: usare tsconfig temporaneo mirato + ChromeHeadlessNoSandbox.
+- [Contratto azioni multiple](multi-action-contract.md) — collection <entità>Instances, riepilogo status/conteggi su tutta la catena, identità del chiamante nell'engine.
+- [Stile liste unificato](unified-list-style.md) — Home/Ricerca allineate a fc-table via tema condiviso + .sinergia-unified-list; ::ng-deep per le frecce di sort.

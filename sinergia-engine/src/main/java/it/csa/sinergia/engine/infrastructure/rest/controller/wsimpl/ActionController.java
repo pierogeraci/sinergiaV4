@@ -105,10 +105,24 @@ public class ActionController {
     })
     public Object executeMultiAction(
             @RequestHeader(X_TENANT_ID) String tenantId,
+            @RequestHeader(X_GROUP_ID) String currentGroup,
+            @RequestHeader(X_ROLE_ID) String currentRole,
+            @RequestHeader(X_PROFILE_ID) String currentProfile,
+            @RequestHeader(X_USERNAME) String currentUser,
             @RequestParam String actionName,
             @RequestParam String collectionName,
             @RequestBody LinkedHashMap<String, Object> objectDTO) throws CompileException, ClassNotFoundException, InvocationTargetException, NoSuchMethodException, InstantiationException, IllegalAccessException {
-        return actionUseCase.executeMultiAction(actionName, (List<String>) objectDTO.get("itemIdList"), tenantId, collectionName);
+        // Come per l'azione singola, l'autorizzazione va valutata sull'utente che chiama:
+        // l'identità salvata sul documento è quella dell'ultimo che lo ha modificato.
+        Map<String, Object> currentUserInfo = createCurrentUserInfo(currentGroup, currentRole, currentProfile, currentUser);
+        Object rawIds = objectDTO != null ? objectDTO.get("itemIdList") : null;
+        List<String> itemIdList = new java.util.ArrayList<>();
+        if (rawIds instanceof List<?>) {
+            for (Object id : (List<?>) rawIds) {
+                itemIdList.add(id != null ? id.toString() : null);
+            }
+        }
+        return actionUseCase.executeMultiAction(actionName, itemIdList, tenantId, collectionName, currentUserInfo);
     }
 
 

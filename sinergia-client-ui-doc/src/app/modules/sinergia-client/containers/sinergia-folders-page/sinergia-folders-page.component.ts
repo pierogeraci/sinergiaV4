@@ -553,15 +553,21 @@ export class SinergiaFoldersPageComponent implements OnInit, AfterViewInit, OnDe
     }
 
     this.bulkActionRunning = true;
-    this._zWidgetEntityHttpSrv.getEntitiesAction(request.action.name, ids, request.entityName, true)
+    // Il server legge gli item dalla collection dell'entità (`<entità>Instances`):
+    // il servizio la ricava dall'entità di ogni record, mai dal solo nome passato qui.
+    const targets = request.items.map((item, index) => ({
+      id: ids[index],
+      entityName: item.data?.entityJcrName || item.data?.entityName || request.entityName
+    }));
+    this._zWidgetEntityHttpSrv.runMultiAction(request.action.name, targets)
       .pipe(
         takeUntil(this.destroy$),
         finalize(() => this.bulkActionRunning = false)
       )
       .subscribe({
-        next: (result: any) => this.afterContentChange(
+        next: result => this.afterContentChange(
           folder,
-          type === 'ELIMINA' ? -Number(result?.succeededCount ?? ids.length) : 0
+          type === 'ELIMINA' ? -Number(result?.succeededCount ?? 0) : 0
         ),
         // The HTTP service reports the localized error; keep the selection for retry.
         error: () => undefined

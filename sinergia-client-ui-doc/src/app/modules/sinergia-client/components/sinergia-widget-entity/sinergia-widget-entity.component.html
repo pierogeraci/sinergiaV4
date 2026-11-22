@@ -1,4 +1,4 @@
-<div class="h-100 position-relative entity-table-shell">
+<div class="h-100 position-relative entity-table-shell" [class.sinergia-unified-list]="unifiedListStyle">
   <!-- class="sinergia-mat-card" -->
   <!-- header: start -->
   <div class="row mx-0 zs-bg-seashell d-flex px-3 border-bottom"
@@ -111,7 +111,7 @@
     <!-- Line 3: start-->
     <div class="col-12 px-0 d-flex align-items-center justify-content-between">
       <!-- Filtri applicati: start -->
-      <div *ngIf="!hideAppliedFilterSummary"
+      <div *ngIf="!hideAppliedFilterSummary && !unifiedListStyle"
            class="workplace__favorite-details--width float-start align-items-center pe-2">
         <!--Tolta icona clear filtri come richiesto da P.Geraci per rilascio del 7/08/2020-->
         <!--        <button *ngIf="showClearFilters" mat-button mat-icon-button matTooltip="{{'sinergia-widget-entity.clear-filters' | translate}}" (click)="doClearFilters()">
@@ -126,34 +126,36 @@
 
       <!--  actions: start    -->
       <div class="float-end h-100 d-flex justify-content-end align-items-center">
-        <button *ngIf="commonActionSelection && showCommonActionsInToolbar"
-                role="button" type="button" mat-stroked-button color="primary"
-                class="zs-width--200 me-2"
-                [disabled]="commonActions.length === 0 || isLoading"
-                [tabindex]="-1">
+        <div *ngIf="commonActionSelection && showCommonActionsInToolbar"
+             class="sinergia-unified-picker"
+             [class.is-disabled]="commonActions.length === 0 || isLoading">
+          <mat-icon class="sinergia-unified-picker__icon" aria-hidden="true">checklist</mat-icon>
           <mat-select #toolbarActionSelect
+                      [disabled]="commonActions.length === 0 || isLoading"
+                      [attr.aria-label]="'sinergia-widget-entity.common-action.placeholder' | translate"
                       [placeholder]="'sinergia-widget-entity.common-action.placeholder' | translate"
                       (selectionChange)="doExecuteSelectedCommonAction($event)">
             <mat-option *ngFor="let action of commonActions" [value]="action">
               {{action.labelMultilingual[language]}}
             </mat-option>
           </mat-select>
-        </button>
+          <mat-icon class="sinergia-unified-picker__arrow" aria-hidden="true">expand_more</mat-icon>
+        </div>
 
         <!-- Search in the table -->
-        <div [ngClass]="!!searchResult ? 'border' : null" class="p-1 float-end ms-1 zs-bg-white rounded">
+        <div class="sinergia-unified-search">
           <!-- Filter block -->
-          <div class="w-100 sinergia-container__filter-table d-flex align-items-center">
+          <div class="sinergia-container__filter-table sinergia-unified-search__content">
 
-            <mat-icon class="zs-text-color--alluminium mx-1 zs-button__cursor--cursor-pointer" (click)="applyFilter()">search</mat-icon>
+            <mat-icon class="sinergia-unified-search__icon" (click)="applyFilter()">search</mat-icon>
 
             <!-- Input for the filter -->
-            <input type="text" class="border-0 zs-width--48 m-0 ps-0 w-75"
+            <input type="text" class="sinergia-unified-search__input"
                    placeholder="{{'sinergia-widget-entity.filter.placeholder' | translate}}"
                    [(ngModel)]="filteredValue"
                    (keydown.enter)="applyFilter()">
             <!-- Close icon in the input -->
-            <mat-icon class="zs-text-color--carbongray zs-button__cursor--cursor-pointer mx-1" [tabindex]="0"
+            <mat-icon class="sinergia-unified-search__clear" [tabindex]="0"
                       role="button"
                       [hidden]="doClearFilterIconHidden()"
                       (keydown.enter)="doClearFilterValue()"
@@ -207,7 +209,7 @@
           </div>
 
           <!--  button filters -->
-          <div class="button-filter">
+          <div class="button-filter" *ngIf="!unifiedListStyle">
             <!-- button filter show in mobile -->
             <button role="button" mat-icon-button (click)="sidenav.toggle()" class="zs-text-color--carbongray zs-size--48"
                     attr.aria-label="{{'sinergia-widget-entity.icon-filter.tooltip' | translate}}"
@@ -268,7 +270,7 @@
           <ng-container *ngFor="let name of displayedColumns"
                         [matColumnDef]="name"
                         [sticky]="tableConfig[name].fixedPosition === 'start'"
-                        [stickyEnd]="tableConfig[name].fixedPosition === 'end'">
+                        [stickyEnd]="tableConfig[name].fixedPosition === 'end' || (unifiedListStyle && tableConfig[name].type === 'openItem')">
 
             <th mat-header-cell
                 mat-sort-header
@@ -279,7 +281,7 @@
                 [ngClass]="tableConfig[name].style" class="sinergia-cell-13 zs-text-color--darkgray zs-font-weight--400">
 
               <div *ngSwitchCase="'checkbox'" role="checkbox" class="text-start sinergia-table__checkbox--height">
-                <mat-checkbox type="checkbox" color="accent"
+                <mat-checkbox type="checkbox" [color]="unifiedListStyle ? 'primary' : 'accent'"
                               [indeterminate]="doVerifySelectionHasValue(name)"
                               [checked]="doIsAllSelected(name)"
                               (change)="$event ? doColMasterToggle(name) : null">
@@ -326,7 +328,7 @@
                 [ngSwitch]="tableConfig[name].type">
 
               <div *ngSwitchCase="'checkbox'" role="checkbox" class="sinergia-table__checkbox--height">
-                <mat-checkbox type="checkbox" color="accent"
+                <mat-checkbox type="checkbox" [color]="unifiedListStyle ? 'primary' : 'accent'"
                               (change)="$event ? findCommonActions(name, item) : null"
                               [checked]="doIsRowSelected(name, item)">
                 </mat-checkbox>
@@ -350,7 +352,7 @@
 
               <!-- favorite: icon + action -->
               <div *ngSwitchCase="'favorite'">
-                <mat-icon role="button" class="sinergia-cursor--pointer sinergia__color--light mt-1"
+                <mat-icon role="button" class="sinergia-cursor--pointer sinergia__color--light text-[20px] mt-[0px] text-center"
                           [attr.aria-pressed]="item.data.favorite !== '0'"
                           attr.aria-label="{{'sinergia-widget-item.header.favorite.icon' | translate}}"
                           [ngClass]="{'sinergia-icon__orange': item.data.favorite !== '0'}"
@@ -434,7 +436,7 @@
 
         <!-- Empty list -->
         <div class="text-center py-3" *ngIf="!loadError && itemsList.data.length === 0 && !!haveCustomFilters && !isLoading">
-          <span>{{'sinergia-client.w-to-do-list.label-no-element' | translate}}</span>
+          <span class="text-[13px]">{{'sinergia-client.w-to-do-list.label-no-element' | translate}}</span>
         </div>
 
         <div class="text-center py-3" *ngIf="!loadError && !haveCustomFilters && !isLoading">

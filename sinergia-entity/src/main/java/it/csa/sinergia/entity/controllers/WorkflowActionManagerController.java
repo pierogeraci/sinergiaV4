@@ -52,7 +52,7 @@ public class WorkflowActionManagerController {
     @TrackTime
     @PostMapping(value = "/run/")
     @Operation(description = ConstantsSwagger.SWAGGER_RUN_ACTION)
-    public ResponseEntity<List<LinkedHashMap<String, Object>>> runActionOnItems(@Parameter(description = ConstantsDoc.DOC_USED_ACTION_NAME, required = true) @RequestHeader() String actionName,
+    public ResponseEntity<LinkedHashMap<String, Object>> runActionOnItems(@Parameter(description = ConstantsDoc.DOC_USED_ACTION_NAME, required = true) @RequestHeader() String actionName,
                                                                                 @Parameter(description = ConstantsDoc.COLLECTION_NAME, required = true) @RequestHeader() String collectionName,
                                                                                 @Parameter(description = ConstantsDoc.DOC_USED_SEARCH_ID, required = true) @RequestBody() List<String> itemIdList) {
         return new ResponseEntity<>(service.runActionOnItems(actionName, itemIdList, collectionName), HttpStatus.OK);

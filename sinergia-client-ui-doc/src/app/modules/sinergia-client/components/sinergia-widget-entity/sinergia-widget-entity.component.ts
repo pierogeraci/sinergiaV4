@@ -20,7 +20,7 @@ import {MatSelect, MatSelectChange} from "@angular/material/select";
 import {MatOptionSelectionChange} from "@angular/material/core";
 
 // services
-import {SinergiaWidgetEntityHttpService} from './services/sinergia-widget-entity-http.service';
+import {multiActionCollectionName, SinergiaWidgetEntityHttpService} from './services/sinergia-widget-entity-http.service';
 import {SinergiaLocaleService} from '../../../../services/sinergia-locale.service';
 import {SinergiaCommonHttpService} from '../../../sinergia-common/services/sinergia-common-http.service';
 import {SinergiaUtilitiesService} from '../../../sinergia-common/services/sinergia-utilities.service';
@@ -469,23 +469,26 @@ export class SinergiaWidgetEntityComponent implements OnInit, OnDestroy, OnChang
       }
     }
 
-    // Refresh only the relative-time label; task data is not polled automatically.
-    this.subscriptionCollection.timer$ =
-      this.timer$
-        .subscribe(() => {
-          let result = differenceInSeconds(new Date(), this.timestamp);
-          if (!!result) {
-            if (result < 60) {
-              this.labelFilterApplied.labelPeriodUpdate = LABEL_FILTER_APPLIED_UPDATE[this.language] + '<strong>' + result + LABEL_FILTER_APPLIED_SEC_AGO[this.language] + '</strong>';
-            } else if (result < 3600) {
-              result = differenceInMinutes(new Date(), this.timestamp);
-              this.labelFilterApplied.labelPeriodUpdate = LABEL_FILTER_APPLIED_UPDATE[this.language] + '<strong>' + result + LABEL_FILTER_APPLIED_MIN_AGO[this.language] + '<strong>';
-            } else {
-              result = differenceInHours(new Date(), this.timestamp);
-              this.labelFilterApplied.labelPeriodUpdate = LABEL_FILTER_APPLIED_UPDATE[this.language] + '<strong>' + result + LABEL_FILTER_APPLIED_HOUR_AGO[this.language] + '</strong>';
+    // Legacy entity pages show the relative-time label. Home/search lists do not,
+    // so do not start the 15-second JavaScript timer for those widgets.
+    if (!this.unifiedListStyle) {
+      this.subscriptionCollection.timer$ =
+        this.timer$
+          .subscribe(() => {
+            let result = differenceInSeconds(new Date(), this.timestamp);
+            if (!!result) {
+              if (result < 60) {
+                this.labelFilterApplied.labelPeriodUpdate = LABEL_FILTER_APPLIED_UPDATE[this.language] + '<strong>' + result + LABEL_FILTER_APPLIED_SEC_AGO[this.language] + '</strong>';
+              } else if (result < 3600) {
+                result = differenceInMinutes(new Date(), this.timestamp);
+                this.labelFilterApplied.labelPeriodUpdate = LABEL_FILTER_APPLIED_UPDATE[this.language] + '<strong>' + result + LABEL_FILTER_APPLIED_MIN_AGO[this.language] + '<strong>';
+              } else {
+                result = differenceInHours(new Date(), this.timestamp);
+                this.labelFilterApplied.labelPeriodUpdate = LABEL_FILTER_APPLIED_UPDATE[this.language] + '<strong>' + result + LABEL_FILTER_APPLIED_HOUR_AGO[this.language] + '</strong>';
+              }
             }
-          }
-        });
+          });
+    }
 
     // subscription to receive the config entities
     this.subscriptionCollection.getConfigEntities =
@@ -1498,21 +1501,20 @@ export class SinergiaWidgetEntityComponent implements OnInit, OnDestroy, OnChang
         return;
       }
 
-      let jcrUUID = [];
-      // set item JCRUUID List
-      for (const item of this.selectionGroup.multipleSelection.selection.selected) {
-        jcrUUID.push(item.data.jcrUUID);
-      }
+      // Ogni record porta la propria entità: nei risultati di ricerca la selezione può
+      // contenere tipi diversi, e il server legge gli item dalla collection di ciascuno.
+      const targets = this.selectionGroup.multipleSelection.selection.selected.map(item => ({
+        id: item?.data?.jcrUUID,
+        entityName: this.multiActionEntityName(item)
+      }));
 
-      this.zwEntityHttpSrv.getEntitiesAction(
-        action.name, jcrUUID, undefined, !this.homePagination || !!this.searchResult
-      )
-        .subscribe(response => {
+      this.zwEntityHttpSrv.runMultiAction(action.name, targets)
+        .subscribe(() => {
             this.commonActions = [];
             this.doRefreshData();
           },
-          error => {
-            // reset selected action
+          () => {
+            // reset selected action; la selezione resta per poter riprovare
             this.resetCommonActionSelect();
           });
     } else {
@@ -1523,6 +1525,16 @@ export class SinergiaWidgetEntityComponent implements OnInit, OnDestroy, OnChang
       // reset selected action
       this.resetCommonActionSelect();
     }
+  }
+
+  /** Entità del record: quella dei dati dell'item, altrimenti quella della lista se è monotipo. */
+  private multiActionEntityName(item: IItem): string | undefined {
+    const own = item?.data?.entityJcrName || (item?.data as any)?.entityName;
+    if (own) {
+      return own;
+    }
+    return this.entityName && this.entityName !== NAME_ENTITY_SEARCH_RESULT
+      ? this.entityName : undefined;
   }
 
   private resetCommonActionSelect(): void {
@@ -1572,7 +1584,9 @@ export class SinergiaWidgetEntityComponent implements OnInit, OnDestroy, OnChang
           this.importedCode[entityPreActionName]();
         }
 
-        this.zwEntityHttpSrv.getEntitiesAction(action.name, [item.data.jcrUUID])
+        this.zwEntityHttpSrv.getEntitiesAction(
+          action.name, [item.data.jcrUUID], multiActionCollectionName(this.multiActionEntityName(item))
+        )
           .subscribe(
             response => {
               // emit event for refresh widget components

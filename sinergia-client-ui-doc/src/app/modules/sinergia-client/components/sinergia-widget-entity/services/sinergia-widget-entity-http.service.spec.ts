@@ -1,7 +1,11 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 
-import { SinergiaWidgetEntityHttpService } from './sinergia-widget-entity-http.service';
+import {
+  MultiActionFailedError,
+  multiActionCollectionName,
+  SinergiaWidgetEntityHttpService
+} from './sinergia-widget-entity-http.service';
 import { SinergiaWidgetEntityPathService } from './sinergia-widget-entity-path.service';
 import { SinergiaLocaleService } from '../../../../../services/sinergia-locale.service';
 import { SinergiaClientService } from '../../../services';
@@ -186,6 +190,75 @@ describe('SinergiaWidgetEntityHttpService', () => {
     });
 
     expect(viewSnackBarSpy).toHaveBeenCalledOnceWith('done', message);
+  });
+
+  it('maps entity names to their Instances collection', () => {
+    expect(multiActionCollectionName('document')).toBe('documentInstances');
+    expect(multiActionCollectionName('documentInstances')).toBe('documentInstances');
+    expect(multiActionCollectionName('  ')).toBeUndefined();
+  });
+
+  it('sends one multi-action per collection and aggregates the outcomes', () => {
+    let result: any;
+    service.runMultiAction('ELIMINA', [
+      {id: 'a', entityName: 'document'},
+      {id: 'b', entityName: 'fascicolo'},
+      {id: 'c', entityName: 'document'}
+    ]).subscribe(value => result = value);
+
+    const reqs = httpMock.match(ACTION_URL);
+    expect(reqs.length).toBe(2);
+    const docs = reqs.find(r => r.request.headers.get('collectionName') === 'documentInstances')!;
+    const folders = reqs.find(r => r.request.headers.get('collectionName') === 'fascicoloInstances')!;
+    expect(docs.request.body).toEqual(['a', 'c']);
+    expect(docs.request.headers.get('actionName')).toBe('ELIMINA');
+    expect(docs.request.headers.get('reportMultiActionOutcome')).toBe('true');
+    expect(folders.request.body).toEqual(['b']);
+    docs.flush({data: {status: 'COMPLETED', requestedCount: 2, succeededCount: 2, failedCount: 0, results: [{}, {}]}});
+    folders.flush({data: {status: 'FAILED', requestedCount: 1, succeededCount: 0, failedCount: 1, results: []}});
+
+    expect(result.status).toBe('PARTIAL');
+    expect(result.succeededCount).toBe(2);
+    expect(result.failedCount).toBe(1);
+    expect(viewSnackBarSpy).toHaveBeenCalledOnceWith('warning', jasmine.any(Object));
+  });
+
+  it('keeps the other groups when one collection call fails', () => {
+    let result: any;
+    service.runMultiAction('ELIMINA', [
+      {id: 'a', entityName: 'document'},
+      {id: 'b', entityName: 'fascicolo'}
+    ]).subscribe(value => result = value);
+
+    const reqs = httpMock.match(ACTION_URL);
+    reqs.find(r => r.request.headers.get('collectionName') === 'documentInstances')!
+      .flush({data: {status: 'COMPLETED', requestedCount: 1, succeededCount: 1, failedCount: 0, results: [{}]}});
+    reqs.find(r => r.request.headers.get('collectionName') === 'fascicoloInstances')!
+      .flush({}, {status: 500, statusText: 'Server Error'});
+
+    expect(result.status).toBe('PARTIAL');
+    expect(result.succeededCount).toBe(1);
+  });
+
+  it('errors and reports when no record was updated', () => {
+    let error: any;
+    service.runMultiAction('ELIMINA', [{id: 'a', entityName: 'document'}])
+      .subscribe({error: err => error = err});
+
+    httpMock.expectOne(ACTION_URL)
+      .flush({data: {status: 'FAILED', requestedCount: 1, succeededCount: 0, failedCount: 1, results: []}});
+
+    expect(error instanceof MultiActionFailedError).toBeTrue();
+    expect(viewSnackBarSpy).toHaveBeenCalledOnceWith('error', jasmine.any(Object));
+  });
+
+  it('does not call the server when a record has no entity', () => {
+    let error: any;
+    service.runMultiAction('ELIMINA', [{id: 'a', entityName: ''}]).subscribe({error: err => error = err});
+
+    httpMock.expectNone(ACTION_URL);
+    expect(error).toBeTruthy();
+    expect(viewSnackBarSpy).toHaveBeenCalledOnceWith('error', jasmine.any(Object));
   });
 
   it('keeps ordinary lists at ten rows and allows the explicit Home paginator size', () => {

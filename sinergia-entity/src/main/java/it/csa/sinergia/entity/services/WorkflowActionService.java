@@ -18,10 +18,10 @@ public interface WorkflowActionService {
      *
      * @param actionName      {@value ConstantsDoc#DOC_USED_ACTION_NAME}
      * @param jcrItemUUIDList {@value ConstantsDoc#DOC_USED_ITEM_JCR_UUID_LIST}
-     * @param collectionName
-     * @return Boolean
+     * @param collectionName collezione Mongo degli item
+     * @return riepilogo con status (COMPLETED/PARTIAL/FAILED), conteggi, risultati ed errori per item
      */
-    List<LinkedHashMap<String, Object>> runActionOnItems(String actionName, List<String> jcrItemUUIDList, String collectionName);
+    LinkedHashMap<String, Object> runActionOnItems(String actionName, List<String> jcrItemUUIDList, String collectionName);
 
     /**
      * {@value ConstantsDoc#DOC_RUN_ACTION_DETAIL}

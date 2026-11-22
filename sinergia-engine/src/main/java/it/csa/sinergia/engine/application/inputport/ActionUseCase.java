@@ -16,7 +16,7 @@ public interface ActionUseCase {
 
     List<LinkedHashMap<String, Object>> getEntityActions(String entityType, String tenantId);
 
-    Object executeMultiAction(String actionName, List<String> itemIdList, String tenantId, String collectionName) throws CompileException, ClassNotFoundException, InvocationTargetException, NoSuchMethodException, InstantiationException, IllegalAccessException;
+    Object executeMultiAction(String actionName, List<String> itemIdList, String tenantId, String collectionName, java.util.Map<String, Object> currentUserInfo) throws CompileException, ClassNotFoundException, InvocationTargetException, NoSuchMethodException, InstantiationException, IllegalAccessException;
 
     Object executeRule(RuleBean ruleBean, String tenantId) throws CompileException, ClassNotFoundException, NoSuchMethodException, InvocationTargetException, InstantiationException, IllegalAccessException;
 }
