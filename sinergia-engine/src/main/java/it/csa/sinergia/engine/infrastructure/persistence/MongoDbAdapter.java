@@ -1067,10 +1067,11 @@ public class MongoDbAdapter<T> implements MongoDbOutputPort<T> {
             throw new IllegalArgumentException(COLLECTION_NAME_NULL_ERROR_CODE);
         }
 
+        // Una query nulla è rifiutata da MongoTemplate; i documenti cancellati logicamente
+        // hanno endDate valorizzata e non vanno restituiti.
+        Query query = new Query(Criteria.where("endDate").is(null));
 
-
-
-        return inDb(databaseName, () -> mongoTemplate.find(null, entityClass, collectionName));
+        return inDb(databaseName, () -> mongoTemplate.find(query, entityClass, collectionName));
     }
 
     
