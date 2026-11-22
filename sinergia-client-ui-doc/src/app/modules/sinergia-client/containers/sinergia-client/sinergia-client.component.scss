@@ -50,6 +50,11 @@
   align-items: center;
 }
 
+.doc-header__profile-avatar.mat-mdc-mini-fab {
+  background-color: #005aa9 !important;
+  color: #fff !important;
+}
+
 .doc-header__nav {
   display: flex;
   align-items: stretch;

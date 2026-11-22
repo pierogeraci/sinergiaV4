@@ -61,7 +61,7 @@
                     attr.aria-label="{{'sinergia-client.header.profile-tooltip' | translate}}"
                     (click)="doOpenProfile($event)"
                     mat-mini-fab
-                    class="zs-bg-darkblue zs-align-items--center-o-v mat-elevation-z0 zs-img__bg-size--cover">
+                    class="doc-header__profile-avatar zs-bg-darkblue zs-align-items--center-o-v mat-elevation-z0 zs-img__bg-size--cover">
               <h1 class="zs-font-size--18 zs-align-items--center-o-v m-0" attr.aria-label="{{userInitials}}">
                 {{ userInitials }}
               </h1>
@@ -70,7 +70,7 @@
             <button role="button" *ngIf="hasProfileImage" mat-mini-fab
                     attr.aria-label="{{'sinergia-client.header.profile-tooltip' | translate}}"
                     matTooltip="{{'sinergia-client.header.profile-tooltip' | translate}}" (click)="doOpenProfile($event)"
-                    class="zs-bg-darkblue zs-align-items--center-o-v mat-elevation-z0 zs-img__bg-size--cover"
+                    class="doc-header__profile-avatar zs-bg-darkblue zs-align-items--center-o-v mat-elevation-z0 zs-img__bg-size--cover"
                     [style.background-image]="'url('+ imgAvatar +')'"></button>
           </div>
 
