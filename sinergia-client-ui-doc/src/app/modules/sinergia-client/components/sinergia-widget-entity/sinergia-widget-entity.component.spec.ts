@@ -23,6 +23,26 @@ describe('SinergiaWidgetEntityComponent', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  it('resizes only data columns in the enabled lists', () => {
+    component.enableColumnResize = true;
+    component.tableConfig = {
+      title: {name: 'title', type: 'string'},
+      openItem: {name: 'openItem', type: 'openItem'}
+    } as any;
+
+    expect(component.isResizableColumn('title')).toBeTrue();
+    expect(component.isResizableColumn('openItem')).toBeFalse();
+    const event = {
+      key: 'ArrowRight',
+      preventDefault: jasmine.createSpy('preventDefault'),
+      stopPropagation: jasmine.createSpy('stopPropagation')
+    } as any;
+    component.resizeColumnByKeyboard(event, 'title');
+
+    expect(component.columnWidth('title')).toBe(156);
+    expect(event.preventDefault).toHaveBeenCalled();
+  });
 });
 
 describe('entity tab filters after an earlier advanced search', () => {

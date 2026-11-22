@@ -43,6 +43,8 @@
         <sinergia-widget-entity
           [uncleanMode]="activeRecentMode"
           [homePagination]="true"
+          [unifiedListStyle]="true"
+          [enableColumnResize]="true"
           [initialFilters]="initialRecentFilters"
           [fixedSearchFilters]="recentFixedFilters"
           >
@@ -81,6 +83,7 @@
       <sinergia-widget-workplace-entity
         [entityName]="'myItems'"
         [homePagination]="true"
+        [unifiedListStyle]="true"
         [fixedSearchFilters]="workflowFixedFilters"
         [hideHeader]="true"
         (resultCountChange)="onWorkflowCountChange($event)">
@@ -97,7 +100,7 @@
     </div>
     <div class="doc-home__widget">
       <sinergia-widget-workplace-entity [entityName]="'myFavoritesItems'" [hideHeader]="true"
-                                        [homePagination]="true"></sinergia-widget-workplace-entity>
+                                        [homePagination]="true" [unifiedListStyle]="true"></sinergia-widget-workplace-entity>
     </div>
   </section>
 </main>

@@ -241,6 +241,8 @@
            [ngClass]="{'sinergia-details__content-container': !reducedHeader, 'sinergia-details__content-container--unclean-mode': reducedHeader}">
 
         <table role=table #entityTable class="w-100 sinergia-table entity-table"
+               [class.sinergia-list-table]="unifiedListStyle"
+               [class.sinergia-list-table--resizable]="enableColumnResize"
                mat-table matSort
                [matSortStart]="'desc'"
                [matSortActive]="listParams.sortActive"
@@ -257,6 +259,7 @@
                 mat-sort-header
                 *matHeaderCellDef
                 [disabled]="tableConfig[name].sortable !== '1'"
+                [style.width.px]="columnWidth(name)"
                 [ngSwitch]="tableConfig[name].type"
                 [ngClass]="tableConfig[name].style" class="sinergia-cell-13 zs-text-color--darkgray zs-font-weight--400">
 
@@ -295,9 +298,16 @@
                 {{tableConfig[name].labelMultilingual[language]}}
               </div>
 
+              <span *ngIf="isResizableColumn(name)" class="sinergia-column-resize-handle"
+                    role="separator" tabindex="0" aria-orientation="vertical"
+                    [attr.aria-label]="(language.startsWith('en') ? 'Resize column ' : 'Ridimensiona colonna ') + (tableConfig[name]?.labelMultilingual?.[language] || name)"
+                    (pointerdown)="beginColumnResize($event, name)"
+                    (keydown)="resizeColumnByKeyboard($event, name)"
+                    (click)="$event.stopPropagation()"></span>
             </th>
 
-            <td mat-cell *matCellDef="let item" [ngClass]="tableConfig[name].style" class="sinergia-cell-13"
+            <td mat-cell *matCellDef="let item" [style.width.px]="columnWidth(name)"
+                [ngClass]="tableConfig[name].style" class="sinergia-cell-13"
                 [ngSwitch]="tableConfig[name].type">
 
               <div *ngSwitchCase="'checkbox'" role="checkbox" class="sinergia-table__checkbox--height">

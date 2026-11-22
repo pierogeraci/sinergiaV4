@@ -33,6 +33,7 @@ export class SinergiaWidgetWorkplaceEntityComponent implements OnInit, OnDestroy
   @Input() fixedSearchFilters: any[] = [];
   @Input() hideHeader = false;
   @Input() homePagination = false;
+  @Input() unifiedListStyle = false;
   @Output() resultCountChange = new EventEmitter<number | null>();
 
   // store all subscriptions to make .unsubscribe (subscriptionCollection.indexName.unsubscribe)

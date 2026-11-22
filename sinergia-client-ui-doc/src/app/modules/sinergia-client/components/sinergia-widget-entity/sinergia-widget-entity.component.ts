@@ -4,6 +4,7 @@ import {
   Component,
   ElementRef,
   EventEmitter,
+  HostListener,
   Input,
   OnChanges,
   OnDestroy,
@@ -108,6 +109,12 @@ export class SinergiaWidgetEntityComponent implements OnInit, OnDestroy, OnChang
   @Input() uncleanMode: IUncleanMode;
   /** Usa il paginatore a pulsanti solo nei widget della Home Documentale. */
   @Input() homePagination = false;
+  /** Applica il tema condiviso delle liste Documentale senza cambiare la configurazione colonne. */
+  @Input() unifiedListStyle = false;
+  /** Abilita il ridimensionamento delle colonne per le liste Recenti e Ricerca. */
+  @Input() enableColumnResize = false;
+  private columnWidths: Record<string, number> = {};
+  private resizingColumn: {name: string; startX: number; startWidth: number} | null = null;
   private expectedHomeTotal: number | null = null;
   @Input()
   set homeExpectedTotal(value: number | null) {
@@ -1148,6 +1155,60 @@ export class SinergiaWidgetEntityComponent implements OnInit, OnDestroy, OnChang
         .filter(row => row?.type !== 'note' && !!row?.data?.jcrUUID && !!row?.data?.entityJcrName)
         .map(row => ({id: row.data.jcrUUID, entityName: row.data.entityJcrName}))
     );
+  }
+
+  columnWidth(name: string): number | null {
+    return this.columnWidths[name] || null;
+  }
+
+  isResizableColumn(name: string): boolean {
+    return this.enableColumnResize &&
+      !['multipleSelection', 'favorite', 'actions', 'openItem'].includes(name) &&
+      !!this.tableConfig?.[name] &&
+      this.tableConfig[name].type !== 'checkbox';
+  }
+
+  beginColumnResize(event: PointerEvent, name: string): void {
+    if (!this.isResizableColumn(name) || event.button !== 0) {
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    const header = (event.currentTarget as HTMLElement).closest('th');
+    this.resizingColumn = {
+      name,
+      startX: event.clientX,
+      startWidth: header?.getBoundingClientRect().width || 140
+    };
+  }
+
+  resizeColumnByKeyboard(event: KeyboardEvent, name: string): void {
+    if (!this.isResizableColumn(name) || (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')) {
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    const current = this.columnWidth(name) || 140;
+    this.setColumnWidth(name, current + (event.key === 'ArrowRight' ? 16 : -16));
+  }
+
+  @HostListener('document:pointermove', ['$event'])
+  onColumnResizeMove(event: PointerEvent): void {
+    if (!this.resizingColumn) {
+      return;
+    }
+    this.setColumnWidth(this.resizingColumn.name,
+      this.resizingColumn.startWidth + event.clientX - this.resizingColumn.startX);
+  }
+
+  @HostListener('document:pointerup')
+  @HostListener('document:pointercancel')
+  endColumnResize(): void {
+    this.resizingColumn = null;
+  }
+
+  private setColumnWidth(name: string, width: number): void {
+    this.columnWidths[name] = Math.max(80, Math.min(800, Math.round(width)));
   }
 
   /**

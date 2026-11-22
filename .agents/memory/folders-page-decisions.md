@@ -4,7 +4,9 @@ description: Scelte approvate per la pagina Cartelle di sinergia-client-ui-doc (
 ---
 
 - Si interviene solo su `sinergia-client-doc` e `sinergia-client-ui-doc`; tutti gli altri servizi
-  non vanno toccati. Home, Ricerca, Risultati ed Edit restano intatti.
+  non vanno toccati. Le liste Home/Risultati possono condividere tema e ridimensionamento colonne:
+  Recenti riceve anche le funzioni concordate, Workflow e Preferiti solo lo stile e mantengono
+  i campi fissi.
 - Radici: tutte le entità cartella visibili nel catalogo Client del profilo.
 - Sottocartelle di entità nascoste nel Client: si mostrano comunque (il filtro vale solo per le radici).
 - Conteggi nei nodi: figli diretti esatti, non totali ricorsivi.
@@ -64,4 +66,4 @@ Il pulsante è sempre presente se il profilo ha almeno un tipo cartella creabile
 ## Azioni multiple sui contenuti (22/11/2026)
 Le tabelle dei contenuti consentono la selezione multipla e mostrano soltanto azioni comuni di tipo `CUSTOM` o `ELIMINA`; `SALVA` resta esclusa. L'eliminazione multipla richiede sempre conferma.
 **Why:** richiesta esplicita dell'utente per operare su più record come nella lista Home.
-**How to apply:** mantenere il filtro per azioni comuni e la collection del gruppo; non esporre il salvataggio tra le azioni di questa pagina.
+**How to apply:** mantenere il filtro per azioni comuni e la collection del gruppo; non esporre il salvataggio tra le azioni di questa pagina. «Togli dalla cartella» è esclusivo della lista Cartelle e non va aggiunto alle liste Home o Ricerca.

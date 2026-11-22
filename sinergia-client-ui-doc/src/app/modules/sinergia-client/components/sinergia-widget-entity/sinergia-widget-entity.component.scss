@@ -1,3 +1,5 @@
+@use '../../styles/list-table-theme' as listTable;
+
 .sinergia-widget-entity__border-left {
   border-left: 12px;
   border-left-style: solid;
@@ -83,3 +85,5 @@
 .sinergia-cell-13 *:not(mat-icon):not(.mat-icon) {
   font-size: 13px;
 }
+
+@include listTable.apply;
