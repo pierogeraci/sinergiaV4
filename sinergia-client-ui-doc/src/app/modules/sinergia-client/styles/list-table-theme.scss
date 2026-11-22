@@ -1,39 +1,54 @@
+// Aspetto condiviso delle liste Documentale: identico alla tabella dei contenuti delle Cartelle.
 @mixin apply {
   .sinergia-list-table {
     font-family: Inter, Roboto, "Helvetica Neue", sans-serif;
-    font-size: 12px;
+    font-size: 13px;
+    border-collapse: collapse;
   }
 
-  .sinergia-list-table th.mat-mdc-header-cell,
-  .sinergia-list-table th[mat-header-cell],
-  .sinergia-list-table th {
-    background: #f8fafc;
-    color: #6b7280;
-    font-family: Inter, Roboto, "Helvetica Neue", sans-serif;
-    font-size: 10.5px !important;
-    font-weight: 700 !important;
-    letter-spacing: .03em;
-    text-transform: uppercase;
-  }
-
-  .sinergia-list-table td.mat-mdc-cell,
-  .sinergia-list-table td[mat-cell],
+  .sinergia-list-table th,
   .sinergia-list-table td {
-    color: #1f2937;
+    padding: 8px 14px !important;
+    border-top: 1px solid #eef0f3 !important;
+    border-bottom: 0 !important;
+    text-align: left;
+    vertical-align: middle;
+  }
+
+  .sinergia-list-table th {
+    background: #f9fafb !important;
+    color: #6b7280 !important;
     font-family: Inter, Roboto, "Helvetica Neue", sans-serif;
-    font-size: 12px !important;
+    font-size: 11.5px !important;
+    font-weight: 700 !important;
+    letter-spacing: normal;
+    text-transform: none;
+    white-space: nowrap;
+  }
+
+  .sinergia-list-table th .mat-sort-header-container,
+  .sinergia-list-table th .mat-sort-header-content {
+    font-size: inherit;
+    font-weight: inherit;
+    color: inherit;
+  }
+
+  .sinergia-list-table td {
+    color: #374151 !important;
+    font-family: Inter, Roboto, "Helvetica Neue", sans-serif;
+    font-size: 13px !important;
     font-weight: 400 !important;
     letter-spacing: normal;
     line-height: 1.45;
   }
 
-  .sinergia-list-table tbody tr:hover td,
-  .sinergia-list-table tr.mat-mdc-row:hover td {
+  .sinergia-list-table tbody tr:hover > td {
     background-color: #f7fafd;
   }
 
   .sinergia-list-table--resizable th {
     position: relative;
+    overflow: visible;
   }
 
   .sinergia-column-resize-handle {
