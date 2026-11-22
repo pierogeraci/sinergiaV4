@@ -84,4 +84,22 @@ describe('SinergiaFolderContentsComponent', () => {
     expect(component.valueOf(item, 'origine')).toBe('generato');
     expect(component.valueOf(node('9', 'document', 'Senza campi'), 'title')).toBe('Senza campi');
   });
+
+  it('pagina i documenti del gruppo a 10 righe e riporta la pagina valida', () => {
+    component.children = Array.from({length: 21}, (_, n) => node(String(n + 1), 'document', 'D' + String(n + 1).padStart(2, '0')));
+    component.ngOnChanges();
+    const group = component.groups[0];
+
+    expect(component.pagedItems(group).length).toBe(10);
+    expect(component.rangeStart(group)).toBe(1);
+    expect(component.rangeEnd(group)).toBe(10);
+    component.goToPage(group, 2);
+    expect(component.pagedItems(group).length).toBe(1);
+    expect(component.hasNextPage(group)).toBeFalse();
+    component.changePageSize(group, {target: {value: '20'}} as unknown as Event);
+    expect(component.pageIndex(group)).toBe(0);
+    expect(component.pagedItems(group).length).toBe(20);
+    component.goToPage(group, 5);
+    expect(component.pageIndex(group)).toBe(1);
+  });
 });

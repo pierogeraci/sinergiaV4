@@ -84,7 +84,7 @@
           </tr>
         </thead>
         <tbody>
-          <tr *ngFor="let item of group.items; trackBy: trackNode">
+          <tr *ngFor="let item of pagedItems(group); trackBy: trackNode">
             <td *ngFor="let column of table.columns" [ngClass]="table.tableConfig[column]?.style">
               <sinergia-table-cell [config]="table.tableConfig[column]"
                                    [value]="valueOf(item, column)"
@@ -105,6 +105,22 @@
           </tr>
         </tbody>
       </table>
+    </div>
+    <div class="doc-home-pager" [attr.aria-label]="'Paginazione ' + group.label">
+      <span class="doc-home-pager__range">{{ rangeStart(group) }}–{{ rangeEnd(group) }} di {{ group.items.length }}</span>
+      <label>
+        Righe per pagina
+        <select [attr.aria-label]="'Righe per pagina ' + group.label" [value]="pageSize(group)"
+                (change)="changePageSize(group, $event)">
+          <option *ngFor="let size of pageSizes" [value]="size" [selected]="size === pageSize(group)">{{ size }}</option>
+        </select>
+      </label>
+      <span class="doc-home-pager__spacer"></span>
+      <button type="button" aria-label="Pagina precedente" [disabled]="pageIndex(group) === 0"
+              (click)="goToPage(group, pageIndex(group) - 1)">‹</button>
+      <button type="button" class="is-current" aria-current="page" disabled>{{ pageIndex(group) + 1 }}</button>
+      <button type="button" aria-label="Pagina successiva" [disabled]="!hasNextPage(group)"
+              (click)="goToPage(group, pageIndex(group) + 1)">›</button>
     </div>
   </section>
 </ng-container>

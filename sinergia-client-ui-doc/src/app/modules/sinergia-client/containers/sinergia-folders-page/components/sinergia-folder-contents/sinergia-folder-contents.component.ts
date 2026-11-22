@@ -50,6 +50,11 @@ export class SinergiaFolderContentsComponent implements OnChanges {
   folders: IFolderNode[] = [];
   groups: IFolderItemGroup[] = [];
 
+  /** Opzioni di «Righe per pagina», come nelle liste della Home. */
+  readonly pageSizes = [10, 20, 50, 100];
+  /** Pagina corrente e dimensione per tipo di documento. */
+  private paging: Record<string, {index: number; size: number}> = {};
+
   constructor(private _zLocaleSrv: SinergiaLocaleService) {
   }
 
@@ -71,6 +76,48 @@ export class SinergiaFolderContentsComponent implements OnChanges {
         items: items.sort(SinergiaFolderContentsComponent.byTitle)
       }))
       .sort((a, b) => a.label.localeCompare(b.label, 'it'));
+  }
+
+  pageIndex(group: IFolderItemGroup): number {
+    return this.pageOf(group).index;
+  }
+
+  pageSize(group: IFolderItemGroup): number {
+    return this.pageOf(group).size;
+  }
+
+  /** Righe della pagina corrente del gruppo. */
+  pagedItems(group: IFolderItemGroup): IFolderNode[] {
+    const {index, size} = this.pageOf(group);
+    return group.items.slice(index * size, (index + 1) * size);
+  }
+
+  rangeStart(group: IFolderItemGroup): number {
+    return group.items.length === 0 ? 0 : this.pageOf(group).index * this.pageOf(group).size + 1;
+  }
+
+  rangeEnd(group: IFolderItemGroup): number {
+    const {index, size} = this.pageOf(group);
+    return Math.min(group.items.length, (index + 1) * size);
+  }
+
+  hasNextPage(group: IFolderItemGroup): boolean {
+    return this.rangeEnd(group) < group.items.length;
+  }
+
+  goToPage(group: IFolderItemGroup, index: number): void {
+    this.paging[group.entityName] = {...this.pageOf(group), index: Math.max(0, index)};
+  }
+
+  changePageSize(group: IFolderItemGroup, event: Event): void {
+    this.paging[group.entityName] = {index: 0, size: Number((event.target as HTMLSelectElement).value) || 10};
+  }
+
+  /** Pagina valida anche quando l'elenco si accorcia (cancellazioni, «Togli»). */
+  private pageOf(group: IFolderItemGroup): {index: number; size: number} {
+    const current = this.paging[group.entityName] || {index: 0, size: 10};
+    const last = Math.max(0, Math.ceil(group.items.length / current.size) - 1);
+    return current.index > last ? {...current, index: last} : current;
   }
 
   /** Colonne del tipo di documento; senza configurazione nota, solo il titolo. */
