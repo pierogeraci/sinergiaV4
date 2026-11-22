@@ -172,10 +172,13 @@
                                         [typeLabels]="typeLabels"
                                         [typeTables]="typeTables"
                                         [rows]="contentRows"
+                                        [actionsById]="contentActions"
+                                        [bulkActionRunning]="bulkActionRunning"
                                         (openFolder)="openSubfolder($event)"
                                         (openItem)="openItem($event)"
                                         [removableTypes]="removableTypes()"
                                         (removeItem)="removeFromFolder($event)"
+                                        (commonAction)="runFolderCommonAction($event)"
                                         (retry)="reloadChildren()"></sinergia-folder-contents>
               <sinergia-folder-history *ngSwitchCase="'history'"
                                        [itemId]="selected.id"

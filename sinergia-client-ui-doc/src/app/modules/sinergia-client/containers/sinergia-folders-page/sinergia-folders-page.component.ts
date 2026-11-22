@@ -1,13 +1,19 @@
 import {AfterViewInit, Component, ElementRef, OnDestroy, OnInit, QueryList, ViewChild, ViewChildren} from '@angular/core';
 import {MatDialog} from '@angular/material/dialog';
+import {TranslateService} from '@ngx-translate/core';
 import {forkJoin, Observable, of, Subject} from 'rxjs';
-import {catchError, map, shareReplay, switchMap, takeUntil, tap} from 'rxjs/operators';
+import {catchError, finalize, map, shareReplay, switchMap, takeUntil, tap} from 'rxjs/operators';
 
 // services
 import {SinergiaClientHttpService} from '../../services';
 import {SinergiaStoreService} from '../../../../services/sinergia-store.service';
 import {SinergiaLocaleService} from '../../../../services/sinergia-locale.service';
 import {SinergiaService} from '../../../../services/sinergia.service';
+import {SinergiaSdkService} from '../../../sinergia-common/services/sinergia-sdk.service';
+import {SinergiaUtilitiesService} from '../../../sinergia-common/services/sinergia-utilities.service';
+import {FAIL_ERROR_EXECUTE_ACTIONS} from '../../../sinergia-common/config/config';
+import {SinergiaWidgetEntityHttpService} from '../../components/sinergia-widget-entity/services/sinergia-widget-entity-http.service';
+import {SinergiaWidgetEntityService} from '../../components/sinergia-widget-entity/services/sinergia-widget-entity.service';
 
 // const
 import {ITEM_PATH} from '../../../../config/config';
@@ -29,11 +35,12 @@ import {
 } from './components/sinergia-folder-delete-dialog/sinergia-folder-delete-dialog.component';
 
 // models
-import {IEntity} from '../../../../models';
+import {IEntity, IItem, IItemAction} from '../../../../models';
 import {ISavedFoldersPage} from '../../../../models';
 import {
   IFolderEntityConfig,
   IFolderItem,
+  IFolderCommonActionRequest,
   IFolderNode,
   IFolderPathNode,
   IFolderTypeTable,
@@ -69,6 +76,11 @@ export type FolderTab = 'detail' | 'documents' | 'history';
 export interface IFolderTabDef {
   id: FolderTab;
   label: string;
+}
+
+interface IFolderContentSnapshot {
+  rows: Record<string, Record<string, unknown>>;
+  actions: Record<string, IItemAction[]>;
 }
 
 /**
@@ -115,6 +127,10 @@ export class SinergiaFoldersPageComponent implements OnInit, AfterViewInit, OnDe
   typeTables: Record<string, IFolderTypeTable> = {};
   /** Campi dei documenti contenuti per id; null se non è stato possibile leggerli. */
   contentRows: Record<string, Record<string, unknown>> | null = null;
+  /** Azioni autorizzate dal server per documento. */
+  contentActions: Record<string, IItemAction[]> | null = null;
+  /** Blocca selezione e menu durante un'azione multipla. */
+  bulkActionRunning = false;
   /** Conteggio storia: null quando non è ancora noto o il server ha dato errore. */
   historyCount: number | null = null;
 
@@ -149,7 +165,12 @@ export class SinergiaFoldersPageComponent implements OnInit, AfterViewInit, OnDe
               private _zStoreSrv: SinergiaStoreService,
               private _zLocaleSrv: SinergiaLocaleService,
               private _sinergiaSrv: SinergiaService,
-              private _dialog: MatDialog) {
+              private _dialog: MatDialog,
+              private _zSdkSrv: SinergiaSdkService,
+              private _zWidgetEntityHttpSrv: SinergiaWidgetEntityHttpService,
+              private _zWidgetEntitySrv: SinergiaWidgetEntityService,
+              private _zUtilitiesSrv: SinergiaUtilitiesService,
+              private _translate: TranslateService) {
   }
 
   ngOnInit(): void {
@@ -183,6 +204,8 @@ export class SinergiaFoldersPageComponent implements OnInit, AfterViewInit, OnDe
           this.childrenError = false;
           this.childrenTruncated = false;
           this.childrenLoading = true;
+          this.contentRows = null;
+          this.contentActions = null;
         }),
         switchMap(node => this._zClientHttpSrv.getHierarchyChildrenWithCounts(node.id).pipe(
           switchMap(response => {
@@ -206,7 +229,8 @@ export class SinergiaFoldersPageComponent implements OnInit, AfterViewInit, OnDe
         }
         this.typeLabels = result.labels;
         this.typeTables = result.tables;
-        this.contentRows = result.rows;
+        this.contentRows = result.rows?.rows ?? null;
+        this.contentActions = result.rows?.actions ?? null;
         this.children = result.children;
         this.childrenTruncated = !!result.response?.truncated;
       });
@@ -487,6 +511,60 @@ export class SinergiaFoldersPageComponent implements OnInit, AfterViewInit, OnDe
     }
   }
 
+  /** Esegue un'azione comune sulle righe selezionate, come nella lista Home. */
+  async runFolderCommonAction(request: IFolderCommonActionRequest): Promise<void> {
+    const folder = this.selected;
+    if (!folder || this.bulkActionRunning || !request?.action?.name || !request?.items?.length) {
+      return;
+    }
+    const ids = request.items
+      .map(item => item.data?.jcrUUID || item.data?.itemId)
+      .filter((id): id is string => typeof id === 'string' && !!id);
+    if (ids.length !== request.items.length) {
+      return;
+    }
+
+    if (!this._zWidgetEntitySrv.executeActionValidity(request.items as unknown as IItem[], request.action)) {
+      const label = request.action.labelMultilingual;
+      this._zUtilitiesSrv.viewSnackBar('error', {
+        it: FAIL_ERROR_EXECUTE_ACTIONS.it.replace('{action}', label?.it || request.action.name),
+        en: FAIL_ERROR_EXECUTE_ACTIONS.en.replace('{action}', label?.en || request.action.name)
+      });
+      return;
+    }
+
+    const type = String(request.action?.actionType || '').trim().toUpperCase();
+    const configuredConfirmation = request.action?.confirmationMessage?.trim();
+    const deleteMessage = this._translate.instant('sinergia-client.folders.contents.delete-selected-confirm', {count: ids.length});
+    const confirmation = type === 'ELIMINA'
+      ? {
+          it: `${configuredConfirmation ? configuredConfirmation + '\n\n' : ''}${deleteMessage}`,
+          en: `${configuredConfirmation ? configuredConfirmation + '\n\n' : ''}${deleteMessage}`
+        }
+      : configuredConfirmation
+        ? {it: configuredConfirmation, en: configuredConfirmation}
+        : null;
+    if (confirmation && !await this._zSdkSrv.openConfirmDialog(
+      'sinergia-client.widget-item.title-confirm',
+      confirmation,
+      type === 'ELIMINA' ? 'zs-bg-red' : 'zs-bg-darkblue'
+    )) {
+      return;
+    }
+
+    this.bulkActionRunning = true;
+    this._zWidgetEntityHttpSrv.getEntitiesAction(request.action.name, ids, request.entityName)
+      .pipe(
+        takeUntil(this.destroy$),
+        finalize(() => this.bulkActionRunning = false)
+      )
+      .subscribe({
+        next: () => this.afterContentChange(folder, type === 'ELIMINA' ? -ids.length : 0),
+        // The HTTP service reports the localized error; keep the selection for retry.
+        error: () => undefined
+      });
+  }
+
   retryChildOptions(): void {
     if (this.selected) {
       this.childOptions$.next(this.selected);
@@ -600,23 +678,25 @@ export class SinergiaFoldersPageComponent implements OnInit, AfterViewInit, OnDe
    * cartella. Le pagine si leggono finché non sono stati trovati tutti i documenti
    * dell'elenco, entro un massimo di pagine.
    */
-  private loadContentRows(folder: IFolderNode, children: IFolderNode[]): Observable<Record<string, Record<string, unknown>>> {
+  private loadContentRows(folder: IFolderNode, children: IFolderNode[]): Observable<IFolderContentSnapshot> {
     const wanted = new Set(children.filter(child => child?.sinergiaFolder !== true && !!child.id).map(child => child.id));
     const rows: Record<string, Record<string, unknown>> = {};
+    const actions: Record<string, IItemAction[]> = {};
     if (wanted.size === 0) {
-      return of(rows);
+      return of({rows, actions});
     }
-    const page = (pageNumber: number): Observable<Record<string, Record<string, unknown>>> =>
+    const page = (pageNumber: number): Observable<IFolderContentSnapshot> =>
       this._zClientHttpSrv.searchFolderContent(folder.id, folder.entityName, pageNumber, CONTENT_PAGE_SIZE).pipe(
         switchMap(items => {
           for (const item of items) {
             const id = (item?.data?.itemId || item?.data?.jcrUUID) as string | undefined;
             if (id && wanted.has(id)) {
               rows[id] = item.data;
+              actions[id] = Array.isArray(item.actions) ? item.actions : [];
               wanted.delete(id);
             }
           }
-          return wanted.size === 0 || pageNumber + 1 >= CONTENT_MAX_PAGES ? of(rows) : page(pageNumber + 1);
+          return wanted.size === 0 || pageNumber + 1 >= CONTENT_MAX_PAGES ? of({rows, actions}) : page(pageNumber + 1);
         })
       );
     return page(0);

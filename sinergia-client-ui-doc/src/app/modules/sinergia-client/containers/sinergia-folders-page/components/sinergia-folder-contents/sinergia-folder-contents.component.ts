@@ -1,10 +1,17 @@
-import {Component, EventEmitter, HostListener, Input, OnChanges, Output} from '@angular/core';
+import {Component, EventEmitter, HostListener, Input, OnChanges, Output, SimpleChanges} from '@angular/core';
 
 // services
 import {SinergiaLocaleService} from '../../../../../../services/sinergia-locale.service';
 
 // models
-import {IFolderNode, IFolderTypeTable, TITLE_ONLY_TABLE} from '../../sinergia-folders.models';
+import {
+  IFolderActionItem,
+  IFolderCommonActionRequest,
+  IFolderNode,
+  IFolderTypeTable,
+  TITLE_ONLY_TABLE
+} from '../../sinergia-folders.models';
+import {IItemAction} from '../../../../../../models';
 
 /** Documenti di uno stesso tipo contenuti nella cartella. */
 export interface IFolderItemGroup {
@@ -41,11 +48,16 @@ export class SinergiaFolderContentsComponent implements OnChanges {
   @Input() typeTables: Record<string, IFolderTypeTable> = {};
   /** Campi dei documenti per id; null se non è stato possibile leggerli. */
   @Input() rows: Record<string, Record<string, unknown>> | null = null;
+  /** Azioni autorizzate per ciascun documento. */
+  @Input() actionsById: Record<string, IItemAction[]> | null = null;
+  /** Disabilita i controlli durante un'esecuzione multipla. */
+  @Input() bulkActionRunning = false;
 
   @Output() openFolder = new EventEmitter<IFolderNode>();
   @Output() openItem = new EventEmitter<IFolderNode>();
   @Output() retry = new EventEmitter<void>();
   @Output() removeItem = new EventEmitter<IFolderNode>();
+  @Output() commonAction = new EventEmitter<IFolderCommonActionRequest>();
 
   folders: IFolderNode[] = [];
   groups: IFolderItemGroup[] = [];
@@ -59,11 +71,23 @@ export class SinergiaFolderContentsComponent implements OnChanges {
   private sorting: Record<string, {column: string; direction: 'asc' | 'desc'}> = {};
   private columnWidths: Record<string, Record<string, number>> = {};
   private resizing: {entityName: string; column: string; startX: number; startWidth: number} | null = null;
+  private selectedIds: Record<string, Set<string>> = {};
 
   constructor(private _zLocaleSrv: SinergiaLocaleService) {
   }
 
-  ngOnChanges(): void {
+  get currentLanguage(): string {
+    return this._zLocaleSrv.getCurrentLanguage();
+  }
+
+  actionLabel(action: IItemAction): string {
+    return action?.labelMultilingual?.[this.currentLanguage] || action?.name || '';
+  }
+
+  ngOnChanges(changes?: SimpleChanges): void {
+    if (changes?.['children']) {
+      this.selectedIds = {};
+    }
     const children = (this.children || []).filter(child => !!child?.id);
     this.folders = children
       .filter(child => child.sinergiaFolder === true)
@@ -98,6 +122,78 @@ export class SinergiaFolderContentsComponent implements OnChanges {
   search(group: IFolderItemGroup, value: string): void {
     this.searches[group.entityName] = value;
     this.paging[group.entityName] = {...this.pageOf(group), index: 0};
+  }
+
+  isSelected(group: IFolderItemGroup, item: IFolderNode): boolean {
+    return !!this.selectedIds[group.entityName]?.has(item.id);
+  }
+
+  toggleSelected(group: IFolderItemGroup, item: IFolderNode, selected: boolean): void {
+    const selection = this.selectedIds[group.entityName] || (this.selectedIds[group.entityName] = new Set<string>());
+    if (selected) {
+      selection.add(item.id);
+    } else {
+      selection.delete(item.id);
+    }
+  }
+
+  togglePageSelection(group: IFolderItemGroup, selected: boolean): void {
+    for (const item of this.pagedItems(group)) {
+      this.toggleSelected(group, item, selected);
+    }
+  }
+
+  pageSelectionState(group: IFolderItemGroup): {checked: boolean; indeterminate: boolean} {
+    const page = this.pagedItems(group);
+    const selected = page.filter(item => this.isSelected(group, item)).length;
+    return {checked: page.length > 0 && selected === page.length, indeterminate: selected > 0 && selected < page.length};
+  }
+
+  selectedCount(group: IFolderItemGroup): number {
+    return group.items.filter(item => this.isSelected(group, item)).length;
+  }
+
+  /** Azioni autorizzate comuni alle righe selezionate; Salva e altri tipi sono esclusi. */
+  commonActions(group: IFolderItemGroup): IItemAction[] {
+    const selected = group.items
+      .filter(item => this.isSelected(group, item))
+      .map(item => this.actionsById?.[item.id] || []);
+    if (selected.length === 0 || selected.some(actions => actions.length === 0)) {
+      return [];
+    }
+    return selected[0].filter(action => {
+      const type = String(action?.actionType || '').trim().toUpperCase();
+      return (type === 'CUSTOM' || type === 'ELIMINA') &&
+        !action.hidden && !action.disabled &&
+        selected.every(actions => actions.some(candidate =>
+          candidate.name === action.name &&
+          String(candidate.actionType || '').trim().toUpperCase() === type &&
+          !candidate.hidden && !candidate.disabled
+        ));
+    });
+  }
+
+  runCommonAction(group: IFolderItemGroup, event: Event): void {
+    const select = event.target as HTMLSelectElement;
+    const action = this.commonActions(group).find(option => option.name === select.value);
+    select.value = '';
+    if (!action || this.bulkActionRunning) {
+      return;
+    }
+    const items: IFolderActionItem[] = group.items
+      .filter(item => this.isSelected(group, item))
+      .map(item => {
+        const data = this.rows?.[item.id] || {};
+        const itemId = typeof data['itemId'] === 'string' ? data['itemId'] as string : item.id;
+        const jcrUUID = typeof data['jcrUUID'] === 'string' ? data['jcrUUID'] as string : item.id;
+        return {
+          data: {...data, itemId, jcrUUID},
+          actions: this.actionsById?.[item.id] || []
+        };
+      });
+    if (items.length) {
+      this.commonAction.emit({entityName: group.entityName, action, items});
+    }
   }
 
   /** Filtra e ordina l'intero gruppo prima di applicare la paginazione. */

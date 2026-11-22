@@ -1,4 +1,4 @@
-import {ITableConfig} from '../../../../models';
+import {IItemAction, ITableConfig} from '../../../../models';
 import {TITLE_LINK_COLUMN} from '../../components/sinergia-table-cell/sinergia-table-columns';
 
 /** Nodo restituito dalle API dell'albero delle cartelle e dei relativi contenuti. */
@@ -16,8 +16,22 @@ export interface IFolderNode {
 /** Item del contenuto di una cartella con i suoi campi, come nella lista risultati. */
 export interface IFolderContentItem {
   data: Record<string, any> & {itemId?: string; jcrUUID?: string};
+  actions?: IItemAction[];
   entityName?: string;
   [property: string]: unknown;
+}
+
+/** Riga selezionata nella tabella Cartelle, nel formato richiesto dalle azioni comuni. */
+export interface IFolderActionItem {
+  data: Record<string, any> & {itemId?: string; jcrUUID?: string};
+  actions: IItemAction[];
+}
+
+/** Azione comune richiesta per una selezione dello stesso tipo di entità. */
+export interface IFolderCommonActionRequest {
+  entityName: string;
+  action: IItemAction;
+  items: IFolderActionItem[];
 }
 
 /** Colonne di un tipo di documento nella scheda della cartella. */

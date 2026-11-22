@@ -60,3 +60,8 @@ e radice di un'entità visibile nel Client. `sinergiaAncestors` arriva come hex 
 Il pulsante è sempre presente se il profilo ha almeno un tipo cartella creabile; un solo tipo apre direttamente il modulo, più tipi un menu; nessun tipo = azione nascosta. I tipi vengono da `GET .../hierarchy/rootEntities` (catalogo core con le sole cartelle), perché il catalogo iniziale delle liste del Documentale esclude le cartelle: leggere da lì lasciava l'elenco sempre vuoto. Resta il requisito `creatable === '1'` della configurazione per profilo.
 **Why:** scelta dell'utente; senza istanze l'albero vuoto non offriva nessuna creazione.
 **How to apply:** se il pulsante manca, controllare prima `creatable` nella config (`/entities/config/` con header `entityTypes`): un'entità senza workflow predefinito dà '0'. Il riavvio di client-doc fuori dal workflow va fatto con ShellExec in background, non con nohup in subshell (il processo muore).
+
+## Azioni multiple sui contenuti (22/11/2026)
+Le tabelle dei contenuti consentono la selezione multipla e mostrano soltanto azioni comuni di tipo `CUSTOM` o `ELIMINA`; `SALVA` resta esclusa. L'eliminazione multipla richiede sempre conferma.
+**Why:** richiesta esplicita dell'utente per operare su più record come nella lista Home.
+**How to apply:** mantenere il filtro per azioni comuni e la collection del gruppo; non esporre il salvataggio tra le azioni di questa pagina.

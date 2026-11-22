@@ -399,13 +399,16 @@ export class SinergiaWidgetEntityHttpService {
    * @param {string} jcrUUID
    * @returns {Observable<any>} Observable del rest di getEntitiesAction
    */
-  getEntitiesAction(actionName: string, jcrUUID: string[]): Observable<any> {
+  getEntitiesAction(actionName: string, jcrUUID: string[], collectionName?: string): Observable<any> {
     // get path
     const url = this.zwEntityPathSrv.getEntitiesAction();
 
     // add params to the header
     let headers = new HttpHeaders();
     headers = headers.append('actionName', actionName);
+    if (collectionName) {
+      headers = headers.append('collectionName', collectionName);
+    }
 
     return this.http.post<any>(url, jcrUUID, {headers})
       .pipe(

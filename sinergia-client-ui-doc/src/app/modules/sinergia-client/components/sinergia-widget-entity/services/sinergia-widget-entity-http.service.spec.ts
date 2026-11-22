@@ -14,6 +14,7 @@ describe('SinergiaWidgetEntityHttpService', () => {
   let httpMock: HttpTestingController;
 
   const SEARCH_URL = '/test/search/paged';
+  const ACTION_URL = '/test/actions';
 
   /**
    * Build the minimal filter object the widgets send to postSearchPaged.
@@ -31,7 +32,10 @@ describe('SinergiaWidgetEntityHttpService', () => {
       imports: [HttpClientTestingModule],
       providers: [
         SinergiaWidgetEntityHttpService,
-        { provide: SinergiaWidgetEntityPathService, useValue: { getSearchPaged: () => SEARCH_URL } },
+        { provide: SinergiaWidgetEntityPathService, useValue: {
+          getSearchPaged: () => SEARCH_URL,
+          getEntitiesAction: () => ACTION_URL
+        } },
         { provide: SinergiaLocaleService, useValue: { getCurrentLanguage: () => 'it-IT' } },
         { provide: SinergiaClientService, useValue: {} },
         { provide: SinergiaUtilitiesService, useValue: { viewSnackBar: () => undefined } }
@@ -108,6 +112,17 @@ describe('SinergiaWidgetEntityHttpService', () => {
     expect(sent).toContain('data.titolo');
     expect(sent).toContain('CONTAINS');
     req.flush([]);
+  });
+
+  it('sends folder bulk actions with their entity collection', () => {
+    service.getEntitiesAction('ELIMINA', ['item-1', 'item-2'], 'documento').subscribe();
+
+    const req = httpMock.expectOne(ACTION_URL);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.headers.get('actionName')).toBe('ELIMINA');
+    expect(req.request.headers.get('collectionName')).toBe('documento');
+    expect(req.request.body).toEqual(['item-1', 'item-2']);
+    req.flush({messageMultilingual: {it: 'Azione eseguita'}});
   });
 
   it('keeps ordinary lists at ten rows and allows the explicit Home paginator size', () => {

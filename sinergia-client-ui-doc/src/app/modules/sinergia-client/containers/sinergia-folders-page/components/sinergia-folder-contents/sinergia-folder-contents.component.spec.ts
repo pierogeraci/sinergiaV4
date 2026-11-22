@@ -154,4 +154,50 @@ describe('SinergiaFolderContentsComponent', () => {
     expect(component.columnWidth(group, 'nome')).toBe(156);
     expect(event.preventDefault).toHaveBeenCalled();
   });
+
+  it('espone solo le azioni comuni Custom ed Elimina e invia gli id selezionati', () => {
+    const first = node('d1', 'document', 'Documento 1');
+    const second = node('d2', 'document', 'Documento 2');
+    const custom: any = {name: 'INVIA', actionType: 'CUSTOM', labelMultilingual: {it: 'Invia'}};
+    const remove: any = {name: 'ELIMINA', actionType: 'ELIMINA', labelMultilingual: {it: 'Elimina'}};
+    const save: any = {name: 'SALVA', actionType: 'SALVA', labelMultilingual: {it: 'Salva'}};
+    component.children = [first, second];
+    component.rows = {
+      d1: {itemId: 'd1', jcrUUID: 'd1'},
+      d2: {itemId: 'd2', jcrUUID: 'd2'}
+    };
+    component.actionsById = {
+      d1: [custom, remove, save],
+      d2: [custom, remove, save]
+    };
+    component.ngOnChanges();
+    const group = component.groups[0];
+    component.toggleSelected(group, first, true);
+    component.toggleSelected(group, second, true);
+
+    expect(component.commonActions(group).map(action => action.name)).toEqual(['INVIA', 'ELIMINA']);
+    const emit = spyOn(component.commonAction, 'emit');
+    component.runCommonAction(group, {target: {value: 'ELIMINA'}} as unknown as Event);
+    expect(emit).toHaveBeenCalledWith(jasmine.objectContaining({
+      entityName: 'document',
+      action: remove,
+      items: jasmine.arrayContaining([
+        jasmine.objectContaining({data: jasmine.objectContaining({jcrUUID: 'd1'})}),
+        jasmine.objectContaining({data: jasmine.objectContaining({jcrUUID: 'd2'})})
+      ])
+    }));
+  });
+
+  it('mostra solo le azioni presenti su tutte le righe selezionate', () => {
+    component.children = [node('d1', 'document', 'Uno'), node('d2', 'document', 'Due')];
+    component.actionsById = {
+      d1: [{name: 'CANCELLA', actionType: 'ELIMINA'} as any],
+      d2: []
+    };
+    component.ngOnChanges();
+    const group = component.groups[0];
+    component.toggleSelected(group, group.items[0], true);
+    component.toggleSelected(group, group.items[1], true);
+    expect(component.commonActions(group)).toEqual([]);
+  });
 });
