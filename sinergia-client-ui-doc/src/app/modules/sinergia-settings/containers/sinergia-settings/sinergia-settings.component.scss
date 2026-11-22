@@ -8,6 +8,9 @@
   width: 32px; height: 32px; background: var(--eu-blue) !important; color: #fff !important;
   h1 { font-size: 12px; font-weight: 700; line-height: 1; }
 }
+.eu-set-head .mat-mdc-mini-fab.zs-bg-darkblue {
+  background-color: #005aa9 !important;
+}
 .eu-set-page { max-width: 1120px; margin: 0 auto; padding: 0 16px 72px; }
 .eu-set-tabs {
   display: flex; gap: 6px; min-height: 44px; margin-bottom: 14px; border-bottom: 1px solid var(--eu-line); overflow-x: auto;

@@ -6,3 +6,22 @@
 .sinergia-footer {
   background-color: #23445c !important;
 }
+
+.cdk-overlay-container .mat-mdc-dialog-actions > button,
+.cdk-overlay-container .eu-dialog-actions > button,
+.cdk-overlay-container .sinergia-widget-confirm-dialog__container button,
+.cdk-overlay-container .sinergia-widget-info-dialog__container button,
+.cdk-overlay-container .sinergia-widget-profile__container button.zs-bg-darkblue {
+  background-color: #005aa9 !important;
+  border-color: #005aa9 !important;
+  color: #fff !important;
+}
+
+.cdk-overlay-container .mat-mdc-dialog-actions > button:hover:not(:disabled),
+.cdk-overlay-container .eu-dialog-actions > button:hover:not(:disabled),
+.cdk-overlay-container .sinergia-widget-confirm-dialog__container button:hover:not(:disabled),
+.cdk-overlay-container .sinergia-widget-info-dialog__container button:hover:not(:disabled),
+.cdk-overlay-container .sinergia-widget-profile__container button.zs-bg-darkblue:hover:not(:disabled) {
+  background-color: #004b8d !important;
+  border-color: #004b8d !important;
+}

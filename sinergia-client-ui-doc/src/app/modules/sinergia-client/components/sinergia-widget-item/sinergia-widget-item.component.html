@@ -30,7 +30,22 @@
      lista) ereditava quel riferimento sbagliato e l'ultima riga finiva
      fisicamente fuori dallo schermo. -->
 <div class="container-fluid p-0 position-relative h-100">
-  <div class="d-flex h-100">
+  <section *ngIf="itemLoadError" class="eu-item-load-error" role="alert" aria-live="assertive">
+    <mat-icon aria-hidden="true">error_outline</mat-icon>
+    <div class="eu-item-load-error__copy">
+      <h2>{{ 'sinergia-widget-item.load-error.title' | translate }}</h2>
+      <p>{{ itemLoadError }}</p>
+      <div class="eu-item-load-error__actions">
+        <button type="button" class="eu-primary-button" (click)="retryItemLoad()" [disabled]="isLoading">
+          {{ 'sinergia-widget-item.load-error.retry' | translate }}
+        </button>
+        <button type="button" class="eu-outline-button" (click)="goBack()" [disabled]="isLoading">
+          {{ 'sinergia-widget-item.load-error.back' | translate }}
+        </button>
+      </div>
+    </div>
+  </section>
+  <div class="d-flex h-100" [hidden]="!!itemLoadError">
     <mat-sidenav-container class="flex-grow-1" [hasBackdrop]="false">
       <!-- Sidenav start -->
       <mat-sidenav #sidenavNote mode="side" position="end" role="navigation"

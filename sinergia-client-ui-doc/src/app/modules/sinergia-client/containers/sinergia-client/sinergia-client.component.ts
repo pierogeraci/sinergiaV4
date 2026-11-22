@@ -812,7 +812,11 @@ export class SinergiaClientComponent implements OnInit, OnDestroy {
   }
 
   isHomeNavigationActive(): boolean {
-    return (this._router.url.includes('/workplace') || this._router.url === '/') &&
+    const itemFromHome = this.isItemPageRoute()
+      && !this.isItemOpenedFrom('search')
+      && !this.isItemOpenedFrom('results')
+      && !this.isItemOpenedFrom('folders');
+    return (this._router.url.includes('/workplace') || this._router.url === '/' || itemFromHome) &&
       !this.isSearchNavigationActive();
   }
 
@@ -823,7 +827,8 @@ export class SinergiaClientComponent implements OnInit, OnDestroy {
   isSearchNavigationActive(): boolean {
     return this._router.url.includes('search-results') ||
       /^\/search(\/|$|\?)/.test(this._router.url) ||
-      /^\/item(\/|$|\?)/.test(this._router.url);
+      this.isItemOpenedFrom('search') ||
+      this.isItemOpenedFrom('results');
   }
 
   isSearchPageRoute(): boolean {
@@ -831,11 +836,17 @@ export class SinergiaClientComponent implements OnInit, OnDestroy {
   }
 
   isFoldersNavigationActive(): boolean {
-    return /^\/folders(\/|$|\?)/.test(this._router.url);
+    return /^\/folders(\/|$|\?)/.test(this._router.url) ||
+      this.isItemOpenedFrom('folders');
   }
 
   isItemPageRoute(): boolean {
     return /^\/item(\/|$|\?)/.test(this._router.url);
+  }
+
+  private isItemOpenedFrom(kind: IBreadcrumb['kind']): boolean {
+    return this.isItemPageRoute() &&
+      this._zBreadcrumbSrv.trail$.value.some(crumb => crumb.kind === kind);
   }
 
   /**

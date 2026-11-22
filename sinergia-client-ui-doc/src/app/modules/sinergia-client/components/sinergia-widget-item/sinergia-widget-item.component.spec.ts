@@ -1,6 +1,7 @@
 // Bootstrap the legacy module import cycle before importing a deep component.
 import '../../../../sinergia.module';
 import { SinergiaWidgetItemComponent } from './sinergia-widget-item.component';
+import {throwError} from 'rxjs';
 
 describe('SinergiaWidgetItemComponent', () => {
   let component: SinergiaWidgetItemComponent;
@@ -64,5 +65,33 @@ describe('SinergiaWidgetItemComponent', () => {
       component.item = {details: {data: {workflow: [{instanceId}]}}} as any;
       expect(component.hasWorkflowInstance()).toBeFalse();
     }
+  });
+
+  it('keeps the item page open and shows nested server errors', () => {
+    const back = jasmine.createSpy('back');
+    (component as any)._location = {back};
+    (component as any)._zStoreSrv = {getClientState: () => ({activePath: 'folders'})};
+    (component as any)._zItemHttpSrv = {
+      getItemDetails: () => throwError(() => ({
+        status: 404,
+        error: {message: '{"message":"Documento non trovato"}'}
+      }))
+    };
+    component.item = {id: 'item-1', entityName: 'document'} as any;
+    component.subscriptionCollection = {} as any;
+    component.language = 'it';
+    component.isLoading = false;
+
+    component.getItemDetails();
+
+    expect(component.itemLoadError).toBe('Documento non trovato');
+    expect(component.isLoading).toBeFalse();
+    expect(back).not.toHaveBeenCalled();
+  });
+
+  it('shows the HTTP status when the response has no readable message', () => {
+    const message = (component as any).resolveItemLoadError({status: 403, error: {}});
+
+    expect(message).toBe('Impossibile caricare il documento (HTTP 403).');
   });
 });

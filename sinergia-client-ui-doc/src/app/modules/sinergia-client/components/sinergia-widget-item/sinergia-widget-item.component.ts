@@ -105,6 +105,8 @@ export class SinergiaWidgetItemComponent implements OnInit, OnDestroy {
   isLoading: boolean;
   // global spinner flag
   hideSpinner: boolean;
+  /** Errore mantenuto visibile quando il caricamento del record non riesce. */
+  itemLoadError: string | null = null;
   // seleted tab
   selectedTab: number;
   showDocumentsTab = false;
@@ -698,6 +700,7 @@ export class SinergiaWidgetItemComponent implements OnInit, OnDestroy {
    */
   getItemDetails(): void {
     // set condition for view spinner
+    this.itemLoadError = null;
     this.isLoading = true;
     const currentState = this._zStoreSrv.getClientState('current');
 
@@ -716,9 +719,86 @@ export class SinergiaWidgetItemComponent implements OnInit, OnDestroy {
             if (currentState?.activePath === LOOKUP_CREATE_NEW_PATH) {
               this._zViewHeaderSvr.setViewHeaderApp(true);
             }
-            this._location.back();
+            this.itemLoadError = this.resolveItemLoadError(err);
           }
         );
+  }
+
+  /** Riprova il caricamento del record senza cambiare pagina. */
+  retryItemLoad(): void {
+    this.getItemDetails();
+  }
+
+  /** Estrae un messaggio leggibile anche quando i microservizi annidano il corpo JSON. */
+  private resolveItemLoadError(error: any): string {
+    const body = error && typeof error === 'object' && 'error' in error ? error.error : error;
+    const message = this.findItemLoadErrorMessage(body, 0);
+    if (message) {
+      return message;
+    }
+
+    const status = Number(error?.status);
+    if (status > 0) {
+      return this.language === 'en'
+        ? `The record could not be loaded (HTTP ${status}).`
+        : `Impossibile caricare il documento (HTTP ${status}).`;
+    }
+    return this.language === 'en'
+      ? 'The record could not be loaded. Try again or return to the previous page.'
+      : 'Impossibile caricare il documento. Riprova oppure torna alla pagina precedente.';
+  }
+
+  private findItemLoadErrorMessage(value: any, depth: number): string | null {
+    if (depth > 5 || value === null || value === undefined) {
+      return null;
+    }
+
+    if (typeof value === 'string') {
+      const text = value.trim();
+      if (!text) {
+        return null;
+      }
+      if (text.startsWith('{') || text.startsWith('[')) {
+        try {
+          return this.findItemLoadErrorMessage(JSON.parse(text), depth + 1);
+        } catch {
+          // Se non è JSON, il testo semplice può essere il messaggio restituito dal servizio.
+        }
+      }
+      if (text.includes('\n') && /\bat\s+[\w.$]+\s*\(/.test(text)) {
+        return null;
+      }
+      return text.slice(0, 500);
+    }
+
+    if (Array.isArray(value)) {
+      for (const entry of value) {
+        const message = this.findItemLoadErrorMessage(entry, depth + 1);
+        if (message) {
+          return message;
+        }
+      }
+      return null;
+    }
+
+    if (typeof value !== 'object') {
+      return null;
+    }
+
+    const languageMessage = value.messageMultilingual?.[this.language]
+      || value.messageMultilingual?.it
+      || value.messageMultilingual?.en;
+    if (languageMessage) {
+      return this.findItemLoadErrorMessage(languageMessage, depth + 1);
+    }
+
+    for (const key of ['message', 'detail', 'details', 'messages', 'error', 'errors']) {
+      const message = this.findItemLoadErrorMessage(value[key], depth + 1);
+      if (message) {
+        return message;
+      }
+    }
+    return null;
   }
 
   /**
