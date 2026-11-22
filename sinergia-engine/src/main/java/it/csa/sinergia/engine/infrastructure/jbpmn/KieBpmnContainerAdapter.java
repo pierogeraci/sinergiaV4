@@ -166,10 +166,22 @@ public class KieBpmnContainerAdapter implements BpmnContainerPort {
 
     @Override
     public List<Long> listActiveInstanceIds(String tenantId, String containerId) {
-        var found = kie(tenantId).getServicesClient(QueryServicesClient.class)
-                .findProcessInstancesByContainerId(containerId, ACTIVE, 0, 1000);
-        return found == null ? List.of() : found.stream().map(i -> i.getId()).toList();
+        // Tutte le pagine: una lista troncata farebbe sembrare inutilizzato un workflow con istanze attive.
+        QueryServicesClient query = kie(tenantId).getServicesClient(QueryServicesClient.class);
+        List<Long> ids = new java.util.ArrayList<>();
+        for (int page = 0; ; page++) {
+            var found = query.findProcessInstancesByContainerId(containerId, ACTIVE, page, INSTANCE_PAGE_SIZE);
+            if (found == null || found.isEmpty()) {
+                return ids;
+            }
+            found.forEach(i -> ids.add(i.getId()));
+            if (found.size() < INSTANCE_PAGE_SIZE) {
+                return ids;
+            }
+        }
     }
+
+    private static final int INSTANCE_PAGE_SIZE = 500;
 
     @Override
     public Optional<Integer> findInstanceState(String tenantId, long instanceId) {

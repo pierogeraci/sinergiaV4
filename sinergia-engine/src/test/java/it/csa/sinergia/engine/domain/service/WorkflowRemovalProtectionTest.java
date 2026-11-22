@@ -63,16 +63,32 @@ class WorkflowRemovalProtectionTest {
     }
 
     @Test
-    void kie_instances_without_visible_items_including_suspended_instances_block_removal() {
-        when(kie.countActiveInstances("tenant", "v1")).thenReturn(1L);
+    void active_kie_instances_linked_to_this_entity_block_removal_even_if_items_look_closed() {
+        when(kie.listActiveInstanceIds("tenant", "v1")).thenReturn(List.of(7L, 8L));
+        when(items.referencesProcessInstances("tenant", "Case", "v1", "process", List.of(7L, 8L))).thenReturn(true);
         assertThatThrownBy(() -> service.deleteById(old.getId(), entityId, "tenant", "admin"))
-                .isInstanceOf(WorkflowInUseException.class);
+                .isInstanceOf(WorkflowInUseException.class).hasMessageContaining("di questa entità");
         noWrites();
     }
 
     @Test
+    void active_instances_of_other_entities_in_shared_container_do_not_block_removal() {
+        when(kie.listActiveInstanceIds("tenant", "v1")).thenReturn(List.of(7L, 8L));
+        when(items.referencesProcessInstances("tenant", "Case", "v1", "process", List.of(7L, 8L))).thenReturn(false);
+        when(entities.update(entity, "tenant", "admin")).thenReturn(entity);
+        assertThat(service.deleteById(old.getId(), entityId, "tenant", "admin")).isEqualTo(entityId);
+        assertThat(entity.getWorkflows()).containsExactly(current);
+    }
+
+    private void linkedActiveInstances(Boolean... answers) {
+        when(kie.listActiveInstanceIds("tenant", "v1")).thenReturn(List.of(7L));
+        when(items.referencesProcessInstances(eq("tenant"), eq("Case"), eq("v1"), eq("process"), anyCollection()))
+                .thenReturn(answers[0], java.util.Arrays.copyOfRange(answers, 1, answers.length));
+    }
+
+    @Test
     void both_versioned_and_in_place_replacement_are_blocked_before_mutating_ids_or_relations() {
-        when(kie.countActiveInstances("tenant", "v1")).thenReturn(1L);
+        linkedActiveInstances(true);
         SinergiaWorkflow replacement = workflow("v3");
         replacement.setId(old.getId());
         replacement.setName(old.getName());
@@ -87,7 +103,7 @@ class WorkflowRemovalProtectionTest {
 
     @Test
     void read_failures_do_not_allow_removal() {
-        when(kie.countActiveInstances("tenant", "v1")).thenThrow(new IllegalStateException("offline"));
+        when(kie.listActiveInstanceIds("tenant", "v1")).thenThrow(new IllegalStateException("offline"));
         assertThatThrownBy(() -> service.deleteById(old.getId(), entityId, "tenant", "admin"))
                 .isInstanceOf(WorkflowInUseException.class).hasMessageContaining("verificare");
         noWrites();
@@ -100,7 +116,7 @@ class WorkflowRemovalProtectionTest {
 
     @Test
     void closing_instances_releases_delete_without_migrating_items_or_changing_default() {
-        when(kie.countActiveInstances("tenant", "v1")).thenReturn(1L, 0L);
+        linkedActiveInstances(true, false);
         when(entities.update(entity, "tenant", "admin")).thenReturn(entity);
         assertThatThrownBy(() -> service.deleteById(old.getId(), entityId, "tenant", "admin"))
                 .isInstanceOf(WorkflowInUseException.class);
@@ -113,7 +129,7 @@ class WorkflowRemovalProtectionTest {
 
     @Test
     void closing_instances_also_releases_replacement() {
-        when(kie.countActiveInstances("tenant", "v1")).thenReturn(1L, 0L);
+        linkedActiveInstances(true, false);
         SinergiaWorkflow replacement = workflow("v3");
         replacement.setId(old.getId());
         replacement.setName(old.getName());
@@ -142,7 +158,8 @@ class WorkflowRemovalProtectionTest {
         when(entities.update(entity, "tenant", "admin")).thenReturn(entity);
         service.deleteById(old.getId(), entityId, "tenant", "admin");
         verify(items).hasOpenItems("tenant", "Case", "v1", "process");
-        verify(kie).countActiveInstances("tenant", "v1");
+        verify(kie).listActiveInstanceIds("tenant", "v1");
+        verify(items).referencesProcessInstances("tenant", "Case", "v1", "process", List.of());
         verifyNoMoreInteractions(items, kie);
     }
 

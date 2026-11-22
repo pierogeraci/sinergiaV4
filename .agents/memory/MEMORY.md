@@ -153,6 +153,7 @@
 - [Policy Start risolta sull'entità](start-policy-from-entity.md) — mai dal primo figlio di Policy2Entity: residui cancellati o copie di altre entità; delete stacca anche le policy.
 - [Identità End raggiunto KIE](kie-end-node-identity.md) — nodeId storico = uniqueId BPMN (non id Long); End spesso senza nome; schede di fine vecchie mai rielaborate.
 - [Gruppo kie-server nei task](kie-task-group-requirement.md) — la pubblicazione aggiunge il gruppo tecnico (mai un ActorId); GroupId da variabile escluso, versioni vecchie invariate.
+- [Blocco eliminazione workflow per entità](workflow-delete-entity-scoped-check.md) — contano solo istanze KIE legate a pratiche dell'entità, non tutto il container condiviso; rischio accettato.
 - [Ripubblicazione BPMN](bpmn-republish-same-container.md) — stesso numero e container, niente istanza di prova; credenziali KIE reali in Mongo, non nello yaml.
 - [Copia entità per collaudo e2e](e2e-entity-copy-relations.md) — clone solo Mongo insufficiente: servono collezioni relazionali, cleanup + DELETE sync, restart engine senza waitForPort.
 - [Loghi per installazione](branding-logos-per-instance.md) — /opt/sinergia-NOME/branding + chiavi LOGO_* in environment.json; release/ui è sostituita dagli aggiornamenti.

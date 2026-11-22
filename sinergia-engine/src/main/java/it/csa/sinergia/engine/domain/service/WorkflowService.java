@@ -427,16 +427,20 @@ public class WorkflowService implements WorkflowUseCase {
         }
         boolean used;
         try {
+            // Il container è spesso condiviso da più entità: contano solo le istanze attive/sospese
+            // legate a pratiche di questa entità. Istanze KIE senza pratica collegata non bloccano.
             used = itemUsage.hasOpenItems(tenantId, entity.getEntityName(),
                     process.getContainer(), process.getJbpmId())
-                    || containers.countActiveInstances(tenantId, process.getContainer()) > 0;
+                    || itemUsage.referencesProcessInstances(tenantId, entity.getEntityName(),
+                    process.getContainer(), process.getJbpmId(),
+                    containers.listActiveInstanceIds(tenantId, process.getContainer()));
         } catch (RuntimeException ex) {
             // Un errore di lettura non dimostra che il workflow sia inutilizzato.
             throw usageUnavailable();
         }
         if (used) {
             throw new WorkflowInUseException("Impossibile eliminare o sostituire il workflow: "
-                    + "esistono pratiche aperte o istanze attive/sospese nel suo container. "
+                    + "esistono pratiche aperte o istanze attive/sospese di questa entità. "
                     + "Il cambio del predefinito non sposta le pratiche esistenti. "
                     + "Conservare questa configurazione fino alla loro chiusura; "
                     + "per le nuove pratiche creare un workflow con un container distinto.",
