@@ -16,6 +16,12 @@ description: Scelte approvate per la pagina Cartelle di sinergia-client-ui-doc (
   tutti i tipi, sottocartelle incluse); l'elenco e l'ordine restano quelli dei figli con conteggi.
   Pagine corte per il post-filtro ACE: continuare finché mancano id, entro un limite. Errore nei
   campi = avviso con Riprova, l'elenco resta visibile.
+- Ogni tabella per tipo ha una ricerca nel suo intestatario, ordinamento su tutti gli elementi
+  filtrati prima della paginazione e colonne ridimensionabili. L'ordinamento rispetta `sortable`
+  configurato sul server; tabelle di entità diverse restano gruppi distinti.
+  **Why:** richiesta esplicita dell'utente (22/11/2026).
+  **How to apply:** mantenere ricerca e ordinamento locali al gruppo di tipo, ma sempre sull'intero
+  gruppo filtrato e mai soltanto sulle righe della pagina visibile.
 - Incluse: conteggi, Nuova cartella/sottocartella, Inserimento documento, tab Storia,
   Cancella cartella vuota, ricerca su tutte le cartelle, Inserisci istanza esistente e Togli.
 - Escluse: metadati ereditati, struttura automatica di sottocartelle, CUP, funzioni del mockup

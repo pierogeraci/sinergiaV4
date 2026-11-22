@@ -66,19 +66,43 @@
 
   <section *ngFor="let group of groups; trackBy: trackGroup" class="fc-card"
            [attr.aria-label]="'sinergia-client.folders.contents.group-aria' | translate:{label: group.label, n: group.items.length}">
-    <div class="fc-card__head">
+    <div class="fc-card__head fc-card__head--table">
       <h3 class="fc-eyebrow">
         <mat-icon aria-hidden="true">description</mat-icon>
         {{ group.label }}
-        <span class="fc-cnt">{{ group.items.length }}</span>
+        <span class="fc-cnt">{{ filteredItems(group).length }}</span>
       </h3>
+      <label class="fc-search">
+        <mat-icon aria-hidden="true">search</mat-icon>
+        <input type="search" [attr.aria-label]="'sinergia-client.folders.contents.search-aria' | translate:{label: group.label}"
+               [placeholder]="'sinergia-client.folders.contents.search-placeholder' | translate"
+               [value]="searchValue(group)" (input)="search(group, $any($event.target).value)">
+        <button *ngIf="searchValue(group)" type="button"
+                [attr.aria-label]="'sinergia-client.folders.contents.clear-search' | translate"
+                (click)="search(group, '')"><mat-icon>close</mat-icon></button>
+      </label>
     </div>
     <div class="fc-tblwrap" *ngIf="tableOf(group.entityName) as table">
       <table class="fc-table fc-table--data">
+        <colgroup>
+          <col *ngFor="let column of table.columns" [style.width.px]="columnWidth(group, column)">
+          <col class="fc-actions-col">
+        </colgroup>
         <thead>
           <tr>
-            <th *ngFor="let column of table.columns" scope="col" [ngClass]="table.tableConfig[column]?.style">
-              {{ columnLabel(table, column) }}
+            <th *ngFor="let column of table.columns" scope="col" [ngClass]="table.tableConfig[column]?.style"
+                [attr.aria-sort]="sortDirection(group, column)">
+              <button type="button" class="fc-sort" [disabled]="table.tableConfig[column]?.sortable !== '1'"
+                      [attr.aria-label]="'sinergia-client.folders.contents.sort-aria' | translate:{field: columnLabel(table, column)}"
+                      (click)="toggleSort(group, column)">
+                {{ columnLabel(table, column) }}
+                <mat-icon *ngIf="table.tableConfig[column]?.sortable === '1'" aria-hidden="true">{{ sortIcon(group, column) }}</mat-icon>
+              </button>
+              <span class="fc-resize-handle" role="separator" tabindex="0" aria-orientation="vertical"
+                    [attr.aria-label]="'sinergia-client.folders.contents.resize-aria' | translate:{field: columnLabel(table, column)}"
+                    (pointerdown)="beginResize($event, group, column)"
+                    (keydown)="resizeByKeyboard($event, group, column)"
+                    (click)="$event.stopPropagation()"></span>
             </th>
             <th scope="col" class="fc-actions"><span class="visually-hidden">{{ 'sinergia-client.folders.contents.actions' | translate }}</span></th>
           </tr>
@@ -103,11 +127,16 @@
               </button>
             </td>
           </tr>
+          <tr *ngIf="filteredItems(group).length === 0">
+            <td class="fc-empty-row" [attr.colspan]="table.columns.length + 1">
+              {{ 'sinergia-client.folders.contents.search-empty' | translate }}
+            </td>
+          </tr>
         </tbody>
       </table>
     </div>
     <div class="doc-home-pager" [attr.aria-label]="'Paginazione ' + group.label">
-      <span class="doc-home-pager__range">{{ rangeStart(group) }}–{{ rangeEnd(group) }} di {{ group.items.length }}</span>
+      <span class="doc-home-pager__range">{{ rangeStart(group) }}–{{ rangeEnd(group) }} di {{ filteredItems(group).length }}</span>
       <label>
         Righe per pagina
         <select [attr.aria-label]="'Righe per pagina ' + group.label" [value]="pageSize(group)"

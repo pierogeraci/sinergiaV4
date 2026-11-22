@@ -1,4 +1,4 @@
-import {Component, EventEmitter, Input, OnChanges, Output} from '@angular/core';
+import {Component, EventEmitter, HostListener, Input, OnChanges, Output} from '@angular/core';
 
 // services
 import {SinergiaLocaleService} from '../../../../../../services/sinergia-locale.service';
@@ -54,6 +54,11 @@ export class SinergiaFolderContentsComponent implements OnChanges {
   readonly pageSizes = [10, 20, 50, 100];
   /** Pagina corrente e dimensione per tipo di documento. */
   private paging: Record<string, {index: number; size: number}> = {};
+  /** Ricerca, ordinamento e larghezze indipendenti per ciascun tipo di tabella. */
+  private searches: Record<string, string> = {};
+  private sorting: Record<string, {column: string; direction: 'asc' | 'desc'}> = {};
+  private columnWidths: Record<string, Record<string, number>> = {};
+  private resizing: {entityName: string; column: string; startX: number; startWidth: number} | null = null;
 
   constructor(private _zLocaleSrv: SinergiaLocaleService) {
   }
@@ -86,23 +91,125 @@ export class SinergiaFolderContentsComponent implements OnChanges {
     return this.pageOf(group).size;
   }
 
+  searchValue(group: IFolderItemGroup): string {
+    return this.searches[group.entityName] || '';
+  }
+
+  search(group: IFolderItemGroup, value: string): void {
+    this.searches[group.entityName] = value;
+    this.paging[group.entityName] = {...this.pageOf(group), index: 0};
+  }
+
+  /** Filtra e ordina l'intero gruppo prima di applicare la paginazione. */
+  filteredItems(group: IFolderItemGroup): IFolderNode[] {
+    const table = this.tableOf(group.entityName);
+    const query = this.searchValue(group).trim().toLocaleLowerCase();
+    let items = query
+      ? group.items.filter(item => [item.title, ...table.columns.map(column => this.searchText(item, column))]
+        .some(value => String(value ?? '').toLocaleLowerCase().includes(query)))
+      : [...group.items];
+
+    const sort = this.sorting[group.entityName];
+    if (sort) {
+      const direction = sort.direction === 'asc' ? 1 : -1;
+      items = items.map((item, index) => ({item, index}))
+        .sort((a, b) => {
+          const left = this.valueOf(a.item, sort.column);
+          const right = this.valueOf(b.item, sort.column);
+          const leftEmpty = left === null || left === undefined || left === '';
+          const rightEmpty = right === null || right === undefined || right === '';
+          const order = leftEmpty || rightEmpty
+            ? leftEmpty === rightEmpty ? 0 : leftEmpty ? 1 : -1
+            : direction * this.compareValues(left, right, table.tableConfig[sort.column]?.type);
+          return order || a.index - b.index;
+        })
+        .map(entry => entry.item);
+    }
+    return items;
+  }
+
+  toggleSort(group: IFolderItemGroup, column: string): void {
+    if (this.tableOf(group.entityName).tableConfig[column]?.sortable !== '1') {
+      return;
+    }
+    const current = this.sorting[group.entityName];
+    this.sorting[group.entityName] = {
+      column,
+      direction: current?.column === column && current.direction === 'desc' ? 'asc' : 'desc'
+    };
+    this.paging[group.entityName] = {...this.pageOf(group), index: 0};
+  }
+
+  sortDirection(group: IFolderItemGroup, column: string): 'ascending' | 'descending' | 'none' {
+    const sort = this.sorting[group.entityName];
+    return sort?.column === column ? (sort.direction === 'asc' ? 'ascending' : 'descending') : 'none';
+  }
+
+  sortIcon(group: IFolderItemGroup, column: string): string {
+    const direction = this.sortDirection(group, column);
+    return direction === 'ascending' ? 'arrow_upward' : direction === 'descending' ? 'arrow_downward' : 'unfold_more';
+  }
+
+  columnWidth(group: IFolderItemGroup, column: string): number | null {
+    return this.columnWidths[group.entityName]?.[column] || null;
+  }
+
+  beginResize(event: PointerEvent, group: IFolderItemGroup, column: string): void {
+    if (event.button !== 0) {
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    const header = (event.currentTarget as HTMLElement).parentElement;
+    this.resizing = {
+      entityName: group.entityName,
+      column,
+      startX: event.clientX,
+      startWidth: header?.getBoundingClientRect().width || 120
+    };
+  }
+
+  resizeByKeyboard(event: KeyboardEvent, group: IFolderItemGroup, column: string): void {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') {
+      return;
+    }
+    event.preventDefault();
+    const current = this.columnWidth(group, column) || 140;
+    this.setColumnWidth(group.entityName, column, current + (event.key === 'ArrowRight' ? 16 : -16));
+  }
+
+  @HostListener('document:pointermove', ['$event'])
+  onResizeMove(event: PointerEvent): void {
+    if (!this.resizing) {
+      return;
+    }
+    this.setColumnWidth(this.resizing.entityName, this.resizing.column,
+      this.resizing.startWidth + event.clientX - this.resizing.startX);
+  }
+
+  @HostListener('document:pointerup')
+  @HostListener('document:pointercancel')
+  endResize(): void {
+    this.resizing = null;
+  }
+
   /** Righe della pagina corrente del gruppo. */
   pagedItems(group: IFolderItemGroup): IFolderNode[] {
     const {index, size} = this.pageOf(group);
-    return group.items.slice(index * size, (index + 1) * size);
+    return this.filteredItems(group).slice(index * size, (index + 1) * size);
   }
 
   rangeStart(group: IFolderItemGroup): number {
-    return group.items.length === 0 ? 0 : this.pageOf(group).index * this.pageOf(group).size + 1;
+    return this.filteredItems(group).length === 0 ? 0 : this.pageOf(group).index * this.pageOf(group).size + 1;
   }
 
   rangeEnd(group: IFolderItemGroup): number {
     const {index, size} = this.pageOf(group);
-    return Math.min(group.items.length, (index + 1) * size);
+    return Math.min(this.filteredItems(group).length, (index + 1) * size);
   }
 
   hasNextPage(group: IFolderItemGroup): boolean {
-    return this.rangeEnd(group) < group.items.length;
+    return this.rangeEnd(group) < this.filteredItems(group).length;
   }
 
   goToPage(group: IFolderItemGroup, index: number): void {
@@ -116,8 +223,55 @@ export class SinergiaFolderContentsComponent implements OnChanges {
   /** Pagina valida anche quando l'elenco si accorcia (cancellazioni, «Togli»). */
   private pageOf(group: IFolderItemGroup): {index: number; size: number} {
     const current = this.paging[group.entityName] || {index: 0, size: 10};
-    const last = Math.max(0, Math.ceil(group.items.length / current.size) - 1);
+    const last = Math.max(0, Math.ceil(this.filteredItems(group).length / current.size) - 1);
     return current.index > last ? {...current, index: last} : current;
+  }
+
+  private setColumnWidth(entityName: string, column: string, width: number): void {
+    const widths = this.columnWidths[entityName] || (this.columnWidths[entityName] = {});
+    widths[column] = Math.max(72, Math.min(900, width));
+  }
+
+  private searchText(item: IFolderNode, column: string): string {
+    return this.toSearchableText(this.valueOf(item, column));
+  }
+
+  private toSearchableText(value: unknown): string {
+    if (value === null || value === undefined) {
+      return '';
+    }
+    if (Array.isArray(value)) {
+      return value.map(item => this.toSearchableText(item)).join(' ');
+    }
+    if (typeof value === 'object') {
+      return Object.values(value as Record<string, unknown>).map(item => this.toSearchableText(item)).join(' ');
+    }
+    return String(value).replace(/<[^>]*>/g, ' ');
+  }
+
+  private compareValues(left: unknown, right: unknown, type?: string): number {
+    if (left === null || left === undefined || left === '') {
+      return right === null || right === undefined || right === '' ? 0 : 1;
+    }
+    if (right === null || right === undefined || right === '') {
+      return -1;
+    }
+    if (type === 'datetime') {
+      const a = new Date(left as string | number).getTime();
+      const b = new Date(right as string | number).getTime();
+      if (Number.isFinite(a) && Number.isFinite(b)) {
+        return a - b;
+      }
+    }
+    if (typeof left === 'number' && typeof right === 'number') {
+      return left - right;
+    }
+    if (typeof left === 'boolean' && typeof right === 'boolean') {
+      return Number(left) - Number(right);
+    }
+    const a = this.toSearchableText(left).trim();
+    const b = this.toSearchableText(right).trim();
+    return a.localeCompare(b, this._zLocaleSrv.getCurrentLanguage(), {numeric: true, sensitivity: 'base'});
   }
 
   /** Colonne del tipo di documento; senza configurazione nota, solo il titolo. */
@@ -134,7 +288,11 @@ export class SinergiaFolderContentsComponent implements OnChanges {
 
   /** Valore del campo letto dalla ricerca; il titolo è noto anche senza i campi. */
   valueOf(item: IFolderNode, column: string): unknown {
-    const value = this.rows?.[item.id]?.[column];
+    let value = this.rows?.[item.id]?.[column];
+    const relatedName = this.tableOf(item.entityName).tableConfig[column]?.componentRelatedName;
+    if (relatedName && value && typeof value === 'object') {
+      value = (value as Record<string, unknown>)[relatedName];
+    }
     return value === undefined && column === 'title' ? item.title : value;
   }
 

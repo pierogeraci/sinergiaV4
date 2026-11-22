@@ -102,4 +102,56 @@ describe('SinergiaFolderContentsComponent', () => {
     component.goToPage(group, 5);
     expect(component.pageIndex(group)).toBe(1);
   });
+
+  it('filtra e ordina tutti i documenti prima di paginarli', () => {
+    component.children = [
+      node('1', 'document', 'uno'),
+      node('2', 'document', 'due'),
+      node('3', 'document', 'tre'),
+      node('4', 'document', 'quattro')
+    ];
+    component.rows = {
+      '1': {nome: 'Beta'},
+      '2': {nome: 'Zeta'},
+      '3': {nome: 'Alfa'},
+      '4': {nome: 'Gamma'}
+    };
+    const table: any = {
+      tableConfig: {nome: {name: 'nome', visible: '1', sortable: '1', type: 'string'}},
+      columns: ['nome']
+    };
+    component.typeTables = {document: table};
+    component.ngOnChanges();
+    const group = component.groups[0];
+    component.changePageSize(group, {target: {value: '2'}} as unknown as Event);
+    component.toggleSort(group, 'nome');
+
+    expect(component.filteredItems(group).map(item => component.valueOf(item, 'nome')))
+      .toEqual(['Zeta', 'Gamma', 'Beta', 'Alfa']);
+    expect(component.pagedItems(group).map(item => item.id)).toEqual(['2', '4']);
+    component.goToPage(group, 1);
+    expect(component.pagedItems(group).map(item => item.id)).toEqual(['1', '3']);
+
+    component.search(group, 'gam');
+    expect(component.rangeStart(group)).toBe(1);
+    expect(component.rangeEnd(group)).toBe(1);
+    expect(component.pagedItems(group).map(item => item.id)).toEqual(['4']);
+  });
+
+  it('ordina solo le colonne autorizzate e consente di allargarle da tastiera', () => {
+    const group: any = {entityName: 'document', label: 'Documenti', items: [node('1', 'document', 'A')]};
+    component.typeTables = {
+      document: {
+        tableConfig: {nome: {name: 'nome', sortable: '0', type: 'string'} as any},
+        columns: ['nome']
+      }
+    };
+    component.toggleSort(group, 'nome');
+    expect(component.sortDirection(group, 'nome')).toBe('none');
+
+    const event = {key: 'ArrowRight', preventDefault: jasmine.createSpy('preventDefault')} as any;
+    component.resizeByKeyboard(event, group, 'nome');
+    expect(component.columnWidth(group, 'nome')).toBe(156);
+    expect(event.preventDefault).toHaveBeenCalled();
+  });
 });

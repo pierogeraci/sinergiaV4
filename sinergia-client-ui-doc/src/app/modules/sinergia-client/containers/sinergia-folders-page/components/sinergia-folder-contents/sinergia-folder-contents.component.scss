@@ -18,6 +18,64 @@
   padding: 12px 14px 8px;
 }
 
+.fc-card__head--table {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.fc-search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: min(260px, 100%);
+  min-height: 34px;
+  padding: 0 8px;
+  border: 1px solid #d7dde5;
+  border-radius: 5px;
+  background: #fff;
+  color: #667085;
+
+  > mat-icon {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+  }
+
+  input {
+    width: 100%;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    color: #344054;
+    font: inherit;
+    font-size: 13px;
+  }
+
+  button {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #667085;
+    cursor: pointer;
+
+    mat-icon {
+      width: 17px;
+      height: 17px;
+      font-size: 17px;
+    }
+  }
+
+  &:focus-within {
+    border-color: #005aa9;
+    box-shadow: 0 0 0 2px rgba(0, 90, 169, .12);
+  }
+}
+
 .fc-eyebrow {
   display: inline-flex;
   align-items: center;
@@ -171,15 +229,70 @@
 // Tabelle dei documenti con le colonne configurate per l'entità: possono essere larghe,
 // quindi scorrono in orizzontale e la colonna delle azioni resta visibile a destra.
 .fc-table--data {
+  width: max-content;
+  min-width: 100%;
+  table-layout: fixed;
   font-size: 13px;
 
   th {
+    position: relative;
     white-space: nowrap;
+    overflow: visible;
   }
 
   td {
     max-width: 280px;
     color: #374151;
+  }
+
+  .fc-sort {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    max-width: calc(100% - 8px);
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+
+    &:not(:disabled) {
+      cursor: pointer;
+    }
+
+    &:not(:disabled):hover {
+      color: #005aa9;
+    }
+
+    &:disabled {
+      cursor: default;
+    }
+
+    mat-icon {
+      flex: none;
+      width: 14px;
+      height: 14px;
+      font-size: 14px;
+      opacity: .68;
+    }
+  }
+
+  .fc-resize-handle {
+    position: absolute;
+    z-index: 2;
+    top: 0;
+    right: -4px;
+    bottom: 0;
+    width: 8px;
+    cursor: col-resize;
+    touch-action: none;
+
+    &:hover,
+    &:focus-visible {
+      outline: 0;
+      background: rgba(0, 90, 169, .28);
+    }
   }
 
   .fc-actions {
@@ -189,12 +302,22 @@
     white-space: nowrap;
   }
 
+  .fc-actions-col {
+    width: 92px;
+  }
+
   th.fc-actions {
     background: #f9fafb;
   }
 
   tbody tr:hover .fc-actions {
     background: #f7fafd;
+  }
+
+  .fc-empty-row {
+    padding: 18px;
+    color: #6b7280;
+    text-align: center;
   }
 }
 
@@ -255,4 +378,14 @@
 
   &__range { font-variant-numeric: tabular-nums; }
   &__spacer { flex: 1; }
+}
+
+@media (max-width: 600px) {
+  .fc-card__head--table {
+    align-items: stretch;
+  }
+
+  .fc-search {
+    width: 100%;
+  }
 }
