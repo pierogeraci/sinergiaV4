@@ -93,6 +93,7 @@
             <div *ngFor="let kind of ['folder', 'document']" class="fp-new">
               <ng-container *ngIf="optionsOf($any(kind)).length">
                 <button type="button" class="fp-acts__btn"
+                        [ngClass]="kind === 'folder' ? 'bg-[#005aa9]' : ''"
                         [attr.aria-haspopup]="optionsOf($any(kind)).length > 1 ? 'menu' : null"
                         [attr.aria-expanded]="optionsOf($any(kind)).length > 1 ? childMenu === kind : null"
                         (click)="onCreateChild($any(kind))">
