@@ -1,5 +1,6 @@
 import {Component, OnDestroy, OnInit} from '@angular/core';
 import {DatePipe} from '@angular/common';
+import {MatDialog} from '@angular/material/dialog';
 import {UntypedFormControl, UntypedFormGroup} from '@angular/forms';
 import {Subject, Subscription} from 'rxjs';
 import {debounceTime, distinctUntilChanged} from 'rxjs/operators';
@@ -21,10 +22,16 @@ import {
   SINERGIA_FILTER_GENERAL_ASSET_TYPE, SINERGIA_FILTER_GENERAL_TAG_TYPE
 } from '../../config/config';
 import {IEntity, IEntityData, IEntitysFilters, IFilter, IMultilingual} from '../../../../models';
+import {
+  FOLDER_SCOPE_MAX, IFolderScopeDialogData, IFolderScopeEntry, SinergiaFolderScopeDialogComponent
+} from './components/sinergia-folder-scope-dialog/sinergia-folder-scope-dialog.component';
 import {buildFieldFilter, classifyField, FieldKind, ISearchField} from './sinergia-search-page.utils';
 
 /** Chiave sotto cui lo store conserva i criteri della pagina, per ritrovarli al ritorno. */
 export const SEARCH_PAGE_SETTINGS_KEY = 'searchPage';
+
+/** Ambito della ricerca per cartelle: «Tutti» non pone vincoli, anche per i documenti senza cartella. */
+export type FolderScopeMode = 'all' | 'folders';
 
 interface IEntityOption {
   key: string;
@@ -52,6 +59,11 @@ export class SinergiaSearchPageComponent implements OnInit, OnDestroy {
   filterNames: string[] = [];
   additional: {[name: string]: any} = {};
 
+  // ambito per cartelle
+  scopeModeControl = new UntypedFormControl('all');
+  includeSubfoldersControl = new UntypedFormControl(false);
+  folderScope: IFolderScopeEntry[] = [];
+
   fields: ISearchField[] = [];
   loadingEntity = false;
   entityError = '';
@@ -68,7 +80,8 @@ export class SinergiaSearchPageComponent implements OnInit, OnDestroy {
               private _zCommonHttpSrv: SinergiaCommonHttpService,
               private _zLookupHttpSrv: SinergiaLookupHttpService,
               private _zUtilitiesSrv: SinergiaUtilitiesService,
-              private _datePipe: DatePipe) {
+              private _datePipe: DatePipe,
+              private _dialog: MatDialog) {
     this.language = this._zLocaleSrv.getCurrentLanguage();
   }
 
@@ -77,12 +90,60 @@ export class SinergiaSearchPageComponent implements OnInit, OnDestroy {
     this.buildGeneralFilters();
     this.restoreSettings();
     this.subscriptions.push(
-      this.entityControl.valueChanges.subscribe(key => this.onEntityChanged(key, true)));
+      this.entityControl.valueChanges.subscribe(key => this.onEntityChanged(key, true)),
+      this.scopeModeControl.valueChanges.subscribe(mode => this.onScopeModeChanged(mode)));
   }
 
   ngOnDestroy(): void {
     this.subscriptions.forEach(s => s.unsubscribe());
     Object.values(this.refQueries).forEach(q => q.complete());
+  }
+
+  // ----------------------------------------------------------- folder scope
+
+  /** Scegliendo «Cartelle selezionate» senza cartelle si apre subito la scelta; se annullata si torna a «Tutti». */
+  private onScopeModeChanged(mode: FolderScopeMode): void {
+    if (mode === 'folders' && this.folderScope.length === 0) {
+      this.chooseFolders();
+    }
+  }
+
+  chooseFolders(): void {
+    this._dialog.open<SinergiaFolderScopeDialogComponent, IFolderScopeDialogData, IFolderScopeEntry[]>(
+      SinergiaFolderScopeDialogComponent, {data: {selected: this.folderScope}, autoFocus: false}
+    ).afterClosed().subscribe(result => {
+      if (result && result.length > 0) {
+        this.folderScope = result.slice(0, FOLDER_SCOPE_MAX);
+      }
+      if (this.folderScope.length === 0) {
+        this.scopeModeControl.setValue('all', {emitEvent: false});
+      }
+    });
+  }
+
+  removeFolder(id: string): void {
+    this.folderScope = this.folderScope.filter(entry => entry.id !== id);
+    if (this.folderScope.length === 0) {
+      this.scopeModeControl.setValue('all', {emitEvent: false});
+    }
+  }
+
+  /** Cartelle effettivamente applicate alla ricerca: nessuna in modalità «Tutti». */
+  private activeFolderScope(): IFolderScopeEntry[] {
+    return this.scopeModeControl.value === 'folders' ? this.folderScope : [];
+  }
+
+  /** Filtro di sistema `folderScope`: il motore lo traduce in un vincolo obbligatorio sulla gerarchia. */
+  private buildFolderScopeFilter(id: number): IFilter {
+    const folders = this.activeFolderScope();
+    const names = folders.map(folder => folder.title || folder.id).join(', ');
+    const include = !!this.includeSubfoldersControl.value;
+    const suffix = {it: include ? ' (con sottocartelle)' : '', en: include ? ' (with subfolders)' : ''};
+    return {
+      id, type: 'system', rsqlPF: 'folderScope', operator: '==',
+      rsqlSF: {folderIds: folders.map(folder => folder.id), includeSubfolders: include},
+      labelDataMultilingual: {it: 'Cartelle: ' + names + suffix.it, en: 'Folders: ' + names + suffix.en}
+    } as unknown as IFilter;
   }
 
   // ---------------------------------------------------------------- entities
@@ -294,6 +355,9 @@ export class SinergiaSearchPageComponent implements OnInit, OnDestroy {
     this._zStoreSrv.setCurrentStateProperty('searchPageResults', null);
     this.submitted = false;
     this.entityControl.setValue('', {emitEvent: false});
+    this.scopeModeControl.setValue('all', {emitEvent: false});
+    this.includeSubfoldersControl.setValue(false);
+    this.folderScope = [];
     this.fields = [];
     this.generalForm.reset({searchText: ''});
     for (const name of this.filterNames) {
@@ -320,7 +384,8 @@ export class SinergiaSearchPageComponent implements OnInit, OnDestroy {
   }
 
   hasErrors(): boolean {
-    return this.fields.some(field => this.rangeError(field));
+    return (this.scopeModeControl.value === 'folders' && this.folderScope.length === 0) ||
+      this.fields.some(field => this.rangeError(field));
   }
 
   search(): void {
@@ -430,6 +495,11 @@ export class SinergiaSearchPageComponent implements OnInit, OnDestroy {
       });
     }
 
+    // ambito per cartelle
+    if (this.activeFolderScope().length > 0) {
+      pushSearchCriteria(this.buildFolderScopeFilter(nextId()));
+    }
+
     // campi dell'entità
     for (const field of this.fields) {
       const built = buildFieldFilter(field, this._datePipe, nextId);
@@ -482,6 +552,11 @@ export class SinergiaSearchPageComponent implements OnInit, OnDestroy {
     this._zStoreSrv.setAdvancedSearchSettings(SEARCH_PAGE_SETTINGS_KEY, {
       entity: this.entityControl.value,
       general: this.generalForm.getRawValue(),
+      folderScope: {
+        mode: this.scopeModeControl.value,
+        folders: this.folderScope,
+        includeSubfolders: !!this.includeSubfoldersControl.value
+      },
       fields
     });
   }
@@ -492,6 +567,12 @@ export class SinergiaSearchPageComponent implements OnInit, OnDestroy {
       return;
     }
     this.generalForm.patchValue(saved.general ?? {});
+    const scope = saved.folderScope;
+    if (scope?.mode === 'folders' && Array.isArray(scope.folders) && scope.folders.length > 0) {
+      this.folderScope = scope.folders.slice(0, FOLDER_SCOPE_MAX);
+      this.scopeModeControl.setValue('folders', {emitEvent: false});
+      this.includeSubfoldersControl.setValue(!!scope.includeSubfolders);
+    }
     if (saved.entity && this.entities.some(e => e.key === saved.entity)) {
       this.entityControl.setValue(saved.entity, {emitEvent: false});
       this.onEntityChanged(saved.entity, false, saved.fields ?? {});

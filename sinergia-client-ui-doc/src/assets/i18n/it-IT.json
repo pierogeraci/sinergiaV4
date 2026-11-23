@@ -480,5 +480,15 @@
   "sinergia-client.folders.scope.limit": "Hai raggiunto il limite di {{max}} cartelle.",
   "sinergia-client.folders.scope.clear": "Togli tutte",
   "sinergia-client.folders.scope.remove": "Togli la cartella {{name}}",
-  "sinergia-client.folders.scope.apply": "Applica"
+  "sinergia-client.folders.scope.apply": "Applica",
+  "sinergia-client.folders.scope.eyebrow": "Ricerca per cartella",
+  "sinergia-client.folders.scope.label": "Cartelle",
+  "sinergia-client.folders.scope.all": "Tutti",
+  "sinergia-client.folders.scope.some": "Cartelle selezionate",
+  "sinergia-client.folders.scope.all-hint": "Con «Tutti» si cerca anche nei documenti non collegati a una cartella.",
+  "sinergia-client.folders.scope.choose": "Scegli cartelle…",
+  "sinergia-client.folders.scope.edit": "Modifica cartelle…",
+  "sinergia-client.folders.scope.subfolders": "Includi sottocartelle",
+  "sinergia-client.folders.scope.selected-aria": "Cartelle in cui cercare",
+  "sinergia-client.folders.scope.required": "Scegli almeno una cartella o seleziona «Tutti»."
 }

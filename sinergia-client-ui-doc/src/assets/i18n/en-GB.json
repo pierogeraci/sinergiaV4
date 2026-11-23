@@ -480,5 +480,15 @@
   "sinergia-client.folders.scope.limit": "You have reached the limit of {{max}} folders.",
   "sinergia-client.folders.scope.clear": "Remove all",
   "sinergia-client.folders.scope.remove": "Remove folder {{name}}",
-  "sinergia-client.folders.scope.apply": "Apply"
+  "sinergia-client.folders.scope.apply": "Apply",
+  "sinergia-client.folders.scope.eyebrow": "Search by folder",
+  "sinergia-client.folders.scope.label": "Folders",
+  "sinergia-client.folders.scope.all": "All",
+  "sinergia-client.folders.scope.some": "Selected folders",
+  "sinergia-client.folders.scope.all-hint": "With “All” documents that are not in any folder are searched too.",
+  "sinergia-client.folders.scope.choose": "Choose folders…",
+  "sinergia-client.folders.scope.edit": "Edit folders…",
+  "sinergia-client.folders.scope.subfolders": "Include subfolders",
+  "sinergia-client.folders.scope.selected-aria": "Folders to search in",
+  "sinergia-client.folders.scope.required": "Choose at least one folder or select “All”."
 }

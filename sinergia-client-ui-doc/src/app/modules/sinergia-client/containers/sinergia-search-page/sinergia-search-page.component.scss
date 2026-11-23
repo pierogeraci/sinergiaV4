@@ -8,6 +8,20 @@
 .sp-field--wide { grid-column: span 2; }
 .sp-range { display: flex; flex-wrap: wrap; gap: 0 12px; }
 .sp-entity { max-width: 420px; }
+.sp-scope { display: flex; flex-direction: column; gap: 8px; }
+.sp-scope__row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.sp-scope__chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.sp-scope__chip {
+  display: inline-flex; align-items: center; gap: 4px; max-width: 320px; padding: 2px 4px 2px 8px;
+  border-radius: 999px; background: #e6f0fa; color: #00468a; font-size: 12px; font-weight: 600;
+  mat-icon { flex: none; width: 16px; height: 16px; font-size: 16px; }
+}
+.sp-scope__chip-title { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.sp-scope__chip-remove {
+  display: inline-flex; flex: none; padding: 2px; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer;
+  &:hover { background: rgba(0, 70, 138, .12); }
+  &:focus-visible { outline: 2px solid #005aa9; outline-offset: 1px; }
+}
 .sp-checks { display: flex; flex-direction: column; gap: 2px; }
 .sp-label { font-size: 12px; font-weight: 700; color: #374151; }
 .sp-muted { margin: 0; color: #6b7280; font-size: 13px; }

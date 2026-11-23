@@ -42,6 +42,42 @@
         </div>
       </ng-container>
 
+      <!-- Cartelle -->
+      <div class="sp-eyebrow">{{ 'sinergia-client.folders.scope.eyebrow' | translate }}</div>
+      <div class="sp-scope">
+        <mat-form-field appearance="fill" color="accent" class="sp-entity">
+          <mat-label>{{ 'sinergia-client.folders.scope.label' | translate }}</mat-label>
+          <mat-select [formControl]="scopeModeControl" id="sp-scope">
+            <mat-option value="all">{{ 'sinergia-client.folders.scope.all' | translate }}</mat-option>
+            <mat-option value="folders">{{ 'sinergia-client.folders.scope.some' | translate }}</mat-option>
+          </mat-select>
+          <mat-hint>{{ 'sinergia-client.folders.scope.all-hint' | translate }}</mat-hint>
+        </mat-form-field>
+
+        <ng-container *ngIf="scopeModeControl.value === 'folders'">
+          <div class="sp-scope__row">
+            <button type="button" class="sp-btn" (click)="chooseFolders()">
+              {{ (folderScope.length ? 'sinergia-client.folders.scope.edit' : 'sinergia-client.folders.scope.choose') | translate }}
+            </button>
+            <mat-checkbox [formControl]="includeSubfoldersControl">
+              {{ 'sinergia-client.folders.scope.subfolders' | translate }}
+            </mat-checkbox>
+          </div>
+          <ul *ngIf="folderScope.length" class="sp-scope__chips" [attr.aria-label]="'sinergia-client.folders.scope.selected-aria' | translate">
+            <li *ngFor="let entry of folderScope" class="sp-scope__chip">
+              <mat-icon aria-hidden="true">folder</mat-icon>
+              <span class="sp-scope__chip-title" [title]="entry.title">{{ entry.title }}</span>
+              <button type="button" class="sp-scope__chip-remove"
+                      [attr.aria-label]="'sinergia-client.folders.scope.remove' | translate:{name: entry.title}"
+                      (click)="removeFolder(entry.id)">
+                <mat-icon>close</mat-icon>
+              </button>
+            </li>
+          </ul>
+          <p *ngIf="!folderScope.length" class="sp-error" role="alert">{{ 'sinergia-client.folders.scope.required' | translate }}</p>
+        </ng-container>
+      </div>
+
       <!-- Entità -->
       <div class="sp-eyebrow">Ricerca per entità</div>
       <mat-form-field appearance="fill" color="accent" class="sp-entity">
