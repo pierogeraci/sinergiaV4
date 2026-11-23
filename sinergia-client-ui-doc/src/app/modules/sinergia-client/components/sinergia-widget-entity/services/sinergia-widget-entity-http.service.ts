@@ -166,6 +166,17 @@ export class SinergiaWidgetEntityHttpService {
             value: ['Completed', 'Aborted']
           };
         }
+        // folder scope of the search page: rsqlSF = {folderIds: string[], includeSubfolders: boolean}.
+        // The value is forwarded as-is, even if malformed: the engine rejects an invalid scope
+        // (fail-closed), whereas dropping it here would silently search every folder.
+        if (f.rsqlPF === 'folderScope') {
+          return {
+            fieldName: 'sinergiaFolderScope',
+            operationType: 'EQ',
+            logicalCondition: 'AND_MANDATORY',
+            value: f.rsqlSF
+          };
+        }
         // date comboboxes / custom ranges on creationDate & lastModified
         if (f.rsqlPF === 'creationDate' || f.rsqlPF === 'lastModified') {
           const fieldName = f.rsqlPF === 'lastModified' ? 'modificationDate' : 'creationDate';

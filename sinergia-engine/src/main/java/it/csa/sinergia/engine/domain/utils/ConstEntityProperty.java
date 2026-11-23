@@ -115,6 +115,18 @@ public class ConstEntityProperty {
      * {@code EQ} su {@link #FIELD_ZOON_ANCESTORS} sfrutta la semantica MongoDB "il valore
      * è contenuto nell'array" per selezionare l'intero sottoalbero in una sola query.
      */
+    /**
+     * Campo di filtro virtuale per l'ambito "cartelle" della ricerca (non della pagina Cartelle).
+     * A differenza di {@link #VIRTUAL_FIELD_PARENT_SEARCH} non sostituisce l'elenco entità: restringe
+     * ogni entità richiesta agli item contenuti nelle cartelle indicate, direttamente o in tutto il
+     * sottoalbero. Valore: mappa {@code {folderIds: [id esadecimali], includeSubfolders: boolean}}.
+     * Qualunque valore non valido, o una cartella non visibile al chiamante, fa fallire la ricerca.
+     */
+    public static final String VIRTUAL_FIELD_FOLDER_SCOPE = "sinergiaFolderScope";
+
+    /** Numero massimo di cartelle selezionabili in un singolo ambito di ricerca. */
+    public static final int FOLDER_SCOPE_MAX_FOLDERS = 50;
+
     public static final String FIELD_ZOON_PARENT_ID = "sinergiaParentId";
     public static final String FIELD_ZOON_ANCESTORS = "sinergiaAncestors";
 

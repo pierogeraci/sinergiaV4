@@ -221,6 +221,65 @@ class ItemCountMongoTest {
         assertCountMatchesPages(SearchType.NORMAL, List.of());
     }
 
+    @Test
+    void folderScopeRestrictsRowsAndTotalsAndRejectsInvalidOrHiddenFolders() throws Exception {
+        SinergiaEntity folderEntity = new SinergiaEntity();
+        folderEntity.setEntityName("Cartella");
+        folderEntity.setSinergiaFolder(true);
+        folderEntity.setPolicies(new ArrayList<>());
+        folderEntity.setStructuredProperties(new ArrayList<>());
+        folderEntity.setContents(new ArrayList<>());
+        folderEntity.setProperties(new ArrayList<>());
+        SinergiaEntity docEntity = entities.findByNameLastVersion(ENTITY, database);
+        when(entities.findByNameLastVersion("Cartella", database)).thenReturn(folderEntity);
+        when(entities.findAllSinergiaEntityModel(database)).thenReturn(List.of(docEntity, folderEntity));
+        doReturn(List.of(new LinkedHashMap<>(Map.of("key", ENTITY)), new LinkedHashMap<>(Map.of("key", "Cartella"))))
+                .when(service).getAllCustomEntitiesForProfile(USER, database);
+
+        ObjectId root = new ObjectId(), child = new ObjectId(), other = new ObjectId();
+        template.getCollection("Cartella" + INSTANCES).insertMany(List.of(
+                new Document("_id", root).append("data", new Document("entityName", "Cartella")),
+                new Document("_id", child).append("data", new Document("entityName", "Cartella"))
+                        .append("sinergiaParentId", root).append("sinergiaAncestors", List.of(root)),
+                new Document("_id", other).append("data", new Document("entityName", "Cartella"))));
+        Document rootDoc = new Document("data", new Document("entityName", ENTITY));
+        template.getCollection(COLLECTION).insertMany(List.of(
+                new Document(rootDoc).append("sinergiaParentId", root).append("sinergiaAncestors", List.of(root)),
+                new Document(rootDoc).append("sinergiaParentId", child)
+                        .append("sinergiaAncestors", List.of(root, child)),
+                new Document(rootDoc).append("sinergiaParentId", child)
+                        .append("sinergiaAncestors", List.of(root, child)),
+                new Document(rootDoc).append("sinergiaParentId", other).append("sinergiaAncestors", List.of(other)),
+                new Document(rootDoc)));
+
+        java.util.function.BiFunction<List<String>, Object, SearchCriteriaDTO> req = (ids, sub) -> request(
+                SearchType.NORMAL, List.of(new SearchFilter(VIRTUAL_FIELD_FOLDER_SCOPE, EQ, AND_MANDATORY,
+                        new LinkedHashMap<>(Map.of("folderIds", ids, "includeSubfolders", sub)))));
+        String r = root.toHexString();
+        // Direct only: 1 item. With subfolders: 3. Totals equal real rows.
+        assertThat(service.countSearchItemsByEntity(req.apply(List.of(r), false), database, USER).get(ENTITY)).isEqualTo(1L);
+        assertThat(service.search(req.apply(List.of(r), false), database, USER)).hasSize(1);
+        assertThat(service.countSearchItemsByEntity(req.apply(List.of(r), true), database, USER).get(ENTITY)).isEqualTo(3L);
+        assertThat(service.search(req.apply(List.of(r), true), database, USER)).hasSize(3);
+        // Selecting parent and child together does not duplicate rows.
+        assertThat(service.search(req.apply(List.of(r, child.toHexString()), true), database, USER)).hasSize(3);
+        // No scope: everything, including documents without a folder.
+        assertThat(service.search(request(SearchType.NORMAL, List.of()), database, USER)).hasSize(5);
+        // Fail-closed cases.
+        for (SearchCriteriaDTO bad : List.of(
+                req.apply(List.of(), true), req.apply(List.of("zz"), true), req.apply(List.of(r), "yes"),
+                req.apply(List.of(new ObjectId().toHexString()), true),   // not an existing folder
+                req.apply(List.of(root.toHexString(), new ObjectId().toHexString()), false))) {
+            assertThatThrownBy(() -> service.search(bad, database, USER)).isInstanceOfAny(
+                    IllegalArgumentException.class,
+                    it.csa.sinergia.engine.domain.exception.ResourceNotFoundBusinessException.class);
+        }
+        // An id of a non-folder item is rejected as well.
+        String docId = template.getCollection(COLLECTION).find().first().getObjectId("_id").toHexString();
+        assertThatThrownBy(() -> service.search(req.apply(List.of(docId), true), database, USER))
+                .isInstanceOf(it.csa.sinergia.engine.domain.exception.ResourceNotFoundBusinessException.class);
+    }
+
     private long legacyScan(SearchCriteria criteria) {
         long visible = 0;
         for (int page = 0; ; page++) {

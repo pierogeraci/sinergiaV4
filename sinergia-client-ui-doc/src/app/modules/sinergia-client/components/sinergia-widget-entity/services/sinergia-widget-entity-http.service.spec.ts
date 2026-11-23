@@ -321,6 +321,23 @@ describe('SinergiaWidgetEntityHttpService', () => {
     expect(result).toEqual({documento: 8, protocollo: 3});
   });
 
+  it('sends the folder scope of the search page as a mandatory engine filter, even if malformed', () => {
+    for (const scope of [{folderIds: ['a1'], includeSubfolders: true}, {folderIds: [], includeSubfolders: 'x'}]) {
+      service.postEntitySearchCounts(['documento'], {
+        limit: '10',
+        search: [{type: 'system', rsqlPF: 'folderScope', rsqlSF: scope}]
+      } as any, 'SEARCH').subscribe();
+      const req = httpMock.expectOne(SEARCH_URL);
+      expect(req.request.body.filters).toEqual([{
+        fieldName: 'sinergiaFolderScope',
+        operationType: 'EQ',
+        logicalCondition: 'AND_MANDATORY',
+        value: scope
+      }]);
+      req.flush({data: {documento: 0}});
+    }
+  });
+
   it('adds fixed homepage filters without changing the stored UI search filters', () => {
     const fixedFilters = [
       {

@@ -106,6 +106,7 @@ public class ItemService implements ItemUseCase {
             filters.add(hierarchyFieldFilter(FIELD_ZOON_PARENT_ID, EQ, parentSearchId, AND_MANDATORY));
             entityList = resolveHierarchyCandidateEntities(tenantId);
         }
+        applyFolderScopeFilter(filters, tenantId, currentUserInfo);
 
         List<ItemDocument> searchResults = new ArrayList<>();
         SearchMatchContext matchContext = new SearchMatchContext();
@@ -302,6 +303,8 @@ public class ItemService implements ItemUseCase {
         Map<String, Long> counts = new LinkedHashMap<>();
         SearchCriteria criteria = new SearchCriteria(request).clone();
         criteria.getFilters().addAll(scopeFilters);
+        // Same translation as search(): totals and rows must apply the identical folder scope.
+        applyFolderScopeFilter(criteria.getFilters(), tenantId, currentUserInfo);
         // Expand once per request, not once per 500 candidates. No provenance probes or DTOs.
         forEachEntitySearch(tenantId, entityNames, criteria, new SearchMatchContext(),
                 (entityName, expanded, assetFilters) -> counts.put(entityName,
@@ -709,6 +712,77 @@ public class ItemService implements ItemUseCase {
             throw new ResourceNotFoundBusinessException("ItemDocument not found with id: " + parentId, RESOURCE_ITEM_NOT_FOUND_ERROR_CODE);
         }
         return new ObjectId(parentId);
+    }
+
+    /**
+     * Traduce (e rimuove) il filtro virtuale {@code sinergiaFolderScope} in un vincolo obbligatorio
+     * sui campi indicizzati della gerarchia. Con {@code includeSubfolders} basta un solo
+     * {@code IN} su {@code sinergiaAncestors}, che contiene anche il padre diretto: copre figli
+     * diretti e discendenti a ogni livello senza ricorsione. Senza, {@code IN} su
+     * {@code sinergiaParentId}. Non tocca l'elenco entità, quindi vale per ogni scheda di entità
+     * e, essendo chiamato anche dai conteggi, mantiene totali e righe coerenti.
+     *
+     * <p>Fail-closed: valore non valido, modalità non booleana, nessuna cartella, troppe cartelle,
+     * più filtri di ambito, oppure una cartella inesistente o non visibile al chiamante (stessa
+     * risposta "non trovato" in entrambi i casi, per non rivelarne l'esistenza) fanno fallire la
+     * ricerca invece di ricadere su "nessun filtro", che mostrerebbe tutto.</p>
+     */
+    private void applyFolderScopeFilter(List<SearchFilter> filters, String tenantId,
+                                        Map<String, Object> currentUserInfo) throws CloneNotSupportedException {
+        if (filters == null) {
+            return;
+        }
+        List<SearchFilter> scopeFilters = filters.stream()
+                .filter(sf -> VIRTUAL_FIELD_FOLDER_SCOPE.equals(sf.getFieldName())).toList();
+        if (scopeFilters.isEmpty()) {
+            return;
+        }
+        filters.removeIf(sf -> VIRTUAL_FIELD_FOLDER_SCOPE.equals(sf.getFieldName()));
+        if (scopeFilters.size() != 1 || !(scopeFilters.get(0).getValue() instanceof Map<?, ?> scope)) {
+            throw new IllegalArgumentException("Invalid folder scope filter");
+        }
+        if (!(scope.get("includeSubfolders") instanceof Boolean includeSubfolders)
+                || !(scope.get("folderIds") instanceof Collection<?> rawIds)
+                || rawIds.isEmpty() || rawIds.size() > FOLDER_SCOPE_MAX_FOLDERS) {
+            throw new IllegalArgumentException("Invalid folder scope filter");
+        }
+        Set<ObjectId> folderIds = new LinkedHashSet<>();
+        for (Object rawId : rawIds) {
+            if (!(rawId instanceof String id) || !ObjectId.isValid(id)) {
+                throw new IllegalArgumentException("Invalid folder scope filter");
+            }
+            folderIds.add(new ObjectId(id));
+        }
+
+        // Una sola lettura per entità cartella, con ACE: ogni id richiesto deve tornare come
+        // cartella visibile, altrimenti l'intero ambito è rifiutato.
+        Map<String, Boolean> folderFlags = buildEntityFolderFlagMap(tenantId);
+        List<String> folderEntities = resolveHierarchyCandidateEntities(tenantId).stream()
+                .filter(name -> Boolean.TRUE.equals(folderFlags.get(name))).toList();
+        Set<String> visibleIds = new HashSet<>();
+        if (!folderEntities.isEmpty()) {
+            SearchCriteriaDTO visibility = new SearchCriteriaDTO();
+            visibility.setEntityList(new ArrayList<>(folderEntities));
+            visibility.setPageNumber(0);
+            visibility.setPageSize(folderIds.size());
+            visibility.setFilters(new ArrayList<>(List.of(
+                    hierarchyFieldFilter("_id", IN, new ArrayList<>(folderIds)))));
+            for (ItemDTO folder : search(visibility, tenantId, currentUserInfo)) {
+                Object itemId = folder.getData() != null ? folder.getData().get(PROPERTY_ITEM_ID) : null;
+                if (itemId != null) {
+                    visibleIds.add(String.valueOf(itemId));
+                }
+            }
+        }
+        for (ObjectId folderId : folderIds) {
+            if (!visibleIds.contains(folderId.toHexString())) {
+                throw new ResourceNotFoundBusinessException(
+                        "ItemDocument not found with id: " + folderId.toHexString(), RESOURCE_ITEM_NOT_FOUND_ERROR_CODE);
+            }
+        }
+
+        filters.add(hierarchyFieldFilter(includeSubfolders ? FIELD_ZOON_ANCESTORS : FIELD_ZOON_PARENT_ID,
+                IN, new ArrayList<>(folderIds), AND_MANDATORY));
     }
 
     private SearchFilter hierarchyFieldFilter(String fieldName, SearchOperationType operationType, Object value) {
