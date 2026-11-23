@@ -52,6 +52,11 @@ export class SinergiaSearchPageComponent implements OnInit, OnDestroy {
   language: string;
   entities: IEntityOption[] = [];
   entityControl = new UntypedFormControl('');
+
+  get entityLabel(): string {
+    return this.entities.find(e => e.key === this.entityControl.value)?.label ?? '';
+  }
+
   generalForm: UntypedFormGroup = new UntypedFormGroup({searchText: new UntypedFormControl('')});
 
   // filtri generali (configurazione `research`), escluso il filtro entità sostituito dalla tendina

@@ -8,31 +8,27 @@
     <div class="sp-card__body">
 
       <!-- Testo libero -->
-      <mat-form-field appearance="outline" color="accent" class="w-100 sp-search">
-        <mat-label>{{ 'sinergia-client.search-input-placeholder' | translate }}</mat-label>
-        <input matInput type="search" id="sp-text" formControlName="searchText">
+      <mat-form-field appearance="outline" color="accent" class="w-100 sp-search" subscriptSizing="dynamic">
+        <mat-icon matPrefix aria-hidden="true">search</mat-icon>
+        <input matInput type="search" id="sp-text" formControlName="searchText"
+               [placeholder]="'sinergia-client.search-input-placeholder' | translate"
+               [attr.aria-label]="'sinergia-client.search-input-placeholder' | translate">
       </mat-form-field>
 
       <!-- Filtri generali (ricerca avanzata) -->
-      <ng-container *ngIf="filterNames.length">
+      <section class="sp-section" *ngIf="filterNames.length">
         <div class="sp-eyebrow">Filtri generali</div>
-        <div class="sp-grid">
+        <div class="sp-grid sp-grid--3">
           <ng-container *ngFor="let name of filterNames">
-            <mat-form-field *ngIf="filters[name].type !== 'checkbox'" appearance="outline" color="accent">
-              <mat-label>{{ filters[name].labelMultilingual[language] }}</mat-label>
-              <mat-select [formControlName]="filters[name].filterName">
-                <mat-option *ngFor="let option of filters[name].filterDataList" [value]="option.filterDataCatalog.id">
-                  {{ option.filterDataCatalog.labelDataMultilingual[language] }}
-                </mat-option>
-              </mat-select>
-            </mat-form-field>
-
-            <div *ngIf="filters[name].type === 'checkbox'" class="sp-checks">
-              <span class="sp-label">{{ filters[name].labelMultilingual[language] }}</span>
-              <mat-checkbox *ngFor="let voice of filters[name].filterDataList"
-                            [formControlName]="checkboxName(name, voice)">
-                {{ voice.filterDataCatalog.labelDataMultilingual[language] }}
-              </mat-checkbox>
+            <div *ngIf="filters[name].type !== 'checkbox'" class="sp-cell">
+              <span class="sp-lbl">{{ filters[name].labelMultilingual[language] }}</span>
+              <mat-form-field appearance="outline" color="accent" subscriptSizing="dynamic">
+                <mat-select [formControlName]="filters[name].filterName" [attr.aria-label]="filters[name].labelMultilingual[language]">
+                  <mat-option *ngFor="let option of filters[name].filterDataList" [value]="option.filterDataCatalog.id">
+                    {{ option.filterDataCatalog.labelDataMultilingual[language] }}
+                  </mat-option>
+                </mat-select>
+              </mat-form-field>
             </div>
 
             <ng-container *ngIf="additional[name] && isRangeSelected(name)">
@@ -43,54 +39,72 @@
             </ng-container>
           </ng-container>
         </div>
-      </ng-container>
+        <div class="sp-checkrow">
+          <ng-container *ngFor="let name of filterNames">
+            <div *ngIf="filters[name].type === 'checkbox'" class="sp-checks">
+              <span class="sp-label">{{ filters[name].labelMultilingual[language] }}</span>
+              <mat-checkbox *ngFor="let voice of filters[name].filterDataList"
+                            [formControlName]="checkboxName(name, voice)">
+                {{ voice.filterDataCatalog.labelDataMultilingual[language] }}
+              </mat-checkbox>
+            </div>
+          </ng-container>
+        </div>
+      </section>
 
       <!-- Cartelle -->
-      <div class="sp-eyebrow">{{ 'sinergia-client.folders.scope.eyebrow' | translate }}</div>
-      <div class="sp-scope">
-        <mat-form-field appearance="outline" color="accent" class="sp-entity">
-          <mat-label>{{ 'sinergia-client.folders.scope.label' | translate }}</mat-label>
-          <mat-select [formControl]="scopeModeControl" id="sp-scope">
-            <mat-option value="all">{{ 'sinergia-client.folders.scope.all' | translate }}</mat-option>
-            <mat-option value="folders">{{ 'sinergia-client.folders.scope.some' | translate }}</mat-option>
-          </mat-select>
-          <mat-hint>{{ 'sinergia-client.folders.scope.all-hint' | translate }}</mat-hint>
-        </mat-form-field>
+      <section class="sp-section">
+        <div class="sp-eyebrow">{{ 'sinergia-client.folders.scope.eyebrow' | translate }}
+          <span class="sp-hint">{{ 'sinergia-client.folders.scope.all-hint' | translate }}</span></div>
+        <div class="sp-scope">
+          <div class="sp-cell sp-scope__mode">
+            <span class="sp-lbl">{{ 'sinergia-client.folders.scope.label' | translate }}</span>
+            <mat-form-field appearance="outline" color="accent" subscriptSizing="dynamic">
+              <mat-select [formControl]="scopeModeControl" id="sp-scope" [attr.aria-label]="'sinergia-client.folders.scope.label' | translate">
+                <mat-option value="all">{{ 'sinergia-client.folders.scope.all' | translate }}</mat-option>
+                <mat-option value="folders">{{ 'sinergia-client.folders.scope.some' | translate }}</mat-option>
+              </mat-select>
+            </mat-form-field>
+          </div>
 
-        <ng-container *ngIf="scopeModeControl.value === 'folders'">
-          <div class="sp-scope__row">
-            <button type="button" class="sp-btn" (click)="chooseFolders()">
+          <ng-container *ngIf="scopeModeControl.value === 'folders'">
+            <ul *ngIf="folderScope.length" class="sp-scope__chips" [attr.aria-label]="'sinergia-client.folders.scope.selected-aria' | translate">
+              <li *ngFor="let entry of folderScope" class="sp-scope__chip">
+                <mat-icon aria-hidden="true">folder</mat-icon>
+                <span class="sp-scope__chip-title" [title]="entry.title">{{ entry.title }}</span>
+                <button type="button" class="sp-scope__chip-remove"
+                        [attr.aria-label]="'sinergia-client.folders.scope.remove' | translate:{name: entry.title}"
+                        (click)="removeFolder(entry.id)">
+                  <mat-icon>close</mat-icon>
+                </button>
+              </li>
+            </ul>
+            <button type="button" class="sp-btn sp-btn--ghost" (click)="chooseFolders()">
               {{ (folderScope.length ? 'sinergia-client.folders.scope.edit' : 'sinergia-client.folders.scope.choose') | translate }}
             </button>
-            <mat-checkbox [formControl]="includeSubfoldersControl">
-              {{ 'sinergia-client.folders.scope.subfolders' | translate }}
-            </mat-checkbox>
-          </div>
-          <ul *ngIf="folderScope.length" class="sp-scope__chips" [attr.aria-label]="'sinergia-client.folders.scope.selected-aria' | translate">
-            <li *ngFor="let entry of folderScope" class="sp-scope__chip">
-              <mat-icon aria-hidden="true">folder</mat-icon>
-              <span class="sp-scope__chip-title" [title]="entry.title">{{ entry.title }}</span>
-              <button type="button" class="sp-scope__chip-remove"
-                      [attr.aria-label]="'sinergia-client.folders.scope.remove' | translate:{name: entry.title}"
-                      (click)="removeFolder(entry.id)">
-                <mat-icon>close</mat-icon>
-              </button>
-            </li>
-          </ul>
+          </ng-container>
+        </div>
+        <ng-container *ngIf="scopeModeControl.value === 'folders'">
+          <mat-checkbox [formControl]="includeSubfoldersControl" class="sp-subfolders">
+            {{ 'sinergia-client.folders.scope.subfolders' | translate }}
+          </mat-checkbox>
           <p *ngIf="!folderScope.length" class="sp-error" role="alert">{{ 'sinergia-client.folders.scope.required' | translate }}</p>
         </ng-container>
-      </div>
+      </section>
 
       <!-- Entità -->
-      <div class="sp-eyebrow">Ricerca per entità</div>
-      <mat-form-field appearance="outline" color="accent" class="sp-entity">
-        <mat-label>Entità</mat-label>
-        <mat-select [formControl]="entityControl" id="sp-entity">
-          <mat-option value="">Tutte le entità</mat-option>
-          <mat-option *ngFor="let entity of entities" [value]="entity.key">{{ entity.label }}</mat-option>
-        </mat-select>
-        <mat-hint>Scegli un’entità per filtrare sui suoi campi ricercabili.</mat-hint>
-      </mat-form-field>
+      <section class="sp-section">
+        <div class="sp-eyebrow">Ricerca per entità
+          <span class="sp-hint">Scegli un’entità per filtrare sui suoi campi ricercabili.</span></div>
+        <div class="sp-cell sp-entity">
+          <span class="sp-lbl">Entità</span>
+          <mat-form-field appearance="outline" color="accent" subscriptSizing="dynamic">
+            <mat-select [formControl]="entityControl" id="sp-entity" aria-label="Entità">
+              <mat-option value="">Tutte le entità</mat-option>
+              <mat-option *ngFor="let entity of entities" [value]="entity.key">{{ entity.label }}</mat-option>
+            </mat-select>
+          </mat-form-field>
+        </div>
 
       <p *ngIf="loadingEntity" class="sp-muted">Caricamento dei campi…</p>
       <p *ngIf="entityError" class="sp-error" role="alert">{{ entityError }}</p>
@@ -98,41 +112,47 @@
         L’entità scelta non ha campi ricercabili.
       </p>
 
-      <div class="sp-grid sp-fields-panel" *ngIf="fields.length">
+      <div class="sp-fields-panel" *ngIf="fields.length">
+        <div class="sp-panel-title">Campi ricercabili · {{ entityLabel }}</div>
+        <div class="sp-grid sp-grid--4">
         <div *ngFor="let field of fields; trackBy: trackByName" class="sp-field" [formGroup]="field.group"
              [ngSwitch]="field.kind" [class.sp-field--wide]="field.kind === 'date' || field.kind === 'datetime' || field.kind === 'ref'">
 
-          <mat-form-field *ngSwitchCase="'text'" appearance="outline" color="accent" class="w-100">
-            <mat-label>{{ field.label[language] }}</mat-label>
-            <input matInput type="text" formControlName="value" [attr.data-field]="field.name">
-          </mat-form-field>
+          <ng-container *ngSwitchCase="'text'">
+          <span class="sp-lbl">{{ field.label[language] }}</span>
+          <mat-form-field appearance="outline" color="accent" class="w-100" subscriptSizing="dynamic">
+            <input matInput type="text" formControlName="value" placeholder="Inserisci un valore…" [attr.aria-label]="field.label[language]" [attr.data-field]="field.name">
+          </mat-form-field></ng-container>
 
-          <mat-form-field *ngSwitchCase="'number'" appearance="outline" color="accent" class="w-100">
-            <mat-label>{{ field.label[language] }}</mat-label>
-            <input matInput type="number" formControlName="value" [attr.data-field]="field.name">
-          </mat-form-field>
+          <ng-container *ngSwitchCase="'number'">
+          <span class="sp-lbl">{{ field.label[language] }}</span>
+          <mat-form-field appearance="outline" color="accent" class="w-100" subscriptSizing="dynamic">
+            <input matInput type="number" formControlName="value" placeholder="Inserisci un valore…" [attr.aria-label]="field.label[language]" [attr.data-field]="field.name">
+          </mat-form-field></ng-container>
 
-          <mat-form-field *ngSwitchCase="'list'" appearance="outline" color="accent" class="w-100">
-            <mat-label>{{ field.label[language] }}</mat-label>
-            <mat-select formControlName="value" [attr.data-field]="field.name">
+          <ng-container *ngSwitchCase="'list'">
+          <span class="sp-lbl">{{ field.label[language] }}</span>
+          <mat-form-field appearance="outline" color="accent" class="w-100" subscriptSizing="dynamic">
+            <mat-select formControlName="value" placeholder="Seleziona…" [attr.aria-label]="field.label[language]" [attr.data-field]="field.name">
               <mat-option [value]="null">—</mat-option>
               <mat-option *ngFor="let option of field.options" [value]="option.key">{{ option.value[language] }}</mat-option>
             </mat-select>
-          </mat-form-field>
+          </mat-form-field></ng-container>
 
-          <mat-form-field *ngSwitchCase="'boolean'" appearance="outline" color="accent" class="w-100">
-            <mat-label>{{ field.label[language] }}</mat-label>
-            <mat-select formControlName="value" [attr.data-field]="field.name">
+          <ng-container *ngSwitchCase="'boolean'">
+          <span class="sp-lbl">{{ field.label[language] }}</span>
+          <mat-form-field appearance="outline" color="accent" class="w-100" subscriptSizing="dynamic">
+            <mat-select formControlName="value" placeholder="Seleziona…" [attr.aria-label]="field.label[language]" [attr.data-field]="field.name">
               <mat-option value="">Qualsiasi</mat-option>
               <mat-option value="true">Sì</mat-option>
               <mat-option value="false">No</mat-option>
             </mat-select>
-          </mat-form-field>
+          </mat-form-field></ng-container>
 
           <ng-container *ngSwitchCase="'ref'">
-            <mat-form-field appearance="outline" color="accent" class="w-100">
-              <mat-label>{{ field.label[language] }}</mat-label>
-              <mat-chip-grid #chips>
+            <span class="sp-lbl">{{ field.label[language] }}</span>
+            <mat-form-field appearance="outline" color="accent" class="w-100" subscriptSizing="dynamic">
+              <mat-chip-grid #chips [attr.aria-label]="field.label[language]">
                 <mat-chip-row *ngFor="let item of field.group.get('value').value" (removed)="removeRef(field, item)">
                   {{ refText(item) }}
                   <button matChipRemove type="button" aria-label="Rimuovi"><mat-icon>cancel</mat-icon></button>
@@ -160,7 +180,9 @@
             </p>
           </ng-container>
         </div>
+        </div>
       </div>
+      </section>
 
       <div class="sp-bar">
         <button type="button" class="sp-btn" (click)="reset()">Azzera</button>
