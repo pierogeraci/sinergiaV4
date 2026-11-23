@@ -3,7 +3,7 @@ import { BLUE, Check, Select, Btn } from "./_shared";
 const Card = ({ title, children }: any) => (
   <section style={{ background: "#fff", borderRadius: 12, padding: 20, border: "1px solid #e2e8f0" }}>
     <div style={{ fontSize: 12, fontWeight: 700, color: BLUE, letterSpacing: .5, marginBottom: 14 }}>{title}</div>
-    <div style={{ display: "grid", gap: 12 }}>{children}</div></section>;
+    <div style={{ display: "grid", gap: 12 }}>{children}</div></section>);
 export function SidePanel() {
   return <div className="ss" style={{ minHeight: "100vh", background: "#f1f5f9", padding: "32px 40px" }}>
     <div style={{ maxWidth: 940, margin: "0 auto", display: "grid", gap: 16 }}>

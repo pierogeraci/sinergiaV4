@@ -3,7 +3,7 @@ import { BLUE, Chip, Check, Select, Btn } from "./_shared";
 const Step = ({ n, title, children }: any) => (
   <section style={{ background: "#fff", borderRadius: 14, padding: 22, display: "flex", gap: 18 }}>
     <div style={{ width: 34, height: 34, borderRadius: "50%", background: BLUE, color: "#fff", display: "grid", placeItems: "center", fontWeight: 700, flex: "none" }}>{n}</div>
-    <div style={{ flex: 1 }}><h3 style={{ margin: "4px 0 12px", fontSize: 16 }}>{title}</h3>{children}</div></section>;
+    <div style={{ flex: 1 }}><h3 style={{ margin: "4px 0 12px", fontSize: 16 }}>{title}</h3>{children}</div></section>);
 export function Steps() {
   return <div className="ss" style={{ minHeight: "100vh", background: "#f1f5f9", padding: "40px 32px", display: "flex", gap: 24, justifyContent: "center" }}>
     <div style={{ width: 720, display: "grid", gap: 14, alignContent: "start" }}>
