@@ -56,6 +56,22 @@ export class SinergiaFoldersTreeComponent implements OnInit, OnDestroy {
   /** Cartella scelta dall'utente. */
   @Output() folderSelected = new EventEmitter<IFolderNode>();
 
+  /**
+   * Scelta multipla (ambito della pagina Ricerca): ogni cartella ha una casella e il clic sul
+   * nome la spunta o la toglie invece di aprirla. La selezione appartiene al chiamante, che la
+   * passa in {@link checkedIds} e la aggiorna a ogni {@link folderToggled}.
+   */
+  @Input() multiSelect = false;
+
+  /** Cartelle spuntate in scelta multipla. */
+  @Input() checkedIds: ReadonlySet<string> = new Set<string>();
+
+  /** Limite raggiunto: le cartelle non spuntate non si possono aggiungere. */
+  @Input() checkLimitReached = false;
+
+  /** Richiesta di spuntare o togliere una cartella in scelta multipla. */
+  @Output() folderToggled = new EventEmitter<IFolderNode>();
+
   groups: IFolderTreeGroup[] = [];
   loading = false;
   loadError = false;
@@ -160,7 +176,13 @@ export class SinergiaFoldersTreeComponent implements OnInit, OnDestroy {
     this.search$.next('');
     this.searchResults = null;
     this.revealFailed = false;
-    this.folderSelected.emit({id: hit.id, entityName: hit.entityName, title: hit.title, sinergiaFolder: true});
+    const node: IFolderNode = {id: hit.id, entityName: hit.entityName, title: hit.title, sinergiaFolder: true};
+    if (!this.multiSelect) {
+      this.folderSelected.emit(node);
+    } else if (!this.checkedIds.has(hit.id) && !this.checkLimitReached) {
+      // dalla ricerca si aggiunge soltanto: un secondo clic sullo stesso risultato non la toglie
+      this.folderToggled.emit(node);
+    }
     const revealed = await this.revealPath(hit.path.map(step => step.id), token);
     if (token !== this.revealToken) {
       return;
@@ -168,7 +190,24 @@ export class SinergiaFoldersTreeComponent implements OnInit, OnDestroy {
     this.revealFailed = !revealed;
     if (revealed) {
       setTimeout(() => this._elementRef.nativeElement
-        .querySelector('[aria-current="true"]')?.scrollIntoView({block: 'nearest'}));
+        .querySelector(`[data-folder-id="${hit.id}"]`)?.scrollIntoView({block: 'nearest'}));
+    }
+  }
+
+  /** In scelta multipla: la cartella è spuntata. */
+  isChecked(entry: IFolderTreeEntry): boolean {
+    return this.checkedIds.has(entry.node.id);
+  }
+
+  /** In scelta multipla: la casella è bloccata perché il limite è raggiunto. */
+  isCheckDisabled(entry: IFolderTreeEntry): boolean {
+    return this.checkLimitReached && !this.isChecked(entry);
+  }
+
+  /** Spunta o toglie una cartella; nessun effetto oltre il limite. */
+  toggleCheck(entry: IFolderTreeEntry): void {
+    if (!this.isCheckDisabled(entry)) {
+      this.folderToggled.emit(entry.node);
     }
   }
 

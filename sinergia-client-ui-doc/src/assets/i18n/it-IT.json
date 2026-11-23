@@ -470,5 +470,15 @@
   "sinergia-client.folders.history.system": "Sistema",
   "sinergia-client.folders.tab.detail": "Dettaglio",
   "sinergia-client.folders.tab.documents": "Documenti e collegamenti",
-  "sinergia-client.folders.tab.history": "Storia"
+  "sinergia-client.folders.tab.history": "Storia",
+  "sinergia-client.folders.scope.title": "Cerca nelle cartelle",
+  "sinergia-client.folders.scope.hint": "Spunta le cartelle in cui cercare (al massimo {{max}}). Puoi anche cercarle per nome.",
+  "sinergia-client.folders.scope.tree": "Cartelle disponibili",
+  "sinergia-client.folders.scope.check": "Cerca nella cartella {{name}}",
+  "sinergia-client.folders.scope.selected": "Cartelle scelte: {{n}} di {{max}}",
+  "sinergia-client.folders.scope.none": "Nessuna cartella scelta.",
+  "sinergia-client.folders.scope.limit": "Hai raggiunto il limite di {{max}} cartelle.",
+  "sinergia-client.folders.scope.clear": "Togli tutte",
+  "sinergia-client.folders.scope.remove": "Togli la cartella {{name}}",
+  "sinergia-client.folders.scope.apply": "Applica"
 }

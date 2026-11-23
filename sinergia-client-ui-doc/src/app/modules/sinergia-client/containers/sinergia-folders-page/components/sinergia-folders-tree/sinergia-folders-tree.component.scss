@@ -28,6 +28,39 @@
   }
 }
 
+// scelta multipla (ambito della pagina Ricerca)
+.folders-tree__node--checked {
+  background: #e8f1fb;
+
+  .folders-tree__title {
+    font-weight: 700;
+    color: #00468a;
+  }
+}
+
+.folders-tree__check {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin: 0 6px 0 0;
+  accent-color: #005aa9;
+  cursor: pointer;
+
+  &:disabled {
+    cursor: not-allowed;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #005aa9;
+    outline-offset: 1px;
+  }
+}
+
+.folders-tree__label:disabled {
+  cursor: not-allowed;
+  opacity: .55;
+}
+
 .folders-tree__caret {
   display: inline-flex;
   align-items: center;
@@ -211,6 +244,11 @@
   font: inherit;
   text-align: left;
   cursor: pointer;
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: .55;
+  }
 
   &:hover {
     background: #eef5fc;

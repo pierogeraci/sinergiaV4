@@ -470,5 +470,15 @@
   "sinergia-client.folders.history.system": "System",
   "sinergia-client.folders.tab.detail": "Detail",
   "sinergia-client.folders.tab.documents": "Documents and links",
-  "sinergia-client.folders.tab.history": "History"
+  "sinergia-client.folders.tab.history": "History",
+  "sinergia-client.folders.scope.title": "Search in folders",
+  "sinergia-client.folders.scope.hint": "Tick the folders to search in (up to {{max}}). You can also find them by name.",
+  "sinergia-client.folders.scope.tree": "Available folders",
+  "sinergia-client.folders.scope.check": "Search in folder {{name}}",
+  "sinergia-client.folders.scope.selected": "Selected folders: {{n}} of {{max}}",
+  "sinergia-client.folders.scope.none": "No folder selected.",
+  "sinergia-client.folders.scope.limit": "You have reached the limit of {{max}} folders.",
+  "sinergia-client.folders.scope.clear": "Remove all",
+  "sinergia-client.folders.scope.remove": "Remove folder {{name}}",
+  "sinergia-client.folders.scope.apply": "Apply"
 }

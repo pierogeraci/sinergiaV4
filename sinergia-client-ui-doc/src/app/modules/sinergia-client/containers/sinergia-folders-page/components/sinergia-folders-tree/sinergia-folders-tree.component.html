@@ -29,8 +29,9 @@
     </div>
     <ul *ngIf="searchResults.length" class="folders-results__list" [attr.aria-label]="'sinergia-client.folders.search.found' | translate">
       <li *ngFor="let hit of searchResults; trackBy: trackHit">
-        <button type="button" class="folders-results__item" (click)="chooseHit(hit)">
-          <mat-icon class="folders-tree__icon" aria-hidden="true">folder</mat-icon>
+        <button type="button" class="folders-results__item" (click)="chooseHit(hit)"
+                [disabled]="multiSelect && checkLimitReached && !checkedIds.has(hit.id)">
+          <mat-icon class="folders-tree__icon" aria-hidden="true">{{ multiSelect && checkedIds.has(hit.id) ? 'check_box' : 'folder' }}</mat-icon>
           <span class="folders-results__text">
             <span class="folders-results__title">{{ hit.title }}</span>
             <span *ngIf="hitPath(hit)" class="folders-results__path">{{ hitPath(hit) }}</span>
@@ -96,10 +97,12 @@
 
 <ng-template #folderNode let-entry let-depth="depth">
   <div class="folders-tree__node" role="treeitem"
+       [attr.data-folder-id]="entry.node.id"
        [attr.aria-level]="depth + 1"
        [attr.aria-expanded]="canExpand(entry) ? entry.expanded : null"
-       [attr.aria-selected]="selectedId === entry.node.id"
-       [class.folders-tree__node--selected]="selectedId === entry.node.id"
+       [attr.aria-selected]="multiSelect ? isChecked(entry) : selectedId === entry.node.id"
+       [class.folders-tree__node--selected]="!multiSelect && selectedId === entry.node.id"
+       [class.folders-tree__node--checked]="multiSelect && isChecked(entry)"
        [style.padding-left.px]="4 + depth * 14">
     <button type="button" class="folders-tree__caret" [disabled]="!canExpand(entry)"
             [attr.aria-label]="canExpand(entry) ? ((entry.expanded ? 'sinergia-client.folders.tree.collapse' : 'sinergia-client.folders.tree.expand') | translate:{name: entry.node.title}) : null"
@@ -107,10 +110,17 @@
             (click)="toggle(entry)">
       <mat-icon *ngIf="canExpand(entry)">{{ entry.expanded ? 'expand_more' : 'chevron_right' }}</mat-icon>
     </button>
+    <input *ngIf="multiSelect" type="checkbox" class="folders-tree__check"
+           [id]="'folder-check-' + entry.node.id"
+           [checked]="isChecked(entry)" [disabled]="isCheckDisabled(entry)"
+           [attr.aria-label]="'sinergia-client.folders.scope.check' | translate:{name: entry.node.title}"
+           (change)="toggleCheck(entry)">
     <button type="button" class="folders-tree__label"
-            [attr.aria-current]="selectedId === entry.node.id ? 'true' : null"
-            (click)="select(entry)">
-      <mat-icon class="folders-tree__icon" aria-hidden="true">{{ selectedId === entry.node.id ? 'folder_open' : 'folder' }}</mat-icon>
+            [attr.aria-current]="!multiSelect && selectedId === entry.node.id ? 'true' : null"
+            [disabled]="multiSelect && isCheckDisabled(entry)"
+            [attr.aria-hidden]="multiSelect ? 'true' : null" [tabindex]="multiSelect ? -1 : 0"
+            (click)="multiSelect ? toggleCheck(entry) : select(entry)">
+      <mat-icon class="folders-tree__icon" aria-hidden="true">{{ (!multiSelect && selectedId === entry.node.id) ? 'folder_open' : 'folder' }}</mat-icon>
       <span class="folders-tree__title" [title]="entry.node.title">{{ entry.node.title }}</span>
       <span *ngIf="count(entry) !== null" class="folders-tree__count"
             [attr.aria-label]="'sinergia-client.folders.tabs.direct' | translate:{n: count(entry)}">{{ count(entry) }}</span>
