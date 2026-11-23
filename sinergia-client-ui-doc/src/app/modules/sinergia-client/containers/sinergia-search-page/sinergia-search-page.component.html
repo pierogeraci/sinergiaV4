@@ -8,7 +8,7 @@
     <div class="sp-card__body">
 
       <!-- Testo libero -->
-      <mat-form-field appearance="fill" color="accent" class="w-100">
+      <mat-form-field appearance="outline" color="accent" class="w-100 sp-search">
         <mat-label>{{ 'sinergia-client.search-input-placeholder' | translate }}</mat-label>
         <input matInput type="search" id="sp-text" formControlName="searchText">
       </mat-form-field>
@@ -18,7 +18,7 @@
         <div class="sp-eyebrow">Filtri generali</div>
         <div class="sp-grid">
           <ng-container *ngFor="let name of filterNames">
-            <mat-form-field *ngIf="filters[name].type !== 'checkbox'" appearance="fill" color="accent">
+            <mat-form-field *ngIf="filters[name].type !== 'checkbox'" appearance="outline" color="accent">
               <mat-label>{{ filters[name].labelMultilingual[language] }}</mat-label>
               <mat-select [formControlName]="filters[name].filterName">
                 <mat-option *ngFor="let option of filters[name].filterDataList" [value]="option.filterDataCatalog.id">
@@ -48,7 +48,7 @@
       <!-- Cartelle -->
       <div class="sp-eyebrow">{{ 'sinergia-client.folders.scope.eyebrow' | translate }}</div>
       <div class="sp-scope">
-        <mat-form-field appearance="fill" color="accent" class="sp-entity">
+        <mat-form-field appearance="outline" color="accent" class="sp-entity">
           <mat-label>{{ 'sinergia-client.folders.scope.label' | translate }}</mat-label>
           <mat-select [formControl]="scopeModeControl" id="sp-scope">
             <mat-option value="all">{{ 'sinergia-client.folders.scope.all' | translate }}</mat-option>
@@ -83,7 +83,7 @@
 
       <!-- Entità -->
       <div class="sp-eyebrow">Ricerca per entità</div>
-      <mat-form-field appearance="fill" color="accent" class="sp-entity">
+      <mat-form-field appearance="outline" color="accent" class="sp-entity">
         <mat-label>Entità</mat-label>
         <mat-select [formControl]="entityControl" id="sp-entity">
           <mat-option value="">Tutte le entità</mat-option>
@@ -102,17 +102,17 @@
         <div *ngFor="let field of fields; trackBy: trackByName" class="sp-field" [formGroup]="field.group"
              [ngSwitch]="field.kind" [class.sp-field--wide]="field.kind === 'date' || field.kind === 'datetime' || field.kind === 'ref'">
 
-          <mat-form-field *ngSwitchCase="'text'" appearance="fill" color="accent" class="w-100">
+          <mat-form-field *ngSwitchCase="'text'" appearance="outline" color="accent" class="w-100">
             <mat-label>{{ field.label[language] }}</mat-label>
             <input matInput type="text" formControlName="value" [attr.data-field]="field.name">
           </mat-form-field>
 
-          <mat-form-field *ngSwitchCase="'number'" appearance="fill" color="accent" class="w-100">
+          <mat-form-field *ngSwitchCase="'number'" appearance="outline" color="accent" class="w-100">
             <mat-label>{{ field.label[language] }}</mat-label>
             <input matInput type="number" formControlName="value" [attr.data-field]="field.name">
           </mat-form-field>
 
-          <mat-form-field *ngSwitchCase="'list'" appearance="fill" color="accent" class="w-100">
+          <mat-form-field *ngSwitchCase="'list'" appearance="outline" color="accent" class="w-100">
             <mat-label>{{ field.label[language] }}</mat-label>
             <mat-select formControlName="value" [attr.data-field]="field.name">
               <mat-option [value]="null">—</mat-option>
@@ -120,7 +120,7 @@
             </mat-select>
           </mat-form-field>
 
-          <mat-form-field *ngSwitchCase="'boolean'" appearance="fill" color="accent" class="w-100">
+          <mat-form-field *ngSwitchCase="'boolean'" appearance="outline" color="accent" class="w-100">
             <mat-label>{{ field.label[language] }}</mat-label>
             <mat-select formControlName="value" [attr.data-field]="field.name">
               <mat-option value="">Qualsiasi</mat-option>
@@ -130,7 +130,7 @@
           </mat-form-field>
 
           <ng-container *ngSwitchCase="'ref'">
-            <mat-form-field appearance="fill" color="accent" class="w-100">
+            <mat-form-field appearance="outline" color="accent" class="w-100">
               <mat-label>{{ field.label[language] }}</mat-label>
               <mat-chip-grid #chips>
                 <mat-chip-row *ngFor="let item of field.group.get('value').value" (removed)="removeRef(field, item)">
