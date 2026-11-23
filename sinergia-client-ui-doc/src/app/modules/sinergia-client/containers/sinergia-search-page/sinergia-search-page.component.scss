@@ -1,5 +1,5 @@
 :host { display: block; min-height: 100%; }
-.sp-page { max-width: 1180px; margin: 0 auto; padding: 24px clamp(16px, 4vw, 48px) 48px; background: #edf2f7; min-height: 100%; }
+.sp-page { max-width: 1180px; margin: 0 auto; padding: 24px clamp(16px, 4vw, 48px) 48px; min-height: 100%; }
 .sp-head { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
 .sp-head__icon { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: #dceaff; color: #005aa9; mat-icon { font-size: 20px; width: 20px; height: 20px; } }
 .sp-title { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -.3px; color: #1c2b3a; }
