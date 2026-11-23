@@ -23,3 +23,20 @@ export const Select = ({ label, value, w = "100%" }: any) => (
 export const Btn = ({ children, primary }: any) => (
   <button style={{ padding: "10px 22px", borderRadius: 8, border: primary ? 0 : "1px solid #cbd5e1", background: primary ? BLUE : "#fff", color: primary ? "#fff" : "#334155", fontWeight: 600 }}>{children}</button>
 );
+export const Field = ({ label, placeholder }: any) => (
+  <div><div style={{ fontSize: 11, color: "#64748b", marginBottom: 4 }}>{label}</div>
+    <div style={{ border: "1px solid #cbd5e1", borderRadius: 8, padding: "9px 12px", fontSize: 14, color: "#94a3b8", background: "#fff" }}>{placeholder}</div></div>
+);
+export const FolderChips = () => (
+  <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+    {["Contratti", "Offerte 2026"].map(f => <span key={f} style={{ background: "#e0ecff", color: BLUE, borderRadius: 999, padding: "4px 10px", fontSize: 12 }}>📁 {f} ✕</span>)}
+    <button style={{ border: "1px dashed #94a3b8", background: "none", borderRadius: 999, padding: "4px 12px", fontSize: 12 }}>+ Scegli cartelle</button>
+  </div>
+);
+export const EntityFields = ({ cols = 3 }: any) => (
+  <div style={{ display: "grid", gridTemplateColumns: `repeat(${cols},1fr)`, gap: 12 }}>
+    <Field label="Nome File" placeholder="Contiene…" /><Field label="Tipo Documento" placeholder="Seleziona…" />
+    <Field label="Codice Fiscale" placeholder="Contiene…" /><Field label="Nome" placeholder="Contiene…" />
+    <Field label="Cognome" placeholder="Contiene…" /><Field label="Firmato" placeholder="Si / No" />
+  </div>
+);
