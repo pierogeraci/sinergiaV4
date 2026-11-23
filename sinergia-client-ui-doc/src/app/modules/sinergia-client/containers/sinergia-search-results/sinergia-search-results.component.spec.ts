@@ -65,6 +65,28 @@ describe('SinergiaSearchResultsComponent', () => {
     expect(fixture.nativeElement.querySelector('sinergia-widget-entity')).not.toBeNull();
   });
 
+  it('preserves the selected-folder scope in tab filters and entity totals', () => {
+    const folderScope = {
+      type: 'system',
+      rsqlPF: 'folderScope',
+      operator: '==',
+      rsqlSF: {folderIds: ['folder-a', 'folder-b'], includeSubfolders: true},
+      labelDataMultilingual: {it: 'Cartelle: A, B (con sottocartelle)', en: 'Folders: A, B (with subfolders)'}
+    };
+    const searchFilters = {
+      ...filters,
+      search: [...filters.search, folderScope]
+    };
+    savedResults = {entityKeys: ['protocollo', 'documento'], filters: searchFilters};
+
+    createFixture();
+
+    expect(counts).toHaveBeenCalledOnceWith(['documento', 'protocollo'], searchFilters, 'SEARCH');
+    expect(component.activeFilters?.search).toEqual(searchFilters.search);
+    expect((component.activeFilters?.search as any[]).find(filter => filter.rsqlPF === 'folderScope'))
+      .toEqual(folderScope);
+  });
+
   it('restores the selected entity and its pagination', () => {
     savedResults = {
       entityKeys: ['protocollo', 'documento'],
