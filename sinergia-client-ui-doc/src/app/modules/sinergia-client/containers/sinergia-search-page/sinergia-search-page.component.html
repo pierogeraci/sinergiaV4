@@ -1,5 +1,8 @@
 <main class="sp-page">
-  <h1 class="sp-title">Ricerca</h1>
+  <header class="sp-head">
+    <span class="sp-head__icon" aria-hidden="true"><mat-icon>search</mat-icon></span>
+    <div><h1 class="sp-title">Ricerca</h1><div class="sp-subtitle">Imposta i criteri per trovare un documento</div></div>
+  </header>
 
   <form class="sp-card" [formGroup]="generalForm" (ngSubmit)="search()" autocomplete="off">
     <div class="sp-card__body">
@@ -95,7 +98,7 @@
         L’entità scelta non ha campi ricercabili.
       </p>
 
-      <div class="sp-grid" *ngIf="fields.length">
+      <div class="sp-grid sp-fields-panel" *ngIf="fields.length">
         <div *ngFor="let field of fields; trackBy: trackByName" class="sp-field" [formGroup]="field.group"
              [ngSwitch]="field.kind" [class.sp-field--wide]="field.kind === 'date' || field.kind === 'datetime' || field.kind === 'ref'">
 
