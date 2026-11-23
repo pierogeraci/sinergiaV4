@@ -1,4 +1,4 @@
-import { BLUE, Chip, Check, Select, Btn, RESULTS } from "./_shared";
+import { BLUE, Chip, Check, Select, Btn } from "./_shared";
 import { useState } from "react";
 // Direzione 1: barra di ricerca grande al centro, filtri come chip che si aprono.
 export function Spotlight() {
@@ -20,8 +20,7 @@ export function Spotlight() {
           {["Contratti", "Offerte 2026", "Collaudi API"].map((f, i) => <Check key={f} label={"📁 " + f} on={i < 2} />)}</div>
         <div><div style={{ fontSize: 12, color: "#64748b", marginBottom: 8 }}>OPZIONI</div><Check label="Includi sottocartelle" on /><Check label="Includi Tag" on /><Check label="Includi Asset" /></div>
       </div>}
-      <div style={{ fontSize: 12, color: "#64748b", margin: "24px 4px 8px" }}>RICERCHE RECENTI</div>
-      {RESULTS.map(r => <div key={r[0]} style={{ background: "#fff", borderRadius: 12, padding: "12px 18px", marginBottom: 8, display: "flex", justifyContent: "space-between" }}><b style={{ fontWeight: 500 }}>{r[0]}</b><span style={{ color: "#64748b", fontSize: 13 }}>📁 {r[2]}</span></div>)}
+      <div style={{ display: "flex", gap: 8, justifyContent: "center", marginTop: 8 }}><Btn>Azzera</Btn></div>
     </div></div>;
 }
 export default Spotlight;
