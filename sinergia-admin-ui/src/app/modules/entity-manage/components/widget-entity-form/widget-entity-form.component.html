@@ -75,8 +75,11 @@
             <input placeholder="{{'form.entity.placeholder.entityName' | translate}}"
                    matInput
                    formControlName="entityName"
+                   (keydown.space)="preventEntityNameSpace($event)"
             >
-            @if (entityForm.get('entityName')?.invalid && entityForm.get('entityName')?.touched) {
+            @if (entityForm.get('entityName')?.hasError('entityNameFormat')) {
+              <mat-error>{{ 'form.entity.error.entityNameFormat' | translate }}</mat-error>
+            } @else if (entityForm.get('entityName')?.invalid && entityForm.get('entityName')?.touched) {
               <mat-error>{{ 'form.invalid-value' | translate }}</mat-error>
             }
           </mat-form-field>

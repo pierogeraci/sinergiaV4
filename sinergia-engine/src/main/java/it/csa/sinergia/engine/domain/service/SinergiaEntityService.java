@@ -34,6 +34,9 @@ import static it.csa.sinergia.engine.domain.model.SinergiaEntity.SinergiaEntityS
 @Slf4j
 public class SinergiaEntityService implements SinergiaEntityUseCase{
 
+    /** Formato ammesso per il nome tecnico dell'entità (vedi {@link #validateEntityName}). */
+    static final java.util.regex.Pattern ENTITY_NAME_PATTERN = java.util.regex.Pattern.compile("^[A-Za-z][A-Za-z0-9_]*$");
+
     private final EventHandler eventOutputPort;
     private final MongoDbOutputPort<SinergiaEntityDocument> mongoDbOutputPort;
     private final SinergiaEntityHierarchyListUseCase sinergiaEntityHierarchyListUseCase;
@@ -94,6 +97,7 @@ public class SinergiaEntityService implements SinergiaEntityUseCase{
     @Override
     public SinergiaEntity create(SinergiaEntity sinergiaEntity, String tenantId, String currentUser) {
         validateSinergiaEntityForCreation(sinergiaEntity);
+        validateEntityName(sinergiaEntity.getEntityName(), null);
         // null = non indicato (si eredita dal tipo base), "" = nessun campo per Apri.
         boolean openPropertyRequested = sinergiaEntity.getOpenPropertyName() != null;
         normalizeOpenPropertyName(sinergiaEntity);
@@ -166,6 +170,7 @@ public class SinergiaEntityService implements SinergiaEntityUseCase{
         normalizeOpenPropertyName(sinergiaEntity);
         validateEntityForUpdate(sinergiaEntity, tenantId);
         SinergiaEntity persistedEntity = findById(sinergiaEntity.getId(), tenantId);
+        validateEntityName(sinergiaEntity.getEntityName(), persistedEntity.getEntityName());
         List<SinergiaEntity> newAncestors = alignChangedBase(sinergiaEntity, persistedEntity, tenantId);
         validateDefaultLayout(sinergiaEntity, persistedEntity.getDefaultLayoutId());
         EntityOpenProperty.validate(sinergiaEntity.getOpenPropertyName(), sinergiaEntity.getProperties(),
@@ -216,6 +221,7 @@ public class SinergiaEntityService implements SinergiaEntityUseCase{
         if (existingDocument.isEmpty()) {
             throw new ResourceNotFoundBusinessException("SinergiaEntity not found with id: " + sinergiaEntity.getId(), RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE);
         }
+        validateEntityName(sinergiaEntity.getEntityName(), existingDocument.get().getEntityName());
         if (sinergiaEntity.getShowInClientCatalog() == null) {
             sinergiaEntity.setShowInClientCatalog(existingDocument.get().getShowInClientCatalog());
         }
@@ -1063,6 +1069,24 @@ public class SinergiaEntityService implements SinergiaEntityUseCase{
         }
         if (sinergiaEntity.getDefaultWorkflowId() == null || sinergiaEntity.getWorkflows().stream().noneMatch(w -> w.getId().equals(sinergiaEntity.getDefaultWorkflowId()))) {
             throw new BusinessRuleViolationException("SinergiaEntity must have a valid default workflow", BUSINESS_RULE_VIOLATION_MISSING_DEFAULT_WORKFLOW_ERROR_CODE);
+        }
+    }
+
+    /**
+     * Il nome dell'entità diventa il nome della collection MongoDB ({@code <nome>Instances}), dei file
+     * di backup e il riferimento usato dalle regole: solo lettere ASCII, cifre e underscore, iniziando
+     * con una lettera. Nessuna normalizzazione silenziosa (trim): un nome non valido viene rifiutato.
+     * Un'entità già esistente con un nome legacy non conforme resta salvabile finché il nome non cambia.
+     *
+     * @param newName       nome richiesto
+     * @param persistedName nome attualmente salvato, {@code null} in creazione
+     */
+    static void validateEntityName(String newName, String persistedName) {
+        if (persistedName != null && persistedName.equals(newName)) {
+            return;
+        }
+        if (newName == null || !ENTITY_NAME_PATTERN.matcher(newName).matches()) {
+            throw new BusinessRuleViolationException("Invalid entity name", INVALID_ENTITY_NAME_ERROR_CODE);
         }
     }
 

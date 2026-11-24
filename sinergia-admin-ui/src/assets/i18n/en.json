@@ -102,6 +102,9 @@
         "titleRuleId": "Title rule",
         "templateHtml": "HTML template",
         "jsScript": "Preload code"
+      },
+      "error": {
+        "entityNameFormat": "Use only letters, digits and underscore, starting with a letter (no spaces)."
       }
     },
     "action": {
@@ -1185,7 +1188,8 @@
     "RULES_NOT_GRANTABLE": "Some rules do not exist or do not have API usage",
     "USER_DISABLED": "The chosen user is disabled",
     "USER_IDENTITY_INCOMPLETE": "The chosen user has an incomplete identity (missing username or login id)",
-    "KEY_ID_UNAVAILABLE": "Could not generate a key identifier, try again"
+    "KEY_ID_UNAVAILABLE": "Could not generate a key identifier, try again",
+    "INVALID_ENTITY_NAME": "Invalid entity name: use only letters, digits and underscore, starting with a letter (no spaces)."
   },
   "bpmn": {
     "issues": {

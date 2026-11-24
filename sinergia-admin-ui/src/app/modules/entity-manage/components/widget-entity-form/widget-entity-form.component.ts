@@ -1,5 +1,5 @@
 import {Component, OnDestroy, OnInit} from '@angular/core';
-import {FormBuilder, FormGroup, Validators} from '@angular/forms';
+import {AbstractControl, FormBuilder, FormGroup, ValidationErrors, Validators} from '@angular/forms';
 import {MatDialog} from '@angular/material/dialog';
 import {ActivatedRoute, Router} from '@angular/router';
 
@@ -31,6 +31,9 @@ import {IRule} from '../../../client/models/interface';
 
 // settings
 import {CREATION_RULE, TITLE_RULE, VALIDATION_RULE} from '../../../client/models/settings';
+
+/** Formato del nome tecnico dell'entità, identico a quello verificato dal server. */
+const ENTITY_NAME_PATTERN = /^[A-Za-z][A-Za-z0-9_]*$/;
 
 @Component({
   selector: 'app-widget-entity-form',
@@ -124,7 +127,7 @@ export class WidgetEntityFormComponent implements OnInit, OnDestroy {
   // Lifecycle hooks - Angular  (start)
   ngOnInit(): void {
     this.entityForm = this._fb.group({
-      entityName: ['', [Validators.required]],
+      entityName: ['', [Validators.required, this.entityNameValidator]],
       custom: [true],
       parentId: [null],
       parentDisplayName: [''],
@@ -407,6 +410,29 @@ export class WidgetEntityFormComponent implements OnInit, OnDestroy {
       action: 'refresh'
     };
     this._manageEntityMenuSrv.setEntityMenu$(loadChilEntityMenu);
+  }
+
+  /**
+   * Il nome tecnico diventa il nome della collection MongoDB: solo lettere, cifre e underscore,
+   * iniziando con una lettera. Stessa regola del server, che resta l'autorità. Un nome legacy non
+   * conforme resta accettato finché non viene modificato.
+   */
+  private entityNameValidator = (control: AbstractControl): ValidationErrors | null => {
+    const value = control.value;
+    if (value === null || value === undefined || value === '') {
+      return null; // gestito da Validators.required
+    }
+    if (this.entityObj?.entityName != null && value === this.entityObj.entityName) {
+      return null;
+    }
+    return ENTITY_NAME_PATTERN.test(value) ? null : {entityNameFormat: true};
+  };
+
+  /**
+   * Impedisce la digitazione di spazi nel nome tecnico (l'incolla resta segnalato dal validatore).
+   */
+  preventEntityNameSpace(event: Event): void {
+    event.preventDefault();
   }
 
   /**

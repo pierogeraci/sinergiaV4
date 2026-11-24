@@ -138,6 +138,9 @@
         "templateHtml": "Template HTML",
         "defaultWorkflowId": "Seleziona un workflow",
         "jsScript": "Codice di precaricamento"
+      },
+      "error": {
+        "entityNameFormat": "Usare solo lettere, numeri e underscore, iniziando con una lettera (senza spazi)."
       }
     },
     "action": {
@@ -1254,7 +1257,8 @@
     "RULES_NOT_GRANTABLE": "Alcune regole non esistono o non hanno uso API",
     "USER_DISABLED": "L'utente scelto è disabilitato",
     "USER_IDENTITY_INCOMPLETE": "L'utente scelto non ha un'identità completa (username o id di accesso mancante)",
-    "KEY_ID_UNAVAILABLE": "Impossibile generare un identificativo di chiave, riprovare"
+    "KEY_ID_UNAVAILABLE": "Impossibile generare un identificativo di chiave, riprovare",
+    "INVALID_ENTITY_NAME": "Nome entità non valido: usare solo lettere, numeri e underscore, iniziando con una lettera (senza spazi)."
   },
   "bpmn": {
     "issues": {
