@@ -207,6 +207,67 @@ public class InviaDocumentoPush {
         putIfAbsent(meta, "Document.NomeDelDocumento", fileName);
         putIfAbsent(meta, "Document.IdentificativoDelFormato.Formato", extension);
 
+        // Campi obbligatori dello schema del servizio (TRT_MIT_001_001): se il documento non li
+        // valorizza si usa il default. L'ordine e' quello dell'esempio del servizio, perche'
+        // lo schema XML li valida in sequenza. Per cambiare un default basta modificare questa
+        // tabella (chiave servizio, valore predefinito).
+        String oggi = new SimpleDateFormat("dd/MM/yyyy").format(new Date());
+        String[][] obbligatori = new String[][] {
+            {"Document.IdDoc.ImprontaCrittograficaDelDocumento.Impronta", text(meta.get("Document.IdDoc.ImprontaCrittograficaDelDocumento.Impronta"))},
+            {"Document.IdDoc.ImprontaCrittograficaDelDocumento.Algoritmo", "SHA-256"},
+            {"Document.IdDoc.Identificativo", documentId},
+            {"Document.ModalitaDiFormazione", "c"},
+            {"Document.TipologiaDocumentale", "N.D."},
+            {"Document.DatiDiRegistrazione.TipologiaDiFlusso", "I"},
+            {"Document.DatiDiRegistrazione.TipoRegistro.Repertorio_Registro.TipoRegistro", "Repertorio_Registro"},
+            {"Document.DatiDiRegistrazione.TipoRegistro.Repertorio_Registro.DataRegistrazioneDocumento", oggi},
+            {"Document.DatiDiRegistrazione.TipoRegistro.Repertorio_Registro.NumeroRegistrazioneDocumento", documentId},
+            {"Document.DatiDiRegistrazione.TipoRegistro.Repertorio_Registro.CodiceRegistro", "m_svec"},
+            {"Document.Soggetti.Ruolo.Assegnatario.TipoRuolo", "Assegnatario"},
+            {"Document.Soggetti.Ruolo.Assegnatario.AS.Cognome", "N.D."},
+            {"Document.Soggetti.Ruolo.Assegnatario.AS.Nome", "N.D."},
+            {"Document.Soggetti.Ruolo.Assegnatario.AS.CodiceFiscale", "N.D."},
+            {"Document.Soggetti.Ruolo.Assegnatario.AS.DenominazioneOrganizzazione", "MIMIT"},
+            {"Document.Soggetti.Ruolo.Assegnatario.AS.DenominazioneUfficio", "N.D."},
+            {"Document.Soggetti.Ruolo.Assegnatario.AS.IndirizziDigitaliDiRiferimento", "N.D."},
+            {"Document.Soggetti.Ruolo.SoggettoCheEffettuaLaRegistrazione.TipoRuolo", "Soggetto Che Effettua La Registrazione"},
+            {"Document.Soggetti.Ruolo.SoggettoCheEffettuaLaRegistrazione.PG.DenominazioneOrganizzazione", "MIMIT"},
+            {"Document.ChiaveDescrittiva.Oggetto", fileName},
+            {"Document.Allegati.NumeroAllegati", "0"},
+            {"Document.Classificazione.IndiceDiClassificazione", "N.D."},
+            {"Document.Classificazione.Descrizione", "N.D."},
+            {"Document.Riservato", "false"},
+            {"Document.IdentificativoDelFormato.Formato", extension},
+            {"Document.IdentificativoDelFormato.ProdottoSoftware.NomeProdotto", "Sinergi@"},
+            {"Document.IdentificativoDelFormato.ProdottoSoftware.VersioneProdotto", "1"},
+            {"Document.IdentificativoDelFormato.ProdottoSoftware.Produttore", "CSA"},
+            {"Document.Verifica.FirmatoDigitalmente", "false"},
+            {"Document.Verifica.SigillatoElettronicamente", "false"},
+            {"Document.Verifica.MarcaturaTemporale", "false"},
+            {"Document.Verifica.ConformitaCopieImmagineSuSupportoInformatico", "false"},
+            {"Document.Agg.TipoAgg.TipoAggregazione", "Fascicolo"},
+            {"Document.Agg.TipoAgg.IdAggregazione", "N.D."},
+            {"Document.NomeDelDocumento", fileName},
+            {"Document.VersioneDelDocumento", "1.0"},
+            {"Document.Procedura", "N.D."},
+            {"Document.Processo", "N.D."}
+        };
+        Map ordinati = new LinkedHashMap();
+        for (int i = 0; i < obbligatori.length; i++) {
+            String k = obbligatori[i][0];
+            String v = text(meta.get(k));
+            ordinati.put(k, v.length() > 0 ? v : obbligatori[i][1]);
+        }
+        // Eventuali altri metadati del documento, dopo quelli obbligatori.
+        Iterator extra = meta.entrySet().iterator();
+        while (extra.hasNext()) {
+            Map.Entry x = (Map.Entry) extra.next();
+            if (!ordinati.containsKey(x.getKey())) {
+                ordinati.put(x.getKey(), x.getValue());
+            }
+        }
+        meta = ordinati;
+
         String specifica = SPECIFICA_CONTRATTO;
         String produttore = CODICE_PRODUTTORE;
         String group = pick(null, data.get("documentGroup"));
