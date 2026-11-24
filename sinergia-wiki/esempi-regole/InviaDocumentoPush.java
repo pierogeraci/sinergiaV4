@@ -258,6 +258,17 @@ public class InviaDocumentoPush {
             String v = text(meta.get(k));
             ordinati.put(k, v.length() > 0 ? v : obbligatori[i][1]);
         }
+        // La data di registrazione deve essere solo una data (come nell'esempio: dd/MM/yyyy):
+        // un valore con ora o fuso (es. 2026-11-24T17:48:27+01:00) viene ridotto alla sola data.
+        String chiaveData = "Document.DatiDiRegistrazione.TipoRegistro.Repertorio_Registro.DataRegistrazioneDocumento";
+        String dataReg = text(ordinati.get(chiaveData));
+        if (dataReg.length() >= 10 && dataReg.charAt(4) == '-' && dataReg.charAt(7) == '-') {
+            dataReg = dataReg.substring(8, 10) + "/" + dataReg.substring(5, 7) + "/" + dataReg.substring(0, 4);
+        } else if (dataReg.length() > 10 && dataReg.charAt(2) == '/' && dataReg.charAt(5) == '/') {
+            dataReg = dataReg.substring(0, 10);
+        }
+        ordinati.put(chiaveData, dataReg);
+
         // TipologiaDiFlusso ammette solo E (entrata), U (uscita), I (interno): altri valori
         // del documento vengono ricondotti a uno di questi, altrimenti si usa I.
         String flusso = text(ordinati.get("Document.DatiDiRegistrazione.TipologiaDiFlusso")).toUpperCase();
