@@ -255,7 +255,7 @@ public class InviaDocumentoPush {
         String boundary = "----sinergia" + UUID.randomUUID().toString().replace("-", "");
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         part(out, boundary, "data", null, "application/json; charset=UTF-8", dataJson);
-        part(out, boundary, "listaFiles", fileName, "application/octet-stream", content);
+        part(out, boundary, "listaFiles", fileName, contentType, content);
         out.write(("--" + boundary + "--\r\n").getBytes(StandardCharsets.UTF_8));
         log("pushDocument: PUT " + base + "/api/v2/pushDocument (multipart " + out.size()
                 + " byte, file " + fileName + ")");
