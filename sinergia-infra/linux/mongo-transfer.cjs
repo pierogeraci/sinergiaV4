@@ -95,7 +95,7 @@ async function main() {
         for (const entry of info) {
           if (entry.type !== 'collection' || entry.name.startsWith('system.'))
             fail('Collection speciale non supportata: ' + name + '.' + entry.name);
-          if (!/^[A-Za-z0-9_][A-Za-z0-9_.-]*$/.test(entry.name))
+          if (!/^[A-Za-z0-9_ ][A-Za-z0-9_. -]*$/.test(entry.name))
             fail('Nome collection non supportato');
           const docs = await database.collection(entry.name).find({}).toArray();
           writeDocs(directory, entry.name, docs);
