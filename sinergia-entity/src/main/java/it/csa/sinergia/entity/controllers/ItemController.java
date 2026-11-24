@@ -187,6 +187,19 @@ public class ItemController {
     }
 
     /**
+     * Tipi di contenuto con conteggio fra i figli diretti di più cartelle, in una sola richiesta.
+     *
+     * @param parentIds id delle cartelle
+     * @return ResponseEntity
+     */
+    @TrackTime
+    @PostMapping(value = "/hierarchy/childCounts")
+    @Operation(description = "Restituisce, per ogni cartella richiesta, i tipi di entità presenti fra i figli diretti con il relativo conteggio")
+    public ResponseEntity<Object> getHierarchyChildCounts(@RequestBody List<String> parentIds) {
+        return new ResponseEntity<>(service.getHierarchyChildCounts(parentIds), HttpStatus.OK);
+    }
+
+    /**
      * Sposta un item nella gerarchia a cartelle sotto un nuovo padre (o alla radice se assente).
      *
      * @param itemId id dell'item da spostare

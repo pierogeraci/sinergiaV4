@@ -126,6 +126,8 @@ public class ConstEntityProperty {
 
     /** Numero massimo di cartelle selezionabili in un singolo ambito di ricerca. */
     public static final int FOLDER_SCOPE_MAX_FOLDERS = 50;
+    /** Massimo numero di cartelle per richiesta di conteggio figli in blocco. */
+    public static final int HIERARCHY_CHILD_COUNTS_MAX_PARENTS = 500;
 
     public static final String FIELD_ZOON_PARENT_ID = "sinergiaParentId";
     public static final String FIELD_ZOON_ANCESTORS = "sinergiaAncestors";

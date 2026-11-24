@@ -182,6 +182,11 @@ public class JcrEntityServiceImpl implements JcrEntityService {
     }
 
     @Override
+    public Object getHierarchyChildCounts(java.util.List<String> parentIds) {
+        return restTemplate.postForObject(ConstantsUrl.Entity.GET_HIERARCHY_CHILD_COUNTS, parentIds, new HttpHeaders(), null, Collections.emptyMap(), Object.class);
+    }
+
+    @Override
     public Object moveHierarchyItem(String itemId, String newParentId, String collectionName) {
         HttpHeaders requestHeaders = new HttpHeaders();
         requestHeaders.set(ConstantsParameters.COLLECTION_NAME, collectionName);

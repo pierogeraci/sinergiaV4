@@ -137,7 +137,12 @@ public interface ItemUseCase {
      */
     List<it.csa.sinergia.engine.infrastructure.rest.data.response.wsimpl.HierarchyContentTypeDTO> getHierarchyContentTypes(
             String parentId, String tenantId, Map<String, Object> currentUserInfo) throws CloneNotSupportedException;
+
+    /**
+     * Come {@link #getHierarchyContentTypes} per più cartelle in una sola richiesta: chiave =
+     * id della cartella (hex), presente per ogni id richiesto. Conteggi esatti con la stessa
+     * visibilità della lista dei figli, senza caricare i documenti.
+     */
+    Map<String, List<it.csa.sinergia.engine.infrastructure.rest.data.response.wsimpl.HierarchyContentTypeDTO>> getHierarchyChildCounts(
+            List<String> parentIds, String tenantId, Map<String, Object> currentUserInfo);
 }
-
-
-

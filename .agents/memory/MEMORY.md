@@ -147,7 +147,7 @@
 - [Log centralizzati Rocky](rocky-log-observability.md) — journald→Alloy→Loki→Grafana; Grafana in LAN solo su bind esplicito e zona firewalld.
 - [Pagina Ricerca Documentale](client-doc-search-page.md) — count-only replica filtri e ACL; paginare fino a 10 righe visibili perché il post-filtro può accorciare le pagine candidate.
 - [Layout widget entità condiviso](shared-widget-layout-scope.md) — flex generico sull'area righe azzera l'altezza in Home; vincoli solo nella pagina, misurare l'altezza delle righe.
-- [Conteggi e autorizzazioni](exact-count-authorization.md) — il raggruppamento resta esatto solo se la firma contiene tutte le dipendenze per-item della visibilità della lista.
+- [Conteggi e autorizzazioni](exact-count-authorization.md) — firma con tutte le dipendenze di visibilità; nel ricalcolo condivisi i gruppi senza workflow non combaciano mai coi negati.
 - [Campo per Apri](entity-open-field-choice.md) — scelta unica validata dal server; rinomina la porta, eliminazione bloccata; copiata solo alla creazione da base.
 - [Relazioni workflow su versioni ritirate](workflow-relation-retired-entity.md) — una relazione verso sole versioni chiuse bloccava la creazione di workflow; ignorarla, staccarla all'eliminazione.
 - [Policy Start risolta sull'entità](start-policy-from-entity.md) — mai dal primo figlio di Policy2Entity: residui cancellati o copie di altre entità; delete stacca anche le policy.
@@ -168,3 +168,5 @@
 - [Esecuzione spec pagina Cartelle](folders-page-unit-tests.md) — spec preesistente rotta blocca ng test: usare tsconfig temporaneo mirato + ChromeHeadlessNoSandbox.
 - [Contratto azioni multiple](multi-action-contract.md) — collection <entità>Instances, riepilogo status/conteggi su tutta la catena, identità del chiamante nell'engine.
 - [Stile liste unificato](unified-list-style.md) — Home/Ricerca allineate a fc-table via tema condiviso + .sinergia-unified-list; ::ng-deep per le frecce di sort.
+- [Cache figli cartelle](folders-children-cache.md) — cache 30 s con richieste condivise; nuove mutazioni devono chiamare invalidateFolderChildren().
+- [Collaudo regole con mock](rule-test-harness-mock.md) — runner temporaneo su /ws-impl/rules; sdk.executeRule non inietta sinergiaSDK/logger; mimeType asset incompleto.

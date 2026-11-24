@@ -17,3 +17,9 @@ visibilità della lista, estendere la firma dei conteggi o rinunciare a quel
 percorso per il nuovo caso; conservare il confronto con tutte le pagine
 candidate, comprese quelle vuote dopo il post-filtro ACE. Misure e procedura
 sono nel capitolo conteggi di `sinergia-wiki/sviluppo-test.md`.
+
+**Ricalcolo degli item condivisi:** quando si riconta la condivisione solo per i
+gruppi negati, un gruppo senza workflow non deve mai combaciare con un gruppo
+negato: un nodo senza policy ha gli stessi campi null e l'item verrebbe contato
+due volte (era successo sia nei conteggi di ricerca sia in quelli per cartella).
+Il conteggio in blocco per cartella usa il padre solo come chiave di gruppo.

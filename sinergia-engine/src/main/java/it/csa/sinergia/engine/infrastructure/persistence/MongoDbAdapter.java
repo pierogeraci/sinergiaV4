@@ -676,6 +676,21 @@ public class MongoDbAdapter<T> implements MongoDbOutputPort<T> {
     @Override
     public List<ItemVisibilityCount> countItemVisibilityGroups(SearchCriteria criteria, String databaseName,
                                                               String collectionName) {
+        return aggregateVisibilityGroups(criteria, databaseName, collectionName, null).stream()
+                .map(GroupedItemVisibilityCount::visibility).toList();
+    }
+
+    @Override
+    public List<GroupedItemVisibilityCount> countItemVisibilityGroupsBy(SearchCriteria criteria, String databaseName,
+                                                                        String collectionName, String groupField) {
+        if (StringUtils.isBlank(groupField)) {
+            throw new IllegalArgumentException("Group field is required");
+        }
+        return aggregateVisibilityGroups(criteria, databaseName, collectionName, groupField);
+    }
+
+    private List<GroupedItemVisibilityCount> aggregateVisibilityGroups(SearchCriteria criteria, String databaseName,
+                                                                       String collectionName, String groupField) {
         if (StringUtils.isBlank(databaseName) || StringUtils.isBlank(collectionName) || criteria == null) {
             throw new IllegalArgumentException("Database, collection and search criteria are required");
         }
@@ -698,6 +713,9 @@ public class MongoDbAdapter<T> implements MongoDbOutputPort<T> {
                         "$taskSummary.zoonWorkflowNode.policyId", null)))
                 .append("policyName", new Document("$ifNull", java.util.Arrays.asList(
                         "$taskSummary.zoonWorkflowNode.policyName", null)));
+        if (groupField != null) {
+            signature.append("groupValue", new Document("$ifNull", java.util.Arrays.asList("$" + groupField, null)));
+        }
         Aggregation aggregation = Aggregation.newAggregation(
                 context -> new Document("$match", mappedQuery),
                 context -> new Document("$group", new Document("_id", signature)
@@ -706,9 +724,10 @@ public class MongoDbAdapter<T> implements MongoDbOutputPort<T> {
         return inDb(databaseName, () -> mongoTemplate.aggregate(aggregation, collectionName, Document.class)
                 .getMappedResults().stream().map(row -> {
                     Document key = row.get("_id", Document.class);
-                    return new ItemVisibilityCount(key.getString("entityName"), key.getBoolean("workflowFree"),
-                            key.getObjectId("policyId"), key.getString("policyName"),
-                            ((Number) row.get("count")).longValue());
+                    return new GroupedItemVisibilityCount(key.get("groupValue"),
+                            new ItemVisibilityCount(key.getString("entityName"), key.getBoolean("workflowFree"),
+                                    key.getObjectId("policyId"), key.getString("policyName"),
+                                    ((Number) row.get("count")).longValue()));
                 }).toList());
     }
 

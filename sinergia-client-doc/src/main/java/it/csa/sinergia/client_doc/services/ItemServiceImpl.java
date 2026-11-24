@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -162,27 +163,24 @@ public class ItemServiceImpl implements ItemService {
     static final String FOLDER_COUNT = "folderCount";
     static final String ITEM_COUNT = "itemCount";
 
+    /** Cartelle per singola richiesta di conteggio in blocco (il core ne accetta fino a 500). */
+    static final int CHILD_COUNTS_BATCH_SIZE = 200;
+
     /**
      * Arricchisce ogni nodo con il numero dei figli diretti visibili al profilo: totale,
-     * sottocartelle ed elementi. Il conteggio viene dai tipi di contenuto del core, che filtrano
-     * per ACE senza paginare. Le sottocartelle si riconoscono dal flag cartella della
+     * sottocartelle ed elementi. I conteggi arrivano dal core in blocco (una richiesta ogni
+     * {@value #CHILD_COUNTS_BATCH_SIZE} cartelle, non una per cartella), esatti e filtrati per
+     * ACE come la lista dei figli. Le sottocartelle si riconoscono dal flag cartella della
      * configurazione dell'entità, che non dipende dalla visibilità nel Client: le entità
-     * nascoste restano contate. Se la classificazione non è disponibile, restano noti solo
-     * il totale e le due parti sono null, mai stimate.
+     * nascoste restano contate. Se un blocco fallisce i suoi nodi restano "sconosciuti" (null,
+     * mai zero); se la classificazione non è disponibile restano noti solo i totali.
      */
     List<Object> withChildCounts(List<Object> nodes) {
-        List<List<?>> typesPerNode = requestScopedExecutor.mapAll(nodes, node -> {
-            String id = (String) ((Map<?, ?>) node).get("id");
-            try {
-                Object types = getHierarchyContentTypes(id);
-                sumContentTypeCounts(types);
-                return (List<?>) types;
-            } catch (RuntimeException e) {
-                // Un conteggio mancante è "sconosciuto", non zero: la cartella resta navigabile.
-                log.warn("Conteggio figli non disponibile per la cartella {}: {}", id, e.getMessage());
-                return null;
-            }
-        });
+        List<String> ids = new ArrayList<>();
+        for (Object node : nodes) {
+            ids.add((String) ((Map<?, ?>) node).get("id"));
+        }
+        List<List<?>> typesPerNode = childContentTypes(ids);
         Map<String, Boolean> folderByEntity = null;
         List<String> names = contentTypeEntityNames(typesPerNode);
         if (!names.isEmpty()) {
@@ -202,6 +200,63 @@ public class ItemServiceImpl implements ItemService {
                     : splitCounts(node, types, names.isEmpty() ? Map.of() : folderByEntity));
         }
         return result;
+    }
+
+    /**
+     * Tipi di contenuto con conteggio dei figli di ogni id, nell'ordine ricevuto; null per gli id
+     * il cui blocco è fallito o che il core non ha restituito.
+     */
+    List<List<?>> childContentTypes(List<String> ids) {
+        List<String> distinct = new ArrayList<>();
+        for (String id : ids) {
+            if (id != null && !distinct.contains(id)) {
+                distinct.add(id);
+            }
+        }
+        List<List<String>> batches = new ArrayList<>();
+        for (int i = 0; i < distinct.size(); i += CHILD_COUNTS_BATCH_SIZE) {
+            batches.add(distinct.subList(i, Math.min(distinct.size(), i + CHILD_COUNTS_BATCH_SIZE)));
+        }
+        Map<String, List<?>> typesById = new HashMap<>();
+        if (!batches.isEmpty()) {
+            List<Map<String, List<?>>> results = requestScopedExecutor.mapAll(batches, batch -> {
+                try {
+                    return parseChildCounts(getHierarchyChildCounts(batch));
+                } catch (RuntimeException e) {
+                    // Un conteggio mancante è "sconosciuto", non zero: le cartelle restano navigabili.
+                    log.warn("Conteggio figli non disponibile per {} cartelle: {}", batch.size(), e.getMessage());
+                    return Map.of();
+                }
+            });
+            results.forEach(typesById::putAll);
+        }
+        List<List<?>> typesPerNode = new ArrayList<>();
+        for (String id : ids) {
+            typesPerNode.add(id != null ? typesById.get(id) : null);
+        }
+        return typesPerNode;
+    }
+
+    /** Legge la risposta id → tipi di contenuto; forma inattesa = errore, mai un numero inventato. */
+    static Map<String, List<?>> parseChildCounts(Object response) {
+        if (!(response instanceof Map<?, ?>)) {
+            throw new IllegalStateException("Invalid hierarchy child counts response");
+        }
+        Map<String, List<?>> result = new HashMap<>();
+        for (Map.Entry<?, ?> entry : ((Map<?, ?>) response).entrySet()) {
+            if (!(entry.getKey() instanceof String)) {
+                throw new IllegalStateException("Invalid hierarchy child counts response");
+            }
+            sumContentTypeCounts(entry.getValue());
+            result.put((String) entry.getKey(), (List<?>) entry.getValue());
+        }
+        return result;
+    }
+
+    /** Conteggi in blocco dal core: chiave = id della cartella. */
+    Object getHierarchyChildCounts(List<String> parentIds) {
+        return restTemplate.postForObject(ConstantsUrl.Core.GET_HIERARCHY_CHILD_COUNTS, parentIds,
+                new HttpHeaders(), null, java.util.Collections.emptyMap(), Object.class);
     }
 
     private static HttpHeaders entityTypesHeader(List<String> names) {

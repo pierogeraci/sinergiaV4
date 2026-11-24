@@ -17,6 +17,13 @@ public interface MongoDbOutputPort<T> {
     List<it.csa.sinergia.engine.domain.model.search.ItemVisibilityCount> countItemVisibilityGroups(
             SearchCriteria criteria, String databaseName, String collectionName);
 
+    /**
+     * Same groups as {@link #countItemVisibilityGroups}, additionally split by the value of
+     * {@code groupField} (missing field = null). One aggregation for many groups, e.g. parents.
+     */
+    List<it.csa.sinergia.engine.domain.model.search.GroupedItemVisibilityCount> countItemVisibilityGroupsBy(
+            SearchCriteria criteria, String databaseName, String collectionName, String groupField);
+
     T save(T document, String databaseName, String collectionName);
 
     UpdateResult upsert(T document, String databaseName, String collectionName);

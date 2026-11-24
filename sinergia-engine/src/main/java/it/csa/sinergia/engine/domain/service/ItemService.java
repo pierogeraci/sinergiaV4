@@ -10,6 +10,7 @@ import it.csa.sinergia.engine.domain.exception.TechnicalException;
 import it.csa.sinergia.engine.domain.model.*;
 import it.csa.sinergia.engine.domain.utils.ItemTitleResolver;
 import it.csa.sinergia.engine.domain.model.search.SearchCriteria;
+import it.csa.sinergia.engine.domain.model.search.GroupedItemVisibilityCount;
 import it.csa.sinergia.engine.domain.model.search.ItemVisibilityCount;
 import it.csa.sinergia.engine.domain.model.search.LookupPage;
 import it.csa.sinergia.engine.domain.model.search.SearchSortOrder;
@@ -348,26 +349,7 @@ public class ItemService implements ItemUseCase {
         List<ItemVisibilityCount> deniedGroups = new ArrayList<>();
         for (ItemVisibilityCount group : mongoDbOutputPort.countItemVisibilityGroups(
                 criteria, tenantId, entityName + INSTANCES)) {
-            if (group.workflowFree()) {
-                visibleCount += group.count();
-                continue;
-            }
-            // Match search(): resolve the entity from the document, not from the collection.
-            SinergiaEntity currentEntity = getLatestEntity(group.entityName(), tenantId, entityCache);
-            if (currentEntity == null) {
-                continue;
-            }
-            ItemDocument representative = new ItemDocument();
-            TaskSummaryDocument task = new TaskSummaryDocument();
-            SinergiaNodeDocument node = new SinergiaNodeDocument();
-            node.setPolicyId(group.policyId());
-            node.setPolicyName(group.policyName());
-            task.setZoonWorkflowNode(node);
-            representative.setTaskSummary(task);
-            List<SinergiaPolicy> policies = getCurrentPoliciesForItem(representative, currentEntity);
-            if (!policies.isEmpty() && policyAccessCache.computeIfAbsent(policies, ignored ->
-                    !zoonPolicyUseCase.getAceListFromPolicyList(
-                            policies, currentUserInfo, tenantId).isEmpty())) {
+            if (policyGrantsGroup(group, tenantId, currentUserInfo, entityCache, policyAccessCache)) {
                 visibleCount += group.count();
             } else {
                 deniedGroups.add(group);
@@ -377,6 +359,46 @@ public class ItemService implements ItemUseCase {
             visibleCount += countSharedInDeniedGroups(criteria, entityName, tenantId, currentUserInfo, deniedGroups);
         }
         return visibleCount;
+    }
+
+    /**
+     * Same decision as search() for every document of one visibility signature: workflow-free
+     * documents are visible; otherwise the current policies of the document's entity must grant
+     * an ACE. An unknown entity grants nothing (only sharing can still make such items visible).
+     */
+    private boolean policyGrantsGroup(ItemVisibilityCount group, String tenantId, Map<String, Object> currentUserInfo,
+                                      Map<String, SinergiaEntity> entityCache,
+                                      Map<List<SinergiaPolicy>, Boolean> policyAccessCache) {
+        if (group.workflowFree()) {
+            return true;
+        }
+        // Match search(): resolve the entity from the document, not from the collection.
+        SinergiaEntity currentEntity = getLatestEntity(group.entityName(), tenantId, entityCache);
+        if (currentEntity == null) {
+            return false;
+        }
+        ItemDocument representative = new ItemDocument();
+        TaskSummaryDocument task = new TaskSummaryDocument();
+        SinergiaNodeDocument node = new SinergiaNodeDocument();
+        node.setPolicyId(group.policyId());
+        node.setPolicyName(group.policyName());
+        task.setZoonWorkflowNode(node);
+        representative.setTaskSummary(task);
+        List<SinergiaPolicy> policies = getCurrentPoliciesForItem(representative, currentEntity);
+        return !policies.isEmpty() && policyAccessCache.computeIfAbsent(policies, ignored ->
+                !zoonPolicyUseCase.getAceListFromPolicyList(policies, currentUserInfo, tenantId).isEmpty());
+    }
+
+    /**
+     * True when {@code group} has the same visibility signature as one of the denied groups.
+     * Workflow-free groups are always visible (already counted): their policy fields are null
+     * like those of a workflow node without policy, so the flag must be compared too.
+     */
+    private static boolean inDeniedGroups(ItemVisibilityCount group, List<ItemVisibilityCount> deniedGroups) {
+        return !group.workflowFree() && deniedGroups.stream().anyMatch(d -> !d.workflowFree()
+                && Objects.equals(d.entityName(), group.entityName())
+                && Objects.equals(d.policyId(), group.policyId())
+                && Objects.equals(d.policyName(), group.policyName()));
     }
 
     /**
@@ -391,23 +413,24 @@ public class ItemService implements ItemUseCase {
             return 0;
         }
         {
-            SearchCriteria shared = criteria.clone();
-            shared.getFilters().add(hierarchyFieldFilter(
-                    DATA + ItemCollaborators.PROPERTY_COLLABORATORS + "." + ItemCollaborators.FIELD_PROFILE_ID,
-                    EQ, profileId, AND_MANDATORY));
+            SearchCriteria shared = sharedWithProfile(criteria, profileId);
             long count = 0;
             for (ItemVisibilityCount group : mongoDbOutputPort.countItemVisibilityGroups(
                     shared, tenantId, entityName + INSTANCES)) {
-                boolean denied = deniedGroups.stream().anyMatch(d -> !d.workflowFree()
-                        && Objects.equals(d.entityName(), group.entityName())
-                        && Objects.equals(d.policyId(), group.policyId())
-                        && Objects.equals(d.policyName(), group.policyName()));
-                if (denied) {
+                if (inDeniedGroups(group, deniedGroups)) {
                     count += group.count();
                 }
             }
             return count;
         }
+    }
+
+    private SearchCriteria sharedWithProfile(SearchCriteria criteria, String profileId) {
+        SearchCriteria shared = criteria.clone();
+        shared.getFilters().add(hierarchyFieldFilter(
+                DATA + ItemCollaborators.PROPERTY_COLLABORATORS + "." + ItemCollaborators.FIELD_PROFILE_ID,
+                EQ, profileId, AND_MANDATORY));
+        return shared;
     }
 
     private void overrideActionsFromLatestEntity(ItemDTO dto, ItemDocument item, String tenantId,
@@ -831,6 +854,7 @@ public class ItemService implements ItemUseCase {
         }
         SearchCriteriaDTO criteria = new SearchCriteriaDTO();
         criteria.setEntityList(resolveHierarchyCandidateEntities(tenantId));
+        ensureHierarchyIndexes(tenantId, criteria.getEntityList());
         criteria.setPageNumber(pageNumber);
         criteria.setPageSize(pageSize);
         criteria.setFilters(new ArrayList<>(List.of(
@@ -846,13 +870,15 @@ public class ItemService implements ItemUseCase {
         if (entityName == null || entityName.isBlank()) {
             throw new ResourceNotFoundBusinessException("Entity name is required", RESOURCE_ITEM_NOT_FOUND_ERROR_CODE);
         }
-        // Nessun operatore "campo assente" nel motore di ricerca (Fase 3): si cerca la pagina
-        // richiesta sull'intera entità e si filtrano in memoria gli item privi di sinergiaParentId.
-        // Le entità radice di una gerarchia a cartelle (es. Archivio) non sono mai numerose,
-        // quindi il fan-out di pagina resta accettabile senza un indice/operatore dedicato.
+        // Le radici si filtrano nella query ({sinergiaParentId: null} vale anche per il campo
+        // assente e usa l'indice): le pagine contengono solo radici, quindi le sottocartelle
+        // dello stesso tipo non consumano pagine né spingono radici oltre il limite di lettura.
+        // AND_MANDATORY: il vincolo non deve poter essere aggirato da rami OR.
+        ensureHierarchyIndexes(tenantId, List.of(entityName));
         SearchCriteriaDTO criteria = new SearchCriteriaDTO();
         criteria.setEntityList(new ArrayList<>(List.of(entityName)));
-        criteria.setFilters(new ArrayList<>());
+        criteria.setFilters(new ArrayList<>(List.of(
+                hierarchyFieldFilter(FIELD_ZOON_PARENT_ID, EQ, null, AND_MANDATORY))));
         criteria.setPageNumber(pageNumber);
         criteria.setPageSize(pageSize);
         List<ItemDTO> items = search(criteria, tenantId, currentUserInfo);
@@ -871,6 +897,7 @@ public class ItemService implements ItemUseCase {
         }
         SearchCriteriaDTO criteria = new SearchCriteriaDTO();
         criteria.setEntityList(resolveHierarchyCandidateEntities(tenantId));
+        ensureHierarchyIndexes(tenantId, criteria.getEntityList());
         criteria.setPageNumber(pageNumber);
         criteria.setPageSize(pageSize);
         // EQ su un campo array Mongo (sinergiaAncestors) seleziona i documenti che lo contengono:
@@ -970,38 +997,132 @@ public class ItemService implements ItemUseCase {
      */
     @Override
     public List<HierarchyContentTypeDTO> getHierarchyContentTypes(String parentId, String tenantId,
-            Map<String, Object> currentUserInfo) throws CloneNotSupportedException {
+            Map<String, Object> currentUserInfo) {
         if (parentId == null || !ObjectId.isValid(parentId)) {
             return List.of();
         }
+        return getHierarchyChildCounts(List.of(parentId), tenantId, currentUserInfo)
+                .get(new ObjectId(parentId).toHexString());
+    }
 
-        SearchCriteriaDTO criteria = new SearchCriteriaDTO();
-        criteria.setPageNumber(0);
-        criteria.setPageSize(Integer.MAX_VALUE);
+    /**
+     * Tipi di contenuto (con conteggio) fra i figli diretti di più cartelle, con una sola
+     * aggregazione per entità candidata invece di caricare e mappare ogni figlio.
+     *
+     * <p>Conteggi esatti e identici alla lista dei figli: stessi filtri di search() (padre,
+     * {@code endDate} nullo), stessa decisione per firma di visibilità (entità del documento,
+     * assenza di workflow, policy del nodo per id/nome) risolta sulle policy correnti, e
+     * riconteggio dei soli documenti condivisi con il profilo nei gruppi negati. Il padre è
+     * solo una chiave di raggruppamento e non entra nella decisione autorizzativa.</p>
+     *
+     * <p>Fail-closed sull'input: elenco vuoto, troppo lungo o con id non validi è rifiutato.
+     * Ogni id richiesto compare nella risposta (lista vuota se non ha figli visibili).</p>
+     */
+    @Override
+    public Map<String, List<HierarchyContentTypeDTO>> getHierarchyChildCounts(List<String> parentIds, String tenantId,
+            Map<String, Object> currentUserInfo) {
+        if (StringUtils.isBlank(tenantId)) {
+            throw new IllegalArgumentException(TENANT_ID_NULL_ERROR_CODE);
+        }
+        if (parentIds == null || parentIds.isEmpty() || parentIds.size() > HIERARCHY_CHILD_COUNTS_MAX_PARENTS) {
+            throw new IllegalArgumentException("Invalid hierarchy child counts request");
+        }
+        Set<ObjectId> ids = new LinkedHashSet<>();
+        for (String parentId : parentIds) {
+            if (parentId == null || !ObjectId.isValid(parentId)) {
+                throw new IllegalArgumentException("Invalid hierarchy child counts request");
+            }
+            ids.add(new ObjectId(parentId));
+        }
+        Map<String, Map<String, Long>> countsByParent = new LinkedHashMap<>();
+        for (ObjectId id : ids) {
+            // Ordine per nome entità: la risposta non dipende dall'ordine di aggregazione di Mongo.
+            countsByParent.put(id.toHexString(), new TreeMap<>());
+        }
+
+        SearchCriteria criteria = new SearchCriteria();
         criteria.setFilters(new ArrayList<>(List.of(
-                hierarchyFieldFilter(VIRTUAL_FIELD_PARENT_SEARCH, EQ, new ObjectId(parentId)))));
+                hierarchyFieldFilter(FIELD_ZOON_PARENT_ID, IN, new ArrayList<>(ids), AND_MANDATORY))));
+        String profileId = currentProfileId(currentUserInfo);
+        Map<String, SinergiaEntity> entityCache = new HashMap<>();
+        Map<List<SinergiaPolicy>, Boolean> policyAccessCache = new HashMap<>();
+        List<String> candidates = resolveHierarchyCandidateEntities(tenantId);
+        ensureHierarchyIndexes(tenantId, candidates);
+        for (String candidate : candidates) {
+            String collectionName = candidate + INSTANCES;
+            List<ItemVisibilityCount> deniedGroups = new ArrayList<>();
+            for (GroupedItemVisibilityCount grouped : mongoDbOutputPort.countItemVisibilityGroupsBy(
+                    criteria, tenantId, collectionName, FIELD_ZOON_PARENT_ID)) {
+                ItemVisibilityCount group = grouped.visibility();
+                if (policyGrantsGroup(group, tenantId, currentUserInfo, entityCache, policyAccessCache)) {
+                    addChildCount(countsByParent, grouped.groupValue(), group);
+                } else {
+                    deniedGroups.add(group);
+                }
+            }
+            if (!deniedGroups.isEmpty() && profileId != null) {
+                for (GroupedItemVisibilityCount grouped : mongoDbOutputPort.countItemVisibilityGroupsBy(
+                        sharedWithProfile(criteria, profileId), tenantId, collectionName, FIELD_ZOON_PARENT_ID)) {
+                    if (inDeniedGroups(grouped.visibility(), deniedGroups)) {
+                        addChildCount(countsByParent, grouped.groupValue(), grouped.visibility());
+                    }
+                }
+            }
+        }
 
-        List<ItemDTO> children = search(criteria, tenantId, currentUserInfo);
+        Map<String, Multilingual> labelCache = new HashMap<>();
+        Map<String, List<HierarchyContentTypeDTO>> response = new LinkedHashMap<>();
+        countsByParent.forEach((parentId, counts) -> {
+            List<HierarchyContentTypeDTO> contentTypes = new ArrayList<>();
+            counts.forEach((entityName, count) -> {
+                Multilingual label = labelCache.computeIfAbsent(entityName, name -> {
+                    SinergiaEntity entity = sinergiaEntityUseCase.findByNameLastVersion(name, tenantId);
+                    return entity != null && entity.getLabelSingle() != null ? entity.getLabelSingle() : new Multilingual();
+                });
+                String labelIT = label.getIt() != null ? label.getIt() : entityName;
+                String labelEN = label.getEn() != null ? label.getEn() : entityName;
+                contentTypes.add(new HierarchyContentTypeDTO(entityName, labelIT, labelEN, count));
+            });
+            response.put(parentId, contentTypes);
+        });
+        return response;
+    }
 
-        Map<String, Long> countByEntityName = new LinkedHashMap<>();
-        for (ItemDTO child : children) {
-            String entityName = child.getEntityName();
-            if (entityName == null) {
+    /** Somma un gruppo visibile al suo padre; documenti senza nome entità non sono etichettabili. */
+    private static void addChildCount(Map<String, Map<String, Long>> countsByParent, Object parentValue,
+                                      ItemVisibilityCount group) {
+        String parentId = parentValue instanceof ObjectId objectId ? objectId.toHexString()
+                : parentValue != null ? String.valueOf(parentValue) : null;
+        Map<String, Long> counts = parentId != null ? countsByParent.get(parentId) : null;
+        if (counts == null || group.entityName() == null || group.count() == 0) {
+            return;
+        }
+        counts.merge(group.entityName(), group.count(), Long::sum);
+    }
+
+    /**
+     * Collection per cui gli indici della gerarchia sono già stati garantiti da questo processo.
+     * All'avvio li crea {@code ItemHierarchyIndexStartupRunner}; qui si coprono le entità create
+     * dopo l'avvio, alla loro prima lettura gerarchica. Un errore non blocca la lettura (resta
+     * solo più lenta) e viene ritentato alla lettura successiva.
+     */
+    private final Set<String> hierarchyIndexedCollections = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    private void ensureHierarchyIndexes(String tenantId, Collection<String> entityNames) {
+        for (String entityName : entityNames) {
+            String collectionName = entityName + INSTANCES;
+            String key = tenantId + "/" + collectionName;
+            if (hierarchyIndexedCollections.contains(key)) {
                 continue;
             }
-            countByEntityName.merge(entityName, 1L, Long::sum);
+            try {
+                mongoDbOutputPort.ensureAscendingIndex(FIELD_ZOON_PARENT_ID, tenantId, collectionName);
+                mongoDbOutputPort.ensureAscendingIndex(FIELD_ZOON_ANCESTORS, tenantId, collectionName);
+                hierarchyIndexedCollections.add(key);
+            } catch (RuntimeException e) {
+                log.warn("Indici gerarchia non garantiti per {}: {}", collectionName, e.getMessage());
+            }
         }
-
-        List<HierarchyContentTypeDTO> contentTypes = new ArrayList<>();
-        for (Map.Entry<String, Long> entry : countByEntityName.entrySet()) {
-            String entityName = entry.getKey();
-            SinergiaEntity entity = sinergiaEntityUseCase.findByNameLastVersion(entityName, tenantId);
-            Multilingual label = entity != null ? entity.getLabelSingle() : null;
-            String labelIT = label != null && label.getIt() != null ? label.getIt() : entityName;
-            String labelEN = label != null && label.getEn() != null ? label.getEn() : entityName;
-            contentTypes.add(new HierarchyContentTypeDTO(entityName, labelIT, labelEN, entry.getValue()));
-        }
-        return contentTypes;
     }
 
     @Override

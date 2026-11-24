@@ -2,7 +2,7 @@ import {AfterViewInit, Component, ElementRef, OnDestroy, OnInit, QueryList, View
 import {MatDialog} from '@angular/material/dialog';
 import {TranslateService} from '@ngx-translate/core';
 import {forkJoin, Observable, of, Subject} from 'rxjs';
-import {catchError, finalize, map, shareReplay, switchMap, takeUntil, tap} from 'rxjs/operators';
+import {catchError, finalize, map, mergeMap, shareReplay, switchMap, takeUntil, takeWhile, tap, toArray} from 'rxjs/operators';
 
 // services
 import {SinergiaClientHttpService} from '../../services';
@@ -41,6 +41,7 @@ import {
   IFolderEntityConfig,
   IFolderItem,
   IFolderCommonActionRequest,
+  IFolderContentItem,
   IFolderNode,
   IFolderPathNode,
   IFolderTypeTable,
@@ -55,6 +56,7 @@ import {
 /** Righe lette per pagina e pagine massime per i campi del contenuto di una cartella. */
 const CONTENT_PAGE_SIZE = 100;
 const CONTENT_MAX_PAGES = 5;
+const CONTENT_PARALLEL_PAGES = 2;
 
 
 /** Tipo di cartella che il profilo può creare alla radice. */
@@ -174,6 +176,8 @@ export class SinergiaFoldersPageComponent implements OnInit, AfterViewInit, OnDe
   }
 
   ngOnInit(): void {
+    // all'ingresso nella pagina si riparte da dati freschi: creazioni e modifiche fatte altrove
+    this._zClientHttpSrv.invalidateFolderChildren();
     this.loadCreateOptions();
     // switchMap: le opzioni di una cartella non più selezionata vengono scartate
     this.childOptions$
@@ -505,6 +509,7 @@ export class SinergiaFoldersPageComponent implements OnInit, AfterViewInit, OnDe
   /** Conteggi aggiornati e contenuto riletto, se la cartella è ancora quella selezionata. */
   private afterContentChange(folder: IFolderNode, delta: number): void {
     this.tree?.adjustItemCount(folder.id, delta);
+    this._zClientHttpSrv.invalidateFolderChildren();
     if (this.selected?.id === folder.id) {
       this.historyCount = null;
       this.children$.next(this.selected);
@@ -630,6 +635,7 @@ export class SinergiaFoldersPageComponent implements OnInit, AfterViewInit, OnDe
   }
 
   reloadChildren(): void {
+    this._zClientHttpSrv.invalidateFolderChildren();
     if (this.selected) {
       this.children$.next(this.selected);
     }
@@ -694,21 +700,36 @@ export class SinergiaFoldersPageComponent implements OnInit, AfterViewInit, OnDe
     if (wanted.size === 0) {
       return of({rows, actions});
     }
-    const page = (pageNumber: number): Observable<IFolderContentSnapshot> =>
-      this._zClientHttpSrv.searchFolderContent(folder.id, folder.entityName, pageNumber, CONTENT_PAGE_SIZE).pipe(
-        switchMap(items => {
-          for (const item of items) {
-            const id = (item?.data?.itemId || item?.data?.jcrUUID) as string | undefined;
-            if (id && wanted.has(id)) {
-              rows[id] = item.data;
-              actions[id] = Array.isArray(item.actions) ? item.actions : [];
-              wanted.delete(id);
-            }
-          }
-          return wanted.size === 0 || pageNumber + 1 >= CONTENT_MAX_PAGES ? of({rows, actions}) : page(pageNumber + 1);
-        })
-      );
-    return page(0);
+    const collect = (items: IFolderContentItem[]): void => {
+      for (const item of items) {
+        const id = (item?.data?.itemId || item?.data?.jcrUUID) as string | undefined;
+        if (id && wanted.has(id)) {
+          rows[id] = item.data;
+          actions[id] = Array.isArray(item.actions) ? item.actions : [];
+          wanted.delete(id);
+        }
+      }
+    };
+    const page = (pageNumber: number): Observable<IFolderContentItem[]> =>
+      this._zClientHttpSrv.searchFolderContent(folder.id, folder.entityName, pageNumber, CONTENT_PAGE_SIZE);
+    // La prima pagina basta quasi sempre; solo se mancano documenti le altre si leggono in
+    // parallelo (tetto CONTENT_PARALLEL_PAGES). Un errore in una pagina fallisce l'insieme.
+    return page(0).pipe(
+      tap(collect),
+      switchMap(first => {
+        if (wanted.size === 0 || first.length < CONTENT_PAGE_SIZE) {
+          return of({rows, actions});
+        }
+        const rest = Array.from({length: CONTENT_MAX_PAGES - 1}, (_, i) => i + 1);
+        return of(...rest).pipe(
+          mergeMap(n => page(n).pipe(tap(collect)), CONTENT_PARALLEL_PAGES),
+          // appena i documenti attesi sono tutti trovati, le pagine ancora in corso si annullano
+          takeWhile(() => wanted.size > 0, true),
+          toArray(),
+          map(() => ({rows, actions}))
+        );
+      })
+    );
   }
 
   private catalogLabel(name: string): string {

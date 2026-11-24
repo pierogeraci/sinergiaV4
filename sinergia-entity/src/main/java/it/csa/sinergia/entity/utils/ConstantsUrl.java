@@ -58,6 +58,7 @@ public class ConstantsUrl {
         public final static Framework GET_HIERARCHY_BREADCRUMB = new Framework("/item/hierarchy/breadcrumb/{itemId}");
         public final static Framework GET_HIERARCHY_CREATION_OPTIONS = new Framework("/item/hierarchy/creationOptions/{parentId}");
         public final static Framework GET_HIERARCHY_CONTENT_TYPES = new Framework("/item/hierarchy/contentTypes/{parentId}");
+        public final static Framework GET_HIERARCHY_CHILD_COUNTS = new Framework("/item/hierarchy/childCounts");
         public final static Framework MOVE_HIERARCHY_ITEM = new Framework("/item/hierarchy/move/{itemId}");
         public final static Framework POST_QUERY = new Framework("/item/search/paged");
         public final static Framework GET_ASSET_VERSION = new Framework("/item/asset/versions");

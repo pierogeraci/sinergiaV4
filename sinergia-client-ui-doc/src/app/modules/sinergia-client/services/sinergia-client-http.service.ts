@@ -3,7 +3,7 @@ import {HttpClient, HttpHeaders, HttpParams} from '@angular/common/http';
 
 // ext lib
 import {Observable, throwError} from 'rxjs';
-import {catchError, map} from 'rxjs/operators';
+import {catchError, map, shareReplay, tap} from 'rxjs/operators';
 
 // services
 import {SinergiaClientPathService} from './sinergia-client-path.service';
@@ -380,14 +380,45 @@ export class SinergiaClientHttpService {
     );
   }
 
-  /** Restituisce i figli diretti di una cartella e i conteggi per le sottocartelle. */
+  /** Vita massima di una risposta dei figli riutilizzata; oltre, si rilegge dal server. */
+  private static readonly FOLDER_CHILDREN_TTL_MS = 30_000;
+  private _folderChildren = new Map<string, {at: number; request: Observable<IFolderChildrenResponse>}>();
+
+  /**
+   * Restituisce i figli diretti di una cartella e i conteggi per le sottocartelle.
+   * Albero e pannello chiedono lo stesso nodo: le richieste in corso sono condivise e una
+   * risposta riuscita si riusa per poco tempo. Gli errori non restano in cache, e ogni
+   * modifica alle cartelle (sposta, cancella, invalidateFolderChildren) la svuota.
+   */
   getHierarchyChildrenWithCounts(parentId: string, pageSize = 50): Observable<IFolderChildrenResponse> {
-    return this._http.get<IResultResponse>(this._zcPathSrv.getHierarchyChildrenWithCounts(parentId), {
-      params: {pageSize}
-    }).pipe(
-      map(response => response.data as IFolderChildrenResponse),
-      catchError(err => throwError(() => err.error ?? err))
-    );
+    const key = `${parentId}|${pageSize}`;
+    const cached = this._folderChildren.get(key);
+    if (cached && Date.now() - cached.at < SinergiaClientHttpService.FOLDER_CHILDREN_TTL_MS) {
+      return cached.request;
+    }
+    const entry = {
+      at: Date.now(),
+      request: this._http.get<IResultResponse>(this._zcPathSrv.getHierarchyChildrenWithCounts(parentId), {
+        params: {pageSize}
+      }).pipe(
+        map(response => response.data as IFolderChildrenResponse),
+        tap({error: () => this.dropFolderChildren(key, entry)}),
+        shareReplay({bufferSize: 1, refCount: false})
+      )
+    };
+    this._folderChildren.set(key, entry);
+    return entry.request;
+  }
+
+  /** Dimentica i figli già letti: da chiamare quando il contenuto delle cartelle può essere cambiato. */
+  invalidateFolderChildren(): void {
+    this._folderChildren.clear();
+  }
+
+  private dropFolderChildren(key: string, entry: unknown): void {
+    if (this._folderChildren.get(key) === entry) {
+      this._folderChildren.delete(key);
+    }
   }
 
   /**
@@ -452,6 +483,7 @@ export class SinergiaClientHttpService {
     }
     const headers = new HttpHeaders().set('collectionName', collectionName);
     return this._http.post<IResultResponse>(this._zcPathSrv.getHierarchyMove(itemId), null, {headers, params}).pipe(
+      tap({next: () => this.invalidateFolderChildren(), error: () => this.invalidateFolderChildren()}),
       map(response => response.data as IFolderMutationResponse),
       catchError(err => throwError((): IFolderMutationError => ({status: err?.status ?? 0, body: err?.error ?? null})))
     );
@@ -471,6 +503,7 @@ export class SinergiaClientHttpService {
   deleteEmptyHierarchyFolder(itemId: string, collectionName: string): Observable<IFolderMutationResponse> {
     const headers = new HttpHeaders().set('collectionName', collectionName);
     return this._http.delete<IResultResponse>(this._zcPathSrv.getHierarchyDeleteFolder(itemId), {headers}).pipe(
+      tap({next: () => this.invalidateFolderChildren(), error: () => this.invalidateFolderChildren()}),
       map(response => response.data as IFolderMutationResponse),
       catchError(err => throwError((): IFolderMutationError => ({status: err?.status ?? 0, body: err?.error ?? null})))
     );

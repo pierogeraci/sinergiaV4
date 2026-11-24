@@ -43,6 +43,7 @@ describe('SinergiaFoldersPageComponent bulk actions', () => {
     );
     (component as any).selected = folder;
     (component as any).tree = tree;
+    (component as any)._zClientHttpSrv = {invalidateFolderChildren: jasmine.createSpy('invalidateFolderChildren')};
     (component as any).children$ = new Subject<IFolderNode>();
     (component as any).destroy$ = new Subject<void>();
     (component as any)._zWidgetEntitySrv = {executeActionValidity: () => true};

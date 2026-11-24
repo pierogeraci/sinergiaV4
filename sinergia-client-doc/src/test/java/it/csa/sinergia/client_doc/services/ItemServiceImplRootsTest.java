@@ -126,6 +126,71 @@ class ItemServiceImplRootsTest {
                 List.of(List.of(Map.of("count", 1)))));
     }
 
+    /** Servizio con la sola chiamata in blocco simulata: registra i blocchi richiesti. */
+    private static ItemServiceImpl batchService(List<List<String>> calls, java.util.function.Function<List<String>, Object> core) {
+        return new ItemServiceImpl(null, new it.csa.sinergia.client_doc.utils.RequestScopedExecutor(2), 4) {
+            @Override
+            Object getHierarchyChildCounts(List<String> parentIds) {
+                synchronized (calls) {
+                    calls.add(List.copyOf(parentIds));
+                }
+                return core.apply(parentIds);
+            }
+        };
+    }
+
+    @Test
+    void childCountsAreReadInBatchesInsteadOfOneCallPerFolder() {
+        List<String> ids = new java.util.ArrayList<>();
+        for (int i = 0; i < ItemServiceImpl.CHILD_COUNTS_BATCH_SIZE * 2 + 1; i++) {
+            ids.add(String.format("%024x", i));
+        }
+        ids.add(ids.get(0)); // duplicate node: one lookup, same result
+        List<List<String>> calls = new java.util.ArrayList<>();
+        ItemServiceImpl service = batchService(calls, batch -> {
+            Map<String, Object> response = new java.util.LinkedHashMap<>();
+            batch.forEach(id -> response.put(id, List.of(Map.of("entityName", "Documento", "count", 3))));
+            return response;
+        });
+        List<List<?>> types = service.childContentTypes(ids);
+        assertEquals(3, calls.size());
+        assertEquals(ids.size() - 1, calls.stream().mapToInt(List::size).sum());
+        assertTrue(calls.stream().allMatch(c -> c.size() <= ItemServiceImpl.CHILD_COUNTS_BATCH_SIZE));
+        assertEquals(ids.size(), types.size());
+        assertTrue(types.stream().allMatch(t -> ItemServiceImpl.sumContentTypeCounts(t) == 3L));
+    }
+
+    @Test
+    void failedOrIncompleteBatchLeavesCountsUnknownNotZero() {
+        List<String> ids = new java.util.ArrayList<>();
+        for (int i = 0; i < ItemServiceImpl.CHILD_COUNTS_BATCH_SIZE + 2; i++) {
+            ids.add(String.format("%024x", i));
+        }
+        String missing = ids.get(ids.size() - 1);
+        ItemServiceImpl service = batchService(new java.util.ArrayList<>(), batch -> {
+            if (batch.contains(ids.get(0))) {
+                throw new IllegalStateException("core down");
+            }
+            Map<String, Object> response = new java.util.LinkedHashMap<>();
+            batch.stream().filter(id -> !id.equals(missing)).forEach(id -> response.put(id, List.of()));
+            return response;
+        });
+        List<List<?>> types = service.childContentTypes(ids);
+        assertNull(types.get(0));
+        assertEquals(List.of(), types.get(ids.size() - 2));
+        assertNull(types.get(ids.size() - 1));
+        assertEquals(List.of(), service.childContentTypes(List.of()));
+    }
+
+    @Test
+    void rejectsMalformedBatchResponses() {
+        assertThrows(IllegalStateException.class, () -> ItemServiceImpl.parseChildCounts(List.of()));
+        assertThrows(IllegalStateException.class, () -> ItemServiceImpl.parseChildCounts(Map.of("a", "x")));
+        assertThrows(IllegalStateException.class, () -> ItemServiceImpl.parseChildCounts(
+                Map.of("a", List.of(Map.of("entityName", "Documento", "count", -1)))));
+        assertEquals(Map.of("a", List.of()), ItemServiceImpl.parseChildCounts(Map.of("a", List.of())));
+    }
+
     @Test
     void readsFolderFlagsAndRejectsIncompleteConfigurations() {
         Object configs = List.of(Map.of("name", "Cartella", "sinergiaFolder", true),

@@ -10,6 +10,7 @@ import it.csa.sinergia.engine.infrastructure.mapper.*;
 import it.csa.sinergia.engine.infrastructure.persistence.MongoDbAdapter;
 import it.csa.sinergia.engine.infrastructure.persistence.entity.ItemDocument;
 import it.csa.sinergia.engine.infrastructure.rest.data.request.search.SearchCriteriaDTO;
+import it.csa.sinergia.engine.domain.utils.ItemCollaborators;
 import org.bson.Document;
 import org.bson.types.ObjectId;
 import org.junit.jupiter.api.*;
@@ -280,6 +281,121 @@ class ItemCountMongoTest {
                 .isInstanceOf(it.csa.sinergia.engine.domain.exception.ResourceNotFoundBusinessException.class);
     }
 
+    /**
+     * Batch child counts must equal, parent by parent and entity by entity, the rows that the
+     * folder listing (search with the parent filter) really returns: same policy mix, retired
+     * documents, unknown entity identity, workflow-free items and sharing in denied groups.
+     * Roots are read with the query filter: subfolders of the same type never consume pages.
+     */
+    @Test
+    void batchChildCountsMatchFolderListingAndRootsSkipSubfolders() throws Exception {
+        SinergiaEntity folderEntity = new SinergiaEntity();
+        folderEntity.setEntityName("Cartella");
+        folderEntity.setSinergiaFolder(true);
+        folderEntity.setPolicies(new ArrayList<>(List.of(allow, deny)));
+        folderEntity.setStructuredProperties(new ArrayList<>());
+        folderEntity.setContents(new ArrayList<>());
+        folderEntity.setProperties(new ArrayList<>());
+        SinergiaEntity docEntity = entities.findByNameLastVersion(ENTITY, database);
+        when(entities.findByNameLastVersion("Cartella", database)).thenReturn(folderEntity);
+        when(entities.findAllSinergiaEntityModel(database)).thenReturn(List.of(docEntity, folderEntity));
+
+        List<ObjectId> parents = List.of(new ObjectId(), new ObjectId(), new ObjectId(), new ObjectId());
+        List<Document> folders = new ArrayList<>();
+        for (ObjectId parent : parents) {
+            folders.add(new Document("_id", parent).append("data", new Document("entityName", "Cartella")));
+        }
+        // Many subfolders of the same type under the first parent, more than a roots page.
+        for (int i = 0; i < 60; i++) {
+            Document sub = document(i, 0);
+            sub.get("data", Document.class).put("entityName", "Cartella");
+            folders.add(sub.append("sinergiaParentId", parents.get(0))
+                    .append("sinergiaAncestors", List.of(parents.get(0))));
+        }
+        template.getCollection("Cartella" + INSTANCES).insertMany(folders);
+        List<Document> docs = new ArrayList<>();
+        for (int i = 0; i < 211; i++) {
+            Document doc = document(i, 0);
+            ObjectId parent = parents.get(i % 3); // the fourth parent stays empty
+            doc.append("sinergiaParentId", parent).append("sinergiaAncestors", List.of(parent));
+            if (i % 7 == 0) {
+                doc.get("data", Document.class).put(ItemCollaborators.PROPERTY_COLLABORATORS, List.of(new Document(
+                        ItemCollaborators.FIELD_PROFILE_ID, "profile-1")
+                        .append(ItemCollaborators.FIELD_PERMISSION, ItemCollaborators.READ)));
+            }
+            if (i % 13 == 0) {
+                doc.get("data", Document.class).put("entityName", "MissingEntity");
+            }
+            docs.add(doc);
+        }
+        docs.add(document(1, 0)); // no parent: never counted
+        template.getCollection(COLLECTION).insertMany(docs);
+
+        List<String> parentIds = parents.stream().map(ObjectId::toHexString).toList();
+        Map<String, List<it.csa.sinergia.engine.infrastructure.rest.data.response.wsimpl.HierarchyContentTypeDTO>> batch =
+                service.getHierarchyChildCounts(parentIds, database, USER);
+        assertThat(batch.keySet()).containsExactlyElementsOf(parentIds);
+        Set<String> listedIds = new HashSet<>();
+        for (String parentId : parentIds) {
+            SearchCriteriaDTO listing = new SearchCriteriaDTO();
+            listing.setFilters(new ArrayList<>(List.of(new SearchFilter(VIRTUAL_FIELD_PARENT_SEARCH, EQ, AND, parentId))));
+            listing.setPageNumber(0);
+            listing.setPageSize(Integer.MAX_VALUE);
+            Map<String, Long> expected = new TreeMap<>();
+            for (var item : service.search(listing, database, USER)) {
+                if (item.getEntityName() != null) expected.merge(item.getEntityName(), 1L, Long::sum);
+                listedIds.add(String.valueOf(item.getData().get("itemId")));
+            }
+            Map<String, Long> actual = new TreeMap<>();
+            batch.get(parentId).forEach(type -> actual.put(type.getEntityName(), type.getCount()));
+            assertThat(actual).as("parent %s", parentId).isEqualTo(expected);
+            assertThat(service.getHierarchyContentTypes(parentId, database, USER))
+                    .usingRecursiveFieldByFieldElementComparator().containsExactlyElementsOf(batch.get(parentId));
+        }
+        // Sharing takes part in the comparison: shared items whose policy denies are listed.
+        List<String> sharedDenied = new ArrayList<>();
+        template.getCollection(COLLECTION).find(new Document("data.collaborators.profileId", "profile-1")
+                .append("data.entityName", ENTITY).append("endDate", null)
+                .append("taskSummary.zoonWorkflowNode.policyName", "deleted-policy"))
+                .forEach(d -> sharedDenied.add(d.getObjectId("_id").toHexString()));
+        assertThat(sharedDenied).isNotEmpty();
+        assertThat(listedIds).containsAll(sharedDenied);
+        // Shared workflow-free items (e.g. i=105, 168) are visible once: the shared recount must
+        // not confuse them with denied workflow nodes that have no policy (same null fields).
+        assertThat(template.getCollection(COLLECTION).countDocuments(new Document("taskSummary", null)
+                .append("data.collaborators.profileId", "profile-1").append("endDate", null)
+                .append("sinergiaParentId", parents.get(0)))).isPositive();
+        assertThat(batch.get(parentIds.get(3))).isEmpty();
+        assertThat(batch.get(parentIds.get(0))).extracting("entityName").contains("Cartella", ENTITY);
+
+        // Policy changes are read live: denying everything leaves workflow-free and shared items.
+        when(policies.getAceListFromPolicyList(anyList(), eq(USER), eq(database))).thenReturn(List.of());
+        Map<String, List<it.csa.sinergia.engine.infrastructure.rest.data.response.wsimpl.HierarchyContentTypeDTO>> denied =
+                service.getHierarchyChildCounts(parentIds, database, USER);
+        for (String parentId : parentIds) {
+            SearchCriteriaDTO listing = new SearchCriteriaDTO();
+            listing.setFilters(new ArrayList<>(List.of(new SearchFilter(VIRTUAL_FIELD_PARENT_SEARCH, EQ, AND, parentId))));
+            listing.setPageNumber(0);
+            listing.setPageSize(Integer.MAX_VALUE);
+            long rows = service.search(listing, database, USER).stream().filter(i -> i.getEntityName() != null).count();
+            assertThat(denied.get(parentId).stream().mapToLong(t -> t.getCount()).sum()).isEqualTo(rows);
+        }
+
+        // Roots: only the four parents, in a single small page, despite 60 same-type subfolders.
+        when(policies.getAceListFromPolicyList(anyList(), eq(USER), eq(database))).thenAnswer(call ->
+                call.<List<SinergiaPolicy>>getArgument(0).equals(List.of(allow))
+                        ? List.of(new SinergiaAce()) : List.of());
+        assertThat(service.getRoots("Cartella", database, USER, 0, 10)).extracting("id")
+                .containsExactlyInAnyOrderElementsOf(parentIds);
+
+        // Fail-closed input.
+        for (List<String> bad : List.of(List.<String>of(), List.of("zz"),
+                Collections.nCopies(HIERARCHY_CHILD_COUNTS_MAX_PARENTS + 1, parentIds.get(0)))) {
+            assertThatThrownBy(() -> service.getHierarchyChildCounts(bad, database, USER))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+    }
+
     private long legacyScan(SearchCriteria criteria) {
         long visible = 0;
         for (int page = 0; ; page++) {
@@ -339,6 +455,72 @@ class ItemCountMongoTest {
                 System.out.printf("COUNT_BENCH documents=%d text=%s legacyMedianMs=%d groupedMedianMs=%d groups=%d%n",
                         volume, text, oldTimes.get(1), newTimes.get(1), groups);
             }
+        }
+    }
+
+    /**
+     * Folder child counts: one listing per folder (what the per-folder contentTypes call did)
+     * against one batch call. Same documents, same ACL mix; counts must agree.
+     */
+    @Test
+    @EnabledIfSystemProperty(named = "sinergia.count.benchmark", matches = "true")
+    void benchmarkFolderChildCounts() throws Exception {
+        SinergiaEntity folderEntity = new SinergiaEntity();
+        folderEntity.setEntityName("Cartella");
+        folderEntity.setSinergiaFolder(true);
+        folderEntity.setPolicies(new ArrayList<>(List.of(allow, deny)));
+        folderEntity.setStructuredProperties(new ArrayList<>());
+        folderEntity.setContents(new ArrayList<>());
+        folderEntity.setProperties(new ArrayList<>());
+        SinergiaEntity docEntity = entities.findByNameLastVersion(ENTITY, database);
+        when(entities.findByNameLastVersion("Cartella", database)).thenReturn(folderEntity);
+        when(entities.findAllSinergiaEntityModel(database)).thenReturn(List.of(docEntity, folderEntity));
+        for (int[] shape : new int[][]{{50, 20}, {200, 50}}) {
+            template.dropCollection(COLLECTION);
+            template.dropCollection("Cartella" + INSTANCES);
+            List<ObjectId> parents = new ArrayList<>();
+            List<Document> folders = new ArrayList<>();
+            for (int f = 0; f < shape[0]; f++) {
+                ObjectId id = new ObjectId();
+                parents.add(id);
+                folders.add(new Document("_id", id).append("data", new Document("entityName", "Cartella")));
+            }
+            template.getCollection("Cartella" + INSTANCES).insertMany(folders);
+            List<Document> docs = new ArrayList<>();
+            for (int i = 0; i < shape[0] * shape[1]; i++) {
+                ObjectId parent = parents.get(i % shape[0]);
+                docs.add(document(i, 2048).append("sinergiaParentId", parent).append("sinergiaAncestors", List.of(parent)));
+            }
+            template.getCollection(COLLECTION).insertMany(docs);
+            // Hierarchy indexes are created by the first batch call (warm-up round), for both paths.
+            List<String> ids = parents.stream().map(ObjectId::toHexString).toList();
+            List<Long> oldTimes = new ArrayList<>();
+            List<Long> newTimes = new ArrayList<>();
+            for (int repeat = 0; repeat < 4; repeat++) {
+                long start = System.nanoTime();
+                long oldTotal = 0;
+                for (String parentId : ids) {
+                    SearchCriteriaDTO listing = new SearchCriteriaDTO();
+                    listing.setFilters(new ArrayList<>(List.of(new SearchFilter(VIRTUAL_FIELD_PARENT_SEARCH, EQ, AND, parentId))));
+                    listing.setPageNumber(0);
+                    listing.setPageSize(Integer.MAX_VALUE);
+                    oldTotal += service.search(listing, database, USER).size();
+                }
+                long oldMs = (System.nanoTime() - start) / 1_000_000;
+                start = System.nanoTime();
+                long newTotal = service.getHierarchyChildCounts(ids, database, USER).values().stream()
+                        .flatMap(List::stream).mapToLong(t -> t.getCount()).sum();
+                long newMs = (System.nanoTime() - start) / 1_000_000;
+                assertThat(newTotal).isEqualTo(oldTotal);
+                if (repeat > 0) { // first round is warm-up
+                    oldTimes.add(oldMs);
+                    newTimes.add(newMs);
+                }
+            }
+            Collections.sort(oldTimes);
+            Collections.sort(newTimes);
+            System.out.printf("FOLDER_BENCH folders=%d children=%d perFolderMedianMs=%d batchMedianMs=%d%n",
+                    shape[0], shape[0] * shape[1], oldTimes.get(1), newTimes.get(1));
         }
     }
 }

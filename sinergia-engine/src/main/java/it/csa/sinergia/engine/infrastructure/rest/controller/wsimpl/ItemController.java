@@ -397,6 +397,20 @@ public class ItemController {
         return itemUseCase.getHierarchyContentTypes(parentId, tenantId, currentUserInfo);
     }
 
+    @PostMapping("/item/hierarchy/childCounts")
+    @Operation(summary = "Conteggio figli di più cartelle", description = "Restituisce, per ogni cartella richiesta, i tipi di entità presenti fra i figli diretti visibili con il relativo conteggio, in una sola richiesta")
+    @ApiResponses(value = {@ApiResponse(responseCode = CODE_201, description = "Conteggi ottenuti", content = @Content(schema = @Schema(implementation = Map.class))), @ApiResponse(responseCode = CODE_409, description = DESCRIPTION_CODE_409, content = @Content(schema = @Schema(implementation = BusinessRuleViolationException.class)))})
+    public Map<String, List<HierarchyContentTypeDTO>> getHierarchyChildCounts(
+            @RequestHeader(X_TENANT_ID) String tenantId,
+            @RequestHeader(X_GROUP_ID) String currentGroup,
+            @RequestHeader(X_ROLE_ID) String currentRole,
+            @RequestHeader(X_PROFILE_ID) String currentProfile,
+            @RequestHeader(X_USERNAME) String currentUser,
+            @RequestBody List<String> parentIds) {
+        Map<String, Object> currentUserInfo = createCurrentUserInfo(currentGroup, currentRole, currentProfile, currentUser);
+        return itemUseCase.getHierarchyChildCounts(parentIds, tenantId, currentUserInfo);
+    }
+
     @GetMapping("/item/hierarchy/breadcrumb/{itemId}")
     @Operation(summary = "Breadcrumb", description = "Restituisce il percorso dalla radice all'item, con i titoli risolti in ordine")
     @ApiResponses(value = {@ApiResponse(responseCode = CODE_201, description = "Breadcrumb ottenuto", content = @Content(schema = @Schema(implementation = List.class))), @ApiResponse(responseCode = CODE_409, description = DESCRIPTION_CODE_409, content = @Content(schema = @Schema(implementation = BusinessRuleViolationException.class)))})

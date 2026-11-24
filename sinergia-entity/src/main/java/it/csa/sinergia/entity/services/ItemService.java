@@ -110,6 +110,8 @@ public interface ItemService {
 
     Object getHierarchyContentTypes(String parentId);
 
+    Object getHierarchyChildCounts(java.util.List<String> parentIds);
+
     /**
      * {@value ConstantsDoc#DOC_GET_ITEMS_VERSIONS}
      *
