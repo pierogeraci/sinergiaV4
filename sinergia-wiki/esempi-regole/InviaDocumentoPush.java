@@ -258,6 +258,17 @@ public class InviaDocumentoPush {
             String v = text(meta.get(k));
             ordinati.put(k, v.length() > 0 ? v : obbligatori[i][1]);
         }
+        // TipologiaDiFlusso ammette solo E (entrata), U (uscita), I (interno): altri valori
+        // del documento vengono ricondotti a uno di questi, altrimenti si usa I.
+        String flusso = text(ordinati.get("Document.DatiDiRegistrazione.TipologiaDiFlusso")).toUpperCase();
+        if (flusso.equals("E") || flusso.equals("R") || flusso.startsWith("ENTR") || flusso.startsWith("RIC")) {
+            flusso = "E";
+        } else if (flusso.equals("U") || flusso.equals("P") || flusso.startsWith("USC") || flusso.startsWith("PART")) {
+            flusso = "U";
+        } else {
+            flusso = "I";
+        }
+        ordinati.put("Document.DatiDiRegistrazione.TipologiaDiFlusso", flusso);
         // Eventuali altri metadati del documento, dopo quelli obbligatori.
         Iterator extra = meta.entrySet().iterator();
         while (extra.hasNext()) {
