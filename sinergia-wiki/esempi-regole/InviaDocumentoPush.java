@@ -258,6 +258,21 @@ public class InviaDocumentoPush {
             String v = text(meta.get(k));
             ordinati.put(k, v.length() > 0 ? v : obbligatori[i][1]);
         }
+        // I campi booleani dello schema accettano solo true/false: "si", "no", "1", "0"... vengono ricondotti.
+        String[] booleani = new String[] {
+            "Document.Riservato",
+            "Document.Verifica.FirmatoDigitalmente",
+            "Document.Verifica.SigillatoElettronicamente",
+            "Document.Verifica.MarcaturaTemporale",
+            "Document.Verifica.ConformitaCopieImmagineSuSupportoInformatico"
+        };
+        for (int i = 0; i < booleani.length; i++) {
+            String b = text(ordinati.get(booleani[i])).toLowerCase();
+            boolean vero = b.equals("true") || b.equals("si") || b.equals("sì") || b.equals("s")
+                    || b.equals("yes") || b.equals("y") || b.equals("1") || b.equals("vero");
+            ordinati.put(booleani[i], vero ? "true" : "false");
+        }
+
         // La data di registrazione deve essere solo una data (come nell'esempio: dd/MM/yyyy):
         // un valore con ora o fuso (es. 2026-11-24T17:48:27+01:00) viene ridotto alla sola data.
         String chiaveData = "Document.DatiDiRegistrazione.TipoRegistro.Repertorio_Registro.DataRegistrazioneDocumento";
