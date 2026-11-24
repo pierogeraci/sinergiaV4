@@ -217,6 +217,14 @@ export class SinergiaWidgetItemHttpService {
           if (!!response.messageMultilingual) {
             this._zUtilitiesSrv.viewSnackBar('done', response.messageMultilingual);
           }
+          // Una regola di azione può restituire un messaggio per l'utente: oggetto con
+          // `messageMultilingual` ({it, en}) e, facoltativo, `messageType` (done|info|warning|error).
+          const ruleResponse = response?.data?.response;
+          if (!!ruleResponse && typeof ruleResponse === 'object' && !!ruleResponse.messageMultilingual) {
+            const type = ['done', 'info', 'warning', 'error'].includes(ruleResponse.messageType)
+              ? ruleResponse.messageType : 'done';
+            this._zUtilitiesSrv.viewSnackBar(type, ruleResponse.messageMultilingual);
+          }
           return !!response.data ? response.data : null;
         }),
         catchError(err => {

@@ -373,6 +373,26 @@ public class InviaDocumentoPush {
         result.put("hash", hash);
         result.put("httpStatus", Integer.valueOf(status(push)));
         result.put("rispostaServizio", pushBody);
+
+        // Messaggio per l'utente: stato del pacchetto (pdvStatus) e stato del documento (status).
+        String pdvStatus = "";
+        String docStatus = "";
+        try {
+            JsonNode resp = mapper.readTree(pushBody);
+            pdvStatus = resp.path("pdvStatus").asText("");
+            docStatus = resp.path("responseList").path(0).path("status").asText("");
+        } catch (Exception ex) {
+            logError("Risposta del servizio non leggibile per il messaggio: " + ex.getMessage());
+        }
+        String testo = pdvStatus.length() > 0 ? pdvStatus : "Inviato";
+        if (docStatus.length() > 0 && !docStatus.equals(pdvStatus)) {
+            testo = testo + " - " + docStatus;
+        }
+        Map messaggio = new LinkedHashMap();
+        messaggio.put("it", "Conservazione: " + testo);
+        messaggio.put("en", "Preservation: " + testo);
+        result.put("messageMultilingual", messaggio);
+        result.put("messageType", "done");
         return result;
     }
 
