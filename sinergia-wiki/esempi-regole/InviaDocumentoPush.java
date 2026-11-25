@@ -69,8 +69,37 @@ public class InviaDocumentoPush {
             return execute(parameters);
         } catch (Exception ex) {
             logError("ERRORE: " + ex.getClass().getSimpleName() + ": " + ex.getMessage());
-            throw ex;
+            // L'errore non viene rilanciato: l'engine non risponde 500 e il Client non si blocca.
+            // L'utente vede il messaggio (stesso formato dell'esito positivo) e il dettaglio e' nel log.
+            String testo = ex.getMessage() != null ? ex.getMessage() : ex.getClass().getSimpleName();
+            Map messaggio = new LinkedHashMap();
+            messaggio.put("it", "Invio al servizio di conservazione non riuscito: " + testo);
+            messaggio.put("en", "Submission to the preservation service failed: " + testo);
+            Map errore = new LinkedHashMap();
+            errore.put("esito", "Errore");
+            errore.put("errore", testo);
+            errore.put("messageMultilingual", messaggio);
+            errore.put("messageType", "error");
+            return errore;
         }
+    }
+
+    /** Messaggio leggibile dalla risposta di errore del servizio (resultDescription e errorCause). */
+    private String describeFailure(String body) {
+        try {
+            JsonNode resp = new ObjectMapper().readTree(body);
+            String d = resp.path("resultDescription").asText("");
+            String c = resp.path("responseList").path(0).path("errorCause").asText("");
+            if (c.length() > 0 && d.length() > 0) {
+                return d + " - " + c;
+            }
+            if (c.length() > 0 || d.length() > 0) {
+                return c.length() > 0 ? c : d;
+            }
+        } catch (Exception ignore) {
+            // corpo non JSON: si usa il testo grezzo
+        }
+        return abbreviate(body);
     }
 
     private Object execute(Map parameters) throws Exception {
@@ -341,8 +370,8 @@ public class InviaDocumentoPush {
                 mapper.writeValueAsBytes(credentials), null);
         String loginBody = (String) login.get("body");
         if (status(login) < 200 || status(login) > 299) {
-            throw new IllegalStateException("Login al servizio di conservazione: HTTP " + status(login)
-                    + " risposta: " + abbreviate(loginBody));
+            throw new IllegalStateException("login non riuscito, HTTP " + status(login)
+                    + " - " + describeFailure(loginBody));
         }
         String token = extractToken(mapper, loginBody);
         // Il token non va mai nei log per intero.
@@ -362,7 +391,7 @@ public class InviaDocumentoPush {
         String pushBody = (String) push.get("body");
         log("pushDocument: risposta HTTP " + status(push) + " " + abbreviate(pushBody));
         if (status(push) < 200 || status(push) > 299) {
-            throw new IllegalStateException("pushDocument: HTTP " + status(push) + " risposta: " + abbreviate(pushBody));
+            throw new IllegalStateException("HTTP " + status(push) + " - " + describeFailure(pushBody));
         }
         log("Invio completato");
 
