@@ -171,3 +171,4 @@
 - [Cache figli cartelle](folders-children-cache.md) — cache 30 s con richieste condivise; nuove mutazioni devono chiamare invalidateFolderChildren().
 - [Collaudo regole con mock](rule-test-harness-mock.md) — runner temporaneo su /ws-impl/rules; sdk.executeRule non inietta sinergiaSDK/logger; mimeType asset incompleto.
 - [Formato nome entità](entity-name-format.md) — solo lettere/cifre/underscore, server autorità; nomi legacy salvabili se invariati; rinomina non sposta la collection.
+- [Lentezza Cartelle misurata](folders-performance-diagnosis.md) — costo nell'engine: definizioni entità rilette in COLLSCAN a ogni chiamata, pagine vuote, fan-out collection; ricetta profiler Mongo.
