@@ -101,7 +101,7 @@ export class SinergiaFoldersTreeComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    this.loadRoots();
+    this.loadRoots(true);
     this.search$
       .pipe(
         map(text => text.trim()),
@@ -370,10 +370,19 @@ export class SinergiaFoldersTreeComponent implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 
-  /** Legge le radici; un errore svuota l'albero invece di lasciare dati parziali. */
-  loadRoots(): void {
-    this.loading = true;
+  /**
+   * Legge le radici; un errore svuota l'albero invece di lasciare dati parziali. Con
+   * {@code useCache} le radici già lette in sessione appaiono subito e vengono sostituite
+   * da quelle del server solo se sono cambiate.
+   */
+  loadRoots(useCache = false): void {
+    const cached = useCache ? this._zClientHttpSrv.getCachedFolderRoots() : null;
+    this.loading = !cached;
     this.loadError = false;
+    if (cached) {
+      this.groups = this.buildGroups(cached);
+      this.truncated = !!cached.truncated;
+    }
     let settle: () => void;
     this.rootsSettled = new Promise<void>(resolve => settle = resolve);
     this._zClientHttpSrv.getHierarchyRootsAll()
@@ -383,6 +392,9 @@ export class SinergiaFoldersTreeComponent implements OnInit, OnDestroy {
       }))
       .subscribe({
         next: response => {
+          if (cached && JSON.stringify(cached) === JSON.stringify(response)) {
+            return;
+          }
           this.groups = this.buildGroups(response);
           this.truncated = !!response?.truncated;
         },

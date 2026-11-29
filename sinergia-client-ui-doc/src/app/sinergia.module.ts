@@ -21,6 +21,8 @@ import {SinergiaComponent} from './sinergia.component';
 
 // const
 import {DEFAULT_LOCALE, LANGUAGES_AVAILABLE} from './config/config';
+import {RouteReuseStrategy} from '@angular/router';
+import {SinergiaRouteReuseStrategy} from './services/sinergia-route-reuse.strategy';
 
 // ext lib
 import {TranslateLoader, TranslateModule} from '@ngx-translate/core';
@@ -58,6 +60,7 @@ registerLocaleData(localeIt, LANGUAGES_AVAILABLE[0]);
   providers: [
     // {provide: APP_BASE_HREF, useValue: '/sinergia/'},
     {provide: LocationStrategy, useClass: PathLocationStrategy},
+    {provide: RouteReuseStrategy, useClass: SinergiaRouteReuseStrategy},
     {provide: HTTP_INTERCEPTORS, useClass: AuthorizationInterceptor, multi: true},
     DatePipe,
     SinergiaService,

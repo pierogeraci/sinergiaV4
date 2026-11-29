@@ -38,6 +38,13 @@ public interface SinergiaEntityUseCase {
 
     List<SinergiaEntity> findAllSinergiaEntityModel(String tenantId);
 
+    /**
+     * Stesse entità correnti di {@link #findAllSinergiaEntityModel}, ma solo con i dati usati dalla
+     * navigazione a cartelle (nome, cartella, sistema): una lettura con proiezione, senza caricare
+     * le definizioni complete.
+     */
+    List<it.csa.sinergia.engine.domain.model.EntityHierarchyInfo> findHierarchyEntityInfo(String tenantId);
+
     SearchResults<SinergiaEntity> search(SearchCriteria searchCriteria, String tenantId);
 
     String getEntityNameById(ObjectId id, String tenantId);

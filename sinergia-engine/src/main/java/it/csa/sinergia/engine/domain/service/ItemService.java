@@ -692,13 +692,13 @@ public class ItemService implements ItemUseCase {
      * seconda fonte di verità da mantenere allineata.
      */
     private List<String> resolveHierarchyCandidateEntities(String tenantId) {
-        List<SinergiaEntity> entities = sinergiaEntityUseCase.findAllSinergiaEntityModel(tenantId);
+        List<EntityHierarchyInfo> entities = sinergiaEntityUseCase.findHierarchyEntityInfo(tenantId);
         if (entities == null) {
             return List.of();
         }
         return entities.stream()
-                .filter(e -> !e.isSystemEntity())
-                .map(SinergiaEntity::getEntityName)
+                .filter(e -> !e.systemEntity())
+                .map(EntityHierarchyInfo::entityName)
                 .distinct()
                 .toList();
     }
@@ -828,13 +828,13 @@ public class ItemService implements ItemUseCase {
      * configurazione dell'entità per distinguere una cartella da una foglia.
      */
     private Map<String, Boolean> buildEntityFolderFlagMap(String tenantId) {
-        List<SinergiaEntity> entities = sinergiaEntityUseCase.findAllSinergiaEntityModel(tenantId);
+        List<EntityHierarchyInfo> entities = sinergiaEntityUseCase.findHierarchyEntityInfo(tenantId);
         if (entities == null) {
             return Map.of();
         }
         Map<String, Boolean> folderFlagByEntityName = new HashMap<>();
-        for (SinergiaEntity entity : entities) {
-            folderFlagByEntityName.put(entity.getEntityName(), entity.isSinergiaFolder());
+        for (EntityHierarchyInfo entity : entities) {
+            folderFlagByEntityName.put(entity.entityName(), entity.sinergiaFolder());
         }
         return folderFlagByEntityName;
     }

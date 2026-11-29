@@ -1,5 +1,6 @@
 <main class="fp-page">
   <h1 class="visually-hidden">{{ 'sinergia-client.folders.title' | translate }}</h1>
+  <p *ngIf="noFolderEntities" class="fp-empty-catalog" role="status">{{ 'sinergia-client.folders.no-entities' | translate }}</p>
 
   <div class="fp-layout">
     <aside class="fp-card fp-tree" [attr.aria-label]="'sinergia-client.folders.tree.aria' | translate">

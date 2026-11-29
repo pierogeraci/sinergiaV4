@@ -271,13 +271,10 @@
                   <div>
                     <span class="eu-card-kicker">{{editMode ? 'MODIFICA' : 'DETTAGLIO'}}</span>
                     <h2>{{item?.config?.labelMultilingual?.[language]}}</h2>
-                    <p *ngIf="!editMode && canEdit">Consultazione: premi «Modifica» per aggiornare i dati.</p>
+                    <p *ngIf="!editMode && canEdit">Consultazione: usa «Modifica» in alto per aggiornare i dati.</p>
                     <p *ngIf="!editMode && !canEdit && item.id !== 'create_new'">Non hai i permessi per modificare questo record.</p>
                     <p *ngIf="editMode">Le modifiche vengono salvate solo con «Salva modifiche».</p>
                   </div>
-                  <button type="button" class="eu-outline-button" *ngIf="!editMode && canEdit" (click)="beginEdit()">
-                    <mat-icon aria-hidden="true">edit</mat-icon> Modifica
-                  </button>
                 </div>
                 <div class="eu-detail-form" [class.is-reading]="!editMode">
                   <sinergia-item-details [itemData]="item.details" [sinergiaForm]="sinergiaForm"></sinergia-item-details>

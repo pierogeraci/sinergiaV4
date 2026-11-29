@@ -249,6 +249,71 @@ class ItemServiceImplRootsTest {
         }, 3));
     }
 
+    private static ItemServiceImpl plainService() {
+        return new ItemServiceImpl(null, new it.csa.sinergia.client_doc.utils.RequestScopedExecutor(3), 4);
+    }
+
+    @Test
+    void prefetchedPagesAreUsedWithoutReadingThemAgainAndEndRuleIsUnchanged() {
+        List<Integer> requested = java.util.Collections.synchronizedList(new java.util.ArrayList<>());
+        Map<Integer, ItemServiceImpl.PrefetchedPage> early = Map.of(
+                0, new ItemServiceImpl.PrefetchedPage(nodes("1"), null),
+                1, new ItemServiceImpl.PrefetchedPage(nodes(), null));
+        ItemServiceImpl.RootsRead read = ItemServiceImpl.readRoots(page -> {
+            requested.add(page);
+            return page == 2 ? nodes("2") : nodes();
+        }, 10, early);
+        assertEquals(List.of(2, 3, 4), requested);
+        assertEquals(nodes("1", "2"), read.nodes);
+        assertFalse(read.truncated);
+    }
+
+    @Test
+    void anErrorOnAnUnneededPrefetchedPageIsIgnoredButOnANeededOneIsRaised() {
+        ItemServiceImpl.PrefetchedPage broken = new ItemServiceImpl.PrefetchedPage(null, new IllegalStateException("core down"));
+        // pagine 0 e 1 vuote: la lettura finisce lì e la pagina 2 anticipata non serve
+        ItemServiceImpl.RootsRead read = ItemServiceImpl.readRoots(page -> {
+            throw new AssertionError("non deve leggere la pagina " + page);
+        }, 5, Map.of(
+                0, new ItemServiceImpl.PrefetchedPage(nodes(), null),
+                1, new ItemServiceImpl.PrefetchedPage(nodes(), null),
+                2, broken));
+        assertEquals(nodes(), read.nodes);
+        // pagina 1 necessaria e in errore
+        assertThrows(IllegalStateException.class, () -> ItemServiceImpl.readRoots(page -> nodes(), 5, Map.of(
+                0, new ItemServiceImpl.PrefetchedPage(nodes("1"), null), 1, broken)));
+    }
+
+    @Test
+    void prefetchingReturnsTheSameResultAsSequentialReadsForEveryKey() {
+        // chiave -> pagine; la chiave "c" ha un buco di una pagina e prosegue oltre l'anticipo
+        Map<String, Map<Integer, List<Object>>> data = Map.of(
+                "a", Map.of(),
+                "b", Map.of(0, nodes("b1", "b2")),
+                "c", Map.of(0, nodes("c1"), 2, nodes("c3"), 3, nodes("c4")));
+        ItemServiceImpl.KeyedPageReader<String> reader =
+                (key, page) -> data.get(key).getOrDefault(page, nodes());
+        List<String> keys = List.of("a", "b", "c");
+        for (int prefetch : new int[] {1, 2, 3, 4}) {
+            List<ItemServiceImpl.RootsRead> got = plainService().readAllPrefetched(keys, prefetch, reader, 4);
+            for (int i = 0; i < keys.size(); i++) {
+                String key = keys.get(i);
+                ItemServiceImpl.RootsRead expected = ItemServiceImpl.readRoots(page -> reader.read(key, page), 4);
+                assertEquals(expected.nodes, got.get(i).nodes, key + " prefetch " + prefetch);
+                assertEquals(expected.truncated, got.get(i).truncated, key + " prefetch " + prefetch);
+            }
+        }
+    }
+
+    @Test
+    void prefetchedReadFailsWhenANeededPageFails() {
+        assertThrows(IllegalStateException.class, () -> plainService().readAllPrefetched(List.of("a"), 2,
+                (key, page) -> {
+                    if (page == 1) throw new IllegalStateException("core down");
+                    return nodes("1");
+                }, 4));
+    }
+
     @Test
     void recognisesFolderNodesAndRejectsMalformedOnes() {
         assertTrue(ItemServiceImpl.isFolderNode(Map.of("id", "1", "sinergiaFolder", true)));

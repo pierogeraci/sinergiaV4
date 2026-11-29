@@ -1,4 +1,4 @@
-import {Injectable} from '@angular/core';
+import {inject, Injectable} from '@angular/core';
 import {HttpClient, HttpHeaders, HttpParams} from '@angular/common/http';
 
 // ext lib
@@ -6,6 +6,7 @@ import {Observable, throwError} from 'rxjs';
 import {catchError, map, shareReplay, tap} from 'rxjs/operators';
 
 // services
+import {SinergiaStoreService} from '../../../services/sinergia-store.service';
 import {SinergiaClientPathService} from './sinergia-client-path.service';
 import {SinergiaLocaleService} from '../../../services/sinergia-locale.service';
 import {SinergiaUtilitiesService} from '../../sinergia-common/services/sinergia-utilities.service';
@@ -362,13 +363,31 @@ export class SinergiaClientHttpService {
       );
   }
 
+  private _store = inject(SinergiaStoreService);
+  /** Ultime radici lette, legate al token dell'utente: un altro utente non le vede mai. */
+  private _rootsSnapshot: {token: string; response: IFolderRootsResponse} | null = null;
+
+  /**
+   * Ultime radici lette in questa sessione dallo stesso utente, da mostrare subito mentre si
+   * rileggono dal server; null se non ce ne sono o se sono state invalidate.
+   */
+  getCachedFolderRoots(): IFolderRootsResponse | null {
+    const token = this._store.getAuth('access_token') as string | undefined;
+    return token && this._rootsSnapshot?.token === token ? this._rootsSnapshot.response : null;
+  }
+
   /** Restituisce le radici di tutte le entità cartella visibili nel Client. */
   getHierarchyRootsAll(pageSize = 50): Observable<IFolderRootsResponse> {
+    const token = this._store.getAuth('access_token') as string | undefined;
     return this._http.get<IResultResponse>(this._zcPathSrv.getHierarchyRootsAll(), {
       params: {pageSize}
     }).pipe(
       map(response => response.data as IFolderRootsResponse),
-      catchError(err => throwError(() => err.error ?? err))
+      tap(response => this._rootsSnapshot = token ? {token, response} : null),
+      catchError(err => {
+        this._rootsSnapshot = null;
+        return throwError(() => err.error ?? err);
+      })
     );
   }
 
@@ -411,8 +430,11 @@ export class SinergiaClientHttpService {
   }
 
   /** Dimentica i figli già letti: da chiamare quando il contenuto delle cartelle può essere cambiato. */
-  invalidateFolderChildren(): void {
+  invalidateFolderChildren(keepRoots = false): void {
     this._folderChildren.clear();
+    if (!keepRoots) {
+      this._rootsSnapshot = null;
+    }
   }
 
   private dropFolderChildren(key: string, entry: unknown): void {

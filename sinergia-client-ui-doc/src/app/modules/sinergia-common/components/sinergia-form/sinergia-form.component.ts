@@ -19,7 +19,7 @@ import {IDataForm, IFilter, IGeneralBooleanType, IItemsPermissions, ILookupSearc
 import {
   DEFAULT_ENTITYS_FILTERS, LOOKUP_ADVANCED_SEARCH_PATH, LOOKUP_CREATE_NEW_PATH, SINERGIA_ITEM_REFERENCE_LIMIT_FILTER,
   ZW_ACTION_ASSET_COL_CONFIG, ZW_CHECKIN_ASSET_COL_CONFIG, ZW_UPDATE_ICON_ACTION_COL_CONFIG} from '../../../../config/config';
-import {ERROR_MESSAGE_CREATE_NEW_LOOKUP, GENERAL_ENTITY_FILTER, NAME_ENTITY_SEARCH_RESULT} from '../../../sinergia-client/config/config';
+import {GENERAL_ENTITY_FILTER, NAME_ENTITY_SEARCH_RESULT} from '../../../sinergia-client/config/config';
 import {AVAILABLE_VALUE_FORM_ERROR} from '../../config/config';
 
 // ext lib
@@ -589,14 +589,8 @@ export class SinergiaFormComponent implements OnInit, OnChanges, OnDestroy {
     switch (event.action.name) {
       case 'createItemLookup':
         // TODO ALEX: spostare (provare) gestione dello stato oin item-details
-        const currentState = this._zStoreSrv.getClientState('current');
-
-        // se activePath === 'lookup-create-new' visualizza snackbar con blocco
-        if (currentState?.activePath.includes(LOOKUP_CREATE_NEW_PATH))  {
-          this._zUtilitiesSrv.viewSnackBar('error', ERROR_MESSAGE_CREATE_NEW_LOOKUP);
-          return;
-        }
-
+        // Più livelli ammessi: lo stato di questo livello (incluso il suo parentItem) resta nella
+        // coda di navigazione e viene ripristinato al ritorno; il livello nuovo riceve il proprio.
         // buffer the state
         this._zStoreSrv.bufferCurrentState();
 

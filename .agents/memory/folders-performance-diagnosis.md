@@ -19,3 +19,5 @@ Verifiche successive (stessa giornata), utili per non ripetere strade inutili:
 - Le 14 configurazioni chieste dalla pagina servono solo al pulsante Nuova cartella e partono in parallelo all'albero: non sono sul percorso critico.
 - La selezione è già caricata a flussi indipendenti (figli, breadcrumb, item).
 - I figli costano circa 0,5 s in più delle radici per via della ricerca estesa a circa 110 collection.
+
+Esito dell'ottimizzazione (29/11/2026): indice sulle definizioni + proiezione + prime pagine in parallelo nel client-doc portano radici a ~1 s e selezione a ~1,4 s con risposte identiche. L'indice ora lo crea l'avvio dell'engine. In questo ambiente `ItemCountMongoTest` fa morire la JVM dei test senza esito (non provato); il client-doc non è un workflow: si riavvia con `start-client-doc.sh`.

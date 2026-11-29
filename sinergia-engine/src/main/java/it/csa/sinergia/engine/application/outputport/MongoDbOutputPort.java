@@ -92,4 +92,19 @@ public interface MongoDbOutputPort<T> {
      * navigazione della gerarchia a cartelle (sinergiaParentId, sinergiaAncestors).
      */
     void ensureAscendingIndex(String fieldName, String databaseName, String collectionName);
+
+    /**
+     * Crea (se assente) un indice ascendente composto, con nome esplicito. Idempotente.
+     * Se esiste già un indice con lo stesso nome ma chiavi diverse l'operazione fallisce.
+     */
+    void ensureCompoundAscendingIndex(List<String> fieldNames, String indexName, String databaseName,
+                                      String collectionName);
+
+    /**
+     * Legge solo i campi indicati dei documenti non cancellati logicamente ({@code endDate} nulla)
+     * che soddisfano i filtri di uguaglianza, ordinati per {@code sortDescField} decrescente
+     * (nessun ordine se nullo). Restituisce documenti grezzi, senza mapping al dominio.
+     */
+    List<org.bson.Document> findProjected(java.util.Map<String, Object> equalsFilters, List<String> fields,
+                                          String sortDescField, String databaseName, String collectionName);
 }

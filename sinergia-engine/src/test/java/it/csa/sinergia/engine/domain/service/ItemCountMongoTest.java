@@ -234,6 +234,9 @@ class ItemCountMongoTest {
         SinergiaEntity docEntity = entities.findByNameLastVersion(ENTITY, database);
         when(entities.findByNameLastVersion("Cartella", database)).thenReturn(folderEntity);
         when(entities.findAllSinergiaEntityModel(database)).thenReturn(List.of(docEntity, folderEntity));
+        when(entities.findHierarchyEntityInfo(database)).thenReturn(List.of(
+                new it.csa.sinergia.engine.domain.model.EntityHierarchyInfo(docEntity.getEntityName(), false, false),
+                new it.csa.sinergia.engine.domain.model.EntityHierarchyInfo("Cartella", true, false)));
         doReturn(List.of(new LinkedHashMap<>(Map.of("key", ENTITY)), new LinkedHashMap<>(Map.of("key", "Cartella"))))
                 .when(service).getAllCustomEntitiesForProfile(USER, database);
 
@@ -299,6 +302,9 @@ class ItemCountMongoTest {
         SinergiaEntity docEntity = entities.findByNameLastVersion(ENTITY, database);
         when(entities.findByNameLastVersion("Cartella", database)).thenReturn(folderEntity);
         when(entities.findAllSinergiaEntityModel(database)).thenReturn(List.of(docEntity, folderEntity));
+        when(entities.findHierarchyEntityInfo(database)).thenReturn(List.of(
+                new it.csa.sinergia.engine.domain.model.EntityHierarchyInfo(docEntity.getEntityName(), false, false),
+                new it.csa.sinergia.engine.domain.model.EntityHierarchyInfo("Cartella", true, false)));
 
         List<ObjectId> parents = List.of(new ObjectId(), new ObjectId(), new ObjectId(), new ObjectId());
         List<Document> folders = new ArrayList<>();
@@ -475,6 +481,9 @@ class ItemCountMongoTest {
         SinergiaEntity docEntity = entities.findByNameLastVersion(ENTITY, database);
         when(entities.findByNameLastVersion("Cartella", database)).thenReturn(folderEntity);
         when(entities.findAllSinergiaEntityModel(database)).thenReturn(List.of(docEntity, folderEntity));
+        when(entities.findHierarchyEntityInfo(database)).thenReturn(List.of(
+                new it.csa.sinergia.engine.domain.model.EntityHierarchyInfo(docEntity.getEntityName(), false, false),
+                new it.csa.sinergia.engine.domain.model.EntityHierarchyInfo("Cartella", true, false)));
         for (int[] shape : new int[][]{{50, 20}, {200, 50}}) {
             template.dropCollection(COLLECTION);
             template.dropCollection("Cartella" + INSTANCES);

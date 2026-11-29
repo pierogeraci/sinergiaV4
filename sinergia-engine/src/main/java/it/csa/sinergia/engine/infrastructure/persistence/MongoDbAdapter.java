@@ -91,6 +91,42 @@ public class MongoDbAdapter<T> implements MongoDbOutputPort<T> {
     }
 
     @Override
+    public void ensureCompoundAscendingIndex(List<String> fieldNames, String indexName, String databaseName,
+                                             String collectionName) {
+        if (fieldNames == null || fieldNames.isEmpty() || StringUtils.isEmpty(indexName)) {
+            throw new IllegalArgumentException("Index fields and name are required");
+        }
+        inDbVoid(databaseName, () -> {
+            org.springframework.data.mongodb.core.index.Index index =
+                    new org.springframework.data.mongodb.core.index.Index().named(indexName);
+            fieldNames.forEach(field -> index.on(field, Sort.Direction.ASC));
+            mongoTemplate.indexOps(collectionName).ensureIndex(index);
+        });
+    }
+
+    @Override
+    public List<Document> findProjected(Map<String, Object> equalsFilters, List<String> fields,
+                                        String sortDescField, String databaseName, String collectionName) {
+        if (StringUtils.isEmpty(databaseName)) {
+            throw new IllegalArgumentException(DATABASE_NAME_NULL_ERROR_CODE);
+        }
+        if (StringUtils.isEmpty(collectionName)) {
+            throw new IllegalArgumentException(COLLECTION_NAME_NULL_ERROR_CODE);
+        }
+        Query query = new Query(Criteria.where("endDate").is(null));
+        if (equalsFilters != null) {
+            equalsFilters.forEach((field, value) -> query.addCriteria(Criteria.where(field).is(value)));
+        }
+        if (fields != null) {
+            fields.forEach(field -> query.fields().include(field));
+        }
+        if (sortDescField != null) {
+            query.with(Sort.by(Sort.Direction.DESC, sortDescField));
+        }
+        return inDb(databaseName, () -> mongoTemplate.find(query, Document.class, collectionName));
+    }
+
+    @Override
     public T save(T entity, String databaseName, String collectionName) {
 
         if (StringUtils.isEmpty(databaseName)) {

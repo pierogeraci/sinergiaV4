@@ -76,6 +76,7 @@ async function initialize(client, tenant, definitions = []) {
   await data.collection('fs.files').createIndex({ filename: 1, uploadDate: 1 });
   await data.collection('fs.chunks').createIndex({ files_id: 1, n: 1 }, { unique: true });
   await data.collection('SinergiaEntityModel').createIndex({ entityName: 1, latestVersion: 1 });
+  await data.collection('SinergiaEntityModel').createIndex({ latestVersion: 1, endDate: 1 }, { name: 'latestVersion_endDate_idx' });
   await data.collection('Events').createIndex({ type: 1 });
   for (const definition of definitions) {
     await data.collection('SinergiaEntityModel').insertOne({

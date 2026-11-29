@@ -88,11 +88,12 @@ public class ItemServiceImpl implements ItemService {
         // legge il suo catalogo senza il filtro "no cartelle" applicato alle liste del Documentale.
         List<String> folderEntities = folderEntityNames(restTemplate.getForObject(
                 ConstantsUrl.Core.GET_ENTITIES, new HttpHeaders(), Object.class));
-        // Ogni entità si legge a pagine, in sequenza; le entità procedono in parallelo entro il
-        // limite configurato. Un errore su una pagina fallisce tutto: un elenco parziale
+        // Ogni entità si legge a pagine con la stessa regola di fine elenco di sempre; le prime
+        // pagine di tutte le entità si chiedono insieme (entro il limite di parallelismo) invece di
+        // una entità alla volta. Un errore su una pagina letta fallisce tutto: un elenco parziale
         // sembrerebbe completo.
-        List<RootsRead> reads = requestScopedExecutor.mapAll(folderEntities,
-                entityName -> readRoots(page -> getHierarchyRoots(entityName, page, pageSize), rootsMaxPages));
+        List<RootsRead> reads = readAllPrefetched(folderEntities, ROOTS_PREFETCH_PAGES,
+                (entityName, page) -> getHierarchyRoots(entityName, page, pageSize), rootsMaxPages);
         List<Object> perEntity = new ArrayList<>();
         List<String> truncatedEntities = new ArrayList<>();
         for (int i = 0; i < reads.size(); i++) {
@@ -135,10 +136,39 @@ public class ItemServiceImpl implements ItemService {
      * più largo non verrebbe trovata, limite accettato perché il core non espone un conteggio.
      */
     static RootsRead readRoots(RootsPageReader reader, int maxPages) {
+        return readRoots(reader, maxPages, Map.of());
+    }
+
+    /** Esito di una pagina letta in anticipo: valore oppure errore, sollevato solo se la pagina serve. */
+    static final class PrefetchedPage {
+        final Object value;
+        final RuntimeException error;
+
+        PrefetchedPage(Object value, RuntimeException error) {
+            this.value = value;
+            this.error = error;
+        }
+
+        Object get() {
+            if (error != null) {
+                throw error;
+            }
+            return value;
+        }
+    }
+
+    /**
+     * Come {@link #readRoots(RootsPageReader, int)}, ma usa le pagine già lette in {@code prefetched}
+     * (numero di pagina → esito) e chiede al lettore solo le altre. La regola di fine elenco non
+     * cambia: l'anticipo riduce solo l'attesa, e un errore su una pagina anticipata ma non
+     * necessaria non fa fallire la lettura.
+     */
+    static RootsRead readRoots(RootsPageReader reader, int maxPages, Map<Integer, PrefetchedPage> prefetched) {
         List<Object> nodes = new ArrayList<>();
         int emptyInARow = 0;
         for (int page = 0; page < maxPages; page++) {
-            Object response = reader.read(page);
+            PrefetchedPage early = prefetched.get(page);
+            Object response = early != null ? early.get() : reader.read(page);
             if (!(response instanceof List<?>)) {
                 throw new IllegalStateException("Invalid hierarchy roots response");
             }
@@ -483,7 +513,8 @@ public class ItemServiceImpl implements ItemService {
             throw new IllegalArgumentException("pageSize must be >= 1");
         }
         // Stessa lettura a pagine delle radici: il core filtra per ACE dopo la paginazione.
-        RootsRead read = readRoots(page -> getHierarchyChildren(parentId, page, pageSize), rootsMaxPages);
+        RootsRead read = readAllPrefetched(List.of(parentId), CHILDREN_PREFETCH_PAGES,
+                (id, page) -> getHierarchyChildren(id, page, pageSize), rootsMaxPages).get(0);
         if (read.truncated) {
             log.warn("Figli della cartella {} troncati al limite di {} pagine da {}", parentId, rootsMaxPages, pageSize);
         }
@@ -491,6 +522,50 @@ public class ItemServiceImpl implements ItemService {
         response.put("children", withFolderCounts(read.nodes));
         response.put("truncated", read.truncated);
         return response;
+    }
+
+    /** Pagine anticipate: radici di più entità (2), figli di una cartella (3). */
+    static final int ROOTS_PREFETCH_PAGES = 2;
+    static final int CHILDREN_PREFETCH_PAGES = 3;
+
+    /** Legge una pagina di un elenco identificato da {@code key}. */
+    interface KeyedPageReader<K> {
+        Object read(K key, int pageNumber);
+    }
+
+    /**
+     * Legge a pagine l'elenco di ogni chiave: prima le prime {@code prefetchPages} pagine di tutte le
+     * chiavi insieme, poi, per ogni chiave, la regola di fine elenco di {@link #readRoots}, che
+     * prosegue in sequenza solo se servono altre pagine. Risultati nello stesso ordine delle chiavi.
+     */
+    <K> List<RootsRead> readAllPrefetched(List<K> keys, int prefetchPages, KeyedPageReader<K> reader, int maxPages) {
+        int pages = Math.min(prefetchPages, maxPages);
+        List<int[]> slots = new ArrayList<>();
+        for (int k = 0; k < keys.size(); k++) {
+            for (int page = 0; page < pages; page++) {
+                slots.add(new int[] {k, page});
+            }
+        }
+        List<PrefetchedPage> early = requestScopedExecutor.mapAll(slots, slot -> {
+            try {
+                return new PrefetchedPage(reader.read(keys.get(slot[0]), slot[1]), null);
+            } catch (RuntimeException e) {
+                return new PrefetchedPage(null, e);
+            }
+        });
+        List<Map<Integer, PrefetchedPage>> perKey = new ArrayList<>();
+        for (int k = 0; k < keys.size(); k++) {
+            perKey.add(new HashMap<>());
+        }
+        for (int i = 0; i < slots.size(); i++) {
+            perKey.get(slots.get(i)[0]).put(slots.get(i)[1], early.get(i));
+        }
+        List<Integer> indexes = new ArrayList<>();
+        for (int k = 0; k < keys.size(); k++) {
+            indexes.add(k);
+        }
+        return requestScopedExecutor.mapAll(indexes, k ->
+                readRoots(page -> reader.read(keys.get(k), page), maxPages, perKey.get(k)));
     }
 
     /** Aggiunge i conteggi alle sole cartelle, lasciando invariati gli altri nodi e l'ordine. */

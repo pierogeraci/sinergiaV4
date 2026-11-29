@@ -346,6 +346,7 @@
   "sinergia-client.folders.info.path-loading": "Lettura del percorso…",
   "sinergia-client.folders.info.path-error": "Percorso non disponibile.",
   "sinergia-client.folders.acts.error": "Azioni di creazione non disponibili.",
+  "sinergia-client.folders.no-entities": "Nessuna entità cartella è visibile nel Client per il tuo profilo.",
   "sinergia-client.folders.retry": "Riprova",
   "sinergia-client.folders.acts.new-sub": "Nuova sottocartella",
   "sinergia-client.folders.acts.new-doc": "Nuovo documento",

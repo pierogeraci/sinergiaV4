@@ -727,11 +727,6 @@ export const WARNING_MESSAGE_DELETE_MULTI_ASSET = {
   en: 'It is not possible to perform the action on all selected assets.'
 };
 
-export const ERROR_MESSAGE_CREATE_NEW_LOOKUP = {
-  it: 'Operazione non consentita in questo contesto.',
-  en: 'Operation not allowed in this context.'
-};
-
 export const ADVANCED_SEARCH_LOOKUP = {
   name: 'searchLookup',
   labelMultilingual: {

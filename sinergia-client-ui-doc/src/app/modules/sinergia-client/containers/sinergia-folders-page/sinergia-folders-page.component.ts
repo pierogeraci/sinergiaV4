@@ -138,6 +138,8 @@ export class SinergiaFoldersPageComponent implements OnInit, AfterViewInit, OnDe
 
   /** Tipi di cartella creabili alla radice; vuoto finché le configurazioni non sono lette. */
   createOptions: IFolderCreateOption[] = [];
+  /** Vero quando il catalogo non contiene nessuna entità cartella visibile nel Client. */
+  noFolderEntities = false;
   createMenuOpen = false;
 
   /** Tipi creabili nella cartella selezionata; null finché non sono letti o dopo un errore. */
@@ -177,7 +179,8 @@ export class SinergiaFoldersPageComponent implements OnInit, AfterViewInit, OnDe
 
   ngOnInit(): void {
     // all'ingresso nella pagina si riparte da dati freschi: creazioni e modifiche fatte altrove
-    this._zClientHttpSrv.invalidateFolderChildren();
+    // le radici già lette restano: l'albero le mostra subito e le rilegge in background
+    this._zClientHttpSrv.invalidateFolderChildren(true);
     this.loadCreateOptions();
     // switchMap: le opzioni di una cartella non più selezionata vengono scartate
     this.childOptions$
@@ -333,6 +336,7 @@ export class SinergiaFoldersPageComponent implements OnInit, AfterViewInit, OnDe
    */
   private loadCreateOptions(): void {
     this._zClientHttpSrv.getHierarchyRootEntities().pipe(
+      tap(catalog => this.noFolderEntities = !(catalog || []).some(entity => !!entity?.key)),
       catchError(() => of([] as IEntity[])),
       switchMap(catalog => {
         const entities = (catalog || []).filter(entity => !!entity?.key);

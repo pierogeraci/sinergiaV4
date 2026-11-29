@@ -1,4 +1,4 @@
-<div class="container-fluid m-0 p-0">
+<div class="container-fluid m-0 p-0 sinergia-lookup-list">
   <!--mat Header-->
   <mat-toolbar class="w-100 border-bottom zs-bg-white d-flex justify-content-between">
     <div class="h-100">
@@ -39,7 +39,7 @@
             <div class="sinergia-details__header--trd-line-left sinergia-text__truncate-long d-flex align-items-center">
 
               <!--  search filter -->
-              <div class="w-100 sinergia-container__filter-table d-flex align-items-center float-end zs-bg-white rounded">
+              <div class="w-100 sinergia-container__filter-table sinergia-lookup-list__search d-flex align-items-center float-end zs-bg-white rounded">
                 <mat-icon class="zs-text-color--carbongray mx-1 sinergia-cursor--pointer" (click)="applyFilter()">search</mat-icon>
                 <!-- Input for the filter -->
                 <input type="text" class="sinergia-details__filter-input zs-width--567"
@@ -115,7 +115,7 @@
             <div (scroll)="onTableScroll($event)" class="w-100 sinergia__height-table-list zs-scrollbar">
 
               <table role=table #lookupTable mat-table matSort *ngIf="!!tableConfig"
-                     class="w-100 mat-table mat-elevation-z0"
+                     class="w-100 mat-table mat-elevation-z0 sinergia-list-table"
                      [dataSource]="advancedViewItemsList"
                      [matSortStart]="'desc'"
                      [matSortActive]="listParams.sortActive"
@@ -203,7 +203,7 @@
               <!-- Mat-Table -->
 
               <!-- Empty list -->
-              <div class="text-center pt-3" *ngIf="advancedViewItemsList.data.length === 0 && !isLoading">
+              <div class="text-center pt-3 sinergia-lookup-list__empty" *ngIf="advancedViewItemsList.data.length === 0 && !isLoading">
                 <span>{{'sinergia-client.w-to-do-list.label-no-element' | translate}}</span>
               </div>
 

@@ -160,6 +160,9 @@ export class SinergiaClientComponent implements OnInit, OnDestroy {
     // set configuration for view spinner full page
     this._zCheckViewSpinner.setViewSpinnerFullPage$(true);
 
+    // la voce Cartelle compare solo se esiste almeno un'entità cartella visibile nel Client
+    this.loadFoldersAvailability();
+
     // load profile info
     this.getUsedProfile();
 
@@ -783,6 +786,17 @@ export class SinergiaClientComponent implements OnInit, OnDestroy {
   doGotoSearch(): void {
     this._zStoreSrv.bufferCurrentState();
     this._sinergiaSrv.executeNavigate(SEARCH_PAGE_PATH);
+  }
+
+  /** Vero se il profilo ha almeno un'entità cartella pubblicata, nel catalogo e accessibile. */
+  foldersAvailable = false;
+
+  /** Una lettura fallita nasconde la voce: meglio nessun menu di uno non verificato. */
+  private loadFoldersAvailability(): void {
+    this._zClientHttpSrv.getHierarchyRootEntities().subscribe({
+      next: entities => this.foldersAvailable = (entities || []).some(entity => !!entity?.key),
+      error: () => this.foldersAvailable = false
+    });
   }
 
   /** Apre la nuova pagina Cartelle. */

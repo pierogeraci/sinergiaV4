@@ -1,3 +1,7 @@
+@use '../../styles/list-table-theme' as listTable;
+
+@include listTable.apply;
+
 .sinergia-container__router-outler {
   height: 100% !important;
   min-height: 240px;
@@ -28,3 +32,74 @@
   text-transform: inherit;
 }
 
+
+// Stesso aspetto delle liste della Home: barra strumenti bianca, ricerca con bordo sottile,
+// azione di riga compatta.
+.sinergia-lookup-list {
+  .sinergia-details__header {
+    background: #fff !important;
+    border-bottom: 0 !important;
+    padding: 10px 14px 8px !important;
+  }
+
+  .sinergia-details__header-line {
+    gap: 8px;
+    align-items: center;
+  }
+
+  .sinergia-lookup-list__search {
+    min-height: 34px;
+    padding: 0 8px;
+    border: 1px solid #d7dde5;
+    border-radius: 5px !important;
+    background: #fff;
+    color: #667085;
+    box-sizing: border-box;
+
+    .mat-icon {
+      width: 18px;
+      height: 18px;
+      font-size: 18px;
+    }
+
+    input {
+      width: 100%;
+      min-width: 0;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: #344054;
+      font-size: 13px;
+    }
+
+    &:focus-within {
+      border-color: #005aa9;
+      box-shadow: 0 0 0 2px rgba(0, 90, 169, .12);
+    }
+  }
+
+  .sinergia-container--button-select {
+    margin-left: 0 !important;
+
+    button {
+      min-height: 30px;
+      padding: 0 12px;
+      border-radius: 5px;
+      font-size: 12px;
+    }
+  }
+
+  .sinergia-table__checkbox--height {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  &__empty {
+    font-size: 13px;
+    color: #667085;
+  }
+}

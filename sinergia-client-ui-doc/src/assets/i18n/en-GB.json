@@ -346,6 +346,7 @@
   "sinergia-client.folders.info.path-loading": "Reading the path…",
   "sinergia-client.folders.info.path-error": "Path not available.",
   "sinergia-client.folders.acts.error": "Creation actions not available.",
+  "sinergia-client.folders.no-entities": "No folder entity is visible in the Client for your profile.",
   "sinergia-client.folders.retry": "Retry",
   "sinergia-client.folders.acts.new-sub": "New subfolder",
   "sinergia-client.folders.acts.new-doc": "New document",

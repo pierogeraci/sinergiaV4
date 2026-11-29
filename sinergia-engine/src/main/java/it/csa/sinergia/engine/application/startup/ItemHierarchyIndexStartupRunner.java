@@ -37,6 +37,9 @@ public class ItemHierarchyIndexStartupRunner {
     private static final int MAX_RETRY = 10;
     private static final long RETRY_DELAY_MS = 6_000L;
 
+    static final String ENTITY_MODEL_COLLECTION = "SinergiaEntityModel";
+    static final String ENTITY_MODEL_INDEX_NAME = "latestVersion_endDate_idx";
+
     private final SinergiaEntityUseCase sinergiaEntityUseCase;
     private final MongoDbOutputPort<ItemDocument> mongoDbOutputPort;
 
@@ -52,6 +55,8 @@ public class ItemHierarchyIndexStartupRunner {
 
     private void ensureIndexesOnAllEntities() {
         log.info("ItemHierarchyIndexStartupRunner: avvio creazione indici gerarchia a cartelle (tenant={}).", tenantId);
+
+        ensureEntityModelIndex();
 
         List<SinergiaEntity> entities = loadEntitiesWithRetry();
         if (entities.isEmpty()) {
@@ -79,6 +84,21 @@ public class ItemHierarchyIndexStartupRunner {
 
         log.info("ItemHierarchyIndexStartupRunner: completato. Collection indicizzate={}, Fallimenti={}.",
                 successCount, failCount);
+    }
+
+    /**
+     * Indice sulle definizioni correnti delle entità: ogni navigazione le legge filtrando per
+     * ultima versione e data di fine, e senza indice la collection (con tutte le versioni
+     * storiche) viene scandita per intero a ogni chiamata.
+     */
+    private void ensureEntityModelIndex() {
+        try {
+            mongoDbOutputPort.ensureCompoundAscendingIndex(List.of("latestVersion", "endDate"),
+                    ENTITY_MODEL_INDEX_NAME, tenantId, ENTITY_MODEL_COLLECTION);
+        } catch (Exception e) {
+            log.warn("ItemHierarchyIndexStartupRunner: creazione indice '{}' su '{}' fallita: {}.",
+                    ENTITY_MODEL_INDEX_NAME, ENTITY_MODEL_COLLECTION, e.getMessage());
+        }
     }
 
     private List<SinergiaEntity> loadEntitiesWithRetry() {

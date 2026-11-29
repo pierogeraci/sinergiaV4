@@ -389,3 +389,17 @@ Registrare comando, ambiente, prerequisiti, esito e limiti.
 Una verifica statica non si presenta come test live; una prova
 precedente non si presenta come rieseguita. Collaudo applicativo
 e deployment sono attività separate da questa documentazione.
+
+## Misura pagina Cartelle (29/11/2026, dati Rocky importati)
+
+Ambiente: Replit, client-doc → core → entity → engine, utente E2E, 16 radici e 60 nodi visitati.
+
+| Chiamata | Prima | Dopo |
+|---|---|---|
+| Elenco radici (`rootsAll`) | 8,8–9,2 s | circa 1,0 s |
+| Figli con conteggi | 5 s | circa 1,15 s |
+| Selezione cartella (4 chiamate parallele) | 5,6 s | circa 1,4 s |
+
+Interventi: indice `latestVersion_endDate_idx` sulle definizioni (creato all'avvio dell'engine e in `init-sinergia-engine.js`), lettura delle definizioni con proiezione su nome e flag, prime pagine di radici e figli richieste in parallelo nel client-doc (stessa regola di fine elenco).
+
+Equivalenza: le risposte di `rootsAll`, `childrenWithCounts` e `breadcrumb` per 60 cartelle sono identiche byte per byte prima e dopo. Test unitari client-doc: 37 su 37 superati. `ItemCountMongoTest` compila ma non è stato eseguito: la JVM dei test termina senza esito in questo ambiente.

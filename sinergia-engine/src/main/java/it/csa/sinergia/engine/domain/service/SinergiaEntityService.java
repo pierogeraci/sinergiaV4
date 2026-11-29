@@ -712,6 +712,25 @@ public class SinergiaEntityService implements SinergiaEntityUseCase{
                 .map(sinergiaEntityDocumentMapper::outputObj2DomainObj).toList();
     }
 
+    @Override
+    public List<EntityHierarchyInfo> findHierarchyEntityInfo(String tenantId) {
+        // Stessa selezione di findAllSinergiaEntityModel (ultima versione, non cancellata, ordine
+        // per creazione decrescente), ma con proiezione: ogni chiamata di navigazione la esegue.
+        List<org.bson.Document> documents = mongoDbOutputPort.findProjected(
+                Map.of("latestVersion", true),
+                List.of("entityName", "sinergiaFolder", "systemEntity", "cancellationDate"),
+                "creationDate", tenantId, COLLECTION_NAME);
+        if (documents == null) {
+            return Collections.emptyList();
+        }
+        return documents.stream()
+                .filter(document -> document.get("cancellationDate") == null)
+                .map(document -> new EntityHierarchyInfo(document.getString("entityName"),
+                        Boolean.TRUE.equals(document.getBoolean("sinergiaFolder")),
+                        Boolean.TRUE.equals(document.getBoolean("systemEntity"))))
+                .toList();
+    }
+
     /**
      * Esegue una ricerca paginata/filtrata delle SinergiaEntity secondo i criteri forniti.
      * @param criteria criteri di filtro e paginazione

@@ -50,4 +50,42 @@ describe('SinergiaClientHttpService folder children cache', () => {
     service.getHierarchyChildrenWithCounts('b').subscribe();
     expect(get).toHaveBeenCalledTimes(2);
   });
+
+  describe('roots snapshot', () => {
+    let token: string | undefined;
+
+    beforeEach(() => {
+      token = 't1';
+      (service as any)._store = {getAuth: () => token};
+      (service as any)._zcPathSrv.getHierarchyRootsAll = () => '/roots';
+      (service as any)._rootsSnapshot = null;
+    });
+
+    it('serves the last roots only to the same user', () => {
+      get.and.returnValue(of({data: {roots: [{id: '1'}], truncated: false}}));
+      expect(service.getCachedFolderRoots()).toBeNull();
+      service.getHierarchyRootsAll().subscribe();
+      expect(service.getCachedFolderRoots()?.roots.length).toBe(1);
+      token = 't2';
+      expect(service.getCachedFolderRoots()).toBeNull();
+      token = undefined;
+      expect(service.getCachedFolderRoots()).toBeNull();
+    });
+
+    it('is dropped by mutations but kept when the page is entered', () => {
+      get.and.returnValue(of({data: {roots: [], truncated: false}}));
+      service.getHierarchyRootsAll().subscribe();
+      service.invalidateFolderChildren(true);
+      expect(service.getCachedFolderRoots()).not.toBeNull();
+      service.invalidateFolderChildren();
+      expect(service.getCachedFolderRoots()).toBeNull();
+    });
+
+    it('is dropped when a read fails', () => {
+      get.and.returnValues(of({data: {roots: [], truncated: false}}), throwError(() => ({status: 500})));
+      service.getHierarchyRootsAll().subscribe();
+      service.getHierarchyRootsAll().subscribe({error: () => undefined});
+      expect(service.getCachedFolderRoots()).toBeNull();
+    });
+  });
 });
