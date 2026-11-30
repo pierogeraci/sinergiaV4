@@ -15,10 +15,14 @@ describe('SinergiaFoldersTreeComponent refresh', () => {
   let tree: SinergiaFoldersTreeComponent;
   let rootsResponse: IFolderRootsResponse;
   let children: Record<string, IFolderChildrenResponse>;
+  let entities: any[];
+  let language: string;
 
   beforeEach(() => {
     rootsResponse = roots(node('a'), node('b'));
     children = {a: {children: [node('a1')], truncated: false}, a1: {children: [], truncated: false}};
+    entities = [];
+    language = 'it';
     http = jasmine.createSpyObj('SinergiaClientHttpService',
       ['getCachedFolderRoots', 'getHierarchyRootsAll', 'getHierarchyChildrenWithCounts']);
     http.getCachedFolderRoots.and.returnValue(null);
@@ -26,10 +30,27 @@ describe('SinergiaFoldersTreeComponent refresh', () => {
     http.getHierarchyChildrenWithCounts.and.callFake((id: string) => of(children[id]));
     tree = new SinergiaFoldersTreeComponent(
       http,
-      {getClientInitConfig: () => []} as any,
-      {getCurrentLanguage: () => 'it'} as any,
+      {getClientInitConfig: () => entities} as any,
+      {getCurrentLanguage: () => language} as any,
       {nativeElement: document.createElement('div')} as any
     );
+  });
+
+  it('mostra l’etichetta plurale dell’entità nella lingua attiva', async () => {
+    entities = [{
+      key: 'communication2',
+      labelMultilingual: {it: 'Comunicazione', en: 'Communication'},
+      subtitleMultilingual: {it: 'Comunicazioni', en: 'Communications'}
+    }];
+    rootsResponse = roots(node('c1', 'communication2'));
+    tree.loadRoots();
+    await flush();
+    expect(tree.groups[0].label).toBe('Comunicazioni');
+
+    language = 'en';
+    tree.loadRoots();
+    await flush();
+    expect(tree.groups[0].label).toBe('Communications');
   });
 
   it('mostra una nuova entità cartella e una nuova sottocartella senza richiudere quelle aperte', async () => {

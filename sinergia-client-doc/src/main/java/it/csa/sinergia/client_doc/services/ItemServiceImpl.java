@@ -383,6 +383,7 @@ public class ItemServiceImpl implements ItemService {
             Map<String, Object> out = new LinkedHashMap<>();
             out.put("key", name);
             out.put("labelMultilingual", entry == null ? null : entry.get("labelMultilingual"));
+            out.put("subtitleMultilingual", entry == null ? null : entry.get("subtitleMultilingual"));
             entries.add(out);
         });
         return entries;

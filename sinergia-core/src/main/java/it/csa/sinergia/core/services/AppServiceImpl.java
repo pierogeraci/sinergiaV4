@@ -109,6 +109,7 @@ public class AppServiceImpl implements AppService {
                 if (key.equals(entityJcr.get("key"))) {
                     Object label = entityJcr.get("labelMultilingual");
                     entityApp.put("labelMultilingual", label);
+                    entityApp.put("subtitleMultilingual", entityJcr.get("subtitleMultilingual"));
                     break;
                 }
             }
@@ -143,6 +144,7 @@ public class AppServiceImpl implements AppService {
                     if (key.equals(entityVisible.get("key"))) {
                         Object label = entityVisible.get("labelMultilingual");
                         entityApp.put("labelMultilingual", label);
+                        entityApp.put("subtitleMultilingual", entityVisible.get("subtitleMultilingual"));
                         // Il Client instrada il tab verso la vista gerarchica a cartelle in base a
                         // questo flag: senza il riporto qui, le app diverse da quella di default
                         // (che riusano entityListVisible così com'è) perderebbero l'informazione.

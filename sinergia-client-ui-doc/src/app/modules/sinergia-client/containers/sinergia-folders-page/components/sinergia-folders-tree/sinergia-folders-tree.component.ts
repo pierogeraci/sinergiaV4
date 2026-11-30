@@ -536,9 +536,14 @@ export class SinergiaFoldersTreeComponent implements OnInit, OnDestroy {
   /** Etichetta del catalogo Client per l'entità, con il nome tecnico come ultima scelta. */
   private entityLabel(entityName: string): string {
     const entities = (this._zStoreSrv.getClientInitConfig('entities') || []) as IEntity[];
-    const labels = entities.find(entity => entity.key === entityName)?.labelMultilingual;
+    const entity = entities.find(candidate => candidate.key === entityName);
+    const pluralLabels = entity?.subtitleMultilingual;
+    const singularLabels = entity?.labelMultilingual;
     const language = this._zLocaleSrv.getCurrentLanguage();
-    return (language === 'en' ? labels?.en : labels?.it) || labels?.it || labels?.en || entityName;
+    const localePlural = language === 'en' ? pluralLabels?.en : pluralLabels?.it;
+    const localeSingular = language === 'en' ? singularLabels?.en : singularLabels?.it;
+    return localePlural || pluralLabels?.it || pluralLabels?.en
+      || localeSingular || singularLabels?.it || singularLabels?.en || entityName;
   }
 
   /**

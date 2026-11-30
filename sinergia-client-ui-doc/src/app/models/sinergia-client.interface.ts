@@ -750,6 +750,8 @@ export interface IOption {
 export interface IEntity {
   key: string;                      // entityName
   labelMultilingual: IMultilingual; // label
+  /** Etichetta plurale configurata per l'entità, usata nei gruppi che contengono più record. */
+  subtitleMultilingual?: IMultilingual;
   owner?: boolean;                  // if saved by current profile
   external?: boolean;               // if not included into selected app
   path?: string;                    // path to entity
