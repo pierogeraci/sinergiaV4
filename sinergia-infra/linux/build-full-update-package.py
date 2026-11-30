@@ -48,7 +48,8 @@ def main():
     package = args.output / NAME
     shutil.copytree(source, package)
     (package / "SHA256SUMS").unlink()
-    for name in ("update-with-schema.py", "mongo-transfer.cjs"):
+    for name in ("update-with-schema.py", "mongo-transfer.cjs",
+                 "check-policy-history.py", "check-policy-history.cjs"):
         shutil.copy2(HERE / name, package / "bin" / name)
     (package / "bin/update-with-schema.py").chmod(0o755)
     shutil.copy2(HERE / "kie-persistence.py", package / "bin/kie-persistence.py")
@@ -117,6 +118,10 @@ def main():
     shutil.copy2(GUIDE, package / "docs" / GUIDE.name)
     (package / "docs" / (GUIDE.stem + ".html")).write_text(
         html(GUIDE.read_text(), "Aggiornamento Sinergia su Rocky: build, schema e persistenza KIE"))
+    policy_guide = ROOT / "sinergia-wiki/diagnostica-cartelle-rocky.md"
+    shutil.copy2(policy_guide, package / "docs" / policy_guide.name)
+    shutil.copy2(policy_guide.with_suffix(".html"),
+                 package / "docs" / policy_guide.with_suffix(".html").name)
     manifest = json.loads((package / "update.json").read_text())
     manifest["preserved"] = [p for p in manifest["preserved"] if p != "database data and schema"]
     manifest["preserved"].append("database data (verified before and after the schema correction)")
