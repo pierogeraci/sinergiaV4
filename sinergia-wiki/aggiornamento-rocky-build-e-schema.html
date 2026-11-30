@@ -94,6 +94,7 @@ tr,img{break-inside:avoid}.table-wrap{overflow:visible}.table-wrap table{min-wid
 <li><a href="manuale-servizi-rest.html">Manuale dei servizi REST Sinergia</a></li>
 <li><a href="manuale-sinergiadk.html">Manuale completo di SinergiaSDK</a></li>
 <li><a href="manuale-workflow-sinergia.html">Creare e utilizzare un workflow</a></li>
+<li><a href="metadati-documento-vs-conservazione.html">Metadati: entità documento e servizio di conservazione (pushDocument)</a></li>
 <li><a href="modello-entita.html">Modello delle entità</a></li>
 <li><a href="modello-runtime.html">Istanze, gerarchie e versioni</a></li>
 <li><a href="persistenza-kie.html">Persistenza delle istanze KIE (Replit)</a></li>
@@ -118,6 +119,7 @@ tr,img{break-inside:avoid}.table-wrap{overflow:visible}.table-wrap table{min-wid
 <p class="format">Stesso contenuto della <a href="aggiornamento-rocky-build-e-schema.md">versione Markdown</a>.
 HTML generato: aggiornare il Markdown e rigenerare entrambi i formati prima di pubblicare.</p>
 <details class="toc"><summary>In questa pagina</summary><ul><li><a href="#correzioni-di-schema-incluse">Correzioni di schema incluse</a></li>
+<li><a href="#servizi-client-originale-non-avviati">Servizi Client originale non avviati</a></li>
 <li><a href="#1-preparare-lo-zip-su-replit">1. Preparare lo ZIP (su Replit)</a></li>
 <li><a href="#2-prima-di-iniziare-sul-server">2. Prima di iniziare (sul server)</a></li>
 <li><a href="#3-controlli-senza-modifiche">3. Controlli senza modifiche</a></li>
@@ -200,6 +202,14 @@ presente sul server.</p>
 viene applicata, con 50 viene saltata. Con qualunque altro valore, o se la
 colonna manca, la procedura si rifiuta di proseguire.</p>
 <p>Le collection MongoDB non richiedono correzioni.</p>
+<h2 id="servizi-client-originale-non-avviati">Servizi Client originale non avviati</h2>
+<p><code>sinergia-client</code> e <code>sinergia-client-ui</code> (unità <code>client-ui</code>) non vengono mai
+avviati. L'aggiornamento ne sostituisce i file, li ferma e crea per ciascuno un
+drop-in systemd (<code>10-non-avviare.conf</code>) con una condizione di avvio non
+soddisfatta: restano fermi anche con <code>--start-all</code>, con il target dell'istanza
+e dopo il riavvio del server. Per riabilitarli creare
+<code>/etc/sinergia/NOME/ABILITA-&lt;servizio&gt;</code> e avviare l'unità. Il Documentale non è
+interessato.</p>
 <h2 id="1-preparare-lo-zip-su-replit">1. Preparare lo ZIP (su Replit)</h2>
 <p><strong>Comando unico.</strong> Ricompila <code>sinergia-utils</code>, i nove servizi (Java 11, engine con Java 24),
 il KJAR, Admin UI e Client UI, poi genera lo ZIP e il file <code>.sha256</code>:</p>

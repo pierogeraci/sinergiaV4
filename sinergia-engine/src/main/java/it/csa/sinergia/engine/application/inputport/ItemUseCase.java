@@ -7,6 +7,7 @@ import it.csa.sinergia.engine.infrastructure.rest.data.request.admin.ItemDTO;
 import it.csa.sinergia.engine.infrastructure.rest.data.request.search.SearchCriteriaDTO;
 import it.csa.sinergia.engine.infrastructure.rest.data.response.wsimpl.BreadcrumbEntryDTO;
 import it.csa.sinergia.engine.infrastructure.rest.data.response.wsimpl.HierarchyNodeDTO;
+import it.csa.sinergia.engine.infrastructure.rest.data.response.wsimpl.HierarchyPageDTO;
 import it.csa.sinergia.engine.infrastructure.rest.data.response.wsimpl.InfoDTO;
 import it.csa.sinergia.engine.infrastructure.rest.data.response.wsimpl.RelatedItem;
 import org.bson.types.ObjectId;
@@ -93,6 +94,21 @@ public interface ItemUseCase {
      */
     List<HierarchyNodeDTO> getRoots(String entityName, String tenantId, Map<String, Object> currentUserInfo,
             int pageNumber, int pageSize) throws CloneNotSupportedException;
+
+    /**
+     * Come {@link #getChildren}, con l'indicazione esplicita di altre pagine ({@code hasMore},
+     * calcolata prima del post-filtro ACE): il chiamante non deve più dedurre la fine elenco da
+     * pagine vuote.
+     */
+    HierarchyPageDTO getChildrenPage(String parentId, String tenantId, Map<String, Object> currentUserInfo,
+            int pageNumber, int pageSize) throws CloneNotSupportedException;
+
+    /**
+     * Stessa pagina di {@link #getRoots} per più entità cartella in una sola richiesta, ognuna con
+     * la propria indicazione di altre pagine. Chiave = nome entità, nell'ordine ricevuto.
+     */
+    Map<String, HierarchyPageDTO> getRootsPages(List<String> entityNames, String tenantId,
+            Map<String, Object> currentUserInfo, int pageNumber, int pageSize) throws CloneNotSupportedException;
 
     /**
      * Sottoalbero completo radicato in {@code nodeId} (Fase 3, esclude {@code nodeId} stesso):

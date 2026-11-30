@@ -94,6 +94,7 @@ tr,img{break-inside:avoid}.table-wrap{overflow:visible}.table-wrap table{min-wid
 <li><a href="manuale-servizi-rest.html">Manuale dei servizi REST Sinergia</a></li>
 <li><a href="manuale-sinergiadk.html">Manuale completo di SinergiaSDK</a></li>
 <li><a href="manuale-workflow-sinergia.html">Creare e utilizzare un workflow</a></li>
+<li><a href="metadati-documento-vs-conservazione.html">Metadati: entità documento e servizio di conservazione (pushDocument)</a></li>
 <li><a href="modello-entita.html">Modello delle entità</a></li>
 <li><a href="modello-runtime.html">Istanze, gerarchie e versioni</a></li>
 <li><a href="persistenza-kie.html">Persistenza delle istanze KIE (Replit)</a></li>
@@ -133,7 +134,9 @@ HTML generato: aggiornare il Markdown e rigenerare entrambi i formati prima di p
 <li><a href="#error-handling">Error handling</a></li>
 <li><a href="#strategia-di-test">Strategia di test</a></li>
 <li><a href="#ambiti-minimi">Ambiti minimi</a></li>
-<li><a href="#criterio-di-consegna">Criterio di consegna</a></li></ul></details>
+<li><a href="#criterio-di-consegna">Criterio di consegna</a></li>
+<li><a href="#misura-pagina-cartelle-29112026-dati-rocky-importati">Misura pagina Cartelle (29/11/2026, dati Rocky importati)</a></li>
+<li><a href="#seconda-fase-30112026">Seconda fase (30/11/2026)</a></li></ul></details>
 <article><h1 id="sviluppo-e-test">Sviluppo e test</h1>
 <p><a href="index.html">Indice</a> · <a href="persistenza.html">Persistenza</a> · <a href="manuale-regole.html">Regole</a></p>
 <h2 id="conteggi-esatti-della-ricerca-correttezza-e-prestazioni">Conteggi esatti della ricerca: correttezza e prestazioni</h2>
@@ -622,7 +625,98 @@ Conservare i casi negativi nelle rinomine e nel refactoring.</p>
 <p>Registrare comando, ambiente, prerequisiti, esito e limiti.
 Una verifica statica non si presenta come test live; una prova
 precedente non si presenta come rieseguita. Collaudo applicativo
-e deployment sono attività separate da questa documentazione.</p></article>
+e deployment sono attività separate da questa documentazione.</p>
+<h2 id="misura-pagina-cartelle-29112026-dati-rocky-importati">Misura pagina Cartelle (29/11/2026, dati Rocky importati)</h2>
+<p>Ambiente: Replit, client-doc → core → entity → engine, utente E2E, 16 radici e 60 nodi visitati.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Chiamata</th>
+<th>Prima</th>
+<th>Dopo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Elenco radici (<code>rootsAll</code>)</td>
+<td>8,8–9,2 s</td>
+<td>circa 1,0 s</td>
+</tr>
+<tr>
+<td>Figli con conteggi</td>
+<td>5 s</td>
+<td>circa 1,15 s</td>
+</tr>
+<tr>
+<td>Selezione cartella (4 chiamate parallele)</td>
+<td>5,6 s</td>
+<td>circa 1,4 s</td>
+</tr>
+</tbody>
+</table></div>
+<p>Interventi: indice <code>latestVersion_endDate_idx</code> sulle definizioni (creato all'avvio dell'engine e in <code>init-sinergia-engine.js</code>), lettura delle definizioni con proiezione su nome e flag, prime pagine di radici e figli richieste in parallelo nel client-doc (stessa regola di fine elenco).</p>
+<p>Equivalenza: le risposte di <code>rootsAll</code>, <code>childrenWithCounts</code> e <code>breadcrumb</code> per 60 cartelle sono identiche byte per byte prima e dopo. Test unitari client-doc: 37 su 37 superati. <code>ItemCountMongoTest</code> compila ma non è stato eseguito: la JVM dei test termina senza esito in questo ambiente.</p>
+<h3 id="seconda-fase-30112026">Seconda fase (30/11/2026)</h3>
+<p>Misura con <code>python3 scripts/measure-folders.py --out DOPO.json --compare PRIMA.json</code>
+(credenziali E2E da variabili d'ambiente), confronto con le risposte salvate dopo la
+prima fase: <strong>0 differenze</strong> su radici, figli con conteggi, breadcrumb e opzioni di
+creazione delle 5 cartelle più popolate, ripetuto 5 volte.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Chiamata</th>
+<th>Dopo la prima fase</th>
+<th>Dopo la seconda</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Elenco radici (<code>rootsAll</code>)</td>
+<td>1,17 s</td>
+<td>1,02–1,12 s (2,3 s alla prima chiamata dopo il riavvio dell'engine)</td>
+</tr>
+<tr>
+<td>Figli della cartella più popolata</td>
+<td>1,18 s</td>
+<td>0,9–1,0 s</td>
+</tr>
+<tr>
+<td>Altri figli, breadcrumb, opzioni di creazione</td>
+<td>0,2–0,6 s</td>
+<td>0,04–0,35 s</td>
+</tr>
+</tbody>
+</table></div>
+<p>Interventi:</p>
+<ul>
+<li><strong>Engine.</strong> Mappa cartella/non cartella delle entità in cache per tenant. La cache è
+  scartata a ogni scrittura sulla collection delle definizioni che passa dall'engine
+  (entità aggiunta, salvata, sincronizzata, cambiata di stato o cancellata dall'Admin),
+  anche a fine transazione; le scritture esterne all'engine (script di import, altre
+  istanze) sono coperte da una scadenza di 10 s. Le ricerche dei figli interrogano solo
+  le collection che contengono almeno un figlio, ricadendo su tutte se la verifica
+  fallisce. Le pagine di radici e figli indicano se esistono altre pagine (<code>hasMore</code>),
+  attraverso engine → entity → core.</li>
+<li><strong>Client-doc.</strong> Le radici di tutte le entità sono lette a blocchi in parallelo e ogni
+  entità si ferma quando il core segnala la fine dell'elenco: niente più pagine vuote.</li>
+<li><strong>Interfaccia.</strong> Configurazioni delle entità dell'albero in una sola richiesta. Al
+  ritorno sulla pagina l'albero appare subito dalle radici già lette e si rilegge in
+  background; i figli si rileggono sempre. Dopo crea, sposta, togli e cancella la cache
+  dei figli è svuotata. Tornando alla scheda del Client da un'altra scheda o finestra
+  (per esempio l'Admin) dopo almeno 2 s, si rileggono configurazioni, azioni di
+  creazione, radici, figli delle cartelle aperte e contenuto della cartella selezionata,
+  senza richiudere l'albero.</li>
+</ul>
+<p>Il resto del tempo di <code>rootsAll</code> (circa 0,4 s) è il catalogo delle entità del core, che
+interroga lo user-manager una volta per entità in sequenza; non è stato modificato.</p>
+<p>Test: engine <code>HierarchyEntityInfoCacheTest</code> 4 su 4 (cache riusata, scartata dopo una
+scrittura sulle definizioni, non toccata da scritture su altre collection, scartata dopo
+il commit di una transazione); spec della pagina Cartelle 37 su 37 (incluse le nuove
+spec di rilettura dell'albero e di ritorno sulla pagina); client-doc 61 su 62, l'unico
+errore è <code>UserLoginServiceTest</code>, che richiede Docker (non disponibile su Replit). Le
+modifiche reali da Admin e Client (nuova entità cartella, cartella creata, spostata o
+cancellata) non sono state eseguite sui dati: il comportamento è coperto dai test
+unitari indicati.</p></article>
 <footer><a href="index.html">Indice del wiki</a> · Nessun servizio applicativo necessario per consultare questi documenti.</footer>
 </main></div>
 </body></html>

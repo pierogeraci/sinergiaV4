@@ -187,6 +187,22 @@ public class JcrEntityServiceImpl implements JcrEntityService {
     }
 
     @Override
+    public Object getHierarchyChildrenPage(String parentId, int pageNumber, int pageSize) {
+        Map<String, Object> queryParams = new LinkedHashMap<>();
+        queryParams.put("pageNumber", pageNumber);
+        queryParams.put("pageSize", pageSize);
+        return restTemplate.getForObject(ConstantsUrl.Entity.GET_HIERARCHY_CHILDREN_PAGE.replace("{parentId}", parentId), new HttpHeaders(), null, queryParams, Object.class);
+    }
+
+    @Override
+    public Object getHierarchyRootsPages(java.util.List<String> entityNames, int pageNumber, int pageSize) {
+        Map<String, Object> queryParams = new LinkedHashMap<>();
+        queryParams.put("pageNumber", pageNumber);
+        queryParams.put("pageSize", pageSize);
+        return restTemplate.postForObject(ConstantsUrl.Entity.GET_HIERARCHY_ROOTS_PAGES, entityNames, new HttpHeaders(), null, queryParams, Object.class);
+    }
+
+    @Override
     public Object moveHierarchyItem(String itemId, String newParentId, String collectionName) {
         HttpHeaders requestHeaders = new HttpHeaders();
         requestHeaders.set(ConstantsParameters.COLLECTION_NAME, collectionName);

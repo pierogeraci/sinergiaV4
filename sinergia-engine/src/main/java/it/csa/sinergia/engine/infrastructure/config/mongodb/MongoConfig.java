@@ -10,6 +10,7 @@ import org.springframework.data.mongodb.MongoDatabaseFactory;
 import org.springframework.data.mongodb.MongoTransactionManager;
 import org.springframework.data.mongodb.config.AbstractMongoClientConfiguration;
 import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.convert.MappingMongoConverter;
 import org.springframework.transaction.annotation.EnableTransactionManagement;
 
 import static it.csa.sinergia.engine.infrastructure.persistence.PersistenceConstant.MASTER_DB_NAME;
@@ -47,9 +48,20 @@ public class MongoConfig extends AbstractMongoClientConfiguration {
         return new MongoTransactionManager(factory);
     }
 
+    /** Generazioni di scrittura per collection, usate dalle cache brevi derivate da Mongo. */
     @Bean
-    public MongoTemplate mongoTemplate(MongoDatabaseFactory factory) {
-        return new MongoTemplate(factory);
+    public CollectionWriteTracker collectionWriteTracker() {
+        return new CollectionWriteTracker();
+    }
+
+    /**
+     * Sostituisce il template della superclasse (stessa firma, stesso converter) con quello che
+     * segnala le collection scritte: una seconda firma renderebbe ambiguo il bean mongoTemplate.
+     */
+    @Override
+    @Bean
+    public MongoTemplate mongoTemplate(MongoDatabaseFactory databaseFactory, MappingMongoConverter converter) {
+        return new ChangeTrackingMongoTemplate(databaseFactory, converter, collectionWriteTracker());
     }
 
     @Override

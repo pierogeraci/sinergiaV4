@@ -130,6 +130,12 @@ public interface JcrEntityService {
 
     Object getHierarchyChildCounts(java.util.List<String> parentIds);
 
+    /** Pagina di figli diretti con indicazione esplicita di altre pagine ({@code nodes}, {@code hasMore}). */
+    Object getHierarchyChildrenPage(String parentId, int pageNumber, int pageSize);
+
+    /** Una pagina di radici per ogni entità cartella richiesta, con indicazione di altre pagine. */
+    Object getHierarchyRootsPages(java.util.List<String> entityNames, int pageNumber, int pageSize);
+
     /**
      * Sposta un item nella gerarchia a cartelle sotto un nuovo padre (o alla radice se assente).
      *

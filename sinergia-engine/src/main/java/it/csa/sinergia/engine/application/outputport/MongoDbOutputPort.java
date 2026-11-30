@@ -107,4 +107,15 @@ public interface MongoDbOutputPort<T> {
      */
     List<org.bson.Document> findProjected(java.util.Map<String, Object> equalsFilters, List<String> fields,
                                           String sortDescField, String databaseName, String collectionName);
+
+    /**
+     * Fra le collection indicate, quelle che contengono almeno un documento non cancellato
+     * logicamente ({@code endDate} nulla) che soddisfa {@code filter}, nell'ordine ricevuto.
+     * Una sola richiesta a Mongo per blocco di collection invece di una per collection;
+     * le collection inesistenti non compaiono.
+     */
+    default List<String> findCollectionsWithMatch(org.bson.Document filter, List<String> collectionNames,
+                                                  String databaseName) {
+        throw new UnsupportedOperationException("findCollectionsWithMatch");
+    }
 }

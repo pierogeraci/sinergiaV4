@@ -406,6 +406,24 @@ export class SinergiaFoldersTreeComponent implements OnInit, OnDestroy {
       });
   }
 
+  /**
+   * Rilegge radici e figli delle cartelle aperte senza richiuderle: serve quando i dati possono
+   * essere cambiati fuori dalla pagina (per esempio un'entità cartella aggiunta nell'Admin).
+   */
+  refresh(): void {
+    this.loadRoots(true);
+    void this.rootsSettled.then(() => this.refreshExpanded(this.groups.flatMap(group => group.roots)));
+  }
+
+  private async refreshExpanded(entries: IFolderTreeEntry[]): Promise<void> {
+    const open = entries.filter(entry => entry.expanded && entry.loaded && !entry.loading);
+    await Promise.all(open.map(async entry => {
+      if (await this.fetchChildren(entry)) {
+        await this.refreshExpanded(entry.children);
+      }
+    }));
+  }
+
   /** Apre o chiude una cartella; i figli si leggono alla prima apertura. */
   toggle(entry: IFolderTreeEntry): void {
     entry.expanded = !entry.expanded;
@@ -438,9 +456,8 @@ export class SinergiaFoldersTreeComponent implements OnInit, OnDestroy {
       .pipe(
         takeUntil(this.destroy$),
         map(response => {
-          entry.children = (response?.children || [])
-            .filter(child => child?.sinergiaFolder === true)
-            .map(child => SinergiaFoldersTreeComponent.toEntry(child));
+          entry.children = SinergiaFoldersTreeComponent.mergeEntries(entry.children,
+            (response?.children || []).filter(child => child?.sinergiaFolder === true));
           entry.truncated = !!response?.truncated;
           entry.loaded = true;
           return true;
@@ -479,6 +496,9 @@ export class SinergiaFoldersTreeComponent implements OnInit, OnDestroy {
 
   private buildGroups(response: IFolderRootsResponse): IFolderTreeGroup[] {
     const truncatedEntities = response?.truncatedEntities || [];
+    // le radici già nell'albero conservano lo stato (gruppi chiusi, cartelle aperte)
+    const previousGroups = new Map((this.groups || []).map(group => [group.entityName, group]));
+    const rootsByEntity = new Map<string, IFolderNode[]>();
     const byEntity = new Map<string, IFolderTreeGroup>();
     for (const root of response?.roots || []) {
       if (!root?.id || root.sinergiaFolder !== true) {
@@ -489,13 +509,18 @@ export class SinergiaFoldersTreeComponent implements OnInit, OnDestroy {
         group = {
           entityName: root.entityName,
           label: this.entityLabel(root.entityName),
-          expanded: true,
+          expanded: previousGroups.get(root.entityName)?.expanded ?? true,
           truncated: truncatedEntities.includes(root.entityName),
           roots: []
         };
         byEntity.set(root.entityName, group);
+        rootsByEntity.set(root.entityName, []);
       }
-      group.roots.push(SinergiaFoldersTreeComponent.toEntry(root));
+      rootsByEntity.get(root.entityName).push(root);
+    }
+    for (const [entityName, group] of byEntity) {
+      group.roots = SinergiaFoldersTreeComponent.mergeEntries(previousGroups.get(entityName)?.roots,
+        rootsByEntity.get(entityName));
     }
     // un'entità troncata senza radici lette va comunque segnalata
     for (const entityName of truncatedEntities) {
@@ -514,6 +539,22 @@ export class SinergiaFoldersTreeComponent implements OnInit, OnDestroy {
     const labels = entities.find(entity => entity.key === entityName)?.labelMultilingual;
     const language = this._zLocaleSrv.getCurrentLanguage();
     return (language === 'en' ? labels?.en : labels?.it) || labels?.it || labels?.en || entityName;
+  }
+
+  /**
+   * Voci per i nodi riletti: chi era già nell'albero conserva apertura e figli letti (con i
+   * dati del nodo aggiornati), così una rilettura non richiude le cartelle aperte.
+   */
+  private static mergeEntries(previous: IFolderTreeEntry[] | null | undefined, nodes: IFolderNode[]): IFolderTreeEntry[] {
+    const byId = new Map((previous || []).map(entry => [entry.node.id, entry]));
+    return nodes.map(node => {
+      const kept = byId.get(node.id);
+      if (!kept) {
+        return SinergiaFoldersTreeComponent.toEntry(node);
+      }
+      kept.node = node;
+      return kept;
+    });
   }
 
   private static toEntry(node: IFolderNode): IFolderTreeEntry {

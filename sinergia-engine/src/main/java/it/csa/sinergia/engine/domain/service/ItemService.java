@@ -82,8 +82,22 @@ public class ItemService implements ItemUseCase {
     private final SinergiaPolicyUseCase zoonPolicyUseCase;
     private final SinergiaPropertyUseCase zoonPropertyUseCase;
 
+    /**
+     * Esito grezzo della paginazione di una ricerca, prima del post-filtro ACE: vero se almeno
+     * una collection ha restituito una pagina piena, quindi può avere altre pagine. Una pagina
+     * filtrata vuota o corta non dice nulla sulle successive; questa informazione sì.
+     */
+    private static final class RawPageInfo {
+        private boolean anyFullPage;
+    }
+
     @Override
     public List<ItemDTO> search(SearchCriteriaDTO searchCriteriaDTO, String tenantId, Map<String, Object> currentUserInfo) throws CloneNotSupportedException {
+        return search(searchCriteriaDTO, tenantId, currentUserInfo, null);
+    }
+
+    private List<ItemDTO> search(SearchCriteriaDTO searchCriteriaDTO, String tenantId, Map<String, Object> currentUserInfo,
+                                 RawPageInfo rawPageInfo) throws CloneNotSupportedException {
         if (StringUtils.isBlank(tenantId)) {
             throw new IllegalArgumentException(TENANT_ID_NULL_ERROR_CODE);
         }
@@ -105,7 +119,8 @@ public class ItemService implements ItemUseCase {
             // chiamante, quindi un filtro AND normale sarebbe aggirabile da un ramo OR e la
             // cartella mostrerebbe anche item che non le appartengono.
             filters.add(hierarchyFieldFilter(FIELD_ZOON_PARENT_ID, EQ, parentSearchId, AND_MANDATORY));
-            entityList = resolveHierarchyCandidateEntities(tenantId);
+            entityList = narrowHierarchyCandidates(tenantId, resolveHierarchyCandidateEntities(tenantId),
+                    new org.bson.Document(FIELD_ZOON_PARENT_ID, parentSearchId));
         }
         applyFolderScopeFilter(filters, tenantId, currentUserInfo);
 
@@ -116,7 +131,7 @@ public class ItemService implements ItemUseCase {
             searchType = SearchType.NORMAL;
         }
         filters.addAll(searchTypeFilters(searchType, currentUserInfo, tenantId));
-        searchResultsForEntityList(tenantId, entityList, searchResults, criteria, matchContext);
+        searchResultsForEntityList(tenantId, entityList, searchResults, criteria, matchContext, rawPageInfo);
 
         List<ItemDTO> response = new ArrayList<>();
 
@@ -704,6 +719,32 @@ public class ItemService implements ItemUseCase {
     }
 
     /**
+     * Restringe le entità candidate a quelle la cui collection contiene almeno un documento
+     * corrente che soddisfa {@code filter}, con una sola richiesta a Mongo invece di una ricerca
+     * per collection. Il filtro deve essere un sovrainsieme di quello della ricerca che segue:
+     * le collection escluse non avrebbero restituito nulla in nessuna pagina, quindi righe,
+     * paginazione per collection e visibilità ACE restano identiche.
+     *
+     * <p>Se la scoperta fallisce si ricade sulla ricerca estesa a tutte le candidate: più lenta,
+     * mai incompleta.</p>
+     */
+    private List<String> narrowHierarchyCandidates(String tenantId, List<String> candidates, org.bson.Document filter) {
+        if (candidates == null || candidates.size() <= 1) {
+            return candidates;
+        }
+        try {
+            List<String> collections = candidates.stream().map(name -> name + INSTANCES).toList();
+            Set<String> withMatches = new HashSet<>(
+                    mongoDbOutputPort.findCollectionsWithMatch(filter, collections, tenantId));
+            return candidates.stream().filter(name -> withMatches.contains(name + INSTANCES)).toList();
+        } catch (RuntimeException e) {
+            log.warn("Ricerca mirata della gerarchia non disponibile, uso tutte le {} entità candidate: {}",
+                    candidates.size(), e.getMessage());
+            return candidates;
+        }
+    }
+
+    /**
      * Estrae (e rimuove) il filtro virtuale {@code sinergiaParentSearch} dai filtri della ricerca,
      * restituendo l'id del nodo padre di cui elencare il contenuto diretto.
      *
@@ -780,8 +821,9 @@ public class ItemService implements ItemUseCase {
         // Una sola lettura per entità cartella, con ACE: ogni id richiesto deve tornare come
         // cartella visibile, altrimenti l'intero ambito è rifiutato.
         Map<String, Boolean> folderFlags = buildEntityFolderFlagMap(tenantId);
-        List<String> folderEntities = resolveHierarchyCandidateEntities(tenantId).stream()
-                .filter(name -> Boolean.TRUE.equals(folderFlags.get(name))).toList();
+        List<String> folderEntities = narrowHierarchyCandidates(tenantId, resolveHierarchyCandidateEntities(tenantId).stream()
+                .filter(name -> Boolean.TRUE.equals(folderFlags.get(name))).toList(),
+                new org.bson.Document("_id", new org.bson.Document("$in", new ArrayList<>(folderIds))));
         Set<String> visibleIds = new HashSet<>();
         if (!folderEntities.isEmpty()) {
             SearchCriteriaDTO visibility = new SearchCriteriaDTO();
@@ -849,23 +891,54 @@ public class ItemService implements ItemUseCase {
     @Override
     public List<HierarchyNodeDTO> getChildren(String parentId, String tenantId, Map<String, Object> currentUserInfo,
             int pageNumber, int pageSize) throws CloneNotSupportedException {
+        return getChildrenPage(parentId, tenantId, currentUserInfo, pageNumber, pageSize).getNodes();
+    }
+
+    @Override
+    public HierarchyPageDTO getChildrenPage(String parentId, String tenantId, Map<String, Object> currentUserInfo,
+            int pageNumber, int pageSize) throws CloneNotSupportedException {
         if (parentId == null || !ObjectId.isValid(parentId)) {
             throw new ResourceNotFoundBusinessException("ItemDocument not found with id: " + parentId, RESOURCE_ITEM_NOT_FOUND_ERROR_CODE);
         }
+        ObjectId parent = new ObjectId(parentId);
+        List<String> candidates = resolveHierarchyCandidateEntities(tenantId);
+        ensureHierarchyIndexes(tenantId, candidates);
         SearchCriteriaDTO criteria = new SearchCriteriaDTO();
-        criteria.setEntityList(resolveHierarchyCandidateEntities(tenantId));
-        ensureHierarchyIndexes(tenantId, criteria.getEntityList());
+        criteria.setEntityList(narrowHierarchyCandidates(tenantId, candidates,
+                new org.bson.Document(FIELD_ZOON_PARENT_ID, parent)));
         criteria.setPageNumber(pageNumber);
         criteria.setPageSize(pageSize);
         criteria.setFilters(new ArrayList<>(List.of(
-                hierarchyFieldFilter(FIELD_ZOON_PARENT_ID, EQ, new ObjectId(parentId)))));
-        List<ItemDTO> children = search(criteria, tenantId, currentUserInfo);
+                hierarchyFieldFilter(FIELD_ZOON_PARENT_ID, EQ, parent))));
+        RawPageInfo raw = new RawPageInfo();
+        List<ItemDTO> children = search(criteria, tenantId, currentUserInfo, raw);
         Map<String, Boolean> folderFlagByEntityName = buildEntityFolderFlagMap(tenantId);
-        return children.stream().map(item -> toHierarchyNode(item, folderFlagByEntityName)).toList();
+        return new HierarchyPageDTO(children.stream().map(item -> toHierarchyNode(item, folderFlagByEntityName)).toList(),
+                raw.anyFullPage);
     }
 
     @Override
     public List<HierarchyNodeDTO> getRoots(String entityName, String tenantId, Map<String, Object> currentUserInfo,
+            int pageNumber, int pageSize) throws CloneNotSupportedException {
+        return getRootsPage(entityName, tenantId, currentUserInfo, pageNumber, pageSize).getNodes();
+    }
+
+    @Override
+    public Map<String, HierarchyPageDTO> getRootsPages(List<String> entityNames, String tenantId,
+            Map<String, Object> currentUserInfo, int pageNumber, int pageSize) throws CloneNotSupportedException {
+        if (entityNames == null || entityNames.isEmpty() || entityNames.size() > HIERARCHY_ROOTS_MAX_ENTITIES) {
+            throw new IllegalArgumentException("Invalid hierarchy roots request");
+        }
+        Map<String, HierarchyPageDTO> pages = new LinkedHashMap<>();
+        for (String entityName : entityNames) {
+            if (!pages.containsKey(entityName)) {
+                pages.put(entityName, getRootsPage(entityName, tenantId, currentUserInfo, pageNumber, pageSize));
+            }
+        }
+        return pages;
+    }
+
+    private HierarchyPageDTO getRootsPage(String entityName, String tenantId, Map<String, Object> currentUserInfo,
             int pageNumber, int pageSize) throws CloneNotSupportedException {
         if (entityName == null || entityName.isBlank()) {
             throw new ResourceNotFoundBusinessException("Entity name is required", RESOURCE_ITEM_NOT_FOUND_ERROR_CODE);
@@ -881,12 +954,13 @@ public class ItemService implements ItemUseCase {
                 hierarchyFieldFilter(FIELD_ZOON_PARENT_ID, EQ, null, AND_MANDATORY))));
         criteria.setPageNumber(pageNumber);
         criteria.setPageSize(pageSize);
-        List<ItemDTO> items = search(criteria, tenantId, currentUserInfo);
+        RawPageInfo raw = new RawPageInfo();
+        List<ItemDTO> items = search(criteria, tenantId, currentUserInfo, raw);
         Map<String, Boolean> folderFlagByEntityName = buildEntityFolderFlagMap(tenantId);
-        return items.stream()
+        return new HierarchyPageDTO(items.stream()
                 .filter(item -> item.getSinergiaParentId() == null)
                 .map(item -> toHierarchyNode(item, folderFlagByEntityName))
-                .toList();
+                .toList(), raw.anyFullPage);
     }
 
     @Override
@@ -895,15 +969,18 @@ public class ItemService implements ItemUseCase {
         if (nodeId == null || !ObjectId.isValid(nodeId)) {
             throw new ResourceNotFoundBusinessException("ItemDocument not found with id: " + nodeId, RESOURCE_ITEM_NOT_FOUND_ERROR_CODE);
         }
+        ObjectId node = new ObjectId(nodeId);
+        List<String> candidates = resolveHierarchyCandidateEntities(tenantId);
+        ensureHierarchyIndexes(tenantId, candidates);
         SearchCriteriaDTO criteria = new SearchCriteriaDTO();
-        criteria.setEntityList(resolveHierarchyCandidateEntities(tenantId));
-        ensureHierarchyIndexes(tenantId, criteria.getEntityList());
+        criteria.setEntityList(narrowHierarchyCandidates(tenantId, candidates,
+                new org.bson.Document(FIELD_ZOON_ANCESTORS, node)));
         criteria.setPageNumber(pageNumber);
         criteria.setPageSize(pageSize);
         // EQ su un campo array Mongo (sinergiaAncestors) seleziona i documenti che lo contengono:
         // un solo passaggio per l'intero sottoalbero, nessuna ricorsione applicativa.
         criteria.setFilters(new ArrayList<>(List.of(
-                hierarchyFieldFilter(FIELD_ZOON_ANCESTORS, EQ, new ObjectId(nodeId)))));
+                hierarchyFieldFilter(FIELD_ZOON_ANCESTORS, EQ, node))));
         List<ItemDTO> subtree = search(criteria, tenantId, currentUserInfo);
         Map<String, Boolean> folderFlagByEntityName = buildEntityFolderFlagMap(tenantId);
         return subtree.stream().map(item -> toHierarchyNode(item, folderFlagByEntityName)).toList();
@@ -916,7 +993,8 @@ public class ItemService implements ItemUseCase {
     private ItemDTO findItemByIdAcrossEntities(String itemId, String tenantId, Map<String, Object> currentUserInfo,
             List<String> candidateEntities) throws CloneNotSupportedException {
         SearchCriteriaDTO criteria = new SearchCriteriaDTO();
-        criteria.setEntityList(candidateEntities);
+        criteria.setEntityList(narrowHierarchyCandidates(tenantId, candidateEntities,
+                new org.bson.Document("_id", new ObjectId(itemId))));
         criteria.setPageNumber(0);
         criteria.setPageSize(1);
         criteria.setFilters(new ArrayList<>(List.of(
@@ -1046,8 +1124,10 @@ public class ItemService implements ItemUseCase {
         String profileId = currentProfileId(currentUserInfo);
         Map<String, SinergiaEntity> entityCache = new HashMap<>();
         Map<List<SinergiaPolicy>, Boolean> policyAccessCache = new HashMap<>();
-        List<String> candidates = resolveHierarchyCandidateEntities(tenantId);
-        ensureHierarchyIndexes(tenantId, candidates);
+        List<String> allCandidates = resolveHierarchyCandidateEntities(tenantId);
+        ensureHierarchyIndexes(tenantId, allCandidates);
+        List<String> candidates = narrowHierarchyCandidates(tenantId, allCandidates,
+                new org.bson.Document(FIELD_ZOON_PARENT_ID, new org.bson.Document("$in", new ArrayList<>(ids))));
         for (String candidate : candidates) {
             String collectionName = candidate + INSTANCES;
             List<ItemVisibilityCount> deniedGroups = new ArrayList<>();
@@ -1142,7 +1222,8 @@ public class ItemService implements ItemUseCase {
 
         if (ancestorIds != null && !ancestorIds.isEmpty()) {
             SearchCriteriaDTO ancestorsCriteria = new SearchCriteriaDTO();
-            ancestorsCriteria.setEntityList(candidateEntities);
+            ancestorsCriteria.setEntityList(narrowHierarchyCandidates(tenantId, candidateEntities,
+                    new org.bson.Document("_id", new org.bson.Document("$in", new ArrayList<>(ancestorIds)))));
             ancestorsCriteria.setPageNumber(0);
             ancestorsCriteria.setPageSize(ancestorIds.size());
             ancestorsCriteria.setFilters(new ArrayList<>(List.of(
@@ -1219,11 +1300,19 @@ public class ItemService implements ItemUseCase {
     }
 
     private void searchResultsForEntityList(String tenantId, List<String> entityList, List<ItemDocument> searchResults,
-                                            SearchCriteria criteria, SearchMatchContext matchContext) throws CloneNotSupportedException {
+                                            SearchCriteria criteria, SearchMatchContext matchContext,
+                                            RawPageInfo rawPageInfo) throws CloneNotSupportedException {
         forEachEntitySearch(tenantId, entityList, criteria, matchContext, (entityName, criteriaNew, assetFilters) -> {
-            List<ItemDocument> entityResults = mongoDbOutputPort.search(
-                    criteriaNew, tenantId, entityName + INSTANCES, ItemDocument.class).getItems();
+            // Qui servono solo le righe della pagina: il totale per collection non viene mai
+            // usato, e contarlo raddoppiava le query (una count per ogni collection candidata).
+            criteriaNew.setCountResults(false);
+            SearchResults<ItemDocument> page = mongoDbOutputPort.search(
+                    criteriaNew, tenantId, entityName + INSTANCES, ItemDocument.class);
+            List<ItemDocument> entityResults = page.getItems();
             searchResults.addAll(entityResults);
+            if (rawPageInfo != null && entityResults.size() >= Math.max(1, page.getPageSize())) {
+                rawPageInfo.anyFullPage = true;
+            }
 
             if (!assetFilters.isEmpty() && !entityResults.isEmpty()) {
                 List<ObjectId> resultIds = entityResults.stream().map(ItemDocument::getId)

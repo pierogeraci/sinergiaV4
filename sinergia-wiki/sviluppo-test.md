@@ -403,3 +403,48 @@ Ambiente: Replit, client-doc → core → entity → engine, utente E2E, 16 radi
 Interventi: indice `latestVersion_endDate_idx` sulle definizioni (creato all'avvio dell'engine e in `init-sinergia-engine.js`), lettura delle definizioni con proiezione su nome e flag, prime pagine di radici e figli richieste in parallelo nel client-doc (stessa regola di fine elenco).
 
 Equivalenza: le risposte di `rootsAll`, `childrenWithCounts` e `breadcrumb` per 60 cartelle sono identiche byte per byte prima e dopo. Test unitari client-doc: 37 su 37 superati. `ItemCountMongoTest` compila ma non è stato eseguito: la JVM dei test termina senza esito in questo ambiente.
+
+### Seconda fase (30/11/2026)
+
+Misura con `python3 scripts/measure-folders.py --out DOPO.json --compare PRIMA.json`
+(credenziali E2E da variabili d'ambiente), confronto con le risposte salvate dopo la
+prima fase: **0 differenze** su radici, figli con conteggi, breadcrumb e opzioni di
+creazione delle 5 cartelle più popolate, ripetuto 5 volte.
+
+| Chiamata | Dopo la prima fase | Dopo la seconda |
+|---|---|---|
+| Elenco radici (`rootsAll`) | 1,17 s | 1,02–1,12 s (2,3 s alla prima chiamata dopo il riavvio dell'engine) |
+| Figli della cartella più popolata | 1,18 s | 0,9–1,0 s |
+| Altri figli, breadcrumb, opzioni di creazione | 0,2–0,6 s | 0,04–0,35 s |
+
+Interventi:
+
+- **Engine.** Mappa cartella/non cartella delle entità in cache per tenant. La cache è
+  scartata a ogni scrittura sulla collection delle definizioni che passa dall'engine
+  (entità aggiunta, salvata, sincronizzata, cambiata di stato o cancellata dall'Admin),
+  anche a fine transazione; le scritture esterne all'engine (script di import, altre
+  istanze) sono coperte da una scadenza di 10 s. Le ricerche dei figli interrogano solo
+  le collection che contengono almeno un figlio, ricadendo su tutte se la verifica
+  fallisce. Le pagine di radici e figli indicano se esistono altre pagine (`hasMore`),
+  attraverso engine → entity → core.
+- **Client-doc.** Le radici di tutte le entità sono lette a blocchi in parallelo e ogni
+  entità si ferma quando il core segnala la fine dell'elenco: niente più pagine vuote.
+- **Interfaccia.** Configurazioni delle entità dell'albero in una sola richiesta. Al
+  ritorno sulla pagina l'albero appare subito dalle radici già lette e si rilegge in
+  background; i figli si rileggono sempre. Dopo crea, sposta, togli e cancella la cache
+  dei figli è svuotata. Tornando alla scheda del Client da un'altra scheda o finestra
+  (per esempio l'Admin) dopo almeno 2 s, si rileggono configurazioni, azioni di
+  creazione, radici, figli delle cartelle aperte e contenuto della cartella selezionata,
+  senza richiudere l'albero.
+
+Il resto del tempo di `rootsAll` (circa 0,4 s) è il catalogo delle entità del core, che
+interroga lo user-manager una volta per entità in sequenza; non è stato modificato.
+
+Test: engine `HierarchyEntityInfoCacheTest` 4 su 4 (cache riusata, scartata dopo una
+scrittura sulle definizioni, non toccata da scritture su altre collection, scartata dopo
+il commit di una transazione); spec della pagina Cartelle 37 su 37 (incluse le nuove
+spec di rilettura dell'albero e di ritorno sulla pagina); client-doc 61 su 62, l'unico
+errore è `UserLoginServiceTest`, che richiede Docker (non disponibile su Replit). Le
+modifiche reali da Admin e Client (nuova entità cartella, cartella creata, spostata o
+cancellata) non sono state eseguite sui dati: il comportamento è coperto dai test
+unitari indicati.

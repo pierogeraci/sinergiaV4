@@ -168,8 +168,9 @@
 - [Esecuzione spec pagina Cartelle](folders-page-unit-tests.md) — spec preesistente rotta blocca ng test: usare tsconfig temporaneo mirato + ChromeHeadlessNoSandbox.
 - [Contratto azioni multiple](multi-action-contract.md) — collection <entità>Instances, riepilogo status/conteggi su tutta la catena, identità del chiamante nell'engine.
 - [Stile liste unificato](unified-list-style.md) — Home/Ricerca allineate a fc-table via tema condiviso + .sinergia-unified-list; ::ng-deep per le frecce di sort.
-- [Cache figli cartelle](folders-children-cache.md) — cache 30 s con richieste condivise; nuove mutazioni devono chiamare invalidateFolderChildren().
+- [Cache cartelle e invalidazione](folders-children-cache.md) — UI rilegge al ritorno sulla scheda; engine scarta la cache a ogni scrittura sulle definizioni, anche a fine transazione.
 - [Collaudo regole con mock](rule-test-harness-mock.md) — runner temporaneo su /ws-impl/rules; sdk.executeRule non inietta sinergiaSDK/logger; mimeType asset incompleto.
 - [Formato nome entità](entity-name-format.md) — solo lettere/cifre/underscore, server autorità; nomi legacy salvabili se invariati; rinomina non sposta la collection.
 - [Lookup "Crea nuovo" a più livelli](nested-lookup-create.md) — niente riuso rotta tra livelli; collaudo con mock del POST azioni (risposta in `data`), salvataggi reali lasciano orfani.
 - [Lentezza Cartelle misurata](folders-performance-diagnosis.md) — costo nell'engine: definizioni entità rilette in COLLSCAN a ogni chiamata, pagine vuote, fan-out collection; ricetta profiler Mongo.
+- [Override mongoTemplate](mongo-template-override.md) — AbstractMongoClientConfiguration ha già il bean: sovrascrivere la stessa firma, una seconda firma blocca l'avvio.

@@ -22,6 +22,7 @@ import it.csa.sinergia.engine.infrastructure.rest.data.response.wsimpl.Breadcrum
 import it.csa.sinergia.engine.infrastructure.rest.data.response.wsimpl.HierarchyContentTypeDTO;
 import it.csa.sinergia.engine.infrastructure.rest.data.response.wsimpl.HierarchyCreationOptionDTO;
 import it.csa.sinergia.engine.infrastructure.rest.data.response.wsimpl.HierarchyNodeDTO;
+import it.csa.sinergia.engine.infrastructure.rest.data.response.wsimpl.HierarchyPageDTO;
 import it.csa.sinergia.engine.infrastructure.rest.data.response.wsimpl.InfoDTO;
 import it.csa.sinergia.engine.infrastructure.rest.data.response.wsimpl.RelatedItem;
 import it.csa.sinergia.engine.infrastructure.rest.data.response.wsimpl.SearchDTO;
@@ -351,6 +352,38 @@ public class ItemController {
             @RequestParam(defaultValue = "50") int pageSize) throws CloneNotSupportedException {
         Map<String, Object> currentUserInfo = createCurrentUserInfo(currentGroup, currentRole, currentProfile, currentUser);
         return itemUseCase.getRoots(entityName, tenantId, currentUserInfo, pageNumber, pageSize);
+    }
+
+    @GetMapping("/item/hierarchy/childrenPage/{parentId}")
+    @Operation(summary = "Pagina di figli diretti", description = "Figli diretti di un item, con l'indicazione esplicita di altre pagine (calcolata prima del filtro di visibilità)")
+    @ApiResponses(value = {@ApiResponse(responseCode = CODE_201, description = "Pagina ottenuta", content = @Content(schema = @Schema(implementation = HierarchyPageDTO.class))), @ApiResponse(responseCode = CODE_409, description = DESCRIPTION_CODE_409, content = @Content(schema = @Schema(implementation = BusinessRuleViolationException.class)))})
+    public HierarchyPageDTO getChildrenPage(
+            @RequestHeader(X_TENANT_ID) String tenantId,
+            @RequestHeader(X_GROUP_ID) String currentGroup,
+            @RequestHeader(X_ROLE_ID) String currentRole,
+            @RequestHeader(X_PROFILE_ID) String currentProfile,
+            @RequestHeader(X_USERNAME) String currentUser,
+            @PathVariable String parentId,
+            @RequestParam(defaultValue = "0") int pageNumber,
+            @RequestParam(defaultValue = "50") int pageSize) throws CloneNotSupportedException {
+        Map<String, Object> currentUserInfo = createCurrentUserInfo(currentGroup, currentRole, currentProfile, currentUser);
+        return itemUseCase.getChildrenPage(parentId, tenantId, currentUserInfo, pageNumber, pageSize);
+    }
+
+    @PostMapping("/item/hierarchy/rootsPages")
+    @Operation(summary = "Radici di più entità cartella", description = "Una pagina di radici per ogni entità cartella richiesta, in una sola chiamata, con l'indicazione esplicita di altre pagine")
+    @ApiResponses(value = {@ApiResponse(responseCode = CODE_201, description = "Pagine ottenute", content = @Content(schema = @Schema(implementation = Map.class))), @ApiResponse(responseCode = CODE_409, description = DESCRIPTION_CODE_409, content = @Content(schema = @Schema(implementation = BusinessRuleViolationException.class)))})
+    public Map<String, HierarchyPageDTO> getRootsPages(
+            @RequestHeader(X_TENANT_ID) String tenantId,
+            @RequestHeader(X_GROUP_ID) String currentGroup,
+            @RequestHeader(X_ROLE_ID) String currentRole,
+            @RequestHeader(X_PROFILE_ID) String currentProfile,
+            @RequestHeader(X_USERNAME) String currentUser,
+            @RequestBody List<String> entityNames,
+            @RequestParam(defaultValue = "0") int pageNumber,
+            @RequestParam(defaultValue = "50") int pageSize) throws CloneNotSupportedException {
+        Map<String, Object> currentUserInfo = createCurrentUserInfo(currentGroup, currentRole, currentProfile, currentUser);
+        return itemUseCase.getRootsPages(entityNames, tenantId, currentUserInfo, pageNumber, pageSize);
     }
 
     @GetMapping("/item/hierarchy/subtree/{nodeId}")

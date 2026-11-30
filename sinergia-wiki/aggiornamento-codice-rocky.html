@@ -94,6 +94,7 @@ tr,img{break-inside:avoid}.table-wrap{overflow:visible}.table-wrap table{min-wid
 <li><a href="manuale-servizi-rest.html">Manuale dei servizi REST Sinergia</a></li>
 <li><a href="manuale-sinergiadk.html">Manuale completo di SinergiaSDK</a></li>
 <li><a href="manuale-workflow-sinergia.html">Creare e utilizzare un workflow</a></li>
+<li><a href="metadati-documento-vs-conservazione.html">Metadati: entità documento e servizio di conservazione (pushDocument)</a></li>
 <li><a href="modello-entita.html">Modello delle entità</a></li>
 <li><a href="modello-runtime.html">Istanze, gerarchie e versioni</a></li>
 <li><a href="persistenza-kie.html">Persistenza delle istanze KIE (Replit)</a></li>
@@ -118,6 +119,7 @@ tr,img{break-inside:avoid}.table-wrap{overflow:visible}.table-wrap table{min-wid
 <p class="format">Stesso contenuto della <a href="aggiornamento-codice-rocky.md">versione Markdown</a>.
 HTML generato: aggiornare il Markdown e rigenerare entrambi i formati prima di pubblicare.</p>
 <details class="toc"><summary>In questa pagina</summary><ul><li><a href="#contenuto-e-limiti">Contenuto e limiti</a></li>
+<li><a href="#servizi-client-originale-disattivati">Servizi Client originale disattivati</a></li>
 <li><a href="#loghi-per-installazione-ui-documentale">Loghi per installazione (UI Documentale)</a></li>
 <li><a href="#prerequisiti">Prerequisiti</a></li>
 <li><a href="#1-trasferire-ed-estrarre-lo-zip">1. Trasferire ed estrarre lo ZIP</a></li>
@@ -155,6 +157,15 @@ ma non viene applicata automaticamente da questo aggiornamento del codice.</p>
 <p>I file <code>assets/environment/environment.json</code> di <strong>entrambe</strong> le UI vengono
 copiati byte per byte dalla versione Rocky corrente nella nuova build.
 Sono mantenute anche chiavi aggiuntive non conosciute allo script.</p>
+<h3 id="servizi-client-originale-disattivati">Servizi Client originale disattivati</h3>
+<p><code>sinergia-client</code> e <code>client-ui</code> <strong>non vengono mai avviati</strong>: i loro file sono
+aggiornati come gli altri, ma l'aggiornamento li ferma e crea per ciascuno il
+drop-in <code>/etc/systemd/system/sinergia-NOME-&lt;servizio&gt;.service.d/10-non-avviare.conf</code>
+con una condizione di avvio non soddisfatta. Restano fermi anche con
+<code>--start-all</code>, con il target <code>sinergia-NOME.target</code> e dopo il riavvio del server;
+<code>manage.py ... all</code> e <code>doctor</code> li escludono. Per riabilitarli: creare
+<code>/etc/sinergia/NOME/ABILITA-&lt;servizio&gt;</code> e avviare l'unità. Sinergia Documentale
+(<code>sinergia-client-doc</code>, <code>client-doc-ui</code>) non è interessato.</p>
 <h3 id="loghi-per-installazione-ui-documentale">Loghi per installazione (UI Documentale)</h3>
 <p>I loghi della login e della testata si impostano per ogni installazione, senza
 ricompilare, e restano invariati dopo gli aggiornamenti:</p>

@@ -752,6 +752,36 @@ public class JcrEntityManagerController {
     }
 
     /**
+     * Pagina di figli diretti con indicazione esplicita di altre pagine.
+     *
+     * @param parentId id dell'item padre
+     * @return ResponseEntity
+     */
+    @TrackTime
+    @GetMapping(value = "/users/profiles/items/hierarchy/childrenPage/{parentId}")
+    @Operation(description = "Restituisce una pagina di figli diretti con l'indicazione esplicita di altre pagine")
+    public ResponseEntity<Object> getHierarchyChildrenPage(@PathVariable String parentId,
+                                                           @RequestParam(defaultValue = "0") int pageNumber,
+                                                           @RequestParam(defaultValue = "50") int pageSize) {
+        return new ResponseEntity<>(service.getHierarchyChildrenPage(parentId, pageNumber, pageSize), HttpStatus.OK);
+    }
+
+    /**
+     * Una pagina di radici per ogni entità cartella richiesta, in una sola chiamata.
+     *
+     * @param entityNames nomi delle entità cartella
+     * @return ResponseEntity
+     */
+    @TrackTime
+    @PostMapping(value = "/users/profiles/items/hierarchy/rootsPages")
+    @Operation(description = "Restituisce una pagina di radici per ogni entità cartella richiesta, con l'indicazione esplicita di altre pagine")
+    public ResponseEntity<Object> getHierarchyRootsPages(@RequestBody java.util.List<String> entityNames,
+                                                         @RequestParam(defaultValue = "0") int pageNumber,
+                                                         @RequestParam(defaultValue = "50") int pageSize) {
+        return new ResponseEntity<>(service.getHierarchyRootsPages(entityNames, pageNumber, pageSize), HttpStatus.OK);
+    }
+
+    /**
      * Sposta un item nella gerarchia a cartelle sotto un nuovo padre (o alla radice se assente).
      *
      * @param itemId id dell'item da spostare

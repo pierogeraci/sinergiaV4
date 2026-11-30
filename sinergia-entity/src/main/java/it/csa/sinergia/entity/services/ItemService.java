@@ -112,6 +112,12 @@ public interface ItemService {
 
     Object getHierarchyChildCounts(java.util.List<String> parentIds);
 
+    /** Pagina di figli diretti con indicazione esplicita di altre pagine ({@code nodes}, {@code hasMore}). */
+    Object getHierarchyChildrenPage(String parentId, int pageNumber, int pageSize);
+
+    /** Una pagina di radici per ogni entità cartella richiesta, con indicazione di altre pagine. */
+    Object getHierarchyRootsPages(java.util.List<String> entityNames, int pageNumber, int pageSize);
+
     /**
      * {@value ConstantsDoc#DOC_GET_ITEMS_VERSIONS}
      *

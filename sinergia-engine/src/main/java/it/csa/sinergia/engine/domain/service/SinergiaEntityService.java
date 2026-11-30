@@ -61,6 +61,20 @@ public class SinergiaEntityService implements SinergiaEntityUseCase{
     private SinergiaEntityDocumentMapper sinergiaEntityDocumentMapper;
     @Autowired
     private SinergiaEntityToResponseMapper sinergiaEntityToResponseMapper;
+    /** Assente nei test unitari: senza tracker la cache delle info di gerarchia è disattivata. */
+    @Autowired(required = false)
+    private it.csa.sinergia.engine.infrastructure.config.mongodb.CollectionWriteTracker collectionWriteTracker;
+
+    /**
+     * Scadenza di sicurezza della cache delle info di gerarchia: copre le scritture che non passano
+     * dal MongoTemplate di questo processo (script di import, altre istanze).
+     */
+    static final long HIERARCHY_INFO_TTL_NANOS = java.util.concurrent.TimeUnit.SECONDS.toNanos(10);
+
+    private record HierarchyInfoSnapshot(long generation, long loadedAtNanos, List<EntityHierarchyInfo> entities) {
+    }
+
+    private final Map<String, HierarchyInfoSnapshot> hierarchyInfoCache = new java.util.concurrent.ConcurrentHashMap<>();
 
     public SinergiaEntityService(EventHandler eventOutputPort, MongoDbOutputPort<SinergiaEntityDocument> mongoDbOutputPort, SinergiaEntityHierarchyListUseCase sinergiaEntityHierarchyListUseCase, SinergiaApplicationRoleUseCase zoonApplicationRoleUseCase, Property2EntityUseCase property2EntityUseCase, Job2EntityUseCase job2EntityUseCase, Action2EntityUseCase action2EntityUseCase, Permission2EntityUseCase permission2EntityUseCase, Content2EntityUseCase content2EntityUseCase, Job2ApplicationRoleUseCase job2ApplicationRoleUseCase, Workflow2EntityUseCase workflow2EntityUseCase, Policy2EntityUseCase policy2EntityUseCase, Layout2EntityUseCase layout2EntityUseCase) {
         this.eventOutputPort = eventOutputPort;
@@ -714,6 +728,26 @@ public class SinergiaEntityService implements SinergiaEntityUseCase{
 
     @Override
     public List<EntityHierarchyInfo> findHierarchyEntityInfo(String tenantId) {
+        // Ogni apertura della pagina Cartelle chiama questo metodo decine di volte in pochi
+        // secondi. Il valore vale finché la collection delle definizioni non riceve scritture
+        // (qualunque salvataggio, sincronizzazione, cambio stato o cancellazione di entità lo
+        // rende superato all'istante) e comunque per al massimo HIERARCHY_INFO_TTL_NANOS.
+        if (collectionWriteTracker == null || tenantId == null) {
+            return loadHierarchyEntityInfo(tenantId);
+        }
+        long generation = collectionWriteTracker.generation(COLLECTION_NAME);
+        HierarchyInfoSnapshot cached = hierarchyInfoCache.get(tenantId);
+        long now = System.nanoTime();
+        if (cached != null && cached.generation() == generation
+                && now - cached.loadedAtNanos() < HIERARCHY_INFO_TTL_NANOS) {
+            return cached.entities();
+        }
+        List<EntityHierarchyInfo> entities = List.copyOf(loadHierarchyEntityInfo(tenantId));
+        hierarchyInfoCache.put(tenantId, new HierarchyInfoSnapshot(generation, now, entities));
+        return entities;
+    }
+
+    private List<EntityHierarchyInfo> loadHierarchyEntityInfo(String tenantId) {
         // Stessa selezione di findAllSinergiaEntityModel (ultima versione, non cancellata, ordine
         // per creazione decrescente), ma con proiezione: ogni chiamata di navigazione la esegue.
         List<org.bson.Document> documents = mongoDbOutputPort.findProjected(

@@ -128,6 +128,8 @@ public class ConstEntityProperty {
     public static final int FOLDER_SCOPE_MAX_FOLDERS = 50;
     /** Massimo numero di cartelle per richiesta di conteggio figli in blocco. */
     public static final int HIERARCHY_CHILD_COUNTS_MAX_PARENTS = 500;
+    /** Entità cartella massime per una richiesta di radici in blocco. */
+    public static final int HIERARCHY_ROOTS_MAX_ENTITIES = 500;
 
     public static final String FIELD_ZOON_PARENT_ID = "sinergiaParentId";
     public static final String FIELD_ZOON_ANCESTORS = "sinergiaAncestors";

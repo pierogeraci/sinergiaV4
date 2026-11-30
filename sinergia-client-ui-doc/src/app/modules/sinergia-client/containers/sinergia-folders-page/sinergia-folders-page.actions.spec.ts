@@ -39,7 +39,8 @@ describe('SinergiaFoldersPageComponent bulk actions', () => {
       actionHttp,
       {executeActionValidity: () => true} as any,
       {viewSnackBar: () => undefined} as any,
-      {instant: (_key: string, params: {count: number}) => `delete ${params.count}`} as any
+      {instant: (_key: string, params: {count: number}) => `delete ${params.count}`} as any,
+      {setFolderPath: () => undefined} as any
     );
     (component as any).selected = folder;
     (component as any).tree = tree;

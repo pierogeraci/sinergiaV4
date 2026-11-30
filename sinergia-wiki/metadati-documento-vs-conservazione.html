@@ -1,0 +1,596 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="generator" content="Sinergia — generazione documentale da Markdown">
+<title>Metadati: entità documento e servizio di conservazione (pushDocument) · Wiki Sinergia</title>
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light;--ink:#20344a;--accent:#24618b;--line:#dce5ec}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;background:#f3f6f9;color:var(--ink);font:16px/1.7 system-ui,sans-serif}
+a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:3px}
+a:focus-visible,summary:focus-visible{outline:3px solid #267ba8;outline-offset:4px}
+.skip{position:absolute;left:12px;top:-70px;background:white;padding:8px}.skip:focus{top:8px}
+header{background:#17364f;color:white;padding:22px 32px}header a{color:white}
+.brand{font-size:22px;font-weight:700;text-decoration:none}
+.edition{font-size:13px;opacity:.85;margin-left:16px}
+.layout{display:grid;grid-template-columns:280px minmax(0,1fr);max-width:1500px;margin:auto}
+aside{padding:28px 22px;border-right:1px solid var(--line)}
+aside details{position:sticky;top:24px}aside summary{cursor:pointer;font-weight:700}
+aside ul{padding:0;list-style:none;margin:12px 0}aside a{display:block;padding:7px 10px;
+line-height:1.4;font-size:14px;text-decoration:none;border-radius:5px}
+aside a[aria-current=page]{background:#e0ebf4;font-weight:700}
+main{min-width:0;background:white;margin:24px;padding:36px 44px;border-radius:8px}
+.format{font-size:13px;border-bottom:1px solid var(--line);padding-bottom:14px;color:#526a7d}
+.toc{background:#f3f7fb;padding:18px 24px;border-radius:6px;margin:24px 0}
+.toc summary{font-weight:700;cursor:pointer}.toc ul{margin:8px 0;padding-left:20px}
+h1{font-size:34px;line-height:1.25;margin:28px 0}h2{font-size:25px;line-height:1.4;
+margin-top:42px;border-top:1px solid var(--line);padding-top:24px}
+h3{font-size:20px;margin-top:30px}h4{font-size:17px}
+img{max-width:100%;height:auto}p,li,td,th{overflow-wrap:anywhere}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:20px 0}
+th,td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+th{background:#edf3f8}tr:nth-child(even){background:#fafcfe}
+.table-wrap{overflow-x:auto;margin:20px 0}.table-wrap table{margin:0;min-width:540px}
+code{font: .9em ui-monospace,Consolas,monospace;background:#edf2f6;padding:2px 5px}
+pre{background:#172c40;color:#eef4fa;padding:20px;border-radius:6px;overflow:auto;
+font-size:13px;line-height:1.6}pre code{background:none;padding:0;font-size:inherit}
+blockquote{border-left:4px solid var(--accent);margin:24px 0;padding:4px 20px;background:#f3f7fb}
+.diagram-source{font-size:13px;color:#526a7d;margin-bottom:-12px}
+footer{font-size:13px;color:#526a7d;border-top:1px solid var(--line);padding-top:20px;margin-top:40px}
+@media(max-width:850px){.layout{display:block}aside{border-right:0;border-bottom:1px solid var(--line)}
+aside details{position:static}main{margin:0;padding:24px}header{padding:18px 24px}
+.edition{display:block;margin:4px 0 0}h1{font-size:28px}.toc{padding:14px}}
+@media print{header,aside,.format,.toc,.skip{display:none}.layout{display:block}
+body,main{background:white;margin:0;padding:0}a{color:inherit}h2,h3{break-after:avoid}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f3f3;color:black}
+tr,img{break-inside:avoid}.table-wrap{overflow:visible}.table-wrap table{min-width:0}}
+</style>
+</head>
+<body>
+<a class="skip" href="#document-content">Salta al contenuto</a>
+<header><a class="brand" href="index.html">Sinergia · documentazione</a>
+<span class="edition">Edizione HTML · disponibile offline</span></header>
+<div class="layout">
+<aside><details open><summary>Capitoli e manuali</summary><nav aria-label="Documentazione"><ul><li><a href="index.html">Documentazione Sinergia</a></li>
+<li><a href="aggiornamento-codice-rocky.html">Aggiornamento dei servizi e delle interfacce Sinergia su Rocky</a></li>
+<li><a href="aggiornamento-rocky-build-e-schema.html">Aggiornamento di Sinergia su Rocky: build, schema e persistenza KIE</a></li>
+<li><a href="analisi-bpmn-integrazione-sinergia.html">Analisi: elementi BPMN dell&#x27;editor e integrazione con Sinergia</a></li>
+<li><a href="analisi-regole-api-esistenti.html">Analisi delle regole salvate con nome terminante in Api</a></li>
+<li><a href="api-acquisizione-documenti.html">API acquisizione documenti (sinergia-client-api)</a></li>
+<li><a href="api-esterna-autenticazione.html">API esterna: autenticazione locale</a></li>
+<li><a href="api-esterna-guida.html">Manuale dei servizi REST Sinergia</a></li>
+<li><a href="api-esterna-integrazioni-hl7.html">Credenziali di integrazione e HL7</a></li>
+<li><a href="api-esterna-limiti.html">Limiti ed errori dell&#x27;API esterna</a></li>
+<li><a href="api-esterna-percorso-operativo.html">Percorso operativo di integrazione esterna</a></li>
+<li><a href="api-regole-esterne.html">Servizi API definiti da regole (sinergia-api)</a></li>
+<li><a href="architettura.html">Panoramica e architettura</a></li>
+<li><a href="backup-db-rocky-per-confronto.html">Backup MongoDB e PostgreSQL Rocky per il confronto con Replit</a></li>
+<li><a href="backup-replit-riavvio.html">Backup dei database Replit per il prossimo riavvio</a></li>
+<li><a href="cambio-tipo-base-entita.html">Cambio del tipo base di un’entità esistente</a></li>
+<li><a href="cataloghi-applicazioni-engine.html">Cataloghi e applicazioni sul nuovo engine</a></li>
+<li><a href="centralizzazione-log-rocky.html">Centralizzazione dei log su Rocky Linux</a></li>
+<li><a href="collaudo-diagramma-workflow-client.html">Collaudo end-to-end del diagramma workflow nel Client</a></li>
+<li><a href="collaudo-ricerca-filtri-documentale.html">Collaudo dei filtri data, TAG e ASSET nel Documentale</a></li>
+<li><a href="collaudo-ripristino-replit-rocky.html">Procedura di collaudo del trasferimento Replit → Rocky</a></li>
+<li><a href="componenti.html">Componenti e flussi</a></li>
+<li><a href="controllo-endpoint-migrazione.html">Controllo degli endpoint prima di trasferire i database</a></li>
+<li><a href="design-system-eutalia.html">Design system Eutalia Documentale</a></li>
+<li><a href="esportazione-db-rocky-verso-replit.html">Esportare MongoDB e PostgreSQL da Rocky verso Replit</a></li>
+<li><a href="eventi.html">Eventi e integrazioni</a></li>
+<li><a href="file-gridfs.html">File binari e GridFS</a></li>
+<li><a href="gitops.html">GitOps e gestione dei rilasci</a></li>
+<li><a href="identita-notifiche.html">Notifiche: identità del destinatario e collaudo</a></li>
+<li><a href="importazione-rocky-replit.html">Importazione dei dati Rocky nel runtime Replit</a></li>
+<li><a href="installazione-ambienti.html">Installazione e gestione degli ambienti</a></li>
+<li><a href="installazione-rocky-linux.html">Installazione Sinergia su Rocky Linux 10.1</a></li>
+<li><a href="manuale-admin-sinergia.html">Manuale completo Admin Sinergia</a></li>
+<li><a href="manuale-api-esterna-sinergia.html">Manuale API esterna Sinergia / CSA</a></li>
+<li><a href="manuale-client-api-collaudo-8-documenti.html">Manuale e test replicabile: caricamento documenti via REST (sinergia-client-api)</a></li>
+<li><a href="manuale-notifiche.html">Manuale delle notifiche Sinergia</a></li>
+<li><a href="manuale-regole.html">Manuale delle regole Java</a></li>
+<li><a href="manuale-servizi-rest.html">Manuale dei servizi REST Sinergia</a></li>
+<li><a href="manuale-sinergiadk.html">Manuale completo di SinergiaSDK</a></li>
+<li><a href="manuale-workflow-sinergia.html">Creare e utilizzare un workflow</a></li>
+<li><a href="metadati-documento-vs-conservazione.html" aria-current="page">Metadati: entità documento e servizio di conservazione (pushDocument)</a></li>
+<li><a href="modello-entita.html">Modello delle entità</a></li>
+<li><a href="modello-runtime.html">Istanze, gerarchie e versioni</a></li>
+<li><a href="persistenza-kie.html">Persistenza delle istanze KIE (Replit)</a></li>
+<li><a href="persistenza.html">Persistenza e ricerca</a></li>
+<li><a href="prova-compatibilita-editor-bpmn.html">Prova di compatibilità dell&#x27;editor BPMN (Fase 0)</a></li>
+<li><a href="recupero-build-rocky-20261108.html">Recupero delle funzionalità della build Rocky dell&#x27;8 novembre 2026</a></li>
+<li><a href="regole-progetto-rest-sinergiasdk.html">Regole REST di Progetto con SinergiaSDK</a></li>
+<li><a href="riferimenti-ricerca-filtri.html">Ricerca dei record collegabili (weakreference)</a></li>
+<li><a href="riparazione-permessi-aggiornamento-rocky.html">Riparazione dei permessi dopo l&#x27;aggiornamento del codice</a></li>
+<li><a href="ripristino-db-replit-rocky.html">Ripristino dei database Replit su Rocky</a></li>
+<li><a href="sicurezza-identita.html">Identità e sicurezza</a></li>
+<li><a href="sincronizzazione-eliminazione-entita.html">Eliminazione delle entità dal catalogo Client</a></li>
+<li><a href="sinergia-api-sdk.html">SinergiaSDK nelle regole con uso API: riferimento completo</a></li>
+<li><a href="storico-attivita.html">Storico delle attività</a></li>
+<li><a href="sviluppo-test.html">Sviluppo e test</a></li>
+<li><a href="test-di-regressione-11102026.html">Test di regressione — 11102026</a></li>
+<li><a href="valori-disponibili-client.html">Valori disponibili nelle tendine Client</a></li>
+<li><a href="verifica-installazione-rocky.html">Verifica e accesso all&#x27;installazione Rocky Linux</a></li>
+<li><a href="workflow-stato-e-avanzamento.html">Stato e avanzamento del workflow nel Client</a></li>
+<li><a href="workflow.html">Workflow: servizi e configurazione</a></li></ul></nav></details></aside>
+<main id="document-content">
+<p class="format">Stesso contenuto della <a href="metadati-documento-vs-conservazione.md">versione Markdown</a>.
+HTML generato: aggiornare il Markdown e rigenerare entrambi i formati prima di pubblicare.</p>
+<details class="toc"><summary>In questa pagina</summary><ul><li><a href="#1-proprietà-dellentità-document-33-tutte-testo">1. Proprietà dell&#x27;entità document (33, tutte testo)</a></li>
+<li><a href="#2-campi-busta-del-json-data-dellesempio">2. Campi busta del JSON data dell&#x27;esempio</a></li>
+<li><a href="#3-chiavi-listametadati-dellesempio-38">3. Chiavi listaMetadati dell&#x27;esempio (38)</a></li>
+<li><a href="#4-corrispondenza-attualmente-usata-dalla-regola-modificabile">4. Corrispondenza attualmente usata dalla regola (modificabile)</a></li></ul></details>
+<article><h1 id="metadati-entità-documento-e-servizio-di-conservazione-pushdocument">Metadati: entità documento e servizio di conservazione (pushDocument)</h1>
+<h2 id="1-proprietà-dellentità-document-33-tutte-testo">1. Proprietà dell'entità <code>document</code> (33, tutte testo)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Proprietà</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>nome_file</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>tipo_documento</code></td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>origine</code></td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>firmato</code></td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>procedura</code></td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>nome_processo</code></td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>intestatario_codice_fiscale</code></td>
+</tr>
+<tr>
+<td>8</td>
+<td><code>intestatario_nome</code></td>
+</tr>
+<tr>
+<td>9</td>
+<td><code>intestatario_cognome</code></td>
+</tr>
+<tr>
+<td>10</td>
+<td><code>intestatario_email</code></td>
+</tr>
+<tr>
+<td>11</td>
+<td><code>intestatario_indirizzo</code></td>
+</tr>
+<tr>
+<td>12</td>
+<td><code>intestatario_citta</code></td>
+</tr>
+<tr>
+<td>13</td>
+<td><code>id_pratica</code></td>
+</tr>
+<tr>
+<td>14</td>
+<td><code>protocollo_tipo</code></td>
+</tr>
+<tr>
+<td>15</td>
+<td><code>protocollo_oggetto</code></td>
+</tr>
+<tr>
+<td>16</td>
+<td><code>protocollo_nome_file</code></td>
+</tr>
+<tr>
+<td>17</td>
+<td><code>protocollo_corrispondente_tipo</code></td>
+</tr>
+<tr>
+<td>18</td>
+<td><code>protocollo_corrispondente_nome</code></td>
+</tr>
+<tr>
+<td>19</td>
+<td><code>protocollo_corrispondente_cognome</code></td>
+</tr>
+<tr>
+<td>20</td>
+<td><code>protocollo_corrispondente_email</code></td>
+</tr>
+<tr>
+<td>21</td>
+<td><code>id_documento</code></td>
+</tr>
+<tr>
+<td>22</td>
+<td><code>urn_documento</code></td>
+</tr>
+<tr>
+<td>23</td>
+<td><code>mime_type</code></td>
+</tr>
+<tr>
+<td>24</td>
+<td><code>dimensione_byte</code></td>
+</tr>
+<tr>
+<td>25</td>
+<td><code>hash</code></td>
+</tr>
+<tr>
+<td>26</td>
+<td><code>hash_algoritmo</code></td>
+</tr>
+<tr>
+<td>27</td>
+<td><code>data_acquisizione</code></td>
+</tr>
+<tr>
+<td>28</td>
+<td><code>codice_processo</code></td>
+</tr>
+<tr>
+<td>29</td>
+<td><code>id_istanza_processo</code></td>
+</tr>
+<tr>
+<td>30</td>
+<td><code>intestatario_id</code></td>
+</tr>
+<tr>
+<td>31</td>
+<td><code>autore_ruolo</code></td>
+</tr>
+<tr>
+<td>32</td>
+<td><code>protocollo_data_documento</code></td>
+</tr>
+<tr>
+<td>33</td>
+<td><code>protocollo_timbro</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Campi di sistema sempre presenti sul documento: titolo, data/utente di creazione e modifica, allegati (<code>AssetDocument</code>).</p>
+<h2 id="2-campi-busta-del-json-data-dellesempio">2. Campi busta del JSON <code>data</code> dell'esempio</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Campo</th>
+<th>Valore d'esempio</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>creationDate</code></td>
+<td><code>23/11/2026 06:24:19</code></td>
+</tr>
+<tr>
+<td><code>documentGroup</code></td>
+<td><code>Document</code></td>
+</tr>
+<tr>
+<td><code>specificaContratto</code></td>
+<td><code>TRT_MIT_001_001</code></td>
+</tr>
+<tr>
+<td><code>codiceProduttore</code></td>
+<td><code>TRT_MIT</code></td>
+</tr>
+<tr>
+<td><code>documentFiles[].documentId</code></td>
+<td><code>031b7487-…</code></td>
+</tr>
+<tr>
+<td><code>documentFiles[].fileExtension</code></td>
+<td><code>pdf</code></td>
+</tr>
+<tr>
+<td><code>documentFiles[].contentType</code></td>
+<td><code>application/pdf</code></td>
+</tr>
+<tr>
+<td><code>documentFiles[].fileName</code></td>
+<td><code>nomefileEsempio.pdf</code></td>
+</tr>
+<tr>
+<td><code>documentFiles[].hash</code></td>
+<td><code>4edbc666… (SHA-256 esadecimale)</code></td>
+</tr>
+<tr>
+<td><code>documentFiles[].specificaContratto</code></td>
+<td><code>TRT_MIT_001_001</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="3-chiavi-listametadati-dellesempio-38">3. Chiavi <code>listaMetadati</code> dell'esempio (38)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Chiave</th>
+<th>Valore d'esempio</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>Document.IdDoc.ImprontaCrittograficaDelDocumento.Impronta</code></td>
+<td><code>NGVkYmM2NjY0YjkyYWQ5OTZhOTFlZmU2N2VkMWQ3OWFkMGQxMWUzYzVmYjc2OWVkNDN…</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>Document.IdDoc.ImprontaCrittograficaDelDocumento.Algoritmo</code></td>
+<td><code>SHA-256</code></td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>Document.IdDoc.Identificativo</code></td>
+<td><code>031b7487-f6ba-412b-88a9-f89e35cf4b59</code></td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>Document.ModalitaDiFormazione</code></td>
+<td><code>c</code></td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>Document.TipologiaDocumentale</code></td>
+<td><code>Autorizzazione permesso L. 53</code></td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>Document.DatiDiRegistrazione.TipologiaDiFlusso</code></td>
+<td><code>I</code></td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>Document.DatiDiRegistrazione.TipoRegistro.Repertorio_Registro.TipoRegistro</code></td>
+<td><code>Repertorio_Registro</code></td>
+</tr>
+<tr>
+<td>8</td>
+<td><code>Document.DatiDiRegistrazione.TipoRegistro.Repertorio_Registro.DataRegistrazioneDocumento</code></td>
+<td><code>23/11/2026</code></td>
+</tr>
+<tr>
+<td>9</td>
+<td><code>Document.DatiDiRegistrazione.TipoRegistro.Repertorio_Registro.NumeroRegistrazioneDocumento</code></td>
+<td><code>031b7487-f6ba-412b-88a9-f89e35cf4b59</code></td>
+</tr>
+<tr>
+<td>10</td>
+<td><code>Document.DatiDiRegistrazione.TipoRegistro.Repertorio_Registro.CodiceRegistro</code></td>
+<td><code>m_svec</code></td>
+</tr>
+<tr>
+<td>11</td>
+<td><code>Document.Soggetti.Ruolo.Assegnatario.TipoRuolo</code></td>
+<td><code>Assegnatario</code></td>
+</tr>
+<tr>
+<td>12</td>
+<td><code>Document.Soggetti.Ruolo.Assegnatario.AS.Cognome</code></td>
+<td><code>Verdi</code></td>
+</tr>
+<tr>
+<td>13</td>
+<td><code>Document.Soggetti.Ruolo.Assegnatario.AS.Nome</code></td>
+<td><code>Giorgio</code></td>
+</tr>
+<tr>
+<td>14</td>
+<td><code>Document.Soggetti.Ruolo.Assegnatario.AS.CodiceFiscale</code></td>
+<td><code>VRDGRG61A01H501N</code></td>
+</tr>
+<tr>
+<td>15</td>
+<td><code>Document.Soggetti.Ruolo.Assegnatario.AS.DenominazioneOrganizzazione</code></td>
+<td><code>MIMIT</code></td>
+</tr>
+<tr>
+<td>16</td>
+<td><code>Document.Soggetti.Ruolo.Assegnatario.AS.DenominazioneUfficio</code></td>
+<td><code>N.D.</code></td>
+</tr>
+<tr>
+<td>17</td>
+<td><code>Document.Soggetti.Ruolo.Assegnatario.AS.IndirizziDigitaliDiRiferimento</code></td>
+<td><code>giorgio.verdi@locale.test</code></td>
+</tr>
+<tr>
+<td>18</td>
+<td><code>Document.Soggetti.Ruolo.SoggettoCheEffettuaLaRegistrazione.TipoRuolo</code></td>
+<td><code>Soggetto Che Effettua La Registrazione</code></td>
+</tr>
+<tr>
+<td>19</td>
+<td><code>Document.Soggetti.Ruolo.SoggettoCheEffettuaLaRegistrazione.PG.DenominazioneOrganizzazione</code></td>
+<td><code>MIMIT</code></td>
+</tr>
+<tr>
+<td>20</td>
+<td><code>Document.ChiaveDescrittiva.Oggetto</code></td>
+<td><code>Permessi per grave infermità (L. 53/2000) - Autorizzazione permesso…</code></td>
+</tr>
+<tr>
+<td>21</td>
+<td><code>Document.Allegati.NumeroAllegati</code></td>
+<td><code>0</code></td>
+</tr>
+<tr>
+<td>22</td>
+<td><code>Document.Classificazione.IndiceDiClassificazione</code></td>
+<td><code>N.D.</code></td>
+</tr>
+<tr>
+<td>23</td>
+<td><code>Document.Classificazione.Descrizione</code></td>
+<td><code>N.D.</code></td>
+</tr>
+<tr>
+<td>24</td>
+<td><code>Document.Riservato</code></td>
+<td><code>false</code></td>
+</tr>
+<tr>
+<td>25</td>
+<td><code>Document.IdentificativoDelFormato.Formato</code></td>
+<td><code>pdf</code></td>
+</tr>
+<tr>
+<td>26</td>
+<td><code>Document.IdentificativoDelFormato.ProdottoSoftware.NomeProdotto</code></td>
+<td><code>Sinergi@</code></td>
+</tr>
+<tr>
+<td>27</td>
+<td><code>Document.IdentificativoDelFormato.ProdottoSoftware.VersioneProdotto</code></td>
+<td><code>1</code></td>
+</tr>
+<tr>
+<td>28</td>
+<td><code>Document.IdentificativoDelFormato.ProdottoSoftware.Produttore</code></td>
+<td><code>CSA</code></td>
+</tr>
+<tr>
+<td>29</td>
+<td><code>Document.Verifica.FirmatoDigitalmente</code></td>
+<td><code>false</code></td>
+</tr>
+<tr>
+<td>30</td>
+<td><code>Document.Verifica.SigillatoElettronicamente</code></td>
+<td><code>false</code></td>
+</tr>
+<tr>
+<td>31</td>
+<td><code>Document.Verifica.MarcaturaTemporale</code></td>
+<td><code>false</code></td>
+</tr>
+<tr>
+<td>32</td>
+<td><code>Document.Verifica.ConformitaCopieImmagineSuSupportoInformatico</code></td>
+<td><code>false</code></td>
+</tr>
+<tr>
+<td>33</td>
+<td><code>Document.Agg.TipoAgg.TipoAggregazione</code></td>
+<td><code>Fascicolo</code></td>
+</tr>
+<tr>
+<td>34</td>
+<td><code>Document.Agg.TipoAgg.IdAggregazione</code></td>
+<td><code>7f20c5da-79f2-40d6-a21f-3ec59a4bc288</code></td>
+</tr>
+<tr>
+<td>35</td>
+<td><code>Document.NomeDelDocumento</code></td>
+<td><code>autorizzazione_Giorgio_Verdi.pdf</code></td>
+</tr>
+<tr>
+<td>36</td>
+<td><code>Document.VersioneDelDocumento</code></td>
+<td><code>1.0</code></td>
+</tr>
+<tr>
+<td>37</td>
+<td><code>Document.Procedura</code></td>
+<td><code>Gestione del personale MIMIT</code></td>
+</tr>
+<tr>
+<td>38</td>
+<td><code>Document.Processo</code></td>
+<td><code>Permessi per grave infermità (L. 53/2000)</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="4-corrispondenza-attualmente-usata-dalla-regola-modificabile">4. Corrispondenza attualmente usata dalla regola (modificabile)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Proprietà documento</th>
+<th>Chiave del servizio</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id_documento</code></td>
+<td><code>Document.IdDoc.Identificativo</code></td>
+</tr>
+<tr>
+<td><code>tipo_documento</code></td>
+<td><code>Document.TipologiaDocumentale</code></td>
+</tr>
+<tr>
+<td><code>nome_file</code></td>
+<td><code>Document.NomeDelDocumento</code></td>
+</tr>
+<tr>
+<td><code>protocollo_tipo</code></td>
+<td><code>Document.DatiDiRegistrazione.TipologiaDiFlusso</code></td>
+</tr>
+<tr>
+<td><code>protocollo_data_documento</code></td>
+<td><code>…Repertorio_Registro.DataRegistrazioneDocumento</code></td>
+</tr>
+<tr>
+<td><code>protocollo_timbro</code></td>
+<td><code>…Repertorio_Registro.NumeroRegistrazioneDocumento</code></td>
+</tr>
+<tr>
+<td><code>protocollo_oggetto</code></td>
+<td><code>Document.ChiaveDescrittiva.Oggetto</code></td>
+</tr>
+<tr>
+<td><code>intestatario_cognome</code></td>
+<td><code>Document.Soggetti.Ruolo.Assegnatario.AS.Cognome</code></td>
+</tr>
+<tr>
+<td><code>intestatario_nome</code></td>
+<td><code>…Assegnatario.AS.Nome</code></td>
+</tr>
+<tr>
+<td><code>intestatario_codice_fiscale</code></td>
+<td><code>…Assegnatario.AS.CodiceFiscale</code></td>
+</tr>
+<tr>
+<td><code>intestatario_email</code></td>
+<td><code>…Assegnatario.AS.IndirizziDigitaliDiRiferimento</code></td>
+</tr>
+<tr>
+<td><code>firmato</code></td>
+<td><code>Document.Verifica.FirmatoDigitalmente</code></td>
+</tr>
+<tr>
+<td><code>id_pratica</code></td>
+<td><code>Document.Agg.TipoAgg.IdAggregazione</code></td>
+</tr>
+<tr>
+<td><code>procedura</code></td>
+<td><code>Document.Procedura</code></td>
+</tr>
+<tr>
+<td><code>nome_processo</code></td>
+<td><code>Document.Processo</code></td>
+</tr>
+</tbody>
+</table></div></article>
+<footer><a href="index.html">Indice del wiki</a> · Nessun servizio applicativo necessario per consultare questi documenti.</footer>
+</main></div>
+</body></html>

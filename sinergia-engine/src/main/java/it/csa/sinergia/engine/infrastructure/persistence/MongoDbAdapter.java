@@ -36,6 +36,9 @@ import org.springframework.stereotype.Component;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.Set;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -124,6 +127,42 @@ public class MongoDbAdapter<T> implements MongoDbOutputPort<T> {
             query.with(Sort.by(Sort.Direction.DESC, sortDescField));
         }
         return inDb(databaseName, () -> mongoTemplate.find(query, Document.class, collectionName));
+    }
+
+    /** Collection per singola aggregazione: ognuna aggiunge uno stadio $unionWith. */
+    static final int COLLECTIONS_PER_DISCOVERY = 100;
+
+    @Override
+    public List<String> findCollectionsWithMatch(Document filter, List<String> collectionNames, String databaseName) {
+        if (StringUtils.isEmpty(databaseName)) {
+            throw new IllegalArgumentException(DATABASE_NAME_NULL_ERROR_CODE);
+        }
+        if (filter == null || collectionNames == null) {
+            throw new IllegalArgumentException("Filter and collection names are required");
+        }
+        Document match = new Document(filter);
+        match.put("endDate", null);
+        Set<String> found = new HashSet<>();
+        List<String> distinct = new ArrayList<>(new LinkedHashSet<>(collectionNames));
+        for (int start = 0; start < distinct.size(); start += COLLECTIONS_PER_DISCOVERY) {
+            List<String> chunk = distinct.subList(start, Math.min(distinct.size(), start + COLLECTIONS_PER_DISCOVERY));
+            // Ogni collection contribuisce al più un documento con il proprio nome: l'esistenza
+            // di una corrispondenza, non i dati. La prima collection è la sorgente della pipeline.
+            List<Document> pipeline = new ArrayList<>(probeStages(match, chunk.get(0)));
+            for (String collectionName : chunk.subList(1, chunk.size())) {
+                pipeline.add(new Document("$unionWith", new Document("coll", collectionName)
+                        .append("pipeline", probeStages(match, collectionName))));
+            }
+            inDbVoid(databaseName, () -> mongoTemplate.getCollection(chunk.get(0)).aggregate(pipeline)
+                    .forEach(document -> found.add(document.getString("c"))));
+        }
+        return distinct.stream().filter(found::contains).toList();
+    }
+
+    private static List<Document> probeStages(Document match, String collectionName) {
+        return List.of(new Document("$match", match), new Document("$limit", 1),
+                new Document("$project", new Document("_id", 0)
+                        .append("c", new Document("$literal", collectionName))));
     }
 
     @Override

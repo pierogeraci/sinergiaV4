@@ -161,6 +161,22 @@ public class ItemServiceImpl implements ItemService {
     }
 
     @Override
+    public Object getHierarchyChildrenPage(String parentId, int pageNumber, int pageSize) {
+        Map<String, Object> queryParams = new LinkedHashMap<>();
+        queryParams.put("pageNumber", pageNumber);
+        queryParams.put("pageSize", pageSize);
+        return restTemplate.getForObject(ConstantsUrl.Framework.GET_HIERARCHY_CHILDREN_PAGE.replace("{parentId}", parentId), new HttpHeaders(), null, queryParams, Object.class);
+    }
+
+    @Override
+    public Object getHierarchyRootsPages(List<String> entityNames, int pageNumber, int pageSize) {
+        Map<String, Object> queryParams = new LinkedHashMap<>();
+        queryParams.put("pageNumber", pageNumber);
+        queryParams.put("pageSize", pageSize);
+        return restTemplate.postForObject(ConstantsUrl.Framework.GET_HIERARCHY_ROOTS_PAGES, entityNames, new HttpHeaders(), null, queryParams, Object.class);
+    }
+
+    @Override
     public Object getItemVersions(String itemId, String collectionName) {
         Map<String, Object> queryParams = new LinkedHashMap<>();
         queryParams.put("itemId", itemId);

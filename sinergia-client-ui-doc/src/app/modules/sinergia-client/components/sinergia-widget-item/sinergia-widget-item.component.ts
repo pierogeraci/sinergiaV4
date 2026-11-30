@@ -56,7 +56,7 @@ const RECORD_WRITE_PERMISSION_LISTS = ['writable', 'addable', 'removable'];
 // ext lib
 import {keyBy, cloneDeep, isEqual, omitBy, isNil} from 'lodash';
 import {filter} from 'rxjs/operators';
-import {noop} from 'rxjs';
+import {noop, Subscription} from 'rxjs';
 
 @Component({
   selector: 'sinergia-widget-item',
@@ -341,7 +341,11 @@ export class SinergiaWidgetItemComponent implements OnInit, OnDestroy {
     ).subscribe();
   }
 
+  private breadcrumbParentId: string | null = null;
+  private breadcrumbFoldersSub: Subscription | undefined;
+
   ngOnDestroy(): void {
+    this.breadcrumbFoldersSub?.unsubscribe();
     Promise.resolve().then(() => {
       if (this._zBreadcrumbSrv.controls$.value === this.resultControlsTpl) {
         this._zBreadcrumbSrv.controls$.next(null);
@@ -832,6 +836,34 @@ export class SinergiaWidgetItemComponent implements OnInit, OnDestroy {
   /** L'ultima voce del percorso mostra il campo scelto come «Apri». */
   private updateBreadcrumbLabel(): void {
     this._zBreadcrumbSrv.setLeafLabel(this.openFieldValue || null);
+    this.updateBreadcrumbFolders();
+  }
+
+  /** Padre del documento nella gerarchia a cartelle, se collegato. */
+  private get hierarchyParentId(): string {
+    const details: any = this.item?.details;
+    const parent = details?.sinergiaParentId ?? details?.data?.sinergiaParentId;
+    return typeof parent === 'string' ? parent : '';
+  }
+
+  /** Con un padre il percorso mostra tutte le cartelle fino al documento; se non si legge resta quello di provenienza. */
+  private updateBreadcrumbFolders(): void {
+    const parentId = this.hierarchyParentId;
+    const key = `${parentId}|${this.item?.details?.data?.jcrUUID ?? ''}`;
+    if (key === this.breadcrumbParentId) {
+      return;
+    }
+    this.breadcrumbParentId = key;
+    this.breadcrumbFoldersSub?.unsubscribe();
+    if (!parentId) {
+      this._zBreadcrumbSrv.setItemFolderPath(null);
+      return;
+    }
+    this.breadcrumbFoldersSub = this._zClientHttpSrv.getHierarchyBreadcrumb(parentId).subscribe({
+      next: path => this._zBreadcrumbSrv.setItemFolderPath(
+        Array.isArray(path) && path.length && path[path.length - 1]?.id === parentId ? path : null),
+      error: () => this._zBreadcrumbSrv.setItemFolderPath(null)
+    });
   }
 
   processItemConfig(): void {

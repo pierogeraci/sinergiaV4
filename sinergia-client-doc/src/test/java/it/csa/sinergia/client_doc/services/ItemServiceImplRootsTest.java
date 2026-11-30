@@ -249,69 +249,75 @@ class ItemServiceImplRootsTest {
         }, 3));
     }
 
-    private static ItemServiceImpl plainService() {
-        return new ItemServiceImpl(null, new it.csa.sinergia.client_doc.utils.RequestScopedExecutor(3), 4);
+    private static ItemServiceImpl.HierarchyPage page(boolean hasMore, String... ids) {
+        return new ItemServiceImpl.HierarchyPage(nodes(ids), hasMore);
     }
 
     @Test
-    void prefetchedPagesAreUsedWithoutReadingThemAgainAndEndRuleIsUnchanged() {
-        List<Integer> requested = java.util.Collections.synchronizedList(new java.util.ArrayList<>());
-        Map<Integer, ItemServiceImpl.PrefetchedPage> early = Map.of(
-                0, new ItemServiceImpl.PrefetchedPage(nodes("1"), null),
-                1, new ItemServiceImpl.PrefetchedPage(nodes(), null));
-        ItemServiceImpl.RootsRead read = ItemServiceImpl.readRoots(page -> {
-            requested.add(page);
-            return page == 2 ? nodes("2") : nodes();
-        }, 10, early);
-        assertEquals(List.of(2, 3, 4), requested);
-        assertEquals(nodes("1", "2"), read.nodes);
-        assertFalse(read.truncated);
+    void readsOnlyOpenKeysUntilTheCoreSignalsTheEnd() {
+        // "a" finisce subito; "b" ha una pagina vuota (filtrata da ACE) ma non è finita; "c" due pagine
+        Map<String, List<ItemServiceImpl.HierarchyPage>> data = Map.of(
+                "a", List.of(page(false, "a1")),
+                "b", List.of(page(true), page(true, "b2"), page(false)),
+                "c", List.of(page(true, "c1"), page(false, "c2")));
+        List<String> calls = new java.util.ArrayList<>();
+        List<ItemServiceImpl.RootsRead> reads = ItemServiceImpl.readUntilEnd(List.of("a", "b", "c"), (keys, p) -> {
+            calls.add(p + ":" + String.join(",", keys));
+            Map<String, ItemServiceImpl.HierarchyPage> out = new java.util.HashMap<>();
+            keys.forEach(k -> out.put(k, data.get(k).get(p)));
+            return out;
+        }, 4);
+        assertEquals(List.of("0:a,b,c", "1:b,c", "2:b"), calls);
+        assertEquals(nodes("a1"), reads.get(0).nodes);
+        assertEquals(nodes("b2"), reads.get(1).nodes);
+        assertEquals(nodes("c1", "c2"), reads.get(2).nodes);
+        assertFalse(reads.get(1).truncated);
     }
 
     @Test
-    void anErrorOnAnUnneededPrefetchedPageIsIgnoredButOnANeededOneIsRaised() {
-        ItemServiceImpl.PrefetchedPage broken = new ItemServiceImpl.PrefetchedPage(null, new IllegalStateException("core down"));
-        // pagine 0 e 1 vuote: la lettura finisce lì e la pagina 2 anticipata non serve
-        ItemServiceImpl.RootsRead read = ItemServiceImpl.readRoots(page -> {
-            throw new AssertionError("non deve leggere la pagina " + page);
-        }, 5, Map.of(
-                0, new ItemServiceImpl.PrefetchedPage(nodes(), null),
-                1, new ItemServiceImpl.PrefetchedPage(nodes(), null),
-                2, broken));
-        assertEquals(nodes(), read.nodes);
-        // pagina 1 necessaria e in errore
-        assertThrows(IllegalStateException.class, () -> ItemServiceImpl.readRoots(page -> nodes(), 5, Map.of(
-                0, new ItemServiceImpl.PrefetchedPage(nodes("1"), null), 1, broken)));
+    void truncatedOnlyWhenTheLastAllowedPageStillHasMore() {
+        List<ItemServiceImpl.RootsRead> reads = ItemServiceImpl.readUntilEnd(List.of("a", "b"),
+                (keys, p) -> Map.of("a", page(true, "a" + p), "b", page(p < 1, "b" + p)), 2);
+        assertEquals(nodes("a0", "a1"), reads.get(0).nodes);
+        assertTrue(reads.get(0).truncated);
+        assertEquals(nodes("b0", "b1"), reads.get(1).nodes);
+        assertFalse(reads.get(1).truncated);
     }
 
     @Test
-    void prefetchingReturnsTheSameResultAsSequentialReadsForEveryKey() {
-        // chiave -> pagine; la chiave "c" ha un buco di una pagina e prosegue oltre l'anticipo
-        Map<String, Map<Integer, List<Object>>> data = Map.of(
-                "a", Map.of(),
-                "b", Map.of(0, nodes("b1", "b2")),
-                "c", Map.of(0, nodes("c1"), 2, nodes("c3"), 3, nodes("c4")));
-        ItemServiceImpl.KeyedPageReader<String> reader =
-                (key, page) -> data.get(key).getOrDefault(page, nodes());
-        List<String> keys = List.of("a", "b", "c");
-        for (int prefetch : new int[] {1, 2, 3, 4}) {
-            List<ItemServiceImpl.RootsRead> got = plainService().readAllPrefetched(keys, prefetch, reader, 4);
-            for (int i = 0; i < keys.size(); i++) {
-                String key = keys.get(i);
-                ItemServiceImpl.RootsRead expected = ItemServiceImpl.readRoots(page -> reader.read(key, page), 4);
-                assertEquals(expected.nodes, got.get(i).nodes, key + " prefetch " + prefetch);
-                assertEquals(expected.truncated, got.get(i).truncated, key + " prefetch " + prefetch);
+    void missingKeyOrMalformedPageFails() {
+        assertThrows(IllegalStateException.class, () -> ItemServiceImpl.readUntilEnd(List.of("a"),
+                (keys, p) -> Map.of(), 2));
+        assertThrows(IllegalStateException.class, () -> ItemServiceImpl.parseHierarchyPage(List.of()));
+        assertThrows(IllegalStateException.class, () -> ItemServiceImpl.parseHierarchyPage(Map.of("nodes", List.of())));
+        assertThrows(IllegalStateException.class, () -> ItemServiceImpl.parseHierarchyPage(
+                Map.of("nodes", "x", "hasMore", false)));
+        assertThrows(IllegalStateException.class, () -> ItemServiceImpl.parseRootsPages(List.of()));
+        ItemServiceImpl.HierarchyPage parsed = ItemServiceImpl.parseHierarchyPage(
+                Map.of("nodes", nodes("1"), "hasMore", true));
+        assertEquals(nodes("1"), parsed.nodes);
+        assertTrue(parsed.hasMore);
+    }
+
+    @Test
+    void rootsPagesAreReadInFewParallelBatches() {
+        List<List<String>> calls = java.util.Collections.synchronizedList(new java.util.ArrayList<>());
+        ItemServiceImpl service = new ItemServiceImpl(null, new it.csa.sinergia.client_doc.utils.RequestScopedExecutor(3), 4) {
+            @Override
+            Object getHierarchyRootsPages(List<String> entityNames, int pageNumber, int pageSize) {
+                calls.add(List.copyOf(entityNames));
+                Map<String, Object> out = new java.util.HashMap<>();
+                entityNames.forEach(n -> out.put(n, Map.of("nodes", List.of(), "hasMore", false)));
+                return out;
             }
+        };
+        List<String> names = new java.util.ArrayList<>();
+        for (int i = 0; i < 14; i++) {
+            names.add("E" + i);
         }
-    }
-
-    @Test
-    void prefetchedReadFailsWhenANeededPageFails() {
-        assertThrows(IllegalStateException.class, () -> plainService().readAllPrefetched(List.of("a"), 2,
-                (key, page) -> {
-                    if (page == 1) throw new IllegalStateException("core down");
-                    return nodes("1");
-                }, 4));
+        assertEquals(14, service.readRootsPages(names, 0, 50).size());
+        assertEquals(ItemServiceImpl.ROOTS_PAGE_BATCHES, calls.size());
+        assertEquals(14, calls.stream().mapToInt(List::size).sum());
     }
 
     @Test

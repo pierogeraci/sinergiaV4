@@ -1,4 +1,4 @@
-import {AfterViewInit, Component, ElementRef, OnDestroy, OnInit, QueryList, ViewChild, ViewChildren} from '@angular/core';
+import {AfterViewInit, Component, ElementRef, HostListener, OnDestroy, OnInit, QueryList, ViewChild, ViewChildren} from '@angular/core';
 import {MatDialog} from '@angular/material/dialog';
 import {TranslateService} from '@ngx-translate/core';
 import {forkJoin, Observable, of, Subject} from 'rxjs';
@@ -6,6 +6,7 @@ import {catchError, finalize, map, mergeMap, shareReplay, switchMap, takeUntil, 
 
 // services
 import {SinergiaClientHttpService} from '../../services';
+import {SinergiaBreadcrumbService} from '../../services/sinergia-breadcrumb.service';
 import {SinergiaStoreService} from '../../../../services/sinergia-store.service';
 import {SinergiaLocaleService} from '../../../../services/sinergia-locale.service';
 import {SinergiaService} from '../../../../services/sinergia.service';
@@ -174,10 +175,12 @@ export class SinergiaFoldersPageComponent implements OnInit, AfterViewInit, OnDe
               private _zWidgetEntityHttpSrv: SinergiaWidgetEntityHttpService,
               private _zWidgetEntitySrv: SinergiaWidgetEntityService,
               private _zUtilitiesSrv: SinergiaUtilitiesService,
-              private _translate: TranslateService) {
+              private _translate: TranslateService,
+              private _zBreadcrumbSrv: SinergiaBreadcrumbService) {
   }
 
   ngOnInit(): void {
+    this._zBreadcrumbSrv.setFolderPath(null);
     // all'ingresso nella pagina si riparte da dati freschi: creazioni e modifiche fatte altrove
     // le radici già lette restano: l'albero le mostra subito e le rilegge in background
     this._zClientHttpSrv.invalidateFolderChildren(true);
@@ -259,9 +262,23 @@ export class SinergiaFoldersPageComponent implements OnInit, AfterViewInit, OnDe
         this.pathLoading = false;
         if (response === 'error' || !Array.isArray(response) || response.length === 0) {
           this.pathError = true;
+          this._zBreadcrumbSrv.setFolderPath(null);
           return;
         }
         this.path = response as IFolderPathNode[];
+        this._zBreadcrumbSrv.setFolderPath(this.path);
+      });
+
+    // clic su una cartella del percorso in alto: si riseleziona nell'albero senza ricaricare la pagina
+    this._zBreadcrumbSrv.folderSelectRequest$
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(path => {
+        const target = path[path.length - 1];
+        if (target && target.id !== this.selected?.id) {
+          void this.tree?.restoreSelection({
+            id: target.id, entityName: target.entityName, title: target.title, sinergiaFolder: true, path
+          });
+        }
       });
 
     this.select$
@@ -343,8 +360,8 @@ export class SinergiaFoldersPageComponent implements OnInit, AfterViewInit, OnDe
         if (entities.length === 0) {
           return of([]);
         }
-        return forkJoin(entities.map(entity => this.loadEntityConfig(entity.key))).pipe(
-          map(configs => entities.map((entity, index) => ({entity, config: configs[index]})))
+        return this.loadEntityConfigs(entities.map(entity => entity.key)).pipe(
+          map(configs => entities.map(entity => ({entity, config: configs[entity.key] ?? null})))
         );
       }),
       takeUntil(this.destroy$)
@@ -500,6 +517,7 @@ export class SinergiaFoldersPageComponent implements OnInit, AfterViewInit, OnDe
         } else {
           this.selected = null;
           this.path = null;
+          this._zBreadcrumbSrv.setFolderPath(null);
           this.item = null;
           this.children = null;
         }
@@ -589,6 +607,40 @@ export class SinergiaFoldersPageComponent implements OnInit, AfterViewInit, OnDe
     }
   }
 
+  /**
+   * Configurazioni di più entità con una sola richiesta per quelle non ancora lette; la cache
+   * vive quanto la pagina, quindi a ogni ingresso le modifiche fatte nell'Admin si rileggono.
+   * Se la richiesta in blocco fallisce (per esempio un'entità non più leggibile), si ripiega
+   * sulle letture singole: un'entità in errore non deve togliere la configurazione alle altre.
+   */
+  private loadEntityConfigs(entityNames: string[]): Observable<Record<string, IFolderEntityConfig | null>> {
+    const names = [...new Set(entityNames.filter(name => !!name))];
+    if (names.length === 0) {
+      return of({});
+    }
+    const missing = names.filter(name => !this.configCache.has(name));
+    if (missing.length > 1) {
+      const batch = this._zClientHttpSrv.getEntities(missing.join(',')).pipe(
+        map((configs: IFolderEntityConfig[]) => configs || []),
+        shareReplay(1)
+      );
+      missing.forEach(name => {
+        const single = batch.pipe(
+          map(configs => configs.find(config => config?.name === name) || null),
+          catchError(() => {
+            this.configCache.delete(name);
+            return this.loadEntityConfig(name);
+          }),
+          shareReplay(1)
+        );
+        this.configCache.set(name, single);
+      });
+    }
+    return forkJoin(names.map(name => this.loadEntityConfig(name))).pipe(
+      map(configs => Object.fromEntries(names.map((name, index) => [name, configs[index]])))
+    );
+  }
+
   /** Configurazione dell'entità; un errore non resta in cache, così si riprova alla selezione successiva. */
   private loadEntityConfig(entityName: string): Observable<IFolderEntityConfig | null> {
     let cached = this.configCache.get(entityName);
@@ -614,6 +666,56 @@ export class SinergiaFoldersPageComponent implements OnInit, AfterViewInit, OnDe
   ngOnDestroy(): void {
     this.destroy$.next();
     this.destroy$.complete();
+  }
+
+  /** Pausa minima fuori dalla pagina perché il ritorno rilegga i dati. */
+  private static readonly EXTERNAL_REFRESH_MIN_AWAY_MS = 2_000;
+  /** Intervallo minimo fra due riletture al ritorno. */
+  private static readonly EXTERNAL_REFRESH_MIN_INTERVAL_MS = 5_000;
+  private leftAt: number | null = null;
+  private lastExternalRefresh = 0;
+
+  @HostListener('window:blur')
+  onWindowBlur(): void {
+    this.leftAt ??= Date.now();
+  }
+
+  @HostListener('document:visibilitychange')
+  onVisibilityChange(): void {
+    if (document.visibilityState === 'hidden') {
+      this.onWindowBlur();
+    } else {
+      this.onReturn();
+    }
+  }
+
+  @HostListener('window:focus')
+  onReturn(): void {
+    const leftAt = this.leftAt;
+    this.leftAt = null;
+    const now = Date.now();
+    if (leftAt == null || now - leftAt < SinergiaFoldersPageComponent.EXTERNAL_REFRESH_MIN_AWAY_MS
+      || now - this.lastExternalRefresh < SinergiaFoldersPageComponent.EXTERNAL_REFRESH_MIN_INTERVAL_MS) {
+      return;
+    }
+    this.lastExternalRefresh = now;
+    this.refreshAfterExternalChange();
+  }
+
+  /**
+   * Al ritorno sulla pagina da un'altra scheda o finestra (per esempio l'Admin, dove si può
+   * aggiungere o modificare un'entità cartella) si rileggono configurazioni, azioni di
+   * creazione, albero e contenuto della cartella selezionata, senza perdere apertura e selezione.
+   */
+  private refreshAfterExternalChange(): void {
+    this._zClientHttpSrv.invalidateFolderChildren(true);
+    this.configCache.clear();
+    this.loadCreateOptions();
+    this.tree?.refresh();
+    if (this.selected) {
+      this.childOptions$.next(this.selected);
+      this.children$.next(this.selected);
+    }
   }
 
   onFolderSelected(node: IFolderNode): void {
@@ -668,11 +770,11 @@ export class SinergiaFoldersPageComponent implements OnInit, AfterViewInit, OnDe
     if (names.length === 0) {
       return of({});
     }
-    return forkJoin(names.map(name => {
-      const fromCatalog = this.catalogLabel(name);
-      return fromCatalog ? of(fromCatalog) :
-        this.loadEntityConfig(name).pipe(map(config => this.pickLabel(config?.labelMultilingual) || name));
-    })).pipe(map(labels => Object.fromEntries(names.map((name, index) => [name, labels[index]]))));
+    const fromCatalog = Object.fromEntries(names.map(name => [name, this.catalogLabel(name)]));
+    return this.loadEntityConfigs(names.filter(name => !fromCatalog[name])).pipe(
+      map(configs => Object.fromEntries(names.map(name =>
+        [name, fromCatalog[name] || this.pickLabel(configs[name]?.labelMultilingual) || name])))
+    );
   }
 
   /**
@@ -685,11 +787,11 @@ export class SinergiaFoldersPageComponent implements OnInit, AfterViewInit, OnDe
     if (names.length === 0) {
       return of({});
     }
-    return forkJoin(names.map(name => this.loadEntityConfig(name).pipe(map(config => {
-      const tableConfig = buildEntityTableConfig(config?.entityComponentList as any);
+    return this.loadEntityConfigs(names).pipe(map(configs => Object.fromEntries(names.map(name => {
+      const tableConfig = buildEntityTableConfig(configs[name]?.entityComponentList as any);
       const columns = moveLinkColumnFirst(visibleTableColumns(tableConfig), tableConfig);
-      return columns.length ? {tableConfig, columns} : TITLE_ONLY_TABLE;
-    })))).pipe(map(tables => Object.fromEntries(names.map((name, index) => [name, tables[index]]))));
+      return [name, columns.length ? {tableConfig, columns} : TITLE_ONLY_TABLE];
+    }))));
   }
 
   /**

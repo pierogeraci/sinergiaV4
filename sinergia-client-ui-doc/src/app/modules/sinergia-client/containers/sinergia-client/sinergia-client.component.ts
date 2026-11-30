@@ -822,6 +822,19 @@ export class SinergiaClientComponent implements OnInit, OnDestroy {
       this.doGotoResults();
     } else if (crumb.kind === 'folders') {
       this.doGotoFolders();
+    } else if (crumb.kind === 'folder') {
+      if (this.isFoldersPageRoute()) {
+        this._zBreadcrumbSrv.selectFolder(crumb);
+      } else if (crumb.folder) {
+        // da un documento: la pagina Cartelle riapre la cartella scelta (stesso ripristino del ritorno)
+        this._zStoreSrv.setCurrentStateProperty('foldersPage', {
+          folderId: crumb.folder.id,
+          entityName: crumb.folder.entityName,
+          title: crumb.folder.title,
+          tab: 'detail'
+        });
+        this.doGotoFolders();
+      }
     }
   }
 
@@ -847,6 +860,10 @@ export class SinergiaClientComponent implements OnInit, OnDestroy {
 
   isSearchPageRoute(): boolean {
     return /^\/search(\/|$|\?)/.test(this._router.url);
+  }
+
+  private isFoldersPageRoute(): boolean {
+    return /^\/folders(\/|$|\?)/.test(this._router.url);
   }
 
   isFoldersNavigationActive(): boolean {

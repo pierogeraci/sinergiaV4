@@ -73,6 +73,8 @@ generata dagli stessi Markdown; sincronizzazione controllata dal verificatore.
   - [Strategia di test](../../sinergia-wiki/sviluppo-test.md#strategia-di-test)
   - [Ambiti minimi](../../sinergia-wiki/sviluppo-test.md#ambiti-minimi)
   - [Criterio di consegna](../../sinergia-wiki/sviluppo-test.md#criterio-di-consegna)
+  - [Misura pagina Cartelle (29/11/2026, dati Rocky importati)](../../sinergia-wiki/sviluppo-test.md#misura-pagina-cartelle-29112026-dati-rocky-importati)
+  - [Seconda fase (30/11/2026)](../../sinergia-wiki/sviluppo-test.md#seconda-fase-30112026)
 - Duplicati byte-identici: nessuno.
 - Sezioni originali e destinazione tematica (numeri di riga dell'originale):
   - riga 1: 1. Architettura Esagonale → architettura.md / sviluppo-test.md
@@ -223,6 +225,8 @@ generata dagli stessi Markdown; sincronizzazione controllata dal verificatore.
   - [Strategia di test](../../sinergia-wiki/sviluppo-test.md#strategia-di-test)
   - [Ambiti minimi](../../sinergia-wiki/sviluppo-test.md#ambiti-minimi)
   - [Criterio di consegna](../../sinergia-wiki/sviluppo-test.md#criterio-di-consegna)
+  - [Misura pagina Cartelle (29/11/2026, dati Rocky importati)](../../sinergia-wiki/sviluppo-test.md#misura-pagina-cartelle-29112026-dati-rocky-importati)
+  - [Seconda fase (30/11/2026)](../../sinergia-wiki/sviluppo-test.md#seconda-fase-30112026)
   - [Persistenza e ricerca](../../sinergia-wiki/persistenza.md#persistenza-e-ricerca)
   - [Database e selezione del tenant](../../sinergia-wiki/persistenza.md#database-e-selezione-del-tenant)
   - [Adapter e contratti](../../sinergia-wiki/persistenza.md#adapter-e-contratti)
@@ -358,6 +362,8 @@ generata dagli stessi Markdown; sincronizzazione controllata dal verificatore.
   - [Strategia di test](../../sinergia-wiki/sviluppo-test.md#strategia-di-test)
   - [Ambiti minimi](../../sinergia-wiki/sviluppo-test.md#ambiti-minimi)
   - [Criterio di consegna](../../sinergia-wiki/sviluppo-test.md#criterio-di-consegna)
+  - [Misura pagina Cartelle (29/11/2026, dati Rocky importati)](../../sinergia-wiki/sviluppo-test.md#misura-pagina-cartelle-29112026-dati-rocky-importati)
+  - [Seconda fase (30/11/2026)](../../sinergia-wiki/sviluppo-test.md#seconda-fase-30112026)
 - Duplicati byte-identici: nessuno.
 - Sezioni originali e destinazione tematica (numeri di riga dell'originale):
   - riga 1: Error Handling e Domain Exceptions → sviluppo-test.md
@@ -543,6 +549,8 @@ generata dagli stessi Markdown; sincronizzazione controllata dal verificatore.
   - [Strategia di test](../../sinergia-wiki/sviluppo-test.md#strategia-di-test)
   - [Ambiti minimi](../../sinergia-wiki/sviluppo-test.md#ambiti-minimi)
   - [Criterio di consegna](../../sinergia-wiki/sviluppo-test.md#criterio-di-consegna)
+  - [Misura pagina Cartelle (29/11/2026, dati Rocky importati)](../../sinergia-wiki/sviluppo-test.md#misura-pagina-cartelle-29112026-dati-rocky-importati)
+  - [Seconda fase (30/11/2026)](../../sinergia-wiki/sviluppo-test.md#seconda-fase-30112026)
 - Duplicati byte-identici: nessuno.
 - Sezioni originali e destinazione tematica (numeri di riga dell'originale):
   - riga 1: Integration Test Specification → sviluppo-test.md
@@ -883,6 +891,8 @@ generata dagli stessi Markdown; sincronizzazione controllata dal verificatore.
   - [Strategia di test](../../sinergia-wiki/sviluppo-test.md#strategia-di-test)
   - [Ambiti minimi](../../sinergia-wiki/sviluppo-test.md#ambiti-minimi)
   - [Criterio di consegna](../../sinergia-wiki/sviluppo-test.md#criterio-di-consegna)
+  - [Misura pagina Cartelle (29/11/2026, dati Rocky importati)](../../sinergia-wiki/sviluppo-test.md#misura-pagina-cartelle-29112026-dati-rocky-importati)
+  - [Seconda fase (30/11/2026)](../../sinergia-wiki/sviluppo-test.md#seconda-fase-30112026)
 - Duplicati byte-identici: nessuno.
 - Sezioni originali e destinazione tematica (numeri di riga dell'originale):
   - riga 1: Linee Guida Mapping DTO – Domain – Entity → sviluppo-test.md
@@ -928,6 +938,8 @@ generata dagli stessi Markdown; sincronizzazione controllata dal verificatore.
   - [Strategia di test](../../sinergia-wiki/sviluppo-test.md#strategia-di-test)
   - [Ambiti minimi](../../sinergia-wiki/sviluppo-test.md#ambiti-minimi)
   - [Criterio di consegna](../../sinergia-wiki/sviluppo-test.md#criterio-di-consegna)
+  - [Misura pagina Cartelle (29/11/2026, dati Rocky importati)](../../sinergia-wiki/sviluppo-test.md#misura-pagina-cartelle-29112026-dati-rocky-importati)
+  - [Seconda fase (30/11/2026)](../../sinergia-wiki/sviluppo-test.md#seconda-fase-30112026)
 - Duplicati byte-identici: nessuno.
 - Sezioni originali e destinazione tematica (numeri di riga dell'originale):
   - riga 1: Linee Guida di Sviluppo → sviluppo-test.md
@@ -1678,6 +1690,8 @@ generata dagli stessi Markdown; sincronizzazione controllata dal verificatore.
   - [Strategia di test](../../sinergia-wiki/sviluppo-test.md#strategia-di-test)
   - [Ambiti minimi](../../sinergia-wiki/sviluppo-test.md#ambiti-minimi)
   - [Criterio di consegna](../../sinergia-wiki/sviluppo-test.md#criterio-di-consegna)
+  - [Misura pagina Cartelle (29/11/2026, dati Rocky importati)](../../sinergia-wiki/sviluppo-test.md#misura-pagina-cartelle-29112026-dati-rocky-importati)
+  - [Seconda fase (30/11/2026)](../../sinergia-wiki/sviluppo-test.md#seconda-fase-30112026)
 - Duplicati byte-identici: nessuno.
 - Sezioni originali e destinazione tematica (numeri di riga dell'originale):
   - riga 1: Package – Application Layer (`it.hndigee.zoonengine.application`) → sviluppo-test.md
@@ -1714,6 +1728,8 @@ generata dagli stessi Markdown; sincronizzazione controllata dal verificatore.
   - [Strategia di test](../../sinergia-wiki/sviluppo-test.md#strategia-di-test)
   - [Ambiti minimi](../../sinergia-wiki/sviluppo-test.md#ambiti-minimi)
   - [Criterio di consegna](../../sinergia-wiki/sviluppo-test.md#criterio-di-consegna)
+  - [Misura pagina Cartelle (29/11/2026, dati Rocky importati)](../../sinergia-wiki/sviluppo-test.md#misura-pagina-cartelle-29112026-dati-rocky-importati)
+  - [Seconda fase (30/11/2026)](../../sinergia-wiki/sviluppo-test.md#seconda-fase-30112026)
 - Duplicati byte-identici: nessuno.
 - Sezioni originali e destinazione tematica (numeri di riga dell'originale):
   - riga 1: Package – Config (`it.hndigee.zoonengine.config`) → sviluppo-test.md
@@ -1749,6 +1765,8 @@ generata dagli stessi Markdown; sincronizzazione controllata dal verificatore.
   - [Strategia di test](../../sinergia-wiki/sviluppo-test.md#strategia-di-test)
   - [Ambiti minimi](../../sinergia-wiki/sviluppo-test.md#ambiti-minimi)
   - [Criterio di consegna](../../sinergia-wiki/sviluppo-test.md#criterio-di-consegna)
+  - [Misura pagina Cartelle (29/11/2026, dati Rocky importati)](../../sinergia-wiki/sviluppo-test.md#misura-pagina-cartelle-29112026-dati-rocky-importati)
+  - [Seconda fase (30/11/2026)](../../sinergia-wiki/sviluppo-test.md#seconda-fase-30112026)
   - [Modello delle entità](../../sinergia-wiki/modello-entita.md#modello-delle-entità)
   - [Aggregate di configurazione](../../sinergia-wiki/modello-entita.md#aggregate-di-configurazione)
   - [Entità: campi](../../sinergia-wiki/modello-entita.md#entità-campi)
@@ -1799,6 +1817,8 @@ generata dagli stessi Markdown; sincronizzazione controllata dal verificatore.
   - [Strategia di test](../../sinergia-wiki/sviluppo-test.md#strategia-di-test)
   - [Ambiti minimi](../../sinergia-wiki/sviluppo-test.md#ambiti-minimi)
   - [Criterio di consegna](../../sinergia-wiki/sviluppo-test.md#criterio-di-consegna)
+  - [Misura pagina Cartelle (29/11/2026, dati Rocky importati)](../../sinergia-wiki/sviluppo-test.md#misura-pagina-cartelle-29112026-dati-rocky-importati)
+  - [Seconda fase (30/11/2026)](../../sinergia-wiki/sviluppo-test.md#seconda-fase-30112026)
   - [Componenti e flussi](../../sinergia-wiki/componenti.md#componenti-e-flussi)
   - [Responsabilità](../../sinergia-wiki/componenti.md#responsabilità)
   - [Flussi principali](../../sinergia-wiki/componenti.md#flussi-principali)
@@ -1871,6 +1891,8 @@ generata dagli stessi Markdown; sincronizzazione controllata dal verificatore.
   - [Strategia di test](../../sinergia-wiki/sviluppo-test.md#strategia-di-test)
   - [Ambiti minimi](../../sinergia-wiki/sviluppo-test.md#ambiti-minimi)
   - [Criterio di consegna](../../sinergia-wiki/sviluppo-test.md#criterio-di-consegna)
+  - [Misura pagina Cartelle (29/11/2026, dati Rocky importati)](../../sinergia-wiki/sviluppo-test.md#misura-pagina-cartelle-29112026-dati-rocky-importati)
+  - [Seconda fase (30/11/2026)](../../sinergia-wiki/sviluppo-test.md#seconda-fase-30112026)
   - [Eventi e integrazioni](../../sinergia-wiki/eventi.md#eventi-e-integrazioni)
   - [Pub/Sub nella JVM](../../sinergia-wiki/eventi.md#pubsub-nella-jvm)
   - [Due percorsi](../../sinergia-wiki/eventi.md#due-percorsi)
@@ -1924,6 +1946,8 @@ generata dagli stessi Markdown; sincronizzazione controllata dal verificatore.
   - [Strategia di test](../../sinergia-wiki/sviluppo-test.md#strategia-di-test)
   - [Ambiti minimi](../../sinergia-wiki/sviluppo-test.md#ambiti-minimi)
   - [Criterio di consegna](../../sinergia-wiki/sviluppo-test.md#criterio-di-consegna)
+  - [Misura pagina Cartelle (29/11/2026, dati Rocky importati)](../../sinergia-wiki/sviluppo-test.md#misura-pagina-cartelle-29112026-dati-rocky-importati)
+  - [Seconda fase (30/11/2026)](../../sinergia-wiki/sviluppo-test.md#seconda-fase-30112026)
 - Duplicati byte-identici: nessuno.
 - Sezioni originali e destinazione tematica (numeri di riga dell'originale):
   - riga 1: 1.2 Principi Architetturali e Linee Guida → architettura.md / sviluppo-test.md
@@ -1999,6 +2023,8 @@ generata dagli stessi Markdown; sincronizzazione controllata dal verificatore.
   - [Strategia di test](../../sinergia-wiki/sviluppo-test.md#strategia-di-test)
   - [Ambiti minimi](../../sinergia-wiki/sviluppo-test.md#ambiti-minimi)
   - [Criterio di consegna](../../sinergia-wiki/sviluppo-test.md#criterio-di-consegna)
+  - [Misura pagina Cartelle (29/11/2026, dati Rocky importati)](../../sinergia-wiki/sviluppo-test.md#misura-pagina-cartelle-29112026-dati-rocky-importati)
+  - [Seconda fase (30/11/2026)](../../sinergia-wiki/sviluppo-test.md#seconda-fase-30112026)
   - [Installazione e gestione degli ambienti](../../sinergia-wiki/installazione-ambienti.md#installazione-e-gestione-degli-ambienti)
   - [Regole per una nuova installazione](../../sinergia-wiki/installazione-ambienti.md#regole-per-una-nuova-installazione)
   - [PostgreSQL](../../sinergia-wiki/installazione-ambienti.md#postgresql)

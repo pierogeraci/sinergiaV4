@@ -88,12 +88,11 @@ public class ItemServiceImpl implements ItemService {
         // legge il suo catalogo senza il filtro "no cartelle" applicato alle liste del Documentale.
         List<String> folderEntities = folderEntityNames(restTemplate.getForObject(
                 ConstantsUrl.Core.GET_ENTITIES, new HttpHeaders(), Object.class));
-        // Ogni entità si legge a pagine con la stessa regola di fine elenco di sempre; le prime
-        // pagine di tutte le entità si chiedono insieme (entro il limite di parallelismo) invece di
-        // una entità alla volta. Un errore su una pagina letta fallisce tutto: un elenco parziale
-        // sembrerebbe completo.
-        List<RootsRead> reads = readAllPrefetched(folderEntities, ROOTS_PREFETCH_PAGES,
-                (entityName, page) -> getHierarchyRoots(entityName, page, pageSize), rootsMaxPages);
+        // Le pagine di tutte le entità si chiedono in blocco (pochi blocchi in parallelo) e ogni
+        // entità prosegue solo finché il core segnala altre pagine. Un errore fallisce tutto: un
+        // elenco parziale sembrerebbe completo.
+        List<RootsRead> reads = readUntilEnd(folderEntities, (keys, page) -> readRootsPages(keys, page, pageSize),
+                rootsMaxPages);
         List<Object> perEntity = new ArrayList<>();
         List<String> truncatedEntities = new ArrayList<>();
         for (int i = 0; i < reads.size(); i++) {
@@ -136,39 +135,10 @@ public class ItemServiceImpl implements ItemService {
      * più largo non verrebbe trovata, limite accettato perché il core non espone un conteggio.
      */
     static RootsRead readRoots(RootsPageReader reader, int maxPages) {
-        return readRoots(reader, maxPages, Map.of());
-    }
-
-    /** Esito di una pagina letta in anticipo: valore oppure errore, sollevato solo se la pagina serve. */
-    static final class PrefetchedPage {
-        final Object value;
-        final RuntimeException error;
-
-        PrefetchedPage(Object value, RuntimeException error) {
-            this.value = value;
-            this.error = error;
-        }
-
-        Object get() {
-            if (error != null) {
-                throw error;
-            }
-            return value;
-        }
-    }
-
-    /**
-     * Come {@link #readRoots(RootsPageReader, int)}, ma usa le pagine già lette in {@code prefetched}
-     * (numero di pagina → esito) e chiede al lettore solo le altre. La regola di fine elenco non
-     * cambia: l'anticipo riduce solo l'attesa, e un errore su una pagina anticipata ma non
-     * necessaria non fa fallire la lettura.
-     */
-    static RootsRead readRoots(RootsPageReader reader, int maxPages, Map<Integer, PrefetchedPage> prefetched) {
         List<Object> nodes = new ArrayList<>();
         int emptyInARow = 0;
         for (int page = 0; page < maxPages; page++) {
-            PrefetchedPage early = prefetched.get(page);
-            Object response = early != null ? early.get() : reader.read(page);
+            Object response = reader.read(page);
             if (!(response instanceof List<?>)) {
                 throw new IllegalStateException("Invalid hierarchy roots response");
             }
@@ -512,9 +482,10 @@ public class ItemServiceImpl implements ItemService {
         if (pageSize < 1) {
             throw new IllegalArgumentException("pageSize must be >= 1");
         }
-        // Stessa lettura a pagine delle radici: il core filtra per ACE dopo la paginazione.
-        RootsRead read = readAllPrefetched(List.of(parentId), CHILDREN_PREFETCH_PAGES,
-                (id, page) -> getHierarchyChildren(id, page, pageSize), rootsMaxPages).get(0);
+        // Stessa lettura a pagine delle radici, con fine elenco esplicita dal core.
+        RootsRead read = readUntilEnd(List.of(parentId), (keys, page) ->
+                Map.of(parentId, parseHierarchyPage(getHierarchyChildrenPage(parentId, page, pageSize))),
+                rootsMaxPages).get(0);
         if (read.truncated) {
             log.warn("Figli della cartella {} troncati al limite di {} pagine da {}", parentId, rootsMaxPages, pageSize);
         }
@@ -524,48 +495,124 @@ public class ItemServiceImpl implements ItemService {
         return response;
     }
 
-    /** Pagine anticipate: radici di più entità (2), figli di una cartella (3). */
-    static final int ROOTS_PREFETCH_PAGES = 2;
-    static final int CHILDREN_PREFETCH_PAGES = 3;
+    /** Pagina di nodi con l'indicazione del core di altre pagine (calcolata prima del filtro ACE). */
+    static final class HierarchyPage {
+        final List<Object> nodes;
+        final boolean hasMore;
 
-    /** Legge una pagina di un elenco identificato da {@code key}. */
-    interface KeyedPageReader<K> {
-        Object read(K key, int pageNumber);
+        HierarchyPage(List<Object> nodes, boolean hasMore) {
+            this.nodes = nodes;
+            this.hasMore = hasMore;
+        }
+    }
+
+    /** Legge la stessa pagina per più chiavi; risposta chiave → pagina. */
+    interface BatchPageReader {
+        Map<String, HierarchyPage> read(List<String> keys, int pageNumber);
+    }
+
+    /** Pagina {@code {nodes, hasMore}} del core. Forma inattesa = errore, mai una fine elenco inventata. */
+    static HierarchyPage parseHierarchyPage(Object response) {
+        if (!(response instanceof Map<?, ?>)) {
+            throw new IllegalStateException("Invalid hierarchy page response");
+        }
+        Object nodes = ((Map<?, ?>) response).get("nodes");
+        Object hasMore = ((Map<?, ?>) response).get("hasMore");
+        if (!(nodes instanceof List<?>) || !(hasMore instanceof Boolean)) {
+            throw new IllegalStateException("Invalid hierarchy page response");
+        }
+        return new HierarchyPage(new ArrayList<>((List<?>) nodes), (Boolean) hasMore);
     }
 
     /**
-     * Legge a pagine l'elenco di ogni chiave: prima le prime {@code prefetchPages} pagine di tutte le
-     * chiavi insieme, poi, per ogni chiave, la regola di fine elenco di {@link #readRoots}, che
-     * prosegue in sequenza solo se servono altre pagine. Risultati nello stesso ordine delle chiavi.
+     * Legge a pagine l'elenco di ogni chiave finché il core segnala altre pagine o si raggiunge
+     * il limite: a ogni giro si chiede la pagina successiva solo per le chiavi ancora aperte, con
+     * una sola lettura in blocco. Una pagina corta o vuota non chiude l'elenco (il filtro ACE è
+     * applicato dopo la paginazione); lo chiude solo {@code hasMore} falso. Lettura "troncata"
+     * quando l'ultima pagina consentita segnala ancora altre pagine. Risultati nell'ordine delle
+     * chiavi; chiave mancante nella risposta = errore.
      */
-    <K> List<RootsRead> readAllPrefetched(List<K> keys, int prefetchPages, KeyedPageReader<K> reader, int maxPages) {
-        int pages = Math.min(prefetchPages, maxPages);
-        List<int[]> slots = new ArrayList<>();
-        for (int k = 0; k < keys.size(); k++) {
-            for (int page = 0; page < pages; page++) {
-                slots.add(new int[] {k, page});
+    static List<RootsRead> readUntilEnd(List<String> keys, BatchPageReader reader, int maxPages) {
+        Map<String, List<Object>> nodes = new LinkedHashMap<>();
+        keys.forEach(key -> nodes.putIfAbsent(key, new ArrayList<>()));
+        List<String> open = new ArrayList<>(nodes.keySet());
+        java.util.Set<String> truncated = new java.util.HashSet<>();
+        for (int page = 0; page < maxPages && !open.isEmpty(); page++) {
+            Map<String, HierarchyPage> pages = reader.read(open, page);
+            List<String> next = new ArrayList<>();
+            for (String key : open) {
+                HierarchyPage read = pages != null ? pages.get(key) : null;
+                if (read == null) {
+                    throw new IllegalStateException("Missing hierarchy page for " + key);
+                }
+                nodes.get(key).addAll(read.nodes);
+                if (read.hasMore) {
+                    if (page == maxPages - 1) {
+                        truncated.add(key);
+                    } else {
+                        next.add(key);
+                    }
+                }
             }
+            open = next;
         }
-        List<PrefetchedPage> early = requestScopedExecutor.mapAll(slots, slot -> {
-            try {
-                return new PrefetchedPage(reader.read(keys.get(slot[0]), slot[1]), null);
-            } catch (RuntimeException e) {
-                return new PrefetchedPage(null, e);
+        List<RootsRead> result = new ArrayList<>();
+        for (String key : keys) {
+            result.add(new RootsRead(nodes.get(key), truncated.contains(key)));
+        }
+        return result;
+    }
+
+    /** Blocchi di entità letti in parallelo per ogni pagina di radici. */
+    static final int ROOTS_PAGE_BATCHES = 3;
+
+    /**
+     * Stessa pagina di radici per più entità: le entità si dividono in pochi blocchi letti in
+     * parallelo, ognuno con una sola chiamata al core.
+     */
+    Map<String, HierarchyPage> readRootsPages(List<String> entityNames, int pageNumber, int pageSize) {
+        int size = Math.max(1, (entityNames.size() + ROOTS_PAGE_BATCHES - 1) / ROOTS_PAGE_BATCHES);
+        List<List<String>> batches = new ArrayList<>();
+        for (int i = 0; i < entityNames.size(); i += size) {
+            batches.add(entityNames.subList(i, Math.min(entityNames.size(), i + size)));
+        }
+        Map<String, HierarchyPage> pages = new HashMap<>();
+        for (Object response : requestScopedExecutor.mapAll(batches,
+                batch -> getHierarchyRootsPages(batch, pageNumber, pageSize))) {
+            pages.putAll(parseRootsPages(response));
+        }
+        return pages;
+    }
+
+    /** Risposta nome entità → pagina. Forma inattesa = errore. */
+    static Map<String, HierarchyPage> parseRootsPages(Object response) {
+        if (!(response instanceof Map<?, ?>)) {
+            throw new IllegalStateException("Invalid hierarchy roots pages response");
+        }
+        Map<String, HierarchyPage> pages = new HashMap<>();
+        for (Map.Entry<?, ?> entry : ((Map<?, ?>) response).entrySet()) {
+            if (!(entry.getKey() instanceof String)) {
+                throw new IllegalStateException("Invalid hierarchy roots pages response");
             }
-        });
-        List<Map<Integer, PrefetchedPage>> perKey = new ArrayList<>();
-        for (int k = 0; k < keys.size(); k++) {
-            perKey.add(new HashMap<>());
+            pages.put((String) entry.getKey(), parseHierarchyPage(entry.getValue()));
         }
-        for (int i = 0; i < slots.size(); i++) {
-            perKey.get(slots.get(i)[0]).put(slots.get(i)[1], early.get(i));
-        }
-        List<Integer> indexes = new ArrayList<>();
-        for (int k = 0; k < keys.size(); k++) {
-            indexes.add(k);
-        }
-        return requestScopedExecutor.mapAll(indexes, k ->
-                readRoots(page -> reader.read(keys.get(k), page), maxPages, perKey.get(k)));
+        return pages;
+    }
+
+    Object getHierarchyRootsPages(List<String> entityNames, int pageNumber, int pageSize) {
+        Map<String, Object> queryParams = new LinkedHashMap<>();
+        queryParams.put("pageNumber", pageNumber);
+        queryParams.put("pageSize", pageSize);
+        return restTemplate.postForObject(ConstantsUrl.Core.GET_HIERARCHY_ROOTS_PAGES, entityNames,
+                new HttpHeaders(), null, queryParams, Object.class);
+    }
+
+    Object getHierarchyChildrenPage(String parentId, int pageNumber, int pageSize) {
+        Map<String, Object> queryParams = new LinkedHashMap<>();
+        queryParams.put("pageNumber", pageNumber);
+        queryParams.put("pageSize", pageSize);
+        return restTemplate.getForObject(ConstantsUrl.Core.GET_HIERARCHY_CHILDREN_PAGE.replace("{parentId}", parentId),
+                new HttpHeaders(), null, queryParams, Object.class);
     }
 
     /** Aggiunge i conteggi alle sole cartelle, lasciando invariati gli altri nodi e l'ordine. */
