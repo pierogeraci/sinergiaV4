@@ -1386,3 +1386,17 @@ mtime_ms = 1795248749748
 storage_uri = "gcs://replit-rams-assets-kira/rams/assets/repl:88021b77-4203-42d1-8cc5-c8b03eb07550/bbb1723c-f5b3-4de4-aed0-917adb0095d1/82e5d2fc-bede-4083-bdfc-f4d797cbcb22"
 storage_version_token = "1795248751314723"
 content_type = "application/pdf"
+
+[[outputs]]
+id = "crY4JPyXf5-jsauqms68b"
+uri = "file://generated-artifacts/diagnostica-cartelle-rocky.zip"
+type = "unspecified"
+title = "Diagnostica cartelle MongoDB e PostgreSQL"
+description = "Script di sola lettura per Rocky, con istruzioni. Conta le istanze cartella e confronta le configurazioni SQL."
+logical_id = "3acb95a1-e8db-491b-bffb-600861e4e8e9"
+content_hash = "sha256:7634336cb1d53c67327ae2032373fbf7d34db6e5344ae5c6f1234c97d7349613"
+size = 12868
+mtime_ms = 1796042464430
+storage_uri = "gcs://replit-rams-assets-kira/rams/assets/repl:88021b77-4203-42d1-8cc5-c8b03eb07550/3acb95a1-e8db-491b-bffb-600861e4e8e9/bffc1240-805e-4e36-9e98-0f1702bd03ce"
+storage_version_token = "1796042477000287"
+content_type = "application/octet-stream"
