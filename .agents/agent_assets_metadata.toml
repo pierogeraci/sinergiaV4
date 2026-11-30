@@ -1512,3 +1512,17 @@ mtime_ms = 1796046854876
 storage_uri = "gcs://replit-rams-assets-kira/rams/assets/repl:88021b77-4203-42d1-8cc5-c8b03eb07550/d7ef987c-b972-49a6-bef1-0e742355cccd/5f2c2f0c-ddff-4632-976e-c3eac20b7585"
 storage_version_token = "1796046964206679"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "f3MNWGsPveFrR-YM3q8OB"
+uri = "file://generated-artifacts/sinergia-policy-rocky-unico.zip"
+type = "unspecified"
+title = "Correzione policy Rocky — pacchetto unico"
+description = "Un solo ZIP da circa 74 MiB: engine corretto, verifica in sola lettura, checksum e istruzioni con backup e ripristino. Aggiorna solo l’engine, non gli altri servizi o le UI."
+logical_id = "e76f8e56-dba4-47c8-a387-484d04e5dfd4"
+content_hash = "sha256:f59308cb9eb5a1fa00f9c84cbfa422665c52b4dc089e67da43680d4ad1b99952"
+size = 77353269
+mtime_ms = 1796047159195
+storage_uri = "gcs://replit-rams-assets-kira/rams/assets/repl:88021b77-4203-42d1-8cc5-c8b03eb07550/e76f8e56-dba4-47c8-a387-484d04e5dfd4/623f89fe-1f1f-4122-a409-6a62c3043465"
+storage_version_token = "1796047169997808"
+content_type = "application/octet-stream"
