@@ -4,6 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
 const crypto = require('crypto');
+const {once} = require('events');
 const {createRequire} = require('module');
 
 function digest(value) {
@@ -39,10 +40,38 @@ async function main() {
     }
     return result;
   }
-  function signature(docs) {
-    // Un digest per documento: una stringa unica con tutti i documenti supera il limite di V8
-    // (~512 MiB) nelle collection con file binari (GridFS).
-    return digest(docs.map(doc => digest(canonical(doc))).sort().join('\n'));
+  // Streaming: le collection con file binari (GridFS) non entrano in memoria se caricate intere.
+  async function* docStream(file) {
+    let buffer = Buffer.alloc(0);
+    const input = fs.createReadStream(file).pipe(zlib.createGunzip({chunkSize: 1 << 20}));
+    for await (const chunk of input) {
+      buffer = buffer.length ? Buffer.concat([buffer, chunk]) : chunk;
+      let offset = 0;
+      while (buffer.length - offset >= 4) {
+        const size = buffer.readInt32LE(offset);
+        if (size < 5) fail('BSON non valido');
+        if (offset + size > buffer.length) break;
+        yield BSON.deserialize(buffer.subarray(offset, offset + size), {promoteValues: false});
+        offset += size;
+      }
+      buffer = buffer.subarray(offset);
+    }
+    if (buffer.length) fail('BSON non valido');
+  }
+  async function signature(iterable) {
+    // Un digest per documento: restano in memoria solo i digest, non i documenti.
+    const digests = [];
+    for await (const doc of iterable) digests.push(digest(canonical(doc)));
+    return digest(digests.sort().join('\n'));
+  }
+  async function writeStream(directory, name, iterable) {
+    const output = fs.createWriteStream(path.join(directory, name + '.bson.gz'));
+    const gzip = zlib.createGzip();
+    gzip.pipe(output);
+    for await (const doc of iterable)
+      if (!gzip.write(BSON.serialize(doc))) await once(gzip, 'drain');
+    gzip.end();
+    await once(output, 'finish');
   }
   function indexes(list) {
     // v/ns are server-generated; preserve compound key order explicitly.
@@ -99,8 +128,7 @@ async function main() {
           // Il nome diventa un nome di file: vietati separatori di percorso, '$', controlli, '..'.
           if (!entry.name || /[\/\\$\u0000-\u001f]/.test(entry.name) || entry.name.includes('..'))
             fail('Nome collection non supportato: ' + name + '.' + entry.name);
-          const docs = await database.collection(entry.name).find({}).toArray();
-          writeDocs(directory, entry.name, docs);
+          await writeStream(directory, entry.name, database.collection(entry.name).find({}));
           const meta = {options: entry.options, indexes: await database.collection(entry.name).indexes()};
           fs.writeFileSync(path.join(directory, entry.name + '.metadata.json.gz'),
             zlib.gzipSync(EJSON.stringify(meta, {relaxed: false})));
@@ -164,20 +192,26 @@ async function main() {
         if (JSON.stringify(actualNames) !== JSON.stringify(names)) fail('Elenco collection diverso');
         for (const name of names) {
           const meta = metadata(directory, name);
-          const docs = documents(path.join(directory, name + '.bson.gz'));
+          const file = path.join(directory, name + '.bson.gz');
           if (settings.action === 'restore') {
             await database.createCollection(name, meta.options);
-            for (let i = 0; i < docs.length; i += 500)
-              await database.collection(name).insertMany(docs.slice(i, i + 500), {ordered: true});
+            let batch = [];
+            for await (const doc of docStream(file)) {
+              batch.push(doc);
+              if (batch.length >= 100) {
+                await database.collection(name).insertMany(batch, {ordered: true});
+                batch = [];
+              }
+            }
+            if (batch.length) await database.collection(name).insertMany(batch, {ordered: true});
             for (const index of meta.indexes) {
               if (index.name === '_id_') continue;
               const {v, ns, key, ...options} = index;
               await database.collection(name).createIndex(key, options);
             }
           }
-          const actual = await database.collection(name).find({}).toArray();
           const info = await database.listCollections({name}).next();
-          if (signature(actual) !== signature(docs) ||
+          if (await signature(database.collection(name).find({})) !== await signature(docStream(file)) ||
               canonical(info.options) !== canonical(meta.options) ||
               JSON.stringify(indexes(await database.collection(name).indexes())) !==
               JSON.stringify(indexes(meta.indexes)))
