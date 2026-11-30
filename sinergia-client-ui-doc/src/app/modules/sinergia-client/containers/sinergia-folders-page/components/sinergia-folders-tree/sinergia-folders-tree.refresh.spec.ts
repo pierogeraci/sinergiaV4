@@ -24,13 +24,14 @@ describe('SinergiaFoldersTreeComponent refresh', () => {
     entities = [];
     language = 'it';
     http = jasmine.createSpyObj('SinergiaClientHttpService',
-      ['getCachedFolderRoots', 'getHierarchyRootsAll', 'getHierarchyChildrenWithCounts']);
+      ['getCachedFolderRoots', 'getHierarchyRootsAll', 'getHierarchyChildrenWithCounts', 'getHierarchyRootEntities']);
+    http.getHierarchyRootEntities.and.callFake(() => of(entities));
     http.getCachedFolderRoots.and.returnValue(null);
     http.getHierarchyRootsAll.and.callFake(() => of(rootsResponse));
     http.getHierarchyChildrenWithCounts.and.callFake((id: string) => of(children[id]));
     tree = new SinergiaFoldersTreeComponent(
       http,
-      {getClientInitConfig: () => entities} as any,
+      {getClientInitConfig: () => []} as any,
       {getCurrentLanguage: () => language} as any,
       {nativeElement: document.createElement('div')} as any
     );
@@ -39,8 +40,7 @@ describe('SinergiaFoldersTreeComponent refresh', () => {
   it('mostra l’etichetta plurale dell’entità nella lingua attiva', async () => {
     entities = [{
       key: 'communication2',
-      labelMultilingual: {it: 'Comunicazione', en: 'Communication'},
-      subtitleMultilingual: {it: 'Comunicazioni', en: 'Communications'}
+      labelMultilingual: {it: 'Comunicazioni', en: 'Communications'}
     }];
     rootsResponse = roots(node('c1', 'communication2'));
     tree.loadRoots();
@@ -51,6 +51,19 @@ describe('SinergiaFoldersTreeComponent refresh', () => {
     tree.loadRoots();
     await flush();
     expect(tree.groups[0].label).toBe('Communications');
+  });
+
+  it('rilegge le etichette anche quando le radici in cache sono identiche', async () => {
+    rootsResponse = roots(node('c1', 'communication'));
+    http.getCachedFolderRoots.and.returnValue(rootsResponse);
+    entities = [{key: 'communication', labelMultilingual: {it: 'Comunicazioni', en: 'Communications'}}];
+    tree.loadRoots(true);
+    await flush();
+    expect(tree.groups[0].label).toBe('Comunicazioni');
+    entities = [{key: 'communication', labelMultilingual: {it: 'Nuove comunicazioni', en: 'New communications'}}];
+    tree.refresh();
+    await flush();
+    expect(tree.groups[0].label).toBe('Nuove comunicazioni');
   });
 
   it('mostra una nuova entità cartella e una nuova sottocartella senza richiudere quelle aperte', async () => {

@@ -1,5 +1,5 @@
 import {Component, ElementRef, EventEmitter, Input, OnDestroy, OnInit, Output} from '@angular/core';
-import {firstValueFrom, of, Subject} from 'rxjs';
+import {firstValueFrom, forkJoin, of, Subject} from 'rxjs';
 import {catchError, debounceTime, distinctUntilChanged, finalize, map, switchMap, takeUntil, tap} from 'rxjs/operators';
 
 // services
@@ -93,6 +93,7 @@ export class SinergiaFoldersTreeComponent implements OnInit, OnDestroy {
   /** Si risolve quando la lettura delle radici è finita, con esito positivo o no. */
   private rootsSettled: Promise<void> = Promise.resolve();
   private destroy$ = new Subject<void>();
+  private folderCatalog: IEntity[] = [];
 
   constructor(private _zClientHttpSrv: SinergiaClientHttpService,
               private _zStoreSrv: SinergiaStoreService,
@@ -385,15 +386,20 @@ export class SinergiaFoldersTreeComponent implements OnInit, OnDestroy {
     }
     let settle: () => void;
     this.rootsSettled = new Promise<void>(resolve => settle = resolve);
-    this._zClientHttpSrv.getHierarchyRootsAll()
+    forkJoin({
+      roots: this._zClientHttpSrv.getHierarchyRootsAll(),
+      // Il catalogo generale del Documentale esclude le cartelle: le label plurali
+      // vanno lette dal catalogo dedicato, anche quando le radici non sono cambiate.
+      catalog: this._zClientHttpSrv.getHierarchyRootEntities().pipe(catchError(() => of(null)))
+    })
       .pipe(takeUntil(this.destroy$), finalize(() => {
         this.loading = false;
         settle();
       }))
       .subscribe({
-        next: response => {
-          if (cached && JSON.stringify(cached) === JSON.stringify(response)) {
-            return;
+        next: ({roots: response, catalog}) => {
+          if (catalog) {
+            this.folderCatalog = catalog;
           }
           this.groups = this.buildGroups(response);
           this.truncated = !!response?.truncated;
@@ -535,15 +541,13 @@ export class SinergiaFoldersTreeComponent implements OnInit, OnDestroy {
 
   /** Etichetta del catalogo Client per l'entità, con il nome tecnico come ultima scelta. */
   private entityLabel(entityName: string): string {
-    const entities = (this._zStoreSrv.getClientInitConfig('entities') || []) as IEntity[];
+    const entities = [...this.folderCatalog,
+      ...((this._zStoreSrv.getClientInitConfig('entities') || []) as IEntity[])];
     const entity = entities.find(candidate => candidate.key === entityName);
-    const pluralLabels = entity?.subtitleMultilingual;
-    const singularLabels = entity?.labelMultilingual;
+    // Nel catalogo labelMultilingual è già il plurale, non la label singolare del form.
+    const labels = entity?.labelMultilingual;
     const language = this._zLocaleSrv.getCurrentLanguage();
-    const localePlural = language === 'en' ? pluralLabels?.en : pluralLabels?.it;
-    const localeSingular = language === 'en' ? singularLabels?.en : singularLabels?.it;
-    return localePlural || pluralLabels?.it || pluralLabels?.en
-      || localeSingular || singularLabels?.it || singularLabels?.en || entityName;
+    return (language === 'en' ? labels?.en : labels?.it) || labels?.it || labels?.en || entityName;
   }
 
   /**
