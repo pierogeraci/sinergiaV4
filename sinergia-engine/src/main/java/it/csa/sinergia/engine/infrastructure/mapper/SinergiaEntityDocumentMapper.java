@@ -211,6 +211,9 @@ public class SinergiaEntityDocumentMapper implements DomainObj2OutputObjMapper<S
         sinergiaEntity.setCreationUser(entity.getCreationUser());
         sinergiaEntity.setModificationDate(entity.getModificationDate());
         sinergiaEntity.setCreationDate(entity.getCreationDate());
+        // Chiavi stabili delle policy e riferimenti dei nodi (nome+chiave) sempre allineati: le
+        // fotografie scritte sugli item devono restare risolvibili dopo una modifica della policy.
+        it.csa.sinergia.engine.domain.utils.PolicyReferences.normalize(sinergiaEntity);
 
         return sinergiaEntity;
     }

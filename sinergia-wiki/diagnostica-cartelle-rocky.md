@@ -70,6 +70,37 @@ Uscita `0`: letture Mongo e SQL concluse, anche in presenza di anomalie nei dati
 Uscita `2`: Mongo letto ma verifica SQL fallita (non interpretare SQL come vuoto).
 Uscita `1`: errore operativo; i dettagli degli strumenti vengono omessi per non esporre segreti.
 
+## Policy degli item non risolvibili
+
+Una cartella presente ma invisibile a tutti può dipendere dal riferimento alla
+policy salvato sull'item: dopo ogni modifica dei permessi la policy cambia id,
+e gli item rimasti fermi su un nodo concluso conservano il vecchio id.
+Lo script `sinergia-infra/linux/check-policy-history.py` mostra, **in sola
+lettura**, come l'engine corretto risolve questi riferimenti
+(vedere [identità delle policy](modello-entita.md#identità-delle-policy)).
+Va copiato sul server insieme a `check-policy-history.cjs`, nella stessa directory:
+
+```bash
+sudo python3 check-policy-history.py test --entity folder \
+  --policy-id 6b0d632d4e1f422352d86e5b
+```
+
+`--policy-id` è facoltativo e ripetibile. Lo script legge la configurazione
+dell'istanza in `/etc/sinergia/NOME/instance.json`, passa le credenziali Mongo
+al programma Node solo tramite standard input e usa il driver della release.
+Riporta:
+
+- versioni dell'entità (totali, chiuse, corrente) e policy correnti con la loro chiave;
+- per ogni id richiesto: in quante versioni compare e con quale nome, e come
+  verrebbe risolto un item che conserva solo quell'id;
+- item attivi raggruppati per riferimento di policy (id, nome, chiave, nodo),
+  con l'esito: policy corrente e passaggio usato, oppure `NEGATO`.
+
+Non stampa titoli né contenuti degli item. Uscita `0`: tutti i riferimenti si
+risolvono; `1`: ci sono item con policy non risolvibile; `2`: entità assente o
+errore operativo. Una policy risolta non basta per vedere l'item: servono
+anche le ACE della policy per il profilo dell'utente.
+
 ## Verifica dello script
 
 Test locali con fixture: confronto istanze/configurazioni, rilevamento padre assente,

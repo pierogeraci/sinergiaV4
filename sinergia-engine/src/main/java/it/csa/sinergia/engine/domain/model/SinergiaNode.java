@@ -14,6 +14,8 @@ public class SinergiaNode {
     private Multilingual label;
     private ObjectId policyId;
     private String policyName;
+    /** Chiave stabile della policy ({@link SinergiaPolicy#getKey()}), valorizzata dal server. */
+    private String policyKey;
     /** Regola eseguita dal workflow quando il processo raggiunge un Business rule task. */
     private ObjectId ruleId;
     private String ruleName;

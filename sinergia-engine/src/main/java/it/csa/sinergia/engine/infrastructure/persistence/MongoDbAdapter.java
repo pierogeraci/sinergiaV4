@@ -465,6 +465,26 @@ public class MongoDbAdapter<T> implements MongoDbOutputPort<T> {
     }
 
     @Override
+    public List<T> findAllVersionsByFieldsEqualTo(Map<String, Object> fieldValues, String databaseName, String collectionName, Class<T> documentEntityClass, String... includedFields) {
+        if (StringUtils.isEmpty(databaseName)) {
+            throw new IllegalArgumentException(DATABASE_NAME_NULL_ERROR_CODE);
+        }
+        if (StringUtils.isEmpty(collectionName)) {
+            throw new IllegalArgumentException(COLLECTION_NAME_NULL_ERROR_CODE);
+        }
+        if (fieldValues == null || fieldValues.isEmpty()) {
+            throw new IllegalArgumentException(FIELD_NAME_NULL_ERROR_CODE);
+        }
+        Query query = new Query();
+        fieldValues.forEach((field, value) -> query.addCriteria(Criteria.where(field).is(value)));
+        if (includedFields != null && includedFields.length > 0) {
+            query.fields().include(includedFields);
+        }
+        List<T> docs = inDb(databaseName, () -> mongoTemplate.find(query, documentEntityClass, collectionName));
+        return docs == null ? new ArrayList<>() : docs;
+    }
+
+    @Override
     public List<T> findDocumentListByFieldEqualsTo(String fieldName, Object fieldValue, String databaseName, String collectionName, Class<T> documentEntityClass) {
 
         if (StringUtils.isEmpty(databaseName)) {
@@ -787,7 +807,9 @@ public class MongoDbAdapter<T> implements MongoDbOutputPort<T> {
                 .append("policyId", new Document("$ifNull", java.util.Arrays.asList(
                         "$taskSummary.zoonWorkflowNode.policyId", null)))
                 .append("policyName", new Document("$ifNull", java.util.Arrays.asList(
-                        "$taskSummary.zoonWorkflowNode.policyName", null)));
+                        "$taskSummary.zoonWorkflowNode.policyName", null)))
+                .append("policyKey", new Document("$ifNull", java.util.Arrays.asList(
+                        "$taskSummary.zoonWorkflowNode.policyKey", null)));
         if (groupField != null) {
             signature.append("groupValue", new Document("$ifNull", java.util.Arrays.asList("$" + groupField, null)));
         }
@@ -801,7 +823,7 @@ public class MongoDbAdapter<T> implements MongoDbOutputPort<T> {
                     Document key = row.get("_id", Document.class);
                     return new GroupedItemVisibilityCount(key.get("groupValue"),
                             new ItemVisibilityCount(key.getString("entityName"), key.getBoolean("workflowFree"),
-                                    key.getObjectId("policyId"), key.getString("policyName"),
+                                    key.getObjectId("policyId"), key.getString("policyName"), key.getString("policyKey"),
                                     ((Number) row.get("count")).longValue()));
                 }).toList());
     }

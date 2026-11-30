@@ -19,5 +19,6 @@ public class SinergiaPolicyDocument extends BaseSinergiaDocument {
     private ObjectId entityId;
     private String name;
     private String label;
+    private String key;
     private List<SinergiaAceDocument> aces;
 }

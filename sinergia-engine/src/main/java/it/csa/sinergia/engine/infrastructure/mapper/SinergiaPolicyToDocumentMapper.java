@@ -18,6 +18,7 @@ public class SinergiaPolicyToDocumentMapper implements DomainObj2OutputObjMapper
         document.setEntityId(domain.getEntityId());
         document.setName(domain.getName());
         document.setLabel(domain.getLabel());
+        document.setKey(domain.getKey());
         document.setCreationDate(domain.getCreationDate());
         document.setModificationDate(domain.getModificationDate());
         document.setCreationUser(domain.getCreationUser());
@@ -41,6 +42,7 @@ public class SinergiaPolicyToDocumentMapper implements DomainObj2OutputObjMapper
         domain.setEntityId(entity.getEntityId());
         domain.setName(entity.getName());
         domain.setLabel(entity.getLabel());
+        domain.setKey(entity.getKey());
         domain.setCreationDate(entity.getCreationDate());
         domain.setModificationDate(entity.getModificationDate());
         domain.setCreationUser(entity.getCreationUser());

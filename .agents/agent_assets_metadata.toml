@@ -1400,3 +1400,115 @@ mtime_ms = 1796042464430
 storage_uri = "gcs://replit-rams-assets-kira/rams/assets/repl:88021b77-4203-42d1-8cc5-c8b03eb07550/3acb95a1-e8db-491b-bffb-600861e4e8e9/bffc1240-805e-4e36-9e98-0f1702bd03ce"
 storage_version_token = "1796042477000287"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "bq7n7XObV56nhG8ewIJw3"
+uri = "file://generated-artifacts/verifica-policy-rocky.zip"
+type = "unspecified"
+title = "Verifica policy cartelle (Rocky, sola lettura)"
+description = "check-policy-history.py e .cjs: da copiare nella stessa directory sul server ed eseguire con sudo python3 check-policy-history.py test --entity folder --policy-id 6b0d632d4e1f422352d86e5b"
+logical_id = "216db45b-7323-49a9-9aac-83d47a1ba53f"
+content_hash = "sha256:4643e5a6d11cfc28c3c39d3298682fc68a83aed625e70bbe25ece0c8131cd438"
+size = 3950
+mtime_ms = 1796046811977
+storage_uri = "gcs://replit-rams-assets-kira/rams/assets/repl:88021b77-4203-42d1-8cc5-c8b03eb07550/216db45b-7323-49a9-9aac-83d47a1ba53f/369acbf8-39e7-4b56-afd4-9b84ebaed413"
+storage_version_token = "1796046952784936"
+content_type = "application/octet-stream"
+
+[[outputs]]
+id = "sUct-F58mhXiRL6FmkGCP"
+uri = "file://sinergia-infra/linux/out/aggiornamento-rocky-20261130-1348/download/sinergia-update-parte-01-di-07.zip"
+type = "unspecified"
+title = "Aggiornamento Rocky 30/11 – parte 1 di 7"
+description = "Scaricare tutte le 7 parti nella stessa directory, poi bash ricomponi-update.sh (checksum verificato)."
+logical_id = "2b460e67-507c-40dc-9503-4a29181d790d"
+content_hash = "sha256:bf1706cdc68bd33e3b7941a643979ab598e5934b3f24f1811b0abbe94dcae073"
+size = 94375039
+mtime_ms = 1796046852744
+storage_uri = "gcs://replit-rams-assets-kira/rams/assets/repl:88021b77-4203-42d1-8cc5-c8b03eb07550/2b460e67-507c-40dc-9503-4a29181d790d/d12ab334-e0b5-4bfd-aa8e-7e29ac913915"
+storage_version_token = "1796046955044871"
+content_type = "application/octet-stream"
+
+[[outputs]]
+id = "yj3jSyNp7hN1LYkuIncMr"
+uri = "file://sinergia-infra/linux/out/aggiornamento-rocky-20261130-1348/download/sinergia-update-parte-02-di-07.zip"
+type = "unspecified"
+title = "Aggiornamento Rocky 30/11 – parte 2 di 7"
+description = "Scaricare tutte le 7 parti nella stessa directory, poi bash ricomponi-update.sh (checksum verificato)."
+logical_id = "cc4b7736-eee5-4779-9f2f-86fb8d0d3850"
+content_hash = "sha256:7ee93127e37e622cdcf954a27698200bfaabe32b3f1e21837419954473c4bcac"
+size = 94375039
+mtime_ms = 1796046853040
+storage_uri = "gcs://replit-rams-assets-kira/rams/assets/repl:88021b77-4203-42d1-8cc5-c8b03eb07550/cc4b7736-eee5-4779-9f2f-86fb8d0d3850/abe1f829-4c64-4765-b178-d00aef871cd7"
+storage_version_token = "1796046956777595"
+content_type = "application/octet-stream"
+
+[[outputs]]
+id = "R6Od5njhNKpJ1DLfzsmRD"
+uri = "file://sinergia-infra/linux/out/aggiornamento-rocky-20261130-1348/download/sinergia-update-parte-03-di-07.zip"
+type = "unspecified"
+title = "Aggiornamento Rocky 30/11 – parte 3 di 7"
+description = "Scaricare tutte le 7 parti nella stessa directory, poi bash ricomponi-update.sh (checksum verificato)."
+logical_id = "dafe623b-3164-4b7f-9e55-01e222d048d5"
+content_hash = "sha256:00e3315d6e1adaadf52bedd8f7d2ab7cd40baa1e066208c27b17b185a37f046a"
+size = 94375039
+mtime_ms = 1796046853308
+storage_uri = "gcs://replit-rams-assets-kira/rams/assets/repl:88021b77-4203-42d1-8cc5-c8b03eb07550/dafe623b-3164-4b7f-9e55-01e222d048d5/90da1def-3bcc-4354-8170-13a3939160a9"
+storage_version_token = "1796046958416007"
+content_type = "application/octet-stream"
+
+[[outputs]]
+id = "vFvLzg5XJ-jGM4tf5ywgq"
+uri = "file://sinergia-infra/linux/out/aggiornamento-rocky-20261130-1348/download/sinergia-update-parte-04-di-07.zip"
+type = "unspecified"
+title = "Aggiornamento Rocky 30/11 – parte 4 di 7"
+description = "Scaricare tutte le 7 parti nella stessa directory, poi bash ricomponi-update.sh (checksum verificato)."
+logical_id = "034a0699-145b-4c87-9813-e43a209f59d1"
+content_hash = "sha256:5ed88279a0b89d20f1e40549581197cd8537f6ec435c7233b66c09fc89db8ea0"
+size = 94375039
+mtime_ms = 1796046853552
+storage_uri = "gcs://replit-rams-assets-kira/rams/assets/repl:88021b77-4203-42d1-8cc5-c8b03eb07550/034a0699-145b-4c87-9813-e43a209f59d1/5ca8e558-617c-4672-8d98-81e6288d0a3a"
+storage_version_token = "1796046960047941"
+content_type = "application/octet-stream"
+
+[[outputs]]
+id = "36wELBzHlOaxsqUDrD1CZ"
+uri = "file://sinergia-infra/linux/out/aggiornamento-rocky-20261130-1348/download/sinergia-update-parte-05-di-07.zip"
+type = "unspecified"
+title = "Aggiornamento Rocky 30/11 – parte 5 di 7"
+description = "Scaricare tutte le 7 parti nella stessa directory, poi bash ricomponi-update.sh (checksum verificato)."
+logical_id = "4e003413-cf92-4dfc-92ba-7b156fcf534b"
+content_hash = "sha256:576d680d5f6e25970e297e21e7d3eb9535b2d0ed377b8b79501268799ef37f92"
+size = 94375039
+mtime_ms = 1796046853804
+storage_uri = "gcs://replit-rams-assets-kira/rams/assets/repl:88021b77-4203-42d1-8cc5-c8b03eb07550/4e003413-cf92-4dfc-92ba-7b156fcf534b/a664069e-809a-4e60-92da-f617d9781a08"
+storage_version_token = "1796046961525263"
+content_type = "application/octet-stream"
+
+[[outputs]]
+id = "v0TQ75hQD8WEz_UbrhpX5"
+uri = "file://sinergia-infra/linux/out/aggiornamento-rocky-20261130-1348/download/sinergia-update-parte-06-di-07.zip"
+type = "unspecified"
+title = "Aggiornamento Rocky 30/11 – parte 6 di 7"
+description = "Scaricare tutte le 7 parti nella stessa directory, poi bash ricomponi-update.sh (checksum verificato)."
+logical_id = "59211061-e8a7-4ab9-90f2-71520c120787"
+content_hash = "sha256:cbdcb88fe48a490e2b57086a461e433562ee5e7ebf8c22706456c4668c1eca66"
+size = 94375039
+mtime_ms = 1796046854580
+storage_uri = "gcs://replit-rams-assets-kira/rams/assets/repl:88021b77-4203-42d1-8cc5-c8b03eb07550/59211061-e8a7-4ab9-90f2-71520c120787/84f5136c-998c-4c7f-8998-e2da0f82566f"
+storage_version_token = "1796046963089479"
+content_type = "application/octet-stream"
+
+[[outputs]]
+id = "vEBuRBKZ1MqP8VtV0GXhA"
+uri = "file://sinergia-infra/linux/out/aggiornamento-rocky-20261130-1348/download/sinergia-update-parte-07-di-07.zip"
+type = "unspecified"
+title = "Aggiornamento Rocky 30/11 – parte 7 di 7"
+description = "Scaricare tutte le 7 parti nella stessa directory, poi bash ricomponi-update.sh (checksum verificato)."
+logical_id = "d7ef987c-b972-49a6-bef1-0e742355cccd"
+content_hash = "sha256:cfb4b634843a07bc4e6c225c3fcec4c0e3ab9f1b236db5d4ef4a9f129746de4b"
+size = 50312519
+mtime_ms = 1796046854876
+storage_uri = "gcs://replit-rams-assets-kira/rams/assets/repl:88021b77-4203-42d1-8cc5-c8b03eb07550/d7ef987c-b972-49a6-bef1-0e742355cccd/5f2c2f0c-ddff-4632-976e-c3eac20b7585"
+storage_version_token = "1796046964206679"
+content_type = "application/octet-stream"

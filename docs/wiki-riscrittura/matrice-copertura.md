@@ -1242,6 +1242,7 @@ generata dagli stessi Markdown; sincronizzazione controllata dal verificatore.
   - [Policy e ACE](../../sinergia-wiki/modello-entita.md#policy-e-ace)
   - [Layout responsive](../../sinergia-wiki/modello-entita.md#layout-responsive)
   - [Workflow di configurazione](../../sinergia-wiki/modello-entita.md#workflow-di-configurazione)
+  - [Identità delle policy](../../sinergia-wiki/modello-entita.md#identità-delle-policy)
   - [Istanze, gerarchie e versioni](../../sinergia-wiki/modello-runtime.md#istanze-gerarchie-e-versioni)
   - [Collection e relazioni](../../sinergia-wiki/modello-runtime.md#collection-e-relazioni)
   - [Ereditarietà delle definizioni](../../sinergia-wiki/modello-runtime.md#ereditarietà-delle-definizioni)
@@ -1778,6 +1779,7 @@ generata dagli stessi Markdown; sincronizzazione controllata dal verificatore.
   - [Policy e ACE](../../sinergia-wiki/modello-entita.md#policy-e-ace)
   - [Layout responsive](../../sinergia-wiki/modello-entita.md#layout-responsive)
   - [Workflow di configurazione](../../sinergia-wiki/modello-entita.md#workflow-di-configurazione)
+  - [Identità delle policy](../../sinergia-wiki/modello-entita.md#identità-delle-policy)
 - Duplicati byte-identici: nessuno.
 - Sezioni originali e destinazione tematica (numeri di riga dell'originale):
   - riga 1: Package – Domain Layer (`it.hndigee.zoonengine.domain`) → sviluppo-test.md / modello-entita.md
@@ -2070,6 +2072,7 @@ generata dagli stessi Markdown; sincronizzazione controllata dal verificatore.
   - [Policy e ACE](../../sinergia-wiki/modello-entita.md#policy-e-ace)
   - [Layout responsive](../../sinergia-wiki/modello-entita.md#layout-responsive)
   - [Workflow di configurazione](../../sinergia-wiki/modello-entita.md#workflow-di-configurazione)
+  - [Identità delle policy](../../sinergia-wiki/modello-entita.md#identità-delle-policy)
   - [Istanze, gerarchie e versioni](../../sinergia-wiki/modello-runtime.md#istanze-gerarchie-e-versioni)
   - [Collection e relazioni](../../sinergia-wiki/modello-runtime.md#collection-e-relazioni)
   - [Ereditarietà delle definizioni](../../sinergia-wiki/modello-runtime.md#ereditarietà-delle-definizioni)

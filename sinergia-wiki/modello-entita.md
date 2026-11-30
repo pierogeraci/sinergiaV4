@@ -219,10 +219,39 @@ una presentazione coerente con i rispettivi componenti.
 | --- | --- |
 | SinergiaWorkflow | `id`, `name`, `label` String, `entityId`, `process`, audit |
 | SinergiaProcess | `container` String, `id` ObjectId, `jbpmId` String, `nodes` |
-| SinergiaNode | `id` ObjectId, `jbpmId` Integer, `label` Multilingual, `policyId`, `policyName`, `type`, `uniqueId` |
+| SinergiaNode | `id` ObjectId, `jbpmId` Integer, `label` Multilingual, `policyId`, `policyName`, `policyKey`, `type`, `uniqueId` |
 
 `jbpmId` del processo identifica il BPMN; `id` Mongo identifica la
 configurazione. Il container KIE non è una cartella.
+
+### Identità delle policy
+
+L'`id` di una policy cambia a ogni modifica dei permessi (versionamento),
+mentre gli item conservano nel riepilogo del workflow (`taskSummary`) il
+riferimento del momento in cui sono passati dal nodo. Per questo la policy ha una chiave stabile `key`,
+assegnata dal server alla creazione (uguale al primo `id`) e conservata in
+tutte le modifiche. Il client non la imposta. Le policy create prima della
+correzione non hanno `key`: vale il loro `id` corrente, che diventa la chiave
+alla prima modifica. I nodi ricevono `policyName` e `policyKey` dalla policy
+a cui puntano.
+
+I dati esistenti non vengono riscritti. Ogni riferimento viene ricondotto
+alla policy **corrente** dell'entità, in quest'ordine:
+
+1. `policyId` uguale all'id di una policy corrente;
+2. `policyKey`: se presente è autorevole; se non corrisponde, il riferimento
+   non si risolve e non si ricade sul nome;
+3. `policyName`;
+4. solo per i riferimenti con il solo `policyId`: nome e chiave ricavati
+   dalla versione storica (anche chiusa) della stessa entità che conteneva
+   quell'id, poi di nuovo i passi 2-3.
+
+I permessi applicati sono sempre quelli correnti; lo storico serve solo a
+ricavare l'identità. Nessuna corrispondenza o più corrispondenze = accesso
+negato. Per i soli dati precedenti alla correzione, una policy eliminata e
+ricreata con lo stesso nome viene trattata come la stessa. Restano negati gli
+item che puntano a un id mai salvato in una versione dell'entità (modifiche
+con versionamento disattivato o su entità in Bozza).
 Un'entità può avere più workflow, uno solo predefinito.
 Il workflow collega il processo e le policy ai nodi; i Job non
 definiscono il grafo BPMN. Vedere [Workflow](workflow.md).

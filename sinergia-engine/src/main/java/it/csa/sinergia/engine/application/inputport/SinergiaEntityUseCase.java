@@ -32,6 +32,13 @@ public interface SinergiaEntityUseCase {
 
     SinergiaEntity findByNameLastVersionAnyStatus(String name, String tenantId);
 
+    /**
+     * Identità (nome e chiave persistita) della policy con l'id indicato in una qualunque versione,
+     * anche chiusa, dell'entità con quel nome nel tenant. Vuoto se assente o ambigua.
+     */
+    java.util.Optional<it.csa.sinergia.engine.domain.model.PolicyIdentity> findHistoricalPolicyIdentity(
+            String entityName, ObjectId policyId, String tenantId);
+
     List<SinergiaEntityResponseDTO> findAll(String tenantId);
 
     List<SinergiaEntityResponseDTO> findAllByStatus(int[] status, String tenantId);

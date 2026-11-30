@@ -12,6 +12,7 @@ import it.csa.sinergia.engine.domain.exception.TechnicalException;
 import it.csa.sinergia.engine.domain.model.*;
 import it.csa.sinergia.engine.domain.model.search.SearchCriteria;
 import it.csa.sinergia.engine.domain.model.search.SearchFilter;
+import it.csa.sinergia.engine.domain.utils.PolicyReferences;
 import it.csa.sinergia.engine.infrastructure.mapper.ItemDocumentMapper;
 import it.csa.sinergia.engine.infrastructure.persistence.entity.ItemDocument;
 import it.csa.sinergia.engine.infrastructure.persistence.entity.TaskSummaryDocument;
@@ -662,10 +663,11 @@ public class SinergiaSDKService implements SinergiaSDKUseCase {
             // del nodo va risolta sull'entità corrente (come nella ricerca della lista); se non
             // risolvibile l'item resta escluso, senza far fallire l'intera ricerca.
             Optional<SinergiaPolicy> zoonPolicy = resolveCurrentEntity(item, collectionName, tenantId, currentEntityCache)
-                    .flatMap(entity -> findNodePolicy(entity, zoonNode));
+                    .flatMap(entity -> PolicyReferences.resolve(entity, zoonNode.getPolicyId(), zoonNode.getPolicyKey(),
+                            zoonNode.getPolicyName(), tenantId, sinergiaEntityUseCase::findHistoricalPolicyIdentity));
             if (zoonPolicy.isEmpty()) {
-                log.warn("Ricerca SDK: item {} in {} escluso, policy del nodo (id {}, nome {}) non risolvibile sull'entità corrente",
-                        item.getId(), collectionName, zoonNode.getPolicyId(), zoonNode.getPolicyName());
+                log.warn("Ricerca SDK: item {} in {} escluso, policy del nodo (id {}, chiave {}, nome {}) non risolvibile sull'entità corrente",
+                        item.getId(), collectionName, zoonNode.getPolicyId(), zoonNode.getPolicyKey(), zoonNode.getPolicyName());
                 continue;
             }
             List<SinergiaAce> aceListFromPolicyList = zoonPolicyUseCase.getAceListFromPolicyList(List.of(zoonPolicy.get()), currentUserInfo, tenantId);
@@ -701,20 +703,6 @@ public class SinergiaSDKService implements SinergiaSDKUseCase {
                 return Optional.empty();
             }
         });
-    }
-
-    /** Policy del nodo nell'entità corrente: per id, poi per nome (gli id possono cambiare col versionamento). */
-    private static Optional<SinergiaPolicy> findNodePolicy(SinergiaEntity entity, SinergiaNodeDocument node) {
-        List<SinergiaPolicy> policies = entity.getPolicies() != null ? entity.getPolicies() : List.of();
-        Optional<SinergiaPolicy> byId = policies.stream()
-                .filter(policy -> node.getPolicyId().equals(policy.getId()))
-                .findFirst();
-        if (byId.isPresent() || node.getPolicyName() == null || node.getPolicyName().isBlank()) {
-            return byId;
-        }
-        return policies.stream()
-                .filter(policy -> node.getPolicyName().equals(policy.getName()))
-                .findFirst();
     }
 
 }

@@ -176,6 +176,11 @@ Una voce selezionabile non prova che restituisca un'autorizzazione.
 
 Ordine: policy del nodo persistito → ACE applicabili → Job →
 permessi/azioni risolti dalla definizione corrente → DTO.
+Il riferimento alla policy salvato sull'item viene ricondotto alla policy
+corrente per id, chiave stabile, nome o storico dell'entità, con lo stesso
+risolutore per visibilità, conteggi, azioni e SDK delle regole: vedere
+[identità delle policy](modello-entita.md#identità-delle-policy).
+Riferimento non risolvibile o ambiguo = item negato e nessuna azione.
 Nessun Job applicabile = nessuna capacità implicita.
 In particolare null principal EVERYONE deve essere gestito senza NPE,
 non convertito in una risorsa inesistente.

@@ -174,3 +174,4 @@
 - [Lookup "Crea nuovo" a più livelli](nested-lookup-create.md) — niente riuso rotta tra livelli; collaudo con mock del POST azioni (risposta in `data`), salvataggi reali lasciano orfani.
 - [Lentezza Cartelle misurata](folders-performance-diagnosis.md) — costo nell'engine: definizioni entità rilette in COLLSCAN a ogni chiamata, pagine vuote, fan-out collection; ricetta profiler Mongo.
 - [Override mongoTemplate](mongo-template-override.md) — AbstractMongoClientConfiguration ha già il bean: sovrascrivere la stessa firma, una seconda firma blocca l'avvio.
+- [Chiave stabile delle policy](policy-stable-key.md) — id policy cambia a ogni modifica: risolutore unico id→chiave→nome→storico; nessuna riscrittura dati.

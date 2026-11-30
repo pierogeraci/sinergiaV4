@@ -96,6 +96,7 @@ public class TaskSummaryDocument extends BaseSinergiaDocument{
         if (policyNode != null) {
             z.setPolicyId(policyNode.getPolicyId());
             z.setPolicyName(policyNode.getPolicyName());
+            z.setPolicyKey(policyNode.getPolicyKey());
         }
         z.setType("Completed".equals(terminalStatus) ? "EndNode" : "ProcessAbort");
         z.setLabel(endName);

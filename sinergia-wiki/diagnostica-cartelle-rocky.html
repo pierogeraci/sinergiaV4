@@ -122,6 +122,7 @@ HTML generato: aggiornare il Markdown e rigenerare entrambi i formati prima di p
 <details class="toc"><summary>In questa pagina</summary><ul><li><a href="#esecuzione">Esecuzione</a></li>
 <li><a href="#cosa-viene-contato">Cosa viene contato</a></li>
 <li><a href="#opzioni-utili">Opzioni utili</a></li>
+<li><a href="#policy-degli-item-non-risolvibili">Policy degli item non risolvibili</a></li>
 <li><a href="#verifica-dello-script">Verifica dello script</a></li></ul></details>
 <article><h1 id="diagnostica-delle-cartelle-su-rocky">Diagnostica delle cartelle su Rocky</h1>
 <p>Lo script <code>sinergia-infra/linux/check-folders.py</code> verifica <strong>senza modificare i database</strong>
@@ -177,6 +178,32 @@ Un file già esistente non viene sovrascritto.</p>
 <p>Uscita <code>0</code>: letture Mongo e SQL concluse, anche in presenza di anomalie nei dati.
 Uscita <code>2</code>: Mongo letto ma verifica SQL fallita (non interpretare SQL come vuoto).
 Uscita <code>1</code>: errore operativo; i dettagli degli strumenti vengono omessi per non esporre segreti.</p>
+<h2 id="policy-degli-item-non-risolvibili">Policy degli item non risolvibili</h2>
+<p>Una cartella presente ma invisibile a tutti può dipendere dal riferimento alla
+policy salvato sull'item: dopo ogni modifica dei permessi la policy cambia id,
+e gli item rimasti fermi su un nodo concluso conservano il vecchio id.
+Lo script <code>sinergia-infra/linux/check-policy-history.py</code> mostra, <strong>in sola
+lettura</strong>, come l'engine corretto risolve questi riferimenti
+(vedere <a href="modello-entita.html#identità-delle-policy">identità delle policy</a>).
+Va copiato sul server insieme a <code>check-policy-history.cjs</code>, nella stessa directory:</p>
+<pre><code class="language-bash">sudo python3 check-policy-history.py test --entity folder \
+  --policy-id 6b0d632d4e1f422352d86e5b
+</code></pre>
+<p><code>--policy-id</code> è facoltativo e ripetibile. Lo script legge la configurazione
+dell'istanza in <code>/etc/sinergia/NOME/instance.json</code>, passa le credenziali Mongo
+al programma Node solo tramite standard input e usa il driver della release.
+Riporta:</p>
+<ul>
+<li>versioni dell'entità (totali, chiuse, corrente) e policy correnti con la loro chiave;</li>
+<li>per ogni id richiesto: in quante versioni compare e con quale nome, e come
+  verrebbe risolto un item che conserva solo quell'id;</li>
+<li>item attivi raggruppati per riferimento di policy (id, nome, chiave, nodo),
+  con l'esito: policy corrente e passaggio usato, oppure <code>NEGATO</code>.</li>
+</ul>
+<p>Non stampa titoli né contenuti degli item. Uscita <code>0</code>: tutti i riferimenti si
+risolvono; <code>1</code>: ci sono item con policy non risolvibile; <code>2</code>: entità assente o
+errore operativo. Una policy risolta non basta per vedere l'item: servono
+anche le ACE della policy per il profilo dell'utente.</p>
 <h2 id="verifica-dello-script">Verifica dello script</h2>
 <p>Test locali con fixture: confronto istanze/configurazioni, rilevamento padre assente,
 definizione ritirata, protezione del report, errori senza segreti, sintassi del programma Mongo.

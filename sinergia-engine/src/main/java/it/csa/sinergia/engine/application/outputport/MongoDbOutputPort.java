@@ -6,6 +6,7 @@ import it.csa.sinergia.engine.infrastructure.rest.data.response.search.SearchRes
 import org.bson.types.ObjectId;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 public interface MongoDbOutputPort<T> {
@@ -48,6 +49,12 @@ public interface MongoDbOutputPort<T> {
 
     /** Come findDocumentListByFieldEqualsTo, ma legge solo i campi indicati (oltre a _id). */
     List<T> findDocumentListByFieldEqualsToProjected(String fieldName, Object fieldValue, String databaseName, String collectionName, Class<T> documentEntityClass, String... includedFields);
+
+    /**
+     * Documenti con tutti i campi indicati uguali ai valori, comprese le versioni chiuse
+     * (endDate valorizzata): serve a leggere lo storico delle configurazioni.
+     */
+    List<T> findAllVersionsByFieldsEqualTo(Map<String, Object> fieldValues, String databaseName, String collectionName, Class<T> documentEntityClass, String... includedFields);
 
     boolean deleteBulkByIds(List<ObjectId> ids, String idField, String databaseName, String collectionName);
 

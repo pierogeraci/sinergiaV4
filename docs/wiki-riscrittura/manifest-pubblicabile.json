@@ -266,13 +266,13 @@
   },
   {
     "path": "diagnostica-cartelle-rocky.html",
-    "bytes": 15087,
-    "sha256": "886f4c0e5015c43707655001a3a0a9742b8eec21d771e91ae6d5fb37627996de"
+    "bytes": 16996,
+    "sha256": "54a93e7dd67f97577d2fbe52fa4e64ffb50c2ecaab8acdfc128bbd5207ff6f2b"
   },
   {
     "path": "diagnostica-cartelle-rocky.md",
-    "bytes": 3993,
-    "sha256": "04112f1383628e44651dcf14de79349fd9ebdcc4466e327945eb2f0d03b5b620"
+    "bytes": 5569,
+    "sha256": "56b93c8d983a1bcd421813214f6e646b0766bcdbd561c7643b4983863f7c0c72"
   },
   {
     "path": "esempi-regole/InviaDocumentoPush.java",
@@ -526,13 +526,13 @@
   },
   {
     "path": "modello-entita.html",
-    "bytes": 28608,
-    "sha256": "9a6d402cc59baa7661512f629cab8262220bf9766f221e3f3de66236c219ded8"
+    "bytes": 30478,
+    "sha256": "50db0fca2c1ab48515a4314760d7b8ace4469e4d6813c4717452e2775b37b374"
   },
   {
     "path": "modello-entita.md",
-    "bytes": 12212,
-    "sha256": "86279970a4857a86d009af84c7e56f43551647c7eb7778b7bb9ccf948ead7e54"
+    "bytes": 13772,
+    "sha256": "9cca63282d2f31cd263aea699b88dc8b0dd150b010191c2268ef7235e701447f"
   },
   {
     "path": "modello-runtime.html",
@@ -626,13 +626,13 @@
   },
   {
     "path": "sicurezza-identita.html",
-    "bytes": 22580,
-    "sha256": "be24044741ebf1bf8ea4d4aa23845aad0a55cf7dc24ed58fdcb5d4054cac4aea"
+    "bytes": 22953,
+    "sha256": "6312040346ae46f3fc80aabb2b33ba7bbcf6676144f950a2b4b540d3746f23fa"
   },
   {
     "path": "sicurezza-identita.md",
-    "bytes": 9673,
-    "sha256": "b45ea430dd62fc4a3587745efac8d4b3195a178670131bf84458aaa8c4df5389"
+    "bytes": 10033,
+    "sha256": "7373891732c682038d358449d08530ffbd7cbac0e0b8d77d45d03ed06afc4779"
   },
   {
     "path": "sincronizzazione-eliminazione-entita.html",

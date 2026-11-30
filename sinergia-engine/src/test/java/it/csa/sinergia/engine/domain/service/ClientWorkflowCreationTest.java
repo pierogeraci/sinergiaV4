@@ -159,8 +159,11 @@ class ClientWorkflowCreationTest {
             node.setPolicyId(new ObjectId());
             summary.setZoonWorkflowNode(node);
             persisted.setTaskSummary(summary);
-            when(policies.findByIdAndEntityId(node.getPolicyId(), entity.getId(), "tenant"))
-                    .thenReturn(new SinergiaPolicy());
+            // La policy del nodo si risolve sulla definizione corrente dell'entità.
+            SinergiaPolicy nodePolicy = new SinergiaPolicy();
+            nodePolicy.setId(node.getPolicyId());
+            nodePolicy.setName("node-policy");
+            when(entity.getPolicies()).thenReturn(new java.util.ArrayList<>(List.of(nodePolicy)));
             when(mongo.findByIdNotDeleted(id, "tenant", "protocolInstances", ItemDocument.class))
                     .thenReturn(Optional.of(persisted));
             Item input = item(true);
@@ -181,7 +184,7 @@ class ClientWorkflowCreationTest {
 
             service.executeSingleAction("advance", input);
 
-            verify(policies).findByIdAndEntityId(node.getPolicyId(), entity.getId(), "tenant");
+            verify(policies).getJobListFromAceList(eq(nodePolicy.getAces()), any(), eq("tenant"));
             verify(code).executeRule(eq("AdvanceRule"), eq("test-code"), anyMap());
         }
     }

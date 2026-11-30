@@ -13,6 +13,7 @@ import it.csa.sinergia.engine.domain.exception.BusinessRuleViolationException;
 import it.csa.sinergia.engine.domain.exception.ResourceNotFoundBusinessException;
 import it.csa.sinergia.engine.domain.model.*;
 import it.csa.sinergia.engine.domain.utils.ItemTitleResolver;
+import it.csa.sinergia.engine.domain.utils.PolicyReferences;
 import it.csa.sinergia.engine.domain.utils.StartNodePolicyResolver;
 import it.csa.sinergia.engine.infrastructure.mapper.ItemDocumentMapper;
 import it.csa.sinergia.engine.infrastructure.persistence.entity.ItemDocument;
@@ -102,16 +103,25 @@ public class ActionService implements ActionUseCase {
             TaskSummaryDocument persistedSummary = cachedPersistedDocument.getTaskSummary();
             SinergiaNodeDocument workflowNode = persistedSummary != null ? persistedSummary.getZoonWorkflowNode() : null;
             if (workflowNode != null && workflowNode.getPolicyId() != null) {
-                // Item is in a JBpm workflow: authorize via the current workflow-node policy
-                // Le relazioni di configurazione vengono trasferite all'entità corrente durante
-                // il versionamento; l'id modello dell'item può invece restare quello storico.
-                SinergiaPolicy nodePolicy = zoonPolicyUseCase.findByIdAndEntityId(
-                        workflowNode.getPolicyId(), sinergiaEntity.getId(), tenantId);
-                List<SinergiaJob> nodeJobList = zoonPolicyUseCase.resolveJobsAgainstEntityDefinition(
-                        zoonPolicyUseCase.getJobListFromAceList(
-                                nodePolicy.getAces(), item.getCurrentUserInfo(), tenantId),
-                        sinergiaEntity);
-                permittedActions = zoonPolicyUseCase.getActionListFromJobList(nodeJobList);
+                // Item is in a JBpm workflow: authorize via the current workflow-node policy.
+                // L'id della policy cambia a ogni modifica dei permessi: il riferimento del nodo
+                // si risolve sulla policy corrente (id, chiave stabile, nome, storico). Se non
+                // risolvibile nessuna azione è consentita.
+                Optional<SinergiaPolicy> nodePolicy = PolicyReferences.resolve(sinergiaEntity,
+                        workflowNode.getPolicyId(), workflowNode.getPolicyKey(), workflowNode.getPolicyName(),
+                        tenantId, sinergiaEntityUseCase::findHistoricalPolicyIdentity);
+                if (nodePolicy.isEmpty()) {
+                    log.warn("Item '{}': policy del nodo (id {}, chiave {}, nome {}) non risolvibile sull'entità '{}', nessuna azione consentita",
+                            item.getId(), workflowNode.getPolicyId(), workflowNode.getPolicyKey(),
+                            workflowNode.getPolicyName(), sinergiaEntity.getEntityName());
+                    permittedActions = List.of();
+                } else {
+                    List<SinergiaJob> nodeJobList = zoonPolicyUseCase.resolveJobsAgainstEntityDefinition(
+                            zoonPolicyUseCase.getJobListFromAceList(
+                                    nodePolicy.get().getAces(), item.getCurrentUserInfo(), tenantId),
+                            sinergiaEntity);
+                    permittedActions = zoonPolicyUseCase.getActionListFromJobList(nodeJobList);
+                }
             } else if (TaskSummaryDocument.isEndCard(persistedSummary)) {
                 // Processo concluso senza policy End risolvibile: fail-closed. Ricadere sulla policy
                 // del nodo iniziale concederebbe a un item chiuso i permessi della creazione.

@@ -30,10 +30,11 @@ for i in $(seq 1 "$count"); do
   unzip -tq "$volume" >/dev/null || { echo "ZIP parte non valido: $volume" >&2; exit 1; }
   payload="${target}.part${number}"
   checksum="${payload}.sha256"
-  unzip -Z1 "$volume" | grep -Fxq "$payload" || {
+  listing=$(unzip -Z1 "$volume")
+  grep -Fxq "$payload" <<< "$listing" || {
     echo "Contenuto atteso assente in $volume." >&2; exit 1;
   }
-  unzip -Z1 "$volume" | grep -Fxq "$checksum" || {
+  grep -Fxq "$checksum" <<< "$listing" || {
     echo "Checksum della parte assente in $volume." >&2; exit 1;
   }
   unzip -p "$volume" "$payload" > "$work/$payload"

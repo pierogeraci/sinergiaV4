@@ -55,6 +55,7 @@ import static it.csa.sinergia.engine.domain.model.search.SearchOperationType.IN;
 import static it.csa.sinergia.engine.domain.model.search.SearchType.ZOON_GENERAL_SEARCH;
 import static it.csa.sinergia.engine.domain.utils.ConstEntityProperty.*;
 import it.csa.sinergia.engine.domain.utils.ItemCollaborators;
+import it.csa.sinergia.engine.domain.utils.PolicyReferences;
 import static it.csa.sinergia.engine.domain.utils.ConstResponse.*;
 import static it.csa.sinergia.engine.infrastructure.codengine.utils.ConstCodeEngine.*;
 
@@ -158,7 +159,7 @@ public class ItemService implements ItemUseCase {
                     : null;
             SinergiaEntity latestEntity = getLatestEntity(entityName, tenantId, latestEntityCache);
             List<SinergiaPolicy> currentPolicies = latestEntity != null
-                    ? getCurrentPoliciesForItem(item, latestEntity)
+                    ? getCurrentPoliciesForItem(item, latestEntity, tenantId)
                     : List.of();
             boolean policyGrantsAccess = !currentPolicies.isEmpty()
                     && !zoonPolicyUseCase.getAceListFromPolicyList(
@@ -397,9 +398,10 @@ public class ItemService implements ItemUseCase {
         SinergiaNodeDocument node = new SinergiaNodeDocument();
         node.setPolicyId(group.policyId());
         node.setPolicyName(group.policyName());
+        node.setPolicyKey(group.policyKey());
         task.setZoonWorkflowNode(node);
         representative.setTaskSummary(task);
-        List<SinergiaPolicy> policies = getCurrentPoliciesForItem(representative, currentEntity);
+        List<SinergiaPolicy> policies = getCurrentPoliciesForItem(representative, currentEntity, tenantId);
         return !policies.isEmpty() && policyAccessCache.computeIfAbsent(policies, ignored ->
                 !zoonPolicyUseCase.getAceListFromPolicyList(policies, currentUserInfo, tenantId).isEmpty());
     }
@@ -413,7 +415,8 @@ public class ItemService implements ItemUseCase {
         return !group.workflowFree() && deniedGroups.stream().anyMatch(d -> !d.workflowFree()
                 && Objects.equals(d.entityName(), group.entityName())
                 && Objects.equals(d.policyId(), group.policyId())
-                && Objects.equals(d.policyName(), group.policyName()));
+                && Objects.equals(d.policyName(), group.policyName())
+                && Objects.equals(d.policyKey(), group.policyKey()));
     }
 
     /**
@@ -470,7 +473,7 @@ public class ItemService implements ItemUseCase {
             // Stesso scope usato dall'esecuzione (ActionService autorizza sulla policy del nodo di
             // workflow corrente): usare tutte le policy dell'entità mostrerebbe azioni appartenenti
             // ad altri stati del workflow, che poi verrebbero rifiutate al momento del click.
-            List<SinergiaPolicy> currentPolicies = getCurrentPoliciesForItem(item, latestEntity);
+            List<SinergiaPolicy> currentPolicies = getCurrentPoliciesForItem(item, latestEntity, tenantId);
             // I job incorporati nelle ACE sono fotografie storiche: vanno riallineati alla
             // definizione corrente dell'entità, altrimenti un'azione aggiunta a un job dopo il
             // salvataggio della policy non raggiunge mai il client.
@@ -1968,7 +1971,7 @@ public class ItemService implements ItemUseCase {
                     scanned++;
                     if (item.getData() == null || !target.getEntityName().equals(item.getData().get(PROPERTY_ENTITY_NAME)))
                         continue;
-                    List<SinergiaPolicy> policies = getCurrentPoliciesForItem(item, target);
+                    List<SinergiaPolicy> policies = getCurrentPoliciesForItem(item, target, tenantId);
                     // Technical, workflow-free entities without policies retain standard access.
                     // A workflow with an unresolved policy is always denied, never treated as public.
                     if ((item.getTaskSummary() != null || (target.getPolicies() != null && !target.getPolicies().isEmpty()))
@@ -2613,7 +2616,7 @@ public class ItemService implements ItemUseCase {
                 return;
             }
 
-            List<SinergiaPolicy> policies = getCurrentPoliciesForItem(item, entity);
+            List<SinergiaPolicy> policies = getCurrentPoliciesForItem(item, entity, tenantId);
             List<SinergiaJob> jobs = policies.isEmpty()
                     ? List.of()
                     : zoonPolicyUseCase.resolveJobsAgainstEntityDefinition(
@@ -2704,10 +2707,11 @@ public class ItemService implements ItemUseCase {
     /**
      * A workflow item must retain the policy of its current node. Looking at all entity
      * policies would incorrectly merge permissions belonging to other workflow states.
-     * Policy ids can change with entity versioning, so the stable node policy name is
-     * used as a fallback when the persisted id is no longer present.
+     * Policy ids change at every policy update: the node reference is resolved to the current
+     * policy by id, stable key, name and, for legacy id-only references, through the entity
+     * history (see {@link PolicyReferences}). Unresolvable = no policy = denied.
      */
-    private List<SinergiaPolicy> getCurrentPoliciesForItem(ItemDocument item, SinergiaEntity entity) {
+    private List<SinergiaPolicy> getCurrentPoliciesForItem(ItemDocument item, SinergiaEntity entity, String tenantId) {
         List<SinergiaPolicy> entityPolicies = entity.getPolicies() != null ? entity.getPolicies() : List.of();
         TaskSummaryDocument taskSummary = item.getTaskSummary();
         SinergiaNodeDocument node = taskSummary != null ? taskSummary.getZoonWorkflowNode() : null;
@@ -2717,23 +2721,14 @@ public class ItemService implements ItemUseCase {
         if (node == null) {
             return List.of();
         }
-
-        if (node.getPolicyId() != null) {
-            Optional<SinergiaPolicy> policyById = entityPolicies.stream()
-                    .filter(policy -> node.getPolicyId().equals(policy.getId()))
-                    .findFirst();
-            if (policyById.isPresent()) {
-                return List.of(policyById.get());
-            }
+        Optional<SinergiaPolicy> policy = PolicyReferences.resolve(entity, node.getPolicyId(), node.getPolicyKey(),
+                node.getPolicyName(), tenantId,
+                sinergiaEntityUseCase::findHistoricalPolicyIdentity);
+        if (policy.isEmpty() && (node.getPolicyId() != null || node.getPolicyName() != null || node.getPolicyKey() != null)) {
+            log.warn("Item {}: policy del nodo (id {}, chiave {}, nome {}) non risolvibile sull'entità '{}', accesso negato",
+                    item.getId(), node.getPolicyId(), node.getPolicyKey(), node.getPolicyName(), entity.getEntityName());
         }
-        if (node.getPolicyName() == null || node.getPolicyName().isBlank()) {
-            return List.of();
-        }
-        return entityPolicies.stream()
-                .filter(policy -> node.getPolicyName().equals(policy.getName()))
-                .findFirst()
-                .map(List::of)
-                .orElseGet(List::of);
+        return policy.map(List::of).orElseGet(List::of);
     }
 
     private ItemPermissionsDTO getPermissionsItemDTO(List<SinergiaPermission> zoonPermissionList) {

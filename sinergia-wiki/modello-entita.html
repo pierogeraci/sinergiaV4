@@ -128,7 +128,8 @@ HTML generato: aggiornare il Markdown e rigenerare entrambi i formati prima di p
 <li><a href="#azioni">Azioni</a></li>
 <li><a href="#policy-e-ace">Policy e ACE</a></li>
 <li><a href="#layout-responsive">Layout responsive</a></li>
-<li><a href="#workflow-di-configurazione">Workflow di configurazione</a></li></ul></details>
+<li><a href="#workflow-di-configurazione">Workflow di configurazione</a></li>
+<li><a href="#identità-delle-policy">Identità delle policy</a></li></ul></details>
 <article><h1 id="modello-delle-entità">Modello delle entità</h1>
 <p><a href="index.html">Indice</a> · <a href="modello-runtime.html">Istanze e versioni</a> · <a href="sicurezza-identita.html">Sicurezza</a></p>
 <p>Per l’allineamento incrementale dei campi di un’entità esistente, vedere
@@ -630,12 +631,38 @@ una presentazione coerente con i rispettivi componenti.</p>
 </tr>
 <tr>
 <td>SinergiaNode</td>
-<td><code>id</code> ObjectId, <code>jbpmId</code> Integer, <code>label</code> Multilingual, <code>policyId</code>, <code>policyName</code>, <code>type</code>, <code>uniqueId</code></td>
+<td><code>id</code> ObjectId, <code>jbpmId</code> Integer, <code>label</code> Multilingual, <code>policyId</code>, <code>policyName</code>, <code>policyKey</code>, <code>type</code>, <code>uniqueId</code></td>
 </tr>
 </tbody>
 </table></div>
 <p><code>jbpmId</code> del processo identifica il BPMN; <code>id</code> Mongo identifica la
-configurazione. Il container KIE non è una cartella.
+configurazione. Il container KIE non è una cartella.</p>
+<h3 id="identità-delle-policy">Identità delle policy</h3>
+<p>L'<code>id</code> di una policy cambia a ogni modifica dei permessi (versionamento),
+mentre gli item conservano nel riepilogo del workflow (<code>taskSummary</code>) il
+riferimento del momento in cui sono passati dal nodo. Per questo la policy ha una chiave stabile <code>key</code>,
+assegnata dal server alla creazione (uguale al primo <code>id</code>) e conservata in
+tutte le modifiche. Il client non la imposta. Le policy create prima della
+correzione non hanno <code>key</code>: vale il loro <code>id</code> corrente, che diventa la chiave
+alla prima modifica. I nodi ricevono <code>policyName</code> e <code>policyKey</code> dalla policy
+a cui puntano.</p>
+<p>I dati esistenti non vengono riscritti. Ogni riferimento viene ricondotto
+alla policy <strong>corrente</strong> dell'entità, in quest'ordine:</p>
+<ol>
+<li><code>policyId</code> uguale all'id di una policy corrente;</li>
+<li><code>policyKey</code>: se presente è autorevole; se non corrisponde, il riferimento
+   non si risolve e non si ricade sul nome;</li>
+<li><code>policyName</code>;</li>
+<li>solo per i riferimenti con il solo <code>policyId</code>: nome e chiave ricavati
+   dalla versione storica (anche chiusa) della stessa entità che conteneva
+   quell'id, poi di nuovo i passi 2-3.</li>
+</ol>
+<p>I permessi applicati sono sempre quelli correnti; lo storico serve solo a
+ricavare l'identità. Nessuna corrispondenza o più corrispondenze = accesso
+negato. Per i soli dati precedenti alla correzione, una policy eliminata e
+ricreata con lo stesso nome viene trattata come la stessa. Restano negati gli
+item che puntano a un id mai salvato in una versione dell'entità (modifiche
+con versionamento disattivato o su entità in Bozza).
 Un'entità può avere più workflow, uno solo predefinito.
 Il workflow collega il processo e le policy ai nodi; i Job non
 definiscono il grafo BPMN. Vedere <a href="workflow.html">Workflow</a>.</p></article>

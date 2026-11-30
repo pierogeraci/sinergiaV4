@@ -22,6 +22,8 @@ import it.csa.sinergia.engine.infrastructure.rest.data.request.admin.SinergiaEnt
 import it.csa.sinergia.engine.infrastructure.rest.data.response.admin.ComponentDTO;
 import it.csa.sinergia.engine.infrastructure.rest.data.response.search.SearchResults;
 import lombok.extern.slf4j.Slf4j;
+import it.csa.sinergia.engine.domain.model.PolicyIdentity;
+import it.csa.sinergia.engine.domain.utils.PolicyReferences;
 import org.bson.types.ObjectId;
 import org.springframework.beans.factory.annotation.Autowired;
 
@@ -131,6 +133,7 @@ public class SinergiaEntityService implements SinergiaEntityUseCase{
         }
 
         sinergiaEntity.setId(Optional.ofNullable(sinergiaEntity.getId()).orElse(new ObjectId()));
+        PolicyReferences.normalize(sinergiaEntity);
 
         if (sinergiaEntity.getStatus().equals(SinergiaEntity.SinergiaEntityStatus.PUBLISHED)) {
             checkWorkflowValidity(sinergiaEntity);
@@ -185,6 +188,8 @@ public class SinergiaEntityService implements SinergiaEntityUseCase{
         validateEntityForUpdate(sinergiaEntity, tenantId);
         SinergiaEntity persistedEntity = findById(sinergiaEntity.getId(), tenantId);
         validateEntityName(sinergiaEntity.getEntityName(), persistedEntity.getEntityName());
+        PolicyReferences.preserveKeys(sinergiaEntity.getPolicies(), persistedEntity.getPolicies());
+        PolicyReferences.normalize(sinergiaEntity);
         List<SinergiaEntity> newAncestors = alignChangedBase(sinergiaEntity, persistedEntity, tenantId);
         validateDefaultLayout(sinergiaEntity, persistedEntity.getDefaultLayoutId());
         EntityOpenProperty.validate(sinergiaEntity.getOpenPropertyName(), sinergiaEntity.getProperties(),
@@ -236,6 +241,9 @@ public class SinergiaEntityService implements SinergiaEntityUseCase{
             throw new ResourceNotFoundBusinessException("SinergiaEntity not found with id: " + sinergiaEntity.getId(), RESOURCE_ZOON_ENTITY_NOT_FOUND_ERROR_CODE);
         }
         validateEntityName(sinergiaEntity.getEntityName(), existingDocument.get().getEntityName());
+        PolicyReferences.preserveKeys(sinergiaEntity.getPolicies(),
+                sinergiaEntityDocumentMapper.outputObj2DomainObj(existingDocument.get()).getPolicies());
+        PolicyReferences.normalize(sinergiaEntity);
         if (sinergiaEntity.getShowInClientCatalog() == null) {
             sinergiaEntity.setShowInClientCatalog(existingDocument.get().getShowInClientCatalog());
         }
@@ -577,6 +585,68 @@ public class SinergiaEntityService implements SinergiaEntityUseCase{
      * @return ultima versione pubblicata dell'entità
      * @throws ResourceNotFoundBusinessException se l'entità non esiste o l'ultima versione è in DRAFT
      */
+    /** Esiti positivi dello storico: immutabili, quindi conservati (con un tetto di dimensione). */
+    private final Map<String, PolicyIdentity> historicalPolicyIdentities = new java.util.concurrent.ConcurrentHashMap<>();
+    /** Esiti negativi: conservati per poco, per non ripetere la query a ogni item della stessa lista. */
+    private final Map<String, Long> historicalPolicyMisses = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final int HISTORICAL_POLICY_CACHE_MAX = 10_000;
+    private static final long HISTORICAL_POLICY_MISS_TTL_MS = 60_000L;
+
+    /**
+     * Cerca l'id di policy nelle versioni, anche chiuse, dell'entità: l'id cambia a ogni modifica
+     * della policy e gli item conclusi in passato conservano solo quello. Restituisce l'identità
+     * (nome e chiave persistita), mai i permessi storici.
+     */
+    @Override
+    public Optional<PolicyIdentity> findHistoricalPolicyIdentity(String entityName, ObjectId policyId, String tenantId) {
+        if (entityName == null || entityName.isBlank() || policyId == null || tenantId == null || tenantId.isBlank()) {
+            return Optional.empty();
+        }
+        String cacheKey = tenantId + '|' + entityName + '|' + policyId.toHexString();
+        PolicyIdentity cached = historicalPolicyIdentities.get(cacheKey);
+        if (cached != null) {
+            return Optional.of(cached);
+        }
+        Long missAt = historicalPolicyMisses.get(cacheKey);
+        long now = System.currentTimeMillis();
+        if (missAt != null && now - missAt < HISTORICAL_POLICY_MISS_TTL_MS) {
+            return Optional.empty();
+        }
+        Map<String, Object> filter = new LinkedHashMap<>();
+        filter.put("entityName", entityName);
+        filter.put("policies._id", policyId);
+        Set<PolicyIdentity> identities = new HashSet<>();
+        for (SinergiaEntityDocument version : mongoDbOutputPort.findAllVersionsByFieldsEqualTo(
+                filter, tenantId, COLLECTION_NAME, SinergiaEntityDocument.class, "entityName", "policies")) {
+            if (version == null || !entityName.equals(version.getEntityName()) || version.getPolicies() == null) {
+                continue;
+            }
+            version.getPolicies().stream()
+                    .filter(Objects::nonNull)
+                    .filter(policy -> policyId.equals(policy.getId()))
+                    .filter(policy -> policy.getName() != null && !policy.getName().isBlank())
+                    .forEach(policy -> identities.add(new PolicyIdentity(policy.getName(),
+                            policy.getKey() == null || policy.getKey().isBlank() ? null : policy.getKey())));
+        }
+        if (identities.size() != 1) {
+            if (identities.size() > 1) {
+                log.warn("Policy {} dell'entità '{}': identità storica ambigua {}, nessuna risoluzione", policyId, entityName, identities);
+            }
+            if (historicalPolicyMisses.size() >= HISTORICAL_POLICY_CACHE_MAX) {
+                historicalPolicyMisses.clear();
+            }
+            historicalPolicyMisses.put(cacheKey, now);
+            return Optional.empty();
+        }
+        PolicyIdentity identity = identities.iterator().next();
+        if (historicalPolicyIdentities.size() >= HISTORICAL_POLICY_CACHE_MAX) {
+            historicalPolicyIdentities.clear();
+        }
+        historicalPolicyIdentities.put(cacheKey, identity);
+        historicalPolicyMisses.remove(cacheKey);
+        return Optional.of(identity);
+    }
+
     @Override
     public SinergiaEntity findByNameLastVersion(String name, String tenantId) {
         SinergiaEntity sinergiaEntity = findByNameLastVersionAnyStatus(name, tenantId);

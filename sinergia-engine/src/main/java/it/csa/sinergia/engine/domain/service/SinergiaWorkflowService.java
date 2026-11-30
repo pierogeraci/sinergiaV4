@@ -808,6 +808,7 @@ public class SinergiaWorkflowService implements SinergiaWorkflowUseCase {
         SinergiaNodeDocument holder = new SinergiaNodeDocument();
         holder.setPolicyId(node.getPolicyId());
         holder.setPolicyName(node.getPolicyName());
+        holder.setPolicyKey(node.getPolicyKey());
         return holder;
     }
 

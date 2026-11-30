@@ -111,6 +111,8 @@ public class SinergiaPolicyService implements SinergiaPolicyUseCase {
             policy.setModificationDate(Date.from(Instant.now()));
             policy.setModificationUser(currentUser);
         }
+        // Chiave stabile decisa dal server: sopravvive alle modifiche, che cambiano l'id.
+        policy.setKey(policy.getId().toHexString());
 
         createNewPolicy2EntityRelation(policy, tenantId, currentUser);
         createNewPolicy2WorkflowRelation(policy, tenantId, currentUser);
@@ -290,13 +292,19 @@ public class SinergiaPolicyService implements SinergiaPolicyUseCase {
 
         SinergiaEntity entity = sinergiaEntityUseCase.findById(entityId, tenantId);
 
+        // La chiave arriva solo dalla policy persistita, mai dal chiamante.
+        policy.setKey(null);
         for(SinergiaPolicy existingPolicy : entity.getPolicies()) {
             if(existingPolicy.getId().equals(policy.getId())){
                 policy.setCreationDate(existingPolicy.getCreationDate());
                 policy.setCreationUser(existingPolicy.getCreationUser());
+                policy.setKey(existingPolicy.effectiveKey());
             }
         }
         ObjectId oldPolicyId = policy.getId();
+        if (policy.getKey() == null) {
+            policy.setKey(oldPolicyId.toHexString());
+        }
         policy.setId(new ObjectId());
 
 
@@ -329,6 +337,8 @@ public class SinergiaPolicyService implements SinergiaPolicyUseCase {
                         if (wf.getProcess() != null && wf.getProcess().getNodes() != null) {
                             wf.getProcess().getNodes().stream().filter(node -> node.getPolicyId() != null && node.getPolicyId().equals(oldPolicyId)).forEach(node -> {
                                 node.setPolicyId(newPolicyId);
+                                node.setPolicyName(policy.getName());
+                                node.setPolicyKey(policy.getKey());
                             });
                         }
                         workflowUseCase.update(wf, affectedEntityId, tenantId, currentUser, true);
@@ -342,6 +352,8 @@ public class SinergiaPolicyService implements SinergiaPolicyUseCase {
                 if (wf.getProcess() != null && wf.getProcess().getNodes() != null) {
                     wf.getProcess().getNodes().stream().filter(node -> node.getPolicyId() != null && node.getPolicyId().equals(oldPolicyId)).forEach(node -> {
                         node.setPolicyId(newPolicyId);
+                        node.setPolicyName(policy.getName());
+                        node.setPolicyKey(policy.getKey());
                     });
                 }
             });
