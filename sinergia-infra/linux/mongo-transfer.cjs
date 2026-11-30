@@ -15,7 +15,8 @@ function sort(value) {
     return Object.fromEntries(Object.keys(value).sort().map(k => [k, sort(value[k])]));
   return value;
 }
-function fail(message) { throw new Error(message); }
+class SafeError extends Error {}  // solo messaggi nostri: nomi di collection, mai valori o URI
+function fail(message) { throw new SafeError(message); }
 
 async function main() {
   const settings = JSON.parse(fs.readFileSync(0, 'utf8'));
@@ -95,8 +96,9 @@ async function main() {
         for (const entry of info) {
           if (entry.type !== 'collection' || entry.name.startsWith('system.'))
             fail('Collection speciale non supportata: ' + name + '.' + entry.name);
-          if (!/^[A-Za-z0-9_ ][A-Za-z0-9_. -]*$/.test(entry.name))
-            fail('Nome collection non supportato');
+          // Il nome diventa un nome di file: vietati separatori di percorso, '$', controlli, '..'.
+          if (!entry.name || /[\/\\$\u0000-\u001f]/.test(entry.name) || entry.name.includes('..'))
+            fail('Nome collection non supportato: ' + name + '.' + entry.name);
           const docs = await database.collection(entry.name).find({}).toArray();
           writeDocs(directory, entry.name, docs);
           const meta = {options: entry.options, indexes: await database.collection(entry.name).indexes()};
@@ -190,8 +192,10 @@ async function main() {
     } else fail('Operazione sconosciuta');
   } finally { await client.close(); }
 }
-main().catch(() => {
-  // Driver errors can contain passwords/URIs/document values.
-  process.stderr.write('Operazione Mongo fallita; nessun dato riservato mostrato.\n');
+main().catch(error => {
+  // Driver errors can contain passwords/URIs/document values: solo i nostri messaggi sono mostrati.
+  if (error instanceof SafeError) process.stderr.write('MOTIVO: ' + error.message + '\n');
+  else process.stderr.write('MOTIVO: errore del driver o di memoria (' +
+    String((error && error.name) || 'Error').replace(/[^A-Za-z0-9_]/g, '') + '); dettagli omessi\n');
   process.exitCode = 1;
 });

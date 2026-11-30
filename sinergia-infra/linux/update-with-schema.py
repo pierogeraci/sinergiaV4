@@ -54,6 +54,9 @@ def run(command, *, data=None, output=None):
         states = re.findall(rb"ERROR:\s+([0-9A-Z]{5})", result.stderr or b"")
         raise RuntimeError("Comando fallito: " + Path(str(command[0])).name
                            + (" SQLSTATE=" + ",".join(s.decode() for s in states) if states else "")
+                           + "".join(" [" + m.decode(errors="replace").strip()[:300] + "]"
+                                     for m in re.findall(rb"^MOTIVO: .*$", result.stderr or b"", re.M))
+                           + " exit=" + str(result.returncode)
                            + "; dettagli riservati omessi")
     return result.stdout
 
