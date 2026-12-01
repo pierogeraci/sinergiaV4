@@ -143,12 +143,13 @@ def prepare_tooling(stage):
     modules = ROOT / "sinergia-infra/node_modules"
     if not (modules / "mongodb").is_dir():
         raise ValueError("Driver MongoDB locale assente")
-    shutil.copytree(modules, stage / "runtime/node_modules",
+    shutil.copytree(modules, stage / "runtime/node_modules", symlinks=True,
                     ignore=shutil.ignore_patterns(".bin", "test", "tests", "*.map"))
     # The two editable UIs ship with an initial build too; subsequent builds
     # compile only their own source trees.
     for module in ("sinergia-client-ui-doc", "sinergia-client-ui"):
-        shutil.copytree(ROOT / module / "dist", stage / module / "dist")
+        shutil.copytree(ROOT / module / "dist", stage / module / "dist",
+                        symlinks=True, ignore=shutil.ignore_patterns("_downloads"))
         for f in (stage / module / "dist").rglob("environment.json"):
             data = json.loads(f.read_text())
             data["AUTH_MODE"] = "local"
@@ -223,6 +224,14 @@ def validate_tree(directory):
 
 
 def export(args):
+    provenance_file = args.snapshot.parent / "runtime-artifacts.json"
+    if not provenance_file.is_file():
+        raise ValueError("Inventario degli artefatti dello snapshot mancante")
+    provenance = json.loads(provenance_file.read_text())
+    if (provenance.get("snapshotSha256") != digest(args.snapshot)
+            or provenance.get("format") != "sinergia-runtime-artifacts-v1"
+            or not provenance.get("complete") or provenance.get("missing")):
+        raise ValueError("Runtime dello snapshot incompleto: recuperare gli artefatti KIE originali")
     if args.output.exists():
         raise ValueError("Scegliere una nuova directory di output")
     args.output.mkdir(parents=True)

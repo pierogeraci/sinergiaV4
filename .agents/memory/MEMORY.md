@@ -176,3 +176,4 @@
 - [Override mongoTemplate](mongo-template-override.md) — AbstractMongoClientConfiguration ha già il bean: sovrascrivere la stessa firma, una seconda firma blocca l'avvio.
 - [Chiave stabile delle policy](policy-stable-key.md) — id policy cambia a ogni modifica: risolutore unico id→chiave→nome→storico; nessuna riscrittura dati.
 - [Progetto Client separato](client-workspace-export-scope.md) — nel progetto derivato solo cinque moduli sorgente; altri compilati, senza storico; copia indipendente dei dati attuali.
+- [Durabilità dei workflow](workflow-artifact-durability.md) — KJAR e POM sono stato applicativo: i DB non bastano; distinguere pacchetti mancanti e istanze realmente coinvolte.

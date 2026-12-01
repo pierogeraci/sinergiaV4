@@ -22,6 +22,16 @@ file degli allegati presenti in MongoDB e stato delle istanze KIE.
 Le scritture devono essere sospese durante la cattura per mantenere
 coerenti i diversi archivi.
 
+La copia dei database, da sola, non garantisce che tutti i workflow siano
+riavviabili: servono anche i rispettivi KJAR e POM originali. Il repository
+Maven dell'utente non è un backup durevole. L'esportatore controlla il
+catalogo salvato e rifiuta di produrre una distribuzione completa se
+l'inventario segnala artefatti mancanti o non corrisponde allo snapshot.
+Un'acquisizione esplicita dei soli dati con runtime incompleto conserva
+il problema nell'inventario: non lo nasconde e non autorizza l'avvio.
+Eventuali ricostruzioni da BPMN archiviati richiedono una decisione
+esplicita e non vanno presentate come recupero byte-per-byte degli originali.
+
 Il trasferimento dei dati è cifrato e autenticato con AES-256-GCM e scrypt.
 La chiave è il Secret `SINERGIA_TRANSFER_KEY`, di almeno 24 caratteri:
 deve essere inserita nei Secrets dei due progetti, mai in chat, nei file

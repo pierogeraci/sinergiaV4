@@ -19,6 +19,27 @@ spec.loader.exec_module(workspace)
 
 
 class ExportTests(unittest.TestCase):
+    def test_export_rejects_missing_runtime_inventory(self):
+        from argparse import Namespace
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaises(ValueError):
+                exporter.export(Namespace(snapshot=Path(tmp) / "snapshot.enc"))
+
+    def test_export_rejects_incomplete_or_mismatched_runtime_inventory(self):
+        from argparse import Namespace
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            snapshot = root / "snapshot.enc"
+            snapshot.write_bytes(b"SINWSP01synthetic-fixture")
+            for complete, checksum in ((False, exporter.digest(snapshot)), (True, "0" * 64)):
+                (root / "runtime-artifacts.json").write_text(json.dumps({
+                    "format": "sinergia-runtime-artifacts-v1",
+                    "snapshotSha256": checksum, "complete": complete,
+                    "missing": [] if complete else [{"artifactId": "synthetic"}],
+                }))
+                with self.assertRaises(ValueError):
+                    exporter.export(Namespace(snapshot=snapshot))
+
     def test_exact_five_modules(self):
         self.assertEqual(set(exporter.EDITABLE), {
             "sinergia-client-ui-doc", "sinergia-client-doc", "sinergia-client-ui",
@@ -120,6 +141,8 @@ class ExportTests(unittest.TestCase):
             root = Path(tmp)
             (root / "callback-token").write_text("synthetic-callback")
             (root / "workspace.json").write_text('{"workflowRuleTask":{}}')
+            (root / "kie-user.json").write_text(
+                '{"username":"synthetic","password":"synthetic-test-only"}')
             with patch.object(workspace, "STATE", root), \
                     patch.object(workspace, "ROOT", root), \
                     patch.dict(os.environ, {

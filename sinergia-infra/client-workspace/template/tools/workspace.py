@@ -268,7 +268,7 @@ def import_data():
             if name != "postgres":
                 sql('CREATE DATABASE "' + name + '";')
             run(["pg_restore", *PG, "--exit-on-error", "--single-transaction",
-                 "--no-owner", "--no-acl", "-d", name,
+                 "--clean", "--if-exists", "--no-owner", "--no-acl", "-d", name,
                  unpacked / "postgres" / (name + ".dump")])
             # Verify content, counts and sequences before changing technical
             # configuration for the new installation.
@@ -380,6 +380,10 @@ def runtime_env():
         origins.append("https://" + env["REPLIT_DEV_DOMAIN"])
     env["CORS_URL"] = ",".join(origins)
     config = json.loads((ROOT / "workspace.json").read_text())
+    kie = json.loads((STATE / "kie-user.json").read_text())
+    env["KIE_SERVER_USER"] = kie["username"]
+    env["KIE_SERVER_PASSWORD"] = kie["password"]
+    env["WORKFLOW_ADMIN_USER_ID"] = kie["username"]
     for key, value in config.get("workflowRuleTask", {}).items():
         if key in ("WORKFLOW_RULE_TASK_PROFILE_ID", "WORKFLOW_RULE_TASK_USER_ID"):
             env[key] = value

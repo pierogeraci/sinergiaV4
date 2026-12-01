@@ -54,7 +54,7 @@ def preflight():
         raise ValueError("Connessioni applicative ancora presenti")
 
 
-def capture(output):
+def capture(output, *, allow_incomplete_runtime=False):
     preflight()
     if output.exists():
         raise ValueError("Output già presente, nessuna sovrascrittura")
@@ -102,6 +102,7 @@ def capture(output):
             raise ValueError("Catalogo container KIE mancante")
         # A running KIE server may retain an artifact in memory even if its
         # Maven files disappeared. Such a copy would fail at its first restart.
+        missing_artifacts = []
         for release in ET.parse(snapshot / "sinergia-replit.xml").iter("releaseId"):
             group = release.findtext("groupId") or ""
             artifact = release.findtext("artifactId") or ""
@@ -112,7 +113,13 @@ def capture(output):
             base = Path.home() / ".m2/repository" / group.replace(".", "/") / artifact / version
             for extension in (".jar", ".pom"):
                 if not (base / (artifact + "-" + version + extension)).is_file():
-                    raise ValueError("Artefatto KIE non disponibile per il riavvio")
+                    missing_artifacts.append({
+                        "groupId": group, "artifactId": artifact, "version": version,
+                        "extension": extension,
+                    })
+        if missing_artifacts and not allow_incomplete_runtime:
+            raise ValueError("Artefatti KIE mancanti: copia dei soli dati consentita "
+                             "con --allow-incomplete-runtime, non è una distribuzione completa")
         manifest = {
             "format": "sinergia-client-snapshot-v1",
             "createdUtc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
@@ -120,6 +127,7 @@ def capture(output):
             "kieInstallId": install_id, "writersPaused": True,
             "sourceRolePasswordsIncluded": False,
             "postgresFingerprints": fingerprints,
+            "missingRuntimeArtifacts": missing_artifacts,
         }
         (snapshot / "snapshot.json").write_text(json.dumps(manifest, indent=2) + "\n")
         (snapshot / "SHA256SUMS").write_text("".join(
@@ -140,16 +148,24 @@ def capture(output):
         if digest(clear) != digest(roundtrip):
             raise ValueError("Verifica cifratura non riuscita")
         (output / "snapshot.enc.sha256").write_text(digest(encrypted) + "  snapshot.enc\n")
+        (output / "runtime-artifacts.json").write_text(json.dumps({
+            "format": "sinergia-runtime-artifacts-v1",
+            "snapshotSha256": digest(encrypted),
+            "complete": not bool(missing_artifacts),
+            "missing": missing_artifacts,
+        }, indent=2) + "\n")
     return encrypted
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--allow-incomplete-runtime", action="store_true",
+                        help="Salva i dati ma segnala runtime incompleto; non autorizza la distribuzione")
     args = parser.parse_args()
     os.umask(0o077)
     try:
-        print(capture(args.output))
+        print(capture(args.output, allow_incomplete_runtime=args.allow_incomplete_runtime))
     except (ValueError, OSError, subprocess.CalledProcessError):
         print("Copia non completata: controllare pausa servizi, prerequisiti e chiave di trasferimento.")
         raise SystemExit(1)
