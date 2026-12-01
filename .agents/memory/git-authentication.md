@@ -16,3 +16,17 @@ autorizzati usare un helper askpass temporaneo che legge il secret dall'ambiente
 senza mostrare il valore, inserirlo nell'URL remoto o salvarlo nella configurazione
 Git. Eliminare l'helper al termine. Non ricorrere a push forzati per problemi di
 autenticazione.
+
+## Errore locale dopo una push riuscita
+
+Un errore sulla scrittura dei riferimenti locali non dimostra che la push
+sia fallita sul server. Confrontare prima `git ls-remote` con `HEAD`; se
+coincidono, aggiornare soltanto i riferimenti locali con un fetch autorizzato.
+
+**Why:** la protezione del workspace può bloccare il lock di `origin/main`
+dopo che il server ha già accettato i commit. Ripetere l'invio non risolve
+il problema dei metadati locali.
+
+**How to apply:** distinguere sempre l'esito remoto dall'aggiornamento locale;
+seguire le autorizzazioni richieste dallo strumento, senza forzare la push
+o riscrivere la cronologia.
