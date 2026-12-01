@@ -1,2 +1,28 @@
 /generated-artifacts/
 /deliverables/rocky/
+
+# Temporary publishing target: only the two-file transfer server is uploaded.
+# The encrypted archive is retrieved and verified during its dedicated build.
+# Sinergia development workflows and source files remain unchanged on disk.
+/*
+!/.replit
+!/.replitignore
+!/sinergia-infra/
+/sinergia-infra/*
+!/sinergia-infra/client-workspace/
+/sinergia-infra/client-workspace/*
+!/sinergia-infra/client-workspace/temporary-download/
+/sinergia-infra/client-workspace/temporary-download/*
+!/sinergia-infra/client-workspace/temporary-download/server.cjs
+!/sinergia-infra/client-workspace/temporary-download/prepare.py
+!/sinergia-infra/client-workspace/temporary-download/policy.json
+
+# Deliberate publishing exception for the two approved files and private
+# verification receipt. All other generated output remains excluded.
+!/generated-artifacts/
+/generated-artifacts/*
+!/generated-artifacts/sinergia-public-transfer/
+/generated-artifacts/sinergia-public-transfer/*
+!/generated-artifacts/sinergia-public-transfer/sinergia-client-workspace.zip
+!/generated-artifacts/sinergia-public-transfer/sinergia-client-workspace.zip.sha256
+!/generated-artifacts/sinergia-public-transfer/receipt.json

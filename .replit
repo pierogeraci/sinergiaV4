@@ -215,3 +215,8 @@ externalPort = 3000
 [postMerge]
 path = "scripts/post-merge.sh"
 timeoutMs = 120000
+
+[deployment]
+deploymentTarget = "autoscale"
+run = ["node", "sinergia-infra/client-workspace/temporary-download/server.cjs"]
+build = ["python3", "sinergia-infra/client-workspace/temporary-download/prepare.py"]

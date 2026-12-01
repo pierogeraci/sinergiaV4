@@ -1,0 +1,10 @@
+{
+  "enabled": true,
+  "filename": "sinergia-client-workspace.zip",
+  "bytes": 2279281800,
+  "sha256": "810ec4ebf8212fe6ec6b87a1c7ace9ed7c96b5fd6c962e3e5b202d71da78bf16",
+  "ttlSeconds": 86400,
+  "routePrefix": "/transfer/e1ba7f2cdb5e253508e5ddf99e03fb36",
+  "localArchive": "generated-artifacts/sinergia-client-replit-20261201/sinergia-client-workspace.zip",
+  "sourceUrl": "https://88021b77-4203-42d1-8cc5-c8b03eb07550-00-2v5hq9i6gw0kw.kira.replit.dev/_downloads/e1ba7f2cdb5e253508e5ddf99e03fb36/sinergia-client-workspace.zip"
+}
