@@ -1540,3 +1540,17 @@ mtime_ms = 1796121722317
 storage_uri = "gcs://replit-rams-assets-kira/rams/assets/repl:88021b77-4203-42d1-8cc5-c8b03eb07550/7afcca8d-f1d2-4918-95af-ba92f259037e/79ca9f8e-eeb5-4e76-adc8-1144bf28c953"
 storage_version_token = "1796121841249137"
 content_type = "text/html"
+
+[[outputs]]
+id = "LobvwdyxUmQtwB-wUxgN3"
+uri = "file://generated-artifacts/sinergiapa-librerie/DOWNLOAD-LIBRERIE-SINERGIAPA.html"
+type = "html"
+title = "Pacchetto librerie Sinergi@pa"
+description = "Scheda con download dello ZIP unico da 600,7 MB, checksum e istruzioni. Compilati 12 moduli Java; aggiornamento dei servizi bloccati senza sovrascrivere i cinque moduli modificabili."
+logical_id = "8847e2df-ba4f-403f-934a-9fe4bd6eb56c"
+content_hash = "sha256:bba52027f257d16e5636a25ced9e4c7c0c3649b5ac4460e678e3659f8f47e764"
+size = 2605
+mtime_ms = 1796157131603
+storage_uri = "gcs://replit-rams-assets-kira/rams/assets/repl:88021b77-4203-42d1-8cc5-c8b03eb07550/8847e2df-ba4f-403f-934a-9fe4bd6eb56c/78c6a6c9-301b-4e13-b72d-52bce0c37d09"
+storage_version_token = "1796157153896727"
+content_type = "text/html"

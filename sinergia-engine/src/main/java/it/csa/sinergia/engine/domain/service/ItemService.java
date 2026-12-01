@@ -789,7 +789,7 @@ public class ItemService implements ItemUseCase {
      * {@code sinergiaParentId}. Non tocca l'elenco entità, quindi vale per ogni scheda di entità
      * e, essendo chiamato anche dai conteggi, mantiene totali e righe coerenti.
      *
-     * <p>Fail-closed: valore non valido, modalità non booleana, nessuna cartella, troppe cartelle,
+     * <p>Fail-closed: valore non valido, modalità non booleana, nessuna cartella,
      * più filtri di ambito, oppure una cartella inesistente o non visibile al chiamante (stessa
      * risposta "non trovato" in entrambi i casi, per non rivelarne l'esistenza) fanno fallire la
      * ricerca invece di ricadere su "nessun filtro", che mostrerebbe tutto.</p>
@@ -810,7 +810,7 @@ public class ItemService implements ItemUseCase {
         }
         if (!(scope.get("includeSubfolders") instanceof Boolean includeSubfolders)
                 || !(scope.get("folderIds") instanceof Collection<?> rawIds)
-                || rawIds.isEmpty() || rawIds.size() > FOLDER_SCOPE_MAX_FOLDERS) {
+                || rawIds.isEmpty()) {
             throw new IllegalArgumentException("Invalid folder scope filter");
         }
         Set<ObjectId> folderIds = new LinkedHashSet<>();

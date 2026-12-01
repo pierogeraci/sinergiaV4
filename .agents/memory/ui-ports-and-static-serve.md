@@ -1,10 +1,25 @@
 ---
 name: Porte UI e build statica
-description: Quale UI sta su quale porta in Replit e come rendere visibili le modifiche front-end.
+description: Porte delle UI, mapping interno/esterno della preview e build statica.
 ---
 
 Client UI = porta 5000 (esterna 80, anche `/admin/` montato); Admin UI = porta 4200.
 Entrambe servono la `dist` statica via `serve-ui.js`, non `ng serve`.
+
+Le porte qui indicate sono quelle interne dei processi. Per un URL pubblico
+della preview controllare sempre il mapping corrente `localPort` / `externalPort`
+in `.replit`; il numero nell'URL non identifica necessariamente la porta locale
+o una UI.
+
+**Why:** un server di trasferimento rispondeva correttamente in locale, ma il link
+costruito con la sua porta interna non era raggiungibile. Il mapping esterno
+consentiva invece il download completo; una preview selezionata poteva puntare
+al server dei file anziché al Documentale.
+
+**How to apply:** usare la porta esterna nel collegamento `.replit.dev`
+(senza suffisso per la porta pubblica principale), e quella interna per
+`Screenshot` o verifiche loopback. Non cambiare i mapping per tentativi e non
+dedurre quale applicazione è aperta soltanto dal numero nell'URL del contesto.
 
 **Why:** in passato i link sono stati scambiati; il Client mostra "WORKPLACE" dopo il login, l'Admin ha un login "Accedi" proprio.
 

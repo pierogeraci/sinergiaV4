@@ -269,6 +269,33 @@ class ItemCountMongoTest {
         assertThat(service.search(req.apply(List.of(r, child.toHexString()), true), database, USER)).hasSize(3);
         // No scope: everything, including documents without a folder.
         assertThat(service.search(request(SearchType.NORMAL, List.of()), database, USER)).hasSize(5);
+        // An explicit scope can exceed 50 folders: no arbitrary selection cap
+        // in the engine. Every folder must still exist and pass the same ACE.
+        List<Document> manyFolders = new ArrayList<>();
+        List<Document> manyItems = new ArrayList<>();
+        List<String> manyFolderIds = new ArrayList<>();
+        for (int i = 0; i < 60; i++) {
+            ObjectId folderId = new ObjectId();
+            manyFolderIds.add(folderId.toHexString());
+            manyFolders.add(new Document("_id", folderId)
+                    .append("data", new Document("entityName", "Cartella")));
+            manyItems.add(new Document("data", new Document("entityName", ENTITY))
+                    .append("sinergiaParentId", folderId)
+                    .append("sinergiaAncestors", List.of(folderId)));
+        }
+        template.getCollection("Cartella" + INSTANCES).insertMany(manyFolders);
+        template.getCollection(COLLECTION).insertMany(manyItems);
+        for (boolean includeSubfolders : List.of(false, true)) {
+            SearchCriteriaDTO manyFolderRequest = req.apply(manyFolderIds, includeSubfolders);
+            manyFolderRequest.setPageSize(100);
+            assertThat(service.search(manyFolderRequest, database, USER)).hasSize(60);
+            assertThat(service.countSearchItemsByEntity(
+                    req.apply(manyFolderIds, includeSubfolders), database, USER).get(ENTITY)).isEqualTo(60L);
+        }
+        List<String> invisibleScope = new ArrayList<>(manyFolderIds);
+        invisibleScope.add(new ObjectId().toHexString());
+        assertThatThrownBy(() -> service.search(req.apply(invisibleScope, true), database, USER))
+                .isInstanceOf(it.csa.sinergia.engine.domain.exception.ResourceNotFoundBusinessException.class);
         // Fail-closed cases.
         for (SearchCriteriaDTO bad : List.of(
                 req.apply(List.of(), true), req.apply(List.of("zz"), true), req.apply(List.of(r), "yes"),
