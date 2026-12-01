@@ -177,3 +177,4 @@
 - [Chiave stabile delle policy](policy-stable-key.md) — id policy cambia a ogni modifica: risolutore unico id→chiave→nome→storico; nessuna riscrittura dati.
 - [Progetto Client separato](client-workspace-export-scope.md) — nel progetto derivato solo cinque moduli sorgente; altri compilati, senza storico; copia indipendente dei dati attuali.
 - [Durabilità dei workflow](workflow-artifact-durability.md) — KJAR e POM sono stato applicativo: i DB non bastano; distinguere pacchetti mancanti e istanze realmente coinvolte.
+- [Link temporanei App Storage](app-storage-temporary-links.md) — verificare bucket e firma prima degli upload; le operazioni SDK sui file non garantiscono URL firmati pubblici.
