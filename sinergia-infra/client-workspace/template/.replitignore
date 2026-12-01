@@ -1,0 +1,7 @@
+/.state/
+/.private-import/
+/.transfer/
+**/node_modules/
+**/.angular/
+**/coverage/
+*.log
