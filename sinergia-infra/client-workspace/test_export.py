@@ -19,6 +19,71 @@ spec.loader.exec_module(workspace)
 
 
 class ExportTests(unittest.TestCase):
+    def test_originals_supplement_never_overwrites_current_artifacts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            relative = exporter.catalog.artifact_relative("it.csa.example", "workflow", "1.0.0", ".jar")
+            original = root / "backup" / relative
+            original.parent.mkdir(parents=True)
+            original.write_bytes(b"original-from-backup")
+            target = root / "workspace/runtime/maven" / relative
+            target.parent.mkdir(parents=True)
+            target.write_bytes(b"already-present-current-version")
+            self.assertEqual(exporter.supplement_maven(root / "workspace", root / "backup"), 0)
+            self.assertEqual(target.read_bytes(), b"already-present-current-version")
+
+    def test_catalog_keeps_available_and_preserves_accepted_missing_metadata(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source, output = root / "catalog.xml", root / "filtered.xml"
+            source.write_text(
+                '<server><containers><container><containerId>available</containerId>'
+                '<releaseId><groupId>it.csa.example</groupId><artifactId>available</artifactId>'
+                '<version>1.0.0</version></releaseId></container>'
+                '<container><containerId>missing</containerId><releaseId>'
+                '<groupId>it.csa.example</groupId><artifactId>missing</artifactId>'
+                '<version>1.0.0</version></releaseId></container></containers>'
+                '<configuration><config-item><name>controller.password</name>'
+                '<value>synthetic-secret-not-real</value></config-item></configuration></server>')
+            for extension in (".jar", ".pom"):
+                artifact = root / "maven" / exporter.catalog.artifact_relative(
+                    "it.csa.example", "available", "1.0.0", extension)
+                artifact.parent.mkdir(parents=True, exist_ok=True)
+                artifact.write_bytes(b"synthetic-existing-artifact")
+            decision = [{"groupId": "it.csa.example", "artifactId": "missing", "version": "1.0.0"}]
+            skipped = exporter.catalog.prepare_catalog(
+                source, output, root / "maven", decision, root / "originals",
+                "http://127.0.0.1:18180/kie-server")
+            self.assertEqual(skipped, decision)
+            import xml.etree.ElementTree as ET
+            tree = ET.parse(output)
+            self.assertEqual([x.text for x in tree.iter("containerId")], ["available"])
+            preserved = root / "originals/catalog.xml"
+            self.assertEqual(len(list(ET.parse(preserved).iter("containerId"))), 2)
+            self.assertNotIn("synthetic-secret-not-real", preserved.read_text())
+            self.assertTrue(source.read_text().find("synthetic-secret-not-real") >= 0)
+
+    def test_catalog_rejects_unapproved_missing_artifact_without_writing_destination(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "catalog.xml"
+            source.write_text('<server><container><releaseId><groupId>it.csa.example</groupId>'
+                              '<artifactId>unknown</artifactId><version>1</version>'
+                              '</releaseId></container></server>')
+            with self.assertRaises(ValueError):
+                exporter.catalog.prepare_catalog(source, root / "output.xml", root / "maven",
+                                                  [], root / "originals", "http://127.0.0.1")
+            self.assertFalse((root / "output.xml").exists())
+
+    def test_workflow_coordinates_reject_paths_and_unsupported_files(self):
+        for group, artifact, version, extension in (
+                ("../outside", "a", "1", ".jar"),
+                ("it.csa", "../outside", "1", ".pom"),
+                ("it.csa", "a", "../outside", ".jar"),
+                ("it.csa", "a", "1", ".java")):
+            with self.assertRaises(ValueError):
+                exporter.catalog.artifact_relative(group, artifact, version, extension)
+
     def test_export_rejects_missing_runtime_inventory(self):
         from argparse import Namespace
         with tempfile.TemporaryDirectory() as tmp:
@@ -156,6 +221,8 @@ class ExportTests(unittest.TestCase):
                 self.assertNotIn("EXTERNAL_API_KEY", env)
                 self.assertNotIn("SPRING_APPLICATION_JSON", env)
                 self.assertTrue(env["POSTGRES_URI"].startswith("jdbc:postgresql://127.0.0.1:"))
+                self.assertEqual(env["SINERGIA_WORKSPACE_PG_PORT"], str(workspace.PG_PORT))
+                self.assertEqual(env["SINERGIA_WORKSPACE_MONGO_PORT"], str(workspace.MONGO_PORT))
 
     def test_tar_traversal_rejected(self):
         import io

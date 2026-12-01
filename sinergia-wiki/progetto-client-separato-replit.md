@@ -25,12 +25,19 @@ coerenti i diversi archivi.
 La copia dei database, da sola, non garantisce che tutti i workflow siano
 riavviabili: servono anche i rispettivi KJAR e POM originali. Il repository
 Maven dell'utente non è un backup durevole. L'esportatore controlla il
-catalogo salvato e rifiuta di produrre una distribuzione completa se
-l'inventario segnala artefatti mancanti o non corrisponde allo snapshot.
-Un'acquisizione esplicita dei soli dati con runtime incompleto conserva
-il problema nell'inventario: non lo nasconde e non autorizza l'avvio.
-Eventuali ricostruzioni da BPMN archiviati richiedono una decisione
-esplicita e non vanno presentate come recupero byte-per-byte degli originali.
+catalogo salvato e rifiuta un inventario non corrispondente allo snapshot.
+In presenza di pacchetti mancanti, l'esportazione richiede il loro recupero
+oppure l'accettazione esplicita della limitazione.
+
+**Scelta per questa distribuzione: non ricostruire i pacchetti mancanti.**
+Sono inclusi i pacchetti disponibili e gli originali recuperati dal backup.
+Nessun workflow, JAR o istanza viene creato per sostituire ciò che manca.
+I container senza JAR o POM, elencati in `WORKFLOW-NON-DISPONIBILI.md`,
+sono esclusi dal catalogo di avvio, ma dati, definizioni e catalogo integrale
+restano conservati nello snapshot cifrato. Dopo l'importazione è disponibile
+anche il catalogo completo sanificato in `.state/original-catalogs/`.
+I workflow corrispondenti non saranno avviabili finché non verranno forniti
+i rispettivi pacchetti. Gli strumenti non li ripubblicano automaticamente.
 
 Il trasferimento dei dati è cifrato e autenticato con AES-256-GCM e scrypt.
 La chiave è il Secret `SINERGIA_TRANSFER_KEY`, di almeno 24 caratteri:
@@ -70,8 +77,9 @@ python3 tools/workspace.py setup
 python3 tools/workspace.py import-data
 ```
 
-`setup` scarica dagli URL ufficiali i runtime Java/WildFly/KIE con checksum
-fissati e genera le chiavi locali. `import-data` verifica l'autenticità
+`setup` verifica e installa i runtime Java/WildFly/KIE già inclusi nel pacchetto
+e genera le chiavi locali. Gli URL ufficiali e i checksum sono conservati
+per un eventuale recupero dei soli runtime pubblici. `import-data` verifica l'autenticità
 dello snapshot prima di estrarre o ripristinare i dati. Se una porta è già
 occupata, o se trova directory dati esistenti, rifiuta l'operazione.
 
@@ -116,6 +124,8 @@ Poi riavviare il workflow.
 Le dipendenze npm non sono incluse come `node_modules`: al primo build UI
 vengono installate dal lockfile. I pacchetti locali richiesti sono in
 `runtime/vendor-npm`; le dipendenze Java sono binarie in `runtime/maven`.
+La copia di lavoro Maven, condivisa da compilazione e KIE, è in `.state/maven`:
+non dipende dal repository della home dell'altro progetto.
 
 Il Client originale e il Client API non partono automaticamente.
 Per avviarli esplicitamente, con il workflow predefinito fermo:
@@ -131,3 +141,12 @@ Le sessioni e i token dell'altro progetto non sono validi nel nuovo ambiente.
 I log sono privati in `.state/logs`. Per aggiornare un servizio compilato,
 richiedere una nuova release dal progetto Sinergia completo: non decompilare
 i JAR e non introdurre i sorgenti esclusi.
+
+## Conservazione del pacchetto e dei dati
+
+Conservare privatamente lo ZIP originale e la chiave separatamente.
+La copia iniziale cifrata non sostituisce i backup successivi: salvare insieme
+database, stato KIE e artefatti Maven pubblicati. I file runtime e i dati privati
+sono esclusi da Git; lo storico del codice non è un backup di questi contenuti.
+Non rendere pubblico il progetto o il pacchetto, che contiene codice e dati
+applicativi riservati, anche se la parte dati è cifrata.

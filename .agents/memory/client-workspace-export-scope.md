@@ -24,3 +24,12 @@ L'utente ha scelto **«Copia dei dati attuali»** per il progetto nuovo.
 della sorgente o di Rocky. Non interpretare la scelta come consenso a
 sovrascrivere database esistenti, pubblicare dati in chiaro o far riprendere
 automaticamente workflow copiati con effetti verso sistemi esterni.
+
+Per questa distribuzione derivata, l'utente ha chiarito: **«Non ricostruirli»**,
+riferendosi ai pacchetti workflow mancanti.
+
+**Why:** conferma esplicita dopo una prima selezione contraddittoria.
+
+**How to apply:** includere soltanto pacchetti disponibili e originali recuperati;
+non generare sostituti dai BPMN. Conservare tutti i dati e i metadati dei mancanti,
+segnalando che i relativi workflow non saranno avviabili nella copia.

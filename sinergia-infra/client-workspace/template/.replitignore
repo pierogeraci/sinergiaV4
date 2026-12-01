@@ -1,4 +1,5 @@
 /.state/
+/generated-artifacts/
 /.private-import/
 /.transfer/
 **/node_modules/

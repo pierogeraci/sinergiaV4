@@ -32,6 +32,12 @@ Le chiavi JWT e le credenziali tecniche KIE vengono rigenerate localmente.
 Gli account applicativi e gli hash delle password sono invece conservati
 nella copia dei dati richiesta dall'utente.
 
+I pacchetti workflow mancanti non devono essere ricostruiti o ripubblicati
+automaticamente. È una scelta esplicita dell'utente per questa distribuzione.
+Conservare dati e definizioni; escludere dall'avvio solo gli artefatti mancanti
+espressamente elencati nel manifest, senza cancellare righe dai database.
+Il rapporto iniziale è in `WORKFLOW-NON-DISPONIBILI.md`.
+
 ## Compilazione e avvio
 
 - `python3 tools/workspace.py check`
@@ -50,6 +56,8 @@ rimangono esclusi dall'avvio predefinito: per un avvio esplicito usare
 
 Il Client originale è sulla porta interna 5001, pubblicata come 3001.
 Keycloak e Business Central non vengono avviati automaticamente.
+Il repository Maven operativo è `.state/maven`, condiviso dai cinque build
+autorizzati e dal runtime KIE. Includerlo nei backup dei dati/workflow.
 
 I checksum intercettano modifiche accidentali ai binari. Non costituiscono
 una barriera di sicurezza contro chi controlla l'intero progetto Replit.

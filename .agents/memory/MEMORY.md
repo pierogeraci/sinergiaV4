@@ -110,7 +110,7 @@
 - [Tester browser non disponibile](browser-testing-runtime.md) — se il callback rifiuta testing, usare il browser locale e non esporre credenziali nei report.
 - [Amministratore iniziale](initial-administrator.md) — il primo admin deve comparire in Gestione utenti, non essere soltanto una credenziale di bootstrap.
 - [Identità nelle cancellazioni asincrone](entity-sync-delete-identity.md) — DELETE per identità sincronizzata; mai cancellare un omonimo attivo o indovinare gli ID legacy.
-- [Dimensione asset scaricabili](asset-library-size.md) — schede limitate a 100 MiB; distribuire grandi archivi in parti con ricomposizione e checksum finale.
+- [Dimensione asset scaricabili](asset-library-size.md) — Library fino a 100 MiB; rispettare lo ZIP unico e verificare il download streaming completo dalla preview.
 - [Proprietà strutturate importate](structured-property-imports.md) — i figli annidati sono autorevoli: le copie piatte importate possono riferirsi a versioni precedenti.
 - [Cambio incrementale del tipo base](incremental-base-inheritance.md) — preservare vecchi campi e configurazioni locali; conflitti espliciti, mai importare autorizzazioni dalla nuova base.
 - [API di configurazione](configuration-api-versioning.md) — creare permessi e job tramite API dedicate; un errore di versionamento aggregato può lasciare relazioni parziali.

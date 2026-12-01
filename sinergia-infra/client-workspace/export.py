@@ -7,6 +7,7 @@ snapshots can enter a distributable workspace.
 """
 import argparse
 import hashlib
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -40,6 +41,10 @@ ROOT_FILES = {
 SOURCE_DIRS = {"src", "public", "scripts", "tests"}
 DENIED_SUFFIXES = {".pem", ".key", ".p12", ".pfx", ".jks", ".keystore", ".dump"}
 PACKAGED_NAMES = {"replit-config.toml.in": ".replit", "replit-nix.in": "replit.nix"}
+catalog_spec = importlib.util.spec_from_file_location(
+    "client_workflow_catalog", HERE / "template/tools/workflow_catalog.py")
+catalog = importlib.util.module_from_spec(catalog_spec)
+catalog_spec.loader.exec_module(catalog)
 
 
 def digest(path):
@@ -107,8 +112,16 @@ def prepare_tooling(stage):
     vendor = stage / "runtime/vendor"
     vendor.mkdir()
     shutil.copyfile(cache / "runtime-lock.json", vendor / "runtime-lock.json")
-    # Vendor downloads are public, pinned binary archives. They are fetched
-    # from their official URLs during setup, not copied with private cache state.
+    # Include only the public, pinned distribution files, never the private
+    # contents of the source runtime cache. Initial setup needs no large download.
+    for name, metadata in json.loads((vendor / "runtime-lock.json").read_text()).items():
+        if name not in {"jdk11.tar.gz", "jdk24.tar.gz", "wildfly.tar.gz",
+                        "kie-server.war", "business-central.war"}:
+            raise ValueError("Runtime pubblico non riconosciuto")
+        source = cache / name
+        if digest(source) != metadata["sha256"]:
+            raise ValueError("Runtime pubblico non corrispondente al checksum")
+        shutil.copyfile(source, vendor / name)
     shutil.copyfile(ROOT / "sinergia-infra/linux/download-runtime.py", tools / "download-runtime.py")
     npm = stage / "runtime/vendor-npm"
     npm.mkdir()
@@ -128,6 +141,16 @@ def prepare_tooling(stage):
         data["AUTH_MODE"] = "local"
         data["BASE_PATH_BE"] = "/sinergia-client-doc" if module.endswith("-doc") else "/sinergia-client"
         f.write_text(json.dumps(data, indent=2) + "\n")
+    branding = ROOT / "branding"
+    if branding.is_dir():
+        for f in branding.rglob("*"):
+            if f.is_symlink():
+                raise ValueError("Link simbolico nel branding")
+            if f.is_file() and f.suffix.lower() in {
+                    ".svg", ".png", ".jpg", ".jpeg", ".webp", ".ico"}:
+                target = stage / "branding" / f.relative_to(branding)
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(f, target)
     # Only binary dependencies/POMs: no settings.xml, source JARs or Git history.
     source_repo = Path.home() / ".m2/repository"
     for f in source_repo.rglob("*"):
@@ -223,14 +246,45 @@ def validate_tree(directory):
             raise ValueError("Sorgente richiesto assente: " + module)
 
 
+def supplement_maven(stage, repository):
+    """Add original binary artifacts from a backup; never overwrite current ones."""
+    count = 0
+    if repository is None:
+        return count
+    if repository.is_symlink() or not repository.is_dir():
+        raise ValueError("Repository aggiuntivo non valido")
+    for f in repository.rglob("*"):
+        if f.suffix not in (".jar", ".pom") or f.name.endswith(("-sources.jar", "-javadoc.jar")):
+            continue
+        if f.is_symlink() or not f.is_file():
+            raise ValueError("Artefatto originale non valido")
+        relative = f.relative_to(repository)
+        if len(relative.parts) < 4:
+            raise ValueError("Percorso Maven originale non valido")
+        group = ".".join(relative.parts[:-3])
+        artifact, version = relative.parts[-3:-1]
+        if relative != catalog.artifact_relative(group, artifact, version, f.suffix):
+            raise ValueError("Nome Maven originale non corrispondente")
+        target = stage / "runtime/maven" / relative
+        if not target.exists():
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(f, target)
+            count += 1
+    return count
+
+
 def export(args):
     provenance_file = args.snapshot.parent / "runtime-artifacts.json"
     if not provenance_file.is_file():
         raise ValueError("Inventario degli artefatti dello snapshot mancante")
     provenance = json.loads(provenance_file.read_text())
     if (provenance.get("snapshotSha256") != digest(args.snapshot)
-            or provenance.get("format") != "sinergia-runtime-artifacts-v1"
-            or not provenance.get("complete") or provenance.get("missing")):
+            or provenance.get("format") != "sinergia-runtime-artifacts-v1"):
+        raise ValueError("Inventario non corrispondente allo snapshot")
+    accept_missing = getattr(args, "accept_missing_workflows", False)
+    extra_maven = getattr(args, "extra_maven", None)
+    if ((not provenance.get("complete") or provenance.get("missing")) and
+            not accept_missing and extra_maven is None):
         raise ValueError("Runtime dello snapshot incompleto: recuperare gli artefatti KIE originali")
     if args.output.exists():
         raise ValueError("Scegliere una nuova directory di output")
@@ -243,12 +297,38 @@ def export(args):
     scaffold = HERE / "template"
     if not scaffold.is_dir():
         raise ValueError("Template workspace assente")
-    shutil.copytree(scaffold, stage, dirs_exist_ok=True)
+    shutil.copytree(scaffold, stage, dirs_exist_ok=True,
+                    ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
     project_config = tomllib.loads((stage / "replit-config.toml.in").read_text())
     if project_config["workflows"]["workflow"][0]["tasks"][0]["waitForPort"] != 5000:
         raise ValueError("Configurazione della preview non valida")
     shutil.copyfile(HERE / "transfer.cjs", stage / "tools/transfer.cjs")
     prepare_tooling(stage)
+    added = supplement_maven(stage, extra_maven)
+    unavailable = {}
+    for record in provenance.get("missing", []):
+        gav = tuple(record[k] for k in ("groupId", "artifactId", "version"))
+        catalog.artifact_relative(*gav, record["extension"])
+        if not catalog.available(stage / "runtime/maven", gav):
+            unavailable[gav] = dict(zip(("groupId", "artifactId", "version"), gav))
+    missing = [unavailable[k] for k in sorted(unavailable)]
+    if missing and not accept_missing:
+        raise ValueError("Pacchetti workflow mancanti: serve una decisione esplicita")
+    workflow_inventory = {
+        "mode": "preserve-available", "rebuildMissing": False,
+        "acceptedUnavailable": missing, "addedOriginalFiles": added,
+        "sourceSnapshotWasIncomplete": not provenance.get("complete", False),
+    }
+    (stage / "runtime/workflow-artifacts.json").write_text(
+        json.dumps(workflow_inventory, indent=2) + "\n")
+    (stage / "WORKFLOW-NON-DISPONIBILI.md").write_text(
+        "# Workflow non disponibili nella copia\n\n"
+        "Decisione esplicita: non ricostruire i pacchetti mancanti.\n\n"
+        "Tutti i dati e il catalogo originale restano nello snapshot cifrato. "
+        "L'importazione conserva anche il catalogo sanificato completo in "
+        "`.state/original-catalogs/`. Solo i container con JAR e POM disponibili "
+        "saranno inclusi nel catalogo di avvio, senza creare processi né istanze.\n\n"
+        + "".join("- `" + ":".join(k) + "`\n" for k in sorted(unavailable)))
     guide = ROOT / "sinergia-wiki/progetto-client-separato-replit.md"
     shutil.copyfile(guide, stage / "README.md")
     shutil.copyfile(guide.with_suffix(".html"), stage / "README.html")
@@ -272,6 +352,7 @@ def export(args):
                  "encryption": "AES-256-GCM/scrypt",
                  "restorePolicy": "explicit-once-empty-independent-databases-only"},
         "releaseSha256": digest(args.release),
+        "workflowArtifacts": workflow_inventory,
     }
     development = tomllib.loads((ROOT / ".replit").read_text()).get(
         "userenv", {}).get("development", {})
@@ -298,7 +379,8 @@ def export(args):
             if f.is_file():
                 name = str(f.relative_to(stage))
                 info = zipfile.ZipInfo.from_file(f, PACKAGED_NAMES.get(name, name))
-                info.compress_type = zipfile.ZIP_DEFLATED
+                info.compress_type = (zipfile.ZIP_STORED if f.suffix.lower() in
+                                      {".gz", ".tgz", ".enc", ".war"} else zipfile.ZIP_DEFLATED)
                 info.external_attr = (stat.S_IFREG | 0o644) << 16
                 with bundle.open(info, "w") as sink, f.open("rb") as stream:
                     shutil.copyfileobj(stream, sink, 1 << 20)
@@ -315,6 +397,8 @@ if __name__ == "__main__":
     parser.add_argument("--release", required=True, type=Path)
     parser.add_argument("--snapshot", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--extra-maven", type=Path)
+    parser.add_argument("--accept-missing-workflows", action="store_true")
     args = parser.parse_args()
     try:
         print(export(args))

@@ -14,7 +14,6 @@ import subprocess
 import sys
 import tarfile
 import time
-import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
 STATE = ROOT / ".state"
@@ -179,7 +178,7 @@ def setup():
         shutil.copyfile(ROOT / "runtime/vendor/kie-server.war",
                         deployments / "kie-server.war")
     # Only compiled Maven artifacts/POM metadata, never application sources.
-    repository = Path.home() / ".m2/repository"
+    repository = STATE / "maven"
     for f in (ROOT / "runtime/maven").rglob("*"):
         if f.is_file():
             relative = f.relative_to(ROOT / "runtime/maven")
@@ -294,18 +293,19 @@ def import_data():
         for filename in ("sinergia-replit.xml", "kie-server.xml"):
             source = unpacked / filename
             if source.is_file():
-                tree = ET.parse(source)
-                for parent in tree.iter():
-                    for child in list(parent):
-                        if child.tag == "controllers":
-                            child.clear()
-                        if child.tag == "config-item":
-                            name = child.findtext("name") or ""
-                            if any(w in name.lower() for w in ("password", "token", "credential")):
-                                parent.remove(child)
-                            elif name == "org.kie.server.location":
-                                child.find("value").text = "http://127.0.0.1:18180/kie-server/services/rest/server"
-                tree.write(ROOT / filename, encoding="utf-8", xml_declaration=True)
+                from workflow_catalog import prepare_catalog
+                decision = config.get("workflowArtifacts", {})
+                if decision.get("rebuildMissing", False):
+                    raise ValueError("Ricostruzione workflow non autorizzata")
+                skipped = prepare_catalog(
+                    source, ROOT / filename, STATE / "maven",
+                    decision.get("acceptedUnavailable", []),
+                    STATE / "original-catalogs",
+                    "http://127.0.0.1:18180/kie-server/services/rest/server")
+                report = STATE / "workflows-unavailable.json"
+                previous = json.loads(report.read_text()) if report.exists() else {}
+                previous[filename] = skipped
+                report.write_text(json.dumps(previous, indent=2) + "\n")
         (STATE / "READY").write_text(json.dumps({
             "format": "sinergia-client-workspace-ready-v1",
             "pgPort": PG_PORT, "mongoPort": MONGO_PORT,
@@ -330,7 +330,8 @@ def build(module):
     for name in targets:
         print("Compilazione " + name, flush=True)
         if name in JAVA_MODULES:
-            run(["mvn", "-s", ROOT / "tools/maven-settings.xml", "package",
+            run(["mvn", "-s", ROOT / "tools/maven-settings.xml",
+                 "-Dmaven.repo.local=" + str(STATE / "maven"), "package",
                  "-DskipTests", "-q"], cwd=ROOT / name, env=env,
                 stdout=None, stderr=None)
         else:
@@ -351,11 +352,14 @@ def runtime_env():
     env.update({
         "PGHOST": "127.0.0.1", "PGPORT": str(PG_PORT), "PGDATABASE": "postgres",
         "PGUSER": "postgres", "PGPASSWORD": "",
+        "SINERGIA_WORKSPACE_PG_PORT": str(PG_PORT),
+        "SINERGIA_WORKSPACE_MONGO_PORT": str(MONGO_PORT),
         "POSTGRES_URI": f"jdbc:postgresql://127.0.0.1:{PG_PORT}/postgres",
         "POSTGRES_USER": "postgres", "POSTGRES_PWD": "",
         "SPRING_DATA_MONGODB_URI": f"mongodb://127.0.0.1:{MONGO_PORT}/master?directConnection=true",
         "MONGODB_URI": f"mongodb://127.0.0.1:{MONGO_PORT}/master?directConnection=true",
         "AUTH_MODE": "local", "LOCAL_JWT_ISSUER": "http://localhost:8085/local-auth",
+        "SINERGIA_BRANDING_DIR": str(ROOT / "branding"),
         "LOCAL_JWT_PUBLIC_KEY_PATH": str(STATE / "local-jwt/public.pem"),
         "LOCAL_JWT_PRIVATE_KEY_PATH": str(STATE / "local-jwt/private_pkcs8.pem"),
         "API_INTEGRATIONS_PRIVATE_KEY_PATH": str(STATE / "local-jwt/private_pkcs8.pem"),
@@ -411,6 +415,7 @@ def start_kie(env):
         "-Dorg.kie.server.id=sinergia-replit "
         "-Dorg.kie.server.location=http://127.0.0.1:18180/kie-server/services/rest/server "
         f"-Dkie.maven.settings.custom={ROOT}/tools/maven-settings.xml "
+        f"-Dmaven.repo.local={STATE}/maven "
         "-Dorg.kie.server.persistence.ds=java:jboss/datasources/SinergiaJbpmDS "
         "-Dorg.kie.server.persistence.dialect=org.hibernate.dialect.PostgreSQL95Dialect "
         "-Dorg.kie.persistence.postgresql.useBytea=true "
@@ -456,6 +461,8 @@ def start(legacy=False, client_api=False):
         jar = candidates[0] if len(candidates) == 1 else ROOT / "runtime/jars" / (name + ".jar")
         jdk = "jdk24" if name == "sinergia-engine" else "jdk11"
         command = [CACHE / jdk / "bin/java", "-Dserver.address=127.0.0.1"]
+        if name == "sinergia-engine":
+            command += ["-Dsinergia.engine.config.bpmn.maven-repository=" + str(STATE / "maven")]
         if name == "log-manager":
             for package in ("java.nio", "java.lang.reflect", "java.lang", "java.util",
                             "java.text", "java.io", "java.lang.ref"):
