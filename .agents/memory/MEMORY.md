@@ -7,7 +7,7 @@
 - [Admin UI e2e browser testing](admin-ui-e2e.md) — CORS_URL con :5000, catalogo contents = entità zoonDoc (seed Mongo), no mutazioni manuali Mongo (500 su PUT), fix NG0100.
 - [Replit infra bootstrap](replit-infra-bootstrap.md) — runtime esplicito; niente restore legacy. Recupero autorizzato una tantum, servizi bloccati fino al successo di entrambi i DB.
 - [WildFly KIE user su Replit](wildfly-kie-user.md) — add-user.sh non funziona con JDK 24; scrivere direttamente in application-users.properties con hash MD5.
-- [npm firewall workarounds](npm-firewall-workarounds.md) — pacchetti bloccati (403 CVE): vendor tgz + overrides con path assoluto; mirror Maven per repo.spring.io.
+- [Blocchi di sicurezza npm](npm-firewall-workarounds.md) — aggiornare le dipendenze senza aggirare la policy; distinguere importazione ZIP e modifiche ai manifest.
 - [Client UI su Replit](client-ui-replit.md) — ng serve :4200 dentro lo script infrastructure (limite 10 workflow), proxy /zoon-client→8083, tabella user_login da creare a mano.
 - [Angular basePath slash](angular-basepath-fix.md) — INTERNAL_SERVER_ERROR locale: BASE_PATH_BE senza / finale rompe gli URL; EnvironmentService normalizza ora il valore.
 - [Copertura Client UI](clientui-coverage.md) — test curl sintetici danno falsi negativi (header/DTO); gap reali: GET items/rules 404, search Angular TypeError, histories/paged crash JDK, restore collaudato.

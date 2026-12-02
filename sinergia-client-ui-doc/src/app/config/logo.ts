@@ -1,7 +1,7 @@
 // Logo configurabile per installazione: chiavi LOGO_LOGIN e LOGO_HEADER di
 // assets/environment/environment.json (file conservato dagli aggiornamenti).
 // Esempio: "LOGO_LOGIN": "/branding/cliente-logo.svg" (cartella del server fuori dalla release).
-export const DEFAULT_LOGO = 'assets/images/eutalia-logo.svg';
+export const DEFAULT_LOGO = 'assets/images/LogoSinergia.svg';
 // Mostrato quando il file indicato manca o il nome e' sbagliato, invece di un'immagine rotta.
 // LogoSinergia.svg: i file sinergia-logo* sono esclusi dalla build (ignore in angular.json).
 export const FALLBACK_LOGO = 'assets/images/LogoSinergia.svg';

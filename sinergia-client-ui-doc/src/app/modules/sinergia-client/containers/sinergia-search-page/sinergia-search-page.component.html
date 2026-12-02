@@ -63,6 +63,7 @@
               <mat-select [formControl]="scopeModeControl" id="sp-scope" [attr.aria-label]="'sinergia-client.folders.scope.label' | translate">
                 <mat-option value="all">{{ 'sinergia-client.folders.scope.all' | translate }}</mat-option>
                 <mat-option value="folders">{{ 'sinergia-client.folders.scope.some' | translate }}</mat-option>
+                <mat-option value="type">{{ 'sinergia-client.folders.scope.type' | translate }}</mat-option>
               </mat-select>
             </mat-form-field>
           </div>
@@ -90,6 +91,26 @@
           </mat-checkbox>
           <p *ngIf="!folderScope.length" class="sp-error" role="alert">{{ 'sinergia-client.folders.scope.required' | translate }}</p>
         </ng-container>
+
+        <ng-container *ngIf="scopeModeControl.value === 'type'">
+          <p class="sp-muted">{{ 'sinergia-client.folders.scope.type-hint' | translate }}</p>
+          <div class="sp-cell sp-entity">
+            <span class="sp-lbl">{{ 'sinergia-client.folders.scope.type-label' | translate }}</span>
+            <mat-form-field appearance="outline" color="accent" subscriptSizing="dynamic">
+              <mat-select [formControl]="folderTypeControl" id="sp-folder-type"
+                          [attr.aria-label]="'sinergia-client.folders.scope.type-label' | translate">
+                <mat-option *ngFor="let type of folderTypes" [value]="type.key">{{ type.label }}</mat-option>
+              </mat-select>
+            </mat-form-field>
+          </div>
+          <p *ngIf="submitted && !folderTypeControl.value" class="sp-error" role="alert">{{ 'sinergia-client.folders.scope.type-required' | translate }}</p>
+          <p *ngIf="loadingFolderType" class="sp-muted">{{ 'sinergia-client.folders.scope.type-loading' | translate }}</p>
+          <p *ngIf="folderTypeError" class="sp-error" role="alert">{{ folderTypeError }}</p>
+          <p *ngIf="!loadingFolderType && !folderTypeError && folderTypeControl.value && folderFields.length === 0" class="sp-muted">
+            {{ 'sinergia-client.folders.scope.type-no-fields' | translate }}
+          </p>
+          <ng-container *ngTemplateOutlet="fieldsTpl; context: {list: folderFields, title: folderTypeLabel}"></ng-container>
+        </ng-container>
       </section>
 
       <!-- Entità -->
@@ -112,10 +133,20 @@
         L’entità scelta non ha campi ricercabili.
       </p>
 
-      <div class="sp-fields-panel" *ngIf="fields.length">
-        <div class="sp-panel-title">Campi ricercabili · {{ entityLabel }}</div>
+      <ng-container *ngTemplateOutlet="fieldsTpl; context: {list: fields, title: entityLabel}"></ng-container>
+      </section>
+
+      <div class="sp-bar">
+        <button type="button" class="sp-btn" (click)="reset()">Azzera</button>
+        <button type="submit" class="sp-btn sp-btn--primary" [disabled]="hasErrors() || searching">Cerca</button>
+      </div>
+    </div>
+  </form>
+      <ng-template #fieldsTpl let-list="list" let-title="title">
+      <div class="sp-fields-panel" *ngIf="list.length">
+        <div class="sp-panel-title">Campi ricercabili · {{ title }}</div>
         <div class="sp-grid sp-grid--4">
-        <div *ngFor="let field of fields; trackBy: trackByName" class="sp-field" [formGroup]="field.group"
+        <div *ngFor="let field of list; trackBy: trackByName" class="sp-field" [formGroup]="field.group"
              [ngSwitch]="field.kind" [class.sp-field--wide]="field.kind === 'date' || field.kind === 'datetime' || field.kind === 'ref'">
 
           <ng-container *ngSwitchCase="'text'">
@@ -182,12 +213,5 @@
         </div>
         </div>
       </div>
-      </section>
-
-      <div class="sp-bar">
-        <button type="button" class="sp-btn" (click)="reset()">Azzera</button>
-        <button type="submit" class="sp-btn sp-btn--primary" [disabled]="hasErrors()">Cerca</button>
-      </div>
-    </div>
-  </form>
+      </ng-template>
 </main>

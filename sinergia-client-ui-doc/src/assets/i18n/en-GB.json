@@ -324,6 +324,10 @@
   "sinergia-client.tag-dialog.add-tag": "Update",
   "sinergia-client.title-tag-dialog": "Add tag",
   "sinergia-client.tag-dialog.add-label": "Add",
+  "sinergia-client.search.item-option.all": "All Instances",
+  "sinergia-client.search.item-option.mine": "My Instances",
+  "sinergia-client.search.item-option.team": "My team Instances",
+  "sinergia-client.search.item-option.favorites": "My favorite Instances",
   "sinergia-client.search-input-placeholder": "Search",
   "sinergia-info-dialog.close": "Close",
   "sinergia-client.w-notification.label-action-error": "Unable to update the notification. Try again.",
@@ -491,5 +495,15 @@
   "sinergia-client.folders.scope.edit": "Edit folders…",
   "sinergia-client.folders.scope.subfolders": "Include subfolders",
   "sinergia-client.folders.scope.selected-aria": "Folders to search in",
-  "sinergia-client.folders.scope.required": "Choose at least one folder or select “All”."
+  "sinergia-client.folders.scope.required": "Choose at least one folder or select “All”.",
+  "sinergia-client.folders.scope.type": "By folder type",
+  "sinergia-client.folders.scope.type-label": "Folder type",
+  "sinergia-client.folders.scope.type-hint": "Search the folders of the chosen type whose metadata match, and all their subfolders at any level.",
+  "sinergia-client.folders.scope.type-required": "Choose a folder type.",
+  "sinergia-client.folders.scope.type-loading": "Loading metadata…",
+  "sinergia-client.folders.scope.type-no-fields": "The chosen type has no searchable metadata.",
+  "sinergia-client.folders.scope.type-none": "No folder of the chosen type matches the criteria.",
+  "sinergia-client.folders.scope.type-too-many": "Too many folders match the criteria: narrow the metadata.",
+  "sinergia-client.folders.scope.type-search-error": "Unable to search the folders.",
+  "sinergia-client.folders.scope.type-load-error": "Unable to load the folder type metadata."
 }

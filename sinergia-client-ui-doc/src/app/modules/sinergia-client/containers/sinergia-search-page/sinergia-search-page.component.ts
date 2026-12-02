@@ -1,9 +1,10 @@
 import {Component, OnDestroy, OnInit} from '@angular/core';
+import {TranslateService} from '@ngx-translate/core';
 import {DatePipe} from '@angular/common';
 import {MatDialog} from '@angular/material/dialog';
 import {UntypedFormControl, UntypedFormGroup} from '@angular/forms';
-import {Subject, Subscription} from 'rxjs';
-import {debounceTime, distinctUntilChanged} from 'rxjs/operators';
+import {EMPTY, Observable, Subject, Subscription} from 'rxjs';
+import {debounceTime, distinctUntilChanged, expand, map, reduce} from 'rxjs/operators';
 import {cloneDeep} from 'lodash';
 
 import {SinergiaStoreService} from '../../../../services/sinergia-store.service';
@@ -25,13 +26,18 @@ import {IEntity, IEntityData, IEntitysFilters, IFilter, IMultilingual} from '../
 import {
   FOLDER_SCOPE_MAX, IFolderScopeDialogData, IFolderScopeEntry, SinergiaFolderScopeDialogComponent
 } from './components/sinergia-folder-scope-dialog/sinergia-folder-scope-dialog.component';
+import {SinergiaWidgetEntityHttpService} from '../../components/sinergia-widget-entity/services/sinergia-widget-entity-http.service';
 import {buildFieldFilter, classifyField, FieldKind, ISearchField} from './sinergia-search-page.utils';
 
 /** Chiave sotto cui lo store conserva i criteri della pagina, per ritrovarli al ritorno. */
 export const SEARCH_PAGE_SETTINGS_KEY = 'searchPage';
 
 /** Ambito della ricerca per cartelle: «Tutti» non pone vincoli, anche per i documenti senza cartella. */
-export type FolderScopeMode = 'all' | 'folders';
+export type FolderScopeMode = 'all' | 'folders' | 'type';
+
+/** Cartelle trovate per tipo: pagine da 100, fino a FOLDER_TYPE_MAX_PAGES pagine. */
+const FOLDER_TYPE_PAGE_SIZE = 100;
+const FOLDER_TYPE_MAX_PAGES = 100;
 
 interface IEntityOption {
   key: string;
@@ -69,6 +75,18 @@ export class SinergiaSearchPageComponent implements OnInit, OnDestroy {
   includeSubfoldersControl = new UntypedFormControl(false);
   folderScope: IFolderScopeEntry[] = [];
 
+  // ambito per tipo di cartella: metadati del tipo scelto, risolti in cartelle al momento della ricerca
+  folderTypes: IEntityOption[] = [];
+  folderTypeControl = new UntypedFormControl('');
+  folderFields: ISearchField[] = [];
+  loadingFolderType = false;
+  folderTypeError = '';
+  searching = false;
+
+  get folderTypeLabel(): string {
+    return this.folderTypes.find(e => e.key === this.folderTypeControl.value)?.label ?? '';
+  }
+
   fields: ISearchField[] = [];
   loadingEntity = false;
   entityError = '';
@@ -86,16 +104,20 @@ export class SinergiaSearchPageComponent implements OnInit, OnDestroy {
               private _zLookupHttpSrv: SinergiaLookupHttpService,
               private _zUtilitiesSrv: SinergiaUtilitiesService,
               private _datePipe: DatePipe,
-              private _dialog: MatDialog) {
+              private _dialog: MatDialog,
+              private _translate: TranslateService,
+              private _zWidgetEntityHttpSrv: SinergiaWidgetEntityHttpService) {
     this.language = this._zLocaleSrv.getCurrentLanguage();
   }
 
   ngOnInit(): void {
     this.buildEntityOptions();
+    this.buildFolderTypeOptions();
     this.buildGeneralFilters();
     this.restoreSettings();
     this.subscriptions.push(
       this.entityControl.valueChanges.subscribe(key => this.onEntityChanged(key, true)),
+      this.folderTypeControl.valueChanges.subscribe(key => this.onFolderTypeChanged(key, true)),
       this.scopeModeControl.valueChanges.subscribe(mode => this.onScopeModeChanged(mode)));
   }
 
@@ -138,17 +160,133 @@ export class SinergiaSearchPageComponent implements OnInit, OnDestroy {
     return this.scopeModeControl.value === 'folders' ? this.folderScope : [];
   }
 
-  /** Filtro di sistema `folderScope`: il motore lo traduce in un vincolo obbligatorio sulla gerarchia. */
-  private buildFolderScopeFilter(id: number): IFilter {
-    const folders = this.activeFolderScope();
-    const names = folders.map(folder => folder.title || folder.id).join(', ');
-    const include = !!this.includeSubfoldersControl.value;
+  /**
+   * Filtro di sistema `folderScope`: il motore lo traduce in un vincolo obbligatorio sulla gerarchia.
+   * Per tipo di cartella le sottocartelle sono sempre incluse, a qualsiasi livello.
+   */
+  private buildFolderScopeFilter(id: number, byType?: IFolderScopeEntry[]): IFilter {
+    const folders = byType ?? this.activeFolderScope();
+    const include = byType ? true : !!this.includeSubfoldersControl.value;
     const suffix = {it: include ? ' (con sottocartelle)' : '', en: include ? ' (with subfolders)' : ''};
+    const names = byType ? '' : folders.map(folder => folder.title || folder.id).join(', ');
+    const label = byType ?
+      {it: `Cartelle ${this.folderTypeLabel}: ${folders.length}${suffix.it}`, en: `${this.folderTypeLabel} folders: ${folders.length}${suffix.en}`} :
+      {it: 'Cartelle: ' + names + suffix.it, en: 'Folders: ' + names + suffix.en};
     return {
       id, type: 'system', rsqlPF: 'folderScope', operator: '==',
       rsqlSF: {folderIds: folders.map(folder => folder.id), includeSubfolders: include},
-      labelDataMultilingual: {it: 'Cartelle: ' + names + suffix.it, en: 'Folders: ' + names + suffix.en}
+      labelDataMultilingual: label
     } as unknown as IFilter;
+  }
+
+  // ------------------------------------------------------------ folder type
+
+  /**
+   * Tipi di cartella: le entità cartella visibili nel Client (stesso elenco dell'albero Cartelle),
+   * più quelle del catalogo marcate come cartella.
+   */
+  private buildFolderTypeOptions(): void {
+    const catalog: IEntity[] = this._zStoreSrv.getClientInitConfig('entities') || [];
+    const apply = (entities: IEntity[]) => {
+      const byKey = new Map<string, IEntityOption>();
+      for (const entity of entities) {
+        byKey.set(entity.key, {key: entity.key, label: entity.labelMultilingual?.[this.language] ?? entity.key});
+      }
+      this.folderTypes = Array.from(byKey.values()).sort((a, b) => a.label.localeCompare(b.label));
+    };
+    const flagged = catalog.filter(entity => entity.sinergiaFolder === true ||
+      this._zStoreSrv.getEntityConfig(entity.key)?.sinergiaFolder === true);
+    apply(flagged);
+    this._zClientHttpSrv.getHierarchyRootEntities().subscribe({
+      next: (roots: IEntity[]) => {
+        apply([...flagged, ...(roots ?? [])]);
+        // ripristino dei criteri salvati, se il tipo non era ancora noto
+        const saved = this._zStoreSrv.getAdvancedSearchSettings(SEARCH_PAGE_SETTINGS_KEY)?.folderScope;
+        if (saved?.mode === 'type' && saved.folderType && this.folderFields.length === 0 &&
+            !this.folderTypeControl.value && this.folderTypes.some(t => t.key === saved.folderType)) {
+          this.scopeModeControl.setValue('type', {emitEvent: false});
+          this.folderTypeControl.setValue(saved.folderType, {emitEvent: false});
+          this.onFolderTypeChanged(saved.folderType, false, saved.folderFields ?? {});
+        }
+      },
+      error: () => this.folderTypeError = this._translate.instant('sinergia-client.folders.scope.type-load-error')
+    });
+  }
+
+  private onFolderTypeChanged(key: string, resetCriteria: boolean, restored?: {[name: string]: any}): void {
+    this.folderTypeError = '';
+    this.submitted = false;
+    if (resetCriteria || !key) {
+      this.folderFields = [];
+    }
+    if (!key) {
+      return;
+    }
+    this.loadingFolderType = true;
+    this._zClientHttpSrv.getEntities(key).subscribe({
+      next: (entities: IEntityData[]) => {
+        const entity = entities?.find(e => e.name === key) ?? entities?.[0];
+        if (this.folderTypeControl.value !== key) {
+          return;
+        }
+        this.folderFields = this.buildFields(key, entity?.entityComponentList ?? []);
+        this.loadFieldOptions(key, this.folderFields);
+        if (restored) {
+          for (const field of this.folderFields) {
+            if (restored[field.name] !== undefined) {
+              field.group.patchValue(restored[field.name]);
+            }
+          }
+        }
+        this.loadingFolderType = false;
+      },
+      error: () => {
+        this.loadingFolderType = false;
+        this.folderTypeError = this._translate.instant('sinergia-client.folders.scope.type-load-error');
+      }
+    });
+  }
+
+  /** Fase 1: le cartelle del tipo scelto i cui metadati corrispondono (tutte le pagine). */
+  private findFoldersByType(typeKey: string, nextId: () => number): Observable<IFolderScopeEntry[]> {
+    const criteria: any[] = [];
+    for (const field of this.folderFields) {
+      const built = buildFieldFilter(field, this._datePipe, nextId);
+      if (built) {
+        criteria.push(criteria.length > 0 ? ['AND', built] : built);
+      }
+    }
+    const page = (index: number) => {
+      const parameters = cloneDeep(DEFAULT_ENTITYS_FILTERS);
+      parameters.search = criteria.length ? [criteria.reduce((all, c) => all.concat(c), [])] : [];
+      parameters.offset = String(index * FOLDER_TYPE_PAGE_SIZE);
+      parameters.orderBy = 'creationDate';
+      parameters.type = 'ASC';
+      return this._zWidgetEntityHttpSrv.postSearchPaged(parameters, typeKey, undefined, undefined, [], FOLDER_TYPE_PAGE_SIZE)
+        .pipe(map((rows: any) => ({index, rows: Array.isArray(rows) ? rows : []})));
+    };
+    return page(0).pipe(
+      expand(result => result.rows.length >= FOLDER_TYPE_PAGE_SIZE && result.index + 1 < FOLDER_TYPE_MAX_PAGES ?
+        page(result.index + 1) : EMPTY),
+      reduce((acc: {folders: IFolderScopeEntry[], truncated: boolean}, result: any) => {
+        if (result) {
+          for (const row of result.rows) {
+            const id = row?.data?.jcrUUID ?? row?.data?.itemId;
+            if (id) {
+              acc.folders.push({id, title: row.data.title ?? id} as IFolderScopeEntry);
+            }
+          }
+          acc.truncated = result.rows.length >= FOLDER_TYPE_PAGE_SIZE && result.index + 1 >= FOLDER_TYPE_MAX_PAGES;
+        }
+        return acc;
+      }, {folders: [], truncated: false}),
+      map(acc => {
+        if (acc.truncated) {
+          throw new Error('too-many');
+        }
+        return Array.from(new Map(acc.folders.map(f => [f.id, f])).values());
+      })
+    );
   }
 
   // ---------------------------------------------------------------- entities
@@ -225,7 +363,8 @@ export class SinergiaSearchPageComponent implements OnInit, OnDestroy {
       const field: ISearchField = {
         name: component.name, kind, label, group, options: [], suggestions: [], refInput: new UntypedFormControl(''),
         datePattern: component.entityComponentWidget?.datePattern ?? 'L',
-        component
+        component,
+        entityName
       };
       field.dateSettings = this.dateSettings(field);
       if (kind === 'ref') {
@@ -246,8 +385,8 @@ export class SinergiaSearchPageComponent implements OnInit, OnDestroy {
   }
 
   /** Liste statiche (combobox / autocomplete) dell'entità selezionata. */
-  private loadFieldOptions(entityName: string): void {
-    const listFields = this.fields.filter(field => field.kind === 'list');
+  private loadFieldOptions(entityName: string, fields: ISearchField[] = this.fields): void {
+    const listFields = fields.filter(field => field.kind === 'list');
     if (listFields.length === 0) {
       return;
     }
@@ -292,7 +431,7 @@ export class SinergiaSearchPageComponent implements OnInit, OnDestroy {
     this.refQueries[field.name]?.next(field.refInput.value && typeof field.refInput.value === 'string' ? field.refInput.value : '');
     if (field.suggestions.length === 0) {
       this._zLookupHttpSrv
-        .getItemReferenceSearch('', this.entityControl.value, field.name, SINERGIA_ITEM_REFERENCE_LIMIT_FILTER, [])
+        .getItemReferenceSearch('', field.entityName, field.name, SINERGIA_ITEM_REFERENCE_LIMIT_FILTER, [])
         .subscribe({next: (items: any[]) => field.suggestions = items ?? [], error: () => field.suggestions = []});
     }
   }
@@ -314,6 +453,23 @@ export class SinergiaSearchPageComponent implements OnInit, OnDestroy {
   private buildGeneralFilters(): void {
     const research = cloneDeep(this._zStoreSrv.getClientConfig('research') || {});
     delete research['entity']; // sostituito dalla tendina Entità
+    // l'etichetta del filtro "Item" arriva dalla configurazione del server: qui si mostra "Istanze"
+    if (research['item']?.labelMultilingual) {
+      research['item'].labelMultilingual.it = 'Istanze';
+    }
+    // voci del filtro "Item" (rsql ==0..==3): testo preso dai file i18n nella lingua corrente
+    const itemOptionKeys: {[rsql: string]: string} = {
+      '==0': 'sinergia-client.search.item-option.all',
+      '==1': 'sinergia-client.search.item-option.mine',
+      '==2': 'sinergia-client.search.item-option.team',
+      '==3': 'sinergia-client.search.item-option.favorites'
+    };
+    for (const option of research['item']?.filterDataList ?? []) {
+      const key = itemOptionKeys[option.filterDataCatalog?.rsql];
+      if (key && option.filterDataCatalog.labelDataMultilingual) {
+        option.filterDataCatalog.labelDataMultilingual[this.language] = this._translate.instant(key);
+      }
+    }
     this.filters = research;
     this.filterNames = Object.keys(research);
     for (const name of this.filterNames) {
@@ -363,6 +519,9 @@ export class SinergiaSearchPageComponent implements OnInit, OnDestroy {
     this.scopeModeControl.setValue('all', {emitEvent: false});
     this.includeSubfoldersControl.setValue(false);
     this.folderScope = [];
+    this.folderTypeControl.setValue('', {emitEvent: false});
+    this.folderFields = [];
+    this.folderTypeError = '';
     this.fields = [];
     this.generalForm.reset({searchText: ''});
     for (const name of this.filterNames) {
@@ -390,14 +549,41 @@ export class SinergiaSearchPageComponent implements OnInit, OnDestroy {
 
   hasErrors(): boolean {
     return (this.scopeModeControl.value === 'folders' && this.folderScope.length === 0) ||
+      (this.scopeModeControl.value === 'type' && (!this.folderTypeControl.value || this.folderFields.some(field => this.rangeError(field)))) ||
       this.fields.some(field => this.rangeError(field));
   }
 
   search(): void {
     this.submitted = true;
-    if (this.hasErrors()) {
+    if (this.hasErrors() || this.searching) {
       return;
     }
+    if (this.scopeModeControl.value !== 'type') {
+      this.runSearch();
+      return;
+    }
+    // per tipo di cartella: prima si trovano le cartelle, poi si cercano le istanze al loro interno
+    this.searching = true;
+    this.folderTypeError = '';
+    let counter = 100000;
+    this.findFoldersByType(this.folderTypeControl.value, () => counter++).subscribe({
+      next: folders => {
+        this.searching = false;
+        if (folders.length === 0) {
+          this.folderTypeError = this._translate.instant('sinergia-client.folders.scope.type-none');
+          return;
+        }
+        this.runSearch(folders);
+      },
+      error: error => {
+        this.searching = false;
+        this.folderTypeError = this._translate.instant(error?.message === 'too-many' ?
+          'sinergia-client.folders.scope.type-too-many' : 'sinergia-client.folders.scope.type-search-error');
+      }
+    });
+  }
+
+  private runSearch(typeFolders?: IFolderScopeEntry[]): void {
     const widgets = this._zStoreSrv.getClientConfig('widgets');
     const entityName = NAME_ENTITY_SEARCH_RESULT;
     const filters = cloneDeep(DEFAULT_ENTITYS_FILTERS);
@@ -501,7 +687,9 @@ export class SinergiaSearchPageComponent implements OnInit, OnDestroy {
     }
 
     // ambito per cartelle
-    if (this.activeFolderScope().length > 0) {
+    if (typeFolders) {
+      pushSearchCriteria(this.buildFolderScopeFilter(nextId(), typeFolders));
+    } else if (this.activeFolderScope().length > 0) {
       pushSearchCriteria(this.buildFolderScopeFilter(nextId()));
     }
 
@@ -554,13 +742,19 @@ export class SinergiaSearchPageComponent implements OnInit, OnDestroy {
     for (const field of this.fields) {
       fields[field.name] = field.group.getRawValue();
     }
+    const folderFields: {[name: string]: any} = {};
+    for (const field of this.folderFields) {
+      folderFields[field.name] = field.group.getRawValue();
+    }
     this._zStoreSrv.setAdvancedSearchSettings(SEARCH_PAGE_SETTINGS_KEY, {
       entity: this.entityControl.value,
       general: this.generalForm.getRawValue(),
       folderScope: {
         mode: this.scopeModeControl.value,
         folders: this.folderScope,
-        includeSubfolders: !!this.includeSubfoldersControl.value
+        includeSubfolders: !!this.includeSubfoldersControl.value,
+        folderType: this.folderTypeControl.value,
+        folderFields
       },
       fields
     });
@@ -577,6 +771,11 @@ export class SinergiaSearchPageComponent implements OnInit, OnDestroy {
       this.folderScope = scope.folders.slice(0, FOLDER_SCOPE_MAX);
       this.scopeModeControl.setValue('folders', {emitEvent: false});
       this.includeSubfoldersControl.setValue(!!scope.includeSubfolders);
+    }
+    if (scope?.mode === 'type' && scope.folderType && this.folderTypes.some(t => t.key === scope.folderType)) {
+      this.scopeModeControl.setValue('type', {emitEvent: false});
+      this.folderTypeControl.setValue(scope.folderType, {emitEvent: false});
+      this.onFolderTypeChanged(scope.folderType, false, scope.folderFields ?? {});
     }
     if (saved.entity && this.entities.some(e => e.key === saved.entity)) {
       this.entityControl.setValue(saved.entity, {emitEvent: false});

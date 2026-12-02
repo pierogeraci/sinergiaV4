@@ -13,6 +13,7 @@ import {
   SimpleChanges,
   ViewChild
 } from '@angular/core';
+import {SinergiaFolderPathService} from '../../services/sinergia-folder-path.service';
 import {Router} from '@angular/router';
 import {MatDialog} from "@angular/material/dialog";
 import {MatTable, MatTableDataSource} from "@angular/material/table";
@@ -298,7 +299,8 @@ export class SinergiaWidgetEntityComponent implements OnInit, OnDestroy, OnChang
               private _zSdkSrv: SinergiaSdkService,
               private host: ElementRef<HTMLElement>,
               private changeDetector: ChangeDetectorRef,
-              private _zRecordNavigationSrv: SinergiaRecordNavigationService) {
+              private _zRecordNavigationSrv: SinergiaRecordNavigationService,
+              private _zFolderPathSrv: SinergiaFolderPathService) {
     // get current language
     this.language = this.zLocaleSrv.getCurrentLanguage();
     // init variables
@@ -740,6 +742,7 @@ export class SinergiaWidgetEntityComponent implements OnInit, OnDestroy, OnChang
         this.folderLocationRequests.unsubscribe();
         this.folderLocationRequests = new Subscription();
         this.folderLocations.clear();
+        this._zFolderPathSrv.invalidate();
 
         this.subscriptionCollection.getSearchPaged =
           this.zwEntityHttpSrv.postSearchPaged(

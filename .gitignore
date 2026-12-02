@@ -18,6 +18,13 @@ sinergia-utils/target/
 /sinergia-infra/linux/__pycache__/
 /sinergia-infra/linux/node_modules/
 /generated-artifacts/
+# Generated files for the Documentale modules imported without module .gitignore.
+/sinergia-client-doc/target/
+/sinergia-client-doc/logs/
+/sinergia-client-ui-doc/node_modules/
+/sinergia-client-ui-doc/dist/
+/sinergia-client-ui-doc/.angular/
+/sinergia-client-ui-doc/generated-artifacts/
 **/__pycache__/
 /sinergia-infra/local/replit-runtime/
 /deliverables/rocky/

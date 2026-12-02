@@ -324,6 +324,10 @@
   "sinergia-client.tag-dialog.add-tag": "Aggiorna",
   "sinergia-client.title-tag-dialog": "Inserisci tag",
   "sinergia-client.tag-dialog.add-label": "Inserisci",
+  "sinergia-client.search.item-option.all": "Tutte le Istanze",
+  "sinergia-client.search.item-option.mine": "Mie Istanze",
+  "sinergia-client.search.item-option.team": "Istanze del mio team",
+  "sinergia-client.search.item-option.favorites": "Istanze preferite",
   "sinergia-client.search-input-placeholder": "Cerca",
   "sinergia-info-dialog.close": "Chiudi",
   "sinergia-client.w-notification.label-action-error": "Impossibile aggiornare la notifica. Riprova.",
@@ -491,5 +495,15 @@
   "sinergia-client.folders.scope.edit": "Modifica cartelle…",
   "sinergia-client.folders.scope.subfolders": "Includi sottocartelle",
   "sinergia-client.folders.scope.selected-aria": "Cartelle in cui cercare",
-  "sinergia-client.folders.scope.required": "Scegli almeno una cartella o seleziona «Tutti»."
+  "sinergia-client.folders.scope.required": "Scegli almeno una cartella o seleziona «Tutti».",
+  "sinergia-client.folders.scope.type": "Per tipo di cartella",
+  "sinergia-client.folders.scope.type-label": "Tipo di cartella",
+  "sinergia-client.folders.scope.type-hint": "Cerca nelle cartelle del tipo scelto i cui metadati corrispondono, e in tutte le loro sottocartelle a qualsiasi livello.",
+  "sinergia-client.folders.scope.type-required": "Scegli un tipo di cartella.",
+  "sinergia-client.folders.scope.type-loading": "Caricamento dei metadati…",
+  "sinergia-client.folders.scope.type-no-fields": "Il tipo scelto non ha metadati ricercabili.",
+  "sinergia-client.folders.scope.type-none": "Nessuna cartella del tipo scelto corrisponde ai criteri.",
+  "sinergia-client.folders.scope.type-too-many": "Troppe cartelle corrispondono ai criteri: restringi i metadati.",
+  "sinergia-client.folders.scope.type-search-error": "Impossibile cercare le cartelle.",
+  "sinergia-client.folders.scope.type-load-error": "Impossibile caricare i metadati del tipo di cartella."
 }

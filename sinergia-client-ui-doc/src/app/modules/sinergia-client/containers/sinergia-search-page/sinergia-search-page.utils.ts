@@ -18,6 +18,8 @@ export interface ISearchField {
   datePattern: string;
   dateSettings?: {[bound: string]: any};
   component: any;
+  /** Entità (o tipo di cartella) a cui appartiene il campo. */
+  entityName?: string;
 }
 
 const TIME_PATTERN = /LT|LTS|[Hhms]/;

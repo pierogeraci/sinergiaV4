@@ -1,0 +1,16 @@
+<ng-container *ngIf="{value: path$ | async} as state">
+  <nav *ngIf="state.value?.length" class="sinergia-folders-cell"
+       [attr.aria-label]="language.startsWith('en') ? 'Folder path' : 'Percorso della cartella'">
+    <ng-container *ngFor="let folder of state.value; let last = last; trackBy: trackById">
+      <a href="javascript:void(0)" class="sinergia-folders-cell__link" [title]="folder.title"
+         (click)="open(folder, $event)">{{ folder.title }}</a>
+      <span *ngIf="!last" class="sinergia-folders-cell__sep" aria-hidden="true">›</span>
+    </ng-container>
+  </nav>
+  <button *ngIf="state.value === null" type="button" class="sinergia-folders-cell__retry"
+          [title]="language.startsWith('en') ? 'Folder unavailable: retry' : 'Cartella non disponibile: riprova'"
+          [attr.aria-label]="language.startsWith('en') ? 'Retry loading the folder' : 'Riprova a caricare la cartella'"
+          (click)="reload(); $event.stopPropagation()">
+    <span aria-hidden="true">↻</span>
+  </button>
+</ng-container>

@@ -3,5 +3,6 @@
   "BASE_PATH_BE": "/sinergia-client-doc",
   "BASE_PATH_KEYCLOAK": "/identity",
   "CLIENT_KEYCLOAK": "sinergia-app",
-  "REALM_KEYCLOAK": "master"
+  "REALM_KEYCLOAK": "master",
+  "AUTH_MODE": "local"
 }

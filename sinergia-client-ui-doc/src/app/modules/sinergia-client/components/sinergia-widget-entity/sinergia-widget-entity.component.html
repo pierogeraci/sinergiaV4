@@ -275,7 +275,7 @@
             <th mat-header-cell
                 mat-sort-header
                 *matHeaderCellDef
-                [disabled]="tableConfig[name].sortable !== '1'"
+                [disabled]="tableConfig[name].sortable !== '1' || tableConfig[name].type === 'folders'"
                 [style.width.px]="columnWidth(name)"
                 [ngSwitch]="tableConfig[name].type"
                 [ngClass]="tableConfig[name].style" class="sinergia-cell-13 zs-text-color--darkgray zs-font-weight--400">
@@ -411,6 +411,9 @@
                   {{match}}
                 </span>
               </div>
+
+              <!-- Campo di sistema "Cartelle": percorso della cartella dell'istanza, un link per livello -->
+              <sinergia-folders-cell *ngSwitchCase="'folders'" [item]="item" [language]="language"></sinergia-folders-cell>
 
               <!-- Link, data, booleano e testo: cella condivisa con la pagina Cartelle -->
               <sinergia-table-cell *ngSwitchDefault
