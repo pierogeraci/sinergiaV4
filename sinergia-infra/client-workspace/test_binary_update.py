@@ -58,6 +58,84 @@ class BinaryUpdateTests(unittest.TestCase):
     def apply(self, **kwargs):
         return updater.apply(self.package, self.workspace, **kwargs)
 
+    def add_admin(self):
+        existing = {
+            "runtime/ui/admin/index.html": b"old index",
+            "runtime/ui/admin/obsolete.js": b"old bundle",
+            "runtime/ui/admin/assets/environment/environment.json": b"original config",
+        }
+        original = updater.sums(self.workspace / "runtime/SHA256SUMS")
+        outer = updater.sums(self.workspace / "SHA256SUMS")
+        for name, contents in existing.items():
+            self.write(self.workspace / name, contents)
+            original[name] = outer[name] = updater.digest(self.workspace / name)
+        self.write(self.workspace / "runtime/SHA256SUMS", updater.sum_bytes(original))
+        outer["runtime/SHA256SUMS"] = updater.digest(self.workspace / "runtime/SHA256SUMS")
+        self.write(self.workspace / "SHA256SUMS", updater.sum_bytes(outer))
+        self.write(self.workspace / "runtime/ui/admin/assets/environment/environment.json", b"custom config")
+        for name, contents in {
+            "runtime/ui/admin/index.html": b'<script src="main-new.js"></script>',
+            "runtime/ui/admin/main-new.js": b"new admin bundle",
+        }.items():
+            self.write(self.package / "payload" / name, contents)
+            file = self.package / "payload" / name
+            self.files[name] = {"bytes": file.stat().st_size, "sha256": updater.digest(file)}
+        self.save()
+        manifest = json.loads((self.package / "update.json").read_text())
+        manifest["adminUiIncluded"] = True
+        self.write(self.package / "update.json", json.dumps(manifest).encode())
+
+    def test_admin_update_preserves_environment_and_removes_obsolete_bundles(self):
+        self.add_admin()
+        before = self.snapshot()
+        self.assertEqual(self.apply()["removedAdminFiles"], 1)
+        self.assertEqual(before, self.snapshot())
+        result = self.apply(commit=True, services_stopped=True)
+        self.assertEqual(result["removedAdminFiles"], 1)
+        self.assertFalse((self.workspace / "runtime/ui/admin/obsolete.js").exists())
+        self.assertEqual((self.workspace / "runtime/ui/admin/main-new.js").read_bytes(), b"new admin bundle")
+        self.assertEqual((self.workspace / "runtime/ui/admin/assets/environment/environment.json").read_bytes(), b"custom config")
+        for inventory in ("runtime/SHA256SUMS", "SHA256SUMS"):
+            for name, sha in updater.sums(self.workspace / inventory).items():
+                self.assertEqual(updater.digest(self.workspace / name), sha)
+        for name in ("sinergia-client-doc/src/custom.java", ".replit", ".state/databases/keep"):
+            self.assertEqual((self.workspace / name).read_bytes(), before[name])
+
+    def test_modified_obsolete_admin_bundle_is_not_deleted(self):
+        self.add_admin()
+        self.write(self.workspace / "runtime/ui/admin/obsolete.js", b"local modification")
+        before = self.snapshot()
+        with self.assertRaisesRegex(ValueError, "modificato"):
+            self.apply(commit=True, services_stopped=True)
+        self.assertEqual(before, self.snapshot())
+
+    def test_admin_configuration_and_source_payload_are_rejected(self):
+        for name in ("runtime/ui/admin/assets/environment/environment.json",
+                     "runtime/ui/admin/main.js.map", "runtime/ui/admin/source.ts",
+                     "sinergia-client-ui-doc/dist/index.html"):
+            with self.subTest(name=name):
+                self.assertFalse(updater.allowed(name))
+
+    def test_incomplete_admin_payload_is_rejected(self):
+        self.add_admin()
+        del self.files["runtime/ui/admin/index.html"]
+        manifest = {"format": updater.FORMAT, "files": self.files, "adminUiIncluded": True}
+        self.write(self.package / "update.json", json.dumps(manifest).encode())
+        with self.assertRaisesRegex(ValueError, "incompleta"):
+            self.apply()
+
+    def test_failure_after_admin_deletion_restores_files_config_and_inventories(self):
+        self.add_admin()
+        before = self.snapshot()
+        real = updater.atomic_copy
+        def interrupted(source, target):
+            if target == self.workspace / "runtime/SHA256SUMS":
+                raise OSError("failure after obsolete bundle deletion")
+            return real(source, target)
+        with patch.object(updater, "atomic_copy", interrupted), self.assertRaises(OSError):
+            self.apply(commit=True, services_stopped=True)
+        self.assertEqual(before, self.snapshot())
+
     def test_dry_run_never_changes_files(self):
         before = self.snapshot()
         self.assertFalse(self.apply()["applied"])

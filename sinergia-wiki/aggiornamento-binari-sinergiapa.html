@@ -142,12 +142,19 @@ identificato da <code>workspace.json</code> nel formato <code>sinergia-client-wo
 <li>tre backend modificabili: <code>sinergia-client</code>, <code>sinergia-client-doc</code>,
   <code>sinergia-client-api</code>, inclusi solo come riferimento compilato.</li>
 </ul>
-<p>L'aggiornamento sostituisce soltanto i nove binari bloccati e la dipendenza
-Maven condivisa <code>sinergia-utils</code>. Aggiorna anche la relativa copia nella cache
+<p>L'aggiornamento sostituisce i nove binari bloccati, la dipendenza
+Maven condivisa <code>sinergia-utils</code> e l'Admin UI compilata sotto <code>runtime/ui/admin</code>.
+Aggiorna anche la relativa copia nella cache
 <code>.state/maven</code>, se il progetto è già stato preparato.
 I tre backend modificabili NON vengono sovrascritti: ricompilarli nel progetto
 destinatario mantiene le sue personalizzazioni.
-I due front-end modificabili e l'Admin compilato non sono cambiati.</p>
+I due front-end Client modificabili non vengono cambiati.
+L'Admin include le modifiche correnti, compresa la configurazione della colonna
+di sistema Cartelle. Sono distribuiti solo file compilati, senza sorgenti o source map.</p>
+<p>La configurazione Admin esistente sotto <code>runtime/ui/admin/assets/environment/</code>
+viene conservata e non è inclusa nel payload. I bundle Admin obsoleti presenti
+nell'inventario vengono rimossi soltanto se non modificati localmente.
+Il backup e il ripristino automatico coprono anche queste rimozioni.</p>
 <p>Non sono inclusi database, snapshot, chiavi private, credenziali o sorgenti dei
 servizi bloccati. Nessuna configurazione di ambiente viene sostituita.</p>
 <h2 id="rimozione-del-limite-delle-cartelle">Rimozione del limite delle cartelle</h2>
@@ -187,7 +194,10 @@ interessati. Non ricostruisce o inizializza database.</p>
   --apply --services-stopped
 </code></pre>
 <p>Il programma salva i file precedenti sotto <code>.state/binary-updates</code>, sostituisce
-i binari e aggiorna gli inventari <code>runtime/SHA256SUMS</code> e <code>SHA256SUMS</code>.
+i binari e l'Admin UI e aggiorna gli inventari <code>runtime/SHA256SUMS</code> e <code>SHA256SUMS</code>,
+includendo gli hash della configurazione Admin conservata.
+Usare sempre il <code>binary_update.py</code> incluso nel nuovo ZIP: le versioni precedenti
+non supportano l'aggiornamento dell'Admin UI.
 Se un'operazione fallisce, prova a ripristinare immediatamente i file già
 sostituiti. Conservare il backup indicato nell'output.
 Il programma non avvia o arresta servizi automaticamente.</p>

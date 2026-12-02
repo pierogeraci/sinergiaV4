@@ -14,12 +14,20 @@ Sono ricompilati tutti i 12 moduli Java:
 - tre backend modificabili: `sinergia-client`, `sinergia-client-doc`,
   `sinergia-client-api`, inclusi solo come riferimento compilato.
 
-L'aggiornamento sostituisce soltanto i nove binari bloccati e la dipendenza
-Maven condivisa `sinergia-utils`. Aggiorna anche la relativa copia nella cache
+L'aggiornamento sostituisce i nove binari bloccati, la dipendenza
+Maven condivisa `sinergia-utils` e l'Admin UI compilata sotto `runtime/ui/admin`.
+Aggiorna anche la relativa copia nella cache
 `.state/maven`, se il progetto è già stato preparato.
 I tre backend modificabili NON vengono sovrascritti: ricompilarli nel progetto
 destinatario mantiene le sue personalizzazioni.
-I due front-end modificabili e l'Admin compilato non sono cambiati.
+I due front-end Client modificabili non vengono cambiati.
+L'Admin include le modifiche correnti, compresa la configurazione della colonna
+di sistema Cartelle. Sono distribuiti solo file compilati, senza sorgenti o source map.
+
+La configurazione Admin esistente sotto `runtime/ui/admin/assets/environment/`
+viene conservata e non è inclusa nel payload. I bundle Admin obsoleti presenti
+nell'inventario vengono rimossi soltanto se non modificati localmente.
+Il backup e il ripristino automatico coprono anche queste rimozioni.
 
 Non sono inclusi database, snapshot, chiavi private, credenziali o sorgenti dei
 servizi bloccati. Nessuna configurazione di ambiente viene sostituita.
@@ -74,7 +82,10 @@ python3 binary_update.py apply --workspace /PERCORSO/Sinergiapa \
 ```
 
 Il programma salva i file precedenti sotto `.state/binary-updates`, sostituisce
-i binari e aggiorna gli inventari `runtime/SHA256SUMS` e `SHA256SUMS`.
+i binari e l'Admin UI e aggiorna gli inventari `runtime/SHA256SUMS` e `SHA256SUMS`,
+includendo gli hash della configurazione Admin conservata.
+Usare sempre il `binary_update.py` incluso nel nuovo ZIP: le versioni precedenti
+non supportano l'aggiornamento dell'Admin UI.
 Se un'operazione fallisce, prova a ripristinare immediatamente i file già
 sostituiti. Conservare il backup indicato nell'output.
 Il programma non avvia o arresta servizi automaticamente.
