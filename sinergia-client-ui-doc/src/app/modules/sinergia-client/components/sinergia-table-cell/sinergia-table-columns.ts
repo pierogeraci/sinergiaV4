@@ -44,14 +44,24 @@ export function visibleTableColumns(tableConfig: ITableConfig): string[] {
     .map(elem => elem.name);
 }
 
-/** La colonna scelta come collegamento Apri (tipo link) è la prima colonna dati della lista. */
+/** Collegamento Apri all'inizio; il percorso Cartelle segue subito il campo identificativo. */
 export function moveLinkColumnFirst(columns: string[], tableConfig: ITableConfig): string[] {
   const fixed = columns.filter(c => tableConfig?.[c]?.fixedPosition === 'start' && tableConfig[c].type !== 'link');
   const link = columns.find(c => tableConfig?.[c]?.type === 'link');
-  if (!link) {
-    return columns;
+  const ordered = link
+    ? [...fixed, link, ...columns.filter(c => c !== link && !fixed.includes(c))]
+    : [...columns];
+  // Solo colonne già selezionate: non riattiva Cartelle se nascosta o non disponibile.
+  const folders = ordered.find(c => tableConfig?.[c]?.type === 'folders');
+  if (!folders || tableConfig[folders].fixedPosition) {
+    return ordered;
   }
-  return [...fixed, link, ...columns.filter(c => c !== link && !fixed.includes(c))];
+  const rest = ordered.filter(c => c !== folders);
+  const anchor = link || rest.find(c => !tableConfig?.[c]?.fixedPosition &&
+    !['checkbox', 'favorite', 'action', 'actions', 'openItem'].includes(tableConfig?.[c]?.type));
+  const index = anchor ? rest.indexOf(anchor) + 1 : rest.filter(c => tableConfig?.[c]?.fixedPosition === 'start').length;
+  rest.splice(index, 0, folders);
+  return rest;
 }
 
 /**
