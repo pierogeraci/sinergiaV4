@@ -84,6 +84,7 @@ export interface IFolderTabDef {
 interface IFolderContentSnapshot {
   rows: Record<string, Record<string, unknown>>;
   actions: Record<string, IItemAction[]>;
+  items: Record<string, IFolderContentItem>;
 }
 
 /**
@@ -130,6 +131,8 @@ export class SinergiaFoldersPageComponent implements OnInit, AfterViewInit, OnDe
   typeTables: Record<string, IFolderTypeTable> = {};
   /** Campi dei documenti contenuti per id; null se non è stato possibile leggerli. */
   contentRows: Record<string, Record<string, unknown>> | null = null;
+  /** Risposte complete: gerarchia e permessi non appartengono ai campi data. */
+  contentItems: Record<string, IFolderContentItem> | null = null;
   /** Azioni autorizzate dal server per documento. */
   contentActions: Record<string, IItemAction[]> | null = null;
   /** Blocca selezione e menu durante un'azione multipla. */
@@ -215,6 +218,7 @@ export class SinergiaFoldersPageComponent implements OnInit, AfterViewInit, OnDe
           this.childrenTruncated = false;
           this.childrenLoading = true;
           this.contentRows = null;
+          this.contentItems = null;
           this.contentActions = null;
         }),
         switchMap(node => this._zClientHttpSrv.getHierarchyChildrenWithCounts(node.id).pipe(
@@ -240,6 +244,7 @@ export class SinergiaFoldersPageComponent implements OnInit, AfterViewInit, OnDe
         this.typeLabels = result.labels;
         this.typeTables = result.tables;
         this.contentRows = result.rows?.rows ?? null;
+        this.contentItems = result.rows?.items ?? null;
         this.contentActions = result.rows?.actions ?? null;
         this.children = result.children;
         this.childrenTruncated = !!result.response?.truncated;
@@ -803,14 +808,16 @@ export class SinergiaFoldersPageComponent implements OnInit, AfterViewInit, OnDe
     const wanted = new Set(children.filter(child => child?.sinergiaFolder !== true && !!child.id).map(child => child.id));
     const rows: Record<string, Record<string, unknown>> = {};
     const actions: Record<string, IItemAction[]> = {};
+    const fullItems: Record<string, IFolderContentItem> = {};
     if (wanted.size === 0) {
-      return of({rows, actions});
+      return of({rows, actions, items: fullItems});
     }
     const collect = (items: IFolderContentItem[]): void => {
       for (const item of items) {
         const id = (item?.data?.itemId || item?.data?.jcrUUID) as string | undefined;
         if (id && wanted.has(id)) {
           rows[id] = item.data;
+          fullItems[id] = item;
           actions[id] = Array.isArray(item.actions) ? item.actions : [];
           wanted.delete(id);
         }
@@ -824,7 +831,7 @@ export class SinergiaFoldersPageComponent implements OnInit, AfterViewInit, OnDe
       tap(collect),
       switchMap(first => {
         if (wanted.size === 0 || first.length < CONTENT_PAGE_SIZE) {
-          return of({rows, actions});
+          return of({rows, actions, items: fullItems});
         }
         const rest = Array.from({length: CONTENT_MAX_PAGES - 1}, (_, i) => i + 1);
         return of(...rest).pipe(
@@ -832,7 +839,7 @@ export class SinergiaFoldersPageComponent implements OnInit, AfterViewInit, OnDe
           // appena i documenti attesi sono tutti trovati, le pagine ancora in corso si annullano
           takeWhile(() => wanted.size > 0, true),
           toArray(),
-          map(() => ({rows, actions}))
+          map(() => ({rows, actions, items: fullItems}))
         );
       })
     );

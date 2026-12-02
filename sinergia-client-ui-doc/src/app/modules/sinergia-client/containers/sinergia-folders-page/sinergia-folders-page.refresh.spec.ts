@@ -69,4 +69,22 @@ describe('SinergiaFoldersPageComponent ritorno sulla pagina', () => {
     component.onReturn();
     expect(tree.refresh).not.toHaveBeenCalled();
   });
+
+  it('conserva item completi per Cartelle senza mescolare permessi e campi dati', () => {
+    const fullItem = {
+      data: {itemId: 'doc-1', titolo: 'Documento'},
+      sinergiaParentId: folder.id,
+      sinergiaAncestors: [folder.id],
+      permissions: {visible: ['folders']},
+      actions: []
+    };
+    http.searchFolderContent = jasmine.createSpy().and.returnValue(of([fullItem]));
+    let snapshot: any;
+    (component as any).loadContentRows(folder, [
+      {id: 'doc-1', entityName: 'documento', sinergiaFolder: false}
+    ]).subscribe((value: any) => snapshot = value);
+    expect(snapshot.items['doc-1']).toBe(fullItem);
+    expect(snapshot.rows['doc-1']).toBe(fullItem.data);
+    expect(snapshot.rows['doc-1'].permissions).toBeUndefined();
+  });
 });

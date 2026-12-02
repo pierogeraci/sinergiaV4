@@ -140,9 +140,14 @@
                             (change)="toggleSelected(group, item, $event.checked)"></mat-checkbox>
             </td>
             <td *ngFor="let column of table.columns" [ngClass]="table.tableConfig[column]?.style">
+              <sinergia-folders-cell *ngIf="table.tableConfig[column]?.type === 'folders'; else regularCell"
+                                    [item]="fullItems?.[item.id]"
+                                    [language]="currentLanguage"></sinergia-folders-cell>
+              <ng-template #regularCell>
               <sinergia-table-cell [config]="table.tableConfig[column]"
                                    [value]="valueOf(item, column)"
                                    (open)="openItem.emit(item)"></sinergia-table-cell>
+              </ng-template>
             </td>
             <td class="fc-actions">
               <button type="button" class="fc-iconbtn" [title]="'sinergia-client.folders.contents.open' | translate"

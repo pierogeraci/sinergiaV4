@@ -7,6 +7,7 @@ import {SinergiaLocaleService} from '../../../../../../services/sinergia-locale.
 import {
   IFolderActionItem,
   IFolderCommonActionRequest,
+  IFolderContentItem,
   IFolderNode,
   IFolderTypeTable,
   TITLE_ONLY_TABLE
@@ -48,6 +49,8 @@ export class SinergiaFolderContentsComponent implements OnChanges {
   @Input() typeTables: Record<string, IFolderTypeTable> = {};
   /** Campi dei documenti per id; null se non è stato possibile leggerli. */
   @Input() rows: Record<string, Record<string, unknown>> | null = null;
+  /** Item autorevoli restituiti dalla ricerca, inclusi gerarchia e permessi. */
+  @Input() fullItems: Record<string, IFolderContentItem> | null = null;
   /** Azioni autorizzate per ciascun documento. */
   @Input() actionsById: Record<string, IItemAction[]> | null = null;
   /** Disabilita i controlli durante un'esecuzione multipla. */
