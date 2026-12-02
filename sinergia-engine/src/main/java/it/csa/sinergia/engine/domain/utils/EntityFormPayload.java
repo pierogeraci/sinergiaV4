@@ -21,7 +21,7 @@ public final class EntityFormPayload {
         }
         // Campi di audit: sempre noti al Client (sola lettura); la visibilità effettiva
         // resta governata dai permessi dell'entità.
-        SystemProperties.forEntity(entity).forEach(p -> result.add(property(p, resolveName)));
+        SystemProperties.forForm(entity).forEach(p -> result.add(property(p, resolveName)));
         if (entity.getStructuredProperties() != null) {
             for (SinergiaStructuredProperty structure : entity.getStructuredProperties()) {
                 if (structure == null) continue;
@@ -120,7 +120,7 @@ public final class EntityFormPayload {
             }
         }
         // Campi di audit: collocabili nel layout come gli altri campi (id fissi, mai persistiti).
-        for (SinergiaProperty p : SystemProperties.forEntity(entity)) {
+        for (SinergiaProperty p : SystemProperties.forForm(entity)) {
             namesById.put(p.getId(), p.getPropertyName());
             knownNames.add(p.getPropertyName());
         }
@@ -257,7 +257,7 @@ public final class EntityFormPayload {
             }
         }
         // Campi di audit: collocabili nel layout come gli altri campi (id fissi, mai persistiti).
-        for (SinergiaProperty p : SystemProperties.forEntity(entity)) {
+        for (SinergiaProperty p : SystemProperties.forForm(entity)) {
             namesById.put(p.getId(), p.getPropertyName());
             knownNames.add(p.getPropertyName());
         }

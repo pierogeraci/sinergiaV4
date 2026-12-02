@@ -9,11 +9,12 @@ import org.bson.types.ObjectId;
 import java.util.*;
 
 /**
- * Property di sistema (audit) presenti implicitamente in ogni entità: creato il/da, modificato il/da.
+ * Property di sistema presenti implicitamente in ogni entità: audit e colonne calcolate.
  *
  * <p>Sono virtuali: vengono calcolate ai confini di lettura (Admin, componenti dei permessi,
  * sincronizzazione verso il Client) e mai persistite nella definizione dell'entità. Il valore
- * vive nei campi di audit dell'item, fuori da {@code data}, ed è sola lettura. Gli id sono fissi
+ * è di sola lettura: i valori di audit appartengono all'item, mentre il percorso Cartelle
+ * viene risolto dalla gerarchia, senza persisterlo nell'item. Gli id sono fissi
  * e uguali per ogni entità e ogni tenant, così il riferimento salvato in un permesso resta valido
  * attraverso le versioni dell'entità.</p>
  *
@@ -26,6 +27,9 @@ public final class SystemProperties {
     public static final String MODIFICATION_DATE = "modificationDate";
     public static final String CREATION_USER = "creationUser";
     public static final String MODIFICATION_USER = "modificationUser";
+    public static final String FOLDERS = "folders";
+
+    private static final Set<String> TABLE_ONLY_NAMES = Set.of(FOLDERS);
 
     /**
      * Formato Moment, come i pattern configurati dall'Admin (L, LL, LLL...): il Client lo passa
@@ -38,9 +42,19 @@ public final class SystemProperties {
             definition("5f5e100000000000000000a1", CREATION_DATE, "Creato il", "Created on", true),
             definition("5f5e100000000000000000a2", MODIFICATION_DATE, "Modificato il", "Modified on", true),
             definition("5f5e100000000000000000a3", CREATION_USER, "Creato da", "Created by", false),
-            definition("5f5e100000000000000000a4", MODIFICATION_USER, "Modificato da", "Modified by", false));
+            definition("5f5e100000000000000000a4", MODIFICATION_USER, "Modificato da", "Modified by", false),
+            foldersDefinition());
 
     private SystemProperties() {}
+
+    private static SinergiaProperty foldersDefinition() {
+        SinergiaProperty property = definition(
+                "5f5e100000000000000000a5", FOLDERS, "Cartelle", "Folders", false);
+        // Capacità di colonna, non visibilità iniziale né autorizzazione sul valore.
+        property.setTableColumn(true);
+        property.setSortable(false);
+        return property;
+    }
 
     private static SinergiaProperty definition(String id, String name, String labelIt, String labelEn, boolean date) {
         SinergiaProperty property = new SinergiaProperty();
@@ -70,6 +84,18 @@ public final class SystemProperties {
         return id != null && DEFINITIONS.stream().anyMatch(p -> p.getId().equals(id));
     }
 
+    /** Campi calcolati utilizzabili solo come colonne, mai come input di form/layout. */
+    public static boolean isTableOnly(String name) {
+        return name != null && TABLE_ONLY_NAMES.contains(name);
+    }
+
+    /** Sottoinsieme storico collocabile nelle form: le colonne calcolate restano separate. */
+    public static List<SinergiaProperty> forForm(SinergiaEntity entity) {
+        return forEntity(entity).stream()
+                .filter(p -> !isTableOnly(p.getPropertyName()))
+                .toList();
+    }
+
     /** Definizione di sistema dato l'id, copia isolata dall'entità richiesta. */
     public static Optional<SinergiaProperty> findById(ObjectId id, ObjectId entityId) {
         return DEFINITIONS.stream().filter(p -> p.getId().equals(id)).findFirst().map(p -> copy(p, entityId));
@@ -88,7 +114,8 @@ public final class SystemProperties {
             if (!realNames.contains(definition.getPropertyName())) {
                 SinergiaProperty property = copy(definition, entityId);
                 // Colonne di audit nelle liste: scelta per entità, non una proprietà salvata.
-                if (entity != null && entity.isAuditColumnsShown()) {
+                if (entity != null && entity.isAuditColumnsShown()
+                        && !isTableOnly(property.getPropertyName())) {
                     property.setTableColumn(true);
                 }
                 result.add(property);
@@ -134,8 +161,8 @@ public final class SystemProperties {
         property.setMultipleLookup(false);
         property.setCreateAction(false);
         property.setSearchable(false);
-        property.setSortable(true);
-        property.setTableColumn(false);
+        property.setSortable(source.isSortable());
+        property.setTableColumn(source.isTableColumn());
         property.setLookupTableColumn(false);
         return property;
     }

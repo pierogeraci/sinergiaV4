@@ -10,6 +10,42 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class EntityFormPayloadTest {
     @Test
+    void tableOnlyFoldersDoesNotBecomeAFormInput() {
+        SinergiaEntity entity = new SinergiaEntity();
+        entity.setShowAuditColumns(true);
+        assertTrue(SystemProperties.forEntity(entity).stream()
+                .anyMatch(p -> SystemProperties.FOLDERS.equals(p.getPropertyName())));
+        var payload = EntityFormPayload.build(entity);
+        assertEquals(4, payload.size());
+        assertTrue(payload.stream().noneMatch(p -> SystemProperties.FOLDERS.equals(p.get("name"))));
+        assertTrue(payload.stream().allMatch(p -> Boolean.TRUE.equals(p.get("tableColumn"))));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void tableOnlyFoldersCannotLeakIntoLayoutsByIdOrByName() {
+        SinergiaProperty folders = SystemProperties.forEntity(new SinergiaEntity()).stream()
+                .filter(p -> SystemProperties.FOLDERS.equals(p.getPropertyName())).findFirst().orElseThrow();
+        SinergiaAccordion section = new SinergiaAccordion();
+        section.setName("details");
+        section.setDesktop(new ArrayList<>(List.of(
+                new SinergiaAccordionComponent(new ObjectId(), folders.getId(), "oldName", 1, 1, 6, false, true, false),
+                new SinergiaAccordionComponent(new ObjectId(), new ObjectId(), SystemProperties.FOLDERS, 1, 7, 12, false, true, false),
+                new SinergiaAccordionComponent(new ObjectId(), new ObjectId(), SystemProperties.CREATION_DATE, 2, 1, 12, false, true, false))));
+        SinergiaLayout layout = new SinergiaLayout();
+        layout.setId(new ObjectId());
+        layout.setName("form");
+        layout.setAccordions(new ArrayList<>(List.of(section)));
+        SinergiaEntity entity = new SinergiaEntity();
+        entity.setLayouts(new ArrayList<>(List.of(layout)));
+        var result = EntityFormPayload.buildLayout(entity);
+        var accordions = (List<Map<String, Object>>) result.get("accordions");
+        var devices = (Map<String, Object>) accordions.get(0).get("devices");
+        var fields = (List<Map<String, Object>>) devices.get("desktop");
+        assertEquals(List.of(SystemProperties.CREATION_DATE), fields.stream().map(f -> f.get("name")).toList());
+    }
+
+    @Test
     void resolvesWeakreferenceNamesAndPreservesLookupSettings() {
         SinergiaEntity entity = new SinergiaEntity();
         SinergiaProperty p = new SinergiaProperty();

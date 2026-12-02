@@ -197,10 +197,11 @@ public class SinergiaEntityController {
         String tenantId = securityUtils.getRealmNameFromToken();
         List<ComponentDTO> components = sinergiaEntityUseCase.getComponentsByEntityId(id, tenantId);
         if (includeSystem) {
-            // Campi di audit: leggibili nei permessi e collocabili nel layout; mai scrivibili né usabili nelle azioni.
+            // Contratto storico condiviso con l'editor layout: solo campi collocabili.
+            // Il catalogo delle colonne calcolate è separato per non offrirle nei layout.
             String entityHex = components.isEmpty() ? id.toHexString() : components.get(0).getEntityId();
             it.csa.sinergia.engine.domain.model.SinergiaEntity entity = sinergiaEntityUseCase.findById(id, tenantId);
-            it.csa.sinergia.engine.domain.utils.SystemProperties.forEntity(entity).forEach(p -> {
+            it.csa.sinergia.engine.domain.utils.SystemProperties.forForm(entity).forEach(p -> {
                 ComponentDTO c = new ComponentDTO();
                 c.setId(p.getId().toHexString());
                 c.setEntityId(entityHex);
