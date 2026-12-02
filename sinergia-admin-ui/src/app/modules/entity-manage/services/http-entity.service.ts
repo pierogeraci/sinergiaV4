@@ -265,8 +265,10 @@ export class HttpEntityService {
    * @params {string} idEntity
    * @returns Observable<IComponents[]> containing all component (simple property, structured property, content)
    */
-  getAllComponentsReadWrite(idEntity: string, includeSystem = false): Observable<IComponents[]> {
-    const url = this._pathEntitySrv.getAllComponents().replace('{id}', idEntity) + (includeSystem ? '?includeSystem=true' : '');
+  getAllComponentsReadWrite(idEntity: string, includeSystem = false, includeTableSystem = false): Observable<IComponents[]> {
+    // Opt-in solo per i permessi: l'editor layout non deve offrire colonne calcolate.
+    const url = this._pathEntitySrv.getAllComponents().replace('{id}', idEntity)
+      + (includeSystem ? '?includeSystem=true' + (includeTableSystem ? '&includeTableSystem=true' : '') : '');
     return this._http.get<IComponents[]>(url)
       .pipe(
         map((response: IComponents[]) => {

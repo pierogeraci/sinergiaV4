@@ -109,7 +109,7 @@
 - [Autenticazione GitHub](git-authentication.md) — integrazione Active e accesso Git sono distinti; Account Secret collegato e askpass temporaneo, senza credenziali negli URL.
 - [Installazione Rocky Linux](rocky-linux-installation.md) — senza storico; SELinux, provider locali e collaudo con consenso dell’operatore.
 - [Logger Java con underscore](java-logger-configuration.md) — usare il nome esatto via JSON Spring; verificare con credenziali fittizie prima di quelle reali.
-- [Tester browser non disponibile](browser-testing-runtime.md) — se il callback rifiuta testing, usare il browser locale e non esporre credenziali nei report.
+- [Collaudo browser locale](browser-testing-runtime.md) — fallback, certificati e simulazioni HTTP fedeli; non esporre credenziali nei report.
 - [Amministratore iniziale](initial-administrator.md) — il primo admin deve comparire in Gestione utenti, non essere soltanto una credenziale di bootstrap.
 - [Identità nelle cancellazioni asincrone](entity-sync-delete-identity.md) — DELETE per identità sincronizzata; mai cancellare un omonimo attivo o indovinare gli ID legacy.
 - [Dimensione asset scaricabili](asset-library-size.md) — Library fino a 100 MiB; rispettare lo ZIP unico e verificare il download streaming completo dalla preview.

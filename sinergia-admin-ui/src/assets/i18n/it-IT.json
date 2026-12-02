@@ -99,6 +99,10 @@
         "sinergiaFolderTooltip": "Gli item di questa entità possono essere utilizzati come contenitori navigabili",
         "showAuditColumns": "Mostra colonne di audit nelle liste",
         "showAuditColumnsTooltip": "Se attivo, le liste del Client mostrano Creato il, Creato da, Modificato il e Modificato da. Sono proprietà di sistema e non vengono salvate nell'entità",
+        "foldersSystemField": "Cartelle",
+        "foldersColumnVisible": "Mostra la colonna Cartelle",
+        "foldersColumnHideable": "Consenti di nascondere la colonna",
+        "foldersColumnConfigHint": "Cartelle è un campo virtuale mostrato solo nelle tabelle del Client: non è un normale campo della form e non supporta ricerca o ordinamento. Questa impostazione è distinta dai permessi. Non attiva l'entità cartella (sinergiaFolder), che è una configurazione separata.",
         "showInClientCatalog": "Visibile nel catalogo Client",
         "showInClientCatalogTooltip": "Se attivo, l'entità pubblicata può comparire come tab nel Client. Se disattivo resta utilizzabile solo come contenuto di un'altra entità (es. creazione dentro una cartella). Non sostituisce i permessi",
         "layout": "Layout",
@@ -140,7 +144,8 @@
         "jsScript": "Codice di precaricamento"
       },
       "error": {
-        "entityNameFormat": "Usare solo lettere, numeri e underscore, iniziando con una lettera (senza spazi)."
+        "entityNameFormat": "Usare solo lettere, numeri e underscore, iniziando con una lettera (senza spazi).",
+        "foldersColumnConfig": "La colonna Cartelle non può essere nascosta e non nascondibile: attiva la visualizzazione oppure consenti di nasconderla."
       }
     },
     "action": {

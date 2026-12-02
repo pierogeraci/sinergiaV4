@@ -2,6 +2,7 @@ import {Component, OnDestroy, OnInit} from '@angular/core';
 import {FormBuilder, FormControl, FormGroup, Validators} from '@angular/forms';
 import {ActivatedRoute, Router} from '@angular/router';
 import {MatDialog} from '@angular/material/dialog';
+import {TranslateService} from '@ngx-translate/core';
 
 //interfaces
 import {IComponents, IPermission} from '../../models/interfaces';
@@ -78,7 +79,8 @@ export class WidgetPermissionsFormComponent implements OnInit, OnDestroy {
     private permissionService: PermissionHttpService,
     private _httpEntitySrv: HttpEntityService,
     private manageEntityMenuSrv: ManageEntityMenuService,
-    private _matDialog: MatDialog
+    private _matDialog: MatDialog,
+    private translate: TranslateService
   ) {
     // iit var
     this.subscriptionCollection = {} as ISubscriptionCollection;
@@ -267,7 +269,7 @@ export class WidgetPermissionsFormComponent implements OnInit, OnDestroy {
    */
   private getComponentsReadWrite(): void {
     this.isLoading = true;
-    this._httpEntitySrv.getAllComponentsReadWrite(this.entityId, true)
+    this._httpEntitySrv.getAllComponentsReadWrite(this.entityId, true, true)
       .subscribe({
         next: (response: IComponents[]) => {
           this.allComponentsReadWrite = response;
@@ -399,6 +401,10 @@ export class WidgetPermissionsFormComponent implements OnInit, OnDestroy {
   }
 
   componentDisplayName(item: IComponents): string {
+    // L'identità virtuale è stabile anche negli snapshot di permessi già salvati.
+    if (item.id === '5f5e100000000000000000a5') {
+      return this.translate.instant('form.entity.label.foldersSystemField');
+    }
     const name = item.name?.trim() || item.enLabel?.trim() || item.subName?.trim() || item.id;
     return item.subName && name !== item.subName ? `${name} ${item.subName}` : name;
   }

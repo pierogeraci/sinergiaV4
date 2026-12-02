@@ -2,6 +2,7 @@
  * Entity manage interfaces
  */
 import {baseSinergiaDocument} from '../../shared/models/general-interface';
+import {IEntityFoldersColumnConfig} from './entity-folders-column-config';
 
 // entity Interface
 export interface IEntity extends baseSinergiaDocument{
@@ -44,6 +45,7 @@ export interface IEntity extends baseSinergiaDocument{
   sinergiaAttachment: boolean; // flg entity enables attachment tab in Client UI
   sinergiaTag: boolean; // flg entity enables tag management in Client UI (replaces tagAddable/tagRemovable)
   sinergiaFolder: boolean; // flg entity marks items as navigable containers (folders) in Client UI
+  foldersColumnConfig?: IEntityFoldersColumnConfig; // configurazione della colonna virtuale Cartelle nelle tabelle Client
   showAuditColumns?: boolean; // true = liste del Client mostrano creato/modificato il/da (proprietà di sistema virtuali)
   showInClientCatalog: boolean; // true = entity can appear as a tab in the Client UI catalog; false = usable only as content of another entity
   creatable: boolean; // true = bottone Crea visibile nel Client UI, false = nascosto

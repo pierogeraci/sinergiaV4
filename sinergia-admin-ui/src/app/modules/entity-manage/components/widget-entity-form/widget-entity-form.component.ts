@@ -27,6 +27,11 @@ import {EMPTY, expand, Subscription, switchMap, timer} from 'rxjs';
 
 // interfaces
 import {IEntity, IEntitySyncStatus, IProperty} from '../../models/interfaces';
+import {
+  isValidFoldersColumnConfig,
+  normalizeFoldersColumnConfig,
+  serializeFoldersColumnConfig
+} from '../../models/entity-folders-column-config';
 import {IRule} from '../../../client/models/interface';
 
 // settings
@@ -169,6 +174,13 @@ export class WidgetEntityFormComponent implements OnInit, OnDestroy {
       // dell'introduzione del flag. Va spento solo per le entità usate come contenuto.
       showInClientCatalog: [true],
       showAuditColumns: [false],
+      foldersColumnConfig: this._fb.group({
+        visible: [false],
+        hidden: [true]
+      }, {
+        validators: (control: AbstractControl) =>
+          isValidFoldersColumnConfig(control.value) ? null : {invalidFoldersColumnConfig: true}
+      }),
       creatable: [false]
     });
 
@@ -293,6 +305,12 @@ export class WidgetEntityFormComponent implements OnInit, OnDestroy {
     this.saveErrorMessage = null;
     // no delete system entity
     if(this.entityObj?.systemEntity) return;
+    if (this.entityForm.invalid || this.openChoiceMissing) {
+      this.entityForm.markAllAsTouched();
+      return;
+    }
+
+    const foldersColumnConfig = this.entityForm.get('foldersColumnConfig').value;
 
     const entityObj: IEntity = {
       custom: true,
@@ -339,6 +357,7 @@ export class WidgetEntityFormComponent implements OnInit, OnDestroy {
       sinergiaFolder: this.entityForm.get('sinergiaFolder').value === true,
       showInClientCatalog: this.entityForm.get('showInClientCatalog').value === true,
       showAuditColumns: this.entityForm.get('showAuditColumns').value === true,
+      foldersColumnConfig: serializeFoldersColumnConfig(foldersColumnConfig),
       creatable: this.entityForm.get('creatable').value === true
     }
 
@@ -476,6 +495,9 @@ export class WidgetEntityFormComponent implements OnInit, OnDestroy {
     // Entità salvate prima del flag non hanno il campo: assente significa visibile.
     this.entityForm.get('showInClientCatalog').setValue(this.entityObj.showInClientCatalog !== false);
     this.entityForm.get('showAuditColumns').setValue(this.entityObj.showAuditColumns === true);
+    this.entityForm.get('foldersColumnConfig').setValue(
+      normalizeFoldersColumnConfig(this.entityObj.foldersColumnConfig)
+    );
     this.entityForm.get('systemEntity').setValue(this.entityObj.systemEntity);
     this.entityForm.get('creatable').setValue(this.entityObj.creatable === true);
 

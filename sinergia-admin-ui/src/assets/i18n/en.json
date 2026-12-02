@@ -65,6 +65,10 @@
         "sinergiaFolderTooltip": "Items of this entity can be used as navigable containers",
         "showAuditColumns": "Show audit columns in lists",
         "showAuditColumnsTooltip": "When on, Client lists show Created on, Created by, Modified on and Modified by. They are system properties and are never stored in the entity",
+        "foldersSystemField": "Folders",
+        "foldersColumnVisible": "Show the Folders column",
+        "foldersColumnHideable": "Allow the column to be hidden",
+        "foldersColumnConfigHint": "Folders is a virtual field shown only in Client tables: it is not an ordinary form input and does not support search or sorting. This setting is separate from permissions. It does not enable the folder entity flag (sinergiaFolder), which is configured separately.",
         "showInClientCatalog": "Visible in Client catalog",
         "showInClientCatalogTooltip": "When on, the published entity can appear as a tab in the Client. When off it stays usable only as content of another entity (e.g. created inside a folder). It does not replace permissions",
         "layout": "Layout",
@@ -104,7 +108,8 @@
         "jsScript": "Preload code"
       },
       "error": {
-        "entityNameFormat": "Use only letters, digits and underscore, starting with a letter (no spaces)."
+        "entityNameFormat": "Use only letters, digits and underscore, starting with a letter (no spaces).",
+        "foldersColumnConfig": "The Folders column cannot be hidden and non-hideable: enable visibility or allow it to be hidden."
       }
     },
     "action": {

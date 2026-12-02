@@ -192,16 +192,20 @@ public class SinergiaEntityController {
     @Operation(summary = "Recupero i componenti di un'entità Zoon", description = "Recupera i componenti associati a un'entità Zoon identificata da ID")
     @ApiResponses(value = {@ApiResponse(responseCode = "200", description = "Componenti trovati con successo", content = @Content(schema = @Schema(implementation = ComponentDTO.class))), @ApiResponse(responseCode = "404", description = "Nessun componente trovato per l'entità Zoon", content = @Content), @ApiResponse(responseCode = "500", description = "Errore interno del server", content = @Content)})
     public ResponseEntity<List<ComponentDTO>> getComponentsByEntityId(@PathVariable ObjectId id,
-            @RequestParam(name = "includeSystem", defaultValue = "false") boolean includeSystem) {
+            @RequestParam(name = "includeSystem", defaultValue = "false") boolean includeSystem,
+            @RequestParam(name = "includeTableSystem", defaultValue = "false") boolean includeTableSystem) {
         log.info("Retrieving components for Zoon Entity with ID: {}", id);
         String tenantId = securityUtils.getRealmNameFromToken();
         List<ComponentDTO> components = sinergiaEntityUseCase.getComponentsByEntityId(id, tenantId);
         if (includeSystem) {
-            // Contratto storico condiviso con l'editor layout: solo campi collocabili.
-            // Il catalogo delle colonne calcolate è separato per non offrirle nei layout.
+            // L'editor layout mantiene il catalogo storico. I permessi richiedono
+            // esplicitamente anche i campi virtuali utilizzabili solo nelle tabelle.
             String entityHex = components.isEmpty() ? id.toHexString() : components.get(0).getEntityId();
             it.csa.sinergia.engine.domain.model.SinergiaEntity entity = sinergiaEntityUseCase.findById(id, tenantId);
-            it.csa.sinergia.engine.domain.utils.SystemProperties.forForm(entity).forEach(p -> {
+            var systemProperties = includeTableSystem
+                    ? it.csa.sinergia.engine.domain.utils.SystemProperties.forEntity(entity)
+                    : it.csa.sinergia.engine.domain.utils.SystemProperties.forForm(entity);
+            systemProperties.forEach(p -> {
                 ComponentDTO c = new ComponentDTO();
                 c.setId(p.getId().toHexString());
                 c.setEntityId(entityHex);

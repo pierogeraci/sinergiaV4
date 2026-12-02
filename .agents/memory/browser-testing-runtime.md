@@ -1,6 +1,6 @@
 ---
-name: Verifica browser quando il tester non è disponibile
-description: Ripiego sul browser locale se il callback documentato rifiuta il tipo testing.
+name: Verifica browser locale
+description: Ripiego sul browser locale, risposte HTTP simulate fedeli e gestione sicura dei report.
 ---
 
 Se il callback del tester rifiuta il tipo `testing`, non ripetere la stessa
@@ -49,3 +49,16 @@ una selezione globale trova due opzioni e fallisce anche se la UI funziona.
 
 **How to apply:** usare `get_by_role("listbox", name=label, exact=True)` come
 radice per cercare l'opzione; non aggirare il problema con clic forzati.
+
+## Forma delle risposte simulate e blocchi del rendering
+
+Prima di attribuire una vista vuota al change detection, controllare che le
+intercettazioni restituiscano il tipo corretto per ogni richiesta distinta.
+
+**Why:** un test Admin intercettava sia un dettaglio sia una lista con una regola
+URL troppo permissiva: lo stato della form era corretto, ma il rendering si
+fermava tentando di iterare l'oggetto restituito al posto della lista.
+
+**How to apply:** delimitare le simulazioni per metodo e contratto esatto della
+rotta, senza assumere equivalenza dello slash finale; distinguere errori del
+template da mancate notifiche alla vista prima di modificare il codice applicativo.
