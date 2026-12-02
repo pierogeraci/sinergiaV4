@@ -59,7 +59,7 @@ public class LocalContextHeadersFilter extends OncePerRequestFilter {
         return "/internal/notification-identity".equals(request.getServletPath())
                 || "/internal/workflow/callback".equals(request.getServletPath())
                 || "/internal/workflow/rule-task".equals(request.getServletPath())
-                || CatalogIdentityFilter.isCatalog(request.getServletPath());
+                || CatalogIdentityFilter.requiresVerifiedIdentity(request.getServletPath());
     }
 
     @Override

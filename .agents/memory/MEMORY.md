@@ -74,7 +74,7 @@
 - [Creazione con padre esplicito (Fase 4 gerarchia)](hierarchy-create-with-parent.md) — zoonAncestors mai dal client, ammissibilità via contents byReference, nessuna entità reale ha ancora questo content configurato.
 - [Spostamento gerarchia e riparazione (Fase 5)](hierarchy-move-repair.md) — validazione totale prima di scrivere, prefisso discendenti sostituito via search raw, schema reale ZoonContentDocument per testare byReference.
 - [Cancellazione e integrità gerarchia (Fase 6)](hierarchy-delete-integrity.md) — blocco su ZoonSDKService.deleteItem* (non solo su un endpoint nuovo), cascade come API separata, check senza filtro ACE.
-- [Autorizzazioni e visibilità nell'albero (Fase 7)](hierarchy-ace-visibility.md) — children/subtree/breadcrumb ereditano l'ACE standard per-item, nessun canale autorizzativo su zoonAncestors, breadcrumb parziale by design.
+- [Autorizzazioni nell'albero](hierarchy-ace-visibility.md) — soft-delete non prova ACL; search senza workflow resta legacy, breadcrumb con identità verificata e accesso per nodo.
 - [Cartelle: lista standard + pannello albero](hierarchy-folder-list-panel.md) — filtro virtuale sul padre fail-closed; vincolo di ambito AND_MANDATORY, mai AND (il mapper unisce AND∪OR).
 - [Tab Client e catalogo ricerca](client-tab-publication.md) — tab e ricerca usano ambiti distinti; entrambi richiedono pubblicazione e ACE, ma solo la ricerca richiede `searchable`.
 - [Creazione in gerarchia (Fase 8): endpoint e test diretto](hierarchy-create-in-folder.md) — creationOptions fail-closed, parentId propagato via header su tutta la catena new-item, e come bypassare l'UI (login/recaptcha) per testare via curl.

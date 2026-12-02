@@ -94,8 +94,8 @@ public class SinergiaEntityListener implements SinergiaAsyncEventListener<Regist
                     SinergiaEntity persisted = entityUseCase == null
                             ? sinergiaEntity : entityUseCase.findById(sinergiaEntity.getId(), tenantId);
                     body.put("properties", entityUseCase == null
-                            ? it.csa.sinergia.engine.domain.utils.EntityFormPayload.build(sinergiaEntity)
-                            : it.csa.sinergia.engine.domain.utils.EntityFormPayload.build(
+                            ? it.csa.sinergia.engine.domain.utils.EntityFormPayload.buildForSync(sinergiaEntity, reference -> reference.getName())
+                            : it.csa.sinergia.engine.domain.utils.EntityFormPayload.buildForSync(
                                     persisted,
                                     ref -> entityUseCase.findByIdNotDeleted(ref.getId(), tenantId).getEntityName()));
                     // Layout effettivo della form (associato, altrimenti il primo, altrimenti nessuno):

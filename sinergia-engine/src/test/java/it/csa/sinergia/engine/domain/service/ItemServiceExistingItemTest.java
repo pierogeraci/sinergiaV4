@@ -74,6 +74,170 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @ExtendWith(MockitoExtension.class)
 class ItemServiceExistingItemTest {
     @Test
+    void foldersReadGrantUsesCurrentDefinitionAndNeverGrantsWriteAddOrRemove() throws Exception {
+        ItemDocument stored = oldItem(new Date(), new Date());
+        stored.getPermissions().addVisible("folders");
+        SearchResults<ItemDocument> rows = new SearchResults<>();
+        rows.setItems(List.of(stored));
+        var field = new it.csa.sinergia.engine.domain.model.Component();
+        field.setId(new ObjectId("5f5e100000000000000000a5"));
+        field.setName("old-folder-label");
+        SinergiaPermission current = new SinergiaPermission();
+        current.setId(new ObjectId());
+        current.setName("read-current");
+        current.setReadableComponent(List.of(field));
+        current.setWritableComponent(List.of(field));
+        current.setAddableComponent(List.of(field));
+        current.setRemovableComponent(List.of(field));
+        SinergiaPermission stale = new SinergiaPermission();
+        stale.setId(current.getId());
+        stale.setName(current.getName());
+        stale.setReadableComponent(List.of(field));
+        SinergiaJob job = new SinergiaJob();
+        job.setPermissions(new ArrayList<>(List.of(stale)));
+        SinergiaEntity entity = new SinergiaEntity();
+        entity.setEntityName(ENTITY_NAME);
+        entity.setPolicies(new ArrayList<>(List.of(new SinergiaPolicy())));
+        entity.setPermissions(new ArrayList<>(List.of(current)));
+        when(mongoDbOutputPort.search(any(SearchCriteria.class), eq(TENANT_ID),
+                eq(ENTITY_NAME + INSTANCES), eq(ItemDocument.class))).thenReturn(rows);
+        when(sinergiaEntityUseCase.findByNameLastVersion(ENTITY_NAME, TENANT_ID)).thenReturn(entity);
+        when(zoonPolicyUseCase.getJobListFromPolicyList(entity.getPolicies(), CURRENT_USER_INFO, TENANT_ID))
+                .thenReturn(List.of(job));
+        when(zoonPolicyUseCase.resolveJobsAgainstEntityDefinition(anyList(), any()))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+        when(zoonPolicyUseCase.getPermissionListFromJobList(List.of(job))).thenReturn(List.of(stale));
+        ItemPermissionsDTO allowed = itemService.search(searchCriteria(), TENANT_ID, CURRENT_USER_INFO).get(0).getPermissions();
+        assertThat(allowed.getVisible()).contains("folders").doesNotContain("old-folder-label");
+        assertThat(allowed.getWritable()).doesNotContain("folders", "old-folder-label");
+        assertThat(allowed.getAddable()).doesNotContain("folders", "old-folder-label");
+        assertThat(allowed.getRemovable()).doesNotContain("folders", "old-folder-label");
+        current.setReadableComponent(List.of());
+        ItemPermissionsDTO revoked = itemService.search(searchCriteria(), TENANT_ID, CURRENT_USER_INFO).get(0).getPermissions();
+        assertThat(revoked.getVisible()).doesNotContain("folders", "old-folder-label");
+    }
+
+    @Test
+    void explicitSharingStillGrantsStrictNoWorkflowAccess() throws Exception {
+        SinergiaEntity entity = new SinergiaEntity();
+        entity.setEntityName(ENTITY_NAME);
+        ItemDocument shared = oldItem(new Date(), new Date());
+        shared.getData().put("collaborators", List.of(Map.of(
+                "profileId", CURRENT_USER_INFO.get("currentProfile"), "permission", "read")));
+        SearchResults<ItemDocument> rows = new SearchResults<>();
+        rows.setItems(List.of(shared));
+        when(mongoDbOutputPort.search(any(SearchCriteria.class), eq(TENANT_ID),
+                eq(ENTITY_NAME + INSTANCES), eq(ItemDocument.class))).thenReturn(rows);
+        when(sinergiaEntityUseCase.findByNameLastVersion(ENTITY_NAME, TENANT_ID)).thenReturn(entity);
+        List<?> result = org.springframework.test.util.ReflectionTestUtils.invokeMethod(
+                itemService, "search", searchCriteria(), TENANT_ID, CURRENT_USER_INFO, null, true);
+        assertThat(result).hasSize(1);
+    }
+
+    @Test
+    void unreadableSelfDeniesTheEntireBreadcrumbBeforeSearchingAncestors() throws Exception {
+        SinergiaEntity entity = new SinergiaEntity();
+        entity.setEntityName(ENTITY_NAME);
+        ItemDocument hidden = oldItem(new Date(), new Date());
+        hidden.setSinergiaAncestors(List.of(new ObjectId()));
+        SearchResults<ItemDocument> rows = new SearchResults<>();
+        rows.setItems(List.of(hidden));
+        when(sinergiaEntityUseCase.findHierarchyEntityInfo(TENANT_ID)).thenReturn(List.of(
+                new it.csa.sinergia.engine.domain.model.EntityHierarchyInfo(ENTITY_NAME, true, false)));
+        when(mongoDbOutputPort.search(any(SearchCriteria.class), eq(TENANT_ID),
+                eq(ENTITY_NAME + INSTANCES), eq(ItemDocument.class))).thenReturn(rows);
+        when(sinergiaEntityUseCase.findByNameLastVersion(ENTITY_NAME, TENANT_ID)).thenReturn(entity);
+        var exception = org.junit.jupiter.api.Assertions.assertThrows(RuntimeException.class,
+                () -> itemService.getBreadcrumb(hidden.getId().toHexString(), TENANT_ID, CURRENT_USER_INFO));
+        assertThat(exception.getClass().getSimpleName()).isEqualTo("ResourceNotFoundBusinessException");
+        verify(mongoDbOutputPort).search(any(SearchCriteria.class), eq(TENANT_ID),
+                eq(ENTITY_NAME + INSTANCES), eq(ItemDocument.class));
+    }
+
+    @Test
+    void breadcrumbPolicyCheckAlsoAppliesWithoutWorkflowButGeneralSearchStaysLegacy() throws Exception {
+        SinergiaEntity entity = new SinergiaEntity();
+        entity.setEntityName(ENTITY_NAME);
+        SearchResults<ItemDocument> rows = new SearchResults<>();
+        rows.setItems(List.of(oldItem(new Date(), new Date())));
+        when(mongoDbOutputPort.search(any(SearchCriteria.class), eq(TENANT_ID),
+                eq(ENTITY_NAME + INSTANCES), eq(ItemDocument.class))).thenReturn(rows);
+        when(sinergiaEntityUseCase.findByNameLastVersion(ENTITY_NAME, TENANT_ID)).thenReturn(entity);
+        assertThat(itemService.search(searchCriteria(), TENANT_ID, CURRENT_USER_INFO)).hasSize(1);
+        List<?> strict = org.springframework.test.util.ReflectionTestUtils.invokeMethod(
+                itemService, "search", searchCriteria(), TENANT_ID, CURRENT_USER_INFO, null, true);
+        assertThat(strict).isEmpty();
+    }
+
+    @Test
+    void strictNoWorkflowAccessUsesTheCurrentCallerAndTenantEveryTime() throws Exception {
+        SinergiaEntity entity = new SinergiaEntity();
+        entity.setEntityName(ENTITY_NAME);
+        SinergiaPolicy policy = new SinergiaPolicy();
+        entity.setPolicies(new ArrayList<>(List.of(policy)));
+        SearchResults<ItemDocument> rows = new SearchResults<>();
+        rows.setItems(List.of(oldItem(new Date(), new Date())));
+        when(mongoDbOutputPort.search(any(SearchCriteria.class), eq(TENANT_ID),
+                eq(ENTITY_NAME + INSTANCES), eq(ItemDocument.class))).thenReturn(rows);
+        when(sinergiaEntityUseCase.findByNameLastVersion(ENTITY_NAME, TENANT_ID)).thenReturn(entity);
+        when(zoonPolicyUseCase.getAceListFromPolicyList(entity.getPolicies(), CURRENT_USER_INFO, TENANT_ID))
+                .thenReturn(List.of(new SinergiaAce()));
+        List<?> allowed = org.springframework.test.util.ReflectionTestUtils.invokeMethod(
+                itemService, "search", searchCriteria(), TENANT_ID, CURRENT_USER_INFO, null, true);
+        assertThat(allowed).hasSize(1);
+        Map<String, Object> otherCaller = Map.of("currentProfile", "other-profile");
+        List<?> denied = org.springframework.test.util.ReflectionTestUtils.invokeMethod(
+                itemService, "search", searchCriteria(), TENANT_ID, otherCaller, null, true);
+        assertThat(denied).isEmpty();
+        verify(zoonPolicyUseCase).getAceListFromPolicyList(entity.getPolicies(), otherCaller, TENANT_ID);
+    }
+
+    @Test
+    void breadcrumbOmitsDeniedAncestorAndMarksTheGapWithoutLeakingItsTitle() throws Exception {
+        SinergiaPolicy allow = new SinergiaPolicy();
+        allow.setId(new ObjectId());
+        allow.setName("allow");
+        SinergiaPolicy deny = new SinergiaPolicy();
+        deny.setId(new ObjectId());
+        deny.setName("deny");
+        SinergiaEntity entity = new SinergiaEntity();
+        entity.setEntityName(ENTITY_NAME);
+        entity.setPolicies(new ArrayList<>(List.of(allow, deny)));
+        ItemDocument root = workflowItem(allow.getId(), allow.getName());
+        root.setId(new ObjectId());
+        root.getData().put(PROPERTY_TITLE, "Visible root");
+        ItemDocument hidden = workflowItem(deny.getId(), deny.getName());
+        hidden.setId(new ObjectId());
+        hidden.getData().put(PROPERTY_TITLE, "DO_NOT_DISCLOSE");
+        ItemDocument self = oldItem(new Date(), new Date());
+        self.setSinergiaParentId(hidden.getId());
+        self.setSinergiaAncestors(List.of(root.getId(), hidden.getId()));
+        SearchResults<ItemDocument> ownRows = new SearchResults<>();
+        ownRows.setItems(List.of(self));
+        SearchResults<ItemDocument> ancestorRows = new SearchResults<>();
+        ancestorRows.setItems(List.of(root, hidden));
+        when(sinergiaEntityUseCase.findHierarchyEntityInfo(TENANT_ID)).thenReturn(List.of(
+                new it.csa.sinergia.engine.domain.model.EntityHierarchyInfo(ENTITY_NAME, true, false)));
+        when(mongoDbOutputPort.search(any(SearchCriteria.class), eq(TENANT_ID),
+                eq(ENTITY_NAME + INSTANCES), eq(ItemDocument.class))).thenReturn(ownRows, ancestorRows);
+        when(sinergiaEntityUseCase.findByNameLastVersion(ENTITY_NAME, TENANT_ID)).thenReturn(entity);
+        when(zoonPolicyUseCase.getAceListFromPolicyList(anyList(), eq(CURRENT_USER_INFO), eq(TENANT_ID)))
+                .thenAnswer(invocation -> {
+                    List<SinergiaPolicy> selected = invocation.getArgument(0);
+                    return selected.contains(allow) ? List.of(new SinergiaAce()) : List.of();
+                });
+        var result = itemService.getBreadcrumb(self.getId().toHexString(), TENANT_ID, CURRENT_USER_INFO);
+        assertThat(result).hasSize(2).allMatch(
+                it.csa.sinergia.engine.infrastructure.rest.data.response.wsimpl.BreadcrumbEntryDTO::isPartial);
+        assertThat(result.get(1).isGapBefore()).isTrue();
+        assertThat(result.get(0).isGapBefore()).isFalse();
+        assertThat(result.toString()).doesNotContain("DO_NOT_DISCLOSE", hidden.getId().toHexString());
+        assertThat(result).extracting(
+                it.csa.sinergia.engine.infrastructure.rest.data.response.wsimpl.BreadcrumbEntryDTO::getId)
+                .containsExactly(root.getId().toHexString(), self.getId().toHexString());
+    }
+
+    @Test
     void groupedCountsUseCurrentPoliciesAndNeverLoadCandidateDocuments() throws Exception {
         ItemService service = org.mockito.Mockito.spy(itemService);
         SinergiaEntity entity = new SinergiaEntity();

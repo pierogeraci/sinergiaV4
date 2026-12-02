@@ -251,7 +251,8 @@ public class SyncServiceImpl implements SyncService {
             for (Object item : (List<?>) properties) {
                 if (item instanceof Map<?, ?>) {
                     Map<?, ?> property = (Map<?, ?>) item;
-                    if (name.equals(property.get("name")) && property.get("parentName") == null) {
+                    if (name.equals(property.get("name")) && property.get("parentName") == null
+                            && !Boolean.TRUE.equals(property.get("tableOnly"))) {
                         known = true;
                         break;
                     }
@@ -280,11 +281,16 @@ public class SyncServiceImpl implements SyncService {
             return;
         }
         List<Map<String, Object>> properties = (List<Map<String, Object>>) propertiesObj;
+        if (properties.stream().anyMatch(FoldersColumnSync::isTableOnly)
+                && properties.stream().filter(p -> "folders".equals(p.get("name"))).count() > 1)
+            throw new IllegalArgumentException("Duplicate folders column");
         // Validate before deleting the previously synchronized configuration.
         for (Map<String, Object> property : properties) {
+            FoldersColumnSync.validate(property);
             if ("weakreference".equals(getPropertyType(stringOrDefault(property.get("type"), ""))))
                 lookupFiltersJson(property.get("filters"));
         }
+        String openPropertyName = resolveOpenPropertyName(entity.getName(), objectDTO);
         // FIX (Piero Geraci): la ricostruzione elimina e ricrea solo i fieldset generati dalle
         // proprietà ("Dettagli" o le sezioni del layout) e i componenti di tipo "property".
         // Il fieldset "Allegato" e i componenti Asset restano a syncEngineAssetComponents, che li
@@ -293,6 +299,7 @@ public class SyncServiceImpl implements SyncService {
         List<String> topLevelNames = new ArrayList<>();
         Set<String> structureNames = new HashSet<>();
         for (Map<String, Object> property : properties) {
+            if (FoldersColumnSync.isTableOnly(property)) continue;
             String name = stringOrDefault(property.get("name"), null);
             if (name == null || name.isBlank() || property.get("parentName") != null || topLevelNames.contains(name)) continue;
             topLevelNames.add(name);
@@ -329,7 +336,7 @@ public class SyncServiceImpl implements SyncService {
                 layoutFieldset.setOrder(fieldsetPlan.order());
                 layoutFieldsets.put(fieldsetPlan.name(), entityFieldsetService.saveEntityFieldset(layoutFieldset));
             }
-        } else if (!properties.isEmpty()) {
+        } else if (properties.stream().anyMatch(p -> !FoldersColumnSync.isTableOnly(p))) {
             fieldset = new EntityFieldset();
             fieldset.setIdEntity(entity.getId());
             fieldset.setName(EngineLayoutFormPlanner.FALLBACK_FIELDSET);
@@ -340,8 +347,12 @@ public class SyncServiceImpl implements SyncService {
         long componentOrder = 100L;
         long formOrder = 0L;
         Map<String, EntityComponent> structureParents = new HashMap<>();
-        String openPropertyName = resolveOpenPropertyName(entity.getName(), objectDTO);
         for (Map<String, Object> property : properties) {
+            if (FoldersColumnSync.isTableOnly(property)) {
+                FoldersColumnSync.save(entity, property, componentOrder++,
+                        entityComponentTableConfigService, entityComponentService);
+                continue;
+            }
             String name = stringOrDefault(property.get("name"), null);
             if (name == null || name.isBlank()) {
                 log.warn("syncEngineEntityComponents: proprietà senza nome per '{}', ignorata.", entity.getName());

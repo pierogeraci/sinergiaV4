@@ -89,6 +89,12 @@ public class RestTemplateB2B extends BaseRestTemplateB2B {
             copyHeaderIfPresent(currentRequest, requestHeaders, "x-internal-api-key");
         }
 
+        if (baseConstantsUrl != null && baseConstantsUrl.getPath().contains("/hierarchy/breadcrumb/")) {
+            String authorization = requestHeaders.getFirst(HttpHeaders.AUTHORIZATION);
+            log.debug("Breadcrumb forwarding: requestContext={}, authorization={}, bearer={}",
+                    requestAttributes instanceof ServletRequestAttributes,
+                    authorization != null, authorization != null && authorization.startsWith("Bearer "));
+        }
         return requestHeaders;
     }
 

@@ -28,8 +28,12 @@ public class CatalogIdentityFilter extends OncePerRequestFilter {
         return Set.of("/ws-impl/entitiesCustomList/profile", "/ws-impl/entities/searchable/profile")
                 .contains(path.replaceAll("/+$", ""));
     }
+    public static boolean requiresVerifiedIdentity(String path) {
+        return isCatalog(path)
+                || path.startsWith("/ws-impl/item/hierarchy/breadcrumb/");
+    }
     @Override protected boolean shouldNotFilter(HttpServletRequest request) {
-        return !isCatalog(request.getServletPath());
+        return !requiresVerifiedIdentity(request.getServletPath());
     }
     @Override protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
             FilterChain chain) throws ServletException, IOException {
@@ -49,7 +53,9 @@ public class CatalogIdentityFilter extends OncePerRequestFilter {
         } catch (ResponseStatusException ex) {
             response.setStatus(ex.getStatusCode().value());
             response.setContentType("application/json");
-            response.getWriter().write("{\"message\":\"CATALOG_IDENTITY_REJECTED\"}");
+            response.getWriter().write(isCatalog(request.getServletPath())
+                    ? "{\"message\":\"CATALOG_IDENTITY_REJECTED\"}"
+                    : "{\"message\":\"BREADCRUMB_IDENTITY_REJECTED\"}");
             return;
         }
         chain.doFilter(new HttpServletRequestWrapper(request) {

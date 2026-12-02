@@ -8,6 +8,24 @@ import java.util.*;
 public final class EntityFormPayload {
     private EntityFormPayload() {}
 
+    /** Contratto di sincronizzazione: le colonne calcolate non diventano campi della form. */
+    public static List<Map<String, Object>> buildForSync(SinergiaEntity entity,
+            java.util.function.Function<Reference, String> resolveName) {
+        List<Map<String, Object>> result = build(entity, resolveName);
+        SystemProperties.forEntity(entity).stream()
+                .filter(p -> SystemProperties.FOLDERS.equals(p.getPropertyName()))
+                .forEach(p -> {
+                    Map<String, Object> column = property(p, resolveName);
+                    FoldersColumnConfig settings = entity.effectiveFoldersColumnConfig();
+                    column.put("tableOnly", true);
+                    column.put("type", "folders");
+                    column.put("visible", settings.visible());
+                    column.put("hidden", settings.hidden());
+                    result.add(column);
+                });
+        return result;
+    }
+
     public static List<Map<String, Object>> build(SinergiaEntity entity) {
         return build(entity, reference -> reference.getName());
     }

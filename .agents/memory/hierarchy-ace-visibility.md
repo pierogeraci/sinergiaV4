@@ -1,32 +1,29 @@
 ---
 name: Autorizzazioni e visibilità nell'albero a cartelle (Fase 7)
-description: Come children/subtree/breadcrumb della gerarchia ereditano il filtro ACE standard, senza alcun canale autorizzativo separato basato su zoonAncestors.
+description: Distinguere la scomparsa di un nodo dal controllo ACL reale, soprattutto senza workflow; identità e autorizzazione del breadcrumb.
 ---
 
 # Autorizzazioni e visibilità nell'albero a cartelle (Fase 7)
 
 ## Regola
-`getChildren`/`getSubtree`/`getBreadcrumb` (e la risoluzione interna degli antenati nel breadcrumb)
-passano tutti dallo stesso `ItemService.search()` usato da qualunque altra vista item: ogni nodo è
-incluso o escluso in base alle ACE della sua policy corrente, per-item, indipendentemente dagli
-altri nodi della catena. `zoonParentId`/`zoonAncestors` sono solo l'indice di navigazione — non
-esiste (e non deve mai esistere) un percorso di codice che deduce l'autorizzazione su un nodo da
-quella di un suo antenato o discendente.
+La gerarchia è un indice di navigazione, non una concessione di accesso. L'accesso a un item non
+autorizza a leggere titoli o identità dei suoi antenati.
 
-**Breadcrumb, default sicuro:** se un antenato non risolve nella ricerca ACE-filtrata (non
-autorizzato, cancellato logicamente, o comunque assente dai risultati), quell'antenato viene
-semplicemente omesso dalla catena costruita — il ciclo si ferma al primo buco — ma l'item richiesto
-resta comunque l'ultima voce del breadcrumb restituito. Nessun titolo di nodo non autorizzato viene
-mai esposto.
+**Why:** la ricerca generale conserva un bypass storico per gli item senza workflow. Il vecchio
+collaudo con un nodo eliminato logicamente dimostrava soltanto la gestione di un risultato mancante,
+non il diniego di una policy: le due prove non sono equivalenti. Inoltre un endpoint sotto
+`/ws-impl` può essere pubblico tramite i proxy UI; gli header e i default admin locali non provano
+l'identità del chiamante.
 
-**Sottoalbero:** il filtro è per-item, non per ramo — un discendente intermedio non autorizzato non
-compare, ma i suoi discendenti a loro volta autorizzati restano visibili nella lista piatta.
+**How to apply:** verificare JWT, proprietà del profilo e ambito tenant prima di calcolare il
+breadcrumb, poi verificare ogni nodo con policy correnti o condivisione esplicita anche senza
+workflow. Se manca un antenato, non ricostruire né indovinare i titoli omessi e non presentare come
+adiacenti nodi separati da un buco. Provare dinieghi ACL reali, identità falsificate e cambio di
+profilo, non soltanto cancellazioni logiche.
 
-**Why:** items senza `taskSummary` (nessun workflow associato) saltano il filtro ACE per costruzione
-(`ItemService.search`, ramo "No workflow state → item accessibile senza policy filtering"): per
-testare il comportamento Fase 7 in ambiente locale senza configurare policy/ACE reali, un soft-delete
-(`endDate` valorizzato) su un item produce lo stesso effetto — sparisce dai risultati di ricerca —
-ed è un modo rapido per verificare che breadcrumb/sottoalbero degradino correttamente.
+La correzione del breadcrumb non autorizza una riscrittura globale della ricerca: children,
+subtree e ricerca generale conservano la loro semantica preesistente, compreso il caso senza
+workflow. Non descriverli come protetti in modo equivalente senza un collaudo specifico.
 
 **Nota paginazione (già nota, solo documentata esplicitamente ora):** il post-filtro ACE avviene
 dopo la paginazione Mongo, quindi `pageSize` conta i documenti letti dal DB, non i risultati
@@ -34,10 +31,8 @@ restituiti al chiamante: una pagina può tornare più corta (anche vuota) senza 
 per `getChildren`/`getSubtree` esattamente come per la ricerca generale (vedi
 general-search-filter-table.md).
 
-**How to apply:** qualunque nuova vista sulla gerarchia deve passare da `ItemService.search()` (o da
-un equivalente che applica lo stesso filtro ACE), mai da una query Mongo raw esposta direttamente al
-client — quelle raw restano riservate ai path interni fail-closed (assertHierarchyContainerEmpty,
-findDescendantsAcrossCollections) che devono vedere tutto a prescindere dall'utente.
+Le query raw restano riservate ai controlli interni d'integrità: non devono diventare un canale
+alternativo per leggere dal Client nodi esclusi dalle autorizzazioni.
 
 ## Sola lettura sulla cartella non si propaga ai contenuti (verificato nel codice, non ancora implementato)
 I permessi di un item (campi, azioni, flag) e il salvataggio di un item esistente non consultano mai il padre: solo la creazione controlla `addable` sul padre. Un utente in sola lettura sulla cartella può quindi avere la form in modifica su un item contenuto, se la policy dell'item lo consente.

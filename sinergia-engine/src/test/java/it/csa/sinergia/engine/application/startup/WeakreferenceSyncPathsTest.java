@@ -33,7 +33,7 @@ class WeakreferenceSyncPathsTest {
         var targetId = new ObjectId("000000000000000000000002");
         var target = new SinergiaEntity();
         target.setEntityName("progetto");
-        when(entities.findById(targetId, "fixture")).thenReturn(target);
+        when(entities.findByIdNotDeleted(targetId, "fixture")).thenReturn(target);
 
         var source = new SinergiaEntity();
         source.setId(new ObjectId("000000000000000000000001"));

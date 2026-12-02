@@ -155,6 +155,12 @@ public class ItemSaveService implements ItemSaveUseCase {
             // non ammesso.
             applyHierarchyOnCreate(sinergiaEntity, document, tenantId, item.getCurrentUserInfo());
         }
+        // Il percorso non è un dato dell'item, anche quando una vecchia richiesta
+        // lo aveva lasciato nel documento. Nessuna bonifica massiva o campo reale omonimo.
+        if (auditNames.contains(it.csa.sinergia.engine.domain.utils.SystemProperties.FOLDERS)
+                && document.getData() != null) {
+            document.getData().remove(it.csa.sinergia.engine.domain.utils.SystemProperties.FOLDERS);
+        }
         document.setModificationUser(currentUser);
         document.setModificationDate(Date.from(Instant.now()));
         commitPendingSinergiaFileAssets(document.getData(), tenantId);

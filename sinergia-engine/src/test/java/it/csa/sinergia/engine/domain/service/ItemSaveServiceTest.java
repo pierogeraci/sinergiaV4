@@ -61,6 +61,36 @@ class ItemSaveServiceTest {
     }
 
     @Test
+    void new_item_never_persists_a_forged_folders_value() {
+        service.save(resolvedEntity(ENTITY_NAME),
+                item(new LinkedHashMap<>(Map.of("folders", "forged/path"))));
+        assertThat(savedDocument().getData()).doesNotContainKey("folders");
+    }
+
+    @Test
+    void updating_an_item_removes_forged_and_old_virtual_folders_values() {
+        ObjectId id = new ObjectId();
+        ItemDocument persisted = new ItemDocument();
+        persisted.setId(id);
+        persisted.getData().put("folders", "old/path");
+        when(mongoDbOutputPort.findByIdNotDeleted(eq(id), eq(TENANT_ID), eq(COLLECTION_NAME), eq(ItemDocument.class)))
+                .thenReturn(Optional.of(persisted));
+        service.save(resolvedEntity(ENTITY_NAME), item(new LinkedHashMap<>(Map.of(
+                "itemId", id.toHexString(), "folders", "forged/path"))));
+        assertThat(savedDocument().getData()).doesNotContainKey("folders");
+    }
+
+    @Test
+    void an_explicit_legacy_business_property_named_folders_is_not_removed() {
+        SinergiaEntity entity = resolvedEntity(ENTITY_NAME);
+        var property = new it.csa.sinergia.engine.domain.model.SinergiaProperty();
+        property.setPropertyName("folders");
+        entity.setProperties(new java.util.ArrayList<>(List.of(property)));
+        service.save(entity, item(new LinkedHashMap<>(Map.of("folders", "business value"))));
+        assertThat(savedDocument().getData()).containsEntry("folders", "business value");
+    }
+
+    @Test
     void parent_save_preserves_notes_and_attachments_created_after_the_form_loaded() {
         Map<String, Object> note = Map.of("entityName", "sinergiaNote", "itemId", "note");
         Map<String, Object> attachment = Map.of("entityName", "sinergiaAttachment", "itemId", "attachment");

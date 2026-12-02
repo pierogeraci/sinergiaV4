@@ -99,6 +99,11 @@ public class ItemService implements ItemUseCase {
 
     private List<ItemDTO> search(SearchCriteriaDTO searchCriteriaDTO, String tenantId, Map<String, Object> currentUserInfo,
                                  RawPageInfo rawPageInfo) throws CloneNotSupportedException {
+        return search(searchCriteriaDTO, tenantId, currentUserInfo, rawPageInfo, false);
+    }
+
+    private List<ItemDTO> search(SearchCriteriaDTO searchCriteriaDTO, String tenantId, Map<String, Object> currentUserInfo,
+                                 RawPageInfo rawPageInfo, boolean strictBreadcrumbAccess) throws CloneNotSupportedException {
         if (StringUtils.isBlank(tenantId)) {
             throw new IllegalArgumentException(TENANT_ID_NULL_ERROR_CODE);
         }
@@ -147,6 +152,15 @@ public class ItemService implements ItemUseCase {
             if (taskSummary == null) {
                 // No workflow state → item is accessible without policy filtering
                 ItemDTO dto = mapToItemDTOWithJcrUUID(item, currentUserInfo);
+                if (strictBreadcrumbAccess) {
+                    SinergiaEntity entity = getLatestEntity(dto.getEntityName(), tenantId, latestEntityCache);
+                    List<SinergiaPolicy> policies = entity == null
+                            ? List.of() : getCurrentPoliciesForItem(item, entity, tenantId);
+                    boolean allowed = !policies.isEmpty()
+                            && !zoonPolicyUseCase.getAceListFromPolicyList(policies, currentUserInfo, tenantId).isEmpty();
+                    if (!allowed && ItemCollaborators.accessOf(item.getData(), currentProfileId(currentUserInfo)) == null)
+                        continue;
+                }
                 overrideActionsFromLatestEntity(dto, item, tenantId, currentUserInfo, latestEntityCache);
                 fillTitleFallback(dto, tenantId, latestEntityCache);
                 refreshPermissionsFromLatestEntity(dto, item, tenantId, currentUserInfo, latestEntityCache);
@@ -995,6 +1009,11 @@ public class ItemService implements ItemUseCase {
      */
     private ItemDTO findItemByIdAcrossEntities(String itemId, String tenantId, Map<String, Object> currentUserInfo,
             List<String> candidateEntities) throws CloneNotSupportedException {
+        return findItemByIdAcrossEntities(itemId, tenantId, currentUserInfo, candidateEntities, false);
+    }
+
+    private ItemDTO findItemByIdAcrossEntities(String itemId, String tenantId, Map<String, Object> currentUserInfo,
+            List<String> candidateEntities, boolean strictBreadcrumbAccess) throws CloneNotSupportedException {
         SearchCriteriaDTO criteria = new SearchCriteriaDTO();
         criteria.setEntityList(narrowHierarchyCandidates(tenantId, candidateEntities,
                 new org.bson.Document("_id", new ObjectId(itemId))));
@@ -1002,7 +1021,7 @@ public class ItemService implements ItemUseCase {
         criteria.setPageSize(1);
         criteria.setFilters(new ArrayList<>(List.of(
                 hierarchyFieldFilter("_id", EQ, new ObjectId(itemId)))));
-        List<ItemDTO> items = search(criteria, tenantId, currentUserInfo);
+        List<ItemDTO> items = search(criteria, tenantId, currentUserInfo, null, strictBreadcrumbAccess);
         return items.isEmpty() ? null : items.get(0);
     }
 
@@ -1215,13 +1234,14 @@ public class ItemService implements ItemUseCase {
             throw new ResourceNotFoundBusinessException("ItemDocument not found with id: " + itemId, RESOURCE_ITEM_NOT_FOUND_ERROR_CODE);
         }
         List<String> candidateEntities = resolveHierarchyCandidateEntities(tenantId);
-        ItemDTO self = findItemByIdAcrossEntities(itemId, tenantId, currentUserInfo, candidateEntities);
+        ItemDTO self = findItemByIdAcrossEntities(itemId, tenantId, currentUserInfo, candidateEntities, true);
         if (self == null) {
             throw new ResourceNotFoundBusinessException("ItemDocument not found with id: " + itemId, RESOURCE_ITEM_NOT_FOUND_ERROR_CODE);
         }
 
         List<ObjectId> ancestorIds = self.getSinergiaAncestors();
         List<BreadcrumbEntryDTO> breadcrumb = new ArrayList<>();
+        boolean partial = false;
 
         if (ancestorIds != null && !ancestorIds.isEmpty()) {
             SearchCriteriaDTO ancestorsCriteria = new SearchCriteriaDTO();
@@ -1231,7 +1251,7 @@ public class ItemService implements ItemUseCase {
             ancestorsCriteria.setPageSize(ancestorIds.size());
             ancestorsCriteria.setFilters(new ArrayList<>(List.of(
                     hierarchyFieldFilter("_id", IN, new ArrayList<>(ancestorIds)))));
-            List<ItemDTO> ancestorDtos = search(ancestorsCriteria, tenantId, currentUserInfo);
+            List<ItemDTO> ancestorDtos = search(ancestorsCriteria, tenantId, currentUserInfo, null, true);
 
             Map<String, ItemDTO> byId = new HashMap<>();
             for (ItemDTO dto : ancestorDtos) {
@@ -1244,15 +1264,20 @@ public class ItemService implements ItemUseCase {
             // Percorso parziale al primo antenato non risolvibile o non autorizzato per
             // l'utente corrente: default sicuro (Fase 7), nessun titolo non autorizzato esposto.
             for (ObjectId ancestorId : ancestorIds) {
-                ItemDTO dto = byId.get(ancestorId.toHexString());
+                ItemDTO dto = ancestorId == null ? null : byId.get(ancestorId.toHexString());
                 if (dto == null) {
+                    partial = true;
                     break;
                 }
                 breadcrumb.add(new BreadcrumbEntryDTO(ancestorId.toHexString(), dto.getEntityName(), dto.getTitle()));
             }
         }
 
-        breadcrumb.add(new BreadcrumbEntryDTO(itemId, self.getEntityName(), self.getTitle()));
+        BreadcrumbEntryDTO last = new BreadcrumbEntryDTO(itemId, self.getEntityName(), self.getTitle());
+        last.setGapBefore(partial);
+        breadcrumb.add(last);
+        final boolean incomplete = partial;
+        breadcrumb.forEach(entry -> entry.setPartial(incomplete));
         return breadcrumb;
     }
 
@@ -2271,7 +2296,8 @@ public class ItemService implements ItemUseCase {
                 sinergiaEntity);
 
         List<SinergiaPermission> permissionListFromJobList = zoonPolicyUseCase.getPermissionListFromJobList(jobListFromAceList);
-        ItemPermissionsDTO permissionsItemDTO = getPermissionsItemDTO(permissionListFromJobList);
+        ItemPermissionsDTO permissionsItemDTO = getPermissionsItemDTO(
+                resolveLatestPermissionDefinitions(permissionListFromJobList, sinergiaEntity), sinergiaEntity);
         injectEntityFlagPermissions(permissionsItemDTO, sinergiaEntity);
         injectContentEntityFieldPermissions(permissionsItemDTO, sinergiaEntity, tenantId, currentUserInfo);
 
@@ -2629,7 +2655,7 @@ public class ItemService implements ItemUseCase {
                     selectedPermissions != null ? selectedPermissions : List.of(),
                     entity);
             ItemPermissionsDTO currentPermissions = getPermissionsItemDTO(
-                    permissions);
+                    permissions, entity);
 
             // Audit dates are exposed in data for display, but remain system-managed.
             // Un campo reale omonimo (entità storiche) resta invece scrivibile.
@@ -2731,13 +2757,23 @@ public class ItemService implements ItemUseCase {
         return policy.map(List::of).orElseGet(List::of);
     }
 
-    private ItemPermissionsDTO getPermissionsItemDTO(List<SinergiaPermission> zoonPermissionList) {
+    private ItemPermissionsDTO getPermissionsItemDTO(List<SinergiaPermission> zoonPermissionList, SinergiaEntity entity) {
         ItemPermissionsDTO itemPermissionsDTO = new ItemPermissionsDTO();
+        Set<String> systemNames = it.csa.sinergia.engine.domain.utils.SystemProperties.effectiveNames(entity);
         for (SinergiaPermission permission : zoonPermissionList) {
-            if (permission.getReadableComponent() != null) permission.getReadableComponent().forEach(elem -> itemPermissionsDTO.addVisible(elem.getName()));
-            if (permission.getWritableComponent() != null) permission.getWritableComponent().forEach(elem -> itemPermissionsDTO.addWritable(elem.getName()));
-            if (permission.getAddableComponent() != null) permission.getAddableComponent().forEach(elem -> itemPermissionsDTO.addAddable(elem.getName()));
-            if (permission.getRemovableComponent() != null) permission.getRemovableComponent().forEach(elem -> itemPermissionsDTO.addRemovable(elem.getName()));
+            if (permission == null) continue;
+            if (permission.getReadableComponent() != null) permission.getReadableComponent().stream()
+                    .map(c -> it.csa.sinergia.engine.domain.utils.SystemFieldPermissions.readableName(c, entity, systemNames))
+                    .filter(Objects::nonNull).distinct().forEach(itemPermissionsDTO::addVisible);
+            if (permission.getWritableComponent() != null) permission.getWritableComponent().stream()
+                    .map(c -> it.csa.sinergia.engine.domain.utils.SystemFieldPermissions.writableName(c, systemNames))
+                    .filter(Objects::nonNull).distinct().forEach(itemPermissionsDTO::addWritable);
+            if (permission.getAddableComponent() != null) permission.getAddableComponent().stream()
+                    .map(c -> it.csa.sinergia.engine.domain.utils.SystemFieldPermissions.writableName(c, systemNames))
+                    .filter(Objects::nonNull).distinct().forEach(itemPermissionsDTO::addAddable);
+            if (permission.getRemovableComponent() != null) permission.getRemovableComponent().stream()
+                    .map(c -> it.csa.sinergia.engine.domain.utils.SystemFieldPermissions.writableName(c, systemNames))
+                    .filter(Objects::nonNull).distinct().forEach(itemPermissionsDTO::addRemovable);
             // tagAddable/tagRemovable sui permessi sono stati sostituiti dal flag sinergiaTag
             // sull'entità. I valori legacy vengono ancora letti per compatibilità con entità
             // esistenti non ancora migrate, ma la fonte primaria è injectEntityFlagPermissions().

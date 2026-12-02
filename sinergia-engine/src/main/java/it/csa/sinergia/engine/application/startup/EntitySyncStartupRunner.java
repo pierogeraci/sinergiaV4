@@ -123,7 +123,7 @@ public class EntitySyncStartupRunner {
         body.put("sinergiaFolder", entity.isSinergiaFolder());
         // "" = nessuna scelta: la stringa vuota cancella anche un valore già sincronizzato.
         body.put("openPropertyName", entity.getOpenPropertyName() == null ? "" : entity.getOpenPropertyName());
-        body.put("properties", it.csa.sinergia.engine.domain.utils.EntityFormPayload.build(entity,
+        body.put("properties", it.csa.sinergia.engine.domain.utils.EntityFormPayload.buildForSync(entity,
                 ref -> sinergiaEntityUseCase.findByIdNotDeleted(ref.getId(), tenantId).getEntityName()));
         body.put("layout", it.csa.sinergia.engine.domain.utils.EntityFormPayload.buildLayout(entity));
         body.put("assets", buildAssetsPayload(entity));

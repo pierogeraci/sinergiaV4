@@ -68,6 +68,61 @@ class SyncServiceImplAssetIdempotencyTest {
     }
 
     @Test
+    void foldersColumnIsTableOnlyAndKeepsEveryValidStateAcrossRepeatedSync() throws Exception {
+        var method = SyncServiceImpl.class.getDeclaredMethod("syncEngineEntityComponents", Entity.class, Map.class);
+        method.setAccessible(true);
+        for (boolean[] flags : new boolean[][]{{false, true}, {true, true}, {true, false}}) {
+            Map<String, Object> definition = new HashMap<>();
+            definition.put("name", "folders");
+            definition.put("type", "folders");
+            definition.put("tableOnly", true);
+            definition.put("visible", flags[0]);
+            definition.put("hidden", flags[1]);
+            // Le capacità non sono modificabili dal payload della sincronizzazione.
+            definition.put("sortable", true);
+            definition.put("searchable", true);
+            definition.put("lookupTableColumn", true);
+            for (int repeat = 0; repeat < 2; repeat++) {
+                method.invoke(syncService, documento, Map.of("properties", List.of(definition)));
+                var components = entityComponentService.getComponentsByIdEntity(documento.getId());
+                assertEquals(1, components.size());
+                EntityComponent column = components.get(0);
+                assertEquals("folders", column.getType());
+                assertEquals(Constants.NOT_ACTIVE.getValue(), column.getSearchable());
+                assertNull(column.getIdEntityComponentFormConfig());
+                assertNull(column.getIdEntityComponentWidget());
+                var table = tableConfigs.getByPK(column.getIdEntityComponentTableConfig());
+                assertEquals("folders", table.getType());
+                assertEquals(flags[0] ? Constants.IS_ACTIVE.getValue() : Constants.NOT_ACTIVE.getValue(), table.getVisible());
+                assertEquals(flags[1] ? Constants.IS_ACTIVE.getValue() : Constants.NOT_ACTIVE.getValue(), table.getHidden());
+                assertEquals(Constants.NOT_ACTIVE.getValue(), table.getSortable());
+                assertEquals(Constants.NOT_ACTIVE.getValue(), table.getLookupTableColumn());
+                assertEquals(Constants.IS_ACTIVE.getValue(), table.getEntityTableColumn());
+                assertTrue(table.getLabelMultilingual().contains("Cartelle"));
+                assertTrue(table.getLabelMultilingual().contains("Folders"));
+                assertTrue(entityFieldsetService.getAllByIdEntityEquals(documento.getId()).isEmpty());
+            }
+        }
+    }
+
+    @Test
+    void invalidOrDuplicateFoldersDefinitionDoesNotDeleteThePreviousComponents() throws Exception {
+        var method = SyncServiceImpl.class.getDeclaredMethod("syncEngineEntityComponents", Entity.class, Map.class);
+        method.setAccessible(true);
+        Map<String, Object> valid = Map.of("name", "folders", "type", "folders", "tableOnly", true,
+                "visible", true, "hidden", false);
+        method.invoke(syncService, documento, Map.of("properties", List.of(valid)));
+        Long before = entityComponentService.getComponentsByIdEntity(documento.getId()).get(0).getId();
+        Map<String, Object> invalid = new HashMap<>(valid);
+        invalid.put("visible", false);
+        assertThrows(java.lang.reflect.InvocationTargetException.class,
+                () -> method.invoke(syncService, documento, Map.of("properties", List.of(invalid))));
+        assertThrows(java.lang.reflect.InvocationTargetException.class,
+                () -> method.invoke(syncService, documento, Map.of("properties", List.of(valid, valid))));
+        assertEquals(before, entityComponentService.getComponentsByIdEntity(documento.getId()).get(0).getId());
+    }
+
+    @Test
     void structuredComponentsHaveRelatedChildrenAndRemainIdempotent() throws Exception {
         Map<String, Object> payload = new HashMap<>();
         payload.put("properties", List.of(

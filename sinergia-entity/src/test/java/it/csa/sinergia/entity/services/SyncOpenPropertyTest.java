@@ -34,6 +34,14 @@ class SyncOpenPropertyTest {
     }
 
     @Test
+    void calculatedTableOnlyFieldCannotBecomeTheOpenLink() {
+        assertThrows(IllegalArgumentException.class,
+                () -> SyncServiceImpl.resolveOpenPropertyName("doc", Map.of(
+                        "openPropertyName", "folders",
+                        "properties", List.of(Map.of("name", "folders", "tableOnly", true)))));
+    }
+
+    @Test
     void structuredChildIsRejected() {
         assertThrows(IllegalArgumentException.class,
                 () -> SyncServiceImpl.resolveOpenPropertyName("doc", payload("figlio")));
