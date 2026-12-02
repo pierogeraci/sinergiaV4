@@ -67,6 +67,8 @@ public class SinergiaEntity {
     private Boolean showInClientCatalog;
     /** Mostra nelle liste del Client le colonne di audit (creato/modificato il/da). Null = non specificato, vale false. */
     private Boolean showAuditColumns;
+    /** Null nella richiesta conserva la configurazione; nelle definizioni legacy vale il default. */
+    private FoldersColumnConfig foldersColumnConfig;
     private boolean systemEntity;
     private SinergiaEntityStatus status;
     private Date modificationDate;
@@ -127,6 +129,10 @@ public class SinergiaEntity {
 
     public boolean isAuditColumnsShown() {
         return Boolean.TRUE.equals(this.showAuditColumns);
+    }
+
+    public FoldersColumnConfig effectiveFoldersColumnConfig() {
+        return FoldersColumnConfig.resolve(foldersColumnConfig, null);
     }
 
     public Optional<SinergiaWorkflow> getDefaultWorkflow() {

@@ -1,6 +1,7 @@
 package it.csa.sinergia.engine.infrastructure.persistence.entity;
 
 import it.csa.sinergia.engine.domain.model.SinergiaEntity;
+import it.csa.sinergia.engine.domain.model.FoldersColumnConfig;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
@@ -66,6 +67,7 @@ public class SinergiaEntityDocument extends BaseSinergiaDocument {
     private Boolean showInClientCatalog;
     /** Mostra nelle liste del Client le colonne di audit (creato/modificato il/da). Null = non specificato, vale false. */
     private Boolean showAuditColumns;
+    private FoldersColumnConfig foldersColumnConfig;
     private boolean systemEntity;
     private boolean latestVersion;
     private SinergiaEntity.SinergiaEntityStatus status;

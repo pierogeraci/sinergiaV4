@@ -148,6 +148,7 @@ public class SinergiaEntityMapper implements InputObj2DomainObjMapper<SinergiaEn
         // conservare in aggiornamento) da un false esplicito, che nasconde il tab.
         sinergiaEntity.setShowInClientCatalog(inputRequest.getShowInClientCatalog());
         sinergiaEntity.setShowAuditColumns(inputRequest.getShowAuditColumns());
+        sinergiaEntity.setFoldersColumnConfig(inputRequest.getFoldersColumnConfig());
         sinergiaEntity.setSystemEntity(inputRequest.isSystemEntity());
         sinergiaEntity.setStatus(
                 SinergiaEntity.SinergiaEntityStatus.fromValue(
@@ -286,6 +287,7 @@ public class SinergiaEntityMapper implements InputObj2DomainObjMapper<SinergiaEn
         // In uscita si espone il valore effettivo: l'Admin UI mostra un interruttore, non un null.
         dto.setShowInClientCatalog(domainObject.isShownInClientCatalog());
         dto.setShowAuditColumns(domainObject.isAuditColumnsShown());
+        dto.setFoldersColumnConfig(domainObject.effectiveFoldersColumnConfig());
         dto.setSystemEntity(domainObject.isSystemEntity());
         dto.setDeliveryStatus(domainObject.getStatus().getValue());
         dto.setModificationDate(domainObject.getModificationDate());

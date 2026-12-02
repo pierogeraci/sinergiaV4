@@ -9,6 +9,7 @@
 - [WildFly KIE user su Replit](wildfly-kie-user.md) — add-user.sh non funziona con JDK 24; scrivere direttamente in application-users.properties con hash MD5.
 - [Blocchi di sicurezza npm](npm-firewall-workarounds.md) — aggiornare le dipendenze senza aggirare la policy; distinguere importazione ZIP e modifiche ai manifest.
 - [Requisito Cartelle: esecuzione](folders-requirement-execution.md) — passi solo su indicazione dell’utente; per modifiche Client fornire un prompt separato.
+- [Configurazione della colonna Cartelle](folders-column-configuration.md) — omissioni conservano le scelte; `hidden` significa nascondibile, non inverso di `visible`.
 - [Client UI su Replit](client-ui-replit.md) — ng serve :4200 dentro lo script infrastructure (limite 10 workflow), proxy /zoon-client→8083, tabella user_login da creare a mano.
 - [Angular basePath slash](angular-basepath-fix.md) — INTERNAL_SERVER_ERROR locale: BASE_PATH_BE senza / finale rompe gli URL; EnvironmentService normalizza ora il valore.
 - [Copertura Client UI](clientui-coverage.md) — test curl sintetici danno falsi negativi (header/DTO); gap reali: GET items/rules 404, search Angular TypeError, histories/paged crash JDK, restore collaudato.

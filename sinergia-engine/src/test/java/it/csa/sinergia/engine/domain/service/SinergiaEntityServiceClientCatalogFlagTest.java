@@ -7,6 +7,8 @@ import it.csa.sinergia.engine.domain.model.Multilingual;
 import it.csa.sinergia.engine.domain.model.Property2Entity;
 import it.csa.sinergia.engine.domain.model.SinergiaEntity;
 import it.csa.sinergia.engine.domain.model.SinergiaProperty;
+import it.csa.sinergia.engine.domain.model.FoldersColumnConfig;
+import it.csa.sinergia.engine.domain.exception.BusinessRuleViolationException;
 import it.csa.sinergia.engine.infrastructure.mapper.SinergiaEntityDocumentMapper;
 import it.csa.sinergia.engine.infrastructure.persistence.entity.SinergiaEntityDocument;
 import org.bson.types.ObjectId;
@@ -28,6 +30,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.never;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
  * Aggiornamento di un'entità quando la richiesta non contiene il flag di catalogo.
@@ -80,6 +85,7 @@ class SinergiaEntityServiceClientCatalogFlagTest {
         // L'amministratore aveva escluso l'entità dal catalogo: il valore è già su Mongo.
         persisted.setShowInClientCatalog(false);
         persisted.setOpenPropertyName("subject");
+        persisted.setFoldersColumnConfig(new FoldersColumnConfig(true, false));
 
         // Le proprietà dell'entità sono già legate alla versione aggiornata in place.
         when(property2EntityUseCase.findByPropertyId(any(), anyString())).thenAnswer(invocation ->
@@ -195,5 +201,89 @@ class SinergiaEntityServiceClientCatalogFlagTest {
         sinergiaEntityService.simpleUpdate(incoming, TENANT_ID, CURRENT_USER);
 
         assertThat(incoming.getOpenPropertyName()).isNull();
+    }
+
+    @Test
+    void createNullKeepsExistingArgumentValidation() {
+        assertThrows(IllegalArgumentException.class,
+                () -> sinergiaEntityService.create(null, TENANT_ID, CURRENT_USER));
+    }
+
+    @Test
+    void omittedFoldersConfigIsPreservedEvenWhenAllPreviousOptionsAreExplicit() {
+        SinergiaEntity incoming = incomingDraft();
+        incoming.setShowInClientCatalog(true);
+        incoming.setShowAuditColumns(false);
+        incoming.setOpenPropertyName("subject");
+        sinergiaEntityService.update(incoming, TENANT_ID, CURRENT_USER);
+        assertThat(incoming.getFoldersColumnConfig()).isEqualTo(new FoldersColumnConfig(true, false));
+    }
+
+    @Test
+    void simpleUpdatePreservesOmittedFoldersConfiguration() {
+        SinergiaEntity incoming = incomingDraft();
+        sinergiaEntityService.simpleUpdate(incoming, TENANT_ID, CURRENT_USER);
+        assertThat(incoming.getFoldersColumnConfig()).isEqualTo(new FoldersColumnConfig(true, false));
+    }
+
+    @Test
+    void foldersCanBeExplicitlyHiddenAndMadeHideable() {
+        SinergiaEntity incoming = incomingDraft();
+        incoming.setFoldersColumnConfig(new FoldersColumnConfig(false, true));
+        sinergiaEntityService.update(incoming, TENANT_ID, CURRENT_USER);
+        assertThat(incoming.getFoldersColumnConfig()).isEqualTo(new FoldersColumnConfig(false, true));
+    }
+
+    @Test
+    void partialFoldersUpdateKeepsTheOtherStoredOption() {
+        SinergiaEntity incoming = incomingDraft();
+        incoming.setFoldersColumnConfig(new FoldersColumnConfig(null, true));
+        sinergiaEntityService.simpleUpdate(incoming, TENANT_ID, CURRENT_USER);
+        assertThat(incoming.getFoldersColumnConfig()).isEqualTo(new FoldersColumnConfig(true, true));
+    }
+
+    @Test
+    void invalidFoldersConfigurationCannotCauseDatabaseWrites() {
+        SinergiaEntity incoming = incomingDraft();
+        incoming.setFoldersColumnConfig(new FoldersColumnConfig(false, false));
+        assertThrows(BusinessRuleViolationException.class,
+                () -> sinergiaEntityService.update(incoming, TENANT_ID, CURRENT_USER));
+        verify(mongoDbOutputPort, never()).save(any(), anyString(), anyString());
+        verify(mongoDbOutputPort, never()).update(any(), anyString(), anyString());
+    }
+
+    @Test
+    void legacyDocumentGetsDefaultConfigurationOnUpdate() {
+        SinergiaEntityDocument legacy = new SinergiaEntityDocument();
+        legacy.setId(ENTITY_ID);
+        when(mongoDbOutputPort.findById(any(), anyString(), anyString(), any())).thenReturn(Optional.of(legacy));
+        SinergiaEntity incoming = incomingDraft();
+        incoming.setOpenPropertyName("");
+        sinergiaEntityService.simpleUpdate(incoming, TENANT_ID, CURRENT_USER);
+        assertThat(incoming.getFoldersColumnConfig()).isEqualTo(new FoldersColumnConfig(false, true));
+    }
+
+    @Test
+    void newVersionRetainsResolvedMetadataWithoutChangingPreviousVersion() {
+        SinergiaEntityDocument previous = new SinergiaEntityDocument();
+        previous.setId(ENTITY_ID);
+        previous.setVersion(4);
+        previous.setFoldersColumnConfig(new FoldersColumnConfig(true, false));
+        when(mongoDbOutputPort.findById(any(), anyString(), anyString(), any())).thenReturn(Optional.of(previous));
+        when(sinergiaEntityDocumentMapper.domainObj2OutputObject(any())).thenAnswer(call -> {
+            SinergiaEntity value = call.getArgument(0);
+            SinergiaEntityDocument mapped = new SinergiaEntityDocument();
+            mapped.setFoldersColumnConfig(value.getFoldersColumnConfig());
+            return mapped;
+        });
+        SinergiaEntity incoming = incomingDraft();
+        ReflectionTestUtils.invokeMethod(sinergiaEntityService, "preservePersistedClientCatalogFlag", incoming, TENANT_ID);
+        SinergiaEntityDocument next = ReflectionTestUtils.invokeMethod(sinergiaEntityService,
+                "prepareNewVersionDocument", incoming, TENANT_ID, CURRENT_USER);
+        assertThat(next.getId()).isNotEqualTo(ENTITY_ID);
+        assertThat(next.getVersion()).isEqualTo(5);
+        assertThat(next.getFoldersColumnConfig()).isEqualTo(previous.getFoldersColumnConfig());
+        assertThat(previous.getId()).isEqualTo(ENTITY_ID);
+        assertThat(previous.getVersion()).isEqualTo(4);
     }
 }

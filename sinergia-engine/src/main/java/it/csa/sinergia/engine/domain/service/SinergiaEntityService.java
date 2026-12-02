@@ -113,6 +113,8 @@ public class SinergiaEntityService implements SinergiaEntityUseCase{
     @Override
     public SinergiaEntity create(SinergiaEntity sinergiaEntity, String tenantId, String currentUser) {
         validateSinergiaEntityForCreation(sinergiaEntity);
+        sinergiaEntity.setFoldersColumnConfig(
+                FoldersColumnConfig.resolve(sinergiaEntity.getFoldersColumnConfig(), null));
         validateEntityName(sinergiaEntity.getEntityName(), null);
         // null = non indicato (si eredita dal tipo base), "" = nessun campo per Apri.
         boolean openPropertyRequested = sinergiaEntity.getOpenPropertyName() != null;
@@ -180,6 +182,8 @@ public class SinergiaEntityService implements SinergiaEntityUseCase{
     @Override
     public SinergiaEntity update(SinergiaEntity sinergiaEntity, String tenantId, String currentUser) {
         preservePersistedClientCatalogFlag(sinergiaEntity, tenantId);
+        sinergiaEntity.setFoldersColumnConfig(
+                FoldersColumnConfig.resolve(sinergiaEntity.getFoldersColumnConfig(), null));
         if (sinergiaEntity.getStatus() == SinergiaEntity.SinergiaEntityStatus.DRAFT) {
             return simpleUpdate(sinergiaEntity, tenantId, currentUser);
         }
@@ -250,6 +254,8 @@ public class SinergiaEntityService implements SinergiaEntityUseCase{
         if (sinergiaEntity.getShowAuditColumns() == null) {
             sinergiaEntity.setShowAuditColumns(existingDocument.get().getShowAuditColumns());
         }
+        sinergiaEntity.setFoldersColumnConfig(FoldersColumnConfig.resolve(
+                sinergiaEntity.getFoldersColumnConfig(), existingDocument.get().getFoldersColumnConfig()));
         if (sinergiaEntity.getOpenPropertyName() == null) {
             sinergiaEntity.setOpenPropertyName(existingDocument.get().getOpenPropertyName());
         }
@@ -390,11 +396,16 @@ public class SinergiaEntityService implements SinergiaEntityUseCase{
         if (sinergiaEntity == null || sinergiaEntity.getId() == null
                 || (sinergiaEntity.getShowInClientCatalog() != null
                 && sinergiaEntity.getShowAuditColumns() != null
+                && sinergiaEntity.getFoldersColumnConfig() != null
+                && sinergiaEntity.getFoldersColumnConfig().visible() != null
+                && sinergiaEntity.getFoldersColumnConfig().hidden() != null
                 && sinergiaEntity.getOpenPropertyName() != null)) {
             return;
         }
         mongoDbOutputPort.findById(sinergiaEntity.getId(), tenantId, COLLECTION_NAME, SinergiaEntityDocument.class)
                 .ifPresent(existing -> {
+                    sinergiaEntity.setFoldersColumnConfig(FoldersColumnConfig.resolve(
+                            sinergiaEntity.getFoldersColumnConfig(), existing.getFoldersColumnConfig()));
                     if (sinergiaEntity.getShowInClientCatalog() == null) {
                         sinergiaEntity.setShowInClientCatalog(existing.getShowInClientCatalog());
                     }

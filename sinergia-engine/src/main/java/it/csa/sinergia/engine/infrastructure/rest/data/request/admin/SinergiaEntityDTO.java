@@ -1,5 +1,7 @@
 package it.csa.sinergia.engine.infrastructure.rest.data.request.admin;
 
+import it.csa.sinergia.engine.domain.model.FoldersColumnConfig;
+
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
@@ -79,6 +81,7 @@ public class SinergiaEntityDTO {
     private Boolean showInClientCatalog;
     /** Mostra nelle liste del Client le colonne di audit (creato/modificato il/da). Null = non specificato, vale false. */
     private Boolean showAuditColumns;
+    private FoldersColumnConfig foldersColumnConfig;
     private boolean systemEntity;
     private Date creationDate;
     private String creationUser;
