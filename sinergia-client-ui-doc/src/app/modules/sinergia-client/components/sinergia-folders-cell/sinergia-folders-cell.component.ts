@@ -16,7 +16,7 @@ export const FOLDERS_COLUMN_TYPE = 'folders';
 /**
  * Colonna "Cartelle": percorso completo della cartella dell'istanza, un link per ogni livello
  * (il clic apre quella cartella nella pagina Cartelle). Senza cartella la cella è vuota. Se la
- * policy non rende visibile il campo, la cella è vuota e non viene letto nulla dal server.
+ * policy non elenca il campo (o i permessi mancano), la cella è vuota e non viene letto nulla dal server.
  */
 @Component({
   selector: 'sinergia-folders-cell',
@@ -32,23 +32,25 @@ export class SinergiaFoldersCellComponent implements OnChanges {
   path$: Observable<FolderPath> = of([]);
   private retry$ = new BehaviorSubject<void>(undefined);
   private parentId$ = new BehaviorSubject<string | null>(null);
+  private ancestors: unknown;
 
   constructor(private _zFolderPathSrv: SinergiaFolderPathService,
               private _zStoreSrv: SinergiaStoreService,
               private _sinergiaSrv: SinergiaService) {
     this.path$ = this.parentId$.pipe(
-      switchMap(parentId => this.retry$.pipe(switchMap(() => this._zFolderPathSrv.pathFor(parentId))))
+      switchMap(parentId => this.retry$.pipe(switchMap(() => this._zFolderPathSrv.pathFor(parentId, this.ancestors))))
     );
   }
 
   ngOnChanges(): void {
+    this.ancestors = this.item?.sinergiaAncestors;
     this.parentId$.next(this.allowed() ? (this.item?.sinergiaParentId || null) : null);
   }
 
-  /** Visibile se la policy non limita i campi visibili, o se li limita e include `folders`. */
+  /** Visibile solo se la policy elenca esplicitamente `folders`; permessi assenti o malformati negano. */
   private allowed(): boolean {
     const visible = this.item?.permissions?.visible;
-    return !Array.isArray(visible) || visible.includes(FOLDERS_FIELD_NAME);
+    return Array.isArray(visible) && visible.includes(FOLDERS_FIELD_NAME);
   }
 
   reload(): void {

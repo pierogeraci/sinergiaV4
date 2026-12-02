@@ -2,7 +2,7 @@ import {inject, Injectable} from '@angular/core';
 import {HttpClient, HttpHeaders, HttpParams} from '@angular/common/http';
 
 // ext lib
-import {Observable, throwError} from 'rxjs';
+import {Observable, Subject, throwError} from 'rxjs';
 import {catchError, map, shareReplay, tap} from 'rxjs/operators';
 
 // services
@@ -401,6 +401,9 @@ export class SinergiaClientHttpService {
 
   /** Vita massima di una risposta dei figli riutilizzata; oltre, si rilegge dal server. */
   private static readonly FOLDER_CHILDREN_TTL_MS = 30_000;
+  private _folderChanges = new Subject<void>();
+  /** Emette a ogni modifica delle cartelle (sposta, rinomina, cancella): cache derivate da svuotare. */
+  readonly folderChanges$: Observable<void> = this._folderChanges.asObservable();
   private _folderChildren = new Map<string, {at: number; request: Observable<IFolderChildrenResponse>}>();
 
   /**
@@ -432,6 +435,7 @@ export class SinergiaClientHttpService {
   /** Dimentica i figli già letti: da chiamare quando il contenuto delle cartelle può essere cambiato. */
   invalidateFolderChildren(keepRoots = false): void {
     this._folderChildren.clear();
+    this._folderChanges?.next();
     if (!keepRoots) {
       this._rootsSnapshot = null;
     }
