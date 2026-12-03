@@ -102,16 +102,19 @@ public class WorkflowRuleTaskService {
             ItemDocument document = itemPort.findById(itemId, tenantId, collection, ItemDocument.class).orElseThrow();
             String entityName = ItemWorkflowReconciler.entityNameOf(document, collection, entityUseCase, tenantId);
             SinergiaEntity entity = entityUseCase.findByNameLastVersion(entityName, tenantId);
-            List<SinergiaNode> nodes = entity.getDefaultWorkflow().map(w -> w.getProcess().getNodes()).orElse(List.of());
+            // Nodo, regola e legami appartengono alla versione con cui l'istanza è stata avviata, mai al
+            // default corrente: dopo un cambio di default le pratiche esistenti proseguono invariate.
+            // Se la versione non si risolve la regola non parte (nessun effetto sull'item).
+            SinergiaWorkflow instanceWorkflow = WorkflowVersionResolver.forInstance(entity, containerId, summary.getProcessId());
+            List<SinergiaNode> nodes = instanceWorkflow.getProcess().getNodes() == null
+                    ? List.of() : instanceWorkflow.getProcess().getNodes();
             String uniqueId = definition.getUniqueId();
-            SinergiaNode node = nodes.stream().filter(n -> uniqueId != null && uniqueId.equals(n.getUniqueId()))
-                    .findFirst().orElseThrow(() -> new IllegalStateException("nodo '" + uniqueId + "' non configurato nel workflow dell'entità"));
+            SinergiaNode node = nodes.stream().filter(n -> n != null && uniqueId != null && uniqueId.equals(n.getUniqueId()))
+                    .findFirst().orElseThrow(() -> new IllegalStateException("nodo '" + uniqueId
+                            + "' non configurato nel workflow dell'istanza (" + containerId + ")"));
             if (node.getRuleId() == null) {
                 throw new IllegalStateException("nessuna regola assegnata al nodo '" + uniqueId + "'");
             }
-            // Legami della versione a cui appartiene l'istanza, risolti prima della regola: se mancano la
-            // regola non parte (nessun effetto sull'item senza poter completare il nodo).
-            SinergiaWorkflow instanceWorkflow = WorkflowVersionResolver.forInstance(entity, containerId, summary.getProcessId());
             Object result = execute(node, itemId, collection, tenantId, containerId, summary.getProcessId());
             Map<String, Object> results = new HashMap<>();
             if (result instanceof String s && WorkflowVariables.normalizeOutcome(s) != null) {

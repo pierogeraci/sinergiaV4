@@ -47,6 +47,7 @@ class WorkflowRuleTaskServiceTest {
     private SinergiaEntityUseCase entityUseCase;
     private SinergiaWorkflowUseCase workflowUseCase;
     private CodeEngineOutPort codeEngine;
+    private RuleUseCase ruleUseCase;
     private MongoDbOutputPort<ItemDocument> itemPort;
     private WorkflowRuleTaskService service;
     private SinergiaWorkflow workflow;
@@ -59,7 +60,7 @@ class WorkflowRuleTaskServiceTest {
         engine = mock(WorkflowEngineOutputPort.class);
         entityUseCase = mock(SinergiaEntityUseCase.class);
         workflowUseCase = mock(SinergiaWorkflowUseCase.class);
-        RuleUseCase ruleUseCase = mock(RuleUseCase.class);
+        ruleUseCase = mock(RuleUseCase.class);
         codeEngine = mock(CodeEngineOutPort.class);
         SinergiaSDKUseCase sdk = mock(SinergiaSDKUseCase.class);
         itemPort = mock(MongoDbOutputPort.class);
@@ -146,6 +147,52 @@ class WorkflowRuleTaskServiceTest {
 
         verify(engine, never()).setProcessVariables(any(), any(), any(), any());
         verify(engine).completeWorkItem(CONTAINER, PID, WORK_ITEM, Map.of("esito", "TASK2"), TENANT);
+    }
+
+    @Test
+    void afterDefaultChangeOldInstanceRunsItsOwnRule() throws Exception {
+        // Nuova versione con lo stesso nodo ma regola diversa, diventata default.
+        SinergiaNode newNode = new SinergiaNode();
+        newNode.setUniqueId("_rule");
+        newNode.setRuleId(new ObjectId());
+        newNode.setRuleName("NewVersionRule");
+        SinergiaProcess newProcess = new SinergiaProcess();
+        newProcess.setContainer("master.wfGatewayTest_2.0.0");
+        newProcess.setJbpmId(PROCESS);
+        newProcess.setNodes(List.of(newNode));
+        SinergiaWorkflow newWorkflow = new SinergiaWorkflow();
+        newWorkflow.setId(new ObjectId());
+        newWorkflow.setProcess(newProcess);
+        SinergiaEntity entity = entityUseCase.findByNameLastVersion("project", TENANT);
+        entity.getWorkflows().add(newWorkflow);
+        entity.setDefaultWorkflowId(newWorkflow.getId());
+        ObjectId oldRuleId = workflow.getProcess().getNodes().get(0).getRuleId();
+
+        service.run("k", TENANT, CONTAINER, PID, WORK_ITEM);
+
+        verify(ruleUseCase).findById(oldRuleId, TENANT);
+        verify(ruleUseCase, never()).findById(newNode.getRuleId(), TENANT);
+        verify(engine).completeWorkItem(CONTAINER, PID, WORK_ITEM, Map.of("esito", "TASK2"), TENANT);
+        verify(workflowUseCase, never()).markRuleTaskFailure(any(), any(), any(), any());
+    }
+
+    @Test
+    void nodeMissingFromNewDefaultDoesNotBreakOldInstance() {
+        SinergiaProcess newProcess = new SinergiaProcess();
+        newProcess.setContainer("master.wfGatewayTest_2.0.0");
+        newProcess.setJbpmId(PROCESS);
+        newProcess.setNodes(List.of());
+        SinergiaWorkflow newWorkflow = new SinergiaWorkflow();
+        newWorkflow.setId(new ObjectId());
+        newWorkflow.setProcess(newProcess);
+        SinergiaEntity entity = entityUseCase.findByNameLastVersion("project", TENANT);
+        entity.getWorkflows().add(newWorkflow);
+        entity.setDefaultWorkflowId(newWorkflow.getId());
+
+        service.run("k", TENANT, CONTAINER, PID, WORK_ITEM);
+
+        verify(engine).completeWorkItem(CONTAINER, PID, WORK_ITEM, Map.of("esito", "TASK2"), TENANT);
+        verify(workflowUseCase, never()).markRuleTaskFailure(any(), any(), any(), any());
     }
 
     @Test

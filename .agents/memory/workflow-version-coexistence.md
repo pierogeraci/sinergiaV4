@@ -45,11 +45,11 @@ l'utente lo ritiene un requisito (le istanze proseguono col workflow di avvio).
 Segnalazioni di «default bloccato» vanno prima confrontate con errori generici
 di salvataggio dell'entità.
 
-Lacuna nota (dicembre 2026, non corretta): i Business rule task cercano nodo e
-regola nel workflow default corrente invece che in quello dell'istanza.
+Anche i Business rule task risolvono nodo e regola dalla versione dell'istanza
+(corretto a dicembre 2026; prima leggevano il default corrente).
 
-**Why:** dopo un cambio di default una vecchia istanza può fallire sul rule
-task o eseguire la regola della nuova versione.
+**Why:** con il default una vecchia istanza poteva fallire sul rule task o
+eseguire la regola della nuova versione.
 
 **How to apply:** ogni lettura di nodi per un'istanza esistente deve passare
 dalla risoluzione per container e processo, mai dal default.
