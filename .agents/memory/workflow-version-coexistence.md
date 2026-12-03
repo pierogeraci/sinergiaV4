@@ -39,3 +39,17 @@ nessuna istanza deve dipendere da una configurazione sostituita.
 **How to apply:** non introdurre eccezioni «solo etichetta» nel salvataggio
 sostitutivo senza separare prima gli aggiornamenti realmente non distruttivi.
 Un controllo non disponibile deve negare l'operazione, non autorizzarla.
+
+Il cambio del solo default è sempre consentito, anche con istanze aperte:
+l'utente lo ritiene un requisito (le istanze proseguono col workflow di avvio).
+Segnalazioni di «default bloccato» vanno prima confrontate con errori generici
+di salvataggio dell'entità.
+
+Lacuna nota (dicembre 2026, non corretta): i Business rule task cercano nodo e
+regola nel workflow default corrente invece che in quello dell'istanza.
+
+**Why:** dopo un cambio di default una vecchia istanza può fallire sul rule
+task o eseguire la regola della nuova versione.
+
+**How to apply:** ogni lettura di nodi per un'istanza esistente deve passare
+dalla risoluzione per container e processo, mai dal default.
