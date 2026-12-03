@@ -14,7 +14,7 @@
 
           <!-- Message  -->
           <span class="ml-1 text-break text-truncate">
-            {{'outcome.' + notice.message | translate }}
+            {{ noticeLabel(notice, ('outcome.' + notice.message | translate)) }}
           </span>
           <!-- Message -->
         </div>

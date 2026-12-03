@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import {Observable, Subject} from 'rxjs';
 import {ISnackbarAction, ISnackbarNotice, SnackbarNoticeTypes} from '../../../models/general-interface';
 import {SNACKBAR_TIMEOUT} from '../../../models/settings';
+import {resolveSnackbarMessage} from './snackbar-message';
 
 @Injectable({
   providedIn: 'root'
@@ -36,22 +37,24 @@ export class SnackbarService {
   /**
    * Method for view snackbar
    * @param {SnackbarNoticeTypes} type
-   * @param {string} message - message to view
+   * @param {unknown} message - codice, testo o corpo d'errore ricevuto dal server
    * @param {ISnackbarAction} actions
    * @param {number} timeOut
    * @param {boolean} closeButton
    * @return {Observable<boolean>} reference of the notice
    */
   viewNotice(type: SnackbarNoticeTypes = 'done',
-             message: string,
+             message: unknown,
              actions: ISnackbarAction[] = [],
              timeOut: number = SNACKBAR_TIMEOUT,
              closeButton: boolean = true): Observable<boolean> {
+    const resolved = resolveSnackbarMessage(message);
     const snackbar: ISnackbarNotice = {
       type,
       timeOut,
       closeButton,
-      message,
+      message: resolved.message,
+      text: resolved.text,
       actions,
       afterDismissed: new Subject()
     };

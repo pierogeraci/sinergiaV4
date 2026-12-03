@@ -45,6 +45,8 @@ export interface ISnackbarNotice {
   timeOut: number;
   closeButton: boolean;
   message: string;
+  /** Testo leggibile mostrato quando `outcome.<message>` non ha traduzione */
+  text?: string;
   actions: ISnackbarAction[];
   id?: number;
   timeoutID?: any;

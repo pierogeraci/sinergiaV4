@@ -73,6 +73,15 @@ export class WidgetSnackBarComponent implements OnInit, OnDestroy {
   // Lifecycle hooks - Angular  (fine)
 
   /**
+   * Testo dell'avviso: la traduzione del codice o, se manca, il testo ricevuto dal server.
+   * @param {ISnackbarNotice} notice
+   * @param {string} translated risultato di `'outcome.' + notice.message | translate`
+   */
+  noticeLabel(notice: ISnackbarNotice, translated: string): string {
+    return translated === 'outcome.' + notice.message && notice.text ? notice.text : translated;
+  }
+
+  /**
    * Close specific notice
    * @param {any} notice
    */
