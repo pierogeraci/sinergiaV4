@@ -1,0 +1,19 @@
+---
+name: Ordine delle colonne di tabella
+description: Da dove deriva oggi l'ordine delle colonne nel Client e quale soluzione è stata proposta (dicembre 2026) per ordinarle dall'Admin.
+---
+
+Oggi l'ordine delle colonne non è configurabile: deriva dalla posizione della property
+nell'array embedded dell'entità, seguita da audit e Cartelle. La modifica di una
+property la rimuove e la riaccoda, quindi la sua colonna finisce in fondo.
+Il Client segue l'ordine di entityComponentList (EntityComponent.order), non tableConfig.order.
+EntityComponent.order governa anche altri elenchi (filtri, dettaglio Cartelle); la form usa formConfig.order.
+
+Proposta d'analisi (non ancora approvata): lista ordinata di nomi a livello di entità,
+normalizzata dal server, trasmessa come ordine esplicito di tabella e applicata solo alle colonne.
+
+**Why:** gli id delle property cambiano a ogni modifica, l'array non è stabile e
+riordinare il payload cambierebbe anche la form «Dettagli» delle entità senza layout.
+
+**How to apply:** non usare la posizione nell'array né un numero per property; seguire le
+rinomine come per il campo Apri; omissione nel PUT = conserva l'ordine.

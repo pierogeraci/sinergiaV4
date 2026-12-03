@@ -180,4 +180,5 @@
 - [Progetto Client separato](client-workspace-export-scope.md) — nel progetto derivato solo cinque moduli sorgente; altri compilati, senza storico; copia indipendente dei dati attuali.
 - [Durabilità dei workflow](workflow-artifact-durability.md) — KJAR e POM sono stato applicativo: i DB non bastano; distinguere pacchetti mancanti e istanze realmente coinvolte.
 - [Link temporanei App Storage](app-storage-temporary-links.md) — verificare bucket e firma prima degli upload; le operazioni SDK sui file non garantiscono URL firmati pubblici.
+- [Ordine colonne tabella](table-column-order.md) — oggi = posizione nell'array properties (la modifica sposta in fondo); proposta: lista ordinata per nome sull'entità.
 - [Campi derivati e controlli di uguaglianza](derived-fields-equality-check.md) — policyKey arricchito in lettura ma assente nel DTO: il PUT entità rifiuta i workflow come "modificati".
