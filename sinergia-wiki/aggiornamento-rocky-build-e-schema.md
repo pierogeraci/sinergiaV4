@@ -3,7 +3,7 @@
 Questa procedura aggiorna un server Rocky già installato con un unico ZIP,
 `sinergia-rocky-aggiornamento.zip`. Lo ZIP contiene:
 
-- i build dei dieci servizi (compreso `sinergia-client-doc`) e di Admin UI, Client UI e Client Documentale (`client-doc`);
+- i build degli undici servizi (compresi `sinergia-client-doc` e `sinergia-client-api`) e di Admin UI, Client UI e Client Documentale (`client-doc`);
 - la correzione dello schema PostgreSQL rispetto alla versione installata;
 - lo script che esegue backup, correzione, verifica dei dati e sostituzione dei build;
 - lo script `bin/kie-persistence.py`, con driver e schema jBPM, che crea le strutture
@@ -14,7 +14,7 @@ Questa procedura aggiorna un server Rocky già installato con un unico ZIP,
 Lo script è `bin/update-with-schema.py` e fa tutto in un'unica esecuzione, in
 quest'ordine:
 
-1. Ferma i servizi applicativi: i nove servizi e le due UI. PostgreSQL, MongoDB,
+1. Ferma i servizi applicativi presenti nell'istanza. PostgreSQL, MongoDB,
    KIE e Business Central restano attivi.
 2. Crea il backup dei dati in `/opt/sinergia-NOME/backups/aggiornamento-DATA-ID/`:
    - PostgreSQL: utenti e ruoli, più un dump per ogni database;
@@ -47,10 +47,15 @@ presente sul server.
 | Correzione | Effetto | Rischio sui dati |
 | --- | --- | --- |
 | `20261010-expand-entity-date-pattern` | `sinergia_entity.wid_cpt_ent_tab.dat_ptn` (formato data/ora delle proprietà delle entità) passa da 10 a 50 caratteri | Nessuno: allargare la colonna non cambia i valori salvati |
+| `20261107-add-entity-open-property` | Aggiunge `sinergia_entity.ana_ent_tab.nom_cpt_ape`, il campo scelto per Apri | Non riscrive le colonne o le righe già esistenti |
 
 Il controllo preliminare legge la lunghezza della colonna. Con 10 la correzione
 viene applicata, con 50 viene saltata. Con qualunque altro valore, o se la
 colonna manca, la procedura si rifiuta di proseguire.
+
+Per `nom_cpt_ape` il controllo verifica se la colonna esiste: se presente,
+la migrazione viene saltata; altrimenti viene aggiunta. Le migrazioni effettive
+sono elencate nel file `schema/migrations.json` incluso nello ZIP.
 
 Le collection MongoDB non richiedono correzioni.
 
@@ -66,8 +71,8 @@ interessato.
 
 ## 1. Preparare lo ZIP (su Replit)
 
-**Comando unico.** Ricompila `sinergia-utils`, i nove servizi (Java 11, engine con Java 24),
-il KJAR, Admin UI e Client UI, poi genera lo ZIP e il file `.sha256`:
+**Comando unico.** Ricompila `sinergia-utils`, gli undici servizi (Java 11, engine con Java 24),
+il KJAR e le tre UI, poi genera lo ZIP e il file `.sha256`:
 
 ```bash
 bash sinergia-infra/linux/build-update-all.sh            # output in linux/out/aggiornamento-rocky-DATA

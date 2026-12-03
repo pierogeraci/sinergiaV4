@@ -147,7 +147,7 @@ HTML generato: aggiornare il Markdown e rigenerare entrambi i formati prima di p
 <p>Questa procedura aggiorna un server Rocky già installato con un unico ZIP,
 <code>sinergia-rocky-aggiornamento.zip</code>. Lo ZIP contiene:</p>
 <ul>
-<li>i build dei dieci servizi (compreso <code>sinergia-client-doc</code>) e di Admin UI, Client UI e Client Documentale (<code>client-doc</code>);</li>
+<li>i build degli undici servizi (compresi <code>sinergia-client-doc</code> e <code>sinergia-client-api</code>) e di Admin UI, Client UI e Client Documentale (<code>client-doc</code>);</li>
 <li>la correzione dello schema PostgreSQL rispetto alla versione installata;</li>
 <li>lo script che esegue backup, correzione, verifica dei dati e sostituzione dei build;</li>
 <li>lo script <code>bin/kie-persistence.py</code>, con driver e schema jBPM, che crea le strutture
@@ -158,7 +158,7 @@ HTML generato: aggiornare il Markdown e rigenerare entrambi i formati prima di p
 <p>Lo script è <code>bin/update-with-schema.py</code> e fa tutto in un'unica esecuzione, in
 quest'ordine:</p>
 <ol>
-<li>Ferma i servizi applicativi: i nove servizi e le due UI. PostgreSQL, MongoDB,
+<li>Ferma i servizi applicativi presenti nell'istanza. PostgreSQL, MongoDB,
    KIE e Business Central restano attivi.</li>
 <li>Crea il backup dei dati in <code>/opt/sinergia-NOME/backups/aggiornamento-DATA-ID/</code>:
    - PostgreSQL: utenti e ruoli, più un dump per ogni database;
@@ -200,11 +200,19 @@ presente sul server.</p>
 <td><code>sinergia_entity.wid_cpt_ent_tab.dat_ptn</code> (formato data/ora delle proprietà delle entità) passa da 10 a 50 caratteri</td>
 <td>Nessuno: allargare la colonna non cambia i valori salvati</td>
 </tr>
+<tr>
+<td><code>20261107-add-entity-open-property</code></td>
+<td>Aggiunge <code>sinergia_entity.ana_ent_tab.nom_cpt_ape</code>, il campo scelto per Apri</td>
+<td>Non riscrive le colonne o le righe già esistenti</td>
+</tr>
 </tbody>
 </table></div>
 <p>Il controllo preliminare legge la lunghezza della colonna. Con 10 la correzione
 viene applicata, con 50 viene saltata. Con qualunque altro valore, o se la
 colonna manca, la procedura si rifiuta di proseguire.</p>
+<p>Per <code>nom_cpt_ape</code> il controllo verifica se la colonna esiste: se presente,
+la migrazione viene saltata; altrimenti viene aggiunta. Le migrazioni effettive
+sono elencate nel file <code>schema/migrations.json</code> incluso nello ZIP.</p>
 <p>Le collection MongoDB non richiedono correzioni.</p>
 <h2 id="servizi-client-originale-non-avviati">Servizi Client originale non avviati</h2>
 <p><code>sinergia-client</code> e <code>sinergia-client-ui</code> (unità <code>client-ui</code>) non vengono mai
@@ -215,8 +223,8 @@ e dopo il riavvio del server. Per riabilitarli creare
 <code>/etc/sinergia/NOME/ABILITA-&lt;servizio&gt;</code> e avviare l'unità. Il Documentale non è
 interessato.</p>
 <h2 id="1-preparare-lo-zip-su-replit">1. Preparare lo ZIP (su Replit)</h2>
-<p><strong>Comando unico.</strong> Ricompila <code>sinergia-utils</code>, i nove servizi (Java 11, engine con Java 24),
-il KJAR, Admin UI e Client UI, poi genera lo ZIP e il file <code>.sha256</code>:</p>
+<p><strong>Comando unico.</strong> Ricompila <code>sinergia-utils</code>, gli undici servizi (Java 11, engine con Java 24),
+il KJAR e le tre UI, poi genera lo ZIP e il file <code>.sha256</code>:</p>
 <pre><code class="language-bash">bash sinergia-infra/linux/build-update-all.sh            # output in linux/out/aggiornamento-rocky-DATA
 bash sinergia-infra/linux/build-update-all.sh /percorso/nuova-dir
 </code></pre>
