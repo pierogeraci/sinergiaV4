@@ -17,3 +17,12 @@ riordinare il payload cambierebbe anche la form «Dettagli» delle entità senza
 
 **How to apply:** non usare la posizione nell'array né un numero per property; seguire le
 rinomine come per il campo Apri; omissione nel PUT = conserva l'ordine.
+
+Nella proposta grafica l'utente ha chiesto di togliere l'anteprima della tabella
+e ha richiamato l'attenzione su tutte le altre funzioni e i campi della gestione entità.
+
+**Why:** il mockup parziale poteva sembrare una sostituzione della schermata completa.
+
+**How to apply:** aggiungere soltanto il riquadro di riordino, senza anteprima;
+preservare tutti i campi, le sezioni e le azioni esistenti. Un estratto del mockup
+va indicato esplicitamente come tale, non come schermata completa.

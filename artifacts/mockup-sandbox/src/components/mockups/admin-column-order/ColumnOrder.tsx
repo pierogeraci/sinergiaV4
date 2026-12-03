@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import './_group.css';
 
 type Kind = 'prop' | 'ref' | 'audit';
@@ -39,8 +39,6 @@ export function ColumnOrder() {
   const [cols, setCols] = useState<Col[]>(INITIAL);
   const [drag, setDrag] = useState<number | null>(null);
   const [over, setOver] = useState<number | null>(null);
-  const [flash, setFlash] = useState<string | null>(null);
-  const timer = useRef<number>();
   const initialIndex = useMemo(() => new Map(INITIAL.map((c, i) => [c.name, i])), []);
   const dirty = cols.some((c, i) => initialIndex.get(c.name) !== i);
 
@@ -50,12 +48,7 @@ export function ColumnOrder() {
     const [item] = next.splice(from, 1);
     next.splice(to, 0, item);
     setCols(next);
-    setFlash(item.name);
-    window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => setFlash(null), 700);
   };
-
-  const preview = [OPEN_COLUMN, ...cols];
 
   return (
     <div className="co-page">
@@ -78,6 +71,7 @@ export function ColumnOrder() {
         </div>
 
         <section className="co-card">
+          <p className="co-scope-note">Estratto della scheda entità: tutti gli altri campi, le sezioni e le azioni esistenti restano invariati.</p>
           {/* Parte esistente del form, invariata: solo come contesto */}
           <div className="co-context" aria-hidden="true">
             <div className="co-toggles">
@@ -150,32 +144,7 @@ export function ColumnOrder() {
                 </div>
               </div>
 
-              <div className="co-preview">
-                <div className="co-list-title"><span>Anteprima della lista nel Client</span><span>prime 2 righe di esempio</span></div>
-                <div className="co-preview-frame">
-                  <div className="co-preview-bar"><I n="list" />Progetto · 2 risultati</div>
-                  <div className="co-table-scroll">
-                    <table className="co-table">
-                      <thead>
-                        <tr>
-                          {preview.map((c, i) => (
-                            <th key={c.name} className={`${i === 0 ? 'sticky ' : ''}${flash === c.name ? 'flash' : ''}`}>{c.label}</th>
-                          ))}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {[0, 1].map(r => (
-                          <tr key={r}>
-                            {preview.map((c, i) => (
-                              <td key={c.name} className={i === 0 ? 'sticky link' : ''}>{c.sample[r]}</td>
-                            ))}
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-
+              <div className="co-help">
                 <div className="co-rules">
                   <div className="co-rule"><I n="push_pin" /><span>Il campo per Apri resta sempre primo. Se attiva, la colonna Cartelle lo segue subito.</span></div>
                   <div className="co-rule"><I n="playlist_add" /><span>Le colonne attivate in seguito si aggiungono in fondo, senza alterare l'ordine scelto.</span></div>

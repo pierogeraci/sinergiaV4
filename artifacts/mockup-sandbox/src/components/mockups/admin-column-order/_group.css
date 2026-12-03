@@ -68,8 +68,10 @@
 .co-btn-text:hover { background: #f0f4f6; }
 .co-btn-text:disabled { opacity: .45; cursor: default; }
 
-.co-grid { display: grid; grid-template-columns: 430px 1fr; }
-.co-list-wrap { border-right: 1px solid var(--line); padding: 12px 12px 14px 14px; }
+.co-grid { display: block; }
+.co-list-wrap { padding: 12px 18px 14px; }
+.co-scope-note { margin: 0 0 14px; padding: 10px 12px; background: #edf4f7; color: var(--brand); border-radius: 6px; font-size: 13px; line-height: 1.5; }
+.co-help { padding: 0 18px 16px; }
 .co-list-title { display: flex; justify-content: space-between; align-items: baseline; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 4px 8px; }
 .co-list { list-style: none; margin: 0; padding: 0; max-height: 470px; overflow-y: auto; padding-right: 4px; }
 .co-row { display: flex; align-items: center; gap: 8px; background: #fff; border: 1px solid var(--line); border-radius: 7px; padding: 6px 6px 6px 4px; margin-bottom: 5px; transition: background .12s, border-color .12s, transform .12s; }
@@ -112,7 +114,7 @@
 .co-table th.sticky, .co-table td.sticky { position: sticky; left: 0; background: inherit; z-index: 1; box-shadow: 1px 0 0 var(--line); }
 .co-table tr td.sticky { background: #fff; }
 
-.co-rules { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+.co-rules { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 0; }
 .co-rule { display: flex; gap: 8px; font-size: 12px; color: #4b5d67; line-height: 1.45; background: #f7f9fa; border-radius: 7px; padding: 9px 10px; }
 .co-rule .mi { font-size: 17px; color: var(--accent); }
 
@@ -125,3 +127,13 @@
 .co-btn.primary { background: var(--brand); color: #fff; }
 
 .co-footer { background: var(--brand); color: #fff; text-align: center; font-size: 11px; padding: 9px 0; line-height: 1.6; }
+
+@media (max-width: 760px) {
+  .co-body { padding: 16px; }
+  .co-head, .co-new-head { flex-wrap: wrap; }
+  .co-audit { min-width: 0; width: 100%; margin-top: 12px; }
+  .co-head-actions { margin-left: 0; flex-wrap: wrap; }
+  .co-toggles, .co-rules { grid-template-columns: 1fr; }
+  .co-card { padding: 14px; }
+  .co-chip.prop, .co-chip.ref, .co-chip.audit { display: none; }
+}
