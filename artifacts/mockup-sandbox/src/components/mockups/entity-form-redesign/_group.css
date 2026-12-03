@@ -1,0 +1,10 @@
+@import url('https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;600;700&family=Material+Icons&display=swap');
+
+/* Brand anchors from the actual Admin theme. Styles for the proposal stay scoped. */
+.ef-page {
+  --ef-brand: #23445c;
+  --ef-deep: #19364b;
+  --ef-accent: #2f7d95;
+  --ef-bg: #f5f7fa;
+  font-family: Roboto, Arial, sans-serif;
+}
