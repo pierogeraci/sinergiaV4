@@ -26,6 +26,7 @@ export interface IEntity extends baseSinergiaDocument{
   defaultWorkflowId: string;
   defaultLayoutId: string; // layout associato (vuoto = primo layout disponibile)
   openPropertyName?: string | null; // nome tecnico del campo Apri, scelta unica per entità
+  tableColumnOrder?: string[] | null; // ordine delle colonne nelle liste Client: null conserva, [] ordine naturale
   defaultLayoutDisplayName?: string;
   properties: IProperty[];
   structuredProperties: IStructuredProperty[];

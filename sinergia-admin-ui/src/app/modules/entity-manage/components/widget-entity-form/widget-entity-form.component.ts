@@ -33,6 +33,14 @@ import {
   serializeFoldersColumnConfig
 } from '../../models/entity-folders-column-config';
 import {IRule} from '../../../client/models/interface';
+import {CdkDragDrop} from '@angular/cdk/drag-drop';
+import {
+  applyTableColumnOrder,
+  ITableOrderColumn,
+  moveTableColumn,
+  naturalTableOrderColumns,
+  serializeTableColumnOrder
+} from '../../models/entity-table-column-order';
 
 // settings
 import {CREATION_RULE, TITLE_RULE, VALIDATION_RULE} from '../../../client/models/settings';
@@ -76,6 +84,17 @@ export class WidgetEntityFormComponent implements OnInit, OnDestroy {
   creationRule = CREATION_RULE;
   draftDeliveryStatus = DRAFT_ENTITY_STATUS
   publishDeliveryStatus = PUBLISH_ENTITY_STATUS
+
+  // Ordine delle colonne nelle liste del Client: nomi nell'ordine corrente del riquadro.
+  private columnOrderNames: string[] = [];
+  // true solo dopo un'azione dell'utente: altrimenti il salvataggio conserva l'ordine persistito.
+  columnOrderChanged = false;
+  // Colonne riordinabili nell'ordine corrente (audit comprese anche se il flag è spento).
+  orderColumns: ITableOrderColumn[] = [];
+  // Colonne mostrate nel riquadro (senza audit se il flag è spento).
+  visibleOrderColumns: ITableOrderColumn[] = [];
+  private naturalOrderColumns: ITableOrderColumn[] = [];
+  private formChangesSubscription?: Subscription;
 
   /**
    * Constructor Entity form
@@ -184,6 +203,10 @@ export class WidgetEntityFormComponent implements OnInit, OnDestroy {
       creatable: [false]
     });
 
+    // L'elenco del riordino dipende dai campi, dal campo per Apri e dal flag audit.
+    this.formChangesSubscription = this.entityForm.valueChanges
+      .subscribe(() => this.refreshOrderColumns());
+
     this._route.paramMap.subscribe(params => {
       this.idEntity = params.get('id');
 
@@ -198,8 +221,79 @@ export class WidgetEntityFormComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.syncStatusSubscription?.unsubscribe();
+    this.formChangesSubscription?.unsubscribe();
   }
   // Lifecycle hooks - Angular  (end)
+
+  /** Etichetta del campo per Apri, sempre prima colonna. */
+  get openColumnLabel(): string | null {
+    const name = this.entityForm?.get('openPropertyName')?.value;
+    if (!name) return null;
+    const property = (this.entityForm.get('properties')?.value as IProperty[] ?? [])
+      .find(p => !p.structuredId && p.propertyName === name);
+    return this.columnLabel(property ?? {labelIT: name, labelEN: name} as any) || name;
+  }
+
+  get foldersColumnShown(): boolean {
+    return this.entityForm?.get('foldersColumnConfig')?.value?.visible === true;
+  }
+
+  /** Posizione mostrata della prima colonna riordinabile (dopo Apri ed eventualmente Cartelle). */
+  get firstOrderPosition(): number {
+    return (this.openColumnLabel ? 1 : 0) + (this.foldersColumnShown ? 1 : 0) + 1;
+  }
+
+  /** L'ordine corrente differisce da quello naturale: il ripristino ha effetto. */
+  get columnOrderCustomized(): boolean {
+    return this.orderColumns.some((c, i) => this.naturalOrderColumns[i]?.name !== c.name);
+  }
+
+  get columnOrderDisabled(): boolean {
+    return !!this.entityObj?.systemEntity || this.isLoading;
+  }
+
+  columnLabel(column: {labelIT?: string, labelEN?: string, name?: string}): string {
+    return (this.language === 'en' ? column.labelEN : column.labelIT) || column.labelIT || column.name || '';
+  }
+
+  dropOrderColumn(event: CdkDragDrop<ITableOrderColumn[]>): void {
+    this.moveOrderColumn(event.previousIndex, event.currentIndex);
+  }
+
+  moveOrderColumn(from: number, to: number): void {
+    if (this.columnOrderDisabled) return;
+    const next = moveTableColumn(this.orderColumns, this.visibleOrderColumns, from, to);
+    if (next === this.orderColumns) return;
+    this.columnOrderNames = next.map(c => c.name);
+    this.columnOrderChanged = true;
+    this.refreshOrderColumns();
+  }
+
+  /** Alt + freccia su/giù sposta la colonna con la tastiera. */
+  onOrderColumnKeydown(event: KeyboardEvent, index: number): void {
+    if (!event.altKey || (event.key !== 'ArrowUp' && event.key !== 'ArrowDown')) return;
+    event.preventDefault();
+    const target = index + (event.key === 'ArrowUp' ? -1 : 1);
+    this.moveOrderColumn(index, target);
+    const rows = (event.target as HTMLElement)?.parentElement?.children;
+    setTimeout(() => (rows?.[target] as HTMLElement | undefined)?.focus());
+  }
+
+  resetColumnOrder(): void {
+    if (this.columnOrderDisabled) return;
+    this.columnOrderNames = [];
+    this.columnOrderChanged = true;
+    this.refreshOrderColumns();
+  }
+
+  private refreshOrderColumns(): void {
+    const properties = this.entityForm?.get('properties')?.value as IProperty[] | null;
+    const openName = this.entityForm?.get('openPropertyName')?.value || null;
+    this.naturalOrderColumns = naturalTableOrderColumns(properties, openName);
+    this.orderColumns = applyTableColumnOrder(this.naturalOrderColumns, this.columnOrderNames);
+    const showAudit = this.entityForm?.get('showAuditColumns')?.value === true;
+    this.visibleOrderColumns = this.orderColumns.filter(c => showAudit || !c.audit);
+  }
 
   /**
    * Init entity
@@ -336,6 +430,8 @@ export class WidgetEntityFormComponent implements OnInit, OnDestroy {
       // Se l'entità ha campi utilizzabili la scelta è obbligatoria e viene dalla form;
       // altrimenti si preserva il valore persistito.
       openPropertyName: this.entityForm.get('openPropertyName').value || (this.entityObj?.openPropertyName ?? null),
+      // null = nessuna modifica (il server conserva l'ordine), [] = ordine naturale.
+      tableColumnOrder: serializeTableColumnOrder(this.orderColumns, this.naturalOrderColumns, this.columnOrderChanged),
       templateHtml: this.entityForm.get('templateHtml').value,
       properties: this.entityForm.get('properties').value,
       structuredProperties: this.entityForm.get('structuredProperties').value,
@@ -500,6 +596,9 @@ export class WidgetEntityFormComponent implements OnInit, OnDestroy {
     );
     this.entityForm.get('systemEntity').setValue(this.entityObj.systemEntity);
     this.entityForm.get('creatable').setValue(this.entityObj.creatable === true);
+    this.columnOrderNames = [...(this.entityObj.tableColumnOrder ?? [])];
+    this.columnOrderChanged = false;
+    this.refreshOrderColumns();
 
     // disabled form if systemEntity
     if (this.entityObj.systemEntity) {

@@ -302,6 +302,78 @@
           <small class="text-danger" role="alert">{{ 'form.entity.label.openPropertyToConfigure' | translate }}</small>
         </div>
       </div>
+      <!--  Ordine delle colonne nelle liste del Client  -->
+      <section class="column-order mt-4" *ngIf="!!idEntity" aria-labelledby="columnOrderTitle">
+        <div class="column-order__head">
+          <h3 id="columnOrderTitle">{{ 'form.entity.label.columnOrder' | translate }}</h3>
+          <span>{{ 'form.entity.label.columnOrderScope' | translate }}</span>
+        </div>
+        <p class="column-order__intro">{{ 'form.entity.label.columnOrderHint' | translate }}</p>
+        <div class="column-order__toolbar">
+          <strong>{{ 'form.entity.label.columnOrderCount' | translate: {count: visibleOrderColumns.length} }}</strong>
+          <button mat-button type="button" class="column-order__reset"
+                  [disabled]="columnOrderDisabled || !columnOrderCustomized" (click)="resetColumnOrder()">
+            {{ 'form.entity.label.columnOrderReset' | translate }}
+          </button>
+        </div>
+        <ol class="column-order__list column-order__list--fixed" *ngIf="openColumnLabel || foldersColumnShown">
+          <li class="column-order__row column-order__row--fixed" *ngIf="openColumnLabel">
+            <span class="column-order__grip" aria-hidden="true"><mat-icon>lock</mat-icon></span>
+            <span class="column-order__pos">1</span>
+            <span class="column-order__name"><b>{{ openColumnLabel }}</b><code>{{ entityForm.get('openPropertyName')?.value }}</code></span>
+            <span class="column-order__kind column-order__kind--fixed">{{ 'form.entity.label.columnOrderOpenFixed' | translate }}</span>
+          </li>
+          <li class="column-order__row column-order__row--fixed" *ngIf="foldersColumnShown">
+            <span class="column-order__grip" aria-hidden="true"><mat-icon>lock</mat-icon></span>
+            <span class="column-order__pos">{{ openColumnLabel ? 2 : 1 }}</span>
+            <span class="column-order__name"><b>{{ 'form.entity.label.columnOrderFolders' | translate }}</b><code>folders</code></span>
+            <span class="column-order__kind column-order__kind--fixed">{{ 'form.entity.label.columnOrderFoldersFixed' | translate }}</span>
+          </li>
+        </ol>
+        @if (visibleOrderColumns.length > 0) {
+          <ol class="column-order__list" cdkDropList [cdkDropListData]="visibleOrderColumns"
+              [cdkDropListDisabled]="columnOrderDisabled" (cdkDropListDropped)="dropOrderColumn($event)"
+              [attr.aria-label]="'form.entity.label.columnOrder' | translate">
+            @for (column of visibleOrderColumns; track column.name; let i = $index; let last = $last) {
+              <li class="column-order__row" cdkDrag cdkDragLockAxis="y" tabindex="0"
+                  (keydown)="onOrderColumnKeydown($event, i)"
+                  [attr.aria-label]="('form.entity.label.columnOrderRowAria' | translate: {label: columnLabel(column), name: column.name})">
+                <span class="column-order__grip" cdkDragHandle aria-hidden="true"><mat-icon>drag_indicator</mat-icon></span>
+                <span class="column-order__pos">{{ firstOrderPosition + i }}</span>
+                <span class="column-order__name"><b>{{ columnLabel(column) }}</b><code>{{ column.name }}</code></span>
+                <span class="column-order__kind" [class.column-order__kind--audit]="column.audit">
+                  {{ (column.audit ? 'form.entity.label.columnOrderKindAudit'
+                      : column.reference ? 'form.entity.label.columnOrderKindReference'
+                      : 'form.entity.label.columnOrderKindProperty') | translate }}
+                </span>
+                <span class="column-order__moves">
+                  <button mat-icon-button type="button" [disabled]="columnOrderDisabled || i === 0"
+                          (click)="moveOrderColumn(i, i - 1)"
+                          [attr.aria-label]="'form.entity.label.columnOrderMoveUp' | translate: {label: columnLabel(column)}">
+                    <mat-icon>arrow_upward</mat-icon>
+                  </button>
+                  <button mat-icon-button type="button" [disabled]="columnOrderDisabled || last"
+                          (click)="moveOrderColumn(i, i + 1)"
+                          [attr.aria-label]="'form.entity.label.columnOrderMoveDown' | translate: {label: columnLabel(column)}">
+                    <mat-icon>arrow_downward</mat-icon>
+                  </button>
+                  <button mat-icon-button type="button" [disabled]="columnOrderDisabled || i === 0"
+                          (click)="moveOrderColumn(i, 0)"
+                          [attr.aria-label]="'form.entity.label.columnOrderMoveTop' | translate: {label: columnLabel(column)}">
+                    <mat-icon>vertical_align_top</mat-icon>
+                  </button>
+                </span>
+              </li>
+            }
+          </ol>
+        } @else {
+          <p class="column-order__empty">{{ 'form.entity.label.columnOrderEmpty' | translate }}</p>
+        }
+        <div class="column-order__foot">
+          <span>{{ 'form.entity.label.columnOrderFoot' | translate }}</span>
+          <span *ngIf="columnOrderChanged" class="column-order__changed">{{ 'form.entity.label.columnOrderChanged' | translate }}</span>
+        </div>
+      </section>
       <!--  Layout   -->
       <div class="row gx-5 mt-3" *ngIf="!!idEntity">
         <div class="col-lg-12 col-md-12 col-sm-12 d-flex align-items-center">

@@ -58,3 +58,10 @@ tutti hanno un ordine numerico) sia in `buildEntityTableConfig` sia nelle colonn
 `lookup-extended`. Il ramo lookup «copy» (entityComponentRelated) non è toccato. Spec nuova scritta ma non eseguita.
 
 **Why:** configurazioni senza ordine numerico devono restare nell'ordine del server.
+
+Admin (passo 5): riquadro nella form entità; elenco = campi colonna reali + audit (proprietà di
+sistema del GET), esclusi Apri/Cartelle/figli. PUT invia null se non toccato, [] se torna naturale,
+altrimenti la lista completa (audit comprese anche se nascoste). Collaudo con PUT intercettato e
+abortito (Playwright locale su :4200, login «Accedi»): nessuna nuova versione creata.
+
+**Why:** null deve conservare l'ordine salvato quando si modificano altri campi.
