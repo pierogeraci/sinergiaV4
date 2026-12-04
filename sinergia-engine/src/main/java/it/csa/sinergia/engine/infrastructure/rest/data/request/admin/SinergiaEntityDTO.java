@@ -52,6 +52,11 @@ public class SinergiaEntityDTO {
     private String defaultLayoutId;
     /** Nome tecnico del campo Apri. In update null/omesso conserva; "" rimuove la scelta. */
     private String openPropertyName;
+    /**
+     * Ordine delle colonne delle liste per nome tecnico. In update null/omesso conserva l'ordine
+     * salvato, una lista vuota torna all'ordine naturale. Normalizzato dal server.
+     */
+    private java.util.List<String> tableColumnOrder;
     private String defaultLayoutDisplayName;
     private String defaultWorkflowId;
     private String defaultWorkflowDisplayName;

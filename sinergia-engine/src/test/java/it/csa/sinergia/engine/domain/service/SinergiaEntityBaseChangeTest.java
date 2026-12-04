@@ -239,7 +239,7 @@ class SinergiaEntityBaseChangeTest {
         assertEquals("subject", service.create(derivedRequest(base, "subject"), "tenant", "admin")
                 .getOpenPropertyName());
         SinergiaEntity none = derivedRequest(base, "");
-        none.setEntityName("derived-without-choice");
+        none.setEntityName("derived_without_choice");
         assertNull(service.create(none, "tenant", "admin").getOpenPropertyName());
     }
 
@@ -285,6 +285,74 @@ class SinergiaEntityBaseChangeTest {
         request = service.update(request, "tenant", "admin");
         assertNull(request.getParentId());
         assertEquals("code", request.getOpenPropertyName());
+    }
+
+    @Test
+    void creationNormalizesTheColumnOrderOnThePersistedFields() {
+        SinergiaEntity request = entity("ordered", column("code"), column("subject"), field("note"));
+        request.setOpenPropertyName("code");
+        request.setTableColumnOrder(new ArrayList<>(Arrays.asList("subject", "missing", "note", "code",
+                "folders", "subject", null, "modificationUser")));
+        SinergiaEntity created = service.create(request, "tenant", "admin");
+        assertEquals(List.of("subject", "modificationUser"), created.getTableColumnOrder());
+        assertEquals(List.of("subject", "modificationUser"), documents.get(created.getId()).getTableColumnOrder());
+    }
+
+    @Test
+    void creationWithBaseCopiesTheBaseOrderThenKeepsItLocal() {
+        SinergiaEntity base = entity("base", column("code"), column("subject"), column("date"));
+        base.setTableColumnOrder(new ArrayList<>(List.of("date", "code")));
+        store(base);
+        SinergiaEntity created = service.create(derivedRequest(base, null), "tenant", "admin");
+        assertEquals(List.of("date", "code"), created.getTableColumnOrder());
+
+        SinergiaEntity explicit = derivedRequest(base, null);
+        explicit.setEntityName("derived_explicit");
+        explicit.setTableColumnOrder(new ArrayList<>(List.of("subject")));
+        assertEquals(List.of("subject"), service.create(explicit, "tenant", "admin").getTableColumnOrder());
+
+        SinergiaEntity natural = derivedRequest(base, null);
+        natural.setEntityName("derived_natural");
+        natural.setTableColumnOrder(new ArrayList<>());
+        assertNull(service.create(natural, "tenant", "admin").getTableColumnOrder());
+    }
+
+    @Test
+    void updateWithoutOrderPreservesItAndAnEmptyListResetsIt() {
+        SinergiaEntity entity = entity("PA", column("code"), column("subject"));
+        entity.setTableColumnOrder(new ArrayList<>(List.of("subject", "code")));
+        store(entity);
+        entity.setTableColumnOrder(null); // chiamante che non conosce il campo
+        SinergiaEntity updated = service.update(entity, "tenant", "admin");
+        assertEquals(List.of("subject", "code"), updated.getTableColumnOrder());
+
+        updated.setTableColumnOrder(new ArrayList<>());
+        assertNull(service.update(updated, "tenant", "admin").getTableColumnOrder());
+    }
+
+    @Test
+    void updateDropsTheOpenFieldAndColumnsThatAreNoLongerListColumns() {
+        SinergiaEntity entity = entity("PA", column("code"), column("subject"), column("date"));
+        entity.setTableColumnOrder(new ArrayList<>(List.of("date", "subject", "code")));
+        store(entity);
+        entity.setOpenPropertyName("code");
+        entity.getProperties().stream().filter(p -> p.getPropertyName().equals("subject"))
+                .forEach(p -> p.setTableColumn(false));
+        entity.setTableColumnOrder(null);
+        assertEquals(List.of("date"), service.update(entity, "tenant", "admin").getTableColumnOrder());
+    }
+
+    @Test
+    void baseChangeKeepsTheLocalOrder() {
+        SinergiaEntity base = entity("base", column("code"));
+        base.setTableColumnOrder(new ArrayList<>(List.of("code")));
+        store(base);
+        SinergiaEntity local = entity("PA", column("a"), column("b"));
+        local.setTableColumnOrder(new ArrayList<>(List.of("b", "a")));
+        store(local);
+        local.setParentId(base.getId());
+        local.setTableColumnOrder(null);
+        assertEquals(List.of("b", "a"), service.update(local, "tenant", "admin").getTableColumnOrder());
     }
 
     @Test

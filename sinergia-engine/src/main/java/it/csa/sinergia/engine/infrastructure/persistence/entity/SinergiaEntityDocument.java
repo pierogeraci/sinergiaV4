@@ -39,6 +39,8 @@ public class SinergiaEntityDocument extends BaseSinergiaDocument {
     private ObjectId defaultLayoutId;
     /** Scelta unica per entità, assente nelle definizioni precedenti. */
     private String openPropertyName;
+    /** Ordine esplicito delle colonne delle liste; assente nelle definizioni precedenti. */
+    private java.util.List<String> tableColumnOrder;
     private ObjectId defaultWorkflowId;
     private ArrayList<SinergiaPropertyDocument> properties;
     private ArrayList<SinergiaStructuredPropertyDocument> structuredProperties;

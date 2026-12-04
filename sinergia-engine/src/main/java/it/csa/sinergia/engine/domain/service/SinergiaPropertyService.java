@@ -8,6 +8,7 @@ import it.csa.sinergia.engine.domain.exception.BusinessRuleViolationException;
 import it.csa.sinergia.engine.domain.exception.ResourceNotFoundBusinessException;
 import it.csa.sinergia.engine.domain.model.*;
 import it.csa.sinergia.engine.domain.utils.EntityOpenProperty;
+import it.csa.sinergia.engine.domain.utils.EntityTableColumnOrder;
 import lombok.extern.slf4j.Slf4j;
 import org.bson.types.ObjectId;
 
@@ -166,6 +167,11 @@ public class SinergiaPropertyService implements SinergiaPropertyUseCase {
             if (openChoiceOwners.contains(childId)) {
                 // Una rinomina porta con sé la scelta, nella stessa nuova versione dell'entità.
                 entity.setOpenPropertyName(zoonProperty.getPropertyName());
+            }
+            if (oldZoonProperty.getStructuredId() == null) {
+                // Anche la posizione scelta nell'ordine delle colonne segue la rinomina.
+                entity.setTableColumnOrder(EntityTableColumnOrder.rename(entity.getTableColumnOrder(),
+                        oldZoonProperty.getPropertyName(), zoonProperty.getPropertyName()));
             }
             updateEntityPermissions(entity, permissionMap, newComponent2Permission, oldComponent2Permission, tenantId, currentUser);
             removePermissionLinks(entity.getPermissions(), permissionMap, tenantId, currentUser);

@@ -57,6 +57,8 @@ public class SinergiaEntityDocumentMapper implements DomainObj2OutputObjMapper<S
         }
         document.setDefaultLayoutId(domain.getDefaultLayoutId());
         document.setOpenPropertyName(domain.getOpenPropertyName());
+        document.setTableColumnOrder(domain.getTableColumnOrder() == null ? null
+                : new ArrayList<>(domain.getTableColumnOrder()));
         document.setDefaultWorkflowId(domain.getDefaultWorkflowId());
         if (domain.getProperties() != null) {
             document.setProperties(new java.util.ArrayList<>(domain.getProperties().stream().map(zoonPropertyMapper::domainObj2OutputObject).toList()));
@@ -150,6 +152,8 @@ public class SinergiaEntityDocumentMapper implements DomainObj2OutputObjMapper<S
         sinergiaEntity.setJsScript(entity.getJsScript());
         sinergiaEntity.setDefaultLayoutId(entity.getDefaultLayoutId());
         sinergiaEntity.setOpenPropertyName(entity.getOpenPropertyName());
+        sinergiaEntity.setTableColumnOrder(entity.getTableColumnOrder() == null ? null
+                : new ArrayList<>(entity.getTableColumnOrder()));
         sinergiaEntity.setDefaultWorkflowId(entity.getDefaultWorkflowId());
         if (entity.getProperties() != null) {
             sinergiaEntity.setProperties(new java.util.ArrayList<>(entity.getProperties().stream().map(zoonPropertyMapper::outputObj2DomainObj).toList()));

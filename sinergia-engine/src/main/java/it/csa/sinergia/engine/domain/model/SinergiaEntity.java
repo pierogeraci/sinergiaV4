@@ -37,6 +37,13 @@ public class SinergiaEntity {
     /** Nome tecnico del campo scelto per Apri; null = scelta non configurata.
      * Negli aggiornamenti null conserva la scelta persistita, stringa vuota la rimuove. */
     private String openPropertyName;
+    /**
+     * Ordine scelto per le colonne delle liste (nomi tecnici), separato dall'ordine dei campi della form.
+     * Null = nessun ordine esplicito: le colonne seguono l'ordine naturale delle proprietà. Nelle
+     * richieste null conserva l'ordine persistito e una lista vuota lo rimuove. Il campo per Apri e
+     * la colonna Cartelle non ne fanno parte; le colonne non elencate seguono in coda.
+     */
+    private List<String> tableColumnOrder;
     private ObjectId defaultWorkflowId;
     private ArrayList<SinergiaProperty> properties;
     private ArrayList<SinergiaStructuredProperty> structuredProperties;

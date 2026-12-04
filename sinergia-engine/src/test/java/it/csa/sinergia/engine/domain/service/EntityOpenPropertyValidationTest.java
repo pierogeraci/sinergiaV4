@@ -341,6 +341,31 @@ class EntityOpenPropertyValidationTest {
         }
 
         @Test
+        void renamingAFieldCarriesItsPositionInTheColumnOrder() {
+            parent.setTableColumnOrder(new ArrayList<>(List.of("date", "subject", "code")));
+            when(hierarchy.findByEntityId(eq(entityId), anyString()))
+                    .thenReturn(new SinergiaEntityHierarchyList(new ObjectId(), entityId, new ArrayList<>()));
+            when(property2Structured.findByPropertyId(any(), anyString()))
+                    .thenReturn(new Property2Structured(new ObjectId(), subject.getId(), new ArrayList<>()));
+            when(component2Permission.findByComponentId(any(), anyString()))
+                    .thenReturn(new Component2Permission(new ObjectId(), subject.getId(), new ArrayList<>()));
+            when(component2Layout.findByComponentId(any(), anyString()))
+                    .thenReturn(new Component2Layout(new ObjectId(), subject.getId(), new ArrayList<>()));
+            List<List<String>> ordersAtUpdate = new ArrayList<>();
+            when(entities.update(any(), anyString(), anyString())).thenAnswer(invocation -> {
+                SinergiaEntity updated = invocation.getArgument(0);
+                ordersAtUpdate.add(updated.getTableColumnOrder());
+                return updated;
+            });
+            SinergiaProperty renamed = copy(subject);
+            renamed.setPropertyName("oggetto");
+
+            service.update(renamed, entityId, TENANT, USER);
+
+            assertThat(ordersAtUpdate).containsExactly(List.of("date", "oggetto", "code"));
+        }
+
+        @Test
         void unselectedFieldsCanStillBecomeIneligible() {
             parent.setOpenPropertyName("other");
             parent.getProperties().add(column("other"));

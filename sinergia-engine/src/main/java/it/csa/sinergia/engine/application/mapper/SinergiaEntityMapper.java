@@ -54,6 +54,8 @@ public class SinergiaEntityMapper implements InputObj2DomainObjMapper<SinergiaEn
         }
         sinergiaEntity.setDefaultLayoutId(stringToObjectId(inputRequest.getDefaultLayoutId()));
         sinergiaEntity.setOpenPropertyName(inputRequest.getOpenPropertyName());
+        sinergiaEntity.setTableColumnOrder(inputRequest.getTableColumnOrder() == null ? null
+                : new java.util.ArrayList<>(inputRequest.getTableColumnOrder()));
         sinergiaEntity.setDefaultWorkflowId(stringToObjectId(inputRequest.getDefaultWorkflowId()));
         if (inputRequest.getProperties() != null) {
             sinergiaEntity.setProperties(
@@ -189,6 +191,8 @@ public class SinergiaEntityMapper implements InputObj2DomainObjMapper<SinergiaEn
         dto.setJsScript(domainObject.getJsScript());
         dto.setDefaultLayoutId(objectIdToString(domainObject.getDefaultLayoutId()));
         dto.setOpenPropertyName(domainObject.getOpenPropertyName());
+        dto.setTableColumnOrder(domainObject.getTableColumnOrder() == null ? null
+                : new java.util.ArrayList<>(domainObject.getTableColumnOrder()));
         if (domainObject.getDefaultLayoutId() != null && domainObject.getLayouts() != null) {
             domainObject.getLayouts().stream()
                     .filter(layout -> layout != null && domainObject.getDefaultLayoutId().equals(layout.getId()))

@@ -13,6 +13,7 @@ import it.csa.sinergia.engine.domain.exception.TechnicalException;
 import it.csa.sinergia.engine.domain.model.*;
 import it.csa.sinergia.engine.domain.model.search.*;
 import it.csa.sinergia.engine.domain.utils.EntityOpenProperty;
+import it.csa.sinergia.engine.domain.utils.EntityTableColumnOrder;
 import it.csa.sinergia.engine.domain.utils.IncrementalEntityInheritance;
 import it.csa.sinergia.engine.infrastructure.mapper.SearchCriteriaMapper;
 import it.csa.sinergia.engine.infrastructure.mapper.SearchCriteriaPageableMapper;
@@ -118,6 +119,7 @@ public class SinergiaEntityService implements SinergiaEntityUseCase{
         validateEntityName(sinergiaEntity.getEntityName(), null);
         // null = non indicato (si eredita dal tipo base), "" = nessun campo per Apri.
         boolean openPropertyRequested = sinergiaEntity.getOpenPropertyName() != null;
+        boolean columnOrderRequested = sinergiaEntity.getTableColumnOrder() != null;
         normalizeOpenPropertyName(sinergiaEntity);
 
         checkEntityNameUniqueness(sinergiaEntity.getEntityName(), tenantId);
@@ -126,6 +128,10 @@ public class SinergiaEntityService implements SinergiaEntityUseCase{
             SinergiaEntity base = findById(sinergiaEntity.getParentId(), tenantId);
             if (!openPropertyRequested) {
                 inheritOpenProperty(sinergiaEntity, base);
+            }
+            if (!columnOrderRequested && base.getTableColumnOrder() != null) {
+                // Copiato alla creazione, poi ordine locale del derivato (non segue la base).
+                sinergiaEntity.setTableColumnOrder(new ArrayList<>(base.getTableColumnOrder()));
             }
             EntityOpenProperty.validate(sinergiaEntity.getOpenPropertyName(), base.getProperties(),
                     sinergiaEntity.getEntityName());
@@ -148,6 +154,7 @@ public class SinergiaEntityService implements SinergiaEntityUseCase{
         }
         // Dopo l'eventuale eredità dei layout: nessun riferimento persistito da conservare.
         validateDefaultLayout(sinergiaEntity, null);
+        normalizeTableColumnOrder(sinergiaEntity);
 
         // FIX (Piero Geraci): bindEntityRelations può fallire (es. riferimenti a workflow/property
         // inesistenti); eseguirlo PRIMA di initializeHierarchy evita di lasciare in Mongo un
@@ -198,6 +205,7 @@ public class SinergiaEntityService implements SinergiaEntityUseCase{
         validateDefaultLayout(sinergiaEntity, persistedEntity.getDefaultLayoutId());
         EntityOpenProperty.validate(sinergiaEntity.getOpenPropertyName(), sinergiaEntity.getProperties(),
                 sinergiaEntity.getEntityName());
+        normalizeTableColumnOrder(sinergiaEntity);
 
         SinergiaEntityDocument newDocument = prepareNewVersionDocument(sinergiaEntity, tenantId, currentUser);
         SinergiaEntityDocument oldDocument = mongoDbOutputPort.findById(sinergiaEntity.getId(), tenantId,
@@ -259,12 +267,16 @@ public class SinergiaEntityService implements SinergiaEntityUseCase{
         if (sinergiaEntity.getOpenPropertyName() == null) {
             sinergiaEntity.setOpenPropertyName(existingDocument.get().getOpenPropertyName());
         }
+        if (sinergiaEntity.getTableColumnOrder() == null) {
+            sinergiaEntity.setTableColumnOrder(existingDocument.get().getTableColumnOrder());
+        }
         normalizeOpenPropertyName(sinergiaEntity);
         List<SinergiaEntity> newAncestors = alignChangedBase(sinergiaEntity,
                 sinergiaEntityDocumentMapper.outputObj2DomainObj(existingDocument.get()), tenantId);
         validateDefaultLayout(sinergiaEntity, existingDocument.get().getDefaultLayoutId());
         EntityOpenProperty.validate(sinergiaEntity.getOpenPropertyName(), sinergiaEntity.getProperties(),
                 sinergiaEntity.getEntityName());
+        normalizeTableColumnOrder(sinergiaEntity);
 
         SinergiaEntityDocument document = sinergiaEntityDocumentMapper.domainObj2OutputObject(sinergiaEntity);
 
@@ -399,7 +411,8 @@ public class SinergiaEntityService implements SinergiaEntityUseCase{
                 && sinergiaEntity.getFoldersColumnConfig() != null
                 && sinergiaEntity.getFoldersColumnConfig().visible() != null
                 && sinergiaEntity.getFoldersColumnConfig().hidden() != null
-                && sinergiaEntity.getOpenPropertyName() != null)) {
+                && sinergiaEntity.getOpenPropertyName() != null
+                && sinergiaEntity.getTableColumnOrder() != null)) {
             return;
         }
         mongoDbOutputPort.findById(sinergiaEntity.getId(), tenantId, COLLECTION_NAME, SinergiaEntityDocument.class)
@@ -414,6 +427,9 @@ public class SinergiaEntityService implements SinergiaEntityUseCase{
                     }
                     if (sinergiaEntity.getOpenPropertyName() == null) {
                         sinergiaEntity.setOpenPropertyName(existing.getOpenPropertyName());
+                    }
+                    if (sinergiaEntity.getTableColumnOrder() == null) {
+                        sinergiaEntity.setTableColumnOrder(existing.getTableColumnOrder());
                     }
                 });
     }
@@ -434,6 +450,15 @@ public class SinergiaEntityService implements SinergiaEntityUseCase{
             log.warn("Campo per Apri '{}' del tipo base {} non valido: l'entità {} viene creata senza scelta.",
                     inherited, base.getEntityName(), entity.getEntityName());
         }
+    }
+
+    /**
+     * Normalizza l'ordine delle colonne sulle proprietà che saranno persistite e sul campo per
+     * Apri definitivo. Va chiamato dopo l'eventuale eredità o allineamento del tipo base.
+     */
+    private void normalizeTableColumnOrder(SinergiaEntity entity) {
+        entity.setTableColumnOrder(EntityTableColumnOrder.normalize(entity.getTableColumnOrder(),
+                entity.getProperties(), entity.getOpenPropertyName()));
     }
 
     private void normalizeOpenPropertyName(SinergiaEntity entity) {

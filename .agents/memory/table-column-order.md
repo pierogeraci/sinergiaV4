@@ -18,6 +18,16 @@ riordinare il payload cambierebbe anche la form «Dettagli» delle entità senza
 **How to apply:** non usare la posizione nell'array né un numero per property; seguire le
 rinomine come per il campo Apri; omissione nel PUT = conserva l'ordine.
 
+Contratto engine (passo 1, 05/12/2026): `tableColumnOrder` = lista di nomi; null in richiesta
+conserva, [] torna all'ordine naturale (salvato come null). Normalizzata, mai respinta: esclusi
+Apri, Cartelle, nomi ignoti/non colonna/figli di strutture. Audit ammessi anche con flag spento
+(posizione conservata). Non elencate = in coda all'applicazione. Copiata dal tipo base solo alla
+creazione; rinomina proprietà la segue.
+
+**Why:** un nome superato non deve bloccare il salvataggio; il toggle audit non deve perdere la posizione.
+
+**How to apply:** chi applica l'ordine (sync) mette le colonne non elencate in coda nell'ordine naturale.
+
 Decisioni dell'utente (04/12/2026): lookup = stesso ordine delle liste, saltando le colonne
 non attive in lookup (nessun ordinamento separato); con tipo base ogni entità ha il proprio
 ordine (colonne ereditate nuove in fondo); form entità ridisegnata con font DM Sans del mockup.
