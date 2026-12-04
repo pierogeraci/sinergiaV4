@@ -52,3 +52,9 @@ e ha richiamato l'attenzione su tutte le altre funzioni e i campi della gestione
 **How to apply:** aggiungere soltanto il riquadro di riordino, senza anteprima;
 preservare tutti i campi, le sezioni e le azioni esistenti. Un estratto del mockup
 va indicato esplicitamente come tale, non come schermata completa.
+
+Client (passo 4): l'ordine si applica ordinando per `entityComponentTableConfig.order` (stabile, solo se
+tutti hanno un ordine numerico) sia in `buildEntityTableConfig` sia nelle colonne lookup di
+`lookup-extended`. Il ramo lookup «copy» (entityComponentRelated) non è toccato. Spec nuova scritta ma non eseguita.
+
+**Why:** configurazioni senza ordine numerico devono restare nell'ordine del server.

@@ -17,6 +17,7 @@ import {
   IEntityComponent, IEntityData, ILookupAction, ILookupSearchEvent, IStructureElement, StructureElement
 } from '../../../../../../../../models';
 import {ADVANCED_SEARCH_LOOKUP, NAME_ENTITY_SEARCH_RESULT} from '../../../../../../../sinergia-client/config/config';
+import {sortByTableConfigOrder} from '../../../../../../../sinergia-client/components/sinergia-table-cell/sinergia-table-columns';
 import {ZW_COMMON_ACTIONS_ICON_BUTTON_COL_CONFIG} from '../../../../config/config';
 
 // ext lib
@@ -365,9 +366,9 @@ export class SinergiaLookupExtendedComponent extends SinergiaBaseFieldComponent 
    */
   setLookupMultipleReferenceTableConfiguration(entityConfig: IEntityData): void {
     this.lookup.tableConfig =
-      keyBy(entityConfig.entityComponentList
+      keyBy(sortByTableConfigOrder(entityConfig.entityComponentList
         .filter(elem => elem.entityComponentTableConfig !== null &&
-          elem.entityComponentTableConfig.lookupTableColumn === '1')
+          elem.entityComponentTableConfig.lookupTableColumn === '1'))
         .map(
           elem => {
             const prop = {

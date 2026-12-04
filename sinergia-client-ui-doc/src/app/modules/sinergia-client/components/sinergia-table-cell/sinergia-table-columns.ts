@@ -9,16 +9,32 @@ import {IComponentConfig, IEntityComponent, ITableConfig} from '../../../../mode
  */
 
 /**
+ * Ordine scelto in Admin: `entityComponentTableConfig.order` (colonne elencate prima, le altre
+ * nell'ordine naturale). L'ordinamento è stabile e si applica solo se ogni elemento ha un ordine
+ * numerico; altrimenti resta l'ordine restituito dal server (configurazioni senza ordine).
+ */
+export function sortByTableConfigOrder<T extends {entityComponentTableConfig?: any}>(items: T[]): T[] {
+  const orders = items.map(elem => Number(elem?.entityComponentTableConfig?.order));
+  if (orders.length < 2 || orders.some(order => !Number.isFinite(order))) {
+    return items;
+  }
+  return items
+    .map((elem, index) => ({elem, index, order: orders[index]}))
+    .sort((a, b) => a.order - b.order || a.index - b.index)
+    .map(entry => entry.elem);
+}
+
+/**
  * Configurazione di tabella per nome di proprietà: solo i campi con
- * `entityComponentTableConfig.entityTableColumn === '1'`, nell'ordine restituito dal server.
+ * `entityComponentTableConfig.entityTableColumn === '1'`, nell'ordine scelto in Admin (vedi sortByTableConfigOrder).
  *
  * Il tipo di cella è quello di `entityComponentTableConfig` (come mostrare il dato in tabella),
  * non quello del widget del modulo; fa eccezione il `datePattern` dei campi data, che si trova
  * solo in `entityComponentWidget`.
  */
 export function buildEntityTableConfig(entityComponentList: IEntityComponent[] | null | undefined): ITableConfig {
-  return keyBy((entityComponentList || [])
-    .filter(elem => !!elem?.entityComponentTableConfig && elem.entityComponentTableConfig.entityTableColumn === '1')
+  return keyBy(sortByTableConfigOrder((entityComponentList || [])
+    .filter(elem => !!elem?.entityComponentTableConfig && elem.entityComponentTableConfig.entityTableColumn === '1'))
     .map(elem => {
       const prop = {name: elem.name} as any;
       if (elem.type === 'datetime') {
