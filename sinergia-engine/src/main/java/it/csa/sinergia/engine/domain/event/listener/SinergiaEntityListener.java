@@ -87,6 +87,9 @@ public class SinergiaEntityListener implements SinergiaAsyncEventListener<Regist
                     SinergiaEntity openSource = entityUseCase == null
                             ? sinergiaEntity : entityUseCase.findById(sinergiaEntity.getId(), tenantId);
                     body.put("openPropertyName", openSource.getOpenPropertyName() == null ? "" : openSource.getOpenPropertyName());
+                    // Dal documento persistito (già normalizzato); lista vuota = ordine naturale.
+                    body.put("tableColumnOrder", openSource.getTableColumnOrder() == null
+                            ? new java.util.ArrayList<String>() : new java.util.ArrayList<>(openSource.getTableColumnOrder()));
                     // Invia anche le definizioni delle proprietà: servono a zoon-entity per
                     // costruire fieldset e componenti della form (le entità engine-native
                     // non esistono nel JCR, quindi mapEntity non può recuperarle da lì).
