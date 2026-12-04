@@ -61,12 +61,6 @@ if (!project.title) {
 return project;`,
 };
 const KIND_LABEL: Record<Kind, string> = { prop: 'Proprietà', ref: 'Riferimento', audit: 'Audit' };
-const SECTIONS = [
-  ['identity', 'Identità e lingue'], ['capabilities', 'Funzioni e visibilità'],
-  ['list-settings', 'Impostazioni elenco'], ['rules', 'Regole e workflow'],
-  ['script', 'Precaricamento'], ['audit', 'Audit e gestione'],
-] as const;
-
 function Toggle({ checked, onChange, title, detail }: { checked: boolean; onChange: (value: boolean) => void; title: string; detail?: string }) {
   return <button type="button" className="ef-toggle" role="switch" aria-checked={checked} onClick={() => onChange(!checked)}>
     <span><strong>{title}</strong>{detail && <small>{detail}</small>}</span><span className="ef-switch" aria-hidden="true" />
@@ -78,7 +72,6 @@ export function EntityForm() {
   const [columns, setColumns] = useState<Column[]>(ALL_COLUMNS);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [overIndex, setOverIndex] = useState<number | null>(null);
-  const [activeSection, setActiveSection] = useState('identity');
   const [toast, setToast] = useState('');
   const [feedback, setFeedback] = useState('');
   const [feedbackError, setFeedbackError] = useState(false);
@@ -126,17 +119,12 @@ export function EntityForm() {
   const selectParent = (parentId: string) => {
     set('parentId', parentId);
   };
-  const goToSection = (id: string) => {
-    setActiveSection(id);
-    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  };
   const save = () => {
     setAttemptedSave(true);
     setFeedbackError(false);
     if (invalid) {
       setFeedback('Controlla i campi evidenziati prima di salvare.');
       setFeedbackError(true);
-      document.getElementById(nameInvalid || requiredMissing ? 'identity' : 'list-settings')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       return;
     }
     setFeedback('Simulazione: nessun dato reale modificato.');
@@ -192,22 +180,7 @@ export function EntityForm() {
         {syncStatus === 'PROCESSED' && <button type="button" className="ef-text-button" onClick={() => { setSyncStatus('ERROR'); setSyncError('Errore dimostrativo: il Client non è temporaneamente raggiungibile.'); }}>Prova stato di errore</button>}
       </div>
 
-      <div className="ef-layout">
-        <aside className="ef-sidebar" aria-label="Navigazione sezioni">
-          <div className="ef-side-caption">In questa scheda</div>
-          <nav className="ef-nav">
-            {SECTIONS.map(([id, label], index) => <button key={id} className={activeSection === id ? 'active' : ''} onClick={() => goToSection(id)}>
-              <span className="ef-nav-index">{String(index + 1).padStart(2, '0')}</span>{label}
-            </button>)}
-          </nav>
-          <div className="ef-related">
-            <div className="ef-side-caption">Gestione correlata</div>
-            {['Proprietà', 'Proprietà strutturate', 'Contenuti', 'Layout', 'Permessi', 'Azioni', 'Job', 'Policy', 'Workflow'].map(label =>
-              <button type="button" key={label} onClick={() => notify(`${label}: apertura simulata. Nessuna navigazione o modifica reale.`)}>{label}<span>↗</span></button>)}
-          </div>
-        </aside>
-
-        <main className="ef-main">
+      <main className="ef-main">
           <section className="ef-card" id="identity">
             <div className="ef-card-head"><div className="ef-card-title"><span className="ef-section-no">01</span><div><h2>Identità e lingue</h2><p>Nome tecnico, tipo di base e denominazioni mostrate agli utenti.</p></div></div></div>
             <div className="ef-card-body">
@@ -347,8 +320,7 @@ export function EntityForm() {
           notify('Pubblicazione simulata: nessun dato reale modificato.');
         }}>PUBBLICA</button>}<button type="button" className="ef-btn primary" onClick={save}>SALVA</button></div>
           </div>
-        </main>
-      </div>
+      </main>
     </div>
     <footer className="ef-footer">Sinergi@ · Copyright CSA S.c.p.a. · Il funzionamento di Sinergi@ è reso possibile dal software Open Source.</footer>
     {toast && <div className="ef-toast" role="status">{toast}</div>}
