@@ -291,6 +291,7 @@ public class SyncServiceImpl implements SyncService {
                 lookupFiltersJson(property.get("filters"));
         }
         String openPropertyName = resolveOpenPropertyName(entity.getName(), objectDTO);
+        EngineTableColumnOrder tableColumnOrder = EngineTableColumnOrder.from(objectDTO);
         // FIX (Piero Geraci): la ricostruzione elimina e ricrea solo i fieldset generati dalle
         // proprietà ("Dettagli" o le sezioni del layout) e i componenti di tipo "property".
         // Il fieldset "Allegato" e i componenti Asset restano a syncEngineAssetComponents, che li
@@ -428,7 +429,8 @@ public class SyncServiceImpl implements SyncService {
                 boolean isLinkColumn = parent == null && openPropertyName != null && openPropertyName.equals(name);
                 String tableType = isLinkColumn ? ConstantsParameters.PROPERTY_TYPE_LINK : type;
                 tableConfig = new EntityComponentTableConfig();
-                tableConfig.setOrder(componentOrder);
+                // Ordine scelto in Admin: solo le colonne, il componente resta in ordine naturale.
+                tableConfig.setOrder(tableColumnOrder.tableOrder(name, parent == null, componentOrder));
                 tableConfig.setType(tableType);
                 tableConfig.setSortable(sortable ? Constants.IS_ACTIVE.getValue() : Constants.NOT_ACTIVE.getValue());
                 tableConfig.setEntityTableColumn(parent == null && tableColumn ? Constants.IS_ACTIVE.getValue() : Constants.NOT_ACTIVE.getValue());

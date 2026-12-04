@@ -28,6 +28,13 @@ creazione; rinomina proprietà la segue.
 
 **How to apply:** chi applica l'ordine (sync) mette le colonne non elencate in coda nell'ordine naturale.
 
+Servizio entità (passo 3): l'ordine scelto va solo nell'ordine della config di tabella (elencate 1..n,
+le altre ordine naturale + n); l'ordine del componente resta naturale. Nessuna colonna salvata: le
+config vengono ricreate a ogni sync. Il Client oggi ignora quel valore (segue l'ordine della lista
+componenti): finché non ordina per `order` della config tabella, nulla cambia a video.
+
+**Why:** l'ordine del componente governa anche filtri, form e dettaglio Cartelle.
+
 Decisioni dell'utente (04/12/2026): lookup = stesso ordine delle liste, saltando le colonne
 non attive in lookup (nessun ordinamento separato); con tipo base ogni entità ha il proprio
 ordine (colonne ereditate nuove in fondo); form entità ridisegnata con font DM Sans del mockup.
