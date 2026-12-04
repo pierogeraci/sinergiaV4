@@ -18,6 +18,15 @@ riordinare il payload cambierebbe anche la form «Dettagli» delle entità senza
 **How to apply:** non usare la posizione nell'array né un numero per property; seguire le
 rinomine come per il campo Apri; omissione nel PUT = conserva l'ordine.
 
+Decisioni dell'utente (04/12/2026): lookup = stesso ordine delle liste, saltando le colonne
+non attive in lookup (nessun ordinamento separato); con tipo base ogni entità ha il proprio
+ordine (colonne ereditate nuove in fondo); form entità ridisegnata con font DM Sans del mockup.
+L'utente indica lui quali passi del piano eseguire e quando.
+
+**Why:** l'utente ha scelto esplicitamente queste opzioni e vuole controllare l'esecuzione.
+
+**How to apply:** eseguire solo il passo indicato; non anticipare i successivi.
+
 Nella proposta grafica l'utente ha chiesto di togliere l'anteprima della tabella
 e ha richiamato l'attenzione su tutte le altre funzioni e i campi della gestione entità.
 
