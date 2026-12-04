@@ -65,3 +65,9 @@ altrimenti la lista completa (audit comprese anche se nascoste). Collaudo con PU
 abortito (Playwright locale su :4200, login «Accedi»): nessuna nuova versione creata.
 
 **Why:** null deve conservare l'ordine salvato quando si modificano altri campi.
+
+Admin (passo 6): la form entità è divisa in 5 schede numerate (Identità, Funzioni, Elenco, Regole, Script) con
+DM Sans, via classe `entity-form-redesign` solo nel componente; controlli Material e formControl invariati,
+barra azioni sticky. Il resto dell'Admin non cambia (gli stili globali `.entity-management-form-page` sono condivisi).
+
+**Why:** quella classe globale serve anche altre pagine; la ridefinizione resta confinata alla form entità.

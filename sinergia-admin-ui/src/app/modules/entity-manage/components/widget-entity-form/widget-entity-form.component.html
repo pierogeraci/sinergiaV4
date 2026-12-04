@@ -65,8 +65,17 @@
       </p>
     </div>
 
-    <form [formGroup]="entityForm" class="container-fluid">
+    <form [formGroup]="entityForm" class="container-fluid entity-form-redesign">
 
+    <section class="ef-card" aria-labelledby="ef-section-01">
+      <header class="ef-card__head">
+        <span class="ef-card__no" aria-hidden="true">01</span>
+        <div>
+          <h2 id="ef-section-01">{{ 'form.entity.section.identity' | translate }}</h2>
+          <p>{{ 'form.entity.section.identityHint' | translate }}</p>
+        </div>
+      </header>
+      <div class="ef-card__body">
       <!--  Nome -->
       <div class="row gx-5 mt-3">
         <div class="col-lg-6 col-md-6 col-sm-12 d-flex align-items-center">
@@ -200,6 +209,17 @@
         </div>
       </div>
 
+      </div>
+    </section>
+    <section class="ef-card" aria-labelledby="ef-section-02">
+      <header class="ef-card__head">
+        <span class="ef-card__no" aria-hidden="true">02</span>
+        <div>
+          <h2 id="ef-section-02">{{ 'form.entity.section.capabilities' | translate }}</h2>
+          <p>{{ 'form.entity.section.capabilitiesHint' | translate }}</p>
+        </div>
+      </header>
+      <div class="ef-card__body">
       <!--  searchable / creatable / sinergiaDoc -->
       <div class="row gx-5 mt-3">
         <div class="col-lg-4 col-md-6 col-sm-12 d-flex align-items-center">
@@ -262,6 +282,17 @@
           </mat-slide-toggle>
         </div>
       </div>
+      </div>
+    </section>
+    <section class="ef-card" aria-labelledby="ef-section-03">
+      <header class="ef-card__head">
+        <span class="ef-card__no" aria-hidden="true">03</span>
+        <div>
+          <h2 id="ef-section-03">{{ 'form.entity.section.list' | translate }}</h2>
+          <p>{{ 'form.entity.section.listHint' | translate }}</p>
+        </div>
+      </header>
+      <div class="ef-card__body">
       <!-- Colonna virtuale Cartelle nelle tabelle Client -->
       <div class="row gx-5 mt-3">
         <div class="col-12">
@@ -374,6 +405,17 @@
           <span *ngIf="columnOrderChanged" class="column-order__changed">{{ 'form.entity.label.columnOrderChanged' | translate }}</span>
         </div>
       </section>
+      </div>
+    </section>
+    <section class="ef-card" aria-labelledby="ef-section-04">
+      <header class="ef-card__head">
+        <span class="ef-card__no" aria-hidden="true">04</span>
+        <div>
+          <h2 id="ef-section-04">{{ 'form.entity.section.rules' | translate }}</h2>
+          <p>{{ 'form.entity.section.rulesHint' | translate }}</p>
+        </div>
+      </header>
+      <div class="ef-card__body">
       <!--  Layout   -->
       <div class="row gx-5 mt-3" *ngIf="!!idEntity">
         <div class="col-lg-12 col-md-12 col-sm-12 d-flex align-items-center">
@@ -471,6 +513,17 @@
         </div>
       </ng-container>
 
+      </div>
+    </section>
+    <section class="ef-card" aria-labelledby="ef-section-05">
+      <header class="ef-card__head">
+        <span class="ef-card__no" aria-hidden="true">05</span>
+        <div>
+          <h2 id="ef-section-05">{{ 'form.entity.section.script' | translate }}</h2>
+          <p>{{ 'form.entity.section.scriptHint' | translate }}</p>
+        </div>
+      </header>
+      <div class="ef-card__body">
       <!--      Change precaricamento -->
       <div class="row gx-5 mt-3">
         <div class="col-lg-12 col-md-12 col-sm-12 d-flex align-items-center">
@@ -487,9 +540,11 @@
         </div>
       </div>
 
+      </div>
+    </section>
       <!-- ACTION -->
-      <div class="d-flex justify-content-end mt-3">
-        <div class="col-md-12 mb-4">
+      <div class="d-flex justify-content-end mt-3 ef-actions">
+        <div class="col-md-12 mb-0">
           <div class="d-flex justify-content-end flex-wrap m-0 sm-m-0 m-lg-2" [ngClass]="{'float-end': !idEntity}">
             <button mat-stroked-button
                     class="zs-border-darkblue zs-text-uppercase zs-letter-spacing--05 mb-sm-2 me-2 ms-lg-5 ms-md-4 ms-0 mb-2"

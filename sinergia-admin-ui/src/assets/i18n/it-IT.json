@@ -73,6 +73,18 @@
         "retry": "Riprova sincronizzazione",
         "errorDetail": "Errore"
       },
+      "section": {
+        "identity": "Identità e lingue",
+        "identityHint": "Nome tecnico, tipo di base e denominazioni mostrate agli utenti.",
+        "capabilities": "Funzioni e visibilità",
+        "capabilitiesHint": "Capacità dell'entità e punti in cui è disponibile.",
+        "list": "Impostazioni elenco",
+        "listHint": "Colonna cartelle, campo che apre la scheda e ordine delle colonne.",
+        "rules": "Regole e workflow",
+        "rulesHint": "Layout, regole di validazione, creazione e titolo, workflow predefinito.",
+        "script": "Script di precaricamento",
+        "scriptHint": "JavaScript eseguito durante il precaricamento dell'entità."
+      },
       "label": {
         "entityName": "Nome",
         "parentId": "Tipo Base",
