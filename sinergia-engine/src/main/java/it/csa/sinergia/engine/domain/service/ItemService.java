@@ -14,6 +14,7 @@ import it.csa.sinergia.engine.domain.model.search.GroupedItemVisibilityCount;
 import it.csa.sinergia.engine.domain.model.search.ItemVisibilityCount;
 import it.csa.sinergia.engine.domain.model.search.LookupPage;
 import it.csa.sinergia.engine.domain.model.search.SearchSortOrder;
+import it.csa.sinergia.engine.domain.model.search.LookupFilterExpression;
 import it.csa.sinergia.engine.domain.model.search.SearchSortDirection;
 import it.csa.sinergia.engine.domain.utils.LookupPaging;
 import it.csa.sinergia.engine.domain.utils.StartNodePolicyResolver;
@@ -68,7 +69,12 @@ public class ItemService implements ItemUseCase {
         private final Set<ObjectId> assetMatchedItemIds = new HashSet<>();
         private final Map<String, List<SearchMatchFieldLabels.Field>> searchableFieldsByEntity = new HashMap<>();
         private String queryText;
+        /** Vincolo della ricerca per referenza, risolto una sola volta per richiesta. */
+        private ReferenceConstraint reference;
     }
+
+    /** Destinazione scelta, suoi antenati correnti e identificativi delle istanze visibili. */
+    private record ReferenceConstraint(String destination, Set<String> ancestors, List<String> targetIds) { }
 
     private final SinergiaEntityUseCase sinergiaEntityUseCase;
     private final MongoDbOutputPort<ItemDocument> mongoDbOutputPort;
@@ -137,6 +143,7 @@ public class ItemService implements ItemUseCase {
             searchType = SearchType.NORMAL;
         }
         filters.addAll(searchTypeFilters(searchType, currentUserInfo, tenantId));
+        matchContext.reference = resolveReferenceSearchFilter(filters, tenantId, currentUserInfo);
         searchResultsForEntityList(tenantId, entityList, searchResults, criteria, matchContext, rawPageInfo);
 
         List<ItemDTO> response = new ArrayList<>();
@@ -336,8 +343,10 @@ public class ItemService implements ItemUseCase {
         criteria.getFilters().addAll(scopeFilters);
         // Same translation as search(): totals and rows must apply the identical folder scope.
         applyFolderScopeFilter(criteria.getFilters(), tenantId, currentUserInfo);
+        SearchMatchContext countContext = new SearchMatchContext();
+        countContext.reference = resolveReferenceSearchFilter(criteria.getFilters(), tenantId, currentUserInfo);
         // Expand once per request, not once per 500 candidates. No provenance probes or DTOs.
-        forEachEntitySearch(tenantId, entityNames, criteria, new SearchMatchContext(),
+        forEachEntitySearch(tenantId, entityNames, criteria, countContext,
                 (entityName, expanded, assetFilters) -> counts.put(entityName,
                         countVisibleItems(expanded, entityName, tenantId, currentUserInfo)));
         return counts;
@@ -1363,6 +1372,73 @@ public class ItemService implements ItemUseCase {
     }
 
     /**
+     * Traduce (e rimuove) il filtro virtuale {@code sinergiaReferenceSearch}: seleziona una volta per
+     * richiesta le istanze visibili della destinazione che soddisfano i criteri. Il vincolo sulle
+     * pratiche è poi applicato per entità da {@link #referenceRestriction}. Fail-closed: più filtri,
+     * valori malformati, destinazione fuori catalogo o criteri non ammessi fanno fallire la ricerca.
+     */
+    private ReferenceConstraint resolveReferenceSearchFilter(List<SearchFilter> filters, String tenantId,
+                                                             Map<String, Object> currentUserInfo) {
+        if (filters == null) return null;
+        List<SearchFilter> found = filters.stream()
+                .filter(sf -> VIRTUAL_FIELD_REFERENCE_SEARCH.equals(sf.getFieldName())).toList();
+        if (found.isEmpty()) return null;
+        filters.removeIf(sf -> VIRTUAL_FIELD_REFERENCE_SEARCH.equals(sf.getFieldName()));
+        if (found.size() != 1 || !(found.get(0).getValue() instanceof Map<?, ?> value)
+                || !Set.of("entityName", "criteria").containsAll(value.keySet())
+                || !(value.get("entityName") instanceof String destination) || destination.isBlank())
+            throw new IllegalArgumentException("Invalid reference search filter");
+        List<SearchFilter> criteria = new ArrayList<>();
+        Object rawCriteria = value.get("criteria");
+        if (rawCriteria != null) {
+            if (!(rawCriteria instanceof List<?> list) || list.size() > ReferenceTargetCriteria.MAX_CRITERIA)
+                throw new IllegalArgumentException("Invalid reference search criteria");
+            for (Object raw : list) criteria.add(referenceCriterion(raw));
+        }
+        List<String> ids = findReferenceTargetIds(destination, criteria, tenantId, currentUserInfo).stream()
+                .map(ObjectId::toHexString).toList();
+        SinergiaEntity entity = sinergiaEntityUseCase.findByNameLastVersion(destination, tenantId);
+        Set<String> ancestors = ReferenceSearchCatalog.ancestorNames(entity,
+                id -> sinergiaEntityUseCase.findByIdNotDeleted(id, tenantId),
+                name -> sinergiaEntityUseCase.findByNameLastVersion(name, tenantId));
+        return new ReferenceConstraint(destination, ancestors, ids);
+    }
+
+    /** Un criterio sulla destinazione arrivato come JSON: solo le chiavi note, operatore esistente. */
+    private static SearchFilter referenceCriterion(Object raw) {
+        if (!(raw instanceof Map<?, ?> map)
+                || !Set.of("fieldName", "operationType", "logicalCondition", "value").containsAll(map.keySet())
+                || !(map.get("fieldName") instanceof String field) || !(map.get("operationType") instanceof String op))
+            throw new IllegalArgumentException("Invalid reference search criterion");
+        Object logical = map.get("logicalCondition");
+        if (logical != null && !(logical instanceof String)) throw new IllegalArgumentException("Invalid reference search criterion");
+        try {
+            return new SearchFilter(field, it.csa.sinergia.engine.domain.model.search.SearchOperationType.valueOf(op),
+                    logical == null ? null : it.csa.sinergia.engine.domain.model.search.SearchLogicalCondition.valueOf((String) logical),
+                    map.get("value"));
+        } catch (IllegalArgumentException ex) {
+            throw new IllegalArgumentException("Invalid reference search criterion");
+        }
+    }
+
+    /**
+     * Vincolo obbligatorio per una sorgente: almeno uno dei suoi campi che possono puntare alla
+     * destinazione contiene l'identità di un'istanza selezionata. Gruppo indipendente (non
+     * OR_GROUPED), quindi in AND con testo libero, cartelle e filtri del chiamante. Sorgente senza
+     * campi verso la destinazione o nessuna istanza selezionata = nessun risultato, mai "nessun filtro".
+     */
+    private LookupFilterExpression referenceRestriction(String entityName, ReferenceConstraint reference, String tenantId) {
+        SinergiaEntity source = sinergiaEntityUseCase.findByNameLastVersion(entityName, tenantId);
+        List<String> paths = source == null ? List.of() : ReferenceSearchCatalog.pathsTo(source,
+                reference.destination(), reference.ancestors(), id -> sinergiaEntityUseCase.findByIdNotDeleted(id, tenantId));
+        if (paths.isEmpty() || reference.targetIds().isEmpty())
+            return LookupFilterExpression.leaf(new SearchFilter("_id", IN, AND_MANDATORY, List.of()));
+        return LookupFilterExpression.group(true, paths.stream()
+                .map(path -> LookupFilterExpression.leaf(new SearchFilter(path, IN, AND_MANDATORY, reference.targetIds())))
+                .toList());
+    }
+
+    /**
      * Expands the virtual search filters (general text, tag, asset) and hands the resulting
      * per-entity criteria to {@code visitor}. Shared by search results and their totals so the
      * two can never diverge.
@@ -1419,8 +1495,13 @@ public class ItemService implements ItemUseCase {
         for (String entityName : entityList) {
             List<SearchFilter> assetFilters = assetValue != null
                     ? createSinergiaAssetSearchFilter(entityName, assetValue, tenantId) : List.of();
-            if (generalValue != null || assetValue != null || folderValue != null) {
+            if (generalValue != null || assetValue != null || folderValue != null || matchContext.reference != null) {
                 criteriaNew = criteria.clone();
+                if (matchContext.reference != null) {
+                    List<LookupFilterExpression> restrictions = new ArrayList<>(criteriaNew.getLookupRestrictions());
+                    restrictions.add(referenceRestriction(entityName, matchContext.reference, tenantId));
+                    criteriaNew.setLookupRestrictions(List.copyOf(restrictions));
+                }
                 if (folderValue != null) {
                     criteriaNew.getFilters().addAll(FolderInsertSearch.filters(
                             sinergiaEntityUseCase.findByNameLastVersion(entityName, tenantId),

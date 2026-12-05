@@ -124,6 +124,14 @@ public class ConstEntityProperty {
      */
     public static final String VIRTUAL_FIELD_FOLDER_SCOPE = "sinergiaFolderScope";
 
+    /**
+     * Filtro virtuale della ricerca per referenza: restringe ogni entità richiesta agli item che
+     * referenziano almeno un'istanza visibile dell'entità destinazione che soddisfa i criteri.
+     * Valore: {@code {entityName: nome destinazione, criteria: [filtri sui campi della destinazione]}};
+     * criteri vuoti = qualsiasi istanza visibile. Valori non validi fanno fallire la ricerca.
+     */
+    public static final String VIRTUAL_FIELD_REFERENCE_SEARCH = "sinergiaReferenceSearch";
+
     /** Massimo numero di cartelle per richiesta di conteggio figli in blocco. */
     public static final int HIERARCHY_CHILD_COUNTS_MAX_PARENTS = 500;
     /** Entità cartella massime per una richiesta di radici in blocco. */

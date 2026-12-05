@@ -30,5 +30,10 @@ La ricerca per referenza deve funzionare anche senza criteri e deve cercare in t
 - Dati esistenti: campi dichiarati DOUBLE salvati come stringa (es. `estimatedAmount`) non corrispondono a criteri numerici; non è un difetto della selezione.
 - Il nuovo servizio di catalogo/selezione usa l'identità verificata: in prova passare `x-profile-id` esplicito, altrimenti viene scelto il profilo di default.
 
-**Why:** analisi del passo 3 sui dati e sul salvataggio del Client; collaudo del passo 4.
+## Ricerca inversa (passo 5)
+- Il servizio di ricerca dell'Engine è `/ws-impl/item/search/paged` (anche conteggi con `countOnly` + `countScope: SEARCH`); `sortOrder` nel corpo dà 500 (DTO senza costruttore vuoto): ometterlo nelle prove.
+- Un ramo `OR` legacy si unisce al blocco AND (AND∪OR): nei test non aspettarsi intersezione col testo OR, solo che il vincolo di referenza resti obbligatorio.
+- Dati locali utili per collaudo: `project.paClient`→`pae`/`pai`, `contactDetails`→`contactDetail` su 6 entità, `offices`→`office`.
+
+**Why:** analisi del passo 3 sui dati e sul salvataggio del Client; collaudo dei passi 4 e 5.
 **How to apply:** riusare la mappa unica dei campi per catalogo, ricerca e conteggi; nomi non validi = errore esplicito.

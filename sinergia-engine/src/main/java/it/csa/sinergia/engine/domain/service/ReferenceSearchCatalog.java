@@ -69,4 +69,50 @@ final class ReferenceSearchCatalog {
         }
         return result;
     }
+
+    /** Nomi delle entità correnti antenate della destinazione (catena parentId, risolta per nome). */
+    static Set<String> ancestorNames(SinergiaEntity destination, Function<ObjectId, SinergiaEntity> historicalLookup,
+                                     Function<String, SinergiaEntity> currentLookup) {
+        Set<String> result = new LinkedHashSet<>();
+        Set<ObjectId> visited = new HashSet<>();
+        ObjectId parentId = destination.getParentId();
+        while (parentId != null) {
+            if (!visited.add(parentId)) throw new IllegalArgumentException("Cyclic reference search hierarchy");
+            SinergiaEntity historical = historicalLookup.apply(parentId);
+            if (historical == null) throw new IllegalArgumentException("Unresolved reference search parent");
+            SinergiaEntity parent = currentLookup.apply(historical.getEntityName());
+            if (parent == null || parent.getStatus() != PUBLISHED) break;
+            result.add(parent.getEntityName());
+            parentId = parent.getParentId();
+        }
+        return result;
+    }
+
+    /**
+     * Percorsi dell'identità referenziata nei campi della sorgente che possono puntare alla
+     * destinazione: riferimento dichiarato alla destinazione stessa (per nome, anche su versioni
+     * ritirate) oppure a un suo antenato con discendenti inclusi. Stessa risoluzione del catalogo.
+     */
+    static List<String> pathsTo(SinergiaEntity source, String destinationName, Set<String> destinationAncestors,
+                                Function<ObjectId, SinergiaEntity> historicalLookup) {
+        Set<String> paths = new LinkedHashSet<>();
+        for (ReferenceFields.Field field : ReferenceFields.fields(source)) {
+            SinergiaProperty property = field.property();
+            if (property.getEntityReferenceList() == null) continue;
+            for (Reference reference : property.getEntityReferenceList()) {
+                if (reference == null || reference.getId() == null)
+                    throw new IllegalArgumentException("Invalid reference search target");
+                SinergiaEntity historical = historicalLookup.apply(reference.getId());
+                if (historical == null || historical.getEntityName() == null)
+                    throw new IllegalArgumentException("Unresolved reference search target");
+                String name = historical.getEntityName();
+                if (destinationName.equals(name)
+                        || (Boolean.TRUE.equals(reference.getIncludeDescendants()) && destinationAncestors.contains(name))) {
+                    paths.add(field.itemIdPath());
+                    break;
+                }
+            }
+        }
+        return List.copyOf(paths);
+    }
 }
