@@ -31,6 +31,10 @@ description: Scelte approvate per la pagina Cartelle di sinergia-client-ui-doc (
   gruppo filtrato e mai soltanto sulle righe della pagina visibile.
 - Incluse: conteggi, Nuova cartella/sottocartella, Inserimento documento, tab Storia,
   Cancella cartella vuota, ricerca su tutte le cartelle, Inserisci istanza esistente e Togli.
+- Nella finestra «Inserisci documento esistente» la ricerca richiesta è su tutti i campi
+  ricercabili, non solo titolo o stringhe. Non confonderla con la pagina di ricerca generale.
+  **Why:** l'utente ha ribadito l'ambito della finestra; il numero di protocollo ricercabile
+  deve permettere di trovare anche i protocolli in uscita.
 - Escluse: metadati ereditati, struttura automatica di sottocartelle, CUP, funzioni del mockup
   dentro Home/Ricerca/scheda item.
 
