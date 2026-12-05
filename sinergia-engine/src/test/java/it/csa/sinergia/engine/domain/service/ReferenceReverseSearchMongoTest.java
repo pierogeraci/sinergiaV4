@@ -15,6 +15,7 @@ import it.csa.sinergia.engine.infrastructure.persistence.MongoDbAdapter;
 import it.csa.sinergia.engine.infrastructure.persistence.entity.ItemDocument;
 import it.csa.sinergia.engine.infrastructure.rest.data.request.admin.ItemDTO;
 import it.csa.sinergia.engine.infrastructure.rest.data.request.search.SearchCriteriaDTO;
+import it.csa.sinergia.engine.domain.utils.ItemCollaborators;
 import org.bson.Document;
 import org.bson.types.ObjectId;
 import org.junit.jupiter.api.*;
@@ -172,7 +173,7 @@ class ReferenceReverseSearchMongoTest {
     }
 
     private static Document workflow(SinergiaPolicy policy) {
-        return new Document("taskId", 1L).append("zoonWorkflowNode",
+        return new Document("taskId", 1L).append("processInstanceId", 1L).append("zoonWorkflowNode",
                 new Document("policyId", policy.getId()).append("policyName", policy.getName()));
     }
 
@@ -360,6 +361,116 @@ class ReferenceReverseSearchMongoTest {
         assertSearch(List.of(referenceFilter(List.of(raw))), expected(Set.of(1, 2), null));
         // Un'entità risultato senza percorsi verso la destinazione non genera vincoli da limitare.
         assertThat(searchAll(TARGET, List.of(referenceFilter(List.of())))).isEmpty();
+    }
+
+    private String pratica(int index) {
+        return new ArrayList<>(references.keySet()).get(index);
+    }
+
+    private void setWorkflow(String collection, String id, SinergiaPolicy policy) {
+        template.getCollection(collection + "Instances").updateOne(new Document("_id", new ObjectId(id)),
+                new Document("$set", new Document("taskSummary", workflow(policy))));
+    }
+
+    private boolean retired(int index) {
+        return index % 13 == 12;
+    }
+
+    @Test
+    void rowsAndTotalsAgreeAcrossEmptyCandidatePagesWorkflowGroupsAndSharing() throws Exception {
+        // Lungo tratto di pratiche negate consecutive: più pagine candidate interamente vuote.
+        for (int i = 10; i <= 44; i++) {
+            setWorkflow(SOURCE, pratica(i), deny);
+            praticaVisible.put(pratica(i), false);
+        }
+        // Condivise con il profilo dentro il tratto negato: la 20 referenzia soggetti visibili,
+        // la 21 nessuno (non deve entrare né nelle righe né nel totale).
+        assertThat(references.get(pratica(20))).isNotEmpty().allMatch(ReferenceReverseSearchMongoTest::subjectVisible);
+        assertThat(references.get(pratica(21))).isEmpty();
+        for (int i : List.of(20, 21)) {
+            template.getCollection(SOURCE + "Instances").updateOne(new Document("_id", new ObjectId(pratica(i))),
+                    new Document("$set", new Document("data." + ItemCollaborators.PROPERTY_COLLABORATORS,
+                            List.of(new Document(ItemCollaborators.FIELD_PROFILE_ID, "profile-1")
+                                    .append(ItemCollaborators.FIELD_PERMISSION, ItemCollaborators.READ)))));
+            praticaVisible.put(pratica(i), true);
+        }
+        // Pratiche in workflow con policy concessa: visibili tramite un gruppo di visibilità diverso.
+        for (int i = 46; i <= 52; i++) {
+            setWorkflow(SOURCE, pratica(i), allow);
+            praticaVisible.put(pratica(i), !retired(i));
+        }
+        List<SearchFilter> filters = List.of(referenceFilter(List.of()));
+        Set<String> expected = expected(Set.of(0, 1, 2, 3, 4, 5, 6), null);
+        assertThat(expected).contains(pratica(20)).doesNotContain(pratica(21));
+
+        List<List<String>> pages = new ArrayList<>();
+        for (int page = 0; page <= PRATICHE / 7 + 1; page++) {
+            List<String> rows = new ArrayList<>();
+            for (ItemDTO dto : service.search(request(SOURCE, page, filters), database, USER))
+                rows.add(String.valueOf(dto.getData().get("itemId")));
+            pages.add(rows);
+        }
+        int firstEmpty = -1;
+        int lastFilled = -1;
+        for (int page = 0; page < pages.size(); page++) {
+            if (pages.get(page).isEmpty() && firstEmpty < 0) firstEmpty = page;
+            if (!pages.get(page).isEmpty()) lastFilled = page;
+        }
+        // Una pagina vuota non è la fine: solo il totale autorizzato lo dice.
+        assertThat(firstEmpty).isGreaterThanOrEqualTo(0).isLessThan(lastFilled);
+        List<String> rows = pages.stream().flatMap(List::stream).toList();
+        assertThat(rows).doesNotHaveDuplicates();
+        assertThat(new HashSet<>(rows)).isEqualTo(expected);
+        assertThat(count(filters)).isEqualTo(expected.size());
+
+        // Con criteri e testo libero vale la stessa uguaglianza.
+        Map<String, Object> raw = new LinkedHashMap<>(Map.of("fieldName", "data.name", "operationType", "IN",
+                "value", List.of("s0", "s1", "s2")));
+        SearchFilter text = new SearchFilter(SearchType.ZOON_GENERAL_SEARCH.getCode(), CONTAINS, OR_GROUPED, "alpha");
+        assertSearch(List.of(referenceFilter(List.of(raw)), text), expected(Set.of(0, 1, 2), "alpha"));
+    }
+
+    @Test
+    void everyRequestRevalidatesTargetsAndResults() throws Exception {
+        List<SearchFilter> filters = List.of(referenceFilter(List.of()));
+        Set<String> before = expected(Set.of(0, 1, 2, 3, 4, 5, 6), null);
+        List<ItemDTO> firstPage = service.search(request(SOURCE, 0, filters), database, USER);
+        assertThat(firstPage).isNotEmpty();
+        assertThat(count(filters)).isEqualTo(before.size());
+
+        // Fra una richiesta e l'altra l'utente perde l'accesso a quattro destinazioni: pagine
+        // successive e totali le escludono subito, senza elenchi conservati dalla prima richiesta.
+        for (int s = 0; s <= 3; s++) setWorkflow(TARGET, subjects.get(s), deny);
+        Set<String> after = expected(Set.of(4, 5, 6), null);
+        assertThat(after).isNotEmpty().hasSizeLessThan(before.size());
+        assertSearch(filters, after);
+
+        // Anche una pratica risultato negata dopo la prima richiesta sparisce da righe e totale.
+        String lost = after.iterator().next();
+        setWorkflow(SOURCE, lost, deny);
+        praticaVisible.put(lost, false);
+        Set<String> last = expected(Set.of(4, 5, 6), null);
+        assertThat(last).hasSize(after.size() - 1);
+        assertSearch(filters, last);
+
+        // Accesso restituito alle destinazioni: tornano a contare.
+        for (int s = 0; s <= 3; s++)
+            template.getCollection(TARGET + "Instances").updateOne(new Document("_id", new ObjectId(subjects.get(s))),
+                    new Document("$unset", new Document("taskSummary", "")));
+        assertSearch(filters, expected(Set.of(0, 1, 2, 3, 4, 5, 6), null));
+    }
+
+    @Test
+    void totalsPerEntityMatchRowsPerEntity() throws Exception {
+        List<SearchFilter> filters = List.of(referenceFilter(List.of()));
+        SearchCriteriaDTO request = request(SOURCE, 0, filters);
+        request.setEntityList(new ArrayList<>(List.of(SOURCE, TARGET)));
+        request.setCountOnly(true);
+        request.setCountScope(SearchCriteriaDTO.CountScope.SEARCH);
+        Map<String, Long> totals = service.countSearchItemsByEntity(request, database, USER);
+        assertThat(totals).containsOnlyKeys(SOURCE, TARGET);
+        assertThat(totals.get(SOURCE)).isEqualTo((long) searchAll(SOURCE, filters).size()).isPositive();
+        assertThat(totals.get(TARGET)).isEqualTo((long) searchAll(TARGET, filters).size()).isZero();
     }
 
     @Test
