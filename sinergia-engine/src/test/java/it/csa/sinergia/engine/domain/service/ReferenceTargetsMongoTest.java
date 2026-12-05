@@ -223,6 +223,22 @@ class ReferenceTargetsMongoTest {
     }
 
     @Test
+    void limitsStopTheScanWithExplicitCodesInsteadOfPartialLists() {
+        int visible = expected(i -> true).size();
+        service.setReferenceSearchLimits(visible, TOTAL, 1);
+        assertThat(find()).hasSize(visible);
+        service.setReferenceSearchLimits(visible - 1, TOTAL, 1);
+        assertThatThrownBy(this::find).isInstanceOf(ReferenceSearchLimitException.class)
+                .hasMessage(ReferenceSearchLimitException.TOO_MANY_TARGETS);
+        // Scansione a blocchi di 500: dopo 1000 istanze esaminate resta un terzo blocco.
+        service.setReferenceSearchLimits(TOTAL, 1000, 1);
+        assertThatThrownBy(this::find).isInstanceOf(ReferenceSearchLimitException.class)
+                .hasMessage(ReferenceSearchLimitException.TOO_MANY_CANDIDATES);
+        // Con criteri la scansione legge solo le istanze che li soddisfano.
+        assertThat(find(new SearchFilter("data.name", EQ, AND, "n3"))).isEqualTo(expected(i -> i % 10 == 3));
+    }
+
+    @Test
     void unavailableEntitiesAndInvalidCriteriaFailExplicitly() {
         assertThatThrownBy(() -> service.findReferenceTargetIds("Altro", List.of(), database, USER))
                 .isInstanceOf(IllegalArgumentException.class);

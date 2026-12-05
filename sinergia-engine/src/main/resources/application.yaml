@@ -70,6 +70,11 @@ sinergia.engine:
     search:
       page-size: ${SEARCH_PAGE_SIZE:25}
       page-number: ${SEARCH_PAGE_NUMBER:0}
+      # Ricerca per referenza: oltre questi limiti la richiesta è rifiutata con un codice esplicito.
+      reference:
+        max-targets: ${REFERENCE_SEARCH_MAX_TARGETS:50000}
+        max-scanned: ${REFERENCE_SEARCH_MAX_SCANNED:500000}
+        max-constraint-values: ${REFERENCE_SEARCH_MAX_CONSTRAINT_VALUES:250000}
     workflow:
       admin-user-id: ${WORKFLOW_ADMIN_USER_ID:admin}
       callback-token: ${WORKFLOW_CALLBACK_TOKEN:}

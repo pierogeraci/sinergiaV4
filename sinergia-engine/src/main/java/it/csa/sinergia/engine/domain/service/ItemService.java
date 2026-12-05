@@ -1433,6 +1433,10 @@ public class ItemService implements ItemUseCase {
                 reference.destination(), reference.ancestors(), id -> sinergiaEntityUseCase.findByIdNotDeleted(id, tenantId));
         if (paths.isEmpty() || reference.targetIds().isEmpty())
             return LookupFilterExpression.leaf(new SearchFilter("_id", IN, AND_MANDATORY, List.of()));
+        // Ogni percorso ripete l'elenco nella query: limitarne il prodotto evita di superare la
+        // dimensione massima di un comando Mongo (errore tecnico) con un rifiuto esplicito.
+        if ((long) paths.size() * reference.targetIds().size() > referenceMaxConstraintValues)
+            throw new ReferenceSearchLimitException(ReferenceSearchLimitException.CONSTRAINT_TOO_LARGE);
         return LookupFilterExpression.group(true, paths.stream()
                 .map(path -> LookupFilterExpression.leaf(new SearchFilter(path, IN, AND_MANDATORY, reference.targetIds())))
                 .toList());
@@ -2296,6 +2300,25 @@ public class ItemService implements ItemUseCase {
     /** Righe lette per blocco nella selezione delle destinazioni. */
     static final int REFERENCE_TARGET_BATCH = 500;
 
+    /*
+     * Limiti della ricerca per referenza (misurati su Mongo: tempi lineari, ~1,5 s fra selezione e
+     * pagina a 50.000 destinazioni visibili; la query si avvicina ai 16 MB di Mongo oltre ~400.000
+     * valori). Superarli rifiuta la richiesta con un codice esplicito, mai risultati parziali.
+     */
+    @org.springframework.beans.factory.annotation.Value("${sinergia.engine.config.search.reference.max-targets:50000}")
+    private int referenceMaxTargets = 50_000;
+    @org.springframework.beans.factory.annotation.Value("${sinergia.engine.config.search.reference.max-scanned:500000}")
+    private int referenceMaxScanned = 500_000;
+    @org.springframework.beans.factory.annotation.Value("${sinergia.engine.config.search.reference.max-constraint-values:250000}")
+    private int referenceMaxConstraintValues = 250_000;
+
+    /** Solo per i test costruiti a mano (senza contesto Spring). */
+    void setReferenceSearchLimits(int maxTargets, int maxScanned, int maxConstraintValues) {
+        this.referenceMaxTargets = maxTargets;
+        this.referenceMaxScanned = maxScanned;
+        this.referenceMaxConstraintValues = maxConstraintValues;
+    }
+
     /**
      * Istanze dell'entità destinazione accessibili al chiamante che soddisfano tutti i criteri,
      * in ordine di {@code _id}. L'entità deve essere nel catalogo delle destinazioni del profilo;
@@ -2321,6 +2344,7 @@ public class ItemService implements ItemUseCase {
         Map<List<Object>, Boolean> readableCache = new HashMap<>();
         List<ObjectId> result = new ArrayList<>();
         ObjectId after = null;
+        long scanned = 0;
         while (true) {
             List<SearchFilter> filters = new ArrayList<>(validated.filters());
             filters.add(new SearchFilter(DATA + PROPERTY_ENTITY_NAME, EQ, AND_MANDATORY, entityName));
@@ -2336,6 +2360,10 @@ public class ItemService implements ItemUseCase {
             List<ItemDocument> items = mongoDbOutputPort.searchProjected(batch, tenantId,
                     normalizeCollectionName(entityName), ItemDocument.class,
                     "_id", "taskSummary", DATA + PROPERTY_ENTITY_NAME, DATA + ItemCollaborators.PROPERTY_COLLABORATORS);
+            // Limiti verificati durante la scansione: si interrompe appena superati, senza leggere il resto.
+            if (!items.isEmpty() && scanned >= referenceMaxScanned)
+                throw new ReferenceSearchLimitException(ReferenceSearchLimitException.TOO_MANY_CANDIDATES);
+            scanned += items.size();
             for (ItemDocument item : items) {
                 if (item.getId() == null || (after != null && item.getId().compareTo(after) <= 0))
                     throw new IllegalStateException("Reference target batch is not ordered by unique item ID");
@@ -2351,6 +2379,8 @@ public class ItemService implements ItemUseCase {
                         key -> readableFields(item, entityName, tenantId, currentUserInfo, entityCache)
                                 .containsAll(validated.fieldNames()))) continue;
                 result.add(item.getId());
+                if (result.size() > referenceMaxTargets)
+                    throw new ReferenceSearchLimitException(ReferenceSearchLimitException.TOO_MANY_TARGETS);
             }
             if (items.size() < REFERENCE_TARGET_BATCH) return result;
         }

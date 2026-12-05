@@ -35,5 +35,10 @@ La ricerca per referenza deve funzionare anche senza criteri e deve cercare in t
 - Un ramo `OR` legacy si unisce al blocco AND (AND∪OR): nei test non aspettarsi intersezione col testo OR, solo che il vincolo di referenza resti obbligatorio.
 - Dati locali utili per collaudo: `project.paClient`→`pae`/`pai`, `contactDetails`→`contactDetail` su 6 entità, `offices`→`office`.
 
-**Why:** analisi del passo 3 sui dati e sul salvataggio del Client; collaudo dei passi 4 e 5.
+## Volumi (passo 6)
+- Il vincolo ripete l'elenco destinazioni per ogni campo di riferimento: la query cresce come destinazioni × campi e si avvicina ai 16 MB di Mongo oltre ~400.000 valori; tempi lineari (~1,5 s a 50.000 destinazioni visibili).
+- Scelta: limiti configurabili con rifiuto esplicito (codici `REFERENCE_SEARCH_*`), mai risultati parziali; la UI deve invitare a restringere i criteri. Alternative scartate per ora: `$lookup` con predicato ACL in Mongo, complemento "non nascoste".
+- Nei test Maven lanciati in background con `&` dentro un comando che termina, il processo viene ucciso: usare il background tracciato.
+
+**Why:** analisi del passo 3 sui dati e sul salvataggio del Client; collaudo dei passi 4, 5 e 6.
 **How to apply:** riusare la mappa unica dei campi per catalogo, ricerca e conteggi; nomi non validi = errore esplicito.

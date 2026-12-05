@@ -339,6 +339,30 @@ class ReferenceReverseSearchMongoTest {
     }
 
     @Test
+    void limitsRejectTheWholeRequestWithExplicitCodes() throws Exception {
+        Set<String> all = expected(Set.of(0, 1, 2, 3, 4, 5, 6), null);
+        // 7 destinazioni visibili, 3 percorsi verso la destinazione nella pratica = 21 valori.
+        service.setReferenceSearchLimits(7, 1000, 21);
+        assertSearch(List.of(referenceFilter(List.of())), all);
+        service.setReferenceSearchLimits(6, 1000, 1000);
+        assertThatThrownBy(() -> searchAll(SOURCE, List.of(referenceFilter(List.of()))))
+                .isInstanceOf(ReferenceSearchLimitException.class).hasMessage(ReferenceSearchLimitException.TOO_MANY_TARGETS);
+        assertThatThrownBy(() -> count(List.of(referenceFilter(List.of()))))
+                .isInstanceOf(ReferenceSearchLimitException.class).hasMessage(ReferenceSearchLimitException.TOO_MANY_TARGETS);
+        service.setReferenceSearchLimits(1000, 1000, 20);
+        assertThatThrownBy(() -> searchAll(SOURCE, List.of(referenceFilter(List.of()))))
+                .isInstanceOf(ReferenceSearchLimitException.class).hasMessage(ReferenceSearchLimitException.CONSTRAINT_TOO_LARGE);
+        assertThatThrownBy(() -> count(List.of(referenceFilter(List.of()))))
+                .isInstanceOf(ReferenceSearchLimitException.class).hasMessage(ReferenceSearchLimitException.CONSTRAINT_TOO_LARGE);
+        // Con criteri più stretti la stessa richiesta rientra nei limiti.
+        Map<String, Object> raw = new LinkedHashMap<>(Map.of("fieldName", "data.name", "operationType", "IN",
+                "value", List.of("s1", "s2")));
+        assertSearch(List.of(referenceFilter(List.of(raw))), expected(Set.of(1, 2), null));
+        // Un'entità risultato senza percorsi verso la destinazione non genera vincoli da limitare.
+        assertThat(searchAll(TARGET, List.of(referenceFilter(List.of())))).isEmpty();
+    }
+
+    @Test
     void invalidReferenceFiltersFailExplicitly() {
         Map<String, Object> outside = new LinkedHashMap<>(Map.of("entityName", "Ufficio"));
         Map<String, Object> unknownKey = new LinkedHashMap<>(Map.of("entityName", TARGET, "ids", List.of()));
