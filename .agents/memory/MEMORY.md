@@ -182,3 +182,4 @@
 - [Link temporanei App Storage](app-storage-temporary-links.md) — verificare bucket e firma prima degli upload; le operazioni SDK sui file non garantiscono URL firmati pubblici.
 - [Ordine colonne tabella](table-column-order.md) — oggi = posizione nell'array properties (la modifica sposta in fondo); proposta: lista ordinata per nome sull'entità.
 - [Campi derivati e controlli di uguaglianza](derived-fields-equality-check.md) — policyKey arricchito in lettura ma assente nel DTO: il PUT entità rifiuta i workflow come "modificati".
+- [Ricerca per referenza](reference-search-design.md) — cercare per itemId, destinazioni per nome (versioni ritirate), OR_GROUPED è un gruppo unico: usare lookupRestrictions.
