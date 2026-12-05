@@ -9,10 +9,10 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class ItemServiceImplRootsTest {
     @Test
-    void insertSearchUsesGeneralSearchAcrossConfiguredFieldsNotJustTitle() {
+    void insertSearchUsesDedicatedSearchAcrossConfiguredFieldsNotJustTitle() {
         Map<String, Object> criteria = ItemServiceImpl.insertSearchCriteria("exitProtocol", "12", 1);
         assertEquals(List.of("exitProtocol"), criteria.get("entityList"));
-        assertEquals(List.of(Map.of("fieldName", "sinergiaGeneralSearch", "operationType", "EQ",
+        assertEquals(List.of(Map.of("fieldName", "sinergiaFolderInsertSearch", "operationType", "EQ",
                 "logicalCondition", "AND", "value", "12")), criteria.get("filters"));
         assertEquals(1, criteria.get("pageNumber"));
         assertEquals(ItemServiceImpl.INSERT_SEARCH_PAGE_SIZE, criteria.get("pageSize"));
@@ -24,7 +24,7 @@ class ItemServiceImplRootsTest {
         assertEquals(List.of(Map.of("fieldName", "data.itemId", "operationType", "EQ",
                         "logicalCondition", "AND", "value", id.toLowerCase())),
                 ItemServiceImpl.insertSearchCriteria("exitProtocol", id, 0).get("filters"));
-        assertEquals(List.of(Map.of("fieldName", "sinergiaGeneralSearch", "operationType", "EQ",
+        assertEquals(List.of(Map.of("fieldName", "sinergiaFolderInsertSearch", "operationType", "EQ",
                         "logicalCondition", "AND", "value", "Contratto (CSA)")),
                 ItemServiceImpl.insertSearchCriteria("internalProtocol", "Contratto (CSA)", 0).get("filters"));
     }

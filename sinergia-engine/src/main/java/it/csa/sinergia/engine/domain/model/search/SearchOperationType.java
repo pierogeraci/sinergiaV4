@@ -9,5 +9,7 @@ public enum SearchOperationType {
     NE,
     IN,
     NIN,
-    CONTAINS
+    CONTAINS,
+    SCALAR_CONTAINS,
+    DATE_CONTAINS
 }

@@ -916,11 +916,11 @@ public class ItemServiceImpl implements ItemService {
                 insertSearchCriteria(entityName, query, page), headers, Object.class);
     }
 
-    /** La ricerca generale del motore risolve i campi ricercabili per ciascuna entità. */
+    /** Modalità dedicata: testi, numeri, date e rappresentazioni dei riferimenti ricercabili. */
     static Map<String, Object> insertSearchCriteria(String entityName, String query, int page) {
         boolean byId = query.matches("[0-9a-fA-F]{24}");
         Map<String, Object> filter = new LinkedHashMap<>();
-        filter.put("fieldName", byId ? "data.itemId" : "sinergiaGeneralSearch");
+        filter.put("fieldName", byId ? "data.itemId" : "sinergiaFolderInsertSearch");
         filter.put("operationType", "EQ");
         filter.put("logicalCondition", "AND");
         filter.put("value", byId ? query.toLowerCase() : query);

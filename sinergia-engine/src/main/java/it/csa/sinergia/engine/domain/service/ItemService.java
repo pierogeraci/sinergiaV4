@@ -1382,6 +1382,13 @@ public class ItemService implements ItemUseCase {
         final Object generalValue = generalSearchValue;
         filters.removeIf(sf -> ZOON_GENERAL_SEARCH.getCode().equals(sf.getFieldName()));
 
+        Object folderSearchValue = null;
+        for (SearchFilter sf : filters) {
+            if (FolderInsertSearch.FIELD.equals(sf.getFieldName())) folderSearchValue = sf.getValue();
+        }
+        final Object folderValue = folderSearchValue;
+        filters.removeIf(sf -> FolderInsertSearch.FIELD.equals(sf.getFieldName()));
+
         // --- Extract sinergiaTagSearch (virtual field: tag-name lookup → item-ID IN filter) ---
         Object tagSearchValue = null;
         for (SearchFilter sf : filters) {
@@ -1412,8 +1419,13 @@ public class ItemService implements ItemUseCase {
         for (String entityName : entityList) {
             List<SearchFilter> assetFilters = assetValue != null
                     ? createSinergiaAssetSearchFilter(entityName, assetValue, tenantId) : List.of();
-            if (generalValue != null || assetValue != null) {
+            if (generalValue != null || assetValue != null || folderValue != null) {
                 criteriaNew = criteria.clone();
+                if (folderValue != null) {
+                    criteriaNew.getFilters().addAll(FolderInsertSearch.filters(
+                            sinergiaEntityUseCase.findByNameLastVersion(entityName, tenantId),
+                            String.valueOf(folderValue)));
+                }
                 if (generalValue != null) {
                     criteriaNew.getFilters().addAll(createSinergiaGeneralSearchFilter(entityName, generalValue, tenantId, matchContext));
                 }

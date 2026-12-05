@@ -199,7 +199,7 @@ public class ItemManagerController {
      * Istanze esistenti inseribili in una cartella.
      *
      * @param parentId id della cartella
-     * @param q        titolo (2-100 caratteri) o id esatto dell'istanza
+     * @param q        testo, numero, data o riferimento ricercabile (2-100 caratteri), oppure id esatto
      * @return ResponseEntity con results e truncated
      */
     @TrackTime

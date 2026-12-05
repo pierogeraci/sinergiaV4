@@ -35,6 +35,9 @@ description: Scelte approvate per la pagina Cartelle di sinergia-client-ui-doc (
   ricercabili, non solo titolo o stringhe. Non confonderla con la pagina di ricerca generale.
   **Why:** l'utente ha ribadito l'ambito della finestra; il numero di protocollo ricercabile
   deve permettere di trovare anche i protocolli in uscita.
+  L'utente ha incluso esplicitamente numeri, date e riferimenti dopo la proposta di ampliare
+  l'Engine con una modalità dedicata: questa estensione è l'eccezione al vincolo sui soli
+  moduli Documentale, senza cambiare le ricerche delle altre schermate.
 - Escluse: metadati ereditati, struttura automatica di sottocartelle, CUP, funzioni del mockup
   dentro Home/Ricerca/scheda item.
 

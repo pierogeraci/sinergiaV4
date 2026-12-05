@@ -140,6 +140,8 @@ public class SearchCriteriaMapper implements DomainObj2OutputObjMapper<SearchCri
 
         SearchOperationType op = f.getOperationType();
         switch (op) {
+            case SCALAR_CONTAINS: return ScalarSearchExpression.criteria(f.getFieldName(), value, false);
+            case DATE_CONTAINS: return ScalarSearchExpression.criteria(f.getFieldName(), value, true);
             case EQ:  return c.is(value);
             case NE:  return c.ne(value);
             case GT:  return c.gt(coerceDate(value));

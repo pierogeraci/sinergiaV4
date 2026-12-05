@@ -12,6 +12,16 @@ Per i workflow dei microservizi che compilano con Maven prima di avviare Java, u
 
 ## Avvio a freddo dell'infrastruttura Replit
 
+Se va riavviato anche `infrastructure`, farlo prima dell'Engine e attendere che
+MongoDB risponda al ping e sia primary prima di avviare l'Engine.
+
+**Why:** `infrastructure` gestisce anche il processo MongoDB; un Engine avviato
+contemporaneamente può terminare nel bootstrap Mongock mentre il database
+è ancora in recupero, anche se entrambi i workflow inizialmente risultano avviati.
+
+**How to apply:** attendere la disponibilità reale del database dopo il riavvio
+dell'infrastruttura; non attribuire questo errore di connessione alla modifica Java.
+
 Preparare separatamente le build delle UI prima di un avvio che deve anche
 eseguire un recupero autorizzato e caricare KIE. Il timeout della preview include
 tutto il lavoro precedente all'apertura della porta, non soltanto il server UI.
