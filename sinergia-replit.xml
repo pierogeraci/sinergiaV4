@@ -81,6 +81,28 @@
       <messages/>
     </container>
     <container>
+      <containerId>master.sinergia.exProtocol_1.0.15</containerId>
+      <releaseId>
+        <groupId>it.csa.sinergia.process</groupId>
+        <artifactId>master.sinergia.exProtocol</artifactId>
+        <version>1.0.15</version>
+      </releaseId>
+      <status>STARTED</status>
+      <configItems/>
+      <messages/>
+    </container>
+    <container>
+      <containerId>master.sinergia.exProtocol_1.0.17</containerId>
+      <releaseId>
+        <groupId>it.csa.sinergia.process</groupId>
+        <artifactId>master.sinergia.exProtocol</artifactId>
+        <version>1.0.17</version>
+      </releaseId>
+      <status>STARTED</status>
+      <configItems/>
+      <messages/>
+    </container>
+    <container>
       <containerId>master.sinergia.processo_1.0.4</containerId>
       <releaseId>
         <groupId>it.csa.sinergia.process</groupId>
@@ -108,6 +130,17 @@
         <groupId>it.csa.sinergia.prova</groupId>
         <artifactId>verifica-fine-e2e6</artifactId>
         <version>1.0.0</version>
+      </releaseId>
+      <status>STARTED</status>
+      <configItems/>
+      <messages/>
+    </container>
+    <container>
+      <containerId>master.sinergia.exProtocol_1.0.12</containerId>
+      <releaseId>
+        <groupId>it.csa.sinergia.process</groupId>
+        <artifactId>master.sinergia.exProtocol</artifactId>
+        <version>1.0.12</version>
       </releaseId>
       <status>STARTED</status>
       <configItems/>
@@ -213,6 +246,28 @@
       <messages/>
     </container>
     <container>
+      <containerId>master.sinergia.exProtocol_1.0.14</containerId>
+      <releaseId>
+        <groupId>it.csa.sinergia.process</groupId>
+        <artifactId>master.sinergia.exProtocol</artifactId>
+        <version>1.0.14</version>
+      </releaseId>
+      <status>STARTED</status>
+      <configItems/>
+      <messages/>
+    </container>
+    <container>
+      <containerId>master.sinergia.exProtocol_1.0.16</containerId>
+      <releaseId>
+        <groupId>it.csa.sinergia.process</groupId>
+        <artifactId>master.sinergia.exProtocol</artifactId>
+        <version>1.0.16</version>
+      </releaseId>
+      <status>STARTED</status>
+      <configItems/>
+      <messages/>
+    </container>
+    <container>
       <containerId>verifica-fine-e2e2_1.0.0</containerId>
       <releaseId>
         <groupId>it.csa.sinergia.prova</groupId>
@@ -240,6 +295,17 @@
         <groupId>it.csa.sinergia.process</groupId>
         <artifactId>master.sinergia.processo</artifactId>
         <version>1.0.9</version>
+      </releaseId>
+      <status>STARTED</status>
+      <configItems/>
+      <messages/>
+    </container>
+    <container>
+      <containerId>master.sinergia.exProtocol_1.0.13</containerId>
+      <releaseId>
+        <groupId>it.csa.sinergia.process</groupId>
+        <artifactId>master.sinergia.exProtocol</artifactId>
+        <version>1.0.13</version>
       </releaseId>
       <status>STARTED</status>
       <configItems/>
