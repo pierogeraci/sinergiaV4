@@ -51,11 +51,24 @@ class WorkflowItemUsageMongoContractTest {
                         .append("taskSummary", new Document("taskId", 17L).append("status", status));
                 items.insertOne(item);
                 assertThat(adapter.hasOpenItems("usage_test", "Case", "v1", "process")).isTrue();
+                assertThat(adapter.hasStartedOpenItems("usage_test", "Case", "v1", "process")).isTrue();
                 items.deleteMany(new Document());
             }
             // Attesa automatica senza task umano e riepilogo assente: rimane una pratica aperta.
             items.insertOne(new Document("containerId", "v1").append("processId", "process"));
             assertThat(adapter.hasOpenItems("usage_test", "Case", "v1", "process")).isTrue();
+            assertThat(adapter.hasStartedOpenItems("usage_test", "Case", "v1", "process")).isFalse();
+            items.updateMany(new Document(), new Document("$set", new Document("taskSummary", null)));
+            assertThat(adapter.hasStartedOpenItems("usage_test", "Case", "v1", "process")).isFalse();
+            // Riepilogo incompleto e attesa automatica restano protetti.
+            for (Document summary : List.of(new Document(),
+                    new Document("taskId", -2L).append("processInstanceId", 7L).append("status", "Waiting"))) {
+                items.updateMany(new Document(), new Document("$set", new Document("taskSummary", summary)));
+                assertThat(adapter.hasStartedOpenItems("usage_test", "Case", "v1", "process")).isTrue();
+            }
+            items.updateMany(new Document(), new Document("$unset", new Document("taskSummary", "")));
+            items.updateMany(new Document(), new Document("$set", new Document("processInstanceId", 7L)));
+            assertThat(adapter.hasStartedOpenItems("usage_test", "Case", "v1", "process")).isTrue();
             items.deleteMany(new Document());
             // Identità storica presente solo nel riepilogo.
             items.insertOne(new Document("taskSummary", new Document("containerId", "v1")
@@ -66,6 +79,7 @@ class WorkflowItemUsageMongoContractTest {
                 items.insertOne(new Document("containerId", "v1").append("processId", "process")
                         .append("taskSummary", new Document("taskId", -1L).append("status", terminal)));
                 assertThat(adapter.hasOpenItems("usage_test", "Case", "v1", "process")).isFalse();
+                assertThat(adapter.hasStartedOpenItems("usage_test", "Case", "v1", "process")).isFalse();
             }
             // Nessuna contaminazione da altri container, processi, entità o tenant.
             items.insertOne(new Document("containerId", "v2").append("processId", "process"));

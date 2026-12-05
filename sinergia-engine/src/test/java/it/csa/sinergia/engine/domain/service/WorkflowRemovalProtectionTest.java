@@ -55,6 +55,52 @@ class WorkflowRemovalProtectionTest {
     }
 
     @Test
+    void same_process_update_ignores_unstarted_items_but_not_started_items() {
+        SinergiaWorkflow replacement = workflow("v1");
+        replacement.setId(old.getId());
+        replacement.setName(old.getName());
+        when(items.hasOpenItems("tenant", "Case", "v1", "process")).thenReturn(true);
+        when(items.hasStartedOpenItems("tenant", "Case", "v1", "process")).thenReturn(true, false);
+        when(entities.update(entity, "tenant", "admin")).thenReturn(entity);
+        assertThatThrownBy(() -> service.update(replacement, entityId, "tenant", "admin", true))
+                .isInstanceOf(WorkflowInUseException.class);
+        noWrites();
+        assertThat(service.update(replacement, entityId, "tenant", "admin", true)).isSameAs(replacement);
+        verify(items, never()).hasOpenItems(anyString(), anyString(), anyString(), anyString());
+        verify(items, times(2)).hasStartedOpenItems("tenant", "Case", "v1", "process");
+    }
+
+    @Test
+    void changing_container_or_process_still_blocks_unstarted_items() {
+        when(items.hasOpenItems("tenant", "Case", "v1", "process")).thenReturn(true);
+        for (String container : List.of("v1", "v3")) {
+            SinergiaWorkflow replacement = workflow(container);
+            replacement.setId(old.getId());
+            replacement.setName(old.getName());
+            if ("v1".equals(container)) replacement.getProcess().setJbpmId("other-process");
+            assertThatThrownBy(() -> service.update(replacement, entityId, "tenant", "admin", true))
+                    .isInstanceOf(WorkflowInUseException.class);
+        }
+        noWrites();
+        verify(items, never()).hasStartedOpenItems(anyString(), anyString(), anyString(), anyString());
+    }
+
+    @Test
+    void same_process_still_checks_kie_links_and_fails_closed_on_query_errors() {
+        SinergiaWorkflow replacement = workflow("v1");
+        replacement.setId(old.getId());
+        replacement.setName(old.getName());
+        linkedActiveInstances(true);
+        assertThatThrownBy(() -> service.update(replacement, entityId, "tenant", "admin", false))
+                .isInstanceOf(WorkflowInUseException.class);
+        when(items.hasStartedOpenItems("tenant", "Case", "v1", "process"))
+                .thenThrow(new IllegalStateException("offline"));
+        assertThatThrownBy(() -> service.update(replacement, entityId, "tenant", "admin", false))
+                .isInstanceOf(WorkflowInUseException.class).hasMessageContaining("verificare");
+        noWrites();
+    }
+
+    @Test
     void default_change_does_not_allow_removing_old_configuration_used_by_open_items() {
         when(items.hasOpenItems("tenant", "Case", "v1", "process")).thenReturn(true);
         assertThatThrownBy(() -> service.deleteById(old.getId(), entityId, "tenant", "admin"))

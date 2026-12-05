@@ -22,13 +22,29 @@ public class WorkflowItemUsageMongoAdapter implements WorkflowItemUsagePort {
 
     @Override
     public boolean hasOpenItems(String tenantId, String entityName, String containerId, String processId) {
+        return hasOpenItems(tenantId, entityName, containerId, processId, false);
+    }
+
+    @Override
+    public boolean hasStartedOpenItems(String tenantId, String entityName, String containerId, String processId) {
+        return hasOpenItems(tenantId, entityName, containerId, processId, true);
+    }
+
+    private boolean hasOpenItems(String tenantId, String entityName, String containerId, String processId,
+                                 boolean startedOnly) {
         requireIdentity(tenantId, entityName, containerId, processId);
         // La scheda terminale, non lo stato dell'ultimo task umano, certifica la chiusura.
         Criteria open = new Criteria().orOperator(
                 Criteria.where("taskSummary.taskId").ne(-1L),
                 Criteria.where("taskSummary.status").nin("Completed", "Aborted"));
+        // Un riepilogo parziale o un ID legacy resta bloccante: non prova un mancato avvio.
+        Criteria scope = startedOnly
+                ? new Criteria().andOperator(identity(containerId, processId), open,
+                    new Criteria().orOperator(Criteria.where("taskSummary").ne(null),
+                            Criteria.where("processInstanceId").ne(null)))
+                : new Criteria().andOperator(identity(containerId, processId), open);
         return inTenant(tenantId, () -> mongo.exists(
-                new Query(new Criteria().andOperator(identity(containerId, processId), open)),
+                new Query(scope),
                 collection(entityName)));
     }
 

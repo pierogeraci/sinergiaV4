@@ -114,7 +114,14 @@ automatica e senza ripiego sul nuovo default.
 
 L'Admin impedisce l'eliminazione e il salvataggio sostitutivo di un workflow
 quando risultano pratiche aperte dell'entità oppure istanze KIE attive o
-sospese nel container. Il controllo avviene prima di modificare configurazioni,
+sospese nel container collegate a pratiche della stessa entità.
+Per il solo aggiornamento che conserva **sia container sia identificativo del
+processo**, le pratiche mai avviate (senza riepilogo e senza ID di istanza)
+non bloccano il salvataggio: all'avvio useranno la configurazione aggiornata.
+Un riepilogo parziale o un'attesa automatica non equivale a un mancato avvio
+e resta protetto. Eliminazione e cambio di container o processo mantengono
+il blocco anche per le pratiche non avviate.
+Il controllo avviene prima di modificare configurazioni,
 relazioni o eventi e non applica i filtri di visibilità dell'utente.
 Anche il salvataggio in-place è protetto: il salvataggio del workflow
 sostituisce la configurazione, non è una semplice modifica dell'etichetta.

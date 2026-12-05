@@ -384,7 +384,12 @@ public class WorkflowService implements WorkflowUseCase {
         }
         WorkflowVariables.validate(workflow.getDataBindings(), sinergiaEntityUseCase.findById(entityId, tenantId));
         validateUniqueProcess(workflow, entityId, tenantId);
-        ensureUnused(existingWorkflow, sinergiaEntityUseCase.findById(entityId, tenantId), tenantId);
+        SinergiaProcess before = existingWorkflow.getProcess();
+        SinergiaProcess after = workflow.getProcess();
+        boolean sameProcess = before != null && after != null
+                && java.util.Objects.equals(before.getContainer(), after.getContainer())
+                && java.util.Objects.equals(before.getJbpmId(), after.getJbpmId());
+        ensureUnused(existingWorkflow, sinergiaEntityUseCase.findById(entityId, tenantId), tenantId, sameProcess);
     }
 
     private void validateWorkflowForDeletion(ObjectId id, ObjectId entityId, String tenantId) {
@@ -420,6 +425,11 @@ public class WorkflowService implements WorkflowUseCase {
     }
 
     private void ensureUnused(SinergiaWorkflow workflow, SinergiaEntity entity, String tenantId) {
+        ensureUnused(workflow, entity, tenantId, false);
+    }
+
+    private void ensureUnused(SinergiaWorkflow workflow, SinergiaEntity entity, String tenantId,
+                              boolean allowUnstarted) {
         SinergiaProcess process = workflow.getProcess();
         if (process == null || process.getContainer() == null || process.getContainer().isBlank()
                 || process.getJbpmId() == null || process.getJbpmId().isBlank()) {
@@ -429,8 +439,11 @@ public class WorkflowService implements WorkflowUseCase {
         try {
             // Il container è spesso condiviso da più entità: contano solo le istanze attive/sospese
             // legate a pratiche di questa entità. Istanze KIE senza pratica collegata non bloccano.
-            used = itemUsage.hasOpenItems(tenantId, entity.getEntityName(),
-                    process.getContainer(), process.getJbpmId())
+            used = (allowUnstarted
+                    ? itemUsage.hasStartedOpenItems(tenantId, entity.getEntityName(),
+                        process.getContainer(), process.getJbpmId())
+                    : itemUsage.hasOpenItems(tenantId, entity.getEntityName(),
+                        process.getContainer(), process.getJbpmId()))
                     || itemUsage.referencesProcessInstances(tenantId, entity.getEntityName(),
                     process.getContainer(), process.getJbpmId(),
                     containers.listActiveInstanceIds(tenantId, process.getContainer()));

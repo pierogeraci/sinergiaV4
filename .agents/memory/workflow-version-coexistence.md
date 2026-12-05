@@ -27,18 +27,19 @@ supera la verifica di appartenenza della policy.
 mai dal payload, preservando la policy del nodo invece di ricadere sul nodo
 iniziale o sul nuovo workflow predefinito.
 
-Il salvataggio sostitutivo di un workflow resta bloccato finché sono aperte
-pratiche o istanze nel suo container, anche per modifiche apparentemente
-cosmetiche. Per una nuova versione usare un container distinto e cambiare solo
-il default; non migrare automaticamente gli item.
+Il salvataggio sostitutivo dello stesso container e processo è consentito
+in presenza di sole pratiche mai avviate: useranno la configurazione aggiornata.
+Le pratiche avviate non concluse restano bloccanti, anche per modifiche cosmetiche.
+Eliminazione e cambio container/processo restano bloccati anche dalle non avviate.
 
-**Why:** congelare la configurazione in uso evita di cambiare implicitamente
-nodi, policy o binding delle pratiche precedenti. La scelta è conservativa:
-nessuna istanza deve dipendere da una configurazione sostituita.
+**Why:** l'utente ha autorizzato l'aggiornamento con pratiche mai avviate;
+resta necessario proteggere nodi, policy e binding dei processi già partiti
+ed evitare di lasciare le pratiche non avviate senza configurazione.
 
 **How to apply:** non introdurre eccezioni «solo etichetta» nel salvataggio
 sostitutivo senza separare prima gli aggiornamenti realmente non distruttivi.
 Un controllo non disponibile deve negare l'operazione, non autorizzarla.
+Un riepilogo parziale non prova un mancato avvio: resta bloccante.
 
 Il cambio del solo default è sempre consentito, anche con istanze aperte:
 l'utente lo ritiene un requisito (le istanze proseguono col workflow di avvio).
