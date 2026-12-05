@@ -91,7 +91,7 @@ export class SinergiaBreadcrumbService {
 
   private itemBase(previous: IBreadcrumb[]): IBreadcrumb[] {
     if (this.itemFolderPath.length) {
-      return this.foldersTrail(this.itemFolderPath);
+      return this.collapsedFoldersTrail(this.itemFolderPath);
     }
     return this.itemOrigin.length ? this.itemOrigin : [HOME];
   }
@@ -103,6 +103,19 @@ export class SinergiaBreadcrumbService {
     if (index >= 0) {
       this.folderSelectRequest$.next(source.slice(0, index + 1));
     }
+  }
+
+  /**
+   * Percorso per un documento: tutte le cartelle antenate in un'unica voce cliccabile
+   * («Archivio › Pratiche 2026») che rimanda all'ultima cartella a cui il documento è collegato.
+   */
+  private collapsedFoldersTrail(path: IFolderCrumb[]): IBreadcrumb[] {
+    if (!path.length) {
+      return [HOME, FOLDERS];
+    }
+    const last = path[path.length - 1];
+    const label = path.map(step => step.title || step.entityName).join(' \u203A ');
+    return [HOME, FOLDERS, {kind: 'folder' as const, label, folder: last}];
   }
 
   private foldersTrail(path: IFolderCrumb[] = this.folderPath): IBreadcrumb[] {
@@ -142,7 +155,7 @@ export class SinergiaBreadcrumbService {
       if (previous[previous.length - 1]?.kind !== 'item') {
         // provenienza del documento: percorso da cui si arriva, senza cartelle del documento
         this.itemOrigin = previous.some(crumb => crumb.kind === 'folders') && this.folderPath.length
-          ? this.foldersTrail()
+          ? this.collapsedFoldersTrail(this.folderPath)
           : previous.filter(crumb => crumb.kind !== 'item' && crumb.kind !== 'folder');
       }
       const base = this.itemOrigin;

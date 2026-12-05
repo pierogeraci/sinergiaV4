@@ -323,6 +323,17 @@
       <messages/>
     </container>
     <container>
+      <containerId>master.sinergia-workflows_1.0.3</containerId>
+      <releaseId>
+        <groupId>it.csa.sinergia.process</groupId>
+        <artifactId>master.sinergia-workflows</artifactId>
+        <version>1.0.3</version>
+      </releaseId>
+      <status>STARTED</status>
+      <configItems/>
+      <messages/>
+    </container>
+    <container>
       <containerId>attesa-e2e9x_1.0.0</containerId>
       <releaseId>
         <groupId>it.csa.sinergia.prova</groupId>

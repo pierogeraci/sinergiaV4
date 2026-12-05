@@ -66,7 +66,7 @@ describe('SinergiaBreadcrumbService', () => {
       const s = create('/folders');
       s.setFolderPath(path);
       s.update('/item/9');
-      expect(labels(s)).toBe('Home > Cartelle > Archivio > Pratiche 2026 > Dettaglio');
+      expect(labels(s)).toBe('Home > Cartelle > Archivio \u203A Pratiche 2026 > Dettaglio');
       s.update('/workplace/1');
       s.update('/folders');
       expect(labels(s)).toBe('Home > Cartelle');
@@ -79,14 +79,17 @@ describe('SinergiaBreadcrumbService', () => {
       {id: 'b', entityName: 'cartella', title: 'Pratiche 2026'}
     ];
 
-    it('mostra tutte le cartelle fino al titolo del documento, anche dalla ricerca', () => {
+    it('mostra un solo link per tutte le cartelle, verso l\'ultima, anche dalla ricerca', () => {
       const s = create('/search-results/2');
       s.update('/item/3');
       s.setLeafLabel('Convenzione MEF');
       s.setItemFolderPath(path);
-      expect(labels(s)).toBe('Home > Cartelle > Archivio > Pratiche 2026 > Convenzione MEF');
+      expect(labels(s)).toBe('Home > Cartelle > Archivio \u203A Pratiche 2026 > Convenzione MEF');
+      const crumbs = s.trail$.value.filter(crumb => crumb.kind === 'folder');
+      expect(crumbs.length).toBe(1);
+      expect(crumbs[0].folder?.id).toBe('b');
       s.setLeafLabel('Convenzione MEF 2');
-      expect(labels(s)).toBe('Home > Cartelle > Archivio > Pratiche 2026 > Convenzione MEF 2');
+      expect(labels(s)).toBe('Home > Cartelle > Archivio \u203A Pratiche 2026 > Convenzione MEF 2');
     });
 
     it('senza padre resta il percorso di provenienza', () => {
@@ -108,7 +111,7 @@ describe('SinergiaBreadcrumbService', () => {
       const s = create('/folders');
       s.setFolderPath(path);
       s.update('/item/9');
-      expect(labels(s)).toBe('Home > Cartelle > Archivio > Pratiche 2026 > Dettaglio');
+      expect(labels(s)).toBe('Home > Cartelle > Archivio \u203A Pratiche 2026 > Dettaglio');
     });
   });
 });
