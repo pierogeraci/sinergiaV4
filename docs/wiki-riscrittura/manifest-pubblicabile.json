@@ -546,13 +546,13 @@
   },
   {
     "path": "modello-entita.html",
-    "bytes": 30799,
-    "sha256": "2fd059ee14c50b01017675cd0f906f28dbe040ef319eecadb07c44ab1296ed52"
+    "bytes": 31234,
+    "sha256": "903f9093b714cfb4c1ccff9bae7c8ab3f413ca0c597ec72bacdff6e9702e7cf4"
   },
   {
     "path": "modello-entita.md",
-    "bytes": 13772,
-    "sha256": "9cca63282d2f31cd263aea699b88dc8b0dd150b010191c2268ef7235e701447f"
+    "bytes": 14179,
+    "sha256": "eb26ae0028fa7167a4c8705ee9f76e415337fd6867ae5adadc1779dd75fbffa4"
   },
   {
     "path": "modello-runtime.html",

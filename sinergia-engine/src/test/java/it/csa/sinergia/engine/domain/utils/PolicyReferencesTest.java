@@ -182,4 +182,51 @@ class PolicyReferencesTest {
         assertThat(incomingWithKey.getKey()).isEqualTo("gia-presente");
         assertThat(incomingNew.getKey()).isNull();
     }
+
+    @Test
+    @DisplayName("riferimento con il solo id uguale alla chiave di una policy corrente: risolto senza storico")
+    void idOnlyMatchingCurrentKey() {
+        ObjectId originalId = new ObjectId();
+        SinergiaPolicy current = policy("plStart", originalId.toHexString());
+        SinergiaPolicy other = policy("altra", new ObjectId().toHexString());
+        PolicyReferences.HistoricalPolicyLookup failing = (name, id, tenant) -> {
+            throw new AssertionError("storico non atteso");
+        };
+        assertThat(PolicyReferences.resolve(entity(current, other), originalId, null, null, TENANT, failing)).contains(current);
+    }
+
+    @Test
+    @DisplayName("storico: copie senza chiave e copie con la stessa chiave sono la stessa policy")
+    void historicalCopiesWithAndWithoutKeyConsolidate() {
+        List<PolicyIdentity> copies = List.of(
+                new PolicyIdentity("plStart", null),
+                new PolicyIdentity("plStart", "k1"),
+                new PolicyIdentity("plStart", null),
+                new PolicyIdentity("plStart", "k1"));
+        assertThat(PolicyReferences.consolidateHistorical(copies)).contains(new PolicyIdentity("plStart", "k1"));
+        assertThat(PolicyReferences.consolidateHistorical(List.of(new PolicyIdentity("plStart", null))))
+                .contains(new PolicyIdentity("plStart", null));
+    }
+
+    @Test
+    @DisplayName("storico: chiavi valorizzate diverse o nomi diversi restano un conflitto (negato)")
+    void historicalRealConflictsDeny() {
+        assertThat(PolicyReferences.consolidateHistorical(List.of(
+                new PolicyIdentity("plStart", "k1"), new PolicyIdentity("plStart", "k2")))).isEmpty();
+        assertThat(PolicyReferences.consolidateHistorical(List.of(
+                new PolicyIdentity("plStart", null), new PolicyIdentity("plEnd", null)))).isEmpty();
+        assertThat(PolicyReferences.consolidateHistorical(List.of(
+                new PolicyIdentity("plStart", "k1"), new PolicyIdentity("plEnd", "k1")))).isEmpty();
+        assertThat(PolicyReferences.consolidateHistorical(List.of())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("storico consolidato con chiave: policy ricreata con lo stesso nome ma chiave nuova resta negata")
+    void consolidatedKeyNotMatchingRecreatedPolicy() {
+        SinergiaPolicy recreated = policy("plStart", new ObjectId().toHexString());
+        PolicyIdentity identity = PolicyReferences.consolidateHistorical(List.of(
+                new PolicyIdentity("plStart", null), new PolicyIdentity("plStart", "chiave-vecchia"))).orElseThrow();
+        PolicyReferences.HistoricalPolicyLookup history = (name, id, tenant) -> Optional.of(identity);
+        assertThat(PolicyReferences.resolve(entity(recreated), new ObjectId(), null, null, TENANT, history)).isEmpty();
+    }
 }

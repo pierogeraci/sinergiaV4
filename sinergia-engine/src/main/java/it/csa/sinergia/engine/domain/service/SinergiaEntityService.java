@@ -651,7 +651,7 @@ public class SinergiaEntityService implements SinergiaEntityUseCase{
         Map<String, Object> filter = new LinkedHashMap<>();
         filter.put("entityName", entityName);
         filter.put("policies._id", policyId);
-        Set<PolicyIdentity> identities = new HashSet<>();
+        List<PolicyIdentity> copies = new ArrayList<>();
         for (SinergiaEntityDocument version : mongoDbOutputPort.findAllVersionsByFieldsEqualTo(
                 filter, tenantId, COLLECTION_NAME, SinergiaEntityDocument.class, "entityName", "policies")) {
             if (version == null || !entityName.equals(version.getEntityName()) || version.getPolicies() == null) {
@@ -661,12 +661,14 @@ public class SinergiaEntityService implements SinergiaEntityUseCase{
                     .filter(Objects::nonNull)
                     .filter(policy -> policyId.equals(policy.getId()))
                     .filter(policy -> policy.getName() != null && !policy.getName().isBlank())
-                    .forEach(policy -> identities.add(new PolicyIdentity(policy.getName(),
+                    .forEach(policy -> copies.add(new PolicyIdentity(policy.getName(),
                             policy.getKey() == null || policy.getKey().isBlank() ? null : policy.getKey())));
         }
-        if (identities.size() != 1) {
-            if (identities.size() > 1) {
-                log.warn("Policy {} dell'entità '{}': identità storica ambigua {}, nessuna risoluzione", policyId, entityName, identities);
+        Optional<PolicyIdentity> consolidated = PolicyReferences.consolidateHistorical(copies);
+        if (consolidated.isEmpty()) {
+            if (!copies.isEmpty()) {
+                log.warn("Policy {} dell'entità '{}' (tenant {}): identità storiche in conflitto {}, nessuna risoluzione",
+                        policyId, entityName, tenantId, new LinkedHashSet<>(copies));
             }
             if (historicalPolicyMisses.size() >= HISTORICAL_POLICY_CACHE_MAX) {
                 historicalPolicyMisses.clear();
@@ -674,7 +676,7 @@ public class SinergiaEntityService implements SinergiaEntityUseCase{
             historicalPolicyMisses.put(cacheKey, now);
             return Optional.empty();
         }
-        PolicyIdentity identity = identities.iterator().next();
+        PolicyIdentity identity = consolidated.get();
         if (historicalPolicyIdentities.size() >= HISTORICAL_POLICY_CACHE_MAX) {
             historicalPolicyIdentities.clear();
         }

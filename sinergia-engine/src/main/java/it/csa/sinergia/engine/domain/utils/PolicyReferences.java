@@ -6,9 +6,12 @@ import it.csa.sinergia.engine.domain.model.SinergiaNode;
 import it.csa.sinergia.engine.domain.model.SinergiaPolicy;
 import org.bson.types.ObjectId;
 
+import java.util.Collection;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * Riferimenti alle policy salvati nei nodi di workflow e nei riepiloghi delle istanze.
@@ -43,12 +46,48 @@ public final class PolicyReferences {
         }
         List<SinergiaPolicy> policies = entity.getPolicies() != null ? entity.getPolicies() : List.of();
         Optional<SinergiaPolicy> current = resolveAmong(policies, policyId, policyKey, policyName);
-        if (current.isPresent() || policyId == null || !isBlank(policyKey) || !isBlank(policyName)
-                || history == null || isBlank(entity.getEntityName())) {
+        if (current.isPresent() || policyId == null || !isBlank(policyKey) || !isBlank(policyName)) {
             return current;
+        }
+        // La chiave stabile nasce dal primo id della policy: un riferimento con il solo id che
+        // coincide con la chiave di una policy corrente indica proprio quella (gli ObjectId sono
+        // univoci), senza bisogno dello storico.
+        Optional<SinergiaPolicy> byOriginalId = single(policies.stream()
+                .filter(Objects::nonNull)
+                .filter(policy -> !isBlank(policy.getKey()) && policy.getKey().equals(policyId.toHexString()))
+                .toList());
+        if (byOriginalId.isPresent() || history == null || isBlank(entity.getEntityName())) {
+            return byOriginalId;
         }
         return history.find(entity.getEntityName(), policyId, tenantId)
                 .flatMap(identity -> resolveAmong(policies, null, identity.key(), identity.name()));
+    }
+
+    /**
+     * Identità unica ricavata dalle copie storiche di uno stesso id di policy. Le copie salvate
+     * prima dell'introduzione delle chiavi non hanno la chiave: è un metadato mancante, non una
+     * policy diversa. Esito: il nome comune e l'unica chiave valorizzata (o nessuna). Nomi
+     * diversi o più chiavi valorizzate diverse sono un conflitto reale: nessuna identità.
+     */
+    public static Optional<PolicyIdentity> consolidateHistorical(Collection<PolicyIdentity> copies) {
+        if (copies == null) {
+            return Optional.empty();
+        }
+        Set<String> names = new LinkedHashSet<>();
+        Set<String> keys = new LinkedHashSet<>();
+        for (PolicyIdentity copy : copies) {
+            if (copy == null || isBlank(copy.name())) {
+                continue;
+            }
+            names.add(copy.name());
+            if (!isBlank(copy.key())) {
+                keys.add(copy.key());
+            }
+        }
+        if (names.size() != 1 || keys.size() > 1) {
+            return Optional.empty();
+        }
+        return Optional.of(new PolicyIdentity(names.iterator().next(), keys.isEmpty() ? null : keys.iterator().next()));
     }
 
     /** Risoluzione fra le policy indicate, senza storico. Ambiguità = nessun risultato. */

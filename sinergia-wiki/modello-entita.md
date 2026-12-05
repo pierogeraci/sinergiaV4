@@ -242,9 +242,15 @@ alla policy **corrente** dell'entità, in quest'ordine:
 2. `policyKey`: se presente è autorevole; se non corrisponde, il riferimento
    non si risolve e non si ricade sul nome;
 3. `policyName`;
-4. solo per i riferimenti con il solo `policyId`: nome e chiave ricavati
-   dalla versione storica (anche chiusa) della stessa entità che conteneva
-   quell'id, poi di nuovo i passi 2-3.
+4. solo per i riferimenti con il solo `policyId`: la policy corrente la cui
+   `key` è uguale a quell'id (la chiave nasce dal primo id, quindi indica
+   proprio quella policy);
+5. altrimenti nome e chiave ricavati dalle versioni storiche (anche chiuse)
+   della stessa entità che contenevano quell'id, poi di nuovo i passi 2-3.
+   Le copie storiche salvate prima dell'introduzione delle chiavi non hanno
+   `key`: sono la stessa policy delle copie successive con la chiave. È un
+   conflitto, e quindi accesso negato, solo se le copie hanno nomi diversi o
+   più chiavi valorizzate diverse.
 
 I permessi applicati sono sempre quelli correnti; lo storico serve solo a
 ricavare l'identità. Nessuna corrispondenza o più corrispondenze = accesso

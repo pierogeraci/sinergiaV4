@@ -25,14 +25,13 @@ riscrittura dei dati (scelta dell'utente).
 
 ## Identità storiche prima e dopo l'introduzione delle chiavi
 
-Una chiave assente in una copia storica non prova che la policy sia diversa da una copia
-successiva dello stesso id con chiave valorizzata. Distinguere arricchimento dei metadati
-da conflitto reale prima di proporre riparazioni o ampliare l'accesso.
+Copie storiche dello stesso id senza chiave e con chiave sono la stessa policy (metadato
+mancante, non identità concorrente). Conflitto, quindi negato, solo con nomi diversi o più
+chiavi valorizzate diverse. Un riferimento con il solo id uguale alla `key` di una policy
+corrente si risolve direttamente (la chiave nasce dal primo id).
 
-**Why:** diagnosi in sola lettura del 05/12/2026: copie dello stesso id e nome, alcune
-senza chiave e altre con la chiave, venivano considerate due identità ambigue; la ricerca
-rispondeva 200 con zero righe anche per ID. Non è stata applicata alcuna correzione.
+**Why:** il 05/12/2026 un item concluso di `reqAnalysisDoc` era invisibile ovunque perché il
+risolutore trattava le copie senza chiave come ambiguità; correzione approvata dall'utente.
 
-**How to apply:** controllare tutte le copie storiche e i log del risolutore, non solo la
-policy corrente. Conservare la negazione per chiavi valorizzate realmente in conflitto;
-non riscrivere item conclusi né modificare policy senza richiesta esplicita.
+**How to apply:** la regola vive in un solo punto del risolutore e va replicata nello script
+di diagnostica Rocky; non riscrivere item conclusi né assegnare policy End d'ufficio.

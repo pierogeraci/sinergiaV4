@@ -55,7 +55,13 @@ async function main() {
       }
       const names = [...identities.values()].map(i => "'" + i.name + "'" + (i.key ? ' chiave=' + i.key : ''));
       const where = open + closed ? [closed + ' versioni chiuse e ' + open + ' aperte, nome ' + names.join(' / ')] : [];
-      return {identities: [...identities.values()], where};
+      // Come l'engine: le copie senza chiave sono la stessa policy; conflitto solo con nomi
+      // diversi o più chiavi valorizzate diverse.
+      const distinctNames = new Set([...identities.values()].map(i => i.name));
+      const distinctKeys = new Set([...identities.values()].filter(i => i.key).map(i => i.key));
+      const consolidated = distinctNames.size === 1 && distinctKeys.size <= 1
+        ? {name: [...distinctNames][0], key: distinctKeys.size ? [...distinctKeys][0] : null} : null;
+      return {identities: [...identities.values()], consolidated, where};
     };
     const among = (id, key, name) => {
       if (id) { const m = policies.filter(p => hex(p._id) === id); if (m.length === 1) return {policy: m[0], via: 'id corrente'}; }
@@ -66,9 +72,11 @@ async function main() {
     const resolve = (id, key, name) => {
       const direct = among(id, key, name);
       if (direct || !id || !blank(key) || !blank(name)) return direct;
+      const byOriginalId = policies.filter(p => !blank(p.key) && String(p.key) === id);
+      if (byOriginalId.length === 1) return {policy: byOriginalId[0], via: 'id originale = chiave corrente'};
       const h = history(id);
-      if (h.identities.length !== 1) return null;
-      const r = among(null, h.identities[0].key, h.identities[0].name);
+      if (!h.consolidated) return null;
+      const r = among(null, h.consolidated.key, h.consolidated.name);
       return r ? {policy: r.policy, via: 'storico (' + h.where.join(', ') + ') -> ' + r.via} : null;
     };
 
