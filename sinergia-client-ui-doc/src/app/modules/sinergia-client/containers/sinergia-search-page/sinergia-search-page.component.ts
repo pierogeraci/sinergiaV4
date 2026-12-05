@@ -476,7 +476,9 @@ export class SinergiaSearchPageComponent implements OnInit, OnDestroy {
       const filter = research[name];
       if (filter.type === 'checkbox') {
         for (const voice of filter.filterDataList) {
-          this.generalForm.addControl(this.checkboxName(name, voice), new UntypedFormControl(voice.filterDataCatalog.selected === '1'));
+          this.generalForm.addControl(this.checkboxName(name, voice), new UntypedFormControl(
+            this.isRequiredWorkflowState(name, voice) || voice.filterDataCatalog.selected === '1'
+          ));
         }
       } else {
         const preset = filter.filterDataList.find((e: any) => e.filterDataCatalog.selected === '1');
@@ -496,6 +498,27 @@ export class SinergiaSearchPageComponent implements OnInit, OnDestroy {
 
   checkboxName(filterName: string, voice: any): string {
     return this.filters[filterName].filterName + '_' + voice.filterDataCatalog.key;
+  }
+
+  /** Gli stati sono riconosciuti dai codici RSQL di configurazione, non dalle etichette tradotte. */
+  isRequiredWorkflowState(filterName: string, voice: any): boolean {
+    const filter = this.filters[filterName];
+    const rsql = voice?.filterDataCatalog?.rsql;
+    return filter?.rsql === 'workflow_ended' && (rsql === '==false' || rsql === '==true');
+  }
+
+  private ensureRequiredWorkflowStatesSelected(): void {
+    for (const name of this.filterNames) {
+      const filter = this.filters[name];
+      if (filter.type !== 'checkbox') {
+        continue;
+      }
+      for (const voice of filter.filterDataList) {
+        if (this.isRequiredWorkflowState(name, voice)) {
+          this.generalForm.get(this.checkboxName(name, voice))?.setValue(true, {emitEvent: false});
+        }
+      }
+    }
   }
 
   isRangeSelected(name: string): boolean {
@@ -535,6 +558,7 @@ export class SinergiaSearchPageComponent implements OnInit, OnDestroy {
         this.generalForm.get(filter.filterName).setValue(preset?.filterDataCatalog.id ?? null);
       }
     }
+    this.ensureRequiredWorkflowStatesSelected();
   }
 
   /** Errore "Da successivo ad A" del campo data. */
@@ -626,12 +650,54 @@ export class SinergiaSearchPageComponent implements OnInit, OnDestroy {
       push([group]);
     }
 
+    // I due stati devono essere un solo gruppo OR obbligatorio rispetto agli altri filtri.
+    // SearchLogicalCondition.OR unirebbe il gruppo al blocco AND legacy, mentre OR_GROUPED
+    // conserva i filtri di entità, testo, date e campi come vincoli aggiuntivi.
+    this.ensureRequiredWorkflowStatesSelected();
+    for (const name of this.filterNames) {
+      const filter = this.filters[name];
+      if (filter.type !== 'checkbox' || filter.rsql !== 'workflow_ended') {
+        continue;
+      }
+      const workflowStates = filter.filterDataList
+        .filter((voice: any) => this.isRequiredWorkflowState(name, voice))
+        .map((voice: any) => {
+          const ended = voice.filterDataCatalog.rsql === '==true';
+          return {
+            id: nextId(),
+            type: 'system',
+            rsqlPF: filter.rsql,
+            rsqlSF: ended ? 'true' : 'false',
+            operator: '==',
+            fieldName: 'taskSummary.status',
+            operationType: ended ? 'IN' : 'NIN',
+            logicalCondition: 'OR_GROUPED',
+            value: ['Completed', 'Aborted'],
+            labelDataMultilingual: {
+              it: filter.labelMultilingual.it + COND_SEARCH_MULTILINGUAL['=='].it +
+                voice.filterDataCatalog.labelDataMultilingual.it,
+              en: filter.labelMultilingual.en + COND_SEARCH_MULTILINGUAL['=='].en +
+                voice.filterDataCatalog.labelDataMultilingual.en
+            }
+          };
+        });
+      if (workflowStates.length > 1) {
+        pushSearchCriteria(workflowStates);
+      } else if (workflowStates.length === 1) {
+        // Mantieni la condizione configurata disponibile se un ambiente ha un catalogo incompleto.
+        pushSearchCriteria({...workflowStates[0], logicalCondition: 'AND'});
+      }
+    }
+
     // filtri generali
     for (const name of this.filterNames) {
       const filter = this.filters[name];
       if (filter.type === 'checkbox') {
         for (const voice of filter.filterDataList) {
           const rsql: string = voice.filterDataCatalog.rsql;
+          if (this.isRequiredWorkflowState(name, voice)) {
+            continue; // aggiunti sopra come un unico gruppo OR
+          }
           if (rsql.includes(SINERGIA_FILTER_GENERAL_TAG_TYPE) || rsql.includes(SINERGIA_FILTER_GENERAL_ASSET_TYPE)) {
             continue; // combinati con il testo libero
           }
@@ -738,6 +804,7 @@ export class SinergiaSearchPageComponent implements OnInit, OnDestroy {
   // ----------------------------------------------------------------- settings
 
   private saveSettings(): void {
+    this.ensureRequiredWorkflowStatesSelected();
     const fields: {[name: string]: any} = {};
     for (const field of this.fields) {
       fields[field.name] = field.group.getRawValue();
@@ -766,6 +833,7 @@ export class SinergiaSearchPageComponent implements OnInit, OnDestroy {
       return;
     }
     this.generalForm.patchValue(saved.general ?? {});
+    this.ensureRequiredWorkflowStatesSelected();
     const scope = saved.folderScope;
     if (scope?.mode === 'folders' && Array.isArray(scope.folders) && scope.folders.length > 0) {
       this.folderScope = scope.folders.slice(0, FOLDER_SCOPE_MAX);

@@ -44,7 +44,8 @@
             <div *ngIf="filters[name].type === 'checkbox'" class="sp-checks">
               <span class="sp-label">{{ filters[name].labelMultilingual[language] }}</span>
               <mat-checkbox *ngFor="let voice of filters[name].filterDataList"
-                            [formControlName]="checkboxName(name, voice)">
+                            [formControlName]="checkboxName(name, voice)"
+                            [disabled]="isRequiredWorkflowState(name, voice)">
                 {{ voice.filterDataCatalog.labelDataMultilingual[language] }}
               </mat-checkbox>
             </div>

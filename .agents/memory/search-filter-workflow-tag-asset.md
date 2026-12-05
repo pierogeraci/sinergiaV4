@@ -20,6 +20,7 @@ description: Semantica e implementazione dei filtri workflow state, TAG e ASSET 
 - `rsqlPF==='workflow_ended'`, `rsqlSF==='false'` → `{fieldName:'taskSummary.status', operationType:'NIN', logicalCondition:'AND', value:['Completed','Aborted']}`
 - `rsqlPF==='generalTAG'` → `{fieldName:'zoonTagSearch', operationType:'EQ', logicalCondition:'AND', value:text}`
 - `rsqlPF==='generalASSET'` → `{fieldName:'zoonAssetSearch', operationType:'EQ', logicalCondition:'AND', value:text}`
+- NIN su `taskSummary.status` include documenti dove il campo è null (items senza workflow = "Aperti")
 
 ## Implementazione backend (ItemService.searchResultsForEntityList)
 
@@ -37,12 +38,23 @@ description: Semantica e implementazione dei filtri workflow state, TAG e ASSET 
 **Logica OR vs AND:**
 - `OR_GROUPED` → i filtri entrano nel blocco `$or` del mapper, OR-ati tra di loro
 - `AND` → filtro obbligatorio che si applica in $and indipendentemente dagli OR
-- workflow_ended usa AND (vincolo obbligatorio), TAG/ASSET usano OR_GROUPED (alternative al text search)
-- NIN su `taskSummary.status` include documenti dove il campo è null (items senza workflow = "Aperti")
+- i filtri workflow generici usano AND (vincolo obbligatorio), TAG/ASSET usano OR_GROUPED (alternative al text search)
+
+## Eccezione: pagina Ricerca Documentale
+
+La pagina Ricerca Documentale seleziona sempre gli stati aperto e chiuso e li invia come filtri nativi
+su `taskSummary.status`: `NIN` e `IN` con `logicalCondition: OR_GROUPED`. Così entrambi gli stati
+sono alternative tra loro, ma il gruppo resta obbligatorio insieme a testo, date, entità e altri filtri.
+
+**Why:** il mapper legacy unisce il blocco OR al blocco AND; usare `OR` potrebbe quindi bypassare gli
+altri criteri. `OR_GROUPED` mantiene il gruppo di stati in AND con la ricerca restante.
+
+**How to apply:** non cambiare il mapping workflow generico per questa esigenza; nella pagina Documentale
+riconoscere gli stati tramite RSQL della configurazione e generare i due filtri `OR_GROUPED`.
 
 **Why:** TAG e ASSET sono alternative OR al general text search nella UI; traslarli come AND-filter restringerebbe i risultati richiedendo che un item soddisfi sia il testo che il tag. OR_GROUPED preserva la semantica intesa: un item appare se soddisfa ALMENO uno dei criteri (testo O tag O asset).
 
-**How to apply:** Qualsiasi nuovo filtro che è alternativa OR alla ricerca testuale va aggiunto con `OR_GROUPED`; solo i vincoli obbligatori di sistema (scope, stato workflow, date) vanno con `AND`.
+**How to apply:** Qualsiasi nuovo filtro che è alternativa OR alla ricerca testuale va aggiunto con `OR_GROUPED`; i vincoli obbligatori di sistema (scope, workflow generico, date) vanno con `AND`. Per l'eccezione della pagina Ricerca Documentale, vedi la sezione dedicata sopra.
 
 ## Provenienza del risultato nella colonna "Trovato in"
 
