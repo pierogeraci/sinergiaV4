@@ -130,7 +130,7 @@
                   <ng-container *ngIf="hasWorkflowInstance()">
                     <i aria-hidden="true"></i>
                     <a href="javascript:void(0)" (click)="showWorkflowChart()" [tabindex]="getHeaderStateTabIndex()">
-                      <span data-testid="workflow-state">Storia dell'istanza</span>
+                      <span data-testid="workflow-state">{{ 'sinergia-widget-item.header.view-workflow' | translate }}</span>
                     </a>
                   </ng-container>
                   <ng-container *ngIf="lastModified">

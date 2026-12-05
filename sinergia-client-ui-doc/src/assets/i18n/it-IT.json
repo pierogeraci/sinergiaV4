@@ -137,6 +137,7 @@
   "sinergia-widget-item.header.state.not-started": "Workflow non avviato",
   "sinergia-widget-item.header.state.in-progress": "In corso",
   "sinergia-widget-item.header.state.completed": "Completato",
+  "sinergia-widget-item.header.view-workflow": "Visualizza workflow",
   "sinergia-widget-item.load-error.title": "Impossibile aprire il documento",
   "sinergia-widget-item.load-error.retry": "Riprova",
   "sinergia-widget-item.load-error.back": "Torna alla pagina precedente",
