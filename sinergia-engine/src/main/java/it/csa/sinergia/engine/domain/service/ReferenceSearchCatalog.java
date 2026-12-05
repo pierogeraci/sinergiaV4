@@ -9,7 +9,6 @@ import java.util.*;
 import java.util.function.Function;
 
 import static it.csa.sinergia.engine.domain.model.SinergiaEntity.SinergiaEntityStatus.PUBLISHED;
-import static it.csa.sinergia.engine.domain.model.SinergiaProperty.ZoonPropertyType.WEAKREFERENCE;
 
 /** Request-local discovery only: no item reads, persisted state, or authorization cache. */
 final class ReferenceSearchCatalog {
@@ -27,19 +26,10 @@ final class ReferenceSearchCatalog {
         for (SinergiaEntity source : current.values()) {
             // Sources are exactly the authorized searchable result types, not the tab catalog.
             if (!searchableNames.contains(source.getEntityName())) continue;
-            List<SinergiaProperty> properties = new ArrayList<>();
-            if (source.getProperties() != null) {
-                source.getProperties().stream().filter(Objects::nonNull)
-                        .filter(p -> p.getStructuredId() == null).forEach(properties::add);
-            }
-            if (source.getStructuredProperties() != null) {
-                source.getStructuredProperties().stream().filter(Objects::nonNull)
-                        .filter(p -> p.getProperties() != null)
-                        .forEach(p -> properties.addAll(p.getProperties()));
-            }
-            for (SinergiaProperty property : properties) {
-                if (property == null || property.getType() != WEAKREFERENCE
-                        || property.getEntityReferenceList() == null) continue;
+            // Same field resolution as the reverse search: structured children win over flat copies.
+            for (ReferenceFields.Field field : ReferenceFields.fields(source)) {
+                SinergiaProperty property = field.property();
+                if (property.getEntityReferenceList() == null) continue;
                 for (Reference reference : property.getEntityReferenceList()) {
                     if (reference == null || reference.getId() == null)
                         throw new IllegalArgumentException("Invalid reference search target");
