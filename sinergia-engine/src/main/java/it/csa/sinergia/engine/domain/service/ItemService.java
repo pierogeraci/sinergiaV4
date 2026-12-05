@@ -2198,6 +2198,20 @@ public class ItemService implements ItemUseCase {
         return collectCustomEntitiesForProfile(currentUserInfo, tenantId, false, true);
     }
 
+    @Override
+    public List<LinkedHashMap<String, Object>> getReferenceSearchEntitiesForProfile(
+            Map<String, Object> currentUserInfo, String tenantId) {
+        if (StringUtils.isBlank(tenantId) || currentUserInfo == null || currentUserInfo.isEmpty())
+            throw new IllegalArgumentException("Missing reference search identity");
+        List<SinergiaEntity> definitions = sinergiaEntityUseCase.findAllSinergiaEntityModel(tenantId);
+        List<LinkedHashMap<String, Object>> searchable = getAllSearchableEntitiesForProfile(currentUserInfo, tenantId);
+        Set<String> names = searchable.stream().map(e -> (String) e.get(KEY)).collect(Collectors.toSet());
+        Set<String> targets = ReferenceSearchCatalog.targetNames(definitions, names,
+                id -> sinergiaEntityUseCase.findByIdNotDeleted(id, tenantId));
+        return searchable.stream().filter(e -> targets.contains(e.get(KEY)))
+                .sorted(Comparator.comparing(e -> (String) e.get(KEY))).toList();
+    }
+
     /**
      * Entità di primo livello accessibili al profilo a prescindere dalla presenza nel catalogo.
      * Serve a chi deve coprire tutti gli item visibili all'utente (per esempio l'ambito di ricerca

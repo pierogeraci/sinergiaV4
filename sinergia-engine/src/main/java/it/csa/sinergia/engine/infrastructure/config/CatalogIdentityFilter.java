@@ -25,7 +25,8 @@ public class CatalogIdentityFilter extends OncePerRequestFilter {
     private final MongoDbAdapter<RoleSinergiaDocument> roles;
 
     public static boolean isCatalog(String path) {
-        return Set.of("/ws-impl/entitiesCustomList/profile", "/ws-impl/entities/searchable/profile")
+        return Set.of("/ws-impl/entitiesCustomList/profile", "/ws-impl/entities/searchable/profile",
+                        "/ws-impl/entities/reference-search/profile")
                 .contains(path.replaceAll("/+$", ""));
     }
     public static boolean requiresVerifiedIdentity(String path) {

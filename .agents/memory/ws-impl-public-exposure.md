@@ -12,3 +12,8 @@ Il canale di acquisizione di sinergia-client-api ha la stessa esposizione (non a
 
 **How to apply:** non considerare mai loopback o header come confine; collaudare con chiamate
 anonime e header falsificati attraverso entrambi i proxy.
+
+I nuovi cataloghi devono avere la stessa verifica dell'identità dei cataloghi già protetti, non soltanto controlli sui valori degli header.
+
+**Why:** i controlli di policy eseguiti con un ruolo dichiarato dal chiamante non provano che quel ruolo gli appartenga.
+**How to apply:** verificare l'appartenenza del profilo a un'identità autenticata prima di calcolare il catalogo; includere sempre una prova anonima e una con header falsificati.
