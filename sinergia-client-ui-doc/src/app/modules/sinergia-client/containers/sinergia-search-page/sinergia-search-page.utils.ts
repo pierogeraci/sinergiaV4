@@ -132,3 +132,38 @@ function format(value: any, kind: FieldKind, datePipe: DatePipe): IMultilingual 
   const text = datePipe.transform(value, pattern, 'UTC') ?? '';
   return {it: text, en: text};
 }
+
+/** Criterio sulla destinazione della ricerca per referenza, nel formato del motore. */
+export interface IReferenceCriterion {
+  fieldName: string;
+  operationType: string;
+  value: any;
+}
+
+const REFERENCE_OPERATIONS: {[rsql: string]: string} = {
+  '==': 'EQ', '=*=': 'CONTAINS', '=ge=': 'GTE', '=gt=': 'GT', '=le=': 'LTE', '=lt=': 'LT'
+};
+
+/**
+ * Criteri (sempre in AND) sui campi valorizzati dell'entità destinazione. Nessun campo valorizzato =
+ * elenco vuoto, cioè «qualsiasi istanza visibile»: la ricerca per referenza non richiede criteri.
+ */
+export function buildReferenceCriteria(fields: ISearchField[], datePipe: DatePipe): {criteria: IReferenceCriterion[], labels: IMultilingual[]} {
+  const criteria: IReferenceCriterion[] = [];
+  const labels: IMultilingual[] = [];
+  let id = 0;
+  for (const field of fields) {
+    const built = buildFieldFilter(field, datePipe, () => id++);
+    const parts: any[] = !built ? [] : (Array.isArray(built) ? built.filter(part => typeof part === 'object') : [built]);
+    for (const part of parts) {
+      const operationType = Array.isArray(part.rsqlSF) ? 'IN' : REFERENCE_OPERATIONS[part.operator];
+      if (!operationType) {
+        throw new Error('Unsupported reference criterion operator');
+      }
+      const value = part.rsqlSF instanceof Date ? part.rsqlSF.toISOString() : part.rsqlSF;
+      criteria.push({fieldName: 'data.' + part.rsqlPF, operationType, value});
+      labels.push(part.labelDataMultilingual);
+    }
+  }
+  return {criteria, labels};
+}

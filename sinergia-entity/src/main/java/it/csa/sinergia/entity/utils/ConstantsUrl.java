@@ -30,6 +30,7 @@ public class ConstantsUrl {
         public final static Framework GET_ENTITIES_CUSTOM_LIST = new Framework("/entitiesCustomList");
         public final static Framework GET_ENTITIES_CUSTOM_LIST_FOR_PROFILE = new Framework("/entitiesCustomList/profile");
         public final static Framework GET_SEARCHABLE_ENTITIES_FOR_PROFILE = new Framework("/entities/searchable/profile");
+        public final static Framework GET_REFERENCE_SEARCH_ENTITIES_FOR_PROFILE = new Framework("/entities/reference-search/profile");
         public final static Framework IS_ENTITY_CREATABLE = new Framework("/entity/creatable/{entityType}");
         public final static Framework GET_ITEM_FOR_LOG = new Framework("/entitiesForLog/{itemId}");
         public final static Framework GET_NOTES_AND_ATTACHMENTS = new Framework("/notesAndAttachments");

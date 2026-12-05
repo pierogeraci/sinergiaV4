@@ -137,9 +137,48 @@
       <ng-container *ngTemplateOutlet="fieldsTpl; context: {list: fields, title: entityLabel}"></ng-container>
       </section>
 
+      <!-- Referenza -->
+      <section class="sp-section">
+        <div class="sp-eyebrow">{{ 'sinergia-client.search.reference.eyebrow' | translate }}
+          <span class="sp-hint">{{ 'sinergia-client.search.reference.hint' | translate }}</span></div>
+
+        <p *ngIf="loadingReferenceCatalog" class="sp-muted" role="status">{{ 'sinergia-client.search.reference.catalog-loading' | translate }}</p>
+        <div *ngIf="referenceCatalogError" class="sp-reference-error">
+          <p class="sp-error" role="alert">{{ 'sinergia-client.search.reference.catalog-error' | translate }}</p>
+          <button type="button" class="sp-btn sp-btn--ghost" (click)="loadReferenceCatalog()">
+            {{ 'sinergia-client.search.reference.retry' | translate }}
+          </button>
+        </div>
+        <p *ngIf="!loadingReferenceCatalog && !referenceCatalogError && referenceEntities.length === 0" class="sp-muted">
+          {{ 'sinergia-client.search.reference.catalog-empty' | translate }}
+        </p>
+        <p *ngIf="referenceUnavailable" class="sp-error" role="alert">{{ 'sinergia-client.search.reference.unavailable' | translate }}</p>
+
+        <ng-container *ngIf="referenceEntities.length">
+          <div class="sp-cell sp-entity">
+            <span class="sp-lbl">{{ 'sinergia-client.search.reference.label' | translate }}</span>
+            <mat-form-field appearance="outline" color="accent" subscriptSizing="dynamic">
+              <mat-select [formControl]="referenceControl" id="sp-reference"
+                          [attr.aria-label]="'sinergia-client.search.reference.label' | translate">
+                <mat-option value="">{{ 'sinergia-client.search.reference.none-option' | translate }}</mat-option>
+                <mat-option *ngFor="let entity of referenceEntities" [value]="entity.key">{{ entity.label }}</mat-option>
+              </mat-select>
+            </mat-form-field>
+          </div>
+
+          <p *ngIf="loadingReference" class="sp-muted" role="status">{{ 'sinergia-client.search.reference.fields-loading' | translate }}</p>
+          <p *ngIf="referenceError" class="sp-error" role="alert">{{ 'sinergia-client.search.reference.fields-error' | translate }}</p>
+          <p *ngIf="!loadingReference && !referenceError && referenceControl.value && referenceFields.length === 0" class="sp-muted">
+            {{ 'sinergia-client.search.reference.no-fields' | translate }}
+          </p>
+
+          <ng-container *ngTemplateOutlet="fieldsTpl; context: {list: referenceFields, title: referenceLabel}"></ng-container>
+        </ng-container>
+      </section>
+
       <div class="sp-bar">
         <button type="button" class="sp-btn" (click)="reset()">Azzera</button>
-        <button type="submit" class="sp-btn sp-btn--primary" [disabled]="hasErrors() || searching">Cerca</button>
+        <button type="submit" class="sp-btn sp-btn--primary" [disabled]="hasErrors() || searching || referencePending">Cerca</button>
       </div>
     </div>
   </form>

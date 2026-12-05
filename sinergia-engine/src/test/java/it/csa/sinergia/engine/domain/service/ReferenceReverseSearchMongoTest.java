@@ -26,6 +26,7 @@ import java.util.*;
 
 import static it.csa.sinergia.engine.domain.model.search.SearchLogicalCondition.*;
 import static it.csa.sinergia.engine.domain.model.search.SearchOperationType.*;
+import static it.csa.sinergia.engine.domain.utils.ConstEntityProperty.FIELD_ZOON_ANCESTORS;
 import static it.csa.sinergia.engine.domain.utils.ConstEntityProperty.VIRTUAL_FIELD_REFERENCE_SEARCH;
 import static it.csa.sinergia.engine.infrastructure.codengine.utils.ConstCodeEngine.*;
 import static org.assertj.core.api.Assertions.*;
@@ -57,6 +58,7 @@ class ReferenceReverseSearchMongoTest {
     private SinergiaPolicy deny;
     private final List<String> subjects = new ArrayList<>();
     /** Per ogni pratica: soggetti referenziati tramite percorsi validi. */
+    private java.util.function.Consumer<String> stubTenant;
     private final Map<String, Set<Integer>> references = new LinkedHashMap<>();
     private final Map<String, Boolean> praticaVisible = new HashMap<>();
     private final Map<String, String> praticaText = new HashMap<>();
@@ -133,16 +135,17 @@ class ReferenceReverseSearchMongoTest {
         source.setStructuredProperties(new ArrayList<>(List.of(rows)));
 
         SinergiaEntityUseCase entities = mock(SinergiaEntityUseCase.class);
-        when(entities.findByNameLastVersion(TARGET, database)).thenReturn(target);
-        when(entities.findByNameLastVersion(SOURCE, database)).thenReturn(source);
-        when(entities.findByNameLastVersion("Persona", database)).thenReturn(root);
-        when(entities.findByIdNotDeleted(TARGET_OLD, database)).thenReturn(named(TARGET));
-        when(entities.findByIdNotDeleted(ROOT_OLD, database)).thenReturn(named("Persona"));
-        when(entities.findByIdNotDeleted(OFFICE_OLD, database)).thenReturn(named("Ufficio"));
         SinergiaPolicyUseCase policies = mock(SinergiaPolicyUseCase.class);
-        when(policies.getAceListFromPolicyList(anyList(), eq(USER), eq(database))).thenAnswer(call ->
+        stubTenant = db -> {
+        when(entities.findByNameLastVersion(TARGET, db)).thenReturn(target);
+        when(entities.findByNameLastVersion(SOURCE, db)).thenReturn(source);
+        when(entities.findByNameLastVersion("Persona", db)).thenReturn(root);
+        when(entities.findByIdNotDeleted(TARGET_OLD, db)).thenReturn(named(TARGET));
+        when(entities.findByIdNotDeleted(ROOT_OLD, db)).thenReturn(named("Persona"));
+        when(entities.findByIdNotDeleted(OFFICE_OLD, db)).thenReturn(named("Ufficio"));
+        when(policies.getAceListFromPolicyList(anyList(), eq(USER), eq(db))).thenAnswer(call ->
                 call.<List<SinergiaPolicy>>getArgument(0).contains(allow) ? List.of(new SinergiaAce()) : List.of());
-        when(policies.getJobListFromPolicyList(anyList(), eq(USER), eq(database))).thenAnswer(call ->
+        when(policies.getJobListFromPolicyList(anyList(), eq(USER), eq(db))).thenAnswer(call ->
                 call.<List<SinergiaPolicy>>getArgument(0).stream().map(p -> {
                     SinergiaJob job = new SinergiaJob();
                     job.setJobName(p.getName());
@@ -152,6 +155,8 @@ class ReferenceReverseSearchMongoTest {
         when(policies.getPermissionListFromJobList(anyList())).thenAnswer(call ->
                 call.<List<SinergiaJob>>getArgument(0).stream().anyMatch(j -> "allowed".equals(j.getJobName()))
                         ? List.of(full) : List.of());
+        };
+        stubTenant.accept(database);
         service = spy(new ItemService(entities, adapter, mock(RuleUseCase.class),
                 mock(SinergiaSDKUseCase.class), new ItemDocumentMapper(), mock(ProfileManagementInterface.class),
                 mock(RoleManagementInterface.class), mock(SinergiaApplicationRoleUseCase.class),
@@ -488,5 +493,77 @@ class ReferenceReverseSearchMongoTest {
         assertThatThrownBy(() -> service.search(request(SOURCE, 0,
                 List.of(referenceFilter(List.of()), referenceFilter(List.of()))), database, USER))
                 .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void referenceCombinesWithMandatoryFolderConstraintAndWorkflowState() throws Exception {
+        ObjectId folder = new ObjectId();
+        Set<String> inFolder = new HashSet<>();
+        for (int i = 0; i < PRATICHE; i += 5) {
+            template.getCollection(SOURCE + "Instances").updateOne(new Document("_id", new ObjectId(pratica(i))),
+                    new Document("$set", new Document(FIELD_ZOON_ANCESTORS, List.of(folder))));
+            inFolder.add(pratica(i));
+        }
+        // Stesso vincolo obbligatorio sugli antenati che l'ambito cartelle aggiunge dopo la sua validazione.
+        SearchFilter scope = new SearchFilter(FIELD_ZOON_ANCESTORS, IN, AND_MANDATORY, List.of(folder));
+        Set<String> expected = new HashSet<>(expected(Set.of(0, 1, 2, 3, 4, 5, 6), null));
+        expected.retainAll(inFolder);
+        assertThat(expected).isNotEmpty().hasSizeLessThan(expected(Set.of(0, 1, 2, 3, 4, 5, 6), null).size());
+        assertSearch(List.of(referenceFilter(List.of()), scope), expected);
+        // Cartella senza pratiche che referenziano: zero risultati, non "nessun filtro".
+        SearchFilter other = new SearchFilter(FIELD_ZOON_ANCESTORS, IN, AND_MANDATORY, List.of(new ObjectId()));
+        assertSearch(List.of(referenceFilter(List.of()), other), Set.of());
+
+        // Stato del workflow: pratiche con policy concessa, alcune concluse.
+        Set<String> completed = new HashSet<>();
+        for (int i = 46; i <= 52; i++) {
+            setWorkflow(SOURCE, pratica(i), allow);
+            praticaVisible.put(pratica(i), !retired(i));
+            if (i <= 49) {
+                template.getCollection(SOURCE + "Instances").updateOne(new Document("_id", new ObjectId(pratica(i))),
+                        new Document("$set", new Document("taskSummary.status", "Completed")));
+                completed.add(pratica(i));
+            }
+        }
+        Set<String> all = expected(Set.of(0, 1, 2, 3, 4, 5, 6), null);
+        Set<String> done = new HashSet<>(all);
+        done.retainAll(completed);
+        Set<String> open = new HashSet<>(all);
+        open.removeAll(completed);
+        assertThat(done).isNotEmpty();
+        SearchFilter closed = new SearchFilter("taskSummary.status", IN, AND_MANDATORY, List.of("Completed", "Aborted"));
+        SearchFilter notClosed = new SearchFilter("taskSummary.status", NIN, AND_MANDATORY, List.of("Completed", "Aborted"));
+        assertSearch(List.of(referenceFilter(List.of()), closed), done);
+        assertSearch(List.of(referenceFilter(List.of()), notClosed), open);
+    }
+
+    @Test
+    void anotherTenantNeverSeesTargetsOrResultsOfThisOne() throws Exception {
+        String other = database + "_other";
+        try {
+            // Altro tenant: stesse pratiche, ma nessuna destinazione. Gli id sono identici a quelli
+            // del primo: nulla di ciò che è stato risolto nel primo tenant può valere nel secondo.
+            List<Document> rows = new ArrayList<>();
+            template.getCollection(SOURCE + "Instances").find().forEach(rows::add);
+            stubTenant.accept(other);
+            doReturn(List.of(new LinkedHashMap<>(Map.of("key", TARGET)))).when(service)
+                    .getReferenceSearchEntitiesForProfile(USER, other);
+            doReturn(List.of(new LinkedHashMap<>(Map.of("key", SOURCE)), new LinkedHashMap<>(Map.of("key", TARGET))))
+                    .when(service).getAllCustomEntitiesForProfile(USER, other);
+            client.getDatabase(other).getCollection(SOURCE + "Instances").insertMany(rows);
+            List<SearchFilter> filters = List.of(referenceFilter(List.of()));
+            assertThat(searchAll(SOURCE, filters)).isNotEmpty();
+            // Il tenant è l'argomento esplicito della richiesta: stesse pratiche, nessuna destinazione.
+            for (int page = 0; page <= PRATICHE / 7 + 1; page++)
+                assertThat(service.search(request(SOURCE, page, filters), other, USER)).isEmpty();
+            SearchCriteriaDTO counting = request(SOURCE, 0, filters);
+            counting.setCountOnly(true);
+            counting.setCountScope(SearchCriteriaDTO.CountScope.SEARCH);
+            assertThat(service.countSearchItemsByEntity(counting, other, USER).get(SOURCE)).isZero();
+            // Tornati al primo tenant nulla è cambiato: nessuna risoluzione conservata fra richieste.
+            assertSearch(filters, expected(Set.of(0, 1, 2, 3, 4, 5, 6), null));
+        } finally {
+            client.getDatabase(other).drop();
+        }
     }
 }

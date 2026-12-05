@@ -177,6 +177,16 @@ export class SinergiaWidgetEntityHttpService {
             value: f.rsqlSF
           };
         }
+        // search by reference of the search page: rsqlSF = {entityName, criteria}. As for the folder
+        // scope the value is forwarded as-is: the engine validates it and rejects what is not allowed.
+        if (f.rsqlPF === 'referenceSearch') {
+          return {
+            fieldName: 'sinergiaReferenceSearch',
+            operationType: 'EQ',
+            logicalCondition: 'AND',
+            value: f.rsqlSF
+          };
+        }
         // date comboboxes / custom ranges on creationDate & lastModified
         if (f.rsqlPF === 'creationDate' || f.rsqlPF === 'lastModified') {
           const fieldName = f.rsqlPF === 'lastModified' ? 'modificationDate' : 'creationDate';

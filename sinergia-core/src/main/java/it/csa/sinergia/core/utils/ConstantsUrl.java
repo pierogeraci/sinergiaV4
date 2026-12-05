@@ -179,6 +179,7 @@ public class ConstantsUrl {
         public final static Entity GET_ENTITY_CUSTOM = new Entity("entities/custom/definition/");
         public final static Entity GET_ENTITY_PROFILE_CUSTOM = new Entity("entities/profiles/custom/definition/");
         public final static Entity GET_SEARCHABLE_ENTITIES_FOR_PROFILE = new Entity("entities/searchable/");
+        public final static Entity GET_REFERENCE_SEARCH_ENTITIES_FOR_PROFILE = new Entity("entities/reference-search/");
         public final static Entity GET_NOTES_SEARCH_PAGED = new Entity("users/profiles/notes/items/search/paged/");
         public final static Entity GET_WEAKREFERENCE_SEARCH = new Entity("jcr/entities/items/search/weakreference/");
         public final static Entity GET_PUT_ENTITIES_CONFIG = new Entity("entities/jcrName/");

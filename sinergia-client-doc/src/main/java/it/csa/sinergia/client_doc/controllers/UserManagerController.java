@@ -98,6 +98,13 @@ public class UserManagerController {
         return new ResponseEntity<>(new ResultResponse(null, service.getSearchableEntities()), HttpStatus.OK);
     }
 
+    @TrackTime
+    @GetMapping(value = "/entities/reference-search/")
+    @Operation(description = "Recupera le entità destinazione della ricerca per referenza autorizzate per il profilo")
+    public ResponseEntity<ResultResponse> getReferenceSearchEntities() {
+        return new ResponseEntity<>(new ResultResponse(null, service.getReferenceSearchEntities()), HttpStatus.OK);
+    }
+
     /**
      * {@value ConstantsDoc#METHOD_GET_HISTORY_PROFILE_PAGED}
      *
@@ -255,7 +262,17 @@ public class UserManagerController {
     @PostMapping(value = "/entities/search/paged/")
     @Operation(description = ConstantsDoc.METHOD_POST_QUERY)
     public ResponseEntity<ResultResponse> findPagedItemsByFilters(HttpServletRequest request, @Parameter(description = ConstantsDoc.COLLECTION_NAME, required = true) @RequestHeader() String collectionName, @Parameter(description = ConstantsDoc.FIELD_FILTERS, required = true) @RequestBody() Object search) {
-        return new ResponseEntity<>(new ResultResponse(null, service.findPagedItemsByFilters(collectionName, search)), HttpStatus.OK);
+        try {
+            return new ResponseEntity<>(new ResultResponse(null, service.findPagedItemsByFilters(collectionName, search)), HttpStatus.OK);
+        } catch (it.csa.sinergia.utils.exceptions.BaseException ex) {
+            // Limite della ricerca per referenza: il codice arriva annidato nel testo dell'errore;
+            // va consegnato pulito perché l'interfaccia possa invitare a restringere i criteri.
+            String limit = it.csa.sinergia.client_doc.utils.ReferenceSearchLimits.codeIn(ex.getSystemMessage());
+            if (limit == null || ex.getHttpStatus() != HttpStatus.BAD_REQUEST) {
+                throw ex;
+            }
+            return new ResponseEntity<>(new ResultResponse(limit, null), HttpStatus.BAD_REQUEST);
+        }
     }
 
     /**

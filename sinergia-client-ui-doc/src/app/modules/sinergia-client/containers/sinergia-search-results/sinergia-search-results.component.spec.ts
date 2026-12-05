@@ -1,7 +1,7 @@
 import {CommonModule} from '@angular/common';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
-import {of} from 'rxjs';
+import {of, throwError} from 'rxjs';
 import {By} from '@angular/platform-browser';
 
 import {SinergiaSearchResultsComponent} from './sinergia-search-results.component';
@@ -141,5 +141,50 @@ describe('SinergiaSearchResultsComponent', () => {
     component.selectEntity(component.entities[0]);
     fixture.detectChanges();
     expect(fixture.debugElement.query(By.css('sinergia-widget-entity')).nativeElement).not.toBe(secondTable);
+  });
+
+  it('mostra il criterio di referenza e lo conserva al cambio di scheda', () => {
+    savedResults = {
+      entityKeys: ['protocollo', 'documento'], filters,
+      referenceSummary: {entityLabel: {it: 'Uffici', en: 'Offices'}, criteria: [{it: 'Città contiene Roma', en: 'City contains Roma'}]}
+    };
+    createFixture();
+
+    const chip = fixture.nativeElement.querySelector('.search-results__chip');
+    expect(chip.textContent.trim()).toBe('Riferimento a Uffici: Città contiene Roma');
+    component.selectEntity(component.entities[1]);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.search-results__chip')).not.toBeNull();
+    expect(setCurrentStateProperty.calls.mostRecent().args[1].referenceSummary.entityLabel.it).toBe('Uffici');
+  });
+
+  it('senza criteri la referenza dice «qualsiasi istanza»; senza referenza non c’è alcun riquadro', () => {
+    savedResults = {entityKeys: ['documento'], filters, referenceSummary: {entityLabel: {it: 'Uffici', en: 'Offices'}, criteria: []}};
+    createFixture();
+    expect(component.referenceChipText).toBe('Riferimento a Uffici: qualsiasi istanza');
+  });
+
+  it('nessun riquadro quando la ricerca non usa la referenza', () => {
+    createFixture();
+    expect(fixture.nativeElement.querySelector('.search-results__criteria')).toBeNull();
+  });
+
+  it('un codice di limite del server invita a restringere i criteri', () => {
+    counts.and.returnValue(throwError(() => ({error: {message: 'REFERENCE_SEARCH_TOO_MANY_TARGETS'}})));
+    createFixture();
+    fixture.detectChanges();
+
+    expect(component.countError).toBeTrue();
+    expect(component.referenceLimitCode).toBe('REFERENCE_SEARCH_TOO_MANY_TARGETS');
+    expect(fixture.nativeElement.querySelector('.search-results__limit').textContent).toContain('restringi i criteri');
+  });
+
+  it('un errore qualsiasi non viene scambiato per un limite', () => {
+    counts.and.returnValue(throwError(() => ({error: {message: 'altro errore'}})));
+    createFixture();
+
+    expect(component.countError).toBeTrue();
+    expect(component.referenceLimitCode).toBeNull();
+    expect(fixture.nativeElement.querySelector('.search-results__limit')).toBeNull();
   });
 });

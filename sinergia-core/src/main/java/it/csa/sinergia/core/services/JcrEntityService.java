@@ -509,6 +509,9 @@ public interface JcrEntityService {
 
     Object getSearchableEntitiesForProfile();
 
+    /** Entità destinazione proponibili nella ricerca per referenza (decise dall'engine per il profilo). */
+    Object getReferenceSearchEntitiesForProfile();
+
     /**
      * {@value ConstantsDoc#METHOD_ASSET_LOCK}
      *

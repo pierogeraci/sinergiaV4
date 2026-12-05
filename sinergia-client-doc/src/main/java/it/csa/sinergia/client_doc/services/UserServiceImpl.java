@@ -64,6 +64,11 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    public Object getReferenceSearchEntities() {
+        return restTemplate.getForObject(ConstantsUrl.Core.GET_REFERENCE_SEARCH_ENTITIES, new HttpHeaders(), Object.class);
+    }
+
+    @Override
     public Object getAllUserProfileActive() {
         return restTemplate.getForObject(ConstantsUrl.Core.GET_PROFILE_LIST, new HttpHeaders(), Object.class);
     }

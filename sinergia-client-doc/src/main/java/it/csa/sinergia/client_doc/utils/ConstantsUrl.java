@@ -33,6 +33,7 @@ public class ConstantsUrl {
         public final static Core DELETE_TAG = new Core("jcr/entities/users/profiles/tags/");
         public final static Core GET_ENTITIES = new Core("jcr/entities/users/profiles/");
         public final static Core GET_SEARCHABLE_ENTITIES = new Core("jcr/entities/users/profiles/searchable/");
+        public final static Core GET_REFERENCE_SEARCH_ENTITIES = new Core("jcr/entities/users/profiles/reference-search/");
         public final static Core GET_ENTITIES_CONFIG = new Core("jcr/entities/users/profiles/config/");
         public final static Core GET_PROFILE_LIST = new Core("users/profiles/");
         public final static Core GET_PROFILE_CURRENTLY_USED = new Core("users/profiles/currentlyUsed/");

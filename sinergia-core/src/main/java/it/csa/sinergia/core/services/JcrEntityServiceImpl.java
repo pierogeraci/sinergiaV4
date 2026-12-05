@@ -590,6 +590,11 @@ public class JcrEntityServiceImpl implements JcrEntityService {
     }
 
     @Override
+    public Object getReferenceSearchEntitiesForProfile() {
+        return restTemplate.getForObject(ConstantsUrl.Entity.GET_REFERENCE_SEARCH_ENTITIES_FOR_PROFILE, new HttpHeaders(), Object.class);
+    }
+
+    @Override
     public Object setPrincipalAsset(String itemId, String assetId, String collectionName) {
         HttpHeaders requestHeaders = new HttpHeaders();
         requestHeaders.set(ConstantsParameters.ITEM_ID, itemId);

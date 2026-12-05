@@ -5,7 +5,7 @@ import {cloneDeep} from 'lodash';
 import {SinergiaStoreService} from '../../../../services/sinergia-store.service';
 import {SinergiaLocaleService} from '../../../../services/sinergia-locale.service';
 import {SinergiaWidgetEntityHttpService} from '../../components/sinergia-widget-entity/services/sinergia-widget-entity-http.service';
-import {IEntity, IEntitysFilters, IUncleanMode, ISearchPageResultsState} from '../../../../models';
+import {IEntity, IEntitysFilters, IMultilingual, IUncleanMode, ISearchPageResultsState} from '../../../../models';
 import {PAGE_STEP} from '../../../../config/config';
 
 @Component({
@@ -24,6 +24,9 @@ export class SinergiaSearchResultsComponent implements OnInit, OnDestroy {
   counts: {[entityName: string]: number | null} = {};
   countsLoading = false;
   countError = false;
+  /** Codice di limite della ricerca per referenza (REFERENCE_SEARCH_*) se il server ha rifiutato la richiesta. */
+  referenceLimitCode: string | null = null;
+  referenceSummary: {entityLabel: IMultilingual; criteria: IMultilingual[]} | null = null;
   language: string;
 
   private filters: IEntitysFilters | null = null;
@@ -43,6 +46,7 @@ export class SinergiaSearchResultsComponent implements OnInit, OnDestroy {
     }
 
     this.isPageSearchResults = true;
+    this.referenceSummary = pageResults.referenceSummary ?? null;
     this.pageResults = cloneDeep(pageResults);
     this.filters = cloneDeep(pageResults.filters);
     const catalog: IEntity[] = this.store.getClientInitConfig('entities') || [];
@@ -127,6 +131,28 @@ export class SinergiaSearchResultsComponent implements OnInit, OnDestroy {
       entity.key;
   }
 
+  private text(label: IMultilingual | undefined): string {
+    return label?.[(this.language || 'it').split('-')[0]] ?? label?.it ?? '';
+  }
+
+  /** Testo del criterio di referenza mostrato sopra i risultati. */
+  get referenceChipText(): string {
+    if (!this.referenceSummary) {
+      return '';
+    }
+    const english = this.language.startsWith('en');
+    const criteria = this.referenceSummary.criteria.map(c => this.text(c)).join('; ');
+    return (english ? 'Reference to ' : 'Riferimento a ') + this.text(this.referenceSummary.entityLabel) + ': ' +
+      (criteria || (english ? 'any instance' : 'qualsiasi istanza'));
+  }
+
+  get referenceLimitMessage(): string {
+    const english = this.language.startsWith('en');
+    return english ?
+      'Too many results to count for this reference search: narrow the criteria of the referenced entity.' :
+      'La ricerca per referenza coinvolge troppi elementi: restringi i criteri dell’entità referenziata.';
+  }
+
   hasCount(entityName: string): boolean {
     return Object.prototype.hasOwnProperty.call(this.counts, entityName);
   }
@@ -149,9 +175,12 @@ export class SinergiaSearchResultsComponent implements OnInit, OnDestroy {
             this.countError ||= this.counts[entityName] === null;
           }
         },
-        error: () => {
+        error: (err: any) => {
           this.countsLoading = false;
           this.countError = true;
+          const code = [err?.error?.message, err?.message].find(
+            (message: any) => typeof message === 'string' && /^REFERENCE_SEARCH_[A-Z_]+$/.test(message));
+          this.referenceLimitCode = code ?? null;
         }
       });
   }

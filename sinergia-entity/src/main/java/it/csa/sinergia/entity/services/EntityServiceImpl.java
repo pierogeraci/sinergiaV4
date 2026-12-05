@@ -135,6 +135,11 @@ public class EntityServiceImpl implements EntityService {
         return restTemplate.getForObject(ConstantsUrl.Framework.GET_SEARCHABLE_ENTITIES_FOR_PROFILE, new HttpHeaders(), Object.class);
     }
 
+    @Override
+    public Object getReferenceSearchEntitiesForProfile() {
+        return restTemplate.getForObject(ConstantsUrl.Framework.GET_REFERENCE_SEARCH_ENTITIES_FOR_PROFILE, new HttpHeaders(), Object.class);
+    }
+
     private Boolean isCreatable(String entityType, String containerId) {
         Map<String, Object> queryParams = new LinkedHashMap<>();
         if (containerId != null) queryParams.put("containerId", containerId);

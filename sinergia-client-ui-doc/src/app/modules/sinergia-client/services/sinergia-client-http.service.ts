@@ -195,6 +195,21 @@ export class SinergiaClientHttpService {
   }
 
   /**
+   * Entità che il profilo può scegliere come destinazione della ricerca per referenza.
+   * L'elenco è deciso dal server: nessun parametro.
+   * @return {Observable<any>} Observable rest of getReferenceSearchEntities
+   */
+  getReferenceSearchEntities(): Observable<any> {
+    return this._http.get<any>(this._zcPathSrv.getReferenceSearchEntities())
+      .pipe(
+        map((response: any) => response.data),
+        catchError(err => {
+          return throwError(err.error);
+        })
+      );
+  }
+
+  /**
    * Method call WsRest for get all apps for logged profile
    * @return {Observable<any>} Observable rest of getAllApps
    */

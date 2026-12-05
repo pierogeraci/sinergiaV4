@@ -76,4 +76,7 @@ public interface EntityService {
 
     Object getSearchableEntitiesForProfile();
 
+    /** Entità destinazione proponibili nella ricerca per referenza (decise dall'engine per il profilo). */
+    Object getReferenceSearchEntitiesForProfile();
+
 }

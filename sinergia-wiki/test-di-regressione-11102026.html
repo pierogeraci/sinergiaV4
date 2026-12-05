@@ -250,43 +250,43 @@ opportunamente oscurati. Non inserire token, password o altri segreti.</p>
 <td>LAY-01</td>
 <td>superato</td>
 <td>Replit locale, 10/10/2026</td>
-<td>Per <code>pa</code> la select mostra <code>layoutPa</code>, <code>layoutSubject</code> e «Nessuno». <a href="../screenshots/layout-task-62-pa-lay01-options.png">Screenshot</a></td>
+<td>Per <code>pa</code> la select mostra <code>layoutPa</code>, <code>layoutSubject</code> e «Nessuno». <a href="assets/regressione-layout/layout-task-62-pa-lay01-options.png">Screenshot</a></td>
 </tr>
 <tr>
 <td>LAY-02</td>
 <td>superato</td>
 <td>Replit locale, 10/10/2026</td>
-<td><code>layoutPa</code> resta selezionato dopo il salvataggio e il ricaricamento; PUT 200. <a href="../screenshots/layout-task-62-pa-restored-layoutPa.png">Screenshot</a></td>
+<td><code>layoutPa</code> resta selezionato dopo il salvataggio e il ricaricamento; PUT 200. <a href="assets/regressione-layout/layout-task-62-pa-restored-layoutPa.png">Screenshot</a></td>
 </tr>
 <tr>
 <td>LAY-03</td>
 <td>superato</td>
 <td>Replit locale, 10/10/2026</td>
-<td><code>layoutSubject</code> sostituisce <code>layoutPa</code>, resta selezionato dopo il ricaricamento e la sincronizzazione Client termina con esito positivo; PUT 200. <a href="../screenshots/layout-task-62-pa-lay03-associated-second.png">Screenshot</a></td>
+<td><code>layoutSubject</code> sostituisce <code>layoutPa</code>, resta selezionato dopo il ricaricamento e la sincronizzazione Client termina con esito positivo; PUT 200. <a href="assets/regressione-layout/layout-task-62-pa-lay03-associated-second.png">Screenshot</a></td>
 </tr>
 <tr>
 <td>LAY-04</td>
 <td>superato (ripetuto)</td>
 <td>Replit locale, 11/10/2026</td>
-<td>Su desktop (1300 px), tablet (768 px) e mobile (390 px) il Client rende tutti i 18 campi della form di <code>pa</code> (layout associato <code>layoutPa</code>), nello stesso ordine. Su mobile ogni campo è a tutta larghezza; la form scorre dentro l'area dei dettagli, alta circa 294 px perché l'intestazione occupa il resto. Il test del 10/10 era parziale solo perché lo screenshot mostrava la prima schermata. <a href="../screenshots/layout-task-64-pa-lay04-desktop.png">Desktop</a> · <a href="../screenshots/layout-task-64-pa-lay04-tablet.png">Tablet</a> · <a href="../screenshots/layout-task-64-pa-lay04-mobile-top.png">Mobile, inizio</a> · <a href="../screenshots/layout-task-64-pa-lay04-mobile-bottom.png">Mobile, fine</a></td>
+<td>Su desktop (1300 px), tablet (768 px) e mobile (390 px) il Client rende tutti i 18 campi della form di <code>pa</code> (layout associato <code>layoutPa</code>), nello stesso ordine. Su mobile ogni campo è a tutta larghezza; la form scorre dentro l'area dei dettagli, alta circa 294 px perché l'intestazione occupa il resto. Il test del 10/10 era parziale solo perché lo screenshot mostrava la prima schermata. <a href="assets/regressione-layout/layout-task-64-pa-lay04-desktop.png">Desktop</a> · <a href="assets/regressione-layout/layout-task-64-pa-lay04-tablet.png">Tablet</a> · <a href="assets/regressione-layout/layout-task-64-pa-lay04-mobile-top.png">Mobile, inizio</a> · <a href="assets/regressione-layout/layout-task-64-pa-lay04-mobile-bottom.png">Mobile, fine</a></td>
 </tr>
 <tr>
 <td>LAY-05</td>
 <td>superato</td>
 <td>Replit locale, 10/10/2026</td>
-<td>Con <code>layoutSubject</code> associato, salvare il colore icona <code>#336699</code> lascia invariata l'associazione; confermato dopo il salvataggio. Il colore è stato riportato a null. <a href="../screenshots/layout-task-62-pa-lay05-layout-preserved.png">Screenshot</a></td>
+<td>Con <code>layoutSubject</code> associato, salvare il colore icona <code>#336699</code> lascia invariata l'associazione; confermato dopo il salvataggio. Il colore è stato riportato a null. <a href="assets/regressione-layout/layout-task-62-pa-lay05-layout-preserved.png">Screenshot</a></td>
 </tr>
 <tr>
 <td>LAY-06</td>
 <td>superato</td>
 <td>Replit locale, 10/10/2026</td>
-<td>«Nessuno» resta selezionato nell'Admin; il Client applica il primo layout disponibile (<code>layoutPa</code>). <a href="../screenshots/layout-task-62-pa-lay06-admin-none.png">Admin</a> · <a href="../screenshots/layout-task-62-pa-lay06-client-fallback.png">Client</a></td>
+<td>«Nessuno» resta selezionato nell'Admin; il Client applica il primo layout disponibile (<code>layoutPa</code>). <a href="assets/regressione-layout/layout-task-62-pa-lay06-admin-none.png">Admin</a> · <a href="assets/regressione-layout/layout-task-62-pa-lay06-client-fallback.png">Client</a></td>
 </tr>
 <tr>
 <td>LAY-07</td>
 <td>superato</td>
 <td>Replit locale, 11/10/2026</td>
-<td>Con due entità isolate <code>layoutTask65A</code> e <code>layoutTask65B</code> (senza padre, in bozza, ciascuna con un solo layout proprio), la select Admin di A propone solo «Nessuno» e <code>layout65A</code>; quella di B solo «Nessuno» e <code>layout65B</code>. <a href="../screenshots/layout-task-65-lay07-admin-options-A.png">Admin A</a> · <a href="../screenshots/layout-task-65-lay07-admin-options-B.png">Admin B</a>. Via API, <code>PUT /api/sinergiaentity/{A}</code> con <code>defaultLayoutId</code> = layout di B restituisce HTTP 409 <code>BUSINESS_RULE_VIOLATION_INVALID_DEFAULT_LAYOUT</code>; lo stesso vale per un id inesistente. Rilette A e B, entrambe risultano identiche a prima della richiesta (A conserva <code>layout65A</code> come associato, nessun riferimento estraneo, layout invariati).</td>
+<td>Con due entità isolate <code>layoutTask65A</code> e <code>layoutTask65B</code> (senza padre, in bozza, ciascuna con un solo layout proprio), la select Admin di A propone solo «Nessuno» e <code>layout65A</code>; quella di B solo «Nessuno» e <code>layout65B</code>. <a href="assets/regressione-layout/layout-task-65-lay07-admin-options-A.png">Admin A</a> · <a href="assets/regressione-layout/layout-task-65-lay07-admin-options-B.png">Admin B</a>. Via API, <code>PUT /api/sinergiaentity/{A}</code> con <code>defaultLayoutId</code> = layout di B restituisce HTTP 409 <code>BUSINESS_RULE_VIOLATION_INVALID_DEFAULT_LAYOUT</code>; lo stesso vale per un id inesistente. Rilette A e B, entrambe risultano identiche a prima della richiesta (A conserva <code>layout65A</code> come associato, nessun riferimento estraneo, layout invariati).</td>
 </tr>
 </tbody>
 </table></div>

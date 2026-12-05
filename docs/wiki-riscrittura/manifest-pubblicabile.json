@@ -1,8 +1,8 @@
 [
   {
     "path": "README.md",
-    "bytes": 10241,
-    "sha256": "d464078ed60ba2619000e520b95f3dd496be820cc24a6f7d79746cefc6c94084"
+    "bytes": 10401,
+    "sha256": "1ef9ced9e829467962b58616bd148a12ef3da3fb433aa2171279b4994339e9e9"
   },
   {
     "path": "aggiornamento-binari-sinergiapa.html",
@@ -163,6 +163,66 @@
     "path": "assets/prova-editor-bpmn-anteprima.svg",
     "bytes": 67497,
     "sha256": "2a92a30474d27046a13f724ec86762b682b194965c5b7bf8ef5008c28e586be9"
+  },
+  {
+    "path": "assets/regressione-layout/layout-task-62-pa-lay01-options.png",
+    "bytes": 54457,
+    "sha256": "c72108709e9a18c3c74cc43f63b63889592d04e8eda942ec7fe1dff5368b06fb"
+  },
+  {
+    "path": "assets/regressione-layout/layout-task-62-pa-lay03-associated-second.png",
+    "bytes": 59819,
+    "sha256": "94a3167d7fde8267dbf6ff3770b221740472c2f572293633b45270d8a3da09ee"
+  },
+  {
+    "path": "assets/regressione-layout/layout-task-62-pa-lay05-layout-preserved.png",
+    "bytes": 61003,
+    "sha256": "259ae3db84626fd0878824c3437e5b0268421812b2d2d128f0b77ae4aab0bd7c"
+  },
+  {
+    "path": "assets/regressione-layout/layout-task-62-pa-lay06-admin-none.png",
+    "bytes": 68595,
+    "sha256": "eecd532c2b558192a0c8fc6842f564d2748cfa6c0efa603e990c8ef39a2d2404"
+  },
+  {
+    "path": "assets/regressione-layout/layout-task-62-pa-lay06-client-fallback.png",
+    "bytes": 46418,
+    "sha256": "9e4bb9608e8f5e344400e776e822084da58cf43577adef68faca2938dc5bae2d"
+  },
+  {
+    "path": "assets/regressione-layout/layout-task-62-pa-restored-layoutPa.png",
+    "bytes": 59799,
+    "sha256": "672b3aecb809b95759e4dcb74c0269772e5b07745a9565680d1b872471f586cf"
+  },
+  {
+    "path": "assets/regressione-layout/layout-task-64-pa-lay04-desktop.png",
+    "bytes": 44535,
+    "sha256": "fc3576d6b79931a7274c6f82c3bb52df667e56bb490686f90b4f41aba2036d13"
+  },
+  {
+    "path": "assets/regressione-layout/layout-task-64-pa-lay04-mobile-bottom.png",
+    "bytes": 27469,
+    "sha256": "f3837b41b7ebe49dffb0e45026fa2d42142049f2511a94af3f6d54986e619654"
+  },
+  {
+    "path": "assets/regressione-layout/layout-task-64-pa-lay04-mobile-top.png",
+    "bytes": 30356,
+    "sha256": "a918771e29c2001ad45ac4fdf98aeda4fce6c2854570a36592c2978b7abacca4"
+  },
+  {
+    "path": "assets/regressione-layout/layout-task-64-pa-lay04-tablet.png",
+    "bytes": 44202,
+    "sha256": "3600dc372f8225b8dc8bd54366046b279490b96216241823b77b76fb1aba28b0"
+  },
+  {
+    "path": "assets/regressione-layout/layout-task-65-lay07-admin-options-A.png",
+    "bytes": 61256,
+    "sha256": "1971e4f9ed3ec862d245b973e4551a4f69dfda33b94f3832d0dfdd1ee21e7142"
+  },
+  {
+    "path": "assets/regressione-layout/layout-task-65-lay07-admin-options-B.png",
+    "bytes": 62628,
+    "sha256": "d77ab056ba967c03e9485bddd3783e72b7584c9995c079bb4af8c95b8361e4f9"
   },
   {
     "path": "backup-db-rocky-per-confronto.html",
@@ -396,8 +456,8 @@
   },
   {
     "path": "index.html",
-    "bytes": 23349,
-    "sha256": "f5edb023c8da3991aed84eb040263d9cad2b4e35af885c2c218c9669be6cac6c"
+    "bytes": 23545,
+    "sha256": "f482eeafb7bf7da40667b0e34f17ee70b33e6d30c5ac2a852d0ff503c4b73a4d"
   },
   {
     "path": "installazione-ambienti.html",
@@ -636,13 +696,13 @@
   },
   {
     "path": "riferimenti-ricerca-filtri.html",
-    "bytes": 24196,
-    "sha256": "6c56bb8d20c5a33f0ac6d0d01eadb506d22149aafd52b02c10ebb450ddd11c12"
+    "bytes": 32676,
+    "sha256": "b5c05b5c75af81f6cc8227ae309185c92d8789901bc9aff4f44102bcd20bdc0c"
   },
   {
     "path": "riferimenti-ricerca-filtri.md",
-    "bytes": 11332,
-    "sha256": "ef5e04bcb0a24cc158ff43a7dadcb2d6920564a18ceb75ef150f3e5813a57880"
+    "bytes": 18582,
+    "sha256": "ccee73fbb1bf1c80850b43d4874965078005af97608d9dd189e187a3a3822b67"
   },
   {
     "path": "riparazione-permessi-aggiornamento-rocky.html",
@@ -721,13 +781,13 @@
   },
   {
     "path": "test-di-regressione-11102026.html",
-    "bytes": 25850,
-    "sha256": "0f3c8136cd774d5fda58d2d9668bb011a7e417c3dbe73b49fa817735b2ea9170"
+    "bytes": 25982,
+    "sha256": "40d52263f3268e40cce607c415278b13f76c6978aaa83cb25e8e8253da5acb02"
   },
   {
     "path": "test-di-regressione-11102026.md",
-    "bytes": 11606,
-    "sha256": "9e06856a3168bbacc71a8539db73bf036be118559ae26e651f82dc849a2f354e"
+    "bytes": 11738,
+    "sha256": "3cc7ab3f67dffe4ee0af551b075802b540a9f69a2a70b4c31a745cee9a42edfe"
   },
   {
     "path": "valori-disponibili-client.html",

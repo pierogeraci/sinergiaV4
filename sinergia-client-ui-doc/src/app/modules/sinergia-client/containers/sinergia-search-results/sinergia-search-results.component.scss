@@ -16,6 +16,13 @@
   overflow: hidden;
 }
 
+.search-results__criteria { display: flex; flex: none; flex-wrap: wrap; gap: 6px; padding: 8px 0 0; min-width: 0; }
+.search-results__chip {
+  max-width: 100%; padding: 3px 10px; overflow: hidden; border-radius: 999px; background: #e6f0fa;
+  color: #00468a; font-size: 12px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap;
+}
+.search-results__limit { flex: none; margin: 8px 0 0; color: #b42318; font-size: 13px; }
+
 .search-results > sinergia-widget-entity {
   display: block;
   flex: 1 1 0;

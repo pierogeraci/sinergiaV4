@@ -27,7 +27,7 @@ import {
   FOLDER_SCOPE_MAX, IFolderScopeDialogData, IFolderScopeEntry, SinergiaFolderScopeDialogComponent
 } from './components/sinergia-folder-scope-dialog/sinergia-folder-scope-dialog.component';
 import {SinergiaWidgetEntityHttpService} from '../../components/sinergia-widget-entity/services/sinergia-widget-entity-http.service';
-import {buildFieldFilter, classifyField, FieldKind, ISearchField} from './sinergia-search-page.utils';
+import {buildFieldFilter, buildReferenceCriteria, classifyField, FieldKind, ISearchField} from './sinergia-search-page.utils';
 
 /** Chiave sotto cui lo store conserva i criteri della pagina, per ritrovarli al ritorno. */
 export const SEARCH_PAGE_SETTINGS_KEY = 'searchPage';
@@ -38,6 +38,9 @@ export type FolderScopeMode = 'all' | 'folders' | 'type';
 /** Cartelle trovate per tipo: pagine da 100, fino a FOLDER_TYPE_MAX_PAGES pagine. */
 const FOLDER_TYPE_PAGE_SIZE = 100;
 const FOLDER_TYPE_MAX_PAGES = 100;
+
+/** Campi di audit: non sono campi dell'entità e il motore non li accetta come criteri sulla destinazione. */
+const REFERENCE_EXCLUDED_FIELDS = ['creationDate', 'modificationDate', 'creationUser', 'modificationUser'];
 
 interface IEntityOption {
   key: string;
@@ -92,8 +95,26 @@ export class SinergiaSearchPageComponent implements OnInit, OnDestroy {
   entityError = '';
   submitted = false;
 
+  // ricerca per referenza: entità destinazione (catalogo deciso dal server) e criteri sui suoi campi.
+  // È indipendente dall'entità dei risultati: senza destinazione il filtro non è attivo.
+  referenceEntities: IEntityOption[] = [];
+  referenceControl = new UntypedFormControl('');
+  referenceFields: ISearchField[] = [];
+  loadingReferenceCatalog = false;
+  referenceCatalogError = false;
+  loadingReference = false;
+  referenceError = false;
+  referenceUnavailable = false;
+  /** Scelta salvata da riapplicare quando arriva il catalogo. */
+  private pendingReference: {entity: string, fields: {[name: string]: any}} | null = null;
+
+  get referenceLabel(): string {
+    return this.referenceEntities.find(e => e.key === this.referenceControl.value)?.label ?? '';
+  }
+
   private subscriptions: Subscription[] = [];
-  private refQueries: {[name: string]: Subject<string>} = {};
+  // una coda per campo (non per nome): entità dei risultati e destinazione possono avere campi omonimi
+  private refQueries = new Map<ISearchField, Subject<string>>();
 
   constructor(private _zStoreSrv: SinergiaStoreService,
               private _zLocaleSrv: SinergiaLocaleService,
@@ -115,15 +136,17 @@ export class SinergiaSearchPageComponent implements OnInit, OnDestroy {
     this.buildFolderTypeOptions();
     this.buildGeneralFilters();
     this.restoreSettings();
+    this.loadReferenceCatalog();
     this.subscriptions.push(
       this.entityControl.valueChanges.subscribe(key => this.onEntityChanged(key, true)),
+      this.referenceControl.valueChanges.subscribe(key => this.onReferenceChanged(key, true)),
       this.folderTypeControl.valueChanges.subscribe(key => this.onFolderTypeChanged(key, true)),
       this.scopeModeControl.valueChanges.subscribe(mode => this.onScopeModeChanged(mode)));
   }
 
   ngOnDestroy(): void {
     this.subscriptions.forEach(s => s.unsubscribe());
-    Object.values(this.refQueries).forEach(q => q.complete());
+    this.refQueries.forEach(q => q.complete());
   }
 
   // ----------------------------------------------------------- folder scope
@@ -410,7 +433,7 @@ export class SinergiaSearchPageComponent implements OnInit, OnDestroy {
 
   private watchRefInput(entityName: string, field: ISearchField): void {
     const query = new Subject<string>();
-    this.refQueries[field.name] = query;
+    this.refQueries.set(field, query);
     this.subscriptions.push(
       field.refInput.valueChanges.subscribe(value => query.next(typeof value === 'string' ? value : '')),
       query.pipe(debounceTime(250), distinctUntilChanged()).subscribe(text => {
@@ -428,7 +451,7 @@ export class SinergiaSearchPageComponent implements OnInit, OnDestroy {
   }
 
   loadRefSuggestions(field: ISearchField): void {
-    this.refQueries[field.name]?.next(field.refInput.value && typeof field.refInput.value === 'string' ? field.refInput.value : '');
+    this.refQueries.get(field)?.next(field.refInput.value && typeof field.refInput.value === 'string' ? field.refInput.value : '');
     if (field.suggestions.length === 0) {
       this._zLookupHttpSrv
         .getItemReferenceSearch('', field.entityName, field.name, SINERGIA_ITEM_REFERENCE_LIMIT_FILTER, [])
@@ -446,6 +469,113 @@ export class SinergiaSearchPageComponent implements OnInit, OnDestroy {
 
   removeRef(field: ISearchField, item: any): void {
     field.group.get('value').setValue((field.group.get('value').value ?? []).filter((x: any) => x.itemId !== item.itemId));
+  }
+
+  // --------------------------------------------------------------- reference
+
+  /** Catalogo delle destinazioni: letto a ogni apertura della pagina, mai dedotto dalle entità dei risultati. */
+  loadReferenceCatalog(): void {
+    this.loadingReferenceCatalog = true;
+    this.referenceCatalogError = false;
+    this._zClientHttpSrv.getReferenceSearchEntities().subscribe({
+      next: (entities: IEntity[]) => {
+        this.loadingReferenceCatalog = false;
+        this.referenceEntities = (Array.isArray(entities) ? entities : [])
+          .filter(entity => !!entity?.key)
+          .map(entity => ({key: entity.key, label: entity.labelMultilingual?.[this.language] ?? entity.key}))
+          .sort((a, b) => a.label.localeCompare(b.label));
+        const pending = this.pendingReference;
+        this.pendingReference = null;
+        if (pending && !this.referenceControl.value) {
+          if (this.referenceEntities.some(e => e.key === pending.entity)) {
+            this.referenceControl.setValue(pending.entity, {emitEvent: false});
+            this.onReferenceChanged(pending.entity, false, pending.fields);
+          } else {
+            // la destinazione salvata non è più ammessa: va detto, non ignorato in silenzio
+            this.referenceUnavailable = true;
+          }
+        }
+      },
+      error: () => {
+        this.loadingReferenceCatalog = false;
+        this.referenceCatalogError = true;
+      }
+    });
+  }
+
+  private onReferenceChanged(key: string, resetCriteria: boolean, restored?: {[name: string]: any}): void {
+    this.referenceError = false;
+    this.referenceUnavailable = false;
+    this.submitted = false;
+    if (resetCriteria || !key) {
+      this.referenceFields = [];
+    }
+    if (!key) {
+      this.loadingReference = false;
+      return;
+    }
+    this.loadingReference = true;
+    this._zClientHttpSrv.getEntities(key).subscribe({
+      next: (entities: IEntityData[]) => {
+        if (this.referenceControl.value !== key) {
+          return; // destinazione cambiata nel frattempo: questa risposta non la riguarda
+        }
+        const entity = entities?.find(e => e.name === key);
+        if (!entity) {
+          this.loadingReference = false;
+          this.referenceError = true;
+          return;
+        }
+        this.referenceFields = this.buildFields(key, entity.entityComponentList ?? [])
+          .filter(field => !REFERENCE_EXCLUDED_FIELDS.includes(field.name));
+        this.loadFieldOptions(key, this.referenceFields);
+        if (restored) {
+          for (const field of this.referenceFields) {
+            if (restored[field.name] !== undefined) {
+              field.group.patchValue(restored[field.name]);
+            }
+          }
+        }
+        this.loadingReference = false;
+      },
+      error: () => {
+        if (this.referenceControl.value !== key) {
+          return;
+        }
+        this.loadingReference = false;
+        this.referenceError = true;
+      }
+    });
+  }
+
+  /** La ricerca non parte con una destinazione ancora in caricamento o non caricata: mai un ripiego silenzioso. */
+  get referencePending(): boolean {
+    return this.loadingReference || this.referenceError || (this.loadingReferenceCatalog && !!this.pendingReference);
+  }
+
+  /** Testo da mostrare nei risultati: entità referenziata e criteri, senza ricostruirli dai filtri del motore. */
+  private buildReferenceSummary(): {entityLabel: IMultilingual, criteria: IMultilingual[]} {
+    const entity = this.referenceEntities.find(e => e.key === this.referenceControl.value);
+    return {
+      entityLabel: {it: entity?.label ?? this.referenceControl.value, en: entity?.label ?? this.referenceControl.value},
+      criteria: buildReferenceCriteria(this.referenceFields, this._datePipe).labels
+    };
+  }
+
+  /** Filtro di sistema `referenceSearch`: il motore lo valida e lo applica come vincolo obbligatorio. */
+  private buildReferenceFilter(id: number): IFilter {
+    const {criteria, labels} = buildReferenceCriteria(this.referenceFields, this._datePipe);
+    const words = {
+      it: {prefix: 'Riferimento a ', any: 'qualsiasi istanza'},
+      en: {prefix: 'Reference to ', any: 'any instance'}
+    };
+    const text = (lang: 'it' | 'en') => words[lang].prefix + this.referenceLabel + ': ' +
+      (labels.length ? labels.map(label => label[lang]).join('; ') : words[lang].any);
+    return {
+      id, type: 'system', rsqlPF: 'referenceSearch', operator: '==',
+      rsqlSF: {entityName: this.referenceControl.value, criteria},
+      labelDataMultilingual: {it: text('it'), en: text('en')}
+    } as unknown as IFilter;
   }
 
   // ---------------------------------------------------------- general filters
@@ -546,6 +676,12 @@ export class SinergiaSearchPageComponent implements OnInit, OnDestroy {
     this.folderFields = [];
     this.folderTypeError = '';
     this.fields = [];
+    this.pendingReference = null;
+    this.referenceControl.setValue('', {emitEvent: false});
+    this.referenceFields = [];
+    this.loadingReference = false;
+    this.referenceError = false;
+    this.referenceUnavailable = false;
     this.generalForm.reset({searchText: ''});
     for (const name of this.filterNames) {
       const filter = this.filters[name];
@@ -574,12 +710,13 @@ export class SinergiaSearchPageComponent implements OnInit, OnDestroy {
   hasErrors(): boolean {
     return (this.scopeModeControl.value === 'folders' && this.folderScope.length === 0) ||
       (this.scopeModeControl.value === 'type' && (!this.folderTypeControl.value || this.folderFields.some(field => this.rangeError(field)))) ||
-      this.fields.some(field => this.rangeError(field));
+      this.fields.some(field => this.rangeError(field)) ||
+      this.referenceFields.some(field => this.rangeError(field));
   }
 
   search(): void {
     this.submitted = true;
-    if (this.hasErrors() || this.searching) {
+    if (this.hasErrors() || this.searching || this.referencePending) {
       return;
     }
     if (this.scopeModeControl.value !== 'type') {
@@ -767,6 +904,11 @@ export class SinergiaSearchPageComponent implements OnInit, OnDestroy {
       }
     }
 
+    // ricerca per referenza: attiva solo con una destinazione scelta, anche senza criteri
+    if (this.referenceControl.value) {
+      pushSearchCriteria(this.buildReferenceFilter(nextId()));
+    }
+
     // testo libero (con le varianti TAG / ASSET)
     const text = (this.generalForm.get('searchText').value || '').trim();
     if (text) {
@@ -794,7 +936,8 @@ export class SinergiaSearchPageComponent implements OnInit, OnDestroy {
     const entityKeys = entityKey ? [entityKey] : this.entities.map(entity => entity.key);
     this._zStoreSrv.setCurrentStateProperty('searchPageResults', {
       entityKeys,
-      filters: tabFilters
+      filters: tabFilters,
+      referenceSummary: this.referenceControl.value ? this.buildReferenceSummary() : null
     });
     this._zStoreSrv.setEntitysState(entityName, filters);
     this._zStoreSrv.setCurrentStateProperty('entityName', entityName);
@@ -813,7 +956,12 @@ export class SinergiaSearchPageComponent implements OnInit, OnDestroy {
     for (const field of this.folderFields) {
       folderFields[field.name] = field.group.getRawValue();
     }
+    const referenceFields: {[name: string]: any} = {};
+    for (const field of this.referenceFields) {
+      referenceFields[field.name] = field.group.getRawValue();
+    }
     this._zStoreSrv.setAdvancedSearchSettings(SEARCH_PAGE_SETTINGS_KEY, {
+      reference: {entity: this.referenceControl.value || '', fields: referenceFields},
       entity: this.entityControl.value,
       general: this.generalForm.getRawValue(),
       folderScope: {
@@ -844,6 +992,9 @@ export class SinergiaSearchPageComponent implements OnInit, OnDestroy {
       this.scopeModeControl.setValue('type', {emitEvent: false});
       this.folderTypeControl.setValue(scope.folderType, {emitEvent: false});
       this.onFolderTypeChanged(scope.folderType, false, scope.folderFields ?? {});
+    }
+    if (saved.reference?.entity && typeof saved.reference.entity === 'string') {
+      this.pendingReference = {entity: saved.reference.entity, fields: saved.reference.fields ?? {}};
     }
     if (saved.entity && this.entities.some(e => e.key === saved.entity)) {
       this.entityControl.setValue(saved.entity, {emitEvent: false});

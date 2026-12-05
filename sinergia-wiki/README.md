@@ -133,6 +133,7 @@ procedura di [pubblicazione documentale](gitops.md#pubblicazione-documentale).
 | [Modello delle entità](modello-entita.md) | Schema di configurazione, proprietà, contenuti, Job, permessi, azioni, policy, layout e workflow |
 | [Istanze, gerarchie e versioni](modello-runtime.md) | Item, DTO, ereditarietà, relazioni di utilizzo, persistenza e ciclo delle versioni |
 | [Persistenza e ricerca](persistenza.md) | Database per tenant, CRUD, audit, soft delete, query, array, Mongock e prima installazione |
+| [Ricerca per referenza e filtri](riferimenti-ricerca-filtri.md) | Lookup weakreference, ricerca inversa nel Documentale, autorizzazioni, limiti e verifiche |
 | [File e GridFS](file-gridfs.md) | Upload, metadati, lettura, paginazione, versionamento, cancellazione, ripristino e thumbnail |
 | [Identità e sicurezza](sicurezza-identita.md) | Keycloak, autenticazione locale, gruppi, ruoli, profili, application role e ACE |
 | [Workflow](workflow.md) | Business Central, KIE Server, adapter, configurazione e avanzamento |

@@ -21,6 +21,9 @@ public interface UserService {
 
     Object getSearchableEntities();
 
+    /** Entità destinazione proponibili nella ricerca per referenza (decise dall'engine per il profilo). */
+    Object getReferenceSearchEntities();
+
     /**
      * {@value ConstantsDoc#METHOD_GET_ALL_USER_PROFILE_ACTIVE}
      *

@@ -233,3 +233,130 @@ node --test tests/lookup-pagination.regression.test.mjs
 
 Verifica invio di filtri/limite/cursore, continuazione su pagine vuote o parziali,
 fine ricerca, cancellazione della sottoscrizione e cursori non progressivi.
+
+## Ricerca inversa per referenza nel Documentale
+
+La pagina **Ricerca** del Client Documentale può trovare pratiche che
+referenziano istanze di un'entità selezionata. La destinazione è scelta dal
+catalogo autorizzato restituito da
+`GET /clients/users/profiles/entities/reference-search/`; non è dedotta dalle
+entità che appariranno nelle schede dei risultati. La scelta è facoltativa:
+senza destinazione il filtro non viene inviato, con una destinazione e criteri
+vuoti si cercano le pratiche collegate a qualsiasi sua istanza visibile.
+
+I criteri sono applicati ai campi ricercabili della destinazione, non alle
+pratiche. Il Client li invia nel filtro di sistema `sinergiaReferenceSearch`
+con il valore `{entityName, criteria}`. Il Documentale inoltra il body di
+ricerca attraverso Core ed Entity fino all'Engine; la verifica di catalogo,
+tenant e autorizzazioni avviene sul server. Il filtro è un vincolo separato e
+obbligatorio: non può essere annullato dal gruppo OR legacy. L'Engine considera
+solo i percorsi WEAKREFERENCE dichiarati dalla configurazione corrente, inclusi
+i campi strutturati, e confronta `itemId`; non usa la copia del titolo o degli
+altri dati salvati nello snapshot del riferimento. Anche le pratiche restituite
+devono essere visibili al chiamante. Destinazioni o pratiche duplicate non
+producono righe duplicate.
+
+Testo libero, ambito cartella, stato del workflow e criteri propri delle
+pratiche restano condizioni aggiuntive. La ricerca conserva le schede per
+entità, la paginazione e i conteggi: ogni scheda mostra le pratiche risultanti,
+mentre sopra le schede compare il riepilogo della destinazione e dei criteri
+(o «qualsiasi istanza»). Il riepilogo è solo presentazione e non sostituisce il
+filtro server. Se il conteggio supera un limite configurato, la pagina invita a
+restringere i criteri; gli errori non riconosciuti non vengono trattati come
+limiti.
+
+### Limiti e verifiche
+
+La selezione delle destinazioni è limitata dall'Engine: per impostazione
+predefinita al massimo 50.000 destinazioni autorizzate, 500.000 istanze
+esaminate e 250.000 valori nel vincolo destinazioni-per-percorsi di riferimento.
+I parametri sono configurabili con
+`sinergia.engine.config.search.reference.max-targets`,
+`sinergia.engine.config.search.reference.max-scanned` e
+`sinergia.engine.config.search.reference.max-constraint-values`. Se si supera
+un limite, ricerca e conteggio vengono rifiutati integralmente (HTTP 400), con
+uno dei codici `REFERENCE_SEARCH_TOO_MANY_TARGETS`,
+`REFERENCE_SEARCH_TOO_MANY_CANDIDATES` o
+`REFERENCE_SEARCH_CONSTRAINT_TOO_LARGE`; non sono restituiti risultati
+parziali.
+
+I test `ReferenceTargetCriteriaTest`, `ReferenceTargetsMongoTest`,
+`ReferenceReverseSearchMongoTest` e `ReferenceSearchVolumeMongoTest`
+verificano validazione, permessi, riferimenti singoli/multipli/strutturati,
+versioni ritirate, copie obsolete, limiti, pagine candidate vuote, conteggi,
+cartelle, stato workflow e isolamento fra tenant. Il test di volume è opt-in.
+Per eseguire i test Mongo dell'Engine in un ambiente locale isolato, si usa
+`-Dsinergia.count.mongoUri` puntato a un MongoDB di prova; non usare URI di
+produzione. Le spec Angular della pagina Ricerca e Risultati coprono il filtro,
+lo stato ripristinato, le etichette e i messaggi bilingue.
+
+### Collaudo finale del Documentale
+
+Il 5 dicembre 2026 sono stati compilati i moduli Engine, Core, Entity e
+Client Documentale e ricostruita la UI di produzione servita dalla preview.
+Il flusso autenticato è stato verificato a 1400 px e a 390 px con una
+destinazione temporanea e 12 pratiche collegate, identificate in modo univoco:
+totale 12, righe appartenenti solo al campione e tutte raggiungibili nelle due
+pagine da 10, riepilogo del criterio presente, ritorno alla ricerca con valori
+ripristinati e Azzera funzionante. Tutti i record temporanei sono stati rimossi
+e l'assenza verificata al termine.
+
+Il riepilogo della referenza rientra nella larghezza mobile e tronca il testo
+lungo con puntini di sospensione. Rimane un limite della pagina complessiva:
+a 390 px il documento misura 559 px e richiede scorrimento orizzontale.
+Inoltre, in caso di limite, il messaggio dedicato è nel riepilogo del conteggio;
+la tabella conserva il proprio errore generico. Questi limiti non sono stati
+corretti nel collaudo finale.
+
+### Verifica successiva: test e build in sola lettura
+
+Nella successiva verifica del 5 dicembre 2026 (passi 13–15 della tabella
+operativa dell'utente), sono stati rieseguiti con esito positivo:
+
+| Gruppo | Test superati |
+|---|---:|
+| Ricerca inversa su MongoDB reale | 11 |
+| Selezione delle destinazioni su MongoDB reale | 4 |
+| Catalogo delle destinazioni | 12 |
+| Trasporto degli errori di limite nel Documentale | 3 |
+| Spec Angular selezionate di Ricerca e Risultati | 30 |
+
+I test MongoDB richiedono esplicitamente `-Dsinergia.count.mongoUri`:
+senza questa proprietà vengono saltati, non superati. I database temporanei
+dei test sono separati dai dati applicativi e rimossi al termine. Le prove
+attraverso il Documentale hanno inoltre confrontato righe e conteggi con un
+atteso indipendente su MongoDB, usando criteri vuoti, uno o due criteri,
+zero risultati, testo libero, stato workflow e pagine da 1, 3 e 10 righe.
+Permessi diversi, riferimenti strutturati e molte pagine sono coperti dai
+test automatici isolati; non sono stati simulati modificando le pratiche
+reali del tenant.
+
+Sono stati ricompilati Engine, Core, Entity e Client Documentale in una
+directory di verifica separata. Questo evita di sostituire i JAR aperti dalle
+JVM in esecuzione; non è stato necessario riavviare i servizi né eseguire
+sincronizzazioni dei dati. È stata inoltre ricostruita la UI di produzione.
+Si tratta di una verifica della compilazione, non di una pubblicazione o
+della sostituzione dei servizi in esecuzione con quei nuovi artefatti.
+
+Il flusso autenticato della UI ricostruita è stato verificato a
+1400 × 1000 e 390 × 844, usando esclusivamente operazioni di ricerca:
+selezione di Recapiti, criteri vuoti, scheda Persone Fisiche, riepilogo,
+ritorno alla ricerca, criterio sul campo Note, ripristino e Azzera.
+In entrambi i formati il conteggio restituito era 5, le righe restituite
+erano 5 e il totale visualizzato coincideva. Le richieste di ricerca
+osservate hanno ricevuto HTTP 200; nessuna eccezione JavaScript rilevata
+dal controllo automatico. L'impronta dei documenti BSON nelle collection
+di destinazione e risultato (`contactDetailInstances` e
+`naturalEntityInstances`), confrontata prima e dopo, è rimasta invariata.
+Non sono stati creati record di prova né eseguiti salvataggi o cancellazioni.
+Il normale accesso autenticato può comunque registrare sessioni e log.
+
+Il limite mobile resta confermato: documento largo 559 px su viewport
+di 390 px, contro 1400 px su desktop; il riepilogo misurato è largo
+236 px in entrambi i casi. Il controllo conferma il funzionamento del
+flusso, non una completa ottimizzazione responsive.
+
+Un ulteriore limite rilevato riguarda le richieste di ricerca anonime:
+non restituiscono dati, ma nel collaudo hanno ricevuto HTTP 500 anziché
+401. Il comportamento è da correggere separatamente; non va interpretato
+come un esito corretto del contratto HTTP di autenticazione.

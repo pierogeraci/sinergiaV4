@@ -17,6 +17,23 @@ ROOT = Path(__file__).resolve().parents[2]
 WIKI = ROOT / "sinergia-wiki"
 WORK = ROOT / "docs/wiki-riscrittura"
 BANNED = re.compile(r"zoon|hndigee", re.I)
+ADDITIONAL_PDFS = {
+    "analisi-bpmn-integrazione-sinergia.pdf",
+    "manuale-client-api-collaudo-8-documenti.pdf",
+    "manuale-notifiche.pdf",
+    "manuale-sinergiadk.pdf",
+    "manuale-workflow-sinergia.pdf",
+}
+JAVA_EXAMPLES = {
+    "esempi-regole/InviaDocumentoPush.java",
+    "esempi-regole/ProgettoInviaDatiRest.java",
+    "esempi-regole/ProgettoLeggiMeteo.java",
+    "esempi-regole/ValidaDateProgetto.java",
+    "esempi-regole/api/ApiAllegaFileDocumento.java",
+    "esempi-regole/api/ApiCreaDocumento.java",
+    "esempi-regole/api/ApiLeggiDocumento.java",
+    "esempi-regole/api/ApiScaricaFileDocumento.java",
+}
 
 # Matrice editoriale esplicita: gli identificatori originali sono confinati
 # nel rapporto di lavoro, mai usati per confezionare il wiki.
@@ -212,7 +229,23 @@ def validate():
                     specification.get("paths"), dict):
                 failures.append("Specifica OpenAPI non valida: " + rel)
             page_ids, page_links = set(), []
-        elif p.suffix in {".md", ".html", ".svg"}:
+        elif p.suffix == ".pdf" and rel in ADDITIONAL_PDFS:
+            import pymupdf
+            with pymupdf.open(p) as pdf:
+                if pdf.page_count == 0:
+                    failures.append("PDF senza pagine: " + rel)
+                text = "\n".join(page.get_text() for page in pdf)
+                text += "\n".join(str(v) for v in pdf.metadata.values())
+            page_ids, page_links = set(), []
+        elif p.suffix == ".png" and p.parent == WIKI / "assets" / "regressione-layout":
+            from PIL import Image
+            with Image.open(p) as image:
+                if image.format != "PNG":
+                    failures.append("Formato immagine inatteso: " + rel)
+                image.verify()
+            text = ""
+            page_ids, page_links = set(), []
+        elif rel in JAVA_EXAMPLES or p.suffix in {".md", ".html", ".svg"}:
             text = content.decode("utf-8")
             page_ids, page_links = set(), []
         else:

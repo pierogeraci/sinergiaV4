@@ -112,6 +112,8 @@ export interface ISearchPageEntityPageState {
 export interface ISearchPageResultsState {
   entityKeys: string[];
   filters: IEntitysFilters;
+  /** Riepilogo della ricerca per referenza applicata (solo per mostrarlo: i criteri veri sono in `filters`). */
+  referenceSummary?: {entityLabel: IMultilingual; criteria: IMultilingual[]} | null;
   activeEntityKey?: string;
   entityPageStates?: {[entityKey: string]: ISearchPageEntityPageState};
 }

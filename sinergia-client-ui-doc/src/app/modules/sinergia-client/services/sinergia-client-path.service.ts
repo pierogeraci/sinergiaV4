@@ -15,6 +15,7 @@ export class SinergiaClientPathService {
   filtersConfigPath = '/clients/config/researches/filters';
   allEntitiesPath = '/clients/users/profiles/entities';
   searchableEntitiesPath = '/clients/users/profiles/entities/searchable';
+  referenceSearchEntitiesPath = '/clients/users/profiles/entities/reference-search';
   allAppsPath = '/clients/apps';
   appsPath = '/clients/users/profiles/apps';
   lastAppOpen = '/clients/users/profiles/apps/last/open';
@@ -129,6 +130,14 @@ export class SinergiaClientPathService {
    */
   getSearchableEntities(): string {
     return this._SEARCHABLE_ENTITIES;
+  }
+
+  /**
+   * Provide path to the entities that can be chosen as target of the search by reference
+   * @return {string} return path
+   */
+  getReferenceSearchEntities(): string {
+    return this._sinergiaSvr.getBuildCongif().sinergiaBasePath + this.referenceSearchEntitiesPath + '/';
   }
 
   /**

@@ -1,5 +1,10 @@
 <ng-container *ngIf="isPageSearchResults; else legacyResults">
   <section class="search-results">
+    <div *ngIf="referenceSummary" class="search-results__criteria" role="note">
+      <span class="search-results__chip" [title]="referenceChipText">{{ referenceChipText }}</span>
+    </div>
+    <p *ngIf="referenceLimitCode" class="search-results__limit" role="alert">{{ referenceLimitMessage }}</p>
+
     <div *ngIf="entities.length" class="search-results__tabs" role="tablist"
          aria-label="Entità nei risultati della ricerca">
       <button *ngFor="let entity of entities" type="button" role="tab"

@@ -19,14 +19,14 @@ content_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.d
 id = "YUTpxpqmE1nKjygu1J_HT"
 uri = "file://docs/wiki-riscrittura/sinergia-wiki-pubblicabile.zip"
 type = "unspecified"
-title = "Wiki Sinergia — Markdown e HTML"
-description = "Documentazione completa in entrambi i formati. Estrarre il pacchetto e aprire index.html per la consultazione offline; archivio sorgente e rapporti di lavoro esclusi."
+title = "Wiki Sinergia aggiornata"
+description = "Markdown, HTML sincronizzati e contenuti pubblicabili; include comportamento, collaudo desktop/mobile e limiti della ricerca per referenza."
 logical_id = "c0793f2f-af0f-4884-a7ca-6a762b0f78fd"
-content_hash = "sha256:3f8dd137005a988f61103dc4a45d0c00e532cd34b3637de7b7311d6b62b64b40"
-size = 215352
-mtime_ms = 1791034725194
-storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:4db40c79-bd69-4b97-8e41-64233d991451/c0793f2f-af0f-4884-a7ca-6a762b0f78fd/9600de8a-0355-4894-bf2c-c069f96c848a"
-storage_version_token = "1791034769934879"
+content_hash = "sha256:1f77b57b39ccbbcb18fda1715946e25e9a4ea1e574a932b12bc94ce7c43dcc47"
+size = 2768613
+mtime_ms = 1796510854972
+storage_uri = "gcs://replit-rams-assets-kira/rams/assets/repl:88021b77-4203-42d1-8cc5-c8b03eb07550/c0793f2f-af0f-4884-a7ca-6a762b0f78fd/280f48a0-da32-4e27-80c0-97edf55e876f"
+storage_version_token = "1796510887092621"
 content_type = "application/octet-stream"
 
 [[outputs]]

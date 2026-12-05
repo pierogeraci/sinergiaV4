@@ -192,4 +192,11 @@ public class EntityManagerController extends SearchAbstractController<Entity, Lo
     public ResponseEntity<Object> getSearchableEntitiesForProfile() {
         return new ResponseEntity<>(entityService.getSearchableEntitiesForProfile(), HttpStatus.OK);
     }
+
+    @TrackTime
+    @GetMapping(value = "/reference-search/")
+    @Operation(description = "Recupera le entità destinazione della ricerca per referenza autorizzate per il profilo")
+    public ResponseEntity<Object> getReferenceSearchEntitiesForProfile() {
+        return new ResponseEntity<>(entityService.getReferenceSearchEntitiesForProfile(), HttpStatus.OK);
+    }
 }
