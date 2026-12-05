@@ -854,9 +854,8 @@ public class ItemServiceImpl implements ItemService {
         // Tipi ammessi nella cartella e aggiungibili dal profilo, calcolati dal motore; lo
         // spostamento li ricontrolla comunque. Qui solo le istanze non cartella (documenti).
         List<String> types = insertableTypes(getHierarchyCreationOptions(parentId));
-        boolean byId = query.matches("[0-9a-fA-F]{24}");
         List<RootsRead> reads = requestScopedExecutor.mapAll(types, entityName ->
-                readRoots(page -> searchInsertPage(entityName, query, byId, page), INSERT_SEARCH_MAX_PAGES));
+                readRoots(page -> searchInsertPage(entityName, query, page), INSERT_SEARCH_MAX_PAGES));
         boolean truncated = false;
         Map<String, Object> results = new LinkedHashMap<>();
         for (int i = 0; i < reads.size(); i++) {
@@ -910,10 +909,19 @@ public class ItemServiceImpl implements ItemService {
         return names;
     }
 
-    private Object searchInsertPage(String entityName, String query, boolean byId, int page) {
+    private Object searchInsertPage(String entityName, String query, int page) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.set(ConstantsParameters.COLLECTION_NAME, entityName);
+        return restTemplate.postForObject(ConstantsUrl.Core.POST_QUERY,
+                insertSearchCriteria(entityName, query, page), headers, Object.class);
+    }
+
+    /** La ricerca generale del motore risolve i campi ricercabili per ciascuna entità. */
+    static Map<String, Object> insertSearchCriteria(String entityName, String query, int page) {
+        boolean byId = query.matches("[0-9a-fA-F]{24}");
         Map<String, Object> filter = new LinkedHashMap<>();
-        filter.put("fieldName", byId ? "data.itemId" : "data.title");
-        filter.put("operationType", byId ? "EQ" : "CONTAINS");
+        filter.put("fieldName", byId ? "data.itemId" : "sinergiaGeneralSearch");
+        filter.put("operationType", "EQ");
         filter.put("logicalCondition", "AND");
         filter.put("value", byId ? query.toLowerCase() : query);
         Map<String, Object> search = new LinkedHashMap<>();
@@ -921,9 +929,7 @@ public class ItemServiceImpl implements ItemService {
         search.put("filters", List.of(filter));
         search.put("pageNumber", page);
         search.put("pageSize", INSERT_SEARCH_PAGE_SIZE);
-        HttpHeaders headers = new HttpHeaders();
-        headers.set(ConstantsParameters.COLLECTION_NAME, entityName);
-        return restTemplate.postForObject(ConstantsUrl.Core.POST_QUERY, search, headers, Object.class);
+        return search;
     }
 
     static void requireObjectId(String value, String name) {

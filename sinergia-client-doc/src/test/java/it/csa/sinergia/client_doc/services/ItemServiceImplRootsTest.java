@@ -9,6 +9,27 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class ItemServiceImplRootsTest {
     @Test
+    void insertSearchUsesGeneralSearchAcrossConfiguredFieldsNotJustTitle() {
+        Map<String, Object> criteria = ItemServiceImpl.insertSearchCriteria("exitProtocol", "12", 1);
+        assertEquals(List.of("exitProtocol"), criteria.get("entityList"));
+        assertEquals(List.of(Map.of("fieldName", "sinergiaGeneralSearch", "operationType", "EQ",
+                "logicalCondition", "AND", "value", "12")), criteria.get("filters"));
+        assertEquals(1, criteria.get("pageNumber"));
+        assertEquals(ItemServiceImpl.INSERT_SEARCH_PAGE_SIZE, criteria.get("pageSize"));
+    }
+
+    @Test
+    void insertSearchPreservesExactIdSearchAndUserText() {
+        String id = "6AF336021633C909B8527412";
+        assertEquals(List.of(Map.of("fieldName", "data.itemId", "operationType", "EQ",
+                        "logicalCondition", "AND", "value", id.toLowerCase())),
+                ItemServiceImpl.insertSearchCriteria("exitProtocol", id, 0).get("filters"));
+        assertEquals(List.of(Map.of("fieldName", "sinergiaGeneralSearch", "operationType", "EQ",
+                        "logicalCondition", "AND", "value", "Contratto (CSA)")),
+                ItemServiceImpl.insertSearchCriteria("internalProtocol", "Contratto (CSA)", 0).get("filters"));
+    }
+
+    @Test
     void keepsOnlyFolderEntitiesInCatalogOrderWithoutDuplicates() {
         Object catalog = List.of(
                 Map.of("key", "Documento", "sinergiaFolder", false),
