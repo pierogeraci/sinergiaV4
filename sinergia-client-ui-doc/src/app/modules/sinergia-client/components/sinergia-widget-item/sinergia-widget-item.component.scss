@@ -369,3 +369,8 @@
   .eu-editing-label { display: none; }
   .eu-section-head { flex-direction: column; align-items: flex-start; padding: 13px; }
 }
+
+.eu-instance-code {
+  font-family: monospace;
+  user-select: all;
+}

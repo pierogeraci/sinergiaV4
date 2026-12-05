@@ -122,6 +122,10 @@
                 </div>
 
                 <div class="eu-record-meta" *ngIf="item.id !== 'create_new'">
+                  <ng-container *ngIf="instanceCode as code">
+                    <span class="text-truncate eu-instance-code" data-testid="instance-code" [matTooltip]="'#' + code">#{{code}}</span>
+                    <i aria-hidden="true"></i>
+                  </ng-container>
                   <span class="text-truncate"><b>{{'sinergia-widget-item.header.asegnee.label' | translate}}</b>
                     <span [matTooltip]="getAssignee()">{{getAssignee() || '—'}}</span></span>
                   <i aria-hidden="true"></i>

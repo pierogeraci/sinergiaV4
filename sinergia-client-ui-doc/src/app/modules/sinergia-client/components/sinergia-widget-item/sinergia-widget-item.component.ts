@@ -1983,6 +1983,17 @@ export class SinergiaWidgetItemComponent implements OnInit, OnDestroy {
   }
 
   /**
+   * Identificativo persistito dell'istanza documento; vuoto finché non è stato salvato.
+   */
+  get instanceCode(): string {
+    if (this.item?.id === 'create_new') {
+      return '';
+    }
+    const code = this.item?.details?.data?.jcrUUID;
+    return typeof code === 'string' ? code.trim() : '';
+  }
+
+  /**
    * Return item assignee
    * @return {string}
    */

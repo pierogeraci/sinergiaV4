@@ -18,6 +18,15 @@ describe('SinergiaWidgetItemComponent', () => {
     };
   });
 
+  it('exposes only the persisted instance identifier', () => {
+    component.item = {id: 'nav-uuid', details: {data: {jcrUUID: 'abc123'}}} as any;
+    expect(component.instanceCode).toBe('abc123');
+    component.item = {id: 'create_new', details: {data: {jcrUUID: 'abc123'}}} as any;
+    expect(component.instanceCode).toBe('');
+    component.item = {id: 'nav-uuid', details: {data: {}}} as any;
+    expect(component.instanceCode).toBe('');
+  });
+
   it('shows an explicit state when no workflow instance exists', () => {
     component.item = {details: {data: {workflow: []}}} as any;
     expect(component.hasWorkflowInstance()).toBeFalse();
