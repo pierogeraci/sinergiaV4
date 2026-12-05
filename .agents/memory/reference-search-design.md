@@ -24,5 +24,11 @@ La ricerca per referenza deve funzionare anche senza criteri e deve cercare in t
 - Sui dati locali tutti i 31 riferimenti esistenti puntano a un'istanza presente nella collection dell'entità indicata; nessun dato strutturato con riferimenti compilati.
 - Engine senza context path: login locale su `:8085/public/local-auth/login` (con `/sinergia-engine` risponde 401 vuoto).
 
-**Why:** analisi del passo 3 sui dati e sul salvataggio del Client.
+## Selezione delle destinazioni (passo 4)
+- Oracolo affidabile per collaudare le destinazioni senza criteri: tutte le pagine di `/item/search/paged` sulla stessa entità (id in `data.itemId`, non a livello radice); con criteri, query Mongo ∩ quell'insieme.
+- I riferimenti di primo livello possono essere liste di oggetti (`data.paClient[0].itemId`): il percorso puntato li attraversa.
+- Dati esistenti: campi dichiarati DOUBLE salvati come stringa (es. `estimatedAmount`) non corrispondono a criteri numerici; non è un difetto della selezione.
+- Il nuovo servizio di catalogo/selezione usa l'identità verificata: in prova passare `x-profile-id` esplicito, altrimenti viene scelto il profilo di default.
+
+**Why:** analisi del passo 3 sui dati e sul salvataggio del Client; collaudo del passo 4.
 **How to apply:** riusare la mappa unica dei campi per catalogo, ricerca e conteggi; nomi non validi = errore esplicito.

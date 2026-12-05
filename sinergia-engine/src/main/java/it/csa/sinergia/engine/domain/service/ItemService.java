@@ -2212,6 +2212,79 @@ public class ItemService implements ItemUseCase {
                 .sorted(Comparator.comparing(e -> (String) e.get(KEY))).toList();
     }
 
+    /** Righe lette per blocco nella selezione delle destinazioni. */
+    static final int REFERENCE_TARGET_BATCH = 500;
+
+    /**
+     * Istanze dell'entità destinazione accessibili al chiamante che soddisfano tutti i criteri,
+     * in ordine di {@code _id}. L'entità deve essere nel catalogo delle destinazioni del profilo;
+     * i criteri sono validati sui campi ricercabili correnti. Le ACL sono un post-filtro (stessa
+     * regola di {@code search()}, condivisione inclusa): la scansione prosegue a blocchi con
+     * cursore sull'identificativo e non si ferma a un blocco accorciato dai permessi. Un campo
+     * usato nei criteri deve essere leggibile sull'istanza, altrimenti l'istanza non corrisponde.
+     */
+    @Override
+    public List<ObjectId> findReferenceTargetIds(String entityName, List<SearchFilter> criteria, String tenantId,
+                                                 Map<String, Object> currentUserInfo) {
+        if (StringUtils.isBlank(entityName))
+            throw new IllegalArgumentException("Missing reference target entity");
+        boolean allowed = getReferenceSearchEntitiesForProfile(currentUserInfo, tenantId).stream()
+                .anyMatch(e -> entityName.equals(e.get(KEY)));
+        if (!allowed) throw new IllegalArgumentException("Reference target entity not available");
+        SinergiaEntity entity = sinergiaEntityUseCase.findByNameLastVersion(entityName, tenantId);
+        if (entity == null) throw new IllegalArgumentException("Reference target entity not found");
+        ReferenceTargetCriteria.Validated validated = ReferenceTargetCriteria.validate(entity, criteria);
+        String profileId = currentProfileId(currentUserInfo);
+        Map<String, SinergiaEntity> entityCache = new HashMap<>(Map.of(entityName, entity));
+        Map<List<SinergiaPolicy>, Boolean> aceCache = new HashMap<>();
+        Map<List<Object>, Boolean> readableCache = new HashMap<>();
+        List<ObjectId> result = new ArrayList<>();
+        ObjectId after = null;
+        while (true) {
+            List<SearchFilter> filters = new ArrayList<>(validated.filters());
+            filters.add(new SearchFilter(DATA + PROPERTY_ENTITY_NAME, EQ, AND_MANDATORY, entityName));
+            if (after != null)
+                filters.add(new SearchFilter("_id", it.csa.sinergia.engine.domain.model.search.SearchOperationType.GT,
+                        AND_MANDATORY, after));
+            SearchCriteria batch = new SearchCriteria();
+            batch.setFilters(filters);
+            batch.setPageNumber(0);
+            batch.setPageSize(REFERENCE_TARGET_BATCH);
+            batch.setSortOrder(new SearchSortOrder("_id", SearchSortDirection.ASC));
+            batch.setCountResults(false);
+            List<ItemDocument> items = mongoDbOutputPort.searchProjected(batch, tenantId,
+                    normalizeCollectionName(entityName), ItemDocument.class,
+                    "_id", "taskSummary", DATA + PROPERTY_ENTITY_NAME, DATA + ItemCollaborators.PROPERTY_COLLABORATORS);
+            for (ItemDocument item : items) {
+                if (item.getId() == null || (after != null && item.getId().compareTo(after) <= 0))
+                    throw new IllegalStateException("Reference target batch is not ordered by unique item ID");
+                after = item.getId();
+                if (item.getData() == null || !entityName.equals(item.getData().get(PROPERTY_ENTITY_NAME))) continue;
+                List<SinergiaPolicy> policies = getCurrentPoliciesForItem(item, entity, tenantId);
+                String sharedAccess = ItemCollaborators.accessOf(item.getData(), profileId);
+                boolean visible = item.getTaskSummary() == null || sharedAccess != null
+                        || (!policies.isEmpty() && aceCache.computeIfAbsent(policies, p ->
+                        !zoonPolicyUseCase.getAceListFromPolicyList(p, currentUserInfo, tenantId).isEmpty()));
+                if (!visible) continue;
+                if (!validated.empty() && !readableCache.computeIfAbsent(Arrays.asList(policies, sharedAccess),
+                        key -> readableFields(item, entityName, tenantId, currentUserInfo, entityCache)
+                                .containsAll(validated.fieldNames()))) continue;
+                result.add(item.getId());
+            }
+            if (items.size() < REFERENCE_TARGET_BATCH) return result;
+        }
+    }
+
+    /** Campi leggibili sull'istanza: stessa risoluzione dei permessi esposti al Client. */
+    private List<String> readableFields(ItemDocument item, String entityName, String tenantId,
+                                        Map<String, Object> currentUserInfo, Map<String, SinergiaEntity> entityCache) {
+        ItemDTO probe = new ItemDTO();
+        probe.getData().put(PROPERTY_ENTITY_NAME, entityName);
+        refreshPermissionsFromLatestEntity(probe, item, tenantId, currentUserInfo, entityCache);
+        return probe.getPermissions() != null && probe.getPermissions().getVisible() != null
+                ? probe.getPermissions().getVisible() : List.of();
+    }
+
     /**
      * Entità di primo livello accessibili al profilo a prescindere dalla presenza nel catalogo.
      * Serve a chi deve coprire tutti gli item visibili all'utente (per esempio l'ambito di ricerca

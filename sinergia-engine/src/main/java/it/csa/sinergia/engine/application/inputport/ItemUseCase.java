@@ -64,6 +64,11 @@ public interface ItemUseCase {
 
     List<LinkedHashMap<String, Object>> getReferenceSearchEntitiesForProfile(Map<String, Object> currentUserInfo, String tenantId);
 
+    /** Istanze autorizzate dell'entità destinazione che soddisfano i criteri, in ordine di id. */
+    List<ObjectId> findReferenceTargetIds(String entityName,
+            List<it.csa.sinergia.engine.domain.model.search.SearchFilter> criteria, String tenantId,
+            Map<String, Object> currentUserInfo);
+
     List<LinkedHashMap<String, Object>> getAllAccessibleEntitiesForProfile(Map<String, Object> currentUserInfo, String tenantId);
 
     ItemDTO getNewEntityCustom(String entityType, String containerId, String itemIdOrigin, String textOrigin, String parentId, String tenantId, Map<String, Object> currentUserInfo);
