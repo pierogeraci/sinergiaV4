@@ -15,6 +15,8 @@ Direzione proposta (non approvata): catalogo file in Mongo + porta neutra per il
 
 **How to apply:** sostituisce il passo 14 del piano OpenSearch con sotto-passi (catalogo e porta neutra, flussi lungo la catena, tre adattatori, integrità e pulizia orfani); eseguire solo su indicazione dell'utente.
 
-## Vincolo aggiunto dall'utente (06/12/2026)
+## Precisazione dell'utente e raccomandazione finale (06/12/2026)
 
-Un'installazione già fatta su GridFS deve poter ricevere la modifica **senza alcun cambiamento ai dati salvati**. Risposta data: possibile se posto come requisito; il catalogo resta la collection dei file GridFS esistente, letta così com'è; i campi nuovi (tipo di archivio, impronta) sono facoltativi e la loro assenza significa «GridFS, impronta non calcolata»; identificativi dei file invariati; nessuno script di migrazione obbligatorio. Non introdurre quindi una collection di catalogo separata che richieda di travasare i dati esistenti, e conservare le anomalie note dei dati legacy (versione come testo, allegati senza pratica collegata).
+L'installazione esistente è **in collaudo**, non in produzione: l'utente chiede la soluzione più robusta nel tempo, non quella a zero modifiche sui dati. L'ipotesi «riusare la collection dei file GridFS come catalogo» è quindi stata scartata.
+
+Raccomandazione data (in attesa di conferma): catalogo dei file come collection propria con schema esplicito, indipendente da GridFS; contenuto dietro porta neutra; identificativi dei file invariati; conversione una tantum, ripetibile e verificata, dei file di collaudo (crea le schede, non tocca il contenuto); archivio di riferimento per la produzione = compatibile S3, filesystem come seconda scelta supportata, GridFS solo per sviluppo e installazioni minime. Nessun prodotto S3 è stato provato: la scelta del prodotto va fatta con una prova.
