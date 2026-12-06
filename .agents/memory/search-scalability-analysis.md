@@ -31,3 +31,9 @@ Precisazioni dell'utente: i terabyte sono soprattutto file allegati; i modelli L
 Verificato sul sito MongoDB il 06/12/2026: disponibilità generale dal 30/06/2026, licenza SSPL, processo separato accanto a mongod; la documentazione indica server 8.3.4+ con mongot 1.70.1+ (tabella Kubernetes; minimo per Linux diretto da verificare). L'installazione attuale è MongoDB 7.0: serve un aggiornamento a tappe e la verifica di driver/Spring Data.
 
 Punti che decidono: elimina indicizzatore e sincronizzazione esterni, ma gli indici sono per collection (una per entità qui) e la ricerca fra entità richiederebbe unioni lente o una collection di ricerca unica; testo dei file e vettori finirebbero dentro MongoDB. Scelta fra mongot e OpenSearch non ancora presa dall'utente: la porta di ricerca dell'engine deve restare indipendente dal motore.
+
+## Confronto richiesto dall'utente (06/12/2026)
+
+L'utente ha chiarito: OpenSearch è una proposta, non un vincolo; il RAG per ora è accantonato (passi 15–17 del piano sospesi).
+
+Raccomandazione data (in attesa della sua decisione): OpenSearch come soluzione più robusta. Motivi verificati sulla documentazione mongot: richiede server 8.3+ (la 8.2 è già fuori supporto; qui c'è la 7.0), replica set con keyfile, su Community solo tarball senza unità systemd né pacchetti, alta disponibilità con due mongot e bilanciatore L7 da allestire a mano, percorso di produzione documentato centrato su Kubernetes, disponibilità generale da pochi mesi. L'engine usa già Spring Boot 3.4 e driver Mongo 5.2, quindi il driver non è l'ostacolo. mongot resta rivalutabile in futuro grazie alla porta di ricerca indipendente dal motore.
