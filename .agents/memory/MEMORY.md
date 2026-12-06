@@ -184,3 +184,4 @@
 - [Ricerca per referenza](reference-search-design.md) — cercare per itemId, destinazioni per nome (versioni ritirate), OR_GROUPED è un gruppo unico: usare lookupRestrictions.
 - [Scalabilità della ricerca](search-scalability-analysis.md) — niente full-text: "contiene" via regex, gli indici sui campi non lo accelerano; text index cambia semantica; misurare a volume.
 - [Piano OpenSearch a passi](search-scalability-plan.md) — 19 passi proposti con regole fisse; eseguire solo il passo indicato dall’utente, poi fermarsi.
+- [Fase del prodotto](product-stage.md) — nessuna installazione presso clienti: niente costi di migrazione o retrocompatibilità nelle proposte.

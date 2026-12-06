@@ -42,3 +42,7 @@ Stato: **proposto, non approvato né implementato**. L'utente lancia i passi con
 16. Frammenti, embedding e indice vettoriale con fornitore configurabile — indicizzatore, infra — alta.
 17. RAG: ricerca ibrida filtrata, chiamata al modello, citazioni, interfaccia — engine o servizio nuovo, client UI — alta.
 18. Documentazione wiki e pacchetto di aggiornamento Rocky — wiki, infra — media (trasversale a ogni passo).
+
+## Semplificazioni dopo la precisazione «nessuna installazione cliente»
+
+Raccomandazione confermata su OpenSearch (divario con mongot ridotto: restano maturità, alta disponibilità nativa, isolamento). Proposto all'utente: passo 7 ridotto a test di equivalenza automatici in sviluppo; passo 12 quasi assorbito (un solo percorso di ricerca, il vecchio va rimosso e non tenuto come alternativa); passo 14 senza doppia lettura né migrazione; contratti di paginazione sostituiti senza retrocompatibilità; tipi dei dati corretti alla fonte; MongoDB portato da subito all'ultima versione supportata. Da verificare al passo 1 se OpenSearch può girare nell'ambiente di sviluppo (limite di processi).
